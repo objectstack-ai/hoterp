@@ -5,6 +5,7 @@ import { refusals } from '../posting/refusals.js';
 
 /** Rules 90 to 92 of docs/stages/03/design.md. Card 15 of stage 3 owns this file. */
 const what = 'every posted bill, credit and payment dated through a day, with matches and write-offs, that is in no export yet';
+const works = { capabilities: ['api.read' as const, 'api.write' as const, 'api.transaction' as const], timeoutMs: 30_000 };
 
 export const MakeAccountingExport = defineAction({
   name: 'erp_make_accounting_export',
@@ -21,12 +22,14 @@ export const MakeAccountingExport = defineAction({
     { name: 'through', label: 'Through', type: 'date', required: true, helpText: 'What is dated later waits for the next export.' },
     { name: 'note', label: 'Note', type: 'text' },
   ],
-  refreshAfter: true,
-  ai: { exposed: true, requiresConfirmation: true, description: `Makes an export for the accounting software of ${what}. The newest export can be taken back.` },
-  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'NOT_BUILT_YET'),
+  onSuccess: { navigate: '/apps/app.objectstack.hoterp/erp_accounting_export/record/${result.id}' },
+  ai: {
+    exposed: true, requiresConfirmation: true,
+    description: `Makes an export for the accounting software of ${what}. A large one is finished some minutes later: its status says when. The newest export can be taken back.`,
+  },
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DATE_IN_FUTURE', 'EXPORT_BUSY'),
   handler: makeExport,
-  capabilities: ['api.read'],
-  timeoutMs: 30_000,
+  ...works,
 });
 
 export const TakeExportBack = defineAction({
@@ -38,10 +41,22 @@ export const TakeExportBack = defineAction({
   locations: ['record'],
   requiredPermissions: ['erp_manage_money'],
   visible: P`record.status == 'made'`,
-  confirmText: 'Take {{ record.export_number }} back? What is in it goes into the next export again. Only the newest export can be taken back.',
+  confirmText: 'Take {{ record.export_number }} back? Its files are deleted, and what is in it goes into the next export again. Only the newest export can be taken back.',
   refreshAfter: true,
-  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'NOT_BUILT_YET'),
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'EXPORT_BUSY', 'EXPORT_NOT_MADE', 'EXPORT_NOT_NEWEST'),
   handler: takeExportBack,
-  capabilities: ['api.read'],
-  timeoutMs: 30_000,
+  ...works,
 });
+
+/** The platform writes a file from the rows of a list, with the headings in the language of the reader. The browser asks for it with the rights of whoever is signed in. */
+const download = (format: 'csv' | 'xlsx', rows: string) =>
+  `/api/v1/data/${rows}/export?format=${format}&fields=\${record.columns}&orderby=row_number:asc&limit=50000&filter={"export_file":"\${ctx.recordId}"}`;
+const file = {
+  objectName: 'erp_export_file', type: 'url' as const, icon: 'download', locations: ['record' as const], requiredPermissions: ['erp_enter_money'],
+};
+const spreadsheet = { ...file, visible: P`record.sheet != 'quickbooks_invoices'` };
+const invoices = { ...file, visible: P`record.sheet == 'quickbooks_invoices'` };
+export const DownloadExcel = defineAction({ ...spreadsheet, name: 'erp_download_excel', label: 'For Excel', order: 1, target: download('xlsx', 'erp_export_row') });
+export const DownloadCsv = defineAction({ ...spreadsheet, name: 'erp_download_csv', label: 'CSV', order: 2, target: download('csv', 'erp_export_row') });
+/** Only the English headings are those that the import knows. */
+export const DownloadInvoices = defineAction({ ...invoices, name: 'erp_download_invoices', label: 'CSV for QuickBooks Online', order: 1, target: `${download('csv', 'erp_export_invoice_row')}&locale=en` });

@@ -103,7 +103,7 @@ const behindMoney = {
 // What goods cost, closing the accounts and the export (docs/stages/03/design.md, parts 3C and 3D). Clerks and Purchasing get none of it.
 const costs = { erp_value_ledger: read, erp_item_cost: read, erp_purchase_order_cost: read };
 const costEntries = { erp_cost_entry: ENTERED, erp_cost_entry_line: ENTERED };
-const closingAndExport = { erp_accounts_closing: read, erp_accounting_export: read, erp_export_match: read, erp_export_invoice_row: read };
+const closingAndExport = { erp_accounts_closing: read, erp_accounting_export: read, erp_export_match: read, erp_export_file: read, erp_export_row: { ...read, ...exportable }, erp_export_invoice_row: { ...read, ...exportable } };
 /**
  * Rule 85: only the accounts manager writes the credit of a customer, and nothing else of one. Each field needs an entry, because the platform lets a set that names no field write every
  * one. Where one person holds several sets, those that name a field decide, and one that lets it be written is enough: so *Master Data* names the fields that it writes, and

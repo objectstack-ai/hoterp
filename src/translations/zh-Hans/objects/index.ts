@@ -17,6 +17,8 @@ export { erp_delivery_line } from './delivery-line.js';
 export { erp_equipment } from './equipment.js';
 export { erp_equipment_group } from './equipment-group.js';
 export { erp_equipment_standstill } from './equipment-standstill.js';
+export { erp_export_file } from './export-file.js';
+export { erp_export_row } from './export-row.js';
 export { erp_export_invoice_row } from './export-invoice-row.js';
 export { erp_export_match } from './export-match.js';
 export { erp_hold } from './hold.js';

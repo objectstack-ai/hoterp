@@ -6,8 +6,8 @@ import { CREDITED_ON_SALES_LINE, TAX_OF_SALES_CREDIT } from '../money/sales-cred
 import { SALES_BILL, draftOnly, lineOfDraft } from '../posting/drafts.js';
 import { refusals } from '../posting/refusals.js';
 
-/** What a saved line writes to its bill needs none of the hook of the bill. A person cannot pass it by: they cannot write these fields. */
-export const BILL_WRITTEN_BY_HAND = P`previous == null || (record.net == previous.net && record.tax == previous.tax && record.last_line_number == previous.last_line_number)`;
+/** What a saved line writes to its bill needs none of the hook of the bill, and nor does an export, which writes thousands of bills. A person cannot pass it by: they cannot write these fields. */
+export const BILL_WRITTEN_BY_HAND = P`previous == null || (record.net == previous.net && record.tax == previous.tax && record.last_line_number == previous.last_line_number && record.accounting_export == previous.accounting_export)`;
 /** Post writes the lines of a bill, and the hook of the bill its date to each of them. Neither needs the hook of the line. */
 export const BILL_LINE_WRITTEN_BY_HAND =
   'previous == null ? record.line_number == null : (record.rate_date == previous.rate_date && record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity)';

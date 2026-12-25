@@ -8,6 +8,7 @@ export const erp_export_invoice_row: ObjectTranslationData = {
   fields: {
     name: { label: '名称' },
     accounting_export: { label: '财务导出' },
+    export_file: { label: '导出文件' },
     file_number: { label: '文件' },
     row_number: { label: '行号' },
     invoice_no: { label: '发票号' },

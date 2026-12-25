@@ -9,7 +9,9 @@ export const erp_accounting_export: ObjectTranslationData = {
   fields: {
     export_number: { label: '单号' },
     through: { label: '截止日期', help: '日期在这一天及以前、还没有导出过的全部内容。' },
-    status: { label: '状态', options: { made: '已导出', taken_back: '已撤回' } },
+    status: { label: '状态', options: { making: '正在生成', made: '已导出', taking_back: '正在撤回', taken_back: '已撤回' } },
+    busy: { label: '处理中' },
+    collected_at: { label: '收集完成时间' },
     closings: { label: '财务关账' },
     note: { label: '备注' },
   },
@@ -23,13 +25,13 @@ export const erp_accounting_export: ObjectTranslationData = {
     },
     erp_take_export_back: {
       label: '撤回',
-      confirmText: '确定撤回 {{ record.export_number }}？其中的内容会进入下一次导出。只能撤回最新的一次导出。',
+      confirmText: '确定撤回 {{ record.export_number }}？它的文件会被删除，其中的内容会进入下一次导出。只能撤回最新的一次导出。',
       refusals: refusalsOf(TakeExportBack),
     },
   },
   _views: { default: { label: '全部导出', emptyState: { title: '没有导出记录', message: '点击“导出”，汇总要交给财务软件的已过账内容。' } } },
   _relatedLists: {
     erp_sales_bill: { label: '客户账单' }, erp_purchase_bill: { label: '供应商账单' }, erp_customer_payment: { label: '收款单' }, erp_supplier_payment: { label: '付款单' },
-    erp_export_match: { label: '核销和冲减' }, erp_export_invoice_row: { label: 'QuickBooks Online 发票' },
+    erp_export_match: { label: '核销和冲减' }, erp_export_file: { label: '文件' },
   },
 };

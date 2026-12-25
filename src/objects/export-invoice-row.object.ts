@@ -21,6 +21,7 @@ export const ExportInvoiceRow = ObjectSchema.create({
   fields: {
     name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.invoice_no + ' · ' + string(record.row_number)` },
     accounting_export: { type: 'lookup', label: 'Export', reference: 'erp_accounting_export', required: true, deleteBehavior: 'cascade' },
+    export_file: { type: 'lookup', label: 'File of the Export', reference: 'erp_export_file', deleteBehavior: 'cascade' },
     // At most 100 invoices and fewer than 1,000 rows in a file.
     file_number: { type: 'number', label: 'File', scale: 0, required: true },
     row_number: { type: 'number', label: 'Row', scale: 0, required: true },
@@ -38,5 +39,5 @@ export const ExportInvoiceRow = ObjectSchema.create({
     item_tax_code: { type: 'text', label: 'ItemTaxCode', maxLength: 50 },
     currency: { type: 'text', label: 'Currency', valueDomain: 'iso_4217_currency' },
   },
-  indexes: [{ fields: ['accounting_export', 'file_number', 'row_number'], unique: 'organization' }],
+  indexes: [{ fields: ['accounting_export', 'file_number', 'row_number'], unique: 'organization' }, { fields: ['export_file', 'row_number'] }],
 });

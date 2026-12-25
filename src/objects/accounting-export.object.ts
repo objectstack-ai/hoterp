@@ -14,20 +14,27 @@ export const AccountingExport = ObjectSchema.create({
   highlightFields: ['export_number', 'through', 'status', 'note', 'created_by', 'created_at'],
   searchableFields: ['export_number', 'note'],
   relatedLists: [
+    { list: 'erp_export_file', label: 'Files', columns: ['sheet', 'part', 'rows'] },
     { list: 'erp_sales_bill', label: 'Bills to Customers' }, { list: 'erp_purchase_bill', label: "Suppliers' Bills" }, { list: 'erp_customer_payment', label: 'Payments Received' },
     { list: 'erp_supplier_payment', label: 'Payments Made' }, { list: 'erp_export_match', label: 'Matches and Write-Offs' },
-    { list: 'erp_export_invoice_row', label: 'Invoices for QuickBooks Online' },
   ],
   fields: {
     export_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'AE-{000000}' },
     through: { type: 'date', label: 'Through', required: true, inlineHelpText: 'Everything dated through this day that was in no export yet.' },
     status: {
-      type: 'select', label: 'Status', required: true, defaultValue: 'made',
-      options: [{ value: 'made', label: 'Made', color: 'green' }, { value: 'taken_back', label: 'Taken Back', color: 'orange' }],
+      type: 'select', label: 'Status', required: true, defaultValue: 'making',
+      options: [
+        { value: 'making', label: 'Being Made', color: 'blue' }, { value: 'made', label: 'Made', color: 'green' }, { value: 'taking_back', label: 'Being Taken Back', color: 'yellow' },
+        { value: 'taken_back', label: 'Taken Back', color: 'orange' },
+      ],
     },
+    // True while it is made or taken back, else empty. The index lets one export at a time be so (src/logic/accounts/export.ts).
+    busy: { type: 'boolean', label: 'Busy', readonly: true, hidden: true },
+    // When everything that belongs in it was found. From then on its files are written, and nothing more comes in.
+    collected_at: { type: 'datetime', label: 'Collected At', readonly: true, hidden: true },
     // The closings whose cost journals it holds, so that no other export makes them again (rule 91).
     closings: { type: 'lookup', label: 'Closings', reference: 'erp_accounts_closing', multiple: true, deleteBehavior: 'restrict' },
     note: { type: 'text', label: 'Note', maxLength: 500 },
   },
-  indexes: [{ fields: ['status', 'through'] }],
+  indexes: [{ fields: ['status', 'through'] }, { fields: ['busy'], unique: 'organization' }],
 });
