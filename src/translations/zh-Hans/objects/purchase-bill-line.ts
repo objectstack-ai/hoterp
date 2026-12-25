@@ -1,5 +1,5 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { ALL_LINES, billLineFields, billLineSections, billLineValidations, billOfLine } from '../money-words.js';
+import { ALL_LINES, billLineFields, billLineSections, billLineValidations, billOfLine, CREDITS } from '../money-words.js';
 
 export const erp_purchase_bill_line: ObjectTranslationData = {
   label: '供应商账单明细',
@@ -14,4 +14,5 @@ export const erp_purchase_bill_line: ObjectTranslationData = {
   _validations: billLineValidations,
   _views: ALL_LINES,
   _sections: billLineSections,
+  _relatedLists: { erp_purchase_bill_line: CREDITS },
 };

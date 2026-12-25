@@ -1,6 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { AcceptDifference, ChangePurchaseBillDueDate, PostPurchaseBill, ReversePurchaseBill } from '../../../actions/index.js';
-import { billFields, billSections, CHANGE_DUE_DATE, post, POST_TICKED, reverse, REVERSE_BILL } from '../money-words.js';
+import { billFields, billLists, billSections, CHANGE_DUE_DATE, post, POST_TICKED, reverse, REVERSE_BILL } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
 export const erp_purchase_bill: ObjectTranslationData = {
@@ -27,4 +27,5 @@ export const erp_purchase_bill: ObjectTranslationData = {
   },
   _views: { default: { label: '全部供应商账单' }, drafts: { label: '草稿', bulkActions: { erp_post_purchase_bill: POST_TICKED } } },
   _sections: billSections('purchase'),
+  _relatedLists: billLists('purchase'),
 };

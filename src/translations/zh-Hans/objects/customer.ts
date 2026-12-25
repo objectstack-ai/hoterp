@@ -17,4 +17,5 @@ export const erp_customer: ObjectTranslationData = {
   _actions: { erp_customer_statement: { ...STATEMENT, refusals: refusalsOf(CustomerStatement) } },
   _views: { default: { label: '启用的客户' }, all: { label: '全部客户' } },
   _sections: { ...PARTY._sections, ...PARTY_MONEY_SECTION },
+  _relatedLists: { erp_customer_address: { label: '其他地址' } },
 };

@@ -115,6 +115,16 @@ describe('Importing master data', () => {
     expect((await room.rows('erp_item', { name: 'Stool' })).map(({ code }) => code).sort()).toEqual(['STOOL', 'STOOL-2']);
   });
 
+  it('takes the workbook that Download template gives, whose required columns have a star', async () => {
+    expect(await load('masterData', 'erp_item', 'Code *,Name *,Group,Base Unit *,Decimals *\nVASE,Vase,,piece,0\n')).toEqual({ created: 1, updated: 0, refused: [] });
+    expect(await only('erp_item', { code: 'VASE' })).toMatchObject({ name: 'Vase', base_unit: UNITS.piece, decimals: 0 });
+  });
+
+  it('refuses a unit it does not know, and names the word', async () => {
+    const { created, refused } = await load('masterData', 'erp_item', 'Code,Name,Base Unit,Decimals\nCART,Cart,wagon,0\n');
+    expect([created, refused]).toEqual([0, [[1, expect.stringContaining("'wagon'")]]]);
+  });
+
   it('refuses a batch and an item group that are there already', async () => {
     const batches = [`Item,Batch Number,Expires On\nGLUE,TWICE,2027-03-31\n`, { mapping: { Item: 'item', 'Batch Number': 'batch_number', 'Expires On': 'expires_on' } }] as const;
     const groups = ['Name\nTwice\n', { mapping: { Name: 'name' } }] as const;

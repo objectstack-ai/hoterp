@@ -34,7 +34,7 @@ export const CheckReorderLevels = defineJob({
       const Level = ctx.api.object('erp_reorder_level');
       const Notice = ctx.api.object('erp_low_stock_notice');
       const now = new Date();
-      const today = (await dayWhereTheCompanyIs())(now);
+      const today = dayOf(now);
       const readBy = async (field, object, values, fields) => {
         const rows = await ctx.api.object(object).find({ where: { [field]: { $in: [...new Set(values)] } }, fields: [field, ...fields] });
         return new Map(rows.map((row) => [row[field], row]));
@@ -51,8 +51,7 @@ export const CheckReorderLevels = defineJob({
         const levels = await Level.find({ where: { id: { $gt: last } }, orderBy: [{ field: 'id', order: 'asc' }], limit: 200 });
         if (!levels.length) break;
         last = levels[levels.length - 1].id;
-        // PLATFORM-GAP objectstack-ai/objectstack#44371: expanded with the levels, a warehouse that two of them share would be missing
-        // from the second. So items and warehouses are read by themselves.
+        // Not expanded with the levels: a warehouse that they share would come into the memory of this job with each of them.
         const items = await readBy('id', 'erp_item', levels.map((level) => level.item), ['code', 'base_unit', 'active']);
         const warehouses = await readBy('id', 'erp_warehouse', levels.map((level) => level.warehouse), ['keeper', 'active']);
         const places = levels.filter((level) => items.has(level.item) && warehouses.has(level.warehouse));

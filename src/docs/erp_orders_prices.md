@@ -28,8 +28,7 @@ A price is for one **Item**, one **Unit** and one **Currency**, from a day on:
   price stays, so an order dated last month still finds what was valid then.
 - **Customer**: leave it empty for a price for everybody. A price with a customer is for that customer only and comes first.
 - **Unit**: the item's base unit or one of its other units. A price for the base unit is enough: a box of 200 then costs 200 times as much.
-  Enter a price for the box as well when a whole box is cheaper. Units are written with their codes, such as `XBX` for a box: see
-  [Codes of Units](./erp_stock_master_data.md#codes-of-units).
+  Enter a price for the box as well when a whole box is cheaper.
 
 Up to 5 decimals are possible, so a screw may cost 0.044. There is one price for the same item, unit, currency, customer and day: to correct
 it, change it.
@@ -106,7 +105,7 @@ What you enter for a customer afterwards changes no order that is there already.
 
 Import prices and addresses like your other lists: see [Importing From a Spreadsheet](./erp_stock_import.md) for how it works, how units are
 written, and why decimals need a point. **Item**, **Customer** and **Supplier** are codes in capitals. Services come with the other items:
-write *Service* into the column **Kind**. A unit that the item does not have is refused, and the reason names the codes it has.
+write *Service* into the column **Kind**. A unit that the item does not have is refused, and the reason names the codes of those it has.
 
 Sales prices, in the list under **Sales › Prices**. Leave **Customer** empty for a price for everybody:
 
@@ -139,7 +138,7 @@ older orders then still find the old price.
 
 | Message | What to do |
 |---|---|
-| **… is not the code of a unit of …** | The message names the codes the item has. If the unit is missing, whoever keeps the items adds it under **Other Units**. |
+| **… is not a unit of …** | The message names the codes of the units the item has. If the unit is missing, whoever keeps the items adds it under **Other Units**. |
 | **Enter a currency. … has none …** | Choose the currency on the order. To be spared this the next time, enter it on the customer or supplier. |
 | **… is not an address of …** | You chose an address of another customer under **Deliver To**. |
 | **… is on an order or a purchase request, or has moved in stock, so it cannot change between stock and service** | Make the item inactive and enter a new one. |

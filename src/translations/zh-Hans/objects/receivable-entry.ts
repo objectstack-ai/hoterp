@@ -1,6 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { UndoReceivableEntry } from '../../../actions/index.js';
-import { entryFields, UNDO } from '../money-words.js';
+import { entryFields, UNDO, UNDONE_BY } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
 export const erp_receivable_entry: ObjectTranslationData = {
@@ -10,4 +10,5 @@ export const erp_receivable_entry: ObjectTranslationData = {
   fields: entryFields('sales'),
   _actions: { erp_undo_receivable_entry: { ...UNDO, refusals: refusalsOf(UndoReceivableEntry) } },
   _views: { default: { label: '全部记录' } },
+  _relatedLists: { erp_receivable_entry: UNDONE_BY },
 };

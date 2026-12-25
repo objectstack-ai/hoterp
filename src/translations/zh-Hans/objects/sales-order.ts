@@ -4,7 +4,7 @@ import {
   Deliver, ReleaseStock, ReopenSalesOrder, RequestMissing, ReserveStock,
 } from '../../../actions/index.js';
 import { CONFIRM, CONFIRM_TICKED, COPY, orderFields } from '../order-words.js';
-import { MAKE_BILLS, orderMoney } from '../money-words.js';
+import { MAKE_BILLS, orderMoney, paidInAdvance } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
 const BILL = { erp_bill_sales_orders: { label: '开账单' } };
@@ -105,4 +105,5 @@ export const erp_sales_order: ObjectTranslationData = {
   },
   _views: { default: { label: '全部销售订单', bulkActions: { ...bulkActions, ...BILL } }, confirmed: { label: '已确认', bulkActions: BILL }, drafts: { label: '草稿', bulkActions } },
   _sections: { order: { label: '订单' }, lines: { label: '明细' }, delivery: { label: '发货' }, credit: { label: '定金与信用' } },
+  _relatedLists: { erp_sales_order_line: { label: '明细' }, ...paidInAdvance('sales') },
 };

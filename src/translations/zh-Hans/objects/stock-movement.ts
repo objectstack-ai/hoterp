@@ -23,12 +23,12 @@ export const erp_stock_movement: ObjectTranslationData = {
     supplier: { label: '供应商' },
     customer: { label: '客户' },
     party_document_number: { label: '对方单号', help: '供应商送货单或客户订单上的号码。' },
-    equipment: { label: '设备', help: '这些备件用在哪台设备上。填写工单后，自动改为工单的设备。', relatedListTitle: '领用和退回的备件' },
-    maintenance_job: { label: '维护工单', help: '这些备件用在哪张工单上。工单可以已经完成。', relatedListTitle: '领用和退回的备件' },
+    equipment: { label: '设备', help: '这些备件用在哪台设备上。填写工单后，自动改为工单的设备。' },
+    maintenance_job: { label: '维护工单', help: '这些备件用在哪张工单上。工单可以已经完成。' },
     note: { label: '备注', help: '原因选“其他”时请说明情况，没有备注不能过账。' },
     last_line_number: { label: '最后行号' },
     today: { label: '今天' },
-    reverses: { label: '冲销的单据', relatedListTitle: '冲销单' },
+    reverses: { label: '冲销的单据' },
   },
   _actions: {
     erp_bill_bought_goods: { label: '录入供应商账单', ...ENTER_BILL, refusals: refusalsOf(BillBoughtGoods) },
@@ -75,4 +75,5 @@ export const erp_stock_movement: ObjectTranslationData = {
   },
   _views: { default: { label: '全部出入库单' }, drafts: { label: '草稿' } },
   _sections: { movement: { label: '出入库' }, lines: { label: '明细' }, party: { label: '供应商或客户' } },
+  _relatedLists: { erp_stock_movement: { label: '冲销单' }, erp_stock_movement_line: { label: '明细' } },
 };

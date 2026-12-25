@@ -48,7 +48,7 @@ for example to one item.
 [Delivering and Receiving](./erp_orders_delivering.md).
 
 On a phone each line is a card. A card under **To Deliver** does not show the date promised: open it for that. Its buttons are behind the three
-dots, for that one line. To deliver or receive a whole order, open the order.
+dots, for that one line. For several lines press **Select** in the menu at the top. To deliver or receive a whole order, open the order.
 
 ## Stock by Warehouse
 

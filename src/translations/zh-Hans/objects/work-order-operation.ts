@@ -10,9 +10,9 @@ export const erp_work_order_operation: ObjectTranslationData = {
   pluralLabel: '工单工序',
   description: '工单的一道工序：有多少可以做，已经做了多少。',
   fields: {
-    work_order: { label: '生产工单', inlineTitle: '工序', relatedListTitle: '工序' },
+    work_order: { label: '生产工单' },
     ...operationFields,
-    work_center: { ...operationFields.work_center, relatedListTitle: '工序' },
+    work_center: { ...operationFields.work_center },
     planned_minutes: { label: '计划分钟数', help: '按工单数量计算的准备和加工时间。' },
     product: { label: '产品', help: FROM_ORDER },
     due_on: { label: '计划完工日期', help: FROM_ORDER },
@@ -60,4 +60,5 @@ export const erp_work_order_operation: ObjectTranslationData = {
   _validations: operationValidations,
   _views: { default: { label: '全部工序' }, to_do: { label: '待办工序' } },
   _sections: { operation: { label: '工序' }, progress: { label: '进度' } },
+  _relatedLists: { erp_work_order_material: { label: '用料' } },
 };

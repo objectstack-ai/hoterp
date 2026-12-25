@@ -35,6 +35,8 @@ await app.stop();
 - `app.database.query` reads the database directly. ⛔ Never write through it. Two exceptions: `test/fixtures/volume.ts` loads a
   million ledger rows and 100,000 maintenance jobs, and `test/postgres/low.test.ts` and `maintenance-notices.test.ts` leave a notice as a killed server would, which nobody can do in the app.
 
+`boot.ts` is for the other tests, which run in one process without PostgreSQL: `bootStack` of the platform, with all example data loaded.
+
 `test/fixtures/stock` is a small app that exists only to prove this kit (`test/postgres/kit.test.ts`). It is not part of HotERP.
 
 | 40 people at once, ObjectStack 19.0.0, PostgreSQL 17 | Result |

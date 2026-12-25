@@ -203,9 +203,12 @@ for (const [screen, use] of [['desktop', {}], ['phone', phone()]] as const) {
             await shot(page, `${screen}-${language}-item-orders`);
           }
           await open('report/erp_materials_used_against_planned', jobs.used.number, 'materials-used');
-          await expect(page.getByRole('row').filter({ hasText: 'LEG' })).toHaveText(/40(\.0+)?48(\.0+)?8(\.0+)?$/);
+          // A report is a table, and on a phone a list with the name of each number before it.
+          const row = (name: string) => page.getByRole(desktop ? 'row' : 'listitem').filter({ hasText: name });
+          const numbers = (...of: string[]) => new RegExp(`${of.join(desktop ? '' : '\\D+')}$`);
+          await expect(row('LEG')).toHaveText(numbers('40(\\.0+)?', '48(\\.0+)?', '8(\\.0+)?'));
           await open('report/erp_minutes_used_against_planned', jobs.used.number, 'minutes-used');
-          await expect(page.getByRole('row').filter({ hasText: 'Assemble' })).toHaveText(/12518055$/);
+          await expect(row('Assemble')).toHaveText(numbers('125', '180', '55'));
         });
       });
   });

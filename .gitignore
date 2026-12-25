@@ -5,6 +5,7 @@ dist
 .DS_Store
 .env
 .env.*
+*.bundled_*.mjs
 test-results/
 playwright-report/
 # The backup of the README. It holds the data of the company.
