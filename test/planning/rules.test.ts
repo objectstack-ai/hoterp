@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CALCULATE } from '../../src/planning/calculate';
-import { calculate, Company, T } from './company';
+import { answered, calculate, Company, T } from './company';
 
 /** Rules 252 to 261 of docs/stages/05/design.md where no example of docs/stages/05/examples.md goes. The numbers are worked out by hand from the rule. */
 
@@ -158,9 +158,9 @@ describe('Rule 262: how large a plan can get', () => {
     return { ...input, sales_order_lines: Array.from({ length: many }, (_, i) => ({ ...line, id: `S1/${i}`, line_number: i, promised_on: T(i) })) };
   };
 
-  it('more than 100,000 suggestions end the calculation', async () => {
-    expect((await calculate(days(100_000))).suggestions).toHaveLength(100_000);
-    await expect(calculate(days(100_001))).rejects.toEqual({ code: 'PLAN_TOO_LARGE', params: { suggestions: '100000' } });
+  it('more than 50,000 suggestions are refused', async () => {
+    expect((await calculate(days(50_000))).suggestions).toHaveLength(50_000);
+    expect(await answered(days(50_001))).toEqual({ refused: ['too_many_suggestions', { most: '50000' }] });
   });
 });
 

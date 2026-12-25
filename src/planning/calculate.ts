@@ -179,6 +179,10 @@ export interface Plan {
   items: PlanItemResult[];
 }
 
+export interface PlanRefused {
+  refused: ['too_many_suggestions', { most: string }];
+}
+
 export interface PlanSuggestion {
   item: string;
   place: string;
@@ -268,9 +272,9 @@ export interface PlanProblem {
  * `calculate(input, pause)`. After every slice of its work it waits for `pause`, if there is one, so that the caller can show a sign of life or let others
  * have their turn. A slice is some hundredths of a second; for ten thousand items the longest take a fifth of one.
  *
- * More than 100,000 suggestions (rule 262) end it at once: it throws `{ code: 'PLAN_TOO_LARGE', params: { suggestions: '100000' } }`.
+ * With more than 50,000 suggestions (rule 262) it stops at once and answers why, as the reading of the run does. The same input has the same answer again.
  */
-export type Calculate = (input: PlanInput, pause?: () => Promise<unknown>) => Promise<Plan>;
+export type Calculate = (input: PlanInput, pause?: () => Promise<unknown>) => Promise<Plan | PlanRefused>;
 
 /**
  * The text that defines `calculate`, a `Calculate`, and no other name, so that it goes in front of any body. The run and every action that plans use it.

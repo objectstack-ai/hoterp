@@ -1,7 +1,12 @@
 import { CALCULATE, type Calculate, type Day, type Plan, type PlanBill, type PlanBillLine, type PlanInput, type PlanItem, type PlanMaterial, type PlanWarehouse, type PlanWorkOrder } from '../../src/planning/calculate';
 
 /** The text as a body has it: whatever it uses beside itself is missing here too. */
-export const calculate = new Function(`${CALCULATE}\nreturn calculate;`)() as Calculate;
+export const answered = new Function(`${CALCULATE}\nreturn calculate;`)() as Calculate;
+export async function calculate(...asked: Parameters<Calculate>): Promise<Plan> {
+  const answer = await answered(...asked);
+  if ('refused' in answer) throw new Error(answer.refused[0]);
+  return answer;
+}
 
 /** T of docs/stages/05/examples.md, and the days around it. */
 export const TODAY = '2026-12-25';

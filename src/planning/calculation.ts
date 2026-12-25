@@ -88,7 +88,8 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
   /** Rule 257: what comes first on one day. */
   const NEED_ORDER = { sales_order_line: 0, work_order_material: 1, suggestion: 2, minimum: 3 };
   const SUPPLY_ORDER = { purchase_order_line: 0, purchase_request_line: 1, work_order: 2, suggestion: 3 };
-  const MOST_SUGGESTIONS = 100_000;
+  /** Rule 262: they are written in one transaction. */
+  const MOST_SUGGESTIONS = 50_000;
   const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
   const sum = <T>(list: T[], of: (one: T) => number) => list.reduce((total, one) => total + of(one), 0);
   const upTo = (count: number, step: number) => count + ((step - (count % step)) % step);
@@ -400,8 +401,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
         for (let j = i; j < needs.length && needs[j].day <= until; j++) needed += needs[j].left;
         const start = Math.max(day - item.days_to_get_it, today);
         const line = suggestions.length;
-        // Rule 262: they are written in one transaction.
-        if (++suggested > MOST_SUGGESTIONS) throw { code: 'PLAN_TOO_LARGE', params: { suggestions: String(MOST_SUGGESTIONS) } };
+        if (++suggested > MOST_SUGGESTIONS) return;
         const opened = newSource(spot, { about: 'suggestion', id: '', number: '', line, quantity: raised(needed, item), day, stated, start });
         suggestions.push(opened);
         cover(need, opened);
@@ -424,6 +424,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       if (only && !only.has(item.id)) continue;
       for (const spot of spots.get(item.id)!.values()) {
         plan(spot);
+        if (suggested > MOST_SUGGESTIONS) return { refused: ['too_many_suggestions', { most: String(MOST_SUGGESTIONS) }] };
         let done = spot.needs.length + spot.supplies.length;
         for (const suggestion of spot.suggestions) done += addMaterials(suggestion);
         // Rule 254: what is there for the minimum only passes the mark down.
