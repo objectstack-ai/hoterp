@@ -146,7 +146,9 @@ jobs:
       # Without `--with-deps`: the machine has every library Chromium needs, and that option asks a package server that was once so slow
       # that it took 2.5 minutes. It also brings fonts: without them Chinese text is drawn as boxes in the pictures of a failed test.
       - run: pnpm exec playwright install --only-shell chromium
-      - run: pnpm test:browser --shard=${{ matrix.part }}/${{ strategy.job-total }}
+      - run: pnpm test:browser
+        env:
+          BROWSER_TESTS_PART: ${{ matrix.part }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@v7
         if: failure() || cancelled()
         with:

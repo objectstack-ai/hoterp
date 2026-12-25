@@ -1,8 +1,27 @@
+import { readdirSync, statSync } from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
+import { partBySize } from './test/kit/parts';
+
+const TEST_DIR = 'test/browser';
+/** Starting the app takes a file some 30 seconds, as long as this many bytes of tests. */
+const START = 3_000;
+
+/**
+ * BROWSER_TESTS_PART=2/6 runs the second of six parts, by the number of bytes. ⛔ Not `--shard`: Playwright gives every part the same number of tests, one after the
+ * other in the order of their names, and so one part took four times as long as another.
+ */
+const filesOfPart = (part: string) => {
+  const [index, count] = part.split('/').map(Number);
+  if (!(index >= 1 && index <= count)) throw new Error(`BROWSER_TESTS_PART is ${part}. It must be like 2/6.`);
+  const files = readdirSync(TEST_DIR, { recursive: true, encoding: 'utf8' }).filter((file) => /\.(spec|test)\.ts$/.test(file));
+  return partBySize(files, { index, count }, (file) => file, (file) => START + statSync(`${TEST_DIR}/${file}`).size).map((file) => `**/${TEST_DIR}/${file}`);
+};
+const part = process.env.BROWSER_TESTS_PART;
 
 // `pnpm test:browser`: walks the built app in a browser, on a real PostgreSQL (test/kit/README.md).
 export default defineConfig({
-  testDir: 'test/browser',
+  testDir: TEST_DIR,
+  ...(part ? { testMatch: filesOfPart(part) } : {}),
   // Each file starts an app of its own, one at a time.
   workers: 1,
   timeout: 60_000,
