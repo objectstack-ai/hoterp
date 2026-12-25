@@ -175,7 +175,7 @@ export const billLineFields = (side: Side) => {
     },
     // From the order line or the movement line. The line hook writes it.
     item: { ...lookup('Item', 'erp_item'), readonly: true, descriptionField: 'code' },
-    item_code: { type: 'formula' as const, label: 'Item Code', returnType: 'text' as const, expression: F`record.item.code` },
+    item_code: { type: 'formula' as const, label: 'Item Code', returnType: 'text' as const, expression: F`record.item.?code.orValue('')` },
     description: { type: 'textarea' as const, label: 'Description', maxLength: 4000, inlineHelpText: 'Printed on the line.' },
     // A line without goods may go below zero (rule 51), so there is no lowest quantity here.
     // And no `unitConfig`: with one, the platform refuses a quantity without a unit, and freight has none.

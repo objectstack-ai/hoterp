@@ -28,7 +28,7 @@ What another draft holds already is left out. So pressing **Bill** twice does no
 |---|---|
 | **Freight and other charges** | Add a line, choose a category and enter a price. A quantity below zero takes something off. |
 | **Quantity** | Bill less than was delivered; the rest stays to bill. More than was delivered is refused. |
-| **Price, discount, tax rate** | Those of goods come from the order. To change them, reopen the order, change it there and confirm it. Then delete the line from the draft and press **Bill** again. |
+| **Price, discount, tax rate** | Those of goods come from the order. To change them, reopen the order, change it there and confirm it. Then delete the line from the draft and press **Bill** again. For freight and other charges you choose the rate; one that is inactive cannot be chosen. |
 | **Bill date** | Today, or an earlier day. The goods must have been delivered by then. |
 | **Due date** | Worked out from the payment terms. You can enter another one, but none before the bill date. |
 | **Billing address** | Comes from the customer. |
