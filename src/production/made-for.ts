@@ -11,10 +11,21 @@ export interface MadeFor {
    * or over others. Undefined when there is no such ring. One number: the material is its own.
    */
   ringOf(order: { id?: string; order_number: string; work_order_material?: string | null }): Promise<string[] | undefined>;
+  /** The line or material that it names, when that is of another item than the order makes: its order and line, and the code of what it asks for. */
+  forAnotherItem(order: { product: string } & Naming): Promise<{ order_number: string; line: string; item: string } | undefined>;
 }
 
 /** Needs nothing but `ctx.api`: for the hook of a work order, and for Release. */
 export const RING = `
+const forAnotherItem = async (order) => {
+  for (const [field, object, of] of [['sales_order_line', 'erp_sales_order_line', 'sales_order'], ['work_order_material', 'erp_work_order_material', 'work_order']]) {
+    const named = order[field] && (await ctx.api.object(object).findOne({ where: { id: order[field] } }));
+    if (!named || named.item === order.product) continue; // the platform refuses one that does not exist
+    const { order_number } = await ctx.api.object('erp_' + of).findOne({ where: { id: named[of] } });
+    return { order_number, line: String(named.line_number), item: (await ctx.api.object('erp_item').findOne({ where: { id: named.item } })).code };
+  }
+  return undefined;
+};
 const ringOf = async ({ id, order_number, work_order_material }) => {
   if (!id) return undefined; // nobody can name a material of an order that is not there yet
   const numbers = [order_number];

@@ -77,12 +77,9 @@ export const orderAsSaved = `${QUANTITIES}${ORDER_NUMBERS}${DELETE_LINES}${RING}
       }
       if (id ? ctx.input.may_exceed_percent === null : ctx.input.may_exceed_percent == null) ctx.input.may_exceed_percent = 0;
 
-      for (const [field, object, of] of [['sales_order_line', 'erp_sales_order_line', 'sales_order'], ['work_order_material', 'erp_work_order_material', 'work_order']]) {
-        const named = changed(field) && ctx.input[field] && (await ctx.api.object(object).findOne({ where: { id: ctx.input[field] } }));
-        if (!named || !product || named.item === order.product) continue; // the platform refuses one that does not exist
-        const { order_number } = await ctx.api.object('erp_' + of).findOne({ where: { id: named[of] } });
-        throw { code: 'MADE_FOR_ANOTHER_ITEM', params: { item: product.code, order: order_number, order_line: String(named.line_number), other_item: await codeOf(named.item) } };
-      }
+      const links = Object.fromEntries(['sales_order_line', 'work_order_material'].filter(changed).map((field) => [field, ctx.input[field]]));
+      const other = product && (await forAnotherItem({ ...links, product: order.product }));
+      if (other) throw { code: 'MADE_FOR_ANOTHER_ITEM', params: { item: product.code, order: other.order_number, order_line: other.line, other_item: other.item } };
       const ring = id && changed('work_order_material') && (await ringOf(order));
       if (ring) throw { code: 'MADE_IN_A_RING', ...(ring.length > 1 ? {} : { reason: 'own' }), params: { document: before.order_number, orders: ring.join(', ') } };
 

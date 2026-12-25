@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { UNITS } from '../../fixtures/stock-company';
 import { refused } from '../reports/floor';
 import { FULL } from '../work-orders/jobs';
 import { openReservingForWork, type ReservingForWork } from './acts';
@@ -143,6 +144,13 @@ describe('Made for a customer, or for another work order', () => {
     const other = await withoutBill('TOP', 1, 'DESK', 1);
     expect(await shop.edit('erp_work_order', id, { sales_order_line: order.lines[1], work_order_material: (await shop.material(other.id, 'DESK')).id })).toMatchObject({ ok: false, status: 400 });
     expect(await shop.edit('erp_work_order', id, { sales_order_line: order.lines[1] })).toMatchObject({ ok: true });
+  });
+
+  it('rule 126: Release refuses an order whose line has been given another item since', async () => {
+    const order = await shop.orders.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 1 }] });
+    const { id } = await shop.draft('DESK', 1, { sales_order_line: order.lines[0] });
+    expect(await shop.call('sales', 'PATCH', `/data/erp_sales_order_line/${order.lines[0]}`, { item: shop.idOf('LEG'), unit: UNITS.piece })).toMatchObject({ ok: true });
+    expect(await shop.tryRelease(id)).toMatchObject(refused('WORK_ORDER_NOT_READY', expect.stringContaining(`It makes DESK, but line 1 of ${order.number}, which it is made for, asks for LEG.`)));
   });
 
   describe('rule 107: what was for something that is deleted stays without the link', () => {

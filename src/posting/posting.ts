@@ -140,12 +140,13 @@ export interface PostingRow {
   /**
    * Rule 116: take as much of the quantity as can go, down to nothing, and answer how much that was (`writeTaking`). It takes not more than is on hand, nor
    * than there is at the end of any day from the date on (rule 14), nor than leaves what is reserved for others (rule 42). Several rows
-   * of one item and warehouse share it in the order of the rows, once each has had what is reserved for itself: `own`. Only for what goes out, and for an item without batches: which batch it was, nobody could tell.
+   * of one item and warehouse share it in the order of the rows, once each has had what is reserved for itself: `own`. Only for what goes out, and for an item
+   * without batches: which batch it was, nobody could tell.
    */
   up_to?: boolean;
   /**
-   * On a row with `up_to`: how much of the item is reserved in this warehouse for the material that `source.line` names (rule 124). It takes that first, and what it takes
-   * of it is given back for rule 42. Whoever posts takes it off the reservation: the lesser of `own` and `taken` in `Taken`.
+   * On a row with `up_to`: how much of the item is reserved in this warehouse for the material that `source.line` names (rule 124). It takes that first, then what
+   * is free, and then what the posting's other rows have reserved there. Whoever posts takes `used` in `Taken` off the reservation.
    */
   own?: number;
   /** The item's base unit. */
@@ -175,10 +176,10 @@ export interface Taken {
   line: string;
   asked: number;
   taken: number;
-  /** What could have gone out at most, for all rows of this item and warehouse together. */
-  most: number;
-  /** What was reserved for this row, and what all rows of this item and warehouse together could take beyond that. */
-  own: number;
+  /** What was used of the reservation in `own`, for this row or another. */
+  used: number;
+  /** What could have gone out at most of this item and warehouse without a day that ends below zero, and what of the stock nobody had reserved. */
+  there: number;
   free: number;
 }
 
@@ -448,19 +449,21 @@ const mostOf = async ({ places, stateOf, today, releases }) => {
   }
   return most;
 };
-/** What each row with \`up_to\` takes, as a whole number: first each what is reserved for itself (124), then in their order what is free. */
+/**
+ * What each row with \`up_to\` takes, as a whole number: first each what is reserved for itself (124), then in their order what is free and what the others of
+ * them have reserved.
+ */
 const shareOut = (asked, most) => {
-  const left = new Map([...most].map(([key, place]) => [key, { ...place }]));
-  const takeOf = (row, wanted, isFree) => {
+  const left = new Map([...most].map(([key, { there, free }]) => [key, { there, free }]));
+  for (const row of asked) if (left.has(balanceKey(row))) left.get(balanceKey(row)).free += whole(row.own || 0);
+  const takeOf = (row, wanted) => {
     const place = left.get(balanceKey(row));
-    if (!place) return 0;
-    const some = Math.max(0, Math.min(wanted, place.there, isFree ? place.free : wanted));
-    place.there -= some;
-    if (isFree) place.free -= some;
+    const some = place ? Math.min(wanted, place.there, place.free) : 0;
+    if (place) Object.assign(place, { there: place.there - some, free: place.free - some });
     return some;
   };
-  const own = asked.map((row) => takeOf(row, Math.min(-whole(row.quantity), whole(row.own || 0)), false));
-  return asked.map((row, i) => own[i] + takeOf(row, -whole(row.quantity) - own[i], true));
+  const own = asked.map((row) => takeOf(row, Math.min(-whole(row.quantity), whole(row.own || 0))));
+  return asked.map((row, i) => own[i] + takeOf(row, -whole(row.quantity) - own[i]));
 };
 /**
  * Writes the balances of a posting, those of rows with \`up_to\` with what they take. How much that is can only be known once the balance is held, and a
@@ -510,10 +513,8 @@ const writeTaking = async ({ today, rows, locks, releases }) => {
     rows: rows.map((row) => (row.up_to ? { ...row, quantity: 0 - fromWhole(shareOf.get(row)) } : row)),
     taken: asked.map((row, i) => {
       const { there, free } = most.get(balanceKey(row)) || { there: 0, free: 0 };
-      const reserved = asked.reduce((sum, other) => (balanceKey(other) === balanceKey(row) ? sum + whole(other.own || 0) : sum), 0);
       return {
-        item: row.item, warehouse: row.warehouse, line: row.source.line, asked: -row.quantity, taken: fromWhole(shares[i]), own: row.own || 0, free: fromWhole(free),
-        most: fromWhole(Math.min(there, free + reserved)),
+        item: row.item, warehouse: row.warehouse, line: row.source.line, asked: -row.quantity, taken: fromWhole(shares[i]), used: 0, there: fromWhole(there), free: fromWhole(free),
       };
     }),
   };
@@ -563,9 +564,14 @@ const postRows = async ({ today, date, rows: wanted, locks, releases = [], check
     await refuseShort(gaps, 'NOT_ENOUGH_STOCK_THEN',
       ({ day }, decimals) => ({ date: day.date, ending: inDecimals(day.ending, decimals) }));
   }
-  // What rows with \`up_to\` have taken of what was reserved for them.
-  const used = taken.filter(({ own }) => own).map(({ item, warehouse, line, own, taken: some }) => ({ item, warehouse, order_line: line, quantity: whole(Math.min(own, some)) }));
+  // What rows with \`up_to\` have taken of what was reserved for them, and the rest of it as far as the posting needs that for its other rows (42 and 124).
+  const reservedFor = new Map(wanted.filter(({ up_to, own }) => up_to && own).map(({ source, own }) => [source.line, whole(own)]));
+  const used = taken.filter(({ line, taken: some }) => some && reservedFor.has(line)).flatMap(({ item, warehouse, line, taken: some }) => {
+    const first = Math.min(reservedFor.get(line), whole(some));
+    return [{ item, warehouse, order_line: line, quantity: first }, { item, warehouse, order_line: line, quantity: reservedFor.get(line) - first, if_needed: true }];
+  });
   await refuseReserved({ today, rows, releases: [...releases, ...used] });
+  for (const some of taken) some.used = fromWhole(used.reduce((sum, { order_line, quantity }) => (order_line === some.line ? sum + quantity : sum), 0));
   if (check)
     await check(written.filter(({ lock }) => !lock).map(({ item, warehouse, batch, before, after, last_counted_at }) => (
       { item, warehouse, batch, before: fromWhole(before), after: fromWhole(after), last_counted_at }

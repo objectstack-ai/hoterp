@@ -16,13 +16,13 @@ export interface ReportTakes {
    */
   whatReportTakes(now: Reporting): { material: Material; quantity: number }[];
   /**
-   * Its rows for the posting routine: reason *used in making*, the report as the source, the material's line and line number, and what is reserved for it. A report that is only made once
-   * its goods are held has no id yet: whoever makes it writes id and number into the `source` of each row.
+   * Its rows for the posting routine: reason *used in making*, the report as the source, the material's line and line number, and what is reserved for it. A report
+   * that is only made once its goods are held has no id yet: whoever makes it writes id and number into the `source` of each row.
    */
   rowsOfTaken(takes: { material: Material; quantity: number }[], report: { id?: string; report_number?: string; date: string }): PostingRow[];
   /**
    * The most pieces, good and scrapped, that this report could have with every material taken in full, for a report that asks for more than there is. `taken` has
-   * what could go out of each place, and how much of it only for one material (rule 124).
+   * what could go out of each place, and how much of it is free: materials of one item use what they have reserved together (rule 124).
    */
   piecesFor(now: Reporting, taken: Taken[]): number;
 }
@@ -53,15 +53,15 @@ const rowsOfTaken = (takes, { id, report_number, date }) => takes.map(({ materia
   source: { object: 'erp_production_report', record: id, line: material.id, line_number: Number(material.line_number), document_number: report_number },
 }));
 const piecesFor = (now, taken) => {
-  const places = new Map(taken.map((place) => [placeOf(place), { most: whole(place.most), free: whole(place.free) }]));
+  const places = new Map(taken.map((place) => [placeOf(place), { there: whole(place.there), free: whole(place.free) }]));
   const step = 10 ** (5 - now.decimals.get(now.order.product));
   const isThere = (steps) => {
     const asked = new Map();
     for (const { material, quantity } of whatReportTakes({ ...now, report: { good_quantity: fromWhole(steps * step), scrapped_quantity: 0 } })) {
-      const { sum, beyond } = asked.get(placeOf(material)) || { sum: 0, beyond: 0 };
-      asked.set(placeOf(material), { sum: sum + whole(quantity), beyond: beyond + Math.max(0, whole(quantity) - whole(material.reserved_quantity || 0)) });
+      const { sum, reserved } = asked.get(placeOf(material)) || { sum: 0, reserved: 0 };
+      asked.set(placeOf(material), { sum: sum + whole(quantity), reserved: reserved + whole(material.reserved_quantity || 0) });
     }
-    return [...asked].every(([place, { sum, beyond }]) => sum <= places.get(place).most && beyond <= places.get(place).free);
+    return [...asked].every(([place, { sum, reserved }]) => sum <= Math.min(places.get(place).there, places.get(place).free + reserved));
   };
   // More pieces never take less, so half of what is left is ruled out each time.
   let [enough, tooMany] = [0, processedAt(now.report) / step];

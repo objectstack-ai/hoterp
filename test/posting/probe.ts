@@ -15,7 +15,7 @@ export const Probe = defineAction({
   refusals: refusals(...POSTING_REFUSALS),
   body: postingBody(`
     let answer;
-    const check = async (balances, taken) => { answer = { taken: taken.map(({ asked, taken, most }) => ({ asked, taken, most })) }; };
+    const check = async (balances, taken) => { answer = { taken: taken.map(({ asked, taken, there, free }) => ({ asked, taken, most: Math.min(there, free) })) }; };
     const overtaken = await ctx.api.transaction(() => postRows({
       ...JSON.parse(input.posting), check, atPosting: async (posted_at) => { await ctx.api.object('erp_stock_movement').update({ id: ctx.recordId, note: posted_at }); },
     }), { require: true });

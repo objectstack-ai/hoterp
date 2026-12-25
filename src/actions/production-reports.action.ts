@@ -142,8 +142,8 @@ const dateBatch = async (batch, { order, product, report }) => {
 /** 116: what is missing of the materials, those of one item and warehouse together, and how many pieces the stock allows. */
 const refuseMissing = async (plan, taken) => {
   const places = new Map();
-  for (const { item, warehouse, asked, taken: some, most } of taken) {
-    const place = places.get(placeOf({ item, warehouse })) || { item, warehouse, asked: 0, taken: 0, most };
+  for (const { item, warehouse, asked, taken: some } of taken) {
+    const place = places.get(placeOf({ item, warehouse })) || { item, warehouse, asked: 0, taken: 0 };
     places.set(placeOf(place), { ...place, asked: place.asked + whole(asked), taken: place.taken + whole(some) });
   }
   const missing = [...places.values()].filter((place) => place.taken < place.asked);
@@ -206,11 +206,9 @@ const postReport = async ({ read, take }) => {
         Object.assign(operation, counts);
         const changed = takes.flatMap(({ material }, i) => {
           if (!taken[i].taken) return [];
-          // 124: what is reserved for the material goes first.
-          const reserved = whole(material.reserved_quantity || 0);
           const now = {
             taken_quantity: fromWhole(whole(material.taken_quantity) + whole(taken[i].taken)),
-            ...(reserved ? { reserved_quantity: fromWhole(Math.max(0, reserved - whole(taken[i].taken))) } : {}),
+            ...(taken[i].used ? { reserved_quantity: fromWhole(whole(material.reserved_quantity) - whole(taken[i].used)) } : {}),
           };
           Object.assign(material, now);
           return [{ id: material.id, ...now }];

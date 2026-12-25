@@ -185,6 +185,33 @@ describe('Materials that are reserved for work orders', () => {
     expect([await onHand('LEG'), await shop.at(b.id, 'LEG'), await shop.at(b.id, 'LEG', 'owed'), await shop.at(a.id, 'LEG')]).toEqual([20, 0, 10, 20]);
   });
 
+  describe('rule 42: two lines of one item use what they have reserved together', () => {
+    /** 4 LEG and 1 LEG for each desk, of which Release reserves the first line as much as there is. */
+    const twoLines = async (how_taken: string, quantity: number, there: number) => {
+      await shop.holds({ LEG: there });
+      const { id } = await shop.draft('DESK', quantity, { bill: null, lines: [4, 1].map((base_quantity) => ({ item: 'LEG', base_quantity, how_taken })) });
+      await shop.release(id);
+      return id;
+    };
+    const both = async (id: string, field: string) => (await shop.materials(id)).map((line) => Number(line[`${field}_quantity`]));
+    it('EX-04-100 a report, with the first line holding them all', async () => {
+      const id = await twoLines('when_reported', 10, 30);
+      expect(await both(id, 'reserved')).toEqual([30, 0]);
+      expect(await shop.report(id, 10, 10)).toMatchObject(refused('MATERIALS_MISSING', expect.stringMatching(/50 needed, 30 can be taken\.[^]*\b6\b/)));
+      await shop.did(id, 10, 3);
+      expect([await both(id, 'taken'), await both(id, 'reserved')]).toEqual([[12, 3], [15, 0]]);
+      await shop.did(id, 10, 7, 0, { report_anyway: true });
+      expect([await both(id, 'taken'), await both(id, 'owed'), await both(id, 'reserved')]).toEqual([[27, 3], [13, 7], [0, 0]]);
+    });
+    it('an issue, and a line that it does not name keeps what it has', async () => {
+      const id = await twoLines('by_hand', 10, 30);
+      const issue = (lines: { material: number; quantity: number }[]) => shop.issues.draftIssue(id, { lines });
+      expect(await shop.issues.post(await issue([{ material: 2, quantity: 3 }]))).toMatchObject({ code: 'RESERVED_FOR_OTHERS' });
+      expect(await shop.issues.post(await issue([{ material: 1, quantity: 4 }, { material: 2, quantity: 3 }]))).not.toHaveProperty('code');
+      expect([await both(id, 'issued'), await both(id, 'reserved'), await shop.free('LEG')]).toEqual([[4, 3], [23, 0], 0]);
+    });
+  });
+
   it('rule 124: an order can use its own also when more is reserved than there is', async () => {
     await shop.holds({ ...FULL, LEG: 40 });
     const { id } = await shop.released('DESK', 10);

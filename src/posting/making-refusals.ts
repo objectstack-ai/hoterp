@@ -158,7 +158,7 @@ export const MAKING_REFUSALS = {
     status: 409,
     params: [
       'document', 'item', 'quantity', 'decimals', 'line', 'material', 'warehouse', 'materials', 'operations', 'number', 'operation', 'work_center', 'before', 'given', 'processed',
-      'good', 'most', 'count', 'orders',
+      'good', 'most', 'count', 'orders', 'order', 'other_item',
     ],
     reasons: {
       quantity_zero: { message: 'The quantity of {{item}} must be above zero.' },
@@ -185,6 +185,7 @@ export const MAKING_REFUSALS = {
       more_than_given: { message: '{{operation}} has already processed {{processed}}, and {{before}} before it has passed on {{given}}.' },
       more_than_wanted: { message: '{{operation}} has already passed on {{good}}, and with this quantity at most {{most}} are wanted.' },
       due_before_start: { message: 'It is due before it starts.' },
+      made_for_another_item: { message: 'It makes {{item}}, but line {{line}} of {{order}}, which it is made for, asks for {{other_item}}. Choose something else that it is made for, or nothing.' },
       ring: { message: 'It is made for a material of an order that in the end waits for this one: {{orders}}. Choose something else that it is made for, or nothing.' },
       own_material: { message: 'It is made for a material of its own. Choose something else that it is made for, or nothing.' },
       more: MORE,

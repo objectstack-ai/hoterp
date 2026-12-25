@@ -147,7 +147,10 @@ const planOf = async (order, first) => {
     }
   }
   if (order.start_on && order.due_on && dayOnly(order.due_on) < dayOnly(order.start_on)) find('due_before_start', {});
-  // 126: two links that were saved in the same instant can close one.
+  // 126: the line that it names can have been given another item since.
+  const other = await forAnotherItem(order);
+  if (other) find('made_for_another_item', { item: product.code, order: other.order_number, line: other.line, other_item: other.item });
+  // Two links that were saved in the same instant can close a ring.
   const ring = await ringOf(order);
   if (ring) find(ring.length > 1 ? 'ring' : 'own_material', { orders: ring.join(', ') });
 
