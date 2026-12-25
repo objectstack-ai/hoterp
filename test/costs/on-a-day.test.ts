@@ -91,18 +91,33 @@ describe('What a day looked like', () => {
     expect(await notHere(0)).toEqual(['12.00 USD', [day(-6), 'SCREW', 6, '12.00']]);
   });
 
+  /** What the report *Stock Value on a Past Date* says, by item. */
+  const worth = async (on: number) => {
+    const { dataset, rows, values, dateRange } = StockValueOnADay;
+    const answer = await room.call('accounts', 'POST', '/analytics/dataset/query', { datasetName: dataset, selection: { dimensions: rows, measures: values, timeDimensions: [{ dimension: dateRange!.dimension, dateRange: ['2000-01-01', day(on)] }] } });
+    expect(answer.ok, answer.message).toBe(true);
+    return (answer.data.rows as Record<string, unknown>[]).map(({ item_code, value }) => [item_code, Number(value)]).filter(([, value]) => value).sort();
+  };
+
   it('what the stock was worth on a day', async () => {
     await room.receive('MAIN', [{ item: 'DESK', quantity: 4, unit_cost: 25 }, { item: 'SCREW', quantity: 10, unit_cost: 1 }], { date: day(-9) });
     await room.issue('MAIN', [{ item: 'DESK', quantity: 1 }, { item: 'SCREW', quantity: 10 }], { date: day(-5) });
     await run();
-    const worth = async (on: number) => {
-      const { dataset, rows, values, dateRange } = StockValueOnADay;
-      const answer = await room.call('accounts', 'POST', '/analytics/dataset/query', { datasetName: dataset, selection: { dimensions: rows, measures: values, timeDimensions: [{ dimension: dateRange!.dimension, dateRange: ['2000-01-01', day(on)] }] } });
-      expect(answer.ok, answer.message).toBe(true);
-      return (answer.data.rows as Record<string, unknown>[]).map(({ item_code, value }) => [item_code, Number(value)]).filter(([, value]) => value).sort();
-    };
     expect(await worth(-6)).toEqual([['DESK', 100], ['SCREW', 10]]);
     expect(await worth(-5)).toEqual([['DESK', 75]]);
+  });
+
+  it('EX-03-85: no day has a value without stock, when a delivery is entered after the bill', async () => {
+    const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 100, price: null }] });
+    const receipt = await room.received({ with: 'MILL', date: day(-30), lines: [{ for: order.lines[0], quantity: 100 }] });
+    await bills.billed(-4, [{ order_line: order.lines[0], quantity: 100, price: 50 }]);
+    await run();
+    const sold = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 100, price: 60 }] });
+    const delivery = await room.delivered({ with: 'NORTH', date: day(-7), lines: [{ for: sold.lines[0], quantity: 100 }] });
+    await run();
+    for (const on of [-30, -8, -7, -5, -4, 0]) expect(await worth(on), `${on}`).toEqual([]);
+    expect(await Promise.all([receipt, delivery].map(({ id }) => room.worth(id, day(-5))))).toEqual([0, 0]);
+    expect(await Promise.all([receipt, delivery].map(({ id }) => room.worth(id, day(-4))))).toEqual([5000, -5000]);
   });
 
   it('only for Accounts, and not for a day to come', async () => {
