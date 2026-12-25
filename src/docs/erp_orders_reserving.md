@@ -8,7 +8,7 @@ order: 7
 
 Stock that is **reserved** is held for a line of a sales order. It is still in the warehouse, but it is not free for other orders.
 
-**Free** is what can be used of an item in a warehouse, less everything that is reserved there. Batches that have expired cannot be used.
+**Free** is what can be used of an item in a warehouse, less everything that is reserved there. What waits for inspection or is held cannot be used, and neither can batches that have expired or are [blocked](./erp_quality_blocked_batches.md).
 Stock is reserved per item and warehouse, not per batch: which batch goes out is chosen at delivery.
 
 ## When Stock Is Reserved

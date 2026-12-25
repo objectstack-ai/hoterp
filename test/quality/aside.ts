@@ -39,6 +39,12 @@ export const openAside = async () => {
   };
   return {
     ...all,
+    /** What QUICKBOARDS sends of this item is received without inspection, as it is for PANEL. */
+    trusted: async (item: string) => {
+      const base = (await all.rows('erp_item', { id: all.idOf(item) }))[0].base_unit;
+      const { id } = await all.create('purchasing', 'erp_supplier_item', { item: all.idOf(item), supplier: all.idOf('QUICKBOARDS'), unit: base });
+      assert.ok((await all.call('qualityManager', 'PATCH', `/data/erp_supplier_item/${id}`, { received_without_inspection: true })).ok);
+    },
     /** Hands rows to the posting routine, as an action would. */
     postRows: post,
     /** Some of what is usable waits for an inspection. */

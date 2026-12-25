@@ -127,10 +127,12 @@ describe('Block Batch and Unblock Batch', () => {
   });
 
   describe('with orders', () => {
+    beforeEach(() => room.trusted('GLUE'));
+
     it('a delivery of it is refused, and a return to the supplier is posted', async () => {
       await room.batch('GLUE', 'L1', day(30));
-      const bought = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'GLUE', quantity: 10 }] });
-      const came = await room.received({ with: 'MILL', lines: [{ for: bought.lines[0], quantity: 10, batch: 'L1' }] });
+      const bought = await room.confirmed('purchase', { with: 'QUICKBOARDS', lines: [{ item: 'GLUE', quantity: 10 }] });
+      const came = await room.received({ with: 'QUICKBOARDS', lines: [{ for: bought.lines[0], quantity: 10, batch: 'L1' }] });
       const { line } = await room.sold(4, { lines: [{ item: 'GLUE', quantity: 4 }] });
       await room.block('L1');
       expect(await room.tried('sales', { with: 'NORTH', lines: [{ for: line, quantity: 1, batch: 'L1' }] })).toMatchObject(refused);
@@ -142,9 +144,9 @@ describe('Block Batch and Unblock Batch', () => {
     it('nothing of it is reserved for the order it was bought for', async () => {
       await room.batch('GLUE', 'L1', day(30));
       const { line } = await room.sold(4, { lines: [{ item: 'GLUE', quantity: 4 }] });
-      const bought = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'GLUE', quantity: 4, sales_order_line: line }] });
+      const bought = await room.confirmed('purchase', { with: 'QUICKBOARDS', lines: [{ item: 'GLUE', quantity: 4, sales_order_line: line }] });
       await room.block('L1');
-      const came = await room.received({ with: 'MILL', lines: [{ for: bought.lines[0], quantity: 4, batch: 'L1' }] });
+      const came = await room.received({ with: 'QUICKBOARDS', lines: [{ for: bought.lines[0], quantity: 4, batch: 'L1' }] });
       expect((await room.line('sales', line)).reserved).toBe(0);
       // Its reversal finds nothing to give back.
       await room.reversed('purchase', came);

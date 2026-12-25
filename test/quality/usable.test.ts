@@ -1,0 +1,249 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { day } from '../fixtures/stock-company';
+import { issueRoom } from '../making/issues/issues';
+import { workshop } from '../making/workshop';
+import { openAside } from './aside';
+
+/** Rule 218 of docs/stages/06-quality/design.md: what waits for inspection, is held or is of a blocked batch, wherever something is usable, projected, short or suggested. */
+const open = async () => {
+  process.env.OS_AUTOMATION_SCHEDULED_WORK_ENABLED = 'true'; // without it no job runs; the deployment files set it
+  const aside = await openAside();
+  const room = { ...aside, ...workshop(aside as never) };
+  const { post: _, reverse: __, issue: ___, lines: ____, ...issues } = issueRoom(room as never);
+  return {
+    ...room,
+    ...issues,
+    has: (item: string, quantity: number, { batch, to = 'MAIN' }: { batch?: string; to?: string } = {}) =>
+      room.receive(to, [{ item, quantity, ...(batch ? { batch } : {}) }], { reason: 'opening_stock' }),
+    /** What *Running Low* shows of a level after the check at the full hour: usable, held, projected, low and suggested. */
+    async checked(level: string) {
+      await room.stack.kernel.getService<any>('job').trigger('erp_check_reorder_levels');
+      const { record } = (await room.call('manager', 'GET', `/data/erp_reorder_level/${level}`)).data;
+      return [record.usable_quantity, record.held_quantity, record.projected_quantity, record.is_low, record.suggested_quantity];
+    },
+    /** The row of a warehouse in *Stock by Warehouse*. */
+    async stockOf(item: string, warehouse = 'MAIN') {
+      const { ok, message, data } = await room.press('erp_item', 'erp_stock_by_warehouse', room.idOf(item), 'sales');
+      expect(ok, message).toBe(true);
+      const { warehouse: _, ...row } = data.stock.find((row: { warehouse: string }) => row.warehouse === warehouse);
+      return row;
+    },
+    /** A released order without a bill, whose materials are handed out. */
+    async work(...materials: [item: string, base_quantity: number][]) {
+      const order = await room.draftWorkOrder({ product: 'DESK', quantity: 10, bill: null });
+      await room.create('production', 'erp_work_order_operation', { work_order: order.id, operation_number: 10, name: 'Make', reported: true });
+      for (const [item, base_quantity] of materials) await room.create('production', 'erp_work_order_material', { work_order: order.id, item: room.idOf(item), base_quantity, how_taken: 'by_hand' });
+      const { ok, message } = await room.press('erp_work_order', 'erp_release_work_order', order.id, 'production');
+      expect(ok, message).toBe(true);
+      return order;
+    },
+  };
+};
+
+let room: Awaited<ReturnType<typeof open>>;
+beforeAll(async () => {
+  room = await open();
+});
+afterAll(() => room?.close());
+beforeEach(async () => {
+  await room.stack.kernel.getService<any>('objectql').delete('erp_reorder_level', { where: { id: { $ne: null } }, multi: true, context: { isSystem: true } });
+  await room.empty();
+});
+afterEach(async () => {
+  await room.addsUp();
+  await room.ordersAddUp();
+});
+
+describe('What runs low, and stock by warehouse', () => {
+  it('EX-06-141 running low', async () => {
+    await room.has('PANEL', 20);
+    const level = await room.level('PANEL', 50, 100);
+    expect(await room.checked(level)).toEqual([20, null, 20, true, 80]);
+    await room.has('PANEL', 60);
+    const inspection = await room.waits({ item: 'PANEL', quantity: 60 });
+    expect(await room.checked(level)).toEqual([20, null, 80, false, null]);
+    expect(await room.stockOf('PANEL')).toMatchObject({ on_hand: 80, waiting: 60, held: 0, usable: 20, free: 20, projected: 80 });
+    await room.finished(inspection, 40);
+    expect(await room.checked(level)).toEqual([40, 40, 40, true, 60]);
+    expect(await room.stockOf('PANEL')).toMatchObject({ on_hand: 80, waiting: 0, held: 40, usable: 40, free: 40, projected: 40 });
+  });
+
+  it('of a batch that is blocked or has expired nothing counts, neither what waits nor what is held', async () => {
+    for (const [batch, expires] of [['GOOD', day(9)], ['BAD', day(9)], ['OLD', day(-1)]] as const) {
+      await room.batch('GLUE', batch, expires);
+      await room.has('GLUE', 10, { batch });
+      await room.waits({ item: 'GLUE', batch, quantity: 3 });
+      await room.held({ item: 'GLUE', batch, quantity: 2 });
+    }
+    await room.block('BAD');
+    const level = await room.level('GLUE', 50, 100);
+    expect(await room.checked(level)).toEqual([5, 2, 8, true, 92]);
+    // On hand, waiting and held are what lies there, whatever it is of.
+    expect(await room.stockOf('GLUE')).toMatchObject({ on_hand: 30, waiting: 9, held: 6, usable: 5, free: 5, projected: 8 });
+    await room.unblock('BAD');
+    expect(await room.checked(level)).toEqual([10, 4, 16, true, 84]);
+  });
+
+  it('Order asks for what the list suggests', async () => {
+    await room.has('PANEL', 20);
+    await room.waits({ item: 'PANEL', quantity: 5 });
+    await room.held({ item: 'PANEL', quantity: 10 });
+    const level = await room.level('PANEL', 50, 100);
+    expect((await room.checked(level))[4]).toBe(90);
+    expect(await room.orderLow([level], 'QUICKBOARDS')).toMatchObject({ ok: true });
+    expect((await room.purchaseOrders())[0].lines).toEqual([['PANEL', 'MAIN', 90, 'H87']]);
+  });
+});
+
+describe('Request What Is Missing', () => {
+  /** An order of 10 PANEL, and 10 bought for it that have come and are not reserved. */
+  const bought = async () => {
+    const { line, ...order } = await room.sold(10, { lines: [{ item: 'PANEL', quantity: 10 }] });
+    const purchase = await room.confirmed('purchase', { with: 'QUICKBOARDS', lines: [{ item: 'PANEL', quantity: 10, sales_order_line: line }] });
+    const receipt = await room.received({ with: 'QUICKBOARDS', lines: [{ for: purchase.lines[0], quantity: 10 }] });
+    await room.did('sales', 'release', order, {}, 'manager');
+    return { order, receipt, from: { kind: 'received', source_object: 'erp_purchase_receipt', source_record: receipt.id, source_line: receipt.lines[0] } };
+  };
+
+  it('EX-06-142 what is missing for an order: nothing while it waits, and then what was rejected', async () => {
+    const { order, from } = await bought();
+    const inspection = await room.waits({ item: 'PANEL', quantity: 10, ...from });
+    expect(await room.ask('missing', order.id)).toMatchObject({ ok: false, code: 'NOTHING_TO_REQUEST' });
+    await room.finished(inspection, 4);
+    await room.asks('missing', order.id);
+    expect((await room.requests()).map(({ lines }) => lines)).toEqual([[['PANEL', 'MAIN', 4, 'H87']]]);
+  });
+
+  it('EX-06-142 in the other case the 4 are sent back and a replacement is on its way', async () => {
+    const { order, receipt } = await bought();
+    await room.cameBack('purchase', receipt, room.some(receipt, 4, true));
+    expect(await room.ask('missing', order.id)).toMatchObject({ ok: false, code: 'NOTHING_TO_REQUEST' });
+  });
+
+  it('what waits and was not bought for the order is not subtracted', async () => {
+    const { order } = await bought();
+    await room.waits({ item: 'PANEL', quantity: 10 });
+    await room.asks('missing', order.id);
+    expect((await room.requests()).map(({ lines }) => lines)).toEqual([[['PANEL', 'MAIN', 10, 'H87']]]);
+  });
+});
+
+describe('Deliver', () => {
+  it('EX-06-165 delivering what is left', async () => {
+    await room.has('DESK', 10);
+    const order = await room.sold(9);
+    const hold = await room.held({ item: 'DESK', quantity: 3 });
+    const { answer, drafts: [draft] } = await room.makes('sales', order);
+    expect(draft.lines).toEqual([[`${order.number}/1`, 7, expect.any(String)]]);
+    expect(answer.data).toMatchObject({ outcome: 'aside', aside: `DESK @ MAIN (${hold.number})` });
+    await room.posted('sales', draft);
+    expect(await room.nothing('sales', order)).toContain(`3 DESK in MAIN are held: ${hold.number}.`);
+  });
+
+  it('EX-06-179 reserved, but held', async () => {
+    await room.has('DESK', 10);
+    const order = await room.sold(5);
+    const hold = await room.held({ item: 'DESK', quantity: 7 });
+    const { answer, drafts: [draft] } = await room.makes('sales', order);
+    expect(draft.lines).toEqual([[`${order.number}/1`, 3, expect.any(String)]]);
+    expect(answer.data.aside).toBe(`DESK @ MAIN (${hold.number})`);
+    await room.posted('sales', draft);
+  });
+
+  it('for ticked lines it shows a row for each item and warehouse, and what is on no draft says why', async () => {
+    await room.batch('GLUE', 'L1', day(30));
+    await room.has('GLUE', 6, { batch: 'L1' });
+    await room.has('DESK', 10);
+    const [desks, glue] = [await room.sold(9), await room.sold(5, { lines: [{ item: 'GLUE', quantity: 5 }] })];
+    const inspection = await room.waits({ item: 'DESK', quantity: 4 });
+    await room.block('L1');
+    const { answer, drafts } = await room.makes('sales', [desks.line, glue.line]);
+    expect(drafts.map(({ lines }) => lines[0][1])).toEqual([6]);
+    expect(answer.data.aside).toEqual([
+      expect.objectContaining({ item: 'DESK', warehouse: 'MAIN', waiting: '4', by: inspection.number }),
+      expect.objectContaining({ item: 'GLUE', warehouse: 'MAIN', blocked: '6.000', by: 'L1' }),
+    ]);
+    expect(answer.data.failed).toEqual([{ id: glue.line, message: 'Waits for inspection, is held or is of a blocked batch: L1.' }]);
+    expect(await room.nothing('sales', [glue.line])).toContain('L1');
+  });
+
+  // Who posts first is served: the drafts of others are not taken off.
+  it('two lines of one press share what is usable, and a second order gets a draft too', async () => {
+    await room.has('DESK', 10);
+    const [first, second] = [await room.sold(5), await room.sold(5)];
+    await room.held({ item: 'DESK', quantity: 4 });
+    expect((await room.makes('sales', [first.line, second.line])).drafts.flatMap(({ lines }) => lines.map(([, quantity]) => quantity))).toEqual([5, 1]);
+  });
+
+  it('where nothing is set aside it answers as before', async () => {
+    await room.has('DESK', 3);
+    const order = await room.sold(5);
+    const { answer } = await room.makes('sales', order);
+    expect(answer.data).not.toHaveProperty('aside');
+    expect(answer.data).not.toHaveProperty('outcome');
+  });
+});
+
+describe('Issue, Check Materials and Short Materials', () => {
+  it('Issue offers no more than is usable, and names the rest', async () => {
+    await room.batch('GLUE', 'L1', day(30));
+    await room.has('GLUE', 5, { batch: 'L1' });
+    await room.has('LEG', 40);
+    const hold = await room.held({ item: 'LEG', quantity: 10 });
+    const { id } = await room.work(['LEG', 4], ['GLUE', 0.1]);
+    await room.block('L1');
+    const answer = await room.issueMaterials(id);
+    expect(answer).toMatchObject({ outcome: 'partly_and_aside', aside: `LEG @ MAIN (${hold.number}), GLUE @ MAIN (L1)` });
+    const [draft] = await room.drafts(id);
+    expect((await room.linesOf(draft.id)).map(([, item, , quantity]) => [item, quantity])).toEqual([['LEG', 30]]);
+  });
+
+  it('nothing is there but what waits, is held or is blocked: it says which of them', async () => {
+    await room.batch('GLUE', 'L1', day(30));
+    await room.has('GLUE', 5, { batch: 'L1' });
+    await room.has('LEG', 20);
+    await room.has('PANEL', 20);
+    const [inspection, hold] = [await room.waits({ item: 'LEG', quantity: 20 }), await room.held({ item: 'PANEL', quantity: 20 })];
+    const { id } = await room.work(['LEG', 1], ['PANEL', 1], ['GLUE', 0.1]);
+    await room.block('L1');
+    const { code, message } = await room.issueMaterials(id);
+    expect(code).toBe('NOTHING_TO_ISSUE');
+    expect(message).toContain(`These materials wait for inspection: LEG (${inspection.number}).`);
+    expect(message).toContain(`These materials are held: PANEL-18 (${hold.number}).`);
+    expect(message).toContain('These materials are of a blocked batch: GLUE (L1).');
+    expect(message).not.toContain('not in the stock');
+  });
+
+  it('a blocked batch is not issued by hand either', async () => {
+    await room.batch('GLUE', 'L1', day(30));
+    await room.has('GLUE', 5, { batch: 'L1' });
+    const { id } = await room.work(['GLUE', 0.1]);
+    const draft = await room.draftIssue(id, { lines: [{ item: 'GLUE', batch: 'L1', quantity: 1 }] });
+    await room.block('L1');
+    expect(await room.press('erp_material_issue', 'erp_post_material_issue', draft, 'clerk')).toMatchObject({ ok: false, code: 'BATCH_BLOCKED' });
+  });
+
+  it('both lists show what waits and what is held beside what is short', async () => {
+    await room.has('LEG', 40);
+    await room.waits({ item: 'LEG', quantity: 12 });
+    await room.held({ item: 'LEG', quantity: 3 });
+    const { id, number } = await room.work(['LEG', 4]);
+    const row = { item: 'LEG', needed: '40', there: '25', short: '15', waiting: '12', held: '3', warehouse: 'MAIN' };
+    const check = await room.press('erp_work_order', 'erp_check_materials', id, 'shopFloor');
+    expect(check.data.materials).toEqual([row]);
+    const short = await room.call('purchasing', 'POST', '/actions/erp_work_order/erp_short_materials', { params: {} });
+    expect(short.data.materials).toEqual([{ ...row, orders: [number] }]);
+  });
+});
+
+describe('Where a batch went', () => {
+  it('both windows begin with the batches that are blocked', async () => {
+    await room.batch('GLUE', 'L1', day(30));
+    await room.has('GLUE', 5, { batch: 'L1' });
+    const trail = async (action: string) => (await room.press('erp_batch', action, room.idOf('L1'), 'production')).data;
+    for (const action of ['erp_where_did_it_go', 'erp_what_is_in_it']) expect(await trail(action)).not.toHaveProperty('blocked');
+    await room.block('L1');
+    for (const action of ['erp_where_did_it_go', 'erp_what_is_in_it'])
+      expect((await trail(action)).blocked).toEqual([{ item: 'GLUE', batch: 'L1', since: day(), why: 'It does not dry' }]);
+  });
+});
