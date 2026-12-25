@@ -152,6 +152,7 @@ const onADay = async (input: Asked, ctx: ActionContext<'erp_value_ledger', Asked
   const lines = sortedBy(all.map((some) => ({ ...some, item: items.get(some.item)!, supplier: suppliers.get(some.supplier ?? '') ?? '' })), ({ date }) => date, ({ document }) => document, ({ line }) => line);
   const totalOf = (some: { amount: bigint }[]) => inWords(sum(some.map(({ amount }) => amount)), currency);
   return {
+    day,
     total: `${totalOf(lines)} ${currency ?? ''}`.trim(),
     suppliers: sortedBy([...grouped(lines, ({ supplier }) => supplier)], ([supplier]) => supplier).map(([supplier, own]) => ({ supplier, amount: totalOf(own), lines: own.length })),
     goods: lines.slice(0, SHOWN).map(({ date, document, line, item, supplier, quantity, amount, no_cost }) => ({ date, document, item, amount: inWords(amount, currency), quantity: fromCounted(quantity), supplier, line, ...(no_cost && { no_cost: '✓' }) })),

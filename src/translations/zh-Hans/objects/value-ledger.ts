@@ -5,7 +5,7 @@ import { refusalsOf } from '../refusals.js';
 const ASKED = { submitText: '查看', params: { day: { label: '日期' } } };
 const SHOWN = {
   acknowledge: '关闭',
-  fields: { total: '合计', suppliers: '按供应商', goods: '货物', not_shown: '未列出的较新行数' },
+  fields: { day: '日期', total: '合计', suppliers: '按供应商', goods: '货物', not_shown: '未列出的较新行数' },
   columns: {
     suppliers: { supplier: '供应商', amount: '金额', lines: '行数' },
     goods: { date: '日期', document: '单据', item: '物料', amount: '金额', quantity: '数量', supplier: '供应商', line: '行号' },

@@ -25,6 +25,7 @@ describe('What a day looked like', () => {
     const answer = await asked(day(on), 'accounts', action);
     expect(answer.ok, answer.message).toBe(true);
     const { total, goods, suppliers } = answer.data;
+    expect(answer.data.day).toBe(day(on));
     expect(suppliers.reduce((sum: number, { lines }: any) => sum + lines, 0)).toBe(goods.length);
     return [total, ...goods.map(({ date, item, quantity, amount, no_cost }: any) => [date, item, quantity, amount, ...(no_cost ? ['average'] : [])])];
   };

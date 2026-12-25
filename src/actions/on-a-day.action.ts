@@ -15,6 +15,7 @@ const onADay = {
 };
 const COLUMNS = { date: 'Date', document: 'Document', item: 'Item', amount: 'Amount', quantity: 'Quantity', supplier: 'Supplier', line: 'Line' };
 const fields = (columns: Record<string, string>) => [
+  { path: 'day', label: 'Day', format: 'text' as const },
   { path: 'total', label: 'Total', format: 'text' as const },
   { path: 'suppliers', label: 'By Supplier', format: 'table' as const, columns: [{ path: 'supplier', label: 'Supplier' }, { path: 'amount', label: 'Amount' }, { path: 'lines', label: 'Lines' }] },
   { path: 'goods', label: 'Goods', format: 'table' as const, columns: Object.entries(columns).map(([path, label]) => ({ path, label })) },
