@@ -113,15 +113,19 @@ for (const [language, words] of Object.entries(LANGUAGES)) {
         // The line that waits, and not the one that is done.
         await expect(paper.getByText(/IN-\d+/)).toHaveCount(1);
         await expect(paper).toContainText('IN-000002');
+        // Not even for a manager, who sees what goods cost.
+        await expect(paper).not.toContainText(/4,?321/);
 
         await show(`erp_inspection/record/${inspection}/page/erp_inspection_sheet`);
         await expect(paper).toContainText(words.sheet);
         await expect(paper).toContainText('A scratch');
+        await expect(paper).not.toContainText(/4,?321/);
 
         await show(`erp_hold/record/${hold}/page/erp_held_label`);
         const held = paper.getByText(words.held, { exact: true });
         await expect(held).toBeVisible();
         expect(await held.evaluate((text) => parseFloat(getComputedStyle(text).fontSize))).toBeGreaterThan(80);
+        await expect(paper).not.toContainText(/4,?321/);
 
         await show(`erp_hold/record/${hold}/page/erp_complaint`);
         for (const text of [words.complaint, words.notOk, 'Board Mill', 'Deep scratches']) await expect(paper).toContainText(text);

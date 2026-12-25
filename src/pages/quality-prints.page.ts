@@ -38,10 +38,18 @@ export const InspectionSheet = definePage({
   ],
 });
 
-/** Large, for the goods. An A5 sheet, because no smaller one can be chosen (docs/stages/06-quality/trials.md). Opened by *Print Label*. */
-const large = (id: string, content: { en: string; 'zh-Hans': string }, size: string, visibleWhen?: string) => ({
-  type: 'element:text' as const, id, visibleWhen, responsiveStyles: { large: { fontSize: size, lineHeight: '1.15' } }, properties: { content, variant: 'h1' as const },
+/**
+ * To be read from across the hall: `times` the largest text of a screen, 30 px. ⛔ Not in rem: the linter knows only the sizes of a screen and refuses any other, also on paper.
+ * `style` does not reach the text.
+ */
+const large = (id: string, content: { en: string; 'zh-Hans': string }, times: number, visibleWhen?: string) => ({
+  type: 'element:text' as const,
+  id,
+  visibleWhen,
+  responsiveStyles: { large: { fontSize: `calc(${times} * var(--font-size-3xl))`, lineHeight: '1.15' } },
+  properties: { content, variant: 'h1' as const },
 });
+/** For the goods. An A5 sheet, because no smaller one can be chosen (docs/stages/06-quality/trials.md). Opened by *Print Label*. */
 export const HeldLabel = definePage({
   name: 'erp_held_label',
   label: 'Label of Held Goods',
@@ -52,10 +60,10 @@ export const HeldLabel = definePage({
     {
       name: 'main',
       components: [
-        large('erp_held', { en: 'HELD', 'zh-Hans': '已扣留' }, '5.5rem', "record.status == 'open'"),
-        large('erp_not_held', { en: 'NOT HELD ANY MORE', 'zh-Hans': '已解除扣留' }, '3rem', "record.status != 'open'"),
-        large('erp_hold_number', { en: '${record.hold_number}', 'zh-Hans': '${record.hold_number}' }, '2.5rem'),
-        large('erp_held_item', { en: '${record.item.code} ${record.item.name}', 'zh-Hans': '${record.item.code} ${record.item.name}' }, '1.75rem'),
+        large('erp_held', { en: 'HELD', 'zh-Hans': '已扣留' }, 3, "record.status == 'open'"),
+        large('erp_not_held', { en: 'NOT HELD ANY MORE', 'zh-Hans': '已解除扣留' }, 1.6, "record.status != 'open'"),
+        large('erp_hold_number', { en: '${record.hold_number}', 'zh-Hans': '${record.hold_number}' }, 1.4),
+        large('erp_held_item', { en: '${record.item.code} ${record.item.name}', 'zh-Hans': '${record.item.code} ${record.item.name}' }, 1),
         // What is left, because decisions have taken the rest from the pile.
         details(['left_quantity', 'batch', 'reason', 'warehouse', 'where_they_stand', 'responsible']),
       ],
