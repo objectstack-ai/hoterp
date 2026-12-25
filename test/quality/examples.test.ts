@@ -121,6 +121,19 @@ describe('Inspecting what comes in', () => {
     expect(lines).toHaveLength(2);
   });
 
+  it('EX-06-107, and what is held is not filled in either', async () => {
+    await room.batch('GLUE', 'L1', day(30));
+    await room.batch('GLUE', 'L2', day(10));
+    await room.holds('GLUE', 10, 'L1');
+    await room.receipt('GLUE', 8, { batch: 'L2' });
+    await room.finished((await room.inspections())[0].id, 3);
+    const draft = await room.draft({ type: 'issue', reason: 'own_use', from: 'MAIN', lines: [{ item: 'GLUE', quantity: 17 }] });
+    expect(await room.press('erp_stock_movement', 'erp_fill_in_batches', draft.id, 'clerk')).toMatchObject({ ok: true });
+    const lines = (await room.rows('erp_stock_movement_line', { stock_movement: draft.id })).map(({ batch, quantity }) => [room.codeOf(batch), Number(quantity)]);
+    expect(lines).toEqual(expect.arrayContaining([['L2', 5], ['L1', 10], [null, 2]]));
+    expect(lines).toHaveLength(3);
+  });
+
   it.each([['PANEL', 100, 10], ['PANEL', 61, 7], ['PANEL', 30, 5], ['PANEL', 3, 3], ['OIL', 12.345, 5]])('EX-06-110 how much to look at of %s %d', async (item, quantity, looked) => {
     await room.receipt(item, quantity);
     const { id } = await only();

@@ -21,9 +21,9 @@ describe('Inspections with several people at once', () => {
 
   /** Goods of their own for each round, so that it starts with empty stock. */
   let made = 0;
-  const newItem = async (plan: 'LOOK' | 'PLAN_PANEL' = 'LOOK') => {
+  const newItem = async (plan: 'LOOK' | 'PLAN_PANEL' = 'LOOK', batch_tracked = false) => {
     const code = `LOOKED-AT-${++made}`;
-    room.know(code, (await room.create('masterData', 'erp_item', { code, name: code, base_unit: 'H87', decimals: 0 })).id);
+    room.know(code, (await room.create('masterData', 'erp_item', { code, name: code, base_unit: 'H87', decimals: 0, batch_tracked })).id);
     expect(await room.call('qualityManager', 'PATCH', `/data/erp_item/${room.idOf(code)}`, { inspect_when_received: room.idOf(plan) })).toMatchObject({ ok: true });
     return code;
   };
@@ -33,8 +33,8 @@ describe('Inspections with several people at once', () => {
     const [{ id }] = await room.inspections({ source_record: receipt });
     return { item, receipt, id };
   };
-  const stock = async (item: string) => {
-    const { on_hand, waiting, held, usable } = await room.at(item);
+  const stock = async (item: string, batch?: string) => {
+    const { on_hand, waiting, held, usable } = await room.at(item, 'MAIN', batch);
     return { on_hand, waiting, held, usable };
   };
   const issues = (item: string) => Promise.all(clerks.map((by) => room.draft({ type: 'issue', from: 'MAIN', lines: [{ item, quantity: 3 }] }, by)));
@@ -94,6 +94,9 @@ describe('Inspections with several people at once', () => {
       expect(inspections.every(({ status }) => status === 'done')).toBe(true);
       // Both say how many they did, and together that is every inspection once.
       expect(answers.reduce((sum, { data }) => sum + data.accepted, 0)).toBe(15);
+      // And each names what it left alone: 20 were ticked, so 5 of those that both had.
+      const left = answers.flatMap(({ data }) => (data.left_alone ? (data.left_alone as string).split(', ') : []));
+      expect(left.sort()).toEqual(inspections.slice(5, 10).map(({ inspection_number }) => inspection_number).sort());
       for (const item of goods) expect(await stock(item)).toEqual({ on_hand: 30, waiting: 0, held: 0, usable: 30 });
     }
   }, 240_000);
@@ -118,10 +121,13 @@ describe('Inspections with several people at once', () => {
 
   it('goods bought for one order are finished while another order is confirmed: the first gets them, and nobody more than there is', async () => {
     for (let round = 0; round < 8; round++) {
-      const item = await newItem();
+      // What is reserved of goods in batches is held by a row of its own, and not by the balance that Finish writes anyway.
+      const batch = round % 2 ? `BOUGHT-${round}` : undefined;
+      const item = await newItem('LOOK', Boolean(batch));
+      if (batch) await room.batch(item, batch);
       const north = await room.sold(10, { reserve_stock: 'by_hand', lines: [{ item, quantity: 10 }] });
       const bought = await room.confirmed('purchase', { with: 'MILL', lines: [{ item, quantity: 14, sales_order_line: north.line }] });
-      const receipt = await room.received({ with: 'MILL', lines: [{ for: bought.lines[0], quantity: 14 }] });
+      const receipt = await room.received({ with: 'MILL', lines: [{ for: bought.lines[0], quantity: 14, batch }] });
       const [{ id }] = await room.inspections({ source_record: receipt.id });
       expect(await room.start(id)).toMatchObject({ ok: true });
       const south = await room.draftOrder('sales', { with: 'SOUTH', lines: [{ item, quantity: 12 }] });
@@ -130,7 +136,7 @@ describe('Inspections with several people at once', () => {
       expect(await room.line('sales', north.line)).toMatchObject({ reserved: 10 });
       // 12 are good. South has the other 2 when it is confirmed after the inspection, and nothing when it was before.
       expect([0, 2]).toContain((await room.line('sales', south.lines[0])).reserved);
-      expect(await stock(item)).toEqual({ on_hand: 14, waiting: 0, held: 2, usable: 12 });
+      expect(await stock(item, batch)).toEqual({ on_hand: 14, waiting: 0, held: 2, usable: 12 });
     }
   }, 240_000);
 

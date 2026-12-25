@@ -1,3 +1,5 @@
+import { HOLD_REASONS } from '../objects/hold.object.js';
+
 /**
  * The one text that makes a hold: *Hold Goods* (rule 212 of docs/stages/06-quality/design.md) and Finish of an inspection (rule 207) call it. The source text goes behind the
  * posting routine. ⛔ Never copy it by hand.
@@ -10,6 +12,7 @@ export interface Holding {
     goods: Record<string, unknown>;
     /** In the base unit. The caller has checked it. */
     quantity: number;
+    /** What a person chose. The platform does not look at the options of a dialog's field, so another text is refused here (HOLD_REASON_NOT_POSSIBLE). */
     reason: string;
     what_is_wrong?: string | null;
     /** The ids of files, in the order they are to be shown. */
@@ -34,13 +37,14 @@ const responsibleFor = async ({ item, warehouse, plan, organization_id }, inspec
   return user && !user.banned && members.some((member) => member.organization_id === organization_id) ? meant : null;
 };
 const makeHold = async ({ goods, quantity, reason, what_is_wrong, pictures, inspection = null }) => {
+  if (!${JSON.stringify(HOLD_REASONS.map(({ value }) => value))}.includes(reason)) throw { code: 'HOLD_REASON_NOT_POSSIBLE' };
   const kept = Object.fromEntries([
     'item', 'warehouse', 'batch', 'unit', 'supplier', 'work_order', 'operation', 'where_they_stand',
     'source_object', 'source_record', 'source_line', 'source_line_number', 'source_document_number',
   ].map((field) => [field, goods[field] ?? null]));
   const { id, hold_number } = await ctx.api.object('erp_hold').insert({
     ...kept, kind: goods.operation ? 'pieces' : 'goods', status: 'open', quantity, left_quantity: quantity, not_ok_quantity: quantity,
-    reason, what_is_wrong: what_is_wrong || null, pictures: pictures?.length ? pictures : null, inspection, responsible: await responsibleFor(goods, inspection),
+    reason, what_is_wrong: String(what_is_wrong ?? '').trim() || null, pictures: pictures?.length ? pictures : null, inspection, responsible: await responsibleFor(goods, inspection),
   });
   return { id, hold_number };
 };

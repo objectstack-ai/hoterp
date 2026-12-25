@@ -212,6 +212,19 @@ describe('Plans and inspections', () => {
       const [{ name }] = await room.rows('sys_user', { id: room.people.Ana });
       expect(await room.start(id)).toMatchObject(refused('INSPECTION_STARTED', `${inspection_number} is already in progress. ${name} started it.`));
       expect(await room.checksOf('erp_inspection', id)).toHaveLength(4);
+      // Whoever started it has left.
+      await room.asSystem('erp_inspection', { id, inspector: null });
+      expect(await room.start(id)).toMatchObject(refused('INSPECTION_STARTED', `${inspection_number} is already in progress.`));
+    });
+
+    it('every row has the picture of how to do it', async () => {
+      const picture = await upload('qualityManager', 'surface.png');
+      const plan = await room.plan({ name: 'With a picture', checks: [{ what: 'Surface', kind: 'yes_or_no', picture }, { what: 'Thickness', kind: 'measured', lowest: 1, pieces: 2 }] });
+      room.know('PICTURED', plan.id);
+      await room.holds('LEG', 5);
+      const { data } = await room.inspect((await room.at('LEG')).id, 5, 'PICTURED');
+      expect(await room.start(data.id)).toMatchObject(allowed);
+      expect((await room.checksOf('erp_inspection', data.id)).map(({ how_to_picture }) => Boolean(how_to_picture))).toEqual([true, false, false]);
     });
 
     it('another plan needs a note, takes the rows away, and is kept with its note', async () => {
@@ -264,6 +277,26 @@ describe('Plans and inspections', () => {
       expect(await room.finish(id)).toMatchObject(refused('INSPECTION_CLOSED', `${inspection_number} is already done.`));
     });
 
+    it('takes a reason of the list only, and what is wrong without blanks around it', async () => {
+      const { id } = await filledIn();
+      expect(await room.finish(id, { rejected: 2, reason: 'banana' })).toMatchObject(refused('HOLD_REASON_NOT_POSSIBLE', 'Choose one of the reasons in the list.'));
+      expect(await room.one(id)).toMatchObject({ status: 'in_progress' });
+      expect(await room.finish(id, { rejected: 2, reason: 'material', what_is_wrong: '   ' })).toMatchObject(allowed);
+      expect(await room.holdOf(id)).toMatchObject({ reason: 'material', what_is_wrong: null });
+    });
+
+    it('names nobody as responsible for the hold who is banned', async () => {
+      const setBanned = (banned: boolean) => room.asSystem('sys_user', { id: room.people.Ana, banned });
+      const [first, second] = [await filledIn(), await filledIn()];
+      expect(await room.finish(first.id, { rejected: 1, reason: 'material' })).toMatchObject(allowed);
+      expect(await room.holdOf(first.id)).toMatchObject({ responsible: room.people.Ana });
+      await setBanned(true);
+      const answer = await room.finish(second.id, { rejected: 1, reason: 'material' });
+      await setBanned(false);
+      expect(answer).toMatchObject(allowed);
+      expect((await room.holdOf(second.id)).responsible ?? null).toBeNull();
+    });
+
     it('the hold has the pictures of the rows that are not OK, and then those given to Finish', async () => {
       const [mine, wrong, more, theirs] = [
         await upload('inspector', 'fine.png'), await upload('inspector', 'wrong.png'), await upload('inspector', 'more.png'), await upload('clerk', 'theirs.png'),
@@ -311,6 +344,7 @@ describe('Plans and inspections', () => {
 
   describe('Accept (rule 207)', () => {
     it('leaves alone what has checks, is started or is done, and says so', async () => {
+      expect(await room.accept([])).toMatchObject(refused('DOCUMENT_NOT_FOUND'));
       const [open, started, done] = [await received('OIL', 1), await received('OIL', 2), await received('OIL', 3)];
       const panel = await received();
       await room.start(started.id);
