@@ -4,10 +4,12 @@ import { decimalsOf } from '../src/logic/currencies';
 import * as locks from '../src/logic/locks';
 import { machineOf } from '../src/logic/maintenance/machines';
 import * as quantities from '../src/logic/quantities';
+import { refuseAll } from '../src/logic/refusals';
 import { refuseUnitEntered } from '../src/logic/units-entered';
 import { LOCKS } from '../src/maintenance/locks';
 import { DAYS } from '../src/posting/days';
 import { QUANTITIES } from '../src/posting/quantities';
+import { REFUSE_ALL } from '../src/posting/refusals';
 import { UNIT_ENTERED } from '../src/posting/units-entered';
 import { QUALITY_LOCKS } from '../src/quality/locks';
 
@@ -130,6 +132,19 @@ it('refuses the same unit on a line, in the same words', async () => {
           }
   expect(refused).toEqual(new Set([undefined, 'price', 'entered']));
   expect(looked).toBe(true);
+});
+
+it('refuses for several things in the same way', async () => {
+  const text = inText<typeof refuseAll>(REFUSE_ALL, 'refuseAll');
+  const things = Array.from({ length: 7 }, (_, i) => ({ reason: i % 2 ? 'bills' : 'orders', params: { of: String(i) } }));
+  for (const several of [1, 2, 5, 6, 7])
+    for (const params of [undefined, { plan: 'Legs' }])
+      for (const alone of [undefined, null, 'by_itself']) {
+        const given = [things.slice(0, several), params, alone] as const;
+        const { refusal } = await outcome(() => refuseAll('INSPECTION_PLAN_OF_OPERATIONS', ...given));
+        expect(refusal).toBeDefined();
+        expect(refusal).toEqual((await outcome(() => text('INSPECTION_PLAN_OF_OPERATIONS', ...given))).refusal);
+      }
 });
 
 it('knows as many decimals of every currency as the platform', () => {

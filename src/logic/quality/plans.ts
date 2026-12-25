@@ -1,16 +1,17 @@
 import type { HookContext } from '@objectstack/spec/data';
 import { takeInspectionPlan } from '../locks.js';
 import { lineOf } from '../maintenance/guards.js';
+import { operationsKeepPlan } from './plans-of-operations.js';
 
 /** What rule 201 of docs/stages/06-quality/design.md asks of a plan and of all its checks together. */
 
-/** The plans of an item. Part 6Q-2 adds the one for what is made. */
-export const PLANS_OF_ITEM = ['inspect_when_received', 'inspect_when_returned'] as const;
+/** The plans of an item. */
+export const PLANS_OF_ITEM = ['inspect_when_received', 'inspect_when_returned', 'inspect_when_made'] as const;
 
 /**
- * For the hook of a plan, before update and delete: a plan that an item names stays active and is not deleted (INSPECTION_PLAN_IN_USE), and neither
- * is one that has inspections (INSPECTION_PLAN_KEPT). An item takes its plan by the same lock (src/hooks/item-plans.hook.ts), and so does whoever chooses one for an
- * inspection, so nobody sets one that is being made inactive. ⛔ What takes a plan writes it too, so this looks only at one that stops being active.
+ * For the hook of a plan, before update and delete: a plan that an item names stays active and is not deleted (INSPECTION_PLAN_IN_USE), and neither is one
+ * that an operation names (INSPECTION_PLAN_OF_OPERATIONS). One that has inspections is not deleted (INSPECTION_PLAN_KEPT). An item takes its plan by the same lock
+ * (src/hooks/item-plans.hook.ts), and so does an operation and whoever chooses one for an inspection, so nobody sets one that is being made inactive. ⛔ What takes a plan writes it too, so this looks only at one that stops being active.
  */
 export const planKept = async (ctx: HookContext<'erp_inspection_plan', 'beforeUpdate' | 'beforeDelete'>) => {
   const deleted = ctx.event === 'beforeDelete';
@@ -24,6 +25,7 @@ export const planKept = async (ctx: HookContext<'erp_inspection_plan', 'beforeUp
     const named = [...items.slice(0, 10).map(({ code }) => code), ...(items.length > 10 ? ['…'] : [])].join(', ');
     throw { code: 'INSPECTION_PLAN_IN_USE', ...(deleted ? { reason: 'delete' } : {}), params: { plan: name, items: named } };
   }
+  await operationsKeepPlan(ctx, { id, name }, deleted);
   if (deleted && (await ctx.api.object('erp_inspection').findOne({ where: { plan: id }, fields: ['id'] }))) throw { code: 'INSPECTION_PLAN_KEPT', params: { plan: name } };
 };
 

@@ -32,7 +32,7 @@ export const BillOperationMapping = defineMapping({
   upsertKey: ['bill', 'operation_number'],
   fieldMapping: same(
     ['Bill of Materials', 'bill'], ['Number', 'operation_number'], ['Name', 'name'], ['Work Center', 'work_center'], ['Setup Minutes', 'setup_minutes'],
-    ['Minutes', 'minutes'], ['Reported', 'reported'], ['Instructions', 'instructions'],
+    ['Minutes', 'minutes'], ['Reported', 'reported'], ['Inspection Plan', 'plan'], ['Instructions', 'instructions'],
   ),
 });
 

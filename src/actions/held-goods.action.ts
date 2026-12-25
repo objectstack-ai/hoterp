@@ -10,6 +10,7 @@ import { HOLDING } from '../quality/holding.js';
 import { INSPECTING } from '../quality/inspecting.js';
 import { QUALITY_LOCKS } from '../quality/locks.js';
 import { USABLE_AGAIN } from '../quality/usable-again.js';
+import { DECIDE_ON_PIECES } from '../quality/workshop/decisions.js';
 
 const heldAs = (field: 'reason' | 'what_is_wrong' | 'pictures') => ({ field, objectOverride: 'erp_hold' });
 
@@ -100,11 +101,12 @@ const takeGoods = async (before) => {
   return { hold, left, quantity: asked ?? left };
 };
 const decided = { decided_on: today, note, decided_by: ctx.user.id };
-`;
-const DECIDE_REFUSALS = ['DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'QUANTITY_NOT_POSSIBLE', 'HOLD_CLOSED', 'HOLD_HAS_LESS', ...POSTING_REFUSALS] satisfies RefusalCode[];
+${DECIDE_ON_PIECES}`;
+const DECIDE_REFUSALS = ['DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'QUANTITY_NOT_POSSIBLE', 'HOLD_CLOSED', 'HOLD_HAS_LESS', 'NOT_BUILT_YET', ...POSTING_REFUSALS] satisfies RefusalCode[];
 
 /** The two that make the goods usable: rule 207 reserves them for the order they were bought for. */
 const usableAgain = (decision: 'good_after_all' | 'use_as_is') => postingBody(`${MOVING}${QUALITY_LOCKS}${ASKED}${HELD}${USABLE_AGAIN}${DECIDE}
+if (seen.operation) return decideOnPieces('${decision}');
 const promised = await promisedTo(seen);
 await createMissingBalances([], promised.locks);
 return ctx.api.transaction(async () => {
@@ -126,6 +128,7 @@ ${decision === 'good_after_all' ? `  let inspection;
 `);
 
 const INSPECT_AGAIN = `${DECIDE}
+if (seen.operation) return decideOnPieces('inspect_again');
 const first = seen.inspection && (await ctx.api.object('erp_inspection').findOne({ where: { id: seen.inspection } }));
 const chosen = input.plan || first?.plan;
 if (!chosen) throw { code: 'INSPECTION_PLAN_MISSING', params: { hold: seen.hold_number } };
@@ -145,6 +148,7 @@ return ctx.api.transaction(async () => {
 `;
 
 const SCRAP = `${DECIDE}
+if (seen.operation) return decideOnPieces('scrap');
 // Only the lock row of an item with batches may be missing.
 if (seen.batch) await createMissingBalances([rowOf(seen, { quantity: -1 })]);
 return ctx.api.transaction(async () => {
@@ -173,6 +177,7 @@ return ctx.api.transaction(async () => {
  * The decision is written when the draft is posted (rule 214).
  */
 const RETURN = `${DECIDE}
+if (seen.operation) throw { code: 'DECISION_NOT_FOR_PIECES', params: { hold: seen.hold_number } };
 const received = seen.source_object === 'erp_purchase_receipt' && (await ctx.api.object('erp_purchase_receipt_line').findOne({ where: { id: seen.source_line } }));
 const wanted = input.replacement === true;
 if (wanted && !received) throw { code: 'REPLACEMENT_NOT_POSSIBLE', params: { hold: seen.hold_number } };
@@ -314,7 +319,8 @@ export const HeldGoodsReturnToSupplier = defineAction({
   successMessage: '{{ result.document_number }} is a draft.',
   outcomeMessages: { without_replacement: '{{ result.document_number }} is a draft without a replacement, because {{ result.order }} is closed.' },
   onSuccess: { navigate: '/apps/app.objectstack.hoterp/${result.object}/record/${result.id}' },
-  refusals: refusals(...DECIDE_REFUSALS, 'SUPPLIER_MISSING', 'REPLACEMENT_NOT_POSSIBLE'),
+  refusals: refusals(...DECIDE_REFUSALS, 'SUPPLIER_MISSING', 'REPLACEMENT_NOT_POSSIBLE', 'DECISION_NOT_FOR_PIECES'),
   body: postingBody(QUALITY_LOCKS + ASKED + HELD + RETURN),
   ...decision,
+  visible: P`record.status == 'open' && record.kind == 'goods'`,
 });

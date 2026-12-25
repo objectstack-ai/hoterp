@@ -33,6 +33,7 @@ order: 2
 - **序号**决定顺序：10、20、30。中间留出空位，方便以后插入。
 - **准备分钟数**是整张工单一次的时间，**加工分钟数**对应物料清单的产出数量。
 - **报工**：如果想知道有多少件经过了这道工序，请勾选。最后一道工序总是要报工，启用时会自动勾选。
+- **检验方案**：如果合格品要先检验再转到下一步，请选择一个方案。启用时，这道工序会自动设为报工。⚠ 现在报工还不会生成检验单，见[检验方案](./erp_quality_plans.md#哪些货物需要检验)。
 - **作业说明**和附在工序上的文件，会显示给做这项工作的人。
 
 ## 启用
@@ -51,6 +52,7 @@ order: 2
 | **… 已停用** | 选择别的用料，或者请维护物料的人重新启用它。 |
 | **… 按批次管理，只能手动领料** | 把那一行的**用料方式**改为“手动领料”。 |
 | **使用 … 的工序 … 不报工** | 在那道工序上勾选**报工**，或者在那一行选择别的工序。 |
+| **… 检验方案 … 已停用** | 在那道工序上选择别的方案，或者请质量主管重新启用它。 |
 | **… 已不再使用单位 …** | 在那一行选择别的单位。 |
 | **… 会用自己来生产自己** | 后面写着是怎样绕回来的，例如 *DESK, TOP, DESK*。其中某张物料清单的用料里包含了这个产品。 |
 
@@ -89,10 +91,10 @@ TRAY,10,0,
 **3. 工序**，在[工序列表](/_console/apps/app.objectstack.hoterp/erp_bill_of_materials_operation)里导入。序号在那张物料清单上已经存在的，会被修改。
 
 ```csv
-Bill of Materials,Number,Name,Work Center,Setup Minutes,Minutes,Reported,Instructions
-TABLE · 1,10,Saw,SAW,15,24,no,Grain along the length
-TABLE · 1,20,Assemble,BENCH,5,30,yes,
-TRAY · 1,10,Saw,SAW,5,40,yes,
+Bill of Materials,Number,Name,Work Center,Setup Minutes,Minutes,Reported,Inspection Plan,Instructions
+TABLE · 1,10,Saw,SAW,15,24,no,,Grain along the length
+TABLE · 1,20,Assemble,BENCH,5,30,yes,,
+TRAY · 1,10,Saw,SAW,5,40,yes,,
 ```
 
 **4. 用料**，在[用料列表](/_console/apps/app.objectstack.hoterp/erp_bill_of_materials_line)里导入。**Unit**（单位）的写法和基本单位一样，例如 *box*（盒），留空就是基本单位。**How It Is Taken**（用料方式）写 `When Reported`（报工时扣减）或 `By Hand`（手动领料），也可以留空。

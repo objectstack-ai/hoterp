@@ -19,12 +19,14 @@ describe('The buttons of quality', () => {
     records.erp_inspection = (await room.inspectionRow({ item: 'LEG', quantity: 5 })).id;
     records.erp_hold = (await room.holdRow({ item: 'LEG', quantity: 5 })).id;
     records.erp_batch = room.idOf('L1');
+    records.erp_work_order = (await room.create('production', 'erp_work_order', { product: room.idOf('DESK'), quantity: 1 })).id;
+    records.erp_hold_decision = (await room.asSystem('erp_hold_decision', { hold: records.erp_hold, decided_on: '2026-01-05', decision: 'scrap', quantity: 1, unit: 'H87', decided_by: room.people.Ana })).id;
   });
   afterAll(() => room?.close());
 
   const press = (name: string, by: Role) => {
     const { on, params } = PRESSED[name];
-    return room.press(on, name, records[on], by, { ...params, ...(params?.plan ? { plan: room.idOf(String(params.plan)) } : {}) });
+    return room.press(on, name, records[on], by, { ...params, ...(params?.plan ? { plan: room.idOf(String(params.plan)) } : {}), ...(params?.work_order ? { work_order: records.erp_work_order } : {}) });
   };
 
   it('are all named here, and their names say what they are about', () => {

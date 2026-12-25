@@ -47,7 +47,7 @@ export const KeepBillOperationWithDraft = defineHook({
   label: 'An operation changes only while its bill of materials is a draft',
   object: 'erp_bill_of_materials_operation',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
-  refusals: refusals('BILL_JUST_ACTIVATED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY'),
+  refusals: refusals('BILL_JUST_ACTIVATED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'INSPECTION_PLAN_INACTIVE'),
   runAs: 'system',
   body: { language: 'js', source: lineOfDraft(BILL_OPERATIONS) + billOperationAsSaved, capabilities: ['api.read', 'api.write'], timeoutMs: 30_000 },
 });

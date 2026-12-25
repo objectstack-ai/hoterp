@@ -47,7 +47,7 @@ export const MAKING_REFUSALS = {
   BILL_NOT_ACTIVATED: {
     message: 'Version {{version}} of {{item}} is not activated.',
     status: 409,
-    params: ['item', 'version', 'line', 'material', 'unit', 'lines', 'operations', 'number', 'operation', 'items', 'bills', 'count', 'left'],
+    params: ['item', 'version', 'line', 'material', 'unit', 'lines', 'operations', 'number', 'operation', 'items', 'bills', 'count', 'left', 'plan'],
     reasons: {
       product_inactive: { message: '{{item}} is inactive.' },
       product_unit: { message: 'The base unit of {{item}} has changed since this bill of materials was saved. Save the quantity it makes again.' },
@@ -63,6 +63,8 @@ export const MAKING_REFUSALS = {
       operation_elsewhere: { message: 'Line {{line}}: the operation that uses {{material}} belongs to another bill of materials. Choose one of this one, or none.' },
       operation_not_reported: { message: 'Line {{line}}: {{operation}}, which uses {{material}}, is not reported. Mark it as reported, or choose another operation.' },
       batches: { message: 'Line {{line}}: {{material}} is kept in batches, so it is issued by hand.' },
+      // 201 of docs/stages/06-quality/design.md
+      plan_inactive: { message: '{{operation}}: the inspection plan {{plan}} is inactive. Choose another plan, or make it active first.' },
       // items: 'DESK, TOP, DESK'
       circle: { message: '{{item}} would be made of itself: {{items}}.' },
       // Several ticked in the list, as the first sentence. bills: 'DESK · 2, TOP · 1'
@@ -158,7 +160,7 @@ export const MAKING_REFUSALS = {
     status: 409,
     params: [
       'document', 'item', 'quantity', 'decimals', 'line', 'material', 'warehouse', 'materials', 'operations', 'number', 'operation', 'work_center', 'before', 'given', 'processed',
-      'good', 'most', 'count', 'orders', 'order', 'other_item',
+      'good', 'most', 'count', 'orders', 'order', 'other_item', 'plan',
     ],
     reasons: {
       quantity_zero: { message: 'The quantity of {{item}} must be above zero.' },
@@ -180,6 +182,8 @@ export const MAKING_REFUSALS = {
       batches: { message: 'Line {{line}}: {{material}} is kept in batches, so it is issued by hand.' },
       product_by_hand: { message: 'Line {{line}}: {{material}} is the product itself, so it is issued by hand.' },
       work_center_inactive: { message: '{{operation}}: {{work_center}} is inactive. Choose another work center.' },
+      // 201 of docs/stages/06-quality/design.md
+      plan_inactive: { message: '{{operation}}: the inspection plan {{plan}} is inactive. Choose another plan, or make it active first.' },
       // 107: an order that was released before, with other operations or another quantity
       operation_reported_on: { message: '{{operation}} has reports, so it has to stay one that is reported.' },
       more_than_given: { message: '{{operation}} has already processed {{processed}}, and {{before}} before it has passed on {{given}}.' },
@@ -218,11 +222,13 @@ export const MAKING_REFUSALS = {
   OPERATION_STAYS: {
     message: '{{operation}} of {{document}} has reports, so it is not deleted.',
     status: 409,
-    params: ['document', 'operation'],
+    params: ['document', 'operation', 'later'],
     reasons: {
       reported: { message: '{{operation}} of {{document}} has reports, so it stays one that is reported.' },
       last: { message: 'Pieces of {{document}} have been reported, so its last operation, {{operation}}, is not deleted and keeps its number.' },
       behind: { message: 'Pieces of {{document}} have been reported, so no operation comes after its last one, {{operation}}.' },
+      // 211 of docs/stages/06-quality/design.md
+      plan: { message: '{{later}} of {{document}} has processed pieces, and {{operation}} before it is not reported. So it gets no inspection plan: it would have passed on none of them.' },
     },
   },
 
@@ -318,8 +324,10 @@ export const MAKING_REFUSALS = {
   MORE_THAN_GIVEN: {
     message: '{{processed}} at {{operation}} are too many, because {{given}} are ready there.',
     status: 409,
-    params: ['operation', 'before', 'processed', 'given', 'document'],
+    params: ['operation', 'before', 'processed', 'given', 'document', 'waiting', 'held'],
     reasons: {
+      // 210 of docs/stages/06-quality/design.md
+      not_passed_on: { message: '{{processed}} at {{operation}} are too many, because {{given}} are ready there. Of the pieces of {{before}}, {{waiting}} wait to be inspected and {{held}} are held.' },
       reversing: { message: '{{document}} cannot be reversed, because {{operation}} has already processed what {{before}} passed on. Reverse its reports first.' },
     },
   },

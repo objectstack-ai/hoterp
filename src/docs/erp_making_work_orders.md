@@ -77,6 +77,7 @@ An order without operations gets one, called *Make* in the language of your comp
 | **The quantity … must be above zero**, **… has more decimals** | Correct the quantity of the order. |
 | **… is inactive** | The product, a material, a warehouse or a work center is no longer used. Choose another one, or ask who keeps the master data. |
 | **… is not reported** | A material is used at an operation that nobody reports. Mark the operation as reported, or choose another one for the material. |
+| **… the inspection plan … is inactive** | Choose another plan on the operation, or ask a quality manager to make it active again. |
 | **… so it is issued by hand** | Set the material to *by hand*. |
 | **It is due before it starts** | Correct one of the two dates. |
 | **… operations with number …** | Give each operation a number of its own. |
@@ -104,6 +105,7 @@ What a reopened order does not let you change:
 - **Deleting a material that was issued, brought back or taken**, or that a draft of an issue names. From then on it also stays *when reported* or *by hand*, as it is.
 - **Deleting an operation that has reports**, or no longer reporting it.
 - **The last operation, once pieces are reported.** Nothing comes after it.
+- **An inspection plan on an operation that nobody reported**, once a later one has processed pieces. They went past it without an inspection.
 - **A quantity that is smaller than what is done.** If 6 desks are assembled, an order for 5 is not released.
 
 A material that is not needed any more can always be set to zero.

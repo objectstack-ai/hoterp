@@ -64,8 +64,8 @@ export const KeepWorkOrderOperationWithDraft = defineHook({
   label: 'An operation changes only while its work order is a draft',
   object: 'erp_work_order_operation',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
-  condition: P`previous == null ? record.product == null : (record.product != null && record.planned_minutes == previous.planned_minutes && record.good_quantity == previous.good_quantity && record.scrapped_quantity == previous.scrapped_quantity && record.minutes_reported == previous.minutes_reported && record.ready_quantity == previous.ready_quantity && record.left_to_do_quantity == previous.left_to_do_quantity)`,
-  refusals: refusals('WORK_ORDER_JUST_CHANGED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'OPERATION_STAYS', 'WORK_CENTER_INACTIVE'),
+  condition: P`previous == null ? record.product == null : (record.product != null && record.planned_minutes == previous.planned_minutes && record.good_quantity == previous.good_quantity && record.scrapped_quantity == previous.scrapped_quantity && record.minutes_reported == previous.minutes_reported && record.ready_quantity == previous.ready_quantity && record.left_to_do_quantity == previous.left_to_do_quantity && record.to_inspect_quantity == previous.to_inspect_quantity && record.held_quantity == previous.held_quantity)`,
+  refusals: refusals('WORK_ORDER_JUST_CHANGED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'OPERATION_STAYS', 'WORK_CENTER_INACTIVE', 'INSPECTION_PLAN_INACTIVE'),
   runAs: 'system',
   body: { language: 'js', source: lineOfDraft(WORK_ORDER_OPERATIONS) + operationAsSaved, capabilities: ['api.read', 'api.write'], timeoutMs: 30_000 },
 });

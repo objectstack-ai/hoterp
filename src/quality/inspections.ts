@@ -8,6 +8,7 @@ import { HOLDING } from './holding.js';
 import { INSPECTING } from './inspecting.js';
 import { QUALITY_LOCKS } from './locks.js';
 import { USABLE_AGAIN } from './usable-again.js';
+import { FINISH_PIECES } from './workshop/finish.js';
 
 /**
  * The buttons of an inspection: rules 205 to 209 of docs/stages/06-quality/design.md. The source texts go behind the posting routine. ⛔ Never copy them by hand.
@@ -128,7 +129,10 @@ const missingOn = (rows, rejected, all, { reason, what_is_wrong, pictures }) => 
   else if (!rejected && (reason || !isEmpty(what_is_wrong) || pictures.length)) missing.push({ reason: 'quantity', params: {} });
   return missing;
 };
-const finish = async (seen, { rejected = 0, reason, what_is_wrong, pictures } = {}, only) => {
+const finish = async (seen, found = {}, only) => {
+  // Pieces at an operation are in no stock yet (rule 211).
+  if (seen.operation) return finishPieces(seen, found, only);
+  const { rejected = 0, reason, what_is_wrong, pictures } = found;
   const given = await picturesAsked(pictures);
   // What was bought for a sales order or a work order is reserved for it as soon as it can be used.
   const promised = await promisedTo(seen);
@@ -175,6 +179,7 @@ export const PRESSED_REFUSALS = ['DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_
 export const UNFINISHED_REFUSALS = [...PRESSED_REFUSALS, 'INSPECTION_CLOSED', 'INSPECTION_STARTED'] satisfies RefusalCode[];
 export const FINISHING_REFUSALS = [
   ...UNFINISHED_REFUSALS, ...POSTING_REFUSALS, 'QUANTITY_NOT_POSSIBLE', 'INSPECTION_INCOMPLETE', 'PICTURE_NOT_FOUND', 'HOLD_REASON_NOT_POSSIBLE',
+  'NOT_BUILT_YET',
 ] satisfies RefusalCode[];
 
 /** What the posting routine has too, for a button that moves nothing: with the routine it would have to declare all that a posting refuses. */
@@ -191,6 +196,6 @@ export const inspectionButtonBody = (source: string, ...needs: string[]) => ({
   source: WITHOUT_POSTING + PRESSED + QUALITY_LOCKS + UNFINISHED + needs.join('') + source,
 });
 /** Behind the posting routine, for Finish and Accept. */
-export const FINISH_INSPECTION = MOVING + PRESSED + QUALITY_LOCKS + UNFINISHED + STARTING + ASKED + PICTURES_ASKED + HOLDING + USABLE_AGAIN + FINISHING;
+export const FINISH_INSPECTION = MOVING + PRESSED + QUALITY_LOCKS + UNFINISHED + STARTING + ASKED + PICTURES_ASKED + HOLDING + USABLE_AGAIN + FINISH_PIECES + FINISHING;
 /** Behind the posting routine. */
 export const INSPECT_GOODS = PRESSED + QUALITY_LOCKS + INSPECTING + ASKED + RESERVED_BEYOND;

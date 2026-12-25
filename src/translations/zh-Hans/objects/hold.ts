@@ -1,6 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import {
-  HeldGoodsGoodAfterAll, HeldGoodsInspectAgain, HeldGoodsReturnToSupplier, HeldGoodsScrap, HeldGoodsUseAsIs, HoldGoods,
+  HeldGoodsGoodAfterAll, HeldGoodsInspectAgain, HeldGoodsReturnToSupplier, HeldGoodsRework, HeldGoodsScrap, HeldGoodsUseAsIs, HoldGoods,
 } from '../../../actions/index.js';
 import { goods, REASONS_TO_HOLD, source, upToUsable, where_they_stand } from '../quality-words.js';
 import { refusalsOf } from '../refusals.js';
@@ -80,6 +80,18 @@ export const erp_hold: ObjectTranslationData = {
         note,
       },
       refusals: refusalsOf(HeldGoodsReturnToSupplier),
+    },
+    erp_held_goods_rework: {
+      label: '返工',
+      description: '生成一张领料草稿，把这些货物作为用料交给一张已下达的工单。过账之前，货物仍然扣留。',
+      submitText,
+      successMessage: '草稿 {{ result.issue_number }} 已生成。',
+      params: {
+        quantity: { ...quantity, helpText: '按基本单位填写。留空表示剩余且还没有在草稿中的全部数量。' },
+        work_order: { label: '生产工单', helpText: '一张已下达的工单，用来重新生产或修理这些货物。' },
+        note,
+      },
+      refusals: refusalsOf(HeldGoodsRework),
     },
     erp_print_held_label: { label: '打印标签', description: '贴在货物上，让每个人都知道它们已被扣留。' },
     erp_print_complaint: { label: '打印质量投诉', description: '写明问题并附照片，交给供应商。' },

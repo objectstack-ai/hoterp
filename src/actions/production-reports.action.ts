@@ -9,6 +9,8 @@ import { STARTING_OVER, TAKING_MADE_FOR } from '../production/made-for.js';
 import { REPORT_TAKES } from '../production/report-takes.js';
 import { MADE_PIECES } from '../production/reports-as-saved.js';
 import { WORK_ORDER_REFUSALS, WORK_ORDERS } from '../production/work-orders.js';
+import { PIECES_OF_REPORT } from '../quality/workshop/report.js';
+import { END_OF_PIECES } from '../quality/workshop/reversal.js';
 
 /**
  * What every button here begins with. The body has the system's rights, so it checks for the caller that they may see the record, which the platform read as the
@@ -79,9 +81,13 @@ const planOf = async (entered, { order, materials, operations }) => {
 
   // 115: not more than the operation was given, and not more good pieces than are wanted.
   if (at > 0 && pieces) {
-    const given = whole(reported[at - 1].good_quantity) - processedAt(operation);
-    if (pieces > given)
-      throw { code: 'MORE_THAN_GIVEN', params: { operation: titleOf(operation), before: titleOf(reported[at - 1]), processed: inWords(pieces), given: inWords(given) } };
+    const before = reported[at - 1];
+    const given = passedOn(before) - processedAt(operation);
+    if (pieces > given) {
+      const [waiting, held] = [whole(before.to_inspect_quantity || 0), whole(before.held_quantity || 0)];
+      const params = { operation: titleOf(operation), before: titleOf(before), processed: inWords(pieces), given: inWords(given) };
+      throw waiting + held ? { code: 'MORE_THAN_GIVEN', reason: 'not_passed_on', params: { ...params, waiting: inWords(waiting), held: inWords(held) } } : { code: 'MORE_THAN_GIVEN', params };
+    }
   }
   if (good) {
     const step = BigInt(10 ** (5 - decimals.get(order.product)));
@@ -95,10 +101,12 @@ const planOf = async (entered, { order, materials, operations }) => {
   // 114: nothing was made and nobody worked, but what is owed can still be taken.
   const isEmpty = !pieces && !report.minutes;
   if (isEmpty && !takes.length) throw { code: 'REPORT_IS_EMPTY' };
-  const comesIn = isLast && good > 0;
+  // 202 and 211 of docs/stages/06-quality/design.md: pieces that are inspected come into stock when they pass.
+  const inspected_by = good > 0 ? await planForPieces({ order, operation, isLast }) : null;
+  const comesIn = isLast && good > 0 && !inspected_by;
   refuseInactive(await byId('erp_warehouse', [...takes.map(({ material }) => material.warehouse), ...(comesIn ? [order.product_warehouse] : [])], ['code', 'active']));
   refuseFuture(report.report_date, dayOnly(order.today));
-  return { ...now, product, pieces, takes, isEmpty, comesIn, batch_number: comesIn && product.batch_tracked ? report.batch_number || order.order_number : null };
+  return { ...now, product, pieces, takes, isEmpty, comesIn, inspected_by, batch_number: isLast && good > 0 && product.batch_tracked ? report.batch_number || order.order_number : null };
 };
 
 /** 118: the batch that a report goes into. */
@@ -167,7 +175,7 @@ const postReport = async ({ read, take }) => {
     refuseNotReleased(order);
     const plan = await planOf(seen, { order, materials: await materialsOf(order.id), operations: seenOperations });
     const batch = await batchOf(plan);
-    await createMissingBalances([madeRow(plan, batch)], locksOf(goodsOf(plan, batch), order.product_warehouse));
+    await createMissingBalances(plan.comesIn ? [madeRow(plan, batch)] : [], locksOf(goodsOf(plan, batch), order.product_warehouse));
   }
 
   return untilHeld(async (again) => {
@@ -197,6 +205,7 @@ const postReport = async ({ read, take }) => {
           good_quantity: fromWhole(whole(operation.good_quantity) + whole(report.good_quantity)),
           scrapped_quantity: fromWhole(whole(operation.scrapped_quantity) + whole(report.scrapped_quantity)),
           minutes_reported: Number(operation.minutes_reported || 0) + report.minutes,
+          ...(plan.inspected_by ? { to_inspect_quantity: fromWhole(whole(operation.to_inspect_quantity || 0) + whole(report.good_quantity)) } : {}),
         };
         Object.assign(operation, counts);
         const changed = takes.flatMap(({ material }, i) => {
@@ -219,6 +228,7 @@ const postReport = async ({ read, take }) => {
         // 129: what an hour costs now, for part 4C.
         const center = operation.work_center && (await ctx.api.object('erp_work_center').findOne({ where: { id: operation.work_center } }));
         await ctx.api.object('erp_production_report_cost').insert({ report: report.id, hourly_rate: center?.hourly_rate ?? 0 });
+        if (plan.inspected_by) await inspectPieces({ ...plan, batch });
       },
       atPosting: (posted_at) => Report.update({ id: report.id, ...(entered.id ? fields : {}), posted_at }),
     });
@@ -238,7 +248,7 @@ const button = (source: string, ...codes: RefusalCode[]) => ({
 });
 const posting = (source: string, ...codes: RefusalCode[]) =>
   button(
-    MADE_PIECES + REPORT_TAKES + REPORTED_ONE + POST_REPORT + source,
+    MADE_PIECES + REPORT_TAKES + REPORTED_ONE + PIECES_OF_REPORT + POST_REPORT + source,
     'ALREADY_POSTED', 'OPERATION_NOT_REPORTED', 'MADE_QUANTITY_NOT_POSSIBLE', 'MINUTES_NOT_POSSIBLE', 'SCRAP_REASON_MISSING', 'REPORT_IS_EMPTY',
     'BATCH_NUMBER_NOT_USED', 'MORE_THAN_GIVEN', 'MORE_THAN_WANTED', 'MATERIALS_MISSING', ...codes,
   );
@@ -360,16 +370,20 @@ return untilHeld(async (again) => {
   // The first half of rule 115 and rule 113, for the order as it is without this report.
   const operation = operations.find((step) => step.id === original.operation);
   const reported = reportedOf(operations);
+  // Good pieces that a decision scrapped since are among the scrapped ones of the operation.
+  const ended = await endPiecesOf(original);
   const counts = {
-    good_quantity: fromWhole(whole(operation.good_quantity) - whole(original.good_quantity)),
-    scrapped_quantity: fromWhole(whole(operation.scrapped_quantity) - whole(original.scrapped_quantity)),
+    good_quantity: fromWhole(whole(operation.good_quantity) - whole(original.good_quantity) + ended.scrapped),
+    scrapped_quantity: fromWhole(whole(operation.scrapped_quantity) - whole(original.scrapped_quantity) - ended.scrapped),
     minutes_reported: Number(operation.minutes_reported || 0) - Number(original.minutes || 0),
+    ...(ended.to_inspect ? { to_inspect_quantity: fromWhole(whole(operation.to_inspect_quantity) - ended.to_inspect) } : {}),
+    ...(ended.held ? { held_quantity: fromWhole(whole(operation.held_quantity) - ended.held) } : {}),
   };
   Object.assign(operation, counts);
   const next = reported[reported.indexOf(operation) + 1];
-  if (next && processedAt(next) > whole(operation.good_quantity)) {
+  if (next && processedAt(next) > passedOn(operation)) {
     const inWords = inUnitOf(items.get(order.product));
-    const params = { document, operation: titleOf(next), before: titleOf(operation), processed: inWords(processedAt(next)), given: inWords(whole(operation.good_quantity)) };
+    const params = { document, operation: titleOf(next), before: titleOf(operation), processed: inWords(processedAt(next)), given: inWords(passedOn(operation)) };
     throw { code: 'MORE_THAN_GIVEN', reason: 'reversing', params };
   }
   const changed = [];
@@ -534,5 +548,5 @@ export const ReverseProductionReport = defineAction({
       '{{ record.report_number }} is reversed by {{ result.report_number }}. It may already have been part of a count, so count these again: {{ result.count_again }}.',
   },
   refreshAfter: true,
-  ...button(REVERSE, 'NOT_POSTED', 'ALREADY_REVERSED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'MORE_THAN_GIVEN', 'LESS_USED_THAN_ZERO'),
+  ...button(END_OF_PIECES + REVERSE, 'NOT_POSTED', 'ALREADY_REVERSED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'MORE_THAN_GIVEN', 'LESS_USED_THAN_ZERO'),
 });

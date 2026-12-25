@@ -1,5 +1,6 @@
 import { QUANTITIES } from '../posting/quantities.js';
 import { UNIT_ENTERED } from '../posting/units-entered.js';
+import { OPERATION_PLAN } from '../quality/workshop/plan-of-operation.js';
 
 /**
  * Rules 101 to 103 of docs/stages/04/design.md: what the hooks of a bill of materials do besides rule 8, and what its two buttons share with them
@@ -112,7 +113,7 @@ export const billLineAsSaved = `${QUANTITIES}${MATERIAL_QUANTITY}${UNIT_ENTERED}
 `;
 
 /**
- * Behind `lineOfDraft(BILL_OPERATIONS)`: nothing more. What rule 101 says of one operation is on its fields, and what it says of all of them, such as two with
+ * Behind `lineOfDraft(BILL_OPERATIONS)`: that a plan which is set is an active one (rule 201 of docs/stages/06-quality/design.md), and nothing more. What rule 101 says of one operation is on its fields, and what it says of all of them, such as two with
  * one number and the mark of the last, is for Activate. The platform refuses to delete one that a line names.
  */
-export const billOperationAsSaved = '';
+export const billOperationAsSaved = OPERATION_PLAN;
