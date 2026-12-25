@@ -26,7 +26,8 @@ A **sales order** says what a customer wants from you. *Sales* keeps the sales o
    goods for. It also decides who gets the stock first.
 5. Press **Create**. The draft gets its number.
 
-What a line costs is explained in [Sales Prices](./erp_sales_prices.md).
+What a line costs is explained in [Sales Prices](./erp_sales_prices.md). **Payment Terms** and the **Tax Rate** of each line are filled in when you save, and you can choose others. A
+**Deposit** in percent is yours to enter: see [Tax, Payment Terms and Deposits](./erp_money_tax.md).
 
 **Currency.** A new order is in the currency of its customer. When they have none, it is the currency of your company, which an administrator sets in **Setup** under **Currency & Units**. You can
 choose another one until the order has lines, and not afterwards, because its prices are in it. HotERP does not convert between currencies: a price in dollars is not found for an order in
