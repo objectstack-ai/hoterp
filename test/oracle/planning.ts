@@ -275,13 +275,15 @@ export function createPlan(books: PlanBooks) {
       const says = due ?? addDays(start ?? (live ? today : entered), daysOf(product));
       if (amount(quantity) > 0n) where({ item: product, warehouse: to })?.supplies.push(supplyOf(says, amount(quantity), !live, 2, [number, 0], { document: { document: order, line: null }, for: work.for, workOrder: work, moves: live && !due && !start }));
     }
-    /** What request lines count for, which drafts of purchase orders that name them eat up first. */
+    /** What request lines count for, which drafts of purchase orders that name them eat up first. One that the plan leaves out counts for nothing. */
     const requested = new Map<string, bigint>();
     for (const line of books.requests) {
       const { request, number, line: which, quantity, submitted, neededBy, entered } = line;
       const ref = { document: request, line: which };
+      const found = amount(quantity) > 0n ? where(line) : null;
+      if (!found) continue;
       requested.set(refOf(ref), amount(quantity));
-      if (amount(quantity) > 0n) where(line)?.supplies.push(supplyOf(neededBy ?? addDays(entered, daysOf(line.item)), amount(quantity), !submitted, 1, [number, which], { document: ref, for: line.for, request: true }));
+      found.supplies.push(supplyOf(neededBy ?? addDays(entered, daysOf(line.item)), amount(quantity), !submitted, 1, [number, which], { document: ref, for: line.for, request: true }));
     }
     for (const line of [...books.purchases].sort((a, b) => a.number - b.number || a.line - b.line)) {
       const { order, number, line: which, quantity, confirmed, expected, date, entered, request } = line;
