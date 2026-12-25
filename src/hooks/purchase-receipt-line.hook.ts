@@ -1,4 +1,5 @@
 import { defineHook } from '@objectstack/spec/data';
+import { outsideOnReceiptLine, RECEIVED_LINE_REFUSALS } from '../outside/receiving.js';
 import { BASE_QUANTITY_GONE, MOVED_LINE_WRITTEN_BY_HAND, itemOfOrderLine, lineOfDraft, PURCHASE_RECEIPT } from '../posting/drafts.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import { refusals } from '../posting/refusals.js';
@@ -19,11 +20,14 @@ export const KeepPurchaseReceiptLineWithDraft = defineHook({
   object: 'erp_purchase_receipt_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: MOVED_LINE_WRITTEN_BY_HAND,
-  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'BARCODE_UNKNOWN', 'BARCODE_NOT_ORDERED', 'BARCODE_OF_ANOTHER_ITEM', 'BARCODE_OF_ANOTHER_UNIT', 'HELD_LINE_STAYS'),
+  refusals: refusals(
+    'JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'BARCODE_UNKNOWN', 'BARCODE_NOT_ORDERED', 'BARCODE_OF_ANOTHER_ITEM', 'BARCODE_OF_ANOTHER_UNIT', 'HELD_LINE_STAYS',
+    ...RECEIVED_LINE_REFUSALS,
+  ),
   runAs: 'system', // the status of the receipt is read-only for a person
   body: {
     language: 'js',
-    source: lineOfDraft(PURCHASE_RECEIPT) + orderLineOfBarcode(PURCHASE_RECEIPT) + itemOfOrderLine('erp_purchase_order') + QUANTITIES + HELD_LINE + HELD_STAYS + BASE_QUANTITY_GONE,
+    source: lineOfDraft(PURCHASE_RECEIPT) + orderLineOfBarcode(PURCHASE_RECEIPT) + itemOfOrderLine('erp_purchase_order') + outsideOnReceiptLine + QUANTITIES + HELD_LINE + HELD_STAYS + BASE_QUANTITY_GONE,
     capabilities: ['api.read', 'api.write'],
     // Somebody may be saving a hundred lines of the same receipt, for which this one waits.
     timeoutMs: 30_000,

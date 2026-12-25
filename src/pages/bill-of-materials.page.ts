@@ -15,7 +15,7 @@ export const BillOfMaterialsPage = definePage({
       linesToRead({
         objectName: 'erp_bill_of_materials_operation',
         relationshipField: 'bill',
-        columns: ['operation_number', 'name', 'work_center', 'setup_minutes', 'minutes', 'reported'],
+        columns: ['operation_number', 'name', 'work_center', 'setup_minutes', 'minutes', 'reported', 'service'],
         title: { en: 'Operations', 'zh-Hans': '工序' },
         sortBy: 'operation_number',
       }),
