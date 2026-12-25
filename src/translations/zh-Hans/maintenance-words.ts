@@ -12,6 +12,7 @@ export const lastPlaces = { last_step: { label: '最后步骤序号' }, last_par
 
 export const partFields = {
   ...place,
+  name: { label: '名称' },
   item: { label: '物料' },
   quantity: { label: '数量' },
   unit: { label: '单位', help: '物料的基本单位或其他单位之一。' },

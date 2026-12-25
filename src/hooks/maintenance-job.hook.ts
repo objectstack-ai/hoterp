@@ -1,6 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
-import { BY_PERSON, UNFINISHED_JOB, unfinishedOnly } from '../maintenance/guards.js';
+import { BY_PERSON, jobStays, UNFINISHED_JOB, unfinishedOnly } from '../maintenance/guards.js';
 import { LOCKS } from '../maintenance/locks.js';
 import { tellAssigned } from '../maintenance/notices.js';
 import { jobOfPlan, linesOfPlan } from '../maintenance/plans.js';
@@ -15,12 +15,12 @@ const capabilities: ('api.read' | 'api.write')[] = ['api.read', 'api.write'];
  */
 export const KeepUnfinishedMaintenanceJob = defineHook({
   name: 'erp_maintenance_job_unfinished',
-  label: 'A job changes only while it is not finished',
+  label: 'A job changes only while it is not finished, and is never deleted',
   object: 'erp_maintenance_job',
   events: ['beforeUpdate', 'beforeDelete'],
-  refusals: refusals('JOB_JUST_CLOSED', 'DOCUMENT_BUSY'),
+  refusals: refusals('JOB_STAYS', 'JOB_JUST_CLOSED', 'DOCUMENT_BUSY'),
   runAs: 'system', // the status is read-only for a person
-  body: { language: 'js', source: BY_PERSON + UNFINISHED_JOB + unfinishedOnly, capabilities, timeoutMs: 30_000 },
+  body: { language: 'js', source: BY_PERSON + jobStays + UNFINISHED_JOB + unfinishedOnly, capabilities, timeoutMs: 30_000 },
 });
 
 /**

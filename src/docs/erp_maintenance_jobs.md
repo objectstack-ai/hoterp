@@ -90,6 +90,8 @@ and what happens then depends on the day:
 
 If parts were asked for the job, the answer names the drafts of these issues. Delete them if nobody needs the parts.
 
+A job cannot be deleted. It is part of the history of its machine, also when it was entered by mistake.
+
 ## Reopening a Job
 
 A maintenance manager can press **Reopen** on a job that is done or cancelled, for example to correct a result. When its plan is next due is worked

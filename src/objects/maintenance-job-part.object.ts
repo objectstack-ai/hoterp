@@ -9,6 +9,7 @@ export const MaintenanceJobPart = ObjectSchema.create({
   icon: 'package',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
+  nameField: 'name',
   highlightFields: ['item', 'quantity', 'unit', 'asked_document', 'line_number'],
   fields: {
     maintenance_job: {

@@ -236,6 +236,32 @@ describe('Maintenance jobs', () => {
     expect(await room.stepsAre(repair.id)).toHaveLength(1);
   });
 
+  it('nobody deletes a job, not even the owner of the installation, whatever its state', async () => {
+    const owner = await room.stack.signIn();
+    const remove = async (id: string) => {
+      const response = await room.stack.apiAs(owner, 'DELETE', `/data/${JOB}/${id}`);
+      return { status: response.status, answer: await response.text() };
+    };
+    const { id: open } = await room.job({ machine: 'LIFT' });
+    const { id: started } = await room.job({ machine: 'LIFT' });
+    allowed(await room.start(started));
+    const { id: done } = await room.job({ machine: 'LIFT' });
+    allowed(await room.finish(done, { work_done: 'Oiled' }));
+    const { id: cancelled } = await room.job({ machine: 'LIFT' });
+    allowed(await room.cancel(cancelled));
+    for (const id of [open, started, done, cancelled]) {
+      const { job_number } = await room.one(JOB, id);
+      const { status, answer } = await remove(id);
+      // Of a done or cancelled job the platform refuses every change by itself.
+      const says = [done, cancelled].includes(id)
+        ? 'is closed, so it and its lines can no longer be changed or deleted'
+        : `${job_number} is part of the history of its machine and cannot be deleted. If nobody is to do it, press Cancel Job.`;
+      expect([status, answer]).toEqual([409, expect.stringContaining(says)]);
+      expect(await room.call('technician', 'DELETE', `/data/${JOB}/${id}`), job_number).toMatchObject({ ok: false });
+    }
+    expect(await jobs()).toHaveLength(4);
+  });
+
   it('EX-06-64 Answers that do not apply', async () => {
     const yesterday = (time: string) => `${T(-1)}T${time}:00.000Z`;
     const standstills = async () => (await room.rows('erp_equipment_standstill')).map((row) => ({

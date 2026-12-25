@@ -27,7 +27,7 @@ each of them a machine. A maintenance manager keeps the register, and everyone c
 | Under Warranty Until | The last day of the warranty. Look at it before you pay for a repair. |
 | Picture | So that everybody means the same machine. |
 
-Put manuals, circuit diagrams and certificates under **Files** on the machine's page.
+Put manuals, circuit diagrams and certificates under **Attachments** on the machine's page.
 
 On a phone, open the machine with **Search**: its code, name or serial number will find it. Its page shows its jobs, plans, standstills
 and the parts that were taken for it.
