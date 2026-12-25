@@ -56,8 +56,10 @@ that are in stock already stay usable when their item gets a plan. To have a loo
 A **device** is a machine of the [equipment list](./erp_maintenance_equipment.md), such as a caliper. It can be used for a check with
 **Calibrated Device** when it is active and has an active [maintenance plan](./erp_maintenance_plans.md) with **Certificate Required**, and
 no such plan is overdue. On the day the calibration is due the device can still be used, and from the next day on it is refused.
+A plan can also go by a [meter](./erp_maintenance_meters.md), such as every 500 measurements: then the device is refused once it has run more
+than that.
 
-⚠ When a job of that maintenance plan is **cancelled** after it was due, the plan moves on to its next date, as if the calibration had been done, and
+⚠ When a job of that maintenance plan is **cancelled** when it is due, the plan moves on, as if the calibration had been done, and
 the device can be used again. So cancel such a job only when the device was calibrated some other way, or make the device inactive.
 
 ## Changing a Plan

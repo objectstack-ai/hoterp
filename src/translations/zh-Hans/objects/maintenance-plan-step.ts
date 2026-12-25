@@ -5,6 +5,6 @@ export const erp_maintenance_plan_step: ObjectTranslationData = {
   label: '计划步骤',
   pluralLabel: '计划步骤',
   description: '要做或要检查的一项内容，计划的每张工单都会带上。',
-  fields: { maintenance_plan: { label: '计划' }, ...place, what: whatToDo },
+  fields: { maintenance_plan: { label: '计划' }, ...place, what: whatToDo, copied: { label: '系统带入' } },
   _views: { default: { label: '全部计划步骤' } },
 };

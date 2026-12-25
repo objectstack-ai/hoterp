@@ -1,7 +1,7 @@
 ---
 title: 停机记录
 description: 设备有多长时间不能用，以及为什么。
-order: 4
+order: 5
 ---
 
 # 停机记录

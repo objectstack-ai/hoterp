@@ -83,6 +83,6 @@ What is reserved for customers stays reserved. When there is no longer enough fo
 | **Write a note on …: what is not OK** | The same, under **Note**. |
 | **Whether "…" is OK follows from its value. Enter the value.** | Leave **Result** alone for what is measured. |
 | **"…" needs a calibrated device** | Choose the device under **Measured With**, and save the value again. |
-| **… is to be calibrated first: … was due on …** | Take another device, or ask a quality manager for another plan. |
+| **… is to be calibrated first: …** | Take another device, or ask a quality manager for another plan. |
 | **… has no active maintenance plan that asks for a certificate** | Whoever keeps the equipment adds one: see [Devices That Are Calibrated](./erp_quality_plans.md#devices-that-are-calibrated). |
 | **Nothing was accepted** | The message says why, for each inspection you ticked. |
