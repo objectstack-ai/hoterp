@@ -88,6 +88,7 @@ export const WorkOrder = ObjectSchema.create({
       deleteBehavior: 'restrict',
       descriptionField: 'code',
       lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
+      relatedListFilter: { status: { $in: ['draft', 'released'] } }, // the page of an item
     },
     bill: {
       type: 'lookup',
