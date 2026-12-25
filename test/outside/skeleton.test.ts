@@ -67,6 +67,18 @@ describe('Outside work before its later cards', () => {
     await room.workAddsUp();
   });
 
+  it('an issue that hands everything out writes that nothing is to be sent any more, and its reversal that something is', async () => {
+    const { id } = await room.usualOrder(20, 0);
+    const something = async () => { await room.workAddsUp(); return (await room.operation(id, 20)).something_to_send; };
+    expect(await something()).toBe(true);
+    await room.good(room.press('erp_work_order', 'erp_issue_materials', id, 'clerk'));
+    const [issue] = await room.rows('erp_material_issue', { work_order: id });
+    await room.good(room.press('erp_material_issue', 'erp_post_material_issue', issue.id, 'clerk'));
+    expect(await something()).toBe(false);
+    await room.good(room.press('erp_material_issue', 'erp_reverse_material_issue', issue.id, 'manager'));
+    expect(await something()).toBe(true);
+  });
+
   it('EX-05-96 b the quantity of an order that was never released says what is not needed of its purchase orders', async () => {
     const { id } = await room.draftWorkOrder({ product: 'FRAME', quantity: 20 });
     await write('erp_work_order_operation', { id: (await room.operation(id, 20)).id, on_order_quantity: 20 });
