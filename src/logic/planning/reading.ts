@@ -155,11 +155,12 @@ export function reading({ api, whole, baseQuantity, dayOf }: ReadingUses): ReadI
       });
       const purchase_request_lines = [...askedByDrafts.map((line) => requestLine(line, false, onDraftRequests.get(line.id)!)), ...asked.map((line) => requestLine(line, true, whole(line.open_quantity)))];
 
-      // Rule 255: "a line of a live purchase order | open | expected on, else the later of today and the order date, + days to get it", and "a line of a purchase order that was never confirmed |
-      // base quantity; of the lines that name one request line, taken by number, only what goes beyond what that line counts for in the next row | expected on, else the day it was entered + days
-      // to get it". What goes beyond is worked out by the calculation. An order that was confirmed and is back in draft is live: a line that is new on it counts nothing until the next Confirm.
+      // Rule 255: "a line of a live purchase order | open | expected on, else the later of today and the order date, + days to get it", and "a line of a purchase order that was never confirmed
+      // and still can be | base quantity; of the lines that name one request line and bring its item into its planning place, taken by number, only what goes beyond what that line counts for in the
+      // next row | expected on, else the day it was entered + days to get it". What goes beyond is worked out by the calculation. An order that was confirmed and is back in draft is live, and "a line
+      // that was added to a purchase order since is one that was never confirmed".
       const ORDER_LINE = ['purchase_order', 'line_number', 'item', 'warehouse', 'expected_on', 'purchase_request_line', 'sales_order_line', 'work_order_material', 'created_at'] as const;
-      const draftOrders = (await readAll('erp_purchase_order', { status: 'draft', first_confirmed_at: null }, [])).map(({ id }) => id);
+      const draftOrders = (await readAll('erp_purchase_order', { status: 'draft' }, [])).map(({ id }) => id);
       const onDrafts = await readOf('erp_purchase_order_line', 'purchase_order', draftOrders, { ...ofThese, confirmed: { $ne: true } }, [...ORDER_LINE, 'quantity', 'unit'], counts);
       const onDraftOrders = await ofDrafts(onDrafts);
       const onOrder = await readAll('erp_purchase_order_line', { ...ofThese, open_quantity: { $gt: 0 }, confirmed: true }, [...ORDER_LINE, 'open_quantity'], (line) => !onDraftOrders.has(line.id) && counts(line));
