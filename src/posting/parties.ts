@@ -12,8 +12,7 @@ import type { PURCHASE_ORDER, SALES_ORDER } from './drafts.js';
  *   that comes along unchanged is not a new one: a form may send every field.
  * - ***Deliver To*** is emptied when the customer changes, unless one of the new customer comes with it. One of another customer is refused.
  *
- * PLATFORM-GAP objectstack-ai/objectstack#44366: a body is not told the currency of its organization either, so this reads the setting as `days.ts` reads
- * the time zone. ⚠ It does not see a currency that the environment variable OS_LOCALIZATION_CURRENCY sets.
+ * PLATFORM-GAP objectstack-ai/objectstack#45099: a body is not told the currency of its organization, so this reads the setting. ⚠ It does not see a currency that the environment variable OS_LOCALIZATION_CURRENCY sets.
  */
 export const partyOnOrder = ({ object }: typeof SALES_ORDER | typeof PURCHASE_ORDER) => {
   const party = object === 'erp_sales_order' ? 'customer' : 'supplier';

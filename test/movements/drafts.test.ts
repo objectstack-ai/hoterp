@@ -121,20 +121,18 @@ describe('A draft movement', () => {
         return answer.ok ? saved((answer.data.record ?? answer.data).id) : answer;
       };
       expect(await enter({ item: 'SCREW', unit: UNITS.box, ...ofBox })).toEqual(['SCREW', UNITS.box, 400, null]);
-      for (const unit of ['box', 'Boxes', 'xbx', ' XBX '])
-        expect(await enter({ item: 'SCREW', unit, ...ofBox }), unit).toEqual(['SCREW', UNITS.box, 400, null]);
       expect(await enter({ item: 'SCREW', ...ofBox })).toEqual(['SCREW', UNITS.box, 400, null]);
       expect(await enter({ unit: UNITS.box, ...ofBox })).toEqual(['SCREW', UNITS.box, 400, null]);
       expect(await enter({ item: 'SCREW', unit: UNITS.piece, ...ofBox })).toMatchObject({
-        status: 400, message: `Line 8: 4012345000900 is SCREW in XBX, but the line says SCREW in H87. ${inBaseUnit}`,
+        status: 400, message: `Line 4: 4012345000900 is SCREW in XBX, but the line says SCREW in H87. ${inBaseUnit}`,
       });
       expect(await enter({ item: 'SCREW', unit: UNITS.box, ...ofPiece })).toMatchObject(
-        refused(8, '4012345000030 is SCREW in H87, but the line says SCREW in XBX. Enter the item and the unit'));
+        refused(4, '4012345000030 is SCREW in H87, but the line says SCREW in XBX. Enter the item and the unit'));
       expect(await enter({ item: 'DESK', unit: UNITS.piece, ...ofPiece })).toMatchObject(
-        refused(8, '4012345000030 is SCREW in H87, but the line says DESK in H87. Enter the item and the unit'));
-      expect(await enter({ item: 'DESK', ...ofPiece })).toMatchObject(refused(8, '4012345000030 is SCREW, but the line says DESK. Enter the item'));
+        refused(4, '4012345000030 is SCREW in H87, but the line says DESK in H87. Enter the item and the unit'));
+      expect(await enter({ item: 'DESK', ...ofPiece })).toMatchObject(refused(4, '4012345000030 is SCREW, but the line says DESK. Enter the item'));
       expect(await enter({ unit: UNITS.box, ...ofPiece })).toMatchObject(
-        refused(8, '4012345000030 is SCREW in H87, but the line says XBX. Enter the item and the unit'));
+        refused(4, '4012345000030 is SCREW in H87, but the line says XBX. Enter the item and the unit'));
 
       // A saved line. Only what is entered together with the barcode counts, not what the line had: that is a scan over it.
       const line = (await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: 'DESK', quantity: 2 }] })).lines[0];
@@ -165,7 +163,7 @@ describe('A draft movement', () => {
       const enter = (item: string, unit: string) => room.addLine(id, { item, quantity: 1, unit });
       const refusal = (item: string, unit: string, codes: string) => ({
         status: 400,
-        message: `Line 1: ${unit} is not the code of a unit of ${item}. Under Unit, enter one of these codes: ${codes}. If the unit is missing, ask whoever keeps the items to add it.`,
+        message: `Line 1: ${unit} is not a unit of ${item}. Under Unit, choose one of these: ${codes}. If the unit is missing, ask whoever keeps the items to add it.`,
       });
       expect(await enter('SCREW', 'box')).toMatchObject(refusal('SCREW', 'box', 'H87, XBX'));
       expect(await enter('SCREW', UNITS.kilogram)).toMatchObject(refusal('SCREW', 'KGM', 'H87, XBX'));

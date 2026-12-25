@@ -14,6 +14,8 @@ export const StockOnAPastDate = defineReport({
   dataset: 'erp_stock_ledger',
   rows: ['item', 'item_code', 'warehouse', 'unit'],
   values: ['quantity'],
+  // What came and went again by that day was not in stock.
+  hideZeroRows: true,
   order: [{ by: 'item_code', direction: 'asc' }],
   dateRange: { dimension: 'ledger_date', defaultRange: 'custom', allowCustomRange: true },
   exportOptions: { formats: ['xlsx', 'csv'] },

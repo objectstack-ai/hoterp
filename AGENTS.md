@@ -75,12 +75,12 @@ a file in its layout or a connection to it (product owner's decision, 2026-12-24
 ## Testing
 
 ```bash
-pnpm verify          # validate, lint, translations, types, build, tests
+pnpm verify          # validate, lint, translations, types, build, record access, tests
 pnpm test:postgres   # several people at once, on the running app and PostgreSQL; CI runs it
 pnpm test:browser    # walks through screens, on the running app and PostgreSQL; CI runs it
 ```
 
-- Tests pin **this app's business facts** with `bootStack` from `@objectstack/verify`: quantities, amounts, who may do what.
+- Tests pin **this app's business facts** with `bootStack` from [`test/kit/boot.ts`](test/kit/boot.ts), which is the platform's with all example data loaded: quantities, amounts, who may do what.
 - **The answers come before the code.** Expected numbers come from the stage's worked examples (below), and a test names the example it
   checks. ⛔ Never copy an expected number from the program's own output.
 - **Posting is checked against a second implementation.** `test/oracle/` holds a plain model of each ledger, written from the design by

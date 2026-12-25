@@ -1,4 +1,4 @@
-import { F } from '@objectstack/spec';
+import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 
 /**
@@ -24,16 +24,15 @@ export const StockClosing = ObjectSchema.create({
       required: true,
       inlineHelpText: 'Documents dated on or before this day are refused. To reopen, add an entry with an earlier day.',
     },
-    // For the hook that refuses such a day. `today()` in a formula is the day where the company is, as in the default date of a
-    // movement; in a validation it would be the day in UTC.
-    is_after_today: {
-      type: 'formula',
-      label: 'Is After Today',
-      returnType: 'boolean',
-      expression: F`record.closed_through != null && record.closed_through > today()`,
-      hidden: true,
-    },
     note: { type: 'text', label: 'Note', maxLength: 500 },
   },
+  validations: [
+    {
+      name: 'erp_closing_until_today',
+      type: 'script',
+      condition: P`record.closed_through != null && record.closed_through > today()`,
+      message: 'Stock can be closed through today at the latest.',
+    },
+  ],
   indexes: [{ fields: ['created_at'] }],
 });

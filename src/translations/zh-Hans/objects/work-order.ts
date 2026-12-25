@@ -19,11 +19,10 @@ export const erp_work_order: ObjectTranslationData = {
     revision: { label: '版次', help: '工单下达过的次数。' },
     first_released_at: { label: '首次下达时间' },
     status: { label: '状态', options: { draft: '草稿', released: '已下达', finished: '已完工', cancelled: '已取消' } },
-    product: { label: '产品', relatedListTitle: '未完工的生产工单' },
+    product: { label: '产品' },
     bill: {
       label: '物料清单',
       help: '新工单留空时使用当前使用中的版本。以后改选其他版本，要按“载入物料清单”才会生效。',
-      relatedListTitle: '生产工单',
     },
     bill_makes: { label: '清单产出数量', help: '用料数量和工序分钟数对应的产品数量。' },
     quantity: { label: '数量' },

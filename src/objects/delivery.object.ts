@@ -19,9 +19,22 @@ export const Delivery = ObjectSchema.create({
   highlightFields: ['delivery_number', 'customer', 'status', 'delivery_date', 'warehouse', 'kind', 'reverses'],
   searchableFields: ['delivery_number', 'note'],
   enable: { files: true, clone: false },
+  relatedLists: [{ list: 'erp_delivery_line', label: 'Lines', columns: ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'order_line'] }, { list: 'erp_delivery', label: 'Reversed By' }, '*'],
   fieldGroups: [
     { key: 'delivery', label: 'Delivery', fields: ['delivery_number', 'status', 'kind', 'customer', 'delivery_date', 'warehouse', 'reverses', 'posted_at'] },
-    { key: 'lines', label: 'Lines', relatedList: 'erp_delivery_line' },
+    {
+      key: 'lines',
+      label: 'Lines',
+      relatedList: 'erp_delivery_line',
+      formColumns: [
+        { name: 'scanned_barcode', width: 120 },
+        { name: 'order_line', width: 140, autofill: false },
+        { name: 'quantity', width: 90 },
+        { name: 'item', width: 140 },
+        { name: 'unit', width: 110 },
+        { name: 'batch', width: 140 },
+      ],
+    },
     { key: 'address', label: 'Address', fields: ['delivery_address', 'note'] },
   ],
   fields: {
@@ -77,7 +90,6 @@ export const Delivery = ObjectSchema.create({
       reference: 'erp_delivery',
       readonly: true,
       deleteBehavior: 'restrict',
-      relatedListTitle: 'Reversed By',
       visibleWhen: P`has(record.reverses) && record.reverses != null`,
     },
   },

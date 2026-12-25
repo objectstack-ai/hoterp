@@ -1,6 +1,6 @@
 import { devices, expect, test, type Locator } from '@playwright/test';
 import { runWorkshop } from '../making/workshop';
-import { openForm } from './line-grid';
+import { openForm, unitOf } from './line-grid';
 import { openAs } from './sign-in';
 
 // The drafts of stage 4, entered on the screen by somebody who has only the permission set *Production*.
@@ -38,7 +38,7 @@ test('Production enters operations and materials of a bill, and an operation kee
   await operation.getByRole('spinbutton', { name: 'Number' }).fill('10');
   await operation.getByRole('spinbutton', { name: 'Minutes', exact: true }).fill('12.5');
   await choose(material, 0, 'Leg');
-  await expect(material.getByRole('textbox', { name: 'Unit' })).toHaveValue('H87');
+  await expect(unitOf(material)).toHaveText('piece');
   await material.getByRole('spinbutton', { name: 'Quantity' }).fill('4');
   await form.getByRole('button', { name: 'Update' }).click();
   await expect(form).toBeHidden();
