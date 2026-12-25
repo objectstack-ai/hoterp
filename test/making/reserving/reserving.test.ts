@@ -212,6 +212,34 @@ describe('Materials that are reserved for work orders', () => {
     });
   });
 
+  it('EX-04-126 a broken leg and two lines of legs', async () => {
+    await shop.holds({ LEG: 10 });
+    const { id } = await shop.released('DESK', 2, { bill: null, lines: [4, 1].map((base_quantity) => ({ item: 'LEG', base_quantity, how_taken: 'when_reported' })) });
+    const both = async (field: string) => (await shop.materials(id)).map((line) => Number(line[`${field}_quantity`]));
+    expect(await both('reserved')).toEqual([8, 2]);
+    expect(await shop.issues.post(await shop.issues.draftIssue(id, { lines: [{ material: 1, quantity: 1 }] }))).not.toHaveProperty('code');
+    expect([await onHand('LEG'), await both('reserved'), await both('still_needed')]).toEqual([9, [7, 2], [8, 2]]);
+    expect(await shop.report(id, 10, 2)).toMatchObject(refused('MATERIALS_MISSING', expect.stringMatching(/LEG[^]*\b1\b/)));
+    await shop.did(id, 10, 2, 0, { report_anyway: true });
+    expect([await both('taken'), await both('owed'), await onHand('LEG'), await both('reserved')]).toEqual([[7, 2], [1, 0], 0, [0, 0]]);
+    await shop.receive('MAIN', [{ item: 'LEG', quantity: 1 }]);
+    await shop.did(id, 10, 0, 0, { minutes: 5 });
+    expect([await both('taken'), await both('owed'), await onHand('LEG')]).toEqual([[8, 2], [0, 0], 0]);
+  });
+
+  it('EX-04-127 the glue of the other line', async () => {
+    await shop.holds({ GLUE: 5 });
+    const { id, number } = await shop.released('TOP', 10, { bill: null, lines: [0.3, 0.4].map((base_quantity) => ({ item: 'GLUE', base_quantity, how_taken: 'by_hand' })) });
+    const both = async (field: string) => (await shop.materials(id)).map((line) => Number(line[`${field}_quantity`]));
+    expect(await both('reserved')).toEqual([3, 2]);
+    await shop.receive('MAIN', [{ item: 'GLUE', batch: 'L1', quantity: 1 }]);
+    expect(await shop.free('GLUE')).toBe(1);
+    const glue = (material: number, quantity: number) => ({ material, item: 'GLUE', batch: 'L1', quantity });
+    expect(await shop.issues.post(await shop.issues.draftIssue(id, { lines: [glue(2, 4)] }))).toMatchObject({ code: 'RESERVED_FOR_OTHERS', message: expect.stringContaining(number) });
+    expect(await shop.issues.post(await shop.issues.draftIssue(id, { lines: [glue(1, 1), glue(2, 4)] }))).not.toHaveProperty('code');
+    expect([(await shop.onHand())['GLUE L1 MAIN'], await both('reserved'), await shop.free('GLUE'), await both('still_needed')]).toEqual([1, [1, 0], 0, [2, 0]]);
+  });
+
   it('rule 124: an order can use its own also when more is reserved than there is', async () => {
     await shop.holds({ ...FULL, LEG: 40 });
     const { id } = await shop.released('DESK', 10);

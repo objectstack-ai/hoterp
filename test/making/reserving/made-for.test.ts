@@ -52,6 +52,16 @@ describe('Made for a customer, or for another work order', () => {
     await make(id, 8);
     expect(await desks(order.lines[0])).toEqual([8, 0, 8]);
   });
+  it('EX-04-128 made for a line that changed: the report brings 8 desks into stock and reserves none', async () => {
+    const order = await shop.orders.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 8 }] });
+    const [line] = order.lines;
+    await shop.holds({ ...FULL, LEG: 32 });
+    const { id } = await shop.released('DESK', 8, { sales_order_line: line });
+    expect(await shop.call('sales', 'PATCH', `/data/erp_sales_order_line/${line}`, { item: shop.idOf('LEG'), quantity: 10, price: 5 })).toMatchObject({ ok: true });
+    await shop.orders.did('sales', 'confirm', order);
+    await make(id, 8);
+    expect([await desks(line), (await shop.onHand())['LEG MAIN'] ?? 0]).toEqual([[8, 0, 8], 0]);
+  });
   it('EX-04-93 the reversal releases what the report brought, and is refused once one is gone', async () => {
     const { lines: [line] } = await sold('SOUTH', 6);
     await shop.holds(FULL);
