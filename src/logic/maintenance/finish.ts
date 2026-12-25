@@ -1,7 +1,8 @@
 import type { ActionContext } from '@objectstack/spec/ui';
 import { dayOf, dayText } from '../days.js';
+import { isEmpty, pressedBy } from '../pressed.js';
 import { filled, holes } from '../texts.js';
-import { endsWith, isEmpty, planCountsOn, pressedBy, refuseClosed, takeOwn, type RunsAgain } from './job-buttons.js';
+import { endsWith, planCountsOn, refuseClosed, takeOwn, type RunsAgain } from './job-buttons.js';
 import { tell } from './notices.js';
 import { missingOnSteps, repairOf, stepsOf } from './steps.js';
 

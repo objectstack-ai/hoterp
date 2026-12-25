@@ -1,11 +1,10 @@
 import { defineAction } from '@objectstack/spec/ui';
-import { BEHIND } from '../../src/money/behind';
-import { ORDERS } from '../../src/posting/orders';
-import { POSTING_REFUSALS, postingBody } from '../../src/posting/posting';
+import { POSTING_REFUSALS } from '../../src/posting/posting';
 import { refusals } from '../../src/posting/refusals';
+import { logicText, POSTS } from '../kit/logic-texts';
 
 /**
- * The writes of rules that are not written yet, by the shared texts of src/money, to race them and to measure what they cost. They check only what a trial is about:
+ * The writes of rules that are not written yet, by the shared functions of src/logic/money, to race them and to measure what they cost. They check only what a trial is about:
  * ⛔ no rule is built from them, and no example is tested with them. Once cards 3 and 5 of stage 3 have landed, the tests press the real buttons and this file goes.
  */
 
@@ -64,9 +63,12 @@ return ctx.api.transaction(async () => {
 }, { require: true });
 `;
 
+const SHARED = logicText({
+  withCtx: { 'goods/orders': ['takeDocument'], records: ['byId'], 'money/behind': ['takeBehind', 'takeOpenItems', 'writeOpen', 'writeBilled'] }, plain: { quantities: ['whole', 'fromWhole'] },
+});
 const probe = (name: string, objectName: string, source: string, ...codes: Parameters<typeof refusals>) =>
   defineAction({
-    name, label: name, objectName, type: 'script', locations: ['record'], refusals: refusals(...codes, ...POSTING_REFUSALS, 'MONEY_BUSY', 'DOCUMENT_BUSY', 'DOCUMENT_NOT_FOUND'), body: postingBody(ORDERS + BEHIND + source),
+    name, label: name, objectName, type: 'script', locations: ['record'], refusals: refusals(...codes, ...POSTING_REFUSALS, 'MONEY_BUSY', 'DOCUMENT_BUSY', 'DOCUMENT_NOT_FOUND'), body: { source: SHARED + source, ...POSTS },
   });
 
 export const MONEY_PROBES = [

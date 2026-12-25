@@ -9,8 +9,8 @@ import { decimalsOf } from './currencies.js';
  */
 
 /** 12.34 USD is 1234n, and 1234 JPY is 1234n. */
-export const inCoins = (amount: unknown, currency: string) => BigInt(Math.round(Number(amount) * 10 ** decimalsOf(currency)));
-export const fromCoins = (coins: bigint, currency: string) => Number(coins) / 10 ** decimalsOf(currency);
+export const inCoins = (amount: unknown, currency: string | null) => BigInt(Math.round(Number(amount) * 10 ** decimalsOf(currency)));
+export const fromCoins = (coins: bigint, currency: string | null) => Number(coins) / 10 ** decimalsOf(currency);
 /** A quantity, a price or a unit cost, all of which have five decimals at most, as a whole number of hundred-thousandths. */
 export const counted = (quantity: unknown) => BigInt(Math.round(Number(quantity) * 1e5));
 export const fromCounted = (count: bigint) => Number(count) / 1e5;

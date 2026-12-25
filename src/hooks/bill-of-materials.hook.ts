@@ -1,8 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
-import { BILL, BILL_OPERATIONS, draftOnly, lineOfDraft } from '../posting/drafts.js';
+import { billLineSaved, billOperationSaved, billSaved } from '../logic/production/bills.js';
 import { refusals } from '../posting/refusals.js';
-import { billAsSaved, billLineAsSaved, billOperationAsSaved } from '../production/bills.js';
 
 /**
  * Rule 8 for a bill of materials, its lines and its operations: what is saved while someone activates it is either part of that or refused.
@@ -18,7 +17,9 @@ export const KeepBillWithDraft = defineHook({
   condition: P`previous == null || (record.item_code == previous.item_code && record.status == previous.status)`,
   refusals: refusals('BILL_JUST_ACTIVATED', 'DOCUMENT_BUSY', 'SERVICE_NOT_IN_STOCK', 'MADE_QUANTITY_NOT_POSSIBLE', 'MATERIAL_IS_PRODUCT'),
   runAs: 'system', // the status is read-only for a person
-  body: { language: 'js', source: draftOnly(BILL) + billAsSaved, capabilities: ['api.read', 'api.write'], timeoutMs: 5_000 },
+  handler: billSaved,
+  capabilities: ['api.read', 'api.write'],
+  timeoutMs: 5_000,
 });
 
 export const KeepBillLineWithDraft = defineHook({
@@ -32,14 +33,9 @@ export const KeepBillLineWithDraft = defineHook({
     'TOO_MANY_DECIMALS', 'MATERIAL_NOT_WHOLE', 'ROUNDS_TO_ZERO',
   ),
   runAs: 'system',
-  body: {
-    language: 'js',
-    // ⛔ In this order: the bill is taken first, and each text uses what the ones before it leave.
-    source: lineOfDraft(BILL) + billLineAsSaved,
-    capabilities: ['api.read', 'api.write'],
-    // Somebody may be saving a hundred lines of the same bill, for which this one waits.
-    timeoutMs: 30_000,
-  },
+  handler: billLineSaved,
+  capabilities: ['api.read', 'api.write'],
+  timeoutMs: 30_000,
 });
 
 export const KeepBillOperationWithDraft = defineHook({
@@ -49,5 +45,7 @@ export const KeepBillOperationWithDraft = defineHook({
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   refusals: refusals('BILL_JUST_ACTIVATED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'INSPECTION_PLAN_INACTIVE'),
   runAs: 'system',
-  body: { language: 'js', source: lineOfDraft(BILL_OPERATIONS) + billOperationAsSaved, capabilities: ['api.read', 'api.write'], timeoutMs: 30_000 },
+  handler: billOperationSaved,
+  capabilities: ['api.read', 'api.write'],
+  timeoutMs: 30_000,
 });

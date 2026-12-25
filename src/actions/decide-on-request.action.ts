@@ -1,52 +1,8 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
+import { closeRequest, rejectRequest, setRequestedItem } from '../logic/requests/request-buttons.js';
 import { refusals } from '../posting/refusals.js';
-import { REQUEST_BUTTON_REFUSALS, requestButtonBody } from '../posting/requests.js';
-
-const DECIDES = `
-if (!ctx.user || !ctx.recordId || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
-if (!(ctx.user.systemPermissions ?? []).includes('erp_decide_on_requests')) throw { code: 'NOT_ALLOWED' };
-const id = ctx.recordId;
-`;
-
-/** The reason is written last and by itself: that is what the hook and the flow of the notice go by (src/flows/rejected-request-notice.flow.ts). */
-const REJECT = `${DECIDES}
-const rejection_reason = String(input.reason ?? '').trim();
-if (!rejection_reason) throw { code: 'REJECTED_WITHOUT_REASON', params: { document: ctx.record.request_number } };
-return ctx.api.transaction(async () => {
-  const { request_number: document } = await move(id, 'submitted', 'rejected');
-  const order = await orderNaming({ purchase_request: id });
-  if (order) throw { code: 'REQUEST_IS_ORDERED', reason: 'reject', params: { document, order } };
-  await endRequest(id);
-  await Request.update({ id, rejection_reason });
-}, { require: true });
-`;
-
-const CLOSE = `${DECIDES}
-return ctx.api.transaction(async () => {
-  await move(id, 'submitted', 'closed');
-  await endRequest(id);
-}, { require: true });
-`;
-
-/**
- * The request is held first, so nobody orders the line meanwhile. A warehouse that is not named stays, but a service has none. The unit that the writer
- * entered stays too, because nobody but them knows what was meant by it.
- */
-const SET_ITEM = `${DECIDES}
-return ctx.api.transaction(async () => {
-  const { request_number: document } = await move(ctx.record.purchase_request, 'submitted', 'submitted');
-  const line = await Line.findOne({ where: { id } });
-  const item = await ctx.api.object('erp_item').findOne({ where: { id: input.item } });
-  if (!line || !item) throw { code: 'DOCUMENT_NOT_FOUND' };
-  const order = await orderNaming(id);
-  if (order) throw { code: 'REQUEST_IS_ORDERED', reason: 'item', params: { document, order, line: String(line.line_number) } };
-  const warehouse = input.warehouse || (item.kind === 'service' ? null : line.warehouse) || null;
-  const refuseUnit = (params, unit, units) => { throw { code: 'UNIT_NOT_OF_REQUESTED', params: { ...params, document, unit, units: units.join(', ') } }; };
-  const [next] = await workOut([{ ...line, item: item.id, warehouse, base_unit: null, settled: item.id === line.item }], refuseUnit);
-  await Line.update({ ...next, item: item.id, warehouse });
-}, { require: true });
-`;
+import { REQUEST_BUTTON_REFUSALS } from '../posting/requests.js';
 
 /** What Purchasing does with a submitted request besides ordering it. Rejected and closed are final. */
 export const RejectRequest = defineAction({
@@ -66,7 +22,9 @@ export const RejectRequest = defineAction({
   successMessage: '{{ record.request_number }} is rejected.',
   refreshAfter: true,
   refusals: refusals(...REQUEST_BUTTON_REFUSALS, 'NOT_ALLOWED', 'REQUEST_IS_ORDERED', 'REJECTED_WITHOUT_REASON'),
-  body: requestButtonBody(REJECT),
+  handler: rejectRequest,
+  capabilities: ['api.read', 'api.write', 'api.transaction'],
+  timeoutMs: 30_000,
 });
 
 export const CloseRequest = defineAction({
@@ -83,7 +41,9 @@ export const CloseRequest = defineAction({
   successMessage: '{{ record.request_number }} is closed.',
   refreshAfter: true,
   refusals: refusals(...REQUEST_BUTTON_REFUSALS, 'NOT_ALLOWED'),
-  body: requestButtonBody(CLOSE),
+  handler: closeRequest,
+  capabilities: ['api.read', 'api.write', 'api.transaction'],
+  timeoutMs: 30_000,
 });
 
 /** Rule 46: nothing else on the line changes, and only while no purchase order that is not cancelled names it. */
@@ -106,5 +66,7 @@ export const SetRequestedItem = defineAction({
   successMessage: 'The item is set.',
   refreshAfter: true,
   refusals: refusals(...REQUEST_BUTTON_REFUSALS, 'NOT_ALLOWED', 'REQUEST_IS_ORDERED', 'UNIT_NOT_OF_REQUESTED'),
-  body: requestButtonBody(SET_ITEM),
+  handler: setRequestedItem,
+  capabilities: ['api.read', 'api.write', 'api.transaction'],
+  timeoutMs: 30_000,
 });

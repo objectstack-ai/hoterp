@@ -1,6 +1,6 @@
 /**
  * What only bills to customers need as they are saved: rules 51 to 53 and 60 of docs/stages/03/design.md. **Card 3 owns this file.** The hooks have the text already in its place
- * (src/hooks/sales-bill.hook.ts), and so have the actions of stages 1 and 2 that ask what is billed. ⛔ Never copy one by hand.
+ * (src/hooks/sales-bill.hook.ts). What the actions ask is in src/logic/money/sales-bills.ts. ⛔ Never copy one by hand.
  */
 
 /**
@@ -14,13 +14,3 @@ export const GOODS_ON_SALES_LINE = '';
  * `other`, the number of a bill or credit that names the line, whatever its state.
  */
 export const SALES_BILL_NAMES_LINE = '';
-/**
- * For Reverse of a delivery or a return of one, when its orders are held and before anything is written: rule 40 as stage 3 has it. `lines`, `named` (the order lines, by id, as they are now), `moved`
- * (`{ order_line, change }`, as they will be), `items`, `date`, `today`, `document` and `isReturn`. Refuses with `GOODS_ARE_BILLED`.
- */
-export const BILLED_AT_REVERSAL = '';
-/**
- * For Reverse of a stock movement, when it is held and before anything is written: one with a billed line is not reversed before the bill is, on either side. `id`, `original` and `document`.
- * Refuses with `GOODS_ARE_BILLED`.
- */
-export const BILLED_ON_MOVEMENT = '';
