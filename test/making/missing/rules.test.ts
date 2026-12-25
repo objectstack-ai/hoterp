@@ -22,6 +22,14 @@ describe('Making what is missing', () => {
   const made = async () => (await shop.drafts()).map(({ makes }) => makes);
   const asked = async () => (await shop.asking.requests()).map(({ lines }) => lines.map((line) => line.slice(0, 3)));
 
+  it('an order that a person makes gets its bill also when it brings the number of its last line', async () => {
+    const { ok, record } = await shop.call('production', 'POST', '/data/erp_work_order', { product: shop.idOf('DESK'), quantity: 2, warehouse: shop.idOf('MAIN'), product_warehouse: shop.idOf('MAIN'), last_line_number: 7 });
+    expect(ok).toBe(true);
+    expect((await shop.materials(record!.id as string)).length).toBe(4);
+    const untrue = { product: shop.idOf('DESK'), quantity: -2, last_line_number: 7 };
+    expect(await shop.call('production', 'POST', '/data/erp_work_order', untrue)).toMatchObject({ ok: false });
+  });
+
   describe('on a sales order', () => {
     it('makes one draft for each line, into its warehouse, and names what has to be bought', async () => {
       await shop.activeBill(TOPS);

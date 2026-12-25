@@ -439,7 +439,7 @@ the person has the set that sees them.
 | *Where did it go*, *What is in it* | | | | yes | yes | yes | |
 | On hand, batches | read | read | read | read, create batches | as in stage 1 | as in stage 1 | read |
 | Ledger | | | | read | read | read | |
-| **4B:** sales orders, deliveries, purchase orders, receipts, everybody's requests | | | | read | as in stage 2 | as in stage 2 | as in stage 2 |
+| **4B:** sales orders, deliveries, purchase orders, receipts, everybody's requests, and the customers with their addresses and the suppliers that these name | | | | read | as in stage 2 | as in stage 2 | as in stage 2 |
 | **4B:** free and reserved stock | | read | read | read | read | read | read |
 | **4B:** *Reserve*, *Free Materials* on a work order | | | | yes | | yes | |
 | **4B:** *Make*, *Make What Is Missing*, *Request What Is Missing* on a work order | | | | yes | | | |

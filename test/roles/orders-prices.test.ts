@@ -19,8 +19,8 @@ const PRICES = Object.entries(VALUES).flatMap(([object, fields]) => Object.entri
 /** Whether a text has this number, as it is or as a person reads it: 2397.4 or 2,397.40. A moment such as 14:50:17.531 has none. */
 const has = (text: string, value: number) => new RegExp(`(?<![\\d.]|\\d:)${String(value).replace(/^(\d)(\d{3})/, '$1,?$2').replace('.', '\\.')}0*(?!\\d)`).test(text);
 
-/** Since stage 4 Production reads the orders that it makes for, and Shop Floor the work orders that name them. */
-const EVERYBODY: Person[] = [...WITH_ORDERS, 'production', 'shopFloor'];
+/** Since stage 4 Production reads the orders that it makes for, and Shop Floor and who fetches materials the work orders that name them. */
+const EVERYBODY: Person[] = [...WITH_ORDERS, 'production', 'shopFloor', 'fetchesMaterials'];
 const READS_ORDERS: Person[] = ['clerk', 'manager', 'sales', 'purchasing', 'production', 'administrator', 'installer'];
 /** Who reads the records, who of them the prices on them, and who exports. The installer has every right to records, and no capability of ours: no price. */
 const WHO: Record<Priced, { reads: Person[]; sees: Person[]; exports: Person[] }> = {
@@ -145,7 +145,7 @@ describe('A price never reaches somebody who may not see it', () => {
   /** Who reads the record with the link, where that is not who reads orders. */
   const FINDS: Record<string, Person[]> = {
     erp_purchase_request_line: ['sales', 'purchasing', 'production', 'administrator', 'installer'], // Sales' own, and everybody's for those who buy and make
-    erp_work_order: [...READS_ORDERS, 'shopFloor'],
+    erp_work_order: [...READS_ORDERS, 'shopFloor', 'fetchesMaterials'],
   };
   it('names every link to a record with prices', () => {
     const links = config.objects!.flatMap(({ name, fields }) => Object.entries(fields).filter(([, { reference }]) => reference! in VALUES).map(([field, { reference }]) => `${name}.${field} ${reference}`));

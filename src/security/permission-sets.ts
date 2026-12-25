@@ -230,7 +230,7 @@ export const PurchasingPermissions = definePermissionSet({
 export const ProductionPermissions = definePermissionSet({
   name: 'erp_production',
   label: 'Production',
-  description: 'Keeps work centers, bills of materials and work orders, asks for materials, prepares issues, and reports and reverses what was made.',
+  description: 'Keeps work centers, bills of materials and work orders, reserves and asks for materials, prepares issues, and reports and reverses what was made. Sees orders without prices.',
   objects: {
     ...masterData,
     erp_batch: { allowRead: true, allowCreate: true },
