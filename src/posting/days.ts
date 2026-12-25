@@ -7,7 +7,7 @@
 export const DAYS = `
 let calendar;
 const dayOf = (moment) => {
-  calendar ??= new Intl.DateTimeFormat('en-CA', { timeZone: ctx.timezone, year: 'numeric', month: '2-digit', day: '2-digit' });
+  calendar ??= new Intl.DateTimeFormat('en-CA', { timeZone: ctx.timezone || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' });
   return calendar.format(new Date(moment));
 };
 `;
