@@ -56,6 +56,10 @@ for (const [screen, use] of SCREENS) {
     test('Purchasing has the plan calculated and reads it', async ({ page }) => {
       const code = `NAIL-${screen.toUpperCase()}`;
       await newItem(code, { planned_by: 'need', get_it_by: 'buying' });
+      // Every ten minutes the app asks by itself when nobody has asked for a plan since two o'clock, and a press just after that answers that one waits already. So one has been asked for.
+      await room.call('purchasing', 'POST', '/actions/erp_suggestion/erp_calculate_plan', { params: {} });
+      await expect.poll(async () => (await room.rows('erp_planning_run')).map(({ slot }) => slot).filter(Boolean), { timeout: 30_000 }).toEqual([]);
+      await room.app.database.query('delete from erp_suggestion');
       await open(page, room.users.purchasing, 'erp_suggestion/view/to_order');
       await pressInList(page, 'Calculate');
       await expect(page.getByText('The plan is being calculated again.').first()).toBeVisible();
