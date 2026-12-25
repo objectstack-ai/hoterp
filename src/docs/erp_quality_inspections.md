@@ -43,7 +43,8 @@ take a picture. The held goods get a copy of the pictures of all checks that are
 **If a check is not OK**, Finish asks how much is rejected. To use such goods all the same, reject them: a quality manager can decide to use
 them as they are.
 
-**On paper.** **Print Inspection Sheet** prints the checks with room to write.
+**On paper.** **Print Inspection Sheet** prints the checks with room to write, once the inspection is started. For the other papers see
+[What Can Be Printed](./erp_quality_suppliers.md#what-can-be-printed).
 
 ## Accepting Several at Once
 

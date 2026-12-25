@@ -46,10 +46,11 @@ interface Table {
   title: string;
   /** Only lines with more than zero of this are printed. Without it, all of them. */
   above?: string;
+  only?: { field: string; operator: 'in'; value: string[] }[];
   sort: string[];
 }
 /** Stage 4 names its tables itself: a work order has two. */
-export const table = (id: string, { above, sort, ...lines }: Table, columns: string[], visibleWhen?: string) => ({
+export const table = (id: string, { above, only = [], sort, ...lines }: Table, columns: string[], visibleWhen?: string) => ({
   type: 'page:section' as const,
   id: `${id}_section`,
   visibleWhen,
@@ -61,7 +62,7 @@ export const table = (id: string, { above, sort, ...lines }: Table, columns: str
       properties: {
         ...lines,
         readonly: true,
-        ...(above ? { filter: [{ field: above, operator: 'greater_than' as const, value: 0 }] } : {}),
+        ...(above || only.length ? { filter: [...(above ? [{ field: above, operator: 'greater_than' as const, value: 0 }] : []), ...only] } : {}),
         sort: sort.map((field) => ({ field, order: 'asc' as const })),
         columns: columns.map((name) => ({ name })),
       },

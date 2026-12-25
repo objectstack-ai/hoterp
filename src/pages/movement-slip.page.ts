@@ -1,4 +1,5 @@
 import { definePage } from '@objectstack/spec/ui';
+import { table } from './on-paper.js';
 
 const heading = (content: { en: string; 'zh-Hans': string }, visibleWhen: string) => ({ type: 'element:text' as const, visibleWhen, properties: { content, variant: 'h1' as const } });
 
@@ -15,6 +16,18 @@ const headings = [
 ]);
 
 const details = (fields: string[], visibleWhen?: string) => ({ type: 'record:details' as const, visibleWhen, properties: { sections: [{ columns: 3 as const, fields }] } });
+
+/** Of a receipt: the lines that nobody may use before they are inspected (docs/stages/06-quality/design.md, *Screens*), by the number of the line, as they are when it is printed. */
+const waiting = table(
+  'erp_waiting',
+  {
+    childObject: 'erp_inspection', relationshipField: 'source_record', title: 'Lines That Wait for Inspection', sort: ['source_line_number', 'inspection_number'],
+    only: [{ field: 'status', operator: 'in', value: ['open', 'in_progress'] }],
+  },
+  ['source_line_number', 'inspection_number', 'item', 'batch', 'quantity', 'where_they_stand'],
+  // For somebody who may not read inspections the table would print a refusal.
+  "record.movement_type == 'receipt' && record.status == 'posted' && current_user.can('erp_inspection', 'read')",
+);
 
 /** The receipt, issue or transfer slip that goes with the goods. ⛔ Never what they cost. Opened by *Print Slip*. */
 export const MovementSlip = definePage({
@@ -44,6 +57,7 @@ export const MovementSlip = definePage({
             columns: [{ name: 'line_number' }, { name: 'item_code' }, { name: 'item' }, { name: 'batch' }, { name: 'quantity' }, { name: 'unit' }],
           },
         },
+        waiting,
       ],
     },
   ],

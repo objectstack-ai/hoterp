@@ -78,4 +78,5 @@ Press **Print** there, and choose the printer or save it as a PDF. Every page ha
 - The heading says what the paper stands for: **Receipt**, **Issue** or **Transfer** when the movement is posted, **Draft Issue** while
   nothing has moved yet, **Reversed Receipt** when it was taken back, and **Reversal of a Receipt** on the slip of the reversal, which
   names the movement it reverses. The slip of a draft can serve as a picking list.
+- When lines of a receipt wait for [inspection](./erp_quality_start.md), the slip lists them below: their inspection, quantity and where they stand.
 - Unit costs are never on a slip, whoever prints it.

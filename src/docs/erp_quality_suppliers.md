@@ -6,4 +6,65 @@ order: 5
 
 # Suppliers and Reasons
 
-This part of HotERP is being built. Its manual page comes with it.
+Two reports say whose goods cause trouble, and which kind of trouble. Whoever can open inspections can open them, and they show no prices.
+
+## How Good a Supplier Is
+
+**Supplier Quality**, under **Quality**, has a row for each supplier, item and month:
+
+| Column | Meaning |
+|---|---|
+| **Inspected** | how much of it was inspected |
+| **Not OK** | how much was rejected, less what a quality manager found **Good after All** |
+| **Not OK in Percent** | the second as a part of the first |
+
+Of 200 panels the inspector rejects 20. A quality manager looks again and finds 4 of them good after all. The row says 200 inspected, 16 not OK, 8.0 %.
+
+- **What is decided otherwise changes nothing.** Panels that are used as they are, scrapped or returned were not OK when they came.
+- **A second inspection is not counted again**, because its goods were counted the first time.
+- **What came without inspection is not in the report**, and neither is a receipt that was reversed.
+- The month is the one in which the inspection was finished, in the time zone of the company.
+- Goods without a supplier have a row of their own, without a name. These are stock movements on which nobody entered one.
+- **Compare percentages, not quantities**, and look at how much was inspected: 1 of 2 is 50 % and says little.
+
+## Why Goods Were Held
+
+**Reasons** says what was held in each month for each reason, less what was good after all, and how many times. It has what was put aside by hand
+as well as what was rejected in an inspection. Different units are never added up.
+
+A report can be saved as a spreadsheet with **Export**. To see single cases, open **Held Goods** and choose the view **All Held Goods**.
+
+**Cause** and **What We Change** on the held goods are for your own notes on how it came about. The supplier does not get to read them.
+
+## Who Is Told
+
+When goods are held, one person gets a notice, under the bell. It says what is held and what is wrong, and opens the held goods.
+
+| How the goods were held | Who is told |
+|---|---|
+| An inspection was finished with something rejected | whoever is **Responsible** on its plan |
+| Somebody pressed **Hold Goods** | whoever is responsible on the plan that the item has under **Inspect When Received**. If it has none, the keeper of the warehouse |
+
+- Nobody is told what they held themselves.
+- **When that person has left**, or their account is banned, the owner and the administrators get the notice instead, and it says so. Choose
+  somebody else in the plan, or another **Keeper** of the warehouse.
+- Nobody is told that goods wait: **To Inspect** lists them.
+- **Nothing rings a phone.** A notice shows when HotERP is open. When it is urgent, call.
+- If the server stops at the very moment goods are held, the notice can be lost. The goods are held all the same, and stand in **Held Goods**.
+
+## What Can Be Printed
+
+| Paper | Open | Button | What for |
+|---|---|---|---|
+| **Inspection sheet** | the inspection | **Print Inspection Sheet** | to fill in on paper, or with the results for your files |
+| **Label** | the held goods | **Print Label** | to put on the goods: **HELD** in large letters, with the number, the item, what is left and the reason |
+| **Complaint** | the held goods | **Print Complaint** | for the supplier: what is wrong, with the pictures |
+| **Slip** | the stock movement | **Print Slip** | a receipt lists the lines that still wait for inspection |
+
+- **Inspection sheet:** press **Start** first. Before that it has no checks, because the plan can still change.
+- **Label:** it is made for A5. If a part is decided later, print it again: it says how much is left. Once nothing is left it says **NOT HELD ANY MORE**.
+- **Complaint:** the pictures are printed large, at most two on a page and 20 in all. Wait until you see them all before you press **Print**. It has no price, and
+  not your notes on cause and changes. The quantity is what was not OK in the end.
+- To send a complaint by e-mail, save it as a PDF when you print.
+- At first, papers are headed *Your company, street, postcode and city*. See [Your Company at the Top](./erp_orders_printing.md#your-company-at-the-top). It is done the same way for
+  **Inspection Sheet** and **Complaint to a Supplier**.
