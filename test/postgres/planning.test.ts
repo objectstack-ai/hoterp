@@ -8,7 +8,7 @@ const later = (milliseconds: number) => new Promise((done) => setTimeout(done, m
 const ITEMS = 300;
 
 /**
- * Rules 262 and 264 of docs/stages/05/design.md with two servers and several people: test/planning/objectstack.config.ts, in which a run may be silent for 8 seconds. How runs keep out of each
+ * Rules 262 and 264 of docs/stages/05/design.md with two servers and several people: test/planning/steered.ts, in which a run may be silent for 8 seconds. How runs keep out of each
  * other's way: src/planning/run/protocol.ts.
  */
 describe('planning with two servers and several people at once', () => {
@@ -141,7 +141,7 @@ describe('planning with two servers and several people at once', () => {
   it('EX-05-74 somebody accepts while a run reads or writes: a draft or a refusal, and never half a plan, 20 rounds', async () => {
     let [accepted, refused, gone] = [0, 0, 0];
     for (let round = 1; round <= 20; round++) {
-      await steer({ quantity: 100 + round });
+      await steer({ quantity: 100 + round, busy: 700 });
       await calculate(buyers[0]);
       await until('the run runs', async () => (await lastRun()).slot === 'running');
       const open = await room.app.database.query<{ id: string }>(`select id from erp_suggestion where status = 'open' order by item_code limit 5`);

@@ -3,19 +3,22 @@ import config from '../fixtures/config';
 import { UNITS } from '../fixtures/stock-company';
 import { workshop } from '../making/workshop';
 import { openStockroom } from '../movements/stockroom';
+import { ONE_PIECE_EACH } from './one-piece-each';
 import { workRun } from '../../src/planning/run/run';
 
 const RESULTS = ['erp_plan', 'erp_planning_run', 'erp_suggestion', 'erp_plan_message', 'erp_plan_late_line', 'erp_plan_item'];
 const JOB = config.jobs!.find(({ name }) => name === 'erp_work_planning_run')!;
 
 /**
- * The workshop with *Calculate* and the job that works a run. `calculations` are other calculations than that of the app, by name: `plan('name')` runs the job with that one, for what the
- * real one does seldom, such as failing.
+ * The workshop with *Calculate* and the job that works a run. Its plan is one piece of every item (one-piece-each.ts). `calculations` are others, by name: `work('name')` runs the job with that
+ * one, for what seldom happens, such as an error.
  */
 export const openPlanner = async (calculations: Record<string, string> = {}) => {
   process.env.OS_AUTOMATION_SCHEDULED_WORK_ENABLED = 'true'; // without it no job runs; the deployment files set it
-  const others = Object.entries(calculations).map(([name, calculate]) => ({ ...JOB, name: `erp_work_${name}`, body: { ...JOB.body, source: workRun({ calculate }) } }));
-  const room = await openStockroom({ ...config, jobs: [...config.jobs!, ...others] } as typeof config);
+  const jobOf = (name: string, calculate: string) => ({ ...JOB, name, body: { ...JOB.body, source: workRun({ calculate }) } }) as typeof JOB;
+  const jobs = config.jobs!.map((job) => (job === JOB ? jobOf(JOB.name, ONE_PIECE_EACH) : job));
+  const others = Object.entries(calculations).map(([name, calculate]) => jobOf(`erp_work_${name}`, calculate));
+  const room = await openStockroom({ ...config, jobs: [...jobs, ...others] });
   const { kernel } = room.stack;
   const engine = kernel.getService<any>('objectql');
   const system = { context: { isSystem: true } };

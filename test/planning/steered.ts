@@ -1,19 +1,19 @@
 import { defineStack } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import hoterp from '../../objectstack.config';
-import { CALCULATE } from '../../src/planning/calculate';
 import { PLAN_ROW, TAKE_PLAN } from '../../src/planning/run/protocol';
 import { workRun } from '../../src/planning/run/run';
 import { refusals } from '../../src/posting/refusals';
+import { ONE_PIECE_EACH } from './one-piece-each';
 
 /** How long a run may be silent here, in place of ten minutes, so that a test can wait for it. */
 export const SILENCE = 8_000;
 
 /**
- * The calculation of the app, which a test steers while the servers run: by the description of the item STEER, as JSON. `busy` is how many milliseconds the calculation takes, `silent` that it gives
+ * One piece of every item, which a test steers while the servers run: by the description of the item STEER, as JSON. `busy` is how many milliseconds the calculation takes, `silent` that it gives
  * no sign of life meanwhile, and `quantity` what it suggests of each item, so that a test can tell the plans apart. `only` names the one server that works runs.
  */
-const STEERED = `${CALCULATE.replace('const calculate =', 'const calculateAsInTheApp =')}
+const STEERED = `${ONE_PIECE_EACH.replace('const calculate =', 'const onePieceEach =')}
 const calculate = async (input, pause) => {
   const steer = await ctx.api.object('erp_item').findOne({ where: { code: 'STEER' }, fields: ['id', 'description'] });
   const { busy = 0, silent = false, quantity = 1 } = JSON.parse(steer?.description || '{}');
@@ -21,7 +21,7 @@ const calculate = async (input, pause) => {
     for (const step = Math.min(until, Date.now() + 200); Date.now() < step; );
     if (!silent) await pause();
   }
-  const plan = await calculateAsInTheApp(input, pause);
+  const plan = await onePieceEach(input, pause);
   return { ...plan, suggestions: plan.suggestions.map((suggestion) => ({ ...suggestion, quantity: quantity * 100000 })) };
 };
 `;

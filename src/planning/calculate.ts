@@ -1,3 +1,7 @@
+import { QUANTITIES } from '../posting/quantities.js';
+import { ORDER_NUMBERS } from '../production/order-numbers.js';
+import { calculation } from './calculation.js';
+
 /**
  * Part 5A of docs/stages/05/design.md: what goes into the calculation of a plan and what comes out of it. It is rules 252 and 254 to 261 without the database,
  * without a clock and without words. The run reads the rows and writes the answer (rule 262), and an action that accepts a suggestion plans its item once more with
@@ -166,7 +170,7 @@ export interface PlanMaterial {
 export interface Plan {
   /** By item code, place and *needed on*. */
   suggestions: PlanSuggestion[];
-  /** By item code, place, what it is about, number and kind. */
+  /** By item code and place, then in the order in which rule 257 takes what they are about. */
   messages: PlanMessage[];
   /** By number of the order and line. */
   lateLines: PlanLateLine[];
@@ -250,40 +254,28 @@ export interface PlanItemResult {
 export interface PlanProblem {
   /**
    * The first four are why the item could not be planned (rule 260), and it has only one of them. `misses_need_of` names the items made from it that could not be planned.
-   * `waits_for_itself` is about work orders that take their own product as a material (rule 259).
+   * `waits_for_itself` is about work orders that need their own product, one by itself or several in a ring (rule 259): it stands at one of their products, the first by code.
    */
   reason: 'inactive' | 'made_from_itself' | 'no_active_bill' | 'other_base_unit' | 'misses_need_of' | 'waits_for_itself';
   /** The items of `misses_need_of`, by code. */
   items: string[];
-  /** The work orders of `waits_for_itself`, by number. */
+  /** The work orders of `waits_for_itself`, all of the ring, by number. */
   work_orders: string[];
 }
 
 /**
  * `calculate(input, pause)`. After every slice of its work it waits for `pause`, if there is one, so that the caller can show a sign of life or let others
- * have their turn. A slice is some hundredths of a second.
+ * have their turn. A slice is some hundredths of a second; for ten thousand items the longest take a fifth of one.
  */
 export type Calculate = (input: PlanInput, pause?: () => Promise<unknown>) => Promise<Plan>;
 
 /**
- * ⛔ A stand-in until the calculation of card 2 (#285) replaces this file: it plans nothing, and answers one piece of each planned item to order or to make for the
- * main warehouse. It holds the shape, so that the run around it can be built and tried.
+ * The text that defines `calculate`, a `Calculate`, and no other name, so that it goes in front of any body. The run and every action that plans use it.
+ * ⛔ Never copy it by hand.
  */
 export const CALCULATE = `
-const calculate = async ({ today, settings, items }, pause) => {
-  const inOrder = [...items].sort((one, other) => (one.code < other.code ? -1 : 1));
-  await pause?.();
-  const place = settings.main_warehouse;
-  return {
-    suggestions: inOrder.filter(({ active }) => active).map((item) => ({
-      item: item.id, place, kind: item.get_it_by === 'making' ? 'make' : 'order', quantity: 100000, needed_on: today, start_on: today, ready_on: today, late_by: null,
-      minimum_only: true, opened_by_minimum: true, waits_for: [], needs: [{ kind: 'minimum', id: null, quantity: 100000, day: today }], more_needs: 0,
-    })),
-    messages: [],
-    lateLines: [],
-    items: inOrder.map((item) => ({
-      item: item.id, place, cover: 0, cover_without_suggestions: 0, problems: item.active ? [] : [{ reason: 'inactive', items: [], work_orders: [] }],
-    })),
-  };
-};
+const calculate = (() => {
+${QUANTITIES}${ORDER_NUMBERS}
+return (${calculation})({ whole, fromWhole, plannedOf });
+})();
 `;

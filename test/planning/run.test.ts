@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CALCULATE } from '../../src/planning/calculate';
+import { ONE_PIECE_EACH } from './one-piece-each';
 import { openPlanner, type Planner } from './planner';
 
 const MINUTE = 60_000;
-/** The calculation of the app, with something before it. */
-const after = (what: string) => CALCULATE.replace('await pause?.();', `await pause?.();\n${what}`);
+/** One piece of every item, with something before it. */
+const after = (what: string) => ONE_PIECE_EACH.replace('await pause?.();', `await pause?.();\n${what}`);
 const CALCULATIONS = {
   failing: after(`throw new Error('No memory left');`),
   // As if *Order* were pressed while the run calculates: src/planning/run/protocol.ts says what accepting does to this row. 
