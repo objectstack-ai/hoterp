@@ -122,16 +122,17 @@ describe('Orders and their reservations', () => {
   it('an order that is confirmed again is not refused for a customer or a warehouse that is inactive by now, only for new lines (rule 29)', async () => {
     const active = async (object: string, code: string, value: boolean) =>
       expect(await room.call('masterData', 'PATCH', `/data/${object}/${room.idOf(code)}`, { active: value })).toMatchObject({ ok: true });
-    const order = await room.confirmed('sales', { with: 'SOUTH', lines: [{ ...DESK, warehouse: 'SHOP' }] });
+    const order = await room.confirmed('sales', { with: 'SOUTH', lines: [{ ...DESK, warehouse: 'SHOP' }, DESK] });
+    await delivered(order, 4); // rule 11: a warehouse stays active while anything is open for it
     const draft = await room.draftOrder('sales', { with: 'SOUTH', lines: [DESK] });
     await active('erp_customer', 'SOUTH', false);
     await active('erp_warehouse', 'SHOP', false);
     try {
       expect(await room.act('sales', 'confirm', draft)).toMatchObject({ ok: false, code: 'PARTY_INACTIVE' });
       await room.did('sales', 'reopen', order);
-      await room.edit('sales', order.lines[0], { quantity: 5 });
+      await room.edit('sales', order.lines[1], { quantity: 5 });
       await room.did('sales', 'confirm', order);
-      expect(await room.line('sales', order.lines[0])).toMatchObject({ ordered: 5, open: 5 });
+      expect(await room.line('sales', order.lines[1])).toMatchObject({ ordered: 5, open: 5 });
       await room.did('sales', 'reopen', order);
       const line = { sales_order: order.id, item: room.idOf('DESK'), warehouse: room.idOf('SHOP'), quantity: 1, price: 5 };
       expect(await room.call('sales', 'POST', '/data/erp_sales_order_line', line)).toMatchObject({ ok: true });
@@ -186,8 +187,7 @@ describe('Orders and their reservations', () => {
     const lines = [{ ...DESK, price: null }, { ...DESK, price: 0 }, { item: 'SCREW', quantity: 1, price: null }];
     const order = await room.draftOrder('sales', { with: 'NORTH', lines });
     expect(await room.act('sales', 'confirm', order)).toMatchObject({
-      ok: false,
-      message: ['Line 1: DESK has no price.', 'Line 3: SCREW has no price.', `${order.number} is not confirmed. Enter a price on each line. Zero is a price too.`].join('\n'),
+      ok: false, message: `Line 1: DESK has no price.\nLine 3: SCREW has no price.\n${order.number} is not confirmed. Enter a price on each line. Zero is a price too.`,
     });
     await room.edit('sales', order.lines[0], { price: 5 });
     expect(await room.act('sales', 'confirm', order)).toMatchObject({

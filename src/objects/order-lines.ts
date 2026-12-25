@@ -24,6 +24,14 @@ export const orderQuantities = (delivered: 'Delivered' | 'Received') => ({
   open_quantity: quantity('Open', `What is still to be ${delivered.toLowerCase()}. Zero while the order is closed or cancelled.`),
   billed_quantity: quantity('Billed', 'Always zero for now: bills come with a later version.'),
 });
+/** Those of a request line. Submit writes them, and whatever changes what a purchase order line orders for it: rule 46. They are empty before, and while the
+ * line has no item, because it has no base unit then. */
+export const requestQuantities = {
+  ordered_quantity: {
+    ...quantity('Ordered', 'What purchase orders have ordered for it. Of an order that was closed, only what came.'), defaultValue: undefined,
+  },
+  open_quantity: { ...quantity('Open', 'What is still to be ordered. Nothing is unless the request is submitted.'), defaultValue: undefined },
+};
 export const reservedQuantity = quantity('Reserved', 'The part of what is open for which stock is held in the warehouse of the line.');
 
 /** For the lines of all documents here, in the words of a movement's line. */

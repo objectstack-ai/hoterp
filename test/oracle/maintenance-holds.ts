@@ -2,20 +2,34 @@
  * What must hold in the maintenance of a workshop, on plain data: a test of the app fills in `WorkshopBooks` from its database and calls
  * the same checks; `workshopBooksOf` fills them in from the model. `amiss` holds after every step, `amissAfterCheck` right after a run of
  * the hourly check, and `rewritten` between two looks. Each gives what does not hold, in words, and nothing when all is well.
+ *
+ * `MeterBooks` adds the readings and what goes by them. With `readings` in the books each of the three looks at the meters too.
  */
 import { addDays, addTime, dayAt, MINUTE } from './calendar';
 import { hoursOf, type Equipment, type Job, type Plan, type Standstill, type Workshop, type WorkshopMovement } from './maintenance';
-import type { Day } from './stock';
+import { amissByMeter, isDueByRun, isPastItsRun, rewrittenByMeter, withMeters, type MeterBooks } from './meters-holds';
+import type { Day, Decimal } from './stock';
 
 /** What names a line for good: its id in the app. ⛔ Not its place in the list, which changes when lines are moved or deleted. */
-type Named = number | string;
+export type Named = number | string;
+
+export type { MeterBooks } from './meters-holds';
 
 export interface WorkshopBooks {
   now: number;
   timeZone: string;
   equipment: (Pick<Equipment, 'code'> & { active: boolean; standingSince: number | null })[];
-  plans: (Required<Pick<Plan, 'id' | 'equipment' | 'name' | 'active' | 'every' | 'unit' | 'countedFrom' | 'firstDue' | 'daysBefore'>> & { nextDue: Day; lastDone: Day | null })[];
+  plans: (Required<Pick<Plan, 'id' | 'equipment' | 'name' | 'active' | 'countedFrom' | 'daysBefore'>> & {
+    /** These three, and *next due on*, are `null` on a plan that goes by its run only. */
+    every: number | null;
+    unit: Plan['unit'] | null;
+    firstDue: Day | null;
+    nextDue: Day | null;
+    lastDone: Day | null;
+  })[];
   jobs: (Pick<Job, 'id' | 'number' | 'kind' | 'equipment' | 'plan' | 'status' | 'due' | 'overdue' | 'faultOn' | 'foundBy' | 'doneOn' | 'cancelledOn' | 'cancelledWhenDue' | 'workDone' | 'startedAt' | 'certificateRequired' | 'machineStandsStill'> & {
+    /** Rule 157: the day from which a job that was cancelled when due counts. `null`, or left out, on one that was cancelled before the app wrote it. */
+    skippedOn?: Day | null;
     steps: (Pick<Job['steps'][number], 'what' | 'result' | 'note' | 'repair' | 'fromSystem'> & { step: Named })[];
     parts: { part: Named; asked: { movement: string; line: Named } | null }[];
   })[];
@@ -27,15 +41,18 @@ export interface WorkshopBooks {
 type BookJob = WorkshopBooks['jobs'][number];
 const isUnfinished = ({ status }: BookJob) => status === 'open' || status === 'in progress';
 const jobsOf = ({ jobs }: WorkshopBooks, plan: string) => jobs.filter((job) => job.plan === plan).sort((a, b) => a.number - b.number);
-const latest = (...days: Day[]) => days.sort().at(-1)!;
+/** Rules 156 and 157: the job from which *next due* is counted. */
+export const lastThatCounts = (books: WorkshopBooks, plan: string) =>
+  jobsOf(books, plan).filter(({ status, cancelledWhenDue }) => status === 'done' || (status === 'cancelled' && cancelledWhenDue)).at(-1);
+const latest = (...days: (Day | null)[]) => days.filter((day) => day !== null).sort().at(-1)!;
 
 /** Collects what is said not to hold. */
-const list = () => {
+export const list = () => {
   const found: string[] = [];
   return { found, say: (holds: boolean, what: string) => void (holds || found.push(what)) };
 };
 
-export function amiss(books: WorkshopBooks): string[] {
+export function amiss(books: WorkshopBooks | MeterBooks): string[] {
   const { now, timeZone, equipment, plans, jobs, standstills, movements } = books;
   const jobCalled = new Map(jobs.map((job) => [job.id, job]));
   const { found, say } = list();
@@ -68,20 +85,22 @@ export function amiss(books: WorkshopBooks): string[] {
     const days = own.filter((job) => !isUnfinished(job)).map((job) => (job.doneOn ?? job.cancelledOn)!);
     say(days.every((day, index) => index === 0 || day >= days[index - 1]), `rule 164: the jobs of ${plan.id} are not done in order: ${days.join(', ')}`);
 
-    const last = own.filter(({ status, cancelledWhenDue }) => status === 'done' || (status === 'cancelled' && cancelledWhenDue)).at(-1);
+    const last = lastThatCounts(books, plan.id);
     say(plan.lastDone === (own.filter(({ status }) => status === 'done').at(-1)?.doneOn ?? null), `${plan.id} was last done on ${plan.lastDone}`);
     const wrong = `rule 156: ${plan.id} is next due on ${plan.nextDue}, after ${last?.id}`;
-    if (!last) say(plan.nextDue === plan.firstDue, wrong);
+    const { every, unit, firstDue, nextDue: next } = plan;
+    if (every === null || !unit || firstDue === null || next === null) say(every === null && next === null, wrong);
+    else if (!last) say(next === firstDue, wrong);
     else {
-      const counted = last.status === 'done' ? last.doneOn! : latest(last.cancelledOn!, last.due!);
-      if (plan.countedFrom === 'when it was done') say(plan.nextDue === addTime(counted, plan.every, plan.unit), wrong);
+      const counted = last.status === 'done' ? last.doneOn! : last.skippedOn ?? latest(last.cancelledOn, last.due);
+      if (plan.countedFrom === 'when it was done') say(next === addTime(counted, every, unit), wrong);
       else {
-        // One of the dates, later than both days, and the date before it is not.
-        const passed = latest(counted, last.due!);
+        // One of the dates, later than that day and than the date for which the job was done, and the date before it is not.
+        const passed = last.status === 'done' ? latest(counted, last.due) : counted;
         let times = 0;
-        while (addTime(plan.firstDue, times * plan.every, plan.unit) < plan.nextDue) times++;
-        const isDate = addTime(plan.firstDue, times * plan.every, plan.unit) === plan.nextDue;
-        say(isDate && plan.nextDue > passed && (times === 0 || addTime(plan.firstDue, (times - 1) * plan.every, plan.unit) <= passed), wrong);
+        while (addTime(firstDue, times * every, unit) < next) times++;
+        const isDate = addTime(firstDue, times * every, unit) === next;
+        say(isDate && next > passed && (times === 0 || addTime(firstDue, (times - 1) * every, unit) <= passed), wrong);
       }
     }
   }
@@ -92,8 +111,11 @@ export function amiss(books: WorkshopBooks): string[] {
     say(!plan || plan.equipment === job.equipment, `${id} is for ${job.equipment}, and its plan is not`);
     const stands = standstills.some((one) => one.equipment === job.equipment && one.to === null);
     say(!isUnfinished(job) || job.machineStandsStill === stands, `${id} says that its machine ${job.machineStandsStill ? 'stands still' : 'runs'}`);
+    say(isUnfinished(job) || !job.machineStandsStill, `${id} is ${status} and says that its machine stands still`);
     say(isUnfinished(job) || !job.overdue, `rule 160: ${id} is ${status} and overdue`);
     say((status === 'done') === (doneOn !== null), `${id} is ${status}, done on ${doneOn}`);
+    const { skippedOn = null, cancelledOn, cancelledWhenDue } = job;
+    say(skippedOn === null || (status === 'cancelled' && cancelledWhenDue === true && skippedOn >= cancelledOn!), `rule 157: ${id} is ${status}, on ${cancelledOn}, and skipped on ${skippedOn}`);
     if (foundBy !== null) {
       const from = jobCalled.get(foundBy);
       say(from?.equipment === job.equipment, `rule 165: ${id} is not for the machine of ${foundBy}`);
@@ -123,19 +145,22 @@ export function amiss(books: WorkshopBooks): string[] {
     say((type === 'issue' && reason === 'own use') || (type === 'receipt' && reason === 'brought back'), `rule 173: ${id} names a machine`);
     if (job !== null) say(jobCalled.get(job)?.equipment === machine, `rule 173: ${id} is for ${job} and names ${machine}`);
   }
+  if (withMeters(books)) found.push(...amissByMeter(books));
   return found;
 }
 
 /** Rules 159, 160 and 171: what a run of the hourly check leaves behind. `now` is when it ran. */
-export function amissAfterCheck(books: WorkshopBooks): string[] {
+export function amissAfterCheck(books: WorkshopBooks | MeterBooks): string[] {
   const { found, say } = list();
   const today = dayAt(books.now, books.timeZone);
   for (const { id, equipment, active, nextDue, daysBefore } of books.plans) {
-    if (!active || !books.equipment.find(({ code }) => code === equipment)!.active) continue;
-    say(today < addDays(nextDue, -daysBefore) || jobsOf(books, id).some(isUnfinished), `rule 159: ${id} is due on ${nextDue} and has no job`);
+    if (!active || !books.equipment.find(({ code }) => code === equipment)!.active || jobsOf(books, id).some(isUnfinished)) continue;
+    say(nextDue === null || today < addDays(nextDue, -daysBefore), `rule 159: ${id} is due on ${nextDue} and has no job`);
+    if (withMeters(books)) say(!isDueByRun(books, id), `rule 159: ${id} is due by its run and has no job`);
   }
   for (const job of books.jobs) {
-    if (isUnfinished(job)) say(job.overdue === (job.due !== null && today > job.due), `rule 160: ${job.id}, due on ${job.due}, is ${job.overdue ? '' : 'not '}overdue`);
+    const isLate = (job.due !== null && today > job.due) || (withMeters(books) && isPastItsRun(books, job.id));
+    if (isUnfinished(job)) say(job.overdue === isLate, `rule 160: ${job.id}, due on ${job.due}, is ${job.overdue ? '' : 'not '}overdue`);
   }
   for (const { id, from, to, hours } of books.standstills) {
     if (to === null) say(hours === hoursOf(Math.floor((books.now - from) / MINUTE)), `rule 171: ${id} is going on with ${hours} hours`);
@@ -147,7 +172,7 @@ export function amissAfterCheck(books: WorkshopBooks): string[] {
  * Jobs that are gone, or that changed in something that stays, or although they were closed before and after; and repairs that lack a step
  * for which they were made. Look again after each Finish, before anybody writes to the repair.
  */
-export function rewritten(before: WorkshopBooks, after: WorkshopBooks): string[] {
+export function rewritten(before: WorkshopBooks | MeterBooks, after: WorkshopBooks | MeterBooks): string[] {
   const jobs = new Map(after.jobs.map((job) => [job.id, job]));
   const fixed = ({ number, equipment, plan, faultOn, foundBy, due, certificateRequired }: BookJob) =>
     [number, equipment, plan, faultOn, foundBy, certificateRequired, plan === null ? null : due];
@@ -170,9 +195,10 @@ export function rewritten(before: WorkshopBooks, after: WorkshopBooks): string[]
     });
   };
   const whole = (job: BookJob) => [
-    ...fixed(job), job.kind, job.overdue, job.doneOn, job.cancelledOn, job.cancelledWhenDue, job.workDone, job.due,
+    ...fixed(job), job.kind, job.overdue, job.doneOn, job.cancelledOn, job.cancelledWhenDue, job.skippedOn, job.workDone, job.due,
     ...job.steps.flatMap(({ what, result, note }) => [what, result, note]),
   ];
+  const byMeter = withMeters(before) && withMeters(after) ? rewrittenByMeter(before, after) : [];
   return before.jobs.flatMap((was) => {
     const job = jobs.get(was.id);
     if (!job) return [`${was.id} is gone`];
@@ -185,17 +211,24 @@ export function rewritten(before: WorkshopBooks, after: WorkshopBooks): string[]
       ...(stays ? [] : [`${was.id} was rewritten`]),
       ...lost(was, job).map(({ step, repair }) => `rule 165: step ${step} of ${was.id} went into ${repair}, which does not have it`),
     ];
-  });
+  }).concat(byMeter);
 }
 
-export function workshopBooksOf(workshop: Workshop, now: number, timeZone = 'UTC'): WorkshopBooks {
+const optional = (number: Decimal | undefined) => (number === undefined ? null : String(number));
+
+export function workshopBooksOf(workshop: Workshop, now: number, timeZone = 'UTC'): MeterBooks {
   return {
     now,
     timeZone,
-    equipment: workshop.machines().map((code) => workshop.equipment(code)),
-    plans: workshop.plans().map((id) => workshop.plan(id)).map((plan) => ({ ...plan, active: plan.active ?? true, countedFrom: plan.countedFrom ?? 'when it was done' })),
+    equipment: workshop.machines().map((code) => workshop.equipment(code)).map((machine) => ({ ...machine, meter: machine.meter ?? null })),
+    plans: workshop.plans().map((id) => workshop.plan(id)).map((plan) => ({
+      ...plan, active: plan.active ?? true, countedFrom: plan.countedFrom ?? 'when it was done',
+      every: plan.every ?? null, unit: plan.unit ?? null, firstDue: plan.firstDue ?? null,
+      run: optional(plan.run), firstDueAt: optional(plan.firstDueAt), runBefore: optional(plan.runBefore),
+    })),
     jobs: workshop.jobs().map((id) => workshop.job(id)),
     standstills: workshop.standstills(),
     movements: workshop.movements().map((id) => workshop.movement(id)),
+    readings: workshop.machines().flatMap((code) => workshop.readings(code)).map((reading) => ({ ...reading, entered: Number(reading.id.slice(1)) })),
   };
 }

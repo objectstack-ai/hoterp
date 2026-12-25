@@ -1,7 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { PURCHASE_ORDER, SALES_ORDER } from '../posting/drafts.js';
-import { ORDER_BUTTON_REFUSALS, orderButtonBody, type OrderSide } from '../posting/order-buttons.js';
+import { countingRequests, ORDER_BUTTON_REFUSALS, orderButtonBody, type OrderSide } from '../posting/order-buttons.js';
 import { refusals } from '../posting/refusals.js';
 
 /** Rule 32: as Close, for good, and only while nothing has been delivered. What was delivered and reversed is no longer in that quantity. */
@@ -17,7 +17,7 @@ return ctx.api.transaction(async () => {
     const params = { document, line: String(moved.line_number), item: item.code, delivered: inDecimals(whole(moved.delivered_quantity), Number(item.decimals)) };
     throw { code: 'ORDER_HAS_MOVED',${reason ? ` reason: '${reason}',` : ''} params };
   }
-  await endLines(id);
+  ${countingRequests(side, 'await endLines(id);')}
 }, { require: true });
 `),
 });
