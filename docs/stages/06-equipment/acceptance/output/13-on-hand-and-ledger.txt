@@ -1,6 +1,16 @@
 clk: 81 balances and ledger sums, 0 differ
+clk: 1672 jobs; plans with two unfinished jobs: 0; machines with two standstills going on: 0; overlapping standstills: 0 among 105
 hoterp: 0 balances and ledger sums, 0 differ
+hoterp: 4 jobs; plans with two unfinished jobs: 0; machines with two standstills going on: 0; overlapping standstills: 0 among 0
 imp: 0 balances and ledger sums, 0 differ
+imp: 7 jobs; plans with two unfinished jobs: 0; machines with two standstills going on: 0; overlapping standstills: 0 among 0
+imp2: 0 balances and ledger sums, 0 differ
+imp2: 0 jobs; plans with two unfinished jobs: 0; machines with two standstills going on: 0; overlapping standstills: 0 among 0
+ny: 0 balances and ledger sums, 0 differ
+ny: 0 jobs; plans with two unfinished jobs: 0; machines with two standstills going on: 0; overlapping standstills: 0 among 6
+year3: 0 balances and ledger sums, 0 differ
+year3: 114 jobs; plans with two unfinished jobs: 0; machines with two standstills going on: 0; overlapping standstills: 0 among 0
+ex: 6 balances and ledger sums, 0 differ
+ex: 145 jobs; plans with two unfinished jobs: 0; machines with two standstills going on: 0; overlapping standstills: 0 among 33
 vol: 2 balances and ledger sums, 0 differ
-clk: 1672 jobs; plans with two unfinished jobs: 0; machines with two standstills going on: 0; overlapping standstills: 0
-hoterp: 4 jobs; plans with two unfinished jobs: 0; machines with two standstills going on: 0; overlapping standstills: 0
+vol: 102677 jobs; plans with two unfinished jobs: 0; machines with two standstills going on: 0; overlapping standstills: 0 among 10013

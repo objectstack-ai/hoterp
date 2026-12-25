@@ -43,3 +43,32 @@ Checks of the volume that found nothing new (sys_job_run, ms), 2,001 machines, 5
 2026-12-25 01:15:00.004+00 | 219
 2026-12-25 02:15:00.005+00 | 239
 the volume at the end: 2005 machines, 7605 plans, 102677 jobs, 10013 standstills
+
+Every check of the volume, from sys_job_run (speed-runs.sql). due_the_day_before are jobs that became overdue in the check that made them.
+03:15 to 05:15 and 08:15 on one server in Docker, with plans due the day before. 08:15 made 400 jobs: 200 due that day, and 200 of the day before that were left from a try.
+       started       |   ms   | status  | jobs_made | due_the_day_before 
+---------------------+--------+---------+-----------+--------------------
+ 2026-12-24 22:15:00 |    320 | success |         0 |                  0
+ 2026-12-25 00:15:00 |    237 | success |         0 |                  0
+ 2026-12-25 01:15:00 |    219 | success |         0 |                  0
+ 2026-12-25 02:15:00 |    239 | success |         0 |                  0
+ 2026-12-25 03:15:00 |  78220 | success |       200 |                200
+ 2026-12-25 04:15:00 |  84820 | success |       200 |                200
+ 2026-12-25 05:15:00 |  83564 | success |       200 |                200
+ 2026-12-25 08:15:00 | 157518 | success |       400 |                200
+ 2026-12-25 09:15:00 |  62514 | success |       200 |                  0
+ 2026-12-25 10:15:00 |  64812 | success |       200 |                  0
+ 2026-12-25 12:15:00 |  53874 | success |       200 |                  0
+ 2026-12-25 13:15:00 |  53824 | success |       200 |                  0
+ 2026-12-25 14:15:00 |  53480 | success |       200 |                  0
+ 2026-12-25 17:15:00 |  45091 | success |       200 |                  0
+ 2026-12-25 17:15:00 |  44929 | success |       200 |                  0
+ 2026-12-25 17:15:00 |  44805 | success |       200 |                  0
+ 2026-12-25 18:15:00 |  42674 | success |       200 |                  0
+ 2026-12-25 18:15:00 |  42770 | success |       200 |                  0
+ 2026-12-25 18:15:00 |  42595 | success |       200 |                  0
+ 2026-12-25 19:15:00 |  51791 | success |       200 |                  0
+ 2026-12-25 19:15:00 |  51768 | success |       200 |                  0
+ 2026-12-25 19:15:00 |  51852 | success |       200 |                  0
+(22 rows)
+

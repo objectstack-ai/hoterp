@@ -114,3 +114,46 @@ typed 0.05 field 0.05 after Tab 0.05 | The cost of MJ-000002 is saved.
 typed 1.05 field 1.05 after Tab 1.05 | The cost of MJ-000002 is saved.
 typed 10.005 field 10.005 after Tab 10.01 | The cost of MJ-000002 is saved.
 typed 99.999 field 99.999 after Tab 100 | The cost of MJ-000002 is saved.
+
+Parts of 1.5 pieces, and Olive who deletes a repair (p1.mjs), run again on 2026-12-25 at 04:30 UTC
+job part 1.5 true
+ask {"ok":true,"status":200,"data":{"id":"swWQR59-efmNSSAL","movement_number":"SM-000069"},"ms":574}
+{
+  id: 'swWQR59-efmNSSAL',
+  no: 'SM-000069',
+  status: 'draft',
+  ls: [ [ 'BELT', 1.5 ] ]
+}
+post {
+  ok: false,
+  status: 400,
+  code: 'TOO_MANY_DECIMALS',
+  message: 'Line 1: BELT-1T0GF is kept in whole numbers, so 1.5 is not possible.',
+  raw: '{"success":false,"error":{"code":"VALIDATION_ERROR","message":"Line 1: BELT-1T0GF is kept in whole numbers, so 1.5 is not possible.","httpStatus":400,"declaredCode":"TOO_MANY_DECIMALS","userMessage":"Line 1: BELT-1T0GF is kept in whole numbers, so 1.5 is not possible."}}',
+  ms: 248
+}
+plan part 1.5 true
+movement line 1.5 true undefined
+kind [ 'stock', 'service' ]
+Unknown field 'type' on object 'erp_item'
+Olive deletes an open repair with standstill and draft: false This Maintenance Job is still referenced by 1 Standstill record(s) through “Job”. Delete or reassign them first. [
+  {
+    id: 'CJBN00n_2rUz5rcn',
+    f: '2026-12-25T04:30',
+    t: null,
+    h: null,
+    cause: 'breakdown'
+  }
+] [
+  {
+    id: '0l2ZO6cFqZUDsoSe',
+    no: 'MJ-000148',
+    status: 'open',
+    kind: 'repair',
+    subject: 'x',
+    who: 'Nl5Z1kn185K3KlYc0MGkkEjCtvEo8Zmb',
+    found_by: null,
+    reported_by: 'ifQqNsueavkiORvkctbaMXdzNZ2uAZrz'
+  }
+]
+an open repair alone: true undefined
