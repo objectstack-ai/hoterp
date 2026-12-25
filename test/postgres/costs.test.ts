@@ -77,6 +77,17 @@ describe('Costs at the same moment', () => {
     }
   });
 
+  it('an entry whose kind is changed while it is posted is posted only by who may post that kind', async () => {
+    const { lines: [movement_line] } = await room.receive('MAIN', [{ item: 'DESK', quantity: 1, unit_cost: 7 }]);
+    const entry = await room.entered({ kind: 'set_cost' }, [{ movement_line, unit_cost: 9 }]);
+    // A stock manager may set costs and add none. The button is pressed while the other kind is not saved yet.
+    const changed = room.app.database.query(`begin; update erp_cost_entry set kind = 'added_cost', amount = 5 where id = '${entry.id}'; select pg_sleep(3); commit`);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(await room.postEntry(entry, keepers[0])).toMatchObject({ ok: false, code: 'NOT_ALLOWED' });
+    await changed;
+    expect((await room.rows('erp_cost_entry', { id: entry.id }))[0]).toMatchObject({ kind: 'added_cost', status: 'draft' });
+  });
+
   it('an item that somebody else values at the moment is left to them', async () => {
     await room.receive('MAIN', [{ item: 'SCREW', quantity: 10, unit_cost: 1 }]);
     await valued('SCREW');

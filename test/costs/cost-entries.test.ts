@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { day } from '../fixtures/stock-company';
+import { tooPrecise } from '../../src/logic/costs/entries';
 import { openCosting, type Costingroom } from './costing-room';
 
 /** Rules 75 and 76 of docs/stages/03/design.md: Post and Reverse of a cost entry, and what comes of it for the average. */
@@ -145,6 +146,32 @@ describe('A cost entry', () => {
     expect([await room.worth(receipt.id, day(-4)), await room.worth(receipt.id, day(-3))]).toEqual([0, 70]);
     expect(await room.reverseEntry(entry, day(-5))).toMatchObject({ ok: true });
     expect(await room.worth(receipt.id, T)).toBe(50);
+  });
+
+  it('names only goods that came in: no transfer, and no reversal that brings back what was issued', async () => {
+    await plain(day(-5), 10, 10);
+    const moved = await room.moved({ type: 'transfer', from: 'MAIN', to: 'SHOP', date: day(-4), lines: [{ item: 'DESK', quantity: 2 }] });
+    const issue = await room.issue('MAIN', [{ item: 'DESK', quantity: 3 }], { date: day(-3) });
+    const { data: back } = await room.press('erp_stock_movement', 'erp_reverse_movement', issue.id, 'manager', { movement_date: day(-2) });
+    expect(await desk()).toEqual([10, 100, false]);
+    for (const [values, more] of [[{ kind: 'added_cost', amount: 50 }, {}], [{ kind: 'set_cost' }, { unit_cost: 99 }]]) {
+      const answer = await room.postEntry(await room.entered(values, [{ ...(await of(moved)), ...more }, { ...(await of(back)), ...more }]), 'accountsManager');
+      expect(answer).toMatchObject({ ok: false, code: 'COST_ENTRY_NOT_POSTED' });
+      expect(answer.message!.split('\n').slice(0, 2)).toEqual([
+        `Line 1: ${moved.number} brought no DESK into stock, so there is nothing to give a cost to.`,
+        `Line 2: ${back.movement_number} is a reversal, and what it brings back costs what it did before. Choose the line with which the goods came in.`,
+      ]);
+    }
+    expect(await desk()).toEqual([10, 100, false]);
+  });
+
+  it('an amount has no more decimals than the currency, and is not rounded', async () => {
+    const line = await of(await plain(day(-3), 5, 1));
+    const post = async (amount: number) => room.postEntry(await room.entered({ kind: 'added_cost', amount }, [line]));
+    expect((await post(1.005)).message).toBe('1.005 has more decimals than the 2 of USD. Correct the amount.');
+    expect(await post(1.05)).toMatchObject({ ok: true });
+    expect([tooPrecise(1.5, 'JPY'), tooPrecise('1.005', 'KWD'), tooPrecise(1.1, 'USD')]).toEqual([{ reason: 'amount_whole', params: { amount: '1.5', currency: 'JPY', decimals: '0' } }, null, null]);
+    expect(await room.rows('erp_value_ledger', { kind: 'added' })).toHaveLength(1);
   });
 
   it('says everything that is wrong at once', async () => {
