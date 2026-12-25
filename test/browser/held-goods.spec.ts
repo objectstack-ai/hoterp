@@ -22,12 +22,16 @@ for (const [screen, use, isMobile] of [['a desktop', {}, false], ['a phone', iPh
     const press = async (page: Page, name: string) => {
       const button = page.getByRole('button', { name, exact: true }).first();
       const more = (isMobile ? page : page.getByRole('main')).getByRole('button', { name: 'More actions' }).first();
-      await expect(button.or(more).first()).toBeVisible();
-      if (await button.isVisible()) await button.click();
-      else {
-        await more.click();
-        await page.getByRole('menuitem', { name, exact: true }).click();
-      }
+      const entry = page.getByRole('menuitem', { name, exact: true });
+      // The three dots are there before the buttons are, so one look may find neither the button nor an entry for it.
+      await expect(async () => {
+        if (await button.isVisible()) return button.click({ timeout: 1000 });
+        if (!(await entry.isVisible())) await more.click({ timeout: 1000 });
+        await entry.click({ timeout: 1000 }).catch(async (error) => {
+          await page.keyboard.press('Escape');
+          throw error;
+        });
+      }).toPass();
       return dialog(page, name);
     };
     /** On a phone a message covers the buttons of a dialog until it is closed or some seconds are over. */
