@@ -79,6 +79,18 @@ describe('Rule 255: drafts for a request', () => {
   });
 });
 
+describe('Rule 257: rework', () => {
+  const company = (day: number) =>
+    pins().work('W1', 'PIN', 10, { start_on: T(2), due_on: T(4) }, [['PIN', 10]]).purchase('P1', 'PIN', 10, { expected_on: T(6) }).sales('S1', 'PIN', 10, { promised_on: T(day) });
+
+  it('EX-05-94: waits for a purchase order and not for itself', async () => {
+    const plan = await company(10).plan();
+    expect([plan.suggested(), plan.messages(), plan.late(), plan.problems()]).toEqual([[], ['P1/1 needed_earlier T+2'], [], []]);
+    // The work order is ready on T+8.
+    expect((await company(7).plan()).late()).toEqual(['10 PIN of S1/1, T+7, possible T+8']);
+  });
+});
+
 describe('Rule 258: what a suggestion is for', () => {
   it('says the first five needs and how many there are beside them', async () => {
     const plan = await pins({ days_together: 30 }).needs([1, 10], [2, 11], [3, 12], [4, 13], [5, 14], [6, 15], [7, 16]).plan();
@@ -110,6 +122,34 @@ describe('Rule 259: when it is ready', () => {
     expect(plan.suggested()).toEqual([]);
     expect(plan.late()).toEqual(['5 BOX of S1/1, T+10, waits for BOX, LID']);
     expect(plan.problems()).toEqual(['BOX waits_for_itself W1 W2']);
+  });
+});
+
+describe('Rule 261: days that have passed', () => {
+  const said = async (company: Company) => (await company.plan()).plan.messages.map(({ kind, day, wanted_on, rests_on }) => [kind, day, wanted_on, rests_on.day, rests_on.wanted_on]);
+
+  it.each([[5, T(-8)], [0, T(-3)]])('a draft expected on T−3 should have been ordered, with %i days to get it, on %s', async (days_to_get_it, on) => {
+    const draft = pins({ days_to_get_it }).purchase('P1', 'PIN', 5, { confirmed: false, expected_on: T(-3), entered_on: T(-20) });
+    expect(await said(draft)).toEqual([['not_needed', T(-3), null, T(-3), null], ['still_a_draft', T(-3), on, T(-3), on]]);
+  });
+
+  it('what was needed on T−3 is asked for by that day, and what has no day by today', async () => {
+    const order = () => pins().purchase('P1', 'PIN', 5, { expected_on: T(4) });
+    expect(await said(order().needs([5, -3]))).toEqual([['needed_earlier', T(4), T(-3), T(4), T(-3)]]);
+    expect(await said(order().sales('S1', 'PIN', 5))).toEqual([['needed_earlier', T(4), T(), T(4), null]]);
+  });
+});
+
+describe('Rule 262: how large a plan can get', () => {
+  const days = (many: number) => {
+    const input = pins({ days_to_get_it: 0 }).asInput();
+    const line = { order_number: 'S1', item: 'PIN', warehouse: 'MAIN', open: 1e5, reserved: 0, wanted_on: null };
+    return { ...input, sales_order_lines: Array.from({ length: many }, (_, i) => ({ ...line, id: `S1/${i}`, line_number: i, promised_on: T(i) })) };
+  };
+
+  it('more than 100,000 suggestions end the calculation', async () => {
+    expect((await calculate(days(100_000))).suggestions).toHaveLength(100_000);
+    await expect(calculate(days(100_001))).rejects.toEqual({ code: 'PLAN_TOO_LARGE', params: { suggestions: '100000' } });
   });
 });
 

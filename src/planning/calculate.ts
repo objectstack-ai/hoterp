@@ -216,16 +216,16 @@ export interface PlanMessage {
   id: string;
   item: string;
   place: string;
-  /** Its quantity and its day as the plan counts them (rule 255). */
+  /** Its quantity as the plan counts it (rule 255), and its own day, also when that has passed. */
   quantity: number;
   day: Day;
-  /** The day that would do; for *still a draft* the day by which it should have been ordered or started. */
+  /** The day that would do, also when it has passed; for *still a draft* the day by which it should have been ordered or started. */
   wanted_on: Day | null;
   /** The quantity that would do. */
   wanted_quantity: number | null;
   /**
-   * What *seen* holds on to beside the kind and the quantities (rule 261): both days as the documents have them. A day that has passed stays the day it was, and one
-   * that is only counted from today is null, because it moves on every night.
+   * What *seen* holds on to beside the kind and the quantities (rule 261): the two days, but null for one that is only counted from
+   * today, because it moves on every night.
    */
   rests_on: { day: Day | null; wanted_on: Day | null };
 }
@@ -267,6 +267,8 @@ export interface PlanProblem {
 /**
  * `calculate(input, pause)`. After every slice of its work it waits for `pause`, if there is one, so that the caller can show a sign of life or let others
  * have their turn. A slice is some hundredths of a second; for ten thousand items the longest take a fifth of one.
+ *
+ * More than 100,000 suggestions (rule 262) end it at once: it throws `{ code: 'PLAN_TOO_LARGE', params: { suggestions: '100000' } }`.
  */
 export type Calculate = (input: PlanInput, pause?: () => Promise<unknown>) => Promise<Plan>;
 
