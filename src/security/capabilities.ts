@@ -98,6 +98,12 @@ export const KeepWorkOrders = defineCapability({
   description: 'Load a bill of materials into a work order, release, reopen, finish, cancel and copy work orders, and change their dates.',
   scope: 'org',
 });
+export const ReserveMaterials = defineCapability({
+  name: 'erp_reserve_materials',
+  label: 'Reserve and free materials',
+  description: 'Reserve the materials of a released work order, and give reservations back.',
+  scope: 'org',
+});
 export const EnterIssues = defineCapability({
   name: 'erp_enter_issues',
   label: 'Prepare issues and returns of materials',
@@ -183,6 +189,19 @@ export const SeeMargins = defineCapability({
   name: 'erp_see_margins',
   label: 'See margins',
   description: 'See what was earned on what was sold.',
+  scope: 'org',
+});
+// Planning (docs/stages/05/design.md, part 5A).
+export const SeePlan = defineCapability({
+  name: 'erp_see_plan',
+  label: 'See the plan',
+  description: 'See what the plan suggests to order and to make, its messages, and the plan of an item by date.',
+  scope: 'org',
+});
+export const WorkWithPlan = defineCapability({
+  name: 'erp_work_with_plan',
+  label: 'Work with the plan',
+  description: 'Have the plan calculated again, request what it suggests to order, and mark its messages as seen.',
   scope: 'org',
 });
 // Quality (docs/stages/06-quality/design.md).

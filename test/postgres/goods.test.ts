@@ -154,7 +154,7 @@ describe('Receipts and deliveries with several people at once', () => {
       for (const item of goods) expect(await room.free(item)).toBeGreaterThanOrEqual(0);
     }
     expect(room.app.serverLog()).not.toMatch(/deadlock/i);
-  }, 180_000);
+  });
 
   it('never leaves more reserved than there is, whoever comes first', async () => {
     for (let round = 0; round < 3; round++) {
@@ -194,7 +194,7 @@ describe('Receipts and deliveries with several people at once', () => {
     }
     expect(outcomes(answers)).toEqual({ ok: answers.length });
     expect(room.app.serverLog()).not.toMatch(/deadlock/i);
-  }, 120_000);
+  });
 
   // Without reading the order lines again after the order is taken, Reverse loses what was delivered in between.
   it('a delivery is reversed beside other deliveries of the same order line', async () => {

@@ -12,12 +12,14 @@ export const SalesOrderLine = ObjectSchema.create({
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'name',
-  highlightFields: ['item', 'open_quantity', 'reserved_quantity', 'customer', 'promised_on', 'warehouse'],
-  relatedLists: [{ list: 'erp_purchase_request_line', label: 'Requested for It' }, { list: 'erp_purchase_order_line', label: 'Bought for It' }, billedBy('sales', 'Bills'), '*'],
+  // A picker shows the first two after the name, as far as they fit beside it.
+  highlightFields: ['item', 'customer', 'open_quantity', 'reserved_quantity', 'promised_on', 'warehouse'],
+  searchableFields: ['search_text'],
+  relatedLists: [{ list: 'erp_purchase_request_line', label: 'Requested for It' }, { list: 'erp_purchase_order_line', label: 'Bought for It' }, { list: 'erp_work_order', label: 'Made for It', columns: ['order_number', 'status', 'quantity', 'open_quantity', 'due_on'] }, billedBy('sales', 'Bills'), '*'],
   fieldGroups: orderLineGroups('sales_order', 'customer', ['wanted_on', 'promised_on'], ['reserved_quantity']),
   fields: {
-    // A delivery picks its lines by this.
-    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.sales_order.order_number + ' · ' + string(record.line_number)` },
+    // A delivery picks its lines by this. A picker is narrow and keeps only the name whole, so the item is in it.
+    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.sales_order.order_number + ' · ' + string(record.line_number) + ' · ' + record.item.code` },
     sales_order: {
       type: 'master_detail',
       label: 'Order',

@@ -9,6 +9,7 @@ export const MaintenancePlanPart = ObjectSchema.create({
   icon: 'package',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
+  nameField: 'name',
   highlightFields: ['line_number', 'item', 'quantity', 'unit'],
   fields: {
     maintenance_plan: {
@@ -19,7 +20,7 @@ export const MaintenancePlanPart = ObjectSchema.create({
       deleteBehavior: 'cascade',
     },
     ...partFields,
-    // *Copy to Other Equipment* copied it from another plan (src/maintenance/guards.ts).
+    // *Copy to Other Equipment* copied it from another plan (src/maintenance/written-by-hand.ts).
     copied: { type: 'boolean', label: 'Copied', readonly: true, hidden: true, defaultValue: false },
   },
   validations: partValidations,

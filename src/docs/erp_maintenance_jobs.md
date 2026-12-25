@@ -1,7 +1,7 @@
 ---
 title: Maintenance Jobs and Repairs
 description: From the report of a fault to the finished job.
-order: 4
+order: 5
 ---
 
 # Maintenance Jobs and Repairs
@@ -91,6 +91,8 @@ and what happens then depends on the day:
   when it is due.
 
 If parts were asked for the job, the answer names the drafts of these issues. Delete them if nobody needs the parts.
+
+A job cannot be deleted. It is part of the history of its machine, also when it was entered by mistake.
 
 ## Reopening a Job
 

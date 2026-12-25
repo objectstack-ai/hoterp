@@ -16,7 +16,7 @@ export const ReorderLevel = ObjectSchema.create({
   highlightFields: ['usable_quantity', 'projected_quantity', 'suggested_quantity', 'minimum', 'target'], // a phone shows the first three below the name
   fieldGroups: [
     { key: 'level', label: 'Level', fields: ['item', 'item_code', 'warehouse', 'minimum', 'target'] },
-    { key: 'last_check', label: 'Last Check', fields: ['is_low', 'low_since', 'usable_quantity', 'projected_quantity', 'suggested_quantity', 'checked_at'] },
+    { key: 'last_check', label: 'Last Check', fields: ['is_low', 'low_since', 'usable_quantity', 'held_quantity', 'projected_quantity', 'suggested_quantity', 'checked_at'] },
   ],
   fields: {
     name: {
@@ -59,22 +59,29 @@ export const ReorderLevel = ObjectSchema.create({
       label: 'Usable',
       readonly: true,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
-      inlineHelpText: 'On hand in this warehouse, without batches that have expired.',
+      inlineHelpText: 'On hand in this warehouse, without what waits for inspection or is held, and without batches that have expired or are blocked.',
     },
-    // Rule 48
+    held_quantity: {
+      ...QUANTITY,
+      label: 'Held',
+      readonly: true,
+      unitConfig: { unitMode: 'record', unitField: 'unit' },
+      inlineHelpText: 'On hand too, but somebody has to decide about it first, so it is not projected. Batches that are blocked or have expired are not in it. Empty when nothing is held.',
+    },
+    // Rule 48, rule 127 of docs/stages/04/design.md and rule 218 of docs/stages/06-quality/design.md
     projected_quantity: {
       ...QUANTITY,
       label: 'Projected',
       readonly: true,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
-      inlineHelpText: 'What can be used, with what is requested or still to come from suppliers and without what is still to go to customers.',
+      inlineHelpText: 'What can be used or waits for inspection, with what is requested, still to come from suppliers or still to be made, and without what is still to go to customers or into work orders.',
     },
     suggested_quantity: {
       ...QUANTITY,
       label: 'Suggested',
       readonly: true,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
-      inlineHelpText: 'How much to order: the target minus what is projected. Empty while the item is not low.',
+      inlineHelpText: 'How much to order or make: the target minus what is projected. Empty while the item is not low.',
     },
     // Tells one time that the level is low from the next. The check writes it together with `is_low`.
     low_since: { type: 'datetime', label: 'Low Since', readonly: true, inlineHelpText: 'Which hourly check found it low first.' },

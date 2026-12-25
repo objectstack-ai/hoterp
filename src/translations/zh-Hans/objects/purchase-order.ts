@@ -58,7 +58,11 @@ export const erp_purchase_order: ObjectTranslationData = {
       successMessage: '{{ record.order_number }} 已取消。',
       refusals: refusalsOf(CancelPurchaseOrder),
     },
-    erp_copy_purchase_order: { ...COPY, refusals: refusalsOf(CopyPurchaseOrder) },
+    erp_copy_purchase_order: {
+      ...COPY,
+      outcomeMessages: { without_outside_work: '已新建草稿 {{ result.order_number }}，不含外协行：{{ result.left_out }}。请在工单上使用“订购外协”。' },
+      refusals: refusalsOf(CopyPurchaseOrder),
+    },
     erp_bill_purchase_orders: { label: '开账单', ...ENTER_BILL, refusals: refusalsOf(BillPurchaseOrders) },
     erp_credit_purchase_orders: { label: '退账', description: '为已开账单而已退回或不再收到的内容生成贷项单草稿。', refusals: refusalsOf(CreditPurchaseOrders) },
     erp_print_purchase_order: { label: '打印订单', description: '给供应商的订单。' },

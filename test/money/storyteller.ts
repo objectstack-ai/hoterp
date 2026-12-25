@@ -57,7 +57,7 @@ export const billActs: Acts = {
     const head = {
       kind: bill.kind.replace(' ', '_'), customer: room.idOf(bill.partner), bill_date: bill.date, ...(bill.currency ? { currency: bill.currency } : {}),
       ...(bill.terms === undefined ? {} : { payment_terms: named(bill.terms) }), ...(bill.due ? { due_date: bill.due } : {}), ...(bill.useDeposits === undefined ? {} : { use_deposits: bill.useDeposits }),
-      ...(bill.amount === undefined ? {} : { opening_amount: Number(bill.amount), reference: bill.id }), ...(bill.kind === 'settled outside' ? { note: 'Billed in the old system.' } : {}),
+      ...(bill.amount === undefined ? {} : { opening_amount: Number(bill.amount), reference: bill.reference ?? bill.id }), ...(bill.kind === 'settled outside' ? { note: 'Billed in the old system.' } : {}),
     };
     if (old) return saveLines(stage, AS[by], `${BILL}_line`, 'sales_bill', old, head, lines);
     const made = await room.call(AS[by], 'POST', `/data/${BILL}`, head);
@@ -67,6 +67,13 @@ export const billActs: Acts = {
     if (saved.ok) bills.set(bill.id, id);
     else expect(await room.call(AS[by], 'DELETE', `/data/${BILL}/${id}`)).toMatchObject({ ok: true });
     return saved;
+  },
+  // A rate of a day that is there already is typed over.
+  async 'save exchange rate'({ rate: { currency, from, buys }, by }, { room }) {
+    const there = (await room.rows('sys_exchange_rate', { currency })).find(({ effective_date }) => day(effective_date) === from);
+    return there
+      ? room.call(AS[by as MoneyWho], 'PATCH', `/data/sys_exchange_rate/${there.id}`, { rate: Number(buys) })
+      : room.call(AS[by as MoneyWho], 'POST', '/data/sys_exchange_rate', { currency, rate: Number(buys), effective_date: from });
   },
   'delete money bill': async ({ bill, by }, { room }) => {
     const answer = await room.call(AS[by], 'DELETE', `/data/${BILL}/${bills.get(bill)}`);
@@ -82,7 +89,7 @@ export const billActs: Acts = {
   'change due': async ({ bill, due, by }, stage) => refusedWith(await press('erp_change_sales_bill_due_date', bill, by, { due_date: due }, stage), codes(ChangeSalesBillDueDate)),
 };
 
-/** Rates, terms and categories do not change in a story, so each company has them once. */
+/** Tax rates, terms and categories do not change in a story, so each company has them once. */
 const furnished = new WeakSet<Stage['room']['company']>();
 const prepare: Trade['prepare'] = async (room, places, unitOf) => {
   bills.clear();
@@ -98,10 +105,12 @@ const prepare: Trade['prepare'] = async (room, places, unitOf) => {
     for (const { code, percent, isCost = false } of rates!.tax) await make('erp_tax_rate', code, { percentage: Number(percent), counts_as_cost: isCost });
     for (const { code, days, fromMonthEnd = false } of office!.terms) await make('erp_payment_terms', code, { days, from_end_of_month: fromMonthEnd });
     for (const { code } of office!.categories) await make('erp_bill_category', code, {});
-    for (const { currency, from, buys } of rates!.exchange) await room.create('accountsManager', 'sys_exchange_rate', { currency, rate: Number(buys), effective_date: from });
   }
   await trade().prepare(room, places, unitOf);
   const engine = room.stack.kernel.getService<any>('objectql');
+  // The story before may have corrected one.
+  await engine.delete('sys_exchange_rate', { where: { id: { $ne: '' } }, multi: true, context: { isSystem: true } });
+  for (const { currency, from, buys } of rates!.exchange) await room.create('accountsManager', 'sys_exchange_rate', { currency, rate: Number(buys), effective_date: from });
   const named = (code: string | undefined) => (code === undefined ? null : room.idOf(code));
   for (const [object, partners] of [['erp_customer', market!.customers], ['erp_supplier', market!.suppliers]] as const)
     for (const { code } of partners)

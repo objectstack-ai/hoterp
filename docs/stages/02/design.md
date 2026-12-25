@@ -73,7 +73,10 @@ since stage 1: a stock movement with the reason purchase or sale.
 Every line of these documents also stores its item's base unit, for the quantities kept in it: the platform shows the name of a
 stored unit, but only the code of one that a formula returns. An order line also stores its order's customer or supplier,
 because a list reaches the order and not whose it is. Confirm writes it with *ordered*; a line never confirmed has none and
-nothing open, and afterwards rule 31 keeps it right. A line of a stock item that is saved without a warehouse gets the order's,
+nothing open, and afterwards rule 31 keeps it right. It stores two things more for whoever looks for a line on a delivery, a
+receipt, a purchase order or a purchase request, because a search and a filter read only what the record itself stores: a text
+of the order's number and the item's code and name, which Confirm writes, and whether the order was reopened since its last
+Confirm, which Reopen writes and Confirm takes back. A line of a stock item that is saved without a warehouse gets the order's,
 if it has one. *Posted at* on a receipt or delivery is for stage 3, which bills what was posted first: a line of a service has
 no ledger row to tell it. It is the posting time of step 5 in the *Order of writes* of stage 1. Lines are numbered as in stage
 1: by the system, in the order they are saved, and a number is never used again. The actions here that write lines number them
@@ -304,8 +307,9 @@ line now: rule 2 with what the unit holds today, and nothing for a line that bre
     left are not on it, and the answer says why, as for *Order*. **Request what is missing** on a sales order makes one with, for
     each line of a stock item, what is open − reserved − what is free (if above zero), shared as in rule 36 − what live purchase
     orders and requests for the line will still bring (a submitted request its *open*; a draft request, or a purchase order line
-    never confirmed that names no request line, its base quantity). *Needed by* is the day the sales line is promised for. Lines with nothing missing are left out, and without any line
-    no request is made. The quantities are in the base unit.
+    never confirmed that names no request line, its base quantity; as in rule 45, one for another item than the line has by now
+    counts for nothing). *Needed by* is the day the sales line is promised for. Lines with nothing missing are left out, and
+    without any line no request is made. The quantities are in the base unit.
 50. A service is never in stock: it is not tracked in batches, and has no reorder level, movement or count. An item with reorder
     levels does not become a service until they are deleted: the change is refused and says so. The kind of an item cannot
     change once an order line, a request line or a ledger row names it, and neither can its base unit and decimals. The ledger
@@ -501,8 +505,8 @@ Details and conditions are in [`trials.md`](trials.md).
 - Posting a return does not write the document it returns; both sides wait on the order.
 - **The job of rule 43** takes one waiting line at a time, each in a transaction of its own: the order on condition that it is
   still confirmed, the lock row, a fresh read, then the line. Items with nothing free are passed over by a plain read. A run
-  goes on while a waiting line can be served and stops after eight minutes, since a job may take ten; the next one starts from
-  the top.
+  holds the first 5,000 lines of the queue at a time, however many wait, and goes on while a waiting line can be served. It stops
+  after eight minutes, since a job may take ten; the next one starts from the top of what still waits.
 - Two people who press Deliver or Receive at the same moment get two drafts with the same quantities. That is accepted: posting
   stops the second (rule 35). Nothing would stop a second order or request, so there the second press waits and finds the first
   draft.

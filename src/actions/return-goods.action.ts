@@ -1,13 +1,16 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
+import { RETURNED_PIECES, RETURNED_PIECES_REFUSALS } from '../outside/receiving.js';
 import { ORDERS } from '../posting/orders.js';
 import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
 import { refusals } from '../posting/refusals.js';
+import { LEFT_BEHIND } from '../quality/left-behind.js';
 import { GOODS_DOCUMENT, type GoodsKind } from './post-goods.action.js';
 
 /**
  * Makes the draft of a return: rule 38 of docs/stages/02/design.md. It has every line of a posted receipt or delivery of which something has not come
- * back yet, without the services. A person takes off what stays and lowers quantities. Whether a replacement is wanted is asked once for all lines, and
+ * back yet, without the services. Of a receipt it leaves out what waits or is held: that goes back only from its hold (rule 213 of
+ * docs/stages/06-quality/design.md). A person takes off what stays and lowers quantities. Whether a replacement is wanted is asked once for all lines, and
  * changed on the page of a single one. A line whose order is closed gets none, and the answer names it. Post checks all of it again, so this holds
  * nothing, and two people who press at once get two drafts.
  *
@@ -28,15 +31,31 @@ return ctx.api.transaction(async () => {
   if (original.status !== 'posted' || original.kind === 'return') throw { code: 'NOTHING_TO_RETURN', reason: 'not_posted', params: { document } };
 
   const lines = await Line.find({ where: { [DOC.field]: id }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 500 });
-  const items = await byId('erp_item', lines.map((line) => line.item), ['kind']);
+  const items = await byId('erp_item', lines.map((line) => line.item), ['code', 'kind']);
   const goods = lines.filter((line) => items.get(line.item).kind !== 'service');
-  if (!goods.length) throw { code: 'NOTHING_TO_RETURN', reason: 'services', params: { document } };
+  if (!goods.length) {${kind === 'receipt' ? `
+    const named = await byId('erp_purchase_order_line', lines.map((line) => line.order_line));
+    for (const line of lines) refusePiecesReturned(line, named.get(line.order_line), items.get(line.item));` : ''}
+    throw { code: 'NOTHING_TO_RETURN', reason: 'services', params: { document } };
+  }
   const back = new Map();
   for (const { returned_line, base_quantity } of await postedReturnsOf(goods.map((line) => line.id)))
     back.set(returned_line, (back.get(returned_line) || 0) + whole(base_quantity));
-  const left = goods.map((line) => ({ line, quantity: whole(line.base_quantity) - (back.get(line.id) || 0) })).filter(({ quantity }) => quantity > 0);
+  let left = goods.map((line) => ({ line, quantity: whole(line.base_quantity) - (back.get(line.id) || 0) })).filter(({ quantity }) => quantity > 0);
   if (!left.length) throw { code: 'NOTHING_TO_RETURN', params: { document } };
-
+${kind === 'receipt' ? `  const behind = await leftBehind(left.map(({ line }) => line));
+  if (behind.size) {
+    for (const one of left) {
+      const { waiting = 0, held = 0 } = behind.get(one.line.id) || {};
+      one.quantity -= waiting + held;
+    }
+    left = left.filter(({ quantity }) => quantity > 0);
+    if (!left.length) {
+      const { inspections, holds, ask } = await blockersOf({ warehouse: original.warehouse, source_record: id });
+      throw { code: 'NOTHING_TO_RETURN', reason: waitsOrHeld({ waiting: inspections, held: holds }), params: { document, inspections, holds, ask } };
+    }
+  }
+` : ''}
   const units = new Map();
   const inOtherUnits = left.filter(({ line }) => line.unit !== line.base_unit).map(({ line }) => line.item);
   for (const some of inChunks([...new Set(inOtherUnits)], 100))
@@ -78,8 +97,8 @@ const REPLACEMENT = [{
  * texts it shares with Post have more.
  */
 const returnOf = (kind: GoodsKind, capability: string) => ({
-  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'NOTHING_TO_RETURN', ...POSTING_REFUSALS),
-  body: postingBody(ORDERS + makeReturn(kind, capability)),
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'NOTHING_TO_RETURN', ...POSTING_REFUSALS, ...(kind === 'receipt' ? RETURNED_PIECES_REFUSALS : [])),
+  body: postingBody(ORDERS + (kind === 'receipt' ? LEFT_BEHIND + RETURNED_PIECES : '') + makeReturn(kind, capability)),
 });
 
 export const ReturnDelivery = defineAction({
@@ -113,7 +132,7 @@ export const ReturnReceipt = defineAction({
   locations: ['record'],
   requiredPermissions: ['erp_enter_receipts'],
   visible: P`record.status == 'posted' && record.kind == 'receipt'`,
-  description: 'Makes a draft return with everything that has not gone back yet.',
+  description: 'Makes a draft return with everything that has not gone back yet, but for what waits for inspection or is held.',
   submitText: 'Return',
   params: REPLACEMENT,
   successMessage: '{{ result.receipt_number }} is a draft return.',

@@ -12,7 +12,8 @@ export { Deliver, DeliverLines } from './deliver.action.js';
 export { FillInBatches } from './fill-in-batches.action.js';
 export { FillInDeliveryBatches } from './fill-in-delivery-batches.action.js';
 export { LoadStock } from './load-stock.action.js';
-export { RequestLowStock, RequestMissing } from './make-request.action.js';
+export { MakeLowStock, MakeMissing, MakeMissingMaterials } from './make-missing.action.js';
+export { RequestLowStock, RequestMissing, RequestMissingMaterials } from './make-request.action.js';
 export { OrderLowStock } from './order-low-stock.action.js';
 export { OrderRequested } from './order-requested.action.js';
 export { PostCount } from './post-count.action.js';
@@ -40,7 +41,7 @@ export { PrintJobSheet, PrintMaterialList } from './print-work-order.action.js';
 export { PostProductionReport, ReportOperation, ReverseProductionReport, StartOperation, StopWork } from './production-reports.action.js';
 export { CheckMaterials, ShortMaterials } from './short-materials.action.js';
 export {
-  CancelWorkOrder, ChangeWorkOrderDates, CopyWorkOrder, FinishWorkOrder, LoadBill, ReleaseWorkOrder, ReopenWorkOrder,
+  CancelWorkOrder, ChangeWorkOrderDates, CopyWorkOrder, FinishWorkOrder, FreeMaterialLines, FreeMaterials, LoadBill, ReleaseWorkOrder, ReopenWorkOrder, ReserveMaterials,
 } from './work-orders.action.js';
 export { AskForMaintenanceParts } from './ask-for-maintenance-parts.action.js';
 export { CancelMaintenance } from './cancel-maintenance.action.js';
@@ -68,7 +69,13 @@ export {
   AcceptDifference, BillBoughtGoods, BillBoughtLines, BillPurchaseLines, BillPurchaseOrders, BillReceipts, ChangePurchaseBillDueDate, CreditPurchaseLines, CreditPurchaseOrders,
   PayPayables, PostPurchaseBill, ReversePurchaseBill,
 } from './supplier-bills.action.js';
-export { AcceptInspections, ChooseInspectionPlan, FinishInspection, InspectGoods, SplitInspection, StartInspection } from './inspections.action.js';
+export { OrderOutsideWork } from './order-outside-work.action.js';
+export { SendOutsideWork } from './send-outside-work.action.js';
+export { MakeSuggestions, OrderSuggestions, RequestSuggestions } from './accept-suggestions.action.js';
+export { CalculatePlan, CalculatePlanAgain } from './calculate-plan.action.js';
+export { PlanOfItem } from './plan-of-item.action.js';
+export { SeePlanMessages } from './see-plan-messages.action.js';
+export { AcceptInspections, ChooseInspectionPlan, FillInInspection, FinishInspection, InspectGoods, SplitInspection, StartInspection } from './inspections.action.js';
 export {
   HeldGoodsGoodAfterAll, HeldGoodsInspectAgain, HeldGoodsReturnToSupplier, HeldGoodsScrap, HeldGoodsUseAsIs, HoldGoods,
 } from './held-goods.action.js';

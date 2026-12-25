@@ -206,6 +206,8 @@ const postBill = (id) => inOwnTransaction(async () => {
   if (kind === 'opening') {
     refuseDecimals(bill.opening_amount, currency);
     refuse([...(lines.length ? [{ reason: 'opening_lines' }] : []), ...(taxes.totals.total ? [] : [{ reason: 'opening_amount' }])]);
+    // Rule 60: what is owed without a day is due at once.
+    if (taxes.totals.total > 0) bill.due_date ??= date;
   } else {
     // 2. The documents behind it, then everything is checked.
     goods = await takeGoods(lines);
@@ -235,7 +237,7 @@ const postBill = (id) => inOwnTransaction(async () => {
   if (goods) await writeAllBilled(billedBy(lines));
   if (kind !== 'opening') await writeTaxRows(BILL, id, taxes.rows);
   // The total is written also when it is as it was: with that the platform converts it at the rate that is in force now (rule 55).
-  await converted(() => Bill.update({ id, ...taxes.totals, posted_at: new Date().toISOString() }), bill);
+  await converted(() => Bill.update({ id, ...taxes.totals, ...(kind === 'opening' ? { due_date: dayOnly(bill.due_date) } : {}), posted_at: new Date().toISOString() }), bill);
   const { exchange_rate } = await Bill.findOne({ where: { id }, fields: ['id', 'exchange_rate'] });
   for (const [i, line] of lines.entries())
     if (Number(line.amount) !== amounts[i] || Number(line.exchange_rate ?? 0) !== Number(exchange_rate ?? 0)) await BillLine.update({ id: line.id, amount: amounts[i] });

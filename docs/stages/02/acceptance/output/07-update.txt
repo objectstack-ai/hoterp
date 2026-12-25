@@ -1,0 +1,42 @@
+######## update-same.txt
+erp_batch                         4 the same | only before: - | new: -
+erp_customer                      2 the same | only before: - | new: -
+erp_item                         10 the same | only before: - | new: kind,may_exceed_percent,preferred_supplier,shelf_life_days
+erp_item_group                    5 the same | only before: - | new: -
+erp_item_unit                     6 the same | only before: - | new: -
+erp_low_stock_notice              4 the same | only before: - | new: -
+erp_reorder_level                 5 the same | only before: - | new: projected_quantity
+erp_stock_balance                15 the same | only before: - | new: -
+erp_stock_closing                 1 the same | only before: - | new: -
+erp_stock_count                   3 the same | only before: - | new: -
+erp_stock_count_line              9 the same | only before: - | new: -
+erp_stock_ledger                 48 the same | only before: - | new: -
+erp_stock_movement               35 the same | only before: - | new: equipment,maintenance_job
+erp_stock_movement_line        1042 the same | only before: - | new: machine_date
+erp_supplier                      2 the same | only before: - | new: -
+erp_warehouse                     3 the same | only before: - | new: -
+different tables: 0
+######## update-inv.txt
+c5 items 10 | on hand rows 15 | ledger rows 48 | sales orders 0 lines 0 | purchase orders 0 lines 0 | posted deliveries and returns 0 receipts 0
+  ok   on hand = sum of the ledger, for each item, warehouse and batch
+  ok   nothing on hand below zero
+  ok   of an item with batches the row without batch is zero
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others
+  ok   sales: progress follows from the lines
+  ok   sales: to be replaced ≤ returned ≤ delivered
+  ok   sales: no document in force names an order that is cancelled or was never confirmed
+  ok   sales: every posted line has its ledger rows, services have none
+  ok   sales: total = sum of the amounts
+  ok   sales: not more than ordered and the percentage of today (a percentage lowered later may show here)
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others
+  ok   purchase: progress follows from the lines
+  ok   purchase: to be replaced ≤ returned ≤ delivered
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed
+  ok   purchase: every posted line has its ledger rows, services have none
+  ok   purchase: total = sum of the amounts
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here)
+  ok   reserved is between zero and open, and zero on an order that is not live
+  more reserved than can be used: nowhere
+0 differences

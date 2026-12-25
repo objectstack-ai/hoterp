@@ -6,6 +6,6 @@
  * Leaves `ticked`, the ids. The platform has read every one of them as the caller; it is empty when a record is not theirs to see.
  */
 export const TICKED = `
-      const ticked = input._selectedIds?.length ? input._selectedIds : ctx.record && !ctx.recordLoadDenied ? [ctx.recordId] : [];
+      const ticked = input._selectedIds?.length ? input._selectedIds : ctx.recordId && ctx.record && !ctx.recordLoadDenied ? [ctx.recordId] : [];
 `;
 export const TICKED_ROWS = { locations: ['record_row' as const] };

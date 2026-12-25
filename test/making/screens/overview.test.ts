@@ -47,6 +47,7 @@ describe('The overview of production', () => {
   });
 
   it('counts the orders to start and due from Monday to Sunday, and those that are late', async () => {
+    await shop.receive('MAIN', [{ item: 'SCREW', quantity: 1000 }]); // each of these eight reserves 168
     expect(await counted()).toEqual({});
     for (const on of [MONDAY - 1, MONDAY, SUNDAY, SUNDAY + 1]) await shop.released('DESK', 10, { start_on: day(on) });
     expect(await counted()).toEqual({ orders_to_start: 2 });

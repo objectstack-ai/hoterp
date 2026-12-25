@@ -1,3 +1,5 @@
+import { COMES_AS_PIECES } from '../outside/receiving.js';
+import { SET_ASIDE } from '../quality/set-aside.js';
 import type { RefusalCode } from './refusals.js';
 
 /**
@@ -12,21 +14,25 @@ import type { RefusalCode } from './refusals.js';
  * 2. A line can have what is open less what drafts already hold for it. What a draft holds is what Post would make of its line today.
  * 3. Goods that are delivered also have to be there: what is reserved for the line, and its part of what is free. The lines take from that in the order
  *    of order number and line number, and what drafts hold for other lines beyond their reservations is gone before.
+ *    Where some of the item waits for inspection, is held or is of a blocked batch, no more than is usable goes on the drafts, also when more is reserved (rule 218 of
+ *    docs/stages/06-quality/design.md), and `aside` names it.
  * 4. One draft for each party, delivery address and warehouse. Services join the goods of their order, or wait for them.
  */
 export interface Proposing {
   proposeDrafts(ids: string[]): Promise<Proposal>;
   /** Throws why no draft came out, by `refuseAll`: which of the lines wait for what, and where the goods are there, who has them. */
-  refuseEmpty(leftOut: LeftOut[], order?: string): never;
+  refuseEmpty(proposal: Proposal, order?: string): never;
   /** What an order says about its drafts: an outcome of the action's `outcomeMessages`, and the names it fills in. */
   answerForOrder(proposal: Proposal): {
     id: string;
     drafts: string;
-    outcome?: 'several' | 'not_on_hand' | 'held' | 'held_and_not_on_hand';
+    outcome?: 'several' | 'not_on_hand' | 'held' | 'held_and_not_on_hand' | 'aside' | 'aside_and_not_on_hand' | 'aside_and_held' | 'aside_held_and_not_on_hand';
     /** Goods that others have, and who. */
     left_out?: string;
     held_by?: string;
     not_on_hand?: string;
+    /** Goods that nobody can use now, each with the inspections, holds and batches: 'DESK @ MAIN (HG-000003)'. */
+    aside?: string;
   };
   /** What a list says about each ticked line (`BulkActionResult`), by the `texts` of the action. */
   answerByLine(proposal: Proposal, ids: string[]): Promise<{ succeeded: string[]; failed: { id: string; message: string }[] }>;
@@ -37,6 +43,8 @@ export interface Proposal {
   drafts: { id: string; number: string; party: string; warehouse: string; lines: number }[];
   /** Each line that is on none of them, and why. */
   leftOut: LeftOut[];
+  /** Where a line got less than is open for it, and some of the goods wait for inspection, are held or are of a blocked batch. Quantities in the decimals of the item. */
+  aside: { item: string; warehouse: string; waiting?: string; held?: string; blocked?: string; inspections: string; holds: string; batches: string; by: string }[];
 }
 
 /** Codes and numbers for people, but for `line`. */
@@ -47,10 +55,10 @@ export interface LeftOut {
   item: string;
   warehouse: string;
   /**
-   * `drafts`: they have all that is open. `held`: the goods are there, and drafts or reservations have them. `with_goods`: a service that waits for the
-   * goods of its order. `changed`: something had the goods, and gave them back before it could be named.
+   * `drafts`: they have all that is open. `held`: the goods are there, and drafts or reservations have them. `aside`: they wait for
+   * inspection, are held or are of a blocked batch. `with_goods`: a service that waits for the goods of its order. `changed`: something had the goods, and gave them back before it could be named.
    */
-  why: 'not_confirmed' | 'nothing_open' | 'drafts' | 'held' | 'not_on_hand' | 'with_goods' | 'changed';
+  why: 'not_confirmed' | 'nothing_open' | 'drafts' | 'held' | 'not_on_hand' | 'aside' | 'with_goods' | 'changed';
   /** Drafts that hold this line, and those that hold the goods for other lines beyond what these have reserved. None where something else stands in the way. */
   drafts: string[];
   /** What is reserved of the goods for other lines, and the orders of these. */
@@ -81,13 +89,14 @@ export const LEFT_OUT = {
   deliver: {
     ...leftOutTexts,
     not_on_hand: { message: 'Not on hand.' },
+    aside: { message: 'Waits for inspection, is held or is of a blocked batch: {{ by }}.', params: ['by'] },
     changed: { message: 'The stock has just changed. Press again.' },
     reserved: { message: 'Reserved for {{ holders }}.', params: ['holders'] },
     drafts_and_reserved: { message: 'Already on these drafts: {{ drafts }}. The rest is reserved for {{ holders }}.', params: ['drafts', 'holders'] },
   },
 };
 
-export const proposing = (side: keyof typeof SIDES) => `
+export const proposing = (side: keyof typeof SIDES) => `${SET_ASIDE}${side === 'receive' ? COMES_AS_PIECES : ''}
 const SIDE = ${JSON.stringify(SIDES[side])};
 const MOST_LINES = 500; // of one document: rules 10 and 33
 /** By UTF-16 code unit, never by the collation of the database. */
@@ -110,7 +119,7 @@ const proposeDrafts = async (ids) => {
   const orders = await byId(SIDE.order, picked.map((line) => line[SIDE.of]));
   picked.sort((a, b) => compare(orderOf(a).order_number, orderOf(b).order_number) || a.line_number - b.line_number);
   const items = await byId('erp_item', picked.map((line) => line.item), ['code', 'kind', 'base_unit', 'decimals']);
-  const isService = (line) => items.get(line.item).kind === 'service';
+  const isService = (line) => items.get(line.item).kind === 'service'${side === 'receive' ? ' && !comesAsPieces(line)' : ''};
   const units = new Map();
   for (const some of inChunks([...items.keys()], 100))
     for (const unit of await ctx.api.object('erp_item_unit').find({ where: { item: { $in: some } }, limit: 5000 })) units.set(unit.item + '|' + unit.unit, unit);
@@ -132,6 +141,8 @@ const proposeDrafts = async (ids) => {
 
   // What is free of each item in each warehouse, and who holds the rest.
   const places = new Map();
+  let aside = new Map();
+  const lacking = new Set();
   if (SIDE.fromStock) {
     const wanted = picked.filter((line) => line.warehouse && !isService(line)).map(({ item, warehouse }) => ({ item, warehouse }));
     const today = orders.size ? String([...orders.values()][0].today).slice(0, 10) : '';
@@ -139,8 +150,9 @@ const proposeDrafts = async (ids) => {
     const reserved = await reservedIn(wanted);
     for (const place of wanted.map(placeOf)) {
       const there = usable.get(place) || 0;
-      places.set(place, { usable: there, free: Math.max(0, there - (reserved.get(place) || 0)), onDrafts: new Map(), beyond: 0 });
+      places.set(place, { usable: there, free: Math.max(0, there - (reserved.get(place) || 0)), onDrafts: new Map(), beyond: 0, proposed: 0 });
     }
+    aside = await setAsideIn(wanted);
     const others = await byId(SIDE.order + '_line', held.map(({ order_line }) => order_line), ['item', 'warehouse', 'reserved_quantity']);
     for (const line of [...picked, ...others.values()]) reservedFor.set(line.id, { place: placeOf(line), quantity: whole(line.reserved_quantity || 0) });
     for (const { item, warehouse, order_line, quantity } of held) hold(places.get(item + '|' + warehouse), item + '|' + warehouse, order_line, quantity);
@@ -163,11 +175,13 @@ const proposeDrafts = async (ids) => {
         const place = places.get(placeOf(line));
         const reserved = reservedFor.get(line.id).quantity;
         const free = Math.max(0, place.free - (place.beyond - beyondOf(place, placeOf(line), line.id)));
-        const quantity = Math.min(open, reserved + free - onDrafts);
+        const quantity = Math.min(open, reserved + free - onDrafts, ...(aside.has(placeOf(line)) ? [place.usable - onDrafts - place.proposed] : []));
+        if (aside.has(placeOf(line)) && quantity < open) lacking.add(placeOf(line));
         if (quantity > 0) {
           proposed.push({ line, quantity });
+          place.proposed += quantity;
           hold(place, placeOf(line), line.id, quantity);
-        } else leave(line, place.usable > 0 ? 'held' : 'not_on_hand');
+        } else leave(line, place.usable > 0 ? 'held' : aside.has(placeOf(line)) ? 'aside' : 'not_on_hand');
       }
     }
   }
@@ -240,10 +254,8 @@ const proposeDrafts = async (ids) => {
   const place = (line) => (line.warehouse ? placeOf(line) : '');
   const wants = new Set(leftOut.filter(({ why }) => why === 'held').map(({ line }) => place(line)));
   const reservations = new Map([...wants].map((key) => [key, []]));
-  for (const some of inChunks([...new Set([...wants].map((key) => key.split('|')[0]))], 100))
-    for (const line of await allOf(SIDE.order + '_line', { item: { $in: some }, reserved_quantity: { $gt: 0 } }, ['item', 'warehouse', 'reserved_quantity', SIDE.of]))
-      if (reservations.has(place(line))) reservations.get(place(line)).push(line);
-  const holders = await byId(SIDE.order, [...reservations.values()].flat().map((line) => line[SIDE.of]), ['order_number']);
+  // Materials of work orders among them.
+  for (const line of await inTurn(await holdingIn([...wants].map((key) => ({ item: key.split('|')[0], warehouse: key.split('|')[1] }))))) reservations.get(place(line)).push(line);
   const byLine = new Map();
   const byPlace = new Map();
   for (const { order_line, item, warehouse, number } of held) {
@@ -256,17 +268,27 @@ const proposeDrafts = async (ids) => {
     const others = why === 'held' ? reservations.get(place(line)).filter(({ id }) => id !== line.id) : [];
     const has = why === 'not_confirmed' || why === 'nothing_open' ? [] : named([...(byLine.get(line.id) || []), ...((why === 'held' && byPlace.get(place(line))) || [])]);
     return {
-      line: line.id, why: why === 'held' && !has.length && !others.length ? 'changed' : why,
+      line: line.id, why: why === 'held' && !has.length && !others.length ? (lacking.has(place(line)) ? 'aside' : 'changed') : why,
       order: orderOf(line).order_number, item: code, warehouse: codeOf(line.warehouse), drafts: has,
       ...(others.length ? {
         reserved: {
           quantity: inDecimals(others.reduce((sum, other) => sum + whole(other.reserved_quantity), 0), Number(decimals)),
-          holders: named(others.map((other) => holders.get(other[SIDE.of]).order_number)),
+          holders: named(others.map(({ order_number }) => order_number)),
         },
       } : {}),
     };
   });
-  return { drafts, leftOut: answer };
+  const lacks = [...lacking].map((key) => {
+    const { item, warehouse } = picked.find((line) => line.warehouse && placeOf(line) === key);
+    const { code, decimals } = items.get(item);
+    const { waiting, held, blocked, inspections, holds, batches } = aside.get(key);
+    const quantities = Object.entries({ waiting, held, blocked }).filter(([, count]) => count).map(([name, count]) => [name, inDecimals(count, Number(decimals))]);
+    return {
+      item: code, warehouse: codeOf(warehouse), ...Object.fromEntries(quantities),
+      inspections: upToTen(inspections), holds: upToTen(holds), batches: upToTen(batches), by: numbersOfAside(aside.get(key)),
+    };
+  });
+  return { drafts, leftOut: answer, aside: lacks };
 };
 /** What is reserved for an order line, and where. */
 const reservedFor = new Map();
@@ -286,7 +308,7 @@ const hold = (place, key, order_line, quantity) => {
 const named = (names) => [...new Set(names)].sort(compare);
 /** As a sentence has them, and not more than a person reads. */
 const listed = (names) => named(names).slice(0, 20).join(', ') + (named(names).length > 20 ? ', …' : '');
-const refuseEmpty = (leftOut, order) => {
+const refuseEmpty = ({ leftOut, aside }, order) => {
   const orders = order || listed(leftOut.map(({ order }) => order));
   const lines = leftOut.filter(({ why }) => why !== 'nothing_open');
   const found = [];
@@ -298,6 +320,11 @@ const refuseEmpty = (leftOut, order) => {
   const reserved = new Map(because('held').filter((line) => line.reserved).map((line) => [line.item + ' @ ' + line.warehouse, line]));
   for (const { item, warehouse, reserved: { quantity, holders } } of reserved.values())
     found.push({ reason: 'reserved', params: { item, warehouse, quantity, holders: listed(holders) } });
+  for (const { item, warehouse, waiting, held, blocked, inspections, holds, batches } of aside) {
+    if (waiting) found.push({ reason: 'waiting', params: { item, warehouse, quantity: waiting, inspections } });
+    if (held) found.push({ reason: 'held', params: { item, warehouse, quantity: held, holds } });
+    if (blocked) found.push({ reason: 'blocked', params: { item, warehouse, quantity: blocked, batches } });
+  }
   if (because('changed').length) found.push({ reason: 'changed', params: {} });
   const missing = because('not_on_hand');
   // Where goods of the same order are missing, the services wait for these, and that is said already.
@@ -309,25 +336,29 @@ const refuseEmpty = (leftOut, order) => {
   if (!found.length) throw { code: SIDE.refusal, reason: missing.length ? 'not_on_hand' : 'nothing_open', params: { orders } };
   refuseAll(SIDE.refusal, found, { orders }, null);
 };
-const answerForOrder = ({ drafts, leftOut }) => {
+const answerForOrder = ({ drafts, leftOut, aside }) => {
   const goods = (lines) => listed(lines.map(({ item, warehouse }) => item + (warehouse ? ' @ ' + warehouse : '')));
   const by = (line) => [...line.drafts, ...(line.reserved ? line.reserved.holders : [])];
   const held = leftOut.filter((line) => line.why !== 'nothing_open' && by(line).length);
   const missing = leftOut.filter(({ why }) => why === 'not_on_hand').filter((line) => !held.includes(line));
+  const left = held.length ? (missing.length ? 'held_and_not_on_hand' : 'held') : missing.length ? 'not_on_hand' : '';
+  const outcome = !aside.length ? left || (drafts.length > 1 ? 'several' : '') : left === 'held_and_not_on_hand' ? 'aside_held_and_not_on_hand' : left ? 'aside_and_' + left : 'aside';
   return {
     id: drafts[0].id, drafts: drafts.map(({ number }) => number).join(', '),
-    ...(drafts.length > 1 ? { outcome: 'several' } : {}),
-    ...(missing.length ? { outcome: 'not_on_hand', not_on_hand: goods(missing) } : {}),
-    ...(held.length ? { outcome: missing.length ? 'held_and_not_on_hand' : 'held', left_out: goods(held), held_by: listed(held.flatMap(by)) } : {}),
+    ...(outcome ? { outcome } : {}),
+    ...(missing.length ? { not_on_hand: goods(missing) } : {}),
+    ...(held.length ? { left_out: goods(held), held_by: listed(held.flatMap(by)) } : {}),
+    ...(aside.length ? { aside: listed(aside.map(({ item, warehouse, by }) => item + ' @ ' + warehouse + ' (' + by + ')')) } : {}),
   };
 };
-const answerByLine = async ({ leftOut }, ids) => {
+const answerByLine = async ({ leftOut, aside }, ids) => {
   const left = new Set(leftOut.map(({ line }) => line));
   const said = new Map();
   const failed = [];
-  for (const { line, why, drafts, reserved } of leftOut) {
+  for (const { line, why, item, warehouse, drafts, reserved } of leftOut) {
     const key = why === 'held' ? (drafts.length ? (reserved ? 'drafts_and_reserved' : 'drafts') : 'reserved') : why;
-    const params = { ...(key.startsWith('drafts') ? { drafts: listed(drafts) } : {}), ...(key.endsWith('reserved') ? { holders: listed(reserved.holders) } : {}) };
+    const params = { ...(key.startsWith('drafts') ? { drafts: listed(drafts) } : {}), ...(key.endsWith('reserved') ? { holders: listed(reserved.holders) } : {}),
+      ...(key === 'aside' ? { by: aside.find((goods) => goods.item === item && goods.warehouse === warehouse).by } : {}) };
     const same = JSON.stringify([key, params]);
     if (!said.has(same)) said.set(same, await ctx.text(key, params));
     failed.push({ id: line, message: said.get(same) });

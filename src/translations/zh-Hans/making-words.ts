@@ -17,6 +17,10 @@ export const HOW_TAKEN = {
 };
 export const OPERATION_OF_MATERIAL = { label: '工序', help: '使用它的工序。留空时为第一道报工的工序。' };
 
+/** For a material of a work order, and not for a sales order line. */
+export const forMaterial = (help: string) => ({ label: '对应工单用料', help });
+export const namesOneOfThem = (made: string) => ({ message: `${made}只能对应销售订单行或工单用料中的一个，不能两个都填。` });
+
 /** The operations of a bill and of a work order. */
 export const operationFields = {
   title: { label: '工序' },
@@ -27,6 +31,7 @@ export const operationFields = {
   reported: { label: '报工', help: '这道工序要报工。最后一道工序总是要报工。' },
   instructions: { label: '作业说明' },
   work_center: { label: '工作中心' },
+  service: { label: '服务', help: '只在由供应商完成时填写：每件产品采购一个的服务。这样的工序总是要报工，也没有分钟数。' },
 } satisfies Fields;
 export const operationValidations = {
   erp_setup_minutes_decimals: atMostFiveDecimals('{{ record.name }} 的准备分钟数'),
@@ -34,6 +39,8 @@ export const operationValidations = {
 };
 export const lineValidation = atMostFiveDecimals('第 {{ record.line_number }} 行：数量');
 
+/** Why pieces were lost, on a report and on a receipt line. */
+export const SCRAP_REASONS = { material: '用料', machine: '机器', work: '操作', other: '其他' };
 /** The states of an issue, a return and a report. */
 export const POSTED_STATUS = { label: '状态', options: { draft: '草稿', posted: '已过账', reversed: '已冲销', reversal: '冲销单' } };
 export const REVERSES = { label: '冲销的单据' };

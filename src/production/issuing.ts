@@ -1,3 +1,5 @@
+import type { Release } from '../posting/reserved.js';
+import type { OrderChanges } from './order-numbers.js';
 import type { Material, Operation, WorkOrder } from './work-orders.js';
 
 /**
@@ -45,10 +47,17 @@ export interface Book {
   usedOf(material: Material, batch: string | null): number;
   /** Adds a material that nobody planned: rule 110. */
   add(item: string, warehouse: string, line_number: number): Material;
-  /** Puts a quantity on a material. Taking it back is a quantity below zero. */
-  move(material: Material, batch: string | null, quantity: { issued?: number; returned?: number }): void;
-  /** What has changed on the materials that the order had, for `updateAll`. */
+  /**
+   * Puts a quantity on a material. Taking it back is a quantity below zero. What is issued in the warehouse of the material, `from`, uses up its own reservation first
+   * (rule 124), and then as far as needed those of the other materials that it is issued for; in any case that is cut to what is still needed.
+   */
+  move(material: Material, batch: string | null, quantity: { issued?: number; returned?: number; from?: string }): void;
+  /** For `postRows({ releases })`: what the materials have lost of their reservations by it, and what those that were issued may give up for each other. */
+  releases(): Release[];
+  /** What has changed on the materials that the order had, for `updateAll`. Read it in `check`: only then it is known what they gave up. */
   changes(): (Partial<Material> & { id: string })[];
+  /** What changes on the outside operations, for `writeNumbers`: whether there is something to send follows the materials, and other numbers what was sent. */
+  outside(): OrderChanges['operations'];
   /** The materials that were added, each with an `id` that is only good in here. */
   added: Material[];
 }
@@ -75,7 +84,7 @@ const updateAll = async (object, records) => {
 const makeDrafts = async (kind, order, made) => {
   const issues = [];
   for (const [warehouse, lines] of made) {
-    const issue = await Issue.insert({ kind, work_order: order.id, warehouse, issue_date: dayOnly(order.today), last_line_number: lines.length });
+    const issue = await Issue.insert({ kind, work_order: order.id, base_unit: order.base_unit, warehouse, issue_date: dayOnly(order.today), last_line_number: lines.length });
     const numbered = lines.map((line, i) => ({ ...line, material_issue: issue.id, line_number: i + 1 }));
     for (const some of inChunks(numbered, 100)) await IssueLine.insert(some);
     issues.push(issue);
@@ -96,6 +105,8 @@ const bookOf = ({ order, materials: before, operations }, items, usedOfBatch = n
   const changed = new Map();
   const added = [];
   const batches = new Map(usedOfBatch);
+  const issuedFor = new Set();
+  const shared = [];
   const usedOf = (material, batch) => (batch ? batches.get(batchKey(material.id, batch)) || 0 : whole(material.used_quantity || 0));
   return {
     materials, added, usedOf,
@@ -104,23 +115,42 @@ const bookOf = ({ order, materials: before, operations }, items, usedOfBatch = n
     add: (item, warehouse, line_number) => {
       const { base_unit, decimals: places } = items.get(item);
       decimals.set(item, Number(places));
-      const none = Object.fromEntries(['base', 'planned', 'required', 'issued', 'returned', 'taken', 'used', 'owed', 'still_needed', 'more_than_planned'].map((name) => [name + '_quantity', 0]));
+      const none = Object.fromEntries(['base', 'planned', 'required', 'issued', 'returned', 'taken', 'used', 'owed', 'still_needed', 'reserved', 'more_than_planned'].map((name) => [name + '_quantity', 0]));
       const material = { id: 'added ' + line_number, line_number, item, warehouse, base_unit, waste_percent: 0, how_taken: 'by_hand', operation: null, released: true, ...none };
       materials.push(material);
       added.push(material);
       return material;
     },
-    move: (material, batch, { issued = 0, returned = 0 }) => {
+    move: (material, batch, { issued = 0, returned = 0, from }) => {
       const now = {};
       if (issued) now.issued_quantity = fromWhole(whole(material.issued_quantity || 0) + issued);
       if (returned) now.returned_quantity = fromWhole(whole(material.returned_quantity || 0) + returned);
+      const reserved = whole(material.reserved_quantity || 0);
+      if (issued > 0 && reserved && from === material.warehouse) {
+        now.reserved_quantity = fromWhole(Math.max(0, reserved - issued));
+        issuedFor.add(material.id);
+      }
       Object.assign(material, now);
       const [{ id, ...follows } = {}] = numbersOf({ order, operations, materials: [material], decimals }).materials;
       Object.assign(material, follows);
       if (batch) batches.set(batchKey(material.id, batch), usedOf(material, batch) + issued - returned);
       changed.set(material.id, { ...changed.get(material.id), ...now, ...follows, id: material.id });
     },
-    changes: () => [...changed.values()].filter(({ id }) => !added.some((one) => one.id === id)),
+    outside: () => (operations.some(({ service }) => service) ? numbersOf({ order, operations, materials, decimals }).operations : []),
+    releases: () => {
+      const used = before.flatMap(({ id, item, warehouse, reserved_quantity }) => {
+        const left = whole(materials.find((one) => one.id === id).reserved_quantity || 0);
+        if (left && issuedFor.has(id)) shared.push({ item, warehouse, order_line: id, quantity: left, if_needed: true });
+        const quantity = whole(reserved_quantity || 0) - left;
+        return quantity > 0 ? [{ item, warehouse, order_line: id, quantity }] : [];
+      });
+      return [...used, ...shared];
+    },
+    changes: () => {
+      for (const { order_line: id, quantity } of shared)
+        if (quantity) changed.set(id, { ...changed.get(id), reserved_quantity: fromWhole(whole(materials.find((one) => one.id === id).reserved_quantity) - quantity) });
+      return [...changed.values()].filter(({ id }) => !added.some((one) => one.id === id));
+    },
   };
 };
 

@@ -1,15 +1,13 @@
-/**
- * What rule 201 of docs/stages/06-quality/design.md asks of a plan and of all its checks together. Source texts for the hooks in
- * src/hooks/inspection-plan.hook.ts. ⛔ Card 3 writes them, and nothing but them: `planSaved` and `roomForChecks`.
- */
+import { PLANS_OF_ITEM } from '../logic/quality/plans.js';
 
-/**
- * For the hook of a plan, after `QUALITY_LOCKS`, before update and delete. An item takes its plan by the same lock, so nobody sets one that is being made inactive.
- * Still to come: a plan that an item names stays active and is not deleted (INSPECTION_PLAN_IN_USE), and neither is one that has inspections (INSPECTION_PLAN_KEPT).
- */
-export const planSaved = `
-`;
+/** What rule 201 of docs/stages/06-quality/design.md asks of an item. Source text for the hook in src/hooks/item-plans.hook.ts. ⛔ Never copy it by hand. The rest of the rule: src/logic/quality/plans.ts. */
 
-/** For the hook of a check, after insert and update: at most 50 checks, and 200 rows to fill in (INSPECTION_PLAN_FULL). `ctx.result` is the check. Still to come. */
-export const roomForChecks = `
+/** For the hook of an item, after `QUALITY_LOCKS`, before insert and update: only an active plan is set on it (INSPECTION_PLAN_INACTIVE). A plan that is not there the platform refuses. */
+export const plansOfItem = `
+      const chosen = ${JSON.stringify(PLANS_OF_ITEM)}.map((field) => (ctx.input[field] !== ctx.previous?.[field] ? ctx.input[field] : null));
+      // Sorted, because two items may name the same two plans the other way round.
+      for (const id of [...new Set(chosen.filter(Boolean))].sort((a, b) => (a < b ? -1 : 1))) {
+        const plan = await takeInspectionPlan(id);
+        if (plan && !plan.active) throw { code: 'INSPECTION_PLAN_INACTIVE', params: { plan: plan.name } };
+      }
 `;

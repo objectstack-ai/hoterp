@@ -6,6 +6,7 @@ const columns = [
   { field: 'item_code' },
   { field: 'warehouse' },
   { field: 'usable_quantity' },
+  { field: 'held_quantity' },
   { field: 'projected_quantity' },
   { field: 'minimum' },
   { field: 'target' },
@@ -17,6 +18,8 @@ const columns = [
 const ORDER = { name: 'erp_order_low_stock', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Order', icon: 'shopping-cart' };
 /** Rule 49. */
 const REQUEST = { name: 'erp_request_low_stock', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Request', icon: 'hand-helping' };
+/** Rule 128 of docs/stages/04/design.md. */
+const MAKE = { name: 'erp_make_low_stock', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Make', icon: 'factory' };
 
 export const ReorderLevelViews = defineView({
   list: {
@@ -25,7 +28,7 @@ export const ReorderLevelViews = defineView({
     data,
     columns,
     sort: [{ field: 'item_code', order: 'asc' }],
-    bulkActionDefs: [ORDER, REQUEST, { name: 'delete', operation: 'delete', label: 'Delete', icon: 'trash-2', confirmText: 'Delete {{ count }} reorder levels?' }],
+    bulkActionDefs: [ORDER, REQUEST, MAKE, { name: 'delete', operation: 'delete', label: 'Delete', icon: 'trash-2', confirmText: 'Delete {{ count }} reorder levels?' }],
   },
   listViews: {
     running_low: {
@@ -36,7 +39,7 @@ export const ReorderLevelViews = defineView({
       filter: [{ field: 'is_low', operator: 'equals', value: true }],
       sort: [{ field: 'suggested_quantity', order: 'desc' }],
       userActions: { editInline: false },
-      bulkActionDefs: [ORDER, REQUEST],
+      bulkActionDefs: [ORDER, REQUEST, MAKE],
     },
   },
 });

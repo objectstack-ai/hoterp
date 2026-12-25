@@ -1,4 +1,4 @@
-import app from '../../objectstack.config';
+import app from '../kit/hoterp';
 
 /**
  * The app without the demo company, for `bootStack`: it loads the seeds of the development server too, and a test counts only what it

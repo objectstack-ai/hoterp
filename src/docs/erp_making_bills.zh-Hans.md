@@ -1,7 +1,7 @@
 ---
 title: 物料清单
 description: 产品由什么做成、怎样做，它的各个版本，以及哪个版本在使用中。
-order: 1
+order: 2
 ---
 
 # 物料清单
@@ -33,6 +33,7 @@ order: 1
 - **序号**决定顺序：10、20、30。中间留出空位，方便以后插入。
 - **准备分钟数**是整张工单一次的时间，**加工分钟数**对应物料清单的产出数量。
 - **报工**：如果想知道有多少件经过了这道工序，请勾选。最后一道工序总是要报工，启用时会自动勾选。
+- **服务**用于由供应商完成的工序，见[外协工序](./erp_making_outside_start.md)。
 - **作业说明**和附在工序上的文件，会显示给做这项工作的人。
 
 ## 启用
@@ -66,16 +67,16 @@ order: 1
 
 ## 导入物料清单
 
-物料清单分三个文件，按顺序导入：物料清单、它们的工序、它们的用料。在这之前先导入工作中心。怎样导入，见[从表格导入](./erp_stock_import.md)。列名要与这里完全一致，在中文界面里也用英文。
+物料清单分三个文件，按顺序导入：物料清单、它们的工序、它们的用料。在这之前先导入工作中心。怎样导入，见[从表格导入](./erp_setup_import.md)。列名要与这里完全一致，在中文界面里也用英文。
 
 ⚠ **小数请用点，写 `0.755`，不要写 `0,755`。** 导入时，`0,755` 会存成 755，而且没有任何提醒。
 
-**1. 工作中心**，在**工作中心**列表里导入。编码已经存在的，会被修改。如果你看不到成本，请去掉 **Hourly Rate**（小时费率）一列。
+**1. 工作中心**，在**工作中心**列表里导入。编码已经存在的，会被修改。如果你看不到成本，请去掉 **Hourly Rate**（小时费率）一列。**Supplier**（供应商）写在那里做这项工作的供应商的编码，在厂内完成时留空。
 
 ```csv
-Code,Name,Hourly Rate,Note,Active
-SAW,Panel Saw,48,,yes
-BENCH,Assembly Bench,36,,yes
+Code,Name,Hourly Rate,Supplier,Note,Active
+SAW,Panel Saw,48,,,yes
+BENCH,Assembly Bench,36,,,yes
 ```
 
 **2. 物料清单**，在**物料清单**列表里导入。**Product**（产品）写物料的编码。版本号由系统给出：`TABLE` 的第一个版本叫 `TABLE · 1`。后面两个文件就用这个名称来指明物料清单。
@@ -86,13 +87,13 @@ TABLE,2,5,Two tables from one board
 TRAY,10,0,
 ```
 
-**3. 工序**，在[工序列表](/_console/apps/app.objectstack.hoterp/erp_bill_of_materials_operation)里导入。序号在那张物料清单上已经存在的，会被修改。
+**3. 工序**，在[工序列表](/_console/apps/app.objectstack.hoterp/erp_bill_of_materials_operation)里导入。序号在那张物料清单上已经存在的，会被修改。**Service**（服务）写由供应商完成的那项服务的编码，在厂内完成时留空。
 
 ```csv
-Bill of Materials,Number,Name,Work Center,Setup Minutes,Minutes,Reported,Instructions
-TABLE · 1,10,Saw,SAW,15,24,no,Grain along the length
-TABLE · 1,20,Assemble,BENCH,5,30,yes,
-TRAY · 1,10,Saw,SAW,5,40,yes,
+Bill of Materials,Number,Name,Work Center,Service,Setup Minutes,Minutes,Reported,Instructions
+TABLE · 1,10,Saw,SAW,,15,24,no,Grain along the length
+TABLE · 1,20,Assemble,BENCH,,5,30,yes,
+TRAY · 1,10,Saw,SAW,,5,40,yes,
 ```
 
 **4. 用料**，在[用料列表](/_console/apps/app.objectstack.hoterp/erp_bill_of_materials_line)里导入。**Unit**（单位）的写法和基本单位一样，例如 *box*（盒），留空就是基本单位。**How It Is Taken**（用料方式）写 `When Reported`（报工时扣减）或 `By Hand`（手动领料），也可以留空。

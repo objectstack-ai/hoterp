@@ -1,0 +1,49 @@
+import type { HookContext } from '@objectstack/spec/data';
+import { takeInspectionPlan } from '../locks.js';
+import { lineOf } from '../maintenance/guards.js';
+
+/** What rule 201 of docs/stages/06-quality/design.md asks of a plan and of all its checks together. */
+
+/** The plans of an item. Part 6Q-2 adds the one for what is made. */
+export const PLANS_OF_ITEM = ['inspect_when_received', 'inspect_when_returned'] as const;
+
+/**
+ * For the hook of a plan, before update and delete: a plan that an item names stays active and is not deleted (INSPECTION_PLAN_IN_USE), and neither
+ * is one that has inspections (INSPECTION_PLAN_KEPT). An item takes its plan by the same lock (src/hooks/item-plans.hook.ts), and so does whoever chooses one for an
+ * inspection, so nobody sets one that is being made inactive. ⛔ What takes a plan writes it too, so this looks only at one that stops being active.
+ */
+export const planKept = async (ctx: HookContext<'erp_inspection_plan', 'beforeUpdate' | 'beforeDelete'>) => {
+  const deleted = ctx.event === 'beforeDelete';
+  if (!deleted && !(ctx.previous.active && ctx.input.active === false)) return;
+  const plan = await takeInspectionPlan(ctx, ctx.previous.id);
+  const { id, name } = plan || ctx.previous;
+  const items = await ctx.api.object('erp_item').find({
+    where: { $or: PLANS_OF_ITEM.map((field) => ({ [field]: id })) }, orderBy: [{ field: 'code', order: 'asc' }], fields: ['id', 'code'], limit: 11,
+  });
+  if (items.length) {
+    const named = [...items.slice(0, 10).map(({ code }) => code), ...(items.length > 10 ? ['…'] : [])].join(', ');
+    throw { code: 'INSPECTION_PLAN_IN_USE', ...(deleted ? { reason: 'delete' } : {}), params: { plan: name, items: named } };
+  }
+  if (deleted && (await ctx.api.object('erp_inspection').findOne({ where: { plan: id }, fields: ['id'] }))) throw { code: 'INSPECTION_PLAN_KEPT', params: { plan: name } };
+};
+
+/** For the hook of a check, before insert, update and delete: its place in its plan. */
+export const checkSaved = async (ctx: HookContext<'erp_inspection_plan_check', 'beforeInsert' | 'beforeUpdate' | 'beforeDelete'>) => {
+  await lineOf(ctx, {
+    object: 'erp_inspection_plan_check', field: 'inspection_plan', taken: takeInspectionPlan, parent: 'erp_inspection_plan', counter: 'last_check',
+  });
+};
+
+/**
+ * For the hook of a check, after insert and update: at most 50 checks, and 200 rows to fill in (INSPECTION_PLAN_FULL). `ctx.result` is the check. Before the insert the
+ * checks of one import do not see each other, afterwards they do. The hook before it has taken the plan. What is thrown here takes the check back.
+ */
+export const roomForChecks = async (ctx: HookContext<'erp_inspection_plan_check', 'afterInsert' | 'afterUpdate'>) => {
+  const { inspection_plan, what } = { ...ctx.previous, ...ctx.result };
+  const checks = await ctx.api.object('erp_inspection_plan_check').find({ where: { inspection_plan }, fields: ['id', 'kind', 'pieces'], limit: 51 });
+  const rows = checks.reduce((sum, { kind, pieces }) => sum + (kind === 'measured' ? Number(pieces) || 1 : 1), 0);
+  if (checks.length > 50 || rows > 200) {
+    const plan = (await ctx.api.object('erp_inspection_plan').findOne({ where: { id: inspection_plan }, fields: ['id', 'name'] }))!.name;
+    throw { code: 'INSPECTION_PLAN_FULL', ...(checks.length > 50 ? { params: { plan } } : { reason: 'rows', params: { plan, what, rows: String(rows) } }) };
+  }
+};

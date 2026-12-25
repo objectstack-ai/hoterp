@@ -1,0 +1,2 @@
+import fs from 'node:fs'; const f0=globalThis.fetch, out=process.env.REQLOG; let flying=0;
+if(out) globalThis.fetch=async(u,o={})=>{const t=Date.now(); flying++; const n=flying; let st=0; try{const r=await f0(u,o); st=r.status; return r;}finally{flying--; const ms=Date.now()-t; fs.appendFileSync(out,JSON.stringify({at:new Date(t).toISOString().slice(11,23),ms,st,n,m:o.method||'GET',u:String(u).replace(/^https?:\/\/[^/]+\/api\/v1/,'')})+'\n');}};

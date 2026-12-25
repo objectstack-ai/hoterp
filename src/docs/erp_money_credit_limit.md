@@ -1,7 +1,7 @@
 ---
 title: What Customers Owe, and How Much They May
 description: Ageing and statements, credit limits, customers on hold, and approving an order.
-order: 6
+order: 7
 ---
 
 # What Customers Owe, and How Much They May

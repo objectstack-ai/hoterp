@@ -1,6 +1,7 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { BillBoughtGoods, BillSoldGoods, CopyMovement, FillInBatches, PostMovement, ReverseMovement } from '../../../actions/index.js';
 import { MAKE_BILLS, ENTER_BILL } from '../money-words.js';
+import { toInspect } from '../quality-words.js';
 import { refusalsOf } from '../refusals.js';
 import { REASONS } from '../words.js';
 
@@ -59,6 +60,7 @@ export const erp_stock_movement: ObjectTranslationData = {
       successMessage: '{{ record.movement_number }} 已过账。',
       outcomeMessages: {
         count_again: '{{ record.movement_number }} 已过账。这些货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
+        ...toInspect('movement_number'),
       },
       refusals: refusalsOf(PostMovement),
     },

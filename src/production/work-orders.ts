@@ -20,7 +20,8 @@ import type { RefusalCode } from '../posting/refusals.js';
  * ```
  *
  * Whatever changes a work order without posting takes it with `takeDocument`, on condition of the status it needs. ⛔ Nothing is taken in another order, or two
- * people who work on the same orders and items block each other. A sales order or another order's material (part 4B) comes before the work order.
+ * people who work on the same orders and items block each other. Who brings in goods that are for another order takes that too: `TAKING_MADE_FOR` in
+ * src/production/made-for.ts.
  */
 export interface WorkOrders {
   /**
@@ -38,11 +39,11 @@ export interface WorkOrders {
 
 /**
  * What every button of a work order does first. It goes behind `WORK_ORDERS` and `ORDER_NUMBERS`. An action body has the system's rights, so it checks for the
- * caller that they may see the order, which the platform read as the caller for `ctx.record`, and that they may keep work orders.
+ * caller that they may see the order, which the platform read as the caller for `ctx.record`, and what they may do.
  */
 export interface WorkOrderButtons {
-  /** The id of the order that the button is on, for a caller who may press it. */
-  pressedOn(): string;
+  /** The id of the order that the button is on, for a caller who may press it: who keeps work orders, or has this other capability. */
+  pressedOn(capability?: string): string;
   /**
    * Step 1: changes the status of the order from the first of these states that it has, or refuses with the state it is in. Answers the order as it is then.
    * With the same status twice it holds the order. `reason` is that of WORK_ORDER_IS_DRAFT.
@@ -111,6 +112,10 @@ export type Operation = Record<string, unknown> & {
   good_quantity: number;
   scrapped_quantity: number;
   minutes_reported: number;
+  /** Of an outside operation: *Part 5B* of docs/stages/05/design.md. */
+  service?: string | null;
+  on_order_quantity?: number;
+  sent_quantity?: number;
 };
 
 export const WORK_ORDER_REFUSALS = ['DOCUMENT_NOT_FOUND', 'WORK_ORDER_NOT_RELEASED'] satisfies RefusalCode[];
@@ -144,9 +149,9 @@ const takeWorkOrder = async (id) => {
 
 export const WORK_ORDER_BUTTONS = `
 const Order = ctx.api.object('erp_work_order');
-const pressedOn = () => {
+const pressedOn = (capability = 'erp_keep_work_orders') => {
   if (!ctx.user || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
-  if (!callerMay('erp_keep_work_orders')) throw { code: 'NOT_ALLOWED' };
+  if (!callerMay(capability)) throw { code: 'NOT_ALLOWED' };
   return ctx.recordId;
 };
 const refuseState = ({ order_number: document, status }, reason) => {

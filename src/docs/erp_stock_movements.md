@@ -1,7 +1,7 @@
 ---
 title: Receiving, Issuing and Transferring
 description: How to record goods that come in, go out or change warehouse, and what posting checks.
-order: 2
+order: 1
 ---
 
 # Receiving, Issuing and Transferring
@@ -29,7 +29,7 @@ more. A posted mistake is put right by reversing the movement.
 
 - **Unit.** A line starts in the item's base unit. To receive screws by the box, scan the code on the box, or choose
   *box* under **Unit**: type the first letters and press Enter. An item takes only its base unit and its
-  [other units](./erp_stock_master_data.md#other-units). With another one the line is not saved, and the message names those this item has. After
+  [other units](./erp_setup_master_data.md#other-units). With another one the line is not saved, and the message names those this item has. After
   saving, the line shows how many base units that is.
 - **Barcode.** An item has a barcode, and so may each of its other units: scanning the code on a box enters the item *and* the unit
   *box*. The code is looked up when you save, and the field is then empty again. Scanned on a line that is saved already, it

@@ -79,7 +79,9 @@ describe('The trail of every batch is as the second calculation has it', () => {
       const materials = uses.map((item): Material => ({ item, quantity: 1, how: item === plain ? 'when reported' : 'by hand' }));
       if (uses.includes(product) && plain === product) return;
       without(name, product, 50, materials);
-      const { id, number } = await shop.without(product, 50, materials.map(({ item, how }) => ({ item, base_quantity: 1, how_taken: how === 'by hand' ? 'by_hand' : 'when_reported' })));
+      // Each needs far more than there is, so that one that reserved its materials would leave nothing to the others, and there would be no trail to follow.
+      const lines = materials.map(({ item, how }) => ({ item, base_quantity: 1, how_taken: how === 'by hand' ? 'by_hand' as const : 'when_reported' as const }));
+      const { id, number } = await shop.without(product, 50, lines, { reserve_stock: 'by_hand' });
       orders.push({ name, id, number, product, uses: uses.slice(0, -1) });
     };
     const issued: { order: (typeof orders)[number]; item: string; batch: string; quantity: number }[] = [];

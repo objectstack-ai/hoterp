@@ -28,7 +28,10 @@ export const InspectionPlanPage = definePage({
   },
 });
 
-/** ⛔ Card 3 finishes how the rows are filled in on a phone: docs/stages/06-quality/trials.md says what was found. */
+/**
+ * The checks are filled in on the form that Fill In opens (src/actions/inspections.action.ts), one below the other. How to do one is on its own page, which a tap on its row
+ * opens, and so is the picture of what is not OK: ⛔ not a column of the form, which loses what is typed while a picture is sent (docs/stages/06-quality/trials.md).
+ */
 export const InspectionPage = definePage({
   name: 'erp_inspection',
   label: 'Inspection',

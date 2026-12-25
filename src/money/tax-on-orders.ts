@@ -58,7 +58,7 @@ export const COPIED_WITH_ORDER = {
 } as const satisfies Record<Order['object'], readonly string[]>;
 
 /**
- * For the hook of an order's line, last. It finds what `priceOnLine` leaves: `priced`, besides `line`, `before` and `item`, and the order is held. It writes the totals of the order, without tax too.
+ * For the hook of an order's line, after `priceOnLine`. It finds what `priceOnLine` leaves: `priced`, besides `line`, `before` and `item`, and the order is held. It writes the totals of the order, without tax too.
  *
  * - A new line gets the rate that `rateOfNewLine` says, unless one is entered. So does a line whose item a person changes without entering another rate with that: a form may send every field, so
  *   a rate that comes along unchanged is no new one. Otherwise a rate that a person empties stays empty.

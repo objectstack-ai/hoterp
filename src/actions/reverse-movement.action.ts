@@ -3,6 +3,8 @@ import { defineAction } from '@objectstack/spec/ui';
 import { BILLED_ON_MOVEMENT } from '../money/sales-bills.js';
 import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
 import { refusals } from '../posting/refusals.js';
+import { END_OF_SOURCE, GIVE_BACK } from '../quality/held.js';
+import { QUALITY_LOCKS } from '../quality/locks.js';
 
 /**
  * Rule 18. Everything the reversal takes back is read from the original's ledger rows and not from its lines, so that a unit which
@@ -31,7 +33,9 @@ return ctx.api.transaction(async () => {
   const { movement_type, reason, movement_number: document } = original;
   if (reversed !== 1)
     throw { code: original.status === 'reversal' ? 'IS_A_REVERSAL' : original.status === 'draft' ? 'NOT_POSTED' : 'ALREADY_REVERSED', params: { document } };
-  if (CORRECTIONS[reason] && !callerMay('erp_post_correction'))
+  // Rule 214. Who may post corrections does not matter for these: the decision about the goods was the right to it.
+  const again = await giveBack(Line, { stock_movement: id }, id);
+  if (CORRECTIONS[reason] && !again.size && !callerMay('erp_post_correction'))
     throw { code: 'REASON_NOT_ALLOWED', reason: 'reversing' };
 
   const today = String(original.today).slice(0, 10);
@@ -45,12 +49,14 @@ return ctx.api.transaction(async () => {
   const to_warehouse = transfer ? original.from_warehouse : original.to_warehouse;
   refuseInactive(await byId('erp_warehouse', [from_warehouse, to_warehouse]), 'reversing');
 
+  const endedOf = ['purchase', 'returned_by_customer'].includes(reason) ? await endAllOf(id, document) : () => ({});
   // At most 500 lines, and two rows for each line of a transfer.
   const posted = await Ledger.find({
     where: taken, orderBy: [{ field: 'source_line_number', order: 'asc' }], limit: 1000,
   });
   const rows = posted.map((row) => ({
     item: row.item, warehouse: row.warehouse, batch: row.batch, quantity: -row.quantity, unit: row.unit, date, reason: row.reason,
+    ...(again.has(row.source_line) ? { held: -row.quantity } : endedOf(row.source_line)),
     reverses: { id: row.id, posted_at: row.posted_at },
   }));
   // The reversal is written after the balances, which take most of the time: from its number on, nobody else can save a new movement until
@@ -123,7 +129,9 @@ export const ReverseMovement = defineAction({
     'IS_A_REVERSAL',
     'REVERSED_TOO_EARLY',
     'GOODS_ARE_BILLED',
+    'DOCUMENT_BUSY',
+    'HELD_GOODS_TAKEN',
     ...POSTING_REFUSALS,
   ),
-  body: postingBody(REVERSE),
+  body: postingBody(QUALITY_LOCKS + GIVE_BACK + END_OF_SOURCE + REVERSE),
 });
