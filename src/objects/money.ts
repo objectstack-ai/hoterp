@@ -104,7 +104,6 @@ export const billGroups = (side: Side, more: string[], paper: string[] = []) => 
   return [
     { key: 'bill', label: side === 'sales' ? 'Bill' : "Supplier's Bill", fields: ['bill_number', 'status', 'kind', party, ...more, 'bill_date', 'payment_terms', 'due_date', 'currency', 'use_deposits', 'opening_amount', 'reverses'] },
     { key: 'lines', label: 'Lines', relatedList: `${bill}_line` },
-    { key: 'taxes', label: 'Tax by Rate', relatedList: `${bill}_tax` },
     { key: 'totals', label: 'Totals', fields: ['net', 'tax', 'total', ...paper, 'company_amount', 'exchange_rate'] },
     { key: 'more', label: 'More', fields: [...(side === 'sales' ? ['billing_address'] : []), 'note', 'posted_at'] },
   ];
@@ -145,6 +144,7 @@ export const billLineFields = (side: Side, more: { width: number; name: string }
         { name: 'order_line', width: 160, autofill: false },
         { name: 'movement_line', width: 160, autofill: false },
         { name: 'unit', width: 110 },
+        { name: 'credited_line', width: 160, autofill: false },
         ...more,
       ],
       relatedListTitle: 'Lines',
