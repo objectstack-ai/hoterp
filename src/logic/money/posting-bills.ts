@@ -191,7 +191,7 @@ const itemsOfBills = async (ctx: Ctx, { object, item }: Of, ids: Iterable<string
   (await rowsNaming(ctx, item, 'source_record', ids, ['source_object'])).filter(({ source_object }) => source_object === object).map(({ id }) => id);
 
 /** Posts a draft in a transaction of its own. The caller may post, and whether they may post this kind is checked here. */
-export const postBill = (ctx: Ctx, side: Side, id: string, credit?: CreditSteps): Promise<Answer> => inOwnTransaction(ctx, async () => {
+export const postBill = (ctx: Ctx, side: Side, id: string, credit: CreditSteps): Promise<Answer> => inOwnTransaction(ctx, async () => {
   const of = POSTED[side];
   const [Bill, BillLine] = [rowsOf(ctx, of.object), rowsOf(ctx, `${of.object}_line`)];
   // 1. The document's own status.
@@ -220,7 +220,6 @@ export const postBill = (ctx: Ctx, side: Side, id: string, credit?: CreditSteps)
     // Rule 60: what is owed without a day is due at once.
     if (taxes.totals.total > 0) bill.due_date ??= date;
   } else if (kind === 'credit') {
-    if (!credit) throw { code: 'NOT_BUILT_YET' };
     ({ goods, amounts, taxes, credited } = await credit.post(ctx, { bill, lines, date, today, refuse }));
   } else {
     // 2. The documents behind it, then everything is checked.
@@ -294,7 +293,7 @@ const COPIED_ON_LINE = [
 const taken = (row: Row, fields: string[]) => Object.fromEntries(fields.map((field) => [field, row[field] ?? null]));
 
 /** Rule 59, for a caller who may reverse. `wanted` is the date asked for, or nothing for today. `number` is that of the bill as the caller read it. */
-export const reverseBill = (ctx: Ctx, side: Side, { id, number }: { id: string; number: string }, wanted?: string, credit?: CreditSteps): Promise<Answer> => settle(ctx, number, async (startAgain) => {
+export const reverseBill = (ctx: Ctx, side: Side, { id, number }: { id: string; number: string }, wanted: string | undefined, credit: CreditSteps): Promise<Answer> => settle(ctx, number, async (startAgain) => {
   const of = POSTED[side];
   const [Bill, BillLine, Tax] = [rowsOf(ctx, of.object), rowsOf(ctx, `${of.object}_line`), rowsOf(ctx, `${of.object}_tax`)];
   // 1. The document's own status.
@@ -321,7 +320,6 @@ export const reverseBill = (ctx: Ctx, side: Side, { id, number }: { id: string; 
     if (order && !order.ready) found.push({ reason: order.status === 'cancelled' ? 'order_cancelled' : 'order_reopened', params: { line: String(line.line_number), order: order.order_number } });
   }
   if (kind === 'credit') {
-    if (!credit) throw { code: 'NOT_BUILT_YET' };
     found.push(...(await credit.reverse(ctx, { lines, goods, date, today })));
   }
   const credits = await creditsOf(ctx, of, lines);
