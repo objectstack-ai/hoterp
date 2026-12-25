@@ -278,7 +278,7 @@ export const ReserveMaterials = defineAction({
   icon: 'lock',
   order: 5,
   visible: P`record.status == 'released'`,
-  description: 'Takes what is free of the materials that this order still needs, and from now on what comes in.',
+  description: 'Takes what is free of the materials that this order still needs, and from now on the rest when its turn comes.',
   successMessage: '{{ record.order_number }} has what was free.',
   ...button(RESERVING + MATERIALS_RESERVED + RESERVE),
 });

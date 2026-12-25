@@ -25,7 +25,7 @@ export const erp_sales_order: ObjectTranslationData = {
     reserve_days_ahead: RESERVE_DAYS_AHEAD,
     reserve_stock: {
       label: '预留库存',
-      help: '选“确认时”，订单立即预留未被预留的库存，其余的到货后再预留。选“手动”，有人按“预留”之前什么都不预留。',
+      help: '选“确认时”，订单立即预留未被预留的库存，其余的轮到时再预留。选“手动”，有人按“预留”之前什么都不预留。',
       options: { when_confirmed: '确认时', by_hand: '手动' },
     },
   },
@@ -33,7 +33,7 @@ export const erp_sales_order: ObjectTranslationData = {
     erp_confirm_sales_order: {
       ...CONFIRM,
       outcomeMessages: {
-        later: '{{ record.order_number }} 已确认。以下各行的日期在 {{ result.days }} 天以后，暂时不再为它们预留库存：{{ result.lines }}。',
+        later: '{{ record.order_number }} 已确认。以下各行的日期在 {{ result.days }} 天以后，暂时不会为它们预留更多库存：{{ result.lines }}。',
       },
       refusals: refusalsOf(ConfirmSalesOrder),
     },
@@ -62,7 +62,7 @@ export const erp_sales_order: ObjectTranslationData = {
     },
     erp_reserve_stock: {
       label: '预留',
-      description: '为这张订单的未发货物预留未被预留的库存，以后到货时也会继续预留。',
+      description: '为这张订单的未发货物预留未被预留的库存，其余的以后轮到时再预留。',
       successMessage: '已为 {{ record.order_number }} 预留当时未被预留的库存。',
       refusals: refusalsOf(ReserveStock),
     },

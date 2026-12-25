@@ -31,7 +31,7 @@ export const ReserveStock = defineAction({
   locations: ['record'],
   requiredPermissions: ['erp_reserve_stock'],
   visible: P`record.status == 'confirmed'`,
-  description: 'Takes what is free for the open lines of this order, and from now on what comes in.',
+  description: 'Takes what is free for the open lines of this order, and from now on the rest when its turn comes.',
   successMessage: '{{ record.order_number }} has what was free.',
   refreshAfter: true,
   refusals: refusals(...ORDER_BUTTON_REFUSALS),

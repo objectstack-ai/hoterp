@@ -35,7 +35,7 @@ export const SalesOrderLine = ObjectSchema.create({
     promised_on: { type: 'date', label: 'Promised On', inlineHelpText: 'When the customer was told it comes. What becomes free goes to the line promised earliest.' },
     ...orderQuantities('Delivered'),
     reserved_quantity: reservedQuantity,
-    reserves_from: reservesFrom('Reserved From', {
+    reserves_from: reservesFrom('Reserves From', {
       waits: `record.sales_order.status == 'confirmed' && record.sales_order.reserve_stock == 'when_confirmed' && record.warehouse != null && record.open_quantity > record.reserved_quantity`,
       day: 'coalesce(record.promised_on, record.wanted_on)',
       ahead: 'record.sales_order.reserve_days_ahead',

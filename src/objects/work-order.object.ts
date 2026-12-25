@@ -142,11 +142,11 @@ export const WorkOrder = ObjectSchema.create({
         { value: 'when_released', label: 'When Released' },
         { value: 'by_hand', label: 'By Hand' },
       ],
-      inlineHelpText: 'When released, the order takes what is free of its materials at once and the rest as it comes in. By hand, it takes nothing until someone presses Reserve.',
+      inlineHelpText: 'When released, the order takes what is free of its materials at once and the rest when its turn comes. By hand, it takes nothing until someone presses Reserve.',
     },
     reserve_days_ahead: reserveDaysAhead,
     reserves_from: {
-      ...reservesFrom('Materials Reserved From', {
+      ...reservesFrom('Reserves Materials From', {
         waits: `record.status == 'released' && record.reserve_stock == 'when_released'`,
         day: '(record.start_on != null ? record.start_on : record.due_on != null ? dyn(isoDate(addDays(record.due_on, -int(coalesce(record.product.days_to_get_it, 0))))) : null)',
         ahead: 'record.reserve_days_ahead',

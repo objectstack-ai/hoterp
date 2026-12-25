@@ -140,7 +140,11 @@ const tellOrders = async () => {
       some = await ctx.api.object('erp_' + of).find({ where: { id: { $gt: some ? some[some.length - 1].id : '' }, ...reserves, ...undone, ...other }, fields: ['id'], orderBy: [{ field: 'id', order: 'asc' }], limit: 500 });
       for (const { id } of some) {
         if (late()) return;
-        await ctx.api.object('erp_' + of).update({ id, reserve_days_ahead: ahead });
+        try {
+          await ctx.api.object('erp_' + of).update({ id, reserve_days_ahead: ahead });
+        } catch (error) {
+          failed ??= error; // the others learn of it all the same
+        }
       }
     }
   }

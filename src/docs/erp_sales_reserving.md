@@ -64,11 +64,12 @@ What counts is:
 Example: the setting is 30, and 10 desks are free. An order for 8 desks, wanted in 90 days, is confirmed and gets none. An order for 6, promised in 5 days, gets its 6. When the first order is 30 days
 away, it takes the 4 that are left.
 
-**You see that an order waits for its day.** Confirm and Release Order say so. After that the line of the sales order shows **Reserved From**, and the work order shows **Materials Reserved From**: the
-first day on which it takes stock. When that is empty and stock is missing, there is just not enough of it.
+**You see that an order waits for its day.** Release Order says so, and so does Confirm on the page of an order. Of several orders that are confirmed at once, look at their lines. The line of the
+sales order shows **Reserves From**, and the work order shows **Reserves Materials From**: the first day on which it takes stock. When that is empty, the order reserves by itself and stock is
+missing, there is just not enough of it.
 
 - **Reserve** on an order, and what is made or bought for it, still reserve at once, however far ahead it is.
-- When you change the setting, all orders keep what they have. The dates that the screens show follow the next time the stock is shared out.
+- When you change the setting, all orders keep what they have. The dates that the screens show follow within ten minutes.
 - If the setting is empty, HotERP reserves for every order, however far ahead.
 
 ## Reserving and Releasing by Hand

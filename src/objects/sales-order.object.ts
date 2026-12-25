@@ -100,7 +100,7 @@ export const SalesOrder = ObjectSchema.create({
         { value: 'when_confirmed', label: 'When Confirmed' },
         { value: 'by_hand', label: 'By Hand' },
       ],
-      inlineHelpText: 'When confirmed, the order takes what is free at once and the rest as it comes in. By hand, it takes nothing until someone presses Reserve.',
+      inlineHelpText: 'When confirmed, the order takes what is free at once and the rest when its turn comes. By hand, it takes nothing until someone presses Reserve.',
     },
     note: { type: 'textarea', label: 'Note', maxLength: 2000 },
     total: orderTotal('erp_see_sales_prices'),

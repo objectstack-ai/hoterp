@@ -149,6 +149,35 @@ describe('Reserving at most so many days ahead', () => {
     expect([await from(byHand), await from({ line: service.lines[0] })]).toEqual([null, null]);
   });
 
+  it('an order by hand learns of the setting when Reserve makes it reserve by itself', async () => {
+    const order = await dated(5, { promised_on: day(50) }, { reserve_stock: 'by_hand' });
+    await room.ahead(30);
+    await room.shareOut();
+    expect(await from(order)).toBeNull();
+    await room.did('sales', 'reserve', order);
+    expect(await from(order)).toBe(day(20));
+  });
+
+  it('an order that cannot be written keeps no other from learning of the setting', async () => {
+    const orders = [await dated(5, { promised_on: day(50) }), await dated(5, { promised_on: day(50) }), await dated(5, { promised_on: day(50) })];
+    await room.ahead(30);
+    const first = [...(await room.rows('erp_sales_order'))].map(({ id }) => id).sort()[0];
+    const engine = room.stack.kernel.getService<any>('objectql');
+    const update = engine.update;
+    const spied = vi.spyOn(engine, 'update').mockImplementation(async function (this: unknown, ...given: any[]) {
+      if (given[1]?.id === first) throw new Error('this one cannot be written');
+      return update.apply(engine, given);
+    });
+    try {
+      await expect(room.shareOut()).rejects.toThrow('this one cannot be written');
+    } finally {
+      spied.mockRestore();
+    }
+    expect((await Promise.all(orders.map(from))).filter(Boolean)).toEqual([day(20), day(20)]);
+    await room.shareOut();
+    expect(await Promise.all(orders.map(from))).toEqual([day(20), day(20), day(20)]);
+  });
+
   it('a line whose day is put off while the job is at work is not reserved', async () => {
     await room.ahead(30);
     const [soon, moved] = [await dated(5, { promised_on: day(1) }), await dated(5, { promised_on: day(2) })];

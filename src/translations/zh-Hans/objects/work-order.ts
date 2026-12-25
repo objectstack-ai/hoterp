@@ -37,7 +37,7 @@ export const erp_work_order: ObjectTranslationData = {
     reserves_from: { label: '开始预留用料日期', help: '计划日期还远，从这一天起才为工单预留用料。留空表示已经可以预留。' },
     reserve_stock: {
       label: '预留用料',
-      help: '选“下达时”，工单立即预留未被预留的用料，其余的到货后再预留。选“手动”，有人按“预留”之前什么都不预留。',
+      help: '选“下达时”，工单立即预留未被预留的用料，其余的轮到时再预留。选“手动”，有人按“预留”之前什么都不预留。',
       options: { when_released: '下达时', by_hand: '手动' },
     },
     sales_order_line: { label: '对应销售订单行', help: '为哪个销售订单行生产。生产出来的产品会为它预留。' },
@@ -81,7 +81,7 @@ export const erp_work_order: ObjectTranslationData = {
     },
     erp_reserve_materials: {
       label: '预留',
-      description: '为这张工单还需要的用料预留未被预留的库存，以后到货时也会继续预留。',
+      description: '为这张工单还需要的用料预留未被预留的库存，其余的以后轮到时再预留。',
       successMessage: '已为 {{ record.order_number }} 预留当时未被预留的用料。',
       refusals: refusalsOf(ReserveMaterials),
     },

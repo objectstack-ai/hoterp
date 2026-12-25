@@ -95,6 +95,27 @@ describe('Materials are reserved at most so many days ahead', () => {
     expect([await legs(order), await shop.free('LEG')]).toEqual([[20], 30]);
   });
 
+  it('released orders learn of the setting from the job, and one by hand when Reserve makes it reserve by itself', async () => {
+    const [order, byHand] = [await shop.released('DESK', 1, { start_on: day(20) }), await shop.released('DESK', 1, { start_on: day(20), reserve_stock: 'by_hand' })];
+    await shop.ahead(3);
+    expect(await Promise.all([order, byHand].map(from))).toEqual([null, null]);
+    await shop.shareOut();
+    expect(await Promise.all([order, byHand].map(from))).toEqual([day(17), null]);
+    expect(await shop.tryReserve(byHand.id)).toMatchObject({ ok: true });
+    expect(await from(byHand)).toBe(day(17));
+    await shop.ahead(null);
+    await shop.shareOut();
+    expect(await Promise.all([order, byHand].map(from))).toEqual([null, null]);
+  });
+
+  it('Release says nothing of a day when all is reserved already', async () => {
+    await shop.holds(FULL);
+    const order = await shop.released('DESK', 1, { start_on: day(20) });
+    await shop.ahead(3);
+    await shop.reopen(order.id);
+    expect((await shop.good(shop.tryRelease(order.id))).outcome).toBeUndefined();
+  });
+
   it('the job serves sales orders and materials that are near, and changed dates count at once', async () => {
     const { LEG, ...others } = FULL;
     await shop.ahead(5);
