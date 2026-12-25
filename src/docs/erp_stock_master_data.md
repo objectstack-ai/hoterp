@@ -83,7 +83,7 @@ import takes it too. An item takes only the units it has: its base unit and its 
 | bundle | `XBE` | foot | `FOT` |
 | pallet | `XPX` | yard | `YRD` |
 | square foot | `FTK` | square metre | `MTK` |
-| hour | `HUR` | | |
+| hour | `HUR` | kilometre | `KMT` |
 
 The list of the **Base Unit** field shows the name and the code of every unit. A unit that is missing, such as a can, is added by an
 administrator in **Setup**, under **Currency & Units › Units of Measure**, with a code of your own.

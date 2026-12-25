@@ -1,7 +1,7 @@
 ---
 title: Maintenance Jobs and Repairs
 description: From the report of a fault to the finished job.
-order: 3
+order: 4
 ---
 
 # Maintenance Jobs and Repairs
@@ -67,11 +67,13 @@ Press **Finish** on the job.
 - **Work Done** is needed for a repair.
 - **The Machine Runs Again**: tick it if the machine stood still. Without the tick it goes on standing still. If the work was done on an
   earlier day, enter **Runs Again Since** as well.
+- **Meter Shows**: only for a machine with a [meter](./erp_maintenance_meters.md#finishing-a-job-of-such-a-plan). A plan that goes by the meter needs it.
 
 If something is missing, HotERP names all of it and the job stays as it was. The usual reasons:
 
 - A step has no result, or one that was put right or is not OK has no note.
 - A repair does not say what was done.
+- The plan goes by the meter, and **Meter Shows** is empty.
 - The plan asks for a **certificate**. Attach the file to the job with **Edit**, and press **Finish** again.
 
 A job cannot be done on a day before it was reported, nor before the last job of its plan.
@@ -98,6 +100,7 @@ out again.
 - A job stays closed once its plan has made a later one, and while the machine is inactive.
 - A repair that came from a step stays, and the step does not become a second one when the job is finished again.
 - If the machine ran again when the job was finished, it still does.
+- What the meter showed is deleted again, and asked for when the job is finished the next time.
 
 ## Jobs Without a Plan
 
