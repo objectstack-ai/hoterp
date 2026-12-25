@@ -1,5 +1,5 @@
 import { defineStack } from '@objectstack/spec';
-import hoterp from '../../../../objectstack.config';
+import hoterp from '../../../kit/hoterp';
 
 const JOBS = ['erp_share_out_free_stock', 'erp_check_reorder_levels'];
 
