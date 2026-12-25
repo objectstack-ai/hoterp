@@ -7,8 +7,8 @@ import { notice, stages } from '@/.collected/home.json';
 
 /** What this page takes from the README and the roadmap, by its English. */
 const COLLECTED: Record<string, string> = {
-  "No version is released yet. Stock is finished and accepted. The first version waits for the platform's next official version, because on the current one a number such as 1.05 that is typed into a table of lines can be stored as 15. Until the first version HotERP is for trying, not for running your business on it. Purchasing and sales, production and maintenance can be tried too, but are not accepted yet.":
-    '尚未发布任何版本。库存已经完成并通过验收。第一个版本要等平台的下一个正式版，因为目前的正式版有个问题：在明细表里输入 1.05 这样的数字，可能会存成 15。第一个版本发布之前，HotERP 只供试用，请不要用它管理实际业务。采购和销售、生产、设备维护也可以试用，但尚未验收。',
+  "No version is released yet. Stock is finished and accepted. The first version waits for the platform's next official version, because on the current one a number such as 1.05 that is typed into a table of lines can be stored as 15. Until the first version HotERP is for trying, not for running your business on it. Purchasing and sales, production, quality and maintenance can be tried too, but are not accepted yet.":
+    '尚未发布任何版本。库存已经完成并通过验收。第一个版本要等平台的下一个正式版，因为目前的正式版有个问题：在明细表里输入 1.05 这样的数字，可能会存成 15。第一个版本发布之前，HotERP 只供试用，请不要用它管理实际业务。采购和销售、生产、质量、设备维护也可以试用，但尚未验收。',
 
   Stock: '库存',
   'items, units, warehouses, customers, suppliers; spreadsheet import; receipts, issues, transfers, counts, batches, low-stock reminders':
@@ -105,7 +105,7 @@ export const zh: HomeText = {
       ['盘点', '在屏幕上盘，或者用打印的盘点表盘，其他人照常工作。', '/zh/docs/stock/counting'],
       ['补货设置', '每小时检查一次，告诉仓库负责人什么快没了、该订多少。', '/zh/docs/stock/low'],
       ['过去任何一天的库存', '月底那天有多少库存，以及这个数字背后的每一笔记录。', '/zh/docs/stock/enquiries'],
-      ['谁能做什么', '仓管员、库存主管和基础资料管理员各有权限。只有你指定的人能看到成本。', '/zh/docs/stock/roles'],
+      ['谁能做什么', '仓管员、库存主管和基础资料管理员各有权限。只有你指定的人能看到成本。', '/zh/docs/setup/roles'],
     ],
   },
 

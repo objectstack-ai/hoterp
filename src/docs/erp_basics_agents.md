@@ -1,0 +1,58 @@
+---
+title: Working With an AI Assistant
+description: How to connect the AI assistant you already use, what to ask it, and what it leaves to you.
+order: 7
+---
+
+# Working With an AI Assistant
+
+HotERP has no AI of its own. You connect the assistant you already use, and it works under your own permissions: it sees what you see,
+and enters what you may enter. Two people who ask the same question can get different answers.
+
+⚠️ What the assistant reads for you goes to the company that runs it. Ask whoever answers for your company's data before you connect one.
+
+## Connecting It
+
+1. Press your name at the bottom left, or on a phone the round button at the top right, and choose **Connect an AI Assistant**.
+2. Pick your assistant and follow the steps for it. They contain the address of your HotERP.
+3. The browser opens HotERP. Sign in, read what the assistant asks for, and press **Authorize**. HotERP may say there that the application
+   is unverified. Go on only if you have just started this yourself.
+
+- **Your assistant is struck out?** Some assistants reach HotERP from the servers of their maker, even when they are installed on your
+  computer. They need a HotERP that is on the internet, at an address that begins with `https://`.
+- **No sign-in opens?** HotERP offers it only at an `https://` address, on the computer it runs on, or at a number such as `192.168.1.20`.
+  Ask your administrator for such an address. If yours is one, your version of the assistant cannot sign in: take a newer one, or another
+  assistant.
+
+⚠️ **Do not give an assistant an API key**, also when the steps for it offer one. A key is for programs: whoever holds it can work in
+HotERP as you, and that includes posting.
+
+## What to Ask It
+
+| Say | What it does |
+|---|---|
+| "How many oak chairs do we have, and where?" | reads what is on hand |
+| "And at the end of November?" | adds up the ledger to that day |
+| "What changed since Monday?" | lists the receipts, issues and transfers, with their numbers |
+| "Move 4 oak chairs from the Main Warehouse to the Shop." | prepares a transfer as a draft |
+| "Work out the differences of count SC-000002." | does it for a stock manager, before the count is posted |
+| "Hold 3 of the oak chairs in the Shop. The legs are scratched." | puts them aside after you have said yes: see [Held Goods](./erp_quality_held_goods.md) |
+| "Start inspection IN-000012 and enter what I tell you." | starts it after you have said yes, and fills in the results |
+| "How do I correct a posted receipt?" | looks it up in this manual |
+
+It answers about orders, production and machines too: see [Lists and AI Agents](./erp_orders_screens.md#what-an-ai-agent-may-do) for
+buying and selling, and [The First Machines](./erp_maintenance_start.md#with-an-ai-assistant) for maintenance.
+
+An assistant can misunderstand you. Look at the number and the lines of a draft before you post it.
+
+## What It Leaves to You
+
+**An assistant that you connected by signing in cannot post** a movement or a count, and cannot reverse a movement. That changes your
+stock, so you do it yourself. It also cannot finish an inspection or decide about held goods, because that cannot be undone. Open the document in HotERP, look at it and press **Post** or **Reverse**. An assistant that tries is refused,
+also when it says that you have agreed, and nothing changes. It cannot change what is on hand in any other way either.
+
+**What it enters carries your name**, as if you had typed it. The history of a document does not say that an assistant wrote it.
+
+## Disconnecting It
+
+On the page **Connect an AI Assistant**, under **Connected**, press **Revoke** beside it, and once more to confirm.

@@ -1,7 +1,7 @@
 ---
 title: 查询库存
 description: 现有库存、库存台账、历史库存、首页和打印。
-order: 7
+order: 6
 ---
 
 # 查询库存

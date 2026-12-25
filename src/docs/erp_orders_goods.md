@@ -1,7 +1,7 @@
 ---
 title: Posting Receipts and Deliveries
 description: What a receipt and a delivery change in stock and on the order.
-order: 3
+order: 6
 ---
 
 # Posting Receipts and Deliveries

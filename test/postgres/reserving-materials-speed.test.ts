@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Answer } from '../kit/app';
+import { onThisMachine } from '../kit/in-time';
 import { UNITS } from '../fixtures/stock-company';
 import { runWorkshop } from '../making/workshop';
 
@@ -47,6 +48,6 @@ describe('Work orders with many reserved materials', () => {
       await timed('Finish', button('erp_finish_work_order', id));
     }
     console.log(`${count} materials, in milliseconds: ${JSON.stringify(took)}`);
-    for (const [what, times] of Object.entries(took)) expect([...times].sort((one, other) => one - other)[1], what).toBeLessThan(target);
+    for (const [what, times] of Object.entries(took)) expect([...times].sort((one, other) => one - other)[1], what).toBeLessThan(onThisMachine(target));
   }, 300_000);
 });

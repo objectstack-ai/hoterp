@@ -1,7 +1,7 @@
 ---
 title: Tasks, Notes, Comments and Notices
 description: Asking a colleague to do something, writing something down, and what HotERP tells you by itself.
-order: 4
+order: 6
 ---
 
 # Tasks, Notes, Comments and Notices

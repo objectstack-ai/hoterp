@@ -1,7 +1,7 @@
 ---
 title: Counting
 description: How to count a warehouse, on screen or on paper, and what posting a count does.
-order: 5
+order: 4
 ---
 
 # Counting

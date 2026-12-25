@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { UNITS } from '../fixtures/stock-company';
 import type { User } from '../kit/app';
 import { allAtOnce, outcomes } from '../kit/concurrency';
+import { onThisMachine } from '../kit/in-time';
 import { runWorkshop } from '../making/workshop';
 
 const BILL = 'erp_bill_of_materials';
@@ -132,7 +133,7 @@ describe('bills of materials on PostgreSQL', () => {
       return performance.now() - start;
     };
     const times = [await took(() => activate(id, people[0])), await took(() => room.press(BILL, 'erp_new_bill_version', id, people[0]))];
-    for (const time of times) expect(time).toBeLessThan(5_000);
+    for (const time of times) expect(time).toBeLessThan(onThisMachine(5_000));
     expect((await room.rows(LINE, { bill: id })).filter(({ base_quantity }) => Number(base_quantity) === 2)).toHaveLength(200);
   }, 240_000); // Most of it goes by while they are entered, more than a minute on a busy machine.
 });

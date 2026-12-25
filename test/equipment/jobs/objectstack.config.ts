@@ -1,5 +1,5 @@
 import { defineStack } from '@objectstack/spec';
-import hoterp from '../../../objectstack.config';
+import hoterp from '../../kit/hoterp';
 
 /** The app with the maintenance check every two seconds instead of every hour, for what happens when it meets the buttons of a job. */
 export default defineStack({

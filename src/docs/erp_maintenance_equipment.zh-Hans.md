@@ -1,7 +1,7 @@
 ---
 title: 设备和设备组
 description: 机器、车辆、工具和测量仪器的登记册。
-order: 1
+order: 2
 ---
 
 # 设备和设备组

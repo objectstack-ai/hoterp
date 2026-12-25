@@ -1,39 +1,8 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import { BEGINS_STANDSTILL, JOB_BUTTON_REFUSALS, jobButtonBody, STANDSTILL_REFUSALS } from '../maintenance/job-buttons.js';
+import { reportFault } from '../logic/maintenance/report-fault.js';
+import { JOB_BUTTON_REFUSALS, STANDSTILL_REFUSALS } from '../maintenance/refusals.js';
 import { refusals } from '../posting/refusals.js';
-
-/**
- * A body is not checked for the files that its parameters name, so it looks the picture up: it has to be one that the caller uploaded. Whoever reported something is known
- * from here on, and the answer says who the repair went to, because no notice rings that person's phone.
- */
-const REPORT = `
-pressedBy();
-if (input.picture) {
-  const file = await ctx.api.object('sys_file').findOne({ where: { id: input.picture }, fields: ['id', 'owner_id'] });
-  if (!file || file.owner_id !== ctx.user.id) throw { code: 'PICTURE_NOT_FOUND' };
-}
-return ctx.api.transaction(async () => {
-  const machine = await takeMachine(ctx.recordId);
-  if (!machine) throw { code: 'DOCUMENT_NOT_FOUND' };
-  if (!machine.active) throw { code: 'MACHINE_INACTIVE', reason: 'report', params: { machine: machineOf(machine) } };
-  if (input.since && !input.stands_still) throw { code: 'TIME_WITHOUT_ANSWER', params: { machine: machineOf(machine) } };
-  const now = new Date().toISOString();
-  const standstill = input.stands_still ? await standsStillFrom(machine, { since: input.since, cause: 'breakdown' }) : null;
-  const others = await Jobs.find({
-    where: { equipment: machine.id, kind: 'repair', status: { $in: ['open', 'in_progress'] } }, orderBy: [{ field: 'job_number', order: 'asc' }], fields: ['job_number'], limit: 1000,
-  });
-  const job = await Jobs.insert({
-    kind: 'repair', equipment: machine.id, subject: input.what, picture: input.picture || null, reported_by: ctx.user.id, reported_at: now, assigned_to: machine.responsible,
-  });
-  if (standstill) await standstill.ofJob(job.id);
-  const { name: responsible } = await ctx.api.object('sys_user').findOne({ where: { id: machine.responsible }, fields: ['id', 'name'] });
-  return {
-    id: job.id, job_number: job.job_number, responsible,
-    ...(others.length ? { outcome: 'others', others: others.map(({ job_number }) => job_number).join(', ') } : {}),
-  };
-}, { require: true });
-`;
 
 /** Rule 162. For everybody who sees the machine: it asks for no capability. It also asks whether the machine stands still when it does already: src/maintenance/runs-again.ts says why. */
 export const ReportMaintenanceFault = defineAction({
@@ -64,5 +33,7 @@ export const ReportMaintenanceFault = defineAction({
       'Reports a fault on a machine: makes a repair job for the person who maintains it. Say what is wrong, and whether the machine stands still and since when. Another report of the same fault makes another job, so look for an unfinished repair of the machine first.',
   },
   refusals: refusals(...JOB_BUTTON_REFUSALS, 'PICTURE_NOT_FOUND', 'MACHINE_INACTIVE', 'TIME_WITHOUT_ANSWER', ...STANDSTILL_REFUSALS),
-  body: jobButtonBody(REPORT, BEGINS_STANDSTILL),
+  handler: reportFault,
+  capabilities: ['api.read', 'api.write', 'api.transaction'],
+  timeoutMs: 30_000,
 });
