@@ -9,6 +9,7 @@ export const SupplierPaymentLine = ObjectSchema.create({
   icon: 'list',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
+  nameField: 'name',
   highlightFields: ['line_number', 'payable', 'order', 'amount', 'written_off'],
   fields: paymentLineFields('purchase'),
   indexes: [{ fields: ['supplier_payment', 'line_number'] }, { fields: ['payable'] }, { fields: ['order'] }],

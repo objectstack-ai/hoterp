@@ -23,7 +23,7 @@ const openItems = (object: 'erp_receivable' | 'erp_payable', party: string, labe
         label: 'Overdue', type: 'grid', data, columns, sort, userFilters, bulkActionDefs,
         filter: [{ field: 'open_amount', operator: 'greater_than', value: 0 }, { field: 'due_date', operator: 'less_than', value: '{today}' }],
       },
-      deposits: { label: 'Deposits', type: 'grid', data, columns, sort: [{ field: 'item_date', order: 'asc' }], filter: [open, { field: 'kind', operator: 'equals', value: 'deposit' }] },
+      deposits: { label: 'Deposits', type: 'grid', data, columns: [...columns, { field: 'source_line_number' }], sort: [{ field: 'item_date', order: 'asc' }], filter: [open, { field: 'kind', operator: 'equals', value: 'deposit' }] },
     },
   });
 };

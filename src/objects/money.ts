@@ -39,13 +39,17 @@ const companyAmount = (inlineHelpText: string) => ({
   },
 });
 
+const cond = (source: string) => ({ dialect: 'cel' as const, source });
+/** What a line is called where another record names it. */
+const numbered = (document: string, number: string) =>
+  ({ type: 'formula' as const, label: 'Name', returnType: 'text' as const, expression: cond(`record.${document}.${number} + ' · ' + string(record.line_number)`) });
+
 const KINDS = [
   { value: 'bill', label: 'Bill', color: 'blue' },
   { value: 'credit', label: 'Credit', color: 'green' },
   { value: 'opening', label: 'Opening', color: 'purple' },
   { value: 'settled_outside', label: 'Settled Outside', color: 'gray' },
 ];
-const cond = (source: string) => ({ dialect: 'cel' as const, source });
 /** An empty form has no kind yet. */
 const isKind = (kind: string) => cond(`has(record.kind) && record.kind == '${kind}'`);
 
@@ -114,6 +118,7 @@ export const billLineFields = (side: Side, more: { width: number; name: string }
   const { bill, order } = SIDES[side];
   const document = own(bill);
   return {
+    name: numbered(document, 'bill_number'),
     [document]: {
       type: 'master_detail' as const,
       label: side === 'sales' ? 'Bill' : "Supplier's Bill",
@@ -202,6 +207,7 @@ export const billTaxFields = (side: Side) => {
   const document = own(bill);
   const inDocument = (label: string, more: Record<string, unknown> = {}) => amountIn(`${document}.currency`, label, { readonly: true, ...more });
   return {
+    name: { type: 'formula' as const, label: 'Name', returnType: 'text' as const, expression: cond('record.tax_rate.name') },
     [document]: {
       type: 'master_detail' as const, label: side === 'sales' ? 'Bill' : "Supplier's Bill", reference: bill, required: true, deleteBehavior: 'cascade' as const,
       relatedListTitle: 'Tax by Rate', relatedListColumns: ['tax_rate', 'percentage', 'taxed_amount', 'tax'],
@@ -271,6 +277,7 @@ export const paymentLineFields = (side: Side) => {
   const document = own(payment);
   const Item = side === 'sales' ? 'Receivable' : 'Payable';
   return {
+    name: numbered(document, 'payment_number'),
     [document]: {
       type: 'master_detail' as const,
       label: 'Payment',

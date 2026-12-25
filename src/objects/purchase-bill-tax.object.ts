@@ -9,6 +9,7 @@ export const PurchaseBillTax = ObjectSchema.create({
   icon: 'percent',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
+  nameField: 'name',
   highlightFields: ['tax_rate', 'percentage', 'taxed_amount', 'tax'],
   fields: {
     ...billTaxFields('purchase'),

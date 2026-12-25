@@ -9,6 +9,7 @@ export const SalesBillLine = ObjectSchema.create({
   icon: 'list',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
+  nameField: 'name',
   highlightFields: ['line_number', 'item', 'category', 'quantity', 'price', 'amount'],
   fieldGroups: billLineGroups('sales'),
   fields: {
