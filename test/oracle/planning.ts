@@ -350,7 +350,7 @@ export function createPlan(books: PlanBooks) {
       if (own.length > 0) {
         // Rework: what its own order makes is no source while there is enough else, and the first one when there is not.
         const others = sources.filter((supply) => !own.includes(supply));
-        const isRework = ({ workOrder }: Supply) => workOrder?.materials.some((material) => material.item === item.code) ?? false;
+        const isRework = ({ workOrder }: Supply) => workOrder?.materials.some((material) => material.item === item.code && amount(material.quantity) > 0n) ?? false;
         sources = [...others.filter((supply) => !isRework(supply)), ...others.filter(isRework)];
         if (sum(others.map(({ left }) => left)) < need.open) sources.unshift(...own);
       }
@@ -461,7 +461,8 @@ export function createPlan(books: PlanBooks) {
     const codeOf = ({ workOrder, suggestion }: Supply) => workOrder?.product ?? suggestion!.item;
     const first = ring.map(codeOf).sort(compare)[0];
     const named = ring.filter((one) => own.includes(one) || (ring.length > 1 && codeOf(one) === first));
-    for (const one of named) stuck.push({ order: one.workOrder?.order ?? null, item: codeOf(one) });
+    const orders = named.flatMap(({ workOrder }) => (workOrder ? [{ order: workOrder.order, item: workOrder.product }] : []));
+    stuck.push(...orders, ...(orders.some(({ item }) => item === first) ? [] : [{ order: null, item: first }]));
     for (const one of ring) readyOn.set(one, { day: null, waitsFor: named.map(codeOf) });
     // What else they wait for.
     const others = ring.flatMap(asksFor).map(({ one, need }) => servedOn(one, need));

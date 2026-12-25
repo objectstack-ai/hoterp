@@ -438,10 +438,14 @@ describe('rules 259 to 261: dates and messages', () => {
     });
 
     it('takes from other rework last', () => {
-      // W2 has taken its materials already: it is there on T+4, long before the purchase order.
+      // W2 is there on T+4, long before the purchase orders, of which there are enough for both.
+      const both = { workOrders: [work(10), work(10, 2)], sales: [sale(20, 60)] };
+      expect(look({ ...both, purchases: [...later(10), purchase(10, 31, 2)] })).toEqual([[], [], ['needed earlier P1', 'needed earlier P2']]);
+      // Without them each has only the other.
+      expect(look(both)).toEqual([['W1', 'W2'], [20], ['needed earlier W1', 'needed earlier W2']]);
+      // It has taken its materials already: then it is a supply like any other.
       const other = work(10, 2, { materials: [{ line: 1, ...PIN, quantity: 0 }] });
-      expect(look({ workOrders: [work(10), other], purchases: later(10), sales: [sale(20, 60)] })).toEqual([[], [], ['needed earlier P1']]);
-      expect(look({ workOrders: [work(10), other], sales: customer })).toEqual([[], [], ['needed earlier W2']]);
+      expect(look({ workOrders: [work(10), other], purchases: later(10), sales: [sale(20, 60)] })).toEqual([[], [], ['needed earlier W2']]);
       // What a work order makes out of something else is a supply like any other.
       const made = work(10, 2, { materials: [{ line: 1, item: 'SCREW', warehouse: 'MAIN', quantity: 10 }] });
       expect(look({ workOrders: [work(10), made], purchases: later(10), sales: [sale(20, 60)] })).toEqual([[], [], ['needed earlier W2']]);
@@ -471,6 +475,9 @@ describe('rules 259 to 261: dates and messages', () => {
     expect(look([work(1, 'C', 'B')], 'C', [{ item: 'B', makes: 1, lines: [{ item: 'E', quantity: 1 }] }, { item: 'E', makes: 1, lines: [] }]).stuck).toEqual([]);
     const byBill = [{ item: 'B', makes: 1, lines: [{ item: 'E', quantity: 1 }] }];
     expect(look([work(1, 'C', 'B'), work(2, 'E', 'C')], 'D', byBill)).toMatchObject({ stuck: [{ order: null, item: 'B' }], suggested: [['B', ['B']]] });
+    // It is not named where a work order makes the item as well.
+    const more = { ...work(1, 'C'), materials: [{ line: 1, item: 'B', warehouse: 'MAIN', quantity: 3 }] };
+    expect(look([more, work(2, 'E', 'C'), work(3, 'B', 'E')], 'D', byBill)).toMatchObject({ stuck: [{ order: 'W3', item: 'B' }], suggested: [['B', ['B']]] });
   });
 
   it('259 at most five are named that something waits for', () => {
