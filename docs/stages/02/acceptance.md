@@ -58,7 +58,7 @@ iPhone 13.
 
 The examples of this record were also run all at once, four scripts beside each other with about 110 requests open at any moment. That is far more than
 a company of forty people does. ObjectStack 19.0.0 answered all of it in three rounds. On `next`, in every one of five
-rounds between 4 and 48 actions were refused after 30 seconds, and in one round the server stood still for a minute: every connection to the database was taken, and 275 to 400
+rounds between 3 and 48 actions were refused after 30 seconds, and in one round the server stood still for a minute: every connection to the database was taken, and 275 to 400
 requests waited for one ([output of four of the rounds and of 19.0.0](acceptance/output/13-very-busy.txt), [scripts](acceptance/scripts/overload/)). That was on commit `e27f6c35`, with the
 same version of the platform. The platform's developers have the material and are repairing it.
 
