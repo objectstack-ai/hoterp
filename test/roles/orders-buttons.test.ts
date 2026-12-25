@@ -43,16 +43,24 @@ describe('Who may press the buttons of orders', () => {
 
   let items = 0;
   /** A reorder level that is low, each of an item of its own: what a draft asks for already is not ordered again. */
-  const low = async () => {
+  const low = async (then = async (_item: string) => {}) => {
     const { id: item } = await room.create('masterData', 'erp_item', { code: `LOW-${++items}`, name: 'Low', base_unit: 'H87', decimals: 0, preferred_supplier: room.idOf('MILL') });
+    await then(item);
     return (await room.create('manager', 'erp_reorder_level', { item, warehouse: room.idOf('MAIN'), minimum: 5, target: 10 })).id;
   };
 
   /** A sales order for more than there is of an item of its own, and a submitted request of an employee. */
-  const missing = async () => {
+  const missing = async (then = async (_item: string) => {}) => {
     const code = `RARE-${++items}`;
     room.know(code, (await room.create('masterData', 'erp_item', { code, name: 'Rare', base_unit: 'H87', decimals: 0 })).id);
+    await then(room.idOf(code));
     return (await confirmed('sales', {}, code)).id;
+  };
+  /** With a bill of materials, so that it can be made. */
+  const withBill = async (item: string) => {
+    const { id } = await room.create('production', 'erp_bill_of_materials', { item });
+    await room.create('production', 'erp_bill_of_materials_line', { bill: id, item: room.idOf('SCREW'), quantity: 1 });
+    expect(await room.press('erp_bill_of_materials', 'erp_activate_bill', id, 'production')).toMatchObject({ ok: true });
   };
   const requested = async () => {
     const { id, lines: [line] } = await requests.requested([['DESK', 2]]);
@@ -93,6 +101,8 @@ describe('Who may press the buttons of orders', () => {
     erp_order_low_stock: { document: () => low() },
     erp_request_low_stock: { document: () => low() },
     erp_request_missing: { document: () => missing() },
+    erp_make_low_stock: { document: () => low(withBill) },
+    erp_make_missing: { document: () => missing(withBill) },
     erp_order_requested: { document: async () => (await requested()).line, params: () => ({ supplier: room.idOf('MILL') }) },
     erp_set_requested_item: { document: async () => (await requested()).line, params: () => ({ item: room.idOf('SCREW') }) },
     erp_reject_request: { document: async () => (await requested()).id, params: { reason: 'Not this year' } },
@@ -103,7 +113,7 @@ describe('Who may press the buttons of orders', () => {
   };
 
   const everything = async () =>
-    Object.fromEntries(await Promise.all(['erp_sales_order', 'erp_purchase_order', 'erp_delivery', 'erp_purchase_receipt', 'erp_purchase_request'].flatMap((name) => [name, `${name}_line`]).concat('erp_stock_ledger', 'erp_stock_balance')
+    Object.fromEntries(await Promise.all(['erp_sales_order', 'erp_purchase_order', 'erp_delivery', 'erp_purchase_receipt', 'erp_purchase_request'].flatMap((name) => [name, `${name}_line`]).concat('erp_work_order', 'erp_stock_ledger', 'erp_stock_balance')
       .map(async (name) => [name, await room.rows(name)])));
   /** A button of one line, never of ticked ones. */
   const onOne = ['erp_set_requested_item'];

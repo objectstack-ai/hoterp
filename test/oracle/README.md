@@ -52,9 +52,11 @@ the design says who is right, and where the design is silent, the question goes 
 `making-bench.ts` are what the tests of a stage share. Of stage 4 the examples that name no part are here,
 and those of part 4B in `examples-04-orders.test.ts`, with `rules-04-orders.test.ts` about reserving and `rules-04-missing.test.ts` about what is
 missing. The examples of
-stage 2 about screens, notices, imports, paper and speed are not here; `requests.test.ts` has those about requests, and points of their rules. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `rules-03.test.ts` to
+stage 2 about screens, notices, imports, paper and speed are not here; `requests.test.ts` has those about requests, and points of their rules. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `examples-03-answers.test.ts` and
+`examples-03-additions.test.ts` to those that were added on 24 and 25 December, `rules-03.test.ts` to
 points of its rules; `money-bench.ts` is what these two share. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
-`cost-bench.ts` are the same for costs, `examples-06-quality.test.ts`, `rules-06-quality.test.ts` and `quality-bench.ts` for inspection.
+`cost-bench.ts` are the same for costs, `examples-06-quality.test.ts`, `rules-06-quality.test.ts`,
+`rules-06-quality-outside.test.ts` and `quality-bench.ts` for inspection.
 `examples-05-planning.test.ts`, `examples-05-outside.test.ts` and `examples-05-cost.test.ts` hold it to every example of stage 5,
 `rules-05.test.ts` to points of its rules; `planning-bench.ts` and `outside-bench.ts` are what these share.
 
@@ -159,6 +161,8 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
 - **An open item** is named after its document; a deposit is `<payment>/<order>`, and what sets it off when the payment is reversed
   `<reversal>/<order>`.
 - The drafts of Bill and Credit are known as `<as>-1`, `<as>-2` and so on: match them with the app's by party and currency.
+- A draft of *Credit* is in the unit of the line of the bill where the quantity comes out there, as rule 36 has it for an order line, else in
+  the base unit.
 - **Matches and write-offs** are numbered from 1 in the order the model writes them, and `undo` takes that number. Find the app's by their
   items and amount.
 - `price`, `discount` and `taxRate` of a sales line that has an order are the order's and cannot be given. Elsewhere, leave them out to
@@ -166,11 +170,22 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
 - **An order line counts as it was last confirmed:** quantity, unit, price, discount and tax rate, for *Bill*, Post, every figure of what
   is to bill and the deposit that is asked for. `order(id)` shows the line as it stands, with what was typed on a reopened order since. The story reopens an order, changes
   it, closes it and bills it, so that the two differ.
+- **Payment terms** of an order are not among what Confirm agrees on: they count as they stand. *Bill* makes a draft for each set of terms on
+  the sales side, and one for all on the purchase side. Left out of an order or a bill, they are the partner's, or stay as they are.
+- `due` left out of a draft that is saved again means that nobody entered one: it stays while the date and the terms do, and is worked out
+  anew when one of them changes. An *opening* document shows none until Post, which takes its date.
+- **The number from before** of an *opening* document is `reference` on the sales side and `number` on the purchase side. `importOpening(rows, as)`
+  answers for each row of a file. `items`, `statement` and the matches of an export carry it too.
+- **A corrected rate:** `saveExchangeRate` for a currency and a day that are there overwrites the rate. `reverseBill` is refused with rule 59
+  while no day has the rate of the original; `rate` of `showBill` is that rate. The story corrects rates, meets the refusal, enters the
+  old rate, reverses, and corrects it again. When the platform takes over the rate of the original (objectstack issue 45512), this refusal goes.
+- A receipt without an order can be reversed while it is billed, an issue cannot. The story does both.
 - To pass on a draft as it is, use `savedAgain(model, id)`. A line keeps its number, and saving takes *Accept difference* away.
 - `showBill` of a reversal has the opposite amounts and base quantities. A credit has positive ones.
 - `today` counts: Undo, a write-off of ticked items and a document without a date are dated by the clock of the model.
 
-It leaves out what is only shown or printed, *Pay* and *Propose*, *inactive* of terms, rates and accounts, a bill's address and note, what
+It leaves out what is only shown or printed, *Pay* and *Propose*, *inactive* of terms, categories and accounts, an installation without a company
+currency (rule 93), what a form fills in before anything is saved (rule 94), a bill's address and note, what
 `make export` writes into files, and who downloads them. `quickBooks` names what is entered by hand in two lists: `byHand` has the documents,
 `matches` the matches, write-offs and their Undo.
 
@@ -307,6 +322,10 @@ expect(brokenInMaking(makingBooks)).toEqual([]);          // the reports of rece
 
 - `brokenOutside` alone is not enough, because it does not go through the documents in the order they were posted: it knows only between
   what *sent* must lie, and does not look at the ledger. Compare *sent* and the stock with the model as well.
+- With `inspections: true` what the suppliers bring is inspected, and pieces are rejected, scrapped and taken back: create the plan and set
+  it as `OUTSIDE_PLANS` says. A step names an inspection, a hold or a scrap by its place, `nth`, among those that are there, in the order they
+  were made. The books want `scrappedLater` then: how many of the good pieces of a receipt line decisions have scrapped. Go through
+  `brokenInQuality` as well.
 - The report that line 2 of the receipt `R` makes is called `R/2` in the model, and that of its reversal `B` is `B/2`.
 - `model.outside.of(order, operation)` shows *on order*, *sent*, *at the supplier*, *ready* and *left to do*, `lists()` the four lists.
 - `model.costs.outside`: `received(order, line, day)` are the rows of `erp_outside_cost` added up through a day, `cost(order, day)` what a
@@ -325,8 +344,16 @@ when something is at the supplier, and who may see what outside work costs.
 
 `story({ …, quality: true })` with `world(today, trade, making, money, true)` adds plans, inspections, holds, decisions and blocked batches,
 with or without the other stages: with `trade` returns to suppliers are returns of a receipt and Finish reserves, with `making` pieces are
-inspected too. `quality` also takes switches: `{ plans: false, rejections: false, holds: false, decisions: false, 'blocked batches':
-false }`. `play` does the steps; `QualityStep` lists them, and `playQuality` says which person does what for each set.
+inspected too. `quality` also takes switches: `{ plans: false, rejections: false, holds: false, decisions: false, 'blocked batches': false }`,
+and some that have to be switched on, `ONLY_WHEN_ASKED`, so that a test of an app that does not have them yet goes on.
+
+- `'back from a hold'`: returns to suppliers go by rule 213 as it is since 25 December 2026, refusals included.
+- `pictures`: rows, Finish and *Hold Goods* have pictures, and Finish says what is wrong, sometimes where nothing is rejected (rule 207).
+- `'missing while it waits'`, which needs `requests`: *Request What Is Missing* is pressed while goods for the order wait, some of an expired or
+  a blocked batch (rule 218).
+
+`quality: true` tells of all of them. `play` does the steps; `QualityStep` lists them, and `playQuality` says which person does what for each
+set.
 
 ```ts
 expect(brokenInQuality(books)).toEqual([]);               // after every step; the model's own: qualityBooksOf(model)
@@ -334,9 +361,18 @@ expect(takenFromReserved(before, books)).toEqual([]);     // also not after hold
 // then compare inStock(), quality.inspection(id), quality.hold(id), bySupplier(), byOperation(), reasons() and notices() with the app's
 ```
 
-- **Inspections and holds** are numbered `IN-000001` and `HO-000001` in the order the model makes them. The app's numbers may differ: match
+- **Inspections and holds** are numbered `IN-000001` and `HG-000001` in the order the model makes them. The app's numbers may differ: match
   an inspection by the document and line it came from and its quantity, a hold by its inspection.
 - What decisions make is known as `<hold>-1`, `<hold>-2` and so on, one count for issues, returns and issues of materials together.
+- `propose return` is *Return* on a receipt: `proposeReturn(of, as)` makes the draft `as`, of what its lines have left less what of them waits or
+  is held (rule 213), or none. Post refuses more with rule 204 and names them. For goods of a receipt, *Return to Supplier* offers no more than
+  its line has left; when that is nothing, it and Post of its draft are refused with rule 213, and `broughtBack` names the returns. The books
+  want `of` and `returns` of a return for this.
+- Pieces of outside work that a decision scrapped are off *delivered*, unless they are paid, from the day of the decision to that of *Take Back*.
+  `document(receipt).lines[].work` shows the good and the scrapped pieces of a receipt line as they are by now, and what it *keeps*, and
+  `costs.outside.received(order, line, day)` the same by day.
+- `partner` of an inspection or a hold is its supplier or customer, for outside work the supplier. `notOk` of a hold is its *not OK in the end*.
+- Pictures are known by a name, one on a row and a list on a hold.
 - An answer names what a posting made (`inspections`, and `hold` for Finish), and what is in the way or left out: `keptBy` and `ask` of
   a refusal, `keptBy` and `blocked` of *Deliver* and *Issue*, `notSettled` of *Bill*, `reservedBeyond` of *Hold Goods* and *Inspect Goods*.
 - `inStock()` shows `onHand`, `waiting`, `held` and `usable` (*usable here*) by warehouse and batch; `available(item, warehouse).usable` also
@@ -349,9 +385,9 @@ expect(takenFromReserved(before, books)).toEqual([]);     // also not after hold
 `rules-06-quality.test.ts`. Of EX-06-155, 176, 177 and 178, which need parts 4B and 4C, only the quantities that those parts start
 from are the model's; the rest is worked out in the test.
 
-It leaves out the date of an inspection plan's change, a quality manager who sets the plan of an operation (here it is saved with the bill or
-the work order, by whoever may write that), pictures, printing, the Quality Overview, a person who is missing (rule 220), a
-device whose plan goes by a meter (part 6E-2), and Copy of a document with held goods.
+It leaves out the date of an inspection plan's change, a quality manager who sets the plan of an operation (here it is saved with the
+bill or the work order, by whoever may write that), the picture of *how to do it*, printing, the Quality Overview, a person who is
+missing (rule 220), and Copy of a document with held goods.
 What outside work costs (`model.costs.outside`) is still shared out over all good pieces of a report at once, those that wait or are held
 included: that a row is valued when it comes into stock belongs to part 4C.
 

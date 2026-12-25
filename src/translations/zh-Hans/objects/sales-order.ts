@@ -1,10 +1,12 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import {
-  CancelSalesOrder, CloseSalesOrder, ConfirmSalesOrder, ConfirmSalesOrders, CopySalesOrder, Deliver, ReleaseStock, ReopenSalesOrder, RequestMissing,
-  ReserveStock,
+  ApproveCredit, BillSalesOrders, CancelSalesOrder, CloseSalesOrder, ConfirmSalesOrder, ConfirmSalesOrders, CopySalesOrder, CreditSalesOrders,
+  Deliver, MakeMissing, PrintDepositRequest, ReleaseStock, ReopenSalesOrder, RequestMissing, ReserveStock,
 } from '../../../actions/index.js';
 import { CONFIRM, CONFIRM_TICKED, COPY, orderFields } from '../order-words.js';
+import { orderMoney, paidInAdvance } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
+import { MADE_FOR_LINES } from '../words.js';
 
 const bulkActions = { erp_confirm_sales_orders: { label: CONFIRM.label, confirmText: '要确认这 {{ count }} 张订单吗？最早承诺交货的订单先预留库存。确认后如需修改，要先重新打开。' } };
 
@@ -14,6 +16,7 @@ export const erp_sales_order: ObjectTranslationData = {
   description: '客户订购的货物和服务，以及已经发出多少。',
   fields: {
     ...orderFields,
+    ...orderMoney,
     delivered: { label: '发货进度', help: '待补发的数量不计算在内。', options: { nothing: '未发', partly: '部分发货', all: '全部发货' } },
     customer: { label: '客户', help: '更换草稿的客户时，明细行上的价格保持不变。' },
     customer_order_number: { label: '客户订单号', help: '客户订单上的号码。' },
@@ -26,6 +29,10 @@ export const erp_sales_order: ObjectTranslationData = {
       help: '选“确认时”，订单立即预留未被预留的库存，其余的到货后再预留。选“手动”，有人按“预留”之前什么都不预留。',
       options: { when_confirmed: '确认时', by_hand: '手动' },
     },
+    deposit_percent: { label: '定金', help: '客户预先支付的款项，按含税合计的百分比填写。' },
+    credit_approved_total: { label: '信用批准金额', help: '财务主管允许这张订单在此含税合计以内确认，不管客户欠多少。' },
+    credit_approved_by: { label: '信用批准人' },
+    credit_approved_at: { label: '信用批准时间' },
   },
   _actions: {
     erp_confirm_sales_order: { ...CONFIRM, refusals: refusalsOf(ConfirmSalesOrder) },
@@ -84,17 +91,31 @@ export const erp_sales_order: ObjectTranslationData = {
     },
     erp_request_missing: {
       label: '申请缺少的货物',
-      description: '为这张订单还缺少、库存和采购都没有覆盖的货物生成一张采购申请草稿。',
+      description: '为这张订单还缺少、库存、采购和生产都没有覆盖的货物生成一张采购申请草稿。',
       successMessage: '{{ result.request }} 是缺货的采购申请草稿。请核对后提交。',
       outcomeMessages: {
         planned: '{{ result.request }} 是缺货的采购申请草稿。请核对后提交。以下物料按需求计划，不在其中：{{ result.planned }}。请查看“采购建议”。',
       },
       refusals: refusalsOf(RequestMissing),
     },
+    erp_make_missing: {
+      label: '生产缺少的货物',
+      description: '为每个缺货且有使用中的物料清单的行生成一张生产工单草稿。',
+      resultDialog: MADE_FOR_LINES,
+      refusals: refusalsOf(MakeMissing),
+    },
     erp_copy_sales_order: { ...COPY, refusals: refusalsOf(CopySalesOrder) },
+    erp_bill_sales_orders: { label: '开账单', description: '为已发货而还没有开账单的内容生成账单草稿。', refusals: refusalsOf(BillSalesOrders) },
+    erp_credit_sales_orders: { label: '退账', description: '为已开账单而已退回的内容生成贷项单草稿，最新的账单在前。', refusals: refusalsOf(CreditSalesOrders) },
+    erp_approve_credit: {
+      label: '批准信用',
+      confirmText: '客户已被冻结或超过信用额度，仍允许确认 {{ record.order_number }} 并发货？以更高的合计再次确认后，需要重新批准。',
+      refusals: refusalsOf(ApproveCredit),
+    },
+    erp_print_deposit_request: { label: '打印定金请求', description: '请客户支付定金。打印它不会产生应收款。', refusals: refusalsOf(PrintDepositRequest) },
     erp_print_sales_order: { label: '打印订单确认书', description: '给客户的订单确认书。订单从未确认过时打印为报价单。' },
   },
   _views: { default: { label: '全部销售订单', bulkActions }, confirmed: { label: '已确认' }, drafts: { label: '草稿', bulkActions } },
-  _sections: { order: { label: '订单' }, lines: { label: '明细' }, delivery: { label: '发货' } },
-  _relatedLists: { erp_sales_order_line: { label: '明细' } },
+  _sections: { order: { label: '订单' }, lines: { label: '明细' }, delivery: { label: '发货' }, credit: { label: '定金与信用' } },
+  _relatedLists: { erp_sales_order_line: { label: '明细' }, ...paidInAdvance('sales') },
 };

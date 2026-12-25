@@ -1,7 +1,10 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { madeQuantity } from './making.js';
 import { lineValidations, movedLine, movedLineGroups } from './order-lines.js';
 import { holdOfLine } from './quality-fields.js';
+import { scrapReasons } from './production-report.object.js';
+import { atMostFiveDecimals } from './quantity.js';
 
 export const PurchaseReceiptLine = ObjectSchema.create({
   name: 'erp_purchase_receipt_line',
@@ -13,7 +16,7 @@ export const PurchaseReceiptLine = ObjectSchema.create({
   ownership: 'none',
   nameField: 'name',
   highlightFields: ['line_number', 'item', 'batch', 'quantity', 'unit', 'order_line'],
-  fieldGroups: movedLineGroups('purchase_receipt'),
+  fieldGroups: movedLineGroups('purchase_receipt', ['scrapped_quantity', 'scrap_reason', 'batch_number', 'report_anyway', 'production_report']),
   fields: {
     name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.purchase_receipt.receipt_number + ' · ' + string(record.line_number)` },
     purchase_receipt: {
@@ -23,13 +26,37 @@ export const PurchaseReceiptLine = ObjectSchema.create({
       required: true,
       deleteBehavior: 'cascade',
       // In the order of the work, and narrow enough that barcode, order line and quantity are on a phone together.
-      // `autofill: false`: only the unit comes from the order line, as the field declares it. The grid would copy the quantity too, and what has
-      // come or gone out is typed.
+      // `autofill: false`: only the item and the unit come from the order line, as the field declares it. The grid would copy the quantity too,
+      // and what has come or gone out is typed.
     },
     ...movedLine('erp_purchase_order_line', 'erp_purchase_receipt_line', { field: 'supplier', from: 'purchase_receipt.supplier' }),
     hold: holdOfLine,
+    // Stage 5B, rule 276 of docs/stages/05/design.md: for a line of outside work, whose quantity is the good pieces. Posting makes the report from them.
+    scrapped_quantity: { ...madeQuantity('Scrapped', 'For outside work: pieces that the supplier lost or spoiled.'), min: 0, defaultValue: 0 },
+    scrap_reason: { type: 'select', label: 'Reason for the Scrap', options: scrapReasons, inlineHelpText: 'Only when pieces were scrapped.' },
+    batch_number: {
+      type: 'text',
+      label: 'Batch Number',
+      maxLength: 100,
+      inlineHelpText: "For outside work, when it is the last operation of a product that is kept in batches. Left empty, it is the work order's number.",
+    },
+    report_anyway: {
+      type: 'boolean',
+      label: 'Report Anyway',
+      defaultValue: false,
+      inlineHelpText: 'For outside work: take what is there of the materials, although the stock does not have all of them. The next receipt takes the rest.',
+    },
+    production_report: {
+      type: 'lookup',
+      label: 'Production Report',
+      reference: 'erp_production_report',
+      readonly: true,
+      deleteBehavior: 'restrict',
+      relatedList: false,
+      inlineHelpText: 'What this line reported when the receipt was posted.',
+    },
   },
-  validations: lineValidations,
+  validations: [...lineValidations, atMostFiveDecimals('scrapped_quantity', 'Line {{ record.line_number }}: the scrapped quantity')],
   // By order line: the sums of what is in force, and what drafts already hold. By returned line: what other returns brought.
   indexes: [{ fields: ['purchase_receipt', 'line_number'] }, { fields: ['order_line'] }, { fields: ['returned_line'] }, { fields: ['hold'] }],
 });

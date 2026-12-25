@@ -289,6 +289,8 @@ const saved = async (room: Stage['room'], midnight: number) => {
     movementLines: lines.map((row) => ({
       id: idOf(row.id), stock_movement: idOf(row.stock_movement), line_number: row.line_number, item: code(row.item), batch: code(row.batch),
       quantity: row.quantity, unit: row.unit, base_units_per_unit: row.base_units_per_unit, base_quantity: row.base_quantity, unit_cost: row.unit_cost,
+      // What was sold or bought without an order, and is to bill.
+      customer: code(row.customer), supplier: code(row.supplier), to_bill_quantity: row.to_bill_quantity || undefined,
     })),
     counts: counts.map((row) => ({
       id: idOf(row.id), count_number: row.count_number, status: row.status, warehouse: code(row.warehouse), item_group: code(row.item_group),

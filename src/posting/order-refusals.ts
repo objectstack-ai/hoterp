@@ -157,9 +157,10 @@ export const ORDER_REFUSALS = {
   LESS_THAN_DELIVERED: {
     message: 'Line {{line}}: {{quantity}} {{item}} is less than the {{delivered}} that have already been delivered.',
     status: 409,
-    params: ['line', 'item', 'quantity', 'delivered'],
+    params: ['line', 'item', 'quantity', 'delivered', 'billed'],
     reasons: {
       received: { message: 'Line {{line}}: {{quantity}} {{item}} is less than the {{delivered}} that have already been received.' },
+      billed: { message: 'Line {{line}}: {{quantity}} {{item}} is less than the {{billed}} that are billed.' },
     },
   },
 
@@ -167,9 +168,10 @@ export const ORDER_REFUSALS = {
   ORDER_HAS_MOVED: {
     message: '{{document}} is not cancelled, because {{delivered}} {{item}} of line {{line}} have been delivered. Close it instead.',
     status: 409,
-    params: ['document', 'line', 'item', 'delivered'],
+    params: ['document', 'line', 'item', 'delivered', 'billed'],
     reasons: {
       received: { message: '{{document}} is not cancelled, because {{delivered}} {{item}} of line {{line}} have been received. Close it instead.' },
+      billed: { message: '{{document}} is not cancelled, because {{billed}} {{item}} of line {{line}} are billed. Reverse or credit the bill first.' },
     },
   },
 
@@ -289,8 +291,12 @@ export const ORDER_REFUSALS = {
   NOTHING_TO_RETURN: {
     message: 'Everything on {{document}} has been returned already.',
     status: 409,
-    params: ['document'],
+    params: ['document', 'inspections', 'holds', 'ask'],
     reasons: {
+      // Rule 213 of docs/stages/06-quality/design.md
+      waiting: { message: 'All that is left of {{document}} waits for inspection ({{inspections}}, ask {{ask}}). What is good can go back after it, and what is not OK from its hold.' },
+      held: { message: 'All that is left of {{document}} is held ({{holds}}, ask {{ask}}). It goes back with Return to Supplier on the hold.' },
+      waiting_and_held: { message: 'All that is left of {{document}} waits for inspection ({{inspections}}) or is held ({{holds}}). Ask {{ask}}. What is not OK goes back with Return to Supplier on its hold.' },
       services: { message: '{{document}} has only services, and those are not returned.' },
       not_posted: { message: 'Only a posted receipt or delivery is returned. {{document}} is not one.' },
     },
@@ -306,7 +312,10 @@ export const ORDER_REFUSALS = {
   MORE_THAN_MOVED: {
     message: 'Line {{line}}: {{quantity}} {{item}} are too many. {{original}} moved {{moved}}, and {{returned}} of them have been returned already.',
     status: 409,
-    params: ['line', 'item', 'quantity', 'original', 'moved', 'returned'],
+    params: ['line', 'item', 'quantity', 'original', 'moved', 'returned', 'date'],
+    reasons: {
+      then: { message: 'Line {{line}}: on {{date}}, more {{item}} would have been returned than {{original}} had moved. Use a later date.' },
+    },
   },
   RETURNED_TOO_EARLY: {
     message: '{{original}} is dated {{original_date}}. Its return cannot be dated earlier.',

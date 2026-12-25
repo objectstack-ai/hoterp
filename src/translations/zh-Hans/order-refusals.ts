@@ -67,12 +67,18 @@ export const ORDER_REFUSALS = {
   },
   LESS_THAN_DELIVERED: {
     message: '第 {{line}} 行：{{item}} 的数量 {{quantity}} 少于已发数量 {{delivered}}。',
-    reasons: { received: { message: '第 {{line}} 行：{{item}} 的数量 {{quantity}} 少于已收数量 {{delivered}}。' } },
+    reasons: {
+      received: { message: '第 {{line}} 行：{{item}} 的数量 {{quantity}} 少于已收数量 {{delivered}}。' },
+      billed: { message: '第 {{line}} 行：{{item}} 的数量 {{quantity}} 少于已开账单的数量 {{billed}}。' },
+    },
   },
 
   ORDER_HAS_MOVED: {
     message: '{{document}} 没有取消，因为第 {{line}} 行的 {{item}} 已发 {{delivered}}。请改为关闭订单。',
-    reasons: { received: { message: '{{document}} 没有取消，因为第 {{line}} 行的 {{item}} 已收 {{delivered}}。请改为关闭订单。' } },
+    reasons: {
+      received: { message: '{{document}} 没有取消，因为第 {{line}} 行的 {{item}} 已收 {{delivered}}。请改为关闭订单。' },
+      billed: { message: '{{document}} 没有取消，因为第 {{line}} 行的 {{item}} 已开账单 {{billed}}。请先冲销账单或退账。' },
+    },
   },
 
   ORDER_LINE_MISSING: { message: '第 {{line}} 行：请选择订单行，或扫描条码。' },
@@ -150,6 +156,9 @@ export const ORDER_REFUSALS = {
   NOTHING_TO_RETURN: {
     message: '{{document}} 的货物已经全部退回。',
     reasons: {
+      waiting: { message: '{{document}} 剩余的货物都在待检（{{inspections}}，请联系 {{ask}}）。检验以后，合格的可以退货，不合格的从扣留单退回。' },
+      held: { message: '{{document}} 剩余的货物都已扣留（{{holds}}，请联系 {{ask}}）。请在扣留单上点“退回供应商”。' },
+      waiting_and_held: { message: '{{document}} 剩余的货物都在待检（{{inspections}}）或已扣留（{{holds}}）。请联系 {{ask}}。不合格的货物请在扣留单上点“退回供应商”。' },
       services: { message: '{{document}} 只有服务，服务不能退回。' },
       not_posted: { message: '只有已过账的收货单或发货单才能退货，{{document}} 不是。' },
     },
@@ -160,6 +169,7 @@ export const ORDER_REFUSALS = {
   },
   MORE_THAN_MOVED: {
     message: '第 {{line}} 行：{{item}} 的数量 {{quantity}} 太多。{{original}} 收发了 {{moved}}，其中 {{returned}} 已经退回。',
+    reasons: { then: { message: '第 {{line}} 行：在 {{date}}，{{item}} 的退回数量会超过 {{original}} 收发的数量。请使用更晚的日期。' } },
   },
   RETURNED_TOO_EARLY: { message: '{{original}} 的日期是 {{original_date}}，退货日期不能更早。' },
   SERVICE_NOT_RETURNED: { message: '第 {{line}} 行：{{item}} 是服务，服务不能退回。' },

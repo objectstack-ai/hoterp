@@ -20,6 +20,7 @@ export const erp_item: ObjectTranslationData = {
     decimals: { label: '小数位数', help: '基本单位的数量最多保留几位小数：按件填 0，按千克并精确到克填 3。' },
     batch_tracked: { label: '按批次管理', help: '勾选后，每次入库、出库和盘点都要写明批次。' },
     preferred_supplier: { label: '首选供应商', help: '库存偏低时向它订购。' },
+    tax_rate: { label: '税率', help: '用于客户和供应商没有自己税率的明细行。' },
     may_exceed_percent: { label: '允许超出订单', help: '收货或发货最多可以超出订购数量的百分比。' },
     shelf_life_days: { label: '保质期天数', help: '用于自己生产的批次：生产后多少天到期。' },
     inspect_when_received: { label: '收货时检验', help: '供应商送来的货物要等检验完成后才能使用。' },
@@ -48,14 +49,14 @@ export const erp_item: ObjectTranslationData = {
   _actions: {
     erp_stock_by_warehouse: {
       label: '各仓库库存',
-      description: '列出每个仓库的现有库存、已预留、未预留和已订未到的数量。',
+      description: '列出每个仓库的现有库存、已预留、未预留、已订未到和在产的数量。',
       resultDialog: {
         title: '各仓库库存',
-        description: '按物料的基本单位。可用数量不含待检、已扣留的数量，也不含已过期或已冻结的批次，未预留是可用数量减去已预留。预计数量是可用和待检的数量，加上全部已订的货，减去客户订购的全部货物。',
+        description: '按物料的基本单位。可用数量不含待检、已扣留的数量，也不含已过期或已冻结的批次，未预留是可用数量减去已预留。预计数量是可用和待检的数量，加上全部已订的货和已下达工单还要做的，减去客户订购的全部货物和工单还需要的用料。',
         acknowledge: '关闭',
         fields: { stock: '仓库' },
         columns: {
-          stock: { warehouse: '仓库', on_hand: '现有库存', usable: '可用数量', reserved: '已预留', free: '未预留', on_order: '已订未到', projected: '预计数量', waiting: '待检', held: '已扣留' },
+          stock: { warehouse: '仓库', on_hand: '现有库存', usable: '可用数量', reserved: '已预留', for_work_orders: '其中工单预留', free: '未预留', on_order: '已订未到', being_made: '在产', projected: '预计数量', waiting: '待检', held: '已扣留' },
         },
       },
       refusals: refusalsOf(StockByWarehouse),

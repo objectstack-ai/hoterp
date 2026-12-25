@@ -2,12 +2,14 @@ import type { Role } from '../fixtures/stock-company';
 
 const SALES: Role[] = ['sales'];
 const PURCHASING: Role[] = ['purchasing'];
+/** Makes what is low or missing: the role table of docs/stages/04/design.md. */
+const PRODUCTION: Role[] = ['production'];
 const RESERVES: Role[] = ['sales', 'manager'];
 const DELIVERS: Role[] = ['sales', 'clerk', 'manager'];
 const READS_ORDERS: Role[] = ['sales', 'purchasing', 'clerk', 'manager'];
 /** Free and reserved stock is for the workshop too: the role table of docs/stages/04/design.md. */
 const SEES_FREE: Role[] = [...READS_ORDERS, 'production', 'shopFloor', 'fetchesMaterials'];
-const EVERYBODY: Role[] = ['employee', 'clerk', 'manager', 'masterData', 'seesCosts', 'sales', 'purchasing', 'production', 'shopFloor', 'fetchesMaterials', 'technician', 'maintenanceManager', 'inspector', 'qualityManager'];
+const EVERYBODY: Role[] = ['employee', 'clerk', 'manager', 'masterData', 'seesCosts', 'sales', 'purchasing', 'production', 'shopFloor', 'fetchesMaterials', 'technician', 'maintenanceManager', 'inspector', 'qualityManager', 'accounts', 'accountsManager'];
 const RECEIVES: Role[] = ['purchasing', 'clerk', 'manager'];
 
 /**
@@ -48,8 +50,10 @@ export const PRESSED: Record<string, { on: string; status: 'draft' | 'confirmed'
   erp_reserved_beyond_stock: { on: 'erp_sales_order_line', status: 'confirmed', may: SEES_FREE },
   erp_item_reserved_beyond_stock: { on: 'erp_item', status: 'draft', may: SEES_FREE },
   erp_order_low_stock: { on: 'erp_reorder_level', status: 'draft', may: PURCHASING },
+  erp_make_low_stock: { on: 'erp_reorder_level', status: 'draft', may: PRODUCTION },
   erp_request_low_stock: { on: 'erp_reorder_level', status: 'draft', may: EVERYBODY },
   erp_request_missing: { on: 'erp_sales_order', status: 'confirmed', may: SALES },
+  erp_make_missing: { on: 'erp_sales_order', status: 'confirmed', may: PRODUCTION },
   erp_reject_request: { on: 'erp_purchase_request', status: 'submitted', may: PURCHASING, asks: 'reason' },
   erp_close_request: { on: 'erp_purchase_request', status: 'submitted', may: PURCHASING },
   erp_set_requested_item: { on: 'erp_purchase_request_line', status: 'submitted', may: PURCHASING, asks: 'item' },

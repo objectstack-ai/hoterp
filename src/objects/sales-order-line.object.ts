@@ -1,6 +1,7 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { pricedLineValidations, orderLineGroups, orderQuantities, orderedItem, partyOfLine, priceOfLine, reservedQuantity } from './order-lines.js';
+import { billedBy } from './money.js';
+import { pricedLineValidations, orderLineGroups, orderQuantities, orderedItem, partyOfLine, priceOfLine, taxRateOfLine, reservedQuantity } from './order-lines.js';
 
 export const SalesOrderLine = ObjectSchema.create({
   name: 'erp_sales_order_line',
@@ -11,14 +12,14 @@ export const SalesOrderLine = ObjectSchema.create({
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'name',
-  // A picker shows the first two of a line.
-  highlightFields: ['customer', 'item', 'open_quantity', 'reserved_quantity', 'promised_on', 'warehouse'],
+  // A picker shows the first two after the name, as far as they fit beside it.
+  highlightFields: ['item', 'customer', 'open_quantity', 'reserved_quantity', 'promised_on', 'warehouse'],
   searchableFields: ['search_text'],
-  relatedLists: [{ list: 'erp_purchase_request_line', label: 'Requested for It' }, { list: 'erp_purchase_order_line', label: 'Bought for It' }, { list: 'erp_work_order', label: 'Made for It', columns: ['order_number', 'status', 'quantity', 'open_quantity', 'due_on'] }, '*'],
+  relatedLists: [{ list: 'erp_purchase_request_line', label: 'Requested for It' }, { list: 'erp_purchase_order_line', label: 'Bought for It' }, { list: 'erp_work_order', label: 'Made for It', columns: ['order_number', 'status', 'quantity', 'open_quantity', 'due_on'] }, billedBy('sales', 'Bills'), '*'],
   fieldGroups: orderLineGroups('sales_order', 'customer', ['wanted_on', 'promised_on'], ['reserved_quantity']),
   fields: {
-    // A delivery picks its lines by this.
-    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.sales_order.order_number + ' · ' + string(record.line_number)` },
+    // A delivery picks its lines by this. A picker is narrow and keeps only the name whole, so the item is in it.
+    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.sales_order.order_number + ' · ' + string(record.line_number) + ' · ' + record.item.code` },
     sales_order: {
       type: 'master_detail',
       label: 'Order',
@@ -31,6 +32,7 @@ export const SalesOrderLine = ObjectSchema.create({
     customer: partyOfLine('Customer'),
     ...orderedItem(),
     ...priceOfLine('sales_order', 'Delivered', 'erp_see_sales_prices'),
+    tax_rate: taxRateOfLine('erp_see_sales_prices'),
     wanted_on: { type: 'date', label: 'Wanted On', inlineHelpText: 'When the customer would like it.' },
     promised_on: { type: 'date', label: 'Promised On', inlineHelpText: 'When the customer was told it comes. What becomes free goes to the line promised earliest.' },
     ...orderQuantities('Delivered'),
@@ -41,5 +43,7 @@ export const SalesOrderLine = ObjectSchema.create({
     { fields: ['sales_order', 'line_number'] },
     { fields: ['item', 'warehouse'] }, // what is reserved and open of an item, asked by every posting
     { fields: ['open_quantity', 'promised_on'] }, // To Deliver, and what still waits
+    { fields: ['to_bill_quantity'] },
+    { fields: ['to_credit_quantity'] },
   ],
 });

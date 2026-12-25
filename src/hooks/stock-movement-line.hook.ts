@@ -33,7 +33,7 @@ export const KeepMovementLineWithDraft = defineHook({
   label: 'A line changes only while its movement is a draft',
   object: 'erp_stock_movement_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
-  condition: P`previous == null ? record.base_quantity == null : (record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity && record.machine_date == previous.machine_date)`,
+  condition: P`previous == null ? record.base_quantity == null : (record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity && record.machine_date == previous.machine_date && record.billed_quantity == previous.billed_quantity && record.to_bill_quantity == previous.to_bill_quantity)`,
   runAs: 'system', // the status of the movement is read-only for a person
   refusals: refusals('JUST_POSTED', 'DOCUMENT_BUSY', 'LINE_WITHOUT_DOCUMENT', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'BARCODE_CONTRADICTS', 'COST_NOT_ON_RECEIPT', 'UNIT_NOT_OF_ITEM', 'SERVICE_NOT_IN_STOCK', 'HELD_LINE_STAYS'),
   body: {

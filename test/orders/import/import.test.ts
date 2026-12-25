@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { day, UNITS } from '../../fixtures/stock-company';
 import { openOrderroom } from '../orderroom';
 
-/** Open orders are brought over from spreadsheets, as src/docs/erp_orders_import.md leads, and confirmed many at once. */
+/** Open orders are brought over from spreadsheets, as src/docs/erp_setup_orders.md leads, and confirmed many at once. */
 let room: Awaited<ReturnType<typeof openOrderroom>>;
 beforeAll(async () => {
   room = await openOrderroom();
@@ -23,7 +23,7 @@ const confirmTicked = (side: 'sales' | 'purchase', ids: string[], by: 'sales' | 
   room.pressTicked(`erp_${side}_order`, `erp_confirm_${side}_orders`, ids, by);
 
 it('the templates of the manual page load as they stand', async () => {
-  const page = readFileSync(new URL('../../../src/docs/erp_orders_import.md', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../../../src/docs/erp_setup_orders.md', import.meta.url), 'utf8');
   const [sales, purchases, salesLines, purchaseLines] = [...page.matchAll(/```csv\n([^`]*)```/g)].map(([, csv]) => csv);
   const screw = await room.create('masterData', 'erp_item', { code: 'SCREW-5X50', name: 'Wood Screw', base_unit: UNITS.piece, decimals: 0 });
   await room.create('masterData', 'erp_item_unit', { item: screw.id, unit: UNITS.box, base_units_per_unit: 200 });

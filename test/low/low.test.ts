@@ -187,7 +187,7 @@ describe('Running low', () => {
     const levels = await room.rows('erp_reorder_level');
     expect(levels.filter(({ is_low, suggested_quantity }) => is_low && suggested_quantity === 60)).toHaveLength(401);
     expect(new Set((await room.notices()).map(({ title }) => title)).size).toBe(401);
-  }, 120_000);
+  }, 240_000); // 84 to 108 seconds on GitHub on the platform's next version, and over 120 on a slow machine
 
   it('does not mark a level that a manager changes while it is checked', async () => {
     const level = await room.level('DESK', 'MAIN', 20, 60);
@@ -312,7 +312,7 @@ describe('Running low in a company whose language is Chinese', () => {
     await room.level('OIL', 'MAIN', 0.7, 1.25);
     await room.check();
     expect(await room.notices()).toEqual([
-      { to: email, title: 'Main Warehouse 的 Oil 库存偏低', message: '可用 0.000，预计 0.000，最低库存 0.700。建议订货 1.250，补足到目标库存 1.250。' },
+      { to: email, title: 'Main Warehouse 的 Oil 库存偏低', message: '可用 0.000，预计 0.000，最低库存 0.700。建议补货 1.250，补足到目标库存 1.250。' },
     ]);
 
     const [clerk] = await room.rows('sys_user', { email: 'clerk@example.com' });
@@ -321,7 +321,7 @@ describe('Running low in a company whose language is Chinese', () => {
     await room.level('DESK', 'SHOP', 20, 60);
     await room.check();
     expect((await room.notices()).map(({ message }) => message)).toContain(
-      '可用 0，预计 0，最低库存 20。建议订货 60，补足到目标库存 60。Shop 没有可以接收通知的仓库负责人，所以通知发给了管理员。请为它指定负责人。',
+      '可用 0，预计 0，最低库存 20。建议补货 60，补足到目标库存 60。Shop 没有可以接收通知的仓库负责人，所以通知发给了管理员。请为它指定负责人。',
     );
   });
 });

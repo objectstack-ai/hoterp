@@ -33,8 +33,8 @@ When the first item is set to **Need**, a message names the warehouses whose sto
 ## What Changes for an Item Planned by Need
 
 - Its reorder levels are never low, and show no projected and no suggested quantity. Their **minimum** is what the plan keeps in stock.
-- **Order** and **Request** on **Running Low** and **Reorder Levels**, and **Request What Is Missing** on a sales order, leave it out and say so. The plan would not know of what they
-  ask for, and would ask for it again.
+- **Order**, **Make** and **Request** on **Running Low** and **Reorder Levels**, and **Make What Is Missing** and **Request What Is Missing** on a sales order or a work order, leave it
+  out and say so. The plan would not know of what they ask for, and would ask for it again.
 - To order or make something for one customer, enter the line or the work order by hand and name the sales order line on it. The plan counts it.
 
 Changes count from the next plan on. Press **Calculate** if it should not wait for the night.

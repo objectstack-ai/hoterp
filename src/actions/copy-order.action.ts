@@ -1,4 +1,6 @@
 import { defineAction } from '@objectstack/spec/ui';
+import { COPIED_WITH_ORDER, TAX_ON_ORDERS, taxOnCopy } from '../money/tax-on-orders.js';
+import { COPIED_LINES, COPIED_REFUSALS } from '../outside/ordering.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../posting/drafts.js';
 import { ORDER_BUTTON_REFUSALS, orderButtonBody, type OrderSide } from '../posting/order-buttons.js';
 import { PRICING } from '../posting/pricing.js';
@@ -8,8 +10,8 @@ import { SUPPLIER_CODES } from '../posting/supplier-codes.js';
 
 /** What a copy takes over of the order itself. Its date is today by the default of the field. */
 const HEADER = {
-  erp_sales_order: ['customer', 'customer_order_number', 'customer_address', 'delivery_address', 'currency', 'warehouse', 'reserve_stock', 'note'],
-  erp_purchase_order: ['supplier', 'currency', 'warehouse', 'note'],
+  erp_sales_order: ['customer', 'customer_order_number', 'customer_address', 'delivery_address', 'currency', 'warehouse', 'reserve_stock', 'note', ...COPIED_WITH_ORDER.erp_sales_order],
+  erp_purchase_order: ['supplier', 'currency', 'warehouse', 'note', ...COPIED_WITH_ORDER.erp_purchase_order],
 } as const;
 
 /**
@@ -21,21 +23,22 @@ const HEADER = {
  * for a purchase order what the supplier calls the item today.
  */
 const copy = (side: OrderSide, capability: string) => ({
-  refusals: refusals(...ORDER_BUTTON_REFUSALS),
-  body: orderButtonBody(side, `${ORDER_LINE_QUANTITY}${PRICING}${side.object === 'erp_purchase_order' ? SUPPLIER_CODES : ''}
+  refusals: refusals(...ORDER_BUTTON_REFUSALS, ...(side.object === 'erp_purchase_order' ? COPIED_REFUSALS : [])),
+  body: orderButtonBody(side, `${ORDER_LINE_QUANTITY}${PRICING}${TAX_ON_ORDERS}${side.object === 'erp_purchase_order' ? SUPPLIER_CODES + COPIED_LINES : ''}
 const id = pressedOn('${capability}');
 return ctx.api.transaction(async () => {
   const original = await Order.findOne({ where: { id } });
   if (!original) throw { code: 'DOCUMENT_NOT_FOUND' };
-  const lines = [];
+  const found = [];
   for (let after = 0; ; ) {
     const page = await Line.find({
       where: { ${side.field}: id, quantity: { $gt: 0 }, line_number: { $gt: after } }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 1000,
     });
-    lines.push(...page);
+    found.push(...page);
     if (page.length < 1000) break;
     after = page[page.length - 1].line_number;
   }
+  const { kept: lines, answer } = ${side.object === 'erp_purchase_order' ? 'copiedLines(original, found)' : '{ kept: found, answer: {} }'};
   const items = await byId('erp_item', lines.map((line) => line.item));
   const { ${HEADER[side.object].join(', ')} } = original;
   const made = await Order.insert({ ${HEADER[side.object].join(', ')}, last_line_number: lines.length });
@@ -60,9 +63,12 @@ return ctx.api.transaction(async () => {
   const codes = await supplierCodes(made.supplier, copies.map((line) => line.item));
   for (const line of copies) line.supplier_code = codes.get(line.item) ?? null;` : ''
   }
+  const total = totalOf(copies.map((line) => line.amount), made.currency);
+  // What the text of src/money/ writes to the order as well.
+  const onOrder = {};${taxOnCopy(side)}
   for (const some of inChunks(copies, 100)) await Line.insert(some);
-  await Order.update({ id: made.id, total: totalOf(copies.map((line) => line.amount), made.currency) });
-  return { id: made.id, order_number: made.order_number };
+  await Order.update({ id: made.id, total, ...onOrder });
+  return { id: made.id, order_number: made.order_number, ...answer };
 }, { require: true });
 `),
 });
@@ -93,6 +99,9 @@ export const CopyPurchaseOrder = defineAction({
   requiredPermissions: ['erp_keep_purchase_orders'],
   description: 'Makes a new draft with the same lines and prices, dated today.',
   successMessage: '{{ result.order_number }} is a new draft with the same lines.',
+  outcomeMessages: {
+    without_outside_work: '{{ result.order_number }} is a new draft without the lines for outside work: {{ result.left_out }}. Order Outside Work on the work orders orders that.',
+  },
   onSuccess: { navigate: '/apps/app.objectstack.hoterp/erp_purchase_order/record/${result.id}' },
   ...copy(PURCHASE_ORDER, 'erp_keep_purchase_orders'),
 });

@@ -249,6 +249,9 @@ export interface BillingSide {
   billedFrom: (goods: Goods, date: Day) => Day | undefined;
   /** Whether a bill names the line. */
   names: (goods: Goods) => boolean;
+  /** Rule 53: refuses a tax rate that is inactive. */
+  checkTaxRate: (code: string | null | undefined) => void;
+  isTaxRateActive: (code: string) => boolean;
   /** Rule 85: refuses to confirm a sales order. */
   checkCredit: (order: string) => void;
   /** After every Confirm, when nothing refuses it any more. */
@@ -296,10 +299,13 @@ export interface MakingSide {
   unlink: (isGone: (ref: ForRef) => boolean) => void;
 }
 
+/** The receipt line that brought work done outside, where to and from whom. */
+export interface ReceivedBy { warehouse: string; supplier: string; receipt: string; line: number }
 /** Good and scrapped pieces of work done outside that a line of a receipt brings. */
 export interface ReceivedWork {
   /** The report's own name, after the receipt and its line. */
-  id: string; order: string; operation: number; date: Day; warehouse: string; good: bigint; scrapped: bigint; reason?: string; batch?: string; anyway?: boolean;
+  id: string; order: string; operation: number; date: Day; good: bigint; scrapped: bigint; reason?: string; batch?: string; anyway?: boolean;
+  received: ReceivedBy;
 }
 /** Part 5B: what purchase orders and work orders say to each other about work done outside. An operation is known by its `line`. */
 export interface OutsideSide {
@@ -367,11 +373,13 @@ export interface QualitySide {
   pieces: (order: string, operation: number) => { toInspect: bigint; held: bigint; scrapped: bigint; keptBy: string[] };
   /** The plan under *inspect when made*. */
   whenMade: (product: string) => string | null;
-  /** Makes the inspection of a report's good pieces. */
-  inspectPieces: (pieces: { report: string; order: string; operation: number; item: string; batch: string | null; quantity: bigint; plan: string }) => string;
+  /** Makes the inspection of a report's good pieces. `supplier`: of work done outside. */
+  inspectPieces: (pieces: { report: string; order: string; operation: number; item: string; batch: string | null; quantity: bigint; plan: string; supplier: string | null }) => string;
+  /** Rule 213: what decisions have scrapped of a report's good pieces, and below zero what *Take Back* gave back, each on its day. */
+  scrappedOf: (report: string) => { date: Day; pieces: bigint; isPaid: boolean }[];
   /** The inspections and holds of what a line of a document brought in that are not finished or decided. */
   openFor: (document: string, line: number) => string[];
-  /** How much of what a line of a document brought into stock waits for inspection. */
+  /** Rule 218: how much of what a line of a document brought into stock waits for inspection, of batches that are neither expired nor blocked. */
   waitingFrom: (document: string, line: number) => bigint;
   /** Rule 201: refused unless it is active. */
   checkPlan: (plan: string) => void;
@@ -411,7 +419,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   };
   /** And `bills.ts` here. */
   const billing: BillingSide = {
-    installed: false, billed: () => 0n, toCredit: () => 0n, moreToCredit: () => undefined, billedFrom: () => undefined, names: () => false, checkCredit: () => {}, confirmed: () => {}, onHold: () => false, totalWithTax: () => 0n,
+    installed: false, billed: () => 0n, toCredit: () => 0n, moreToCredit: () => undefined, billedFrom: () => undefined, names: () => false, checkTaxRate: () => {}, isTaxRateActive: () => true, checkCredit: () => {}, confirmed: () => {}, onHold: () => false, totalWithTax: () => 0n,
   };
   const accountsClosings: Day[] = [];
   const accountsClosedThrough = () => accountsClosings.at(-1) ?? '';
@@ -431,7 +439,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   /** And `quality.ts` here. */
   const nothing: QualityStep = { kept: [], inspected: [], done: () => [] };
   const quality: QualitySide = {
-    keepers: () => [], isBlocked: () => false, posting: () => nothing, reversing: () => nothing, whenMade: () => null, inspectPieces: () => '', openFor: () => [], waitingFrom: () => 0n,
+    keepers: () => [], isBlocked: () => false, posting: () => nothing, reversing: () => nothing, whenMade: () => null, inspectPieces: () => '', scrappedOf: () => [], openFor: () => [], waitingFrom: () => 0n,
     pieces: () => ({ toInspect: 0n, held: 0n, scrapped: 0n, keptBy: [] }), checkPlan: (plan) => void known(undefined, `plan ${plan}`),
   };
 
@@ -762,9 +770,10 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     if (original.status === 'draft') refuse(18, `${id} is not posted`);
     if (original.status === 'reversed') refuse(8, `${id} is already reversed`);
     if (original.status === 'reversal') refuse(18, `${id} is itself a reversal`);
-    if (original.lines.some(({ line }) => billing.billed({ movement: id, line }) > 0n)) refuse(59, `${id} is billed: reverse the bill first`);
     // Rule 52 holds a sale to its bills by the day, also to one that has been reversed since. A supplier may bill ahead (rule 70).
-    const billedOn = original.reason === 'sale' ? original.lines.flatMap(({ line }) => billing.billedFrom({ movement: id, line }, date) ?? []).sort()[0] : undefined;
+    const isSale = original.reason === 'sale';
+    if (isSale && original.lines.some(({ line }) => billing.billed({ movement: id, line }) > 0n)) refuse(59, `${id} is billed: reverse the bill first`);
+    const billedOn = isSale ? original.lines.flatMap(({ line }) => billing.billedFrom({ movement: id, line }, date) ?? []).sort()[0] : undefined;
     if (billedOn !== undefined) refuse(59, `${id} was billed on ${billedOn}: it is reversed from the day on which the bill was`, { day: billedOn });
     const changes = mirror(id, original.date, date);
     const step = quality.reversing(id);
@@ -1016,6 +1025,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       if (percent === null || percent % 1000n !== 0n || percent < 0n || percent > 100n * 10n ** BigInt(PLACES)) {
         refuse(35, `Not a percentage from 0 to 100 with at most 2 decimals: ${item.mayExceed}`);
       }
+      billing.checkTaxRate(item.taxRate);
       items.set(item.code, { ...item, units: before?.units ?? new Map() });
       const highest = highestExceed.get(item.code) ?? 0n;
       highestExceed.set(item.code, percent! > highest ? percent! : highest);
@@ -1052,6 +1062,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       allow(by, batches.has(key) ? 'edit a batch' : 'create a batch');
       batches.set(key, { ...batch });
     }),
+    batch: (item: string, number: string): Batch => ({ ...known(batches.get(keyOf(item, number)), `batch ${number} of ${item}`) }),
     saveLevel: ({ item, warehouse, minimum, target }: ReorderLevel, by = ADMINISTRATOR) => answer(() => {
       allow(by, 'write a reorder level');
       const [least, most] = [limitDecimals(minimum, 24, 'The minimum'), limitDecimals(target, 24, 'The target')];
@@ -1195,7 +1206,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     calls,
     /** For `trade.ts`, `bills.ts`, `money.ts`, `making.ts` and `quality.ts`. */
     inside: {
-      now, dayOf, answer, allow, known, limitDecimals, stepOf, itemOf, warehouseOf, batches, levels, movements, counts, ledger, orders, billing, costs, making, planning, outside,
+      now, dayOf, answer, allow, known, limitDecimals, stepOf, items, itemOf, warehouseOf, batches, levels, movements, counts, ledger, orders, billing, costs, making, planning, outside,
       quality, undo, told, canLeave, accountsClosedThrough, checkDate, checkLineCount, checkWarehouse, checkBatchOn, checkUnits, convert, baseOf, write, mirror, markLate,
       markTakenBack, numbered, keepHolds, fillIn, isGood, usable, usableHere, blockedIn, isKeptBack, expected, project, lookAt, parentGroups, warehouseCodes: () => [...warehouses.keys()], keptBy, post,
     },

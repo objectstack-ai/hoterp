@@ -1,3 +1,4 @@
+import { outsideOnReport } from '../outside/receiving.js';
 import { QUANTITIES } from '../posting/quantities.js';
 
 /**
@@ -42,6 +43,7 @@ export const reportAsSaved = `${QUANTITIES}${MADE_PIECES}
         const params = { operation: operation.operation_number + ' ' + operation.name, order: order.order_number };
         throw { code: 'OPERATION_NOT_REPORTED', ...(operation.work_order === order.id ? {} : { reason: 'other_order' }), params };
       }
+${outsideOnReport}
       const product = await ctx.api.object('erp_item').findOne({ where: { id: order.product } });
       checkPieces(product, Number(report.good_quantity || 0), Number(report.scrapped_quantity || 0));
 `;

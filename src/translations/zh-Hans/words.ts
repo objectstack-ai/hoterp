@@ -8,10 +8,14 @@
  * or 工单 work order, 用料 material, 工序 operation, 工作中心 work center, 下达 release, 完工 finish, 领料 issue, 退料 return, 报工 report, 报工单 production
  * report, 开工 start, 合格 good, 报废 scrapped, 欠扣 owed, 生产计划 Production, 车间 Shop Floor, 领料员 Fetches Materials.
  * With requests: 采购申请 purchase request, 申请人 requested by, 提交 submit, 撤回 withdraw, 驳回 reject, 未订 open, 已订 ordered.
+ * With money: 账单 bill, 开账单 to bill, 贷项单 credit, 退账 to credit, 期初 opening, 外部已结 settled outside, 费用类别 category, 收款单 payment received, 付款单 payment
+ * made, 应收款 receivable, 应付款 payable, 未结 open, 核销 match, 冲减 write off, 撤销 undo, 定金 deposit, 付款条件 payment terms, 税率 tax rate, 资金账户 money account,
+ * 本币金额 company amount, 接受差异 accept difference, 信用额度 credit limit, 冻结 on hold, 批准信用 approve credit, 对账单 statement, 财务 Accounts, 财务主管 accounts manager.
  * Of maintenance: 设备 machine and equipment,
  * 维护计划 maintenance plan, 维护工单 maintenance job, 维护 maintenance and 维修 repair, 步骤 step, 备件 part, 领用 taken, 退回 brought back, 停机 standstill,
- * 恢复运行 runs again, 报障 report a fault, 到期日 due on, 逾期 overdue, 技术员 technician, 设备主管 maintenance manager, 维护负责人 maintained by, 外协 outside work,
- * 表计 meter, 表计单位 unit of the meter, 读数 reading, 运行量 run, 累计运行量 run in all, 更换表计 replace meter, 更正读数 correct reading.
+ * 恢复运行 runs again, 报障 report a fault, 到期日 due on, 逾期 overdue, 技术员 technician, 设备主管 maintenance manager, 维护负责人 maintained by.
+ * With outside work of production and of maintenance: 外协 outside work, 发出 send, 已订未收数量 on order, 工件 piece, counted in 件, 在供应商处 at the supplier.
+ * Of meters: 表计 meter, 表计单位 unit of the meter, 读数 reading, 运行量 run, 累计运行量 run in all, 更换表计 replace meter, 更正读数 correct reading.
  * Of planning: 计划 plan, 按补货设置 by level, 按需求 by need, 计划主仓库 main warehouse, 计划地点 planning place, 重新计算 calculate, 计划计算 run, 计划建议 suggestion,
  * 采购建议 to order, 生产建议 to make, 采纳 accept, 计划提醒 message, 已看过 seen, 无法计划 could not be planned, 余量 cover.
  * Of quality: 质量 quality, 检验单 inspection, 检验 inspect, 检验方案 inspection plan, 检验项目 check, 待检 waiting, 待检验 to inspect and open, 合格 OK, 不合格 not OK,
@@ -58,3 +62,12 @@ export const PARTY = {
 /** The message of `atMostFiveDecimals` in src/objects/quantity.ts. */
 export const atMostFiveDecimals = (subject: string) => ({ message: `${subject}最多保留 5 位小数，请修改。` });
 export const atMostTwoDecimals = (subject: string) => ({ message: `${subject}最多保留 2 位小数，请修改。` });
+
+/** What Make What Is Missing answers, on a sales order and on a work order. */
+export const MADE_FOR_LINES = {
+  title: '生产工单草稿',
+  description: '每张工单都写明为哪一行生产，做好后为那一行预留。请在“生产工单”中核对，然后下达。',
+  acknowledge: '关闭',
+  fields: { drafts: '未重复生产：这些草稿已经覆盖其余的货物', bought: '也缺少，但没有使用中的物料清单', planned: '未生产：按需求计划，请查看“生产建议”' },
+  columns: { made: { order: '工单', item: '物料', quantity: '数量' } },
+};
