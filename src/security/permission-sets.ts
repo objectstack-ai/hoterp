@@ -33,6 +33,7 @@ const orders = {
   erp_purchase_receipt: read,
   erp_purchase_receipt_line: read,
   erp_reserved_beyond_notice: read,
+  erp_settings: read,
 };
 const deliveries = { erp_delivery: { ...enter, ...remove }, erp_delivery_line: { ...enter, ...remove } };
 const receipts = { erp_purchase_receipt: { ...enter, ...remove }, erp_purchase_receipt_line: { ...enter, ...remove } };
@@ -168,6 +169,7 @@ export const MasterDataPermissions = definePermissionSet({
     erp_supplier_item: read,
     erp_reorder_level: read,
     erp_stock_balance: read,
+    erp_settings: { allowRead: true, allowEdit: true }, // the one row is there from the start
   },
   systemPermissions: ['erp_see_sales_prices'],
   rowLevelSecurity: deletesAll(
@@ -235,6 +237,7 @@ export const ProductionPermissions = definePermissionSet({
     erp_batch: { allowRead: true, allowCreate: true },
     erp_stock_balance: read,
     erp_stock_ledger: read,
+    erp_settings: read,
     erp_work_center: { ...enter, ...remove },
     erp_bill_of_materials: { ...enter, ...remove },
     erp_bill_of_materials_line: { ...enter, ...remove },

@@ -30,6 +30,7 @@ export { WarehouseViews } from './warehouse.view.js';
 export { BillOfMaterialsLineViews, BillOfMaterialsOperationViews, BillOfMaterialsViews } from './bill-of-materials.view.js';
 export { MaterialIssueLineViews, MaterialIssueViews } from './material-issue.view.js';
 export { ProductionReportCostViews, ProductionReportViews } from './production-report.view.js';
+export { SettingsViews } from './settings.view.js';
 export { WorkCenterViews } from './work-center.view.js';
 export { WorkOrderMaterialViews } from './work-order-material.view.js';
 export { WorkOrderOperationViews } from './work-order-operation.view.js';
