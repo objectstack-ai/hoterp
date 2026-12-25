@@ -63,4 +63,4 @@ order: 5
 - **标签：** 按 A5 纸设计。如果之后处理了一部分，请重新打印：上面写的是剩余数量。全部处理完以后，它显示**已解除扣留**。
 - **质量投诉：** 照片印得很大，每页最多两张，一共最多 20 张。请等所有照片都显示出来再点**打印**。上面没有价格，也没有根本原因和改进措施。数量是最终不合格的数量。
 - 要用电子邮件发送，请在打印时保存为 PDF。
-- 刚开始时，单据上方写的是“Your company, street, postcode and city”。怎样改成自己的公司，见[换上自己公司的抬头](./erp_orders_printing.md#换上自己公司的抬头)。**Inspection Sheet** 和 **Complaint to a Supplier** 用同样的方法修改。
+- 刚开始时，单据上方写的是“Your company, street, postcode and city”。怎样改成自己的公司，见[单据上的公司抬头](./erp_setup_papers.md)。**Inspection Sheet** 和 **Complaint to a Supplier** 用同样的方法修改。

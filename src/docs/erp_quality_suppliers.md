@@ -66,5 +66,5 @@ When goods are held, one person gets a notice, under the bell. It says what is h
 - **Complaint:** the pictures are printed large, at most two on a page and 20 in all. Wait until you see them all before you press **Print**. It has no price, and
   not your notes on cause and changes. The quantity is what was not OK in the end.
 - To send a complaint by e-mail, save it as a PDF when you print.
-- At first, papers are headed *Your company, street, postcode and city*. See [Your Company at the Top](./erp_orders_printing.md#your-company-at-the-top). It is done the same way for
+- At first, papers are headed *Your company, street, postcode and city*. See [Your Company on Printed Papers](./erp_setup_papers.md). It is done the same way for
   **Inspection Sheet** and **Complaint to a Supplier**.
