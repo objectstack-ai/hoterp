@@ -232,7 +232,8 @@ describe('The story of Maple Lane Furniture', () => {
     const [stock, bills] = await saved(room, midnight);
     await expect(stock).toMatchFileSnapshot(SAVED);
     await expect(bills).toMatchFileSnapshot(SAVED_MONEY);
-  }, 300_000);
+    // Before there were bills it took three and a half minutes on a busy CI runner. A third of the time is the job of rule 43, which runs 90 times.
+  }, 600_000);
 });
 
 /** What the app has written, with days and moments counted back from today, codes instead of ids, and ids that are the same each time. */
