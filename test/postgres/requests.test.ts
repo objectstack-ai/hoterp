@@ -68,17 +68,20 @@ describe('Purchase requests with several people at once', () => {
 
   it('EX-02-80 Withdraw and Order at the same moment', async () => {
     const ends = new Set<string>();
-    for (let round = 0; round < 12; round++) {
+    // Whoever wins starts 10 ms later the next time, so the two meet, however long each takes on this machine.
+    let late = 0;
+    for (let round = 0; round < 12 || (ends.size < 2 && round < 40); round++) {
       const item = await newItem();
       const { id, lines } = await room.requested([[item, 10]], askers[0]);
       const [withdrawn, ordered] = await allAtOnce([askers[0], buyers[0]], async (user, i) => {
-        await after(i ? (round % 4) * 10 : Math.floor(round / 4) * 10);
+        await after(Math.max(i ? -late : late, 0));
         return i ? room.order(lines, 'MILL', user) : room.ask('withdraw', id, {}, user);
       });
       expect([withdrawn.ok, ordered.ok].sort()).toEqual([false, true]);
       if (ordered.ok) expect([withdrawn.code, await room.status(id), await askedFor(item)]).toEqual(['REQUEST_IS_ORDERED', 'submitted', [10]]);
       else expect([ordered.code, await room.status(id), await askedFor(item)]).toEqual(['NOTHING_TO_ORDER', 'draft', []]);
       ends.add(ordered.ok ? 'ordered' : 'withdrawn');
+      late += ordered.ok ? -10 : 10;
     }
     expect([...ends].sort()).toEqual(['ordered', 'withdrawn']);
   });
