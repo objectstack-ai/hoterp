@@ -8,7 +8,7 @@ import { refusals } from '../posting/refusals.js';
  * at the front. It is worked out when the button is pressed. A person then decides whose reservation to release.
  */
 const LIST = `
-const places = await beyondStock((await dayWhereTheCompanyIs())(new Date()), where);
+const places = await beyondStock(dayOf(new Date()), where);
 const holding = [];
 for (const some of inChunks(places, 100)) {
   for (let last = ''; ;) {

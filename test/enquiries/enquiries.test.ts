@@ -114,7 +114,7 @@ describe('What the screens show', () => {
     const [balance] = await find('employee', 'erp_stock_balance', {});
     expect(balance).toMatchObject({ name: 'SCREW · Main Warehouse · Screw', item_code: 'SCREW', unit: 'H87' });
     expect((await find('clerk', 'erp_stock_ledger', {}))[0]).toMatchObject({ item_code: 'SCREW', unit: 'H87' });
-    expect((await stockOn()).data.rows).toEqual([{ item: 'Screw', item_code: 'SCREW', warehouse: 'Main Warehouse', unit: 'H87', quantity: 600 }]);
+    expect((await stockOn()).data.rows).toEqual([{ item: 'Screw', item_code: 'SCREW', warehouse: 'Main Warehouse', unit: 'piece', quantity: 600 }]);
   });
 
   it('an employee sees what is on hand, but no ledger, no past stock and no movements', async () => {

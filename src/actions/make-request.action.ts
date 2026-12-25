@@ -13,7 +13,7 @@ import { TICKED, TICKED_ROWS } from './ticked.js';
 
 const REQUEST_LOW = `${TICKED}
 if (!ctx.user || !ticked.length) throw { code: 'DOCUMENT_NOT_FOUND' };
-const today = (await dayWhereTheCompanyIs())(new Date());
+const today = dayOf(new Date());
 
 return ctx.api.transaction(async () => {
   const levels = await lowLevels(ticked, today);

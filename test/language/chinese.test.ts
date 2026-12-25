@@ -124,7 +124,7 @@ describe('What HotERP refuses is said to a Chinese reader in Chinese', () => {
     const receipt = await room.draft({ type: 'receipt', reason: 'found', to: 'MAIN', lines: [{ item: 'DESK', quantity: 1 }] });
     const line = { stock_movement: receipt.id, item: room.idOf('SCREW'), quantity: 1, unit: 'LTR' };
     expect(await inBoth('clerk', '/data/erp_stock_movement_line', line, ['SCREW', 'LTR', 'H87', 'XBX'])).toEqual([
-      '第 2 行：LTR 不是 SCREW 的单位代码。请在“单位”中填写以下代码之一：H87, XBX。如果没有需要的单位，请找基础资料管理员添加。',
+      '第 2 行：LTR 不是 SCREW 的单位。请在“单位”中选择以下单位之一：H87, XBX。如果没有需要的单位，请找基础资料管理员添加。',
     ]);
     expect(await inBoth('clerk', post(receipt.id), { params: {} }, [])).toEqual(['原因为“期初库存”“账外发现”“报废”或“其他”的单据，只有库存主管可以过账。']);
   });

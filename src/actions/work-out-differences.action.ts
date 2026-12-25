@@ -84,7 +84,6 @@ export const WorkOutDifferences = defineAction({
     'BATCH_MISSING',
     'BATCH_NOT_USED',
     'BATCH_OF_ANOTHER_ITEM',
-    'TIME_ZONE_NOT_IN_SETTINGS',
     'NOTHING_COUNTED',
     // Of these it throws STOCK_BUSY only, but the platform asks for every code in the source.
     ...POSTING_REFUSALS,

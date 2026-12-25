@@ -106,7 +106,7 @@ describe('What the overview and the reports of equipment count', () => {
     await room.receive('MAIN', [{ item: 'FILTER', quantity: 1 }], { reason: 'brought_back', ...forJob(first, 'LIFT') });
     await room.draft({ type: 'issue', reason: 'own_use', from: 'MAIN', lines: [{ item: 'BELT', quantity: 9 }], ...forJob(second, 'SAW') });
 
-    const [taken, brought_back] = [[[first.job_number, 'Forklift', 'Filter', 'FILTER', 'H87', 5], [second.job_number, 'Panel Saw', 'Belt', 'BELT', 'H87', 1]], [[first.job_number, 'Forklift', 'Filter', 'FILTER', 'H87', 1]]];
+    const [taken, brought_back] = [[[first.job_number, 'Forklift', 'Filter', 'FILTER', 'piece', 5], [second.job_number, 'Panel Saw', 'Belt', 'BELT', 'piece', 1]], [[first.job_number, 'Forklift', 'Filter', 'FILTER', 'piece', 1]]];
     const reads: Role[] = ['clerk', 'manager', 'technician', 'maintenanceManager'];
     for (const role of Object.keys(PERMISSION_SETS) as Role[]) {
       expect([role, await report(PartsTakenByJob, role)]).toEqual([role, reads.includes(role) ? taken : 403]);
@@ -136,7 +136,7 @@ describe('What the overview and the reports of equipment count', () => {
       expect(lines.map(({ machine_date }) => machine_date ?? null)).toEqual([null]);
     }
 
-    const row = (item: string, code: string, quantity: number) => [job.job_number, 'Forklift', item, code, 'H87', quantity];
+    const row = (item: string, code: string, quantity: number) => [job.job_number, 'Forklift', item, code, 'piece', quantity];
     const taken = (quantity: number) => [row('Belt', 'BELT', quantity), row('Filter', 'FILTER', quantity)];
     for (const [from, to, quantity] of [[-7, -1, 12], [-8, -8, 2], [-39, 0, 30], [-60, 0, 31]] as const)
       expect([from, to, await report(PartsTakenByJob, 'technician', T(from), T(to))]).toEqual([from, to, taken(quantity)]);

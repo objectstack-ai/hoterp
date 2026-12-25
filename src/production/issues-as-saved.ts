@@ -1,4 +1,3 @@
-import { UNIT_WORDS } from '../mappings/units.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import { UNIT_ENTERED } from '../posting/units-entered.js';
 
@@ -50,17 +49,14 @@ export const issueLineAsSaved = `${QUANTITIES}${UNIT_ENTERED}
         if (entered('item') || entered('unit')) {
           // The grid sends what has changed only. When the old unit is the base unit of the new item too, the grid may have filled it in.
           const unit = entered('item') && !ctx.input.unit && line.unit === item.base_unit ? null : line.unit;
-          // The word is as good as the code here: box, xbx.
-          const words = ${JSON.stringify(UNIT_WORDS)};
-          const means = (code) => [String(unit), String(unit).trim().toUpperCase(), words[String(unit).trim().toLowerCase()]].includes(code);
           const otherItem = line.item && line.item !== found.item;
-          if (otherItem || (unit && !means(found.unit))) {
+          if (otherItem || (unit && unit !== found.unit)) {
             const named = line.item && (await Item.findOne({ where: { id: line.item } }));
             if (line.item && !named) return; // the platform refuses a line of an item that does not exist
             const says = { ...params, barcode, item: item.code, unit: found.unit };
             if (named) says.named_item = named.code;
             if (unit) says.named_unit = String(unit);
-            const reason = !named ? 'unit' : !unit ? 'item' : !otherItem && means(item.base_unit) ? 'base_unit' : undefined;
+            const reason = !named ? 'unit' : !unit ? 'item' : !otherItem && unit === item.base_unit ? 'base_unit' : undefined;
             throw { code: 'BARCODE_CONTRADICTS', ...(reason ? { reason } : {}), params: says };
           }
         }

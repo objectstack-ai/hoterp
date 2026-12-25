@@ -7,4 +7,5 @@ export const erp_customer: ObjectTranslationData = {
   description: '购买货物的公司或个人。',
   ...PARTY,
   _views: { default: { label: '启用的客户' }, all: { label: '全部客户' } },
+  _relatedLists: { erp_customer_address: { label: '其他地址' } },
 };

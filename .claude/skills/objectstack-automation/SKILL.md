@@ -25,23 +25,23 @@ metadata:
 2. **Read what exists**: the object's fields and option `value`s, the flows
    bound to it, the stack's functions, queues and connectors.
 3. **Read the type's contract, never recall a key.**
-   [references/_index.md](./references/_index.md) points at each type's Zod
-   source in `node_modules/@objectstack/spec/src/`. A running environment
+   [_index.md](./references/_index.md) points at each type's Zod
+   source. A running environment
    serves the parsed shape (`GET /api/v1/meta/types`): a defaulted key reads
    as required.
 4. **Verify before reporting done.** `os validate`; CEL checks:
-   **objectstack-formula** § Verify your work. Most traps below pass it.
+   **objectstack-formula** § Verify your work.
 
 **Nothing to read yet?** Say so in a line, then still give the whole
 definition as code.
 
 ## Where to go
 
-Open the file for what you are writing before you write it.
+Open the file before you write.
 
-- Flow types, control-flow nodes, triggers (schedule, date sweep, inbound
-  webhook) and `requires` capabilities, an installed package's flow, the rest
-  of each section below: [examples-flows.md](./references/examples-flows.md)
+- Flow types, control-flow nodes, triggers and `requires` capabilities, an
+  installed package's flow, assignment rules, the rest of each section below:
+  [examples-flows.md](./references/examples-flows.md)
 - An approval, a send-back, an escalation, a state machine:
   [state-machines-and-approvals.md](./references/state-machines-and-approvals.md)
   — its state-introspection route is `GET /api/v1/meta/object/:name/state/:field?from=:state`
@@ -83,9 +83,8 @@ A human sign-off is a `type: 'approval'` node.
 | Node | Purpose |
 |:--|:--|
 | `http` | Set `timeoutMs`. `url` and `headers` are served to every member who can read flows: never a credential there, use a declared connector. Retried after a record change: `durable: true` |
-| `notify` | See below |
-| `connector_action` | Dispatch a declared connector's action. `connectorConfig.input` is judged against the action's `inputSchema` only at dispatch |
-| `script` | Call a **registered** function (*Valid-but-silently-wrong* #3) |
+| `connector_action` | Dispatch a declared connector's action |
+| `script` | *Valid-but-silently-wrong* #3 |
 | `screen` | Screen flows only: `config.fields[]`. An upload is `type: 'file'`, a link to a created record `type: 'record_link'`; Next / Submit is never authored |
 
 ### `notify`
@@ -102,8 +101,14 @@ A human sign-off is a `type: 'approval'` node.
   is `{ "emailField": "applicant_email" }` with `channels: 'email'` alone; an
   audience is a selector string (`team:ID`, `owner_of:OBJECT:ID`,
   `org:members`).
-- `title` is inline XOR `template`. `sourceObject` + `sourceId` are a PAIR;
-  with neither and no `actionUrl` the notice links to the trigger record.
+- `title` is inline XOR `template`. With no `sourceObject` + `sourceId` and no
+  `actionUrl` the notice links to the trigger record.
+- `dedupKey` — optional text slot: while the key's notification is kept
+  (90 days by default), one send per key in this organization, flow and step,
+  so a rerun on the same record (a second save, an hourly
+  schedule) needs no "already sent" field. Key on the record's id and what
+  makes a notice new (a date, a status). A repeat skips the step on every
+  channel, with a step warning.
 
 An option label in a notice: `{{ stage | option:opportunity.stage }}` in the mail
 `template` (each recipient's language; refused in inline `title` / `message`) — never `label()` in `templateData`, evaluated once per run, before
@@ -118,10 +123,15 @@ fan-out.
   starts a system flow only as `screen` / `api`, or through a `subflow` node.
 - **Elevation stops at identity assignment**: a `runAs: 'system'` write of
   `sys_user_position`, `sys_user_permission_set`, `sys_invitation` or
-  `sys_member` is refused `PERMISSION_DENIED`. Grant a position or permission
-  set from a `runAs: 'user'` flow: the delegated-administration gate judges it
-  as the user the run acts for (past an approval, the decider) and records
-  them as `granted_by`, or refuses it.
+  `sys_member` is refused `PERMISSION_DENIED`. Grant from a `runAs: 'user'`
+  flow: the delegated-administration gate judges the user it acts for (past
+  an approval, the decider), recorded as `granted_by`. A permission set
+  needs a future `valid_until` and a `reason`.
+- **A guest's write (public form, anonymous door) keeps the `runAs: 'system'`
+  record-change run it fires in that guest's organization**: no decider
+  widens it, and it starts no `runAs: 'system'` child (`subflow`, `map`).
+  Cross organizations from a schedule; past a decision a `runAs: 'user'`
+  child runs as the decider.
 - **A `runAs: 'system'` sweep must pin its organization**, or it reads and
   writes across every tenant.
 - **Who may START a flow: `requiredPermissions: ['…']` on the flow.** Gate an
@@ -129,9 +139,8 @@ fan-out.
 
 ### Filter operands (`config.filter`)
 
-Each operand is a value slot; a whole-string query placeholder (`{today}`)
-passes through verbatim. **An operand that evaluates to `null` refuses the
-node.**
+A whole-string query placeholder (`{today}`) passes through verbatim. **An
+operand that evaluates to `null` refuses the node.**
 
 ## Valid-but-silently-wrong (passes build, fails at runtime)
 
@@ -139,13 +148,13 @@ node.**
    In `assignments.*`, `fields.*`, `inputs.*`, notify `recipients`, `http`
    `body` and every `filter` operand a string is the literal text it spells,
    and a `{…}` token is **refused** (`objectstack validate`:
-   `expression-invalid`), naming its CEL spelling. Compute with
+   `expression-invalid`). Compute with
    `{ dialect: 'cel', source: '…' }`. Text slots (notify `title` / `message`,
    `http` `url`) render `{{ }}` holes.
 2. **`create_record`'s `outputVariable` holds the created RECORD, not its id.**
    ✅ `source: 'newRec.id'`
 3. **`script` nodes call a registered function — nothing else.**
-   `config.function` names one registered in `defineStack({ functions })`: a
+   `config.function` names one in `defineStack({ functions })`: a
    PURE compute step that receives `ctx.input` and **returns** a value:
 
    ```json
@@ -156,8 +165,7 @@ node.**
    ]
    ```
 
-   A later `update_record` persists its `outputVariable`:
-   `fields: { category: { dialect: 'cel', source: 'ai.category' } }`.
+   A later `update_record` persists its `outputVariable`.
 
    A function that writes where the platform cannot see declares it (project
    code, no JSON form):
@@ -167,14 +175,12 @@ node.**
    ```
 
 4. **A `select` is compared and written by its option `value`, never its
-   label.** A label is refused at publish (inline options), else it matches
-   no row or fails the run.
+   label.**
 
 ## Assignment rules
 
 Routing a new record to a queue or a person is a stack `assignmentRules`
-entry, ⛔ never a hook that picks an owner, nor a counter field
-([the rest](./references/examples-flows.md#assignment-rules)):
+entry, ⛔ never a hook that picks an owner, nor a counter field:
 
 `defineAssignmentRule({ name: 'crm_case_intake', object: 'crm_case', entries: [{ name: 'rest', assignTo: { type: 'queue', value: 'crm_support_intake' }, strategy: 'round_robin' }] })`
 
@@ -185,6 +191,4 @@ An approval for the same people is an `approval` node with
 
 A vendor system reachable over HTTP is a `connectors:` entry inside the app
 (`provider: 'openapi' | 'mcp' | 'rest'`, a packaged spec,
-`auth.credentialRef`), dispatched by `connector_action`. Never a plugin.
-Recipes, credential hand-off, loader limits, platform-code cases:
-`references/integration-recipes.md`.
+`auth.credentialRef`). Never a plugin.
