@@ -136,7 +136,7 @@ describe('What the overview and the reports of equipment count', () => {
       expect(lines.map(({ machine_date }) => machine_date ?? null)).toEqual([null]);
     }
 
-    const row = (item: string, code: string, quantity: number) => [job.job_number, 'Forklift', item, code, 'H87', quantity];
+    const row = (item: string, code: string, quantity: number) => [job.job_number, 'Forklift', item, code, 'piece', quantity];
     const taken = (quantity: number) => [row('Belt', 'BELT', quantity), row('Filter', 'FILTER', quantity)];
     for (const [from, to, quantity] of [[-7, -1, 12], [-8, -8, 2], [-39, 0, 30], [-60, 0, 31]] as const)
       expect([from, to, await report(PartsTakenByJob, 'technician', T(from), T(to))]).toEqual([from, to, taken(quantity)]);
