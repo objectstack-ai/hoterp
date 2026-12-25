@@ -376,7 +376,11 @@ const proposeCredits = async (ids, bill) => {
         price: priceInUnit(Number(of.line.price), holds, said.base_units_per_unit), discount: Number(of.line.discount ?? 0),
       } });
     }
-    if (rest === row.quantity) row.why = 'nothing_open';
+    if (rest === row.quantity) {
+      // Goods are to credit, but not on these bills: other drafts hold all that is left there, or nothing is.
+      row.drafts = [...new Set(ofBills.filter(({ line }) => line.order_line === row.line.id).flatMap(({ line }) => heldOfBills.get(line.id)?.drafts ?? []))];
+      row.why = row.drafts.length ? 'drafts' : 'nothing_open';
+    }
   }
   const below = await rowsNaming(BILL.object + '_line', BILL.field, goes.map(({ of }) => of.bill.id), ['amount', BILL.field]);
   const deductions = below.filter(({ amount }) => Number(amount) < 0).map((line) => bills.get(line[BILL.field]).bill_number);

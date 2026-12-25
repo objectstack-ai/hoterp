@@ -196,6 +196,26 @@ describe('Credits to customers, refused and allowed', () => {
       await refused(other, /At most 0 can be credited/);
     });
 
+    it('takes from the bill it is pressed on, and names the draft that holds all of that bill', async () => {
+      const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 10, price: 180 }] });
+      const [line] = order.lines;
+      const delivery = await office.delivered(line, 10);
+      const older = await office.posted(await office.draftSalesBill({ lines: [{ order_line: line, quantity: 6 }] }));
+      const newer = await office.billed(order);
+      await office.back(delivery, 8);
+      const quantities = async (credit: { id: string }) => (await office.billLines(credit)).map(({ base_quantity }) => Number(base_quantity));
+
+      const [first] = await office.made(office.creditBill(newer));
+      expect(await quantities(first)).toEqual([4]);
+      // 4 more are to credit, but not on this bill.
+      const again = await office.creditBill(newer);
+      expect(again).toMatchObject({ status: 409, code: 'NOTHING_TO_CREDIT' });
+      expect(again.message).toContain(`Already on these drafts: ${await numberOf(first)}`);
+      const [second] = await office.made(office.credit(order));
+      expect(await quantities(second)).toEqual([4]);
+      expect((await office.billLines(second))[0].credited_line).toBe((await office.billLines(older))[0].id);
+    });
+
     it('makes one draft for each customer and currency, and names the orders it passed over', async () => {
       await office.exchange('EUR', 0.9, day(-9));
       const [one, south, euro, open] = [await office.sold(3), await soldTo({ with: 'SOUTH' }), await soldTo({ currency: 'EUR' }), await office.sold(3)];
