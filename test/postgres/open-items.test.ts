@@ -49,9 +49,12 @@ describe('Open items that many people settle at the same moment, on PostgreSQL',
 
   it('Match, Undo, Write Off, Post and Reverse beside each other: nobody blocks anybody, and every item is what its entries say', async () => {
     const [bills, payments] = [await inParallel(times(12), (i) => desk.owes({ amount: 100 + i, due: day(i) })), await inParallel(times(12), (i) => desk.paid({ amount: 90 + 3 * i }))];
-    const open = [...bills, ...payments.map(({ id }) => id)];
     const REFUSED = ['NOT_MATCHED', 'NOT_UNDONE', 'NOT_WRITTEN_OFF', 'PAYMENT_NOT_POSTED', 'ALREADY_REVERSED'];
     for (let round = 0; round < 20; round++) {
+      // Every round brings a bill and a payment in place of the oldest. Without them all is settled or reversed in the end, and nobody has anything to do.
+      const place = round % 12;
+      if (round) [bills[place], payments[place]] = [await desk.owes({ amount: 100 + round, due: day(round) }), await desk.paid({ amount: 90 + 3 * round })];
+      const open = [...bills, ...payments.map(({ id }) => id)];
       const some = (from: number, count: number) => times(count).map((i) => open[(from * 7 + round * 5 + i * 11) % open.length]);
       const entries = (await office.rows('erp_receivable_entry')).filter(({ kind, reverses }) => kind === 'matched' && !reverses);
       const drafts = await inParallel(times(6), (i) => desk.draftPayment({ amount: 5, lines: [{ for: bills[(round + i) % bills.length], amount: 5 }] }));
@@ -60,8 +63,8 @@ describe('Open items that many people settle at the same moment, on PostgreSQL',
         ...(entries.length ? times(10).map((i) => () => desk.undo(entries[(i * 13 + round) % entries.length].id, people[12 + i])) : []),
         ...drafts.map(({ id }, i) => () => desk.postPayment(id, people[22 + i])),
         ...times(2).map((i) => () => desk.writeOff(some(i + 20, 2), 'bank_charge', people[28 + i])),
-        ...(round < 12 ? [() => desk.reversePayment(payments[round].id)] : []),
-        ...(round < 12 && round % 2 ? [() => office.press('erp_sales_bill', 'erp_reverse_sales_bill', bills[round], 'accountsManager')] : []),
+        () => desk.reversePayment(payments[(round + 5) % 12].id),
+        ...(round % 2 ? [() => office.press('erp_sales_bill', 'erp_reverse_sales_bill', bills[(round + 5) % 12], 'accountsManager')] : []),
       ];
       const answers = await Promise.all(work.map((press) => press()));
       const other = answers.filter(({ ok, code }) => !ok && !REFUSED.includes(code!));
