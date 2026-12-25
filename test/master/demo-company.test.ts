@@ -22,7 +22,9 @@ it('Maple Lane Furniture has its items, units and partners, and the rules accept
 });
 
 it('is loaded by the development server only', () => {
-  expect(config.data!.map(({ object, env }) => [object, env])).toEqual(config.data!.map(({ object }) => [object, ['dev']]));
+  // The one row of the settings is on every installation: test/roles/settings.test.ts.
+  const demo = config.data!.filter(({ object }) => object !== 'erp_settings');
+  expect(demo.map(({ object, env }) => [object, env])).toEqual(demo.map(({ object }) => [object, ['dev']]));
 });
 
 it('counts its shop: the lines are numbered, and those with a quantity have their moment', async () => {
