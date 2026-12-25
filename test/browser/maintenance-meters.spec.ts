@@ -48,13 +48,11 @@ for (const [screen, use] of [['desktop', {}], ['phone', phone]] as const)
       await openAs(page, room.app, room.users.maintenanceManager, `${MACHINE}/record/${van.id}`);
       await expect(page.getByRole('button', { name: 'Enter Reading' })).toHaveCount(0); // it has no meter yet
       await goTo(page, `${MACHINE}/record/${van.id}/edit`);
-      // A box for the code and not the picker of units: PLATFORM-GAP in src/objects/equipment.object.ts.
-      const unit = page.getByRole('textbox', { name: /^Unit of the Meter/ });
-      await unit.fill('km');
-      await page.getByRole('button', { name: /^(Update|Save)/ }).last().click();
-      await expect(page.getByText(/KMT|unit/i).first()).toBeVisible();
-      await shot(page, 'unit-refused');
-      await unit.fill('KMT');
+      const unit = page.getByRole('combobox', { name: /^Unit of the Meter/ });
+      await unit.click();
+      await page.keyboard.type('kilometre');
+      await page.getByRole('option', { name: /^kilometre\b/ }).first().click();
+      await expect(unit).toContainText('kilometre');
       await shot(page, 'unit');
       await page.getByRole('button', { name: /^(Update|Save)/ }).last().click();
       await expect.poll(async () => (await row(MACHINE, van.id)).meter_unit).toBe('KMT');
