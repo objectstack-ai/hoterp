@@ -48,8 +48,9 @@ the design says who is right, and where the design is silent, the question goes 
 | `calendar.ts` | days, weeks, months and years counted on, and the clock of a time zone |
 
 `examples.test.ts`, `examples-02.test.ts` and `examples-04.test.ts` hold the model to the worked examples of the stages,
-`rules.test.ts`, `rules-02.test.ts` and `rules-04.test.ts` to points of the rules that no example reaches. `bench.ts` and
-`making-bench.ts` are what the tests of a stage share. Of stage 4 the examples that name no part are here,
+`rules.test.ts`, `rules-02.test.ts` and `rules-04.test.ts` to points of the rules that no example reaches.
+`examples-02-acceptance.test.ts` has the examples that came from the acceptance of sales and purchasing (EX-02-123 to 134).
+`bench.ts` and `making-bench.ts` are what the tests of a stage share. Of stage 4 the examples that name no part are here,
 and those of part 4B in `examples-04-orders.test.ts`, with `rules-04-orders.test.ts` about reserving and `rules-04-missing.test.ts` about what is
 missing. The examples of
 stage 2 about screens, notices, imports, paper and speed are not here; `requests.test.ts` has those about requests, and points of their rules. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `examples-03-answers.test.ts` and
@@ -149,7 +150,9 @@ Without them the model answers as before. `story({ …, trade: true, money: true
 payments, matches, write-offs, credit limits, closings of the accounts and exports, on both sides; `money` takes switches too
 (`MONEY_KINDS`), and the switches in `kinds` hold for these steps as well. `MoneyStep` lists the steps.
 
-`money-holds.ts` looks at `MoneyBooks`, which `moneyBooksOf(model)` fills in from the model and a test of the app from its database:
+`money-holds.ts` looks at `MoneyBooks`, which `moneyBooksOf(model)` fills in from the model and a test of the app from its database.
+Give `reference` and `company` of every bill: where they are left out, nothing is said of a number that an *opening* document has twice, or of a
+reversal that is worth something else in company currency.
 
 ```ts
 expect(brokenMoney(books)).toEqual([]);                          // after every step
@@ -163,6 +166,10 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
 - The drafts of Bill and Credit are known as `<as>-1`, `<as>-2` and so on: match them with the app's by party and currency.
 - A draft of *Credit* is in the unit of the line of the bill where the quantity comes out there, as rule 36 has it for an order line, else in
   the base unit.
+- A quantity that does not come out in the decimals of the item is refused when the draft is saved (rule 51), on goods lines and on credits. On
+  every other document only Post refuses it. A story does it now and then.
+- `settleOutside(side, what, as)` is *Settled Outside* on ticked orders, `printReceipt(payment)` answers whether a receipt can be printed, and
+  `exchangeRates()` gives the rates as they stand.
 - **Matches and write-offs** are numbered from 1 in the order the model writes them, and `undo` takes that number. Find the app's by their
   items and amount.
 - `price`, `discount` and `taxRate` of a sales line that has an order are the order's and cannot be given. Elsewhere, leave them out to
@@ -331,6 +338,7 @@ expect(brokenInMaking(makingBooks)).toEqual([]);          // the reports of rece
   supplier's name and `somethingToSend`, which is yes for materials too; `lists()` the four lists.
 - *Issue* answers `send`, the numbers of the operations whose materials it leaves to *Send*, and *Copy* `leftOutLines`, how many lines
   for outside work it left out. `sentTo` of an issue has the texts for the shipping note: supplier, address and numbers of the orders.
+  A supplier has one address in the model: give it the one that rule 274 chooses, the delivery address or else the billing address.
 - `model.costs.outside`: `received(order, line, day)` are the rows of `erp_outside_cost` added up through a day, `cost(order, day)` what a
   work order has cost, `withoutPrice(order)` the receipts that have no cost yet, `expected(order)` the amounts of rule 130,
   `worth(report, day)` and `rows(order)` what its pieces are worth, and `notBilled(day)`, `billedAhead(day)` (*outside work billed, not

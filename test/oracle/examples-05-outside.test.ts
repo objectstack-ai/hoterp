@@ -511,7 +511,7 @@ describe('ordering, sending, receiving', () => {
 
   it('EX-05-100 a service that is named', () => {
     const coatingItem = model.item('COATING');
-    for (const patch of [{ unit: 'kilogram' }, { decimals: 2 }, { kind: 'stock' }] as const) expect(model.saveItem({ ...coatingItem, ...patch })).toMatchObject({ ok: false });
+    for (const patch of [{ unit: 'kilogram' }, { decimals: 2 }, { kind: 'stock' }] as const) expect(model.saveItem({ ...coatingItem, ...patch })).toEqual(refusedBy(50));
     expect(model.saveItem({ code: 'POLISHING', unit: 'piece', decimals: 0, kind: 'service' })).toEqual(OK);
     const steps = FRAME_STEPS.map((one) => (one.number === COAT ? { ...one, service: 'POLISHING' } : one));
     expect(model.making.saveBill({ id: 'FRAME 2', item: 'FRAME', makes: 1, lines: FRAME_LINES, operations: steps })).toEqual(OK);

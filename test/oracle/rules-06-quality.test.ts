@@ -195,18 +195,6 @@ describe('nobody gets them, rules 204 and 42', () => {
     expect(now('DESK')).toEqual(['10', '0', '3', '7']);
   });
 
-  it('a return of held goods releases no reservation, one of usable goods does', () => {
-    sold('A', [['PANEL', 6]]);
-    bought('P', [['PANEL', 10, { for: { order: 'A', line: 1 } }]], MILL);
-    const hold = reject(ok(receive([['P', 1, 10]], { ...MILL, id: 'R' })).inspections![0], 4);
-    expect(reserved('A')).toEqual(['6']);
-    const { made } = ok(decide(hold, 'Return to Supplier'));
-    expect(model.postDocument(made![0])).toEqual(OK);
-    expect(reserved('A')).toEqual(['6']);
-    expect(sendBack('R', [[1, 2]])).toEqual(OK);
-    expect(reserved('A')).toEqual(['4']);
-  });
-
   it('the refusal names what stands in the way in that warehouse and batch', () => {
     LOT('L1');
     LOT('L2');
@@ -651,12 +639,13 @@ describe('a line that names a hold, rules 214 and 216', () => {
     expect(undoMovement('C')).toMatchObject({ rule: 216, tookFromHold: scrapped });
   });
 
-  it('a reversal reserves nothing while the goods are held, one of usable goods does', () => {
+  it('neither a return of held goods nor its reversal changes a reservation, those of usable goods do', () => {
     sold('A', [['PANEL', 10]]);
     bought('P', [['PANEL', 10, { for: { order: 'A', line: 1 } }]], MILL);
     const hold = reject(ok(receive([['P', 1, 10]], { ...MILL, id: 'R' })).inspections![0], 4);
     const { made: [draft] = [] } = ok(decide(hold, 'Return to Supplier'));
     ok(model.postDocument(draft));
+    expect(reserved('A')).toEqual(['6']);
     expect(sendBack('R', [[1, 3]], { id: 'B' })).toEqual(OK);
     expect(reserved('A')).toEqual(['3']);
     expect(takeBack(draft)).toEqual(OK);

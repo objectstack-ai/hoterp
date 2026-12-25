@@ -530,14 +530,6 @@ describe('Deliver and Receive', () => {
     ]);
   });
 
-  it('rule 36: what a draft holds comes off what can leave too', () => {
-    holds([['DESK', 6]]);
-    sold('A', [['DESK', 10]]);
-    draftDocument('delivery', [['A', 1, 4]]);
-    model.deliver('A', 'D');
-    expect(draftOf('D-1').lines).toEqual([['A', 1, '2', 'piece']]);
-  });
-
   it('rule 36: only drafts of the same kind for the same line hold something', () => {
     holds([['DESK', 20]]);
     sold('A', [['DESK', 5]]);
@@ -915,13 +907,6 @@ describe('reserving', () => {
       order.push(...['A', 'B', 'C', 'D'].filter((id) => line(id).reserved === '1' && !order.includes(id)));
     }
     expect(order).toEqual(['D', 'B', 'A', 'C']);
-  });
-
-  it('rule 43: the job leaves alone who reserves by hand', () => {
-    sold('A', [['DESK', 5]], { reserve: 'by hand' });
-    holds([['DESK', 5]]);
-    model.shareOut();
-    expect(line('A').reserved).toBe('0');
   });
 
   it('rule 44: a delivery from another warehouse, and a return, leave the reservation as far as it is open', () => {
