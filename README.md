@@ -132,11 +132,11 @@ docker compose up -d      # http://localhost:8080/_console/
 Then, before anything is posted:
 
 1. **Register at once.** Whoever registers first owns the installation, but holds no HotERP position yet.
-2. **Give yourself the positions.** Press **All apps** on the start page and open **Setup**. Under **Access & Sharing › Position
-   Holders** pick **HotERP Administrator**, press **Add holder**, tick your name and press **Confirm**.
+2. **Give yourself the positions.** Press **All apps** on the start page and open **Setup**. Under **Access & Sharing ›
+   Positions** open **HotERP Administrator**, choose the tab **Members**, press **Add members**, tick your name and press **Add**.
 3. **Bring in your colleagues.** Under **Users & Organization › Users** press **Create User** for each of them. Leave
-   the password empty: HotERP then makes one and shows it once. Then give them their positions, such as *Stock Clerk*, under **Position
-   Holders** as above.
+   the password empty: HotERP then makes one and shows it once. Then give them their positions, such as *Stock Clerk*, under **Positions**
+   as above.
 4. **Set the time zone** of your company in **Setup**, under **Company Settings › Language & Region**. While the environment
    variable `OS_LOCALIZATION_TIMEZONE` is set on the server, it is used instead, and that page does not let you choose a zone.
 5. **Bring your stock.** [Leaving Your Spreadsheet](src/docs/erp_stock_start.md) leads you from your lists to the first ordinary day.
@@ -167,8 +167,8 @@ claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the
 | Equipment and maintenance | main part built, can be tried |
 
 The [roadmap](docs/ROADMAP.md) says what each stage contains and when it counts as done. General ledger, tax and payroll are left out
-on purpose: they stay in the software you already use for them, and HotERP will export to it. The screens are in
-English and Simplified Chinese, the demo company in English, and the manual in English and, for its first pages, Simplified Chinese.
+on purpose: they stay in the software you already use for them, and HotERP will export to it. The screens and
+the manual are in English and Simplified Chinese, the demo company in English.
 
 ## Change it
 
