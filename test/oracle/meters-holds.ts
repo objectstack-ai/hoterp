@@ -1,5 +1,5 @@
 /** What must hold of readings and of what is due by them, for `maintenance-holds.ts`, which says when each is looked at. */
-import { dayAt, numberOf } from './calendar';
+import { addDays, dayAt, numberOf } from './calendar';
 import { formatDecimal, parseDecimal, PLACES } from './decimal';
 import type { Job, Reading } from './maintenance';
 import { lastThatCounts, list, type Named, type WorkshopBooks } from './maintenance-holds';
@@ -9,8 +9,8 @@ import type { Day } from './stock';
 export interface MeterBooks extends WorkshopBooks {
   equipment: (WorkshopBooks['equipment'][number] & { meter: string | null; value: string | null; run: string | null; readOn: Day | null })[];
   plans: (WorkshopBooks['plans'][number] & { run: string | null; firstDueAt: string | null; runBefore: string | null; nextDueAt: string | null })[];
-  /** `cancelledAtRun`: the machine's run when Cancel was pressed. `reading`: *reading at the end*. */
-  jobs: (WorkshopBooks['jobs'][number] & Pick<Job, 'dueAt' | 'cancelledAtRun' | 'reading'>)[];
+  /** `skippedAt`: the run from which a job that was cancelled when due counts. `reading`: *reading at the end*. */
+  jobs: (WorkshopBooks['jobs'][number] & Pick<Job, 'dueAt' | 'skippedOn' | 'skippedAt' | 'reading'>)[];
   /** `entered` counts up in the order of entry. */
   readings: (Omit<Reading, 'id' | 'by'> & { id: Named; entered: number })[];
 }
@@ -70,6 +70,7 @@ export function amissByMeter(books: MeterBooks): string[] {
     say(same(job.reading, own[0]?.value ?? null), `rule 154: ${job.id} says ${job.reading}, and its reading ${own[0]?.value}`);
     say(own.every(({ equipment, day }) => job.status === 'done' && equipment === job.equipment && day === job.doneOn), `rule 164: the reading of ${job.id} is not of its machine and of the day it was done`);
     say(job.plan !== null || job.dueAt === null, `${job.id} has no plan and is due at ${job.dueAt}`);
+    say(job.skippedAt === null || job.skippedOn !== null, `rule 157: ${job.id} skipped at ${job.skippedAt} and on no day`);
   }
 
   for (const { id, equipment, every, countedFrom, run, firstDueAt, runBefore, nextDueAt } of books.plans) {
@@ -82,7 +83,7 @@ export function amissByMeter(books: MeterBooks): string[] {
     say(countedFrom === 'when it was done', `rule 155: ${id} goes by a run and has fixed dates`);
     say(size(run) > 0n && size(runBefore ?? '0') < size(run), `rule 155: ${id} is made ${runBefore} before, every ${run}`);
     const last = lastThatCounts(books, id) as MeterBooks['jobs'][number] | undefined;
-    const from = last && (last.status === 'done' ? (written.get(last.id)?.[0].run ?? null) : highest(last.cancelledAtRun, last.dueAt));
+    const from = last && (last.status === 'done' ? (written.get(last.id)?.[0].run ?? null) : last.skippedAt);
     const wrong = `rule 156: ${id} is next due at ${nextDueAt}, after ${last?.id}`;
     if (from == null && last?.status === 'done') {
       // The newest reading at the moment at which it was worked out: which one that was is not to be seen any more.
@@ -138,7 +139,7 @@ export function rewrittenByMeter(before: MeterBooks, after: MeterBooks): string[
     const canMove = changed.size > 0 && was.plan !== null && (was.status === 'open' || was.status === 'in progress');
     const moved = canMove ? (changed.get(lastThatCounts(before, was.plan!)?.id ?? '') ?? 0n) : 0n;
     say(same(job.dueAt, was.dueAt === null ? null : formatDecimal(size(was.dueAt) + moved)), `rule 161: ${was.id} was due at ${was.dueAt} and is due at ${job.dueAt}`);
-    say(was.status !== 'cancelled' || job.status !== 'cancelled' || same(job.cancelledAtRun, was.cancelledAtRun), `${was.id} was cancelled at ${was.cancelledAtRun}, and now at ${job.cancelledAtRun}`);
+    say(was.status !== 'cancelled' || job.status !== 'cancelled' || same(job.skippedAt, was.skippedAt), `rule 157: ${was.id} skipped at ${was.skippedAt}, and now at ${job.skippedAt}`);
   }
 
   const stays = (was: MeterBooks['plans'][number], why: string) => {
@@ -146,14 +147,32 @@ export function rewrittenByMeter(before: MeterBooks, after: MeterBooks): string[
     say(!plan || (plan.nextDue === was.nextDue && same(plan.nextDueAt, was.nextDueAt)), `${why} moved ${was.id} from ${was.nextDue}, ${was.nextDueAt} to ${plan?.nextDue}, ${plan?.nextDueAt}`);
   };
   // Rule 157: a job that is cancelled before it is due skips nothing.
-  for (const { id, status, plan } of before.jobs) {
+  for (const { id, status, plan: planId, due, dueAt, equipment } of before.jobs) {
     const job = jobs.get(id);
-    if (status !== 'cancelled' && job?.status === 'cancelled' && job.cancelledWhenDue === false) stays(before.plans.find((one) => one.id === plan)!, `rule 157: ${id}, not due and cancelled,`);
+    if (status === 'cancelled' || job?.status !== 'cancelled' || planId === null) continue;
+    const plan = before.plans.find((one) => one.id === planId)!;
+    const today = dayAt(after.now, after.timeZone);
+    const run = runOf(before, equipment);
+    const isByDate = plan.nextDue !== null && today >= addDays(plan.nextDue, -plan.daysBefore);
+    const isByRun = isDueByRun(before, planId);
+    say(job.cancelledWhenDue === (isByDate || isByRun), `rule 157: ${id} was ${job.cancelledWhenDue ? '' : 'not '}due when it was cancelled`);
+    if (!job.cancelledWhenDue) {
+      stays(plan, `rule 157: ${id}, not due and cancelled,`);
+      continue;
+    }
+    // What was reached counts as due, by the job or by the plan, whichever is earlier. What was not reached starts again from now.
+    const day = isByDate ? [due, plan.nextDue].filter((one) => one !== null).sort()[0]! : today;
+    const at = isByRun ? [dueAt, plan.nextDueAt].filter((one) => one !== null).sort((a, b) => Number(size(a) - size(b)))[0] : null;
+    const skipped = [day > today ? day : today, highest(at, run)];
+    say(job.skippedOn === skipped[0] && same(job.skippedAt, skipped[1]), `rule 157: ${id} skipped on ${job.skippedOn} and at ${job.skippedAt}, and not on ${skipped[0]} and at ${skipped[1]}`);
   }
-  // Rule 154: only readings that no job wrote have come or gone, so no plan has moved.
-  const moved = [...before.readings.filter(({ id }) => !now.has(id)), ...after.readings.filter(({ id }) => !were.has(id))];
-  if (moved.length > 0 && moved.every(({ job }) => job === null)) {
-    for (const was of before.plans) stays(was, 'rule 154: a reading that no job wrote');
+  // Rules 154 and 161: a plan moves with its times and runs, with its jobs and with a corrected reading, and with nothing else.
+  const timing = ({ every, unit, countedFrom, firstDue, run, firstDueAt }: MeterBooks['plans'][number]) =>
+    JSON.stringify([every, unit, countedFrom, firstDue, ...[run, firstDueAt].map((one) => one && formatDecimal(size(one)))]);
+  for (const was of before.plans) {
+    const plan = after.plans.find(({ id }) => id === was.id);
+    const itsJobsStay = before.jobs.every((job) => job.plan !== was.id || job.status === jobs.get(job.id)?.status);
+    if (plan && timing(plan) === timing(was) && itsJobsStay && changed.size === 0) stays(was, 'rules 154 and 161: something else than its times, runs and jobs');
   }
   return found;
 }
