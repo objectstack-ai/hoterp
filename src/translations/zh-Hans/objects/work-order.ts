@@ -5,6 +5,7 @@ import {
 } from '../../../actions/index.js';
 import { finishOutcomes } from '../../../actions/work-orders.action.js';
 import { BASE_UNIT, forMaterial, LAST_LINE, MAY_MAKE_MORE, namesOneOfThem, NOTE, TODAY } from '../making-words.js';
+import { RESERVE_DAYS_AHEAD } from '../order-words.js';
 import { refusalsOf } from '../refusals.js';
 import { atMostFiveDecimals, MADE_FOR_LINES } from '../words.js';
 
@@ -32,9 +33,11 @@ export const erp_work_order: ObjectTranslationData = {
     may_exceed_percent: { ...MAY_MAKE_MORE, help: '合格数量最多可以超出工单数量的百分比。新建工单时留空，就采用物料清单的百分比。' },
     material_warehouse: { label: '用料仓库', help: '用料没有另选仓库时，从这里领取。已有的用料保持原来的仓库。' },
     product_warehouse: { label: '成品仓库', help: '最后一道工序的合格品入到这个仓库。' },
+    reserve_days_ahead: RESERVE_DAYS_AHEAD,
+    reserves_from: { label: '开始预留用料日期', help: '计划日期还远，从这一天起才为工单预留用料。留空表示已经可以预留。' },
     reserve_stock: {
       label: '预留用料',
-      help: '选“下达时”，工单立即预留未被预留的用料，其余的到货后再预留。选“手动”，有人按“预留”之前什么都不预留。',
+      help: '选“下达时”，工单立即预留未被预留的用料，其余的轮到时再预留。选“手动”，有人按“预留”之前什么都不预留。',
       options: { when_released: '下达时', by_hand: '手动' },
     },
     sales_order_line: { label: '对应销售订单行', help: '为哪个销售订单行生产。生产出来的产品会为它预留。' },
@@ -60,6 +63,11 @@ export const erp_work_order: ObjectTranslationData = {
         short: '{{ record.order_number }} 已下达。库存还缺：{{ result.missing }}。',
         reserved: '{{ record.order_number }} 已下达。以下数量有库存，但已为其他订单预留：{{ result.reserved }}。',
         short_reserved: '{{ record.order_number }} 已下达。库存还缺：{{ result.missing }}。以下数量有库存，但已为其他订单预留：{{ result.reserved }}。',
+        later: '{{ record.order_number }} 已下达。计划日期还远，从 {{ result.from }} 起才为它预留用料。',
+        short_later: '{{ record.order_number }} 已下达。库存还缺：{{ result.missing }}。计划日期还远，从 {{ result.from }} 起才为它预留用料。',
+        reserved_later: '{{ record.order_number }} 已下达。以下数量有库存，但已为其他订单预留：{{ result.reserved }}。计划日期还远，从 {{ result.from }} 起才为它预留用料。',
+        short_reserved_later:
+          '{{ record.order_number }} 已下达。库存还缺：{{ result.missing }}。以下数量有库存，但已为其他订单预留：{{ result.reserved }}。计划日期还远，从 {{ result.from }} 起才为它预留用料。',
         no_materials: '{{ record.order_number }} 已下达。它没有用料，所以不会为它扣减库存。',
       },
       texts: { operation: { message: '生产' } },
@@ -73,7 +81,7 @@ export const erp_work_order: ObjectTranslationData = {
     },
     erp_reserve_materials: {
       label: '预留',
-      description: '为这张工单还需要的用料预留未被预留的库存，以后到货时也会继续预留。',
+      description: '为这张工单还需要的用料预留未被预留的库存，其余的以后轮到时再预留。',
       successMessage: '已为 {{ record.order_number }} 预留当时未被预留的用料。',
       refusals: refusalsOf(ReserveMaterials),
     },

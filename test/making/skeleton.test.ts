@@ -147,7 +147,7 @@ describe('Bills of materials, work orders, issues and reports', () => {
     const nine = (...names: string[]) => Object.fromEntries(names.map((name) => [name, 9]));
     const cases: [object: string, values: Record<string, unknown>, forbidden: Record<string, unknown>][] = [
       ['erp_bill_of_materials', { item: room.idOf('DESK') }, { status: 'active', active_key: 'mine', item_code: 'MINE', base_unit: 'KGM' }],
-      ['erp_work_order', { product: room.idOf('DESK'), quantity: 5 }, { status: 'released', first_released_at: mine, reopened_at: mine, finished_on: '2020-01-01', ...nine('revision', 'to_make_quantity', 'made_quantity', 'open_quantity', 'bill_makes') }],
+      ['erp_work_order', { product: room.idOf('DESK'), quantity: 5 }, { status: 'released', first_released_at: mine, reopened_at: mine, finished_on: '2020-01-01', ...nine('revision', 'to_make_quantity', 'made_quantity', 'open_quantity', 'bill_makes', 'reserve_days_ahead') }],
       [
         'erp_work_order_material', { work_order: order.id, item: room.idOf('LEG'), base_quantity: 4 },
         { released: true, line_number: 99, ...nine(...['planned', 'required', 'issued', 'returned', 'taken', 'used', 'owed', 'still_needed', 'more_than_planned'].map((name) => `${name}_quantity`)) },

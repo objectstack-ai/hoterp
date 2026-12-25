@@ -67,7 +67,7 @@ export const LoadBill = defineAction({
  * refused by the hooks. All that is wrong is named, not the first.
  *
  * Rule 124: it reserves what is free of the materials, unless the order reserves by hand, when all reservations are cut to what is still needed. Which materials are
- * short then: src/production/what-is-there.ts.
+ * short then: src/production/what-is-there.ts. Rule 266 of docs/stages/05/design.md: while the order waits for its day it reserves nothing more.
  */
 const RELEASE = `
 const id = pressedOn();
@@ -212,20 +212,26 @@ if (ctx.record.status === 'draft' && reservesWhenReleased(ctx.record)) {
 return ctx.api.transaction(async () => {
   const order = await takeOwn(id, [['draft', 'released']]);
   const { today, items, warehouses, materials, changes, given } = await planOf(order, (operation) => ctx.api.object('erp_work_order_operation').insert(operation), takeInspectionPlan);
-  const reserved = reservesWhenReleased(order) ? await reserveFor(materials, today, given) : [];
-  await writeNumbers(id, ...changes, { materials: reserved });
+  const ahead = await daysAhead();
+  const day = dayOfWork(order, items.get(order.product).days_to_get_it);
+  const reserves = reservesWhenReleased(order);
+  const waits = reserves && waitsForDay(day, today, ahead);
+  const reserved = reserves && !waits ? await reserveFor(materials, today, given) : [];
+  await writeNumbers(id, ...changes, { order: { reserve_days_ahead: ahead }, materials: reserved });
   if (!materials.length) return { outcome: 'no_materials' };
 
   // What is still needed beyond what is reserved for it and what is free, and how much of that is in the stock but reserved for others.
   const needs = materials.map((material) => ({ ...material, needed: whole(material.still_needed_quantity), own: whole(material.reserved_quantity || 0) }));
   const shorts = (await shareReserved(await thereFor(needs, today), today)).filter(({ short }) => short);
-  if (!shorts.length) return {};
+  const later = waits && materials.some(waitsFor);
+  if (!shorts.length && !later) return {};
   const inWords = (count) => shorts.filter((one) => count(one)).map((one) => items.get(one.item).code + ' ' + fromWhole(count(one)) + ' (' + warehouses.get(one.warehouse).code + ')');
   const [missing, others] = [inWords((one) => one.short - one.reserved), inWords((one) => one.reserved)];
   return {
-    outcome: [...(missing.length ? ['short'] : []), ...(others.length ? ['reserved'] : [])].join('_'),
+    outcome: [...(missing.length ? ['short'] : []), ...(others.length ? ['reserved'] : []), ...(later ? ['later'] : [])].join('_'),
     short: shorts.map((one) => ({ line: Number(one.line_number), item: items.get(one.item).code, warehouse: warehouses.get(one.warehouse).code, quantity: fromWhole(one.short) })),
     ...(missing.length ? { missing: listOf(missing) } : {}), ...(others.length ? { reserved: listOf(others) } : {}),
+    ...(later ? { from: plusDays(day, -ahead) } : {}),
   };
 }, { require: true });
 `;
@@ -246,6 +252,13 @@ export const ReleaseWorkOrder = defineAction({
     reserved: '{{ record.order_number }} is released. This much is in the stock, but reserved for other orders: {{ result.reserved }}.',
     short_reserved:
       '{{ record.order_number }} is released. This much is not in the stock: {{ result.missing }}. This much is in the stock, but reserved for other orders: {{ result.reserved }}.',
+    later: '{{ record.order_number }} is released. Its materials are reserved from {{ result.from }} on, because its day is still far ahead.',
+    short_later:
+      '{{ record.order_number }} is released. This much is not in the stock: {{ result.missing }}. Its materials are reserved from {{ result.from }} on, because its day is still far ahead.',
+    reserved_later:
+      '{{ record.order_number }} is released. This much is in the stock, but reserved for other orders: {{ result.reserved }}. Its materials are reserved from {{ result.from }} on, because its day is still far ahead.',
+    short_reserved_later:
+      '{{ record.order_number }} is released. This much is not in the stock: {{ result.missing }}. This much is in the stock, but reserved for other orders: {{ result.reserved }}. Its materials are reserved from {{ result.from }} on, because its day is still far ahead.',
     no_materials: '{{ record.order_number }} is released. It has no materials, so nothing is taken from the stock for it.',
   },
   texts: { operation: { message: 'Make' } },
@@ -253,18 +266,18 @@ export const ReleaseWorkOrder = defineAction({
     exposed: true,
     requiresConfirmation: true,
     description:
-      'Releases a draft work order: from then on materials can be issued and production reported for it, and what is free of its materials is reserved for it. Answers which materials are short, which does not stop it. To change a released order, reopen it and release it again.',
+      'Releases a draft work order: from then on materials can be issued and production reported for it, and what is free of its materials is reserved for it, or later when it starts far ahead. Answers which materials are short, which does not stop it. To change a released order, reopen it and release it again.',
   },
   ...button(RESERVING + MATERIALS_RESERVED + WHAT_IS_THERE + RING + OUTSIDE_FINDINGS + SENT_FINDINGS + QUALITY_LOCKS + INACTIVE_PLANS + RELEASE, 'WORK_ORDER_NOT_READY'),
 });
 
-/** Rule 124, which has rule 41 for materials. The order is held, so that a Reopen or a posting under way is over or waits. */
+/** Rule 124, which has rule 41 for materials, whatever the day of the order (rule 266 of docs/stages/05/design.md). The order is held, so that a Reopen or a posting under way is over or waits. */
 const RESERVE = `
 const id = pressedOn('erp_reserve_materials');
 if (ctx.record.status === 'released') await createMissingBalances([], placesOf(await materialsOf(id)));
 return ctx.api.transaction(async () => {
   const order = await takeOwn(id, [['released', 'released']], 'reserve');
-  if (order.reserve_stock !== 'when_released') await Order.update({ id, reserve_stock: 'when_released' });
+  if (order.reserve_stock !== 'when_released') await Order.update({ id, reserve_stock: 'when_released', reserve_days_ahead: await daysAhead() });
   await writeNumbers(id, { materials: await reserveFor(await materialsOf(id), dayOnly(order.today)) });
 }, { require: true });
 `;
@@ -279,7 +292,7 @@ export const ReserveMaterials = defineAction({
   icon: 'lock',
   order: 5,
   visible: P`record.status == 'released'`,
-  description: 'Takes what is free of the materials that this order still needs, and from now on what comes in.',
+  description: 'Takes what is free of the materials that this order still needs, and from now on the rest when its turn comes.',
   successMessage: '{{ record.order_number }} has what was free.',
   ...button(RESERVING + MATERIALS_RESERVED + RESERVE),
 });

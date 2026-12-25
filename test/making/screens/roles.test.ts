@@ -81,7 +81,7 @@ describe('Who may do what in production', () => {
       erp_bill_of_materials: { status: 'active', last_line_number: 9, version: 9, active_key: 'x' },
       erp_work_order: {
         status: 'finished', revision: 9, first_released_at: '2026-01-01T00:00:00.000Z', bill_makes: 9, to_make_quantity: 9, made_quantity: 9, open_quantity: 9, finished_on: '2026-01-01', last_line_number: 9,
-        changed_since_release: true, reopened_by: 'clerk', reopened_at: '2026-01-01T00:00:00.000Z', last_posted_on: '2026-01-01',
+        changed_since_release: true, reopened_by: 'clerk', reopened_at: '2026-01-01T00:00:00.000Z', last_posted_on: '2026-01-01', reserve_days_ahead: 9,
       },
       erp_work_order_material: {
         line_number: 9, planned_quantity: 9, required_quantity: 9, issued_quantity: 9, returned_quantity: 9, taken_quantity: 9, used_quantity: 9, owed_quantity: 9, still_needed_quantity: 9,
