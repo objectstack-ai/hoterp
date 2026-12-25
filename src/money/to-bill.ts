@@ -8,8 +8,10 @@
 export interface ToBill {
   /** For the line of an order, as it will be. */
   toBillOn(line: Record<string, unknown>): { to_bill_quantity: number; to_credit_quantity: number };
-  /** For a *plain line*. It is to bill only while its movement is posted, is a sale or a purchase, and names the customer or supplier. */
-  plainToBill(line: Record<string, unknown>, movement: Record<string, unknown>): { to_bill_quantity: number };
+  /**
+   * For a *plain line*, with the customer or supplier of its movement for the list. It is to bill only while its movement is posted, is a sale or a purchase, and names one.
+   */
+  plainToBill(line: Record<string, unknown>, movement: Record<string, unknown>): { to_bill_quantity: number; customer: unknown; supplier: unknown };
 }
 
 export const TO_BILL = `
@@ -23,8 +25,10 @@ const toBillOn = (line) => {
     to_credit_quantity: fromWhole(Math.max(0, of('billed_quantity') - net - coming)),
   };
 };
-const plainToBill = (line, { status, reason, customer, supplier }) => ({
-  to_bill_quantity: status === 'posted' && ((reason === 'sale' && customer) || (reason === 'purchase' && supplier))
-    ? fromWhole(Math.max(0, whole(line.base_quantity ?? 0) - whole(line.billed_quantity ?? 0))) : 0,
-});
+const plainToBill = (line, movement) => {
+  const customer = (movement.reason === 'sale' && movement.customer) || null;
+  const supplier = (movement.reason === 'purchase' && movement.supplier) || null;
+  const left = whole(line.base_quantity ?? 0) - whole(line.billed_quantity ?? 0);
+  return { customer, supplier, to_bill_quantity: movement.status === 'posted' && (customer || supplier) ? fromWhole(Math.max(0, left)) : 0 };
+};
 `;

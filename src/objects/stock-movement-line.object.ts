@@ -90,6 +90,9 @@ export const StockMovementLine = ObjectSchema.create({
     // Goods sold or bought without an order (docs/stages/03/design.md). Posting a bill writes them, and Post and Reverse of the movement what is to bill.
     billed_quantity: { ...toBill.to_bill_quantity, label: 'Billed', defaultValue: 0, unitConfig: undefined, inlineHelpText: 'The part that is on posted bills, less what was credited.' },
     to_bill_quantity: { ...toBill.to_bill_quantity, unitConfig: undefined, inlineHelpText: 'Goods that were sold or bought without an order and are not billed yet.' },
+    // Whose the goods are that are to bill, so that a list can say so. Written with what is to bill.
+    customer: { type: 'lookup', label: 'Customer', reference: 'erp_customer', readonly: true, deleteBehavior: 'restrict', relatedList: false },
+    supplier: { type: 'lookup', label: 'Supplier', reference: 'erp_supplier', readonly: true, deleteBehavior: 'restrict', relatedList: false },
   },
   validations: [atMostFiveDecimals('quantity', 'Line {{ record.line_number }}: the quantity')],
   indexes: [{ fields: ['stock_movement', 'line_number'] }, { fields: ['to_bill_quantity'] }],
