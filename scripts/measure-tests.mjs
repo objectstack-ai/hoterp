@@ -4,7 +4,10 @@
 // Three runs or more, because one machine is up to twice as fast as another. A file that none of them ran keeps its number, and one that is gone loses it.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
+// The names in the table and in the logs begin at the root of the repository.
+process.chdir(fileURLToPath(new URL('..', import.meta.url)));
 const TABLE = 'test/kit/seconds.json';
 const runs = process.argv.slice(2);
 if (!runs.length || runs.some((run) => !/^\d+$/.test(run))) {

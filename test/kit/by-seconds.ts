@@ -9,7 +9,10 @@ const NOT_MEASURED = 100;
 const START = 7;
 
 const nameOf = ({ project, moduleId }: TestSpecification) => relative(project.config.root, moduleId).replaceAll('\\', '/');
-const secondsOf = (file: TestSpecification) => START + ((measured as Record<string, number>)[nameOf(file)] ?? NOT_MEASURED);
+const secondsOf = (file: TestSpecification) => {
+  const seconds: unknown = (measured as Record<string, unknown>)[nameOf(file)];
+  return START + (typeof seconds === 'number' ? seconds : NOT_MEASURED);
+};
 
 /**
  * For `--shard`, which only CI uses: by how long each file took there (`seconds.json`, written by `scripts/measure-tests.mjs`). ⛔ Not by the number of bytes: a random

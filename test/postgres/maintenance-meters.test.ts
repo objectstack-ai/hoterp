@@ -95,7 +95,7 @@ describe('Meters that several people read at once', () => {
   }, 240_000);
 
   it('a meter is replaced, and the replacement is taken back, while others read', async () => {
-    const { room, people, query, machine, read, inOrder } = at;
+    const { room, people, query, checked, machine, read, inOrder } = at;
     for (let round = 0; round < 10; round++) {
       const equipment = await machine(`NEW-${round}`);
       allowed(await read(people[0], equipment, 500, day(-1)));
@@ -112,5 +112,7 @@ describe('Meters that several people read at once', () => {
       expect(left.some(({ new_meter }) => new_meter), `round ${round}: ${back.message}`).toBe(!back.ok);
       expect(left.filter(({ value }) => value === 510)).toHaveLength(back.ok ? 0 : 1);
     }
+    // No check of the maintenance failed on any server, in this test or in the ones before.
+    await checked();
   }, 240_000);
 });
