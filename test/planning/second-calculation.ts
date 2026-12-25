@@ -149,8 +149,8 @@ export function saidByTheOther(plan: OraclePlan, books: PlanBooks): Said {
     ),
     cover: sorted(plan.cover.filter(({ cover }) => Number(cover)).map(({ item, place, cover }) => ({ item, place, cover: whole(cover) }))),
     could_not: sorted(plan.couldNot.map(({ item, why }) => `${item} ${REASONS[why]}`)),
-    // Without an order: a suggestion makes it. That matters where no work order does.
-    stuck: sorted(plan.stuck.filter((one) => one.order !== null || !plan.stuck.some(({ item, order }) => item === one.item && order !== null)).map(({ item, order }) => `${item} ${order}`)),
+    // Without an order: suggestions make it, each with a row. That matters once, and where no work order does.
+    stuck: sorted([...new Set(plan.stuck.filter((one) => one.order !== null || !plan.stuck.some(({ item, order }) => item === one.item && order !== null)).map(({ item, order }) => `${item} ${order}`))]),
     misses: sorted(plan.misses.map(({ item, of }) => `${item} ${of}`)),
   };
 }

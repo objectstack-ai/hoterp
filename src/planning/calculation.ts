@@ -62,6 +62,8 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
     madeFor: string | null;
     covers: { need: Need; quantity: number }[];
     materials: Need[];
+    /** A work order that still needs its own product, from whatever warehouse. */
+    rework: boolean;
     /** For the minimum only. */
     minimum: boolean;
     ready: number;
@@ -262,6 +264,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       madeFor: null,
       covers: [],
       materials: [],
+      rework: false,
       minimum: false,
       ready: 0,
       waitsFor: [],
@@ -319,6 +322,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       const order = material.quantity > 0 && workOrders.get(material.work_order);
       const spot = order && spotIn(material.item, material.warehouse ?? order.warehouse);
       const { id, line_number: line, quantity, reserved } = material;
+      if (order && order.source?.item.id === material.item) order.source.rework = true;
       if (spot) addNeed(spot, { kind: 'work_order_material', id, number: order.number, line, quantity, reserved, stated: order.needed, by: order.source });
       if (sliceDone()) await pause!();
     }
@@ -355,8 +359,6 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       need.from.push(source);
       source.covers.push({ need, quantity });
     };
-    /** Whether a work order makes an item out of itself. */
-    const isRework = ({ about, item, materials }: Source) => about === 'work_order' && materials.some((need) => need.item === item);
     let suggested = 0;
     const plan = (spot: Spot) => {
       const { item, needs, supplies, suggestions } = spot;
@@ -392,7 +394,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
         const taken = Math.min(stock, need.left);
         stock -= taken;
         need.left -= taken;
-        for (const last of own ? [false, true] : []) for (const supply of others) if (isRework(supply) === last) cover(need, supply);
+        for (const last of own ? [false, true] : []) for (const supply of others) if (supply.rework === last) cover(need, supply);
         for (let at = next; need.left > 0 && at < supplies.length; at++) cover(need, supplies[at]);
         while (next < supplies.length && supplies[next].left <= 0) next++;
         if (need.left <= 0 || reasons.has(item.id)) continue;

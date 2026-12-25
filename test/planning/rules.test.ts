@@ -101,6 +101,9 @@ describe('Rule 257: rework', () => {
   it('takes from another rework order last', async () => {
     const plan = await rework(rework(pins(), 'W1'), 'W2').purchase('P1', 'PIN', 20, { expected_on: T(6) }).sales('S1', 'PIN', 20, { promised_on: T(7) }).plan();
     expect([plan.suggested(), plan.late(), plan.problems()]).toEqual([[], ['20 PIN of S1/1, T+7, possible T+8'], []]);
+    // Also when that takes from a warehouse that is not planned.
+    const elsewhere = rework(pins().warehouse('YARD', 'not_at_all'), 'W1').work('W2', 'PIN', 10, { due_on: T(4) }, [['PIN', 10, 0, 'YARD']]).purchase('P1', 'PIN', 10, { expected_on: T(6) });
+    expect((await elsewhere.sales('S1', 'PIN', 20, { promised_on: T(7) }).plan()).messages()).toEqual(['P1/1 needed_earlier T+2']);
     // One that has drawn all of its material waits for nothing, and it is there before the purchase order.
     const drawn = rework(pins(), 'W1').work('W2', 'PIN', 10, { due_on: T(4) }, [['PIN', 0]]).purchase('P1', 'PIN', 10, { expected_on: T(6) });
     expect((await drawn.sales('S1', 'PIN', 20, { promised_on: T(7) }).plan()).messages()).toEqual(['W2 needed_earlier T+2']);
