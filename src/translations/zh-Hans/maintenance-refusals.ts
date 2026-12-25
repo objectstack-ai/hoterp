@@ -81,6 +81,7 @@ export const MAINTENANCE_REFUSALS = {
     reasons: { run: { message: '{{job}} 不能重新打开，因为它的计划已有更晚的工单：{{later}}，到期运行量 {{due_run}}。' } },
   },
 
+  JOB_STAYS: { message: '{{job}} 是设备历史的一部分，不能删除。如果不需要做，请点“取消工单”。' },
   STEP_STAYS: {
     message: '步骤“{{step}}”是工单自带的，不能删除。如果这次不做，请把结果填为“不适用”。',
     reasons: {
