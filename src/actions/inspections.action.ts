@@ -200,7 +200,6 @@ export const SplitInspection = defineAction({
 /** The same plan may be chosen again: the inspection starts anew then, with the checks as the plan has them now. */
 const CHOOSE_PLAN = `
 pressedBy('erp_decide_on_held_goods');
-if (isEmpty(input.note)) throw { code: 'CHOICE_WITHOUT_NOTE', params: { inspection: ctx.record.inspection_number } };
 return ctx.api.transaction(async () => {
   const { id, plan: before, note } = await takeUnfinished(ctx.record);
   const plan = await activePlan(input.plan);
@@ -227,7 +226,7 @@ export const ChooseInspectionPlan = defineAction({
   params: [plan, { name: 'note', label: 'Why', type: 'textarea', required: true, helpText: 'It is kept on the inspection.' }],
   successMessage: '{{ record.inspection_number }} has another plan.',
   refreshAfter: true,
-  refusals: refusals(...UNFINISHED_REFUSALS, 'INSPECTION_PLAN_INACTIVE', 'CHOICE_WITHOUT_NOTE'),
+  refusals: refusals(...UNFINISHED_REFUSALS, 'INSPECTION_PLAN_INACTIVE'),
   body: inspectionButtonBody(CHOOSE_PLAN, INSPECTING),
 });
 
