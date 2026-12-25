@@ -309,6 +309,7 @@ describe('rules 259 to 261: dates and messages', () => {
     expect(named({ purchases: drafts(-2), sales: [sale(4, -1)] }, { days: 8 })).toEqual(ordered(-9));
     expect(named({ purchases: drafts(-3), sales: [sale(4, -4)] })).toEqual(ordered(-8));
     expect(named({ purchases: drafts(-3), sales: [sale(4, 0, 1, { promised: null })] })).toEqual([['still a draft', T(-5), null]]);
+    expect(named({ purchases: drafts(1), sales: [sale(4, 0, 1, { promised: null })] })).toEqual([['needed earlier', T(), null], ...ordered(-4)]);
     // What is there the same day is late from the day after, unless it is needed only now.
     const atOnce = (day: number) => named({ purchases: drafts(day), sales: [sale(4, day)] }, { days: 0 });
     expect([atOnce(0), atOnce(-3)]).toEqual([[], ordered(-3)]);
@@ -431,6 +432,9 @@ describe('rules 259 to 261: dates and messages', () => {
       expect(look({ stock: stock(4), purchases: later(6), sales: customer })).toEqual([[], [], ['needed earlier P1']]);
       expect(look({ stock: stock(4), purchases: later(3), sales: [sale(4, 5)] })).toEqual([['W1'], [], ['needed earlier W1', 'not needed P1']]);
       expect(workOut(books({ workOrders: [work(10)], stock: stock(4), purchases: later(3), sales: [sale(4, 5)] })).late).toEqual([]);
+      // Of what it needs 4 are reserved: for the other 6 there is enough.
+      const reserving = [work(10, 1, { materials: [{ line: 1, ...PIN, quantity: 10, reserved: 4 }] })];
+      expect(look({ workOrders: reserving, stock: stock(4), purchases: later(6), sales: customer })).toEqual([[], [], ['needed earlier P1']]);
       // Only what nobody took before it.
       expect(look({ purchases: [purchase(10, 3)], sales: [sale(1, 1), sale(9, 60, 2)] })).toEqual([['W1'], [], ['needed earlier P1', 'needed earlier W1']]);
       // More than it makes: the rest from the others.
@@ -450,6 +454,7 @@ describe('rules 259 to 261: dates and messages', () => {
       const made = work(10, 2, { materials: [{ line: 1, item: 'SCREW', warehouse: 'MAIN', quantity: 10 }] });
       expect(look({ workOrders: [work(10), made], purchases: later(10), sales: [sale(20, 60)] })).toEqual([[], [], ['needed earlier W2']]);
       // A customer takes by day, whatever it is made of.
+      expect(look({ purchases: [...later(10), purchase(10, 31, 2)], sales: customer })).toEqual([[], [], ['needed earlier P1', 'not needed P2']]);
       expect(look({ workOrders: [other], purchases: later(10), sales: customer })).toEqual([[], [], ['not needed P1']]);
     });
   });
@@ -471,6 +476,8 @@ describe('rules 259 to 261: dates and messages', () => {
     }
     // What the ring waits for besides is not in it, and is named too when it is never there.
     expect(look([work(1, 'C', 'B', 'E'), work(2, 'B', 'C'), work(3, 'E', 'E')], 'C')).toMatchObject({ stuck: [{ order: 'W2', item: 'B' }, { order: 'W3', item: 'E' }], waits: [[null, ['B', 'E']]] });
+    // One in it that also takes from itself is named besides.
+    expect(look([{ ...work(1, 'C', 'B', 'C'), quantity: 3 }, work(2, 'B', 'C')], 'C')).toMatchObject({ stuck: [{ order: 'W2', item: 'B' }, { order: 'W1', item: 'C' }], waits: [[null, ['B', 'C']]] });
     // A suggestion can close a ring.
     expect(look([work(1, 'C', 'B')], 'C', [{ item: 'B', makes: 1, lines: [{ item: 'E', quantity: 1 }] }, { item: 'E', makes: 1, lines: [] }]).stuck).toEqual([]);
     const byBill = [{ item: 'B', makes: 1, lines: [{ item: 'E', quantity: 1 }] }];
