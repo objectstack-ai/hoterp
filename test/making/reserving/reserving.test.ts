@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { Role } from '../../fixtures/stock-company';
 import { day } from '../issues/issues';
 import { refused } from '../reports/floor';
 import { FULL } from '../work-orders/jobs';
@@ -315,5 +316,38 @@ describe('Materials that are reserved for work orders', () => {
     const list = await shop.call('sales', 'POST', '/actions/erp_sales_order_line/erp_reserved_beyond_stock', { params: {} });
     expect(list.data.beyond).toEqual([{ item: 'LEG', warehouse: 'MAIN', usable: 30, reserved: 40, orders: [number] }].map((row) => expect.objectContaining({ ...row, usable: '30', reserved: '40' })));
     expect(await shop.at(id, 'LEG')).toBe(40);
+  });
+
+  it('Free Materials on ticked materials of several orders gives back only theirs, and sets these orders to by hand', async () => {
+    await shop.holds({ ...FULL, LEG: 60 });
+    const [a, b, c] = [await shop.released('DESK', 10), await shop.released('DESK', 5), await shop.released('DESK', 1)];
+    const ticked = await Promise.all([shop.material(a.id, 'LEG'), shop.material(b.id, 'TOP')]);
+    expect(await shop.pressTicked('erp_work_order_material', 'erp_free_material_lines', ticked.map(({ id }) => id), 'manager')).toMatchObject({ ok: true });
+    expect([await shop.at(a.id, 'LEG'), await shop.at(a.id, 'TOP'), await shop.at(b.id, 'LEG'), await shop.at(b.id, 'TOP')]).toEqual([0, 10, 20, 0]);
+    expect(await Promise.all([a, b, c].map(async ({ id }) => (await shop.order(id)).reserve_stock))).toEqual(['by_hand', 'by_hand', 'when_released']);
+    await shop.shareOut();
+    // C had come too late for legs, and now gets its 4.
+    expect([await shop.at(a.id, 'LEG'), await shop.at(c.id, 'LEG'), await shop.free('LEG')]).toEqual([0, 4, 36]);
+    // An order that is over is refused, and then nothing is given back for the others either.
+    expect(await shop.tryCancel(c.id)).toMatchObject({ ok: true });
+    const mixed = [(await shop.material(b.id, 'LEG')).id, (await shop.material(c.id, 'LEG')).id];
+    expect(await shop.pressTicked('erp_work_order_material', 'erp_free_material_lines', mixed, 'production')).toMatchObject(refused('WORK_ORDER_IS_CANCELLED'));
+    expect(await shop.at(b.id, 'LEG')).toBe(20);
+  });
+
+  // *Make What Is Missing* comes with card 245.
+  it('EX-04-96 who may, with orders', async () => {
+    await shop.holds(FULL);
+    const { id } = await shop.released('DESK', 1);
+    const sold = await shop.orders.confirmed('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 1, price: 1234.56 }] });
+    const opens = (by: Role) => shop.call(by, 'GET', `/data/erp_sales_order_line/${sold.lines[0]}`);
+    const [production, sales] = [await opens('production'), await opens('sales')];
+    expect([production.ok, 'price' in production.data.record, Number(sales.data.record.price)]).toEqual([true, false, 1234.56]);
+    expect(await shop.call('production', 'GET', `/data/erp_sales_order/${sold.id}`)).toMatchObject({ ok: true });
+    expect(await shop.call('shopFloor', 'GET', `/data/erp_sales_order/${sold.id}`)).toMatchObject({ ok: false, status: 403 });
+    expect(await shop.tryReserve(id, 'shopFloor')).toMatchObject({ ok: false, status: 403 });
+    expect(await shop.at(id, 'LEG')).toBe(4);
+    expect(await shop.tryFree(id, 'manager')).toMatchObject({ ok: true });
+    expect(await shop.at(id, 'LEG')).toBe(0);
   });
 });
