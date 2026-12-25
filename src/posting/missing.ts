@@ -15,13 +15,16 @@ export interface Missing {
    * Of each of these lines, in the order in which they share what is free: what it waits for, less its part of what is free, less what is on its way for it or waits for inspection.
    * `missing` has those of which something is left, `quantity` whole. `covered` has the numbers of the drafts that make up for all that a line would lack.
    *
+   * A line whose item is planned by need is left out: the plan asks for it, and would not know of a draft made here (rule 251 of docs/stages/05/design.md).
+   * `planned` has the codes of these items.
+   *
    * `link` is the field by which others name these lines. `held` is what the drafts of issues of the order itself hold (`draftsOf` of src/production/issuing.ts),
    * when it is a work order, `order`.
    */
   missingOf<Line extends Need>(
     needs: Line[],
     about: { link: 'sales_order_line' | 'work_order_material'; items: Map<string, Record<string, unknown>>; today: string; order?: string; held?: (Place & { quantity: number; material?: string })[] },
-  ): Promise<{ missing: (Line & { quantity: number })[]; covered: string[] }>;
+  ): Promise<{ missing: (Line & { quantity: number })[]; covered: string[]; planned: string[] }>;
 }
 /** A line of a sales order or a material of a work order. `waits` is what is open or still needed and not reserved, as a whole number. */
 export interface Need extends Place {
@@ -39,7 +42,10 @@ const allOf = async (object, where, fields) => {
     });
   return found;
 };
-const missingOf = async (needs, { link, items, today, order, held = [] }) => {
+const missingOf = async (all, { link, items, today, order, held = [] }) => {
+  const byNeed = ({ item }) => items.get(item).planned_by === 'need';
+  const planned = [...new Set(all.filter((need) => need.waits > 0 && byNeed(need)).map(({ item }) => items.get(item).code))].sort();
+  const needs = all.filter((need) => !byNeed(need));
   const units = new Map();
   for (const some of inChunks([...items.keys()], 100))
     for (const unit of await ctx.api.object('erp_item_unit').find({ where: { item: { $in: some } }, limit: 5000 })) units.set(unit.item + '|' + unit.unit, unit);
@@ -129,7 +135,7 @@ const missingOf = async (needs, { link, items, today, order, held = [] }) => {
     const drafts = await byId(object, enough.filter(([of]) => of === object).map(([, id]) => id));
     covered.push(...[...drafts.values()].map((draft) => draft[field]).sort());
   }
-  return { missing, covered };
+  return { missing, covered, planned };
 };
 `;
 

@@ -219,6 +219,7 @@ export const MAKING_REFUSALS = {
   NOTHING_TO_MAKE: {
     message: '没有生成生产工单。',
     reasons: {
+      planned: { message: '以下物料按需求计划，生产数量由计划给出：{{items}}。请查看“生产建议”。' },
       not_low: { message: '库存不低，无需生产：{{items}}。' },
       drafts: { message: '这些草稿中已有 {{items}}：{{drafts}}。' },
       no_bill: { message: '{{items}} 没有使用中的物料清单。请启用一份，或者订购这些物料。' },

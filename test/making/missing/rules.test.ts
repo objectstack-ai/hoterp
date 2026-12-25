@@ -263,6 +263,46 @@ describe('Making what is missing', () => {
     });
   });
 
+  describe('an item that is planned by need is passed over (rule 251 of docs/stages/05/design.md)', () => {
+    const plan = async (values: Record<string, unknown>, ...items: string[]) => {
+      for (const item of items) await shop.good(shop.call('production', 'PATCH', `/data/erp_item/${shop.idOf(item)}`, values));
+    };
+    afterEach(() => plan({ planned_by: 'level' }, 'DESK', 'TOP', 'LEG'));
+
+    it('EX-05-70 The buttons for one order', async () => {
+      await shop.activeBill(TOPS);
+      await plan({ planned_by: 'need', get_it_by: 'making' }, 'DESK');
+      const { id } = await sold([{ item: 'DESK', quantity: 26, promised_on: day(20) }]);
+      expect(await shop.makeFor(id)).toMatchObject(nothing(expect.stringContaining('Planned by need, so the plan says what to make: DESK. See Suggestions to Make.')));
+      expect(await shop.asking.ask('missing', id)).toMatchObject({ ok: false, code: 'NOTHING_TO_REQUEST', message: expect.stringContaining('because they are planned by need') });
+      expect([await made(), await asked()]).toEqual([[], []]);
+      // The other lines of the same order go on, and the answer names what was left out.
+      const both = await sold([{ item: 'DESK', quantity: 1 }, { item: 'TOP', quantity: 2 }, { item: 'LEG', quantity: 3 }]);
+      expect(await shop.good(shop.makeFor(both.id))).toMatchObject({ made: [{ item: 'TOP', quantity: 2 }], bought: 'LEG 3', planned: 'DESK' });
+    });
+
+    it('on a work order, and nothing is said of what is all reserved', async () => {
+      await shop.activeBill(TOPS);
+      await plan({ planned_by: 'need', get_it_by: 'buying' }, 'LEG');
+      await shop.holds({ SCREW: 1000, GLUE: 100 });
+      const { id } = await shop.released('DESK', 10);
+      expect(await shop.good(shop.requestUnder(id))).toMatchObject({ outcome: 'can_be_made_and_planned', can_be_made: 'TOP', planned: 'LEG', lines: '1' });
+      expect(await asked()).toEqual([[['TOP', 'MAIN', 10]]]);
+      expect(await shop.makeUnder(id)).toMatchObject(nothing(expect.stringMatching(/These drafts already cover.*\nPlanned by need, .*: LEG\./)));
+      await shop.holds({ LEG: 40 });
+      const again = await shop.released('DESK', 10);
+      expect((await shop.good(shop.requestUnder(again.id))).planned).toBe('');
+    });
+
+    it('Make on a level', async () => {
+      await plan({ planned_by: 'need', get_it_by: 'making' }, 'DESK');
+      await shop.activeBill(TOPS);
+      const levels = [await shop.asking.level('DESK', 2, 10), await shop.asking.level('TOP', 2, 10)];
+      expect(await shop.good(shop.makeLow(levels))).toMatchObject({ made: [{ item: 'TOP', quantity: 10 }], planned: 'DESK @ MAIN' });
+      expect(await shop.makeLow(levels.slice(0, 1))).toMatchObject(nothing(expect.stringContaining('Planned by need, so the plan says what to make: DESK @ MAIN.')));
+    });
+  });
+
   describe('who may', () => {
     it('Production writes and withdraws its own requests, and nobody else makes what is missing', async () => {
       const { id } = await sold([{ item: 'DESK', quantity: 2 }]);

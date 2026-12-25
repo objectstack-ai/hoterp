@@ -108,6 +108,7 @@ For what is low in the stock there is **Make** under **Running Low**: see [Order
 |---|---|
 | **These drafts already cover …** | Somebody has already made or asked for it. Release, submit or confirm these drafts, or delete them and press the button again. |
 | **No bill of materials is active for …** | It is bought. Press **Request What Is Missing**, or activate a bill of materials for it. |
+| **Planned by need …** | The plan says when to make or order it: see [How an Item Is Planned](./erp_planning_items.md). To make it for this order all the same, enter a work order by hand and name the order on it. |
 
 ## Changing a Released Order
 

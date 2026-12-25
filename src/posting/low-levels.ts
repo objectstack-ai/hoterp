@@ -3,7 +3,7 @@
  * `SUMS_BY_PLACE` and `PROJECTED`. ⛔ Never copy it by hand.
  *
  * `lowLevels(ids, today)` runs in the transaction of the action and answers each level, by item and warehouse: `place` with their codes, its `item`, the
- * `quantity` that is still to ask for, and the numbers of the `drafts` that ask for some of it. The quantity is null for a level that is not low now, and zero or
+ * `quantity` that is still to ask for, whether the item is `planned` by need, and the numbers of the `drafts` that ask for some of it. The quantity is null for a level that is not low now or whose item is planned, and zero or
  * less when drafts have it all. What the last hourly check found is not looked at.
  *
  * The levels are taken first, by a write that changes nothing (*Order of writes*). So of two people who press at once the second waits, then finds the
@@ -84,11 +84,12 @@ const lowLevels = async (ticked, today) => {
     const item = items.get(level.item);
     const warehouse = warehouses.get(level.warehouse);
     const place = { item: item.code, warehouse: warehouse.code };
-    const suggested = item.active === false || warehouse.active === false ? null : suggestedBy(level, stock.get(placeOf(level)).projected);
+    const planned = item.planned_by === 'need'; // rule 251 of docs/stages/05/design.md
+    const suggested = planned || item.active === false || warehouse.active === false ? null : suggestedBy(level, stock.get(placeOf(level)).projected);
     const { quantity: there, drafts } = asked.get(placeOf(level)) ?? { quantity: 0, drafts: [] };
     // Up to the item's decimals: a target of 100.5 pieces is reached with 101, and Confirm refuses half a piece.
     const smallest = 10 ** (5 - Number(item.decimals));
-    return { level, item, place, quantity: suggested === null ? null : Math.ceil((suggested - there) / smallest) * smallest, drafts: [...drafts].sort(compare) };
+    return { level, item, place, planned, quantity: suggested === null ? null : Math.ceil((suggested - there) / smallest) * smallest, drafts: [...drafts].sort(compare) };
   });
 };
 `;

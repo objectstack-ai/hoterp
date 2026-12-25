@@ -2,6 +2,7 @@ import type { refusals, RefusalCode } from '../../posting/refusals.js';
 import { MAINTENANCE_REFUSALS } from './maintenance-refusals.js';
 import { MAKING_REFUSALS } from './making-refusals.js';
 import { MORE, ORDER_REFUSALS } from './order-refusals.js';
+import { PLANNING_REFUSALS } from './planning-refusals.js';
 import { QUALITY_REFUSALS } from './quality-refusals.js';
 import { REQUEST_REFUSALS } from './request-refusals.js';
 
@@ -229,6 +230,7 @@ const REFUSALS: Translated = {
   ...REQUEST_REFUSALS,
   ...MAKING_REFUSALS,
   ...MAINTENANCE_REFUSALS,
+  ...PLANNING_REFUSALS,
   ...QUALITY_REFUSALS,
 };
 

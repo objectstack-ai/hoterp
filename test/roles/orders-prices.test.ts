@@ -36,7 +36,9 @@ const hiddenFrom = (person: Person) => PRICES.filter(({ object }) => !WHO[object
 
 describe('A price never reaches somebody who may not see it', () => {
   let room: Company;
-  const ids = {} as Record<Priced | 'erp_delivery_line' | 'erp_purchase_receipt_line' | 'erp_purchase_request_line' | 'erp_work_order', string>;
+  const ids = {} as Record<
+    Priced | 'erp_delivery_line' | 'erp_purchase_receipt_line' | 'erp_purchase_request_line' | 'erp_work_order' | 'erp_suggestion' | 'erp_plan_message' | 'erp_plan_late_line', string
+  >;
   beforeAll(async () => {
     room = await openWithEverybody();
     await room.desks(10);
@@ -55,6 +57,12 @@ describe('A price never reaches somebody who may not see it', () => {
       purchase_request: (await room.create('sales', 'erp_purchase_request', {})).id, item: DESK, quantity: 1, sales_order_line: sold.lines[0],
     })).id;
     ids.erp_work_order = (await room.create('production', 'erp_work_order', { product: DESK, quantity: 1, sales_order_line: sold.lines[0] })).id;
+    // As a run and *Order* leave them behind.
+    const planned = { item: DESK, warehouse: room.idOf('MAIN'), base_unit: 'H87', quantity: 1 };
+    const seed = async (object: string, values: Record<string, unknown>) => String((await room.stack.seed(object, [{ ...planned, ...values }]))[0].id);
+    ids.erp_suggestion = await seed('erp_suggestion', { kind: 'order', needed_on: '2030-01-02', start_on: '2030-01-01', purchase_order: bought.id });
+    ids.erp_plan_message = await seed('erp_plan_message', { kind: 'too_early', document: 'One', day: '2030-01-01', purchase_order: bought.id, purchase_order_line: bought.lines[0] });
+    ids.erp_plan_late_line = await seed('erp_plan_late_line', { document: 'Two', day: '2030-01-01', sales_order: sold.id, sales_order_line: sold.lines[0] });
     ids.erp_purchase_receipt_line = (await room.received({ with: 'MILL', lines: [{ for: bought.lines[0], quantity: 1 }] })).lines[0];
   });
   afterAll(() => room?.close());
@@ -133,7 +141,8 @@ describe('A price never reaches somebody who may not see it', () => {
   });
 
   /** What an answer about one record may bring along of another: by expanding the link, and by asking about the other through it. */
-  const LINKS: { from: string; link: string; to: Priced }[] = [
+  const PLAN: Person[] = ['manager', 'purchasing', 'production', 'administrator', 'installer'];
+  const LINKS: { from: string; link: string; to: Priced; reads?: Person[] }[] = [
     { from: 'erp_sales_order_line', link: 'sales_order', to: 'erp_sales_order' },
     { from: 'erp_purchase_order_line', link: 'purchase_order', to: 'erp_purchase_order' },
     { from: 'erp_purchase_order_line', link: 'sales_order_line', to: 'erp_sales_order_line' },
@@ -141,6 +150,12 @@ describe('A price never reaches somebody who may not see it', () => {
     { from: 'erp_work_order', link: 'sales_order_line', to: 'erp_sales_order_line' },
     { from: 'erp_delivery_line', link: 'order_line', to: 'erp_sales_order_line' },
     { from: 'erp_purchase_receipt_line', link: 'order_line', to: 'erp_purchase_order_line' },
+    // The plan has readers of its own.
+    { from: 'erp_suggestion', link: 'purchase_order', to: 'erp_purchase_order', reads: PLAN },
+    { from: 'erp_plan_message', link: 'purchase_order', to: 'erp_purchase_order', reads: PLAN },
+    { from: 'erp_plan_message', link: 'purchase_order_line', to: 'erp_purchase_order_line', reads: PLAN },
+    { from: 'erp_plan_late_line', link: 'sales_order', to: 'erp_sales_order', reads: [...PLAN, 'sales'] },
+    { from: 'erp_plan_late_line', link: 'sales_order_line', to: 'erp_sales_order_line', reads: [...PLAN, 'sales'] },
   ];
   /** Who reads the record with the link, where that is not who reads orders. */
   const FINDS: Record<string, Person[]> = {
@@ -151,8 +166,9 @@ describe('A price never reaches somebody who may not see it', () => {
     const links = config.objects!.flatMap(({ name, fields }) => Object.entries(fields).filter(([, { reference }]) => reference! in VALUES).map(([field, { reference }]) => `${name}.${field} ${reference}`));
     expect(LINKS.map(({ from, link, to }) => `${from}.${link} ${to}`).sort()).toEqual(links.sort());
   });
-  it.each(LINKS)('nor through the link $link of $from', async ({ from, link, to }) => {
-    const { sees, reads } = WHO[to];
+  it.each(LINKS)('nor through the link $link of $from', async ({ from, link, to, reads: readsIt }) => {
+    const { sees } = WHO[to];
+    const reads = readsIt ?? WHO[to].reads;
     for (const person of EVERYBODY) {
       const answers = [
         await room.words(person, 'GET', `/data/${from}?expand=${link}`),

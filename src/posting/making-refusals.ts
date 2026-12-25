@@ -360,6 +360,7 @@ export const MAKING_REFUSALS = {
     params: ['items', 'drafts', 'document'],
     reasons: {
       // On reorder levels, all that was found: refuseAll('NOTHING_TO_MAKE', found, {}, null). items: 'DESK @ MAIN, TOP @ SHOP'
+      planned: { message: 'Planned by need, so the plan says what to make: {{items}}. See Suggestions to Make.' }, // on an order too, with their codes alone
       not_low: { message: 'Not low, so there is nothing to make: {{items}}.' },
       drafts: { message: 'These drafts already ask for {{items}}: {{drafts}}.' },
       no_bill: { message: 'No bill of materials is active for {{items}}. Activate one, or order these items.' },

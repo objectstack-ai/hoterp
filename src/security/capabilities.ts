@@ -159,6 +159,19 @@ export const ManageMaintenance = defineCapability({
   description: 'Cancel a maintenance job of a plan, reopen a job, correct its reading, replace the meter of a machine, and copy a plan to other machines.',
   scope: 'org',
 });
+// Planning (docs/stages/05/design.md, part 5A).
+export const SeePlan = defineCapability({
+  name: 'erp_see_plan',
+  label: 'See the plan',
+  description: 'See what the plan suggests to order and to make, its messages, and the plan of an item by date.',
+  scope: 'org',
+});
+export const WorkWithPlan = defineCapability({
+  name: 'erp_work_with_plan',
+  label: 'Work with the plan',
+  description: 'Have the plan calculated again, request what it suggests to order, and mark its messages as seen.',
+  scope: 'org',
+});
 // Quality (docs/stages/06-quality/design.md).
 export const InspectGoods = defineCapability({
   name: 'erp_inspect_goods',

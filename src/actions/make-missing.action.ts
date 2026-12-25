@@ -33,12 +33,14 @@ return ctx.api.transaction(async () => {
   const levels = await lowLevels(ticked, today);
   const bills = await activeBills(levels.map(({ item }) => item.id));
   const of = (some) => some.map(({ place, drafts }) => ({ ...place, drafts }));
-  const notLow = of(levels.filter(({ quantity }) => quantity === null));
+  const planned = of(levels.filter(({ planned }) => planned));
+  const notLow = of(levels.filter(({ planned, quantity }) => !planned && quantity === null));
   const onDrafts = of(levels.filter(({ quantity }) => quantity !== null && quantity <= 0));
   const noBill = of(levels.filter(({ item, quantity }) => quantity > 0 && !bills.has(item.id)));
   const wanted = levels.filter(({ item, quantity }) => quantity > 0 && bills.has(item.id));
   if (!wanted.length) {
     const found = [];
+    if (planned.length) found.push({ reason: 'planned', params: { items: named(planned) } });
     if (notLow.length) found.push({ reason: 'not_low', params: { items: named(notLow) } });
     if (onDrafts.length) found.push({ reason: 'drafts', params: { items: named(onDrafts), drafts: allDrafts(onDrafts) } });
     if (noBill.length) found.push({ reason: 'no_bill', params: { items: named(noBill) } });
@@ -50,6 +52,7 @@ return ctx.api.transaction(async () => {
     on_drafts: onDrafts.length ? onDrafts.map(({ drafts, ...place }) => ({ ...place, drafts: drafts.join(', ') })) : undefined,
     no_bill: named(noBill),
     not_low: named(notLow),
+    planned: named(planned),
   };
 }, { require: true });
 `;
@@ -59,23 +62,24 @@ const MAKE_MISSING = `
 if (!ctx.user || !ctx.recordId || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
 ${mayMake}
 return ctx.api.transaction(async () => {
-  const { order, items, link, missing, covered } = await needsOf(ctx.recordId);
+  const { order, items, link, missing, covered, planned } = await needsOf(ctx.recordId);
   const document = order.order_number;
   const bills = await activeBills(missing.map(({ item }) => item));
-  const several = (names) => names.slice(0, 20).join(', ') + (names.length > 20 ? ' (+' + (names.length - 20) + ')' : '');
   const bought = missing.filter(({ item }) => !bills.has(item)).map(({ item, quantity }) => items.get(item).code + ' ' + fromWhole(quantity));
   const wanted = missing.filter(({ item }) => bills.has(item));
   if (!wanted.length) {
     const found = [];
-    if (covered.length) found.push({ reason: 'covered', params: { document, drafts: several(covered) } });
-    if (bought.length) found.push({ reason: 'bought', params: { document, items: several(bought) } });
+    if (covered.length) found.push({ reason: 'covered', params: { document, drafts: listed(covered) } });
+    if (bought.length) found.push({ reason: 'bought', params: { document, items: listed(bought) } });
+    if (planned.length) found.push({ reason: 'planned', params: { items: listed(planned) } });
     refuseAll('NOTHING_TO_MAKE', found.length ? found : [{ reason: 'nothing_missing', params: { document } }]);
   }
   const made = await makeWorkOrders(wanted.map(({ id, item, warehouse, quantity, on }) => ({ item: items.get(item), warehouse, quantity, more: { due_on: on, [link]: id } })), bills);
   return {
     made: made.map(({ order, item, quantity }) => ({ order, item, quantity })),
-    drafts: covered.length ? several(covered) : undefined,
-    bought: bought.length ? several(bought) : undefined,
+    drafts: covered.length ? listed(covered) : undefined,
+    bought: bought.length ? listed(bought) : undefined,
+    planned: planned.length ? listed(planned) : undefined,
   };
 }, { require: true });
 `;
@@ -111,6 +115,7 @@ export const MakeLowStock = defineAction({
       },
       { path: 'no_bill', label: 'Not Made: No Active Bill of Materials', format: 'text' },
       { path: 'not_low', label: 'Not Made: Not Low', format: 'text' },
+      { path: 'planned', label: 'Not Made: Planned by Need. See Suggestions to Make', format: 'text' },
     ],
   },
   refreshAfter: true,
@@ -137,6 +142,7 @@ const missing = {
       made,
       { path: 'drafts', label: 'Not Made Again: These Drafts Already Cover the Rest', format: 'text' as const },
       { path: 'bought', label: 'Missing Too, but Without an Active Bill of Materials', format: 'text' as const },
+      { path: 'planned', label: 'Not Made: Planned by Need. See Suggestions to Make', format: 'text' as const },
     ],
   },
   refreshAfter: true,
@@ -155,7 +161,7 @@ export const MakeMissing = defineAction({
   refusals: refusals(...NEEDS_OF_SALES_ORDER_REFUSALS, 'NOT_ALLOWED', 'NOTHING_TO_MAKE'),
   body: {
     language: 'js',
-    source: QUANTITIES + REFUSE_ALL + READING + SUMS_BY_PLACE + WAITING_FOR_ORDERS + MISSING + NEEDS_OF_SALES_ORDER + MAKING + MAKE_MISSING,
+    source: QUANTITIES + REFUSE_ALL + READING + SUMS_BY_PLACE + WAITING_FOR_ORDERS + MISSING + NEEDS_OF_SALES_ORDER + MAKING + LISTED + MAKE_MISSING,
     capabilities: ['api.read', 'api.write', 'api.transaction'],
     timeoutMs: 30_000,
   },
@@ -173,5 +179,5 @@ export const MakeMissingMaterials = defineAction({
     'Makes draft work orders for the materials that a released work order lacks: one for each material that has an active bill of materials, for what neither stock, purchasing nor production covers yet. Nothing is made until a draft is released. The answer names the drafts it `made`, the `drafts` that already cover other materials, and what has to be `bought`.',
   ),
   refusals: refusals(...new Set([...POSTING_REFUSALS, ...WORK_ORDER_BUTTON_REFUSALS, 'NOTHING_TO_MAKE' as const])),
-  body: postingBody(ORDERS + WORK_ORDERS + ORDER_NUMBERS + WORK_ORDER_BUTTONS + ISSUING + WAITING_FOR_ORDERS + MISSING + NEEDS_OF_WORK_ORDER + FILL_ORDER + ACTIVE_BILLS + ORDERS_TO_MAKE + MAKE_MISSING),
+  body: postingBody(ORDERS + WORK_ORDERS + ORDER_NUMBERS + WORK_ORDER_BUTTONS + ISSUING + WAITING_FOR_ORDERS + MISSING + NEEDS_OF_WORK_ORDER + FILL_ORDER + ACTIVE_BILLS + ORDERS_TO_MAKE + LISTED + MAKE_MISSING),
 });
