@@ -27,6 +27,7 @@ export { erp_maintenance_notice } from './maintenance-notice.js';
 export { erp_maintenance_plan } from './maintenance-plan.js';
 export { erp_maintenance_plan_part } from './maintenance-plan-part.js';
 export { erp_maintenance_plan_step } from './maintenance-plan-step.js';
+export { erp_meter_reading } from './meter-reading.js';
 export { erp_material_issue } from './material-issue.js';
 export { erp_material_issue_line } from './material-issue-line.js';
 export { erp_plan } from './plan.js';

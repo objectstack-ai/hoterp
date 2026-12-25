@@ -30,6 +30,6 @@ export const MaintenanceCostDataset = defineDataset({
   dimensions,
   measures: [
     { name: 'jobs_with_cost', aggregate: 'count', field: 'outside_cost', label: 'Jobs', description: 'How many jobs have such a cost.', synonyms: ['work orders'] },
-    { name: 'outside_cost', aggregate: 'sum', field: 'outside_cost', label: 'Cost of Outside Work', description: 'What outside firms charged, without tax.', synonyms: ['repair cost'] },
+    { name: 'outside_cost', aggregate: 'sum', field: 'outside_cost', format: '0,0.00', label: 'Cost of Outside Work', description: 'What outside firms charged, without tax.', synonyms: ['repair cost'] },
   ],
 });

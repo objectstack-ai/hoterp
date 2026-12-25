@@ -25,18 +25,19 @@ each of them a machine. A maintenance manager keeps the register, and everyone c
 | Maker, Model, Serial Number | What the maker asks for when you order a part. |
 | Bought On, Supplier | Where it came from. |
 | Under Warranty Until | The last day of the warranty. Look at it before you pay for a repair. |
+| Unit of the Meter | For a machine whose hours, pieces or kilometres are read: see [Meters and Plans by Run](./erp_maintenance_meters.md). |
 | Picture | So that everybody means the same machine. |
 
-Put manuals, circuit diagrams and certificates under **Files** on the machine's page.
+Put manuals, circuit diagrams and certificates under **Attachments** on the machine's page.
 
-On a phone, open the machine with **Search**: its code, name or serial number will find it. Its page shows its jobs, plans, standstills
-and the parts that were taken for it.
+On a phone, open the machine with **Search**: its code, name or serial number will find it. Its page shows its jobs, plans, standstills,
+readings and the parts that were taken for it.
 
 ## A Machine That Is Out of Use
 
 Untick **Active** when a machine is sold, scrapped or put away. From then on
 
-- it gets no jobs, and no fault can be reported on it;
+- it gets no jobs, no fault can be reported on it, and its meter is not read;
 - its plans rest, and nothing on them changes;
 - it is no longer in the list **Active Equipment**, but in **All Equipment**, with everything that was ever done on it.
 
@@ -47,7 +48,7 @@ it has rested.
 
 ## Deleting a Machine
 
-A machine can be deleted only while nothing names it: no plan, no job, no standstill and no stock movement. That is meant for one that
+A machine can be deleted only while nothing names it: no plan, no job, no standstill, no reading and no stock movement. That is meant for one that
 was entered by mistake. For any other, untick **Active**.
 
 ## Many Machines at Once

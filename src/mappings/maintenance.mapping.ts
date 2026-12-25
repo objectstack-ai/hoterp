@@ -20,10 +20,13 @@ export const EquipmentMapping = defineMapping({
   targetObject: 'erp_equipment',
   mode: 'upsert',
   upsertKey: ['code'],
-  fieldMapping: same(
-    ['Code', 'code'], ['Name', 'name'], ['Group', 'equipment_group'], ['Place', 'place'], ['Maintained By', 'responsible'], ['Maker', 'maker'], ['Model', 'model'],
-    ['Serial Number', 'serial_number'], ['Bought On', 'bought_on'], ['Supplier', 'supplier'], ['Under Warranty Until', 'warranty_until'], ['Note', 'note'], ['Active', 'active'],
-  ),
+  fieldMapping: [
+    ...same(
+      ['Code', 'code'], ['Name', 'name'], ['Group', 'equipment_group'], ['Place', 'place'], ['Maintained By', 'responsible'], ['Maker', 'maker'], ['Model', 'model'],
+      ['Serial Number', 'serial_number'], ['Bought On', 'bought_on'], ['Supplier', 'supplier'], ['Under Warranty Until', 'warranty_until'], ['Note', 'note'], ['Active', 'active'],
+    ),
+    { source: 'Unit of the Meter', target: 'meter_unit', transform: 'map', params: { valueMap: UNIT_CODES } },
+  ],
 });
 
 export const MaintenancePlanMapping = defineMapping({
@@ -34,7 +37,8 @@ export const MaintenancePlanMapping = defineMapping({
   upsertKey: ['equipment', 'name'],
   fieldMapping: same(
     ['Machine', 'equipment'], ['Name', 'name'], ['Every', 'every'], ['Unit of Time', 'every_unit'], ['Counted From', 'counted_from'], ['First Due On', 'first_due_on'],
-    ['Make the Job Days Before', 'days_before'], ['Technician', 'technician'], ['Certificate Required', 'certificate_required'], ['Instructions', 'instructions'], ['Active', 'active'],
+    ['Make the Job Days Before', 'days_before'], ['Technician', 'technician'], ['Certificate Required', 'certificate_required'], ['Or Every Run Of', 'every_run'], ['First Due at the Run', 'first_due_run'],
+    ['Make the Job at Less Run', 'run_before'], ['Instructions', 'instructions'], ['Active', 'active'],
   ),
 });
 

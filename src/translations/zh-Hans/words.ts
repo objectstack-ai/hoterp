@@ -10,7 +10,8 @@
  * With requests: 采购申请 purchase request, 申请人 requested by, 提交 submit, 撤回 withdraw, 驳回 reject, 未订 open, 已订 ordered.
  * Of maintenance: 设备 machine and equipment,
  * 维护计划 maintenance plan, 维护工单 maintenance job, 维护 maintenance and 维修 repair, 步骤 step, 备件 part, 领用 taken, 退回 brought back, 停机 standstill,
- * 恢复运行 runs again, 报障 report a fault, 到期日 due on, 逾期 overdue, 技术员 technician, 设备主管 maintenance manager, 维护负责人 maintained by, 外协 outside work.
+ * 恢复运行 runs again, 报障 report a fault, 到期日 due on, 逾期 overdue, 技术员 technician, 设备主管 maintenance manager, 维护负责人 maintained by, 外协 outside work,
+ * 表计 meter, 表计单位 unit of the meter, 读数 reading, 运行量 run, 累计运行量 run in all, 更换表计 replace meter, 更正读数 correct reading.
  * Of planning: 计划 plan, 按补货设置 by level, 按需求 by need, 计划主仓库 main warehouse, 计划地点 planning place, 重新计算 calculate, 计划计算 run, 计划建议 suggestion,
  * 采购建议 to order, 生产建议 to make, 采纳 accept, 计划提醒 message, 已看过 seen, 无法计划 could not be planned, 余量 cover.
  * Of quality: 质量 quality, 检验单 inspection, 检验 inspect, 检验方案 inspection plan, 检验项目 check, 待检 waiting, 待检验 to inspect and open, 合格 OK, 不合格 not OK,
@@ -56,3 +57,4 @@ export const PARTY = {
 
 /** The message of `atMostFiveDecimals` in src/objects/quantity.ts. */
 export const atMostFiveDecimals = (subject: string) => ({ message: `${subject}最多保留 5 位小数，请修改。` });
+export const atMostTwoDecimals = (subject: string) => ({ message: `${subject}最多保留 2 位小数，请修改。` });

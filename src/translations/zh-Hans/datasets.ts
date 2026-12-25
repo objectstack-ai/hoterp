@@ -44,7 +44,10 @@ export const datasets: TranslationData['datasets'] = {
       responsible: { label: '维护负责人', description: '接收这台设备报障的人。' },
       active: { label: '启用', description: '设备是否仍在使用。' },
     },
-    measures: { standing_still: { label: '停机中的设备', description: '目前不能使用的设备数。' } },
+    measures: {
+      standing_still: { label: '停机中的设备', description: '目前不能使用的设备数。' },
+      meters: { label: '表计数', description: '有表计的设备数。' },
+    },
   },
   erp_equipment_standstill: {
     label: '停机记录',
