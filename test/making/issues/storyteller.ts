@@ -6,7 +6,7 @@ import { countingActs } from '../../counts/acts';
 import { day, type Role } from '../../fixtures/stock-company';
 import type { Answer } from '../../kit/app';
 import { stockroom, type Stockroom } from '../../movements/stockroom';
-import { ACTS, expectSameStock, refusedWith, type Acts, type Stage, type Trade } from '../../movements/storyteller';
+import { ACTS, expectSameStock, refusedWith, type Acts, type Meanwhile, type Stage, type Trade } from '../../movements/storyteller';
 import { MAKING_KINDS, type MakingKind, type MakingStep } from '../../oracle/making-story';
 import { createModel, type Model, type Report } from '../../oracle/model';
 import { play, settle, story, world, type Kind, type Step } from '../../oracle/story';
@@ -337,8 +337,7 @@ export const tellMakingStories = (
     seeds: number[]; length: number; kinds?: Partial<Record<Kind, boolean>>; making: MakingKind[]; trade?: Trade; acts?: Acts;
     /** Batches are blocked and unblocked between the steps (test/quality/blocking.ts). */
     blocking?: boolean;
-    /** Looks at both between two steps, and leaves both as they were. */
-    meanwhile?: { everySteps: number; look: (stage: Stage, model: Model, places: ReturnType<typeof world>) => Promise<unknown> };
+    meanwhile?: Meanwhile;
   },
 ) => describe(title, () => {
   const today = day();

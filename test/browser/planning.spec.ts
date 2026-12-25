@@ -1,14 +1,14 @@
 import { devices, expect, test, type Page } from '@playwright/test';
 import { UNITS } from '../fixtures/stock-company';
 import type { User } from '../kit/app';
-import { runStockroom } from '../movements/stockroom';
+import { runOrderroom } from '../orders/orderroom';
 import { openAs } from './sign-in';
 
-let room: Awaited<ReturnType<typeof runStockroom>>;
+let room: Awaited<ReturnType<typeof runOrderroom>>;
 
 test.beforeAll(async () => {
   test.setTimeout(180_000);
-  room = await runStockroom('test/planning/objectstack.config.ts'); // its runs begin within a second
+  room = await runOrderroom('test/planning/every-second.config.ts');
 });
 test.afterAll(() => room?.close());
 test.use({ actionTimeout: 10_000 });
@@ -24,6 +24,7 @@ const choose = async (page: Page, field: string, option: string) => {
   await page.getByRole('combobox', { name: field, exact: true }).last().click();
   await page.getByRole('option', { name: option, exact: true }).first().click();
 };
+const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 const goTo = (page: Page, path: string) => page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/${path}`);
 const newItem = async (code: string, values: Record<string, unknown> = {}) =>
   (await room.create('masterData', 'erp_item', { code, name: `Item ${code}`, base_unit: UNITS.piece, decimals: 0, ...values })).id as string;
@@ -54,8 +55,11 @@ for (const [screen, use] of SCREENS) {
     });
 
     test('Purchasing has the plan calculated and reads it', async ({ page }) => {
-      const code = `NAIL-${screen.toUpperCase()}`;
-      await newItem(code, { planned_by: 'need', get_it_by: 'buying' });
+      const [code, spare] = [`NAIL-${screen.toUpperCase()}`, `SPARE-${screen.toUpperCase()}`];
+      for (const one of [code, spare]) room.know(one, await newItem(one, { planned_by: 'need', get_it_by: 'buying', days_to_get_it: 5 }));
+      const sale = await room.draftOrder('sales', { with: 'NORTH', lines: [{ item: code, quantity: 60, promised_on: inDays(2) }] });
+      expect(await room.press('erp_sales_order', 'erp_confirm_sales_order', sale.id, 'sales')).toMatchObject({ ok: true });
+      const purchase = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: spare, quantity: 8, expected_on: inDays(20) }] });
       // Every ten minutes the app asks by itself when nobody has asked for a plan since two o'clock, and a press just after that answers that one waits already. So one has been asked for.
       await room.call('purchasing', 'POST', '/actions/erp_suggestion/erp_calculate_plan', { params: {} });
       await expect.poll(async () => (await room.rows('erp_planning_run')).map(({ slot }) => slot).filter(Boolean), { timeout: 30_000 }).toEqual([]);
@@ -67,7 +71,7 @@ for (const [screen, use] of SCREENS) {
       await page.reload();
       await expect(page.getByText(`Item ${code}`).first()).toBeVisible();
       await shot(page, `${screen}-to-order`);
-      for (const [path, says] of [['erp_planning_run', 'Done'], ['erp_plan', 'The Plan'], ['erp_plan_message/view/to_see', 'Messages'], ['erp_plan_late_line', 'Late for Customers'], ['erp_plan_item/view/could_not_be_planned', 'Could Not Be Planned']]) {
+      for (const [path, says] of [['erp_planning_run', 'Done'], ['erp_plan', 'The Plan'], ['erp_plan_late_line', `${sale.number} · 1`], ['erp_plan_item/view/could_not_be_planned', 'Could Not Be Planned']]) {
         await goTo(page, path);
         await expect(page.getByText(says).filter({ visible: true }).first()).toBeVisible();
         await shot(page, `${screen}-${path.split('/')[0]}`);
@@ -75,7 +79,25 @@ for (const [screen, use] of SCREENS) {
       const [{ id }] = await room.rows('erp_suggestion', { item_code: code });
       await goTo(page, `erp_suggestion/record/${id}`);
       await expect(page.getByText('Order or Start On').first()).toBeVisible();
+      await expect(page.getByText(`${sale.number} · 1: 60 on ${inDays(2)}`).first()).toBeVisible();
       await shot(page, `${screen}-suggestion`);
+
+      // Rule 261: what is on order and not needed is said, until somebody has seen it.
+      await goTo(page, 'erp_plan_message/view/to_see');
+      const message = page.getByText(`${purchase.number} · 1`).filter({ visible: true }).first();
+      await expect(message).toBeVisible();
+      await expect(page.getByText('Not Needed').filter({ visible: true }).first()).toBeVisible();
+      await shot(page, `${screen}-messages`);
+      if (screen === 'desktop') {
+        await page.getByRole('row').filter({ hasText: `${purchase.number} · 1` }).getByRole('checkbox').click();
+        await page.getByRole('region', { name: 'Bulk actions' }).getByRole('button', { name: 'Seen', exact: true }).click();
+      } else {
+        // On a phone the message is a card with a menu.
+        await message.locator('xpath=ancestor::*[.//*[@data-testid="row-action-trigger"]][1]').getByTestId('row-action-trigger').click();
+        await page.getByRole('menuitem', { name: 'Seen', exact: true }).click();
+      }
+      await expect(message).toBeHidden();
+      expect((await room.rows('erp_plan_message', { purchase_order: purchase.id })).filter(({ seen_at }) => !seen_at)).toEqual([]);
     });
   });
 }

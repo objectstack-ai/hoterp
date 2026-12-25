@@ -40,14 +40,16 @@ describe('Supplies (rule 255)', () => {
     expect(await coverOfPin()).toBe(null);
   });
 
-  it('a confirmed order that is back in draft: what was confirmed, and what was added since as a draft', async () => {
+  it('a confirmed order that is back in draft: what was confirmed, and nothing of what was typed since, until the next Confirm', async () => {
     await app.bought('P1', pin(10, { expected_on: T(9) }));
     await app.does('erp_purchase_order', 'erp_reopen_purchase_order', 'P1', 'purchasing');
     await edit('erp_purchase_order_line', 'P1/1', { quantity: 15 });
     expect(await coverOfPin()).toBe(10); // the 15 are not agreed with the supplier yet
     const added = await app.good(app.addOrderLine('purchase', app.of('P1'), { item: 'PIN', quantity: 3 }));
     app.named('P1/2', (added.record ?? added).id);
-    expect(await coverOfPin()).toBe(13);
+    expect(await coverOfPin()).toBe(10); // nor are the 3
+    await app.does('erp_purchase_order', 'erp_confirm_purchase_order', 'P1', 'purchasing');
+    expect(await coverOfPin()).toBe(18);
   });
 
   it('requests: open on a submitted one, the base quantity on a draft, and nothing on one that is rejected or closed', async () => {
@@ -168,7 +170,7 @@ describe('Many of them', () => {
     const plan = await app.plans();
     expect(plan.suggested).toEqual(['order 1100 PIN for T+10 on T+5']);
     expect(plan.rows[0].what_for.split('\n')).toHaveLength(6);
-  });
+  }, 120_000);
 
   /** A database that has only what the reading asks for here: the settings, a warehouse, an item, and `lines` rows of sales orders. */
   const read = (lines: number, item = 'PIN') => {

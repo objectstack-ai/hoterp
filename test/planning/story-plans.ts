@@ -1,6 +1,7 @@
 import { expect } from 'vitest';
 import type { Model } from '../oracle/model';
-import type { Stage } from '../movements/storyteller';
+import type { PlanBooks } from '../oracle/planning';
+import type { Meanwhile, Stage } from '../movements/storyteller';
 import { orderOf, requests, workOrders } from '../orders/storyteller';
 import type { World } from '../oracle/story';
 import { expectSamePlan } from './written-plan';
@@ -8,13 +9,41 @@ import { expectSamePlan } from './written-plan';
 type Row = Record<string, any>;
 const beneath = { context: { isSystem: true, skipTriggers: true } };
 
+/** The books of the second calculation leave its requests to the test (test/oracle/README.md): those of the story, and what each purchase order line is ordered for. */
+const addRequests = async ({ rows, idOf }: Pick<Stage['room'], 'rows' | 'idOf'>, model: Model, books: PlanBooks, places: World) => {
+  const [units, inApp] = [await rows('erp_item_unit'), await rows('erp_purchase_request_line')];
+  // Rule 2: up to the decimals of the item, half up.
+  const inDecimals = (item: string, quantity: number) => {
+    const one = 10 ** places.items.find(({ code }) => code === item)!.decimals;
+    return String(Math.round(Number((quantity * one).toFixed(6))) / one);
+  };
+  const holds = (item: string, unit: string | null | undefined) =>
+    !unit || unit === places.items.find(({ code }) => code === item)!.unit ? 1 : Number(units.find((row) => row.item === idOf(item) && row.unit === `STORY_${unit.toUpperCase()}`)!.base_units_per_unit);
+  books.requests = model.requests().flatMap((request) => {
+    const { status, lines } = model.request(request);
+    if (status !== 'draft' && status !== 'submitted') return [];
+    return lines.flatMap(({ line, item, warehouse, quantity, unit, open, neededBy, for: link }) => {
+      if (!item || !warehouse) return [];
+      const { created_at } = inApp.find((row) => row.purchase_request === requests.get(request) && row.line_number === line)!;
+      return [{
+        request, number: Number(request.slice(1)), line, item, warehouse, submitted: status === 'submitted', quantity: status === 'submitted' ? String(open) : inDecimals(item, Number(quantity) * holds(item, unit)),
+        neededBy: neededBy ?? null, entered: new Date(created_at).toISOString().slice(0, 10), ...(link ? { for: { document: link.order, line: link.line } } : {}),
+      }];
+    });
+  });
+  for (const purchase of books.purchases) {
+    const { request } = model.order(purchase.order).lines.find(({ line }) => line === purchase.line)!;
+    if (request) purchase.request = { document: request.request, line: request.line };
+  }
+};
+
 /**
  * For the random stories of the stages before: at any moment of one, the app calculates its plan out of the documents that people have entered, confirmed, received and reported by then, and the
- * second calculation out of its own books of the same story. ⛔ Set `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` before the app starts, or no job runs.
+ * second calculation out of its own books of the same story.
  *
  * Every item in stock is planned by need for the moment of the plan only, because the buttons of a story treat it otherwise.
  */
-export const planBoth = async ({ room }: Pick<Stage, 'room'>, model: Model, places: World) => {
+const planBoth = async ({ room }: Pick<Stage, 'room'>, model: Model, places: World) => {
   const { stack, rows, idOf, codeOf } = room;
   const engine = stack.kernel.getService<any>('objectql');
   const makes = new Set((places.workshop?.bills ?? []).map(({ item }) => item));
@@ -54,11 +83,32 @@ export const planBoth = async ({ room }: Pick<Stage, 'room'>, model: Model, plac
   await nameLines('erp_purchase_order_line', 'purchase_order', bought);
   await nameLines('erp_purchase_request_line', 'purchase_request', new Map([...requests].map(([name, id]) => [id, name])));
   const books = model.planning.read();
+  await addRequests({ rows, idOf }, model, books, places);
   await expectSamePlan({ rows, codeOf }, books, { line: (id) => lines.get(id) ?? id, order: (id) => orders.get(id) ?? id });
+  return { items: books.items.length, sales: books.sales.length, purchases: books.purchases.length, requests: books.requests.length, workOrders: books.workOrders.length, stock: books.stock.length };
+};
 
-  for (const { code } of items) {
-    await engine.update('erp_item', { id: idOf(code), planned_by: 'level' }, beneath);
+/** As the story knows them, also after two plans that differ: the next story begins with the same items. */
+const byLevelAgain = async ({ room }: Pick<Stage, 'room'>, model: Model, places: World) => {
+  const engine = room.stack.kernel.getService<any>('objectql');
+  for (const { code } of places.items.filter(({ kind = 'stock' }) => kind === 'stock')) {
+    await engine.update('erp_item', { id: room.idOf(code), planned_by: 'level' }, beneath);
     model.planning.saveItem({ item: code, planned: 'by level' });
   }
-  return { items: books.items.length, sales: books.sales.length, purchases: books.purchases.length, requests: books.requests.length, workOrders: books.workOrders.length, stock: books.stock.length };
+};
+
+/** The plan of both, every so many steps. */
+export const whenAsked = (everySteps: number): Meanwhile => {
+  process.env.OS_AUTOMATION_SCHEDULED_WORK_ENABLED = 'true'; // without it no job runs; the deployment files set it
+  return {
+    everySteps,
+    look: async (stage, model, places) => {
+      try {
+        const read = await planBoth(stage, model, places);
+        if (process.env.STORIES) console.log('plan', JSON.stringify(read));
+      } finally {
+        await byLevelAgain(stage, model, places);
+      }
+    },
+  };
 };

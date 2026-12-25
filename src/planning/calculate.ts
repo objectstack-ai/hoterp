@@ -115,9 +115,9 @@ export interface PlanPurchaseOrderLine extends PlanFor {
   line_number: number;
   item: string;
   warehouse: string | null;
-  /** False for a line that was never confirmed, on a reopened order too. */
+  /** False for a line of an order that was never confirmed. */
   confirmed: boolean;
-  /** What is open, or the base quantity of a line that was never confirmed. */
+  /** What is open, or the base quantity on an order that was never confirmed. */
   quantity: number;
   expected_on: Day | null;
   order_date: Day;
