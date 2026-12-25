@@ -5,7 +5,7 @@ import { addCost, begin, billed, billReversed, ordered, received, setCost } from
 import { change, did, material, plan, recipe, release, reopen, toMake, undo } from './making-bench';
 import { buys } from './money-bench';
 import { beginOutside, BRIGHT, COAT, coat, coating, FRAME_LINES, FRAME_STEPS, OAK, orderOutside, PACK, pieces, receiveWork, returned, send, sent, usualOrder, WELD, workLine } from './outside-bench';
-import { workOut, type PlanBill, type PlanBooks, type PlanItem, type PlanWorkOrder } from './planning';
+import { workOut, type Plan, type PlanBill, type PlanBooks, type PlanItem, type PlanWorkOrder } from './planning';
 import { beginPlanning, everything, needs, of, pin, planItem, run, suggested } from './planning-bench';
 import type { PermissionSet } from './roles';
 
@@ -268,6 +268,20 @@ describe('rules 259 to 261: dates and messages', () => {
     expect(kinds(books({ sales: [sale(4, 4)], purchases: [purchase(4, 4)] }))).toEqual([]);
   });
 
+  it('261 nothing is said about a row of zero, but a draft that its request line covers is still one', () => {
+    const told = (quantity: number) => {
+      const draft = { live: false, start: null, due: T(-1), entered: T(-9), materials: [] };
+      const rows = { purchases: [purchase(quantity, -1, 1, { confirmed: false })], requests: [asked(quantity, -1, 1, { submitted: false })], workOrders: [{ order: 'W1', number: 1, product: 'PIN', to: 'MAIN', quantity, ...draft }] };
+      const { messages, suggestions } = workOut(books({ ...rows, sales: [sale(9, 4)] }));
+      return [messages.filter(({ kind }) => kind === 'still a draft').map(({ document }) => document).sort(), messages.length, suggestions.map((one) => Number(one.quantity))];
+    };
+    expect(told(0)).toEqual([[], 0, [9]]);
+    expect(told(3)).toEqual([['P1', 'R1', 'W1'], 3, []]);
+    // The request line counts for the 4, and the draft for nothing.
+    const covered = { requests: [asked(4, 9)], purchases: [purchase(4, -1, 1, { confirmed: false, request: { document: 'R1', line: 1 } })], sales: [sale(4, 9)] };
+    expect(about(books(covered))).toEqual([['still a draft', 'P1', T(-6)]]);
+  });
+
   it('261 "still a draft" is seen for seven days at most', () => {
     beginPlanning();
     needs([4, 4]);
@@ -459,6 +473,73 @@ describe('rules 259 to 261: dates and messages', () => {
       // A customer takes by day, whatever it is made of.
       expect(look({ purchases: [...later(10), purchase(10, 31, 2)], sales: customer })).toEqual([[], [], ['needed earlier P1', 'not needed P2']]);
       expect(look({ workOrders: [other], purchases: later(10), sales: customer })).toEqual([[], [], ['not needed P1']]);
+    });
+  });
+
+  describe('257 rework over several places', () => {
+    const PLACES = ['MAIN', 'SHOP', 'YARD', 'BACK'];
+    /** 10 PIN out of 10 PIN, from one warehouse into another. W1 takes them on T+2, before all others, and they are there on T+4. */
+    const work = (number: number, from: string, to: string, rest: Partial<PlanWorkOrder> & { needs?: number; reserved?: number } = {}): PlanWorkOrder => {
+      const { needs: quantity = 10, reserved = 0, ...others } = rest;
+      return { order: `W${number}`, number, product: 'PIN', to, quantity: 10, live: true, start: T(number === 1 ? 2 : 3), due: T(4), entered: T(), materials: [{ line: 1, item: 'PIN', warehouse: from, quantity, reserved }], ...others };
+    };
+    /** Every place is planned by itself, and a purchase order brings 10 on T+30 to where W1 takes its material. */
+    const plan = (workOrders: PlanWorkOrder[], rest: Partial<PlanBooks> = {}) => workOut(books({
+      tooEarly: null, lessNeeded: 100, workOrders, warehouses: PLACES.map((code) => ({ code, active: true, planned: code === 'MAIN' ? 'with the main one' : 'by itself' })),
+      purchases: [purchase(10, 30, 1, { warehouse: workOrders[0].materials[0].warehouse })], ...rest,
+    }));
+    /** What is needed on that day, which is W1's. */
+    const neededOn = ({ messages }: Plan, day: number) => messages.filter((one) => one.kind === 'needed earlier' && one.would === T(day)).map(({ document }) => document);
+    const first = (workOrders: PlanWorkOrder[], rest?: Partial<PlanBooks>) => neededOn(plan(workOrders, rest), 2);
+
+    it('takes last from what could come to wait for it, over any number of places', () => {
+      // W2 brings it where W1 takes it. Out of SHOP it could wait for W1 only if W1, or somebody who waits for W1, brings something there.
+      expect(first([work(1, 'MAIN', 'MAIN'), work(2, 'SHOP', 'MAIN')])).toEqual(['W2']);
+      expect(first([work(1, 'MAIN', 'SHOP'), work(2, 'SHOP', 'MAIN')])).toEqual(['P1']);
+      expect(first([work(1, 'MAIN', 'YARD'), work(2, 'SHOP', 'MAIN')])).toEqual(['W2']);
+      expect(first([work(1, 'MAIN', 'YARD'), work(2, 'SHOP', 'MAIN'), work(3, 'YARD', 'SHOP')])).toEqual(['P1']);
+      expect(first([work(1, 'MAIN', 'BACK'), work(2, 'SHOP', 'MAIN'), work(3, 'YARD', 'SHOP'), work(4, 'BACK', 'YARD')])).toEqual(['P1']);
+      expect(first([work(1, 'MAIN', 'BACK'), work(2, 'SHOP', 'MAIN'), work(3, 'YARD', 'SHOP'), work(4, 'MAIN', 'YARD')])).toEqual(['W2']);
+      // W1 itself is no way round: what goes on from MAIN goes on without it.
+      expect(first([work(1, 'MAIN', 'YARD'), work(2, 'SHOP', 'MAIN'), work(3, 'MAIN', 'SHOP')])).toEqual(['W2']);
+      expect(first([work(1, 'MAIN', 'MAIN'), work(2, 'SHOP', 'MAIN'), work(3, 'MAIN', 'SHOP')])).toEqual(['P1']);
+    });
+
+    it('goes by what is still to be taken and to be made, and by the place', () => {
+      const round = (second: object, third: object = {}) => first([work(1, 'MAIN', 'YARD'), work(2, 'SHOP', 'MAIN', second), work(3, 'YARD', 'SHOP', third)]);
+      expect(round({ reserved: 10 }, { reserved: 10 })).toEqual(['P1']);
+      expect(round({ live: false }, { live: false })).toEqual(['P1']);
+      expect(round({ needs: 0 })).toEqual(['W2']);
+      expect(round({}, { needs: 0 })).toEqual(['W2']);
+      expect(round({}, { quantity: 0 })).toEqual(['W2']);
+      expect(round({}, { product: 'SCREW' })).toEqual(['W2']);
+      expect(round({}, { materials: [{ line: 1, item: 'SCREW', warehouse: 'YARD', quantity: 10 }] })).toEqual(['W2']);
+      // Several materials: one of them is enough.
+      expect(round({}, { materials: [{ line: 1, item: 'SCREW', warehouse: 'BACK', quantity: 10 }, { line: 2, item: 'PIN', warehouse: 'YARD', quantity: 10 }] })).toEqual(['P1']);
+      // A warehouse planned with another one is the same place, and one that is not planned is none.
+      const back = (planned: PlanBooks['warehouses'][number]['planned'], [to, from]: string[]) => first([work(1, 'MAIN', to), work(2, from, 'MAIN')], { warehouses: [
+        { code: 'MAIN', active: true, planned: 'with the main one' }, { code: 'SHOP', active: true, planned: 'by itself' }, { code: 'BACK', active: true, planned },
+      ] });
+      for (const way of [['BACK', 'SHOP'], ['SHOP', 'BACK']]) expect([back({ with: 'SHOP' }, way), back('by itself', way), back('not at all', way)]).toEqual([['P1'], ['W2'], ['W2']]);
+      expect([back('by itself', ['BACK', 'BACK']), back('not at all', ['BACK', 'BACK'])]).toEqual([['P1'], ['W2']]);
+    });
+
+    it('is a supply like any other for everybody else', () => {
+      const circle = [work(1, 'MAIN', 'SHOP'), work(2, 'SHOP', 'MAIN')];
+      // A customer takes what W2 makes. W1 has the purchase order 28 days late, and W2 what W1 makes 29 days late.
+      expect(plan(circle, { sales: [sale(10, 1)] }).late).toMatchObject([{ order: 'S1', possible: T(33) }]);
+      // A work order that makes something else out of it takes W2's too, and W1 the purchase order.
+      const desk: PlanWorkOrder = { ...work(3, 'MAIN', 'MAIN'), product: 'SCREW', start: T(1) };
+      const found = plan([...circle, desk]);
+      expect([neededOn(found, 1), neededOn(found, 2)]).toEqual([['W2'], ['P1']]);
+    });
+
+    it('is ready when what it took is there', () => {
+      const stock = [{ item: 'PIN', warehouse: 'SHOP', quantity: 10 }];
+      const late = (workOrders: PlanWorkOrder[], quantity: number, rest = {}) => plan(workOrders, { sales: [sale(quantity, 5)], ...rest }).late.map(({ possible }) => possible);
+      // The days of EX-05-106 and EX-05-107, for a customer who does not wait so long.
+      expect(late([work(1, 'MAIN', 'MAIN'), work(2, 'SHOP', 'MAIN')], 10, { stock })).toEqual([T(6)]);
+      expect(late([work(3, 'MAIN', 'SHOP', { start: T(2) }), work(2, 'SHOP', 'MAIN', { start: T(2) })], 10)).toEqual([T(34)]);
     });
   });
 

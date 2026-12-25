@@ -327,6 +327,25 @@ export function createPlan(books: PlanBooks) {
     return upTo(item.multiples === undefined ? least : upTo(least, amount(item.multiples)), stepOf(item));
   };
 
+  /**
+   * Rule 257: the work orders that make this item, as the named one does, and could come to wait for it. They still take the item from the place
+   * it makes it into, or from one into which another of them makes it, over any number of them.
+   */
+  const couldWaitFor = (order: string, item: string): Set<string> => {
+    const makers = books.workOrders.filter(({ product, quantity }) => product === item && amount(quantity) > 0n);
+    const waiting = new Set<string>();
+    const reached = makers.filter((one) => one.order === order).map(({ to }) => placeFor(to));
+    for (const place of reached) {
+      if (place === null) continue;
+      for (const one of makers) {
+        if (waiting.has(one.order) || !one.materials.some((material) => material.item === item && amount(material.quantity) > 0n && placeFor(material.warehouse) === place)) continue;
+        waiting.add(one.order);
+        reached.push(placeFor(one.to));
+      }
+    }
+    return waiting;
+  };
+
   /** Matches what is there and on order with the needs, and suggests the rest if the item can be planned. */
   const match = (one: Planned) => {
     const { item, needs, supplies, place } = one;
@@ -345,15 +364,13 @@ export function createPlan(books: PlanBooks) {
       if (need) need.open -= give(need, supply, need.open);
     }
     for (const need of needs) {
-      let sources = [stock, ...supplies];
       const own = supplies.filter(({ workOrder }) => workOrder !== undefined && workOrder.order === need.ref?.document);
-      if (own.length > 0) {
-        // Rework: what its own order makes is no source while there is enough else, and the first one when there is not.
-        const others = sources.filter((supply) => !own.includes(supply));
-        const isRework = ({ workOrder }: Supply) => workOrder?.materials.some((material) => material.item === item.code && amount(material.quantity) > 0n) ?? false;
-        sources = [...others.filter((supply) => !isRework(supply)), ...others.filter(isRework)];
-        if (sum(others.map(({ left }) => left)) < need.open) sources.unshift(...own);
-      }
+      const waiting = need.kind === WORK ? couldWaitFor(need.ref!.document, item.code) : new Set<string>();
+      const others = supplies.filter((supply) => !own.includes(supply));
+      const isLast = ({ workOrder }: Supply) => workOrder !== undefined && waiting.has(workOrder.order);
+      const sources = [stock, ...others.filter((supply) => !isLast(supply)), ...others.filter(isLast)];
+      // Rework: what its own order makes is no source while there is enough else, and the first one when there is not.
+      if (sum(sources.map(({ left }) => left)) < need.open) sources.unshift(...own);
       for (const supply of sources) need.open -= give(need, supply, need.open);
     }
 

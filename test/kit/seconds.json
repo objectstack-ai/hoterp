@@ -92,6 +92,7 @@
   "test/movements/movements.test.ts": 130,
   "test/movements/stories.test.ts": 107,
   "test/movements/today.test.ts": 35,
+  "test/names-in-code.test.ts": 3,
   "test/oracle/cost-story.test.ts": 27,
   "test/oracle/examples-02.test.ts": 1,
   "test/oracle/examples-03-answers.test.ts": 1,

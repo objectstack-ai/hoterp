@@ -1,7 +1,7 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { forMaterial, namesOneOfThem } from './making.js';
-import { lineValidations, LONGEST_DESCRIPTION, orderedItem, requestQuantities } from './order-lines.js';
+import { lineValidations, LONGEST_DESCRIPTION, orderedItem, orderLinesToPick, requestQuantities } from './order-lines.js';
 
 const { line_number, item, item_code, description, quantity, unit, base_units_per_unit, base_quantity, base_unit, warehouse } = orderedItem();
 
@@ -58,7 +58,7 @@ export const PurchaseRequestLine = ObjectSchema.create({
       label: 'For Sales Order Line',
       reference: 'erp_sales_order_line',
       deleteBehavior: 'set_null',
-      descriptionField: 'description',
+      lookupFilters: orderLinesToPick,
       inlineHelpText: 'The order this is needed for. The purchase order gets the link too.',
     },
     // Rule 128: the same for a material of a work order.
