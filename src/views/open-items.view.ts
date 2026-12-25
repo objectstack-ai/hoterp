@@ -1,0 +1,43 @@
+import { defineView } from '@objectstack/spec';
+
+/** What customers and suppliers owe and are owed, and how it changed. Card 7 of stage 3 owns this file. */
+const openItems = (object: 'erp_receivable' | 'erp_payable', party: string, label: string) => {
+  const data = { provider: 'object' as const, object };
+  const columns = [
+    { field: 'source_document_number', link: true }, { field: party }, { field: 'open_amount' }, { field: 'due_date' }, { field: 'kind' }, { field: 'item_date' }, { field: 'amount' }, { field: 'order' },
+  ];
+  const sort = [{ field: 'due_date', order: 'asc' as const }];
+  const userFilters = { element: 'dropdown' as const, fields: [{ field: party }, { field: 'kind' }, { field: 'due_date', type: 'date-range' as const }] };
+  const onTicked = (name: string, called: string, icon: string) => ({ name, operation: 'custom' as const, execution: 'aggregate' as const, label: called, icon });
+  const own = object === 'erp_receivable' ? 'receivables' : 'payables';
+  const bulkActionDefs = [
+    ...(object === 'erp_payable' ? [onTicked('erp_pay_payables', 'Pay', 'banknote')] : []),
+    onTicked(`erp_match_${own}`, 'Match', 'link'), onTicked(`erp_write_off_${own}`, 'Write Off', 'eraser'),
+  ];
+  const open = { field: 'open_amount', operator: 'not_equals' as const, value: 0 };
+  return defineView({
+    list: { label, type: 'grid', data, columns, sort: [{ field: 'item_date', order: 'desc' }], userFilters },
+    listViews: {
+      open: { label: 'Open', type: 'grid', data, columns, sort, userFilters, bulkActionDefs, filter: [open] },
+      overdue: {
+        label: 'Overdue', type: 'grid', data, columns, sort, userFilters, bulkActionDefs,
+        filter: [{ field: 'open_amount', operator: 'greater_than', value: 0 }, { field: 'due_date', operator: 'less_than', value: '{today}' }],
+      },
+      deposits: { label: 'Deposits', type: 'grid', data, columns, sort: [{ field: 'item_date', order: 'asc' }], filter: [open, { field: 'kind', operator: 'equals', value: 'deposit' }] },
+    },
+  });
+};
+const entries = (object: 'erp_receivable_entry' | 'erp_payable_entry', item: string) => defineView({
+  list: {
+    label: 'All Entries', type: 'grid', data: { provider: 'object', object }, sort: [{ field: 'posted_at', order: 'desc' }],
+    columns: [
+      { field: 'entry_date' }, { field: item, link: true }, { field: 'kind' }, { field: 'amount' }, { field: 'reason' }, { field: 'match_number' }, { field: 'source_document_number' },
+      { field: 'posted_by' }, { field: 'posted_at' }, { field: 'reverses' },
+    ],
+  },
+});
+
+export const ReceivableViews = openItems('erp_receivable', 'customer', 'All Receivables');
+export const ReceivableEntryViews = entries('erp_receivable_entry', 'receivable');
+export const PayableViews = openItems('erp_payable', 'supplier', 'All Payables');
+export const PayableEntryViews = entries('erp_payable_entry', 'payable');

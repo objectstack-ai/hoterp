@@ -43,3 +43,9 @@ export { MaintenanceJobStepViews } from './maintenance-job-step.view.js';
 export { MaintenanceJobPartViews } from './maintenance-job-part.view.js';
 export { MaintenancePlanStepViews } from './maintenance-plan-step.view.js';
 export { MaintenancePlanPartViews } from './maintenance-plan-part.view.js';
+export {
+  PurchaseBillLineViews, PurchaseBillTaxViews, PurchaseBillViews, SalesBillLineViews, SalesBillTaxViews, SalesBillViews,
+} from './bills.view.js';
+export { BillCategoryViews, MoneyAccountViews, PaymentTermsViews, TaxRateViews } from './money-master-data.view.js';
+export { PayableEntryViews, PayableViews, ReceivableEntryViews, ReceivableViews } from './open-items.view.js';
+export { CustomerPaymentLineViews, CustomerPaymentViews, SupplierPaymentLineViews, SupplierPaymentViews } from './payments.view.js';

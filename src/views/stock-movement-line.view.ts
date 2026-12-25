@@ -1,6 +1,7 @@
 import { defineView } from '@objectstack/spec';
+import { movementLineLists } from '../money/to-bill-lists.js';
 
-/** No menu opens it. The lines on a movement's page take their order from it. */
+/** No menu opens the first. The lines on a movement's page take their order from it. */
 export const StockMovementLineViews = defineView({
   list: {
     label: 'All Lines',
@@ -16,4 +17,5 @@ export const StockMovementLineViews = defineView({
     ],
     sort: [{ field: 'line_number', order: 'asc' }],
   },
+  listViews: movementLineLists,
 });

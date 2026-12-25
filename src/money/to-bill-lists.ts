@@ -1,0 +1,44 @@
+/**
+ * *To Bill* and *To Credit* of docs/stages/03/design.md, *Screens*: goods lines of orders, and of goods that moved without one. The views of those lines take them from here. Cards 3, 4 and 6
+ * of stage 3 share this file.
+ */
+type LineObject = 'erp_sales_order_line' | 'erp_purchase_order_line' | 'erp_stock_movement_line';
+
+const list = (object: LineObject, label: string, names: string[], filters: string[], quantity: string, button: { name: string; label: string; icon: string }, more: { field: string }[] = []) => ({
+  label,
+  type: 'grid' as const,
+  data: { provider: 'object' as const, object },
+  // The document, whose it is and the item first: a phone shows those.
+  columns: [{ field: names[0], link: true }, ...names.slice(1).map((field) => ({ field }))],
+  filter: [{ field: quantity, operator: 'greater_than' as const, value: 0 }, ...more.map(({ field }) => ({ field, operator: 'is_not_null' as const }))],
+  userFilters: { element: 'dropdown' as const, fields: filters.map((field) => ({ field })) },
+  sort: [{ field: names[0], order: 'asc' as const }, { field: 'line_number', order: 'asc' as const }],
+  userActions: { editInline: false },
+  bulkActionDefs: [{ ...button, operation: 'custom' as const, execution: 'aggregate' as const }],
+});
+
+const bill = (name: string, label = 'Bill') => ({ name, label, icon: 'receipt' });
+const credit = (name: string) => ({ name, label: 'Credit', icon: 'receipt-text' });
+
+/** On the lines of orders. */
+export const orderLineLists = (side: 'sales' | 'purchase') => {
+  const [object, order, party] = side === 'sales'
+    ? ['erp_sales_order_line' as const, 'sales_order', 'customer'] : ['erp_purchase_order_line' as const, 'purchase_order', 'supplier'];
+  const columns = (quantity: string) => [order, party, 'item', quantity, 'unit', 'delivered_quantity', 'returned_quantity', 'billed_quantity', 'price'];
+  return {
+    to_bill: list(object, 'To Bill', columns('to_bill_quantity'), [party, 'item'], 'to_bill_quantity', bill(`erp_bill_${side}_lines`)),
+    to_credit: list(object, 'To Credit', columns('to_credit_quantity'), [party, 'item'], 'to_credit_quantity', credit(`erp_credit_${side}_lines`)),
+  };
+};
+
+/** On the lines of stock movements. */
+export const movementLineLists = {
+  sold_to_bill: list(
+    'erp_stock_movement_line', 'Sold Without an Order', ['stock_movement', 'customer', 'item', 'to_bill_quantity', 'base_quantity', 'billed_quantity'], ['customer', 'item'], 'to_bill_quantity',
+    bill('erp_bill_sold_lines', 'Bill Customer'), [{ field: 'customer' }],
+  ),
+  bought_to_bill: list(
+    'erp_stock_movement_line', 'Bought Without an Order', ['stock_movement', 'supplier', 'item', 'to_bill_quantity', 'base_quantity', 'billed_quantity', 'unit_cost'], ['supplier', 'item'],
+    'to_bill_quantity', bill('erp_bill_bought_lines', "Enter Supplier's Bill"), [{ field: 'supplier' }],
+  ),
+};

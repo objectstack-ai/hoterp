@@ -1,4 +1,5 @@
 import { defineView } from '@objectstack/spec';
+import { orderLineLists } from '../money/to-bill-lists.js';
 
 const data = { provider: 'object' as const, object: 'erp_sales_order_line' };
 // The order, whose it is and the item first: a phone shows those.
@@ -56,5 +57,6 @@ export const SalesOrderLineViews = defineView({
       userActions: { editInline: false },
       bulkActionDefs: [release],
     },
+    ...orderLineLists('sales'),
   },
 });
