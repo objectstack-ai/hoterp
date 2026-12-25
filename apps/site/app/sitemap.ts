@@ -1,9 +1,10 @@
 import type { MetadataRoute } from 'next';
 import { site } from '@/lib/site';
-import { source } from '@/lib/source';
+import { chineseSource, isInChinese, source } from '@/lib/source';
 
 export const dynamic = 'force-static';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return ['', '/zh', ...source.getPages().map((page) => page.url)].map((path) => ({ url: `${site.url}${path}` }));
+  const chinese = chineseSource.getPages().filter((page) => isInChinese(page.url.replace('/zh', '')));
+  return ['', '/zh', ...[...source.getPages(), ...chinese].map((page) => page.url)].map((path) => ({ url: `${site.url}${path}` }));
 }
