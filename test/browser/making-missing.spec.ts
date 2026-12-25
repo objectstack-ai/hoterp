@@ -75,6 +75,8 @@ for (const [screen, use] of [['desktop', {}], ['phone', phone]] as const)
         await (screen === 'desktop' ? page.getByRole('main') : page).getByRole('button').filter({ has: page.locator('svg.lucide-ellipsis') }).first().click();
         await shot(page, `menu-${name.replace(/\W/g, '')}`);
         await page.getByRole('menuitem', { name, exact: true }).click();
+        // The menu is gone, and the pointer may rest on a link behind it. Its preview would open over the dialog that comes now.
+        await page.mouse.move(0, 0);
       };
       const dialogOf = (page: Page) => page.getByRole('dialog').or(page.getByRole('alertdialog')).last();
       const fits = async (page: Page, inside: Locator) => {
@@ -163,8 +165,8 @@ for (const [screen, use] of [['desktop', {}], ['phone', phone]] as const)
         const { id } = await room.draftWorkOrder({ product, quantity: 7 });
         expect(await room.press('erp_work_order', 'erp_release_work_order', id, 'production')).toMatchObject({ ok: true });
         await signIn(page);
-        // What the columns say of the two items: on hand, usable, reserved, for work orders, free, on order, being made, projected, waiting, held.
-        for (const [item, says] of [[part, ['MAIN', 9, 9, 7, 7, 2, 0, 0, 2, 0, 0]], [product, ['MAIN', 0, 0, 0, 0, 0, 0, 7, 7, 0, 0]]] as const) {
+        // What the columns say of the two items: on hand, usable, reserved, free, on order, being made, projected, for work orders, waiting, held.
+        for (const [item, says] of [[part, ['MAIN', 9, 9, 7, 2, 0, 0, 2, 7, 0, 0]], [product, ['MAIN', 0, 0, 0, 0, 0, 7, 7, 0, 0, 0]]] as const) {
           await page.goto(`${ERP()}/erp_item/record/${room.idOf(item)}`);
           await expect(page.getByText(item).filter({ visible: true }).first()).toBeVisible();
           await press(page, words.stock);

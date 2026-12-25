@@ -56,7 +56,7 @@ export const RequestMissing = defineAction({
   locations: ['record'],
   visible: P`record.status == 'confirmed' || (record.status == 'draft' && record.first_confirmed_at != null)`,
   requiredPermissions: ['erp_keep_sales_orders'],
-  description: 'Makes a draft purchase request of what this order needs and neither stock nor purchasing covers yet.',
+  description: 'Makes a draft purchase request of what this order needs and neither stock, purchasing nor production covers yet.',
   successMessage: DRAFT,
   outcomeMessages: { planned: `${DRAFT} ${NOT_IN_IT}` },
   onSuccess: { navigate: '/apps/app.objectstack.hoterp/erp_purchase_request/record/${result.id}' },

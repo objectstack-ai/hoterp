@@ -72,7 +72,8 @@ Example: 40 desks are on hand and 35 are reserved, so 5 are free. 25 are on orde
 
 **Projected below zero** means that more is sold, or needed for work orders, than is there and on its way. Order or make more, or agree on fewer with a customer.
 
-A service has no such button. On a phone the table is wider than the screen: turn the phone to see all of it.
+A service has no such button. **For work orders**, **Waiting** and **Held** are the last columns: scroll the table to the right to see them. On a phone
+the table is wider than the screen: turn the phone to see more of it.
 
 ## What an AI Agent May Do
 

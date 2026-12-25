@@ -157,18 +157,18 @@ export const fillOrders = async (ctx: Ctx, orders: ({ order: OrderToFill } & Lin
     const operation = { operation_number, name, work_center, setup_minutes, minutes, reported, instructions, bill_operation };
     return { ...operation, work_order: order.id, product: order.product, base_unit: order.base_unit, due_on: order.due_on ?? null, planned_minutes: plannedMinutesOf(operation, order) };
   }));
-  const copies = new Map((await inPages('erp_work_order_operation', steps)).map(({ id, work_order, operation_number }) => [work_order + '|' + operation_number, id]));
-  await inPages('erp_work_order_material', orders.flatMap(({ order, operations, materials }) => {
-    const numbers = new Map(operations.map(({ id, operation_number }) => [id, operation_number]));
-    return materials.map(({ item, base_quantity, waste_percent, how_taken, operation, warehouse }, i) => {
-      const { base_unit, decimals, batch_tracked } = items.get(item)!;
-      return {
-        work_order: order.id, line_number: i + 1, item, base_quantity, base_unit, waste_percent: waste_percent || 0, how_taken: how_taken || (batch_tracked ? 'by_hand' : 'when_reported'),
-        operation: operation ? copies.get(order.id + '|' + numbers.get(operation)) : null, warehouse: warehouse || order.material_warehouse || null,
-        planned_quantity: plannedOf({ base_quantity, waste_percent }, order, decimals),
-      };
-    });
-  }));
+  // By the operation it was copied from, not by its number: two operations of a draft may have the same one. The platform answers with the rows in the order they were given.
+  const copies = new Map<string, string>();
+  const saved = await inPages('erp_work_order_operation', steps);
+  orders.flatMap(({ order, operations }) => operations.map(({ id }) => order.id + '|' + id)).forEach((original, i) => copies.set(original, saved[i].id));
+  await inPages('erp_work_order_material', orders.flatMap(({ order, materials }) => materials.map(({ item, base_quantity, waste_percent, how_taken, operation, warehouse }, i) => {
+    const { base_unit, decimals, batch_tracked } = items.get(item)!;
+    return {
+      work_order: order.id, line_number: i + 1, item, base_quantity, base_unit, waste_percent: waste_percent || 0, how_taken: how_taken || (batch_tracked ? 'by_hand' : 'when_reported'),
+      operation: operation ? copies.get(order.id + '|' + operation) : null, warehouse: warehouse || order.material_warehouse || null,
+      planned_quantity: plannedOf({ base_quantity, waste_percent }, order, decimals),
+    };
+  })));
   for (const { order, materials } of orders)
     if (Number(order.last_line_number || 0) !== materials.length) await ctx.api.object('erp_work_order').update({ id: order.id, last_line_number: materials.length });
 };

@@ -187,6 +187,19 @@ describe('Making what is missing', () => {
       expect(await shop.drafts()).toMatchObject([{ makes: ['TOP', 4, 'MAIN'], line: second }]);
     });
 
+    it('a material keeps from the next one what its draft holds or what it is given here, whichever is more, and not both', async () => {
+      await shop.activeBill(TOPS);
+      await shop.holds({ TOP: 7 });
+      const order = await shop.draft('PAINT', 1, { bill: null, lines: [{ item: 'TOP', base_quantity: 5 }, { item: 'TOP', base_quantity: 6 }] });
+      await shop.release(order.id);
+      await shop.good(shop.tryFree(order.id));
+      const [first, second] = await shop.materials(order.id);
+      const issue = await shop.issues.draftIssue(order.id, { lines: [{ material: 1, quantity: 3 }] });
+      expect(await shop.rows('erp_material_issue_line', { material_issue: issue })).toMatchObject([{ material: first.id }]);
+      await shop.good(shop.makeUnder(order.id));
+      expect(await shop.drafts()).toMatchObject([{ makes: ['TOP', 4, 'MAIN'], line: second.id }]);
+    });
+
     it('is refused on an order that is not live, and names nobody\'s bill when nothing is missing', async () => {
       const draft = await shop.draft('DESK', 3);
       for (const press of [shop.makeUnder, shop.requestUnder]) expect(await press(draft.id)).toMatchObject({ ok: false, code: 'WORK_ORDER_IS_DRAFT' });
