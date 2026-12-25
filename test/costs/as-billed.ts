@@ -15,6 +15,15 @@ type LineOf = { order_line?: string; movement_line?: string; credited_line?: str
 export const billing = (room: Costingroom) => {
   const engine = room.stack.kernel.getService<any>('objectql');
   const system = { context: { isSystem: true } };
+  /** *Billed* of the lines of orders and of movements that these lines name. */
+  const countBilled = async (lines: Record<string, any>[]) => {
+    const statuses = new Map((await room.rows('erp_purchase_bill')).map(({ id, status, kind }) => [id, status === 'posted' ? (kind === 'credit' ? -1 : 1) : 0]));
+    for (const [field, object] of [['order_line', 'erp_purchase_order_line'], ['movement_line', 'erp_stock_movement_line']] as const)
+      for (const id of new Set(lines.flatMap((line) => (line[field] ? [line[field]] : [])))) {
+        const billed = (await room.rows('erp_purchase_bill_line', { [field]: id })).reduce((sum, line) => sum + (line.price_only ? 0 : statuses.get(line.purchase_bill)! * Number(line.base_quantity)), 0);
+        await engine.update(object, { id, billed_quantity: billed }, system);
+      }
+  };
   const post = async (header: Record<string, unknown>, lines: LineOf[]): Promise<Billed> => {
     const { id } = await room.create('accountsManager', 'erp_purchase_bill', { supplier: room.idOf('MILL'), currency: 'USD', ...header });
     const [{ base_unit: unit }] = await room.rows('erp_item', { code: 'DESK' });
@@ -26,6 +35,7 @@ export const billing = (room: Costingroom) => {
     }
     await engine.update('erp_purchase_bill', { id, status: 'posted' }, system);
     await engine.update('erp_purchase_bill', { id, posted_at: new Date().toISOString() }, system);
+    await countBilled(lines);
     return { id, number: (await room.rows('erp_purchase_bill', { id }))[0].bill_number, lines: ids };
   };
   return {

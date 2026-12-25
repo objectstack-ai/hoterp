@@ -90,7 +90,7 @@ const writeAdded = async (ctx: Ctx, goods: (CameIn & { goods: string })[], ledge
 };
 
 /** What came in for these lines of purchase orders, by the line of its receipt and in the order in which it was posted. */
-const receivedFor = async (ctx: Ctx, orderLines: string[], currency: string) => {
+export const receivedFor = async (ctx: Ctx, orderLines: string[], currency: string) => {
   const lines = await rowsBy(ctx, 'erp_purchase_receipt_line', 'order_line', orderLines, ['order_line', 'returned_line']);
   const byId = new Map(lines.map((line) => [line.id, line]));
   // The lines of a return and of a reversal name the order line too, so their rows are here as well.

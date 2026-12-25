@@ -1,38 +1,56 @@
 import { defineAction } from '@objectstack/spec/ui';
-import { receivedNotBilledOn } from '../logic/costs/on-a-day.js';
+import { billedNotHereOn, receivedNotBilledOn } from '../logic/costs/on-a-day.js';
 import { refusals } from '../posting/refusals.js';
 
-/** What a report cannot say about a day, because it is on no list: *Screens* and rule 89 of docs/stages/03/design.md. The menu opens it. */
-export const ReceivedNotBilledOnADay = defineAction({
-  name: 'erp_received_not_billed_on',
-  label: 'Received, Not Billed on a Day',
+/** What no report can say about a day, because it is on no list: *Screens* and rule 89 of docs/stages/03/design.md. The menu opens them. */
+const onADay = {
   objectName: 'erp_value_ledger',
   icon: 'calendar-search',
-  type: 'script',
-  locations: ['list'],
+  type: 'script' as const,
+  locations: ['list' as const],
   requiredPermissions: ['erp_enter_money'],
-  description: 'Shows which goods were here at the end of a day and not billed by their suppliers, and what they cost.',
   submitText: 'Show',
-  params: [{ name: 'day', label: 'Day', type: 'date', required: true }],
+  params: [{ name: 'day', label: 'Day', type: 'date' as const, required: true }],
+  refusals: refusals('NOT_ALLOWED', 'DATE_IN_FUTURE'),
+};
+const COLUMNS = { date: 'Date', document: 'Document', item: 'Item', amount: 'Amount', quantity: 'Quantity', supplier: 'Supplier', line: 'Line' };
+const fields = (columns: Record<string, string>) => [
+  { path: 'total', label: 'Total', format: 'text' as const },
+  { path: 'suppliers', label: 'By Supplier', format: 'table' as const, columns: [{ path: 'supplier', label: 'Supplier' }, { path: 'amount', label: 'Amount' }, { path: 'lines', label: 'Lines' }] },
+  { path: 'goods', label: 'Goods', format: 'table' as const, columns: Object.entries(columns).map(([path, label]) => ({ path, label })) },
+  { path: 'not_shown', label: 'Newer Lines That Are Not Listed', format: 'text' as const },
+];
+
+export const ReceivedNotBilledOnADay = defineAction({
+  ...onADay,
+  name: 'erp_received_not_billed_on',
+  label: 'Received, Not Billed on a Day',
+  description: 'Shows which goods were here at the end of a day and not billed by their suppliers, and what they cost.',
   resultDialog: {
     title: 'Received, Not Billed',
     description:
       "In the company's own currency, worked out from what is dated through that day. At the average means that nobody knows a cost of these goods yet: the amount is what they came in at. Every supplier is listed, and the 200 oldest lines.",
     acknowledge: 'Close',
-    fields: [
-      { path: 'total', label: 'Total', format: 'text' },
-      { path: 'suppliers', label: 'By Supplier', format: 'table', columns: [{ path: 'supplier', label: 'Supplier' }, { path: 'amount', label: 'Amount' }, { path: 'lines', label: 'Lines' }] },
-      {
-        path: 'goods', label: 'Goods', format: 'table', columns: [
-          { path: 'date', label: 'Date' }, { path: 'document', label: 'Document' }, { path: 'item', label: 'Item' }, { path: 'amount', label: 'Amount' }, { path: 'quantity', label: 'Quantity' },
-          { path: 'supplier', label: 'Supplier' }, { path: 'line', label: 'Line' }, { path: 'no_cost', label: 'At the Average' },
-        ],
-      },
-      { path: 'not_shown', label: 'Newer Lines That Are Not Listed', format: 'text' },
-    ],
+    fields: fields({ ...COLUMNS, no_cost: 'At the Average' }),
   },
-  refusals: refusals('NOT_ALLOWED', 'DATE_IN_FUTURE'),
   handler: receivedNotBilledOn,
+  capabilities: ['api.read'],
+  timeoutMs: 30_000,
+});
+
+export const BilledNotHereOnADay = defineAction({
+  ...onADay,
+  name: 'erp_billed_not_here_on',
+  label: 'Billed, Not Here on a Day',
+  description: "Shows what suppliers had billed at the end of a day without its goods: they were still to come, or had gone back.",
+  resultDialog: {
+    title: 'Billed, Not Here',
+    description:
+      "In the company's own currency, worked out from what is dated through that day. The document is the purchase order. Every supplier is listed, and the 200 oldest lines.",
+    acknowledge: 'Close',
+    fields: fields(COLUMNS),
+  },
+  handler: billedNotHereOn,
   capabilities: ['api.read'],
   timeoutMs: 30_000,
 });

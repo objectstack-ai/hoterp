@@ -284,6 +284,7 @@ const mainApp: UI.App = {
         {
           id: 'nav_received_not_billed_on', type: 'action', actionDef: { actionName: 'erp_received_not_billed_on' }, label: 'Received, Not Billed on a Day', icon: 'calendar-search', requiredPermissions: keepsMoney,
         },
+        { id: 'nav_billed_not_here_on', type: 'action', actionDef: { actionName: 'erp_billed_not_here_on' }, label: 'Billed, Not Here on a Day', icon: 'calendar-search', requiredPermissions: keepsMoney },
         { id: 'nav_margins', type: 'object', objectName: 'erp_sales_margin', label: 'Margins', icon: 'trending-up' },
         { id: 'nav_margins_by_customer', type: 'report', reportName: 'erp_margins_by_customer', label: 'Margins by Customer', icon: 'chart-column', requiredPermissions: seesMargins },
         { id: 'nav_margins_by_item', type: 'report', reportName: 'erp_margins_by_item', label: 'Margins by Item', icon: 'chart-column', requiredPermissions: seesMargins },

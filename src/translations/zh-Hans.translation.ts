@@ -118,6 +118,7 @@ export const zhHans: TranslationData = {
         nav_cost_entries: { label: '成本单' },
         nav_stock_value_on_a_day: { label: '某日库存价值' },
         nav_received_not_billed_on: { label: '某日已收未开票' },
+        nav_billed_not_here_on: { label: '某日已开票未到货' },
         nav_margins: { label: '毛利' },
         nav_margins_by_customer: { label: '各客户毛利' },
         nav_margins_by_item: { label: '各物料毛利' },

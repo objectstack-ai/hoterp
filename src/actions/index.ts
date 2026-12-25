@@ -86,4 +86,4 @@ export { PrintComplaint, PrintHeldLabel, PrintInspection } from './print-quality
 export { PostCostEntry, ReverseCostEntry } from './cost-entries.action.js';
 export { CloseAccounts } from './close-accounts.action.js';
 export { MakeAccountingExport, TakeExportBack } from './accounting-export.action.js';
-export { ReceivedNotBilledOnADay } from './on-a-day.action.js';
+export { BilledNotHereOnADay, ReceivedNotBilledOnADay } from './on-a-day.action.js';
