@@ -165,6 +165,32 @@ describe('The credit limit, and customers on hold', () => {
       expect(await office.counts('NORTH')).toBe(900);
     });
 
+    it('they are taken off with the tax that the bill asked for them', async () => {
+      await office.setCredit('NORTH', { credit_limit: 5000 });
+      const vat = office.idOf(await office.rate(19));
+      const { lines, id } = await office.ordered({ lines: [{ item: 'DESK', quantity: 10, price: 0.13, tax_rate: vat }, { item: 'DESK', quantity: 1, price: 0.03, tax_rate: vat }] });
+      const sent = await office.delivered(lines[0], 10);
+      await office.billed({ id });
+      // 1.30 and 0.25 tax are owed. Four came back for others: 0.52 and 0.03 are open, with 0.10 tax. Four tenths of the bill, 0.52 and 0.10 tax, are off.
+      await office.cameBack('sales', sent, office.some(sent, 4, true));
+      expect(await office.counts('NORTH')).toBe(1.58);
+    });
+
+    it('what one movement took is taxed together, and another movement by itself', async () => {
+      await office.setCredit('NORTH', { credit_limit: 5000 });
+      const NORTH = office.idOf('NORTH');
+      const taxed = async (tax_rate: string | null) => expect(await office.call('masterData', 'PATCH', `/data/erp_customer/${NORTH}`, { tax_rate })).toMatchObject({ ok: true });
+      await taxed(office.idOf(await office.rate(19)));
+      for (const item of ['DESK', 'SCREW']) await office.create('masterData', 'erp_sales_price', { item: office.idOf(item), unit: 'H87', currency: 'USD', price: 0.03 });
+      await office.receive('MAIN', [{ item: 'DESK', quantity: 7 }, { item: 'SCREW', quantity: 1 }]);
+      const sold = { reason: 'sale', customer: NORTH };
+      await office.issue('MAIN', [{ item: 'DESK', quantity: 1 }, { item: 'SCREW', quantity: 1 }], sold);
+      await office.issue('MAIN', [{ item: 'DESK', quantity: 6 }], sold);
+      // 0.06 and 0.01 tax, then 0.18 and 0.03 tax. Line by line, or all in one, it would be 0.29.
+      expect(await office.counts('NORTH')).toBe(0.28);
+      await taxed(null);
+    });
+
     it('goods that were sold without an order count at the price that Bill gives them, and with nothing if there is none', async () => {
       await office.setCredit('NORTH', { credit_limit: 5000 });
       await office.create('masterData', 'erp_sales_price', { item: office.idOf('DESK'), unit: 'H87', currency: 'USD', price: 30 });

@@ -1,4 +1,4 @@
-import { expect } from 'vitest';
+import { afterAll, expect } from 'vitest';
 import { ApproveCredit } from '../../../src/actions/customer-credit.action';
 import { refusedWith, tellStories, type Acts, type Trade } from '../../movements/storyteller';
 import { goodsActs } from '../../orders/goods/story-acts';
@@ -9,9 +9,23 @@ import { billActs, billsToCustomers, paymentActs } from '../storyteller';
 
 const ROLES = { clerk: 'clerk', sales: 'sales', purchasing: 'purchasing', accounts: 'accounts', 'accounts manager': 'accountsManager' } as const;
 
+const refused = { over: 0, onHold: 0 };
 const creditActs: Acts = {
+  confirm: async (step, stage) => {
+    const answer = await orderActs.confirm!(step, stage);
+    if (/credit limit is/.test(answer.message ?? '')) refused.over++;
+    if (/is on hold/.test(answer.message ?? '')) refused.onHold++;
+    return answer;
+  },
   'set credit': async ({ customer, limit, onHold, by }, { room }) =>
     room.call(ROLES[by], 'PATCH', `/data/erp_customer/${room.idOf(customer)}`, { credit_limit: limit === null ? null : Number(limit), on_hold: onHold }),
+  'save exchange rate': async ({ rate: { currency, from, buys }, by }, { room }) => {
+    const [old] = (await room.rows('sys_exchange_rate', { currency })).filter(({ effective_date }) => String(effective_date).slice(0, 10) === from);
+    const answer = old
+      ? await room.call(ROLES[by], 'PATCH', `/data/sys_exchange_rate/${old.id}`, { rate: Number(buys) })
+      : await room.call(ROLES[by], 'POST', '/data/sys_exchange_rate', { currency, rate: Number(buys), effective_date: from });
+    return refusedWith(answer, NOT_THEIRS);
+  },
   'approve credit': async ({ order, by }, { room }) =>
     refusedWith(await room.call(ROLES[by], 'POST', `/actions/erp_sales_order/erp_approve_credit/${orderIdOf(order)}`, { params: {} }), [...Object.keys(ApproveCredit.refusals!), ...NOT_THEIRS]),
 };
@@ -25,11 +39,14 @@ const same: Trade['same'] = async (stage, model) => {
   for (const { code, owed, missing } of data.customers) expect({ code, missing, owed: Number(owed) }).toEqual({ code, missing: null, owed: Number(model.money.exposure(code)) });
 };
 
+// The stories meet what they were chosen for.
+afterAll(() => process.env.STORIES || expect([refused.over > 0, refused.onHold > 0], JSON.stringify(refused)).toEqual([true, true]));
+
 // Who is refused by the limit, and for whom goods still leave, is what every step compares.
 tellStories('Random credit limits, customers on hold and approvals agree with the second calculation', {
   kinds: { reversal: true },
   acts: { reverse, ...orderActs, ...goodsActs, ...returnActs, ...billActs, ...paymentActs, ...creditActs },
   trade: { ...trade, same },
-  seeds: [1, 2],
-  length: 200,
+  seeds: [22, 72], // in 22 a customer on hold is refused orders, a delivery and an issue, in 72 one is over the limit; in most others neither is ever asked
+  length: 140,
 });

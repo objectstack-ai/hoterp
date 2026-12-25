@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amountOnBill, divided, fromCoins, inCoins, priceInUnit, sumOf, taxOn } from '../../src/logic/money/amounts';
+import { amountOnBill, divided, fromCoins, inCoins, priceInUnit, sumOf, taxOfLines, taxOn } from '../../src/logic/money/amounts';
 import { lastConfirmed, type Billable } from '../../src/logic/money/goods-lines';
 import { AMOUNTS } from '../../src/money/amounts';
 import { LAST_CONFIRMED } from '../../src/money/to-bill';
@@ -45,6 +45,15 @@ describe('Amounts are the same in functions and in texts', () => {
       expect(priceInUnit(...prices)).toBe(texts.priceInUnit(...prices));
       const percentage = some([0, 7, 19, 8.875]);
       expect(taxOn(net ?? 0, percentage, currency)).toBe(texts.taxOf([{ amount: net, tax_rate: 'T' }], new Map([['T', percentage]]), currency).rows[0].tax);
+    }
+  });
+
+  it('the tax of each line of a bill', () => {
+    const percentages = new Map([['T', 19], ['R', 7.125], ['N', 0]]);
+    for (let i = 0; i < 2000; i++) {
+      const currency = some(CURRENCIES);
+      const lines = Array.from({ length: Math.floor(random() * 6) }, () => ({ amount: some([null, 0, amount(some([0, 2]), 500)]), tax_rate: some([null, 'T', 'T', 'R', 'N']) }));
+      expect(taxOfLines(lines, percentages, currency), JSON.stringify(lines)).toEqual(texts.taxOf(lines, percentages, currency).ofLines);
     }
   });
 

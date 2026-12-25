@@ -4,7 +4,7 @@ import { dayText } from '../days.js';
 import { findPrices } from '../orders/pricing.js';
 import { whole } from '../quantities.js';
 import { allOf, byId, compare, inChunks } from '../records.js';
-import { amountOnBill, inCompanyCurrency, priceInUnit, sumOf, taxOn } from './amounts.js';
+import { amountOnBill, divided, fromCoins, inCoins, inCompanyCurrency, sumOf, taxOfLines, taxOn } from './amounts.js';
 import { companyCurrency, ratesOn } from './currency.js';
 import { amountOfOrdered, asBilled, lastConfirmed, unitsHold } from './goods-lines.js';
 
@@ -23,7 +23,7 @@ export interface OrderToBe {
 /** What a customer counts with in each currency, with tax. A currency in which that is nothing is left out. */
 export type Exposure = { currency: string; amount: number }[];
 
-/** Goods that are to bill or to be delivered yet, or that are on a bill and not with the customer. A group is taxed as one bill: an order, or the plain lines of a customer in a currency. */
+/** Goods that are to bill or to be delivered yet. A group is taxed together, as one bill would be: the lines of an order, or the plain lines of a movement. */
 interface Group {
   customer: string;
   currency: string;
@@ -31,33 +31,56 @@ interface Group {
   taxed: Map<string | null, number[]>;
 }
 
-/** How much of the lines of confirmed orders is on bills and not with the customer, with what the bills asked for it. The newest bill first: *Credit* gives it back so (rule 58). */
-const billedAbove = async (ctx: Ctx, above: Map<string, number>, currencyOf: (orderLine: string) => string) => {
-  const amounts = new Map<string, number>();
-  if (!above.size) return amounts;
-  const lines: AppRecord<'erp_sales_bill_line'>[] = [];
-  for (const some of inChunks([...above.keys()], 100)) lines.push(...(await allOf(ctx, 'erp_sales_bill_line', { order_line: { $in: some } })));
-  const bills = await byId(ctx, 'erp_sales_bill', lines.map((line) => line.sales_bill), ['status', 'kind', 'bill_number']);
-  const billOf = (line: AppRecord<'erp_sales_bill_line'>) => bills.get(line.sales_bill)!;
-  const posted = lines.filter((line) => billOf(line).status === 'posted');
-  const credited = new Map<string, number>();
-  for (const { credited_line, base_quantity } of posted.filter((line) => billOf(line).kind === 'credit'))
-    if (credited_line) credited.set(credited_line, (credited.get(credited_line) ?? 0) + whole(base_quantity ?? 0));
-  const newest = posted.filter((line) => billOf(line).kind !== 'credit')
-    .sort((a, b) => compare(billOf(b).bill_number!, billOf(a).bill_number!) || compare(b.line_number!, a.line_number!));
-  for (const line of newest) {
-    const orderLine = line.order_line!;
-    const all = whole(line.base_quantity ?? 0);
-    const count = Math.min(above.get(orderLine)!, all - (credited.get(line.id) ?? 0));
-    if (count <= 0) continue;
-    above.set(orderLine, above.get(orderLine)! - count);
-    const currency = currencyOf(orderLine);
-    // In the unit of the bill where that comes out exactly.
-    const each = line.unit === line.base_unit ? 1 : Number(line.base_units_per_unit);
-    const { quantity, holds } = asBilled({ ...line, item: line.item!, holds: each }, count, all, new Map([[line.item + '|' + line.unit, each]]));
-    amounts.set(orderLine, sumOf([amounts.get(orderLine), amountOnBill({ quantity, price: priceInUnit(Number(line.price ?? 0), each, holds), discount: line.discount }, currency)], currency));
+/** What a credit line takes of the tax of the line that it credits: rule 57. */
+type BillLine = AppRecord<'erp_sales_bill_line'> & { tax?: number | null };
+const coins = (amount: number | null | undefined, currency: string) => inCoins(amount ?? 0, currency);
+const count = (line: { base_quantity: number | null }) => BigInt(whole(line.base_quantity ?? 0));
+
+/**
+ * What the bills asked for goods of confirmed orders that are billed and not with the customer, with the tax of the bill: that is what is owed for them. `above` has how much that is of each order line.
+ *
+ * It is taken off as *Credit* would give it back (rules 57 and 58): the newest bill first, and of a line of a bill only what the credits before have left of its amount and its tax.
+ */
+const billedAbove = async (ctx: Ctx, above: Map<string, number>) => {
+  const back = new Map<string, number>();
+  if (!above.size) return back;
+  const naming: BillLine[] = [];
+  for (const some of inChunks([...above.keys()], 100)) naming.push(...(await allOf(ctx, 'erp_sales_bill_line', { order_line: { $in: some } })));
+  const bills = await byId(ctx, 'erp_sales_bill', naming.map((line) => line.sales_bill), ['status', 'kind', 'bill_number', 'currency']);
+  const posted = naming.filter((line) => bills.get(line.sales_bill)!.status === 'posted');
+  const isCredit = (line: BillLine) => bills.get(line.sales_bill)!.kind === 'credit';
+  const billed = posted.filter((line) => !isCredit(line));
+
+  // The tax of a line is its share of the tax on its bill, so that takes all lines of the bill.
+  const taxes = new Map<string, number>();
+  for (const some of inChunks([...new Set(billed.map((line) => line.sales_bill))], 100)) {
+    const lines = await allOf(ctx, 'erp_sales_bill_line', { sales_bill: { $in: some } }, ['sales_bill', 'line_number', 'amount', 'tax_rate']);
+    const rows = await allOf(ctx, 'erp_sales_bill_tax', { sales_bill: { $in: some } }, ['sales_bill', 'tax_rate', 'percentage']);
+    for (const bill of some) {
+      const own = lines.filter((line) => line.sales_bill === bill).sort((a, b) => a.line_number! - b.line_number!);
+      const percentages = new Map(rows.filter((row) => row.sales_bill === bill).map((row) => [row.tax_rate, Number(row.percentage)]));
+      taxOfLines(own, percentages, bills.get(bill)!.currency).forEach((tax, i) => taxes.set(own[i].id, tax));
+    }
   }
-  return amounts;
+  billed.sort((a, b) => compare(bills.get(b.sales_bill)!.bill_number!, bills.get(a.sales_bill)!.bill_number!) || b.line_number! - a.line_number!);
+  for (const line of billed) {
+    const orderLine = line.order_line!;
+    const currency = bills.get(line.sales_bill)!.currency!;
+    const left = { amount: coins(line.amount, currency), tax: coins(taxes.get(line.id), currency), quantity: count(line) };
+    for (const credit of posted.filter((one) => isCredit(one) && one.credited_line === line.id)) {
+      left.amount -= coins(credit.amount, currency);
+      left.tax -= coins(credit.tax, currency);
+      if (!credit.price_only) left.quantity -= count(credit);
+    }
+    const goods = BigInt(above.get(orderLine)!);
+    const quantity = goods < left.quantity ? goods : left.quantity;
+    if (quantity <= 0n) continue;
+    above.set(orderLine, Number(goods - quantity));
+    const amount = divided(left.amount * quantity, left.quantity);
+    const tax = left.amount > 0n ? divided(left.tax * amount, left.amount) : 0n;
+    back.set(orderLine, sumOf([back.get(orderLine), fromCoins(amount + tax, currency)], currency));
+  }
+  return back;
 };
 
 const read = async (ctx: Ctx, customers: string[], toBe?: OrderToBe) => {
@@ -121,10 +144,6 @@ export const exposureOf = async (ctx: Ctx, customers: string[], toBe?: OrderToBe
   }
   const byLine = new Map(ordered.map((line) => [line.id, line]));
   const orderOf = (line: string) => orders.get(byLine.get(line)!.sales_order)!;
-  for (const [line, amount] of await billedAbove(ctx, above, (id) => orderOf(id).currency!)) {
-    const { id, customer, currency } = orderOf(line);
-    add(id, customer, currency!, lastConfirmed(byLine.get(line)!).tax_rate, -amount);
-  }
 
   // A plain line has no price. It gets the one that Bill would give it (rule 28), by the date of its movement.
   const priced = new Map<string, { customer: string; currency: string; date: string; lines: { line: (typeof plain)[number]; unit: string; quantity: number; holds: number }[] }>();
@@ -140,20 +159,21 @@ export const exposureOf = async (ctx: Ctx, customers: string[], toBe?: OrderToBe
   for (const { customer, currency, date, lines: some } of priced.values()) {
     const prices = await findPrices(ctx, 'erp_sales_order', { customer, currency, order_date: date }, some.map(({ line, unit, holds }) => ({ item: line.item, unit, base_unit: line.base_unit, base_units_per_unit: holds })));
     some.forEach(({ line, quantity }, i) =>
-      add([customer, currency].join('|'), customer, currency, parties.get(customer)!.tax_rate || line.tax_rate, amountOnBill({ quantity, price: prices[i] }, currency)));
+      add(line.stock_movement, customer, currency, parties.get(customer)!.tax_rate || line.tax_rate, amountOnBill({ quantity, price: prices[i] }, currency)));
   }
 
   const percentages = await byId(ctx, 'erp_tax_rate', [...groups.values()].flatMap(({ taxed }) => [...taxed.keys()]), ['percentage']);
   const sums = new Map<string, Map<string, number>>(customers.map((customer) => [customer, new Map()]));
-  const count = (customer: string, currency: string, amounts: number[]) => {
+  const owes = (customer: string, currency: string, amounts: number[]) => {
     const own = sums.get(customer)!;
     own.set(currency, sumOf([own.get(currency), ...amounts], currency));
   };
-  for (const { customer, currency, amount } of receivables) count(customer, currency, [Number(amount)]);
+  for (const { customer, currency, amount } of receivables) owes(customer, currency, [Number(amount)]);
+  for (const [line, amount] of await billedAbove(ctx, above)) owes(orderOf(line).customer, orderOf(line).currency!, [-amount]);
   for (const { customer, currency, taxed } of groups.values())
     for (const [tax_rate, amounts] of taxed) {
       const sum = sumOf(amounts, currency);
-      count(customer, currency, [sum, tax_rate ? taxOn(sum, Number(percentages.get(tax_rate)!.percentage), currency) : 0]);
+      owes(customer, currency, [sum, tax_rate ? taxOn(sum, Number(percentages.get(tax_rate)!.percentage), currency) : 0]);
     }
 
   return new Map([...sums].map(([customer, own]) => [

@@ -39,6 +39,42 @@ export const priceInUnit = (price: number, orderUnitHolds: number, billUnitHolds
 export const taxOn = (amount: number, percentage: number, currency: string | null) =>
   fromCoins(divided(inCoins(amount, currency) * BigInt(Math.round(percentage * 1000)), 100000n), currency);
 
+/**
+ * *Sharing an amount*: the part of each quantity, in the order given. Each is the amount still left × its quantity ÷ the quantity still left, so the last one takes what rounding left and the parts add
+ * up to the amount. The quantities are all at or above zero, or all at or below it.
+ */
+export const shared = (amount: bigint, quantities: bigint[]) => {
+  let left = amount;
+  let still = quantities.reduce((sum, quantity) => sum + quantity, 0n);
+  return quantities.map((quantity) => {
+    if (quantity === 0n) return 0n;
+    const part = divided(left * quantity, still);
+    left -= part;
+    still -= quantity;
+    return part;
+  });
+};
+
+/**
+ * Rule 53: the tax of each line of a bill, which is its share of the tax of its rate. The lines are in line order. Where a rate has lines above and below zero, those below share the tax on their own
+ * sum, and those above share the rest.
+ */
+export const taxOfLines = (lines: { amount: number | null; tax_rate: string | null }[], percentages: Map<string, number>, currency: string | null) => {
+  const ofLines = lines.map(() => 0n);
+  const rates = new Map<string, { at: number; amount: bigint }[]>();
+  lines.forEach(({ amount, tax_rate }, at) => {
+    if (tax_rate) rates.set(tax_rate, [...(rates.get(tax_rate) ?? []), { at, amount: inCoins(amount ?? 0, currency) }]);
+  });
+  for (const [rate, own] of rates) {
+    const taxOf = (some: { amount: bigint }[]) => divided(some.reduce((sum, { amount }) => sum + amount, 0n) * BigInt(Math.round(percentages.get(rate)! * 1000)), 100000n);
+    const [above, below] = [own.filter(({ amount }) => amount > 0n), own.filter(({ amount }) => amount < 0n)];
+    const taxBelow = above.length ? taxOf(below) : taxOf(own);
+    for (const [some, theirs] of [[above, taxOf(own) - taxBelow], [below, taxBelow]] as const)
+      shared(theirs, some.map(({ amount }) => amount)).forEach((part, i) => { ofLines[some[i].at] = part; });
+  }
+  return ofLines.map((tax) => fromCoins(tax, currency));
+};
+
 /** An amount in the currency of the company. `rate` is how much of the other currency one unit of it buys, with twelve decimals at most. */
 export const inCompanyCurrency = (amount: number, currency: string, rate: number, company: string) => {
   // The rate as it is written: 0.7 is 7 and one decimal, whatever a computer makes of it.
