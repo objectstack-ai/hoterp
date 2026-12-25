@@ -22,7 +22,7 @@ their maintenance jobs. Everyone writes [purchase requests](./erp_orders_request
 | Technician | enters, starts and finishes maintenance jobs, and asks for the parts they need |
 | Maintenance Manager | also keeps machines, their plans and standstills, cancels planned jobs, reopens jobs, and sees what outside work cost |
 | Inspector | inspects goods before anybody uses them, and holds goods that are not OK |
-| Quality Manager | also keeps inspection plans, says which items and operations are inspected and which supplier is trusted, decides what happens to held goods, blocks batches, and sees where a batch went |
+| Quality Manager | also keeps inspection plans, says which items and operations are inspected and which supplier is trusted, decides what happens to held goods, blocks batches, reads bills of materials, and sees where a batch went |
 | Sees Costs | sees and enters the unit cost on receipts, and sees the prices of purchase orders and the hourly rates of work centers, without being a manager |
 | HotERP Administrator | does all of this |
 

@@ -7,8 +7,8 @@ order: 2
 # Bills of Materials
 
 A bill of materials says what a product is made of and which operations make it. A work order copies it, so a bill of materials is written once and used every time.
-You find them under **Production**, **Bills of Materials**. Whoever holds *Production* writes them, and only a stock manager may read them besides. Everybody else sees
-the materials and instructions of the work orders.
+You find them under **Production**, **Bills of Materials**. Whoever holds *Production* writes them. A stock manager and a quality manager may read them besides, and a quality manager sets the
+**Inspection Plan** of an operation on a draft. Everybody else sees the materials and instructions of the work orders.
 
 ## Writing One
 

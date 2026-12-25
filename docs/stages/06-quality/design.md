@@ -314,6 +314,7 @@ Clerk*, *Stock Manager* and stage 4's *Fetches Materials*) and *Decide on held g
 | *Where did it go*, *What is in it* (stage 4) | | | yes | as before | | as before | | |
 | Drafts made by a decision | | read | read | as the document they are, see stages 1, 2 and 4 | | read | as in stage 2 | |
 | Items, batches, on hand, suppliers, customers, work orders, equipment, to read | by stage 1 | yes | yes | as before | as before | as before | as before | as before |
+| Bills of materials, to read | | | yes | stock manager, as before | | as before | | |
 | Receipts, returns, stock movements, deliveries, production reports, to read, without prices | by stage 1 | yes | yes | as before | as before | as before | as before | as before |
 | Export | | | plans, inspections, holds | stock manager: what that position reads, as in stage 1 | | | | |
 

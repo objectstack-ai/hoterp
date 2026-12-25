@@ -117,6 +117,8 @@ Pictures cannot be imported. Add them to the checks afterwards.
 | **… stays active, because operations of these bills of materials are inspected by it: …** | Take the plan off the drafts. For a version that is active, make a new version without the plan and activate it. |
 | **… stays active, because operations of these work orders are inspected by it: …** | Finish the orders first, or reopen them and take the plan off. |
 | **… has inspections, so it is not deleted** | Untick **Active** instead. |
+| **… is not deleted, because operations of these bills of materials name it: …** | Take it off the drafts. When a version that was activated names it, untick **Active** instead. |
+| **… is not deleted, because operations of these work orders name it: …** | Untick **Active** instead. |
 | **The inspection plan … is inactive** | Choose another plan for the item, or make this one active again. |
 | **… is measured, so it needs a lowest value, a highest value or both** | Enter a limit, or choose the kind *Yes or No*. |
 | **With "…", an inspection by … would have … rows to fill in** | Measure fewer pieces, or make two plans of it. |

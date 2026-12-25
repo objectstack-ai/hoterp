@@ -12,4 +12,4 @@ Quality: the ground for inspecting what you make yourself.
 
 As long as no operation and no item has such a plan, nothing you post changes.
 
-If you made permission sets of your own that change the operations of bills of materials or work orders, name the fields in them: *Permission Sets of Your Own* in the manual says why.
+If you made permission sets of your own that change the operations of bills of materials or work orders, name the fields in them: *Permission Sets of Your Own* in the manual says why. Such a set now works for everybody who may read the bill or the order. Before, they also needed the right to change it.

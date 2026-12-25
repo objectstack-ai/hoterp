@@ -6,7 +6,7 @@ order: 2
 
 # 物料清单
 
-物料清单说明产品用哪些用料、经过哪些工序做成。工单会复制它的内容，所以物料清单只写一次，每次都能用。它们在**生产 › 物料清单**里。“生产计划”岗位的人负责编写，此外只有库存主管可以查看。其他人看到的，是工单上的用料和作业说明。
+物料清单说明产品用哪些用料、经过哪些工序做成。工单会复制它的内容，所以物料清单只写一次，每次都能用。它们在**生产 › 物料清单**里。“生产计划”岗位的人负责编写，此外只有库存主管和质量主管可以查看；质量主管还可以在草稿的工序上设置**检验方案**。其他人看到的，是工单上的用料和作业说明。
 
 ## 编写物料清单
 
@@ -88,7 +88,7 @@ TABLE,2,5,Two tables from one board
 TRAY,10,0,
 ```
 
-**3. 工序**，在[工序列表](/_console/apps/app.objectstack.hoterp/erp_bill_of_materials_operation)里导入。序号在那张物料清单上已经存在的，会被修改。
+**3. 工序**，在[工序列表](/_console/apps/app.objectstack.hoterp/erp_bill_of_materials_operation)里导入。序号在那张物料清单上已经存在的，会被修改。**Inspection Plan**（检验方案）写检验方案的名称，可以留空。
 
 ```csv
 Bill of Materials,Number,Name,Work Center,Setup Minutes,Minutes,Reported,Inspection Plan,Instructions

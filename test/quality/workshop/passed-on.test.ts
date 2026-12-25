@@ -59,6 +59,20 @@ describe('What an operation has passed on', () => {
     expect(await shop.progress(id, 20)).toEqual([6, 0, 0, 0, 4]);
   });
 
+  it('Release refuses when what now comes behind an operation has processed more than it has passed on', async () => {
+    const { id } = await shop.released('DESK', 10, { bill: null, steps: [STEPS[0], { operation_number: 20, name: 'Paint', reported: true }, { ...STEPS[1], operation_number: 30 }] });
+    await shop.did(id, 10, 10);
+    await shop.did(id, 20, 10);
+    await shop.waits(id, 20, 5);
+    await shop.reopen(id);
+    // All ten that are painted are good, and that would be enough.
+    const { id: paint } = await shop.operation(id, 20);
+    await shop.good(shop.edit('erp_work_order_operation', paint, { operation_number: 5 }));
+    expect(await shop.tryRelease(id)).toMatchObject(refused('WORK_ORDER_NOT_READY', '10 Assemble has already processed 10, and 5 Paint before it has passed on 5.'));
+    await shop.good(shop.edit('erp_work_order_operation', paint, { operation_number: 20 }));
+    await shop.release(id);
+  });
+
   it('the reversal of a report leaves the next operation what it has processed, without what waits', async () => {
     const { id } = await order();
     const { id: report } = await shop.did(id, 10, 4);
