@@ -486,7 +486,7 @@ export const ReportOperation = defineAction({
     exposed: true,
     requiresConfirmation: true,
     description:
-      'Reports production at one operation of a released work order, and posts it at once: good pieces, scrapped pieces with a reason, and minutes. It takes the materials of the operation out of stock, and good pieces of the last operation come into stock. It cannot be edited afterwards, only reversed.',
+      'Reports production at one operation of a released work order, and posts it at once: good pieces, scrapped pieces with a reason, and minutes. It takes the materials of the operation out of stock, and good pieces of the last operation come into stock or wait for their inspection. It cannot be edited afterwards, only reversed.',
   },
   ...posting(REPORT),
 });
@@ -526,7 +526,7 @@ export const PostProductionReport = defineAction({
     exposed: true,
     requiresConfirmation: true,
     description:
-      'Posts a draft production report: takes the materials of the operation out of stock, brings good pieces of the last operation into stock, and changes how far the work order is. It cannot be edited afterwards, only reversed.',
+      'Posts a draft production report: takes the materials of the operation out of stock, brings good pieces of the last operation into stock or lets them wait for their inspection, and changes how far the work order is. It cannot be edited afterwards, only reversed.',
   },
   ...posting(POST),
 });

@@ -220,6 +220,27 @@ describe('What a report makes is inspected', () => {
     await shop.release(id);
     expect(await finish(inspection.id)).toMatchObject(done);
     expect(await shop.onHand()).toEqual({ 'DESK SHOP': 10 });
+    // One that is done says so first, whatever has become of its order.
+    await shop.reopen(id);
+    expect(await finish(inspection.id)).toMatchObject(refused('INSPECTION_CLOSED'));
+  });
+
+  it('rule 211: nothing comes into a warehouse that is not used any more, and what is rejected needs none', async () => {
+    // HotERP keeps one active that a released order names, but reads the orders just before it writes. So the database is changed here as somebody in between would.
+    const [driver] = shop.stack.kernel.getService<any>('objectql').drivers.values();
+    const used = (active: boolean) => driver.update('erp_warehouse', shop.idOf('SHOP'), { active });
+    await shop.inspectsMade('DESK');
+    const { id } = await shop.released('DESK', 10, { bill: null, product_warehouse: shop.idOf('SHOP') });
+    await shop.did(id, 10, 10);
+    const { id: good } = await lookedAt(id, 10);
+    const { id: bad } = (await shop.inspections.split(good, 1)).data;
+    await used(false);
+    expect(await finish(good)).toMatchObject(refused('WAREHOUSE_INACTIVE'));
+    expect([await shop.pieces(id, 10), await shop.onHand(), (await shop.inspections.one(good)).status]).toEqual([[10, 10, 0], {}, 'open']);
+    expect(await finish(bad, 1)).toMatchObject(done);
+    await used(true);
+    expect(await finish(good)).toMatchObject(done);
+    expect(await shop.onHand()).toEqual({ 'DESK SHOP': 9 });
   });
 
   it('rules 207, 208: the pieces of one report are split, looked at by their checks, and each inspection keeps its own row of the ledger', async () => {

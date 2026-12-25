@@ -74,7 +74,8 @@ It is in the same list **To Inspect**, with its **Work Order** and **Operation**
 - **What is OK goes on** when you press **Finish** or **Accept**: the next operation can work on it.
 - **After the last operation** what is OK comes into stock at that moment, dated today, in the batch that was reported. If it was made for a sales order or for
   another work order, it is reserved for it.
-- **What is rejected is held** at the operation, which counts it under **Held**. It does not go on. It is still to be made good or made again, so the order stays open for it.
+- **What is rejected is held** at the operation, which counts it under **Held**. It does not go on, and the order stays open for it.
+  ⚠ Until the decisions are built, it can neither be made again nor accepted after all, and the work order cannot be finished.
 
 Suppose 10 desks are assembled and 1 is rejected. Then 9 can be packed, and the work order still wants the tenth.
 
