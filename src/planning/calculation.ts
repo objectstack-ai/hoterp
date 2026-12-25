@@ -355,6 +355,8 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       need.from.push(source);
       source.covers.push({ need, quantity });
     };
+    /** Whether a work order makes an item out of itself. */
+    const isRework = ({ about, item, materials }: Source) => about === 'work_order' && materials.some((need) => need.item === item);
     let suggested = 0;
     const plan = (spot: Spot) => {
       const { item, needs, supplies, suggestions } = spot;
@@ -386,9 +388,14 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
         const taken = Math.min(stock, need.left);
         stock -= taken;
         need.left -= taken;
-        for (let at = next; need.left > 0 && at < supplies.length; at++) if (supplies[at] !== need.by) cover(need, supplies[at]);
-        // Rework: nothing is made from itself while something else is there.
-        if (need.by?.about === 'work_order' && need.item === need.by.item && need.by.place === spot.place) cover(need, need.by);
+        // Rework: nothing is made from itself while enough else is there. If there is not, its order takes from itself first and leaves the rest to others.
+        const own = need.by?.about === 'work_order' && need.by.item === item && need.by.place === spot.place ? need.by : null;
+        if (own && need.left > 0) {
+          const others = supplies.slice(next).filter((supply) => supply !== own);
+          if (sum(others, ({ left }) => left) < need.left) cover(need, own);
+          else for (const last of [false, true]) for (const supply of others) if (isRework(supply) === last) cover(need, supply);
+        }
+        for (let at = next; need.left > 0 && at < supplies.length; at++) cover(need, supplies[at]);
         while (next < supplies.length && supplies[next].left <= 0) next++;
         if (need.left <= 0 || reasons.has(item.id)) continue;
         // Rule 258: what the last suggestion has too much, and then a new one.

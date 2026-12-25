@@ -80,14 +80,25 @@ describe('Rule 255: drafts for a request', () => {
 });
 
 describe('Rule 257: rework', () => {
-  const company = (day: number) =>
-    pins().work('W1', 'PIN', 10, { start_on: T(2), due_on: T(4) }, [['PIN', 10]]).purchase('P1', 'PIN', 10, { expected_on: T(6) }).sales('S1', 'PIN', 10, { promised_on: T(day) });
+  const rework = (company: Company, order: string) => company.work(order, 'PIN', 10, { start_on: T(2), due_on: T(4) }, [['PIN', 10]]);
 
-  it('EX-05-94: waits for a purchase order and not for itself', async () => {
-    const plan = await company(10).plan();
+  it('EX-05-94: waits for a purchase order, or for itself when that is not enough', async () => {
+    const company = (day = 10) => rework(pins(), 'W1').sales('S1', 'PIN', 10, { promised_on: T(day) });
+    const plan = await company().purchase('P1', 'PIN', 10, { expected_on: T(6) }).plan();
     expect([plan.suggested(), plan.messages(), plan.late(), plan.problems()]).toEqual([[], ['P1/1 needed_earlier T+2'], [], []]);
-    // The work order is ready on T+8.
-    expect((await company(7).plan()).late()).toEqual(['10 PIN of S1/1, T+7, possible T+8']);
+    // The work order is ready four days late.
+    expect((await company(7).purchase('P1', 'PIN', 10, { expected_on: T(6) }).plan()).late()).toEqual(['10 PIN of S1/1, T+7, possible T+8']);
+    const some = await company().purchase('P1', 'PIN', 6, { expected_on: T(6) }).plan();
+    expect([some.suggested(), some.late(), some.problems()]).toEqual([['order 4 PIN for T+10 on T+5'], [], ['PIN waits_for_itself W1']]);
+    const none = await company().plan();
+    expect([none.suggested(), none.late(), none.problems()]).toEqual([['order 10 PIN for T+10 on T+5'], [], ['PIN waits_for_itself W1']]);
+    const ordered = await company().purchase('P1', 'PIN', 10, { confirmed: false, expected_on: T(10) }).plan();
+    expect([ordered.suggested(), ordered.late(), ordered.problems()]).toEqual([[], ['10 PIN of S1/1, T+10, possible T+12'], []]);
+  });
+
+  it('takes from another rework order last', async () => {
+    const plan = await rework(rework(pins(), 'W1'), 'W2').purchase('P1', 'PIN', 20, { expected_on: T(6) }).sales('S1', 'PIN', 20, { promised_on: T(7) }).plan();
+    expect([plan.suggested(), plan.late(), plan.problems()]).toEqual([[], ['20 PIN of S1/1, T+7, possible T+8'], []]);
   });
 });
 
@@ -146,6 +157,8 @@ describe('Rule 261: days that have passed', () => {
     // BOX should have been started on T−4. It is started today, or tomorrow if nobody does anything, and for a minimum it is the same with a day to come.
     const box = (more = {}) => order().add('BOX', 'making', 1, more).bill('BOX', [['PIN', 5]]);
     expect(await said(box().sales('S1', 'BOX', 1, { promised_on: T(-3) }))).toEqual([['needed_earlier', T(4), T(), T(4), null]]);
+    // Promised for T+1 it is started today as well, but that comes from the promise.
+    expect(await said(box().sales('S1', 'BOX', 1, { promised_on: T(1) }))).toEqual([['needed_earlier', T(4), T(), T(4), T()]]);
     const late = box({ minimum: 1, smallest_order: 2 }).purchase('P2', 'PIN', 5, { expected_on: T(8) }).sales('S1', 'BOX', 1, { promised_on: T(30) });
     expect(await said(late)).toEqual([['needed_earlier', T(8), T(5), T(8), null]]);
   });
