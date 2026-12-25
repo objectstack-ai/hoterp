@@ -21,6 +21,11 @@ import { returns } from './orders/returns.js';
 import { runningLow } from './orders/running-low.js';
 import { trade } from './orders/trade.js';
 import { postedStock } from './posted-stock.js';
+import { blockedBatches } from './quality/blocked-batches.js';
+import { qualityOfTheCompany } from './quality/company.js';
+import { heldGoods } from './quality/holds.js';
+import { inspectionsOfTheCompany } from './quality/inspections.js';
+import { inspectionPlans } from './quality/plans.js';
 import { reorderLevels } from './reorder-levels.js';
 
 /**
@@ -29,7 +34,7 @@ import { reorderLevels } from './reorder-levels.js';
  * sold at the prices before them. The orders that wait come after them, in the order of the work: orders, goods, returns.
  * What is made is in the same order. Its work centers, bills and batches come before the posted documents, which name them, and what the workshop has made before the
  * orders, issues and reports that wait.
- * Machines and their maintenance come last, for the same reason.
+ * Machines and their maintenance follow, for the same reason, and then what is inspected and held of all this.
  * Each boot inserts a row that is missing and leaves one that exists as it is.
  */
 export const demoCompany: Seed[] = [
@@ -57,4 +62,9 @@ export const demoCompany: Seed[] = [
   ...standstills,
   ...maintenanceParts,
   ...maintenanceOfTheCompany,
+  ...inspectionPlans,
+  ...inspectionsOfTheCompany,
+  ...heldGoods,
+  ...blockedBatches,
+  ...qualityOfTheCompany,
 ];

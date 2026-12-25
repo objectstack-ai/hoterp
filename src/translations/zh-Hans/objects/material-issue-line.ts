@@ -1,5 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { BASE_UNIT, lineValidation } from '../making-words.js';
+import { holdOfLine } from '../quality-words.js';
 
 export const erp_material_issue_line: ObjectTranslationData = {
   label: '领料或退料明细',
@@ -16,6 +17,7 @@ export const erp_material_issue_line: ObjectTranslationData = {
     item: { label: '物料' },
     item_code: { label: '物料编码' },
     batch: { label: '批次' },
+    hold: holdOfLine,
     quantity: { label: '数量' },
     unit: { label: '单位', help: '物料的基本单位或其他单位之一。' },
     base_units_per_unit: { label: '折合基本单位', help: '过账时，一个这种单位等于多少基本单位。' },
