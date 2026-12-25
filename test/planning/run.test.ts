@@ -216,7 +216,7 @@ describe('A planning run', () => {
       return { id, about: `${room.codeOf(item)} ${room.codeOf(warehouse)}`, seen: Boolean(seen_at || seen_by) };
     };
     const { id } = await again();
-    const see = () => room.write('erp_plan_message', id, { seen_at: new Date().toISOString() });
+    const see = async () => expect(await room.pressTicked('erp_plan_message', 'erp_see_plan_messages', [id], 'purchasing')).toMatchObject({ ok: true });
     await see();
     expect(await again()).toEqual({ id, about: 'NUT MAIN', seen: true });
     expect(await change({ item: room.idOf('PIN') })).toMatchObject({ ok: true });
