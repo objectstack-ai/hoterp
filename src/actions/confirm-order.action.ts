@@ -7,6 +7,7 @@ import { ORDER_LINE_QUANTITY } from '../posting/quantities.js';
 import { refusals } from '../posting/refusals.js';
 import { REFUSE_REQUEST } from '../posting/requests.js';
 import { SUPPLIER_CODES } from '../posting/supplier-codes.js';
+import { TICKED } from './ticked.js';
 
 /** What the two kinds of order differ in: the customer or the supplier, the line's own dates, and which words a refusal uses. */
 const SIDES = {
@@ -21,7 +22,7 @@ const SIDES = {
  * Each line is written once, with all its quantities, and only when one of them changes. What the new quantities give back of the reservations is
  * worked out for all lines before any line reserves anew (rule 31).
  */
-const confirm = (side: OrderSide, capability: string) => {
+const confirm = (side: OrderSide, capability: string, press: string) => {
   const { party, dates, less } = SIDES[side.object];
   const sales = side.object === 'erp_sales_order';
   return {
@@ -32,11 +33,11 @@ const confirm = (side: OrderSide, capability: string) => {
       ...(sales ? (['PRICE_MISSING'] as const) : (['ORDER_LINE_GONE', 'ANOTHER_ITEM_REQUESTED', 'REQUEST_NOT_OPEN'] as const)),
     ),
     body: orderButtonBody(side, `${ORDER_LINE_QUANTITY}${PRICING}${sales ? '' : SUPPLIER_CODES + REFUSE_REQUEST}
-const id = pressedOn('${capability}');
+const CAPABILITY = '${capability}';
 const dayOnly = (date) => String(date).slice(0, 10);
 
 /** Reads the order and checks all of rule 29. Answers its lines as Confirm leaves them, before any of them reserves. */
-const read = async (${sales ? '' : 'requested'}) => {
+const read = async (id${sales ? '' : ', requested'}) => {
   const order = await Order.findOne({ where: { id } });
   if (!order) throw { code: 'DOCUMENT_NOT_FOUND' };
   const document = order.order_number;
@@ -128,16 +129,17 @@ const refuseOtherItem = async (params, item, named) => {
 }${
   sales ? `
 const asConfirmed = ({ line, next }) => ({ ...line, ...next });
-if (ctx.record.status === 'draft' && ctx.record.reserve_stock === 'when_confirmed') {
+const makeRoom = async ({ id, status, reserve_stock }) => {
+  if (status !== 'draft' || reserve_stock !== 'when_confirmed') return;
   // An order that is refused gets no rows for its stock, or its items could not be deleted any more.
-  const draft = await read().catch((refusal) => { if (refusal && refusal.code) return null; throw refusal; });
+  const draft = await read(id).catch((refusal) => { if (refusal && refusal.code) return null; throw refusal; });
   if (draft) await createMissingBalances([], placesOf(draft.confirmed.map(asConfirmed)));
-}` : ''
+};` : ''
 }
-return ctx.api.transaction(async () => {
+const confirmOrder = (id) => ctx.api.transaction(async () => {
   await takeOwn(id, [['draft', 'confirmed']]);
   ${sales ? '' : `const requested = await requestedBy(id);
-  `}const { order, today, confirmed } = await read(${sales ? '' : 'requested'});${
+  `}const { order, today, confirmed } = await read(id${sales ? '' : ', requested'});${
     sales ? `
   if (order.reserve_stock === 'when_confirmed') {
     const lines = confirmed.map(asConfirmed);
@@ -159,8 +161,72 @@ return ctx.api.transaction(async () => {
     total: totalOf(confirmed.map(({ line }) => line.amount), order.currency),
   });
 }, { require: true });
-`),
+${press}`),
   };
+};
+
+/** On the order itself, and in its row of a list. */
+const ONE = (sales: boolean) => `
+const id = pressedOn(CAPABILITY);${sales ? `
+await makeRoom(ctx.record);` : ''}
+return confirmOrder(id);
+`;
+
+/**
+ * For all ticked orders of a list, each by itself: an order that is refused holds up no other one. Who confirms first reserves first, so sales orders are
+ * confirmed in the order of their promised dates, those without a date last. The platform ends a run after 30 seconds, so none is begun after 15.
+ *
+ * The list names the orders that are refused, and says no reason: the platform makes the sentence of a refusal when a body ends with it, and at no other time.
+ * An unexpected error does not end the run either: the answer would hide which orders were confirmed before it.
+ */
+const TICKED_ORDERS = (sales: boolean) => `${TICKED}
+const started = Date.now();
+mayPressOn(ticked, CAPABILITY);
+const orders = [...(await byId('erp_${sales ? 'sales' : 'purchase'}_order', ticked)).values()];${sales ? `
+for (const order of orders) {
+  const [line] = await Line.find({
+    where: { sales_order: order.id, promised_on: { $ne: null } }, fields: ['id', 'promised_on'], orderBy: [{ field: 'promised_on', order: 'asc' }], limit: 1,
+  });
+  order.promised = line ? dayOnly(line.promised_on) : 'none';
+}` : ''}
+const rank = (order) => ${sales ? "order.promised + ' ' + " : ''}order.order_number;
+orders.sort((a, b) => (rank(a) < rank(b) ? -1 : 1));
+const [succeeded, failed] = [[], []];
+for (const order of orders) {
+  const { id } = order;
+  if (Date.now() - started > 15000) {
+    failed.push({ id, message: await ctx.text('not_reached') });
+    continue;
+  }
+  try {${sales ? `
+    await makeRoom(order);` : ''}
+    await confirmOrder(id);
+    succeeded.push(id);
+  } catch (refusal) {
+    const now = await Order.findOne({ where: { id }, fields: ['id', 'status'] });
+    const why = now && now.status !== 'draft' ? 'not_a_draft' : refusal?.code ? 'refused' : 'unexpected';
+    if (why === 'unexpected') ctx.log.error('Confirm of ' + order.order_number + ' failed: ' + (refusal?.message ?? refusal));
+    failed.push({ id, message: await ctx.text(why) });
+  }
+}
+return { succeeded, failed };
+`;
+const confirmTicked = (side: OrderSide, capability: string) => {
+  const { refusals, body } = confirm(side, capability, TICKED_ORDERS(side.object === 'erp_sales_order'));
+  return { refusals, body: { ...body, capabilities: [...body.capabilities, 'log' as const] } };
+};
+const OF_TICKED = {
+  type: 'script' as const,
+  execution: 'aggregate' as const,
+  icon: 'check',
+  visible: P`record.status == 'draft'`,
+  refreshAfter: true,
+  texts: {
+    refused: { message: 'Not confirmed. Open the order and press Confirm there: it says what to correct.' },
+    not_a_draft: { message: 'Nothing to confirm: only a draft can be confirmed, and this order is not one, or not any more.' },
+    unexpected: { message: 'Not confirmed, because of an unexpected error. Open the order and press Confirm there.' },
+    not_reached: { message: 'Not confirmed yet, because there were too many at once. Tick it again.' },
+  },
 };
 
 export const ConfirmSalesOrder = defineAction({
@@ -171,7 +237,7 @@ export const ConfirmSalesOrder = defineAction({
   type: 'script',
   variant: 'primary',
   order: 1,
-  locations: ['record'],
+  locations: ['record', 'record_row'], // with one row ticked, a list offers what is in the row's own menu
   requiredPermissions: ['erp_keep_sales_orders'],
   visible: P`record.status == 'draft'`,
   confirmText: 'Confirm {{ record.order_number }}? To change it afterwards, reopen it.',
@@ -183,7 +249,7 @@ export const ConfirmSalesOrder = defineAction({
     description:
       'Confirms a draft sales order: from then on it can be delivered, and stock is reserved for it as far as it is free. To change a confirmed order, reopen it and confirm it again.',
   },
-  ...confirm(SALES_ORDER, 'erp_keep_sales_orders'),
+  ...confirm(SALES_ORDER, 'erp_keep_sales_orders', ONE(true)),
 });
 
 export const ConfirmPurchaseOrder = defineAction({
@@ -194,7 +260,7 @@ export const ConfirmPurchaseOrder = defineAction({
   type: 'script',
   variant: 'primary',
   order: 1,
-  locations: ['record'],
+  locations: ['record', 'record_row'], // with one row ticked, a list offers what is in the row's own menu
   requiredPermissions: ['erp_keep_purchase_orders'],
   visible: P`record.status == 'draft'`,
   confirmText: 'Confirm {{ record.order_number }}? To change it afterwards, reopen it.',
@@ -206,5 +272,25 @@ export const ConfirmPurchaseOrder = defineAction({
     description:
       'Confirms a draft purchase order: from then on goods can be received for it. To change a confirmed order, reopen it and confirm it again.',
   },
-  ...confirm(PURCHASE_ORDER, 'erp_keep_purchase_orders'),
+  ...confirm(PURCHASE_ORDER, 'erp_keep_purchase_orders', ONE(false)),
+});
+
+export const ConfirmSalesOrders = defineAction({
+  name: 'erp_confirm_sales_orders',
+  label: 'Confirm',
+  objectName: 'erp_sales_order',
+  ...OF_TICKED,
+  requiredPermissions: ['erp_keep_sales_orders'],
+  description: 'Confirms the ticked drafts, the one promised earliest first.',
+  ...confirmTicked(SALES_ORDER, 'erp_keep_sales_orders'),
+});
+
+export const ConfirmPurchaseOrders = defineAction({
+  name: 'erp_confirm_purchase_orders',
+  label: 'Confirm',
+  objectName: 'erp_purchase_order',
+  ...OF_TICKED,
+  requiredPermissions: ['erp_keep_purchase_orders'],
+  description: 'Confirms the ticked drafts.',
+  ...confirmTicked(PURCHASE_ORDER, 'erp_keep_purchase_orders'),
 });

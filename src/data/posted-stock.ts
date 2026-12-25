@@ -1,5 +1,13 @@
 import { cel } from '@objectstack/spec';
 import { defineSeed, type Seed } from '@objectstack/spec/data';
+import { DeliveryLine } from '../objects/delivery-line.object.js';
+import { Delivery } from '../objects/delivery.object.js';
+import { PurchaseOrderLine } from '../objects/purchase-order-line.object.js';
+import { PurchaseOrder } from '../objects/purchase-order.object.js';
+import { PurchaseReceiptLine } from '../objects/purchase-receipt-line.object.js';
+import { PurchaseReceipt } from '../objects/purchase-receipt.object.js';
+import { SalesOrderLine } from '../objects/sales-order-line.object.js';
+import { SalesOrder } from '../objects/sales-order.object.js';
 import { StockBalance } from '../objects/stock-balance.object.js';
 import { StockCountLine } from '../objects/stock-count-line.object.js';
 import { StockCount } from '../objects/stock-count.object.js';
@@ -8,12 +16,12 @@ import { StockMovementLine } from '../objects/stock-movement-line.object.js';
 import { StockMovement } from '../objects/stock-movement.object.js';
 import saved from './posted-stock.json' with { type: 'json' };
 
-// Two months of posted stock at Maple Lane Furniture: what the real actions wrote when test/mixed/demo.test.ts played the story of
-// test/mixed/maple-lane.ts. ⛔ posted-stock.json is never edited by hand. The head of that test says how to save it anew.
+// Two months of posted stock at Maple Lane Furniture, with the orders it was bought and sold on: what the real actions wrote when
+// test/mixed/demo.test.ts played the story of test/mixed/maple-lane.ts. ⛔ posted-stock.json is never edited by hand. The head of that test says how to save it anew.
 //
 // Days are counted back from the day the development server first loads them, so the demo company is always up to date: 42 is 42 days
 // before, and "42 10:15:00" is a quarter past ten on that day, in UTC. The documents have the first numbers of the company, so this
-// list stands before the drafts in index.ts.
+// list stands before the drafts and before the orders that wait in index.ts, and after the prices, whose services were sold.
 const env: Seed['env'] = ['dev'];
 
 const day = (ago: number) => cel`daysAgo(${ago})`;
@@ -23,8 +31,26 @@ const moment = (text: string) => {
   return cel`daysAgo(${Number(ago)}) + duration(${`${hours}h${minutes}m${seconds}s`})`;
 };
 
-/** Documents first, because their lines name them, and a row before the one that reverses it. */
+const DAYS = ['order_date', 'promised_on', 'expected_on', 'receipt_date', 'delivery_date'];
+const MOMENTS = ['first_confirmed_at', 'posted_at', 'created_at'];
+/** Rows as they are saved, their days and moments counted back from today. A row has the fields that are not what a new one has. */
+const counted = (rows: object[]) => rows.map((row) => Object.fromEntries(
+  Object.entries(row).map(([field, value]) => [field, DAYS.includes(field) ? day(value) : MOMENTS.includes(field) ? moment(value) : value]),
+));
+
+/** Documents first, because their lines name them, a row before the one that reverses it, and an order before what came or went for it. */
 export const postedStock: Seed[] = [
+  defineSeed(SalesOrder, { env, externalId: 'id', records: counted(saved.salesOrders) }),
+  defineSeed(SalesOrderLine, { env, externalId: 'id', records: counted(saved.salesOrderLines) }),
+  defineSeed(PurchaseOrder, { env, externalId: 'id', records: counted(saved.purchaseOrders) }),
+  defineSeed(PurchaseOrderLine, { env, externalId: 'id', records: counted(saved.purchaseOrderLines) }),
+  defineSeed(PurchaseReceipt, { env, externalId: 'id', records: counted(saved.receipts) }),
+  defineSeed(PurchaseReceiptLine, { env, externalId: 'id', records: counted(saved.receiptLines) }),
+  defineSeed(Delivery, { env, externalId: 'id', records: counted(saved.deliveries) }),
+  // A line of a return names the line that came back.
+  ...[false, true].map((back) => defineSeed(DeliveryLine, {
+    env, externalId: 'id', records: counted(saved.deliveryLines.filter((line) => 'returned_line' in line === back)),
+  })),
   defineSeed(StockMovement, {
     env,
     externalId: 'id',
@@ -45,7 +71,7 @@ export const postedStock: Seed[] = [
     env,
     externalId: 'id',
     // Its source is named by an object and a record, which is not a lookup, so the loader does not see by itself that the documents come first.
-    dependsOn: ['erp_stock_movement', 'erp_stock_count'],
+    dependsOn: ['erp_stock_movement', 'erp_stock_count', 'erp_purchase_receipt', 'erp_delivery'],
     records: saved.ledger.map((row) => ({ ...row, ledger_date: day(row.ledger_date), posted_at: moment(row.posted_at) })),
   }),
   defineSeed(StockBalance, {

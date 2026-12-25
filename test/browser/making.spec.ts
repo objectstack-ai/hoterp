@@ -25,14 +25,8 @@ test('Production enters operations and materials of a bill, and an operation kee
   await openAs(page, room.app, room.users.production, `erp_bill_of_materials/record/${id}`);
   const activate = page.getByRole('button', { name: 'Activate', exact: true });
   await expect(activate).toBeVisible();
-  const stored = ['operation?top=500&filter', 'line?top=500&sort'].map((lines) => page.waitForResponse((response) => response.url().includes(`/data/erp_bill_of_materials_${lines}`)));
   const form = await openForm(page, {});
   await expect(activate).toBeHidden(); // what is not saved cannot be activated
-  // A line that is added before the saved ones have come is gone when they come, and so is one that is added while the page loads once more behind the form,
-  // because the form is then made anew: objectstack-ai/objectstack#44936.
-  for (const lines of stored) await (await lines).finished();
-  await expect(page.getByRole('button', { name: 'Activate', exact: true, includeHidden: true })).toBeVisible();
-  await expect(form.getByRole('spinbutton', { name: 'Makes' })).toBeVisible();
   const add = form.getByRole('button', { name: 'Add line' });
   await add.nth(0).click();
   await add.nth(1).click();
