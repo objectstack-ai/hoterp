@@ -1604,7 +1604,8 @@ One USD buys 0.09 EUR from T−10 on: a typing mistake for 0.90. A bill to NORTH
 The rate of T−10 is then corrected to 0.90. The bill is reversed, dated T, and entered again, dated T−5.
 
 **Answer.** The first bill keeps its company amount of 1,111.11. Its reversal counts −1,111.11, not −111.11. The new bill has
-111.11. Billed to customers from T−5 through T: 111.11. NORTH owes EUR 100.00.
+111.11. Billed to customers from T−5 through T: 111.11. NORTH owes EUR 100.00. Until the platform takes over the rate of the
+original, the bill is reversed only after 0.09 has been entered again (EX-03-174).
 
 Rules 55, 59, 89.
 
@@ -1648,8 +1649,8 @@ the price is changed to 200.00, and the order is closed without *Confirm*. *Bill
 reopened and confirmed; the draft is posted, deleted, and made again with *Bill*.
 
 **Answer.** *To bill* shows 1,800.00, and the draft has 10 DESK at 180.00: 1,800.00. The order's own page and print show 2,000.00. After
-*Confirm* Post refuses the draft and names the line; the new draft has 200.00 and 2,000.00. The deposit request showed 540.00 before the change
-and shows 600.00 now. In another case the draft of 180.00 is posted while the order is closed: it is posted, with 1,800.00.
+*Confirm* Post refuses the draft and names the line; the new draft has 200.00 and 2,000.00. While 200.00 is typed and not confirmed, the order
+shows a deposit of 540.00 beside its total of 2,000.00; after *Confirm* it shows 600.00. In another case the draft of 180.00 is posted while the order is closed: it is posted, with 1,800.00.
 
 Rules 31, 32, 51, 52, 61.
 
@@ -1679,7 +1680,7 @@ Rules 52, 58, 59, 70.
 
 ### EX-03-173 A balance with too many decimals
 
-Three *opening* documents are saved for NORTH, all without a due date: EUR 100.005, JPY 100.50 and EUR 100.50, each with its reference. A file for
+One USD buys 0.80 EUR and 150 JPY. Three *opening* documents are saved for NORTH, all without a due date: EUR 100.005, JPY 100.50 and EUR 100.50, each with its reference. A file for
 the import has four rows: EUR 250.00 with the reference OLD-1, EUR 250.005 with OLD-2, EUR 80.00 without a reference, and a row of the kind *bill*.
 
 **Answer.** The first is refused: EUR has two decimals. The second is refused: JPY has none. The third is saved, with net 0.00, tax 0.00 and total
@@ -1693,7 +1694,7 @@ Rule 60.
 One USD buys 0.80 EUR from T−10 on. A bill to NORTH of EUR 80.00, without tax, is dated T−5 and posted. The rate of T−10 is overwritten with 0.90,
 and there is no other. The bill is reversed. The accounts manager enters 0.80 for T−10 again, the bill is reversed, and the rate is set to 0.90.
 
-**Answer.** Until the platform takes over the rate of the original, the first Reverse is refused, names 0.80 and T−10, and says how to go on. The
+**Answer.** Until the platform takes over the rate of the original, the first Reverse is refused, names 0.80 and T−5, and says how to go on. The
 second is posted. The bill counts 100.00, its reversal −100.00, also after the rate is 0.90 again.
 
 Rules 55, 59.

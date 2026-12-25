@@ -891,14 +891,13 @@ OK in the end* is 8 on the hold of PANEL and 0 on that of OIL.
 
 Rules 207, 219.
 
-### EX-06-186 Returned in full, and eight are still held
+### EX-06-186 A return of more than what is good
 
-A receipt for a purchase order brings 100 PANEL into MAIN, where 20 others lie; Finish with 8 rejected. Somebody returns 100 of that receipt line
-to the supplier and posts it. Then *Return to Supplier* 8 on the hold. In a first case the quality manager presses *Use as Is* 8, with a note. In a
-second the return of 100 is reversed, *Return to Supplier* 8 is pressed again and posted, and a return of 92 is entered and posted.
+A receipt for a purchase order brings 100 PANEL into MAIN, where 20 others lie; Finish with 8 rejected. *Return* is pressed on the receipt.
+Somebody changes the draft to 100 and posts it. *Return to Supplier* 8 is pressed on the hold, a line of 92 of the same receipt line is added to
+its draft, and it is posted.
 
-**Answer.** The return of 100 is posted: 120 are on hand, 8 of them held, so 112 are usable. Then 20 are on hand and 8 held. *Return to Supplier* is
-refused: the receipt line has nothing left to return. The message names the return of 100, and *Use as Is*, *Scrap* or reversing that return as
-the ways on. In the first case 20 are usable. In the second the line has *returned* 100, 20 are on hand and usable, and nothing is held.
+**Answer.** *Return* offers 92. The return of 100 is refused, though 112 are usable: 8 of that receipt line are held. The message names the hold.
+The draft with 8 and 92 is posted: the receipt line has *returned* 100, 20 are on hand and usable, and nothing is held.
 
-Rules 38, 204, 213.
+Rules 38, 204, 213, 214.

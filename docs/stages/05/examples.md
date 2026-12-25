@@ -1074,7 +1074,7 @@ Rule 293.
 
 SHOP holds 10 PIN. Two work orders are released, each makes 10 PIN out of 10 PIN, start on T+2, due on T+4. W1 takes them from MAIN and brings
 them into MAIN, W2 takes them from SHOP and brings them into MAIN. A purchase order brings 10 PIN into MAIN on T+30. A customer needs 20 from MAIN
-on T+60. Each place is planned by itself. A run.
+on T+60. SHOP is planned *by itself*. A run.
 
 **Answer.** No suggestion, and nothing under *could not be planned*. W2 takes the stock of SHOP. It could not come to wait for W1, so for W1 it is a
 supply like any other, and it comes before the purchase order: *needed earlier*, T+2, on W2. W1 is ready T+6, two days late. The customer gets
@@ -1086,7 +1086,7 @@ Rules 257, 259, 261.
 
 Nothing is on hand. Two work orders are released, each makes 10 PIN out of 10 PIN, start on T+2, due on T+4. W2 takes them from SHOP and brings
 them into MAIN, W3 takes them from MAIN and brings them into SHOP. A purchase order brings 10 PIN into MAIN on T+30. A customer needs 10 from MAIN
-on T+60. Each place is planned by itself. A run. In a second case there is no purchase order.
+on T+60. SHOP is planned *by itself*. A run. In a second case there is no purchase order.
 
 **Answer.** W2 could come to wait for W3, so W3 takes the purchase order before what W2 makes: *needed earlier*, T+2, on the purchase order, and
 W3 is ready T+32. W2 has nothing else than what W3 makes: *needed earlier*, T+2, on W3, and W2 is ready T+34. The customer gets it in time: *too
