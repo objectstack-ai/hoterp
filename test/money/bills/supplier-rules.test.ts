@@ -195,7 +195,7 @@ describe('Bills from suppliers, refused and allowed', () => {
       expect(await office.postBill(draft)).toMatchObject({ ok: true });
     });
 
-    it('holds when the order gets a price afterwards, and not when it loses its price', async () => {
+    it('is needed again when the order loses its price, or gets one that is lower than that of the bill', async () => {
       const order = await desks(10);
       const ordered = async (price: number | null) => {
         await office.did('purchase', 'reopen', order);
@@ -210,6 +210,8 @@ describe('Bills from suppliers, refused and allowed', () => {
       const unpriced = await bill();
       expect(await office.accept(unpriced)).toMatchObject({ ok: true });
       await ordered(100);
+      expect(await office.postBill(unpriced)).toMatchObject({ status: 409, code: 'DIFFERENCE_NOT_ACCEPTED' });
+      await ordered(101);
       expect(await office.postBill(unpriced)).toMatchObject({ ok: true });
     });
   });
@@ -362,17 +364,37 @@ describe('Bills from suppliers, refused and allowed', () => {
       expect((await office.rows('erp_purchase_bill')).map(({ supplier_bill_number }) => supplier_bill_number)).toEqual(['N-5']);
     });
 
-    it('changes an opening draft with the number in whatever letters, leaves another draft as it is, and needs a date', async () => {
-      const file = (...rows: string[]) => load([COLUMNS, ...rows.map((row) => `MILL,${row}`)].join('\n'));
-      const { id } = await office.draftPurchaseBill({ with: 'MILL', supplier_bill_number: 'INV-778', lines: [{ price: 77 }] });
-      const [before] = await office.rows('erp_purchase_bill', { id });
-      expect(await file('INV-778,Opening,2026-12-01,,USD,1200,', 'inv-779,Opening,2026-12-01,,USD,50,', 'INV-780,Opening,,,USD,50,')).toEqual({
-        created: 1, updated: 0, refused: [[1, expect.stringContaining('has INV-778 on a draft that is not an opening bill.')], [3, expect.stringContaining('The row has no bill date.')]],
+    it('EX-03-182 what an import of open bills may touch', async () => {
+      const row = (code: string, amount: number, date = day(-30)) => `${code},Opening,${date},,USD,${amount},`;
+      await office.draftPurchaseBill({ kind: 'opening', opening_amount: 100, supplier_bill_number: 'INV-1' }, 'accountsManager');
+      const { id } = await office.draftPurchaseBill({ supplier_bill_number: 'INV-7', lines: [{ price: 77 }] });
+      await office.draftPurchaseBill({ with: 'PAINTCO', supplier_bill_number: 'INV-8', lines: [{ price: 88 }] });
+      const [ordinary] = await office.rows('erp_purchase_bill', { id });
+      const rows = [row('MILL,inv-1', 120), row('MILL,INV-7', 50), row('MILL,INV-8', 60), row('MILL,INV-9', 70), row('MILL,INV-9', 80), row('MILL,INV-10', 90, '')];
+      const answer = await load([COLUMNS, ...rows].join('\n'));
+      // The platform refuses both rows with one number, because nobody knows which of them is right.
+      const twice = expect.stringMatching(/^Rows 4, 5 of this import have the same match key/);
+      expect(answer).toEqual({
+        created: 1, updated: 1, refused: [[2, expect.stringContaining('Mill has INV-7 on a draft that is not an opening bill.')], [4, twice], [5, twice], [6, expect.stringContaining('The row has no bill date.')]],
       });
-      expect((await office.rows('erp_purchase_bill', { id }))[0]).toEqual(before);
-      expect(await file('Inv-779,Opening,2026-12-01,,USD,60,')).toEqual({ created: 0, updated: 1, refused: [] });
+      expect((await office.rows('erp_purchase_bill', { kind: 'opening' })).map(({ supplier_bill_number, total }) => [supplier_bill_number, Number(total)]).sort()).toEqual([['INV-1', 120], ['INV-8', 60]]);
+      expect((await office.rows('erp_purchase_bill', { id }))[0]).toEqual(ordinary);
+
+      const reference = await office.draftSalesBill({ reference: 'PO-5', lines: [{ price: 5 }] });
+      const customers = await office.call('accounts', 'POST', '/data/erp_sales_bill/import', {
+        format: 'csv', csv: `Customer,Reference,Kind,Bill Date,Due Date,Currency,Opening Amount,Note\n${row('NORTH,PO-5', 40)}`, mappingName: 'erp_sales_bill_spreadsheet',
+      });
+      expect(customers.data).toMatchObject({ created: 1, updated: 0 });
+      expect((await office.rows('erp_sales_bill', { reference: 'PO-5' })).map(({ id, kind, total }) => [id === reference.id, kind, Number(total)]).sort()).toEqual([[false, 'opening', 40], [true, 'bill', 5]]);
+    });
+
+    it('changes no opening draft without a date, and none when two have the number', async () => {
+      const file = (...rows: string[]) => load([COLUMNS, ...rows.map((row) => `MILL,${row}`)].join('\n'));
+      expect(await file('inv-779,Opening,2026-12-01,,USD,50,')).toEqual({ created: 1, updated: 0, refused: [] });
       expect((await file('INV-779,Opening,,,USD,70,')).refused).toEqual([[1, expect.stringContaining('The row has no bill date.')]]);
-      expect((await office.rows('erp_purchase_bill', { kind: 'opening' })).map(({ supplier_bill_number, total }) => [supplier_bill_number, Number(total)])).toEqual([['INV-779', 60]]);
+      await office.draftPurchaseBill({ kind: 'opening', opening_amount: 60, supplier_bill_number: ' Inv-779' }, 'accountsManager');
+      expect((await file('INV-779,Opening,2026-12-01,,USD,70,')).refused).toEqual([[1, expect.stringContaining('matches more than one record')]]);
+      expect((await office.rows('erp_purchase_bill')).map(({ supplier_bill_number, total }) => [supplier_bill_number, Number(total)]).sort()).toEqual([['INV-779', 50], ['INV-779', 60]]);
     });
   });
 });

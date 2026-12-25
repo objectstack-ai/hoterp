@@ -132,6 +132,34 @@ describe('Credits from suppliers', () => {
     });
   });
 
+  describe('EX-03-183 a credit for goods that were never kept', () => {
+    const takenBack = async () => {
+      const movement = await office.receive('MAIN', [{ item: 'DESK', quantity: 5, unit_cost: 100 }], { supplier: office.idOf('MILL') });
+      const [draft] = await office.made(office.billGoods(movement));
+      const bill = await office.posted(draft);
+      await office.posted(await office.draftCredit(bill, [{ price: 40 }]));
+      expect(await office.press('erp_stock_movement', 'erp_reverse_movement', movement.id, 'manager')).toMatchObject({ ok: true });
+      const progress = () => office.progress(movement.lines[0], 'erp_stock_movement_line');
+      expect(await progress()).toEqual({ billed: 5, to_bill: 0, not_here: 5 });
+      return { bill, progress };
+    };
+
+    it('two of them', async () => {
+      const { bill, progress } = await takenBack();
+      const credit = await office.draftCredit(bill, [{ quantity: 2 }]);
+      expect(await office.sums(credit)).toEqual([184, 0, 184]);
+      await office.posted(credit);
+      expect((await progress()).billed).toBe(3);
+      expect(await office.owed()).toBe(276);
+    });
+
+    it('with Credit on the bill', async () => {
+      const { bill } = await takenBack();
+      const [credit] = await office.made(office.creditBill(bill));
+      expect((await office.billLines(credit)).map(({ quantity, amount }) => [Number(quantity), Number(amount)])).toEqual([[5, 460]]);
+    });
+  });
+
   describe('EX-03-133 a bill with tax is credited piece by piece', () => {
     it('one a day', async () => {
       const { order, line, receipt } = await office.supplied(3, { price: 0.99, tax: await office.rate(7.25) });

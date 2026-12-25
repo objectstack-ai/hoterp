@@ -123,6 +123,69 @@ describe('Bills from suppliers', () => {
     });
   });
 
+  describe('EX-03-176 a bill for one of two receipts', () => {
+    const twice = async () => {
+      const order = await desks(10, { came: 0 });
+      return { order, receipts: [await office.came(order.line, 4), await office.came(order.line, 6)] };
+    };
+
+    it('the first receipt, then the order', async () => {
+      const { order, receipts } = await twice();
+      const [first] = await office.made(office.billReceipts([receipts[0]]));
+      expect(await office.lines(first)).toEqual([[4, 'H87', 100, 400]]);
+      expect(await office.lines(await draftOf(order))).toEqual([[6, 'H87', 100, 600]]);
+    });
+
+    it('both receipts', async () => {
+      const { receipts } = await twice();
+      const drafts = await office.made(office.billReceipts(receipts));
+      expect(drafts).toHaveLength(1);
+      expect(await office.sums(drafts[0])).toEqual([1000, 0, 1000]);
+    });
+
+    it('goods without an order and without a cost', async () => {
+      const movement = await office.receive('MAIN', [{ item: 'DESK', quantity: 5 }], { supplier: office.idOf('MILL') });
+      const [draft] = await office.made(office.billGoods(movement));
+      const [line] = await office.billLines(draft);
+      expect([Number(line.quantity), line.price]).toEqual([5, null]);
+      expect(await office.editBillLine(line.id, { price: 95 })).toMatchObject({ ok: true });
+      await office.withPaper(draft);
+      expect(await office.postBill(draft)).toMatchObject(NEEDS_ACCEPTANCE);
+      expect(await office.accept(draft)).toMatchObject({ ok: true });
+      expect(await office.postBill(draft)).toMatchObject({ ok: true });
+      expect(await office.owed()).toBe(475);
+    });
+  });
+
+  it('EX-03-177 billed, not here, when paying', async () => {
+    const order = await desks(10, { came: 0 });
+    const bills = [];
+    for (const quantity of [4, 6]) bills.push(await office.posted(await office.draftPurchaseBill({ lines: [{ order_line: order.line, quantity }] })));
+    await office.came(order.line, 5);
+    expect(await office.progress(order.line)).toEqual({ billed: 10, to_bill: 0, not_here: 5 });
+    const answer = await office.pay((await office.openItems()).map(({ id }) => id));
+    expect(answer).toMatchObject({ ok: true, data: { drafts: [{ amount: '1000.00' }], not_here: `${(await office.head(bills[1])).bill_number}: 5 DESK` } });
+  });
+
+  it('EX-03-179 one too many was accepted, and it is eleven now', async () => {
+    const order = await desks(10);
+    const a = await office.withPaper(await office.draftPurchaseBill({ lines: [{ order_line: order.line, quantity: 11 }] }));
+    expect(await office.accept(a)).toMatchObject({ ok: true });
+    await office.posted(await office.draftPurchaseBill({ lines: [{ order_line: order.line, quantity: 10 }] }));
+    expect(await office.postBill(a)).toMatchObject({ ...NEEDS_ACCEPTANCE, message: expect.stringMatching(/21 DESK would be billed, and at most 10/) });
+    expect(await office.owed()).toBe(1000);
+  });
+
+  it('EX-03-181 half a desk on a bill', async () => {
+    const order = await office.bought({ lines: [{ item: 'DESK', quantity: 10, price: 100 }, { item: 'OIL', quantity: 20, price: 2 }] });
+    const draft = await office.draftPurchaseBill({ lines: [] });
+    const add = (line: string, quantity: number, unit: string) => office.addBillLine(draft, { order_line: line, quantity, unit, price: 1 });
+    expect(await add(order.lines[0], 2.5, UNITS.piece)).toMatchObject({ status: 400, message: 'Line 1: DESK is kept in whole numbers, so 2.5 is not possible.' });
+    expect(await add(order.lines[1], 2, UNITS.usGallon)).toMatchObject({ ok: true });
+    expect(await add(order.lines[1], 1.2345, UNITS.litre)).toMatchObject({ status: 400, message: expect.stringContaining('has more decimals than the 3') });
+    expect((await office.billLines(draft)).map(({ base_quantity }) => Number(base_quantity))).toEqual([7.571]);
+  });
+
   it('EX-03-179 accepted, and overtaken', async () => {
     const order = await desks(10);
     const a = await draftOf(order);

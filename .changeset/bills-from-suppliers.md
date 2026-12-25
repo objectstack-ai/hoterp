@@ -10,5 +10,5 @@
 - **Credits** from suppliers for goods that went back or never came, for a price that was too high, and for goods that a stock movement sent back.
 - **Pay** makes draft payments of what is ticked under **Money › Payables**, one for each supplier and currency.
 - A photo of the paper goes on the bill from a phone.
-- **For the change-over:** enter or import what you owe suppliers as bills of the kind **Opening**, and press **Settled Outside** for goods that your old system has billed. An import changes opening drafts only: a row whose number is on another draft, or that has no bill date, is refused, for customers too.
+- **For the change-over:** enter or import what you owe suppliers as bills of the kind **Opening**, and press **Settled Outside** for goods that your old system has billed. An import changes opening drafts only. A row without a bill date is refused, for customers too, and so is one whose number is on another draft of the supplier.
 - The demo company has bills from its suppliers, one of them in euros and one ahead of its goods.

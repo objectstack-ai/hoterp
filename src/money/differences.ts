@@ -90,8 +90,7 @@ const differencesOn = async (bill, lines, worked, goods, items) => {
       const ordered = line.order_line ? lastConfirmed(goods.order_line.get(line.order_line)) : { price: proposed.get(line.id), discount: 0 };
       const price = !line.order_line || ordered.price == null || ordered.holds == null ? ordered.price : priceInUnit(Number(ordered.price), ordered.holds, Number(line.base_units_per_unit));
       const [on, asked] = ['price ' + params.line, net(line.price, line.discount)];
-      // All of the price is beyond, so the acceptance holds when the order gets one afterwards.
-      if (price == null || (line.order_line && ordered.holds == null)) found.push({ reason: 'no_price', params, on, over: asked });
+      if (price == null || (line.order_line && ordered.holds == null)) found.push({ reason: 'no_price', params, on: 'no ' + on, over: 0n });
       else {
         const agreed = net(price, ordered.discount);
         if (asked > agreed) found.push({ reason: 'higher_price', params: { ...params, price: shown(asked), order_price: shown(agreed) }, on, over: asked - agreed });

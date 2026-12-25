@@ -45,7 +45,7 @@ const nextAndParty = (document: Bill | Payment) => `${isEmpty}
  * - **Billing address** of a sales bill, a text: filled when it is empty, and again when the customer changes and no new text comes with that.
  * - **Opening**: the amount that is entered is the total, and the net is zero, because nobody knows here what it was for. It has no more decimals than its currency.
  *   Its number is kept in capitals, as Post compares it, so a row of an import finds the draft that has it. Of an **import**, a row is refused that has no date, which would be filled in with today, and
- *   one whose number is on a draft of another kind.
+ *   one whose number is on another draft of the supplier. The reference of a customer's bill may be the number of an order, so it stops nothing.
  * - The **bill date** is the date of the exchange rate, on the bill and on every line, because the platform converts an amount with a date on the same record.
  * - The **company amounts** of a posted bill stay (rule 55) when the platform's command works them out again, after a rate was corrected.
  * - A change by a person takes the acceptance of a difference away (rule 71).
@@ -77,9 +77,9 @@ export const billAsSaved = (bill: Bill) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS
           const number = asNumber(next.${numberOf(bill)});
           if (ctx.input.from_spreadsheet) {
             if (!ctx.input.spreadsheet_date) throw { code: 'OPENING_DATE_MISSING' };
-            const others = await ctx.api.object('${bill.object}').find({ where: { ${partyOf(bill)}: next.${partyOf(bill)}, status: 'draft', kind: { $ne: 'opening' } }, fields: ['id', '${numberOf(bill)}'], limit: 5000 });
-            if (number && others.some((other) => asNumber(other.${numberOf(bill)}) === number)) throw { code: 'OPENING_NUMBER_ON_DRAFT', params: { party: party?.name, number } };
-          }
+${bill.object === 'erp_sales_bill' ? '' : `            const others = await ctx.api.object('erp_purchase_bill').find({ where: { supplier: next.supplier, status: 'draft', kind: { $ne: 'opening' } }, fields: ['id', 'supplier_bill_number'], limit: 5000 });
+            if (number && others.some((other) => asNumber(other.supplier_bill_number) === number)) throw { code: 'OPENING_NUMBER_ON_DRAFT', params: { party: party?.name, number } };
+`}          }
           if (number && number !== next.${numberOf(bill)}) write({ ${numberOf(bill)}: number });
           refuseDecimals(next.opening_amount, next.currency);
           write({ net: 0, tax: 0, total: next.opening_amount ?? 0 });

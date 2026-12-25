@@ -107,7 +107,8 @@ S-1,OA-C-12,Opening,2026-12-01,,USD,-75,They owe us this
 
 - **Supplier** is the code, in capitals. **Their Bill Number** is the number on the paper, in capital or small letters. A row without a number is refused.
 - **Bill Date** is the day you start with HotERP, in every row. A row without one is refused.
-- The same file can be imported again after a correction: an opening bill with the same supplier and number is changed while it is a draft. A posted one is not.
+- The same file can be imported again after a correction: an opening bill with the same supplier and number is changed while it is a draft. A posted one is not. Two rows with the same supplier and number are both refused: keep the
+  right one.
 - **Kind** is Opening in every row. A row of another kind is refused.
 
 How an import works, and why decimals need a point: [Importing From a Spreadsheet](./erp_stock_import.md). Then tick the drafts in the list and press **Post**. Compare the total of what is open with your old system.
