@@ -1,6 +1,7 @@
 import type { refusals, RefusalCode } from '../../posting/refusals.js';
 import { MAINTENANCE_REFUSALS } from './maintenance-refusals.js';
 import { MAKING_REFUSALS } from './making-refusals.js';
+import { MONEY_REFUSALS } from './money-refusals.js';
 import { MORE, ORDER_REFUSALS } from './order-refusals.js';
 import { OUTSIDE_REFUSALS } from './outside-refusals.js';
 import { PLANNING_REFUSALS } from './planning-refusals.js';
@@ -14,7 +15,7 @@ export type Translated = {
 
 /**
  * The refusals of `src/posting/refusals.ts` in Simplified Chinese, each written once; those of stage 2 are in `order-refusals.ts` and
- * `request-refusals.ts`, those of stage 4 in `making-refusals.ts`, those of maintenance in `maintenance-refusals.ts`, those of outside work in `outside-refusals.ts` and those of inspections and
+ * `request-refusals.ts`, those of stage 3 in `money-refusals.ts`, those of stage 4 in `making-refusals.ts`, those of maintenance in `maintenance-refusals.ts`, those of outside work in `outside-refusals.ts` and those of inspections and
  * held goods in `quality-refusals.ts`. `{{reason}}` is left out: a body passes the
  * English label of the reason, so the sentence says which kind of reason it is instead.
  */
@@ -64,6 +65,8 @@ const REFUSALS: Translated = {
       bill: { message: '这一行没有物料清单。如果是在导入文件，说明这一行的“物料清单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
       work_order: { message: '这一行没有生产工单。如果是在导入文件，说明这一行的“生产工单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
       issue: { message: '这一行没有领料单或退料单。如果是在导入文件，说明这一行的“领料单或退料单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
+      sales_bill: { message: '这一行没有账单。如果是在导入文件，说明这一行的“账单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
+      payment: { message: '这一行没有收付款单。如果是在导入文件，说明这一行的“收付款单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
     },
   },
   ITEM_MISSING: { message: '第 {{line}} 行：请选择物料，或扫描条码。' },
@@ -161,9 +164,15 @@ const REFUSALS: Translated = {
   NOT_POSTED: { message: '{{document}} 还是草稿，请直接修改或删除。' },
   IS_A_REVERSAL: {
     message: '{{document}} 是冲销单，不能再冲销。请重新录入原来的出入库单。',
-    reasons: { goods: { message: '{{document}} 是冲销单，不能再冲销。请重新收货或发货。' } },
+    reasons: {
+      goods: { message: '{{document}} 是冲销单，不能再冲销。请重新收货或发货。' },
+      money: { message: '{{document}} 是冲销单，不能再冲销。请重新录入账单或收付款单。' },
+    },
   },
-  REVERSED_TOO_EARLY: { message: '{{document}} 的日期是 {{document_date}}，冲销日期不能更早。' },
+  REVERSED_TOO_EARLY: {
+    message: '{{document}} 的日期是 {{document_date}}，冲销日期不能更早。',
+    reasons: { return: { message: '{{document}} 的退货单在 {{first_date}} 冲销，{{document}} 的冲销日期不能更早。' } },
+  },
 
   NOTHING_TO_LOAD: {
     message: '{{warehouse}} 的现有库存都已在草稿盘点单中。',
@@ -186,6 +195,8 @@ const REFUSALS: Translated = {
       bill: { message: '这一行不能移到另一张物料清单。请在这里删除，再到那张物料清单添加。' },
       work_order: { message: '这一行不能移到另一张工单。请在这里删除，再到那张工单添加。' },
       issue: { message: '明细行不能移到另一张领料单或退料单。请在这里删除，再到那张单据添加。' },
+      sales_bill: { message: '明细行不能移到另一张账单。请在这里删除，再到那张账单添加。' },
+      payment: { message: '明细行不能移到另一张收付款单。请在这里删除，再到那张单据添加。' },
       job: { message: '明细行不能移到另一张工单。请在这里删除，再到那张工单添加。' },
       plan: { message: '明细行不能移到另一个计划。请在这里删除，再到那个计划添加。' },
       inspection: { message: '检验项目不能移到另一张检验单。' },
@@ -229,6 +240,7 @@ const REFUSALS: Translated = {
 
   ...ORDER_REFUSALS,
   ...REQUEST_REFUSALS,
+  ...MONEY_REFUSALS,
   ...MAKING_REFUSALS,
   ...MAINTENANCE_REFUSALS,
   ...OUTSIDE_REFUSALS,

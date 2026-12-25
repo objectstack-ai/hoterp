@@ -10,6 +10,7 @@ import { openStockroom } from '../movements/stockroom';
 import { MAINTENANCE_BUTTONS } from '../equipment/who-may-press';
 import { QUALITY_BUTTONS } from '../quality/who-may-press';
 import { MAKING_BUTTONS } from '../making/who-may-press';
+import { PRESSED } from '../money/who-may-press';
 import { PLANNING_BUTTONS } from '../planning/who-may-press';
 import { ORDER_BUTTONS } from '../orders/who-may-press';
 import { OUTSIDE_BUTTONS } from '../outside/who-may-press';
@@ -138,8 +139,8 @@ describe('Who may do what', () => {
   const LINKS = ['erp_print_count', 'erp_print_movement'];
   const transfer = { type: 'transfer' as const, from: 'MAIN', to: 'SHOP', lines: [{ item: 'DESK', quantity: 1 }] };
 
-  it('names every button of the app, but those with a buttons.test.ts in test/orders, test/making, test/outside, test/planning, test/equipment and test/quality', () => {
-    const ours = config.actions!.filter(({ name }) => ![...ORDER_BUTTONS, ...MAKING_BUTTONS, ...OUTSIDE_BUTTONS, ...Object.keys(PLANNING_BUTTONS), ...MAINTENANCE_BUTTONS, ...QUALITY_BUTTONS].includes(name));
+  it('names every button of the app, but those with a buttons.test.ts in test/orders, test/making, test/outside, test/planning, test/equipment, test/quality and test/money', () => {
+    const ours = config.actions!.filter(({ name }) => ![...ORDER_BUTTONS, ...MAKING_BUTTONS, ...OUTSIDE_BUTTONS, ...Object.keys(PLANNING_BUTTONS), ...MAINTENANCE_BUTTONS, ...QUALITY_BUTTONS, ...Object.keys(PRESSED)].includes(name));
     expect([...Object.keys(BUTTONS), ...LINKS].sort()).toEqual(ours.map(({ name }) => name).sort());
     for (const { name, type } of ours) expect([name, type]).toEqual([name, LINKS.includes(name) ? 'url' : 'script']);
   });
@@ -308,12 +309,14 @@ describe('Who may do what', () => {
     expect(JSON.stringify(printed.filter(({ name }) => !name.endsWith('order_print')))).not.toMatch(/price|discount|amount|total|outside_cost/);
   });
 
-  it('who holds several positions begins at the page of the first in the order of the design of stage 2', () => {
+  it('who holds several positions begins at the page of the first in the order of the designs', () => {
     const named = config.apps![0].landing!.flatMap(({ item, visible }) =>
       [...(visible as { source: string }).source.matchAll(/'(\w+)' in current_user\.positions/g)].map(([, position]) => [position, item]));
     expect(named).toEqual([
-      ['erp_production', 'nav_production_home'], ['erp_shop_floor', 'nav_to_do'], ['erp_sales', 'nav_sales_home'], ['erp_purchasing', 'nav_purchasing_home'],
-      ['erp_technician', 'nav_maintenance_home'], ['erp_maintenance_manager', 'nav_maintenance_home'], ['erp_quality_manager', 'nav_quality_home'], ['erp_inspector', 'nav_to_inspect'],
+      ['erp_production', 'nav_production_home'], ['erp_shop_floor', 'nav_to_do'], ['erp_accounts', 'nav_accounts_home'],
+      ['erp_accounts_manager', 'nav_accounts_home'], ['erp_sales', 'nav_sales_home'], ['erp_purchasing', 'nav_purchasing_home'],
+      ['erp_technician', 'nav_maintenance_home'], ['erp_maintenance_manager', 'nav_maintenance_home'],
+      ['erp_quality_manager', 'nav_quality_home'], ['erp_inspector', 'nav_to_inspect'],
     ]);
   });
 
@@ -341,6 +344,8 @@ describe('Who may do what', () => {
       fetchesMaterials: [...everyone, ...orders],
       // They see what was taken and brought back for a job.
       technician: ['draft_movements', ...everyone], maintenanceManager: ['draft_movements', ...everyone],
+      // They read the movements that they bill.
+      accounts: ['draft_movements', ...everyone], accountsManager: ['draft_movements', ...everyone],
       // They see movements and work orders, and what was lost in making.
       inspector: ['draft_movements', ...everyone, ...making], qualityManager: ['draft_movements', ...everyone, ...making],
     };

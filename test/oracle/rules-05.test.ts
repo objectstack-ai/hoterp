@@ -1033,6 +1033,31 @@ describe('rules 271 to 279: work done outside', () => {
     expect(model.outside.of('V', COAT)).toMatchObject({ onOrder: '6', notNeeded: '6' });
   });
 
+  it('278 while a work order is reopened, what was left when it was last released counts', () => {
+    usualOrder();
+    expect(did('W', WELD, 0, 2)).toEqual(OK);
+    coating('P', 22);
+    expect(receiveWork('P', 1)).toEqual(OK);
+    const notNeeded = () => [COAT, 25].map((number) => model.making.order('W').operations.some((one) => one.number === number && one.service) && model.outside.of('W', number).notNeeded);
+    const numbered = (from: number, to: number) =>
+      expect(change('W', ({ operations, materials }) => ({
+        operations: operations.map((one) => (one.number === from ? { ...one, number: to } : one)),
+        materials: materials.map((one) => (one.operation === from ? { ...one, operation: to } : one)),
+      }))).toEqual(OK);
+    expect(notNeeded()).toEqual(['2', false]);
+    reopen('W');
+    expect(change('W', () => ({ quantity: 30 }))).toEqual(OK);
+    // After *Coat* the two that *Weld* scrapped would be made again there.
+    numbered(WELD, 23);
+    expect(notNeeded()).toEqual(['2', false]);
+    // One that was not there counts from the quantity to make.
+    expect(change('W', ({ operations }) => ({ operations: [...operations, { number: 25, name: 'Coat again', service: 'COATING', workCenter: 'COATER' }] }))).toEqual(OK);
+    bought('Q', [workLine(21, 'W', 25)], { partner: BRIGHT });
+    expect(notNeeded()).toEqual(['2', '1']);
+    expect(model.closeOrder('P')).toEqual(OK);
+    expect(notNeeded()).toEqual(['0', '1']);
+  });
+
   it('279 what is named is not deleted', () => {
     plan('W', 'FRAME', 5);
     const withoutCoat = () => change('W', ({ operations, materials }) => ({

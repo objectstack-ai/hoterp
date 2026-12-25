@@ -2,7 +2,8 @@
 import type { Answer, Day, Deciding, Decision, GoodsHere, InspectionPlan, ItemPlans, MaterialIssue, Model, Movement, QualityPerson, Return, RowResult } from './model';
 import { DECISIONS, HOLD_REASONS } from './quality';
 import type { PermissionSet } from './roles';
-import type { Tools } from './trade-story';
+import type { RequestStep } from './request-story';
+import type { Tools, TradeStep } from './trade-story';
 
 export type QualityWho = 'inspector' | 'quality manager' | 'clerk' | 'manager' | 'shop floor' | 'employee';
 export type QualityStep =
@@ -13,12 +14,13 @@ export type QualityStep =
   | { do: 'start inspection'; inspection: string; by: QualityWho }
   | { do: 'choose another plan'; inspection: string; plan: string; note: string; by: QualityWho }
   /** Rows are counted from 1, in the order of the checks and pieces. */
-  | { do: 'fill in row'; inspection: string; row: number; value?: string; result?: RowResult; note?: string; by: QualityWho }
-  | { do: 'finish inspection'; inspection: string; rejected?: string; reason?: string; by: QualityWho }
+  | { do: 'fill in row'; inspection: string; row: number; value?: string; result?: RowResult; note?: string; picture?: string; by: QualityWho }
+  /** Pictures are known by a name. */
+  | { do: 'finish inspection'; inspection: string; rejected?: string; reason?: string; what?: string; pictures?: string[]; by: QualityWho }
   | { do: 'accept'; inspections: string[]; by: QualityWho }
   | { do: 'split inspection'; inspection: string; quantity: string; by: QualityWho }
   | { do: 'inspect goods'; goods: GoodsHere; plan: string; by: QualityWho }
-  | { do: 'hold goods'; goods: GoodsHere; reason: string; by: QualityWho }
+  | { do: 'hold goods'; goods: GoodsHere; reason: string; pictures?: string[]; by: QualityWho }
   /** What it makes is known as `<hold>-1`, `<hold>-2` and so on. */
   | { do: 'decide'; hold: string; decision: Decision; how: Deciding; by: QualityWho }
   /** `decision`: its place among those of the hold, from 1. */
@@ -69,12 +71,12 @@ export function playQuality({ quality, proposeReturn }: Model, step: QualityStep
     case 'trust supplier': return quality.trust(step.item, step.supplier, step.trusted, by);
     case 'start inspection': return quality.start(step.inspection, by);
     case 'choose another plan': return quality.choosePlan(step.inspection, step.plan, step.note, by);
-    case 'fill in row': return quality.fillRow(step.inspection, step.row, { value: step.value, result: step.result, note: step.note }, by);
-    case 'finish inspection': return quality.finish(step.inspection, { rejected: step.rejected, reason: step.reason }, by);
+    case 'fill in row': return quality.fillRow(step.inspection, step.row, { value: step.value, result: step.result, note: step.note, picture: step.picture }, by);
+    case 'finish inspection': return quality.finish(step.inspection, { rejected: step.rejected, reason: step.reason, what: step.what, pictures: step.pictures }, by);
     case 'accept': return quality.accept(step.inspections, by);
     case 'split inspection': return quality.split(step.inspection, step.quantity, by);
     case 'inspect goods': return quality.inspectGoods(step.goods, step.plan, by);
-    case 'hold goods': return quality.holdGoods(step.goods, { reason: step.reason }, by);
+    case 'hold goods': return quality.holdGoods(step.goods, { reason: step.reason, pictures: step.pictures }, by);
     case 'decide': return quality.decide(step.hold, step.decision, step.how, by);
     case 'take back': return quality.takeBack(step.hold, step.decision, by);
     case 'propose return': return proposeReturn(step.of, step.as, [step.by]);
@@ -86,10 +88,17 @@ export function playQuality({ quality, proposeReturn }: Model, step: QualityStep
 /**
  * Each with a switch. Inspections are always finished, or little would ever be there to work with; without `rejections` everything is
  * accepted. `holds` are those made by hand. `back from a hold` are returns to a supplier as rule 213 has them since 25 December 2026,
- * refusals included: beside other switches it has to be asked for, because an app without that rule does otherwise.
+ * refusals included, and `pictures` those of rows and holds, with the refusal of what is wrong where nothing is rejected (rule 207).
+ * `missing while it waits` presses *Request What Is Missing* while goods for the order wait, some of an expired or a blocked batch (rule 218);
+ * it needs `requests`.
  */
-export const QUALITY_KINDS = ['plans', 'rejections', 'holds', 'decisions', 'blocked batches', 'back from a hold'] as const;
+export const QUALITY_KINDS = ['plans', 'rejections', 'holds', 'decisions', 'blocked batches', 'back from a hold', 'pictures', 'missing while it waits'] as const;
 export type QualityKind = (typeof QUALITY_KINDS)[number];
+/** Beside other switches these have to be asked for, because an app that does not have them yet does otherwise. */
+export const ONLY_WHEN_ASKED: readonly QualityKind[] = ['back from a hold', 'pictures', 'missing while it waits'];
+export type QualitySwitches = boolean | Partial<Record<QualityKind, boolean>>;
+export const isOn = (switches: QualitySwitches, kind: QualityKind) =>
+  (typeof switches === 'boolean' ? switches : ONLY_WHEN_ASKED.includes(kind) ? switches[kind] === true : switches[kind] !== false);
 
 type DraftMovement = Movement & { date: Day };
 /** What the drafts of a decision are written, posted and deleted with. */
@@ -104,16 +113,18 @@ type DraftStep =
   | { do: 'reverse made'; document: string; as: string; date: Day; by: 'manager' };
 type Lent = Pick<Tools, 'model' | 'between' | 'chance' | 'pick' | 'slip' | 'on' | 'newId' | 'today' | 'items' | 'batches' | 'decimal' | 'inSteps'>;
 export interface QualityTools extends Lent {
-  tell: (step: QualityStep | DraftStep) => Answer;
+  tell: (step: QualityStep | DraftStep | TradeStep | RequestStep) => Answer;
   does: (kind: QualityKind) => boolean;
   /** Names of suppliers. Empty without `trade`. */
   suppliers: string[];
+  /** Whether there are requests. */
+  requests: boolean;
   /** A movement that a decision posted, so that the story may reverse it. */
   wasPosted: (movement: string) => void;
 }
 
 export function qualityTellers(tools: QualityTools): [weight: number, teller: () => void][] {
-  const { model, tell, between, chance, pick, slip, on, does, newId, today, items, batches, suppliers, decimal, inSteps, wasPosted } = tools;
+  const { model, tell, between, chance, pick, slip, on, does, newId, today, items, batches, suppliers, requests, decimal, inSteps, wasPosted } = tools;
   const { quality, making } = model;
   type Inspection = ReturnType<typeof quality.inspection>;
   type Hold = ReturnType<typeof quality.hold>;
@@ -167,6 +178,8 @@ export function qualityTellers(tools: QualityTools): [weight: number, teller: ()
 
   // ---- Inspecting ----
 
+  /** None where they are switched off. */
+  const somePictures = (share: number) => (does('pictures') && chance(share) ? { pictures: Array.from({ length: between(1, 2) }, () => newId('F')) } : {});
   /** Fills in the rows, one of them perhaps not OK. Gives whether all are. */
   const fillIn = (id: string, isOk: boolean) => {
     const rows = quality.inspection(id).rows.filter(() => !slip(0.02));
@@ -177,7 +190,7 @@ export function qualityTellers(tools: QualityTools): [weight: number, teller: ()
       const value = isBad ? (highest === null ? low - 1 : high + 0.001) : chance(0.3) ? high : low + (high - low) / 2;
       tell({
         do: 'fill in row', inspection: id, row, ...(kind === 'measured' ? { value: slip(0.03) ? '1.234567' : value.toFixed(3) } : { result: isBad ? 'not OK' as const : pick(['OK', 'OK', 'does not apply'] as const) }),
-        ...(isBad && !slip(0.1) ? { note: 'Not as it should be' } : {}), by: inspector(),
+        ...(isBad && !slip(0.1) ? { note: 'Not as it should be' } : {}), ...(does('pictures') && chance(isBad ? 0.6 : 0.2) ? { picture: newId('F') } : {}), by: inspector(),
       });
     }
   };
@@ -193,7 +206,9 @@ export function qualityTellers(tools: QualityTools): [weight: number, teller: ()
     if (chance(0.15)) return;
     const isBad = !isOk || quality.inspection(id).rows.some(({ result }) => result === 'not OK');
     const rejected = isBad && !slip(0.05) ? { rejected: chance(0.25) ? quantity : partOf(item, quantity), ...(slip(0.05) ? {} : { reason: pick(HOLD_REASONS) }) } : {};
-    tell({ do: 'finish inspection', inspection: id, ...rejected, by: inspector() });
+    const why = !does('pictures') ? {} : 'rejected' in rejected ? { what: 'Scratched', ...somePictures(0.4) }
+      : slip(0.1) ? pick([{ what: 'Scratched' }, { reason: pick(HOLD_REASONS) }, { pictures: [newId('F')] }]) : {};
+    tell({ do: 'finish inspection', inspection: id, ...rejected, ...why, by: inspector() });
   };
   const tellInspection = () => {
     const known = unfinished().filter(isReady);
@@ -218,7 +233,7 @@ export function qualityTellers(tools: QualityTools): [weight: number, teller: ()
     const whole = inSteps(item, usable);
     const goods = { item, warehouse, ...(batch === null ? {} : { batch }), quantity: some(item, slip(0.05) ? whole + 1 : between(1, chance(isPromised ? 0.3 : 0.8) ? Math.ceil(whole / 5) : whole)) };
     if (chance(0.3)) tell({ do: 'inspect goods', goods, plan: pick(quality.plans()), by: inspector() });
-    else tell({ do: 'hold goods', goods, reason: slip(0.05) ? '' : pick(HOLD_REASONS), by: slip(0.03) ? 'employee' : pick(['clerk', 'inspector', 'quality manager', 'shop floor']) });
+    else tell({ do: 'hold goods', goods, reason: slip(0.05) ? '' : pick(HOLD_REASONS), ...somePictures(0.3), by: slip(0.03) ? 'employee' : pick(['clerk', 'inspector', 'quality manager', 'shop floor']) });
   };
 
   // ---- Decisions ----
@@ -410,6 +425,37 @@ export function qualityTellers(tools: QualityTools): [weight: number, teller: ()
     if (items.some(({ code }) => code === item)) tell({ do: 'block batch', item, batch: number, reason: slip(0.05) ? '' : 'It does not hold', by: manager() });
   };
 
+  // ---- What is missing while goods for the order wait ----
+
+  const tellMissing = () => {
+    const [item, supplier] = ['SEAL', 'SU2'];
+    const its = batches.filter((one) => one.item === item).map(({ number }) => number);
+    if (its.length === 0) return;
+    const [sale, purchase, receipt] = [newId('S'), newId('P'), newId('D')];
+    const warehouse = pick(['WH1', 'WH2']);
+    const free = inSteps(item, model.available(item, warehouse).free);
+    const quantity = between(2, 12);
+    const press = () => {
+      const answer = tell({ do: 'request missing', order: sale, as: newId('R'), by: 'sales' });
+      // Its draft counts at the next press.
+      if (answer.ok && chance(0.6)) for (const request of answer.made!) tell({ do: 'delete request', request, by: 'sales' });
+    };
+    const head = { date: today(), lines: [{ item, quantity: some(item, Math.max(0, free) + quantity), price: 1, warehouse }] };
+    if (!tell({ do: 'save order', order: { id: sale, kind: 'sales', partner: 'CU1', reserve: 'by hand', ...head }, by: 'sales' }).ok || !tell({ do: 'confirm', order: sale, by: 'sales' }).ok) return;
+    const wanted = [{ ...head.lines[0], quantity: some(item, quantity), for: { order: sale, line: 1 } }];
+    if (!tell({ do: 'save order', order: { id: purchase, kind: 'purchase', partner: supplier, date: today(), lines: wanted }, by: 'purchasing' }).ok) return;
+    if (!tell({ do: 'confirm', order: purchase, by: 'purchasing' }).ok) return;
+    const [first, second] = [pick(its), pick(its)];
+    const part = between(1, quantity - 1);
+    const lines = [[first, part], [second, chance(0.7) ? quantity - part : 1]].map(([batch, count]) => ({ order: purchase, orderLine: 1, quantity: some(item, Number(count)), batch: String(batch) }));
+    const isSaved = tell({ do: 'save document', document: { id: receipt, kind: 'receipt', partner: supplier, warehouse, date: today(), lines }, by: 'manager' }).ok;
+    if (!isSaved || !tell({ do: 'post document', document: receipt, by: 'manager' }).ok) return;
+    if (chance(0.5)) press();
+    if (!tell({ do: 'block batch', item, batch: first, reason: 'It does not hold', by: manager() }).ok) return press();
+    press();
+    if (chance(0.5) && tell({ do: 'unblock batch', item, batch: first, by: manager() }).ok) press();
+  };
+
   return [
     [30, tellInspection],
     ...(does('plans') ? [[2, tellPlan], [2, tellItemPlan]] satisfies [number, () => void][] : []),
@@ -417,5 +463,6 @@ export function qualityTellers(tools: QualityTools): [weight: number, teller: ()
     ...(does('decisions') ? [[22, tellDecision], [4, tellOldDraft], [4, tellTakeBack]] satisfies [number, () => void][] : []),
     ...(does('decisions') && does('back from a hold') ? [[18, tellBack]] satisfies [number, () => void][] : []),
     ...(does('blocked batches') ? [[3, tellBlock]] satisfies [number, () => void][] : []),
+    ...(requests && does('missing while it waits') ? [[5, tellMissing]] satisfies [number, () => void][] : []),
   ];
 }

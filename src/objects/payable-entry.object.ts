@@ -1,0 +1,21 @@
+import { ObjectSchema } from '@objectstack/spec/data';
+import { entryFields } from './money.js';
+
+/** The ledger of payables. ⛔ Append-only: what is open on an item is the sum of its entries, on any day (rule 83). */
+export const PayableEntry = ObjectSchema.create({
+  name: 'erp_payable_entry',
+  label: 'Payable Entry',
+  pluralLabel: 'Payable Entries',
+  description: 'Every change of what suppliers are owed, in the order it was posted.',
+  icon: 'scroll-text',
+  managedBy: 'append-only',
+  sharingModel: 'public_read',
+  ownership: 'none',
+  enable: { activities: false, feeds: false },
+  nameField: 'source_document_number',
+  highlightFields: ['entry_date', 'payable', 'kind', 'amount', 'source_document_number'],
+  searchableFields: ['source_document_number', 'match_number'],
+  relatedLists: [{ list: 'erp_payable_entry', label: 'Undone By' }],
+  fields: entryFields('purchase'),
+  indexes: [{ fields: ['payable', 'entry_date'] }, { fields: ['source_object', 'source_record'] }, { fields: ['match_number'] }, { fields: ['entry_date'] }],
+});

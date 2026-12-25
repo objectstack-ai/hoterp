@@ -86,6 +86,7 @@ const moveOrderLines = (moves, warehouse) => {
     }
     const open = openOn({ ...order_line, ...change }, order);
     change.open_quantity = fromWhole(open);
+    Object.assign(change, toBillOn({ ...order_line, ...change }));
     if (order_line.reserved_quantity === undefined) return { order_line, change, released: 0 };
     // Rule 44: what leaves the line's own warehouse is what was reserved for it, as far as that goes.
     const reserved = whole(order_line.reserved_quantity);

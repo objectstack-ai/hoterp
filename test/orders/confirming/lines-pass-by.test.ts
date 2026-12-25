@@ -23,7 +23,7 @@ describe('The hook of an order', () => {
     {
       side: 'sales', object: SalesOrder, by: 'sales', with: 'NORTH', head: { delivery_address: 'Dock 1' },
       links: { customer: 'SOUTH', customer_address: 'DOCK', warehouse: 'SHOP' },
-      values: { note: 'Ring twice', order_date: '2026-01-05', currency: 'EUR', customer_order_number: 'PO-7', delivery_address: 'Dock 9', reserve_stock: 'by_hand' },
+      values: { note: 'Ring twice', order_date: '2026-01-05', currency: 'EUR', customer_order_number: 'PO-7', delivery_address: 'Dock 9', reserve_stock: 'by_hand', deposit_percent: 20 },
     },
     { side: 'purchase', object: PurchaseOrder, by: 'purchasing', with: 'MILL', head: {}, links: { supplier: 'PAINTCO', warehouse: 'SHOP' }, values: { note: 'Ring twice', order_date: '2026-01-05', currency: 'EUR' } },
   ] as const;

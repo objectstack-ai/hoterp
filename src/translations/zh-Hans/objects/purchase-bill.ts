@@ -1,0 +1,31 @@
+import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { AcceptDifference, ChangePurchaseBillDueDate, PostPurchaseBill, ReversePurchaseBill } from '../../../actions/index.js';
+import { billFields, billLists, billSections, CHANGE_DUE_DATE, post, POST_TICKED, reverse, REVERSE_BILL } from '../money-words.js';
+import { refusalsOf } from '../refusals.js';
+
+export const erp_purchase_bill: ObjectTranslationData = {
+  label: '供应商账单',
+  pluralLabel: '供应商账单',
+  description: '供应商开来的账单，以及供应商退账的贷项单。',
+  fields: {
+    ...billFields('purchase'),
+    supplier: { label: '供应商' },
+    supplier_bill_number: { label: '对方账单号', help: '供应商单据上的号码。同一供应商的同一号码只能过账一次。' },
+    total_on_paper: { label: '纸质单据合计', help: '含税。只有与这张账单的合计一致时才能过账。' },
+    difference_accepted_by: { label: '接受差异的人' },
+    difference_accepted_at: { label: '接受差异的时间' },
+  },
+  _actions: {
+    erp_post_purchase_bill: { ...post('bill_number', '账单'), refusals: refusalsOf(PostPurchaseBill) },
+    erp_reverse_purchase_bill: { ...reverse('bill_date', REVERSE_BILL, '账单'), refusals: refusalsOf(ReversePurchaseBill) },
+    erp_accept_difference: {
+      label: '接受差异',
+      confirmText: '确定接受 {{ record.bill_number }} 超出订单的部分？以后修改这张账单时，需要重新接受。',
+      refusals: refusalsOf(AcceptDifference),
+    },
+    erp_change_purchase_bill_due_date: { ...CHANGE_DUE_DATE, refusals: refusalsOf(ChangePurchaseBillDueDate) },
+  },
+  _views: { default: { label: '全部供应商账单' }, drafts: { label: '草稿', bulkActions: { erp_post_purchase_bill: POST_TICKED } } },
+  _sections: billSections('purchase'),
+  _relatedLists: billLists('purchase'),
+};
