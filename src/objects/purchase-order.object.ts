@@ -1,4 +1,4 @@
-import { cel } from '@objectstack/spec';
+import { cel, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { paidInAdvance } from './money.js';
 import { ORDER_CLOSED_STATES, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal, termsOfOrder } from './order-lines.js';
@@ -96,6 +96,7 @@ export const PurchaseOrder = ObjectSchema.create({
       label: 'Outside Work',
       readonly: true,
       defaultValue: false,
+      visibleWhen: P`has(record.has_outside_work) && record.has_outside_work == true`, // a draft does not know it yet
       inlineHelpText: 'When it was confirmed, it ordered work for a work order.',
     },
     total: orderTotal('erp_see_costs'),

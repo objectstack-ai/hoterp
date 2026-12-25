@@ -87,7 +87,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
       readonly: true,
       maxLength: 12000, // the instructions of an operation have 10000
       visibleWhen: P`has(record.work_order_operation) && record.work_order_operation != null`,
-      inlineHelpText: 'The work order, the operation, the product and the instructions, as they were when the order was confirmed. Printed for the supplier.',
+      inlineHelpText: 'The work order, the operation and the product. Confirm adds the instructions, as they are then. Printed for the supplier.',
     },
     ...orderQuantities('Received'),
   },

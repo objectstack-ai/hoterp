@@ -149,7 +149,12 @@ describe('Ordering outside work', () => {
     it('Confirm keeps what the supplier has to know, and a line for something else keeps nothing', async () => {
       const [early, keeps] = [await room.draftWorkOrder({ product: 'FRAME', quantity: 20 }), async (id: string) => (await room.line(id)).work_to_do];
       await room.good(room.change(early.id, 20, { instructions: 'Black, matt.\nHang by the upper tube.' }));
-      const { id, lines } = await room.confirmedPurchase('Bright Coating', [{ for: [early.id], quantity: 20 }, { for: [work], quantity: 5 }, { item: 'HANGER', quantity: 4, price: 1, warehouse: room.idOf('MAIN') }]);
+      const { id, lines } = await room.purchase('Bright Coating', [{ for: [early.id], quantity: 20 }, { for: [work], quantity: 5 }, { item: 'HANGER', quantity: 4, price: 1, warehouse: room.idOf('MAIN') }]);
+      // A draft says which work it is, so that lines for *Coat* of several work orders can be told apart.
+      expect(await keeps(lines[0])).toBe(`${early.number} · 20 Coat · FRAME Frame`);
+      const { drafts: [made] } = await room.orderOutside([work]);
+      expect(await room.rows('erp_purchase_order_line', { purchase_order: made.id })).toMatchObject([{ work_to_do: `${await numberOf(work)} · 20 Coat · FRAME Frame` }]);
+      await room.good(room.confirmOrder(id));
       expect(await keeps(lines[0])).toBe(`${early.number} · 20 Coat · FRAME Frame\nBlack, matt.\nHang by the upper tube.`);
       expect(await keeps(lines[1])).toBe(`${await numberOf(work)} · 20 Coat · FRAME Frame`);
       expect(await keeps(lines[2])).toBeFalsy();

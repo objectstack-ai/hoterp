@@ -51,6 +51,7 @@ export const orderOutsideWork = async (input: Ticked, ctx: ActionContext<'erp_wo
     const chosen = operations.filter(({ id }) => seen.has(id)).map((operation) => ({ operation, work: works.get(operation.work_order)! }));
     chosen.sort((a, b) => compare(a.work.order_number!, b.work.order_number!) || a.operation.operation_number - b.operation.operation_number);
     const held = await heldFor(ctx, chosen.map(({ operation }) => operation.id));
+    const products = await byId(ctx, 'erp_item', chosen.map(({ work }) => work.product), ['code', 'name']);
     const suppliers = await byId(ctx, 'erp_supplier', chosen.map(({ operation }) => operation.supplier));
 
     const [inTheHouse, notReleased, nothingLeft]: string[][] = [[], [], []];
@@ -68,9 +69,10 @@ export const orderOutsideWork = async (input: Ticked, ctx: ActionContext<'erp_wo
       else {
         // Only the last operation has a day of its own: the day on which the order is due.
         const due = work.due_on && operation.operation_number === last.get(work.id) ? dayText(work.due_on) : null;
+        const { code, name } = products.get(work.product)!;
         bySupplier.set(operation.supplier, [...(bySupplier.get(operation.supplier) ?? []), {
           work_order_operation: operation.id, item: operation.service, quantity: fromWhole(quantity), unit: work.base_unit!, base_unit: work.base_unit!, base_units_per_unit: 1,
-          warehouse: work.product_warehouse ?? null, expected_on: due && due < today ? today : due,
+          warehouse: work.product_warehouse ?? null, work_to_do: `${title} · ${code} ${name}`, expected_on: due && due < today ? today : due,
         }]);
       }
     }

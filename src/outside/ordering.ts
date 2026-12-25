@@ -37,6 +37,9 @@ const writeOrdered = async (order, operations, named, lines) => {
 };
 `;
 
+/** Which work a line buys, 'WO-000012 · 20 Coat · FRAME Frame', from the `work` order, its operation as `step`, and `code` and `name` of the product. */
+const WORK_TITLE = `[work.order_number, step.operation_number + ' ' + step.name, code + ' ' + name].join(' · ')`;
+
 /** Of the hook of a purchase order line. */
 export const ORDERED_LINE_REFUSALS = ['LINE_NOT_FOR_OPERATION', 'LINE_KEEPS_OPERATION'] satisfies RefusalCode[];
 /**
@@ -71,10 +74,14 @@ export const outsideOnOrderLine = `
           if (typed('unit') && line.item === service.id && line.unit !== service.base_unit)
             throw { code: 'LINE_NOT_FOR_OPERATION', reason: 'other_unit', params: { ...params, item: service.code, operation: step.operation_number + ' ' + step.name, order: work.order_number } };
           keep({ item: service.id, unit: service.base_unit });
+          if (chosen) {
+            const { code, name } = await ctx.api.object('erp_item').findOne({ where: { id: work.product } });
+            keep({ work_to_do: ${WORK_TITLE} });
+          }
           if (!line.warehouse || (chosen && !typed('warehouse'))) keep({ warehouse: work.product_warehouse || line.warehouse || (await ctx.api.object('erp_purchase_order').findOne({ where: { id } }))?.warehouse || null });
         }
         // Not for outside work any more: as a line for a service it has no warehouse (rule 29).
-        if (!operation && chosen && before && !typed('warehouse')) keep({ warehouse: null });
+        if (!operation && chosen && before) keep({ work_to_do: null, ...(typed('warehouse') ? {} : { warehouse: null }) });
       }
 `;
 /** Rule 278, the last text of that hook: *on order* of the operation when a confirmed line is deleted. The purchase order is held, and the work order after it. */
@@ -152,14 +159,14 @@ const refuseOutsideLine = async ({ order, line, item, open }, { orders, operatio
 };
 const worksToDo = async (lines, { orders, operations }) => {
   const works = new Map(lines.filter((line) => forOutside(line) && whole(line.quantity) > 0 && operations.has(line.work_order_operation)).map((line) => {
-    const operation = operations.get(line.work_order_operation);
-    return [line.id, { operation, order: orders.get(operation.work_order) }];
+    const step = operations.get(line.work_order_operation);
+    return [line.id, { step, work: orders.get(step.work_order) }];
   }));
-  const products = await byId('erp_item', [...works.values()].map(({ order }) => order.product), ['code', 'name']);
-  return new Map([...works].map(([id, { operation, order }]) => {
-    const { code, name } = products.get(order.product);
-    const title = [order.order_number, operation.operation_number + ' ' + operation.name, code + ' ' + name].join(' · ');
-    return [id, operation.instructions ? title + '\\n' + operation.instructions : title];
+  const products = await byId('erp_item', [...works.values()].map(({ work }) => work.product), ['code', 'name']);
+  return new Map([...works].map(([id, { step, work }]) => {
+    const { code, name } = products.get(work.product);
+    const title = ${WORK_TITLE};
+    return [id, step.instructions ? title + '\\n' + step.instructions : title];
   }));
 };
 const refuseReceived = async (purchase_order) => {
