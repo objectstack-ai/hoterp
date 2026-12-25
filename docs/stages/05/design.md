@@ -261,9 +261,9 @@ receipt makes is posted and reversed with the receipt and never alone.
      in place of *expected on*. *Make* makes one draft work order for each ticked suggestion to make, from the bill that is active then,
      with the place's warehouse for materials and product, its *start on*, and *due on* = *start on* + days to get it. If *order on* or
      *start on* has passed since the run, both days are counted from today. At most 500 at once. A supplier that was chosen and is inactive
-     is refused, and nothing is made, as in rule 47. Left alone and named are, where no supplier was chosen, a suggestion whose own supplier
-     is missing or inactive (not for *Request*, which names none), one without an active bill, one whose item is inactive by now, one that
-     was accepted already, also when its draft has been deleted since, one whose item is not planned by need any more or whose place is no
+     is refused, and nothing is made, as in rule 47. Left alone and named are a suggestion whose own supplier is missing or inactive when no
+     supplier was chosen (not for *Request*, which names none), one without an active bill, one whose item is inactive by now, one that was
+     accepted already, also when its draft has been deleted since, one whose item is not planned by need any more or whose place is no
      longer one, and one that is **not the earliest** open one of its item and place, unless the earlier ones are ticked with it (rule 264
      says which of them are accepted): the next run would give what it brings to the earlier need and ask for it again. The answer names the
      drafts. Nothing is confirmed or released by itself. A draft that is deleted or cancelled makes the next run suggest again.
