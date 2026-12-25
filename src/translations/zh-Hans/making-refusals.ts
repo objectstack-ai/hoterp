@@ -64,6 +64,7 @@ export const MAKING_REFUSALS = {
       finish: { message: '{{document}} 从未下达过，没有可以完工的内容。请取消或删除它。' },
       reserve: { message: '{{document}} 是草稿。请下达它，下达时会预留未被预留的库存。' },
       free: { message: '{{document}} 从未下达过，没有为它预留任何用料。' },
+      missing: { message: '{{document}} 从未下达过，还不需要任何用料。请先下达。' },
     },
   },
   WORK_ORDER_IS_FINISHED: { message: '{{document}} 已完工，请先重新打开。' },
@@ -211,6 +212,18 @@ export const MAKING_REFUSALS = {
 
   NOT_STARTED: { message: '{{operation}} 还没有人开工。', reasons: { you: { message: '你还没有在 {{operation}} 开工。' } } },
   STARTED_BY_ANOTHER: { message: '这项工作由 {{person}} 开工，只有 {{person}} 或生产计划人员可以停止。' },
+
+  NOTHING_TO_MAKE: {
+    message: '没有生成生产工单。',
+    reasons: {
+      not_low: { message: '库存不低，无需生产：{{items}}。' },
+      drafts: { message: '这些草稿中已有 {{items}}：{{drafts}}。' },
+      no_bill: { message: '{{items}} 没有使用中的物料清单。请启用一份，或者订购这些物料。' },
+      nothing_missing: { message: '{{document}} 不缺货：现有库存和在途、在产的数量已经足够。' },
+      covered: { message: '这些草稿已经覆盖 {{document}} 缺少的货物：{{drafts}}。请下达、提交或确认它们。' },
+      bought: { message: '{{document}} 缺少的货物没有使用中的物料清单：{{items}}。请按“申请缺少的货物”或“申请缺少的用料”去采购。' },
+    },
+  },
 
   ITEM_IS_MADE: {
     message: '{{item}} 已用在物料清单或工单中，不能再修改基本单位、小数位数和是否按批次管理。',

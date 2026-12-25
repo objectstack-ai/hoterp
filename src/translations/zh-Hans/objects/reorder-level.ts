@@ -1,9 +1,9 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { OrderLowStock, RequestLowStock } from '../../../actions/index.js';
+import { MakeLowStock, OrderLowStock, RequestLowStock } from '../../../actions/index.js';
 import { refusalsOf } from '../refusals.js';
 import { atMostFiveDecimals } from '../words.js';
 
-const order = { erp_order_low_stock: { label: '订购' }, erp_request_low_stock: { label: '申请采购' } };
+const order = { erp_order_low_stock: { label: '订购' }, erp_request_low_stock: { label: '申请采购' }, erp_make_low_stock: { label: '生产' } };
 
 export const erp_reorder_level: ObjectTranslationData = {
   label: '补货设置',
@@ -19,8 +19,8 @@ export const erp_reorder_level: ObjectTranslationData = {
     unit: { label: '单位' },
     is_low: { label: '低库存' },
     usable_quantity: { label: '可用数量', help: '该仓库的现有库存，不含已到期的批次。' },
-    projected_quantity: { label: '预计数量', help: '可用数量，加上已申请未订购的和供应商还没有送来的，减去还要发给客户的。' },
-    suggested_quantity: { label: '建议订货量', help: '目标库存减去预计数量。库存不低时为空。' },
+    projected_quantity: { label: '预计数量', help: '可用数量，加上已申请未订购的、供应商还没有送来的和还没有做好的，减去还要发给客户的和工单还需要的。' },
+    suggested_quantity: { label: '建议补货量', help: '需要订购或生产多少：目标库存减去预计数量。库存不低时为空。' },
     low_since: { label: '低库存开始时间', help: '每小时检查一次，这是最先发现低库存的那次检查。' },
     checked_at: { label: '结果未变起始时间', help: '从那时起，每小时检查的结果都相同。' },
   },
@@ -50,6 +50,18 @@ export const erp_reorder_level: ObjectTranslationData = {
         columns: { made: { request: '单号', lines: '行数' }, on_drafts: { item: '物料', warehouse: '仓库', drafts: '草稿' } },
       },
       refusals: refusalsOf(RequestLowStock),
+    },
+    erp_make_low_stock: {
+      label: '生产',
+      description: '为低库存且有使用中的物料清单的物料各生成一张生产工单草稿。草稿中已有的数量不会重复生产。',
+      resultDialog: {
+        title: '生产工单草稿',
+        description: '请在“生产工单”中核对，然后下达。',
+        acknowledge: '关闭',
+        fields: { on_drafts: '未重复生产：草稿中已有', no_bill: '未生产：没有使用中的物料清单', not_low: '未生产：库存不低' },
+        columns: { made: { order: '工单', item: '物料', quantity: '数量' }, on_drafts: { item: '物料', warehouse: '仓库', drafts: '草稿' } },
+      },
+      refusals: refusalsOf(MakeLowStock),
     },
   },
   _validations: {

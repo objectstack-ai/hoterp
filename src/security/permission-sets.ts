@@ -230,7 +230,7 @@ export const PurchasingPermissions = definePermissionSet({
 export const ProductionPermissions = definePermissionSet({
   name: 'erp_production',
   label: 'Production',
-  description: 'Keeps work centers, bills of materials and work orders, prepares issues, and reports and reverses what was made.',
+  description: 'Keeps work centers, bills of materials and work orders, asks for materials, prepares issues, and reports and reverses what was made.',
   objects: {
     ...masterData,
     erp_batch: { allowRead: true, allowCreate: true },
@@ -238,8 +238,9 @@ export const ProductionPermissions = definePermissionSet({
     erp_stock_ledger: read,
     // What it makes and buys for whom.
     ...orders,
-    erp_purchase_request: { ...read, readScope: 'org' },
-    erp_purchase_request_line: read,
+    // Everybody's to read, and their own to write: *Request What Is Missing* makes one of theirs.
+    erp_purchase_request: { ...enter, readScope: 'org' },
+    erp_purchase_request_line: enter,
     erp_work_center: { ...enter, ...remove },
     erp_bill_of_materials: { ...enter, ...remove },
     erp_bill_of_materials_line: { ...enter, ...remove },

@@ -61,20 +61,20 @@ export const ReorderLevel = ObjectSchema.create({
       unitConfig: { unitMode: 'record', unitField: 'unit' },
       inlineHelpText: 'On hand in this warehouse, without batches that have expired.',
     },
-    // Rule 48
+    // Rule 48, and rule 127 of docs/stages/04/design.md
     projected_quantity: {
       ...QUANTITY,
       label: 'Projected',
       readonly: true,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
-      inlineHelpText: 'What can be used, with what is requested or still to come from suppliers and without what is still to go to customers.',
+      inlineHelpText: 'What can be used, with what is requested, still to come from suppliers or still to be made, and without what is still to go to customers or into work orders.',
     },
     suggested_quantity: {
       ...QUANTITY,
       label: 'Suggested',
       readonly: true,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
-      inlineHelpText: 'How much to order: the target minus what is projected. Empty while the item is not low.',
+      inlineHelpText: 'How much to order or make: the target minus what is projected. Empty while the item is not low.',
     },
     // Tells one time that the level is low from the next. The check writes it together with `is_low`.
     low_since: { type: 'datetime', label: 'Low Since', readonly: true, inlineHelpText: 'Which hourly check found it low first.' },

@@ -51,3 +51,12 @@ export const PARTY = {
 
 /** The message of `atMostFiveDecimals` in src/objects/quantity.ts. */
 export const atMostFiveDecimals = (subject: string) => ({ message: `${subject}最多保留 5 位小数，请修改。` });
+
+/** What Make What Is Missing answers, on a sales order and on a work order. */
+export const MADE_FOR_LINES = {
+  title: '生产工单草稿',
+  description: '每张工单都写明为哪一行生产，做好后为那一行预留。请在“生产工单”中核对，然后下达。',
+  acknowledge: '关闭',
+  fields: { drafts: '未重复生产：这些草稿已经覆盖其余的货物', bought: '也缺少，但没有使用中的物料清单' },
+  columns: { made: { order: '工单', item: '物料', quantity: '数量' } },
+};

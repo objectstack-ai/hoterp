@@ -66,18 +66,21 @@ const HOLDERS = { erp_sales_order_line: ['sales_order', 'promised_on'], erp_work
 export const SUMS_BY_PLACE = `
 const HOLDERS = ${JSON.stringify(HOLDERS)};
 const placeOf = (row) => row.item + '|' + row.warehouse;
-const sumByPlace = async (object, field, unit, places, where) => {
+const sumByPlace = async (object, field, unit, places, where, [item, warehouse] = ['item', 'warehouse']) => {
   // As many at a time as the hourly check reads levels: each of its sums is one query for them, and with 100 it took a fifth longer.
   const wanted = new Set(places.map(placeOf));
   const sums = new Map();
   const oneOf = (values) => ({ $in: [...new Set(values)] });
   for (const some of inChunks([...new Map(places.map((place) => [placeOf(place), place])).values()], 200)) {
     const rows = await ctx.api.object(object).aggregate({
-      where: { item: oneOf(some.map(({ item }) => item)), warehouse: oneOf(some.map(({ warehouse }) => warehouse)), ...where },
-      groupBy: ['item', 'warehouse', unit], // one unit for each item; the platform adds no quantities without it
+      where: { [item]: oneOf(some.map((place) => place.item)), [warehouse]: oneOf(some.map((place) => place.warehouse)), ...where },
+      groupBy: [item, warehouse, unit], // one unit for each item; the platform adds no quantities without it
       aggregations: [{ function: 'sum', field, alias: 'sum' }],
     });
-    for (const row of rows) if (wanted.has(placeOf(row))) sums.set(placeOf(row), whole(row.sum));
+    for (const row of rows) {
+      const place = placeOf({ item: row[item], warehouse: row[warehouse] });
+      if (wanted.has(place)) sums.set(place, whole(row.sum));
+    }
   }
   return sums;
 };

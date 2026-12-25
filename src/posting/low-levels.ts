@@ -1,5 +1,5 @@
 /**
- * What *Order* and *Request* on ticked reorder levels share: rules 47 and 49 of docs/stages/02/design.md. The source text goes behind `QUANTITIES`, `READING`,
+ * What *Order*, *Request* and *Make* on ticked reorder levels share: rules 47 and 49 of docs/stages/02/design.md, and 128 of docs/stages/04/design.md. The source text goes behind `QUANTITIES`, `READING`,
  * `SUMS_BY_PLACE` and `PROJECTED`. ⛔ Never copy it by hand.
  *
  * `lowLevels(ids, today)` runs in the transaction of the action and answers each level, by item and warehouse: `place` with their codes, its `item`, the
@@ -11,7 +11,7 @@
  *
  * What a draft asks for is what Confirm or Submit would make of its line now: rule 2 with what the unit holds today, and nothing for a line that they would
  * refuse. These are the lines of draft requests, and those of draft orders that were never confirmed, also on an order that was reopened. A line that
- * was confirmed is in *projected* already, and so is one that is for a request line.
+ * was confirmed is in *projected* already, and so is one that is for a request line. Of work orders it is those that were never released, with their quantity.
  */
 export const LOW_LEVELS = `
 const takeLevels = async (ticked) => {
@@ -30,38 +30,46 @@ const takeLevels = async (ticked) => {
   return [...(await byId('erp_reorder_level', ids)).values()];
 };
 const DRAFTS = [
-  { of: 'purchase_order', number: 'order_number', where: { purchase_order: { status: 'draft' }, confirmed: { $ne: true }, purchase_request_line: null } },
-  { of: 'purchase_request', number: 'request_number', where: { purchase_request: { status: 'draft' } } },
+  { object: 'erp_purchase_order_line', of: 'purchase_order', number: 'order_number', where: { purchase_order: { status: 'draft' }, confirmed: { $ne: true }, purchase_request_line: null } },
+  { object: 'erp_purchase_request_line', of: 'purchase_request', number: 'request_number', where: { purchase_request: { status: 'draft' } } },
 ];
 const askedByDrafts = async (places, items) => {
   const asked = new Map();
   const oneOf = (values) => ({ $in: [...new Set(values)] });
-  for (const { of, number, where } of DRAFTS) {
-    const lines = [];
+  const add = (place, quantity, draft) => {
+    if (!asked.has(place)) asked.set(place, { quantity: 0, drafts: new Set() });
+    asked.get(place).quantity += quantity;
+    asked.get(place).drafts.add(draft);
+  };
+  /** The rows of these places, whatever the two fields are called there. */
+  const rowsAt = async (object, where, fields, [item, warehouse] = ['item', 'warehouse']) => {
+    const rows = [];
+    const there = (row) => placeOf({ item: row[item], warehouse: row[warehouse] });
     for (const some of inChunks(places, 100)) {
-      const there = { ...where, item: oneOf(some.map(({ item }) => item)), warehouse: oneOf(some.map(({ warehouse }) => warehouse)) };
       const wanted = new Set(some.map(placeOf));
+      const at = { [item]: oneOf(some.map((place) => place.item)), [warehouse]: oneOf(some.map((place) => place.warehouse)) };
       for (let last = ''; ; ) {
-        const page = await ctx.api.object('erp_' + of + '_line').find({
-          where: { ...there, id: { $gt: last } }, orderBy: [{ field: 'id', order: 'asc' }], limit: 1000,
-          fields: ['id', 'line_number', 'item', 'warehouse', 'quantity', 'unit', of],
+        const page = await ctx.api.object(object).find({
+          where: { ...where, ...at, id: { $gt: last } }, orderBy: [{ field: 'id', order: 'asc' }], limit: 1000, fields: ['id', 'quantity', item, warehouse, ...fields],
         });
-        lines.push(...page.filter((line) => wanted.has(placeOf(line))));
+        rows.push(...page.filter((row) => wanted.has(there(row))));
         if (page.length < 1000) break;
         last = page[page.length - 1].id;
       }
     }
+    return rows;
+  };
+  for (const { object, of, number, where } of DRAFTS) {
+    const lines = await rowsAt(object, where, ['line_number', 'unit', of]);
     const units = await unitsOf(lines.filter((line) => line.unit !== items.get(line.item).base_unit).map((line) => line.item));
     const documents = await byId('erp_' + of, lines.map((line) => line[of]));
     for (const line of lines) {
       const { base_quantity } = baseQuantity(line, items.get(line.item), units.get(line.item + '|' + line.unit));
-      if (!base_quantity) continue;
-      const place = placeOf(line);
-      if (!asked.has(place)) asked.set(place, { quantity: 0, drafts: new Set() });
-      asked.get(place).quantity += whole(base_quantity);
-      asked.get(place).drafts.add(documents.get(line[of])[number]);
+      if (base_quantity) add(placeOf(line), whole(base_quantity), documents.get(line[of])[number]);
     }
   }
+  for (const { product: item, product_warehouse: warehouse, quantity, order_number } of await rowsAt('erp_work_order', { status: 'draft', first_released_at: null }, ['order_number'], ['product', 'product_warehouse']))
+    if (whole(quantity) > 0) add(placeOf({ item, warehouse }), whole(quantity), order_number);
   return asked;
 };
 const lowLevels = async (ticked, today) => {
