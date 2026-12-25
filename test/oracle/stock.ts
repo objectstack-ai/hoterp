@@ -95,8 +95,13 @@ export interface Notice { item: string; warehouse: string; usable: string; sugge
 /** A rule by its number, the role table, or the design's description of the document (its warehouses, reason and cost). */
 export type Broken = number | 'role' | 'document';
 export interface Shortage { item: string; warehouse: string; batch: string | null; asked: string; onHand: string }
-/** Something *Order* on reorder levels left alone, and why. */
-export interface Left { item: string; warehouse: string; why: 'nothing left to order' | 'no supplier' | 'planned by need' }
+/** Something that *Order*, *Request* or *Make* left alone, and why. */
+export interface Left {
+  /** Of the order that *Make What Is Missing* or *Request What Is Missing* was pressed on. */
+  line?: number;
+  item: string; warehouse: string;
+  why: 'nothing left to order' | 'nothing left to make' | 'no supplier' | 'no active bill' | 'planned by need';
+}
 /** A line of a purchase request: the request's id and the line's number. */
 export interface RequestRef { request: string; line: number }
 /** A ticked line of a request that *Order* left alone, and why. */
@@ -110,9 +115,11 @@ export type Answer =
       again?: Again[];
       /** The drafts that Deliver, Receive or Order made. Empty when nothing was left. */
       made?: string[];
-      /** The drafts that hold some of what Deliver or Receive was asked for, or ask for all that Order was. */
+      /** The drafts that hold some of what Deliver or Receive was asked for, or ask for all that Order or Make was. */
       drafts?: string[];
       left?: Left[];
+      /** Rule 128: what Request What Is Missing on a work order asked for although it has an active bill. */
+      canBeMade?: { line: number; item: string; warehouse: string }[];
       leftLines?: LeftLine[];
       /** The lines that Deliver or Receive passed over because their order is not confirmed. */
       passedOver?: { order: string; line: number }[];
@@ -279,6 +286,10 @@ export interface MakingSide {
   waiting: () => Waiting[];
   reservers: () => { item: string; warehouse: string | null; reserved: bigint }[];
   material: (ref: LineRef) => Reserver;
+  /** Rule 127: open on live work orders into the warehouse, less what is still needed on live ones from it. */
+  coming: (item: string, warehouse: string) => bigint;
+  /** Rule 128: the work orders never released for an item and warehouse. */
+  asking: (item: string, warehouse: string) => { id: string; base: bigint }[];
   /** Rule 31: work orders that were for sales order lines that are gone go on without the link. */
   unlink: (isGone: (ref: ForRef) => boolean) => void;
 }
@@ -306,8 +317,8 @@ export interface PlanningSide {
   isPlanned: (item: string) => boolean;
   /** Rule 266: the last day whose lines are reserved by the program, `null` when every line is. */
   reserveThrough: () => Day | null;
-  /** Rule 127, which comes with part 4B: open on live work orders into the warehouse, less what is still needed from it. */
-  making: (item: string, warehouse: string) => bigint;
+  /** Whether anything is planned. It brings part 4B's rules 127 and 128 with it. */
+  isInstalled: () => boolean;
   /** The days to get an item. */
   daysToGet: (item: string) => number;
 }
@@ -405,7 +416,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   const costs: CostSide = { installed: false, confirmed: () => {}, names: () => false, mayClose: () => {} };
   /** And `making.ts` here. */
   const making: MakingSide = {
-    names: () => false, holds: () => false, needs: () => false, uses: () => undefined, isActive: () => true, reserved: () => 0n, holding: () => [], waiting: () => [], reservers: () => [],
+    names: () => false, holds: () => false, needs: () => false, uses: () => undefined, isActive: () => true, reserved: () => 0n, holding: () => [], waiting: () => [], reservers: () => [], coming: () => 0n, asking: () => [],
     material: () => refuse(126, 'There are no work orders'), unlink: () => {},
   };
   /** `lines` comes from `trade.ts`, the rest from `making.ts`. */
@@ -413,7 +424,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     lines: () => [], operation: () => refuse(272, 'There are no work orders'), numberOf: () => null, report: () => ({}), takeBack: () => [],
   };
   /** And `planner.ts` here. */
-  const planning: PlanningSide = { isPlanned: () => false, reserveThrough: () => null, making: () => 0n, daysToGet: () => 0 };
+  const planning: PlanningSide = { isPlanned: () => false, reserveThrough: () => null, isInstalled: () => false, daysToGet: () => 0 };
 
   /** And `quality.ts` here. */
   const nothing: QualityStep = { kept: [], inspected: [], done: () => [] };
@@ -963,14 +974,14 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   const isKeptBack = (item: string, warehouse: string) => quality.keepers().some((one) => one.item === item && one.warehouse === warehouse) || blockedIn(item, warehouse).length > 0;
   /** Rule 218: what waits is expected to pass. */
   const expected = (item: string, warehouse: string) => usable(item, warehouse) + total(quality.keepers().filter(({ waits }) => waits).filter(isGoodIn(item, warehouse)));
-  /** Rules 48 and 218. */
-  const project = (item: string, warehouse: string) => expected(item, warehouse) + orders.coming(item, warehouse);
+  /** Rules 48, 127 and 218. */
+  const project = (item: string, warehouse: string) => expected(item, warehouse) + orders.coming(item, warehouse) + making.coming(item, warehouse);
 
   /** Rules 24 and 48: what a level is, worked out now, or `null` when its item or warehouse is inactive. */
   const lookAt = ({ item, warehouse, minimum, target }: StoredLevel) => {
     if (itemOf(item).active === false || !warehouseOf(warehouse).active || planning.isPlanned(item)) return null;
     const there = usable(item, warehouse);
-    const projected = project(item, warehouse) + planning.making(item, warehouse);
+    const projected = project(item, warehouse);
     const low = projected < minimum;
     return { usable: there, projected, low, suggested: low ? target - projected : null };
   };
