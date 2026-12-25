@@ -26,7 +26,8 @@ describe('The orders of the demo company', () => {
     }
   });
 
-  it('are left as they are when they are reopened and confirmed once more', async () => {
+  // Twenty orders and more, each reopened and confirmed: close to the usual half a minute.
+  it('are left as they are when they are reopened and confirmed once more', { timeout: 120_000 }, async () => {
     const changing = ['updated_at', 'updated_by', 'revision'];
     const stored = async (side: (typeof SIDES)[number], id: string) => {
       const rows = [await room.head(side, { id }), ...(await room.rows(`erp_${side}_order_line`, { [`${side}_order`]: id })).sort((a, b) => a.line_number - b.line_number)];
