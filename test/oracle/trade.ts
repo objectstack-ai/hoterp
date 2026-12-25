@@ -855,11 +855,14 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
 
   // ---- What the app proposes ----
 
-  /** Rule 36: the quantity in the order line's unit where that comes out, else in the base unit. */
+  /**
+   * Rule 36: the quantity in the order line's unit where that comes out, else in the base unit. What a reopened order has on a line counts
+   * from the next Confirm on (rule 32), so the quantity of the line is taken only while it still comes to *ordered*.
+   */
   const written = (line: Pick<StoredLine, 'item' | 'unit' | 'quantity' | 'perUnit' | 'ordered'>, quantity: bigint): Pick<DocumentLine, 'quantity' | 'unit'> => {
     const item = itemOf(line.item);
     if (line.unit !== item.unit && item.units.get(line.unit) === line.perUnit) {
-      if (quantity === line.ordered) return { quantity: line.quantity, unit: line.unit };
+      if (quantity === line.ordered && baseOf(line) === quantity) return { quantity: line.quantity, unit: line.unit };
       if ((quantity * ONE) % line.perUnit! === 0n) return { quantity: formatDecimal((quantity * ONE) / line.perUnit!), unit: line.unit };
     }
     return { quantity: formatDecimal(quantity), unit: item.unit };

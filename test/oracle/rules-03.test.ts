@@ -27,6 +27,39 @@ const fromMill = (id: string, lines: NonNullable<Parameters<typeof write>[0]['li
   write({ side: 'purchase', kind: 'bill', partner: 'MILL', ...paper(id, total), ...more, id, lines });
 
 describe('rule 51: Bill', () => {
+  describe('an order that is reopened, changed and closed without a new Confirm (rules 26, 31, 32)', () => {
+    it.each<[string, Parameters<typeof setLine>[2], ReturnType<typeof amountsOf>[number], string]>([
+      ['nothing', {}, ['10', '40', '400'], 'box'],
+      ['more', { quantity: 12 }, ['10', '40', '400'], 'box'],
+      ['fewer', { quantity: 8 }, ['10', '40', '400'], 'box'],
+      ['set to 0', { quantity: 0 }, ['10', '40', '400'], 'box'],
+      ['another price and discount', { quantity: 12, price: 30, discount: 10 }, ['10', '30', '270'], 'box'],
+      ['another unit', { unit: 'piece', price: 0.25 }, ['2000', '0.25', '500'], 'piece'],
+      ['another unit and quantity', { unit: 'piece', quantity: 1500, price: 0.25 }, ['2000', '0.25', '500'], 'piece'],
+    ])('is billed as it was confirmed, at the price it has now: %s', (_, patch, amounts, unit) => {
+      holds([['SCREW', 2000]]);
+      soldAndDelivered('A', [['SCREW', 10, { unit: 'box', price: 40 }]]);
+      reopen('A');
+      expect(setLine('A', 1, patch)).toEqual(OK);
+      expect(model.closeOrder('A')).toEqual(OK);
+      const id = billed('A');
+      expect(amountsOf(id)).toEqual([amounts]);
+      expect(asSaved(id).lines).toMatchObject([{ unit }]);
+      expect(pressBill('A')).toEqual([]);
+    });
+    it('is billed in the base unit when what was confirmed does not come out exactly in its unit', () => {
+      expect(model.saveItem({ ...model.item('SCREW'), decimals: 2 })).toEqual(OK);
+      expect(model.saveUnit('SCREW', 'box', 3)).toEqual(OK);
+      holds([['SCREW', 10]]);
+      soldAndDelivered('A', [['SCREW', '0.33333', { unit: 'box', price: 30 }]]);
+      reopen('A');
+      expect(setLine('A', 1, { quantity: 2 })).toEqual(OK);
+      expect(model.closeOrder('A')).toEqual(OK);
+      const id = billed('A');
+      expect(amountsOf(id)).toEqual([['1', '10', '10']]);
+      expect(asSaved(id).lines).toMatchObject([{ unit: 'piece' }]);
+    });
+  });
   it('makes one draft for a customer and a currency, in order of document and line', () => {
     buys('EUR', { [T(-30)]: 1 });
     holds([['DESK', 9]]);
