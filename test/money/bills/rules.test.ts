@@ -164,6 +164,23 @@ describe('Bills to customers, refused and allowed', () => {
         expect(await office.lines(await office.billed(order))).toEqual([[10, 'XBX', 50, 500]]);
       });
 
+      it('and is not confirmed with a tax rate that was entered before its bill, or one line would be billed at two rates', async () => {
+        const ten = await office.rate(10);
+        const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 10, price: 40 }] });
+        await office.delivered(order.lines[0], 5);
+        await office.did('sales', 'reopen', order);
+        await office.editOrderLine('sales', order.lines[0], { tax_rate: office.idOf(ten) });
+        await office.did('sales', 'close', order);
+        expect(await office.sums(await office.billed(order))).toEqual([200, 0, 200]);
+        await office.did('sales', 'reopen', order);
+        const answer = await office.press('erp_sales_order', 'erp_confirm_sales_order', order.id, 'sales');
+        expect(answer).toMatchObject({ status: 409, code: 'LINE_KEEPS_TAX_RATE' });
+        await office.editOrderLine('sales', order.lines[0], { tax_rate: null });
+        await office.did('sales', 'confirm', order);
+        await office.delivered(order.lines[0], 5);
+        expect(await office.sums(await office.billed(order))).toEqual([200, 0, 200]);
+      });
+
       it('and a draft from before goes on fitting it', async () => {
         const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 2, price: 180 }] });
         await office.delivered(order.lines[0], 2);

@@ -155,7 +155,7 @@ export const MONEY_REFUSALS = {
       billed_then: { message: 'Line {{line}}: on {{date}}, more {{goods}} would be billed than had been delivered. Use a later date.' },
       order_reopened: { message: 'Line {{line}}: {{order}} is being changed. Confirm it first.' },
       order_cancelled: { message: 'Line {{line}}: {{order}} is cancelled, so nothing on it is reversed.' },
-      rate_gone: { message: 'It was posted at the exchange rate {{rate}}, which {{currency}} had on {{date}} and which has been changed since. Enter that rate for the day again, reverse the bill, then correct the rate.' },
+      rate_gone: { message: 'It was posted at the exchange rate {{rate}}, which {{currency}} had on {{date}} and which has been changed since. The accounts manager can enter that rate for the day again, reverse the bill, and then correct the rate.' },
       more: MORE,
     },
   },
@@ -266,7 +266,11 @@ export const MONEY_REFUSALS = {
   LINE_KEEPS_TAX_RATE: {
     message: 'Line {{line}} of {{document}} is on a posted bill, so its tax rate stays. Credit the bill first.',
     status: 409,
-    params: ['document', 'line'],
+    params: ['document', 'line', 'tax_rate'],
+    reasons: {
+      confirm: { message: '{{document}} was not confirmed. Line {{line}} is on a posted bill with the tax rate {{tax_rate}}: choose that rate again, or credit the bill first.' },
+      confirm_without: { message: '{{document}} was not confirmed. Line {{line}} is on a posted bill without a tax rate: empty the tax rate, or credit the bill first.' },
+    },
   },
   // 85: the credit of a customer. What is wrong stands above the message, also when it is one thing: refuseAll(…, null)
   CREDIT_NOT_ENOUGH: {

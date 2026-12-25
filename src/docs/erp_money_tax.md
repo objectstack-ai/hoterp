@@ -71,7 +71,8 @@ does a copy of the order.
 ## Deposits
 
 To ask a customer for money in advance, enter a percentage under **Deposit** on the sales order. **Deposit Amount** is that part of the total
-with tax, rounded to the decimals of the currency. It follows the order for as long as you change it.
+with tax, rounded to the decimals of the currency. It follows every change of a new order. When you change an order that was confirmed, it
+follows with the next **Confirm**, because until then the order is billed as it was confirmed.
 
 Once the order is confirmed, press **Print Deposit Request**. It is in the menu with the three dots where you have many buttons. The paper names
 the order, its total with tax, the percentage and the amount, and asks the customer to pay it. Nothing is owed because of it: it is a request

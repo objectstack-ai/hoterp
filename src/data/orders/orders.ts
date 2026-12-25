@@ -62,16 +62,20 @@ export const DELIVER_TO: Record<string, string> = {
 
 /** The order as it is stored, and its lines. `party` is the field that names the customer or the supplier. */
 export const stored = (field: 'sales_order' | 'purchase_order', party: 'customer' | 'supplier', created_by: string, orders: Order[]) => ({
-  orders: orders.map(({ ago, confirmedAgo, revision = confirmedAgo === undefined ? 0 : 1, lines, ...order }) => ({
-    currency: 'USD', warehouse: 'WORKSHOP', ...order, revision, created_by,
-    order_date: cel`daysAgo(${ago})`,
-    created_at: cel`daysAgo(${ago}) + duration('14h5m')`,
-    ...(confirmedAgo === undefined ? {} : { first_confirmed_at: cel`daysAgo(${confirmedAgo}) + duration('15h20m')` }),
-    ...(confirmedAgo === undefined || party === 'customer' ? {} : { deliver_to: [...new Set(lines.flatMap(({ warehouse = 'WORKSHOP' }) => (warehouse ? DELIVER_TO[warehouse] : [])))].join('\n') }),
-    last_line_number: lines.length,
-    total: Math.round(lines.reduce((sum, line) => sum + amountOf(line), 0) * 100) / 100,
-    ...taxedOrder(String(order[party]), lines.map((line) => ({ item: line.item, amount: amountOf(line) })), order.deposit_percent),
-  })),
+  orders: orders.map(({ ago, confirmedAgo, revision = confirmedAgo === undefined ? 0 : 1, lines, ...order }) => {
+    const taxed = taxedOrder(String(order[party]), lines.map((line) => ({ item: line.item, amount: amountOf(line) })), order.deposit_percent);
+    return {
+      currency: 'USD', warehouse: 'WORKSHOP', ...order, revision, created_by,
+      order_date: cel`daysAgo(${ago})`,
+      created_at: cel`daysAgo(${ago}) + duration('14h5m')`,
+      ...(confirmedAgo === undefined ? {} : { first_confirmed_at: cel`daysAgo(${confirmedAgo}) + duration('15h20m')` }),
+      ...(confirmedAgo === undefined || party === 'customer' ? {} : { deliver_to: [...new Set(lines.flatMap(({ warehouse = 'WORKSHOP' }) => (warehouse ? DELIVER_TO[warehouse] : [])))].join('\n') }),
+      last_line_number: lines.length,
+      total: Math.round(lines.reduce((sum, line) => sum + amountOf(line), 0) * 100) / 100,
+      ...taxed,
+      ...(confirmedAgo === undefined || party === 'supplier' ? {} : { confirmed_total_with_tax: taxed.total_with_tax }),
+    };
+  }),
   lines: orders.flatMap(({ id, status, confirmedAgo, lines, [party]: whose }) => lines.map(({ holds = 1, ordered, reserved, ...line }, i) => {
     const base_unit = BASE_UNITS[line.item] ?? 'H87';
     const confirmed = confirmedAgo !== undefined;

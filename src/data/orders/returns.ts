@@ -30,12 +30,13 @@ const at = (ago: number, time: string) => cel`daysAgo(${ago}) + duration(${time}
 /** What a confirmed line of either order has. */
 const confirmed = { ...HANDLE, line_number: 1, warehouse: 'WORKSHOP', discount: 0, confirmed: true, base_quantity: ORDERED, ordered_quantity: ORDERED, delivered_quantity: ORDERED };
 const order = { warehouse: 'WORKSHOP', currency: 'USD', status: 'confirmed', revision: 1, last_line_number: 1, order_date: cel`daysAgo(14)` };
+const soldFor = taxedOrder('C-2001', [{ item: 'HDL-128', amount: 445 }]);
 const orders: Seed[] = [
   defineSeed(SalesOrder, {
     env,
     externalId: 'id',
     records: [{
-      ...order, id: SALES, customer: 'C-2001', customer_order_number: 'BB-88', total: 445, ...taxedOrder('C-2001', [{ item: 'HDL-128', amount: 445 }]), delivered: 'partly', created_by: 'Owen Castellano',
+      ...order, id: SALES, customer: 'C-2001', customer_order_number: 'BB-88', total: 445, ...soldFor, confirmed_total_with_tax: soldFor.total_with_tax, delivered: 'partly', created_by: 'Owen Castellano',
       created_at: at(14, '9h10m'), first_confirmed_at: at(14, '9h20m'),
     }],
   }),
