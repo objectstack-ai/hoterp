@@ -20,10 +20,13 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
     const shot = async (page: Page, name: string) => { if (SHOTS) { await page.waitForTimeout(1200); await page.screenshot({ path: `${SHOTS}/${screen.slice(2)}-${name}.png` }); } };
     /** Presses a button and says yes when it asks. What does not fit on the page of a phone is in its menu. */
     const press = async (page: Page, name: string) => {
-      await page.keyboard.press('Escape');
       const button = page.getByRole('button', { name, exact: true }).filter({ hasText: name });
-      if (!(await button.isVisible())) await page.getByRole('button', { name: /more|actions/i }).first().click();
-      await button.or(page.getByRole('menuitem', { name, exact: true })).click();
+      // The page draws its buttons a moment after the rest. Whoever opens the menu before that does not find them in it, nor behind it: then it is closed again.
+      await expect(async () => {
+        await page.keyboard.press('Escape');
+        if (!(await button.isVisible())) await page.getByRole('button', { name: /more|actions/i }).first().click({ timeout: 2_000 });
+        await button.or(page.getByRole('menuitem', { name, exact: true })).click({ timeout: 2_000 });
+      }).toPass({ timeout: 20_000 });
       await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name }).filter({ hasText: name }).click();
     };
 
