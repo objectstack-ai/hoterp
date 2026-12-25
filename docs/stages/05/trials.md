@@ -83,7 +83,18 @@ were added up again, and all agreed.
 | 8 such receipts of 2 + 2 at the same moment, 2 rounds | all 8 posted, in 6.1 and 6.4 s until the last was answered |
 | The page of an operation with its purchase orders and issues | each is a tab with its number, on a computer and on a phone, for the stock clerk. Purchasing has the purchase orders and Production the issues, by their rights. On a phone an issue shows no pieces, and the section *Outside Work* is below the progress: for card 10 |
 
-SPEED
+Times at 1,000,000 ledger rows and 10,000 work orders, on PostgreSQL. Each receipt was posted three times. Every operation takes 5 materials.
+
+| What | Took | Target |
+|---|---|---|
+| Post a receipt for 1 outside operation | 604, 521 and 526 ms | 3 s |
+| Post a receipt for 10 outside operations | 2,215, 1,971 and 1,952 ms | 3 s |
+| Post a receipt for 20 outside operations | 3,598, 3,570 and 3,345 ms | none; that is 175 ms an operation |
+| Confirm the purchase order of 1, 10 and 20 operations | 262, 589 and 794 ms | |
+| Order Outside Work for 100 operations of 100 work orders | 2,359 ms | |
+| Read one of the four lists | 30 ms, 131 rows | |
+
+The same receipts for 10 operations took 3.0 to 3.9 s while the test suite ran on the same machine.
 
 **What a list may filter on.** A query can compare two fields: `left_to_do_quantity` greater than `on_order_quantity` answered the rows that the database counts, in
 less than 0.1 s. The filter of a list in the app cannot say it, because its value is a text, a number or a yes or no. A formula of the two fields is refused as a filter.

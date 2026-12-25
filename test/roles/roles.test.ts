@@ -10,6 +10,7 @@ import { openStockroom } from '../movements/stockroom';
 import { MAINTENANCE_BUTTONS } from '../equipment/who-may-press';
 import { MAKING_BUTTONS } from '../making/who-may-press';
 import { ORDER_BUTTONS } from '../orders/who-may-press';
+import { OUTSIDE_BUTTONS } from '../outside/who-may-press';
 import { reversing } from '../reverse/reversing';
 
 // The role table of docs/stages/01/design.md, once documents are posted. What each role reads, saves and exports: matrix.test.ts.
@@ -135,8 +136,8 @@ describe('Who may do what', () => {
   const LINKS = ['erp_print_count', 'erp_print_movement'];
   const transfer = { type: 'transfer' as const, from: 'MAIN', to: 'SHOP', lines: [{ item: 'DESK', quantity: 1 }] };
 
-  it('names every button of the app, but those of orders, of production and of maintenance: buttons.test.ts in test/orders, test/making and test/equipment', () => {
-    const ours = config.actions!.filter(({ name }) => ![...ORDER_BUTTONS, ...MAKING_BUTTONS, ...MAINTENANCE_BUTTONS].includes(name));
+  it('names every button of the app, but those of orders, of production, of outside work and of maintenance: buttons.test.ts in test/orders, test/making, test/outside and test/equipment', () => {
+    const ours = config.actions!.filter(({ name }) => ![...ORDER_BUTTONS, ...MAKING_BUTTONS, ...OUTSIDE_BUTTONS, ...MAINTENANCE_BUTTONS].includes(name));
     expect([...Object.keys(BUTTONS), ...LINKS].sort()).toEqual(ours.map(({ name }) => name).sort());
     for (const { name, type } of ours) expect([name, type]).toEqual([name, LINKS.includes(name) ? 'url' : 'script']);
   });
