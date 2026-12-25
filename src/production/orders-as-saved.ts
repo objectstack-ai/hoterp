@@ -3,6 +3,7 @@ import { NAMED_OPERATIONS } from '../outside/ordering.js';
 import { serviceNamed, TAKEN_BY_HAND } from '../outside/sending.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import { NAMING_MATERIALS, RING } from './made-for.js';
+import { MATERIAL_NAMED } from './material-named.js';
 import { ORDER_NUMBERS } from './order-numbers.js';
 
 /**
@@ -180,7 +181,7 @@ export const afterOrderSaved = `${QUANTITIES}${ORDER_NUMBERS}${FILL_ORDER}
  *
  * What a reopened order still needs and owes follows the operation of the material and how it is taken, so a change of those is worked out at once.
  */
-export const materialAsSaved = `${QUANTITIES}${ORDER_NUMBERS}${TAKEN_BY_HAND}
+export const materialAsSaved = `${QUANTITIES}${ORDER_NUMBERS}${MATERIAL_NAMED}${TAKEN_BY_HAND}
       const order = id && (await ctx.api.object('erp_work_order').findOne({ where: { id } }));
       const item = line.item && (await ctx.api.object('erp_item').findOne({ where: { id: line.item } }));
       if (ctx.event !== 'beforeDelete') {
@@ -194,18 +195,8 @@ export const materialAsSaved = `${QUANTITIES}${ORDER_NUMBERS}${TAKEN_BY_HAND}
         const { code: named } = await ctx.api.object('erp_item').findOne({ where: { id: before.item } });
         throw { code, ...(reason ? { reason } : {}), params: { document: order.order_number, line: String(before.line_number), item: named } };
       };
-      /** Whether a line of an issue or a return names it, or a row of the ledger that a report wrote, whatever has become of that document. */
-      const named = async () => {
-        if (await ctx.api.object('erp_material_issue_line').findOne({ where: { material: before.id }, fields: ['id'] })) return true;
-        const reports = await ctx.api.object('erp_production_report').find({ where: { work_order: id, status: { $ne: 'draft' } }, fields: ['id'], limit: 10000 });
-        for (let i = 0; i < reports.length; i += 100) {
-          const source_record = { $in: reports.slice(i, i + 100).map((report) => report.id) };
-          if (await ctx.api.object('erp_stock_ledger').findOne({ where: { source_object: 'erp_production_report', source_record, source_line: before.id }, fields: ['id'] })) return true;
-        }
-        return false;
-      };
       if (ctx.event === 'beforeDelete') {
-        if (released && (await named())) await refuse('MATERIAL_STAYS', 'named');
+        if (released && (await isNamed(before.id, id))) await refuse('MATERIAL_STAYS', 'named');
         await loseLinks(order.order_number);
         return;
       }
@@ -219,7 +210,7 @@ export const materialAsSaved = `${QUANTITIES}${ORDER_NUMBERS}${TAKEN_BY_HAND}
         ctx.input.how_taken = line.how_taken = item.batch_tracked || (await takenByHand('erp_work_order_operation', line.operation)) ? 'by_hand' : 'when_reported';
       if (released && before) {
         if (before.released && (line.item !== before.item || line.warehouse !== before.warehouse)) await refuse('MATERIAL_STAYS');
-        if (line.how_taken !== before.how_taken && (await named())) await refuse('MATERIAL_STAYS', 'how_taken');
+        if (line.how_taken !== before.how_taken && (await isNamed(before.id, id))) await refuse('MATERIAL_STAYS', 'how_taken');
       }
       if (released && line.warehouse && line.warehouse !== before?.warehouse) {
         const warehouse = await ctx.api.object('erp_warehouse').findOne({ where: { id: line.warehouse } });
@@ -240,7 +231,7 @@ export const materialAsSaved = `${QUANTITIES}${ORDER_NUMBERS}${TAKEN_BY_HAND}
  * On such an order an operation that is added, deleted, or given another number or mark is kept in mind for Release (115), and what the materials still need and
  * owe is worked out again: one without an operation belongs to the first that is reported.
  */
-export const operationAsSaved = `${QUANTITIES}${ORDER_NUMBERS}${NAMED_OPERATIONS}
+export const operationAsSaved = `${QUANTITIES}${ORDER_NUMBERS}${NAMED_OPERATIONS}${MATERIAL_NAMED}
       const order = id && (await ctx.api.object('erp_work_order').findOne({ where: { id } }));
       if (!order) return;
       const deleted = ctx.event === 'beforeDelete';

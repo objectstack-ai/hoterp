@@ -86,7 +86,7 @@ export const OUTSIDE_REFUSALS = {
   NOTHING_TO_SEND: {
     message: 'Nothing can be sent for {{operation}} of {{document}}.',
     status: 409,
-    params: ['document', 'operation', 'before', 'drafts', 'items', 'count'],
+    params: ['document', 'operation', 'before', 'drafts', 'items', 'inspections', 'holds', 'batches', 'count'],
     reasons: {
       in_the_house: { message: '{{operation}} of {{document}} names no service, so it is done in the house.' },
       nothing_ready: { message: 'No pieces are ready for {{operation}}: {{before}} has passed on none that are not sent yet.' },
@@ -94,6 +94,10 @@ export const OUTSIDE_REFUSALS = {
       // items: 'HANGER, GLUE'
       missing: { message: 'These materials are not in the stock, or are reserved: {{items}}.' },
       drafts: { message: 'These drafts already hold what can go: {{drafts}}.' },
+      // Rule 218 of docs/stages/06-quality/design.md, as in NOTHING_TO_ISSUE
+      waiting: { message: 'These materials wait for inspection: {{items}} ({{inspections}}).' },
+      held: { message: 'These materials are held: {{items}} ({{holds}}).' },
+      blocked: { message: 'These materials are of a blocked batch: {{items}} ({{batches}}).' },
       more: MORE,
     },
   },

@@ -2,7 +2,7 @@ import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { OUTSIDE_FINDINGS } from '../outside/operations.js';
 import { NAMED_OPERATION_REFUSALS, NAMED_OPERATIONS, OPEN_OUTSIDE_ORDERS } from '../outside/ordering.js';
-import { SENT_FINDINGS } from '../outside/sending.js';
+import { SENT_FINDINGS, SENT_NUMBERS } from '../outside/sending.js';
 import { ORDERS } from '../posting/orders.js';
 import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
 import { refusals, type RefusalCode } from '../posting/refusals.js';
@@ -132,6 +132,8 @@ const planOf = async (order, first) => {
     const center = !operation.released && centers.get(operation.work_center);
     if (center && center.active === false) find('work_center_inactive', { operation: titleOf(operation), work_center: center.code });
   }
+  // What was sent follows the reports from before a supplier had the work, too.
+  const sent = order.first_released_at ? await sentChanges(now) : [];
   for (const { reason, params } of [...(await outsideFindings(operations, product)), ...sentFindings(operations, product)]) find(reason, params);
 
   // 107 and 115: an order that was released before.
@@ -189,7 +191,7 @@ const planOf = async (order, first) => {
     Object.assign(material, change);
     return change.reserved_quantity === undefined ? [] : [{ item: material.item, warehouse: material.warehouse, quantity: held - whole(change.reserved_quantity) }];
   });
-  return { today, items, warehouses, materials, changes: [released, { operations: await suppliersNamed(operations) }, follows], given };
+  return { today, items, warehouses, materials, changes: [released, { operations: await suppliersNamed(operations) }, { operations: sent }, follows], given };
 };
 
 if (ctx.record.status === 'draft' && reservesWhenReleased(ctx.record)) {
@@ -246,7 +248,7 @@ export const ReleaseWorkOrder = defineAction({
     description:
       'Releases a draft work order: from then on materials can be issued and production reported for it, and what is free of its materials is reserved for it. Answers which materials are short, which does not stop it. To change a released order, reopen it and release it again.',
   },
-  ...button(RESERVING + MATERIALS_RESERVED + WHAT_IS_THERE + RING + OUTSIDE_FINDINGS + SENT_FINDINGS + RELEASE, 'WORK_ORDER_NOT_READY'),
+  ...button(RESERVING + MATERIALS_RESERVED + WHAT_IS_THERE + RING + OUTSIDE_FINDINGS + SENT_NUMBERS + SENT_FINDINGS + RELEASE, 'WORK_ORDER_NOT_READY'),
 });
 
 /** Rule 124, which has rule 41 for materials. The order is held, so that a Reopen or a posting under way is over or waits. */

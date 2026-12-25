@@ -1,6 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import { ISSUED_HERE, SENT, SENT_REFUSALS } from '../outside/sending.js';
+import { GOES_TO, ISSUED_HERE, SENT, SENT_REFUSALS } from '../outside/sending.js';
 import { MATERIAL_ISSUE } from '../posting/drafts.js';
 import { LINE_CHECKS, LINE_REFUSALS } from '../posting/lines.js';
 import { ORDERS } from '../posting/orders.js';
@@ -34,15 +34,10 @@ const id = ctx.recordId;
  * reservations first, so only what they take beyond that counts. What waits for inspection, is held or is of a blocked batch is not free, and is named. Where there is
  * some of that, no more than is usable goes on the drafts, also when more is reserved (rule 218 of docs/stages/06-quality/design.md).
  */
-const ISSUE = `${SET_ASIDE}${pressedBy('erp_enter_issues')}
-return ctx.api.transaction(async () => {
-  const now = await takeWorkOrder(id);
-  const { order, materials, operations } = now;
-  const document = order.order_number;
-  const byHand = materials.filter((material) => material.how_taken === 'by_hand' && issuedHere(material, operations) && whole(material.still_needed_quantity) > 0);
-  const items = await itemsOf(materials);
-  const toSend = goesWithSend(materials, operations, items);
-  if (!byHand.length) throw { code: 'NOTHING_TO_ISSUE', ...(toSend.length ? { reason: 'sent', params: { document, items: listOf(toSend) } } : { reason: 'nothing_needed', params: { document } }) };
+const HAND_OUT = `${SET_ASIDE}
+const handOut = async (now, byHand, items) => {
+  const { order, materials } = now;
+  const { id, order_number: document } = order;
   const warehouses = await byId('erp_warehouse', byHand.map(({ warehouse }) => warehouse), ['code']);
 
   // What drafts hold: those of this order on their materials, those of others in full. Drafts for a finished or cancelled order hold nothing.
@@ -107,29 +102,83 @@ return ctx.api.transaction(async () => {
     if (want - quantity > held + (kept ? kept.waiting + kept.held + kept.blocked : 0)) missing.add(item.code);
   }
 
-  if (!made.size) {
-    const reasons = [
+  const reasons = () => [
       ...(missing.size ? [{ reason: 'missing', params: { document, items: listOf([...missing]) } }] : []),
-      ...(toSend.length ? [{ reason: 'sent', params: { document, items: listOf(toSend) } }] : []),
       ...(holding.size ? [{ reason: 'drafts', params: { document, drafts: listOf([...holding].sort()) } }] : []),
       ...['waiting', 'held', 'blocked'].flatMap((reason) => {
         const goods = [...lacking.values()].filter((kept) => kept[reason]);
         const all = (list) => upToTen(goods.flatMap((kept) => kept[list]));
         return goods.length ? [{ reason, params: { document, items: listOf([...new Set(goods.map(({ item }) => item))]), inspections: all('inspections'), holds: all('holds'), batches: all('batches') } }] : [];
       }),
-    ];
-    throw reasons.length === 1 ? { code: 'NOTHING_TO_ISSUE', ...reasons[0] } : { code: 'NOTHING_TO_ISSUE', reasons, params: { document } };
-  }
-  const issues = await makeDrafts('issue', order, made);
-  const outcome = [...(uncovered.length ? ['partly', ...(lacking.size ? ['aside'] : [])] : []), ...(toSend.length ? ['sent'] : [])].join('_and_');
-  return {
-    id: issues[0].id, issues: issues.map(({ issue_number }) => issue_number).join(', '),
-    ...(outcome ? { outcome } : {}), ...(toSend.length ? { sent: listOf(toSend) } : {}),
+  ];
+  const outcome = uncovered.length ? ['partly', ...(lacking.size ? ['aside'] : [])] : [];
+  return { made, holding, reasons, outcome, answer: {
     ...(uncovered.length ? { missing: listOf(uncovered.map(({ item, warehouse, quantity }) => item + ' ' + quantity + ' (' + warehouse + ')')) } : {}),
     ...(lacking.size ? { aside: listOf([...lacking.values()].map((kept) => kept.item + ' @ ' + kept.warehouse + ' (' + numbersOfAside(kept) + ')')) } : {}),
+  } };
+};
+const refuseAllOf = (code, reasons, params) => { throw reasons.length === 1 ? { code, ...reasons[0] } : { code, reasons, params }; };
+`;
+
+const ISSUE = `${HAND_OUT}${pressedBy('erp_enter_issues')}
+return ctx.api.transaction(async () => {
+  const now = await takeWorkOrder(id);
+  const { order, materials, operations } = now;
+  const document = order.order_number;
+  const byHand = materials.filter((material) => material.how_taken === 'by_hand' && issuedHere(material, operations) && whole(material.still_needed_quantity) > 0);
+  const items = await itemsOf(materials);
+  const toSend = goesWithSend(materials, operations, items);
+  const sent = toSend.length ? [{ reason: 'sent', params: { document, items: listOf(toSend) } }] : [];
+  if (!byHand.length) refuseAllOf('NOTHING_TO_ISSUE', sent.length ? sent : [{ reason: 'nothing_needed', params: { document } }]);
+  const { made, reasons, outcome, answer } = await handOut(now, byHand, items);
+  if (!made.size) refuseAllOf('NOTHING_TO_ISSUE', [...reasons(), ...sent], { document });
+  const issues = await makeDrafts('issue', order, made);
+  const says = [...outcome, ...(toSend.length ? ['sent'] : [])].join('_and_');
+  return {
+    id: issues[0].id, issues: issues.map(({ issue_number }) => issue_number).join(', '),
+    ...(says ? { outcome: says } : {}), ...(toSend.length ? { sent: listOf(toSend) } : {}), ...answer,
   };
 }, { require: true });
 `;
+
+/**
+ * Rule 274: the drafts of rule 112 for the materials of one outside operation, the first of them also with the pieces that can go. They hold what they take, so a
+ * second person who presses at the same moment finds them.
+ */
+const SEND = `${HAND_OUT}${pressedBy('erp_enter_issues')}
+return ctx.api.transaction(async () => {
+  const now = await takeWorkOrder(ctx.record.work_order);
+  const { order, materials, operations } = now;
+  const operation = operations.find((one) => one.id === id);
+  if (!operation) throw { code: 'DOCUMENT_NOT_FOUND' };
+  const params = { document: order.order_number, operation: titleOf(operation) };
+  if (!operation.service) throw { code: 'NOTHING_TO_SEND', reason: 'in_the_house', params };
+  const reported = reportedOf(operations);
+  const before = reported[reported.indexOf(operation) - 1];
+
+  const drafts = (await every('erp_material_issue', { work_order_operation: id, status: 'draft', kind: 'issue' })).filter((draft) => whole(draft.pieces_quantity || 0) > 0);
+  const ready = before ? Math.max(0, whole(operation.ready_quantity || 0) - whole(operation.at_supplier_quantity || 0)) : 0;
+  const pieces = Math.max(0, ready - drafts.reduce((sum, draft) => sum + whole(draft.pieces_quantity), 0));
+  const byHand = materials.filter((material) => material.how_taken === 'by_hand' && usedAt(material, reported) === operation && whole(material.still_needed_quantity) > 0);
+  const { made, holding, reasons, outcome, answer } = byHand.length
+    ? await handOut(now, byHand, await itemsOf(materials)) : { made: new Map(), holding: new Set(), reasons: () => [], outcome: [], answer: {} };
+  if (!made.size && !pieces) {
+    if (ready) for (const draft of drafts) holding.add(draft.issue_number);
+    const others = reasons().map((one) => ({ ...one, params: { ...params, ...one.params } }));
+    if (holding.size && !others.some(({ reason }) => reason === 'drafts')) others.push({ reason: 'drafts', params: { ...params, drafts: listOf([...holding].sort()) } });
+    refuseAllOf('NOTHING_TO_SEND', [
+      ...(before && !ready ? [{ reason: 'nothing_ready', params: { ...params, before: titleOf(before) } }] : []),
+      ...(byHand.length ? [] : [{ reason: 'nothing_needed', params }]), ...others,
+    ], params);
+  }
+  if (!made.size) made.set(order.material_warehouse || order.product_warehouse, []);
+  const texts = { work_order_operation: id, ...(await goesTo(operation, 'issue')) };
+  const issues = await makeDrafts('issue', order, made, (i) => ({ ...texts, ...(i === 0 && pieces ? { pieces_quantity: fromWhole(pieces) } : {}) }));
+  return { id: issues[0].id, issues: issues.map(({ issue_number }) => issue_number).join(', '), ...(outcome.length ? { outcome: outcome.join('_and_') } : {}), ...answer };
+}, { require: true });
+`;
+/** Of src/actions/send-outside-work.action.ts. */
+export const sending = () => issuing(GOES_TO + SEND, 'NOTHING_TO_SEND');
 
 /**
  * Rule 113: what was issued and has not come back, by material and batch, less what other drafts already bring back. It goes to the order's warehouse for materials.
@@ -259,6 +308,7 @@ return ctx.api.transaction(async () => {
   if (!posted) throw { code: 'ALREADY_POSTED', params: { document: issue.issue_number } };
   const now = await takeWorkOrder(issue.work_order);
   const { today, date, lines, rows, book, last } = await read(now);
+  const texts = await textsOfIssue(issue, now);
   const overtaken = await postRows({
     today, date, rows, releases: book.releases(),
     check: async () => {
@@ -276,7 +326,7 @@ return ctx.api.transaction(async () => {
         await IssueLine.update({ base_units_per_unit: null, base_quantity: null }, { multi: true, where: { id: { $in: some.map((line) => line.id) } } });
       await updateAll('erp_material_issue_line', changed.map(({ same, ...line }) => line));
     },
-    atPosting: (posted_at) => Issue.update({ id, posted_at }),
+    atPosting: (posted_at) => Issue.update({ id, posted_at, ...texts }),
   });
   return countAgainAnswer(overtaken);
 }, { require: true });
@@ -334,9 +384,10 @@ return ctx.api.transaction(async () => {
     await updateAll('erp_work_order_material', book.changes());
     const sent = await sentChanges(now);
     await writeNumbers(work_order, { operations: sent, order: { last_posted_on: today } }, { operations: book.outside() });
-    const { note, last_line_number, work_order_operation, pieces_quantity, base_unit } = original;
+    const { note, last_line_number, work_order_operation, pieces_quantity, base_unit, supplier_name, supplier_address, purchase_orders } = original;
     reversal = await Issue.insert({
       status: 'reversal', reverses: id, kind, work_order, warehouse, issue_date: date, note, last_line_number, work_order_operation, pieces_quantity, base_unit,
+      supplier_name, supplier_address, purchase_orders,
     });
     const lineIds = new Map();
     for (const some of inChunks(lines, 100)) {

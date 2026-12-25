@@ -29,8 +29,11 @@ export interface Issuing {
    * undefined for a line that is for none of the order's.
    */
   draftsOf(work_order: string, kind: 'issue' | 'return', book: Book, items: Map<string, Record<string, unknown>>): Promise<DraftLine[]>;
-  /** Makes a draft of today for each warehouse with the lines that `lines` has for it, numbered from 1, and gives the documents. */
-  makeDrafts(kind: 'issue' | 'return', order: WorkOrder, lines: Map<string, Record<string, unknown>[]>): Promise<Record<string, unknown>[]>;
+  /**
+   * Makes a draft of today for each warehouse with the lines that `lines` has for it, numbered from 1, and gives the documents. `besides` is what else each of them
+   * says, from its place among them.
+   */
+  makeDrafts(kind: 'issue' | 'return', order: WorkOrder, lines: Map<string, Record<string, unknown>[]>, besides?: (i: number) => Record<string, unknown>): Promise<Record<string, unknown>[]>;
   /**
    * Writes records of an order that is held, each with other values. Many at once: a body that waits for one after the other loses some milliseconds at each. When
    * one is refused, the others are waited for before the transaction ends.
@@ -81,10 +84,10 @@ const updateAll = async (object, records) => {
     if (refused) throw refused.reason;
   }
 };
-const makeDrafts = async (kind, order, made) => {
+const makeDrafts = async (kind, order, made, besides = () => ({})) => {
   const issues = [];
   for (const [warehouse, lines] of made) {
-    const issue = await Issue.insert({ kind, work_order: order.id, base_unit: order.base_unit, warehouse, issue_date: dayOnly(order.today), last_line_number: lines.length });
+    const issue = await Issue.insert({ ...besides(issues.length), kind, work_order: order.id, base_unit: order.base_unit, warehouse, issue_date: dayOnly(order.today), last_line_number: lines.length });
     const numbered = lines.map((line, i) => ({ ...line, material_issue: issue.id, line_number: i + 1 }));
     for (const some of inChunks(numbered, 100)) await IssueLine.insert(some);
     issues.push(issue);
