@@ -51,6 +51,16 @@ export interface PostingRoutine {
    */
   lockStock(locks: Lock[], today: string): Promise<void>;
   /**
+   * Rule 215, for who blocks a batch: writes every balance row of it, unchanged and in the order of their ids. So it waits for the postings that are under way, and
+   * whoever comes later finds the batch as this transaction leaves it. Write the batch first. Answers what is on hand of it, as whole numbers.
+   */
+  lockBatch(batch: string, today: string): Promise<{ warehouse: string; on_hand: number }[]>;
+  /**
+   * Rule 215: refuses a line that takes goods out of a blocked batch, with the names of the batch and of whoever blocked it. `checkLines` asks it with what is read
+   * first, and `postRows` once more when nobody can take any of these goods any more.
+   */
+  refuseBlocked(line: { line_number: number; item: { code: string } }, batch: { batch_number: string; blocked_because: string; blocked_by: string | null }): Promise<never>;
+  /**
    * Runs inside the caller's transaction and throws a refusal, which rolls everything back. Rules 6, 7, 13, 14 and 22a are applied here, and
    * that the items are still kept in the unit, the decimals and the batches of the rows, and that none has become a service (rule 50).
    * A refusal for missing stock names the balances that are short, not only the first: all of them are looked at before it is thrown.
@@ -213,6 +223,7 @@ export const POSTING_REFUSALS = [
   'ITEM_CHANGED',
   'SERVICE_NOT_IN_STOCK',
   'RESERVED_FOR_OTHERS',
+  'BATCH_BLOCKED',
 ] satisfies RefusalCode[];
 
 const POSTING_ROUTINE = `
@@ -404,6 +415,27 @@ const writeBalances = async (changes, today) => {
   return { written, shortages };
 };
 const lockStock = async (locks, today) => { await writeBalances(changesOf([], locks), today); };
+const lockBatch = async (batch, today) => {
+  const balances = await ctx.api.object('erp_stock_balance').find({ where: { batch }, fields: ['item', 'warehouse', 'batch', 'unit'], limit: 1000 }); // one for each warehouse
+  const { written } = await writeBalances(changesOf(balances.map((balance) => ({ ...balance, quantity: 0 }))), today);
+  return written.map(({ warehouse, after }) => ({ warehouse, on_hand: after }));
+};
+/** What may be done with a batch that nobody may use: rules 16 and 215. */
+const LEAVES_UNUSED = { scrap: true, returned_to_supplier: true };
+const refuseBlocked = async ({ line_number, item }, { batch_number, blocked_because, blocked_by }) => {
+  const who = blocked_by && (await ctx.api.object('sys_user').findOne({ where: { id: blocked_by }, fields: ['id', 'name'] }));
+  throw {
+    code: 'BATCH_BLOCKED', ...(who ? {} : { reason: 'nobody' }),
+    params: { line: String(line_number), item: item.code, batch: batch_number, why: blocked_because, ...(who ? { ask: who.name } : {}) },
+  };
+};
+/** Rule 215, once more: a batch that was blocked while the document was read, or while it waited for the balances. */
+const refuseBlockedSince = async (rows, items) => {
+  const used = rows.filter(({ batch, quantity, reason, reverses }) => batch && quantity < 0 && !reverses && !LEAVES_UNUSED[reason] && reason !== 'transfer' && reason !== 'count');
+  const batches = await byId('erp_batch', used.map(({ batch }) => batch), ['batch_number', 'blocked_since', 'blocked_because', 'blocked_by']);
+  for (const { batch, item, source } of used)
+    if (batches.get(batch).blocked_since) await refuseBlocked({ line_number: source.line_number, item: items.get(item) }, batches.get(batch));
+};
 /** Rule 13: the date in force, or undefined. */
 const closedThrough = async () => {
   const organization_id = ctx.user?.organizationId ?? ctx.session?.organizationId;
@@ -581,6 +613,7 @@ const postRows = async ({ today, date, rows: wanted, locks, releases = [], check
     await refuseShort(gaps, 'NOT_ENOUGH_STOCK_THEN',
       ({ day }, decimals) => ({ date: day.date, ending: inDecimals(day.ending, decimals) }));
   }
+  await refuseBlockedSince(rows, kept);
   await refuseReserved({ today, rows, releases });
   if (check)
     await check(written.filter(({ lock }) => !lock).map(({ item, warehouse, batch, before, after, waiting, held, last_counted_at }) => (

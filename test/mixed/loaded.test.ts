@@ -4,8 +4,7 @@ import { countroom } from '../counts/countroom';
 import { day } from '../fixtures/stock-company';
 import { openStockroom } from '../movements/stockroom';
 
-// Not in demo.test.ts, which saves this company: after two months of story in the same process the company takes twice as long to load, and the platform
-// ends a start after 30 seconds.
+// Not in demo.test.ts, which saves this company: after two months of story in the same process the company takes twice as long to load.
 const staff = { object: 'sys_user', externalId: 'email', records: config.demoStaff!.map(({ name, email }) => ({ name, email })) };
 
 describe('The demo company as a development server loads it', () => {
@@ -60,7 +59,7 @@ describe('The demo company as a development server loads it', () => {
 
     await room.stack.kernel.getService<any>('job').trigger('erp_check_reorder_levels');
     const low = (await rowsOf('erp_reorder_level')).filter(({ is_low }) => is_low);
-    // 96 legs and 10 cartons of 4 came in, 30 desks and tables took 4 each: 16 are left, and 64 more reach the target of 80.
+    // 96 legs and 14 cartons of 4 came in, 34 desks and tables took 4 each: 16 are left, and 64 more reach the target of 80.
     // 4 upholstered chairs are there and a hotel waits for 12. A purchase request asks for the 8 that are missing, and 6 more reach the target of 6.
     const found = low.map(({ item, usable_quantity, projected_quantity, suggested_quantity }) => [room.codeOf(item), usable_quantity, projected_quantity, suggested_quantity]);
     expect(found.sort()).toEqual([['CHR-UPH', 4, 0, 6], ['LEG-710', 16, 16, 64]]);
