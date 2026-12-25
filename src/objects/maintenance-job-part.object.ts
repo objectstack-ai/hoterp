@@ -20,7 +20,7 @@ export const MaintenanceJobPart = ObjectSchema.create({
       deleteBehavior: 'cascade',
     },
     ...partFields,
-    // The system copied it from the plan, or from the job that found it (src/maintenance/guards.ts).
+    // The system copied it from the plan, or from the job that found it (src/maintenance/written-by-hand.ts).
     copied: { type: 'boolean', label: 'Copied', readonly: true, hidden: true, defaultValue: false },
     // For people: the number of the movement on which it was asked for. The number is two records away, and a formula reads one. ⛔ It is
     // a text and not a link: the platform would empty a link with the rights of whoever deletes the draft, and refuse a stock clerk, who may not change a job. It is

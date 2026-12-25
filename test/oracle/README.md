@@ -326,7 +326,8 @@ when something is at the supplier, and who may see what outside work costs.
 `story({ …, quality: true })` with `world(today, trade, making, money, true)` adds plans, inspections, holds, decisions and blocked batches,
 with or without the other stages: with `trade` returns to suppliers are returns of a receipt and Finish reserves, with `making` pieces are
 inspected too. `quality` also takes switches: `{ plans: false, rejections: false, holds: false, decisions: false, 'blocked batches':
-false }`. `play` does the steps; `QualityStep` lists them, and `playQuality` says which person does what for each set.
+false }`, and with `'back from a hold': true` returns to suppliers go by rule 213 as it is since 25 December 2026, refusals included. Only
+`quality: true` tells of them without being asked, so that a test of the app from before that rule goes on. `play` does the steps; `QualityStep` lists them, and `playQuality` says which person does what for each set.
 
 ```ts
 expect(brokenInQuality(books)).toEqual([]);               // after every step; the model's own: qualityBooksOf(model)
@@ -337,6 +338,10 @@ expect(takenFromReserved(before, books)).toEqual([]);     // also not after hold
 - **Inspections and holds** are numbered `IN-000001` and `HO-000001` in the order the model makes them. The app's numbers may differ: match
   an inspection by the document and line it came from and its quantity, a hold by its inspection.
 - What decisions make is known as `<hold>-1`, `<hold>-2` and so on, one count for issues, returns and issues of materials together.
+- `propose return` is *Return* on a receipt: `proposeReturn(of, as)` makes the draft `as`, of what its lines have left less what of them waits or
+  is held (rule 213), or none. Post refuses more with rule 204 and names them. For goods of a receipt, *Return to Supplier* offers no more than
+  its line has left; when that is nothing, it and Post of its draft are refused with rule 213, and `broughtBack` names the returns. The books
+  want `of` and `returns` of a return for this.
 - An answer names what a posting made (`inspections`, and `hold` for Finish), and what is in the way or left out: `keptBy` and `ask` of
   a refusal, `keptBy` and `blocked` of *Deliver* and *Issue*, `notSettled` of *Bill*, `reservedBeyond` of *Hold Goods* and *Inspect Goods*.
 - `inStock()` shows `onHand`, `waiting`, `held` and `usable` (*usable here*) by warehouse and batch; `available(item, warehouse).usable` also
