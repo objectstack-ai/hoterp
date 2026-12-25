@@ -515,8 +515,10 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     the form it is filled in when the customer or supplier is chosen, also over what stood there, so that the person sees it
     before saving; it can be changed until the document has lines. A document saved without a currency, by an action, an import or
     the API, takes it in the same way. A currency that comes with a document is kept: nothing replaces it, also not another
-    customer or supplier set by an import or the API. On a document that has lines the currency stays when its customer or
-    supplier is changed, on the form too, as prices stay (rule 30). Copy, Credit and Reverse take the currency of the document
+    customer or supplier set by an import or the API. On a document that has lines the currency stays when its customer or supplier
+    is changed, as prices stay (rule 30). The form shows it so once the platform can fill in a field on a condition; until then it
+    shows the other's currency until the document is saved, and in a new document lines that are typed and not saved yet do not
+    hold the currency: the one of the customer or supplier chosen last is saved, as the form shows it. Copy, Credit and Reverse take the currency of the document
     they start from. A bill for order lines has the currency of its orders (rules 52 and 69).
 
 ## Who may do what

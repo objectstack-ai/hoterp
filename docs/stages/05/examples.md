@@ -1123,3 +1123,13 @@ Then the order is confirmed. A run.
 **Answer.** The first run counts 10: order 5 for T+20, order on T+15, and no message on either line. After Confirm no suggestion and no message.
 
 Rules 254, 255, 261.
+
+### EX-05-111 A request ordered to two places
+
+A submitted request for 10 PIN in MAIN. Two drafts of purchase orders name its line, P1 with 10 into YARD, which is not planned, and P2 with 10 into
+MAIN. A customer needs 25 from MAIN on T+20. A run. In a second case P1 has 4.
+
+**Answer.** For MAIN the request counts for nothing any more, because P1 takes all of it elsewhere, and P2 brings 10: order 15. In the second case the
+request counts 6 and P2 what goes beyond it, 4: order 15 again.
+
+Rule 255.
