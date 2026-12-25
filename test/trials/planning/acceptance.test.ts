@@ -87,7 +87,7 @@ describe('the plan of a company with 10,000 planned items', () => {
     await query(`update erp_sales_order_line set open_quantity = 40, promised_on = current_date + 20 + line_number::int where id in (select id from erp_sales_order_line where open_quantity = 0 order by id desc limit 500)`);
     await query(`update erp_stock_balance set on_hand = on_hand - 15 where warehouse = 'volume-w5' and item in (select 'volume-i' || i * 20 from generate_series(1, 500) i)`);
     await query(`update erp_purchase_order_line set open_quantity = 0 where purchase_order in ('volume-p1', 'volume-p2', 'volume-p3', 'volume-p4', 'volume-p5')`);
-    // 20 seconds are asked for, and they are missed: after each deleted row the platform looks twice for approvals (https://github.com/objectstack-ai/objectstack/issues/45673). This is 20 again on a `next` that does not.
+    // 20 seconds are asked for, and they are missed: after each deleted row the platform looks twice for approvals (https://github.com/objectstack-ai/objectstack/issues/45666). This is 20 again on a `next` that does not.
     await run('after an ordinary day', 45, 1);
 
     // What is missing for a minimum today is missing tomorrow for tomorrow, until somebody accepts it, and all that goes into it moves along. Rows with another day are other rows.

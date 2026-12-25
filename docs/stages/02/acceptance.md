@@ -11,12 +11,13 @@ and [the short round after it](#the-short-round-on-0dd21cdc) found every number 
 ([#331](https://github.com/objectstack-ai/hoterp/issues/331)). Two things are still to come:
 
 1. **Actions refused after 30 seconds, a fault of the platform's version `next`.** When very many requests come in at the same moment, some are
-   refused after 30 seconds, and once in 168 the refused action had been done all the same. The platform's repair is better, and not enough yet. See
+   refused after 30 seconds, and now and then the refused action had been done all the same. The platform's repairs are better, and not enough yet. See
    [When it is very busy](#when-it-is-very-busy).
 2. **The installation in Docker, by the README**, with a short round of the rest, on the platform's official version. No image of `next` is published,
    so it cannot be tried today.
 
-- **Commit:** `e4ec3917325b0737c073f0b2ff5f0cd6f11e9393` for the twelve checks, unless a line names another. The short round is on `0dd21cdc24b0133b5628da2d2d932bb607a084b3`
+- **Commit:** `e4ec3917325b0737c073f0b2ff5f0cd6f11e9393` for the twelve checks, unless a line names another. The short round is on `0dd21cdc24b0133b5628da2d2d932bb607a084b3`,
+  what was tried after it names its own commit
 - **Platform:** ObjectStack `0.0.0-next-20261225025254`
 - **Day:** 2026-12-25
 
@@ -71,12 +72,20 @@ Checks 3, 5, 6 and 12 were done again on new installations, on the same platform
 | Speed | **passed but for two targets** | 500 lines: Confirm 5.7 to 6.9 seconds, a delivery 8.8 to 11.4, a receipt 8.9 to 10.2 of 15. 100 lines: 1.0 to 2.3 of 4. 20 lines: 0.37 to 0.76 of 1. The first Confirm after a start of the server **takes 1.7 to 2.0 seconds** (three starts), every later one less than 1: that was the slow one of check 6. The hourly check of 10,000 reorder levels **takes 4.5 to 5.1 seconds where the design asks for 4**, measured on the last commit of #318, whose files are those of `0dd21cdc`. [Output](acceptance/output/16-short-round-speed.txt), [levels](acceptance/output/06-10000-reorder-levels.txt) |
 | At the end | passed | In the five installations of this round, a million ledger rows among them, stock and orders follow from their documents. [Output](acceptance/output/16-short-round-ledger-and-orders.txt) |
 
+## Two repairs tried after that
+
+| | Result | What was seen |
+|---|---|---|
+| A hundred lines of an order changed in one save ([#319](https://github.com/objectstack-ai/hoterp/pull/319)), on `8206a8eb` beside `0dd21cdc` | passed | On the screen, in *Edit*: every line and the total right, in the eleven orders that were changed; the twelfth was not reached before the script's time was up. The server's part is about a sixth faster on a purchase order, 8.2 seconds instead of 9.7 to 10.9, and the same on a sales order, 8.7. Without the screen a sales order takes 7.6 seconds instead of 9.1 (four values against three, because that script was stopped in its last round). The design has no target for it. [Output](acceptance/output/17-hundred-lines-changed.txt) |
+| Finding the order line of a delivery or receipt ([#279](https://github.com/objectstack-ai/hoterp/issues/279)), on `2a998e4e` | **passed but for one new fault** | A line is found by the number of its order and by the code of its item: on a delivery, a receipt, *For Sales Order Line*, in *Browse all records*, and in *To Deliver*, *To Receive* and *Reserved*; on the three documents also by a part of the number and by the name of the item. A delivery does not offer the lines of reopened, draft, closed and completely delivered orders; of these, a receipt and a purchase order were tried with a reopened one, and do not offer it either. A line of another customer is offered, with its customer, and *Post* refuses it, as the manual says. But **with names of ordinary length the list on a computer shows neither the customer or supplier nor the item**, and on a phone only the customer ([#363](https://github.com/objectstack-ai/hoterp/issues/363), [picture](acceptance/pictures/18-order-lines-without-item.jpg)). [Output](acceptance/output/18-finding-the-order-line.txt) |
+
 ## When it is very busy
 
-**Forty people, one step after another for two minutes, without a pause:** 1,120 steps on ObjectStack 19.0.0, on `next` and on the platform's repaired
+**Forty people, one step after another for two minutes, without a pause:** 1,120 steps on ObjectStack 19.0.0, on `next` and on the platform's first repaired
 commit alike, about 4.3 seconds a step, none longer than 12.6, nothing refused. On all three it came in waves: 14 to 16 times in the two minutes nobody got an answer for 3
-to 10 seconds. So a company that really had forty people pressing without a pause would wait, on `next` as on 19.0.0. The script was stopped after one run of each build;
-the two repeats it names were not made. [Output](acceptance/output/13-very-busy-requests.txt)
+to 10 seconds ([output](acceptance/output/13-very-busy-requests.txt)). **On the platform's second repaired commit, `afdbeac1`, it is better than on 19.0.0:** 1,610 and 1,680 steps,
+about 3 seconds a step, none longer than 11.1, nothing refused, and 5 such waits instead of 14, none longer than 4.6 seconds. 19.0.0 was run again beside it and did 1,120 as before.
+[Output](acceptance/output/19-very-busy-afdbeac1.txt)
 
 **Four scripts with all examples at once**, with about 130 requests open at any moment, is far more than a company of forty people does:
 
@@ -85,17 +94,20 @@ the two repeats it names were not made. [Output](acceptance/output/13-very-busy-
 | 19.0.0 | 4 | 9.1 to 13.2 s | 20 to 29 s | none |
 | `next` | 3 | 15.8 to 19.4 s | 40 to 68 s | 18, 20 and 60 |
 | repaired commit `12bfbe51` | 3 | 13.5 to 18.9 s | 34 to 42 s | 5, 8 and 26 |
+| 19.0.0, beside the next one | 3 | 10.4 to 11.3 s | 23 to 25 s | none |
+| repaired commit `afdbeac1` | 5 | 11.2 to 15.8 s | 32 to 38 s | 4, 30, 26, 23 and 7 |
 
 In one round on `next` the server stood still, half a minute without any answer: every connection to the database was taken, and those who held one waited for a
-second. The repair ends that. It does not yet bring back what 19.0.0 does: it is slower, and still refuses. The platform's developers have the
-numbers. These rounds ran commit `e27f6c35` on `next` and `9d8814e`, the commit it was made from, on 19.0.0. [Requests](acceptance/output/13-very-busy-requests.txt), [what the scripts got back in earlier
+second. The repairs end that. They do not yet bring back what 19.0.0 does: the buttons that write stock or reservations are slower, above all *Confirm* of a sales order with 21.6 seconds
+instead of 13.6, and some are still refused. Saves and reads are faster, 2.9 to 4.0 seconds instead of 5.3 to 5.7. The platform's developers have the
+numbers and look for the cause. These rounds ran commit `e27f6c35` on `next` and `9d8814e`, the commit it was made from, on 19.0.0. [Requests](acceptance/output/13-very-busy-requests.txt), [what the scripts got back in earlier
 rounds](acceptance/output/13-very-busy.txt), [scripts](acceptance/scripts/overload/)
 
 **What a refused action leaves.** The 132 refused documents of six rounds were looked up in the database one by one, and all 168 refusals on `next` were compared with the audit log. They were as before the button was pressed, or somebody had pressed again
 and it had gone through, **with one exception in 168 on `next`**: a stock movement (`SM-000722`, a receipt of goods) was posted, and the person was told that it was not
 ([objectstack#45508](https://github.com/objectstack-ai/objectstack/issues/45508)). The 30 seconds had run out in the
-moment in which it was written. Pressing again is refused, so nothing is posted twice; but the answer was false. On the repaired commit this did not happen in 39 refusals.
-[Every document](acceptance/output/13-refused-documents.txt)
+moment in which it was written. Pressing again is refused, so nothing is posted twice; but the answer was false. On `12bfbe51` this did not happen in 39 refusals, on `afdbeac1` twice in 90, with
+a receipt and a delivery; the platform's repair of it is not in that commit. One of the 90 is listed as *not in this database*: its draft was deleted by the script after the refusal, which a posted delivery does not allow. [Every document](acceptance/output/13-refused-documents.txt), [those of `afdbeac1`](acceptance/output/19-very-busy-afdbeac1.txt)
 
 One button by itself is faster on `next` than on 19.0.0: posting a delivery 0.34 seconds instead of 0.41. [Output](acceptance/output/13-one-by-one.txt)
 
@@ -106,8 +118,7 @@ One button by itself is faster on `next` than on 19.0.0: posting a delivery 0.34
 | [objectstack#45454](https://github.com/objectstack-ai/objectstack/issues/45454) | Actions refused after 30 seconds when it is very busy, see above | **yes** |
 | [objectstack#45508](https://github.com/objectstack-ai/objectstack/issues/45508) | Told that it was refused, although it is posted, when the 30 seconds run out in the moment of writing | with #45454 |
 | [#331](https://github.com/objectstack-ai/hoterp/issues/331) | Two speed targets just missed: the hourly check of 10,000 reorder levels, and the first Confirm after a start | no |
-| [#319](https://github.com/objectstack-ai/hoterp/pull/319) | Changing a hundred lines of an order in one save is slow. The repair is on its way; it is tried when it is there | no |
-| [#279](https://github.com/objectstack-ai/hoterp/issues/279) | A new delivery by hand offers the order lines of every customer, and typing an order number finds nothing. *Deliver* on the order does not need it | no |
+| [#363](https://github.com/objectstack-ai/hoterp/issues/363) | The list of order lines on a delivery, a receipt or a purchase order does not show the item when the names have an ordinary length, so the lines of one order look alike. The saved draft shows it | no |
 | [#261](https://github.com/objectstack-ai/hoterp/issues/261) | In the demo company, purchase requests have no owner and their writers do not see them. Requests are part 2B | no |
 | [#326](https://github.com/objectstack-ai/hoterp/issues/326) | A field that a customer adds to an order is asked for in *New* and never shown on the page of the order | no |
 | [#310](https://github.com/objectstack-ai/hoterp/issues/310) | A refusal names a unit by its code, `H87`, where the screen says *piece* | no |

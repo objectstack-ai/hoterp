@@ -31,10 +31,16 @@ export interface Shop extends Omit<Stage, 'room'> {
   /** Of Ann, Ben and Cid, in a story with reports. */
   people: Record<string, string>;
 }
-interface Did { ok: boolean; again?: string; answer?: Answer }
+export interface Did { ok: boolean; again?: string; answer?: Answer }
+/** A story with what is missing and low: test/making/missing/story-acts.ts. */
+export interface MakesMissing {
+  acts: { [Does in MakingStep['do']]?: (step: Extract<MakingStep, { do: Does }>, stage: Stage) => Promise<Did> };
+  /** After every step, what the app has made and said is that of the second calculation. */
+  same: (step: AnyStep, stage: Stage, did: Did, expected: ReturnType<typeof play>, model: Model) => Promise<void>;
+}
 type MakingAct<Does extends MakingStep['do']> = (step: Extract<MakingStep, { do: Does }>, shop: Shop) => Promise<Did>;
 
-const BY: Record<MakingStep['by'], Role> = { production: 'production', 'shop floor': 'shopFloor', 'fetches materials': 'fetchesMaterials', clerk: 'clerk', manager: 'manager' };
+export const BY: Record<MakingStep['by'], Role> = { production: 'production', 'shop floor': 'shopFloor', 'fetches materials': 'fetchesMaterials', clerk: 'clerk', manager: 'manager' };
 const dateOf = (value: unknown) => (value == null ? null : String(value).slice(0, 10));
 const number = (value: unknown) => (value == null ? null : Number(value));
 const said = (answer: Answer): Did => ({ ok: answer.ok, again: answer.data?.count_again, answer });
@@ -287,6 +293,7 @@ export const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, 
   const issueName = nameOf([...documents].map(([name, { id }]) => [name, id]));
   for (const row of await room.rows('erp_work_order'))
     inApp[orderName.get(row.id) ?? row.id] = {
+      product: room.codeOf(row.product), quantity: Number(row.quantity), from: room.codeOf(row.material_warehouse), to: room.codeOf(row.product_warehouse), due: dateOf(row.due_on), start: dateOf(row.start_on), bill: room.codeOf(row.bill),
       status: row.status, reserve: row.reserve_stock.replace('_', ' '), for: row.sales_order_line ?? row.work_order_material ?? null, made: Number(row.made_quantity ?? 0), open: Number(row.open_quantity ?? 0),
       materials: materials(row.id).map((line) => ({
         line: line.line_number, item: room.codeOf(line.item), warehouse: room.codeOf(line.warehouse), how: line.how_taken.replace('_', ' '), released: Boolean(line.released),
@@ -304,9 +311,10 @@ export const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, 
       })),
     };
   for (const id of making.orders()) {
-    const { status, reserve, for: link, made, open, materials } = making.order(id);
+    const { product, quantity, from, to, due, start, bill, status, reserve, for: link, made, open, materials } = making.order(id);
     const { sales_order_line, work_order_material } = await linksTo(stage, link);
     inModel[id] = {
+      product, quantity: Math.max(0, Number(quantity)), from: from ?? null, to, due: due ?? null, start: start ?? null, bill: bill ?? null,
       status, reserve, for: sales_order_line ?? work_order_material, made: Number(made), open: Number(open),
       materials: materials.map((line) => ({
         line: line.line, item: line.item, warehouse: line.warehouse, how: line.how, released: line.released,
@@ -333,8 +341,8 @@ export const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, 
  */
 export const tellMakingStories = (
   title: string,
-  { seeds, length, kinds = {}, making, trade, acts = {}, blocking = false, meanwhile }: {
-    seeds: number[]; length: number; kinds?: Partial<Record<Kind, boolean>>; making: MakingKind[]; trade?: Trade; acts?: Acts;
+  { seeds, length, kinds = {}, making, trade, acts = {}, makeMissing, blocking = false, meanwhile }: {
+    seeds: number[]; length: number; kinds?: Partial<Record<Kind, boolean>>; making: MakingKind[]; trade?: Trade; acts?: Acts; makeMissing?: MakesMissing;
     /** Batches are blocked and unblocked between the steps (test/quality/blocking.ts). */
     blocking?: boolean;
     meanwhile?: Meanwhile;
@@ -344,7 +352,7 @@ export const tellMakingStories = (
   const places = world(today, trade !== undefined, true);
   const unitOf = (name: string) => `STORY_${name.toUpperCase()}`;
   const stock: Acts = {
-    ...ACTS, ...countingActs, 'fill batches': fillBatches, reverse, ...acts,
+    ...ACTS, ...countingActs, 'fill batches': fillBatches, reverse, ...acts, ...(makeMissing?.acts as Acts),
     'share out': async () => {
       await shareOut(room.stack.kernel);
       return { ok: true };
@@ -433,7 +441,9 @@ export const tellMakingStories = (
     };
     const switches = Object.fromEntries(MAKING_KINDS.map((kind) => [kind, making.includes(kind)]));
     const posted: Record<string, number> = {};
-    const steps = story({ seed, today, length, kinds, making: switches, workOrderReservations: true, trade: trade?.switches ?? false }) as AnyStep[];
+    const steps = story({
+      seed, today, length, kinds, making: switches, workOrderReservations: true, makeMissing: makeMissing !== undefined, trade: trade?.switches ?? false, requests: trade?.requests ?? false,
+    }) as AnyStep[];
     const between = blocking ? blockingBetween({ seed, steps, places, today, workOrderReservations: true }) : undefined;
     for (const [i, step] of steps.entries()) {
       const first = between?.before.get(i);
@@ -460,6 +470,7 @@ export const tellMakingStories = (
         expect(again, name).toEqual(named);
         try {
           await nameDrafts(step, shop, did, expected, model);
+          await makeMissing?.same(step, stage, did, expected, model);
           if (did.ok && (trade || step.do in MAKING_ACTS || (step.do as string) === 'share out')) await expectSameWork(shop, stage, model);
           if (did.ok) await trade?.same(stage, model);
         } catch (error) {
@@ -474,7 +485,7 @@ export const tellMakingStories = (
     await room.workAddsUp();
     if (process.env.STORIES) console.log(seed, posted);
     // The seeds that always run were chosen for their many issues and reports. Another one may tell mostly of other things.
-    const work = ['post material issue', 'post report', 'report work'].reduce((sum, what) => sum + (posted[what] ?? 0), 0);
+    const work = ['post material issue', 'post report', 'report work', ...Object.keys(makeMissing?.acts ?? {})].reduce((sum, what) => sum + (posted[what] ?? 0), 0);
     if (seeds.includes(seed)) expect(work, JSON.stringify(posted)).toBeGreaterThan(5);
   }, 600_000);
 });

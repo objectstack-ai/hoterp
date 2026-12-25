@@ -249,6 +249,9 @@ export interface BillingSide {
   billedFrom: (goods: Goods, date: Day) => Day | undefined;
   /** Whether a bill names the line. */
   names: (goods: Goods) => boolean;
+  /** Rule 53: refuses a tax rate that is inactive. */
+  checkTaxRate: (code: string | null | undefined) => void;
+  isTaxRateActive: (code: string) => boolean;
   /** Rule 85: refuses to confirm a sales order. */
   checkCredit: (order: string) => void;
   /** After every Confirm, when nothing refuses it any more. */
@@ -411,7 +414,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   };
   /** And `bills.ts` here. */
   const billing: BillingSide = {
-    installed: false, billed: () => 0n, toCredit: () => 0n, moreToCredit: () => undefined, billedFrom: () => undefined, names: () => false, checkCredit: () => {}, confirmed: () => {}, onHold: () => false, totalWithTax: () => 0n,
+    installed: false, billed: () => 0n, toCredit: () => 0n, moreToCredit: () => undefined, billedFrom: () => undefined, names: () => false, checkTaxRate: () => {}, isTaxRateActive: () => true, checkCredit: () => {}, confirmed: () => {}, onHold: () => false, totalWithTax: () => 0n,
   };
   const accountsClosings: Day[] = [];
   const accountsClosedThrough = () => accountsClosings.at(-1) ?? '';
@@ -762,9 +765,10 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     if (original.status === 'draft') refuse(18, `${id} is not posted`);
     if (original.status === 'reversed') refuse(8, `${id} is already reversed`);
     if (original.status === 'reversal') refuse(18, `${id} is itself a reversal`);
-    if (original.lines.some(({ line }) => billing.billed({ movement: id, line }) > 0n)) refuse(59, `${id} is billed: reverse the bill first`);
     // Rule 52 holds a sale to its bills by the day, also to one that has been reversed since. A supplier may bill ahead (rule 70).
-    const billedOn = original.reason === 'sale' ? original.lines.flatMap(({ line }) => billing.billedFrom({ movement: id, line }, date) ?? []).sort()[0] : undefined;
+    const isSale = original.reason === 'sale';
+    if (isSale && original.lines.some(({ line }) => billing.billed({ movement: id, line }) > 0n)) refuse(59, `${id} is billed: reverse the bill first`);
+    const billedOn = isSale ? original.lines.flatMap(({ line }) => billing.billedFrom({ movement: id, line }, date) ?? []).sort()[0] : undefined;
     if (billedOn !== undefined) refuse(59, `${id} was billed on ${billedOn}: it is reversed from the day on which the bill was`, { day: billedOn });
     const changes = mirror(id, original.date, date);
     const step = quality.reversing(id);
@@ -1016,6 +1020,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       if (percent === null || percent % 1000n !== 0n || percent < 0n || percent > 100n * 10n ** BigInt(PLACES)) {
         refuse(35, `Not a percentage from 0 to 100 with at most 2 decimals: ${item.mayExceed}`);
       }
+      billing.checkTaxRate(item.taxRate);
       items.set(item.code, { ...item, units: before?.units ?? new Map() });
       const highest = highestExceed.get(item.code) ?? 0n;
       highestExceed.set(item.code, percent! > highest ? percent! : highest);
@@ -1195,7 +1200,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     calls,
     /** For `trade.ts`, `bills.ts`, `money.ts`, `making.ts` and `quality.ts`. */
     inside: {
-      now, dayOf, answer, allow, known, limitDecimals, stepOf, itemOf, warehouseOf, batches, levels, movements, counts, ledger, orders, billing, costs, making, planning, outside,
+      now, dayOf, answer, allow, known, limitDecimals, stepOf, items, itemOf, warehouseOf, batches, levels, movements, counts, ledger, orders, billing, costs, making, planning, outside,
       quality, undo, told, canLeave, accountsClosedThrough, checkDate, checkLineCount, checkWarehouse, checkBatchOn, checkUnits, convert, baseOf, write, mirror, markLate,
       markTakenBack, numbered, keepHolds, fillIn, isGood, usable, usableHere, blockedIn, isKeptBack, expected, project, lookAt, parentGroups, warehouseCodes: () => [...warehouses.keys()], keptBy, post,
     },
