@@ -2,7 +2,7 @@ import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { forMaterial, namesOneOfThem } from './making.js';
 import { billedBy } from './money.js';
-import { pricedLineValidations, orderLineGroups, orderLinesToPick, orderQuantities, orderedItem, partyOfLine, priceOfLine, taxRateOfLine } from './order-lines.js';
+import { lastConfirmedOnLine, pricedLineValidations, orderLineGroups, orderLinesToPick, orderQuantities, orderedItem, partyOfLine, priceOfLine, taxRateOfLine } from './order-lines.js';
 
 export const PurchaseOrderLine = ObjectSchema.create({
   name: 'erp_purchase_order_line',
@@ -43,6 +43,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
     },
     ...priceOfLine('purchase_order', 'Received', 'erp_see_costs'),
     ...taxRateOfLine('erp_see_costs'),
+    ...lastConfirmedOnLine('erp_see_costs'),
     expected_on: { type: 'date', label: 'Expected On', inlineHelpText: 'When the supplier says it comes.' },
     // Rule 46: what it orders counts for that line.
     purchase_request_line: {

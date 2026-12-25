@@ -6,6 +6,8 @@ import { fromWhole, whole } from '../quantities.js';
  *
  * Both stand on the line, because a list compares no two columns. So whatever writes one of the quantities that they come from writes them too: posting and reversing goods, and Confirm, Reopen, Close
  * and Cancel, because *open* follows those.
+ *
+ * `lastConfirmed` answers the same as the text `LAST_CONFIRMED` of src/money/to-bill.ts, which the hook of a bill's line still needs. test/shared-code.test.ts holds the two together.
  */
 
 /** For the line of an order, as it will be. */
@@ -26,4 +28,18 @@ export const plainToBill = (line: Omit<Row, 'id'>, movement: Omit<Row, 'id'>) =>
   const supplier = (movement.reason === 'purchase' && movement.supplier) || null;
   const left = whole(line.base_quantity ?? 0) - whole(line.billed_quantity ?? 0);
   return { customer, supplier, to_bill_quantity: movement.status === 'posted' && (customer || supplier) ? fromWhole(Math.max(0, left)) : 0 };
+};
+
+/**
+ * The line of an order as it was last confirmed, for whatever makes, checks or credits a bill: with that quantity, unit, price, discount and tax rate, and with `holds`, the base units in one of
+ * that unit. Another price or unit that was entered since counts from the next Confirm on, and never if the order is closed without one.
+ *
+ * A line that was confirmed before HotERP had bills has nothing kept. It is as it says, and `holds` is null when it got another unit since.
+ *
+ * ⛔ Not in a function that moves goods: who may not see prices is not even shown a button whose code names one.
+ */
+export const lastConfirmed = <Line extends Row>(line: Line): Line & { holds: number | null } => {
+  const kept = line.confirmed_quantity != null;
+  const as = kept ? { ...line, unit_changed: false, ...Object.fromEntries(['quantity', 'unit', 'price', 'discount', 'tax_rate'].map((field) => [field, line['confirmed_' + field] ?? null])) } : line;
+  return { ...as, holds: !as.unit || as.unit === as.base_unit ? 1 : as.unit_changed ? null : Number(as.base_units_per_unit) };
 };
