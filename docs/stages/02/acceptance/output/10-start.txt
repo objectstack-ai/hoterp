@@ -1,0 +1,11 @@
+A new, empty installation, from the start of the server until it answers (the program in fresh-*.sh waits for /api/v1/health):
+cr_a on 8133 answers after 20 s, en_US.utf8
+cr_b on 8133 answers after 16 s, en_US.utf8
+cr_c on 8133 answers after 19 s, en_US.utf8
+r_m1 on 8130 answers after 19 s, en_US.utf8
+r_m2 on 8130 answers after 19 s, en_US.utf8
+r_m3 on 8130 answers after 16 s, en_US.utf8
+r_m5 on 8130 answers after 18 s, en_US.utf8
+r_m6 on 8130 answers after 22 s, en_US.utf8
+p1 on 8134 answers after 15 s, en_US.utf8
+ag on 8136 answers after 18 s, en_US.utf8

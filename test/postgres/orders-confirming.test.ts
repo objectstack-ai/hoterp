@@ -1,3 +1,4 @@
+import { Client } from 'pg';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { User } from '../kit/app';
 import { allAtOnce, outcomes } from '../kit/concurrency';
@@ -8,10 +9,12 @@ import { runOrderroom } from '../orders/orderroom';
 describe('Confirming and reserving with several people at once', () => {
   let room: Awaited<ReturnType<typeof runOrderroom>> & ReturnType<typeof confirming>;
   let sellers: User[];
+  let buyers: User[];
   beforeAll(async () => {
     const orders = await runOrderroom();
     room = { ...orders, ...confirming(orders) };
     sellers = await room.app.users(40, 'erp_sales');
+    buyers = await room.app.users(3, 'erp_purchasing');
   });
   afterAll(() => room?.close());
   afterEach(() => room.ordersAddUp());
@@ -28,6 +31,23 @@ describe('Confirming and reserving with several people at once', () => {
     Promise.all(Array.from({ length: count }, (_, i) => room.draftOrder('sales', { with: i % 2 ? 'SOUTH' : 'NORTH', lines: lines(i) }, sellers[i % sellers.length])));
   const reservedOf = async (item: string) =>
     (await room.rows('erp_sales_order_line', { item: room.idOf(item) })).map(({ reserved_quantity }) => Number(reserved_quantity)).sort((a, b) => b - a);
+
+  /** Runs `story` while someone else holds a row, and lets go of it after the story, which can wait until so many sessions wait for a lock. What it starts and does not await goes on. */
+  const whileHeld = async <T>(table: string, id: string, story: (waiting: (sessions: number) => Promise<void>) => Promise<T>) => {
+    const waiting = async (sessions: number) =>
+      expect.poll(async () => (await room.app.database.query("select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'")).length, { timeout: 10_000 }).toBe(sessions);
+    const holder = new Client({ connectionString: room.app.database.url });
+    await holder.connect();
+    try {
+      await holder.query('begin');
+      await holder.query(`select 1 from ${table} where id = $1 for update`, [id]);
+      const told = await story(waiting);
+      await holder.query('commit');
+      return told;
+    } finally {
+      await holder.end();
+    }
+  };
 
   it('EX-02-13 forty orders at once', async () => {
     for (let round = 0; round < 3; round++) {
@@ -72,6 +92,28 @@ describe('Confirming and reserving with several people at once', () => {
       const quantity = changed.ok ? 5 : 3;
       expect(await room.line('sales', order.lines[0])).toMatchObject({ ordered: quantity, open: quantity, reserved: quantity });
     }
+  });
+
+  // The form was opened before the other two, and nothing was changed in it. Its write comes last, so it would put the old party back on a confirmed order.
+  it.each([
+    { side: 'sales', people: () => sellers, party: 'customer', was: 'NORTH', becomes: 'SOUTH', others: { delivery_address: 'Dock 1' } },
+    { side: 'purchase', people: () => buyers, party: 'supplier', was: 'MILL', becomes: 'PAINTCO', others: {} },
+  ] as const)('a form saved as it was opened is refused when somebody changed the $party and somebody else confirmed: $side', async ({ side, people, party, was, becomes, others }) => {
+    const [saves, changes, confirms] = people();
+    const order = await room.draftOrder(side, { with: was, ...others, note: 'first', lines: [{ item: 'DESK', quantity: 3 }] }, saves);
+    const path = `/data/erp_${side}_order/${order.id}`;
+    const answers = await whileHeld(`erp_${side}_order`, order.id, async (waiting) => {
+      const begun = [changes.call('PATCH', path, { [party]: room.idOf(becomes), note: 'second' })];
+      await waiting(1);
+      begun.push(room.act(side, 'confirm', order, {}, confirms));
+      await waiting(2);
+      begun.push(saves.call('PATCH', path, { [party]: room.idOf(was), ...others, note: 'first' }));
+      await waiting(3);
+      return begun;
+    });
+    expect(await Promise.all(answers)).toMatchObject([{ ok: true }, { ok: true }, { ok: false, status: 409, message: expect.stringContaining(`${order.number} has just been confirmed`) }]);
+    expect((await room.rows(`erp_${side}_order`, { id: order.id }))[0]).toMatchObject({ status: 'confirmed', [party]: room.idOf(becomes), note: 'second' });
+    expect(await room.rows(`erp_${side}_order_line`, { id: order.lines[0] })).toMatchObject([{ [party]: room.idOf(becomes) }]);
   });
 
   it('a sales order line is deleted while a purchase order that names it on many lines is confirmed', async () => {

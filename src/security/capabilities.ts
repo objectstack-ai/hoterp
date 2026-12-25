@@ -150,6 +150,25 @@ export const WorkOnMaintenance = defineCapability({
 export const ManageMaintenance = defineCapability({
   name: 'erp_manage_maintenance',
   label: 'Manage maintenance jobs',
-  description: 'Cancel a maintenance job of a plan, and reopen a job.',
+  description: 'Cancel a maintenance job of a plan, reopen a job, correct its reading, replace the meter of a machine, and copy a plan to other machines.',
+  scope: 'org',
+});
+// Quality (docs/stages/06-quality/design.md).
+export const InspectGoods = defineCapability({
+  name: 'erp_inspect_goods',
+  label: 'Inspect goods',
+  description: 'Ask for an inspection of goods in stock, and start, split, accept and finish inspections.',
+  scope: 'org',
+});
+export const HoldGoods = defineCapability({
+  name: 'erp_hold_goods',
+  label: 'Hold goods',
+  description: 'Put goods aside that are not OK, so that nobody uses them.',
+  scope: 'org',
+});
+export const DecideOnHeldGoods = defineCapability({
+  name: 'erp_decide_on_held_goods',
+  label: 'Decide on held goods',
+  description: 'Use, scrap or send back held goods or have them inspected again, choose another plan for an inspection, and block batches.',
   scope: 'org',
 });

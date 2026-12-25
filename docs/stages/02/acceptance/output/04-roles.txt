@@ -1,0 +1,119 @@
+== objects
+  ok   Employee: purchase_order "nothing"
+  ok   Sales: purchase_order "r"
+  ok   Purchasing: purchase_order "rcudo"
+  ok   Stock Clerk: purchase_order "r"
+  ok   Stock Manager: purchase_order "r"
+  ok   Master Data Keeper: purchase_order "nothing"
+  ok   HotERP Administrator: purchase_order "rcudo"
+  ok   Employee: purchase_receipt "nothing"
+  ok   Sales: purchase_receipt "r"
+  ok   Purchasing: purchase_receipt "rcuo"
+  ok   Stock Clerk: purchase_receipt "rcuo"
+  ok   Stock Manager: purchase_receipt "rcudo"
+  ok   Master Data Keeper: purchase_receipt "nothing"
+  ok   HotERP Administrator: purchase_receipt "rcudo"
+  ok   Employee: sales_order "nothing"
+  ok   Sales: sales_order "rcudo"
+  ok   Purchasing: sales_order "r"
+  ok   Stock Clerk: sales_order "r"
+  ok   Stock Manager: sales_order "r"
+  ok   Master Data Keeper: sales_order "nothing"
+  ok   HotERP Administrator: sales_order "rcudo"
+  ok   Employee: delivery "nothing"
+  ok   Sales: delivery "rcuo"
+  ok   Purchasing: delivery "r"
+  ok   Stock Clerk: delivery "rcuo"
+  ok   Stock Manager: delivery "rcudo"
+  ok   Master Data Keeper: delivery "nothing"
+  ok   HotERP Administrator: delivery "rcudo"
+  ok   Employee: supplier_item "nothing"
+  ok   Sales: supplier_item "nothing"
+  ok   Purchasing: supplier_item "rcudo"
+  ok   Stock Clerk: supplier_item "nothing"
+  ok   Stock Manager: supplier_item "r"
+  ok   Master Data Keeper: supplier_item "r"
+  ok   HotERP Administrator: supplier_item "rcudo"
+  ok   Employee: sales_price "nothing"
+  ok   Sales: sales_price "r"
+  ok   Purchasing: sales_price "nothing"
+  ok   Stock Clerk: sales_price "nothing"
+  ok   Stock Manager: sales_price "nothing"
+  ok   Master Data Keeper: sales_price "rcudo"
+  ok   HotERP Administrator: sales_price "rcudo"
+  ok   Employee: customer "nothing"
+  ok   Sales: customer "r"
+  ok   Purchasing: customer "r"
+  ok   Stock Clerk: customer "r"
+  ok   Stock Manager: customer "r"
+  ok   Master Data Keeper: customer "rcudo"
+  ok   HotERP Administrator: customer "rcudo"
+  ok   Employee: supplier "nothing"
+  ok   Sales: supplier "r"
+  ok   Purchasing: supplier "r"
+  ok   Stock Clerk: supplier "r"
+  ok   Stock Manager: supplier "r"
+  ok   Master Data Keeper: supplier "rcudo"
+  ok   HotERP Administrator: supplier "rcudo"
+  ok   Employee: customer_address "nothing"
+  ok   Sales: customer_address "rcu"
+  ok   Purchasing: customer_address "r"
+  ok   Stock Clerk: customer_address "r"
+  ok   Stock Manager: customer_address "r"
+  ok   Master Data Keeper: customer_address "rcudo"
+  ok   HotERP Administrator: customer_address "rcudo"
+== buttons
+  ok   erp_sales_order erp_confirm_sales_order [["adm","sales"],[]]
+  ok   erp_sales_order erp_reopen_sales_order [["adm","sales"],[]]
+  ok   erp_sales_order erp_close_sales_order [["adm","sales"],[]]
+  ok   erp_sales_order erp_cancel_sales_order [["adm","sales"],[]]
+  ok   erp_sales_order erp_copy_sales_order [["adm","sales"],[]]
+  ok   erp_sales_order erp_reserve_stock [["adm","man","sales"],[]]
+  ok   erp_sales_order erp_release_stock [["adm","man","sales"],[]]
+  ok   erp_sales_order erp_deliver [["adm","clerk","man","sales"],[]]
+  ok   erp_purchase_order erp_confirm_purchase_order [["adm","buy"],[]]
+  ok   erp_purchase_order erp_reopen_purchase_order [["adm","buy"],[]]
+  ok   erp_purchase_order erp_close_purchase_order [["adm","buy"],[]]
+  ok   erp_purchase_order erp_cancel_purchase_order [["adm","buy"],[]]
+  ok   erp_purchase_order erp_copy_purchase_order [["adm","buy"],[]]
+  ok   erp_purchase_order erp_receive [["adm","buy","clerk","man"],[]]
+  ok   erp_delivery erp_post_delivery [["adm","clerk","man"],[]]
+  ok   erp_delivery erp_reverse_delivery [["adm","man"],[]]
+  ok   erp_delivery erp_return_delivery [["adm","clerk","man","sales"],[]]
+  ok   erp_purchase_receipt erp_post_receipt [["adm","clerk","man"],[]]
+  ok   erp_purchase_receipt erp_reverse_receipt [["adm","man"],[]]
+  ok   erp_purchase_receipt erp_return_receipt [["adm","buy","clerk","man"],[]]
+  ok   erp_item erp_stock_by_warehouse [["adm","buy","clerk","man","sales"],[]]
+  ok   erp_item erp_item_reserved_beyond_stock [["adm","buy","clerk","man","sales"],[]]
+  ok   Sales posts a delivery of services only "yes"
+  ok   erp_sales_order_line erp_change_sales_dates (ticked) ["adm","sales"]
+  ok   erp_sales_order_line erp_deliver_lines (ticked) ["adm","clerk","man","sales"]
+  ok   erp_sales_order_line erp_release_lines (ticked) ["adm","man","sales"]
+  ok   erp_purchase_order_line erp_change_purchase_dates (ticked) ["adm","buy"]
+  ok   erp_purchase_order_line erp_receive_lines (ticked) ["adm","buy","clerk","man"]
+  ok   erp_reorder_level erp_order_low_stock (ticked) ["adm","buy"]
+  ok   Reserved beyond Stock over the list ["adm","buy","clerk","man","sales"]
+== written by the app only
+  ok   sales on sales_order_line: 10 fields true
+  ok   sales on sales_order: 6 fields true
+  ok   sales on purchase_order_line: 6 fields true
+  ok   sales on purchase_order: 3 fields true
+  ok   buy on sales_order_line: 10 fields true
+  ok   buy on sales_order: 6 fields true
+  ok   buy on purchase_order_line: 6 fields true
+  ok   buy on purchase_order: 3 fields true
+  ok   adm on sales_order_line: 10 fields true
+  ok   adm on sales_order: 6 fields true
+  ok   adm on purchase_order_line: 6 fields true
+  ok   adm on purchase_order: 3 fields true
+  ok   owner on sales_order_line: 10 fields true
+  ok   owner on sales_order: 6 fields true
+  ok   owner on purchase_order_line: 6 fields true
+  ok   owner on purchase_order: 3 fields true
+  ok   clerk on sales_order_line: 10 fields true
+  ok   clerk on sales_order: 6 fields true
+  ok   clerk on purchase_order_line: 6 fields true
+  ok   clerk on purchase_order: 3 fields true
+  ok   a new order with a status of its own ["draft","nothing",0,0]
+  ok   a new line that says it holds stock [0,0]
+0 differences

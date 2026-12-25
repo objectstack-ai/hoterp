@@ -16,10 +16,25 @@ const draftsWith = (relationshipField: string, title: { en: string; 'zh-Hans': s
     title,
   },
 });
+/** Rule 217 of docs/stages/06-quality/design.md: goods that wait or are held are counted with the rest, and often stand somewhere else. Pieces that an operation still has are in no stock. */
+const setAside = (objectName: string, status: string[], columns: string[], title: { en: string; 'zh-Hans': string }) => ({
+  type: 'record:related_list' as const,
+  visibleWhen: "record.status == 'draft'",
+  properties: {
+    objectName,
+    relationshipField: 'warehouse',
+    relationshipValueField: 'warehouse',
+    filter: [{ field: 'status', operator: 'in' as const, value: status }, { field: 'operation', operator: 'is_null' as const }],
+    columns, // a phone shows the first four
+    sort: [{ field: columns[0], order: 'asc' as const }],
+    limit: 10,
+    title,
+  },
+});
 
 /**
  * The page of a count. Rule 22 takes an ordinary movement as having happened when it was posted, so what already left or came in on
- * paper is posted before the counting: the page lists the warehouse's draft movements above the count.
+ * paper is posted before the counting: the page lists the warehouse's draft movements above the count, and then what waits for inspection or is held there.
  *
  * While the count is a draft, who counts types the quantities into a grid on the page and saves every few lines. Who may post it finds Post
  * and Work Out Differences on the page, and they must not stand beside quantities that are not saved. They read the lines, with what the
@@ -41,8 +56,8 @@ export const CountPage = definePage({
           severity: 'info',
           title: { en: 'Post the drafts of this warehouse first', 'zh-Hans': '请先过账该仓库的草稿' },
           body: {
-            en: 'Goods that have already come in or gone out must be posted before you count. Otherwise the count takes them for a difference.',
-            'zh-Hans': '已经入库或出库的货物，要先过账再盘点，否则盘点会把它们算成差异。',
+            en: 'Goods that have already come in or gone out must be posted before you count. Otherwise the count takes them for a difference. Count goods that wait for inspection or are held as well. Do not count pieces that an operation still has.',
+            'zh-Hans': '已经入库或出库的货物，要先过账再盘点，否则盘点会把它们算成差异。待检和已扣留的货物也要盘点，还在工序上的在制品不要盘点。',
           },
           dismissible: true,
         },
@@ -50,6 +65,8 @@ export const CountPage = definePage({
       // A phone cuts these titles off after some seven letters, so they differ from the first one on.
       draftsWith('from_warehouse', { en: 'Outgoing Drafts', 'zh-Hans': '出库草稿' }),
       draftsWith('to_warehouse', { en: 'Incoming Drafts', 'zh-Hans': '入库草稿' }),
+      setAside('erp_inspection', ['open', 'in_progress'], ['inspection_number', 'item', 'quantity', 'where_they_stand', 'batch', 'status'], { en: 'Waiting for Inspection', 'zh-Hans': '待检的货物' }),
+      setAside('erp_hold', ['open'], ['hold_number', 'item', 'left_quantity', 'where_they_stand', 'batch', 'what_is_wrong'], { en: 'Held Goods', 'zh-Hans': '已扣留的货物' }),
     ],
     details: [
       { type: 'record:details', properties: { sections: [{ group: 'count' }] } },

@@ -1,0 +1,13 @@
+pages 11 erp_orders_confirming erp_orders_delivering erp_orders_goods erp_orders_import erp_orders_prices erp_orders_printing erp_orders_requests erp_orders_reserving erp_orders_returns erp_orders_running_low erp_orders_screens
+  erp_orders_confirming: 40 names, not found: Add line | Everything else. | Customer or supplier, and currency. | Item and warehouse of a line that was confirmed. | Deleting a line that a delivery or receipt names.
+  erp_orders_delivering: 18 names, not found: DESK @ SHOP
+  erp_orders_goods: 54 names, not found: Add line | On a receipt | Create new | count goods again | May Exceed Order By | What goes back to stock is free. | A reversed receipt
+  erp_orders_import: 45 names, not found: Bring only what is still open. | Confirm the orders before you post the opening stock. | Importing again changes, and does not double: | Importing the file twice adds the orders twice. | Import / Export › Export as CSV | Validate data | , by the earliest | Download failed rows | Customer: No matching record for "…" | Order: No matching record for "…" | Rows … of this import have the same match key | Quantity: "1,05" is not a valid number | … is not a valid date | Currency must be a valid ISO 4217 currency code
+  erp_orders_prices: 42 names, not found: A price on a line stays | On an order that you reopened | An address that an order names cannot be deleted. | A price for everybody is the exception. | This Customer Address is still referenced by …
+  erp_orders_printing: 34 names, not found: 2 / 5 | Your company, street, postcode and city | View in App Studio | Letter paper: | Printed letterhead: | Publish all | Overrides HotERP | Restore package original
+  erp_orders_requests: 41 names, not found: New Purchase Request
+  erp_orders_reserving: 17 names, not found: Goods bought for an order | The keeper of the warehouse is told.
+  erp_orders_returns: 34 names, not found: A replacement for some lines only. | Goods bought for a sales order. | Several returns | An item that is inactive | Goods without an order in HotERP | When the replacement has gone out already | When others have reserved what came back
+  erp_orders_running_low: 23 names, not found: what is still to come from suppliers | what is requested and not ordered yet | Only confirmed orders count. | A closed or cancelled order no longer counts. | A request counts from Submit on | Each warehouse counts for itself. | (+5)
+  erp_orders_screens: 28 names, not found: To deliver what is there today: | Projected below zero | , press
+376 names, 60 not found as they stand

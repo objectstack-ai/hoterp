@@ -1,8 +1,9 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { WhatIsInIt, WhereDidItGo } from '../../../actions/index.js';
+import { BlockBatch, UnblockBatch, WhatIsInIt, WhereDidItGo } from '../../../actions/index.js';
 import { refusalsOf } from '../refusals.js';
 
 const orders = { level: '级别', order: '工单', item: '物料', batch: '批次', used: '用量', made: '产量' };
+const blocked = { item: '物料', batch: '批次', since: '冻结日期', why: '原因' };
 const moved = (party: string) => ({ date: '日期', party, item: '物料', batch: '批次', quantity: '数量', document: '单据' });
 /** The table of each reason for which goods are received. */
 const received = {
@@ -25,6 +26,9 @@ export const erp_batch: ObjectTranslationData = {
     supplier_batch_number: { label: '供应商批次号' },
     made_on: { label: '生产日期' },
     expires_on: { label: '到期日', help: '该批次可以使用的最后一天。过了这一天，只能报废或退回供应商。' },
+    blocked_since: { label: '冻结时间', help: '这个批次在任何仓库都不能使用。' },
+    blocked_because: { label: '冻结原因' },
+    blocked_by: { label: '冻结人' },
   },
   _actions: {
     erp_where_did_it_go: {
@@ -34,8 +38,8 @@ export const erp_batch: ObjectTranslationData = {
         title: '批次去向',
         description: '第 1 级用了这个批次，第 2 级用了第 1 级做出的产品，依此类推。数量按物料的基本单位。退回的和已冲销的不计。',
         acknowledge: '关闭',
-        fields: { sold: '已售', samples: '作为样品送出', orders: '工单' },
-        columns: { sold: moved('客户'), samples: moved('客户'), orders },
+        fields: { blocked: '这些批次已冻结', sold: '已售', samples: '作为样品送出', orders: '工单' },
+        columns: { blocked, sold: moved('客户'), samples: moved('客户'), orders },
       },
       refusals: refusalsOf(WhereDidItGo),
     },
@@ -46,12 +50,27 @@ export const erp_batch: ObjectTranslationData = {
         title: '批次来源',
         description: '第 1 级生产了这个批次，第 2 级生产了第 1 级用的物料，依此类推。数量按物料的基本单位。生产退料和已冲销的不计。',
         acknowledge: '关闭',
-        fields: { orders: '工单', ...received },
-        columns: { orders, ...Object.fromEntries(Object.keys(received).map((path) => [path, moved('供应商')])) },
+        fields: { blocked: '这些批次已冻结', orders: '工单', ...received },
+        columns: { blocked, orders, ...Object.fromEntries(Object.keys(received).map((path) => [path, moved('供应商')])) },
       },
       refusals: refusalsOf(WhatIsInIt),
     },
+    erp_block_batch: {
+      label: '冻结批次',
+      description: '任何仓库都不能再使用这个批次，以后入库的也一样。仍然可以报废，或退回供应商。',
+      submitText: '冻结',
+      successMessage: '批次 {{ record.batch_number }} 已冻结。现有库存：{{ result.on_hand }}。已经用掉或卖出的，请看“批次去向”。',
+      outcomeMessages: { nothing_on_hand: '批次 {{ record.batch_number }} 已冻结，目前没有库存。已经用掉或卖出的，请看“批次去向”。' },
+      params: { why: { label: '原因', helpText: '不能取用这个批次的人会看到它。' } },
+      refusals: refusalsOf(BlockBatch),
+    },
+    erp_unblock_batch: {
+      label: '解冻批次',
+      confirmText: '确定解冻 {{ record.batch_number }}？其中待检和已扣留的数量保持不变。',
+      successMessage: '批次 {{ record.batch_number }} 可以再次使用。',
+      refusals: refusalsOf(UnblockBatch),
+    },
   },
-  _views: { default: { label: '全部批次' } },
-  _sections: { batch: { label: '批次' } },
+  _views: { default: { label: '全部批次' }, blocked: { label: '已冻结的批次' } },
+  _sections: { batch: { label: '批次' }, block: { label: '冻结' } },
 };

@@ -1,6 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { AskForMaintenanceParts, CancelMaintenance, EnterMaintenanceCost, FinishMaintenance, ReopenMaintenance, StartMaintenance } from '../../../actions/index.js';
-import { lastPlaces, runsAgain } from '../maintenance-words.js';
+import { AskForMaintenanceParts, CancelMaintenance, CorrectMaintenanceReading, EnterMaintenanceCost, FinishMaintenance, ReopenMaintenance, StartMaintenance } from '../../../actions/index.js';
+import { lastPlaces, METER_SHOWS, meterThen, meterUnit, runsAgain } from '../maintenance-words.js';
 import { refusalsOf } from '../refusals.js';
 
 export const erp_maintenance_job: ObjectTranslationData = {
@@ -21,6 +21,9 @@ export const erp_maintenance_job: ObjectTranslationData = {
     reported_at: { label: '报障时间' },
     found_by: { label: '发现问题的工单' },
     due_on: { label: '到期日', help: '过了这一天工单即为逾期。工作改到其他日期时，到期日不变。' },
+    due_run: { label: '到期运行量', help: '设备的累计运行量超过它时，工单即为逾期。' },
+    ...meterThen,
+    ...meterUnit,
     overdue: { label: '逾期', help: '每小时检查一次。' },
     overdue_since: { label: '逾期开始时间' },
     planned_for: { label: '计划日期', help: '打算做这项工作的日期，日历按这个日期显示。' },
@@ -31,12 +34,16 @@ export const erp_maintenance_job: ObjectTranslationData = {
     work_done: { label: '所做的工作' },
     hours_worked: { label: '工时' },
     done_on: { label: '完成日期', help: '工作实际完成的日期。' },
+    end_reading: { label: '完成时读数', help: '工作完成时表计显示的读数。' },
+    end_run: { label: '完成时累计运行量' },
     certificate_required: { label: '需要证书', help: '没有证书，工单就不能完成。' },
     certificate: { label: '证书', help: '有些计划要求先附上证书，工单才能完成。' },
     outside_cost: { label: '外协费用', help: '不含税。' },
     cancelled_on: { label: '取消日期' },
     cancellation_reason: { label: '取消原因' },
-    cancelled_when_due: { label: '取消时已到期', help: '是：这次不做，计划从到期日或取消当天（取较晚的日期）重新起算。否：到期时计划会再次生成工单。' },
+    cancelled_when_due: { label: '取消时已到期', help: '是：这次不做，计划从跳过处继续往后算。否：到期时计划会再次生成工单。' },
+    skipped_on: { label: '跳过日期', help: '计划从这一天起继续计算时间。' },
+    skipped_at: { label: '跳过时累计运行量', help: '计划从这里起继续计算运行量。' },
     machine_stands_still: { label: '设备停机' },
     today: { label: '今天' },
     ...lastPlaces,
@@ -59,10 +66,19 @@ export const erp_maintenance_job: ObjectTranslationData = {
       params: {
         done_on: { label: '完成日期', helpText: '留空表示今天。' },
         work_done: { helpText: '维修工单必须填写。' },
+        reading: { label: METER_SHOWS, helpText: '仅用于有表计的设备。按表计计算的计划必须填写。' },
         ...runsAgain,
       },
       refusals: refusalsOf(FinishMaintenance),
       texts: { title: { message: '{{machine}}：{{job}} 已完成' }, message: { message: '{{subject}}。所做的工作：{{work_done}}' } },
+    },
+    erp_correct_maintenance_reading: {
+      label: '更正读数',
+      description: '用于完成工单时输错的读数。它的计划会重新计算下次到期。',
+      submitText: '保存',
+      successMessage: '{{ record.job_number }} 的读数已更正。',
+      params: { value: { label: '当时表计读数' } },
+      refusals: refusalsOf(CorrectMaintenanceReading),
     },
     erp_reopen_maintenance: {
       label: '重新打开',

@@ -19,7 +19,7 @@ Every stage also passes this: **an AI agent makes one business change from one s
 after the app is upgraded.**
 
 Every stage includes phone use, permissions, demo data and the user manual. Screens are in English and Simplified Chinese, the demo
-data in English only for now. The manual is in English, and gets its Simplified Chinese page by page. The equipment half of
+data in English only for now. The manual is in both languages, and a page of a new stage may be there in English first. The equipment half of
 stage 6 does not depend on production and may run beside stage 4.
 
 "Done when" is the headline. The full gate is the stage's worked examples and acceptance record, described in
@@ -28,8 +28,8 @@ stage 6 does not depend on production and may run beside stage 4.
 ## Where it stands
 
 As of 2026-12-25. **No version is released yet.** Stock is finished and accepted. On ObjectStack 19.0.0
-a typed 1.05 is stored as 15 in a table of lines ([objectstack#45072](https://github.com/objectstack-ai/objectstack/pull/45072)), so a **preview**
-comes first, on the platform's own preview version, `next`, once that holds the repair. A stage that is being built has a
+a typed 1.05 is stored as 15 in a table of lines ([objectstack#45072](https://github.com/objectstack-ai/objectstack/pull/45072)), so the first
+version waits for the platform's next official one. A stage that is being built has a
 tracking issue, which lists its cards and shows which are open; today those are [stage 2's](https://github.com/objectstack-ai/hoterp/issues/62),
 [equipment's](https://github.com/objectstack-ai/hoterp/issues/87), [production's](https://github.com/objectstack-ai/hoterp/issues/86),
 [quality's](https://github.com/objectstack-ai/hoterp/issues/236) and [stage 3's](https://github.com/objectstack-ai/hoterp/issues/108).
@@ -42,22 +42,31 @@ tracking issue, which lists its cards and shows which are open; today those are 
 | 3 Receivables and payables | being built | design agreed by the product owner on 2026-12-24 ([design](stages/03/design.md)). The second calculations are done; its empty objects and the shared texts for tax are the first card in work, bills to customers come next |
 | 4 Production | being built | design agreed by the product owner on 2026-12-24 ([design](stages/04/design.md)). On `main`: bills of materials, work orders, issue and return of materials, reports. Following a batch and what is short are there too. Missing: the demo company's production, materials reserved for work orders, *Make*, the cost of what is made, and the acceptance |
 | 5 Planning and subcontracting | designed | design agreed by the product owner on 2026-12-24 ([design](stages/05/design.md)); its code starts after the orders of stage 2 and the production of stage 4 |
-| 6 Quality and equipment | being built | both designs agreed by the product owner on 2026-12-24. [Equipment](stages/06-equipment/design.md): on `main` are machines, plans by date, jobs, standstills, spare parts and notices; that part is [accepted](stages/06-equipment/acceptance.md), except for one check that is repeated on the platform's preview version; missing is maintenance by meter. [Quality](stages/06-quality/design.md): its empty objects are being built, then goods, then the workshop |
+| 6 Quality and equipment | being built | both designs agreed by the product owner on 2026-12-24. [Equipment](stages/06-equipment/design.md): on `main` are machines, plans by date, jobs, standstills, spare parts and notices; that part is [accepted](stages/06-equipment/acceptance.md), except for one check that is repeated on `next`; missing is maintenance by meter. [Quality](stages/06-quality/design.md): its empty objects are being built, then goods, then the workshop |
 
 The website shows the column *In short*.
 
 A stage may be designed while an earlier one is still being built. Its code may be written while the stage before it is being accepted, and
 is merged once that one is released, so that no full version holds half of the next stage.
 
-**The first version is a preview, built on the platform's `next` and named a preview; HotERP moves to the official version, 19.1.0, afterwards**
-(product owner's decision, 2026-12-24: 「先用 next 发预览版」).
+**HotERP is tested on the platform's preview version, `next`; when everything has passed there, the platform's official version is published, and
+the first version of HotERP is built on that** (product owner's decision, 2026-12-25: 「你都测试通过我会发正式版」). There is no preview of HotERP. That
+was the plan until then (2026-12-24: 「先用 next 发预览版」).
 
-How it is done is not part of that decision. Its number is `0.3.0-preview.1`, and it is for trying. It comes when `main` runs on a `next` with
-the repair, every check of CI is green there, and 1.05, 0.05 and 10.005, typed key by key into the lines of a movement and of a count, are read
-back unchanged. It is made from `main`, so it holds the orders, the production and the maintenance that are merged by then; its page names what of them is not
-accepted yet. The first full version, 0.3.0, is built on an official version of the platform and holds stock and the orders, both accepted there.
+What has to pass on `next` is not part of that decision. It is:
 
-Production and equipment came to `main` before the orders are accepted, because only previews are made from it now. What the first full version
+1. `main` runs on it, and every check of CI is green.
+2. 1.05, 0.05, 10.005 and 100.007, typed key by key into the lines of a movement, a count and an order, are read back unchanged.
+3. An update from 19.0.0 changes no row.
+4. When very many people post at once, all are answered. On `next` the server can stand still for up to a minute then; no number was wrong
+   afterwards. The platform repairs it ([objectstack#45454](https://github.com/objectstack-ai/objectstack/issues/45454)).
+5. Purchasing and sales are accepted on a clean installation, and what is left of the acceptance of equipment is done. One
+   repair is missing: free stock is not shared out any more once 1,000 orders are confirmed
+   ([#308](https://github.com/objectstack-ai/hoterp/issues/308)).
+6. All checks of HotERP pass on the very commit of the platform that is to be published, because it holds changes that `next` does not.
+
+The first version is 0.3.0 and holds stock and the orders, both accepted. On the official version the installation with Docker, the update and a
+short round of the rest are repeated before it. Production and equipment came to `main` before the orders are accepted; what the first version
 says of the parts that are not accepted by then is decided with its release.
 
 ## Whose design each stage follows

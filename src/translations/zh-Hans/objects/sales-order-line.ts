@@ -24,8 +24,8 @@ export const erp_sales_order_line: ObjectTranslationData = {
       resultDialog: {
         title: '发货单草稿',
         acknowledge: '关闭',
-        fields: { drafts: '新草稿' },
-        columns: { drafts: { number: '发货单', party: '客户', warehouse: '仓库', lines: '行数' } },
+        fields: { drafts: '新草稿', aside: '目前不能使用' },
+        columns: { drafts: { number: '发货单', party: '客户', warehouse: '仓库', lines: '行数' }, aside: { item: '物料', by: '原因单据或批次', waiting: '待检', held: '已扣留', blocked: '已冻结批次', warehouse: '仓库' } },
       },
       texts: {
         not_confirmed: { message: '订单尚未确认。' },
@@ -33,6 +33,7 @@ export const erp_sales_order_line: ObjectTranslationData = {
         drafts: { message: '已在这些草稿中：{{ drafts }}。' },
         with_goods: { message: '服务随本订单的货物一起发出，而货物还没有发完。' },
         not_on_hand: { message: '没有库存。' },
+        aside: { message: '待检、已扣留或批次已冻结：{{ by }}。' },
         changed: { message: '库存刚刚有变动，请再试一次。' },
         reserved: { message: '已为 {{ holders }} 预留。' },
         drafts_and_reserved: { message: '已在这些草稿中：{{ drafts }}。其余已为 {{ holders }} 预留。' },

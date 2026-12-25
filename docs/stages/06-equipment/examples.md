@@ -21,6 +21,8 @@ Equipment, all active, responsible: Dana:
 | VAN | delivery van | kilometres |
 | LIFT | forklift | none |
 
+Dana is a maintenance manager, Priya a technician.
+
 Items: FILTER and BELT (piece, no decimals), OIL (litre, 3 decimals, US gallon = 3.78541 litres). Warehouse MAIN, keeper Marcus.
 
 ## When something is due, by time
@@ -432,6 +434,9 @@ A job is done. The manager enters a cost of outside work of 125.505, then of 125
 
 **Answer.** Refused, saved. The technician sees no cost. The job is still done. A field on a screen may round 125.505 when it is left, so that
 the person sees the number that will be saved; what arrives with more decimals than the currency has is refused.
+
+How such a field rounds is the platform's, and no rule asks for it: it makes 125.5 of 125.505, but 10.01 of 10.005. No test is held to
+it.
 
 Rule 168.
 
@@ -878,3 +883,185 @@ pressed. The plan is changed to every 30 days, and the job is cancelled today. T
 T+27, not T+87. The check makes no job.
 
 Rules 156, 157, 161.
+
+## Added by the acceptance of the first part
+
+### EX-06-84 A date of the series is not later than itself
+
+LIFT has a plan every 5 weeks on fixed dates, first due on 2026-01-12. Its first job is done 2026-03-25, the next one 2026-06-01.
+
+**Answer.** The dates are 2026-01-12, 02-16, 03-23, 04-27, 06-01 and 07-06. After the first job next due on 2026-04-27: 02-16 and
+03-23 have passed. After the second 2026-07-06: 06-01 is the day it was done, and not later than it.
+
+Rules 156, 158.
+
+### EX-06-85 Due by the plan as it is when Cancel is pressed
+
+LIFT has two plans every 45 days, first due on T+12, made 10 days before. *Make Job Now* is pressed on both. Then the first is
+changed to 12 days before and the second to 11 days before. Both jobs are cancelled today.
+
+**Answer.** The first job is due by the plan as it is now, T+12 less 12 days being today: next due on T+57. The second is not: next
+due on stays T+12.
+
+Rules 157, 161.
+
+### EX-06-86 Cancelled, made too early, cancelled again
+
+LIFT has a plan every 20 days, first due on T−50. One after the other:
+
+1. The check makes job 1. It is done T−47.
+2. The check makes job 2. It is cancelled today.
+3. *Make Job Now* makes job 3. Finish is pressed for T−1.
+4. Job 3 is cancelled.
+5. Job 2 is reopened. Job 3 is reopened, and finished for T.
+
+**Answer.**
+
+| After | Next due on | Last done on | What happened |
+|---|---|---|---|
+| 1 | T−27 | T−47 | job 1 was due on T−50 |
+| 2 | T+20 | T−47 | job 2 was due on T−27 and planned for T |
+| 3 | T+20 | T−47 | job 3 is due on T+20. Finish is refused: job 2 was cancelled today |
+| 4 | T+20 | T−47 | nothing is skipped, because job 3 was not due |
+| 5 | T+20 | T | job 2 is refused, because job 3 came later. Job 3 is open again, then done |
+
+Rules 156, 157, 164, 167.
+
+### EX-06-87 Reopened after the plan was changed
+
+LIFT has a plan every 14 days, first due on T−60. The check makes job 1, which is done T−58, and then job 2, which is done T−40. The
+plan is changed to every 3 weeks. Job 2 is reopened. Finish is pressed for T−59, then for T−30. The check runs.
+
+**Answer.** Next due on T−44 after job 1, T−26 after job 2 and T−19 after the change. After Reopen T−37, with *last done on* T−58,
+and job 2 is still due on T−44. Finish for T−59 is refused. After Finish for T−30 next due on T−9, and *last done on* T−30. The
+check makes job 3, due on T−9 and overdue at once.
+
+Rules 156, 160, 161, 164, 167.
+
+### EX-06-88 How many days before
+
+| A plan of LIFT | Saved with | Refused with |
+|---|---|---|
+| every 3 years | 1,094 days before | 1,095 |
+| every 2 months | 55 | 56 |
+| every 4 weeks | 27 | 28 |
+| every 999 days | 998 | 999 |
+| every 1,000 days | | 0 |
+| every 0 days | | 0 |
+| every 1.5 weeks | | 0 |
+
+**Answer.** As in the table.
+
+Rule 155.
+
+### EX-06-89 Hours, corrected
+
+SAW stood still for 7, 22, 100 and 1,447 minutes. LIFT: *Stands Still* is pressed today with the cause *Other* and since yesterday
+14:05. Then the manager does the following, one after the other. All times are yesterday's.
+
+| Attempt | Answer |
+|---|---|
+| enters 13:00 to 14:05 | saved, 65 minutes, 1.08 hours |
+| sets the start of the one that began at 14:05 to 14:00 | refused: it overlaps 13:00 to 14:05 |
+| sets the end of the one that began at 14:05 to 15:45 | saved, 1.67 hours; LIFT runs |
+| empties the end of the one from 13:00 | refused: it overlaps 14:05 to 15:45 |
+| deletes the one that began at 14:05, and empties the end of the one from 13:00 again | saved; LIFT stands still since yesterday 13:00 |
+
+**Answer.** SAW: 0.12, 0.37, 1.67 and 24.12 hours, together 26.28, although 1,576 minutes are 26.27. LIFT: as in the table.
+
+Rules 169, 170, 171.
+
+### EX-06-90 Two steps, one repair, and one more
+
+Dana enters a maintenance job of LIFT by hand, assigned to nobody, with the steps *Check the belt*, *Check the lamps*, *Check the
+guard* and *Tighten the bolts*. Priya sets them to *not OK* "belt frayed", *OK*, *not OK* "guard loose" and *put right* "two were
+loose". She presses Finish without having pressed Start.
+
+Dana presses Finish on the repair that came of it with nothing entered. She sets its first step to *put right* "new belt" and the
+second to *not OK* "guard cracked", enters the work done and presses Finish.
+
+**Answer.** The job is done. There is one repair with two steps, *Check the belt* and *Check the guard*, with their notes and
+without results. It says what is wrong in the words of the first, was reported by Priya, and names the job. The job had nobody, so
+the repair goes to Dana, who has one notice of it.
+
+Dana's first Finish is refused: both steps without a result and no work done, all named. Then the repair is done, and there is a
+third job, a repair with the one step *Check the guard* and "guard cracked", assigned to Dana. Priya has one notice that what she
+found is repaired.
+
+Rules 164, 165, 174.
+
+### EX-06-91 The night the clocks change, in New York
+
+The organization's time zone is America/New_York. SAW stood still 2026-03-07 21:15 to 2026-03-08 06:40, 2026-10-31 21:15 to
+2026-11-01 06:40, and 2026-04-30 22:30 to 2026-05-01 01:00, all in the time of New York.
+
+**Answer.** 8.42 hours in March, 505 minutes. 10.42 hours in October, 625 minutes. 2.50 hours in April, although it was May in UTC
+already. May and November have nothing.
+
+Rules 12, 171.
+
+### EX-06-92 Grease in bottles
+
+GREASE is kept in kilograms with 2 decimals, and a bottle holds 0.425 kg. MAIN holds 10. A repair of SAW has the parts 3 bottles
+and 0.6 kg. *Ask for Parts* is pressed and Marcus posts. 1 bottle is brought back. The issue is reversed. *Ask for Parts* is
+pressed again.
+
+**Answer.**
+
+| After | Taken | Brought back | On hand |
+|---|---|---|---|
+| Posting | 1.88 (3 × 0.425 = 1.275, half away from zero 1.28, and 0.60) | 0 | 8.12 |
+| The bottle | 1.88 | 0.43 (0.425, half away from zero) | 8.55 |
+| The reversal | 0 | 0.43 | 10.43 |
+
+The last press makes a new draft with both lines, because the reversal has freed the parts.
+
+Rules 2, 18, 172, 173.
+
+### EX-06-93 A draft that goes to another job and comes back
+
+A repair R1 of LIFT has the part 4 BELT, a repair R2 of SAW has none. MAIN holds 10 BELT. *Ask for Parts* on R1 makes the draft
+M1. Marcus changes its job to R2. *Ask for Parts* is pressed on R1. M1 is changed back to R1, and *Ask for Parts* is pressed on R1.
+Then the line of the second draft is deleted, *Ask for Parts* is pressed on R1 once more, and M1 is posted.
+
+**Answer.** M1 shows SAW while it names R2. The second press makes M2 with 4 BELT, because the part was free. Back on R1, M1 shows
+LIFT, the part still counts as asked for on M2, and the third press is refused. When M2's line is gone, the part is free, and the
+fourth press makes M3 with 4 BELT. Taken for R1: 4 BELT, from M1. On hand 6.
+
+Rules 172, 173.
+
+### EX-06-94 Who is told
+
+One after the other:
+
+| What happens | Told |
+|---|---|
+| Dana enters a job for SAW, assigned to Priya | Priya |
+| Priya enters a job for SAW, assigned to herself | nobody |
+| Priya gives that job to Dana | Dana |
+| the first job is due on T−1; the check runs twice | Priya and Dana, once each |
+| its *due on* becomes T+3 and the check runs; T−2, and the check runs | both once more |
+| a job without a person, due on T−1; the check runs | Dana alone |
+| Dana has a job of her own on SAW, due on T−1; the check runs | Dana, once and not twice |
+| Priya reports a fault on SAW and finishes that repair herself | Dana, of the repair; nobody that it is done |
+
+**Answer.** As in the table.
+
+Rule 174.
+
+### EX-06-95 A year by the calendar on the wall
+
+LIFT has four plans, and the check makes every job. *Due* is what the calendar must say. The day in brackets is the one on which the
+job was done, where that is another day.
+
+| Plan | First due on | Due (done) | Next due on |
+|---|---|---|---|
+| Grease the lift, every 2 months | 2025-01-20 | 01-20 (01-23), 03-23 (03-31), 05-31, 07-31 (08-04), 10-04 (10-01), 12-01 (12-31) | 2026-02-28 |
+| Clean the filters, every 6 weeks, fixed dates | 2025-01-06 | 01-06, 02-17, 03-31, 05-12 (06-30), 08-04, 09-15, 10-27, 12-08 | 2026-01-19 |
+| Test the brakes, every 3 months, fixed dates | 2025-01-31 | 01-31, 04-30, 07-31 (07-29), 10-31 | 2026-01-31 |
+| Yearly inspection, every 1 year, fixed dates, certificate required and attached | 2025-03-31 | 03-31 (04-08) | 2026-03-31 |
+
+**Answer.** As in the table, together 19 jobs in 2025. 06-23 has no cleaning of its own, because the one of 05-12 was still open on
+that day.
+
+Rules 156, 158, 159.

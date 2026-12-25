@@ -10,6 +10,7 @@ const columns = [
   { field: 'overdue' },
   { field: 'planned_for' },
   { field: 'due_on' },
+  { field: 'due_run' },
   { field: 'waiting_for' },
   { field: 'assigned_to' },
 ];
@@ -53,7 +54,7 @@ export const MaintenanceJobViews = defineView({
       label: 'Calendar',
       type: 'calendar',
       data,
-      columns: without('machine_stands_still', 'waiting_for'),
+      columns: without('machine_stands_still', 'waiting_for', 'due_run'),
       filter: [{ field: 'status', operator: 'not_equals', value: 'cancelled' }],
       userFilters: { element: 'dropdown', fields: [{ field: 'assigned_to' }, { field: 'equipment' }] },
       calendar: { startDateField: 'planned_for', titleField: 'subject', colorField: 'status' },

@@ -215,6 +215,15 @@ export const forBodies = {
   today: { type: 'formula' as const, label: 'Today', returnType: 'date' as const, expression: F`today()`, hidden: true },
 };
 
+/** For the bodies as well, on the orders. */
+export const forOrderBodies = {
+  ...forBodies,
+  // A line sends this with the write that holds its order, so that the hook of the order lets the write pass (`orderWrittenByHand`). It is never kept:
+  // `readonly` takes it out of what a person sends before that hook, and `readonlyWhen` out of what anybody sends after it. So the write changes nothing and
+  // leaves nothing in the history.
+  held_by_line: { type: 'boolean' as const, label: 'Held by a Line', readonly: true, readonlyWhen: P`true`, hidden: true },
+};
+
 /** The lines of receipts and deliveries. `order_line` names the object of the order lines, `own` that of these lines. */
 export const movedLine = (orderLine: string, own: string) => ({
   line_number: { type: 'number' as const, label: 'Line', scale: 0, readonly: true },
@@ -302,7 +311,7 @@ export const movedLineGroups = (document: string) => [
     label: 'Line',
     fields: [
       document, 'line_number', 'scanned_barcode', 'order_line', 'item', 'item_code', 'batch', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit',
-      'returned_line', 'replacement_wanted',
+      'returned_line', 'replacement_wanted', ...(document === 'purchase_receipt' ? ['hold'] : []),
     ],
   },
 ];

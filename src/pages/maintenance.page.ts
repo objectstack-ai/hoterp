@@ -62,7 +62,7 @@ export const MaintenanceJobPage = maintenancePage(
 /** Rule 161: the page of a plan shows its unfinished job, because *next due* moves only when that one is done. A plan has one at most. */
 export const MaintenancePlanPage = maintenancePage(
   'plan', 'Maintenance Plan',
-  { first: [unfinishedJobs('plan', { en: 'Unfinished Job', 'zh-Hans': '未完成的工单' }, ['job_number', 'status', 'due_on', 'planned_for', 'assigned_to']), details('plan'), details('due')], last: [] },
+  { first: [unfinishedJobs('plan', { en: 'Unfinished Job', 'zh-Hans': '未完成的工单' }, ['job_number', 'status', 'due_on', 'due_run', 'planned_for', 'assigned_to']), details('plan'), details('due')], last: [] },
   { step: ['line_number', 'what'], part: ['line_number', 'item', 'quantity', 'unit'] },
 );
 
@@ -94,10 +94,11 @@ export const MachinePage = definePage({
         },
       },
     ],
-    highlights: [{ type: 'record:highlights', properties: { fields: ['standing_still_since', 'warranty_until', 'supplier', 'place'] } }],
+    highlights: [{ type: 'record:highlights', properties: { fields: ['standing_still_since', 'meter_value', 'warranty_until', 'supplier', 'place'] } }],
     details: [
       unfinishedJobs('equipment', { en: 'Unfinished Jobs', 'zh-Hans': '未完成的工单' }, ['subject', 'kind', 'status', 'planned_for', 'overdue', 'assigned_to']),
       details('machine'),
+      details('meter'),
       details('origin'),
     ],
   },
