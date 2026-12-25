@@ -282,7 +282,7 @@ export const MAKING_REFUSALS = {
     reasons: {
       nothing_needed: { message: '{{document}} needs nothing more that is issued by hand.' },
       // items: 'GLUE, OIL'
-      missing: { message: 'These materials are not in the stock, or are reserved for customers: {{items}}.' },
+      missing: { message: 'These materials are not in the stock, or are reserved for other orders: {{items}}.' },
       drafts: { message: 'These drafts already hold what is there: {{drafts}}.' },
     },
   },

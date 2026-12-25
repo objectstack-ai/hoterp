@@ -1,4 +1,5 @@
 import { expect } from 'vitest';
+import type { ForRef } from '../oracle/stock';
 import type { LineRef } from '../oracle/trade';
 import type { TradeKind } from '../oracle/trade-story';
 import type { Model } from '../oracle/model';
@@ -68,6 +69,13 @@ export const orderLine = (stage: Stage, { order, line }: { order: string; line: 
   const { id, side } = orders.get(order)!;
   return lineId(stage, `${ORDERS[side].object}_line`, ORDERS[side].field, id, line);
 };
+/** The work orders of a story that has them, in the app: test/making/issues/storyteller.ts. */
+export const workOrders = new Map<string, string>();
+/** What something is bought or made for: the fields of its record. */
+export const linksTo = async (stage: Stage, link: ForRef | null | undefined) => ({
+  sales_order_line: link && !link.isMaterial ? await orderLine(stage, link) : null,
+  work_order_material: link?.isMaterial ? await lineId(stage, 'erp_work_order_material', 'work_order', workOrders.get(link.order)!, link.line) : null,
+});
 
 /** What a grid sends: the rows that are gone, those that differ and those that are new, all of them or none. `values` answers a row as the app has it. */
 export const saveLines = async (
@@ -146,7 +154,7 @@ export const orderActs: Acts = {
       values: {
         item: room.idOf(item), quantity: Number(quantity), ...(unit ? { unit: unitOf(unit) } : {}), warehouse: warehouse ? room.idOf(warehouse) : null,
         ...(price === undefined ? {} : { price: price === null ? null : Number(price) }), discount: Number(discount), [due]: day,
-        ...(order.kind === 'purchase' ? { sales_order_line: link ? await orderLine(stage, link) : null, purchase_request_line: request ? await requestLine(stage, request) : null } : {}),
+        ...(order.kind === 'purchase' ? { ...(await linksTo(stage, link)), purchase_request_line: request ? await requestLine(stage, request) : null } : {}),
       },
     })));
     const head = {
@@ -259,6 +267,7 @@ const HOME = 'USD';
 const prepare: Trade['prepare'] = async (room, places, unitOf) => {
   orders.clear();
   documents.clear();
+  workOrders.clear();
   requests.clear();
   unnamedOrders = [];
   unnamed = undefined;
@@ -296,6 +305,10 @@ const same: Trade['same'] = async (stage, model) => {
   /** Which line of its original a line brings back. */
   const sent = new Map<string, number>();
   const lineName = new Map([...lines.sales, ...lines.purchase].flatMap(([order, own]) => own.map(({ id, line_number }) => [id, `${nameOf(order)} ${line_number}`])));
+  if (workOrders.size) {
+    const ofWork = new Map([...workOrders].map(([name, id]) => [id, name]));
+    for (const { id, work_order, line_number } of await room.rows('erp_work_order_material')) lineName.set(id, `${ofWork.get(work_order)} ${line_number}`);
+  }
   const asked = await rowsOf('erp_purchase_request_line', 'purchase_request');
   const requestName = new Map([...requests].flatMap(([name, id]) => (asked.get(id) ?? []).map((line) => [line.id, `${name} ${line.line_number}`])));
   for (const side of ['sales', 'purchase'] as const) {
@@ -305,7 +318,7 @@ const same: Trade['same'] = async (stage, model) => {
         partner: room.codeOf(row[party]), date: day(row.order_date), currency: row.currency, status: row.status, revision: row.revision, total: Number(row.total ?? 0),
         lines: (lines[side].get(row.id) ?? []).map((line) => ({
           line: line.line_number, item: room.codeOf(line.item), quantity: Number(line.quantity), unit: line.unit, warehouse: room.codeOf(line.warehouse), due: day(line[due]),
-          for: line.sales_order_line == null ? null : lineName.get(line.sales_order_line), request: line.purchase_request_line == null ? null : requestName.get(line.purchase_request_line), price: number(line.price), discount: Number(line.discount ?? 0), amount: number(line.amount),
+          for: lineName.get(line.sales_order_line ?? line.work_order_material) ?? null, request: line.purchase_request_line == null ? null : requestName.get(line.purchase_request_line), price: number(line.price), discount: Number(line.discount ?? 0), amount: number(line.amount),
           ...Object.fromEntries(Object.entries(numbers).map(([name, field]) => [name, Number(line[field] ?? 0)])),
         })),
       };
@@ -369,6 +382,7 @@ const same: Trade['same'] = async (stage, model) => {
   const list = await room.call('sales', 'POST', '/actions/erp_sales_order_line/erp_reserved_beyond_stock', { params: {} });
   expect(list, list.message).toMatchObject({ ok: true });
   const orderOf = new Map((await room.rows('erp_sales_order')).map(({ id, order_number }) => [order_number, nameOf(id)]));
+  for (const [name, id] of workOrders) orderOf.set((await room.rows('erp_work_order', { id }))[0].order_number, name);
   const quantities = <Row extends { usable: string; reserved: string }>(row: Row) => ({ ...row, usable: Number(row.usable), reserved: Number(row.reserved) });
   expect(list.data.beyond.map(({ orders, ...row }: any) => quantities({ ...row, orders: orders.map((number: string) => orderOf.get(number)) })))
     .toEqual(model.reservedBeyond().map(quantities));

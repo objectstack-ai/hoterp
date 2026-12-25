@@ -43,10 +43,14 @@ describe('What is short for work orders', () => {
       expect(await shop.check(id)).toEqual(['TOP 10 10 0 MAIN', 'LEG 40 5 35 MAIN', 'SCREW 168 168 0 MAIN', 'GLUE 0.500 0.300 0.200 MAIN']);
     });
 
-    it('holds nothing: two orders are told of the same goods', async () => {
+    it('what one order has reserved is not there for the next, and two that reserve by hand are told of the same goods', async () => {
       await shop.holds({ ...FULL, LEG: 40 });
-      const [one, other] = [await shop.released('DESK', 10), await shop.released('DESK', 10)];
-      expect([(await shop.check(one.id))[1], (await shop.check(other.id))[1]]).toEqual(['LEG 40 40 0 MAIN', 'LEG 40 40 0 MAIN']);
+      const both = async (others: Record<string, unknown>) => {
+        const [one, other] = [await shop.released('DESK', 10, others), await shop.released('DESK', 10, others)];
+        return [(await shop.check(one.id))[1], (await shop.check(other.id))[1]];
+      };
+      expect(await both({ reserve_stock: 'by_hand' })).toEqual(['LEG 40 40 0 MAIN', 'LEG 40 40 0 MAIN']);
+      expect(await both({})).toEqual(['LEG 40 40 0 MAIN', 'LEG 40 0 40 MAIN']);
     });
 
     it('tells of a draft what it would need, also without a warehouse, and of a reopened order what it still needs', async () => {
@@ -98,8 +102,8 @@ describe('What is short for work orders', () => {
 
   // Card 232: the goods are there, so nobody has to buy them. Somebody has to talk to whoever sold them.
   describe('Release says whether a material is missing or reserved', () => {
-    const says = async (quantity: number) => {
-      const order = await shop.draft('DESK', quantity);
+    const says = async (quantity: number, others: Record<string, unknown> = {}) => {
+      const order = await shop.draft('DESK', quantity, others);
       const { ok, data } = await shop.tryRelease(order.id);
       expect(ok).toBe(true);
       const { short, ...answer } = data ?? {};
@@ -120,8 +124,10 @@ describe('What is short for work orders', () => {
 
     it('nothing is reserved', async () => {
       await shop.holds({ ...FULL, LEG: 50 });
-      expect(await says(20)).toEqual({ outcome: 'short', missing: 'LEG 30 (MAIN)', short: ['2 LEG 30'] });
+      expect(await says(20, { reserve_stock: 'by_hand' })).toEqual({ outcome: 'short', missing: 'LEG 30 (MAIN)', short: ['2 LEG 30'] });
       expect(await says(12)).toEqual({});
+      // Now all but two are reserved for that work order.
+      expect(await says(10)).toEqual({ outcome: 'reserved', reserved: 'LEG 38 (MAIN)', short: ['2 LEG 38'] });
     });
 
     it('what is reserved beyond the stock is missing', async () => {

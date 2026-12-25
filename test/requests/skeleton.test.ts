@@ -12,6 +12,8 @@ describe('Purchase requests', () => {
   beforeEach(() => room.empty());
 
   const ROLES = Object.keys(PERMISSION_SETS) as Role[];
+  /** Who reads everybody's requests: those who buy, and those who make (the role table of docs/stages/04/design.md). */
+  const READS: Role[] = ['purchasing', 'production'];
   const OTHERS = ROLES.filter((role) => role !== 'purchasing');
   const write = async (by: Role, lines: Record<string, unknown>[] = [{}]) => {
     const request = await room.create(by, 'erp_purchase_request', { note: 'For the workshop' });
@@ -24,11 +26,11 @@ describe('Purchase requests', () => {
   const patch = (by: Role, object: string, id: string, values: Record<string, unknown>) => room.call(by, 'PATCH', `/data/${object}/${id}`, values);
   const press = (action: string, id: string, by: Role) => room.press(action.endsWith('_line') ? 'erp_purchase_request_line' : 'erp_purchase_request', action, id, by);
 
-  it.each(ROLES)('%s writes requests, and sees and changes no draft of somebody else unless they buy (EX-02-53)', async (role) => {
+  it.each(ROLES)('%s writes requests, and sees and changes no draft of somebody else unless they buy or make (EX-02-53)', async (role) => {
     const writer = role === 'employee' ? 'clerk' : 'employee';
     const [mine, theirs] = [await write(role), await write(writer)];
     expect(mine.number).toMatch(/^RQ-\d{6}$/);
-    const reads = role === 'purchasing';
+    const reads = READS.includes(role);
     for (const [object, my, their] of [['erp_purchase_request', mine.id, theirs.id], ['erp_purchase_request_line', mine.lines[0], theirs.lines[0]]]) {
       const listed = (await room.call(role, 'GET', `/data/${object}`)).data.records.map(({ id }: { id: string }) => id);
       expect(listed.sort(), object).toEqual((reads ? [my, their] : [my]).sort());
@@ -127,7 +129,7 @@ describe('Purchase requests', () => {
     const { id } = await write('employee');
     if (action === 'erp_withdraw_request') expect(await press('erp_submit_request', id, 'employee')).toMatchObject({ ok: true });
     expect(await press(action, id, 'purchasing')).toMatchObject({ ok: false, status: 403, code: 'NOT_YOUR_REQUEST' });
-    for (const other of OTHERS.filter((role) => role !== 'employee')) expect((await press(action, id, other)).status, other).toBe(404);
+    for (const other of OTHERS.filter((role) => role !== 'employee')) expect((await press(action, id, other)).status, other).toBe(READS.includes(other) ? 403 : 404);
     expect(await press(action, id, 'employee')).toMatchObject({ ok: true });
   });
 
