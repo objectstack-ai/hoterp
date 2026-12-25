@@ -57,5 +57,5 @@ export const erp_purchase_order_line: ObjectTranslationData = {
     ...orderLineLists('erp_bill_purchase_lines', 'erp_credit_purchase_lines'),
   },
   _sections: orderLineSections,
-  _relatedLists: { erp_purchase_bill_line: BILLS },
+  _relatedLists: { erp_purchase_bill_line: BILLS, erp_purchase_order_cost: { label: '预计成本' } },
 };

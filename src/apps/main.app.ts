@@ -252,6 +252,8 @@ const mainApp: UI.App = {
           id: 'nav_bought_to_bill', type: 'object', objectName: 'erp_stock_movement_line', viewName: 'bought_to_bill', label: 'Bought Without an Order', icon: 'list-checks',
           requiredPermissions: keepsMoney,
         },
+        { id: 'nav_accounts_closings', type: 'object', objectName: 'erp_accounts_closing', label: 'Closings', icon: 'lock' },
+        { id: 'nav_accounting_exports', type: 'object', objectName: 'erp_accounting_export', label: 'Exports', icon: 'file-output' },
         { id: 'nav_payment_terms', type: 'object', objectName: 'erp_payment_terms', label: 'Payment Terms', icon: 'calendar-clock', visible: READS_MONEY },
         { id: 'nav_tax_rates', type: 'object', objectName: 'erp_tax_rate', label: 'Tax Rates', icon: 'percent', visible: READS_MONEY },
         { id: 'nav_bill_categories', type: 'object', objectName: 'erp_bill_category', label: 'Bill Categories', icon: 'tags' },
@@ -261,6 +263,20 @@ const mainApp: UI.App = {
           id: 'nav_exchange_rates', type: 'object', objectName: 'sys_exchange_rate', requiresObject: 'sys_exchange_rate', label: 'Exchange Rates', icon: 'arrow-left-right',
           requiredPermissions: ['erp_manage_money'],
         },
+      ],
+    },
+    {
+      // Clerks and Purchasing read none of these objects, so the group is not there for them.
+      id: 'nav_costs',
+      type: 'group',
+      label: 'Costs',
+      icon: 'coins',
+      children: [
+        { id: 'nav_item_costs', type: 'object', objectName: 'erp_item_cost', label: 'Item Costs', icon: 'coins' },
+        { id: 'nav_costs_missing', type: 'object', objectName: 'erp_item_cost', viewName: 'missing', label: 'Costs Missing', icon: 'circle-help' },
+        { id: 'nav_cost_entries', type: 'object', objectName: 'erp_cost_entry', label: 'Cost Entries', icon: 'circle-plus' },
+        { id: 'nav_margins', type: 'object', objectName: 'erp_sales_margin', label: 'Margins', icon: 'trending-up' },
+        { id: 'nav_value_ledger', type: 'object', objectName: 'erp_value_ledger', label: 'Value Ledger', icon: 'scroll-text' },
       ],
     },
     {
