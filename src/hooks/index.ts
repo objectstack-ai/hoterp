@@ -38,6 +38,10 @@ export { KeepBillLineWithDraft, KeepBillOperationWithDraft, KeepBillWithDraft } 
 export { FillInWorkOrder, KeepWorkOrderMaterialWithDraft, KeepWorkOrderOperationWithDraft, KeepWorkOrderWithDraft } from './work-order.hook.js';
 export { KeepIssueLineWithDraft, KeepIssueWithDraft } from './material-issue.hook.js';
 export { KeepReportWithDraft } from './production-report.hook.js';
+// Planning (stage 5, part 5A)
+export { KeepMainWarehouse, KeepPlanningPlace } from './planning-places.hook.js';
+export { KeepPlannedQuantities, TellPlannedPlaces } from './planned-item.hook.js';
+export { WriteSentencesOfRun } from './planning-run.hook.js';
 export { KeepInspectionPlan, KeepInspectionPlanCheck, RoomForInspectionPlanCheck } from './inspection-plan.hook.js';
 export { KeepPlansOfItem } from './item-plans.hook.js';
 export { FillInInspectionCheck } from './inspection-check.hook.js';

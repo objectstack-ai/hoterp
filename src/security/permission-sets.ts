@@ -1,8 +1,9 @@
 import { definePermissionSet } from '@objectstack/spec/security';
 import { Item } from '../objects/item.object.js';
+import { PLANNING_OF_ITEM } from '../objects/planning-fields.js';
 import { SupplierItem } from '../objects/supplier-item.object.js';
 
-// The role tables of docs/stages/01/design.md, docs/stages/02/design.md, docs/stages/04/design.md,
+// The role tables of docs/stages/01/design.md, docs/stages/02/design.md, docs/stages/04/design.md, docs/stages/05/design.md,
 // docs/stages/06-equipment/design.md and docs/stages/06-quality/design.md. An object is open to its whole organization (`sharingModel`), so what a set
 // leaves out is what its holder cannot do. `allowDelete` alone removes only what one created: `deletesAll` adds the rest.
 const read = { allowRead: true };
@@ -35,6 +36,7 @@ const orders = {
   erp_purchase_receipt: read,
   erp_purchase_receipt_line: read,
   erp_reserved_beyond_notice: read,
+  erp_settings: read,
 };
 const deliveries = { erp_delivery: { ...enter, ...remove }, erp_delivery_line: { ...enter, ...remove } };
 const receipts = { erp_purchase_receipt: { ...enter, ...remove }, erp_purchase_receipt_line: { ...enter, ...remove } };
@@ -74,6 +76,12 @@ const jobs = {
 };
 /** What parts and outside work need. The unit cost on a line is for who holds `erp_see_costs`. */
 const partsAndFirms = { erp_supplier: read, erp_stock_movement: read, erp_stock_movement_line: read };
+/** The plan (docs/stages/05/design.md, part 5A). Only a run and the actions write it. Sales reads which orders of customers will be late and nothing else of it. */
+const lateForCustomers = { erp_plan_late_line: { ...read, ...exportable } };
+const thePlan = Object.fromEntries(
+  ['erp_plan', 'erp_planning_run', 'erp_suggestion', 'erp_plan_message', 'erp_plan_late_line', 'erp_plan_item'].map((object) => [object, { ...read, ...exportable }]),
+);
+const plansItems = { erp_item: { allowRead: true, allowEdit: true } };
 /**
  * Quality (docs/stages/06-quality/design.md): what everyone who works with goods reads. Nobody makes or deletes an inspection or a hold by hand, and who inspects fills
  * in the rows. Whoever names an item's plan reads the plan too.
@@ -102,11 +110,13 @@ const inspecting = {
   erp_inspection_check: fillIn,
 };
 /**
- * The plans of an item and whom it is received from without inspection are the quality manager's, and everything else about the two is for whoever keeps them. Somebody may
- * hold both sets. ⛔ The platform then asks every set that names the field, and one that says nothing gives nothing: so each of them names every field.
+ * The inspection plans of an item and whom it is received from without inspection are the quality manager's, and everything else about the two is for whoever keeps them.
+ * Purchasing and Production write how an item is planned, and nothing else of it. Somebody may hold several of these sets.
+ * ⛔ The platform then asks every set that names the field, and one that says nothing gives nothing: so each of them names every field.
  */
 const PLANS_OF = { erp_item: ['inspect_when_received', 'inspect_when_returned'], erp_supplier_item: ['received_without_inspection'] };
 const fieldsOf = { erp_item: Object.keys(Item.fields), erp_supplier_item: Object.keys(SupplierItem.fields) };
+const plansItem = Object.fromEntries(fieldsOf.erp_item.map((field) => [`erp_item.${field}`, { readable: true, editable: (PLANNING_OF_ITEM as readonly string[]).includes(field) }]));
 const writes = (object: keyof typeof PLANS_OF, what: 'plans' | 'rest') =>
   Object.fromEntries(fieldsOf[object].map((field) => [`${object}.${field}`, { readable: true, editable: PLANS_OF[object].includes(field) === (what === 'plans') }]));
 
@@ -172,6 +182,7 @@ export const StockManagerPermissions = definePermissionSet({
     erp_stock_count_line: { ...enter, ...remove, ...exportable },
     erp_stock_closing: { allowRead: true, allowCreate: true, ...exportable },
     ...exported({ ...bills, ...production, ...issues, ...reportCosts, ...quality }),
+    ...thePlan,
   },
   systemPermissions: [
     'erp_enter_stock',
@@ -189,6 +200,7 @@ export const StockManagerPermissions = definePermissionSet({
     'erp_post_issues',
     'erp_trace_batches',
     'erp_see_short_materials',
+    'erp_see_plan',
     'erp_hold_goods',
   ],
   // `closedStates` keeps posted and reversed documents from being deleted by anyone.
@@ -212,6 +224,7 @@ export const MasterDataPermissions = definePermissionSet({
     erp_supplier_item: read,
     erp_reorder_level: read,
     erp_stock_balance: read,
+    erp_settings: { allowRead: true, allowEdit: true }, // the one row is there from the start
     ...plan,
   },
   fields: writes('erp_item', 'rest'),
@@ -243,6 +256,7 @@ export const SalesPermissions = definePermissionSet({
     erp_sales_order_line: { ...enter, ...remove, ...exportable },
     ...workOrders,
     erp_production_report: read,
+    ...lateForCustomers,
     ...inspections,
   },
   systemPermissions: ['erp_keep_sales_orders', 'erp_see_sales_prices', 'erp_reserve_stock', 'erp_enter_deliveries', 'erp_see_free_stock', 'erp_see_short_materials'],
@@ -268,11 +282,15 @@ export const PurchasingPermissions = definePermissionSet({
     ...workOrders,
     erp_production_report: read,
     ...reportCosts,
+    ...plansItems,
+    ...thePlan,
     ...plan,
     ...inspections,
   },
-  fields: writes('erp_supplier_item', 'rest'),
-  systemPermissions: ['erp_keep_purchase_orders', 'erp_decide_on_requests', 'erp_see_costs', 'erp_enter_receipts', 'erp_see_free_stock', 'erp_see_short_materials'],
+  fields: { ...writes('erp_supplier_item', 'rest'), ...plansItem },
+  systemPermissions: [
+    'erp_keep_purchase_orders', 'erp_decide_on_requests', 'erp_see_costs', 'erp_enter_receipts', 'erp_see_free_stock', 'erp_see_short_materials', 'erp_see_plan', 'erp_work_with_plan',
+  ],
   rowLevelSecurity: deletesAll('erp_purchase_order', 'erp_supplier_item'),
 });
 
@@ -289,6 +307,7 @@ export const ProductionPermissions = definePermissionSet({
     ...orders,
     erp_purchase_request: { ...read, readScope: 'org' },
     erp_purchase_request_line: read,
+    erp_settings: read,
     erp_work_center: { ...enter, ...remove },
     erp_bill_of_materials: { ...enter, ...remove },
     erp_bill_of_materials_line: { ...enter, ...remove },
@@ -300,11 +319,14 @@ export const ProductionPermissions = definePermissionSet({
       ...issues,
       erp_production_report: { ...enter, ...remove },
     }),
+    ...plansItems,
+    ...thePlan,
     ...quality,
   },
+  fields: plansItem,
   systemPermissions: [
     'erp_keep_bills', 'erp_keep_work_orders', 'erp_reserve_materials', 'erp_enter_issues', 'erp_report_production', 'erp_manage_production_reports', 'erp_trace_batches',
-    'erp_see_free_stock', 'erp_see_short_materials',
+    'erp_see_free_stock', 'erp_see_short_materials', 'erp_see_plan', 'erp_work_with_plan',
   ],
   // `closedStates` and the hooks keep an activated bill, an order that was released once, and what is posted.
   rowLevelSecurity: [

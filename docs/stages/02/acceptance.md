@@ -130,7 +130,7 @@ One button by itself is faster on `next` than on 19.0.0: posting a delivery 0.34
 
 *ok* means that the answer in brackets is the calculated one, and the line says what was asked. *DIFF* means that it is not. The new examples were written,
 with their answers, before the app was started and before any test or existing example was read, and committed then
-([own-examples.md](acceptance/own-examples.md)). They go into [examples.md](examples.md) with a pull request of their own. The scripts are in
+([own-examples.md](acceptance/own-examples.md)). They stand in [examples.md](examples.md) as EX-02-123 to EX-02-134. The scripts are in
 [scripts](acceptance/scripts/), as they were run, with the paths of that machine.
 
 - The machine was started again shortly before 08:00 UTC, while the last examples waited for the hourly check. Example G of the new ones and EX-02-75, 82, 90 and
