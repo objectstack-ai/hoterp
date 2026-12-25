@@ -148,4 +148,39 @@ describe('Drafts and work orders', () => {
     const fed = await app.plans();
     expect([fed.suggested, fed.problems, fed.late]).toEqual([[], [], ['10 PIN of S1/1, T+10, possible T+12']]);
   });
+
+  it('EX-05-106: rework fed from another place', async () => {
+    await app.good(app.warehouse('SHOP', { planned: 'by_itself' }));
+    await app.pin();
+    await app.holds({ PIN: 10 }, 'SHOP');
+    const rework = { start_on: T(2), due_on: T(4) };
+    await app.works('W1', 'PIN', 10, { ...rework, materials: [['PIN', 1, 'MAIN']] });
+    await app.works('W2', 'PIN', 10, { ...rework, materials: [['PIN', 1, 'SHOP']] });
+    await app.bought('P1', pin(10, { expected_on: T(30) }));
+    await app.sold('S1', pin(20, { promised_on: T(60) }));
+    const plan = await app.plans();
+    expect([plan.suggested, plan.problems, plan.late]).toEqual([[], [], []]);
+    expect(plan.messages).toEqual(['P1/1 too_early T+60', 'W1 too_early T+60', 'W2 needed_earlier T+2']);
+  });
+
+  it('EX-05-107: a circle over two places', async () => {
+    await app.good(app.warehouse('SHOP', { planned: 'by_itself' }));
+    await app.pin();
+    const rework = { start_on: T(2), due_on: T(4) };
+    await app.works('W2', 'PIN', 10, { ...rework, materials: [['PIN', 1, 'SHOP']] });
+    await app.works('W3', 'PIN', 10, { ...rework, materials: [['PIN', 1, 'MAIN']], product_warehouse: app.idOf('SHOP') });
+    await app.bought('P1', pin(10, { expected_on: T(30) }));
+    await app.sold('S1', pin(10, { promised_on: T(60) }));
+    const plan = await app.plans();
+    expect([plan.suggested, plan.problems, plan.late]).toEqual([[], [], []]);
+    expect(plan.messages).toEqual(['P1/1 needed_earlier T+2', 'W2 too_early T+60', 'W3 needed_earlier T+2']);
+
+    // The second case: nothing is bought.
+    await app.does('erp_purchase_order', 'erp_close_purchase_order', 'P1', 'purchasing');
+    const round = await app.plans();
+    expect(round.suggested).toEqual(['order 10 PIN for T+60 on T+55']);
+    const [two, three] = await Promise.all(['W2', 'W3'].map(async (name) => (await app.rows('erp_work_order', { id: app.of(name) }))[0].order_number));
+    expect(round.problems.join()).toContain('These work orders wait for their own product: ');
+    for (const number of [two, three]) expect(round.problems.join()).toContain(number);
+  });
 });
