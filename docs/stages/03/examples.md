@@ -1778,7 +1778,8 @@ PO-5. An import for suppliers brings, dated T−30: MILL inv-1 120.00; MILL INV-
 MILL INV-10 90.00 without a date. An import for customers brings NORTH PO-5 40.00.
 
 **Answer.** INV-1 is 120.00 now. INV-7 is refused, because the ordinary draft has it. INV-8 is a new *opening* draft of MILL: the other one is
-PAINTCO's. INV-9 is a new draft of 70.00, and the second row is refused. INV-10 is refused. PO-5 is a new *opening* draft of NORTH, and the ordinary one is
+PAINTCO's. Both rows with INV-9 are refused, and no draft is made: nobody knows which
+amount is right. INV-10 is refused. PO-5 is a new *opening* draft of NORTH, and the ordinary one is
 as it was.
 
 Rule 60.

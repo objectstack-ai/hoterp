@@ -217,18 +217,18 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     rule 69 checks a bill's number: an opening amount above zero with the bills, one below zero with the credits. So what was
     brought over is not entered a second time, by an import that is run twice or from the paper. An import of what is open
     brings *opening* documents only. Its row changes the *opening* draft of the same customer or supplier that has the same
-    number, compared as above. The row is refused and named when two such drafts have that number, when a row before it in the
-    same file has it, when it has no date, and, for a supplier, when an ordinary draft of that supplier has the number. An
-    ordinary bill to the customer does not stop it, because its reference is often the number of the customer's own order. An
-    *opening* document needs no total from a paper. *Settled outside* has goods lines only and a note, for what was billed in
-    the old system or is given away: it raises *billed* without owing anything, so terms do not split its drafts: there is one
-    for each customer or supplier and currency. Its lines carry the amount they were billed for there, by default the order's,
-    or zero for a gift. That amount counts in margin and cost as a bill's does. Its lines keep the order line's tax rate, and
-    their tax is worked out and shown. Nobody owes that tax and it is in no figure of tax and no export, but where the rate
-    counts as cost it is part of the cost (rule 74), and a credit takes its tax from it (rule 57). On the purchase side it needs
-    no supplier's number, no total from a paper and no *Accept difference*; on the sales side what rule 52 says of quantities
-    holds for it. A credit can name its lines: it is a credit like any other, and in the export its lines say *settled outside*
-    where others name a bill. Only the accounts manager posts these two.
+    number, compared as above. The row is refused and named when two such drafts have that number, when another row of the same
+    file has it, when it has no date, and, for a supplier, when an ordinary draft of that supplier has the number. An ordinary
+    bill to the customer does not stop it, because its reference is often the number of the customer's own order. An *opening*
+    document needs no total from a paper. *Settled outside* has goods lines only and a note, for what was billed in the old
+    system or is given away: it raises *billed* without owing anything, so terms do not split its drafts: there is one for each
+    customer or supplier and currency. Its lines carry the amount they were billed for there, by default the order's, or zero
+    for a gift. That amount counts in margin and cost as a bill's does. Its lines keep the order line's tax rate, and their tax
+    is worked out and shown. Nobody owes that tax and it is in no figure of tax and no export, but where the rate counts as cost
+    it is part of the cost (rule 74), and a credit takes its tax from it (rule 57). On the purchase side it needs no supplier's
+    number, no total from a paper and no *Accept difference*; on the sales side what rule 52 says of quantities holds for it. A
+    credit can name its lines: it is a credit like any other, and in the export its lines say *settled outside* where others
+    name a bill. Only the accounts manager posts these two.
 
 **Deposits and payments**
 
