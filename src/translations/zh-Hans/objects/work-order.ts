@@ -8,7 +8,7 @@ import { BASE_UNIT, LAST_LINE, MAY_MAKE_MORE, NOTE, TODAY } from '../making-word
 import { refusalsOf } from '../refusals.js';
 import { atMostFiveDecimals } from '../words.js';
 
-const MATERIAL_COLUMNS = { item: '用料', needed: '还需要', there: '可供', short: '缺少', warehouse: '仓库' };
+const MATERIAL_COLUMNS = { item: '用料', needed: '还需要', there: '可供', short: '缺少', waiting: '待检', held: '已扣留', warehouse: '仓库' };
 
 export const erp_work_order: ObjectTranslationData = {
   label: '生产工单',
@@ -68,7 +68,10 @@ export const erp_work_order: ObjectTranslationData = {
       label: '领料',
       description: '为手动领取的用料生成领料单草稿：按还需要的数量，有多少库存列多少。',
       successMessage: '已生成领料单草稿：{{ result.issues }}。',
-      outcomeMessages: { partly: '已生成领料单草稿：{{ result.issues }}。以下数量没有库存、已被预留，或已列在其他草稿中：{{ result.missing }}。' },
+      outcomeMessages: {
+        partly: '已生成领料单草稿：{{ result.issues }}。以下数量没有库存、已被预留，或已列在其他草稿中：{{ result.missing }}。',
+        partly_and_aside: '已生成领料单草稿：{{ result.issues }}。还缺这些数量：{{ result.missing }}。以下货物待检、已扣留或批次已冻结，目前不能使用：{{ result.aside }}。',
+      },
       refusals: refusalsOf(IssueMaterials),
     },
     erp_return_materials: {
@@ -120,7 +123,7 @@ export const erp_work_order: ObjectTranslationData = {
       description: '列出每种用料还需要多少、可供多少、缺多少。',
       resultDialog: {
         title: '用料',
-        description: '按各用料的基本单位。已为客户预留的数量不算可供，这里也不会为工单预留库存。从未下达过的工单，列出的是下达后将需要的数量。',
+        description: '按各用料的基本单位。已为客户预留的数量不算可供，这里也不会为工单预留库存。该仓库中待检和已扣留的数量也不算可供。从未下达过的工单，列出的是下达后将需要的数量。',
         acknowledge: '关闭',
         columns: { materials: MATERIAL_COLUMNS },
       },
@@ -131,7 +134,7 @@ export const erp_work_order: ObjectTranslationData = {
       description: '按物料和仓库，列出全部已下达工单缺少的用料。',
       resultDialog: {
         title: '缺料',
-        description: '全部已下达工单合计还需要、而库存不够供应的用料，按各用料的基本单位。工单按计划完工日期排列，最早的在前。没有列出任何用料，就是全部够用。',
+        description: '全部已下达工单合计还需要、而库存不够供应的用料，按各用料的基本单位。待检和已扣留是该仓库中的数量，不算可供。工单按计划完工日期排列，最早的在前。没有列出任何用料，就是全部够用。',
         acknowledge: '关闭',
         columns: { materials: { ...MATERIAL_COLUMNS, orders: '生产工单' } },
       },

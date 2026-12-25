@@ -26,3 +26,12 @@ export const press = async (page: Page, name: string) => {
   // Not in the loop above: a press that takes longer than its time was pressed all the same, and would be repeated.
   await button.or(entry).click();
 };
+
+/**
+ * A message lies over the buttons of a dialog on a phone. It goes away by itself after some seconds, but not while the pointer rests on it, and there it rests after
+ * the press that was refused.
+ */
+export const messageGone = async (page: Page) => {
+  await page.mouse.move(0, 0);
+  await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 15_000 });
+};

@@ -1,7 +1,7 @@
 import { devices, expect, test, type Page } from '@playwright/test';
 import { runWorkshop } from '../equipment/workshop';
 import { openForm } from './line-grid';
-import { press } from './press';
+import { messageGone, press } from './press';
 import { openAs } from './sign-in';
 
 let room: Awaited<ReturnType<typeof runWorkshop>>;
@@ -56,6 +56,7 @@ for (const [screen, use, isMobile, machine] of [['a desktop', {}, false, 'VAN'],
       await button(page, 'Finish').click();
       await finish.getByRole('button', { name: 'Finish' }).click();
       await expect(finish.getByText('Enter a result for 1. Grease the mast, 2. Check the chain.')).toBeVisible();
+      await messageGone(page);
       await finish.getByRole('button', { name: 'Cancel' }).click();
 
       const form = await openForm(page, { isMobile });

@@ -12,11 +12,11 @@ pnpm install
 pnpm dev
 ```
 
-打开 <http://localhost:4002/_console/>。开发服务器已经装入一家演示公司 *Maple Lane Furniture*，里面有两个月的库存、采购和销售数据。请用其中一个人的账号登录，密码都是 `admin123`：
+打开 <http://localhost:4002/_console/>。开发服务器已经装入一家演示公司 *Maple Lane Furniture*，里面有两个月的库存、采购、销售和生产数据。请用其中一个人的账号登录，密码都是 `admin123`：
 
 | 登录账号 | 岗位 | 可以试试 |
 |---|---|---|
-| `marcus.reyes@example.com` | 仓管员 | 打开**出入库单**，给调拨单 `SM-000045` 过账：会被拒绝，因为椅子还没有入库。先给入库单 `SM-000044` 过账，再给调拨单过账 |
+| `marcus.reyes@example.com` | 仓管员 | 打开**出入库单**，给调拨单 `SM-000047` 过账：会被拒绝，因为椅子还没有入库。先给入库单 `SM-000046` 过账，再给调拨单过账 |
 | `dana.whitfield@example.com` | 库存主管 | 打开**盘点单**，录入盘到的数量，然后过账 |
 | `owen.castellano@example.com` | 销售 | 打开**销售订单**，选择**草稿**列表，全部勾选后点**确认**。再到**待发货**里看看哪些已经晚了 |
 | `greta.lindholm@example.com` | 采购 | 确认草稿 `PO-000013`，再在这张订单上点**收货**：收货单草稿等仓管员来处理 |

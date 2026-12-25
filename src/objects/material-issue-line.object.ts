@@ -12,6 +12,7 @@ export const MaterialIssueLine = ObjectSchema.create({
   icon: 'list',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
+  nameField: 'name',
   highlightFields: ['line_number', 'item', 'batch', 'quantity', 'unit', 'material'],
   fieldGroups: [
     {
@@ -21,6 +22,7 @@ export const MaterialIssueLine = ObjectSchema.create({
     },
   ],
   fields: {
+    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.material_issue.issue_number + ' · ' + string(record.line_number)` },
     material_issue: {
       type: 'master_detail',
       label: 'Issue or Return',
