@@ -1,4 +1,5 @@
 import { definePage } from '@objectstack/spec/ui';
+import { TAX_ON_LINES } from '../money/tax-on-prints.js';
 import { companyHeader, details, heading, linesOf, onPaper, totalOf } from './on-paper.js';
 
 const OFFER = "record.status == 'draft' && isBlank(record.first_confirmed_at)";
@@ -31,7 +32,7 @@ export const SalesOrderPrint = definePage({
       name: 'main',
       components: [
         details(['order_date', 'customer', 'customer_order_number', 'delivery_address', 'currency']),
-        linesOf('erp_lines', 'erp_sales_order_line', 'sales_order', [...ITEM, 'price', 'discount', 'amount', 'promised_on'], SEES_PRICES),
+        linesOf('erp_lines', 'erp_sales_order_line', 'sales_order', [...ITEM, 'price', 'discount', ...TAX_ON_LINES, 'amount', 'promised_on'], SEES_PRICES),
         linesOf('erp_lines_plain', 'erp_sales_order_line', 'sales_order', [...ITEM, 'promised_on'], `!${SEES_PRICES}`),
         totalOf('erp_sales_order_line', 'sales_order', SEES_PRICES),
       ],

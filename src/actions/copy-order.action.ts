@@ -1,5 +1,5 @@
 import { defineAction } from '@objectstack/spec/ui';
-import { orderTax } from '../money/tax-on-orders.js';
+import { COPIED_WITH_ORDER, TAX_ON_ORDERS, taxOnCopy } from '../money/tax-on-orders.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../posting/drafts.js';
 import { ORDER_BUTTON_REFUSALS, orderButtonBody, type OrderSide } from '../posting/order-buttons.js';
 import { PRICING } from '../posting/pricing.js';
@@ -9,24 +9,21 @@ import { SUPPLIER_CODES } from '../posting/supplier-codes.js';
 
 /** What a copy takes over of the order itself. Its date is today by the default of the field. */
 const HEADER = {
-  erp_sales_order: ['customer', 'customer_order_number', 'customer_address', 'delivery_address', 'currency', 'payment_terms', 'deposit_percent', 'warehouse', 'reserve_stock', 'note'],
-  erp_purchase_order: ['supplier', 'currency', 'payment_terms', 'warehouse', 'note'],
+  erp_sales_order: ['customer', 'customer_order_number', 'customer_address', 'delivery_address', 'currency', 'warehouse', 'reserve_stock', 'note', ...COPIED_WITH_ORDER.erp_sales_order],
+  erp_purchase_order: ['supplier', 'currency', 'warehouse', 'note', ...COPIED_WITH_ORDER.erp_purchase_order],
 } as const;
 
 /**
  * Rule 30: a new draft with the lines above zero and their prices, numbered from 1, without line dates, quantities moved or links to other
  * documents. A line without a price gets the one of today, if there is one (rule 28). It refuses nothing that Confirm would refuse, because a copy is
- * there to be corrected.
- *
- * It takes the payment terms, the tax rates and the deposit too, and an order that has none of them has none for a reason. Only that of an order from before orders had them gets what a new
- * order gets (*Upgrading* in docs/stages/03/design.md). The tax is worked out with the percentages of today.
+ * there to be corrected. It takes the payment terms, the tax rates and the deposit too (`taxOnCopy`).
  *
  * The lines come with their numbers, so the line hook passes them by. What it would write is written here: base unit, warehouse, amount and total, and
  * for a purchase order what the supplier calls the item today.
  */
 const copy = (side: OrderSide, capability: string) => ({
   refusals: refusals(...ORDER_BUTTON_REFUSALS),
-  body: orderButtonBody(side, `${ORDER_LINE_QUANTITY}${PRICING}${orderTax(side)}${side.object === 'erp_purchase_order' ? SUPPLIER_CODES : ''}
+  body: orderButtonBody(side, `${ORDER_LINE_QUANTITY}${PRICING}${TAX_ON_ORDERS}${side.object === 'erp_purchase_order' ? SUPPLIER_CODES : ''}
 const id = pressedOn('${capability}');
 return ctx.api.transaction(async () => {
   const original = await Order.findOne({ where: { id } });
@@ -41,17 +38,12 @@ return ctx.api.transaction(async () => {
     after = page[page.length - 1].line_number;
   }
   const items = await byId('erp_item', lines.map((line) => line.item));
-  const party = (await byId('erp_${HEADER[side.object][0]}', [original.${HEADER[side.object][0]}])).get(original.${HEADER[side.object][0]});
-  const fromBefore = original.total_with_tax == null;
   const { ${HEADER[side.object].join(', ')} } = original;
   const made = await Order.insert({ ${HEADER[side.object].join(', ')}, last_line_number: lines.length });
-  // The hook gives an order without terms those of the customer or supplier.
-  if (!fromBefore && !original.payment_terms && made.payment_terms) await Order.update({ id: made.id, payment_terms: null });
-  const copies = lines.map(({ item, description, quantity, unit, price, discount, tax_rate, warehouse }, i) => {
+  const copies = lines.map(({ item, description, quantity, unit, price, discount, warehouse }, i) => {
     const { base_unit, kind } = items.get(item);
     return {
       ${side.field}: made.id, line_number: i + 1, item, description, quantity, unit, base_unit, price, discount,
-      tax_rate: tax_rate || (fromBefore ? rateOfNewLine(party, items.get(item)) : null),
       warehouse: warehouse || (kind === 'service' ? null : original.warehouse),
     };
   });
@@ -69,9 +61,11 @@ return ctx.api.transaction(async () => {
   const codes = await supplierCodes(made.supplier, copies.map((line) => line.item));
   for (const line of copies) line.supplier_code = codes.get(line.item) ?? null;` : ''
   }
-  for (const some of inChunks(copies, 100)) await Line.insert(some);
   const total = totalOf(copies.map((line) => line.amount), made.currency);
-  await Order.update({ id: made.id, total, ...(await taxOfOrder(taxedByRate(copies, made.currency), total, made)) });
+  // What the text of src/money/ writes to the order as well.
+  const onOrder = {};${taxOnCopy(side)}
+  for (const some of inChunks(copies, 100)) await Line.insert(some);
+  await Order.update({ id: made.id, total, ...onOrder });
   return { id: made.id, order_number: made.order_number };
 }, { require: true });
 `),

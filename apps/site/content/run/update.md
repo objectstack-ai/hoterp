@@ -21,6 +21,12 @@ Do it when nobody works in HotERP: it is away for some minutes.
 
 4. Sign in, and look at **On Hand** and one or two documents.
 
+**To the version with bills and payments.** Look at the currency under **Setup › Company Settings › Language & Region** before you update. From that
+version on it stays once it is chosen, because what you bill is kept in it. If another currency than your company's stands there, correct it in the
+old version first. If there is none, choose it after the update, before the first bill.
+
+What was delivered or received before the update stands under **To Bill** about ten minutes after it.
+
 ⛔ Do not run the branch `main` for your company: the next version is being built there.
 
 If the new version does not work, go back to the old one by [restoring](/docs/run/backup#restore) the backup. ⛔ Not by starting the old version on the

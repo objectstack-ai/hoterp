@@ -1,5 +1,4 @@
-import { orderTax } from '../money/tax-on-orders.js';
-import { PURCHASE_ORDER } from './drafts.js';
+import { TAX_ON_MADE_ORDERS, TAX_ON_ORDERS } from '../money/tax-on-orders.js';
 import { SUPPLIER_CODES } from './supplier-codes.js';
 
 /**
@@ -11,10 +10,10 @@ import { SUPPLIER_CODES } from './supplier-codes.js';
  * - `makeOrders(bySupplier, suppliers)`: a draft for each supplier, and a further one after 500 lines. `bySupplier` has the lines by the id of the
  *   supplier: item, warehouse, quantity, unit, base unit, `base_units_per_unit` for the price, and the links. Answers order, supplier and lines, for people.
  *
- * The lines pass their hook by. So this gives them what the hook does: number, base unit, price, amount, tax rate and what the supplier calls the item, and the
- * order its total, tax and last line number. The order itself goes through its hook, which fills in the currency and the payment terms.
+ * The lines pass their hook by. So this gives them what the hook does: number, base unit, price, amount and what the supplier calls the item, and the order
+ * its total and last line number. The order itself goes through its hook, which fills in the currency.
  */
-export const DRAFT_ORDERS = `${SUPPLIER_CODES}${orderTax(PURCHASE_ORDER)}
+export const DRAFT_ORDERS = `${SUPPLIER_CODES}${TAX_ON_ORDERS}
 const chosenSupplier = async (id, organization_id) => {
   if (!id) return null;
   const chosen = await ctx.api.object('erp_supplier').findOne({ where: { id } });
@@ -33,16 +32,15 @@ const makeOrders = async (bySupplier, suppliers) => {
       const order = await Order.findOne({ where: { id } });
       const prices = await findPrices('erp_purchase_order', order, lines);
       const codes = await supplierCodes(supplier, lines.map((line) => line.item));
-      const items = new Map();
-      for (const some of inChunks([...new Set(lines.map((line) => line.item))], 100))
-        for (const item of await ctx.api.object('erp_item').find({ where: { id: { $in: some } }, fields: ['id', 'tax_rate'], limit: 100 })) items.set(item.id, item);
       const priced = lines.map(({ base_units_per_unit, ...line }, i) => ({
         ...line, purchase_order: id, line_number: i + 1, supplier_code: codes.get(line.item) ?? null, discount: 0,
-        price: prices[i], amount: amountOf({ ...line, price: prices[i] }, order.currency), tax_rate: rateOfNewLine(suppliers.get(supplier), items.get(line.item)),
+        price: prices[i], amount: amountOf({ ...line, price: prices[i] }, order.currency),
       }));
-      for (const some of inChunks(priced, 100)) await Line.insert(some);
       const total = totalOf(priced.map(({ amount }) => amount), order.currency);
-      await Order.update({ id, total, ...(await taxOfOrder(taxedByRate(priced, order.currency), total, order)) });
+      // What the text of src/money/ writes to the order as well.
+      const onOrder = {};${TAX_ON_MADE_ORDERS}
+      for (const some of inChunks(priced, 100)) await Line.insert(some);
+      await Order.update({ id, total, ...onOrder });
       made.push({ order: order.order_number, supplier: suppliers.get(supplier).name, lines: String(lines.length) });
     }
   }
