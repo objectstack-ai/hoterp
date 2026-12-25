@@ -112,6 +112,8 @@ export interface StoredLine {
   wanted: Day | null;
   for: ForRef | null;
   request: RequestRef | null;
+  /** The day it was entered. */
+  entered: Day;
   confirmed: boolean;
   ordered: bigint;
   /** Rule 26: what the unit held at the first Confirm with this unit. */
@@ -389,7 +391,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
         line: line.line, item: line.item, quantity: formatDecimal(quantity), unit, warehouse, discount: discount!,
         due: line.due ?? null, wanted: line.wanted ?? null, for: line.for ?? null, request: line.request ?? null,
         price: sameGoods ? old.price : null,
-        confirmed: old?.confirmed ?? false, ordered: old?.ordered ?? 0n, reserved: old?.reserved ?? 0n,
+        entered: old?.entered ?? dayOf(now()), confirmed: old?.confirmed ?? false, ordered: old?.ordered ?? 0n, reserved: old?.reserved ?? 0n,
         perUnit: sameGoods ? old.perUnit : null, agreed: old?.agreed ?? null, operation, paysScrap: line.paysScrap ?? (isSameWork && old!.paysScrap),
         taxRate: !billing.installed || (isCopy && line.taxRate === null) ? null
           : line.taxRate ?? (!isForSame ? findTaxRate(given.kind, given.partner, line.item) : line.taxRate === null ? null : old!.taxRate),
