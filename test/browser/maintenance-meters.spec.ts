@@ -113,6 +113,8 @@ for (const [screen, use] of [['desktop', {}], ['phone', phone]] as const)
       const dialog = technician.getByRole('dialog');
       await dialog.getByRole('button', { name: 'Finish' }).click();
       await expect(technician.getByText('Enter what the meter shows, because the plan goes by it.').first()).toBeVisible();
+      // On a phone the message lies over *Finish* and over the mouse, which was left there, and it stays for as long as the mouse is on it.
+      await technician.mouse.move(0, 0);
       await dialog.getByRole('spinbutton', { name: /^Meter Shows/ }).fill('19000');
       await shot(technician, 'finish');
       await dialog.getByRole('button', { name: 'Finish' }).click();
