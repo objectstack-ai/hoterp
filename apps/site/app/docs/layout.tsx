@@ -1,11 +1,3 @@
-import { DocsLayout } from 'fumadocs-ui/layouts/docs';
-import { baseOptions } from '@/lib/layout';
-import { source } from '@/lib/source';
+import { documentation } from '@/components/docs';
 
-export default function Layout({ children }: { children: React.ReactNode }) {
-  return (
-    <DocsLayout tree={source.getPageTree()} tabMode="top" {...baseOptions}>
-      {children}
-    </DocsLayout>
-  );
-}
+export default documentation('en').Layout;
