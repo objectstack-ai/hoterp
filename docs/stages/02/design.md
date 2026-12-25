@@ -368,8 +368,7 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
   and those of a position of another stage the page that its design names (Production, Shop Floor, Accounts, Equipment); everybody else
   Home. Who holds several of these positions sees the first of Production, Shop Floor, Accounts, Sales, Purchasing, Equipment that they
   hold.
-- Receiving and delivering work on a phone. There Deliver and Receive are pressed on the order or on one line; several lines at
-  once wait for the platform ([#44583](https://github.com/objectstack-ai/objectstack/issues/44583)). A barcode picks the order
+- Receiving and delivering work on a phone. There Deliver and Receive are pressed on the order, on one line, or on several ticked lines. A barcode picks the order
   line of a line that names none: that of the first line of the document with that item, or else the first open line with that
   item on the confirmed orders of that supplier or customer, those for the document's warehouse first, then by order number and
   line number. Without one it is refused. A line that names an order line keeps it: a code of another item is refused and the
@@ -532,11 +531,7 @@ posting routine is.
 
 | Missing in the platform | In stage 2 |
 |---|---|
-| An app may write its own append-only ledger from an action ([#44280](https://github.com/objectstack-ai/objectstack/issues/44280)) | works today with a notice in the log; the platform has agreed to keep it allowed |
-| A body that reads a record together with the records it refers to gets each shared one only once ([#44371](https://github.com/objectstack-ai/objectstack/issues/44371), fixed after 19.0.0) | bodies read the related records by themselves |
-| A summary field is worked out again on every write of a line, also when the summed field did not change. It would cost 4 to 5 seconds on 500 lines ([#44309](https://github.com/objectstack-ai/objectstack/issues/44309)) | the line's hook writes the order's total; a summary field replaces it once the platform skips such writes |
-| The refusal to edit a confirmed order says it "is closed" ([#44310](https://github.com/objectstack-ai/objectstack/issues/44310)) | wrong word for a user, nothing else |
-| A transaction in a job body: it opens none, so a condition written there holds no lock ([#44521](https://github.com/objectstack-ai/objectstack/issues/44521)) | the job of rule 43 waits for it, and part 2A is not accepted before that job runs. The costing job of stage 3 needs it too |
+| A summary field is worked out again on every write of a line, also when the summed field did not change. It would cost 4 to 5 seconds on 500 lines ([#44309](https://github.com/objectstack-ai/objectstack/issues/44309)) | the line's hook writes the order's total; the platform skips such writes in versions after 19.0.0, so a summary field can replace it |
 | Conversion between units ([#44152](https://github.com/objectstack-ai/objectstack/issues/44152)) | our own, as in stage 1 |
 | Company name and address on a print ([#44078](https://github.com/objectstack-ai/objectstack/issues/44078) is about a company profile) | the administrator writes them once into the print's header. That makes the page the company's own copy, so a version that changes a print says so in its changeset; the administrator resets the page and writes the header again |
 

@@ -101,6 +101,27 @@ test('a clerk ticks lines of several orders and sees the new drafts, and what is
   await expect(dialog.getByRole('row', { name: north })).toBeVisible();
 });
 
+test.describe('on a phone', () => {
+  test.use(phoneOf('iPhone 13'));
+
+  test('a clerk ticks lines of several orders and sees the new drafts', async ({ page }) => {
+    const orders = [
+      await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'SCREW', quantity: 2 }] }),
+      await room.confirmed('sales', { with: 'SOUTH', lines: [{ item: 'SCREW', quantity: 4 }] }),
+    ];
+    await openAs(page, room.app, room.users.clerk, 'erp_sales_order_line/view/to_deliver');
+    const card = (number: string) => page.getByRole('main').getByText(number);
+    await expect(card(orders[0].number)).toBeVisible();
+    await page.getByRole('button', { name: 'More actions' }).first().click();
+    await page.getByRole('menuitem', { name: 'Select' }).click();
+    for (const { number } of orders) await card(number).click();
+    await page.getByRole('button', { name: 'Deliver', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Run' }).click();
+    for (const name of [/^DL-\d+ NORTH MAIN 1$/, /^DL-\d+ SOUTH MAIN 1$/]) await expect(dialog.getByRole('row', { name })).toBeVisible();
+  });
+});
+
 /** The size, touch and browser name of a phone. Its default browser is left out: a describe block cannot change it. */
 function phoneOf(name: string) {
   const { defaultBrowserType: _, ...phone } = devices[name];

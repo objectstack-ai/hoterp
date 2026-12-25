@@ -19,9 +19,27 @@ export const MaterialIssue = ObjectSchema.create({
   highlightFields: ['issue_number', 'kind', 'status', 'work_order', 'issue_date', 'warehouse', 'reverses'],
   searchableFields: ['issue_number', 'note'],
   enable: { files: true, clone: false },
+  relatedLists: [
+    { list: 'erp_material_issue_line', label: 'Lines', columns: ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'material'] },
+    { list: 'erp_material_issue', label: 'Reversed By' },
+    '*',
+  ],
   fieldGroups: [
     { key: 'issue', label: 'Issue or Return', fields: ['issue_number', 'status', 'kind', 'work_order', 'issue_date', 'warehouse', 'reverses', 'posted_at', 'note'] },
-    { key: 'lines', label: 'Lines', relatedList: 'erp_material_issue_line' },
+    {
+      key: 'lines',
+      label: 'Lines',
+      relatedList: 'erp_material_issue_line',
+      // In the order of the work, and narrow enough that barcode, item and quantity are on a phone together.
+      formColumns: [
+        { name: 'scanned_barcode', width: 120 },
+        { name: 'item', width: 140 },
+        { name: 'quantity', width: 90 },
+        { name: 'unit', width: 110 },
+        { name: 'batch', width: 140 },
+        { name: 'material', width: 160 },
+      ],
+    },
   ],
   fields: {
     issue_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'MI-{000000}' },
@@ -45,8 +63,6 @@ export const MaterialIssue = ObjectSchema.create({
       deleteBehavior: 'restrict',
       descriptionField: 'due_on',
       lookupFilters: [{ field: 'status', operator: 'eq', value: 'released' }],
-      relatedListTitle: 'Issues and Returns',
-      relatedListColumns: ['issue_number', 'kind', 'status', 'issue_date', 'warehouse'],
     },
     issue_date: { type: 'date', label: 'Date', required: true, defaultValue: cel`today()`, inlineHelpText: 'The day the materials moved. It may be earlier than today, not later.' },
     warehouse: {
@@ -66,7 +82,6 @@ export const MaterialIssue = ObjectSchema.create({
       reference: 'erp_material_issue',
       readonly: true,
       deleteBehavior: 'restrict',
-      relatedListTitle: 'Reversed By',
       visibleWhen: P`has(record.reverses) && record.reverses != null`,
     },
     ...forBodies,

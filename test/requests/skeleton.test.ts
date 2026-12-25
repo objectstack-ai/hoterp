@@ -63,7 +63,7 @@ describe('Purchase requests', () => {
     const add = (values: Record<string, unknown>) => room.call('employee', 'POST', '/data/erp_purchase_request_line', { purchase_request: id, quantity: 1, ...values });
     expect(await add({})).toMatchObject({ ok: false, message: expect.stringContaining('choose an item, or describe what you need.') });
     expect(await add({ item: room.idOf('SCREW'), unit: 'box' })).toMatchObject({
-      ok: false, message: expect.stringMatching(/^Line 2: box is not the code of a unit of SCREW\. .* codes: H87, XBX\./),
+      ok: false, message: expect.stringMatching(/^Line 2: box is not a unit of SCREW\. .* one of these: H87, XBX\./),
     });
     expect(await patch('employee', 'erp_purchase_request_line', lines[0], { item: null })).toMatchObject({ ok: false });
     const other = await write('employee', []);

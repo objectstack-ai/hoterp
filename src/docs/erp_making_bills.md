@@ -28,8 +28,8 @@ is possible as long as whole pieces come out: 0.335 box of 200 is 67 screws, and
 
 ### Materials
 
-- **Quantity** and **Unit**: for the quantity that the bill of materials makes, in the base unit of the item or in one of its other units. Under **Unit** enter its code, such as
-  `XBX` for a box: see [Codes of Units](./erp_stock_master_data.md#codes-of-units).
+- **Quantity** and **Unit**: for the quantity that the bill of materials makes, in the base unit of the item or in one of its other units. Choose the unit
+  from the list, by its name.
 - **Waste** in percent is added to what a work order asks for. 4 legs with 5 percent for 100 tables are 420.
 - **How It Is Taken**: *When Reported* takes the material out of stock by itself when somebody reports what was made. *By Hand* means that somebody issues it. An item that
   is kept in batches is always issued by hand, because a report cannot know which batch was used.
