@@ -1,5 +1,6 @@
 import type { CUSTOMER_PAYMENT, PURCHASE_BILL, SALES_BILL, SUPPLIER_PAYMENT } from '../posting/drafts.js';
-import { ADDRESS_TEXT, CURRENCY_OF_PARTY } from '../posting/parties.js';
+import { ADDRESS_LINES } from '../posting/addresses.js';
+import { CURRENCY_OF_PARTY } from '../posting/parties.js';
 import { DECIMALS_OF } from '../posting/pricing.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import { AMOUNTS } from './amounts.js';
@@ -65,10 +66,11 @@ export const billAsSaved = (bill: Bill) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS
         if (next.kind === 'opening') write({ net: next.opening_amount ?? 0, tax: 0, total: next.opening_amount ?? 0 });
         else if (!before) write({ opening_amount: null, net: next.net ?? 0, tax: next.tax ?? 0, total: next.total ?? 0 });
         else if (before.kind === 'opening') write({ opening_amount: null, net: 0, tax: 0, total: 0 });${bill.object === 'erp_sales_bill' ? `
-        if (party) {${ADDRESS_TEXT}
+        if (party) {${ADDRESS_LINES}
           const sameText = before && next.billing_address === before.billing_address;
           if (isEmpty(next.billing_address) || (sameText && changed('customer'))) {
-            write({ billing_address: addressText({ name: party.name, address: party.billing_address }) });
+            const lines = addressLines(party.billing_address);
+            write({ billing_address: lines.length ? [party.name, ...lines].join('\\n').slice(0, 1000) : null });
           }
         }` : `
         if (before) write({ difference_accepted_by: null, difference_accepted_at: null });`}

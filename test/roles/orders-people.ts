@@ -5,9 +5,8 @@ import { openGoods } from '../orders/goods/acts';
 export type Person = Role | 'administrator' | 'installer';
 export const EVERYBODY: Person[] = ['employee', 'clerk', 'manager', 'masterData', 'seesCosts', 'sales', 'purchasing', 'accounts', 'accountsManager', 'administrator', 'installer'];
 
-/** The room of receipts and deliveries with two more people: `administrator` holds the position of that name, `installer` administers the installation and holds nothing of ours. */
-export const openWithEverybody = async () => {
-  const room = await openGoods();
+/** Lets two more people in: `administrator` holds the position of that name, `installer` administers the installation and holds nothing of ours. */
+export const withAdministrators = async <Room extends Pick<Awaited<ReturnType<typeof openGoods>>, 'stack' | 'tokens' | 'call'>>(room: Room) => {
   const { stack } = room;
   const tokens = room.tokens as Record<Person, string>;
   tokens.installer = await stack.signIn();
@@ -25,4 +24,6 @@ export const openWithEverybody = async () => {
     },
   };
 };
+/** The room of receipts and deliveries with everybody. */
+export const openWithEverybody = async () => withAdministrators(await openGoods());
 export type Company = Awaited<ReturnType<typeof openWithEverybody>>;

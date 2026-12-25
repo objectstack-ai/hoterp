@@ -1,5 +1,5 @@
 import { ObjectSchema } from '@objectstack/spec/data';
-import { countedQuantity, operationFields, storedBaseUnit, operationValidations } from './making.js';
+import { countedQuantity, finishedOn, operationFields, storedBaseUnit, operationValidations } from './making.js';
 
 /** *Ready* and *left to do* are stored, and so are the order's product and due date, because a list filters and sorts by its own fields only: *To Do* is a list of these. */
 export const WorkOrderOperation = ObjectSchema.create({
@@ -77,6 +77,7 @@ export const WorkOrderOperation = ObjectSchema.create({
       relatedList: false,
     },
     released: { type: 'boolean', label: 'Released', readonly: true, defaultValue: false, inlineHelpText: 'Was part of the order when that was released.' },
+    finished_on: finishedOn,
     base_unit: storedBaseUnit,
   },
   validations: operationValidations,
@@ -84,5 +85,6 @@ export const WorkOrderOperation = ObjectSchema.create({
     { fields: ['work_order', 'operation_number'] },
     { fields: ['work_center', 'due_on'] },
     { fields: ['ready_quantity', 'due_on'] }, // To Do
+    { fields: ['finished_on'] }, // used against planned
   ],
 });

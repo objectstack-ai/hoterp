@@ -1,3 +1,4 @@
+import { ADDRESS_LINES } from './addresses.js';
 import type { PURCHASE_ORDER, SALES_ORDER } from './drafts.js';
 
 /** For the hooks of whatever has a customer or a supplier: `party` is that record, `next` the document as it will be. A bill and a payment take their currency in the same way. */
@@ -11,15 +12,6 @@ export const CURRENCY_OF_PARTY = `
           if (isEmpty(currency)) throw { code: 'CURRENCY_MISSING', params: { party: party.code } };
           ctx.input.currency = currency;
         }`;
-/** An address as it is printed. Without a place to go to, a name and a phone number are none. */
-export const ADDRESS_TEXT = `
-          const addressText = ({ name, address, contact_person, phone }) => {
-            const { street, city, state, postalCode, country, countryCode, formatted } = address || {};
-            const town = [city, [state, postalCode].filter(Boolean).join(' ')].filter(Boolean).join(', ');
-            const where = [street, town, country || countryCode].filter(Boolean);
-            const lines = where.length || !formatted ? where : [formatted];
-            return lines.length ? [name, ...lines, contact_person, phone].filter(Boolean).join('\\n').slice(0, 1000) : null;
-          };`;
 
 /**
  * For the hook of an order, on insert and update, after `draftOnly` and `keptOnOrder`: what comes from the customer or the supplier. A new order gets it
@@ -47,8 +39,7 @@ export const partyOnOrder = ({ object }: typeof SALES_ORDER | typeof PURCHASE_OR
 `;
 };
 
-const ADDRESS = `
-        if (party) {${ADDRESS_TEXT}
+const ADDRESS = `${ADDRESS_LINES}        if (party) {
           const otherCustomer = before && next.customer !== before.customer;
           let place = isEmpty(next.customer_address) ? null : await ctx.api.object('erp_customer_address').findOne({ where: { id: next.customer_address } });
           if (place && place.customer !== party.id) {
@@ -60,7 +51,9 @@ const ADDRESS = `
           if (isEmpty(next.delivery_address) || (otherPlace && sameText)) {
             const { name, contact_person, phone } = place || party;
             const address = place ? place.address : party.delivery_address || party.billing_address;
-            const text = addressText({ name, address, contact_person, phone });
+            const lines = addressLines(address);
+            // Without a place to go to, a name and a phone number are no address.
+            const text = lines.length ? [name, ...lines, contact_person, phone].filter(Boolean).join('\\n').slice(0, 1000) : null;
             if (text !== (next.delivery_address ?? null)) ctx.input.delivery_address = text;
           }
         }`;

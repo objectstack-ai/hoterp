@@ -50,7 +50,8 @@ The product of an order does not change once it is saved. Delete the draft and m
 Open the draft and press **Release Order**. Either the whole order is released or nothing changes, and the message says all that is to be put right. Every
 release raises the **Revision** by one, so that you can see whether the job sheet on the workbench is the latest.
 
-**What is not in the stock does not stop a release.** The message names what is missing and how much, so that you can buy or make it. Another order may count on the same stock.
+**What is missing does not stop a release.** The message says which of two it is. What is **not in the stock** you buy or make. What is **in the stock, but reserved for customers** you
+settle with whoever sold it: see [Reserved Stock](./erp_orders_reserving.md). Another order may count on the same stock: see [Short Materials](./erp_making_lists.md#what-is-missing-for-all-orders).
 
 An order without operations gets one, called *Make* in the language of your company. The last operation is always one that is reported, because it brings the pieces into the stock.
 

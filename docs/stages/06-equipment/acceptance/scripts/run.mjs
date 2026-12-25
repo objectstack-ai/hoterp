@@ -1,0 +1,8 @@
+// run.mjs [names] : see ex1.mjs. HOUR is the hour of T at which the first check may run.
+import {execFileSync} from 'node:child_process'; const X=(await import('./ex1.mjs')).default; const k=await import('./kit.mjs');
+const only=process.argv.slice(2); let hour=Number(process.env.HOUR); const T=k.TODAY; const G=Object.entries(X).filter(([n])=>!only.length||only.includes(n)).map(([n,f])=>{const t=k.mk((/^\d/.test(n)?'EX-06-':'NEW-')+n); return {n,t,g:f(t)};}); let live=G;
+execFileSync('./inst.sh',[k.DB,k.PORT,`${T} ${String(hour).padStart(2,'0')}:00:00`]); // the clock is on T before anything is entered
+const runs=async()=>Number((await k.s.sql("select count(*) n from sys_job_run where job_name='erp_check_maintenance' and completed_at is not null"))[0].n);
+for(let round=0;;round++){ const nxt=[]; const out=await Promise.all(live.map(async(x)=>{ try{const r=await x.g.next(); return r.done?null:x;}catch(e){ x.t.say('ERROR',e.stack.split('\n').slice(0,3).join(' ')); x.t.eq('runs through',false,true); return null;} })); live=out.filter(Boolean); if(!live.length) break;
+ const n=await runs(); const h=String(hour++).padStart(2,'0'); await k.screen?.reset(); execFileSync('./inst.sh',[k.DB,k.PORT,`${T} ${h}:14:35`]); for(let i=0;i<120&&(await runs())<=n;i++) await new Promise(r=>setTimeout(r,1000)); const [l]=await k.s.sql("select status,started_at,duration_ms from sys_job_run where job_name='erp_check_maintenance' order by started_at desc limit 1"); k.say(`--- the check of ${T} ${h}:15 UTC: ${l.status}, ${l.duration_ms} ms`); await new Promise(r=>setTimeout(r,1500)); }
+await k.screen?.stop(); if(k.UI) k.say('over REST all the same',k.screen.rest); k.say('total',k.total()); k.save()(process.env.OUT||'examples-rest.txt');

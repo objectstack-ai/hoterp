@@ -12,9 +12,9 @@ const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 function retell(options: Omit<StoryOptions, 'today'>, look: (model: Model, step: AnyStep, answer: Answer) => void = () => {}) {
   const steps = story({ today: TODAY, making: true, ...options });
   const moments: number[] = [];
-  const places = world(TODAY, options.trade !== undefined, true);
+  const places = world(TODAY, options.trade !== undefined, true, false, Boolean(options.quality));
   let moment = Date.parse(TODAY);
-  const model = createModel({ now: () => moment });
+  const model = createModel({ now: () => moment, workOrderReservations: options.workOrderReservations });
   settle(model, places);
   const answers = steps.map((step) => {
     moments.push((moment = step.do === 'next day' ? Date.parse(step.day) : moment + 60_000));
@@ -60,6 +60,61 @@ describe('random stories with work orders', () => {
       if (!mayTake) expect(takenFromReserved(books, after), JSON.stringify(step)).toEqual([]);
       books = after;
     });
+  });
+
+  it.each([false, true].flatMap((trade) => SEEDS.slice(0, 12).map((seed) => [seed, trade] as const)))('seed %i with reservations for work orders, and with sales orders %s: rules 42 and 124 to 126', (seed, trade) => {
+    let books: Books = { orders: [], documents: [], items: [], free: [] };
+    let before = '';
+    // Some with inspection, where goods that wait and pieces that are held come in later.
+    retell({ seed, trade: trade || undefined, quality: seed % 3 === 0, workOrderReservations: true, length: 300 }, (model, step, answer) => {
+      const [after, making] = [booksOf(model), makingBooksOf(model)];
+      if (!answer.ok && before) expect(state(model), JSON.stringify(step)).toBe(before);
+      before = state(model);
+      expect([...broken(after), ...brokenInMaking(making)], JSON.stringify(step)).toEqual([]);
+      const mayTake = ['post count', 'next day', 'correct batch', 'hold goods', 'inspect goods', 'block batch'].includes(step.do) ||
+        (step.do === 'post' && model.movement(step.movement).reason === 'scrap');
+      if (!mayTake) expect(takenFromReserved(books, after), JSON.stringify(step)).toEqual([]);
+      if (step.do === 'share out') {
+        const waiting = model.making.orders().map(model.making.order).filter(({ status, reserve }) => status === 'released' && reserve === 'when released')
+          .flatMap(({ materials }) => materials.filter(({ stillNeeded, reserved }) => Number(stillNeeded) > Number(reserved)));
+        expect(waiting.filter(({ item, warehouse }) => Number(model.available(item, warehouse!).free) > 0)).toEqual([]);
+      }
+      books = after;
+    });
+  });
+
+  it('with reservations for work orders do everything that part 4B adds', () => {
+    const met = new Set<string>();
+    for (const seed of SEEDS.slice(0, 15)) {
+      const reservedBy = new Map<string, string>();
+      retell({ seed, trade: true, workOrderReservations: true, length: 300 }, ({ making }, step, answer) => {
+        if (!answer.ok) return void met.add(`${step.do}, rule ${answer.rule}`);
+        met.add(step.do);
+        if (step.do === 'free materials' && step.lines) met.add('ticked lines are freed');
+        for (const { id, for: ref, materials, status, revision } of making.orders().map(making.order)) {
+          if (ref) met.add(ref.isMaterial ? 'made for a material' : 'made for a sales order line');
+          if (status === 'draft' && revision > 0 && materials.some(({ reserved }) => reserved !== '0')) met.add('a reopened order keeps what is reserved');
+          for (const { line, item, reserved } of materials) {
+            const key = `${id} ${line} ${item}`;
+            const was = Number(reservedBy.get(key) ?? 0);
+            if (['post report', 'report work'].includes(step.do) && was > Number(reserved)) met.add('a report uses what is reserved');
+            if (['post report', 'report work'].includes(step.do) && was < Number(reserved)) met.add('what is made is reserved for a material');
+            if (step.do === 'post document' && was < Number(reserved)) met.add('what is bought is reserved for a material');
+            if (step.do === 'post material issue' && was > Number(reserved)) met.add('an issue uses what is reserved');
+            if (step.do === 'reverse made' && was > Number(reserved)) met.add('a reversal releases what was made for a material');
+            if (step.do === 'share out' && was < Number(reserved)) met.add('goods that came later are reserved');
+            reservedBy.set(key, reserved);
+          }
+        }
+      });
+    }
+    const all = [
+      'reserve for work order', 'reserve for work order, rule 124', 'free materials', 'ticked lines are freed', 'share out', 'save work order, rule 126', 'made for a material',
+      'made for a sales order line', 'a reopened order keeps what is reserved', 'a report uses what is reserved', 'an issue uses what is reserved', 'what is made is reserved for a material',
+      'what is bought is reserved for a material', 'a reversal releases what was made for a material', 'goods that came later are reserved', 'post, rule 42', 'post material issue, rule 42',
+      'post document, rule 42',
+    ];
+    expect(all.filter((name) => !met.has(name))).toEqual([]);
   });
 
   it('between them do everything and meet every reason to refuse', () => {
@@ -118,6 +173,8 @@ describe('random stories with work orders', () => {
       expect(steps.length).toBeGreaterThanOrEqual(200);
       expect(answers.filter((answer) => !answer.ok)).toEqual([]);
     }
+    const { answers } = retell({ seed: 1, trade: true, workOrderReservations: true, kinds: { refusals: false } });
+    expect(answers.filter((answer) => !answer.ok)).toEqual([]);
   });
 
   it('hold only the kinds that are switched on', () => {

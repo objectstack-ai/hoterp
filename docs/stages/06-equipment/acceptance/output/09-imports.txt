@@ -1,0 +1,146 @@
+seconds 1.3
+--- erp_equipment_group groups
+    MAP Import Equipment Group / Map columns to object fields. / 1. Upload / 2. Mapping / 3. Preview / Saved mapping: / Equipment groups from a spreadsheet / Mapping “Equipment groups from a spreadsheet” applies rename + transforms + type coercion on the server. Column mapping is read-only. / Column	Maps To	Transform / Name	Name	— / Cancel / Back / Next / Close
+    Import Equipment Group
+    1. Upload
+    2. Mapping
+    3. Preview
+    Import Complete
+    2 created
+    Close
+    Close
+seconds 1.2
+--- erp_equipment machines
+    MAP Import Machine / Map columns to object fields. / 1. Upload / 2. Mapping / 3. Preview / Saved mapping: / Equipment from a spreadsheet / Mapping “Equipment from a spreadsheet” applies rename + transforms + type coercion on the server. Column mapping is read-only. / Column	Maps To	Transform / Code	Code	— / Name	Name	— / Group	Group	— / Place	Place	— / Maintained By	Maintained By	— / Maker	Maker	— / Model	Model	— / Serial Number	Serial Number	— / Bought On	Bought On	— / Supplier	Supplier	— / Under Warranty Until	Under Warranty Until	— / Note	Note	— / Active	Active	— / Cancel / Back / Next / Close
+    Import Machine
+    1. Upload
+    2. Mapping
+    3. Preview
+    Import Complete
+    2 created
+    Close
+    Close
+seconds 1.3
+--- erp_maintenance_plan plans
+    MAP Import Maintenance Plan / Map columns to object fields. / 1. Upload / 2. Mapping / 3. Preview / Saved mapping: / Maintenance plans from a spreadsheet / Mapping “Maintenance plans from a spreadsheet” applies rename + transforms + type coercion on the server. Column mapping is read-only. / Column	Maps To	Transform / Machine	Machine	— / Name	Name	— / Every	Every	— / Unit of Time	Unit of Time	— / Counted From	Counted From	— / First Due On	First Due On	— / Make the Job Days Before	Make the Job Days Before	— / Technician	Technician	— / Certificate Required	Certificate Required	— / Instructions	Instructions	— / Active	Active	— / Cancel / Back / Next / Close
+    Import Maintenance Plan
+    1. Upload
+    2. Mapping
+    3. Preview
+    Import Complete
+    2 created
+    Close
+    Close
+seconds 2.0
+--- erp_maintenance_plan_step steps
+    MAP Import Plan Step / Map columns to object fields. / 1. Upload / 2. Mapping / 3. Preview / Saved mapping: / Steps of maintenance plans from a spreadsheet / Mapping “Steps of maintenance plans from a spreadsheet” applies rename + transforms + type coercion on the server. Column mapping is read-only. / Column	Maps To	Transform / Plan	Plan	— / What to Do or Check	What to Do or Check	— / Cancel / Back / Next / Close
+    Import Plan Step
+    1. Upload
+    2. Mapping
+    3. Preview
+    Import Complete
+    3 created
+    Close
+    Close
+seconds 1.2
+--- erp_maintenance_plan_part parts
+    MAP Import Plan Part / Map columns to object fields. / 1. Upload / 2. Mapping / 3. Preview / Saved mapping: / Parts of maintenance plans from a spreadsheet / Mapping “Parts of maintenance plans from a spreadsheet” applies rename + transforms + type coercion on the server. Column mapping is read-only. / Column	Maps To	Transform / Plan	Plan	— / Item	Item	— / Quantity	Quantity	— / Unit	Unit	map / Cancel / Back / Next / Close
+    Import Plan Part
+    1. Upload
+    2. Mapping
+    3. Preview
+    Import Complete
+    1 created
+    Close
+    Close
+seconds 1.3
+--- erp_maintenance_plan plans-yes
+    MAP Import Maintenance Plan / Map columns to object fields. / 1. Upload / 2. Mapping / 3. Preview / Saved mapping: / Maintenance plans from a spreadsheet / Mapping “Maintenance plans from a spreadsheet” applies rename + transforms + type coercion on the server. Column mapping is read-only. / Column	Maps To	Transform / Machine	Machine	— / Name	Name	— / Every	Every	— / Unit of Time	Unit of Time	— / Counted From	Counted From	— / First Due On	First Due On	— / Make the Job Days Before	Make the Job Days Before	— / Technician	Technician	— / Certificate Required	Certificate Required	— / Instructions	Instructions	— / Active	Active	— / Cancel / Back / Next / Close
+    Import Maintenance Plan
+    1. Upload
+    2. Mapping
+    3. Preview
+    Import Complete
+    2 updated
+    Close
+    Close
+Change the Blade | t | 2027-01-15 | 2 steps | 1 parts
+Yearly Inspection of the Van | t | 2027-03-31 | 1 steps | 0 parts
+second plan of LIFT: false A record with the same “Machine”, “Name” already exists
+seconds 1.3
+--- erp_maintenance_plan_step step-name
+    MAP Import Plan Step / Map columns to object fields. / 1. Upload / 2. Mapping / 3. Preview / Saved mapping: / Steps of maintenance plans from a spreadsheet / Mapping “Steps of maintenance plans from a spreadsheet” applies rename + transforms + type coercion on the server. Column mapping is read-only. / Column	Maps To	Transform / Plan	Plan	— / What to Do or Check	What to Do or Check	— / Cancel / Back / Next / Close
+    Import Plan Step
+    1. Upload
+    2. Mapping
+    3. Preview
+    Import failed
+    0 imported
+    1 skipped
+    Row 1: Plan: "Yearly service" matches more than one record — use a unique value or the record id
+    Download failed rows
+    Close
+    Close
+seconds 1.2
+--- erp_maintenance_plan_step step-id
+    MAP Import Plan Step / Map columns to object fields. / 1. Upload / 2. Mapping / 3. Preview / Saved mapping: / Steps of maintenance plans from a spreadsheet / Mapping “Steps of maintenance plans from a spreadsheet” applies rename + transforms + type coercion on the server. Column mapping is read-only. / Column	Maps To	Transform / Plan	Plan	— / What to Do or Check	What to Do or Check	— / Cancel / Back / Next / Close
+    Import Plan Step
+    1. Upload
+    2. Mapping
+    3. Preview
+    Import Complete
+    1 created
+    Close
+    Close
+seconds 1.3
+--- erp_maintenance_plan plan2
+    MAP Import Maintenance Plan / Map columns to object fields. / 1. Upload / 2. Mapping / 3. Preview / Saved mapping: / Maintenance plans from a spreadsheet / Mapping “Maintenance plans from a spreadsheet” applies rename + transforms + type coercion on the server. Column mapping is read-only. / Column	Maps To	Transform / Machine	Machine	— / Name	Name	— / Every	Every	— / Unit of Time	Unit of Time	— / Counted From	Counted From	— / First Due On	First Due On	— / Make the Job Days Before	Make the Job Days Before	— / Technician	Technician	— / Certificate Required	Certificate Required	— / Instructions	Instructions	— / Active	Active	— / Cancel / Back / Next / Close
+    Import Maintenance Plan
+    1. Upload
+    2. Mapping
+    3. Preview
+    Import Complete
+    1 updated
+    Close
+    Close
+seconds 36.7
+--- erp_maintenance_plan_step steps101
+    MAP Import Plan Step / Map columns to object fields. / 1. Upload / 2. Mapping / 3. Preview / Saved mapping: / Steps of maintenance plans from a spreadsheet / Mapping “Steps of maintenance plans from a spreadsheet” applies rename + transforms + type coercion on the server. Column mapping is read-only. / Column	Maps To	Transform / Plan	Plan	— / What to Do or Check	What to Do or Check	— / Cancel / Back / Next / Close
+    Import Plan Step
+    1. Upload
+    2. Mapping
+    3. Preview
+    Import finished with errors
+    100 created
+    1 skipped
+    Row 101: Long One already has 100 steps, and a plan has no more than that.
+    Download failed rows
+    Close
+    Close
+SAW-1 | Change the Blade | every 2 months | 2 steps
+VAN-1 | Yearly Inspection of the Van | every 1 years | 1 steps
+LIFT | Yearly service | every 2 years | 1 steps
+SAW | Yearly service | every 1 years | 0 steps
+SAW | Long One | every 1 years | 100 steps
+
+100 steps for one plan, then 300 for 30 plans
+seconds 22.0
+--- erp_maintenance_plan_step steps100
+    Import Plan Step
+    1. Upload
+    2. Mapping
+    3. Preview
+    Import Complete
+    100 created
+    Close
+    Close
+seconds 63.2
+--- erp_maintenance_plan_step steps300
+    Import Plan Step
+    1. Upload
+    2. Mapping
+    3. Preview
+    Import Complete
+    300 created
+    Close
+    Close

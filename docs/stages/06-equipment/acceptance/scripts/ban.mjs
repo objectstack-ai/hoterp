@@ -1,0 +1,9 @@
+// Rule 174: who is told when the person has left. Banned on the installation "imp".
+import {site} from './lib.mjs'; const s=site(8085,'imp'); const wait=ms=>new Promise(r=>setTimeout(r,ms)); const O=await s.as('olive.grant'),D=await s.as('dana.whitfield'),E=await s.as('evan.park'),P=await s.as('priya.nair'); const uid=async n=>(await s.sql(`select id from sys_user where email=$1`,[n+'@example.com']))[0].id;
+const c='BAN-'+Date.now().toString(36).slice(-4).toUpperCase(); const eq=await D.create('erp_equipment',{code:c,name:'Lathe '+c,responsible:await uid('theo.banks')});
+const tell=async(l)=>{ await wait(16000); const r=await s.sql(`select u.email,m.title,m.body_md b from sys_inbox_message m join sys_user u on u.id=m.user_id where m.title like $1 or m.body_md like $1 order by m.created_at`,['%'+c+'%']); console.log('\n'+l); for(const x of r) console.log('  ',x.email.split('@')[0],'|',x.title,'|',(x.b??'').replace(/\n+/g,' ')); };
+const rep=async(u,w)=>{const r=await u.act('erp_equipment','erp_report_maintenance_fault',eq.id,{what:w}); console.log(w,':',r.ok,r.message??r.data?.message??JSON.stringify(r.data).slice(0,200)); return r;};
+await rep(E,'before he left'); await tell('Theo is there');
+const b=await O.call('POST','/auth/admin/ban-user',{userId:await uid('theo.banks')}); console.log('ban',b.ok,b.message??''); await rep(E,'after he left'); await tell('Theo is banned');
+const j=(await s.sql(`select id from erp_maintenance_job where equipment=$1 order by job_number desc limit 1`,[eq.id]))[0].id; const a=await D.patch('erp_maintenance_job',j,{assigned_to:await uid('priya.nair')}); console.log('given to Priya',a.ok,a.message??''); const f=await P.act('erp_maintenance_job','erp_finish_maintenance',j,{work_done:'new belt'}); console.log('done',f.ok,f.message??''); await tell('after the repair'); 
+await O.call('POST','/auth/admin/unban-user',{userId:await uid('theo.banks')}); process.exit(0)

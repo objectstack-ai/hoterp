@@ -80,6 +80,8 @@ const TABLE = {
   'write a material issue': ['fetches materials', 'production', 'clerk', 'manager'],
   'post a material issue': ['fetches materials', 'clerk', 'manager'],
   'reverse a material issue': ['manager'],
+  // *Reserve* and *Free Materials*, with part 4B.
+  'reserve for a work order': ['production', 'manager'],
   'write a report': ['shop floor', 'production'],
   "stop somebody else's work": ['production'],
   'reverse a report': ['production'],
