@@ -99,6 +99,14 @@ describe('Bills to customers, refused and allowed', () => {
       expect(await office.editBillLine(line.id, { price: 60 })).toMatchObject({ ok: true });
       expect(await office.sums(before)).toEqual([60, 12, 72]);
     });
+    it('says which exchange rate is missing, and makes no draft', async () => {
+      const order = await sold(5, { currency: 'CHF' });
+      expect(await office.bill(order)).toMatchObject({ status: 409, code: 'EXCHANGE_RATE_MISSING', message: `There is no exchange rate for CHF on ${day()}. Ask the accounts manager to enter one.` });
+      expect(await office.rows('erp_sales_bill')).toEqual([]);
+      await office.exchange('CHF', 0.8, day());
+      expect(await office.sums(await office.billed(order))).toEqual([900, 0, 900]);
+    });
+
     it('takes an order that was closed with a part delivered', async () => {
       const order = await sold(4);
       await office.did('sales', 'close', order);
