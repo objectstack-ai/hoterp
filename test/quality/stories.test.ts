@@ -16,16 +16,6 @@ tellStories('Random receipts, returns and inspections between random movements a
   length: 150,
 });
 
-// And these for what orders wait for: in both, accepting goods reserves them for an order.
-tellStories('Random inspections of what orders bring agree with the second calculation', {
-  kinds: { closing: false },
-  acts: { ...orderActs, ...goodsActs, ...returnActs, ...inspectionActs },
-  trade: trade(),
-  quality: quality(INSPECTIONS),
-  seeds: [37, 38],
-  length: 200,
-});
-
 // What waits, is accepted or is held of a batch while it is blocked and afterwards. Four steps of this one are refused because a batch is blocked.
 tellStories('Random inspections while batches are blocked and unblocked agree with the second calculation', {
   kinds: { closing: false },

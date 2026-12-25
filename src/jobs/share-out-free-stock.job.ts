@@ -4,63 +4,81 @@ import { RESERVING } from '../posting/reserving.js';
 
 /**
  * Each line in a transaction of its own, so that nobody waits long for the run. In it everything is taken and read in the order that Confirm and
- * the deliveries have: the order, the lock row, what is free, the line.
+ * the deliveries have: the order, the lock row, what is free, the line. Materials of work orders wait in the same queue as lines of sales orders (rule 125 of
+ * docs/stages/04/design.md).
  */
 const SHARE_OUT = `
 const started = Date.now();
-const Order = ctx.api.object('erp_sales_order');
-const Line = ctx.api.object('erp_sales_order_line');
 // ⛔ No condition on what the order of a line says: for a job the platform may ask for the orders first, and that ends at a thousand.
-const waiting = { open_quantity: { $gt: 0 }, reserved_quantity: { $lt: { $field: 'open_quantity' } }, warehouse: { $ne: null } }; // the first by the index
-const reserves = { status: 'confirmed', reserve_stock: 'when_confirmed' };
+const KINDS = [
+  {
+    of: 'sales_order', object: 'erp_sales_order_line', open: 'open_quantity', fields: ['promised_on'],
+    reserves: { status: 'confirmed', reserve_stock: 'when_confirmed' }, told: ['first_confirmed_at'],
+  },
+  {
+    of: 'work_order', object: 'erp_work_order_material', open: 'still_needed_quantity', fields: [],
+    reserves: { status: 'released', reserve_stock: 'when_released' }, told: ['first_released_at', 'start_on'],
+  },
+].map((kind) => ({
+  ...kind,
+  // The first by the index. A material of an order that was released before materials were reserved may still hold nothing at all.
+  waiting: { [kind.open]: { $gt: 0 }, $or: [{ reserved_quantity: { $lt: { $field: kind.open } } }, { reserved_quantity: null }], warehouse: { $ne: null } },
+}));
+const kindOf = (line) => KINDS.find(({ of }) => line[of]);
 const AT_ONCE = 5000;
 const PAGE = 1000;
 
-/** Where a line waits and something is free. The database adds up, so a place where nothing is free costs no line. */
+/** Where a line or a material waits and something is free. The database adds up, so a place where nothing is free costs no line. */
 const placesToServe = async () => {
-  const places = await Line.aggregate({ where: waiting, groupBy: ['item', 'warehouse'], aggregations: [{ function: 'count', alias: 'lines' }] });
+  const waiting = new Map();
+  for (const { object, waiting: where } of KINDS)
+    for (const { item, warehouse } of await ctx.api.object(object).aggregate({ where, groupBy: ['item', 'warehouse'], aggregations: [{ function: 'count', alias: 'lines' }] }))
+      waiting.set(placeOf({ item, warehouse }), { item, warehouse });
+  const places = [...waiting.values()];
   const [usable, reserved] = [await usableIn(places, dayOf(Date.now())), await reservedIn(places)];
   return places.filter((place) => !failedAt.has(placeOf(place)) && (usable.get(placeOf(place)) || 0) > (reserved.get(placeOf(place)) || 0));
 };
-/** Those of the lines whose order reserves by itself, each with its turn. */
-const withTurn = async (lines) => {
+/** Those of the lines of one kind whose order reserves by itself, each with its turn. */
+const withTurn = async (lines, { of, open, reserves, told }) => {
   const orders = new Map();
-  for (const ids of inChunks([...new Set(lines.map((line) => line.sales_order))], 500))
-    for (const order of await Order.find({ where: { id: { $in: ids }, ...reserves }, fields: ['id', 'order_number', 'first_confirmed_at'], limit: 500 })) orders.set(order.id, order);
-  return lines.filter((line) => orders.has(line.sales_order)).map(({ id, sales_order, line_number, item, warehouse, base_unit, open_quantity, reserved_quantity, promised_on }) =>
-    ({ id, sales_order, item, warehouse, base_unit, open_quantity, reserved_quantity, turn: turnOf({ line_number, promised_on }, orders.get(sales_order)) }));
+  for (const ids of inChunks([...new Set(lines.map((line) => line[of]))], 500))
+    for (const order of await ctx.api.object('erp_' + of).find({ where: { id: { $in: ids }, ...reserves }, fields: ['id', 'order_number', ...told], limit: 500 })) orders.set(order.id, order);
+  return lines.filter((line) => orders.has(line[of])).map((line) => {
+    const { id, item, warehouse, base_unit, reserved_quantity } = line;
+    return { id, [of]: line[of], item, warehouse, base_unit, [open]: line[open], reserved_quantity, turn: turnOf(line, orders.get(line[of])) };
+  });
 };
-/** The first lines whose turn it is at these places. However many wait, a page of them and twice \`AT_ONCE\` are in memory. */
+/** The first lines and materials whose turn it is at these places. However many wait, a page of them and twice \`AT_ONCE\` are in memory. */
 const firstInTurn = async (places) => {
   const isFree = new Set(places.map(placeOf));
   const oneOf = (field) => ({ $in: [...new Set(places.map((place) => place[field]))] });
   const there = places.length > 200 ? {} : { item: oneOf('item'), $and: [{ warehouse: oneOf('warehouse') }] };
   let queue = [];
-  for (let last = ''; ;) {
-    const some = await Line.find({
-      where: { id: { $gt: last }, ...waiting, ...there },
-      fields: ['id', 'sales_order', 'line_number', 'item', 'warehouse', 'base_unit', 'open_quantity', 'reserved_quantity', 'promised_on'],
-      orderBy: [{ field: 'id', order: 'asc' }], limit: PAGE,
-    });
-    queue.push(...(await withTurn(some.filter((line) => isFree.has(placeOf(line))))));
-    const isLast = some.length < PAGE;
-    if (isLast || queue.length > 2 * AT_ONCE) queue = queue.sort(byTurn).slice(0, AT_ONCE);
-    if (isLast) return queue;
-    last = some[some.length - 1].id;
-  }
+  for (const kind of KINDS)
+    for (let some; !some || some.length === PAGE; ) {
+      some = await ctx.api.object(kind.object).find({
+        where: { id: { $gt: some ? some[some.length - 1].id : '' }, ...kind.waiting, ...there },
+        fields: ['id', kind.of, 'line_number', 'item', 'warehouse', 'base_unit', kind.open, 'reserved_quantity', ...kind.fields],
+        orderBy: [{ field: 'id', order: 'asc' }], limit: PAGE,
+      });
+      queue.push(...(await withTurn(some.filter((line) => isFree.has(placeOf(line))), kind)));
+      if (queue.length > 2 * AT_ONCE) queue = queue.sort(byTurn).slice(0, AT_ONCE);
+    }
+  return queue.sort(byTurn).slice(0, AT_ONCE);
 };
 /** Answers how much is still free at the line's place, or undefined when its order does not wait any more. */
-const serve = ({ id, sales_order }) => ctx.api.transaction(async () => {
+const serve = (one) => ctx.api.transaction(async () => {
   const today = dayOf(Date.now()); // a run may go on past midnight
-  if ((await Order.update({ status: 'confirmed' }, { multi: true, where: { id: sales_order, ...reserves } })) !== 1) return undefined;
-  const line = await Line.findOne({ where: { id } });
+  const { of, object, reserves } = kindOf(one);
+  if ((await ctx.api.object('erp_' + of).update({ status: reserves.status }, { multi: true, where: { id: one[of], ...reserves } })) !== 1) return undefined;
+  const line = await ctx.api.object(object).findOne({ where: { id: one.id } });
   if (!line || !waitsFor(line)) return undefined;
   await lockStock(placesOf([line]), today);
   const wanted = waitsFor(line);
   const [more] = await shareFree([line], today);
   if (!more) return { taken: 0 };
-  await Line.update({ id, reserved_quantity: fromWhole(more.reserved) });
-  return { taken: more.reserved - whole(line.reserved_quantity), wanted };
+  await ctx.api.object(object).update({ id: line.id, reserved_quantity: fromWhole(more.reserved) });
+  return { taken: more.reserved - whole(line.reserved_quantity || 0), wanted };
 }, { require: true });
 
 let failed;
@@ -98,7 +116,8 @@ const { timeoutMs: _, ...posting } = postingBody(RESERVING + SHARE_OUT);
 const body = { ...posting, memoryMb: 64 };
 
 /**
- * Rule 43 of docs/stages/02/design.md: every ten minutes the lines that wait take what has become free, the line promised earliest first.
+ * Rule 43 of docs/stages/02/design.md: every ten minutes the lines that wait take what has become free, the line promised earliest first. The materials
+ * of a work order wait with them, by the day on which it starts.
  *
  * A run serves the first 5,000 lines whose turn it is, then the next, as long as it can serve somebody. It stops by itself after eight minutes, and the next one goes
  * on where it ended: whoever was served does not wait any more. Several servers on one database may run it at the same moment: each line is read again when its

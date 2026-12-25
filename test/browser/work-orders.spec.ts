@@ -42,7 +42,7 @@ test('Production releases an order, sees what is missing, and what is left to do
   await expect(page.getByText(`${number} is released. This much is not in the stock: LEG 20 (MAIN), GLUE 0.5 (MAIN).`)).toBeVisible();
   // Without loading the page again: the first operation can start.
   await expect(page.getByRole('row').filter({ hasText: '10 · Assemble' }).getByRole('cell', { name: '10 piece' })).toHaveCount(2);
-  await expect(page.getByRole('row').filter({ hasText: 'Screw' }).getByRole('cell', { name: '168 piece' })).toHaveCount(2);
+  await expect(page.getByRole('row').filter({ hasText: 'Screw' }).getByRole('cell', { name: '168 piece' })).toHaveCount(3); // required, reserved and still needed
   await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeDisabled();
 });
 

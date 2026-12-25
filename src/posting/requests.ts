@@ -146,7 +146,9 @@ const move = async (id, from, to, values = {}) => {
 const workOut = async (lines, refuseUnit) => {
   const items = await byId('erp_item', lines.map((line) => line.item));
   const warehouses = await byId('erp_warehouse', lines.map((line) => line.warehouse));
-  const named = await byId('erp_sales_order_line', lines.map((line) => line.sales_order_line));
+  const named = new Map([
+    ...(await byId('erp_sales_order_line', lines.map((line) => line.sales_order_line))), ...(await byId('erp_work_order_material', lines.map((line) => line.work_order_material))),
+  ]);
   const units = await unitsOf([...items.keys()]);
   const worked = [];
   for (const line of lines) {
@@ -162,11 +164,12 @@ const workOut = async (lines, refuseUnit) => {
     }
     if (item.active === false) throw { code: 'ORDERED_ITEM_INACTIVE', params };
     if (item.kind === 'service' && warehouse) throw { code: 'SERVICE_HAS_WAREHOUSE', params };
-    const sold = named.get(line.sales_order_line);
-    if (sold && sold.item !== item.id) {
-      const order = (await byId('erp_sales_order', [sold.sales_order])).get(sold.sales_order);
-      const other = (await byId('erp_item', [sold.item])).get(sold.item);
-      throw { code: 'REQUESTED_FOR_ANOTHER_ITEM', params: { ...params, order: order.order_number, order_line: String(sold.line_number), other_item: other.code } };
+    const isFor = named.get(line.sales_order_line || line.work_order_material);
+    if (isFor && isFor.item !== item.id) {
+      const of = isFor.sales_order ? 'sales_order' : 'work_order';
+      const order = (await byId('erp_' + of, [isFor[of]])).get(isFor[of]);
+      const other = (await byId('erp_item', [isFor.item])).get(isFor.item);
+      throw { code: 'REQUESTED_FOR_ANOTHER_ITEM', params: { ...params, order: order.order_number, order_line: String(isFor.line_number), other_item: other.code } };
     }
     if (line.settled) {
       worked.push({ id: line.id });

@@ -5,6 +5,7 @@ import type { Issues } from '../making/issues/issues';
 import type { Floor } from '../making/reports/floor';
 import type { Answer } from '../kit/app';
 import type { Stage } from '../movements/storyteller';
+import { workOrders } from '../orders/storyteller';
 import { playMaking, type MakingStep } from '../oracle/making-story';
 import type { Model } from '../oracle/model';
 import type { MakingEvent } from './maple-lane-making';
@@ -36,13 +37,15 @@ const enterBills = ({ making }: Model) => {
  * The work orders of the story of Maple Lane Furniture, done in the app by the demo staff and in the second calculation. After each step the orders, their
  * operations, their materials and the issues are the same in both.
  */
-export const workshopStory = async (room: Floor, issues: Issues, model: Model, { documents, moments, unitOf }: Omit<Stage, 'room'>, later: (minutes: number) => void) => {
+export const workshopStory = async (room: Floor, issues: Issues, model: Model, stage: Stage, later: (minutes: number) => void) => {
   const { making } = model;
   enterBills(model);
   for (const object of ['erp_bill_of_materials', 'erp_bill_of_materials_operation']) for (const { id } of await room.rows(object)) room.know(id, id);
   for (const { id, code } of await room.rows('erp_work_center')) room.know(code, id);
 
-  const shop: Shop = { room: issues, orders: new Map(), documents, moments, unitOf };
+  const { documents, moments, unitOf } = stage;
+  // It reports by itself, below, so it needs nothing of what the random stories keep for that.
+  const shop: Shop = { room: issues, orders: workOrders, reports: new Map(), notSaved: new Set(), people: {}, batchInApp: (name) => name, documents, moments, unitOf };
   const idOf = (order: string) => shop.orders.get(order)!;
   const inModel = (step: MakingStep) => {
     const answer = playMaking(model, step);
@@ -74,9 +77,10 @@ export const workshopStory = async (room: Floor, issues: Issues, model: Model, {
 
   const plan = async ({ name, product, quantity, note }: Extract<MakingEvent, { plans: unknown }>['plans'], start: string, due: string) => {
     const WORKSHOP = room.idOf('WORKSHOP');
-    const order = await room.create('production', 'erp_work_order', { product: room.idOf(product), quantity, material_warehouse: WORKSHOP, product_warehouse: WORKSHOP, start_on: start, due_on: due, note });
+    // They hold nothing, as after an update from before materials were reserved (src/data/making/work-orders.ts): the story lets others take what two of them wait for.
+    const order = await room.create('production', 'erp_work_order', { reserve_stock: 'by_hand', product: room.idOf(product), quantity, material_warehouse: WORKSHOP, product_warehouse: WORKSHOP, start_on: start, due_on: due, note });
     shop.orders.set(name, order.id);
-    inModel({ do: 'save work order', by: 'production', order: { id: name, product, quantity, from: 'WORKSHOP', to: 'WORKSHOP', start, due } });
+    inModel({ do: 'save work order', by: 'production', order: { id: name, product, quantity, from: 'WORKSHOP', to: 'WORKSHOP', start, due, reserve: 'by hand' } });
     later(4);
     await step({ do: 'release work order', order: name, by: 'production' });
   };
@@ -116,7 +120,7 @@ export const workshopStory = async (room: Floor, issues: Issues, model: Model, {
           inModel({ do: 'reverse made', document, as, date: today(), by: 'production' });
         } else await step({ do: 'reverse made', document, as, date: today(), by: 'manager' });
       }
-      await expectSameWork(shop, model);
+      await expectSameWork(shop, stage, model);
       await sameOperations();
     },
   };

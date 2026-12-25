@@ -1,16 +1,19 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PostProductionReport, ReportOperation, ReverseProductionReport, StartOperation, StopWork } from '../../../src/actions/production-reports.action';
 import { FillInIssueBatches, IssueMaterials, PostMaterialIssue, ReturnMaterials, ReverseMaterialIssue } from '../../../src/actions/material-issues.action';
 import { fillBatches } from '../../batches/acts';
 import { countingActs } from '../../counts/acts';
 import { day, type Role } from '../../fixtures/stock-company';
 import type { Answer } from '../../kit/app';
 import { stockroom, type Stockroom } from '../../movements/stockroom';
-import { ACTS, expectSameStock, refusedWith, type Acts, type Stage } from '../../movements/storyteller';
+import { ACTS, expectSameStock, refusedWith, type Acts, type Stage, type Trade } from '../../movements/storyteller';
 import { MAKING_KINDS, type MakingKind, type MakingStep } from '../../oracle/making-story';
-import { createModel, type Model } from '../../oracle/model';
+import { createModel, type Model, type Report } from '../../oracle/model';
 import { play, settle, story, world, type Kind, type Step } from '../../oracle/story';
 import { blockingBetween, blockOrUnblock } from '../../quality/blocking';
 import { reverse } from '../../reverse/reversing';
+import { shareOut } from '../../orders/reserving/share-out';
+import { linksTo, workOrders } from '../../orders/storyteller';
 import { openIssues, type Issues } from './issues';
 
 type Row = Record<string, any>;
@@ -19,6 +22,14 @@ type AnyStep = Step | MakingStep;
 export interface Shop extends Omit<Stage, 'room'> {
   room: Issues;
   orders: Map<string, string>;
+  /** Reports by the name of the story, with the one who entered each: the second calculation does not know whose draft it is. */
+  reports: Map<string, { id: string; by: Role }>;
+  /** Drafts for an operation that is not reported: they are refused here when they are saved, and there when they are posted. */
+  notSaved: Set<string>;
+  /** The number of an order in the app for the one that the second calculation calls a batch after. */
+  batchInApp: (name: string) => string;
+  /** Of Ann, Ben and Cid, in a story with reports. */
+  people: Record<string, string>;
 }
 interface Did { ok: boolean; again?: string; answer?: Answer }
 type MakingAct<Does extends MakingStep['do']> = (step: Extract<MakingStep, { do: Does }>, shop: Shop) => Promise<Did>;
@@ -58,12 +69,13 @@ const saveRows = async ({ room }: Shop, by: MakingStep['by'], object: string, pa
  * How an order is entered and edited is another card. The second calculation has done the step, and the app is brought to where that is: the order itself as a
  * person saves it, its materials and operations beneath the app. These are drafts that were never released, so nothing names a line yet.
  */
-const followOrder = async (name: string, by: MakingStep['by'], { room, orders }: Shop, { making }: Model) => {
-  const { product, bill, quantity, mayExceed, from, to, start, due, materials, operations } = making.order(name);
+const followOrder = async (name: string, { do: does, by }: MakingStep, shop: Shop, stage: Stage, { making }: Model) => {
+  const { room, orders } = shop;
+  const { product, bill, quantity, mayExceed, from, to, start, due, reserve, for: link, materials, operations } = making.order(name);
   const head = {
     // The app's form takes no quantity below zero. Zero is as good: neither is released.
     product: room.idOf(product), quantity: Math.max(0, Number(quantity)), bill: bill && room.idOf(bill), material_warehouse: from && room.idOf(from), product_warehouse: room.idOf(to), start_on: start, due_on: due,
-    may_exceed_percent: Number(mayExceed),
+    may_exceed_percent: Number(mayExceed), reserve_stock: reserve!.replace(' ', '_'), ...(await linksTo(stage, link)),
   };
   const old = orders.get(name);
   const { ok, message, data } = await room.call(BY[by], old ? 'PATCH' : 'POST', `/data/erp_work_order${old ? `/${old}` : ''}`, head);
@@ -71,17 +83,94 @@ const followOrder = async (name: string, by: MakingStep['by'], { room, orders }:
   const work_order: string = old ?? (data.record ?? data).id;
   orders.set(name, work_order);
   const engine = room.stack.kernel.getService<any>('objectql');
-  for (const object of ['erp_work_order_material', 'erp_work_order_operation']) await engine.delete(object, { where: { work_order }, multi: true, context: { isSystem: true } });
+  /** Rows that stay keep their id, because another order can be made for a material. Answers the way to delete those that are gone. */
+  const follow = async (object: string, rows: Row[], key: string, wanted: Row[]) => {
+    for (const values of wanted) {
+      const there = rows.find((row) => row[key] === values[key]);
+      await (there ? room.write(object, { id: there.id, ...values }) : room.seed(object, { work_order, ...values }));
+    }
+    return async () => {
+      for (const row of rows) if (!wanted.some((one) => one[key] === row[key])) await engine.delete(object, { where: { id: row.id }, context: { isSystem: true } });
+    };
+  };
   // A story numbers operations below zero too, which the app has no field for.
-  const numbered = new Map<number, string>();
-  for (const { number, name, reported, setup, minutes, workCenter } of operations)
-    numbered.set(number, (await room.seed('erp_work_order_operation', { work_order, operation_number: 100 + number, name: name || `Operation ${number}`, reported, setup_minutes: Number(setup), minutes: Number(minutes), work_center: workCenter ? room.idOf(workCenter) : null })).id);
+  const steps = operations.map(({ number, name, reported, setup, minutes, workCenter }) => (
+    { operation_number: 100 + number, name: name || `Operation ${number}`, reported, setup_minutes: Number(setup), minutes: Number(minutes), work_center: workCenter ? room.idOf(workCenter) : null }
+  ));
+  const deleteSteps = await follow('erp_work_order_operation', await room.operations(work_order), 'operation_number', steps);
+  const numbered = new Map((await room.operations(work_order)).map((step) => [step.operation_number - 100, step.id as string]));
+  const lines: Row[] = [];
   for (const { line, item, quantity: base_quantity, waste, how, operation, warehouse, planned } of materials)
-    await room.seed('erp_work_order_material', {
-      work_order, line_number: line, item: room.idOf(item), base_unit: (await room.row('erp_item', room.idOf(item))).base_unit, base_quantity: Number(base_quantity), waste_percent: Number(waste),
+    lines.push({
+      line_number: line, item: room.idOf(item), base_unit: (await room.row('erp_item', room.idOf(item))).base_unit, base_quantity: Number(base_quantity), waste_percent: Number(waste),
       how_taken: how.replace(' ', '_'), operation: operation === null ? null : numbered.get(operation), warehouse: warehouse && room.idOf(warehouse), planned_quantity: Number(planned),
     });
+  // Loading the bill again takes every material away, and with it what another order was made for, also where the new one has the same number.
+  if (does === 'load bill') await (await follow('erp_work_order_material', await room.materials(work_order), 'line_number', []))();
+  await (await follow('erp_work_order_material', await room.materials(work_order), 'line_number', lines))();
+  await deleteSteps(); // after the materials, which name them
   await room.write('erp_work_order', { id: work_order, last_line_number: Math.max(0, ...materials.map(({ line }) => line)) });
+};
+
+const REPORT = 'erp_production_report';
+const PEOPLE = ['Ann', 'Ben', 'Cid'];
+const HOLDS = { production: 'erp_production', 'shop floor': 'erp_shop_floor', 'fetches materials': 'erp_fetches_materials', clerk: 'erp_stock_clerk', manager: 'erp_stock_manager' };
+/** An order that had no operations has the one that Release gave it, with the number that the story means. */
+const operation = async ({ room, orders }: Shop, order: string, number: number) =>
+  (await room.operations(orders.get(order)!)).find(({ operation_number }) => operation_number === 100 + number || operation_number === number)!.id as string;
+/** The one who entered it, or Production. */
+const mayTouch = ({ reports }: Shop, report: string, by: MakingStep['by']) => (by === 'shop floor' ? reports.get(report)!.by : BY[by]);
+/** People have the set that the step names. */
+const as = async ({ room, people }: Shop, person: string, by: MakingStep['by']) => {
+  const engine = room.stack.kernel.getService<any>('objectql');
+  await engine.delete('sys_user_permission_set', { where: { user_id: people[person] }, multi: true, context: { isSystem: true } });
+  await room.seed('sys_user_permission_set', { user_id: people[person], permission_set: HOLDS[by] });
+  return person as Role;
+};
+const pressedBy = async ({ room }: Shop, object: string, action: { name: string; refusals?: object }, id: string, by: Role, params: Row = {}): Promise<Did & { answer: Answer }> => {
+  const answer = await room.press(object, action.name, id, by, params);
+  return { ...refusedWith(answer, [...Object.keys(action.refusals!), 'PERMISSION_DENIED']), answer };
+};
+const pieces = ({ batchInApp }: Shop, { date, good, scrapped, reason, minutes, batch, anyway }: Partial<Report>) => ({
+  ...(date ? { report_date: date } : {}), good_quantity: Number(good ?? 0), scrapped_quantity: Number(scrapped ?? 0), scrap_reason: reason ?? null, minutes: minutes ?? null,
+  batch_number: batch === undefined ? null : batchInApp(batch), report_anyway: anyway ?? false,
+});
+const REPORT_ACTS: { [Does in MakingStep['do']]?: MakingAct<Does> } = {
+  async 'save report'({ report, by }, shop) {
+    const { room, reports, notSaved, orders, documents } = shop;
+    if (notSaved.has(report.id)) return { ok: true };
+    const old = reports.get(report.id);
+    if (old) return said(await room.call(mayTouch(shop, report.id, by), 'PATCH', `/data/${REPORT}/${old.id}`, pieces(shop, report)));
+    const answer = await room.call(BY[by], 'POST', `/data/${REPORT}`, { work_order: orders.get(report.order), operation: await operation(shop, report.order, report.operation), ...pieces(shop, report) });
+    if (answer.ok) {
+      const { id } = answer.data.record ?? answer.data;
+      reports.set(report.id, { id, by: BY[by] });
+      documents.set(report.id, { id, whole: true });
+    } else if (/is not one that is reported/.test(answer.message ?? '')) {
+      notSaved.add(report.id);
+      return { ok: true };
+    }
+    return said(answer);
+  },
+  'post report': async ({ report, by }, shop) => (shop.notSaved.has(report) ? { ok: false } : pressedBy(shop, REPORT, PostProductionReport, shop.reports.get(report)!.id, mayTouch(shop, report, by))),
+  'delete report': async ({ report, by }, shop) =>
+    (shop.notSaved.has(report) ? { ok: true } : said(await shop.room.call(mayTouch(shop, report, by), 'DELETE', `/data/${REPORT}/${shop.reports.get(report)!.id}`))),
+  async 'start work'({ order, operation: number, person, as: name, by }, shop) {
+    const did = await pressedBy(shop, 'erp_work_order_operation', StartOperation, await operation(shop, order, number), await as(shop, person, by));
+    if (did.ok && !did.answer.data.outcome) shop.documents.set(name, { id: did.answer.data.id, whole: true });
+    return did;
+  },
+  async 'report work'({ work, person, as: name, by }, shop) {
+    const did = await pressedBy(shop, 'erp_work_order_operation', ReportOperation, await operation(shop, work.order, work.operation), await as(shop, person, by), pieces(shop, work));
+    // Known already when Start made it.
+    if (did.ok && ![...shop.documents.values()].some(({ id }) => id === did.answer.data.id)) shop.documents.set(name, { id: did.answer.data.id, whole: true });
+    return did;
+  },
+  async 'stop work'({ order, operation: number, person, by }, shop) {
+    const id = await operation(shop, order, number);
+    const [draft] = await shop.room.rows(REPORT, { operation: id, person: shop.people[person], status: 'draft', started_key: `${id}|${shop.people[person]}` });
+    return pressedBy(shop, REPORT, StopWork, draft.id, await as(shop, person, by));
+  },
 };
 
 export const MAKING_ACTS: { [Does in MakingStep['do']]?: MakingAct<Does> } = {
@@ -103,6 +192,13 @@ export const MAKING_ACTS: { [Does in MakingStep['do']]?: MakingAct<Does> } = {
     const answer = await room.call(BY[by], 'DELETE', `/data/erp_work_order/${orders.get(name)}`);
     if (answer.ok) orders.delete(name);
     return said(answer);
+  },
+
+  'reserve for work order': order('erp_reserve_materials'),
+  async 'free materials'(step, shop) {
+    if (!step.lines) return order('erp_free_materials')(step, shop);
+    const ids = (await shop.room.materials(shop.orders.get(step.order)!)).filter(({ line_number }) => step.lines!.includes(line_number)).map(({ id }) => id);
+    return said(await shop.room.call(BY[step.by], 'POST', '/actions/erp_work_order_material/erp_free_material_lines', { params: { _selectedIds: ids } }));
   },
 
   'issue materials': async (step, shop) => found(await order('erp_issue_materials', Object.keys(IssueMaterials.refusals!))(step, shop)),
@@ -134,7 +230,14 @@ export const MAKING_ACTS: { [Does in MakingStep['do']]?: MakingAct<Does> } = {
     if (answer.ok) documents.delete(issue);
     return said(answer);
   },
+  ...REPORT_ACTS,
   async 'reverse made'({ document, as, date, by }, shop) {
+    if (shop.notSaved.has(document)) return { ok: false };
+    if ((await shop.room.rows(REPORT, { id: shop.documents.get(document)!.id })).length) {
+      const did = await pressedBy(shop, REPORT, ReverseProductionReport, shop.documents.get(document)!.id, BY[by], date ? { report_date: date } : {});
+      if (did.ok) shop.documents.set(as, { id: did.answer.data.id, whole: true });
+      return did;
+    }
     const did = await press(shop, 'erp_material_issue', 'erp_reverse_material_issue', shop.documents.get(document)!.id, by, Object.keys(ReverseMaterialIssue.refusals!), { issue_date: date });
     if (did.ok) shop.documents.set(as, { id: did.answer.data.id, whole: true });
     return did;
@@ -168,10 +271,10 @@ export const nameDrafts = async (step: AnyStep, { room, documents }: Shop, { ans
 
 const QUANTITIES = {
   planned: 'planned_quantity', required: 'required_quantity', issued: 'issued_quantity', returned: 'returned_quantity', taken: 'taken_quantity', used: 'used_quantity', owed: 'owed_quantity',
-  stillNeeded: 'still_needed_quantity', moreThanPlanned: 'more_than_planned_quantity',
+  stillNeeded: 'still_needed_quantity', reserved: 'reserved_quantity', moreThanPlanned: 'more_than_planned_quantity',
 } as const;
 /** Every order with its materials, and every issue and return, is the same here and in the second calculation. */
-export const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, { making }: Model) => {
+export const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, stage: Stage, { making }: Model) => {
   const [inApp, inModel]: [Row, Row] = [{}, {}];
   const byParent = async (object: string, field: string) => {
     const own = new Map<string, Row[]>();
@@ -184,7 +287,7 @@ export const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, 
   const issueName = nameOf([...documents].map(([name, { id }]) => [name, id]));
   for (const row of await room.rows('erp_work_order'))
     inApp[orderName.get(row.id) ?? row.id] = {
-      status: row.status,
+      status: row.status, reserve: row.reserve_stock.replace('_', ' '), for: row.sales_order_line ?? row.work_order_material ?? null, made: Number(row.made_quantity ?? 0), open: Number(row.open_quantity ?? 0),
       materials: materials(row.id).map((line) => ({
         line: line.line_number, item: room.codeOf(line.item), warehouse: room.codeOf(line.warehouse), how: line.how_taken.replace('_', ' '), released: Boolean(line.released),
         ...Object.fromEntries(Object.entries(QUANTITIES).map(([name, field]) => [name, Number(line[field] ?? 0)])),
@@ -201,9 +304,10 @@ export const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, 
       })),
     };
   for (const id of making.orders()) {
-    const { status, materials } = making.order(id);
+    const { status, reserve, for: link, made, open, materials } = making.order(id);
+    const { sales_order_line, work_order_material } = await linksTo(stage, link);
     inModel[id] = {
-      status,
+      status, reserve, for: sales_order_line ?? work_order_material, made: Number(made), open: Number(open),
       materials: materials.map((line) => ({
         line: line.line, item: line.item, warehouse: line.warehouse, how: line.how, released: line.released,
         ...Object.fromEntries(Object.keys(QUANTITIES).map((name) => [name, Number(line[name as keyof typeof QUANTITIES])])),
@@ -224,23 +328,36 @@ export const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, 
 
 /**
  * Random stories with work orders, issues and returns, told as `tellStories` of test/movements/storyteller.ts tells those of stage 1. Beyond that, after every
- * step that was accepted every order and every issue is compared too. Stories are told without reports and without new bills, which are other cards.
+ * step that was accepted every order and every issue is compared too. With `trade` sales and purchase orders go on in the same company, and with `reports` in
+ * `making` pieces are reported. New bills are another card.
  */
 export const tellMakingStories = (
-  title: string, { seeds, length, kinds = {}, making, blocking = false }: { seeds: number[]; length: number; kinds?: Partial<Record<Kind, boolean>>; making: MakingKind[]; blocking?: boolean },
+  title: string,
+  { seeds, length, kinds = {}, making, trade, acts = {}, blocking = false }: {
+    seeds: number[]; length: number; kinds?: Partial<Record<Kind, boolean>>; making: MakingKind[]; trade?: Trade; acts?: Acts;
+    /** Batches are blocked and unblocked between the steps (test/quality/blocking.ts). */
+    blocking?: boolean;
+  },
 ) => describe(title, () => {
   const today = day();
-  const places = world(today, false, true);
+  const places = world(today, trade !== undefined, true);
   const unitOf = (name: string) => `STORY_${name.toUpperCase()}`;
-  const stock: Acts = { ...ACTS, ...countingActs, 'fill batches': fillBatches, reverse };
+  const stock: Acts = {
+    ...ACTS, ...countingActs, 'fill batches': fillBatches, reverse, ...acts,
+    'share out': async () => {
+      await shareOut(room.stack.kernel);
+      return { ok: true };
+    },
+  };
   let room: Issues;
   /** The same company, where `draft` and `post` are about stock movements. */
   let store: Stockroom;
+  const people: Record<string, string> = {};
   const know = (code: string, id: string) => [room, store].forEach((one) => one.know(code, id));
 
   beforeAll(async () => {
     room = await openIssues();
-    store = stockroom(room.company, room.call, room.rows);
+    store = { ...stockroom(room.company, room.call, room.rows), stack: room.stack } as unknown as Stockroom;
     const admin = await room.stack.signIn();
     const keeper = (await room.rows('sys_user', { email: 'manager@example.com' }))[0].id;
     for (const name of new Set(places.items.flatMap(({ unit, units = {} }) => [unit, ...Object.keys(units)])))
@@ -248,12 +365,20 @@ export const tellMakingStories = (
     for (const code of [...places.warehouses, places.inactiveWarehouse])
       know(code, (await room.create('masterData', 'erp_warehouse', { code, name: code, keeper, active: code !== places.inactiveWarehouse })).id);
     for (const { code, parent } of places.groups) know(code, (await room.create('masterData', 'erp_item_group', { name: code, parent_group: parent && room.idOf(parent) })).id);
-    for (const { code, group, unit, decimals, batches = false, shelfLife, units = {} } of places.items) {
+    for (const { code, group, unit, decimals, batches = false, shelfLife, kind = 'stock', units = {} } of places.items) {
       const item = (await room.create('masterData', 'erp_item', {
-        code, name: code, item_group: room.idOf(group), base_unit: unitOf(unit), decimals, batch_tracked: batches, ...(shelfLife ? { shelf_life_days: shelfLife } : {}),
+        code, name: code, item_group: room.idOf(group), base_unit: unitOf(unit), decimals, batch_tracked: batches, kind, ...(shelfLife ? { shelf_life_days: shelfLife } : {}),
       })).id;
       know(code, item);
       for (const [name, holds] of Object.entries(units)) await room.create('masterData', 'erp_item_unit', { item, unit: unitOf(name), base_units_per_unit: Number(holds) });
+    }
+  });
+  beforeAll(async () => {
+    if (!making.includes('reports')) return;
+    for (const person of PEOPLE) {
+      const email = `${person.toLowerCase()}@example.com`;
+      (room.tokens as Record<string, string>)[person] = await room.stack.signUp(email);
+      people[person] = (await room.rows('sys_user', { email }))[0].id;
     }
   });
   afterAll(() => room?.close());
@@ -268,6 +393,7 @@ export const tellMakingStories = (
       await store.batch(item, number, expires);
       room.know(number, store.idOf(number));
     }
+    await trade?.prepare(store as Stage['room'], places, unitOf);
     const { centers, bills } = places.workshop!;
     for (const { code, active = true } of centers) know(code, (await room.create('production', 'erp_work_center', { code, name: code, active })).id);
     for (const { id, item, makes, mayExceed, lines, operations = [] } of bills)
@@ -286,13 +412,28 @@ export const tellMakingStories = (
   const told = process.env.STORIES ? Array.from({ length: Number(process.env.STORIES) }, (_, i) => Number(process.env.FROM_SEED ?? 1) + i) : seeds;
   it.each(told)('seed %i', async (seed) => {
     const moments: number[] = [];
-    const model = createModel({ now: () => moments.at(-1) ?? Date.now() });
+    const model = createModel({ now: () => moments.at(-1) ?? Date.now(), workOrderReservations: true });
     settle(model, places);
-    const shop: Shop = { room, documents: new Map(), orders: new Map(), moments, unitOf };
+    workOrders.clear();
+    const numbers = new Map<string, string>();
+    /** The second calculation numbers orders by itself, and a batch without a number of its own is called after its order. */
+    const modelNumber = (order: string) => String(model.making.order(order).number).padStart(6, '0');
+    const shop: Shop = {
+      room, documents: new Map(), orders: workOrders, reports: new Map(), notSaved: new Set(), moments, unitOf, people,
+      batchInApp: (name) => numbers.get([...workOrders.keys()].find((order) => modelNumber(order) === name) ?? '') ?? name,
+    };
+    const stage: Stage = { ...shop, room: store as Stage['room'] };
+    /** What a batch that a report made is called in the second calculation. */
+    const learnBatches = async () => {
+      for (const [order, id] of workOrders) if (!numbers.has(order)) numbers.set(order, (await room.order(id)).order_number);
+      const names = new Map([...numbers].filter(([order]) => workOrders.has(order)).map(([order, number]) => [number, modelNumber(order)]));
+      for (const { id, batch_number } of await room.rows('erp_batch')) know(names.get(batch_number) ?? batch_number, id);
+      return names;
+    };
     const switches = Object.fromEntries(MAKING_KINDS.map((kind) => [kind, making.includes(kind)]));
     const posted: Record<string, number> = {};
-    const steps = story({ seed, today, length, kinds, making: switches }) as AnyStep[];
-    const between = blocking ? blockingBetween({ seed, steps, places, today }) : undefined;
+    const steps = story({ seed, today, length, kinds, making: switches, workOrderReservations: true, trade: trade?.switches ?? false }) as AnyStep[];
+    const between = blocking ? blockingBetween({ seed, steps, places, today, workOrderReservations: true }) : undefined;
     for (const [i, step] of steps.entries()) {
       const first = between?.before.get(i);
       if (first) await blockOrUnblock(first, store as Stage['room'], model, moments, places);
@@ -306,18 +447,20 @@ export const tellMakingStories = (
       const follows = step.do === 'save work order' ? step.order.id : step.do === 'load bill' ? step.order : undefined;
       // As in the stories of stage 1: a warehouse is closed only while it holds stock, which is refused.
       if (!act && !follows && step.do !== 'close warehouse') throw new Error(`No such step here: ${step.do}`);
-      const did = act ? await act(step, step.do in stock ? { ...shop, room: store as Stage['room'] } : shop) : undefined;
+      const did = act ? await act(step, step.do in stock ? stage : shop) : undefined;
       moments.push(Date.now());
-      if (follows && play(model, step, moments, places).ok) await followOrder(follows, (step as MakingStep).by, shop, model);
+      if (follows && play(model, step, moments, places).ok) await followOrder(follows, step as MakingStep, shop, stage, model);
       if (did) {
         const expected = play(model, step, moments, places);
         expect(did.ok, `${name}: ${did.answer?.message ?? ''} The second calculation says ${JSON.stringify(expected)}`).toBe(expected.ok);
-        const again = did.again?.split(', ').map((goods) => goods.replace(/ \(SC-\d+\)$/, '')).sort() ?? [];
+        const names = making.includes('reports') ? await learnBatches() : new Map<string, string>();
+        const again = did.again?.split(', ').map((goods) => goods.replace(/ \(SC-\d+\)$/, '').replace(/\((WO-\d+)\)/, (all, number) => (names.has(number) ? `(${names.get(number)})` : all))).sort() ?? [];
         const named = expected.ok ? (expected.again ?? []).map(({ item, batch, warehouse }) => item + (batch === null ? '' : ` (${batch})`) + (warehouse ? ` @ ${warehouse}` : '')).sort() : [];
         expect(again, name).toEqual(named);
         try {
           await nameDrafts(step, shop, did, expected, model);
-          if (did.ok && step.do in MAKING_ACTS) await expectSameWork(shop, model);
+          if (did.ok && (trade || step.do in MAKING_ACTS || (step.do as string) === 'share out')) await expectSameWork(shop, stage, model);
+          if (did.ok) await trade?.same(stage, model);
         } catch (error) {
           throw new Error(`After ${name}: ${(error as Error).message}`, { cause: error });
         }
@@ -327,7 +470,9 @@ export const tellMakingStories = (
     }
     await expectSameStock(store as Stage['room'], model, shop.documents);
     await room.workAddsUp();
-    // The seeds that always run were chosen for their many issues. Another one may tell mostly of other things.
-    if (seeds.includes(seed)) expect(posted['post material issue'] ?? 0, JSON.stringify(posted)).toBeGreaterThan(5);
+    if (process.env.STORIES) console.log(seed, posted);
+    // The seeds that always run were chosen for their many issues and reports. Another one may tell mostly of other things.
+    const work = ['post material issue', 'post report', 'report work'].reduce((sum, what) => sum + (posted[what] ?? 0), 0);
+    if (seeds.includes(seed)) expect(work, JSON.stringify(posted)).toBeGreaterThan(5);
   }, 300_000);
 });

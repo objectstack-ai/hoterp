@@ -223,6 +223,13 @@ a hold can be written at any time, also after it is decided.
      meanwhile stays, as after the reversal of a report. Work and materials of a small rework are entered as any other: a report without
      pieces, an issue for own use. Nothing of a hold is decided by itself, however old it gets.
 
+     **What waits or is held of a receipt line goes back only from its hold.** With lines that name no hold, a return to the supplier brings
+     back at most what the receipt line has left (rule 38) less what of it waits or is held: *Return* offers no more, and Post refuses more
+     and names the inspections and holds (rule 204). Otherwise good goods would go back in the place of the bad ones as long as others of
+     the same item are in stock. Where a hold all the same has more left than its receipt line, as after the reversal of a *Scrap*, *Return
+     to Supplier* offers what the line has left; when that is nothing it is refused, and so is Post of its draft. The message names the
+     returns of that line and the ways on: reverse the return and enter what really went, *Use as Is* with a note, or *Scrap*.
+
      Pieces of an outside operation (stage 5) that the supplier does again for nothing stay held, and are *inspected again* when they are
      back. *Scrap* makes them scrapped pieces of their receipt line too: unless *scrapped pieces are paid*, *delivered* goes down by them
      and with it what the line keeps (rules 276 and 291), dated that day, and *open* and *on order* go up (rule 278); the purchase order is
@@ -365,6 +372,7 @@ as is, one desk reworked and passed, two pieces scrapped and made again, and one
 | Rule 6 and the posting routine | a balance row carries *waiting* and *held*. They change in the same conditional write as the quantity, and are part of its condition; on hand never goes below the two together (rule 204) |
 | Rules 16, 17 | a blocked batch is treated as an expired one, see rule 215; *Fill in Batches* works with *usable here* |
 | Rules 18, 40 | reversing a receipt or a customer's return also ends its inspections and holds (rule 216); a line that names a hold gives its goods back to it, and reserves nothing (rule 214) |
+| Rule 38 | a return to the supplier with lines that name no hold leaves behind what waits or is held of its receipt line, see rule 213 |
 | Rules 20 to 23, the count page | a count is refused when it leaves less than waits and is held; what the page lists (rule 217) |
 | Rules 24, 41 to 43 and 47 to 49 | *usable*, and what waits, see rule 218 |
 | Rules 36, 45, 112 | *Deliver* and *Issue* put no more on a draft than is usable (rule 218); nothing of a blocked batch is reserved; goods that wait are reserved when they are accepted (rule 207) |

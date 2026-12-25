@@ -890,3 +890,14 @@ and *Good after All* 1 on that hold.
 OK in the end* is 8 on the hold of PANEL and 0 on that of OIL.
 
 Rules 207, 219.
+
+### EX-06-186 A return of more than what is good
+
+A receipt for a purchase order brings 100 PANEL into MAIN, where 20 others lie; Finish with 8 rejected. *Return* is pressed on the receipt.
+Somebody changes the draft to 100 and posts it. *Return to Supplier* 8 is pressed on the hold, a line of 92 of the same receipt line is added to
+its draft, and it is posted.
+
+**Answer.** *Return* offers 92. The return of 100 is refused, though 112 are usable: 8 of that receipt line are held. The message names the hold.
+The draft with 8 and 92 is posted: the receipt line has *returned* 100, 20 are on hand and usable, and nothing is held.
+
+Rules 38, 204, 213, 214.

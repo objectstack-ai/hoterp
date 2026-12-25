@@ -8,13 +8,14 @@ import { createModel, type Model, type Report } from '../../oracle/model';
 import { play, settle, story, world, type Step } from '../../oracle/story';
 import { expectSameStock, refusedWith, type Acts, type Stage } from '../../movements/storyteller';
 import { reverse } from '../../reverse/reversing';
+import { shareOut } from '../../orders/reserving/share-out';
 import { openFloor, type Floor } from './floor';
 
 /** `STORIES=40 FROM_SEED=100 pnpm vitest run test/making/reports/stories.test.ts` tells others. */
 const SEEDS = Array.from({ length: Number(process.env.STORIES ?? 2) }, (_, i) => Number(process.env.FROM_SEED ?? 1) + i);
 const LENGTH = Number(process.env.LENGTH ?? 120);
 
-type Told = Exclude<Step, { do: 'fill batches' | 'start count' | 'load stock' | 'enter' | 'work out' | 'post count' }> | MakingStep;
+type Told = Exclude<Step, { do: 'fill batches' | 'start count' | 'load stock' | 'enter' | 'work out' | 'post count' }> | MakingStep | { do: 'share out' };
 const PEOPLE = ['Ann', 'Ben', 'Cid'];
 const HOLDS = { production: 'erp_production', 'shop floor': 'erp_shop_floor', 'fetches materials': 'erp_fetches_materials', clerk: 'erp_stock_clerk', manager: 'erp_stock_manager' };
 const ROLES = { production: 'production', 'shop floor': 'shopFloor', 'fetches materials': 'fetchesMaterials', clerk: 'clerk', manager: 'manager' } as const;
@@ -91,7 +92,7 @@ describe('Random reports come out as the second calculation has them', () => {
 
   it.each(SEEDS)('seed %i', async (seed) => {
     const moments: number[] = [];
-    const model = createModel({ now: () => moments.at(-1) ?? Date.now() });
+    const model = createModel({ now: () => moments.at(-1) ?? Date.now(), workOrderReservations: true });
     settle(model, places);
     await enterBills(model);
     const { making } = model;
@@ -110,13 +111,17 @@ describe('Random reports come out as the second calculation has them', () => {
       const [{ order_number }] = await shop.rows('erp_work_order', { id });
       orders.set(name, { id, number: order_number });
     };
+    /** The material that an order is made for. */
+    const madeFor = async (ref: ReturnType<typeof making.order>['for']) =>
+      ref ? ((await shop.materials(orders.get(ref.order)!.id)).find(({ line_number }) => line_number === ref.line)!.id as string) : null;
     /** Writes into the app what the second calculation has of an order that was just saved there. */
     const enterOrder = async (name: string) => {
-      const { product, bill, quantity, mayExceed, from, to, start, due, materials, operations } = making.order(name);
+      const { product, bill, quantity, mayExceed, from, to, start, due, reserve, for: ref, materials, operations } = making.order(name);
       const values = {
         // A draft of less than nothing is refused here when it is saved, and there when it is released, as one of nothing is.
         product: shop.idOf(product), quantity: Math.max(0, Number(quantity)), may_exceed_percent: Number(mayExceed),
         material_warehouse: from && shop.idOf(from), product_warehouse: shop.idOf(to), start_on: start, due_on: due,
+        reserve_stock: reserve!.replace(' ', '_'), work_order_material: await madeFor(ref),
       };
       const ok = async (answer: Promise<Answer>) => expect(await answer).toMatchObject({ ok: true });
       const isNew = !orders.has(name);
@@ -201,6 +206,16 @@ describe('Random reports come out as the second calculation has them', () => {
         if (answer.ok) loaded = step.order;
         return answer;
       },
+      'reserve for work order': (step) => orderButton(step, 'erp_reserve_materials'),
+      async 'free materials'(step: Extract<MakingStep, { do: 'free materials' }>) {
+        if (!step.lines) return orderButton(step, 'erp_free_materials');
+        const ids = (await shop.materials(orders.get(step.order)!.id)).filter(({ line_number }) => step.lines!.includes(line_number)).map(({ id }) => id);
+        return shop.call(ROLES[step.by], 'POST', '/actions/erp_work_order_material/erp_free_material_lines', { params: { _selectedIds: ids } });
+      },
+      async 'share out'() {
+        await shareOut(shop.stack.kernel);
+        return { ok: true };
+      },
       finish: (step) => orderButton(step, 'erp_finish_work_order', { finish_anyway: step.anyway }),
       'delete work order': ({ order, by }) => shop.call(ROLES[by as keyof typeof ROLES], 'DELETE', `/data/erp_work_order/${orders.get(order)!.id}`),
       async 'copy work order'({ order, as: name, by }) {
@@ -266,13 +281,13 @@ describe('Random reports come out as the second calculation has them', () => {
       const { id } = orders.get(name)!;
       const [order, is] = [await shop.order(id), making.order(name)];
       const inApp = {
-        status: order.status, made: Number(order.made_quantity), open: Number(order.open_quantity),
-        materials: (await shop.materials(id)).map((line) => ['required', 'taken', 'used', 'owed', 'still_needed'].map((what) => Number(line[`${what}_quantity`]))),
+        status: order.status, reserve: order.reserve_stock.replace('_', ' '), for: order.work_order_material ?? null, made: Number(order.made_quantity), open: Number(order.open_quantity),
+        materials: (await shop.materials(id)).map((line) => ['required', 'taken', 'used', 'owed', 'still_needed', 'reserved'].map((what) => Number(line[`${what}_quantity`]))),
         operations: (await shop.operations(id)).map((step) => ['good_quantity', 'scrapped_quantity', 'ready_quantity', 'left_to_do_quantity', 'minutes_reported'].map((field) => Number(step[field]))),
       };
       expect(inApp).toEqual({
-        status: is.status, made: Number(is.made), open: Number(is.open),
-        materials: is.materials.map(({ required, taken, used, owed, stillNeeded }) => [required, taken, used, owed, stillNeeded].map(Number)),
+        status: is.status, reserve: is.reserve, for: await madeFor(is.for), made: Number(is.made), open: Number(is.open),
+        materials: is.materials.map(({ required, taken, used, owed, stillNeeded, reserved }) => [required, taken, used, owed, stillNeeded, reserved].map(Number)),
         operations: is.operations.map(({ good, scrapped, ready, leftToDo, minutesReported }) => [good, scrapped, ready, leftToDo, minutesReported].map(Number)),
       });
     };
@@ -280,7 +295,7 @@ describe('Random reports come out as the second calculation has them', () => {
     const compareMaterials = async () => {
       const inWords = (rows: { item: string; warehouse: string | null; needed: string; there: string; short: string }[]) =>
         rows.map(({ item, warehouse, needed, there, short }) => [item, warehouse, ...[needed, there, short].map(Number)].join(' '));
-      const all = new Map<string, { item: string; warehouse: string; needed: number }>();
+      const all = new Map<string, { item: string; warehouse: string; needed: number; reserved: number }>();
       for (const [name, { id }] of orders) {
         const { status, revision, materials } = making.order(name);
         if (!revision || !['draft', 'released'].includes(status)) continue;
@@ -288,13 +303,13 @@ describe('Random reports come out as the second calculation has them', () => {
         expect(ok).toBe(true);
         expect(inWords(data.materials), name).toEqual(inWords(making.checkMaterials(name).map(({ stillNeeded, ...line }) => ({ ...line, needed: stillNeeded }))));
         if (status !== 'released') continue;
-        for (const { item, warehouse, stillNeeded } of materials) {
-          const place = all.get(`${item} ${warehouse}`) ?? { item, warehouse: warehouse!, needed: 0 };
-          all.set(`${item} ${warehouse}`, { ...place, needed: Math.round((place.needed + Number(stillNeeded)) * 1e5) / 1e5 });
+        for (const { item, warehouse, stillNeeded, reserved } of materials) {
+          const place = all.get(`${item} ${warehouse}`) ?? { item, warehouse: warehouse!, needed: 0, reserved: 0 };
+          all.set(`${item} ${warehouse}`, { ...place, needed: Math.round((place.needed + Number(stillNeeded)) * 1e5) / 1e5, reserved: Math.round((place.reserved + Number(reserved)) * 1e5) / 1e5 });
         }
       }
       const short = [...all.values()].flatMap((place) => {
-        const there = Math.min(place.needed, Math.max(0, Number(model.available(place.item, place.warehouse).free)));
+        const there = Math.min(place.needed, Math.round((place.reserved + Math.max(0, Number(model.available(place.item, place.warehouse).free))) * 1e5) / 1e5);
         return place.needed > there ? [{ ...place, needed: String(place.needed), there: String(there), short: String(Math.round((place.needed - there) * 1e5) / 1e5) }] : [];
       });
       const { ok, data } = await shop.call('clerk', 'POST', '/actions/erp_work_order/erp_short_materials', { params: {} });
@@ -321,7 +336,7 @@ describe('Random reports come out as the second calculation has them', () => {
     };
 
     const told = story({
-      seed, today, length: LENGTH, kinds: { count: false, 'fill batches': false },
+      seed, today, length: LENGTH, workOrderReservations: true, kinds: { count: false, 'fill batches': false },
       making: { bills: false, 'changed orders': false, issues: false, 'material returns': false },
     }) as Told[];
     let [posted, minutes, shortages] = [0, 0, 0];
@@ -350,7 +365,10 @@ describe('Random reports come out as the second calculation has them', () => {
         if (isReport && expected.ok) posted++;
         if (step.do === 'report work' && expected.ok && step.work.minutes === undefined) minutes++;
         const of = 'order' in step && typeof step.order === 'string' ? step.order : 'work' in step ? step.work.order : 'report' in step && typeof step.report === 'string' && making.reports().includes(step.report) ? making.reportOf(step.report).order : 'document' in step ? making.reportOf(step.document).order : undefined;
-        if (of && orders.has(of)) await compareOrder(of).catch((error) => { error.message = `${what}: ${error.message}`; throw error; });
+        // What is made for a material changes another order too, the job changes any, and what names a deleted material loses the link.
+        const others = isReport || ['share out', 'delete work order', 'load bill'].includes(step.do);
+        for (const name of others ? orders.keys() : of && orders.has(of) ? [of] : [])
+          await compareOrder(name).catch((error) => { error.message = `${what}: ${name}: ${error.message}`; throw error; });
         if (isReport) await compareBatches();
       }
       if (i % 15 === 14) shortages += await compareMaterials().catch((error) => { error.message = `${what}: ${error.message}`; throw error; });
