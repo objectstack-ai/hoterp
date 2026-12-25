@@ -79,9 +79,10 @@ export const RETURN_BY_DAY = `
     const states = [{ date, back: lines.reduce((sum, { base_quantity }) => sum + whole(base_quantity), 0) }];
     for (const { document, date: day, quantity } of byDay.get(sentId)) {
       if (document === id) continue;
-      const { back } = states[states.length - 1];
-      if (day > date) states.push({ date: day, back: back + quantity });
-      else states[0].back += quantity;
+      const last = states[states.length - 1];
+      // A day counts as it ends: what came back on it and what did not after all are in no order.
+      if (day > last.date) states.push({ date: day, back: last.back + quantity });
+      else last.back += quantity;
     }
     const until = lastDayOn(states, ({ back }) => back > whole(one.base_quantity), date);
     if (until) throw { code: 'MORE_THAN_MOVED', reason: 'then', params: {
