@@ -1046,7 +1046,11 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     if (suggested === null) return { quantity: 0n, asking: [] };
     return { quantity: drafts.reduce((left, { base }) => left - base, (suggested + step - 1n) / step * step), asking: drafts.map(({ id }) => id) };
   };
-  /** Rule 47: the chosen supplier, or else the item's preferred one, if it is active. Lines without one are left alone, whichever it is. */
+  /** Rule 47: whoever chooses an inactive supplier for all lines hears it before anything is made. */
+  const checkChosen = (chosen: string | undefined) => {
+    if (chosen !== undefined && partnerOf('purchase', chosen).active === false) refuse(29, `${chosen} is inactive`);
+  };
+  /** Rule 47: the chosen supplier, or else the item's preferred one, if it is active. */
   const supplierFor = (item: string, chosen: string | undefined) => {
     const supplier = chosen ?? itemOf(item).supplier;
     return supplier === undefined || partnerOf('purchase', supplier).active === false ? undefined : supplier;
@@ -1062,6 +1066,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   /** Rule 47: Order on ticked reorder levels. */
   const orderLow = (ticked: { item: string; warehouse: string }[], as: string, chosen: string | undefined, by: PermissionSet[]) => {
     allow(by, 'write a purchase order');
+    checkChosen(chosen);
     const left: Left[] = [];
     const drafts = new Set<string>();
     const wanted: { supplier: string; line: OrderLine }[] = [];
@@ -1250,7 +1255,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     calls,
     /** For `requests.ts`, `missing.ts`, `bills.ts`, `money.ts` and `quality.ts`. */
     inside: {
-      requests, free, saveDrafts, supplierFor, lowQuantity,
+      requests, free, saveDrafts, checkChosen, supplierFor, lowQuantity,
       customers, suppliers, supplierItems, saveOrder, orders, documents, orderOf, lineOf, asConfirmed, partnerOf, notTaken, allLines, moved, movedOn, isLive, openOf, findPrice, findTaxRate, amountOf, written, fits,
       reserveReceived, saveReturn, leftToReturn, refuseNothingLeft, reserverOf,
     },

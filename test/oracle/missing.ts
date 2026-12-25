@@ -118,7 +118,11 @@ export function createMissing(stock: Stock['inside'], trade: Trade['inside'], re
         continue;
       }
       if (stock.planning.isPlanned(item)) left.push({ line: ref.line, item, warehouse, why: 'planned by need' });
-      else missing.push({ ref, item, warehouse, day, quantity });
+      else {
+        // Up to the item's decimals: a draft may hold half a desk, but nobody could make or order the other half.
+        const step = stepOf(itemOf(item));
+        missing.push({ ref, item, warehouse, day, quantity: (quantity + step - 1n) / step * step });
+      }
     }
     return { missing, left, drafts };
   };
@@ -135,12 +139,11 @@ export function createMissing(stock: Stock['inside'], trade: Trade['inside'], re
     return { ...answered(requests.ask(as, lines, by, who), left), ...(canBeMade.length > 0 ? { canBeMade } : {}) };
   };
 
-  /** Rule 128: a draft for each, `as-1`, `as-2` and so on, up to the product's decimals, with the materials from the warehouse it goes into. */
+  /** Rule 128: a draft for each, `as-1`, `as-2` and so on, with the materials from the warehouse that the product goes into. */
   const makeDrafts = (as: string, wanted: Omit<Missing, 'ref'>[], by: PermissionSet[], refs: ForRef[] = []) =>
     wanted.map(({ item, warehouse, day, quantity }, index) => {
       const id = `${as}-${index + 1}`;
-      const step = stepOf(itemOf(item));
-      making.saveOrder({ id, product: item, quantity: formatDecimal((quantity + step - 1n) / step * step), from: warehouse, to: warehouse, due: day, for: refs[index] }, by);
+      making.saveOrder({ id, product: item, quantity: formatDecimal(quantity), from: warehouse, to: warehouse, due: day, for: refs[index] }, by);
       return id;
     });
   /** **Make What Is Missing** on a sales order or a live work order. */
