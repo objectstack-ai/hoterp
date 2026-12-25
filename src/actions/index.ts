@@ -79,6 +79,7 @@ export { AcceptInspections, ChooseInspectionPlan, FillInInspection, FinishInspec
 export {
   HeldGoodsGoodAfterAll, HeldGoodsInspectAgain, HeldGoodsReturnToSupplier, HeldGoodsScrap, HeldGoodsUseAsIs, HoldGoods,
 } from './held-goods.action.js';
+export { HeldGoodsRework, HeldGoodsTakeBack } from './held-pieces.action.js';
 export { BlockBatch, UnblockBatch } from './blocked-batches.action.js';
 export { PrintComplaint, PrintHeldLabel, PrintInspection } from './print-quality.action.js';
 export { PostCostEntry, ReverseCostEntry } from './cost-entries.action.js';

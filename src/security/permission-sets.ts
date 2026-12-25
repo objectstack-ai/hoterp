@@ -1,8 +1,10 @@
 import { definePermissionSet } from '@objectstack/spec/security';
+import { BillOfMaterialsOperation } from '../objects/bill-of-materials-operation.object.js';
 import { Customer } from '../objects/customer.object.js';
 import { Item } from '../objects/item.object.js';
 import { PLANNING_OF_ITEM } from '../objects/planning-fields.js';
 import { SupplierItem } from '../objects/supplier-item.object.js';
+import { WorkOrderOperation } from '../objects/work-order-operation.object.js';
 
 // The role tables of docs/stages/01/design.md, docs/stages/02/design.md, docs/stages/03/design.md, docs/stages/04/design.md, docs/stages/05/design.md,
 // docs/stages/06-equipment/design.md and docs/stages/06-quality/design.md. An object is open to its whole organization (`sharingModel`), so what a set
@@ -148,11 +150,25 @@ const inspecting = {
  * Purchasing and Production write how an item is planned, and nothing else of it. Somebody may hold several of these sets.
  * ⛔ The platform then asks every set that names the field, and one that says nothing gives nothing: so each of them names every field.
  */
-const PLANS_OF = { erp_item: ['inspect_when_received', 'inspect_when_returned'], erp_supplier_item: ['received_without_inspection'] };
-const fieldsOf = { erp_item: Object.keys(Item.fields), erp_supplier_item: Object.keys(SupplierItem.fields) };
+const PLANS_OF = {
+  erp_item: ['inspect_when_received', 'inspect_when_returned', 'inspect_when_made'],
+  erp_supplier_item: ['received_without_inspection'],
+  erp_bill_of_materials_operation: ['plan'],
+  erp_work_order_operation: ['plan'],
+};
+const fieldsOf = {
+  erp_item: Object.keys(Item.fields),
+  erp_supplier_item: Object.keys(SupplierItem.fields),
+  erp_bill_of_materials_operation: Object.keys(BillOfMaterialsOperation.fields),
+  erp_work_order_operation: Object.keys(WorkOrderOperation.fields),
+};
 const plansItem = Object.fromEntries(fieldsOf.erp_item.map((field) => [`erp_item.${field}`, { readable: true, editable: (PLANNING_OF_ITEM as readonly string[]).includes(field) }]));
 const writes = (object: keyof typeof PLANS_OF, what: 'plans' | 'rest') =>
   Object.fromEntries(fieldsOf[object].map((field) => [`${object}.${field}`, { readable: true, editable: PLANS_OF[object].includes(field) === (what === 'plans') }]));
+/** An operation is Production's with all it says. The quality manager sets its plan, and nothing else of it. */
+const operations = ['erp_bill_of_materials_operation', 'erp_work_order_operation'] as const;
+const writesOperations = Object.fromEntries(operations.flatMap((object) => fieldsOf[object].map((field) => [`${object}.${field}`, { readable: true, editable: true }])));
+const plansOperations = Object.assign({}, ...operations.map((object) => writes(object, 'plans')));
 
 /** Every one of these can be exported too. */
 const exported = <O extends object>(objects: O) =>
@@ -365,7 +381,7 @@ export const ProductionPermissions = definePermissionSet({
     ...thePlan,
     ...quality,
   },
-  fields: plansItem,
+  fields: { ...plansItem, ...writesOperations },
   systemPermissions: [
     'erp_keep_bills', 'erp_keep_work_orders', 'erp_reserve_materials', 'erp_enter_issues', 'erp_report_production', 'erp_manage_production_reports', 'erp_trace_batches',
     'erp_see_free_stock', 'erp_see_short_materials', 'erp_see_plan', 'erp_work_with_plan',
@@ -478,6 +494,9 @@ export const QualityManagerPermissions = definePermissionSet({
     ...inspecting,
     erp_item: fillIn,
     erp_supplier_item: fillIn,
+    ...bills,
+    erp_bill_of_materials_operation: fillIn,
+    erp_work_order_operation: fillIn,
     ...exported({
       erp_inspection_plan: { ...enter, ...remove },
       erp_inspection_plan_check: { ...enter, ...remove },
@@ -487,7 +506,7 @@ export const QualityManagerPermissions = definePermissionSet({
       erp_hold_decision: read,
     }),
   },
-  fields: { ...writes('erp_item', 'plans'), ...writes('erp_supplier_item', 'plans') },
+  fields: { ...writes('erp_item', 'plans'), ...writes('erp_supplier_item', 'plans'), ...plansOperations },
   // Whoever blocks a batch has to find out who got it. The two lists name customers and suppliers, and no price.
   systemPermissions: ['erp_inspect_goods', 'erp_hold_goods', 'erp_decide_on_held_goods', 'erp_trace_batches'],
   rowLevelSecurity: deletesAll('erp_inspection_plan'),

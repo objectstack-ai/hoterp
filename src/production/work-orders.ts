@@ -109,7 +109,12 @@ export type Operation = Record<string, unknown> & {
   setup_minutes: number | null;
   minutes: number | null;
   reported: boolean;
+  /** The inspection plan of its good pieces. */
+  plan: string | null;
   good_quantity: number;
+  /** Of the good ones, those that wait for their inspection, and those that were rejected and are not decided about. */
+  to_inspect_quantity: number;
+  held_quantity: number;
   scrapped_quantity: number;
   minutes_reported: number;
   /** Of an outside operation: *Part 5B* of docs/stages/05/design.md. */

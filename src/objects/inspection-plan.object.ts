@@ -15,6 +15,7 @@ export const InspectionPlan = ObjectSchema.create({
   relatedLists: [
     { list: 'erp_item.inspect_when_received', label: 'Items Inspected When Received' },
     { list: 'erp_item.inspect_when_returned', label: 'Items Inspected When Returned' },
+    { list: 'erp_item.inspect_when_made', label: 'Items Inspected When Made' },
     'erp_inspection',
   ],
   pinOverview: false, // see src/pages/lines.ts

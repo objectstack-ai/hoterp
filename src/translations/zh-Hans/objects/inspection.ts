@@ -1,6 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { AcceptInspections, ChooseInspectionPlan, FinishInspection, InspectGoods, SplitInspection, StartInspection } from '../../../actions/index.js';
-import { goods, source, upToUsable, where_they_stand } from '../quality-words.js';
+import { cameInWith, goods, source, upToUsable, where_they_stand } from '../quality-words.js';
 import { refusalsOf } from '../refusals.js';
 
 export const erp_inspection: ObjectTranslationData = {
@@ -25,6 +25,7 @@ export const erp_inspection: ObjectTranslationData = {
     accepted_quantity: { label: '合格数量' },
     rejected_quantity: { label: '不合格数量' },
     not_ok_quantity: { label: '最终不合格数量', help: '不合格数量减去复判合格的数量。' },
+    ledger_row: cameInWith,
     source_reversed: { label: '来源已冲销', help: '货物的来源单据已冲销，所以不计入供应商质量。' },
     note: { label: '备注' },
   },

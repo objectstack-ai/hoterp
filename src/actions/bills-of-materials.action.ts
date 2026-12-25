@@ -4,6 +4,8 @@ import { SERVICE_FINDINGS } from '../outside/operations.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import { REFUSE_ALL, refusals } from '../posting/refusals.js';
 import { MADE_REFUSAL, MATERIAL_QUANTITY, TAKE_ITEM } from '../production/bills.js';
+import { QUALITY_LOCKS } from '../quality/locks.js';
+import { INACTIVE_PLANS } from '../quality/workshop/plan-of-operation.js';
 import { TICKED } from './ticked.js';
 
 /** In front of both bodies. They have the system's rights, so each checks for the caller that they may see the bill and hold the capability. */
@@ -39,7 +41,7 @@ const withAny = async (object, field, ids, where = {}) => {
  * It takes the product, and no item below it. So two bills activated at the same moment can make each other's product, which the design accepts (*Order of
  * writes*). ⛔ Whatever follows bills therefore stops at an item that it has already seen.
  */
-const ACTIVATE = `${TICKED}${QUANTITIES}${REFUSE_ALL}${MADE_REFUSAL}${MATERIAL_QUANTITY}${SERVICE_FINDINGS}${BILLS}
+const ACTIVATE = `${TICKED}${QUANTITIES}${REFUSE_ALL}${MADE_REFUSAL}${MATERIAL_QUANTITY}${QUALITY_LOCKS}${INACTIVE_PLANS}${SERVICE_FINDINGS}${BILLS}
 const begun = Date.now();
 if (!ctx.user || !ticked.length) throw { code: 'DOCUMENT_NOT_FOUND' };
 if (!callerMay('erp_keep_bills')) throw { code: 'NOT_ALLOWED' };
@@ -97,7 +99,7 @@ const activate = async (id, item) => {
   const circle = await circleOf(item, lines.map((line) => line.item));
   const items = new Map((await withAny(Item, 'id', [item, ...lines.map((line) => line.item), ...operations.map(({ service }) => service).filter(Boolean), ...(circle ?? [])])).map((one) => [one.id, one]));
   const last = operations[operations.length - 1];
-  const isReported = (operation) => operation.reported || (first && operation === last);
+  const isReported = (operation) => operation.reported || operation.plan || (first && operation === last);
   const found = [];
   const unless = (holds, reason, own) => holds || found.push({ reason, params: own });
 
@@ -136,11 +138,12 @@ const activate = async (id, item) => {
     if (!operation) unless(false, 'operation_elsewhere', own);
     else unless(isReported(operation), 'operation_not_reported', { ...own, operation: operation.operation_number + ' ' + operation.name });
   }
+  for (const { operation, plan } of await inactivePlansOf(operations, takeInspectionPlan)) unless(false, 'plan_inactive', { operation: operation.operation_number + ' ' + operation.name, plan });
   unless(!circle, 'circle', { items: circle && circle.map((one) => items.get(one).code).join(', ') });
   if (found.length) refuse(found, params);
 
   for (const line of converted) await Line.update(line);
-  if (first && last && !last.reported) await Operation.update({ id: last.id, reported: true });
+  for (const operation of operations) if (isReported(operation) && !operation.reported) await Operation.update({ id: operation.id, reported: true });
   for (const other of await Bill.find({ where: { item, status: 'active' }, limit: 10 })) await Bill.update({ id: other.id, status: 'retired', active_key: null });
   await Bill.update({ id, status: 'active', active_key: item, item_code: product.code });
   return 'activated';
@@ -204,8 +207,8 @@ return ctx.api.transaction(async () => {
   const { id } = await Bill.insert({ item, version, makes, may_exceed_percent, note, last_line_number });
   const copies = new Map();
   for (const operation of (await every(Operation, { bill: bill.id })).sort((a, b) => a.operation_number - b.operation_number)) {
-    const { operation_number, name, work_center, setup_minutes, minutes, reported, instructions, service } = operation;
-    copies.set(operation.id, (await Operation.insert({ bill: id, operation_number, name, work_center, setup_minutes, minutes, reported, instructions, service })).id);
+    const { operation_number, name, work_center, setup_minutes, minutes, reported, plan, instructions, service } = operation;
+    copies.set(operation.id, (await Operation.insert({ bill: id, operation_number, name, work_center, setup_minutes, minutes, reported, plan, instructions, service })).id);
   }
   const lines = (await every(Line, { bill: bill.id })).sort((a, b) => a.line_number - b.line_number)
     .map(({ line_number, item, quantity, unit, base_unit, waste_percent, how_taken, operation }) => (

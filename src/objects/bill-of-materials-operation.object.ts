@@ -8,6 +8,8 @@ export const BillOfMaterialsOperation = ObjectSchema.create({
   description: 'One step in making the product of a bill of materials.',
   icon: 'list-ordered',
   sharingModel: 'controlled_by_parent',
+  // The quality manager sets the plan of an operation, and changes nothing of the bill. Who writes what is in the permission sets.
+  sharing: { controlledByParent: { writeRequiresMasterRead: true } },
   ownership: 'none',
   nameField: 'title',
   highlightFields: ['operation_number', 'name', 'work_center', 'minutes', 'reported', 'service'],
@@ -32,5 +34,5 @@ export const BillOfMaterialsOperation = ObjectSchema.create({
     },
   },
   validations: operationValidations,
-  indexes: [{ fields: ['bill', 'operation_number'] }, { fields: ['service'] }],
+  indexes: [{ fields: ['bill', 'operation_number'] }, { fields: ['service'] }, { fields: ['plan'] }],
 });

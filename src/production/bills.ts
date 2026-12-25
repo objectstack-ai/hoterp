@@ -2,6 +2,7 @@ import { outsideOnBill } from '../outside/operations.js';
 import { serviceNamed, TAKEN_BY_HAND } from '../outside/sending.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import { UNIT_ENTERED } from '../posting/units-entered.js';
+import { OPERATION_PLAN } from '../quality/workshop/plan-of-operation.js';
 
 /**
  * Rules 101 to 103 of docs/stages/04/design.md: what the hooks of a bill of materials do besides rule 8, and what its two buttons share with them
@@ -115,8 +116,8 @@ export const billLineAsSaved = `${QUANTITIES}${MATERIAL_QUANTITY}${UNIT_ENTERED}
 `;
 
 /**
- * Behind `lineOfDraft(BILL_OPERATIONS)`: only what makes one an outside operation (rule 271 of docs/stages/05/design.md). What rule 101 says of one operation is
- * on its fields, and what it says of all of them, such as two with one number and the mark of the last, is for Activate. The platform refuses to delete one that a
- * line names.
+ * Behind `lineOfDraft(BILL_OPERATIONS)`: what makes one an outside operation (rule 271 of docs/stages/05/design.md), and that a plan which is set is an active one (rule 201 of
+ * docs/stages/06-quality/design.md). What rule 101 says of one operation is on its fields, and what it says of all of them, such as two with one number and the mark of the last, is
+ * for Activate. The platform refuses to delete one that a line names.
  */
-export const billOperationAsSaved = outsideOnBill + serviceNamed('erp_bill_of_materials_line');
+export const billOperationAsSaved = OPERATION_PLAN + outsideOnBill + serviceNamed('erp_bill_of_materials_line');

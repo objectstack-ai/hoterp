@@ -2,13 +2,16 @@
 type Rows = (object: string) => Promise<Record<string, any>[]>;
 
 const whole = (quantity: unknown) => Math.round(Number(quantity ?? 0) * 1e5);
+const passedOn = (operation: Record<string, any>) => whole(operation.good_quantity) - whole(operation.to_inspect_quantity) - whole(operation.held_quantity);
 
 /**
  * What is wrong with the numbers that work orders keep, in words: an empty list when all is well. After every test (docs/stages/04/design.md, *Words used
  * here* and *Documents*):
  *
- * - good, scrapped and minutes of an operation are the sums over its reports in force, and issued and returned those over the lines of issues and returns;
+ * - good, scrapped and minutes of an operation are the sums over its reports in force, with what a decision scrapped since gone from good to scrapped, and issued and returned those over the lines of issues and returns;
  * - taken is what the ledger has for the material from reports; used is issued and taken less returned;
+ * - to inspect and held of an operation are the quantities of its unfinished inspections and what is left on its open holds, and what it passed on are its other good pieces
+ *   (rule 210 of docs/stages/06-quality/design.md);
  * - made is what the last operation passed on; open, ready and left to do are what their words say;
  * - nothing is owed, still needed or reserved on an order that is not live, no quantity is below zero, and no more is reserved than is still needed (rule 124);
  * - no operation has processed more than the reported one before it passed on (rule 115);
@@ -26,6 +29,12 @@ export const workOrdersOutOfBalance = async (rows: Rows) => {
   const takenRows = by((await rows('erp_stock_ledger')).filter(({ source_object }) => source_object === 'erp_production_report'), 'source_line');
   const materialsOf = by(await rows('erp_work_order_material'), 'work_order');
   const operationsOf = by(await rows('erp_work_order_operation'), 'work_order');
+  const waiting = by((await rows('erp_inspection')).filter(({ operation, status }) => operation && ['open', 'in_progress'].includes(status)), 'operation');
+  const holds = (await rows('erp_hold')).filter(({ operation }) => operation);
+  const held = by(holds.filter(({ status }) => status === 'open'), 'operation');
+  const operationOf = new Map(holds.map(({ id, operation, status }) => [id, status === 'cancelled' ? undefined : operation]));
+  const scrapping = (await rows('erp_hold_decision')).filter(({ decision, taken_back }) => decision === 'scrap' && !taken_back);
+  const scrappedLater = by(scrapping.map((decision) => ({ ...decision, operation: operationOf.get(decision.hold) })), 'operation');
 
   for (const order of await rows('erp_work_order')) {
     const { id, order_number, status, first_released_at } = order;
@@ -39,14 +48,17 @@ export const workOrdersOutOfBalance = async (rows: Rows) => {
     const to_make = whole(order.to_make_quantity);
     for (const operation of operations) {
       const what = ` ${operation.operation_number} ${operation.name}`;
-      const [good, scrapped] = [sum(reports(operation.id), 'good_quantity'), sum(reports(operation.id), 'scrapped_quantity')];
+      const since = sum(scrappedLater(operation.id), 'quantity');
+      const [good, scrapped] = [sum(reports(operation.id), 'good_quantity') - since, sum(reports(operation.id), 'scrapped_quantity') + since];
       says(what, operation.good_quantity, good, 'good');
       says(what, operation.scrapped_quantity, scrapped, 'scrapped');
+      says(what, operation.to_inspect_quantity, sum(waiting(operation.id), 'quantity'), 'to inspect');
+      says(what, operation.held_quantity, sum(held(operation.id), 'left_quantity'), 'held');
       says(what, operation.minutes_reported, sum(reports(operation.id), 'minutes'), 'minutes');
       const at = reported.indexOf(operation);
       const later = at < 0 ? 0 : sum(reported.slice(at + 1), 'scrapped_quantity');
       const left = released && at >= 0 ? Math.max(0, to_make + later - good) : 0;
-      const given = at > 0 ? whole(reported[at - 1].good_quantity) : undefined;
+      const given = at > 0 ? passedOn(reported[at - 1]) : undefined;
       says(what, operation.left_to_do_quantity, left, 'left to do');
       says(what, operation.ready_quantity, !released || at < 0 ? 0 : given === undefined ? left : given - good - scrapped, 'ready');
       if (given !== undefined && good + scrapped > given) wrong.push(`${order_number}${what}: more is processed than was passed on`);
@@ -61,7 +73,7 @@ export const workOrdersOutOfBalance = async (rows: Rows) => {
       says(what, operation.not_needed_quantity, Math.max(0, on_order - needed), 'not needed');
       if (Boolean(operation.something_to_send) !== (to_send > 0 || hand_out)) wrong.push(`${order_number}${what}: something to send is ${operation.something_to_send}`);
     }
-    const made = reported.length ? whole(reported.at(-1)!.good_quantity) : 0;
+    const made = reported.length ? passedOn(reported.at(-1)!) : 0;
     says('', order.made_quantity, made, 'made');
     says('', order.open_quantity, live ? Math.max(0, to_make - made) : 0, 'open');
     for (const material of materialsOf(id)) {

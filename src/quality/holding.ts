@@ -24,12 +24,13 @@ export interface Holding {
 
 export const HOLDING = `
 /**
- * Rule 220: whoever is responsible for the plan of the inspection. For goods that were put aside by hand, for the plan of the item, else the keeper of the warehouse. Null for somebody
- * who has left the company or is banned, as in rule 25: then the notice goes to the administrators.
+ * Rule 220: whoever is responsible for the plan of the inspection. For goods that were put aside by hand, for the plan of the item when it is received, else when it is made,
+ * else the keeper of the warehouse. Null for somebody who has left the company or is banned, as in rule 25: then the notice goes to the administrators.
  */
 const responsibleFor = async ({ item, warehouse, plan, organization_id }, inspection) => {
   const read = (object, id) => ctx.api.object(object).findOne({ where: { id } });
-  const inspected_by = inspection ? plan : (await read('erp_item', item)).inspect_when_received;
+  const ofItem = inspection ? {} : await read('erp_item', item);
+  const inspected_by = inspection ? plan : ofItem.inspect_when_received || ofItem.inspect_when_made;
   const meant = inspected_by ? (await read('erp_inspection_plan', inspected_by)).responsible : (await read('erp_warehouse', warehouse)).keeper;
   if (!meant) return null;
   const user = await ctx.api.object('sys_user').findOne({ where: { id: meant }, fields: ['id', 'banned'] });

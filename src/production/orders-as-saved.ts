@@ -3,6 +3,7 @@ import { NAMED_OPERATIONS } from '../outside/ordering.js';
 import { serviceNamed, TAKEN_BY_HAND } from '../outside/sending.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import { NAMING_MATERIALS, RING } from './made-for.js';
+import { OPERATION_PLAN } from '../quality/workshop/plan-of-operation.js';
 import { ORDER_NUMBERS } from './order-numbers.js';
 
 /**
@@ -157,9 +158,9 @@ const fillOrders = async (orders) => {
   for (let i = 0; i < ids.length; i += 100)
     for (const item of await ctx.api.object('erp_item').find({ where: { id: { $in: ids.slice(i, i + 100) } }, limit: 100 })) items.set(item.id, item);
   const suppliers = await suppliersNow(orders.flatMap(({ operations }) => operations));
-  const steps = orders.flatMap(({ order, operations }) => operations.map(({ operation_number, name, work_center, setup_minutes, minutes, reported, instructions, bill_operation, service }) => {
+  const steps = orders.flatMap(({ order, operations }) => operations.map(({ operation_number, name, work_center, setup_minutes, minutes, reported, plan, instructions, bill_operation, service }) => {
     const { supplier, supplier_name } = (service && suppliers.get(work_center)) || { supplier: null, supplier_name: null };
-    const operation = { operation_number, name, work_center, setup_minutes, minutes, reported, instructions, bill_operation, service, supplier, supplier_name };
+    const operation = { operation_number, name, work_center, setup_minutes, minutes, reported, plan, instructions, bill_operation, service, supplier, supplier_name };
     return { ...operation, work_order: order.id, product: order.product, base_unit: order.base_unit, due_on: order.due_on ?? null, planned_minutes: plannedMinutesOf(operation, order) };
   }));
   // By the operation it was copied from, not by its number: two operations of a draft may have the same one. The platform answers with the rows in the order they were given.
@@ -249,10 +250,13 @@ export const materialAsSaved = `${QUANTITIES}${ORDER_NUMBERS}${TAKEN_BY_HAND}
  * Behind `lineOfDraft(WORK_ORDER_OPERATIONS)`: what a list of operations shows of the order, what makes one an outside operation (271), its planned minutes (105), and what stays on an order that was
  * released: an operation that has reports, and the last one while pieces are reported (107).
  *
+ * A plan that is set on an operation is an active one, and one that was not reported gets none once a later one has processed pieces (rules 201 and 211 of
+ * docs/stages/06-quality/design.md). Another plan is no change that Release has to look at again.
+ *
  * On such an order an operation that is added, deleted, or given another number or mark is kept in mind for Release (115), and what the materials still need and
  * owe is worked out again: one without an operation belongs to the first that is reported.
  */
-export const operationAsSaved = `${QUANTITIES}${ORDER_NUMBERS}${NAMED_OPERATIONS}
+export const operationAsSaved = `${QUANTITIES}${ORDER_NUMBERS}${NAMED_OPERATIONS}${OPERATION_PLAN}
       const order = id && (await ctx.api.object('erp_work_order').findOne({ where: { id } }));
       if (!order) return;
       const deleted = ctx.event === 'beforeDelete';
@@ -270,13 +274,20 @@ ${outsideOnOrder}${serviceNamed('erp_work_order_material')}
       }
       const renumbered = before && !deleted && Number(line.operation_number) !== Number(before.operation_number);
       const remarked = before && !deleted && Boolean(line.reported) !== Boolean(before.reported);
-      if (before && !deleted && !renumbered && !remarked) return;
+      const planned = getsPlan && !before?.reported;
+      if (before && !deleted && !renumbered && !remarked && !planned) return;
 
       const Report = ctx.api.object('erp_production_report');
       const operations = await ctx.api.object('erp_work_order_operation').find({ where: { work_order: id }, orderBy: [{ field: 'operation_number', order: 'asc' }], limit: 500 });
-      const refuse = (reason, { operation_number, name }) => {
-        throw { code: 'OPERATION_STAYS', ...(reason ? { reason } : {}), params: { document: order.order_number, operation: operation_number + ' ' + name } };
+      const titleOf = ({ operation_number, name }) => operation_number + ' ' + name;
+      const refuse = (reason, operation, more = {}) => {
+        throw { code: 'OPERATION_STAYS', ...(reason ? { reason } : {}), params: { document: order.order_number, operation: titleOf(operation), ...more } };
       };
+      // Rule 211 of docs/stages/06-quality/design.md: with a plan it would become one that is reported, and would have passed on none of what lies behind it.
+      const later = planned && operations.find((operation) => operation.id !== before?.id && Number(operation.operation_number) > Number(line.operation_number) && processedAt(operation) > 0);
+      if (later) refuse('plan', line, { later: titleOf(later) });
+      if (before && !deleted && !renumbered && !remarked) return;
+
       if (before && (deleted || (remarked && !line.reported)) && (await Report.findOne({ where: { operation: before.id }, fields: ['id'] }))) refuse(deleted ? undefined : 'reported', before);
       const last = operations[operations.length - 1];
       if (last && (await Report.findOne({ where: { work_order: id, status: 'posted' }, fields: ['id'] }))) {
