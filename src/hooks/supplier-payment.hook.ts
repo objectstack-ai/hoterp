@@ -9,7 +9,7 @@ export const KeepSupplierPaymentWithDraft = defineHook({
   label: 'A payment changes only while it is a draft',
   object: 'erp_supplier_payment',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
-  condition: P`previous == null || record.last_line_number == previous.last_line_number`,
+  condition: P`previous == null || (record.last_line_number == previous.last_line_number && record.accounting_export == previous.accounting_export)`,
   refusals: refusals('JUST_POSTED', 'COMPANY_CURRENCY_MISSING', 'AMOUNT_DECIMALS'),
   runAs: 'system', // the status is read-only for a person
   handler: supplierPaymentSaved,

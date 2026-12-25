@@ -58,4 +58,4 @@ export { InspectionCheckViews, InspectionPlanCheckViews, InspectionPlanViews } f
 export { HoldViews } from './hold.view.js';
 export { CostEntryLineViews, CostEntryViews, ItemCostViews, PurchaseOrderCostViews, SalesMarginViews, ValueLedgerViews } from './costs.view.js';
 export { AccountsClosingViews } from './accounts-closing.view.js';
-export { AccountingExportViews, ExportInvoiceRowViews, ExportMatchViews } from './accounting-export.view.js';
+export { AccountingExportViews, ExportFileViews, ExportInvoiceRowViews, ExportMatchViews, ExportRowViews } from './accounting-export.view.js';

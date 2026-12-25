@@ -115,7 +115,7 @@ const behindMoney = {
 // What goods cost, closing the accounts and the export (docs/stages/03/design.md, parts 3C and 3D). Clerks and Purchasing get none of it.
 const costs = { erp_value_ledger: read, erp_item_cost: read, erp_purchase_order_cost: read };
 const costEntries = { erp_cost_entry: ENTERED, erp_cost_entry_line: ENTERED };
-const closingAndExport = { erp_accounts_closing: read, erp_accounting_export: read, erp_export_match: read, erp_export_invoice_row: read };
+const closingAndExport = { erp_accounts_closing: read, erp_accounting_export: read, erp_export_match: read, erp_export_file: read, erp_export_row: { ...read, ...exportable }, erp_export_invoice_row: { ...read, ...exportable } };
 /**
  * What the accounts manager alone writes on records that master data keeps: the credit of a customer (rule 85) and the accounts in the accounting software. Whoever reads the
  * record reads these too, but for the credit limit, which asks for `erp_see_credit`. *On Hold* asks for `erp_see_customer_hold`, which each set that reads customers has. Each

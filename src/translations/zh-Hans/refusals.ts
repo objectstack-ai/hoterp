@@ -1,5 +1,6 @@
 import type { refusals, RefusalCode } from '../../posting/refusals.js';
 import { COST_REFUSALS } from './cost-refusals.js';
+import { EXPORT_REFUSALS } from './export-refusals.js';
 import { MAINTENANCE_REFUSALS } from './maintenance-refusals.js';
 import { MAKING_REFUSALS } from './making-refusals.js';
 import { MONEY_REFUSALS } from './money-refusals.js';
@@ -250,6 +251,7 @@ const REFUSALS: Translated = {
   ...REQUEST_REFUSALS,
   ...MONEY_REFUSALS,
   ...COST_REFUSALS,
+  ...EXPORT_REFUSALS,
   ...MAKING_REFUSALS,
   ...MAINTENANCE_REFUSALS,
   ...OUTSIDE_REFUSALS,

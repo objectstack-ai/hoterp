@@ -1,13 +1,108 @@
 import type { ActionContext } from '@objectstack/spec/ui';
-import { mayPress, notBuiltYet } from '../not-built-yet.js';
+import type { JobContext } from '@objectstack/spec/system';
+import type { Ctx } from '../context.js';
+import { dayOf, dayText } from '../days.js';
+import { organizationOf } from '../exchange-rates.js';
+import { mayPress } from '../not-built-yet.js';
+import { refuseFuture } from '../stock/posting.js';
+import { collectDocuments, collectMatches, ofCompany, setFree, type Export, type Step } from './collecting.js';
+import { deleteFiles, writeFiles } from './files.js';
 
-/** What goes to the accounting software, and taking it back: rules 90 to 92 of docs/stages/03/design.md. Card 15 of stage 3 owns this file. */
-export const makeExport = async (_input: { through: string; note?: string }, ctx: ActionContext<undefined, { through: string; note?: string }>) => {
+/**
+ * What goes to the accounting software, and taking it back: rules 90 to 92 of docs/stages/03/design.md. Card 15 of stage 3 owns this directory's files for the export.
+ *
+ * Making an export collects its documents, then their matches and write-offs, then writes its files; taking it back undoes that from the end. A month of a large company takes longer than an action may run. So the work
+ * goes in steps, each in a transaction of its own that holds the export (collecting.ts, files.ts). A button works for some seconds, which is enough for most exports, and the job that looks every minute does the rest, as
+ * it does after a server was stopped half way. A step that is done already is found done, so it does no harm when two servers work on one export.
+ *
+ * One export at a time is made or taken back: `busy` is true on it, and a unique index lets no second one be so.
+ */
+const BUSY = ['making', 'taking_back'];
+const [ACTION_TIME, JOB_TIME] = [8_000, 8 * 60_000];
+
+/** Does what is left to do on an export, until the time is over. Answers whether it is done. */
+const workOn = async (ctx: Ctx, id: string, until: number): Promise<boolean> => {
+  const Exports = ctx.api.object('erp_accounting_export');
+  const found = await Exports.findOne({ where: { id } });
+  if (!found || !BUSY.includes(found.status!)) return true;
+  const { status } = found;
+  const made: Export = { id, through: dayText(found.through), organization_id: found.organization_id, created_at: String(found.created_at) };
+  const isTime = () => Date.now() < until;
+  /** Holds the export, so that nobody else works on it meanwhile. */
+  const step: Step = (work) => ctx.api.transaction(async () => {
+    if ((await Exports.update({ status }, { multi: true, where: { id, status } })) !== 1) return false;
+    await work();
+    return true;
+  }, { require: true });
+  const finish = (to: 'made' | 'taken_back') => step(() => Exports.update({ status: to, busy: null }, { multi: true, where: { id, status } }));
+
+  if (status === 'taking_back') return (await deleteFiles(ctx, made, step, isTime)) && (await setFree(ctx, made, step, isTime)) && finish('taken_back');
+  if (!found.collected_at) {
+    if (!(await collectDocuments(ctx, made, step, isTime)) || !(await collectMatches(ctx, made, step, isTime))) return false;
+    await step(() => Exports.update({ collected_at: new Date().toISOString() }, { multi: true, where: { id, status } }));
+  }
+  return (await writeFiles(ctx, made, step, isTime)) && finish('made');
+};
+
+/** Whether the unique index of `busy` refused it. */
+const isDuplicate = (error: unknown) => (error as { code?: string } | undefined)?.code === 'DUPLICATE_RECORD';
+const refuseBusy = async (ctx: Ctx, organization: { organization_id: Export['organization_id'] }): Promise<never> => {
+  const busy = await ctx.api.object('erp_accounting_export').findOne({ where: { ...ofCompany(organization), busy: true } });
+  throw busy ? { code: 'EXPORT_BUSY', reason: busy.status, params: { export: busy.export_number } } : { code: 'EXPORT_BUSY' };
+};
+
+export const makeExport = async (input: { through: string; note?: string }, ctx: ActionContext<undefined, { through: string; note?: string }>) => {
   mayPress(ctx, ['erp_enter_money'], 'list');
-  notBuiltYet();
+  const until = Date.now() + ACTION_TIME;
+  const through = dayText(input.through);
+  refuseFuture(through, dayOf(ctx, Date.now()));
+  const company = { organization_id: organizationOf(ctx) };
+  let made;
+  try {
+    made = await ctx.api.object('erp_accounting_export').insert({ through, note: input.note || null, status: 'making', busy: true });
+  } catch (error) {
+    if (!isDuplicate(error)) throw error;
+    return refuseBusy(ctx, company);
+  }
+  const isDone = await workOn(ctx, made.id, until);
+  return { id: made.id, export_number: made.export_number, status: isDone ? 'made' : 'making' };
 };
 
 export const takeExportBack = async (_input: unknown, ctx: ActionContext<'erp_accounting_export'>) => {
   mayPress(ctx, ['erp_manage_money']);
-  notBuiltYet();
+  const until = Date.now() + ACTION_TIME;
+  const Exports = ctx.api.object('erp_accounting_export');
+  const id = ctx.recordId!;
+  const pressed = (await Exports.findOne({ where: { id } }))!;
+  const params = { export: pressed.export_number! };
+  try {
+    await ctx.api.transaction(async () => {
+      if ((await Exports.update({ status: 'taking_back', busy: true }, { multi: true, where: { id, status: 'made' } })) !== 1) throw { code: 'EXPORT_NOT_MADE', params };
+      // Nobody makes another one from here on.
+      const [newer] = await Exports.find({
+        where: { ...ofCompany(pressed), status: { $ne: 'taken_back' }, export_number: { $gt: pressed.export_number! } }, orderBy: [{ field: 'export_number', order: 'desc' }], fields: ['export_number'], limit: 1,
+      });
+      if (newer) throw { code: 'EXPORT_NOT_NEWEST', params: { ...params, newest: newer.export_number } };
+    }, { require: true });
+  } catch (error) {
+    if (!isDuplicate(error)) throw error;
+    return refuseBusy(ctx, pressed);
+  }
+  return { id, export_number: pressed.export_number, status: (await workOn(ctx, id, until)) ? 'taken_back' : 'taking_back' };
+};
+
+/** Every minute: goes on with the exports that a button had no time for, or that a server left when it stopped. One that a button may still be working on waits for the next run. */
+export const workOnExports = async (ctx: JobContext) => {
+  const until = Date.now() + JOB_TIME;
+  let failure: unknown;
+  for (const { id, export_number, updated_at } of await ctx.api.object('erp_accounting_export').find({ where: { busy: true }, orderBy: [{ field: 'export_number', order: 'asc' }], limit: 1000 })) {
+    if (Date.now() - new Date(updated_at!).getTime() < 30_000) continue;
+    try {
+      await workOn(ctx, id, until);
+    } catch (error) {
+      ctx.log.error(`The export ${export_number} could not be finished: ${(error as Error | undefined)?.message ?? error}`);
+      failure ??= error;
+    }
+  }
+  if (failure) throw failure;
 };
