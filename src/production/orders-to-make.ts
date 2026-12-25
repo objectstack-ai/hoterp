@@ -12,7 +12,8 @@ export interface OrdersToMake {
   activeBills(items: string[]): Promise<Map<string, Bill>>;
   /**
    * One draft for each, with the materials and operations of the bill. The materials come from the warehouse that the product goes to, until somebody changes that.
-   * `quantity` is a whole number (src/posting/quantities.ts), and `more` what else is on the order: when it is due, and what it is for.
+   * `quantity` is a whole number (src/posting/quantities.ts), and `more` what else is on the order: when it is due, and what it is for. It is rounded up to the
+   * decimals of the product, because nobody can release an order for 7.5 desks.
    */
   makeWorkOrders(
     wanted: { item: Record<string, unknown>; warehouse: string; quantity: number; more?: Record<string, unknown> }[], bills: Map<string, Bill>,
@@ -34,9 +35,10 @@ export const ORDERS_TO_MAKE = `
 const makeWorkOrders = async (wanted, bills) => {
   const lines = await linesOfBills([...new Set(wanted.map(({ item }) => bills.get(item.id).id))]);
   const orders = wanted.map(({ item, warehouse, quantity, more }) => {
+    const smallest = 10 ** (5 - Number(item.decimals));
     const { id: bill, makes: bill_makes, may_exceed_percent } = bills.get(item.id);
     return {
-      product: item.id, base_unit: item.base_unit, bill, bill_makes, may_exceed_percent: may_exceed_percent || 0, quantity: fromWhole(quantity), material_warehouse: warehouse, product_warehouse: warehouse,
+      product: item.id, base_unit: item.base_unit, bill, bill_makes, may_exceed_percent: may_exceed_percent || 0, quantity: fromWhole(Math.ceil(quantity / smallest) * smallest), material_warehouse: warehouse, product_warehouse: warehouse,
       last_line_number: lines.get(bill).materials.length, ...more,
     };
   });
