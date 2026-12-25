@@ -42,8 +42,8 @@ For one line only, the button is also in the menu of the line.
 Example: an order is for 10 desks and 2 hours of assembly, and 6 desks are free. **Deliver** makes a draft with 6 desks and the 2 hours. Pressed again,
 it says that the rest is not on hand, or on which draft the goods are.
 
-Two people who press at the same moment can both get a draft with the same goods. Posting stops the second one when the goods are gone, or when
-it is more than the item may exceed the order by. Otherwise both are posted, so look at the other drafts of the order first.
+Two people who press at the same moment can both get a draft with the same goods. Posting stops the second one when the goods are gone or reserved for
+others, or when more would then have been delivered than the order allows. Otherwise both are posted, so look at the other drafts of the order first.
 
 | When no draft comes out | What to do |
 |---|---|

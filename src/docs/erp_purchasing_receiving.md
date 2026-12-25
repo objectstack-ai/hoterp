@@ -31,8 +31,8 @@ For one line only, the button is also in the menu of the line.
 **What is on the draft:** everything that is open, less what other drafts already hold. So pressing the button twice does not receive anything twice. Services come with the goods of their order. When
 no goods are open any more, they get a draft of their own without a warehouse. The quantity is in the unit of the order when that comes out exactly, otherwise in the base unit.
 
-Two people who press at the same moment can both get a draft with the same goods. Posting stops the second one only when it is more than the item may exceed
-the order by, so look at the other drafts of the order first.
+Two people who press at the same moment can both get a draft with the same goods. Posting stops the second one when the order would then have received
+more than it may: see *More than ordered* below. When both stay within the order, both are posted, so look at the other drafts of the order first.
 
 | When no draft comes out | What to do |
 |---|---|
