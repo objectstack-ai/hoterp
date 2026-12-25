@@ -33,12 +33,15 @@ export function createOutside(stock: Stock['inside'], trade: Trade['inside'], ma
   /** *Left to do* is zero for an order that is not released, as stage 4 shows it. */
   const stepOf = (order: WorkOrder, { line }: Operation) => progress(order).find(({ operation }) => operation.line === line)!;
 
-  /** Rule 278: what stands on the list *not needed any more*. A reopened order says nothing: it is being changed. */
+  /**
+   * Rule 278: what stands on the list *not needed any more*. For a reopened order, which is being changed, it goes by what was left while
+   * it was last released. An operation that was not reported then has what would be left for the quantity to make.
+   */
   const notNeeded = (order: WorkOrder, operation: Operation) => {
     const ordered = onOrder(order, operation);
     switch (order.status) {
       case 'released': return notBelowZero(ordered - stepOf(order, operation).leftToDo);
-      case 'draft': return order.revision > 0 ? 0n : notBelowZero(ordered - order.quantity);
+      case 'draft': return notBelowZero(ordered - (order.revision === 0 ? order.quantity : order.leftWhenReopened!.get(operation.line) ?? stepOf(order, operation).leftToDo));
       default: return ordered;
     }
   };

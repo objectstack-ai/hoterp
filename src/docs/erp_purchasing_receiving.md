@@ -50,10 +50,11 @@ Open **Receipts** and press **New**, on a phone the round **+**:
 3. Enter the **Quantity**. The **Unit** need not be the unit of the order.
 4. Press **Create**.
 
-**Finding the order line.** Type a part of the number of the order, or of the code or the name of the item. The list shows the order and the line, then the supplier, and the item. It has the lines of
-confirmed orders that something is still open on.
+**Finding the order line.** Type a part of the number of the order, or of the code or the name of the item. The list shows the order, the line and the code of the
+item, such as *PO-000045 · 2 · OAK-ARM-BLK*, and beside it, as far as there is room, the name of the item and the supplier. It has the lines of confirmed orders that something is still open on.
+Once you have chosen one, **Item** shows its item.
 
-- **The list shows other suppliers too.** Look at the name after the number. Lines of another one cannot be posted on this receipt.
+- **The list has lines of other suppliers too.** They cannot be posted on this receipt. **Browse all records** shows whose each line is, and how much is open.
 - **A line is missing.** Its order may have been reopened: it has to be confirmed again first. Or everything has been received.
 - **An item got another code or name.** Its lines are still found by the old one, until their order is reopened and confirmed again.
 
