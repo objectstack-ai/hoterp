@@ -224,7 +224,7 @@ const addDays = (day: Day, days: number): Day => new Date(Date.parse(day) + days
 
 export type Making = ReturnType<typeof createMaking>;
 
-export function createMaking(stock: Stock['inside'], withOrders = false) {
+export function createMaking(stock: Stock['inside'], workOrderReservations = false) {
   const { now, dayOf, allow, known, limitDecimals, stepOf, itemOf, warehouseOf, convert, baseOf, batches } = stock;
 
   const centers = new Map<string, WorkCenter>();
@@ -235,7 +235,7 @@ export function createMaking(stock: Stock['inside'], withOrders = false) {
   let lastNumber = 0;
   const { set, put, act, onRefusal } = stock.undo;
   /** Whether part 4B is installed. */
-  let connected = withOrders;
+  let connected = workOrderReservations;
   /** Counts what is posted, for rule 274. */
   let lastPosted = 0;
 

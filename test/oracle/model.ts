@@ -31,17 +31,17 @@ export interface ModelOptions extends StockOptions {
   /** Whether part 3C is installed too, from the beginning. `costs.install()` does it later. */
   costs?: boolean;
   /** Whether part 4B is installed, from the beginning. `making.install()` does it later. */
-  making?: boolean;
+  workOrderReservations?: boolean;
 }
 export type Model = ReturnType<typeof createModel>;
 
-export function createModel({ currency = 'USD', costs: withCosts = false, billing = withCosts, making: withOrders = false, ...options }: ModelOptions = {}) {
+export function createModel({ currency = 'USD', costs: withCosts = false, billing = withCosts, workOrderReservations = false, ...options }: ModelOptions = {}) {
   const stock = createStock(options);
   /** One for all: a receipt of work done outside changes a purchase order and a work order. */
   const { undo } = stock.inside;
   const trade = createTrade(stock.inside, currency);
   const requests = createRequests(stock.inside, trade.inside);
-  const making = createMaking(stock.inside, withOrders);
+  const making = createMaking(stock.inside, workOrderReservations);
   const data = createMoneyData(stock.inside, currency);
   const owed = createOwed(stock.inside, trade.inside, data.inside, undo, currency);
   const bills = createBills(stock.inside, trade.inside, data.inside, owed.inside, undo, currency);
