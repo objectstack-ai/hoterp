@@ -115,9 +115,9 @@ export interface PlanPurchaseOrderLine extends PlanFor {
   line_number: number;
   item: string;
   warehouse: string | null;
-  /** False for a line that was never confirmed, on a reopened order too. */
+  /** False for a line of an order that was never confirmed. */
   confirmed: boolean;
-  /** What is open, or the base quantity of a line that was never confirmed. */
+  /** What is open, or the base quantity on an order that was never confirmed. */
   quantity: number;
   expected_on: Day | null;
   order_date: Day;
@@ -264,7 +264,7 @@ export interface PlanProblem {
   reason: 'inactive' | 'made_from_itself' | 'no_active_bill' | 'other_base_unit' | 'misses_need_of' | 'waits_for_itself';
   /** The items of `misses_need_of`, by code. */
   items: string[];
-  /** The work orders of `waits_for_itself`, all of the ring, by number. */
+  /** The ids of the work orders of `waits_for_itself`, all of the ring, in the order of their numbers. */
   work_orders: string[];
 }
 

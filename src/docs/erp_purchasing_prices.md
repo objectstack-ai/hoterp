@@ -7,7 +7,7 @@ order: 1
 # What Suppliers Ask
 
 Tell HotERP who sells an item and what it costs there. A line of a purchase order then finds its price by itself, and you change it where something else was agreed. Prices are
-always without tax.
+always without tax: which tax comes on top is in [Tax, Payment Terms and Deposits](./erp_money_tax.md).
 
 You find this under **Purchasing › Supplier Items**. *Purchasing* keeps it. *Purchasing* and *Stock Manager* see what suppliers ask; a stock clerk works with the same orders and sees
 no price. See [Who May Do What](./erp_setup_roles.md).
@@ -40,7 +40,8 @@ the price: **Received at This Price**. What is billed keeps its price. For anoth
 ## Amount, Discount and Total
 
 **Amount** is quantity times price, less the **Discount** in percent, rounded once to the decimals of the currency: 7 × 12.345 less 2.5 % is 84.25 dollars. **Total** is the sum of the
-amounts, so it always agrees with what is printed on the lines. Both are worked out when you save; nobody types them.
+amounts, so it always agrees with what is printed on the lines. **Tax** and **Total with Tax** follow from it: see
+[How the Tax Is Worked Out](./erp_money_tax.md#how-the-tax-is-worked-out). All of them are worked out when you save; nobody types them.
 
 ## Importing What Suppliers Ask
 

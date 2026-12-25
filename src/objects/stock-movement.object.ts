@@ -1,5 +1,6 @@
 import { F, P, cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { QUALITY_LISTS } from './quality-fields.js';
 import { ISSUE_REASONS, OTHER_REASON, RECEIPT_REASONS } from './stock-reasons.js';
 
 /** Rule 173: parts taken for a machine, and those brought back. The hook of the movement empties both fields on any other one. */
@@ -49,6 +50,7 @@ export const StockMovement = ObjectSchema.create({
   ],
   relatedLists: [
     { list: 'erp_stock_movement_line', label: 'Lines', columns: ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'unit_cost'] },
+    ...QUALITY_LISTS,
     { list: 'erp_stock_movement', label: 'Reversed By' },
     '*',
   ],

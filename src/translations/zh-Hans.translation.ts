@@ -8,7 +8,7 @@ const LINES = { title: '明细' };
 
 /** What the notice of held goods says. */
 const HELD_TITLE = '{{ record.hold_number }}：{{ the_item.name }} 已扣留';
-const HELD_MESSAGE = '{{ the_item.code }} 有 {{ record.quantity }} 等待决定。{{ record.what_is_wrong }} ';
+const HELD_MESSAGE = '{{ the_item.code }} 有 {{ record.quantity }} 等待决定。{{ record.what_is_wrong }}';
 
 /**
  * Simplified Chinese (`zh-Hans`). Objects, datasets and refusals have files of their own in zh-Hans/, and the terms are listed in
@@ -322,16 +322,17 @@ export const zhHans: TranslationData = {
     erp_maintenance_plan: { label: '维护计划' },
     erp_maintenance_job_sheet: { label: '纸质维护工单' },
     erp_movement: { label: '出入库单' },
-    erp_movement_slip: { label: '出入库单据' },
+    erp_movement_slip: { label: '出入库单据', components: { erp_waiting: { title: '等待检验的明细' } } },
     erp_delivery: { label: '发货单' },
     erp_delivery_note: { label: '送货单', components: { erp_lines: LINES, erp_open_lines: { title: '尚未发货' } } },
+    erp_deposit_request: { label: '定金请求' },
     erp_picking_slip: { label: '拣货单', components: { erp_lines: LINES } },
     erp_purchase_order: { label: '采购订单' },
-    erp_purchase_order_print: { label: '采购订单', components: { erp_lines: LINES, erp_lines_plain: LINES } },
+    erp_purchase_order_print: { label: '采购订单', components: { erp_lines: LINES, erp_lines_before_tax: LINES, erp_lines_plain: LINES } },
     erp_purchase_receipt: { label: '收货单' },
     erp_purchase_request: { label: '采购申请' },
     erp_sales_order: { label: '销售订单' },
-    erp_sales_order_print: { label: '订单确认书', components: { erp_lines: LINES, erp_lines_plain: LINES } },
+    erp_sales_order_print: { label: '订单确认书', components: { erp_lines: LINES, erp_lines_before_tax: LINES, erp_lines_plain: LINES } },
     erp_sales_bill: { label: '客户账单' },
     erp_purchase_bill: { label: '供应商账单' },
     erp_customer_payment: { label: '收款单' },

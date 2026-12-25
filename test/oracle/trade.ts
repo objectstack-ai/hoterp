@@ -18,6 +18,8 @@ export type { LineRef } from './stock';
 /** A customer or a supplier. */
 export interface Partner {
   code: string;
+  /** Left out, it is the code. */
+  name?: string;
   currency?: string;
   /** Where to deliver to, when an order does not say. */
   address?: string;
@@ -558,14 +560,19 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   };
 
   const copyOrder = (id: string, as: string, by: PermissionSet[]) => {
-    const { kind, partner, currency, address, reserve, deposit, terms, isBeforeTax, lines } = orderOf(id);
+    const { kind, partner, currency, address, reserve, deposit, terms, isBeforeTax, lines: all } = orderOf(id);
     notTaken(as);
+    // Rule 272.
+    const lines = all.filter(({ operation }) => operation === null);
+    const leftOut = all.length - lines.length;
+    if (leftOut > 0 && lines.length === 0) refuse(272, `${id} has nothing but work done outside: that is ordered with *Order Outside Work*`);
     saveOrder({
       id: as, kind, partner, currency, address, reserve, deposit: deposit ?? undefined, terms: isBeforeTax ? undefined : terms,
       lines: lines.filter((line) => parseDecimal(line.quantity)! > 0n).map(({ item, quantity, unit, warehouse, price, discount, taxRate }) => ({
         taxRate: (taxRate === null ? isBeforeTax : !billing.isTaxRateActive(taxRate)) ? undefined : taxRate, item, quantity, unit, warehouse: warehouse ?? undefined, price: price === null ? null : formatDecimal(price), discount: formatDecimal(discount),
       })),
     }, by, true);
+    return leftOut > 0 ? { leftOutLines: leftOut } : {};
   };
 
   // ---- Reserving ----
@@ -1051,12 +1058,17 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       ...requests.asking(item, warehouse),
       ...stock.making.asking(item, warehouse),
     ];
-    const suggested = stock.lookAt(level)?.suggested ?? 0n;
+    const suggested = stock.lookAt(level)?.suggested ?? null;
+    // A level that is not low asks for nothing, so there is nothing that a draft asks for already.
+    if (suggested === null) return { quantity: 0n, asking: [] };
     return { quantity: drafts.reduce((left, { base }) => left - base, (suggested + step - 1n) / step * step), asking: drafts.map(({ id }) => id) };
+  };
+  /** Rule 47: whoever chooses an inactive supplier for all lines hears it before anything is made. */
+  const checkChosen = (chosen: string | undefined) => {
+    if (chosen !== undefined && partnerOf('purchase', chosen).active === false) refuse(29, `${chosen} is inactive`);
   };
   /** Rule 47: the chosen supplier, or else the item's preferred one, if it is active. */
   const supplierFor = (item: string, chosen: string | undefined) => {
-    if (chosen !== undefined && partnerOf('purchase', chosen).active === false) refuse(29, `${chosen} is inactive`);
     const supplier = chosen ?? itemOf(item).supplier;
     return supplier === undefined || partnerOf('purchase', supplier).active === false ? undefined : supplier;
   };
@@ -1071,6 +1083,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   /** Rule 47: Order on ticked reorder levels. */
   const orderLow = (ticked: { item: string; warehouse: string }[], as: string, chosen: string | undefined, by: PermissionSet[]) => {
     allow(by, 'write a purchase order');
+    checkChosen(chosen);
     const left: Left[] = [];
     const drafts = new Set<string>();
     const wanted: { supplier: string; line: OrderLine }[] = [];
@@ -1111,9 +1124,14 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   stock.outside.lines = (id: string, operation: number) => allLines('purchase')
     .filter(({ order, line }) => order.status !== 'cancelled' && line.operation?.order === id && line.operation.line === operation)
     .map(({ order, line }) => ({
-      order: order.id, line: line.line, open: openOf(order, line), canBeConfirmed: order.status === 'draft',
+      order: order.id, number: order.number, line: line.line, due: line.due, open: openOf(order, line), canBeConfirmed: order.status === 'draft',
       waiting: order.status === 'draft' && !line.confirmed ? baseOf(line) ?? 0n : 0n,
     }));
+
+  stock.outside.supplier = (code: string) => {
+    const { name = code, address = null } = partnerOf('purchase', code);
+    return { name, address };
+  };
 
   const beyond = () => {
     const reservers = [...allLines('sales').map(({ line }) => line), ...stock.making.reservers()];
@@ -1268,7 +1286,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     calls,
     /** For `requests.ts`, `missing.ts`, `bills.ts`, `money.ts` and `quality.ts`. */
     inside: {
-      requests, free, saveDrafts, supplierFor, lowQuantity,
+      requests, free, saveDrafts, checkChosen, supplierFor, lowQuantity,
       customers, suppliers, supplierItems, saveOrder, orders, documents, orderOf, lineOf, asConfirmed, partnerOf, notTaken, allLines, moved, movedOn, isLive, openOf, findPrice, findTaxRate, amountOf, written, fits,
       reserveReceived, saveReturn, leftToReturn, refuseNothingLeft, reserverOf, addedBy, paysScrapOn, checkFits,
     },

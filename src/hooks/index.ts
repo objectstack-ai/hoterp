@@ -43,7 +43,9 @@ export { KeepSalesBillLineWithDraft, KeepSalesBillWithDraft } from './sales-bill
 export { KeepPurchaseBillLineWithDraft, KeepPurchaseBillTaxWithDraft, KeepPurchaseBillWithDraft } from './purchase-bill.hook.js';
 export { KeepCustomerPaymentLineWithDraft, KeepCustomerPaymentWithDraft } from './customer-payment.hook.js';
 export { KeepSupplierPaymentLineWithDraft, KeepSupplierPaymentWithDraft } from './supplier-payment.hook.js';
-export { KeepTaxRateInUse } from './tax-rate.hook.js';
+export {
+  CustomerWithActiveTaxRate, ItemWithActiveTaxRate, KeepTaxRateInUse, KeepTaxRateThatIsNamed, SupplierWithActiveTaxRate,
+} from './tax-rate.hook.js';
 export { KeepServiceOfOutsideWork, KeepSupplierOfOutsideWork, KeepWorkCenterOfOutsideWork } from './outside-work.hook.js';
 // Planning (stage 5, part 5A)
 export { KeepMainWarehouse, KeepPlanningPlace } from './planning-places.hook.js';

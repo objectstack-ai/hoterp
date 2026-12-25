@@ -59,21 +59,28 @@ const steeredRun = (server: string) => `
   if (![undefined, '${server}'].includes(JSON.parse(steering?.description || '{}').only)) return;
   ${workRun({ calculate: STEERED }).replace('const LONGEST_SILENCE = 10 * 60_000;', `const LONGEST_SILENCE = ${SILENCE};`)}`;
 
-/**
- * The app as it is, with the job that works a run every second in place of every minute, a calculation that a test steers, and an action that accepts, until card 4 of stage 5 has built those of the
- * app. The server has a name, so that a test knows which one to stop. `defineStack` has already put each action on its object, and refuses to find it in both places.
- */
-export const planningOn = (server: 'first' | 'second') => defineStack({
+const everySecond = (source: (own: string) => string) => ({
   ...hoterp,
-  objects: hoterp.objects?.map(({ actions: _, ...object }) => object),
-  actions: [...hoterp.actions!, AcceptOne],
+  objects: hoterp.objects?.map(({ actions: _, ...object }) => object), // `defineStack` has already put each action on its object, and refuses to find it in both places
   jobs: hoterp.jobs?.map((job) =>
     job.name === 'erp_work_planning_run'
-      ? {
-          ...job,
-          schedule: { type: 'interval' as const, intervalMs: 1_000 },
-          body: { ...job.body!, source: steeredRun(server) },
-        }
+      ? { ...job, schedule: { type: 'interval' as const, intervalMs: 1_000 }, body: { ...job.body!, source: source(job.body!.source) } }
       : job,
   ),
 });
+
+/**
+ * The app as it is, with the job that works a run every second in place of every minute, a calculation that a test steers, and an action that accepts, until card 4 of stage 5 has built those of the
+ * app. The server has a name, so that a test knows which one to stop.
+ */
+export const planningOn = (server: 'first' | 'second') => defineStack({ ...everySecond(() => steeredRun(server)), actions: [...hoterp.actions!, AcceptOne] });
+
+/** The app with its own calculation, which it looks for every second. For the run `later` days have passed, as the description of the item STEER says it, if there is one. */
+export const calculatingEverySecond = () => {
+  const today = 'const today = dayOf(run.started_at);';
+  return defineStack(everySecond((own) => {
+    if (!own.includes(today)) throw new Error(`The run does not say any more: ${today}`);
+    return own.replace(today, `const steer = await ctx.api.object('erp_item').findOne({ where: { code: 'STEER' }, fields: ['id', 'description'] });
+      const today = dayOf(new Date(run.started_at).getTime() + 86_400_000 * (JSON.parse(steer?.description || '{}').later ?? 0));`);
+  }));
+};
