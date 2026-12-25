@@ -3,7 +3,7 @@
 export { CancelPurchaseOrder, CancelSalesOrder } from './cancel-order.action.js';
 export { ChangePurchaseOrderDates, ChangeSalesOrderDates } from './change-dates.action.js';
 export { ClosePurchaseOrder, CloseSalesOrder } from './close-order.action.js';
-export { ConfirmPurchaseOrder, ConfirmSalesOrder } from './confirm-order.action.js';
+export { ConfirmPurchaseOrder, ConfirmPurchaseOrders, ConfirmSalesOrder, ConfirmSalesOrders } from './confirm-order.action.js';
 export { CopyMovement } from './copy-movement.action.js';
 export { CopyPurchaseOrder, CopySalesOrder } from './copy-order.action.js';
 export { CloseRequest, RejectRequest, SetRequestedItem } from './decide-on-request.action.js';

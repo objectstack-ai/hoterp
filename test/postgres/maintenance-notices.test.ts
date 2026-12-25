@@ -3,6 +3,7 @@ import { runWorkshop } from '../equipment/workshop';
 import { day } from '../fixtures/stock-company';
 import type { User } from '../kit/app';
 import { allAtOnce, outcomes } from '../kit/concurrency';
+import { INBOX } from '../kit/inbox';
 
 // Rule 174 on three servers, with the maintenance check every three seconds (test/equipment/notices/objectstack.config.ts).
 describe('Notices of maintenance, with several at once', () => {
@@ -32,7 +33,7 @@ describe('Notices of maintenance, with several at once', () => {
     }, { timeout: 50_000, interval: 300 });
     expect((await runs()).filter(({ status }) => status !== 'success' && status !== 'running')).toEqual([]);
   };
-  const told = (like: string) => room.app.database.query<{ title: string; user_id: string }>(`select title, user_id from sys_inbox_message where title like '${like}'`);
+  const told = (like: string) => room.app.database.query<{ title: string; user_id: string }>(`select title, user_id from ${INBOX} m where title like '${like}'`);
   /** Every notice is sent, and the platform has brought it to the inbox, which it does a moment later. */
   const allSent = () => vi.waitFor(async () => {
     expect(await room.rows('erp_maintenance_notice', { told: 'false' })).toEqual([]);
