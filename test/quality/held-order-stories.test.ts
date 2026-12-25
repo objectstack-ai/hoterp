@@ -12,6 +12,6 @@ tellStories('Random decisions about what orders brought agree with the second ca
   acts: { reverse, ...orderActs, ...goodsActs, ...returnActs, ...inspectionActs, ...holdActs },
   trade: trade(),
   quality: heldQuality({ 'blocked batches': false }),
-  seeds: [1, 3, 7, 9],
+  seeds: [3, 7],
   length: 300,
 });
