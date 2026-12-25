@@ -19,7 +19,7 @@ Every stage also passes this: **an AI agent makes one business change from one s
 after the app is upgraded.**
 
 Every stage includes phone use, permissions, demo data and the user manual. Screens are in English and Simplified Chinese, the demo
-data in English only for now. The manual is in English, and gets its Simplified Chinese page by page. The equipment half of
+data in English only for now. The manual is in both languages, and a page of a new stage may be there in English first. The equipment half of
 stage 6 does not depend on production and may run beside stage 4.
 
 "Done when" is the headline. The full gate is the stage's worked examples and acceptance record, described in
