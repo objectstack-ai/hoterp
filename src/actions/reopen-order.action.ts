@@ -17,7 +17,7 @@ return ctx.api.transaction(async () => {
   if (order.was !== 'closed') return;
   ${countingRequests(side, `for (const line of await Line.find({ where: { ${side.field}: id, confirmed: true }, limit: 1000 })) {
     const open = openOn(line, order);
-    if (open) await Line.update({ id: line.id, open_quantity: fromWhole(open) });
+    if (open) await Line.update({ id: line.id, ...toBillOn({ ...line, open_quantity: fromWhole(open) }), open_quantity: fromWhole(open) });
   }`)}
 }, { require: true });
 `),

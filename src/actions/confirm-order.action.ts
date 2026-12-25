@@ -98,7 +98,8 @@ const read = async (id${sales ? '' : ', requested'}) => {
       throw { code: 'LESS_THAN_DELIVERED',${less ? ` reason: '${less}',` : ''} params: { ...params, quantity: inWords(whole(ordered_quantity)), delivered: inWords(gone) } };
     }
     const open_quantity = fromWhole(openOn({ ...line, ordered_quantity }, { status: 'confirmed' }));
-    const next = { ${party}: order.${party}, base_units_per_unit, base_quantity, ordered_quantity, open_quantity, confirmed: true, unit_changed: false };${
+    const next = { ${party}: order.${party}, base_units_per_unit, base_quantity, ordered_quantity, open_quantity, confirmed: true, unit_changed: false };
+    Object.assign(next, toBillOn({ ...line, ...next }));${
       sales ? `
     next.reserved_quantity = Math.min(line.reserved_quantity, open_quantity);` : `
     next.supplier_code = codes.get(line.item) ?? null;`

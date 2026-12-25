@@ -17,7 +17,7 @@ const quantity = (label: string, inlineHelpText?: string) => ({
 
 /**
  * What *Bill* and *Credit* would take, for the lists *To Bill* and *To Credit*: a list compares no two columns. Whatever writes one of the quantities behind them writes these too, with
- * `toBillOn` of src/money/behind.ts.
+ * `toBillOn` of src/money/to-bill.ts.
  */
 export const toBill = {
   to_bill_quantity: { ...quantity('To Bill', 'What has moved, less what came back, and is not billed yet.'), defaultValue: undefined },
