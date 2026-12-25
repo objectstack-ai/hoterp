@@ -50,6 +50,10 @@ it('the README names them, and an order, by the numbers they get', async () => {
   expect(boards).toBe(numbers.maple_lane_draft_boards);
   const [, order] = readme.match(/Confirm the draft `(PO-\d+)`/)!;
   expect(await stack.rows('erp_purchase_order', { order_number: order })).toMatchObject([{ status: 'draft' }]);
+  // And the website's Chinese page names the same people and numbers, in the same order.
+  const chinese = readFileSync(new URL('../../apps/site/content/readme/try.zh-Hans.md', import.meta.url), 'utf8');
+  const named = (text: string) => text.match(/(SM|PO)-\d{6}|[\w.]+@[\w.]+/g);
+  expect(named(chinese)).toEqual(named(readme.slice(readme.indexOf('| Sign in as |'), readme.indexOf('| Open **Setup**'))));
 });
 
 it('a clerk can post them one after the other, and a restart brings nothing back', async () => {
