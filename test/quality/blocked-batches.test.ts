@@ -150,6 +150,30 @@ describe('Block Batch and Unblock Batch', () => {
       expect(await room.onHand()).toEqual({ 'GLUE L1 MAIN': 7 });
     });
 
+    // Rule 215 names Where Did It Go for what has left already, so whoever blocks may press it. Their positions see no price and no cost, and the action reads with the system's rights.
+    it('the quality manager who blocks it finds out who got it and whom it came from, without a price', async () => {
+      await room.batch('GLUE', 'L1', day(30));
+      const bought = await room.confirmed('purchase', { with: 'QUICKBOARDS', lines: [{ item: 'GLUE', quantity: 10, price: 37.13 }] });
+      const came = await room.received({ with: 'QUICKBOARDS', lines: [{ for: bought.lines[0], quantity: 10, batch: 'L1' }] });
+      await room.receive('MAIN', [{ ...glue(2, 'L1'), unit_cost: 53.79 }], { reason: 'opening_stock' });
+      const { line } = await room.sold(4, { lines: [{ item: 'GLUE', quantity: 4, price: 91.37 }] });
+      const went = await room.delivered({ with: 'NORTH', lines: [{ for: line, quantity: 4, batch: 'L1' }] });
+      await room.block('L1');
+      const ask = async (action: string, by: 'qualityManager' | 'production') => {
+        const { ok, message, data } = await room.press('erp_batch', action, room.idOf('L1'), by);
+        expect(ok, message).toBe(true);
+        return data;
+      };
+      const [where, what] = [await ask('erp_where_did_it_go', 'qualityManager'), await ask('erp_what_is_in_it', 'qualityManager')];
+      expect(where.sold).toEqual([{ date: day(), party: 'North', item: 'GLUE', batch: 'L1', quantity: '4', document: went.number }]);
+      expect(what.received.purchase).toEqual([{ date: day(), party: 'Quick Boards', item: 'GLUE', batch: 'L1', quantity: '10', document: came.number }]);
+      expect(Object.keys(what.received.opening_stock[0]).sort()).toEqual(['batch', 'date', 'document', 'item', 'party', 'quantity']);
+      expect(JSON.stringify([where, what])).not.toMatch(/price|cost|37[.,]13|53[.,]79|91[.,]37/i);
+      expect([where, what]).toEqual([await ask('erp_where_did_it_go', 'production'), await ask('erp_what_is_in_it', 'production')]);
+      // Whoever only inspects does not have it.
+      expect(await room.press('erp_batch', 'erp_where_did_it_go', room.idOf('L1'), 'inspector')).toMatchObject({ ok: false, status: 403 });
+    });
+
     // Rules 45 and 218: nothing of it is reserved, also not when it was bought for the order.
     it('nothing of it is reserved for the order it was bought for', async () => {
       await room.batch('GLUE', 'L1', day(30));
