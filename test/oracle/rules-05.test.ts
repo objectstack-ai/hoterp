@@ -268,6 +268,20 @@ describe('rules 259 to 261: dates and messages', () => {
     expect(kinds(books({ sales: [sale(4, 4)], purchases: [purchase(4, 4)] }))).toEqual([]);
   });
 
+  it('261 nothing is said about a row of zero, but a draft that its request line covers is still one', () => {
+    const told = (quantity: number) => {
+      const draft = { live: false, start: null, due: T(-1), entered: T(-9), materials: [] };
+      const rows = { purchases: [purchase(quantity, -1, 1, { confirmed: false })], requests: [asked(quantity, -1, 1, { submitted: false })], workOrders: [{ order: 'W1', number: 1, product: 'PIN', to: 'MAIN', quantity, ...draft }] };
+      const { messages, suggestions } = workOut(books({ ...rows, sales: [sale(9, 4)] }));
+      return [messages.filter(({ kind }) => kind === 'still a draft').map(({ document }) => document).sort(), messages.length, suggestions.map((one) => Number(one.quantity))];
+    };
+    expect(told(0)).toEqual([[], 0, [9]]);
+    expect(told(3)).toEqual([['P1', 'R1', 'W1'], 3, []]);
+    // The request line counts for the 4, and the draft for nothing.
+    const covered = { requests: [asked(4, 9)], purchases: [purchase(4, -1, 1, { confirmed: false, request: { document: 'R1', line: 1 } })], sales: [sale(4, 9)] };
+    expect(about(books(covered))).toEqual([['still a draft', 'P1', T(-6)]]);
+  });
+
   it('261 "still a draft" is seen for seven days at most', () => {
     beginPlanning();
     needs([4, 4]);
