@@ -1,27 +1,10 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
-import { LEFT_OUT, proposing } from '../posting/proposing.js';
+import { deliverLines, deliverOrder } from '../logic/goods/proposing.js';
+import { POSTING_REFUSALS } from '../posting/posting.js';
+import { LEFT_OUT } from '../posting/proposing.js';
 import { refusals } from '../posting/refusals.js';
-import { TICKED, TICKED_ROWS } from './ticked.js';
-
-/** Rule 36: from an order, and once for ticked lines of several orders, which the view *To Deliver* offers (`bulkActionDefs`). */
-const FROM_ORDER = `
-if (!ctx.user || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
-if (!callerMay('erp_enter_deliveries')) throw { code: 'NOT_ALLOWED' };
-const lines = await allOf('erp_sales_order_line', { sales_order: ctx.recordId }, ['line_number']);
-const proposal = await proposeDrafts(lines.map(({ id }) => id));
-if (!proposal.drafts.length) refuseEmpty(proposal, ctx.record.order_number);
-return answerForOrder(proposal);
-`;
-/** The dialog shows the drafts. What the list then says itself is about the lines that are on none of them. */
-const FROM_LINES = `${TICKED}
-if (!ctx.user || !ticked.length) throw { code: 'DOCUMENT_NOT_FOUND' };
-if (!callerMay('erp_enter_deliveries')) throw { code: 'NOT_ALLOWED' };
-const proposal = await proposeDrafts(ticked);
-if (!proposal.drafts.length) refuseEmpty(proposal);
-return { drafts: proposal.drafts, ...(proposal.aside.length ? { aside: proposal.aside } : {}), ...(await answerByLine(proposal, ticked)) };
-`;
+import { TICKED_ROWS } from './ticked.js';
 
 export const Deliver = defineAction({
   name: 'erp_deliver',
@@ -58,7 +41,9 @@ export const Deliver = defineAction({
       'Makes a draft delivery from a confirmed sales order with what can leave now, one for each warehouse. Nothing leaves stock until the delivery is posted. The answer names the `drafts`, the goods `left_out` because other drafts and orders hold them (`held_by`), those `not_on_hand`, and those that nobody can use now because they wait for inspection, are held or are of a blocked batch (`aside`).',
   },
   refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'NOTHING_TO_DELIVER', ...POSTING_REFUSALS),
-  body: postingBody(proposing('deliver') + FROM_ORDER),
+  handler: deliverOrder,
+  capabilities: ['api.read', 'api.write', 'api.transaction'],
+  timeoutMs: 30_000,
 });
 
 export const DeliverLines = defineAction({
@@ -104,5 +89,7 @@ export const DeliverLines = defineAction({
   refreshAfter: true,
   texts: LEFT_OUT.deliver,
   refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'NOTHING_TO_DELIVER', ...POSTING_REFUSALS),
-  body: postingBody(proposing('deliver') + FROM_LINES),
+  handler: deliverLines,
+  capabilities: ['api.read', 'api.write', 'api.transaction'],
+  timeoutMs: 30_000,
 });

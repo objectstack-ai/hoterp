@@ -10,7 +10,7 @@ export default defineStack({
   ...hoterp,
   objects: hoterp.objects?.map(({ actions: _, ...object }) => object),
   actions: [
-    ...hoterp.actions!.map((action) => (action.name === 'erp_report_operation' ? { ...action, refusals: REPORTED.refusals, body: REPORTED.body } : action)),
+    ...hoterp.actions!.map((action) => (action.name === 'erp_report_operation' ? { ...action, refusals: { ...action.refusals, ...REPORTED.refusals }, body: REPORTED.body } : action)),
     ...MAKING_PROBES,
   ],
 });

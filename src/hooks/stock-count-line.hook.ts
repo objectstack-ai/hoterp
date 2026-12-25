@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
+import { countLineSaved } from '../logic/stock/count-as-saved.js';
 import { refusals } from '../posting/refusals.js';
 
 /**
@@ -29,72 +30,7 @@ export const KeepCountingMoment = defineHook({
   condition: P`previous == null ? (record.line_number == null || (record.counted_quantity != null && record.counted_on == null)) : record.system_quantity == previous.system_quantity`,
   runAs: 'system', // the status of the count is read-only for a person
   refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'LINE_WITHOUT_DOCUMENT', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'BARCODE_CONTRADICTS', 'ITEM_ALREADY_COUNTED', 'SERVICE_NOT_IN_STOCK'),
-  body: {
-    language: 'js',
-    source: `
-      const Count = ctx.api.object('erp_stock_count');
-      let previous = ctx.previous;
-      let line = { ...previous, ...ctx.input };
-      const byPerson = ctx.user && !ctx.session?.isSystem;
-      const id = line.stocktake;
-      if (ctx.previous && id !== ctx.previous.stocktake) throw { code: 'LINE_STAYS' };
-      for (let tries = 1; id && (!ctx.previous || byPerson); tries++) {
-        const count = await Count.findOne({ where: { id } });
-        if (!count) break; // the platform refuses a line without a count or of one that does not exist
-        const { status, last_line_number, count_number: document } = count;
-        if (byPerson && status !== 'draft') throw { code: 'JUST_POSTED', params: { document } };
-        const last = (last_line_number || 0) + (ctx.previous ? 0 : 1);
-        if ((await Count.update({ last_line_number: last }, { multi: true, where: { id, status, last_line_number } })) === 1) {
-          if (!ctx.previous) ctx.input.line_number = line.line_number = last;
-          break;
-        }
-        // Someone else was faster: they posted the count or added a line.
-        if (tries === 100) throw { code: 'DOCUMENT_BUSY', params: { document } };
-      }
-      if (ctx.event === 'beforeDelete') return;
-      if (!id) throw { code: 'LINE_WITHOUT_DOCUMENT', reason: 'count' };
-      if (previous) {
-        previous = (await ctx.api.object('erp_stock_count_line').findOne({ where: { id: previous.id } })) || previous;
-        line = { ...previous, ...ctx.input };
-      }
-
-      if (line.counted_quantity == null) ctx.input.counted_on = null;
-      else if (!line.counted_on) ctx.input.counted_on = new Date().toISOString();
-
-      const params = { line: String(line.line_number) };
-      const barcode = (line.scanned_barcode || '').trim();
-      if (line.scanned_barcode) ctx.input.scanned_barcode = null;
-      if (barcode) {
-        const where = { barcode };
-        const Item = ctx.api.object('erp_item');
-        const item = await Item.findOne({ where });
-        const unit = item ? null : await ctx.api.object('erp_item_unit').findOne({ where });
-        if (!item && !unit) throw { code: 'BARCODE_UNKNOWN', params: { ...params, barcode } };
-        const found = item ? item.id : unit.item;
-        if (line.item && line.item !== previous?.item && line.item !== found) {
-          const named = await Item.findOne({ where: { id: line.item } });
-          if (!named) return; // the platform refuses a line of an item that does not exist
-          const { code } = item || (await Item.findOne({ where: { id: found } }));
-          throw { code: 'BARCODE_CONTRADICTS', reason: 'item', params: { ...params, barcode, item: code, named_item: named.code } };
-        }
-        line.item = ctx.input.item = found;
-      }
-      if (!line.item) throw { code: 'ITEM_MISSING', params };
-      const same = previous && ['item', 'batch'].every((field) => (line[field] || null) === (previous[field] || null));
-      if (previous) ctx.input.system_quantity = same && line.counted_quantity != null ? previous.system_quantity : null;
-      if (same) return;
-      const item = await ctx.api.object('erp_item').findOne({ where: { id: line.item } });
-      if (item?.kind === 'service') throw { code: 'SERVICE_NOT_IN_STOCK', reason: 'line', params: { ...params, item: item.code } };
-      if (!id) return;
-      const others = await ctx.api.object('erp_stock_count_line').find({ where: { stocktake: line.stocktake, item: line.item, batch_key: line.batch || '-' }, limit: 2 });
-      const other = others.find(({ id }) => id !== ctx.previous?.id);
-      if (!other) return;
-      const batch = line.batch && (await ctx.api.object('erp_batch').findOne({ where: { id: line.batch } }));
-      const twice = { line: String(other.line_number), item: item.code };
-      throw { code: 'ITEM_ALREADY_COUNTED', ...(batch ? { reason: 'batch', params: { ...twice, batch: batch.batch_number } } : { params: twice }) };
-    `,
-    capabilities: ['api.read', 'api.write'],
-    // Somebody may be saving a hundred lines of the same count, for which this one waits.
-    timeoutMs: 30_000,
-  },
+  handler: countLineSaved,
+  capabilities: ['api.read', 'api.write'],
+  timeoutMs: 30_000,
 });

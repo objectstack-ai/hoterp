@@ -1,7 +1,7 @@
 import type { ActionContext } from '@objectstack/spec/ui';
 import { clock } from '../days.js';
 import { takeMachine } from '../locks.js';
-import { pressedBy } from './job-buttons.js';
+import { pressedBy } from '../pressed.js';
 import { machineOf } from './machines.js';
 import { beginStandstill, endStandstill, goingOn, type Begins } from './standstills.js';
 

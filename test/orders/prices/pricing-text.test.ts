@@ -1,9 +1,11 @@
 import { CURRENCY_FRACTION_DIGITS } from '@objectstack/spec/data';
 import { describe, expect, it } from 'vitest';
-import { PRICING, type LineToPrice, type PricedOrder, type Pricing } from '../../../src/posting/pricing';
-import { QUANTITIES } from '../../../src/posting/quantities';
+import { amountOf, findPrices, totalOf } from '../../../src/logic/orders/pricing';
 
-/** The text that Copy and Order use too, by itself. `rows` are what the price lists hold. */
+type PricedOrder = Parameters<typeof findPrices>[2];
+type LineToPrice = Parameters<typeof findPrices>[3][number];
+
+/** The functions that Copy and Order use too, by themselves. `rows` are what the price lists hold. */
 const pricing = (rows: Record<string, unknown>[] = [], asked: unknown[] = []) => {
   const matches = (row: Record<string, any>, where: Record<string, any>) =>
     Object.entries(where).every(([field, wanted]) =>
@@ -14,9 +16,9 @@ const pricing = (rows: Record<string, unknown>[] = [], asked: unknown[] = []) =>
       return rows.filter((row) => matches(row, where)).sort((a: any, b: any) => (a.id < b.id ? -1 : 1)).slice(0, limit);
     },
   });
-  return new Function('ctx', `${QUANTITIES}${PRICING}\nreturn { findPrices, amountOf, totalOf };`)({ api: { object } }) as Pricing;
+  const ctx = { api: { object } } as never;
+  return { findPrices: (...given: [Parameters<typeof findPrices>[1], PricedOrder, LineToPrice[]]) => findPrices(ctx, ...given) };
 };
-const { amountOf, totalOf } = pricing();
 const amount = (quantity: number, price: number | null, discount: number | null = 0, currency = 'USD') => amountOf({ quantity, price, discount }, currency);
 
 describe('What a line costs', () => {

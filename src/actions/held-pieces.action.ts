@@ -6,7 +6,7 @@ import { notBuiltYet } from './not-built-yet.js';
  * Two buttons of part 6Q-2: rules 213 and 214 of docs/stages/06-quality/design.md. ⛔ None is for an AI agent, as no decision is.
  *
  * ⛔ Not built yet. *Rework* is the work of a card of its own, together with the lines of an issue of materials that name a hold (src/actions/material-issues.action.ts and
- * src/hooks/material-issue.hook.ts), and *Take Back* that of the card of the decisions (src/quality/workshop/decisions.ts).
+ * src/hooks/material-issue.hook.ts), and *Take Back* that of the card of the decisions (src/logic/quality/workshop/decisions.ts).
  */
 
 /** Goods in stock only: pieces are repaired at their operation. */
