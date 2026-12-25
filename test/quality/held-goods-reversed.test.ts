@@ -55,6 +55,27 @@ describe('Reversing what brought or took held goods', () => {
     expect(await room.heldAs(other.hold)).toMatchObject({ status: 'open', left: 8 });
   });
 
+  describe('what is missing for a reversal is told without what the reversal itself ends', () => {
+    const refusalOf = async (receipt: { id: string }) => (await room.press('erp_stock_movement', 'erp_reverse_movement', receipt.id, 'manager')).message;
+
+    it('its holds, but the holds of others are named', async () => {
+      const { receipt } = await inspected(100, 8);
+      await room.issue('MAIN', [{ item: 'PANEL', quantity: 1 }]);
+      expect(await refusalOf(receipt)).toContain('Not enough PANEL-18 in MAIN: 100 asked, 99 on hand.');
+      const { data: other } = await room.hold('PANEL', 5);
+      expect(await refusalOf(receipt)).toContain(`100 asked, 99 on hand, and 5 of them are held (${other.hold_number}, ask `);
+    });
+
+    it('its inspections', async () => {
+      const receipt = await room.receipt('PANEL', 50);
+      const [{ id }] = await room.inspections({ source_record: receipt.id });
+      expect(await room.split(id, 20)).toMatchObject({ ok: true });
+      await room.finished(id);
+      await room.issue('MAIN', [{ item: 'PANEL', quantity: 10 }]);
+      expect(await refusalOf(receipt)).toContain('Not enough PANEL-18 in MAIN: 50 asked, 40 on hand.');
+    });
+  });
+
   // Whoever reverses the receipt takes it first. A decision that comes in between sees that before it reads the hold.
   it('nothing is decided any more once what the goods came with is reversed, though the hold is still open', async () => {
     const { receipt, hold } = await inspected(20, 8);
