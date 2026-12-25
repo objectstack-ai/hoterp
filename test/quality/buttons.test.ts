@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import config from '../fixtures/config';
 import { PERMISSION_SETS, type Role } from '../fixtures/stock-company';
 import { openInspectionRoom } from './inspection-room';
-import { PRESSED, PRINTED, QUALITY_BUTTONS } from './who-may-press';
+import { PRESSED, LINKS, QUALITY_BUTTONS } from './who-may-press';
 
 const actions = new Map(config.actions!.map((action) => [action.name, action]));
 /** Buttons that a later card writes. What they do is tested there; here, that they say so. */
@@ -32,7 +32,7 @@ describe('The buttons of quality', () => {
     const theirs = [...actions.values()].filter(({ name, objectName }) => mine.test(objectName!) || /inspect|hold_|held|block/.test(name)).map(({ name }) => name);
     expect(theirs.sort()).toEqual([...QUALITY_BUTTONS].sort());
     for (const name of QUALITY_BUTTONS) {
-      expect([name, actions.get(name)!.type]).toEqual([name, PRINTED.includes(name) ? 'url' : 'script']);
+      expect([name, actions.get(name)!.type]).toEqual([name, LINKS.includes(name) ? 'url' : 'script']);
       expect(name).toMatch(/inspect|held_|hold_goods|batch|complaint/); // production and maintenance have a Start and a Finish of their own
     }
   });
@@ -52,6 +52,12 @@ describe('The buttons of quality', () => {
       expect([403, 404], `${role}: ${answer.message}`).toContain(answer.status);
       expect(answer.code, role).not.toBe('NOT_BUILT_YET');
     }
+  });
+
+  // A link writes nothing: who may save the rows is asked where they are saved.
+  it('Fill In is shown to whoever may inspect, while it is in progress', () => {
+    expect(actions.get('erp_fill_in_inspection')).toMatchObject({ requiredPermissions: actions.get('erp_finish_inspection')!.requiredPermissions, locations: ['record'] });
+    expect(JSON.stringify(actions.get('erp_fill_in_inspection')!.visible)).toContain('in_progress');
   });
 
   it.runIf(EMPTY.length).each(EMPTY)('%s says that it is not built yet', async (name) => {

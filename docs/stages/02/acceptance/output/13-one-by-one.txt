@@ -1,0 +1,10 @@
+######## one button by itself, on 19.0.0
+== erp_post_movement: median 239 ms (319 255 213 264 239 210 214 225), 33 statements in the last run
+== erp_confirm_sales_order: median 332 ms (379 294 342 286 355 310 332 280), 47 statements in the last run
+== erp_deliver: median 233 ms (233 209 234 239 218 212 216 337), 36 statements in the last run
+== erp_post_delivery: median 409 ms (467 409 420 395 393 389 414 382), 68 statements in the last run
+######## one button by itself, on next
+== erp_post_movement: median 221 ms (264 223 213 206 211 246 207 221), 34 statements in the last run
+== erp_confirm_sales_order: median 256 ms (303 256 242 250 246 277 252 273), 43 statements in the last run
+== erp_deliver: median 220 ms (218 222 201 220 253 219 229 206), 35 statements in the last run
+== erp_post_delivery: median 340 ms (407 377 308 341 313 317 340 332), 58 statements in the last run

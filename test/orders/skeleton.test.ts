@@ -53,12 +53,17 @@ describe('Orders, receipts and deliveries', () => {
     expect(refused.map(({ ok }) => ok)).toEqual([false, false, false]);
   });
 
-  it('an order that was confirmed once is not deleted, and one that never was is', async () => {
-    const reopened = await orderIn('draft', new Date().toISOString());
-    expect(await room.call('sales', 'DELETE', `/data/erp_sales_order/${reopened}`)).toMatchObject({
-      ok: false, status: 409, message: expect.stringMatching(/^SO-\d{6} has been confirmed before, so it is not deleted\./),
+  it.each([
+    { side: 'sales', number: 'SO', party: { customer: 'NORTH' } },
+    { side: 'purchasing', number: 'PO', party: { supplier: 'MILL' } },
+  ] as const)('an order that was confirmed once is not deleted, and one that never was is: $number', async ({ side, number, party }) => {
+    const object = side === 'sales' ? 'erp_sales_order' : 'erp_purchase_order';
+    const [[field, code]] = Object.entries(party);
+    const draft = async (first_confirmed_at: string | null) => (await seed(object, { [field]: room.idOf(code), currency: 'USD', status: 'draft', first_confirmed_at })).id as string;
+    expect(await room.call(side, 'DELETE', `/data/${object}/${await draft(new Date().toISOString())}`)).toMatchObject({
+      ok: false, status: 409, message: expect.stringMatching(new RegExp(`^${number}-\\d{6} has been confirmed before, so it is not deleted\\.`)),
     });
-    expect(await room.call('sales', 'DELETE', `/data/erp_sales_order/${await orderIn('draft')}`)).toMatchObject({ ok: true });
+    expect(await room.call(side, 'DELETE', `/data/${object}/${await draft(null)}`)).toMatchObject({ ok: true });
   });
 
   /** The four documents with lines, and who enters them. */
