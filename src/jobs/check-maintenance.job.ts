@@ -48,11 +48,11 @@ export const CheckMaintenance = defineJob({
         }
         return rows;
       };
-      /** How much the machines of these plans or jobs have run, by the id of the machine. */
-      const runsOf = async (rows) => {
+      /** The machines of these plans or jobs, by id. ⛔ Never a condition on the machine: for a job the platform may ask for the machines first, and that ends at a thousand. */
+      const machinesOf = async (rows) => {
         const ids = [...new Set(rows.map((row) => row.equipment))];
-        const machines = ids.length ? await ctx.api.object('erp_equipment').find({ where: { id: { $in: ids } }, fields: ['id', 'meter_run'], limit: 1000 }) : [];
-        return new Map(machines.map((machine) => [machine.id, machine.meter_run]));
+        const machines = ids.length ? await ctx.api.object('erp_equipment').find({ where: { id: { $in: ids } }, fields: ['id', 'active', 'meter_run'], limit: 1000 }) : [];
+        return new Map(machines.map((machine) => [machine.id, machine]));
       };
 
       /** Whether a job that is due on this day or at this run is overdue, and what then stands on it. */
@@ -61,15 +61,12 @@ export const CheckMaintenance = defineJob({
 
       const due = [];
       await inPages('erp_maintenance_plan', { active: true }, ['name', 'equipment', 'next_due_on', 'days_before', 'next_due_run', 'run_before'], async (plans) => {
-        // ⛔ Not as a condition on the machine in the read above: for a job the platform may ask for the machines first, and that ends at a thousand.
-        const machines = { id: { $in: plans.map((plan) => plan.equipment) }, active: true };
-        const atWork = new Set((await ctx.api.object('erp_equipment').find({ where: machines, fields: ['id'], limit: 1000 })).map(({ id }) => id));
-        const runs = await runsOf(plans.filter((plan) => plan.next_due_run != null));
-        const now = plans.filter((plan) => atWork.has(plan.equipment) && isDue(plan, today, runs.get(plan.equipment)));
+        const machines = await machinesOf(plans);
+        const now = plans.filter((plan) => machines.get(plan.equipment)?.active && isDue(plan, today, machines.get(plan.equipment).meter_run));
         if (!now.length) return;
         const theirs = await Jobs.find({ where: { plan: { $in: now.map((plan) => plan.id) }, status: unfinished }, fields: ['id', 'plan'], limit: 1000 });
         const haveOne = new Set(theirs.map((job) => job.plan));
-        due.push(...now.filter((plan) => !haveOne.has(plan.id)).map((plan) => ({ ...plan, late: isLate(plan.next_due_on, plan.next_due_run, runs.get(plan.equipment)) })));
+        due.push(...now.filter((plan) => !haveOne.has(plan.id)).map((plan) => ({ ...plan, late: isLate(plan.next_due_on, plan.next_due_run, machines.get(plan.equipment).meter_run) })));
       });
       let failure;
       for (const { id: plan, name: subject, equipment, next_due_on, next_due_run, late } of mixed(due)) {
@@ -94,9 +91,9 @@ export const CheckMaintenance = defineJob({
       }
       // One that is due at a run is overdue once the machine has run more than that. A condition cannot compare it with its machine.
       await inPages('erp_maintenance_job', { status: unfinished, due_run: { $ne: null } }, ['equipment', 'due_on', 'due_run', 'overdue'], async (jobs) => {
-        const runs = await runsOf(jobs);
+        const machines = await machinesOf(jobs);
         for (const { id, equipment, due_on, due_run, overdue } of mixed(jobs)) {
-          const now = isLate(due_on, due_run, runs.get(equipment));
+          const now = isLate(due_on, due_run, machines.get(equipment)?.meter_run);
           if (now !== Boolean(overdue)) await Jobs.update(written(now), { multi: true, where: { id, status: unfinished, overdue: !now } });
         }
       });
