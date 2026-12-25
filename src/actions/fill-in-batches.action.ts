@@ -84,13 +84,13 @@ return await ctx.api.transaction(async () => {
   const without = lines.filter((line) => !line.batch && items.get(line.item).batch_tracked);
   ${refuseWithout}
 
-  // What is free: usable here now (rule 204 of docs/stages/06-quality/design.md), less what the lines of this movement that name a batch take. A line that names a hold takes
-  // what is held.
+  // What is free: usable here now (rule 204 of docs/stages/06-quality/design.md), less what the lines of this movement that name a batch take.
   const balances = (await recordsOf('erp_stock_balance', 'item', without.map((line) => line.item), { warehouse, on_hand: { $gt: 0 } }))
     .filter((balance) => balance.batch);
-  const free = new Map(balances.map((balance) => [placeOf(balance.item, balance.batch), whole(balance.on_hand) - whole(balance.waiting) - whole(balance.held)]));
+  const free = new Map(balances.map((balance) => [placeOf(balance.item, balance.batch), whole(balance.on_hand) - whole(balance.waiting || 0) - whole(balance.held || 0)]));
   for (const line of lines) {
     const place = placeOf(line.item, line.batch);
+    // A line that names a hold takes what is held.
     if (free.has(place) && !line.hold) free.set(place, free.get(place) - baseOf(line));
   }
 

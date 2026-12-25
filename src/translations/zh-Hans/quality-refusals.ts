@@ -36,7 +36,6 @@ export const QUALITY_REFUSALS = {
     message: '{{inspection}} 已经完成。',
     reasons: { cancelled: { message: '{{inspection}} 已取消，因为货物的来源单据已冲销。' } },
   },
-  CHOICE_WITHOUT_NOTE: { message: '请说明 {{inspection}} 为什么更换检验方案。' },
 
   CHECK_NOT_OPEN: {
     message: '请先开始检验 {{inspection}}，然后填写检验项目。',

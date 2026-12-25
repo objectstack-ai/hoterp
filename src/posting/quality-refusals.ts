@@ -63,7 +63,6 @@ export const QUALITY_REFUSALS = {
     params: ['inspection'],
     reasons: { cancelled: { message: '{{inspection}} is cancelled, because the document its goods came with was reversed.' } },
   },
-  CHOICE_WITHOUT_NOTE: { message: 'Write why {{inspection}} gets another plan.', status: 400, params: ['inspection'] },
 
   // 206: a row of an inspection
   CHECK_NOT_OPEN: {
