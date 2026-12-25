@@ -7,7 +7,7 @@ const unit = (description: string) => ({ name: 'unit', field: 'base_unit', type:
 const ofOrder = [
   { name: 'order_number', field: 'work_order.order_number', type: 'string' as const, label: 'Work Order', description: 'The number of the work order.', synonyms: ['job'] },
   { name: 'order_status', field: 'work_order.status', type: 'string' as const, label: 'Status', description: 'Draft, released, finished or cancelled.', synonyms: ['state'] },
-  { name: 'finished_on', field: 'work_order.finished_on', type: 'date' as const, label: 'Finished On', description: 'The day the work order was finished.', synonyms: ['completed'] },
+  { name: 'finished_on', field: 'finished_on', type: 'date' as const, label: 'Finished On', description: 'The day the work order was finished.', synonyms: ['completed'] },
 ];
 
 export const WorkOrderDataset = defineDataset({

@@ -5,6 +5,7 @@ import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
 import { refusals, type RefusalCode } from '../posting/refusals.js';
 import { ORDER_NUMBERS } from '../production/order-numbers.js';
 import { DELETE_LINES, FILL_ORDER } from '../production/orders-as-saved.js';
+import { WHAT_IS_THERE } from '../production/what-is-there.js';
 import { WORK_ORDER_BUTTON_REFUSALS, WORK_ORDER_BUTTONS, WORK_ORDERS } from '../production/work-orders.js';
 
 /** The body of a button, behind the texts it uses, and what they and the button may refuse with. */
@@ -48,8 +49,7 @@ export const LoadBill = defineAction({
  * Rules 106 and 107. Everything is checked by what is read after the status has changed, so a change that was saved before that is seen here, and a later one is
  * refused by the hooks. All that is wrong is named, not the first.
  *
- * Which materials are short is worked out as *Words used here* has it: those of one item and warehouse share what is free, in the order of their lines. Nothing is
- * held for the order before part 4B, so another order may count on the same stock.
+ * Which materials are short: src/production/what-is-there.ts. Nothing is held for the order before part 4B, so another order may count on the same stock.
  */
 const RELEASE = `
 const id = pressedOn();
@@ -164,18 +164,18 @@ return ctx.api.transaction(async () => {
   await writeNumbers(id, released, follows);
   if (!materials.length) return { outcome: 'no_materials' };
 
-  // What is still needed beyond what is free.
+  // What is still needed beyond what is free, and how much of that is in the stock but reserved.
   const needed = new Map(follows.materials.map((change) => [change.id, change.still_needed_quantity]));
-  const free = await freeIn(materials, today, []);
-  const short = [];
-  for (const material of materials) {
-    const still = whole(needed.get(material.id) ?? material.still_needed_quantity);
-    const there = Math.max(0, free.get(placeOf(material)));
-    if (still > there) short.push({ line: Number(material.line_number), item: items.get(material.item).code, warehouse: warehouses.get(material.warehouse).code, quantity: fromWhole(still - there) });
-    free.set(placeOf(material), there - Math.min(there, still));
-  }
-  if (!short.length) return {};
-  return { outcome: 'short', short, missing: listOf(short.map(({ item, warehouse, quantity }) => item + ' ' + quantity + ' (' + warehouse + ')')) };
+  const needs = materials.map((material) => ({ ...material, needed: whole(needed.get(material.id) ?? material.still_needed_quantity) }));
+  const shorts = await shareReserved((await shareFree(needs, today)).filter(({ short }) => short), today);
+  if (!shorts.length) return {};
+  const inWords = (count) => shorts.filter((one) => count(one)).map((one) => items.get(one.item).code + ' ' + fromWhole(count(one)) + ' (' + warehouses.get(one.warehouse).code + ')');
+  const [missing, reserved] = [inWords(({ short, reserved }) => short - reserved), inWords((one) => one.reserved)];
+  return {
+    outcome: [...(missing.length ? ['short'] : []), ...(reserved.length ? ['reserved'] : [])].join('_'),
+    short: shorts.map((one) => ({ line: Number(one.line_number), item: items.get(one.item).code, warehouse: warehouses.get(one.warehouse).code, quantity: fromWhole(one.short) })),
+    ...(missing.length ? { missing: listOf(missing) } : {}), ...(reserved.length ? { reserved: listOf(reserved) } : {}),
+  };
 }, { require: true });
 `;
 
@@ -192,6 +192,9 @@ export const ReleaseWorkOrder = defineAction({
   successMessage: '{{ record.order_number }} is released.',
   outcomeMessages: {
     short: '{{ record.order_number }} is released. This much is not in the stock: {{ result.missing }}.',
+    reserved: '{{ record.order_number }} is released. This much is in the stock, but reserved for customers: {{ result.reserved }}.',
+    short_reserved:
+      '{{ record.order_number }} is released. This much is not in the stock: {{ result.missing }}. This much is in the stock, but reserved for customers: {{ result.reserved }}.',
     no_materials: '{{ record.order_number }} is released. It has no materials, so nothing is taken from the stock for it.',
   },
   texts: { operation: { message: 'Make' } },
@@ -201,16 +204,25 @@ export const ReleaseWorkOrder = defineAction({
     description:
       'Releases a draft work order: from then on materials can be issued and production reported for it. Answers which materials are short, which does not stop it. To change a released order, reopen it and release it again.',
   },
-  ...button(RELEASE, 'WORK_ORDER_NOT_READY'),
+  ...button(WHAT_IS_THERE + RELEASE, 'WORK_ORDER_NOT_READY'),
 });
+
+/** The day on the materials and operations as well: a report is narrowed to a period only by a date of its own rows. */
+const FINISHED_ON = `
+const finishedOn = ({ materials, operations }, finished_on) => {
+  const at = ({ id }) => ({ id, finished_on });
+  return { materials: materials.map(at), operations: operations.map(at), order: { finished_on } };
+};
+`;
 
 /** Rule 107. The order stays a live one: what is open, needed and owed is worked out as it was, and nothing is ready at an operation. */
 const REOPEN = `
 const id = pressedOn();
 return ctx.api.transaction(async () => {
   const order = await takeOwn(id, [['released', 'draft'], ['finished', 'draft']]);
-  const reopened = { reopened_by: ctx.user.id, reopened_at: new Date().toISOString(), finished_on: null };
-  await writeNumbers(id, numbersOf(await everythingOf(order)), { order: reopened });
+  const now = await everythingOf(order);
+  const reopened = { reopened_by: ctx.user.id, reopened_at: new Date().toISOString() };
+  await writeNumbers(id, numbersOf(now), order.finished_on ? finishedOn(now, null) : {}, { order: reopened });
 }, { require: true });
 `;
 
@@ -223,7 +235,7 @@ export const ReopenWorkOrder = defineAction({
   visible: P`record.status in ['released', 'finished']`,
   confirmText: 'Reopen {{ record.order_number }}? Until it is released again, nothing can be issued or reported for it.',
   successMessage: '{{ record.order_number }} can be changed. Release it afterwards.',
-  ...button(REOPEN),
+  ...button(FINISHED_ON + REOPEN),
 });
 
 /**
@@ -256,7 +268,7 @@ const answer = await ctx.api.transaction(async () => {
     const pieces = i === 0 ? 0 : whole(reported[i - 1].good_quantity) - processedAt(operation);
     return pieces > 0 ? [titleOf(operation) + ': ' + fromWhole(pieces)] : [];
   });
-  await writeNumbers(id, numbersOf(now), { order: { finished_on: dayOnly(order.today), reopened_by: null, reopened_at: null } });
+  await writeNumbers(id, numbersOf(now), finishedOn(now, dayOnly(order.today)), { order: { reopened_by: null, reopened_at: null } });
   return { waiting, beyond };
 }, { require: true });
 await deleteStarted(id);
@@ -307,7 +319,7 @@ export const FinishWorkOrder = defineAction({
     description:
       'Finishes a released work order: what is open is not made any more. It is refused while a material is owed or none of a material was issued, unless finish_anyway is set. Set that only when the user says it is right.',
   },
-  ...button(FINISH, 'WORK_ORDER_NOT_FINISHED'),
+  ...button(FINISHED_ON + FINISH, 'WORK_ORDER_NOT_FINISHED'),
 });
 
 /** Rule 108: only while nothing is posted for the order that has not been reversed. */

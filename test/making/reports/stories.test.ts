@@ -276,6 +276,32 @@ describe('Random reports come out as the second calculation has them', () => {
         operations: is.operations.map(({ good, scrapped, ready, leftToDo, minutesReported }) => [good, scrapped, ready, leftToDo, minutesReported].map(Number)),
       });
     };
+    /** *Check Materials* on every live order, and *Short Materials*. */
+    const compareMaterials = async () => {
+      const inWords = (rows: { item: string; warehouse: string | null; needed: string; there: string; short: string }[]) =>
+        rows.map(({ item, warehouse, needed, there, short }) => [item, warehouse, ...[needed, there, short].map(Number)].join(' '));
+      const all = new Map<string, { item: string; warehouse: string; needed: number }>();
+      for (const [name, { id }] of orders) {
+        const { status, revision, materials } = making.order(name);
+        if (!revision || !['draft', 'released'].includes(status)) continue;
+        const { ok, data } = await shop.press('erp_work_order', 'erp_check_materials', id, 'shopFloor');
+        expect(ok).toBe(true);
+        expect(inWords(data.materials), name).toEqual(inWords(making.checkMaterials(name).map(({ stillNeeded, ...line }) => ({ ...line, needed: stillNeeded }))));
+        if (status !== 'released') continue;
+        for (const { item, warehouse, stillNeeded } of materials) {
+          const place = all.get(`${item} ${warehouse}`) ?? { item, warehouse: warehouse!, needed: 0 };
+          all.set(`${item} ${warehouse}`, { ...place, needed: Math.round((place.needed + Number(stillNeeded)) * 1e5) / 1e5 });
+        }
+      }
+      const short = [...all.values()].flatMap((place) => {
+        const there = Math.min(place.needed, Math.max(0, Number(model.available(place.item, place.warehouse).free)));
+        return place.needed > there ? [{ ...place, needed: String(place.needed), there: String(there), short: String(Math.round((place.needed - there) * 1e5) / 1e5) }] : [];
+      });
+      const { ok, data } = await shop.call('clerk', 'POST', '/actions/erp_work_order/erp_short_materials', { params: {} });
+      expect(ok).toBe(true);
+      expect(inWords(data.materials)).toEqual(inWords(short.sort((a, b) => (`${a.item} ${a.warehouse}` < `${b.item} ${b.warehouse}` ? -1 : 1))));
+      return data.materials.length;
+    };
     const compareBatches = async () => {
       for (const item of ['TABL', 'VARN']) {
         const inModel = new Set([...places.batches.map(({ number }) => number), ...making.reports().map((name) => making.reportOf(name)).map((report) => 'into' in report && report.into)]);
@@ -298,7 +324,7 @@ describe('Random reports come out as the second calculation has them', () => {
       seed, today, length: LENGTH, kinds: { count: false, 'fill batches': false },
       making: { bills: false, 'changed orders': false, issues: false, 'material returns': false },
     }) as Told[];
-    let [posted, minutes] = [0, 0];
+    let [posted, minutes, shortages] = [0, 0, 0];
     for (const [i, step] of told.entries()) {
       const what = `step ${i}, ${JSON.stringify(step)}`;
       if (step.do === 'next day') vi.setSystemTime(Date.parse(step.day));
@@ -327,9 +353,11 @@ describe('Random reports come out as the second calculation has them', () => {
         if (of && orders.has(of)) await compareOrder(of).catch((error) => { error.message = `${what}: ${error.message}`; throw error; });
         if (isReport) await compareBatches();
       }
+      if (i % 15 === 14) shortages += await compareMaterials().catch((error) => { error.message = `${what}: ${error.message}`; throw error; });
       vi.setSystemTime(Date.now() + 1000);
     }
     expect(posted, 'reports and reversals').toBeGreaterThan(5);
+    expect(shortages, 'materials that were short').toBeGreaterThan(0);
     for (const name of orders.keys()) await compareOrder(name);
     await compareBatches();
     await expectSameStock(room, model, documents);
