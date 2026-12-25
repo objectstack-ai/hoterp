@@ -107,7 +107,7 @@ for (const [screen, use] of [['desktop', {}], ['phone', phone]] as const)
         await page.goto(`${ERP()}/erp_work_order/record/${id}`);
         const label = page.getByText(words.order, { exact: true }).filter({ visible: true }).first();
         await expect(label).toBeVisible();
-        await expect(page.getByText(/^SO-\d+ · 1$/).filter({ visible: true }).first()).toBeVisible();
+        await expect(page.getByText(/^SO-\d+ · 1 · DESK$/).filter({ visible: true }).first()).toBeVisible();
         await shot(page, 'made-for');
       });
     });

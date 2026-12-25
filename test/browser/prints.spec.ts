@@ -205,7 +205,7 @@ test('a purchase order that names no warehouse says where each of its lines goes
 test('a clerk prints the picking slip of a draft, and the delivery note once it is posted', async ({ page }, info) => {
   const LISTED = / 1 .*DESK .* 2 .*OIL .* 3 .*ASSEMBLY /;
   await print(page, room.users.clerk, 'erp_delivery', delivery.id, 'Print Picking Slip');
-  const slip = (await paper(page, info, 'picking-slip', [/ASSEMBLY/])).sheets.join(' ');
+  const slip = (await paper(page, info, 'picking-slip', [new RegExp(`Picking Slip ${delivery.delivery_number}`), /ASSEMBLY/])).sheets.join(' ');
   expect(slip).toContain(`Picking Slip ${delivery.delivery_number}`);
   expect(slip).toContain('Main Warehouse');
   expect(slip).toMatch(LISTED);

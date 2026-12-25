@@ -60,7 +60,7 @@ export function createOutsideCosts(stock: Stock['inside'], trade: Trade['inside'
     const lines = [...trade.documents.values()]
       .filter(({ status, date }) => (status === 'posted' || status === 'reversed') && date <= day)
       .flatMap((document) => document.posted.filter(({ order, orderLine }) => order === goods.order && orderLine === goods.line)
-        .map(({ line, base }) => ({ document: document.id, line, at: making.reports.get(`${document.id}/${line}`)!.at!, keeps: isReversed(document.id) ? 0n : base })))
+        .map((one) => ({ document: document.id, line: one.line, at: making.reports.get(`${document.id}/${one.line}`)!.at!, keeps: isReversed(document.id) ? 0n : trade.addedBy(document, one, day) })))
       .sort((a, b) => a.at - b.at);
     return { lines, ...costOnOrder(day, bills, goods, lines.map(({ keeps }) => keeps)) };
   };
