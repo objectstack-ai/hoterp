@@ -93,7 +93,7 @@ export const demoCompany: Seed[] = [
   ...blockedBatches,
   ...qualityOfTheCompany,
   ...planningOfTheCompany,
-  // An export and a closed month come after everything that they count.
+  // 
   ...accountingExports,
 ];
 

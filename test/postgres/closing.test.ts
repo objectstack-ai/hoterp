@@ -110,8 +110,8 @@ describe('Closing the accounts at the same moment', () => {
     const stockManagers = await room.app.users(1, 'erp_stock_manager');
     for (let round = 0; round < 20; round++) {
       const through = day(round % 2 ? -3 : -4);
-      if (round % 2 === 0) await closed(day(-5));
       await room.closeThrough(day(-1));
+      if (round % 2 === 0) await closed(day(-5));
       const [answer, reopened] = await Promise.all([soon().then(() => close(through)), soon().then(() => stockManagers[0].call('POST', '/data/erp_stock_closing', { closed_through: day(-5) }))]);
       expect(outcomes([answer, reopened]), JSON.stringify([answer, reopened])).toMatchObject({ ok: 1 });
     }

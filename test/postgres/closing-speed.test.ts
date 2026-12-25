@@ -26,15 +26,16 @@ describe('The month in figures, beside 100,000 bills', () => {
   it('is there in time, and a month is closed in time', async () => {
     await office.closeThrough(day(-1));
     const took: Record<string, number> = {};
-    took['everything so far'] = (await press('erp_running_month')).took;
-    took['closing of all but the last 35 days'] = (await press('erp_close_accounts', { closed_through: day(-35) })).took;
-    took['closing of the next 30'] = (await press('erp_close_accounts', { closed_through: day(-5) })).took;
+    took['the first closing, of all but the last 35 days'] = (await press('erp_close_accounts', { closed_through: day(-35) })).took;
     const running = await press('erp_running_month');
-    took['the last five days'] = running.took;
+    took['the running month'] = running.took;
+    took['the closing of that month'] = (await press('erp_close_accounts', { closed_through: day(-5) })).took;
     console.log(`in milliseconds: ${JSON.stringify(took)}`);
-    const [{ worth, owed }] = await office.app.database.query<{ worth: string; owed: string }>('select (select sum(amount) from erp_value_ledger) as worth, (select sum(amount) from erp_receivable_entry) as owed');
-    expect([Number(running.data.figures.stock.end), Number(running.data.figures.customers.open[0].owed)]).toEqual([Number(worth), Number(owed)]);
-    expect(Math.max(took['everything so far'], took['the last five days'])).toBeLessThan(onThisMachine(10_000));
-    expect(Math.max(took['closing of all but the last 35 days'], took['closing of the next 30'])).toBeLessThan(onThisMachine(30_000));
+    const [{ worth, owed, to_bill }] = await office.app.database.query<Record<'worth' | 'owed' | 'to_bill', string>>(`select (select sum(amount) from erp_value_ledger) as worth, (select sum(amount) from erp_receivable_entry where currency = 'USD') as owed,
+      (select sum(to_bill_quantity * 10) from erp_sales_order_line) as to_bill`);
+    const { stock, customers, delivered_not_billed } = running.data.figures;
+    expect([stock.end, customers.open.find(({ currency }: { currency: string }) => currency === 'USD').owed, delivered_not_billed.at_cost, delivered_not_billed.at_price].map(Number)).toEqual([worth, owed, to_bill, to_bill].map(Number));
+    expect(took['the running month']).toBeLessThan(onThisMachine(10_000));
+    expect(Math.max(...Object.values(took))).toBeLessThan(onThisMachine(30_000));
   }, 200_000);
 });

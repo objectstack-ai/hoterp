@@ -3,7 +3,7 @@ import { fromCoins, inCoins, sum } from '../amounts.js';
 import { rowsOf, type Ctx } from '../context.js';
 import { billedLines } from '../costs/billed.js';
 import { decimalsOf } from '../currencies.js';
-import { byId, allOf, compare } from '../records.js';
+import { allOf, byId, compare, pagesOf } from '../records.js';
 import { billedNotHere, converted, deliveredNotBilled, receivedNotBilled, type OnDay } from './not-billed.js';
 
 /**
@@ -100,15 +100,16 @@ export const monthInFigures = async (ctx: Ctx, from: string | null, on: OnDay): 
     const taxes = new Map<string, bigint>();
     const addTax = (rate: string, coins: bigint) => taxes.set(rate, (taxes.get(rate) ?? 0n) + coins);
     for (const [kind, sign] of [['bill', 1n], ['credit', -1n]] as const) {
-      // The database does not add up amounts whose currency stands on another record, so this reads one row for each rate of a bill.
-      const rows = (which: object) => allOf(ctx, `${bill}_tax` as 'erp_sales_bill_tax', { ...own, ...documents(kind, which) }, [field as 'sales_bill', 'tax_rate', 'tax']);
-      for (const { tax_rate, tax } of await rows({ currency })) addTax(tax_rate, sign * inCoins(tax ?? 0, currency));
+      // The database does not add up amounts whose currency stands on another record, so this reads one row for each rate of a bill, and keeps none.
+      const rows = (which: object) => pagesOf(ctx, `${bill}_tax` as 'erp_sales_bill_tax', { ...own, ...documents(kind, which) }, [field as 'sales_bill', 'tax_rate', 'tax']);
+      for await (const page of rows({ currency })) for (const { tax_rate, tax } of page) addTax(tax_rate, sign * inCoins(tax ?? 0, currency));
       // In another currency the tax of each bill is converted by itself.
-      const others = await rows({ currency: { $ne: currency } });
-      const bills = await byId(ctx, bill, others.map((row) => row[field as 'sales_bill']), ['currency', 'exchange_rate']);
-      for (const row of others) {
-        const { currency: theirs, exchange_rate } = bills.get(row[field as 'sales_bill'])!;
-        addTax(row.tax_rate, sign * converted(Number(row.tax ?? 0), theirs!, exchange_rate, currency));
+      for await (const page of rows({ currency: { $ne: currency } })) {
+        const bills = await byId(ctx, bill, page.map((row) => row[field as 'sales_bill']), ['currency', 'exchange_rate']);
+        for (const row of page) {
+          const { currency: theirs, exchange_rate } = bills.get(row[field as 'sales_bill'])!;
+          addTax(row.tax_rate, sign * converted(Number(row.tax ?? 0), theirs!, exchange_rate, currency));
+        }
       }
     }
     const rates = await byId(ctx, 'erp_tax_rate', [...taxes.keys()], ['name']);
