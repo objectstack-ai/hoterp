@@ -123,7 +123,7 @@ describe('Maintenance jobs at the same moment', () => {
     const { standing_still_since } = await room.one('erp_equipment', room.idOf('VAN'));
     expect(Boolean(standing_still_since)).toBe(standing.length === 1);
     expect((await unfinishedOn('VAN')).every(({ machine_stands_still }) => Boolean(machine_stands_still) === Boolean(standing_still_since))).toBe(true);
-  }, 180_000);
+  });
 
   it('twenty people finish jobs of twenty machines at once, and nobody waits for a connection', async () => {
     const machines = await Promise.all(technicians.map((_, i) => room.create('maintenanceManager', 'erp_equipment', { code: `M${i}`, name: `Machine ${i}`, responsible: room.people.Dana })));
@@ -151,5 +151,5 @@ describe('Maintenance jobs at the same moment', () => {
     console.log('milliseconds at design volume', JSON.stringify(times));
     // The median, without the first one of each, which also loads what the server keeps from then on.
     for (const [button, all] of Object.entries(times)) expect(all.slice(1).sort((a, b) => a - b)[5], button).toBeLessThan(1_000);
-  }, 180_000);
+  });
 });

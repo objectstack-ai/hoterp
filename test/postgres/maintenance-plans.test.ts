@@ -71,7 +71,7 @@ describe('Jobs of a plan, made by several at once', () => {
       for (const { ok, message } of pressed) if (!ok) expect(message).toContain(jobs[0].job_number);
       expect((await room.stepsOf(JOB, jobs[0].id)).map(({ what }) => what)).toEqual(['A', 'B']);
     }
-  }, 180_000);
+  });
 
   it('EX-06-55 A machine is made inactive while a job is made of it', async () => {
     const plan = await room.plan({ machine: 'SAW', name: 'Later', every: [90, 'days'], first_due_on: day(60) });
@@ -104,5 +104,5 @@ describe('Jobs of a plan, made by several at once', () => {
       else expect([gone.ok, there.active], what).toEqual([true, false]); // a job that was made before stays
       if (!made.ok) expect([404, 409], what).toContain(made.status);
     }
-  }, 180_000);
+  });
 });
