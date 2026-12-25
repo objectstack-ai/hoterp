@@ -18,6 +18,9 @@ const masterData = {
   erp_warehouse: read,
   erp_batch: read,
   erp_reorder_level: read,
+  // Items, partners and orders name them. Without the right to read these, a person has *Restricted record* there, on the prints for a customer too.
+  erp_payment_terms: read,
+  erp_tax_rate: read,
 };
 
 /** What everyone who works with orders and their goods reads. A set that may do more with one of these says so after it. */
