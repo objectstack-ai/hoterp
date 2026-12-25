@@ -30,7 +30,7 @@ Goods that somebody finds broken on the shelf start at step 3. If a whole batch 
 Whoever has a position in sales, purchasing or production too begins with the page of that position.
 
 Production, purchasing and sales see what waits and what is held, but change nothing. Nobody sees a price on these pages: they show none. For all
-positions see [Who May Do What](./erp_stock_roles.md).
+positions see [Who May Do What](./erp_setup_roles.md).
 
 ## The Overview
 
