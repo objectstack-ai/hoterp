@@ -144,9 +144,21 @@ Milliseconds a line for an order of 100 lines (#89), three rounds each, without 
 | Import, prices entered | 73 / 70 / 68 | 67 / 62 / 64 |
 | All 100 lines of a saved order changed in one save | 77 / 78 / 77 | 114 / 117 / 107 |
 
-The target of 10 ms a line holds but for the last row, which is accepted: 3 to 4 s more, for something rarely done. There each line holds its
-order with a write, and that write starts the hook of the order, a sandbox of 20 ms. **To be measured again** when the platform writes many rows
-in one call ([objectstack#44290](https://github.com/objectstack-ai/objectstack/issues/44290)).
+The target of 10 ms a line held but for the last row: 3 to 4 s more. There each line holds its order with a write that changes nothing, and that write
+started the hook of the order, a sandbox. **Since #144 it does not**: the hook runs only when something of the order changes. Milliseconds a line for 100 changed
+lines in one save on PostgreSQL, the middle of three times four rounds, in turns on one machine:
+
+| | 19.0.0, before prices | 19.0.0, with prices | 19.0.0, since #144 | `next`, with prices | `next`, since #144 |
+|---|---|---|---|---|---|
+| In one request | 85 | 107 | 83 | 66 | 49 |
+| Import | 95 | 116 | 99 | 81 | 62 |
+
+A sales order **without a delivery address** gains less, on `next` 57 instead of 63 in one request: its hook still starts, because a save fills the address when the customer has got
+one since.
+
+Of one line, in its hook on 19.0.0: reading the order 2, **holding it 53 to 58 and now 4**, reading the line again 4 to 5, item and unit 2, order and lines for the total 4, writing the
+total 8 to 9. The rest is the platform around the line itself. **To be measured again** when the platform writes many rows in one call
+([objectstack#44290](https://github.com/objectstack-ai/objectstack/issues/44290)).
 
 ### Other questions
 

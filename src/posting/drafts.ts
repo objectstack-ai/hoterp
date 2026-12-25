@@ -44,6 +44,20 @@ export const draftOnly = ({ object, number, refusal }: GuardedDocument) => `
 `;
 
 /**
+ * When the hook of an order runs, on insert and update: what a line writes to its order passes it by, because every start costs a sandbox, 45 ms for each
+ * line of a save. A line writes the total, the last line number or, to hold the order, nothing that changes (`lineOfDraft`). A person cannot pass it by:
+ * the two fields are read-only and the platform takes them out of what a person writes before it evaluates the condition, and a save that changes
+ * nothing needs no guard. Who changed the order and when is left out, because the platform has noted that by then.
+ *
+ * `alsoWhen`: when the hook has something to do even for a save that changes nothing. The lines of such an order wait for it, too.
+ *
+ * ⛔ Not for deletes, which cannot be told from a write that changes nothing. And whatever differs starts the hook, also a field that somebody adds to the
+ * order later: do not name the fields one by one.
+ */
+export const orderWrittenByHand = (alsoWhen = 'false') =>
+  `previous == null || ((${alsoWhen} || record.exists(field, !(field in ['updated_at', 'updated_by']) && record[field] != previous[field])) && record.total == previous.total && record.last_line_number == previous.last_line_number)`;
+
+/**
  * For the hook of the lines, before insert, update and delete. A line stays on its document: on another order it would keep what was ordered,
  * delivered and reserved on the first. A new line without a document is refused, before anything else that is missing on it. With one it gets the
  * number after the document's `last_line_number`, and keeps it. An action that inserts lines numbers them itself and writes `last_line_number`. Leaves `line`, the line as it will be, `byPerson`, and `before`: the line as it is
