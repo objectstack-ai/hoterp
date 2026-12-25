@@ -121,9 +121,11 @@ export const INACTIVE_RATE = `
  *
  * ⚠ When several new lines come at once, this can run for all of them before the first is there to be read, as `priceOnLine` says of an import. That shows by the newest line. Then the new
  * totals are the old ones and the difference that this line makes, worked out from the rows of the tax: the tax of a rate comes from the sum of its lines, so the result is the same.
+ *
+ * On a credit `creditLineAmounts` in crediting.ts does all of this, because its lines take their amounts and their tax from what they credit.
  */
 export const billLineAmounts = (document: Bill) => `
-      if (bill) {
+      if (bill && bill.kind !== 'credit') {
         const deleted = ctx.event === 'beforeDelete';
         if (!deleted) {
           const amount = amountOnBill(line, bill.currency);

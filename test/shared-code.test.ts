@@ -3,8 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { decimalsOf } from '../src/logic/currencies';
 import * as documents from '../src/logic/drafts';
 import { dueOn, sumOf, taxOf } from '../src/logic/money/amounts';
+import { billLinesLeft, creditAmounts } from '../src/logic/money/crediting';
 import { rateOfNewLine, taxedByRate, taxOfOrder } from '../src/logic/money/tax-on-orders';
-import { taxesOn, writeTaxRows } from '../src/logic/money/tax-rows';
+import { creditTaxesOn, taxesOn, writeTaxRows } from '../src/logic/money/tax-rows';
 import { lastConfirmed } from '../src/logic/money/to-bill';
 import { addressLines } from '../src/logic/orders/addresses';
 import { baseUnitsOf, orderLineQuantity } from '../src/logic/orders/line-quantity';
@@ -15,6 +16,7 @@ import * as quantities from '../src/logic/quantities';
 import { requestOfLine, unitsOf } from '../src/logic/requests/requests';
 import { refuseUnitEntered } from '../src/logic/units-entered';
 import { AMOUNTS } from '../src/money/amounts';
+import { CREDITS } from '../src/money/crediting';
 import { TAX_ON_ORDERS } from '../src/money/tax-on-orders';
 import { TAX_ROWS } from '../src/money/tax-rows';
 import { LAST_CONFIRMED } from '../src/money/to-bill';
@@ -386,6 +388,42 @@ describe('Bills', () => {
       written.add(String(asked > 2));
     }
     expect(written).toEqual(new Set(['true', 'false']));
+  });
+
+  it('leave the same to credit, and a credit takes the same of it', async () => {
+    const pick = picking(41);
+    for (let i = 0; i < 200; i++) {
+      const currency = pick('USD', 'JPY');
+      const line = (id: string, sales_bill: string, more: Record<string, unknown> = {}) => ({
+        id, sales_bill, line_number: Number(id.slice(1)), amount: pick(0, 7, 100, 333), tax_rate: pick('t1', 't2', null), base_quantity: pick(null, 1, 2.5, 30), ...more,
+      });
+      const document = (id: string, kind: string, status: string) => ({ id, kind, status, currency, bill_date: `2026-07-${pick('01', '05', '09')}` });
+      const credits = ['c1', 'c2', 'c3', 'c4'].map((id) => document(id, pick('credit', 'credit', 'bill'), pick('draft', 'posted', 'posted', 'reversed', 'reversal')));
+      const tables = {
+        erp_sales_bill: [document('b1', 'bill', 'posted'), document('b2', 'settled_outside', 'posted'), ...credits],
+        erp_sales_bill_line: [
+          ...['l1', 'l2', 'l3', 'l4'].map((id, at) => line(id, pick('b1', 'b2'), at === 3 ? { amount: -40 } : {})),
+          ...credits.map(({ id }, at) => line(`m${at}`, id, { credited_line: pick('l1', 'l2', 'l3'), tax: pick(null, 0, 3), amount: pick(null, 5, 20, 60), price_only: pick(true, false) })),
+        ],
+        erp_sales_bill_tax: ['b1', 'b2'].flatMap((sales_bill) => ['t1', 't2'].map((tax_rate) => ({ id: sales_bill + tax_rate, sales_bill, tax_rate, percentage: pick(7, 20) }))),
+        erp_tax_rate: [{ id: 't1', percentage: 20 }, { id: 't2', percentage: 7.5 }],
+      };
+      const lines = Array.from({ length: pick(1, 3, 5) }, () => ({
+        credited_line: pick('l1', 'l2', 'l3', null), tax_rate: pick('t1', 't2', null), price_only: pick(true, false), quantity: pick(1, 2), base_quantity: pick(null, 1, 2.5), price: pick(null, 10, 33.33), discount: pick(0, 5),
+        ...pick({}, {}, { amount_typed: true, amount: pick(null, 12) }),
+      }));
+      const except = pick('c1', undefined);
+      await same(() => database(tables), async (ctx) => {
+        const left = await billLinesLeft(ctx, 'sales', ['l1', null, 'l2', 'l3', 'gone'], except);
+        const worked = creditAmounts(lines, left, currency);
+        return { left, worked, taxes: await creditTaxesOn(ctx, lines.map((one, at) => ({ ...one, ...worked[at] })), currency) };
+      }, `${QUANTITIES}${DECIMALS_OF}${AMOUNTS}${READING}${TAX_ROWS}
+        const BILL = { object: 'erp_sales_bill', field: 'sales_bill' };${CREDITS}
+        const lines = ${JSON.stringify(lines)};
+        const left = await billLinesLeft(['l1', null, 'l2', 'l3', 'gone'], ${except ? "'c1'" : 'undefined'});
+        const worked = creditAmounts(lines, left, '${currency}');
+        const taxes = await creditTaxesOn(lines.map((one, at) => ({ ...one, ...worked[at] })), '${currency}');`, '{ left, worked, taxes }', `story ${i}`);
+    }
   });
 });
 
