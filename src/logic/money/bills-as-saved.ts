@@ -1,9 +1,11 @@
 import type { HookContext } from '@objectstack/spec/data';
 import { rowsOf, type LineHook, type Row, type Saves } from '../context.js';
 import { draftOnly, lineOfDraft, operationOfDraft, PURCHASE_BILL, PURCHASE_BILL_TAXES, SALES_BILL, type LineOfDraft } from '../drafts.js';
+import { organizationOf, rateOn } from '../exchange-rates.js';
 import { addressLines } from '../orders/addresses.js';
-import { isEmpty, nextAndParty } from '../orders/parties.js';
+import { isEmpty } from '../orders/parties.js';
 import { amountOnBill, dueOn, refuseDecimals, sumOf, taxOf, type Taxed } from './amounts.js';
+import { moneyAndParty } from './party.js';
 import { goodsOnSalesLine, ratesOfOtherCustomer } from './sales-bills-as-saved.js';
 import { creditedOnSalesLine, taxOfSalesCredit } from './sales-credits.js';
 import { goodsOnPurchaseLine, supplierBillSaved, taxOfPurchaseCredit } from './supplier-bills.js';
@@ -20,7 +22,7 @@ const day = (date: unknown) => (date ? String(date).slice(0, 10) : null);
 const leaveCompanyAmount = (ctx: LineHook) => { for (const field of ['company_amount', 'exchange_rate']) delete ctx.input[field]; };
 
 /**
- * - **Currency**: as on an order, when it is empty.
+ * - **Currency**: as on an order, when it is empty. With lines it stays when the customer or supplier changes (rule 94).
  * - **Payment terms** come from the customer or supplier on a new bill, and when that changes. Terms that a person empties stay empty.
  * - **Due date**, rule 54: of a bill only. It is worked out anew when the bill date or the terms change, unless another one is entered with that. An opening item keeps what is entered, before its
  *   date too (rule 60). A credit has none.
@@ -28,6 +30,8 @@ const leaveCompanyAmount = (ctx: LineHook) => { for (const field of ['company_am
  * - **Opening**: the amount that is entered is the total, and the net is zero, because nobody knows here what it was for. It has no more decimals than its currency.
  * - The **bill date** is the date of the exchange rate, on the bill and on every line, because the platform converts an amount with a date on the same record.
  * - The **company amounts** of a posted bill stay (rule 55) when the platform's command works them out again, after a rate was corrected.
+ * - Without an **exchange rate** for the day it is not saved (rule 55), and the message says who enters one.
+ * - A rate that is entered or corrected **later** reaches the draft and its lines when the draft is next saved (rule 55).
  * - A change by a person takes the acceptance of a difference away (rule 71).
  * - A draft that is **deleted**: its lines and its tax rows go first, by the system. A person has no right to delete tax rows, so the platform would refuse them the draft too; and each line that the
  *   person deletes writes the tax anew.
@@ -35,7 +39,7 @@ const leaveCompanyAmount = (ctx: LineHook) => { for (const field of ['company_am
 const billSaved = async (ctx: LineHook, bill: Bill) => {
   const { id, before } = await draftOnly(ctx, bill);
   const kind = isSales(bill) ? 'customer' : 'supplier';
-  const { next, party } = (await nextAndParty(ctx, before, kind)) ?? {};
+  const { next, party, ofCompany } = (await moneyAndParty(ctx, before, kind)) ?? {};
   if (ctx.event === 'beforeDelete') for (const rows of ['_line', '_tax']) await rowsOf(ctx, bill.object + rows).delete({ multi: true, where: { [bill.field]: id } });
   if (ctx.event === 'beforeUpdate' && before.status !== 'draft') leaveCompanyAmount(ctx);
   if (next && next.status !== 'reversal') {
@@ -43,6 +47,15 @@ const billSaved = async (ctx: LineHook, bill: Bill) => {
     const write = (values: object) => Object.assign(next, Object.assign(ctx.input, values));
     const otherDate = !before || day(next.bill_date) !== day(before.bill_date);
     if (otherDate) write({ rate_date: day(next.bill_date) });
+    let otherRate = false;
+    if (next.currency && next.rate_date) {
+      const rate = await rateOn(ctx, next.currency, next.rate_date, organizationOf(ctx));
+      // The platform converts again when the date of the rate is written, the same one too.
+      otherRate = Boolean(before) && rate != null && Number(rate) !== Number(before.exchange_rate);
+      if (otherRate) write({ rate_date: next.rate_date });
+      // The platform refuses it too, in words for whoever may enter a rate.
+      if (rate == null && (otherDate || changed('currency')) && next.currency !== ofCompany) throw { code: 'EXCHANGE_RATE_MISSING', params: { currency: next.currency, date: next.rate_date } };
+    }
     if (party && changed(kind) && (isEmpty(next.payment_terms) || (before && !changed('payment_terms')))) write({ payment_terms: party.payment_terms ?? null });
     if (next.kind === 'bill') {
       const entered = day(next.due_date) && (!before || day(next.due_date) !== day(before.due_date));
@@ -66,7 +79,7 @@ const billSaved = async (ctx: LineHook, bill: Bill) => {
         write({ billing_address: lines.length ? [party.name, ...lines].join('\n').slice(0, 1000) : null });
       }
     }
-    if (before && otherDate) {
+    if (before && (otherDate || otherRate)) {
       const Line = rowsOf(ctx, `${bill.object}_line`);
       for (const line of await Line.find({ where: { [bill.field]: id }, fields: ['id'], orderBy: [{ field: 'id', order: 'asc' }], limit: 5000 }))
         await Line.update({ id: line.id as string, rate_date: day(next.bill_date) });

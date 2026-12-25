@@ -133,6 +133,17 @@ describe('Bills to customers that several people post at once, on PostgreSQL', (
     expect(seen.size, 'both came first now and then').toBe(2);
   }, TIMEOUT);
 
+  it('EX-03-164 two post what was brought over twice: it is owed once', async () => {
+    const people = await office.app.users(2, 'erp_accounts_manager');
+    for (let round = 0; round < ROUNDS; round++) {
+      const reference = `OLD-${round}`;
+      const drafts = [reference, ` ${reference.toLowerCase()}`].map((written) => office.draftSalesBill({ kind: 'opening', opening_amount: 700, reference: written }, 'accountsManager'));
+      const [one, other] = await Promise.all(drafts);
+      const answers = codes(await beside(round, () => office.postBill(one, people[0]), () => office.postBill(other, people[1])));
+      expect(['ok BILL_NOT_POSTED', 'BILL_NOT_POSTED ok'], `round ${round}: ${answers}`).toContain(answers);
+    }
+  }, TIMEOUT);
+
   it('two reverse one bill while its goods are billed again: once', async () => {
     for (let round = 0; round < ROUNDS; round++) {
       const { order, line, bill } = await drafted();

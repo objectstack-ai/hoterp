@@ -1,7 +1,8 @@
 import type { HookContext } from '@objectstack/spec/data';
 import { rowsOf, type LineHook, type Saves } from '../context.js';
 import { CUSTOMER_PAYMENT, draftOnly, lineOfDraft, SUPPLIER_PAYMENT } from '../drafts.js';
-import { isEmpty, nextAndParty } from '../orders/parties.js';
+import { isEmpty } from '../orders/parties.js';
+import { moneyAndParty } from './party.js';
 import { paymentLineSaved, paymentSaved } from './paying.js';
 
 /** Rule 8 for payments, and what is written into a draft as it is saved. What only card 5 needs is in paying.ts. */
@@ -11,7 +12,7 @@ const partyOf = ({ object }: Payment) => (object === 'erp_customer_payment' ? 'c
 /** The currency as on a bill, and that of the money account, where it is another one. Only then is the amount entered in it too (rule 63). */
 const saved = async (ctx: LineHook, payment: Payment) => {
   const { before } = await draftOnly(ctx, payment);
-  const next = (await nextAndParty(ctx, before, partyOf(payment)))?.next;
+  const next = (await moneyAndParty(ctx, before, partyOf(payment)))?.next;
   if (next) {
     const account = isEmpty(next.money_account) ? null : await ctx.api.object('erp_money_account').findOne({ where: { id: next.money_account } });
     const account_currency = account && account.currency !== next.currency ? account.currency : null;
