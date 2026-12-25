@@ -107,15 +107,15 @@ describe('Picking the line of an order', () => {
   });
 
   // With 100 lines Reopen takes 5 seconds instead of one when the hook that judges what a person writes on a line looks at each of them.
-  it.each(SIDES)('Reopen looks at no item: $side', async ({ side, one }) => {
+  it.each(SIDES)('Reopen does not judge its lines like those that a person writes: $side', async ({ side, one }) => {
     const order = await room.confirmed(side, { with: one, lines: [{ item: 'DESK', quantity: 2 }, { item: 'OIL', quantity: 5 }] });
-    const engine = room.stack.kernel.getService<any>('objectql');
-    const read = [vi.spyOn(engine, 'find'), vi.spyOn(engine, 'findOne')];
+    // The hook asks for the item of the line by itself. The platform reads items too, but as a list.
+    const asked = vi.spyOn(room.stack.kernel.getService<any>('objectql'), 'findOne');
     try {
       await room.did(side, 'reopen', order);
-      expect(read.flatMap((one) => one.mock.calls.map(([object]) => object)).filter((object) => object === 'erp_item')).toEqual([]);
+      expect(asked.mock.calls.filter(([object]) => object === 'erp_item')).toEqual([]);
     } finally {
-      for (const one of read) one.mockRestore();
+      asked.mockRestore();
     }
   });
 });
