@@ -1,4 +1,5 @@
 import { configDefaults, defineConfig } from 'vitest/config';
+import { BySeconds } from './test/kit/by-seconds';
 
 // `pnpm test` runs every `*.test.ts` in this project. A test that boots the
 // app (see app.test.ts) runs the real engine in this process, so two settings
@@ -26,6 +27,7 @@ export default defineConfig({
     // every test passed. Printing logs straight to the terminal, instead of
     // through vitest's console capture, removes that failure.
     disableConsoleIntercept: true,
+    sequence: { sequencer: BySeconds },
     // A booted stack logs at `warn`: its warnings and errors print, its
     // per-item boot chatter does not, and a failing test still prints its
     // failure. To see the whole boot log, run `OS_LOG_LEVEL=info pnpm test`
