@@ -6,7 +6,7 @@ import type { OrderLine } from '../goods/orders.js';
 import { whole } from '../quantities.js';
 import { byId, rowsById } from '../records.js';
 import { refuseAll } from '../refusals.js';
-import { daysFrom, goodsByDay, goodsKey, rowsNaming, type GoodsDay } from './goods-days.js';
+import { daysFrom, goodsByDay, goodsKey, lastDayOn, rowsNaming, type GoodsDay } from './goods-days.js';
 
 /** What the buttons of stages 1 and 2 ask of bills to customers. **Card 3 owns this file.** What the hooks of bills and orders need is in src/money/sales-bills.ts. */
 
@@ -14,20 +14,19 @@ import { daysFrom, goodsByDay, goodsKey, rowsNaming, type GoodsDay } from './goo
  * Why goods cannot be taken back when that is so on one of these days, or nothing when it is so on none. `billed` when it is so today, and else `billed_then` with the last such day: from the next
  * one on it is possible.
  */
-const billedUntil = (states: GoodsDay[], isSo: (state: GoodsDay) => boolean): { reason: 'billed' } | { reason: 'billed_then'; date: string } | undefined => {
-  const last = states.map(isSo).lastIndexOf(true);
-  if (last < 0) return undefined;
-  return last === states.length - 1 ? { reason: 'billed' } : { reason: 'billed_then', date: new Date(Date.parse(states[last + 1].date) - 86_400_000).toISOString().slice(0, 10) };
+const billedUntil = (states: GoodsDay[], isSo: (state: GoodsDay) => boolean, today: string): { reason: 'billed' } | { reason: 'billed_then'; date: string } | undefined => {
+  const until = lastDayOn(states, isSo, today);
+  return until === undefined ? undefined : until === today ? { reason: 'billed' } : { reason: 'billed_then', date: until };
 };
-/** The numbers of the posted bills with these goods lines, in one text for each line. */
-const billsNaming = async (ctx: Ctx, side: 'sales' | 'purchase', field: 'order_line' | 'movement_line', ids: string[]) => {
+/** The numbers of the posted bills with these goods lines, in one text for each line, without the bills in `except`. */
+export const billsNaming = async (ctx: Ctx, side: 'sales' | 'purchase', field: 'order_line' | 'movement_line', ids: string[], except: string[] = []) => {
   const [object, bill] = [`erp_${side}_bill`, `${side}_bill`];
   const found = await rowsNaming(ctx, `${object}_line`, field, ids, [field, bill]);
   const posted = await rowsById(ctx, object, found.map((line) => line[bill]), ['status', 'kind', 'bill_number']);
   const numbers = new Map(ids.map((id) => [id, new Set<string>()]));
   for (const line of found) {
     const { status, kind, bill_number } = posted.get(line[bill])!;
-    if (status === 'posted' && kind !== 'credit') numbers.get(line[field])!.add(bill_number);
+    if (status === 'posted' && kind !== 'credit' && !except.includes(line[bill])) numbers.get(line[field])!.add(bill_number);
   }
   return new Map([...numbers].map(([id, some]) => [id, [...some].sort().slice(0, 20).join(', ')]));
 };
@@ -55,7 +54,7 @@ export const billedAtReversal = async (ctx: Ctx, { lines, moved, items, date, to
     const gone = whole(order_line.delivered_quantity) - whole(after.delivered_quantity);
     const toCredit = (state: GoodsDay, line: OrderLine, less: number) => Math.max(0, state.billed - (state.moved - less) - coming(line));
     const states = daysFrom(days.get(goodsKey({ order_line: order_line.id })!), date);
-    const until = billedUntil(states, (state) => toCredit(state, after, gone) > toCredit(state, order_line, 0));
+    const until = billedUntil(states, (state) => toCredit(state, after, gone) > toCredit(state, order_line, 0), today);
     if (!until) continue;
     found.push({ order_line, until, line: lines.filter((line) => line.order_line === order_line.id).map(({ line_number }) => line_number).join(', ') });
   }
@@ -81,7 +80,7 @@ export const billedOnMovement = async (ctx: Ctx, movement: AppRecord<'erp_stock_
   const days = await goodsByDay(ctx, 'sales', { orderLines: [], movementLines: maybeBilled.map((line) => line.id) });
   const found = maybeBilled.flatMap((line) => {
     const states = daysFrom(days.get(goodsKey({ movement_line: line.id })!), date, { moved: -whole(line.base_quantity) });
-    const until = billedUntil(states, ({ billed, moved }) => billed > moved);
+    const until = billedUntil(states, ({ billed, moved }) => billed > moved, today);
     return until ? [{ line, until }] : [];
   });
   if (!found.length) return;

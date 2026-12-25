@@ -60,7 +60,7 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
     // A return takes the same orders before it is posted, so none can come in between.
     const returns = [...new Set((await postedReturnsOf(ctx, DOC, lines.map((line) => line.id))).map(({ number }) => number))];
     if (returns.length) throw { code: 'HAS_RETURN', params: { document, returns: returns.sort().join(', ') } };
-    await returnedAfterReversal(ctx, DOC, { lines, date, document });
+    await returnedAfterReversal(ctx, DOC, { lines, date, document_date, document });
 
     const items = await byId(ctx, 'erp_item', lines.map((line) => line.item));
     const moved = moveOrderLines(lines.map((line) => {

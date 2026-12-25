@@ -29,6 +29,8 @@ export const MONEY_REFUSALS = {
     message: '本次没有生成贷项单。',
     reasons: {
       nothing_open: { message: '{{documents}} 没有待退账的内容。' },
+      no_bill: { message: '只有账单可以退账，{{documents}} 不是账单。' },
+      nothing_back: { message: '{{documents}} 上的货物没有退回，或已没有可退账的部分。只退价款时，请勾选“仅退价款”。' },
       drafts: { message: '已在这些草稿上：{{drafts}}。' },
       not_confirmed: { message: '既未确认也未关闭：{{documents}}。' },
       more: MORE,
@@ -55,6 +57,8 @@ export const MONEY_REFUSALS = {
       order_changed: { message: '第 {{line}} 行：{{goods}} 在 {{order}} 上的价格、折扣或税率已改变。请删除这一行，再在订单上重新开账单。' },
       total_below_zero: { message: '合计为 {{total}}，而账单和贷项单的合计不能小于零。' },
       line_is_nothing: { message: '第 {{line}} 行：金额为零。请填写金额，或删除这一行。' },
+      not_a_credit: { message: '第 {{line}} 行：只有贷项单可以对应另一张账单的明细行，或仅退价款。请删除这一行。' },
+      credits_no_line: { message: '第 {{line}} 行：贷项单上的货物必须对应账单上的明细行。请删除这一行，再在那张账单上点“退账”。' },
       credit_too_early: { message: '第 {{line}} 行：{{bill}} 的日期是 {{bill_date}}，贷项单的日期不能更早。' },
       bill_not_in_force: { message: '第 {{line}} 行：{{bill}} 未过账或已冲销，请删除这一行。' },
       bill_of_another: { message: '第 {{line}} 行：{{bill}} 是 {{other_party}} 的账单，而 {{document}} 属于 {{party}}。' },

@@ -17,35 +17,48 @@ import { taxesOn, writeTaxRows } from './tax-rows.js';
 import { lastConfirmed, plainToBill, toBillOn } from './to-bill.js';
 
 /**
- * **Bill**: rule 51 of docs/stages/03/design.md, for bills to customers, and *Settled Outside* of rule 60. One function for both sides: what `SIDES` says is nearly all that
+ * **Bill**: rule 51 of docs/stages/03/design.md, for bills to customers, and *Settled Outside* of rule 60. One function for both sides: what `BILLS` says is nearly all that
  * differs.
  *
  * Nothing is held meanwhile. Two people who press at the same moment get two drafts of the same goods, and Post stops the second (rule 52).
  */
-const SIDES = {
+export const BILLS = {
   sales: { object: 'erp_sales_bill', field: 'sales_bill', party: 'customer', order: SALES_ORDER.object, order_field: SALES_ORDER.field, reason: 'sale', by_terms: true },
   purchase: { object: 'erp_purchase_bill', field: 'purchase_bill', party: 'supplier', order: PURCHASE_ORDER.object, order_field: PURCHASE_ORDER.field, reason: 'purchase', by_terms: false },
 } as const satisfies Record<Side, unknown>;
-const MOST_LINES = 500; // of one document: rule 10
+export const MOST_LINES = 500; // of one document: rule 10
 
 type Why = 'not_confirmed' | 'not_traded' | 'no_party' | 'nothing_open' | 'drafts' | 'before_tax';
-interface GoodsLine {
-  line: Row & { holds?: number | null };
-  field: 'order_line' | 'movement_line';
-  /** The number of the order or movement, and that itself. */
+/** A goods line, for the answer of a button. */
+export interface Left {
+  line: Row;
+  /** The number of the order or movement. */
   document: string;
-  from: Row;
-  /** What is to bill and on no draft, as a whole number. */
-  quantity: number;
   /** Why it is on no new draft. */
   why?: Why;
   /** The drafts that have it. */
   drafts: string[];
 }
-interface Proposed {
-  drafts: { id: string; number: string; party: string; currency: string; total: string; lines: number }[];
+interface GoodsLine extends Left {
+  line: Row & { holds?: number | null };
+  field: 'order_line' | 'movement_line';
+  /** The order or movement. */
+  from: Row;
+  /** What is to bill and on no draft, as a whole number. */
+  quantity: number;
+}
+export interface NewDraft {
+  id: string;
+  number: string;
+  party: string;
+  currency: string;
+  total: string;
+  lines: number;
+}
+export interface Proposed<Line extends Left = GoodsLine> {
+  drafts: NewDraft[];
   /** Every goods line. */
-  lines: GoodsLine[];
+  lines: Line[];
 }
 /** A goods line with what its line on the bill gets. */
 type Going = GoodsLine & { values: BillLine };
@@ -65,17 +78,17 @@ interface BillLine {
 
 const named = (names: string[]) => [...new Set(names)].sort(compare);
 /** As a sentence has them, and not more than a person reads. */
-const listed = (names: string[]) => named(names).slice(0, 20).join(', ') + (named(names).length > 20 ? ', …' : '');
+export const listed = (names: string[]) => named(names).slice(0, 20).join(', ') + (named(names).length > 20 ? ', …' : '');
 
-/** What of these goods lines is on draft bills, in base units by goods line, and the numbers of the drafts. */
-const onDrafts = async (ctx: Ctx, side: Side, field: GoodsLine['field'], ids: string[]) => {
-  const { object, field: bill } = SIDES[side];
-  const lines = await rowsNaming(ctx, `${object}_line`, field, ids, [field, bill, 'base_quantity']);
+/** What of these lines is on drafts of these kinds, in base units by the line that `field` names, and the numbers of the drafts. What is *price only* takes nothing. */
+export const onDrafts = async (ctx: Ctx, side: Side, field: GoodsLine['field'] | 'credited_line', ids: string[], kinds = ['bill', 'settled_outside']) => {
+  const { object, field: bill } = BILLS[side];
+  const lines = (await rowsNaming(ctx, `${object}_line`, field, ids, [field, bill, 'base_quantity', 'price_only'])).filter((line) => !line.price_only);
   const bills = await rowsById(ctx, object, lines.map((line) => line[bill]));
   const held = new Map<string, { quantity: number; drafts: string[] }>();
   for (const line of lines) {
     const { status, kind, bill_number } = bills.get(line[bill])!;
-    if (status !== 'draft' || !['bill', 'settled_outside'].includes(kind)) continue;
+    if (status !== 'draft' || !kinds.includes(kind)) continue;
     const { quantity, drafts } = held.get(line[field]) ?? { quantity: 0, drafts: [] };
     held.set(line[field], { quantity: quantity + whole(line.base_quantity ?? 0), drafts: [...drafts, bill_number] });
   }
@@ -86,7 +99,7 @@ const onDrafts = async (ctx: Ctx, side: Side, field: GoodsLine['field'], ids: st
  * In the unit of the order or the movement when that comes out exactly and the unit still holds the same, else in the base unit: rule 36. *holds* is what the unit holds on the line. The
  * quantity of the line is taken as it says where it comes to the one that is to bill: rounded to the decimals of the item, that may be no whole number of units any more.
  */
-const inUnitOf = (line: Row, quantity: number, item: AppRecord<'erp_item'>, units: Awaited<ReturnType<typeof unitsOf>>, holds?: number | null) => {
+export const inUnitOf = (line: Row, quantity: number, item: AppRecord<'erp_item'>, units: Awaited<ReturnType<typeof unitsOf>>, holds?: number | null) => {
   const base_unit = item.base_unit!;
   const inBaseUnit = { unit: base_unit, quantity: fromWhole(quantity), base_units_per_unit: 1 };
   const each = whole(holds ?? 0);
@@ -100,7 +113,7 @@ const inUnitOf = (line: Row, quantity: number, item: AppRecord<'erp_item'>, unit
 };
 
 /** The platform refuses a bill in a currency that has no exchange rate for the day (rule 55). */
-const insertBill = async (ctx: Ctx, object: string, values: Record<string, unknown> & { currency: string }) => {
+export const insertBill = async (ctx: Ctx, object: string, values: Record<string, unknown> & { currency: string }) => {
   try {
     return (await rowsOf(ctx, object).insert(values)) as Row;
   } catch (thrown) {
@@ -119,7 +132,7 @@ const insertBill = async (ctx: Ctx, object: string, values: Record<string, unkno
 export const proposeBills = async (
   ctx: Ctx, side: Side, { orderLines = [], movementLines = [], atMost = new Map() }: { orderLines?: string[]; movementLines?: string[]; atMost?: Map<string, number> }, { kind = 'bill', note = null }: { kind?: 'bill' | 'settled_outside'; note?: string | null } = {},
 ): Promise<Proposed> => {
-  const { object, field: bill_field, party: whose, order: order_object, order_field, reason, by_terms } = SIDES[side];
+  const { object, field: bill_field, party: whose, order: order_object, order_field, reason, by_terms } = BILLS[side];
   const ofOrders = [...(await rowsById(ctx, `${order_object}_line`, orderLines)).values()].map((line) => lastConfirmed(line));
   const orders = await rowsById(ctx, order_object, ofOrders.map((line) => line[order_field]));
   const ofMovements: Row[] = [...(await byId(ctx, 'erp_stock_movement_line', movementLines)).values()];
@@ -219,14 +232,17 @@ export const proposeBills = async (
 /**
  * What the dialog of the button shows, and for a list what became of each ticked row. `rowOf` answers the id of the row that a goods line belongs to, or of several. Refuses when there is no draft.
  */
-export const answerBills = async (ctx: Pick<ActionContext, 'text'>, { drafts, lines }: Proposed, ticked: string[], rowOf: (line: Row) => string | string[]) => {
+export const answerBills = async (
+  ctx: Pick<ActionContext, 'text'>, { drafts, lines }: Proposed<Left>, ticked: string[], rowOf: (line: Row) => string | string[],
+  { code = 'NOTHING_TO_BILL', reasons = ['not_confirmed', 'not_traded', 'no_party', 'before_tax'] }: { code?: 'NOTHING_TO_BILL' | 'NOTHING_TO_CREDIT'; reasons?: Why[] } = {},
+) => {
   const left = lines.filter(({ why }) => why);
   const documentsFor = (reason: Why) => listed(left.filter(({ why }) => why === reason).map(({ document }) => document));
   const onOthers = listed(left.filter(({ why }) => why === 'drafts').flatMap((line) => line.drafts));
   if (!drafts.length) {
-    const found: Finding[] = (['not_confirmed', 'not_traded', 'no_party', 'before_tax'] as const).filter(documentsFor).map((reason) => ({ reason, params: { documents: documentsFor(reason) } }));
+    const found: Finding[] = reasons.filter(documentsFor).map((reason) => ({ reason, params: { documents: documentsFor(reason) } }));
     if (onOthers) found.push({ reason: 'drafts', params: { drafts: onOthers } });
-    refuseAll('NOTHING_TO_BILL', found.length ? found : [{ reason: 'nothing_open', params: { documents: documentsFor('nothing_open') } }]);
+    refuseAll(code, found.length ? found : [{ reason: 'nothing_open', params: { documents: documentsFor('nothing_open') } }]);
   }
   // A row is done when something of it is on a new draft. Else the list says why not, by what is most worth to know.
   const succeeded: string[] = [];
@@ -237,13 +253,13 @@ export const answerBills = async (ctx: Pick<ActionContext, 'text'>, { drafts, li
       succeeded.push(id);
       continue;
     }
-    const why = (['not_confirmed', 'not_traded', 'no_party', 'before_tax', 'drafts'] as const).find((reason) => own.some((line) => line.why === reason)) ?? 'nothing_open';
+    const why = [...reasons, 'drafts' as const].find((reason) => own.some((line) => line.why === reason)) ?? 'nothing_open';
     failed.push({ id, message: await ctx.text(why, why === 'drafts' ? { drafts: listed(own.flatMap((line) => line.drafts)) } : {}) });
   }
   // A reason that left nothing out is not named: the dialog shows a field that is null as well.
   return {
     drafts, on_drafts: onOthers || undefined,
-    ...Object.fromEntries((['not_confirmed', 'before_tax', 'not_traded', 'no_party'] as const).filter(documentsFor).map((reason) => [reason, documentsFor(reason)])),
+    ...Object.fromEntries(reasons.filter(documentsFor).map((reason) => [reason, documentsFor(reason)])),
     ...(ticked.length > 1 ? { succeeded, failed } : {}),
   };
 };
