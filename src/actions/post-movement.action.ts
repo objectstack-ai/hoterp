@@ -99,7 +99,7 @@ return ctx.api.transaction(async () => {
   }
   for (const { values, ids } of toBill.values()) await Line.update(values, { multi: true, where: { id: { $in: ids } } });
   // For the reports of parts. In one statement, which only a movement for a machine needs.
-  if (machine) await Line.update({ machine_date: date }, { multi: true, where: { stock_movement: id } });
+  if (machine && !unused.includes('equipment')) await Line.update({ machine_date: date }, { multi: true, where: { stock_movement: id } });
   return countAgainAnswer(overtaken);
 }, { require: true });
 `;

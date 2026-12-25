@@ -59,6 +59,8 @@ export const whatToDo = { type: 'text' as const, label: 'What to Do or Check', r
 /** A part, on a plan and on a job. Rule 1 holds for its quantity; rule 2 is applied when its issue is posted. */
 export const partFields = {
   ...place,
+  // What a message calls the part, such as the one that answers New.
+  name: { type: 'formula' as const, label: 'Name', returnType: 'text' as const, expression: F`record.item.name` },
   item: {
     type: 'lookup' as const,
     label: 'Item',
