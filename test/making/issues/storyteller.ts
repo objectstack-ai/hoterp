@@ -68,7 +68,7 @@ const saveRows = async ({ room }: Shop, by: MakingStep['by'], object: string, pa
  * How an order is entered and edited is another card. The second calculation has done the step, and the app is brought to where that is: the order itself as a
  * person saves it, its materials and operations beneath the app. These are drafts that were never released, so nothing names a line yet.
  */
-const followOrder = async (name: string, by: MakingStep['by'], shop: Shop, stage: Stage, { making }: Model) => {
+const followOrder = async (name: string, { do: does, by }: MakingStep, shop: Shop, stage: Stage, { making }: Model) => {
   const { room, orders } = shop;
   const { product, bill, quantity, mayExceed, from, to, start, due, reserve, for: link, materials, operations } = making.order(name);
   const head = {
@@ -104,6 +104,8 @@ const followOrder = async (name: string, by: MakingStep['by'], shop: Shop, stage
       line_number: line, item: room.idOf(item), base_unit: (await room.row('erp_item', room.idOf(item))).base_unit, base_quantity: Number(base_quantity), waste_percent: Number(waste),
       how_taken: how.replace(' ', '_'), operation: operation === null ? null : numbered.get(operation), warehouse: warehouse && room.idOf(warehouse), planned_quantity: Number(planned),
     });
+  // Loading the bill again takes every material away, and with it what another order was made for, also where the new one has the same number.
+  if (does === 'load bill') await (await follow('erp_work_order_material', await room.materials(work_order), 'line_number', []))();
   await (await follow('erp_work_order_material', await room.materials(work_order), 'line_number', lines))();
   await deleteSteps(); // after the materials, which name them
   await room.write('erp_work_order', { id: work_order, last_line_number: Math.max(0, ...materials.map(({ line }) => line)) });
@@ -112,7 +114,9 @@ const followOrder = async (name: string, by: MakingStep['by'], shop: Shop, stage
 const REPORT = 'erp_production_report';
 const PEOPLE = ['Ann', 'Ben', 'Cid'];
 const HOLDS = { production: 'erp_production', 'shop floor': 'erp_shop_floor', 'fetches materials': 'erp_fetches_materials', clerk: 'erp_stock_clerk', manager: 'erp_stock_manager' };
-const operation = async ({ room, orders }: Shop, order: string, number: number) => (await room.operations(orders.get(order)!)).find((step) => step.operation_number === 100 + number)!.id as string;
+/** An order that had no operations has the one that Release gave it, with the number that the story means. */
+const operation = async ({ room, orders }: Shop, order: string, number: number) =>
+  (await room.operations(orders.get(order)!)).find(({ operation_number }) => operation_number === 100 + number || operation_number === number)!.id as string;
 /** The one who entered it, or Production. */
 const mayTouch = ({ reports }: Shop, report: string, by: MakingStep['by']) => (by === 'shop floor' ? reports.get(report)!.by : BY[by]);
 /** People have the set that the step names. */
@@ -431,7 +435,7 @@ export const tellMakingStories = (
       if (!act && !follows && step.do !== 'close warehouse') throw new Error(`No such step here: ${step.do}`);
       const did = act ? await act(step, step.do in stock ? stage : shop) : undefined;
       moments.push(Date.now());
-      if (follows && play(model, step, moments, places).ok) await followOrder(follows, (step as MakingStep).by, shop, stage, model);
+      if (follows && play(model, step, moments, places).ok) await followOrder(follows, step as MakingStep, shop, stage, model);
       if (did) {
         const expected = play(model, step, moments, places);
         expect(did.ok, `${name}: ${did.answer?.message ?? ''} The second calculation says ${JSON.stringify(expected)}`).toBe(expected.ok);
