@@ -114,8 +114,11 @@ export interface Plan {
   /** Of every planned item in every place where there is something of it. */
   cover: { item: string; place: string; cover: string }[];
   couldNot: { item: string; why: NoPlan }[];
-  /** Work orders that can take their own product from nowhere but themselves, as in rework. */
-  stuck: { order: string; item: string }[];
+  /**
+   * Work orders that take their own product from themselves, as in rework, and of a ring that waits for itself those that make its first item
+   * by code. `null` when only a suggestion makes that.
+   */
+  stuck: { order: string | null; item: string }[];
   /** Planned items that miss the need of one that could not be planned. */
   misses: { item: string; of: string }[];
   /** The warehouses of each place. */
@@ -127,7 +130,7 @@ export type OpenSuggestion = Pick<Suggestion, 'item' | 'place' | 'kind' | 'quant
 
 const ONE = 10n ** BigInt(PLACES);
 const HUNDRED = 100n * ONE;
-export const [MOST_ITEMS, MOST_ROWS] = [30_000, 200_000];
+export const [MOST_ITEMS, MOST_ROWS, MOST_SUGGESTIONS] = [30_000, 200_000, 50_000];
 /** How many items a suggestion or a sales order line names that it waits for. */
 const MOST_NAMED = 5;
 const amount = (value: Decimal) => parseDecimal(value) ?? refuse(1, `More than ${PLACES} decimals: ${value}`);
@@ -227,17 +230,15 @@ export function createPlan(books: PlanBooks) {
   const needOf = (says: Day | null, kind: number, by: Need['by'], name: string, quantity: bigint, reserved: bigint, rest: Pick<Need, 'ref' | 'sale'> = {}): Need =>
     ({ day: counted(says ?? today), says, kind, rank: kind, by, name, quantity, reserved, open: quantity - reserved, missing: 0n, covers: [], ...rest });
   /** What the materials of a suggestion to make ask for, by rule 105 and the active bill. */
-  const materialsOf = ({ item, kind, quantity, neededOn, on, minimumOnly }: OpenSuggestion, moves = false): { item: string; need: Need }[] => {
+  const materialsOf = ({ item, kind, quantity, on, minimumOnly }: OpenSuggestion, moves = false): { item: string; need: Need }[] => {
     const bill = bills.get(item);
     if (kind !== 'make' || !bill) return [];
-    // Begun today because it is late already, it is another day every night, as when a minimum asks for it.
-    const isCounted = moves || addDays(neededOn, -daysOf(item)) < today;
     return bill.lines.flatMap(({ item: part, quantity: each, waste = 0 }, line) => {
       if (!isPlanned(part)) return [];
       const divisor = amount(bill.makes) * HUNDRED;
       const step = stepOf(items.get(part)!);
       const whole = upTo(amount(each) * amount(quantity) * (HUNDRED + amount(waste)), divisor * step) / divisor;
-      return [{ item: part, need: { ...needOf(isCounted ? null : on, SUGGESTED, [item, line], item, whole, 0n), day: on, rank: minimumOnly ? MINIMUM : SUGGESTED } }];
+      return [{ item: part, need: { ...needOf(moves ? null : on, SUGGESTED, [item, line], item, whole, 0n), day: on, rank: minimumOnly ? MINIMUM : SUGGESTED } }];
     });
   };
 
@@ -344,9 +345,16 @@ export function createPlan(books: PlanBooks) {
       if (need) need.open -= give(need, supply, need.open);
     }
     for (const need of needs) {
-      // Rework takes what its own order makes only when nothing else is there.
-      const isOwn = ({ workOrder }: Supply) => need.kind === WORK && workOrder?.order === need.ref!.document;
-      for (const supply of [stock, ...supplies.filter((one) => !isOwn(one)), ...supplies.filter(isOwn)]) need.open -= give(need, supply, need.open);
+      let sources = [stock, ...supplies];
+      const own = supplies.filter(({ workOrder }) => workOrder !== undefined && workOrder.order === need.ref?.document);
+      if (own.length > 0) {
+        // Rework: what its own order makes is no source while there is enough else, and the first one when there is not.
+        const others = sources.filter((supply) => !own.includes(supply));
+        const isRework = ({ workOrder }: Supply) => workOrder?.materials.some((material) => material.item === item.code) ?? false;
+        sources = [...others.filter((supply) => !isRework(supply)), ...others.filter(isRework)];
+        if (sum(others.map(({ left }) => left)) < need.open) sources.unshift(...own);
+      }
+      for (const supply of sources) need.open -= give(need, supply, need.open);
     }
 
     for (const need of needs) need.missing = need.open;
@@ -362,8 +370,9 @@ export function createPlan(books: PlanBooks) {
         item: item.code, place, kind: item.by === 'making' ? 'make' : 'order', quantity: formatDecimal(quantity), neededOn: first.day, on,
         openedByMinimum: first.rank === MINIMUM && first.ref === undefined, readyOn: null, lateBy: 0, minimumOnly: false, waitsFor: [], for: [],
       };
-      // It moves when its first need does.
-      const supply = supplyOf(addDays(on, days), quantity, false, 3, [0, 0], { suggestion, moves: first.says === null || first.kind === MINIMUM });
+      // For a minimum, or begun today because it is late already, it is another day every night, and so is what it asks for.
+      const moves = first.says === null || first.kind === MINIMUM || addDays(first.says, -days) < today;
+      const supply = supplyOf(addDays(on, days), quantity, false, 3, [0, 0], { suggestion, moves });
       one.suggested.push(supply);
       first.missing -= give(first, supply, first.missing);
     });
@@ -416,25 +425,52 @@ export function createPlan(books: PlanBooks) {
     const waitsFor = [...new Set(whens.flatMap((one) => one.waitsFor))].sort(compare);
     return { waitsFor, day: whens.some(({ day }) => day === null) ? null : whens.reduce((so, { day }) => later(so, day!), first) };
   };
-  const readyOn = new Map<Supply, When | 'asked'>();
+  const readyOn = new Map<Supply, When>();
   const stuck: Plan['stuck'] = [];
-  const servedOn = (one: Planned, need: Need): When =>
-    latest([...need.covers.map((supply) => ready(one, supply)), ...(need.missing > 0n ? [{ day: null, waitsFor: [one.item.code] }] : [])], today);
   /** Needs of the materials of a work order or of a suggestion, with where they are planned. */
   const materialNeeds = new Map<object, { one: Planned; need: Need }[]>();
-  const ready = (one: Planned, supply: Supply): When => {
-    const known = readyOn.get(supply);
-    // What waits for itself is never there.
-    if (known === 'asked') return { day: null, waitsFor: [one.item.code] };
-    if (known) return known;
-    readyOn.set(supply, 'asked');
-    if (supply.workOrder && (materialNeeds.get(supply.workOrder) ?? []).some(({ need }) => need.covers.includes(supply))) stuck.push({ order: supply.workOrder.order, item: one.item.code });
-    const materials = (materialNeeds.get(supply.workOrder ?? supply.suggestion ?? supply) ?? []).map((material) => ({ served: servedOn(material.one, material.need), on: material.need.day }));
+  const asksFor = (supply: Supply) => materialNeeds.get(supply.workOrder ?? supply.suggestion ?? supply) ?? [];
+  const servedOn = (one: Planned, need: Need): When =>
+    latest([...need.covers.map(ready), ...(need.missing > 0n ? [{ day: null, waitsFor: [one.item.code] }] : [])], today);
+
+  const [index, low] = [new Map<Supply, number>(), new Map<Supply, number>()];
+  const open: Supply[] = [];
+  /** Looks at everything that a supply waits for first, and then at those together that wait for each other. */
+  const visit = (supply: Supply) => {
+    index.set(supply, index.size);
+    low.set(supply, index.get(supply)!);
+    open.push(supply);
+    for (const next of asksFor(supply).flatMap(({ need }) => need.covers)) {
+      if (!index.has(next)) visit(next);
+      if (!readyOn.has(next)) low.set(supply, Math.min(low.get(supply)!, low.get(next)!));
+    }
+    if (low.get(supply) !== index.get(supply)) return;
+    const ring = open.splice(open.indexOf(supply));
+    const own = ring.filter((one) => asksFor(one).some(({ need }) => need.covers.includes(one)));
+    if (ring.length > 1 || own.length > 0) waitForThemselves(ring, own);
+    else readyOn.set(supply, whenMade(supply));
+  };
+  const whenMade = (supply: Supply): When => {
+    const materials = asksFor(supply).map(({ one, need }) => ({ served: servedOn(one, need), on: need.day }));
     const { waitsFor, day } = latest(materials.map(({ served }) => served), today);
     const late = Math.max(0, ...materials.map(({ served, on }) => (served.day === null ? 0 : daysBetween(on, served.day))));
-    const when: When = day === null ? { day, waitsFor } : { day: addDays(supply.day, late), waitsFor };
-    readyOn.set(supply, when);
-    return when;
+    return day === null ? { day, waitsFor } : { day: addDays(supply.day, late), waitsFor };
+  };
+  /** They are never ready. `own`: those of them that take from themselves. */
+  const waitForThemselves = (ring: Supply[], own: Supply[]) => {
+    const codeOf = ({ workOrder, suggestion }: Supply) => workOrder?.product ?? suggestion!.item;
+    const first = ring.map(codeOf).sort(compare)[0];
+    const named = ring.filter((one) => own.includes(one) || (ring.length > 1 && codeOf(one) === first));
+    for (const one of named) stuck.push({ order: one.workOrder?.order ?? null, item: codeOf(one) });
+    for (const one of ring) readyOn.set(one, { day: null, waitsFor: named.map(codeOf) });
+    // What else they wait for.
+    const others = ring.flatMap(asksFor).map(({ one, need }) => servedOn(one, need));
+    const { waitsFor } = latest(others, today);
+    for (const one of ring) readyOn.set(one, { day: null, waitsFor });
+  };
+  const ready = (supply: Supply): When => {
+    if (!readyOn.has(supply)) visit(supply);
+    return readyOn.get(supply)!;
   };
   const noteMaterials = (of: object, one: Planned, need: Need) => materialNeeds.set(of, [...(materialNeeds.get(of) ?? []), { one, need }]);
 
@@ -472,10 +508,13 @@ export function createPlan(books: PlanBooks) {
     const rows = sum([...planned.values()].map(({ needs, supplies }) => BigInt(needs.length + supplies.length))) + sum([...bills.values()].map(({ lines }) => BigInt(lines.length)));
     if (rows > BigInt(MOST_ROWS)) refuse(262, `More than ${MOST_ROWS} needs, supplies and bill lines`);
 
+    let suggested = 0;
     for (const code of inOrder()) {
       const here = [...planned.values()].filter(({ item }) => item.code === code);
       for (const one of here) {
         match(one);
+        suggested += one.suggested.length;
+        if (suggested > MOST_SUGGESTIONS) refuse(262, `More than ${MOST_SUGGESTIONS} suggestions`);
         // Rule 254: a work order that is only for a minimum passes that mark down, if its materials are still to be planned.
         for (const { workOrder, covers } of one.supplies) {
           if (!workOrder || covers.length === 0 || covers.some(({ need }) => need.rank !== MINIMUM)) continue;
@@ -503,11 +542,11 @@ export function createPlan(books: PlanBooks) {
     for (const one of everything) {
       for (const supply of one.suggested) {
         const suggestion = supply.suggestion!;
-        const { day, waitsFor } = ready(one, supply);
+        const { day, waitsFor } = ready(supply);
         Object.assign(suggestion, { readyOn: day, waitsFor: waitsFor.slice(0, MOST_NAMED), lateBy: day === null ? null : suggestion.minimumOnly ? 0 : Math.max(0, daysBetween(suggestion.neededOn, day)) });
       }
     }
-    for (const one of everything) for (const supply of one.supplies) ready(one, supply);
+    for (const one of everything) for (const supply of one.supplies) ready(supply);
     const late = everything.flatMap((one) => one.needs.flatMap((need): LateLine[] => {
       if (!need.sale) return [];
       const { order, line, customer, item } = need.sale;
@@ -526,7 +565,7 @@ export function createPlan(books: PlanBooks) {
       late,
       cover: everything.map((one) => ({ item: one.item.code, place: one.place, cover: formatDecimal(coverOf(one)) })),
       couldNot,
-      stuck: stuck.sort((a, b) => compare(a.order, b.order)),
+      stuck: stuck.sort((a, b) => compare(a.item, b.item) || compare(a.order ?? '', b.order ?? '')),
       misses: couldNot.flatMap(({ item: of }) => [...new Set((bills.get(of)?.lines ?? []).map(({ item }) => item).filter(isPlanned))].sort(compare).map((item) => ({ item, of }))),
       places: Object.fromEntries([...new Set([...placed.values()].filter(isPlace))].sort(compare).map((place) => [place, [...placed].filter(([, of]) => of === place).map(([code]) => code).sort(compare)])),
       leftOut: [...placed].filter(([, place]) => place === null).map(([code]) => code).sort(compare),
