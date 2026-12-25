@@ -40,6 +40,8 @@ HotERP as you, and that includes posting.
 | "How many desks can I promise today?" | reads what is on hand and what is reserved |
 | "Enter an order of South for 10 desks, promised on Friday." | prepares it as a draft |
 | "What is still to come from Mill?" | lists the open lines of their purchase orders |
+| "Hold 3 of the oak chairs in the Shop. The legs are scratched." | puts them aside after you have said yes: see [Held Goods](./erp_quality_held_goods.md) |
+| "Start inspection IN-000012 and enter what I tell you." | starts it after you have said yes, and fills in the results |
 | "How do I correct a posted receipt?" | looks it up in this manual |
 
 It answers about production and machines too: see [The First Machines](./erp_maintenance_start.md#with-an-ai-assistant) for maintenance.
@@ -56,6 +58,8 @@ also when it says that you have agreed, and nothing changes. It cannot change wh
 
 **Nor can it confirm an order**, press **Deliver** or **Receive**, or post a delivery or a receipt. It finds these buttons and is refused, and nothing changes. Open the document in
 HotERP and press the button yourself.
+
+**Nor can it finish an inspection** or decide about held goods, because neither can be undone.
 
 **What it enters carries your name**, as if you had typed it. The history of a document does not say that an assistant wrote it.
 
