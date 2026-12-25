@@ -52,6 +52,21 @@ describe('EX-06-44 The role table, for meters', () => {
     expect(await room.shows('VAN')).toEqual({ value: 10_000, run: 10_000, on: T() });
   });
 
+  it('Employee: write what the system works out, in every way that takes several readings', async () => {
+    const made_up = { run: 900, carried_over: 893, new_meter: true, entry: 99, meter_unit: 'HUR', maintenance_job: 'nobody' };
+    const reading = (value: number) => ({ equipment: room.idOf('VAN'), read_on: T(), value, ...made_up });
+    allowed(await room.call('employee', 'POST', `/data/${READING}/createMany`, [reading(10), reading(20)]));
+    allowed(await room.call('employee', 'POST', '/batch', { operations: [{ object: READING, action: 'create', data: reading(30) }], atomic: true }));
+    const { maintenance_job: _, ...row } = reading(40); // an import refuses a job that it does not find
+    const csv = `${Object.keys(row).join(',')}\n${Object.values(row).join(',')}\n`;
+    expect(allowed(await room.call('employee', 'POST', `/data/${READING}/import`, { format: 'csv', csv }))).toMatchObject({ created: 1, errors: 0 });
+    const saved = await room.readings('VAN');
+    expect(saved.map(({ value }) => value)).toEqual([10, 20, 30, 40]);
+    for (const [index, one] of saved.entries())
+      expect(one).toMatchObject({ run: one.value, carried_over: 0, new_meter: false, entry: index + 1 });
+    for (const row of await room.rows(READING)) expect([row.meter_unit, row.maintenance_job ?? null]).toEqual(['KMT', null]);
+  });
+
   it('everybody reads what a meter showed, and enters it on the machine', async () => {
     for (const [index, role] of EVERYBODY.entries()) {
       allowed(await room.read('VAN', 10_000 + index, T(), role));

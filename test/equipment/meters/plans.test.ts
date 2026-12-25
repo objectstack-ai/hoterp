@@ -271,6 +271,22 @@ describe('Plans by run', () => {
     allowed(await room.call('maintenanceManager', 'DELETE', `/data/${MACHINE}/${saw2}`));
   });
 
+  it('is not copied to a machine of another organization, and nothing of it is told', async () => {
+    const engine = room.stack.kernel.getService<any>('objectql');
+    const theirs = { organization_id: 'another', code: 'THEIRS', name: 'Their Saw', responsible: room.people.Dana, active: true };
+    const { id } = await engine.insert(MACHINE, theirs, { context: { isSystem: true } });
+    room.know('THEIRS', id);
+    // One plan that would fit it, and one by run, which would only name it as left out.
+    allowed(await room.read('SAW', 830));
+    for (const plan of [await room.plans({ machine: 'LIFT', every: [1, 'months'], first_due_on: T() }), await room.plans({ machine: 'SAW', run: 250 })]) {
+      const answer = await room.copy(plan, ['VAN', 'THEIRS'], T(10));
+      expect(answer).toEqual(refused('DOCUMENT_NOT_FOUND'));
+      expect(JSON.stringify(answer)).not.toContain('Their Saw');
+    }
+    expect(await room.rows(PLAN)).toHaveLength(2);
+    await engine.delete(MACHINE, { where: { id }, context: { isSystem: true } });
+  });
+
   it('a machine that has readings is not deleted', async () => {
     allowed(await room.read('SAW', 830));
     expect(await room.call('maintenanceManager', 'DELETE', `/data/${MACHINE}/${room.idOf('SAW')}`)).toMatchObject({ ok: false, status: 409 });

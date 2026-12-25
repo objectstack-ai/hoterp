@@ -34,7 +34,7 @@ return ctx.api.transaction(async () => {
   const left = [];
   for (const id of chosen) {
     const machine = await takeMachine(id);
-    if (!machine) throw { code: 'DOCUMENT_NOT_FOUND' };
+    if (!machine || machine.organization_id !== original.organization_id) throw { code: 'DOCUMENT_NOT_FOUND' };
     const fits = original.every_run == null || (machine.meter_unit === original.meter_unit && machine.meter_run != null);
     if (!fits || (await Plans.findOne({ where: { equipment: id, name: original.name }, fields: ['id'] }))) {
       left.push(machineOf(machine));
