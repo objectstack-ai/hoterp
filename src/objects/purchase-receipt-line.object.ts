@@ -26,7 +26,7 @@ export const PurchaseReceiptLine = ObjectSchema.create({
       // `autofill: false`: only the unit comes from the order line, as the field declares it. The grid would copy the quantity too, and what has
       // come or gone out is typed.
     },
-    ...movedLine('erp_purchase_order_line', 'erp_purchase_receipt_line'),
+    ...movedLine('erp_purchase_order_line', 'erp_purchase_receipt_line', { field: 'supplier', from: 'purchase_receipt.supplier' }),
     hold: holdOfLine,
   },
   validations: lineValidations,

@@ -48,6 +48,7 @@ chosen another version. It works until the order is released for the first time.
 
 **For Sales Order Line** names the line of a sales order that you make the product for. What is reported comes into the stock and is reserved for that line at once, up to
 what the customer still waits for, and nobody else gets it. This works when the line asks for this product from the warehouse that the pieces go to, and the sales order is confirmed.
+To find the line, type a part of the number of the order, or of the code or the name of the item.
 
 **For Work Order Material** does the same for a part that you make for another work order: the table tops of one order are reserved for the desks of the other. Fill in one of the two, or
 leave both empty to make for the stock.
