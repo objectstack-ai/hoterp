@@ -4,6 +4,7 @@ export { CountPage } from './count.page.js';
 export { CountingSheet } from './counting-sheet.page.js';
 export { MovementPage } from './movement.page.js';
 export { MovementSlip } from './movement-slip.page.js';
+export { DepositRequest } from './deposit-request.page.js';
 export { DeliveryNote } from './delivery-note.page.js';
 export { PickingSlip } from './picking-slip.page.js';
 export { PurchaseOrderPrint } from './purchase-order-print.page.js';

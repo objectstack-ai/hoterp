@@ -22,9 +22,10 @@ export const KeepPurchaseOrderLineWithDraft = defineHook({
   label: 'A line changes only while its purchase order is a draft',
   object: 'erp_purchase_order_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
-  condition: orderLineWrittenByHand('ordered_quantity', 'delivered_quantity', 'returned_quantity', 'to_replace_quantity', 'open_quantity', 'billed_quantity', 'to_bill_quantity', 'supplier_code', 'reopened'),
+  condition: orderLineWrittenByHand('ordered_quantity', 'delivered_quantity', 'returned_quantity', 'to_replace_quantity', 'open_quantity', 'billed_quantity', 'to_bill_quantity', 'rate_found', 'supplier_code', 'reopened'),
   refusals: refusals(
-    'ORDER_JUST_CHANGED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'LINE_KEEPS_ITEM', 'LINE_IS_NAMED', 'REQUEST_NOT_OPEN', ...ORDERED_LINE_REFUSALS,
+    'ORDER_JUST_CHANGED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'LINE_KEEPS_ITEM', 'LINE_IS_NAMED', 'LINE_KEEPS_TAX_RATE', 'TAX_RATE_INACTIVE',
+    'REQUEST_NOT_OPEN', ...ORDERED_LINE_REFUSALS,
   ),
   runAs: 'system', // the status of the order is read-only for a person
   body: {

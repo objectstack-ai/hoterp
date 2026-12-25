@@ -29,7 +29,8 @@ Often you do not enter it yourself: HotERP writes the draft from [what was reque
    should come.
 5. Press **Create**. The draft gets its number.
 
-What a line costs is explained in [What Suppliers Ask](./erp_purchasing_prices.md).
+What a line costs is explained in [What Suppliers Ask](./erp_purchasing_prices.md). **Payment Terms** and the **Tax Rate** of each line are filled in when you save, and you can choose
+others: see [Tax, Payment Terms and Deposits](./erp_money_tax.md).
 
 **Currency.** A new order is in the currency of its supplier. When they have none, it is the currency of your company, which an administrator sets in **Setup** under **Currency & Units**.
 You can choose another one until the order has lines, and not afterwards, because its prices are in it. HotERP does not convert between currencies.
@@ -69,8 +70,10 @@ Press **Print Order** on a confirmed or closed order. The order opens as a page.
 - The paper says where to deliver: the name and address of every warehouse that its lines are for. This too is settled when the order is confirmed. If a warehouse got its address
   later, reopen the order and confirm it again.
 - **An order that was reopened** has no button until it is confirmed again. From then on its paper says which **Revision** it is, so that nobody works from the older one.
-- Prices are without tax, and the paper says so. It also says how many lines have no price yet: the total leaves them out. When somebody prints it who sees no prices in HotERP, it has
-  none.
+- Prices are without tax, and the paper says so. Each line shows its **Tax Rate**, and below the lines are **Total**, **Tax** and **Total with Tax**. An order that has had no tax worked out
+  yet shows only its total: see [Orders from Before](./erp_money_tax.md#orders-from-before). The paper also says how many lines have no price yet: the total leaves them out. When somebody prints it who
+  sees no prices in HotERP, it has none.
+- The **Payment Terms** are those of the order. If the order has none, the paper does not mention any.
 - A line with the quantity zero is not printed, and a paper holds up to 500 lines.
 
 The name of your company at the top is written once: see [Your Company on Printed Papers](./erp_setup_papers.md).
@@ -91,6 +94,7 @@ What a reopened order does not let you change:
 - **Item and warehouse of a line that was confirmed.** Lower its quantity and add a line for the other item.
 - **A quantity below what has already been received.**
 - **Deleting a line that a receipt names.** Set its quantity to what was received, or to zero. A line at zero stays on the order, and is left off the print. Any other line can be deleted.
+- **The tax rate of a line that is billed.** Credit the bill first.
 
 A line keeps what its unit held when it was first confirmed. If a box of screws holds 250 from now on and held 200 then, the line still means boxes of 200. To take the new box, save the
 line with another unit, change it back, and confirm.
@@ -108,8 +112,8 @@ be deleted.
 
 ## Copying
 
-**Copy** makes a new draft from any order, dated today: the same supplier, lines, prices and discounts. Lines at zero and the dates of the lines are left out. A line that had no price gets
-today's, if there is one. Look through the draft before you confirm it: the note comes along too.
+**Copy** makes a new draft from any order, dated today: the same supplier, payment terms, lines, prices, discounts and tax rates. Lines at zero and the dates of the lines are left out. A line that had no price gets
+today's, if there is one, and a tax rate that is inactive by now is replaced by that of a new line. Look through the draft before you confirm it: the note comes along too.
 
 ## On a Phone
 

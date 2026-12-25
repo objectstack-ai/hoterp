@@ -46,13 +46,13 @@ export const draftOnly = ({ object, number, refusal }: GuardedDocument) => `
 
 /**
  * When the hook of an order runs: not for what a line writes to its order, because every start costs a sandbox, 10 to 20 ms for each line of a save. A line
- * writes the total, the last line number or, to hold the order, `held_by_line` (`lineOfDraft`).
+ * writes the total, that with tax, the last line number or, to hold the order, `held_by_line` (`lineOfDraft`).
  *
- * ⛔ Only what a person cannot send tells the two apart. The three fields are read-only, and the platform takes them out of what a person writes before it
+ * ⛔ Only what a person cannot send tells the two apart. The four fields are read-only, and the platform takes them out of what a person writes before it
  * evaluates the condition. That nothing changes does not: a person saves a form as it was opened, and that write can land after somebody gave the order
  * another supplier and confirmed it.
  */
-export const orderWrittenByHand = P`previous == null || (record.total == previous.total && record.last_line_number == previous.last_line_number && record.held_by_line == previous.held_by_line)`;
+export const orderWrittenByHand = P`previous == null || (record.total == previous.total && record.total_with_tax == previous.total_with_tax && record.last_line_number == previous.last_line_number && record.held_by_line == previous.held_by_line)`;
 
 /**
  * For the hook of the lines, before insert, update and delete. A line stays on its document: on another order it would keep what was ordered,
