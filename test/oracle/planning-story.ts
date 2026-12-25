@@ -13,8 +13,8 @@ const ONE = 10n ** BigInt(PLACES);
 const MADE = ['CHAIR', 'DESK', 'FRAME', 'TOP'];
 const BOUGHT = ['BOARD', 'GLUE', 'LEG', 'SCREW'];
 
-/** What a company may have in its books. `circles`: a frame may be made from a desk. */
-export function randomBooks({ seed, today, circles = false }: { seed: number; today: Day; circles?: boolean }): PlanBooks {
+/** What a company may have in its books. `circles`: a frame may be made from a desk. `rework`: a work order may take its own product. */
+export function randomBooks({ seed, today, circles = false, rework = false }: { seed: number; today: Day; circles?: boolean; rework?: boolean }): PlanBooks {
   const { between, chance, pick } = dice(seed);
   const day = (from = -5, to = 40) => addDays(today, between(from, to));
   const maybeDay = () => (chance(0.75) ? day() : null);
@@ -66,6 +66,9 @@ export function randomBooks({ seed, today, circles = false }: { seed: number; to
       ...(named ? { request: { document: named.request, line: named.line } } : {}), ...(link ? { for: link } : {}),
     };
   });
+  // A material that something is bought for stays what it is.
+  const isBoughtFor = (order: string, line: number) => purchases.some((one) => one.for?.document === order && one.for.line === line);
+  if (rework) for (const work of workOrders) for (const material of work.materials) if (!isBoughtFor(work.order, material.line) && chance(0.2)) Object.assign(material, { item: work.product, quantity: quantity(work.product) });
   const planned = (): HowPlanned => pick<HowPlanned>(['with the main one', 'with the main one', 'by itself', 'not at all']);
   const shop = planned();
   return {

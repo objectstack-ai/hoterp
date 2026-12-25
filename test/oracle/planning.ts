@@ -100,9 +100,9 @@ export interface PlanMessage {
   item: string; place: string;
   /** What it brings by rule 255, and when, as its own date says it. */
   quantity: string; day: Day;
-  /** The day or the quantity that would do. Of *still a draft* the day on which it should have been ordered or started. */
+  /** The day or the quantity that would do: the day is the need's own, also when it has passed. Of *still a draft* the day on which it should have been ordered or started. */
   would: string | null;
-  /** What the two rest on as the documents have it: a past day counts as today, so it shows as another one every night. `null` for no day at all. */
+  /** The two as the documents have them. `null` for a day that is only counted from today, and so is another one every night. */
   restsOn: { day: Day | null; would: string | null };
 }
 export interface LateLine { order: string; line: number; customer: string; item: string; quantity: string; day: Day; /** The day on which it can be. */ possible: Day | null; waitsFor: string[] }
@@ -341,7 +341,11 @@ export function createPlan(books: PlanBooks) {
       const need = supply.for && needs.find(({ ref }) => ref && refOf(ref) === refOf(supply.for!));
       if (need) need.open -= give(need, supply, need.open);
     }
-    for (const need of needs) for (const supply of [stock, ...supplies]) need.open -= give(need, supply, need.open);
+    for (const need of needs) {
+      // Rework takes what its own order makes only when nothing else is there.
+      const isOwn = ({ workOrder }: Supply) => need.kind === WORK && workOrder?.order === need.ref!.document;
+      for (const supply of [stock, ...supplies.filter((one) => !isOwn(one)), ...supplies.filter(isOwn)]) need.open -= give(need, supply, need.open);
+    }
 
     for (const need of needs) need.missing = need.open;
     if (whyNot(item.code)) return;
@@ -439,19 +443,18 @@ export function createPlan(books: PlanBooks) {
     const days = item.days ?? 0;
     const first = covers.map(({ need }) => need).filter(({ rank }) => rank !== MINIMUM).sort(inTurn)[0] as Need | undefined;
     const asked = first?.day;
-    const message = (kind: PlanMessage['kind'], would: string | null, restsOn: string | null = would): PlanMessage =>
-      ({ restsOn: { day: moves ? null : says, would: restsOn }, kind, ...supply.document!, item: item.code, place, quantity: formatDecimal(quantity), day: says, would });
+    const message = (kind: PlanMessage['kind'], would: string | null, isCounted = false): PlanMessage =>
+      ({ restsOn: { day: moves ? null : says, would: isCounted ? null : would }, kind, ...supply.document!, item: item.code, place, quantity: formatDecimal(quantity), day: says, would });
     const found: PlanMessage[] = [];
-    if (asked !== undefined && asked < day) found.push(message('needed earlier', asked, first!.says));
-    else if (asked !== undefined && books.tooEarly !== null && asked > addDays(day, books.tooEarly) && covers.every(({ need }) => need.rank !== MINIMUM)) found.push(message('too early', asked, first!.says));
+    if (asked !== undefined && asked < day) found.push(message('needed earlier', first!.says ?? today, first!.says === null));
+    else if (asked !== undefined && books.tooEarly !== null && asked > addDays(day, books.tooEarly) && covers.every(({ need }) => need.rank !== MINIMUM)) found.push(message('too early', asked));
     if (quantity > 0n) {
       const enough = covers.length === 0 ? 0n : raised(item, sum(covers.map((cover) => cover.quantity)));
       if (enough === 0n) found.push(message('not needed', null));
       else if ((quantity - enough) * HUNDRED > quantity * amount(books.lessNeeded)) found.push(message('less needed', formatDecimal(enough)));
     }
-    const isLater = asked !== undefined && asked > day;
-    const orderBy = addDays(isLater ? asked : day, -days);
-    if ((draft || request) && orderBy < today) found.push(message('still a draft', orderBy, isLater ? first!.says : says));
+    const orderBy = addDays(asked !== undefined && asked > day ? asked : says, -days);
+    if ((draft || request) && orderBy < today) found.push(message('still a draft', orderBy));
     return found;
   };
 

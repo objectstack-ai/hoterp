@@ -1,7 +1,7 @@
 /** The worked examples of docs/stages/05/examples.md about planning, on the model. Items, bills and the usual stock are those of `planning-bench.ts`. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { bought, countOf, holds, issue, model, onDay, OK, refusedBy, reserved, sold, start, T, using } from './bench';
-import { did, issueFor, ok, plan, toMake } from './making-bench';
+import { did, issueFor, ok, plan, toMake, without as rework } from './making-bench';
 import type { Model } from './model';
 import { workOut } from './planning';
 import { allowedOutcomes } from './orders';
@@ -724,5 +724,19 @@ describe('more on planning', () => {
     run();
     expect(suggested('PIN')).toEqual([['PIN', 50, 5, 0]]);
     expect(model.planning.suggestions().filter(({ item }) => item === 'PIN')).toMatchObject([{ minimumOnly: false, for: ['minimum', 'N1/1'] }]);
+  });
+
+  it('EX-05-94 rework that waits for a purchase order', () => {
+    const look = (needed: number) => {
+      beginPlanning();
+      rework('W', 'PIN', 10, [{ item: 'PIN', quantity: 1, how: 'by hand' }], { start: T(2), due: T(4) });
+      brings('P', 10, 6);
+      needs([10, needed]);
+      run();
+      return [suggested('PIN'), messages(), late(), model.planning.plan()!.stuck];
+    };
+    expect(look(10)).toEqual([[], [['needed earlier', 'P', 2]], [], []]);
+    // Ready on T+8: somebody who needs them the day before gets them then.
+    expect(look(7)).toEqual([[], [['needed earlier', 'P', 2]], [['N1', 10, 7, 8]], []]);
   });
 });

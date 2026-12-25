@@ -296,6 +296,22 @@ describe('rules 259 to 261: dates and messages', () => {
     expect(shown()).toEqual([['needed earlier', T(9), T(1)]]);
   });
 
+  it('261 the day that a message names is the own one, also when it has passed', () => {
+    const named = (rest: Partial<PlanBooks>, item: Partial<PlanItem> = {}) => workOut(books(rest, item)).messages.map(({ kind, would, restsOn }) => [kind, would, restsOn.would]);
+    const purchases = [purchase(4, 10)];
+    expect(named({ purchases, sales: [sale(4, -2)] })).toEqual([['needed earlier', T(-2), T(-2)]]);
+    expect(named({ purchases, sales: [sale(4, 0, 1, { promised: null })] })).toEqual([['needed earlier', T(), null]]);
+    // A draft: 5 days before its own day, or before the first need if that is later. A need that has passed counts as today, as the draft does.
+    const drafts = (day: number) => [purchase(4, day, 1, { confirmed: false })];
+    const ordered = (day: number) => [['still a draft', T(day), T(day)]];
+    expect(named({ purchases: drafts(3), sales: [sale(4, 3)] })).toEqual(ordered(-2));
+    expect(named({ purchases: drafts(-3), sales: [sale(4, 4)] })).toEqual(ordered(-1));
+    for (const needed of [0, -1, -4]) expect(named({ purchases: drafts(-3), sales: [sale(4, needed)] })).toEqual(ordered(-8));
+    // What is there the same day is late from the day after.
+    const atOnce = (day: number) => named({ purchases: drafts(day), sales: [sale(4, day)] }, { days: 0 });
+    expect([atOnce(0), atOnce(-3)]).toEqual([[], ordered(-3)]);
+  });
+
   it('261 what the day of a message rests on', () => {
     const work = (rest: object) => ({ order: 'W', number: 1, product: 'PIN', to: 'MAIN', quantity: 4, live: true, entered: T(-9), materials: [], ...rest });
     const on = (rest: Partial<PlanBooks>) => workOut(books(rest)).messages[0].restsOn.day;
@@ -362,6 +378,24 @@ describe('rules 259 to 261: dates and messages', () => {
     expect(waits.late).toMatchObject([{ order: 'S1', possible: null, waitsFor: ['DESK'] }]);
     const there = workOut(making({ sales: [desks(5, 10)], stock: [{ item: 'DESK', warehouse: 'MAIN', quantity: 5 }] }, 'DESK'));
     expect([there.stuck, there.late]).toEqual([[], []]);
+  });
+
+  it('257 rework takes from its own order last, but before anything new is suggested', () => {
+    const rework = (rest: Partial<PlanBooks>) => workOut(making({ purchases: [], sales: [desks(5, 60)], ...rest }, 'DESK'));
+    const own = { stuck: [{ order: 'W', item: 'DESK' }] };
+    const bringing = (day: number, rest = {}) => [purchase(5, day, 1, { item: 'DESK', ...rest })];
+    // Later than its own, and a draft.
+    expect(rework({ purchases: bringing(30, { confirmed: false }) })).toMatchObject({ stuck: [], suggestions: [] });
+    expect(rework({ requests: [asked(5, 30, 1, { item: 'DESK' })] })).toMatchObject({ stuck: [], suggestions: [] });
+    // Of 5 that it needs it takes 2 from itself.
+    expect(rework({ purchases: bringing(30, { quantity: 3 }), sales: [desks(3, 60)] })).toMatchObject({ ...own, suggestions: [] });
+    // Another order's product is something else, and so is what is made for a customer whose order has the same number.
+    const [first] = making({}, 'DESK').workOrders;
+    const other = { ...first, order: 'V', number: 2, start: T(20), due: T(22), materials: [] };
+    expect(rework({ workOrders: [first, other] })).toMatchObject({ stuck: [], suggestions: [] });
+    expect(about(making({ purchases: bringing(30), workOrders: [{ ...first, materials: [] }], sales: [{ ...desks(5, 10), order: 'W' }] }))).toEqual([['not needed', 'P1', null]]);
+    // Nothing else is there: no new one is suggested for it.
+    expect(rework({ sales: [] })).toMatchObject({ ...own, suggestions: [] });
   });
 
   it('259 at most five are named that something waits for', () => {
