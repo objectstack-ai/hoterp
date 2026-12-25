@@ -1,9 +1,10 @@
 /** Random bills, work orders, issues, returns and reports: the part of `story.ts` that stage 4 adds. */
 import { SCRAP_REASONS, type How } from './making';
-import type { Answer, Bill, Day, Item, Material, MaterialIssue, Model, Operation, Report, WorkCenter, WorkOrder } from './model';
+import type { Answer, Bill, Day, Item, Material, MaterialIssue, Model, Operation, ReorderLevel, Report, WorkCenter, WorkOrder } from './model';
 import type { PermissionSet } from './roles';
 import type { ForRef } from './stock';
-import type { Tools } from './trade-story';
+import type { RequestStep } from './request-story';
+import type { Tools, TradeStep } from './trade-story';
 
 export type MakingWho = 'production' | 'shop floor' | 'fetches materials' | 'clerk' | 'manager';
 export type MakingStep =
@@ -18,6 +19,14 @@ export type MakingStep =
   /** Part 4B: *Reserve* and *Free Materials*, of the whole order or of ticked lines. */
   | { do: 'reserve for work order'; order: string; by: MakingWho }
   | { do: 'free materials'; order: string; lines?: number[]; by: MakingWho }
+  /** Rule 128. A level is saved so that something that is made can run low. The draft work orders are known as `as-1`, `as-2` and so on. */
+  | { do: 'save level'; level: ReorderLevel; by: MakingWho }
+  | { do: 'make low'; levels: { item: string; warehouse: string }[]; as: string; by: MakingWho }
+  /** On a sales order or a work order. */
+  | { do: 'make missing'; order: string; as: string; by: MakingWho }
+  /** *Request What Is Missing* on a work order: the draft request `as`, or none. The person of `PLANNER` writes it. */
+  | { do: 'request materials'; order: string; as: string; by: MakingWho }
+  | { do: 'submit materials request' | 'withdraw materials request' | 'delete materials request'; request: string; by: MakingWho }
   | { do: 'change work dates'; order: string; start?: Day | null; due?: Day | null; by: MakingWho }
   /** The buttons *Issue* and *Return*. The drafts are known as `as-1`, `as-2` and so on, that of *Return* as `as`. */
   | { do: 'issue materials' | 'return materials'; order: string; as: string; by: MakingWho }
@@ -66,8 +75,13 @@ export const workshop = (): Workshop => ({
   ],
 });
 
-export function playMaking({ making }: Model, step: MakingStep): Answer {
+/** The person that requests of `request materials` belong to. */
+export const PLANNER = 'planner';
+
+export function playMaking(model: Model, step: MakingStep): Answer {
+  const { making } = model;
   const by: PermissionSet[] = [step.by];
+  const person = { by, who: PLANNER };
   switch (step.do) {
     case 'save bill': return making.saveBill(step.bill, by);
     case 'activate': return making.activate(step.bill, by);
@@ -82,6 +96,13 @@ export function playMaking({ making }: Model, step: MakingStep): Answer {
     case 'copy work order': return making.copy(step.order, step.as, by);
     case 'reserve for work order': return making.reserve(step.order, by);
     case 'free materials': return making.freeMaterials(step.order, { lines: step.lines, by });
+    case 'save level': return model.saveLevel(step.level, by);
+    case 'make low': return making.makeLow(step.levels, step.as, by);
+    case 'make missing': return making.makeMissing(step.order, step.as, by);
+    case 'request materials': return model.requestMissing(step.order, step.as, person);
+    case 'submit materials request': return model.submit(step.request, person);
+    case 'withdraw materials request': return model.withdraw(step.request, person);
+    case 'delete materials request': return model.deleteRequest(step.request, person);
     case 'change work dates': return making.changeDates(step.order, { start: step.start, due: step.due }, by);
     case 'issue materials': return making.proposeIssue(step.order, step.as, by);
     case 'return materials': return making.proposeReturn(step.order, step.as, by);
@@ -105,14 +126,16 @@ export type MakingKind = (typeof MAKING_KINDS)[number];
 
 type Lent = Pick<Tools, 'model' | 'between' | 'chance' | 'pick' | 'slip' | 'on' | 'newId' | 'today' | 'someDate' | 'addDays' | 'items' | 'warehouses' | 'decimal' | 'inSteps' | 'room'>;
 export interface MakingTools extends Lent {
-  tell: (step: MakingStep | { do: 'switch item'; item: string; active: boolean } | { do: 'share out' }) => Answer;
+  tell: (step: MakingStep | { do: 'switch item'; item: string; active: boolean } | Extract<TradeStep, { do: 'share out' | 'order low' }> | Extract<RequestStep, { do: 'request low' }>) => Answer;
   /** Part 4B: materials are reserved, and orders are made for sales order lines and for materials. */
   reserves: boolean;
+  /** Rules 127 and 128: what is missing is made and requested, where there are orders and requests to look at. */
+  makes?: { levels: { item: string; warehouse: string }[]; orders: boolean; requests: boolean };
   does: (kind: MakingKind) => boolean;
 }
 
 export function makingTellers(tools: MakingTools): [weight: number, teller: () => void][] {
-  const { model, tell, between, chance, pick, slip, on, does, reserves, newId, today, someDate, addDays, items, warehouses, decimal, inSteps, room } = tools;
+  const { model, tell, between, chance, pick, slip, on, does, reserves, makes, newId, today, someDate, addDays, items, warehouses, decimal, inSteps, room } = tools;
   const { making } = model;
   type Shown = ReturnType<typeof making.order>;
   type ShownMaterial = Shown['materials'][number];
@@ -357,6 +380,64 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
     tell({ do: 'free materials', order: id, ...(ticked.length > 0 && chance(0.6) ? { lines: ticked } : {}), by });
   };
 
+  // ---- What is missing ----
+
+  /** Mostly released soon; `tellDraftOrder` goes on with the others. */
+  const goOnWith = (answer: Answer) => {
+    for (const id of answer.ok ? answer.made ?? [] : []) if (chance(0.4)) tell({ do: 'release work order', order: id, by: planner() });
+  };
+  const tellMakeLow = () => {
+    const ofProducts = model.levels().filter(({ item }) => madeItems.some(({ code }) => code === item));
+    if (ofProducts.length < 5 && chance(0.6)) {
+      const { code: item } = pick(products());
+      const minimum = between(1, 20);
+      const level = { item, warehouse: pick(warehouses), minimum: String(minimum), target: String(minimum + between(0, 30)) };
+      tell({ do: 'save level', level, by: slip(0.05) ? 'production' : 'manager' });
+      return;
+    }
+    const all = [...ofProducts, ...ofProducts, ...makes!.levels.filter(({ item }) => itemOf(item))].map(({ item, warehouse }) => ({ item, warehouse }));
+    const wanted = [pick(all), pick(all), pick(all)];
+    const ticked = all.filter((one, index) => wanted.some(({ item, warehouse }) => one.item === item && one.warehouse === warehouse) && all.findIndex(({ item, warehouse }) => one.item === item && one.warehouse === warehouse) === index)
+      .sort((a, b) => (a.item + a.warehouse < b.item + b.warehouse ? -1 : 1));
+    // Now and then one button after the other, while the drafts still ask for it.
+    for (let again = true; again; again = chance(0.4)) pressOnLevels(ticked);
+  };
+  const pressOnLevels = (ticked: { item: string; warehouse: string }[]) => {
+    const way = between(1, 10);
+    if (way <= 3 && makes!.orders) tell({ do: 'order low', levels: ticked, as: newId('P'), supplier: 'SU1', by: 'purchasing' });
+    else if (way <= 5 && makes!.requests) tell({ do: 'request low', levels: ticked, as: newId('R'), by: 'clerk' });
+    else goOnWith(tell({ do: 'make low', levels: ticked, as: newId('W'), by: slip(0.05) ? 'manager' : 'production' }));
+  };
+  const tellMakeMissing = () => {
+    const lacks = (lines: { item: string; reserved: string }[], wanted: (index: number) => string) =>
+      lines.some(({ item, reserved }, index) => making.bills().some((id) => making.bill(id).item === item) && Number(wanted(index)) > Number(reserved));
+    const sales = model.orders().map((id) => model.order(id)).filter(({ kind, status, lines }) => (
+      kind === 'sales' && ((status === 'confirmed' && lacks(lines, (index) => lines[index].open)) || slip(0.05))
+    ));
+    const work = orders().filter(({ status, revision, materials }) => (
+      (revision > 0 && ['released', 'draft'].includes(status) && lacks(materials, (index) => materials[index].stillNeeded)) || slip(0.02)
+    ));
+    const known = [...sales, ...work];
+    if (known.length === 0) return;
+    const { id } = pick(sales.length > 0 && work.length > 0 ? (chance(0.5) ? sales : work) : known);
+    goOnWith(tell({ do: 'make missing', order: id, as: newId('W'), by: planner() }));
+  };
+  /** Production asks Purchasing for what its orders lack, and goes on with its own requests. */
+  const tellRequestMaterials = () => {
+    const own = model.requests().map((id) => model.request(id)).filter(({ writer, status }) => writer === PLANNER && (status === 'draft' || status === 'submitted'));
+    if (own.length > 0 && chance(0.4)) {
+      const { id, status } = pick(own);
+      const way = status === 'submitted' ? 'withdraw' : chance(0.35) ? 'delete' : 'submit';
+      if (way !== 'withdraw' || chance(0.3)) return void tell({ do: `${way} materials request`, request: id, by: 'production' });
+    }
+    const lacking = orders().filter(({ status, materials }) => (
+      (status === 'released' && materials.some(({ stillNeeded, reserved }) => Number(stillNeeded) > Number(reserved))) || slip(0.02)
+    ));
+    if (lacking.length === 0) return;
+    const answer = tell({ do: 'request materials', order: pick(lacking).id, as: newId('R'), by: planner() });
+    for (const id of answer.ok ? answer.made ?? [] : []) if (chance(0.6)) tell({ do: 'submit materials request', request: id, by: 'production' });
+  };
+
   // ---- Issues and returns ----
 
   const postIssue = (id: string) => {
@@ -533,6 +614,7 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
     [3, tellCopyOrDates],
     [1, tellSwitch],
     ...(reserves ? [[6, tellReserving]] satisfies [number, () => void][] : []),
+    ...(makes ? [[6, tellMakeLow], [8, tellMakeMissing], ...(makes.requests ? [[6, tellRequestMaterials]] satisfies [number, () => void][] : [])] satisfies [number, () => void][] : []),
     ...(does('bills') ? [[3, tellBill]] satisfies [number, () => void][] : []),
     ...(does('changed orders') ? [[7, tellChange]] satisfies [number, () => void][] : []),
     ...(does('issues') ? [[9, tellIssue], [7, tellIssueByHand]] satisfies [number, () => void][] : []),

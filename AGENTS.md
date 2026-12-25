@@ -117,6 +117,9 @@ pnpm test:browser    # walks through screens, on the running app and PostgreSQL;
    its commit gets the tag and the page under Releases by itself (`.github/workflows/release.yml`). A version for customers to work with
    is built on an official version of the platform. A **preview** (`0.3.0-preview.1`) may be built on the platform's `next` and may hold
    what is merged and not yet accepted: every check is green on it, and its page says both and names what is not accepted.
+   The title of a release PR starts with `chore: release `, and so does its first commit: GitHub names a squashed commit after the only
+   commit of its own that a PR has. By that `ci.yml` knows the commit, and gives it a run of its own: of other merges, only the newest
+   is sure to get one.
 
 ⛔ The session that writes the examples does not write the code. ⛔ A card that implements a rule does not change an example: that is
 its own PR, with the reason. An example is never removed or renumbered, only marked withdrawn. CI holds both

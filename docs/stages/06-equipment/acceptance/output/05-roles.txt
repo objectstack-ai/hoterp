@@ -1,0 +1,289 @@
+roles columns of a job, exported by Dana: Created At,Created By,Last Modified At,Last Modified By,Number,Status,Kind,Machine,What Is Wrong or to Be Done,Details,Picture,Plan,Reported By,Reported,Found By,Due On,Overdue,Overdue Since,Planned For,Assigned To,Waiting For,Outside Firm,Started,Work Done,Hours Worked,Done On,Certificate Required,Certificate,Cost of Outside Work,Cancelled On,Why It Was Cancelled,Cancelled When Due,Machine Stands Still
+roles 
+equipment
+roles     evan    read yes, create no, edit no, delete no
+roles     priya   read yes, create no, edit no, delete no
+roles     dana    read yes, create yes, edit yes, delete yes
+roles     marcus  read yes, create no, edit no, delete no
+roles     martin  read yes, create no, edit no, delete no
+roles     adam    read yes, create yes, edit yes, delete yes
+roles     olive   read yes, create yes, edit yes, delete yes
+roles 
+group
+roles     evan    read yes, create no, edit no, delete no
+roles     priya   read yes, create no, edit no, delete no
+roles     dana    read yes, create yes, edit yes, delete yes
+roles     marcus  read yes, create no, edit no, delete no
+roles     martin  read yes, create no, edit no, delete no
+roles     adam    read yes, create yes, edit yes, delete yes
+roles     olive   read yes, create yes, edit yes, delete yes
+roles 
+plan
+roles     evan    read yes, create no, edit no, delete no
+roles     priya   read yes, create no, edit no, delete no
+roles     dana    read yes, create yes, edit yes, delete yes
+roles     marcus  read yes, create no, edit no, delete no
+roles     martin  read yes, create no, edit no, delete no
+roles     adam    read yes, create yes, edit yes, delete yes
+roles     olive   read yes, create yes, edit yes, delete yes
+roles 
+steps of a plan
+roles     evan    read yes, create no, edit no, delete no
+roles     priya   read yes, create no, edit no, delete no
+roles     dana    read yes, create yes, edit yes, delete yes
+roles     marcus  read yes, create no, edit no, delete no
+roles     martin  read yes, create no, edit no, delete no
+roles     adam    read yes, create yes, edit yes, delete yes
+roles     olive   read yes, create yes, edit yes, delete yes
+roles 
+parts of a plan
+roles     evan    read yes, create no, edit no, delete no
+roles     priya   read yes, create no, edit no, delete no
+roles     dana    read yes, create yes, edit yes, delete yes
+roles     marcus  read yes, create no, edit no, delete no
+roles     martin  read yes, create no, edit no, delete no
+roles     adam    read yes, create yes, edit yes, delete yes
+roles     olive   read yes, create yes, edit yes, delete yes
+roles 
+Report a Fault
+roles     evan    yes
+roles     priya   yes
+roles     dana    yes
+roles     marcus  yes
+roles     martin  yes
+roles     adam    yes
+roles     olive   yes
+roles 
+jobs
+roles     evan    read yes, create no, edit no, delete no
+roles     priya   read yes, create yes, edit yes, delete no
+roles     dana    read yes, create yes, edit yes, delete no
+roles     marcus  read yes, create no, edit no, delete no
+roles     martin  read yes, create no, edit no, delete no
+roles     adam    read yes, create yes, edit yes, delete no
+roles     olive   read yes, create yes, edit yes, delete yes
+roles 
+steps and parts of a job
+roles     evan    read yes/yes, create no/no, edit no/no, delete no/no
+roles     priya   read yes/yes, create yes/yes, edit yes/yes, delete yes/yes
+roles     dana    read yes/yes, create yes/yes, edit yes/yes, delete yes/yes
+roles     marcus  read yes/yes, create no/no, edit no/no, delete no/no
+roles     martin  read yes/yes, create no/no, edit no/no, delete no/no
+roles     adam    read yes/yes, create yes/yes, edit yes/yes, delete yes/yes
+roles     olive   read yes/yes, create yes/yes, edit yes/yes, delete yes/yes
+roles 
+Start, Ask for Parts
+roles     evan    no, no
+roles     priya   yes, yes
+roles     dana    yes, yes
+roles     marcus  no, no
+roles     martin  no, no
+roles     adam    yes, yes
+roles     olive   no, no
+roles 
+Cancel without a plan
+roles     evan    no
+roles     priya   yes
+roles     dana    yes
+roles     marcus  no
+roles     martin  no
+roles     adam    yes
+roles     olive   no
+roles 
+Cancel with a plan
+roles     evan    no
+roles     priya   no
+roles     dana    yes
+roles     marcus  no
+roles     martin  no
+roles     adam    yes
+roles     olive   no
+roles 
+Finish
+roles     evan    no
+roles     priya   yes
+roles     dana    yes
+roles     marcus  no
+roles     martin  no
+roles     adam    yes
+roles     olive   no
+roles 
+Reopen
+roles     evan    no
+roles     priya   no
+roles     dana    yes
+roles     marcus  no
+roles     martin  no
+roles     adam    yes
+roles     olive   no
+roles 
+Make Job Now
+roles     evan    no
+roles     priya   yes
+roles     dana    yes
+roles     marcus  no
+roles     martin  no
+roles     adam    yes
+roles     olive   no
+roles 
+Enter Cost
+roles     evan    no
+roles     priya   no
+roles     dana    yes
+roles     marcus  no
+roles     martin  no
+roles     adam    yes
+roles     olive   no
+roles 
+sees the cost
+roles     evan    no
+roles     priya   no
+roles     dana    yes
+roles     marcus  no
+roles     martin  no
+roles     adam    yes
+roles     olive   no
+roles 
+Stands Still, Runs Again
+roles     evan    no, no
+roles     priya   yes, yes
+roles     dana    yes, yes
+roles     marcus  no, no
+roles     martin  no, no
+roles     adam    yes, yes
+roles     olive   no, no
+roles 
+standstills
+roles     evan    read yes, enter no, correct no, delete no
+roles     priya   read yes, enter no, correct no, delete no
+roles     dana    read yes, enter yes, correct yes, delete yes
+roles     marcus  read yes, enter no, correct no, delete no
+roles     martin  read yes, enter no, correct no, delete no
+roles     adam    read yes, enter yes, correct yes, delete yes
+roles     olive   read yes, enter yes, correct yes, delete yes
+roles 
+suppliers, read
+roles     evan    no
+roles     priya   yes
+roles     dana    yes
+roles     marcus  yes
+roles     martin  yes
+roles     adam    yes
+roles     olive   yes
+roles 
+movements, read; unit cost
+roles     evan    no/no; no
+roles     priya   yes/yes; no
+roles     dana    yes/yes; no
+roles     marcus  yes/yes; no
+roles     martin  yes/yes; yes
+roles     adam    yes/yes; yes
+roles     olive   yes/yes; no
+roles 
+posts the draft of parts
+roles     evan    no
+roles     priya   no
+roles     dana    no
+roles     marcus  yes
+roles     martin  yes
+roles     adam    yes
+roles     olive   no
+roles 
+enters a movement
+roles     evan    no
+roles     priya   no
+roles     dana    no
+roles     marcus  yes
+roles     martin  yes
+roles     adam    yes
+roles     olive   yes
+roles 
+export
+roles     evan    eq no, gr no, pl no, ps no, pp no, j no, js no, jp no, st no
+roles     priya   eq no, gr no, pl no, ps no, pp no, j no, js no, jp no, st no
+roles     dana    eq yes, gr yes, pl yes, ps yes, pp yes, j yes, js yes, jp yes, st yes
+roles     marcus  eq no, gr no, pl no, ps no, pp no, j no, js no, jp no, st no
+roles     martin  eq no, gr no, pl no, ps no, pp no, j no, js no, jp no, st no
+roles     adam    eq yes, gr yes, pl yes, ps yes, pp yes, j yes, js yes, jp yes, st yes
+roles     olive   eq no, gr no, pl no, ps no, pp no, j no, js no, jp no, st no
+roles 
+fields nobody sets
+roles     evan    status stays (refused); overdue stays (refused); plan stays (refused); due_on stays (refused); equipment stays (refused); next_due_on stays (refused); last_done_on stays (refused); standing_still_since stays (refused); hours of a standstill 2
+roles     priya   status stays; overdue stays; plan stays; due_on stays; equipment stays; next_due_on stays (refused); last_done_on stays (refused); standing_still_since stays (refused); hours of a standstill 2
+roles     dana    status stays; overdue stays; plan stays; due_on stays; equipment stays; next_due_on stays; last_done_on stays; standing_still_since stays; hours of a standstill 2
+roles     marcus  status stays (refused); overdue stays (refused); plan stays (refused); due_on stays (refused); equipment stays (refused); next_due_on stays (refused); last_done_on stays (refused); standing_still_since stays (refused); hours of a standstill 2
+roles     martin  status stays (refused); overdue stays (refused); plan stays (refused); due_on stays (refused); equipment stays (refused); next_due_on stays (refused); last_done_on stays (refused); standing_still_since stays (refused); hours of a standstill 2
+roles     adam    status stays; overdue stays; plan stays; due_on stays; equipment stays; next_due_on stays; last_done_on stays; standing_still_since stays; hours of a standstill 2
+roles     olive   status stays; overdue stays; plan stays; due_on stays; equipment stays; next_due_on stays; last_done_on stays; standing_still_since stays; hours of a standstill 2
+roles 
+writes or reads a notice row
+roles     evan    no, reads false
+roles     priya   no, reads false
+roles     dana    no, reads false
+roles     marcus  no, reads false
+roles     martin  no, reads false
+roles     adam    no, reads false
+roles     olive   no, reads false
+EX-06-44 ok   Evan reports with a picture: done
+EX-06-44 ok   opens the job: done
+EX-06-44 ok   starts it: refused, "Action 'erp_start_maintenance' on 'erp_maintenance_job' requires capability [erp_work_on_maintenance] — caller is missing [erp_work_on_maintenance]"
+EX-06-44 ok   creates a job: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+EX-06-44 ok   a picture that Ella uploaded: refused, "The picture could not be found, or somebody else uploaded it. Upload it again."
+EX-06-44 ok   a picture that does not exist: refused, "The picture could not be found, or somebody else uploaded it. Upload it again."
+EX-06-44 Evan lists stock movements: You do not have permission to perform this action. Contact your administrator if you need access.
+EX-06-44 ok   Priya starts a job of Theo: done
+EX-06-44 ok   and finishes it: done
+EX-06-44 ok   Priya cancels a job with a plan: refused, "MJ-000116 belongs to the plan Service 4WTRX, so only a maintenance manager cancels it."
+EX-06-44 ok   changes a plan: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+EX-06-44 ok   a job that names a plan is saved without: null
+EX-06-44 ok   Priya enters the cost: refused, "Action 'erp_enter_maintenance_cost' on 'erp_maintenance_job' has no declaration — add `defineAction({ name: 'erp_enter_maintenance_cost', … })`, or register the handler under a declared action's `target`. Undeclared handlers cannot be permission-gated (ADR-0110 D3); startup logs every one of them under [action-governance]."
+EX-06-44 ok   Dana deletes a job: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+EX-06-44 ok   Marcus finishes the job: refused, "Action 'erp_finish_maintenance' on 'erp_maintenance_job' requires capability [erp_work_on_maintenance] — caller is missing [erp_work_on_maintenance]"
+EX-06-44 ok   Dana posts a draft of parts: refused, "Action 'erp_post_movement' on 'erp_stock_movement' requires capability [erp_post_movement] — caller is missing [erp_post_movement]"
+EX-06-44 ok   Marcus posts it: done
+total {"good":16,"bad":0}
+
+The owner presses Delete on an open job
+[
+  'Close',
+  'Comments',
+  'Help & Documentation',
+  'Copy record ID',
+  'Add to favorites',
+  'Print Job Sheet',
+  'Edit',
+  'More actions',
+  'Details',
+  'Parts Taken and Brought Back',
+  'Standstills',
+  'Repairs It Found',
+  'Activity\n4',
+  'Job'
+]
+Refresh | Share | Delete
+Delete Maintenance Job "MJ-000005"? | Are you sure you want to delete this record? This also deletes their related records in: Job Part, Job Step, Maintenance Notice. | Cancel | Delete
+Maintenance Job "MJ-000005" moved to the recycle bin Undo
+
+priya.nair tools list_objects,describe_object,validate_expression,query_records,aggregate_records,get_record,create_record,update_record,delete_record,delete_records,read_file,create_upload_link,list_actions,run_action,resume_run,list_datasets,query_dataset,search_package_docs,read_package_doc,get_current_user
+[
+  'erp_report_maintenance_fault',
+  'erp_start_maintenance',
+  'erp_maintenance_job',
+  'erp_finish_maintenance'
+]
+{"result":{"content":[{"type":"text","text":"{\n  \"error\": {\n    \"code\": \"ACTION_CONFIRMATION_REQUIRED\",\n    \"message\": \"Action 'erp_report_maintenance_fault' on 'erp_equipment' declares ai.requiresConfirmation: true, so a person confirms it — nothing was run. This server has no pending-confirmation service to ask them through, and a confirmation sent on the request does not count. A person performs it in the app: do not make the same change with another tool.\",\n    \"status\": 42
+evan.park tools list_objects,describe_object,validate_expression,query_records,aggregate_records,get_record,create_record,update_record,delete_record,delete_records,read_file,create_upload_link,list_actions,run_action,resume_run,list_datasets,query_dataset,search_package_docs,read_package_doc,get_current_user
+[ 'erp_report_maintenance_fault' ]
+
+priya.nair opens HotERP on dashboard/erp_maintenance_home
+  menu: Home · On Hand · Movements · Running Low · Batches Expiring Soon · Overview · My Maintenance Jobs · All Maintenance Jobs · Calendar · Coming Up · Equipment · Plans · Standstills · Equipment Groups · Standstills by Month · Work Done by Machine · Parts Taken · Parts Brought Back · Parts Taken by Job · Parts Brought Back by Job · Items · Item Groups · Warehouses · Batches · Reorder Levels · Suppliers · Task · Note · User Manual
+   Equipment Overview | Machines that stand still, and the repairs and the maintenance that wait. | Refresh All | Machines Standing Still | 0 | Open Repairs | 2 | Jobs | Overdue Maintenance | 2 | Jobs
+dana.whitfield opens HotERP on dashboard/erp_maintenance_home
+  menu: Home · On Hand · Movements · Running Low · Batches Expiring Soon · Overview · My Maintenance Jobs · All Maintenance Jobs · Calendar · Coming Up · Equipment · Plans · Standstills · Equipment Groups · Standstills by Month · Work Done by Machine · Cost of Outside Work · Parts Taken · Parts Brought Back · Parts Taken by Job · Parts Brought Back by Job · Items · Item Groups · Warehouses · Batches · Reorder Levels · Suppliers · Task · Note · User Manual
+   Equipment Overview | Machines that stand still, and the repairs and the maintenance that wait. | Refresh All | Machines Standing Still | 0 | Open Repairs | 2 | Jobs | Overdue Maintenance | 2 | Jobs
+marcus.reyes opens HotERP on dashboard/erp_stock_home
+  menu: Home · Overview · Sales Orders · To Deliver · Reserved · Deliveries · Overview · Purchase Orders · To Receive · Receipts · On Hand · Movements · Counts · Ledger · Stock on a Past Date · Running Low · Batches Expiring Soon · Closing · Overview · To Do · Being Worked On · Work Orders · Issues and Returns · Production Reports · Work Centers · Materials Used · Minutes Used · Overview · My Maintenance Jobs · All Maintenance Jobs · Calendar · Coming Up · Equipment · Plans · Standstills · Equipment Groups · Standstills by Month · Work Done by Machine · Parts Taken · Parts Brought Back · Parts Taken by Job · Parts Brought Back by Job · Items · Item Groups · Warehouses · Batches · Reorder Levels · Customers · Suppliers · Task · Note · User Manual
+   Home | What needs attention in stock today. | Refresh All | Running Low | 0 | Levels | Draft Movements | 1 | Movements | Batches Expiring Within 30 Days | 0 | Batches | Counts Waiting to Be Posted | 0
+evan.park opens HotERP on dashboard/erp_stock_home
+  menu: Home · On Hand · Running Low · Batches Expiring Soon · Overview · My Maintenance Jobs · All Maintenance Jobs · Calendar · Coming Up · Equipment · Plans · Standstills · Equipment Groups · Standstills by Month · Work Done by Machine · Items · Item Groups · Warehouses · Batches · Reorder Levels · Task · Note · User Manual
+   Home | What needs attention in stock today. | Refresh All | Running Low | 0 | Levels | Batches Expiring Within 30 Days | 0 | Batches

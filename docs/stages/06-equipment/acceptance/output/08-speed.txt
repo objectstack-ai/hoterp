@@ -1,0 +1,74 @@
+One server in Docker
+200 plans due, one server: ["success 157518 ms"] together 157523 ms {"jobs":200,"plans":200,"steps":1600,"parts":400,"notices":200}
+200 plans due, one server: ["success 62514 ms"] together 62520 ms {"jobs":200,"plans":200,"steps":1600,"parts":400,"notices":200}
+200 plans due, one server: ["success 64812 ms"] together 64817 ms {"jobs":200,"plans":200,"steps":1600,"parts":400,"notices":200}
+Finish, 25 times one after the other, 8 steps: 327 to 1201 ms, middle 391
+Report a Fault, 25 times: 358 to 911 ms, middle 411 refused 0
+
+One server without a container
+200 plans due, one server: ["success 53874 ms"] together 53879 ms {"jobs":200,"plans":200,"steps":1600,"parts":400,"notices":200}
+200 plans due, one server: ["success 53824 ms"] together 53828 ms {"jobs":200,"plans":200,"steps":1600,"parts":400,"notices":200}
+200 plans due, one server: ["success 53480 ms"] together 53486 ms {"jobs":200,"plans":200,"steps":1600,"parts":400,"notices":200}
+Finish, 25 times one after the other, 8 steps: 289 to 1054 ms, middle 340
+Report a Fault, 25 times: 307 to 410 ms, middle 326 refused 0
+
+Three servers in Docker
+200 plans due, three servers at once: ["success 45091 ms","success 44929 ms","success 44805 ms"] together 45095 ms {"jobs":200,"plans":200,"steps":1600,"parts":400,"notices":200}
+200 plans due, three servers at once: ["success 42674 ms","success 42770 ms","success 42595 ms"] together 42775 ms {"jobs":200,"plans":200,"steps":1600,"parts":400,"notices":200}
+200 plans due, three servers at once: ["success 51791 ms","success 51768 ms","success 51852 ms"] together 51859 ms {"jobs":200,"plans":200,"steps":1600,"parts":400,"notices":200}
+Finish, 25 times one after the other, 8 steps: 327 to 1383 ms, middle 380
+Report a Fault, 25 times: 334 to 424 ms, middle 368 refused 0
+
+Lists and reports, three times each
+Overview                   slowest request 474, 527, 467 ms | GET /data/sys_user_preference?top=206&filter=%5B%22and%22%
+My Maintenance Jobs        slowest request 288, 370, 343 ms | GET /data/sys_user_preference?top=206&filter=%5B%22and%22%
+All Maintenance Jobs       slowest request 663, 390, 254 ms | GET /data/sys_user_preference?top=206&filter=%5B%22and%22%
+Calendar                   slowest request 377, 309, 286 ms | GET /data/sys_user_preference?top=206&filter=%5B%22and%22%
+Coming Up                  slowest request 459, 425, 279 ms | GET /data/sys_user_preference?top=206&filter=%5B%22and%22%
+Equipment                  slowest request 449, 449, 447 ms | GET /data/sys_user_preference?top=206&filter=%5B%22and%22%
+Plans                      slowest request 267, 410, 463 ms | GET /data/sys_user_preference?top=206&filter=%5B%22and%22%
+Standstills                slowest request 334, 569, 349 ms | GET /data/sys_user_preference?top=206&filter=%5B%22and%22%
+Equipment Groups           slowest request 308, 321, 491 ms | GET /data/sys_user_preference?top=206&filter=%5B%22and%22%
+Standstills by Month       slowest request 339, 393, 330 ms | POST /analytics/dataset/query?callerPackage=app.objectstac
+Work Done by Machine       slowest request 262, 315, 441 ms | GET /data/sys_user_preference?top=206&filter=%5B%22and%22%
+Cost of Outside Work       slowest request 352, 363, 277 ms | GET /data/sys_user_preference?top=206&filter=%5B%22and%22%
+Parts Taken                slowest request 337, 405, 561 ms | GET /data/sys_user_preference?top=206&filter=%5B%22and%22%
+Parts Brought Back         slowest request 367, 360, 305 ms | GET /data/sys_user_preference?top=206&filter=%5B%22and%22%
+Parts Taken by Job         slowest request 248, 235, 291 ms | GET /auth/me/localization
+Parts Brought Back by Job  slowest request 320, 335, 341 ms | GET /data/sys_user_preference?top=206&filter=%5B%22and%22%
+
+Checks of the volume that found nothing new (sys_job_run, ms), 2,001 machines, 5,001 plans, 100,002 jobs
+2026-12-24 22:15:00.005+00 | 320
+2026-12-25 00:15:00.005+00 | 237
+2026-12-25 01:15:00.004+00 | 219
+2026-12-25 02:15:00.005+00 | 239
+the volume at the end: 2005 machines, 7605 plans, 102677 jobs, 10013 standstills
+
+Every check of the volume, from sys_job_run (speed-runs.sql). due_the_day_before are jobs that became overdue in the check that made them.
+03:15 to 05:15 and 08:15 on one server in Docker, with plans due the day before. 08:15 made 400 jobs: 200 due that day, and 200 of the day before that were left from a try.
+       started       |   ms   | status  | jobs_made | due_the_day_before 
+---------------------+--------+---------+-----------+--------------------
+ 2026-12-24 22:15:00 |    320 | success |         0 |                  0
+ 2026-12-25 00:15:00 |    237 | success |         0 |                  0
+ 2026-12-25 01:15:00 |    219 | success |         0 |                  0
+ 2026-12-25 02:15:00 |    239 | success |         0 |                  0
+ 2026-12-25 03:15:00 |  78220 | success |       200 |                200
+ 2026-12-25 04:15:00 |  84820 | success |       200 |                200
+ 2026-12-25 05:15:00 |  83564 | success |       200 |                200
+ 2026-12-25 08:15:00 | 157518 | success |       400 |                200
+ 2026-12-25 09:15:00 |  62514 | success |       200 |                  0
+ 2026-12-25 10:15:00 |  64812 | success |       200 |                  0
+ 2026-12-25 12:15:00 |  53874 | success |       200 |                  0
+ 2026-12-25 13:15:00 |  53824 | success |       200 |                  0
+ 2026-12-25 14:15:00 |  53480 | success |       200 |                  0
+ 2026-12-25 17:15:00 |  45091 | success |       200 |                  0
+ 2026-12-25 17:15:00 |  44929 | success |       200 |                  0
+ 2026-12-25 17:15:00 |  44805 | success |       200 |                  0
+ 2026-12-25 18:15:00 |  42674 | success |       200 |                  0
+ 2026-12-25 18:15:00 |  42770 | success |       200 |                  0
+ 2026-12-25 18:15:00 |  42595 | success |       200 |                  0
+ 2026-12-25 19:15:00 |  51791 | success |       200 |                  0
+ 2026-12-25 19:15:00 |  51768 | success |       200 |                  0
+ 2026-12-25 19:15:00 |  51852 | success |       200 |                  0
+(22 rows)
+

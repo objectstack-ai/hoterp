@@ -1,0 +1,382 @@
+commit 718943df661df0548a40502e3bebc613ee94aa5e, 2026-12-25T00:11:18Z
+[
+  'Owen Castellano: erp_sales',
+  'Priya Nair: erp_master_data',
+  'Dana Whitfield: erp_stock_manager',
+  'Greta Lindholm: erp_purchasing',
+  'Marcus Reyes: erp_stock_clerk'
+]
+responsible { 'Dana Whitfield': 7, 'Marcus Reyes': 3 } assigned { 'Dana Whitfield': 29, null: 1, 'Marcus Reyes': 10 } technician { null: 17 }
+1 movements name a machine
+
+=== as Dana finds it, with the position of the demo company
+
+## dana.whitfield machine buttons: Comments · Report a Fault · Details · Maintenance Jobs
+3 · Maintenance Plans
+2 · Standstills
+2 · Parts Taken and Brought Back · Activity
+2 · View All · Machine · Origin · System information · Show 2 empty fields · Upload · choose a file
+Equipment | Comments | Veneer Press | Report a Fault | This machine stands still | Details | Maintenance Jobs | 3 | Maintenance Plans | 2 | Standstills | 2 | Parts Taken and Brought Back | Activity | 2 | Standing Still Since | Dec 23, 2026 7:40 am | Place | Workshop, Bay 3 | Unfinished Jobs | 1 | What Is Wrong or to Be Done | Kind | Status | Planned For | Overdue | Assigned To | 	Actions | The press does not reach its pressure | Repair | In Progress | Dec 23 | DW | Dana Whitfield | View All | Machine | Code | PRESS-1 | Group | Woodworking Machines | Maintained By | DW | Dana Whitfield | Active | Yes | Origin | Maker | Ostrander | Model | VP-25 | Serial Number | 0925-114 | Bought On | Dec 26, 2016 | System information | Show 2 empty fields | Attachments | Upload | Drop files here, or | choose a file
+
+## dana.whitfield job buttons: Comments · Print Job Sheet · Details · Parts Taken and Brought Back · Standstills · Repairs It Found · Activity
+2 · Job · Origin · System information · Show 9 empty fields · Upload · choose a file
+Maintenance Jobs | Comments | MJ-000037 | Print Job Sheet | Details | Parts Taken and Brought Back | Standstills | Repairs It Found | Activity | 2 | Job | Status | In Progress | Kind | Repair | Machine | Veneer Press | What Is Wrong or to Be Done | The press does not reach its pressure | Details | The seal set of the pump is ordered. It comes the day after tomorrow. | Assigned To | DW | Dana Whitfield | Planned For | Dec 23, 2026 | Overdue | No | Machine Stands Still | Yes | Waiting For | Parts | Steps | 0 | No related records found | Parts | 0 | No related records found | Origin | Reported By | OC | Owen Castellano | Reported | Dec 23, 2026 7:40 am | Started | Dec 23, 2026 8:20 am | System information | Show 9 empty fields | Attachments | Upload | Drop files here, or | choose a file
+
+## dana.whitfield service buttons: Comments · Print Job Sheet · Details · Parts Taken and Brought Back · Standstills · Repairs It Found · Activity
+1 · Job · View All · View All · Origin · System information · Show 10 empty fields · Upload
+Maintenance Jobs | Comments | MJ-000033 | Print Job Sheet | Details | Parts Taken and Brought Back | Standstills | Repairs It Found | Activity | 1 | Job | Status | In Progress | Kind | Maintenance | Machine | Compressor | What Is Wrong or to Be Done | Compressor Service | Assigned To | DW | Dana Whitfield | Planned For | Jan 6, 2027 | Due On | Jan 6, 2027 | Overdue | No | Machine Stands Still | No | Waiting For | Parts | Steps | 4 | Line | What to Do or Check | 1 | Change the oil | 2 | Change the air filter | 3 | Check and change the belts | 4 | Check the safety valve | View All | Parts | 3 | Item | Quantity | Unit | Line | Compressor Air Filter | 1 piece | H87 | 1 | Compressor Oil | 2.5 litre | LTR | 2 | V-Belt 13 × 1250 mm | 2 piece | H87 | 3 | View All | Origin | Plan | Compressor Service | Started | Dec 23, 2026 1:00 pm | System information | Show 10 empty fields | Attachments | Upload | Loading attachments…
+
+## dana.whitfield plan buttons: Comments · Details · Maintenance Jobs
+2 · Activity
+2 · View All · Plan · When It Is Due · View All · View All · System information · Show 2 empty fields · Upload
+Maintenance Plans | Comments | Compressor Service | Details | Maintenance Jobs | 2 | Activity | 2 | Unfinished Job | 1 | Number | Status | Due On | Planned For | Assigned To | 	Actions | MJ-000033 | In Progress | Jan 6, 2027 | Jan 6, 2027 | DW | Dana Whitfield | View All | Plan | Machine | Compressor | Active | Yes | Next Due On | Jan 6, 2027 | Last Done On | Jul 6, 2026 | Certificate Required | No | When It Is Due | Every | 6 | Unit of Time | Months | Counted From | When It Was Done | First Due On | Jan 5, 2027 | Make the Job Days Before | 14 | Steps | 4 | Line | What to Do or Check | 1 | Change the oil | 2 | Change the air filter | 3 | Check and change the belts | 4 | Check the safety valve | View All | Parts | 3 | Line | Item | Quantity | Unit | 1 | Compressor Air Filter | 1 piece | H87 | 2 | Compressor Oil | 2.5 litre | LTR | 3 | V-Belt 13 × 1250 mm | 2 piece | H87 | View All | System information | Show 2 empty fields | Attachments | Upload | Loading attachments…
+lands on http://localhost:4002/_console/apps/app.objectstack.hoterp/dashboard/erp_stock_home
+HotERP opens http://localhost:4002/_console/apps/app.objectstack.hoterp/dashboard/erp_stock_home
+
+=== Overview dashboard/erp_maintenance_home
+Equipment Overview
+Machines that stand still, and the repairs and the maintenance that wait.
+Refresh All
+Machines Standing Still
+1
+Open Repairs
+2
+Jobs
+Overdue Maintenance
+1
+Jobs
+
+=== My Maintenance Jobs erp_maintenance_job/view/mine
+Maintenance Jobs
+Comments
+My Maintenance Jobs
+View settings
+Sorted by Machine Stands Still
++2
+Status: Open, In Progress
+Assigned To: equals Dana Whitfield
+Filter | What Is Wrong or to Be Done | Machine | Machine Stands Still
+1 | Overdue
+2 | Planned For
+3 | Status | Waiting For | Number
+Machine Stands Still
+Yes
+1 | The press does not reach its pressure | Veneer Press | Dec 23 | In Progress | Parts | MJ-000037
+Machine Stands Still
+No
+4 | Weekly Cleaning of the Saw | Panel Saw | Dec 24 | Open | Nothing | MJ-000038 | Fit the new chip guard | Column Drill, Front | Dec 22 | In Progress | Nothing | MJ-000036 | Change the Saw Blade | Panel Saw | Jan 2, 2027 | Open | Nothing | MJ-000034 | Compressor Service | Compressor | Jan 6, 2027 | In Progress | Parts | MJ-000033
+
+=== All Maintenance Jobs erp_maintenance_job
+Maintenance Jobs
+Comments
+All Maintenance Jobs
+40
+View settings
+Status
+Kind
+Machine
+More
+2
+Sorted by Number
+Filter | Number | What Is Wrong or to Be Done | Machine | Status | Machine Stands Still | Overdue | Planned For | Due On | Waiting For | Assigned To | MJ-000040 | Paint new safety lines around the saw | Panel Saw | Open | Jan 3, 2027 | Jan 13, 2027 | Nothing | — | MJ-000039 | The left indicator blinks too fast | Delivery Van | Open | Dec 24 | — | Nothing | MR
+Marcus Reyes | MJ-000038 | Weekly Cleaning of the Saw | Panel Saw | Open | Dec 24 | Dec 23 | Nothing | DW
+Dana Whitfield | MJ-000037 | The press does not reach its pressure | Veneer Press | In Progress | Dec 23 | — | Parts | DW
+Dana Whitfield | MJ-000036 | Fit the new chip guard | Column Drill, Front | In Progress | Dec 22 | — | Nothing | DW
+Dana Whitfield | MJ-000035 | Chain and Battery of the Forklift | Forklift | Open | Dec 29 | Dec 29 | Nothing | MR
+Marcus Reyes | MJ-000034 | Change the Saw Blade | Panel Saw | Open | Jan 2, 2027 | Jan 2, 2027 | Nothing | DW
+Dana Whitfield | MJ-000033 | Compressor Service | Compressor | In Progress | Jan 6, 2027 | Jan 6, 2027 | Parts | DW
+Dana Whitfield | MJ-000032 | Calibration of the Moisture Meter | Wood Moisture Meter | Open | Jan 12, 2027 | Jan 12, 2027 | Nothing | MR
+Marcus Reyes | MJ-000031 | Yearly Inspection of the Forklift | Forklift | Open | Jan 17, 2027 | Jan 17, 2027 | Outside Firm | MR
+Marcus Reyes | MJ-000030 | Drain the Condensate | Compressor | Done | Dec 17 | Dec 17 | Nothing | DW
+Dana Whitfield | MJ-000029 | Weekly Cleaning of the Saw | Panel Saw | Done | Dec 16 | Dec 16 | Nothing | DW
+Dana Whitfield | MJ-000028 | Clean the Glue Pot | Edge Bander | Done | Dec 13 | Dec 13 | Nothing | DW
+Dana Whitfield | MJ-000027 | No power on the saw, the main fuse is out | Panel Saw | Done | Dec 12 | — | Nothing | DW
+Dana Whitfield | MJ-000026 | Drain the Condensate | Compressor | Done | Dec 10 | Dec 10 | Nothing | DW
+Dana Whitfield | MJ-000025 | Weekly Cleaning of the Saw | Panel Saw | Done | Dec 9 | Dec 9 | Nothing | DW
+Dana Whitfield | MJ-000024 | Tyres, Oil and Lights of the Van | Delivery Van | Done | Dec 2 | Dec 2 | Nothing | MR
+Marcus Reyes | MJ-000023 | Weekly Cleaning of the Saw | Panel Saw | Done | Dec 2 | Dec 2 | Nothing | DW
+Dana Whitfield | MJ-000022 | Fit the new pressure rollers | Edge Bander | Done | Nov 30 | — | Nothing | DW
+Dana Whitfield | MJ-000021 | Clean the Glue Pot | Edge Bander | Done | Nov 29 | Nov 29 | Nothing | DW
+Dana Whitfield | MJ-000020 | Weekly Cleaning of the Saw | Panel Saw | Cancelled | Nov 25 | Nov 25 | Nothing | DW
+Dana Whitfield | MJ-000019 | The chuck is stuck, the bit does not come out | Column Drill, Back | Done | Nov 21 | — | Nothing | DW
+Dana Whitfield | MJ-000018 | Change the Saw Blade | Panel Saw | Done | Nov 2 | Nov 2 | Nothing | DW
+Dana Whitfield | MJ-000017 | Tyres, Oil and Lights of the Van | Delivery Van | Done | Nov 1 | Nov 1 | Nothing | MR
+Marcus Reyes | MJ-000016 | Forklift dead | Forklift | Cancelled | Oct 27 | — | Nothing | DW
+Dana Whitfield | MJ-000015 | The forklift does not start | Forklift | Done | Oct 27 | — | Nothing | DW
+Dana Whitfield | MJ-000014 | Check the copying wheels | Edge Bander | Done | Oct 20 | — | Nothing | DW
+Dana Whitfield | MJ-000013 | Check the Trimming Units | Edge Bander | Done | Oct 20 | Oct 20 | Nothing | DW
+Dana Whitfield | MJ-000012 | Oil under the press | Veneer Press | Done | Oct 14 | — | Nothing | DW
+Dana Whitfield | MJ-000011 | Chain and Battery of the Forklift | Forklift | Done | Sep 30 | Sep 30 | Nothing | MR
+Marcus Reyes | MJ-000010 | Change the Filter Bags | Dust Extraction | Done | Sep 26 | Sep 26 | Nothing | DW
+Dana Whitfield | MJ-000009 | Cuts are frayed at the lower edge | Panel Saw | Done | Sep 19 | — | Nothing | DW
+Dana Whitfield | MJ-000008 | Change the Saw Blade | Panel Saw | Done | Sep 2 | Sep 2 | Nothing | DW
+Dana Whitfield | MJ-000007 | The glue pot stays cold | Edge Bander | Done | Aug 7 | — | Nothing | DW
+Dana Whitfield | MJ-000006 | Check the Hydraulics | Veneer Press | Done | Jul 31 | Jul 31 | Nothing | DW
+
+=== Calendar erp_maintenance_job/view/calendar
+Maintenance Jobs
+Calendar
+View settings
+Assigned To
+Machine
+Sort
+Status: Does not equal Cancelled
+Filter
+Today
+December 2026
+Month
+Sun
+Mon
+Tue
+Wed
+Thu
+Fri
+Sat
+29
+Clean the Glue Pot
+30
+Fit the new pressure rollers
+1
+2
+Weekly Cleaning of the Saw
+Tyres, Oil and Lights of the Van
+3
+4
+5
+6
+7
+8
+9
+Weekly Cleaning of the Saw
+10
+Drain the Condensate
+11
+12
+No power on the saw, the main fuse is out
+13
+Clean the Glue Pot
+14
+15
+16
+Weekly Cleaning of the Saw
+
+=== Coming Up erp_maintenance_plan/view/coming_up
+Maintenance Plans
+Comments
+Coming Up
+16
+View settings
+Machine
+Technician
+Sorted by Next Due On
+Active: Yes
+Filter
+Name | Machine | Next Due On | Last Done On | Every | Unit of Time | Technician
+Weekly Cleaning of the Saw | Panel Saw | Dec 23 | Dec 16 | 1 | Weeks | —
+Drain the Condensate | Compressor | Dec 24 | Dec 17 | 1 | Weeks | —
+Clean the Glue Pot | Edge Bander | Dec 27 | Dec 13 | 2 | Weeks | —
+Chain and Battery of the Forklift | Forklift | Dec 29 | Sep 30 | 90 | Days | —
+Change the Saw Blade | Panel Saw | Jan 2, 2027 | Nov 2 | 2 | Months | —
+Tyres, Oil and Lights of the Van | Delivery Van | Jan 2, 2027 | Dec 2 | 1 | Months | —
+Compressor Service | Compressor | Jan 6, 2027 | Jul 6 | 6 | Months | —
+Calibration of the Moisture Meter | Wood Moisture Meter | Jan 12, 2027 | Jan 19 | 1 | Years | —
+Yearly Inspection of the Forklift | Forklift | Jan 17, 2027 | Jan 14 | 1 | Years | —
+Check the Trimming Units | Edge Bander | Jan 20, 2027 | Oct 20 | 3 | Months | —
+Change the Filter Bags | Dust Extraction | Jan 26, 2027 | Sep 26 | 4 | Months | —
+Check the Hydraulics | Veneer Press | Feb 4, 2027 | Aug 4 | 6 | Months | —
+Official Test of the Van | Delivery Van | Feb 10, 2027 | — | 2 | Years | —
+Align the Fence | Panel Saw | Mar 9, 2027 | — | 6 | Months | —
+Service of the Front Drill | Column Drill, Front | Apr 23, 2027 | — | 1 | Years | —
+Service of the Back Drill | Column Drill, Back | Apr 23, 2027 | — | 1 | Years | —
+16 records
+Add calculation | Add calculation | Add calculation | Add calculation | Add calculation | Add calculation | Add calculation
+
+=== Equipment erp_equipment
+Equipment
+Comments
+Active Equipment
+10
+View settings
+Group
+Maintained By
+Sorted by Code
+Active: Yes
+Filter | Code | Name | Standing Still Since | Group | Place | Maintained By | Under Warranty Until | COMP-1 | Compressor | — | Compressed Air and Extraction | Machine Room | DW
+Dana Whitfield | — | DRILL-1 | Column Drill, Front | — | Woodworking Machines | Workshop, Bay 1 | DW
+Dana Whitfield | — | DRILL-2 | Column Drill, Back | — | Woodworking Machines | Workshop, Bay 4 | DW
+Dana Whitfield | — | DUST-1 | Dust Extraction | — | Compressed Air and Extraction | Machine Room | DW
+Dana Whitfield | — | EDGE-1 | Edge Bander | — | Woodworking Machines | Workshop, Bay 2 | DW
+Dana Whitfield | Nov 9, 2027 | LIFT-1 | Forklift | — | Vehicles | Loading Dock | MR
+Marcus Reyes | — | METER-1 | Wood Moisture Meter | — | Measuring Devices | Goods In | MR
+Marcus Reyes | — | PRESS-1 | Veneer Press | Dec 23, 2026 7:40 am | Woodworking Machines | Workshop, Bay 3 | DW
+Dana Whitfield | — | SAW-1 | Panel Saw | — | Woodworking Machines | Workshop, Bay 1 | DW
+Dana Whitfield | — | VAN-1 | Delivery Van | — | Vehicles | Yard | MR
+Marcus Reyes | Jan 23, 2027
+10 records
+Add calculation | Add calculation | Add calculation | Add calculation | Add calculation | Add calculation | Add calculation
+
+=== Plans erp_maintenance_plan
+Maintenance Plans
+Comments
+All Plans
+17
+View settings
+Machine
+Technician
+Sorted by Name
+Filter
+Name | Machine | Next Due On | Last Done On | Every | Unit of Time | Technician | Active
+Align the Fence | Panel Saw | Mar 9, 2027 | — | 6 | Months | — | Calibration of the Moisture Meter | Wood Moisture Meter | Jan 12, 2027 | Jan 19 | 1 | Years | — | Chain and Battery of the Forklift | Forklift | Dec 29 | Sep 30 | 90 | Days | — | Change the Filter Bags | Dust Extraction | Jan 26, 2027 | Sep 26 | 4 | Months | — | Change the Saw Blade | Panel Saw | Jan 2, 2027 | Nov 2 | 2 | Months | — | Check the Hydraulics | Veneer Press | Feb 4, 2027 | Aug 4 | 6 | Months | — | Check the Trimming Units | Edge Bander | Jan 20, 2027 | Oct 20 | 3 | Months | — | Clean the Glue Pot | Edge Bander | Dec 27 | Dec 13 | 2 | Weeks | — | Compressor Service | Compressor | Jan 6, 2027 | Jul 6 | 6 | Months | — | Drain the Condensate | Compressor | Dec 24 | Dec 17 | 1 | Weeks | — | Official Test of the Van | Delivery Van | Feb 10, 2027 | — | 2 | Years | — | Re-Cover the Press Plates | Veneer Press | Jan 28, 2028 | — | 5 | Years | — | Service of the Back Drill | Column Drill, Back | Apr 23, 2027 | — | 1 | Years | — | Service of the Front Drill | Column Drill, Front | Apr 23, 2027 | — | 1 | Years | — | Tyres, Oil and Lights of the Van | Delivery Van | Jan 2, 2027 | Dec 2 | 1 | Months | — | Weekly Cleaning of the Saw | Panel Saw | Dec 23 | Dec 16 | 1 | Weeks | — | Yearly Inspection of the Forklift | Forklift | Jan 17, 2027 | Jan 14 | 1 | Years | — | 17 records
+Add calculation | Add calculation | Add calculation | Add calculation | Add calculation | Add calculation | Add calculation | Add calculation
+
+=== Standstills erp_equipment_standstill
+Standstills
+Comments
+All Standstills
+13
+View settings
+Machine
+Cause
+From
+Sorted by From
+Filter
+Machine | From | To | Hours | Cause | Job
+Veneer Press | Dec 23, 2026 7:40 am | — | — | Breakdown | —
+Panel Saw | Dec 12, 2026 10:50 am | Dec 12, 2026 12:00 pm | 1.17 | Breakdown | —
+Edge Bander | Nov 30, 2026 7:00 am | Nov 30, 2026 11:30 am | 4.50 | Maintenance | —
+Column Drill, Back | Nov 21, 2026 9:00 am | Nov 21, 2026 9:40 am | 0.67 | Breakdown | —
+Panel Saw | Nov 10, 2026 1:30 pm | Nov 10, 2026 3:15 pm | 1.75 | Other | —
+Forklift | Oct 27, 2026 8:15 am | Oct 27, 2026 11:00 am | 2.75 | Breakdown | —
+Veneer Press | Oct 14, 2026 10:05 am | Oct 16, 2026 11:30 am | 49.42 | Breakdown | —
+Dust Extraction | Oct 2, 2026 3:00 pm | Oct 2, 2026 4:10 pm | 1.17 | Maintenance | —
+Panel Saw | Sep 19, 2026 12:00 pm | Sep 19, 2026 12:50 pm | 0.83 | Maintenance | —
+Compressor | Aug 29, 2026 6:30 am | Aug 29, 2026 8:00 am | 1.50 | Maintenance | —
+Edge Bander | Aug 7, 2026 2:10 pm | Aug 8, 2026 10:40 am | 20.50 | Breakdown | —
+Delivery Van | Jul 26, 2026 7:00 am | Jul 26, 2026 9:30 am | 2.50 | Maintenance | —
+Panel Saw | Jul 9, 2026 9:20 am | Jul 9, 2026 1:45 pm | 4.42 | Breakdown | —
+13 records
+Add calculation | Add calculation | Add calculation | Add calculation | Add calculation | Add calculation
+
+=== Equipment Groups erp_equipment_group
+Equipment Groups
+Comments
+All Groups
+4
+View settings
+Sorted by Name
+Filter
+Name
+Compressed Air and Extraction
+Measuring Devices
+Vehicles
+Woodworking Machines
+4 records
+Add calculation
+
+=== Standstills by Month report/erp_standstills_by_month
+Standstills by Month
+How long and how often each machine stood still. All hours count in the month in which a standstill began.
+Month	Machine	Hours	Breakdowns	Standstills
+2026-12
+	Panel Saw	1.17	1	1
+	Veneer Press	0.00	1	1
+	Delivery Van	0.00	0	0
+	Edge Bander	0.00	0	0
+	Compressor	0.00	0	0
+	Forklift	0.00	0	0
+	Dust Extraction	0.00	0	0
+	Column Drill, Back	0.00	0	0
+Subtotal	1.17	2	2
+2026-11
+	Column Drill, Back	0.67	1	1
+	Panel Saw	1.75	0	1
+	Edge Bander	4.50	0	1
+	Delivery Van	0.00	0	0
+	Compressor	0.00	0	0
+	Forklift	0.00	0	0
+	Veneer Press	0.00	0	0
+	Dust Extraction	0.00	0	0
+Subtotal	6.92	1	3
+2026-10
+	Forklift	2.75	1	1
+	Veneer Press	49.42	1	1
+	Dust Extraction	1.17	0	1
+	Panel Saw	0.00	0	0
+	Delivery Van	0.00	0	0
+	Edge Bander	0.00	0	0
+	Compressor	0.00	0	0
+	Column Drill, Back	0.00	0	0
+Subtotal	53.34	2	3
+2026-09
+	Panel Saw	0.83	0	1
+	Delivery Van	0.00	0	0
+	Edge Bander	0.00	0	0
+	Compressor	0.00	0	0
+	Forklift	0.00	0	0
+	Veneer Press	0.00	0	0
+	Dust Extraction	0.00	0	0
+	Column Drill, Back	0.00	0	0
+Subtotal	0.83	0	1
+2026-08
+	Edge Bander	20.50	1	1
+
+=== Work Done by Machine report/erp_maintenance_by_machine
+Work Done by Machine
+The done jobs of each machine and the hours worked on them.
+Custom…
+Machine	Kind	Jobs	Hours Worked
+Column Drill, Back
+	Repair	1	0.50
+Subtotal	1	0.50
+Compressor
+	Maintenance	3	2.00
+Subtotal	3	2.00
+Delivery Van
+	Maintenance	3	2.75
+Subtotal	3	2.75
+Dust Extraction
+	Maintenance	1	1.25
+Subtotal	1	1.25
+Edge Bander
+	Maintenance	4	6.25
+	Repair	2	3.00
+Subtotal	6	9.25
+Forklift
+	Maintenance	2	0.50
+	Repair	1	0.25
+Subtotal	3	0.75
+Panel Saw
+	Maintenance	5	2.75
+	Repair	3	5.50
+Subtotal	8	8.25
+Veneer Press
+	Maintenance	1	1.00
+	Repair	1	2.00
+Subtotal	2	3.00
+Wood Moisture Meter
+	Maintenance	1	0.00
+Subtotal	1	0.00
+Total	28	27.75
+
+=== Parts Taken report/erp_parts_taken_by_machine
+Parts Taken by Machine
+What was taken out of stock for each machine. Some of it may have been brought back.
+The dataset returned no rows for this report’s scope.
+
+=== Parts Brought Back report/erp_parts_brought_back_by_machine
+Parts Brought Back by Machine
+What was taken for each machine and came back unused.
+The dataset returned no rows for this report’s scope.
+
+=== Parts Taken by Job report/erp_parts_taken_by_job
+Parts Taken by Job
+What was taken out of stock for each maintenance job. Some of it may have been brought back.
+Custom…
+The dataset returned no rows for this report’s scope.
+
+=== Parts Brought Back by Job report/erp_parts_brought_back_by_job
+Parts Brought Back by Job
+What was taken for each maintenance job and came back unused.
+Custom…
+The dataset returned no rows for this report’s scope.
+page errors []

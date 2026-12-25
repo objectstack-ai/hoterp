@@ -970,8 +970,8 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   };
 
   /**
-   * Rules 47 and 49: what is still to order or to request for a reorder level, and the drafts that ask for some of it: draft requests,
-   * and lines of draft orders that were never confirmed and name no request line, because what is requested is in *projected* already. A line added to an
+   * Rules 47, 49 and 128: what is still to order, to request or to make for a reorder level, and the drafts that ask for some of it: draft
+   * requests, work orders never released, and lines of draft orders that were never confirmed and name no request line, because what is requested is in *projected* already. A line added to an
    * order that was reopened is one of these.
    */
   const lowQuantity = ({ item, warehouse }: { item: string; warehouse: string }) => {
@@ -983,6 +983,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
         .filter(({ line }) => line.item === item && line.warehouse === warehouse)
         .map(({ order, line }) => ({ id: order.id, base: baseOf(line) ?? 0n })),
       ...requests.asking(item, warehouse),
+      ...stock.making.asking(item, warehouse),
     ];
     const suggested = stock.lookAt(level)?.suggested ?? 0n;
     return { quantity: drafts.reduce((left, { base }) => left - base, (suggested + step - 1n) / step * step), asking: drafts.map(({ id }) => id) };
@@ -1186,7 +1187,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   };
   return {
     calls,
-    /** For `requests.ts`, `bills.ts`, `money.ts` and `quality.ts`. */
+    /** For `requests.ts`, `missing.ts`, `bills.ts`, `money.ts` and `quality.ts`. */
     inside: {
       requests, free, saveDrafts, supplierFor, lowQuantity,
       customers, suppliers, supplierItems, saveOrder, orders, documents, orderOf, lineOf, partnerOf, notTaken, allLines, moved, movedOn, isLive, openOf, findPrice, findTaxRate, amountOf, written, fits,
