@@ -153,8 +153,8 @@ const named = (again: Again[] = []) =>
  */
 export const tellStories = (
   title: string,
-  { kinds, acts, seeds, length = LENGTH, trade, quality, blocking = false, ahead = null, meanwhile }:
-    { kinds?: Partial<Record<Kind, boolean>>; acts?: Acts; seeds?: number[]; length?: number; trade?: Trade; quality?: Quality; blocking?: boolean; ahead?: number | null; meanwhile?: Meanwhile } = {},
+  { kinds, acts, seeds, length = LENGTH, trade, quality, blocking = false, meanwhile, ahead = null }:
+    { kinds?: Partial<Record<Kind, boolean>>; acts?: Acts; seeds?: number[]; length?: number; trade?: Trade; quality?: Quality; blocking?: boolean; meanwhile?: Meanwhile; ahead?: number | null } = {},
 ) => describe(title, () => {
   const today = day();
   const places = world(today, trade !== undefined, false, trade?.money !== undefined, quality !== undefined);

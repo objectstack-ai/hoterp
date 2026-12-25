@@ -27,7 +27,7 @@ const smaller = (a: bigint, b: bigint) => (a < b ? a : b);
 const larger = (a: bigint, b: bigint) => (a > b ? a : b);
 
 export function createMissing(stock: Stock['inside'], trade: Trade['inside'], requests: Requests['inside'], making: Making['inside']) {
-  const { allow, baseOf } = stock;
+  const { allow, baseOf, itemOf, stepOf } = stock;
   const { act } = stock.undo;
   const { allLines, lineOf, openOf, free, documents, lowQuantity } = trade;
 
@@ -118,7 +118,11 @@ export function createMissing(stock: Stock['inside'], trade: Trade['inside'], re
         continue;
       }
       if (stock.planning.isPlanned(item)) left.push({ line: ref.line, item, warehouse, why: 'planned by need' });
-      else missing.push({ ref, item, warehouse, day, quantity });
+      else {
+        // Up to the item's decimals: a draft may hold half a desk, but nobody could make or order the other half.
+        const step = stepOf(itemOf(item));
+        missing.push({ ref, item, warehouse, day, quantity: (quantity + step - 1n) / step * step });
+      }
     }
     return { missing, left, drafts };
   };

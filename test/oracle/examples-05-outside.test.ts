@@ -1,9 +1,10 @@
 /** The worked examples of docs/stages/05/examples.md about work done outside, on the model. The items, bills and usual order are those of `outside-bench.ts`. */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { bought, buy, confirm, holds, line, model, move, OK, onHand, refusedBy, reopen as reopenPurchase, sendBack, T, takeBack, using } from './bench';
-import { change, did, material, plan, release, reopen, step, toMake, undo } from './making-bench';
+import { bought, buy, confirm, holds, line, model, move, OK, onHand, refusedBy, reopen as reopenPurchase, sendBack, setLine, T, takeBack, using } from './bench';
+import { change, did, material, plan, recipe, release, reopen, step, toMake, undo } from './making-bench';
 import type { Model, Operation } from './model';
 import { allowedOutcomes } from './orders';
+import { may } from './roles';
 import { beginOutside, BRIGHT, COAT, coat, coating, FRAME_LINES, FRAME_STEPS, OAK, orderOutside, PACK, pieces, receiveWork, returned, send, sent, thereAndBack, usualOrder, WELD, workLine } from './outside-bench';
 
 beforeEach(() => beginOutside());
@@ -307,18 +308,19 @@ describe('ordering, sending, receiving', () => {
     expect(send()).toMatchObject([{ pieces: 7 }]);
   });
 
+  /** Closes Bright Coating's order after 5, and gives *Coat* to Oak Works. `back`: the others are brought back before. */
+  const secondSupplier = (back: boolean) => {
+    beginOutside();
+    usualOrder();
+    coating('P', 20);
+    sent(12);
+    expect(receiveWork('P', 5)).toEqual(OK);
+    if (back) returned(7);
+    expect(model.closeOrder('P')).toEqual(OK);
+    reopen('W');
+    return setOperation('W', COAT, { supplier: OAK });
+  };
   it('EX-05-84 a second supplier', () => {
-    const secondSupplier = (back: boolean) => {
-      beginOutside();
-      usualOrder();
-      coating('P', 20);
-      sent(12);
-      expect(receiveWork('P', 5)).toEqual(OK);
-      if (back) returned(7);
-      expect(model.closeOrder('P')).toEqual(OK);
-      reopen('W');
-      return setOperation('W', COAT, { supplier: OAK });
-    };
     expect(secondSupplier(true)).toEqual(OK);
     release('W');
     expect(orderOutside('W', COAT, 'Q')).toEqual([[OAK, ['COATING', 15, null, null]]]);
@@ -380,26 +382,6 @@ describe('ordering, sending, receiving', () => {
     expect(takeBack('R')).toEqual(OK);
   });
 
-  it('EX-05-96 not needed, in every state', () => {
-    usualOrder();
-    coating('P', 20);
-    const setTo = (quantity: number) => expect(change('W', () => ({ quantity }))).toEqual(OK);
-    reopen('W');
-    setTo(15);
-    expect([model.making.order('W').toMake, notNeeded(), model.outside.lists().toSend]).toEqual(['20', [], []]);
-    release('W');
-    expect(notNeeded()).toEqual([['W', COAT, 5]]);
-    // b. In c, EX-05-44 is closed.
-    beginOutside();
-    plan('W', 'FRAME', 20);
-    coating('P', 20);
-    expect(notNeeded()).toEqual([]);
-    setTo(15);
-    expect(notNeeded()).toEqual([['W', COAT, 5]]);
-    setTo(25);
-    expect(notNeeded()).toEqual([]);
-  });
-
   it('EX-05-91 a return that is taken back', () => {
     usualOrder();
     sent(12);
@@ -428,5 +410,212 @@ describe('ordering, sending, receiving', () => {
     expect([onHand('HANGER', 'COATER'), coat()[2]]).toEqual(['20', 10]);
     expect(takeBack('R')).toEqual(OK);
     expect([onHand('HANGER', 'COATER'), coat()[2]]).toEqual(['0', 0]);
+  });
+
+  it('EX-05-95 a report of another operation', () => {
+    thereAndBack();
+    expect(did('W', PACK, 9, 1)).toEqual(OK);
+    expect(coat()).toEqual([10, 12, 10, 1, 1, 1, 11]);
+    expect(model.outside.of('W', COAT)).toMatchObject({ toSend: '0', notNeeded: '0' });
+    // It needs 44: the 40 that are out, and 4.
+    expect(material('HANGER', 'W')).toMatchObject({ issued: '40', stillNeeded: '4' });
+    expect(model.outside.lists().toSend.map(({ operation }) => operation)).toEqual([COAT]);
+    const before = model.order('P');
+    expect(orderOutside('W', COAT, 'Q')).toEqual([[BRIGHT, ['COATING', 1, '6', null]]]);
+    expect(model.order('P')).toEqual(before);
+  });
+
+  it('EX-05-96 not needed, in every state', () => {
+    usualOrder();
+    coating('P', 20);
+    const setTo = (quantity: number) => expect(change('W', () => ({ quantity }))).toEqual(OK);
+    reopen('W');
+    setTo(15);
+    expect([model.making.order('W').toMake, notNeeded(), model.outside.lists().toSend]).toEqual(['20', [], []]);
+    release('W');
+    expect(notNeeded()).toEqual([['W', COAT, 5]]);
+    // b. In c, EX-05-44 is closed.
+    beginOutside();
+    plan('W', 'FRAME', 20);
+    coating('P', 20);
+    expect(notNeeded()).toEqual([]);
+    setTo(15);
+    expect(notNeeded()).toEqual([['W', COAT, 5]]);
+    setTo(25);
+    expect(notNeeded()).toEqual([]);
+  });
+
+  it('EX-05-97 a closed order opened again', () => {
+    usualOrder();
+    coating('P', 20);
+    sent(12);
+    expect(receiveWork('P', 5)).toEqual(OK);
+    /** Open on the line, on order, left to do, to order, at the supplier. */
+    const shown = () => {
+      const [onOrder, , , , atSupplier, , leftToDo] = coat();
+      return [delivered()[1], onOrder, leftToDo, Math.max(0, leftToDo - onOrder), atSupplier];
+    };
+    const [opened, closed] = [[15, 15, 15, 0, 7], [0, 0, 15, 15, 7]];
+    expect(shown()).toEqual(opened);
+    expect(model.closeOrder('P')).toEqual(OK);
+    expect(shown()).toEqual(closed);
+    reopenPurchase('P');
+    expect(shown()).toEqual(opened);
+    expect(model.outside.order([{ order: 'W', operation: COAT }], 'Q')).toEqual({ ok: true, made: [], drafts: ['P'] });
+    expect(model.closeOrder('P')).toEqual(OK);
+    expect(shown()).toEqual(closed);
+
+    expect(secondSupplier(true)).toEqual(OK);
+    release('W');
+    expect(orderOutside('W', COAT, 'Q')).toEqual([[OAK, ['COATING', 15, null, null]]]);
+    confirm('Q-1');
+    reopenPurchase('P');
+    expect([coat()[0], coat()[6], notNeeded()]).toEqual([30, 15, [['W', COAT, 15]]]);
+    expect(model.confirm('P')).toEqual(refusedBy(272));
+    expect(setLine('P', 1, { quantity: 5, operation: { order: 'W', number: COAT } })).toEqual(OK);
+    confirm('P');
+    expect([coat()[0], notNeeded()]).toEqual([15, []]);
+  });
+
+  it('EX-05-98 another work center', () => {
+    expect(model.making.saveWorkCenter({ code: 'GALVANISING' })).toEqual(OK);
+    plan('W', 'FRAME', 20);
+    const supplier = () => model.outside.of('W', COAT).supplier;
+    const set = (patch: Partial<Operation>) => {
+      expect(setOperation('W', COAT, patch)).toEqual(OK);
+      return supplier();
+    };
+    expect(set({ supplier: OAK })).toBe(OAK);
+    expect(set({ workCenter: 'GALVANISING' })).toBe(null);
+    expect(model.making.release('W')).toEqual(refusedBy(271));
+    expect(set({ supplier: OAK })).toBe(OAK);
+    expect(set({ workCenter: 'COATER' })).toBe(BRIGHT);
+    expect(set({ workCenter: 'GALVANISING', supplier: OAK })).toBe(OAK);
+  });
+
+  it('EX-05-99 held by a reopened purchase order', () => {
+    usualOrder();
+    coating('P', 12);
+    sent(12);
+    expect(receiveWork('P', 12)).toEqual(OK);
+    expect(delivered()[1]).toBe(0);
+    expect(coat()).toEqual([0, 12, 12, 0, 0, 0, 8]);
+    reopenPurchase('P');
+    reopen('W');
+    expect(setOperation('W', COAT, { supplier: OAK })).toMatchObject({ ok: false, rule: 271, says: expect.stringContaining('P') });
+    confirm('P');
+    expect(setOperation('W', COAT, { supplier: OAK })).toEqual(OK);
+    release('W');
+    expect(orderOutside('W', COAT, 'Q')).toEqual([[OAK, ['COATING', 8, null, null]]]);
+  });
+
+  it('EX-05-100 a service that is named', () => {
+    const coatingItem = model.item('COATING');
+    for (const patch of [{ unit: 'kilogram' }, { decimals: 2 }, { kind: 'stock' }] as const) expect(model.saveItem({ ...coatingItem, ...patch })).toMatchObject({ ok: false });
+    expect(model.saveItem({ code: 'POLISHING', unit: 'piece', decimals: 0, kind: 'service' })).toEqual(OK);
+    const steps = FRAME_STEPS.map((one) => (one.number === COAT ? { ...one, service: 'POLISHING' } : one));
+    expect(model.making.saveBill({ id: 'FRAME 2', item: 'FRAME', makes: 1, lines: FRAME_LINES, operations: steps })).toEqual(OK);
+    expect(model.saveItem({ code: 'POLISHING', unit: 'kilogram', decimals: 0, kind: 'service' })).toEqual(OK);
+    expect(model.making.activate('FRAME 2')).toEqual(refusedBy(271));
+  });
+
+  it('EX-05-101 named afterwards', () => {
+    const inHouse = FRAME_STEPS.map((one) => (one.number === COAT ? { number: COAT, name: 'Coat', reported: true } : one));
+    const named = (name = 'Coat') => FRAME_STEPS.map((one) => (one.number === COAT ? { ...one, name } : one));
+    const save = (operations: Operation[], hanger?: 'when reported') => {
+      const bill = model.making.bills().includes('NEW') ? model.making.bill('NEW').lines.map(({ line, item, quantity, operation, how }) => ({ line, item, quantity, operation: operation ?? undefined, how })) : FRAME_LINES;
+      const lines = bill.map((one, index) => ({ ...one, line: index + 1, ...(one.item === 'HANGER' && hanger ? { how: hanger } : {}) }));
+      expect(model.making.saveBill({ id: 'NEW', item: 'FRAME', makes: 1, lines, operations: operations.map((one, index) => ({ ...one, line: index + 1 })) })).toEqual(OK);
+      return model.making.bill('NEW').lines.map(({ item, how }) => [item, how]);
+    };
+    const [taken, handed] = ['when reported', 'by hand'].map((how) => [['TUBE', 'when reported'], ['HANGER', how]]);
+    expect(save(inHouse)).toEqual(taken);
+    expect(save(named())).toEqual(handed);
+    expect(save(named(), 'when reported')).toEqual(taken);
+    expect(save(named('Coat it'))).toEqual(taken);
+    expect(model.making.activate('NEW')).toEqual(OK);
+    plan('V', 'FRAME', 20);
+    expect(material('HANGER', 'V').how).toBe('when reported');
+
+    beginOutside();
+    holds([['TUBE', 200], ['HANGER', 50]]);
+    recipe('FRAME 2', 'FRAME', FRAME_LINES, { operations: inHouse });
+    toMake('W', 20, 'FRAME');
+    expect(did('W', WELD, 12)).toEqual(OK);
+    expect(did('W', COAT, 5)).toEqual(OK);
+    expect(material('HANGER', 'W').taken).toBe('10');
+    reopen('W');
+    expect(setOperation('W', COAT, { service: 'COATING', workCenter: 'COATER' })).toEqual(OK);
+    expect(material('HANGER', 'W').how).toBe('when reported');
+    release('W');
+    expect([coat()[1], coat()[4], model.outside.of('W', COAT).toSend]).toEqual([5, 0, '7']);
+  });
+
+  it('EX-05-102 Issue, and Send', () => {
+    usualOrder(0);
+    reopen('W');
+    expect(change('W', ({ materials }) => ({ materials: [...materials, { item: 'BOARD', quantity: 1, how: 'by hand', operation: PACK }] }))).toEqual(OK);
+    release('W');
+    expect(did('W', WELD, 12)).toEqual(OK);
+    holds([['BOARD', 30]]);
+    const pressed = (order: string) => {
+      const answer = model.making.proposeIssue(order, `issue of ${order}`);
+      return [answer, model.making.issues().filter((id) => id.startsWith(`issue of ${order}`)).map((id) => model.making.issue(id).lines.map(({ item, quantity }) => [item, quantity]))];
+    };
+    expect(pressed('W')).toEqual([{ ok: true, made: ['issue of W-1'], send: [COAT] }, [[['BOARD', '20']]]]);
+    expect(send()).toMatchObject([{ pieces: 12, lines: [['HANGER', 40]] }]);
+
+    beginOutside();
+    holds([['BOARD', 30]]);
+    toMake('D', 10, 'DRAWER', { due: T(9) });
+    expect(pressed('D')).toEqual([{ ok: true, made: [], send: [10] }, []]);
+    expect(send('D', 10)).toMatchObject([{ pieces: 0, lines: [['BOARD', 10]] }]);
+  });
+
+  it('EX-05-103 a copy', () => {
+    usualOrder();
+    bought('P', [workLine(20), ['HANGER', 100, { price: 0.4 }]], { partner: BRIGHT });
+    expect(model.copyOrder('P', 'Q')).toEqual({ ok: true, leftOutLines: 1 });
+    expect([model.order('Q').status, model.order('Q').lines.map(({ item, quantity, price, operation }) => [item, quantity, price, operation])]).toEqual(['draft', [['HANGER', '100', '0.4', undefined]]]);
+    expect(coat()[0]).toBe(20);
+    coating('only work', 1);
+    expect(model.copyOrder('only work', 'R')).toMatchObject({ ok: false, rule: 272, says: expect.stringContaining('Order Outside Work') });
+    expect(model.orders()).not.toContain('R');
+  });
+
+  it('EX-05-104 expected on', () => {
+    usualOrder();
+    const shown = () => [model.outside.of('W', COAT).onOrder, model.outside.of('W', COAT).expectedOn];
+    coating('first', 12, { due: T(5) });
+    coating('second', 8, { due: T(9) });
+    expect(shown()).toEqual(['20', T(5)]);
+    expect(receiveWork('first', 12)).toEqual(OK);
+    expect(shown()).toEqual(['8', T(9)]);
+    expect(model.changeDates('second', [1], T(3))).toEqual(OK);
+    expect(shown()).toEqual(['8', T(3)]);
+    expect(model.closeOrder('second')).toEqual(OK);
+    expect(shown()).toEqual(['0', null]);
+  });
+
+  it('EX-05-105 who reads the supplier', () => {
+    // The model has no rights on suppliers. What a print shows is on the issue.
+    expect(model.saveSupplier({ code: BRIGHT, name: 'Bright Coating', address: 'Mill Lane 4' })).toEqual(OK);
+    usualOrder();
+    coating('P', 20);
+    const texts = () => model.outside.of('W', COAT).supplierName;
+    expect(may(['shop floor'], 'read a purchase order')).toBe(false);
+    expect(texts()).toBe('Bright Coating');
+    expect(model.making.send('W', COAT, 'S', ['fetches materials'])).toMatchObject({ ok: true, made: ['S-1'] });
+    expect(model.making.postIssue('S-1', ['fetches materials'])).toEqual(OK);
+    // P is the first order that is entered.
+    const to = { supplier: 'Bright Coating', address: 'Mill Lane 4', orders: [1] };
+    expect(model.making.issue('S-1').sentTo).toEqual(to);
+    expect(model.saveSupplier({ code: BRIGHT, name: 'Brighter Coating', address: 'Mill Lane 4' })).toEqual(OK);
+    expect([model.making.issue('S-1').sentTo, texts()]).toEqual([to, 'Bright Coating']);
+    reopen('W');
+    expect(change('W', () => ({ quantity: 21 }))).toEqual(OK);
+    expect(texts()).toBe('Bright Coating');
+    release('W');
+    expect([model.making.issue('S-1').sentTo, texts()]).toEqual([to, 'Brighter Coating']);
   });
 });
