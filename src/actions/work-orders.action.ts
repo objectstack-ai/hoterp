@@ -1,6 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { cancelWorkOrder, changeWorkOrderDates, copyWorkOrder, finishWorkOrder, freeMaterialLines, freeMaterials, loadBill, releaseWorkOrder, reopenWorkOrder, reserveMaterials } from '../logic/production/work-order-buttons.js';
+import { NAMED_OPERATION_REFUSALS } from '../outside/ordering.js';
 import { POSTING_REFUSALS } from '../posting/posting.js';
 import { refusals, type RefusalCode } from '../posting/refusals.js';
 import { WORK_ORDER_BUTTON_REFUSALS } from '../production/work-orders.js';
@@ -22,7 +23,7 @@ export const LoadBill = defineAction({
   visible: P`record.status == 'draft' && record.first_released_at == null && record.bill != null`,
   confirmText: 'Replace the materials and operations of {{ record.order_number }} by those of its bill of materials?',
   successMessage: 'The materials and operations are those of the bill of materials.',
-  refusals: mayRefuse('BILL_NOT_LOADED'),
+  refusals: mayRefuse('BILL_NOT_LOADED', ...NAMED_OPERATION_REFUSALS),
   handler: loadBill,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,
@@ -44,6 +45,13 @@ export const ReleaseWorkOrder = defineAction({
     reserved: '{{ record.order_number }} is released. This much is in the stock, but reserved for other orders: {{ result.reserved }}.',
     short_reserved:
       '{{ record.order_number }} is released. This much is not in the stock: {{ result.missing }}. This much is in the stock, but reserved for other orders: {{ result.reserved }}.',
+    later: '{{ record.order_number }} is released. Its materials are reserved from {{ result.from }} on, because its day is still far ahead.',
+    short_later:
+      '{{ record.order_number }} is released. This much is not in the stock: {{ result.missing }}. Its materials are reserved from {{ result.from }} on, because its day is still far ahead.',
+    reserved_later:
+      '{{ record.order_number }} is released. This much is in the stock, but reserved for other orders: {{ result.reserved }}. Its materials are reserved from {{ result.from }} on, because its day is still far ahead.',
+    short_reserved_later:
+      '{{ record.order_number }} is released. This much is not in the stock: {{ result.missing }}. This much is in the stock, but reserved for other orders: {{ result.reserved }}. Its materials are reserved from {{ result.from }} on, because its day is still far ahead.',
     no_materials: '{{ record.order_number }} is released. It has no materials, so nothing is taken from the stock for it.',
   },
   texts: { operation: { message: 'Make' } },
@@ -51,7 +59,7 @@ export const ReleaseWorkOrder = defineAction({
     exposed: true,
     requiresConfirmation: true,
     description:
-      'Releases a draft work order: from then on materials can be issued and production reported for it, and what is free of its materials is reserved for it. Answers which materials are short, which does not stop it. To change a released order, reopen it and release it again.',
+      'Releases a draft work order: from then on materials can be issued and production reported for it, and what is free of its materials is reserved for it, or later when it starts far ahead. Answers which materials are short, which does not stop it. To change a released order, reopen it and release it again.',
   },
   refusals: mayRefuse('WORK_ORDER_NOT_READY'),
   handler: releaseWorkOrder,
@@ -69,7 +77,7 @@ export const ReserveMaterials = defineAction({
   icon: 'lock',
   order: 5,
   visible: P`record.status == 'released'`,
-  description: 'Takes what is free of the materials that this order still needs, and from now on what comes in.',
+  description: 'Takes what is free of the materials that this order still needs, and from now on the rest when its turn comes.',
   successMessage: '{{ record.order_number }} has what was free.',
   refusals: mayRefuse(),
   handler: reserveMaterials,
@@ -125,11 +133,12 @@ export const ReopenWorkOrder = defineAction({
   timeoutMs: 30_000,
 });
 
-/** The answer of Finish names up to three things, and each combination of them is an outcome of its own. The first sentence stands in front of every one. */
-export const finishOutcomes = (finished: string, sentences: Record<'waiting' | 'beyond' | 'drafts', string>) =>
+/** The answer of Finish names up to four things, and each combination of them is an outcome of its own. The first sentence stands in front of every one. */
+const LEFT_BEHIND = ['waiting', 'beyond', 'drafts', 'purchase_orders'] as const;
+export const finishOutcomes = (finished: string, sentences: Record<(typeof LEFT_BEHIND)[number], string>) =>
   Object.fromEntries(
-    [1, 2, 3, 4, 5, 6, 7].map((set) => {
-      const named = (['waiting', 'beyond', 'drafts'] as const).filter((_, i) => set & (1 << i));
+    Array.from({ length: 2 ** LEFT_BEHIND.length - 1 }, (_, i) => i + 1).map((set) => {
+      const named = LEFT_BEHIND.filter((_, i) => set & (1 << i));
       return [named.join('_'), [finished, ...named.map((what) => sentences[what])].join('')];
     }),
   );
@@ -157,6 +166,7 @@ export const FinishWorkOrder = defineAction({
     waiting: ' These pieces waited at an operation and are not made any more: {{ result.waiting }}.',
     beyond: ' More was taken than the pieces needed: {{ result.beyond }}.',
     drafts: ' These are still drafts and cannot be posted now: {{ result.drafts }}.',
+    purchase_orders: ' These purchase orders still have something open for it. Close them, or lower their quantities: {{ result.purchase_orders }}.',
   }),
   ai: {
     exposed: true,
@@ -164,7 +174,7 @@ export const FinishWorkOrder = defineAction({
     description:
       'Finishes a released work order: what is open is not made any more. It is refused while a material is owed or none of a material was issued, unless finish_anyway is set. Set that only when the user says it is right.',
   },
-  refusals: mayRefuse('WORK_ORDER_NOT_FINISHED'),
+  refusals: mayRefuse('WORK_ORDER_NOT_FINISHED', 'PIECES_NOT_PASSED_ON'),
   handler: finishWorkOrder,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,
@@ -179,6 +189,9 @@ export const CancelWorkOrder = defineAction({
   visible: P`record.status in ['draft', 'released']`,
   confirmText: 'Cancel {{ record.order_number }}? That is for good.',
   successMessage: '{{ record.order_number }} is cancelled.',
+  outcomeMessages: {
+    purchase_orders: '{{ record.order_number }} is cancelled. These purchase orders still have something open for it. Close them, or lower their quantities: {{ result.purchase_orders }}.',
+  },
   refusals: mayRefuse('WORK_ORDER_HAS_POSTINGS'),
   handler: cancelWorkOrder,
   capabilities: ['api.read', 'api.write', 'api.transaction'],

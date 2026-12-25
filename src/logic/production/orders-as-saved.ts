@@ -1,11 +1,15 @@
-import type { AppRecord, HookContext } from '@objectstack/spec/data';
+import type { AppRecord, AppRecordWrite, HookContext } from '@objectstack/spec/data';
 import { isByPerson, rowsOf, type Ctx, type LineHook, type Row, type Saves } from '../context.js';
 import { dayText } from '../days.js';
 import { draftOnly, lineOfDraft, operationOfDraft, WORK_ORDER, WORK_ORDER_MATERIALS, WORK_ORDER_OPERATIONS } from '../drafts.js';
+import { outsideOnOrder, suppliersNow } from '../outside/operations.js';
+import { refuseNamedOperations } from '../outside/ordering.js';
+import { serviceNamed, takenByHand } from '../outside/sending.js';
+import { getsPlan } from '../quality/workshop/plan-of-operation.js';
 import { fromWhole, whole } from '../quantities.js';
 import { emptyNaming, forAnotherItem, holdNaming, ringOf } from './made-for.js';
-import { numbersOf, plannedMinutesOf, plannedOf, writeNumbers } from './order-numbers.js';
-import type { Material, Operation, WorkOrder } from './work-orders.js';
+import { notNeededOf, numbersOf, plannedMinutesOf, plannedOf, processedAt, reportedOf, writeNumbers } from './order-numbers.js';
+import { titleOf, type Material, type Operation, type WorkOrder } from './work-orders.js';
 
 /**
  * `deleteLines` deletes the materials and operations of a draft, and `passLines` only lets the platform delete them. The hooks of the lines would
@@ -59,6 +63,7 @@ export const orderSaved = async (ctx: HookContext<'erp_work_order', Saves>) => {
   const { id, before } = await draftOnly(ctx, WORK_ORDER);
   if (ctx.event === 'beforeDelete') {
     if (isByPerson(ctx) && before.first_released_at) throw { code: 'WORK_ORDER_WAS_RELEASED', params: { document: before.order_number } };
+    await refuseNamedOperations(ctx, before);
     await loseLinks(before.order_number);
     await passLines(ctx, before.id);
     return;
@@ -108,9 +113,15 @@ export const orderSaved = async (ctx: HookContext<'erp_work_order', Saves>) => {
     const planned_quantity = plannedOf(material, order, decimals.get(material.item));
     if (planned_quantity !== Number(material.planned_quantity)) await ctx.api.object('erp_work_order_material').update({ id: material.id, planned_quantity });
   }
-  for (const operation of await ctx.api.object('erp_work_order_operation').find({ where: { work_order: id }, limit: 500 })) {
+  const operations = (await ctx.api.object('erp_work_order_operation').find({ where: { work_order: id }, limit: 500 })) as Operation[];
+  for (const operation of operations) {
+    const changes: AppRecordWrite<'erp_work_order_operation'> = {};
     const planned_minutes = plannedMinutesOf(operation, order);
-    if (planned_minutes !== Number(operation.planned_minutes)) await ctx.api.object('erp_work_order_operation').update({ id: operation.id, planned_minutes });
+    if (planned_minutes !== Number(operation.planned_minutes)) changes.planned_minutes = planned_minutes;
+    // Outside work that was ordered before the order was released: rule 278 of docs/stages/05/design.md.
+    const not_needed = operation.service ? notNeededOf(operation, order as WorkOrder, reportedOf(operations)) : 0;
+    if (not_needed !== whole(operation.not_needed_quantity || 0)) changes.not_needed_quantity = fromWhole(not_needed);
+    if (Object.keys(changes).length) await ctx.api.object('erp_work_order_operation').update({ ...changes, id: operation.id });
   }
 };
 
@@ -153,8 +164,10 @@ export const fillOrders = async (ctx: Ctx, orders: ({ order: OrderToFill } & Lin
   const ids = [...new Set(orders.flatMap(({ materials }) => materials.map(({ item }) => item)))];
   for (let i = 0; i < ids.length; i += 100)
     for (const item of await ctx.api.object('erp_item').find({ where: { id: { $in: ids.slice(i, i + 100) } }, limit: 100 })) items.set(item.id, item);
-  const steps = orders.flatMap(({ order, operations }) => operations.map(({ operation_number, name, work_center, setup_minutes, minutes, reported, instructions, bill_operation }) => {
-    const operation = { operation_number, name, work_center, setup_minutes, minutes, reported, instructions, bill_operation };
+  const suppliers = await suppliersNow(ctx, orders.flatMap(({ operations }) => operations));
+  const steps = orders.flatMap(({ order, operations }) => operations.map(({ operation_number, name, work_center, setup_minutes, minutes, reported, plan, instructions, bill_operation, service }) => {
+    const { supplier, supplier_name } = (service && suppliers.get(work_center)) || { supplier: null, supplier_name: null };
+    const operation = { operation_number, name, work_center, setup_minutes, minutes, reported, plan, instructions, bill_operation, service, supplier, supplier_name };
     return { ...operation, work_order: order.id, product: order.product, base_unit: order.base_unit, due_on: order.due_on ?? null, planned_minutes: plannedMinutesOf(operation, order) };
   }));
   // By the operation it was copied from, not by its number: two operations of a draft may have the same one. The platform answers with the rows in the order they were given.
@@ -226,7 +239,7 @@ export const materialSaved = async (ctx: HookContext<'erp_work_order_material', 
   const quantity = whole(line.base_quantity);
   if (quantity % 10 ** (5 - decimals) !== 0)
     throw { code: 'TOO_MANY_DECIMALS', ...(decimals === 0 ? { reason: 'whole' } : {}), params: { ...params, quantity: String(fromWhole(quantity)), decimals: String(decimals) } };
-  if (!line.how_taken) ctx.input.how_taken = line.how_taken = item.batch_tracked ? 'by_hand' : 'when_reported';
+  if (!line.how_taken) ctx.input.how_taken = line.how_taken = item.batch_tracked || (await takenByHand(ctx, 'erp_work_order_operation', line.operation)) ? 'by_hand' : 'when_reported';
   if (released && before) {
     if (before.released && (line.item !== before.item || line.warehouse !== before.warehouse)) await refuse('MATERIAL_STAYS');
     if (line.how_taken !== before.how_taken && (await named())) await refuse('MATERIAL_STAYS', 'how_taken');
@@ -244,8 +257,11 @@ export const materialSaved = async (ctx: HookContext<'erp_work_order_material', 
 };
 
 /**
- * An operation changes only while its order is a draft: what a list of operations shows of the order, its planned minutes (105), and what stays on an order that was
+ * An operation changes only while its order is a draft: what a list of operations shows of the order, what makes one an outside operation (271), its planned minutes (105), and what stays on an order that was
  * released: an operation that has reports, and the last one while pieces are reported (107).
+ *
+ * A plan that is set on an operation is an active one, and one that was not reported gets none once a later one has processed pieces (rules 201 and 211 of
+ * docs/stages/06-quality/design.md). Another plan is no change that Release has to look at again.
  *
  * On such an order an operation that is added, deleted, or given another number or mark is kept in mind for Release (115), and what the materials still need and
  * owe is worked out again: one without an operation belongs to the first that is reported.
@@ -254,12 +270,16 @@ export const operationSaved = async (ctx: HookContext<'erp_work_order_operation'
   const taken = await operationOfDraft(ctx, WORK_ORDER_OPERATIONS);
   if (!taken) return;
   const { line, byPerson, id, before } = taken;
+  const planned = (await getsPlan(ctx, taken)) && !before?.reported;
   const order = id && (await ctx.api.object('erp_work_order').findOne({ where: { id } }));
   if (!order) return;
   const deleted = ctx.event === 'beforeDelete';
   // The hook of the order writes the new due date before the order has it.
   if (!deleted && (byPerson || !ctx.previous)) Object.assign(ctx.input, { product: order.product, base_unit: order.base_unit, due_on: order.due_on ?? null });
   if (!byPerson) return;
+  if (deleted) await refuseNamedOperations(ctx, order, before);
+  await outsideOnOrder(ctx, taken, order);
+  await serviceNamed(ctx, taken, 'erp_work_order_material');
   if (!deleted && Number(line.setup_minutes || 0) >= 0 && Number(line.minutes || 0) >= 0) ctx.input.planned_minutes = plannedMinutesOf(line, order);
   if (!order.first_released_at) return;
   if (!deleted && line.work_center && line.work_center !== before?.work_center) {
@@ -268,11 +288,15 @@ export const operationSaved = async (ctx: HookContext<'erp_work_order_operation'
   }
   const renumbered = before && !deleted && Number(line.operation_number) !== Number(before.operation_number);
   const remarked = before && !deleted && Boolean(line.reported) !== Boolean(before.reported);
-  if (before && !deleted && !renumbered && !remarked) return;
+  if (before && !deleted && !renumbered && !remarked && !planned) return;
   const operations = await ctx.api.object('erp_work_order_operation').find({ where: { work_order: id }, orderBy: [{ field: 'operation_number', order: 'asc' }], limit: 500 });
-  const refuse = (reason: string | undefined, { operation_number, name }: { operation_number: number; name: string }) => {
-    throw { code: 'OPERATION_STAYS', ...(reason ? { reason } : {}), params: { document: order.order_number, operation: operation_number + ' ' + name } };
+  const refuse = (reason: string | undefined, operation: Pick<Operation, 'operation_number' | 'name'>, more?: { later: string }) => {
+    throw { code: 'OPERATION_STAYS', ...(reason ? { reason } : {}), params: { document: order.order_number, operation: titleOf(operation), ...more } };
   };
+  // Rule 211 of docs/stages/06-quality/design.md: with a plan it would become one that is reported, and would have passed on none of what lies behind it.
+  const later = planned && operations.find((operation) => operation.id !== before?.id && Number(operation.operation_number) > Number(line.operation_number) && processedAt(operation as unknown as Operation) > 0);
+  if (later) refuse('plan', line, { later: titleOf(later) });
+  if (before && !deleted && !renumbered && !remarked) return;
   if (before && (deleted || (remarked && !line.reported)) && (await ctx.api.object('erp_production_report').findOne({ where: { operation: before.id }, fields: ['id'] }))) refuse(deleted ? undefined : 'reported', before);
   const last = operations[operations.length - 1];
   if (last && (await ctx.api.object('erp_production_report').findOne({ where: { work_order: id, status: 'posted' }, fields: ['id'] }))) {

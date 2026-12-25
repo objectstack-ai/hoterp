@@ -39,6 +39,14 @@ export { KeepBillLineWithDraft, KeepBillOperationWithDraft, KeepBillWithDraft } 
 export { FillInWorkOrder, KeepWorkOrderMaterialWithDraft, KeepWorkOrderOperationWithDraft, KeepWorkOrderWithDraft } from './work-order.hook.js';
 export { KeepIssueLineWithDraft, KeepIssueWithDraft } from './material-issue.hook.js';
 export { KeepReportWithDraft } from './production-report.hook.js';
+export { KeepSalesBillLineWithDraft, KeepSalesBillWithDraft } from './sales-bill.hook.js';
+export { KeepPurchaseBillLineWithDraft, KeepPurchaseBillTaxWithDraft, KeepPurchaseBillWithDraft } from './purchase-bill.hook.js';
+export { KeepCustomerPaymentLineWithDraft, KeepCustomerPaymentWithDraft } from './customer-payment.hook.js';
+export { KeepSupplierPaymentLineWithDraft, KeepSupplierPaymentWithDraft } from './supplier-payment.hook.js';
+export {
+  CustomerWithActiveTaxRate, ItemWithActiveTaxRate, KeepTaxRateInUse, KeepTaxRateThatIsNamed, SupplierWithActiveTaxRate,
+} from './tax-rate.hook.js';
+export { KeepServiceOfOutsideWork, KeepSupplierOfOutsideWork, KeepWorkCenterOfOutsideWork } from './outside-work.hook.js';
 // Planning (stage 5, part 5A)
 export { KeepMainWarehouse, KeepPlanningPlace } from './planning-places.hook.js';
 export { KeepPlannedQuantities, TellPlannedPlaces } from './planned-item.hook.js';
@@ -46,3 +54,4 @@ export { WriteSentencesOfRun } from './planning-run.hook.js';
 export { KeepInspectionPlan, KeepInspectionPlanCheck, RoomForInspectionPlanCheck } from './inspection-plan.hook.js';
 export { KeepPlansOfItem } from './item-plans.hook.js';
 export { FillInInspectionCheck } from './inspection-check.hook.js';
+export { DeleteCostOfOrderLine, KeepCostEntryLineWithDraft, KeepCostEntryWithDraft, KeepCostOfConfirmedOrder, ValuePostedMovement, ValuePostedReceipt } from './costs.hook.js';

@@ -11,6 +11,7 @@ import { SalesOrder } from '../../objects/sales-order.object.js';
 import { StockBalance } from '../../objects/stock-balance.object.js';
 import { StockLedger } from '../../objects/stock-ledger.object.js';
 import { DELIVER_TO } from './orders.js';
+import { rateOf, taxedOrder } from './tax.js';
 
 // One finished story of Maple Lane Furniture with a return: Birch & Bloom Interiors ordered 50 brass handles, which were bought for them, came in and
 // went out. Four came back scratched, into the warehouse *Returns*, and four others are to follow. They are reserved.
@@ -34,7 +35,7 @@ const orders: Seed[] = [
     env,
     externalId: 'id',
     records: [{
-      ...order, id: SALES, customer: 'C-2001', customer_order_number: 'BB-88', total: 445, delivered: 'partly', created_by: 'Owen Castellano',
+      ...order, id: SALES, customer: 'C-2001', customer_order_number: 'BB-88', total: 445, ...taxedOrder('C-2001', [{ item: 'HDL-128', amount: 445 }]), delivered: 'partly', created_by: 'Owen Castellano',
       created_at: at(14, '9h10m'), first_confirmed_at: at(14, '9h20m'),
     }],
   }),
@@ -42,15 +43,16 @@ const orders: Seed[] = [
     env,
     externalId: 'id',
     records: [{
-      ...confirmed, id: `${SALES}_1`, sales_order: SALES, customer: 'C-2001', quantity: ORDERED, base_units_per_unit: 1, price: 8.9, amount: 445, promised_on: cel`daysAgo(7)`,
+      ...confirmed, id: `${SALES}_1`, sales_order: SALES, customer: 'C-2001', quantity: ORDERED, base_units_per_unit: 1, price: 8.9, amount: 445, tax_rate: rateOf('C-2001', 'HDL-128'), promised_on: cel`daysAgo(7)`,
       returned_quantity: RETURNED, to_replace_quantity: RETURNED, open_quantity: RETURNED, reserved_quantity: RETURNED,
+      to_bill_quantity: ORDERED - RETURNED, to_credit_quantity: 0,
     }],
   }),
   defineSeed(PurchaseOrder, {
     env,
     externalId: 'id',
     records: [{
-      ...order, id: PURCHASE, supplier: 'S-1004', total: 197.5, delivered: 'all', created_by: 'Greta Lindholm', created_at: at(14, '10h5m'), first_confirmed_at: at(14, '10h15m'),
+      ...order, id: PURCHASE, supplier: 'S-1004', total: 197.5, ...taxedOrder('S-1004', [{ item: 'HDL-128', amount: 197.5 }]), delivered: 'all', created_by: 'Greta Lindholm', created_at: at(14, '10h5m'), first_confirmed_at: at(14, '10h15m'),
       deliver_to: DELIVER_TO.WORKSHOP,
     }],
   }),
@@ -59,7 +61,7 @@ const orders: Seed[] = [
     externalId: 'id',
     records: [{
       ...confirmed, ...BOX, id: `${PURCHASE}_1`, purchase_order: PURCHASE, supplier: 'S-1004', supplier_code: 'AF-B128', quantity: 2, price: 98.75, amount: 197.5, expected_on: cel`daysAgo(10)`,
-      open_quantity: 0, sales_order_line: `${SALES}_1`,
+      open_quantity: 0, to_bill_quantity: ORDERED, to_credit_quantity: 0, sales_order_line: `${SALES}_1`,
     }],
   }),
 ];

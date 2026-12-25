@@ -104,8 +104,9 @@ export const orderLines = (ctx: Ctx, object: `${OrderObject}_line`, ids: (string
  * How far an order is delivered or received, for its field `delivered`. Confirm, Post and Reverse write it, each with all lines of the order as they
  * are then. It does not follow the status. On a line, delivered less *to be replaced* counts, and a service counts like any other.
  */
-export const progressOf = (lines: OrderLine[]): 'nothing' | 'partly' | 'all' => {
-  const gone = (line: OrderLine) => whole(line.delivered_quantity) - whole(line.to_replace_quantity);
+type Progress = Pick<OrderLine, 'ordered_quantity' | 'delivered_quantity' | 'to_replace_quantity'>;
+export const progressOf = (lines: Progress[]): 'nothing' | 'partly' | 'all' => {
+  const gone = (line: Progress) => whole(line.delivered_quantity) - whole(line.to_replace_quantity);
   if (!lines.some((line) => gone(line) > 0)) return 'nothing';
   return lines.every((line) => gone(line) >= whole(line.ordered_quantity)) ? 'all' : 'partly';
 };

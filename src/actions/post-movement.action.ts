@@ -40,6 +40,7 @@ export const PostMovement = defineAction({
     'ALREADY_POSTED',
     'SAME_WAREHOUSE',
     'DOCUMENT_BUSY',
+    'CUSTOMER_ON_HOLD',
     'HELD_LINE_STAYS',
     'HELD_GOODS_GONE',
     ...LINE_REFUSALS,

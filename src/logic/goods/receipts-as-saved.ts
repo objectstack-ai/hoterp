@@ -1,6 +1,7 @@
 import type { HookContext } from '@objectstack/spec/data';
 import type { Saves } from '../context.js';
 import { baseQuantityGone, draftOnly, itemOfOrderLine, lineOfDraft, PURCHASE_RECEIPT } from '../drafts.js';
+import { outsideOnReceiptLine } from '../outside/receiving.js';
 import { heldDocumentStays, heldLineStays } from '../quality/held-line.js';
 import { orderLineOfBarcode } from './scanned.js';
 
@@ -16,7 +17,7 @@ export const receiptLineSaved = async (ctx: HookContext<'erp_purchase_receipt_li
   if (!taken) return;
   const { line, byPerson, before } = taken;
   await orderLineOfBarcode(ctx, taken, PURCHASE_RECEIPT);
-  await itemOfOrderLine(ctx, line, 'erp_purchase_order');
+  await outsideOnReceiptLine(ctx, taken, await itemOfOrderLine(ctx, line, 'erp_purchase_order'));
   if (byPerson && ctx.event === 'beforeUpdate' && before.hold) await heldLineStays(ctx, before, line, (await ctx.api.object('erp_item').findOne({ where: { id: line.item } }))!);
   baseQuantityGone(ctx, taken);
 };

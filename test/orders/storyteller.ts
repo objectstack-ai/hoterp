@@ -14,6 +14,9 @@ import { DeliverLines } from '../../src/actions/deliver.action';
 import { ReceiveLines } from '../../src/actions/receive.action';
 import { shareOut } from './reserving/share-out';
 
+/** Why *Order* refuses, and does not only find nothing to order. */
+export const SUPPLIER_INACTIVE = ' is inactive. Choose another supplier.';
+
 type Side = 'sales' | 'purchase';
 const ORDERS = {
   sales: { object: 'erp_sales_order', field: 'sales_order', party: 'customer', due: 'promised_on' },
@@ -193,19 +196,25 @@ export const orderActs: Acts = {
   async 'order low'({ levels, as, supplier, by }, stage) {
     const { room } = stage;
     const placeOf = ({ item, warehouse }: { item: string; warehouse: string }) => `${item} ${warehouse}`;
-    // The app puts the items on a draft by code, the second calculation as they were ticked, and the design leaves it open.
-    if (supplier) levels.sort((a, b) => (placeOf(a) < placeOf(b) ? -1 : 1));
     const there = new Map((await room.rows('erp_reorder_level')).map(({ id, item, warehouse }) => [placeOf({ item: room.codeOf(item)!, warehouse: room.codeOf(warehouse)! }), id]));
     const answer = await room.call(by as 'purchasing', 'POST', '/actions/erp_reorder_level/erp_order_low_stock', {
       params: { ...(supplier ? { supplier: room.idOf(supplier) } : {}), _selectedIds: levels.map((level) => there.get(placeOf(level))) },
     });
     // The second calculation answers that it made nothing, and does not refuse it. After the step both have the same orders. An inactive supplier both refuse.
-    if (!answer.ok && answer.code === 'NOTHING_TO_ORDER') return { ok: !answer.message?.includes(' is inactive. Choose another supplier.'), message: answer.message };
+    if (!answer.ok && answer.code === 'NOTHING_TO_ORDER') return { ok: !answer.message?.includes(SUPPLIER_INACTIVE), message: answer.message };
     if (answer.ok) {
       const numbers = new Set(answer.data.made.map(({ order }: { order: string }) => order));
       const made = new Set((await room.rows('erp_purchase_order')).filter(({ order_number }) => numbers.has(order_number)).map(({ id }) => id as string));
-      const lines = new Map((await room.rows('erp_purchase_order_line')).filter(({ purchase_order }) => made.has(purchase_order))
-        .map(({ purchase_order, item, warehouse }) => [placeOf({ item: room.codeOf(item)!, warehouse: room.codeOf(warehouse)! }), purchase_order as string]));
+      const rows = (await room.rows('erp_purchase_order_line')).filter(({ purchase_order }) => made.has(purchase_order));
+      const lines = new Map(rows.map((row) => [placeOf({ item: room.codeOf(row.item)!, warehouse: room.codeOf(row.warehouse)! }), row.purchase_order as string]));
+      // The app puts the items on a draft by code, the second calculation as they were ticked, and the design leaves it open. The story goes on with the lines of
+      // the second calculation, so they get its numbers here.
+      const ticked = levels.map(placeOf);
+      const at = (row: Record<string, any>) => ticked.indexOf(placeOf({ item: room.codeOf(row.item)!, warehouse: room.codeOf(row.warehouse)! }));
+      const engine = room.stack.kernel.getService<any>('objectql');
+      for (const id of made)
+        for (const [i, row] of rows.filter(({ purchase_order }) => purchase_order === id).sort((a, b) => at(a) - at(b)).entries())
+          if (row.line_number !== i + 1) await engine.update('erp_purchase_order_line', { id: row.id, line_number: i + 1 }, { context: { isSystem: true } });
       // The first ticked level names the first draft.
       [...new Set(levels.flatMap((level) => lines.get(placeOf(level)) ?? []))].forEach((id, i) => orders.set(`${as}-${i + 1}`, { id, side: 'purchase' }));
     }

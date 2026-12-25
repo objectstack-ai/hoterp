@@ -27,7 +27,7 @@ interface GuardedLines extends GuardedDocument {
   /** The field of the line for its document. */
   field: string;
   /** The reason of `LINE_STAYS` and `LINE_WITHOUT_DOCUMENT`: what the document is called. */
-  called: 'order' | 'delivery' | 'receipt' | 'request' | 'bill' | 'work_order' | 'issue';
+  called: 'order' | 'delivery' | 'receipt' | 'request' | 'bill' | 'work_order' | 'issue' | 'sales_bill' | 'payment';
   /** The object of the lines, where it is not `${object}_line`. */
   lines?: string;
   /** False for lines without a `line_number`, such as operations, whose number a person enters. */
@@ -50,13 +50,13 @@ export const draftOnly = ({ object, number, refusal }: GuardedDocument) => `
 
 /**
  * When the hook of an order runs: not for what a line writes to its order, because every start costs a sandbox, 10 to 20 ms for each line of a save. A line
- * writes the total, the last line number or, to hold the order, `held_by_line` (`lineOfDraft`).
+ * writes the total, that with tax, the last line number or, to hold the order, `held_by_line` (`lineOfDraft`).
  *
- * ⛔ Only what a person cannot send tells the two apart. The three fields are read-only, and the platform takes them out of what a person writes before it
+ * ⛔ Only what a person cannot send tells the two apart. The four fields are read-only, and the platform takes them out of what a person writes before it
  * evaluates the condition. That nothing changes does not: a person saves a form as it was opened, and that write can land after somebody gave the order
  * another supplier and confirmed it.
  */
-export const orderWrittenByHand = P`previous == null || (record.total == previous.total && record.last_line_number == previous.last_line_number && record.held_by_line == previous.held_by_line)`;
+export const orderWrittenByHand = P`previous == null || (record.total == previous.total && record.total_with_tax == previous.total_with_tax && record.last_line_number == previous.last_line_number && record.held_by_line == previous.held_by_line)`;
 
 /**
  * For the hook of the lines, before insert, update and delete. A line stays on its document: on another order it would keep what was ordered,
@@ -124,6 +124,13 @@ export const itemOfLine = ({ object, field }: Pick<GuardedLines, 'object' | 'fie
 export const UNIT_CHANGED = `
       if (ctx.event === 'beforeUpdate' && before.confirmed && line.unit !== before.unit) ctx.input.unit_changed = line.unit_changed = true;
 `;
+
+// Bills and payments (docs/stages/03/design.md).
+export const SALES_BILL = { object: 'erp_sales_bill', number: 'bill_number', refusal: 'JUST_POSTED', field: 'sales_bill', called: 'sales_bill' } as const;
+export const PURCHASE_BILL = { object: 'erp_purchase_bill', number: 'bill_number', refusal: 'JUST_POSTED', field: 'purchase_bill', called: 'sales_bill' } as const;
+export const PURCHASE_BILL_TAXES = { ...PURCHASE_BILL, lines: 'erp_purchase_bill_tax', numbered: false } as const;
+export const CUSTOMER_PAYMENT = { object: 'erp_customer_payment', number: 'payment_number', refusal: 'JUST_POSTED', field: 'customer_payment', called: 'payment' } as const;
+export const SUPPLIER_PAYMENT = { object: 'erp_supplier_payment', number: 'payment_number', refusal: 'JUST_POSTED', field: 'supplier_payment', called: 'payment' } as const;
 
 /**
  * When the hook of an order's line runs. An action that changes one of the quantities of the line, or inserts a numbered line, passes it

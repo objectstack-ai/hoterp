@@ -159,6 +159,44 @@ export const ManageMaintenance = defineCapability({
   description: 'Cancel a maintenance job of a plan, reopen a job, correct its reading, replace the meter of a machine, and copy a plan to other machines.',
   scope: 'org',
 });
+// Bills and payments (docs/stages/03/design.md). The design names the one for margins. Of the others, two say which of the two sets of Accounts an action asks for, one is that
+// of Purchasing too, and one keeps the credit of a customer from those who only read their address.
+export const EnterMoney = defineCapability({
+  name: 'erp_enter_money',
+  label: 'Post bills and payments',
+  description: 'Make and post bills, credits and payments, match what is open, undo that, and write off discounts, bank charges and withheld tax.',
+  scope: 'org',
+});
+export const ManageMoney = defineCapability({
+  name: 'erp_manage_money',
+  label: 'Manage bills and payments',
+  description: 'Reverse bills, credits and payments, post opening items and what was settled outside, write off for every reason, and approve credit.',
+  scope: 'org',
+});
+export const AcceptDifferences = defineCapability({
+  name: 'erp_accept_differences',
+  label: "Accept differences on suppliers' bills",
+  description: 'Let a bill be posted that asks for more than was ordered or received, or for a higher price.',
+  scope: 'org',
+});
+export const SeeCredit = defineCapability({
+  name: 'erp_see_credit',
+  label: 'See the credit of customers',
+  description: 'See the credit limit of a customer, whether they are on hold, and who approved the credit of an order.',
+  scope: 'org',
+});
+export const SeeMargins = defineCapability({
+  name: 'erp_see_margins',
+  label: 'See margins',
+  description: 'See what was earned on what was sold.',
+  scope: 'org',
+});
+export const SetCosts = defineCapability({
+  name: 'erp_set_costs',
+  label: 'Set costs',
+  description: 'Post what goods cost that came in without a cost, or with a wrong one.',
+  scope: 'org',
+});
 // Planning (docs/stages/05/design.md, part 5A).
 export const SeePlan = defineCapability({
   name: 'erp_see_plan',

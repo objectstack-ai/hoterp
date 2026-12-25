@@ -40,7 +40,7 @@ export const HoldGoods = defineAction({
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,
 });
-const DECIDE_REFUSALS = ['DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'QUANTITY_NOT_POSSIBLE', 'HOLD_CLOSED', 'HOLD_HAS_LESS', ...POSTING_REFUSALS] satisfies RefusalCode[];
+const DECIDE_REFUSALS = ['DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'QUANTITY_NOT_POSSIBLE', 'HOLD_CLOSED', 'HOLD_HAS_LESS', 'NOT_BUILT_YET', ...POSTING_REFUSALS] satisfies RefusalCode[];
 
 const quantity = { name: 'quantity', label: 'Quantity', type: 'number' as const, helpText: 'In the base unit. Leave empty for all that is left.' };
 const note = { field: 'note', objectOverride: 'erp_hold_decision', label: 'Note' };
@@ -135,9 +135,10 @@ export const HeldGoodsReturnToSupplier = defineAction({
   successMessage: '{{ result.document_number }} is a draft.',
   outcomeMessages: { without_replacement: '{{ result.document_number }} is a draft without a replacement, because {{ result.order }} is closed.' },
   onSuccess: { navigate: '/apps/app.objectstack.hoterp/${result.object}/record/${result.id}' },
-  refusals: refusals(...DECIDE_REFUSALS, 'SUPPLIER_MISSING', 'REPLACEMENT_NOT_POSSIBLE', 'RECEIPT_LINE_HAS_LESS'),
+  refusals: refusals(...DECIDE_REFUSALS, 'SUPPLIER_MISSING', 'REPLACEMENT_NOT_POSSIBLE', 'RECEIPT_LINE_HAS_LESS', 'DECISION_NOT_FOR_PIECES'),
   handler: returnToSupplier,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,
   ...decision,
+  visible: P`record.status == 'open' && record.kind == 'goods'`,
 });

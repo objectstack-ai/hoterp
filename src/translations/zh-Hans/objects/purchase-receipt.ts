@@ -1,7 +1,9 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { PostReceipt, ReturnReceipt, ReverseReceipt } from '../../../actions/index.js';
+import { BillReceipts, PostReceipt, ReturnReceipt, ReverseReceipt } from '../../../actions/index.js';
 import { GOODS_DATE, goodsFields } from '../order-words.js';
+import { ENTER_BILL } from '../money-words.js';
 import { toInspect } from '../quality-words.js';
+import { RECEIVED_OUTCOMES } from '../outside/receiving.js';
 import { refusalsOf } from '../refusals.js';
 
 export const erp_purchase_receipt: ObjectTranslationData = {
@@ -18,6 +20,7 @@ export const erp_purchase_receipt: ObjectTranslationData = {
     warehouse: { label: '仓库', help: '货物收入或退出的仓库。只有服务时不需要填写。' },
   },
   _actions: {
+    erp_bill_receipts: { label: '开账单', ...ENTER_BILL, refusals: refusalsOf(BillReceipts) },
     erp_post_receipt: {
       label: '过账',
       confirmText: '确定过账 {{ record.receipt_number }}？过账后不能再修改，只能冲销。',
@@ -25,6 +28,7 @@ export const erp_purchase_receipt: ObjectTranslationData = {
       outcomeMessages: {
         count_again: '{{ record.receipt_number }} 已过账。这些货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
         ...toInspect('receipt_number'),
+        ...RECEIVED_OUTCOMES,
       },
       refusals: refusalsOf(PostReceipt),
     },

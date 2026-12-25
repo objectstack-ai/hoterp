@@ -29,14 +29,14 @@ export const orderLine = ({ moved, open, replace, movedHelp }: { moved: string; 
   reopened: { label: '已重新打开' },
   price: { label: '价格', help: '本行一个单位的不含税价格，按订单币种。' },
   discount: { label: '折扣' },
-  delivered_at_price: { label: `按此价格${moved}`, help: `新的价格或折扣也适用于${moved}但还没有开票的数量。` },
+  delivered_at_price: { label: `按此价格${moved}`, help: `新的价格或折扣也适用于${moved}但还没有开账单的数量。` },
   amount: { label: '金额' },
   ordered_quantity: { label: '已订数量', help: '订单最近一次确认时，这一行订购的数量。' },
   delivered_quantity: { label: `${moved}数量`, help: movedHelp },
   returned_quantity: { label: '已退数量', help: '已经退回的数量。' },
   to_replace_quantity: { label: `${replace}数量`, help: '已退数量中要求补货的部分。' },
   open_quantity: { label: `${open}数量`, help: '订单关闭或取消后为零。' },
-  billed_quantity: { label: '已开票数量', help: '目前总是零，开票功能在以后的版本提供。' },
+  billed_quantity: { label: '已开账单数量', help: '已在过账的账单上的数量，已扣除退账的数量。' },
 }) satisfies Fields;
 
 export const partyOfLine = (label: string) => ({ label, help: '订单确认时从订单带入。' });
@@ -80,6 +80,9 @@ export const GOODS_DATE = '货物实际收发的日期。可以早于今天，�
 export const lineValidations = { erp_quantity_decimals: atMostFiveDecimals('第 {{ record.line_number }} 行：数量') };
 export const pricedLineValidations = { ...lineValidations, erp_price_decimals: atMostFiveDecimals('第 {{ record.line_number }} 行：价格') };
 export const orderLineSections = { line: { label: '明细' }, price: { label: '价格' }, quantities: { label: '基本单位数量' } };
+
+/** What an order keeps of the settings, for the day from which it reserves. */
+export const RESERVE_DAYS_AHEAD = { label: '最多提前几天预留' };
 
 /** The buttons that both orders have. */
 export const CONFIRM = {

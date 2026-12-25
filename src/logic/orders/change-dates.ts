@@ -2,6 +2,7 @@ import type { ActionContext } from '@objectstack/spec/ui';
 import { rowsOf } from '../context.js';
 import { dayText } from '../days.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
+import { takeOutside, writeOnOrder } from '../outside/ordering.js';
 import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
 import { byId } from '../records.js';
 import { takeTicked, type LinesButton, type OrderSide } from './order-buttons.js';
@@ -22,7 +23,10 @@ const changeDates = async (input: Ticked, ctx: LinesButton, side: OrderSide, cap
       const { code } = (await byId(ctx, 'erp_item', [item])).get(item)!;
       throw { code: 'BEFORE_ORDER_DATE', ...(field === 'promised_on' ? { reason: 'promised' } : {}), params: { line: String(line_number), item: code, date, order_date } };
     }
+    // Rule 278 of docs/stages/05/design.md: *expected on* of the outside operations that these lines name.
+    const outside = side.object === 'erp_purchase_order' ? await takeOutside(ctx, [...new Set(lines.map(({ order }) => order.id))]) : undefined;
     for (const { id } of lines) await rowsOf(ctx, `${side.object}_line`).update({ id, [field]: date });
+    if (outside) await writeOnOrder(ctx, outside);
   }, { require: true });
 };
 

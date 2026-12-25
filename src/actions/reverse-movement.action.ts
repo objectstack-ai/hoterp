@@ -44,6 +44,7 @@ export const ReverseMovement = defineAction({
     'IS_A_REVERSAL',
     'REVERSED_TOO_EARLY',
     'DOCUMENT_BUSY',
+    'GOODS_ARE_BILLED',
     'HELD_GOODS_TAKEN',
     ...POSTING_REFUSALS,
   ),

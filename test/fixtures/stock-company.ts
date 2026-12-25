@@ -65,6 +65,8 @@ export const PERMISSION_SETS = {
   maintenanceManager: 'erp_maintenance_manager',
   inspector: 'erp_inspector',
   qualityManager: 'erp_quality_manager',
+  accounts: 'erp_accounts',
+  accountsManager: 'erp_accounts_manager',
 } as const;
 export type Role = keyof typeof PERMISSION_SETS;
 

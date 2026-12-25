@@ -2,6 +2,7 @@ import type { AppFieldName, AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
 import { callerMay, rowsOf, type Ctx, type Row } from '../context.js';
 import { dayText } from '../days.js';
+import { comesAsPieces } from '../outside/receiving.js';
 import { pressedBy, tickedOf, type Ticked } from '../pressed.js';
 import { numbersOfAside, setAsideIn, upToTen, type Aside } from '../quality/set-aside.js';
 import { baseQuantity, fromWhole, inDecimals, whole } from '../quantities.js';
@@ -118,7 +119,7 @@ const proposeDrafts = async (ctx: Ctx & { text: ActionContext['text'] }, side: k
   const orders = (await rowsById(ctx, SIDE.order, picked.map((line) => line[SIDE.of]))) as Map<string, AnyOrder>;
   picked.sort((a, b) => compare(orderOf(a).order_number, orderOf(b).order_number) || a.line_number - b.line_number);
   const items = await byId(ctx, 'erp_item', picked.map((line) => line.item), ['code', 'kind', 'base_unit', 'decimals']);
-  const isService = (line: OrderLine) => items.get(line.item)!.kind === 'service';
+  const isService = (line: OrderLine) => items.get(line.item)!.kind === 'service' && !(side === 'receive' && comesAsPieces(line));
   const units = new Map<string, AppRecord<'erp_item_unit'>>();
   for (const some of inChunks([...items.keys()], 100))
     for (const unit of await ctx.api.object('erp_item_unit').find({ where: { item: { $in: some } }, limit: 5000 })) units.set(unit.item + '|' + unit.unit, unit);

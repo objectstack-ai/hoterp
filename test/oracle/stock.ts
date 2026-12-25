@@ -117,6 +117,10 @@ export type Answer =
       made?: string[];
       /** The drafts that hold some of what Deliver or Receive was asked for, or ask for all that Order or Make was. */
       drafts?: string[];
+      /** What *Issue* leaves to **Send**: the numbers of the outside operations whose materials are still needed (rule 274). */
+      send?: number[];
+      /** How many lines for outside work **Copy** left out (rule 272). */
+      leftOutLines?: number;
       left?: Left[];
       /** Rule 128: what Request What Is Missing on a work order asked for although it has an active bill. */
       canBeMade?: { line: number; item: string; warehouse: string }[];
@@ -299,15 +303,20 @@ export interface MakingSide {
   unlink: (isGone: (ref: ForRef) => boolean) => void;
 }
 
+/** The receipt line that brought work done outside, where to and from whom. */
+export interface ReceivedBy { warehouse: string; supplier: string; receipt: string; line: number }
 /** Good and scrapped pieces of work done outside that a line of a receipt brings. */
 export interface ReceivedWork {
   /** The report's own name, after the receipt and its line. */
-  id: string; order: string; operation: number; date: Day; warehouse: string; good: bigint; scrapped: bigint; reason?: string; batch?: string; anyway?: boolean;
+  id: string; order: string; operation: number; date: Day; good: bigint; scrapped: bigint; reason?: string; batch?: string; anyway?: boolean;
+  received: ReceivedBy;
 }
 /** Part 5B: what purchase orders and work orders say to each other about work done outside. An operation is known by its `line`. */
 export interface OutsideSide {
   /** The purchase order lines that name an operation, those of cancelled orders left out. `waiting`: on a line that was never confirmed, on an order that can still be. */
-  lines: (order: string, operation: number) => { order: string; line: number; open: bigint; canBeConfirmed: boolean; waiting: bigint }[];
+  lines: (order: string, operation: number) => { order: string; number: number; line: number; due: Day | null; open: bigint; canBeConfirmed: boolean; waiting: bigint }[];
+  /** What the documents of a work order keep of a supplier, as it is today. */
+  supplier: (code: string) => { name: string; address: string | null };
   /** The operation of a work order with this number, or this `line`. */
   operation: (order: string, by: { number: number } | { line: number }) => { line: number; number: number; service: string | null; supplier: string | null; status: string; to: string };
   /** Its number, or `null` when it was deleted, as rule 279 allows once only cancelled orders name it. */
@@ -370,11 +379,13 @@ export interface QualitySide {
   pieces: (order: string, operation: number) => { toInspect: bigint; held: bigint; scrapped: bigint; keptBy: string[] };
   /** The plan under *inspect when made*. */
   whenMade: (product: string) => string | null;
-  /** Makes the inspection of a report's good pieces. */
-  inspectPieces: (pieces: { report: string; order: string; operation: number; item: string; batch: string | null; quantity: bigint; plan: string }) => string;
+  /** Makes the inspection of a report's good pieces. `supplier`: of work done outside. */
+  inspectPieces: (pieces: { report: string; order: string; operation: number; item: string; batch: string | null; quantity: bigint; plan: string; supplier: string | null }) => string;
+  /** Rule 213: what decisions have scrapped of a report's good pieces, and below zero what *Take Back* gave back, each on its day. */
+  scrappedOf: (report: string) => { date: Day; pieces: bigint; isPaid: boolean }[];
   /** The inspections and holds of what a line of a document brought in that are not finished or decided. */
   openFor: (document: string, line: number) => string[];
-  /** How much of what a line of a document brought into stock waits for inspection. */
+  /** Rule 218: how much of what a line of a document brought into stock waits for inspection, of batches that are neither expired nor blocked. */
   waitingFrom: (document: string, line: number) => bigint;
   /** Rule 201: refused unless it is active. */
   checkPlan: (plan: string) => void;
@@ -424,9 +435,9 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     names: () => false, holds: () => false, needs: () => false, uses: () => undefined, isActive: () => true, reserved: () => 0n, holding: () => [], waiting: () => [], reservers: () => [], coming: () => 0n, asking: () => [],
     material: () => refuse(126, 'There are no work orders'), unlink: () => {},
   };
-  /** `lines` comes from `trade.ts`, the rest from `making.ts`. */
+  /** `lines` and `supplier` come from `trade.ts`, the rest from `making.ts`. */
   const outside: OutsideSide = {
-    lines: () => [], operation: () => refuse(272, 'There are no work orders'), numberOf: () => null, report: () => ({}), takeBack: () => [],
+    lines: () => [], supplier: (code) => ({ name: code, address: null }), operation: () => refuse(272, 'There are no work orders'), numberOf: () => null, report: () => ({}), takeBack: () => [],
   };
   /** And `planner.ts` here. */
   const planning: PlanningSide = { isPlanned: () => false, reserveThrough: () => null, isInstalled: () => false, daysToGet: () => 0 };
@@ -434,7 +445,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   /** And `quality.ts` here. */
   const nothing: QualityStep = { kept: [], inspected: [], done: () => [] };
   const quality: QualitySide = {
-    keepers: () => [], isBlocked: () => false, posting: () => nothing, reversing: () => nothing, whenMade: () => null, inspectPieces: () => '', openFor: () => [], waitingFrom: () => 0n,
+    keepers: () => [], isBlocked: () => false, posting: () => nothing, reversing: () => nothing, whenMade: () => null, inspectPieces: () => '', scrappedOf: () => [], openFor: () => [], waitingFrom: () => 0n,
     pieces: () => ({ toInspect: 0n, held: 0n, scrapped: 0n, keptBy: [] }), checkPlan: (plan) => void known(undefined, `plan ${plan}`),
   };
 
@@ -1057,6 +1068,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       allow(by, batches.has(key) ? 'edit a batch' : 'create a batch');
       batches.set(key, { ...batch });
     }),
+    batch: (item: string, number: string): Batch => ({ ...known(batches.get(keyOf(item, number)), `batch ${number} of ${item}`) }),
     saveLevel: ({ item, warehouse, minimum, target }: ReorderLevel, by = ADMINISTRATOR) => answer(() => {
       allow(by, 'write a reorder level');
       const [least, most] = [limitDecimals(minimum, 24, 'The minimum'), limitDecimals(target, 24, 'The target')];

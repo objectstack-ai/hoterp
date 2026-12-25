@@ -82,5 +82,6 @@ export const Hold = ObjectSchema.create({
     { fields: ['source_record'] }, // reversing (rule 216)
     { fields: ['inspection'] },
     { fields: ['batch'] },
+    { fields: ['work_order', 'status'] }, // pieces that are held at an operation (rule 211)
   ],
 });

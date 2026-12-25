@@ -4,12 +4,15 @@ import { callerMay, type Ctx } from '../context.js';
 import { dayText } from '../days.js';
 import { afterRelease, meantFor, toRelease, writeReservations } from '../goods/goods-for.js';
 import { takeDocument } from '../goods/orders.js';
+import { refuseOutside, refuseReportOfReceipt } from '../outside/receiving.js';
+import { refuseSentBefore, sentChanges } from '../outside/sending.js';
 import { refuseUnseen } from '../pressed.js';
+import { endPiecesOf } from '../quality/workshop/reversal.js';
 import { fromWhole, whole } from '../quantities.js';
 import { byId } from '../records.js';
 import { countAgainAnswer, createMissingBalances, postRows, refuseFuture, refuseInactive, type PostingRow } from '../stock/posting.js';
 import { takeWorkOrderAndMadeFor, untilHeld } from './made-for.js';
-import { numbersOf, processedAt, reportedOf, writeNumbers } from './order-numbers.js';
+import { numbersOf, passedOn, processedAt, reportedOf, writeNumbers } from './order-numbers.js';
 import { inUnitOf, postReport, reportedOne, type Entered } from './post-report.js';
 import { takeWorkOrder, titleOf, type Operation } from './work-orders.js';
 
@@ -32,7 +35,7 @@ export const startOperation = async (_input: unknown, ctx: ActionContext<'erp_wo
   const { id: operation, work_order } = ctx.record;
   return ctx.api.transaction(async () => {
     const { order, operations } = await takeWorkOrder(ctx, work_order);
-    await reportedOne(ctx, operation, order, operations);
+    await refuseOutside(ctx, await reportedOne(ctx, operation, order, operations), order);
     const started_key = startedKey(ctx, operation);
     const started = await ctx.api.object('erp_production_report').findOne({ where: { started_key, status: 'draft' } });
     if (started) return { outcome: 'started_before', report_number: started.report_number };
@@ -131,6 +134,7 @@ export const reverseReport = async (input: { report_date?: string | null }, ctx:
     if (!original) throw { code: 'DOCUMENT_NOT_FOUND' };
     const document = original.report_number!;
     if (!taken) throw { code: original.status === 'reversal' ? 'IS_A_REVERSAL' : original.status === 'draft' ? 'NOT_POSTED' : 'ALREADY_REVERSED', params: { document } };
+    await refuseReportOfReceipt(ctx, original);
     const { order, operations, materials, goodsFor } = await takeWorkOrderAndMadeFor(ctx, original.work_order, again);
 
     const today = dayText(order.today);
@@ -146,18 +150,23 @@ export const reverseReport = async (input: { report_date?: string | null }, ctx:
     // The first half of rule 115 and rule 113, for the order as it is without this report.
     const operation = operations.find((step) => step.id === original.operation)!;
     const reported = reportedOf(operations);
+    // Good pieces that a decision scrapped since are among the scrapped ones of the operation.
+    const ended = await endPiecesOf(ctx, original);
     const counts = {
-      good_quantity: fromWhole(whole(operation.good_quantity) - whole(original.good_quantity)),
-      scrapped_quantity: fromWhole(whole(operation.scrapped_quantity) - whole(original.scrapped_quantity)),
+      good_quantity: fromWhole(whole(operation.good_quantity) - whole(original.good_quantity) + ended.scrapped),
+      scrapped_quantity: fromWhole(whole(operation.scrapped_quantity) - whole(original.scrapped_quantity) - ended.scrapped),
       minutes_reported: Number(operation.minutes_reported || 0) - Number(original.minutes || 0),
+      ...(ended.to_inspect ? { to_inspect_quantity: fromWhole(whole(operation.to_inspect_quantity) - ended.to_inspect) } : {}),
+      ...(ended.held ? { held_quantity: fromWhole(whole(operation.held_quantity) - ended.held) } : {}),
     };
     Object.assign(operation, counts);
     const next = reported[reported.indexOf(operation) + 1];
-    if (next && processedAt(next) > whole(operation.good_quantity)) {
+    if (next && processedAt(next) > passedOn(operation)) {
       const inWords = inUnitOf(items.get(order.product)!);
-      const params = { document, operation: titleOf(next), before: titleOf(operation), processed: inWords(processedAt(next)), given: inWords(whole(operation.good_quantity)) };
+      const params = { document, operation: titleOf(next), before: titleOf(operation), processed: inWords(processedAt(next)), given: inWords(passedOn(operation)) };
       throw { code: 'MORE_THAN_GIVEN', reason: 'reversing', params };
     }
+    await refuseSentBefore(ctx, original, { order, operations });
     const changed: { id: string; taken_quantity: number }[] = [];
     for (const { source_line, quantity } of posted.filter((row) => row.quantity! < 0)) {
       const material = materials.find((line) => line.id === source_line)!;
@@ -183,12 +192,13 @@ export const reverseReport = async (input: { report_date?: string | null }, ctx:
       // The reversal is written last: from its number on nobody else can enter a report until this transaction ends.
       check: async () => {
         const decimals = new Map([...items].map(([item, { decimals }]) => [item, Number(decimals)]));
-        await writeNumbers(ctx, order.id, { operations: [{ id: operation.id, ...counts }], materials: changed, order: { last_posted_on: today } }, numbersOf({ order, operations, materials, decimals }));
+        const sent = await sentChanges(ctx, { order, operations });
+        await writeNumbers(ctx, order.id, { operations: [{ id: operation.id, ...counts }], materials: changed, order: { last_posted_on: today } }, { operations: sent }, numbersOf({ order, operations, materials, decimals }));
         await writeReservations(ctx, afterRelease(meant, given));
-        const { work_order, good_quantity, scrapped_quantity, scrap_reason, minutes, done_by, batch_number, batch, report_anyway, note, product, base_unit } = original;
+        const { work_order, good_quantity, scrapped_quantity, scrap_reason, minutes, done_by, batch_number, batch, report_anyway, note, product, base_unit, product_warehouse, receipt_line } = original;
         reversal = await ctx.api.object('erp_production_report').insert({
           status: 'reversal', reverses: id, report_date: date, person: ctx.user!.id,
-          work_order, operation: operation.id, good_quantity, scrapped_quantity, scrap_reason, minutes, done_by, batch_number, batch, report_anyway, note, product, base_unit,
+          work_order, operation: operation.id, good_quantity, scrapped_quantity, scrap_reason, minutes, done_by, batch_number, batch, report_anyway, note, product, base_unit, product_warehouse, receipt_line,
         });
         for (const { source } of rows) Object.assign(source, { record: reversal.id, line: source.line || reversal.id, document_number: reversal.report_number });
       },

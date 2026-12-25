@@ -1,6 +1,8 @@
 import type { ActionContext } from '@objectstack/spec/ui';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
+import { COPIED_WITH_ORDER, taxOnCopy, type OnOrder } from '../money/tax-on-orders.js';
+import { copiedLines } from '../outside/ordering.js';
 import { byId, inChunks } from '../records.js';
 import { unitsOf } from '../requests/requests.js';
 import { baseUnitsOf } from './line-quantity.js';
@@ -10,34 +12,36 @@ import { supplierCodes } from './supplier-codes.js';
 
 /** What a copy takes over of the order itself. Its date is today by the default of the field. */
 const HEADER = {
-  erp_sales_order: ['customer', 'customer_order_number', 'customer_address', 'delivery_address', 'currency', 'warehouse', 'reserve_stock', 'note'],
-  erp_purchase_order: ['supplier', 'currency', 'warehouse', 'note'],
+  erp_sales_order: ['customer', 'customer_order_number', 'customer_address', 'delivery_address', 'currency', 'warehouse', 'reserve_stock', 'note', ...COPIED_WITH_ORDER.erp_sales_order],
+  erp_purchase_order: ['supplier', 'currency', 'warehouse', 'note', ...COPIED_WITH_ORDER.erp_purchase_order],
 } as const;
 
-type Copied = Row & { line_number: number; item: string; quantity: number; unit: string; base_unit: string; price: number | null; discount: number | null };
+export type Copied = Row & { line_number: number; item: string; quantity: number; unit: string; base_unit: string; price: number | null; discount: number | null };
 
 /**
  * Rule 30: a new draft with the lines above zero and their prices, numbered from 1, without line dates, quantities moved or links to other
  * documents. A line without a price gets the one of today, if there is one (rule 28). It refuses nothing that Confirm would refuse, because a copy is
- * there to be corrected.
+ * there to be corrected. It takes the payment terms, the tax rates and the deposit too (`taxOnCopy`).
  *
  * The lines come with their numbers, so the line hook passes them by. What it would write is written here: base unit, warehouse, amount and total, and
  * for a purchase order what the supplier calls the item today, which `more` does.
  */
-const copy = async (ctx: OrderButton, { object, field }: OrderSide, capability: string, more?: (ctx: Ctx, made: Row, copies: Copied[]) => Promise<void>) => {
+const copy = async (ctx: OrderButton, side: OrderSide, capability: string, more?: (ctx: Ctx, made: Row, copies: Copied[]) => Promise<void>) => {
+  const { object, field } = side;
   const id = pressedOn(ctx, capability);
   const Order = rowsOf(ctx, object);
   const Line = rowsOf(ctx, `${object}_line`);
   return ctx.api.transaction(async () => {
     const original = await Order.findOne({ where: { id } });
     if (!original) throw { code: 'DOCUMENT_NOT_FOUND' };
-    const lines: Row[] = [];
+    const found: Row[] = [];
     for (let after = 0; ; ) {
       const page = await Line.find({ where: { [field]: id, quantity: { $gt: 0 }, line_number: { $gt: after } }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 1000 });
-      lines.push(...(page as Row[]));
+      found.push(...(page as Row[]));
       if (page.length < 1000) break;
       after = page[page.length - 1].line_number;
     }
+    const { kept: lines, answer } = object === 'erp_purchase_order' ? copiedLines(original, found) : { kept: found, answer: {} };
     const items = await byId(ctx, 'erp_item', lines.map((line) => line.item));
     const header = Object.fromEntries(HEADER[object].map((name) => [name, original[name]]));
     const made = (await Order.insert({ ...header, last_line_number: lines.length })) as Row;
@@ -57,9 +61,13 @@ const copy = async (ctx: OrderButton, { object, field }: OrderSide, capability: 
     }
     for (const line of copies) line.amount = amountOf(line, made.currency);
     await more?.(ctx, made, copies);
+    const total = totalOf(copies.map((line) => line.amount), made.currency);
+    // What the function of ../money/ writes to the order as well.
+    const onOrder: OnOrder = {};
+    await taxOnCopy(ctx, side, { original, lines, items, made, copies, total, onOrder });
     for (const some of inChunks(copies, 100)) await Line.insert(some);
-    await Order.update({ id: made.id, total: totalOf(copies.map((line) => line.amount), made.currency) });
-    return { id: made.id, order_number: made.order_number };
+    await Order.update({ id: made.id, total, ...onOrder });
+    return { id: made.id, order_number: made.order_number, ...answer };
   }, { require: true });
 };
 

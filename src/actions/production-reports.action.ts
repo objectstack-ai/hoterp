@@ -1,6 +1,8 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { postDraftReport, reportOperation, reverseReport, startOperation, stopWork } from '../logic/production/report-buttons.js';
+import { ONLY_RECEIVED_REFUSALS } from '../outside/receiving.js';
+import { SENT_REFUSALS } from '../outside/sending.js';
 import { POSTING_REFUSALS } from '../posting/posting.js';
 import { refusals, type RefusalCode } from '../posting/refusals.js';
 import { WORK_ORDER_REFUSALS } from '../production/work-orders.js';
@@ -9,6 +11,7 @@ import { WORK_ORDER_REFUSALS } from '../production/work-orders.js';
 const mayRefuse = (...codes: RefusalCode[]) => refusals(...new Set<RefusalCode>([...POSTING_REFUSALS, ...WORK_ORDER_REFUSALS, 'NOT_ALLOWED', 'DOCUMENT_BUSY', ...codes]));
 /** Posting a report. */
 const postingMayRefuse = mayRefuse(
+  ...ONLY_RECEIVED_REFUSALS, ...SENT_REFUSALS,
   'ALREADY_POSTED', 'OPERATION_NOT_REPORTED', 'MADE_QUANTITY_NOT_POSSIBLE', 'MINUTES_NOT_POSSIBLE', 'SCRAP_REASON_MISSING', 'REPORT_IS_EMPTY',
   'BATCH_NUMBER_NOT_USED', 'MORE_THAN_GIVEN', 'MORE_THAN_WANTED', 'MATERIALS_MISSING',
 );
@@ -28,7 +31,7 @@ export const StartOperation = defineAction({
   successMessage: 'You have started at {{ record.name }}.',
   outcomeMessages: { started_before: 'You had already started at {{ record.name }}, so nothing has changed.' },
   refreshAfter: true,
-  refusals: mayRefuse('OPERATION_NOT_REPORTED'),
+  refusals: mayRefuse('OPERATION_NOT_REPORTED', ...ONLY_RECEIVED_REFUSALS),
   handler: startOperation,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,
@@ -147,7 +150,7 @@ export const ReverseProductionReport = defineAction({
       '{{ record.report_number }} is reversed by {{ result.report_number }}. It may already have been part of a count, so count these again: {{ result.count_again }}.',
   },
   refreshAfter: true,
-  refusals: mayRefuse('NOT_POSTED', 'ALREADY_REVERSED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'MORE_THAN_GIVEN', 'LESS_USED_THAN_ZERO'),
+  refusals: mayRefuse('NOT_POSTED', 'ALREADY_REVERSED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'MORE_THAN_GIVEN', 'LESS_USED_THAN_ZERO', ...ONLY_RECEIVED_REFUSALS, ...SENT_REFUSALS),
   handler: reverseReport,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,

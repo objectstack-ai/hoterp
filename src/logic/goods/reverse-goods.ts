@@ -1,22 +1,28 @@
 import type { ActionContext } from '@objectstack/spec/ui';
 import type { Row } from '../context.js';
 import { dayText } from '../days.js';
+import { billedAtReversal } from '../money/sales-bills.js';
+import { returnedAfterReversal } from '../money/sales-credits.js';
+import { countsAsDelivered, ordersOfReports, outsideReportsBack, stampReportsBack, writeReportsBack } from '../outside/receiving.js';
 import { pressedBy } from '../pressed.js';
 import { endAllOf, giveBack } from '../quality/held.js';
 import { whole } from '../quantities.js';
 import { byId, inChunks } from '../records.js';
 import { requestedOfClosed, writeRequested } from '../requests/requests.js';
-import { countAgainAnswer, createMissingBalances, postRows, refuseFuture, refuseInactive, type Lock, type PostingRow } from '../stock/posting.js';
+import { countAgainAnswer, createMissingBalances, postRows, refuseFuture, refuseInactive, type Lock, type PostedBalance, type PostingRow, type Taken } from '../stock/posting.js';
 import { documentOf, postedReturnsOf, type GoodsContext, type GoodsKind, type GoodsLine } from './documents.js';
 import { afterRelease, locksOf, meantFor, takeGoodsFor, toRelease, toReserve, writeReservations, type MeantFor } from './goods-for.js';
 import { moveOrderLines, releasesOf, writeOrderLines, writeProgress } from './moving.js';
 import { orderLines, takeDocument, takeOrders } from './orders.js';
 
+/** What the reversal of a receipt needs for lines of outside work: rule 277 of docs/stages/05/design.md. */
+const OUTSIDE = { countsAsDelivered, ordersOfReports, outsideReportsBack, stampReportsBack, writeReportsBack };
+
 /**
  * Rule 40 of docs/stages/02/design.md, on top of rule 18. What goes back in stock is read from the original's ledger rows, and what goes back on
  * the orders from the base quantities of its lines, those of services included. So a unit that holds something else by now changes nothing.
  */
-const reverse = async (input: Record<string, string | undefined>, ctx: GoodsContext, kind: GoodsKind) => {
+const reverse = async (input: Record<string, string | undefined>, ctx: GoodsContext, kind: GoodsKind, outside?: typeof OUTSIDE) => {
   pressedBy(ctx, 'erp_reverse_movement');
   const { DOC, isReturn, comesIn, id, Document, Line, linesOfOrders } = documentOf(ctx, kind);
   const Ledger = ctx.api.object('erp_stock_ledger');
@@ -46,7 +52,7 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
     ]);
     const named = await orderLines(ctx, linesOfOrders, ids);
     const requested = kind === 'receipt' ? await requestedOfClosed(ctx, named, orders) : undefined;
-    const goodsFor = await takeGoodsFor(ctx, [...named.values()]);
+    const goodsFor = await takeGoodsFor(ctx, [...named.values()], await outside?.ordersOfReports(ctx, named));
     for (const { order_line, line_number } of lines) {
       const order = orders.get(named.get(order_line)![DOC.order_field])!;
       if (!order.ready) throw { code: 'ORDER_NOT_READY', reason: 'reversing', params: { line: String(line_number), order: order.order_number, document } };
@@ -54,13 +60,17 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
     // A return takes the same orders before it is posted, so none can come in between.
     const returns = [...new Set((await postedReturnsOf(ctx, DOC, lines.map((line) => line.id))).map(({ number }) => number))];
     if (returns.length) throw { code: 'HAS_RETURN', params: { document, returns: returns.sort().join(', ') } };
+    await returnedAfterReversal(ctx, DOC, { lines, date, document });
 
     const items = await byId(ctx, 'erp_item', lines.map((line) => line.item));
-    const moved = moveOrderLines(lines.map(({ line_number, order_line, item, base_quantity, replacement_wanted }) => {
+    const moved = moveOrderLines(lines.map((line) => {
+      const { line_number, order_line, item, base_quantity, replacement_wanted } = line;
       const quantity = -whole(base_quantity);
-      const change = isReturn ? { delivered: 0, returned: quantity, to_replace: replacement_wanted ? quantity : 0 } : { delivered: quantity, returned: 0, to_replace: 0 };
+      const change = isReturn ? { delivered: 0, returned: quantity, to_replace: replacement_wanted ? quantity : 0 } : { delivered: outside ? -outside.countsAsDelivered(line, named.get(order_line)!, -quantity) : quantity, returned: 0, to_replace: 0 };
       return { line_number, order_line: named.get(order_line)!, order: orders.get(named.get(order_line)![DOC.order_field])!, item: items.get(item)!, ...change };
     }), warehouse);
+
+    if (kind === 'delivery') await billedAtReversal(ctx, { lines, named, moved, items, date, today, document, isReturn });
 
     // Rules 214 and 216. Only goods that came in were inspected, and only a return to a supplier takes goods from a hold.
     const again = kind === 'receipt' && isReturn ? await giveBack(ctx, 'erp_purchase_receipt_line', { [DOC.field]: id }, id) : new Set<string>();
@@ -84,12 +94,15 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
       if (isReturn) locks = locksOf(goods, warehouse!);
     }
     const given = isReturn ? [] : toRelease(meant);
+    // Rule 277 of docs/stages/05/design.md: the reports that the receipt made go back before its goods.
+    const reports = outside ? await outside.outsideReportsBack(ctx, { original, lines, named, orders, date, today }) : { rows: [], locks: [] };
 
     // The reversal is written last: from its number on, nobody else can save a new document until this transaction ends.
     let reversal!: Row;
-    const write = async () => {
+    const write = async (balances: PostedBalance[], locked: Taken[]) => {
       await writeOrderLines(ctx, linesOfOrders, moved);
       if (requested) await writeRequested(ctx, requested);
+      await outside?.writeReportsBack(ctx, reports, balances, locked);
       await writeReservations(ctx, isReturn ? toReserve(meant) : afterRelease(meant, given));
       await writeProgress(ctx, DOC.order, orders.values());
       const kept = Object.fromEntries(['kind', DOC.party, 'warehouse', 'note', 'last_line_number', kind === 'receipt' ? 'supplier_document_number' : 'delivery_address']
@@ -97,8 +110,9 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
       reversal = await Document.insert({ ...kept, status: 'reversal', reverses: id, [DOC.date]: date }) as Row;
       const lineIds = new Map<number, string>();
       for (const some of inChunks(lines, 100)) {
-        const saved = await Line.insert(some.map(({ line_number, order_line, item, batch, base_quantity, base_unit, returned_line, replacement_wanted }) => (
-          { [DOC.field]: reversal.id, line_number, order_line, item, batch, returned_line, replacement_wanted, base_unit, unit: base_unit, quantity: base_quantity, base_units_per_unit: 1, base_quantity })));
+        const saved = await Line.insert(some.map(({ line_number, order_line, item, batch, base_quantity, base_unit, returned_line, replacement_wanted, scrapped_quantity, scrap_reason, batch_number }) => (
+          { [DOC.field]: reversal.id, line_number, order_line, item, batch, returned_line, replacement_wanted, base_unit, unit: base_unit, quantity: base_quantity, base_units_per_unit: 1, base_quantity,
+            ...(outside ? { scrapped_quantity, scrap_reason, batch_number } : {}) })));
         for (const line of saved) lineIds.set(line.line_number, line.id);
       }
       rows.forEach((row, i) => {
@@ -106,11 +120,17 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
         row.source = { object: DOC.object, record: reversal.id, line: lineIds.get(line_number)!, line_number, document_number: reversal[DOC.number] };
       });
     };
-    const overtaken = await postRows(ctx, { today, date, rows, locks, releases: [...releasesOf(moved), ...given], check: write, atPosting: async (posted_at) => { await Document.update({ id: reversal.id, posted_at }); } });
+    const overtaken = await postRows(ctx, {
+      today, date, rows: [...reports.rows, ...rows], locks: [...reports.locks, ...locks], releases: [...releasesOf(moved), ...given], check: write,
+      atPosting: async (posted_at) => {
+        await Document.update({ id: reversal.id, posted_at });
+        await outside?.stampReportsBack(ctx, reports, posted_at);
+      },
+    });
     return { id: reversal.id, [DOC.number]: reversal[DOC.number], ...(await countAgainAnswer(ctx, overtaken)) };
   }, { require: true });
 };
 
 /** The buttons *Reverse* of a delivery and of a receipt, which their returns have too. */
 export const reverseDelivery = (input: { delivery_date?: string }, ctx: ActionContext<'erp_delivery', unknown>) => reverse(input, ctx, 'delivery');
-export const reverseReceipt = (input: { receipt_date?: string }, ctx: ActionContext<'erp_purchase_receipt', unknown>) => reverse(input, ctx, 'receipt');
+export const reverseReceipt = (input: { receipt_date?: string }, ctx: ActionContext<'erp_purchase_receipt', unknown>) => reverse(input, ctx, 'receipt', OUTSIDE);

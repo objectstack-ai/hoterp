@@ -1,6 +1,7 @@
 import type { AppRecord, HookContext } from '@objectstack/spec/data';
 import { isByPerson } from '../context.js';
 import { draftOnly, lineOfDraft, MATERIAL_ISSUE } from '../drafts.js';
+import { outsideOnIssue } from '../outside/sending.js';
 import { baseQuantity } from '../quantities.js';
 import { refuseUnitEntered } from '../units-entered.js';
 
@@ -16,6 +17,8 @@ export const issueSaved = async (ctx: HookContext<'erp_material_issue', 'beforeI
   if (!order) return;
   const reason = order.status === 'cancelled' ? 'cancelled' : order.status === 'draft' && !order.first_released_at ? 'never' : undefined;
   if (reason) throw { code: 'WORK_ORDER_NOT_RELEASED', reason, params: { order: order.order_number } };
+  ctx.input.base_unit = order.base_unit; // of the pieces that go along
+  await outsideOnIssue(ctx, before, order);
 };
 
 /**

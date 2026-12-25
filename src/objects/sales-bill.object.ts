@@ -1,0 +1,24 @@
+import { ObjectSchema } from '@objectstack/spec/data';
+import { billFields, billGroups, billLists, billObject } from './money.js';
+
+/** A bill to a customer, or a credit that takes back part of one. Posted, it writes one open item and *billed* on what it bills. */
+export const SalesBill = ObjectSchema.create({
+  name: 'erp_sales_bill',
+  label: 'Bill to Customer',
+  pluralLabel: "Bills to Customers",
+  description: 'What a customer is billed for, and credits.',
+  icon: 'receipt',
+  ...billObject,
+  // A phone shows the first three after the number.
+  highlightFields: ['bill_number', 'customer', 'status', 'total', 'kind', 'bill_date', 'due_date'],
+  searchableFields: ['bill_number', 'reference', 'note'],
+  relatedLists: billLists('sales'),
+  fieldGroups: billGroups('sales', ['reference']),
+  fields: {
+    bill_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'SB-{000000}' },
+    billing_address: { type: 'textarea', label: 'Billing Address', maxLength: 1000, inlineHelpText: 'Filled in from the customer when it is empty. It can be changed.' },
+    reference: { type: 'text', label: 'Reference', maxLength: 100, inlineHelpText: "The customer's order number, for example. On an opening bill, its number in the old system." },
+    ...billFields('sales'),
+  },
+  indexes: [{ fields: ['status', 'bill_date'] }, { fields: ['customer', 'status'] }],
+});

@@ -2,14 +2,17 @@ import type { AppRecord } from '@objectstack/spec/data';
 import type { Ctx } from '../context.js';
 import { dayText } from '../days.js';
 import { locksOf, meantFor, toReserve, writeReservations } from '../goods/goods-for.js';
+import { refuseOutside } from '../outside/receiving.js';
+import { sentChanges } from '../outside/sending.js';
 import { fromWhole, inDecimals, whole } from '../quantities.js';
 import { byId } from '../records.js';
+import { inspectPieces, planForPieces } from '../quality/workshop/report.js';
 import type { Finding } from '../refusals.js';
 import { namesOf } from '../stock/names.js';
 import { countAgainAnswer, createMissingBalances, postRows, refuseFuture, refuseInactive, type PostingRow, type Taken } from '../stock/posting.js';
 import { placeOf } from '../stock/reserved.js';
 import { takeWorkOrderAndMadeFor, untilHeld } from './made-for.js';
-import { numbersOf, processedAt, reportedOf, scrappedFrom, writeNumbers } from './order-numbers.js';
+import { numbersOf, passedOn, processedAt, reportedOf, scrappedFrom, writeNumbers } from './order-numbers.js';
 import { piecesFor, rowsOfTaken, whatReportTakes } from './report-takes.js';
 import { checkPieces } from './reports-as-saved.js';
 import { materialsOf, operationsOf, refuseNotReleased, takeWorkOrder, titleOf, type Material, type Operation, type WorkOrder } from './work-orders.js';
@@ -66,6 +69,7 @@ const minutesOf = ({ minutes, started_at }: Pick<Entered, 'minutes' | 'started_a
 /** Checks all that needs no stock, and answers what is to be posted. */
 const planOf = async (ctx: Ctx, entered: Entered, { order, materials, operations }: Held) => {
   const operation = await reportedOne(ctx, entered.operation, order, operations);
+  await refuseOutside(ctx, operation, order);
   const reported = reportedOf(operations);
   const at = reported.indexOf(operation);
   const isLast = at === reported.length - 1;
@@ -77,6 +81,7 @@ const planOf = async (ctx: Ctx, entered: Entered, { order, materials, operations
   const report = {
     ...entered, product: order.product, base_unit: order.base_unit, minutes: minutesOf(entered), report_date: dayText(entered.report_date || order.today),
     good_quantity: Number(entered.good_quantity || 0), scrapped_quantity: Number(entered.scrapped_quantity || 0), scrap_reason: entered.scrap_reason, batch_number: String(entered.batch_number ?? '').trim() || null,
+    product_warehouse: null as string | null,
   };
   checkPieces(product, report.good_quantity, report.scrapped_quantity);
   const good = whole(report.good_quantity);
@@ -89,9 +94,13 @@ const planOf = async (ctx: Ctx, entered: Entered, { order, materials, operations
 
   // 115: not more than the operation was given, and not more good pieces than are wanted.
   if (at > 0 && pieces) {
-    const given = whole(reported[at - 1].good_quantity) - processedAt(operation);
-    if (pieces > given)
-      throw { code: 'MORE_THAN_GIVEN', params: { operation: titleOf(operation), before: titleOf(reported[at - 1]), processed: inWords(pieces), given: inWords(given) } };
+    const before = reported[at - 1];
+    const given = passedOn(before) - processedAt(operation);
+    if (pieces > given) {
+      const [waiting, held] = [whole(before.to_inspect_quantity || 0), whole(before.held_quantity || 0)];
+      const params = { operation: titleOf(operation), before: titleOf(before), processed: inWords(pieces), given: inWords(given) };
+      throw waiting + held ? { code: 'MORE_THAN_GIVEN', reason: 'not_passed_on', params: { ...params, waiting: inWords(waiting), held: inWords(held) } } : { code: 'MORE_THAN_GIVEN', params };
+    }
   }
   if (good) {
     const step = BigInt(10 ** (5 - decimals.get(order.product)!));
@@ -105,10 +114,13 @@ const planOf = async (ctx: Ctx, entered: Entered, { order, materials, operations
   // 114: nothing was made and nobody worked, but what is owed can still be taken.
   const isEmpty = !pieces && !report.minutes;
   if (isEmpty && !takes.length) throw { code: 'REPORT_IS_EMPTY' };
-  const comesIn = isLast && good > 0;
-  refuseInactive(await byId(ctx, 'erp_warehouse', [...takes.map(({ material }) => material.warehouse), ...(comesIn ? [order.product_warehouse] : [])], ['code', 'active']));
+  // 202 and 211 of docs/stages/06-quality/design.md: pieces that are inspected come into stock when they pass.
+  const inspected_by = good > 0 ? await planForPieces(ctx, { order, operation, isLast }) : null;
+  const comesIn = isLast && good > 0 && !inspected_by;
+  report.product_warehouse = comesIn ? order.product_warehouse : null;
+  refuseInactive(await byId(ctx, 'erp_warehouse', [...takes.map(({ material }) => material.warehouse), report.product_warehouse], ['code', 'active']));
   refuseFuture(report.report_date, dayText(order.today));
-  return { ...now, product, pieces, takes, isEmpty, comesIn, batch_number: comesIn && product.batch_tracked ? report.batch_number || order.order_number : null };
+  return { ...now, product, pieces, takes, isEmpty, comesIn, inspected_by, batch_number: isLast && good > 0 && product.batch_tracked ? report.batch_number || order.order_number : null };
 };
 
 /** 118: the batch that a report goes into. */
@@ -166,7 +178,7 @@ const refuseMissing = async (ctx: Ctx, plan: Plan, taken: Taken[]) => {
 
 export const postReport = async (ctx: Ctx, { read, take }: { read(): Promise<Entered>; take(): Promise<Entered> }) => {
   const madeRow = ({ order, report }: Plan, batch: Batch): PostingRow => ({
-    item: order.product, warehouse: order.product_warehouse!, batch: batch && batch.id, quantity: report.good_quantity, unit: order.base_unit, date: report.report_date, reason: 'made',
+    item: order.product, warehouse: report.product_warehouse!, batch: batch && batch.id, quantity: report.good_quantity, unit: order.base_unit, date: report.report_date, reason: 'made',
     source: { object: 'erp_production_report', record: report.id!, line: report.id!, line_number: 0, document_number: report.report_number! },
   });
   /** What comes in for whoever the order names, as `meantFor` takes it. */
@@ -180,7 +192,7 @@ export const postReport = async (ctx: Ctx, { read, take }: { read(): Promise<Ent
     refuseNotReleased(order);
     const plan = await planOf(ctx, seen, { order, materials: await materialsOf(ctx, order.id), operations: seenOperations });
     const batch = await batchOf(ctx, plan);
-    await createMissingBalances(ctx, [madeRow(plan, batch)], locksOf(goodsOf(plan, batch), order.product_warehouse!));
+    await createMissingBalances(ctx, plan.comesIn ? [madeRow(plan, batch)] : [], locksOf(goodsOf(plan, batch), order.product_warehouse!));
   }
 
   return untilHeld(ctx, async (again) => {
@@ -210,6 +222,7 @@ export const postReport = async (ctx: Ctx, { read, take }: { read(): Promise<Ent
           good_quantity: fromWhole(whole(operation.good_quantity) + whole(report.good_quantity)),
           scrapped_quantity: fromWhole(whole(operation.scrapped_quantity) + whole(report.scrapped_quantity)),
           minutes_reported: Number(operation.minutes_reported || 0) + report.minutes,
+          ...(plan.inspected_by ? { to_inspect_quantity: fromWhole(whole(operation.to_inspect_quantity || 0) + whole(report.good_quantity)) } : {}),
         };
         Object.assign(operation, counts);
         const changed: (Partial<Material> & { id: string })[] = takes.flatMap(({ material }, i) => {
@@ -221,7 +234,8 @@ export const postReport = async (ctx: Ctx, { read, take }: { read(): Promise<Ent
           Object.assign(material, now);
           return [{ id: material.id, ...now }];
         });
-        await writeNumbers(ctx, order.id, { operations: [{ id: operation.id, ...counts }], materials: changed, order: { last_posted_on: today } }, numbersOf({ order, operations, materials, decimals }));
+        const sent = await sentChanges(ctx, { order, operations });
+        await writeNumbers(ctx, order.id, { operations: [{ id: operation.id, ...counts }], materials: changed, order: { last_posted_on: today } }, { operations: sent }, numbersOf({ order, operations, materials, decimals }));
         // With the batch as it is dated now, because nothing is reserved of one that has expired.
         await writeReservations(ctx, toReserve(meantFor(goodsOf(plan, await findBatch(ctx, plan)), goodsFor, order.product_warehouse, today)));
         if (!report.id) {
@@ -232,6 +246,7 @@ export const postReport = async (ctx: Ctx, { read, take }: { read(): Promise<Ent
         // 129: what an hour costs now, for part 4C.
         const center = operation.work_center && (await ctx.api.object('erp_work_center').findOne({ where: { id: operation.work_center } }));
         await ctx.api.object('erp_production_report_cost').insert({ report: report.id, hourly_rate: (center || undefined)?.hourly_rate ?? 0 });
+        if (plan.inspected_by) await inspectPieces(ctx, { ...plan, batch });
       },
       atPosting: async (posted_at) => { await ctx.api.object('erp_production_report').update({ id: report.id!, ...(entered.id ? fields : {}), posted_at }); },
     });

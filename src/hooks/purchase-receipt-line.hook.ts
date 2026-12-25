@@ -1,5 +1,6 @@
 import { defineHook } from '@objectstack/spec/data';
 import { receiptLineSaved } from '../logic/goods/receipts-as-saved.js';
+import { RECEIVED_LINE_REFUSALS } from '../outside/receiving.js';
 import { MOVED_LINE_WRITTEN_BY_HAND } from '../posting/drafts.js';
 import { refusals } from '../posting/refusals.js';
 
@@ -13,7 +14,10 @@ export const KeepPurchaseReceiptLineWithDraft = defineHook({
   object: 'erp_purchase_receipt_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: MOVED_LINE_WRITTEN_BY_HAND,
-  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'BARCODE_UNKNOWN', 'BARCODE_NOT_ORDERED', 'BARCODE_OF_ANOTHER_ITEM', 'BARCODE_OF_ANOTHER_UNIT', 'HELD_LINE_STAYS'),
+  refusals: refusals(
+    'JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'BARCODE_UNKNOWN', 'BARCODE_NOT_ORDERED', 'BARCODE_OF_ANOTHER_ITEM', 'BARCODE_OF_ANOTHER_UNIT', 'HELD_LINE_STAYS',
+    ...RECEIVED_LINE_REFUSALS,
+  ),
   runAs: 'system', // the status of the receipt is read-only for a person
   handler: receiptLineSaved,
   capabilities: ['api.read', 'api.write'],

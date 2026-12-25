@@ -10,56 +10,58 @@ const ONE_ROW = ['erp_settings', 'erp_plan'];
 /** Everybody sees and writes their own: requests.test.ts. */
 const PRIVATE = ['erp_purchase_request', 'erp_purchase_request_line'];
 
-// The role table of docs/stages/01/design.md, and of stages 2, 4 and 6 below, as far as nothing has to be posted for it. Posting: roles.test.ts.
+// The role table of docs/stages/01/design.md, and of stages 2, 3, 4, 5 and 6 below, as far as nothing has to be posted for it. Posting: roles.test.ts.
 // r read, c create, e edit, d delete any, o delete only what one created. Movements and counts are drafts here.
-const EVERYBODY_READS = { employee: 'r', clerk: 'r', manager: 'r', masterData: 'r', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', inspector: 'r', qualityManager: 'r' };
+const EVERYBODY_READS = { employee: 'r', clerk: 'r', manager: 'r', masterData: 'r', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' };
+const NOBODY = { employee: '', clerk: '', manager: '', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '' };
 const READ_THE_PLAN = {
-  employee: '', clerk: '', manager: 'r', masterData: '', seesCosts: '', sales: '', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '',
+  employee: '', clerk: '', manager: 'r', masterData: '', seesCosts: '', sales: '', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: '',
 };
 const OF_QUALITY = {
-  employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: '', maintenanceManager: '',
+  employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: '', maintenanceManager: '', accounts: '', accountsManager: '',
 };
+const COSTS = { ...NOBODY, manager: 'r', seesCosts: 'r', accounts: 'r', accountsManager: 'r' };
 const TABLE: Record<string, Record<Role, string>> = {
-  erp_item: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r' },
-  erp_item_group: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r' },
-  erp_item_unit: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r' },
-  erp_warehouse: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r' },
-  erp_batch: { employee: 'r', clerk: 'rc', manager: 'rce', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'rc', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r' },
-  erp_reorder_level: { employee: 'r', clerk: 'r', manager: 'rced', masterData: 'r', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r' },
-  erp_customer: { employee: '', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: '', sales: 'r', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r' },
-  erp_supplier: { employee: '', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: '', sales: 'r', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r' },
-  erp_stock_balance: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'r', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r' },
-  erp_stock_ledger: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: '', purchasing: '', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '' },
-  erp_stock_movement: { employee: '', clerk: 'rceo', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r' },
-  erp_stock_movement_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r' },
-  erp_stock_count: { employee: '', clerk: 'rce', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '' },
-  erp_stock_count_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '' },
-  erp_stock_closing: { employee: '', clerk: 'r', manager: 'rc', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '' },
+  erp_item: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
+  erp_item_group: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
+  erp_item_unit: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
+  erp_warehouse: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
+  erp_batch: { employee: 'r', clerk: 'rc', manager: 'rce', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'rc', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
+  erp_reorder_level: { employee: 'r', clerk: 'r', manager: 'rced', masterData: 'r', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
+  erp_customer: { employee: '', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: '', sales: 'r', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
+  erp_supplier: { employee: '', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: '', sales: 'r', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
+  erp_stock_balance: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'r', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
+  erp_stock_ledger: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: '', purchasing: '', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: 'r', accountsManager: 'r' },
+  erp_stock_movement: { employee: '', clerk: 'rceo', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
+  erp_stock_movement_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
+  erp_stock_count: { employee: '', clerk: 'rce', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: '' },
+  erp_stock_count_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: '' },
+  erp_stock_closing: { employee: '', clerk: 'r', manager: 'rc', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: '' },
   // The role table of docs/stages/02/design.md
-  erp_customer_address: { employee: '', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: '', sales: 'rce', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '' },
-  erp_sales_price: { employee: '', clerk: '', manager: '', masterData: 'rced', seesCosts: '', sales: 'r', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '' },
-  erp_supplier_item: { employee: '', clerk: 'r', manager: 'r', masterData: 'r', seesCosts: '', sales: '', purchasing: 'rced', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r' },
-  erp_sales_order: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'rced', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '' },
-  erp_sales_order_line: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'rced', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '' },
-  erp_purchase_order: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'rced', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '' },
-  erp_purchase_order_line: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'rced', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '' },
-  erp_delivery: { employee: '', clerk: 'rceo', manager: 'rced', masterData: '', seesCosts: '', sales: 'rceo', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r' },
-  erp_delivery_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: 'rced', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r' },
-  erp_purchase_receipt: { employee: '', clerk: 'rceo', manager: 'rced', masterData: '', seesCosts: '', sales: 'r', purchasing: 'rceo', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r' },
-  erp_purchase_receipt_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: 'r', purchasing: 'rced', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r' },
-  erp_reserved_beyond_notice: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '' },
+  erp_customer_address: { employee: '', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: '', sales: 'rce', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: '' },
+  erp_sales_price: { employee: '', clerk: '', manager: '', masterData: 'rced', seesCosts: '', sales: 'r', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: '' },
+  erp_supplier_item: { employee: '', clerk: 'r', manager: 'r', masterData: 'r', seesCosts: '', sales: '', purchasing: 'rced', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r', accounts: '', accountsManager: '' },
+  erp_sales_order: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'rced', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: 'r', accountsManager: 'r' },
+  erp_sales_order_line: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'rced', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: 'r', accountsManager: 'r' },
+  erp_purchase_order: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'rced', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: 'r', accountsManager: 'r' },
+  erp_purchase_order_line: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'rced', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: 'r', accountsManager: 'r' },
+  erp_delivery: { employee: '', clerk: 'rceo', manager: 'rced', masterData: '', seesCosts: '', sales: 'rceo', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
+  erp_delivery_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: 'rced', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
+  erp_purchase_receipt: { employee: '', clerk: 'rceo', manager: 'rced', masterData: '', seesCosts: '', sales: 'r', purchasing: 'rceo', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
+  erp_purchase_receipt_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: 'r', purchasing: 'rced', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
+  erp_reserved_beyond_notice: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: '' },
   // The role table of docs/stages/04/design.md. `w` edits only what one created.
-  erp_work_center: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'r', production: 'rced', shopFloor: 'r', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r' },
-  erp_bill_of_materials: { employee: '', clerk: '', manager: 'r', masterData: '', seesCosts: '', sales: '', purchasing: '', production: 'rced', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '' },
-  erp_bill_of_materials_line: { employee: '', clerk: '', manager: 'r', masterData: '', seesCosts: '', sales: '', purchasing: '', production: 'rced', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '' },
-  erp_bill_of_materials_operation: { employee: '', clerk: '', manager: 'r', masterData: '', seesCosts: '', sales: '', purchasing: '', production: 'rced', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '' },
-  erp_work_order: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'r', production: 'rced', shopFloor: 'r', fetchesMaterials: 'r', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r' },
-  erp_work_order_material: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'r', production: 'rced', shopFloor: 'r', fetchesMaterials: 'r', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r' },
-  erp_work_order_operation: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'r', production: 'rced', shopFloor: 'r', fetchesMaterials: 'r', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r' },
-  erp_material_issue: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '', production: 'rced', shopFloor: 'r', fetchesMaterials: 'rced', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r' },
-  erp_material_issue_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '', production: 'rced', shopFloor: 'r', fetchesMaterials: 'rced', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r' },
-  erp_production_report: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'r', production: 'rced', shopFloor: 'rcwo', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r' },
-  erp_production_report_cost: { employee: '', clerk: '', manager: 'r', masterData: '', seesCosts: 'r', sales: '', purchasing: 'r', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '' },
+  erp_work_center: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'r', production: 'rced', shopFloor: 'r', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r', accounts: '', accountsManager: '' },
+  erp_bill_of_materials: { employee: '', clerk: '', manager: 'r', masterData: '', seesCosts: '', sales: '', purchasing: '', production: 'rced', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: 'r', accounts: '', accountsManager: '' },
+  erp_bill_of_materials_line: { employee: '', clerk: '', manager: 'r', masterData: '', seesCosts: '', sales: '', purchasing: '', production: 'rced', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: 'r', accounts: '', accountsManager: '' },
+  erp_bill_of_materials_operation: { employee: '', clerk: '', manager: 'r', masterData: '', seesCosts: '', sales: '', purchasing: '', production: 'rced', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: 'r', accounts: '', accountsManager: '' }, // and its plan: test/quality/workshop/plans.test.ts
+  erp_work_order: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'r', production: 'rced', shopFloor: 'r', fetchesMaterials: 'r', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r', accounts: '', accountsManager: '' },
+  erp_work_order_material: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'r', production: 'rced', shopFloor: 'r', fetchesMaterials: 'r', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r', accounts: '', accountsManager: '' },
+  erp_work_order_operation: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'r', production: 'rced', shopFloor: 'r', fetchesMaterials: 'r', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r', accounts: '', accountsManager: '' }, // and its plan: test/quality/workshop/plans.test.ts
+  erp_material_issue: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '', production: 'rced', shopFloor: 'r', fetchesMaterials: 'rced', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r', accounts: '', accountsManager: '' },
+  erp_material_issue_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '', production: 'rced', shopFloor: 'r', fetchesMaterials: 'rced', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r', accounts: '', accountsManager: '' },
+  erp_production_report: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'r', production: 'rced', shopFloor: 'rcwo', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r', accounts: '', accountsManager: '' },
+  erp_production_report_cost: { employee: '', clerk: '', manager: 'r', masterData: '', seesCosts: 'r', sales: '', purchasing: 'r', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: '' },
   // The role table of docs/stages/06-equipment/design.md: every employee reads, and nobody deletes a job
   erp_equipment: { ...EVERYBODY_READS, technician: 'r', maintenanceManager: 'rced' },
   erp_equipment_group: { ...EVERYBODY_READS, technician: 'r', maintenanceManager: 'rced' },
@@ -86,13 +88,44 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_inspection_check: { ...OF_QUALITY, inspector: 're', qualityManager: 're' },
   erp_hold: { ...OF_QUALITY, inspector: 'r', qualityManager: 're' },
   erp_hold_decision: { ...OF_QUALITY, inspector: 'r', qualityManager: 'r' },
+  // The role table of docs/stages/03/design.md. Its *write credit limit and hold* for the accounts manager is a test of its own: the change below is one of the name.
+  erp_payment_terms: { ...EVERYBODY_READS, technician: 'r', maintenanceManager: 'r', accountsManager: 'rced' },
+  erp_tax_rate: { ...EVERYBODY_READS, technician: 'r', maintenanceManager: 'r', accountsManager: 'rced' },
+  erp_bill_category: { ...NOBODY, sales: 'r', purchasing: 'r', masterData: 'r', accounts: 'r', accountsManager: 'rced' },
+  erp_money_account: { ...NOBODY, sales: 'r', purchasing: 'r', masterData: 'r', accounts: 'r', accountsManager: 'rced' },
+  erp_sales_bill: { ...NOBODY, sales: 'r', accounts: 'rced', accountsManager: 'rced' },
+  erp_sales_bill_line: { ...NOBODY, sales: 'r', accounts: 'rced', accountsManager: 'rced' },
+  erp_sales_bill_tax: { ...NOBODY, sales: 'r', accounts: 'r', accountsManager: 'r' },
+  erp_customer_payment: { ...NOBODY, sales: 'r', accounts: 'rced', accountsManager: 'rced' },
+  erp_customer_payment_line: { ...NOBODY, sales: 'r', accounts: 'rced', accountsManager: 'rced' },
+  erp_receivable: { ...NOBODY, sales: 'r', accounts: 'r', accountsManager: 'r' },
+  erp_receivable_entry: { ...NOBODY, sales: 'r', accounts: 'r', accountsManager: 'r' },
+  erp_purchase_bill: { ...NOBODY, purchasing: 'r', accounts: 'rced', accountsManager: 'rced' },
+  erp_purchase_bill_line: { ...NOBODY, purchasing: 'r', accounts: 'rced', accountsManager: 'rced' },
+  erp_purchase_bill_tax: { ...NOBODY, purchasing: 'r', accounts: 're', accountsManager: 're' }, // typed over to match the paper
+  erp_supplier_payment: { ...NOBODY, purchasing: 'r', accounts: 'rced', accountsManager: 'rced' },
+  erp_supplier_payment_line: { ...NOBODY, purchasing: 'r', accounts: 'rced', accountsManager: 'rced' },
+  erp_payable: { ...NOBODY, purchasing: 'r', accounts: 'r', accountsManager: 'r' },
+  erp_payable_entry: { ...NOBODY, purchasing: 'r', accounts: 'r', accountsManager: 'r' },
+  // What goods cost, closing the accounts and the export
+  erp_value_ledger: COSTS,
+  erp_item_cost: COSTS,
+  erp_purchase_order_cost: COSTS,
+  erp_cost_entry: { ...NOBODY, manager: 'rced', accounts: 'rced', accountsManager: 'rced' },
+  erp_cost_entry_line: { ...NOBODY, manager: 'rced', accounts: 'rced', accountsManager: 'rced' },
+  erp_sales_margin: { ...NOBODY, accounts: '', accountsManager: 'r' },
+  erp_accounts_closing: { ...NOBODY, accounts: 'r', accountsManager: 'r' },
+  erp_accounting_export: { ...NOBODY, accounts: 'r', accountsManager: 'r' },
+  erp_export_match: { ...NOBODY, accounts: 'r', accountsManager: 'r' },
+  erp_export_invoice_row: { ...NOBODY, accounts: 'r', accountsManager: 'r' },
 };
+const MONEY = Object.keys(TABLE).slice(Object.keys(TABLE).indexOf('erp_payment_terms'));
 const MAINTENANCE = Object.keys(TABLE).filter((object) => /^erp_(equipment|maintenance|meter)/.test(object));
 const PLAN = ['erp_planning_run', 'erp_suggestion', 'erp_plan_message', 'erp_plan_late_line', 'erp_plan_item'];
 const EXPORTS: Record<Role, string[]> = {
   employee: [],
   clerk: [],
-  manager: Object.keys(TABLE).filter((object) => TABLE[object].manager && !MAINTENANCE.includes(object)), // whatever they may read, but for machines
+  manager: Object.keys(TABLE).filter((object) => TABLE[object].manager && ![...MAINTENANCE, ...MONEY].includes(object)), // whatever they may read, but for machines, and for the names of rates and terms
   masterData: ['erp_item', 'erp_customer', 'erp_supplier'],
   seesCosts: [],
   sales: ['erp_sales_order', 'erp_sales_order_line', 'erp_plan_late_line'],
@@ -104,6 +137,8 @@ const EXPORTS: Record<Role, string[]> = {
   fetchesMaterials: [],
   technician: [],
   maintenanceManager: MAINTENANCE,
+  accounts: MONEY.filter((object) => TABLE[object].accounts),
+  accountsManager: MONEY,
   inspector: [],
   qualityManager: ['erp_inspection_plan', 'erp_inspection_plan_check', 'erp_inspection', 'erp_inspection_check', 'erp_hold', 'erp_hold_decision'],
 };
@@ -118,6 +153,8 @@ describe('Who may do what, before posting is built', () => {
   beforeAll(async () => {
     stack = await bootStack(config);
     company = await bootCompany(stack);
+    const [{ organization_id }] = await stack.rows('erp_warehouse', { id: company.warehouses.MAIN });
+    await stack.seed('sys_setting', [{ namespace: 'localization', key: 'currency', scope: 'tenant', value: 'USD', organization_id }]); // bills are converted into it
     keeper = String((await stack.rows('sys_user', { email: 'manager@example.com' }))[0].id);
   });
   afterAll(() => stack?.stop());
@@ -244,6 +281,57 @@ describe('Who may do what, before posting is built', () => {
         const master = object.replace('_part', '');
         return [{ [master.slice(4)]: await parent(master), item: items.DESK, quantity: 1, unit: 'H87' }, { quantity: 2 }];
       }
+      case 'erp_payment_terms':
+        return [{ name: `Terms ${n}`, days: 30 }, { days: 14 }];
+      case 'erp_tax_rate':
+        return [{ name: `Rate ${n}`, percentage: 20 }, named[1]];
+      case 'erp_bill_category':
+        return [{ name: `Category ${n}` }, named[1]];
+      case 'erp_money_account':
+        return [{ name: `Account ${n}`, kind: 'bank', currency: 'USD' }, named[1]];
+      case 'erp_sales_bill':
+        return [{ customer: customers.NORTH }, { note: 'Ring twice' }];
+      case 'erp_purchase_bill':
+        return [{ supplier: suppliers.MILL }, { note: 'Ring twice' }];
+      case 'erp_customer_payment':
+        return [{ customer: customers.NORTH, money_account: await parent('erp_money_account'), amount: 5 }, { note: 'Ring twice' }];
+      case 'erp_supplier_payment':
+        return [{ supplier: suppliers.MILL, money_account: await parent('erp_money_account'), amount: 5 }, { note: 'Ring twice' }];
+      case 'erp_sales_bill_line':
+      case 'erp_purchase_bill_line': {
+        const master = object.replace('_line', '');
+        return [{ [master.slice(4)]: await parent(master), category: await parent('erp_bill_category'), price: 10 }, { price: 11 }];
+      }
+      case 'erp_sales_bill_tax':
+      case 'erp_purchase_bill_tax': {
+        const master = object.replace('_tax', '');
+        return [{ [master.slice(4)]: await parent(master), tax_rate: await parent('erp_tax_rate'), percentage: 20, taxed_amount: 10, tax: 2 }, { tax: 2.01 }];
+      }
+      case 'erp_customer_payment_line':
+      case 'erp_supplier_payment_line': {
+        const master = object.replace('_line', '');
+        return [{ [master.slice(4)]: await parent(master), amount: 5 }, { amount: 4 }];
+      }
+      case 'erp_receivable':
+      case 'erp_payable':
+        return [
+          {
+            ...(object === 'erp_receivable' ? { customer: customers.NORTH } : { supplier: suppliers.MILL }),
+            source_object: 'none', source_record: 'none', source_document_number: `D${n}`, kind: 'bill', item_date: day(), currency: 'USD', amount: 5, open_amount: 5,
+          },
+          { open_amount: 1 },
+        ];
+      case 'erp_receivable_entry':
+      case 'erp_payable_entry': {
+        const item = object.replace('_entry', '');
+        return [
+          {
+            [item.slice(4)]: await parent(item), entry_date: day(), amount: 5, currency: 'USD', kind: 'posted', source_object: 'none', source_record: 'none', source_document_number: `D${n}`,
+            posted_by: keeper, posted_at: new Date().toISOString(),
+          },
+          { amount: 1 },
+        ];
+      }
       case 'erp_planning_run':
         return [{ asked_at: new Date().toISOString(), status: 'done' }, { status: 'failed' }];
       case 'erp_suggestion':
@@ -272,6 +360,38 @@ describe('Who may do what, before posting is built', () => {
         ];
       case 'erp_hold_decision':
         return [{ hold: await parent('erp_hold'), decided_on: day(), decision: 'use_as_is', quantity: 1, unit: 'H87', note: 'Good enough', decided_by: keeper }, { note: 'No' }];
+      case 'erp_value_ledger':
+        return [
+          {
+            value_date: day(), ledger_date: day(), item: items.DESK, stock_ledger: await parent('erp_stock_ledger'), quantity: 1, unit: 'H87', amount: 5, kind: 'price', posted_at: new Date().toISOString(),
+            source_object: 'none', source_record: 'none', source_document_number: 'none',
+          },
+          { amount: 6 },
+        ];
+      case 'erp_item_cost':
+        return [{ item: await newItem(), unit: 'H87' }, { value: 6 }];
+      case 'erp_purchase_order_cost':
+        return [
+          { purchase_order_line: await parent('erp_purchase_order_line'), valid_from: day(), amount: 5, currency: 'USD', ordered_quantity: 1, unit: 'H87', exchange_rate: 1, confirmed_at: new Date().toISOString() },
+          { amount: 6 },
+        ];
+      case 'erp_cost_entry':
+        return [{ amount: 5 }, { note: 'Ring twice' }];
+      case 'erp_cost_entry_line':
+        return [{ cost_entry: await parent('erp_cost_entry') }, { unit_cost: 6 }];
+      case 'erp_sales_margin':
+        return [{ margin_date: day(), sales_bill_line: await parent('erp_sales_bill_line'), customer: customers.NORTH, amount: 5 }, { cost: 6 }];
+      case 'erp_accounts_closing':
+        return [{ closed_through: day(-500) }, { note: 'No' }];
+      case 'erp_accounting_export':
+        return [{ through: day() }, { note: 'No' }];
+      case 'erp_export_match':
+        return [{ accounting_export: await parent('erp_accounting_export'), receivable_entry: await parent('erp_receivable_entry') }, { match_number: 'No' }];
+      case 'erp_export_invoice_row':
+        return [
+          { accounting_export: await parent('erp_accounting_export'), file_number: 1, row_number: 1, invoice_no: 'SB-1', customer: 'North', invoice_date: day(), due_date: day(), item_amount: 5, currency: 'USD' },
+          { memo: 'No' },
+        ];
       default:
         return [...named];
     }
@@ -328,10 +448,11 @@ describe('Who may do what, before posting is built', () => {
 
   // Who reads what each price is, of those who read the record at all. The others get it without the prices. Before the test that gives the clerk Sees Costs.
   it.each([
-    { objects: ['erp_sales_order', 'erp_sales_order_line'], sees: ['sales'], writes: 'sales' },
-    { objects: ['erp_purchase_order', 'erp_purchase_order_line', 'erp_supplier_item'], sees: ['manager', 'purchasing'], writes: 'purchasing' },
+    { objects: ['erp_sales_order', 'erp_sales_order_line'], sees: ['sales', 'accounts', 'accountsManager'], writes: 'sales' },
+    { objects: ['erp_purchase_order', 'erp_purchase_order_line'], sees: ['manager', 'purchasing', 'accounts', 'accountsManager'], writes: 'purchasing' },
+    { objects: ['erp_supplier_item'], sees: ['manager', 'purchasing'], writes: 'purchasing' },
   ] as { objects: string[]; sees: Role[]; writes: Role }[])('prices of $objects are for $sees', async ({ objects, sees, writes }) => {
-    const PRICES: Record<string, Record<string, number>> = { order: { total: 80 }, line: { price: 100, discount: 20, amount: 80 }, item: { price: 100 } };
+    const PRICES: Record<string, Record<string, number>> = { order: { total: 80, tax: 16, total_with_tax: 96 }, line: { price: 100, discount: 20, amount: 80 }, item: { price: 100 } };
     for (const object of objects) {
       const prices = PRICES[object.split('_').at(-1)!];
       const id = await seed(object, { ...(await sample(object))[0], ...(object === 'erp_supplier_item' ? { currency: 'USD' } : {}), ...prices });
@@ -403,6 +524,24 @@ describe('Who may do what, before posting is built', () => {
       expect(status, role).toBe(200);
       expect(record, role).not.toHaveProperty('unit_cost');
     }
+  });
+
+  it('the credit of a customer is seen by whoever sells and by Accounts, and written by the accounts manager, who writes nothing else of a customer', async () => {
+    const id = await seed('erp_customer', { code: 'CREDIT', name: 'Credit', credit_limit: 500, on_hold: true });
+    const now = async () => {
+      const [{ name, credit_limit, on_hold }] = await stack.rows('erp_customer', { id });
+      return { name, credit_limit: Number(credit_limit), on_hold: Boolean(on_hold) };
+    };
+    for (const role of ROLES.filter((one) => TABLE.erp_customer[one].includes('r'))) {
+      const { record } = await call(role, 'GET', `erp_customer/${id}`);
+      const sees = ['sales', 'accounts', 'accountsManager'].includes(role);
+      expect(['credit_limit' in record, 'on_hold' in record], role).toEqual([sees, sees]);
+      if (role !== 'accountsManager') await call(role, 'PATCH', `erp_customer/${id}`, { credit_limit: 1, on_hold: false });
+    }
+    expect(await now()).toEqual({ name: 'Credit', credit_limit: 500, on_hold: true });
+    expect((await call('accountsManager', 'PATCH', `erp_customer/${id}`, { credit_limit: 900, on_hold: false })).status).toBe(200);
+    await call('accountsManager', 'PATCH', `erp_customer/${id}`, { name: 'Other' });
+    expect(await now()).toEqual({ name: 'Credit', credit_limit: 900, on_hold: false });
   });
 
   // Whoever keeps an item says all but what is inspected, and the quality manager says that and nothing else. Whoever holds both sets does both.

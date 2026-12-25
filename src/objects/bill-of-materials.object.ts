@@ -22,7 +22,7 @@ export const BillOfMaterials = ObjectSchema.create({
   searchableFields: ['name', 'item_code', 'note'],
   enable: { files: true, clone: false }, // New Version brings lines and operations along
   relatedLists: [
-    { list: 'erp_bill_of_materials_operation', label: 'Operations', columns: ['operation_number', 'name', 'work_center', 'setup_minutes', 'minutes', 'reported'] },
+    { list: 'erp_bill_of_materials_operation', label: 'Operations', columns: ['operation_number', 'name', 'work_center', 'setup_minutes', 'minutes', 'reported', 'service'] },
     { list: 'erp_bill_of_materials_line', label: 'Materials', columns: ['line_number', 'item', 'quantity', 'waste_percent', 'how_taken', 'operation'] },
     { list: 'erp_work_order', columns: ['order_number', 'status', 'quantity', 'open_quantity', 'due_on'] },
     '*',
@@ -41,6 +41,8 @@ export const BillOfMaterials = ObjectSchema.create({
         { name: 'setup_minutes', width: 90 },
         { name: 'minutes', width: 90 },
         { name: 'reported', width: 90 },
+        { name: 'service', width: 150, autofill: false },
+        { name: 'plan', width: 150, autofill: false },
         { name: 'instructions', width: 220 },
       ],
     },

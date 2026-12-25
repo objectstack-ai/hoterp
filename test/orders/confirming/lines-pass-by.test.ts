@@ -15,6 +15,7 @@ describe('The hook of an order', () => {
     const hooks = config.hooks!.map((hook) => (GUARDS.includes(hook.name) ? { ...hook, body: { ...hook.body, source: ran } } : hook));
     expect(hooks.filter(({ name }) => GUARDS.includes(name))).toHaveLength(2);
     room = await openOrderroom({ ...config, hooks } as typeof config);
+    room.know('TERMS', (await room.create('accountsManager', 'erp_payment_terms', { name: '30 days', days: 30 })).id);
     room.know('DOCK', (await room.create('masterData', 'erp_customer_address', { customer: room.idOf('NORTH'), name: 'Dock', address: { street: 'Mill Road 1' } })).id);
   });
   afterAll(() => room?.close());
@@ -22,10 +23,10 @@ describe('The hook of an order', () => {
   const SIDES = [
     {
       side: 'sales', object: SalesOrder, by: 'sales', with: 'NORTH', head: { delivery_address: 'Dock 1' },
-      links: { customer: 'SOUTH', customer_address: 'DOCK', warehouse: 'SHOP' },
-      values: { note: 'Ring twice', order_date: '2026-01-05', currency: 'EUR', customer_order_number: 'PO-7', delivery_address: 'Dock 9', reserve_stock: 'by_hand' },
+      links: { customer: 'SOUTH', customer_address: 'DOCK', warehouse: 'SHOP', payment_terms: 'TERMS' },
+      values: { note: 'Ring twice', order_date: '2026-01-05', currency: 'EUR', customer_order_number: 'PO-7', delivery_address: 'Dock 9', reserve_stock: 'by_hand', deposit_percent: 20 },
     },
-    { side: 'purchase', object: PurchaseOrder, by: 'purchasing', with: 'MILL', head: {}, links: { supplier: 'PAINTCO', warehouse: 'SHOP' }, values: { note: 'Ring twice', order_date: '2026-01-05', currency: 'EUR' } },
+    { side: 'purchase', object: PurchaseOrder, by: 'purchasing', with: 'MILL', head: {}, links: { supplier: 'PAINTCO', warehouse: 'SHOP', payment_terms: 'TERMS' }, values: { note: 'Ring twice', order_date: '2026-01-05', currency: 'EUR' } },
   ] as const;
 
   it.each(SIDES)('runs for no line that is added, changed or deleted: $side', async ({ side, by, with: party, head }) => {
@@ -50,10 +51,10 @@ describe('The hook of an order', () => {
     for (const [field, value] of Object.entries(others))
       // Also a save that changes nothing: the order may be another one by the time it is written. What a line writes is read-only, so sending it along does not make it a write of a line.
       for (const saved of [value, stored[field] ?? null])
-        for (const along of [{}, { total: 7, last_line_number: 9, held_by_line: true }, { updated_at: '2020-01-01T00:00:00Z' }])
+        for (const along of [{}, { total: 7, total_with_tax: 7, last_line_number: 9, held_by_line: true }, { updated_at: '2020-01-01T00:00:00Z' }])
           expect(await room.call(by, 'PATCH', `/data/erp_${side}_order/${id}`, { [field]: saved, ...along }), `${field} ${JSON.stringify({ saved, along })}`).toMatchObject({ ok: false, message: expect.stringContaining('THE-HOOK-RAN') });
     // Nor does it on the ways that take many records.
-    const sent = { note: 'Ring twice', total: 7, last_line_number: 9, held_by_line: true };
+    const sent = { note: 'Ring twice', total: 7, total_with_tax: 7, last_line_number: 9, held_by_line: true };
     for (const [path, body] of [
       ['/batch', { atomic: true, operations: [{ object: `erp_${side}_order`, action: 'update', id, data: sent }] }],
       [`/data/erp_${side}_order/updateMany`, { records: [{ id, data: sent }] }],

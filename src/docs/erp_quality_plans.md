@@ -47,6 +47,14 @@ Open the item, press **Edit** and choose a plan under **Quality**:
 **A supplier you trust.** Tick **Received Without Inspection** on the row that says what this supplier asks for the item. What comes from them
 can be used at once, and what comes from others is inspected as before.
 
+What you make yourself gets its plan in two places:
+
+- **Inspection Plan** on an operation of a [bill of materials](./erp_making_bills.md#operations) or of a work order is for the good pieces of that
+  operation, before they go on. A new work order takes the plans of its bill of materials along. Production and quality managers set them.
+- **Inspect When Made** on the item is for what the last operation of a work order makes, when that operation has no plan of its own.
+
+⚠ **This part is still being built.** You can set these plans now, but a report does not make an inspection of them yet: what is reported goes on at once.
+
 Nothing else is inspected by itself: not the opening stock, not what is found in a count, and not what is moved between warehouses. Goods
 that are in stock already stay usable when their item gets a plan. To have a look at them, see
 [Inspecting Goods That Are in Stock](./erp_quality_inspections.md#inspecting-goods-that-are-in-stock).
@@ -67,8 +75,9 @@ the device can be used again. So cancel such a job only when the device was cali
 A change counts for the inspections that are started after it. One that is in progress keeps its rows; a quality manager can press
 **Choose Another Plan** on it and choose the same plan again, which starts it anew.
 
-Untick **Active** when a plan is no longer used. A plan that an item names stays active: take it off the item first. A plan that has inspections is
-not deleted, because it says what was looked at.
+Untick **Active** when a plan is no longer used. A plan that an item names stays active: take it off the item first. So
+does a plan of an operation, as long as the bill of materials is a draft or active, or the work order was released and is not finished or cancelled. A plan that has
+inspections, or that an operation names, is not deleted, because it says what was looked at.
 
 ## Importing Plans
 
@@ -94,8 +103,8 @@ Plan,What to Check,Kind,Measured In,Lowest,Highest,Pieces,Calibrated Device,How 
 The plans of items, in the list of items. It changes only items that are there, and nothing else of them:
 
 ```csv
-Item,When Received,When a Customer Returns It
-SCREW-5X50,"Panels, Surface and Thickness",
+Item,When Received,When a Customer Returns It,When Made
+SCREW-5X50,"Panels, Surface and Thickness",,
 ```
 
 Pictures cannot be imported. Add them to the checks afterwards.
@@ -105,7 +114,11 @@ Pictures cannot be imported. Add them to the checks afterwards.
 | Message | What to do |
 |---|---|
 | **… stays active, because these items are inspected by it: …** | Open the items it names, and choose another plan for them or none. |
+| **… stays active, because operations of these bills of materials are inspected by it: …** | Take the plan off the drafts. For a version that is active, make a new version without the plan and activate it. |
+| **… stays active, because operations of these work orders are inspected by it: …** | Finish the orders first, or reopen them and take the plan off. |
 | **… has inspections, so it is not deleted** | Untick **Active** instead. |
+| **… is not deleted, because operations of these bills of materials name it: …** | Take it off the drafts. When a version that was activated names it, untick **Active** instead. |
+| **… is not deleted, because operations of these work orders name it: …** | Untick **Active** instead. |
 | **The inspection plan … is inactive** | Choose another plan for the item, or make this one active again. |
 | **… is measured, so it needs a lowest value, a highest value or both** | Enter a limit, or choose the kind *Yes or No*. |
 | **With "…", an inspection by … would have … rows to fill in** | Measure fewer pieces, or make two plans of it. |

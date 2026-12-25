@@ -1,11 +1,12 @@
 import type { Ctx } from '../context.js';
+import { dayText } from '../days.js';
 import { whole } from '../quantities.js';
 import type { Lock } from './posting.js';
 import { placeOf, reservedIn, usableIn, type Place } from './reserved.js';
 
 /**
  * Reserving and releasing: rules 41, 43 and 45 of docs/stages/02/design.md, and rule 124 of docs/stages/04/design.md, which has the same for the materials of a
- * work order: what is still needed of a material is what is open on a line. For Confirm, Reserve,
+ * work order: what is still needed of a material is what is open on a line. With them stands rule 266 of docs/stages/05/design.md: who waits for its day. For Confirm, Reserve,
  * Release, the job of rule 43 and the same buttons of a work order.
  *
  * ```ts
@@ -13,7 +14,7 @@ import { placeOf, reservedIn, usableIn, type Place } from './reserved.js';
  * await ctx.api.transaction(async () => {
  *   …                                                        // 1. and 2. the order, and its lines read again
  *   await lockStock(ctx, placesOf(lines), today);                 // 3. nobody else reserves or takes out there until this ends
- *   for (const { line, reserved } of await shareFree(ctx, lines, today))
+ *   for (const { line, reserved } of await shareFree(ctx, lines, today))  // Confirm, Release and the job leave out those that wait for their day
  *     await Line.update({ id: line.id, reserved_quantity: fromWhole(reserved) });
  * }, { require: true });
  * ```
@@ -27,9 +28,24 @@ export interface Reservable {
   reserved_quantity?: number | null;
   /** Of a line. */
   open_quantity?: number | null;
+  promised_on?: string | null;
+  wanted_on?: string | null;
   /** Of a material. */
   still_needed_quantity?: number | null;
 }
+
+/** Rule 266: *reserve at most n days ahead* of the settings, or null when stock is reserved for every order. */
+export const daysAhead = async (ctx: Ctx) =>
+  Number((await ctx.api.object('erp_settings').findOne({ where: { key: 'settings' }, fields: ['reserve_days_ahead'] }))?.reserve_days_ahead || 0) || null;
+/** The day so many days after this one, or before it. */
+export const plusDays = (day: string, days: number) => new Date(Date.parse(dayText(day)) + days * 86_400_000).toISOString().slice(0, 10);
+/** The day of a line of a sales order in the plan (rule 254), or null. */
+export const dayOfLine = ({ promised_on, wanted_on }: Reservable) => promised_on || wanted_on || null;
+/** That of all materials of a work order. `days` is the *days to get it* of its product. */
+export const dayOfWork = ({ start_on, due_on }: { id: string; start_on?: string | null; due_on?: string | null }, days: number | null | undefined) =>
+  start_on || (due_on ? plusDays(due_on, -Number(days || 0)) : null);
+/** Whether something for this day waits for it: Confirm, Release and the job of rule 43 pass over it. Without a day nothing waits. */
+export const waitsForDay = (day: string | null, today: string, ahead: number | null) => Boolean(day && ahead) && dayText(day) > plusDays(today, ahead!);
 
 /** How much a line or a material still waits for, as a whole number. */
 export const waitsFor = (line: Reservable) =>

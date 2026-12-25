@@ -66,9 +66,18 @@ export type Operation = Row & {
   setup_minutes: number | null;
   minutes: number | null;
   reported: boolean;
+  /** The inspection plan of its good pieces. */
+  plan?: string | null;
   good_quantity: number;
+  /** Of the good ones, those that wait for their inspection, and those that were rejected and are not decided about. */
+  to_inspect_quantity?: number | null;
+  held_quantity?: number | null;
   scrapped_quantity: number;
   minutes_reported: number;
+  /** Of an outside operation: *Part 5B* of docs/stages/05/design.md. */
+  service?: string | null;
+  on_order_quantity?: number | null;
+  sent_quantity?: number | null;
 };
 
 /** The materials of an order, by line number. */
@@ -154,7 +163,7 @@ export const deleteStarted = async (ctx: Ctx, work_order: string): Promise<void>
 };
 
 /** Number and name, as in '10 Assemble'. */
-export const titleOf = ({ operation_number, name }: Operation): string => operation_number + ' ' + name;
+export const titleOf = ({ operation_number, name }: Pick<Operation, 'operation_number' | 'name'>): string => operation_number + ' ' + name;
 
 /** A few names as one text, and what is left out of a long list as '…'. */
 export const listOf = (names: string[]): string => names.slice(0, 10).join(', ') + (names.length > 10 ? ', …' : '');

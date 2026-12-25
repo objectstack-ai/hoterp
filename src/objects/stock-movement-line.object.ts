@@ -1,5 +1,7 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { billedBy } from './money.js';
+import { toBill } from './order-lines.js';
 import { holdOfLine } from './quality-fields.js';
 import { atMostFiveDecimals, PRICE, QUANTITY } from './quantity.js';
 
@@ -13,6 +15,7 @@ export const StockMovementLine = ObjectSchema.create({
   ownership: 'none',
   nameField: 'name',
   highlightFields: ['line_number', 'item', 'batch', 'quantity', 'unit', 'base_quantity'],
+  relatedLists: [billedBy('sales', 'Bills to Customers'), billedBy('purchase', "Suppliers' Bills"), '*'],
   fields: {
     name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.stock_movement.movement_number + ' · ' + string(record.line_number)` },
     stock_movement: {
@@ -76,8 +79,14 @@ export const StockMovementLine = ObjectSchema.create({
       requiredPermissions: ['erp_see_costs'],
       inlineHelpText: "What one unit of this line cost, in the company's own currency. For receipts only.",
     },
+    // Goods sold or bought without an order (docs/stages/03/design.md). Posting a bill writes them, and Post and Reverse of the movement what is to bill.
+    billed_quantity: { ...toBill.to_bill_quantity, label: 'Billed', defaultValue: 0, unitConfig: undefined, inlineHelpText: 'The part that is on posted bills, less what was credited.' },
+    to_bill_quantity: { ...toBill.to_bill_quantity, unitConfig: undefined, inlineHelpText: 'Goods that were sold or bought without an order and are not billed yet.' },
+    // Whose the goods are that are to bill, so that a list can say so. Written with what is to bill.
+    customer: { type: 'lookup', label: 'Customer', reference: 'erp_customer', readonly: true, deleteBehavior: 'restrict', relatedList: false },
+    supplier: { type: 'lookup', label: 'Supplier', reference: 'erp_supplier', readonly: true, deleteBehavior: 'restrict', relatedList: false },
     hold: holdOfLine,
   },
   validations: [atMostFiveDecimals('quantity', 'Line {{ record.line_number }}: the quantity'), atMostFiveDecimals('unit_cost', 'Line {{ record.line_number }}: the unit cost')],
-  indexes: [{ fields: ['stock_movement', 'line_number'] }, { fields: ['hold'] }],
+  indexes: [{ fields: ['stock_movement', 'line_number'] }, { fields: ['to_bill_quantity'] }, { fields: ['hold'] }],
 });

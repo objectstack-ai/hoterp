@@ -3,7 +3,7 @@ import { openGoods } from '../orders/goods/acts';
 
 /** Whoever a test of the role table of docs/stages/02/design.md may name: the holders of one set each, and two who administer. */
 export type Person = Role | 'administrator' | 'installer';
-export const EVERYBODY: Person[] = ['employee', 'clerk', 'manager', 'masterData', 'seesCosts', 'sales', 'purchasing', 'administrator', 'installer'];
+export const EVERYBODY: Person[] = ['employee', 'clerk', 'manager', 'masterData', 'seesCosts', 'sales', 'purchasing', 'accounts', 'accountsManager', 'administrator', 'installer'];
 
 /** Lets two more people in: `administrator` holds the position of that name, `installer` administers the installation and holds nothing of ours. */
 export const withAdministrators = async <Room extends Pick<Awaited<ReturnType<typeof openGoods>>, 'stack' | 'tokens' | 'call'>>(room: Room) => {

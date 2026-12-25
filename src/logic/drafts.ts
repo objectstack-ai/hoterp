@@ -25,7 +25,7 @@ interface GuardedLines extends GuardedDocument {
   /** The field of the line for its document. */
   field: string;
   /** The reason of `LINE_STAYS` and `LINE_WITHOUT_DOCUMENT`: what the document is called. */
-  called: 'order' | 'delivery' | 'receipt' | 'request' | 'bill' | 'work_order' | 'issue';
+  called: 'order' | 'delivery' | 'receipt' | 'request' | 'bill' | 'work_order' | 'issue' | 'cost_entry';
   /** The object of the lines, where it is not `${object}_line`. */
   lines?: string;
 }
@@ -159,3 +159,5 @@ export const WORK_ORDER_MATERIALS = { ...WORK_ORDER, lines: 'erp_work_order_mate
 export const WORK_ORDER_OPERATIONS = { ...WORK_ORDER, lines: 'erp_work_order_operation' } as const;
 export const MATERIAL_ISSUE = { object: 'erp_material_issue', number: 'issue_number', refusal: 'JUST_POSTED', field: 'material_issue', called: 'issue' } as const;
 export const PRODUCTION_REPORT = { object: 'erp_production_report', number: 'report_number', refusal: 'JUST_POSTED' } as const;
+// Costs (docs/stages/03/design.md)
+export const COST_ENTRY = { object: 'erp_cost_entry', number: 'entry_number', refusal: 'JUST_POSTED', field: 'cost_entry', called: 'cost_entry' } as const;

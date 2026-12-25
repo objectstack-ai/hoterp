@@ -3,6 +3,8 @@ import type { ActionContext } from '@objectstack/spec/ui';
 import { ISSUE_REASONS, OTHER_REASON, RECEIPT_REASONS } from '../../objects/stock-reasons.js';
 import { callerMay } from '../context.js';
 import { dayText } from '../days.js';
+import { holdAtIssue } from '../money/credit-limit.js';
+import { plainToBill } from '../money/to-bill.js';
 import { refuseUnseen } from '../pressed.js';
 import { decideLines, takeHeldLines } from '../quality/held.js';
 import { makeInspections } from '../quality/inspecting.js';
@@ -85,8 +87,9 @@ export const postMovement = async (_input: unknown, ctx: ActionContext<'erp_stoc
       throw movement ? { code: 'ALREADY_POSTED', params: { document: movement.movement_number! } } : { code: 'DOCUMENT_NOT_FOUND' };
     }
     const { movement, today, date, machine, lines, rows, heldFrom, inspections, unused } = await read();
+    await holdAtIssue(ctx, movement);
     const taken = await takeHeldLines(ctx, lines, heldFrom);
-    const overtaken = await postRows(ctx, { today, date, rows, check: async () => {
+    const overtaken = await postRows(ctx, { today, date, rows, atPosting: async (posted_at) => { await ctx.api.object('erp_stock_movement').update({ id, posted_at }); }, check: async () => {
       await decideLines(ctx, taken, {
         decision: 'return_to_supplier', decided_on: date, note: movement.note,
         document_object: 'erp_stock_movement', document_record: id, document_number: movement.movement_number!,
@@ -98,6 +101,15 @@ export const postMovement = async (_input: unknown, ctx: ActionContext<'erp_stoc
     for (const { line, base_units_per_unit, base_quantity } of lines)
       if (whole(line.base_units_per_unit) !== whole(base_units_per_unit) || whole(line.base_quantity) !== whole(base_quantity))
         await ctx.api.object('erp_stock_movement_line').update({ id: line.id, base_units_per_unit, base_quantity });
+    // Goods that are sold or bought without an order are to bill from now on. One statement for all lines with the same quantity.
+    const toBill = new Map<number, { values: ReturnType<typeof plainToBill>; ids: string[] }>();
+    for (const { line, base_quantity } of lines) {
+      const values = plainToBill({ ...line, base_quantity }, movement);
+      if (!values.to_bill_quantity) continue;
+      if (!toBill.has(values.to_bill_quantity)) toBill.set(values.to_bill_quantity, { values, ids: [] });
+      toBill.get(values.to_bill_quantity)!.ids.push(line.id);
+    }
+    for (const { values, ids } of toBill.values()) await ctx.api.object('erp_stock_movement_line').update(values, { multi: true, where: { id: { $in: ids } } });
     // For the reports of parts. In one statement, which only a movement for a machine needs.
     if (machine && !unused.includes('equipment')) await ctx.api.object('erp_stock_movement_line').update({ machine_date: date }, { multi: true, where: { stock_movement: id } });
     return postedAnswer(ctx, overtaken, inspections.length);

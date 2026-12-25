@@ -3,6 +3,7 @@ import { defineAction } from '@objectstack/spec/ui';
 import { issueMaterials, returnMaterials } from '../logic/production/issue-materials.js';
 import { fillInIssue } from '../logic/stock/fill-in-batches.js';
 import { postIssue, reverseIssue } from '../logic/production/post-issue.js';
+import { SENT_REFUSALS } from '../outside/sending.js';
 import { LINE_REFUSALS } from '../posting/lines.js';
 import { POSTING_REFUSALS } from '../posting/posting.js';
 import { refusals, type RefusalCode } from '../posting/refusals.js';
@@ -28,6 +29,12 @@ export const IssueMaterials = defineAction({
     partly: 'Draft issues are made: {{ result.issues }}. This much is not in the stock, is reserved, or is on other drafts: {{ result.missing }}.',
     partly_and_aside:
       'Draft issues are made: {{ result.issues }}. This much is missing: {{ result.missing }}. Not usable now, because it waits for inspection, is held or is of a blocked batch: {{ result.aside }}.',
+    // Rule 274 of docs/stages/05/design.md. sent: 'HANGER (20 Coat)'
+    sent: 'Draft issues are made: {{ result.issues }}. These go to a supplier, so use Send on the operation: {{ result.sent }}.',
+    partly_and_sent:
+      'Draft issues are made: {{ result.issues }}. This much is not in the stock, is reserved, or is on other drafts: {{ result.missing }}. These go to a supplier, so use Send on the operation: {{ result.sent }}.',
+    partly_and_aside_and_sent:
+      'Draft issues are made: {{ result.issues }}. This much is missing: {{ result.missing }}. Not usable now, because it waits for inspection, is held or is of a blocked batch: {{ result.aside }}. These go to a supplier, so use Send on the operation: {{ result.sent }}.',
   },
   onSuccess: { navigate: '/apps/app.objectstack.hoterp/erp_material_issue/record/${result.id}' },
   ai: {
@@ -108,7 +115,7 @@ export const PostMaterialIssue = defineAction({
     description:
       'Posts a draft issue or return of materials: changes what is on hand, writes the stock ledger, and changes what the work order has used and still needs. It cannot be edited afterwards, only reversed.',
   },
-  refusals: mayRefuse(...LINE_REFUSALS, 'ALREADY_POSTED', 'SERVICE_NOT_IN_STOCK', 'MATERIAL_NOT_OF_ORDER', 'NOT_THE_MATERIALS_ITEM', 'TOO_MANY_MATERIALS', 'LESS_USED_THAN_ZERO'),
+  refusals: mayRefuse(...LINE_REFUSALS, ...SENT_REFUSALS, 'ALREADY_POSTED', 'SERVICE_NOT_IN_STOCK', 'MATERIAL_NOT_OF_ORDER', 'NOT_THE_MATERIALS_ITEM', 'TOO_MANY_MATERIALS', 'LESS_USED_THAN_ZERO'),
   handler: postIssue,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,
@@ -133,7 +140,7 @@ export const ReverseMaterialIssue = defineAction({
       '{{ record.issue_number }} is reversed by {{ result.issue_number }}. It may already have been part of a count, so count these again: {{ result.count_again }}.',
   },
   refreshAfter: true,
-  refusals: mayRefuse('NOT_POSTED', 'ALREADY_REVERSED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'LESS_USED_THAN_ZERO'),
+  refusals: mayRefuse('NOT_POSTED', 'ALREADY_REVERSED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'LESS_USED_THAN_ZERO', ...SENT_REFUSALS),
   handler: reverseIssue,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,

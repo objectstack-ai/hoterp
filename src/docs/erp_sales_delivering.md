@@ -68,10 +68,11 @@ Open **Deliveries** and press **New**, on a phone the round **+**:
 
 A delivery takes the address of the order on its first line. You can change it while the delivery is a draft.
 
-**Finding the order line.** Type a part of the number of the order, or of the code or the name of the item. The list shows the order and the line, then the customer, and the
-item. It has the lines of confirmed orders that something is still open on.
+**Finding the order line.** Type a part of the number of the order, or of the code or the name of the item. The list shows the order, the line and the code of the
+item, such as *SO-000206 · 2 · OAK-ARM-BLK*, and beside it, as far as there is room, the name of the item and the customer. It has the lines of confirmed orders that something is still open on.
+Once you have chosen one, **Item** shows its item.
 
-- **The list shows other customers too.** Look at the name after the number. Lines of another one cannot be posted on this delivery.
+- **The list has lines of other customers too.** They cannot be posted on this delivery. **Browse all records** shows whose each line is, and how much is open.
 - **A line is missing.** Its order may have been reopened: it has to be confirmed again first. Or everything has been delivered.
 - **An item got another code or name.** Its lines are still found by the old one, until their order is reopened and confirmed again.
 

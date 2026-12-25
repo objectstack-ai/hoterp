@@ -4,7 +4,7 @@ import { dayText } from '../days.js';
 import { baseQuantity, fromWhole, whole } from '../quantities.js';
 import { allOf, byId, inChunks } from '../records.js';
 import type { Release } from '../stock/reserved.js';
-import { numbersOf } from './order-numbers.js';
+import { numbersOf, type OrderChanges } from './order-numbers.js';
 import type { Item, Material, Operation, WorkOrder } from './work-orders.js';
 
 /**
@@ -33,6 +33,8 @@ interface Book {
   releases(): Release[];
   /** What has changed on the materials that the order had, for `updateAll`. Read it in `check`: only then it is known what they gave up. */
   changes(): (Partial<Material> & { id: string })[];
+  /** What changes on the outside operations, for `writeNumbers`: whether there is something to send follows the materials, and other numbers what was sent. */
+  outside(): OrderChanges['operations'];
   /** The materials that were added, each with an `id` that is only good in here. */
   added: Material[];
 }
@@ -68,7 +70,7 @@ export const updateAll = async (ctx: Ctx, object: string, records: { id: string 
 export const makeDrafts = async (ctx: Ctx, kind: 'issue' | 'return', order: WorkOrder, made: Map<string, AppRecordWrite<'erp_material_issue_line'>[]>): Promise<AppRecord<'erp_material_issue'>[]> => {
   const issues: AppRecord<'erp_material_issue'>[] = [];
   for (const [warehouse, lines] of made) {
-    const issue = await ctx.api.object('erp_material_issue').insert({ kind, work_order: order.id, warehouse, issue_date: dayText(order.today), last_line_number: lines.length });
+    const issue = await ctx.api.object('erp_material_issue').insert({ kind, work_order: order.id, base_unit: order.base_unit, warehouse, issue_date: dayText(order.today), last_line_number: lines.length });
     const numbered = lines.map((line, i) => ({ ...line, material_issue: issue.id, line_number: i + 1 }));
     for (const some of inChunks(numbered, 100)) await ctx.api.object('erp_material_issue_line').insert(some);
     issues.push(issue);
@@ -117,6 +119,7 @@ export const bookOf = ({ order, materials: before, operations }: { order: WorkOr
       if (batch) batches.set(batchKey(material.id, batch), usedOf(material, batch) + issued - returned);
       changed.set(material.id, { ...changed.get(material.id), ...now, ...follows, id: material.id });
     },
+    outside: () => (operations.some(({ service }) => service) ? numbersOf({ order, operations, materials, decimals }).operations : []),
     releases: () => {
       const used = before.flatMap(({ id, item, warehouse, reserved_quantity }) => {
         const left = whole(materials.find((one) => one.id === id)!.reserved_quantity || 0);

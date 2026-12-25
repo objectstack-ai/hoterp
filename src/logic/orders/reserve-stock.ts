@@ -5,12 +5,12 @@ import { SALES_ORDER } from '../drafts.js';
 import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
 import { fromWhole, whole } from '../quantities.js';
 import { createMissingBalances, lockStock } from '../stock/posting.js';
-import { placesOf, shareFree } from '../stock/reserving.js';
+import { daysAhead, placesOf, shareFree } from '../stock/reserving.js';
 import { pressedOn, refuseState, takeOwn, takeTicked } from './order-buttons.js';
 
 const CAPABILITY = 'erp_reserve_stock';
 
-/** *Reserve Stock*, rule 41. The order is taken by a write that changes how it reserves, so that a Reopen or a posting under way is over or waits. */
+/** *Reserve Stock*, rule 41, whatever the day of a line (rule 266 of docs/stages/05/design.md). The order is taken by a write that changes how it reserves, so that a Reopen or a posting under way is over or waits. */
 export const reserveStock = async (_input: unknown, ctx: ActionContext<'erp_sales_order', unknown>) => {
   const id = pressedOn(ctx, CAPABILITY);
   const Line = ctx.api.object('erp_sales_order_line');
@@ -19,7 +19,7 @@ export const reserveStock = async (_input: unknown, ctx: ActionContext<'erp_sale
   return ctx.api.transaction(async () => {
     const order = await takeOwn(ctx, 'erp_sales_order', id, [['confirmed', 'confirmed']]);
     const today = dayText(order.today);
-    if (order.reserve_stock !== 'when_confirmed') await ctx.api.object('erp_sales_order').update({ id, reserve_stock: 'when_confirmed' });
+    if (order.reserve_stock !== 'when_confirmed') await ctx.api.object('erp_sales_order').update({ id, reserve_stock: 'when_confirmed', reserve_days_ahead: await daysAhead(ctx) });
     const lines = await openLines();
     await lockStock(ctx, placesOf(lines), today);
     for (const { line, reserved } of await shareFree(ctx, lines, today)) await Line.update({ id: line.id, reserved_quantity: fromWhole(reserved) });

@@ -1,6 +1,7 @@
 import { cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { ORDER_CLOSED_STATES, forOrderBodies, orderHistory, orderProgress, orderTotal } from './order-lines.js';
+import { paidInAdvance } from './money.js';
+import { ORDER_CLOSED_STATES, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal, termsOfOrder } from './order-lines.js';
 
 /** What the company has ordered from a supplier. Closed as a sales order is; receiving it is the business of `erp_purchase_receipt`. */
 export const PurchaseOrder = ObjectSchema.create({
@@ -19,12 +20,12 @@ export const PurchaseOrder = ObjectSchema.create({
   highlightFields: ['order_number', 'supplier', 'status', 'order_date', 'total', 'revision'],
   searchableFields: ['order_number', 'note'],
   enable: { files: true, clone: false }, // our own Copy brings the lines along
-  relatedLists: [{ list: 'erp_purchase_order_line', label: 'Lines', columns: ['line_number', 'item', 'quantity', 'open_quantity', 'expected_on', 'price', 'amount', 'sales_order_line'] }, '*'],
+  relatedLists: [{ list: 'erp_purchase_order_line', label: 'Lines', columns: ['line_number', 'item', 'quantity', 'open_quantity', 'expected_on', 'price', 'tax_rate', 'amount', 'sales_order_line'] }, ...paidInAdvance('purchase'), '*'],
   fieldGroups: [
     {
       key: 'order',
       label: 'Order',
-      fields: ['order_number', 'revision', 'status', 'delivered', 'supplier', 'order_date', 'currency', 'warehouse', 'total'],
+      fields: ['order_number', 'revision', 'status', 'delivered', 'billed', 'supplier', 'order_date', 'currency', 'payment_terms', 'warehouse', 'total', 'tax', 'total_with_tax'],
     },
     {
       key: 'lines',
@@ -42,8 +43,10 @@ export const PurchaseOrder = ObjectSchema.create({
         { name: 'sales_order_line', width: 160, autofill: false },
         { name: 'work_order_material', width: 160, autofill: false },
         { name: 'purchase_request_line', width: 160, autofill: false },
+        { name: 'work_order_operation', width: 160, autofill: false },
         { name: 'description', width: 200 },
         { name: 'supplier_code', width: 160 },
+        { name: 'tax_rate', width: 120, autofill: false },
       ],
     },
     { key: 'more', label: 'More', fields: ['note', 'deliver_to', 'first_confirmed_at'] },
@@ -52,6 +55,7 @@ export const PurchaseOrder = ObjectSchema.create({
     order_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'PO-{000000}' },
     ...orderHistory,
     delivered: orderProgress('Received'),
+    billed: orderProgress('Billed'),
     supplier: {
       type: 'lookup',
       label: 'Supplier',
@@ -60,7 +64,7 @@ export const PurchaseOrder = ObjectSchema.create({
       deleteBehavior: 'restrict',
       descriptionField: 'code',
       lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
-      inlineHelpText: 'When you change the supplier of a draft, the prices on its lines stay as they are.',
+      inlineHelpText: 'When you change the supplier of a draft, the prices on its lines stay as they are. The tax rates are chosen anew.',
     },
     order_date: { type: 'date', label: 'Order Date', required: true, defaultValue: cel`today()`, inlineHelpText: 'Not later than today.' },
     currency: {
@@ -69,6 +73,7 @@ export const PurchaseOrder = ObjectSchema.create({
       valueDomain: 'iso_4217_currency',
       inlineHelpText: "Leave empty for the supplier's currency. It cannot change once the order has lines.",
     },
+    payment_terms: termsOfOrder('supplier'),
     warehouse: {
       type: 'lookup',
       label: 'Warehouse',
@@ -86,6 +91,7 @@ export const PurchaseOrder = ObjectSchema.create({
       inlineHelpText: 'The warehouses of the lines with their addresses, as they were when the order was confirmed.',
     },
     total: orderTotal('erp_see_costs'),
+    ...orderTax('erp_see_costs'),
     ...forOrderBodies,
   },
   indexes: [{ fields: ['status', 'order_date'] }, { fields: ['supplier', 'status'] }],

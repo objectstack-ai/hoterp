@@ -1,0 +1,47 @@
+import { defineView } from '@objectstack/spec';
+
+/** Bills and credits of customers and of suppliers. Card 8 of stage 3 owns this file. */
+const bills = (object: 'erp_sales_bill' | 'erp_purchase_bill', party: string, label: string, post: string) => {
+  const data = { provider: 'object' as const, object };
+  // The number, whose it is and what it comes to first: a phone shows those.
+  const columns = [
+    { field: 'bill_number', link: true }, { field: party }, { field: 'total' }, { field: 'status' }, { field: 'kind' }, { field: 'bill_date' }, { field: 'due_date' },
+    ...(object === 'erp_purchase_bill' ? [{ field: 'supplier_bill_number' }] : [{ field: 'reference' }]),
+  ];
+  const sort = [{ field: 'bill_number', order: 'desc' as const }];
+  // Opening items come from an import, and are posted many at once.
+  const bulkActionDefs = [{
+    name: post, operation: 'custom' as const, execution: 'aggregate' as const, label: 'Post', icon: 'check',
+    confirmText: 'Post {{ count }} documents? A posted one can no longer be changed.',
+  }];
+  return defineView({
+    list: { label, type: 'grid', data, columns, sort },
+    listViews: { drafts: { label: 'Drafts', type: 'grid', data, columns, sort, bulkActionDefs, filter: [{ field: 'status', operator: 'equals', value: 'draft' }] } },
+  });
+};
+/** No menu opens these. The lines on the page of a bill take their order from them. */
+const linesOf = (object: 'erp_sales_bill' | 'erp_purchase_bill') => {
+  const document = object.slice('erp_'.length);
+  return defineView({
+    list: {
+      label: 'All Lines', type: 'grid', data: { provider: 'object', object: `${object}_line` }, sort: [{ field: 'line_number', order: 'asc' }],
+      columns: [
+        { field: document, link: true }, { field: 'line_number' }, { field: 'item' }, { field: 'category' }, { field: 'description' }, { field: 'quantity' }, { field: 'unit' }, { field: 'price' },
+        { field: 'amount' }, { field: 'tax_rate' },
+      ],
+    },
+  });
+};
+const taxesOf = (object: 'erp_sales_bill' | 'erp_purchase_bill') => defineView({
+  list: {
+    label: 'Tax by Rate', type: 'grid', data: { provider: 'object', object: `${object}_tax` }, sort: [{ field: 'percentage', order: 'desc' }],
+    columns: [{ field: 'tax_rate', link: true }, { field: object.slice('erp_'.length) }, { field: 'percentage' }, { field: 'taxed_amount' }, { field: 'tax' }],
+  },
+});
+
+export const SalesBillViews = bills('erp_sales_bill', 'customer', 'All Bills to Customers', 'erp_post_sales_bill');
+export const SalesBillLineViews = linesOf('erp_sales_bill');
+export const SalesBillTaxViews = taxesOf('erp_sales_bill');
+export const PurchaseBillViews = bills('erp_purchase_bill', 'supplier', "All Suppliers' Bills", 'erp_post_purchase_bill');
+export const PurchaseBillLineViews = linesOf('erp_purchase_bill');
+export const PurchaseBillTaxViews = taxesOf('erp_purchase_bill');
