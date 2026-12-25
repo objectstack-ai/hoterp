@@ -385,7 +385,8 @@ stage 1. A reversal cannot be reversed.
      live ones are in *projected* already. So nothing is made and bought at once.
 
      A work order, a request line or a purchase order line can name a material of a work order instead of a sales order line. What it
-     brings is reserved for that material as in rule 45, and it counts in the subtraction above.
+     brings is reserved for that material as in rule 45, and it counts in the subtraction above. One for another item than the line or the material
+     has by now counts for nothing, as a work order does (rule 126).
 
 ### Part 4C: cost
 

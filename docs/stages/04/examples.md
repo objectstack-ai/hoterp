@@ -1265,3 +1265,14 @@ LEG has an active bill. In another case the report of 8 DESK is posted before th
 **Answer.** A draft work order for 10 LEG: the 8 DESK count for nothing. The report brings 8 DESK into stock and reserves none of them.
 
 Rules 126, 128.
+
+### EX-04-129 Bought for a line that changed (4B)
+
+A purchase order for 8 DESK names line 1 of a sales order that was never confirmed, 8 DESK, and is confirmed. The line is changed to 10 LEG and
+the sales order is confirmed; there is no LEG and no DESK. *Request What Is Missing* on the sales order. In another case a submitted request
+for 8 DESK names the line instead of the purchase order. Then the 8 DESK are received.
+
+**Answer.** A draft request for 10 LEG, in both cases: the 8 DESK count for nothing. The receipt brings 8 DESK into stock and reserves none of
+them.
+
+Rules 45, 49, 128.

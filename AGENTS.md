@@ -114,9 +114,9 @@ pnpm test:browser    # walks through screens, on the running app and PostgreSQL;
    works out by hand at least five new examples with numbers no existing example uses, and runs them. They join `examples.md` afterwards.
 7. **Release** when the acceptance record is complete and lists nothing as failed, Fable has reviewed it against the agreed design,
    and everything it lists as not verified is something that design does not promise. The release PR is merged after the record, and
-   its commit gets the tag and the page under Releases by itself (`.github/workflows/release.yml`). A version for customers to work with
-   is built on an official version of the platform. A **preview** (`0.3.0-preview.1`) may be built on the platform's `next` and may hold
-   what is merged and not yet accepted: every check is green on it, and its page says both and names what is not accepted.
+   its commit gets the tag and the page under Releases by itself (`.github/workflows/release.yml`). Every version is built on an
+   official version of the platform. `main` may run on the platform's `next` in between: what has to pass there is in the
+   [roadmap](docs/ROADMAP.md).
    The title of a release PR starts with `chore: release `, and so does its first commit: GitHub names a squashed commit after the only
    commit of its own that a PR has. By that `ci.yml` knows the commit, and gives it a run of its own: of other merges, only the newest
    is sure to get one.

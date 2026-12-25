@@ -159,7 +159,7 @@ receipt makes is posted and reversed with the receipt and never alone.
      |---|---|---|
      | usable stock (rule 24), without what covers reservations | | there already |
      | a line of a live purchase order | open | *expected on*, else the later of today and the order date, + days to get it |
-     | a line of a purchase order that was never confirmed | base quantity; of the lines that name one request line, taken by number, only what goes beyond what that line counts for in the next row | *expected on*, else the day it was entered + days to get it |
+     | a line of a purchase order that was never confirmed | base quantity; of the lines that name one request line, taken by number, only what goes beyond what that line counts for in the next row, so all of it if the plan leaves that line out | *expected on*, else the day it was entered + days to get it |
      | a line of a submitted request; of a draft request | open; base quantity | *needed by*, else the day it was entered + days to get it |
      | a live work order; one that was never released | open; quantity | *due on*, else *start on* + days to get it, else today + days to get it for a live one and the day it was entered + days to get it for a draft |
 
@@ -196,7 +196,8 @@ receipt makes is posted and reversed with the receipt and never alone.
      inactive ones too), or if we make it and it has no active bill or its base unit is no longer the bill's. Its stock and what is on
      order cover its needs, but it gets no suggestions and passes no needs down. Everything else is planned. *Could not be planned* names
      it with the reason, and with it the planned items of its active bill, if it has one, because their plan misses what it would need. An
-     inactive material does not stop the product.
+     inactive material does not stop the product. Work orders that need each other's product in a ring are never ready, and one item of the
+     ring is named there too: somebody has to change one of them.
 261. **Messages about what is on order.** After matching, each supply that is not stock gets at most one message for its day, one for its
      quantity and one because nobody has acted on it. Its quantity is the one of rule 255, and a row that counts for nothing there gets no
      message for its quantity:
