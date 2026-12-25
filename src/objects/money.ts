@@ -165,7 +165,8 @@ export const billLineFields = (side: Side, more: { width: number; name: string }
     item_code: { type: 'formula' as const, label: 'Item Code', returnType: 'text' as const, expression: F`record.item.code` },
     description: { type: 'textarea' as const, label: 'Description', maxLength: 4000, inlineHelpText: 'Printed on the line.' },
     // A line without goods may go below zero (rule 51), so there is no lowest quantity here.
-    quantity: { ...QUANTITY, label: 'Quantity', required: true, defaultValue: 1, unitConfig: { unitMode: 'record' as const, unitField: 'unit' } },
+    // And no `unitConfig`: with one, the platform refuses a quantity without a unit, and freight has none.
+    quantity: { ...QUANTITY, label: 'Quantity', required: true, defaultValue: 1 },
     unit: { type: 'text' as const, label: 'Unit', inlineHelpText: "The item's base unit or one of its other units." },
     base_units_per_unit: { ...QUANTITY, label: 'Base Units per Unit', readonly: true, inlineHelpText: 'What the unit held when the order line was confirmed.' },
     base_quantity: { ...QUANTITY, label: 'In Base Units', readonly: true, unitConfig: { unitMode: 'record' as const, unitField: 'base_unit' } },

@@ -121,7 +121,7 @@ export const billLineAmounts = (document: Bill) => `
         if (!deleted) all.push({ amount: line.amount, tax_rate: line.tax_rate });
         const rates = await ctx.api.object('erp_tax_rate').find({ where: { id: { $in: [...new Set(all.map(({ tax_rate }) => tax_rate).filter(Boolean))] } }, limit: 1000 });
         const taxes = taxOf(all, new Map(rates.map((rate) => [rate.id, Number(rate.percentage)])), bill.currency).rows;
-        for (const row of rows) if (!taxes.some(({ tax_rate }) => tax_rate === row.tax_rate)) await Tax.delete({ id: row.id });
+        for (const row of rows) if (!taxes.some(({ tax_rate }) => tax_rate === row.tax_rate)) await Tax.delete({ where: { id: row.id } });
         for (const one of taxes) {
           const row = rows.find(({ tax_rate }) => tax_rate === one.tax_rate);
           const typed = Boolean(row?.tax_typed) && Number(row.taxed_amount) === one.taxed;

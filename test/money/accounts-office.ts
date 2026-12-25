@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import type { Role } from '../fixtures/stock-company';
+import type { User } from '../kit/app';
+import { openOrderroom } from '../orders/orderroom';
+
+/** What a line of a bill is, as the examples of docs/stages/03 write it. Other fields go to the record as they are. */
+export interface BillLineOf {
+  quantity?: number;
+  price?: number;
+  /** The name of a rate that `rate` made, or null for none. */
+  tax?: string | null;
+  [field: string]: unknown;
+}
+
+// Each before what it names.
+const EMPTIED = [
+  'erp_receivable_entry', 'erp_payable_entry', 'erp_customer_payment_line', 'erp_supplier_payment_line', 'erp_customer_payment', 'erp_supplier_payment', 'erp_receivable', 'erp_payable',
+  'erp_sales_bill_tax', 'erp_purchase_bill_tax', 'erp_sales_bill_line', 'erp_purchase_bill_line', 'erp_sales_bill', 'erp_purchase_bill',
+];
+const EMPTIED_LAST = ['erp_tax_rate', 'erp_payment_terms', 'erp_bill_category', 'erp_money_account', 'sys_exchange_rate'];
+
+/** The company of stages 1 and 2, whose currency is USD, with what Accounts needs: rates, terms, categories, money accounts, bills and payments by the names the examples use. */
+export const openAccountsOffice = async (...app: Parameters<typeof openOrderroom>) => {
+  const room = await openOrderroom(...app);
+  const set = await room.stack.raw('/api/settings/localization', {
+    method: 'PUT', headers: { authorization: `Bearer ${await room.stack.signIn()}`, 'content-type': 'application/json' }, body: JSON.stringify({ currency: 'USD' }),
+  });
+  assert.ok(set.ok, await set.text());
+  const { create, idOf, know } = room;
+  const engine = room.stack.kernel.getService<any>('objectql');
+
+  const drafts = (object: 'erp_sales_bill' | 'erp_purchase_bill', party: 'customer' | 'supplier') => async (
+    { with: code = party === 'customer' ? 'NORTH' : 'MILL', lines = [], ...others }: { with?: string; lines?: BillLineOf[]; [field: string]: unknown }, by: Role | User = 'accounts',
+  ) => {
+    const { id } = await create(by, object, { [party]: idOf(code), ...others });
+    const ids: string[] = [];
+    for (const { tax, ...line } of lines) {
+      const values = { [object.slice(4)]: id, ...(tax === undefined ? {} : { tax_rate: tax && idOf(tax) }), ...(line.order_line ? {} : { category: idOf('Freight') }), ...line };
+      ids.push((await create(by, `${object}_line`, values)).id);
+    }
+    return { id: id as string, lines: ids };
+  };
+
+  return {
+    ...room,
+    draftSalesBill: drafts('erp_sales_bill', 'customer'),
+    draftPurchaseBill: drafts('erp_purchase_bill', 'supplier'),
+    /** A rate that is named by its percentage unless a name is given. */
+    async rate(percentage: number, name = `${percentage} percent`, by: Role = 'accountsManager') {
+      know(name, (await create(by, 'erp_tax_rate', { name, percentage })).id);
+      return name;
+    },
+    async terms(name: string, days: number, from_end_of_month = false) {
+      know(name, (await create('accountsManager', 'erp_payment_terms', { name, days, from_end_of_month })).id);
+      return name;
+    },
+    /** One USD buys so much of the currency from a day on. */
+    exchange: (currency: string, rate: number, effective_date: string, by: Role = 'accountsManager') => create(by, 'sys_exchange_rate', { currency, rate, effective_date }),
+    /** What a document says, with its amounts as numbers. */
+    async amounts(object: 'erp_sales_bill' | 'erp_purchase_bill', id: string) {
+      const [{ net, tax, total, company_amount }] = await room.rows(object, { id });
+      return { net: Number(net), tax: Number(tax), total: Number(total), company_amount: company_amount == null ? null : Number(company_amount) };
+    },
+    /** As an action of a later card leaves a record behind. */
+    write: (object: string, values: Record<string, unknown>) => engine.update(object, values, { context: { isSystem: true } }),
+    async empty() {
+      const remove = async (objects: string[]) => {
+        for (const object of objects) await engine.delete(object, { where: { id: { $ne: '' } }, multi: true, context: { isSystem: true } });
+      };
+      await remove(EMPTIED);
+      await room.empty();
+      for (const id of [idOf('NORTH'), idOf('SOUTH')]) await engine.update('erp_customer', { id, payment_terms: null, tax_rate: null }, { context: { isSystem: true } });
+      for (const id of [idOf('MILL'), idOf('PAINTCO')]) await engine.update('erp_supplier', { id, payment_terms: null, tax_rate: null }, { context: { isSystem: true } });
+      await engine.update('erp_item', { tax_rate: null }, { where: { id: { $in: Object.values(room.company.items) } }, multi: true, context: { isSystem: true } });
+      await remove(EMPTIED_LAST);
+      know('Freight', (await room.stack.seed('erp_bill_category', [{ name: 'Freight' }]))[0].id as string);
+      know('Bank', (await room.stack.seed('erp_money_account', [{ name: 'Bank', kind: 'bank', currency: 'USD' }]))[0].id as string);
+    },
+  };
+};
+export type AccountsOffice = Awaited<ReturnType<typeof openAccountsOffice>>;
