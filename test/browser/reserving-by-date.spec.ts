@@ -31,7 +31,7 @@ const { defaultBrowserType: _, ...phone } = devices['iPhone 13'];
 const SHOTS = process.env.SHOTS;
 const WORDS = {
   en: { confirm: 'Confirm', release: 'Release Order', confirmed: 'because their day is more than 30 days away: 1.', released: 'Its materials are reserved from', line: 'Reserves From', order: 'Reserves Materials From' },
-  zh: { confirm: '确认', release: '下达', confirmed: '以下各行的日期在 30 天以后，暂时不再为它们预留库存：1。', released: '起才为它预留用料。', line: '开始预留日期', order: '开始预留用料日期' },
+  zh: { confirm: '确认', release: '下达', confirmed: '以下各行的日期在 30 天以后，暂时不会为它们预留更多库存：1。', released: '起才为它预留用料。', line: '开始预留日期', order: '开始预留用料日期' },
 };
 
 for (const [screen, use] of [['desktop', {}], ['phone', phone]] as const)
