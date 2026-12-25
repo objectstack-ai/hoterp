@@ -1,7 +1,7 @@
 ---
 title: Sales and Purchase Orders
 description: Entering, confirming, changing, closing and cancelling an order.
-order: 2
+order: 3
 ---
 
 # Sales and Purchase Orders

@@ -33,7 +33,7 @@ the commit `049286f`. After it came only the mark in the menu, one sentence in C
 - **The time of a count.** *Counted At* is read in the time zone of the device it is entered on, and shown in that of the company. Enter a
   count on a device that is set to the company's time zone.
 - **An AI assistant that signs in as you cannot post**, also not after your yes: it prepares the movement and you press *Post*. Whoever holds
-  an API key can, so [connect it by signing in](src/docs/erp_stock_agents.md). That needs an `https://` address or a private IP address.
+  an API key can, so [connect it by signing in](src/docs/erp_basics_agents.md). That needs an `https://` address or a private IP address.
   What the assistant reads goes to the company that runs it.
 - **200 lines at once.** *Edit* refuses to save when 200 lines or more were changed or added in it; 199 are fine. Save in between, or import
   the lines.
