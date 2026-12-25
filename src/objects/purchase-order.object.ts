@@ -1,7 +1,7 @@
 import { cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { paidInAdvance } from './money.js';
-import { ORDER_CLOSED_STATES, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal } from './order-lines.js';
+import { ORDER_CLOSED_STATES, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal, termsOfOrder } from './order-lines.js';
 
 /** What the company has ordered from a supplier. Closed as a sales order is; receiving it is the business of `erp_purchase_receipt`. */
 export const PurchaseOrder = ObjectSchema.create({
@@ -20,12 +20,12 @@ export const PurchaseOrder = ObjectSchema.create({
   highlightFields: ['order_number', 'supplier', 'status', 'order_date', 'total', 'revision'],
   searchableFields: ['order_number', 'note'],
   enable: { files: true, clone: false }, // our own Copy brings the lines along
-  relatedLists: [{ list: 'erp_purchase_order_line', label: 'Lines', columns: ['line_number', 'item', 'quantity', 'open_quantity', 'expected_on', 'price', 'amount', 'sales_order_line'] }, ...paidInAdvance('purchase'), '*'],
+  relatedLists: [{ list: 'erp_purchase_order_line', label: 'Lines', columns: ['line_number', 'item', 'quantity', 'open_quantity', 'expected_on', 'price', 'tax_rate', 'amount', 'sales_order_line'] }, ...paidInAdvance('purchase'), '*'],
   fieldGroups: [
     {
       key: 'order',
       label: 'Order',
-      fields: ['order_number', 'revision', 'status', 'delivered', 'billed', 'supplier', 'order_date', 'currency', 'warehouse', 'total', 'tax', 'total_with_tax'],
+      fields: ['order_number', 'revision', 'status', 'delivered', 'billed', 'supplier', 'order_date', 'currency', 'payment_terms', 'warehouse', 'total', 'tax', 'total_with_tax'],
     },
     {
       key: 'lines',
@@ -64,7 +64,7 @@ export const PurchaseOrder = ObjectSchema.create({
       deleteBehavior: 'restrict',
       descriptionField: 'code',
       lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
-      inlineHelpText: 'When you change the supplier of a draft, the prices on its lines stay as they are.',
+      inlineHelpText: 'When you change the supplier of a draft, the prices on its lines stay as they are. The tax rates are chosen anew.',
     },
     order_date: { type: 'date', label: 'Order Date', required: true, defaultValue: cel`today()`, inlineHelpText: 'Not later than today.' },
     currency: {
@@ -73,6 +73,7 @@ export const PurchaseOrder = ObjectSchema.create({
       valueDomain: 'iso_4217_currency',
       inlineHelpText: "Leave empty for the supplier's currency. It cannot change once the order has lines.",
     },
+    payment_terms: termsOfOrder('supplier'),
     warehouse: {
       type: 'lookup',
       label: 'Warehouse',

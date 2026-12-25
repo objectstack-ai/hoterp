@@ -198,10 +198,12 @@ export const orderMoney = {
   billed: { label: '开账单进度', help: '订购的数量中，有多少在已过账的账单上，已扣除退账的数量。', options: { nothing: '未开', partly: '部分已开', all: '全部已开' } },
   tax: { label: '税额' },
   total_with_tax: { label: '含税合计' },
+  taxed_by_rate: { label: '各税率的计税金额' },
 } satisfies Fields;
 /** On the lines of both. */
 export const orderLineMoney = {
   tax_rate: { label: '税率', help: '不计税时留空。' },
+  rate_found: { label: '重新选取税率' },
   to_bill_quantity: { label: '待开账单数量', help: '已经收发、扣除退回，而还没有开账单的数量。' },
   to_credit_quantity: { label: '待退账数量', help: '已开账单，但已经退回或不再收发的数量。' },
 } satisfies Fields;

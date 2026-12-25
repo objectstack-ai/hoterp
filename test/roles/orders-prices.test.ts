@@ -6,7 +6,7 @@ import { EVERYBODY as WITH_ORDERS, openWithEverybody, type Company, type Person 
 // "A price never reaches somebody who may not see it": every price field of docs/stages/02/design.md, and what docs/stages/03/design.md adds to orders, asked for in every way the API has, by everybody.
 // Numbers that stand nowhere else in the company, so that they are looked for in the whole answer.
 const VALUES = {
-  erp_sales_order: { total: 3376.41, tax: 675.28, total_with_tax: 4051.69, deposit_percent: 17.43, credit_approved_total: 4063.87 },
+  erp_sales_order: { total: 3376.41, tax: 675.28, total_with_tax: 4051.69, deposit_percent: 17.43, deposit_amount: 706.21, credit_approved_total: 4063.87 },
   erp_sales_order_line: { price: 1357.91, discount: 12.53, amount: 2375.53 },
   erp_sales_price: { price: 2468.13 },
   erp_purchase_order: { total: 2897.35, tax: 579.47, total_with_tax: 3476.82 },
@@ -50,16 +50,18 @@ const hiddenFrom = (person: Person) => PRICES.filter(({ object }) => !WHO[object
 describe('A price never reaches somebody who may not see it', () => {
   let room: Company;
   const ids: Record<string, string> = {};
+  let rate: string;
   beforeAll(async () => {
     room = await openWithEverybody();
     await room.desks(10);
     const [DESK, MILL] = [room.idOf('DESK'), room.idOf('MILL')];
     ids.erp_sales_price = (await room.create('masterData', 'erp_sales_price', { item: DESK, unit: 'H87', currency: 'USD', price: 2468.13 })).id;
     ids.erp_supplier_item = (await room.create('purchasing', 'erp_supplier_item', { item: DESK, supplier: MILL, unit: 'H87', currency: 'USD', price: 975.31 })).id;
+    rate = (await room.create('accountsManager', 'erp_tax_rate', { name: 'Standard', percentage: 20 })).id;
     // 2 at 1357.91 less 12.53 % are 2375.53, and with 1 at 1000.88 it is 3376.41. 3 at 864.21 less 7.53 % are 2397.40, and with 499.95 it is 2897.35.
-    const sold = await room.confirmed('sales', { with: 'SOUTH', lines: [{ item: 'DESK', quantity: 2, price: 1357.91, discount: 12.53 }, { item: 'DESK', quantity: 1, price: 1000.88 }] });
+    const sold = await room.confirmed('sales', { with: 'SOUTH', lines: [{ item: 'DESK', quantity: 2, price: 1357.91, discount: 12.53, tax_rate: rate }, { item: 'DESK', quantity: 1, price: 1000.88 }] });
     const bought = await room.confirmed('purchase', {
-      with: 'MILL', lines: [{ item: 'DESK', quantity: 3, price: 864.21, discount: 7.53, sales_order_line: sold.lines[0] }, { item: 'DESK', quantity: 1, price: 499.95 }],
+      with: 'MILL', lines: [{ item: 'DESK', quantity: 3, price: 864.21, discount: 7.53, tax_rate: rate, sales_order_line: sold.lines[0] }, { item: 'DESK', quantity: 1, price: 499.95 }],
     });
     [ids.erp_sales_order, ids.erp_sales_order_line] = [sold.id, sold.lines[0]];
     [ids.erp_purchase_order, ids.erp_purchase_order_line] = [bought.id, bought.lines[0]];
@@ -116,7 +118,7 @@ describe('A price never reaches somebody who may not see it', () => {
   });
 
   /** Reading a record, whose answer leaves out what is hidden: each way with the path and, where there is one, the body. */
-  const readings = ({ object, field }: (typeof PRICES)[number]): [string, string, string, unknown?][] => [
+  const readings = ({ object, field }: { object: Priced; field: string }): [string, string, string, unknown?][] => [
     ['opens it', 'GET', `/data/${object}/${ids[object]}`],
     ['opens it for this field', 'GET', `/data/${object}/${ids[object]}?select=id,${field}`],
     ['lists', 'GET', `/data/${object}`],
@@ -138,13 +140,31 @@ describe('A price never reaches somebody who may not see it', () => {
     }
   });
 
+  it('nor does anybody else learn how an order is taxed: the rate of a line, and what each rate is on', async () => {
+    for (const [object, field] of [
+      ['erp_sales_order', 'taxed_by_rate'], ['erp_sales_order_line', 'tax_rate'], ['erp_purchase_order', 'taxed_by_rate'], ['erp_purchase_order_line', 'tax_rate'],
+    ] as const) {
+      expect(JSON.stringify((await room.rows(object, { id: ids[object] }))[0][field])).toContain(rate);
+      const { reads, sees } = WHO[object];
+      for (const person of EVERYBODY) {
+        for (const [how, method, path, body] of readings({ object, field })) {
+          const { status, text } = await room.words(person, method, path, body);
+          expect([person, how, object, status, text.includes(rate)]).toEqual([person, how, object, reads.includes(person) ? 200 : 403, sees.includes(person)]);
+        }
+        if (field === 'taxed_by_rate' || sees.includes(person)) continue;
+        const { status, text } = await room.words(person, 'POST', `/data/${object}/query`, { where: { tax_rate: rate } });
+        expect([person, object, status === 200 && text.includes(ids[object])]).toEqual([person, object, false]);
+      }
+    }
+  });
+
   /** A number beside the price to compare it with. */
   const COMPARED: Partial<Record<Priced, string>> = { erp_sales_order: 'revision', erp_sales_order_line: 'quantity', erp_purchase_order: 'revision', erp_purchase_order_line: 'quantity' };
   /** Asking by a price, which would tell it to who tries often enough. */
   const questions = ({ object, field, value }: (typeof PRICES)[number]): [string, string, string, unknown?][] => {
     const query = (body: unknown): [string, string, unknown] => ['POST', `/data/${object}/query`, body];
     const above = { [field]: { $gt: value - 1 } };
-    const inOneCurrency = ['total', 'tax', 'total_with_tax', 'credit_approved_total'].includes(field) ? { groupBy: ['currency'] } : {};
+    const inOneCurrency = ['total', 'tax', 'total_with_tax', 'deposit_amount', 'credit_approved_total'].includes(field) ? { groupBy: ['currency'] } : {};
     return [
       ['filters', 'GET', `/data/${object}?filter=${encodeURIComponent(JSON.stringify(above))}`],
       ['filters by its value', 'GET', `/data/${object}?${field}=${value}`],

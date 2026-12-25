@@ -1,19 +1,19 @@
 ---
 title: Your Company on Printed Papers
-description: How an administrator writes your name and address on order confirmations, purchase orders, picking slips and delivery notes.
+description: How an administrator writes your name and address on order confirmations, deposit requests, purchase orders, picking slips and delivery notes.
 order: 6
 ---
 
 # Your Company on Printed Papers
 
 At first every paper is headed *Your company, street, postcode and city*. Whoever administers HotERP writes your own once for each of
-the four papers: the order confirmation, which is also the offer, the purchase order, the picking slip and the delivery note.
+these papers: the order confirmation, which is also the offer, the deposit request, the purchase order, the picking slip and the delivery note.
 
 ## Writing Your Header
 
 1. Open a list, such as **Items**, press **HotERP** at the top left and choose **View in App Studio**. If a page opens for editing instead,
-   press **Back to App Studio**. Choose **Page**, then **Order Confirmation**, **Purchase Order**, **Picking Slip** or **Delivery Note**. Two are
-   named **Purchase Order**: take the one with `erp_purchase_order_print` below its name.
+   press **Back to App Studio**. Choose **Page**, then **Order Confirmation**, **Deposit Request**, **Purchase Order**, **Picking Slip** or
+   **Delivery Note**. Two are named **Purchase Order**: take the one with `erp_purchase_order_print` below its name.
 2. Press **Customize**, and choose **Source**.
 3. Find *Your company, street, postcode and city*. Write your company between the same quotation marks, in one line. Two stars on either side
    make a part bold: `**Maple Lane Furniture**, 12 Maple Lane, Leeds LS1 4AB`.
