@@ -16,8 +16,8 @@ export const HoldDecision = ObjectSchema.create({
   nameField: 'name',
   highlightFields: ['hold', 'decided_on', 'decision', 'quantity', 'decided_by', 'document_number', 'taken_back'],
   fields: {
-    // A phone writes the name as it is stored, so the decision itself is no name.
-    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.hold.hold_number + ' · ' + record.decided_by.name` },
+    // A phone writes the title of a card as it is stored, so the decision itself is no name. Nor does the name read the held goods: under them, the phone would take the first column in its place.
+    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.decided_by.name` },
     hold: {
       type: 'lookup',
       label: 'Held Goods',
