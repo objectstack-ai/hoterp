@@ -1,27 +1,10 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
-import { LEFT_OUT, proposing } from '../posting/proposing.js';
+import { receiveLines, receiveOrder } from '../logic/goods/proposing.js';
+import { POSTING_REFUSALS } from '../posting/posting.js';
+import { LEFT_OUT } from '../posting/proposing.js';
 import { refusals } from '../posting/refusals.js';
-import { TICKED, TICKED_ROWS } from './ticked.js';
-
-/** Rule 36: from an order, and once for ticked lines of several orders, which the view *To Receive* offers (`bulkActionDefs`). */
-const FROM_ORDER = `
-if (!ctx.user || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
-if (!callerMay('erp_enter_receipts')) throw { code: 'NOT_ALLOWED' };
-const lines = await allOf('erp_purchase_order_line', { purchase_order: ctx.recordId }, ['line_number']);
-const proposal = await proposeDrafts(lines.map(({ id }) => id));
-if (!proposal.drafts.length) refuseEmpty(proposal, ctx.record.order_number);
-return answerForOrder(proposal);
-`;
-/** The dialog shows the drafts. What the list then says itself is about the lines that are on none of them. */
-const FROM_LINES = `${TICKED}
-if (!ctx.user || !ticked.length) throw { code: 'DOCUMENT_NOT_FOUND' };
-if (!callerMay('erp_enter_receipts')) throw { code: 'NOT_ALLOWED' };
-const proposal = await proposeDrafts(ticked);
-if (!proposal.drafts.length) refuseEmpty(proposal);
-return { drafts: proposal.drafts, ...(await answerByLine(proposal, ticked)) };
-`;
+import { TICKED_ROWS } from './ticked.js';
 
 export const Receive = defineAction({
   name: 'erp_receive',
@@ -48,7 +31,9 @@ export const Receive = defineAction({
       'Makes a draft receipt from a confirmed purchase order with what is still open, one for each warehouse. Nothing comes into stock until the receipt is posted. The answer names the `drafts`, the goods `left_out` and the drafts that already have these (`held_by`).',
   },
   refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'NOTHING_TO_RECEIVE', ...POSTING_REFUSALS),
-  body: postingBody(proposing('receive') + FROM_ORDER),
+  handler: receiveOrder,
+  capabilities: ['api.read', 'api.write', 'api.transaction'],
+  timeoutMs: 30_000,
 });
 
 export const ReceiveLines = defineAction({
@@ -81,5 +66,7 @@ export const ReceiveLines = defineAction({
   refreshAfter: true,
   texts: LEFT_OUT.receive,
   refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'NOTHING_TO_RECEIVE', ...POSTING_REFUSALS),
-  body: postingBody(proposing('receive') + FROM_LINES),
+  handler: receiveLines,
+  capabilities: ['api.read', 'api.write', 'api.transaction'],
+  timeoutMs: 30_000,
 });

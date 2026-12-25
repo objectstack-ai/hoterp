@@ -1,5 +1,5 @@
 import type { ActionContext } from '@objectstack/spec/ui';
-import { pressedBy } from './job-buttons.js';
+import { pressedBy } from '../pressed.js';
 
 /**
  * Rule 159. It only inserts the job: the hooks of a new job do the rest (`jobMade` and `jobGetsLines` in plans.ts), and all of them run in the transaction of that insert.

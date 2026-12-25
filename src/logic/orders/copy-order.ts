@@ -1,0 +1,71 @@
+import type { ActionContext } from '@objectstack/spec/ui';
+import { rowsOf, type Ctx, type Row } from '../context.js';
+import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
+import { byId, inChunks } from '../records.js';
+import { unitsOf } from '../requests/requests.js';
+import { baseUnitsOf } from './line-quantity.js';
+import { pressedOn, type OrderButton, type OrderSide } from './order-buttons.js';
+import { amountOf, findPrices, totalOf } from './pricing.js';
+import { supplierCodes } from './supplier-codes.js';
+
+/** What a copy takes over of the order itself. Its date is today by the default of the field. */
+const HEADER = {
+  erp_sales_order: ['customer', 'customer_order_number', 'customer_address', 'delivery_address', 'currency', 'warehouse', 'reserve_stock', 'note'],
+  erp_purchase_order: ['supplier', 'currency', 'warehouse', 'note'],
+} as const;
+
+type Copied = Row & { line_number: number; item: string; quantity: number; unit: string; base_unit: string; price: number | null; discount: number | null };
+
+/**
+ * Rule 30: a new draft with the lines above zero and their prices, numbered from 1, without line dates, quantities moved or links to other
+ * documents. A line without a price gets the one of today, if there is one (rule 28). It refuses nothing that Confirm would refuse, because a copy is
+ * there to be corrected.
+ *
+ * The lines come with their numbers, so the line hook passes them by. What it would write is written here: base unit, warehouse, amount and total, and
+ * for a purchase order what the supplier calls the item today, which `more` does.
+ */
+const copy = async (ctx: OrderButton, { object, field }: OrderSide, capability: string, more?: (ctx: Ctx, made: Row, copies: Copied[]) => Promise<void>) => {
+  const id = pressedOn(ctx, capability);
+  const Order = rowsOf(ctx, object);
+  const Line = rowsOf(ctx, `${object}_line`);
+  return ctx.api.transaction(async () => {
+    const original = await Order.findOne({ where: { id } });
+    if (!original) throw { code: 'DOCUMENT_NOT_FOUND' };
+    const lines: Row[] = [];
+    for (let after = 0; ; ) {
+      const page = await Line.find({ where: { [field]: id, quantity: { $gt: 0 }, line_number: { $gt: after } }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 1000 });
+      lines.push(...(page as Row[]));
+      if (page.length < 1000) break;
+      after = page[page.length - 1].line_number;
+    }
+    const items = await byId(ctx, 'erp_item', lines.map((line) => line.item));
+    const header = Object.fromEntries(HEADER[object].map((name) => [name, original[name]]));
+    const made = (await Order.insert({ ...header, last_line_number: lines.length })) as Row;
+    const copies = lines.map(({ item, description, quantity, unit, price, discount, warehouse }, i) => {
+      const { base_unit, kind } = items.get(item)!;
+      return {
+        [field]: made.id, line_number: i + 1, item, description, quantity, unit, base_unit, price, discount,
+        warehouse: warehouse || (kind === 'service' ? null : original.warehouse),
+      } as unknown as Copied;
+    });
+    const unpriced = copies.filter((line) => line.price == null);
+    if (unpriced.length) {
+      const units = await unitsOf(ctx, unpriced.map((line) => line.item));
+      const toPrice = unpriced.map((line) => ({ ...line, base_units_per_unit: baseUnitsOf(line, items.get(line.item)!, units.get(line.item + '|' + line.unit)) }));
+      const prices = await findPrices(ctx, object, { customer: header.customer, supplier: header.supplier, currency: made.currency, order_date: original.today }, toPrice);
+      for (const [i, line] of unpriced.entries()) line.price = prices[i];
+    }
+    for (const line of copies) line.amount = amountOf(line, made.currency);
+    await more?.(ctx, made, copies);
+    for (const some of inChunks(copies, 100)) await Line.insert(some);
+    await Order.update({ id: made.id, total: totalOf(copies.map((line) => line.amount), made.currency) });
+    return { id: made.id, order_number: made.order_number };
+  }, { require: true });
+};
+
+export const copySalesOrder = (_input: unknown, ctx: ActionContext<'erp_sales_order', unknown>) => copy(ctx, SALES_ORDER, 'erp_keep_sales_orders');
+export const copyPurchaseOrder = (_input: unknown, ctx: ActionContext<'erp_purchase_order', unknown>) =>
+  copy(ctx, PURCHASE_ORDER, 'erp_keep_purchase_orders', async (ctx, made, copies) => {
+    const codes = await supplierCodes(ctx, made.supplier, copies.map((line) => line.item));
+    for (const line of copies) line.supplier_code = codes.get(line.item) ?? null;
+  });

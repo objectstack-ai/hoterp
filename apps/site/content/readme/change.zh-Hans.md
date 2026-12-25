@@ -10,7 +10,7 @@ HotERP 是一个元数据应用，建立在开源平台 [ObjectStack](https://gi
 ```
 src/objects/       物料、仓库、出入库单、盘点单、台账……
 src/actions/       过账、冲销、分配批次、载入库存……
-src/posting/       过账的规则
+src/logic/         按钮、保存时的检查和定时任务做的事，都是普通的 TypeScript 函数
 src/views/  src/pages/  src/dashboards/  src/reports/      大家看到的界面
 src/security/      岗位，以及每个岗位能做什么
 src/docs/          用户手册

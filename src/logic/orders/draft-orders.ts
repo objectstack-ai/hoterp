@@ -1,0 +1,54 @@
+import type { AppRecord } from '@objectstack/spec/data';
+import type { Ctx } from '../context.js';
+import { compare, inChunks } from '../records.js';
+import { amountOf, findPrices, totalOf } from './pricing.js';
+import { supplierCodes } from './supplier-codes.js';
+
+/**
+ * What *Order* does on reorder levels and on request lines: rule 47 of docs/stages/02/design.md.
+ *
+ * - `chosenSupplier(id, organization)`: the one named in the dialog, or null. Refuses an inactive one.
+ * - `isActive(supplier)`: whether an order can go to it.
+ * - `makeOrders(bySupplier, suppliers)`: a draft for each supplier, and a further one after 500 lines. `bySupplier` has the lines by the id of the
+ *   supplier: item, warehouse, quantity, unit, base unit, `base_units_per_unit` for the price, and the links. Answers order, supplier and lines, for people.
+ *
+ * The lines pass their hook by. So this gives them what the hook does: number, base unit, price, amount and what the supplier calls the item, and the order
+ * its total and last line number. The order itself goes through its hook, which fills in the currency.
+ */
+
+type Supplier = AppRecord<'erp_supplier'>;
+/** A line of a draft order, as whoever asks for it gives it. `base_units_per_unit` is for its price. */
+export type LineToOrder = Pick<AppRecord<'erp_purchase_order_line'>, 'item' | 'quantity'> & { unit: string; base_unit: string; warehouse: string | null; base_units_per_unit: number } &
+  Partial<Pick<AppRecord<'erp_purchase_order_line'>, 'purchase_request_line' | 'sales_order_line' | 'work_order_material'>>;
+
+export const chosenSupplier = async (ctx: Ctx, id: string | null | undefined, organization_id: string | null) => {
+  if (!id) return null;
+  const chosen = await ctx.api.object('erp_supplier').findOne({ where: { id } });
+  if (!chosen || chosen.organization_id !== organization_id) throw { code: 'DOCUMENT_NOT_FOUND' };
+  if (!isActive(chosen)) throw { code: 'NOTHING_TO_ORDER', reason: 'supplier_inactive', params: { supplier: chosen.code } };
+  return chosen;
+};
+
+export const isActive = (supplier?: Supplier | null) => Boolean(supplier) && supplier!.active !== false;
+
+export const makeOrders = async (ctx: Ctx, bySupplier: Map<string, LineToOrder[]>, suppliers: Map<string, Supplier>) => {
+  const Order = ctx.api.object('erp_purchase_order');
+  const Line = ctx.api.object('erp_purchase_order_line');
+  const made: { order: string; supplier: string; lines: string }[] = [];
+  for (const [supplier, all] of [...bySupplier].sort(([a], [b]) => compare(suppliers.get(a)!.code, suppliers.get(b)!.code))) {
+    for (const lines of inChunks(all, 500)) {
+      const { id } = await Order.insert({ supplier, last_line_number: lines.length });
+      const order = (await Order.findOne({ where: { id } }))!;
+      const prices = await findPrices(ctx, 'erp_purchase_order', order, lines);
+      const codes = await supplierCodes(ctx, supplier, lines.map((line) => line.item));
+      const priced = lines.map(({ base_units_per_unit, ...line }, i) => ({
+        ...line, purchase_order: id, line_number: i + 1, supplier_code: codes.get(line.item) ?? null, discount: 0,
+        price: prices[i], amount: amountOf({ ...line, price: prices[i] }, order.currency),
+      }));
+      for (const some of inChunks(priced, 100)) await Line.insert(some);
+      await Order.update({ id, total: totalOf(priced.map(({ amount }) => amount), order.currency) });
+      made.push({ order: order.order_number!, supplier: suppliers.get(supplier)!.name, lines: String(lines.length) });
+    }
+  }
+  return made;
+};

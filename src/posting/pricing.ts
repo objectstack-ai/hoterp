@@ -1,6 +1,6 @@
 import { CURRENCY_FRACTION_DIGITS } from '@objectstack/spec/data';
 import { LONGEST_DESCRIPTION } from '../objects/order-lines.js';
-import type { OrderObject } from './orders.js';
+import type { OrderObject } from '../logic/goods/orders.js';
 import type { SALES_ORDER, PURCHASE_ORDER } from './drafts.js';
 
 /**

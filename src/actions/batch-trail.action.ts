@@ -1,9 +1,6 @@
 import { defineAction } from '@objectstack/spec/ui';
-import { OTHER_REASON, RECEIPT_REASONS } from '../objects/stock-reasons.js';
-import { DAYS } from '../posting/days.js';
-import { QUANTITIES } from '../posting/quantities.js';
+import { whatIsInIt, whereDidItGo } from '../logic/production/batch-trail.js';
 import { refusals } from '../posting/refusals.js';
-import { BATCH_TRAIL } from '../production/batch-trail.js';
 
 /**
  * Rules 122 and 123, with the deliveries and receipts of stage 2. Both lists are worked out when the button is pressed, and shown as tables (`resultDialog`),
@@ -13,21 +10,6 @@ import { BATCH_TRAIL } from '../production/batch-trail.js';
  * An action body has the system's rights. So it checks for the caller that they may see the batch, which the platform read as the caller for `ctx.record`, and
  * that they hold the capability.
  */
-const tracing = (source: string) => ({
-  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED'),
-  body: {
-    language: 'js' as const,
-    source: `${QUANTITIES}${DAYS}${BATCH_TRAIL}
-if (!ctx.user || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
-if (!(ctx.user.systemPermissions ?? []).includes('erp_trace_batches')) throw { code: 'NOT_ALLOWED' };
-const batch = await ctx.api.object('erp_batch').findOne({ where: { id: ctx.recordId } });
-if (!batch) throw { code: 'DOCUMENT_NOT_FOUND' };
-${source}`,
-    capabilities: ['api.read' as const],
-    timeoutMs: 30_000,
-  },
-});
-
 const table = (path: string, label: string, columns: Record<string, string>) => ({
   path, label, format: 'table' as const, columns: Object.entries(columns).map(([name, title]) => ({ path: name, label: title })),
 });
@@ -58,13 +40,10 @@ export const WhereDidItGo = defineAction({
     acknowledge: 'Close',
     fields: [blocked, moved('sold', 'Sold', 'Customer'), moved('samples', 'Given as a Sample', 'Customer'), orders],
   },
-  ...tracing(`
-const trail = await follow(batch, 'where_it_went');
-const out = await movedRows(trail, 'out', ['sale', 'sample'], { erp_stock_movement: 'customer', erp_delivery: 'customer' });
-const because = (wanted) => out.filter(({ reason }) => reason === wanted).map(({ reason, ...row }) => row);
-const samples = because('sample');
-return { ...(await blockedOf(trail)), sold: because('sale'), ...(samples.length ? { samples } : {}), orders: await orderRows(trail) };
-`),
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED'),
+  handler: whereDidItGo,
+  capabilities: ['api.read'],
+  timeoutMs: 30_000,
 });
 
 /** One table for each reason of a receipt. Only *Bought* is there also when it is empty, as *Sold* is on the other list. */
@@ -77,7 +56,6 @@ const RECEIVED: Record<string, string> = {
   returned_by_customer: 'Returned by a Customer',
   other: 'Received for Another Reason',
 };
-const REASONS = [...RECEIPT_REASONS, OTHER_REASON].map(({ value }) => value);
 
 export const WhatIsInIt = defineAction({
   name: 'erp_what_is_in_it',
@@ -100,10 +78,8 @@ export const WhatIsInIt = defineAction({
     acknowledge: 'Close',
     fields: [blocked, orders, ...Object.entries(RECEIVED).map(([reason, label]) => moved(`received.${reason}`, label, 'Supplier'))],
   },
-  ...tracing(`
-const trail = await follow(batch, 'what_is_in_it');
-const received = { purchase: [] };
-for (const { reason, ...row } of await movedRows(trail, 'in', ${JSON.stringify(REASONS)}, { erp_stock_movement: 'supplier', erp_purchase_receipt: 'supplier' })) (received[reason] ??= []).push(row);
-return { ...(await blockedOf(trail)), orders: await orderRows(trail), received };
-`),
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED'),
+  handler: whatIsInIt,
+  capabilities: ['api.read'],
+  timeoutMs: 30_000,
 });

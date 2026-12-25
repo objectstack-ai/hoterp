@@ -1,18 +1,15 @@
 import { defineAction } from '@objectstack/spec/ui';
-import type { PostMovement } from '../../../src/actions/post-movement.action';
-import { ORDERS } from '../../../src/posting/orders';
-import { POSTING_REFUSALS, postingBody } from '../../../src/posting/posting';
+import { POSTING_REFUSALS } from '../../../src/posting/posting';
 import { refusals, type RefusalCode } from '../../../src/posting/refusals';
-import { WORK_ORDERS } from '../../../src/production/work-orders';
-import { QUALITY_LOCKS } from '../../../src/quality/locks';
+import { logicText, POSTS } from '../../kit/logic-texts';
 
 /**
  * The writes of rules 211 to 216 that are not written yet, in the design's *Order of writes*, to race them and to measure what they cost. They check only what a trial is
  * about: ⛔ no rule is built from them, and no example is tested with them. Once part 6Q-2 has landed, the trials press the real buttons and this file goes.
  */
-type Body = NonNullable<typeof PostMovement.body> & { source: string };
+type Body = typeof POSTS & { source: string };
 
-/** Replaces a text that has to be there exactly once: when it is not, a rule has been written meanwhile, and the probe is to go. */
+/** The script that the build makes of the function of a button. Replaces a text in it that has to be there exactly once: when it is not, a rule has been written meanwhile, and the probe is to go. */
 export const changed = (name: string, body: Body, changes: [text: string, by: string][]): Body => ({
   ...body,
   source: changes.reduce((source, [text, by]) => {
@@ -29,7 +26,7 @@ const CODES = [
 export const MORE_REFUSALS = refusals(...CODES);
 
 /** Takes inspections or holds of a source, by id, each by a write on condition of what was read, and hands each to `change`. */
-const OF_SOURCE = `${QUALITY_LOCKS}
+const OF_SOURCE = `${logicText({ withCtx: { 'quality/locks': ['takeSource', 'takeInspection', 'takeHold'] } })}
 const Inspection = ctx.api.object('erp_inspection');
 const Hold = ctx.api.object('erp_hold');
 const sorted = (rows) => rows.sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -56,27 +53,29 @@ const endAllOf = async (source_record) => {
 /** The end of rule 211 for an operation whose name begins with *Inspected*: its pieces wait, and the last one brings nothing into stock. */
 const INSPECTED = `const isInspected = ({ name }) => name.startsWith('Inspected');`;
 const REPORT: [string, string][] = [
-  [`const planOf = async (`, `${INSPECTED}
-const passedOn = async (operation) => (isInspected(operation)
+  [`var planOf = async (`, `${INSPECTED}
+var passedOn = async (ctx, operation) => (isInspected(operation)
   ? (await ctx.api.object('erp_inspection').find({ where: { operation: operation.id, status: 'done' }, limit: 5000 })).reduce((sum, { accepted_quantity }) => sum + whole(accepted_quantity), 0)
   : whole(operation.good_quantity));
-const planOf = async (`],
-  [`const given = whole(reported[at - 1].good_quantity) - processedAt(operation);`, `const given = (await passedOn(reported[at - 1])) - processedAt(operation);`],
+var planOf = async (`],
+  [`const given = whole(reported[at - 1].good_quantity) - processedAt(operation);`, `const given = (await passedOn(ctx, reported[at - 1])) - processedAt(operation);`],
   [`const comesIn = isLast && good > 0;`, `const comesIn = isLast && good > 0 && !isInspected(operation);`],
-  [`        // 129: what an hour costs now, for part 4C.`, `        if (isInspected(operation) && whole(report.good_quantity))
-          await ctx.api.object('erp_inspection').insert({
-            kind: 'made', status: 'open', item: order.product, unit: order.base_unit, quantity: report.good_quantity, work_order: order.id, operation: operation.id,
-            plan: (await ctx.api.object('erp_inspection_plan').findOne({ where: { name: 'LOOK' } })).id,
-            source_object: 'erp_production_report', source_record: report.id, source_line: report.id, source_line_number: 0, source_document_number: report.report_number,
-          });`],
+  // Beside rule 129, what an hour costs now.
+  [`await ctx.api.object("erp_production_report_cost").insert(`, `if (isInspected(operation) && whole(report.good_quantity))
+            await ctx.api.object('erp_inspection').insert({
+              kind: 'made', status: 'open', item: order.product, unit: order.base_unit, quantity: report.good_quantity, work_order: order.id, operation: operation.id,
+              plan: (await ctx.api.object('erp_inspection_plan').findOne({ where: { name: 'LOOK' } })).id,
+              source_object: 'erp_production_report', source_record: report.id, source_line: report.id, source_line_number: 0, source_document_number: report.report_number,
+            });
+          await ctx.api.object("erp_production_report_cost").insert(`],
   // The *Order of writes*: a report that dates a batch writes it before its balance rows, in the order Block Batch has.
-  [`    const overtaken = await postRows({\n      today, date: report.report_date, rows,\n      check: async (balances, taken) => {`, `    if (batch && !operation.name.endsWith('after')) replaced = await dateBatch(batch, plan);
-    const overtaken = await postRows({\n      today, date: report.report_date, rows,\n      check: async (balances, taken) => {`],
-  [`if (batch) replaced = await dateBatch(batch, plan);\n`, `if (batch && operation.name.endsWith('after')) replaced = await dateBatch(batch, plan);\n`],
+  [`const overtaken = await postRows(`, `if (batch && !operation.name.endsWith('after')) replaced = await dateBatch(ctx, batch, plan);
+      const overtaken = await postRows(`],
+  [`if (batch) replaced = await dateBatch(ctx, batch, plan);\n`, `if (batch && operation.name.endsWith('after')) replaced = await dateBatch(ctx, batch, plan);\n`],
 ];
 const REVERSE_REPORT: [string, string][] = [
-  [`const Ledger = ctx.api.object('erp_stock_ledger');\nconst ofReport`, `const Ledger = ctx.api.object('erp_stock_ledger');\n${OF_SOURCE}\nconst ofReport`],
-  [`  const today = dayOnly(order.today);\n  const document_date`, `  await endAllOf(id);\n  const today = dayOnly(order.today);\n  const document_date`],
+  [`const ofReport = {`, `${OF_SOURCE}\nconst ofReport = {`],
+  [`const today = dayText(order.today);`, `await endAllOf(id);\n      const today = dayText(order.today);`],
 ];
 /** By the name of the action each of these is put into. */
 export const CHANGES: Record<string, [string, string][]> = {
@@ -88,7 +87,7 @@ const today = 'new Date().toISOString().slice(0, 10)';
 const row = `const rowOf = ({ item, warehouse, batch, unit }, today, change) => ({ item, warehouse, batch, unit, quantity: 0, date: today, reason: 'other', source: {}, ...change });`;
 
 /** The half of rule 207 for pieces of an operation, which part 6Q-2 builds. Goods in stock have the real button. */
-const FINISH_PIECES = `${ORDERS}${WORK_ORDERS}${OF_SOURCE}${row}
+const FINISH_PIECES = `${OF_SOURCE}${row}
 const day = ${today};
 const { rejected } = input;
 const seen = ctx.record;
@@ -182,10 +181,12 @@ return ctx.api.transaction(async () => {
 }, { require: true });
 `;
 
+/** The functions of the app that these use. */
+const FUNCTIONS = logicText({ withCtx: { 'production/work-orders': ['takeWorkOrder'], 'stock/posting': ['createMissingBalances', 'postRows'] }, plain: { quantities: ['whole', 'fromWhole'] } });
 const probe = (name: string, objectName: string, source: string, params: { name: string; type: 'number' | 'text' | 'boolean' }[] = []) => defineAction({
   name, objectName, label: name, type: 'script', locations: ['record'],
   params: params.map((param) => ({ ...param, label: param.name })),
-  refusals: MORE_REFUSALS, body: postingBody(source),
+  refusals: MORE_REFUSALS, body: { ...POSTS, source: FUNCTIONS + source },
 });
 const quantity = { name: 'quantity', type: 'number' as const };
 
