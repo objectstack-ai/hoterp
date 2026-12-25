@@ -49,6 +49,7 @@ export const WorkOrder = ObjectSchema.create({
         { name: 'reported', width: 90 },
         { name: 'service', width: 150, autofill: false },
         { name: 'supplier', width: 150, autofill: false },
+        { name: 'plan', width: 150, autofill: false },
         { name: 'instructions', width: 220 },
       ],
     },
@@ -134,7 +135,7 @@ export const WorkOrder = ObjectSchema.create({
       inlineHelpText: 'Where good pieces of the last operation come in.',
     },
     // Rule 124. Empty on an order from before materials were reserved: one that was released by then counts as *by hand*, any other as *when released*
-    // (`reservesWhenReleased` in src/production/materials-reserved.ts). ⛔ So its default stays an expression: a plain value would become the column's, and the
+    // (`reservesWhenReleased` in src/logic/production/materials-reserved.ts). ⛔ So its default stays an expression: a plain value would become the column's, and the
     // database would give it to every order that is there. Neither is the field required.
     reserve_stock: {
       type: 'select',

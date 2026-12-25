@@ -1,4 +1,5 @@
 import { defineHook } from '@objectstack/spec/data';
+import { batchOfItem } from '../logic/items/batch-item.js';
 import { refusals } from '../posting/refusals.js';
 
 /**
@@ -12,15 +13,7 @@ export const KeepBatchWithItsItem = defineHook({
   object: 'erp_batch',
   events: ['beforeInsert'],
   refusals: refusals('ITEM_WITHOUT_BATCHES'),
-  body: {
-    language: 'js',
-    source: `
-      if (typeof ctx.input.item !== 'string') return; // the platform asks for an item
-      const item = await ctx.api.object('erp_item').findOne({ where: { id: ctx.input.item }, fields: ['id', 'code', 'batch_tracked'] });
-      // The platform refuses a batch of an item that does not exist.
-      if (item && !item.batch_tracked) throw { code: 'ITEM_WITHOUT_BATCHES', params: { item: item.code } };
-    `,
-    capabilities: ['api.read'],
-    timeoutMs: 5_000,
-  },
+  handler: batchOfItem,
+  capabilities: ['api.read'],
+  timeoutMs: 5_000,
 });

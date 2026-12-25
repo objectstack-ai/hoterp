@@ -1,8 +1,9 @@
 import type { ActionContext } from '@objectstack/spec/ui';
 import { dayText } from '../days.js';
 import { takeJob, takeMachine, takePlan } from '../locks.js';
+import { pressedBy, refuseUnseen } from '../pressed.js';
 import { countedFrom } from './due.js';
-import { planCountsOn, pressedBy } from './job-buttons.js';
+import { planCountsOn } from './job-buttons.js';
 import { UNFINISHED } from './machines.js';
 import { minus, plus } from './meters.js';
 
@@ -13,7 +14,7 @@ import { minus, plus } from './meters.js';
 type Entered = { value: number; read_on?: string | null };
 /** For everybody who sees the machine: the driver sees the kilometres. */
 export const enterReading = async (input: Entered, ctx: ActionContext<'erp_equipment', Entered>) => {
-  pressedBy(ctx);
+  refuseUnseen(ctx);
   const { value } = await ctx.api.object('erp_meter_reading').insert({
     equipment: ctx.recordId, value: Number(input.value), ...(input.read_on ? { read_on: dayText(input.read_on) } : {}),
   });

@@ -1,187 +1,40 @@
-import type { PostReceipt } from '../../../src/actions/post-goods.action';
-import { outsideOnReceiptLine, RECEIVED, RECEIVED_PIECES } from '../../../src/outside/receiving';
-import { outsideOnIssue, SENT } from '../../../src/outside/sending';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { POSTING_REFUSALS } from '../../../src/posting/posting';
 import { refusals, type RefusalCode } from '../../../src/posting/refusals';
-import { REPORT_TAKES } from '../../../src/production/report-takes';
-import { WORK_ORDERS } from '../../../src/production/work-orders';
+import { logicTextWith, POSTS, ROOT } from '../../kit/logic-texts';
 
 /**
  * The writes of rules 274 to 277 that are not written yet, in the design's *Order of writes*, to race them and to measure what they cost. They check only what a
- * trial is about: ⛔ no rule is built from them, and no example is tested with them. Each goes where a text of src/outside stands that does nothing yet. Once
- * cards 8 and 9 have landed, the trials press the real buttons and this file goes.
+ * trial is about: ⛔ no rule is built from them, and no example is tested with them. Those of a file in the folder `probes` stand in the place of the functions with the same names in
+ * the same file of src/logic/outside, which do nothing yet. Once cards 8 and 9 have landed, the trials press the real buttons and this goes.
  */
-type Body = NonNullable<typeof PostReceipt.body> & { source: string };
-
-/** Rule 274: *sent*, by going through the issues, returns and reports in force in the order they were posted. What is being posted has no time yet: it is the last. */
-const COUNTED = `
-const sentChanges = async ({ order, operations }) => {
-  const outside = operations.filter(({ service }) => service);
-  if (!outside.length) return [];
-  const of = { work_order: order.id, status: 'posted' };
-  const issues = await ctx.api.object('erp_material_issue').find({ where: { ...of, work_order_operation: { $ne: null } }, limit: 5000 });
-  const reports = await ctx.api.object('erp_production_report').find({ where: { ...of, operation: { $in: outside.map(({ id }) => id) } }, limit: 5000 });
-  const when = ({ posted_at }) => (posted_at ? new Date(posted_at).getTime() : Infinity);
-  return outside.flatMap((operation) => {
-    const steps = [
-      ...issues.filter(({ work_order_operation }) => work_order_operation === operation.id).map((issue) => ({ at: when(issue), sent: whole(issue.pieces_quantity || 0) * (issue.kind === 'return' ? -1 : 1), done: 0 })),
-      ...reports.filter((report) => report.operation === operation.id).map((report) => ({ at: when(report), sent: 0, done: processedAt(report) })),
-    ].sort((a, b) => a.at - b.at);
-    let [sent, done, without] = [0, 0, 0];
-    for (const step of steps) {
-      sent += step.sent;
-      done += step.done;
-      without = Math.max(without, done - sent);
-    }
-    without = Math.max(without, processedAt(operation) - sent);
-    if (sent + without === whole(operation.sent_quantity || 0)) return [];
-    operation.sent_quantity = fromWhole(sent + without);
-    return [{ id: operation.id, sent_quantity: operation.sent_quantity }];
-  });
-};
-`;
-const SENDS = `${COUNTED}
-const pieceNames = ({ operation_number, name }) => operation_number + ' ' + name;
-const before = (operation, operations) => { const reported = reportedOf(operations); return reported[reported.indexOf(operation) - 1]; };
-const piecesToMove = async ({ kind, issue_number, work_order_operation, pieces_quantity }, { operations }) => {
-  const pieces = whole(pieces_quantity || 0);
-  const operation = operations.find(({ id }) => id === work_order_operation);
-  if (!pieces || !operation) return 0;
-  const [sent, given] = [whole(operation.sent_quantity || 0), whole(before(operation, operations).good_quantity)];
-  if (kind === 'issue' && sent + pieces > given)
-    throw { code: 'MORE_SENT_THAN_GIVEN', params: { document: issue_number, operation: pieceNames(operation), before: pieceNames(before(operation, operations)), pieces: String(fromWhole(pieces)), given: String(fromWhole(given)), sent: String(fromWhole(sent)) } };
-  return pieces;
-};
-const refusePiecesBack = async (issue, now) => {};
-const refuseSentBefore = async ({ report_number, operation }, { operations }) => {
-  const reported = reportedOf(operations);
-  const at = reported.findIndex(({ id }) => id === operation);
-  const next = reported[at + 1];
-  if (!next || !next.service || whole(next.sent_quantity || 0) <= whole(reported[at].good_quantity)) return;
-  throw { code: 'MORE_SENT_THAN_GIVEN', reason: 'report', params: {
-    document: report_number, operation: pieceNames(next), before: pieceNames(reported[at]), pieces: '-', given: String(reported[at].good_quantity), sent: String(next.sent_quantity),
-  } };
-};
-`;
-
-const PIECES = `
-const onlyTakesOwed = (line, order_line) => false;
-const mayBeZero = (line, order_line) => Boolean(order_line && order_line.work_order_operation) && whole(line.scrapped_quantity || 0) > 0;
-const countsAsDelivered = (line, order_line, quantity) => quantity + (order_line.work_order_operation && order_line.scrapped_is_paid ? whole(line.scrapped_quantity || 0) : 0);
-const ordersOfReports = async (named) => {
-  const steps = await byId('erp_work_order_operation', [...named.values()].map(({ work_order_operation }) => work_order_operation), ['work_order']);
-  return [{ object: 'erp_work_order', ids: [...steps.values()].map(({ work_order }) => work_order), states: ['released'] }];
-};
-`;
-
-/** Rule 276: each line is a report, which counts what those before it bring and take. `ON_ORDER` stands before it in the same body, with the numbers of a work order. */
-const RECEIVES = `${WORK_ORDERS}${REPORT_TAKES}${COUNTED}
-const outsideReports = async ({ checked, named, date }, hold) => {
-  const of = ({ line }) => named.get(line.order_line).work_order_operation;
-  const wanted = isReturn ? [] : checked.filter(of);
-  const seen = await byId('erp_work_order_operation', wanted.map(of), ['work_order', 'operation_number']);
-  // By the first line of each work order, and in it by operation number.
-  const first = (one) => wanted.findIndex((other) => seen.get(of(other)).work_order === seen.get(of(one)).work_order);
-  const inOrder = [...wanted].sort((a, b) => first(a) - first(b) || seen.get(of(a)).operation_number - seen.get(of(b)).operation_number);
-  const works = new Map();
-  for (const id of [...new Set([...seen.values()].map(({ work_order }) => work_order))].sort()) {
-    const work = hold ? await takeWorkOrder(id) : { order: await ctx.api.object('erp_work_order').findOne({ where: { id } }), materials: await materialsOf(id), operations: await operationsOf(id) };
-    refuseNotReleased(work.order);
-    const items = await byId('erp_item', [work.order.product, ...work.materials.map(({ item }) => item)], ['decimals']);
-    works.set(id, { ...work, decimals: new Map([...items].map(([item, { decimals }]) => [item, Number(decimals)])) });
-  }
-  const list = inOrder.map((one) => {
-    const { line, base_quantity } = one;
-    const work = works.get(seen.get(of(one)).work_order);
-    const { order, operations, materials, decimals } = work;
-    const operation = operations.find(({ id }) => id === of(one));
-    const reported = reportedOf(operations);
-    const at = reported.indexOf(operation);
-    const report = { good_quantity: Number(base_quantity), scrapped_quantity: Number(line.scrapped_quantity || 0) };
-    const given = at > 0 ? whole(reported[at - 1].good_quantity) - processedAt(operation) : Infinity;
-    if (processedAt(report) > given)
-      throw { code: 'MORE_THAN_GIVEN', params: { operation: operation.name, before: reported[at - 1].name, processed: String(fromWhole(processedAt(report))), given: String(fromWhole(given)) } };
-    const takes = whatReportTakes({ order, operation, operations, materials, report, decimals });
-    operation.good_quantity = fromWhole(whole(operation.good_quantity) + whole(report.good_quantity));
-    operation.scrapped_quantity = fromWhole(whole(operation.scrapped_quantity) + whole(report.scrapped_quantity));
-    for (const { material, quantity } of takes) material.taken_quantity = fromWhole(whole(material.taken_quantity) + whole(quantity));
-    const comesIn = at === reported.length - 1 && whole(report.good_quantity) > 0;
-    const rows = [...rowsOfTaken(takes, { date }), ...(comesIn ? [{
-      item: order.product, warehouse, batch: null, quantity: report.good_quantity, unit: order.base_unit, date, reason: 'made', source: { object: 'erp_production_report', line_number: 0 },
-    }] : [])];
-    return { line, order, operation, report, takes, rows };
-  });
-  return { list, works, touched: new Set(list.flatMap(({ operation, takes }) => [operation.id, ...takes.map(({ material }) => material.id)])), rows: list.flatMap(({ rows }) => rows), locks: [] };
-};
-const warehouse = ctx.record && ctx.record.warehouse;
-const writeReports = async ({ list, works, touched }, balances, taken) => {
-  if (!list.length) return;
-  if (taken.some((some) => some.taken < some.asked)) throw { code: 'MATERIALS_MISSING', params: { pieces: '-' } };
-  const document = await Document.findOne({ where: { id } });
-  for (const one of list) {
-    const { line, order, operation, report, rows } = one;
-    const saved = await ctx.api.object('erp_production_report').insert({
-      ...report, status: 'posted', report_date: dayOnly(document.receipt_date), work_order: order.id, operation: operation.id, minutes: 0, scrap_reason: line.scrap_reason, person: ctx.user.id,
-      product: order.product, base_unit: order.base_unit, product_warehouse: warehouse, receipt_line: line.id,
-    });
-    one.id = saved.id;
-    for (const { source } of rows) Object.assign(source, { record: saved.id, line: source.line || saved.id, document_number: saved.report_number });
-    await ctx.api.object('erp_production_report_cost').insert({ report: saved.id, hourly_rate: 0 });
-    await Line.update({ id: line.id, production_report: saved.id });
-  }
-  const named = [...new Set(list.map(({ operation }) => operation.id))];
-  const open = await ctx.api.object('erp_purchase_order_line').find({ where: { work_order_operation: { $in: named } }, limit: 5000 });
-  for (const work of works.values()) {
-    const { order, operations, materials } = work;
-    for (const operation of operations.filter(({ id }) => named.includes(id)))
-      operation.on_order_quantity = fromWhole(open.filter((line) => line.work_order_operation === operation.id).reduce((sum, line) => sum + whole(line.open_quantity || 0), 0));
-    const sent = await sentChanges(work);
-    await writeNumbers(
-      order.id, {
-        operations: operations.filter(({ id }) => touched.has(id)).map(({ id, good_quantity, scrapped_quantity, on_order_quantity }) => ({ id, good_quantity, scrapped_quantity, on_order_quantity })),
-        materials: materials.filter(({ id }) => touched.has(id)).map(({ id, taken_quantity }) => ({ id, taken_quantity })),
-        order: { last_posted_on: dayOnly(order.today) },
-      }, numbersOf(work), { operations: sent },
-    );
-  }
-};
-const stampReports = async ({ list }, posted_at) => {
-  for (const { id } of list) await ctx.api.object('erp_production_report').update({ id, posted_at });
-};
-const withReports = (reports, answer) => answer;
-`;
+const HERE = join(ROOT, 'test/trials/outside/probes');
+for (const file of ['sending', 'receiving'])
+  if (!readFileSync(join(ROOT, `src/logic/outside/${file}.ts`), 'utf8').replace(/\n \* /g, ' ').includes('Its functions do nothing yet'))
+    throw new Error(`The probe ${file}.ts has to be looked at: a card has written its functions.`);
 
 const CODES = [
-  ...POSTING_REFUSALS, 'DOCUMENT_NOT_FOUND', 'DOCUMENT_BUSY', 'NOT_ALLOWED', 'WORK_ORDER_NOT_RELEASED', 'LINE_NOT_FOR_OPERATION', 'MORE_SENT_THAN_GIVEN', 'MORE_THAN_GIVEN',
-  'MATERIALS_MISSING', 'NO_OUTSIDE_WORK_TO_ORDER',
+  ...POSTING_REFUSALS, 'DOCUMENT_NOT_FOUND', 'DOCUMENT_BUSY', 'NOT_ALLOWED', 'WORK_ORDER_NOT_RELEASED', 'MORE_SENT_THAN_GIVEN', 'MORE_THAN_GIVEN',
+  'MATERIALS_MISSING',
 ] satisfies RefusalCode[];
 const MORE_REFUSALS = refusals(...CODES);
 
-/** Replaces the texts that do nothing yet, and refuses to go on when one that has to be there is not: a card has written it meanwhile, and the probe is to go. */
-const changed = (body: Body, wanted: string[]) => {
-  const texts: [string, string][] = [[SENT, SENDS], [RECEIVED_PIECES, PIECES], [RECEIVED, RECEIVES]];
-  let source = body.source;
-  for (const [text, by] of texts) {
-    const there = source.split(text).length - 1;
-    if (there !== (wanted.includes(text) ? 1 : 0)) throw new Error(`This probe has to be looked at, ${there} times: ${text.slice(0, 200)}`);
-    source = source.replace(text, () => by);
-  }
-  return { ...body, source };
+/** The buttons and hooks that call one of the replaced functions: the file of each and its function there. */
+const PLACES: Record<string, [file: string, name: string]> = {
+  erp_post_receipt: ['src/logic/goods/post-goods.ts', 'postReceipt'],
+  erp_report_operation: ['src/logic/production/report-buttons.ts', 'reportOperation'],
+  erp_reverse_production_report: ['src/logic/production/report-buttons.ts', 'reverseReport'],
+  erp_post_material_issue: ['src/logic/production/post-issue.ts', 'postIssue'],
+  erp_material_issue_of_draft: ['src/logic/production/issues-as-saved.ts', 'issueSaved'],
+  erp_purchase_receipt_line_of_draft: ['src/logic/goods/receipts-as-saved.ts', 'receiptLineSaved'],
 };
-const PLACES: Record<string, (body: Body) => Body> = {
-  erp_post_receipt: (body) => changed(body, [RECEIVED_PIECES, RECEIVED]),
-  erp_report_operation: (body) => changed(body, [SENT]),
-  erp_reverse_production_report: (body) => changed(body, [SENT]),
-  erp_post_material_issue: (body) => changed(body, [SENT]),
-};
-export const PROBED = Object.keys(PLACES);
-/** An action with what a probe puts into it. */
-export const probed = <A extends { name: string; body?: unknown; refusals?: object }>(action: A): A =>
-  PLACES[action.name] ? { ...action, refusals: { ...action.refusals, ...MORE_REFUSALS }, body: PLACES[action.name](action.body as Body) } : action;
+const texts = await logicTextWith(PLACES, (path) => /\/src\/logic\/outside\/(sending|receiving)\.ts$/.test(path) ? join(HERE, path.split('/').pop()!) : path);
 
-const NOT_YET = [outsideOnIssue, outsideOnReceiptLine];
+/** An action with what a probe puts into it. */
+export const probed = <A extends { name: string; handler?: unknown; refusals?: object }>(action: A): A =>
+  PLACES[action.name] ? { ...action, handler: undefined, refusals: { ...action.refusals, ...MORE_REFUSALS }, body: { ...POSTS, source: `${texts[action.name]}return logic.${PLACES[action.name][1]}(input, ctx);` } } : action;
+
 /** A hook without the refusal of what a later card checks: here somebody orders, sends and receives. */
-export const unchecked = <H extends { body?: unknown }>(hook: H): H => {
-  const { source } = (hook.body ?? {}) as { source?: string };
-  return source && NOT_YET.some((text) => source.includes(text)) ? { ...hook, body: { ...(hook.body as Body), source: NOT_YET.reduce((left, text) => left.replace(text, ''), source) } } : hook;
-};
+export const unchecked = <H extends { name: string }>(hook: H): H =>
+  PLACES[hook.name] ? { ...hook, handler: undefined, body: { language: 'js', capabilities: ['api.read', 'api.write'], timeoutMs: 30_000, source: `${texts[hook.name]}return logic.${PLACES[hook.name][1]}(ctx);` } } : hook;

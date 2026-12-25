@@ -81,6 +81,7 @@ describe('random stories with bills and payments', () => {
     const met = new Set<string>();
     const accepted = new Set<string>();
     const postings = { all: 0, accepted: 0 };
+    const times = { 'two terms, two bills': 0, 'billed, and taken back': 0 };
     for (const seed of SEEDS) {
       const saved = new Map<string, Bill>();
       const steps: AnyStep[] = [];
@@ -106,7 +107,7 @@ describe('random stories with bills and payments', () => {
           for (const { order, writeOff } of lines) if (order || writeOff) accepted.add(order ? 'a deposit' : 'paid and written off');
         }
         if (step.do === 'bill' && answer.passedOver) accepted.add('an order passed over');
-        if (step.do === 'bill' && new Set((answer.made ?? []).map((id) => now.money.showBill(id)).map(({ partner, currency }) => partner + currency)).size < (answer.made ?? []).length) accepted.add('two terms, two bills');
+        if (step.do === 'bill' && new Set((answer.made ?? []).map((id) => now.money.showBill(id)).map(({ partner, currency }) => partner + currency)).size < (answer.made ?? []).length) times['two terms, two bills']++;
         if (step.do === 'post money bill' && now.money.showBill(step.bill).kind === 'opening' && Number(now.money.showBill(step.bill).total) > 0) {
           accepted.add(saved.get(step.bill)!.due === undefined ? 'opening without a due date' : 'opening with a due date');
         }
@@ -116,7 +117,7 @@ describe('random stories with bills and payments', () => {
           const { lines } = now.money.payment(step.payment);
           if (lines.some(({ order }) => order) && lines.some(({ item }) => item)) accepted.add('a payment for a deposit and a bill comes back');
         }
-        if (step.do === 'reverse' && now.movement(step.movement).lines.some(({ line }) => now.money.billed({ movement: step.movement, line }) !== '0')) accepted.add('billed, and taken back');
+        if (step.do === 'reverse' && now.movement(step.movement).lines.some(({ line }) => now.money.billed({ movement: step.movement, line }) !== '0')) times['billed, and taken back']++;
         if (step.do === 'save exchange rate') accepted.add('a rate overwritten');
         if (step.do === 'reverse money bill') {
           const { currency, date, rate } = now.money.showBill(step.bill);
@@ -133,15 +134,17 @@ describe('random stories with bills and payments', () => {
         if (matches.some(({ isUndo }) => isUndo)) accepted.add('an Undo exported');
       }
     }
-    const rules = [30, 52, 54, 55, 56, 57, 58, 59, 60, 62, 63, 64, 65, 66, 68, 69, 71, 72, 86, 87, 90, 'role'];
+    // Rare, but not told once by chance.
+    expect(Math.min(...Object.values(times)), JSON.stringify(times)).toBeGreaterThanOrEqual(5);
+    const rules = [2, 30, 52, 54, 55, 56, 57, 58, 59, 60, 62, 63, 64, 65, 66, 68, 69, 71, 72, 86, 87, 90, 'role'];
     expect(rules.filter((rule) => !met.has(`money ${rule}`))).toEqual([]);
     expect(['confirm 85', 'post document 85', 'reverse document 40', 'reverse 59', 'cancel 32'].filter((one) => !met.has(one))).toEqual([]);
     const all = [
       ...MONEY_STEPS, 'sales bill', 'sales credit', 'sales opening', 'sales settled outside', 'purchase bill', 'purchase credit', 'purchase opening', 'purchase settled outside',
       'USD', 'JPY', 'KWD', 'a total of zero', 'a difference accepted', 'one bill for several orders', 'for goods sent back', 'a plain line', 'sales credit price only',
       'sales credit with quantity', 'purchase credit price only', 'purchase credit with quantity', 'received', 'paid back', 'paid', 'received back', 'a deposit', 'a deposit used',
-      'paid and written off', 'an order passed over', 'a reversal exported', 'an Undo exported', 'two terms, two bills',
-      'opening without a due date', 'opening with a due date', 'a part written off', 'a payment for a deposit and a bill comes back', 'a rate overwritten', 'billed, and taken back',
+      'paid and written off', 'an order passed over', 'a reversal exported', 'an Undo exported',
+      'opening without a due date', 'opening with a due date', 'a part written off', 'a payment for a deposit and a bill comes back', 'a rate overwritten',
       'reversed when the old rate was entered again',
     ];
     expect(all.filter((name) => !accepted.has(name))).toEqual([]);

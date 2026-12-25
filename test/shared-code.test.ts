@@ -1,22 +1,29 @@
 import { CURRENCY_FRACTION_DIGITS } from '@objectstack/spec/data';
 import { describe, expect, it, vi } from 'vitest';
 import { decimalsOf } from '../src/logic/currencies';
-import * as locks from '../src/logic/locks';
-import { machineOf } from '../src/logic/maintenance/machines';
+import * as documents from '../src/logic/drafts';
+import { dueOn, sumOf, taxOf } from '../src/logic/money/amounts';
+import { rateOfNewLine, taxedByRate, taxOfOrder } from '../src/logic/money/tax-on-orders';
+import { addressLines } from '../src/logic/orders/addresses';
+import { baseUnitsOf, orderLineQuantity } from '../src/logic/orders/line-quantity';
 import { amountOf, findPrices, totalOf } from '../src/logic/orders/pricing';
 import { supplierCodes } from '../src/logic/orders/supplier-codes';
-import { taxOnMadeOrder } from '../src/logic/orders/tax-on-made-orders';
+import { workTitle, writeOrdered } from '../src/logic/outside/ordering';
+import * as orderNumbers from '../src/logic/production/order-numbers';
 import * as quantities from '../src/logic/quantities';
+import { requestOfLine, unitsOf } from '../src/logic/requests/requests';
 import { refuseUnitEntered } from '../src/logic/units-entered';
-import { LOCKS } from '../src/maintenance/locks';
-import { TAX_ON_MADE_ORDERS, TAX_ON_ORDERS } from '../src/money/tax-on-orders';
+import { TAX_ON_ORDERS } from '../src/money/tax-on-orders';
+import { WORK_TITLE, WRITE_ORDERED } from '../src/outside/ordering';
+import { ADDRESS_LINES } from '../src/posting/addresses';
 import { DAYS } from '../src/posting/days';
-import { PRICING } from '../src/posting/pricing';
-import { QUANTITIES } from '../src/posting/quantities';
-import { READING } from '../src/posting/requests';
+import { draftOnly, itemOfLine, lineOfDraft, PURCHASE_ORDER, SALES_ORDER } from '../src/posting/drafts';
+import { DECIMALS_OF, PRICING } from '../src/posting/pricing';
+import { ORDER_LINE_QUANTITY, QUANTITIES } from '../src/posting/quantities';
+import { READING, REFUSE_REQUEST, REQUESTED, REQUEST_OF_LINE } from '../src/posting/requests';
 import { SUPPLIER_CODES } from '../src/posting/supplier-codes';
 import { UNIT_ENTERED } from '../src/posting/units-entered';
-import { QUALITY_LOCKS } from '../src/quality/locks';
+import { ORDER_NUMBERS } from '../src/production/order-numbers';
 
 /**
  * Until all hooks, actions and jobs are functions, some code is there twice: as a function in src/logic, and as a text for the bodies that are still texts. This runs
@@ -136,32 +143,23 @@ describe('Quantities', () => {
   });
 });
 
-describe('Taking a row', () => {
-  /** A database with one row, which other people change before the first `others` writes, and everything that was asked of it. */
-  const database = (row: Record<string, unknown> | null, others = 0) => {
-    const asked: unknown[] = [];
-    const object = (name: string) => ({
-      findOne: async (query: unknown) => (asked.push([name, 'findOne', query]), row && { ...row }),
-      update: async (...change: unknown[]) => (asked.push([name, 'update', ...change]), others-- > 0 ? 0 : 1),
-    });
-    return { ctx: { timezone: 'UTC', api: { object } } as any, asked };
-  };
-  const NAMES = ['takeMachine', 'takeJob', 'takePlan', 'takeInspectionPlan'] as const;
-
-  it.each(NAMES)('%s asks the same of the database, and answers the same', async (name) => {
-    for (const [row, others] of [[{ id: 'a', active: true, status: 'open' }, 0], [{ id: 'a', active: false, status: 'done' }, 3], [{ id: 'a', active: true, status: 'open' }, 1000], [null, 0]] as const) {
-      const [one, two] = [database(row, others), database(row, others)];
-      const text = inText<Record<string, (id: string) => Promise<unknown>>>(QUALITY_LOCKS, '{ takeMachine, takeJob, takePlan, takeInspectionPlan }', { ctx: two.ctx });
-      expect(await outcome(() => locks[name](one.ctx, 'a'))).toEqual(await outcome(() => text[name]('a')));
-      expect(one.asked).toEqual(two.asked);
-      expect(one.asked.length).toBeGreaterThan(0);
-    }
-  });
-
-  it('names a machine the same', () => {
-    const machine = { name: 'Lift', code: 'LIFT' };
-    expect(machineOf(machine)).toBe(inText<typeof machineOf>(LOCKS, 'machineOf')(machine));
-  });
+it('works out the same quantity for the line of an order', () => {
+  const texts = inText<{ orderLineQuantity: typeof orderLineQuantity; baseUnitsOf: typeof baseUnitsOf }>(QUANTITIES + ORDER_LINE_QUANTITY, '{ orderLineQuantity, baseUnitsOf }');
+  const pick = picking(13);
+  const seen = new Set<string>();
+  for (let i = 0; i < 20_000; i++) {
+    const line = {
+      line_number: i % 9, unit: pick('EA', 'BOX', 'BOX'), quantity: pick(0, 0, 1, 2.5, 7, -1, 0.33333, 0.00001),
+      confirmed: pick(true, false, null, undefined), unit_changed: pick(true, false, null), base_units_per_unit: pick(12, 0.5, 1000),
+    };
+    const item = { code: 'LEG', base_unit: 'EA', decimals: pick(0, 2, 5) };
+    const unit = pick(undefined, { base_units_per_unit: pick(12, 0.5, 0.33333) });
+    const [answer, about] = [orderLineQuantity(line, item, unit), JSON.stringify({ line, item, unit })];
+    expect(answer, about).toEqual(texts.orderLineQuantity(line, item, unit));
+    expect(baseUnitsOf(line, item, unit), about).toEqual(texts.baseUnitsOf(line, item, unit));
+    seen.add(answer.refusal?.code ?? (answer.base_quantity ? 'ok' : 'zero'));
+  }
+  expect([...seen].sort()).toEqual(['NOT_WHOLE', 'QUANTITY_NOT_ABOVE_ZERO', 'ROUNDS_TO_ZERO', 'TOO_MANY_DECIMALS', 'UNIT_NOT_OF_ITEM', 'ZERO_ON_NEW_LINE', 'ok', 'zero']);
 });
 
 it('refuses the same unit on a line, in the same words', async () => {
@@ -191,6 +189,79 @@ it('refuses the same unit on a line, in the same words', async () => {
           }
   expect(refused).toEqual(new Set([undefined, 'price', 'entered']));
   expect(looked).toBe(true);
+});
+
+describe('Saving', () => {
+  const ITEMS = [{ id: 'leg', code: 'LEG', kind: 'stock', base_unit: 'EA' }, { id: 'top', code: 'TOP', kind: 'stock', base_unit: 'EA' }, { id: 'fitting', code: 'FIT', kind: 'service', base_unit: 'HUR' }];
+
+  it.each([SALES_ORDER, PURCHASE_ORDER])('an order holds it as a draft the same: $object', async (kind) => {
+    const pick = picking(17);
+    const seen = new Set<unknown>();
+    for (let i = 0; i < 500; i++) {
+      const order = { id: 'o', status: pick('draft', 'draft', 'confirmed'), order_number: 'O-1', customer: 'now' };
+      const ctx = { previous: pick<unknown>(undefined, { ...order, customer: 'before', status: 'draft' }), user: pick<unknown>({ id: 'u' }, { id: 'u' }, undefined), session: pick<unknown>({ isSystem: false }, {}, { isSystem: true }), input: {} };
+      const { refusal, asked } = await same(() => database({ [kind.object]: pick([order], [order]) }, ctx), (given) => documents.draftOnly(given, kind), draftOnly(kind), '{ id, before }');
+      seen.add((refusal as any)?.code ?? asked);
+    }
+    expect(seen).toEqual(new Set([0, 2, 'ORDER_JUST_CHANGED']));
+  });
+
+  it.each([SALES_ORDER, PURCHASE_ORDER])('the line of an order is numbered, held and given its item the same: $object', async (kind) => {
+    const pick = picking(19);
+    const seen = new Set<unknown>();
+    for (let i = 0; i < 3000; i++) {
+      const line = { id: 'l', [kind.field]: 'o', item: pick('leg', 'top'), unit: pick('EA', 'BOX'), line_number: 3, warehouse: pick(null, 'main') };
+      const previous = pick(undefined, { ...line, item: 'leg' });
+      const input = {
+        ...(previous ? pick({}, {}, {}, { [kind.field]: 'other' }) : pick({ [kind.field]: 'o' }, { [kind.field]: 'o' }, { [kind.field]: 'gone' }, {})),
+        ...pick({}, { item: pick('leg', 'top', 'fitting', 'gone') }), ...pick({}, { unit: pick('EA', 'BOX', 'PAL', null) }), ...pick({}, { warehouse: null }),
+      };
+      const tables = {
+        [kind.object]: [{ id: 'o', order_number: 'O-1', status: pick('draft', 'draft', 'draft', 'confirmed'), last_line_number: pick(null, 7), warehouse: pick(null, 'main') }],
+        [`${kind.object}_line`]: pick([line], [line], []), erp_item: ITEMS, erp_item_unit: [{ id: 'u', item: 'leg', unit: 'BOX' }],
+      };
+      const ctx = {
+        previous, input, event: previous ? pick('beforeUpdate', 'beforeUpdate', 'beforeDelete') : 'beforeInsert', referentialFieldClear: pick(false, false, false, true) || undefined,
+        user: pick<unknown>({ id: 'u' }, { id: 'u' }, undefined), session: pick<unknown>({}, { isSystem: true }),
+      };
+      const busy = pick(0, 0, 1, 100);
+      const { answer, refusal } = await same(() => database(tables, ctx, busy), async (given) => {
+        const draft = await documents.lineOfDraft(given, kind);
+        return draft && { ...draft, byPerson: draft.byPerson, item: await documents.itemOfLine(given, draft.line, kind) };
+      }, lineOfDraft(kind) + itemOfLine(kind), '{ line, byPerson: Boolean(byPerson), id, before, item }', JSON.stringify({ previous, input, busy, tables, ctx }));
+      seen.add((refusal as any)?.code ?? (answer ? 'ok' : 'nothing'));
+    }
+    expect([...seen].sort()).toEqual(['DOCUMENT_BUSY', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'ORDER_JUST_CHANGED', 'UNIT_NOT_OF_ITEM', 'nothing', 'ok']);
+  });
+
+  it('a purchase order line counts what is ordered of a request the same', async () => {
+    const pick = picking(23);
+    const seen = new Set<unknown>();
+    const asksFor = (id: string) => ({ id, purchase_request_line: pick(null, 'r1', 'r2', 'r3'), ordered_quantity: pick(0, 2, 5.5), delivered_quantity: pick(0, 2), returned_quantity: pick(0, 1), line_number: 1 });
+    for (let i = 0; i < 1000; i++) {
+      const before = pick(undefined, asksFor('l1'));
+      const line = { ...asksFor('l1'), id: before?.id };
+      const tables = {
+        erp_purchase_request: ['a', 'b'].map((id) => ({ id, request_number: `PR-${id}`, status: pick('submitted', 'submitted', 'closed') })),
+        erp_purchase_request_line: [['r1', 'b'], ['r2', 'a'], ['r3', 'a']].map(([id, purchase_request]) => ({ id, purchase_request, base_quantity: pick(null, 5, 5.5, 20), ordered_quantity: pick(null, 0, 2), open_quantity: pick(null, 0, 3) })),
+        erp_purchase_order: ['x', 'y'].map((id) => ({ id, status: pick('draft', 'confirmed', 'closed', 'cancelled') })),
+        erp_purchase_order_line: [...(before ? [{ ...before, purchase_order: 'x' }] : []), ...['l2', 'l3', 'l4'].map((id) => ({ ...asksFor(id), purchase_order: pick('x', 'y') }))],
+      };
+      const event = before ? pick('beforeUpdate', 'beforeDelete') : 'beforeInsert';
+      const busy = pick(0, 0, 0, 1, 100);
+      const { refusal, asked } = await same(() => database(tables, { event, line, before }, busy), (given) => requestOfLine(given, given),
+        `${QUANTITIES}${READING}${REQUESTED}${REFUSE_REQUEST}const byPerson = true;\nconst { line, before } = ctx;${REQUEST_OF_LINE}`, 'undefined', JSON.stringify({ line, before, tables }));
+      seen.add((refusal as any)?.code ?? asked > 0);
+    }
+    expect(seen).toEqual(new Set([false, true, 'DOCUMENT_BUSY', 'REQUEST_NOT_OPEN']));
+  });
+
+  it('reads the units of items the same', async () => {
+    const items = Array.from({ length: 230 }, (_, i) => `i${i}`);
+    const tables = { erp_item_unit: items.filter((_, i) => i % 3).map((item) => ({ id: item, item, unit: 'BOX', base_units_per_unit: 5 })) };
+    const { answer } = await same(() => database(tables), (ctx) => unitsOf(ctx, [...items, 'i1']), READING, `unitsOf(${JSON.stringify([...items, 'i1'])})`);
+    expect((answer as Map<string, unknown>).size).toBe(153);
+  });
 });
 
 describe('Prices', () => {
@@ -229,29 +300,33 @@ describe('Prices', () => {
   });
 });
 
-it('puts the same tax on a purchase order that the app makes', async () => {
-  const pick = picking(41);
-  const rates = [{ id: 'low', percentage: '7.25' }, { id: 'high', percentage: 20 }, { id: 'odd', percentage: 0.125 }, { id: 'none', percentage: 0 }];
-  const items = Array.from({ length: 130 }, (_, i) => ({ id: `i${i}`, tax_rate: pick(null, 'low', 'high', 'odd', 'none') }));
-  let taxed = 0;
-  for (let i = 0; i < 200; i++) {
-    const currency = pick('EUR', 'JPY', 'KWD');
-    const coins = { EUR: 100, JPY: 1, KWD: 1000 }[currency]!;
-    const lines = Array.from({ length: pick(1, 5, 150) }, () => ({ item: pick(...items).id, amount: pick(null, Math.floor(pick(1, 3, 99, 12345, 9999999) * pick(1, 7, 13)) / coins) }));
-    const total = lines.reduce((sum, { amount }) => sum + Math.round((amount ?? 0) * coins), 0) / coins;
-    const supplier = { id: 'mill', tax_rate: pick(null, null, 'high') };
-    const given = JSON.stringify(lines);
-    const { answer } = await same(() => database({ erp_item: items, erp_tax_rate: rates }), async (ctx) => {
-      const priced = JSON.parse(given);
-      return [await taxOnMadeOrder(ctx, priced, supplier, currency, total), priced];
-    }, QUANTITIES + PRICING + READING + TAX_ON_ORDERS, `(async () => {
-      const priced = ${given}, supplier = 'mill', suppliers = new Map([['mill', ${JSON.stringify(supplier)}]]), order = { currency: '${currency}' }, total = ${total}, onOrder = {};
-      ${TAX_ON_MADE_ORDERS}
-      return [onOrder, priced];
-    })()`);
-    if ((answer as [{ tax: number }])[0].tax) taxed++;
-  }
-  expect(taxed).toBeGreaterThan(100);
+describe('Tax', () => {
+  const RATES = [{ id: 'full', percentage: 19 }, { id: 'low', percentage: 7.125 }, { id: 'none', percentage: 0 }];
+
+  it('is the same for lines and for an order, and so is the deposit', async () => {
+    const TEXTS = QUANTITIES + DECIMALS_OF + TAX_ON_ORDERS;
+    const texts = inText<any>(TEXTS, '{ taxedByRate, rateOfNewLine, taxOf, sumOf, dueOn }');
+    const [pick, random] = [picking(47), numbers(53)];
+    const percentages = new Map(RATES.map(({ id, percentage }) => [id, percentage]));
+    for (let i = 0; i < 1500; i++) {
+      const currency = pick('EUR', 'JPY', 'KWD');
+      const lines = Array.from({ length: Math.floor(random() * 6) }, () => ({ amount: pick(null, 0, Math.floor(random() * 2e6 - 5e5) / 100), tax_rate: pick(null, undefined, 'full', 'full', 'low', 'none') }));
+      const about = JSON.stringify({ currency, lines });
+      expect(taxOf(lines, percentages, currency), about).toEqual(texts.taxOf(lines, percentages, currency));
+      const taxed = taxedByRate(lines, currency);
+      expect(taxed, about).toEqual(texts.taxedByRate(lines, currency));
+      const amounts = lines.map(({ amount }) => amount);
+      expect(sumOf(amounts, currency), about).toBe(texts.sumOf(amounts, currency));
+      const order = { id: 'o', currency, deposit_percent: pick(undefined, null, 0, 30, 33.33), deposit_amount: pick(undefined, null, 5) };
+      const total = sumOf(amounts, currency);
+      await same(() => database({ erp_tax_rate: RATES }), (ctx) => taxOfOrder(ctx, taxed, total, order), TEXTS, `taxOfOrder(${JSON.stringify(taxed)}, ${total}, ${JSON.stringify(order)})`);
+      const [party, item] = [pick(null, undefined, {}, { tax_rate: null }, { tax_rate: 'low' }), pick(undefined, {}, { tax_rate: 'full' })];
+      expect(rateOfNewLine(party, item)).toBe(texts.rateOfNewLine(party, item));
+      const terms = pick(null, {}, { days: 30 }, { days: 14, from_end_of_month: true });
+      const day = `2026-${pick('01', '02', '12')}-${pick('01', '28')}`;
+      expect(dueOn(day, terms)).toBe(texts.dueOn(day, terms));
+    }
+  });
 });
 
 it('finds the same codes of a supplier', async () => {
@@ -261,6 +336,68 @@ it('finds the same codes of a supplier', async () => {
     const { answer } = await same(() => database(tables), (ctx) => supplierCodes(ctx, supplier, [...items, 'i1']), SUPPLIER_CODES, `supplierCodes(${JSON.stringify(supplier)}, ${JSON.stringify([...items, 'i1'])})`);
     expect((answer as Map<string, unknown>).size).toBe(supplier ? 115 : 0);
   }
+});
+
+it('writes the same address on an envelope', () => {
+  const theirs = inText<typeof addressLines>(ADDRESS_LINES, 'addressLines');
+  const pick = picking(41);
+  for (let i = 0; i < 2000; i++) {
+    const address = pick<unknown>(null, undefined, Object.fromEntries(['street', 'city', 'state', 'postalCode', 'country', 'countryCode', 'formatted'].map((part) => [part, pick(undefined, '', part)])));
+    expect(addressLines(address), JSON.stringify(address)).toEqual(theirs(address));
+  }
+});
+
+it('works out the same numbers of a work order, which the calculation of a plan still needs as a text', () => {
+  type Numbers = Pick<typeof orderNumbers, 'plannedOf' | 'plannedMinutesOf' | 'dueOf' | 'numbersOf'>;
+  const texts = inText<Numbers>(QUANTITIES + ORDER_NUMBERS, '{ plannedOf, plannedMinutesOf, dueOf, numbersOf }');
+  const pick = picking(43);
+  for (let i = 0; i < 3000; i++) {
+    const order = {
+      id: 'o', status: pick('draft', 'released', 'finished', 'cancelled'), revision: pick(0, 1), first_released_at: pick(null, '2026-12-01'), quantity: pick(1, 10, 7), bill_makes: pick(1, 3), to_make_quantity: pick(0, 10, 7),
+      made_quantity: pick(0, 3, 10), open_quantity: pick(0, 4), may_exceed_percent: pick(0, 10),
+    };
+    const operations = [10, 20, 30].slice(0, pick(0, 1, 2, 3)).map((operation_number) => ({
+      id: `s${operation_number}`, operation_number, reported: pick(true, true, false), setup_minutes: pick(null, 15), minutes: pick(null, 2.5), good_quantity: pick(0, 3, 10), scrapped_quantity: pick(0, 1), ready_quantity: pick(0, 5),
+      left_to_do_quantity: pick(0, 5), planned_minutes: pick(null, 40), minutes_reported: pick(0, 12),
+    }));
+    const materials = ['m1', 'm2', 'm3'].map((id, at) => ({
+      id, line_number: at + 1, item: pick('leg', 'glue'), base_quantity: pick(1, 4, 0.33333), waste_percent: pick(null, 0, 5), how_taken: pick('when_reported', 'by_hand'), operation: pick(null, ...operations.map((step) => step.id)),
+      required_quantity: pick(0, 10, 13.33333), planned_quantity: pick(null, 10), issued_quantity: pick(0, 4), returned_quantity: pick(0, 1), taken_quantity: pick(0, 6), used_quantity: pick(0, 9), owed_quantity: pick(0, 2),
+      still_needed_quantity: pick(0, 4), reserved_quantity: pick(0, 3, 8),
+    }));
+    const now = { order, operations, materials, decimals: new Map([['leg', 0], ['glue', 3]]) } as any;
+    const about = JSON.stringify(now);
+    expect(orderNumbers.numbersOf(now), about).toEqual(texts.numbersOf(now));
+    for (const material of now.materials) {
+      expect(orderNumbers.plannedOf(material, now.order, 3), about).toBe(texts.plannedOf(material, now.order, 3));
+      expect(orderNumbers.dueOf(material, now.order, orderNumbers.reportedOf(now.operations), 3), about).toBe(texts.dueOf(material, now.order, orderNumbers.reportedOf(now.operations), 3));
+    }
+    for (const step of now.operations) expect(orderNumbers.plannedMinutesOf(step, now.order), about).toBe(texts.plannedMinutesOf(step, now.order));
+  }
+});
+
+it('writes the same on an outside operation of what is on order for it, and names the work the same', async () => {
+  const pick = picking(59);
+  const writes = new Set<number>();
+  for (let i = 0; i < 1000; i++) {
+    const order = { id: 'o', order_number: 'WO-1', status: pick('draft', 'released', 'released', 'finished', 'cancelled'), first_released_at: pick(null, '2026-12-01'), quantity: pick(10, 7), to_make_quantity: pick(0, 10, 7) };
+    const step = (operation_number: number) => ({
+      id: `s${operation_number}`, operation_number, name: 'Coat', reported: true, service: pick('coating', 'coating', null), good_quantity: pick(0, 3, 10), scrapped_quantity: pick(0, 1), sent_quantity: pick(null, 0, 5),
+      on_order_quantity: pick(null, 0, 2.5, 10), expected_on: pick(null, '2026-12-28', '2026-12-28T00:00:00.000Z'), ready_quantity: 0, left_to_do_quantity: 0, to_order_quantity: pick(null, 0, 7), not_needed_quantity: pick(null, 0, 3),
+    });
+    const operations = [step(10), step(20), step(30)];
+    const line = () => ({ id: 'l', work_order_operation: pick('s10', 's20', 's30'), open_quantity: pick(null, 0, 2.5, 10), expected_on: pick(null, '2026-12-28', '2026-12-28T00:00:00.000Z', '2026-12-30') });
+    const [lines, names] = [Array.from({ length: pick(0, 1, 4) }, line), pick(['s20'], ['s10', 's30'])];
+    const given = JSON.stringify([order, operations, names, lines]);
+    const { asked } = await same(() => database({ erp_work_order: [order], erp_work_order_operation: operations }), (ctx) => {
+      const [work, steps, ids, some] = JSON.parse(given);
+      return writeOrdered(ctx, work, steps, new Set(ids), some);
+    }, QUANTITIES + ORDER_NUMBERS + WRITE_ORDERED, `(() => { const [work, steps, ids, some] = ${given}; return writeOrdered(work, steps, new Set(ids), some); })()`, given);
+    writes.add(asked);
+    const product = { code: 'FRAME', name: pick('Frame', 'Frame · 2') };
+    expect(workTitle(order, operations[0], product)).toBe(new Function('work', 'step', '{ code, name }', `return ${WORK_TITLE};`)(order, operations[0], product));
+  }
+  expect([...writes].sort()).toEqual([0, 1, 2]);
 });
 
 it('knows as many decimals of every currency as the platform', () => {

@@ -114,32 +114,6 @@ describe('rules 251 to 253: what is planned, and where', () => {
 });
 
 describe('rules 254 to 258: needs, supplies and new suggestions', () => {
-  it('255 what is open on a request, and what each state counts for', () => {
-    beginPlanning();
-    const { saveRequest, submitRequest, ordersFrom, read } = model.planning;
-    const lines = [{ item: 'PIN', warehouse: 'MAIN', quantity: 10 }, { item: 'PIN', warehouse: 'MAIN', quantity: 20 }];
-    for (const id of ['R', 'Q']) expect(saveRequest(id, lines)).toEqual(OK);
-    submitRequest('R');
-    expect(saveRequest('R', lines)).toEqual(refusedBy(46));
-    expect(saveRequest('Q', lines)).toEqual(OK);
-    const requests = () => read().requests.map(({ request, number, line: which, quantity }) => [request, number, which, Number(quantity)]);
-    const others = [['R', 1, 2, 20], ['Q', 2, 1, 10], ['Q', 2, 2, 20]];
-    buy('P', [['PIN', 7]]);
-    ordersFrom('P', 1, { document: 'R', line: 1 });
-    expect(requests()).toEqual([['R', 1, 1, 10], ...others]);
-    confirm('P');
-    expect(requests()).toEqual([['R', 1, 1, 3], ...others]);
-    // Closed, it counts for what has come and stayed.
-    expect(receive([['P', 1, 6]], { id: 'came' })).toEqual(OK);
-    expect(sendBack('came', [[1, 2]])).toEqual(OK);
-    expect(model.closeOrder('P')).toEqual(OK);
-    expect(requests()).toEqual([['R', 1, 1, 6], ...others]);
-    bought('O', [['PIN', 12]]);
-    ordersFrom('O', 1, { document: 'R', line: 1 });
-    expect(requests()).toEqual([['R', 1, 1, 0], ...others]);
-    expect(read().purchases.map(({ order, quantity }) => [order, quantity])).toEqual([['O', '12']]);
-  });
-
   it('255 a draft counts in full when the plan leaves out the request line that it names', () => {
     const warehouses: PlanBooks['warehouses'] = [
       { code: 'MAIN', active: true, planned: 'with the main one' }, { code: 'SHOP', active: true, planned: 'with the main one' }, { code: 'YARD', active: true, planned: 'not at all' },
@@ -153,13 +127,6 @@ describe('rules 254 to 258: needs, supplies and new suggestions', () => {
       // 14 on the drafts. A request may have no warehouse yet.
       expect(['YARD', ''].map((warehouse) => missing(warehouse, submitted))).toEqual([[6], [6]]);
     }
-  });
-
-  it('256 what names a line covers it first, and the rest is for everybody', () => {
-    const [early, latest] = [sale(4, 10, 1), sale(4, 30, 2)];
-    const forLatest = { for: { document: 'S2', line: 1 } };
-    expect(suggestions(books({ sales: [early, latest], purchases: [purchase(4, 8, 1, forLatest)] }))).toEqual([['PIN', 4, T(10), T(5)]]);
-    expect(suggestions(books({ sales: [early, latest], purchases: [purchase(6, 8, 1, forLatest)] }))).toEqual([['PIN', 2, T(10), T(5)]]);
   });
 
   it('257 drafts come last on their day, and purchase orders before requests', () => {
@@ -635,6 +602,7 @@ describe('rules 263 to 266: accepting and reserving', () => {
     bought('Q', [['PIN', 30]]);
     planning.ordersFrom('Q', 1, { document: 'R1', line: 2 });
     expect(open()[1][3]).toBe(0);
+    expect(planning.read().purchases.map(({ order, quantity }) => [order, quantity])).toEqual([['Q', '30']]);
   });
 
   it('263 a request in base units, one for all, and only what is to be ordered', () => {

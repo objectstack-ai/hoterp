@@ -1,7 +1,6 @@
 import { defineHook } from '@objectstack/spec/data';
+import { checkFilledIn } from '../logic/quality/rows.js';
 import { refusals } from '../posting/refusals.js';
-import { QUALITY_LOCKS } from '../quality/locks.js';
-import { rowFilledIn, rowOf } from '../quality/rows.js';
 
 /**
  * Rule 206. The rows are the program's: Start makes them, and no permission set lets a person add or delete one. What a row
@@ -14,5 +13,7 @@ export const FillInInspectionCheck = defineHook({
   events: ['beforeUpdate'],
   refusals: refusals('LINE_STAYS', 'CHECK_NOT_OPEN', 'RESULT_NOT_POSSIBLE', 'DEVICE_NOT_USABLE', 'DOCUMENT_BUSY'),
   runAs: 'system', // the status of the inspection and the result are read-only for a person
-  body: { language: 'js', source: QUALITY_LOCKS + rowOf + rowFilledIn, capabilities: ['api.read', 'api.write'], timeoutMs: 30_000 },
+  handler: checkFilledIn,
+  capabilities: ['api.read', 'api.write'],
+  timeoutMs: 30_000,
 });

@@ -1,6 +1,6 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { goodsQuantity } from './quality-fields.js';
+import { cameInWith, goodsQuantity } from './quality-fields.js';
 
 /** What was decided about held goods. The decisions write it, and the reversal of what one of them made marks it as taken back. Nobody else ever writes it. */
 export const HoldDecision = ObjectSchema.create({
@@ -48,6 +48,7 @@ export const HoldDecision = ObjectSchema.create({
     document_record: { type: 'text', label: 'Document Record', hidden: true, maxLength: 100, referenceVia: 'document_object' },
     document_number: { type: 'text', label: 'Document', maxLength: 100 },
     inspection: { type: 'lookup', label: 'Second Inspection', reference: 'erp_inspection', deleteBehavior: 'restrict', relatedList: false },
+    ledger_row: { ...cameInWith, readonly: undefined },
     taken_back: { type: 'boolean', label: 'Taken Back', defaultValue: false },
   },
   indexes: [{ fields: ['hold'] }, { fields: ['document_record'] }],

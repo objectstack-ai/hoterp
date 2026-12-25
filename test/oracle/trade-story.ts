@@ -201,7 +201,7 @@ export function tradeTellers(tools: Tools): [weight: number, teller: () => void]
       id, kind, date, partner: pick(kind === 'sales' ? customers : suppliers).code,
       ...(kind === 'sales' && (!does('reservations') || chance(0.25)) ? { reserve: 'by hand' } : {}),
       ...(kind === 'sales' && chance(0.3) ? { address: 'Site' } : {}),
-      ...(terms && chance(0.35) ? { terms: pick([...terms, null]) } : {}),
+      ...(terms && chance(0.5) ? { terms: pick([...terms, null]) } : {}),
       lines: Array.from({ length: between(1, 4) }, () => newLine(kind, date)),
     };
     if (tell({ do: 'save order', order: slip(0.08) ? spoil(order) : order, by: writer(kind) }).ok && !chance(0.1)) {

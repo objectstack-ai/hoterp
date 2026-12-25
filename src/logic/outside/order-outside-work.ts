@@ -1,16 +1,14 @@
-import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
 import type { Ctx } from '../context.js';
 import { dayOf, dayText } from '../days.js';
 import { takeOrders } from '../goods/orders.js';
 import { makeOrders, type LineToOrder } from '../orders/draft-orders.js';
 import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
+import { titleOf, type Operation, type WorkOrder } from '../production/work-orders.js';
 import { fromWhole, whole } from '../quantities.js';
 import { allOf, byId, compare, inChunks } from '../records.js';
 import { refuseAll, type Finding } from '../refusals.js';
-
-type Operation = AppRecord<'erp_work_order_operation'>;
-type Work = AppRecord<'erp_work_order'>;
+import { workTitle } from './ordering.js';
 
 /** What purchase orders hold for each of these operations: what lines that were never confirmed ask for, on drafts and reopened orders, and the numbers of all that have some of it. */
 const heldFor = async (ctx: Ctx, operations: string[]) => {
@@ -42,10 +40,10 @@ export const orderOutsideWork = async (input: Ticked, ctx: ActionContext<'erp_wo
   return ctx.api.transaction(async () => {
     const seen = await byId(ctx, 'erp_work_order_operation', ticked, ['work_order']);
     if (!seen.size) throw { code: 'DOCUMENT_NOT_FOUND' }; // somebody has just deleted them
-    const works = (await takeOrders(ctx, [{ object: 'erp_work_order', ids: [...seen.values()].map(({ work_order }) => work_order), states: ['released'] }])) as unknown as Map<string, Work & { ready: boolean }>;
+    const works = (await takeOrders(ctx, [{ object: 'erp_work_order', ids: [...seen.values()].map(({ work_order }) => work_order), states: ['released'] }])) as unknown as Map<string, WorkOrder & { ready: boolean }>;
     // Read once the orders are held: a report or a Confirm may have changed them while this one waited.
     const operations: Operation[] = [];
-    for (const some of inChunks([...works.keys()], 100)) operations.push(...(await allOf(ctx, 'erp_work_order_operation', { work_order: { $in: some } })));
+    for (const some of inChunks([...works.keys()], 100)) operations.push(...((await allOf(ctx, 'erp_work_order_operation', { work_order: { $in: some } })) as Operation[]));
     const last = new Map<string, number>();
     for (const { work_order, operation_number } of operations) last.set(work_order, Math.max(last.get(work_order) ?? 0, operation_number));
     const chosen = operations.filter(({ id }) => seen.has(id)).map((operation) => ({ operation, work: works.get(operation.work_order)! }));
@@ -58,7 +56,7 @@ export const orderOutsideWork = async (input: Ticked, ctx: ActionContext<'erp_wo
     const ordered: { operation: string; purchase_orders: string[] }[] = [];
     const bySupplier = new Map<string, LineToOrder[]>();
     for (const { operation, work } of chosen) {
-      const title = `${work.order_number} · ${operation.operation_number} ${operation.name}`;
+      const title = `${work.order_number} · ${titleOf(operation)}`;
       const { drafted, numbers } = held.get(operation.id)!;
       const left = whole(operation.left_to_do_quantity ?? 0);
       const quantity = left - whole(operation.on_order_quantity ?? 0) - drafted;
@@ -70,10 +68,9 @@ export const orderOutsideWork = async (input: Ticked, ctx: ActionContext<'erp_wo
       else {
         // Only the last operation has a day of its own: the day on which the order is due.
         const due = work.due_on && operation.operation_number === last.get(work.id) ? dayText(work.due_on) : null;
-        const { code, name } = products.get(work.product)!;
         bySupplier.set(operation.supplier, [...(bySupplier.get(operation.supplier) ?? []), {
           work_order_operation: operation.id, item: operation.service, quantity: fromWhole(quantity), unit: work.base_unit!, base_unit: work.base_unit!, base_units_per_unit: 1,
-          warehouse: work.product_warehouse ?? null, work_to_do: `${title} · ${code} ${name}`, expected_on: due && due < today ? today : due,
+          warehouse: work.product_warehouse ?? null, work_to_do: workTitle(work, operation, products.get(work.product)!), expected_on: due && due < today ? today : due,
         }]);
       }
     }

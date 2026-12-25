@@ -29,6 +29,7 @@ export const operationFields = {
   setup_minutes: { label: '准备分钟数', help: '每张工单一次，与生产数量无关。' },
   minutes: { label: '加工分钟数', help: '按物料清单的产出数量计算。' },
   reported: { label: '报工', help: '这道工序要报工。最后一道工序总是要报工。' },
+  plan: { label: '检验方案', help: '合格的产品要先按这个方案检验，才能转到下一步。有检验方案的工序总是要报工。现在还不会检验。' },
   instructions: { label: '作业说明' },
   work_center: { label: '工作中心' },
   service: { label: '服务', help: '只在由供应商完成时填写：每件产品采购一个的服务。这样的工序总是要报工，也没有分钟数。' },

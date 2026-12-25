@@ -1,16 +1,13 @@
 import assert from 'node:assert/strict';
-import { QUANTITIES } from '../../../src/posting/quantities';
-import { ORDER_NUMBERS, type OrderNumbers } from '../../../src/production/order-numbers';
+import { dueOf, numbersOf, plannedMinutesOf, plannedOf, reportedOf, usedAt } from '../../../src/logic/production/order-numbers';
+import { fromWhole, whole } from '../../../src/logic/quantities';
 import type { Role } from '../../fixtures/stock-company';
 import { BILL_OF_DESK, openWorkshop, type BillOf } from '../workshop';
 
 export { BILL_OF_DESK };
 
-/** The text about the numbers of an order as functions, to look at them alone. */
-export const numbers = new Function(`${QUANTITIES}${ORDER_NUMBERS}return { plannedOf, plannedMinutesOf, reportedOf, usedAt, dueOf, numbersOf, whole, fromWhole };`)() as OrderNumbers & {
-  whole(quantity: unknown): number;
-  fromWhole(count: number): number;
-};
+/** The functions about the numbers of an order, to look at them alone. */
+export const numbers = { plannedOf, plannedMinutesOf, reportedOf, usedAt, dueOf, numbersOf, whole, fromWhole };
 
 type Row = Record<string, any>;
 /** "MAIN is full" of docs/stages/04/examples.md. */
