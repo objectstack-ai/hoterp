@@ -24,12 +24,13 @@ describe('Jobs of a plan, made by several at once', () => {
   const runs = () => query<{ status: string; error: string | null; started_at: Date; completed_at: Date | null }>(
     `select status, error, started_at, completed_at from sys_job_run where job_name = 'erp_check_maintenance' order by started_at`,
   );
+  // The limits of this file hold for the platform's next version, on which it takes twice as long in CI as on 19.0.0: 119 seconds in place of 55, and 54 in place of 20.
   /** Waits for six checks that start after now to end: each server has at most one at work, so what is due now is then made. */
   const checked = async () => {
     const now = new Date();
     await vi.waitFor(async () => {
       expect((await runs()).filter(({ started_at, completed_at }) => started_at > now && completed_at).length).toBeGreaterThanOrEqual(6);
-    }, { timeout: 170_000, interval: 300 });
+    }, { timeout: 200_000, interval: 300 });
     expect((await runs()).filter(({ status }) => status !== 'success' && status !== 'running')).toEqual([]);
   };
   const press = (by: User, plan: string) => by.action(PLAN, 'erp_make_maintenance_job_now', {}, plan);
@@ -53,7 +54,7 @@ describe('Jobs of a plan, made by several at once', () => {
     expect(together.some((one, i) => together.slice(i + 1).some((next) => next.started_at < one.completed_at!)), 'two checks at work together').toBe(true);
     await query(`update ${JOB} set status = 'done', done_on = current_date`);
     await query(`update ${PLAN} set active = false`);
-  }, 240_000);
+  }, 400_000);
 
   it('EX-06-53 Twenty press Make Job Now, while the check runs', async () => {
     for (let round = 0; round < 5; round++) {

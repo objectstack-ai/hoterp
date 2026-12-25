@@ -64,13 +64,14 @@ export const CheckReorderLevels = defineJob({
           const { item_code } = level;
           if (item_code !== item.code) await Level.update({ item_code: item.code }, { multi: true, where: { id: level.id, item: item.id, item_code } });
           const watched = item.active !== false && warehouse.active !== false;
-          const { usable, projected } = stock.get(placeOf(level));
+          const { usable, held, projected } = stock.get(placeOf(level));
           usableAt.set(placeOf(level), usable);
           const suggested = watched ? suggestedBy(level, projected) : null;
           const is_low = suggested !== null;
           const found = {
             is_low,
             usable_quantity: watched ? fromWhole(usable) : null,
+            held_quantity: watched && held ? fromWhole(held) : null,
             projected_quantity: watched ? fromWhole(projected) : null,
             suggested_quantity: is_low ? fromWhole(suggested) : null,
             unit: item.base_unit,

@@ -2,7 +2,8 @@ import type { Place } from './reserved.js';
 
 /**
  * What an order lacks: *Request What Is Missing* and *Make What Is Missing* on a sales order and on a live work order. Rules 36 and 49 of docs/stages/02/design.md,
- * and 112 and 128 of docs/stages/04/design.md. The source text goes behind `QUANTITIES`, `inChunks`, `byId` and `SUMS_BY_PLACE`. ⛔ Never copy it by hand.
+ * 112 and 128 of docs/stages/04/design.md, and 218 of docs/stages/06-quality/design.md. The source text goes behind `QUANTITIES`, `inChunks`, `byId`, `SUMS_BY_PLACE` and
+ * `WAITING_FOR_ORDERS`. ⛔ Never copy it by hand.
  *
  * **One text answers what is missing**, so nothing is both made and bought. Quantities are whole numbers, see `quantities.ts`.
  *
@@ -11,7 +12,7 @@ import type { Place } from './reserved.js';
  */
 export interface Missing {
   /**
-   * Of each of these lines, in the order in which they share what is free: what it waits for, less its part of what is free, less what is on its way for it.
+   * Of each of these lines, in the order in which they share what is free: what it waits for, less its part of what is free, less what is on its way for it or waits for inspection.
    * `missing` has those of which something is left, `quantity` whole. `covered` has the numbers of the drafts that make up for all that a line would lack.
    *
    * `link` is the field by which others name these lines. `held` is what the drafts of issues of the order itself hold (`draftsOf` of src/production/issuing.ts),
@@ -77,6 +78,9 @@ const missingOf = async (needs, { link, items, today, order, held = [] }) => {
     await comes('erp_work_order', { status: 'draft', first_released_at: null }, [], 'product', (one) => whole(one.quantity), (one) => ['erp_work_order', one.id]);
     await comes('erp_work_order', { open_quantity: { $gt: 0 } }, [], 'product', open);
   }
+
+  // Bought for these lines, and it came, but waits for inspection.
+  for (const [line, quantity] of await waitingFor(link, needs, today)) add(coming, line, quantity);
 
   const usable = await usableIn(needs, today);
   const reserved = await reservedIn(needs);

@@ -58,13 +58,15 @@ it still has the item or an open order.
 | Column | Is |
 |---|---|
 | **On hand** | what is in the warehouse |
-| **Usable** | on hand, less batches that have expired |
+| **Waiting** | what of it waits for inspection |
+| **Held** | what of it is not OK, until somebody decides about it |
+| **Usable** | on hand, less what waits or is held, and less batches that have expired or are blocked |
 | **Reserved** | what is held for sales orders and work orders |
 | **For work orders** | how much of that is for work orders |
 | **Free** | usable less reserved. You can promise this today. |
 | **On order** | what is still to come from suppliers |
 | **Being made** | what is still open on released work orders for the item |
-| **Projected** | usable, on order, requested but not ordered yet, and being made, less everything customers still wait for and work orders still need |
+| **Projected** | usable, waiting for inspection, on order, requested but not ordered yet, and being made, less everything customers still wait for and work orders still need |
 
 Example: 40 desks are on hand and 35 are reserved, so 5 are free. 25 are on order and customers wait for 43. Projected is 40 + 25 − 43 = 22.
 

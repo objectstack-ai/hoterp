@@ -11,7 +11,7 @@ import { billsOfMaterials } from './bills.js';
 
 // What the workshop of Maple Lane Furniture is to make: planned, released, reopened and cancelled orders for which nothing is posted yet. Their materials and
 // operations are those of their bill, and their numbers are worked out by the text that the actions use. test/making/work-orders/demo.test.ts enters each of them in the app
-// and compares. Orders with issues and reports come with those.
+// and compares. The orders of the past, with what was handed out and made for them, are in ./company.ts.
 const env: Seed['env'] = ['dev'];
 
 interface Job {

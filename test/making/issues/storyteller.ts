@@ -10,6 +10,7 @@ import { ACTS, expectSameStock, refusedWith, type Acts, type Stage, type Trade }
 import { MAKING_KINDS, type MakingKind, type MakingStep } from '../../oracle/making-story';
 import { createModel, type Model, type Report } from '../../oracle/model';
 import { play, settle, story, world, type Kind, type Step } from '../../oracle/story';
+import { blockingBetween, blockOrUnblock } from '../../quality/blocking';
 import { reverse } from '../../reverse/reversing';
 import { shareOut } from '../../orders/reserving/share-out';
 import { linksTo, workOrders } from '../../orders/storyteller';
@@ -18,7 +19,7 @@ import { openIssues, type Issues } from './issues';
 type Row = Record<string, any>;
 type AnyStep = Step | MakingStep;
 /** Where a story with work orders is told. Orders and issues by the names that the story gives them. */
-interface Shop extends Omit<Stage, 'room'> {
+export interface Shop extends Omit<Stage, 'room'> {
   room: Issues;
   orders: Map<string, string>;
   /** Reports by the name of the story, with the one who entered each: the second calculation does not know whose draft it is. */
@@ -178,7 +179,7 @@ const REPORT_ACTS: { [Does in MakingStep['do']]?: MakingAct<Does> } = {
   },
 };
 
-const MAKING_ACTS: { [Does in MakingStep['do']]?: MakingAct<Does> } = {
+export const MAKING_ACTS: { [Does in MakingStep['do']]?: MakingAct<Does> } = {
   'release work order': order('erp_release_work_order'),
   'cancel work order': order('erp_cancel_work_order'),
   'reopen work order': order('erp_reopen_work_order'),
@@ -250,7 +251,7 @@ const MAKING_ACTS: { [Does in MakingStep['do']]?: MakingAct<Does> } = {
 };
 
 /** The drafts that Issue and Return have just made get their names, and what the buttons said about the rest is compared. */
-const nameDrafts = async (step: AnyStep, { room, documents }: Shop, { answer }: Did, expected: ReturnType<typeof play>, model: Model) => {
+export const nameDrafts = async (step: AnyStep, { room, documents }: Shop, { answer }: Did, expected: ReturnType<typeof play>, model: Model) => {
   if ((step.do !== 'issue materials' && step.do !== 'return materials') || !expected.ok) return;
   const { made = [], missing = [], drafts = [] } = expected;
   const inApp = await room.rows('erp_material_issue');
@@ -279,7 +280,7 @@ const QUANTITIES = {
   stillNeeded: 'still_needed_quantity', reserved: 'reserved_quantity', moreThanPlanned: 'more_than_planned_quantity',
 } as const;
 /** Every order with its materials, and every issue and return, is the same here and in the second calculation. */
-const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, stage: Stage, { making }: Model) => {
+export const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, stage: Stage, { making }: Model) => {
   const [inApp, inModel]: [Row, Row] = [{}, {}];
   const byParent = async (object: string, field: string) => {
     const own = new Map<string, Row[]>();
@@ -340,8 +341,10 @@ const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, stage: 
  */
 export const tellMakingStories = (
   title: string,
-  { seeds, length, kinds = {}, making, trade, acts = {}, makeMissing }: {
+  { seeds, length, kinds = {}, making, trade, acts = {}, makeMissing, blocking = false }: {
     seeds: number[]; length: number; kinds?: Partial<Record<Kind, boolean>>; making: MakingKind[]; trade?: Trade; acts?: Acts; makeMissing?: MakesMissing;
+    /** Batches are blocked and unblocked between the steps (test/quality/blocking.ts). */
+    blocking?: boolean;
   },
 ) => describe(title, () => {
   const today = day();
@@ -437,7 +440,18 @@ export const tellMakingStories = (
     };
     const switches = Object.fromEntries(MAKING_KINDS.map((kind) => [kind, making.includes(kind)]));
     const posted: Record<string, number> = {};
-    for (const [i, step] of (story({ seed, today, length, kinds, making: switches, workOrderReservations: true, makeMissing: makeMissing !== undefined, trade: trade?.switches ?? false, requests: trade?.requests ?? false }) as AnyStep[]).entries()) {
+    const steps = story({
+      seed, today, length, kinds, making: switches, workOrderReservations: true, makeMissing: makeMissing !== undefined, trade: trade?.switches ?? false, requests: trade?.requests ?? false,
+    }) as AnyStep[];
+    const between = blocking ? blockingBetween({ seed, steps, places, today, workOrderReservations: true }) : undefined;
+    for (const [i, step] of steps.entries()) {
+      const first = between?.before.get(i);
+      if (first) await blockOrUnblock(first, store as Stage['room'], model, moments, places);
+      if (between?.left.has(i)) {
+        moments.push(Date.now());
+        vi.setSystemTime(Date.now() + 1000);
+        continue;
+      }
       const name = `step ${i}, ${JSON.stringify(step)}`;
       const act = (stock[step.do as Step['do']] ?? MAKING_ACTS[step.do as MakingStep['do']]) as ((step: AnyStep, shop: Shop | Stage) => Promise<Did>) | undefined;
       const follows = step.do === 'save work order' ? step.order.id : step.do === 'load bill' ? step.order : undefined;

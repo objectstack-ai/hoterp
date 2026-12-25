@@ -14,6 +14,7 @@ import { ISSUING } from '../production/issuing.js';
 import { ACTIVE_BILLS } from '../production/orders-to-make.js';
 import { ORDER_NUMBERS } from '../production/order-numbers.js';
 import { WORK_ORDER_BUTTON_REFUSALS, WORK_ORDER_BUTTONS, WORK_ORDERS } from '../production/work-orders.js';
+import { WAITING_FOR_ORDERS } from '../quality/waiting-for-orders.js';
 import { TICKED, TICKED_ROWS } from './ticked.js';
 
 /** Rule 49 of docs/stages/02/design.md: draft requests for whoever presses. Whoever reads what they start from may, because everybody writes requests. */
@@ -105,7 +106,7 @@ export const RequestMissing = defineAction({
   successMessage: '{{ result.request }} is a draft with what is missing. Check it, then submit it.',
   onSuccess: { navigate: '/apps/app.objectstack.hoterp/erp_purchase_request/record/${result.id}' },
   refusals: refusals(...NEEDS_OF_SALES_ORDER_REFUSALS, 'NOT_ALLOWED', 'NOTHING_TO_REQUEST'),
-  body: bodyOf(QUANTITIES + READING + SUMS_BY_PLACE + MISSING + NEEDS_OF_SALES_ORDER + ACTIVE_BILLS + MAKE_REQUESTS + requestMissing('erp_keep_sales_orders')),
+  body: bodyOf(QUANTITIES + READING + SUMS_BY_PLACE + WAITING_FOR_ORDERS + MISSING + NEEDS_OF_SALES_ORDER + ACTIVE_BILLS + MAKE_REQUESTS + requestMissing('erp_keep_sales_orders')),
 });
 
 /** Rule 128 of docs/stages/04/design.md: all that is missing, also what has a bill. Whoever wants to make that presses *Make What Is Missing* first. */
@@ -126,5 +127,5 @@ export const RequestMissingMaterials = defineAction({
   },
   onSuccess: { navigate: '/apps/app.objectstack.hoterp/erp_purchase_request/record/${result.id}' },
   refusals: refusals(...new Set([...POSTING_REFUSALS, ...WORK_ORDER_BUTTON_REFUSALS, 'NOTHING_TO_REQUEST' as const])),
-  body: postingBody(ORDERS + WORK_ORDERS + ORDER_NUMBERS + WORK_ORDER_BUTTONS + ISSUING + MISSING + NEEDS_OF_WORK_ORDER + ACTIVE_BILLS + MAKE_REQUESTS + requestMissing('erp_keep_work_orders')),
+  body: postingBody(ORDERS + WORK_ORDERS + ORDER_NUMBERS + WORK_ORDER_BUTTONS + ISSUING + WAITING_FOR_ORDERS + MISSING + NEEDS_OF_WORK_ORDER + ACTIVE_BILLS + MAKE_REQUESTS + requestMissing('erp_keep_work_orders')),
 });

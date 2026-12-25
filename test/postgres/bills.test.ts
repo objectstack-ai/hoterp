@@ -113,7 +113,7 @@ describe('bills of materials on PostgreSQL', () => {
     } finally {
       await room.app.database.query(`drop trigger slow on ${BILL}; drop function slow()`);
     }
-  }, 120_000);
+  });
 
   it('a bill of 200 materials is activated within 5 seconds, and so is its next version', async () => {
     const product = await newItem('BIG');

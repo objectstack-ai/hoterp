@@ -13,7 +13,7 @@ there Purchasing makes the purchase orders with one button, and Production the w
 
 **Projected** is what will be there in the end:
 
-> what can be used now **+** what is still to come from suppliers **+** what is requested and not ordered yet **+** what is being made **−** what is still to go to customers **−** what work orders still need
+> what can be used now **+** what waits for inspection **+** what is still to come from suppliers **+** what is requested and not ordered yet **+** what is being made **−** what is still to go to customers **−** what work orders still need
 
 An item is low when *Projected* is below the minimum, and **Suggested** is what is missing up to the target.
 
@@ -31,6 +31,8 @@ An item is low when *Projected* is below the minimum, and **Suggested** is what 
 - **A work order counts from Release Order on**: what is open of its product comes in, and what it still needs of its materials goes out, whether it is reserved or not. A reopened one goes on
   counting. A finished or cancelled one does not.
 - **Each warehouse counts for itself.** What is on order for the shop does not help the workshop.
+- **What waits for inspection counts**, because most of it turns out to be good. **What is held does not**, nor does a batch that is blocked or has expired. The column **Held** says when that is why
+  something runs low: decide about these goods before you order more.
 - *Projected* can be below zero: then more is sold, or needed for work orders, than is there and on its way.
 
 The numbers in the list are those of the last check at the full hour.

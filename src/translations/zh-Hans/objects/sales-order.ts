@@ -45,6 +45,11 @@ export const erp_sales_order: ObjectTranslationData = {
         held: '已生成发货单草稿 {{ result.drafts }}，包含现在可以发的货物。未包含：{{ result.left_out }}，已由 {{ result.held_by }} 占用。',
         held_and_not_on_hand:
           '已生成发货单草稿 {{ result.drafts }}，包含现在可以发的货物。未包含：{{ result.left_out }}，已由 {{ result.held_by }} 占用。没有库存：{{ result.not_on_hand }}。',
+        aside: '已生成发货单草稿 {{ result.drafts }}，包含现在可以发的货物。以下货物待检、已扣留或批次已冻结，目前不能使用：{{ result.aside }}。',
+        aside_and_not_on_hand: '已生成发货单草稿 {{ result.drafts }}，包含现在可以发的货物。以下货物待检、已扣留或批次已冻结，目前不能使用：{{ result.aside }}。没有库存：{{ result.not_on_hand }}。',
+        aside_and_held: '已生成发货单草稿 {{ result.drafts }}，包含现在可以发的货物。以下货物待检、已扣留或批次已冻结，目前不能使用：{{ result.aside }}。未包含：{{ result.left_out }}，已由 {{ result.held_by }} 占用。',
+        aside_held_and_not_on_hand:
+          '已生成发货单草稿 {{ result.drafts }}，包含现在可以发的货物。以下货物待检、已扣留或批次已冻结，目前不能使用：{{ result.aside }}。未包含：{{ result.left_out }}，已由 {{ result.held_by }} 占用。没有库存：{{ result.not_on_hand }}。',
       },
       refusals: refusalsOf(Deliver),
     },

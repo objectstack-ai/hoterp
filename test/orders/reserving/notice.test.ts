@@ -77,6 +77,26 @@ describe('The notice of too much reserved', () => {
     expect(await room.notices()).toEqual([]);
   });
 
+  it('stays as long as too much is reserved, however old it is, and goes when that is over', async () => {
+    const order = await tooMuch();
+    await room.check();
+    expect(await room.told(1)).toHaveLength(1);
+    const [{ id }] = await room.notices();
+    // As if it had been written 200 days ago.
+    const created_at = new Date(Date.now() - 200 * 86_400_000).toISOString();
+    const engine = room.stack.kernel.getService<any>('objectql');
+    await engine.update('erp_reserved_beyond_notice', { created_at }, { where: { id }, multi: true, context: { isSystem: true, preserveAudit: true } });
+    await room.stack.kernel.getService<any>('lifecycle').sweep();
+    await room.check();
+    const [old, ...others] = await room.notices();
+    expect([old.id, Date.parse(old.created_at), others]).toEqual([id, Date.parse(created_at), []]);
+
+    await room.did('sales', 'release', order);
+    await room.check();
+    expect(await room.notices()).toEqual([]);
+    expect(await room.told(1)).toHaveLength(1);
+  });
+
   it('finds what a level watches and what none does, in each warehouse, also when a batch has expired', async () => {
     await room.create('manager', 'erp_reorder_level', { item: room.idOf('DESK'), warehouse: room.idOf('MAIN'), minimum: 1, target: 60 });
     await room.batch('GLUE', 'L1', day(5));

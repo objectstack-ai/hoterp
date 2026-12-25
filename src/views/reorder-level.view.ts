@@ -6,6 +6,7 @@ const columns = [
   { field: 'item_code' },
   { field: 'warehouse' },
   { field: 'usable_quantity' },
+  { field: 'held_quantity' },
   { field: 'projected_quantity' },
   { field: 'minimum' },
   { field: 'target' },

@@ -106,6 +106,17 @@ describe('Materials that are reserved for work orders', () => {
     await shop.shareOut();
     expect([await legsOf(), await shop.free('LEG'), await shop.at(id, 'LEG', 'still_needed')]).toEqual([35, 0, 40]);
   });
+  it('EX-04-111 it waits in the queue as soon as somebody has pressed Reserve, also when nothing was there then', async () => {
+    const { LEG: _, ...others } = FULL;
+    await shop.holds(others);
+    const { id } = await shop.released('DESK', 10);
+    await shop.write('erp_work_order', { id, reserve_stock: null });
+    for (const material of await shop.materials(id)) await shop.write('erp_work_order_material', { id: material.id, reserved_quantity: null });
+    expect(await shop.tryReserve(id)).toMatchObject({ ok: true });
+    await shop.holds({ LEG: 30 });
+    await shop.shareOut();
+    expect(await legs(id)).toEqual([30, 0]);
+  });
   it('EX-04-111 an order that had never been released then reserves when it is', async () => {
     await shop.holds(FULL);
     const { id } = await shop.draft('DESK', 10);

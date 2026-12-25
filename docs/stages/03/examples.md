@@ -142,7 +142,8 @@ Rules 60, 90.
 
 ### EX-03-16 Opening balances
 
-Three bills of the kind *opening* are posted for NORTH: 700.00 due T−40, 250.00 due T+5, and −100.00.
+Three bills of the kind *opening*, with the references 2026-0815, 2026-0870 and C-12, are posted for NORTH: 700.00 due T−40, 250.00 due
+T+5, and −100.00.
 
 **Answer.** NORTH owes 850.00. Three open items.
 
@@ -1190,8 +1191,8 @@ Rules 73, 74.
 
 ### EX-03-127 No rate yet
 
-An order to HOLZ in EUR is confirmed while no exchange rate for EUR has been entered. Then a rate is entered and it is confirmed
-again.
+Part 3C is installed. An order to HOLZ in EUR is confirmed while no exchange rate for EUR has been entered. Then a rate is entered
+and it is confirmed again.
 
 **Answer.** Refused: no rate for EUR on that day. Then confirmed.
 
@@ -1278,7 +1279,7 @@ reversed.
 
 **Answer.** The first export has the payment, with nothing settled, and no match. The second has nothing. The bill, its reversal,
 the match of the two, the match with the payment and its Undo are in no export. In the other case the first export has the payment
-and its match, which names the opening item by its number and says *opening*.
+and its match, which names the opening item by the number it had before and by ours, and says *opening*.
 
 Rules 60, 90, 91.
 
@@ -1529,3 +1530,113 @@ then T−3.
 from T−7 on.
 
 Rules 73, 76.
+
+### EX-03-161 One press of Bill, three terms
+
+NORTH has the terms *30 days*. Three of its orders have 1 DESK at 180.00 each, delivered: A with *30 days*, B whose terms were emptied, C with
+*60 days*. All three are ticked and *Bill* is pressed.
+
+**Answer.** Two drafts: A and B together, 360.00, due T+30; C, 180.00, due T+60.
+
+Rules 51, 54.
+
+### EX-03-162 A tax rate that is no longer used
+
+NORTH and DESK both have the rate VAT 19. NORTH orders 10 DESK at 180.00. VAT 19 is made inactive. Then NORTH and DESK get VAT 16, and VAT 19
+is made inactive again. The order is delivered and billed, and copied.
+
+**Answer.** The first time it is refused and names 1 customer and 1 item. The second time it is done. The bill has tax of 342.00 and a total
+of 2,142.00. The copy has tax of 288.00 and a total of 2,088.00.
+
+Rule 53, *What changes in stages 1 and 2*.
+
+### EX-03-163 The currency of a bill made by hand
+
+SOUTH is billed in JPY; NORTH has no currency of its own. One USD buys 150 JPY. On the form of a new bill SOUTH is chosen, and a
+line without goods, "Delivery", 1 at 4,500, is added. In a second case USD is chosen on the form after SOUTH, before the line. In
+a third the same bill comes with an import that has no column for the currency; in a fourth the import says USD. In a fifth NORTH
+is chosen on the form after SOUTH, before the line; in a sixth after the line.
+
+**Answer.** The form shows JPY as soon as SOUTH is chosen: JPY 4,500, company amount 30.00. With USD chosen: USD 4,500.00, company
+amount 4,500.00, as it was entered. The import without a currency: JPY 4,500. The import with USD: USD 4,500.00. With NORTH before
+the line the bill is in USD; after the line it stays JPY 4,500.
+
+Rules 55, 94.
+
+*Worked:* 4,500 ÷ 150 = 30.00 exactly. The mistake this rule prevents is the difference between the first case and the second.
+
+### EX-03-164 Brought over, and found again
+
+On the day of the change-over MILL is owed 1,200.00 for its bill INV-778, due T−12, and NORTH owes 700.00 for bill 2026-0815 of the
+old system. Both are entered as *opening*, MILL's first without a number. Later 10 DESK that MILL delivered without an order, received
+at 120.00, are billed from the paper, and `inv-778 ` is typed as its number. NORTH pays 700.00; the payment is matched, and a
+statement and an export are made. Then NORTH's 2026-0815 is imported a second time and posted.
+
+**Answer.** Without a number Post is refused. With INV-778 it is posted and MILL is owed 1,200.00, due T−12. The later bill of
+1,200.00 is refused: MILL already has INV-778, on the opening document. NORTH's statement names 2026-0815. The export has the payment
+and its match, which names 2026-0815 beside our number and says *opening*. The second 2026-0815 is refused; NORTH owes nothing.
+
+Rules 60, 69, 84, 90.
+
+### EX-03-165 The role table, second part
+
+NORTH has a credit limit, a second address, a posted bill and a confirmed order. For each attempt a separate user holds only the
+named set.
+
+| Who | Attempt | Answer |
+|---|---|---|
+| Accounts manager | write the account for stock in Settings; write the account for sales of an item group; change the main warehouse for planning; rename that group | yes; yes; no; no |
+| Master data | write the account for stock; change the main warehouse; write the account for sales of the group; rename the group | no; yes; no; yes |
+| Accounts | read the exchange rates; enter one; open NORTH's second address; change it | yes; no; yes; no |
+| Accounts manager | enter an exchange rate; change it | yes; yes |
+| Stock clerk | read whether NORTH is on hold; read NORTH's credit limit; post a delivery for NORTH while NORTH is on hold | yes; no; no, and the message names NORTH and the accounts manager |
+| Master data | read whether NORTH is on hold; take the hold off | yes; no |
+| Sales | read NORTH's credit limit; change it; take the hold off | yes; no; no |
+| Whoever administers the installation, with no position | read NORTH's bill and its total; read the price on NORTH's order; post a bill; reverse one | yes; no; no; no |
+
+**Answer.** As in the table.
+
+*Who may do what*, rule 85.
+
+### EX-03-166 A rate that was mistyped, and corrected
+
+One USD buys 0.09 EUR from T−10 on: a typing mistake for 0.90. A bill to NORTH of EUR 100.00, without tax, is dated T−5 and posted.
+The rate of T−10 is then corrected to 0.90. The bill is reversed, dated T, and entered again, dated T−5.
+
+**Answer.** The first bill keeps its company amount of 1,111.11. Its reversal counts −1,111.11, not −111.11. The new bill has
+111.11. Billed to customers from T−5 through T: 111.11. NORTH owes EUR 100.00.
+
+Rules 55, 59, 89.
+
+*Worked:* 100 ÷ 0.09 = 1,111.111…, so 1,111.11. 100 ÷ 0.90 = 111.111…, so 111.11. 1,111.11 − 1,111.11 + 111.11 = 111.11. If the
+reversal followed the corrected rate, the period would show 1,111.11 − 111.11 + 111.11 = 1,111.11, which is 1,000.00 too much.
+
+### EX-03-167 A due date that follows, and one that stays
+
+NORTH has the terms *30 days*. The draft of a bill dated T−5 is due T+25. Its date is set to T−3; then a due date of T+40 is typed; then the
+date is set to T−2 and saved without a due date. In another case the draft gets a new date and a due date of T+10 in one save. An opening item
+of T−30, due T−12, gets the terms *60 days* on its customer.
+
+**Answer.** T+27; T+40; T+28. In the other case T+10. The opening item stays due T−12.
+
+Rules 54, 60.
+
+### EX-03-168 A payment for a deposit and a bill comes back
+
+SO-A of NORTH asks for a deposit. A payment of 500.00 dated T−9 has 200.00 for SO-A and 290.00 for a bill of 300.00, whose last 10.00 are
+written off on the line as *early payment discount*; 10.00 are left over. The bank takes the money back, and the payment is reversed today.
+
+**Answer.** First the write-off and the match are undone: the bill is open with 300.00 again. The payment had two open items, −200.00 for SO-A
+and −300.00 for the rest; the reversal has +200.00 and +300.00, and each is matched with its own, so nothing of the payment is open. *Money
+received* has 500.00 on T−9 and −500.00 today. NORTH owes 300.00. *Receipt for a payment* is refused for both.
+
+Rules 62, 64, 66, 68, 89.
+
+### EX-03-169 A line that keeps a rate that is no longer used
+
+An order of NORTH has 10 DESK at 180.00 with VAT 19, confirmed. VAT 19 is made inactive after nobody has it any more. The order is reopened,
+10 becomes 20, and it is confirmed, delivered and billed. In another case the rate of the line is emptied while the order is open.
+
+**Answer.** Tax 684.00, total 4,284.00. In the other case tax 0.00, total 3,600.00; a line that is *settled outside* has no tax either.
+
+Rules 53, 60.

@@ -44,13 +44,17 @@ export const orderLineOfBarcode = ({ object, field }: typeof DELIVERY | typeof P
           if (other) return other.order_line;
           const document = await ctx.api.object('${object}').findOne({ where: { id } });
           if (!document) return line.order_line; // the platform refuses a line of a document that does not exist
-          const open = document.kind === 'return' ? [] : await OrderLine.find({
-            where: { ${party}: document.${party}, item, open_quantity: { $gt: 0 } }, fields: ['id', '${order}', 'warehouse', 'line_number'], limit: 1000,
-          });
-          const orders = open.length
-            ? await ctx.api.object('erp_${order}').find({ where: { ${party}: document.${party}, status: 'confirmed', id: { $in: [...new Set(open.map((one) => one.${order}))] } }, fields: ['id', 'order_number'], limit: 1000 })
-            : [];
-          const numbers = new Map(orders.map((one) => [one.id, one.order_number]));
+          const open = [];
+          const numbers = new Map();
+          for (let page; document.kind !== 'return' && (!page || page.length === 1000); open.push(...page)) {
+            page = await OrderLine.find({
+              where: { ${party}: document.${party}, item, open_quantity: { $gt: 0 }, ...(page ? { id: { $gt: page[page.length - 1].id } } : {}) },
+              fields: ['id', '${order}', 'warehouse', 'line_number'], orderBy: [{ field: 'id', order: 'asc' }], limit: 1000,
+            });
+            const theirs = { ${party}: document.${party}, status: 'confirmed', id: { $in: [...new Set(page.map((one) => one.${order}))] } };
+            const orders = page.length ? await ctx.api.object('erp_${order}').find({ where: theirs, fields: ['id', 'order_number'], limit: 1000 }) : [];
+            for (const { id, order_number } of orders) numbers.set(id, order_number);
+          }
           const elsewhere = (one) => (one.warehouse === document.warehouse ? 0 : 1);
           const [first] = open.filter((one) => numbers.has(one.${order})).sort((a, b) => {
             const [one, other] = [numbers.get(a.${order}), numbers.get(b.${order})];

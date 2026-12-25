@@ -15,8 +15,8 @@ export const KeepWorkOrderWithDraft = defineHook({
   label: 'A work order changes only while it is a draft',
   object: 'erp_work_order',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
-  // An action that makes orders for what is missing says how many materials each one gets, which no person can, and has filled in the rest too.
-  condition: P`previous == null ? (record.last_line_number == null || record.last_line_number == 0) : (record.status == previous.status && record.made_quantity == previous.made_quantity && record.open_quantity == previous.open_quantity)`,
+  // One that comes with its base unit, which nobody can write, comes with everything: from the demo company, or from an action that makes orders for what is missing.
+  condition: P`previous == null ? record.base_unit == null : (record.status == previous.status && record.made_quantity == previous.made_quantity && record.open_quantity == previous.open_quantity)`,
   refusals: refusals(
     'WORK_ORDER_JUST_CHANGED', 'WORK_ORDER_WAS_RELEASED', 'WORK_ORDER_KEEPS_PRODUCT', 'BILL_NOT_USABLE', 'WAREHOUSE_INACTIVE', 'MADE_FOR_ANOTHER_ITEM', 'MADE_IN_A_RING',
     'DOCUMENT_BUSY',
@@ -30,7 +30,7 @@ export const FillInWorkOrder = defineHook({
   label: 'A new work order takes the materials and operations of its bill',
   object: 'erp_work_order',
   events: ['afterInsert'],
-  condition: P`record.last_line_number == null || record.last_line_number == 0`,
+  condition: P`record.last_line_number == null || record.last_line_number == 0`, // not one that comes with its lines, see above
   runAs: 'system',
   body: { language: 'js', source: afterOrderSaved, capabilities: ['api.read', 'api.write'], timeoutMs: 30_000 },
 });

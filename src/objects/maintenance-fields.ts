@@ -36,12 +36,31 @@ export const lastPlaces = {
   last_part: { type: 'number' as const, label: 'Places Given to Parts', scale: 0, defaultValue: 0, readonly: true, hidden: true },
 };
 
+/**
+ * What a meter shows and how much a machine has worked, with its unit beside it. It declares no `scale`, as the quantities do: 1,200 kilometres are not shown as 1,200.00.
+ * An object that has such a number has `meterUnit` too, because the platform finds the unit of a number only on the same record.
+ */
+export const RUN = { type: 'number' as const, precision: 12, min: 0, max: 9_999_999_999.99, unitConfig: { unitMode: 'record' as const, unitField: 'meter_unit' } };
+export const meterUnit = { type: 'text' as const, label: 'Unit of the Meter', readonly: true, hidden: true };
+/** What the meter will show at a run, also after it was replaced: that run without what is carried over now. */
+export const meterThen = (dueRun: 'next_due_run' | 'due_run') => ({
+  type: 'formula' as const,
+  label: 'The Meter Then Shows',
+  returnType: 'number' as const,
+  expression: {
+    dialect: 'cel' as const,
+    source: `has(record.${dueRun}) && record.${dueRun} != null ? (record.equipment.meter_run != null ? round((record.${dueRun} - record.equipment.meter_run + record.equipment.meter_value) * 100.0) / 100.0 : record.${dueRun}) : null`,
+  },
+});
+
 /** What to do or to check, on a plan and on a job. */
 export const whatToDo = { type: 'text' as const, label: 'What to Do or Check', required: true, maxLength: 500 };
 
 /** A part, on a plan and on a job. Rule 1 holds for its quantity; rule 2 is applied when its issue is posted. */
 export const partFields = {
   ...place,
+  // What a message calls the part, such as the one that answers New.
+  name: { type: 'formula' as const, label: 'Name', returnType: 'text' as const, expression: F`record.item.name` },
   item: {
     type: 'lookup' as const,
     label: 'Item',

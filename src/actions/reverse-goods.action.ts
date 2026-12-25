@@ -71,7 +71,7 @@ ${kind === 'receipt' ? `  const requested = await requestedOfClosed(named, order
   let meant = [];
   let locks = [];
   if (goodsFor.size) {
-    const batches = await byId('erp_batch', lines.map((line) => line.batch), ['expires_on']);
+    const batches = await byId('erp_batch', lines.map((line) => line.batch), ['expires_on', 'blocked_since']);
     const goods = lines.filter((line) => items.get(line.item).kind !== 'service')
       .map((line) => ({ source: named.get(line.order_line), batch: batches.get(line.batch) || null, quantity: whole(line.base_quantity) }));
     meant = meantFor(goods, goodsFor, warehouse, today);

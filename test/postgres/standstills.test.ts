@@ -82,7 +82,7 @@ describe('Standstills that several people begin and end at once', () => {
       await clear();
     }
     expect(room.app.serverLog()).not.toMatch(/deadlock/i);
-  }, 180_000);
+  });
 
   it('the check writes the hours of what goes on, and never those of one that ended', async () => {
     const now = Date.now();

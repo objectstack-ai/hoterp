@@ -15,6 +15,7 @@ import { ORDER_NUMBERS } from '../production/order-numbers.js';
 import { FILL_ORDER } from '../production/orders-as-saved.js';
 import { ACTIVE_BILLS, ORDERS_TO_MAKE } from '../production/orders-to-make.js';
 import { WORK_ORDER_BUTTON_REFUSALS, WORK_ORDER_BUTTONS, WORK_ORDERS } from '../production/work-orders.js';
+import { WAITING_FOR_ORDERS } from '../quality/waiting-for-orders.js';
 import { TICKED, TICKED_ROWS } from './ticked.js';
 
 /** Rule 128 of docs/stages/04/design.md: draft work orders for what is low, and for what an order lacks. One for each line, and only for what has an active bill. */
@@ -154,7 +155,7 @@ export const MakeMissing = defineAction({
   refusals: refusals(...NEEDS_OF_SALES_ORDER_REFUSALS, 'NOT_ALLOWED', 'NOTHING_TO_MAKE'),
   body: {
     language: 'js',
-    source: QUANTITIES + REFUSE_ALL + READING + SUMS_BY_PLACE + MISSING + NEEDS_OF_SALES_ORDER + MAKING + MAKE_MISSING,
+    source: QUANTITIES + REFUSE_ALL + READING + SUMS_BY_PLACE + WAITING_FOR_ORDERS + MISSING + NEEDS_OF_SALES_ORDER + MAKING + MAKE_MISSING,
     capabilities: ['api.read', 'api.write', 'api.transaction'],
     timeoutMs: 30_000,
   },
@@ -172,5 +173,5 @@ export const MakeMissingMaterials = defineAction({
     'Makes draft work orders for the materials that a released work order lacks: one for each material that has an active bill of materials, for what neither stock, purchasing nor production covers yet. Nothing is made until a draft is released. The answer names the drafts it `made`, the `drafts` that already cover other materials, and what has to be `bought`.',
   ),
   refusals: refusals(...new Set([...POSTING_REFUSALS, ...WORK_ORDER_BUTTON_REFUSALS, 'NOTHING_TO_MAKE' as const])),
-  body: postingBody(ORDERS + WORK_ORDERS + ORDER_NUMBERS + WORK_ORDER_BUTTONS + ISSUING + MISSING + NEEDS_OF_WORK_ORDER + FILL_ORDER + ACTIVE_BILLS + ORDERS_TO_MAKE + MAKE_MISSING),
+  body: postingBody(ORDERS + WORK_ORDERS + ORDER_NUMBERS + WORK_ORDER_BUTTONS + ISSUING + WAITING_FOR_ORDERS + MISSING + NEEDS_OF_WORK_ORDER + FILL_ORDER + ACTIVE_BILLS + ORDERS_TO_MAKE + MAKE_MISSING),
 });

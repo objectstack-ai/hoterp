@@ -288,7 +288,7 @@ export const MAKING_REFUSALS = {
       // Rule 218 of docs/stages/06-quality/design.md
       waiting: { message: 'These materials wait for inspection: {{items}} ({{inspections}}).' },
       held: { message: 'These materials are held: {{items}} ({{holds}}).' },
-      blocked: { message: 'These batches of the materials are blocked: {{batches}}.' },
+      blocked: { message: 'These materials are of a blocked batch: {{items}} ({{batches}}).' },
     },
   },
   NOTHING_TO_BRING_BACK: {
