@@ -327,7 +327,10 @@ expect(brokenInMaking(makingBooks)).toEqual([]);          // the reports of rece
   were made. The books want `scrappedLater` then: how many of the good pieces of a receipt line decisions have scrapped. Go through
   `brokenInQuality` as well.
 - The report that line 2 of the receipt `R` makes is called `R/2` in the model, and that of its reversal `B` is `B/2`.
-- `model.outside.of(order, operation)` shows *on order*, *sent*, *at the supplier*, *ready* and *left to do*, `lists()` the four lists.
+- `model.outside.of(order, operation)` shows *on order*, *sent*, *at the supplier*, *ready* and *left to do*, `expectedOn`, the
+  supplier's name and `somethingToSend`, which is yes for materials too; `lists()` the four lists.
+- *Issue* answers `send`, the numbers of the operations whose materials it leaves to *Send*, and *Copy* `leftOutLines`, how many lines
+  for outside work it left out. `sentTo` of an issue has the texts for the shipping note: supplier, address and numbers of the orders.
 - `model.costs.outside`: `received(order, line, day)` are the rows of `erp_outside_cost` added up through a day, `cost(order, day)` what a
   work order has cost, `withoutPrice(order)` the receipts that have no cost yet, `expected(order)` the amounts of rule 130,
   `worth(report, day)` and `rows(order)` what its pieces are worth, and `notBilled(day)`, `billedAhead(day)` (*outside work billed, not

@@ -54,6 +54,12 @@ export interface Quality {
   same: (stage: Stage, model: Model) => Promise<void>;
 }
 
+/** Looks at the app and at the second calculation between two steps, and leaves both as they were. */
+export interface Meanwhile {
+  everySteps: number;
+  look: (stage: Stage, model: Model, places: World) => Promise<unknown>;
+}
+
 /** An action refuses with one of these codes: those it declares, unless a story also presses a button the platform keeps from the caller. */
 export const refusedWith = (answer: Answer, codes: string[]) => {
   if (!answer.ok) expect(codes, answer.message).toContain(answer.code);
@@ -138,8 +144,8 @@ const named = (again: Again[] = []) =>
  */
 export const tellStories = (
   title: string,
-  { kinds, acts, seeds, length = LENGTH, trade, quality, blocking = false, ahead = null }:
-    { kinds?: Partial<Record<Kind, boolean>>; acts?: Acts; seeds?: number[]; length?: number; trade?: Trade; quality?: Quality; blocking?: boolean; ahead?: number | null } = {},
+  { kinds, acts, seeds, length = LENGTH, trade, quality, blocking = false, meanwhile, ahead = null }:
+    { kinds?: Partial<Record<Kind, boolean>>; acts?: Acts; seeds?: number[]; length?: number; trade?: Trade; quality?: Quality; blocking?: boolean; meanwhile?: Meanwhile; ahead?: number | null } = {},
 ) => describe(title, () => {
   const today = day();
   const places = world(today, trade !== undefined, false, false, quality !== undefined);
@@ -232,6 +238,7 @@ export const tellStories = (
       }
       vi.setSystemTime(Date.now() + 1000);
       if (ok && ['post', 'post count', 'reverse', 'post document', 'reverse document'].includes(step.do)) posted++;
+      if (meanwhile && i % meanwhile.everySteps === meanwhile.everySteps - 1) await meanwhile.look(stage, model, places);
     }
     // Orders take many of the steps.
     expect(posted).toBeGreaterThan(trade ? 10 : 20);
