@@ -48,7 +48,8 @@ the design says who is right, and where the design is silent, the question goes 
 | `calendar.ts` | days, weeks, months and years counted on, and the clock of a time zone |
 
 `examples.test.ts`, `examples-02.test.ts` and `examples-04.test.ts` hold the model to the worked examples of the stages,
-`rules.test.ts`, `rules-02.test.ts` and `rules-04.test.ts` to points of the rules that no example reaches. `bench.ts` and
+`rules.test.ts`, `rules-02.test.ts` and `rules-04.test.ts` to points of the rules that no example reaches. `examples-02-acceptance.test.ts` has
+the examples that came from the acceptance of sales and purchasing (EX-02-123 to 134). `bench.ts` and
 `making-bench.ts` are what the tests of a stage share. Of stage 4 the examples that name no part are here,
 and those of part 4B in `examples-04-orders.test.ts`, with `rules-04-orders.test.ts` about reserving and `rules-04-missing.test.ts` about what is
 missing. The examples of
