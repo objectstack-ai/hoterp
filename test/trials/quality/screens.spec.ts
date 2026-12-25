@@ -128,6 +128,7 @@ test('the label and the complaint of held goods', async ({ page }, info) => {
     await (user ? openAs(page, room.app, user, `erp_hold/record/${hold}`) : page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_hold/record/${hold}`));
     const [direct, more] = [page.getByRole('button', { name: button }), page.getByRole('button', { name: 'More actions', exact: true })];
     await expect(async () => {
+      await page.keyboard.press('Escape'); // a menu that was opened before the buttons were there hides them
       if (!(await direct.isVisible())) await more.click({ timeout: 2_000 });
       await direct.or(page.getByRole('menuitem', { name: button })).click({ timeout: 2_000 });
     }).toPass();

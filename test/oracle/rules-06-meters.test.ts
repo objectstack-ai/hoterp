@@ -614,6 +614,7 @@ describe('what must hold', () => {
     ['a job that lost its *due at*', (b) => (open(b).dueAt = null), /rule 161/],
     ['a cancelled job at another run', (b) => (b.jobs.find(({ status }) => status === 'cancelled')!.skippedAt = '101'), /rule 157: .* skipped at/],
     ['a corrected reading that left the unfinished job behind', (b) => Object.assign(byJob(b), { value: '121', run: '121' }), /rule 161/],
+    ['a corrected reading that moved another plan', (b) => (Object.assign(byJob(b), { value: '121', run: '121' }), (planOf(b, 'C').nextDueAt = '151')), /rules 154 and 161: .* moved C/],
   ])('finds between two looks %s', (_, spoil, says) => {
     const before = lived();
     const after = structuredClone(before);

@@ -1,23 +1,23 @@
 import { devices, expect, test, type Locator } from '@playwright/test';
 import { countroom } from '../counts/countroom';
-import { runStockroom } from '../movements/stockroom';
+import { runOrderroom } from '../orders/orderroom';
 import { chooseItem, linesIn, openForm } from './line-grid';
 import { openAs } from './sign-in';
 
 // A number typed into a line key by key, as a person types it. `fill` writes the whole number at once and does not show the fault of
 // objectstack-ai/objectstack#45072: `1.05` was stored as `15`.
-const NUMBERS = ['1.05', '0.05', '10.005'];
+const NUMBERS = ['1.05', '0.05', '10.005', '100.007'];
 
 const open = async () => {
-  const stockroom = await runStockroom();
-  return { ...stockroom, counts: countroom(stockroom) };
+  const orderroom = await runOrderroom();
+  return { ...orderroom, counts: countroom(orderroom) };
 };
 let room: Awaited<ReturnType<typeof open>>;
 
 test.beforeAll(async () => {
   test.setTimeout(180_000);
   room = await open();
-  await room.receive('MAIN', ['DESK', 'OIL', 'SCREW'].map((item) => ({ item, quantity: 50 })));
+  await room.receive('MAIN', ['DESK', 'OIL', 'SCREW', 'TOP'].map((item) => ({ item, quantity: 50 })));
 });
 test.afterAll(() => room?.close());
 
@@ -72,6 +72,46 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
       await form.getByRole('button', { name: 'Update' }).click();
       await expect(form).toBeHidden();
       expect(await entered(id)).toEqual(wanted);
+    });
+
+    // The table of an order has no field for a barcode, by which `linesIn` finds the lines of a movement.
+    const orderLinesIn = (scope: Locator) => scope.getByRole('row').filter({ has: scope.page().getByRole('spinbutton', { name: 'Quantity' }) });
+    const ordered = async (id: string) =>
+      (await room.rows('erp_sales_order_line', { sales_order: id }))
+        .sort((a, b) => a.line_number - b.line_number)
+        .map((line) => [String(Number(line.quantity)), String(Number(line.price))]);
+
+    test('the lines of a new order store the quantities and prices that were typed', async ({ page }) => {
+      await openAs(page, room.app, room.users.sales, 'erp_sales_order/new');
+      const known = new Set((await room.rows('erp_sales_order')).map(({ id }) => id));
+      await page.getByRole('main').getByRole('button', { name: 'Customer', exact: true }).click();
+      await page.getByRole('option', { name: 'North' }).click();
+      const lines = orderLinesIn(page.getByRole('main'));
+      for (const [row, [quantity, price]] of wanted.entries()) {
+        await page.getByRole('button', { name: 'Add line' }).click();
+        await chooseItem(lines.nth(row), 'Oil');
+        await type(lines.nth(row).getByRole('spinbutton', { name: 'Quantity' }), quantity!);
+        await type(lines.nth(row).getByRole('spinbutton', { name: 'Price' }), price!);
+      }
+      await page.getByRole('button', { name: 'Save' }).click();
+      await expect(page).toHaveURL(/erp_sales_order$/);
+      const { id } = (await room.rows('erp_sales_order')).find((order) => !known.has(order.id))!;
+      expect(await ordered(id)).toEqual(wanted);
+    });
+
+    test('the lines of an order under Edit store the quantities and prices that were typed', async ({ page }) => {
+      const { id } = await room.draftOrder('sales', { with: 'NORTH', lines: NUMBERS.map(() => ({ item: 'OIL', quantity: 3 })) });
+      await openAs(page, room.app, room.users.sales, `erp_sales_order/record/${id}`);
+      const form = await openForm(page, use);
+      const lines = orderLinesIn(form);
+      await expect(lines).toHaveCount(NUMBERS.length);
+      for (const [row, [quantity, price]] of wanted.entries()) {
+        await type(lines.nth(row).getByRole('spinbutton', { name: 'Quantity' }), quantity!);
+        await type(lines.nth(row).getByRole('spinbutton', { name: 'Price' }), price!);
+      }
+      await form.getByRole('button', { name: 'Update' }).click();
+      await expect(form).toBeHidden();
+      expect(await ordered(id)).toEqual(wanted);
     });
 
     test('a count stores the quantities that were typed', async ({ page }) => {
