@@ -75,3 +75,19 @@ On a phone
    seen: SO-000206 · 2 · Harbor View Hotels Ltd. | title SO-000206 · 2
    seen: SO-000206 · 3 · Harbor View Hotels Ltd. | title SO-000206 · 3
 Post of DL-000003, for PIER with a line of NORTH: false Line 1: SO-000117 is an order of NORTH, and DL-000003 is for PIER.
+
+The same on a receipt and a purchase order, and what the saved draft shows
+A receipt from Nordic Timber & Boards
+  number "PO-000041": 2 — PO-000041 · 2 ; PO-000041 · 1
+   seen: PO-000041 · 2
+   seen: PO-000041 · 1
+  part of the number "041": 2 — PO-000041 · 2 ; PO-000041 · 1
+  name "oak chair": 1 — PO-000041 · 1
+The saved draft DL-000004, line 2 of SO-000206 was chosen; its lines show: Line Item Quantity Order Line Actions 1 Oak chair with armrests, black 1 piece SO-000206 · 2 
+A purchase order for a line of SO-000206
+  number "SO-000206": 3 — SO-000206 · 1 ; SO-000206 · 2 ; SO-000206 · 3
+   seen: SO-000206 · 1
+   seen: SO-000206 · 2
+   seen: SO-000206 · 3
+  part of the number "206": 3 — SO-000206 · 1 ; SO-000206 · 2 ; SO-000206 · 3
+  name "oak chair": 2 — SO-000206 · 1 ; SO-000206 · 2
