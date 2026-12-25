@@ -5,13 +5,13 @@ import { allAtOnce, outcomes } from '../kit/concurrency';
 import { runAccountsOffice } from '../money/accounts-office';
 import { till, type Till } from '../money/till';
 
-// "Two people never give the same open amount away": *How it is posted* in docs/stages/03/design.md. Bills are posted by the probes until their own card has landed.
+// "Two people never give the same open amount away": *How it is posted* in docs/stages/03/design.md.
 describe('Open items that many people settle at the same moment, on PostgreSQL', () => {
   let office: Awaited<ReturnType<typeof runAccountsOffice>>;
   let desk: Till;
   let people: User[];
   beforeAll(async () => {
-    office = await runAccountsOffice('test/money/objectstack.config.ts');
+    office = await runAccountsOffice();
     desk = till(office);
     people = await office.app.users(40, 'erp_accounts');
   }, 300_000);
@@ -37,7 +37,7 @@ describe('Open items that many people settle at the same moment, on PostgreSQL',
       const bill = await desk.owes({ amount: 100 });
       const before = await desk.balance('NORTH');
       const { id } = await desk.draftPayment({ amount: 100, lines: [{ for: bill, amount: 100 }] });
-      const [paid, reversed] = await Promise.all([desk.postPayment(id), office.press('erp_sales_bill', 'probe_reverse_bill', bill, 'accountsManager')]);
+      const [paid, reversed] = await Promise.all([desk.postPayment(id), office.press('erp_sales_bill', 'erp_reverse_sales_bill', bill, 'accountsManager')]);
       expect(reversed, `round ${round}`).toMatchObject({ ok: true });
       // The payment is posted first and then open again, or it is refused. The bill is settled by its reversal alone either way.
       if (!paid.ok) expect(paid).toMatchObject({ code: 'PAYMENT_NOT_POSTED', message: expect.stringContaining('has been reversed') });
@@ -61,7 +61,7 @@ describe('Open items that many people settle at the same moment, on PostgreSQL',
         ...drafts.map(({ id }, i) => () => desk.postPayment(id, people[22 + i])),
         ...times(2).map((i) => () => desk.writeOff(some(i + 20, 2), 'bank_charge', people[28 + i])),
         ...(round < 12 ? [() => desk.reversePayment(payments[round].id)] : []),
-        ...(round < 12 && round % 2 ? [() => office.press('erp_sales_bill', 'probe_reverse_bill', bills[round], 'accountsManager')] : []),
+        ...(round < 12 && round % 2 ? [() => office.press('erp_sales_bill', 'erp_reverse_sales_bill', bills[round], 'accountsManager')] : []),
       ];
       const answers = await Promise.all(work.map((press) => press()));
       const other = answers.filter(({ ok, code }) => !ok && !REFUSED.includes(code!));
