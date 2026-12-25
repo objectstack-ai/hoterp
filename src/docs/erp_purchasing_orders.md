@@ -37,8 +37,8 @@ company, the one under **Setup › Company Settings › Language & Region**. You
 because its prices are in it. When you change the supplier of a draft that was saved with lines, the form shows their currency, but saving keeps the one of the order. An import does the
 same. HotERP does not convert between currencies.
 
-⚠️ In a new order, choose the supplier before you enter prices. Until you save, choosing another one also changes the currency, and the prices stay as you typed them. The order gets the
-currency that the form shows when you save, so look at it after choosing another supplier.
+⚠️ A new order gets the currency that the form shows when you save it. Choosing another supplier changes it, also when you have typed lines already, and the prices stay as you typed
+them. So look at the currency again after you have chosen another one.
 
 When neither has a currency, the order is not saved and HotERP says **Enter a currency. … has none …**. Choose the currency on the order. To be spared this the next time,
 enter it on the supplier.

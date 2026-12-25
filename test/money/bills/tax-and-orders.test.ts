@@ -56,6 +56,20 @@ describe('Tax and deposit from the order to the bill', () => {
       expect(await office.sums(await office.billed(order))).toEqual(sums);
     });
 
+    it('can go back to it, also before anything is billed, and to no other that is inactive', async () => {
+      const [old, older, now] = [await office.rate(19, 'VAT 19'), await office.rate(18, 'VAT 18'), await office.rate(16, 'VAT 16')];
+      const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 10, price: 180, tax: old }] });
+      for (const rate of [old, older]) expect(await retire(rate)).toMatchObject({ ok: true });
+      await acts.did('sales', 'reopen', order);
+      for (const slip of [office.idOf(now), null]) {
+        await changed(order, { tax_rate: slip });
+        expect(await change(order, { tax_rate: office.idOf(older) })).toMatchObject({ status: 409, message: 'VAT 18 is inactive. Choose another tax rate.' });
+        await changed(order, { tax_rate: office.idOf(old) });
+      }
+      await acts.did('sales', 'confirm', order);
+      expect(await shown(order)).toEqual([1800, 342, 2142]);
+    });
+
     it('nor has it any when it is settled outside', async () => {
       const old = await office.rate(19, 'VAT 19');
       const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 10, price: 180, tax: old }] });

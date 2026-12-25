@@ -35,8 +35,8 @@ because its prices are in it. When you change the customer of a draft that was s
 same. HotERP does not convert between currencies: a price in dollars is not found for an order in
 euros.
 
-⚠️ In a new order, choose the customer before you enter prices. Until you save, choosing another one also changes the currency, and the prices stay as you typed them. The order gets the
-currency that the form shows when you save, so look at it after choosing another customer.
+⚠️ A new order gets the currency that the form shows when you save it. Choosing another customer changes it, also when you have typed lines already, and the prices stay as you typed
+them. So look at the currency again after you have chosen another one.
 
 When neither has a currency, the order is not saved and HotERP says **Enter a currency. … has none …**. Choose the currency on the order. To be spared this the next time,
 enter it on the customer.

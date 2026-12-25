@@ -57,7 +57,8 @@ percentage:
    inactive, and says how many do.
 
 From then on nobody can choose the old rate. Orders that have it keep it, and are billed with it. To tax one of them with the new rate,
-reopen it, choose the rate on its lines and confirm it again. What is billed keeps its rate. A copy of such an order gets the rates of today.
+reopen it, choose the rate on its lines and confirm it again. What is billed keeps its rate. As long as the order is open again, a line can go back
+to the rate it was confirmed with, also when that is inactive by now. A copy of such an order gets the rates of today.
 
 ## Payment Terms
 
