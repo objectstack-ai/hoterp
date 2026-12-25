@@ -13,6 +13,7 @@ const plan = { field: 'plan', objectOverride: 'erp_inspection', required: true }
 const heldAs = (field: 'reason' | 'what_is_wrong' | 'pictures') => ({ field, objectOverride: 'erp_hold' });
 
 const OPEN = P`record.status == 'open'`;
+const IN_PROGRESS = P`record.status == 'in_progress'`;
 const UNFINISHED = P`record.status in ['open', 'in_progress']`;
 
 const START = `
@@ -47,6 +48,25 @@ export const StartInspection = defineAction({
   },
   refusals: refusals(...UNFINISHED_REFUSALS),
   body: inspectionButtonBody(START, STARTING),
+});
+
+/**
+ * Opens the form of the inspection on a page of its own, with its checks one below the other. It is what Edit does, but on a phone Edit is in a menu and this is what an
+ * inspector does all day. No other button is within reach there while something is not saved.
+ */
+export const FillInInspection = defineAction({
+  name: 'erp_fill_in_inspection',
+  label: 'Fill In',
+  objectName: 'erp_inspection',
+  icon: 'pencil-line',
+  type: 'url',
+  target: '/apps/erp_app/erp_inspection/record/${ctx.recordId}/edit',
+  variant: 'primary',
+  order: 1,
+  locations: ['record'],
+  requiredPermissions: ['erp_inspect_goods'],
+  visible: IN_PROGRESS,
+  description: 'What was measured and seen, check by check.',
 });
 
 const FINISH = `

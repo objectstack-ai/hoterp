@@ -37,6 +37,9 @@ describe('The story of Maple Lane Furniture', () => {
     })) for (const row of await room.rows(object)) room.know(row[code], row.id);
     // The one item that is no longer made was still made when the story begins.
     await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('CHR-FLD')}`, { active: true });
+    // And what is inspected now was not inspected yet: the demo company begins with it today (src/data/quality/plans.ts).
+    for (const { id, inspect_when_received, inspect_when_returned } of await room.rows('erp_item'))
+      if (inspect_when_received || inspect_when_returned) await room.call('qualityManager', 'PATCH', `/data/erp_item/${id}`, { inspect_when_received: null, inspect_when_returned: null });
   });
   afterAll(async () => {
     vi.useRealTimers();

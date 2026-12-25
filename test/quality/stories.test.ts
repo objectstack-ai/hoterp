@@ -4,7 +4,8 @@ import { returnActs } from '../orders/returns/story-acts';
 import { orderActs, trade } from '../orders/storyteller';
 import { inspectionActs, quality } from './story-acts';
 
-// Holds made by hand, decisions, blocked batches and the reversal of what waits or is held are told by the cards that build them.
+// Holds made by hand, decisions, blocked batches and the reversal of what waits or is held are told by the cards that build them. Other seeds than these may stop at *Order* on
+// what runs low (seed 3003 does): that it does not count what is held is rule 218, which comes with blocked batches.
 const INSPECTIONS = { holds: false, decisions: false, 'blocked batches': false };
 
 // The seeds were chosen for how much is inspected in them, with goods that customers sent back, splits and other plans.

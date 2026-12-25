@@ -53,6 +53,7 @@ const machines = defineSeed(Equipment, {
     { code: 'LIFT-1', name: 'Forklift', equipment_group: 'Vehicles', place: 'Loading Dock', responsible: 'Marcus Reyes', maker: 'Tarrow', model: 'E16', serial_number: 'T16-55102', bought_on: ago(1830) },
     { code: 'VAN-1', name: 'Delivery Van', equipment_group: 'Vehicles', place: 'Yard', responsible: 'Marcus Reyes', maker: 'Tarrow', model: 'Cargo L2', serial_number: 'TCL2-90417', bought_on: ago(700), warranty_until: ahead(30) },
     { code: 'METER-1', name: 'Wood Moisture Meter', equipment_group: 'Measuring Devices', place: 'Goods In', responsible: 'Marcus Reyes', maker: 'Hygran', model: 'HM 8', serial_number: 'HM8-4406' },
+    { code: 'CAL-1', name: 'Digital Caliper', equipment_group: 'Measuring Devices', place: 'Goods In', responsible: 'Marcus Reyes', maker: 'Hygran', model: 'DC 150', serial_number: 'DC150-1172' },
   ],
 });
 
@@ -98,6 +99,7 @@ const PLANS: DemoPlan[] = [
   { machine: 'VAN-1', name: 'Tyres, Oil and Lights of the Van', every: [1, 'months'], first: ahead(8), days_before: 3, steps: ['Tyre pressure', 'Oil level', 'Lights and indicators', 'First-aid kit'] },
   { machine: 'VAN-1', name: 'Official Test of the Van', every: [2, 'years'], first: ahead(48), counted_from: 'fixed_dates', days_before: 30, certificate_required: true },
   { machine: 'METER-1', name: 'Calibration of the Moisture Meter', every: [1, 'years'], first: ahead(19), counted_from: 'fixed_dates', days_before: 28, certificate_required: true, instructions: 'Send it to the maker. It is away for about a week.' },
+  { machine: 'CAL-1', name: 'Calibration of the Caliper', every: [1, 'years'], first: ahead(210), counted_from: 'fixed_dates', days_before: 28, certificate_required: true, instructions: 'Send it to the maker. Until it is back, thickness is measured with nothing else.' },
   { machine: 'PRESS-1', name: 'Re-Cover the Press Plates', every: [5, 'years'], first: ahead(400), days_before: 60, active: false, instructions: 'Rests until it is decided whether the press is replaced.' },
 ];
 const lines = <T>(of: (plan: DemoPlan) => T[]) => PLANS.flatMap((plan) => of(plan).map((line, position) => ({ maintenance_plan: plan.name, position, ...line })));
