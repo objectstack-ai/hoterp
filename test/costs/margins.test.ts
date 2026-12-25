@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { day } from '../fixtures/stock-company';
+import * as reports from '../../src/reports/margins.report';
+import { day, type Role } from '../fixtures/stock-company';
 import { billingCustomers } from './as-billed';
 import { openCosting, type Costingroom } from './costing-room';
 
@@ -123,5 +124,36 @@ describe('What a bill to a customer earns', () => {
     const bill = await bills.billed(-7, [{ movement_line, quantity: 3, price: 10 }]);
     await run();
     expect(await margins()).toEqual([[bill.number, day(-7), 3, 30, 21, 9]]);
+  });
+
+  it('the reports add up a period by customer, item and month, and count the lines they leave out', async () => {
+    const ask = (report: (typeof reports)[keyof typeof reports], from: string, to: string, by: Role = 'accountsManager') =>
+      room.call(by, 'POST', '/analytics/dataset/query', {
+        datasetName: report.dataset, selection: { dimensions: report.rows, measures: report.values, timeDimensions: [{ dimension: report.dateRange!.dimension, dateRange: [from, to] }] },
+      });
+    const rowsOf = async (...asked: Parameters<typeof ask>) => {
+      const answer = await ask(...asked);
+      expect(answer.ok, answer.message).toBe(true);
+      const { rows: names = [] } = asked[0];
+      return (answer.data.rows as Record<string, any>[]).map(({ amount, cost, margin, left_out, ...rest }) => [...names.map((name) => rest[name] ?? null), Number(amount ?? 0), Number(cost ?? 0), Number(margin ?? 0), Number(left_out)]);
+    };
+    await receive(-70, 10, 115);
+    await room.receive('MAIN', [{ item: 'SCREW', quantity: 5 }], { date: day(-70) });
+    const [desks, screws, hours] = [await sold(10), await sold(2, 9, 'SCREW'), await sold(3.5, 40, 'ASSEMBLY')];
+    await delivered(desks, -65, 10);
+    await delivered(screws, -65, 2);
+    const bill = await bills.billed(-65, [{ order_line: desks, quantity: 10, price: 180 }, { order_line: screws, item: 'SCREW', quantity: 2, price: 9 }]);
+    await run();
+    await bills.billReversed(bill, -2);
+    await bills.billed(-2, [{ order_line: hours, item: 'ASSEMBLY', quantity: 3.5, price: 40 }, { price: 12 }]);
+    await run();
+    const [{ name: north }] = await room.rows('erp_customer', { code: 'NORTH' });
+    expect(await rowsOf(reports.MarginsByCustomer, day(-70), day(-60))).toEqual([[north, 1800, 1150, 650, 1]]);
+    expect(await rowsOf(reports.MarginsByCustomer, day(-70), day(0))).toEqual([[north, 152, 0, 152, 2]]);
+    expect((await rowsOf(reports.MarginsByItem, day(-3), day(0))).map(([, ...rest]) => rest).sort()).toEqual([[null, 12, 0, 12, 0], ['ASSEMBLY', 140, 0, 140, 0], ['DESK', -1800, -1150, -650, 0], ['SCREW', 0, 0, 0, 1]]);
+    const months = await rowsOf(reports.MarginsByMonth, day(-70), day(0));
+    expect(months.filter(([, ...figures]) => figures.some(Boolean)).sort()).toEqual([[day(-65).slice(0, 7), 1800, 1150, 650, 1], [day(-2).slice(0, 7), -1648, -1150, -498, 1]]);
+    // Only who sees margins may ask.
+    for (const role of ['accounts', 'manager', 'sales'] as const) expect((await ask(reports.MarginsByCustomer, day(-70), day(0), role)).ok, role).toBe(false);
   });
 });

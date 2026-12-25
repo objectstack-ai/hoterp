@@ -18,6 +18,15 @@ export const ItemCostViews = defineView({
   },
 });
 
+/** On the page of an item cost: which goods a cost is missing of. */
+export const GoodsWithoutCostViews = defineView({
+  list: {
+    label: 'Goods Without a Cost', type: 'grid', data: { provider: 'object', object: 'erp_goods_without_cost' }, sort: [{ field: 'ledger_date', order: 'desc' }],
+    columns: [{ field: 'ledger_date' }, { field: 'item', link: true }, { field: 'source_document_number' }, { field: 'source_line_number' }, { field: 'quantity' }, { field: 'reason' }, { field: 'item_code' }],
+    emptyState: { title: 'Nothing is missing', message: 'Goods that came in and have no cost yet are listed here.' },
+  },
+});
+
 export const ValueLedgerViews = defineView({
   list: {
     label: 'All Value Rows', type: 'grid', data: { provider: 'object', object: 'erp_value_ledger' }, sort: [{ field: 'posted_at', order: 'desc' }],
@@ -69,7 +78,7 @@ export const CostEntryLineViews = defineView({
   listViews: {
     // Rule 76: what Accounts decide about, such as asking the freight company or posting it as an expense.
     goods_gone: {
-      label: 'Added to Goods That Are Gone', type: 'grid', data: entryLines, sort: [{ field: 'cost_entry', order: 'desc' }], filter: [{ field: 'goods_gone', operator: 'equals', value: true }],
+      label: 'Added to Goods That Are Gone', type: 'grid', data: entryLines, sort: [{ field: 'created_at', order: 'desc' }], filter: [{ field: 'goods_gone', operator: 'equals', value: true }],
       columns: [{ field: 'cost_entry', link: true }, { field: 'item' }, { field: 'share' }, { field: 'receipt_line' }, { field: 'movement_line' }, { field: 'item_code' }],
       emptyState: { title: 'Nothing is gone', message: 'Goods to which a cost was added, and that were all sent back or reversed later, are listed here.' },
     },

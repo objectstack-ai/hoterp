@@ -1,6 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
 import { billPosted, billReversed } from '../logic/costs/bills.js';
+import { billOrCreditReversed, creditPosted } from '../logic/costs/credited-short.js';
 import { creditChecked, reversalChecked } from '../logic/costs/entries-of-bills.js';
 import { costEntryLineSaved, costEntrySaved } from '../logic/costs/entry-drafts.js';
 import { movementPosted, orderConfirmed, orderLineDeleted, receiptPosted } from '../logic/costs/posting.js';
@@ -33,7 +34,16 @@ export const ValueReversedBill = defineHook({
   ...follows, events: ['afterInsert'], name: 'erp_bill_reversal_valued', label: 'A reversed bill is no longer what goods cost', object: 'erp_purchase_bill',
   condition: P`has(record.reverses) && record.reverses != null`, handler: billReversed,
 });
-/** Before the two above: what is refused is not valued first. */
+/** Hooks of their own: one may have 32 KB, and the two above have as much. */
+export const MarkCreditedShort = defineHook({
+  ...follows, name: 'erp_credited_short', label: 'A line whose goods were all credited says what is left of its cost', object: 'erp_purchase_bill',
+  condition: { dialect: 'cel', source: `record.kind == 'credit' && ${JUST_POSTED}` }, handler: creditPosted,
+});
+export const MarkCreditedShortAfterReversal = defineHook({
+  ...follows, events: ['afterInsert'], name: 'erp_credited_short_after_reversal', label: 'A reversal changes what is left of the cost of a line', object: 'erp_purchase_bill',
+  condition: P`has(record.reverses) && record.reverses != null`, handler: billOrCreditReversed,
+});
+/** Before the ones above: what is refused is not valued first. */
 export const KeepCreditFromAddedCost = defineHook({
   ...follows, name: 'erp_credit_and_added_cost', label: 'What was added to goods is not credited', object: 'erp_purchase_bill', priority: 50,
   condition: { dialect: 'cel', source: `record.kind == 'credit' && ${JUST_POSTED}` }, handler: creditChecked, refusals: refusals('BILL_NOT_POSTED'),

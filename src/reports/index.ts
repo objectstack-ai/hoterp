@@ -8,3 +8,4 @@ export { PartsBroughtBackByMachine, PartsTakenByMachine } from './parts-by-machi
 export { PartsBroughtBackByJob, PartsTakenByJob } from './parts-by-job.report.js';
 export { StandstillsByMonth } from './standstills-by-month.report.js';
 export { HoldReasons, SupplierQuality } from './quality.report.js';
+export { MarginsByCustomer, MarginsByItem, MarginsByMonth } from './margins.report.js';

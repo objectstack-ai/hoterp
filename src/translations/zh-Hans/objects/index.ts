@@ -26,6 +26,7 @@ export { erp_inspection_check } from './inspection-check.js';
 export { erp_inspection_plan } from './inspection-plan.js';
 export { erp_inspection_plan_check } from './inspection-plan-check.js';
 export { erp_item } from './item.js';
+export { erp_goods_without_cost } from './goods-without-cost.js';
 export { erp_item_cost } from './item-cost.js';
 export { erp_item_group } from './item-group.js';
 export { erp_item_unit } from './item-unit.js';

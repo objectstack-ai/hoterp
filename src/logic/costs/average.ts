@@ -38,7 +38,7 @@ const every = async <O extends 'erp_stock_ledger' | 'erp_value_ledger'>(ctx: Ctx
 export const valueItem: ValueItem = async (ctx, { item, from, organization_id }) => {
   const force = (await inForce(ctx, organization_id))!; // the job looks before
   const coins = (amount: unknown) => inCoins(amount, force.currency);
-  const cost = (await ctx.api.object('erp_item_cost').findOne({ where: { item }, fields: ['id', 'unit', 'missing_since'] }))!;
+  const cost = (await ctx.api.object('erp_item_cost').findOne({ where: { item }, fields: ['id', 'unit', 'missing_since', 'organization_id'] }))!;
 
   const ledger = new Map<string, LedgerRow>();
   const read = (rows: LedgerRow[]) => rows.filter(({ id }) => !ledger.has(id)).map((row) => (ledger.set(row.id, row), row));
@@ -97,11 +97,29 @@ export const valueItem: ValueItem = async (ctx, { item, from, organization_id })
   // Nothing new changes what is missing on a day before those that were worked out.
   const still = cost.missing_since && first !== null && dayText(cost.missing_since) < first ? dayText(cost.missing_since) : null;
   const missing_since = still ?? valued.missing_since;
+  await listMissing(ctx, cost, item, first, valued.missing.map(({ row, quantity }) => ({ row: ledger.get(row)!, quantity: fromCounted(quantity) })));
   const { closing } = valued;
   return {
     quantity: fromCounted(closing.quantity), unit: rows.at(-1)?.unit ?? cost.unit, value: fromCoins(closing.amount, force.currency),
     last_value: valued.last_known && fromCoins(valued.last_known.amount, force.currency), last_quantity: valued.last_known && fromCounted(valued.last_known.quantity), cost_missing: missing_since !== null, missing_since,
   };
+};
+
+type Listed = AppRecordWrite<'erp_goods_without_cost'>;
+/** Brings the rows of `erp_goods_without_cost` of the days that were worked out to what is missing on them now. */
+const listMissing = async (ctx: Ctx, { id: item_cost, organization_id }: AppRecord<'erp_item_cost'>, item: string, first: string | null, missing: { row: LedgerRow; quantity: number }[]) => {
+  const Goods = ctx.api.object('erp_goods_without_cost');
+  const listed = new Map((await rowsBy(ctx, 'erp_goods_without_cost', 'item_cost', [item_cost], ['stock_ledger', 'quantity'], first === null ? {} : { ledger_date: { $gte: first } })).map((row) => [row.stock_ledger, row]));
+  const added: Listed[] = [];
+  for (const { row, quantity } of missing) {
+    const there = listed.get(row.id);
+    listed.delete(row.id);
+    const { ledger_date, unit, source_object, source_record, source_line_number, source_document_number } = row;
+    if (!there) added.push({ item_cost, item, stock_ledger: row.id, ledger_date: dayText(ledger_date), quantity, unit, source_object, source_record, source_line_number, source_document_number, reason: row.reason as Listed['reason'], ...(organization_id && { organization_id }) });
+    else if (Number(there.quantity) !== quantity) await Goods.update({ quantity }, { multi: true, where: { id: there.id, item } });
+  }
+  for (const some of inParts([...listed.values()], 200)) await Goods.delete({ multi: true, where: { id: { $in: some.map(({ id }) => id) }, item } });
+  for (const some of inParts(added, 100)) await Goods.insert(some);
 };
 
 /** Those of these rows that are not read yet. */

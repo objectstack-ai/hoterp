@@ -190,4 +190,30 @@ describe('What an item costs on average', () => {
     await run();
     expect([await room.worth(out.id, day(-10)), await room.worth(out.id, day(-9))]).toEqual([-50, -65]);
   });
+
+  it('rule 78: an item opens on the goods that nobody knows a cost of, and only while that is so', async () => {
+    const missing = async () => (await room.rows('erp_goods_without_cost')).map((row) => [row.source_document_number, row.ledger_date.slice(0, 10), Number(row.quantity), row.reason, row.source_line_number]).sort();
+    const known = await receive(day(-9), 2, 3.335);
+    const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 10, price: null }] });
+    const receipt = await room.received({ with: 'MILL', date: day(-8), lines: [{ for: order.lines[0], quantity: 10 }] });
+    const opening = await receive(day(-7), 1, null);
+    const [first] = await room.rows('erp_stock_movement', { id: opening.id });
+    await run();
+    expect(await missing()).toEqual([[receipt.number, day(-8), 10, 'purchase', 1], [first.movement_number, day(-7), 1, first.reason, 1]]);
+    const back = await room.cameBack('purchase', receipt, { ...room.some(receipt, 3, false), date: day(-5) });
+    await run();
+    // EX-03-121: 7 of them stay.
+    expect(await missing()).toEqual([[receipt.number, day(-8), 7, 'purchase', 1], [first.movement_number, day(-7), 1, first.reason, 1]]);
+    const [row] = await room.rows('erp_goods_without_cost', { source_record: receipt.id });
+    expect(row).toMatchObject({ source_object: 'erp_purchase_receipt', item_cost: (await room.itemCosts()).get('DESK')!.id });
+    const [{ id: movement_line }] = await room.rows('erp_stock_movement_line', { stock_movement: opening.id });
+    expect(await room.postEntry(await room.entered({ kind: 'set_cost', entry_date: day(-7) }, [{ movement_line, unit_cost: 4 }]), 'manager')).toMatchObject({ ok: true });
+    await run();
+    expect(await missing()).toEqual([[receipt.number, day(-8), 7, 'purchase', 1]]);
+    expect((await desk())[2]).toBe(true);
+    await room.confirmedAgain(order, order.lines[0], { price: 5 });
+    await run();
+    expect([await missing(), (await desk())[2]]).toEqual([[], false]);
+    expect([known.id, back.id].every(Boolean)).toBe(true);
+  });
 });

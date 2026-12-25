@@ -16,6 +16,7 @@ export const ItemCost = ObjectSchema.create({
   ...WRITTEN_BY_POSTING,
   nameField: 'name',
   highlightFields: ['item', 'average', 'value', 'quantity', 'cost_missing', 'valued_through'],
+  relatedLists: [{ list: 'erp_goods_without_cost', columns: ['ledger_date', 'source_document_number', 'source_line_number', 'quantity', 'reason'] }],
   fields: {
     name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.item.code + ' · ' + record.item.name` },
     item: itemOf(),

@@ -110,6 +110,22 @@ describe('What a supplier bills', () => {
     expect(await Promise.all(receipts.map(({ id }) => room.worth(id, day(0))))).toEqual([1.06, 1.07, 1.06]);
   });
 
+  it('rule 74: all goods credited and not all of the cost is credited short, until a credit of the price takes the rest', async () => {
+    const order = await bought(10, 100);
+    const receipt = await received(order, -9, 10);
+    const bill = await bills.billed(-8, [{ order_line: order.line, item: room.idOf('DESK'), quantity: 10, price: 100 }]);
+    const short = async () => (await room.rows('erp_purchase_bill_line', { id: bill.lines[0] }))[0].credited_short ?? null;
+    await room.cameBack('purchase', receipt, { ...room.some(receipt, 10, false), date: day(-7) });
+    await bills.credited(-7, [{ credited_line: bill.lines[0], quantity: 4, price: 100 }]);
+    expect(await short()).toBeNull();
+    const credit = await bills.credited(-6, [{ credited_line: bill.lines[0], quantity: 6, price: 90 }]);
+    expect(await short()).toBe(60);
+    await bills.credited(-5, [{ credited_line: bill.lines[0], price: 60, price_only: true }]);
+    expect(await short()).toBeNull();
+    await bills.billReversed(credit, -4);
+    expect(await short()).toBeNull();
+  });
+
   it('EX-03-160: a line of a bill is added a second time only from the day on which the first entry was reversed', async () => {
     const movement = await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 100 }], { reason: 'purchase', supplier: room.idOf('MILL'), date: day(-9) });
     const [{ id: movement_line }] = await room.rows('erp_stock_movement_line', { stock_movement: movement.id });
