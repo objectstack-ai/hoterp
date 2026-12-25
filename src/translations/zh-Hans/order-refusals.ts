@@ -150,6 +150,9 @@ export const ORDER_REFUSALS = {
   NOTHING_TO_RETURN: {
     message: '{{document}} 的货物已经全部退回。',
     reasons: {
+      waiting: { message: '{{document}} 剩余的货物都在待检（{{inspections}}，请联系 {{ask}}）。检验以后，合格的可以退货，不合格的从扣留单退回。' },
+      held: { message: '{{document}} 剩余的货物都已扣留（{{holds}}，请联系 {{ask}}）。请在扣留单上点“退回供应商”。' },
+      waiting_and_held: { message: '{{document}} 剩余的货物都在待检（{{inspections}}）或已扣留（{{holds}}）。请联系 {{ask}}。不合格的货物请在扣留单上点“退回供应商”。' },
       services: { message: '{{document}} 只有服务，服务不能退回。' },
       not_posted: { message: '只有已过账的收货单或发货单才能退货，{{document}} 不是。' },
     },

@@ -63,6 +63,15 @@ a stock clerk a line of it.
 Do only five of eight fit in? Lower the quantity on the line and post. The other three stay held, and **Return to Supplier** makes a draft for them when you
 press it again.
 
+**Good goods and held goods go back separately.** **Return** on the receipt offers only what is good or was never inspected. What waits for inspection or is
+held of that receipt goes back from the held goods alone. Of 100 panels with 8 held, **Return** offers 92.
+
+**More is held than the receipt has left.** This happens when a scrapping was reversed after everything else had gone back. **Return to Supplier** then offers
+what is left of the receipt line. If nothing is left, HotERP names the returns of that line. You have these ways on:
+
+- Other goods went back than the return says: a stock manager reverses that return, and you enter what really went.
+- The goods stay with you: press **Use as Is** and say why, or **Scrap**.
+
 The line on the draft belongs to the held goods. So its item and batch stay, its quantity can only be lowered, and the document keeps its type, its reason
 and its warehouse. The date, the note and lines for other goods can be changed as usual.
 
@@ -80,6 +89,7 @@ and its warehouse. The date, the note and lines for other goods can be changed a
 |---|---|
 | **Only … are left on …** | Somebody else has decided meanwhile, or the quantity is too high. Enter less. |
 | **… of them are on these drafts already** | Drafts of a return have these goods. Post or delete the drafts that are named, or enter less. |
+| **Nothing on … can go back** or **Only … on … can go back** | The receipt line has less left than is held. See [Returning Goods to the Supplier](#returning-goods-to-the-supplier). |
 | **Nothing is left on …** | Everything is decided. The tab **Decisions** says how. |
 | **… is cancelled, because the document its goods came with was reversed** | There is nothing to decide any more. Delete a draft that still names these goods. |
 | **… was made by hand. Choose the plan …** | Goods that somebody put aside have no plan yet. Choose one under **Inspect Again**. |
