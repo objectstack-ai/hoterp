@@ -80,6 +80,7 @@ return ctx.api.transaction(async () => {
     if (!isActive(suppliers.get(supplier))) { leave('no_supplier'); continue; }
     bySupplier.set(supplier, [...(bySupplier.get(supplier) ?? []), {
       item: item.id, warehouse: line.warehouse || null, base_unit: item.base_unit, purchase_request_line: line.id, sales_order_line: line.sales_order_line || null,
+      work_order_material: line.work_order_material || null,
       ...inUnitOfLine(line, item, quantity),
     }]);
   }

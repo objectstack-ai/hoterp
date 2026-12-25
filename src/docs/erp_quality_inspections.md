@@ -31,7 +31,7 @@ everything else that works out what is free leave them out by themselves.
 4. Press **Finish**. Enter how much is **Rejected**, and leave `0` when everything is OK. When something is rejected, choose a **Reason**, and
    say **What Is Wrong** if the notes do not say it already.
 
-What is not rejected can be used at once. If the goods were bought for a customer's order, they are reserved for it. What is rejected is **held** until a
+What is not rejected can be used at once. If the goods were bought for a customer's order or for a work order, they are reserved for it. What is rejected is **held** until a
 quality manager has decided about it: see [Held Goods](./erp_quality_held_goods.md).
 
 ⚠ **Finish cannot be undone.** If you accepted too much, hold the goods from their row in **On Hand**. If you rejected too much, a quality manager
@@ -69,7 +69,7 @@ writes why. It is kept in the inspection's note. An inspection that was in progr
 For goods that have been lying for long, or for a last look before a delivery, open their row in **On Hand** and press **Inspect Goods**.
 Enter how much and choose a plan. The goods wait from then on, like those of a receipt.
 
-What is reserved for customers stays reserved. When there is no longer enough for it, the message says so, and the item is listed under
+What is reserved for customers and work orders stays reserved. When there is no longer enough for it, the message says so, and the item is listed under
 [Reserved Beyond Stock](./erp_orders_reserving.md).
 
 ## What a Message Means

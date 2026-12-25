@@ -26,21 +26,19 @@ describe('The orders of the demo company', () => {
     }
   });
 
-  it('are left as they are when they are reopened and confirmed once more', async () => {
+  it.each(SIDES)('are left as they are when they are reopened and confirmed once more: %s', async (side) => {
     const changing = ['updated_at', 'updated_by', 'revision'];
-    const stored = async (side: (typeof SIDES)[number], id: string) => {
+    const stored = async (id: string) => {
       const rows = [await room.head(side, { id }), ...(await room.rows(`erp_${side}_order_line`, { [`${side}_order`]: id })).sort((a, b) => a.line_number - b.line_number)];
       return rows.map((row) => Object.fromEntries(Object.entries(row).filter(([field]) => !changing.includes(field))));
     };
-    for (const side of SIDES) {
-      const confirmed = await room.rows(`erp_${side}_order`, { status: 'confirmed' });
-      expect(confirmed.length).toBeGreaterThan(1);
-      for (const { id, order_number } of confirmed) {
-        const before = await stored(side, id);
-        await room.did(side, 'reopen', { id });
-        await room.did(side, 'confirm', { id });
-        expect(await stored(side, id), order_number).toEqual(before);
-      }
+    const confirmed = await room.rows(`erp_${side}_order`, { status: 'confirmed' });
+    expect(confirmed.length).toBeGreaterThan(1);
+    for (const { id, order_number } of confirmed) {
+      const before = await stored(id);
+      await room.did(side, 'reopen', { id });
+      await room.did(side, 'confirm', { id });
+      expect(await stored(id), order_number).toEqual(before);
     }
   }, 120_000); // every confirmed order one by one: 20 seconds with nothing beside it, over 30 with other files
 

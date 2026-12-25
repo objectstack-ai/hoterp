@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { day } from '../fixtures/stock-company';
 import { openHeldRoom, type Decision, type HeldRoom } from './held-room';
+import { workThatNeeds } from './work-for';
 
 // Rules 214 and 216 of docs/stages/06-quality/design.md.
 describe('Reversing what brought or took held goods', () => {
@@ -135,6 +136,24 @@ describe('Reversing what brought or took held goods', () => {
     expect(await now()).toMatchObject({ on_hand: 6, held: 2, usable: 4, reserved: 4 });
     expect(await room.decide(hold, 'good')).toMatchObject({ ok: true });
     expect(await now()).toMatchObject({ on_hand: 6, held: 0, usable: 6, reserved: 6 });
+  });
+
+  it('the same for what was bought for a work order, and reversing the receipt gives it all back', async () => {
+    const work = await workThatNeeds(room, 'PANEL');
+    const order = await room.confirmed('purchase', { with: 'BOARDMILL', lines: [{ item: 'PANEL', quantity: 6, work_order_material: work.material }] });
+    const receipt = await room.received({ with: 'BOARDMILL', lines: [{ for: order.lines[0], quantity: 6 }] });
+    const { hold } = await room.finishedOf(receipt.lines[0], 2);
+    const now = async () => ({ ...(await room.at('PANEL')), reserved: await work.reserved() });
+    expect(await now()).toMatchObject({ on_hand: 6, held: 2, usable: 4, reserved: 4 });
+    const back = await room.decide(hold, 'back');
+    expect(await room.postGoods('purchase', back.data)).toMatchObject({ ok: true });
+    expect(await now()).toMatchObject({ on_hand: 4, held: 0, usable: 4, reserved: 4 });
+    await room.reversed('purchase', back.data);
+    expect(await now()).toMatchObject({ on_hand: 6, held: 2, usable: 4, reserved: 4 });
+    expect(await room.decide(hold, 'use', 1, { note: 'Good enough' })).toMatchObject({ ok: true });
+    expect(await now()).toMatchObject({ on_hand: 6, held: 1, usable: 5, reserved: 5 });
+    await room.reversed('purchase', receipt);
+    expect(await now()).toMatchObject({ on_hand: 0, held: 0, usable: 0, reserved: 0 });
   });
 
   it('scrapped, and found to be good (EX-06-159)', async () => {

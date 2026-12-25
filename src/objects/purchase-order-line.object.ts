@@ -1,6 +1,7 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { pricedLineValidations, orderLineGroups, orderQuantities, orderedItem, partyOfLine, priceOfLine } from './order-lines.js';
+import { forMaterial, namesOneOfThem } from './making.js';
+import { pricedLineValidations, orderLineGroups, orderLinesToPick, orderQuantities, orderedItem, partyOfLine, priceOfLine } from './order-lines.js';
 
 export const PurchaseOrderLine = ObjectSchema.create({
   name: 'erp_purchase_order_line',
@@ -11,8 +12,10 @@ export const PurchaseOrderLine = ObjectSchema.create({
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'name',
-  highlightFields: ['item', 'open_quantity', 'expected_on', 'supplier', 'warehouse', 'sales_order_line'],
-  fieldGroups: orderLineGroups('purchase_order', 'supplier', ['supplier_code', 'expected_on', 'purchase_request_line', 'sales_order_line']),
+  // A picker shows the first two of a line.
+  highlightFields: ['supplier', 'item', 'open_quantity', 'expected_on', 'warehouse', 'sales_order_line'],
+  searchableFields: ['search_text'],
+  fieldGroups: orderLineGroups('purchase_order', 'supplier', ['supplier_code', 'expected_on', 'purchase_request_line', 'sales_order_line', 'work_order_material']),
   fields: {
     // A receipt picks its lines by this.
     name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.purchase_order.order_number + ' · ' + string(record.line_number)` },
@@ -53,16 +56,19 @@ export const PurchaseOrderLine = ObjectSchema.create({
       label: 'For Sales Order Line',
       reference: 'erp_sales_order_line',
       deleteBehavior: 'set_null',
-      descriptionField: 'description',
+      lookupFilters: [...orderLinesToPick, { field: 'item', operator: 'eq', value: { $record: 'item' } }],
       inlineHelpText: 'The order this is bought for. What comes in is reserved for it.',
     },
+    // Rule 128: the same for a material of a work order.
+    work_order_material: forMaterial('The material this is bought for. What comes in is reserved for it.'),
     ...orderQuantities('Received'),
   },
-  validations: pricedLineValidations,
+  validations: [...pricedLineValidations, namesOneOfThem('Line {{ record.line_number }}: it is bought')],
   indexes: [
     { fields: ['purchase_order', 'line_number'] },
     { fields: ['item', 'warehouse'] }, // what is on order of an item
     { fields: ['sales_order_line'] },
+    { fields: ['work_order_material'] },
     { fields: ['purchase_request_line'] },
     { fields: ['open_quantity', 'expected_on'] }, // To Receive
   ],
