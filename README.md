@@ -14,8 +14,8 @@ You host it yourself, on PostgreSQL. The whole application is readable definitio
 
 [What works today](#what-works-today) · [Try it](#try-it) · [Install it](#install-it-for-your-company) · [Roadmap](docs/ROADMAP.md) · [Contribute](#contribute)
 
-> **No version is released yet.** Stock is finished and accepted. A preview comes first, on a preview of the platform, because on the
-> platform's current version a number such as 1.05 that is typed into a table of lines can be stored as 15. Until the first full version
+> **No version is released yet.** Stock is finished and accepted. The first version waits for the platform's next official version, because on the
+> current one a number such as 1.05 that is typed into a table of lines can be stored as 15. Until the first version
 > HotERP is for trying, not for running your business on it. Purchasing and sales, production and maintenance can be tried too,
 > but are not accepted yet.
 
@@ -102,8 +102,12 @@ HotERP looks for what runs low at every full hour. The development server does s
 
 ## Install it for your company
 
-⚠️ Until the first full version HotERP is for evaluation, and so is a preview: `main` holds what is being built, and nobody promises that
-your data survives an update from one commit or preview to the next.
+⚠️ Until the first version HotERP is for evaluation: `main` holds what is being built, and nobody promises that your data survives an update
+from one commit to the next.
+
+⚠️ **Do not install it today: these commands stop at `docker compose up`.** At the moment `main` runs on a development version of the platform, of
+which there is no Docker image. Installing with Docker comes back with the platform's next official version. Until then HotERP is started from
+its source, as under [Try it](https://hoterp.ai/docs/try). With `OS_DATABASE_URL=postgres://… pnpm dev` it keeps its data in your PostgreSQL.
 
 You need Docker. Get HotERP, create the secrets, then start it with its own PostgreSQL.
 
@@ -154,7 +158,7 @@ claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the
 
 | Stage | State |
 |---|---|
-| Stock | finished, comes in a preview first |
+| Stock | finished, comes with the first version |
 | Purchasing and sales | built, being accepted, can be tried |
 | Receivables and payables, costs and margin | designed |
 | Production | main part built, can be tried |

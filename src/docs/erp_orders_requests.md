@@ -56,11 +56,9 @@ Pressed twice, neither of them asks for the same goods twice.
 
 This is for Purchasing. **To Order** lists every line with something open, what is needed first on top.
 
-1. Tick the lines and press **Order**. Leave **Supplier** empty to order each item from its preferred supplier, or choose one for all of them.
+1. Tick the lines, on a phone after pressing **Select** in the menu with the three dots at the top, and press **Order**. Leave **Supplier** empty to order each item from its preferred supplier, or choose one for all of them.
 2. Press **Next**, then **Run**. There is a draft for each supplier, with the lines of all the requests that it is for.
 3. Look through the drafts under **Purchase Orders**, then **Confirm** them. From then on the requests show what is ordered.
-
-On a phone, order the lines one by one from the menu of each.
 
 What is left out is listed with the reason:
 

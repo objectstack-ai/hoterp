@@ -26,7 +26,7 @@ export const Item = ObjectSchema.create({
     { list: 'erp_supplier_item', label: 'Suppliers', columns: ['supplier', 'supplier_code', 'unit', 'price', 'currency'] },
     { list: 'erp_bill_of_materials', columns: ['name', 'version', 'status', 'makes'] },
     { list: 'erp_bill_of_materials_line', label: 'Used In', columns: ['bill', 'quantity', 'how_taken'] },
-    { list: 'erp_work_order', columns: ['order_number', 'status', 'quantity', 'open_quantity', 'due_on'] },
+    { list: 'erp_work_order', label: 'Open Work Orders', columns: ['order_number', 'status', 'quantity', 'open_quantity', 'due_on'] },
   ],
   fieldGroups: [
     { key: 'item', label: 'Item', fields: ['code', 'name', 'item_group', 'barcode', 'active', 'picture', 'description'] },

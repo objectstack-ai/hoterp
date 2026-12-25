@@ -300,7 +300,9 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
     // Rule 276: work done outside comes in where it was received.
     const into = making.reportOf(source!.document).received?.warehouse ?? its.to;
     stock.checkWarehouse(into);
-    stock.write(source!.document, [{ date: today(), item, warehouse: into, batch, quantity, reason: 'made', line: 0, reverses: null }]);
+    const made = { date: today(), item, warehouse: into, batch, quantity, reason: 'made', line: 0, reverses: null };
+    stock.write(source!.document, [made]);
+    making.reserveMade(its, [made]);
     return stock.ledger.length;
   };
 
@@ -526,6 +528,7 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
     // What earlier operations have made again meanwhile stays, as after the reversal of a report.
     const order = making.orderOf(hold.order!);
     making.checkWanted(order, making.progress(order).find(({ operation }) => operation.line === hold.operation)!);
+    making.settle(order);
   };
 
   // ---- Blocked batches ----

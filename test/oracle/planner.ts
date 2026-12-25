@@ -3,15 +3,15 @@
  * alone. The calculation itself is in `planning.ts`; this reads what it needs from the other files, keeps the plan that stands, and
  * accepts suggestions. ⛔ A card that writes posting code does not edit it.
  *
- * Requests (part 2B) and what a work order is made for (rule 126, part 4B) are not in the model yet. Here is as much of them as the
- * plan reads: `saveRequest`, `closeRequest` and `madeFor`. Materials have no reservations here.
+ * It has requests of its own, `saveRequest` and `closeRequest`, with as much of part 2B as the plan reads, and `madeFor` says what a
+ * work order is made for where part 4B is not installed.
  */
 import { formatDecimal, parseDecimal, PLACES } from './decimal';
 import type { createMaking } from './making';
 import { addDays } from './money-data';
 import { createPlan, workOut, type HowPlanned, type OpenSuggestion, type Plan, type PlanBooks, type PlanItem, type PlanMessage, type PlanRef, type Suggestion } from './planning';
 import { ADMINISTRATOR, type Act, type PermissionSet } from './roles';
-import { compare, keyOf, refuse, Refusal, type Answer, type Day, type Decimal, type Stock } from './stock';
+import { compare, keyOf, refuse, Refusal, type Answer, type Day, type Decimal, type ForRef, type Stock } from './stock';
 import type { createTrade, OrderLine } from './trade';
 
 /** How an item is planned, the fields that stage 5 adds to it. */
@@ -57,6 +57,7 @@ export function createPlanner(stock: Stock['inside'], trade: ReturnType<typeof c
   const isPlanned = (item: string) => how.get(item)?.planned === 'by need';
   Object.assign(stock.planning, {
     isPlanned,
+    daysToGet: (item) => how.get(item)?.days ?? 0,
     reserveThrough: () => (settings.reserveAhead === null ? null : addDays(today(), settings.reserveAhead)),
     making: (item, warehouse) => (how.size === 0 ? 0n : [...making.inside.orders.values()].filter(making.inside.isLive).reduce((sum, order) => {
       const steps = making.inside.progress(order);
@@ -132,7 +133,7 @@ export function createPlanner(stock: Stock['inside'], trade: ReturnType<typeof c
 
   const read = (): PlanBooks => {
     const { orders, isLive, openOf } = trade.inside;
-    const refOf = (ref: { order: string; line: number } | null | undefined) => (ref ? { document: ref.order, line: ref.line } : undefined);
+    const refOf = (ref: ForRef | null | undefined) => (ref ? { document: ref.order, line: ref.line } : undefined);
     const lines = [...orders.values()].flatMap((order) => order.lines.flatMap((line) => (line.warehouse === null || itemOf(line.item).kind === 'service' ? [] : [{ order, line, warehouse: line.warehouse }])));
     const used = new Set([...how.keys(), ...[...making.inside.orders.values()].map(({ product }) => product)]);
     const goods = new Map(stock.ledger.filter(({ item }) => isPlanned(item)).map(({ item, warehouse }) => [keyOf(item, warehouse), { item, warehouse }]));
@@ -168,11 +169,11 @@ export function createPlanner(stock: Stock['inside'], trade: ReturnType<typeof c
         const live = making.inside.isLive(order);
         const steps = making.inside.progress(order);
         return {
-          order: order.id, number: order.number, product: order.product, to: order.to, live, start: order.start, due: order.due, entered: order.entered, for: madeFor.get(order.id),
+          order: order.id, number: order.number, product: order.product, to: order.to, live, start: order.start, due: order.due, entered: order.entered, for: madeFor.get(order.id) ?? refOf(order.for),
           quantity: formatDecimal(live ? making.inside.openOf(order) : order.quantity),
           materials: order.materials.map((material) => ({
             line: material.line, item: material.item, warehouse: material.warehouse ?? order.to,
-            quantity: formatDecimal(live ? making.inside.showMaterial(order, material, steps).stillNeeded : material.planned),
+            quantity: formatDecimal(live ? making.inside.showMaterial(order, material, steps).stillNeeded : material.planned), reserved: formatDecimal(material.reserved),
           })),
         };
       }),

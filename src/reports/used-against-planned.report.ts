@@ -14,7 +14,7 @@ export const MaterialsUsedAgainstPlanned = defineReport({
   rows: ['order_number', 'item', 'item_code', 'unit'],
   values: ['required', 'used', 'more'],
   runtimeFilter: finished,
-  order: [{ by: 'order_number', direction: 'desc' }],
+  order: [{ by: 'order_number', direction: 'desc' }, { by: 'item_code', direction: 'asc' }],
   dateRange: period,
   exportOptions,
 });
@@ -28,7 +28,7 @@ export const MinutesUsedAgainstPlanned = defineReport({
   rows: ['order_number', 'operation_number', 'operation', 'work_center'],
   values: ['planned_minutes', 'reported_minutes', 'more'],
   runtimeFilter: finished,
-  order: [{ by: 'order_number', direction: 'desc' }],
+  order: [{ by: 'order_number', direction: 'desc' }, { by: 'operation_number', direction: 'asc' }],
   dateRange: period,
   exportOptions,
 });

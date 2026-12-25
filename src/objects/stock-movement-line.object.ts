@@ -64,6 +64,9 @@ export const StockMovementLine = ObjectSchema.create({
     },
     // Quantity times base units per unit, rounded half away from zero to the item's decimals, line by line. Written by posting.
     base_quantity: { ...QUANTITY, label: 'In Base Units', readonly: true },
+    // The date of the movement, written by posting and only when the movement names a machine: the reports of parts read it, because the platform narrows a report to
+    // a period only by a date of its own rows. ⛔ Empty on every other line, so nothing else can count by it.
+    machine_date: { type: 'date', label: 'Date for a Machine', readonly: true, hidden: true },
     unit_cost: {
       ...PRICE,
       label: 'Unit Cost',
