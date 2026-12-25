@@ -159,6 +159,17 @@ describe('Rule 257: rework', () => {
     const company = between(between(places('SHOP').stock('PIN', 10), 'W1', 'MAIN', 'SHOP'), 'W2', 'MAIN', 'MAIN', 10).purchase('P1', 'PIN', 10, { expected_on: T(30) });
     expect((await company.plan()).messages()).toEqual(['W2 needed_earlier T+2', 'P1/1 not_needed', 'W1 not_needed']);
   });
+
+  it('nothing waits for a work order that has nothing left to make', async () => {
+    // In EX-05-107 W3 has made its 10 and still needs what it takes. W2 cannot wait for it, so for W3 it is a supply like any other.
+    const more = { product_warehouse: 'SHOP', start_on: T(2), due_on: T(4) };
+    const company = between(places('SHOP').stock('PIN', 10, 'SHOP'), 'W2', 'SHOP', 'MAIN').work('W3', 'PIN', 0, more, [['PIN', 10]]).purchase('P1', 'PIN', 10, { expected_on: T(30) });
+    expect((await company.plan()).messages()).toEqual(['W2 needed_earlier T+2', 'P1/1 not_needed']);
+    // Nor through it: W1 takes from SHOP, into which only W3 would bring something out of MAIN.
+    const through = between(between(places('SHOP', 'WEST'), 'W1', 'SHOP', 'WEST'), 'W2', 'WEST', 'MAIN').work('W3', 'PIN', 0, more, [['PIN', 10]]);
+    const plan = await through.stock('PIN', 10, 'SHOP').stock('PIN', 10).purchase('P1', 'PIN', 10, { warehouse: 'WEST', expected_on: T(30) }).plan();
+    expect(plan.messages()).toEqual(['W2 not_needed', 'W1 needed_earlier T+2', 'P1/1 not_needed']);
+  });
 });
 
 describe('Rule 258: what a suggestion is for', () => {

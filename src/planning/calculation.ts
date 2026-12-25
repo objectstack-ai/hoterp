@@ -74,7 +74,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
     place: string;
     usable: number;
     needs: Need[];
-    /** The work orders that make the item, into whatever place, and still need it from this one. */
+    /** The work orders that still make some of the item, into whatever place, and still need it from this one. */
     reworks: Source[];
     supplies: Source[];
     suggestions: Source[];
@@ -321,7 +321,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       const order = material.quantity > 0 && workOrders.get(material.work_order);
       const spot = order && spotIn(material.item, material.warehouse ?? order.warehouse);
       const { id, line_number: line, quantity, reserved } = material;
-      if (spot && order.source?.item === spot.item) spot.reworks.push(order.source);
+      if (spot && order.source?.item === spot.item && order.source.quantity > 0) spot.reworks.push(order.source);
       if (spot) addNeed(spot, { kind: 'work_order_material', id, number: order.number, line, quantity, reserved, stated: order.needed, by: order.source });
       if (sliceDone()) await pause!();
     }
@@ -401,7 +401,8 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       for (const [i, need] of needs.entries()) {
         // Rework: nothing is made from itself while enough else is there. If there is not, its order takes from itself first and leaves the rest to others.
         // What could come to wait for it comes after everything else, also when the two make the item into different places.
-        const rework = need.left > 0 && need.by?.about === 'work_order' && need.by.item === item ? need.by : null;
+        // Nothing can wait for one that has nothing left to make.
+        const rework = need.left > 0 && need.by?.about === 'work_order' && need.by.item === item && need.by.quantity > 0 ? need.by : null;
         const own = rework?.place === spot.place ? rework : null;
         const others = rework ? supplies.slice(next).filter((supply) => supply !== own) : [];
         if (rework && !waiting.has(rework.place)) waiting.set(rework.place, waitingFor(item, rework.place));

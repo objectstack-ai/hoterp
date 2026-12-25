@@ -97,6 +97,14 @@ const inRings = {
   suggestion: ({ late_by: _, minimum_only: __, opened: ___, needs, more, ...rest }: Row['suggestion']) => ({ ...rest, needs: needs.length + more }),
   message: ({ kind }: Row['message']) => ['less needed', 'not needed'].includes(kind),
 };
+/**
+ * Open in rule 261: whether a draft work order whose quantity is still 0 gets *still a draft*. It is left out until that is answered
+ * (https://github.com/objectstack-ai/hoterp/issues/340#issuecomment-8068806948).
+ */
+const settled = ({ workOrders }: PlanBooks) => {
+  const empty = new Set(workOrders.filter(({ quantity }) => !Number(quantity)).map(({ order }) => order));
+  return ({ kind, id }: Row['message']) => kind !== 'still a draft' || !empty.has(id);
+};
 const inOneForm = (rings: boolean, suggestions: Row['suggestion'][], messages: Row['message'][], late: Row['late'][]) => ({
   suggestions: rings ? sorted(suggestions.map(inRings.suggestion)) : sorted(suggestions),
   messages: sorted(rings ? messages.filter(inRings.message) : messages),
@@ -117,7 +125,7 @@ export function said(plan: Plan, books: PlanBooks): Said {
       })),
       plan.messages.map(({ kind, id, item, place, quantity, day, wanted_on, wanted_quantity, rests_on }) => (
         { kind: kind.replaceAll('_', ' '), id, item, place, quantity, day, would: wanted_on ?? wanted_quantity, rests_on: [rests_on.day, rests_on.wanted_on] }
-      )),
+      )).filter(settled(books)),
       plan.lateLines.map(({ sales_order_line, item, quantity, day, possible_on, waits_for }) => ({ line: sales_order_line, item, quantity, day, possible_on, waits_for })),
     ),
     cover: sorted(plan.items.filter(({ cover }) => cover).map(({ item, place, cover }) => ({ item, place, cover }))),
@@ -144,7 +152,7 @@ export function saidByTheOther(plan: OraclePlan, books: PlanBooks): Said {
       })),
       plan.messages.map(({ kind, document, line, item, place, quantity, day, would, restsOn }) => (
         { kind, id: line === null ? document : lineId({ document, line }), item, place, quantity: whole(quantity), day, would: would === null || would.includes('-') ? would : whole(would), rests_on: [restsOn.day, restsOn.would?.includes('-') ? restsOn.would : null] }
-      )),
+      )).filter(settled(books)),
       plan.late.map(({ order, line, item, quantity, day, possible, waitsFor }) => ({ line: lineId({ document: order, line }), item, quantity: whole(quantity), day, possible_on: possible, waits_for: waitsFor })),
     ),
     cover: sorted(plan.cover.filter(({ cover }) => Number(cover)).map(({ item, place, cover }) => ({ item, place, cover: whole(cover) }))),
