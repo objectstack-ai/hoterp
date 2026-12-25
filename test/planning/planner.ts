@@ -11,12 +11,12 @@ const JOB = config.jobs!.find(({ name }) => name === 'erp_work_planning_run')!;
 
 /**
  * The workshop with *Calculate* and the job that works a run. Its plan is one piece of every item (one-piece-each.ts). `calculations` are others, by name: `work('name')` runs the job with that
- * one, for what seldom happens, such as an error. `before_writing` happens when a run has put itself on the plan and writes next.
+ * one, for what seldom happens, such as an error. `before_writing` happens when a run has put itself on the plan and writes next. `whole` is the job as customers have it.
  */
-export const openPlanner = async (calculations: Record<string, string | { calculate: string; before_writing: string }> = {}) => {
+export const openPlanner = async (calculations: Record<string, string | { calculate: string; before_writing: string }> = {}, { whole = false } = {}) => {
   process.env.OS_AUTOMATION_SCHEDULED_WORK_ENABLED = 'true'; // without it no job runs; the deployment files set it
   const jobOf = (name: string, calculate: string) => ({ ...JOB, name, body: { ...JOB.body, source: workRun({ calculate }) } }) as typeof JOB;
-  const jobs = config.jobs!.map((job) => (job === JOB ? jobOf(JOB.name, ONE_PIECE_EACH) : job));
+  const jobs = config.jobs!.map((job) => (job === JOB && !whole ? jobOf(JOB.name, ONE_PIECE_EACH) : job));
   const others = Object.entries(calculations).map(([name, one]) => {
     if (typeof one === 'string') return jobOf(`erp_work_${name}`, one);
     const job = jobOf(`erp_work_${name}`, one.calculate);

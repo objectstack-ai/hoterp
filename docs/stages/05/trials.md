@@ -141,6 +141,28 @@ The same receipts for 10 operations took 3.0 to 3.9 s while the test suite ran o
 less than 0.1 s. The filter of a list in the app cannot say it, because its value is a text, a number or a yes or no. A formula of the two fields is refused as a filter.
 So the design now keeps *to order*, *to send*, *at the supplier* and *not needed* on the operation (*Objects*), and each list compares one of them with zero.
 
+## Reading, calculating and writing at the volume of the design
+
+Measured on 2026-12-25 with card 3 of part 5A (#341) on the same platform version and machine, with the run of the app from end to end: `test/trials/planning/acceptance.test.ts`. The company has the volume of stage 1, 10,000 items planned
+by need on four levels with 4 bill lines each, 5,000 open order lines, 2,000 lines on order, 500 released work orders with 5 materials, and a minimum for every item. One item in a hundred is below its minimum.
+Components take the needs of 7 days together.
+
+| Run | Suggestions new, changed, in all | Until it writes | Together | Asked for |
+|---|---|---|---|---|
+| the first | 28,710, 0, 28,710 | 5.1 s | 22.9 s | 60 s |
+| nothing new | 0, 0, 28,710 | 5.4 s | 8.8 s | |
+| after an ordinary day: 500 lines delivered, 500 ordered, 100 lines received, 500 balances changed | 9,602, 312, 26,616 | 5.6 s | **37 to 41 s** | 20 s |
+| the same, when the platform does not ask for approvals of each deleted row | 9,602, 312, 26,616 | 5.0 s | 17.7 s | 20 s |
+| a day later, a tenth of the items below their minimum and nothing accepted | 8,004, 301, 27,014 | 4.8 s | 26.0 s | |
+| the same without the approvals | 8,004, 301, 27,014 | 5.2 s | 14.5 s | |
+
+- **The run after an ordinary day misses its target because of the platform** ([#45666](https://github.com/objectstack-ai/objectstack/issues/45666)). After each deleted row the approvals of the platform look twice into `sys_approval_request`, also for an object that no approval is about: 40 deleted
+  suggestions are 80 queries. A suggestion with another day or quantity is another row (rule 262), so some 11,700 go in such a run. For the row without approvals this one hook was switched off in the platform's code, by hand and for the measurement
+  only.
+- **32 MB are enough, the platform's default, in place of the 256 MB that the job asks for.** The first run and one with nothing new went through with 32 MB. So did a first run of 30,000 planned items with 120,000 bill lines and
+  30,046 suggestions, in 44.1 s beside other tests. With 4 MB the run fails after three tries and says *out of memory*, so the limit does hold.
+- With days together 0 for the components as well, this company would have more than 50,000 suggestions, and the run says so after 4.4 s, as rule 262 wants.
+
 ## Not tried
 
 Part 5C; the plan of one item as a table.

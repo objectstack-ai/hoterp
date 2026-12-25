@@ -53,7 +53,7 @@ export const PLANNING_REFUSALS = {
   PLAN_WAITS_ALREADY: { message: 'The plan is waiting to be calculated already. It begins within a minute, or when the one that is being calculated has ended.', status: 409 },
 
   // 263, 264: Order, Request and Make on suggestions
-  PLAN_IS_BEING_WRITTEN: { message: 'The plan is being written just now, so nothing was made. Try again in a minute.', status: 409 },
+  PLAN_IS_BEING_WRITTEN: { message: 'The plan is being written just now, so nothing was done. Try again in a minute.', status: 409 },
   TOO_MANY_SUGGESTIONS: { message: '{{ticked}} suggestions are ticked, and at most 500 are possible at once.', status: 400, params: ['ticked'] },
   SUGGESTIONS_NOT_ACCEPTED: {
     message: 'Nothing was made.',
