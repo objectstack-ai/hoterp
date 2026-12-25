@@ -273,4 +273,15 @@ describe('Where a batch went', () => {
     for (const action of ['erp_where_did_it_go', 'erp_what_is_in_it'])
       expect((await trail(action)).blocked).toEqual([{ item: 'GLUE', batch: 'L1', since: day(), why: 'It does not dry' }]);
   });
+
+  it('the quality manager sees which work orders used it, and not what they cost', async () => {
+    await room.batch('GLUE', 'L1', day(30));
+    await room.receive('MAIN', [{ item: 'GLUE', quantity: 5, batch: 'L1', unit_cost: 53.79 }], { reason: 'opening_stock' });
+    const { id, number } = await room.work(['GLUE', 0.1]);
+    const draft = await room.draftIssue(id, { lines: [{ item: 'GLUE', batch: 'L1', quantity: 1 }] });
+    expect(await room.press('erp_material_issue', 'erp_post_material_issue', draft, 'clerk')).toMatchObject({ ok: true });
+    const { data } = await room.press('erp_batch', 'erp_where_did_it_go', room.idOf('L1'), 'qualityManager');
+    // Every cell of the table: a new one is seen here.
+    expect(data.orders).toEqual([{ level: '1', order: number, item: 'GLUE', batch: 'L1', used: '1', made: null }]);
+  });
 });
