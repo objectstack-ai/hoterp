@@ -35,6 +35,7 @@ export const erp_inspection: ObjectTranslationData = {
       successMessage: '{{ record.inspection_number }} 已开始检验。',
       refusals: refusalsOf(StartInspection),
     },
+    erp_fill_in_inspection: { label: '填写', description: '逐项填写测量和查看的结果。' },
     erp_finish_inspection: {
       label: '完成',
       description: '除不合格的以外，货物从现在起可以使用。此操作不能撤销。',
@@ -81,7 +82,7 @@ export const erp_inspection: ObjectTranslationData = {
   _validations: { erp_status_of_inspection: { message: '{{ record.inspection_number }} 已完成或已取消，状态不能再改。' } },
   _views: {
     default: { label: '全部检验单' },
-    to_inspect: { label: '待检验', bulkActions: { erp_accept_inspections: { label: '验收' } } },
+    to_inspect: { label: '待检验', bulkActions: { erp_accept_inspections: { label: '验收', confirmText: '确定验收 {{ count }} 张检验单的货物，没有不合格品？此操作不能撤销。有检验项目要填写的检验单会保持不变。' } } },
   },
   _sections: { inspection: { label: '检验单' }, checks: { label: '检验项目' }, result: { label: '结果' }, origin: { label: '来源' } },
 };
