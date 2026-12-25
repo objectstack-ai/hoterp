@@ -208,6 +208,26 @@ describe('Order on reorder levels', () => {
     expect((await room.bought())[1]).toEqual(['MILL', ['SCREW', 'MAIN', 305, UNITS.piece]]);
   });
 
+  it('what is added to a reopened order is not ordered again, and the message names that order', async () => {
+    await room.receive('MAIN', [{ item: 'SCREW', quantity: 55 }]);
+    await room.change('erp_item', 'SCREW', { preferred_supplier: room.idOf('MILL') });
+    const level = await room.level('SCREW', 40, 150);
+    const reopened = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'SCREW', quantity: 36 }] });
+    await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'SCREW', quantity: 71 }] });
+    const draft = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'SCREW', quantity: 45 }] });
+    await room.press('purchase', 'reopen', reopened.id);
+    expect(await room.addOrderLine('purchase', reopened.id, { item: 'SCREW', quantity: 10 })).toMatchObject({ ok: true });
+    // 55 + 36 - 71 = 20 are projected and 130 are missing, of which the drafts ask for 45 and 10.
+    const answer = await room.order([level]);
+    expect(answer).toMatchObject({ ok: true });
+    expect((await room.bought()).at(-1)).toEqual(['MILL', ['SCREW', 'MAIN', 75, UNITS.piece]]);
+    const names = [reopened.number, draft.number, answer.data.made[0].order].join(', ');
+    expect(await room.order([level])).toMatchObject({ ok: false, code: 'NOTHING_TO_ORDER', message: `These drafts already ask for SCREW @ MAIN: ${names}.\nNothing was ordered.` });
+    // Once all are confirmed, exactly the target is projected.
+    for (const { id } of await room.rows('erp_purchase_order')) await room.press('purchase', 'confirm', id);
+    expect(await room.checked(level)).toMatchObject({ is_low: false, projected: 150 });
+  });
+
   it('orders what others need not, and says for each of the rest why it was left out', async () => {
     const levels = [await screws(100, 400), await room.level('DESK', 2, 5), await room.level('OIL', 1, 3), await room.level('GLUE', 0, 0)];
     await room.change('erp_item', 'OIL', { preferred_supplier: room.idOf('PAINTCO') });
