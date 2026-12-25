@@ -144,10 +144,14 @@ describe('Closing the accounts', () => {
       `The cost of these items is not worked out, because scheduled work is off: ${codes.slice(0, 10).join(', ')}. Ask an administrator to turn it on.\nAnd 2 more.\nAccounts were not closed through ${day(-5)}.`,
     );
     await room.valued();
+    // An order from before costs were kept, in a currency that never got a rate.
+    await room.exchange('EUR', 0.8, day(-60));
     const order = await room.confirmed('purchase', { with: 'HOLZ', currency: 'EUR', lines: [{ item: 'DESK', quantity: 1, price: 10 }] });
-    await room.received({ with: 'HOLZ', date: day(-8), lines: [{ for: order.lines[0], quantity: 1 }] });
+    await room.received({ with: 'HOLZ', date: day(-3), lines: [{ for: order.lines[0], quantity: 1 }] });
+    for (const object of ['erp_purchase_order_cost', 'erp_value_ledger', 'erp_item_cost', 'sys_exchange_rate']) await room.remove(object);
+    // The first run writes what came in, and the next one finds nothing new.
     await room.valued();
-    await room.earlier(5);
+    await room.valued();
     expect((await room.closeAccounts(day(-5))).message).toMatch(/^These items came in for an order in another currency that has no exchange rate: DESK\. Enter the rate\./);
   });
 
