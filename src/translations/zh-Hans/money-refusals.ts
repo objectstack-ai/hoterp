@@ -182,7 +182,7 @@ export const MONEY_REFUSALS = {
     message: '{{tax_rate}} 已用在过账的账单或确认的订单上，税率百分比和“计入成本”不能再修改。请新建一个税率。',
   },
   TAX_RATE_NAMED: {
-    message: '{{tax_rate}} 还在基础资料中使用，不能停用。使用它的客户：{{customers}} 个，供应商：{{suppliers}} 个，物料：{{items}} 个。请先为它们更换税率。',
+    message: '{{tax_rate}} 还在基础资料中使用（包括已停用的记录），不能停用。使用它的客户：{{customers}} 个，供应商：{{suppliers}} 个，物料：{{items}} 个。请先为它们更换税率。',
   },
   TAX_RATE_INACTIVE: {
     message: '{{tax_rate}} 已停用，请选择其他税率。',

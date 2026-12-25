@@ -6,7 +6,7 @@ import { linesToRead } from './lines.js';
  * while something is not saved: see `linesToRead`. `first` and `last` are the groups of its fields above and below the lines.
  */
 export const documentPage = ({ first, lines, last, ...page }: {
-  name: string; label: string; object: string; first: string; lines: Parameters<typeof linesToRead>[0]; last?: string;
+  name: string; label: string; object: string; first: string; lines: Parameters<typeof linesToRead>[0]; last?: string[];
 }) => definePage({
   ...page,
   type: 'record',
@@ -16,7 +16,7 @@ export const documentPage = ({ first, lines, last, ...page }: {
     details: [
       { type: 'record:details', properties: { sections: [{ group: first }] } },
       linesToRead(lines),
-      ...(last ? [{ type: 'record:details' as const, properties: { sections: [{ group: last }] } }] : []),
+      ...(last ? [{ type: 'record:details' as const, properties: { sections: last.map((group) => ({ group })) } }] : []),
     ],
   },
 });
@@ -29,9 +29,9 @@ export const SalesOrderPage = documentPage({
   lines: {
     objectName: 'erp_sales_order_line',
     relationshipField: 'sales_order',
-    columns: ['line_number', 'item', 'quantity', 'open_quantity', 'reserved_quantity', 'promised_on', 'price', 'amount'],
+    columns: ['line_number', 'item', 'quantity', 'open_quantity', 'reserved_quantity', 'promised_on', 'price', 'tax_rate', 'amount'],
   },
-  last: 'delivery',
+  last: ['credit', 'delivery'],
 });
 
 export const PurchaseOrderPage = documentPage({
@@ -42,9 +42,9 @@ export const PurchaseOrderPage = documentPage({
   lines: {
     objectName: 'erp_purchase_order_line',
     relationshipField: 'purchase_order',
-    columns: ['line_number', 'item', 'quantity', 'open_quantity', 'expected_on', 'price', 'amount', 'sales_order_line'],
+    columns: ['line_number', 'item', 'quantity', 'open_quantity', 'expected_on', 'price', 'tax_rate', 'amount', 'sales_order_line'],
   },
-  last: 'more',
+  last: ['more'],
 });
 
 const movedColumns = ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'order_line'];
@@ -55,7 +55,7 @@ export const DeliveryPage = documentPage({
   object: 'erp_delivery',
   first: 'delivery',
   lines: { objectName: 'erp_delivery_line', relationshipField: 'delivery', columns: movedColumns },
-  last: 'address',
+  last: ['address'],
 });
 
 export const PurchaseReceiptPage = documentPage({
@@ -64,5 +64,5 @@ export const PurchaseReceiptPage = documentPage({
   object: 'erp_purchase_receipt',
   first: 'receipt',
   lines: { objectName: 'erp_purchase_receipt_line', relationshipField: 'purchase_receipt', columns: movedColumns },
-  last: 'more',
+  last: ['more'],
 });

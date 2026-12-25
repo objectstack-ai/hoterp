@@ -1,4 +1,4 @@
-import { ORDER_TOTALS, PRICES_ARE } from '../money/tax-on-prints.js';
+import { FROM_BEFORE, HAS_TAX, ORDER_TOTALS, PRICES_ARE } from '../money/tax-on-prints.js';
 
 /**
  * What every print of stages 2 and 4 is put together from. Card 8 of stage 4 lays its prints out.
@@ -36,7 +36,7 @@ export const details = (fields: string[], visibleWhen?: string) => ({
  */
 const typeOf = (columns: string[]) => ({
   large: columns.length > 8
-    ? { '--text-sm': '0.63rem', '--text-xs': '0.6rem', '--spacing': columns.length > 11 ? '0.1rem' : '0.17rem' }
+    ? { '--text-sm': '0.63rem', '--text-xs': '0.6rem', '--spacing': columns.length > 12 ? '0.07rem' : columns.length > 11 ? '0.1rem' : '0.17rem' }
     : { '--text-sm': '0.72rem', '--text-xs': '0.66rem', '--spacing': '0.2rem' },
 });
 interface Table {
@@ -97,7 +97,8 @@ export const totalOf = (childObject: string, relationshipField: string, visibleW
   style: { breakInside: 'avoid' },
   properties: {
     children: [
-      details([...ORDER_TOTALS]),
+      details([...ORDER_TOTALS], HAS_TAX),
+      details(ORDER_TOTALS.slice(0, 1), FROM_BEFORE),
       // Above the number and not its `prefix`, which has one language.
       remark({ en: 'Lines without a price, not in the total:', 'zh-Hans': '没有价格的行数（未计入合计）：' }),
       {

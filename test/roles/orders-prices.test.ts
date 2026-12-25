@@ -6,7 +6,7 @@ import { EVERYBODY, openWithEverybody, type Company, type Person } from './order
 // "A price never reaches somebody who may not see it": every price field of docs/stages/02/design.md, and what docs/stages/03/design.md adds to orders, asked for in every way the API has, by everybody.
 // Numbers that stand nowhere else in the company, so that they are looked for in the whole answer.
 const VALUES = {
-  erp_sales_order: { total: 3376.41, tax: 675.28, total_with_tax: 4051.69, deposit_percent: 17.43, credit_approved_total: 4063.87 },
+  erp_sales_order: { total: 3376.41, tax: 675.28, total_with_tax: 4051.69, deposit_percent: 17.43, deposit_amount: 706.21, credit_approved_total: 4063.87 },
   erp_sales_order_line: { price: 1357.91, discount: 12.53, amount: 2375.53 },
   erp_sales_price: { price: 2468.13 },
   erp_purchase_order: { total: 2897.35, tax: 579.47, total_with_tax: 3476.82 },
@@ -124,7 +124,7 @@ describe('A price never reaches somebody who may not see it', () => {
   const questions = ({ object, field, value }: (typeof PRICES)[number]): [string, string, string, unknown?][] => {
     const query = (body: unknown): [string, string, unknown] => ['POST', `/data/${object}/query`, body];
     const above = { [field]: { $gt: value - 1 } };
-    const inOneCurrency = ['total', 'tax', 'total_with_tax', 'credit_approved_total'].includes(field) ? { groupBy: ['currency'] } : {};
+    const inOneCurrency = ['total', 'tax', 'total_with_tax', 'deposit_amount', 'credit_approved_total'].includes(field) ? { groupBy: ['currency'] } : {};
     return [
       ['filters', 'GET', `/data/${object}?filter=${encodeURIComponent(JSON.stringify(above))}`],
       ['filters by its value', 'GET', `/data/${object}?${field}=${value}`],

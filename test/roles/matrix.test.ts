@@ -65,8 +65,8 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_maintenance_job_part: { ...EVERYBODY_READS, technician: 'rced', maintenanceManager: 'rced' },
   erp_equipment_standstill: { ...EVERYBODY_READS, technician: 'r', maintenanceManager: 'rced' },
   // The role table of docs/stages/03/design.md. Its *write credit limit and hold* for the accounts manager is a test of its own: the change below is one of the name.
-  erp_payment_terms: { ...NOBODY, sales: 'r', purchasing: 'r', masterData: 'r', accounts: 'r', accountsManager: 'rced' },
-  erp_tax_rate: { ...NOBODY, sales: 'r', purchasing: 'r', masterData: 'r', accounts: 'r', accountsManager: 'rced' },
+  erp_payment_terms: { ...EVERYBODY_READS, technician: 'r', maintenanceManager: 'r', accountsManager: 'rced' },
+  erp_tax_rate: { ...EVERYBODY_READS, technician: 'r', maintenanceManager: 'r', accountsManager: 'rced' },
   erp_bill_category: { ...NOBODY, sales: 'r', purchasing: 'r', masterData: 'r', accounts: 'r', accountsManager: 'rced' },
   erp_money_account: { ...NOBODY, sales: 'r', purchasing: 'r', masterData: 'r', accounts: 'r', accountsManager: 'rced' },
   erp_sales_bill: { ...NOBODY, sales: 'r', accounts: 'rced', accountsManager: 'rced' },
@@ -89,7 +89,7 @@ const MAINTENANCE = Object.keys(TABLE).filter((object) => /^erp_(equipment|maint
 const EXPORTS: Record<Role, string[]> = {
   employee: [],
   clerk: [],
-  manager: Object.keys(TABLE).filter((object) => TABLE[object].manager && !MAINTENANCE.includes(object)), // whatever they may read, but for machines
+  manager: Object.keys(TABLE).filter((object) => TABLE[object].manager && ![...MAINTENANCE, ...MONEY].includes(object)), // whatever they may read, but for machines, and for the names of rates and terms
   masterData: ['erp_item', 'erp_customer', 'erp_supplier'],
   seesCosts: [],
   sales: ['erp_sales_order', 'erp_sales_order_line'],

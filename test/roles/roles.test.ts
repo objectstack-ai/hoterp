@@ -133,7 +133,7 @@ describe('Who may do what', () => {
     },
   };
   /** A link to a page. Whoever may read the document may print it, and the page shows them what they may read. */
-  const LINKS = ['erp_print_count', 'erp_print_movement'];
+  const LINKS = ['erp_print_count', 'erp_print_deposit_request', 'erp_print_movement'];
   const transfer = { type: 'transfer' as const, from: 'MAIN', to: 'SHOP', lines: [{ item: 'DESK', quantity: 1 }] };
 
   it('names every button of the app, but those of orders, of production, of maintenance and of money: buttons.test.ts in test/orders, test/making, test/equipment and test/money', () => {
@@ -298,12 +298,12 @@ describe('Who may do what', () => {
   it('no printed page names what a role is not shown', () => {
     const printed = config.pages!.filter((page) => page.print);
     expect(printed.map(({ name }) => name).sort()).toEqual([
-      'erp_counting_sheet', 'erp_delivery_note', 'erp_job_sheet', 'erp_maintenance_job_sheet', 'erp_material_list', 'erp_movement_slip', 'erp_picking_slip',
+      'erp_counting_sheet', 'erp_delivery_note', 'erp_deposit_request', 'erp_job_sheet', 'erp_maintenance_job_sheet', 'erp_material_list', 'erp_movement_slip', 'erp_picking_slip',
       'erp_purchase_order_print', 'erp_sales_order_print',
     ]);
     expect(JSON.stringify(printed)).not.toMatch(/unit_cost|system_quantity|difference|hourly_rate/);
-    // An order has its prices on it, for whoever sees them. What goes with the goods never has.
-    expect(JSON.stringify(printed.filter(({ name }) => !name.endsWith('order_print')))).not.toMatch(/price|discount|amount|total|outside_cost/);
+    // An order has its prices on it, for whoever sees them, and so has the request for a deposit, whose button is for them alone. What goes with the goods never has.
+    expect(JSON.stringify(printed.filter(({ name }) => !name.endsWith('order_print') && name !== 'erp_deposit_request'))).not.toMatch(/price|discount|amount|total|outside_cost/);
   });
 
   it('who holds several positions begins at the page of the first in the order of the designs', () => {
