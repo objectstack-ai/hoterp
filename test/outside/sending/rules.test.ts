@@ -192,7 +192,7 @@ describe('Sending', () => {
       const none = await shop.create('production', 'erp_work_order_material', { work_order: id, item: shop.idOf('BOARD'), base_quantity: 1 });
       const outside = { name: 'Cut', operation_number: 5, service: shop.idOf('COATING'), work_center: shop.idOf('COATER') };
       await shop.create('production', 'erp_work_order_operation', { work_order: id, ...outside });
-      const taken = async (object: string, where: object) => Object.fromEntries((await shop.rows(object, where)).map(({ item, how_taken }) => [shop.codeOf(item), how_taken]));
+      const taken = async (object: string, where: Record<string, unknown>) => Object.fromEntries((await shop.rows(object, where)).map(({ item, how_taken }) => [shop.codeOf(item), how_taken]));
       expect(none.how_taken).toBe('when_reported');
       expect(await taken('erp_work_order_material', { work_order: id })).toEqual({ TUBE: 'when_reported', HANGER: 'by_hand', BOARD: 'by_hand' });
 
