@@ -253,14 +253,19 @@ export const refusePiecesBack = async (ctx: Ctx, issue: Issue, now: Now): Promis
     if (sent > given) refuseSent(sent, 'return');
   }
 };
-/** Reverse of the report of an operation, for the pieces that were sent for the next one. The counts are already without it. */
+/**
+ * Reverse of the report of an operation, for the pieces that were sent for the next one. The counts are already without it. What was sent is worked out anew: a receipt that is
+ * reversed may have reported both, and the report of the next one is taken back by now.
+ */
 export const refuseSentBefore = async (ctx: Ctx, { report_number, operation }: AppRecord<'erp_production_report'>, { order, operations }: Now): Promise<void> => {
   const reported = reportedOf(operations);
   const at = reported.findIndex(({ id }) => id === operation);
   const [before, next] = at < 0 ? [] : [reported[at], reported[at + 1]];
-  if (!before || !next?.service || whole(next.sent_quantity || 0) <= passedOn(before)) return;
+  if (!before || !next?.service) return;
+  const { sent } = sentOf(await documentsOf(ctx, next));
+  if (sent <= passedOn(before)) return;
   const inWords = await wordsOf(ctx, order);
-  const params = { document: report_number, operation: titleOf(next), before: titleOf(before), given: inWords(passedOn(before)), sent: inWords(whole(next.sent_quantity)) };
+  const params = { document: report_number, operation: titleOf(next), before: titleOf(before), given: inWords(passedOn(before)), sent: inWords(sent) };
   throw { code: 'MORE_SENT_THAN_GIVEN', reason: 'report', params };
 };
 /** What an issue or a return that is being posted keeps of the supplier, as it is now. */

@@ -13,7 +13,8 @@ stock.
 ## What There Is to Do
 
 **To Do** lists the operations on which somebody can work now, those due first. **Ready** is how many pieces lie there: what the operation
-before has passed on, or for the first operation what is still wanted. Filter by **Work Center** to see only your own.
+before has passed on, or for the first operation what is still wanted. Filter by **Work Center** to see only your own. What a supplier does for
+you is not there: it is reported when it is [received](./erp_making_outside_receiving.md).
 
 ## Reporting
 

@@ -26,7 +26,8 @@ export const StartOperation = defineAction({
   order: 2,
   locations: ['record', 'record_row'],
   requiredPermissions: ['erp_report_production'],
-  visible: P`record.reported == true && record.ready_quantity > 0`,
+  // What a supplier does is reported by its receipt, and the refusal is for whoever presses all the same.
+  visible: P`record.reported == true && record.service == null && record.ready_quantity > 0`,
   description: 'Notes that you begin now. Report fills in the minutes from it.',
   successMessage: 'You have started at {{ record.name }}.',
   outcomeMessages: { started_before: 'You had already started at {{ record.name }}, so nothing has changed.' },
@@ -48,7 +49,7 @@ export const ReportOperation = defineAction({
   locations: ['record', 'record_row'],
   requiredPermissions: ['erp_report_production'],
   // Also with nothing ready: a report for it takes the materials that are owed.
-  visible: P`record.reported == true && record.released == true`,
+  visible: P`record.reported == true && record.service == null && record.released == true`,
   description: '{{ record.name }}: enter what you made. It is posted at once, with the date of today.',
   submitText: 'Report',
   params: [

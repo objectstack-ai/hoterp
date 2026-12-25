@@ -3,10 +3,10 @@ import { callerMay, type Row } from '../context.js';
 import { dayText } from '../days.js';
 import { holdAtDelivery } from '../money/credit-limit.js';
 import { returnByDay } from '../money/sales-credits.js';
-import {
-  countsAsDelivered, mayBeZero, onlyTakesOwed, ordersOfReports, outsideReports, refusePiecesReturned, stampReports, withReports, writeReports, type Reports,
-} from '../outside/receiving.js';
+import { lookAtReports, meantAfter, outsideReports, stampReports, takeWithReports, withReports, writeReports } from '../outside/receipt-reports.js';
+import { countsAsDelivered, mayBeZero, onlyTakesOwed, refusePiecesReturned } from '../outside/receiving.js';
 import { refuseUnseen } from '../pressed.js';
+import { untilHeld } from '../production/made-for.js';
 import { decideLines, takeHeldLines } from '../quality/held.js';
 import { makeInspections } from '../quality/inspecting.js';
 import { leftBehind, refuseLeftBehind } from '../quality/left-behind.js';
@@ -25,8 +25,9 @@ import { orderLines, takeDocument, takeOrders, type OrderLine, type OrderStatus,
 /** What posting a receipt or its return needs for goods that wait or lie on a hold. */
 const HELD = { takeHeldLines, takeSource, leftBehind, refuseLeftBehind };
 /** What a receipt needs for lines of outside work: rules 276 and 277 of docs/stages/05/design.md. */
-const OUTSIDE = { countsAsDelivered, mayBeZero, onlyTakesOwed, ordersOfReports, outsideReports, refusePiecesReturned, stampReports, withReports, writeReports };
-const NONE: Reports = { rows: [], locks: [] };
+const OUTSIDE = {
+  countsAsDelivered, lookAtReports, mayBeZero, meantAfter, onlyTakesOwed, outsideReports, refusePiecesReturned, stampReports, takeWithReports, withReports, writeReports,
+};
 
 /**
  * Posts one receipt, delivery or return: rules 33 to 35, 38, 39, 42, 44 and 45 of docs/stages/02/design.md, in its *Order of writes*. Whatever it
@@ -168,10 +169,10 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD, outs
   if (ctx.record!.status === 'draft' && (await needsBalances())) {
     const unlessRefused = (refusal: { code?: string } | null) => { if (refusal && refusal.code) return null; throw refusal; };
     const draft = await read(false).catch(unlessRefused);
-    const reports = draft && (outside ? await outside.outsideReports(ctx, draft, false).catch(unlessRefused) : NONE);
+    const reports = draft && (outside ? await outside.lookAtReports(ctx, draft).catch(unlessRefused) : { rows: [], locks: [] });
     if (reports) await createMissingBalances(ctx, [...draft.rows, ...reports.rows], [...draft.locks, ...reports.locks]);
   }
-  return ctx.api.transaction(async () => {
+  return untilHeld(ctx, async (again) => {
     if (!(await takeDocument(ctx, DOC.object, id, 'draft', 'posted'))) {
       const document = await Document.findOne({ where: { id } }) as Row | null;
       throw document ? { code: 'ALREADY_POSTED', params: { document: document[DOC.number] } } : { code: 'DOCUMENT_NOT_FOUND' };
@@ -183,24 +184,25 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD, outs
     const requested = kind === 'receipt' ? await requestedOfClosed(ctx, named, orders) : undefined;
     // Those orders come after the purchase orders: *Order of writes*, step 2. Rule 45 for goods that come in, and rule 42 for those that go back to a supplier: these
     // give back what they held, as far as it is needed.
-    const meant = meantFor(forLines, await takeGoodsFor(ctx, [...named.values()], await outside?.ordersOfReports(ctx, named)), warehouse, today);
+    const works = await outside?.takeWithReports(ctx, { lines: checked.map(({ line }) => line), named, document: document[DOC.number] }, again);
+    const meant = meantFor(forLines, works ? works.goodsFor : await takeGoodsFor(ctx, [...named.values()]), warehouse, today);
     const given = isReturn ? toRelease(meant) : [];
     const taken = held ? await held.takeHeldLines(ctx, checked, { stays: isReturn, warehouse }) : [];
     // Rule 276 of docs/stages/05/design.md: a line for outside work is a report of it. The goods come in first, so that a report can take of them.
-    const reports = outside ? await outside.outsideReports(ctx, now, true) : NONE;
-    const [rows, locks] = [[...now.rows, ...reports.rows], [...now.locks, ...reports.locks]];
+    const reports = outside && (await outside.outsideReports(ctx, now, works!));
+    const [rows, locks] = [[...now.rows, ...(reports?.rows ?? [])], [...now.locks, ...(reports?.locks ?? [])]];
     const overtaken = await postRows(ctx, { today, date, rows, locks, releases: [...releasesOf(moved), ...given], check: async (balances, locked) => {
       await writeOrderLines(ctx, linesOfOrders, moved);
       if (requested) await writeRequested(ctx, requested);
       await decideLines(ctx, taken, {
         decision: 'return_to_supplier', decided_on: date, note: document.note, document_object: DOC.object, document_record: id, document_number: document[DOC.number],
       });
-      await outside?.writeReports(ctx, reports, balances, locked);
-      await writeReservations(ctx, isReturn ? afterRelease(meant, given) : toReserve(meant));
+      if (reports) await outside.writeReports(ctx, reports, locked);
+      await writeReservations(ctx, isReturn ? afterRelease(meant, given) : toReserve(reports ? await outside.meantAfter(ctx, reports, meant, locked) : meant));
       await makeInspections(ctx, inspections);
     }, atPosting: async (posted_at) => {
       await Document.update({ id, posted_at });
-      await outside?.stampReports(ctx, reports, posted_at);
+      if (reports) await outside.stampReports(ctx, reports, posted_at);
     } });
     await writeProgress(ctx, DOC.order, orders.values());
     // On a draft only Fill in Batches and Return have written them.
@@ -208,8 +210,8 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD, outs
       if (whole(line.base_units_per_unit) !== whole(base_units_per_unit) || whole(line.base_quantity) !== whole(base_quantity))
         await Line.update({ id: line.id, base_units_per_unit, base_quantity });
     const answer = await postedAnswer(ctx, overtaken, inspections.length);
-    return outside ? outside.withReports(reports, answer) : answer;
-  }, { require: true });
+    return reports ? outside.withReports(reports, answer) : answer;
+  });
 };
 
 /** The buttons *Post* of a delivery and of a receipt, which their returns have too. */

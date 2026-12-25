@@ -3,20 +3,23 @@ import type { Row } from '../context.js';
 import { dayText } from '../days.js';
 import { billedAtReversal } from '../money/sales-bills.js';
 import { returnedAfterReversal } from '../money/sales-credits.js';
-import { countsAsDelivered, ordersOfReports, outsideReportsBack, stampReportsBack, writeReportsBack } from '../outside/receiving.js';
+import { takeWithReports } from '../outside/receipt-reports.js';
+import { cameInByReports, outsideReportsBack, stampReportsBack, writeReportsBack } from '../outside/receipt-reports-back.js';
+import { countsAsDelivered } from '../outside/receiving.js';
 import { pressedBy } from '../pressed.js';
+import { untilHeld } from '../production/made-for.js';
 import { endAllOf, giveBack } from '../quality/held.js';
 import { whole } from '../quantities.js';
 import { byId, inChunks } from '../records.js';
 import { requestedOfClosed, writeRequested } from '../requests/requests.js';
-import { countAgainAnswer, createMissingBalances, postRows, refuseFuture, refuseInactive, type Lock, type PostedBalance, type PostingRow, type Taken } from '../stock/posting.js';
+import { countAgainAnswer, createMissingBalances, postRows, refuseFuture, refuseInactive, type Lock, type PostingRow } from '../stock/posting.js';
 import { documentOf, postedReturnsOf, type GoodsContext, type GoodsKind, type GoodsLine } from './documents.js';
 import { afterRelease, locksOf, meantFor, takeGoodsFor, toRelease, toReserve, writeReservations, type MeantFor } from './goods-for.js';
 import { moveOrderLines, releasesOf, writeOrderLines, writeProgress } from './moving.js';
 import { orderLines, takeDocument, takeOrders } from './orders.js';
 
 /** What the reversal of a receipt needs for lines of outside work: rule 277 of docs/stages/05/design.md. */
-const OUTSIDE = { countsAsDelivered, ordersOfReports, outsideReportsBack, stampReportsBack, writeReportsBack };
+const OUTSIDE = { cameInByReports, countsAsDelivered, outsideReportsBack, stampReportsBack, takeWithReports, writeReportsBack };
 
 /**
  * Rule 40 of docs/stages/02/design.md, on top of rule 18. What goes back in stock is read from the original's ledger rows, and what goes back on
@@ -28,10 +31,10 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
   const Ledger = ctx.api.object('erp_stock_ledger');
   const taken = { source_object: DOC.object, source_record: id };
   // Only the lock row of an item with batches may be missing, when the original brought it in.
-  const cameIn = await Ledger.find({ where: { ...taken, batch: { $ne: null }, quantity: { $gt: 0 } }, limit: 500 });
+  const cameIn = [...(await Ledger.find({ where: { ...taken, batch: { $ne: null }, quantity: { $gt: 0 } }, limit: 500 })), ...((await outside?.cameInByReports(ctx, id)) ?? [])];
   await createMissingBalances(ctx, cameIn.map((row) => ({ ...row, quantity: -row.quantity! }) as unknown as PostingRow));
 
-  return ctx.api.transaction(async () => {
+  return untilHeld(ctx, async (startAgain) => {
     const reversed = await takeDocument(ctx, DOC.object, id, 'posted', 'reversed');
     const original = await Document.findOne({ where: { id } }) as Row | null;
     if (!original) throw { code: 'DOCUMENT_NOT_FOUND' };
@@ -52,7 +55,8 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
     ]);
     const named = await orderLines(ctx, linesOfOrders, ids);
     const requested = kind === 'receipt' ? await requestedOfClosed(ctx, named, orders) : undefined;
-    const goodsFor = await takeGoodsFor(ctx, [...named.values()], await outside?.ordersOfReports(ctx, named));
+    const works = await outside?.takeWithReports(ctx, { lines, named, document, reversing: true }, startAgain);
+    const goodsFor = works ? works.goodsFor : await takeGoodsFor(ctx, [...named.values()]);
     for (const { order_line, line_number } of lines) {
       const order = orders.get(named.get(order_line)![DOC.order_field])!;
       if (!order.ready) throw { code: 'ORDER_NOT_READY', reason: 'reversing', params: { line: String(line_number), order: order.order_number, document } };
@@ -93,16 +97,17 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
       meant = meantFor(goods, goodsFor, warehouse, today);
       if (isReturn) locks = locksOf(goods, warehouse!);
     }
-    const given = isReturn ? [] : toRelease(meant);
     // Rule 277 of docs/stages/05/design.md: the reports that the receipt made go back before its goods.
-    const reports = outside ? await outside.outsideReportsBack(ctx, { original, lines, named, orders, date, today }) : { rows: [], locks: [] };
+    const reports = outside && (await outside.outsideReportsBack(ctx, { lines, document, date, today }, works!));
+    if (reports) meant.push(...reports.meant);
+    const given = isReturn ? [] : toRelease(meant);
 
     // The reversal is written last: from its number on, nobody else can save a new document until this transaction ends.
     let reversal!: Row;
-    const write = async (balances: PostedBalance[], locked: Taken[]) => {
+    const write = async () => {
       await writeOrderLines(ctx, linesOfOrders, moved);
       if (requested) await writeRequested(ctx, requested);
-      await outside?.writeReportsBack(ctx, reports, balances, locked);
+      if (reports) await outside.writeReportsBack(ctx, reports);
       await writeReservations(ctx, isReturn ? toReserve(meant) : afterRelease(meant, given));
       await writeProgress(ctx, DOC.order, orders.values());
       const kept = Object.fromEntries(['kind', DOC.party, 'warehouse', 'note', 'last_line_number', kind === 'receipt' ? 'supplier_document_number' : 'delivery_address']
@@ -121,14 +126,14 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
       });
     };
     const overtaken = await postRows(ctx, {
-      today, date, rows: [...reports.rows, ...rows], locks: [...reports.locks, ...locks], releases: [...releasesOf(moved), ...given], check: write,
+      today, date, rows: [...(reports?.rows ?? []), ...rows], locks, releases: [...releasesOf(moved), ...given], check: write,
       atPosting: async (posted_at) => {
         await Document.update({ id: reversal.id, posted_at });
-        await outside?.stampReportsBack(ctx, reports, posted_at);
+        if (reports) await outside.stampReportsBack(ctx, reports, posted_at);
       },
     });
     return { id: reversal.id, [DOC.number]: reversal[DOC.number], ...(await countAgainAnswer(ctx, overtaken)) };
-  }, { require: true });
+  });
 };
 
 /** The buttons *Reverse* of a delivery and of a receipt, which their returns have too. */

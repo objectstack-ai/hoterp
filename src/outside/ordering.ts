@@ -103,7 +103,7 @@ export const outsideOrderLineSaved = `
       }
 `;
 
-/** Of Confirm, Reopen, Close and Cancel of a purchase order, and with card 9 of Post and Reverse of a receipt. */
+/** Of Confirm, Reopen, Close and Cancel of a purchase order, and of Post and Reverse of a receipt. */
 export const ON_ORDER_REFUSALS = ['LINE_NOT_FOR_OPERATION', 'LINE_WAREHOUSE_MISSING', 'OUTSIDE_WORK_RECEIVED', 'DOCUMENT_NOT_FOUND', 'DOCUMENT_BUSY'] satisfies RefusalCode[];
 /** Of Copy of a purchase order. */
 export const COPIED_REFUSALS = ['ONLY_OUTSIDE_WORK'] satisfies RefusalCode[];

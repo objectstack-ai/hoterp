@@ -63,6 +63,7 @@ export const PurchaseReceiptPage = documentPage({
   label: 'Purchase Receipt',
   object: 'erp_purchase_receipt',
   first: 'receipt',
-  lines: { objectName: 'erp_purchase_receipt_line', relationshipField: 'purchase_receipt', columns: movedColumns },
+  // A column where every value is empty is not shown, so this one is there only for outside work.
+  lines: { objectName: 'erp_purchase_receipt_line', relationshipField: 'purchase_receipt', columns: [...movedColumns, 'production_report'] },
   last: ['more'],
 });

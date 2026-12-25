@@ -99,7 +99,8 @@ describe('Sending to a supplier with several people at once', () => {
       const { id } = await shop.usualOrder();
       expect(await shop.move(id, { pieces: 12 }, clerks[0])).not.toHaveProperty('code');
       const draft = await shop.draft(id, { kind: 'return', pieces: 10 }, clerks[0]);
-      const [back, received] = await Promise.all([shop.issues.post(draft, clerks[0]), shop.report(id, 20, 10, {}, workers[0])]);
+      const receipt = await shop.arrived(id, 10);
+      const [back, received] = await Promise.all([shop.issues.post(draft, clerks[0]), shop.postReceipt(receipt, clerks[1])]);
       expect(received.code, `round ${round}`).toBeUndefined();
       expect([undefined, 'MORE_THAN_AT_SUPPLIER'], `round ${round}`).toContain(back.code);
       count(seen, back.code ? 'received first' : 'returned first');
