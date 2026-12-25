@@ -349,6 +349,7 @@ const proposeCredits = async (ids, bill) => {
     return compare(other[0], one[0]) || compare(other[1], one[1]) || other[2] - one[2];
   });
   const items = await byId('erp_item', ofOrders.map((line) => line.item));
+  const units = await unitsOf([...items.keys()]);
   const [held, heldOfBills] = [await onDrafts('order_line', ids, ['credit']), await onDrafts('credited_line', [...left.keys()], ['credit'])];
 
   const lines = ofOrders.map((line) => {
@@ -366,9 +367,12 @@ const proposeCredits = async (ids, bill) => {
       if (quantity <= 0) continue;
       rest -= quantity;
       const item = items.get(of.line.item);
+      const holds = Number(of.line.base_units_per_unit);
+      // In the unit of the bill, as Bill takes that of the order: the paper then has the same unit and the same price as the bill.
+      const said = inUnitOf(of.line, quantity, item, units, holds);
       goes.push({ row, of, values: {
-        unit: item.base_unit, quantity: fromWhole(quantity), base_unit: item.base_unit, base_units_per_unit: 1, base_quantity: fromWhole(quantity),
-        price: priceInUnit(Number(of.line.price), Number(of.line.base_units_per_unit), 1), discount: Number(of.line.discount ?? 0),
+        ...said, base_unit: item.base_unit, base_quantity: fromWhole(quantity),
+        price: priceInUnit(Number(of.line.price), holds, said.base_units_per_unit), discount: Number(of.line.discount ?? 0),
       } });
     }
     if (rest === row.quantity) row.why = 'nothing_open';

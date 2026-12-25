@@ -30,6 +30,8 @@ Accounts can press **Credit** and **Post**. Only an accounts manager can press *
 The credit gives back what these goods were billed at, with their discount and tax. When you credited a part of the price before, that is taken off. The last piece takes what is left, so a bill that is
 credited in full comes to exactly zero.
 
+The draft has the unit of the bill. Only when the quantity does not come out exactly in that unit, it has the base unit of the item, with the price for one of those.
+
 If replacements were promised but will not come, close the order. Then the goods are to credit.
 
 If goods are delivered on the same order line again before you credit, they take the place of those that came back, and nothing is to credit. When their price is another one, post the credit before the
