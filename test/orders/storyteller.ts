@@ -189,8 +189,8 @@ export const orderActs: Acts = {
     const answer = await room.call(by as 'purchasing', 'POST', '/actions/erp_reorder_level/erp_order_low_stock', {
       params: { ...(supplier ? { supplier: room.idOf(supplier) } : {}), _selectedIds: levels.map((level) => there.get(placeOf(level))) },
     });
-    // The second calculation answers that it made nothing, and does not refuse it. After the step both have the same orders.
-    if (!answer.ok && answer.code === 'NOTHING_TO_ORDER') return { ok: true };
+    // The second calculation answers that it made nothing, and does not refuse it. After the step both have the same orders. An inactive supplier both refuse.
+    if (!answer.ok && answer.code === 'NOTHING_TO_ORDER') return { ok: !answer.message?.includes(' is inactive. Choose another supplier.'), message: answer.message };
     if (answer.ok) {
       const numbers = new Set(answer.data.made.map(({ order }: { order: string }) => order));
       const made = new Set((await room.rows('erp_purchase_order')).filter(({ order_number }) => numbers.has(order_number)).map(({ id }) => id as string));

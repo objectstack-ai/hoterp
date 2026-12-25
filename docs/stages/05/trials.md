@@ -66,7 +66,45 @@ one; that is why rule 263 does not allow it. The program does not know accepting
 messages are compared with it by the examples only. The numbers of the planning examples were compared with this program, and with a second
 one that Fable wrote from the text of an earlier draft.
 
+## What the skeleton PR of planning tried
+
+Measured on 2026-12-25 with card 1 of part 5A (#284), ObjectStack `0.0.0-next-20261225025254`, Node 22 and PostgreSQL 16 on a machine of 4 processors, over HTTP, with the run of the app: its job, its
+one transaction, and how it keeps other runs out (`src/planning/run/protocol.ts`). The calculation was one that says at once what comes out, so that a plan can be told from the next one. The races are tests that run with every pull request
+(`test/postgres/planning.test.ts`), with 8 seconds in place of the ten minutes a run may be silent. Time and size are in `test/trials/planning`.
+
+| Tried | Answer |
+|---|---|
+| Five people press *Calculate* at the same moment | one run waits, four are told so |
+| Two servers reach for the same run, 10 rounds | each run was worked once, by one of them, and the plan was there in full |
+| A server is killed while a run calculates | the old plan stood, with its time; the other server started the run again and ended it |
+| A server is killed while a run writes | nothing of the new plan was there. *Accept* said to try again; once the run was given up, it made a draft from the old plan |
+| A run that was given up goes on calculating, and wants to write after the next attempt has ended | it wrote nothing |
+| Another server would take over a run that shows no sign of life because it writes, for 26 seconds | it waited for the end of the transaction, then found the run done. It was started once |
+| Five people accept while a run reads or writes, 20 rounds | each got a draft or was told to try again. What was accepted while the run read was followed by another reading; no plan was half of one and half of another |
+| Two people plan two warehouses, each together with the other, 10 rounds | one was refused each time |
+
+The accepting above is a small action of the test that does what every accepting has to do first: take the row of the plan, then the suggestion.
+
+**Time and size.** In the first three rows half of what is written are suggestions, the other half planned items.
+
+| Run | Rows written | Until it writes | Writing | Together |
+|---|---|---|---|---|
+| 10,000 items for the first time, beside 20 people who post without a pause | 20,000 | 5.0 s | 13.7 s | 18.7 s |
+| the same again, nothing new | 0 | 0.2 s | 1.1 s | 1.3 s |
+| the same with another quantity for each item | 10,000 deleted, 10,000 written | 0.3 s | 25.8 s | 26.2 s |
+| 30,000 items with 256 MB for the job | 40,000 | 0.8 s | 16.9 s | 17.7 s |
+| 30,000 items and 100,000 suggestions, for the first time, 256 MB | 130,000 | 0.9 s | 61.7 s | 62.6 s |
+| the same, and something else has changed on every suggestion | 100,000 updated one by one | 0.9 s | 285.3 s | 286.2 s |
+| the same with another quantity for each suggestion | 100,000 deleted, 100,000 written | 1.3 s | 297.3 s | 298.6 s |
+
+- Reading and calculating are short here because needs, supplies and bills are not read yet (card 3), and the calculation of these trials does nothing. Card 2 has measured its own.
+- **New rows are written 200 at a time.** One by one, as the trials of 2026-12-24 did it, the first run of this table was still writing after more than five minutes beside the 20 people. A job has ten.
+- **100,000 suggestions can take five minutes**, half of what a job has, on a machine that does nothing else, so rule 262 allows 50,000. The platform updates and deletes row by row, at 2 to 3 ms each. Rows that change in the same way
+  are updated together since then, which helps when a day passes and everything is a day later.
+- **Whoever posts goes on.** Without a run half of the receipts, each with its draft, line and *Post*, took 5.0 s or less, and 19 of 20 took 5.9 s or less; beside the run it was 5.4 and 10.8 s, and none failed. So the
+  transaction of 20,000 rows held up nobody for longer than about 5 seconds. Whoever accepts a suggestion is told to try again while it lasts.
+- A job that waits once and then holds many objects does all its work, and the platform then notes it as failed. The thread of card 2 found this and reports it to the platform. The run itself says *Done*.
+
 ## Not tried
 
-A run that is stopped in the middle; two servers that reach for the same run; a run beside people who post; sending; part 5C; the plan
-of one item as a table; a phone.
+Sending; part 5C; the plan of one item as a table.

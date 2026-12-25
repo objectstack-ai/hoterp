@@ -5,6 +5,7 @@ export const erp_hold_decision: ObjectTranslationData = {
   pluralLabel: '处理决定',
   description: '扣留的货物怎样处理、处理了多少，以及由谁决定。',
   fields: {
+    name: { label: '名称' },
     hold: { label: '扣留单' },
     decided_on: { label: '日期' },
     decision: {

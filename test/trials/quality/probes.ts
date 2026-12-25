@@ -8,7 +8,7 @@ import { QUALITY_LOCKS } from '../../../src/quality/locks';
 
 /**
  * The writes of rules 211 to 216 that are not written yet, in the design's *Order of writes*, to race them and to measure what they cost. They check only what a trial is
- * about: ⛔ no rule is built from them, and no example is tested with them. Once card 4 and part 6Q-2 have landed, the trials press the real buttons and this file goes.
+ * about: ⛔ no rule is built from them, and no example is tested with them. Once part 6Q-2 has landed, the trials press the real buttons and this file goes.
  */
 type Body = NonNullable<typeof PostMovement.body> & { source: string };
 
@@ -53,34 +53,6 @@ const endAllOf = async (source_record) => {
 };
 `;
 
-const REVERSE_RECEIPT: [string, string][] = [
-  [`const Ledger = ctx.api.object('erp_stock_ledger');`, `const Ledger = ctx.api.object('erp_stock_ledger');\n${OF_SOURCE}`],
-  [`  const went = await Ledger`, `  const { waits, holds } = await endAllOf(id);\n  const went = await Ledger`],
-  [`batch: row.batch, quantity: -row.quantity, unit: row.unit, date,`, `batch: row.batch, quantity: -row.quantity, waiting: -fromWhole(waits.get(row.source_line) || 0), held: -fromWhole(holds.get(row.source_line) || 0), unit: row.unit, date,`],
-];
-
-/** Rules 214 and 215 for an issue. */
-const MOVEMENT: [string, string][] = [
-  [`const REASONS = {`, `${QUALITY_LOCKS}\nconst REASONS = {`],
-  [`rows.push({ ...row, warehouse: from, quantity: -base_quantity });`, `rows.push({ ...row, warehouse: from, quantity: -base_quantity, held: line.hold ? -base_quantity : 0 });`],
-  [`const overtaken = await postRows({ today, date, rows, check: () => makeInspections(inspections) });`, `const naming = lines.filter(({ line }) => line.hold).sort((a, b) => (a.line.hold < b.line.hold ? -1 : 1));
-  for (const { line, base_quantity } of naming) {
-    const hold = await takeHold(line.hold);
-    if (hold.status !== 'open') throw { code: 'HOLD_CLOSED', params: { hold: hold.hold_number } };
-    const left = whole(hold.left_quantity) - whole(base_quantity);
-    if (left < 0) throw { code: 'HOLD_HAS_LESS', params: { hold: hold.hold_number, left: String(hold.left_quantity), item: '-', drafted: '-', drafts: '-' } };
-    await ctx.api.object('erp_hold').update({ id: hold.id, left_quantity: fromWhole(left), ...(left ? {} : { status: 'decided' }) });
-  }
-  const overtaken = await postRows({ today, date, rows, check: async () => {
-    for (const { batch_number, blocked_since } of (await byId('erp_batch', rows.map(({ batch }) => batch))).values())
-      if (blocked_since && rows.some(({ quantity, reason }) => quantity < 0 && !['scrap', 'returned_to_supplier'].includes(reason)))
-        throw { code: 'BATCH_BLOCKED', params: { line: '1', item: '-', batch: batch_number, why: '-', ask: '-' } };
-    for (const { line, base_quantity } of naming)
-      await ctx.api.object('erp_hold_decision').insert({ hold: line.hold, decided_on: today, decision: 'return_to_supplier', quantity: base_quantity, unit: line.unit, decided_by: ctx.user.id });
-    await makeInspections(inspections);
-  } });`],
-];
-
 /** The end of rule 211 for an operation whose name begins with *Inspected*: its pieces wait, and the last one brings nothing into stock. */
 const INSPECTED = `const isInspected = ({ name }) => name.startsWith('Inspected');`;
 const REPORT: [string, string][] = [
@@ -108,7 +80,7 @@ const REVERSE_REPORT: [string, string][] = [
 ];
 /** By the name of the action each of these is put into. */
 export const CHANGES: Record<string, [string, string][]> = {
-  erp_reverse_receipt: REVERSE_RECEIPT, erp_post_movement: MOVEMENT, erp_report_operation: REPORT, erp_reverse_production_report: REVERSE_REPORT,
+  erp_report_operation: REPORT, erp_reverse_production_report: REVERSE_REPORT,
 };
 
 /** The companies of the trials are in UTC. */
@@ -150,7 +122,7 @@ return ctx.api.transaction(async () => {
 }, { require: true });
 `;
 
-/** Rules 212 and 213: Hold Goods on a balance row, and with \`fail\` a refusal after the hold is made. */
+/** A hold with whom to tell, or nobody, and with \`fail\` a refusal after it is made: for the trial of the notice. Everything else presses the real *Hold Goods*. */
 const HOLD = `${row}
 const day = ${today};
 const balance = ctx.record;
@@ -167,6 +139,7 @@ return ctx.api.transaction(async () => {
 }, { require: true });
 `;
 
+/** *Inspect Again* for pieces of an operation, which part 6Q-2 builds. Goods in stock have the real buttons. */
 const DECIDE = `${OF_SOURCE}${row}
 const day = ${today};
 const seen = await Hold.findOne({ where: { id: ctx.recordId } });

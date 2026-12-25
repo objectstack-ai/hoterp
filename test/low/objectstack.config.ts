@@ -2,11 +2,14 @@ import { defineStack } from '@objectstack/spec';
 import hoterp from '../../objectstack.config';
 
 /**
- * The app as it is, with its hourly check every three seconds, so that a test can wait for it to run by itself.
+ * The app as it is, with its hourly checks every three seconds, so that a test can wait for them to run by themselves. The jobs of planning, which run every few minutes, keep their time: they would
+ * only take the processor from the checks. Their tests have a config of their own in test/planning.
  * `defineStack` has already put each action on its object, and refuses to find it in both places.
  */
+const PLANNING = ['erp_ask_for_nightly_plan', 'erp_work_planning_run'];
+
 export default defineStack({
   ...hoterp,
   objects: hoterp.objects?.map(({ actions: _, ...object }) => object),
-  jobs: hoterp.jobs?.map((job) => ({ ...job, schedule: { type: 'interval' as const, intervalMs: 3_000 } })),
+  jobs: hoterp.jobs?.map((job) => (PLANNING.includes(job.name) ? job : { ...job, schedule: { type: 'interval' as const, intervalMs: 3_000 } })),
 });

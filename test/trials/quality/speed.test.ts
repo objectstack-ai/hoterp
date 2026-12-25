@@ -87,7 +87,7 @@ describe('quality at 1,000,000 ledger rows and 100,000 inspections', () => {
     await timed('Start, 3 rows', 1_000, 5, (round) => room.press('erp_inspection', 'erp_start_inspection', `volume-q${99_001 + round}`, 'inspector'));
     await room.app.database.query(`update erp_inspection_check set result = 'ok' where inspection between 'volume-q99001' and 'volume-q99005'`);
     await timed('Finish, 2 rejected', 1_000, 5, (round) => room.finish(`volume-q${99_001 + round}`, room.users.inspector, 2));
-    await timed('decide 1 of a hold', 1_000, 5, (round) => room.press('erp_hold', 'probe_decide', `volume-h${9_800 - round}`, 'qualityManager', { quantity: 1, decision: 'use_as_is' }));
+    await timed('decide 1 of a hold', 1_000, 5, (round) => room.press('erp_hold', 'erp_held_goods_use_as_is', `volume-h${9_800 - round}`, 'qualityManager', { quantity: 1, note: 'Only a scratch' }));
   });
 
   it('the lists, the overview and the reports', async () => {

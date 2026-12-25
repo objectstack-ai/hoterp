@@ -35,7 +35,7 @@ describe('quality on the running app', () => {
     const items = await Promise.all([1, 2, 3, 4].map(() => room.item({ plan: null })));
     await room.receive('MAIN', items.map((item, i) => ({ item, quantity: [100, 30, 7, 50][i] })));
     const ids = Object.fromEntries((await room.rows('erp_stock_balance')).map(({ id, item }) => [room.codeOf(item), id]));
-    expect(await room.press('erp_stock_balance', 'probe_hold', ids[items[0]], 'clerk', { quantity: 95, what: 'Wet', responsible: room.people.Ana })).toMatchObject({ ok: true });
+    expect(await room.press('erp_stock_balance', 'erp_hold_goods', ids[items[0]], 'clerk', { quantity: 95, reason: 'other', what_is_wrong: 'Wet' })).toMatchObject({ ok: true });
     const ours = { item: { $in: items.map(room.idOf) } };
     expect(await usable(ours)).toEqual([[items[0], 5], [items[2], 7], [items[1], 30], [items[3], 50]]);
     expect(await usable({ ...ours, usable_here: { $lt: 30 } }, '-usable_here')).toEqual([[items[2], 7], [items[0], 5]]);
