@@ -41,20 +41,19 @@ export const NewMaintenanceJob = defineHook({
 });
 export const LinesOfNewMaintenanceJob = defineHook({
   name: 'erp_maintenance_job_lines',
-  label: 'A new job gets the steps and parts of its plan',
+  label: 'A new job gets the steps and parts of its plan, and whoever is given it is told',
   object: 'erp_maintenance_job',
   events: ['afterInsert'],
   onError: 'abort', // without its steps there is no job
   runAs: 'system',
-  body: { language: 'js', source: linesOfPlan, capabilities, timeoutMs: 30_000 },
+  body: { language: 'js', source: linesOfPlan + tellAssigned, capabilities, timeoutMs: 30_000 },
 });
 export const TellWhoGetsMaintenanceJob = defineHook({
   name: 'erp_maintenance_job_given',
   label: 'Whoever is given a job is told',
   object: 'erp_maintenance_job',
-  events: ['afterInsert', 'afterUpdate'],
-  condition: P`record.assigned_to != null && (previous == null || record.assigned_to != previous.assigned_to)`,
-  priority: 200, // after the lines
+  events: ['afterUpdate'],
+  condition: P`record.assigned_to != null && record.assigned_to != previous.assigned_to`,
   onError: 'abort',
   runAs: 'system',
   body: { language: 'js', source: tellAssigned, capabilities, timeoutMs: 30_000 },

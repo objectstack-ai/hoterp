@@ -150,7 +150,7 @@ export const WorkOnMaintenance = defineCapability({
 export const ManageMaintenance = defineCapability({
   name: 'erp_manage_maintenance',
   label: 'Manage maintenance jobs',
-  description: 'Cancel a maintenance job of a plan, and reopen a job.',
+  description: 'Cancel a maintenance job of a plan, reopen a job, correct its reading, replace the meter of a machine, and copy a plan to other machines.',
   scope: 'org',
 });
 // Bills and payments (docs/stages/03/design.md). The design names the one for margins. Of the others, two say which of the two sets of Accounts an action asks for, one is that

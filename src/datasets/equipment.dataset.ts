@@ -12,6 +12,9 @@ export const EquipmentDataset = defineDataset({
   measures: [
     // Counted by the moment, which only these have: the list that the number opens shows it beside the name of the machine.
     {
+      name: 'meters', aggregate: 'count', field: 'meter_unit', label: 'Meters', description: 'How many machines have a meter.', synonyms: ['readings'],
+    },
+    {
       name: 'standing_still', aggregate: 'count', field: 'standing_still_since', label: 'Machines Standing Still', description: 'How many machines cannot be used now.', synonyms: ['machines down'],
     },
   ],

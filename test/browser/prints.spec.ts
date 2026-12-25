@@ -2,6 +2,7 @@ import { devices, expect, test, type Page, type TestInfo } from '@playwright/tes
 import { extractText, getDocumentProxy } from 'unpdf';
 import type { User } from '../kit/app';
 import { runOrderroom } from '../orders/orderroom';
+import { press } from './press';
 import { openAs } from './sign-in';
 
 /** *To print* in docs/stages/02/design.md, *Screens*, and rules 26 and 28. There is no example for a print: its figures are those of the order. */
@@ -78,18 +79,11 @@ test.afterAll(() => room?.close());
 
 const pathOf = (object: string, id: string, page: string) => `${object}/record/${id}/page/${page}`;
 const goTo = (page: Page, path: string) => page.goto(`${room.app.origin}/_console/apps/${APP}/${path}`);
-/** Who opens the record presses the button. Where they have many, it is under the three dots. Without `user`, who is signed in already. */
-const press = async (page: Page, user: User | undefined, object: string, id: string, button: string) => {
+/** Who opens the record presses the button that prints. Without `user`, who is signed in already. */
+const print = async (page: Page, user: User | undefined, object: string, id: string, button: string) => {
   const path = `${object}/record/${id}`;
   await (user ? openAs(page, room.app, user, path) : goTo(page, path));
-  const [direct, more] = [page.getByRole('button', { name: button }), page.getByRole('button', { name: 'More actions', exact: true })];
-  // The buttons are drawn again once the page knows what this person may do. That closes the menu, or puts the button beside one that stays open, and
-  // behind an open menu no button is found.
-  await expect(async () => {
-    if (await page.getByRole('menu').isVisible()) await page.keyboard.press('Escape');
-    if (!(await direct.isVisible())) await more.click({ timeout: 2_000 });
-    await direct.or(page.getByRole('menuitem', { name: button })).click({ timeout: 2_000 });
-  }).toPass();
+  await press(page, button);
   await expect(page).toHaveURL(/\/page\//);
 };
 /** In columns and headings the platform's font sets figures of one width, and the PDF names those by the font's own codes instead of by the character. */
@@ -146,7 +140,7 @@ const LONG = [
 ] as const;
 
 const printLong = async (page: Page, info: TestInfo, { who, side, button, heading, date, prices }: (typeof LONG)[number], on: keyof typeof SIZES, company: string) => {
-  await press(page, room.users[who], `erp_${side}_order`, (side === 'sales' ? sales : purchase).id, button);
+  await print(page, room.users[who], `erp_${side}_order`, (side === 'sales' ? sales : purchase).id, button);
   const printed = await paper(page, info, `${side}-order-${who}-${on}`, [/59\s*60\s*ASSEMBLY/, ...(prices ? [/not in the total:\s*1/] : [])]);
   await expectToFit(page);
   expectComplete(printed, on, company, heading, ['Quantity', 'Unit', date, ...(prices ? PRICES : [])]);
@@ -185,7 +179,7 @@ for (const long of LONG) {
 
 test('an order that was never confirmed prints as an offer, and a reopened one has no button', async ({ page }, info) => {
   const offer = await room.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 2 }] });
-  await press(page, room.users.sales, 'erp_sales_order', offer.id, 'Print Confirmation');
+  await print(page, room.users.sales, 'erp_sales_order', offer.id, 'Print Confirmation');
   const { sheets } = await paper(page, info, 'offer', [/DESK/, /not in the total:\s*0/]);
   expect(sheets).toHaveLength(1);
   expect(sheets[0]).toContain(`Offer ${offer.number}`);
@@ -212,7 +206,7 @@ test('a deposit request says what to pay, and only an order that asks for a depo
   // Of another customer than the delivery note below, which lists what is still to come.
   const order = await room.draftOrder('sales', { with: 'SOUTH', customer_order_number: 'N-4712', deposit_percent: 30, lines });
   expect(await room.press('erp_sales_order', 'erp_confirm_sales_order', order.id, 'sales')).toMatchObject({ ok: true });
-  await press(page, room.users.sales, 'erp_sales_order', order.id, 'Print Deposit Request');
+  await print(page, room.users.sales, 'erp_sales_order', order.id, 'Print Deposit Request');
   const { sheets } = await paper(page, info, 'deposit-request', [/648\.00/]);
   expect(sheets).toHaveLength(1);
   // EX-03-29.
@@ -235,7 +229,7 @@ test('a deposit request says what to pay, and only an order that asks for a depo
 test('an order from before orders had tax prints without a word of it', async ({ page }, info) => {
   const order = await room.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 2, price: 180 }] });
   await write([{ object: 'erp_sales_order', id: order.id, tax: null, total_with_tax: null, payment_terms: null }]);
-  await press(page, room.users.sales, 'erp_sales_order', order.id, 'Print Confirmation');
+  await print(page, room.users.sales, 'erp_sales_order', order.id, 'Print Confirmation');
   const { sheets } = await paper(page, info, 'order-from-before', [/DESK/, /not in the total:\s*0/]);
   expect(sheets[0]).toContain('Total $360.00');
   expect(sheets[0].match(/tax/gi)).toEqual(['tax']); // Prices are without tax.
@@ -246,7 +240,7 @@ test('a purchase order that names no warehouse says where each of its lines goes
   await room.call('masterData', 'PATCH', `/data/erp_warehouse/${room.idOf('SHOP')}`, { address: { street: '1 High Street', city: 'York' } });
   const order = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 2 }, { item: 'SCREW', quantity: 9, warehouse: 'SHOP' }] });
   expect(await room.press('erp_purchase_order', 'erp_confirm_purchase_order', order.id, 'purchasing')).toMatchObject({ ok: true });
-  await press(page, room.users.purchasing, 'erp_purchase_order', order.id, 'Print Order');
+  await print(page, room.users.purchasing, 'erp_purchase_order', order.id, 'Print Order');
   const { sheets } = await paper(page, info, 'purchase-order-two-warehouses', [/SCREW/, /not in the total:\s*0/]);
   expect(sheets).toHaveLength(1);
   expect(sheets[0]).toContain('Deliver To Main Warehouse, Dock 3, 8 Mill Lane, Leeds, LS1 4AB Shop, 1 High Street, York');
@@ -255,14 +249,14 @@ test('a purchase order that names no warehouse says where each of its lines goes
 
 test('a clerk prints the picking slip of a draft, and the delivery note once it is posted', async ({ page }, info) => {
   const LISTED = / 1 .*DESK .* 2 .*OIL .* 3 .*ASSEMBLY /;
-  await press(page, room.users.clerk, 'erp_delivery', delivery.id, 'Print Picking Slip');
+  await print(page, room.users.clerk, 'erp_delivery', delivery.id, 'Print Picking Slip');
   const slip = (await paper(page, info, 'picking-slip', [/ASSEMBLY/])).sheets.join(' ');
   expect(slip).toContain(`Picking Slip ${delivery.delivery_number}`);
   expect(slip).toContain('Main Warehouse');
   expect(slip).toMatch(LISTED);
 
   await write([{ object: 'erp_delivery', id: delivery.id, status: 'posted' }]);
-  await press(page, undefined, 'erp_delivery', delivery.id, 'Print Delivery Note');
+  await print(page, undefined, 'erp_delivery', delivery.id, 'Print Delivery Note');
   const note = (await paper(page, info, 'delivery-note', [/3\s*SO-000001 · 4/, /59\s*SO-000001\s*1/])).sheets.join(' ');
   expect(note).toContain(`Delivery Note ${delivery.delivery_number}`);
   expect(note).toContain(ADDRESS.replace(/\n/g, ' '));
@@ -280,7 +274,7 @@ test('a clerk prints the picking slip of a draft, and the delivery note once it 
 
   const back = await newDelivery([0]);
   await write([{ object: 'erp_delivery', id: back.id, kind: 'return', status: 'posted' }]);
-  await press(page, undefined, 'erp_delivery', back.id, 'Print Delivery Note');
+  await print(page, undefined, 'erp_delivery', back.id, 'Print Delivery Note');
   await expect(page.getByRole('heading', { name: `Return ${back.delivery_number}` })).toBeVisible();
   await expect(page.getByText('Still to Come')).toBeHidden();
   await write([{ object: 'erp_delivery', id: back.id, status: 'reversed' }]);
