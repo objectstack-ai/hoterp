@@ -30,7 +30,8 @@ Example: 60 frames have to be there on March 20. 25 are in stock and 10 are on a
 five days to get them *Order or Start On* is March 15.
 
 Drafts count. As soon as you save a purchase order, a request or a work order for something, the next plan takes it off the suggestion. So **delete drafts that nobody
-wants**, or the plan waits for them. On an order that was reopened, a new line or a larger quantity counts only after **Confirm** or **Release**.
+wants**, or the plan waits for them. On an order that was reopened, a larger quantity or a new
+line counts only after **Confirm** or **Release**. Only a new line on a purchase order counts at once, like any draft.
 
 [Accepting Suggestions](./erp_planning_accepting.md) says how to make orders of them.
 
