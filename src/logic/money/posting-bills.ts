@@ -1,5 +1,6 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { Side } from '../../objects/money.js';
+import { refuseClosedAccounts } from '../accounts/closed.js';
 import { callerMay, rowsOf, type Ctx, type Row } from '../context.js';
 import { decimalsOf } from '../currencies.js';
 import { dayText } from '../days.js';
@@ -12,7 +13,7 @@ import { refuseFuture } from '../stock/posting.js';
 import { amountOnBill, priceInUnit, refuseDecimals, sumOf } from './amounts.js';
 import { takeBehind, takeOpenItems, writeBilled } from './behind.js';
 import { daysFrom, goodsByDay, goodsKey, rowsNaming } from './goods-days.js';
-import { booksOfDocument, depositsFor, openBooks, refuseClosedAccounts, settle, type Books } from './matching.js';
+import { booksOfDocument, depositsFor, openBooks, settle, type Books } from './matching.js';
 import { taxesOn, writeTaxRows, type Taxes } from './tax-rows.js';
 import { lastConfirmed } from './to-bill.js';
 

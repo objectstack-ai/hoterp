@@ -57,6 +57,8 @@ export interface Valued {
   last_known: Pool | null;
   /** The day on which the first of those came in that are listed under *Costs missing*. */
   missing_since: string | null;
+  /** By row, what goods came in at that stay and have no cost of their own: the first step of rule 78. What went back since is not in it. */
+  kept: Map<string, bigint>;
 }
 
 interface Row extends Moved {
@@ -71,6 +73,7 @@ interface Row extends Moved {
   /** What brings back what this row took out, and what sends back what it brought in, in order. */
   back: Row[];
   missing: boolean;
+  kept: bigint;
 }
 interface Day {
   day: string;
@@ -92,7 +95,7 @@ const size = (value: bigint) => (value < 0n ? -value : value);
 const part = (quantity: bigint, of: Pool) => divided(quantity * of.amount, of.quantity);
 
 export const valueDays = ({ rows: moved, written, first, opening, last_known, from, open }: Known): Valued => {
-  const rows = new Map<string, Row>(moved.map((row) => [row.id, { ...row, price: none(), added: 0n, average: none(), there: none(), reversed: null, back: [], missing: false }]));
+  const rows = new Map<string, Row>(moved.map((row) => [row.id, { ...row, price: none(), added: 0n, average: none(), there: none(), reversed: null, back: [], missing: false, kept: 0n }]));
   const days: Day[] = [];
   const later = (day: string) => (day < open ? open : day);
   /** The days on which something is dated, each with the days that it changes. */
@@ -180,7 +183,7 @@ export const valueDays = ({ rows: moved, written, first, opening, last_known, fr
   const last = days.at(-1);
   return {
     added, closing: last?.closing ?? opening, last_known: last ? (last.whole.quantity > 0n ? last.whole : last.known) : last_known,
-    missing_since: days.find((day) => day.rows.some(({ missing }) => missing))?.day ?? null,
+    missing_since: days.find((day) => day.rows.some(({ missing }) => missing))?.day ?? null, kept: new Map([...rows].flatMap(([id, { kept }]) => (kept ? [[id, kept] as const] : []))),
   };
 };
 
@@ -235,8 +238,8 @@ const workOut = (day: Day, on: string, all: Map<string, Row>) => {
     return Boolean(at);
   };
   const something = comeIn(kept, own);
-  for (const { row } of undone) row.missing = false;
-  for (const { row, quantity } of kept) row.missing = quantity > 0n && (row.listed === 'always' || !something);
+  for (const { row } of undone) Object.assign(row, { missing: false, kept: 0n });
+  for (const { row, quantity } of kept) Object.assign(row, { missing: quantity > 0n && (row.listed === 'always' || !something), kept: worth.get(row)!.amount });
   comeIn(undone, { ...whole });
 
   const out = day.rows.filter(({ quantity }) => quantity < 0n);

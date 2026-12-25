@@ -86,7 +86,7 @@ const onDrafts = async (ctx: Ctx, side: Side, field: GoodsLine['field'], ids: st
  * In the unit of the order or the movement when that comes out exactly and the unit still holds the same, else in the base unit: rule 36. *holds* is what the unit holds on the line. The
  * quantity of the line is taken as it says where it comes to the one that is to bill: rounded to the decimals of the item, that may be no whole number of units any more.
  */
-const inUnitOf = (line: Row, quantity: number, item: AppRecord<'erp_item'>, units: Awaited<ReturnType<typeof unitsOf>>, holds?: number | null) => {
+export const inUnitOf = (line: Row, quantity: number, item: AppRecord<'erp_item'>, units: Awaited<ReturnType<typeof unitsOf>>, holds?: number | null) => {
   const base_unit = item.base_unit!;
   const inBaseUnit = { unit: base_unit, quantity: fromWhole(quantity), base_units_per_unit: 1 };
   const each = whole(holds ?? 0);

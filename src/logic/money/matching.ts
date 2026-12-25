@@ -1,3 +1,4 @@
+import { accountsClosedThrough, dayAfter } from '../accounts/closed.js';
 import { fromCoins, inCoins } from '../amounts.js';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { dayText } from '../days.js';
@@ -73,14 +74,6 @@ export const settle = async <T>(ctx: Ctx, document: string, work: (startAgain: (
       if (tries === 20) throw { code: 'MONEY_BUSY', params: { document } };
     }
   }
-};
-
-/** The day through which accounts are closed, or null. **The card of closing accounts (rule 86) fills this in**; until then nothing is closed. */
-export const accountsClosedThrough = async (_ctx: Ctx): Promise<string | null> => null;
-/** Rule 86: refuses the date of a document in a closed period. */
-export const refuseClosedAccounts = async (ctx: Ctx, date: string) => {
-  const closed_through = await accountsClosedThrough(ctx);
-  if (closed_through && date <= closed_through) throw { code: 'ACCOUNTS_CLOSED', params: { date, closed_through } };
 };
 
 const ownField = (object: OpenItemObject) => object.slice('erp_'.length);
@@ -196,7 +189,7 @@ const booksOf = (ctx: Ctx, object: OpenItemObject, items: Map<string, Item>, ent
     const coins = [left.get(above)!, -left.get(below)!, ...(amount === undefined ? [] : [inCoins(amount, above.currency)])].reduce((least, some) => (some < least ? some : least));
     if (coins <= 0n) return null;
     let entry_date = latest.get(above)! > latest.get(below)! ? latest.get(above)! : latest.get(below)!;
-    if (closed_through && entry_date <= closed_through) entry_date = new Date(Date.parse(closed_through) + 86_400_000).toISOString().slice(0, 10);
+    if (closed_through && entry_date <= closed_through) entry_date = dayAfter(closed_through);
     const matched = { above, below };
     enter(above, -coins, { kind: 'matched', entry_date, matched });
     enter(below, coins, { kind: 'matched', entry_date, matched });

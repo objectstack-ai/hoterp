@@ -1,5 +1,6 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
+import { refuseClosedAccounts } from '../accounts/closed.js';
 import { counted, fromCoins, inCoins, shared, sum } from '../amounts.js';
 import { decimalsOf } from '../currencies.js';
 import { rowsOf, type Ctx } from '../context.js';
@@ -14,7 +15,7 @@ import { holdBehind } from './holding.js';
 import { costsOfLines } from './order-costs.js';
 import { inParts, rowsBy, sortedBy } from './reading.js';
 import { costInForce, keeps, type CameIn } from './receipt-costs.js';
-import { cameWith, closedThrough, valueCountLines, valueMovementLines, valueOrderLines, type Source } from './value-rows.js';
+import { cameWith, valueCountLines, valueMovementLines, valueOrderLines, type Source } from './value-rows.js';
 
 /**
  * Posting and reversing a cost entry: rules 75 and 76 of docs/stages/03/design.md, in the order of writes of *How it is posted*: the entry, the documents behind it, and once they are held everything is read again and
@@ -95,8 +96,7 @@ const takeEntry = async (ctx: Ctx, id: string, from: 'draft' | 'posted', to: 'po
 };
 const refuseDate = async (ctx: Ctx, date: string, today: string, organization: Organization) => {
   if (date > today) throw { code: 'DATE_IN_FUTURE', params: { date, today } };
-  const closed_through = await closedThrough(ctx, organization);
-  if (closed_through && date <= closed_through) throw { code: 'ACCOUNTS_CLOSED', params: { date, closed_through } };
+  await refuseClosedAccounts(ctx, date, organization);
 };
 
 /** What is wrong with the goods of an entry, line by line. `came` are the goods that did come in with them. */
