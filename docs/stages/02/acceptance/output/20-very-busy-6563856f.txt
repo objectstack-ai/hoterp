@@ -1,0 +1,359 @@
+Platform commit 6563856f beside 19.0.0, eight rounds of the four scripts in turns, 2026-12-25 evening. HotERP e27f6c35 on 6563856f, 9d8814e on 19.0.0
+k1  6563856f requests  3807 buttons  783 median   5.9 p95  10.1 longest   11.3 s | saves and reads median 5.00 p95 9.7 | 5xx   0 | peak open 120 | longest time without any answer 0.7 s
+k3  6563856f requests  4144 buttons  788 median   5.4 p95   8.1 longest    9.3 s | saves and reads median 3.96 p95 7.6 | 5xx   0 | peak open 111 | longest time without any answer 0.5 s
+k5  6563856f requests  3894 buttons  810 median   5.4 p95   9.6 longest   10.9 s | saves and reads median 4.82 p95 8.9 | 5xx   0 | peak open 117 | longest time without any answer 0.6 s
+k7  6563856f requests  3844 buttons  792 median   6.1 p95   9.2 longest   10.3 s | saves and reads median 4.78 p95 8.6 | 5xx   0 | peak open 114 | longest time without any answer 0.6 s
+k8  6563856f requests  3724 buttons  754 median   6.1 p95  10.2 longest   11.6 s | saves and reads median 5.39 p95 9.7 | 5xx   0 | peak open 126 | longest time without any answer 0.6 s
+k2  19.0.0   requests  3950 buttons  792 median   9.1 p95  19.9 longest   25.0 s | saves and reads median 4.31 p95 7.7 | 5xx   0 | peak open 126 | longest time without any answer 1.2 s
+k4  19.0.0   requests  3961 buttons  783 median   8.8 p95  20.2 longest   24.8 s | saves and reads median 4.35 p95 7.6 | 5xx   0 | peak open 123 | longest time without any answer 4.8 s
+k6  19.0.0   requests  4063 buttons  788 median   8.6 p95  19.2 longest   25.1 s | saves and reads median 3.84 p95 7.2 | 5xx   0 | peak open 123 | longest time without any answer 1.8 s
+
+button                                                6563856f                            19.0.0   (number, median s, p95 s, refused)
+erp_confirm_sales_order           1127     6.1     9.6       0       697    10.7    19.4       0
+erp_post_movement                  761     4.5     9.7       0       457     8.5    20.5       0
+erp_post_delivery                  601     5.5    10.0       0       356     7.4    21.4       0
+erp_post_receipt                   306     5.9    10.2       0       182    10.2    22.0       0
+erp_confirm_purchase_order         246     6.6     9.2       0       147     7.3    10.8       0
+erp_reopen_sales_order             166     4.8     9.2       0       100     5.6     9.5       0
+erp_return_delivery                127     5.5     9.3       0        75     7.1    11.0       0
+erp_deliver                        122     5.9     9.0       0        70    11.9    20.7       0
+erp_reverse_delivery                94     7.7    10.3       0        55    10.3    13.8       0
+erp_return_receipt                  72     5.8     8.4       0        42     5.6     9.9       0
+erp_post_count                      35     5.2     8.9       0        21     9.6    17.1       0
+erp_reverse_receipt                 30     7.7    10.8       0        18     9.5    14.3       0
+erp_close_sales_order               28     6.2     8.6       0        16     7.3     9.5       0
+erp_receive                         25     4.4     7.0       0        15    11.6    18.8       0
+erp_reopen_purchase_order           25     6.2     8.4       0        15     6.3    11.2       0
+erp_order_low_stock                 25     8.3     9.9       0        15    12.6    14.8       0
+erp_cancel_sales_order              20     4.4     8.5       0        12     3.0     7.2       0
+erp_release_stock                   20     5.9     8.2       0        12     8.1    11.5       0
+erp_deliver_lines                   20     8.1    10.2       0        12    18.9    20.3       0
+erp_reserve_stock                   17     7.3     9.3       0        10    10.6    12.5       0
+erp_change_sales_dates              15     8.7    10.0       0         9    11.4    13.8       0
+erp_item_reserved_beyond_stock        10     7.6     8.6       0         6    14.1    14.7       0
+erp_fill_in_delivery_batches        10     8.6     9.9       0         6     8.7     9.4       0
+erp_copy_sales_order                10     5.2     7.6       0         6     5.3     6.2       0
+erp_copy_purchase_order             10     5.6     6.9       0         6     5.6     6.9       0
+erp_receive_lines                    5     7.0     7.8       0         3    15.1    16.5       0
+
+Afterwards, the ledger, the balances and the orders of each round's database (inv.mjs)
+## k1
+r_k1 items 161 | on hand rows 174 | ledger rows 294 | sales orders 224 lines 247 | purchase orders 54 lines 922 | posted deliveries and returns 95 receipts 57
+  ok   on hand = sum of the ledger, for each item, warehouse and batch 
+  ok   nothing on hand below zero 
+  ok   of an item with batches the row without batch is zero 
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   sales: progress follows from the lines 
+  ok   sales: to be replaced ≤ returned ≤ delivered 
+  ok   sales: no document in force names an order that is cancelled or was never confirmed 
+  ok   sales: every posted line has its ledger rows, services have none 
+  ok   sales: total = sum of the amounts 
+  DIFF sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 1 rows, first {"id":"cdXp9kIWBz0h83bt","code":"DESK-4K1ENKB","ordered_quantity":"10.000000000000000000000000000000","delivered_quantity":"11.000000000000000000000000000000","to_replace_quantity":"0.000000000000000000000000000000","may_exceed_percent":"0.000000000000000000000000000000"}
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   purchase: progress follows from the lines 
+  ok   purchase: to be replaced ≤ returned ≤ delivered 
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed 
+  ok   purchase: every posted line has its ledger rows, services have none 
+  ok   purchase: total = sum of the amounts 
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   reserved is between zero and open, and zero on an order that is not live 
+  more reserved than can be used: DESK-2K1ENGH @ MAIN-2K1ENGF 3 of 0; DESK-4K1ENIB @ MAIN-4K1ENHV 8 of 7; GLUE-2K1ENIH @ MAIN-2K1ENI4 7 of 0; DESK-4K1ENIV @ MAIN-4K1ENII 10 of 7
+1 differences
+## k2
+r_k2 items 161 | on hand rows 174 | ledger rows 299 | sales orders 226 lines 249 | purchase orders 54 lines 1062 | posted deliveries and returns 98 receipts 57
+  ok   on hand = sum of the ledger, for each item, warehouse and batch 
+  ok   nothing on hand below zero 
+  ok   of an item with batches the row without batch is zero 
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   sales: progress follows from the lines 
+  ok   sales: to be replaced ≤ returned ≤ delivered 
+  ok   sales: no document in force names an order that is cancelled or was never confirmed 
+  ok   sales: every posted line has its ledger rows, services have none 
+  ok   sales: total = sum of the amounts 
+  DIFF sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 1 rows, first {"id":"TrNWg2hDhZeG1SF2","code":"DESK-4K21IMG","ordered_quantity":"10.000000000000000000000000000000","delivered_quantity":"11.000000000000000000000000000000","to_replace_quantity":"0.000000000000000000000000000000","may_exceed_percent":"0.000000000000000000000000000000"}
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   purchase: progress follows from the lines 
+  ok   purchase: to be replaced ≤ returned ≤ delivered 
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed 
+  ok   purchase: every posted line has its ledger rows, services have none 
+  ok   purchase: total = sum of the amounts 
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   reserved is between zero and open, and zero on an order that is not live 
+  more reserved than can be used: DESK-2K21IIU @ MAIN-2K21IIP 3 of 0; DESK-4K21IL5 @ MAIN-4K21IKT 10 of 7; DESK-4K21IKG @ MAIN-4K21IK9 8 of 7; GLUE-2K21IKU @ MAIN-2K21IKM 7 of 0
+1 differences
+## k3
+r_k3 items 161 | on hand rows 174 | ledger rows 294 | sales orders 224 lines 247 | purchase orders 54 lines 1062 | posted deliveries and returns 95 receipts 57
+  ok   on hand = sum of the ledger, for each item, warehouse and batch 
+  ok   nothing on hand below zero 
+  ok   of an item with batches the row without batch is zero 
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   sales: progress follows from the lines 
+  ok   sales: to be replaced ≤ returned ≤ delivered 
+  ok   sales: no document in force names an order that is cancelled or was never confirmed 
+  ok   sales: every posted line has its ledger rows, services have none 
+  ok   sales: total = sum of the amounts 
+  DIFF sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 1 rows, first {"id":"3GAvVa3zgAN2RWlN","code":"DESK-4K39M41","ordered_quantity":"10.000000000000000000000000000000","delivered_quantity":"11.000000000000000000000000000000","to_replace_quantity":"0.000000000000000000000000000000","may_exceed_percent":"0.000000000000000000000000000000"}
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   purchase: progress follows from the lines 
+  ok   purchase: to be replaced ≤ returned ≤ delivered 
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed 
+  ok   purchase: every posted line has its ledger rows, services have none 
+  ok   purchase: total = sum of the amounts 
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   reserved is between zero and open, and zero on an order that is not live 
+  more reserved than can be used: DESK-2K39M00 @ MAIN-2K39LZU 3 of 0; DESK-4K39M1R @ MAIN-4K39M1C 8 of 7; GLUE-2K39M1Z @ MAIN-2K39M1R 7 of 0; DESK-4K39M2H @ MAIN-4K39M20 10 of 7
+1 differences
+## k4
+r_k4 items 161 | on hand rows 174 | ledger rows 294 | sales orders 224 lines 247 | purchase orders 54 lines 1062 | posted deliveries and returns 95 receipts 57
+  ok   on hand = sum of the ledger, for each item, warehouse and batch 
+  ok   nothing on hand below zero 
+  ok   of an item with batches the row without batch is zero 
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   sales: progress follows from the lines 
+  ok   sales: to be replaced ≤ returned ≤ delivered 
+  ok   sales: no document in force names an order that is cancelled or was never confirmed 
+  ok   sales: every posted line has its ledger rows, services have none 
+  ok   sales: total = sum of the amounts 
+  DIFF sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 1 rows, first {"id":"V441DFC3qwVlg3_9","code":"DESK-4K4HS3R","ordered_quantity":"10.000000000000000000000000000000","delivered_quantity":"11.000000000000000000000000000000","to_replace_quantity":"0.000000000000000000000000000000","may_exceed_percent":"0.000000000000000000000000000000"}
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   purchase: progress follows from the lines 
+  ok   purchase: to be replaced ≤ returned ≤ delivered 
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed 
+  ok   purchase: every posted line has its ledger rows, services have none 
+  ok   purchase: total = sum of the amounts 
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   reserved is between zero and open, and zero on an order that is not live 
+  more reserved than can be used: DESK-2K4HS06 @ MAIN-2K4HS01 3 of 0; DESK-4K4HS1J @ MAIN-4K4HS18 8 of 7; DESK-4K4HS28 @ MAIN-4K4HS1W 10 of 7; GLUE-2K4HS26 @ MAIN-2K4HS1Y 7 of 0
+1 differences
+## k5
+r_k5 items 161 | on hand rows 174 | ledger rows 302 | sales orders 226 lines 249 | purchase orders 54 lines 993 | posted deliveries and returns 101 receipts 57
+  ok   on hand = sum of the ledger, for each item, warehouse and batch 
+  ok   nothing on hand below zero 
+  ok   of an item with batches the row without batch is zero 
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   sales: progress follows from the lines 
+  ok   sales: to be replaced ≤ returned ≤ delivered 
+  ok   sales: no document in force names an order that is cancelled or was never confirmed 
+  ok   sales: every posted line has its ledger rows, services have none 
+  ok   sales: total = sum of the amounts 
+  DIFF sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 1 rows, first {"id":"JdWt1QsxArRa57Xm","code":"DESK-4K54H1S","ordered_quantity":"10.000000000000000000000000000000","delivered_quantity":"11.000000000000000000000000000000","to_replace_quantity":"0.000000000000000000000000000000","may_exceed_percent":"0.000000000000000000000000000000"}
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   purchase: progress follows from the lines 
+  ok   purchase: to be replaced ≤ returned ≤ delivered 
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed 
+  ok   purchase: every posted line has its ledger rows, services have none 
+  ok   purchase: total = sum of the amounts 
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   reserved is between zero and open, and zero on an order that is not live 
+  more reserved than can be used: DESK-2K54GXW @ MAIN-2K54GXR 3 of 0; GLUE-2K54GZS @ MAIN-2K54GZB 7 of 0; DESK-4K54H07 @ MAIN-4K54GZT 10 of 7; DESK-4K54GZH @ MAIN-4K54GZ6 8 of 7
+1 differences
+## k6
+r_k6 items 161 | on hand rows 174 | ledger rows 294 | sales orders 224 lines 247 | purchase orders 54 lines 1062 | posted deliveries and returns 95 receipts 57
+  ok   on hand = sum of the ledger, for each item, warehouse and batch 
+  ok   nothing on hand below zero 
+  ok   of an item with batches the row without batch is zero 
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   sales: progress follows from the lines 
+  ok   sales: to be replaced ≤ returned ≤ delivered 
+  ok   sales: no document in force names an order that is cancelled or was never confirmed 
+  ok   sales: every posted line has its ledger rows, services have none 
+  ok   sales: total = sum of the amounts 
+  DIFF sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 1 rows, first {"id":"X1iwtmcdMRK6rOc0","code":"DESK-4K6CMMN","ordered_quantity":"10.000000000000000000000000000000","delivered_quantity":"11.000000000000000000000000000000","to_replace_quantity":"0.000000000000000000000000000000","may_exceed_percent":"0.000000000000000000000000000000"}
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   purchase: progress follows from the lines 
+  ok   purchase: to be replaced ≤ returned ≤ delivered 
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed 
+  ok   purchase: every posted line has its ledger rows, services have none 
+  ok   purchase: total = sum of the amounts 
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   reserved is between zero and open, and zero on an order that is not live 
+  more reserved than can be used: DESK-2K6CMIG @ MAIN-2K6CMIB 3 of 0; GLUE-2K6CMKG @ MAIN-2K6CMK8 7 of 0; DESK-4K6CML0 @ MAIN-4K6CMKS 10 of 7; DESK-4K6CMKF @ MAIN-4K6CMK4 8 of 7
+1 differences
+## k7
+r_k7 items 161 | on hand rows 174 | ledger rows 297 | sales orders 225 lines 248 | purchase orders 54 lines 922 | posted deliveries and returns 97 receipts 57
+  ok   on hand = sum of the ledger, for each item, warehouse and batch 
+  ok   nothing on hand below zero 
+  ok   of an item with batches the row without batch is zero 
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   sales: progress follows from the lines 
+  ok   sales: to be replaced ≤ returned ≤ delivered 
+  ok   sales: no document in force names an order that is cancelled or was never confirmed 
+  ok   sales: every posted line has its ledger rows, services have none 
+  ok   sales: total = sum of the amounts 
+  DIFF sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 1 rows, first {"id":"7i8VB71TeLRd-uuV","code":"DESK-4K7KQF4","ordered_quantity":"10.000000000000000000000000000000","delivered_quantity":"11.000000000000000000000000000000","to_replace_quantity":"0.000000000000000000000000000000","may_exceed_percent":"0.000000000000000000000000000000"}
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   purchase: progress follows from the lines 
+  ok   purchase: to be replaced ≤ returned ≤ delivered 
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed 
+  ok   purchase: every posted line has its ledger rows, services have none 
+  ok   purchase: total = sum of the amounts 
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   reserved is between zero and open, and zero on an order that is not live 
+  more reserved than can be used: DESK-2K7KQBG @ MAIN-2K7KQBB 3 of 0; DESK-4K7KQCU @ MAIN-4K7KQCF 8 of 7; DESK-4K7KQDG @ MAIN-4K7KQD2 10 of 7; GLUE-2K7KQDC @ MAIN-2K7KQD3 7 of 0
+1 differences
+## k8
+r_k8 items 161 | on hand rows 172 | ledger rows 300 | sales orders 225 lines 248 | purchase orders 53 lines 751 | posted deliveries and returns 101 receipts 55
+  ok   on hand = sum of the ledger, for each item, warehouse and batch 
+  ok   nothing on hand below zero 
+  ok   of an item with batches the row without batch is zero 
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   sales: progress follows from the lines 
+  ok   sales: to be replaced ≤ returned ≤ delivered 
+  ok   sales: no document in force names an order that is cancelled or was never confirmed 
+  ok   sales: every posted line has its ledger rows, services have none 
+  ok   sales: total = sum of the amounts 
+  DIFF sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 1 rows, first {"id":"m3zMl2CZv1KdRLJv","code":"DESK-4K87HPQ","ordered_quantity":"10.000000000000000000000000000000","delivered_quantity":"11.000000000000000000000000000000","to_replace_quantity":"0.000000000000000000000000000000","may_exceed_percent":"0.000000000000000000000000000000"}
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   purchase: progress follows from the lines 
+  ok   purchase: to be replaced ≤ returned ≤ delivered 
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed 
+  ok   purchase: every posted line has its ledger rows, services have none 
+  ok   purchase: total = sum of the amounts 
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   reserved is between zero and open, and zero on an order that is not live 
+  more reserved than can be used: DESK-2K87HLR @ MAIN-2K87HLL 3 of 0; DESK-4K87HNN @ MAIN-4K87HNB 8 of 7; GLUE-2K87HNM @ MAIN-2K87HN5 7 of 0; DESK-4K87HOB @ MAIN-4K87HNY 10 of 7
+1 differences
+
+Forty people (pq: 6563856f, af: afdbeac1, old: 19.0.0), counted between the 15th and the 135th second
+cr_l on 8133 answers after 18 s, en_US.utf8
+setting 200
+20:42:15 af
+af nothing answered for 4.3 s, until 20:42:28.448
+af nothing answered for 4.3 s, until 20:42:33.208
+af nothing answered for 3.8 s, until 20:42:40.682
+af nothing answered for 4.0 s, until 20:42:54.949
+af 40 people, 135 s: 1680 steps, longest 16.1 s, stood still 4 times; refused: {}
+af steady: 1147 steps between 15 and 135 s, 9.6 a second; a step takes 4.7 s in the middle, 95 of 100 within 7.5; all 1680 steps took 180 s
+cr_l: 720 presses, 0 answered with 500 {}, 0 of them done all the same
+cr_m on 8133 answers after 17 s, en_US.utf8
+setting 200
+20:45:48 pq
+pq nothing answered for 3.4 s, until 20:46:12.216
+pq 40 people, 135 s: 1120 steps, longest 13.4 s, stood still 1 times; refused: {}
+pq steady: 833 steps between 15 and 135 s, 6.9 a second; a step takes 5.7 s in the middle, 95 of 100 within 11.4; all 1120 steps took 149 s
+cr_m: 480 presses, 0 answered with 500 {}, 0 of them done all the same
+cr_n on 8133 answers after 20 s, en_US.utf8
+setting 200
+20:48:54 old
+old nothing answered for 7.7 s, until 20:49:11.858
+old nothing answered for 5.0 s, until 20:49:17.963
+old nothing answered for 7.5 s, until 20:49:27.882
+old nothing answered for 6.5 s, until 20:49:35.695
+old nothing answered for 9.6 s, until 20:49:48.934
+old nothing answered for 7.2 s, until 20:50:02.688
+old nothing answered for 6.0 s, until 20:50:09.680
+old nothing answered for 6.9 s, until 20:50:25.983
+old nothing answered for 4.9 s, until 20:50:31.588
+old nothing answered for 7.0 s, until 20:50:40.998
+old nothing answered for 6.3 s, until 20:50:49.359
+old nothing answered for 10.4 s, until 20:51:03.322
+old nothing answered for 6.8 s, until 20:51:16.199
+old nothing answered for 5.2 s, until 20:51:22.215
+old 40 people, 135 s: 1120 steps, longest 12.5 s, stood still 14 times; refused: {}
+old steady: 878 steps between 15 and 135 s, 7.3 a second; a step takes 6.4 s in the middle, 95 of 100 within 11.5; all 1120 steps took 149 s
+cr_n: 480 presses, 0 answered with 500 {}, 0 of them done all the same
+cr_o on 8133 answers after 16 s, en_US.utf8
+setting 200
+20:51:54 pq
+pq nothing answered for 3.1 s, until 20:52:16.170
+pq nothing answered for 3.3 s, until 20:53:26.354
+pq 40 people, 135 s: 1162 steps, longest 12.9 s, stood still 2 times; refused: {}
+pq steady: 894 steps between 15 and 135 s, 7.5 a second; a step takes 5.2 s in the middle, 95 of 100 within 10.6; all 1162 steps took 145 s
+cr_o: 498 presses, 0 answered with 500 {}, 0 of them done all the same
+cr_q on 8133 answers after 17 s, en_US.utf8
+setting 200
+20:54:51 af
+af nothing answered for 3.5 s, until 20:55:11.542
+af nothing answered for 3.2 s, until 20:55:20.044
+af nothing answered for 4.1 s, until 20:55:34.606
+af nothing answered for 3.6 s, until 20:56:33.346
+af 40 people, 135 s: 1680 steps, longest 14.3 s, stood still 4 times; refused: {}
+af steady: 1109 steps between 15 and 135 s, 9.2 a second; a step takes 4.5 s in the middle, 95 of 100 within 8.0; all 1680 steps took 183 s
+cr_q: 720 presses, 0 answered with 500 {}, 0 of them done all the same
+cr_s on 8133 answers after 21 s, en_US.utf8
+setting 200
+20:58:31 old
+old nothing answered for 8.8 s, until 20:58:50.769
+old nothing answered for 5.6 s, until 20:58:57.458
+old nothing answered for 8.1 s, until 20:59:08.381
+old nothing answered for 7.0 s, until 20:59:17.186
+old nothing answered for 4.3 s, until 20:59:29.552
+old nothing answered for 3.4 s, until 20:59:42.629
+old nothing answered for 3.6 s, until 20:59:53.745
+old nothing answered for 4.6 s, until 21:00:16.388
+old nothing answered for 6.0 s, until 21:00:26.278
+old nothing answered for 6.6 s, until 21:00:34.592
+old nothing answered for 9.1 s, until 21:00:47.135
+old nothing answered for 6.8 s, until 21:01:00.199
+old nothing answered for 5.1 s, until 21:01:06.041
+old 40 people, 135 s: 1120 steps, longest 12.1 s, stood still 13 times; refused: {}
+old steady: 760 steps between 15 and 135 s, 6.3 a second; a step takes 7.3 s in the middle, 95 of 100 within 10.8; all 1120 steps took 155 s
+cr_s: 480 presses, 0 answered with 500 {}, 0 of them done all the same
+ENDC4
+
+5,000 items imported on the screen, the file uploaded before, Import pressed 20 s after the others began, who worked for the seconds named
+## p0
+pq, 0 people beside it, import on the screen: 33 s, requests 1 200 | Import Item | 1. Upload | 2. Mapping | 3. Preview | Import Complete | 5000 created | Close | Close
+  in the database 5000
+## p1
+pressed 21:13:20
+pq, 40 people beside it, import on the screen: 271 s, requests 1 200 | Import Item | 1. Upload | 2. Mapping | 3. Preview | Import Complete | 5000 created | Close | Close
+  in the database 5000
+pq 40 people, 240 s: 2240 steps, longest 13.4 s, stood still 1 times; refused: {}
+## o1
+pressed 21:18:54
+old, 40 people beside it, import on the screen: 275 s, requests 1 200 | Import Item | 1. Upload | 2. Mapping | 3. Preview | Import Complete | 5000 created | Close | Close
+  in the database 5000
+old 40 people, 240 s: 2240 steps, longest 10.9 s, stood still 25 times; refused: {}
+## a1
+pressed 21:24:31
+af, 40 people beside it, import on the screen: 277 s, requests 1 200 | Import Item | 1. Upload | 2. Mapping | 3. Preview | Import Complete | 5000 created | Close | Close
+  in the database 5000
+af 40 people, 240 s: 2800 steps, longest 15.7 s, stood still 6 times; refused: {}
+## p2
+pressed 21:30:08
+pq, 10 people beside it, import on the screen: 154 s, requests 1 200 | Import Item | 1. Upload | 2. Mapping | 3. Preview | Import Complete | 5000 created | Close | Close
+  in the database 5000
+pq 10 people, 150 s: 1274 steps, longest 3.4 s, stood still 0 times; refused: {}
+## o2
+pressed 21:33:45
+old, 10 people beside it, import on the screen: 159 s, requests 1 200 | Import Item | 1. Upload | 2. Mapping | 3. Preview | Import Complete | 5000 created | Close | Close
+  in the database 5000
+old 10 people, 150 s: 1260 steps, longest 2.8 s, stood still 0 times; refused: {}
+## p3
+pressed 21:37:23
+pq, 40 people beside it, import on the screen: 38 s, requests 1 200 | Import Item | 1. Upload | 2. Mapping | 3. Preview | Import Complete | 5000 created | Close | Close
+  in the database 5000
+pq 40 people, 180 s: 1120 steps, longest 1.9 s, stood still 2 times; refused: {}
+pq steady: 646 steps between 15 and 180 s, 3.9 a second; a step takes 0.2 s in the middle, 95 of 100 within 0.9; all 1120 steps took 313 s
+## o3
+pressed 21:43:20
+old, 40 people beside it, import on the screen: 54 s, requests 1 200 | Import Item | 1. Upload | 2. Mapping | 3. Preview | Import Complete | 5000 created | Close | Close
+  in the database 5000
+old 40 people, 180 s: 1120 steps, longest 2.1 s, stood still 3 times; refused: {}
+old steady: 633 steps between 15 and 180 s, 3.8 a second; a step takes 0.2 s in the middle, 95 of 100 within 1.1; all 1120 steps took 335 s
+
+Items saved, the sum so far by the time in the database (UTC). The others began 20 s before Import was pressed and stopped beginning new rounds after the seconds named
+p1: pressed 21:13:20 | 21:17:29 600, 21:17:39 2600, 21:17:49 4600, 21:17:51 5000
+o1: pressed 21:18:54 | 21:21:06 200, 21:23:09 1540, 21:23:19 3200, 21:23:29 5000
+a1: pressed 21:24:31 | 21:27:25 200, 21:28:49 800, 21:28:59 3200, 21:29:07 5000
+p2: pressed 21:30:08 | 21:30:29 200, 21:32:29 2200, 21:32:39 4400, 21:32:42 5000
+o2: pressed 21:33:45 | 21:34:09 21, 21:34:12 200, 21:34:39 400, 21:35:07 600, 21:35:33 800, 21:35:59 841, 21:36:09 2400, 21:36:19 4200, 21:36:24 5000
+p3: pressed 21:37:23 | 21:37:29 800, 21:37:38 2400, 21:37:49 3800, 21:37:57 4800, 21:38:02 5000
+o3: pressed 21:43:20 | 21:43:29 1076, 21:43:39 2311, 21:43:49 3371, 21:43:59 4200, 21:44:09 4766, 21:44:13 5000
