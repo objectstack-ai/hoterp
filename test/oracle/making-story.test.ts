@@ -153,7 +153,7 @@ describe('random stories with work orders', () => {
         if (step.do === 'make missing') expect(model.making.makeMissing(step.order, 'again'), JSON.stringify(step)).toMatchObject(nothing);
         if (step.do === 'request materials') {
           expect(model.requestMissing(step.order, 'again'), JSON.stringify(step)).toEqual(nothing);
-          expect(model.making.makeMissing(step.order, 'again'), JSON.stringify(step)).toEqual(nothing);
+          expect(model.making.makeMissing(step.order, 'again'), JSON.stringify(step)).toMatchObject(nothing);
         }
         if (step.do === 'make low' || step.do === 'request low') expect(model.making.makeLow(step.levels, 'again'), JSON.stringify(step)).toMatchObject(nothing);
         if (['make low', 'make missing', 'request materials'].includes(step.do)) expect(takenFromReserved(books, after)).toEqual([]);
@@ -175,6 +175,7 @@ describe('random stories with work orders', () => {
           const on = step.do === 'make missing' ? (model.orders().includes(step.order) ? ' on a sales order' : ' on a work order') : '';
           met.add(`${step.do}${on}: ${made.length === 0 ? 'nothing' : made.length > 1 ? 'some' : 'one'}`);
           for (const { why } of answer.left ?? []) met.add(`${step.do}: ${why}`);
+          if (answer.canBeMade) met.add(`${step.do}: something that can be made`);
           if (answer.drafts?.some((id) => model.making.orders().includes(id))) met.add(`${step.do}: a draft work order asks for it`);
           if (answer.drafts?.some((id) => !model.making.orders().includes(id))) met.add(`${step.do}: a request or purchase order asks for it`);
         }
@@ -185,7 +186,8 @@ describe('random stories with work orders', () => {
       'save level', 'make low: one', 'make low: some', 'make low: nothing left to make', 'make low: no active bill', 'make low: a draft work order asks for it',
       'make low: a request or purchase order asks for it', 'order low: a draft work order asks for it', 'request low: a draft work order asks for it', 'make low, rule role',
       'make missing on a sales order: one', 'make missing on a work order: one', 'make missing on a sales order: nothing', 'make missing on a work order: nothing', 'make missing: no active bill',
-      'make missing, rule 128', 'make missing, rule role', 'request materials: one', 'request materials: nothing', 'request materials, rule 128', 'submit materials request', 'withdraw materials request',
+      'make missing, rule 128', 'make missing, rule role', 'make missing: a draft work order asks for it', 'make missing: a request or purchase order asks for it',
+      'request materials: something that can be made', 'request materials: one', 'request materials: nothing', 'request materials, rule 128', 'submit materials request', 'withdraw materials request',
       'delete materials request', 'something made for somebody is reported',
     ];
     expect(all.filter((name) => !met.has(name))).toEqual([]);

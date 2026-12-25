@@ -1,6 +1,6 @@
 /** The worked examples of docs/stages/04/examples.md about orders and production, part 4B, on the model. */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { free, holds, issue, line, model, move, OK, onHand, refusedBy, reopen as reopenSales, sold, T } from './bench';
+import { change as changeSales, confirm, free, holds, issue, line, model, move, OK, onHand, refusedBy, reopen as reopenSales, sell, sold, T } from './bench';
 import { assemble, beginMaking, change, check, did, full, issueFor, material, plan, recipe, release, reopen, setMaterial, toMake, undo, without } from './making-bench';
 import { may, type PermissionSet } from './roles';
 
@@ -119,6 +119,39 @@ describe('part 4B: reserving for a work order', () => {
   });
 });
 
+describe('part 4B: one posting that takes an item for several materials', () => {
+  const each = (what: 'reserved' | 'stillNeeded' | 'owed') => model.making.order('A').materials.map((one) => one[what]);
+
+  it('EX-04-126 a broken leg and two lines of legs', () => {
+    holds([['LEG', 10]]);
+    without('A', 'DESK', 2, [{ item: 'LEG', quantity: 4 }, { item: 'LEG', quantity: 1 }]);
+    expect(each('reserved')).toEqual(['8', '2']);
+    expect(issueFor('A', [['LEG', 1]])).toEqual(OK);
+    expect([onHand('LEG'), each('reserved'), each('stillNeeded')]).toEqual(['9', ['7', '2'], ['8', '2']]);
+    expect(did('A', 10, 2)).toMatchObject({ ok: false, rule: 116, allows: '1', short: [{ item: 'LEG' }] });
+    expect(did('A', 10, 2, 0, { anyway: true })).toEqual(OK);
+    expect([onHand('LEG'), each('owed'), each('reserved')]).toEqual(['0', ['1', '0'], ['0', '0']]);
+    holds([['LEG', 1]]);
+    expect(did('A', 10, 0, 0, { minutes: 5 })).toEqual(OK);
+    expect([onHand('LEG'), each('owed')]).toEqual(['0', ['0', '0']]);
+  });
+
+  it('EX-04-127 the glue of the other line', () => {
+    holds([['GLUE', 5, 'L1']]);
+    without('A', 'TOP', 10, [{ item: 'GLUE', quantity: '0.3', how: 'by hand' }, { item: 'GLUE', quantity: '0.4', how: 'by hand' }]);
+    expect(each('reserved')).toEqual(['3', '2']);
+    holds([['GLUE', 1, 'L1']]);
+    expect(free('GLUE')).toBe('1');
+    const glue = (id: string, lines: [material: number, quantity: number][]) => {
+      expect(model.making.saveIssue({ id, kind: 'issue', order: 'A', warehouse: 'MAIN', lines: lines.map(([number, quantity]) => ({ material: number, item: 'GLUE', quantity, batch: 'L1' })) })).toEqual(OK);
+      return model.making.postIssue(id);
+    };
+    expect(glue('I', [[2, 4]])).toMatchObject({ ok: false, rule: 42, reservedFor: ['A'] });
+    expect(glue('J', [[1, 1], [2, 4]])).toEqual(OK);
+    expect([onHand('GLUE'), each('reserved'), free('GLUE'), each('stillNeeded')]).toEqual(['1', ['1', '0'], '0', ['2', '0']]);
+  });
+});
+
 describe('part 4B: made for somebody', () => {
   const north = { order: 'N', line: 1 };
 
@@ -212,7 +245,7 @@ describe('part 4B: running low and making what is missing', () => {
     seven({ due: T(9) });
     expect(model.making.makeMissing('N', 'W')).toEqual({ ok: true, made: ['W-1'] });
     expect(made('W-1')).toEqual({ product: 'DESK', quantity: '7', from: 'MAIN', to: 'MAIN', start: null, due: T(9), status: 'draft', for: { order: 'N', line: 1 } });
-    expect(model.making.makeMissing('N', 'X')).toEqual({ ok: true, made: [] });
+    expect(model.making.makeMissing('N', 'X')).toEqual({ ok: true, made: [], drafts: ['W-1'] });
     release('W-1');
     expect(model.making.makeMissing('N', 'Y')).toEqual({ ok: true, made: [] });
   });
@@ -227,6 +260,18 @@ describe('part 4B: running low and making what is missing', () => {
     release('W-1');
     expect(did('W-1', 10, 6)).toEqual(OK);
     expect([onHand('TOP'), held('TOP'), onHand('BOARD')]).toEqual(['10', '10', '0']);
+  });
+
+  it.each([false, true])('EX-04-128 made for a line that changed, reported before that: %s', (isReported) => {
+    recipe('LEG 1', 'LEG', [{ item: 'BOARD', quantity: 1 }]);
+    sell('N', [['DESK', 8]]);
+    without('A', 'DESK', 8, [], { for: { order: 'N', line: 1 } });
+    expect(changeSales('N', ([only]) => [{ ...only, item: 'LEG', quantity: 10, price: 1 }])).toEqual(OK);
+    confirm('N');
+    if (isReported) expect(did('A', 10, 8)).toEqual(OK);
+    expect([onHand('DESK'), line('N').reserved]).toEqual([isReported ? '8' : '0', '0']);
+    expect(model.making.makeMissing('N', 'W')).toEqual({ ok: true, made: ['W-1'] });
+    expect(made('W-1')).toMatchObject({ product: 'LEG', quantity: '10', for: { order: 'N', line: 1 } });
   });
 
   it('EX-04-94 made or bought, not both', () => {

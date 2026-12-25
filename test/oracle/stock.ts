@@ -115,9 +115,11 @@ export type Answer =
       again?: Again[];
       /** The drafts that Deliver, Receive or Order made. Empty when nothing was left. */
       made?: string[];
-      /** The drafts that hold some of what Deliver or Receive was asked for, or ask for all that Order was. */
+      /** The drafts that hold some of what Deliver or Receive was asked for, or ask for all that Order or Make was. */
       drafts?: string[];
       left?: Left[];
+      /** Rule 128: what Request What Is Missing on a work order asked for although it has an active bill. */
+      canBeMade?: { line: number; item: string; warehouse: string }[];
       leftLines?: LeftLine[];
       /** The lines that Deliver or Receive passed over because their order is not confirmed. */
       passedOver?: { order: string; line: number }[];

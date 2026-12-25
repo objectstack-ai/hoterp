@@ -1,6 +1,6 @@
 /** Points of rules 127 and 128 of docs/stages/04/design.md, part 4B, that no worked example reaches, with what they change in rules 47 to 49, 218 and 251. */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ask, bought, buy, confirm, draftDocument, holds, line, model, OK, onDay, receive, refusedBy, reopen as reopenSales, requested, sell, sold, submit, T } from './bench';
+import { ask, bought, buy, change as changeSales, confirm, draftDocument, holds, line, model, OK, onDay, receive, refusedBy, reopen as reopenSales, requested, sell, sold, submit, T } from './bench';
 import { beginMaking, change, did, full, issueFor, material, ok, plan, recipe, release, reopen, toMake, without } from './making-bench';
 import type { Material } from './model';
 import { planItem } from './planning-bench';
@@ -174,7 +174,7 @@ describe('Make What Is Missing and Request What Is Missing, rules 49 and 128', (
     expect(asks('N')).toEqual([[4, 'BOARD', '2']]);
     // An item that has enough is not named, with a bill or without.
     holds([['BOARD', 2]]);
-    expect(model.making.makeMissing('N', 'X')).toEqual(NOTHING);
+    expect(model.making.makeMissing('N', 'X')).toEqual({ ...NOTHING, drafts: ['W-1', 'W-2'] });
   });
 
   it('on a work order take what is still needed, and Request asks for what could be made as well', () => {
@@ -183,7 +183,8 @@ describe('Make What Is Missing and Request What Is Missing, rules 49 and 128', (
     ok(did('A', 10, 2));
     expect(makes('A')).toEqual([[2, 'LEG', '10']]);
     const answer = model.requestMissing('A', 'R', { who: 'Rosa' });
-    expect(answer).toEqual({ ok: true, made: ['R'] });
+    // What it asked for that could be made is named: LEG has a bill here, and TOP and SCREW have none.
+    expect(answer).toEqual({ ok: true, made: ['R'], canBeMade: [{ line: 2, item: 'LEG', warehouse: 'MAIN' }] });
     expect(model.request('R')).toMatchObject({ writer: 'Rosa', status: 'draft' });
     expect(model.request('R').lines.map(({ item, quantity, warehouse, neededBy, for: whom }) => [item, quantity, warehouse, neededBy, whom])).toEqual([
       ['TOP', '3', 'MAIN', T(3), legsOf('A', 1)], ['LEG', '10', 'MAIN', T(3), legsOf('A', 2)], ['SCREW', '68', 'MAIN', T(3), legsOf('A', 3)],
@@ -249,6 +250,18 @@ describe('Make What Is Missing and Request What Is Missing, rules 49 and 128', (
     lacks('A', '7');
     expect(model.making.saveIssue({ id: 'J', kind: 'issue', order: 'A', warehouse: 'MAIN', lines: [{ item: 'LEG', quantity: 3 }] })).toEqual(OK);
     lacks('A', '7');
+  });
+
+  it.each([['less', 3], ['more', 7]] as const)('a line keeps from the next one what it was given here or what its own drafts hold, whichever is more: %s', (_, drafted) => {
+    holds([['LEG', 10]]);
+    sold('N', [['LEG', 5], ['LEG', 9]], { reserve: 'by hand' });
+    draftDocument('delivery', [['N', 1, drafted]]);
+    // 5 of the 10 are for the first line, or 7 by its draft.
+    lacks('N', drafted === 3 ? '4' : '6', 2);
+    without('A', 'DESK', 1, [{ item: 'LEG', quantity: 5, how: 'by hand' }, { item: 'LEG', quantity: 9, how: 'by hand' }], { reserve: 'by hand' });
+    expect(model.deleteDocument(model.documents().at(-1)!)).toEqual(OK);
+    expect(model.making.saveIssue({ id: 'I', kind: 'issue', order: 'A', warehouse: 'MAIN', lines: [{ material: 1, item: 'LEG', quantity: drafted }] })).toEqual(OK);
+    lacks('A', drafted === 3 ? '4' : '6', 2);
   });
 
   it('drafts from another warehouse, of returns and of finished orders hold nothing', () => {
@@ -326,6 +339,42 @@ describe('Make What Is Missing and Request What Is Missing, rules 49 and 128', (
     buy('P', [['LEG', 2, { for: legsOf('A') }]]);
     // The name stands for the sales order here.
     lacks('A', '5');
+  });
+
+  it('Make names the drafts that already cover a line, of each kind, and not those of a line that has enough or lacks more', () => {
+    sold('N', [['LEG', 6], ['BOARD', 2], ['LEG', 5]]);
+    const line = (number: number) => ({ for: { order: 'N', line: number } });
+    plan('W', 'LEG', 2, line(1));
+    ask('R', [['LEG', 3, line(1)]]);
+    buy('P', [['LEG', 1, line(1)], ['BOARD', 2, line(2)]]);
+    plan('X', 'LEG', 4, line(3));
+    const press = () => {
+      const answer = model.making.makeMissing('N', 'try') as { made: string[]; drafts?: string[] };
+      for (const id of answer.made) ok(model.making.delete(id));
+      return [answer.made.length, [...answer.drafts ?? []].sort()];
+    };
+    expect(press()).toEqual([1, ['P', 'R', 'W']]);
+    expect(model.requestMissing('N', 'S')).toEqual({ ok: true, made: ['S'] });
+    // What is confirmed, submitted or released is no draft any more.
+    confirm('P');
+    submit('R');
+    expect(press()).toEqual([0, ['S', 'W', 'X']]);
+    release('W');
+    expect(press()).toEqual([0, ['S', 'X']]);
+    // The request asks for them already, and the draft order for that request for no more.
+    buy('Q', [['LEG', 3, { ...line(1), request: { request: 'R', line: 1 } }]]);
+    expect(press()).toEqual([0, ['S', 'X']]);
+    holds([['LEG', 11], ['BOARD', 2]]);
+    expect(press()).toEqual([0, []]);
+  });
+
+  it.each([false, true])('a work order counts for its line while that is of its product, changed back: %s', (isBack) => {
+    sell('N', [['LEG', 6]]);
+    plan('W', 'LEG', 6, { for: { order: 'N', line: 1 } });
+    release('W');
+    for (const item of isBack ? ['TOP', 'LEG'] : ['TOP']) expect(changeSales('N', ([only]) => [{ ...only, item, price: 1 }])).toEqual(OK);
+    confirm('N');
+    expect(asks('N')).toEqual(isBack ? [] : [[1, 'TOP', '6']]);
   });
 
   it('what a work order has brought is reserved and no longer comes', () => {
@@ -407,7 +456,7 @@ describe('who may, with orders', () => {
     expect(model.making.makeLow(DESKS, 'W', ['production'])).toEqual({ ok: true, made: ['W-1'] });
     expect(model.requestMissing('N', 'R', who('production'))).toEqual(refusedBy('role'));
     const planner = who('production');
-    expect(model.requestMissing('A', 'R', planner)).toEqual({ ok: true, made: ['R'] });
+    expect(model.requestMissing('A', 'R', planner)).toMatchObject({ ok: true, made: ['R'] });
     const { lines } = model.request('R');
     expect(model.saveRequest({ id: 'R', lines: lines.map(({ line: number, item, warehouse }) => ({ line: number, item: item!, quantity: 7, warehouse: warehouse!, for: legsOf('A') })) }, planner)).toEqual(OK);
     expect(model.submit('R', { ...planner, who: 'somebody else' })).toEqual(refusedBy('role'));
