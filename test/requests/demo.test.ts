@@ -3,6 +3,18 @@ import config from '../../objectstack.config';
 import { openGoods } from '../orders/goods/acts';
 import { requesting } from './acts';
 
+// The development server creates the people itself, and its seeds find them by name only. The tests below seed them, and would find an e-mail address too.
+it('demo data names people by their names', () => {
+  const people = new Set(config.demoStaff!.map(({ name }) => name));
+  const named = config.objects!.flatMap(({ name: object, fields }) => {
+    const users = Object.entries(fields).filter(([field, { type, reference }]) => field === 'owner_id' || type === 'user' || reference === 'sys_user').map(([field]) => field);
+    const records = config.data!.filter((seed) => seed.object === object).flatMap((seed) => seed.records as Record<string, unknown>[]);
+    return records.flatMap((record) => [...new Set([...users, 'owner_id'])].filter((field) => record[field] != null).map((field) => `${object}.${field}: ${record[field]}`));
+  });
+  expect(named.some((line) => line.startsWith('erp_purchase_request.owner_id'))).toBe(true);
+  expect(named.filter((line) => !people.has(line.split(': ')[1]))).toEqual([]);
+});
+
 /** The requests of Maple Lane Furniture are data. Here it is seen that they are what the buttons write, and that there is something to try. */
 describe('The requests of the demo company', () => {
   let room: Awaited<ReturnType<typeof openGoods>> & ReturnType<typeof requesting>;

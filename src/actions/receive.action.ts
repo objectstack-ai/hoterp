@@ -11,7 +11,7 @@ if (!ctx.user || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NO
 if (!callerMay('erp_enter_receipts')) throw { code: 'NOT_ALLOWED' };
 const lines = await allOf('erp_purchase_order_line', { purchase_order: ctx.recordId }, ['line_number']);
 const proposal = await proposeDrafts(lines.map(({ id }) => id));
-if (!proposal.drafts.length) refuseEmpty(proposal.leftOut, ctx.record.order_number);
+if (!proposal.drafts.length) refuseEmpty(proposal, ctx.record.order_number);
 return answerForOrder(proposal);
 `;
 /** The dialog shows the drafts. What the list then says itself is about the lines that are on none of them. */
@@ -19,7 +19,7 @@ const FROM_LINES = `${TICKED}
 if (!ctx.user || !ticked.length) throw { code: 'DOCUMENT_NOT_FOUND' };
 if (!callerMay('erp_enter_receipts')) throw { code: 'NOT_ALLOWED' };
 const proposal = await proposeDrafts(ticked);
-if (!proposal.drafts.length) refuseEmpty(proposal.leftOut);
+if (!proposal.drafts.length) refuseEmpty(proposal);
 return { drafts: proposal.drafts, ...(await answerByLine(proposal, ticked)) };
 `;
 

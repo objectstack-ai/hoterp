@@ -46,6 +46,19 @@ describe('Bills of materials, work orders, issues and reports', () => {
     expect(await row('erp_work_order', order.id)).toMatchObject({ status: 'draft', base_unit: UNITS.piece });
   });
 
+  // The hooks pass by what demo data brings with its state, and tell it by fields that a person cannot write.
+  it('a person who sends what only demo data brings is checked all the same', async () => {
+    const bill = await room.draftBill(BILL_OF_DESK);
+    expect(await room.press('erp_bill_of_materials', 'erp_activate_bill', bill.id, 'production')).toMatchObject({ ok: true });
+    const order = await room.create('production', 'erp_work_order', { product: room.idOf('DESK'), quantity: 10, base_unit: UNITS.kilogram, last_line_number: 9 });
+    expect(await row('erp_work_order', order.id)).toMatchObject({ base_unit: UNITS.piece, last_line_number: 4 });
+    expect(await room.rows('erp_work_order_material', { work_order: order.id })).toHaveLength(4);
+    const [operation] = await room.rows('erp_work_order_operation', { work_order: order.id });
+    const never = { ok: false, message: `${order.order_number} has not been released yet. Release it first.` };
+    expect(await room.call('fetchesMaterials', 'POST', '/data/erp_material_issue', { work_order: order.id, warehouse: room.idOf('MAIN'), posted_at: new Date().toISOString() })).toMatchObject(never);
+    expect(await room.call('shopFloor', 'POST', '/data/erp_production_report', { work_order: order.id, operation: operation.id, good_quantity: 1, product: room.idOf('DESK') })).toMatchObject(never);
+  });
+
   it('whoever fetches materials enters an issue, and whoever makes something a report', async () => {
     const order = await room.draftWorkOrder({ product: 'DESK', quantity: 10 });
     const operation = await room.create('production', 'erp_work_order_operation', { work_order: order.id, operation_number: 10, name: 'Assemble', reported: true });

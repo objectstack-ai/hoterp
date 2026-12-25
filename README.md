@@ -84,11 +84,11 @@ pnpm dev
 ```
 
 Open <http://localhost:4002/_console/>. The development server has loaded a demo company, *Maple Lane Furniture*, with two months of
-stock, purchases and sales behind it. Sign in as one of its people; the password is always `admin123`:
+stock, purchases, sales and production behind it. Sign in as one of its people; the password is always `admin123`:
 
 | Sign in as | Position | Try this |
 |---|---|---|
-| `marcus.reyes@example.com` | Stock clerk | Open **Movements** and post the transfer `SM-000045`: it is refused, because the chairs are not there yet. Post the receipt `SM-000044` first, then the transfer again |
+| `marcus.reyes@example.com` | Stock clerk | Open **Movements** and post the transfer `SM-000047`: it is refused, because the chairs are not there yet. Post the receipt `SM-000046` first, then the transfer again |
 | `dana.whitfield@example.com` | Stock manager | Open **Counts**, enter what you counted, and post the count |
 | `owen.castellano@example.com` | Sales | Open **Sales Orders**, choose the list **Drafts**, tick them all and press **Confirm**. Then look under **To Deliver** what is late |
 | `ingrid.solberg@example.com` | Quality manager | When the stock clerk has posted the receipt `SM-000043`, its oak panels wait under **To Inspect**. Open the inspection and press **Start**, **Fill In** and **Finish** |

@@ -56,6 +56,8 @@ for (const [screen, use, isMobile, machine] of [['a desktop', {}, false, 'VAN'],
       await button(page, 'Finish').click();
       await finish.getByRole('button', { name: 'Finish' }).click();
       await expect(finish.getByText('Enter a result for 1. Grease the mast, 2. Check the chain.')).toBeVisible();
+      // The same words lie over the buttons for some seconds, and for as long as the mouse is on them, which a finger never is.
+      await page.mouse.move(0, 0);
       await finish.getByRole('button', { name: 'Cancel' }).click();
 
       const form = await openForm(page, { isMobile });
