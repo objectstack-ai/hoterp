@@ -3,6 +3,7 @@ import { allowed, JOB } from '../equipment/jobs/bench';
 import { PLAN, READING, readingMeters } from '../equipment/meters/bench';
 import { runWorkshop } from '../equipment/workshop';
 import { day } from '../fixtures/stock-company';
+import { messageGone } from './press';
 import { openAs } from './sign-in';
 
 const MACHINE = 'erp_equipment';
@@ -113,8 +114,7 @@ for (const [screen, use] of [['desktop', {}], ['phone', phone]] as const)
       const dialog = technician.getByRole('dialog');
       await dialog.getByRole('button', { name: 'Finish' }).click();
       await expect(technician.getByText('Enter what the meter shows, because the plan goes by it.').first()).toBeVisible();
-      // On a phone the same words lie over the buttons for some seconds, and for as long as the mouse is on them, which a finger never is.
-      await technician.mouse.move(0, 0);
+      await messageGone(technician);
       await dialog.getByRole('spinbutton', { name: /^Meter Shows/ }).fill('19000');
       await shot(technician, 'finish');
       await dialog.getByRole('button', { name: 'Finish' }).click();
