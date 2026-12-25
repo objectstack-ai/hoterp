@@ -186,6 +186,7 @@ const REFUSALS: Translated = {
       issue: { message: '明细行不能移到另一张领料单或退料单。请在这里删除，再到那张单据添加。' },
       job: { message: '明细行不能移到另一张工单。请在这里删除，再到那张工单添加。' },
       plan: { message: '明细行不能移到另一个计划。请在这里删除，再到那个计划添加。' },
+      inspection: { message: '检验项目不能移到另一张检验单。' },
     },
   },
   WAREHOUSE_STAYS: { message: '{{document}} 已填写盘点数量，不能更换仓库。请为另一个仓库新建盘点单。' },

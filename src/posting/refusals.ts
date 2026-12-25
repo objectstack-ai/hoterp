@@ -387,6 +387,7 @@ const REFUSALS = {
       issue: { message: 'A line does not move to another issue or return. Delete it here and add it there.' },
       job: { message: 'A line does not move to another job. Delete it here and add it there.' },
       plan: { message: 'A line does not move to another plan. Delete it here and add it there.' },
+      inspection: { message: 'A check stays on the inspection it was made for.' },
     },
   },
   WAREHOUSE_STAYS: {
