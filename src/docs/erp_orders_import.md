@@ -21,11 +21,15 @@ decimals need a point.
 1. Import the orders.
 2. Give each line the number of its order, and import the lines.
 3. Compare some orders with your old program, and the number of lines with your file.
-4. Post the [opening stock](./erp_stock_import.md#opening-stock), unless your stock is in HotERP already.
-5. Confirm the orders. Each order takes its stock when it is confirmed, the one promised earliest first, as [below](#confirming-the-orders).
+4. Confirm the orders, as [below](#confirming-the-orders).
+5. Post the [opening stock](./erp_stock_import.md#opening-stock). Within ten minutes HotERP shares it out by itself among the orders that wait: the line
+   with the earliest **Promised On** comes first.
 
-⚠ **Do not confirm the orders before the opening stock is posted.** This version does not share out by itself what comes in later. If it happened, open the
-orders and press **Reserve**, beginning with those promised first: see [Reserved Stock](./erp_orders_reserving.md).
+⚠ **Confirm the orders before you post the opening stock.** Then all of them wait together, and the date decides who gets it. An order that is
+confirmed while stock is free takes that at once, also when another one is promised earlier. If your stock is in HotERP already, confirm the
+orders promised first before the others.
+
+An order whose **Reserve Stock** is *By Hand* gets nothing in the sharing out: see [Reserved Stock](./erp_orders_reserving.md).
 
 ## Sales Orders
 
@@ -107,8 +111,8 @@ PO-000002,GLUE-PVA,,25,,3.10,,2027-01-20,
 An order counts only when it is confirmed. Open the list **Drafts** of the sales orders, tick the orders and press **Confirm**, then do the same for
 the purchase orders. You can tick all orders on the page at once.
 
-- **The order that is promised earliest is confirmed first**, by the earliest **Promised On** on its lines, and so it takes its stock first.
-  This holds for the orders ticked together. When you confirm in several rounds, begin with those promised first.
+- If stock is in HotERP already, each order takes what is free when it is confirmed. **Of the orders ticked together, the one that is promised earliest
+  is confirmed first**, by the earliest **Promised On** on its lines. When you confirm in several rounds, begin with those promised first.
 - Orders that cannot be confirmed stay drafts, and the result names them. Open such an order and press **Confirm** there: the message says what to
   correct, such as a quantity of 1.05 pieces. See [Confirming](./erp_orders_confirming.md#confirming).
 - A ticked order that is confirmed, closed or cancelled already stays as it is, and the result says that there was nothing to confirm.
