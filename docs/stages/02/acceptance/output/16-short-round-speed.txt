@@ -106,3 +106,11 @@ BT-C3RV confirmed true 1100 batches in, 2026-12-25T11:20:37.093Z [{"o":1200,"r":
  BT-C3RV |             1200 |              1100 |    1100
 (3 rows)
 
+
+######## who got the pieces: the open lines of that item in the order of rule 43, reserved (t) or not (f)
+ reserved | lines | first_place | last_place
+----------+-------+-------------+------------
+ f        |   583 |          86 |        668
+ t        |    85 |           1 |         85
+(2 rows)
+

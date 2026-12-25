@@ -7,7 +7,8 @@ way. Every fault has its own issue.
 **Result: not yet accepted as the first full version.** Every number of stock, orders, reservations, returns and prices came out as calculated by
 hand, for one person and for forty at once. One serious fault was found, [#308](https://github.com/objectstack-ai/hoterp/issues/308): in a company with
 more than 1,000 confirmed orders or 1,000 usable batches, free stock was no longer shared out and *Running Low* no longer looked, and nobody was told. It is repaired,
-and [the short round after it](#the-short-round-on-0dd21cdc) found no fault. Two things are still to come:
+and [the short round after it](#the-short-round-on-0dd21cdc) found every number right and two speed targets just missed
+([#331](https://github.com/objectstack-ai/hoterp/issues/331)). Two things are still to come:
 
 1. **Actions refused after 30 seconds, a fault of the platform's version `next`.** When very many requests come in at the same moment, some are
    refused after 30 seconds, and once in 168 the refused action had been done all the same. The platform's repair is better, and not enough yet. See
@@ -66,14 +67,16 @@ Checks 3, 5, 6 and 12 were done again on new installations, on the same platform
 |---|---|---|
 | Examples | passed | The same 108, and the twelve new ones: no difference. [Output](acceptance/output/16-short-round-examples.txt) |
 | Many at once | passed | The fifteen situations, ten rounds each: the same answer every time. Then forty people did all of it at once: 348 done, 28 refused in words. [Output](acceptance/output/16-short-round-many-at-once.txt) |
-| Sharing out | passed | With 5,000 waiting lines of 101,500 confirmed ones and goods for all of them: all 5,000 have their goods after 3 minutes 35 seconds, the target is 8. While it ran, a receipt took 0.25 to 0.28 seconds and Confirm 0.26 to 0.31. With 1,010 confirmed orders, 40 pieces that came in went to the orders whose turn it was, the first 85 of 668 now have theirs, and 1,100 usable batches went to one order whole. Those runs took 1 to 6 seconds, the target is one minute. [Output](acceptance/output/16-short-round-speed.txt) |
-| Speed | passed | 500 lines: Confirm 5.7 to 6.9 seconds, a delivery 8.8 to 11.4, a receipt 8.9 to 10.2 of 15. 100 lines: 1.0 to 2.3 of 4. 20 lines: 0.37 to 0.76 of 1. The first Confirm after a start of the server takes 1.7 to 2.0 seconds (three starts), every later one less than 1: that was the slow one of check 6. The hourly check of 10,000 reorder levels takes 4.5 to 5.1 seconds where the design asks for 4, measured on the last commit of #318, whose files are those of `0dd21cdc`. [Output](acceptance/output/16-short-round-speed.txt), [levels](acceptance/output/06-10000-reorder-levels.txt) |
+| Sharing out | passed | With 5,000 waiting lines of 101,500 confirmed ones and goods for all of them: all 5,000 have their goods after 3 minutes 35 seconds, the target is 8. While it ran, a receipt took 0.25 to 0.28 seconds and Confirm 0.26 to 0.31. With 1,010 confirmed orders, 40 pieces that came in went to the 40 orders whose turn it was: of the 668 for that item the first 45 had theirs before, and the first 85 after, and 1,100 usable batches went to one order whole. Those runs took 1 to 6 seconds, the target is one minute. [Output](acceptance/output/16-short-round-speed.txt) |
+| Speed | **passed but for two targets** | 500 lines: Confirm 5.7 to 6.9 seconds, a delivery 8.8 to 11.4, a receipt 8.9 to 10.2 of 15. 100 lines: 1.0 to 2.3 of 4. 20 lines: 0.37 to 0.76 of 1. The first Confirm after a start of the server **takes 1.7 to 2.0 seconds** (three starts), every later one less than 1: that was the slow one of check 6. The hourly check of 10,000 reorder levels **takes 4.5 to 5.1 seconds where the design asks for 4**, measured on the last commit of #318, whose files are those of `0dd21cdc`. [Output](acceptance/output/16-short-round-speed.txt), [levels](acceptance/output/06-10000-reorder-levels.txt) |
 | At the end | passed | In the five installations of this round, a million ledger rows among them, stock and orders follow from their documents. [Output](acceptance/output/16-short-round-ledger-and-orders.txt) |
 
 ## When it is very busy
 
 **Forty people, one step after another for two minutes, without a pause:** 1,120 steps on ObjectStack 19.0.0, on `next` and on the platform's repaired
-commit alike, none longer than 12.6 seconds, nothing refused.
+commit alike, about 4.3 seconds a step, none longer than 12.6, nothing refused. On all three it came in waves: 14 to 16 times in the two minutes nobody got an answer for 3
+to 10 seconds. So a company that really had forty people pressing without a pause would wait, on `next` as on 19.0.0. The script was stopped after one run of each build;
+the two repeats it names were not made. [Output](acceptance/output/13-very-busy-requests.txt)
 
 **Four scripts with all examples at once**, with about 130 requests open at any moment, is far more than a company of forty people does:
 
@@ -88,8 +91,9 @@ second. The repair ends that. It does not yet bring back what 19.0.0 does: it is
 numbers. These rounds ran commit `e27f6c35` on `next` and `9d8814e`, the commit it was made from, on 19.0.0. [Requests](acceptance/output/13-very-busy-requests.txt), [what the scripts got back in earlier
 rounds](acceptance/output/13-very-busy.txt), [scripts](acceptance/scripts/overload/)
 
-**What a refused action leaves.** Every document of such a refusal was looked up in the database. They were as before the button was pressed, or somebody had pressed again
-and it had gone through, **with one exception in 168 on `next`**: a receipt was posted, and the person was told that it was not. The 30 seconds had run out in the
+**What a refused action leaves.** The 132 refused documents of six rounds were looked up in the database one by one, and all 168 refusals on `next` were compared with the audit log. They were as before the button was pressed, or somebody had pressed again
+and it had gone through, **with one exception in 168 on `next`**: a stock movement (`SM-000722`, a receipt of goods) was posted, and the person was told that it was not
+([objectstack#45508](https://github.com/objectstack-ai/objectstack/issues/45508)). The 30 seconds had run out in the
 moment in which it was written. Pressing again is refused, so nothing is posted twice; but the answer was false. On the repaired commit this did not happen in 39 refusals.
 [Every document](acceptance/output/13-refused-documents.txt)
 
@@ -100,6 +104,8 @@ One button by itself is faster on `next` than on 19.0.0: posting a delivery 0.34
 | Issue | What is left | Holds the release |
 |---|---|---|
 | [objectstack#45454](https://github.com/objectstack-ai/objectstack/issues/45454) | Actions refused after 30 seconds when it is very busy, see above | **yes** |
+| [objectstack#45508](https://github.com/objectstack-ai/objectstack/issues/45508) | Told that it was refused, although it is posted, when the 30 seconds run out in the moment of writing | with #45454 |
+| [#331](https://github.com/objectstack-ai/hoterp/issues/331) | Two speed targets just missed: the hourly check of 10,000 reorder levels, and the first Confirm after a start | no |
 | [#319](https://github.com/objectstack-ai/hoterp/pull/319) | Changing a hundred lines of an order in one save is slow. The repair is on its way; it is tried when it is there | no |
 | [#279](https://github.com/objectstack-ai/hoterp/issues/279) | A new delivery by hand offers the order lines of every customer, and typing an order number finds nothing. *Deliver* on the order does not need it | no |
 | [#261](https://github.com/objectstack-ai/hoterp/issues/261) | In the demo company, purchase requests have no owner and their writers do not see them. Requests are part 2B | no |
@@ -113,6 +119,7 @@ One button by itself is faster on `next` than on 19.0.0: posting a delivery 0.34
 - **A real phone, scanner or printer.** Papers were looked at as PDF, the phone was a browser.
 - **What a customer meets in the first weeks**, beyond the checks above: writing the company's own name on the papers, price lists and supplier items on the screens, adding
   people in Setup, reversing on the screens, papers in Chinese, work in the updated company, and a time zone east of UTC. They are tried with the official version.
+- **Three people of the README's table** in the demo company: Dana's count, Priya's import and the administrator.
 - **PostgreSQL 17**, which the compose file starts; here it was 16. With the same step.
 - **The manual, sentence by sentence.** Its labels were checked, and what it tells people to do was done in checks 1, 3 and 8.
 - **Purchase requests**, which belong to part 2B.
