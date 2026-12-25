@@ -32,3 +32,48 @@ export const KeepTaxRateInUse = defineHook({
   runAs: 'system', // whoever keeps tax rates may not read every order
   body: { language: 'js', source: KEEP, capabilities: ['api.read'], timeoutMs: 15_000 },
 });
+
+/** Rule 53: a rate that is no longer used is given to nobody anew. So it is made inactive only once no customer, supplier or item has it, or their new orders would go on taking it. */
+export const KeepTaxRateThatIsNamed = defineHook({
+  name: 'erp_tax_rate_named',
+  label: 'A tax rate that a customer, a supplier or an item has stays active',
+  object: 'erp_tax_rate',
+  events: ['beforeUpdate'],
+  condition: P`record.active == false && previous.active != false`,
+  refusals: refusals('TAX_RATE_NAMED'),
+  runAs: 'system',
+  body: {
+    language: 'js',
+    source: `
+      const count = (object) => ctx.api.object(object).count({ where: { tax_rate: ctx.previous.id } });
+      const [customers, suppliers, items] = [await count('erp_customer'), await count('erp_supplier'), await count('erp_item')];
+      if (customers + suppliers + items > 0)
+        throw { code: 'TAX_RATE_NAMED', params: { tax_rate: ctx.previous.name, customers: String(customers), suppliers: String(suppliers), items: String(items) } };
+    `,
+    capabilities: ['api.read'],
+    timeoutMs: 15_000,
+  },
+});
+
+/** The other side of it: none of them gets a rate that is inactive. */
+const activeRate = (object: 'erp_customer' | 'erp_supplier' | 'erp_item') => defineHook({
+  name: `${object}_tax_rate`,
+  label: 'An inactive tax rate is given to nobody',
+  object,
+  events: ['beforeInsert', 'beforeUpdate'],
+  condition: P`record.tax_rate != null && (previous == null || record.tax_rate != previous.tax_rate)`,
+  refusals: refusals('TAX_RATE_INACTIVE'),
+  runAs: 'system',
+  body: {
+    language: 'js',
+    source: `
+      const rate = ctx.input.tax_rate && (await ctx.api.object('erp_tax_rate').findOne({ where: { id: ctx.input.tax_rate } }));
+      if (rate && rate.active === false) throw { code: 'TAX_RATE_INACTIVE', params: { tax_rate: rate.name } };
+    `,
+    capabilities: ['api.read'],
+    timeoutMs: 5_000,
+  },
+});
+export const CustomerWithActiveTaxRate = activeRate('erp_customer');
+export const SupplierWithActiveTaxRate = activeRate('erp_supplier');
+export const ItemWithActiveTaxRate = activeRate('erp_item');

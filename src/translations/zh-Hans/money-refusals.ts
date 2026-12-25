@@ -108,9 +108,6 @@ export const MONEY_REFUSALS = {
       more: MORE,
     },
   },
-  NO_DEPOSIT: {
-    message: '{{document}} 没有要求定金。请先在订单上填写定金百分比。',
-  },
   PAYMENT_NOT_POSTED: {
     message: '{{document}} 没有过账。',
     reasons: {
@@ -172,6 +169,15 @@ export const MONEY_REFUSALS = {
   },
   TAX_RATE_IN_USE: {
     message: '{{tax_rate}} 已用在过账的账单或确认的订单上，税率百分比和“计入成本”不能再修改。请新建一个税率。',
+  },
+  TAX_RATE_NAMED: {
+    message: '{{tax_rate}} 还在基础资料中使用，不能停用。使用它的客户：{{customers}} 个，供应商：{{suppliers}} 个，物料：{{items}} 个。请先为它们更换税率。',
+  },
+  TAX_RATE_INACTIVE: {
+    message: '{{tax_rate}} 已停用，请选择其他税率。',
+  },
+  LINE_KEEPS_TAX_RATE: {
+    message: '{{document}} 第 {{line}} 行已在过账的账单上，不能修改税率。请先退账。',
   },
   CREDIT_NOT_ENOUGH: {
     message: '{{document}} 没有确认。财务主管可以在该订单上点击“批准信用”。',

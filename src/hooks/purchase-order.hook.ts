@@ -17,15 +17,16 @@ export const KeepPurchaseOrderWithDraft = defineHook({
   label: 'A purchase order changes only while it is a draft',
   object: 'erp_purchase_order',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
-  // What a saved line writes to its order needs none of this, and every start costs a sandbox of 20 ms. A person cannot pass it by: both
+  // What a saved line writes to its order needs none of this, and every start costs a sandbox of 20 ms. A person cannot pass it by: all three
   // fields are read-only, and the platform takes them out of what a person writes before it evaluates the condition.
-  condition: P`previous == null || (record.total == previous.total && record.last_line_number == previous.last_line_number)`,
+  condition: P`previous == null || (record.total == previous.total && record.total_with_tax == previous.total_with_tax && record.last_line_number == previous.last_line_number)`,
   refusals: refusals('ORDER_JUST_CHANGED', 'ORDER_WAS_CONFIRMED', 'ORDER_KEEPS_PARTY', 'CURRENCY_MISSING'),
   runAs: 'system', // the status is read-only for a person
   body: {
     language: 'js',
     source: draftOnly(PURCHASE_ORDER) + keptOnOrder(PURCHASE_ORDER) + partyOnOrder(PURCHASE_ORDER) + taxOnOrder(PURCHASE_ORDER),
     capabilities: ['api.read', 'api.write'],
-    timeoutMs: 5_000,
+    // Another supplier gives every line of a draft a tax rate anew.
+    timeoutMs: 30_000,
   },
 });

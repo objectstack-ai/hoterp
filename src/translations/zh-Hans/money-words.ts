@@ -168,6 +168,7 @@ export const orderMoney = {
   billed: { label: '开账单进度', help: '订购的数量中，有多少在已过账的账单上，已扣除退账的数量。', options: { nothing: '未开', partly: '部分已开', all: '全部已开' } },
   tax: { label: '税额' },
   total_with_tax: { label: '含税合计' },
+  taxed_by_rate: { label: '各税率的计税金额' },
 } satisfies Fields;
 /** On the lines of both. */
 export const orderLineMoney = {

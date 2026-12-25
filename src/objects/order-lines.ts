@@ -165,10 +165,24 @@ export const taxRateOfLine = (capability: string) => ({
   requiredPermissions: [capability],
   inlineHelpText: 'Leave it empty for no tax.',
 });
-/** Tax, and the total with it. The line hook writes them beside the total. */
+/**
+ * Tax, and the total with it. The line hook writes them beside the total. An order from before orders had tax has none of them, not even zero, until it is confirmed again
+ * (src/money/tax-on-orders.ts).
+ */
 export const orderTax = (capability: string) => ({
   tax: { ...orderTotal(capability), label: 'Tax', inlineHelpText: undefined },
   total_with_tax: { ...orderTotal(capability), label: 'Total with Tax', inlineHelpText: undefined },
+  // The sum of the amounts that each rate is on, by the id of the rate. For the bodies.
+  taxed_by_rate: { type: 'json' as const, label: 'Taxed by Rate', readonly: true, hidden: true, requiredPermissions: [capability] },
+});
+/** Rule 54: when the bills of an order are due. A new order takes the terms of its customer or supplier. */
+export const termsOfOrder = (party: 'customer' | 'supplier') => ({
+  type: 'lookup' as const,
+  label: 'Payment Terms',
+  reference: 'erp_payment_terms',
+  deleteBehavior: 'restrict' as const,
+  relatedList: false as const,
+  inlineHelpText: `Those of the ${party}, unless you choose others. Without terms a bill is due on its date.`,
 });
 
 /** The total of an order. The line hook writes it: a summary field is worked out again on every write of a line (objectstack-ai/objectstack#44309). */
