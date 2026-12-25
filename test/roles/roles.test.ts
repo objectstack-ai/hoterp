@@ -305,11 +305,12 @@ describe('Who may do what', () => {
     expect(JSON.stringify(printed.filter(({ name }) => !name.endsWith('order_print')))).not.toMatch(/price|discount|amount|total|outside_cost/);
   });
 
-  it('who holds several positions begins at the page of the first in the order of the design of stage 2', () => {
+  it('who holds several positions begins at the page of the first in the order of the designs', () => {
     const named = config.apps![0].landing!.flatMap(({ item, visible }) =>
       [...(visible as { source: string }).source.matchAll(/'(\w+)' in current_user\.positions/g)].map(([, position]) => [position, item]));
     expect(named).toEqual([
-      ['erp_production', 'nav_production_home'], ['erp_shop_floor', 'nav_to_do'], ['erp_sales', 'nav_sales_home'], ['erp_purchasing', 'nav_purchasing_home'],
+      ['erp_production', 'nav_production_home'], ['erp_shop_floor', 'nav_to_do'], ['erp_accounts', 'nav_accounts_home'],
+      ['erp_accounts_manager', 'nav_accounts_home'], ['erp_sales', 'nav_sales_home'], ['erp_purchasing', 'nav_purchasing_home'],
       ['erp_technician', 'nav_maintenance_home'], ['erp_maintenance_manager', 'nav_maintenance_home'],
     ]);
   });
@@ -338,6 +339,8 @@ describe('Who may do what', () => {
       fetchesMaterials: [...everyone, ...orders],
       // They see what was taken and brought back for a job.
       technician: ['draft_movements', ...everyone], maintenanceManager: ['draft_movements', ...everyone],
+      // They read the movements that they bill.
+      accounts: ['draft_movements', ...everyone], accountsManager: ['draft_movements', ...everyone],
     };
     for (const [role, theirs] of Object.entries(TILES)) expect([role, await seenBy(role as Role)]).toEqual([role, theirs.sort()]);
   });
