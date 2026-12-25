@@ -38,12 +38,19 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await page.screenshot({ path, fullPage: true });
       await test.info().attach(name, { path });
     };
+    /** Presses a button above a list. On a phone it is in the menu. */
+    const above = async (page: Page, name: string) => {
+      const button = page.getByRole('button', { name, exact: true }).or(page.getByRole('menuitem', { name, exact: true })).first();
+      await expect(page.getByRole('main').getByText('North').first()).toBeVisible();
+      if (!(await button.isVisible())) await page.getByRole('button', { name: /more|actions/i }).first().click();
+      await button.click();
+    };
     /** Presses the button that runs what a dialog asks for. */
     const run = (page: Page) => page.getByRole('dialog').getByRole('button', { name: /^(Confirm|Continue|Run|Submit|OK)/ }).last().click();
 
     test('Ageing opens above the list of what is owed, on the day that is entered', async ({ page }) => {
       await openAs(page, office.app, office.users.accounts, 'erp_receivable');
-      await press(page, 'Ageing');
+      await above(page, 'Ageing');
       await shoot(page, 'ageing-asks');
       await run(page);
       const table = page.getByRole('dialog').getByRole('table');
@@ -81,7 +88,7 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await set('NORTH', { credit_limit: 1600, on_hold: false });
       const order = await office.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 1, price: 100 }] });
       await openAs(page, office.app, office.users.accountsManager, 'erp_customer');
-      await press(page, 'Credit Limits');
+      await above(page, 'Credit Limits');
       await expect(page.getByRole('dialog').getByRole('row', { name: /North/ })).toContainText('94 %');
       await shoot(page, 'credit-limits');
       expect(await office.press('erp_sales_order', 'erp_confirm_sales_order', order.id, 'sales')).toMatchObject({ code: 'CREDIT_NOT_ENOUGH' });
@@ -91,6 +98,8 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await expect(page.getByText(`The credit of ${order.number} is approved.`)).toBeVisible();
       await shoot(page, 'approved');
       expect(await office.press('erp_sales_order', 'erp_confirm_sales_order', order.id, 'sales')).toMatchObject({ ok: true });
+      // So that the next screen starts from the same 1510.50 of 1600.
+      expect(await office.press('erp_sales_order', 'erp_cancel_sales_order', order.id, 'sales')).toMatchObject({ ok: true });
     });
 
     test('what is reserved for a customer on hold is on the overview of Accounts', async ({ page }) => {

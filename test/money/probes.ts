@@ -44,7 +44,7 @@ return settle(ctx.record.bill_number, async () => {
     const order = ofOrders.get(line.order_line) ?? (line.category && orders.length === 1 ? orders[0] : null);
     return order ? [{ order, amount: sumOf([line.amount, ofLines[i]], bill.currency) }] : [];
   }));
-  const source = { source_object: BILL, source_record: id, source_document_number: bill.bill_number };
+  const source = { source_object: BILL, source_record: id, source_document_number: bill.bill_number, reference: bill.reference ?? bill.supplier_bill_number };
   await books.writeItems(source);
   await writeBilled('erp_stock_movement_line', new Map(lines.map((line) => [line.movement_line, line.quantity])));
   await books.writeEntries(source);
@@ -63,7 +63,7 @@ return settle(ctx.record.bill_number, async () => {
   const date = input.bill_date || dayIn(today);
   const reversal = await ctx.api.object(BILL).insert({ status: 'reversal', reverses: id, [PARTY]: party, currency, kind, opening_amount, reference, bill_date: date });
   books.reverse({ date, today: dayIn(today) });
-  const source = { source_object: BILL, source_record: reversal.id, source_document_number: reversal.bill_number };
+  const source = { source_object: BILL, source_record: reversal.id, source_document_number: reversal.bill_number, reference };
   await books.writeItems(source);
   await books.writeEntries(source);
   return { bill_number: reversal.bill_number };

@@ -16,7 +16,10 @@ export const ReservedOnHoldDataset = defineDataset({
     { name: 'warehouse', field: 'warehouse', type: 'lookup', label: 'Warehouse', description: 'Where it is reserved.' },
     { name: 'base_unit', field: 'base_unit', type: 'lookup', label: 'Unit', description: 'The base unit of the item.' },
     { name: 'on_hold', field: 'customer.on_hold', type: 'boolean', label: 'On Hold', description: 'Whether the customer is on hold.' },
-    { name: 'approved_for', field: 'sales_order.credit_approved_total', type: 'number', label: 'Credit Approved For', description: 'Empty while the accounts manager has not approved the order.' },
+    { name: 'approved_at', field: 'sales_order.credit_approved_at', type: 'date', label: 'Credit Approved At', description: 'Empty while the accounts manager has not approved the order.' },
   ],
-  measures: [{ name: 'reserved', aggregate: 'sum', field: 'reserved_quantity', label: 'Reserved', description: 'How much is reserved, in the base unit of the item.' }],
+  measures: [
+    { name: 'lines_on_hold', aggregate: 'count', label: 'Order Lines', description: 'Lines of orders.' },
+    { name: 'reserved', aggregate: 'sum', field: 'reserved_quantity', label: 'Reserved', description: 'How much is reserved, in the base unit of the item.' },
+  ],
 });

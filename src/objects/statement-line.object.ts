@@ -17,7 +17,7 @@ export const StatementLine = ObjectSchema.create({
   nameField: 'document_number',
   highlightFields: ['document_number', 'line_date', 'kind', 'amount', 'balance'],
   fields: {
-    statement: { type: 'master_detail', label: 'Statement', reference: 'erp_statement', required: true, deleteBehavior: 'cascade' },
+    statement: { type: 'master_detail', label: 'Statement', reference: 'erp_statement', relatedList: false, required: true, deleteBehavior: 'cascade' },
     line_number: { type: 'number', label: 'Line', scale: 0, required: true },
     part: { type: 'select', label: 'Part', required: true, options: [{ value: 'moved', label: 'In the Period' }, { value: 'open', label: 'Open at the End' }] },
     line_date: { type: 'date', label: 'Date', required: true },

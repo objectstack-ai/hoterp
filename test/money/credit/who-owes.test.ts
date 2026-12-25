@@ -55,6 +55,21 @@ describe('Ageing and statements', () => {
     });
   });
 
+  it('what is open has the reference of its document, also when that is reversed, and is found by it', async () => {
+    const bill = await desk.owes({ amount: 10, reference: 'PO 4711' });
+    const back = await desk.reverseBill(bill);
+    const plain = await desk.owes({ amount: 10 });
+    const paid = await desk.paid({ amount: 10, reference: 'Transfer 12' });
+    ok(await desk.reversePayment(paid.id));
+    const [{ id: returned }] = await office.rows('erp_customer_payment', { reverses: paid.id });
+    const referenceOf = async (document: string) => (await desk.itemsOf(document)).map(({ reference }) => reference ?? null);
+    expect(await Promise.all([bill, back, plain, paid.id, returned].map(referenceOf))).toEqual([['PO 4711'], ['PO 4711'], [null], ['Transfer 12'], ['Transfer 12']]);
+    const sent = await office.payables.paid({ amount: 10, reference: 'Transfer 13' });
+    expect((await office.payables.itemsOf(sent.id)).map(({ reference }) => reference)).toEqual(['Transfer 13']);
+    const { data } = await office.call('accounts', 'GET', '/data/erp_receivable?search=4711');
+    expect(data.records.map(({ source_record }: { source_record: string }) => source_record).sort()).toEqual([bill, back].sort());
+  });
+
   describe('A statement', () => {
     it('EX-03-37: the balance before, what moved with the balance after each, and what is open', async () => {
       const first = await desk.owes({ amount: 500, date: day(-40), due: day(-11), reference: 'PO 77' });
