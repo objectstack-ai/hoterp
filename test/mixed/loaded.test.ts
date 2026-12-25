@@ -13,6 +13,9 @@ describe('The demo company as a development server loads it', () => {
   const rowsOf = (object: string) => room.rows(object);
   beforeAll(async () => {
     vi.stubEnv('OS_AUTOMATION_SCHEDULED_WORK_ENABLED', 'true'); // the hourly check runs only then
+    // The demo company chooses its currency by a record of its own (src/data/money/master-data.ts). Here everything is loaded before the platform reads settings from the database; a development server
+    // loads bills after that. PLATFORM-CANDIDATE: a seed should be able to rely on a setting that a seed before it has written.
+    vi.stubEnv('OS_LOCALIZATION_CURRENCY', 'USD');
     room = await openStockroom({ ...config, data: [staff, ...config.data!] } as typeof config);
     for (const [object, code] of [['erp_item', 'code'], ['erp_warehouse', 'code'], ['erp_batch', 'batch_number']]) for (const row of await rowsOf(object)) room.know(row[code], row.id);
   });

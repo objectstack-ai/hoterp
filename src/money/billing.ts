@@ -228,9 +228,10 @@ const answerBills = async ({ drafts, lines }, ticked, rowOf) => {
     const why = ['not_confirmed', 'not_traded', 'no_party', 'before_tax', 'drafts'].find((reason) => own.some((line) => line.why === reason)) ?? 'nothing_open';
     failed.push({ id, message: await ctx.text(why, why === 'drafts' ? { drafts: listed(own.flatMap((line) => line.drafts)) } : {}) });
   }
+  // A reason that left nothing out is not named: the dialog shows a field that is null as well.
   return {
-    drafts, on_drafts: onDrafts || null,
-    ...Object.fromEntries(['not_confirmed', 'before_tax', 'not_traded', 'no_party'].map((reason) => [reason, documentsFor(reason) || null])),
+    drafts, on_drafts: onDrafts || undefined,
+    ...Object.fromEntries(['not_confirmed', 'before_tax', 'not_traded', 'no_party'].filter(documentsFor).map((reason) => [reason, documentsFor(reason)])),
     ...(ticked.length > 1 ? { succeeded, failed } : {}),
   };
 };

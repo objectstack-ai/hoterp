@@ -142,7 +142,8 @@ const same: Trade['same'] = async (stage, model) => {
       for (const { line } of model.order(order).lines) goods.push({ line: await orderLine(stage, { order, line }), name: { order, line }, object: 'erp_sales_order_line' });
   for (const movement of model.movements()) {
     const id = stage.documents.get(movement)?.id;
-    if (id && model.movement(movement).type === 'issue' && model.movement(movement).status !== 'draft')
+    // Of movements without an order only a sale is to bill.
+    if (id && model.movement(movement).type === 'issue' && model.movement(movement).reason === 'sale' && model.movement(movement).status !== 'draft')
       for (const row of await room.rows('erp_stock_movement_line', { stock_movement: id })) goods.push({ line: row.id, name: { movement, line: row.line_number }, object: 'erp_stock_movement_line' });
   }
   const goodsOf = new Map(goods.map(({ line, name }) => [line, JSON.stringify(name)]));

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { day } from '../../fixtures/stock-company';
 import { openBilling, type Billing } from './acts';
@@ -210,6 +211,32 @@ describe('Bills to customers, refused and allowed', () => {
       await refused(bill, 'no lines', 'accountsManager');
       const none = await office.draftSalesBill({ kind: 'opening', opening_amount: 0 });
       await refused(none, 'cannot be zero', 'accountsManager');
+    });
+  });
+
+  describe('What is brought over from a spreadsheet', () => {
+    const load = async (csv: string) => {
+      const answer = await office.call('accounts', 'POST', '/data/erp_sales_bill/import', { format: 'csv', csv, mappingName: 'erp_sales_bill_spreadsheet' });
+      expect(answer).toMatchObject({ ok: true });
+      const { created, updated, results } = answer.data;
+      return { created, updated, refused: results.filter((row: any) => !row.ok).map((row: any) => [row.row, row.error]) };
+    };
+
+    it('is the template of the manual page, corrected and then posted from the list', async () => {
+      const page = readFileSync(new URL('../../../src/docs/erp_money_billing.md', import.meta.url), 'utf8');
+      const csv = page.match(/```csv\n([^`]*)```/)![1].replaceAll('P-1', 'NORTH');
+      expect(await load(csv)).toEqual({ created: 3, updated: 0, refused: [] });
+      expect(await load(csv.replace('1250.50', '1200'))).toMatchObject({ created: 0, refused: [] });
+      const bills = await office.rows('erp_sales_bill');
+      expect(bills.map(({ status, kind, reference, bill_date, due_date, total }) => [reference, status, kind, String(bill_date).slice(0, 10), due_date && String(due_date).slice(0, 10), Number(total)]).sort()).toEqual([
+        ['CR-0088', 'draft', 'opening', '2026-12-01', null, -75], ['INV-0931', 'draft', 'opening', '2026-12-01', '2026-11-20', 640], ['INV-0947', 'draft', 'opening', '2026-12-01', '2026-12-15', 1200],
+      ]);
+      const answer = await office.pressTicked('erp_sales_bill', 'erp_post_sales_bill', bills.map(({ id }) => id), 'accountsManager');
+      expect(answer.data).toMatchObject({ failed: [] });
+      expect(await office.owes()).toBe(1765);
+      // What is posted stays as it is.
+      expect((await load(csv)).refused).toHaveLength(3);
+      expect(await office.owes()).toBe(1765);
     });
   });
 

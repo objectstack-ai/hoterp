@@ -238,6 +238,7 @@ export const zhHans: TranslationData = {
   },
   mappings: {
     erp_customer_address_spreadsheet: { label: '从表格导入客户地址' },
+    erp_sales_bill_spreadsheet: { label: '从表格导入客户的期初账单' },
     erp_work_center_spreadsheet: { label: '从表格导入工作中心' },
     erp_bill_of_materials_spreadsheet: { label: '从表格导入物料清单' },
     erp_bill_of_materials_operation_spreadsheet: { label: '从表格导入物料清单的工序' },

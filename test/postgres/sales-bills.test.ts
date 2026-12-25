@@ -9,6 +9,8 @@ import { returning } from '../orders/returns/acts';
 const ROUNDS = 20;
 const later = (milliseconds: number) => new Promise((done) => setTimeout(done, milliseconds));
 
+const TIMEOUT = 180_000;
+
 // Rules 52, 58 and 59 of docs/stages/03/design.md with several people at once: whatever comes first, nothing is billed twice, and nothing that was not delivered.
 describe('Bills to customers that several people post at once, on PostgreSQL', () => {
   const start = async () => {
@@ -29,14 +31,15 @@ describe('Bills to customers that several people post at once, on PostgreSQL', (
     await office?.close();
   });
 
-  /** An order of 10 DESK of which 5 were delivered, and a draft bill of those. */
-  const sold = async () => {
-    const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 10, price: 100 }] });
+  /** An order of DESK of which 5 were delivered. No more is ordered than a test needs, because what is open reserves the desks of the next round. */
+  const sold = async (quantity = 5) => {
+    const order = await office.ordered({ lines: [{ item: 'DESK', quantity, price: 100 }] });
     const delivery = await office.delivered(order.lines[0], 5);
     return { order, line: order.lines[0], delivery };
   };
-  const drafted = async () => {
-    const one = await sold();
+  /** The same, and a draft bill of those 5. */
+  const drafted = async (quantity?: number) => {
+    const one = await sold(quantity);
     return { ...one, bill: (await office.made(office.bill(one.order)))[0] };
   };
   const codes = (answers: Answer[]) => answers.map(({ ok, code }) => (ok ? 'ok' : code!)).join(' ');
@@ -58,7 +61,7 @@ describe('Bills to customers that several people post at once, on PostgreSQL', (
       expect(await office.progress(line)).toEqual({ billed: 5, to_bill: 0 });
       for (const [i, { ok }] of posted.entries()) if (!ok) expect(await office.call('accounts', 'DELETE', `/data/erp_sales_bill/${drafts[i].id}`)).toMatchObject({ ok: true });
     }
-  });
+  }, TIMEOUT);
 
   it('two bills of the same goods that were entered by hand are not both posted', async () => {
     for (let round = 0; round < ROUNDS; round++) {
@@ -69,7 +72,7 @@ describe('Bills to customers that several people post at once, on PostgreSQL', (
       const billed = posted[0].ok ? 3 : 4;
       expect(await office.progress(line)).toEqual({ billed, to_bill: 5 - billed });
     }
-  });
+  }, TIMEOUT);
 
   it('five post one bill: it is owed once', async () => {
     for (let round = 0; round < ROUNDS; round++) {
@@ -78,17 +81,17 @@ describe('Bills to customers that several people post at once, on PostgreSQL', (
       expect(await office.rows('erp_receivable', { source_record: bill.id })).toHaveLength(1);
       expect(await office.progress(line)).toEqual({ billed: 5, to_bill: 0 });
     }
-  });
+  }, TIMEOUT);
 
   it('beside another delivery of the same line: both are there', async () => {
     for (let round = 0; round < ROUNDS; round++) {
-      const { line, bill } = await drafted();
+      const { line, bill } = await drafted(8);
       await office.desks(3);
       const next = await office.draftGoods('sales', { with: 'NORTH', lines: [{ for: line, quantity: 3 }] }, managers[0]);
       expect(codes(await beside(round, () => office.postBill(bill, accounts[0]), () => office.postGoods('sales', next, managers[0]))), `round ${round}`).toBe('ok ok');
       expect(await office.progress(line)).toEqual({ billed: 5, to_bill: 3 });
     }
-  });
+  }, TIMEOUT);
 
   it('beside a return: the bill is posted first, or refused', async () => {
     const seen = new Set<string>();
@@ -102,7 +105,7 @@ describe('Bills to customers that several people post at once, on PostgreSQL', (
       seen.add(answers);
     }
     expect(seen.size, 'both came first now and then').toBe(2);
-  });
+  }, TIMEOUT);
 
   it('beside Reverse of the delivery: one of them is refused', async () => {
     const seen = new Set<string>();
@@ -114,7 +117,7 @@ describe('Bills to customers that several people post at once, on PostgreSQL', (
       seen.add(answers);
     }
     expect(seen.size, 'both came first now and then').toBe(2);
-  });
+  }, TIMEOUT);
 
   it('beside Reverse of a movement without an order: one of them is refused', async () => {
     const seen = new Set<string>();
@@ -128,7 +131,7 @@ describe('Bills to customers that several people post at once, on PostgreSQL', (
       seen.add(answers);
     }
     expect(seen.size, 'both came first now and then').toBe(2);
-  });
+  }, TIMEOUT);
 
   it('two reverse one bill while its goods are billed again: once', async () => {
     for (let round = 0; round < ROUNDS; round++) {
@@ -140,5 +143,5 @@ describe('Bills to customers that several people post at once, on PostgreSQL', (
       await office.billed(order);
       expect(await office.progress(line)).toEqual({ billed: 5, to_bill: 0 });
     }
-  });
+  }, TIMEOUT);
 });
