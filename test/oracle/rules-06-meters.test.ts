@@ -1,6 +1,6 @@
 /** Points of rules 151 to 167 about meters that no worked example reaches, and what `maintenance-holds.ts` finds of them. */
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { WorkshopAnswer } from './maintenance';
+import type { Plan, WorkshopAnswer } from './maintenance';
 import {
   beginWithMeters, cancelled, changePlan, check, CLERK, clockNow, DANA, done, EMPLOYEE, inEveryOrder, makeNow, newWorkshop, nextDue, nextDueAt, OK, plan, planByRun,
   PRIYA, read, readingOf, refusedBy, report, shown, T, TECHNICIAN, tryPlanByRun, tryRead, using, workshop,
@@ -230,23 +230,128 @@ describe('when something is due, by meter', () => {
     expect(nextDueAt('P')).toBe('170');
     read('SAW', 125, T(-5));
     expect(nextDueAt('P')).toBe('170');
-    expect(changePlan('P', { steps: ['Look'] })).toEqual(OK);
-    expect(nextDueAt('P')).toBe('175');
+    // Rule 161: nor does a change of anything else than the plan's times and runs.
+    const before = books();
+    expect(changePlan('P', { name: 'Look at it', steps: ['Look'], parts: [], technician: 'Tom', active: false, daysBefore: 2, runBefore: 5, countedFrom: 'when it was done' })).toEqual(OK);
+    expect(rewritten(before, books())).toEqual([]);
+    expect(nextDueAt('P')).toBe('170');
     workshop.deleteReading(late);
-    expect(nextDueAt('P')).toBe('175');
+    expect(nextDueAt('P')).toBe('170');
   });
 
-  it('rule 157: a job that is due by one of the two and cancelled moves both on', () => {
+  it.each<[string, Partial<Plan>, string]>([
+    ['time', { every: 31 }, T(26)], ['unit', { unit: 'weeks' }, T(205)], ['first due date', { firstDue: T(-4) }, T(25)],
+    ['run', { run: 51 }, T(25)], ['first due run', { firstDueAt: 999 }, T(25)],
+  ])('rule 161: a change of the %s works it out again, both the date and the run', (_, patch, next) => {
+    read('SAW', 120, T(-6));
+    plan('P', '30 days', T(-5), { equipment: 'SAW' });
+    done(check()[0], T(-5));
+    changePlan('P', { run: 50 });
+    read('SAW', 125, T(-5));
+    expect(changePlan('P', patch)).toEqual(OK);
+    expect([nextDue('P'), nextDueAt('P')]).toEqual([next, patch.run ? '176' : '175']);
+  });
+
+  it('rule 155: an empty *first due at* is filled in when the plan is saved, and stays', () => {
+    read('SAW', 80, T(-1));
+    planByRun('P', 50);
+    read('SAW', 95);
+    expect(changePlan('P', { run: 60 })).toEqual(OK);
+    expect(workshop.plan('P')).toMatchObject({ firstDueAt: '130', nextDueAt: '130' });
+    expect(changePlan('P', { firstDueAt: undefined })).toEqual(OK);
+    expect(workshop.plan('P')).toMatchObject({ firstDueAt: '155', nextDueAt: '155' });
+  });
+
+  it('rule 157: of a job that is due by one of the two and cancelled, the other one starts again from now', () => {
     planByRun('P', 50, { every: 180, unit: 'days', firstDue: T(100), firstDueAt: 100 });
     read('SAW', 104);
     cancelled(check()[0]);
-    // The due date is later than today, and the run higher than *due at*.
-    expect([nextDue('P'), nextDueAt('P')]).toEqual([T(280), '154']);
+    // The run is higher than *due at*, and the date was not reached.
+    expect([nextDue('P'), nextDueAt('P')]).toEqual([T(180), '154']);
     beginWithMeters();
     planByRun('P', 50, { every: 180, unit: 'days', firstDue: T(-3), firstDueAt: 100 });
     read('SAW', 60);
     cancelled(check()[0]);
-    expect([nextDue('P'), nextDueAt('P')]).toEqual([T(180), '150']);
+    expect([nextDue('P'), nextDueAt('P')]).toEqual([T(180), '110']);
+    beginWithMeters();
+    planByRun('P', 50, { every: 180, unit: 'days', firstDue: T(3), daysBefore: 3, firstDueAt: 100, runBefore: 10 });
+    read('SAW', 90);
+    const [both] = check();
+    cancelled(both);
+    expect(workshop.job(both)).toMatchObject({ cancelledWhenDue: true, skippedOn: T(3), skippedAt: '100' });
+    expect([nextDue('P'), nextDueAt('P')]).toEqual([T(183), '150']);
+  });
+
+  it('rule 157: what was reached counts by the job or by the plan, whichever is earlier', () => {
+    read('SAW', 80);
+    const both = { every: 90, unit: 'days', firstDue: T(57), firstDueAt: 300 } as const;
+    const cases: [Partial<Plan>, skipped: [string, string], next: [string, string]][] = [
+      // The plan is due earlier by now: before today, and between today and the *due on* of the job.
+      [{ every: 30, firstDue: T(-3) }, [T(), '80'], [T(30), '280']],
+      [{ firstDue: T(5), daysBefore: 5 }, [T(5), '80'], [T(95), '280']],
+      [{ firstDueAt: 70 }, [T(), '80'], [T(90), '280']],
+      [{ firstDueAt: 95, runBefore: 15 }, [T(), '95'], [T(90), '295']],
+      // It is due later, and yet already.
+      [{ firstDue: T(60), daysBefore: 60 }, [T(57), '80'], [T(147), '280']],
+      [{ firstDueAt: 270, runBefore: 190 }, [T(), '270'], [T(90), '470']],
+      [{ firstDueAt: 310, runBefore: 230, run: 240 }, [T(), '300'], [T(90), '540']],
+    ];
+    for (const [index, [patch, [skippedOn, skippedAt], next]] of cases.entries()) {
+      const name = `P${index}`;
+      planByRun(name, 200, both);
+      const id = makeNow(name);
+      expect(changePlan(name, patch)).toEqual(OK);
+      const before = books();
+      cancelled(id);
+      expect(rewritten(before, books())).toEqual([]);
+      expect(workshop.job(id)).toMatchObject({ due: T(57), dueAt: '300', cancelledWhenDue: true, skippedOn, skippedAt });
+      expect([nextDue(name), nextDueAt(name)]).toEqual(next);
+      expect(amiss(books())).toEqual([]);
+    }
+  });
+
+  it('rule 157: a time that comes to a plan later, and one that has gone', () => {
+    read('SAW', 80);
+    planByRun('P', 50, { firstDueAt: 100 });
+    const id = makeNow('P');
+    changePlan('P', { every: 30, unit: 'days', firstDue: T(4), daysBefore: 4 });
+    cancelled(id);
+    expect(workshop.job(id)).toMatchObject({ due: null, skippedOn: T(4), skippedAt: '80' });
+    expect([nextDue('P'), nextDueAt('P')]).toEqual([T(34), '130']);
+    planByRun('Q', 50, { firstDueAt: 90, every: 30, unit: 'days', firstDue: T(40) });
+    const other = makeNow('Q');
+    changePlan('Q', { every: undefined, unit: undefined, firstDue: undefined, runBefore: 10 });
+    cancelled(other);
+    expect(workshop.job(other)).toMatchObject({ due: T(40), skippedOn: T(), skippedAt: '90' });
+    changePlan('Q', { every: 30, unit: 'days', firstDue: T(40) });
+    expect([nextDue('Q'), nextDueAt('Q')]).toEqual([T(30), '140']);
+  });
+
+  it('rule 157: a reading that is corrected or deleted afterwards does not change what was skipped', () => {
+    planByRun('P', 50, { firstDueAt: 100 });
+    const wrong = read('SAW', 140, T(-3));
+    const [id] = check();
+    cancelled(id);
+    expect([workshop.job(id).skippedAt, nextDueAt('P')]).toEqual(['140', '190']);
+    expect(workshop.deleteReading(wrong)).toEqual(OK);
+    read('SAW', 104);
+    changePlan('P', { run: 60 });
+    expect([workshop.job(id).skippedAt, nextDueAt('P')]).toEqual(['140', '200']);
+    // The manager reopens it, and cancels it again.
+    expect(workshop.reopenJob(id)).toEqual(OK);
+    expect(workshop.job(id)).toMatchObject({ skippedOn: null, skippedAt: null });
+    cancelled(id);
+    expect([workshop.job(id).skippedAt, nextDueAt('P')]).toEqual(['104', '164']);
+  });
+
+  it('rule 157: a machine without any reading has no run to count from', () => {
+    plan('P', '30 days', T(-1), { equipment: 'SAW' });
+    const [id] = check();
+    cancelled(id);
+    expect(workshop.job(id)).toMatchObject({ skippedOn: T(), skippedAt: null });
+    read('SAW', 80);
+    expect(changePlan('P', { run: 50, firstDueAt: 90 })).toEqual(OK);
+    expect(nextDueAt('P')).toBe('90');
   });
 
   it('rule 157: one that is due by neither skips nothing', () => {
@@ -254,13 +359,13 @@ describe('when something is due, by meter', () => {
     planByRun('P', 50, { every: 180, unit: 'days', firstDue: T(100), firstDueAt: 100, runBefore: 19.99 });
     const id = makeNow('P');
     cancelled(id);
-    expect(workshop.job(id)).toMatchObject({ cancelledWhenDue: false, cancelledAtRun: '80' });
+    expect(workshop.job(id)).toMatchObject({ cancelledWhenDue: false, skippedOn: null, skippedAt: null });
     expect([nextDue('P'), nextDueAt('P')]).toEqual([T(100), '100']);
     // By the plan as it is then.
     const again = makeNow('P');
     changePlan('P', { runBefore: 20 });
     cancelled(again);
-    expect([nextDue('P'), nextDueAt('P')]).toEqual([T(280), '150']);
+    expect([nextDue('P'), nextDueAt('P')]).toEqual([T(180), '150']);
   });
 
   it('rule 157: one that is due by neither leaves *next due* also where it would come out otherwise by now', () => {
@@ -330,7 +435,7 @@ describe('when something is due, by meter', () => {
     cancelled(second);
     expect(nextDueAt('P')).toBe('210');
     expect(workshop.reopenJob(second)).toEqual(OK);
-    expect([nextDueAt('P'), shown('SAW'), workshop.job(second).cancelledAtRun]).toEqual(['145', ['160', '160'], null]);
+    expect([nextDueAt('P'), shown('SAW'), workshop.job(second).skippedAt]).toEqual(['145', ['160', '160'], null]);
   });
 
   it('rule 154: only the reading of the job from which the plan counts moves it, and its unfinished job', () => {
@@ -504,16 +609,43 @@ describe('what must hold', () => {
     ['a digit too many', (b) => another(b, { value: '30', run: '170' }), /rule 152: more than 24 hours/],
     ['a digit too few before the next one', (b) => another(b, { day: T(-9), value: '110', run: '110', carried: '0', equipment: 'SAW' }) && (ofSaw(b).find(({ day }) => day === T(-8))!.run = '160'), /rule 152: more than 24 hours/],
     ['a reading for a machine that rests', (b) => (another(b, {}), (machine(b).active = false)), /rule 151/],
-    ['a plan that a reading moved', (b) => (another(b, {}), (planOf(b).nextDueAt = '193')), /rule 154: a reading that no job wrote moved P/],
+    ['a plan that a reading moved', (b) => (another(b, {}), (planOf(b).nextDueAt = '193')), /rules 154 and 161: .* moved P/],
     ['a job that is due at another run', (b) => (open(b).dueAt = '180'), /rule 161/],
     ['a job that lost its *due at*', (b) => (open(b).dueAt = null), /rule 161/],
-    ['a cancelled job at another run', (b) => (b.jobs.find(({ status }) => status === 'cancelled')!.cancelledAtRun = '101'), /was cancelled at/],
+    ['a cancelled job at another run', (b) => (b.jobs.find(({ status }) => status === 'cancelled')!.skippedAt = '101'), /rule 157: .* skipped at/],
     ['a corrected reading that left the unfinished job behind', (b) => Object.assign(byJob(b), { value: '121', run: '121' }), /rule 161/],
   ])('finds between two looks %s', (_, spoil, says) => {
     const before = lived();
     const after = structuredClone(before);
     spoil(after);
     expect(rewritten(before, after).filter((one) => says.test(one))).not.toEqual([]);
+  });
+
+  it.each<[string, (job: MeterBooks['jobs'][number]) => unknown]>([
+    ['on another day', (job) => (job.skippedOn = T(3))],
+    ['at another run', (job) => (job.skippedAt = '100')],
+    ['at no run', (job) => (job.skippedAt = null)],
+    ['and not due', (job) => Object.assign(job, { cancelledWhenDue: false, skippedOn: null, skippedAt: null })],
+  ])('finds a job that is cancelled when due, %s', (_, spoil) => {
+    planByRun('P', 50, { every: 30, unit: 'days', firstDue: T(3), firstDueAt: 100 });
+    read('SAW', 104);
+    const [id] = check();
+    const before = books();
+    cancelled(id);
+    const after = books();
+    expect(rewritten(before, after)).toEqual([]);
+    spoil(after.jobs[0]);
+    expect(rewritten(before, after)).toContainEqual(expect.stringMatching(/rule 157/));
+  });
+
+  it('takes a job that was cancelled before the app wrote what it skipped', () => {
+    plan('P', '30 days', T(5), { equipment: 'SAW', daysBefore: 5 });
+    cancelled(check()[0]);
+    const after = books();
+    after.jobs[0].skippedOn = null;
+    expect(amiss(after)).toEqual([]);
+    after.jobs[0].skippedAt = '100';
+    expect(amiss(after)).toContainEqual(expect.stringMatching(/rule 157: .* on no day/));
   });
 
   it('lets a reading be entered, corrected and deleted', () => {
