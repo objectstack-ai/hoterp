@@ -1,6 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { ChangeSalesOrderDates, DeliverLines, ReleaseLines, ReservedBeyondStock } from '../../../actions/index.js';
-import { CHANGE_DATES, document, EMPTY_DATE, lineValidations, orderLine, orderLineSections, partyOfLine, RESERVED_BEYOND_STOCK } from '../order-words.js';
+import { CHANGE_DATES, document, EMPTY_DATE, pricedLineValidations, orderLine, orderLineSections, partyOfLine, RESERVED_BEYOND_STOCK } from '../order-words.js';
 import { refusalsOf } from '../refusals.js';
 
 const release = { label: '释放预留' };
@@ -53,7 +53,7 @@ export const erp_sales_order_line: ObjectTranslationData = {
     },
     erp_reserved_beyond_stock: { ...RESERVED_BEYOND_STOCK, refusals: refusalsOf(ReservedBeyondStock) },
   },
-  _validations: lineValidations,
+  _validations: pricedLineValidations,
   _views: {
     default: { label: '全部明细' },
     to_deliver: {
@@ -63,4 +63,5 @@ export const erp_sales_order_line: ObjectTranslationData = {
     reserved: { label: '已预留', bulkActions: { erp_release_lines: release } },
   },
   _sections: orderLineSections,
+  _relatedLists: { erp_purchase_request_line: { label: '为它申请' }, erp_purchase_order_line: { label: '为它采购' }, erp_work_order: { label: '为它生产' } },
 };

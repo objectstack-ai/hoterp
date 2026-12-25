@@ -12,7 +12,7 @@ export const erp_material_issue: ObjectTranslationData = {
     status: POSTED_STATUS,
     posted_at: { label: '过账时间' },
     kind: { label: '类型', options: { issue: '领料', return: '退料' } },
-    work_order: { label: '生产工单', relatedListTitle: '领料与退料' },
+    work_order: { label: '生产工单' },
     issue_date: { label: '日期', help: '用料实际领用或退回的日期。可以早于今天，不能晚于今天。' },
     warehouse: { label: '仓库' },
     note: NOTE,
@@ -51,4 +51,5 @@ export const erp_material_issue: ObjectTranslationData = {
   },
   _views: { default: { label: '全部领料与退料' }, drafts: { label: '草稿' } },
   _sections: { issue: { label: '领料或退料' }, lines: { label: '明细' } },
+  _relatedLists: { erp_material_issue_line: { label: '明细' }, erp_material_issue: { label: '冲销单' } },
 };

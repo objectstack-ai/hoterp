@@ -59,7 +59,7 @@ export interface PostingRoutine {
   countAgainAnswer(overtaken: Overtaken[]): Promise<{ outcome?: 'count_again'; count_again?: string }>;
   /**
    * For an action, whose body has the system's rights: whether its caller holds a capability, such as `erp_post_correction`. The
-   * platform gives the body their list; objectstack-ai/objectstack#44291 is to document it. A hook does not get one.
+   * platform gives the body their list, `ctx.user.systemPermissions`. A hook does not get one.
    */
   callerMay(capability: string): boolean;
   /** The reasons that are corrections, by value: who may post what, and rule 22. */
@@ -317,14 +317,12 @@ const stockBusy = async (row) => {
   const [{ item, warehouse }] = await namesOf([row]);
   return { code: 'STOCK_BUSY', params: { item, warehouse } };
 };
-let dayOfMoment;
-/** Rule 22a: may what this posting takes or brings already have been part of the last counting? Reads nothing for goods that move today. */
-const overtakes = async ({ counted_at, reverses, date, last_counted_at }, today) => {
+/** Rule 22a: may what this posting takes or brings already have been part of the last counting? */
+const overtakes = ({ counted_at, reverses, date, last_counted_at }, today) => {
   if (counted_at || !last_counted_at || !date) return false;
   if (reverses) return Date.parse(reverses.posted_at) <= Date.parse(last_counted_at);
   if (date >= today) return false;
-  dayOfMoment ??= await dayWhereTheCompanyIs();
-  return date <= dayOfMoment(last_counted_at);
+  return date <= dayOf(last_counted_at);
 };
 /** What a count writes about its line: rule 22 refuses it when a later counting is there. Only a counting after the mark takes the mark away. */
 const countingOf = ({ counted_at, count, count_again_since }) => counted_at ? {
@@ -371,7 +369,7 @@ const writeBalances = async (changes, today) => {
         shortages.push({ ...target, before });
         break;
       }
-      const overtaken = await overtakes(target, today);
+      const overtaken = overtakes(target, today);
       const mark = overtaken && !count_again_since;
       const changed = await Balance.update(
         { on_hand: fromWhole(after), unit, ...countingOf(target), ...(mark ? { count_again_since: new Date().toISOString() } : {}) },

@@ -9,7 +9,6 @@ import { RESERVING } from '../posting/reserving.js';
  */
 const SHARE_OUT = `
 const started = Date.now();
-const dayOf = await dayWhereTheCompanyIs();
 const WAITING = [
   { of: 'sales_order', object: 'erp_sales_order_line', open: 'open_quantity', fields: ['promised_on'], waiting: { status: 'confirmed', reserve_stock: 'when_confirmed' } },
   { of: 'work_order', object: 'erp_work_order_material', open: 'still_needed_quantity', fields: [], waiting: { status: 'released', reserve_stock: 'when_released' } },
@@ -81,16 +80,11 @@ const { timeoutMs: _, ...body } = postingBody(RESERVING + SHARE_OUT);
  *
  * A run goes on while it can serve somebody, and stops by itself after eight minutes. Several servers on one database may run it at the same moment:
  * each line is read again when its order and its goods are held, so what is free is given once.
- *
- * ⛔ It is switched off until the app is on a version of the platform that gives the body of a job a transaction (objectstack-ai/objectstack#44521 and
- * hoterp#129). 19.0.0 runs it without one and does not say so: it would hold no lock, and could give the same goods to two orders. Only `enabled: false`
- * protects the stock there. Part 2A is not accepted before this job runs.
  */
 export const ShareOutFreeStock = defineJob({
   name: 'erp_share_out_free_stock',
   label: 'Share Out Free Stock',
   description: 'Reserves what has become free for the orders that wait, every ten minutes.',
-  enabled: false,
   schedule: { type: 'cron', expression: '*/10 * * * *' },
   timeoutMs: 600_000, // the longest a job may run
   body,

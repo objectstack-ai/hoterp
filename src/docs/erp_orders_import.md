@@ -97,8 +97,8 @@ PO-000002,GLUE-PVA,,25,,3.10,,2027-01-20,
 - **Warehouse** may stay empty: then it is that of the order. Leave it empty for a service.
 - ⚠ **Promised On** decides who gets the stock first. Lines without it come last.
 - An order holds at most 500 lines.
-- ⚠ **Do not press Validate data** in the import window for lines. It reports every row as wrong, with *Base Unit: Insert on … was REFUSED*, and the
-  button then says *Import 0 Rows*. The rows are right all the same. Press the button without validating.
+- **Validate data** in the import window warns about an empty **Base Unit** in every row, and about an empty **Unit**, and says that the app may fill it.
+  HotERP does: import these rows.
 - ⚠ **Lines have no code of their own, so importing a file twice adds its lines twice.** Import only the refused rows again. If it happened,
   delete the lines, or the drafts with them, and start over: nothing counts yet.
 
@@ -125,8 +125,8 @@ The result of an import names each refused row with its reason. Press **Download
 | **Order: No matching record for "…"** | There is no order with this number. If the message names `#N/A`, the old number was not found among the exported orders: the order may have been refused, or the number is mistyped. |
 | **This line has no order** | The column **Order** is empty in this row. |
 | **Rows … of this import have the same match key** | Two orders of a customer have the same **Their Order Number**. Give each its own, and import both rows again. |
-| **RECORD_LOCKED: … is closed, …** | This order is confirmed already, or closed or cancelled, so the import leaves it as it is. To change it, reopen it first. |
-| **… is not the code of a unit of …** | The message names the codes the item has. If the unit is missing, whoever keeps the items adds it under **Other Units**. |
+| **RECORD_LOCKED: … cannot be changed or deleted in its current status, …** | This order is confirmed already, or closed or cancelled, so the import leaves it as it is. To change it, reopen it first. |
+| **… is not a unit of …** | The message names the units the item has, by their codes. If the unit is missing, whoever keeps the items adds it under **Other Units**. |
 | **Quantity: "1,05" is not a valid number** | It has a decimal comma. Do not correct this row alone: see [Decimal Commas](./erp_stock_import.md#decimal-commas). |
 | **… is not a valid date** | Write the date as year-month-day, such as `2027-01-15`. |
 | **Currency must be a valid ISO 4217 currency code** | Write the three letters in capitals, such as `USD`. |

@@ -28,7 +28,7 @@ const places = warehouses.map(({ id }) => ({ item: item.id, warehouse: id }));
 const reserved = await reservedIn(places);
 const onOrder = await sumByPlace('erp_purchase_order_line', 'open_quantity', 'base_unit', places, { open_quantity: { $gt: 0 } });
 const onHand = await sumByPlace('erp_stock_balance', 'on_hand', 'unit', places, { on_hand: { $gt: 0 } });
-const orders = await projectedIn(places, (await dayWhereTheCompanyIs())(new Date()));
+const orders = await projectedIn(places, dayOf(new Date()));
 
 const rows = [];
 for (const { id, code, active } of warehouses.sort((a, b) => (a.code < b.code ? -1 : 1))) {

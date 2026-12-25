@@ -21,7 +21,10 @@ export const WorkOrder = ObjectSchema.create({
   highlightFields: ['order_number', 'product', 'status', 'open_quantity', 'due_on', 'made_quantity', 'revision'],
   searchableFields: ['order_number', 'note'],
   enable: { files: true, clone: false }, // our own Copy brings materials and operations along
-  relatedLists: ['erp_material_issue', 'erp_production_report'],
+  relatedLists: [
+    { list: 'erp_material_issue', columns: ['issue_number', 'kind', 'status', 'issue_date', 'warehouse'] },
+    { list: 'erp_production_report', columns: ['report_number', 'operation', 'status', 'report_date', 'good_quantity', 'scrapped_quantity', 'minutes', 'person'] },
+  ],
   fieldGroups: [
     {
       key: 'order',
@@ -31,8 +34,36 @@ export const WorkOrder = ObjectSchema.create({
       ],
     },
     { key: 'progress', label: 'Progress', fields: ['to_make_quantity', 'made_quantity', 'open_quantity'] },
-    { key: 'operations', label: 'Operations', relatedList: 'erp_work_order_operation' },
-    { key: 'materials', label: 'Materials', relatedList: 'erp_work_order_material' },
+    {
+      key: 'operations',
+      label: 'Operations',
+      relatedList: 'erp_work_order_operation',
+      tableColumns: ['title', 'work_center', 'good_quantity', 'scrapped_quantity', 'ready_quantity', 'left_to_do_quantity', 'planned_minutes', 'minutes_reported'],
+      // `autofill: false`: the grid would copy the name of the work center into that of the operation.
+      formColumns: [
+        { name: 'operation_number', width: 80 },
+        { name: 'name', width: 160 },
+        { name: 'work_center', width: 150, autofill: false },
+        { name: 'setup_minutes', width: 90 },
+        { name: 'minutes', width: 90 },
+        { name: 'reported', width: 90 },
+        { name: 'instructions', width: 220 },
+      ],
+    },
+    {
+      key: 'materials',
+      label: 'Materials',
+      relatedList: 'erp_work_order_material',
+      tableColumns: ['line_number', 'item', 'planned_quantity', 'used_quantity', 'still_needed_quantity', 'reserved_quantity', 'owed_quantity', 'how_taken', 'operation', 'warehouse'],
+      formColumns: [
+        { name: 'item', width: 160 },
+        { name: 'base_quantity', width: 110 },
+        { name: 'waste_percent', width: 90 },
+        { name: 'how_taken', width: 140 },
+        { name: 'operation', width: 160 },
+        { name: 'warehouse', width: 140 },
+      ],
+    },
     { key: 'more', label: 'More', fields: ['note', 'bill_makes', 'first_released_at', 'reopened_by', 'reopened_at', 'last_posted_on', 'finished_on'] },
   ],
   fields: {
@@ -59,8 +90,6 @@ export const WorkOrder = ObjectSchema.create({
       deleteBehavior: 'restrict',
       descriptionField: 'code',
       lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
-      relatedListTitle: 'Open Work Orders',
-      relatedListColumns: ['order_number', 'status', 'quantity', 'open_quantity', 'due_on'],
       relatedListFilter: { status: { $in: ['draft', 'released'] } }, // the page of an item
     },
     bill: {
@@ -70,8 +99,6 @@ export const WorkOrder = ObjectSchema.create({
       deleteBehavior: 'restrict',
       dependsOn: [{ field: 'product', param: 'item' }],
       lookupFilters: [{ field: 'status', operator: 'in', value: ['active', 'retired'] }],
-      relatedListTitle: 'Work Orders',
-      relatedListColumns: ['order_number', 'status', 'quantity', 'open_quantity', 'due_on'],
       inlineHelpText: 'Left empty on a new order, it is the active one. Another one chosen later changes nothing until you press Load Bill of Materials.',
     },
     bill_makes: { ...madeQuantity('The Bill Makes', 'The quantities of the materials and the minutes of the operations are for this much.'), readonly: true, defaultValue: 1 },
@@ -125,12 +152,10 @@ export const WorkOrder = ObjectSchema.create({
       deleteBehavior: 'set_null',
       dependsOn: [{ field: 'product', param: 'item' }],
       descriptionField: 'description',
-      relatedListTitle: 'Made for It',
-      relatedListColumns: ['order_number', 'status', 'quantity', 'open_quantity', 'due_on'],
       inlineHelpText: 'The order this is made for. What is made is reserved for it.',
     },
     work_order_material: {
-      ...forMaterial('Made for It', 'The material of another work order that this is made for. What is made is reserved for it.', ['order_number', 'status', 'quantity', 'open_quantity', 'due_on']),
+      ...forMaterial('The material of another work order that this is made for. What is made is reserved for it.'),
       dependsOn: [{ field: 'product', param: 'item' }],
     },
     start_on: { type: 'date', label: 'Start On', inlineHelpText: 'Materials that come in go to the order that starts first.' },

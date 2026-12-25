@@ -14,6 +14,10 @@ export const WorkOrderOperation = ObjectSchema.create({
   highlightFields: ['work_order', 'product', 'ready_quantity', 'left_to_do_quantity', 'due_on', 'work_center'],
   searchableFields: ['name'],
   enable: { files: true },
+  relatedLists: [
+    { list: 'erp_production_report', columns: ['report_number', 'status', 'report_date', 'good_quantity', 'scrapped_quantity', 'minutes', 'person'] },
+    { list: 'erp_work_order_material', label: 'Materials', columns: ['line_number', 'item', 'required_quantity', 'used_quantity', 'still_needed_quantity', 'owed_quantity'] },
+  ],
   fieldGroups: [
     {
       key: 'operation',
@@ -33,20 +37,6 @@ export const WorkOrderOperation = ObjectSchema.create({
       reference: 'erp_work_order',
       required: true,
       deleteBehavior: 'cascade',
-      inlineEdit: 'grid',
-      inlineTitle: 'Operations',
-      // `autofill: false`: the grid would copy the name of the work center into that of the operation.
-      inlineColumns: [
-        { name: 'operation_number', width: 80 },
-        { name: 'name', width: 160 },
-        { name: 'work_center', width: 150, autofill: false },
-        { name: 'setup_minutes', width: 90 },
-        { name: 'minutes', width: 90 },
-        { name: 'reported', width: 90 },
-        { name: 'instructions', width: 220 },
-      ],
-      relatedListTitle: 'Operations',
-      relatedListColumns: ['title', 'work_center', 'good_quantity', 'scrapped_quantity', 'ready_quantity', 'left_to_do_quantity', 'planned_minutes', 'minutes_reported'],
     },
     ...operationFields,
     work_center: {
@@ -56,8 +46,6 @@ export const WorkOrderOperation = ObjectSchema.create({
       deleteBehavior: 'restrict',
       descriptionField: 'code',
       lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
-      relatedListTitle: 'Operations',
-      relatedListColumns: ['title', 'work_order', 'ready_quantity', 'left_to_do_quantity', 'due_on'],
     },
     planned_minutes: { type: 'number', label: 'Planned Minutes', scale: 0, readonly: true, defaultValue: 0, inlineHelpText: 'Setup and work for the quantity of the order.' },
     product: { type: 'lookup', label: 'Product', reference: 'erp_item', readonly: true, deleteBehavior: 'restrict', relatedList: false, descriptionField: 'code', inlineHelpText: 'From the order.' },

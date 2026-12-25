@@ -8,7 +8,7 @@ import { refusals } from '../posting/refusals.js';
  * at the front: sales orders and work orders. It is worked out when the button is pressed. A person then decides whose reservation to release.
  */
 const LIST = `
-const places = await beyondStock((await dayWhereTheCompanyIs())(new Date()), where);
+const places = await beyondStock(dayOf(new Date()), where);
 const orders = new Map();
 for (const line of await inTurn(await holdingIn(places))) orders.set(placeOf(line), (orders.get(placeOf(line)) || new Set()).add(line.order_number));
 const names = await namesOf(places);

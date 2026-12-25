@@ -13,6 +13,12 @@ export const WorkOrderMaterial = ObjectSchema.create({
   ownership: 'none',
   nameField: 'name',
   highlightFields: ['item', 'still_needed_quantity', 'reserved_quantity', 'required_quantity', 'used_quantity', 'owed_quantity', 'warehouse'],
+  relatedLists: [
+    { list: 'erp_material_issue_line', label: 'Issues and Returns', columns: ['material_issue', 'batch', 'quantity', 'base_quantity'] },
+    { list: 'erp_work_order', label: 'Made for It', columns: ['order_number', 'status', 'quantity', 'open_quantity', 'due_on'] },
+    { list: 'erp_purchase_request_line', label: 'Requested for It' },
+    { list: 'erp_purchase_order_line', label: 'Bought for It' },
+  ],
   fieldGroups: [
     {
       key: 'material',
@@ -37,18 +43,6 @@ export const WorkOrderMaterial = ObjectSchema.create({
       reference: 'erp_work_order',
       required: true,
       deleteBehavior: 'cascade',
-      inlineEdit: 'grid',
-      inlineTitle: 'Materials',
-      inlineColumns: [
-        { name: 'item', width: 160 },
-        { name: 'base_quantity', width: 110 },
-        { name: 'waste_percent', width: 90 },
-        { name: 'how_taken', width: 140 },
-        { name: 'operation', width: 160 },
-        { name: 'warehouse', width: 140 },
-      ],
-      relatedListTitle: 'Materials',
-      relatedListColumns: ['line_number', 'item', 'planned_quantity', 'used_quantity', 'still_needed_quantity', 'reserved_quantity', 'owed_quantity', 'how_taken', 'operation', 'warehouse'],
     },
     line_number: { type: 'number', label: 'Line', scale: 0, readonly: true },
     item: {
@@ -72,8 +66,6 @@ export const WorkOrderMaterial = ObjectSchema.create({
       reference: 'erp_work_order_operation',
       deleteBehavior: 'restrict',
       dependsOn: ['work_order'],
-      relatedListTitle: 'Materials',
-      relatedListColumns: ['line_number', 'item', 'required_quantity', 'used_quantity', 'still_needed_quantity', 'owed_quantity'],
       inlineHelpText: 'The operation that uses it. Left empty, it is the first one that is reported.',
     },
     warehouse: {

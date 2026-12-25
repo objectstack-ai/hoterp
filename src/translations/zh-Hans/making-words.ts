@@ -18,7 +18,7 @@ export const HOW_TAKEN = {
 export const OPERATION_OF_MATERIAL = { label: '工序', help: '使用它的工序。留空时为第一道报工的工序。' };
 
 /** For a material of a work order, and not for a sales order line. */
-export const forMaterial = (relatedListTitle: string, help: string) => ({ label: '对应工单用料', help, relatedListTitle });
+export const forMaterial = (help: string) => ({ label: '对应工单用料', help });
 export const namesOneOfThem = (made: string) => ({ message: `${made}只能对应销售订单行或工单用料中的一个，不能两个都填。` });
 
 /** The operations of a bill and of a work order. */
@@ -40,4 +40,4 @@ export const lineValidation = atMostFiveDecimals('第 {{ record.line_number }} �
 
 /** The states of an issue, a return and a report. */
 export const POSTED_STATUS = { label: '状态', options: { draft: '草稿', posted: '已过账', reversed: '已冲销', reversal: '冲销单' } };
-export const REVERSES = { label: '冲销的单据', relatedListTitle: '冲销单' };
+export const REVERSES = { label: '冲销的单据' };

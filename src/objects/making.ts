@@ -23,16 +23,14 @@ export const finishedOn = { type: 'date' as const, label: 'Finished On', readonl
 
 /**
  * What a work order, a line of a purchase order or a line of a request is for, when it is a material of a work order and not a line of a sales order: rules 126 and
- * 128. `title` heads the list of them on the page of the material, which shows these `columns`.
+ * 128.
  */
-export const forMaterial = (title: string, inlineHelpText: string, columns?: string[]) => ({
+export const forMaterial = (inlineHelpText: string) => ({
   type: 'lookup' as const,
   label: 'For Material of Work Order',
   reference: 'erp_work_order_material',
   deleteBehavior: 'set_null' as const,
   descriptionField: 'still_needed_quantity',
-  relatedListTitle: title,
-  ...(columns ? { relatedListColumns: columns } : {}),
   inlineHelpText,
 });
 /** `made` begins the sentence, such as "This work order is made". */

@@ -20,8 +20,6 @@ export const CustomerAddress = ObjectSchema.create({
       required: true,
       deleteBehavior: 'cascade',
       descriptionField: 'code',
-      relatedListTitle: 'Other Addresses',
-      relatedListColumns: ['name', 'address', 'contact_person', 'phone', 'active'],
     },
     name: { type: 'text', label: 'Name', required: true, maxLength: 200, inlineHelpText: 'Such as Shop Downtown, or Building Site 4.' },
     address: { type: 'address', label: 'Address', required: true },
