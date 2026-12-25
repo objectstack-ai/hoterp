@@ -1,6 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
-import { draftOnly, PURCHASE_REQUEST } from '../posting/drafts.js';
+import { requestRejected, requestSaved } from '../logic/requests/requests-as-saved.js';
 import { refusals } from '../posting/refusals.js';
 
 /** Rule 8 for a request: a change saved while its writer submits it is either part of that or refused, and so is its deletion. */
@@ -13,7 +13,9 @@ export const KeepRequestWithDraft = defineHook({
   condition: P`previous == null || record.last_line_number == previous.last_line_number`,
   refusals: refusals('REQUEST_JUST_CHANGED'),
   runAs: 'system', // the status is read-only for a person
-  body: { language: 'js', source: draftOnly(PURCHASE_REQUEST), capabilities: ['api.read', 'api.write'], timeoutMs: 5_000 },
+  handler: requestSaved,
+  capabilities: ['api.read', 'api.write'],
+  timeoutMs: 5_000,
 });
 
 /**
@@ -27,9 +29,7 @@ export const NameRejection = defineHook({
   events: ['beforeUpdate'],
   condition: P`previous != null && previous.rejection_reason == null && record.rejection_reason != null`,
   texts: { title: { message: '{{request}} was rejected', params: ['request'] } },
-  body: {
-    language: 'js',
-    source: "ctx.input.rejection_title = await ctx.text('title', { request: ctx.previous.request_number });",
-    timeoutMs: 5_000,
-  },
+  handler: requestRejected,
+  capabilities: [],
+  timeoutMs: 5_000,
 });

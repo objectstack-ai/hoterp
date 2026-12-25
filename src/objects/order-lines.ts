@@ -17,7 +17,7 @@ const quantity = (label: string, inlineHelpText?: string) => ({
 
 /**
  * What *Bill* and *Credit* would take, for the lists *To Bill* and *To Credit*: a list compares no two columns. Whatever writes one of the quantities behind them writes these too, with
- * `toBillOn` of src/money/to-bill.ts.
+ * `toBillOn` of src/logic/money/to-bill.ts.
  */
 export const toBill = {
   to_bill_quantity: { ...quantity('To Bill', 'What has moved, less what came back, and is not billed yet.'), defaultValue: undefined },
@@ -212,7 +212,7 @@ export const orderTotal = (capability: string) => ({
 });
 
 /**
- * How far an order is delivered. Confirm, Post and Reverse write it with `progressOf` (src/posting/orders.ts) and nothing else does: a summary field is worked
+ * How far an order is delivered. Confirm, Post and Reverse write it with `progressOf` (src/logic/goods/orders.ts) and nothing else does: a summary field is worked
  * out again on every write of a line (objectstack-ai/objectstack#44309). It does not follow the status. That for what is billed is written by posting a bill.
  */
 export const orderProgress = (label: 'Delivered' | 'Received' | 'Billed') => ({

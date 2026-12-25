@@ -125,6 +125,8 @@ export interface MoneyTools {
   today: () => Day;
   addDays: (day: Day, days: number) => Day;
   decimal: (whole: number, decimals: number) => string;
+  /** Whether so much of an item comes out in its decimals. */
+  comesOut: (item: string, unit: string, quantity: number) => boolean;
   stockClosedThrough: () => Day;
 }
 
@@ -134,7 +136,7 @@ const OFFICE = { sales: 'sales', purchase: 'purchasing' } as const;
 const isAbove = (value: string) => !value.startsWith('-') && value !== '0';
 const size = (value: string) => value.replace('-', '');
 
-export function moneyTellers({ model, tell, between, chance, pick, slip, on, does, newId, today, addDays, decimal, stockClosedThrough }: MoneyTools): [weight: number, teller: () => void][] {
+export function moneyTellers({ model, tell, between, chance, pick, slip, on, does, newId, today, addDays, decimal, comesOut, stockClosedThrough }: MoneyTools): [weight: number, teller: () => void][] {
   const { money } = model;
   const accountant = (): MoneyWho => (slip(0.03) ? pick(['clerk', 'sales', 'purchasing']) : pick(['accounts', 'accounts manager']));
   const chief = (): MoneyWho => (slip(0.05) ? 'accounts' : 'accounts manager');
@@ -218,10 +220,18 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
       change(0.1, () => (draft.due = addDays(draft.date, slip(0.1) ? -1 : between(0, 40))));
       if (draft.due !== undefined && draft.due < draft.date) delete draft.due;
     }
+    // One strip of 12.5 bolts is refused when the draft is saved.
+    const odd = money.showBill(id).lines.find(({ item, unit }) => item !== null && unit !== null && !comesOut(item, unit, 1));
+    if (odd && slip(0.7)) {
+      const lines = draft.lines!.map((line) => (line.line === odd.line ? { ...line, quantity: '1' } : line));
+      tell({ do: 'save money bill', bill: { ...draft, lines }, by: accountant() });
+    }
     // Less than there is, or by mistake more. Goods in batches or not makes no difference to a bill.
     change(0.25, () => {
       const whole = Math.floor(Number(first.quantity));
-      draft.lines![draft.lines!.indexOf(first)] = { ...first, quantity: String(slip(0.15) ? whole * 2 + 1 : between(1, Math.max(1, whole))) };
+      const quantity = slip(0.15) ? whole * 2 + 1 : between(1, Math.max(1, whole));
+      const { item, unit } = money.showBill(id).lines[0];
+      if (item === null || comesOut(item, unit!, quantity)) draft.lines![draft.lines!.indexOf(first)] = { ...first, quantity: String(quantity) };
     });
     if (draft.side === 'purchase' && isBill) {
       change(0.2, () => {
@@ -272,6 +282,15 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
     return days.sort().at(-1) ?? addDays(today(), -12);
   };
 
+  /** The orders of one party in one currency, so that they come on one bill, or on one for each set of terms. */
+  const withOthers = (some: ReturnType<typeof orders>) => {
+    const several = some.filter((one) => some.some((other) => one !== other && one.partner === other.partner && one.currency === other.currency));
+    return several.length > 0 ? several : some;
+  };
+  const ofOne = (some: ReturnType<typeof orders>) => {
+    const { partner, currency } = pick(withOthers(some));
+    return some.filter((order) => order.partner === partner && order.currency === currency);
+  };
   const tellBill = () => {
     const side = pick(sides);
     const ready = orders(side).filter(({ id, status, lines }) => (status === 'confirmed' || status === 'closed' || slip(0.1)) && lines.some(({ line }) => money.toBill({ order: id, line }) !== '0'));
@@ -279,16 +298,17 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
     if (ready.length + loose.length === 0) return;
     const chosen: (string | Goods)[] = loose.length > 0 && chance(0.35) || ready.length === 0 ? someOf(loose, 2).map(({ id }) => id)
       : chance(0.2) ? ready.slice(0, 1).flatMap(({ id, lines }) => someOf(lines, 2).map(({ line }) => ({ order: id, line })))
-      : someOf(ready, 3).map(({ id }) => id);
+      : someOf(chance(0.7) ? ofOne(ready) : ready, 4).map(({ id }) => id);
     const answer = tell({ do: 'bill', side, what: chosen, as: newId('N'), by: accountant() });
     for (const id of (answer.ok && answer.made) || []) finish(id);
+    if (side === 'purchase' && on('reversal') && chance(0.4)) tellPlainBack();
   };
   /** An order is reopened and changed, and closed instead of confirmed: what was typed counts for nothing (rule 32). Then it is billed. */
   const tellChangedAndClosed = () => {
     const side = pick(sides);
     const ready = orders(side).filter(({ id, status, lines }) => (status === 'confirmed' || status === 'closed') && lines.some(({ line }) => money.toBill({ order: id, line }) !== '0'));
     if (ready.length === 0) return;
-    const { id, kind, partner, currency, date, lines, terms } = pick(ready);
+    const { id, kind, partner, currency, date, lines, terms } = pick(chance(0.6) ? withOthers(ready) : ready);
     const others = ready.filter((one) => one.id !== id && one.partner === partner && one.currency === currency).slice(0, 2);
     if (!tell({ do: 'reopen', order: id, by: OFFICE[side] }).ok) return;
     const wanted = pick(lines.filter(({ line }) => money.toBill({ order: id, line }) !== '0'));
@@ -305,7 +325,7 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
       line, item, quantity, unit, discount, warehouse: warehouse ?? undefined, due: due ?? undefined, for: link ?? undefined, ...(line === wanted.line ? change : {}),
     }));
     // Its terms count as they stand: they are not among what Confirm agrees on (rule 51).
-    tell({ do: 'save order', order: { id, kind, partner, date, lines: again, ...(chance(0.6) ? { terms: pick(['N14', 'EOM', null].filter((one) => one !== terms)) } : {}) }, by: OFFICE[side] });
+    tell({ do: 'save order', order: { id, kind, partner, date, lines: again, ...(chance(0.7) ? { terms: pick(['N14', 'EOM', null].filter((one) => one !== terms)) } : {}) }, by: OFFICE[side] });
     if (!tell({ do: 'close order', order: id, by: OFFICE[side] }).ok) return;
     const answer = tell({ do: 'bill', side, what: [id, ...others.map((one) => one.id)], as: newId('N'), by: accountant() });
     for (const made of (answer.ok && answer.made) || []) finish(made);
@@ -371,9 +391,10 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
     if (bill && named.length === 0) return;
     const lines: BillLine[] = !bill ? [{ category: 'REPR', price: amount(between(1, 5_000), currency), taxRate: pick([null, 'VAT']) }] : someOf(named, 2).map((line): BillLine => {
       const credits = { bill: bill.id, line: line.line };
-      if (side === 'purchase' && line.goods && Number(money.billedNotHere(line.goods)) > 0 && chance(0.6)) return { credits, quantity: slip(0.15) ? line.base! : money.billedNotHere(line.goods) };
+      const inBase = line.item === null ? {} : { unit: model.item(line.item).unit };
+      if (side === 'purchase' && line.goods && Number(money.billedNotHere(line.goods)) > 0 && chance(0.6)) return { credits, quantity: slip(0.15) ? line.base! : money.billedNotHere(line.goods), ...inBase };
       // Nothing came back for it.
-      if (line.goods && slip(0.15)) return { credits, quantity: '1' };
+      if (line.goods && slip(0.15)) return { credits, quantity: '1', ...inBase };
       return { credits, amount: amount(Math.max(1, Math.ceil(inCents(line.amount!, currency) / pick([2, 5, 20]))), currency), ...(side === 'purchase' && chance(0.2) ? { forGoodsSentBack: true } : {}) };
     });
     const credit = { id, side, kind: 'credit' as const, partner: partner || (side === 'sales' ? 'CU1' : 'SU1'), currency, date: someDate(bill?.date), lines };
@@ -517,8 +538,9 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
   };
   /** Goods without an order are taken back though they are billed: what was bought can be, what was sold only after its bill (rule 52). */
   const tellPlainBack = () => {
-    const some = sides.flatMap(plain).filter(({ id, lines }) => lines.some(({ line }) => money.billed({ movement: id, line }) !== '0'));
-    if (some.length > 0) tell({ do: 'reverse', movement: pick(some).id, as: newId('M'), date: today(), by: 'manager' });
+    const some = sides.map(plain).map((moved) => moved.filter(({ id, lines }) => lines.some(({ line }) => money.billed({ movement: id, line }) !== '0'))).filter(({ length }) => length > 0);
+    // Only a purchase comes back while it is billed.
+    if (some.length > 0) tell({ do: 'reverse', movement: pick(chance(0.7) ? some.at(-1)! : some[0]).id, as: newId('M'), date: today(), by: 'manager' });
   };
   /** Somebody finds that a rate was mistyped, and corrects it where it stands. */
   const tellCorrectedRate = () => {

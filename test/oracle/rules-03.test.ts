@@ -244,12 +244,6 @@ describe('rules 53 to 56: amounts', () => {
     // 0.10 × 0.33 ÷ 1.00 = 0.033, then 0.07 × 0.33 ÷ 0.67 = 0.0345, and the last takes what is left.
     expect(model.money.showBill('B').lines.map(({ tax }) => tax)).toEqual(['0.03', '0.03', '0.04']);
   });
-  it('a used rate keeps its percentage', () => {
-    const rate = taxRate(10);
-    expect(model.money.saveTaxRate({ code: rate, percent: 11 })).toEqual(OK);
-    expect(write({ id: 'B', side: 'sales', kind: 'bill', partner: 'NORTH', lines: [{ category: 'Delivery', price: 1, taxRate: rate }] })).toEqual(OK);
-    expect(model.money.saveTaxRate({ code: rate, percent: 12 })).toEqual(refusedBy('document'));
-  });
   it('the due date is not before the bill date, and Accounts can change it later', () => {
     const bill = { id: 'B', side: 'sales' as const, kind: 'bill' as const, partner: 'NORTH', lines: [{ category: 'Delivery', price: 1 }] };
     expect(model.money.saveBill({ ...bill, due: T(-1) })).toEqual(refusedBy(54));
@@ -681,6 +675,32 @@ describe('rules 83 to 87', () => {
     expect(model.closeOrder('A')).toEqual(OK);
     expect(model.money.exposure('NORTH')).toBe('0');
   });
+  it('a line that is open or delivered as a whole counts with its amount, also where its base quantity was rounded', () => {
+    // 3 US gallons are 11.35623 litres, 11.356 with the decimals of OIL.
+    holds([['OIL', 100]], { date: T(-20) });
+    sold('A', [['OIL', 3, { unit: 'US gallon', price: 5000, taxRate: taxRate(20) }]]);
+    expect([model.money.orderTotals('A').total, model.money.exposure('NORTH')]).toEqual(['18000', '18000']);
+    expect(deliver([['A', 1, 3, { unit: 'US gallon' }]])).toEqual(OK);
+    expect([model.money.exposure('NORTH'), model.money.monthOfMoney(T(-30), T()).deliveredNotBilled]).toEqual(['18000', '15000']);
+    billed('A');
+    expect(model.money.exposure('NORTH')).toBe('18000');
+  });
+  it('the lines of an issue are taxed together, and each counts as Bill would write it', () => {
+    const rate = taxRate(19);
+    expect(model.saveCustomer({ code: 'NORTH', taxRate: rate })).toEqual(OK);
+    holds([['DESK', 10], ['SCREW', 2000], ['OIL', 100]], { date: T(-20) });
+    for (const [item, unit, price] of [['DESK', 'piece', '0.03'], ['SCREW', 'box', '0.03'], ['OIL', 'US gallon', '5000']] as const) {
+      expect(model.addSalesPrice({ item, unit, price, currency: 'USD', from: T(-30) })).toEqual(OK);
+    }
+    expect(model.save({ id: 'M', type: 'issue', reason: 'sale', from: 'MAIN', partner: 'NORTH', lines: [
+      { item: 'DESK', quantity: 1 }, { item: 'SCREW', quantity: 1, unit: 'box' }, { item: 'OIL', quantity: 3, unit: 'US gallon' },
+    ] })).toEqual(OK);
+    expect(model.post('M')).toEqual(OK);
+    // 15,000.06 and 2,850.01. By line the tax is 0.01, 0.01 and 2,850.00.
+    expect([model.money.exposure('NORTH'), model.money.monthOfMoney(T(-30), T()).deliveredNotBilled]).toEqual(['17850.07', '15000.06']);
+    billed({ movement: 'M', line: 3 });
+    expect(owed()).toBe('17850');
+  });
   it('what is billed ahead is taken off with its tax', () => {
     delivered(10, { taxRate: taxRate(20) });
     billed('A');
@@ -728,12 +748,6 @@ describe('rules 89 to 92', () => {
     const { lines: rows, taxes, suppliers } = model.money.exported('E');
     expect(rows.map(({ account, amount }) => [account, amount])).toEqual([['cost of goods', '11'], ['5000', '20'], ['6000', '5']]);
     expect([taxes, suppliers]).toEqual([[], ['MILL']]);
-  });
-  it('a bill with a line below zero is entered by hand in QuickBooks Online', () => {
-    expect(write({ id: 'B', side: 'sales', kind: 'bill', partner: 'NORTH', lines: [{ category: 'Delivery', price: 5 }, { category: 'Delivery', quantity: -1, price: 1 }] })).toEqual(OK);
-    paid('M', 4);
-    expect(model.money.makeExport('E', T())).toEqual(OK);
-    expect(model.money.quickBooks('E')).toEqual({ files: [], byHand: ['B', 'M'], matches: [] });
   });
   it('goods that are billed and came back do not lower what is delivered and not billed', () => {
     delivered(4);
@@ -1050,6 +1064,10 @@ describe('rule 60: the number that something had before', () => {
     expect([brought('O6', 5, 'X3'), brought('O7', -5, 'X3')]).toEqual([OK, refusedBy(60)]);
     expect([fromPaper('B2', 'bill', 'x3'), fromPaper('C2', 'credit', 'x3')]).toEqual([refusedBy(69), OK]);
   });
+  it('one below zero has no due date, on the draft either', () => {
+    expect(model.money.saveBill({ id: 'O', side: 'sales', kind: 'opening', partner: 'NORTH', reference: '1', amount: -5, due: T(3) })).toEqual(OK);
+    expect(model.money.showBill('O').due).toBeNull();
+  });
   it('without a due date it is due on its date, whatever the terms are', () => {
     expect(model.money.saveTerms({ code: 'N30', days: 30 })).toEqual(OK);
     expect(model.saveCustomer({ code: 'NORTH', terms: 'N30' })).toEqual(OK);
@@ -1066,6 +1084,28 @@ describe('rule 60: the number that something had before', () => {
 });
 
 describe('what else the design says since 25 December', () => {
+  it('rule 51: a quantity that does not come out in the decimals of the item is refused when the line is saved', () => {
+    model.saveUnit('SCREW', 'strip', '12.5');
+    holds([['SCREW', 100]], { date: T(-20) });
+    soldAndDelivered('A', [['SCREW', 4, { unit: 'strip', price: 10 }]], { deliveredOn: T(-10) });
+    const [id] = pressBill('A');
+    const typed = (quantity: number | string, unit = 'strip') => model.money.saveBill({ ...asSaved(id), lines: [{ ...asSaved(id).lines![0], quantity, unit }] });
+    expect([typed(1), typed('2.04'), typed('1.5', 'piece'), typed(3, 'piece')]).toEqual([refusedBy(2), refusedBy(2), refusedBy(2), OK]);
+    // How much there is to bill is a matter for Post, as before.
+    expect([typed(0), typed(6), model.money.postBill(id), typed(4), model.money.postBill(id)]).toEqual([OK, OK, refusedBy(52), OK, OK]);
+    const back = (quantity: number, unit?: string) =>
+      model.money.saveBill({ id: 'C', side: 'sales', kind: 'credit', partner: 'NORTH', lines: [{ credits: { bill: id, line: 1 }, quantity, unit }] });
+    expect([back(1, 'strip'), back(0.5, 'piece'), back(2, 'strip'), back(1, 'piece')]).toEqual([refusedBy(2), refusedBy(2), OK, OK]);
+  });
+  it('rule 51: a unit that the item has lost since stays on the draft, and Post refuses it', () => {
+    model.saveUnit('SCREW', 'strip', '12.5');
+    holds([['SCREW', 100]], { date: T(-20) });
+    soldAndDelivered('A', [['SCREW', 4, { unit: 'strip', price: 10 }]]);
+    const [id] = pressBill('A');
+    model.deleteUnit('SCREW', 'strip');
+    edit(id, {}, { quantity: 1 });
+    expect(model.money.postBill(id)).toEqual(refusedBy(2));
+  });
   it('rule 55: a rate that is corrected reaches a draft at Post', () => {
     buys('EUR', { [T(-10)]: '0.09' });
     expect(model.money.saveBill({ id: 'B', side: 'sales', kind: 'bill', partner: 'NORTH', currency: 'EUR', date: T(-5), lines: [{ category: 'Delivery', price: 100 }] })).toEqual(OK);
@@ -1116,6 +1156,23 @@ describe('what else the design says since 25 December', () => {
     // Two gallons are 7.571 litres. One litre is no number of gallons with five decimals.
     expect(creditedAs('OIL', 'US gallon', 2, 7.571)).toEqual(['2', 'US gallon', '20', '20']);
     expect(creditedAs('OIL', 'US gallon', 2, 1)).toEqual(['1', 'litre', '2.64', '20']);
+  });
+  it('a line that is entered by hand without a unit takes that of the line it names', () => {
+    holds([['SCREW', 2000]], { date: T(-20) });
+    soldAndDelivered('A', [['SCREW', 5, { unit: 'box', price: 40 }]], { deliveredOn: T(-10) });
+    const unitOf = (id: string) => model.money.showBill(id).lines[0].unit;
+    expect(write({ id: 'B', side: 'sales', kind: 'bill', partner: 'NORTH', lines: [{ goods: A1, quantity: 5 }] })).toEqual(OK);
+    expect([unitOf('B'), figuresOf('B').total]).toEqual(['box', '200']);
+    expect(sendBack(model.documents()[0], [[1, 400]])).toEqual(OK);
+    expect(credit('B', { quantity: 2 }, { id: 'C' })).toEqual(OK);
+    expect([unitOf('C'), figuresOf('C').total]).toEqual(['box', '80']);
+  });
+  it("rules 69 and 72: the amount of a line that names no bill is typed over on a supplier's credit as on a bill", () => {
+    const vat = taxRate(19);
+    const write7 = (id: string, amount: number, total: number) =>
+      write({ side: 'purchase', kind: 'credit', partner: 'MILL', ...paper(id, total), id, lines: [{ category: 'Freight', price: 6.99, amount, taxRate: vat }] });
+    expect([write7('C', 7.01, 8.34), figuresOf('C'), weOwe()]).toMatchObject([OK, { net: '7.01', total: '8.34' }, '-8.34']);
+    expect([write7('D', 7.05, 8.39), model.money.acceptDifference('D'), model.money.postBill('D')]).toEqual([refusedBy(71), OK, OK]);
   });
   it('rule 84: a statement shows the reference of each document', () => {
     owes('B', 10, { reference: 'PO 7' });

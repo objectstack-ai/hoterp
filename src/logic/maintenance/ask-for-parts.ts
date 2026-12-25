@@ -2,9 +2,10 @@ import type { AppFieldName, AppObjectName, AppRecord } from '@objectstack/spec/d
 import type { ActionContext } from '@objectstack/spec/ui';
 import { rowsOf, type Ctx } from '../context.js';
 import { takeJob } from '../locks.js';
+import { pressedBy } from '../pressed.js';
 import { baseQuantity } from '../quantities.js';
 import { filled, holes } from '../texts.js';
-import { pressedBy, refuseClosed } from './job-buttons.js';
+import { refuseClosed } from './job-buttons.js';
 import { tell } from './notices.js';
 import { holdsPartOf } from './parts.js';
 

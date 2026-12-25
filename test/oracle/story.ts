@@ -704,6 +704,10 @@ export function story(options: StoryOptions): AnyStep[] {
     // With costs a closing waits for the costing job, and `costTellers` tells both.
     tellers.push(...moneyTellers({
       model, tell, between, chance, pick, slip, on, does: (kind) => switches[kind] !== false && (kind !== 'closed accounts' || !costs), newId, today: () => day, addDays, decimal,
+      comesOut: (item, unit, quantity) => {
+        const { unit: base, decimals, units } = places.items.find(({ code }) => code === item)!;
+        return decimals > 0 || Number.isInteger(quantity * (unit === base ? 1 : Number(units?.[unit])));
+      },
       stockClosedThrough: () => closedThrough,
     }));
   }

@@ -49,3 +49,13 @@ export const roomForChecks = async (ctx: HookContext<'erp_inspection_plan_check'
     throw { code: 'INSPECTION_PLAN_FULL', ...(checks.length > 50 ? { params: { plan } } : { reason: 'rows', params: { plan, what, rows: String(rows) } }) };
   }
 };
+
+/** For an item: only an active plan is set on it. A plan that is not there the platform refuses. */
+export const plansOfItemSaved = async (ctx: HookContext<'erp_item', 'beforeInsert' | 'beforeUpdate'>) => {
+  const chosen = PLANS_OF_ITEM.map((field) => (ctx.input[field] !== ctx.previous?.[field] ? ctx.input[field] : null));
+  // Sorted, because two items may name the same two plans the other way round.
+  for (const id of [...new Set(chosen)].filter((plan): plan is string => Boolean(plan)).sort((a, b) => (a < b ? -1 : 1))) {
+    const plan = await takeInspectionPlan(ctx, id);
+    if (plan && !plan.active) throw { code: 'INSPECTION_PLAN_INACTIVE', params: { plan: plan.name } };
+  }
+};

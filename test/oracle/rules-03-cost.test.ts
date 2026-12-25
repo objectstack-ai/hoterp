@@ -215,6 +215,12 @@ describe('bought without an order', () => {
     expect([-5, -4, -3, -2].map((day) => model.costs.figures(null, T(day)).billedNotHere)).toEqual(['0', '100', '100', '0']);
   });
 
+  it('rules 73 and 75: a bill that is dated before the receipt of a plain line is not here until then', () => {
+    received('R', [['DESK', 10, 10]], { date: T(-3) });
+    billed('B', [{ goods: plain('R'), quantity: 6, amount: 66 }], { date: T(-5) });
+    expect([-6, -5, -4, -3].map((day) => model.costs.figures(null, T(day))).map((all) => [all.billedNotHere, all.end])).toEqual([['0', '0'], ['66', '0'], ['66', '0'], ['0', '106']]);
+  });
+
   it.each(['before', 'after'])('rule 32: what is typed on a reopened order costs nothing, with the costs installed %s', (when) => {
     begin(when === 'before');
     bought('P', [['DESK', 10, { price: 10 }]]);
