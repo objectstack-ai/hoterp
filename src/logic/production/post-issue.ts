@@ -2,7 +2,7 @@ import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
 import { dayText } from '../days.js';
 import { takeDocument } from '../goods/orders.js';
-import { piecesToMove, refusePiecesBack, sentChanges } from '../outside/sending.js';
+import { piecesToMove, refusePiecesBack, sentChanges, textsOfIssue } from '../outside/sending.js';
 import { pressedBy } from '../pressed.js';
 import { inDecimals, whole } from '../quantities.js';
 import { byId, inChunks } from '../records.js';
@@ -112,6 +112,7 @@ export const postIssue = async (_input: unknown, ctx: IssueButton) => {
     if (!posted) throw { code: 'ALREADY_POSTED', params: { document: issue.issue_number! } };
     const now = await takeWorkOrder(ctx, issue.work_order);
     const { today, date, lines, rows, book, last } = await read(now);
+    const texts = await textsOfIssue(ctx, issue, now);
     const overtaken = await postRows(ctx, {
       today, date, rows, releases: book.releases(),
       check: async () => {
@@ -129,7 +130,7 @@ export const postIssue = async (_input: unknown, ctx: IssueButton) => {
           await IssueLine.update({ base_units_per_unit: null, base_quantity: null }, { multi: true, where: { id: { $in: some.map((line) => line.id) } } });
         await updateAll(ctx, 'erp_material_issue_line', changed.map(({ same, ...line }) => line));
       },
-      atPosting: async (posted_at) => { await Issue.update({ id, posted_at }); },
+      atPosting: async (posted_at) => { await Issue.update({ id, posted_at, ...texts }); },
     });
     return countAgainAnswer(ctx, overtaken);
   }, { require: true });
@@ -189,9 +190,10 @@ export const reverseIssue = async (input: { issue_date?: string }, ctx: IssueBut
       await updateAll(ctx, 'erp_work_order_material', book.changes());
       const sent = await sentChanges(ctx, now);
       await writeNumbers(ctx, work_order, { operations: sent, order: { last_posted_on: today } }, { operations: book.outside() });
-      const { note, last_line_number, work_order_operation, pieces_quantity, base_unit } = original;
+      const { note, last_line_number, work_order_operation, pieces_quantity, base_unit, supplier_name, supplier_address, purchase_orders } = original;
       reversal = await Issue.insert({
         status: 'reversal', reverses: id, kind, work_order, warehouse, issue_date: date, note, last_line_number, work_order_operation, pieces_quantity, base_unit,
+        supplier_name, supplier_address, purchase_orders,
       });
       const lineIds = new Map<number, string>();
       for (const some of inChunks(lines, 100)) {

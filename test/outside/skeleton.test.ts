@@ -71,7 +71,7 @@ describe('Outside work before its later cards', () => {
     const { id } = await room.usualOrder(20, 0);
     const something = async () => { await room.workAddsUp(); return (await room.operation(id, 20)).something_to_send; };
     expect(await something()).toBe(true);
-    await room.good(room.press('erp_work_order', 'erp_issue_materials', id, 'clerk'));
+    await room.good(room.press('erp_work_order_operation', 'erp_send_outside_work', (await room.operation(id, 20)).id, 'clerk'));
     const [issue] = await room.rows('erp_material_issue', { work_order: id });
     await room.good(room.press('erp_material_issue', 'erp_post_material_issue', issue.id, 'clerk'));
     expect(await something()).toBe(false);
@@ -105,8 +105,8 @@ describe('Outside work before its later cards', () => {
     expect(report).toMatchObject({ receipt_line: null, product_warehouse: null });
   });
 
-  // Each goes when its card writes the text that refuses it: 8 the issue, 9 the receipt line and the receipt of a line that names an operation.
-  it('nobody enters what nothing checks yet: an operation or pieces on an issue, scrap and a batch number on a receipt line, a receipt of outside work', async () => {
+  // Goes when card 9 writes the text that refuses it.
+  it('nobody enters what nothing checks yet: scrap and a batch number on a receipt line, a receipt of outside work', async () => {
     const { id: work_order } = await room.usualOrder();
     const { id: work_order_operation } = await room.operation(work_order, 20);
     const refuses = async (by: Role, method: string, path: string, values: Record<string, unknown>) =>
@@ -117,11 +117,6 @@ describe('Outside work before its later cards', () => {
     const { id: order_line } = await room.create('purchasing', 'erp_purchase_order_line', { ...line, scrapped_is_paid: false });
     const { id: coating } = await room.create('purchasing', 'erp_purchase_order_line', { ...line, item: room.idOf('COATING'), work_order_operation });
     await room.good(room.press('erp_purchase_order', 'erp_confirm_purchase_order', order.id, 'purchasing'));
-
-    const issue = { work_order, warehouse: room.idOf('MAIN') };
-    for (const values of [{ work_order_operation }, { pieces_quantity: 12 }]) await refuses('clerk', 'POST', 'erp_material_issue', { ...issue, ...values });
-    const { id: issued } = await room.create('clerk', 'erp_material_issue', { ...issue, pieces_quantity: 0 });
-    await refuses('clerk', 'PATCH', `erp_material_issue/${issued}`, { work_order_operation });
 
     const receipt = await room.create('clerk', 'erp_purchase_receipt', { supplier: room.idOf('Bright Coating'), warehouse: room.idOf('MAIN') });
     const received = { purchase_receipt: receipt.id, order_line, quantity: 4 };

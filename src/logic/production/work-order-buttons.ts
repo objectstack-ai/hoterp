@@ -6,7 +6,7 @@ import { takeOrders } from '../goods/orders.js';
 import { takeInspectionPlan } from '../locks.js';
 import { outsideFindings, suppliersNamed } from '../outside/operations.js';
 import { openOutsideOrders, refuseNamedOperations } from '../outside/ordering.js';
-import { sentFindings } from '../outside/sending.js';
+import { sentChanges, sentFindings } from '../outside/sending.js';
 import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
 import { piecesNotPassedOn } from '../quality/workshop/pieces-not-passed-on.js';
 import { inactivePlansOf } from '../quality/workshop/plan-of-operation.js';
@@ -129,6 +129,8 @@ export const releaseWorkOrder = async (_input: unknown, ctx: ActionContext<'erp_
       if (center && center.active === false) find('work_center_inactive', { operation: titleOf(operation), work_center: center.code });
     }
     for (const { operation, plan } of await inactivePlansOf(operations, planBy)) find('plan_inactive', { operation: titleOf(operation), plan });
+    // What was sent follows the reports from before a supplier had the work, too.
+    const sent = order.first_released_at ? await sentChanges(ctx, now) : [];
     for (const { reason, params } of [...(await outsideFindings(ctx, operations, product)), ...sentFindings(operations, product)]) find(reason, params);
 
     // 107 and 115: an order that was released before.
@@ -186,7 +188,7 @@ export const releaseWorkOrder = async (_input: unknown, ctx: ActionContext<'erp_
       Object.assign(material, change);
       return change.reserved_quantity === undefined ? [] : [{ item: material.item, warehouse: material.warehouse, quantity: held - whole(change.reserved_quantity) }];
     });
-    return { today, items, warehouses, materials, changes: [released, { operations: await suppliersNamed(ctx, operations) }, follows], given };
+    return { today, items, warehouses, materials, changes: [released, { operations: await suppliersNamed(ctx, operations) }, { operations: sent }, follows], given };
   };
   if (ctx.record.status === 'draft' && reservesWhenReleased(ctx.record as Reserving)) {
     // An order that is refused gets no rows for its stock, or its materials could not be deleted any more.

@@ -4,10 +4,11 @@ import { dayText } from '../days.js';
 import { draftOnly, lineOfDraft, operationOfDraft, WORK_ORDER, WORK_ORDER_MATERIALS, WORK_ORDER_OPERATIONS } from '../drafts.js';
 import { outsideOnOrder, suppliersNow } from '../outside/operations.js';
 import { refuseNamedOperations } from '../outside/ordering.js';
-import { serviceNamed, takenByHand } from '../outside/sending.js';
+import { serviceNamedOnOrder, takenByHand } from '../outside/sending.js';
 import { getsPlan } from '../quality/workshop/plan-of-operation.js';
 import { fromWhole, whole } from '../quantities.js';
 import { emptyNaming, forAnotherItem, holdNaming, ringOf } from './made-for.js';
+import { isNamed } from './material-named.js';
 import { notNeededOf, numbersOf, plannedMinutesOf, plannedOf, processedAt, reportedOf, writeNumbers } from './order-numbers.js';
 import { titleOf, type Material, type Operation, type WorkOrder } from './work-orders.js';
 
@@ -219,18 +220,8 @@ export const materialSaved = async (ctx: HookContext<'erp_work_order_material', 
     const { code: named } = (await ctx.api.object('erp_item').findOne({ where: { id: before.item } }))!;
     throw { code, ...(reason ? { reason } : {}), params: { document: order.order_number, line: String(before.line_number), item: named } };
   };
-  /** Whether a line of an issue or a return names it, or a row of the ledger that a report wrote, whatever has become of that document. */
-  const named = async () => {
-    if (await ctx.api.object('erp_material_issue_line').findOne({ where: { material: before.id }, fields: ['id'] })) return true;
-    const reports = await ctx.api.object('erp_production_report').find({ where: { work_order: id, status: { $ne: 'draft' } }, fields: ['id'], limit: 10000 });
-    for (let i = 0; i < reports.length; i += 100) {
-      const source_record = { $in: reports.slice(i, i + 100).map((report) => report.id) };
-      if (await ctx.api.object('erp_stock_ledger').findOne({ where: { source_object: 'erp_production_report', source_record, source_line: before.id }, fields: ['id'] })) return true;
-    }
-    return false;
-  };
   if (ctx.event === 'beforeDelete') {
-    if (released && (await named())) await refuse('MATERIAL_STAYS', 'named');
+    if (released && (await isNamed(ctx, before.id, id))) await refuse('MATERIAL_STAYS', 'named');
     await loseLinks(order.order_number!);
     return;
   }
@@ -239,10 +230,10 @@ export const materialSaved = async (ctx: HookContext<'erp_work_order_material', 
   const quantity = whole(line.base_quantity);
   if (quantity % 10 ** (5 - decimals) !== 0)
     throw { code: 'TOO_MANY_DECIMALS', ...(decimals === 0 ? { reason: 'whole' } : {}), params: { ...params, quantity: String(fromWhole(quantity)), decimals: String(decimals) } };
-  if (!line.how_taken) ctx.input.how_taken = line.how_taken = item.batch_tracked || (await takenByHand(ctx, 'erp_work_order_operation', line.operation)) ? 'by_hand' : 'when_reported';
+  if (!line.how_taken) ctx.input.how_taken = line.how_taken = item.batch_tracked || (await takenByHand(ctx, 'erp_work_order_operation', line.operation, id)) ? 'by_hand' : 'when_reported';
   if (released && before) {
     if (before.released && (line.item !== before.item || line.warehouse !== before.warehouse)) await refuse('MATERIAL_STAYS');
-    if (line.how_taken !== before.how_taken && (await named())) await refuse('MATERIAL_STAYS', 'how_taken');
+    if (line.how_taken !== before.how_taken && (await isNamed(ctx, before.id, id))) await refuse('MATERIAL_STAYS', 'how_taken');
   }
   if (released && line.warehouse && line.warehouse !== before?.warehouse) {
     const warehouse = await ctx.api.object('erp_warehouse').findOne({ where: { id: line.warehouse } });
@@ -279,7 +270,7 @@ export const operationSaved = async (ctx: HookContext<'erp_work_order_operation'
   if (!byPerson) return;
   if (deleted) await refuseNamedOperations(ctx, order, before);
   await outsideOnOrder(ctx, taken, order);
-  await serviceNamed(ctx, taken, 'erp_work_order_material');
+  await serviceNamedOnOrder(ctx, taken);
   if (!deleted && Number(line.setup_minutes || 0) >= 0 && Number(line.minutes || 0) >= 0) ctx.input.planned_minutes = plannedMinutesOf(line, order);
   if (!order.first_released_at) return;
   if (!deleted && line.work_center && line.work_center !== before?.work_center) {
