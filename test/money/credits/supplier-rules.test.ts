@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { UNITS } from '../../fixtures/stock-company';
 import { openCreditingFromSuppliers, type CreditingFromSuppliers } from './supplier-acts';
 
 /** What the rules on credits from suppliers refuse, allow and propose, where docs/stages/03/examples.md has no example: rules 57, 59, 69, 71 and 72 of design.md. */
@@ -213,6 +214,21 @@ describe('Credits from suppliers, refused and allowed', () => {
     await office.reversed(credit);
     await office.reversed(bill);
     expect(await office.owed()).toBe(0);
+  });
+
+  it('a draft made by Credit is in the unit of the bill where the quantity comes out exactly in it, also for goods without an order', async () => {
+    const { id, lines: [line] } = await office.bought({ lines: [{ item: 'SCREW', unit: UNITS.box, quantity: 3, price: 20 }] });
+    const receipt = await office.came(line, 600);
+    await office.billed({ id });
+    await office.back(receipt, 50);
+    expect(await office.lines((await office.made(office.credit({ id })))[0])).toEqual([[0.25, UNITS.box, 20, 5]]);
+
+    const movement = await office.receive('MAIN', [{ item: 'SCREW', unit: UNITS.box, quantity: 2, unit_cost: 20 }], { supplier: office.idOf('MILL') });
+    const [bill] = await office.made(office.billGoods(movement));
+    const [[quantity, unit, price]] = await office.lines(bill);
+    await office.posted(bill);
+    expect(await office.press('erp_stock_movement', 'erp_reverse_movement', movement.id, 'manager')).toMatchObject({ ok: true });
+    expect(await office.lines((await office.made(office.creditGoods(movement.lines)))[0])).toEqual([[quantity, unit, price, Number(quantity) * Number(price)]]);
   });
 
   it('Credit says what it left out, and is for Accounts', async () => {
