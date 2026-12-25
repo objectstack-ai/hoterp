@@ -34,7 +34,8 @@ it is confirmed again. From then on its paper says which **Revision** it is, so 
 - A purchase order also says what the supplier calls each item: **Supplier's Code** is *Their Code* under
   [Supplier Items](./erp_orders_prices.md#what-suppliers-ask). It is settled when the order is confirmed: a code that you enter or change later is on
   the paper once you reopen the order and confirm it again. An item without one has a dash there.
-- A purchase order says where to deliver: the name and address of its warehouse. A line for another warehouse names that one.
+- A purchase order says where to deliver: the name and address of every warehouse that its lines are for. This too is settled when the order is
+  confirmed. If a warehouse got its address later, reopen the order and confirm it again.
 - Below the lines of a delivery note, **Still to Come** lists what you still owe this customer on all their orders at the moment you print,
   in base units. What you promised first stands first.
 - Units appear as their [international code](./erp_stock_master_data.md#codes-of-units), such as `H87` for a piece.
