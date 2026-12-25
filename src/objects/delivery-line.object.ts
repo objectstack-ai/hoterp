@@ -1,3 +1,4 @@
+import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { lineValidations, movedLine, movedLineGroups } from './order-lines.js';
 
@@ -9,9 +10,11 @@ export const DeliveryLine = ObjectSchema.create({
   icon: 'list',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
+  nameField: 'name',
   highlightFields: ['line_number', 'item', 'batch', 'quantity', 'unit', 'order_line'],
   fieldGroups: movedLineGroups('delivery'),
   fields: {
+    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.delivery.delivery_number + ' · ' + string(record.line_number)` },
     delivery: {
       type: 'master_detail',
       label: 'Delivery',
