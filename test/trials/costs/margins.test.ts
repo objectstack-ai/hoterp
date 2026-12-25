@@ -77,6 +77,11 @@ describe('margins and the figures of a day, with 100,000 bills', () => {
     const before = await left();
     expect(Number(before.lines)).toBeLessThanOrEqual(NEW_LINES);
     await vi.waitFor(async () => expect(await left()).toMatchObject({ lines: '0', items: '0', changed: '5000' }), { timeout: 500_000, interval: 1_000 });
+    const [span] = await query<object>(`select (select min(started_at) from sys_job_run where job_name = 'erp_work_out_costs') as started,
+      (select min(valued_through) from erp_item_cost where valued_through > now() - interval '5 minutes' and item in (select item from erp_stock_ledger where source_record = 'late')) as first_item,
+      (select max(valued_through) from erp_item_cost) as last_item, (select min(created_at) from erp_sales_margin where id not like 'volume%') as first_line, (select max(created_at) from erp_sales_margin where id not like 'volume%') as last_line,
+      (select min(updated_at) from erp_sales_margin where cost > 20) as first_cost, (select max(updated_at) from erp_sales_margin where cost > 20) as last_cost`);
+    console.log(JSON.stringify(span));
     const runs = await vi.waitFor(async () => {
       const all = await query<{ status: string; error: string | null; took: string }>(`select status, error, extract(epoch from completed_at - started_at) as took from sys_job_run where job_name = 'erp_work_out_costs' order by started_at`);
       expect(all.every(({ status }) => status === 'success')).toBe(true);

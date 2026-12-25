@@ -36,8 +36,8 @@ describe('Where goods are and at which cost they came in', () => {
     await run();
     const { warehouses, came_in } = await shown();
     // 90.01 over 3 in MAIN and 3 in SHOP: the first gets 45.01, and the last what is left.
-    expect(warehouses).toEqual([{ warehouse: 'MAIN', quantity: 3, value: 45.01 }, { warehouse: 'SHOP', quantity: 3, value: 45 }]);
-    expect(came_in.map(({ date, quantity, each, cost, expected }: any) => [date, quantity, each, cost, expected])).toEqual([[day(-5), 3, 20, 60, '✓'], [day(-6), 2, 10.005, 20.01, undefined], [day(-9), 1, 10, 10, undefined]]);
+    expect(warehouses).toEqual([{ warehouse: 'MAIN', quantity: 3, value: '45.01' }, { warehouse: 'SHOP', quantity: 3, value: '45.00' }]);
+    expect(came_in.map(({ date, quantity, each, cost, expected }: any) => [date, quantity, each, cost, expected])).toEqual([[day(-5), 3, 20, '60.00', '✓'], [day(-6), 2, 10.005, '20.01', undefined], [day(-9), 1, 10, '10.00', undefined]]);
     expect(came_in.map(({ document }: any) => document.slice(0, 2))).toEqual(['PR', 'SM', 'SM']);
   });
 
@@ -45,7 +45,7 @@ describe('Where goods are and at which cost they came in', () => {
     await room.receive('MAIN', [{ item: 'DESK', quantity: 4 }], { date: day(-3) });
     await run();
     const { warehouses, came_in } = await shown();
-    expect(warehouses).toEqual([{ warehouse: 'MAIN', quantity: 4, value: 0 }]);
+    expect(warehouses).toEqual([{ warehouse: 'MAIN', quantity: 4, value: '0.00' }]);
     expect(came_in).toMatchObject([{ date: day(-3), quantity: 4 }]);
     expect(came_in[0]).not.toHaveProperty('cost');
   });

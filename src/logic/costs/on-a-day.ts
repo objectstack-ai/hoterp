@@ -1,14 +1,13 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
-import { counted, fromCoins, fromCounted, inCoins, sum } from '../amounts.js';
+import { counted, fromCounted, inCoins, sum } from '../amounts.js';
 import { callerMay, type Ctx } from '../context.js';
-import { decimalsOf } from '../currencies.js';
 import { dayText } from '../days.js';
 import { companyCurrency, type Organization } from '../exchange-rates.js';
 import { inPages } from '../pages.js';
 import { withoutCostOn } from './average.js';
 import { billedLines, layBills, type BilledGoods } from './billed.js';
-import { grouped, inParts, rowsBy, sortedBy } from './reading.js';
+import { grouped, inParts, inWords, rowsBy, sortedBy } from './reading.js';
 import { keeps } from './receipt-costs.js';
 import { cameWith, inForce, receivedFor, todayOf } from './value-rows.js';
 
@@ -147,16 +146,15 @@ const onADay = async (input: Asked, ctx: ActionContext<'erp_value_ledger', Asked
   if (day > today) throw { code: 'DATE_IN_FUTURE', params: { date: day, today } };
   const organization = ctx.user.organizationId ?? ctx.session?.organizationId;
   const currency = await companyCurrency(ctx, organization);
-  const inWords = (coins: bigint) => fromCoins(coins, currency).toFixed(decimalsOf(currency));
   const all = await find(day, organization);
   const items = await codesOf(ctx, 'erp_item', all.map(({ item }) => item));
   const suppliers = await codesOf(ctx, 'erp_supplier', all.flatMap(({ supplier }) => (supplier ? [supplier] : [])));
   const lines = sortedBy(all.map((some) => ({ ...some, item: items.get(some.item)!, supplier: suppliers.get(some.supplier ?? '') ?? '' })), ({ date }) => date, ({ document }) => document, ({ line }) => line);
-  const totalOf = (some: { amount: bigint }[]) => inWords(sum(some.map(({ amount }) => amount)));
+  const totalOf = (some: { amount: bigint }[]) => inWords(sum(some.map(({ amount }) => amount)), currency);
   return {
     total: `${totalOf(lines)} ${currency ?? ''}`.trim(),
     suppliers: sortedBy([...grouped(lines, ({ supplier }) => supplier)], ([supplier]) => supplier).map(([supplier, own]) => ({ supplier, amount: totalOf(own), lines: own.length })),
-    goods: lines.slice(0, SHOWN).map(({ date, document, line, item, supplier, quantity, amount, no_cost }) => ({ date, document, item, amount: inWords(amount), quantity: fromCounted(quantity), supplier, line, ...(no_cost && { no_cost: '✓' }) })),
+    goods: lines.slice(0, SHOWN).map(({ date, document, line, item, supplier, quantity, amount, no_cost }) => ({ date, document, item, amount: inWords(amount, currency), quantity: fromCounted(quantity), supplier, line, ...(no_cost && { no_cost: '✓' }) })),
     ...(lines.length > SHOWN && { not_shown: lines.length - SHOWN }),
   };
 };

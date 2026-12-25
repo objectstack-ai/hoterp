@@ -1,4 +1,4 @@
-import type { AppRecord } from '@objectstack/spec/data';
+import type { AppRecord, AppRecordWrite } from '@objectstack/spec/data';
 import type { JobContext } from '@objectstack/spec/system';
 import { counted, divided, fromCoins, inCoins } from '../amounts.js';
 import type { Ctx } from '../context.js';
@@ -165,15 +165,23 @@ export const costOf = (quantity: bigint, rows: Delivered[]) => {
 const writeCosts = async (ctx: Ctx, margins: Margin[], missing: boolean, currency: string) => {
   const lines = new Map((await rowsBy(ctx, 'erp_sales_bill_line', 'id', margins.map((row) => row.sales_bill_line), ['order_line', 'movement_line', 'price_only'])).map((line) => [line.id, line]));
   const goods = missing ? new Map<string, Delivered[]>() : await deliveredOn(ctx, [...lines.values()], currency);
+  const next = new Map<string, Pick<Margin, 'cost' | 'margin' | 'cost_missing'>>();
   for (const row of margins) {
     const line = lines.get(row.sales_bill_line)!;
     const cost = missing ? null : line.price_only ? 0n : costOf(counted(row.quantity), goods.get((line.order_line ?? line.movement_line)!) ?? []);
-    const next = { cost: cost === null ? null : fromCoins(cost, currency), margin: cost === null ? null : fromCoins(inCoins(row.amount, currency) - cost, currency), cost_missing: missing };
-    const same = (field: 'cost' | 'margin') => (row[field] ?? null) === null ? next[field] === null : next[field] !== null && Number(row[field]) === next[field];
-    if (same('cost') && same('margin') && Boolean(row.cost_missing) === missing) continue;
-    await ctx.api.object('erp_sales_margin').update(next, { multi: true, where: { id: row.id, sales_bill_line: row.sales_bill_line } });
+    const values = { cost: cost === null ? null : fromCoins(cost, currency), margin: cost === null ? null : fromCoins(inCoins(row.amount, currency) - cost, currency), cost_missing: missing };
+    const same = (field: 'cost' | 'margin') => (row[field] ?? null) === null ? values[field] === null : values[field] !== null && Number(row[field]) === values[field];
+    if (!same('cost') || !same('margin') || Boolean(row.cost_missing) !== missing) next.set(row.id, values);
+  }
+  // Each of them gets another amount, and one update for each takes most of the time of a run. So they are taken away and put back, in this transaction.
+  const Margins = ctx.api.object('erp_sales_margin');
+  for (const some of inParts(await rowsBy(ctx, 'erp_sales_margin', 'id', next.keys(), KEPT), 100)) {
+    await Margins.delete({ multi: true, where: { id: { $in: some.map(({ id }) => id) }, item: some[0].item! } });
+    await Margins.insert(some.map((row) => ({ ...Object.fromEntries(['id' as const, ...KEPT].map((field) => [field, row[field]])), margin_date: dayText(row.margin_date), posted_at: new Date(row.posted_at).toISOString(), ...next.get(row.id)! }) as AppRecordWrite<'erp_sales_margin'>));
   }
 };
+/** What does not follow from the cost. */
+const KEPT = ['sales_bill_line', 'margin_date', 'posted_at', 'customer', 'item', 'item_group', 'quantity', 'unit', 'amount', 'organization_id'] as const satisfies (keyof Margin)[];
 
 /** By the line of the order, or of the movement when the goods had none: what left on it and what came back, and what each is worth. Whatever was reversed counts neither way. */
 const deliveredOn = async (ctx: Ctx, lines: { order_line?: string | null; movement_line?: string | null }[], currency: string) => {

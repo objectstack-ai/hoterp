@@ -12,7 +12,7 @@ import { NAMES, type Goods } from './cost-entries.js';
 import { entriesWith } from './entries-of-bills.js';
 import { holdBehind } from './holding.js';
 import { costsOfLines } from './order-costs.js';
-import { inParts, rowsBy, sortedBy } from './reading.js';
+import { inParts, inWords, rowsBy, sortedBy } from './reading.js';
 import { costInForce, keeps, type CameIn } from './receipt-costs.js';
 import { cameWith, closedThrough, valueCountLines, valueMovementLines, valueOrderLines, type Source } from './value-rows.js';
 
@@ -163,7 +163,6 @@ const amountOf = async (ctx: Ctx, entry: Entry, currency: string, found: Finding
   if (entered !== null && entered !== cost) return refuse('bill_amount', { cost: inWords(cost, currency), amount: inWords(entered, currency) });
   return cost;
 };
-const inWords = (coins: bigint, currency: string) => fromCoins(coins, currency).toFixed(decimalsOf(currency));
 
 /** The share of each line, in line order: by what its goods are worth in rows of the kind *price*, or by how many the line still keeps. */
 const sharesOf = async (ctx: Ctx, entry: Entry, amount: bigint, came: CameIn[], currency: string) => {

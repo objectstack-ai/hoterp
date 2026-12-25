@@ -5,7 +5,7 @@ import { dayText } from '../days.js';
 import { companyCurrency } from '../exchange-rates.js';
 import { inPages } from '../pages.js';
 import { refuseUnseen } from '../pressed.js';
-import { grouped, rowsBy } from './reading.js';
+import { grouped, inWords, rowsBy } from './reading.js';
 
 /**
  * The button *What It Costs* of an item cost: *Screens* of docs/stages/03/design.md. What the item is worth in each warehouse, what came in last at which cost, and whether the costing job runs.
@@ -43,7 +43,7 @@ export const whatItCosts = async (_input: unknown, ctx: ActionContext<'erp_item_
   const shares = shared(inCoins(cost.value ?? 0, currency), warehouses.map(({ id }) => inWarehouses.get(id)!));
   return {
     ...(await scheduledWorkOff(ctx)),
-    warehouses: warehouses.map(({ id, code }, i) => ({ warehouse: code, quantity: fromCounted(inWarehouses.get(id)!), value: fromCoins(shares[i], currency) })),
+    warehouses: warehouses.map(({ id, code }, i) => ({ warehouse: code, quantity: fromCounted(inWarehouses.get(id)!), value: inWords(shares[i], currency) })),
     came_in: await cameInLast(ctx, item, currency),
   };
 };
@@ -60,11 +60,11 @@ const cameInLast = async (ctx: Ctx, item: string, currency: string | null) => {
   const unknown = new Set((await rowsBy(ctx, 'erp_goods_without_cost', 'stock_ledger', ids, ['stock_ledger'])).map(({ stock_ledger }) => stock_ledger));
   return received.filter(({ id }) => !reversed.has(id)).map(({ id, ledger_date, quantity, source_document_number, source_line_number }) => {
     const rows = values.get(id) ?? [];
-    const amount = fromCoins(sum(rows.map((row) => inCoins(row.amount, currency))), currency);
+    const amount = sum(rows.map((row) => inCoins(row.amount, currency)));
     const known = rows.length > 0 && !unknown.has(id);
     return {
       date: dayText(ledger_date), document: source_document_number, line: source_line_number, quantity: Number(quantity),
-      ...(known && { cost: amount, each: Math.round((amount / Number(quantity)) * 1e5) / 1e5 }),
+      ...(known && { cost: inWords(amount, currency), each: Math.round((fromCoins(amount, currency) / Number(quantity)) * 1e5) / 1e5 }),
       ...(sum(rows.filter(({ expected }) => expected).map((row) => inCoins(row.amount, currency))) !== 0n && { expected: '✓' }),
     };
   });
