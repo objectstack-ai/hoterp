@@ -1,7 +1,7 @@
 import { cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { paidInAdvance } from './money.js';
-import { ORDER_CLOSED_STATES, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal, termsOfOrder } from './order-lines.js';
+import { ORDER_CLOSED_STATES, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal, reserveDaysAhead, termsOfOrder } from './order-lines.js';
 
 /**
  * What a customer wants. The status is written by the actions only, and `closedStates` closes an order that is not a draft together with
@@ -23,7 +23,7 @@ export const SalesOrder = ObjectSchema.create({
   highlightFields: ['order_number', 'customer', 'status', 'order_date', 'total', 'revision'],
   searchableFields: ['order_number', 'customer_order_number', 'note'],
   enable: { files: true, clone: false }, // our own Copy brings the lines along
-  relatedLists: [{ list: 'erp_sales_order_line', label: 'Lines', columns: ['line_number', 'item', 'quantity', 'open_quantity', 'reserved_quantity', 'promised_on', 'price', 'tax_rate', 'amount'] }, ...paidInAdvance('sales'), '*'],
+  relatedLists: [{ list: 'erp_sales_order_line', label: 'Lines', columns: ['line_number', 'item', 'quantity', 'open_quantity', 'reserved_quantity', 'promised_on', 'reserves_from', 'price', 'tax_rate', 'amount'] }, ...paidInAdvance('sales'), '*'],
   fieldGroups: [
     {
       key: 'order',
@@ -105,7 +105,7 @@ export const SalesOrder = ObjectSchema.create({
         { value: 'when_confirmed', label: 'When Confirmed' },
         { value: 'by_hand', label: 'By Hand' },
       ],
-      inlineHelpText: 'When confirmed, the order takes what is free at once and the rest as it comes in. By hand, it takes nothing until someone presses Reserve.',
+      inlineHelpText: 'When confirmed, the order takes what is free at once and the rest when its turn comes. By hand, it takes nothing until someone presses Reserve.',
     },
     note: { type: 'textarea', label: 'Note', maxLength: 2000 },
     total: orderTotal('erp_see_sales_prices'),
@@ -119,6 +119,7 @@ export const SalesOrder = ObjectSchema.create({
     credit_approved_total: { ...orderTotal('erp_see_credit'), label: 'Credit Approved For', inlineHelpText: 'The accounts manager let this order be confirmed up to this total with tax, whatever the customer owes.' },
     credit_approved_by: { type: 'user', label: 'Credit Approved By', readonly: true, requiredPermissions: ['erp_see_credit'] },
     credit_approved_at: { type: 'datetime', label: 'Credit Approved At', readonly: true, requiredPermissions: ['erp_see_credit'] },
+    reserve_days_ahead: reserveDaysAhead,
     ...forOrderBodies,
   },
   indexes: [{ fields: ['status', 'order_date'] }, { fields: ['customer', 'status'] }],

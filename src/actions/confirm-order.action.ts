@@ -40,12 +40,15 @@ export const ConfirmSalesOrder = defineAction({
   visible: P`record.status == 'draft'`,
   confirmText: 'Confirm {{ record.order_number }}? To change it afterwards, reopen it.',
   successMessage: '{{ record.order_number }} is confirmed.',
+  outcomeMessages: {
+    later: '{{ record.order_number }} is confirmed. Nothing more is reserved yet for these lines, because their day is more than {{ result.days }} days away: {{ result.lines }}.',
+  },
   refreshAfter: true,
   ai: {
     exposed: true,
     requiresConfirmation: true,
     description:
-      'Confirms a draft sales order: from then on it can be delivered, and stock is reserved for it as far as it is free. To change a confirmed order, reopen it and confirm it again.',
+      'Confirms a draft sales order: from then on it can be delivered, and stock is reserved for it as far as it is free. Lines that are due far ahead can wait for their day before they reserve: the answer names them. To change a confirmed order, reopen it and confirm it again.',
   },
   refusals: mayRefuseSales,
   handler: confirmSalesOrder,

@@ -15,7 +15,7 @@ import { byId, inChunks, rowsById } from '../records.js';
 import { refuseAll } from '../refusals.js';
 import { refuseRequest, requestedBy, writeRequested, type TakenRequests } from '../requests/requests.js';
 import { createMissingBalances, lockStock, refuseFuture } from '../stock/posting.js';
-import { placesOf, shareFree } from '../stock/reserving.js';
+import { dayOfLine, daysAhead, placesOf, shareFree, waitsFor, waitsForDay } from '../stock/reserving.js';
 import { addressLines } from './addresses.js';
 import { orderLineQuantity } from './line-quantity.js';
 import { pressedOn, takeOwn, type OrderButton, type OrderSide } from './order-buttons.js';
@@ -164,8 +164,12 @@ const confirmSales = (ctx: Ctx, id: string) => ctx.api.transaction(async () => {
   const onOrder: OnOrder = {};
   await taxAtConfirm(ctx, SALES_ORDER, { order, confirmed, onOrder });
   await creditAtConfirm(ctx, { order, confirmed, onOrder });
+  // Rule 266: a line that waits for its day keeps what it has and takes nothing more.
+  const ahead = await daysAhead(ctx);
+  const later: ReturnType<typeof asConfirmed>[] = [];
   if (order.reserve_stock === 'when_confirmed') {
-    const lines = confirmed.map(asConfirmed);
+    const lines: typeof later = [];
+    for (const line of confirmed.map(asConfirmed)) (waitsFor(line) && waitsForDay(dayOfLine(line), today, ahead) ? later : lines).push(line);
     const given = confirmed.map(({ line, next }) => (
       { item: line.item, warehouse: line.warehouse!, quantity: whole(line.reserved_quantity) - whole(next.reserved_quantity) }));
     await lockStock(ctx, placesOf(lines), today);
@@ -173,7 +177,8 @@ const confirmSales = (ctx: Ctx, id: string) => ctx.api.transaction(async () => {
     for (const { line, reserved } of await shareFree(ctx, lines, today, given)) nexts.get(line.id)!.reserved_quantity = fromWhole(reserved);
   }
   await writeLines(ctx, SALES, confirmed);
-  await writeOrder(ctx, SALES, order, confirmed, onOrder);
+  await writeOrder(ctx, SALES, order, confirmed, { ...onOrder, reserve_days_ahead: ahead });
+  if (later.length) return { outcome: 'later', lines: [...later.slice(0, 10).map((line) => String(line.line_number)), ...(later.length > 10 ? ['…'] : [])].join(', '), days: String(ahead) };
 }, { require: true });
 
 /** Rules 29 and 126: a line that is for a sales order line, or for a material of a work order, has its item. */

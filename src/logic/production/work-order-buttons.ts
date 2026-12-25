@@ -14,7 +14,7 @@ import { fromWhole, inDecimals, whole } from '../quantities.js';
 import { byId } from '../records.js';
 import { refuseAll } from '../refusals.js';
 import { createMissingBalances } from '../stock/posting.js';
-import { placesOf } from '../stock/reserving.js';
+import { dayOfWork, daysAhead, placesOf, plusDays, waitsFor, waitsForDay } from '../stock/reserving.js';
 import { emptyNaming, forAnotherItem, holdNaming, ringOf, untilHeld } from './made-for.js';
 import { reserveFor, reservesWhenReleased } from './materials-reserved.js';
 import { dueOf, numbersOf, passedOn, plannedOf, processedAt, reportedOf, scrappedFrom, usedAt, writeNumbers, type OrderChanges } from './order-numbers.js';
@@ -60,7 +60,7 @@ export const loadBill = async (_input: unknown, ctx: ActionContext<'erp_work_ord
  * refused by the hooks. All that is wrong is named, not the first.
  *
  * Rule 124: it reserves what is free of the materials, unless the order reserves by hand, when all reservations are cut to what is still needed. Which materials are
- * short then: src/logic/production/what-is-there.ts.
+ * short then: src/logic/production/what-is-there.ts. Rule 266 of docs/stages/05/design.md: while the order waits for its day it reserves nothing more.
  */
 export const releaseWorkOrder = async (_input: unknown, ctx: ActionContext<'erp_work_order', unknown>) => {
   const id = pressedOn(ctx);
@@ -200,31 +200,37 @@ export const releaseWorkOrder = async (_input: unknown, ctx: ActionContext<'erp_
   return ctx.api.transaction(async () => {
     const order = await takeOwn(ctx, id, [['draft', 'released']]);
     const { today, items, warehouses, materials, changes, given } = await planOf(order, (operation) => ctx.api.object('erp_work_order_operation').insert(operation), (plan) => takeInspectionPlan(ctx, plan));
-    const reserved = reservesWhenReleased(order) ? await reserveFor(ctx, materials, today, given) : [];
-    await writeNumbers(ctx, id, ...changes, { materials: reserved });
+    const ahead = await daysAhead(ctx);
+    const day = dayOfWork(order, items.get(order.product)!.days_to_get_it);
+    const reserves = reservesWhenReleased(order);
+    const waits = reserves && waitsForDay(day, today, ahead);
+    const reserved = reserves && !waits ? await reserveFor(ctx, materials, today, given) : [];
+    await writeNumbers(ctx, id, ...changes, { order: { reserve_days_ahead: ahead }, materials: reserved });
     if (!materials.length) return { outcome: 'no_materials' };
 
     // What is still needed beyond what is reserved for it and what is free, and how much of that is in the stock but reserved for others.
     const needs = materials.map((material) => ({ ...material, needed: whole(material.still_needed_quantity), own: whole(material.reserved_quantity || 0) }));
     const shorts = (await shareReserved(ctx, await thereFor(ctx, needs, today), today)).filter(({ short }) => short);
-    if (!shorts.length) return {};
+    const later = waits && materials.some(waitsFor);
+    if (!shorts.length && !later) return {};
     const inWords = (count: (one: (typeof shorts)[number]) => number) => shorts.filter((one) => count(one)).map((one) => items.get(one.item)!.code + ' ' + fromWhole(count(one)) + ' (' + warehouses.get(one.warehouse)!.code + ')');
     const [missing, others] = [inWords((one) => one.short - one.reserved), inWords((one) => one.reserved)];
     return {
-      outcome: [...(missing.length ? ['short'] : []), ...(others.length ? ['reserved'] : [])].join('_'),
+      outcome: [...(missing.length ? ['short'] : []), ...(others.length ? ['reserved'] : []), ...(later ? ['later'] : [])].join('_'),
       short: shorts.map((one) => ({ line: Number(one.line_number), item: items.get(one.item)!.code, warehouse: warehouses.get(one.warehouse)!.code, quantity: fromWhole(one.short) })),
       ...(missing.length ? { missing: listOf(missing) } : {}), ...(others.length ? { reserved: listOf(others) } : {}),
+      ...(later ? { from: plusDays(day!, -ahead!) } : {}),
     };
   }, { require: true });
 };
 
-/** *Reserve Materials*. Rule 124, which has rule 41 for materials. The order is held, so that a Reopen or a posting under way is over or waits. */
+/** *Reserve Materials*. Rule 124, which has rule 41 for materials, whatever the day of the order (rule 266 of docs/stages/05/design.md). The order is held, so that a Reopen or a posting under way is over or waits. */
 export const reserveMaterials = async (_input: unknown, ctx: ActionContext<'erp_work_order', unknown>) => {
   const id = pressedOn(ctx, 'erp_reserve_materials');
   if (ctx.record.status === 'released') await createMissingBalances(ctx, [], placesOf(await materialsOf(ctx, id)));
   return ctx.api.transaction(async () => {
     const order = await takeOwn(ctx, id, [['released', 'released']], 'reserve');
-    if (order.reserve_stock !== 'when_released') await ctx.api.object('erp_work_order').update({ id, reserve_stock: 'when_released' });
+    if (order.reserve_stock !== 'when_released') await ctx.api.object('erp_work_order').update({ id, reserve_stock: 'when_released', reserve_days_ahead: await daysAhead(ctx) });
     await writeNumbers(ctx, id, { materials: await reserveFor(ctx, await materialsOf(ctx, id), dayText(order.today)) });
   }, { require: true });
 };

@@ -45,6 +45,13 @@ export const ReleaseWorkOrder = defineAction({
     reserved: '{{ record.order_number }} is released. This much is in the stock, but reserved for other orders: {{ result.reserved }}.',
     short_reserved:
       '{{ record.order_number }} is released. This much is not in the stock: {{ result.missing }}. This much is in the stock, but reserved for other orders: {{ result.reserved }}.',
+    later: '{{ record.order_number }} is released. Its materials are reserved from {{ result.from }} on, because its day is still far ahead.',
+    short_later:
+      '{{ record.order_number }} is released. This much is not in the stock: {{ result.missing }}. Its materials are reserved from {{ result.from }} on, because its day is still far ahead.',
+    reserved_later:
+      '{{ record.order_number }} is released. This much is in the stock, but reserved for other orders: {{ result.reserved }}. Its materials are reserved from {{ result.from }} on, because its day is still far ahead.',
+    short_reserved_later:
+      '{{ record.order_number }} is released. This much is not in the stock: {{ result.missing }}. This much is in the stock, but reserved for other orders: {{ result.reserved }}. Its materials are reserved from {{ result.from }} on, because its day is still far ahead.',
     no_materials: '{{ record.order_number }} is released. It has no materials, so nothing is taken from the stock for it.',
   },
   texts: { operation: { message: 'Make' } },
@@ -52,7 +59,7 @@ export const ReleaseWorkOrder = defineAction({
     exposed: true,
     requiresConfirmation: true,
     description:
-      'Releases a draft work order: from then on materials can be issued and production reported for it, and what is free of its materials is reserved for it. Answers which materials are short, which does not stop it. To change a released order, reopen it and release it again.',
+      'Releases a draft work order: from then on materials can be issued and production reported for it, and what is free of its materials is reserved for it, or later when it starts far ahead. Answers which materials are short, which does not stop it. To change a released order, reopen it and release it again.',
   },
   refusals: mayRefuse('WORK_ORDER_NOT_READY'),
   handler: releaseWorkOrder,
@@ -70,7 +77,7 @@ export const ReserveMaterials = defineAction({
   icon: 'lock',
   order: 5,
   visible: P`record.status == 'released'`,
-  description: 'Takes what is free of the materials that this order still needs, and from now on what comes in.',
+  description: 'Takes what is free of the materials that this order still needs, and from now on the rest when its turn comes.',
   successMessage: '{{ record.order_number }} has what was free.',
   refusals: mayRefuse(),
   handler: reserveMaterials,
