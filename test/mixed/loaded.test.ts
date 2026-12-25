@@ -4,8 +4,7 @@ import { countroom } from '../counts/countroom';
 import { day } from '../fixtures/stock-company';
 import { openStockroom } from '../movements/stockroom';
 
-// Not in demo.test.ts, which saves this company: after two months of story in the same process the company takes twice as long to load, and the platform
-// ends a start after 30 seconds.
+// Not in demo.test.ts, which saves this company: after two months of story in the same process the company takes twice as long to load.
 const staff = { object: 'sys_user', externalId: 'email', records: config.demoStaff!.map(({ name, email }) => ({ name, email })) };
 
 describe('The demo company as a development server loads it', () => {
