@@ -62,7 +62,8 @@ jobs:
       - run: pnpm i18n:check
       - run: pnpm typecheck
       - run: pnpm build
-      # Nobody reads or changes by its id what the record access keeps from them. It loads the demo company too, and fails when a record of it is lost.
+      # Nobody reads or changes by its id what the record access keeps from them. It skips objects it has no record of, whose access
+      # `test/roles/matrix.test.ts` holds. It loads the demo company too, and fails when a record of it is lost.
       - run: pnpm verify:rls
       # Fails when there is no browser test at all. The parts do not: with `--shard`, Playwright is content to find none.
       - run: pnpm exec playwright test --list
