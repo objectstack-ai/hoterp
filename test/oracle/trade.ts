@@ -112,6 +112,8 @@ export interface StoredLine {
   ordered: bigint;
   /** Rule 26: what the unit held at the first Confirm with this unit. */
   perUnit: bigint | null;
+  /** What the last Confirm found on the line: what is typed on a reopened order counts from the next one on (rule 32). */
+  agreed: Pick<StoredLine, 'quantity' | 'unit' | 'perUnit' | 'price' | 'discount' | 'taxRate'> | null;
   reserved: bigint;
   taxRate: string | null;
   /** The operation's own `line`. */
@@ -216,6 +218,8 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   const notTaken = (id: string) => {
     if (orders.has(id) || documents.has(id) || stock.movements.has(id) || stock.counts.has(id)) throw new Error(`${id} is taken`);
   };
+  /** A line as the last Confirm left it, or as it stands when it was never confirmed. */
+  const asConfirmed = (line: StoredLine): StoredLine => ({ ...line, ...line.agreed });
   /** Every line of the orders, or of those of one kind, with its order. */
   const allLines = (kind?: Order['kind']) =>
     [...orders.values()].filter((order) => !kind || order.kind === kind).flatMap((order) => order.lines.map((line) => ({ order, line })));
@@ -376,10 +380,13 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
         due: line.due ?? null, wanted: line.wanted ?? null, for: line.for ?? null, request: line.request ?? null,
         price: sameGoods ? old.price : null,
         confirmed: old?.confirmed ?? false, ordered: old?.ordered ?? 0n, reserved: old?.reserved ?? 0n,
-        perUnit: sameGoods ? old.perUnit : null, operation, paysScrap: line.paysScrap ?? (isSameWork && old!.paysScrap),
+        perUnit: sameGoods ? old.perUnit : null, agreed: old?.agreed ?? null, operation, paysScrap: line.paysScrap ?? (isSameWork && old!.paysScrap),
         taxRate: !billing.installed ? null : line.taxRate ?? (!isForSame ? findTaxRate(given.kind, given.partner, line.item) : line.taxRate === null ? null : old!.taxRate),
       };
-      if (old && saved.taxRate !== old.taxRate && billing.billed({ order: given.id, line: line.line }) > 0n) refuse(31, `Line ${line.line} is billed: its tax rate stays`);
+      // One that was typed before the line was billed may stay until Confirm, and go back to the one that was billed.
+      if (old && saved.taxRate !== old.taxRate && saved.taxRate !== old.agreed?.taxRate && billing.billed({ order: given.id, line: line.line }) > 0n) {
+        refuse(31, `Line ${line.line} is billed: its tax rate stays`);
+      }
       if (line.price === undefined || line.price === null) {
         const untouched = line.price === undefined && old !== undefined && JSON.stringify(saved, plain) === JSON.stringify(old, plain);
         if (line.price === null) saved.price = null;
@@ -479,7 +486,9 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       if (order.kind === 'sales' && line.price === null) refuse(28, `Line ${line.line} has no price`);
       const { perUnit, base } = isZero ? { perUnit: line.perUnit, base: 0n } : convert(line, line.perUnit ?? undefined);
       if (line.confirmed && base < line.ordered && !fits({ order: id, line: line.line }, base)) refuse(31, `More of line ${line.line} was delivered`);
-      if (order.kind === 'purchase' && base < billing.billed({ order: id, line: line.line })) refuse(31, `More of line ${line.line} is billed`);
+      const billed = billing.billed({ order: id, line: line.line });
+      if (order.kind === 'purchase' && base < billed) refuse(31, `More of line ${line.line} is billed`);
+      if (line.agreed && line.taxRate !== line.agreed.taxRate && billed > 0n) refuse(31, `Line ${line.line} is billed: its tax rate stays`);
       if (line.operation && base > moved({ order: id, line: line.line }).delivered) {
         const { service, supplier, status } = stock.outside.operation(line.operation.order, line.operation);
         if (service !== line.item || supplier !== order.partner) refuse(272, `${line.operation.order} has it done by ${supplier}, as ${service}`);
@@ -495,6 +504,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       for (const line of order.lines) if (line.taxRate === null && order.firstConfirmedAt !== null) set(line, { taxRate: findTaxRate(order.kind, order.partner, line.item) });
       set(order, { taxed: true });
     }
+    for (const line of order.lines) set(line, { agreed: { quantity: line.quantity, unit: line.unit, perUnit: line.perUnit, price: line.price, discount: line.discount, taxRate: line.taxRate } });
     set(order, { status: 'confirmed', revision: order.revision + 1, firstConfirmedAt: order.firstConfirmedAt ?? now() });
     if (order.kind === 'sales') {
       // Rule 85: an approval holds until a Confirm has a higher total.
@@ -1190,7 +1200,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     /** For `requests.ts`, `missing.ts`, `bills.ts`, `money.ts` and `quality.ts`. */
     inside: {
       requests, free, saveDrafts, supplierFor, lowQuantity,
-      customers, suppliers, supplierItems, saveOrder, orders, documents, orderOf, lineOf, partnerOf, notTaken, allLines, moved, movedOn, isLive, openOf, findPrice, findTaxRate, amountOf, written, fits,
+      customers, suppliers, supplierItems, saveOrder, orders, documents, orderOf, lineOf, asConfirmed, partnerOf, notTaken, allLines, moved, movedOn, isLive, openOf, findPrice, findTaxRate, amountOf, written, fits,
       reserveReceived, saveReturn, reserverOf,
     },
   };
