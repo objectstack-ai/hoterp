@@ -130,7 +130,7 @@ describe('EX-03-165 The role table, second part', () => {
   });
 
   it('whoever reads a customer sees that it is on hold, and only the accounts manager says so', async () => {
-    for (const person of ['clerk', 'manager', 'masterData', 'sales', 'purchasing', 'accounts', 'inspector'] as const)
+    for (const person of ['clerk', 'manager', 'masterData', 'sales', 'purchasing', 'production', 'accounts', 'inspector'] as const)
       expect([person, await reads(person, at.north, 'on_hold'), await writes(person, at.north, 'on_hold', false)]).toEqual([person, true, false]);
     expect([await reads('accountsManager', at.north, 'on_hold'), await writes('accountsManager', at.north, 'on_hold', false)]).toEqual([true, true]);
   });
@@ -142,7 +142,7 @@ describe('EX-03-165 The role table, second part', () => {
       expect([person, await reads(person, at.north, 'on_hold'), await writes(person, at.north, 'on_hold', false)]).toEqual([person, false, false]);
     }
     // Beside a set of ours, which says that it only reads *On Hold*.
-    for (const set of ['erp_stock_clerk', 'erp_stock_manager', 'erp_master_data', 'erp_sales', 'erp_purchasing', 'erp_accounts', 'erp_inspector', 'erp_quality_manager']) {
+    for (const set of ['erp_stock_clerk', 'erp_stock_manager', 'erp_master_data', 'erp_sales', 'erp_purchasing', 'erp_production', 'erp_accounts', 'erp_inspector', 'erp_quality_manager']) {
       const person = await newcomer(set, 'test_edits_customers_and_holds');
       expect([person, await reads(person, at.north, 'on_hold'), await writes(person, at.north, 'on_hold', false)]).toEqual([person, true, false]);
     }
