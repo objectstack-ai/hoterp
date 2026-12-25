@@ -1,0 +1,195 @@
+What a script could not press here (FAILED) was pressed by the next one: the sheet in walk2, the export in exp.
+dana.whitfield {"object":"sys_user_position","id":"6h9jpku1HUNigAFu","record":{"id":"6h9jpku1HUNigAFu","created_at":"2026-12-25T00:16:5
+marcus.reyes {"object":"sys_user_position","id":"Cf1njHXdwDSG547o","record":{"id":"Cf1njHXdwDSG547o","created_at":"2026-12-25T00:16:5
+
+######## walk1
+
+## numbers of the overview
+Machines Standing Still -> dashboard/erp_maintenance_home
+Machines Standing Still | View settings | Sort | Standing Still Since: != | Standing Still Since: Is not null | Reset | Name | 	 | Standing Still Since | Veneer Press | 	 | Dec 23, 2026 7:40 am | 1 record | Add calculation | 	 | Add calculation | Close
+Open Repairs -> dashboard/erp_maintenance_home
+Open Repairs | Open in list | View settings | Sort | Status: Open, In Progress | Kind: Repair | What Is Wrong or to Be Done: Is not null | Reset | Number | 	 | What Is Wrong or to Be Done | MJ-000037 | 	 | The press does not reach its pressure | MJ-000039 | 	 | The left indicator blinks too fast | 2 records | Add calculation | 	 | Add calculation | Close
+Overdue Maintenance -> dashboard/erp_maintenance_home
+Overdue Maintenance | Open in list | View settings | Sort | Status: Open, In Progress | Overdue: Yes | What Is Wrong or to Be Done: Is not null | Reset | Number | 	 | What Is Wrong or to Be Done | MJ-000038 | 	 | Weekly Cleaning of the Saw | 1 record | Add calculation | 	 | Add calculation | Close
+
+## views of jobs
+Shared views | All Maintenance Jobs | My Maintenance Jobs | Not Finished | Open Repairs | Overdue | Calendar | Add view
+
+## views of equipment
+Shared views | Active Equipment | Standing Still | All Equipment | Add view
+
+## search by serial
+0925-114 -> Command palette | Type a command or search… | Machine | Veneer Press | 0925-114 | Create | Create "0925-114" as Machine | Machine | Veneer Press | Code | PRESS-1 | Standing Still Since | Dec 23, 2026 7:40 am | Place | Workshop, Bay 3 | Maintained By | DW | Dana Whitfield | Active | Yes | Open record
+PRESS -> Command palette | Type a command or search… | Machine | Veneer Press | PRESS-1 | Compressor | Equipment Group | Compressed Air and Extraction | Standstill | PRESS-1 · Veneer Press | It does not reach its pressure. The pump is being looked at. | EDGE-1 · Edge Bander | New pressure rollers. | Item | C
+Veneer -> Command palette | Type a command or search… | Machine | Veneer Press | Create | Create "Veneer" as Machine | Machine | Veneer Press | Code | PRESS-1 | Standing Still Since | Dec 23, 2026 7:40 am | Place | Workshop, Bay 3 | Maintained By | DW | Dana Whitfield | Active | Yes | Open record | ↵ | Close
+
+## machine page
+5 of 10 | · | Active Equipment | Comments | Edge Bander | Report a Fault | Stands Still | Edit | This machine runs | Details | Maintenance Jobs | 6 | Maintenance Plans | 2 | Standstills | 2 | Parts Taken and Brought Back | Activity | 1 | Under Warranty Until | Nov 9, 2027 | Place | Workshop, Bay 2 | Unfinished Jobs | 0 | No related records found | New | Machine | Code | EDGE-1 | Group | Woodworking Machines | Maintained By | DW | Dana Whitfield | Active | Origin | Maker | Karlsund | Model | EB 23 | Serial Number | KS-31177 | Bought On | Nov 9, 2025 | System information | Show 2 empty fields | Attachments | Upload | Drop files here, or | choose a file
+tab Maintenance Jobs Maintenance Jobs | Add | Sort | Filter | Number | 	 | What Is Wrong or to Be Done | 	 | Status | 	 | Due On | 	 | Assigned To | 	 | Waiting For | 	 | Actions | MJ-000028 | 	 | Clean the Glue Pot | 	 | Done | 	 | Dec 13 | 	 | DW | Dana Whitfield | 	 | Nothing | 	 | Open menu | MJ-000022 | 	 | Fit the
+tab Maintenance Plans Maintenance Plans | Add | Sort | Filter | 	 | Name | 	 | Next Due On | 	 | Last Done On | 	 | Active | 	 | Actions | 	 | Check the Trimming Units | 	 | Jan 20, 2027 | 	 | Oct 20 | 	 | 	 | Open menu | 	 | Clean the Glue Pot | 	 | Dec 27 | 	 | Dec 13 | 	 | 	 | Open menu | 2 records | Add calculation |
+tab Standstills Standstills | Add | Sort | Filter | 	 | Name | 	 | From | 	 | To | 	 | Hours | 	 | Cause | 	 | Actions | 	 | EDGE-1 · Edge Bander | 	 | Nov 30, 2026 7:00 am | 	 | Nov 30, 2026 11:30 am | 	 | 4.50 | 	 | Maintenance | 	 | Open menu | 	 | EDGE-1 · Edge Bander | 	 | Aug 7, 2026 2:10 pm | 	 | Aug 8, 2026
+tab Parts Taken and Brought Back Parts Taken and Brought Back | Add | Sort | Filter | No related records found
+
+## print the sheet
+FAILED locator.click: Timeout 15000ms exceeded.
+page errors []
+
+######## walk2
+buttons [
+  'Close',
+  'Comments',
+  'Help & Documentation',
+  'Copy record ID',
+  'Add to favorites',
+  'Finish',
+  'Ask for Parts',
+  'Cancel Job',
+  'Edit',
+  'More actions',
+  'Details',
+  'Parts Taken and Brought Back'
+]
+menu Refresh | Enter Cost | Print Job Sheet | Share
+igned To
+DW
+Dana Whitfield
+Planned For
+Jan 6, 2027
+Due On
+Jan 6, 2027
+Steps
+Line Items
+#	What to Do or Check	Result	Note
+
+1	Change the oil	—	—
+2	Change the air filter	—	—
+3	Check and change the belts	—	—
+4	Check the safety valve	—	—
+Parts
+Line Items
+#	Item	Quantity	Unit
+
+1	Compressor Air Filter	1	H87
+2	Compressor Oil	2.5	LTR
+3	V-Belt 13 × 1250 mm	2	H87
+
+Done on: __________________ Hours worked: __________________ Signature: __________________
+
+Work done: ____________________________________________________________________________________
+
+Attachments
+Upload
+Loading attachments…
+Created
+22m ago
+frame http://localhost:4002/_console/apps/app.objectstack.hoterp/erp_maintenance_job/record/maple_lane_job
+
+######## walk3
+
+## opens
+http://localhost:4002/_console/apps/app.objectstack.hoterp/
+Skip to content | HotERP | MR | Home | Sales | Overview | Sales Orders | To Deliver | Reserved | Deliveries | Purchasing | Overview | Purchase Requests | Purchase Orders | To Receive | Receipts | Stock | On Hand | Movements | Counts | Ledger | Stock on a Past Date | Running Low | Batches Expiring So
+
+## my jobs
+Skip to content | Maintenance Jobs | Comments | My Maintenance Jobs | 3 | Machine Stands Still | No | 4 | MJ-000039 | The left indicator blinks too fast |  ·  | Delivery Van |  ·  | Open | Open menu | MJ-000035 | Chain and Battery of the Forklift |  ·  | Forklift |  ·  | Open | Open menu | MJ-000032 | Calibration of the Moisture Meter |  ·  | Wood Moisture Meter |  ·  | Open | Open menu | MJ-000031 | Yearly Inspection of the Forklift |  ·  | Forklift |  ·  | Open | Open menu
+
+## calendar
+Skip to content | Maintenance Jobs | Calendar | Assigned To | Machine | Today | Dec 2026 | Month | Sun | Mon | Tue | Wed | Thu | Fri | Sat | 29 | Clean the Glue Pot | 30 | Fit the new pressure rollers | 1 | 2 | Weekly Cleaning of the Saw | Tyres, Oil and Lights of the Van | 3 | 4 | 5 | 6 | 7 | 8 | 9
+
+## calendar day
+Skip to content | Maintenance Jobs | Calendar | Assigned To | Machine | Today | Fri, Dec 25 | Day | Fri | 25 | All Day | 1 AM | 2 AM | 3 AM | 4 AM | 5 AM | 6 AM | 7 AM | 8 AM | 9 AM | 10 AM | 11 AM | 12 PM | 1 PM | 2 PM | 3 PM | 4 PM | 5 PM | 6 PM | 7 PM | 8 PM | 9 PM | 10 PM | 11 PM | 19 records loaded for these dates
+
+## coming up
+Skip to content | Maintenance Plans | Comments | Coming Up | 16 | 1 | Machine | Technician | Weekly Cleaning of the Saw | Panel Saw |  ·  | Dec 23 |  ·  | Dec 16 | Open menu | Drain the Condensate | Compressor |  ·  | Dec 24 |  ·  | Dec 17 | Open menu | Clean the Glue Pot | Edge Bander |  ·  | Dec 27 |  ·  | Dec 13 | Open menu | Chain and Battery of the Forklift | Forklift |  ·  | Dec 29 |  ·  | Sep 30 | Open menu | Change the Saw Blade | Panel Saw |  ·  | Jan 2, 2027 |  ·  | Nov 2 | Open menu | Tyres, Oil and Lights of the Van | Delivery Van |  ·  | Jan 2, 2027 |  ·  | Dec 2 | Open menu | Compressor Service | Compressor |  ·  | Jan 6, 2027 |  ·  | Jul 6 | Open menu | Calibration of the Mois
+
+## equipment
+Skip to content | Equipment | Comments | Active Equipment | 10 | 1 | Group | Maintained By | Compressor | COMP-1 | Open menu | Column Drill, Front | DRILL-1 | Open menu | Column Drill, Back | DRILL-2 | Open menu | Dust Extraction | DUST-1 | Open menu | Edge Bander | EDGE-1 |  ·  | Nov 9, 2027 | Open menu | Forklift | LIFT-1 | Open menu | Wood Moisture Meter | METER-1 | Open menu | Veneer Press | PRESS-1 |  ·  | Dec 23, 2026 7:40 am | Open menu | Panel Saw | SAW-1 | Open menu | Delivery Van | VAN-1 |  ·  | Jan 23, 2027 | Open menu | 10 records
+
+## machine
+Skip to content | Equipment | 10 / 10 | Comments | Delivery Van | Machine | VAN-1 · Yard | This machine runs | Details | Maintenance Jobs | 4 | More 4 | Under Warranty Until | Jan 23, 2027 | Place | Yard | Unfinished Jobs | 1 | New | The left indicator blinks too fast | Repair | Open | Yesterday | View All | Machine | Code | VAN-1 | Group | Vehicles | Maintained By | MR | Marcus Reyes | Active | Yes | Origin | Maker | Tarrow | Model | Cargo L2 | Serial Number | TCL2-90417 | Bought On | Jan 23, 2025 | System information | Show 2 empty fields | Attachments | Upload | Loading attachments… | Report a Fault | Stands Still
+
+## report a fault
+Skip to content | Equipment | 10 / 10 | Comments | Delivery Van | Machine | VAN-1 · Yard | This machine runs | Details | Maintenance Jobs | 4 | More 4 | Under Warranty Until | Jan 23, 2027 | Place | Yard | Unfinished Jobs | 1 | New | The left indicator blinks too fast | Repair | Open | Yesterday | View All | Machine | Code | VAN-1 | Group | Vehicles | Maintained By | MR | Marcus Reyes | Active | Yes | Origin | Maker | Tarrow | Model | Cargo L2 | Serial Number | TCL2-90417 | Bought On | Jan 23, 2025 | System information | Show 2 empty fields | Attachments | Upload | Loading attachments… | Report a Fault | Stands Still | Report a Fault | It goes to the person who maintains Delivery Van, and you are told when it is repaired. | What Is Wrong* | Picture | Upload image | Take one or choose one, if it helps. | The Machine Stands Still | So that it cannot be used. | Standing Still Since | Only when it stands still. Leave empty for now. | Cancel | Report | Close
+
+## overview
+Skip to content | Equipment Overview | MR | Equipment Overview | Refresh All | Machines Standing Still | 1 | Open Repairs | 2 | Overdue Maintenance | 1
+
+## report
+Skip to content | Standstills by Month | MR | Standstills by Month | Month	Machine	Hours	Breakdowns	Standstills | 2026-12 | 	Panel Saw	1.17	1	1 | 	Veneer Press	0.00	1	1 | 	Delivery Van	0.00	0	0 | 	Edge Bander	0.00	0	0 | 	Compressor	0.00	0	0 | 	Forklift	0.00	0	0 | 	Dust Extraction	0.00	0	0 | 	Column Drill, Back	0.00	0	0 | Subtotal	1.17	2	2 | 2026-11 | 	Column Drill, Back	0.67	1	1 | 	Panel Saw	1.75	
+
+## job
+Skip to content | Maintenance Jobs | Comments | MJ-000035 | Maintenance Job | Chain and Battery of the Forklift | Details | Parts Taken and Brought Back | More 3 | Job | Status | Open | Kind | Maintenance | Machine | Forklift | What Is Wrong or to Be Done | Chain and Battery of the Forklift | Assigned To | MR | Marcus Reyes | Planned For | Dec 29, 2026 | Due On | Dec 29, 2026 | Overdue | No | Machine Stands Still | No | Waiting For | Nothing | Steps | 3 | New | 1 | Oil the chain | 2 | Fill up the battery with distilled water | 3 | Check the tyres | View All | Parts | 1 | New | Chain Spray 400 ml | Quantity | 1 | H87 | Line | 1 | View All | Origin | Plan | Chain and Battery of the Forklift | System information | Show 11 empty fields | Attachments | Upload | Loading attachments… | Start | Finish
+
+## job edit
+Refresh | Ask for Parts | Cancel Job | Print Job Sheet | Edit | Share
+Skip to content | Maintenance Jobs | Comments | MJ-000035 | Maintenance Job | Chain and Battery of the Forklift | Details | Parts Taken and Brought Back | More 3 | Job | Status | Open | Kind | Maintenance | Machine | Forklift | What Is Wrong or to Be Done | Chain and Battery of the Forklift | Assigned To | MR | Marcus Reyes | Planned For | Dec 29, 2026 | Due On | Dec 29, 2026 | Overdue | No | Machine Stands Still | No | Waiting For | Nothing | Steps | 3 | New | 1 | Oil the chain | 2 | Fill up the battery with distilled water | 3 | Check the tyres | View All | Parts | 1 | New | Chain Spray 400 ml | Quantity | 1 | H87 | Line | 1 | View All | Origin | Plan | Chain and Battery of the Forklift | System information | Show 11 empty fields | Attachments | Upload | Loading attachments… | Start | Finish | Edit Maintenance Job | Enter the record and its line items, then save. | Job | Steps | Parts | What Was Done | Job | Number | MJ-000035 | Kind* | Maintenance | Machine* | Forklift | It cannot be changed later. Cancel a job for the wrong machine and make it again. | What Is Wrong or to Be Done* | Details | 0/5000 | Character count: 0 of 5000 | Picture | Upload image | Assigned To | MR | Marcus Reyes | Planned For* | When somebody means to do it. The calendar shows this day. | Due On | Dec 29 | After this day the job is overdue. It stays when the work is planned for another day. | Waiting For | Nothing | Nothing | Parts | Outside Firm | Production | Outside Firm | Select… | The supplier
+page errors []
+
+######## walk4
+
+## erp_maintenance_by_machine
+erp_maintenance_by_machine Work Done by Machine | The done jobs of each machine and the hours worked on them. | Custom… | Export | Machine	Kind	Jobs	Hours Worked | Column Drill, Back | 	Repair	1	0.50 | Subtotal	1	0.50 | Compressor | 	Maintenance	3	2.00 | Subtotal	3	2.00 | Delivery Van | 	Maintenance	3	2.75 | Subtotal	3	2.75 | Dust Extraction | 	Maintenance	1	1.25 | Subtotal	1	1.25 | Edge Bander | 	Maintenance	4	6.25 | 	Repair	2	3.00 | Subtotal	6	9.25 | Forklift | 	Maintenance	2	0.50 | 	Repair	1	0.25 | Subtotal	3	0.75 | Pa
+
+## erp_cost_of_outside_work
+erp_cost_of_outside_work Report Not Found | The report "erp_cost_of_outside_work" could not be found. It may have been removed or renamed.
+
+## erp_parts_taken_by_machine
+erp_parts_taken_by_machine Parts Taken by Machine | What was taken out of stock for each machine. Some of it may have been brought back. | The dataset returned no rows for this report’s scope.
+
+## nav
+/_console/apps/app.objectstack.hoterp/report/erp_stock_on_a_past_date
+/_console/apps/app.objectstack.hoterp/report/erp_expiring_batches
+/_console/apps/app.objectstack.hoterp/erp_production_report/view/being_worked_on
+/_console/apps/app.objectstack.hoterp/erp_production_report
+/_console/apps/app.objectstack.hoterp/report/erp_materials_used_against_planned
+/_console/apps/app.objectstack.hoterp/report/erp_minutes_used_against_planned
+/_console/apps/app.objectstack.hoterp/report/erp_standstills_by_month
+/_console/apps/app.objectstack.hoterp/report/erp_maintenance_by_machine
+/_console/apps/app.objectstack.hoterp/report/erp_maintenance_cost_by_machine
+/_console/apps/app.objectstack.hoterp/report/erp_parts_taken_by_machine
+/_console/apps/app.objectstack.hoterp/report/erp_parts_brought_back_by_machine
+/_console/apps/app.objectstack.hoterp/report/erp_parts_taken_by_job
+/_console/apps/app.objectstack.hoterp/report/erp_parts_brought_back_by_job
+
+## period
+All time | Today | Yesterday | This week | Last week | This month | Last month | Next month | This quarter | Last quarter | Next quarter | This year | Last year | Last 7 days | Last 30 days | Last 90 days | Next 30 days | Custom…
+
+## export
+
+FAILED page.waitForEvent: Timeout 15000ms exceeded while waiting for event "download"
+
+######## exp
+olumn Drill, Back	0.00	0	0
+Subtotal	22.00	1	2
+2026-07
+	Panel Saw	4.42	1	1
+	Delivery Van	2.50	0	1
+	Edge Bander	0.00	0	0
+	Compressor	0.00	0	0
+	Forklift	0.00	0	0
+	Veneer Press	0.00	0	0
+	Dust Extraction	0.00	0	0
+	Column Drill, Back	0.00	0	0
+Subtotal	6.92	1	2
+Total	91.18	7	13
+Export as XLSX
+Export as CSV
+Export as XLSX
+Export as CSV
+file Standstills by Month-20261225-002008.xlsx
+file Standstills by Month-20261225-002011.csv
+Cost of Outside Work by Machine | Without tax, cancelled jobs too. With a period, only for the jobs done in it. | Custom… | Export | Machine	Kind	Jobs	Cost of Outside Work | Forklift | 	Maintenance	1	385 | Subtotal	1	385 | Veneer Press | 	Repair	1	96.4 | Subtotal	1	96.4 | Wood Moisture Meter | 	Maintenance	1	142.5 | Subtotal	1	142.5 | Total	3	623.9
+
+######## zh
+
+## overview 设备概览 | 停机中的设备，以及等待处理的维修和维护。 | 全部刷新 | 停机中的设备 | 1 | 未完成的维修 | 2 | 工单数 | 逾期的维护 | 1 | 工单数
+
+## equipment 设备 | 评论 | 启用的设备 | 10 | 视图设置 | 设备组 | 维护负责人 | 导入 / 导出 | 新建设备 | 按 编码 排序 | 启用：是 | 筛选 | 	 | 编码 | 	 | 名称 | 	 | 停机开始时间 | 	 | 设备组 | 	 | 位置 | 	 | 维护负责人 | 	 | 保修截止日期 | 	 | COMP-1 | 	 | Compressor | 	 | — | 	 | Compressed Air and Extraction | 	 | Machine Room | 	 | DW | Dana Whitfield | 	 | — | 	 | DRILL-1 | 	 | Column Drill, Front | 	 | — | 	 | Woodworking M
+
+## mine 维护工单 | 评论 | 我的维护工单 | 视图设置 | 导入 / 导出 | 新建维护工单 | 按 设备停机 排序 | +2 | 状态：待处理、进行中 | 负责人：等于 Dana Whitfield | 筛选 | 	 | 故障或工作内容 | 	 | 设备 | 	 | 设备停机 | 1 | 	 | 逾期 | 2 | 	 | 计划日期 | 3 | 	 | 状态 | 	 | 等待 | 	 | 单号 | 设备停机 | 是 | 1 | 	 | The press does not reach its pressure | 	 | Veneer Press | 	 | 	 | 	 | 12月23日 | 	 | 进行中 | 	 | 备件 | 	 | MJ-000037 | 设备停机 | 否 | 4 | 	 
+
+## plans 维护计划 | 评论 | 近期维护 | 16 | 视图设置 | 设备 | 技术员 | 导入 / 导出 | 新建维护计划 | 按 下次到期日 排序 | 启用：是 | 筛选 | 	 | 名称 | 	 | 设备 | 	 | 下次到期日 | 	 | 上次完成日期 | 	 | 每隔 | 	 | 时间单位 | 	 | 技术员 | 	 | Weekly Cleaning of the Saw | 	 | Panel Saw | 	 | 12月23日 | 	 | 12月16日 | 	 | 1 | 	 | 周 | 	 | — | 	 | Drain the Condensate | 	 | Compressor | 	 | 12月24日 | 	 | 12月17日 | 	 | 1 | 	 | 周 | 	 | — 
+
+## still 每月停机 | 每台设备停机的时长和次数。小时数全部计入停机开始的月份。 | 导出 | 月份	设备	小时数	故障次数	停机次数 | 2026-12 | 	Panel Saw	1.17	1	1 | 	Veneer Press	0.00	1	1 | 	Delivery Van	0.00	0	0 | 	Edge Bander	0.00	0	0 | 	Compressor	0.00	0	0 | 	Forklift	0.00	0	0 | 	Dust Extraction	0.00	0	0 | 	Column Drill, Back	0.00	0	0 | 小计	1.17	2	2 | 2026-11 | 	Column Drill, Back	0.67	1	1 | 	Panel Saw	1.75	0	1 |
+首页 · 概览 · 销售订单 · 待发货 · 已预留 · 发货单 · 概览 · 采购申请 · 采购订单 · 待收货 · 收货单 · 供应商物料 · 现有库存 · 出入库单 · 盘点单 · 库存台账 · 历史库存 · 低库存 · 即将到期的批次 · 库存关账 · 概览 · 待办工序 · 进行中 · 生产工单 · 领料与退料 · 报工单 · 物料清单 · 工作中心 · 用料对比 · 工时对比 · 概览 · 我的维护工单 · 全部维护工单 · 日历 · 近期维护 · 设备 · 维护计划 · 停机记录 · 设备组 · 每月停机 · 各设备的维护工作 · 外协费用 · 领用的备件 · 退回的备件 · 各工单领用的备件 · 各工单退回的备件 · 物料 · 物料组 · 仓库 · 批次 · 补货设置 · 客户 · 供应商 · 任务 · 备忘 · 用户手册
+报障 | 报障会发给 Edge Bander 的维护负责人，修好后你会收到通知。 | 故障情况* | 照片 | 上传图片 | 如有帮助，请拍一张或选一张。 | 设备已停机 | 即设备无法使用。 | 停机开始时间 | 仅在停机时填写。留空表示现在。 | 取消 | 报障 | 关闭

@@ -62,7 +62,7 @@ A posted count is not reversed. Count again instead.
 **Copy** is on every movement: a draft, a posted one, a reversed one or a reversal. Everyone who enters movements may use it. The new draft
 opens at once. It has
 
-- the same type, reason, warehouses, supplier or customer, their document number and the note;
+- the same type, reason, warehouses, supplier or customer, their document number, the machine and its maintenance job, and the note;
 - the same lines, numbered from 1;
 - today's date, whatever date the original has.
 

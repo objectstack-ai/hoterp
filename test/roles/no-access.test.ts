@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { defineStack } from '@objectstack/spec';
-import { bootStack, type VerifyStack } from '@objectstack/verify';
+import type { VerifyStack } from '@objectstack/verify';
+import { bootStack } from '../kit/boot';
 import config from '../fixtures/config';
 import { bootCompany, type Company } from '../fixtures/stock-company';
 import { NOT_SERVED } from './not-served';
 
-// `pnpm verify:rls` should prove this from the metadata and cannot on ObjectStack 19.0.0 (docs/stages/01/trials.md).
+// `pnpm verify:rls` tries what a user may do with a record of somebody else. It gives its users the default set, so it does not show this.
 // Every member has the Employee set by default, so here it is not a default: what is left is a user without any of our sets.
 const withoutDefault = defineStack({
   ...config,

@@ -202,7 +202,8 @@ const isCosts = (step: TradeStep | MakingStep | CostStep): step is CostStep => C
 const isMaking = (step: TradeStep | MakingStep): step is MakingStep => MAKING_STEPS.has(step.do);
 const MAKING_STEPS = new Set<string>([
   'save bill', 'activate', 'new version', 'save work order', 'load bill', 'release work order', 'reopen work order', 'cancel work order', 'delete work order',
-  'finish', 'copy work order', 'change work dates', 'issue materials', 'return materials', 'save material issue', 'fill material issue', 'post material issue',
+  'finish', 'copy work order', 'change work dates', 'reserve for work order', 'free materials', 'save level', 'make low', 'make missing', 'request materials',
+  'submit materials request', 'withdraw materials request', 'delete materials request', 'issue materials', 'return materials', 'save material issue', 'fill material issue', 'post material issue',
   'delete material issue', 'save report', 'post report', 'delete report', 'start work', 'report work', 'stop work', 'reverse made',
 ] satisfies MakingStep['do'][]);
 
@@ -236,6 +237,10 @@ export interface StoryOptions {
   costs?: boolean | Partial<Record<CostKind, boolean>>;
   /** Stage 4, part 4A, in the same way. */
   making?: boolean | Partial<Record<MakingKind, boolean>>;
+  /** Stage 4, part 4B: goods are reserved for work orders, and these are made for somebody. It needs `making`. */
+  workOrderReservations?: boolean;
+  /** The rest of part 4B: what is missing is made, and requested for work orders. It needs `workOrderReservations`, and sees what there is of `trade` and `requests`. */
+  makeMissing?: boolean;
   /** Stage 6, inspection, in the same way. With `making` pieces are inspected too. */
   quality?: boolean | Partial<Record<QualityKind, boolean>>;
 }
@@ -272,9 +277,11 @@ export function story(options: StoryOptions & { requests?: false; making?: false
 export function story(options: StoryOptions): AnyStep[];
 export function story(options: StoryOptions): AnyStep[] {
   nameOnFailure(options);
-  const { seed, length = 200, today, kinds = {}, trade = false, requests = false, making = false, money = false, costs = false, quality = false } = options;
+  const { seed, length = 200, today, kinds = {}, trade = false, requests = false, making = false, workOrderReservations = false, makeMissing = false, money = false, costs = false, quality = false } = options;
   if ((money || costs) && !trade) throw new Error('A story of bills or costs needs orders: trade');
   if (requests && !trade) throw new Error('A story of requests needs orders: trade');
+  if (workOrderReservations && !making) throw new Error('A story of reservations for work orders needs them: making');
+  if (makeMissing && !workOrderReservations) throw new Error('A story of what is missing needs reservations: workOrderReservations');
   if (costs && making) throw new Error('The model does not know yet what made goods cost');
   const { between, chance, pick } = dice(seed);
   const on = (kind: Kind) => kinds[kind] !== false;
@@ -291,7 +298,7 @@ export function story(options: StoryOptions): AnyStep[] {
   const moments: number[] = [];
   let day = today;
   const now = () => Date.parse(day) + (steps.length + 1) * 1000;
-  const model = createModel({ now, billing: money !== false || costs !== false, costs: costs !== false });
+  const model = createModel({ now, billing: money !== false || costs !== false, costs: costs !== false, workOrderReservations });
   settle(model, places);
 
   /** Adds the step, or leaves it out when it is refused and refusals are switched off. */
@@ -367,7 +374,7 @@ export function story(options: StoryOptions): AnyStep[] {
     const there = model.balances()
       .filter((balance) => balance.warehouse === warehouse && items.some(({ code }) => code === balance.item))
       .filter(({ item, batch }) => expiredToo || (expiryOf(item, batch) ?? goodOn) >= goodOn || (!blank && slip(0.1)))
-      .map(({ item, batch }) => ({ item, batch, left: Math.min(room(item, warehouse, batch, date), trade && !slip(0.1) ? unreserved(item, warehouse) : Infinity) }));
+      .map(({ item, batch }) => ({ item, batch, left: Math.min(room(item, warehouse, batch, date), (trade || workOrderReservations) && !slip(0.1) ? unreserved(item, warehouse) : Infinity) }));
     const lines: MovementLine[] = [];
     const takeOne = (withBatch: boolean) => {
       const some = there.filter(({ batch, left }) => (withBatch || batch !== null) && (left > 0 || slip(0.02)));
@@ -668,6 +675,9 @@ export function story(options: StoryOptions): AnyStep[] {
       levels: places.levels.filter(({ item }) => all.some(({ code }) => code === item)),
       customers: places.market!.customers.filter(({ active }) => active !== false),
       suppliers: places.market!.suppliers.filter(({ active }) => active !== false),
+      wanting: () => (!workOrderReservations ? [] : model.making.orders().map((id) => model.making.order(id)).filter(({ status }) => status === 'released')
+        .flatMap(({ id: order, materials }) => materials.filter(({ stillNeeded, reserved }) => Number(stillNeeded) > Number(reserved))
+          .map(({ line, item, warehouse }) => ({ item, warehouse: warehouse!, for: { order, line, isMaterial: true } })))),
     }));
   }
   if (requests) {
@@ -680,7 +690,9 @@ export function story(options: StoryOptions): AnyStep[] {
   if (making) {
     const switches = making === true ? {} : making;
     tellers.push(...makingTellers({
-      model, tell, between, chance, pick, slip, on, does: (kind) => switches[kind] !== false, newId, today: () => day, someDate, addDays, decimal, inSteps, room,
+      model, tell, between, chance, pick, slip, on, does: (kind) => switches[kind] !== false, reserves: workOrderReservations, newId,
+      ...(makeMissing ? { makes: { levels: places.levels, orders: trade !== false, requests } } : {}),
+      today: () => day, someDate, addDays, decimal, inSteps, room,
       items: places.items.filter((item) => on('batches') || !item.batches), warehouses: places.warehouses,
     }));
   }

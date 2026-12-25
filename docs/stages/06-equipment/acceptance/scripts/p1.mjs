@@ -1,0 +1,9 @@
+import * as k from './kit.mjs'; const {U,D}=k; const e=await k.machine('SAW'),B=await k.item('BELT'),w=await k.wh(); await k.stock(w,[[B,9]]);
+const j=(await k.report(U.evan,e,{what:'x'})).data.id; console.log('job part 1.5',(await U.priya.add('erp_maintenance_job_part',{maintenance_job:j,item:B,quantity:1.5})).ok); console.log('ask',JSON.stringify(await k.ask(U.priya,j,w))); const [d]=await k.drafts(j); console.log(d); console.log('post',await k.post(U.marcus,d.id));
+const p=await k.plan(e,{every:30,first_due_on:D(3)}); console.log('plan part 1.5',(await U.dana.add('erp_maintenance_plan_part',{maintenance_plan:p,item:B,quantity:1.5})).ok);
+const m=await U.marcus.create('erp_stock_movement',{movement_type:'issue',reason:'own_use',from_warehouse:w,movement_date:D(0)}); const l=await U.marcus.add('erp_stock_movement_line',{stock_movement:m.id,item:B,quantity:1.5}); console.log('movement line 1.5',l.ok,l.message);
+const r=await U.olive.call('GET','/meta/object/erp_item'); for(const [n,f] of Object.entries((r.data.item??r.data).fields)) if(f.type==='select') console.log(n,f.options.map(o=>o.value));
+const sv=await U.keira.add('erp_item',{code:'SVC-'+k.uq(),name:'Work',base_unit:'HUR',decimals:2,kind:'service',type:'service'}); console.log(sv.message);
+// Olive deletes an open job that has a standstill and parts asked for
+const e2=await k.machine('SAW'); const o=(await k.report(U.evan,e2,{what:'x',stands_still:true})).data.id; await U.priya.create('erp_maintenance_job_part',{maintenance_job:o,item:B,quantity:1}); await k.ask(U.priya,o,w); const x=await U.olive.del('erp_maintenance_job',o); console.log('Olive deletes an open repair with standstill and draft:',x.ok,x.message,await k.still(e2),await k.jobsOf(e2)); 
+const o2=(await k.report(U.evan,e2,{what:'y'})).data.id; const x2=await U.olive.del('erp_maintenance_job',o2); console.log('an open repair alone:',x2.ok,x2.message);

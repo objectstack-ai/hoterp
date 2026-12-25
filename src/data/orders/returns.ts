@@ -10,6 +10,7 @@ import { SalesOrderLine } from '../../objects/sales-order-line.object.js';
 import { SalesOrder } from '../../objects/sales-order.object.js';
 import { StockBalance } from '../../objects/stock-balance.object.js';
 import { StockLedger } from '../../objects/stock-ledger.object.js';
+import { DELIVER_TO } from './orders.js';
 
 // One finished story of Maple Lane Furniture with a return: Birch & Bloom Interiors ordered 50 brass handles, which were bought for them, came in and
 // went out. Four came back scratched, into the warehouse *Returns*, and four others are to follow. They are reserved.
@@ -50,6 +51,7 @@ const orders: Seed[] = [
     externalId: 'id',
     records: [{
       ...order, id: PURCHASE, supplier: 'S-1004', total: 197.5, delivered: 'all', created_by: 'Greta Lindholm', created_at: at(14, '10h5m'), first_confirmed_at: at(14, '10h15m'),
+      deliver_to: DELIVER_TO.WORKSHOP,
     }],
   }),
   defineSeed(PurchaseOrderLine, {

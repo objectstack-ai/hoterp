@@ -264,7 +264,9 @@ export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
   };
   /** A plan with a run asks for a reading; for any other job of a machine with a meter it may be given. */
   const readingFor = ({ equipment, plan }: Job, workDay: Day): Finishing => {
-    if (!byMeter || workshop.equipment(equipment).meter === undefined) return {};
+    if (!byMeter) return {};
+    // One cannot be kept, and is refused.
+    if (workshop.equipment(equipment).meter === undefined) return slip(0.03) ? { reading: '12' } : {};
     const isAskedFor = plan !== null && workshop.plan(plan).run !== undefined;
     return (isAskedFor ? slip(0.04) : chance(0.7)) ? {} : { reading: byMeter.valueOn(equipment, workDay) };
   };
@@ -295,6 +297,18 @@ export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
     const reason = slip(0.05) ? undefined : pick(['Not this time', 'Reported twice', 'No time']);
     const by = job.plan !== null && !slip(0.1) ? 'Dana' : technician();
     tell(by, { do: 'cancel', job: job.id, ...(reason && { reason }), ...(runsAgain !== undefined && { runsAgain }) });
+  };
+  /** Rule 157, where a plan has a run: of a job that is due by one of the two, and of a plan that was made shorter while its job waits. */
+  const notThisTime = () => {
+    for (const job of unfinished()) if (job.plan !== null && byMeter!.isDue(workshop.plan(job.plan)) && chance(0.05)) cancel(job);
+  };
+  const makeShorter = () => {
+    const waiting = unfinished().filter((job) => job.plan !== null && !planMoved(job));
+    if (waiting.length === 0) return;
+    const job = pick(waiting);
+    const { nextDue: _, nextDueAt: __, lastDone: ___, unfinished: ____, ...plan } = workshop.plan(job.plan!);
+    const { ok } = tell('Dana', { do: 'change a plan', plan: { ...plan, ...byMeter!.shorter(plan) } });
+    if (ok && on('cancel') && chance(0.5)) cancel(job);
   };
   const start = (job: Job) => tell(technician(), { do: 'start', job: job.id, stops: on('standstills') && chance(0.3) });
   const changeSteps = (job: Job) => {
@@ -499,6 +513,7 @@ export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
       ...(byMeter ? [
         [1, byMeter.enterReadings], [1, byMeter.putRight], [0.08, byMeter.correct, 'corrected readings'], [0.06, byMeter.takeBack, 'deleted readings'],
         [0.03, byMeter.replaceMeter, 'new meters'], [0.03, byMeter.copyPlan, 'copied plans'],
+        [1, notThisTime, 'cancel'], [0.05, makeShorter, 'plan changes'],
       ] as [number, () => unknown, WorkshopKind?][] : []),
     ];
     while (happenings.length > 0) {

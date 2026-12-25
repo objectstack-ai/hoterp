@@ -55,7 +55,7 @@ All quantities below are in the item's base unit and are kept on the order line.
 |---|---|
 | `erp_purchase_request` | number, requested by, note, status, reason of a rejection |
 | `erp_purchase_request_line` | item, or a description of something not in the item list yet, quantity, unit, base units per unit, base quantity, warehouse, needed by, the sales order line it is for (optional), ordered |
-| `erp_purchase_order` | number, revision, first confirmed at, supplier, order date, currency, warehouse (default for its lines), note, status, progress, total |
+| `erp_purchase_order` | number, revision, first confirmed at, supplier, order date, currency, warehouse (default for its lines), note, deliver to (text), status, progress, total |
 | `erp_purchase_order_line` | supplier (a copy, see below), item, description, quantity, unit, base units per unit, base quantity, warehouse, price, discount, amount, the supplier's own code for the item, confirmed yes/no, expected on, the request line and the sales order line it is for (both optional), and the quantities of the table above |
 | `erp_purchase_receipt` | number, kind (receipt, return), supplier, date, warehouse, the supplier's document number, note, attachments, status, posted at, the document it reverses |
 | `erp_purchase_receipt_line` | the order line, item, `scanned_barcode` (as in stage 1), batch, quantity, unit, base units per unit, base quantity; on a return the receipt line that is sent back and *replacement wanted* |
@@ -368,8 +368,7 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
   and those of a position of another stage the page that its design names (Production, Shop Floor, Accounts, Equipment); everybody else
   Home. Who holds several of these positions sees the first of Production, Shop Floor, Accounts, Sales, Purchasing, Equipment that they
   hold.
-- Receiving and delivering work on a phone. There Deliver and Receive are pressed on the order or on one line; several lines at
-  once wait for the platform ([#44583](https://github.com/objectstack-ai/objectstack/issues/44583)). A barcode picks the order
+- Receiving and delivering work on a phone. There Deliver and Receive are pressed on the order, on one line, or on several ticked lines. A barcode picks the order
   line of a line that names none: that of the first line of the document with that item, or else the first open line with that
   item on the confirmed orders of that supplier or customer, those for the document's warehouse first, then by order number and
   line number. Without one it is refused. A line that names an order line keeps it: a code of another item is refused and the
@@ -377,7 +376,8 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
   window over its page, as in stage 1.
 - **To print:** purchase order, order confirmation, picking slip and delivery note. An order is printed once confirmed, with its
   revision from 2 on, and not while it is reopened; a sales order that was never confirmed prints as an *Offer*, so that nobody
-  confirms one just to quote. The purchase order says where to deliver: the name and address of the order's warehouse, and the
+  confirms one just to quote. The purchase order says where to deliver: the name and address of every warehouse its lines
+  above zero are for, as Confirm writes them into *deliver to*, also when the order itself names none. It says the
   warehouse of every line, and beside each item the supplier's own code for it, a dash where there is none. The line keeps that code:
   it is taken from `erp_supplier_item` when the line gets its item, by Copy too, and at every Confirm, so a paper printed again says what
   the first one said. Below its lines the delivery note lists what is still open for that customer on all their orders,
@@ -531,11 +531,7 @@ posting routine is.
 
 | Missing in the platform | In stage 2 |
 |---|---|
-| An app may write its own append-only ledger from an action ([#44280](https://github.com/objectstack-ai/objectstack/issues/44280)) | works today with a notice in the log; the platform has agreed to keep it allowed |
-| A body that reads a record together with the records it refers to gets each shared one only once ([#44371](https://github.com/objectstack-ai/objectstack/issues/44371), fixed after 19.0.0) | bodies read the related records by themselves |
-| A summary field is worked out again on every write of a line, also when the summed field did not change. It would cost 4 to 5 seconds on 500 lines ([#44309](https://github.com/objectstack-ai/objectstack/issues/44309)) | the line's hook writes the order's total; a summary field replaces it once the platform skips such writes |
-| The refusal to edit a confirmed order says it "is closed" ([#44310](https://github.com/objectstack-ai/objectstack/issues/44310)) | wrong word for a user, nothing else |
-| A transaction in a job body: it opens none, so a condition written there holds no lock ([#44521](https://github.com/objectstack-ai/objectstack/issues/44521)) | the job of rule 43 waits for it, and part 2A is not accepted before that job runs. The costing job of stage 3 needs it too |
+| A summary field is worked out again on every write of a line, also when the summed field did not change. It would cost 4 to 5 seconds on 500 lines ([#44309](https://github.com/objectstack-ai/objectstack/issues/44309)) | the line's hook writes the order's total; the platform skips such writes in versions after 19.0.0, so a summary field can replace it |
 | Conversion between units ([#44152](https://github.com/objectstack-ai/objectstack/issues/44152)) | our own, as in stage 1 |
 | Company name and address on a print ([#44078](https://github.com/objectstack-ai/objectstack/issues/44078) is about a company profile) | the administrator writes them once into the print's header. That makes the page the company's own copy, so a version that changes a print says so in its changeset; the administrator resets the page and writes the header again |
 

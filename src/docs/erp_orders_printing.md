@@ -34,11 +34,11 @@ it is confirmed again. From then on its paper says which **Revision** it is, so 
 - A purchase order also says what the supplier calls each item: **Supplier's Code** is *Their Code* under
   [Supplier Items](./erp_orders_prices.md#what-suppliers-ask). It is settled when the order is confirmed: a code that you enter or change later is on
   the paper once you reopen the order and confirm it again. An item without one has a dash there.
-- A purchase order says where to deliver: the name and address of its warehouse. A line for another warehouse names that one.
+- A purchase order says where to deliver: the name and address of every warehouse that its lines are for. This too is settled when the order is
+  confirmed. If a warehouse got its address later, reopen the order and confirm it again.
 - Below the lines of a delivery note, **Still to Come** lists what you still owe this customer on all their orders at the moment you print,
   in base units. What you promised first stands first.
-- Units appear as their [international code](./erp_stock_master_data.md#codes-of-units), such as `H87` for a piece.
-- A price with more than three decimals is printed with three, and a discount without its % sign: *2* means 2 %.
+- Units are printed by their name, and prices with the decimals they were entered with.
 - A paper holds up to 500 lines, and says so when there are more.
 
 ## Your Company at the Top
@@ -46,8 +46,9 @@ it is confirmed again. From then on its paper says which **Revision** it is, so 
 At first every paper is headed *Your company, street, postcode and city*. Whoever administers HotERP writes your own once for each of
 the four papers:
 
-1. Press **HotERP** at the top left and choose **View in App Studio**. Choose **Page**, then **Order Confirmation**, **Purchase Order**, **Picking
-   Slip** or **Delivery Note**.
+1. Open a list, such as **Items**, press **HotERP** at the top left and choose **View in App Studio**. If a page opens for editing instead,
+   press **Back to App Studio**. Choose **Page**, then **Order Confirmation**, **Purchase Order**, **Picking Slip** or **Delivery Note**. Two are
+   named **Purchase Order**: take the one with `erp_purchase_order_print` below its name.
 2. Press **Customize**, and choose **Source**.
 3. Find *Your company, street, postcode and city*. Write your company between the same quotation marks, in one line. Two stars on either side
    make a part bold: `**Maple Lane Furniture**, 12 Maple Lane, Leeds LS1 4AB`.

@@ -62,18 +62,25 @@ for (const [screen, use] of [['desktop', {}], ['phone', phoneOf('iPhone 13')]] a
       await shot(page, 'again');
     });
 
-    if (screen === 'desktop')
-      test('Purchasing orders several ticked levels at once', async ({ page }) => {
-        await runningLow('CHAIR', 'STOOL', 'BENCH');
-        await openList(page, 'CHAIR');
-        for (const item of ['CHAIR', 'STOOL', 'BENCH']) await page.getByRole('row').filter({ hasText: item }).getByRole('checkbox').click();
+    test('Purchasing orders several ticked levels at once', async ({ page }) => {
+      const items = ['CHAIR', 'STOOL', 'BENCH'].map((item) => `${item}-${screen}`.toUpperCase());
+      await runningLow(...items);
+      await openList(page, items[0]);
+      if (screen === 'phone') {
+        await page.getByRole('button', { name: 'More actions' }).first().click();
+        await page.getByRole('menuitem', { name: 'Select' }).click();
+        for (const item of items) await page.getByRole('main').getByText(item).first().click();
+        await page.getByRole('button', { name: 'Order', exact: true }).click();
+      } else {
+        for (const item of items) await page.getByRole('row').filter({ hasText: item }).getByRole('checkbox').click();
         await page.getByRole('region', { name: 'Bulk actions' }).getByRole('button', { name: 'Order', exact: true }).click();
-        await page.getByRole('dialog').getByRole('button', { name: 'Next' }).click();
-        await page.getByRole('dialog').getByRole('button', { name: 'Run' }).click();
-        await shot(page, 'several-made');
-        await expect(page.getByText('Draft Purchase Orders')).toBeVisible();
-        await expect(page.getByText('BENCH @ MAIN')).toBeVisible();
-      });
+      }
+      await page.getByRole('dialog').getByRole('button', { name: 'Next' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Run' }).click();
+      await shot(page, 'several-made');
+      await expect(page.getByText('Draft Purchase Orders')).toBeVisible();
+      await expect(page.getByText(`${items[2]} @ MAIN`)).toBeVisible();
+    });
   });
 }
 

@@ -37,8 +37,8 @@ Before someone can hold a position they need an account. An administrator of the
 
 An administrator of the installation does this, for themselves too: whoever installed HotERP holds none of these positions at first.
 
-1. Press **All apps** on the start page and open **Setup**, then **Access & Sharing › Position Holders**.
-2. Pick the position, for example **HotERP Administrator**, and press **Add holder**.
-3. Tick the person and press **Confirm**.
+1. Press **All apps** on the start page and open **Setup**, then **Access & Sharing › Positions**.
+2. Open the position, for example **HotERP Administrator**, choose the tab **Members** and press **Add members**.
+3. Tick the person and press **Add**.
 
 If the menu does not change at once, reload the page.
