@@ -159,7 +159,7 @@ const notDelivered = async (lines, date, items) => {
   const days = await goodsByDay({ orderLines: lines.map((line) => line.order_line).filter(Boolean), movementLines: lines.map((line) => line.movement_line).filter(Boolean) });
   const found = [];
   for (const [key, { item, numbers, quantity }] of sums) {
-    const states = daysFrom(days.get(key), date, { billed: quantity });
+    const states = daysFrom(days.get(key), date); // this bill among them, for it is posted by now
     const now = states[states.length - 1];
     const params = { line: numbers.join(', '), goods: item.code };
     const inWords = (count) => inDecimals(count, Number(item.decimals));
