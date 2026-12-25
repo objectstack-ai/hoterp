@@ -1,6 +1,7 @@
 import { devices, expect, test, type Page } from '@playwright/test';
 import { runGoods } from '../orders/goods/acts';
 import { requesting } from '../requests/acts';
+import { press } from './press';
 import { openAs } from './sign-in';
 
 /** Purchase requests from the first line to the purchase order: rules 46, 47 and 49 of docs/stages/02/design.md on a computer and on a phone. */
@@ -20,14 +21,6 @@ for (const [screen, use] of [['desktop', {}], ['phone', phoneOf('iPhone 13')]] a
     test.use(use);
     const shot = async (page: Page, name: string) => { if (SHOTS) { await page.waitForTimeout(1200); await page.screenshot({ path: `${SHOTS}/requests-${screen}-${name}.png` }); } };
     const shows = (page: Page, text: string | RegExp) => expect(page.getByText(text, { exact: true }).first()).toBeVisible();
-    /** Presses a button of the record. What does not fit on the page is in its menu. */
-    const press = async (page: Page, name: string) => {
-      await page.keyboard.press('Escape');
-      const button = page.getByRole('main').getByRole('button', { name, exact: true }).filter({ hasText: name }).first();
-      await expect(page.getByRole('main').getByRole('button').first()).toBeVisible();
-      if (!(await button.isVisible())) await page.getByRole('button', { name: 'More actions', exact: true }).first().click();
-      await button.or(page.getByRole('menuitem', { name, exact: true })).click();
-    };
     /** Says yes in the dialog, whose button is called the same. */
     const agree = (page: Page, name: string) =>
       page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name, exact: true }).filter({ hasText: name }).click();
