@@ -270,6 +270,35 @@ describe('Bills to customers', () => {
     expect(Number((await office.rows('erp_sales_order', { id: order.id }))[0].total)).toBe(1620);
   });
 
+  describe('EX-03-136 the older delivery is billed last', () => {
+    const bills = async (line: string, quantity: number, bill_date: string) => office.draftSalesBill({ bill_date, lines: [{ order_line: line, quantity }] });
+
+    it('is posted, as it is in the other order', async () => {
+      const { lines: [line] } = await desks(10, 180, { order_date: day(-12) });
+      await office.delivered(line, 4, { date: day(-10) });
+      await office.delivered(line, 6);
+      await office.posted(await bills(line, 6, day()));
+      await office.posted(await bills(line, 4, day(-10)));
+      expect(await office.progress(line)).toEqual({ billed: 10, to_bill: 0 });
+    });
+
+    it('is refused for a day on which a later bill would have more than had been delivered', async () => {
+      const { lines: [line] } = await desks(10, 180, { order_date: day(-12) });
+      await office.delivered(line, 4, { date: day(-10) });
+      await office.delivered(line, 3, { date: day(-6) });
+      await office.delivered(line, 3);
+      await office.posted(await bills(line, 7, day(-6)));
+      const last = await bills(line, 3, day(-10));
+      const answer = await office.postBill(last);
+      expect(answer).toMatchObject({ status: 409, code: 'BILL_NOT_POSTED' });
+      expect(answer.message).toContain(`Line 1: on ${day(-6)}, more DESK would be billed than had been delivered. Use a later bill date.`);
+      expect(await office.progress(line)).toEqual({ billed: 7, to_bill: 3 });
+      expect(await office.editBill(last, { bill_date: day() })).toMatchObject({ ok: true });
+      await office.posted(last);
+      expect(await office.progress(line)).toEqual({ billed: 10, to_bill: 0 });
+    });
+  });
+
   it('EX-03-137 lines that cancel out', async () => {
     const tax = await office.rate(20);
     const one = async (price: number) => {

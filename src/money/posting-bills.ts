@@ -2,6 +2,7 @@ import type { Side } from '../objects/money.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../posting/drafts.js';
 import { ORDERS } from '../posting/orders.js';
 import { DECIMALS_OF } from '../posting/pricing.js';
+import { ORDER_LINE_QUANTITY } from '../posting/quantities.js';
 import { POSTING_REFUSALS } from '../posting/posting.js';
 import type { RefusalCode } from '../posting/refusals.js';
 import { AMOUNTS } from './amounts.js';
@@ -104,9 +105,9 @@ const writeAllBilled = async (sums) => {
 `;
 
 /** `postBill(id)`. */
-export const postingBill = (side: Side, { postCredit = NOT_YET }: BillTexts = {}) => `${shared(side)}${MATCHING}
+export const postingBill = (side: Side, { postCredit = NOT_YET }: BillTexts = {}) => `${shared(side)}${ORDER_LINE_QUANTITY}${MATCHING}
 /** What is wrong with one line of a bill by itself, or with what it names. */
-const wrongOnLine = (line, bill, goods, { items, categories, parties }) => {
+const wrongOnLine = (line, bill, goods, { items, categories, parties, units }) => {
   const found = [];
   const outside = bill.kind === 'settled_outside';
   const say = (reason, params = {}) => found.push({ reason, params: { line: String(line.line_number), ...params } });
@@ -130,7 +131,9 @@ const wrongOnLine = (line, bill, goods, { items, categories, parties }) => {
     else if (state) say(state, params);
     else if (!outside && order.total_with_tax == null) say('before_tax', params);
     else {
-      const price = ordered.price == null ? null : priceInUnit(Number(ordered.price), Number(ordered.base_units_per_unit), Number(line.base_units_per_unit));
+      // An order that was closed without a new Confirm may have got another unit, and its price is for that one (rule 31).
+      const each = baseUnitsOf(ordered, ordered, units.get(ordered.id));
+      const price = ordered.price == null || each == null ? null : priceInUnit(Number(ordered.price), each, Number(line.base_units_per_unit));
       const same = (a, b) => (a == null || b == null ? a == b : Number(a) === Number(b));
       if ((!outside && (!same(line.price, price) || Number(line.discount ?? 0) !== Number(ordered.discount ?? 0))) || (line.tax_rate || null) !== (ordered.tax_rate || null))
         say('order_changed', { ...params, goods: items.get(line.item)?.code ?? '' });
@@ -144,6 +147,12 @@ const wrongOnLine = (line, bill, goods, { items, categories, parties }) => {
     else if (movement[BILL.party] !== bill[BILL.party]) say('other_movement', { ...params, party: nameOf(bill[BILL.party]), other_party: nameOf(movement[BILL.party]) });
   }
   return found;
+};
+/** Of the order lines that got another unit since they were confirmed: that unit, by the id of the line. */
+const newUnits = async (orderLines) => {
+  const units = new Map();
+  for (const { id, item, unit } of orderLines.filter(({ unit_changed }) => unit_changed)) units.set(id, await ctx.api.object('erp_item_unit').findOne({ where: { item, unit } }));
+  return units;
 };
 /** Rule 52: on no day from the bill date on is more billed than was delivered. */
 const notDelivered = async (lines, date, items) => {
@@ -209,7 +218,8 @@ const postBill = (id) => inOwnTransaction(async () => {
     const items = await byId('erp_item', lines.map((line) => line.item), ['code', 'decimals']);
     const categories = await byId('erp_bill_category', lines.map((line) => line.category), ['active']);
     const parties = await byId('erp_' + BILL.party, [bill[BILL.party], ...[...goods.orders.values(), ...goods.movements.values()].map((one) => one[BILL.party])], ['name']);
-    const found = lines.flatMap((line) => wrongOnLine(line, bill, goods, { items, categories, parties }));
+    const units = await newUnits([...goods.order_line.values()]);
+    const found = lines.flatMap((line) => wrongOnLine(line, bill, goods, { items, categories, parties, units }));
     if (kind === 'settled_outside' && !String(bill.note ?? '').trim()) found.push({ reason: 'settled_note', params: {} });
     refuse(found);
     refuse(await notDelivered(lines, date, items));
@@ -253,6 +263,18 @@ const creditsOf = async (lines) => {
     reversed_on: undone.map(({ bill_date }) => dayOnly(bill_date)).sort().pop(),
   };
 };
+/**
+ * The date of the exchange rate for the reversal. The platform converts every amount by itself, with the rate that is in force on that date now, and a rate may have been entered or corrected since the
+ * original was posted. Then it is another day on which the rate of the original is in force. Nothing when there is none any more.
+ */
+const rateDateFor = async ({ currency, exchange_rate, rate_date }) => {
+  const Rate = ctx.api.object('sys_exchange_rate');
+  const [now] = await Rate.find({ where: { currency, effective_date: { $lte: dayOnly(rate_date) } }, orderBy: [{ field: 'effective_date', order: 'desc' }], limit: 1 });
+  // The company's own currency has no rate, and is converted at 1.
+  if (now ? Number(now.rate) === Number(exchange_rate) : Number(exchange_rate) === 1) return dayOnly(rate_date);
+  const [same] = await Rate.find({ where: { currency, rate: Number(exchange_rate) }, orderBy: [{ field: 'effective_date', order: 'desc' }], limit: 1 });
+  return same && dayOnly(same.effective_date);
+};
 const reverseBill = (id, wanted) => settle(ctx.record.bill_number, async () => {
   // 1. The document's own status.
   const reversed = await takeDocument(BILL.object, id, 'posted', 'reversed');
@@ -281,26 +303,34 @@ const reverseBill = (id, wanted) => settle(ctx.record.bill_number, async () => {
   const credits = await creditsOf(lines);
   if (credits.posted.length) found.push({ reason: 'has_credit', params: { credits: credits.posted.join(', ') } });
   else if (credits.reversed_on > date) found.push({ reason: 'too_early', params: { date: credits.reversed_on } });
+  const rate_date = await rateDateFor(original);
+  const { currency } = original;
+  const rateIsGone = { reason: 'rate_gone', params: { currency, rate: String(Number(original.exchange_rate)), date: dayOnly(original.rate_date) } };
+  if (!rate_date) found.push(rateIsGone);
   if (found.length) refuseAll('BILL_NOT_REVERSED', found, { document });
 
-  // The same document with the opposite amounts. Quantities stay above zero, as on the reversal of a delivery. It has the rate date of the original, and so its company amounts.
+  // The same document with the opposite amounts. Quantities stay above zero, as on the reversal of a delivery. With the rate of the original it has its company amounts too (rule 59).
   const books = await booksOfDocument(BILL.item, { source_object: BILL.object, source_record: id });
-  const kept = Object.fromEntries(['kind', BILL.party, 'currency', 'payment_terms', 'use_deposits', 'rate_date', 'note', 'last_line_number', ...BILL.kept].map((field) => [field, original[field] ?? null]));
-  const rate = { currency: original.currency, rate_date: original.rate_date };
+  const kept = Object.fromEntries(['kind', BILL.party, 'currency', 'payment_terms', 'use_deposits', 'note', 'last_line_number', ...BILL.kept].map((field) => [field, original[field] ?? null]));
+  const rate = { currency, rate_date };
   const reversal = await converted(() => Bill.insert({
-    ...kept, status: 'reversal', reverses: id, bill_date: date, due_date: null, posted_at: new Date().toISOString(),
+    ...kept, rate_date, status: 'reversal', reverses: id, bill_date: date, due_date: null, posted_at: new Date().toISOString(),
     ...Object.fromEntries(['opening_amount', 'net', 'tax', 'total'].map((field) => [field, minus(original[field])])),
   }), rate);
   for (const some of inChunks(lines, 100))
     await converted(() => BillLine.insert(some.map((line) => ({
       ...Object.fromEntries([
         'line_number', 'order_line', 'movement_line', 'credited_line', 'price_only', 'category', 'item', 'description', 'quantity', 'unit', 'base_units_per_unit', 'base_quantity', 'base_unit', 'price', 'discount',
-        'tax_rate', 'rate_date',
+        'tax_rate',
       ].map((field) => [field, line[field] ?? null])),
-      [BILL.field]: reversal.id, amount: minus(line.amount),
+      [BILL.field]: reversal.id, rate_date, amount: minus(line.amount),
     }))), rate);
   for (const { tax_rate, percentage, taxed_amount, tax } of await ctx.api.object(BILL.object + '_tax').find({ where: { [BILL.field]: id }, orderBy: [{ field: 'id', order: 'asc' }], limit: 1000 }))
     await ctx.api.object(BILL.object + '_tax').insert({ [BILL.field]: reversal.id, tax_rate, percentage, taxed_amount: minus(taxed_amount), tax: minus(tax) });
+
+  // Somebody may have entered a rate at this very moment.
+  const written = [[original, await Bill.findOne({ where: { id: reversal.id } })], ...(await linesOfBill(reversal.id)).map((line, i) => [lines[i], line])];
+  if (written.some(([one, other]) => Number(other.company_amount) !== minus(one.company_amount))) refuseAll('BILL_NOT_REVERSED', [rateIsGone], { document });
 
   // 3. and 4. What the original was matched with is open again, and the two are matched with each other.
   const source = { source_object: BILL.object, source_record: reversal.id, source_document_number: reversal.bill_number };

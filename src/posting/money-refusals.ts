@@ -136,11 +136,18 @@ export const MONEY_REFUSALS = {
     status: 409,
     params: ['currency', 'date'],
   },
+  // 60: an amount that somebody enters. A currency such as JPY has no decimals
+  AMOUNT_DECIMALS: {
+    message: '{{amount}} has more than the {{decimals}} decimals of {{currency}}.',
+    status: 400,
+    params: ['amount', 'currency', 'decimals'],
+    reasons: { none: { message: '{{amount}} has decimals, and {{currency}} has none.' } },
+  },
   // 59: reversing a bill or a credit
   BILL_NOT_REVERSED: {
     message: '{{document}} was not reversed.',
     status: 409,
-    params: ['document', 'credits', 'date', 'line', 'goods', 'bills', 'order', 'count'],
+    params: ['document', 'credits', 'date', 'line', 'goods', 'bills', 'order', 'currency', 'rate', 'count'],
     reasons: {
       has_credit: { message: '{{credits}} credits {{document}}. Reverse that first.' },
       too_early: { message: 'A credit of {{document}} was reversed on {{date}}. The bill cannot be reversed as of an earlier day.' },
@@ -148,6 +155,7 @@ export const MONEY_REFUSALS = {
       billed_then: { message: 'Line {{line}}: on {{date}}, more {{goods}} would be billed than had been delivered. Use a later date.' },
       order_reopened: { message: 'Line {{line}}: {{order}} is being changed. Confirm it first.' },
       order_cancelled: { message: 'Line {{line}}: {{order}} is cancelled, so nothing on it is reversed.' },
+      rate_gone: { message: 'It was posted at the exchange rate {{rate}}, which {{currency}} had on {{date}} and which has been changed since. Enter that rate for the day again, reverse the bill, then correct the rate.' },
       more: MORE,
     },
   },

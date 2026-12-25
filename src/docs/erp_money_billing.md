@@ -74,7 +74,10 @@ P-1,CR-0088,Opening,2026-12-01,,USD,-75,We owe them this
 ```
 
 - **Customer** is the code in capitals. How an import works, and why decimals need a point: [Importing From a Spreadsheet](./erp_stock_import.md).
-- The same file can be imported again after a correction: a draft with the same customer and reference is changed. A posted one is not.
+- The same file can be imported again after a correction: a draft with the same customer and reference is changed. A posted one is not. So give every row a
+  reference: a row without one is added once more each time.
+- **Kind** is Opening in every row. A row of another kind becomes a draft without an amount.
+- An amount has no more decimals than its currency: two for USD, none for JPY.
 
 Then tick the drafts in the list and press **Post**. Compare the total of what is open with your old system.
 

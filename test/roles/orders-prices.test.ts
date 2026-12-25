@@ -25,7 +25,7 @@ const has = (text: string, value: number) => new RegExp(`(?<![\\d.]|\\d:)${Strin
 
 const ACCOUNTS: Person[] = ['accounts', 'accountsManager'];
 const READS_ORDERS: Person[] = ['clerk', 'manager', 'sales', 'purchasing', ...ACCOUNTS, 'administrator', 'installer'];
-/** Who reads the records, who of them the prices on them, and who exports. The installer has every right to records, and no capability of ours: no price. */
+/** Who reads the records, who of them the prices on them, and who exports. The installer has every right to records, and no capability of ours: no price, but for those that a bill takes over, which are the bill's own. */
 const WHO: Record<Priced, { reads: Person[]; sees: Person[]; exports: Person[] }> = {
   erp_sales_order: { reads: READS_ORDERS, sees: ['sales', ...ACCOUNTS, 'administrator'], exports: ['manager', 'sales', 'administrator', 'installer'] },
   erp_sales_order_line: { reads: READS_ORDERS, sees: ['sales', ...ACCOUNTS, 'administrator'], exports: ['manager', 'sales', 'administrator', 'installer'] },

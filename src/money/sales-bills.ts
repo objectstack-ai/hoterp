@@ -65,7 +65,8 @@ export const GOODS_ON_SALES_LINE = `${UNIT_ENTERED}${INACTIVE_RATE}
           await refuseUnitEntered(item);
           const holds = async (unit) => {
             if (unit === item.base_unit) return undefined;
-            if (unit === named.unit && named.base_units_per_unit != null) return named;
+            // Not of an order line that got another unit since it was confirmed.
+            if (unit === named.unit && named.base_units_per_unit != null && !named.unit_changed) return named;
             return ctx.api.object('erp_item_unit').findOne({ where: { item: item.id, unit } });
           };
           const { refusal, base_units_per_unit, base_quantity } = baseQuantity(line, item, await holds(line.unit));

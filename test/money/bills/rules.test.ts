@@ -104,6 +104,42 @@ describe('Bills to customers, refused and allowed', () => {
       expect(await office.sums(await office.billed(order))).toEqual([720, 0, 720]);
     });
 
+
+    describe('rule 32: an order that was reopened, changed and closed without a new Confirm', () => {
+      /** 10 boxes of 200 screws at 40.00, all delivered, and changed like this since. */
+      const changed = async (values: Record<string, unknown>) => {
+        const order = await office.ordered({ lines: [{ item: 'SCREW', quantity: 10, unit: 'XBX', price: 40 }] });
+        await office.receive('MAIN', [{ item: 'SCREW', quantity: 2000 }]);
+        expect(await office.tried('sales', { with: 'NORTH', lines: [{ for: order.lines[0], quantity: 10, unit: 'XBX' }] })).toMatchObject({ ok: true });
+        await office.did('sales', 'reopen', order);
+        await office.editOrderLine('sales', order.lines[0], values);
+        await office.did('sales', 'close', order);
+        return order;
+      };
+
+      it('is billed for the quantity that was confirmed', async () => {
+        const order = await changed({ quantity: 12 });
+        const bill = await office.billed(order);
+        expect(await office.lines(bill)).toEqual([[10, 'XBX', 40, 400]]);
+        expect(await office.progress(order.lines[0])).toEqual({ billed: 2000, to_bill: 0 });
+      });
+
+      it('is billed for that quantity in another unit too, at the price for that unit', async () => {
+        const order = await changed({ quantity: 2000, unit: 'H87', price: 0.25 });
+        const bill = await office.billed(order);
+        expect(await office.lines(bill)).toEqual([[2000, 'H87', 0.25, 500]]);
+        expect(await office.progress(order.lines[0])).toEqual({ billed: 2000, to_bill: 0 });
+      });
+
+      it('has the price for that unit on a line that a person writes, and in another unit', async () => {
+        const order = await changed({ quantity: 2000, unit: 'H87', price: 0.25 });
+        const bill = await office.draftSalesBill({ lines: [{ order_line: order.lines[0], quantity: 5, unit: 'XBX' }, { order_line: order.lines[0], quantity: 1000 }] });
+        expect(await office.lines(bill)).toEqual([[5, 'XBX', 50, 250], [1000, 'H87', 0.25, 250]]);
+        await office.posted(bill);
+        expect(await office.progress(order.lines[0])).toEqual({ billed: 2000, to_bill: 0 });
+      });
+    });
+
     it('refuses goods whose movement was reversed after the draft was made', async () => {
       const movement = await given();
       const [draft] = await office.made(office.billGoods(movement));
@@ -231,6 +267,22 @@ describe('Bills to customers, refused and allowed', () => {
       const none = await office.draftSalesBill({ kind: 'opening', opening_amount: 0 });
       await refused(none, 'cannot be zero', 'accountsManager');
     });
+
+    it('has no more decimals than its currency', async () => {
+      await office.exchange('JPY', 150, day(-9));
+      await office.exchange('KWD', 0.3, day(-9));
+      const enter = (opening_amount: number, currency: string) =>
+        office.call('accountsManager', 'POST', '/data/erp_sales_bill', { customer: office.idOf('NORTH'), kind: 'opening', currency, opening_amount });
+      for (const amount of [10.504, 10.505, -10.504, 0.004])
+        expect(await enter(amount, 'USD')).toMatchObject({ status: 400, message: `${amount} has more than the 2 decimals of USD.` });
+      expect(await enter(100.4, 'JPY')).toMatchObject({ status: 400, message: '100.4 has decimals, and JPY has none.' });
+      expect(await office.rows('erp_sales_bill')).toEqual([]);
+      for (const [amount, currency] of [[0.29, 'USD'], [-1250.55, 'USD'], [100, 'JPY'], [1.005, 'KWD']] as const) expect(await enter(amount, currency)).toMatchObject({ ok: true });
+
+      const [dollars] = await office.rows('erp_sales_bill', { currency: 'USD', opening_amount: 0.29 });
+      expect(await office.editBill(dollars as { id: string }, { opening_amount: 0.291 })).toMatchObject({ status: 400, message: expect.stringContaining('decimals') });
+      expect(await office.editBill(dollars as { id: string }, { currency: 'JPY' })).toMatchObject({ status: 400, message: expect.stringContaining('decimals') });
+    });
   });
 
   describe('What is brought over from a spreadsheet', () => {
@@ -326,6 +378,42 @@ describe('Bills to customers, refused and allowed', () => {
       expect(await office.progress(order.lines[0])).toEqual({ billed: 0, to_bill: 5 });
     });
 
+    describe('rule 59: has the opposite company amounts', () => {
+      /** EUR 133.33 on two lines, posted at 0.80, whose company amounts are rounded each by itself. */
+      const posted = async () => {
+        await office.exchange('EUR', 0.7, day(-20));
+        const { id: rate } = await office.exchange('EUR', 0.8, day(-10));
+        const bill = await office.posted(await office.draftSalesBill({ currency: 'EUR', bill_date: day(-5), lines: [{ quantity: 1, price: 100 }, { quantity: 1, price: 33.33 }] }));
+        expect(await inCompanyCurrency(bill)).toEqual([166.66, 125, 41.66]);
+        return { bill, rate };
+      };
+      const inCompanyCurrency = async (bill: { id: string }) => [await office.head(bill), ...(await office.billLines(bill))].map(({ company_amount }) => Number(company_amount));
+
+      it('when a rate was entered since for a day before the bill', async () => {
+        const { bill } = await posted();
+        await office.exchange('EUR', 0.9, day(-6));
+        const reversal = await office.reversed(bill);
+        expect(await inCompanyCurrency(reversal)).toEqual([-166.66, -125, -41.66]);
+        expect(Number((await office.head(reversal)).exchange_rate)).toBe(0.8);
+        expect(await inCompanyCurrency(bill)).toEqual([166.66, 125, 41.66]);
+      });
+
+      it('when the rate itself was changed, only once it is there again', async () => {
+        const { bill, rate } = await posted();
+        const change = (value: number) => office.call('accountsManager', 'PATCH', `/data/sys_exchange_rate/${rate}`, { rate: value });
+        expect(await change(0.9)).toMatchObject({ ok: true });
+        const before = await office.rows('erp_receivable_entry');
+        const answer = await office.reverseBill(bill);
+        expect(answer).toMatchObject({ status: 409, code: 'BILL_NOT_REVERSED' });
+        expect(answer.message).toContain(`the exchange rate 0.8, which EUR had on ${day(-5)}`);
+        expect((await office.head(bill)).status).toBe('posted');
+        expect(await office.rows('erp_receivable_entry')).toEqual(before);
+
+        expect(await change(0.8)).toMatchObject({ ok: true });
+        expect(await inCompanyCurrency(await office.reversed(bill))).toEqual([-166.66, -125, -41.66]);
+      });
+    });
+
     it('of what was settled outside gives the goods back to bill', async () => {
       const order = await sold(4);
       const draft = await office.posted((await office.made(office.settle(order.lines)))[0], 'accountsManager');
@@ -336,6 +424,30 @@ describe('Bills to customers, refused and allowed', () => {
   });
 
   describe('What stands behind a bill', () => {
+    it('is billed as far as the order goes when it was confirmed last', async () => {
+      const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 5, price: 180 }] });
+      const billed = async () => (await office.rows('erp_sales_order', { id: order.id }))[0].billed;
+      const orders = async (quantity: number) => {
+        await office.did('sales', 'reopen', order);
+        await office.editOrderLine('sales', order.lines[0], { quantity });
+        await office.did('sales', 'confirm', order);
+      };
+      expect(await billed()).toBe('nothing');
+      await office.delivered(order.lines[0], 5);
+      await office.billed(order);
+      expect(await billed()).toBe('all');
+      await orders(10);
+      expect(await billed()).toBe('partly');
+      await office.delivered(order.lines[0], 5);
+      expect(await billed()).toBe('partly');
+      await office.billed(order);
+      expect(await billed()).toBe('all');
+      await orders(12);
+      expect(await billed()).toBe('partly');
+      await orders(10);
+      expect(await billed()).toBe('all');
+    });
+
     it('rule 31: an order line that a bill names is not deleted, whatever the state of the bill', async () => {
       const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 10, price: 180 }, { item: 'DESK', quantity: 1, price: 180 }] });
       await office.delivered(order.lines[0], 1);

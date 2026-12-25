@@ -167,7 +167,7 @@ const confirmOrder = (id) => ctx.api.transaction(async () => {
   await writeRequested(requested);`}
   await Order.update({
     id, revision: (order.revision || 0) + 1, first_confirmed_at: order.first_confirmed_at || new Date().toISOString(),
-    delivered: progressOf(confirmed.map(({ line, next }) => ({ ...line, ...next }))),
+    delivered: progressOf(confirmed.map(({ line, next }) => ({ ...line, ...next }))), billed: billedOf(confirmed.map(({ line, next }) => ({ ...line, ...next }))),
     total: totalOf(confirmed.map(({ line }) => line.amount), order.currency), ...onOrder,${sales ? '' : ' deliver_to,'}
   });
 }, { require: true });

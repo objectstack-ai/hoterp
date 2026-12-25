@@ -19,7 +19,7 @@ export const KeepSalesBillWithDraft = defineHook({
   object: 'erp_sales_bill',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: BILL_WRITTEN_BY_HAND,
-  refusals: refusals('JUST_POSTED', 'CURRENCY_MISSING', 'DUE_BEFORE_BILL'),
+  refusals: refusals('JUST_POSTED', 'CURRENCY_MISSING', 'DUE_BEFORE_BILL', 'AMOUNT_DECIMALS'),
   runAs: 'system', // the status is read-only for a person
   // Another bill date goes to each of up to 500 lines.
   body: { language: 'js', source: draftOnly(SALES_BILL) + billAsSaved(SALES_BILL) + SALES_BILL_SAVED, capabilities: ['api.read', 'api.write'], timeoutMs: 30_000 },

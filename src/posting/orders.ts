@@ -43,6 +43,8 @@ export interface Orders extends ToBill {
    * are then. It does not follow the status. On a line, delivered less *to be replaced* counts, and a service counts like any other.
    */
   progressOf(lines: OrderLine[]): 'nothing' | 'partly' | 'all';
+  /** How far it is billed, for its field `billed`, in the same way. Confirm, and whatever changes *billed* on a line, write it. */
+  billedOf(lines: Record<string, unknown>[]): 'nothing' | 'partly' | 'all';
   /** What is open on a line, as a whole number, while its order has this status: *Words used here*. */
   openOn(line: OrderLine, order: { status: OrderStatus; first_confirmed_at: string | null }): number;
 }
@@ -105,6 +107,7 @@ const progressOf = (lines) => {
   if (!lines.some((line) => gone(line) > 0)) return 'nothing';
   return lines.every((line) => gone(line) >= whole(line.ordered_quantity)) ? 'all' : 'partly';
 };
+const billedOf = (lines) => progressOf(lines.map(({ ordered_quantity, billed_quantity }) => ({ ordered_quantity, delivered_quantity: billed_quantity ?? 0, to_replace_quantity: 0 })));
 const openOn = (line, { status, first_confirmed_at }) => {
   if (status === 'closed' || status === 'cancelled' || (status === 'draft' && !first_confirmed_at)) return 0;
   return Math.max(0, whole(line.ordered_quantity) - whole(line.delivered_quantity) + whole(line.to_replace_quantity));

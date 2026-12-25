@@ -2,7 +2,7 @@ import type { Side } from '../objects/money.js';
 import { DAYS } from '../posting/days.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../posting/drafts.js';
 import { PRICING } from '../posting/pricing.js';
-import { QUANTITIES } from '../posting/quantities.js';
+import { ORDER_LINE_QUANTITY, QUANTITIES } from '../posting/quantities.js';
 import { REFUSE_ALL, type RefusalCode } from '../posting/refusals.js';
 import { READING } from '../posting/requests.js';
 import { AMOUNTS } from './amounts.js';
@@ -68,7 +68,7 @@ const SIDES = {
   purchase: { object: 'erp_purchase_bill', field: 'purchase_bill', party: 'supplier', order: PURCHASE_ORDER.object, order_field: PURCHASE_ORDER.field, reason: 'purchase', by_terms: false },
 } satisfies Record<Side, unknown>;
 
-const billing = (side: Side) => `${QUANTITIES}${DAYS}${REFUSE_ALL}${READING}${TO_BILL}${PRICING}${AMOUNTS}${TAX_ROWS}${ROWS_NAMING}
+const billing = (side: Side) => `${QUANTITIES}${ORDER_LINE_QUANTITY}${DAYS}${REFUSE_ALL}${READING}${TO_BILL}${PRICING}${AMOUNTS}${TAX_ROWS}${ROWS_NAMING}
 const callerMay = (capability) => (ctx.user?.systemPermissions ?? []).includes(capability);
 const BILL = ${JSON.stringify(SIDES[side])};
 const Bill = ctx.api.object(BILL.object);
@@ -90,13 +90,17 @@ const onDrafts = async (field, ids) => {
   }
   return held;
 };
-/** In the unit of the order or the movement when that comes out exactly and the unit still holds the same, else in the base unit: rule 36. */
-const inUnitOf = (line, ordered, quantity, base_unit, units) => {
+/**
+ * In the unit of the order or the movement when that comes out exactly and the unit still holds the same, else in the base unit: rule 36. *holds* is what the unit holds on the line. Of an order that
+ * was reopened and closed without a new Confirm, quantity and unit may be other ones than those confirmed (rule 32), so what the line says is taken only where it comes to that quantity.
+ */
+const inUnitOf = (line, quantity, item, units, holds) => {
+  const { base_unit } = item;
   const inBaseUnit = { unit: base_unit, quantity: fromWhole(quantity), base_units_per_unit: 1 };
-  const each = whole(line.base_units_per_unit ?? 0);
+  const each = whole(holds ?? 0);
   const unit = units.get(line.item + '|' + line.unit);
   if (!line.unit || line.unit === base_unit || !each || !unit || whole(unit.base_units_per_unit) !== each) return inBaseUnit;
-  if (quantity === whole(ordered)) return { unit: line.unit, quantity: Number(line.quantity), base_units_per_unit: fromWhole(each) };
+  if (quantity === whole(baseQuantity(line, item, { base_units_per_unit: fromWhole(each) }).base_quantity ?? 0)) return { unit: line.unit, quantity: Number(line.quantity), base_units_per_unit: fromWhole(each) };
   const count = BigInt(quantity) * 100000n;
   return count % BigInt(each) === 0n ? { unit: line.unit, quantity: fromWhole(Number(count / BigInt(each))), base_units_per_unit: fromWhole(each) } : inBaseUnit;
 };
@@ -155,15 +159,17 @@ const proposeBills = async ({ orderLines: ids = [], movementLines = [] }, { kind
   for (const { party, currency, goes } of groups.values()) {
     for (const one of goes) {
       const { line, field } = one;
-      const { base_unit, tax_rate } = items.get(line.item);
+      const item = items.get(line.item);
+      const { base_unit, tax_rate } = item;
       const ofOrder = field === 'order_line';
-      const said = inUnitOf(line, ofOrder ? line.ordered_quantity : line.base_quantity, one.quantity, base_unit, units);
+      const holds = ofOrder ? baseUnitsOf(line, item, units.get(line.item + '|' + line.unit)) : line.base_units_per_unit;
+      const said = inUnitOf(line, one.quantity, item, units, holds);
       one.values = {
         [field]: line.id, item: line.item, base_unit, ...said, base_quantity: fromWhole(one.quantity),
         ...(ofOrder
           ? {
               description: line.description ?? null, discount: Number(line.discount ?? 0), tax_rate: line.tax_rate ?? null,
-              price: line.price == null ? null : priceInUnit(Number(line.price), Number(line.base_units_per_unit), said.base_units_per_unit),
+              price: line.price == null || holds == null ? null : priceInUnit(Number(line.price), holds, said.base_units_per_unit),
             }
           : { discount: 0, tax_rate: party.tax_rate || tax_rate || null, price: null }),
       };
