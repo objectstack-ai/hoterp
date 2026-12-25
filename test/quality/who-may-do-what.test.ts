@@ -26,6 +26,9 @@ const WRITTEN: Record<string, { by: Person[]; fields: string[] }> = {
 /** Of these objects other fields are of other stages. */
 const ONLY: Record<string, string[]> = { erp_stock_balance: ['waiting', 'held', 'usable_here', 'batch_blocked'] };
 
+/** They answer NOT_BUILT_YET until a later card writes them: buttons.test.ts. Whoever writes one gives it a record of its own here. */
+const BUILT = Object.keys(PRESSED).filter((name) => !(config.actions!.find((action) => action.name === name)!.body as { source: string }).source.trimEnd().endsWith("throw { code: 'NOT_BUILT_YET' };"));
+
 describe('Who may do what with quality, field by field and button by button', () => {
   let room: HeldRoom;
   /** One that each person has sent, because nobody names a file of somebody else. */
@@ -139,7 +142,7 @@ describe('Who may do what with quality, field by field and button by button', ()
   });
 
   // Who is refused: buttons.test.ts. Here every button does its work for each who may press it, on goods of their own.
-  it.each(Object.keys(PRESSED))('%s works for everybody who may press it', async (name) => {
+  it.each(BUILT)('%s works for everybody who may press it', async (name) => {
     const { may, on, params } = PRESSED[name];
     await room.batch('GLUE', 'L1');
     if (name === 'erp_unblock_batch') expect(await room.press(on, 'erp_block_batch', room.idOf('L1'), 'qualityManager', { why: 'It does not dry' })).toMatchObject({ ok: true });
