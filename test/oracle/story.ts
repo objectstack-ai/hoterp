@@ -671,6 +671,7 @@ export function story(options: StoryOptions): AnyStep[] {
     const all = places.items.filter((item) => on('batches') || !item.batches);
     tellers.push(...tradeTellers({
       model, tell, between, chance, pick, slip, on, does: (kind) => switches[kind] !== false, newId, today: () => day, someDate, addDays, decimal,
+      ...(money && places.office ? { terms: places.office.terms.map(({ code }) => code) } : {}),
       inSteps, partOf, room, items: all, warehouses: places.warehouses, batches: places.batches,
       levels: places.levels.filter(({ item }) => all.some(({ code }) => code === item)),
       customers: places.market!.customers.filter(({ active }) => active !== false),
