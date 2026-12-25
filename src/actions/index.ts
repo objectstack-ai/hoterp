@@ -40,7 +40,7 @@ export { PrintJobSheet, PrintMaterialList } from './print-work-order.action.js';
 export { PostProductionReport, ReportOperation, ReverseProductionReport, StartOperation, StopWork } from './production-reports.action.js';
 export { CheckMaterials, ShortMaterials } from './short-materials.action.js';
 export {
-  CancelWorkOrder, ChangeWorkOrderDates, CopyWorkOrder, FinishWorkOrder, LoadBill, ReleaseWorkOrder, ReopenWorkOrder,
+  CancelWorkOrder, ChangeWorkOrderDates, CopyWorkOrder, FinishWorkOrder, FreeMaterialLines, FreeMaterials, LoadBill, ReleaseWorkOrder, ReopenWorkOrder, ReserveMaterials,
 } from './work-orders.action.js';
 export { AskForMaintenanceParts } from './ask-for-maintenance-parts.action.js';
 export { CancelMaintenance } from './cancel-maintenance.action.js';
