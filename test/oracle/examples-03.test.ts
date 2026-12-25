@@ -5,7 +5,7 @@ import {
   sold, T, using,
 } from './bench';
 import {
-  amountsOf, asSaved, beginMoney, billed, boughtPlain, buys, credit, edit, figuresOf, goodwill, open, owed, owes, paid, paper, pay, pressBill, pressCredit, soldAndDelivered,
+  amountsOf, asSaved, beginMoney, billed, boughtPlain, buys, credit, edit, figuresOf, goodwill, open, opening, owed, owes, paid, paper, pay, pressBill, pressCredit, soldAndDelivered,
   stands, startMoney, taxRate, weOwe, write,
 } from './money-bench';
 import { allowedOutcomes, type Deed } from './orders';
@@ -202,7 +202,7 @@ describe('bills to customers', () => {
 
   it('EX-03-16 opening balances', () => {
     ([['O1', 700, T(-40)], ['O2', 250, T(5)], ['O3', -100, undefined]] as const).forEach(([id, amount, due]) =>
-      expect(write({ id, side: 'sales', kind: 'opening', partner: 'NORTH', amount, due })).toEqual(OK));
+      expect(opening(id, amount, { due })).toEqual(OK));
     expect(owed()).toBe('850');
     expect(open('O1', 'O2', 'O3')).toEqual(['700', '250', '-100']);
   });
@@ -711,7 +711,7 @@ describe('limits and roles', () => {
       paid('M', 5, [], {}, as('accounts'));
       expect(model.money.reverseBill('B-1', 'R', { by: as('accounts') })).toEqual(refusedBy('role'));
       expect(model.money.reversePayment('M', 'R', { by: as('accounts') })).toEqual(refusedBy('role'));
-      expect(model.money.saveBill({ id: 'O', side: 'sales', kind: 'opening', partner: 'NORTH', amount: 1 }, as('accounts'))).toEqual(OK);
+      expect(model.money.saveBill({ id: 'O', side: 'sales', kind: 'opening', partner: 'NORTH', reference: '1', amount: 1 }, as('accounts'))).toEqual(OK);
       expect(model.money.postBill('O', as('accounts'))).toEqual(refusedBy('role'));
       expect(model.closeAccounts(T(-1), as('accounts'))).toEqual(refusedBy('role'));
       expect(model.money.setCredit('NORTH', { limit: 1 }, as('accounts'))).toEqual(refusedBy('role'));

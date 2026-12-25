@@ -1,0 +1,47 @@
+Changing a hundred lines of one draft order from 1 to 2 pieces in one Edit, and one Save. PostgreSQL 16, platform next. before = 0dd21cdc, after = 8206a8eb (with #319).
+== so before
+so rows 100, Save to answer 10.9 s: Sales Order "SO-001114" updated | in the database 100 lines, 100 with 2, sum 2000, total 2000 | POST /api/v1/data/erp_sales_order/orrEh2brbP_IrrRs/page operations 0 -> 200 in 120 ms; POST /api/v1/data/erp_sales_order/orrEh2brbP_IrrRs/page operations 0 -> 200 in 502 ms; PATCH /api/v1/data/sys_user_preference/8Y1Iglw_wNV8pxvB operations 0 -> 200 in 27 ms; POST /api/v1/data/erp_sales_order/query operations 0 -> 200 in 52 ms; POST /api/v1/batch operations 100 -> 200 in 8753 ms; POST /api/v1/data/erp_sales_order/orrEh2brbP_IrrRs/page operations 0 -> 200 in 268 ms
+so rows 100, Save to answer 10.9 s: Sales Order "SO-001115" updated | in the database 100 lines, 100 with 2, sum 2000, total 2000 | POST /api/v1/data/erp_sales_order/vQWNpDkuoZD-zNrX/page operations 0 -> 200 in 62 ms; POST /api/v1/data/erp_sales_order/vQWNpDkuoZD-zNrX/page operations 0 -> 200 in 541 ms; PATCH /api/v1/data/sys_user_preference/uYkxcceRsSUznAWC operations 0 -> 200 in 32 ms; PATCH /api/v1/data/sys_user_preference/8Y1Iglw_wNV8pxvB operations 0 -> 200 in 24 ms; POST /api/v1/data/erp_sales_order/query operations 0 -> 200 in 48 ms; POST /api/v1/batch operations 100 -> 200 in 8556 ms; POST /api/v1/data/erp_sales_order/vQWNpDkuoZD-zNrX/page operations 0 -> 200 in 342 ms
+so rows 100, Save to answer 11.0 s: Sales Order "SO-001116" updated | in the database 100 lines, 100 with 2, sum 2000, total 2000 | POST /api/v1/data/erp_sales_order/cj0FhIAPUGUX6wcP/page operations 0 -> 200 in 69 ms; POST /api/v1/data/erp_sales_order/cj0FhIAPUGUX6wcP/page operations 0 -> 200 in 599 ms; PATCH /api/v1/data/sys_user_preference/uYkxcceRsSUznAWC operations 0 -> 200 in 37 ms; PATCH /api/v1/data/sys_user_preference/8Y1Iglw_wNV8pxvB operations 0 -> 200 in 30 ms; POST /api/v1/data/erp_sales_order/query operations 0 -> 200 in 66 ms; POST /api/v1/batch operations 100 -> 200 in 8711 ms; POST /api/v1/data/erp_sales_order/cj0FhIAPUGUX6wcP/page operations 0 -> 200 in 388 ms
+== so after
+so rows 100, Save to answer 10.3 s: Sales Order "SO-001111" updated | in the database 100 lines, 100 with 2, sum 2000, total 2000 | POST /api/v1/data/erp_sales_order/v4Tw-Owy2BcGkjOr/page operations 0 -> 200 in 339 ms; POST /api/v1/data/erp_sales_order/v4Tw-Owy2BcGkjOr/page operations 0 -> 200 in 612 ms; POST /api/v1/data/sys_user_preference operations 0 -> 201 in 25 ms; POST /api/v1/data/sys_user_preference operations 0 -> 201 in 22 ms; POST /api/v1/data/erp_sales_order/query operations 0 -> 200 in 62 ms; POST /api/v1/batch operations 100 -> 200 in 7892 ms; POST /api/v1/data/erp_sales_order/v4Tw-Owy2BcGkjOr/page operations 0 -> 200 in 421 ms
+so rows 100, Save to answer 12.1 s: Sales Order "SO-001112" updated | in the database 100 lines, 100 with 2, sum 2000, total 2000 | POST /api/v1/data/erp_sales_order/rSVJYy-U1qj6t2f3/page operations 0 -> 200 in 77 ms; POST /api/v1/data/erp_sales_order/rSVJYy-U1qj6t2f3/page operations 0 -> 200 in 482 ms; PATCH /api/v1/data/sys_user_preference/umcCy2b9BqpgWIxT operations 0 -> 200 in 37 ms; PATCH /api/v1/data/sys_user_preference/JO44XfdB47gspZ-9 operations 0 -> 200 in 38 ms; POST /api/v1/data/erp_sales_order/query operations 0 -> 200 in 55 ms; POST /api/v1/batch operations 100 -> 200 in 8776 ms; POST /api/v1/data/erp_sales_order/rSVJYy-U1qj6t2f3/page operations 0 -> 200 in 802 ms
+so rows 100, Save to answer 11.1 s: Sales Order "SO-001113" updated | in the database 100 lines, 100 with 2, sum 2000, total 2000 | POST /api/v1/data/erp_sales_order/oMbOT_xEA3eZKhx6/page operations 0 -> 200 in 73 ms; POST /api/v1/data/erp_sales_order/oMbOT_xEA3eZKhx6/page operations 0 -> 200 in 645 ms; PATCH /api/v1/data/sys_user_preference/umcCy2b9BqpgWIxT operations 0 -> 200 in 31 ms; PATCH /api/v1/data/sys_user_preference/JO44XfdB47gspZ-9 operations 0 -> 200 in 37 ms; POST /api/v1/data/erp_sales_order/query operations 0 -> 200 in 60 ms; POST /api/v1/batch operations 100 -> 200 in 8658 ms; POST /api/v1/data/erp_sales_order/oMbOT_xEA3eZKhx6/page operations 0 -> 200 in 376 ms
+== po before
+po rows 100, Save to answer 14.1 s: Purchase Order "PO-000086" updated | in the database 100 lines, 100 with 2, sum 2000, total 2000 | POST /api/v1/data/erp_purchase_order/rzm7Ry_REc12kgY8/page operations 0 -> 200 in 77 ms; POST /api/v1/data/erp_purchase_order/rzm7Ry_REc12kgY8/page operations 0 -> 200 in 622 ms; PATCH /api/v1/data/sys_user_preference/WBDGgiPLwQuPk9oC operations 0 -> 200 in 35 ms; POST /api/v1/data/sys_user_preference operations 0 -> 201 in 28 ms; POST /api/v1/data/erp_purchase_order/query operations 0 -> 200 in 62 ms; POST /api/v1/batch operations 100 -> 200 in 9683 ms; POST /api/v1/data/erp_purchase_order/rzm7Ry_REc12kgY8/page operations 0 -> 200 in 347 ms
+po rows 100, Save to answer 14.7 s: Purchase Order "PO-000087" updated | in the database 100 lines, 100 with 2, sum 2000, total 2000 | POST /api/v1/data/erp_purchase_order/JLXhSZCKkB7CD7qc/page operations 0 -> 200 in 69 ms; POST /api/v1/data/erp_purchase_order/JLXhSZCKkB7CD7qc/page operations 0 -> 200 in 574 ms; PATCH /api/v1/data/sys_user_preference/WBDGgiPLwQuPk9oC operations 0 -> 200 in 32 ms; PATCH /api/v1/data/sys_user_preference/LfbpP_BCf07OoL1o operations 0 -> 200 in 35 ms; POST /api/v1/data/erp_purchase_order/query operations 0 -> 200 in 69 ms; POST /api/v1/batch operations 100 -> 200 in 10945 ms; POST /api/v1/data/erp_purchase_order/JLXhSZCKkB7CD7qc/page operations 0 -> 200 in 347 ms
+ERR locator.waitFor: Target page, context or browser has been closed
+Call log:
+[2m  - waiting for locator('[data-sonner-toast]').first() to be visible[22m
+
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+page.screenshot: Target page, context or browser has been closed
+    at shot (/home/user/acc/ui.cjs:8:23)
+    at /home/user/acc/ui.cjs:11:257 {
+  log: []
+}
+
+Node.js v22.24.0
+== po after
+po rows 100, Save to answer 11.1 s: Purchase Order "PO-000083" updated | in the database 100 lines, 100 with 2, sum 2000, total 2000 | POST /api/v1/data/erp_purchase_order/AAt67OblSGga2_kR/page operations 0 -> 200 in 72 ms; POST /api/v1/data/erp_purchase_order/AAt67OblSGga2_kR/page operations 0 -> 200 in 584 ms; PATCH /api/v1/data/sys_user_preference/ACLanFXGtEVO5wkc operations 0 -> 200 in 30 ms; POST /api/v1/data/sys_user_preference operations 0 -> 201 in 29 ms; POST /api/v1/data/erp_purchase_order/query operations 0 -> 200 in 58 ms; POST /api/v1/batch operations 100 -> 200 in 8293 ms; POST /api/v1/data/erp_purchase_order/AAt67OblSGga2_kR/page operations 0 -> 200 in 316 ms
+po rows 100, Save to answer 11.4 s: Purchase Order "PO-000084" updated | in the database 100 lines, 100 with 2, sum 2000, total 2000 | POST /api/v1/data/erp_purchase_order/OGOkX-2Z_Q7cco5U/page operations 0 -> 200 in 59 ms; POST /api/v1/data/erp_purchase_order/OGOkX-2Z_Q7cco5U/page operations 0 -> 200 in 478 ms; PATCH /api/v1/data/sys_user_preference/ACLanFXGtEVO5wkc operations 0 -> 200 in 31 ms; PATCH /api/v1/data/sys_user_preference/2KI7JhtFSj4-216q operations 0 -> 200 in 29 ms; POST /api/v1/data/erp_purchase_order/query operations 0 -> 200 in 47 ms; POST /api/v1/batch operations 100 -> 200 in 8178 ms; POST /api/v1/data/erp_purchase_order/OGOkX-2Z_Q7cco5U/page operations 0 -> 200 in 296 ms
+po rows 100, Save to answer 11.2 s: Purchase Order "PO-000085" updated | in the database 100 lines, 100 with 2, sum 2000, total 2000 | POST /api/v1/data/erp_purchase_order/cGa-U5alUnmGMCPi/page operations 0 -> 200 in 81 ms; POST /api/v1/data/erp_purchase_order/cGa-U5alUnmGMCPi/page operations 0 -> 200 in 457 ms; PATCH /api/v1/data/sys_user_preference/ACLanFXGtEVO5wkc operations 0 -> 200 in 31 ms; PATCH /api/v1/data/sys_user_preference/2KI7JhtFSj4-216q operations 0 -> 200 in 30 ms; POST /api/v1/data/erp_purchase_order/query operations 0 -> 200 in 64 ms; POST /api/v1/batch operations 100 -> 200 in 7943 ms; POST /api/v1/data/erp_purchase_order/cGa-U5alUnmGMCPi/page operations 0 -> 200 in 299 ms
+END
+
+The same change in one request, without the screen, before and after in turns
+0 so before 200 10676 ms, lines with the new quantity 100 
+0 so after 200 8152 ms, lines with the new quantity 100 
+0 po before 200 8513 ms, lines with the new quantity 100 
+0 po after 200 8266 ms, lines with the new quantity 100 
+1 so after 200 7932 ms, lines with the new quantity 100 
+1 so before 200 8991 ms, lines with the new quantity 100 
+1 po after 200 7792 ms, lines with the new quantity 100 
+1 po before 200 10161 ms, lines with the new quantity 100 
+2 so before 200 9117 ms, lines with the new quantity 100 
+2 so after 200 7193 ms, lines with the new quantity 100 
+2 po before 200 8446 ms, lines with the new quantity 100 
+2 po after 200 7225 ms, lines with the new quantity 100 
+3 so after 200 7358 ms, lines with the new quantity 100 

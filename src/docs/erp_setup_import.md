@@ -31,9 +31,9 @@ already exists*.
 
 **Import in this order**, because each names what came before: item groups, items, other units, warehouses, batches, opening stock.
 Customers can come at any time, suppliers too unless your items name them. Sales prices and what suppliers ask come after items, units,
-customers and suppliers: see [Importing Prices](./erp_orders_prices.md#importing-prices). Orders
+customers and suppliers: see [Importing Prices](./erp_sales_prices.md#importing-prices) and [Importing What Suppliers Ask](./erp_purchasing_prices.md#importing-what-suppliers-ask). Orders
 that are still open are entered and confirmed just before the opening stock is posted, which is then shared out among them: see
-[Bringing Over Open Orders](./erp_orders_import.md).
+[Bringing Over Open Orders](./erp_setup_orders.md).
 
 ## Decimal Commas
 

@@ -59,6 +59,11 @@ export const write = (bill: Bill, by?: PermissionSet[]) => {
   expect(model.money.saveBill(bill)).toEqual(OK);
   return model.money.postBill(bill.id, by);
 };
+/** What was owed before the change-over. It is posted, and gives the answer to that. */
+export const opening = (id: string, amount: number | string, rest: Partial<Bill> = {}) => {
+  const { side = 'sales' } = rest;
+  return write({ id, side, kind: 'opening', ...(side === 'sales' ? { partner: 'NORTH', reference: `old ${id}` } : { partner: 'MILL', number: `old ${id}` }), ...rest, amount });
+};
 /** What a line without goods costs, posted as a bill. */
 export const owes = (id: string, amount: number | string, rest: Partial<Bill> = {}) => {
   const { side = 'sales' } = rest;

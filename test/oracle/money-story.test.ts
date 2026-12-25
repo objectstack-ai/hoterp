@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { Bill } from './bills';
 import { booksOf, broken } from './holds';
 import { createModel, type Answer, type Model } from './model';
 import { brokenMoney, moneyBooksOf, writtenIntoClosed, type MoneyBooks } from './money-holds';
@@ -81,6 +82,8 @@ describe('random stories with bills and payments', () => {
     const accepted = new Set<string>();
     const postings = { all: 0, accepted: 0 };
     for (const seed of SEEDS) {
+      const saved = new Map<string, Bill>();
+      const steps: AnyStep[] = [];
       const { model } = retell({ seed, today: seed % 2 === 0 ? EARLY : TODAY }, (now, step, answer) => {
         const isPosting = step.do === 'post money bill' || step.do === 'post payment';
         if (isPosting) postings.all++;
@@ -103,6 +106,24 @@ describe('random stories with bills and payments', () => {
           for (const { order, writeOff } of lines) if (order || writeOff) accepted.add(order ? 'a deposit' : 'paid and written off');
         }
         if (step.do === 'bill' && answer.passedOver) accepted.add('an order passed over');
+        if (step.do === 'bill' && new Set((answer.made ?? []).map((id) => now.money.showBill(id)).map(({ partner, currency }) => partner + currency)).size < (answer.made ?? []).length) accepted.add('two terms, two bills');
+        if (step.do === 'post money bill' && now.money.showBill(step.bill).kind === 'opening' && Number(now.money.showBill(step.bill).total) > 0) {
+          accepted.add(saved.get(step.bill)!.due === undefined ? 'opening without a due date' : 'opening with a due date');
+        }
+        if (step.do === 'save money bill') saved.set(step.bill.id, step.bill);
+        if (step.do === 'write off' && step.items.length === 1 && now.money.item(step.items[0].item).open !== '0') accepted.add('a part written off');
+        if (step.do === 'reverse payment') {
+          const { lines } = now.money.payment(step.payment);
+          if (lines.some(({ order }) => order) && lines.some(({ item }) => item)) accepted.add('a payment for a deposit and a bill comes back');
+        }
+        if (step.do === 'reverse' && now.movement(step.movement).lines.some(({ line }) => now.money.billed({ movement: step.movement, line }) !== '0')) accepted.add('billed, and taken back');
+        if (step.do === 'save exchange rate') accepted.add('a rate overwritten');
+        if (step.do === 'reverse money bill') {
+          const { currency, date, rate } = now.money.showBill(step.bill);
+          const { buys } = now.money.exchangeRates().filter((one) => one.currency === currency && one.from <= date).at(-1) ?? { buys: rate };
+          if (steps.at(-1)?.do === 'save exchange rate' && buys === rate) accepted.add('reversed when the old rate was entered again');
+        }
+        steps.push(step);
       });
       exportTheRest(model);
       if (model.money.matches().some(({ items }) => items.some((item) => item.includes('/')))) accepted.add('a deposit used');
@@ -119,7 +140,9 @@ describe('random stories with bills and payments', () => {
       ...MONEY_STEPS, 'sales bill', 'sales credit', 'sales opening', 'sales settled outside', 'purchase bill', 'purchase credit', 'purchase opening', 'purchase settled outside',
       'USD', 'JPY', 'KWD', 'a total of zero', 'a difference accepted', 'one bill for several orders', 'for goods sent back', 'a plain line', 'sales credit price only',
       'sales credit with quantity', 'purchase credit price only', 'purchase credit with quantity', 'received', 'paid back', 'paid', 'received back', 'a deposit', 'a deposit used',
-      'paid and written off', 'an order passed over', 'a reversal exported', 'an Undo exported',
+      'paid and written off', 'an order passed over', 'a reversal exported', 'an Undo exported', 'two terms, two bills',
+      'opening without a due date', 'opening with a due date', 'a part written off', 'a payment for a deposit and a bill comes back', 'a rate overwritten', 'billed, and taken back',
+      'reversed when the old rate was entered again',
     ];
     expect(all.filter((name) => !accepted.has(name))).toEqual([]);
     expect(postings.accepted / postings.all).toBeGreaterThan(2 / 3);
@@ -187,7 +210,7 @@ describe('random stories with bills and payments', () => {
         const named = [
           ...[...bills, ...payments].flatMap(({ reverses }) => reverses ?? []),
           ...lines.flatMap(({ credits }) => (credits === null || credits === 'settled outside' ? [] : credits.bill)),
-          ...matches.flatMap((match) => match.items.filter((item) => !match.opening.includes(item)).map(documentOf)),
+          ...matches.flatMap((match) => match.items.filter((item) => !match.opening.some((one) => one.item === item)).map(documentOf)),
           ...payments.flatMap(({ settled }) => settled.map(({ item }) => documentOf(item)).filter((document) => !isOpening(document))),
         ];
         expect(named.filter((document) => !there.has(document)), `seed ${seed}`).toEqual([]);
