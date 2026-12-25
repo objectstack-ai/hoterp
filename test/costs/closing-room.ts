@@ -1,0 +1,56 @@
+import { expect } from 'vitest';
+import type { MonthInFigures } from '../../src/logic/accounts/month-in-figures';
+import { day, type Role } from '../fixtures/stock-company';
+import type { User } from '../kit/app';
+import { accountsOffice, MONEY_RECORDS } from '../money/accounts-office';
+import { billing as billingCustomers } from '../money/bills/acts';
+import { billing } from './as-billed';
+import { paying } from './as-paid';
+import { openCosting } from './costing-room';
+
+/** The room of costs, with bills to customers and what the closing of the accounts asks and answers. */
+export const openClosing = async () => {
+  const costing = await openCosting();
+  await costing.currency('USD');
+  const office = { ...costing, ...accountsOffice(costing) };
+  const room = { ...office, ...billingCustomers(office), ...billing(costing), ...paying(costing), delivered: costing.delivered };
+  const act = (action: string, params: Record<string, unknown> = {}, by: Role | User = 'accountsManager') => room.call(by, 'POST', `/actions/erp_accounts_closing/${action}`, { params });
+  const accounts = {
+    ...room,
+    async start() {
+      for (const object of [...MONEY_RECORDS, 'erp_bill_category', 'erp_money_account']) await room.remove(object);
+      await room.start();
+      room.know('Freight', (await room.create('accountsManager', 'erp_bill_category', { name: 'Freight' })).id);
+      room.know('Bank', (await room.create('accountsManager', 'erp_money_account', { name: 'Bank', kind: 'bank', currency: 'USD' })).id);
+    },
+    /** The job runs, some minutes after everything was posted. */
+    async valued() {
+      await room.earlier(5);
+      expect(await room.run()).toBeUndefined();
+    },
+    closeAccounts: (closed_through: string, by?: Role | User) => act('erp_close_accounts', { closed_through }, by),
+    /** Stock and then the accounts, after the job has run. Fails the test when one is refused. */
+    async closedThrough(closed_through: string) {
+      await accounts.valued();
+      await room.closeThrough(closed_through);
+      expect(await accounts.closeAccounts(closed_through)).toMatchObject({ ok: true, data: { closed: closed_through } });
+    },
+    /** Those of the closings, the oldest first. */
+    async months(): Promise<MonthInFigures[]> {
+      return (await room.rows('erp_accounts_closing')).filter(({ reopens }) => !reopens).sort((a, b) => Number(new Date(a.created_at)) - Number(new Date(b.created_at))).map(({ figures }) => figures);
+    },
+    async running(): Promise<MonthInFigures> {
+      const answer = await act('erp_running_month', {}, 'accounts');
+      expect(answer).toMatchObject({ ok: true });
+      return answer.data.figures;
+    },
+    act,
+    bought: async (quantity: number, price: number, on: number) => {
+      const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity, price }] });
+      const receipt = await room.received({ with: 'MILL', date: day(on), lines: [{ for: order.lines[0], quantity }] });
+      return { ...order, line: order.lines[0], receipt };
+    },
+  };
+  return accounts;
+};
+export type Closingroom = Awaited<ReturnType<typeof openClosing>>;
