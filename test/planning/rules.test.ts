@@ -15,6 +15,11 @@ describe('Rule 252: planning places', () => {
     expect([plan.suggested(), plan.late(), plan.cover()]).toEqual([[], [], {}]);
   });
 
+  it('a warehouse planned with one that is not planned by itself is not planned', async () => {
+    const plan = await pins().warehouse('WEST', 'with_main').warehouse('EAST', 'with_another', { planned_with: 'WEST' }).sales('S1', 'PIN', 5, { warehouse: 'EAST' }).plan();
+    expect([plan.suggested(), plan.cover()]).toEqual([[], {}]);
+  });
+
   it('a line without a warehouse is not planned', async () => {
     const plan = await pins().sales('S1', 'PIN', 5, { warehouse: null }).purchase('P1', 'PIN', 5, { warehouse: null }).plan();
     expect([plan.suggested(), plan.messages(), plan.cover()]).toEqual([[], [], {}]);
@@ -29,12 +34,25 @@ describe('Rule 254: needs', () => {
   });
 
   it('on one day a need for a minimum further up comes after what somebody ordered', async () => {
-    // The minimum of BOX is needed on T+7: one day for itself and, below it, five for PIN and one for LID. So LID and its PIN are needed for it from T+6 and T+5.
-    const company = pins().add('LID', 'making', 1).bill('LID', [['PIN', 1]]).add('BOX', 'making', 1, { minimum: 5 }).bill('BOX', [['LID', 1]]);
-    const plan = await company.stock('PIN', 5).sales('S1', 'PIN', 5, { promised_on: T(5) }).plan();
-    expect(plan.suggested()).toEqual(['make 5 BOX for T+7 on T+6', 'make 5 LID for T+6 on T+5', 'order 5 PIN for T+5 on T']);
-    expect(plan.plan.suggestions.map((one) => one.minimum_only)).toEqual([true, true, true]);
-    expect(plan.late()).toEqual([]);
+    // W1 is there for the minimum of BOX. Without that its material would come before the one of a suggestion, and CASE would wait for new PIN.
+    const company = pins().add('BOX', 'making', 1, { minimum: 5 }).bill('BOX', [['PIN', 2]]).add('CASE', 'making', 1).bill('CASE', [['PIN', 1]]);
+    company.stock('PIN', 10).work('W1', 'BOX', 5, { start_on: T(3), due_on: T(4) }).sales('S1', 'CASE', 10, { promised_on: T(4) });
+    const plan = await company.plan();
+    expect(plan.suggested()).toEqual(['make 10 CASE for T+4 on T+3', 'order 10 PIN for T+3 on T']);
+    expect(plan.ready()).toEqual(['CASE ready T+4', 'PIN ready T+5']);
+    expect(plan.plan.suggestions.map((one) => one.minimum_only)).toEqual([false, true]);
+  });
+
+  it('the minimum of an inactive warehouse is no need, although its stock counts', async () => {
+    const company = pins().warehouse('SHOP', 'with_main', { active: false }).minimum('PIN', 9, 'SHOP').stock('PIN', 5).stock('PIN', 7, 'SHOP');
+    expect((await company.sales('S1', 'PIN', 20, { promised_on: T(10) }).plan()).suggested()).toEqual(['order 8 PIN for T+10 on T+5']);
+  });
+
+  it('a work order for the minimum does not pass that on to its own product', async () => {
+    // Needed for the minimum only, the 4 would ask for no other day.
+    const company = pins({ minimum: 10 }).work('W1', 'PIN', 10, { start_on: T(2), due_on: T(3) }, [['PIN', 4]]).purchase('P1', 'PIN', 4, { expected_on: T(2) });
+    expect((await company.plan()).messages()).toEqual([]);
+    expect((await company.without('P1').purchase('P2', 'PIN', 4, { expected_on: T(3) }).plan()).messages()).toEqual(['P2/1 needed_earlier T+2']);
   });
 });
 
@@ -45,6 +63,13 @@ describe('Rule 255: drafts for a request', () => {
   it('takes the draft off its request line when that is in the plan', async () => {
     const plan = await company().request('R1', 'PIN', 10, { needed_by: T(10) }).purchase('P1', 'PIN', 10, draft).plan();
     expect(plan.suggested()).toEqual(['order 10 PIN for T+10 on T+5']);
+  });
+
+  it('takes the drafts for one request line by number', async () => {
+    // The request counts for 10. The 8 of P1 are part of it, and of the 8 of P2 the first 2.
+    const plan = await pins().request('R1', 'PIN', 10, { needed_by: T(10) }).purchase('P2', 'PIN', 8, draft).purchase('P1', 'PIN', 8, draft).plan();
+    expect(plan.cover()).toEqual({ PIN: 16 });
+    expect(plan.plan.messages.map(({ id, kind, quantity }) => [id, kind, quantity / 1e5])).toEqual([['R1/1', 'not_needed', 10], ['P2/1', 'not_needed', 6]]);
   });
 
   it.each([null, 'YARD'])('counts the draft in full when the plan leaves out its request line, in warehouse %s', async (warehouse) => {
@@ -61,6 +86,13 @@ describe('Rule 258: what a suggestion is for', () => {
     const [{ needs, more_needs }] = plan.plan.suggestions;
     expect(needs.map(({ kind, id, quantity, day }) => [kind, id, quantity / 1e5, day])).toEqual([1, 2, 3, 4, 5].map((n) => ['sales_order_line', `S${n}/1`, n, T(9 + n)]));
     expect(more_needs).toBe(2);
+  });
+});
+
+describe('Rule 258: how much of a need a suggestion covers', () => {
+  it('leaves out what comes from stock', async () => {
+    const plan = await pins().stock('PIN', 4).needs([10, 10], [3, 10]).plan();
+    expect(plan.plan.suggestions.map(({ quantity, needs }) => [quantity, ...needs.map((need) => need.quantity)].map((one) => one / 1e5))).toEqual([[9, 6, 3]]);
   });
 });
 

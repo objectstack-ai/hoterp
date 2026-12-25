@@ -27,7 +27,7 @@ export interface PlanInput {
   warehouses: PlanWarehouse[];
   /** Every item that is planned by need, the inactive ones too. Rows about any other item are passed over. */
   items: PlanItem[];
-  /** The active bills of these items, with all their lines. */
+  /** The active bills of these items, one at most for each, with all their lines. */
   bills: PlanBill[];
   bill_lines: PlanBillLine[];
   /** The reorder levels of these items. */
@@ -44,6 +44,7 @@ export interface PlanInput {
   /**
    * Rule 264, for planning items once more: suggestions are worked out for these items alone, and `standing` says which suggestions to make of others are still open and
    * so still need material. The other items, their bills and lines are given all the same as far as days through all levels reach down.
+   * A work order for another item is not looked at then, so `minimum_only` can differ from the whole plan where one is there for a minimum.
    */
   only?: string[];
   standing?: { item: string; place: string; quantity: number; start_on: Day; minimum_only: boolean }[];

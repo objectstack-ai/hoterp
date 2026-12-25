@@ -62,11 +62,29 @@ export function inputOf(books: PlanBooks): PlanInput {
   };
 }
 
+/** Everything that is reached from these items. */
+function reachedFrom(items: string[], below: Map<string, string[]>): Set<string> {
+  const reached = new Set(items);
+  for (const item of reached) for (const next of below.get(item) ?? []) reached.add(next);
+  return reached;
+}
+
+/**
+ * Whether work orders may need each other in a ring, over the bills of what is suggested for them too. One that takes its own product alone makes none, and nothing is
+ * suggested for an item whose bills go in a circle.
+ */
+export function ordersInARing({ workOrders, bills }: PlanBooks): boolean {
+  const ofBills = new Map(bills.map(({ item, lines }) => [item, lines.map((line) => line.item)]));
+  const below = new Map([...ofBills].filter(([item, materials]) => !reachedFrom(materials, ofBills).has(item)));
+  for (const { product, materials } of workOrders) below.set(product, [...(below.get(product) ?? []), ...materials.map(({ item }) => item)]);
+  return workOrders.some(({ product, materials }) => reachedFrom(materials.map(({ item }) => item).filter((item) => item !== product), below).has(product));
+}
+
 const sorted = <Row>(rows: Row[]) => rows.map((row) => JSON.stringify(row)).sort();
 
 type Said = Record<'suggestions' | 'messages' | 'late' | 'cover' | 'could_not' | 'stuck' | 'misses', string[]>;
 interface Row {
-  suggestion: { item: string; place: string; kind: string; quantity: number; needed_on: string; on: string; ready_on: string | null; late_by: number; minimum_only: boolean; opened: boolean; waits_for: string[]; needs: number };
+  suggestion: { item: string; place: string; kind: string; quantity: number; needed_on: string; on: string; ready_on: string | null; late_by: number; minimum_only: boolean; opened: boolean; waits_for: string[]; needs: string[]; more: number };
   message: { kind: string; id: string; item: string; place: string; quantity: number; day: string; would: string | number | null };
   late: { line: string; item: string; quantity: number; day: string; possible_on: string | null; waits_for: string[] };
 }
@@ -77,7 +95,7 @@ interface Row {
  * *could not be planned* names every ring; the second calculation names there only a work order that takes its product from itself, so `stuck` is compared apart.
  */
 const inRings = {
-  suggestion: ({ late_by: _, minimum_only: __, opened: ___, waits_for, ...rest }: Row['suggestion']) => ({ ...rest, waits: waits_for.length > 0 }),
+  suggestion: ({ late_by: _, minimum_only: __, opened: ___, waits_for, needs, more, ...rest }: Row['suggestion']) => ({ ...rest, needs: needs.length + more, waits: waits_for.length > 0 }),
   late: ({ waits_for, ...rest }: Row['late']) => ({ ...rest, waits: waits_for.length > 0 }),
   message: ({ kind }: Row['message']) => ['less needed', 'not needed'].includes(kind),
 };
@@ -95,7 +113,7 @@ export function said(plan: Plan, rings = false): Said {
       rings,
       plan.suggestions.map((one) => ({
         item: one.item, place: one.place, kind: one.kind, quantity: one.quantity, needed_on: one.needed_on, on: one.start_on, ready_on: one.ready_on, late_by: one.late_by ?? 0,
-        minimum_only: one.minimum_only, opened: one.opened_by_minimum, waits_for: one.waits_for, needs: one.needs.length + one.more_needs,
+        minimum_only: one.minimum_only, opened: one.opened_by_minimum, waits_for: one.waits_for, needs: one.needs.map(({ kind, id }) => id ?? kind), more: one.more_needs,
       })),
       plan.messages.map(({ kind, id, item, place, quantity, day, wanted_on, wanted_quantity, rests_on }) => (
         { kind: kind.replaceAll('_', ' '), id, item, place, quantity, day: rests_on.day ?? day, would: wanted_on ?? wanted_quantity }
@@ -117,7 +135,7 @@ export function saidByTheOther(plan: OraclePlan, rings = false): Said {
       rings,
       plan.suggestions.map((one) => ({
         item: one.item, place: one.place, kind: one.kind, quantity: whole(one.quantity), needed_on: one.neededOn, on: one.on, ready_on: one.readyOn, late_by: one.lateBy ?? 0,
-        minimum_only: one.minimumOnly, opened: one.openedByMinimum, waits_for: one.waitsFor, needs: one.for.length,
+        minimum_only: one.minimumOnly, opened: one.openedByMinimum, waits_for: one.waitsFor, needs: one.for.slice(0, 5), more: Math.max(0, one.for.length - 5),
       })),
       plan.messages.map(({ kind, document, line, item, place, quantity, day, would }) => (
         { kind, id: line === null ? document : lineId({ document, line }), item, place, quantity: whole(quantity), day, would: would === null || would.includes('-') ? would : whole(would) }
