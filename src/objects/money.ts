@@ -76,13 +76,19 @@ export const billFields = (side: Side) => {
       options: KINDS,
       inlineHelpText: 'Opening is what was owed on the day of the change-over. Settled Outside is what was billed in the old system, or given away. Only the accounts manager posts these two.',
     },
-    [party]: { ...lookup(Party, `erp_${party}`), required: true, descriptionField: 'code', lookupFilters: ACTIVE },
+    [party]: {
+      ...lookup(Party, `erp_${party}`), required: true, descriptionField: 'code', lookupFilters: ACTIVE,
+      // Rule 94: the form shows the currency before it is saved, also over another one. That of the company is not known to it, so it stays empty then, and is filled in as the bill is saved.
+      // ⚠ PLATFORM-GAP, card #360: the form does the same when lines were entered already. On a saved bill the hook keeps the currency; on a new one nobody can tell.
+      lookupAutofill: [{ target: 'currency', source: 'currency', overwrite: true }],
+    },
     bill_date: { type: 'date' as const, label: 'Bill Date', required: true, defaultValue: cel`today()`, inlineHelpText: NOT_LATER },
     payment_terms: {
       ...lookup('Payment Terms', 'erp_payment_terms'), relatedList: false as const, inlineHelpText: `Leave empty for those of the ${party}.`,
     },
     due_date: { type: 'date' as const, label: 'Due Date', inlineHelpText: 'Worked out from the bill date and the payment terms. It can be changed.' },
-    currency: currencyOf(`Leave empty for the ${party}'s currency. It cannot change once the bill has lines.`),
+    // A new form would open with the currency of the company, and when it is opened from the page of a customer, theirs would not take its place. So the default says that there is none.
+    currency: { ...currencyOf(`Filled in when you choose the ${party}. Left empty, it is that of the ${party}, or else the company's. It cannot change once the bill has lines.`), defaultValue: cel`null` },
     rate_date: rateDate,
     use_deposits: {
       type: 'boolean' as const, label: 'Use Deposits', defaultValue: true, visibleWhen: isKind('bill'), inlineHelpText: 'Posting takes what was paid in advance for the orders on this bill.',

@@ -38,7 +38,7 @@ export const billFields = (side: Side) => ({
   bill_date: { label: '账单日期', help: '可以早于今天，不能晚于今天。' },
   payment_terms: { label: '付款条件', help: `留空时使用${PARTY[side]}的付款条件。` },
   due_date: { label: '到期日', help: '按账单日期和付款条件算出，可以修改。' },
-  currency: { label: '币种', help: `留空时使用${PARTY[side]}的币种。账单有明细行后不能再修改。` },
+  currency: { label: '币种', help: `选择${PARTY[side]}时自动填入。留空时使用${PARTY[side]}的币种；${PARTY[side]}没有设置时，使用公司的币种。账单有明细行后不能再修改。` },
   rate_date: { label: '汇率日期' },
   use_deposits: { label: '使用定金', help: '过账时，自动用掉为这张账单上的订单预先支付的款项。' },
   note: { label: '备注' },

@@ -4,6 +4,7 @@ import { callerMay, rowsOf, type Ctx, type Row } from '../context.js';
 import { decimalsOf } from '../currencies.js';
 import { dayText } from '../days.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
+import { needCompanyCurrency } from '../exchange-rates.js';
 import { orderLines, takeDocument, type TakenOrder } from '../goods/orders.js';
 import { fromWhole, inDecimals, whole } from '../quantities.js';
 import { byId, inChunks, rowsById } from '../records.js';
@@ -23,11 +24,11 @@ import { lastConfirmed } from './to-bill.js';
 export const POSTED = {
   sales: {
     object: 'erp_sales_bill', field: 'sales_bill', party: 'customer', item: 'erp_receivable', order: SALES_ORDER.object, order_field: SALES_ORDER.field, reason: 'sale',
-    kept: ['billing_address', 'reference'] as string[],
+    kept: ['billing_address', 'reference'] as string[], number: 'reference', number_missing: 'reference_missing',
   },
   purchase: {
     object: 'erp_purchase_bill', field: 'purchase_bill', party: 'supplier', item: 'erp_payable', order: PURCHASE_ORDER.object, order_field: PURCHASE_ORDER.field, reason: 'purchase',
-    kept: [] as string[],
+    kept: [] as string[], number: 'supplier_bill_number', number_missing: 'number_missing',
   },
 } as const satisfies Record<Side, unknown>;
 export type Of = (typeof POSTED)[Side];
@@ -189,11 +190,31 @@ const partsOfOrders = (lines: Row[], amounts: (number | null)[], ofLines: number
 /** The open items of the bills that a credit names, which are held. What was settled outside has none. */
 const itemsOfBills = async (ctx: Ctx, { object, item }: Of, ids: Iterable<string>) =>
   (await rowsNaming(ctx, item, 'source_record', ids, ['source_object'])).filter(({ source_object }) => source_object === object).map(({ id }) => id);
+const asNumber = (text: unknown) => String(text ?? '').trim().toUpperCase();
+/**
+ * The number that an opening item had before, and that of a supplier's bill or credit: it is there, and on no other document in force of this customer or supplier (rules 60 and 69). A bill and a credit
+ * may have the same, two opening items may not. They are held, so nobody posts another one meanwhile.
+ */
+const numberWrong = async (ctx: Ctx, side: Side, bill: Row): Promise<Finding[]> => {
+  const { object, party: whose, number: field, number_missing } = POSTED[side];
+  const number = asNumber(bill[field]);
+  if (!number) return [{ reason: number_missing, params: {} }];
+  const party = bill[whose];
+  const isCredit = ({ kind, opening_amount }: Row) => kind === 'credit' || (kind === 'opening' && Number(opening_amount) < 0);
+  const inForce = (await rowsOf(ctx, object).find({
+    where: { [whose]: party, status: 'posted', id: { $ne: bill.id }, ...(side === 'sales' ? { kind: 'opening' } : { [field]: number, kind: { $ne: 'settled_outside' } }) },
+    fields: ['id', 'bill_number', 'kind', 'opening_amount', field], limit: 5000,
+  })) as Row[];
+  const other = inForce.find((one) => asNumber(one[field]) === number && (isCredit(one) === isCredit(bill) || (one.kind === 'opening' && bill.kind === 'opening')));
+  if (!other) return [];
+  return [{ reason: 'number_taken', params: { party: (await rowsById(ctx, `erp_${whose}`, [party], ['name'])).get(party)?.name ?? '', number, other: other.bill_number } }];
+};
 
 /** Posts a draft in a transaction of its own. The caller may post, and whether they may post this kind is checked here. */
 export const postBill = (ctx: Ctx, side: Side, id: string, credit: CreditSteps): Promise<Answer> => inOwnTransaction(ctx, async () => {
   const of = POSTED[side];
   const [Bill, BillLine] = [rowsOf(ctx, of.object), rowsOf(ctx, `${of.object}_line`)];
+  await needCompanyCurrency(ctx);
   // 1. The document's own status.
   if (!(await takeDocument(ctx, of.object, id, 'draft', 'posted'))) {
     const now = await Bill.findOne({ where: { id } });
@@ -216,7 +237,8 @@ export const postBill = (ctx: Ctx, side: Side, id: string, credit: CreditSteps):
   let credited = new Map<string, number>();
   if (kind === 'opening') {
     refuseDecimals(bill.opening_amount, currency);
-    refuse([...(lines.length ? [{ reason: 'opening_lines' }] : []), ...(taxes.totals.total ? [] : [{ reason: 'opening_amount' }])]);
+    await takeBehind(ctx, { [of.party]: bill[of.party] });
+    refuse([...(lines.length ? [{ reason: 'opening_lines' }] : []), ...(taxes.totals.total ? [] : [{ reason: 'opening_amount' }]), ...(await numberWrong(ctx, side, bill))]);
     // Rule 60: what is owed without a day is due at once.
     if (taxes.totals.total > 0) bill.due_date ??= date;
   } else if (kind === 'credit') {
