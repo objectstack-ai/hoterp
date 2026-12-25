@@ -13,8 +13,8 @@ const ONE = 10n ** BigInt(PLACES);
 const MADE = ['CHAIR', 'DESK', 'FRAME', 'TOP'];
 const BOUGHT = ['BOARD', 'GLUE', 'LEG', 'SCREW'];
 
-/** What a company may have in its books. `circles`: a frame may be made from a desk. `rework`: some work orders make an item out of itself. */
-export function randomBooks({ seed, today, circles = false, rework = false }: { seed: number; today: Day; circles?: boolean; rework?: boolean }): PlanBooks {
+/** What a company may have in its books. `circles`: a frame may be made from a desk. `rework`: some work orders make an item out of itself. `places`: more of them do, between places that are planned by themselves. */
+export function randomBooks({ seed, today, circles = false, rework = false, places = false }: { seed: number; today: Day; circles?: boolean; rework?: boolean; places?: boolean }): PlanBooks {
   const { between, chance, pick } = dice(seed);
   const day = (from = -5, to = 40) => addDays(today, between(from, to));
   const maybeDay = () => (chance(0.75) ? day() : null);
@@ -82,13 +82,32 @@ export function randomBooks({ seed, today, circles = false, rework = false }: { 
       purchases.push({ order: `P${number}`, number, line: 1, item, warehouse: warehouse(), quantity: String(chance(0.5) ? pieces : between(1, pieces)), confirmed: chance(0.6), expected: maybeDay(), date: day(-10, 10), entered: day(-20, 0) });
     }
   }
+  if (places) {
+    // Two to five work orders that make one item out of itself, mostly from one place into another, beside what is on order there.
+    const item = pick([...MADE, 'LEG']);
+    const pieces = between(2, 30);
+    const place = () => pick(['MAIN', 'SHOP', 'YARD', 'BACK']);
+    for (let more = between(2, 5); more > 0; more -= 1) {
+      const number = workOrders.length + 1;
+      const parts = [{ line: 1, item, warehouse: place(), quantity: chance(0.1) ? '0' : String(pieces), reserved: 0 }];
+      if (chance(0.15)) parts.push({ line: 2, item, warehouse: place(), quantity: String(between(1, 10)), reserved: 0 });
+      for (const part of parts) if (chance(0.2)) part.reserved = Number(part.quantity);
+      workOrders.push({
+        order: `W${number}`, number, product: item, to: place(), quantity: chance(0.1) ? '0' : String(pieces), live: chance(0.8), start: maybeDay(), due: maybeDay(), entered: day(-20, 0), materials: parts,
+      });
+    }
+    for (let more = between(0, 3); more > 0; more -= 1) {
+      const number = purchases.length + 1;
+      purchases.push({ order: `P${number}`, number, line: 1, item, warehouse: place(), quantity: String(chance(0.5) ? pieces : between(1, pieces)), confirmed: chance(0.6), expected: maybeDay(), date: day(-10, 10), entered: day(-20, 0) });
+    }
+  }
   const planned = (): HowPlanned => pick<HowPlanned>(['with the main one', 'with the main one', 'by itself', 'not at all']);
-  const shop = planned();
+  const shop = places ? 'by itself' : planned();
   return {
     today, main: chance(0.97) ? 'MAIN' : null, tooEarly: chance(0.9) ? 7 : null, lessNeeded: 5, items, bills, sales, workOrders, requests, purchases,
     warehouses: [
       { code: 'MAIN', active: true, planned: 'with the main one' }, { code: 'SHOP', active: true, planned: shop },
-      { code: 'YARD', active: chance(0.7), planned: planned() }, { code: 'BACK', active: true, planned: shop === 'by itself' && chance(0.5) ? { with: 'SHOP' } : planned() },
+      { code: 'YARD', active: places || chance(0.7), planned: places ? 'by itself' : planned() }, { code: 'BACK', active: true, planned: shop === 'by itself' && chance(0.5) ? { with: 'SHOP' } : planned() },
     ],
     levels: [...MADE, ...BOUGHT].flatMap((item) => ['MAIN', 'SHOP'].filter(() => chance(0.15)).map((where) => ({ item, warehouse: where, minimum: quantity(item, 30) }))),
     stock: [...MADE, ...BOUGHT].flatMap((item) => ['MAIN', 'SHOP', 'YARD', 'BACK'].filter(() => chance(0.3)).map((where) => ({ item, warehouse: where, quantity: quantity(item, 80) }))),

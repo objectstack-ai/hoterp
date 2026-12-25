@@ -25,6 +25,8 @@ export const orderLine = ({ moved, open, replace, movedHelp }: { moved: string; 
   warehouse: { label: '仓库', help: '留空时使用订单的仓库。服务没有仓库。' },
   confirmed: { label: '已确认' },
   unit_changed: { label: '单位已改' },
+  search_text: { label: '搜索文字' },
+  reopened: { label: '已重新打开' },
   price: { label: '价格', help: '本行一个单位的不含税价格，按订单币种。' },
   discount: { label: '折扣' },
   delivered_at_price: { label: `按此价格${moved}`, help: `新的价格或折扣也适用于${moved}但还没有开票的数量。` },

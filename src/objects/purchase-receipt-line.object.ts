@@ -29,7 +29,7 @@ export const PurchaseReceiptLine = ObjectSchema.create({
       // `autofill: false`: only the unit comes from the order line, as the field declares it. The grid would copy the quantity too, and what has
       // come or gone out is typed.
     },
-    ...movedLine('erp_purchase_order_line', 'erp_purchase_receipt_line'),
+    ...movedLine('erp_purchase_order_line', 'erp_purchase_receipt_line', { field: 'supplier', from: 'purchase_receipt.supplier' }),
     hold: holdOfLine,
     // Stage 5B, rule 276 of docs/stages/05/design.md: for a line of outside work, whose quantity is the good pieces. Posting makes the report from them.
     scrapped_quantity: { ...madeQuantity('Scrapped', 'For outside work: pieces that the supplier lost or spoiled.'), min: 0, defaultValue: 0 },

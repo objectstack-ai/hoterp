@@ -3,6 +3,7 @@ import { defineAction } from '@objectstack/spec/ui';
 import { ADDRESS_LINES } from '../posting/addresses.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../posting/drafts.js';
 import { ORDER_BUTTON_REFUSALS, orderButtonBody, type OrderSide } from '../posting/order-buttons.js';
+import { SEARCH_TEXT } from '../posting/order-line-pickers.js';
 import { PRICING } from '../posting/pricing.js';
 import { ORDER_LINE_QUANTITY } from '../posting/quantities.js';
 import { refusals } from '../posting/refusals.js';
@@ -33,7 +34,7 @@ const confirm = (side: OrderSide, capability: string, press: string) => {
       'LINE_WAREHOUSE_INACTIVE', 'LINE_WAREHOUSE_MISSING', 'SERVICE_HAS_WAREHOUSE', 'FOR_ANOTHER_ITEM', 'BEFORE_ORDER_DATE', 'LESS_THAN_DELIVERED',
       ...(sales ? (['PRICE_MISSING'] as const) : (['ORDER_LINE_GONE', 'ANOTHER_ITEM_REQUESTED', 'REQUEST_NOT_OPEN'] as const)),
     ),
-    body: orderButtonBody(side, `${ORDER_LINE_QUANTITY}${PRICING}${sales ? '' : SUPPLIER_CODES + ADDRESS_LINES + REFUSE_REQUEST}
+    body: orderButtonBody(side, `${ORDER_LINE_QUANTITY}${PRICING}${SEARCH_TEXT}${sales ? '' : SUPPLIER_CODES + ADDRESS_LINES + REFUSE_REQUEST}
 const CAPABILITY = '${capability}';
 const dayOnly = (date) => String(date).slice(0, 10);
 
@@ -108,6 +109,7 @@ ${sales ? '' : `    await refuseOutsideLine({ order, line, item, open: whole(ope
     next.reserved_quantity = Math.min(line.reserved_quantity, open_quantity);` : `
     next.supplier_code = codes.get(line.item) ?? null;`
     }
+    Object.assign(next, { search_text: searchTextOf(document, item), reopened: false });
     confirmed.push({ line, next });
   }${
     sales ? `

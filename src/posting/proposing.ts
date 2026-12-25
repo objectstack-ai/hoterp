@@ -96,7 +96,7 @@ export const LEFT_OUT = {
   },
 };
 
-export const proposing = (side: keyof typeof SIDES) => `${SIDES[side].fromStock ? SET_ASIDE : ''}${side === 'receive' ? COMES_AS_PIECES : ''}
+export const proposing = (side: keyof typeof SIDES) => `${SET_ASIDE}${side === 'receive' ? COMES_AS_PIECES : ''}
 const SIDE = ${JSON.stringify(SIDES[side])};
 const MOST_LINES = 500; // of one document: rules 10 and 33
 /** By UTF-16 code unit, never by the collation of the database. */
