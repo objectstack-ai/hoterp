@@ -37,8 +37,8 @@ describe('The files of the manual page The First Machines', () => {
     for (const [at, object] of OBJECTS.entries()) expect([object, await load(object, files[at])]).toEqual([object, { created: rowsOf(files[at]), updated: 0, refused: [] }]);
     expect(await room.check()).toEqual([]);
 
-    const on = files[2].replace(/,no$/gm, ',yes').replace('2027-01-15', '2020-01-15').replace('2027-03-31', T(200));
-    expect(await load('erp_maintenance_plan', on)).toEqual({ created: 0, updated: 2, refused: [] });
+    const on = files[2].replace(/,no$/gm, ',yes').replace('2027-01-15', '2020-01-15').replace('2027-03-31', T(200)).replace('2027-06-30', T(300));
+    expect(await load('erp_maintenance_plan', on)).toEqual({ created: 0, updated: rowsOf(files[2]), refused: [] });
     const [job, ...more] = await room.check();
     expect(more).toEqual([]);
     expect(await room.one('erp_maintenance_job', job)).toMatchObject({ subject: 'Change the Blade', status: 'open' });
