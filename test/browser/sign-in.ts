@@ -13,3 +13,14 @@ export const openAs = async (page: Page, app: RunningApp, user: User, path: stri
   await expect(page.getByRole('textbox', { name: 'Password' })).toBeHidden();
   await page.goto(`${app.origin}/_console/apps/app.objectstack.hoterp/${path}`);
 };
+
+/** The same in a browser whose language is not English: the names of the fields are in that language. */
+export const openInItsLanguage = async (page: Page, app: RunningApp, { email, password }: User, path: string) => {
+  await page.goto(`${app.origin}/_console/`);
+  await page.locator('input[type=email]').fill(email);
+  await page.locator('input[type=password]').fill(password);
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/apps\//, { timeout: 30_000 });
+  await expect(page.locator('input[type=password]')).toBeHidden();
+  await page.goto(`${app.origin}/_console/apps/app.objectstack.hoterp/${path}`);
+};

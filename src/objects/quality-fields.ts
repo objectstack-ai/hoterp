@@ -27,6 +27,11 @@ export const source = {
   source_line_number: { type: 'number' as const, label: 'Line of the Source', scale: 0, readonly: true },
   source_document_number: { type: 'text' as const, label: 'Came With', readonly: true, maxLength: 100, inlineHelpText: 'The receipt, the return or the production report the goods came with.' },
 };
+/** On the page of such a document: its inspections and its holds. No lookup leads there, so the platform shows neither list unless it is named. */
+export const QUALITY_LISTS = [
+  { list: 'erp_inspection', columns: ['inspection_number', 'source_line_number', 'item', 'quantity', 'status', 'rejected_quantity', 'where_they_stand'] },
+  { list: 'erp_hold', columns: ['hold_number', 'source_line_number', 'item', 'left_quantity', 'status', 'reason', 'where_they_stand'] },
+];
 /** An operation of a work order whose pieces are meant. Part 6Q-2 writes these. */
 export const madeAt = {
   work_order: { type: 'lookup' as const, label: 'Work Order', reference: 'erp_work_order', readonly: true, deleteBehavior: 'restrict' as const },

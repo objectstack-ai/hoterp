@@ -1,6 +1,7 @@
 import { P, cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { POSTED_CLOSED_STATES, forBodies, postedAt, postedStatus } from './order-lines.js';
+import { QUALITY_LISTS } from './quality-fields.js';
 
 /** Goods that go to a customer for one or more of their orders, or come back from them. Posted and reversed like a stock movement. */
 export const Delivery = ObjectSchema.create({
@@ -19,7 +20,7 @@ export const Delivery = ObjectSchema.create({
   highlightFields: ['delivery_number', 'customer', 'status', 'delivery_date', 'warehouse', 'kind', 'reverses'],
   searchableFields: ['delivery_number', 'note'],
   enable: { files: true, clone: false },
-  relatedLists: [{ list: 'erp_delivery_line', label: 'Lines', columns: ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'order_line'] }, { list: 'erp_delivery', label: 'Reversed By' }, '*'],
+  relatedLists: [{ list: 'erp_delivery_line', label: 'Lines', columns: ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'order_line'] }, ...QUALITY_LISTS, { list: 'erp_delivery', label: 'Reversed By' }, '*'],
   fieldGroups: [
     { key: 'delivery', label: 'Delivery', fields: ['delivery_number', 'status', 'kind', 'customer', 'delivery_date', 'warehouse', 'reverses', 'posted_at'] },
     {

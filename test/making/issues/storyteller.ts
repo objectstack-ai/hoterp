@@ -6,7 +6,7 @@ import { countingActs } from '../../counts/acts';
 import { day, type Role } from '../../fixtures/stock-company';
 import type { Answer } from '../../kit/app';
 import { stockroom, type Stockroom } from '../../movements/stockroom';
-import { ACTS, expectSameStock, refusedWith, type Acts, type Stage, type Trade } from '../../movements/storyteller';
+import { ACTS, expectSameStock, refusedWith, type Acts, type Meanwhile, type Stage, type Trade } from '../../movements/storyteller';
 import { MAKING_KINDS, type MakingKind, type MakingStep } from '../../oracle/making-story';
 import { createModel, type Model, type Report } from '../../oracle/model';
 import { play, settle, story, world, type Kind, type Step } from '../../oracle/story';
@@ -341,10 +341,11 @@ export const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, 
  */
 export const tellMakingStories = (
   title: string,
-  { seeds, length, kinds = {}, making, trade, acts = {}, makeMissing, blocking = false }: {
+  { seeds, length, kinds = {}, making, trade, acts = {}, makeMissing, blocking = false, meanwhile }: {
     seeds: number[]; length: number; kinds?: Partial<Record<Kind, boolean>>; making: MakingKind[]; trade?: Trade; acts?: Acts; makeMissing?: MakesMissing;
     /** Batches are blocked and unblocked between the steps (test/quality/blocking.ts). */
     blocking?: boolean;
+    meanwhile?: Meanwhile;
   },
 ) => describe(title, () => {
   const today = day();
@@ -477,6 +478,7 @@ export const tellMakingStories = (
         }
         if (did.ok) posted[step.do] = (posted[step.do] ?? 0) + 1;
       }
+      if (meanwhile && i % meanwhile.everySteps === meanwhile.everySteps - 1) await meanwhile.look(stage, model, places);
       vi.setSystemTime(Date.now() + 1000);
     }
     await expectSameStock(store as Stage['room'], model, shop.documents);
