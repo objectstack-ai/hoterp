@@ -61,7 +61,7 @@ Every quantity that an action of this half asks for is above zero and has no mor
 | `erp_supplier_item` | *received without inspection* yes/no: this supplier is trusted with this item |
 | `erp_bill_of_materials_operation`, `erp_work_order_operation` | plan (optional); on the work order's also *to inspect* and *held* |
 | `erp_batch` | blocked since, why, by whom |
-| `erp_stock_balance` | waiting, held, and *usable here* (on hand − waiting − held, worked out by the database) |
+| `erp_stock_balance` | waiting, held, and *usable here* (on hand − waiting − held, stored with every write of the row, for lists to show, filter and sort by) |
 | `erp_stock_movement_line`, `erp_purchase_receipt_line`, `erp_material_issue_line` | the hold whose goods the line takes (rule 214) |
 
 ### Documents
@@ -145,15 +145,16 @@ a hold can be written at any time, also after it is decided.
      Where a **calibrated device** is needed, the row names one of the machines of the equipment half, and saving the value is refused
      unless it is active, has an active maintenance plan that asks for a certificate, and no such plan has a *next due on* before today or a
      *next due at* below the machine's run (rule 156). It does not matter whether the hourly check has made the job. A job that is cancelled
-     when it is due moves the date (rule 157), and with it the permission to measure: the manual says so. That is looked at when a value or
+     when it is due moves the date, and with 6E-2 the run (rule 157), and with it the permission to measure: the manual says so. That is looked at when a value or
      a device is saved, and not again later. The run counts from the moment part 6E-2 of the equipment half is there.
 207. **Finish** asks how much is rejected (nothing, unless somebody types it), the reason and what is wrong. What is not rejected is
      *accepted*. What is rejected is not above the quantity and has no more decimals than the item. For what is rejected it also asks for
-     pictures (optional). The hold gets the pictures of the rows that are not OK, in the order of the rows, and then these, so nobody takes a
-     picture twice; pictures of other rows stay on their row. Finish is refused while a row has no
-     result (unless everything is rejected), while a row that is not OK has no note, when something is rejected without a reason, and **when
-     a row is not OK and nothing is rejected**: whoever wants to use such goods all the same rejects them, and the quality manager decides
-     *use as is*. Rejecting is allowed also when every row is OK. Then:
+     pictures (optional). The hold gets a copy of the picture taken on each row that is not OK, in the order of the rows, and then those
+     given to Finish, so nobody takes a picture twice. Every row keeps its own picture; those of rows that are OK or do not apply are on
+     their row only, and the picture of *how to do it* is not copied. Finish is refused while a row has no result (unless everything is
+     rejected), while a row that is not OK has no note, when something is rejected without a reason, when a reason, *what is wrong* or a
+     picture is given and nothing is rejected, and **when a row is not OK and nothing is rejected**: whoever wants to use such goods all
+     the same rejects them, and the quality manager decides *use as is*. Rejecting is allowed also when every row is OK. Then:
      - goods in stock: the whole quantity no longer waits; what was rejected is held, on a new hold; what was accepted is usable. If it came
        by a receipt for a purchase order line that names a sales order line or, with part 4B, a material of a work order (rule 128), the
        accepted quantity is reserved for that line or material now, as rule 45 has it and on its conditions of this moment;
@@ -312,13 +313,13 @@ Clerk*, *Stock Manager* and stage 4's *Fetches Materials*) and *Decide on held g
   movements reverses it.
 - The inspector sees what a clerk sees, no price and no cost. For *received without inspection* the clerk, the inspector and the quality
   manager read the supplier's items, without the price.
-- *Fetches Materials* reads inspections and holds, with their checks and decisions, as *Shop Floor* does: whoever puts goods aside can open what
+- *Fetches Materials* reads inspections and holds, with their checks and decisions, as *Shop Floor* does, but no plans: whoever puts goods aside can open what
   they put aside, and whoever is refused goods can open what the refusal names.
 - An inspector may inspect what they made themselves. A company that does not want that gives the two positions to different people.
 - Whoever keeps master data (stage 1) edits items as before and reads their plans; the quality manager sets the plans without editing the
   rest of an item. A set can be given single fields of an item. Whoever holds it together with a set of the customer's own that names no
   fields keeps only those, so such a set has to name the fields it gives; the manual says so.
-- *Waiting*, *held*, *left*, what was accepted and rejected, results of measured rows, the block of a batch (since, why, by whom), the hold
+- *Waiting*, *held*, *left*, what was accepted and rejected, *not OK in the end*, results of measured rows, the block of a batch (since, why, by whom), the hold
   on a line, states and numbers are written by the actions and hooks only, never by a person, an administrator included. *HotERP
   Administrator* holds the two new sets too.
 - Every action checks the role, the organization and each record and file a parameter names, as in stage 1.
@@ -367,11 +368,11 @@ as is, one desk reworked and passed, two pieces scrapped and made again, and one
 | Rules 24, 41 to 43 and 47 to 49 | *usable*, and what waits, see rule 218 |
 | Rules 36, 45, 112 | *Deliver* and *Issue* put no more on a draft than is usable (rule 218); nothing of a blocked batch is reserved; goods that wait are reserved when they are accepted (rule 207) |
 | Movement lines, receipt lines, issue lines for work orders | the hold a line takes goods from |
-| Suppliers' items | *received without inspection* |
+| Suppliers' items | *received without inspection*, which only the quality manager sets. The stock clerk, who could not read them in stage 2, the inspector and the quality manager read them, without the price |
 | Rules 101, 102, 106 | an operation with a plan is a reported one, and Activate and Release set that mark as they do for the last one, and refuse an operation whose plan is no longer active (rule 201). Load Bill and the first save copy the plan with the operation. Another plan does not count as a change of the operation (rule 115) |
 | Rules 107, 108 | on a reopened order the plan can be changed: it counts for the reports posted after that. Finish waits for inspections and holds (rule 211) |
 | Rule 115, *ready*, *made*, *open* | *passed on* instead of *good*, see rule 210 |
-| Rules 117, 118, 120, 126 | the last operation's pieces come into stock when they pass; the report still makes or dates the batch, see rule 211. It writes the date of a batch that exists before its balance rows, not after them: beside Block Batch the other order ended in a deadlock |
+| Rules 117, 118, 120, 126 | the last operation's pieces come into stock when they pass; the report still makes or dates the batch, see rule 211. Where the batch exists, the report writes its date before the balance rows, not after them: beside Block Batch the other order ended in a deadlock in 1 of 20 rounds |
 | Rule 128 | both buttons subtract what waits (rule 218); accepted goods are reserved for their material (rule 207) |
 | Stage 2's order of pages after sign-in | those of the quality manager and the inspector come after Equipment |
 | Rule 42 and its test | *free* can also fall below zero by *Hold Goods*, *Inspect Goods* and *Block Batch*, as by a count |
@@ -420,7 +421,7 @@ Details are in [`trials.md`](trials.md).
 | Finish of an inspected operation against 5 reports of the next | never more processed than passed on, 20 of 20 | both take the work order |
 | A receipt of 500 lines, all inspected | 6.3 to 6.6 s; 3.6 to 4.3 s without | one inspection a line, its checks only at Start |
 | Start with 200 rows; Finish | 0.6 s; 0.1 to 0.2 s | limit of 200 rows |
-| Balance rows from before the upgrade | *waiting* and *held* are 0, not empty; *usable here* is empty until something is posted on the row, and a filter on it leaves the row out | nothing in the posting reads *usable here*; the release note names the command that fills it, `os migrate stored-expressions --object erp_stock_balance --apply` |
+| Balance rows from before the upgrade | *waiting* and *held* are 0, not empty; *usable here* is empty until something is posted on the row, and a filter on it leaves the row out | no rule and no action reads the stored number: where a rule says *usable here*, it is worked out from on hand, waiting and held of the row, so everything works before the command is run. Only lists use the stored one; the release note names the command that fills it, `os migrate stored-expressions --object erp_stock_balance --apply` |
 | Percentage rejected by supplier and item | one query | declared |
 | A notice sent by a flow when a hold is made | one | as in rule 25 |
 
@@ -456,6 +457,8 @@ changes above.
 |---|---|
 | Many rows written in one call, each with its own values ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)) | nothing new: *waiting* goes with the balance's own write |
 | An app may write its own append-only ledger from an action ([#44280](https://github.com/objectstack-ai/objectstack/issues/44280)) | as in stage 1 |
+| A picture in the grid of lines: once it is sent, the grid puts every line back as it was when the picture was chosen, and a save while it is being sent loses it ([#45351](https://github.com/objectstack-ai/objectstack/issues/45351), [#45230](https://github.com/objectstack-ai/objectstack/issues/45230)) | the table of rows has no picture; it is taken on the page of a row |
+| A size for the pictures that `record:details` prints: they come out 9 mm wide | card 6 waits for it, or says how the complaint prints them large |
 
 **Tried in the skeleton PR,** with the answers in [`trials.md`](trials.md): the rows of an inspection with pictures on a phone; the *HELD*
 label; a receipt of 500 inspected lines for orders, with stage 2's lock rows, and its reversal; *usable here* in a filter and a sort, with its unit; a
@@ -485,8 +488,8 @@ for the files of stage 4 that it changes.
 
 On the acceptance machine with stage 1's volume and 100,000 inspections: a receipt of 20 inspected lines posts within 1 second and one of 500
 within 18; Start and Finish within 1; the lists open within 2. Every other target stays as it is. These are targets, not measurements. For 20
-lines it is stage 2's own target for Post: the skeleton PR measured the same time with inspections and without them, so what is missing there is
-missing in stage 2.
+lines it is stage 2's own target for Post: for lines bought for sales orders the skeleton PR measured 0.9 to 1.3 s with inspections and 1.0
+to 1.2 s without, so what is missing there is missing in stage 2.
 
 ## Choices this design makes
 
