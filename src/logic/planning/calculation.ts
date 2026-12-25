@@ -93,6 +93,9 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
   /** Rule 262: they are written in one transaction. */
   const MOST_SUGGESTIONS = 50_000;
   const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  /** Rule 257: the turn of the needs of an item in a place. */
+  const inTurn = (a: Need, b: Need) =>
+    a.day - b.day || Number(a.minimum) - Number(b.minimum) || NEED_ORDER[a.kind] - NEED_ORDER[b.kind] || byText(a.number, b.number) || a.line - b.line || byText(a.id ?? '', b.id ?? '');
   const sum = <T>(list: T[], of: (one: T) => number) => list.reduce((total, one) => total + of(one), 0);
   const upTo = (count: number, step: number) => count + ((step - (count % step)) % step);
 
@@ -379,7 +382,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       const { item, needs, supplies, suggestions } = spot;
       // Rule 257, with what is needed for a minimum further up among those of the minimum. A sort keeps the order of equals: suggestions of one item come in
       // the order in which they were made.
-      needs.sort((a, b) => a.day - b.day || Number(a.minimum) - Number(b.minimum) || NEED_ORDER[a.kind] - NEED_ORDER[b.kind] || byText(a.number, b.number) || a.line - b.line || byText(a.id ?? '', b.id ?? ''));
+      needs.sort(inTurn);
       supplies.sort(
         (a, b) =>
           a.day - b.day || Number(a.draft) - Number(b.draft) || SUPPLY_ORDER[a.about] - SUPPLY_ORDER[b.about] || byText(a.number, b.number) || a.line - b.line || byText(a.id, b.id),
@@ -519,8 +522,9 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
           wanted_quantity: wanted.quantity ?? null,
           rests_on: { day: stated === null ? null : dayOf(stated), wanted_on: wanted.stated == null ? null : dayOf(wanted.stated) },
         });
+      // Not simply the first that it was given to: that is the one it was ordered for.
       let first: Need | undefined;
-      for (const { need } of covers) if (!need.minimum && (!first || need.day < first.day)) first = need;
+      for (const { need } of covers) if (!need.minimum && (!first || inTurn(need, first) < 0)) first = need;
       const tooEarly = settings.too_early_days !== null && !covers.some(({ need }) => need.minimum);
       if (first && first.day < day) add('needed_earlier', { on: own(first), stated: first.stated });
       else if (first && tooEarly && first.day > day + settings.too_early_days!) add('too_early', { on: own(first), stated: first.stated });

@@ -47,7 +47,7 @@ export const erp_suggestion: ObjectTranslationData = {
     erp_calculate_plan: { ...CALCULATE, refusals: refusalsOf(CalculatePlan) },
     erp_order_suggestions: {
       label: '订购',
-      description: '把这些建议生成采购订单草稿，每个供应商和计划地点一张。不会自动确认。',
+      description: '把这些建议生成采购订单草稿，每个供应商、每个单独计划的仓库各一张。不会自动确认。',
       submitText: '订购',
       params: { supplier: { label: '供应商', helpText: '留空时，每种物料向它的首选供应商订购。' } },
       resultDialog: {

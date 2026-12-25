@@ -34,7 +34,7 @@ export const OrderSuggestions = defineAction({
   icon: 'shopping-cart',
   visible: P`record.kind == 'order' && record.status == 'open'`,
   requiredPermissions: ['erp_keep_purchase_orders'],
-  description: 'Makes draft purchase orders of these suggestions, one for each supplier and planning place. Nothing is confirmed by itself.',
+  description: 'Makes draft purchase orders of these suggestions, one for each supplier and each warehouse that is planned by itself. Nothing is confirmed by itself.',
   submitText: 'Order',
   params: [
     { name: 'supplier', label: 'Supplier', type: 'lookup', reference: 'erp_supplier', helpText: 'Leave empty to order each item from its preferred supplier.' },
