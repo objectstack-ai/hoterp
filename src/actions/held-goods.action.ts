@@ -11,6 +11,7 @@ import { INSPECTING } from '../quality/inspecting.js';
 import { QUALITY_LOCKS } from '../quality/locks.js';
 import { USABLE_AGAIN } from '../quality/usable-again.js';
 import { DECIDE_ON_PIECES } from '../quality/workshop/decisions.js';
+import { GOODS, POSTED_RETURNS } from './post-goods.action.js';
 
 const heldAs = (field: 'reason' | 'what_is_wrong' | 'pictures') => ({ field, objectOverride: 'erp_hold' });
 
@@ -175,9 +176,14 @@ return ctx.api.transaction(async () => {
 /**
  * The draft holds nothing, and Post checks it again. What drafts for the hold have on them already is not offered once more, and two who press at once wait for each other at the hold.
  * The decision is written when the draft is posted (rule 214).
+ *
+ * The receipt line may have less left than the hold, as after the reversal of a *Scrap*. Then only that can go back, and the refusal says what else can be done.
  */
 const RETURN = `${DECIDE}
 if (seen.operation) throw { code: 'DECISION_NOT_FOR_PIECES', params: { hold: seen.hold_number } };
+const DOC = ${JSON.stringify(GOODS.receipt)};
+const Line = ctx.api.object(DOC.object + '_line');
+${POSTED_RETURNS}
 const received = seen.source_object === 'erp_purchase_receipt' && (await ctx.api.object('erp_purchase_receipt_line').findOne({ where: { id: seen.source_line } }));
 const wanted = input.replacement === true;
 if (wanted && !received) throw { code: 'REPLACEMENT_NOT_POSSIBLE', params: { hold: seen.hold_number } };
@@ -204,7 +210,14 @@ return ctx.api.transaction(async () => {
   const { hold, left } = await takeGoods();
   const drafted = await onDrafts(hold);
   const sum = [...drafted.values()].reduce((all, one) => all + one, 0);
-  const offered = Math.max(0, left - sum);
+  const returns = received ? await postedReturnsOf([received.id]) : [];
+  const returned = returns.reduce((all, { base_quantity }) => all + whole(base_quantity), 0);
+  const lineLeft = received ? Math.max(0, whole(received.base_quantity) - returned) : left;
+  const offered = Math.max(0, Math.min(left, lineLeft) - sum);
+  if (lineLeft < left && (!offered || asked > offered)) throw { code: 'RECEIPT_LINE_HAS_LESS', ...(!lineLeft ? {} : { reason: sum ? 'drafts' : 'less' }), params: {
+    hold: hold.hold_number, item: item.code, left: inWords(lineLeft), returned: inWords(returned), receipt_line: String(received.line_number), original: seen.source_document_number,
+    returns: numbersOf(returns), drafted: inWords(sum), drafts: [...drafted.keys()].join(', '),
+  } };
   if (sum && (!offered || asked > offered)) throw { code: 'HOLD_HAS_LESS', reason: 'drafts', params: {
     hold: hold.hold_number, left: inWords(left), item: item.code, drafted: inWords(sum), drafts: [...drafted.keys()].join(', '),
   } };
@@ -319,7 +332,7 @@ export const HeldGoodsReturnToSupplier = defineAction({
   successMessage: '{{ result.document_number }} is a draft.',
   outcomeMessages: { without_replacement: '{{ result.document_number }} is a draft without a replacement, because {{ result.order }} is closed.' },
   onSuccess: { navigate: '/apps/app.objectstack.hoterp/${result.object}/record/${result.id}' },
-  refusals: refusals(...DECIDE_REFUSALS, 'SUPPLIER_MISSING', 'REPLACEMENT_NOT_POSSIBLE', 'DECISION_NOT_FOR_PIECES'),
+  refusals: refusals(...DECIDE_REFUSALS, 'SUPPLIER_MISSING', 'REPLACEMENT_NOT_POSSIBLE', 'RECEIPT_LINE_HAS_LESS', 'DECISION_NOT_FOR_PIECES'),
   body: postingBody(QUALITY_LOCKS + ASKED + HELD + RETURN),
   ...decision,
   visible: P`record.status == 'open' && record.kind == 'goods'`,

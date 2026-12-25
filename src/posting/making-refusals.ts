@@ -112,6 +112,7 @@ export const MAKING_REFUSALS = {
       finish: { message: '{{document}} has never been released, so there is nothing to finish. Cancel it, or delete it.' },
       reserve: { message: '{{document}} is a draft. Release it: then it takes what is free.' },
       free: { message: '{{document}} has never been released, so nothing is reserved for it.' },
+      missing: { message: '{{document}} has never been released, so nothing is needed for it yet. Release it first.' },
     },
   },
   WORK_ORDER_IS_FINISHED: { message: '{{document}} is finished. Reopen it first.', status: 409, params: ['document'] },
@@ -359,6 +360,24 @@ export const MAKING_REFUSALS = {
   // 119: Start and Stop
   NOT_STARTED: { message: 'Nobody has started at {{operation}}.', status: 409, params: ['operation'], reasons: { you: { message: 'You have not started at {{operation}}.' } } },
   STARTED_BY_ANOTHER: { message: '{{person}} started this. Only {{person}} or Production stops it.', status: 403, params: ['person'] },
+
+  // 128: Make and Make What Is Missing
+  NOTHING_TO_MAKE: {
+    message: 'No work order was made.',
+    status: 409,
+    params: ['items', 'drafts', 'document'],
+    reasons: {
+      // On reorder levels, all that was found: refuseAll('NOTHING_TO_MAKE', found, {}, null). items: 'DESK @ MAIN, TOP @ SHOP'
+      planned: { message: 'Planned by need, so the plan says what to make: {{items}}. See Suggestions to Make.' }, // on an order too, with their codes alone
+      not_low: { message: 'Not low, so there is nothing to make: {{items}}.' },
+      drafts: { message: 'These drafts already ask for {{items}}: {{drafts}}.' },
+      no_bill: { message: 'No bill of materials is active for {{items}}. Activate one, or order these items.' },
+      // On an order. items: 'BOARD 12, GLUE 0.5'
+      nothing_missing: { message: 'Nothing is missing for {{document}}: stock and what is on its way cover it.' },
+      covered: { message: 'These drafts already cover what is missing for {{document}}: {{drafts}}. Release, submit or confirm them.' },
+      bought: { message: 'No bill of materials is active for what is missing for {{document}}: {{items}}. Press Request What Is Missing to have it bought.' },
+    },
+  },
 
   // What changes in rules 4 and 50 of stages 1 and 2
   ITEM_IS_MADE: {

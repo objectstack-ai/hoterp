@@ -1,6 +1,8 @@
 import type { QUALITY_REFUSALS as ENGLISH } from '../../posting/quality-refusals.js';
 import { MORE } from './order-refusals.js';
 
+const INSTEAD = '如果当时退的是别的货物，请冲销那张退货单，再按实际录入。否则请选择“让步接收”并写明原因，或“报废”。';
+
 /** The refusals of `src/posting/quality-refusals.ts` in Simplified Chinese. `refusals.ts` beside it puts them together with those of the other stages. */
 export const QUALITY_REFUSALS = {
   INSPECTION_PLAN_FULL: {
@@ -83,6 +85,25 @@ export const QUALITY_REFUSALS = {
   HOLD_HAS_LESS: {
     message: '{{hold}} 只剩 {{left}} {{item}}。',
     reasons: { drafts: { message: '{{hold}} 还剩 {{left}} {{item}}，其中 {{drafted}} 已在这些草稿中：{{drafts}}。' } },
+  },
+  RECEIPT_LINE_HAS_LESS: {
+    message: `{{hold}} 的货物不能退回：{{original}} 第 {{receipt_line}} 行已没有剩余，因为其中 {{returned}} {{item}} 已经用 {{returns}} 退回。${INSTEAD}`,
+    reasons: {
+      less: { message: `{{hold}} 只能退回 {{left}} {{item}}：{{original}} 第 {{receipt_line}} 行只剩这么多，因为其中 {{returned}} 已经用 {{returns}} 退回。${INSTEAD}` },
+      drafts: { message: `{{hold}} 只能退回 {{left}} {{item}}，其中 {{drafted}} 已在这些草稿中：{{drafts}}。{{original}} 第 {{receipt_line}} 行只剩这么多，因为其中 {{returned}} 已经用 {{returns}} 退回。${INSTEAD}` },
+      post: { message: `第 {{line}} 行：{{original}} 第 {{receipt_line}} 行已没有剩余可退，因为其中 {{returned}} {{item}} 已经用 {{returns}} 退回。${INSTEAD}` },
+      post_less: { message: `第 {{line}} 行：{{original}} 第 {{receipt_line}} 行只能再退 {{left}} {{item}}，因为其中 {{returned}} 已经用 {{returns}} 退回。${INSTEAD}` },
+    },
+  },
+  GOES_BACK_FROM_HOLD: {
+    message: '本次没有过账。',
+    reasons: {
+      waiting: { message: '第 {{line}} 行：{{item}} 的数量 {{quantity}} 太多。{{original}} 还有 {{left}} 没有退回，但其中 {{waiting}} 待检（{{inspections}}，请联系 {{ask}}）。不合格的货物从扣留单退回。' },
+      held: { message: '第 {{line}} 行：{{item}} 的数量 {{quantity}} 太多。{{original}} 还有 {{left}} 没有退回，但其中 {{held}} 已扣留（{{holds}}，请联系 {{ask}}），只能在扣留单上点“退回供应商”退回。' },
+      waiting_and_held: {
+        message: '第 {{line}} 行：{{item}} 的数量 {{quantity}} 太多。{{original}} 还有 {{left}} 没有退回，但其中 {{waiting}} 待检（{{inspections}}），{{held}} 已扣留（{{holds}}）。请联系 {{ask}}。不合格的货物只能从扣留单退回。',
+      },
+    },
   },
   INSPECTION_PLAN_MISSING: { message: '{{hold}} 是手工扣留的。请选择重新检验使用的方案。' },
   SUPPLIER_MISSING: { message: '{{hold}} 没有供应商，请选择货物退回给哪个供应商。' },
