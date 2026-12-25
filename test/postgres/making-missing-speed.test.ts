@@ -63,7 +63,8 @@ describe('Making what is missing for long orders', () => {
   }, 200_000);
 
   it('500 ticked levels', async () => {
-    const warehouses = await many('erp_warehouse', [1, 2, 3, 4, 5].map((n) => ({ code: `LOW-${n}`, name: `Low ${n}` })), 'masterData');
+    const [{ keeper }] = await shop.rows('erp_warehouse', { code: 'MAIN' });
+    const warehouses = await many('erp_warehouse', [1, 2, 3, 4, 5].map((n) => ({ code: `LOW-${n}`, name: `Low ${n}`, keeper })), 'masterData');
     const levels = await many('erp_reorder_level', warehouses.flatMap((warehouse) => items.map((item) => ({ item, warehouse, minimum: 5, target: 10 }))), 'manager');
     await timed('Make on 500 levels', 20_000, () => shop.makeLow(levels));
     expect(await drafts('product_warehouse', warehouses)).toBe(500);
