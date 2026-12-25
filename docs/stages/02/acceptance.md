@@ -4,17 +4,18 @@ The app was used as a customer uses it, on clean installations, by a session tha
 never opened the source of another ERP product ([issue 220](https://github.com/objectstack-ai/hoterp/issues/220)). Nothing was repaired on the
 way. Every fault has its own issue.
 
-**Result: everything passed but for one fault, and it is not yet accepted as the first full version.** Every number of stock, orders,
-reservations, returns and prices came out as calculated by hand, for one person and for forty at once. Three things are still to come:
+**Result: not yet accepted as the first full version.** Every number of stock, orders, reservations, returns and prices came out as calculated by
+hand, for one person and for forty at once. One serious fault was found, [#308](https://github.com/objectstack-ai/hoterp/issues/308): in a company with
+more than 1,000 confirmed orders or 1,000 usable batches, free stock was no longer shared out and *Running Low* no longer looked, and nobody was told. It is repaired,
+and [the short round after it](#the-short-round-on-0dd21cdc) found no fault. Two things are still to come:
 
-1. **[#308](https://github.com/objectstack-ai/hoterp/issues/308) has to be repaired first.** Once more than 1,000 sales orders are confirmed, free
-   stock is no longer shared out, and nobody is told. It happens when the company has set its time zone, as the README asks.
-2. **Actions refused after 30 seconds, a fault of the platform's version `next`.** When very many requests come in at the same moment, some are
-   refused after 30 seconds. Nothing of a refused action stays behind. See [When it is very busy](#when-it-is-very-busy).
-3. **The installation in Docker, by the README**, with a short round of the rest, on the platform's official version. No image of `next` is published,
+1. **Actions refused after 30 seconds, a fault of the platform's version `next`.** When very many requests come in at the same moment, some are
+   refused after 30 seconds, and once in 168 the refused action had been done all the same. The platform's repair is better, and not enough yet. See
+   [When it is very busy](#when-it-is-very-busy).
+2. **The installation in Docker, by the README**, with a short round of the rest, on the platform's official version. No image of `next` is published,
    so it cannot be tried today.
 
-- **Commit:** `e4ec3917325b0737c073f0b2ff5f0cd6f11e9393` for every check below, unless a line names another
+- **Commit:** `e4ec3917325b0737c073f0b2ff5f0cd6f11e9393` for the twelve checks, unless a line names another. The short round is on `0dd21cdc24b0133b5628da2d2d932bb607a084b3`
 - **Platform:** ObjectStack `0.0.0-next-20261225025254`
 - **Day:** 2026-12-25
 
@@ -43,51 +44,76 @@ iPhone 13.
 |---|---|---|---|
 | 1 | Two weeks of trade, through the screens | passed | A clean company sells an order of benches, bolts, oil and work hours. Its bolts run low, *Running Low* orders them in boxes, seven benches are bought for the order, and both are received. Three deliveries, one of them on a phone with its picking slip, a return with replacement, a return of a box to the supplier, a copy, an offer, a cancelled order, one closed, reopened and confirmed. The end is as added up by hand: no bench in the yard and one in the warehouse for returns, 2,800 bolts, 12 litres of oil. The papers show what they should, and those that a clerk prints show no price. [Output](acceptance/output/01-two-weeks.txt), [an order](acceptance/pictures/1-a-sales-order.jpg), [ordered from Running Low](acceptance/pictures/1-ordered-from-running-low.jpg), [a delivery](acceptance/pictures/1-a-delivery.jpg), [a return](acceptance/pictures/1-a-return.jpg), papers: [confirmation](acceptance/pictures/1-paper-order-confirmation.jpg), [picking slip](acceptance/pictures/1-paper-picking-slip.jpg), [a purchase order printed by a clerk](acceptance/pictures/1-paper-purchase-order-by-a-clerk.jpg) |
 | 2 | Numbers typed key by key | passed | 1.05, 0.05, 10.005 and 100.007, typed into the lines of a sales order, a purchase order, a receipt, a delivery, a movement and a count, on a computer and on a phone, in *New* and again in *Edit*; on orders the prices too. The database and the API hold what was typed, every time. [Output](acceptance/output/02-typing.txt) |
-| 3 | Examples of rules 26 to 50 | passed | 108 of the 122 existing examples, which cover every rule from 26 to 50 that belongs to 2A, and the twelve new ones, all on the installed app. Every answer is the calculated one. The other fourteen need purchase requests (part 2B), but for EX-02-53, the table of rights, which is check 4. [Existing](acceptance/output/03-existing-examples.txt), [those that wait for the hour](acceptance/output/03-existing-examples-by-the-hour.txt), [new](acceptance/output/03-new-examples.txt) |
+| 3 | Examples of rules 26 to 50 | passed | 108 of the 122 existing examples, which cover every rule from 26 to 50 that belongs to 2A, and the twelve new ones, all on the installed app. Every answer is the calculated one. The other fourteen need purchase requests (part 2B), but for EX-02-53, the table of rights, which is check 4. [Existing](acceptance/output/03-existing-examples.txt), [those that wait for the hour](acceptance/output/03-existing-examples-by-the-hour.txt), [new](acceptance/output/03-new-examples.txt). What the papers of EX-02-65 and 122 and of F and L of the new ones say, and that a return of the service of EX-02-72 is refused, was looked at apart, all as calculated: [papers](acceptance/output/03-papers.txt) |
 | 4 | Who may do what | passed | Over the API as each of the seven positions: what each may read, create, change and delete, and every button. 115 answers, all as the design's table says. Two prices nobody else has were then looked for through 1,192 doors (lists, records, filters, sorting, sums, export, search, copies, activity, files) as employee, clerk and stock manager: not one gave them away, while Sales and Purchasing do see them. [Rights](acceptance/output/04-roles.txt), [prices](acceptance/output/04-prices.txt) |
-| 5 | Many at once, on PostgreSQL | passed | Fifteen situations, ten rounds each, by scripts that start everything in the same moment: forty orders for the same 50 pieces reserve 50; ten deliveries of 3 for an order of 10 post three; ten receipts the same; one delivery posted by five people goes out once; *Reopen*, *Return*, *Reverse*, *Reserve*, *Order* and *Confirm* against a posting; forty orders and forty deliveries of two goods in opposite order. In every situation the answer was the same ten times, but in one, where both possible answers are right. Then forty people did all of it at once: 352 done, 24 refused in words, never more reserved than there. [Output](acceptance/output/05-many-at-once.txt) |
-| 6 | Speed | **passed but for one run, and one target not measured** | On the volume the design names, three runs. 500 lines: Confirm 6.6 to 7.2 seconds, a delivery 9.7 to 10.5, a receipt 8.9 to 10.6 of 15. 100 lines: 1.2 to 2.6 of 4. 20 lines: 0.4 to 0.99 of 1, but the very first Confirm took 1.4; the next two 0.6 and 0.5. Lists 0.03 to 0.16 of 2. The hourly check of 10,000 reorder levels 3.8 of 4; with 1,010 confirmed purchase orders it is right too. The targets of stage 1 for issues, receipts, transfers and reversals are met too. How long the sharing out takes could not be measured, because it fails there ([#308](https://github.com/objectstack-ai/hoterp/issues/308)). [Output](acceptance/output/06-speed.txt), [more than 1,000 orders](acceptance/output/06-more-than-1000-orders.txt) |
+| 5 | Many at once, on PostgreSQL | passed | Fifteen situations, ten rounds each, by scripts that start everything in the same moment: forty orders for the same 50 pieces reserve 50; ten deliveries of 3 for an order of 10 post three; ten receipts the same; one delivery posted by five people goes out once; *Reopen*, *Return*, *Reverse*, *Reserve*, *Order* and *Confirm* against a posting; twenty orders and twenty deliveries of two goods in opposite order. In every situation the answer was the same ten times, but in one, where both possible answers are right. Then forty people did all of it at once: 352 done, 24 refused in words, never more reserved than there. [Output](acceptance/output/05-many-at-once.txt) |
+| 6 | Speed | **passed but for one run, and the two jobs failed** | On the volume the design names, three runs. 500 lines: Confirm 6.6 to 7.2 seconds, a delivery 9.7 to 10.5, a receipt 8.9 to 10.6 of 15. 100 lines: 1.2 to 2.6 of 4. 20 lines: 0.4 to 0.99 of 1, but the very first Confirm took 1.4; the next two 0.6 and 0.5. Lists 0.03 to 0.16 of 2. The hourly check with 1,010 confirmed purchase orders is right. **With 10,000 reorder levels on the volume it fails**, for the reason of #308: more than 1,000 batches have not expired. With the repair it is right for all 10,000, and an ordinary run takes 4.5 to 5.1 seconds, **just over the 4 of the design**; the first, which writes them all, 6 minutes 51. The targets of stage 1 for issues, receipts, transfers and reversals are met too. How long the sharing out takes could not be measured here, because it fails ([#308](https://github.com/objectstack-ai/hoterp/issues/308)); the short round has it. [Output](acceptance/output/06-speed.txt), [more than 1,000 orders](acceptance/output/06-more-than-1000-orders.txt), [10,000 reorder levels](acceptance/output/06-10000-reorder-levels.txt) |
 | 7 | Update from 0.2.0 | passed | A company that had worked with `1c8c090`, opened with this commit: all rows of its sixteen tables, 1,042 movement lines and the ledger among them, are what they were. New columns are empty. [Output](acceptance/output/07-update.txt) |
 | 8 | Open orders from a spreadsheet | passed | As the manual page leads: 30 sales and 20 purchase orders with 201 lines, 21 rows of them wrong on purpose. 20 were refused, each with its row and what is wrong with it; the last, a quantity of zero, is allowed. After the correction the lines are those of the files. 28 of 30 sales orders were confirmed in one go and the other two named; all purchase orders were. Then the opening stock came in, and the next sharing out gave 121 of 121 lines what they should have. [Output](acceptance/output/08-import.txt), [refused rows](acceptance/pictures/8-refused-rows.jpg) |
 | 9 | AI agent | passed | Over MCP, as a clerk, as Sales and as Purchasing. It finds orders and pages of the manual and makes drafts. *Deliver*, *Receive*, *Confirm* and *Post* are refused to it, also when it says that the person has agreed; nothing had moved. *Reverse*, *Close*, *Reopen*, *Reserve* and *Release* are not offered to it. The person then pressed, and it was done. [Output](acceptance/output/09-agent.txt) |
-| 10 | Stage 1, in short | passed, **Docker still to come** | A new installation answers after 18 to 30 seconds. A backup of the company, restored into an empty database: 51 tables the same, and the old password opens it. Counts, late entries, closings and reversals from stage 1's examples: 140 answers as calculated. [Restore](acceptance/output/10-restore.txt), [examples](acceptance/output/10-stage-1-short.txt) |
-| 11 | Language | passed | Every list, every kind of document in every state, its buttons and windows, and *New*, read in English by a manager and in Simplified Chinese by Sales and Purchasing, on a computer, and by a clerk on a phone. About twenty refusals were read in Chinese. They name the goods, the document, the numbers and what to do. Every label that the eleven pages of the manual name was looked for in the app, and is there but for one ([#311](https://github.com/objectstack-ai/hoterp/issues/311)). Two small things are left, a unit's code inside a refusal ([#310](https://github.com/objectstack-ai/hoterp/issues/310)) and a piece of an id as the title of a delivery line's page ([#312](https://github.com/objectstack-ai/hoterp/issues/312)); and one sentence of the platform under empty reports, known since stage 1. [Every screen](acceptance/output/11-every-screen.txt), [refusals in Chinese](acceptance/output/11-refusals-in-chinese.txt), [an order in Chinese](acceptance/pictures/11-an-order-in-chinese.jpg) |
+| 10 | Stage 1, in short | passed, **Docker still to come** | A new installation answers after 15 to 22 seconds ([ten starts](acceptance/output/10-start.txt)). A backup of the company, restored into an empty database: 51 tables the same, and the old password opens it. Counts, late entries, closings and reversals from stage 1's examples: 140 answers as calculated. [Restore](acceptance/output/10-restore.txt), [examples](acceptance/output/10-stage-1-short.txt) |
+| 11 | Language | passed | Every list, every kind of document in every state, its buttons and windows, and *New*, read in English by a manager and in Simplified Chinese by Sales and Purchasing, on a computer, and by a clerk on a phone. About twenty refusals were read in Chinese. They name the goods, the document, the numbers and what to do. The 376 names and messages in bold or italics on the eleven pages of the manual were looked for in the app and the platform, by a script; it names 60, of which 59 are sentences of the manual or words of the platform and one is wrong ([#311](https://github.com/objectstack-ai/hoterp/issues/311)): [names](acceptance/output/11-names-in-the-manual.txt). Two small things are left, a unit's code inside a refusal ([#310](https://github.com/objectstack-ai/hoterp/issues/310)) and a piece of an id as the title of a delivery line's page ([#312](https://github.com/objectstack-ai/hoterp/issues/312)); and one sentence of the platform under empty reports, known since stage 1. [Every screen](acceptance/output/11-every-screen.txt), [refusals in Chinese](acceptance/output/11-refusals-in-chinese.txt), [an order in Chinese](acceptance/pictures/11-an-order-in-chinese.jpg) |
+| | A customer's own change | passed, with a fault | From one sentence, *"We want to write on every sales order which building project it is for"*, an agent added the field *Project* in a running installation and the owner published it. Sales wrote an order with it. Opened with a later commit, the field and its value are there, every row is the same, and a new order takes it. But the page of an order never shows such a field, before the update or after: [#326](https://github.com/objectstack-ai/hoterp/issues/326). [Output](acceptance/output/14-own-change.txt) |
+| | The demo company | passed | Started as the README says, on PostgreSQL. What its table tells each person to try was done, as Marcus, Owen and Greta: each refusal and each button as described. Its stock and its 40 orders follow from its documents. [Output](acceptance/output/15-demo-company.txt) |
 | 12 | At the end | passed | In all nine installations, a million ledger rows among them: on hand is the sum of the ledger; what is delivered, received, returned, open and reserved, the progress and the totals of every order follow from its documents; nothing is reserved twice. No difference but the one that an example makes on purpose. [Output](acceptance/output/12-ledger-and-orders.txt) |
+
+## The short round on 0dd21cdc
+
+`main` had moved on by then: #308 was repaired ([#318](https://github.com/objectstack-ai/hoterp/pull/318)), the titles and the word of the manual (#311, #312) too, and batches can be blocked.
+Checks 3, 5, 6 and 12 were done again on new installations, on the same platform and machine.
+
+| | Result | What was seen |
+|---|---|---|
+| Examples | passed | The same 108, and the twelve new ones: no difference. [Output](acceptance/output/16-short-round-examples.txt) |
+| Many at once | passed | The fifteen situations, ten rounds each: the same answer every time. Then forty people did all of it at once: 348 done, 28 refused in words. [Output](acceptance/output/16-short-round-many-at-once.txt) |
+| Sharing out | passed | With 5,000 waiting lines of 101,500 confirmed ones and goods for all of them: all 5,000 have their goods after 3 minutes 35 seconds, the target is 8. While it ran, a receipt took 0.25 to 0.28 seconds and Confirm 0.26 to 0.31. With 1,010 confirmed orders, 40 pieces that came in went to the orders whose turn it was, the first 85 of 668 now have theirs, and 1,100 usable batches went to one order whole. Those runs took 1 to 6 seconds, the target is one minute. [Output](acceptance/output/16-short-round-speed.txt) |
+| Speed | passed | 500 lines: Confirm 5.7 to 6.9 seconds, a delivery 8.8 to 11.4, a receipt 8.9 to 10.2 of 15. 100 lines: 1.0 to 2.3 of 4. 20 lines: 0.37 to 0.76 of 1. The first Confirm after a start of the server takes 1.7 to 2.0 seconds (three starts), every later one less than 1: that was the slow one of check 6. The hourly check of 10,000 reorder levels takes 4.5 to 5.1 seconds where the design asks for 4, measured on the last commit of #318, whose files are those of `0dd21cdc`. [Output](acceptance/output/16-short-round-speed.txt), [levels](acceptance/output/06-10000-reorder-levels.txt) |
+| At the end | passed | In the five installations of this round, a million ledger rows among them, stock and orders follow from their documents. [Output](acceptance/output/16-short-round-ledger-and-orders.txt) |
 
 ## When it is very busy
 
-The examples of this record were also run all at once, four scripts beside each other with about 110 requests open at any moment. That is far more than
-a company of forty people does. ObjectStack 19.0.0 answered all of it in three rounds. On `next`, in every one of five
-rounds between 3 and 48 actions were refused after 30 seconds, and in one round the server stood still for a minute: every connection to the database was taken, and 275 to 400
-requests waited for one ([output of four of the rounds and of 19.0.0](acceptance/output/13-very-busy.txt), [scripts](acceptance/scripts/overload/)). That was on commit `e27f6c35`, with the
-same version of the platform. The platform's developers have the material and are repairing it.
+**Forty people, one step after another for two minutes, without a pause:** 1,120 steps on ObjectStack 19.0.0, on `next` and on the platform's repaired
+commit alike, none longer than 12.6 seconds, nothing refused.
 
-**Nothing of a refused posting stays.** The 20 documents that were refused in one round were looked up in the database: nineteen were still
-drafts, with no movement and no ledger row, and no number on a balance, a reservation or an order had changed. One had gone through when it was pressed
-again, and stands there once.
+**Four scripts with all examples at once**, with about 130 requests open at any moment, is far more than a company of forty people does:
 
-One action by itself is faster on `next` than on 19.0.0, and forty people who take one step after another for two minutes, without a pause, had nothing
-refused on either. The round is repeated five times on the platform's repaired version before this stage is accepted.
+| Platform | Rounds | Middle button | 95 of 100 within | Refused after 30 seconds |
+|---|---|---|---|---|
+| 19.0.0 | 4 | 9.1 to 13.2 s | 20 to 29 s | none |
+| `next` | 3 | 15.8 to 19.4 s | 40 to 68 s | 18, 20 and 60 |
+| repaired commit `12bfbe51` | 3 | 13.5 to 18.9 s | 34 to 42 s | 5, 8 and 26 |
+
+In one round on `next` the server stood still, half a minute without any answer: every connection to the database was taken, and those who held one waited for a
+second. The repair ends that. It does not yet bring back what 19.0.0 does: it is slower, and still refuses. The platform's developers have the
+numbers. These rounds ran commit `e27f6c35` on `next` and `9d8814e`, the commit it was made from, on 19.0.0. [Requests](acceptance/output/13-very-busy-requests.txt), [what the scripts got back in earlier
+rounds](acceptance/output/13-very-busy.txt), [scripts](acceptance/scripts/overload/)
+
+**What a refused action leaves.** Every document of such a refusal was looked up in the database. They were as before the button was pressed, or somebody had pressed again
+and it had gone through, **with one exception in 168 on `next`**: a receipt was posted, and the person was told that it was not. The 30 seconds had run out in the
+moment in which it was written. Pressing again is refused, so nothing is posted twice; but the answer was false. On the repaired commit this did not happen in 39 refusals.
+[Every document](acceptance/output/13-refused-documents.txt)
+
+One button by itself is faster on `next` than on 19.0.0: posting a delivery 0.34 seconds instead of 0.41. [Output](acceptance/output/13-one-by-one.txt)
 
 ## What is still open
 
 | Issue | What is left | Holds the release |
 |---|---|---|
-| [#308](https://github.com/objectstack-ai/hoterp/issues/308) | Free stock is no longer shared out once 1,000 sales orders are confirmed. **Reserve** on an order still works | **yes** |
-| platform | Actions refused after 30 seconds when it is very busy, see above | **yes** |
-| [#301](https://github.com/objectstack-ai/hoterp/pull/301) | Changing a hundred lines of an order in one save is slow. The repair is on its way; it is tried when it is there | no |
+| [objectstack#45454](https://github.com/objectstack-ai/objectstack/issues/45454) | Actions refused after 30 seconds when it is very busy, see above | **yes** |
+| [#319](https://github.com/objectstack-ai/hoterp/pull/319) | Changing a hundred lines of an order in one save is slow. The repair is on its way; it is tried when it is there | no |
 | [#279](https://github.com/objectstack-ai/hoterp/issues/279) | A new delivery by hand offers the order lines of every customer, and typing an order number finds nothing. *Deliver* on the order does not need it | no |
 | [#261](https://github.com/objectstack-ai/hoterp/issues/261) | In the demo company, purchase requests have no owner and their writers do not see them. Requests are part 2B | no |
+| [#326](https://github.com/objectstack-ai/hoterp/issues/326) | A field that a customer adds to an order is asked for in *New* and never shown on the page of the order | no |
 | [#310](https://github.com/objectstack-ai/hoterp/issues/310) | A refusal names a unit by its code, `H87`, where the screen says *piece* | no |
-| [#311](https://github.com/objectstack-ai/hoterp/issues/311) | One page of the manual calls the field *May Exceed the Order By* by another name | no |
-| [#312](https://github.com/objectstack-ai/hoterp/issues/312) | The page of a delivery line is titled with a piece of its id | no |
 
 ## Not verified
 
 - **Docker.** The installation by the README, backup, restore and update with containers. It is repeated on the official version of the platform.
 - **Attached files** in backup and restore, with the same step.
 - **A real phone, scanner or printer.** Papers were looked at as PDF, the phone was a browser.
-- **How long sharing out takes** with 5,000 waiting lines, until #308 is repaired.
+- **What a customer meets in the first weeks**, beyond the checks above: writing the company's own name on the papers, price lists and supplier items on the screens, adding
+  people in Setup, reversing on the screens, papers in Chinese, work in the updated company, and a time zone east of UTC. They are tried with the official version.
+- **PostgreSQL 17**, which the compose file starts; here it was 16. With the same step.
 - **The manual, sentence by sentence.** Its labels were checked, and what it tells people to do was done in checks 1, 3 and 8.
 - **Purchase requests**, which belong to part 2B.
 - **What only the design's review can say**, such as whether an action takes its locks in the right order. Nothing is called passed that was only read
@@ -103,9 +129,17 @@ with their answers, before the app was started and before any test or existing e
 - The machine was started again shortly before 08:00 UTC, while the last examples waited for the hourly check. Example G of the new ones and EX-02-75, 82, 90 and
   94 were run after that, on a server whose clock was set ahead, so that the full hours came at once. EX-02-82 stopped once with *fetch failed*, because its
   connection was from before the server's new start; the next run has it whole.
+- In the examples of the short round, *Stock by Warehouse says 90* shows a `DIFF`. The answer is right; it has two new columns, *waiting* and *held*, that my
+  script did not know. The script has been changed since.
 - In the output of check 3, `createMany … VALIDATION_FAILED` is my script asking the API in a form it does not take; it then asks one by one.
-- In that of check 12, the one `DIFF` is EX-02-118, where the percentage of an item is lowered after more than ordered was delivered. It is meant to stay so.
+- In those of check 12 and of the short round, the one `DIFF` is EX-02-118, where the percentage of an item is lowered after more than ordered was delivered. It is meant to stay so.
   The volume fixture writes orders as delivered without their deliveries; its rows are counted apart.
+- In that of check 2, the lines after *so as sara.lane 390 px wide* stop with *no column Quantity in*: that phone run of the sales order went wrong in my script.
+  It was run again by itself, and is the second part of the file.
+- In that of check 8, *SAYS after 17 s* means that confirming twenty purchase orders from the list took 17 seconds until the screen answered.
+- In that of the more than 1,000 orders, the sharing out failed at 07:20 with 1,008 confirmed orders and succeeded at 07:30, because eleven of them
+  had been closed in between, to see whether the number decides: 997 were left. They were confirmed again at 07:40, and it failed again. So the fault is
+  steady, and closing orders is a way around it.
 - In that of check 1, lines with `!!` and 404 are what the browser's console says on lists. Nothing on the screen is missing.
 - In the refusals in Chinese, *return too much* is a mistake of my script, which gave the quantity as the unit. *clerk confirms* is
   the platform's answer to a clerk who calls **Confirm** through the API; there is no such button on the clerk's screen.
