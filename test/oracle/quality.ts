@@ -88,6 +88,8 @@ export interface QualityRefusal {
   ask?: string[];
   /** Rule 216: the document that took goods from a hold. */
   tookFromHold?: string;
+  /** Rule 213: the returns that left nothing of a receipt line to send back from its hold. */
+  broughtBack?: string[];
 }
 export interface HoldNotice { to: string; hold: string }
 
@@ -462,15 +464,24 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
     if (makesDraft && !hold.isGoods) refuse(213, `${decision} is for goods in stock`);
     if (decision === 'Use as Is' && !note?.trim()) refuse(213, 'Use as is needs a note');
     const drafts = makesDraft ? draftsFor(id) : [];
-    const offered = leftOf(hold) - sum(drafts.map(({ base }) => base));
+    const { item, batch, warehouse, source } = hold;
+    const from = decision === 'Return to Supplier' && source !== null ? trade.documents.get(source.document) : undefined;
+    const receipt = from?.kind === 'receipt' ? from : undefined;
+    if (decision === 'Return to Supplier' && replacement && !receipt) refuse(213, `${id} did not come for an order that could ask for a replacement`);
+    let offered = leftOf(hold) - sum(drafts.map(({ base }) => base));
+    if (receipt) {
+      const { left, broughtBack } = trade.leftToReturn(receipt, source!.line);
+      if (left === 0n) trade.refuseNothingLeft(id, receipt.id, source!.line, broughtBack);
+      // A rework takes nothing off the receipt line.
+      offered = smaller(offered, left - sum(drafts.filter((one) => trade.documents.has(one.id)).map(({ base }) => base)));
+    }
     if (asked === undefined && offered <= 0n) return { made: [], drafts: drafts.map((one) => one.id) };
     const quantity = asked === undefined ? offered : quantityFor(hold.item, asked, 213);
-    if (quantity > offered) refuse(213, `${formatDecimal(offered)} of ${id} are left, not ${formatDecimal(quantity)}`);
+    if (quantity > offered) refuse(213, `${formatDecimal(offered > 0n ? offered : 0n)} of ${id} are left, not ${formatDecimal(quantity)}`);
 
     const write = (document: string | null, ledgerRow: number | null = null) => {
       set(hold, { decisions: [...hold.decisions, { decision, quantity, note: note ?? null, date: today(), document, takenBack: false, ledgerRow }] });
     };
-    const { item, batch, warehouse, source } = hold;
     const line = { line: 1, item, ...(batch === null ? {} : { batch }), quantity: formatDecimal(quantity), hold: id };
     const issue = (reason: string, partner?: string) => {
       const movement: Movement = { id: documentFor(id), type: 'issue', reason, from: warehouse!, ...(note === undefined ? {} : { note }), ...(partner === undefined ? {} : { partner }), lines: [] };
@@ -498,8 +509,7 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
         return { made: [document], ...stock.post(document, ADMINISTRATOR) };
       }
       case 'Return to Supplier': {
-        const receipt = source && trade.documents.get(source.document);
-        if (receipt?.kind === 'receipt') {
+        if (receipt) {
           const document = documentFor(id);
           trade.saveReturn({ id: document, of: receipt.id, warehouse: warehouse!, lines: [{ returns: source!.line, quantity: formatDecimal(quantity), replacement }] }, ADMINISTRATOR, id);
           return { made: [document] };
