@@ -112,7 +112,7 @@ Technicians and maintenance managers begin at **Maintenance → Overview** when 
 | Work Done by Machine | The jobs that are done, with the hours worked. |
 | Cost of Outside Work by Machine | What firms charged. Only maintenance managers have it. A job counts here also when it was cancelled after the firm had come. With a period, only jobs that were done in it count. |
 | Parts Taken, Parts Brought Back | What was used for each machine, and what came back unused. |
-| Parts Taken by Job, Parts Brought Back by Job | The same for each job, the newest first. |
+| Parts Taken by Job, Parts Brought Back by Job | The same for each job, the newest first. With a period, by the date of the movement. |
 
 ## On Paper
 
