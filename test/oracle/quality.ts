@@ -90,6 +90,8 @@ export interface QualityRefusal {
   tookFromHold?: string;
   /** Rule 213: the returns that left nothing of a receipt line to send back from its hold. */
   broughtBack?: string[];
+  /** Rule 213: with rule 204, for a return that names no hold and asks for more than what neither waits nor is held of its receipt line. */
+  fromItsHold?: true;
 }
 export interface HoldNotice { to: string; hold: string }
 

@@ -111,6 +111,8 @@ export interface Tools {
   slip: (share: number) => boolean;
   on: (kind: 'batches' | 'fill batches' | 'reversal' | 'refusals' | 'dates in the past') => boolean;
   does: (kind: TradeKind) => boolean;
+  /** Whether returns know what waits or is held of a receipt line (rule 213). */
+  fromHolds?: boolean;
   /** With reservations for work orders: their materials that goods may be bought for. */
   wanting?: () => { item: string; warehouse: string; for: ForRef }[];
   newId: (letter: string) => string;
@@ -133,7 +135,7 @@ export interface Tools {
 export function tradeTellers(tools: Tools): [weight: number, teller: () => void][] {
   const {
     model, tell, between, chance, pick, slip, on, does, newId, today, someDate, addDays, items, warehouses, batches, levels, customers,
-    suppliers, decimal, inSteps, partOf, room, wanting = () => [],
+    suppliers, decimal, inSteps, partOf, room, fromHolds = false, wanting = () => [],
   } = tools;
   type Shown = ReturnType<Model['order']>;
   type ShownLine = Shown['lines'][number];
@@ -370,6 +372,7 @@ export function tradeTellers(tools: Tools): [weight: number, teller: () => void]
 
   /** What of a line of a receipt waits or is held, and goes back only from its hold. Now and then that is forgotten. */
   const keptOf = (document: string, line: number, item: string) => {
+    if (!fromHolds) return 0;
     const { quality } = model;
     const kept = [
       ...quality.inspections().map((id) => quality.inspection(id)).filter(({ status }) => status === 'open' || status === 'in progress'),

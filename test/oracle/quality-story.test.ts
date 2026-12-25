@@ -136,6 +136,18 @@ describe('random stories with inspections', () => {
     }
   });
 
+  it('tell of returns by rule 213 only when they are asked to', () => {
+    const said = new Set<string>();
+    for (const seed of SEEDS.slice(0, 20)) {
+      for (const asked of [false, true]) {
+        const { steps, answers } = retell({ seed, trade: true, making: true, length: 260, quality: { plans: false, 'back from a hold': asked } });
+        for (const step of steps) if (step.do === 'propose return') said.add(`${asked}: ${step.do}`);
+        for (const answer of answers) if (!answer.ok && (answer.broughtBack || answer.fromItsHold)) said.add(`${asked}: ${answer.rule}`);
+      }
+    }
+    expect([...said].sort()).toEqual(['true: 204', 'true: 213', 'true: propose return']);
+  });
+
   it('hold only the kinds that are switched on', () => {
     const off = Object.fromEntries(KINDS.map((kind) => [kind, false])) as Record<Kind, boolean>;
     const none = Object.fromEntries(QUALITY_KINDS.map((kind) => [kind, false]));

@@ -748,7 +748,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       const { kept, quantity } = keptOf(original.id, line.returns!);
       const most = left - quantity;
       if (kept.length > 0 && total(lines.filter(({ hold }) => hold === undefined), line.returns!) > most) {
-        refuse(204, `Only ${formatDecimal(notBelowZero(most))} ${line.item} of line ${line.returns} of ${original.id} neither wait nor are held (${kept.map(({ document }) => document).join(', ')})`, stock.keptBy(kept));
+        refuse(204, `Only ${formatDecimal(notBelowZero(most))} ${line.item} of line ${line.returns} of ${original.id} neither wait nor are held (${kept.map(({ document }) => document).join(', ')})`, { ...stock.keptBy(kept), fromItsHold: true });
       }
     }
   };
