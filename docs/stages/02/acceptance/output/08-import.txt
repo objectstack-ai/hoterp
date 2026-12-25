@@ -1,0 +1,79 @@
+=== so orders
+MAP Import Sales Order | Map columns to object fields. | 1. Upload | 2. Mapping | 3. Preview | Saved mapping: | Sales orders from a spreadsheet | Mapping “Sales orders from a spreadsheet” applies rename + transforms + type coercion on the server. Column mapping is read-only. | Column	Maps To	Transform | Customer	Customer	— | Their Order Number	Their Order Number	— | Order Date	Order Date	— | Deliver To	Deliver To	— | Currency	Currency	— | Warehouse	Warehouse	— | Reserve Stock	Reserve Stock	— | Note	Note	— | Cancel | Back | Next | Close
+PREVIEW Import Sales Order | Review data before importing. | 1. Upload | 2. Mapping | 3. Preview | The preview shows your source columns; on import, mapping “Sales orders from a spreadsheet” applies rename, transforms and type coercion on the server. | 1 row with errors | — click a highlighted cell to fix it inline. | #	Customer	Their Order Number	Order Date	Deliver To	Currency	Warehouse	Reserve Stock	Note | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | Showing 10 of 30 rows | Row 20: Order Date: "24/12/2026" is not a valid date | Check every row against the server before importing. | buttons Validate data / Cancel / Back / Import 29 Rows / Close
+RESULT after 2 s Import Sales Order | 1. Upload | 2. Mapping | 3. Preview | Import finished with errors | 26 created | 4 skipped | Row 4: Customer: No matching record for "ALDR" | Row 12: Customer: No matching record for "birch" | Row 20: Order Date: "24/12/2026" is not a valid date | Row 26: Warehouse: No matching record for "WORK" | Download failed rows | Close | Close
+   row 5 (unknown customer) -> Customer: Customer: no record matches "ALDR"
+   row 13 (customer in small letters) -> Customer: Customer: no record matches "birch"
+   row 21 (day before month) -> Order Date: Order Date: "24/12/2026" is not a valid date
+   row 27 (unknown warehouse) -> Warehouse: Warehouse: no record matches "WORK"
+MAP Import Sales Order | Map columns to object fields. | 1. Upload | 2. Mapping | 3. Preview | Saved mapping: | Sales orders from a spreadsheet | Mapping “Sales orders from a spreadsheet” applies rename + transforms + type coercion on the server. Column mapping is read-only. | Column	Maps To	Transform | Customer	Customer	— | Their Order Number	Their Order Number	— | Order Date	Order Date	— | Deliver To	Deliver To	— | Currency	Currency	— | Warehouse	Warehouse	— | Reserve Stock	Reserve Stock	— | Note	Note	— | Cancel | Back | Next | Close
+PREVIEW Import Sales Order | Review data before importing. | 1. Upload | 2. Mapping | 3. Preview | The preview shows your source columns; on import, mapping “Sales orders from a spreadsheet” applies rename, transforms and type coercion on the server. | #	Customer	Their Order Number	Order Date	Deliver To	Currency	Warehouse	Reserve Stock	Note | 1 | 2 | 3 | 4 | Showing 4 of 4 rows | Check every row against the server before importing. | Validate data | Cancel | Back | Import 4 Rows | Close | buttons Validate data / Cancel / Back / Import 4 Rows / Close
+RESULT after 2 s Import Sales Order | 1. Upload | 2. Mapping | 3. Preview | Import Complete | 4 created | Close | Close
+orders in the database { n: 30, d: 30 }
+=== po orders
+MAP Import Purchase Order | Map columns to object fields. | 1. Upload | 2. Mapping | 3. Preview | Saved mapping: | Purchase orders from a spreadsheet | Mapping “Purchase orders from a spreadsheet” applies rename + transforms + type coercion on the server. Column mapping is read-only. | Column	Maps To	Transform | Supplier	Supplier	— | Order Date	Order Date	— | Currency	Currency	— | Warehouse	Warehouse	— | Note	Note	— | Cancel | Back | Next | Close
+PREVIEW Import Purchase Order | Review data before importing. | 1. Upload | 2. Mapping | 3. Preview | The preview shows your source columns; on import, mapping “Purchase orders from a spreadsheet” applies rename, transforms and type coercion on the server. | #	Supplier	Order Date	Currency	Warehouse	Note | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | Showing 10 of 20 rows | Check every row against the server before importing. | Validate data | Cancel | Back | Import 20 Rows | Close | buttons Validate data / Cancel / Back / Import 20 Rows / Close
+RESULT after 2 s Import Purchase Order | 1. Upload | 2. Mapping | 3. Preview | Import finished with errors | 18 created | 2 skipped | Row 3: Supplier: No matching record for "SAWMIL" | Row 10: Currency: Currency must be a valid ISO 4217 currency code, e.g. CHF (got "usd") | Download failed rows | Close | Close
+   row 4 (unknown supplier) -> Supplier: Supplier: no record matches "SAWMIL"
+   row 11 (currency in small letters) -> Currency: Currency must be a valid ISO 4217 currency code, e.g. CHF (got "usd")
+MAP Import Purchase Order | Map columns to object fields. | 1. Upload | 2. Mapping | 3. Preview | Saved mapping: | Purchase orders from a spreadsheet | Mapping “Purchase orders from a spreadsheet” applies rename + transforms + type coercion on the server. Column mapping is read-only. | Column	Maps To	Transform | Supplier	Supplier	— | Order Date	Order Date	— | Currency	Currency	— | Warehouse	Warehouse	— | Note	Note	— | Cancel | Back | Next | Close
+PREVIEW Import Purchase Order | Review data before importing. | 1. Upload | 2. Mapping | 3. Preview | The preview shows your source columns; on import, mapping “Purchase orders from a spreadsheet” applies rename, transforms and type coercion on the server. | #	Supplier	Order Date	Currency	Warehouse	Note | 1 | 2 | Showing 2 of 2 rows | Check every row against the server before importing. | Validate data | Cancel | Back | Import 2 Rows | Close | buttons Validate data / Cancel / Back / Import 2 Rows / Close
+RESULT after 2 s Import Purchase Order | 1. Upload | 2. Mapping | 3. Preview | Import Complete | 2 created | Close | Close
+orders in the database { n: 20, d: 20 }
+=== so lines
+MENU Import / Export as CSV / Export as JSON
+EXPORT 30 rows, columns Number | Customer | Status | Delivered | Order Date | Their Order Number | Warehouse | Reserve Stock | Total
+column A Number , column F Their Order Number
+MAP Import Sales Order Line | Map columns to object fields. | 1. Upload | 2. Mapping | 3. Preview | Saved mapping: | Sales order lines from a spreadsheet | Mapping “Sales order lines from a spreadsheet” applies rename + transforms + type coercion on the server. Column mapping is read-only. | Column	Maps To	Transform | Order	Order	— | Item	Item	— | Description	Description	— | Quantity	Quantity	— | Unit	Unit	map | Price	Price	— | Discount	Discount	— | Wanted On	Wanted On	— | Promised On	Promised On	— | Warehouse	Warehouse	— | Cancel | Back | Next | Close
+PREVIEW Import Sales Order Line | Review data before importing. | 1. Upload | 2. Mapping | 3. Preview | The preview shows your source columns; on import, mapping “Sales order lines from a spreadsheet” applies rename, transforms and type coercion on the server. | 4 rows with errors | — click a highlighted cell to fix it inline. | #	Order	Item	Description	Quantity	Unit	Price	Discount	Wanted On	Promised On	Warehouse | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | Showing 10 of 121 rows | Row 59: Quantity: "1,05" is not a valid number | Row 71: Pro | buttons Validate data / Cancel / Back / Import 117 Rows / Close
+RESULT after 13 s Import Sales Order Line | 1. Upload | 2. Mapping | 3. Preview | Import finished with errors | 111 created | 10 skipped | Row 41: Item: No matching record for "PINE-25" | Row 48: Item: No matching record for "rug-160" | Row 54: Line 3: XPX is not a unit of WAX. Under Unit, choose one of these: KGM. If the unit is missing, ask whoever keeps the items to add it. | Row 59: Quantity: "1,05" is not a valid number | Row 64: Order: No matching record for "#N/A" | Row 71: Promised On: "24.12.2026" is not a valid date | Row 78: Quantity: This field is required | Row 91: Quantity: Quantity must be ≥ 0 | Row 97: Price: "eight" is not a valid number | Row 102: Discount: Discount must be ≤ 100 | Download failed rows | Close | Close
+   row 42 (unknown item) -> Item: Item: no record matches "PINE-25"
+   row 49 (item in small letters) -> Item: Item: no record matches "rug-160"
+   row 55 (unit the item does not have) -> Line 3: XPX is not a unit of WAX. Under Unit, choose one of these: KGM. If the unit is missing, ask whoever keeps the items to add it.
+   row 60 (decimal comma) -> Quantity: Quantity: "1,05" is not a number
+   row 65 (order that is not there) -> Order: Order: no record matches "#N/A"
+   row 72 (date with points) -> Promised On: Promised On: "24.12.2026" is not a valid date
+   row 79 (no quantity) -> Quantity: Quantity is required
+   row 92 (negative quantity) -> Quantity: Quantity must be ≥ 0
+   row 98 (text as price) -> Price: Price: "eight" is not a number
+   row 103 (discount of 120 %) -> Discount: Discount must be ≤ 100
+   NOT REFUSED: row 86 quantity 0 ["K-723","RUG-160","",0,"","120.50","2.5","","2027-01-29",""]
+MAP Import Sales Order Line | Map columns to object fields. | 1. Upload | 2. Mapping | 3. Preview | Saved mapping: | Sales order lines from a spreadsheet | Mapping “Sales order lines from a spreadsheet” applies rename + transforms + type coercion on the server. Column mapping is read-only. | Column	Maps To	Transform | Order	Order	— | Item	Item	— | Description	Description	— | Quantity	Quantity	— | Unit	Unit	map | Price	Price	— | Discount	Discount	— | Wanted On	Wanted On	— | Promised On	Promised On	— | Warehouse	Warehouse	— | Cancel | Back | Next | Close
+PREVIEW Import Sales Order Line | Review data before importing. | 1. Upload | 2. Mapping | 3. Preview | The preview shows your source columns; on import, mapping “Sales order lines from a spreadsheet” applies rename, transforms and type coercion on the server. | #	Order	Item	Description	Quantity	Unit	Price	Discount	Wanted On	Promised On	Warehouse | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | Showing 10 of 10 rows | Check every row against the server before importing. | Validate data | Cancel | Back | Import 10 Rows | Close | buttons Validate data / Cancel / Back / Import 10 Rows / Close
+RESULT after 2 s Import Sales Order Line | 1. Upload | 2. Mapping | 3. Preview | Import Complete | 10 created | Close | Close
+lines in the database { n: 121 } in the file 121
+=== po lines
+MENU Import / Export as CSV / Export as JSON
+EXPORT 20 rows, columns Number | Supplier | Status | Received | Order Date | Warehouse | Total | Note
+column A Number , column H Note
+MAP Import Purchase Order Line | Map columns to object fields. | 1. Upload | 2. Mapping | 3. Preview | Saved mapping: | Purchase order lines from a spreadsheet | Mapping “Purchase order lines from a spreadsheet” applies rename + transforms + type coercion on the server. Column mapping is read-only. | Column	Maps To	Transform | Order	Order	— | Item	Item	— | Description	Description	— | Quantity	Quantity	— | Unit	Unit	map | Price	Price	— | Discount	Discount	— | Expected On	Expected On	— | Warehouse	Warehouse	— | Cancel | Back | Next | Close
+PREVIEW Import Purchase Order Line | Review data before importing. | 1. Upload | 2. Mapping | 3. Preview | The preview shows your source columns; on import, mapping “Purchase order lines from a spreadsheet” applies rename, transforms and type coercion on the server. | #	Order	Item	Description	Quantity	Unit	Price	Discount	Expected On	Warehouse | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | Showing 10 of 80 rows | Check every row against the server before importing. | Validate data | Cancel | Back | Import 80 Rows | Close | buttons Validate data / Cancel / Back / Import 80 Rows / Close
+RESULT after 11 s Import Purchase Order Line | 1. Upload | 2. Mapping | 3. Preview | Import finished with errors | 76 created | 4 skipped | Row 31: Item: No matching record for "LAMPT" | Row 37: Order: No matching record for "#N/A" | Row 45: Line 4: barrel is not a unit of PINE-40. Under Unit, choose one of these: MTR. If the unit is missing, ask whoever keeps the items to add it. | Row 52: Warehouse: No matching record for "NOWHERE" | Download failed rows | Close | Close
+   row 32 (unknown item) -> Item: Item: no record matches "LAMPT"
+   row 38 (order that is not there) -> Order: Order: no record matches "#N/A"
+   row 46 (unit the item does not have) -> Line 4: barrel is not a unit of PINE-40. Under Unit, choose one of these: MTR. If the unit is missing, ask whoever keeps the items to add it.
+   row 53 (unknown warehouse) -> Warehouse: Warehouse: no record matches "NOWHERE"
+MAP Import Purchase Order Line | Map columns to object fields. | 1. Upload | 2. Mapping | 3. Preview | Saved mapping: | Purchase order lines from a spreadsheet | Mapping “Purchase order lines from a spreadsheet” applies rename + transforms + type coercion on the server. Column mapping is read-only. | Column	Maps To	Transform | Order	Order	— | Item	Item	— | Description	Description	— | Quantity	Quantity	— | Unit	Unit	map | Price	Price	— | Discount	Discount	— | Expected On	Expected On	— | Warehouse	Warehouse	— | Cancel | Back | Next | Close
+PREVIEW Import Purchase Order Line | Review data before importing. | 1. Upload | 2. Mapping | 3. Preview | The preview shows your source columns; on import, mapping “Purchase order lines from a spreadsheet” applies rename, transforms and type coercion on the server. | #	Order	Item	Description	Quantity	Unit	Price	Discount	Expected On	Warehouse | 1 | 2 | 3 | 4 | Showing 4 of 4 rows | Check every row against the server before importing. | Validate data | Cancel | Back | Import 4 Rows | Close | buttons Validate data / Cancel / Back / Import 4 Rows / Close
+RESULT after 2 s Import Purchase Order Line | 1. Upload | 2. Mapping | 3. Preview | Import Complete | 4 created | Close | Close
+lines in the database { n: 80 } in the file 80
+  ok   sales lines, 121 saved
+  ok   purchase lines, 80 saved
+0 differences
+=== so confirm
+BAR 30 selected
+ASKS Confirm | Confirm 30 orders? The one promised earliest takes its stock first. To change an order afterwards, reopen it. | Affected records (30): | • SO-000030 | • SO-000029 | • SO-000028 | • SO-000027 | • SO-000026 | … and 25 more | Cancel | Run | Close
+SAYS after 10 s Confirm | Succeeded 28 / 30 · Failed 2 | • SO-000030 | • SO-000029 | • SO-000028 | • SO-000027 | • SO-000025 | … and 23 more | SO-000026: Not confirmed. Open the order and press Confirm there: it says what to correct. | SO-000020: Not confirmed. Open the order and press Confirm there: it says what to correct. | Download error CSV | Done | Close
+[ { status: 'confirmed', n: 28 }, { status: 'draft', n: 2 } ]
+=== po confirm
+BAR 20 selected
+ASKS Confirm | Confirm 20 orders? To change an order afterwards, reopen it. | Affected records (20): | • PO-000020 | • PO-000019 | • PO-000018 | • PO-000017 | • PO-000016 | … and 15 more | Cancel | Run | Close
+SAYS after 17 s
+[ { status: 'confirmed', n: 20 } ]
+Fri Dec 25 06:54:41 UTC 2026
+  ok   opening stock WORKS
+  ok   opening stock STORE
+0 differences
+Fri Dec 25 07:01:00 UTC 2026
+  ok   121 of 121 lines hold what they should
+0 differences

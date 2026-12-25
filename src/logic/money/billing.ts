@@ -1,0 +1,251 @@
+import type { AppRecord } from '@objectstack/spec/data';
+import type { ActionContext } from '@objectstack/spec/ui';
+import type { Side } from '../../objects/money.js';
+import { rowsOf, type Ctx, type Row } from '../context.js';
+import { decimalsOf } from '../currencies.js';
+import { dayOf, dayText } from '../days.js';
+import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
+import { companyCurrency, organizationOf } from '../exchange-rates.js';
+import { findPrices } from '../orders/pricing.js';
+import { baseQuantity, fromWhole, whole } from '../quantities.js';
+import { byId, compare, inChunks, rowsById } from '../records.js';
+import { refuseAll, type Finding } from '../refusals.js';
+import { unitsOf } from '../requests/requests.js';
+import { amountOnBill, priceInUnit } from './amounts.js';
+import { rowsNaming } from './goods-days.js';
+import { taxesOn, writeTaxRows } from './tax-rows.js';
+import { lastConfirmed, plainToBill, toBillOn } from './to-bill.js';
+
+/**
+ * **Bill**: rule 51 of docs/stages/03/design.md, for bills to customers, and *Settled Outside* of rule 60. One function for both sides: what `SIDES` says is all that differs so far. What only a
+ * supplier's bill needs comes with card 6 (rule 69).
+ *
+ * Nothing is held meanwhile. Two people who press at the same moment get two drafts of the same goods, and Post stops the second (rule 52).
+ */
+const SIDES = {
+  sales: { object: 'erp_sales_bill', field: 'sales_bill', party: 'customer', order: SALES_ORDER.object, order_field: SALES_ORDER.field, reason: 'sale', by_terms: true },
+  purchase: { object: 'erp_purchase_bill', field: 'purchase_bill', party: 'supplier', order: PURCHASE_ORDER.object, order_field: PURCHASE_ORDER.field, reason: 'purchase', by_terms: false },
+} as const satisfies Record<Side, unknown>;
+const MOST_LINES = 500; // of one document: rule 10
+
+type Why = 'not_confirmed' | 'not_traded' | 'no_party' | 'nothing_open' | 'drafts' | 'before_tax';
+interface GoodsLine {
+  line: Row & { holds?: number | null };
+  field: 'order_line' | 'movement_line';
+  /** The number of the order or movement, and that itself. */
+  document: string;
+  from: Row;
+  /** What is to bill and on no draft, as a whole number. */
+  quantity: number;
+  /** Why it is on no new draft. */
+  why?: Why;
+  /** The drafts that have it. */
+  drafts: string[];
+}
+interface Proposed {
+  drafts: { id: string; number: string; party: string; currency: string; total: string; lines: number }[];
+  /** Every goods line. */
+  lines: GoodsLine[];
+}
+/** A goods line with what its line on the bill gets. */
+type Going = GoodsLine & { values: BillLine };
+interface BillLine {
+  item: string;
+  unit: string;
+  base_unit: string;
+  quantity: number;
+  base_units_per_unit: number;
+  base_quantity: number;
+  price: number | null;
+  discount: number;
+  tax_rate: string | null;
+  amount: number | null;
+  description?: string | null;
+}
+
+const named = (names: string[]) => [...new Set(names)].sort(compare);
+/** As a sentence has them, and not more than a person reads. */
+const listed = (names: string[]) => named(names).slice(0, 20).join(', ') + (named(names).length > 20 ? ', …' : '');
+
+/** What of these goods lines is on draft bills, in base units by goods line, and the numbers of the drafts. */
+const onDrafts = async (ctx: Ctx, side: Side, field: GoodsLine['field'], ids: string[]) => {
+  const { object, field: bill } = SIDES[side];
+  const lines = await rowsNaming(ctx, `${object}_line`, field, ids, [field, bill, 'base_quantity']);
+  const bills = await rowsById(ctx, object, lines.map((line) => line[bill]));
+  const held = new Map<string, { quantity: number; drafts: string[] }>();
+  for (const line of lines) {
+    const { status, kind, bill_number } = bills.get(line[bill])!;
+    if (status !== 'draft' || !['bill', 'settled_outside'].includes(kind)) continue;
+    const { quantity, drafts } = held.get(line[field]) ?? { quantity: 0, drafts: [] };
+    held.set(line[field], { quantity: quantity + whole(line.base_quantity ?? 0), drafts: [...drafts, bill_number] });
+  }
+  return held;
+};
+
+/**
+ * In the unit of the order or the movement when that comes out exactly and the unit still holds the same, else in the base unit: rule 36. *holds* is what the unit holds on the line. The
+ * quantity of the line is taken as it says where it comes to the one that is to bill: rounded to the decimals of the item, that may be no whole number of units any more.
+ */
+const inUnitOf = (line: Row, quantity: number, item: AppRecord<'erp_item'>, units: Awaited<ReturnType<typeof unitsOf>>, holds?: number | null) => {
+  const base_unit = item.base_unit!;
+  const inBaseUnit = { unit: base_unit, quantity: fromWhole(quantity), base_units_per_unit: 1 };
+  const each = whole(holds ?? 0);
+  const unit = units.get(line.item + '|' + line.unit);
+  if (!line.unit || line.unit === base_unit || !each || !unit || whole(unit.base_units_per_unit) !== each) return inBaseUnit;
+  const base_units_per_unit = fromWhole(each);
+  const asOnLine = baseQuantity(line as Row & { line_number: number; quantity: number }, { code: item.code!, base_unit, decimals: item.decimals }, { base_units_per_unit });
+  if (quantity === whole(asOnLine.base_quantity ?? 0)) return { unit: line.unit as string, quantity: Number(line.quantity), base_units_per_unit };
+  const count = BigInt(quantity) * 100000n;
+  return count % BigInt(each) === 0n ? { unit: line.unit as string, quantity: fromWhole(Number(count / BigInt(each))), base_units_per_unit } : inBaseUnit;
+};
+
+/** The platform refuses a bill in a currency that has no exchange rate for the day (rule 55). */
+const insertBill = async (ctx: Ctx, object: string, values: Record<string, unknown> & { currency: string }) => {
+  try {
+    return (await rowsOf(ctx, object).insert(values)) as Row;
+  } catch (thrown) {
+    const error = thrown as { code?: string; message?: string } | undefined;
+    if (!/EXCHANGE_RATE_MISSING/.test(String(error?.code ?? '') + String(error?.message ?? ''))) throw thrown;
+    throw { code: 'EXCHANGE_RATE_MISSING', params: { currency: values.currency, date: dayOf(ctx, new Date()) } };
+  }
+};
+
+/**
+ * Makes drafts of what is to bill on these goods lines, less what drafts hold already: one for each customer or supplier and currency, of 500 lines at most. The payment terms are those of the
+ * order, and those of the customer or supplier where the order has none or there is no order (rule 54). A customer gets a draft for each set of terms. One paper of a supplier may be for orders
+ * with different terms: then the draft has the supplier's (rule 69).
+ */
+export const proposeBills = async (
+  ctx: Ctx, side: Side, { orderLines = [], movementLines = [] }: { orderLines?: string[]; movementLines?: string[] }, { kind = 'bill', note = null }: { kind?: 'bill' | 'settled_outside'; note?: string | null } = {},
+): Promise<Proposed> => {
+  const { object, field: bill_field, party: whose, order: order_object, order_field, reason, by_terms } = SIDES[side];
+  const ofOrders = [...(await rowsById(ctx, `${order_object}_line`, orderLines)).values()].map((line) => lastConfirmed(line));
+  const orders = await rowsById(ctx, order_object, ofOrders.map((line) => line[order_field]));
+  const ofMovements: Row[] = [...(await byId(ctx, 'erp_stock_movement_line', movementLines)).values()];
+  const movements = await rowsById(ctx, 'erp_stock_movement', ofMovements.map((line) => line.stock_movement));
+  const parties = await rowsById(ctx, `erp_${whose}`, [...orders.values(), ...movements.values()].map((one) => one[whose]));
+  const items = await byId(ctx, 'erp_item', [...ofOrders, ...ofMovements].map((line) => line.item));
+  const units = await unitsOf(ctx, [...items.keys()]);
+  const held = new Map([...(await onDrafts(ctx, side, 'order_line', orderLines)), ...(await onDrafts(ctx, side, 'movement_line', movementLines))]);
+  let currencyOfCompany: string | null | undefined;
+  const currencyOf = async (party: Row): Promise<string> => {
+    if (party.currency) return party.currency;
+    currencyOfCompany ??= await companyCurrency(ctx, organizationOf(ctx as Parameters<typeof organizationOf>[0]));
+    if (!currencyOfCompany) throw { code: 'CURRENCY_MISSING', params: { party: party.code } };
+    return currencyOfCompany;
+  };
+
+  const lines: GoodsLine[] = [];
+  const add = (line: GoodsLine['line'], from: Row, field: GoodsLine['field'], toBill: number, wrong: (hasGoods: boolean) => Why | undefined) => {
+    const { quantity = 0, drafts = [] } = held.get(line.id) ?? {};
+    const open = whole(toBill) - quantity;
+    const why = wrong(false) || (whole(toBill) <= 0 ? 'nothing_open' : open <= 0 ? 'drafts' : wrong(true));
+    lines.push({ line, field, document: from.order_number ?? from.movement_number, from, quantity: open, why, drafts });
+  };
+  for (const line of ofOrders) {
+    const order = orders.get(line[order_field])!;
+    add(line, order, 'order_line', toBillOn(line).to_bill_quantity, (hasGoods) =>
+      hasGoods ? (kind === 'bill' && order.total_with_tax == null ? 'before_tax' : undefined) : ['confirmed', 'closed'].includes(order.status) ? undefined : 'not_confirmed');
+  }
+  for (const line of ofMovements) {
+    const movement = movements.get(line.stock_movement)!;
+    const traded = movement.status === 'posted' && movement.reason === reason;
+    add(line, movement, 'movement_line', plainToBill(line, movement).to_bill_quantity, (hasGoods) => (hasGoods || (traded && movement[whose]) ? undefined : traded ? 'no_party' : 'not_traded'));
+  }
+  lines.sort((a, b) => compare(a.document, b.document) || a.line.line_number - b.line.line_number);
+
+  const groups = new Map<string, { party: Row; currency: string; payment_terms: string | null; goes: GoodsLine[] }>();
+  for (const goes of lines.filter(({ why }) => !why)) {
+    const party = parties.get(goes.from[whose])!;
+    const ofOrder = goes.field === 'order_line';
+    const currency: string = ofOrder ? goes.from.currency : await currencyOf(party);
+    const payment_terms: string | null = (ofOrder && goes.from.payment_terms) || party.payment_terms || null;
+    const key = JSON.stringify([party.id, currency, ...(by_terms ? [payment_terms] : [])]);
+    if (!groups.has(key)) groups.set(key, { party, currency, payment_terms, goes: [] });
+    const group = groups.get(key)!;
+    if (group.payment_terms !== payment_terms) group.payment_terms = party.payment_terms || null;
+    group.goes.push(goes);
+  }
+  const going = new Map<string, Going[]>();
+  for (const [key, { party, currency, goes }] of groups) {
+    const all = goes.map((one): Going => {
+      const { line, field } = one;
+      const item = items.get(line.item)!;
+      const ofOrder = field === 'order_line';
+      const holds = ofOrder ? line.holds : line.base_units_per_unit;
+      const said = inUnitOf(line, one.quantity, item, units, holds);
+      // Where it is on the drafts is noted on the line itself, which the answer has.
+      return Object.assign(one, {
+        values: {
+          [field]: line.id, item: line.item, base_unit: item.base_unit!, ...said, base_quantity: fromWhole(one.quantity), amount: null,
+          ...(ofOrder
+            ? {
+                description: line.description ?? null, discount: Number(line.discount ?? 0), tax_rate: line.tax_rate ?? null,
+                price: line.price == null || holds == null ? null : priceInUnit(Number(line.price), holds, said.base_units_per_unit),
+              }
+            : { discount: 0, tax_rate: party.tax_rate || item.tax_rate || null, price: null }),
+        },
+      });
+    });
+    // Rule 28 for goods without an order, with the date of their movement.
+    const dates = new Map<string, BillLine[]>();
+    for (const one of all.filter(({ field }) => field === 'movement_line')) {
+      const date = dayText(one.from.movement_date);
+      dates.set(date, [...(dates.get(date) ?? []), one.values]);
+    }
+    for (const [order_date, some] of dates)
+      (await findPrices(ctx, order_object, { [whose]: party.id, currency, order_date }, some)).forEach((price, i) => { some[i].price = price; });
+    for (const { values } of all) values.amount = amountOnBill(values, currency);
+    going.set(key, all);
+  }
+
+  const drafts: Proposed['drafts'] = [];
+  const sorted = [...groups].sort(([, a], [, b]) => compare(a.party.code, b.party.code) || compare(a.currency, b.currency) || compare(a.payment_terms ?? '', b.payment_terms ?? ''));
+  if (sorted.length)
+    await ctx.api.transaction(async () => {
+      for (const [key, { party, currency, payment_terms }] of sorted)
+        for (const some of inChunks(going.get(key)!, MOST_LINES)) {
+          const { rows, totals } = await taxesOn(ctx, some.map(({ values }) => values), currency);
+          const bill = await insertBill(ctx, object, { [whose]: party.id, currency, payment_terms, kind, note, last_line_number: some.length, ...totals });
+          // With their numbers, so that the hook of the lines, which does the same for a person, passes them by.
+          for (const page of inChunks(some.map(({ values }, i) => ({ [bill_field]: bill.id, line_number: i + 1, rate_date: bill.rate_date, ...values })), 100))
+            await rowsOf(ctx, `${object}_line`).insert(page);
+          await writeTaxRows(ctx, { object, field: bill_field }, bill.id, rows);
+          drafts.push({ id: bill.id, number: bill.bill_number, party: party.name, currency, total: totals.total.toFixed(decimalsOf(currency)), lines: some.length });
+          for (const one of some) one.drafts = [bill.bill_number];
+        }
+    }, { require: true });
+  return { drafts, lines };
+};
+
+/**
+ * What the dialog of the button shows, and for a list what became of each ticked row. `rowOf` answers the id of the row that a goods line belongs to. Refuses when there is no draft.
+ */
+export const answerBills = async (ctx: Pick<ActionContext, 'text'>, { drafts, lines }: Proposed, ticked: string[], rowOf: (line: Row) => string) => {
+  const left = lines.filter(({ why }) => why);
+  const documentsFor = (reason: Why) => listed(left.filter(({ why }) => why === reason).map(({ document }) => document));
+  const onOthers = listed(left.filter(({ why }) => why === 'drafts').flatMap((line) => line.drafts));
+  if (!drafts.length) {
+    const found: Finding[] = (['not_confirmed', 'not_traded', 'no_party', 'before_tax'] as const).filter(documentsFor).map((reason) => ({ reason, params: { documents: documentsFor(reason) } }));
+    if (onOthers) found.push({ reason: 'drafts', params: { drafts: onOthers } });
+    refuseAll('NOTHING_TO_BILL', found.length ? found : [{ reason: 'nothing_open', params: { documents: documentsFor('nothing_open') } }]);
+  }
+  // A row is done when something of it is on a new draft. Else the list says why not, by what is most worth to know.
+  const succeeded: string[] = [];
+  const failed: { id: string; message: string }[] = [];
+  for (const id of ticked) {
+    const own = lines.filter(({ line }) => rowOf(line) === id);
+    if (own.some(({ why }) => !why)) {
+      succeeded.push(id);
+      continue;
+    }
+    const why = (['not_confirmed', 'not_traded', 'no_party', 'before_tax', 'drafts'] as const).find((reason) => own.some((line) => line.why === reason)) ?? 'nothing_open';
+    failed.push({ id, message: await ctx.text(why, why === 'drafts' ? { drafts: listed(own.flatMap((line) => line.drafts)) } : {}) });
+  }
+  // A reason that left nothing out is not named: the dialog shows a field that is null as well.
+  return {
+    drafts, on_drafts: onOthers || undefined,
+    ...Object.fromEntries((['not_confirmed', 'before_tax', 'not_traded', 'no_party'] as const).filter(documentsFor).map((reason) => [reason, documentsFor(reason)])),
+    ...(ticked.length > 1 ? { succeeded, failed } : {}),
+  };
+};

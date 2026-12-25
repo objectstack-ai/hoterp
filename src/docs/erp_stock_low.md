@@ -1,7 +1,7 @@
 ---
 title: Reorder Levels
 description: How HotERP finds what runs low and whom it tells.
-order: 6
+order: 5
 ---
 
 # Reorder Levels
@@ -31,17 +31,18 @@ The check runs at the full hour. It fills in:
 |---|---|
 | Low | Less is projected than the minimum. At the minimum itself the item is not low. |
 | Low Since | Which check found it low first. |
-| Usable | What is on hand in this warehouse, without batches that have expired. A batch can still be used on its last day, which ends at midnight in the time zone of the company. |
-| Projected | What can be used, with what is still to come on purchase orders, what is requested and not ordered yet, and without what is still to go out on sales orders. Without orders and requests it is the same as *Usable*. |
-| Suggested | How much to order: the target minus what is projected. Empty while the item is not low. |
+| Usable | What is on hand in this warehouse, without what waits for inspection or is held, and without batches that have expired or are blocked. A batch can still be used on its last day, which ends at midnight in the time zone of the company. |
+| Held | What is on hand and not OK. Somebody has to decide about it first, so it is not projected, and more of the item is suggested. Batches that are blocked or have expired are not in it. |
+| Projected | What can be used or waits for inspection, with what is still to come on purchase orders, what is requested and not ordered yet and what is being made, and without what is still to go out on sales orders and what work orders still need. Without orders, requests and goods that wait it is the same as *Usable*. |
+| Suggested | How much to order or make: the target minus what is projected. Empty while the item is not low. |
 | Unchanged Since | Every check since then has found the same. |
 
 For example, desks have the minimum 20 and the target 60, and nobody has ordered any. With 20 on hand they are not low. With 19 they are, and 41 are suggested.
 
-Only what is posted or confirmed counts: a draft changes nothing here. What you change between two checks shows after the next one.
+Only what is posted, confirmed or released counts: a draft changes nothing here. What you change between two checks shows after the next one.
 
 **Running Low** lists what is low now, the largest suggestion first. The number on **Home** counts the same levels.
-How orders count, and how to order what is low, is in [Ordering What Runs Low](./erp_orders_running_low.md).
+How orders count, and how to order or make what is low, is in [Ordering What Runs Low](./erp_purchasing_running_low.md).
 
 ## The Notice
 
@@ -62,6 +63,9 @@ minutes, the one of the next hour does.
 
 A level of an inactive item, or in an inactive warehouse, is not low and has no usable, projected or suggested quantity. It works again
 when both are active. Delete the level if you no longer need it.
+
+A level of an item that is [planned by need](./erp_planning_items.md) is not low either, and has no projected or suggested quantity. Keep it: its minimum is what the plan keeps in
+stock.
 
 ## If Nothing Is Checked
 

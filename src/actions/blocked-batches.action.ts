@@ -1,8 +1,8 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import { notBuiltYet } from './not-built-yet.js';
-
-// Rule 215. The two buttons are the quality manager's alone, and so is the capability to decide on held goods.
+import { blockBatch, unblockBatch } from '../logic/stock/blocked-batches.js';
+import { POSTING_REFUSALS } from '../posting/posting.js';
+import { refusals } from '../posting/refusals.js';
 
 export const BlockBatch = defineAction({
   name: 'erp_block_batch',
@@ -17,9 +17,13 @@ export const BlockBatch = defineAction({
   description: 'Nobody can use anything of it in any warehouse, also what comes in later. It can still be scrapped, or returned to the supplier.',
   submitText: 'Block',
   params: [{ name: 'why', label: 'Why', type: 'textarea', required: true, helpText: 'Whoever is refused goods of this batch reads it.' }],
-  successMessage: 'Batch {{ record.batch_number }} is blocked.',
+  successMessage: 'Batch {{ record.batch_number }} is blocked. On hand: {{ result.on_hand }}. Where Did It Go shows what has already been used or sold.',
+  outcomeMessages: { nothing_on_hand: 'Batch {{ record.batch_number }} is blocked. Nothing of it is on hand. Where Did It Go shows what has already been used or sold.' },
   refreshAfter: true,
-  ...notBuiltYet(['erp_decide_on_held_goods']),
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'BLOCKING_NEEDS_REASON', 'BATCH_ALREADY_BLOCKED', ...POSTING_REFUSALS),
+  handler: blockBatch,
+  capabilities: ['api.read', 'api.write', 'api.transaction'],
+  timeoutMs: 30_000,
 });
 
 export const UnblockBatch = defineAction({
@@ -34,5 +38,8 @@ export const UnblockBatch = defineAction({
   confirmText: 'Unblock {{ record.batch_number }}? What of it waits for inspection or is held stays so.',
   successMessage: 'Batch {{ record.batch_number }} can be used again.',
   refreshAfter: true,
-  ...notBuiltYet(['erp_decide_on_held_goods']),
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'BATCH_NOT_BLOCKED', ...POSTING_REFUSALS),
+  handler: unblockBatch,
+  capabilities: ['api.read', 'api.write', 'api.transaction'],
+  timeoutMs: 30_000,
 });

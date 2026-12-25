@@ -1,0 +1,72 @@
+import { P, cel } from '@objectstack/spec';
+import { ObjectSchema } from '@objectstack/spec/data';
+import { companyAmount } from './costs.js';
+import { POSTED_CLOSED_STATES, forBodies, postedAt, postedStatus } from './order-lines.js';
+
+const isKind = (kind: string) => ({ dialect: 'cel' as const, source: `has(record.kind) && record.kind == '${kind}'` });
+
+/** Freight and duty that belong to goods that came in, or the cost of goods that came in without one: rules 75 and 76 of docs/stages/03/design.md. */
+export const CostEntry = ObjectSchema.create({
+  name: 'erp_cost_entry',
+  label: 'Cost Entry',
+  pluralLabel: 'Cost Entries',
+  description: 'Freight and duty on goods that came in, and costs that were missing or wrong.',
+  icon: 'circle-plus',
+  sharingModel: 'public_read_write',
+  ownership: 'none',
+  nameField: 'entry_number',
+  stageField: false,
+  pinOverview: false, // see src/pages/lines.ts
+  closedStates: POSTED_CLOSED_STATES,
+  // A phone shows the first three after the number.
+  highlightFields: ['entry_number', 'kind', 'status', 'amount', 'entry_date', 'reverses'],
+  searchableFields: ['entry_number', 'note'],
+  enable: { files: true, clone: false },
+  relatedLists: [
+    { list: 'erp_cost_entry_line', label: 'Lines', columns: ['line_number', 'item', 'receipt_line', 'movement_line', 'count_line', 'unit_cost', 'share'] }, { list: 'erp_cost_entry', label: 'Reversed By' }, '*',
+  ],
+  fieldGroups: [
+    { key: 'entry', label: 'Cost Entry', fields: ['entry_number', 'status', 'kind', 'entry_date', 'amount', 'spread', 'purchase_bill_line', 'reverses'] },
+    {
+      key: 'lines', label: 'Lines', relatedList: 'erp_cost_entry_line',
+      formColumns: [
+        { name: 'receipt_line', width: 170, autofill: false },
+        { name: 'movement_line', width: 170, autofill: false },
+        { name: 'unit_cost', width: 110 },
+        { name: 'count_line', width: 170, autofill: false },
+        { name: 'item', width: 140 },
+      ],
+    },
+    { key: 'more', label: 'More', fields: ['note', 'posted_at'] },
+  ],
+  fields: {
+    entry_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'CE-{000000}' },
+    status: postedStatus,
+    posted_at: postedAt,
+    kind: {
+      type: 'select', label: 'Kind', required: true, defaultValue: 'added_cost',
+      options: [
+        { value: 'added_cost', label: 'Added Cost', color: 'purple' },
+        { value: 'set_cost', label: 'Set Cost', color: 'blue' },
+      ],
+      inlineHelpText: 'Added Cost spreads freight or duty over goods. Set Cost says what goods cost that came in without a cost, or with a wrong one.',
+    },
+    entry_date: { type: 'date', label: 'Date', required: true, defaultValue: cel`today()`, inlineHelpText: 'It may be earlier than today, not later.' },
+    amount: companyAmount('Amount', { min: 0, visibleWhen: isKind('added_cost'), inlineHelpText: "In the company's own currency. When it comes from a line of a supplier's bill, the cost of that line." }),
+    spread: {
+      type: 'select', label: 'Spread', defaultValue: 'by_value', visibleWhen: isKind('added_cost'),
+      options: [{ value: 'by_value', label: 'By Value' }, { value: 'by_quantity', label: 'By Quantity' }],
+      inlineHelpText: 'By what the goods cost, or by how many there are.',
+    },
+    purchase_bill_line: {
+      type: 'lookup', label: "Line of a Supplier's Bill", reference: 'erp_purchase_bill_line', deleteBehavior: 'restrict', descriptionField: 'description', visibleWhen: isKind('added_cost'),
+      inlineHelpText: 'The freight or duty that the supplier billed. Leave it empty when there is no bill.',
+    },
+    note: { type: 'textarea', label: 'Note', maxLength: 2000 },
+    ...forBodies,
+    reverses: {
+      type: 'lookup', label: 'Reverses', reference: 'erp_cost_entry', readonly: true, deleteBehavior: 'restrict', visibleWhen: P`has(record.reverses) && record.reverses != null`,
+    },
+  },
+  indexes: [{ fields: ['status', 'entry_date'] }, { fields: ['purchase_bill_line'] }],
+});

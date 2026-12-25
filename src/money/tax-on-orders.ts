@@ -4,7 +4,7 @@ import { PURCHASE_ORDER, SALES_ORDER } from '../posting/drafts.js';
 import { AMOUNTS } from './amounts.js';
 
 /**
- * Tax, payment terms and deposit on orders: rules 53, 54 and 61 of docs/stages/03/design.md, and what *Upgrading* there says of orders from before. Source texts, because a body cannot import.
+ * Tax, payment terms and deposit on orders: rules 53, 54 and 61 of docs/stages/03/design.md, and what *Upgrading* there says of orders from before. The source texts for the hooks of the orders and their lines.
  * ⛔ Never copy them by hand.
  *
  * - An order keeps the sums that each rate is on, `taxed_by_rate`. So the tax can be worked out where its other lines cannot be read: while a file is imported (see `priceOnLine`).
@@ -26,7 +26,7 @@ export interface OrderTax {
   rateOfNewLine(party: Record<string, unknown> | null, item: Record<string, unknown> | undefined): string | null;
 }
 
-/** What the texts below have in common. It stands beside `PRICING`, in front of them all: in the hooks of the lines, in Confirm, in Copy, and in `DRAFT_ORDERS`. */
+/** What the texts below have in common. It stands beside `PRICING`, in front of them. The actions have the same as functions, in src/logic/money/tax-on-orders.ts: test/shared-code.test.ts holds the two together. */
 export const TAX_ON_ORDERS = `${AMOUNTS}
 const taxedByRate = (lines, currency) => {
   const sums = new Map();
@@ -51,14 +51,8 @@ const taxOfOrder = async (taxed, total, order) => {
 const rateOfNewLine = (party, item) => party?.tax_rate || item?.tax_rate || null;
 `;
 
-/** What Copy takes over of the order itself, beside what stage 2 takes. A field is on the new order before `taxOnCopy` runs. */
-export const COPIED_WITH_ORDER = {
-  erp_sales_order: ['payment_terms', 'deposit_percent'],
-  erp_purchase_order: ['payment_terms'],
-} as const satisfies Record<Order['object'], readonly string[]>;
-
 /**
- * For the hook of an order's line, last. It finds what `priceOnLine` leaves: `priced`, besides `line`, `before` and `item`, and the order is held. It writes the totals of the order, without tax too.
+ * For the hook of an order's line, after `priceOnLine`. It finds what `priceOnLine` leaves: `priced`, besides `line`, `before` and `item`, and the order is held. It writes the totals of the order, without tax too.
  *
  * - A new line gets the rate that `rateOfNewLine` says, unless one is entered. So does a line whose item a person changes without entering another rate with that: a form may send every field, so
  *   a rate that comes along unchanged is no new one. Otherwise a rate that a person empties stays empty.
@@ -137,54 +131,3 @@ export const taxOnOrder = (order: Order) => {
       }
 `;
 };
-
-/**
- * For Confirm, after the order is read and checked and before anything is reserved. `order` and `confirmed` (`{ line, next }` for each line) are there. Tax and totals are worked out anew, with the
- * percentages as they are now. What it puts into `onOrder` is written to the order.
- *
- * It refuses another rate on a line of which something is billed (rule 31), or one line would be billed at two rates: the hook of the line lets one pass that was entered before the bill. A line
- * from before has kept nothing, so it can get its first rate here.
- */
-export const taxAtConfirm = (order: Order) => `
-  {
-    if (order.total_with_tax == null) {
-      const whose = (await byId('erp_${partyOf(order)}', [order.${partyOf(order)}])).get(order.${partyOf(order)});
-      const bare = confirmed.filter(({ line }) => !line.tax_rate);
-      const items = whose.tax_rate ? new Map() : await byId('erp_item', bare.map(({ line }) => line.item), ['tax_rate']);
-      for (const { line, next } of bare) next.tax_rate = rateOfNewLine(whose, items.get(line.item));
-      if (!order.payment_terms && whose.payment_terms) onOrder.payment_terms = whose.payment_terms;
-    }
-    const other = confirmed.find(({ line }) => line.confirmed_quantity != null && whole(line.billed_quantity ?? 0) > 0 && (line.tax_rate || null) !== (line.confirmed_tax_rate || null));
-    if (other) {
-      const billedAt = other.line.confirmed_tax_rate && (await byId('erp_tax_rate', [other.line.confirmed_tax_rate], ['name'])).get(other.line.confirmed_tax_rate);
-      throw { code: 'LINE_KEEPS_TAX_RATE', reason: billedAt ? 'confirm' : 'confirm_without', params: { document: order.${order.number}, line: String(other.line.line_number), ...(billedAt ? { tax_rate: billedAt.name } : {}) } };
-    }
-    const taxed = taxedByRate(confirmed.map(({ line, next }) => ({ amount: line.amount, tax_rate: next.tax_rate || line.tax_rate })), order.currency);
-    Object.assign(onOrder, await taxOfOrder(taxed, totalOf(confirmed.map(({ line }) => line.amount), order.currency), { ...order, confirmed_total_with_tax: null }));${order.object === 'erp_sales_order' ? `
-    onOrder.confirmed_total_with_tax = onOrder.total_with_tax;` : ''}
-  }`;
-
-/**
- * For Copy, before the new lines are saved. A line without a rate has none for a reason, and so has its copy. Only a line of an order from before orders had tax, and one whose rate is inactive by
- * now, gets the rate of a new line. The tax is worked out with the percentages of today. An order without terms has those of the customer or supplier (rule 54), and the hook gives them to its copy.
- */
-export const taxOnCopy = (order: Order) => {
-  const party = partyOf(order);
-  return `
-  const fromBefore = original.total_with_tax == null;
-  const whose = (await byId('erp_${party}', [original.${party}])).get(original.${party});
-  const rates = await byId('erp_tax_rate', lines.map((line) => line.tax_rate).filter(Boolean));
-  for (const [i, line] of copies.entries()) {
-    const { tax_rate } = lines[i];
-    line.tax_rate = (tax_rate ? rates.get(tax_rate).active === false : fromBefore) ? rateOfNewLine(whose, items.get(line.item)) : tax_rate || null;
-  }
-  Object.assign(onOrder, await taxOfOrder(taxedByRate(copies, made.currency), total, made));`;
-};
-
-/** For the purchase orders that are made from requests and reorder levels (`DRAFT_ORDERS`), before the lines are saved. The hook of the order gives it its terms. */
-export const TAX_ON_MADE_ORDERS = `
-      const items = new Map();
-      for (const some of inChunks([...new Set(priced.map((line) => line.item))], 100))
-        for (const item of await ctx.api.object('erp_item').find({ where: { id: { $in: some } }, fields: ['id', 'tax_rate'], limit: 100 })) items.set(item.id, item);
-      for (const line of priced) line.tax_rate = rateOfNewLine(suppliers.get(supplier), items.get(line.item));
-      Object.assign(onOrder, await taxOfOrder(taxedByRate(priced, order.currency), total, order));`;

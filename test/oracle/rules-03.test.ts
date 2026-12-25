@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  bought, change, confirm, deliver, holds, line, model, move, OK, onDay, orderLines, receive, refusedBy, reopen, reserved, sell, sendBack, setLine, sold, T, takeBack,
+  bought, change, confirm, deliver, holds, line, model, move, OK, onDay, orderLines, receive, refusedBy, reopen, reserved, sell, sendBack, setLine, sold, T, takeBack, using,
 } from './bench';
 import {
-  amountsOf, asSaved, beginMoney, billed, boughtPlain, buys, credit, edit, figuresOf, goodwill, open, owed, owes, paid, paper, pay, pressBill, pressCredit, soldAndDelivered, stands,
-  taxRate, weOwe, write,
+  amountsOf, asSaved, beginMoney, billed, boughtPlain, buys, credit, edit, figuresOf, goodwill, open, opening, owed, owes, paid, paper, pay, pressBill, pressCredit, soldAndDelivered, stands,
+  startMoney, taxRate, weOwe, write,
 } from './money-bench';
 
 // Points of rules 51 to 72 and 83 to 92 of docs/stages/03/design.md, and of what they change in stages 1 and 2, that no example reaches.
@@ -27,6 +27,88 @@ const fromMill = (id: string, lines: NonNullable<Parameters<typeof write>[0]['li
   write({ side: 'purchase', kind: 'bill', partner: 'MILL', ...paper(id, total), ...more, id, lines });
 
 describe('rule 51: Bill', () => {
+  describe('an order that was reopened and changed counts as it was last confirmed (rules 31, 32, 52)', () => {
+    const CHANGES: [string, Parameters<typeof setLine>[2]][] = [
+      ['nothing', {}], ['more', { quantity: 12 }], ['fewer', { quantity: 8 }], ['set to 0', { quantity: 0 }], ['another price', { price: 30 }], ['no price', { price: null }],
+      ['another discount', { discount: 10 }], ['another unit', { unit: 'piece', price: 0.25 }], ['all of it', { unit: 'piece', quantity: 1500, price: 0.25, discount: 10 }],
+    ];
+    beforeEach(() => {
+      holds([['SCREW', 2000]]);
+      soldAndDelivered('A', [['SCREW', 10, { unit: 'box', price: 40 }]]);
+    });
+    it.each(CHANGES)('closed again and billed: %s', (_, patch) => {
+      reopen('A');
+      expect(setLine('A', 1, patch)).toEqual(OK);
+      expect(model.money.exposure('NORTH')).toBe('400');
+      expect(model.money.monthOfMoney(T(-30), T()).deliveredNotBilled).toBe('400');
+      expect(model.closeOrder('A')).toEqual(OK);
+      expect(model.money.exposure('NORTH')).toBe('400');
+      const id = billed('A');
+      expect(amountsOf(id)).toEqual([['10', '40', '400']]);
+      expect(asSaved(id).lines).toMatchObject([{ unit: 'box' }]);
+      expect(pressBill('A')).toEqual([]);
+    });
+    it.each(CHANGES)('a draft from before is not an old one: %s', (_, patch) => {
+      const [id] = pressBill('A');
+      reopen('A');
+      expect(setLine('A', 1, patch)).toEqual(OK);
+      expect(model.money.postBill(id)).toEqual(refusedBy(30));
+      expect(model.closeOrder('A')).toEqual(OK);
+      expect(model.money.postBill(id)).toEqual(OK);
+      expect(figuresOf(id)).toMatchObject({ net: '400' });
+    });
+    it.each<[string, Parameters<typeof setLine>[2], ReturnType<typeof amountsOf>[number]]>([
+      ['another price', { price: 30 }, ['10', '30', '300']], ['another discount', { discount: 10 }, ['10', '40', '360']],
+      ['another unit', { unit: 'piece', quantity: 2000, price: 0.25 }, ['2000', '0.25', '500']],
+      // Ten of the boxes were delivered.
+      ['more', { quantity: 12 }, ['10', '40', '400']], ['more, at another price', { quantity: 12, price: 30, discount: 10 }, ['10', '30', '270']],
+    ])('confirmed again before it is closed, the new values count: %s', (_, patch, amounts) => {
+      const [id] = pressBill('A');
+      reopen('A');
+      expect(setLine('A', 1, patch)).toEqual(OK);
+      confirm('A');
+      expect(model.closeOrder('A')).toEqual(OK);
+      const isOld = amounts[2] !== '400';
+      expect(model.money.postBill(id)).toEqual(isOld ? refusedBy(52) : OK);
+      if (isOld) {
+        expect(model.money.deleteBill(id)).toEqual(OK);
+        billed('A');
+      }
+      expect(model.money.bills().map(amountsOf)).toEqual([[amounts]]);
+    });
+    it('the tax rate alone', () => {
+      const rate = taxRate(10);
+      const [id] = pressBill('A');
+      reopen('A');
+      expect(setLine('A', 1, { taxRate: rate })).toEqual(OK);
+      expect(model.closeOrder('A')).toEqual(OK);
+      expect(model.money.exposure('NORTH')).toBe('400');
+      expect(model.money.postBill(id)).toEqual(OK);
+      expect(figuresOf(id)).toMatchObject({ net: '400', tax: [], total: '400' });
+    });
+    it('the tax rate too, and all of it counts from the next Confirm on', () => {
+      const rate = taxRate(10);
+      reopen('A');
+      expect(setLine('A', 1, { unit: 'piece', quantity: 2000, price: 0.25, discount: 10, taxRate: rate })).toEqual(OK);
+      expect(model.closeOrder('A')).toEqual(OK);
+      const [id] = pressBill('A');
+      expect(model.money.showBill(id).lines).toMatchObject([{ quantity: '10', unit: 'box', price: '40', taxRate: null }]);
+      reopen('A');
+      confirm('A');
+      expect(model.money.postBill(id)).toEqual(refusedBy(52));
+      expect(model.money.deleteBill(id)).toEqual(OK);
+      expect(figuresOf(billed('A'))).toMatchObject({ net: '450', tax: ['45'], total: '495' });
+    });
+    it('also a quantity that Confirm rounded', () => {
+      expect(model.saveUnit('OIL', 'can', 3)).toEqual(OK);
+      holds([['OIL', 10]]);
+      soldAndDelivered('B', [['OIL', '0.33333', { unit: 'can', price: 30 }]]);
+      reopen('B');
+      expect(setLine('B', 1, { quantity: 2 })).toEqual(OK);
+      expect(model.closeOrder('B')).toEqual(OK);
+      expect(amountsOf(billed('B'))).toEqual([['0.33333', '30', '10']]);
+    });
+  });
   it('makes one draft for a customer and a currency, in order of document and line', () => {
     buys('EUR', { [T(-30)]: 1 });
     holds([['DESK', 9]]);
@@ -161,12 +243,6 @@ describe('rules 53 to 56: amounts', () => {
     expect(write({ id: 'B', side: 'sales', kind: 'bill', partner: 'NORTH', lines })).toEqual(OK);
     // 0.10 × 0.33 ÷ 1.00 = 0.033, then 0.07 × 0.33 ÷ 0.67 = 0.0345, and the last takes what is left.
     expect(model.money.showBill('B').lines.map(({ tax }) => tax)).toEqual(['0.03', '0.03', '0.04']);
-  });
-  it('a used rate keeps its percentage', () => {
-    const rate = taxRate(10);
-    expect(model.money.saveTaxRate({ code: rate, percent: 11 })).toEqual(OK);
-    expect(write({ id: 'B', side: 'sales', kind: 'bill', partner: 'NORTH', lines: [{ category: 'Delivery', price: 1, taxRate: rate }] })).toEqual(OK);
-    expect(model.money.saveTaxRate({ code: rate, percent: 12 })).toEqual(refusedBy('document'));
   });
   it('the due date is not before the bill date, and Accounts can change it later', () => {
     const bill = { id: 'B', side: 'sales' as const, kind: 'bill' as const, partner: 'NORTH', lines: [{ category: 'Delivery', price: 1 }] };
@@ -308,9 +384,16 @@ describe('rules 57 to 60: credits, reversals and what began elsewhere', () => {
     expect(model.money.credit(['A'], 'C')).toEqual({ ok: true, made: ['C-1'], deductions: [id] });
     expect(figuresOf('C-1').total).toBe('10');
   });
+  it('an opening amount has no more decimals than its currency, its net is zero and its total the amount', () => {
+    for (const currency of ['JPY', 'KWD']) expect(model.money.saveExchangeRate({ currency, from: T(-30), buys: 100 })).toEqual(OK);
+    const saved = (id: string, amount: number | string, currency?: string) => model.money.saveBill({ id, side: 'sales', kind: 'opening', partner: 'NORTH', reference: id, amount, currency });
+    expect([saved('A', '10.005'), saved('B', '100.5', 'JPY')]).toEqual([refusedBy(60), refusedBy(60)]);
+    expect([saved('C', '10.050'), saved('D', '10.005', 'KWD'), model.money.postBill('C')]).toEqual([OK, OK, OK]);
+    expect(figuresOf('C')).toMatchObject({ net: '0', tax: [], total: '10.05' });
+  });
   it('an opening item below zero has no due date', () => {
     for (const [id, amount] of [['O1', 5], ['O2', -5]] as const) {
-      expect(write({ id, side: 'sales', kind: 'opening', partner: 'NORTH', amount, date: T(-3), due: T(-9) })).toEqual(OK);
+      expect(opening(id, amount, { date: T(-3), due: T(-9) })).toEqual(OK);
     }
     expect(['O1', 'O2'].map((id) => [model.money.showBill(id).due, model.money.items('sales').find((item) => item.id === id)!.due])).toEqual([[T(-9), T(-9)], [null, null]]);
   });
@@ -326,6 +409,28 @@ describe('rules 57 to 60: credits, reversals and what began elsewhere', () => {
     expect([reverseOn(-8), reverseOn(-5)]).toMatchObject([{ rule: 59, day: T(-7) }, { rule: 59, day: T(-5) }]);
     expect(reverseOn(-3)).toEqual(OK);
     expect(model.money.billed(A1)).toBe('4');
+  });
+  describe('a sale without an order is held to its bills by the day', () => {
+    beforeEach(() => {
+      holds([['DESK', 4]], { date: T(-20) });
+      expect(model.addSalesPrice({ item: 'DESK', unit: 'piece', price: 10, currency: 'USD', from: T(-30) })).toEqual(OK);
+      expect(model.save({ id: 'M', type: 'issue', reason: 'sale', from: 'MAIN', partner: 'NORTH', date: T(-10), lines: [{ item: 'DESK', quantity: 4 }] })).toEqual(OK);
+      expect(model.post('M')).toEqual(OK);
+    });
+    it('it is not reversed as of a day on which it was billed', () => {
+      const bill = billed('M', { date: T(-8) });
+      expect(model.reverse('M', 'back', { date: T(-3) })).toEqual(refusedBy(59));
+      expect(model.money.reverseBill(bill, 'bill back', { date: T(-5) })).toEqual(OK);
+      const reverseOn = (day: number) => model.reverse('M', `back ${day}`, { date: T(day) });
+      expect([reverseOn(-9), reverseOn(-6)]).toMatchObject([{ rule: 59, day: T(-8) }, { rule: 59, day: T(-6) }]);
+      expect(reverseOn(-5)).toEqual(OK);
+    });
+    it('a credit does not take its bill out of the way, because it is price only (rule 58)', () => {
+      const bill = billed('M', { date: T(-8) });
+      expect(credit(bill, { quantity: 4 })).toEqual(refusedBy(58));
+      expect(credit(bill, { amount: 40 })).toEqual(OK);
+      expect(model.reverse('M', 'back')).toEqual(refusedBy(59));
+    });
   });
   it('two lines of one credit take the tax of a bill line one after the other', () => {
     delivered(3, { price: 0.99, taxRate: taxRate(7.25) });
@@ -570,6 +675,32 @@ describe('rules 83 to 87', () => {
     expect(model.closeOrder('A')).toEqual(OK);
     expect(model.money.exposure('NORTH')).toBe('0');
   });
+  it('a line that is open or delivered as a whole counts with its amount, also where its base quantity was rounded', () => {
+    // 3 US gallons are 11.35623 litres, 11.356 with the decimals of OIL.
+    holds([['OIL', 100]], { date: T(-20) });
+    sold('A', [['OIL', 3, { unit: 'US gallon', price: 5000, taxRate: taxRate(20) }]]);
+    expect([model.money.orderTotals('A').total, model.money.exposure('NORTH')]).toEqual(['18000', '18000']);
+    expect(deliver([['A', 1, 3, { unit: 'US gallon' }]])).toEqual(OK);
+    expect([model.money.exposure('NORTH'), model.money.monthOfMoney(T(-30), T()).deliveredNotBilled]).toEqual(['18000', '15000']);
+    billed('A');
+    expect(model.money.exposure('NORTH')).toBe('18000');
+  });
+  it('the lines of an issue are taxed together, and each counts as Bill would write it', () => {
+    const rate = taxRate(19);
+    expect(model.saveCustomer({ code: 'NORTH', taxRate: rate })).toEqual(OK);
+    holds([['DESK', 10], ['SCREW', 2000], ['OIL', 100]], { date: T(-20) });
+    for (const [item, unit, price] of [['DESK', 'piece', '0.03'], ['SCREW', 'box', '0.03'], ['OIL', 'US gallon', '5000']] as const) {
+      expect(model.addSalesPrice({ item, unit, price, currency: 'USD', from: T(-30) })).toEqual(OK);
+    }
+    expect(model.save({ id: 'M', type: 'issue', reason: 'sale', from: 'MAIN', partner: 'NORTH', lines: [
+      { item: 'DESK', quantity: 1 }, { item: 'SCREW', quantity: 1, unit: 'box' }, { item: 'OIL', quantity: 3, unit: 'US gallon' },
+    ] })).toEqual(OK);
+    expect(model.post('M')).toEqual(OK);
+    // 15,000.06 and 2,850.01. By line the tax is 0.01, 0.01 and 2,850.00.
+    expect([model.money.exposure('NORTH'), model.money.monthOfMoney(T(-30), T()).deliveredNotBilled]).toEqual(['17850.07', '15000.06']);
+    billed({ movement: 'M', line: 3 });
+    expect(owed()).toBe('17850');
+  });
   it('what is billed ahead is taken off with its tax', () => {
     delivered(10, { taxRate: taxRate(20) });
     billed('A');
@@ -618,12 +749,6 @@ describe('rules 89 to 92', () => {
     expect(rows.map(({ account, amount }) => [account, amount])).toEqual([['cost of goods', '11'], ['5000', '20'], ['6000', '5']]);
     expect([taxes, suppliers]).toEqual([[], ['MILL']]);
   });
-  it('a bill with a line below zero is entered by hand in QuickBooks Online', () => {
-    expect(write({ id: 'B', side: 'sales', kind: 'bill', partner: 'NORTH', lines: [{ category: 'Delivery', price: 5 }, { category: 'Delivery', quantity: -1, price: 1 }] })).toEqual(OK);
-    paid('M', 4);
-    expect(model.money.makeExport('E', T())).toEqual(OK);
-    expect(model.money.quickBooks('E')).toEqual({ files: [], byHand: ['B', 'M'], matches: [] });
-  });
   it('goods that are billed and came back do not lower what is delivered and not billed', () => {
     delivered(4);
     billed('A');
@@ -632,19 +757,11 @@ describe('rules 89 to 92', () => {
     soldAndDelivered('B', [['DESK', 2, { price: 10 }]]);
     expect(model.money.monthOfMoney(T(-30), T()).deliveredNotBilled).toBe('20');
   });
-  it('a line that gets another unit while its order is reopened keeps its worth', () => {
-    holds([['SCREW', 400]]);
-    soldAndDelivered('A', [['SCREW', 200, { price: 1 }]]);
-    reopen('A');
-    setLine('A', 1, { unit: 'box', quantity: 2, price: 300 });
-    expect(model.money.monthOfMoney(T(-30), T()).deliveredNotBilled).toBe('300');
-    expect(model.money.exposure('NORTH')).toBe('300');
-  });
   it('the figures of a month: less credits, tax per rate, what was brought over, money and write-offs', () => {
     const rate = taxRate(10);
     expect(write({ id: 'B', side: 'sales', kind: 'bill', partner: 'NORTH', lines: [{ category: 'Delivery', price: 100, taxRate: rate }] })).toEqual(OK);
     expect(credit('B', { amount: 20 })).toEqual(OK);
-    expect(write({ id: 'O', side: 'sales', kind: 'opening', partner: 'NORTH', amount: 7 })).toEqual(OK);
+    expect(opening('O', 7)).toEqual(OK);
     sold('A', [['DESK', 1]]);
     paid('M', 50, [{ item: 'B', amount: 45, writeOff: 5, reason: 'bank charge' }, { order: 'A', amount: 5 }]);
     owes('X', 9);
@@ -682,12 +799,12 @@ describe('rules 89 to 92', () => {
     expect([second.payments, second.matches]).toMatchObject([[], [{ items: ['B', 'M'] }]]);
   });
   it('an opening item is named by its write-off, and its reversal is in no export', () => {
-    for (const id of ['O1', 'O2']) expect(write({ id, side: 'sales', kind: 'opening', partner: 'NORTH', amount: 9 })).toEqual(OK);
+    for (const id of ['O1', 'O2']) expect(opening(id, 9)).toEqual(OK);
     expect(model.money.writeOff([{ item: 'O1' }], 'will not be paid')).toEqual(OK);
     expect(model.money.reverseBill('O2', 'R2')).toEqual(OK);
     expect(model.money.makeExport('E', T())).toEqual(OK);
     const { bills, matches } = model.money.exported('E');
-    expect([bills, matches]).toMatchObject([[], [{ items: ['O1'], opening: ['O1'], reason: 'will not be paid', amount: '9' }]]);
+    expect([bills, matches]).toMatchObject([[], [{ items: ['O1'], opening: [{ item: 'O1', reference: 'old O1' }], reason: 'will not be paid', amount: '9' }]]);
     expect(matches).toHaveLength(1);
   });
   it('a line of a credit names its bill, or says settled outside', () => {
@@ -715,6 +832,53 @@ describe('rules 89 to 92', () => {
 });
 
 describe('what changes in stages 1 and 2', () => {
+  it('a tax rate that was typed before the line was billed at another is refused at Confirm, and can go back', () => {
+    const rate = taxRate(10);
+    holds([['DESK', 10]]);
+    sold('A', [['DESK', 10, { price: 40 }]]);
+    expect(deliver([['A', 1, 5]])).toEqual(OK);
+    reopen('A');
+    expect(setLine('A', 1, { taxRate: rate })).toEqual(OK);
+    expect(model.closeOrder('A')).toEqual(OK);
+    expect(figuresOf(billed('A'))).toMatchObject({ net: '200', tax: [], total: '200' });
+    reopen('A');
+    expect(model.confirm('A')).toEqual(refusedBy(31));
+    expect(setLine('A', 1, { price: 30 })).toEqual(OK);
+    expect(model.confirm('A')).toEqual(refusedBy(31));
+    expect(setLine('A', 1, { taxRate: taxRate(20) })).toEqual(refusedBy(31));
+    expect(setLine('A', 1, { taxRate: null })).toEqual(OK);
+    confirm('A');
+    expect(deliver([['A', 1, 5]])).toEqual(OK);
+    expect(figuresOf(billed('A'))).toMatchObject({ net: '150', tax: [], total: '150' });
+  });
+  it('a deposit is asked for by what was confirmed, while the order shows what it says now', () => {
+    const figures = () => model.money.orderTotals('A');
+    sell('A', [['DESK', 10, { price: 30 }]], { deposit: 50 });
+    expect(figures()).toEqual({ tax: '0', total: '300', deposit: '150' });
+    expect(setLine('A', 1, { price: 40 })).toEqual(OK);
+    confirm('A');
+    expect(figures()).toEqual({ tax: '0', total: '400', deposit: '200' });
+    reopen('A');
+    expect(change('A', ([one]) => [{ ...one, price: 30 }, ...orderLines([['SCREW', 1, { price: 7 }]])])).toEqual(OK);
+    expect(figures()).toEqual({ tax: '0', total: '307', deposit: '200' });
+    expect(model.closeOrder('A')).toEqual(OK);
+    expect(figures()).toEqual({ tax: '0', total: '307', deposit: '200' });
+    reopen('A');
+    confirm('A');
+    expect(figures()).toEqual({ tax: '0', total: '307', deposit: '153.5' });
+  });
+  it('a supplier is held to the price that was confirmed too', () => {
+    received(10);
+    reopen('P');
+    expect(setLine('P', 1, { price: 20, quantity: 12 })).toEqual(OK);
+    expect(model.closeOrder('P')).toEqual(OK);
+    const [id] = pressBill('P');
+    expect(model.money.showBill(id).lines).toMatchObject([{ quantity: '10', price: '10' }]);
+    edit(id, paper(id, 200), { price: 20 });
+    expect(model.money.postBill(id)).toEqual(refusedBy(71));
+    edit(id, paper(id, 100), { price: 10 });
+    expect(model.money.postBill(id)).toEqual(OK);
+  });
   it('an order line that a bill names stays, and its tax rate once something is billed', () => {
     const rate = taxRate(10);
     delivered(2);
@@ -780,5 +944,278 @@ describe('drafts', () => {
     delivered(3, { taxRate: taxRate(10) });
     const [id] = pressBill('A');
     expect([figuresOf(id).total, amountsOf(id)]).toEqual(['33', [['3', '10', undefined]]]);
+  });
+});
+
+describe('rules 51, 54 and 69: the terms of an order', () => {
+  const terms = (code: string, days: number) => expect(model.money.saveTerms({ code, days })).toEqual(OK);
+  beforeEach(() => {
+    for (const days of [7, 30, 60]) terms(`N${days}`, days);
+    expect(model.saveCustomer({ code: 'NORTH', terms: 'N30' })).toEqual(OK);
+    expect(model.saveSupplier({ code: 'MILL', terms: 'N30' })).toEqual(OK);
+    holds([['DESK', 10]]);
+  });
+  const termsOf = (...ids: string[]) => ids.map((id) => model.money.showBill(id).terms);
+
+  it('a draft whose customer changes takes the terms of the other one, unless some are entered with it', () => {
+    sell('A', [['DESK', 1]]);
+    const saved = (rest: { partner: string; terms?: string | null }) => {
+      expect(model.saveOrder({ id: 'A', kind: 'sales', ...rest, lines: orderLines([['DESK', 1]]) })).toEqual(OK);
+      return model.order('A').terms;
+    };
+    expect([model.order('A').terms, saved({ partner: 'SOUTH' }), saved({ partner: 'NORTH' }), saved({ partner: 'NORTH', terms: 'N7' }), saved({ partner: 'NORTH' })])
+      .toEqual(['N30', null, 'N30', 'N7', 'N7']);
+    expect([saved({ partner: 'SOUTH', terms: 'N60' }), saved({ partner: 'SOUTH', terms: null })]).toEqual(['N60', null]);
+    expect(model.copyOrder('A', 'B')).toEqual(OK);
+    expect(model.order('B').terms).toBeNull();
+  });
+  it('terms changed on a reopened order hold for the drafts made after that', () => {
+    soldAndDelivered('A', [['DESK', 4, { price: 10 }]], { terms: 'N7' });
+    const [first] = pressBill({ order: 'A', line: 1 });
+    edit(first, {}, { quantity: 1 });
+    reopen('A');
+    expect(model.saveOrder({ id: 'A', kind: 'sales', partner: 'NORTH', terms: 'N60', lines: [{ line: 1, item: 'DESK', quantity: 4, warehouse: 'MAIN' }] })).toEqual(OK);
+    confirm('A');
+    expect(termsOf(first, ...pressBill('A'))).toEqual(['N7', 'N60']);
+  });
+  it('they do not split the bills of a supplier, whose own hold when they differ', () => {
+    for (const [id, more] of [['P1', { terms: 'N7' }], ['P2', { terms: 'N7' }], ['P3', { terms: null }], ['P4', { terms: 'N30' }]] as const) {
+      bought(id, [['DESK', 1, { price: 10 }]], more);
+      expect(receive([[id, 1, 1]])).toEqual(OK);
+    }
+    boughtPlain('M', 10);
+    const pressed = (...what: string[]) => {
+      const ids = pressBill(...what);
+      const found = termsOf(...ids);
+      for (const id of ids) expect(model.money.deleteBill(id)).toEqual(OK);
+      return found;
+    };
+    expect([pressed('P1', 'P2'), pressed('P1', 'M'), pressed('P1', 'P3'), pressed('P3', 'P4'), pressed('M')]).toEqual([['N7'], ['N7'], ['N30'], ['N30'], ['N30']]);
+  });
+  it('the days of terms that are edited later change no bill, not even a draft', () => {
+    const draft = { id: 'B', side: 'sales', kind: 'bill', partner: 'NORTH', date: T(-5), lines: [{ category: 'Delivery', price: 1 }] } as const;
+    const saved = (patch = {}) => {
+      expect(model.money.saveBill({ ...draft, lines: [...draft.lines], ...patch })).toEqual(OK);
+      return model.money.showBill('B').due;
+    };
+    expect(saved()).toBe(T(25));
+    terms('N30', 40);
+    expect([saved(), saved({ terms: 'N7' }), saved({ terms: null })]).toEqual([T(25), T(2), T(-5)]);
+    expect([saved({ due: T(1) }), saved()]).toEqual([T(1), T(1)]);
+  });
+});
+
+describe('rule 53: a tax rate that is inactive', () => {
+  const retire = (percent: number) => model.money.saveTaxRate({ code: `T${percent}`, percent, active: false });
+
+  it('is not made so while somebody names it, also an inactive supplier, and is given to nobody after that', () => {
+    const rate = taxRate(19);
+    expect(model.saveSupplier({ code: 'MILL', active: false, taxRate: rate })).toEqual(OK);
+    expect(model.saveSupplier({ code: 'PAINTCO', taxRate: rate })).toEqual(OK);
+    expect(retire(19)).toEqual({ ok: false, rule: 53, says: 'T19 is still named by 2 suppliers' });
+    for (const code of ['MILL', 'PAINTCO']) expect(model.saveSupplier({ code })).toEqual(OK);
+    expect(retire(19)).toEqual(OK);
+    const answers = [model.saveSupplier({ code: 'MILL', taxRate: rate }), model.saveCustomer({ code: 'NORTH', taxRate: rate }), model.saveItem({ ...model.item('DESK'), taxRate: rate })];
+    expect(answers).toEqual([refusedBy(53), refusedBy(53), refusedBy(53)]);
+    expect(model.money.saveTaxRate({ code: rate, percent: 19 })).toEqual(OK);
+    expect(model.saveCustomer({ code: 'NORTH', taxRate: rate })).toEqual(OK);
+  });
+  it('is not chosen on a line, but an order line that was confirmed with it can take it back', () => {
+    const [old, now] = [taxRate(19), taxRate(16)];
+    delivered(4, { taxRate: old });
+    expect(retire(19)).toEqual(OK);
+    reopen('A');
+    expect(setLine('A', 1, { taxRate: now })).toEqual(OK);
+    expect(setLine('A', 1, { taxRate: old })).toEqual(OK);
+    expect(change('A', ([one]) => [one, ...orderLines([['SCREW', 1, { taxRate: old }]])])).toEqual(refusedBy(53));
+    expect(setLine('A', 1, { taxRate: now })).toEqual(OK);
+    confirm('A');
+    reopen('A');
+    expect(setLine('A', 1, { taxRate: old })).toEqual(refusedBy(53));
+    expect(model.money.saveBill({ id: 'B', side: 'sales', kind: 'bill', partner: 'NORTH', lines: [{ category: 'Delivery', price: 1, taxRate: old }] })).toEqual(refusedBy(53));
+  });
+  it('stays on the line of a draft that is saved again, and comes from the order to its bill', () => {
+    const old = taxRate(19);
+    received(2, 2, { taxRate: old });
+    expect(retire(19)).toEqual(OK);
+    const [id] = pressBill('P');
+    edit(id, paper(id, '23.8'));
+    expect(model.money.postBill(id)).toEqual(OK);
+    expect(figuresOf(id)).toMatchObject({ net: '20', tax: ['3.8'] });
+  });
+});
+
+describe('rule 60: the number that something had before', () => {
+  it('is there once among the opening documents of a customer that are in force', () => {
+    const again = (id: string, more = {}) => opening(id, 5, { reference: ' 2026-A ', ...more });
+    expect([opening('O', 5, { reference: '2026-a' }), again('O2'), again('O3', { partner: 'SOUTH' }), again('O4', { reference: ' ' })]).toEqual([OK, refusedBy(60), OK, refusedBy(60)]);
+    owes('B', 3, { reference: '2026-A' });
+    expect(model.money.reverseBill('O', 'R')).toEqual(OK);
+    expect(model.money.postBill('O2')).toEqual(OK);
+  });
+  it('at a supplier it counts among the bills above zero, and among the credits below', () => {
+    const line = [{ category: 'Freight', price: 10 }];
+    const fromPaper = (id: string, kind: 'bill' | 'credit', number: string) => write({ side: 'purchase', kind, partner: 'MILL', ...paper(id, 10, number), lines: line });
+    const brought = (id: string, amount: number, number: string) => opening(id, amount, { side: 'purchase', number });
+    expect([fromPaper('B1', 'bill', 'X1'), fromPaper('C1', 'credit', 'X2')]).toEqual([OK, OK]);
+    expect([brought('O1', 5, 'x1'), brought('O2', -5, 'x1'), brought('O3', -5, 'x2'), brought('O4', 5, 'x2')]).toEqual([refusedBy(60), OK, refusedBy(60), OK]);
+    // The opening documents know each other by the number alone.
+    expect(brought('O5', 5, 'x1 ')).toEqual(refusedBy(60));
+    expect([brought('O6', 5, 'X3'), brought('O7', -5, 'X3')]).toEqual([OK, refusedBy(60)]);
+    expect([fromPaper('B2', 'bill', 'x3'), fromPaper('C2', 'credit', 'x3')]).toEqual([refusedBy(69), OK]);
+  });
+  it('one below zero has no due date, on the draft either', () => {
+    expect(model.money.saveBill({ id: 'O', side: 'sales', kind: 'opening', partner: 'NORTH', reference: '1', amount: -5, due: T(3) })).toEqual(OK);
+    expect(model.money.showBill('O').due).toBeNull();
+  });
+  it('without a due date it is due on its date, whatever the terms are', () => {
+    expect(model.money.saveTerms({ code: 'N30', days: 30 })).toEqual(OK);
+    expect(model.saveCustomer({ code: 'NORTH', terms: 'N30' })).toEqual(OK);
+    expect([opening('O1', 5, { date: T(-3) }), opening('O2', -5, { date: T(-3) })]).toEqual([OK, OK]);
+    expect(['O1', 'O2'].map((id) => model.money.item(id).due)).toEqual([T(-3), null]);
+  });
+  it('a corrected file changes the drafts of the first, and makes what was posted again', () => {
+    const row = (reference: string, amount: string) => ({ side: 'sales', kind: 'opening', partner: 'NORTH', reference, amount }) as const;
+    expect(model.money.importOpening([row('1', '10'), row('2', '20')], 'F')).toMatchObject([{ made: ['F-1'] }, { made: ['F-2'] }]);
+    expect(model.money.postBill('F-1')).toEqual(OK);
+    expect(model.money.importOpening([row('1', '10'), row(' 2', '25')], 'G')).toMatchObject([{ made: ['G-1'] }, { made: ['F-2'] }]);
+    expect([model.money.postBill('G-1'), model.money.postBill('F-2'), owed()]).toEqual([refusedBy(60), OK, '35']);
+  });
+});
+
+describe('what else the design says since 25 December', () => {
+  it('rule 51: a quantity that does not come out in the decimals of the item is refused when the line is saved', () => {
+    model.saveUnit('SCREW', 'strip', '12.5');
+    holds([['SCREW', 100]], { date: T(-20) });
+    soldAndDelivered('A', [['SCREW', 4, { unit: 'strip', price: 10 }]], { deliveredOn: T(-10) });
+    const [id] = pressBill('A');
+    const typed = (quantity: number | string, unit = 'strip') => model.money.saveBill({ ...asSaved(id), lines: [{ ...asSaved(id).lines![0], quantity, unit }] });
+    expect([typed(1), typed('2.04'), typed('1.5', 'piece'), typed(3, 'piece')]).toEqual([refusedBy(2), refusedBy(2), refusedBy(2), OK]);
+    // How much there is to bill is a matter for Post, as before.
+    expect([typed(0), typed(6), model.money.postBill(id), typed(4), model.money.postBill(id)]).toEqual([OK, OK, refusedBy(52), OK, OK]);
+    const back = (quantity: number, unit?: string) =>
+      model.money.saveBill({ id: 'C', side: 'sales', kind: 'credit', partner: 'NORTH', lines: [{ credits: { bill: id, line: 1 }, quantity, unit }] });
+    expect([back(1, 'strip'), back(0.5, 'piece'), back(2, 'strip'), back(1, 'piece')]).toEqual([refusedBy(2), refusedBy(2), OK, OK]);
+  });
+  it('rule 51: a unit that the item has lost since stays on the draft, and Post refuses it', () => {
+    model.saveUnit('SCREW', 'strip', '12.5');
+    holds([['SCREW', 100]], { date: T(-20) });
+    soldAndDelivered('A', [['SCREW', 4, { unit: 'strip', price: 10 }]]);
+    const [id] = pressBill('A');
+    model.deleteUnit('SCREW', 'strip');
+    edit(id, {}, { quantity: 1 });
+    expect(model.money.postBill(id)).toEqual(refusedBy(2));
+  });
+  it('rule 55: a rate that is corrected reaches a draft at Post', () => {
+    buys('EUR', { [T(-10)]: '0.09' });
+    expect(model.money.saveBill({ id: 'B', side: 'sales', kind: 'bill', partner: 'NORTH', currency: 'EUR', date: T(-5), lines: [{ category: 'Delivery', price: 100 }] })).toEqual(OK);
+    buys('EUR', { [T(-10)]: '0.90' });
+    expect(model.money.postBill('B')).toEqual(OK);
+    expect(figuresOf('B').company).toBe('111.11');
+  });
+  it('rule 59: any day that has the rate of the original is enough to reverse it', () => {
+    buys('EUR', { [T(-10)]: '0.8' });
+    expect(write({ id: 'B', side: 'sales', kind: 'bill', partner: 'NORTH', currency: 'EUR', date: T(-5), lines: [{ category: 'Delivery', price: 80 }] })).toEqual(OK);
+    buys('EUR', { [T(-10)]: '0.9', [T(-30)]: '0.80' });
+    expect(model.money.reverseBill('B', 'R')).toEqual(OK);
+    expect(figuresOf('R').company).toBe('-100');
+  });
+  it('rule 64: an amount is typed for one item, several are written off in full', () => {
+    for (const id of ['B1', 'B2']) owes(id, 10);
+    const writeOff = (...items: { item: string; amount?: number }[]) => model.money.writeOff(items, 'small difference');
+    expect(writeOff({ item: 'B1', amount: 4 }, { item: 'B2' })).toEqual(refusedBy(64));
+    expect([0, -1, 11].map((amount) => writeOff({ item: 'B1', amount }))).toEqual([refusedBy(64), refusedBy(64), refusedBy(64)]);
+    expect([writeOff({ item: 'B1', amount: 4 }), open('B1', 'B2')]).toEqual([OK, ['6', '10']]);
+    expect([writeOff({ item: 'B1' }, { item: 'B2' }), owed()]).toEqual([OK, '0']);
+  });
+  it('rules 52 and 72: a purchase without an order that was taken back is credited, and not billed again', () => {
+    boughtPlain('M', 10);
+    const goods = { movement: 'M', line: 1 };
+    const id = billed(goods, { number: 'I 1', paper: 100 });
+    expect(model.reverse('M', 'back')).toEqual(OK);
+    expect(model.money.billedNotHere(goods)).toBe('10');
+    expect(fromMill('B2', [{ goods, quantity: 1, price: 10 }], 10)).toEqual(refusedBy(69));
+    expect(credit(id, { quantity: 10 }, { paper: 100 })).toEqual(OK);
+    expect([model.money.billedNotHere(goods), weOwe()]).toEqual(['0', '0']);
+  });
+  it('a draft made by Credit is in the unit of the line of the bill, where the quantity comes out there and the unit still holds the same', () => {
+    const creditedAs = (item: string, unit: string, sold: number, back: number, before = () => {}) => {
+      beginMoney();
+      holds([[item, 2000]], { date: T(-20) });
+      soldAndDelivered('A', [[item, sold, { unit, price: 10 }]], { deliveredOn: T(-10) });
+      const bill = billed('A');
+      expect(sendBack(model.documents()[0], [[1, back]])).toEqual(OK);
+      before();
+      const [id] = pressCredit('A');
+      const { quantity, unit: shown } = model.money.showBill(id).lines[0];
+      expect(model.money.postBill(id)).toEqual(OK);
+      return [quantity, shown, figuresOf(id).total, figuresOf(bill).total];
+    };
+    expect(creditedAs('SCREW', 'box', 10, 500)).toEqual(['2.5', 'box', '25', '100']);
+    expect(creditedAs('SCREW', 'box', 10, 500, () => expect(model.saveUnit('SCREW', 'box', 250)).toEqual(OK))).toEqual(['500', 'piece', '25', '100']);
+    // Two gallons are 7.571 litres. One litre is no number of gallons with five decimals.
+    expect(creditedAs('OIL', 'US gallon', 2, 7.571)).toEqual(['2', 'US gallon', '20', '20']);
+    expect(creditedAs('OIL', 'US gallon', 2, 1)).toEqual(['1', 'litre', '2.64', '20']);
+  });
+  it('a line that is entered by hand without a unit takes that of the line it names', () => {
+    holds([['SCREW', 2000]], { date: T(-20) });
+    soldAndDelivered('A', [['SCREW', 5, { unit: 'box', price: 40 }]], { deliveredOn: T(-10) });
+    const unitOf = (id: string) => model.money.showBill(id).lines[0].unit;
+    expect(write({ id: 'B', side: 'sales', kind: 'bill', partner: 'NORTH', lines: [{ goods: A1, quantity: 5 }] })).toEqual(OK);
+    expect([unitOf('B'), figuresOf('B').total]).toEqual(['box', '200']);
+    expect(sendBack(model.documents()[0], [[1, 400]])).toEqual(OK);
+    expect(credit('B', { quantity: 2 }, { id: 'C' })).toEqual(OK);
+    expect([unitOf('C'), figuresOf('C').total]).toEqual(['box', '80']);
+  });
+  it("rules 69 and 72: the amount of a line that names no bill is typed over on a supplier's credit as on a bill", () => {
+    const vat = taxRate(19);
+    const write7 = (id: string, amount: number, total: number) =>
+      write({ side: 'purchase', kind: 'credit', partner: 'MILL', ...paper(id, total), id, lines: [{ category: 'Freight', price: 6.99, amount, taxRate: vat }] });
+    expect([write7('C', 7.01, 8.34), figuresOf('C'), weOwe()]).toMatchObject([OK, { net: '7.01', total: '8.34' }, '-8.34']);
+    expect([write7('D', 7.05, 8.39), model.money.acceptDifference('D'), model.money.postBill('D')]).toEqual([refusedBy(71), OK, OK]);
+  });
+  it('rule 84: a statement shows the reference of each document', () => {
+    owes('B', 10, { reference: 'PO 7' });
+    paid('M', 10, [{ item: 'B', amount: 10 }], { reference: 'wire 1' });
+    expect(model.money.statement('sales', 'NORTH', { from: T(-1), to: T() }).rows.map(({ document, reference }) => [document, reference])).toEqual([['B', 'PO 7'], ['M', 'wire 1']]);
+  });
+  it('an order from before the tax gets its terms and rates at its next Confirm, also one that was never confirmed', () => {
+    const old = startMoney({ billing: false });
+    using(old, () => {
+      sold('A', [['DESK', 1, { price: 10 }]]);
+      sell('D', [['DESK', 1, { price: 10 }]]);
+      old.money.install();
+      expect(old.money.saveTerms({ code: 'N30', days: 30 })).toEqual(OK);
+      expect(old.saveCustomer({ code: 'NORTH', terms: 'N30', taxRate: taxRate(20) })).toEqual(OK);
+      expect(setLine('D', 1, { price: 11 })).toEqual(OK);
+      expect(['A', 'D'].map((id) => [old.order(id).terms, line(id).taxRate])).toEqual([[null, null], [null, null]]);
+      expect(old.copyOrder('A', 'C')).toEqual(OK);
+      reopen('A');
+      for (const id of ['A', 'D']) confirm(id);
+      expect(['A', 'C', 'D'].map((id) => [old.order(id).terms, line(id).taxRate])).toEqual([['N30', 'T20'], ['N30', 'T20'], ['N30', 'T20']]);
+      // Of an order from after it, what somebody emptied stays empty, in a copy too.
+      sell('E', [['DESK', 1, { price: 10 }]], { terms: null });
+      expect(setLine('E', 1, { taxRate: null })).toEqual(OK);
+      confirm('E');
+      expect(old.copyOrder('E', 'F')).toEqual(OK);
+      expect(['E', 'F'].map((id) => [old.order(id).terms, line(id).taxRate])).toEqual([[null, null], [null, null]]);
+    });
+  });
+  it('Settled Outside is pressed by the accounts manager, also for an order from before the tax, whose rate can be changed', () => {
+    const old = startMoney({ billing: false });
+    using(old, () => {
+      holds([['DESK', 4]]);
+      soldAndDelivered('A', [['DESK', 4, { price: 10 }]]);
+      old.money.install();
+      expect(old.saveCustomer({ code: 'NORTH', taxRate: taxRate(20) })).toEqual(OK);
+      const other = taxRate(5);
+      expect(old.money.settleOutside('sales', ['A'], 'S', ['accounts'])).toEqual(refusedBy('role'));
+      expect(old.money.settleOutside('sales', ['A'], 'S')).toMatchObject({ ok: true, made: ['S-1'] });
+      expect(figuresOf('S-1').total).toBe('48');
+      edit('S-1', {}, { taxRate: other });
+      expect(old.money.postBill('S-1')).toEqual(OK);
+      expect(figuresOf('S-1')).toMatchObject({ net: '40', tax: ['2'], total: '42' });
+      expect([old.money.toBill(A1), owed()]).toEqual(['0', '0']);
+    });
   });
 });

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import config from '../fixtures/config';
 import { PERMISSION_SETS, type Role } from '../fixtures/stock-company';
+import { OUTSIDE_BUTTONS } from '../outside/who-may-press';
 import { QUALITY_BUTTONS } from '../quality/who-may-press';
 import { MAKING_BUTTONS, PRESSED, PRINTED } from './who-may-press';
 import { openWorkshop } from './workshop';
@@ -29,6 +30,7 @@ describe('The buttons of production', () => {
     }
     const [work_order, operation] = [records.erp_work_order.released, records.erp_work_order_operation.released];
     const material = await seed('erp_work_order_material', { work_order, item: LEG, base_quantity: 4 });
+    records.erp_work_order_material = { released: material };
     for (const status of ['draft', 'posted']) {
       records.erp_material_issue[status] = await seed('erp_material_issue', { work_order, warehouse: MAIN, status });
       await seed('erp_material_issue_line', { material_issue: records.erp_material_issue[status], material, item: LEG, quantity: 1 });
@@ -51,15 +53,22 @@ describe('The buttons of production', () => {
   const views = config.views!.flatMap((view) => [view.list, ...Object.values(view.listViews ?? {})]) as { bulkActionDefs?: { name: string; operation: string }[] }[];
   const ticked = new Set(views.flatMap((view) => view?.bulkActionDefs ?? []).filter(({ operation, name }) => operation === 'custom' && name in PRESSED).map(({ name }) => name));
 
-  it('are all named here', () => {
+  it('are all named here, and those of outside work in test/outside', () => {
     const objects = new Set(['erp_bill_of_materials', 'erp_work_order', 'erp_work_order_material', 'erp_work_order_operation', 'erp_material_issue', 'erp_production_report', 'erp_batch', 'erp_work_center']);
-    const theirs = [...actions.values()].filter(({ name, objectName }) => objects.has(objectName!) && !QUALITY_BUTTONS.includes(name)).map(({ name }) => name);
+    const theirs = [...actions.values()]
+      .filter(({ name, objectName }) => objects.has(objectName!) && ![...OUTSIDE_BUTTONS, ...QUALITY_BUTTONS].includes(name))
+      .map(({ name }) => name);
     expect(theirs.sort()).toEqual([...MAKING_BUTTONS].sort());
     for (const name of MAKING_BUTTONS) expect([name, actions.get(name)!.type]).toEqual([name, PRINTED.includes(name) ? 'url' : 'script']);
   });
 
   it('a button for ticked rows is in the menu of the row too, because one ticked row offers only that', () => {
     for (const name of ticked) expect(actions.get(name)!.locations, name).toContain('record_row');
+  });
+
+  it('an agent is offered to make what an order lacks, after a person has said yes, and not to make what runs low', () => {
+    for (const name of ['erp_make_missing', 'erp_make_missing_materials']) expect(actions.get(name)!.ai, name).toMatchObject({ exposed: true, requiresConfirmation: true });
+    expect(actions.get('erp_make_low_stock')!.ai?.exposed ?? false).toBe(false);
   });
 
   it.each(Object.keys(PRESSED))('%s is refused to whoever may not press it', async (name) => {

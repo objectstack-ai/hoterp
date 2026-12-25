@@ -15,7 +15,7 @@ and suppliers fits both lists: use one copy for each.
   of `05999`.
 - **Save the filled file as a workbook, `.xlsx`.** Then type numbers and dates as you always do in your spreadsheet, in cells that are not *Text*.
 - ⚠️ **In a CSV file** the columns are separated by commas, a decimal has a point, `0.755`, and a date is written `2027-03-31`. HotERP reads `0,755` as 755 there. See
-  [Decimal Commas](/docs/stock/import#decimal-commas).
-- **Opening stock** needs its receipts first, and their numbers in the column **Movement**: see [Opening Stock](/docs/stock/import#opening-stock).
+  [Decimal Commas](/docs/setup/import#decimal-commas).
+- **Opening stock** needs its receipts first, and their numbers in the column **Movement**: see [Opening Stock](/docs/setup/import#opening-stock).
 
-How to import, and what a refused row means, is in [Importing From a Spreadsheet](/docs/stock/import).
+How to import, and what a refused row means, is in [Importing From a Spreadsheet](/docs/setup/import).

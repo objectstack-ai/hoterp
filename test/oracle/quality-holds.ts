@@ -11,21 +11,36 @@ interface BookSubject {
   /** What brought them: a posted document and its line, or a report with line 0. `null` when made by hand. */
   source: { document: string; line: number } | null;
   item: string; warehouse: string | null; batch: string | null; quantity: string;
+  /** The supplier or the customer. */
+  partner?: string | null;
 }
 export interface QualityBooks {
   /** Everything on hand by warehouse and batch, as the app shows it. `usable` is *usable here*. */
   stock: { item: string; warehouse: string; batch: string | null; onHand: string; waiting: string; held: string; usable: string }[];
-  /** `hold`: the one that sent it back. */
+  /** `hold`: the one that sent it back. `sourceReversed`: *source reversed*. */
   inspections: (BookSubject & {
-    id: string; status: string; hold: string | null; accepted: string | null; rejected: string | null; rows: { result: string | null; note: string | null }[];
+    id: string; kind?: string; status: string; hold: string | null; accepted: string | null; rejected: string | null; sourceReversed?: boolean;
+    rows: { result: string | null; note: string | null; picture?: string | null }[];
   })[];
   /** `inspection`: the one that found them. `document` of a decision: what it posted, or the inspection that it made. */
   holds: (BookSubject & {
     id: string; status: string; left: string; inspection: string | null;
+    /** *Not OK in the end*. */
+    notOk?: string;
+    pictures?: string[];
     decisions: { decision: string; quantity: string; document: string | null; takenBack: boolean }[];
   })[];
   /** Posted, reversed and reversing documents of every kind and the reports. `made`: the good pieces, for the report of an operation that is inspected. */
-  documents: { id: string; status: string; lines: { line: number; hold?: string; baseQuantity: string }[]; made?: string }[];
+  documents: {
+    id: string; status: string; made?: string;
+    /** Of the report of work done outside: who did it. `null` for the other reports. */
+    supplier?: string | null;
+    /** Of a return: the receipt or delivery whose lines it `returns`. */
+    of?: string;
+    lines: { line: number; hold?: string; returns?: number; baseQuantity: string }[];
+  }[];
+  /** *How good a supplier is*, the months added up. */
+  suppliers?: { supplier: string | null; item: string; inspected: string; notOk: string }[];
 }
 
 const number = (value: string) => parseDecimal(value)!;
@@ -33,7 +48,7 @@ const sum = (values: string[]) => values.reduce((total, value) => total + number
 const POSTS = ['Scrap', 'Return to Supplier', 'Rework'];
 
 /** What does not hold, in words. Empty when all is well. */
-export function brokenInQuality({ stock, inspections, holds, documents }: QualityBooks): string[] {
+export function brokenInQuality({ stock, inspections, holds, documents, suppliers }: QualityBooks): string[] {
   const found: string[] = [];
   const say = (holdsTrue: boolean, what: string) => {
     if (!holdsTrue) found.push(what);
@@ -41,6 +56,7 @@ export function brokenInQuality({ stock, inspections, holds, documents }: Qualit
   const same = (what: string, shown: string, expected: bigint) => say(number(shown) === expected, `${what} is ${shown}, and should be ${formatDecimal(expected)}`);
   const isUnfinished = ({ status }: { status: string }) => status === 'open' || status === 'in progress';
   const documentOf = (id: string) => documents.find((one) => one.id === id);
+  const notOkOf = ({ quantity, decisions }: QualityBooks['holds'][number]) => number(quantity) - sum(decisions.filter(({ decision }) => decision === 'Good after All').map((one) => one.quantity));
   /** Whether what it came from is still in force. */
   const isLive = ({ source }: BookSubject) => source === null || documentOf(source.document)?.status === 'posted';
 
@@ -68,12 +84,22 @@ export function brokenInQuality({ stock, inspections, holds, documents }: Qualit
       same(`what ${one.id} held`, one.rejected!, sum(holds.filter(({ inspection }) => inspection === one.id).map(({ quantity }) => quantity)));
     } else say(!holds.some(({ inspection }) => inspection === one.id), `${one.id} is ${one.status} and has a hold`);
     if (one.status === 'open') say(one.rows.length === 0, `${one.id} is open and has rows`);
+    // Rule 202: pieces that came back from a supplier name it.
+    const from = one.isGoods ? undefined : documentOf(one.source!.document)?.supplier;
+    if (from !== undefined && one.partner !== undefined) say(one.partner === from, `${one.id} names ${one.partner}, and ${one.source!.document} came from ${from}`);
     // Rules 211 and 216.
     if (isUnfinished(one)) say(isLive(one), `${one.id} waits and ${one.source?.document} is not in force`);
     if (one.status === 'cancelled') say(!isLive(one), `${one.id} is cancelled and ${one.source?.document} is in force`);
   }
 
   for (const hold of holds) {
+    // Rule 219.
+    if (hold.notOk !== undefined) same(`not OK in the end of ${hold.id}`, hold.notOk, notOkOf(hold));
+    const from = inspections.find(({ id }) => id === hold.inspection);
+    if (from) say(hold.partner === from.partner, `${hold.id} names ${hold.partner}, and ${from.id} names ${from.partner}`);
+    // Rule 207: in the order of the rows, and before those given to Finish.
+    const taken = from?.rows.flatMap(({ result, picture }) => (result === 'not OK' && picture ? [picture] : [])) ?? [];
+    if (hold.pictures) say(taken.every((picture, index) => hold.pictures![index] === picture), `${hold.id} has the pictures ${hold.pictures.join(', ')}, and its rows ${taken.join(', ')}`);
     // Rule 213.
     const inForce = hold.decisions.filter(({ takenBack }) => !takenBack);
     const status = hold.status === 'cancelled' ? 'cancelled' : hold.left === '0' ? 'decided' : 'open';
@@ -103,32 +129,58 @@ export function brokenInQuality({ stock, inspections, holds, documents }: Qualit
       same(`inspected of ${id} line ${line}`, formatDecimal(sum(first.filter(({ source }) => source!.line === line).map(({ quantity }) => quantity))), number(brought));
     }
   }
+  // Rule 213: what waits or is held of a receipt line is left of it, but for what a scrap or a rework gave back when others had gone in its place.
+  const ofReceipts = [...waiting, ...held.map((one) => ({ ...one, quantity: one.left }))].filter(({ source }) => source !== null);
+  for (const key of new Set(ofReceipts.map(({ source }) => JSON.stringify([source!.document, source!.line])))) {
+    const [id, line] = JSON.parse(key) as [string, number];
+    const isIts = ({ source }: BookSubject) => source?.document === id && source.line === line;
+    const back = documents.filter(({ of, status }) => of === id && status === 'posted').flatMap(({ lines }) => lines).filter(({ returns }) => returns === line);
+    if (back.length === 0) continue;
+    const givenBack = holds.filter(isIts).flatMap(({ decisions }) => decisions).filter(({ decision, takenBack }) => takenBack && ['Scrap', 'Rework'].includes(decision));
+    const left = number(documentOf(id)!.lines.find((one) => one.line === line)!.baseQuantity) - sum(back.map(({ baseQuantity }) => baseQuantity));
+    const kept = sum(ofReceipts.filter(isIts).map(({ quantity }) => quantity));
+    say(kept <= left + sum(givenBack.map(({ quantity }) => quantity)), `${formatDecimal(kept)} of ${id} line ${line} wait or are held, and ${formatDecimal(left)} are left of it`);
+  }
+  // Rule 219: what a supplier brought and what it made, first inspections only.
+  if (suppliers) {
+    const counted = inspections.filter((one) => one.status === 'done' && one.hold === null && !one.sourceReversed && (one.kind === 'received' || (one.kind === 'made' && one.partner !== null)));
+    const rowOf = (supplier: string | null | undefined, item: string) => JSON.stringify([supplier, item]);
+    for (const row of new Set([...counted.map((one) => rowOf(one.partner, one.item)), ...suppliers.map((one) => rowOf(one.supplier, one.item))])) {
+      const its = counted.filter((one) => rowOf(one.partner, one.item) === row);
+      const shown = suppliers.filter((one) => rowOf(one.supplier, one.item) === row);
+      same(`inspected of ${row}`, formatDecimal(sum(shown.map(({ inspected }) => inspected))), sum(its.map(({ quantity }) => quantity)));
+      const notOk = holds.filter(({ inspection }) => its.some(({ id }) => id === inspection)).map(notOkOf);
+      same(`not OK in the end of ${row}`, formatDecimal(sum(shown.map((one) => one.notOk))), notOk.reduce((all, one) => all + one, 0n));
+    }
+  }
   return found;
 }
 
 export function qualityBooksOf(model: Model): QualityBooks {
   const { quality, making } = model;
-  type Line = { line?: number; hold?: string; baseQuantity?: string };
-  const linesOf = (lines: Line[]) => lines.flatMap(({ line, hold, baseQuantity }) => (
-    baseQuantity === undefined ? [] : [{ line: line!, baseQuantity, ...(hold === undefined ? {} : { hold }) }]
+  type Line = { line?: number; hold?: string; returns?: number; baseQuantity?: string };
+  const linesOf = (lines: Line[]) => lines.flatMap(({ line, hold, returns, baseQuantity }) => (
+    baseQuantity === undefined ? [] : [{ line: line!, baseQuantity, ...(hold === undefined ? {} : { hold }), ...(returns === undefined ? {} : { returns }) }]
   ));
   const isNoDraft = ({ status }: { status: string }) => status !== 'draft';
   const inspections = quality.inspections().map((id) => quality.inspection(id));
   const ofReports = new Set(inspections.filter(({ isGoods }) => !isGoods).map(({ source }) => source!.document));
+  // The report of a receipt line is named after it.
+  const suppliersOf = new Map(model.documents().map((id) => model.document(id)).flatMap(({ id, partner, lines }) => lines.map(({ line }) => [`${id}/${line}`, partner])));
   // What a line of a movement was in base units stands in the ledger.
   const ledger = model.ledger();
   return {
     stock: model.inStock(),
     inspections,
     holds: quality.holds().map((id) => quality.hold(id)),
+    suppliers: quality.bySupplier(),
     documents: [
       ...model.movements().map((id) => model.movement(id)).filter(isNoDraft).map(({ id, status, lines }) => (
         { id, status, lines: linesOf(lines.map((line) => ({ ...line, baseQuantity: ledger.find((row) => row.document === id && row.line === line.line)?.quantity.replace('-', '') }))) }
       )),
-      ...[...model.documents().map((id) => model.document(id)), ...making.issues().map((id) => making.issue(id))].filter(isNoDraft).map(({ id, status, lines }) => (
-        { id, status, lines: linesOf(lines) }
-      )),
-      ...making.reports().map((id) => making.reportOf(id)).filter(isNoDraft).map(({ id, status, good }) => ({ id, status, lines: [], ...(ofReports.has(id) ? { made: good } : {}) })),
+      ...model.documents().map((id) => model.document(id)).filter(isNoDraft).map(({ id, of, status, lines }) => ({ id, of, status, lines: linesOf(lines) })),
+      ...making.issues().map((id) => making.issue(id)).filter(isNoDraft).map(({ id, status, lines }) => ({ id, status, lines: linesOf(lines) })),
+      ...making.reports().map((id) => making.reportOf(id)).filter(isNoDraft).map(({ id, status, good }) => ({ id, status, lines: [], supplier: suppliersOf.get(id) ?? null, ...(ofReports.has(id) ? { made: good } : {}) })),
     ],
   };
 }

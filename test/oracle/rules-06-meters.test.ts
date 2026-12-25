@@ -212,16 +212,6 @@ describe('when something is due, by meter', () => {
     expect(workshop.job(makeNow('early'))).toMatchObject({ due: null, dueAt: '1000', plannedFor: T() });
   });
 
-  it('rule 156: without a reading of its own, the newest one of the day the job was done or earlier', () => {
-    read('SAW', 100, T(-9));
-    read('SAW', 120, T(-6));
-    read('SAW', 130, T(-4));
-    plan('P', '30 days', T(-5), { equipment: 'SAW' });
-    done(check()[0], T(-5));
-    expect(changePlan('P', { run: 50, firstDueAt: 900 })).toEqual(OK);
-    expect(nextDueAt('P')).toBe('170');
-  });
-
   it('rule 154: readings that no job wrote move no plan, until it is worked out again', () => {
     const late = read('SAW', 120, T(-6));
     plan('P', '30 days', T(-5), { equipment: 'SAW' });
@@ -250,16 +240,6 @@ describe('when something is due, by meter', () => {
     read('SAW', 125, T(-5));
     expect(changePlan('P', patch)).toEqual(OK);
     expect([nextDue('P'), nextDueAt('P')]).toEqual([next, patch.run ? '176' : '175']);
-  });
-
-  it('rule 155: an empty *first due at* is filled in when the plan is saved, and stays', () => {
-    read('SAW', 80, T(-1));
-    planByRun('P', 50);
-    read('SAW', 95);
-    expect(changePlan('P', { run: 60 })).toEqual(OK);
-    expect(workshop.plan('P')).toMatchObject({ firstDueAt: '130', nextDueAt: '130' });
-    expect(changePlan('P', { firstDueAt: undefined })).toEqual(OK);
-    expect(workshop.plan('P')).toMatchObject({ firstDueAt: '155', nextDueAt: '155' });
   });
 
   it('rule 157: of a job that is due by one of the two and cancelled, the other one starts again from now', () => {

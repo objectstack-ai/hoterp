@@ -1,7 +1,7 @@
 ---
 title: Tax, Payment Terms and Deposits
 description: Tax rates on orders and bills, when a bill is due, and asking a customer for a deposit.
-order: 1
+order: 2
 ---
 
 # Tax, Payment Terms and Deposits
@@ -52,7 +52,7 @@ percentage:
 
 1. Make a new tax rate with it.
 2. Give it to the items, customers and suppliers that have the old one. For many of them at once, import a spreadsheet with two columns,
-   **Code** and **Tax Rate**: see [Importing From a Spreadsheet](./erp_stock_import.md).
+   **Code** and **Tax Rate**: see [Importing From a Spreadsheet](./erp_setup_import.md).
 3. Untick **Active** on the old rate. HotERP refuses that while an item, a customer or a supplier still has it, also one that is itself
    inactive, and says how many do.
 

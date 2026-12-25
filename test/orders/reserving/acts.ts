@@ -4,6 +4,7 @@ import { User, type Answer } from '../../kit/app';
 import { confirming } from '../confirming/acts';
 import { goods, openGoods } from '../goods/acts';
 import { runOrderroom } from '../orderroom';
+import { reserveAhead } from './settings';
 import { shareOut } from './share-out';
 
 type Room = Awaited<ReturnType<typeof runOrderroom>> & ReturnType<typeof confirming> & Omit<ReturnType<typeof goods>, 'moved'>;
@@ -15,6 +16,8 @@ export const reserving = (room: Omit<Room, 'app' | 'users'>) => ({
   /** A confirmed order of DESK, promised for a day. */
   promised: (quantity: number, promised_on: string | null, others: Record<string, unknown> = {}) =>
     room.sold(quantity, { lines: [{ item: 'DESK', quantity, ...(promised_on ? { promised_on } : {}) }], ...others }),
+  /** Reserves at most so many days ahead, or null. */
+  ahead: (days: number | null) => reserveAhead(room, days),
   /** Presses *Reserved Beyond Stock* on the list *Reserved*, or on an item. */
   pressBeyond: (item?: string, by: Role | User = 'sales') => item
     ? room.press('erp_item', 'erp_item_reserved_beyond_stock', room.idOf(item), by)
@@ -35,7 +38,7 @@ export const openReserving = async () => {
   const acts = reserving(room);
   return {
     ...room, ...acts, counted,
-    shareOut: () => shareOut(room.stack.kernel),
+    shareOut: (small?: boolean) => shareOut(room.stack.kernel, small),
     /** The list, as somebody reads it. */
     beyond: async (item?: string) => (await acts.pressBeyond(item)).data?.beyond,
   };

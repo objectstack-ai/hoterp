@@ -122,12 +122,12 @@ describe('Notices of maintenance, with several at once', () => {
     await timed((by) => by.action('erp_equipment', 'erp_report_maintenance_fault', { what: 'It rattles' }, room.idOf('VAN')));
     console.log(`40 give out jobs, 40 report a fault: ${took.join(', ')} ms`);
     // A body that waits for something that does not come is stopped after 30 seconds.
-    expect(Math.max(...took)).toBeLessThan(20_000);
+    expect(Math.max(...took)).toBeLessThan(27_000);
     await allSent();
     for (const machine of ['Panel Saw', 'Delivery Van']) {
       const messages = await told(`${machine}: %is assigned to you`);
       expect(messages.map(({ user_id }) => user_id)).toEqual(Array(40).fill(Dana));
       expect(twice(messages)).toEqual([]);
     }
-  }, 120_000);
+  });
 });

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import config from '../fixtures/config';
 import { PERMISSION_SETS, type Role } from '../fixtures/stock-company';
 import { PRESSED as MONEY_BUTTONS } from '../money/who-may-press';
+import { PLANNING_BUTTONS } from '../planning/who-may-press';
 import { openOrderroom } from './orderroom';
 import { ONLY_TICKED, ORDER_BUTTONS, PRESSED, PRINTED } from './who-may-press';
 
@@ -57,9 +58,9 @@ describe('The buttons of orders, deliveries and receipts', () => {
     return answer;
   };
 
-  it('are all named here', () => {
+  it('are all named here, but for that of planning on an item: test/planning/buttons.test.ts', () => {
     const objects = new Set(['erp_sales_order', 'erp_purchase_order', 'erp_delivery', 'erp_purchase_receipt', 'erp_purchase_request', 'erp_reorder_level', 'erp_item'].flatMap((name) => [name, `${name}_line`]));
-    const theirs = [...actions.values()].filter(({ objectName }) => objects.has(objectName!)).map(({ name }) => name).filter((name) => !(name in MONEY_BUTTONS)); // those: test/money/buttons.test.ts
+    const theirs = [...actions.values()].filter(({ objectName, name }) => objects.has(objectName!) && !(name in PLANNING_BUTTONS) && !(name in MONEY_BUTTONS)).map(({ name }) => name); // those: buttons.test.ts in test/planning and test/money
     expect(theirs.sort()).toEqual([...ORDER_BUTTONS].sort());
     for (const name of ORDER_BUTTONS) expect([name, actions.get(name)!.type]).toEqual([name, PRINTED.includes(name) ? 'url' : 'script']);
   });

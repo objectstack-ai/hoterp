@@ -22,6 +22,7 @@ interface Line {
 }
 interface Request {
   id: string;
+  /** By name, as the development server looks up a person. An e-mail address is found in the tests only, where the people are seeds. */
   owner_id: string;
   status: 'draft' | 'submitted' | 'rejected';
   /** Days since it was written. */

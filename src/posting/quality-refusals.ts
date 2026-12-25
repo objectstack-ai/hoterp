@@ -1,5 +1,8 @@
 import { MORE } from './order-refusals.js';
 
+/** The ways on when a hold has more left than its receipt line: rule 213. */
+const INSTEAD = 'If those were other goods, reverse that return and enter what really went. Otherwise decide Use as Is with a note, or Scrap.';
+
 /**
  * Every refusal of stage 6, part 6Q-1, by rule of docs/stages/06-quality/design.md: the one place where their sentences are written. `refusals.ts` puts them
  * together with those of the other stages, which hold here too: a closed period (rule 13), what is reserved (rule 42). Its head says what a body passes, and that
@@ -10,7 +13,7 @@ import { MORE } from './order-refusals.js';
  * - quantities as texts with the decimals of the item, `item` as the code of one;
  * - `why`: what a person wrote; `ask`: names of people.
  *
- * Rules 202, 203, 211 and 218 decide what happens and refuse nothing of this part: what an operation adds comes with part 6Q-2. The limits of a check are on its
+ * Rules 202, 203, 211 and 218 decide what happens and refuse nothing of this part. What an operation adds is in `workshop-refusals.ts`. The limits of a check are on its
  * fields and in the `validations` of src/objects/quality-fields.ts.
  */
 export const QUALITY_REFUSALS = {
@@ -51,7 +54,11 @@ export const QUALITY_REFUSALS = {
     message: '{{inspection}} is already in progress. {{inspector}} started it.',
     status: 409,
     params: ['inspection', 'inspector'],
-    reasons: { split: { message: '{{inspection}} is already in progress, so it is not split any more.' } },
+    reasons: {
+      split: { message: '{{inspection}} is already in progress, so it is not split any more.' },
+      // Who started it has left the company.
+      nobody: { message: '{{inspection}} is already in progress.' },
+    },
   },
   INSPECTION_CLOSED: {
     message: '{{inspection}} is already done.',
@@ -59,7 +66,6 @@ export const QUALITY_REFUSALS = {
     params: ['inspection'],
     reasons: { cancelled: { message: '{{inspection}} is cancelled, because the document its goods came with was reversed.' } },
   },
-  CHOICE_WITHOUT_NOTE: { message: 'Write why {{inspection}} gets another plan.', status: 400, params: ['inspection'] },
 
   // 206: a row of an inspection
   CHECK_NOT_OPEN: {
@@ -77,11 +83,12 @@ export const QUALITY_REFUSALS = {
   DEVICE_NOT_USABLE: {
     message: '"{{what}}" needs a calibrated device. Choose the one you measure with.',
     status: 409,
-    params: ['what', 'device', 'plan', 'due_on'],
+    params: ['what', 'device', 'plan', 'due_on', 'due_run'],
     reasons: {
       inactive: { message: '{{device}} is inactive, so nothing is measured with it.' },
       no_certificate: { message: '{{device}} has no active maintenance plan that asks for a certificate, so nobody can say that it is calibrated.' },
       overdue: { message: '{{device}} is to be calibrated first: {{plan}} was due on {{due_on}}.' },
+      overdue_run: { message: '{{device}} is to be calibrated first: {{plan}} was due at a run of {{due_run}}.' },
     },
   },
 
@@ -95,8 +102,11 @@ export const QUALITY_REFUSALS = {
       note: { message: 'Write a note on {{checks}}: what is not OK.' },
       reason: { message: 'Choose the reason why goods are rejected.' },
       nothing_rejected: { message: 'Enter how much is rejected, because {{checks}} is not OK. To use the goods all the same, reject them: a quality manager can decide Use as Is.' },
+      quantity: { message: 'Enter how much is rejected, or leave out the reason, what is wrong and the pictures.' },
     },
   },
+  // Finish and Hold Goods
+  HOLD_REASON_NOT_POSSIBLE: { message: 'Choose one of the reasons in the list.', status: 400 },
   // Accept: when none of the ticked ones is accepted
   NOTHING_ACCEPTED: {
     message: 'Nothing was accepted.',
@@ -104,6 +114,7 @@ export const QUALITY_REFUSALS = {
     params: ['inspections', 'count'],
     reasons: {
       has_checks: { message: 'These have checks to fill in, so they are finished one by one: {{inspections}}.' },
+      started: { message: 'These are in progress already, so they are finished one by one: {{inspections}}.' },
       closed: { message: 'These are done or cancelled already: {{inspections}}.' },
       more: MORE,
     },
@@ -122,7 +133,34 @@ export const QUALITY_REFUSALS = {
     params: ['hold', 'left', 'item', 'drafted', 'drafts'],
     reasons: { drafts: { message: '{{left}} {{item}} are left on {{hold}}, and {{drafted}} of them are on these drafts already: {{drafts}}.' } },
   },
-  DECISION_WITHOUT_NOTE: { message: 'Write why the goods on {{hold}} are used as they are.', status: 400, params: ['hold'] },
+  // The goods that came with a receipt line and have not gone back are fewer than those on its hold, as after the reversal of a Scrap.
+  RECEIPT_LINE_HAS_LESS: {
+    message: `Nothing on {{hold}} can go back: line {{receipt_line}} of {{original}} has nothing left, because {{returned}} {{item}} of it went back with {{returns}}. ${INSTEAD}`,
+    status: 409,
+    params: ['hold', 'line', 'item', 'left', 'returned', 'receipt_line', 'original', 'returns', 'drafted', 'drafts'],
+    reasons: {
+      less: { message: `Only {{left}} {{item}} on {{hold}} can go back: line {{receipt_line}} of {{original}} has no more left, because {{returned}} of it went back with {{returns}}. ${INSTEAD}` },
+      drafts: {
+        message: `Only {{left}} {{item}} on {{hold}} can go back, and {{drafted}} are on these drafts already: {{drafts}}. Line {{receipt_line}} of {{original}} has no more left, because {{returned}} of it went back with {{returns}}. ${INSTEAD}`,
+      },
+      // Post
+      post: { message: `Line {{line}}: line {{receipt_line}} of {{original}} has nothing left to go back, because {{returned}} {{item}} of it went back with {{returns}}. ${INSTEAD}` },
+      post_less: { message: `Line {{line}}: only {{left}} {{item}} of line {{receipt_line}} of {{original}} can go back, because {{returned}} of it went back with {{returns}}. ${INSTEAD}` },
+    },
+  },
+  // Post of a return, for lines that name no hold
+  GOES_BACK_FROM_HOLD: {
+    message: 'Nothing was posted.',
+    status: 409,
+    params: ['line', 'item', 'quantity', 'original', 'left', 'waiting', 'held', 'inspections', 'holds', 'ask'],
+    reasons: {
+      waiting: { message: 'Line {{line}}: {{quantity}} {{item}} are too many. {{left}} of {{original}} have not gone back, but {{waiting}} wait for inspection ({{inspections}}, ask {{ask}}). What is not OK goes back from its hold.' },
+      held: { message: 'Line {{line}}: {{quantity}} {{item}} are too many. {{left}} of {{original}} have not gone back, but {{held}} are held ({{holds}}, ask {{ask}}). They go back only with Return to Supplier on the hold.' },
+      waiting_and_held: {
+        message: 'Line {{line}}: {{quantity}} {{item}} are too many. {{left}} of {{original}} have not gone back, but {{waiting}} wait for inspection ({{inspections}}) and {{held}} are held ({{holds}}). Ask {{ask}}. What is not OK goes back only from its hold.',
+      },
+    },
+  },
   INSPECTION_PLAN_MISSING: { message: '{{hold}} was made by hand. Choose the plan its goods are inspected by.', status: 400, params: ['hold'] },
   SUPPLIER_MISSING: { message: 'Choose the supplier who gets the goods back, because {{hold}} names none.', status: 400, params: ['hold'] },
   REPLACEMENT_NOT_POSSIBLE: {
@@ -137,8 +175,12 @@ export const QUALITY_REFUSALS = {
     status: 409,
     params: ['line', 'hold', 'quantity', 'item'],
     reasons: {
-      raised: { message: 'Line {{line}} was made for {{quantity}} {{item}} from {{hold}}, so it can only be less. Decide about more of them on {{hold}}.' },
+      // An issue of materials that Rework made
+      issue: { message: 'Line {{line}} takes its goods from {{hold}}, so the work order and the warehouse of the document stay.' },
+      raised_rework: { message: 'Line {{line}} takes {{quantity}} {{item}} from {{hold}}, so it can only be less. For more, delete the line and press Rework on {{hold}} again.' },
+      raised: { message: 'Line {{line}} takes {{quantity}} {{item}} from {{hold}}, so it can only be less. For more, delete the line and press Return to Supplier on {{hold}} again.' },
       document: { message: 'Line {{line}} takes its goods from {{hold}}, so the type, the reason and the warehouse of the document stay.' },
+      supplier: { message: 'Line {{line}} returns goods from {{hold}} to a supplier. Choose another one, but not none.' },
     },
   },
   HELD_GOODS_GONE: {
@@ -161,6 +203,11 @@ export const QUALITY_REFUSALS = {
     // Who blocked it has left the company.
     reasons: { nobody: { message: 'Line {{line}}: batch {{batch}} of {{item}} is blocked: {{why}}. Until a quality manager unblocks it, it can only be scrapped or returned to the supplier.' } },
   },
+  BLOCKING_NEEDS_REASON: {
+    message: 'Write why the batch is blocked. Whoever is refused goods of it reads it.',
+    status: 400,
+    reasons: { too_long: { message: 'Write why the batch is blocked in at most 1000 characters.' } },
+  },
   BATCH_ALREADY_BLOCKED: { message: 'Batch {{batch}} of {{item}} is blocked already: {{why}}.', status: 409, params: ['batch', 'item', 'why'] },
   BATCH_NOT_BLOCKED: { message: 'Batch {{batch}} of {{item}} is not blocked.', status: 409, params: ['batch', 'item'] },
 
@@ -179,15 +226,15 @@ export const QUALITY_REFUSALS = {
   COUNT_BELOW_HELD: {
     message: 'Finish these inspections with the missing goods rejected, and scrap them from the held goods. Then count again.',
     status: 409,
-    params: ['item', 'batch', 'counted', 'waiting', 'held', 'inspections', 'holds', 'count'],
+    params: ['item', 'batch', 'left', 'waiting', 'held', 'inspections', 'holds', 'count'],
     reasons: {
-      waiting: { message: '{{counted}} {{item}} were counted, but {{waiting}} wait for inspection ({{inspections}}).' },
-      waiting_batch: { message: '{{counted}} {{item}} of batch {{batch}} were counted, but {{waiting}} wait for inspection ({{inspections}}).' },
-      held: { message: '{{counted}} {{item}} were counted, but {{held}} are held ({{holds}}).' },
-      held_batch: { message: '{{counted}} {{item}} of batch {{batch}} were counted, but {{held}} are held ({{holds}}).' },
-      waiting_and_held: { message: '{{counted}} {{item}} were counted, but {{waiting}} wait for inspection ({{inspections}}) and {{held}} are held ({{holds}}).' },
+      waiting: { message: 'The count would leave {{left}} {{item}}, but {{waiting}} wait for inspection ({{inspections}}).' },
+      waiting_batch: { message: 'The count would leave {{left}} {{item}} of batch {{batch}}, but {{waiting}} wait for inspection ({{inspections}}).' },
+      held: { message: 'The count would leave {{left}} {{item}}, but {{held}} are held ({{holds}}).' },
+      held_batch: { message: 'The count would leave {{left}} {{item}} of batch {{batch}}, but {{held}} are held ({{holds}}).' },
+      waiting_and_held: { message: 'The count would leave {{left}} {{item}}, but {{waiting}} wait for inspection ({{inspections}}) and {{held}} are held ({{holds}}).' },
       waiting_and_held_batch: {
-        message: '{{counted}} {{item}} of batch {{batch}} were counted, but {{waiting}} wait for inspection ({{inspections}}) and {{held}} are held ({{holds}}).',
+        message: 'The count would leave {{left}} {{item}} of batch {{batch}}, but {{waiting}} wait for inspection ({{inspections}}) and {{held}} are held ({{holds}}).',
       },
       more: MORE,
     },

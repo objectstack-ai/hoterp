@@ -23,7 +23,7 @@ afterAll(() => room?.close());
 const LIBRARY = 'demo-work-order-library';
 let BANK: string;
 /** What the demo company has none of until card 9 of stage 3. ⛔ That card empties this list. */
-const NONE_YET = ['erp_purchase_bill', 'erp_supplier_payment'];
+const NONE_YET = ['erp_purchase_bill', 'erp_supplier_payment', 'erp_cost_entry']; // the last one is card 12's
 /** What each kind of document asks for, and who writes it. */
 const NEW = {
   erp_stock_movement: ['clerk', () => ({ movement_type: 'receipt', reason: 'purchase', movement_date: day(0), to_warehouse: room.idOf('WORKSHOP') })],
@@ -40,11 +40,13 @@ const NEW = {
   erp_purchase_bill: ['accounts', () => ({ supplier: room.idOf('S-1004'), currency: 'USD', supplier_bill_number: 'INV-1' })],
   erp_customer_payment: ['accounts', () => ({ customer: room.idOf('C-2001'), money_account: BANK, currency: 'USD', amount: 1 })],
   erp_supplier_payment: ['accounts', () => ({ supplier: room.idOf('S-1004'), money_account: BANK, currency: 'USD', amount: 1 })],
+  erp_cost_entry: ['accounts', () => ({ kind: 'added_cost', entry_date: day(0), amount: 1 })],
   erp_maintenance_job: ['technician', () => ({ equipment: room.idOf('DRILL-1'), subject: 'The table slips' })],
 } as const;
 /** Only a posting or a button writes these. ⛔ Card 7 of quality gives the demo company some: then the button that makes one is tried here. */
 const NOT_IN_THE_DEMO_YET = ['erp_hold', 'erp_inspection'];
-const numbered = config.objects!.flatMap(({ name, fields }) =>
+// A planning run is no document: the demo company has none, and nobody enters one.
+const numbered = config.objects!.filter(({ managedBy }) => managedBy !== 'engine-owned').flatMap(({ name, fields }) =>
   Object.entries(fields).filter(([, { type }]) => type === 'autonumber').map(([field]) => ({ object: name, field })));
 
 it('every kind of document is tried', () => {

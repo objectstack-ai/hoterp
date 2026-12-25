@@ -34,6 +34,6 @@ whether it is as before.
 - **Think of the type first.** Changing it later, or removing the field, can cost what people have entered. Make a [backup](/docs/run/backup) before you do
   either, and read what Studio says before it saves.
 - **Think twice before you tick *Required*.** Whoever creates an item, or imports a list of them, then has to fill the field in every time.
-- **Your assistant can help** with further changes once you have made the first one yourself: [connect it](/docs/stock/agents) as the administrator. What it writes
+- **Your assistant can help** with further changes once you have made the first one yourself: [connect it](/docs/basics/agents) as the administrator. What it writes
   is a draft, and you publish it.
 - **Other rules, new screens, a new document?** Those are changes to HotERP's own files: see [Change HotERP](/docs/change).

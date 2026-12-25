@@ -40,22 +40,22 @@ interface Moved {
 const PIECE = 'H87';
 const MOVED: Moved[] = [
   {
-    id: 'maple_lane_sm_parts_bought', number: 'SM-000049', by: 'Dana Whitfield', ago: 56, times: ['10h20m', '10h30m'],
+    id: 'maple_lane_sm_parts_bought', number: 'SM-000051', by: 'Dana Whitfield', ago: 56, times: ['10h20m', '10h30m'],
     movement: { movement_type: 'receipt', reason: 'purchase', to_warehouse: 'WORKSHOP', supplier: 'S-1003', party_document_number: 'DN-47902', note: 'Spare parts for the machines.' },
     lines: [['BLD-300', 3, 64.5], ['BLT-V13', 4, 11.8], ['LUB-CHAIN', 3, 7.2]],
   },
   {
-    id: 'maple_lane_sm_parts_saw_blade', number: 'SM-000050', by: 'Marcus Reyes', ago: 52, times: ['6h50m', '6h55m'],
+    id: 'maple_lane_sm_parts_saw_blade', number: 'SM-000052', by: 'Marcus Reyes', ago: 52, times: ['6h50m', '6h55m'],
     movement: { movement_type: 'issue', reason: 'own_use', from_warehouse: 'WORKSHOP', equipment: 'SAW-1', maintenance_job: jobId('saw_blade_2') },
     lines: [['BLD-300', 1]],
   },
   {
-    id: 'maple_lane_sm_parts_drill', number: 'SM-000051', by: 'Marcus Reyes', ago: 33, times: ['9h5m', '9h10m'],
+    id: 'maple_lane_sm_parts_drill', number: 'SM-000053', by: 'Marcus Reyes', ago: 33, times: ['9h5m', '9h10m'],
     movement: { movement_type: 'issue', reason: 'own_use', from_warehouse: 'WORKSHOP', equipment: 'DRILL-2', maintenance_job: jobId('drill_chuck'), note: 'The belt in case it has to be changed too.' },
     lines: [['LUB-CHAIN', 1], ['BLT-V13', 2]],
   },
   {
-    id: 'maple_lane_sm_parts_drill_back', number: 'SM-000052', by: 'Marcus Reyes', ago: 33, times: ['9h45m', '9h50m'],
+    id: 'maple_lane_sm_parts_drill_back', number: 'SM-000054', by: 'Marcus Reyes', ago: 33, times: ['9h45m', '9h50m'],
     movement: { movement_type: 'receipt', reason: 'brought_back', to_warehouse: 'WORKSHOP', equipment: 'DRILL-2', maintenance_job: jobId('drill_chuck'), note: 'The belts were still good.' },
     lines: [['BLT-V13', 2]],
   },

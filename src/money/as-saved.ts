@@ -67,7 +67,7 @@ export const billAsSaved = (bill: Bill) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS
             write({ due_date: dueOn(day(next.bill_date), terms) });
           }
           if (day(next.due_date) < day(next.bill_date)) throw { code: 'DUE_BEFORE_BILL', params: { due_date: day(next.due_date), bill_date: day(next.bill_date) } };
-        } else if (next.kind !== 'opening' || Number(next.opening_amount) < 0) write({ due_date: null });
+        } else if (next.kind !== 'opening' || !(Number(next.opening_amount) > 0)) write({ due_date: null });
         if (next.kind === 'opening') {
           refuseDecimals(next.opening_amount, next.currency);
           write({ net: 0, tax: 0, total: next.opening_amount ?? 0 });

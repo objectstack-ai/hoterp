@@ -1,7 +1,7 @@
 ---
 title: Reporting What Was Made
 description: Start, Stop and Report, scrap, and what happens when materials are missing.
-order: 4
+order: 5
 ---
 
 # Reporting What Was Made
@@ -48,7 +48,7 @@ enough. Then you can do one of two things:
   only minutes does it, and even an empty one, as soon as the material is there.
 
 What is kept in batches is never taken by a report, because HotERP would have to guess the batch. Issue it by hand: see
-[Handing Out Materials](./erp_making_materials.md).
+[Issuing Materials](./erp_making_materials.md).
 
 ## Reports on Paper
 

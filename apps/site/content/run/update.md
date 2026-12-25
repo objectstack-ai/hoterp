@@ -3,23 +3,26 @@ title: Update
 description: Move HotERP to a newer version without losing anything.
 ---
 
-From the first full version on, your data stays. Until then nobody promises it, not from one preview to the next either.
+From the first version on, your data stays. Until then nobody promises it.
 
 **To the version with bills and payments.** Look at the currency under **Setup › Company Settings › Language & Region** before you update. From that
 version on it stays once it is chosen, because what you bill is kept in it. If another currency than your company's stands there, correct it in the
 old version first. If there is none, choose it after the update, before the first bill.
 
+**To the version with costs of goods.** If you buy in another currency than your company's, enter its exchange rate first, under **Money › Exchange
+Rates**: for today, and for the days on which your old purchase orders were confirmed. From that version on **Confirm** on such an order is refused while
+there is no rate, and what you received before gets its cost from the rate of the day the order was first confirmed, or else from the first one after it.
+
 Do it when nobody works in HotERP: it is away for some minutes.
 
-1. Read in the [changelog](https://github.com/objectstack-ai/hoterp/blob/main/CHANGELOG.md) what the new version asks of you. Coming from a commit or a
-   preview before the first full version, follow the steps under 0.2.0 there: attached files need one more.
+1. Read in the [changelog](https://github.com/objectstack-ai/hoterp/blob/main/CHANGELOG.md) what the new version asks of you. Coming from a commit
+   before the first version, follow the steps under 0.2.0 there: attached files need one more.
 2. Make a [backup](/docs/run/backup) and check it: `tar -tf backup-files.tar` must list your files, if you have any.
-3. In the directory of HotERP, with the new version from [Releases](https://github.com/objectstack-ai/hoterp/releases) in place of
-   `v0.3.0-preview.1`:
+3. In the directory of HotERP, with the new version from [Releases](https://github.com/objectstack-ai/hoterp/releases) in place of `v0.3.0`:
 
    ```bash
    git fetch --tags
-   git checkout v0.3.0-preview.1
+   git checkout v0.3.0
    docker compose up -d --build
    ```
 

@@ -1,6 +1,6 @@
 /** The worked examples of docs/stages/04/examples.md about orders and production, part 4B, on the model. */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { change as changeSales, confirm, free, holds, issue, line, model, move, OK, onHand, refusedBy, reopen as reopenSales, sell, sold, T } from './bench';
+import { bought, change as changeSales, confirm, free, holds, issue, line, model, move, OK, onHand, receive, refusedBy, reopen as reopenSales, requested, sell, sold, T } from './bench';
 import { assemble, beginMaking, change, check, did, full, issueFor, material, plan, recipe, release, reopen, setMaterial, toMake, undo, without } from './making-bench';
 import { may, type PermissionSet } from './roles';
 
@@ -272,6 +272,20 @@ describe('part 4B: running low and making what is missing', () => {
     expect([onHand('DESK'), line('N').reserved]).toEqual([isReported ? '8' : '0', '0']);
     expect(model.making.makeMissing('N', 'W')).toEqual({ ok: true, made: ['W-1'] });
     expect(made('W-1')).toMatchObject({ product: 'LEG', quantity: '10', for: { order: 'N', line: 1 } });
+  });
+
+  it.each(['ordered', 'requested'])('EX-04-129 bought for a line that changed: %s', (how) => {
+    sell('N', [['DESK', 8]]);
+    const whom = { for: { order: 'N', line: 1 } };
+    if (how === 'ordered') bought('P', [['DESK', 8, whom]]);
+    else requested('Q', [['DESK', 8, whom]]);
+    expect(changeSales('N', ([only]) => [{ ...only, item: 'LEG', quantity: 10, price: 1 }])).toEqual(OK);
+    confirm('N');
+    expect(model.requestMissing('N', 'R')).toEqual({ ok: true, made: ['R'] });
+    expect(model.request('R')).toMatchObject({ status: 'draft', lines: [{ item: 'LEG', quantity: '10', for: { order: 'N', line: 1 } }] });
+    if (how === 'requested') return;
+    expect(receive([['P', 1, 8]])).toMatchObject(OK);
+    expect([onHand('DESK'), free('DESK'), line('N').reserved]).toEqual(['8', '8', '0']);
   });
 
   it('EX-04-94 made or bought, not both', () => {

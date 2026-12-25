@@ -223,6 +223,13 @@ a hold can be written at any time, also after it is decided.
      meanwhile stays, as after the reversal of a report. Work and materials of a small rework are entered as any other: a report without
      pieces, an issue for own use. Nothing of a hold is decided by itself, however old it gets.
 
+     **What waits or is held of a receipt line goes back only from its hold.** With lines that name no hold, a return to the supplier brings
+     back at most what the receipt line has left (rule 38) less what of it waits or is held: *Return* offers no more, and Post refuses more
+     and names the inspections and holds (rule 204). Otherwise good goods would go back in the place of the bad ones as long as others of
+     the same item are in stock. Where a hold all the same has more left than its receipt line, as after the reversal of a *Scrap*, *Return
+     to Supplier* offers what the line has left; when that is nothing it is refused, and so is Post of its draft. The message names the
+     returns of that line and the ways on: reverse the return and enter what really went, *Use as Is* with a note, or *Scrap*.
+
      Pieces of an outside operation (stage 5) that the supplier does again for nothing stay held, and are *inspected again* when they are
      back. *Scrap* makes them scrapped pieces of their receipt line too: unless *scrapped pieces are paid*, *delivered* goes down by them
      and with it what the line keeps (rules 276 and 291), dated that day, and *open* and *on order* go up (rule 278); the purchase order is
@@ -267,7 +274,7 @@ a hold can be written at any time, also after it is decided.
        goods that came this morning are not ordered again. What is held does not count, and neither does what waits of a batch that has
        expired or is blocked.
      - *Request What Is Missing* and *Make What Is Missing* (rules 49 and 128) also subtract what waits from receipts for the line they are
-       pressed for.
+       pressed for, again without what waits of a batch that has expired or is blocked: nobody may use it, so it is asked for again.
      - *Deliver* (rule 36) and *Issue* (rule 112) put no more on their drafts than is usable, also when more is reserved, where something of
        the item waits, is held or is blocked in that warehouse; they name it in their answer. Where nothing does, for example after a count,
        they work as before. From what is usable they take off what drafts already hold for the same order line or material and what the same
@@ -304,8 +311,10 @@ Clerk*, *Stock Manager* and stage 4's *Fetches Materials*) and *Decide on held g
 | Inspections | | read, Start, fill in, Finish, Accept, Split, Inspect Goods | the same, choose another plan | read | read | read | read | read |
 | Holds and decisions | | read, Hold Goods | the same, decide, write cause and what we change | read, Hold Goods | read | read | read | read |
 | Block Batch, Unblock Batch | | | yes | | | | | |
+| *Where did it go*, *What is in it* (stage 4) | | | yes | as before | | as before | | |
 | Drafts made by a decision | | read | read | as the document they are, see stages 1, 2 and 4 | | read | as in stage 2 | |
 | Items, batches, on hand, suppliers, customers, work orders, equipment, to read | by stage 1 | yes | yes | as before | as before | as before | as before | as before |
+| Bills of materials, to read | | | yes | stock manager, as before | | as before | | |
 | Receipts, returns, stock movements, deliveries, production reports, to read, without prices | by stage 1 | yes | yes | as before | as before | as before | as before | as before |
 | Export | | | plans, inspections, holds | stock manager: what that position reads, as in stage 1 | | | | |
 
@@ -328,8 +337,8 @@ Clerk*, *Stock Manager* and stage 4's *Fetches Materials*) and *Decide on held g
 
 - **Menu:** Quality (to inspect, inspections, held goods, blocked batches, inspection plans, supplier quality, reasons).
 - **To inspect**, made for a phone: open and started inspections, oldest first, by kind, warehouse and supplier, with where the goods stand.
-  Buttons Start, Finish, Split; Accept for ticked ones. On the inspection the rows are filled in one below the other, and the
-  program says at once whether a value is OK. *How to do it* with its picture is on the page of a row, and a picture is taken there too and
+  Buttons Start, Fill In (the form of the inspection, on a page of its own), Finish, Split; Accept for ticked ones. On the inspection the
+  rows are filled in one below the other, and the program says at once whether a value is OK. *How to do it* with its picture is on the page of a row, and a picture is taken there too and
   not in the table, which loses what is typed while a picture is being sent.
 - **Held goods:** open holds, oldest first, with what is wrong, pictures and what is left.
 - **On hand** shows waiting, held and *usable here* beside the quantity; a batch that is blocked is marked, because *usable here* does not
@@ -364,6 +373,7 @@ as is, one desk reworked and passed, two pieces scrapped and made again, and one
 | Rule 6 and the posting routine | a balance row carries *waiting* and *held*. They change in the same conditional write as the quantity, and are part of its condition; on hand never goes below the two together (rule 204) |
 | Rules 16, 17 | a blocked batch is treated as an expired one, see rule 215; *Fill in Batches* works with *usable here* |
 | Rules 18, 40 | reversing a receipt or a customer's return also ends its inspections and holds (rule 216); a line that names a hold gives its goods back to it, and reserves nothing (rule 214) |
+| Rule 38 | a return to the supplier with lines that name no hold leaves behind what waits or is held of its receipt line, see rule 213 |
 | Rules 20 to 23, the count page | a count is refused when it leaves less than waits and is held; what the page lists (rule 217) |
 | Rules 24, 41 to 43 and 47 to 49 | *usable*, and what waits, see rule 218 |
 | Rules 36, 45, 112 | *Deliver* and *Issue* put no more on a draft than is usable (rule 218); nothing of a blocked batch is reserved; goods that wait are reserved when they are accepted (rule 207) |

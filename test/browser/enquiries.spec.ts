@@ -102,7 +102,8 @@ for (const [type, lines] of [
       await expect(page.getByText('DN-4711')).toBeVisible();
     }
     const body = page.locator('body');
-    await expect(body).not.toContainText(/cost/i);
+    // As it is printed: the menu, which has a group *Costs* for a manager, is not on the paper.
+    await expect(body).not.toContainText(/cost/i, { useInnerText: true });
     await expect(body).not.toContainText('98.76');
     // It is printed and not edited.
     for (const button of ['Add line', 'Save', 'Print Slip']) await expect(page.getByRole('button', { name: button })).toBeHidden();

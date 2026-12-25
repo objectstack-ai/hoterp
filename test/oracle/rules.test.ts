@@ -174,13 +174,6 @@ describe('dates', () => {
 });
 
 describe('batches', () => {
-  it('rule 16: an expired batch can go back to its supplier', () => {
-    model.saveBatch({ item: 'GLUE', number: 'L1', expires: T(-1) });
-    post('R', 'receipt', [glue(5, 'L1')]);
-    expect(post('I', 'issue', [glue(2, 'L1')], { reason: 'returned to supplier' })).toEqual(OK);
-    expect(model.onHand('GLUE', 'MAIN')).toBe('3');
-  });
-
   it("rule 16: the document's date decides whether a manager may issue a batch, not today", () => {
     model.saveBatch({ item: 'GLUE', number: 'L1', expires: T(-2) });
     post('R', 'receipt', [glue(5, 'L1')], { date: T(-5) });

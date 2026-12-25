@@ -15,6 +15,7 @@ const status = { label: '状态', options: { draft: '草稿', posted: '已过账
 const reverses = { label: '冲销的单据' };
 const forBodies = { last_line_number: { label: '最后行号' }, today: { label: '今天' } };
 const EXCHANGE_RATE = { label: '汇率', help: '当天 1 单位公司本币可以兑换多少这种货币。' };
+const ACCOUNTING_EXPORT = { label: '财务导出' };
 export const TAX_BY_RATE = '各税率的税额';
 /** The tabs with the lines of a document and with its reversal, and that of an order's or a movement's line with its bills. */
 const LINES = { label: '明细' };
@@ -47,6 +48,7 @@ export const billFields = (side: Side) => ({
   total: { label: '合计', help: '含税。' },
   company_amount: { label: '本币金额', help: '按账单日期的汇率，把合计折算成公司本币。' },
   exchange_rate: EXCHANGE_RATE,
+  accounting_export: ACCOUNTING_EXPORT,
   reverses,
   ...forBodies,
 }) satisfies Fields;
@@ -116,6 +118,7 @@ export const paymentFields = (side: Side) => ({
   account_currency: { label: '账户币种' },
   account_amount: { label: '入账金额', help: '银行显示的金额，按资金账户的币种填写。' },
   note: { label: '备注' },
+  accounting_export: ACCOUNTING_EXPORT,
   reverses,
   ...forBodies,
 }) satisfies Fields;

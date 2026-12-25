@@ -50,8 +50,6 @@ const baseQuantity = (line, item, unit) => {
  * - `baseUnitsOf(line, item, unit)`: how many base units one of the line's unit is. A line that was confirmed keeps what its unit held then, until it
  *   is saved with another unit. Undefined when the item has no such unit.
  * - `orderLineQuantity(line, item, unit)` answers as `baseQuantity` does. A line may be zero once it was confirmed, and only then.
- * - `mostFor(ordered, item)`: how much may be delivered, less what is to be replaced, for a line that orders so much: rule 35. Both are whole numbers. It
- *   is counted in a BigInt, and rounded down to the item's decimals.
  *
  * `unit` is the `erp_item_unit` of the line, and undefined when the item has none like it.
  */
@@ -68,10 +66,5 @@ const orderLineQuantity = (line, item, unit) => {
   if (!line.confirmed) return { refusal: { code: 'ZERO_ON_NEW_LINE', params } };
   const base_units_per_unit = baseUnitsOf(line, item, unit);
   return base_units_per_unit === undefined ? { refusal: { code: 'UNIT_NOT_OF_ITEM', params } } : { base_units_per_unit, base_quantity: 0 };
-};
-const mostFor = (ordered, item) => {
-  const hundredths = 10000 + Math.round(Number(item.may_exceed_percent || 0) * 100);
-  const step = BigInt(10 ** (5 - Number(item.decimals)));
-  return Number((BigInt(ordered) * BigInt(hundredths)) / 10000n / step * step);
 };
 `;

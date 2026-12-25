@@ -88,6 +88,15 @@ describe('bought for an order', () => {
     expect(model.costs.figures(null, T()).billedNotHere).toBe('0');
   });
 
+  it('rules 52 and 75: a receipt without an order is taken back, and its bill is billed, not here', () => {
+    received('R', [['DESK', 10, 7]], { date: T(-6), partner: 'MILL' });
+    billed('B', [{ goods: plain('R'), quantity: 10, amount: 80 }], { date: T(-5) });
+    done(model.reverse('R', 'back', { date: T(-3) }));
+    expect([-6, -5, -3].map((day) => [left('DESK', T(day)).value, model.costs.figures(null, T(day)).billedNotHere])).toEqual([['70', '0'], ['80', '0'], ['0', '80']]);
+    credited('C', [{ bill: 'B', quantity: 10, amount: 80 }], { date: T(-1) });
+    expect(model.costs.figures(null, T()).billedNotHere).toBe('0');
+  });
+
   it('rule 74: a reversed bill leaves what is expected', () => {
     bought('P', [['DESK', 10, { price: 10 }]]);
     get('R', 10, -5);
@@ -204,6 +213,23 @@ describe('bought without an order', () => {
     billReversed('B', T(-2));
     done(model.reverse('R', 'R back', { date: T(-4) }));
     expect([-5, -4, -3, -2].map((day) => model.costs.figures(null, T(day)).billedNotHere)).toEqual(['0', '100', '100', '0']);
+  });
+
+  it('rules 73 and 75: a bill that is dated before the receipt of a plain line is not here until then', () => {
+    received('R', [['DESK', 10, 10]], { date: T(-3) });
+    billed('B', [{ goods: plain('R'), quantity: 6, amount: 66 }], { date: T(-5) });
+    expect([-6, -5, -4, -3].map((day) => model.costs.figures(null, T(day))).map((all) => [all.billedNotHere, all.end])).toEqual([['0', '0'], ['66', '0'], ['66', '0'], ['0', '106']]);
+  });
+
+  it.each(['before', 'after'])('rule 32: what is typed on a reopened order costs nothing, with the costs installed %s', (when) => {
+    begin(when === 'before');
+    bought('P', [['DESK', 10, { price: 10 }]]);
+    get('R', 10);
+    reopen('P');
+    done(setLine('P', 1, { price: 20, quantity: 12 }));
+    done(model.closeOrder('P'));
+    if (when === 'after') model.costs.install();
+    expect(worth('R')).toEqual(['100']);
   });
 
   it('rule 75: where no cost can be set', () => {

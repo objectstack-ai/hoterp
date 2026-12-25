@@ -1,16 +1,13 @@
 import { defineAction } from '@objectstack/spec/ui';
-import { AMOUNTS } from '../../src/money/amounts';
-import { BEHIND } from '../../src/money/behind';
-import { MATCHING } from '../../src/money/matching';
 import { SIDES, type Side } from '../../src/objects/money';
-import { ORDERS } from '../../src/posting/orders';
-import { POSTING_REFUSALS, postingBody } from '../../src/posting/posting';
-import { DECIMALS_OF } from '../../src/posting/pricing';
+import { POSTING_REFUSALS } from '../../src/posting/posting';
 import { refusals } from '../../src/posting/refusals';
+import { logicText, POSTS } from '../kit/logic-texts';
 
 /**
- * The writes of rules that are not written yet, by the shared texts of src/money, to race them and to measure what they cost. They check only what a trial is about:
- * ⛔ no rule is built from them. Bills are posted and reversed with them in the tests of payments until card 3 of stage 3 has landed: then the tests press the real buttons and this file goes.
+ * The writes of rules that are not written yet, by the shared functions of src/logic/money, to race them and to measure what they cost. They check only what a trial is about:
+ * ⛔ no rule is built from them. The tests of payments post and reverse credits and suppliers' bills with them until cards 4 and 6 of stage 3 have landed: then they press the real buttons and this
+ * file goes.
  */
 
 const of = (side: Side) => {
@@ -36,7 +33,7 @@ return settle(ctx.record.bill_number, async () => {
   const orders = [...new Set(ofOrders.values())];
   const books = await openBooks(ITEM, bill.use_deposits && bill.kind === 'bill' ? await depositsFor(ITEM, orders) : []);
   const item = books.add({
-    kind: bill.kind, party: bill[PARTY], currency: bill.currency, date: dayIn(bill.bill_date), due_date: dayIn(bill.due_date), amount: bill.kind === 'credit' ? -bill.total : bill.total,
+    kind: bill.kind, party: bill[PARTY], currency: bill.currency, date: dayText(bill.bill_date), due_date: bill.due_date ? dayText(bill.due_date) : null, amount: bill.kind === 'credit' ? -bill.total : bill.total,
   });
   const rates = await byId('erp_tax_rate', all.map((line) => line.tax_rate));
   const { ofLines } = taxOf(all, new Map([...rates].map(([rate, { percentage }]) => [rate, Number(percentage)])), bill.currency);
@@ -56,13 +53,13 @@ return settle(ctx.record.bill_number, async () => {
 /** Reverse of a bill at its shortest: what it does to open items. `bill_date` is that of the reversal. */
 const REVERSE = `
 const id = ctx.recordId;
-return settle(ctx.record.bill_number, async () => {
+return settle(ctx.record.bill_number, async (startAgain) => {
   if (!(await takeDocument(BILL, id, 'posted', 'reversed'))) throw { code: 'ALREADY_REVERSED', params: { document: ctx.record.bill_number } };
   const { [PARTY]: party, currency, kind, opening_amount, reference, today } = await ctx.api.object(BILL).findOne({ where: { id } });
-  const books = await booksOfDocument(ITEM, { source_object: BILL, source_record: id });
-  const date = input.bill_date || dayIn(today);
+  const books = await booksOfDocument(ITEM, { source_object: BILL, source_record: id }, startAgain);
+  const date = input.bill_date || dayText(today);
   const reversal = await ctx.api.object(BILL).insert({ status: 'reversal', reverses: id, [PARTY]: party, currency, kind, opening_amount, reference, bill_date: date });
-  books.reverse({ date, today: dayIn(today) });
+  books.reverse({ date, today: dayText(today) });
   const source = { source_object: BILL, source_record: reversal.id, source_document_number: reversal.bill_number };
   await books.writeItems(source);
   await books.writeEntries(source);
@@ -89,9 +86,15 @@ return ctx.api.transaction(async () => {
 }, { require: true });
 `;
 
+const SHARED = logicText({
+  withCtx: {
+    'goods/orders': ['takeDocument'], records: ['byId'], 'money/behind': ['takeBehind', 'writeBilled'], 'money/matching': ['booksOfDocument', 'depositsFor', 'openBooks', 'settle'],
+  },
+  plain: { days: ['dayText'], 'money/amounts': ['sumOf', 'taxOf'] },
+});
 const probe = (name: string, objectName: string, source: string, ...codes: Parameters<typeof refusals>) =>
   defineAction({
-    name, label: name, objectName, type: 'script', locations: ['record'], refusals: refusals(...codes, ...POSTING_REFUSALS, 'MONEY_BUSY', 'ACCOUNTS_CLOSED', 'DOCUMENT_BUSY', 'DOCUMENT_NOT_FOUND'), body: postingBody(ORDERS + BEHIND + DECIMALS_OF + AMOUNTS + MATCHING + source),
+    name, label: name, objectName, type: 'script', locations: ['record'], refusals: refusals(...codes, ...POSTING_REFUSALS, 'MONEY_BUSY', 'ACCOUNTS_CLOSED', 'DOCUMENT_BUSY', 'DOCUMENT_NOT_FOUND'), body: { source: SHARED + source, ...POSTS },
   });
 
 const DATE = [{ name: 'bill_date', label: 'bill_date', type: 'date' as const }];

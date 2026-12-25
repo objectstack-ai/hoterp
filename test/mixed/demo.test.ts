@@ -7,8 +7,11 @@ import { fillingIn } from '../batches/filling-in';
 import { countroom } from '../counts/countroom';
 import { day } from '../fixtures/stock-company';
 import type { Answer } from '../kit/app';
-import { openStockroom } from '../movements/stockroom';
+import { issueRoom } from '../making/issues/issues';
+import { openFloor } from '../making/reports/floor';
+import { stockroom } from '../movements/stockroom';
 import { expectSameStock, type Stage } from '../movements/storyteller';
+import { billsOfMaterials } from '../../src/data/making/bills';
 import { prices } from '../../src/data/orders/prices';
 import { createModel, type Answer as InModel, type Movement } from '../oracle/model';
 import { playTrade, type TradeStep } from '../oracle/trade-story';
@@ -21,6 +24,7 @@ import { documentOf, orderActs, orderOf, trade } from '../orders/storyteller';
 import { reversing } from '../reverse/reversing';
 import { STORY, type Moved } from './maple-lane';
 import type { MoneyEvent } from './maple-lane-money';
+import { workshopStory } from './workshop-story';
 import type { OrderEvent } from './maple-lane-orders';
 
 // The posted stock of the demo company is what the real actions write when the story of maple-lane.ts is played, which this test does.
@@ -29,14 +33,22 @@ import type { OrderEvent } from './maple-lane-orders';
 const SAVED = '../../src/data/posted-stock.json';
 const SAVED_MONEY = '../../src/data/money/posted-money.json';
 const DAY = 86_400_000;
-const STAFF = { clerk: 'Marcus Reyes', manager: 'Dana Whitfield', sales: 'Owen Castellano', purchasing: 'Greta Lindholm', accountsManager: 'Edith Varga' };
+const STAFF = { clerk: 'Marcus Reyes', shopfloor: 'Marcus Reyes', manager: 'Dana Whitfield', production: 'Dana Whitfield', sales: 'Owen Castellano', purchasing: 'Greta Lindholm', accountsManager: 'Edith Varga' };
 const staff = { object: 'sys_user', externalId: 'email', records: config.demoStaff!.map(({ name, email }) => ({ name, email })) };
-const recordsOf = (object: string) => [...masterData, ...moneyMasterData, ...batches, ...prices].filter((seed) => seed.object === object).flatMap(({ records }) => records) as Record<string, any>[];
+const recordsOf = (object: string) => [...masterData, ...moneyMasterData, ...batches, ...prices, ...billsOfMaterials].filter((seed) => seed.object === object).flatMap(({ records }) => records) as Record<string, any>[];
+
+/** The whole company with its workshop. `draft`, `post` and `reverse` are those of the stockroom, for stock movements. */
+const open = async (...app: Parameters<typeof openFloor>) => {
+  const floor = await openFloor(...app);
+  const store = stockroom(floor.company, floor.call, floor.rows);
+  const know = (code: string, id: string) => [floor, store].forEach((one) => one.know(code, id));
+  return { ...floor, ...store, know, floor: { ...floor, know }, issues: { ...floor, tryPostMovement: floor.post, ...issueRoom(floor), know } };
+};
 
 describe('The story of Maple Lane Furniture', () => {
-  let room: Awaited<ReturnType<typeof openStockroom>>;
+  let room: Awaited<ReturnType<typeof open>>;
   beforeAll(async () => {
-    room = await openStockroom({ ...config, data: [staff, ...masterData, ...moneyMasterData, ...batches, ...prices] } as typeof config);
+    room = await open({ ...config, data: [staff, ...masterData, ...moneyMasterData, ...batches, ...prices, ...billsOfMaterials] } as typeof config);
     for (const [object, code] of Object.entries({
       erp_item: 'code', erp_warehouse: 'code', erp_supplier: 'code', erp_customer: 'code', erp_batch: 'batch_number', erp_item_group: 'name', erp_customer_address: 'name', erp_tax_rate: 'id', erp_payment_terms: 'id', erp_bill_category: 'name', erp_money_account: 'name',
     })) for (const row of await room.rows(object)) room.know(row[code], row.id);
@@ -46,6 +58,9 @@ describe('The story of Maple Lane Furniture', () => {
     expect(localization.ok).toBe(true);
     // The one item that is no longer made was still made when the story begins.
     await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('CHR-FLD')}`, { active: true });
+    // And what is inspected now was not inspected yet: the demo company begins with it today (src/data/quality/plans.ts).
+    for (const { id, inspect_when_received, inspect_when_returned } of await room.rows('erp_item'))
+      if (inspect_when_received || inspect_when_returned) await room.call('qualityManager', 'PATCH', `/data/erp_item/${id}`, { inspect_when_received: null, inspect_when_returned: null });
   });
   afterAll(async () => {
     vi.useRealTimers();
@@ -56,7 +71,7 @@ describe('The story of Maple Lane Furniture', () => {
     const midnight = Date.parse(day());
     vi.useFakeTimers({ toFake: ['Date'], now: midnight - 61 * DAY });
     const later = (minutes: number) => vi.setSystemTime(Date.now() + minutes * 60_000);
-    const model = createModel({ now: Date.now, billing: true });
+    const model = createModel({ now: Date.now, billing: true, workOrderReservations: true });
     const documents: Stage['documents'] = new Map();
     const { fill } = fillingIn(room);
     const { reverse, copy } = reversing(room);
@@ -64,8 +79,8 @@ describe('The story of Maple Lane Furniture', () => {
 
     for (const { name } of recordsOf('erp_item_group')) model.saveGroup(name);
     const modelItem = (code: string, active = true) => {
-      const { item_group, base_unit, decimals, batch_tracked, kind, tax_rate } = recordsOf('erp_item').find((item) => item.code === code)!;
-      return model.saveItem({ code, group: item_group, unit: base_unit, decimals, batches: batch_tracked, kind, active, taxRate: tax_rate });
+      const { item_group, base_unit, decimals, batch_tracked, kind, shelf_life_days, tax_rate } = recordsOf('erp_item').find((item) => item.code === code)!;
+      return model.saveItem({ code, group: item_group, unit: base_unit, decimals, batches: batch_tracked, kind, active, shelfLife: shelf_life_days, taxRate: tax_rate });
     };
     for (const { id, percentage, counts_as_cost } of recordsOf('erp_tax_rate')) model.money.saveTaxRate({ code: id, percent: String(percentage), isCost: counts_as_cost });
     for (const { id, days, from_end_of_month } of recordsOf('erp_payment_terms')) model.money.saveTerms({ code: id, days, fromMonthEnd: from_end_of_month });
@@ -158,8 +173,7 @@ describe('The story of Maple Lane Furniture', () => {
       const date = dated(event.ago);
       if ('opening' in event) {
         const { name, customer, amount, due, reference } = event.opening;
-        await money({ do: 'save money bill', by, bill: { id: name, side: 'sales', kind: 'opening', partner: customer, date, due: dated(due), amount: String(amount) } });
-        expect(await room.call('accountsManager', 'PATCH', `/data/erp_sales_bill/${(await room.rows('erp_sales_bill', { status: 'draft' }))[0].id}`, { reference })).toMatchObject({ ok: true });
+        await money({ do: 'save money bill', by, bill: { id: name, side: 'sales', kind: 'opening', partner: customer, date, due: dated(due), amount: String(amount), reference } });
         await money({ do: 'post money bill', bill: name, by });
       } else if ('payment' in event) {
         const { name, customer, amount, account = 'Checking Account', method, reference, note, lines } = event.payment;
@@ -185,6 +199,7 @@ describe('The story of Maple Lane Furniture', () => {
       await billsToCustomers().same(stage, model);
     };
 
+    const workshop = await workshopStory(room.floor, room.issues, model, stage, later);
     const named = new Map<string, Awaited<ReturnType<typeof move>>>();
     for (const event of STORY) {
       const [hours, minutes] = event.at.split(':').map(Number);
@@ -193,6 +208,7 @@ describe('The story of Maple Lane Furniture', () => {
       vi.setSystemTime(moment);
       if ('order' in event || 'goods' in event || 'back' in event || 'closes' in event) await withOrders(event);
       else if ('bills' in event || 'opening' in event || 'payment' in event) await withMoney(event);
+      else if ('plans' in event || 'hands' in event || 'reports' in event || 'takesBack' in event || 'finishes' in event) await workshop.tells(event, dated);
       else if ('type' in event) {
         const moved = await move(event);
         if (event.name) named.set(event.name, moved);
@@ -216,7 +232,7 @@ describe('The story of Maple Lane Furniture', () => {
         both(await room.post(again.id, 'manager'), model.post(again.movement_number, ['manager']));
         documents.set(again.movement_number, { id: again.id, whole: true });
       } else {
-        const { counts: warehouse, group, note, found, meanwhile } = event;
+        const { counts: warehouse, group, note, found, differs, meanwhile } = event;
         const { id, number } = await counting.startCount(warehouse, { item_group: room.idOf(group), note });
         documents.set(number, { id, whole: true });
         expect(model.startCount({ id: number, warehouse, group }, ['clerk'])).toEqual({ ok: true });
@@ -231,6 +247,10 @@ describe('The story of Maple Lane Furniture', () => {
         await move(meanwhile);
         later(20);
         both(await counting.postCount(id), model.postCount(number, ['manager']));
+        // The count sets every balance right again, so a wrong number in the story before it would be seen nowhere else.
+        const lines = await room.rows('erp_stock_count_line', { stocktake: id });
+        const off = lines.map((line) => [room.codeOf(line.item), Number(line.counted_quantity) - Number(line.system_quantity)] as const);
+        expect(Object.fromEntries(off.filter(([, quantity]) => quantity))).toEqual(differs);
       }
       // The job of rule 43, which runs every ten minutes.
       await shareOut(room.stack.kernel);
@@ -242,8 +262,7 @@ describe('The story of Maple Lane Furniture', () => {
     const [stock, bills] = await saved(room, midnight);
     await expect(stock).toMatchFileSnapshot(SAVED);
     await expect(bills).toMatchFileSnapshot(SAVED_MONEY);
-    // Before there were bills it took three and a half minutes on a busy CI runner. A third of the time is the job of rule 43, which runs 90 times.
-  }, 600_000);
+  }, 600_000); // about three minutes on a machine that does nothing else, and a CI runner is slower
 });
 
 /** What the app has written, with days and moments counted back from today, codes instead of ids, and ids that are the same each time. */
@@ -281,7 +300,7 @@ const saved = async (room: Stage['room'], midnight: number) => {
       if (field.type === 'date') return date(stored);
       if (field.type === 'datetime') return at(stored);
       if (name === 'source_record') return idOf(stored);
-      if (field.type === 'user') return names.get(String(stored));
+      if (field.type === 'user') return names.get(String(stored)) ?? expect.fail(`${stored} is nobody of the demo company`);
       if (field.type === 'master_detail' || field.type === 'lookup') return ids.has(String(stored)) ? idOf(stored) : code(stored);
       return stored;
     };
@@ -308,6 +327,19 @@ const saved = async (room: Stage['room'], midnight: number) => {
   const customerPaymentLines = await whole('erp_customer_payment_line', lineOrder('customer_payment'), (row) => `${idOf(row.customer_payment)!.slice(11)}_${row.line_number}`);
   const receivableEntries = await whole('erp_receivable_entry', (row) => [Date.parse(row.posted_at), row.source_document_number, idOf(row.receivable)!], (_, i) => `receivable_entry_${padded(i)}`);
   const money = { salesBills, salesBillLines, salesBillTaxes, receivables, receivableEntries, customerPayments, customerPaymentLines };
+
+  // The workshop. A bill and its operations have ids of their own already: src/data/making/bills.ts.
+  const workOrders = await whole('erp_work_order', (row) => [row.order_number], (row) => numberAsId(row.order_number), true);
+  const ofOrder = (by: string) => (row: Record<string, any>) => [idOf(row.work_order)!, row[by]];
+  const workOrderOperations = await whole('erp_work_order_operation', ofOrder('operation_number'), (row) => `${idOf(row.work_order)!.slice(11)}_op_${row.operation_number}`);
+  const workOrderMaterials = await whole('erp_work_order_material', ofOrder('line_number'), (row) => `${idOf(row.work_order)!.slice(11)}_${row.line_number}`);
+  const [materialIssues, materialIssueLines] = await documentsOf('erp_material_issue', 'issue_number');
+  // What was bought came into batches that are master data here: src/data/batches.ts.
+  const given = new Set(recordsOf('erp_batch').map(({ batch_number }) => batch_number));
+  const madeBatches = (await room.rows('erp_batch')).filter(({ batch_number }) => !given.has(batch_number)).sort((a, b) => (a.batch_number < b.batch_number ? -1 : 1))
+    .map(({ batch_number, item, made_on, expires_on }) => ({ batch_number, item: code(item), made_on: date(made_on), expires_on: expires_on == null ? undefined : date(expires_on) }));
+  const productionReports = await whole('erp_production_report', (row) => [row.report_number], (row) => numberAsId(row.report_number), true);
+  const reportCosts = await whole('erp_production_report_cost', (row) => [idOf(row.report)!], (row) => `${idOf(row.report)!.slice(11)}_cost`);
 
   const stock = {
     movements: movements.map((row) => ({
@@ -341,6 +373,7 @@ const saved = async (room: Stage['room'], midnight: number) => {
       last_counted_at: row.last_counted_at && at(row.last_counted_at), last_stocktake: idOf(row.last_stocktake),
     })),
     salesOrders, salesOrderLines, purchaseOrders, purchaseOrderLines, receipts, receiptLines, deliveries, deliveryLines,
+    madeBatches, workOrders, workOrderOperations, workOrderMaterials, materialIssues, materialIssueLines, productionReports, reportCosts,
   };
   const withoutEmpty = (_: string, value: unknown) => value ?? undefined;
   const list = ([name, rows]: [string, object[]]) => `"${name}": [\n${rows.map((row) => `  ${JSON.stringify(row, withoutEmpty)}`).join(',\n')}\n]`;

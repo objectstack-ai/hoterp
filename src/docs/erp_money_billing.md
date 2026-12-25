@@ -1,7 +1,7 @@
 ---
 title: Billing Customers
 description: From what was delivered to a posted bill, and what is not to be billed.
-order: 2
+order: 3
 ---
 
 # Billing Customers
@@ -75,7 +75,7 @@ P-1,INV-0947,Opening,2026-12-01,2026-12-15,USD,1250.50,Half of it is paid
 P-1,CR-0088,Opening,2026-12-01,,USD,-75,We owe them this
 ```
 
-- **Customer** is the code in capitals. How an import works, and why decimals need a point: [Importing From a Spreadsheet](./erp_stock_import.md).
+- **Customer** is the code in capitals. How an import works, and why decimals need a point: [Importing From a Spreadsheet](./erp_setup_import.md).
 - The same file can be imported again after a correction: a draft with the same customer and reference is changed. A posted one is not.
 - **Reference** is the number of the bill in your old system. A row without one is refused.
 - **Kind** is Opening in every row. A row of another kind is refused.

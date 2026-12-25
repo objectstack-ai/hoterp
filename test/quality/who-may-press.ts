@@ -21,9 +21,11 @@ export const PRESSED: Record<string, { on: string; may: Role[]; params?: Record<
   erp_held_goods_inspect_again: { on: 'erp_hold', may: DECIDES },
   erp_held_goods_scrap: { on: 'erp_hold', may: DECIDES },
   erp_held_goods_return_to_supplier: { on: 'erp_hold', may: DECIDES },
+  erp_held_goods_rework: { on: 'erp_hold', may: DECIDES, params: { work_order: 'any' } },
+  erp_held_goods_take_back: { on: 'erp_hold_decision', may: DECIDES },
   erp_block_batch: { on: 'erp_batch', may: DECIDES, params: { why: 'It does not dry' } },
   erp_unblock_batch: { on: 'erp_batch', may: DECIDES },
 };
-/** Links to pages. Whoever may read the inspection or the hold may print it. */
-export const PRINTED = ['erp_print_inspection', 'erp_print_held_label', 'erp_print_complaint'];
-export const QUALITY_BUTTONS = [...Object.keys(PRESSED), ...PRINTED];
+/** Links to pages. Whoever may read the inspection or the hold may print it, and the form of an inspection is filled in by who may save it. */
+export const LINKS = ['erp_fill_in_inspection', 'erp_print_inspection', 'erp_print_held_label', 'erp_print_complaint'];
+export const QUALITY_BUTTONS = [...Object.keys(PRESSED), ...LINKS];

@@ -3,15 +3,13 @@
  * part 3C. ⛔ A card that writes posting code does not edit it.
  */
 import type { Bills, PostedBillLine } from './bills';
-import { formatDecimal, PLACES } from './decimal';
-import { cent, type MoneyData } from './money-data';
+import { formatDecimal } from './decimal';
+import type { MoneyData } from './money-data';
 import type { Owed, Side } from './money';
-import { divide } from './sharing';
 import { refuse, type Day, type Goods, type Stock } from './stock';
 import type { Trade } from './trade';
 
 const SIDES: Side[] = ['sales', 'purchase'];
-const HUNDRED = 100n * 10n ** BigInt(PLACES);
 
 /** Adds up under a key and shows what is not zero, in order of key. */
 const table = () => {
@@ -78,7 +76,7 @@ export function createMonth(stock: Stock['inside'], trade: Trade['inside'], data
   };
   const isStocked = ({ goods, item }: PostedBillLine) => goods !== null && stock.itemOf(item!).kind !== 'service';
 
-  /** At price: after discount, without tax, at the price the order has now and the rate of the day. */
+  /** At price: after discount, without tax, at the price that was last confirmed and the rate of the day. */
   const deliveredNotBilled = (through: Day) => {
     const goods: Goods[] = [
       ...trade.allLines('sales').map(({ order, line }) => ({ order: order.id, line: line.line })),
@@ -90,10 +88,7 @@ export function createMonth(stock: Stock['inside'], trade: Trade['inside'], data
       if (left <= 0n) return all;
       const partner = bills.partnerOn(one)!;
       const currency = 'order' in one ? trade.orderOf(one.order).currency : trade.partnerOf('sales', partner).currency ?? homeCurrency;
-      const plain = () => bills.priceFrom(one, stock.itemOf(bills.itemOn(one)).unit, { side: 'sales', partner, currency });
-      const ordered = 'order' in one ? trade.lineOf(one) : null;
-      const { price, discount, holds } = ordered ? { ...ordered, holds: bills.holdsOn(ordered) } : { price: plain(), discount: 0n, holds: HUNDRED / 100n };
-      const amount = divide(left * (price ?? 0n) * (HUNDRED - discount), holds * HUNDRED, cent(currency));
+      const amount = 'order' in one ? bills.amountOfPart(bills.agreedOn(one), left, currency) ?? 0n : bills.amountOfPlain(one, left, { partner, currency });
       const rate = data.exchangeOn(currency, through) ?? refuse(55, `There is no exchange rate for ${currency} on ${through}`);
       return all + data.toCompany(amount, rate);
     }, 0n);

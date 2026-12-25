@@ -12,7 +12,7 @@ export const erp_inspection_plan_check: ObjectTranslationData = {
     ...place,
     ...checkFields,
     pieces: { label: '件数', help: '要测量多少件，每件单独填写一行。' },
-    device_needed: { label: '需要校准量具', help: '填写测量值时要写明使用的量具，而且它的校准不能逾期。' },
+    device_needed: { label: '需要校准量具', help: '仅用于测量项目。填写测量值时要写明使用的量具，而且它的校准不能逾期。' },
     how_to: { label: '检验方法' },
     picture: { label: '图片' },
   },

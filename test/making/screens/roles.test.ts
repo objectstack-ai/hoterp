@@ -81,15 +81,20 @@ describe('Who may do what in production', () => {
       erp_bill_of_materials: { status: 'active', last_line_number: 9, version: 9, active_key: 'x' },
       erp_work_order: {
         status: 'finished', revision: 9, first_released_at: '2026-01-01T00:00:00.000Z', bill_makes: 9, to_make_quantity: 9, made_quantity: 9, open_quantity: 9, finished_on: '2026-01-01', last_line_number: 9,
-        changed_since_release: true, reopened_by: 'clerk', reopened_at: '2026-01-01T00:00:00.000Z', last_posted_on: '2026-01-01',
+        changed_since_release: true, reopened_by: 'clerk', reopened_at: '2026-01-01T00:00:00.000Z', last_posted_on: '2026-01-01', reserve_days_ahead: 9,
       },
       erp_work_order_material: {
         line_number: 9, planned_quantity: 9, required_quantity: 9, issued_quantity: 9, returned_quantity: 9, taken_quantity: 9, used_quantity: 9, owed_quantity: 9, still_needed_quantity: 9,
-        more_than_planned_quantity: 9, released: true, finished_on: '2026-01-01',
+        more_than_planned_quantity: 9, reserved_quantity: 9, released: true, finished_on: '2026-01-01',
       },
-      erp_work_order_operation: { planned_minutes: 9, good_quantity: 9, scrapped_quantity: 9, minutes_reported: 9, ready_quantity: 9, left_to_do_quantity: 9, released: true, due_on: '2026-01-01', finished_on: '2026-01-01' },
-      erp_material_issue: { status: 'posted', posted_at: '2026-01-01T00:00:00.000Z', last_line_number: 9 },
-      erp_production_report: { status: 'posted', posted_at: '2026-01-01T00:00:00.000Z', started_at: '2026-01-01T00:00:00.000Z', started_key: 'x', person: 'clerk' },
+      erp_work_order_operation: {
+        planned_minutes: 9, good_quantity: 9, scrapped_quantity: 9, minutes_reported: 9, ready_quantity: 9, left_to_do_quantity: 9, to_inspect_quantity: 9, held_quantity: 9, released: true, due_on: '2026-01-01', finished_on: '2026-01-01',
+        // Of an outside one, which *Assemble* is not (docs/stages/05/design.md, *Words used here*).
+        supplier_name: 'x', on_order_quantity: 9, sent_quantity: 9, at_supplier_quantity: 9, at_supplier_since: '2026-01-01', to_order_quantity: 9, to_send_quantity: 9, something_to_send: true,
+        not_needed_quantity: 9, expected_on: '2026-01-01',
+      },
+      erp_material_issue: { status: 'posted', posted_at: '2026-01-01T00:00:00.000Z', last_line_number: 9, supplier_name: 'x', supplier_address: 'x', purchase_orders: 'x' },
+      erp_production_report: { status: 'posted', posted_at: '2026-01-01T00:00:00.000Z', started_at: '2026-01-01T00:00:00.000Z', started_key: 'x', person: 'clerk', product_warehouse: 'MAIN', receipt_line: 'x' },
     };
 
     it('knows every field of these', () => {
@@ -115,7 +120,7 @@ describe('Who may do what in production', () => {
       };
       const ids = await records[object]();
       const clerk = (await shop.rows('sys_user', { email: 'clerk@example.com' }))[0].id;
-      const values = Object.fromEntries(Object.entries(WRITTEN[object]).map(([field, value]) => [field, value === 'clerk' ? clerk : value]));
+      const values = Object.fromEntries(Object.entries(WRITTEN[object]).map(([field, value]) => [field, value === 'clerk' ? clerk : value === 'MAIN' ? shop.idOf('MAIN') : value]));
       const written = async (id: string) => {
         const row = await shop.row(object, id);
         return Object.fromEntries(Object.keys(values).map((field) => [field, row[field]]));

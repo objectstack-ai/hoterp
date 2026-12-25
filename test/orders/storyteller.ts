@@ -1,4 +1,5 @@
 import { expect } from 'vitest';
+import type { ForRef } from '../oracle/stock';
 import type { LineRef } from '../oracle/trade';
 import type { TradeKind } from '../oracle/trade-story';
 import type { Model } from '../oracle/model';
@@ -12,6 +13,9 @@ import * as dates from '../../src/actions/change-dates.action';
 import { DeliverLines } from '../../src/actions/deliver.action';
 import { ReceiveLines } from '../../src/actions/receive.action';
 import { shareOut } from './reserving/share-out';
+
+/** Why *Order* refuses, and does not only find nothing to order. */
+export const SUPPLIER_INACTIVE = ' is inactive. Choose another supplier.';
 
 type Side = 'sales' | 'purchase';
 const ORDERS = {
@@ -69,6 +73,13 @@ export const orderLine = (stage: Stage, { order, line }: { order: string; line: 
   const { id, side } = orders.get(order)!;
   return lineId(stage, `${ORDERS[side].object}_line`, ORDERS[side].field, id, line);
 };
+/** The work orders of a story that has them, in the app: test/making/issues/storyteller.ts. */
+export const workOrders = new Map<string, string>();
+/** What something is bought or made for: the fields of its record. */
+export const linksTo = async (stage: Stage, link: ForRef | null | undefined) => ({
+  sales_order_line: link && !link.isMaterial ? await orderLine(stage, link) : null,
+  work_order_material: link?.isMaterial ? await lineId(stage, 'erp_work_order_material', 'work_order', workOrders.get(link.order)!, link.line) : null,
+});
 
 /** What a grid sends: the rows that are gone, those that differ and those that are new, all of them or none. `values` answers a row as the app has it. */
 export const saveLines = async (
@@ -147,11 +158,12 @@ export const orderActs: Acts = {
       values: {
         item: room.idOf(item), quantity: Number(quantity), ...(unit ? { unit: unitOf(unit) } : {}), warehouse: warehouse ? room.idOf(warehouse) : null,
         ...(price === undefined ? {} : { price: price === null ? null : Number(price) }), discount: Number(discount), [due]: day, ...(taxRate === undefined ? {} : { tax_rate: taxRate && room.idOf(taxRate) }),
-        ...(order.kind === 'purchase' ? { sales_order_line: link ? await orderLine(stage, link) : null, purchase_request_line: request ? await requestLine(stage, request) : null } : {}),
+        ...(order.kind === 'purchase' ? { ...(await linksTo(stage, link)), purchase_request_line: request ? await requestLine(stage, request) : null } : {}),
       },
     })));
     const head = {
       [party]: room.idOf(order.partner), order_date: order.date, ...(order.currency ? { currency: order.currency } : {}),
+      ...(order.terms === undefined ? {} : { payment_terms: order.terms && room.idOf(order.terms) }),
       ...(order.reserve ? { reserve_stock: order.reserve.replace(' ', '_') } : {}), ...(order.address ? { delivery_address: order.address } : {}),
     };
     // The platform keeps an order in its currency as long as a deleted line of it is in the recycle bin.
@@ -184,19 +196,25 @@ export const orderActs: Acts = {
   async 'order low'({ levels, as, supplier, by }, stage) {
     const { room } = stage;
     const placeOf = ({ item, warehouse }: { item: string; warehouse: string }) => `${item} ${warehouse}`;
-    // The app puts the items on a draft by code, the second calculation as they were ticked, and the design leaves it open.
-    if (supplier) levels.sort((a, b) => (placeOf(a) < placeOf(b) ? -1 : 1));
     const there = new Map((await room.rows('erp_reorder_level')).map(({ id, item, warehouse }) => [placeOf({ item: room.codeOf(item)!, warehouse: room.codeOf(warehouse)! }), id]));
     const answer = await room.call(by as 'purchasing', 'POST', '/actions/erp_reorder_level/erp_order_low_stock', {
       params: { ...(supplier ? { supplier: room.idOf(supplier) } : {}), _selectedIds: levels.map((level) => there.get(placeOf(level))) },
     });
-    // The second calculation answers that it made nothing, and does not refuse it. After the step both have the same orders.
-    if (!answer.ok && answer.code === 'NOTHING_TO_ORDER') return { ok: true };
+    // The second calculation answers that it made nothing, and does not refuse it. After the step both have the same orders. An inactive supplier both refuse.
+    if (!answer.ok && answer.code === 'NOTHING_TO_ORDER') return { ok: !answer.message?.includes(SUPPLIER_INACTIVE), message: answer.message };
     if (answer.ok) {
       const numbers = new Set(answer.data.made.map(({ order }: { order: string }) => order));
       const made = new Set((await room.rows('erp_purchase_order')).filter(({ order_number }) => numbers.has(order_number)).map(({ id }) => id as string));
-      const lines = new Map((await room.rows('erp_purchase_order_line')).filter(({ purchase_order }) => made.has(purchase_order))
-        .map(({ purchase_order, item, warehouse }) => [placeOf({ item: room.codeOf(item)!, warehouse: room.codeOf(warehouse)! }), purchase_order as string]));
+      const rows = (await room.rows('erp_purchase_order_line')).filter(({ purchase_order }) => made.has(purchase_order));
+      const lines = new Map(rows.map((row) => [placeOf({ item: room.codeOf(row.item)!, warehouse: room.codeOf(row.warehouse)! }), row.purchase_order as string]));
+      // The app puts the items on a draft by code, the second calculation as they were ticked, and the design leaves it open. The story goes on with the lines of
+      // the second calculation, so they get its numbers here.
+      const ticked = levels.map(placeOf);
+      const at = (row: Record<string, any>) => ticked.indexOf(placeOf({ item: room.codeOf(row.item)!, warehouse: room.codeOf(row.warehouse)! }));
+      const engine = room.stack.kernel.getService<any>('objectql');
+      for (const id of made)
+        for (const [i, row] of rows.filter(({ purchase_order }) => purchase_order === id).sort((a, b) => at(a) - at(b)).entries())
+          if (row.line_number !== i + 1) await engine.update('erp_purchase_order_line', { id: row.id, line_number: i + 1 }, { context: { isSystem: true } });
       // The first ticked level names the first draft.
       [...new Set(levels.flatMap((level) => lines.get(placeOf(level)) ?? []))].forEach((id, i) => orders.set(`${as}-${i + 1}`, { id, side: 'purchase' }));
     }
@@ -260,6 +278,7 @@ const HOME = 'USD';
 const prepare: Trade['prepare'] = async (room, places, unitOf) => {
   orders.clear();
   documents.clear();
+  workOrders.clear();
   requests.clear();
   unnamedOrders = [];
   unnamed = undefined;
@@ -297,6 +316,10 @@ const same: Trade['same'] = async (stage, model) => {
   /** Which line of its original a line brings back. */
   const sent = new Map<string, number>();
   const lineName = new Map([...lines.sales, ...lines.purchase].flatMap(([order, own]) => own.map(({ id, line_number }) => [id, `${nameOf(order)} ${line_number}`])));
+  if (workOrders.size) {
+    const ofWork = new Map([...workOrders].map(([name, id]) => [id, name]));
+    for (const { id, work_order, line_number } of await room.rows('erp_work_order_material')) lineName.set(id, `${ofWork.get(work_order)} ${line_number}`);
+  }
   const asked = await rowsOf('erp_purchase_request_line', 'purchase_request');
   const requestName = new Map([...requests].flatMap(([name, id]) => (asked.get(id) ?? []).map((line) => [line.id, `${name} ${line.line_number}`])));
   for (const side of ['sales', 'purchase'] as const) {
@@ -306,7 +329,7 @@ const same: Trade['same'] = async (stage, model) => {
         partner: room.codeOf(row[party]), date: day(row.order_date), currency: row.currency, status: row.status, revision: row.revision, total: Number(row.total ?? 0),
         lines: (lines[side].get(row.id) ?? []).map((line) => ({
           line: line.line_number, item: room.codeOf(line.item), quantity: Number(line.quantity), unit: line.unit, warehouse: room.codeOf(line.warehouse), due: day(line[due]),
-          for: line.sales_order_line == null ? null : lineName.get(line.sales_order_line), request: line.purchase_request_line == null ? null : requestName.get(line.purchase_request_line), price: number(line.price), discount: Number(line.discount ?? 0), amount: number(line.amount),
+          for: lineName.get(line.sales_order_line ?? line.work_order_material) ?? null, request: line.purchase_request_line == null ? null : requestName.get(line.purchase_request_line), price: number(line.price), discount: Number(line.discount ?? 0), amount: number(line.amount),
           ...Object.fromEntries(Object.entries(numbers).map(([name, field]) => [name, Number(line[field] ?? 0)])),
         })),
       };
@@ -329,7 +352,7 @@ const same: Trade['same'] = async (stage, model) => {
       writer: writers.get(row.owner_id), status: row.status, reason: row.rejection_reason ?? null,
       lines: (asked.get(row.id) ?? []).map((line) => ({
         line: line.line_number, item: room.codeOf(line.item), description: line.description ?? null, quantity: Number(line.quantity), unit: line.unit ?? null,
-        warehouse: room.codeOf(line.warehouse), neededBy: day(line.needed_by), for: line.sales_order_line == null ? null : lineName.get(line.sales_order_line),
+        warehouse: room.codeOf(line.warehouse), neededBy: day(line.needed_by), for: lineName.get(line.sales_order_line ?? line.work_order_material) ?? null,
         base: number(line.base_quantity), ordered: Number(line.ordered_quantity ?? 0), open: Number(line.open_quantity ?? 0),
       })),
     };
@@ -370,6 +393,7 @@ const same: Trade['same'] = async (stage, model) => {
   const list = await room.call('sales', 'POST', '/actions/erp_sales_order_line/erp_reserved_beyond_stock', { params: {} });
   expect(list, list.message).toMatchObject({ ok: true });
   const orderOf = new Map((await room.rows('erp_sales_order')).map(({ id, order_number }) => [order_number, nameOf(id)]));
+  for (const [name, id] of workOrders) orderOf.set((await room.rows('erp_work_order', { id }))[0].order_number, name);
   const quantities = <Row extends { usable: string; reserved: string }>(row: Row) => ({ ...row, usable: Number(row.usable), reserved: Number(row.reserved) });
   expect(list.data.beyond.map(({ orders, ...row }: any) => quantities({ ...row, orders: orders.map((number: string) => orderOf.get(number)) })))
     .toEqual(model.reservedBeyond().map(quantities));

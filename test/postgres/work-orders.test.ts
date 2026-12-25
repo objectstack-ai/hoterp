@@ -2,6 +2,7 @@ import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { User } from '../kit/app';
 import { allAtOnce, outcomes } from '../kit/concurrency';
+import { onThisMachine } from '../kit/in-time';
 import { runWorkshop } from '../making/workshop';
 
 /** Work orders with several people at once: rules 8, 104, 106 and 107, and *Order of writes* of docs/stages/04/design.md. */
@@ -53,7 +54,7 @@ describe('work orders on PostgreSQL', () => {
       await room.workAddsUp();
     }
     expect(said.ok).toBeGreaterThan(12);
-  }, 180_000);
+  });
 
   it('one draft is released once, however many press', async () => {
     const { id } = await entered(4);
@@ -150,7 +151,7 @@ describe('work orders on PostgreSQL', () => {
       expect(await press(people[0], id, button)).toMatchObject({ ok: true });
       times[`${button}${times[button] ? ' again' : ''}`] = Math.round(performance.now() - start);
     }
-    for (const [button, took] of Object.entries(times)) expect(took, button).toBeLessThan(6_000);
+    for (const [button, took] of Object.entries(times)) expect(took, button).toBeLessThan(onThisMachine(6_000));
   });
 
   it('at the limits, 200 materials and 50 operations, a bill is loaded and a draft is deleted within 10 seconds', async () => {
@@ -178,6 +179,6 @@ describe('work orders on PostgreSQL', () => {
     expect(await room.rows('erp_work_order_operation', { work_order: id })).toHaveLength(50);
     await timed('delete', () => people[0].call('DELETE', `/data/erp_work_order/${id}`));
     expect(await room.rows('erp_work_order_material', { work_order: id })).toHaveLength(0);
-    for (const [what, took] of Object.entries(times)) expect(took, what).toBeLessThan(10_000);
+    for (const [what, took] of Object.entries(times)) expect(took, what).toBeLessThan(onThisMachine(10_000));
   });
 });

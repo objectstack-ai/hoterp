@@ -1,0 +1,22 @@
+   confirm zero: SO-000003 每一行的数量都是零。请至少填写一行的数量，或取消订单。
+   confirm 1.5: 第 1 行：DESK-IPD 只能按整数记数，不能填写 1.5。
+   unit not there: 第 2 行：XPX 不是 DESK-IPD 的单位。请在“单位”中选择以下单位之一：H87。如果没有需要的单位，请找基础资料管理员添加。
+   edit a confirmed one: 该销售订单在当前状态下不能修改或删除，其明细行也不能
+   more than ordered: 第 1 行：DESK-IPD 的数量 6 超出了 SO-000005。已订 4，已发 0，最多还能发 4。请减少数量，或请销售修改订单。
+   reserved for another: DESK-IPD 不能从 MAIN-IPC 出库 3：那里的可用数量是 5，其中 4 已为 SO-000005 预留。
+   deliver: nothing free: 已在这些草稿中：DL-000005, DL-000006。
+MAIN-IPC 的 DESK-IPD 有 5 已为 SO-000005, SO-000006 预留。
+SO-000007 现在没有可以发的货。
+   post twice: DL-000007 已经过账。
+   cancel after delivery: SO-000005 没有取消，因为第 1 行的 DESK-IPD 已发 2。请改为关闭订单。
+   deliver while reopened: 第 1 行：SO-000005 正在修改。订单重新确认后，才能过账 DL-000008。
+   below delivered: 第 1 行：DESK-IPD 的数量 1 少于已发数量 2。
+   confirm again: (done) {"success":true}
+   return too much: 第 1 行：3 不是 DESK-IPD 的单位。请在“单位”中选择以下单位之一：H87。如果没有需要的单位，请找基础资料管理员添加。
+!! clerk confirms: Action 'erp_confirm_sales_order' on 'erp_sales_order' has no declaration — add `defineAction({ name: 'erp_confirm_sales_order', … })`, or register the handler under a declared action's `target`. Undeclared handlers cannot be permission-gated (ADR-0110 D3); startup logs every one of them under [action-governance].
+   close: (done) {"success":true}
+   deliver closed: 尚未确认：SO-000005。
+SO-000005 现在没有可以发的货。
+   batch missing: 第 1 行：GLUE-IPF 按批次管理，请选择批次。
+   receipt in the future: 日期 2026-12-27 晚于今天（2026-12-25）。
+   delete a used line: 该销售订单在当前状态下不能修改或删除，其明细行也不能

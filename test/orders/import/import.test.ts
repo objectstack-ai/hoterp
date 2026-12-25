@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { day, UNITS } from '../../fixtures/stock-company';
 import { openOrderroom } from '../orderroom';
 
-/** Open orders are brought over from spreadsheets, as src/docs/erp_orders_import.md leads, and confirmed many at once. */
+/** Open orders are brought over from spreadsheets, as src/docs/erp_setup_orders.md leads, and confirmed many at once. */
 let room: Awaited<ReturnType<typeof openOrderroom>>;
 beforeAll(async () => {
   room = await openOrderroom();
@@ -23,7 +23,7 @@ const confirmTicked = (side: 'sales' | 'purchase', ids: string[], by: 'sales' | 
   room.pressTicked(`erp_${side}_order`, `erp_confirm_${side}_orders`, ids, by);
 
 it('the templates of the manual page load as they stand', async () => {
-  const page = readFileSync(new URL('../../../src/docs/erp_orders_import.md', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../../../src/docs/erp_setup_orders.md', import.meta.url), 'utf8');
   const [sales, purchases, salesLines, purchaseLines] = [...page.matchAll(/```csv\n([^`]*)```/g)].map(([, csv]) => csv);
   const screw = await room.create('masterData', 'erp_item', { code: 'SCREW-5X50', name: 'Wood Screw', base_unit: UNITS.piece, decimals: 0 });
   await room.create('masterData', 'erp_item_unit', { item: screw.id, unit: UNITS.box, base_units_per_unit: 200 });
@@ -92,6 +92,22 @@ NORTH,5,2026-12-01,,,ELSEWHERE
   });
   await room.create('purchasing', 'erp_purchase_order', { supplier: room.idOf('MILL'), currency: 'USD' });
   expect(await load('purchasing', 'erp_purchase_order_line', 'Order,Item,Quantity\n,DESK,5\n')).toEqual({ created: 0, updated: 0, refused: [[1, noOrder]] });
+});
+
+it('a line that was imported is found by its order and its item from the first Confirm on, and is of no reopened order', async () => {
+  const desk = room.idOf('DESK');
+  const [{ code, name }] = await room.rows('erp_item', { id: desk });
+  for (const [side, by, party] of [['sales', 'sales', 'Customer,Order Date\nNORTH'], ['purchase', 'purchasing', 'Supplier,Order Date\nMILL']] as const) {
+    const object = `erp_${side}_order`;
+    await load(by, object, `${party},2026-12-01\n`);
+    const [{ id, order_number }] = await room.rows(object);
+    expect(await load(by, `${object}_line`, `Order,Item,Quantity,Price,Warehouse\n${order_number},DESK,3,10,MAIN\n`)).toMatchObject({ created: 1 });
+    const line = async () => (await room.rows(`${object}_line`, { item: desk }))[0];
+    expect(await line()).toMatchObject({ search_text: null, reopened: false });
+    expect(await confirmTicked(side, [id])).toMatchObject({ data: { succeeded: [id] } });
+    expect(await line()).toMatchObject({ search_text: `${order_number} ${code} ${name}`, reopened: false, open_quantity: 3 });
+  }
+  await room.ordersAddUp();
 });
 
 it('the file of the orders again, after they are confirmed, changes none', async () => {

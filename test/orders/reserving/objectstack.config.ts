@@ -1,13 +1,13 @@
 import { defineStack } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import hoterp from '../../../objectstack.config';
+import hoterp from '../../kit/hoterp';
 import { ShareOutFreeStock } from '../../../src/jobs/share-out-free-stock.job';
 import { POSTING_REFUSALS } from '../../../src/posting/posting';
 import { refusals } from '../../../src/posting/refusals';
 
 /** A button's body may take 30 seconds, so one press ends in time and the next goes on, as the next run of the job does. */
-const PRESS = { of: '480_000', to: '20_000' };
-const { source, ...body } = ShareOutFreeStock.body as { language: 'js'; source: string };
+const PRESS = { of: '48e4', to: '20_000' }; // as the build writes 480,000
+const { source, ...body } = hoterp.jobs!.find((job) => job.name === ShareOutFreeStock.name)!.body as { language: 'js'; source: string };
 if (source.split(PRESS.of).length !== 2) throw new Error('the job no longer says how long a run may take');
 
 /**

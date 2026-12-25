@@ -7,7 +7,7 @@ All of this is in **Setup**, which an administrator opens from **All apps** on t
 
 ## Someone Joins
 
-Create the account, then give it a position. [Who May Do What](/docs/stock/roles) has the steps and says what each position allows. An account without
+Create the account, then give it a position. [Who May Do What](/docs/setup/roles) has the steps and says what each position allows. An account without
 a position shows items and what is on hand, and can write a purchase request or report a fault. Nothing else can be done with it.
 
 Give each person an account of their own. HotERP records who posted what, and that is worth nothing when three people share one name.

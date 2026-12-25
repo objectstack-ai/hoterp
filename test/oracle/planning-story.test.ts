@@ -5,7 +5,7 @@ import { dice } from './story';
 
 const TODAY = '2026-12-23';
 const SEEDS = Array.from({ length: 400 }, (_, index) => index + 1);
-const booksOf = (seed: number) => randomBooks({ seed, today: TODAY, circles: seed % 10 === 0 });
+const booksOf = (seed: number) => randomBooks({ seed, today: TODAY, circles: seed % 10 === 0, rework: seed % 4 === 1, places: seed % 4 === 3 });
 /** Rule 265: quantity and days of a suggestion, not when it is ready. */
 const core = ({ suggestions }: Plan, without?: Suggestion) => suggestions.filter((one) => one !== without)
   .map(({ item, place, kind, quantity, neededOn, on }) => [item, place, kind, quantity, neededOn, on].join(' ')).sort();
@@ -65,16 +65,17 @@ describe('random books', () => {
 
   it('between them meet everything a plan can say', () => {
     const met = new Set<string>();
-    each((_seed, _books, { suggestions, messages, late, couldNot, misses, leftOut }) => {
+    each((_seed, _books, { suggestions, messages, late, couldNot, misses, leftOut, stuck }) => {
       for (const { kind, minimumOnly, lateBy, waitsFor } of suggestions) for (const what of [kind, minimumOnly && 'minimum', lateBy !== null && lateBy > 0 && 'late', waitsFor.length > 0 && 'waits']) if (what) met.add(what);
       for (const { kind } of messages) met.add(kind);
       for (const { possible } of late) met.add(possible === null ? 'never' : 'served late');
       for (const { why } of couldNot) met.add(why);
       if (misses.length > 0) met.add('misses');
       if (leftOut.length > 0) met.add('left out');
+      if (stuck.length > 0) met.add('stuck');
     });
     expect([...met].sort()).toEqual([
-      'inactive', 'late', 'left out', 'less needed', 'made from itself', 'make', 'minimum', 'misses', 'needed earlier', 'never', 'no active bill', 'not needed', 'order', 'served late', 'still a draft', 'too early', 'waits',
+      'inactive', 'late', 'left out', 'less needed', 'made from itself', 'make', 'minimum', 'misses', 'needed earlier', 'never', 'no active bill', 'not needed', 'order', 'served late', 'still a draft', 'stuck', 'too early', 'waits',
     ]);
   });
 });

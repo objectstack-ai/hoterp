@@ -93,15 +93,17 @@ export function costTellers({ model, tell, between, chance, pick, slip, on, does
       entry: {
         id: newId('E'), kind: 'added cost', date: someDate(), spread: pick(['by value', 'by quantity']),
         ...(fromBill ? { bill: fromBill } : { amount: slip(0.03) ? '0' : decimal(between(1, 50_000), 2) }),
-        lines: slip(0.03) ? [...lines, lines[0]] : lines,
+        lines: slip(0.06) ? [...lines, lines[0]] : lines,
       },
     });
   };
   const tellReversal = () => {
-    const wanted = model.costs.entries().filter(({ reversedOn }) => reversedOn === null || slip(0.1));
+    const wanted = model.costs.entries().filter(({ reversedOn }) => reversedOn === null || slip(0.25));
     if (wanted.length === 0) return;
     const { id, date } = pick(wanted);
-    tell({ do: 'reverse cost entry', entry: id, date: slip(0.05) ? addDays(date, -1) : chance(0.3) ? date : today(), by: slip(0.05) ? 'accounts' : 'accounts manager' });
+    const isDone = tell({ do: 'reverse cost entry', entry: id, date: slip(0.12) ? addDays(date, -1) : chance(0.3) ? date : today(), by: slip(0.05) ? 'accounts' : 'accounts manager' }).ok;
+    // Pressed twice.
+    if (isDone && slip(0.15)) tell({ do: 'reverse cost entry', entry: id, date: today(), by: 'accounts manager' });
   };
   const tellRate = () => {
     const currency = pick(['JPY', 'KWD']);

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Answer, User } from '../kit/app';
 import { allAtOnce, outcomes } from '../kit/concurrency';
+import { onThisMachine } from '../kit/in-time';
 import { ledgerDifferences } from '../kit/ledger';
 import { runWorkshop } from '../making/workshop';
 
@@ -89,7 +90,7 @@ describe('Production is reported by several people at once', () => {
     const both = await Promise.all([...answers.slice(20).map(({ data }) => jitter().then(() => reverse(data.id))), ...more.map(({ steps }, i) => jitter().then(() => report(steps[0], 1, makers[i])))]);
     expect(outcomes(both), said(both)).toEqual({ ok: 40 });
     expect([await onHand(ONE), await onHand(OTHER)]).toEqual([200, 200]);
-  }, 120_000);
+  });
 
   it('EX-04-40 ten first reports make one batch', async () => {
     for (let round = 0; round < 3; round++) {
@@ -151,7 +152,7 @@ describe('Production is reported by several people at once', () => {
       await room.workAddsUp();
     }
     console.log(JSON.stringify(seen));
-  }, 120_000);
+  });
 
   it('one draft is posted once, by whoever is faster, and not stopped as well', async () => {
     const seen = { posted: 0, stopped: 0 };
@@ -219,7 +220,7 @@ describe('Production is reported by several people at once', () => {
       for (const { ok, code } of rest) if (!ok) expect(code).toBe('WORK_ORDER_NOT_RELEASED');
       expect((await room.rows('erp_production_report', { work_order: id })).filter(({ status }) => status === 'draft')).toEqual([]);
     }
-  }, 120_000);
+  });
 
   it.each([[20, 1_000], [100, 3_000], [200, 6_000]])('a report that takes %i materials, within %i ms', async (count, target) => {
     const materials = await Promise.all(Array.from({ length: count }, () => newItem()));
@@ -237,6 +238,6 @@ describe('Production is reported by several people at once', () => {
     const start = performance.now();
     expect(await reverse(did[0])).toMatchObject({ ok: true });
     console.log(`report, ${count} materials: ${times.join(', ')} ms; its reversal: ${Math.round(performance.now() - start)} ms`);
-    expect(times.sort((a, b) => a - b)[1]).toBeLessThan(target);
-  }, 180_000);
+    expect(times.sort((a, b) => a - b)[1]).toBeLessThan(onThisMachine(target));
+  });
 });

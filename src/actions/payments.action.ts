@@ -1,14 +1,15 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import { paymentButtons } from '../money/payments.js';
+import { postCustomerPayment, postSupplierPayment, proposePayables, proposeReceivables, reverseCustomerPayment, reverseSupplierPayment } from '../logic/money/payments.js';
+import { POST_PAYMENT_REFUSALS, PROPOSE_REFUSALS, REVERSE_PAYMENT_REFUSALS } from '../money/payments.js';
+import { refusals } from '../posting/refusals.js';
 
-/** Payments of customers and to suppliers: rules 62 to 64 and 68 of docs/stages/03/design.md. What the buttons do is in src/money/payments.ts. */
-const ofCustomers = paymentButtons('sales');
-const toSuppliers = paymentButtons('purchase');
+/** Payments of customers and to suppliers: rules 62 to 64 and 68 of docs/stages/03/design.md. */
+const POSTS = { type: 'script' as const, capabilities: ['api.read' as const, 'api.write' as const, 'api.transaction' as const], timeoutMs: 30_000 };
 const post = (from: string) => ({
   label: 'Post',
   icon: 'check',
-  type: 'script' as const,
+  ...POSTS,
   variant: 'primary' as const,
   order: 1,
   locations: ['record' as const],
@@ -17,6 +18,7 @@ const post = (from: string) => ({
   successMessage: '{{ record.payment_number }} is posted.',
   confirmText: 'Post {{ record.payment_number }}? A posted payment can no longer be changed, only reversed.',
   refreshAfter: true,
+  refusals: refusals(...POST_PAYMENT_REFUSALS),
   ai: {
     exposed: true,
     requiresConfirmation: true,
@@ -26,7 +28,7 @@ const post = (from: string) => ({
 const reverse = {
   label: 'Reverse',
   icon: 'undo-2',
-  type: 'script' as const,
+  ...POSTS,
   locations: ['record' as const],
   requiredPermissions: ['erp_manage_money'],
   visible: P`record.status == 'posted'`,
@@ -35,11 +37,12 @@ const reverse = {
   successMessage: '{{ record.payment_number }} is reversed by {{ result.payment_number }}.',
   params: [{ name: 'payment_date', label: 'Date', type: 'date' as const, helpText: 'Leave empty for today. Not earlier than the payment and not later than today.' }],
   refreshAfter: true,
+  refusals: refusals(...REVERSE_PAYMENT_REFUSALS),
 };
 const propose = {
   label: 'Propose',
   icon: 'wand-sparkles',
-  type: 'script' as const,
+  ...POSTS,
   order: 2,
   locations: ['record' as const],
   requiredPermissions: ['erp_enter_money'],
@@ -48,11 +51,12 @@ const propose = {
   successMessage: 'The lines are filled in. Check them, then post the payment.',
   outcomeMessages: { used_up: 'Nothing was added, because the lines already use the whole amount.', full: 'The payment has 500 lines now, and no more are posted at once. More is open: enter another payment for it.' },
   refreshAfter: true,
+  refusals: refusals(...PROPOSE_REFUSALS),
 };
 
-export const PostCustomerPayment = defineAction({ ...post('from a customer, or back to one'), ...ofCustomers.post, name: 'erp_post_customer_payment', objectName: 'erp_customer_payment' });
-export const PostSupplierPayment = defineAction({ ...post('to a supplier, or back from one'), ...toSuppliers.post, name: 'erp_post_supplier_payment', objectName: 'erp_supplier_payment' });
-export const ReverseCustomerPayment = defineAction({ ...reverse, ...ofCustomers.reverse, name: 'erp_reverse_customer_payment', objectName: 'erp_customer_payment' });
-export const ReverseSupplierPayment = defineAction({ ...reverse, ...toSuppliers.reverse, name: 'erp_reverse_supplier_payment', objectName: 'erp_supplier_payment' });
-export const ProposeReceivables = defineAction({ ...propose, ...ofCustomers.propose, name: 'erp_propose_receivables', objectName: 'erp_customer_payment' });
-export const ProposePayables = defineAction({ ...propose, ...toSuppliers.propose, name: 'erp_propose_payables', objectName: 'erp_supplier_payment' });
+export const PostCustomerPayment = defineAction({ ...post('from a customer, or back to one'), name: 'erp_post_customer_payment', objectName: 'erp_customer_payment', handler: postCustomerPayment });
+export const PostSupplierPayment = defineAction({ ...post('to a supplier, or back from one'), name: 'erp_post_supplier_payment', objectName: 'erp_supplier_payment', handler: postSupplierPayment });
+export const ReverseCustomerPayment = defineAction({ ...reverse, name: 'erp_reverse_customer_payment', objectName: 'erp_customer_payment', handler: reverseCustomerPayment });
+export const ReverseSupplierPayment = defineAction({ ...reverse, name: 'erp_reverse_supplier_payment', objectName: 'erp_supplier_payment', handler: reverseSupplierPayment });
+export const ProposeReceivables = defineAction({ ...propose, name: 'erp_propose_receivables', objectName: 'erp_customer_payment', handler: proposeReceivables });
+export const ProposePayables = defineAction({ ...propose, name: 'erp_propose_payables', objectName: 'erp_supplier_payment', handler: proposePayables });

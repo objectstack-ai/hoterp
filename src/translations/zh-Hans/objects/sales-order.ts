@@ -1,11 +1,12 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import {
   ApproveCredit, BillSalesOrders, CancelSalesOrder, CloseSalesOrder, ConfirmSalesOrder, ConfirmSalesOrders, CopySalesOrder, CreditSalesOrders,
-  Deliver, ReleaseStock, ReopenSalesOrder, RequestMissing, ReserveStock,
+  Deliver, MakeMissing, ReleaseStock, ReopenSalesOrder, RequestMissing, ReserveStock,
 } from '../../../actions/index.js';
-import { CONFIRM, CONFIRM_TICKED, COPY, orderFields } from '../order-words.js';
+import { CONFIRM, CONFIRM_TICKED, COPY, orderFields, RESERVE_DAYS_AHEAD } from '../order-words.js';
 import { MAKE_BILLS, orderMoney, paidInAdvance } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
+import { MADE_FOR_LINES } from '../words.js';
 
 const BILL = { erp_bill_sales_orders: { label: '开账单' } };
 const bulkActions = { erp_confirm_sales_orders: { label: CONFIRM.label, confirmText: '要确认这 {{ count }} 张订单吗？最早承诺交货的订单先预留库存。确认后如需修改，要先重新打开。' } };
@@ -25,9 +26,10 @@ export const erp_sales_order: ObjectTranslationData = {
     currency: { label: '币种', help: '留空时使用客户的币种。订单有明细行后不能再修改。' },
     payment_terms: { label: '付款条件', help: '留空时，账单使用客户的付款条件。要求当天付款的，请选 0 天的付款条件。' },
     warehouse: { label: '仓库', help: '明细行没有另选仓库时，货物从这里发出。已有的行保持原来的仓库。' },
+    reserve_days_ahead: RESERVE_DAYS_AHEAD,
     reserve_stock: {
       label: '预留库存',
-      help: '选“确认时”，订单立即预留未被预留的库存，其余的到货后再预留。选“手动”，有人按“预留”之前什么都不预留。',
+      help: '选“确认时”，订单立即预留未被预留的库存，其余的轮到时再预留。选“手动”，有人按“预留”之前什么都不预留。',
       options: { when_confirmed: '确认时', by_hand: '手动' },
     },
     deposit_percent: { label: '定金', help: '客户预先支付的款项，按含税合计的百分比填写。' },
@@ -38,7 +40,13 @@ export const erp_sales_order: ObjectTranslationData = {
     credit_approved_at: { label: '信用批准时间' },
   },
   _actions: {
-    erp_confirm_sales_order: { ...CONFIRM, refusals: refusalsOf(ConfirmSalesOrder) },
+    erp_confirm_sales_order: {
+      ...CONFIRM,
+      outcomeMessages: {
+        later: '{{ record.order_number }} 已确认。以下各行的日期在 {{ result.days }} 天以后，暂时不会为它们预留更多库存：{{ result.lines }}。',
+      },
+      refusals: refusalsOf(ConfirmSalesOrder),
+    },
     erp_confirm_sales_orders: {
       ...CONFIRM_TICKED,
       description: '确认勾选的草稿，最早承诺交货的订单先确认。',
@@ -54,12 +62,17 @@ export const erp_sales_order: ObjectTranslationData = {
         held: '已生成发货单草稿 {{ result.drafts }}，包含现在可以发的货物。未包含：{{ result.left_out }}，已由 {{ result.held_by }} 占用。',
         held_and_not_on_hand:
           '已生成发货单草稿 {{ result.drafts }}，包含现在可以发的货物。未包含：{{ result.left_out }}，已由 {{ result.held_by }} 占用。没有库存：{{ result.not_on_hand }}。',
+        aside: '已生成发货单草稿 {{ result.drafts }}，包含现在可以发的货物。以下货物待检、已扣留或批次已冻结，目前不能使用：{{ result.aside }}。',
+        aside_and_not_on_hand: '已生成发货单草稿 {{ result.drafts }}，包含现在可以发的货物。以下货物待检、已扣留或批次已冻结，目前不能使用：{{ result.aside }}。没有库存：{{ result.not_on_hand }}。',
+        aside_and_held: '已生成发货单草稿 {{ result.drafts }}，包含现在可以发的货物。以下货物待检、已扣留或批次已冻结，目前不能使用：{{ result.aside }}。未包含：{{ result.left_out }}，已由 {{ result.held_by }} 占用。',
+        aside_held_and_not_on_hand:
+          '已生成发货单草稿 {{ result.drafts }}，包含现在可以发的货物。以下货物待检、已扣留或批次已冻结，目前不能使用：{{ result.aside }}。未包含：{{ result.left_out }}，已由 {{ result.held_by }} 占用。没有库存：{{ result.not_on_hand }}。',
       },
       refusals: refusalsOf(Deliver),
     },
     erp_reserve_stock: {
       label: '预留',
-      description: '为这张订单的未发货物预留未被预留的库存，以后到货时也会继续预留。',
+      description: '为这张订单的未发货物预留未被预留的库存，其余的以后轮到时再预留。',
       successMessage: '已为 {{ record.order_number }} 预留当时未被预留的库存。',
       refusals: refusalsOf(ReserveStock),
     },
@@ -89,9 +102,18 @@ export const erp_sales_order: ObjectTranslationData = {
     },
     erp_request_missing: {
       label: '申请缺少的货物',
-      description: '为这张订单还缺少、库存和采购都没有覆盖的货物生成一张采购申请草稿。',
+      description: '为这张订单还缺少、库存、采购和生产都没有覆盖的货物生成一张采购申请草稿。',
       successMessage: '{{ result.request }} 是缺货的采购申请草稿。请核对后提交。',
+      outcomeMessages: {
+        planned: '{{ result.request }} 是缺货的采购申请草稿。请核对后提交。以下物料按需求计划，不在其中：{{ result.planned }}。请查看“采购建议”。',
+      },
       refusals: refusalsOf(RequestMissing),
+    },
+    erp_make_missing: {
+      label: '生产缺少的货物',
+      description: '为每个缺货且有使用中的物料清单的行生成一张生产工单草稿。',
+      resultDialog: MADE_FOR_LINES,
+      refusals: refusalsOf(MakeMissing),
     },
     erp_copy_sales_order: { ...COPY, refusals: refusalsOf(CopySalesOrder) },
     erp_bill_sales_orders: { ...MAKE_BILLS, label: '开账单', description: '为已发货而还没有开账单的内容生成账单草稿。', refusals: refusalsOf(BillSalesOrders) },

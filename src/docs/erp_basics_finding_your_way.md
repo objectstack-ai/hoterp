@@ -1,7 +1,7 @@
 ---
 title: Finding Your Way
 description: The menu, the search, the page of a record, and what is different on a phone.
-order: 1
+order: 3
 ---
 
 # Finding Your Way

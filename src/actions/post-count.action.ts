@@ -1,82 +1,8 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import { COUNTING } from '../posting/counting.js';
-import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
+import { postCount } from '../logic/stock/post-count.js';
+import { POSTING_REFUSALS } from '../posting/posting.js';
 import { refusals } from '../posting/refusals.js';
-
-/**
- * Posts one count: rules 19 to 23. Like a movement, whatever it refuses, it refuses by what it reads after the status has changed.
- *
- * What the system held at the counting time is what is on hand less what was posted since. Both are read before the balances are written,
- * to know the differences, and again after, when nobody can change them any more. Should a posting have come between the two readings of
- * the first time, the second finds another quantity, and all of it starts again.
- */
-const POST = `
-if (!ctx.user || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
-const countAgain = ({ warehouse }, lines, reason = 'since') => {
-  throw { code: 'COUNT_AGAIN', reason, params: { warehouse, items: namesOfLines(lines) } };
-};
-const compare = async (count, balances) => {
-  const again = await compareWithSystem(count.lines, balances);
-  if (again.length) countAgain(count, again);
-};
-/** The count with the rows it would write. Lines without a difference are among them: see posting.ts. */
-const prepare = async () => {
-  const count = await readCount();
-  await compare(count, await balancesOf(new Map(count.lines.map((line) => [balanceKey(line), line]))));
-  const rows = count.lines.map(({ item, warehouse, batch, unit, counted, system, date, moment, id: line, number: line_number }) => ({
-    item, warehouse, batch, unit, date, quantity: fromWhole(counted - system), reason: 'count', counted_at: new Date(moment).toISOString(),
-    source: { object: 'erp_stock_count', record: id, line, line_number, document_number: count.document },
-  }));
-  return { ...count, rows };
-};
-
-// Goods the system did not know may need a balance row. A count that is refused gets none, or its item could not be deleted any more.
-if (ctx.record.status === 'draft') {
-  const draft = await prepare().catch((refusal) => { if (refusal && refusal.code) return null; throw refusal; });
-  if (draft) await createMissingBalances(draft.rows);
-}
-for (let tries = 1; ; tries++) {
-  let changed;
-  try {
-    await ctx.api.transaction(async () => {
-      if ((await Count.update({ status: 'posted' }, { multi: true, where: { id, status: 'draft' } })) !== 1) {
-        const count = await Count.findOne({ where: { id } });
-        throw count ? { code: 'ALREADY_POSTED', params: { document: count.count_number } } : { code: 'DOCUMENT_NOT_FOUND' };
-      }
-      const count = await prepare();
-      const linesOf = (rows) => {
-        const keys = new Set(rows.map(balanceKey));
-        return count.lines.filter((line) => keys.has(balanceKey(line)));
-      };
-      await postRows({
-        today: count.today,
-        date: null, // every line has the day it was counted
-        rows: count.rows,
-        check: async (balances) => {
-          const before = count.lines.map((line) => line.system);
-          await compare(count, new Map(balances.map((balance) => [balanceKey(balance), { ...balance, on_hand: balance.before }])));
-          changed = count.lines.find((line, i) => line.system !== before[i]);
-          if (changed) throw { code: 'STOCK_BUSY', params: { item: changed.name, warehouse: count.warehouse } };
-        },
-        refuseShortages: async (shortages) => {
-          if (!shortages[0].day) countAgain(count, linesOf(shortages), 'negative');
-          const days = new Map(shortages.map((row) => [balanceKey(row), row.day.date]));
-          const found = linesOf(shortages).map((line) => ({ reason: 'then', params: { item: line.name, date: days.get(balanceKey(line)) } }));
-          refuseAll('COUNT_AGAIN', found, { warehouse: count.warehouse }, 'negative_then');
-        },
-        refuseClosed: async (closed_through, rows) => {
-          throw { code: 'PERIOD_CLOSED', reason: 'count', params: { closed_through, items: namesOfLines(linesOf(rows)) } };
-        },
-      });
-      await writeSystemQuantities(count.lines);
-    }, { require: true });
-    break;
-  } catch (refusal) {
-    if (!changed || tries === 5) throw refusal;
-  }
-}
-`;
 
 export const PostCount = defineAction({
   name: 'erp_post_count',
@@ -109,7 +35,10 @@ export const PostCount = defineAction({
     'BATCH_OF_ANOTHER_ITEM',
     'NOTHING_COUNTED',
     'COUNT_AGAIN',
+    'COUNT_BELOW_HELD',
     ...POSTING_REFUSALS,
   ),
-  body: postingBody(COUNTING + POST),
+  handler: postCount,
+  capabilities: ['api.read', 'api.write', 'api.transaction'],
+  timeoutMs: 30_000,
 });

@@ -17,7 +17,7 @@ const quantity = (label: string, inlineHelpText?: string) => ({
 
 /**
  * What *Bill* and *Credit* would take, for the lists *To Bill* and *To Credit*: a list compares no two columns. Whatever writes one of the quantities behind them writes these too, with
- * `toBillOn` of src/money/to-bill.ts.
+ * `toBillOn` of src/logic/money/to-bill.ts.
  */
 export const toBill = {
   to_bill_quantity: { ...quantity('To Bill', 'What has moved, less what came back, and is not billed yet.'), defaultValue: undefined },
@@ -96,7 +96,20 @@ export const orderedItem = () => ({
   // Whether the line was saved with another unit since the last Confirm. The next one then takes what its unit holds at that moment, also when it is
   // again the unit the line had, and sets this back (rule 26).
   unit_changed: { type: 'boolean' as const, label: 'Unit Changed', readonly: true, hidden: true, defaultValue: false },
+  // For who picks the line somewhere else. Confirm writes both, and Reopen the second: what is open stays on the line then, although nothing can be delivered or received.
+  search_text: { type: 'text' as const, label: 'Search Text', maxLength: 300, readonly: true, hidden: true },
+  reopened: { type: 'boolean' as const, label: 'Reopened', readonly: true, hidden: true, defaultValue: false },
 });
+
+/**
+ * Which order lines a picker offers: those with something open whose order is confirmed. `searchableFields` and `highlightFields` of the order lines say what it finds them by
+ * and what it shows beside the name: the item, and whose they are. ⛔ So the lookup names no `descriptionField`, which would take the place of both. What is saved is still
+ * checked by itself, when it is posted or confirmed.
+ */
+export const orderLinesToPick = [
+  { field: 'open_quantity', operator: 'gt' as const, value: 0 },
+  { field: 'reopened', operator: 'eq' as const, value: false, orEmpty: true },
+];
 
 /**
  * Whose order the line is on, for the lists *To Deliver*, *To Receive* and *Reserved*: a list reaches no further than one record. Confirm writes it on every
@@ -217,7 +230,7 @@ export const orderTotal = (capability: string) => ({
 });
 
 /**
- * How far an order is delivered. Confirm, Post and Reverse write it with `progressOf` (src/posting/orders.ts) and nothing else does: a summary field is worked
+ * How far an order is delivered. Confirm, Post and Reverse write it with `progressOf` (src/logic/goods/orders.ts) and nothing else does: a summary field is worked
  * out again on every write of a line (objectstack-ai/objectstack#44309). It does not follow the status. That for what is billed is written by posting a bill.
  */
 export const orderProgress = (label: 'Delivered' | 'Received' | 'Billed') => ({
@@ -279,8 +292,36 @@ export const forBodies = {
   today: { type: 'formula' as const, label: 'Today', returnType: 'date' as const, expression: F`today()`, hidden: true },
 };
 
-/** The lines of receipts and deliveries. `order_line` names the object of the order lines, `own` that of these lines. */
-export const movedLine = (orderLine: string, own: string) => ({
+/** For the bodies as well, on the orders. */
+export const forOrderBodies = {
+  ...forBodies,
+  // A line sends this with the write that holds its order, so that the hook of the order lets the write pass (`orderWrittenByHand`). It is never kept:
+  // `readonly` takes it out of what a person sends before that hook, and `readonlyWhen` out of what anybody sends after it. So the write changes nothing and
+  // leaves nothing in the history.
+  held_by_line: { type: 'boolean' as const, label: 'Held by a Line', readonly: true, readonlyWhen: P`true`, hidden: true },
+};
+
+/**
+ * Rule 266 of docs/stages/05/design.md, for `reserves_from` on a line and on a work order: *reserve at most n days ahead* as the order knows it, because a formula cannot read
+ * the settings. Confirm, Release and Reserve write it, and the job that shares out follows the settings. ⛔ Only shown by: whoever reserves reads the settings.
+ */
+export const reserveDaysAhead = { type: 'number' as const, label: 'Reserve at Most Ahead (Days)', scale: 0, readonly: true, hidden: true };
+/** The day from which something reserves by itself, as a formula: empty when it does so already. `day` is a CEL expression for the day it is for, `ahead` for how far ahead is reserved. */
+export const reservesFrom = (label: string, { waits, day, ahead }: { waits: string; day: string; ahead: string }, inlineHelpText: string) => ({
+  type: 'formula' as const,
+  label,
+  returnType: 'date' as const,
+  expression: { dialect: 'cel' as const, source: `${waits} && ${ahead} != null && ${day} != null && daysBetween(today(), ${day}) > int(${ahead}) ? isoDate(addDays(${day}, -int(${ahead}))) : null` },
+  inlineHelpText,
+});
+
+/**
+ * The lines of receipts and deliveries. `order_line` names the object of the order lines, `own` that of these lines, and `party` the customer or the supplier: as a field of
+ * the order line, and where it is on the document.
+ *
+ * PLATFORM-CANDIDATE: in the line grid of a document the picker leaves the party out and offers the lines of everybody, objectstack-ai/objectstack#45389.
+ */
+export const movedLine = (orderLine: string, own: string, party: { field: 'customer' | 'supplier'; from: string }) => ({
   line_number: { type: 'number' as const, label: 'Line', scale: 0, readonly: true },
   // The line hook looks the barcode up among the open order lines, and empties this field. Its name is
   // not that of the item's own barcode, which the grid would copy into the line.
@@ -296,12 +337,14 @@ export const movedLine = (orderLine: string, own: string) => ({
     reference: orderLine,
     requiredWhen: P`isBlank(record.scanned_barcode)`,
     deleteBehavior: 'restrict' as const,
-    descriptionField: 'description',
-    lookupFilters: [{ field: 'open_quantity', operator: 'gt' as const, value: 0 }],
-    lookupAutofill: [{ target: 'unit', source: 'unit', overwrite: true }],
+    lookupFilters: [...orderLinesToPick, { field: party.field, operator: 'eq' as const, value: { $record: party.from } }],
+    lookupAutofill: [
+      { target: 'unit', source: 'unit', overwrite: true },
+      { target: 'item', source: 'item', overwrite: true },
+    ],
   },
-  // From the order line. The line hook writes it.
-  item: { type: 'lookup' as const, label: 'Item', reference: 'erp_item', readonly: true, deleteBehavior: 'restrict' as const, descriptionField: 'code' },
+  // From the order line. The line hook writes it, whatever is sent. Not `readonly`, because the form then could not show it as soon as the order line is chosen.
+  item: { type: 'lookup' as const, label: 'Item', reference: 'erp_item', uiReadonly: true, deleteBehavior: 'restrict' as const, descriptionField: 'code' },
   item_code: { type: 'formula' as const, label: 'Item Code', returnType: 'text' as const, expression: F`record.item.code` },
   batch: {
     type: 'lookup' as const,
@@ -360,13 +403,13 @@ export const orderLineGroups = (order: string, party: string, more: string[], qu
   },
 ];
 /** The group on the page of a receipt or delivery line. */
-export const movedLineGroups = (document: string) => [
+export const movedLineGroups = (document: string, more: string[] = []) => [
   {
     key: 'line',
     label: 'Line',
     fields: [
       document, 'line_number', 'scanned_barcode', 'order_line', 'item', 'item_code', 'batch', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit',
-      'returned_line', 'replacement_wanted', ...(document === 'purchase_receipt' ? ['hold'] : []),
+      'returned_line', 'replacement_wanted', ...(document === 'purchase_receipt' ? ['hold'] : []), ...more,
     ],
   },
 ];
