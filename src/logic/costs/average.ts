@@ -38,7 +38,7 @@ const every = async <O extends 'erp_stock_ledger' | 'erp_value_ledger'>(ctx: Ctx
 export const valueItem: ValueItem = async (ctx, { item, from, organization_id }) => {
   const force = (await inForce(ctx, organization_id))!; // the job looks before
   const coins = (amount: unknown) => inCoins(amount, force.currency);
-  const cost = (await ctx.api.object('erp_item_cost').findOne({ where: { item }, fields: ['id', 'unit', 'missing_since'] }))!;
+  const cost = (await ctx.api.object('erp_item_cost').findOne({ where: { item }, fields: ['id', 'unit', 'last_value', 'last_quantity', 'missing_since'] }))!;
 
   const ledger = new Map<string, LedgerRow>();
   const read = (rows: LedgerRow[]) => rows.filter(({ id }) => !ledger.has(id)).map((row) => (ledger.set(row.id, row), row));
@@ -98,9 +98,13 @@ export const valueItem: ValueItem = async (ctx, { item, from, organization_id })
   const still = cost.missing_since && first !== null && dayText(cost.missing_since) < first ? dayText(cost.missing_since) : null;
   const missing_since = still ?? valued.missing_since;
   const { closing } = valued;
+  // Goods that only changed their place are news on a day on which nothing has a value: what was known stays.
+  const known = !rows.some((row) => first === null || dayText(row.ledger_date) >= first)
+    ? { last_value: cost.last_value, last_quantity: cost.last_quantity }
+    : { last_value: valued.last_known && fromCoins(valued.last_known.amount, force.currency), last_quantity: valued.last_known && fromCounted(valued.last_known.quantity) };
   return {
     quantity: fromCounted(closing.quantity), unit: rows.at(-1)?.unit ?? cost.unit, value: fromCoins(closing.amount, force.currency),
-    last_value: valued.last_known && fromCoins(valued.last_known.amount, force.currency), last_quantity: valued.last_known && fromCounted(valued.last_known.quantity), cost_missing: missing_since !== null, missing_since,
+    ...known, cost_missing: missing_since !== null, missing_since,
   };
 };
 
