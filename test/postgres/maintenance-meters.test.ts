@@ -212,14 +212,8 @@ describe('Meters that several people read at once', () => {
     expect(Math.max(...quiet)).toBeLessThan(5_000);
 
     const jobs = await query<{ id: string }>(`select id from ${JOB} where plan like 'plan-fleet-%' order by id limit 10`);
-    const times: number[] = [];
-    for (const { id } of jobs) {
-      const from = Date.now();
-      allowed(await people[0].action(JOB, 'erp_finish_maintenance', { reading: 5_100 }, id));
-      times.push(Date.now() - from);
-    }
-    console.log('milliseconds of Finish with a reading', JSON.stringify(times));
-    expect(times.sort((a, b) => a - b)[5]).toBeLessThan(1_000);
+    // How fast this is, maintenance-jobs.test.ts measures: here three servers check nearly all the time.
+    for (const { id } of jobs) allowed(await people[0].action(JOB, 'erp_finish_maintenance', { reading: 5_100 }, id));
     expect(await query(`select id from ${PLAN} where next_due_run = 6100 and id like 'plan-fleet-%'`)).toHaveLength(10);
   }, 200_000);
 });

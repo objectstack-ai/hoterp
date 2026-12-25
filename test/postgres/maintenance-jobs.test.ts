@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { day as T } from '../fixtures/stock-company';
 import { loadMaintenance } from '../fixtures/volume';
 import { allowed, JOB, pressing, STEP } from '../equipment/jobs/bench';
+import { readingMeters } from '../equipment/meters/bench';
 import { runWorkshop } from '../equipment/workshop';
 import type { Answer, User } from '../kit/app';
 import { allAtOnce, outcomes } from '../kit/concurrency';
@@ -142,11 +143,22 @@ describe('Maintenance jobs at the same moment', () => {
       return Math.round(performance.now() - start);
     };
     const planned = (await room.app.database.query<{ id: string; equipment: string }>(`select id, equipment from erp_maintenance_job where status = 'open' and plan is not null and id like 'volume-%' order by id limit 11`));
-    const times: Record<string, number[]> = { finish: [], report: [] };
+    const times: Record<string, number[]> = { finish: [], 'finish with a reading': [], report: [] };
     for (const { id, equipment } of planned) {
       for (const step of await room.stepsOf(JOB, id)) allowed(await technician.call('PATCH', `/data/${STEP}/${step.id}`, { result: 'not_ok', note: 'worn' }));
       times.report.push(await timed(() => room.press('erp_equipment', 'erp_report_maintenance_fault', equipment, employee, { what: 'It rattles', stands_still: true })));
       times.finish.push(await timed(() => room.finish(id, { runs_again: true }, technician)));
+    }
+    // And of plans that go by a meter: Finish then also saves a reading, and reckons the next run from it.
+    const meters = readingMeters(room);
+    for (let n = 0; n < planned.length; n++) {
+      const { id: machine } = await room.create('maintenanceManager', 'erp_equipment', { code: `RUN-${n}`, name: `Truck ${n}`, responsible: room.people.Dana, meter_unit: 'KMT' });
+      room.know(`RUN-${n}`, machine);
+      allowed(await meters.read(`RUN-${n}`, 3_000));
+      const { id: plan } = allowed(await meters.save({ machine: `RUN-${n}`, run: 1_000, at: 4_000 })).record;
+      const job = await room.makeNow(plan);
+      times['finish with a reading'].push(await timed(() => room.finish(job, { reading: 4_100 }, technician)));
+      expect(await meters.next(plan)).toEqual({ on: null, at: 5_100 });
     }
     console.log('milliseconds at design volume', JSON.stringify(times));
     // The median, without the first one of each, which also loads what the server keeps from then on.
