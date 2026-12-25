@@ -10,7 +10,7 @@ export const BillOfMaterialsOperation = ObjectSchema.create({
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'title',
-  highlightFields: ['operation_number', 'name', 'work_center', 'minutes', 'reported'],
+  highlightFields: ['operation_number', 'name', 'work_center', 'minutes', 'reported', 'service'],
   enable: { files: true },
   fields: {
     bill: {
@@ -32,5 +32,5 @@ export const BillOfMaterialsOperation = ObjectSchema.create({
     },
   },
   validations: operationValidations,
-  indexes: [{ fields: ['bill', 'operation_number'] }],
+  indexes: [{ fields: ['bill', 'operation_number'] }, { fields: ['service'] }],
 });
