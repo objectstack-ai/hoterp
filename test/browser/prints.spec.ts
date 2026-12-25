@@ -159,7 +159,7 @@ const printLong = async (page: Page, info: TestInfo, { who, side, button, headin
     expect(all).toContain('Prices are without tax.');
     expect(all).toContain('$7,059.00');
     // As it was entered, without zeros up to the fifth decimal, and the discount with its sign.
-    expect(all).toContain(' 3 litre ' + (side === 'purchase' ? 'Main Warehouse ' : '') + '102 2.00% $7,002.00 ');
+    expect(all).toContain(' 3 litre ' + (side === 'purchase' ? 'Main Warehouse ' : '') + '102 2.00% Exempt $7,002.00 ');
   } else {
     // Neither a value nor an empty column under the name of a field.
     expect(all).not.toMatch(/price|discount|amount|total|tax|\$/i);
@@ -209,7 +209,8 @@ test('an order that was never confirmed prints as an offer, and a reopened one h
 
 test('a deposit request says what to pay, and only an order that asks for a deposit has the button', async ({ page }, info) => {
   const lines = [{ item: 'DESK', quantity: 10, price: 180, tax_rate: rates[0] }];
-  const order = await room.draftOrder('sales', { with: 'NORTH', customer_order_number: 'N-4712', deposit_percent: 30, lines });
+  // Of another customer than the delivery note below, which lists what is still to come.
+  const order = await room.draftOrder('sales', { with: 'SOUTH', customer_order_number: 'N-4712', deposit_percent: 30, lines });
   expect(await room.press('erp_sales_order', 'erp_confirm_sales_order', order.id, 'sales')).toMatchObject({ ok: true });
   await press(page, room.users.sales, 'erp_sales_order', order.id, 'Print Deposit Request');
   const { sheets } = await paper(page, info, 'deposit-request', [/648\.00/]);
@@ -217,7 +218,7 @@ test('a deposit request says what to pay, and only an order that asks for a depo
   // EX-03-29.
   for (const text of [`Deposit Request for Order ${order.number}`, 'N-4712', 'Total with Tax $2,160.00', 'Deposit 30', 'Deposit Amount $648.00', `name the order ${order.number}`]) expect(sheets[0]).toContain(text);
 
-  const without = await room.draftOrder('sales', { with: 'NORTH', lines });
+  const without = await room.draftOrder('sales', { with: 'SOUTH', lines });
   expect(await room.press('erp_sales_order', 'erp_confirm_sales_order', without.id, 'sales')).toMatchObject({ ok: true });
   await goTo(page, `erp_sales_order/record/${without.id}`);
   await expect(async () => {
