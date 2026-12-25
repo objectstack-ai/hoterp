@@ -110,8 +110,9 @@ describe('quality on the running app', () => {
     room.know('PICTURED', plan.id);
     const { inspections } = await room.received([{ item: await room.item({ plan: 'PICTURED' }), quantity: 5 }, { item: await room.item({ plan: 'PICTURED' }), quantity: 5 }]);
     for (const { id } of inspections) {
-      const started = await room.press('erp_inspection', 'probe_start', id, 'inspector');
-      expect(started, `${started.code} ${started.message}`).toMatchObject({ ok: true, data: { rows: 1 } });
+      const started = await room.press('erp_inspection', 'erp_start_inspection', id, 'inspector');
+      expect(started, `${started.code} ${started.message}`).toMatchObject({ ok: true });
+      expect(await room.checksOf('erp_inspection', id)).toHaveLength(1);
     }
     const [row] = await room.checksOf('erp_inspection', inspections[0].id);
     const open = async (id: string, field: string, by: 'inspector' | 'clerk') => {
@@ -138,7 +139,8 @@ describe('quality on the running app', () => {
     room.know('LONG', (await room.plan({ name: 'Long', checks })).id);
     const { inspections: [inspection] } = await room.received([{ item: await room.item({ plan: 'LONG' }), quantity: 100 }]);
     const start = performance.now();
-    expect(await room.press('erp_inspection', 'probe_start', inspection.id, 'inspector')).toMatchObject({ ok: true, data: { rows: 200 } });
+    expect(await room.press('erp_inspection', 'erp_start_inspection', inspection.id, 'inspector')).toMatchObject({ ok: true });
+    expect(await room.checksOf('erp_inspection', inspection.id)).toHaveLength(200);
     console.log(`Start with 200 rows: ${Math.round(performance.now() - start)} ms`);
   });
 });

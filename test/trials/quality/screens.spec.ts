@@ -40,7 +40,10 @@ test.beforeAll(async ({ browser }) => {
   room.know('DESKTOPS', id);
   const lines = [{ item: await room.item({ plan: 'DESKTOPS' }), quantity: 40 }, { item: await room.item({ plan: 'DESKTOPS' }), quantity: 40 }];
   inspections = (await room.received(lines)).inspections.map((inspection) => inspection.id);
-  for (const inspection of inspections) expect(await room.press('erp_inspection', 'probe_start', inspection, 'inspector')).toMatchObject({ ok: true, data: { rows: 5 } });
+  for (const inspection of inspections) {
+    expect(await room.press('erp_inspection', 'erp_start_inspection', inspection, 'inspector')).toMatchObject({ ok: true });
+    expect(await room.checksOf('erp_inspection', inspection)).toHaveLength(5);
+  }
 });
 test.afterAll(() => room?.close());
 
