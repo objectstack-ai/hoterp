@@ -1,7 +1,7 @@
 ---
 title: Standstills
 description: How long a machine could not be used, and why.
-order: 5
+order: 6
 ---
 
 # Standstills

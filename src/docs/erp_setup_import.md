@@ -1,7 +1,7 @@
 ---
 title: Importing From a Spreadsheet
 description: Templates for items, units, warehouses, customers, suppliers and batches, and how to load your opening stock.
-order: 2
+order: 4
 ---
 
 # Importing From a Spreadsheet
@@ -65,7 +65,7 @@ GLUE-PVA,White Glue,,kg,3,yes,,,yes
 
 - **Group** must be there already, or stay empty.
 - **Base Unit**: write *piece*, *kg*, *litre*, *metre*, *box* and so on. The code of the unit works too, such as `H87` for a piece,
-  and units of your own are always written with their code: see [Codes of Units](./erp_stock_master_data.md#codes-of-units).
+  and units of your own are always written with their code: see [Codes of Units](./erp_setup_master_data.md#codes-of-units).
 - **When HotERP does not know a unit**, the row is refused, and the reason names the column as `base_unit` and the word: *'base_unit' holds
   'wagon', which is not a unit code …* Write another word, or the code.
 - Three more columns are there if you need them. **Kind** is *Stock* or *Service*, and left empty it is stock. **Preferred Supplier** is the
@@ -86,7 +86,7 @@ GLUE-PVA,bottle,0.75,
 ## Warehouses
 
 **Keeper** is the e-mail address of a colleague who has an account already: see
-[Giving Someone an Account](./erp_stock_roles.md#giving-someone-an-account).
+[Giving Someone an Account](./erp_setup_roles.md#giving-someone-an-account).
 
 ```csv
 Code,Name,Keeper,Active,Street,City,State,Postal Code,Country

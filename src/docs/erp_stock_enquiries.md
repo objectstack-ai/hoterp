@@ -1,7 +1,7 @@
 ---
 title: Looking Things Up
 description: On hand, the ledger, stock on a past date, the home page and printing.
-order: 7
+order: 6
 ---
 
 # Looking Things Up

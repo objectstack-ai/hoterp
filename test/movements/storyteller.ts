@@ -234,5 +234,6 @@ export const tellStories = (
     expect(posted).toBeGreaterThan(trade ? 10 : 20);
 
     await expectSameStock(room, model, documents);
-  }, 300_000);
+    // Three minutes on a free machine and five on a busy one. Only a story that hangs shall fail by the clock: how fast HotERP is, test/postgres says.
+  }, 600_000);
 });

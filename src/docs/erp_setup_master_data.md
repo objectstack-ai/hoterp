@@ -1,7 +1,7 @@
 ---
 title: Items, Warehouses and Partners
 description: Items and their units and groups, warehouses, customers and suppliers, and what can change once they are used.
-order: 1
+order: 3
 ---
 
 # Items, Warehouses and Partners
@@ -9,7 +9,7 @@ order: 1
 Before goods can move, HotERP has to know them and the places they are kept in. Everything on this page is under **Master Data** in the
 menu. Whoever holds the position *Master Data Keeper* enters and changes it. Everyone sees items and warehouses; customers and suppliers are
 seen by those who work with stock. A new company starts empty. If you have your data in a spreadsheet already, see
-[Importing From a Spreadsheet](./erp_stock_import.md).
+[Importing From a Spreadsheet](./erp_setup_import.md).
 
 HotERP saves every code in capitals and without spaces around it: `scr-4x40` becomes `SCR-4X40`, and the two are one code. The number of a
 batch is saved the same way.

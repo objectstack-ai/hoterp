@@ -1,7 +1,7 @@
 ---
 title: Meters and Plans by Run
 description: How to read a meter, and how work comes due after so many hours, pieces or kilometres.
-order: 3
+order: 4
 ---
 
 # Meters and Plans by Run
@@ -13,7 +13,7 @@ sees the hours.
 ## A Machine With a Meter
 
 Open the machine, press **Edit**, and enter the code of the **Unit of the Meter**: `HUR` for hours, `KMT` for kilometres, `H87` for pieces, or
-[another one](./erp_stock_master_data.md#codes-of-units). Leave it empty for a machine without a meter. Miles have no code yet: an administrator adds
+[another one](./erp_setup_master_data.md#codes-of-units). Leave it empty for a machine without a meter. Miles have no code yet: an administrator adds
 them in **Setup**, under **Currency & Units › Units of Measure**, with a code of your own.
 
 The unit cannot change once there is a reading or a plan by run.

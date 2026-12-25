@@ -1,7 +1,7 @@
 ---
 title: 维护计划
 description: 设备上什么工作在什么时候到期，以及怎样生成工单。
-order: 2
+order: 3
 ---
 
 # 维护计划

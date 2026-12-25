@@ -17,7 +17,7 @@ where something else was agreed. Prices are always without tax.
 | Where customers want their goods | the page of the customer, under **Other Addresses** | *Master Data Keeper*, *Sales* |
 
 Sales prices are seen by *Sales* and *Master Data Keeper*, what suppliers ask by *Purchasing* and *Stock Manager*. A stock clerk works with the
-same orders and sees no price. See [Who May Do What](./erp_stock_roles.md).
+same orders and sees no price. See [Who May Do What](./erp_setup_roles.md).
 
 ## Sales Prices
 
@@ -101,7 +101,7 @@ What you enter for a customer afterwards changes no order that is there already.
 
 ## Importing Prices
 
-Import prices and addresses like your other lists: see [Importing From a Spreadsheet](./erp_stock_import.md) for how it works, how units are
+Import prices and addresses like your other lists: see [Importing From a Spreadsheet](./erp_setup_import.md) for how it works, how units are
 written, and why decimals need a point. **Item**, **Customer** and **Supplier** are codes in capitals. Services come with the other items:
 write *Service* into the column **Kind**. A unit that the item does not have is refused, and the reason names the codes of those it has.
 

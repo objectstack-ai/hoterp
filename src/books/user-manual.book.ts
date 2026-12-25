@@ -8,11 +8,12 @@ export const UserManual = defineBook({
   order: 1,
   groups: [
     { key: 'basics', label: 'Basics', order: 0, include: 'erp_basics_*' },
-    { key: 'stock', label: 'Stock', order: 1, include: 'erp_stock_*' },
-    { key: 'orders', label: 'Buying and Selling', order: 2, include: 'erp_orders_*' },
-    { key: 'making', label: 'Production', order: 3, include: 'erp_making_*' },
-    { key: 'planning', label: 'Planning', order: 4, include: 'erp_planning_*' },
-    { key: 'maintenance', label: 'Equipment and Maintenance', order: 5, include: 'erp_maintenance_*' },
-    { key: 'quality', label: 'Quality', order: 6, include: 'erp_quality_*' },
+    { key: 'setup', label: 'Going Live and Master Data', order: 1, include: 'erp_setup_*' },
+    { key: 'stock', label: 'Stock', order: 2, include: 'erp_stock_*' },
+    { key: 'orders', label: 'Buying and Selling', order: 3, include: 'erp_orders_*' },
+    { key: 'making', label: 'Production', order: 4, include: 'erp_making_*' },
+    { key: 'planning', label: 'Planning', order: 5, include: 'erp_planning_*' },
+    { key: 'maintenance', label: 'Equipment and Maintenance', order: 6, include: 'erp_maintenance_*' },
+    { key: 'quality', label: 'Quality', order: 7, include: 'erp_quality_*' },
   ],
 });

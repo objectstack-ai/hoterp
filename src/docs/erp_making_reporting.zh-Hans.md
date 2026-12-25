@@ -1,7 +1,7 @@
 ---
 title: 报工
 description: 开工、停止和报工，报废，以及缺少用料时怎么办。
-order: 4
+order: 5
 ---
 
 # 报工

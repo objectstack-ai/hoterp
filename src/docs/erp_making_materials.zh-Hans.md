@@ -1,7 +1,7 @@
 ---
 title: 领料和退料
 description: 为生产工单领用用料，以及把用料退回仓库。
-order: 3
+order: 4
 ---
 
 # 领料和退料

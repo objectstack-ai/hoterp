@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { onThisMachine } from '../kit/in-time';
 import { ProductionHome } from '../../src/dashboards/production.dashboard';
 import { WorkOrderOperationViews } from '../../src/views/work-order-operation.view';
 import { WorkOrderViews } from '../../src/views/work-order.view';
@@ -93,7 +94,7 @@ describe('The screens of production with 10,000 work orders', () => {
     const took = performance.now() - start;
     expect(answer).toMatchObject({ ok: true });
     if (process.env.SHOW) console.log(`${path.slice(0, 60)}: ${Math.round(took)} ms`);
-    expect(took).toBeLessThan(LIMIT);
+    expect(took).toBeLessThan(onThisMachine(LIMIT));
     return answer.data;
   };
   /** Opens a list as the console does: its columns, its filter and its order, the names of what the rows point at, and how many there are. */
