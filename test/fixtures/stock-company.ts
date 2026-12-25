@@ -63,6 +63,8 @@ export const PERMISSION_SETS = {
   fetchesMaterials: 'erp_fetches_materials',
   technician: 'erp_technician',
   maintenanceManager: 'erp_maintenance_manager',
+  accounts: 'erp_accounts',
+  accountsManager: 'erp_accounts_manager',
 } as const;
 export type Role = keyof typeof PERMISSION_SETS;
 
