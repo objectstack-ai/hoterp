@@ -45,8 +45,13 @@ const nextAndParty = (document: Bill | Payment) => `${isEmpty}
  * - The **bill date** is the date of the exchange rate, on the bill and on every line, because the platform converts an amount with a date on the same record.
  * - The **company amounts** of a posted bill stay (rule 55) when the platform's command works them out again, after a rate was corrected.
  * - A change by a person takes the acceptance of a difference away (rule 71).
+ * - A draft that is deleted: its **tax rows** go first. A person has no right to delete those, so the platform would refuse them the draft too.
  */
 export const billAsSaved = (bill: Bill) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS}${nextAndParty(bill)}
+      if (ctx.event === 'beforeDelete') {
+        const Tax = ctx.api.object('${bill.object}_tax');
+        for (const row of await Tax.find({ where: { ${bill.field}: id }, fields: ['id'], limit: 5000 })) await Tax.delete({ where: { id: row.id } });
+      }
       if (ctx.event === 'beforeUpdate' && before.status !== 'draft') ${LEAVE_COMPANY_AMOUNT}
       if (next && next.status !== 'reversal') {
         const day = (date) => (date ? String(date).slice(0, 10) : null);

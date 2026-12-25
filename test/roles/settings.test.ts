@@ -31,7 +31,7 @@ describe('The settings of the company', () => {
     const [{ id }] = await stack.rows('erp_settings', {});
     for (const role of Object.keys(company.tokens) as Role[]) {
       const answers = [await call(role, 'GET', `/${id}`), await call(role, 'PATCH', `/${id}`, { too_early_days: 9 }), await call(role, 'POST', '', {}), await call(role, 'DELETE', `/${id}`)];
-      expect([role, ...answers.map(({ status }) => status)]).toEqual([role, READS.includes(role) ? 200 : 403, role === 'masterData' ? 200 : 403, 403, 403]);
+      expect([role, ...answers.map(({ status }) => status)]).toEqual([role, READS.includes(role) ? 200 : 403, role === 'masterData' ? 200 : 403, 405, 405]);
     }
     expect((await stack.rows('erp_settings', {}))[0].too_early_days).toBe(9);
   });
