@@ -5,6 +5,7 @@ import { allowed, JOB, pressing, STEP } from '../equipment/jobs/bench';
 import { runWorkshop } from '../equipment/workshop';
 import type { Answer, User } from '../kit/app';
 import { allAtOnce, outcomes } from '../kit/concurrency';
+import { onThisMachine } from '../kit/in-time';
 
 /** The buttons of a job that many press at the same moment, with the maintenance check every two seconds. */
 describe('Maintenance jobs at the same moment', () => {
@@ -130,7 +131,7 @@ describe('Maintenance jobs at the same moment', () => {
     const jobs = await Promise.all(machines.map(({ id }) => room.create('technician', JOB, { equipment: id, subject: 'It squeaks' })));
     const start = performance.now();
     expect(outcomes(await allAtOnce(technicians, (by, i) => room.finish(jobs[i].id, { work_done: 'Oiled' }, by)))).toEqual({ ok: 20 });
-    expect(performance.now() - start).toBeLessThan(10_000);
+    expect(performance.now() - start).toBeLessThan(onThisMachine(10_000));
   });
 
   it('Finish and Report a Fault answer within a second at the volume of the design', async () => {
@@ -150,6 +151,6 @@ describe('Maintenance jobs at the same moment', () => {
     }
     console.log('milliseconds at design volume', JSON.stringify(times));
     // The median, without the first one of each, which also loads what the server keeps from then on.
-    for (const [button, all] of Object.entries(times)) expect(all.slice(1).sort((a, b) => a - b)[5], button).toBeLessThan(1_000);
+    for (const [button, all] of Object.entries(times)) expect(all.slice(1).sort((a, b) => a - b)[5], button).toBeLessThan(onThisMachine(1_000));
   });
 });

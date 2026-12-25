@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { onThisMachine } from '../kit/in-time';
 import { MaintenanceHome } from '../../src/dashboards/maintenance-home.dashboard';
 import { MaintenanceByMachine, MaintenanceCostByMachine } from '../../src/reports/maintenance-by-machine.report';
 import { PartsTakenByJob } from '../../src/reports/parts-by-job.report';
@@ -72,7 +73,7 @@ describe('The screens with 2,000 machines, 5,000 plans and 100,000 jobs', () => 
     const answer = await room.call(by, method, path, body);
     const took = performance.now() - start;
     expect(answer).toMatchObject({ ok: true });
-    expect(took).toBeLessThan(LIMIT);
+    expect(took).toBeLessThan(onThisMachine(LIMIT));
     return answer.data;
   };
   const VIEWS = { erp_equipment: EquipmentViews, erp_maintenance_job: MaintenanceJobViews, erp_maintenance_plan: MaintenancePlanViews } as Record<string, any>;

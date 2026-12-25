@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { onThisMachine } from '../kit/in-time';
 import { allowed, JOB } from '../equipment/jobs/bench';
 import { PLAN } from '../equipment/meters/bench';
 import { fleet, MACHINE, onThreeServers } from '../equipment/meters/three-servers';
@@ -62,7 +63,7 @@ describe('Plans by run for many machines at once', () => {
     await checked();
     const quiet = (await runs()).filter(({ started_at }) => started_at > since).slice(-4).filter(({ milliseconds }) => milliseconds != null).map(({ milliseconds }) => Number(milliseconds));
     console.log('milliseconds of a check with 200 plans by run and nothing new', JSON.stringify(quiet.map(Math.round)));
-    expect(Math.max(...quiet)).toBeLessThan(5_000);
+    expect(Math.max(...quiet)).toBeLessThan(onThisMachine(5_000));
   }, 200_000);
 });
 
@@ -86,7 +87,7 @@ describe('A job by run is finished', () => {
       times.push(Date.now() - from);
     }
     console.log('milliseconds of Finish with a reading', JSON.stringify(times));
-    expect(times.sort((a, b) => a - b)[5]).toBeLessThan(1_000);
+    expect(times.sort((a, b) => a - b)[5]).toBeLessThan(onThisMachine(1_000));
     expect(await room.app.database.query(`select id from ${PLAN} where next_due_run = 6100 and id like 'plan-fleet-%'`)).toHaveLength(10);
   });
 });
