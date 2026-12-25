@@ -100,7 +100,7 @@ export const jobOfPlan = `
           };
         ctx.input.plan_job_number = (last ? Number(last.plan_job_number) : 0) + 1;
         if (!earlier) {
-          const today = (await dayWhereTheCompanyIs())(new Date());
+          const today = dayOf(new Date());
           const run = machine.meter_run;
           const due_on = plan.next_due_on ? String(plan.next_due_on).slice(0, 10) : null;
           const due_run = plan.next_due_run;

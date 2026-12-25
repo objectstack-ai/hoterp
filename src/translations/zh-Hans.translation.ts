@@ -103,7 +103,8 @@ export const zhHans: TranslationData = {
         sales_orders_reopened: { title: '待重新确认的订单' },
         reserved_beyond_stock: {
           title: '超额预留',
-          description: '每小时检查发现的预留数量超过可用数量的物料和仓库。这里没有列出任何内容时，库存足够满足所有预留。',
+          description: '每小时检查发现的预留数量超过可用数量的物料和仓库。',
+          emptyState: { title: '库存足够满足所有预留' },
         },
       },
     },
@@ -127,7 +128,8 @@ export const zhHans: TranslationData = {
         draft_counts: { title: '待过账的盘点单' },
         count_again: {
           title: '需要重新盘点',
-          description: '盘点后又有出入库或冲销的货物。这里没有列出任何货物时，就不需要重新盘点。',
+          description: '盘点后又有出入库或冲销的货物。',
+          emptyState: { title: '没有需要重新盘点的货物' },
         },
       },
     },
@@ -142,7 +144,7 @@ export const zhHans: TranslationData = {
         orders_ready_to_finish: { title: '可以完工的工单' },
         orders_resting: { title: '14 天没有过账的工单' },
         orders_owing: { title: '用料欠扣的工单' },
-        scrap_by_reason: { title: '近 30 天的报废' },
+        scrap_by_reason: { title: '近 30 天的报废', emptyState: { title: '近 30 天没有报废' } },
       },
     },
   },

@@ -1,5 +1,5 @@
 import { ObjectSchema } from '@objectstack/spec/data';
-import { activeEquipment, lastPlaces, meterThen, meterUnit, RUN } from './maintenance-fields.js';
+import { activeEquipment, lastPlaces, meterThen, meterUnit, partColumns, RUN } from './maintenance-fields.js';
 import { atMostTwoDecimals } from './quantity.js';
 
 /** How many days an interval has at least, for rule 155: a month is taken as 28 days and a year as 365. */
@@ -30,8 +30,8 @@ export const MaintenancePlan = ObjectSchema.create({
   fieldGroups: [
     { key: 'plan', label: 'Plan', fields: ['name', 'equipment', 'active', 'next_due_on', 'next_due_run', 'meter_then', 'last_done_on', 'technician', 'certificate_required', 'instructions'] },
     { key: 'due', label: 'When It Is Due', fields: ['every', 'every_unit', 'counted_from', 'first_due_on', 'days_before', 'every_run', 'first_due_run', 'run_before'] },
-    { key: 'steps', label: 'Steps', relatedList: 'erp_maintenance_plan_step' },
-    { key: 'parts', label: 'Parts', relatedList: 'erp_maintenance_plan_part' },
+    { key: 'steps', label: 'Steps', relatedList: 'erp_maintenance_plan_step', tableColumns: ['line_number', 'what'], formColumns: [{ name: 'what', width: 320 }] },
+    { key: 'parts', label: 'Parts', relatedList: 'erp_maintenance_plan_part', tableColumns: ['line_number', 'item', 'quantity', 'unit'], formColumns: partColumns },
   ],
   fields: {
     equipment: activeEquipment,
@@ -83,7 +83,7 @@ export const MaintenancePlan = ObjectSchema.create({
       inlineHelpText: 'Leave empty for what the machine has run now and once the interval more. Without any reading yet it has to be entered.',
     },
     run_before: { ...RUN, label: 'Make the Job at Less Run', visibleWhen: when(BY_RUN), inlineHelpText: 'So much run before it is due the job is made.' },
-    technician: { type: 'user', label: 'Technician', reference: 'sys_user', deleteBehavior: 'set_null', inlineHelpText: 'Who gets the jobs. Leave empty for the person who maintains the machine.' },
+    technician: { type: 'user', label: 'Technician', deleteBehavior: 'set_null', inlineHelpText: 'Who gets the jobs. Leave empty for the person who maintains the machine.' },
     certificate_required: { type: 'boolean', label: 'Certificate Required', defaultValue: false, inlineHelpText: 'A job cannot be finished without one.' },
     active: { type: 'boolean', label: 'Active', defaultValue: true, inlineHelpText: 'An inactive plan makes no jobs.' },
     next_due_on: { type: 'date', label: 'Next Due On', readonly: true, inlineHelpText: 'Worked out from the last job.' },

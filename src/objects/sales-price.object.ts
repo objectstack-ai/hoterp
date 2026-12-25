@@ -1,5 +1,6 @@
 import { F, cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { atMostFiveDecimals, PRICE } from './quantity.js';
 import { storedItemCode } from './stored-item-code.js';
 
 /** What an item costs a customer, or everybody. Rule 28 says which of them a line gets. */
@@ -28,7 +29,6 @@ export const SalesPrice = ObjectSchema.create({
       deleteBehavior: 'cascade',
       descriptionField: 'code',
       lookupAutofill: [{ target: 'unit', source: 'base_unit', overwrite: true }],
-      relatedListColumns: ['customer', 'unit', 'price', 'currency', 'valid_from'],
     },
     item_code: storedItemCode,
     unit: {
@@ -46,7 +46,6 @@ export const SalesPrice = ObjectSchema.create({
       deleteBehavior: 'cascade',
       descriptionField: 'code',
       inlineHelpText: 'Leave empty for a price for everybody.',
-      relatedListColumns: ['item', 'unit', 'price', 'currency', 'valid_from'],
     },
     valid_from: {
       type: 'date',
@@ -56,12 +55,9 @@ export const SalesPrice = ObjectSchema.create({
       inlineHelpText: 'For orders dated that day or later, until a newer price begins.',
     },
     price: {
-      type: 'number',
+      ...PRICE,
       label: 'Price',
       required: true,
-      precision: 15,
-      scale: 5,
-      min: 0,
       requiredPermissions: ['erp_see_sales_prices'],
       inlineHelpText: 'For one of the unit, without tax.',
     },
@@ -74,5 +70,6 @@ export const SalesPrice = ObjectSchema.create({
       expression: F`has(record.customer) && record.customer != null ? record.customer : '-'`,
     },
   },
+  validations: [atMostFiveDecimals('price', 'The price')],
   indexes: [{ fields: ['item', 'unit', 'currency', 'customer_key', 'valid_from'], unique: 'organization' }, { fields: ['item_code'] }],
 });

@@ -1,8 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { UNITS } from '../fixtures/stock-company';
+import { day, UNITS } from '../fixtures/stock-company';
 import { runOrderroom } from '../orders/orderroom';
 import type { User } from '../kit/app';
-import { openForm } from './line-grid';
+import { openForm, unitOf } from './line-grid';
 import { openAs } from './sign-in';
 
 let room: Awaited<ReturnType<typeof runOrderroom>>;
@@ -16,11 +16,10 @@ test.beforeAll(async () => {
   room = await runOrderroom();
   [both] = await room.app.users(1, 'erp_sales');
   const [{ id: user_id }] = await room.app.database.query<{ id: string }>(`select id from sys_user where email = '${both.email}'`);
-  expect((await room.app.owner.call('POST', '/data/sys_user_permission_set', { user_id, permission_set: 'erp_purchasing' })).ok).toBe(true);
+  expect(await room.app.owner.call('POST', '/data/sys_user_permission_set', { user_id, permission_set: 'erp_purchasing', valid_until: `${day(30)}T00:00:00Z`, reason: 'Both sides' })).toMatchObject({ ok: true });
   sold = await room.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'SCREW', quantity: 7, unit: UNITS.box, price: 99, description: 'Sold' }] });
   bought = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'SCREW', quantity: 8, unit: UNITS.box, price: 55 }] });
-  // Until Confirm is written: only lines with something open are for choosing. The grid of 19.0.0 offers the others too (objectstack-ai/objectstack#41749),
-  // so a line is chosen by the number of its order.
+  // Only lines with something open are for choosing, and Confirm is not pressed here.
   for (const [object, { lines }] of [['erp_sales_order_line', sold], ['erp_purchase_order_line', bought]] as const)
     await room.app.database.query(`update ${object} set open_quantity = 5 where id = '${lines[0]}'`);
 });
@@ -71,7 +70,7 @@ for (const [order, side, code] of [['erp_sales_order', 'sales', 'NORTH'], ['erp_
     await page.getByRole('button', { name: 'Add line' }).click();
     const line = linesIn(page).first();
     await choose(line, 0, 'Oil');
-    await expect(line.getByRole('textbox', { name: 'Unit' })).toHaveValue(UNITS.litre);
+    await expect(unitOf(line)).toHaveText('litre');
     await expect(line.getByRole('textbox', { name: 'Description' })).toHaveValue('');
   });
 
@@ -83,7 +82,7 @@ for (const [object, party, code] of [['erp_purchase_receipt', 'supplier', 'MILL'
     await page.getByRole('button', { name: 'Add line' }).click();
     const line = linesIn(page).first();
     await choose(line, 0, (object === 'erp_delivery' ? sold : bought).number);
-    await expect(line.getByRole('textbox', { name: 'Unit' })).toHaveValue(UNITS.box);
+    await expect(unitOf(line)).toHaveText('box');
     await expect(line.getByRole('spinbutton', { name: 'Quantity' })).toHaveValue('');
   });
 

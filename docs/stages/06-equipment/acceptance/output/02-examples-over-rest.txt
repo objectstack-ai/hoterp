@@ -1,0 +1,417 @@
+EX-06-17 ok   without first due on: refused, "First Due On is required"
+NEW-E ok   3 years, 1094: done
+EX-06-34 ok   5 minutes: done
+EX-06-35 ok   08:00 to 10:00: done
+EX-06-37 ok   2026-06-10T08:00: done
+NEW-E ok   1095: refused, "The job is made fewer days before than the plan has between two dates. A month counts as 28 days here, and a year as 365."
+EX-06-17 ok   1 month, 27 days before: done
+EX-06-35 ok   09:00 to 11:00: refused, "Lift (LIFT-4JUQ3) already stood still from 2027-02-16 08:00 to 2027-02-16 10:00. Two standstills cannot overlap."
+EX-06-34 ok   10 minutes: done
+EX-06-37 ok   2026-06-20T10:00: done
+EX-06-26 ok   Evan reports: done
+EX-06-64 ok   since without the tick: refused, "You entered since when, but not that Lift (LIFT-4JUQL) stands still. Say so too, or leave the time empty."
+EX-06-64 ok   repairs: 0
+EX-06-63 ok   Stands Still: refused, "Lift (LIFT-4JUQK) is inactive, so it does not count as standing still."
+EX-06-17 ok   28: refused, "The job is made fewer days before than the plan has between two dates. A month counts as 28 days here, and a year as 365."
+NEW-E ok   2 months, 55: done
+EX-06-35 ok   07:00 to 08:01: refused, "Lift (LIFT-4JUQ3) already stood still from 2027-02-16 08:00 to 2027-02-16 10:00. Two standstills cannot overlap."
+EX-06-33 ok   first report: done
+EX-06-34 ok   50 minutes: done
+EX-06-37 ok   2026-06-30T22:00: done
+EX-06-37 ok   hours: [1.5,2,6]
+EX-06-37 the report is read on the screen, see screens
+EX-06-47 ok   Make Job Now: done
+EX-06-63 ok   a past one: done
+EX-06-63 ok   hours: 2
+EX-06-17 ok   2 weeks, 13: done
+NEW-E ok   56: refused, "The job is made fewer days before than the plan has between two dates. A month counts as 28 days here, and a year as 365."
+NEW-F ok   hours: [0.12,0.37,1.67,24.12]
+NEW-F ok   together: 26.28
+EX-06-35 ok   07:00 to 08:00: done
+EX-06-35   hours 1
+EX-06-35 ok   hours: 1
+EX-06-64 ok   report: done
+EX-06-64 ok   runs: null
+EX-06-34 ok   90 minutes: done
+NEW-B ok   12 days before: done
+EX-06-26 ok   without work done: refused, "Write what was done.
+MJ-000283 is not finished yet."
+EX-06-43 ok   finish: done
+EX-06-63 ok   one going on: refused, "Lift (LIFT-4JUQK) is inactive, so it does not count as standing still."
+EX-06-17 ok   14: refused, "The job is made fewer days before than the plan has between two dates. A month counts as 28 days here, and a year as 365."
+NEW-E ok   4 weeks, 27: done
+EX-06-32 ok   inactive: refused, "Lift (LIFT-4JUQ0) cannot be made inactive, because these jobs are not finished: MJ-000285. Finish or cancel them first."
+EX-06-47 ok   cancel: done
+EX-06-47 ok   next: "2027-04-18"
+EX-06-34 ok   200 minutes: done
+EX-06-34 ok   hours: [0.08,0.17,0.83,1.5,3.33]
+EX-06-34 ok   together: 5.91
+EX-06-33 ok   second report: done
+EX-06-41 ok   part: done
+EX-06-17 ok   1 day, 1: refused, "The job is made fewer days before than the plan has between two dates. A month counts as 28 days here, and a year as 365."
+NEW-E ok   28: refused, "The job is made fewer days before than the plan has between two dates. A month counts as 28 days here, and a year as 365."
+EX-06-43 ok   125.505: refused, "125.505 has more than two decimals."
+EX-06-64 ok   finish with runs again: done
+EX-06-64 ok   standstills: 0
+EX-06-26 ok   for T−1: refused, "MJ-000283 cannot be done on 2027-02-16, because it was reported on 2027-02-17."
+NEW-B ok   cancel: done
+NEW-B ok   next: "2027-04-15"
+EX-06-35 ok   10:00 to now: done
+EX-06-35   hours null
+NEW-F ok   Stands Still: done
+EX-06-32 ok   cancel: done
+NEW-E ok   999 days, 998: done
+NEW-G ok   Check the belt: done
+EX-06-63 ok   Stands Still: done
+EX-06-33 ok   finish the first: done
+EX-06-33 ok   still stands: "2027-02-16T08:00:00.000Z"
+EX-06-43 ok   125.50: done
+NEW-F ok   13:00 to 14:05: done
+NEW-F ok   hours: 1.08
+EX-06-64 ok   report, stands still: done
+EX-06-41 ok   ask: done
+NEW-E ok   999: refused, "The job is made fewer days before than the plan has between two dates. A month counts as 28 days here, and a year as 365."
+EX-06-32 ok   inactive: done
+EX-06-26 ok   for T: done
+NEW-G ok   Check the lamps: done
+EX-06-43 ok   Priya sees: [true,false]
+EX-06-61 ok   finish: done
+EX-06-61 ok   new repair: [1,["Check the brake: pads worn"]]
+EX-06-63 ok   inactive: done
+EX-06-63 ok   ended then: [true,null]
+NEW-F ok   start 14:00: refused, "Lift (LIFT-4JUT8) already stood still from 2027-02-16 13:00 to 2027-02-16 14:05. Two standstills cannot overlap."
+EX-06-35 ok   07:00 to now: refused, "Lift (LIFT-4JUQ3) already stood still from 2027-02-16 08:00 to 2027-02-16 10:00. Two standstills cannot overlap."
+NEW-E ok   1,000 days: refused, "Every must be ≤ 999"
+EX-06-64 ok   start with stands still: done
+EX-06-64 ok   standstills: [["2027-02-16T08:00",null,"breakdown"]]
+EX-06-64 ok   status: "in_progress"
+EX-06-43 ok   Dana sees: 125.5
+EX-06-43 ok   status: "done"
+EX-06-41 ok   ask again: refused, "Every part of MJ-000292 has already been asked for."
+EX-06-41 ok   drafts: [[["BELT",1]]]
+EX-06-33 ok   finish the second: done
+EX-06-33 ok   standstills: [["2027-02-16T08:00","2027-02-16T11:20",3.33,"breakdown"]]
+EX-06-33 ok   repairs: 2
+NEW-G ok   Check the guard: done
+EX-06-63 ok   report: refused, "Lift (LIFT-4JUTA) is inactive, so no fault is reported on it."
+EX-06-35 ok   12:00 to 12:00: refused, "The standstill of Lift (LIFT-4JUQ3) from 2027-02-16 12:00 cannot end at 2027-02-16 12:00. It has to end later than it begins."
+NEW-E ok   0 days: refused, "Every must be ≥ 1"
+EX-06-61 ok   reopen: done
+EX-06-43 ok   Priya enters one: refused, "Action 'erp_enter_maintenance_cost' on 'erp_maintenance_job' has no declaration — add `defineAction({ name: 'erp_enter_maintenance_cost', … })`, or register the handler under a declared action's `target`. Undeclared handlers cannot be permission-gated (ADR-0110 D3); startup logs every one of them under [action-governance]."
+NEW-B ok   11 days before: done
+NEW-F ok   end 15:45: done
+NEW-F ok   hours, runs: [1.67,null]
+EX-06-62 ok   delete: done
+EX-06-41 ok   two filters: done
+NEW-I ok   part: done
+NEW-E ok   1.5 weeks: refused, "Every must have at most 0 decimal places (got 1)"
+NEW-G ok   Tighten the bolts: done
+NEW-G ok   nobody has it: null
+EX-06-64 ok   finish: done
+EX-06-64 ok   stands still: true
+EX-06-61 ok   delete on the reopened job: refused, "The step "Check the brake" has gone into the repair MJ-000295, so it stays."
+NEW-F ok   empty the end: refused, "Lift (LIFT-4JUT8) already stood still from 2027-02-16 14:05 to 2027-02-16 15:45. Two standstills cannot overlap."
+NEW-I ok   part: done
+NEW-B ok   cancel: done
+NEW-B ok   next: "2027-03-01"
+EX-06-41 ok   ask: done
+EX-06-41 ok   drafts: [[["BELT",1]],[["FILTER",2]]]
+EX-06-64 ok   Runs Again: done
+EX-06-64 ok   standstill: [["2027-02-16T08:00","2027-02-16T09:30",1.5]]
+EX-06-61 ok   delete on the new repair: refused, "The step "Check the brake" says what is to be repaired, so it stays."
+NEW-G ok   finish: done
+NEW-G ok   repair: [["dana","priya",true]]
+NEW-G   it says "Check the belt"
+NEW-G ok   words of the first: true
+NEW-G ok   steps: [["Check the belt","belt frayed",null],["Check the guard","guard loose",null]]
+NEW-F ok   delete: done
+EX-06-49 ok   receipt: done
+EX-06-49 ok   its machine: null
+EX-06-62 ok   delete with a plan: refused, "This Machine is still referenced by 1 Maintenance Plan record(s) through “Machine”. Delete or reassign them first."
+EX-06-40 ok   1 gallon: done
+EX-06-40 ok   taken, on hand: [3.785,16.215]
+EX-06-42 ok   0.5 for SAW: done
+EX-06-42 ok   taken for SAW: [0.5,0]
+NEW-I ok   ask: done
+EX-06-39 ok   issue 5: done
+EX-06-61   changing the words answers true 
+EX-06-61 ok   the words: "Check the brake"
+NEW-J ok   ask: done
+NEW-F ok   empty the end: done
+NEW-F ok   stands still since: "2027-02-16T13:00:00.000Z"
+EX-06-62 ok   delete the plan: done
+EX-06-41 ok   the manager of stock deletes the first: done
+EX-06-49 ok   draft names SAW: "mWUAYsSdnyKHmmnV"
+NEW-I ok   post: done
+NEW-I ok   posted: [1.88,0,8.12]
+EX-06-39 ok   reverse: done
+NEW-J ok   to R2: done
+NEW-J ok   M1 shows SAW: "8IZJuhJtE71Njqzr"
+EX-06-62 ok   delete: done
+EX-06-61 ok   Clean is deleted: done
+EX-06-49 ok   made a transfer: done
+EX-06-49 ok   its machine: null
+EX-06-60 ok   Make Job Now: done
+EX-06-49 ok   an issue again: done
+EX-06-49 ok   its machine: null
+EX-06-41 ok   ask: done
+EX-06-41 ok   drafts: [[["FILTER",2]],[["BELT",1]]]
+EX-06-42 ok   saved with LIFT: "Woaq5TWbB_NQdibd"
+EX-06-60 ok   start: done
+NEW-J ok   ask on R1: done
+NEW-J ok   M2: [["BELT",4]]
+EX-06-49 ok   post: done
+EX-06-49 ok   taken for SAW, on hand: [0,24]
+EX-06-39 ok   issue 2: done
+EX-06-39 ok   taken, brought back, on hand: [2,0,8]
+EX-06-39 ok   the reversal names neither: [{"equipment":null,"maintenance_job":null}]
+EX-06-62 ok   delete with a standstill: refused, "This Machine is still referenced by 1 Standstill record(s) through “Machine”. Delete or reassign them first."
+NEW-J ok   back to R1: done
+NEW-J ok   M1 shows LIFT: "LxPQa6LrmBK-9n0p"
+NEW-J ok   asked for on: "SM-000108"
+EX-06-42 ok   transfer: null
+NEW-I ok   1 can back: done
+NEW-I ok   brought back: [1.88,0.43,8.55]
+EX-06-62 ok   delete the standstill: done
+EX-06-60 ok   Theo deletes the horn: done
+EX-06-67 ok   3 FILTER for J: done
+NEW-J ok   ask: refused, "Every part of MJ-000298 has already been asked for."
+NEW-I ok   ask before the reversal: refused, "Every part of MJ-000297 has already been asked for."
+EX-06-62 ok   delete: done
+EX-06-60 ok   Theo deletes the chain: refused, "The step "Check the chain" came with the job, so it stays. When it is not done, enter the result Does Not Apply."
+NEW-J ok   delete the line of M2: done
+EX-06-60 ok   Dana deletes the chain: refused, "The step "Check the chain" came with the job, so it stays. When it is not done, enter the result Does Not Apply."
+NEW-I ok   reverse: done
+NEW-I ok   reversed: [0,0.43,10.43]
+EX-06-60 ok   delete 2 FILTER: done
+NEW-J ok   ask: done
+NEW-J ok   M3: [[["BELT",4]]]
+EX-06-62 ok   0.5 OIL: done
+NEW-I ok   ask: done
+NEW-I ok   new draft: [[["GREASE",3],["GREASE",0.6]]]
+EX-06-67 ok   for SAW: done
+NEW-J ok   post M1: done
+NEW-J ok   taken, on hand: [4,6]
+EX-06-60 ok   ask: done
+EX-06-60 ok   draft: [[["BELT",1]]]
+EX-06-62 ok   delete with a movement: refused, "This Machine is still referenced by 1 Stock Movement record(s) through “Machine”. Delete or reassign them first."
+EX-06-62 ok   inactive: done
+EX-06-60 ok   delete 1 BELT: refused, "Line 1: BELT-4JUSB has been asked for on SM-000116, so it stays as it is. Delete it from that draft first."
+EX-06-62 ok   Priya deletes LIFT: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+EX-06-60 ok   the clerk deletes the line: done
+EX-06-67 ok   1 back: done
+EX-06-60 ok   delete 1 BELT: done
+EX-06-60 ok   ask: refused, "MJ-000304 has no parts yet. Add them, then ask for them."
+NEW-K ok   Dana gives Priya one: {"priya":1}
+NEW-K ok   Priya makes her own: {}
+NEW-G ok   Dana is told: 1
+EX-06-67 ok   5 for J: done
+EX-06-26 ok   Evan is told: 1
+EX-06-26   "Lift: MJ-000283 is done"
+NEW-G ok   finish the repair: refused, "Enter a result for 1. Check the belt, 2. Check the guard.
+Write what was done.
+MJ-000302 is not finished yet."
+NEW-G ok   names the work done: true
+NEW-K ok   Priya gives it to Dana: done
+EX-06-67 ok   reverse: done
+EX-06-67 ok   J: [3,1]
+EX-06-67 ok   SAW: [[5,1],[3.785,0]]
+EX-06-67 ok   on hand: [6,16.215]
+EX-06-60 ok   finish: done
+EX-06-60 ok   steps and parts: [1,0]
+EX-06-60 ok   Make Job Now: done
+EX-06-60 ok   new job: [["Check the chain"],["BELT 1","FILTER 2"]]
+NEW-K ok   told: {"dana":1}
+NEW-G ok   finish: done
+NEW-G ok   third job: [2,"dana",["Check the guard: guard cracked"]]
+NEW-K ok   due T−1: done
+NEW-G ok   Priya is told: 1
+EX-06-66 ok   steps, parts: [100,50]
+EX-06-66 ok   step 101: refused, "Service 4JURN already has 100 steps, and a plan has no more than that."
+EX-06-66 ok   part 51: refused, "Service 4JURN already has 50 parts, and a plan has no more than that."
+EX-06-66 ok   delete step 37: done
+EX-06-66 ok   a step: done
+EX-06-66 ok   steps: 100
+EX-06-66 ok   the last: "the new one"
+EX-06-66 the file of 101 steps: see imports
+--- the check of 2027-02-17 00:15 UTC: success, 17994.000000000000000000000000000000 ms
+EX-06-32 ok   jobs made: 0
+EX-06-47 ok   no new job: 1
+EX-06-13 ok   while it rests: 0
+EX-06-01 ok   due on: "2026-03-10"
+EX-06-08 ok   first plan: [["2027-02-24","2027-02-24","dana"]]
+NEW-C ok   job 1: "2026-12-29"
+EX-06-08 ok   second plan: 0
+EX-06-13 ok   active: done
+EX-06-47 ok   60 days before: done
+EX-06-32 ok   report: refused, "Lift (LIFT-4JUQ0) is inactive, so no fault is reported on it."
+EX-06-25 ok   start: done
+EX-06-02 ok   finish 03-05: done
+EX-06-02 ok   next: "2026-04-05"
+EX-06-48 ok   cancel: done
+EX-06-48 ok   next: "2027-03-24"
+NEW-C ok   done T−47: done
+NEW-C ok   1: {"next":"2027-01-21","last":"2027-01-01"}
+EX-06-38 ok   ask: done
+EX-06-38 ok   draft: ["draft",[["FILTER",2],["BELT",1]]]
+EX-06-38 ok   used before posting: [[0,0],[0,0],10,2]
+EX-06-30 ok   finish T−40: done
+EX-06-03 ok   finish 02-20: done
+EX-06-03 ok   next: "2026-04-15"
+EX-06-01 ok   finish 03-14: done
+EX-06-01 ok   next: "2026-04-14"
+EX-06-04 ok   finish 04-10: done
+EX-06-04 ok   next: "2026-07-15"
+EX-06-31 ok   finish T−40: done
+EX-06-19 ok   cancel: done
+NEW-A ok   next: "2026-04-27"
+EX-06-18 ok   cancel: done
+EX-06-07 ok   finish 02-20: done
+EX-06-32 ok   Make Job Now: refused, "Lift (LIFT-4JUQ0) is inactive, so it gets no jobs. Make it active first."
+EX-06-25 ok   finish: refused, "Enter a result for 1. Check the chain, 2. Grease the mast.
+Attach the certificate that the plan asks for.
+MJ-000351 is not finished yet."
+EX-06-25 ok   names the certificate: true
+EX-06-25 ok   as before: ["in_progress",{"next":"2027-02-16","last":null},null]
+EX-06-12 ok   first plan: "2026-07-01"
+EX-06-48 ok   Make Job Now: done
+EX-06-48 ok   due: "2027-03-24"
+EX-06-19 ok   cancel: done
+EX-06-19 ok   next: ["2027-03-16","2027-03-24"]
+EX-06-18 ok   cancel: done
+EX-06-18 ok   next: ["2027-03-19","2027-03-24"]
+EX-06-07 ok   finish 11-30: done
+EX-06-07 ok   next: ["2026-03-06","2027-02-28"]
+EX-06-38 ok   clerk makes 3 of 2: done
+EX-06-12 ok   every 3 months: done
+EX-06-12 ok   first plan, changed: "2026-09-01"
+EX-06-48 ok   T−1: refused, "MJ-000354 cannot be done on 2027-02-16, because the job of its plan before it, MJ-000328, was cancelled on 2027-02-17."
+EX-06-27 ok   without the note: refused, "Write a note on 2. B: what was put right, or what is not OK.
+MJ-000315 is not finished yet."
+EX-06-27b ok   without the note: refused, "Write a note on 2. B: what was put right, or what is not OK.
+MJ-000332 is not finished yet."
+EX-06-59 ok   without the note: refused, "Write a note on 2. B: what was put right, or what is not OK.
+MJ-000311 is not finished yet."
+EX-06-38 ok   post: done
+EX-06-57 ok   without the note: refused, "Write a note on 2. B: what was put right, or what is not OK.
+MJ-000353 is not finished yet."
+EX-06-27 ok   note: done
+EX-06-27b ok   note: done
+EX-06-59 ok   note: done
+EX-06-57 ok   note: done
+EX-06-48 ok   T: done
+EX-06-48 ok   next: "2027-03-19"
+EX-06-25 ok   with both steps: refused, "Attach the certificate that the plan asks for.
+MJ-000351 is not finished yet."
+EX-06-25 ok   as before: ["in_progress",{"next":"2027-02-16","last":null},null]
+EX-06-27b ok   finish: done
+EX-06-27b ok   repairs: 0
+EX-06-27 ok   finish: done
+EX-06-27 ok   one repair: [["open","priya",true,"priya"]]
+EX-06-27 ok   its steps: [["B","chain worn",null]]
+EX-06-38 ok   brought back: done
+EX-06-38 ok   taken and brought back, maintenance_job: [[3,1],[1,0]]
+EX-06-38 ok   taken and brought back, equipment: [[3,1],[1,0]]
+EX-06-38 ok   on hand: [8,1]
+EX-06-38 ok   ledger: [-3,-1,1]
+EX-06-59 ok   finish: done
+NEW-L ok   Yearly inspection, next: "2026-03-31"
+EX-06-25 ok   certificate: done
+EX-06-57 ok   finish: done
+EX-06-59 ok   reopen: done
+EX-06-25 ok   for T+1: refused, "The date 2027-02-18 is later than today, 2027-02-17."
+EX-06-25 ok   as before: ["in_progress",{"next":"2027-02-16","last":null},null]
+EX-06-57 ok   reopen: done
+EX-06-38 ok   Marcus is told: 1
+EX-06-57 ok   finish again: done
+EX-06-57 ok   repairs in all: 1
+EX-06-25 ok   for T: done
+EX-06-25 ok   next: "2027-05-18"
+EX-06-59 ok   finish again: done
+EX-06-59 ok   steps of the repairs: [["B: chain worn"],["C: horn silent"]]
+--- the check of 2027-02-17 01:15 UTC: success, 10019.000000000000000000000000000000 ms
+EX-06-13 ok   jobs: ["2026-01-13"]
+EX-06-03 ok   second due: "2026-04-15"
+NEW-C ok   job 2: ["2027-01-21","2027-02-17"]
+EX-06-30 ok   later job: "2027-02-07"
+EX-06-47 ok   job: [2,"2027-04-18","2027-04-18"]
+EX-06-11 ok   overdue: [false,true]
+EX-06-11 ok   priya is told: 1
+EX-06-11   "Lift: MJ-000290 is overdue"
+EX-06-11 ok   priya is told of the other: 0
+NEW-K ok   overdue: {"priya":1,"dana":1}
+EX-06-11 ok   dana is told: 1
+EX-06-11   "Lift: MJ-000290 is overdue"
+EX-06-11 ok   dana is told of the other: 0
+NEW-K ok   without a person: {"dana":1}
+NEW-K ok   of Dana herself: {"dana":1}
+EX-06-12 ok   second plan, every 3 months: done
+EX-06-12 ok   second plan, its job: ["2026-06-01","2026-07-01"]
+EX-06-30 ok   reopen: refused, "MJ-000344 cannot be reopened, because its plan has a later job: MJ-000379, due on 2027-02-07."
+EX-06-30 ok   names its day: true
+EX-06-31 ok   T−41: refused, "MJ-000367 cannot be done on 2027-01-07, because the job of its plan before it, MJ-000336, was done on 2027-01-08."
+EX-06-03 ok   finish 08-01: done
+EX-06-03 ok   next: "2026-10-15"
+EX-06-03 ok   jobs: ["2026-01-15","2026-04-15"]
+NEW-A ok   next: "2026-07-06"
+EX-06-13 ok   finish T: done
+EX-06-13 ok   next: "2027-03-19"
+NEW-C ok   cancel: done
+NEW-C ok   2: {"next":"2027-03-09","last":"2027-01-01"}
+EX-06-51 ok   cancel the second: done
+EX-06-51 ok   next: "2027-03-19"
+EX-06-47 ok   cancel: done
+EX-06-47 ok   next: "2027-07-17"
+EX-06-51 ok   reopen the first: refused, "MJ-000314 cannot be reopened, because its plan has a later job: MJ-000368, due on 2027-02-07."
+EX-06-31 ok   T−35: done
+EX-06-31 ok   next: "2027-02-12"
+NEW-C ok   job 3: "2027-03-09"
+EX-06-51 ok   reopen the second: done
+EX-06-51 ok   open, next: ["open","2027-02-07"]
+NEW-D ok   reopen: done
+NEW-D ok   next: ["2027-01-04","2027-01-22","2027-01-29","2027-01-11"]
+NEW-D ok   last done, due: ["2026-12-21","2027-01-04"]
+NEW-C ok   T−1: refused, "MJ-000381 cannot be done on 2027-02-16, because the job of its plan before it, MJ-000362, was cancelled on 2027-02-17."
+NEW-C ok   3: {"next":"2027-03-09","last":"2027-01-01"}
+NEW-D ok   T−59: refused, "MJ-000372 cannot be done on 2026-12-20, because the job of its plan before it, MJ-000338, was done on 2026-12-21."
+NEW-C ok   cancel: done
+NEW-C ok   4: {"next":"2027-03-09","last":"2027-01-01"}
+EX-06-51 ok   inactive: done
+NEW-C ok   reopen 2: refused, "MJ-000362 cannot be reopened, because its plan has a later job: MJ-000381, due on 2027-03-09."
+NEW-D ok   T−30: done
+NEW-D ok   after: {"next":"2027-02-08","last":"2027-01-18"}
+EX-06-51 ok   reopen: refused, "MJ-000368 cannot be reopened, because Lift (LIFT-4JUQE) is inactive. Make it active first."
+NEW-C ok   reopen 3: done
+NEW-C ok   finish T: done
+NEW-C ok   5: {"next":"2027-03-09","last":"2027-02-17"}
+--- the check of 2027-02-17 02:15 UTC: success, 5204.000000000000000000000000000000 ms
+NEW-K ok   not overdue: false
+NEW-D ok   job 3: ["2027-02-08",true]
+EX-06-09 ok   after three checks: [["2027-02-07","2027-02-17"]]
+EX-06-06 ok   next: ["2025-02-28","2026-02-28","2027-02-28"]
+EX-06-06 the plan is dmMrZkibd-5ERYSh and goes on on 2027-02-28
+EX-06-09 ok   finish T: done
+EX-06-05 ok   fixed dates: ["2026-02-28","2026-03-31","2026-04-30"]
+EX-06-05 ok   when done: ["2026-02-28","2026-03-28","2026-04-28"]
+--- the check of 2027-02-17 03:15 UTC: success, 2931.000000000000000000000000000000 ms
+EX-06-09 ok   next: "2027-02-18"
+EX-06-09 ok   jobs: 1
+NEW-K ok   overdue again: {"priya":2,"dana":2}
+NEW-L ok   Test the brakes, next: "2026-01-31"
+NEW-K ok   Priya repairs her own: {"dana":1}
+--- the check of 2027-02-17 04:15 UTC: success, 2088.000000000000000000000000000000 ms
+--- the check of 2027-02-17 05:15 UTC: success, 1686.000000000000000000000000000000 ms
+NEW-L ok   Grease the lift, next: "2026-02-28"
+--- the check of 2027-02-17 06:15 UTC: success, 1647.000000000000000000000000000000 ms
+--- the check of 2027-02-17 07:15 UTC: success, 957.000000000000000000000000000000 ms
+NEW-L ok   Clean the filters, next: "2026-01-19"
+NEW-L ok   Grease the lift: ["2025-01-20","2025-03-23","2025-05-31","2025-07-31","2025-10-04","2025-12-01"]
+NEW-L ok   Clean the filters: ["2025-01-06","2025-02-17","2025-03-31","2025-05-12","2025-08-04","2025-09-15","2025-10-27","2025-12-08"]
+NEW-L ok   Test the brakes: ["2025-01-31","2025-04-30","2025-07-31","2025-10-31"]
+NEW-L ok   Yearly inspection: ["2025-03-31"]
+NEW-L ok   jobs in 2025: 19
+total {"good":384,"bad":0}
+EX-06-06 the check of 2027-02-28 made MJ-001670 due on 2027-02-28 open
+done | next due on 2028-02-29 ok | last done on 2027-02-28
+EX-06-06 the check of 2027-02-28 made MJ-001664 due on 2027-02-28 open
+done | next due on 2028-02-29 ok | last done on 2027-02-28

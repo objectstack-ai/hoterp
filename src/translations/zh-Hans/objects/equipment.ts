@@ -83,4 +83,5 @@ export const erp_equipment: ObjectTranslationData = {
   },
   _views: { default: { label: '启用的设备' }, standing_still: { label: '停机中' }, all: { label: '全部设备' } },
   _sections: { machine: { label: '设备' }, meter: { label: '表计' }, origin: { label: '来源' } },
+  _relatedLists: { erp_stock_movement: { label: '领用和退回的备件' } },
 };

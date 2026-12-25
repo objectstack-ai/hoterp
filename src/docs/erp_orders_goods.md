@@ -22,7 +22,7 @@ open **Deliveries** or **Purchase Receipts** and press **New**, on a phone the r
 1. Choose the **Customer** or **Supplier** and the **Warehouse**. The date is today unless you enter an earlier day.
 2. Press **Add line** and choose the **Order Line**. The item comes from there. Lines of several orders can go on one document, as long as they are
    orders of the same customer or supplier.
-3. Enter the **Quantity**. The **Unit** is the item's base unit unless you write another one of its units. It need not be the unit of the order.
+3. Enter the **Quantity**. The **Unit** is the item's base unit unless you choose another one of its units. It need not be the unit of the order.
 4. Press **Create**.
 
 - **Address.** A delivery takes the address of the order on its first line. You can change it while the delivery is a draft.

@@ -19,7 +19,7 @@ export const erp_maintenance_job: ObjectTranslationData = {
     plan_job_number: { label: '计划内序号' },
     reported_by: { label: '报障人' },
     reported_at: { label: '报障时间' },
-    found_by: { label: '发现问题的工单', relatedListTitle: '由此产生的维修' },
+    found_by: { label: '发现问题的工单' },
     due_on: { label: '到期日', help: '过了这一天工单即为逾期。工作改到其他日期时，到期日不变。' },
     due_run: { label: '到期运行量', help: '设备的累计运行量超过它时，工单即为逾期。' },
     ...meterThen,
@@ -126,4 +126,5 @@ export const erp_maintenance_job: ObjectTranslationData = {
     calendar: { label: '日历' },
   },
   _sections: { job: { label: '工单' }, steps: { label: '步骤' }, parts: { label: '备件' }, work: { label: '完成情况' }, origin: { label: '来源' } },
+  _relatedLists: { erp_stock_movement: { label: '领用和退回的备件' }, erp_equipment_standstill: { label: '停机记录' }, erp_maintenance_job: { label: '由此产生的维修' } },
 };

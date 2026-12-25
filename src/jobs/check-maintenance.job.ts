@@ -11,8 +11,8 @@ const SOMEBODY_WAS_FASTER = ['PLAN_HAS_JOB', 'PLAN_NOT_DUE', 'PLAN_INACTIVE', 'M
  * The maintenance check: rules 159, 160 and 171. First it makes the jobs of the plans that are due, then it writes what is overdue, both ways, and at last the hours of
  * what still stands still. ⛔ Keep that order: a job that is made late is overdue at once. `tellOverdue` and `hoursSoFar` stand in braces of their own.
  *
- * It only inserts a job, each by itself, and the hooks of a new job do the rest and decide whether there is one, because this body has no transaction
- * (objectstack-ai/objectstack#44521). So several servers may check at the same time. Each goes through the due plans in an order of its own, so that they do not all
+ * It only inserts a job, each by itself, and the hooks of a new job do the rest and decide whether there is one, in one transaction with it. So several servers may
+ * check at the same time. Each goes through the due plans in an order of its own, so that they do not all
  * wait for the same machine, and leaves out a plan that has got its job meanwhile.
  *
  * A plan whose job cannot be made does not keep the others from theirs: it is in the log, and the run has failed in the end. Whatever is not made after eight of
@@ -28,7 +28,7 @@ export const CheckMaintenance = defineJob({
     language: 'js',
     source: `${DAYS}${DUE}
       const begun = Date.now();
-      const today = (await dayWhereTheCompanyIs())(begun);
+      const today = dayOf(begun);
       const Jobs = ctx.api.object('erp_maintenance_job');
       const unfinished = { $in: ['open', 'in_progress'] };
       const inPages = async (object, where, fields, each) => {

@@ -8,11 +8,7 @@ import { STEPS_OF_JOB } from '../maintenance/steps.js';
 import { DAYS } from '../posting/days.js';
 import { refusals } from '../posting/refusals.js';
 
-/**
- * Everything that is missing is named at once. A field that the dialog leaves out stays as it is on the job.
- *
- * The day of a report is told by the time zone in Company Settings, and `today` by the platform's (src/posting/days.ts). So today is never too early for a report.
- */
+/** Everything that is missing is named at once. A field that the dialog leaves out stays as it is on the job. */
 const FINISH = `
 pressedBy('erp_work_on_maintenance');
 const title = await ctx.text('title', holes('job', 'machine'));
@@ -31,7 +27,7 @@ return ctx.api.transaction(async () => {
   if (last && done_on < other_date)
     throw { code: 'DONE_TOO_EARLY', ...(last.done_on ? {} : { reason: 'cancelled' }), params: { job: job_number, date: done_on, other: last.job_number, other_date } };
   // A repair that another job found was not reported by anybody (rule 165).
-  const reportedOn = job.reported_at && !job.found_by && done_on < today ? (await dayWhereTheCompanyIs())(job.reported_at) : done_on;
+  const reportedOn = job.reported_at && !job.found_by ? dayOf(job.reported_at) : done_on;
   if (done_on < reportedOn) throw { code: 'DONE_TOO_EARLY', reason: 'reported', params: { job: job_number, date: done_on, other_date: reportedOn } };
 
   const steps = await stepsOf(job.id);

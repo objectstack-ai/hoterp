@@ -8,8 +8,10 @@
  * writes come out of whole hundred-thousandths and cannot have one, and the difference on a count is rounded to them.
  */
 export const QUANTITY = { type: 'number', precision: 15, max: 9_999_999_999.99999 } as const;
+/** Prices and unit costs, for the same reason: on the paper of a customer, 100 is not 100.00000. */
+export const PRICE = { ...QUANTITY, min: 0 } as const;
 
-/** The validation of a quantity that a person enters. `subject` begins the message. */
+/** The validation of a quantity or a price that a person enters. `subject` begins the message. */
 export const atMostFiveDecimals = (field: string, subject: string) => ({
   name: `erp_${field}_decimals`,
   type: 'script' as const,

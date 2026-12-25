@@ -1,8 +1,7 @@
 /**
- * What people write for a unit in a spreadsheet, and the code HotERP keeps. A unit field takes the code only, and the import says no reason
- * when it refuses a name (objectstack-ai/objectstack#44369), so the names are translated here. The codes themselves need no entry.
- *
- * PLATFORM-CANDIDATE: names of units in an import are asked of the platform in objectstack-ai/objectstack#44370. This file goes with it.
+ * What people write for a unit in a spreadsheet, and the code HotERP keeps. The import itself reads one name and one symbol of a unit, such
+ * as "piece" and "kg", and of somebody who may not see the units of the organization the code alone. These are the plurals, the short forms and the
+ * other spellings too. The codes themselves need no entry.
  */
 const NAMES: Record<string, string[]> = {
   H87: ['piece', 'pieces', 'pc', 'pcs', 'pc.', 'pcs.', 'each', 'ea', 'unit', 'units'],
@@ -49,6 +48,3 @@ export const UNIT_CODES: Record<string, string> = Object.fromEntries(
     [code.toLowerCase(), ...names].flatMap((name) => [name, capitalized(name), name.toLowerCase(), name.toUpperCase()].map((spelling) => [spelling, code])),
   ),
 );
-
-/** The code of each name and code in small letters, for a body that looks up what a person typed. */
-export const UNIT_WORDS: Record<string, string> = Object.fromEntries(Object.entries(UNIT_CODES).filter(([word]) => word === word.toLowerCase()));
