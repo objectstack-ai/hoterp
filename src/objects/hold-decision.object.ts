@@ -38,7 +38,7 @@ export const HoldDecision = ObjectSchema.create({
     },
     quantity: { ...goodsQuantity('Quantity'), required: true, readonly: undefined },
     unit: { type: 'text', label: 'Unit', required: true, hidden: true },
-    note: { type: 'textarea', label: 'Note', maxLength: 5000 },
+    note: { type: 'textarea', label: 'Note', maxLength: 2000 },
     decided_by: { type: 'user', label: 'Decided By', reference: 'sys_user', required: true },
     // What it made: a posted issue, a return or an issue of materials, or the inspection. The document is an object and a record, as in the ledger.
     document_object: { type: 'text', label: 'Document Object', hidden: true, maxLength: 100 },

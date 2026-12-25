@@ -6,6 +6,8 @@ import { MOVING } from '../posting/moving.js';
 import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
 import { refusals, type RefusalCode } from '../posting/refusals.js';
 import { REQUESTED_OF_CLOSED } from '../posting/requests.js';
+import { HELD_LINES } from '../quality/held.js';
+import { QUALITY_LOCKS } from '../quality/locks.js';
 
 /**
  * What a receipt and a delivery differ in, for the bodies of Post and Reverse. The two orders behind them have the same fields, and so have the
@@ -187,12 +189,12 @@ const read = async (hold) => {
     return { line_number: line.line_number, order_line, order: orders.get(order_line[DOC.order_field]), item, ...change };
   }), warehouse);
   const rows = goods.map(({ line, item, base_quantity }) => ({
-    item: line.item, warehouse, batch: line.batch, quantity: comesIn ? base_quantity : -base_quantity, unit: item.base_unit, date, reason,
+    item: line.item, warehouse, batch: line.batch, quantity: comesIn ? base_quantity : -base_quantity, held: line.hold ? -base_quantity : 0, unit: item.base_unit, date, reason,
     source: { object: DOC.object, record: id, line: line.id, line_number: line.line_number, document_number: document[DOC.number] },
   }));
-  // For the lines of sales orders that purchase order lines name. A line of a sales order names none.
-  const forOrders = goods.map(({ line, batch, base_quantity }) => ({ order_line: named.get(line.order_line), batch, quantity: whole(base_quantity) }));
-  return { date, today, warehouse, checked, orders, named, moved, rows, forOrders, locks: comesIn ? locksOf(forOrders, warehouse) : [] };
+  // For the lines of sales orders that purchase order lines name. A line of a sales order names none. What is held is not reserved, so nothing of it is given back (rule 214).
+  const forOrders = goods.filter(({ line }) => !line.hold).map(({ line, batch, base_quantity }) => ({ order_line: named.get(line.order_line), batch, quantity: whole(base_quantity) }));
+  return { document, date, today, warehouse, checked, orders, named, moved, rows, forOrders, locks: comesIn ? locksOf(forOrders, warehouse) : [] };
 };
 
 // Goods that come in may need a balance row, and what goes out of a batch the lock row of its item. A document that is refused gets none, or its item
@@ -208,16 +210,20 @@ return ctx.api.transaction(async () => {
     const document = await Document.findOne({ where: { id } });
     throw document ? { code: 'ALREADY_POSTED', params: { document: document[DOC.number] } } : { code: 'DOCUMENT_NOT_FOUND' };
   }
-  const { date, today, warehouse, checked, orders, named, moved, rows, forOrders, locks } = await read(true);
+  const { document, date, today, warehouse, checked, orders, named, moved, rows, forOrders, locks } = await read(true);
 ${kind === 'receipt' ? `  // Only a return is posted on a closed order.
   const requested = await requestedOfClosed(named, orders);
 ` : ''}  const sales = await takeNamed(named, true);
-  // Rule 45 for goods that come in, and rule 42 for those that go back to a supplier: these give back what they held, as far as it is needed.
+${kind === 'receipt' ? `  const taken = await takeHeldLines(checked, { stays: isReturn, warehouse });
+` : ''}  // Rule 45 for goods that come in, and rule 42 for those that go back to a supplier: these give back what they held, as far as it is needed.
   const bought = boughtFor(forOrders, sales.lines, warehouse, today);
   const given = isReturn ? toRelease(bought) : [];
   const overtaken = await postRows({ today, date, rows, locks, releases: [...releasesOf(moved), ...given], check: async () => {
     await writeOrderLines(OrderLine, moved);${kind === 'receipt' ? `
-    await writeRequested(requested);` : ''}
+    await writeRequested(requested);
+    await decideLines(taken, {
+      decision: 'return_to_supplier', decided_on: date, note: document.note, document_object: DOC.object, document_record: id, document_number: document[DOC.number],
+    });` : ''}
     await writeReservations(isReturn ? afterRelease(bought, given) : toReserve(bought, sales.orders));
   }, atPosting: (posted_at) => Document.update({ id, posted_at }) });
   await writeProgress(DOC.order, orders.values());
@@ -229,7 +235,7 @@ ${kind === 'receipt' ? `  // Only a return is posted on a closed order.
 }, { require: true });
 `;
 
-const POST_REFUSALS = refusals(
+const POST_REFUSALS = [
   ...GOODS_REFUSALS,
   'ALREADY_POSTED',
   'WAREHOUSE_MISSING',
@@ -245,8 +251,8 @@ const POST_REFUSALS = refusals(
   'SERVICE_NOT_RETURNED',
   'NO_REPLACEMENT',
   ...LINE_REFUSALS,
-);
-const bodyOf = (kind: GoodsKind) => postingBody(LINE_CHECKS + MOVING + (kind === 'receipt' ? REQUESTED_OF_CLOSED : '') + post(kind));
+] satisfies RefusalCode[];
+const bodyOf = (kind: GoodsKind) => postingBody(LINE_CHECKS + MOVING + (kind === 'receipt' ? REQUESTED_OF_CLOSED + QUALITY_LOCKS + HELD_LINES : '') + post(kind));
 
 /** Sales posts a delivery that has only services. */
 export const PostDelivery = defineAction({
@@ -273,7 +279,7 @@ export const PostDelivery = defineAction({
     description:
       'Posts a draft delivery or a return: changes what is on hand, writes the stock ledger, and changes what is open on the order. It cannot be edited afterwards, only reversed. When it answers `count_again`, the goods it names have to be counted again.',
   },
-  refusals: POST_REFUSALS,
+  refusals: refusals(...POST_REFUSALS),
   body: bodyOf('delivery'),
 });
 
@@ -301,6 +307,6 @@ export const PostReceipt = defineAction({
     description:
       'Posts a draft receipt or a return: changes what is on hand, writes the stock ledger, and changes what is open on the order. It cannot be edited afterwards, only reversed. When it answers `count_again`, the goods it names have to be counted again.',
   },
-  refusals: POST_REFUSALS,
+  refusals: refusals(...POST_REFUSALS, 'HELD_LINE_STAYS', 'HELD_GOODS_GONE'),
   body: bodyOf('receipt'),
 });

@@ -122,7 +122,6 @@ export const QUALITY_REFUSALS = {
     params: ['hold', 'left', 'item', 'drafted', 'drafts'],
     reasons: { drafts: { message: '{{left}} {{item}} are left on {{hold}}, and {{drafted}} of them are on these drafts already: {{drafts}}.' } },
   },
-  DECISION_WITHOUT_NOTE: { message: 'Write why the goods on {{hold}} are used as they are.', status: 400, params: ['hold'] },
   INSPECTION_PLAN_MISSING: { message: '{{hold}} was made by hand. Choose the plan its goods are inspected by.', status: 400, params: ['hold'] },
   SUPPLIER_MISSING: { message: 'Choose the supplier who gets the goods back, because {{hold}} names none.', status: 400, params: ['hold'] },
   REPLACEMENT_NOT_POSSIBLE: {
@@ -137,8 +136,9 @@ export const QUALITY_REFUSALS = {
     status: 409,
     params: ['line', 'hold', 'quantity', 'item'],
     reasons: {
-      raised: { message: 'Line {{line}} was made for {{quantity}} {{item}} from {{hold}}, so it can only be less. Decide about more of them on {{hold}}.' },
+      raised: { message: 'Line {{line}} takes {{quantity}} {{item}} from {{hold}}, so it can only be less. Decide about more of them on {{hold}}.' },
       document: { message: 'Line {{line}} takes its goods from {{hold}}, so the type, the reason and the warehouse of the document stay.' },
+      supplier: { message: 'Line {{line}} returns goods from {{hold}} to a supplier. Choose another one, but not none.' },
     },
   },
   HELD_GOODS_GONE: {

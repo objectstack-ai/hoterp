@@ -105,8 +105,7 @@ const DECIDE_REFUSALS = ['DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', '
 
 /** The two that make the goods usable: rule 207 reserves them for the order they were bought for. */
 const usableAgain = (decision: 'good_after_all' | 'use_as_is') => postingBody(`${MOVING}${QUALITY_LOCKS}${ASKED}${HELD}${USABLE_AGAIN}${DECIDE}
-${decision === 'use_as_is' ? `if (!note) throw { code: 'DECISION_WITHOUT_NOTE', params: { hold: seen.hold_number } };
-` : ''}const promised = await promisedTo(seen);
+const promised = await promisedTo(seen);
 await createMissingBalances([], promised.locks);
 return ctx.api.transaction(async () => {
 ${decision === 'good_after_all' ? `  let inspection;
@@ -150,7 +149,6 @@ const SCRAP = `${DECIDE}
 if (seen.batch) await createMissingBalances([rowOf(seen, { quantity: -1 })]);
 return ctx.api.transaction(async () => {
   const { hold, quantity } = await takeGoods();
-  refuseInactive(await byId('erp_warehouse', [hold.warehouse]));
   await takeOff(hold, quantity);
   const some = fromWhole(quantity);
   const row = rowOf(hold, { quantity: -some, held: -some, reason: 'scrap' });
@@ -232,7 +230,7 @@ return ctx.api.transaction(async () => {
 `;
 
 const quantity = { name: 'quantity', label: 'Quantity', type: 'number' as const, helpText: 'In the base unit. Leave empty for all that is left.' };
-const note = { name: 'note', label: 'Note', type: 'textarea' as const };
+const note = { field: 'note', objectOverride: 'erp_hold_decision', label: 'Note' };
 
 /** Rule 213: what all decisions have in common. ⛔ None is for an AI agent. */
 const decision = {
@@ -266,7 +264,7 @@ export const HeldGoodsUseAsIs = defineAction({
   description: 'The goods are not right, and are accepted all the same. They can be used from now on.',
   params: [quantity, { ...note, label: 'Why', required: true }],
   successMessage: 'The decision is on {{ record.hold_number }}.',
-  refusals: refusals(...DECIDE_REFUSALS, 'DECISION_WITHOUT_NOTE'),
+  refusals: refusals(...DECIDE_REFUSALS),
   body: usableAgain('use_as_is'),
   ...decision,
 });
