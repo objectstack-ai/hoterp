@@ -1,3 +1,4 @@
+import { COMES_AS_PIECES } from '../outside/receiving.js';
 import type { RefusalCode } from './refusals.js';
 
 /**
@@ -87,7 +88,7 @@ export const LEFT_OUT = {
   },
 };
 
-export const proposing = (side: keyof typeof SIDES) => `
+export const proposing = (side: keyof typeof SIDES) => `${side === 'receive' ? COMES_AS_PIECES : ''}
 const SIDE = ${JSON.stringify(SIDES[side])};
 const MOST_LINES = 500; // of one document: rules 10 and 33
 /** By UTF-16 code unit, never by the collation of the database. */
@@ -110,7 +111,7 @@ const proposeDrafts = async (ids) => {
   const orders = await byId(SIDE.order, picked.map((line) => line[SIDE.of]));
   picked.sort((a, b) => compare(orderOf(a).order_number, orderOf(b).order_number) || a.line_number - b.line_number);
   const items = await byId('erp_item', picked.map((line) => line.item), ['code', 'kind', 'base_unit', 'decimals']);
-  const isService = (line) => items.get(line.item).kind === 'service';
+  const isService = (line) => items.get(line.item).kind === 'service'${side === 'receive' ? ' && !comesAsPieces(line)' : ''};
   const units = new Map();
   for (const some of inChunks([...items.keys()], 100))
     for (const unit of await ctx.api.object('erp_item_unit').find({ where: { item: { $in: some } }, limit: 5000 })) units.set(unit.item + '|' + unit.unit, unit);

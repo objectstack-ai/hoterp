@@ -1,3 +1,6 @@
+import { outsideOnOrder, SUPPLIERS_NOW } from '../outside/operations.js';
+import { NAMED_OPERATIONS } from '../outside/ordering.js';
+import { TAKEN_BY_HAND } from '../outside/sending.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import { ORDER_NUMBERS } from './order-numbers.js';
 
@@ -31,9 +34,10 @@ const deleteLines = async (work_order) => {
  * What the lines keep of the order follows here: *planned* and the planned minutes when the quantity changes (105), and the due date by which *To Do* sorts the
  * operations. ⛔ Not after the save: there the order as it was is `ctx.previous`, read before the wait for somebody else who saved the same order.
  */
-export const orderAsSaved = `${QUANTITIES}${ORDER_NUMBERS}${DELETE_LINES}
+export const orderAsSaved = `${QUANTITIES}${ORDER_NUMBERS}${DELETE_LINES}${NAMED_OPERATIONS}
       if (ctx.event === 'beforeDelete') {
         if (ctx.user && !ctx.session?.isSystem && before.first_released_at) throw { code: 'WORK_ORDER_WAS_RELEASED', params: { document: before.order_number } };
+        await refuseNamedOperations(before);
         await passLines(before.id);
         return;
       }
@@ -99,7 +103,7 @@ export const orderAsSaved = `${QUANTITIES}${ORDER_NUMBERS}${DELETE_LINES}
  * - `linesOfBill(bill)`: the operations and lines of a bill, as `fillOrder` takes them.
  * - `fillOrder(order, { operations, materials })`: writes them to an order that has none, and gives the materials the numbers from 1 on.
  */
-export const FILL_ORDER = `
+export const FILL_ORDER = `${SUPPLIERS_NOW}
 const linesOfBill = async (bill) => {
   const operations = await ctx.api.object('erp_bill_of_materials_operation').find({ where: { bill }, orderBy: [{ field: 'operation_number', order: 'asc' }], limit: 500 });
   const lines = await ctx.api.object('erp_bill_of_materials_line').find({ where: { bill }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 500 });
@@ -108,8 +112,10 @@ const linesOfBill = async (bill) => {
 };
 const fillOrder = async (order, { operations, materials }) => {
   const copies = new Map();
-  for (const { id, operation_number, name, work_center, setup_minutes, minutes, reported, instructions, bill_operation } of operations) {
-    const operation = { operation_number, name, work_center, setup_minutes, minutes, reported, instructions, bill_operation };
+  const suppliers = await suppliersNow(operations);
+  for (const { id, operation_number, name, work_center, setup_minutes, minutes, reported, instructions, bill_operation, service } of operations) {
+    const supplier = (service && suppliers.get(work_center)) || null;
+    const operation = { operation_number, name, work_center, setup_minutes, minutes, reported, instructions, bill_operation, service, supplier };
     const copy = await ctx.api.object('erp_work_order_operation').insert({
       ...operation, work_order: order.id, product: order.product, base_unit: order.base_unit, due_on: order.due_on ?? null, planned_minutes: plannedMinutesOf(operation, order),
     });
@@ -144,7 +150,7 @@ export const afterOrderSaved = `${QUANTITIES}${ORDER_NUMBERS}${FILL_ORDER}
  *
  * What a reopened order still needs and owes follows the operation of the material and how it is taken, so a change of those is worked out at once.
  */
-export const materialAsSaved = `${QUANTITIES}${ORDER_NUMBERS}
+export const materialAsSaved = `${QUANTITIES}${ORDER_NUMBERS}${TAKEN_BY_HAND}
       const order = id && (await ctx.api.object('erp_work_order').findOne({ where: { id } }));
       const item = line.item && (await ctx.api.object('erp_item').findOne({ where: { id: line.item } }));
       if (ctx.event !== 'beforeDelete') {
@@ -178,7 +184,8 @@ export const materialAsSaved = `${QUANTITIES}${ORDER_NUMBERS}
       const quantity = whole(line.base_quantity);
       if (quantity % 10 ** (5 - decimals) !== 0)
         throw { code: 'TOO_MANY_DECIMALS', ...(decimals === 0 ? { reason: 'whole' } : {}), params: { ...params, quantity: String(fromWhole(quantity)), decimals: String(decimals) } };
-      if (!line.how_taken) ctx.input.how_taken = line.how_taken = item.batch_tracked ? 'by_hand' : 'when_reported';
+      if (!line.how_taken)
+        ctx.input.how_taken = line.how_taken = item.batch_tracked || (await takenByHand('erp_work_order_operation', line.operation)) ? 'by_hand' : 'when_reported';
       if (released && before) {
         if (before.released && (line.item !== before.item || line.warehouse !== before.warehouse)) await refuse('MATERIAL_STAYS');
         if (line.how_taken !== before.how_taken && (await named())) await refuse('MATERIAL_STAYS', 'how_taken');
@@ -196,19 +203,21 @@ export const materialAsSaved = `${QUANTITIES}${ORDER_NUMBERS}
 `;
 
 /**
- * Behind `lineOfDraft(WORK_ORDER_OPERATIONS)`: what a list of operations shows of the order, its planned minutes (105), and what stays on an order that was
+ * Behind `lineOfDraft(WORK_ORDER_OPERATIONS)`: what a list of operations shows of the order, what makes one an outside operation (271), its planned minutes (105), and what stays on an order that was
  * released: an operation that has reports, and the last one while pieces are reported (107).
  *
  * On such an order an operation that is added, deleted, or given another number or mark is kept in mind for Release (115), and what the materials still need and
  * owe is worked out again: one without an operation belongs to the first that is reported.
  */
-export const operationAsSaved = `${QUANTITIES}${ORDER_NUMBERS}
+export const operationAsSaved = `${QUANTITIES}${ORDER_NUMBERS}${NAMED_OPERATIONS}
       const order = id && (await ctx.api.object('erp_work_order').findOne({ where: { id } }));
       if (!order) return;
       const deleted = ctx.event === 'beforeDelete';
       // The hook of the order writes the new due date before the order has it.
       if (!deleted && (byPerson || !ctx.previous)) Object.assign(ctx.input, { product: order.product, base_unit: order.base_unit, due_on: order.due_on ?? null });
       if (!byPerson) return;
+      if (deleted) await refuseNamedOperations(order, before);
+${outsideOnOrder}
       if (!deleted && Number(line.setup_minutes || 0) >= 0 && Number(line.minutes || 0) >= 0) ctx.input.planned_minutes = plannedMinutesOf(line, order);
       if (!order.first_released_at) return;
 

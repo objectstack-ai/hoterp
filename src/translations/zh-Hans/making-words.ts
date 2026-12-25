@@ -27,6 +27,7 @@ export const operationFields = {
   reported: { label: '报工', help: '这道工序要报工。最后一道工序总是要报工。' },
   instructions: { label: '作业说明' },
   work_center: { label: '工作中心' },
+  service: { label: '服务', help: '只在由供应商完成时填写：每件产品采购一个的服务。这样的工序总是要报工，也没有分钟数。' },
 } satisfies Fields;
 export const operationValidations = {
   erp_setup_minutes_decimals: atMostFiveDecimals('{{ record.name }} 的准备分钟数'),
@@ -34,6 +35,8 @@ export const operationValidations = {
 };
 export const lineValidation = atMostFiveDecimals('第 {{ record.line_number }} 行：数量');
 
+/** Why pieces were lost, on a report and on a receipt line. */
+export const SCRAP_REASONS = { material: '用料', machine: '机器', work: '操作', other: '其他' };
 /** The states of an issue, a return and a report. */
 export const POSTED_STATUS = { label: '状态', options: { draft: '草稿', posted: '已过账', reversed: '已冲销', reversal: '冲销单' } };
 export const REVERSES = { label: '冲销的单据' };

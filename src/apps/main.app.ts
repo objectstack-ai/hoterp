@@ -68,6 +68,8 @@ const mainApp: UI.App = {
         },
         { id: 'nav_purchase_orders', type: 'object', objectName: 'erp_purchase_order', label: 'Purchase Orders', icon: 'clipboard-list' },
         { id: 'nav_to_receive', type: 'object', objectName: 'erp_purchase_order_line', viewName: 'to_receive', label: 'To Receive', icon: 'list-checks' },
+        // Stage 5B. The same under Production.
+        { id: 'nav_outside_work_purchasing', type: 'object', objectName: 'erp_work_order_operation', viewName: 'outside_to_order', label: 'Outside Work', icon: 'send' },
         { id: 'nav_receipts', type: 'object', objectName: 'erp_purchase_receipt', label: 'Receipts', icon: 'package-check' },
         { id: 'nav_supplier_items', type: 'object', objectName: 'erp_supplier_item', label: 'Supplier Items', icon: 'package-search' },
       ],
@@ -119,6 +121,8 @@ const mainApp: UI.App = {
           requiredPermissions: ['erp_see_short_materials'],
         },
         { id: 'nav_to_do', type: 'object', objectName: 'erp_work_order_operation', viewName: 'to_do', label: 'To Do', icon: 'list-checks' },
+        // Stage 5B. The same under Purchasing.
+        { id: 'nav_outside_work_production', type: 'object', objectName: 'erp_work_order_operation', viewName: 'outside_to_send', label: 'Outside Work', icon: 'send' },
         { id: 'nav_being_worked_on', type: 'object', objectName: 'erp_production_report', viewName: 'being_worked_on', label: 'Being Worked On', icon: 'timer' },
         { id: 'nav_work_orders', type: 'object', objectName: 'erp_work_order', label: 'Work Orders', icon: 'factory' },
         {

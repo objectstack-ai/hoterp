@@ -1,6 +1,8 @@
 import { P, cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { madeQuantity, storedBaseUnit } from './making.js';
 import { POSTED_CLOSED_STATES, forBodies, postedAt, postedStatus } from './order-lines.js';
+import { atMostFiveDecimals } from './quantity.js';
 
 /** Materials handed out for a work order, or brought back from it. Closed as a stock movement is. */
 export const MaterialIssue = ObjectSchema.create({
@@ -25,7 +27,7 @@ export const MaterialIssue = ObjectSchema.create({
     '*',
   ],
   fieldGroups: [
-    { key: 'issue', label: 'Issue or Return', fields: ['issue_number', 'status', 'kind', 'work_order', 'issue_date', 'warehouse', 'reverses', 'posted_at', 'note'] },
+    { key: 'issue', label: 'Issue or Return', fields: ['issue_number', 'status', 'kind', 'work_order', 'issue_date', 'warehouse', 'work_order_operation', 'pieces_quantity', 'reverses', 'posted_at', 'note'] },
     {
       key: 'lines',
       label: 'Lines',
@@ -75,6 +77,22 @@ export const MaterialIssue = ObjectSchema.create({
       lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
       relatedList: false,
     },
+    // Stage 5B, rule 274 of docs/stages/05/design.md: what goes to the supplier of an outside operation, or comes back from there as it was.
+    work_order_operation: {
+      type: 'lookup',
+      label: 'For Operation',
+      reference: 'erp_work_order_operation',
+      deleteBehavior: 'restrict', // rule 279
+      dependsOn: ['work_order'],
+      lookupFilters: [{ field: 'service', operator: 'ne', value: null }],
+      inlineHelpText: 'Only for outside work: the operation that the supplier does.',
+    },
+    pieces_quantity: {
+      ...madeQuantity('Pieces', 'Pieces of the work order that go to the supplier with this issue, or come back with this return.'),
+      min: 0,
+      visibleWhen: P`has(record.work_order_operation) && record.work_order_operation != null`,
+    },
+    base_unit: storedBaseUnit,
     note: { type: 'textarea', label: 'Note', maxLength: 2000 },
     reverses: {
       type: 'lookup',
@@ -86,5 +104,6 @@ export const MaterialIssue = ObjectSchema.create({
     },
     ...forBodies,
   },
-  indexes: [{ fields: ['status', 'issue_date'] }, { fields: ['work_order', 'status'] }],
+  validations: [atMostFiveDecimals('pieces_quantity', 'The number of pieces')],
+  indexes: [{ fields: ['status', 'issue_date'] }, { fields: ['work_order', 'status'] }, { fields: ['work_order_operation', 'status'] }],
 });

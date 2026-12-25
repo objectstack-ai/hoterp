@@ -1,7 +1,8 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { FillInIssueBatches, PostMaterialIssue, ReverseMaterialIssue } from '../../../actions/index.js';
-import { LAST_LINE, NOTE, POSTED_STATUS, REVERSES, TODAY } from '../making-words.js';
+import { BASE_UNIT, LAST_LINE, NOTE, POSTED_STATUS, REVERSES, TODAY } from '../making-words.js';
 import { refusalsOf } from '../refusals.js';
+import { atMostFiveDecimals } from '../words.js';
 
 export const erp_material_issue: ObjectTranslationData = {
   label: '领料单或退料单',
@@ -15,6 +16,9 @@ export const erp_material_issue: ObjectTranslationData = {
     work_order: { label: '生产工单' },
     issue_date: { label: '日期', help: '用料实际领用或退回的日期。可以早于今天，不能晚于今天。' },
     warehouse: { label: '仓库' },
+    work_order_operation: { label: '对应工序', help: '只用于外协：由供应商完成的工序。' },
+    pieces_quantity: { label: '件数', help: '随这张领料单发给供应商，或随这张退料单退回的工单件数。' },
+    base_unit: BASE_UNIT,
     note: NOTE,
     reverses: REVERSES,
     last_line_number: LAST_LINE,
@@ -49,6 +53,7 @@ export const erp_material_issue: ObjectTranslationData = {
       refusals: refusalsOf(ReverseMaterialIssue),
     },
   },
+  _validations: { erp_pieces_quantity_decimals: atMostFiveDecimals('件数') },
   _views: { default: { label: '全部领料与退料' }, drafts: { label: '草稿' } },
   _sections: { issue: { label: '领料或退料' }, lines: { label: '明细' } },
   _relatedLists: { erp_material_issue_line: { label: '明细' }, erp_material_issue: { label: '冲销单' } },

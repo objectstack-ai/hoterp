@@ -70,6 +70,8 @@ const jobs = {
 };
 /** What parts and outside work need. The unit cost on a line is for who holds `erp_see_costs`. */
 const partsAndFirms = { erp_supplier: read, erp_stock_movement: read, erp_stock_movement_line: read };
+/** Outside work (docs/stages/05/design.md): who does it, and the receipts that report it. For Production, which reads nothing else of purchasing. */
+const outsideWork = { erp_supplier: read, erp_purchase_receipt: read, erp_purchase_receipt_line: read };
 /** Every one of these can be exported too. */
 const exported = <O extends object>(objects: O) =>
   Object.fromEntries(Object.entries(objects).map(([object, rights]) => [object, { ...rights, ...exportable }]));
@@ -246,6 +248,7 @@ export const ProductionPermissions = definePermissionSet({
       ...issues,
       erp_production_report: { ...enter, ...remove },
     }),
+    ...outsideWork,
   },
   systemPermissions: [
     'erp_keep_bills', 'erp_keep_work_orders', 'erp_enter_issues', 'erp_report_production', 'erp_manage_production_reports', 'erp_trace_batches', 'erp_see_short_materials',

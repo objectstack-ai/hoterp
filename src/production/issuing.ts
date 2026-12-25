@@ -75,7 +75,7 @@ const updateAll = async (object, records) => {
 const makeDrafts = async (kind, order, made) => {
   const issues = [];
   for (const [warehouse, lines] of made) {
-    const issue = await Issue.insert({ kind, work_order: order.id, warehouse, issue_date: dayOnly(order.today), last_line_number: lines.length });
+    const issue = await Issue.insert({ kind, work_order: order.id, base_unit: order.base_unit, warehouse, issue_date: dayOnly(order.today), last_line_number: lines.length });
     const numbered = lines.map((line, i) => ({ ...line, material_issue: issue.id, line_number: i + 1 }));
     for (const some of inChunks(numbered, 100)) await IssueLine.insert(some);
     issues.push(issue);

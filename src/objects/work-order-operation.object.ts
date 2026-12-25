@@ -1,3 +1,4 @@
+import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { countedQuantity, finishedOn, operationFields, storedBaseUnit, operationValidations } from './making.js';
 
@@ -17,6 +18,9 @@ export const WorkOrderOperation = ObjectSchema.create({
   relatedLists: [
     { list: 'erp_production_report', columns: ['report_number', 'status', 'report_date', 'good_quantity', 'scrapped_quantity', 'minutes', 'person'] },
     { list: 'erp_work_order_material', label: 'Materials', columns: ['line_number', 'item', 'required_quantity', 'used_quantity', 'still_needed_quantity', 'owed_quantity'] },
+    // Stage 5B
+    { list: 'erp_purchase_order_line', label: 'Purchase Orders', columns: ['purchase_order', 'supplier', 'quantity', 'open_quantity', 'expected_on'] },
+    { list: 'erp_material_issue', label: 'Issues and Returns', columns: ['issue_number', 'kind', 'status', 'issue_date', 'pieces_quantity'] },
   ],
   fieldGroups: [
     {
@@ -29,6 +33,8 @@ export const WorkOrderOperation = ObjectSchema.create({
       label: 'Progress',
       fields: ['ready_quantity', 'left_to_do_quantity', 'good_quantity', 'scrapped_quantity', 'minutes_reported', 'released'],
     },
+    // Stage 5B: src/outside/.
+    { key: 'outside', label: 'Outside Work', fields: ['service', 'supplier', 'on_order_quantity', 'sent_quantity'] },
   ],
   fields: {
     work_order: {
@@ -64,6 +70,21 @@ export const WorkOrderOperation = ObjectSchema.create({
       deleteBehavior: 'set_null',
       relatedList: false,
     },
+    // Stage 5B, rules 271 to 279 of docs/stages/05/design.md. Only actions and hooks write the two quantities.
+    supplier: {
+      type: 'lookup',
+      label: 'Supplier',
+      reference: 'erp_supplier',
+      deleteBehavior: 'restrict',
+      descriptionField: 'code',
+      lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
+      relatedList: false,
+      inlineHelpText: 'Who does this operation. Choosing the service or the work center fills in the supplier of the work center.',
+    },
+    on_order_quantity: { ...countedQuantity('On Order', 'What is still open for it on purchase orders.'), visibleWhen: P`has(record.service) && record.service != null` },
+    sent_quantity: {
+      ...countedQuantity('Sent', 'The pieces that went to the supplier, less those that came back as they were.'), visibleWhen: P`has(record.service) && record.service != null`,
+    },
     released: { type: 'boolean', label: 'Released', readonly: true, defaultValue: false, inlineHelpText: 'Was part of the order when that was released.' },
     finished_on: finishedOn,
     base_unit: storedBaseUnit,
@@ -74,5 +95,7 @@ export const WorkOrderOperation = ObjectSchema.create({
     { fields: ['work_center', 'due_on'] },
     { fields: ['ready_quantity', 'due_on'] }, // To Do
     { fields: ['finished_on'] }, // used against planned
+    { fields: ['service', 'released'] }, // Outside Work, and rule 279
+    { fields: ['supplier'] }, // rule 279
   ],
 });

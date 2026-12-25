@@ -1,5 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
+import { ON_ORDER, ON_ORDER_REFUSALS } from '../outside/ordering.js';
+import { RECEIVED, RECEIVED_REFUSALS } from '../outside/receiving.js';
 import { DELIVERY, PURCHASE_ORDER, PURCHASE_RECEIPT, SALES_ORDER } from '../posting/drafts.js';
 import { LINE_CHECKS, LINE_REFUSALS } from '../posting/lines.js';
 import { MOVING } from '../posting/moving.js';
@@ -192,7 +194,7 @@ const read = async (hold) => {
   }));
   // For the lines of sales orders that purchase order lines name. A line of a sales order names none.
   const forOrders = goods.map(({ line, batch, base_quantity }) => ({ order_line: named.get(line.order_line), batch, quantity: whole(base_quantity) }));
-  return { date, today, warehouse, checked, orders, named, moved, rows, forOrders, locks: comesIn ? locksOf(forOrders, warehouse) : [] };
+  return { document, date, today, warehouse, checked, orders, named, moved, rows, forOrders, locks: comesIn ? locksOf(forOrders, warehouse) : [] };
 };
 
 // Goods that come in may need a balance row, and what goes out of a batch the lock row of its item. A document that is refused gets none, or its item
@@ -201,24 +203,34 @@ const needsBalances = async () =>
   comesIn || Boolean(await Line.findOne({ where: { [DOC.field]: id, batch: { $ne: null } }, fields: ['id'] }));
 if (ctx.record.status === 'draft' && (await needsBalances())) {
   const draft = await read(false).catch((refusal) => { if (refusal && refusal.code) return null; throw refusal; });
-  if (draft) await createMissingBalances(draft.rows, draft.locks);
+  if (draft) {${kind === 'receipt' ? `
+    const reports = await outsideReports(draft, false).catch((refusal) => { if (refusal && refusal.code) return null; throw refusal; });
+    if (reports) await createMissingBalances([...draft.rows, ...reports.rows], [...draft.locks, ...reports.locks]);` : `
+    await createMissingBalances(draft.rows, draft.locks);`}
+  }
 }
 return ctx.api.transaction(async () => {
   if (!(await takeDocument(DOC.object, id, 'draft', 'posted'))) {
     const document = await Document.findOne({ where: { id } });
     throw document ? { code: 'ALREADY_POSTED', params: { document: document[DOC.number] } } : { code: 'DOCUMENT_NOT_FOUND' };
   }
-  const { date, today, warehouse, checked, orders, named, moved, rows, forOrders, locks } = await read(true);
+  const now = await read(true);
+  const { date, today, warehouse, checked, orders, named, moved, forOrders } = now;
 ${kind === 'receipt' ? `  // Only a return is posted on a closed order.
   const requested = await requestedOfClosed(named, orders);
 ` : ''}  const sales = await takeNamed(named, true);
-  // Rule 45 for goods that come in, and rule 42 for those that go back to a supplier: these give back what they held, as far as it is needed.
+${kind === 'receipt' ? `  // Rule 276 of docs/stages/05/design.md: a line for outside work is a report of it. The goods come in first, so that a report can take of them.
+  const reports = await outsideReports(now, true);
+  const [rows, locks] = [[...now.rows, ...reports.rows], [...now.locks, ...reports.locks]];
+` : `  const { rows, locks } = now;
+`}  // Rule 45 for goods that come in, and rule 42 for those that go back to a supplier: these give back what they held, as far as it is needed.
   const bought = boughtFor(forOrders, sales.lines, warehouse, today);
   const given = isReturn ? toRelease(bought) : [];
-  const overtaken = await postRows({ today, date, rows, locks, releases: [...releasesOf(moved), ...given], check: async () => {
+  const overtaken = await postRows({ today, date, rows, locks, releases: [...releasesOf(moved), ...given], check: async (balances, taken) => {
     await writeOrderLines(OrderLine, moved);${kind === 'receipt' ? `
     await writeRequested(requested);` : ''}
-    await writeReservations(isReturn ? afterRelease(bought, given) : toReserve(bought, sales.orders));
+${kind === 'receipt' ? `    await writeReports(reports, balances, taken);
+` : ''}    await writeReservations(isReturn ? afterRelease(bought, given) : toReserve(bought, sales.orders));
   }, atPosting: (posted_at) => Document.update({ id, posted_at }) });
   await writeProgress(DOC.order, orders.values());
   // On a draft only Fill in Batches and Return have written them.
@@ -229,7 +241,7 @@ ${kind === 'receipt' ? `  // Only a return is posted on a closed order.
 }, { require: true });
 `;
 
-const POST_REFUSALS = refusals(
+const POST_REFUSALS = [
   ...GOODS_REFUSALS,
   'ALREADY_POSTED',
   'WAREHOUSE_MISSING',
@@ -245,8 +257,8 @@ const POST_REFUSALS = refusals(
   'SERVICE_NOT_RETURNED',
   'NO_REPLACEMENT',
   ...LINE_REFUSALS,
-);
-const bodyOf = (kind: GoodsKind) => postingBody(LINE_CHECKS + MOVING + (kind === 'receipt' ? REQUESTED_OF_CLOSED : '') + post(kind));
+] satisfies RefusalCode[];
+const bodyOf = (kind: GoodsKind) => postingBody(LINE_CHECKS + MOVING + (kind === 'receipt' ? REQUESTED_OF_CLOSED + ON_ORDER + RECEIVED : '') + post(kind));
 
 /** Sales posts a delivery that has only services. */
 export const PostDelivery = defineAction({
@@ -273,7 +285,7 @@ export const PostDelivery = defineAction({
     description:
       'Posts a draft delivery or a return: changes what is on hand, writes the stock ledger, and changes what is open on the order. It cannot be edited afterwards, only reversed. When it answers `count_again`, the goods it names have to be counted again.',
   },
-  refusals: POST_REFUSALS,
+  refusals: refusals(...POST_REFUSALS),
   body: bodyOf('delivery'),
 });
 
@@ -301,6 +313,6 @@ export const PostReceipt = defineAction({
     description:
       'Posts a draft receipt or a return: changes what is on hand, writes the stock ledger, and changes what is open on the order. It cannot be edited afterwards, only reversed. When it answers `count_again`, the goods it names have to be counted again.',
   },
-  refusals: POST_REFUSALS,
+  refusals: refusals(...POST_REFUSALS, ...ON_ORDER_REFUSALS, ...RECEIVED_REFUSALS),
   body: bodyOf('receipt'),
 });

@@ -99,6 +99,7 @@ export const erp_work_order: ObjectTranslationData = {
         waiting: '以下工序前还有等待的数量，不再生产：{{ result.waiting }}。',
         beyond: '以下用料的扣减数量超过了已加工数量的需要：{{ result.beyond }}。',
         drafts: '以下单据仍是草稿，现在不能过账：{{ result.drafts }}。',
+        purchase_orders: '以下采购订单还有为它订购而未收的数量，请关闭订单或减少数量：{{ result.purchase_orders }}。',
       }),
       params: { finish_anyway: { label: '仍然完工', helpText: '即使还有用料没有扣减，或某种用料从未领用。' } },
       refusals: refusalsOf(FinishWorkOrder),
@@ -107,6 +108,7 @@ export const erp_work_order: ObjectTranslationData = {
       label: '取消工单',
       confirmText: '确定取消 {{ record.order_number }}？取消后不能恢复。',
       successMessage: '{{ record.order_number }} 已取消。',
+      outcomeMessages: { purchase_orders: '{{ record.order_number }} 已取消。以下采购订单还有为它订购而未收的数量，请关闭订单或减少数量：{{ result.purchase_orders }}。' },
       refusals: refusalsOf(CancelWorkOrder),
     },
     erp_copy_work_order: {

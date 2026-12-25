@@ -40,6 +40,7 @@ is possible as long as whole pieces come out: 0.335 box of 200 is 67 screws, and
 - **Number** gives the order: 10, 20, 30. The gaps leave room for one more in between.
 - **Setup Minutes** are for the whole order, and **Minutes** for the quantity that the bill of materials makes.
 - **Reported**: tick it when you want to know how many pieces have passed here. The last operation is always reported, and Activate ticks it for you.
+- **Service** is for an operation that a supplier does: see [Work Done Outside](./erp_making_outside_start.md).
 - **Instructions** and the files you attach to an operation are shown to whoever does the work.
 
 ## Activate
@@ -84,12 +85,13 @@ described in [Importing From a Spreadsheet](./erp_stock_import.md): name the col
 
 ⚠ **Write decimals with a point: `0.755`, not `0,755`.** In an import `0,755` is saved as 755, without a warning.
 
-**1. Work centers**, in the list **Work Centers**. A code that is there already is changed. Leave out **Hourly Rate** if you do not see costs.
+**1. Work centers**, in the list **Work Centers**. A code that is there already is changed. Leave out **Hourly Rate** if you do not see costs. **Supplier** is the
+code of the supplier who does the work there, and stays empty where you do it yourself.
 
 ```csv
-Code,Name,Hourly Rate,Note,Active
-SAW,Panel Saw,48,,yes
-BENCH,Assembly Bench,36,,yes
+Code,Name,Hourly Rate,Supplier,Note,Active
+SAW,Panel Saw,48,,,yes
+BENCH,Assembly Bench,36,,,yes
 ```
 
 **2. Bills of materials**, in the list **Bills of Materials**. **Product** is the code of the item. The program gives the version numbers: the first one of `TABLE` is
@@ -102,13 +104,13 @@ TRAY,10,0,
 ```
 
 **3. Operations**, in the list of [operations](/_console/apps/app.objectstack.hoterp/erp_bill_of_materials_operation). A number that is there already on that bill of materials is
-changed.
+changed. **Service** is the code of the service that a supplier does, and stays empty otherwise.
 
 ```csv
-Bill of Materials,Number,Name,Work Center,Setup Minutes,Minutes,Reported,Instructions
-TABLE · 1,10,Saw,SAW,15,24,no,Grain along the length
-TABLE · 1,20,Assemble,BENCH,5,30,yes,
-TRAY · 1,10,Saw,SAW,5,40,yes,
+Bill of Materials,Number,Name,Work Center,Service,Setup Minutes,Minutes,Reported,Instructions
+TABLE · 1,10,Saw,SAW,,15,24,no,Grain along the length
+TABLE · 1,20,Assemble,BENCH,,5,30,yes,
+TRAY · 1,10,Saw,SAW,,5,40,yes,
 ```
 
 **4. Materials**, in the list of [materials](/_console/apps/app.objectstack.hoterp/erp_bill_of_materials_line). **Unit** is written like a base unit, such as *box*, and left empty it is the

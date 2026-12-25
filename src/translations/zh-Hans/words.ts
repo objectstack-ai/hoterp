@@ -10,7 +10,8 @@
  * With requests: 采购申请 purchase request, 申请人 requested by, 提交 submit, 撤回 withdraw, 驳回 reject, 未订 open, 已订 ordered.
  * Of maintenance: 设备 machine and equipment,
  * 维护计划 maintenance plan, 维护工单 maintenance job, 维护 maintenance and 维修 repair, 步骤 step, 备件 part, 领用 taken, 退回 brought back, 停机 standstill,
- * 恢复运行 runs again, 报障 report a fault, 到期日 due on, 逾期 overdue, 技术员 technician, 设备主管 maintenance manager, 维护负责人 maintained by, 外协 outside work.
+ * 恢复运行 runs again, 报障 report a fault, 到期日 due on, 逾期 overdue, 技术员 technician, 设备主管 maintenance manager, 维护负责人 maintained by.
+ * With outside work of production and of maintenance: 外协 outside work, 发出 send, 在订数量 on order, 件 piece, 在供应商处 at the supplier.
  */
 export const REASONS = {
   purchase: '采购',
