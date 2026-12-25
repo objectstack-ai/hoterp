@@ -44,6 +44,8 @@ export interface DocumentOfLines {
   issue?: boolean;
   /** Whether an inactive item is refused, as rule 11 has it for a receipt. */
   activeItems?: boolean;
+  /** Which lines may have no quantity: one of outside work that has only scrapped pieces (rule 276 of docs/stages/05/design.md). */
+  mayBeZero?: (line: LineToCheck) => boolean;
 }
 
 export interface CheckedLine {
@@ -52,7 +54,7 @@ export interface CheckedLine {
   item: Record<string, unknown>;
   batch: Record<string, unknown> | null;
   base_units_per_unit: number;
-  /** In the item's base unit, and above zero. */
+  /** In the item's base unit, and above zero, but for a line that `mayBeZero`. */
   base_quantity: number;
 }
 
@@ -88,7 +90,7 @@ const checkBatch = (line, item, batch) => {
   if (!item.batch_tracked && batch) refuseLine(line, item, 'BATCH_NOT_USED');
   if (batch && batch.item !== line.item) refuseLine(line, item, 'BATCH_OF_ANOTHER_ITEM', { batch: batch.batch_number });
 };
-const checkLines = async (lines, { date, today, reason, issue, activeItems }) => {
+const checkLines = async (lines, { date, today, reason, issue, activeItems, mayBeZero }) => {
   const items = await byId('erp_item', lines.map((line) => line.item));
   const batches = await byId('erp_batch', lines.map((line) => line.batch));
   const units = new Map();
@@ -107,6 +109,7 @@ const checkLines = async (lines, { date, today, reason, issue, activeItems }) =>
       if (date > expires_on) refuseLine(line, item, 'BATCH_EXPIRED', expired);
       if (!callerMay('erp_post_correction')) refuseLine(line, item, 'BATCH_EXPIRED_SINCE', expired);
     }
+    if (mayBeZero && !whole(line.quantity || 0) && mayBeZero(line)) return { line, item, batch, base_units_per_unit: 1, base_quantity: 0 };
     const { refusal, ...base } = baseQuantity(line, item, units.get(line.item + '|' + line.unit));
     if (refusal) throw refusal;
     return { line, item, batch, ...base };

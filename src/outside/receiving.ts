@@ -15,23 +15,37 @@ export const COMES_AS_PIECES = `
 const comesAsPieces = (line) => false;
 `;
 
+/**
+ * For Post and Reverse of a receipt, on its lines and the order lines they name:
+ *
+ * - `mayBeZero(line, order_line)`: whether a line without a quantity is one all the same, because its pieces were scrapped or it brings what is owed.
+ * - `countsAsDelivered(line, order_line, quantity)`: what the line adds to *delivered*, a whole number: with *scrapped pieces are paid* those too.
+ */
+export const RECEIVED_PIECES = `
+const mayBeZero = (line, order_line) => false;
+const countsAsDelivered = (line, order_line, quantity) => quantity;
+`;
+
 /** Of Post of a receipt, and of its reversal. */
 export const RECEIVED_REFUSALS = [] satisfies RefusalCode[];
 /**
  * For Post of a receipt, once its orders are taken. `now` has `document`, `checked` lines, `named` order lines, their `orders`, the date and `today`.
  *
  * - `outsideReports(now, hold)`: holds the work orders and works out the reports that this receipt makes. Answers `rows` and `locks` for the posting routine, behind
- *   the goods of the receipt.
+ *   the goods of the receipt. An operation that two lines report is counted on for the second, as is one whose pieces the next line needs.
  * - `writeReports(reports, balances, taken)`: in `check` of the posting routine, after the order lines: the reports, the numbers of the work orders, *on order*.
+ * - `stampReports(reports, posted_at)`: gives them the time of the receipt.
  */
 export const RECEIVED = `
 const outsideReports = async (now, hold) => ({ rows: [], locks: [] });
 const writeReports = async (reports, balances, taken) => {};
+const stampReports = async (reports, posted_at) => {};
 `;
-/** For Reverse of a receipt: the same two, with `original`, its `lines`, `named` and `orders`. The reports go first, the last one posted first. */
+/** For Reverse of a receipt: the same, with `original`, its `lines`, `named` and `orders`. The reports go first, the last one posted first. */
 export const RECEIVED_BACK = `
 const outsideReportsBack = async (now) => ({ rows: [], locks: [] });
 const writeReportsBack = async (reports, balances, taken) => {};
+const stampReportsBack = async (reports, posted_at) => {};
 `;
 
 /** Of the buttons of an operation and of a report. */

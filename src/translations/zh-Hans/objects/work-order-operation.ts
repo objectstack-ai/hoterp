@@ -1,6 +1,8 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { OrderOutsideWork, ReportOperation, SendOutsideWork, StartOperation } from '../../../actions/index.js';
+import { ReportOperation, StartOperation } from '../../../actions/index.js';
 import { BASE_UNIT, operationFields, operationValidations } from '../making-words.js';
+import { orderOutsideWork } from '../outside/ordering.js';
+import { sendOutsideWork } from '../outside/sending.js';
 import { refusalsOf } from '../refusals.js';
 
 const FROM_ORDER = '从工单带入。';
@@ -60,16 +62,8 @@ export const erp_work_order_operation: ObjectTranslationData = {
       refusals: refusalsOf(StartOperation),
     },
     // Outside work: stage 5, part 5B
-    erp_order_outside_work: {
-      label: '订购外协',
-      description: '按供应商生成采购订单草稿，数量为剩余而又没有订购的部分。',
-      refusals: refusalsOf(OrderOutsideWork),
-    },
-    erp_send_outside_work: {
-      label: '发出',
-      description: '为 {{ record.name }} 生成领料单草稿，包括供应商需要的用料和可以发出的件。',
-      refusals: refusalsOf(SendOutsideWork),
-    },
+    erp_order_outside_work: orderOutsideWork,
+    erp_send_outside_work: sendOutsideWork,
   },
   _validations: operationValidations,
   _views: {

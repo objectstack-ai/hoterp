@@ -1,7 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { ON_ORDER, ON_ORDER_REFUSALS } from '../outside/ordering.js';
-import { RECEIVED, RECEIVED_REFUSALS } from '../outside/receiving.js';
+import { RECEIVED, RECEIVED_PIECES, RECEIVED_REFUSALS } from '../outside/receiving.js';
 import { DELIVERY, PURCHASE_ORDER, PURCHASE_RECEIPT, SALES_ORDER } from '../posting/drafts.js';
 import { LINE_CHECKS, LINE_REFUSALS } from '../posting/lines.js';
 import { MOVING } from '../posting/moving.js';
@@ -170,7 +170,7 @@ const read = async (hold) => {
   }
 
   const reason = isReturn ? DOC.returned : DOC.reason;
-  const checked = await checkLines(lines, { date, today, reason, issue: !comesIn });
+  const checked = await checkLines(lines, { date, today, reason, issue: !comesIn${kind === 'receipt' ? ', mayBeZero: (line) => mayBeZero(line, named.get(line.order_line))' : ''} });
   for (const { line, item } of checked) if (line.base_unit && line.base_unit !== item.base_unit) refuseLine(line, item, 'BASE_UNIT_CHANGED');
   if (isReturn) await refuseReturn(checked, orders, named, date);
   const goods = checked.filter(({ item }) => item.kind !== 'service');
@@ -185,7 +185,7 @@ const read = async (hold) => {
   const moved = moveOrderLines(checked.map(({ line, item, base_quantity }) => {
     const order_line = named.get(line.order_line);
     const quantity = whole(base_quantity);
-    const change = isReturn ? { delivered: 0, returned: quantity, to_replace: line.replacement_wanted ? quantity : 0 } : { delivered: quantity, returned: 0, to_replace: 0 };
+    const change = isReturn ? { delivered: 0, returned: quantity, to_replace: line.replacement_wanted ? quantity : 0 } : { delivered: ${kind === 'receipt' ? 'countsAsDelivered(line, order_line, quantity)' : 'quantity'}, returned: 0, to_replace: 0 };
     return { line_number: line.line_number, order_line, order: orders.get(order_line[DOC.order_field]), item, ...change };
   }), warehouse);
   const rows = goods.map(({ line, item, base_quantity }) => ({
@@ -231,7 +231,10 @@ ${kind === 'receipt' ? `  // Rule 276 of docs/stages/05/design.md: a line for ou
     await writeRequested(requested);` : ''}
 ${kind === 'receipt' ? `    await writeReports(reports, balances, taken);
 ` : ''}    await writeReservations(isReturn ? afterRelease(bought, given) : toReserve(bought, sales.orders));
-  }, atPosting: (posted_at) => Document.update({ id, posted_at }) });
+  }, atPosting: ${kind === 'receipt' ? `async (posted_at) => {
+    await Document.update({ id, posted_at });
+    await stampReports(reports, posted_at);
+  }` : '(posted_at) => Document.update({ id, posted_at })'} });
   await writeProgress(DOC.order, orders.values());
   // On a draft only Fill in Batches and Return have written them.
   for (const { line, base_units_per_unit, base_quantity } of checked)
@@ -258,7 +261,7 @@ const POST_REFUSALS = [
   'NO_REPLACEMENT',
   ...LINE_REFUSALS,
 ] satisfies RefusalCode[];
-const bodyOf = (kind: GoodsKind) => postingBody(LINE_CHECKS + MOVING + (kind === 'receipt' ? REQUESTED_OF_CLOSED + ON_ORDER + RECEIVED : '') + post(kind));
+const bodyOf = (kind: GoodsKind) => postingBody(LINE_CHECKS + MOVING + (kind === 'receipt' ? REQUESTED_OF_CLOSED + ON_ORDER + RECEIVED_PIECES + RECEIVED : '') + post(kind));
 
 /** Sales posts a delivery that has only services. */
 export const PostDelivery = defineAction({
