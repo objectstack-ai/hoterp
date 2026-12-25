@@ -140,7 +140,7 @@ const daysBetween = (from: Day, to: Day) => Math.round((Date.parse(to) - Date.pa
 /** The order of rule 257 on one day: sales orders, work orders, suggestions, the minimum. */
 const [SALES, WORK, SUGGESTED, MINIMUM] = [0, 1, 2, 3];
 interface Need {
-  /** As it counts, and as the document says it. */
+  /** As it counts, and as the document says it: `null` if it is only counted from today. */
   day: Day; says: Day | null; /** What asks for it. `rank` is that too, but MINIMUM for whatever is only for one. */ kind: number; rank: number; by: [string | number, number]; name: string; quantity: bigint; reserved: bigint;
   /** What no reservation covers any more. */
   open: bigint;
@@ -227,7 +227,7 @@ export function createPlan(books: PlanBooks) {
   const needOf = (says: Day | null, kind: number, by: Need['by'], name: string, quantity: bigint, reserved: bigint, rest: Pick<Need, 'ref' | 'sale'> = {}): Need =>
     ({ day: counted(says ?? today), says, kind, rank: kind, by, name, quantity, reserved, open: quantity - reserved, missing: 0n, covers: [], ...rest });
   /** What the materials of a suggestion to make ask for, by rule 105 and the active bill. */
-  const materialsOf = ({ item, kind, quantity, on, minimumOnly }: OpenSuggestion): { item: string; need: Need }[] => {
+  const materialsOf = ({ item, kind, quantity, on, minimumOnly }: OpenSuggestion, moves = false): { item: string; need: Need }[] => {
     const bill = bills.get(item);
     if (kind !== 'make' || !bill) return [];
     return bill.lines.flatMap(({ item: part, quantity: each, waste = 0 }, line) => {
@@ -235,7 +235,7 @@ export function createPlan(books: PlanBooks) {
       const divisor = amount(bill.makes) * HUNDRED;
       const step = stepOf(items.get(part)!);
       const whole = upTo(amount(each) * amount(quantity) * (HUNDRED + amount(waste)), divisor * step) / divisor;
-      return [{ item: part, need: { ...needOf(on === today ? null : on, SUGGESTED, [item, line], item, whole, 0n), rank: minimumOnly ? MINIMUM : SUGGESTED } }];
+      return [{ item: part, need: { ...needOf(on === today || moves ? null : on, SUGGESTED, [item, line], item, whole, 0n), day: on, rank: minimumOnly ? MINIMUM : SUGGESTED } }];
     });
   };
 
@@ -360,7 +360,8 @@ export function createPlan(books: PlanBooks) {
         item: item.code, place, kind: item.by === 'making' ? 'make' : 'order', quantity: formatDecimal(quantity), neededOn: first.day, on,
         openedByMinimum: first.rank === MINIMUM && first.ref === undefined, readyOn: null, lateBy: 0, minimumOnly: false, waitsFor: [], for: [],
       };
-      const supply = supplyOf(addDays(on, days), quantity, false, 3, [0, 0], { suggestion });
+      // What a minimum asks for, or what is late already, is another day every night, and so is what is asked for it.
+      const supply = supplyOf(addDays(on, days), quantity, false, 3, [0, 0], { suggestion, moves: first.says === null || first.kind === MINIMUM });
       one.suggested.push(supply);
       first.missing -= give(first, supply, first.missing);
     });
@@ -443,18 +444,20 @@ export function createPlan(books: PlanBooks) {
     const days = item.days ?? 0;
     const first = covers.map(({ need }) => need).filter(({ rank }) => rank !== MINIMUM).sort(inTurn)[0] as Need | undefined;
     const asked = first?.day;
+    const own = first && (first.says ?? first.day);
     const message = (kind: PlanMessage['kind'], would: string | null, isCounted = false): PlanMessage =>
       ({ restsOn: { day: moves ? null : says, would: isCounted ? null : would }, kind, ...supply.document!, item: item.code, place, quantity: formatDecimal(quantity), day: says, would });
     const found: PlanMessage[] = [];
-    if (asked !== undefined && asked < day) found.push(message('needed earlier', first!.says ?? today, first!.says === null));
-    else if (asked !== undefined && books.tooEarly !== null && asked > addDays(day, books.tooEarly) && covers.every(({ need }) => need.rank !== MINIMUM)) found.push(message('too early', asked));
+    if (asked !== undefined && asked < day) found.push(message('needed earlier', own!, first!.says === null));
+    else if (asked !== undefined && books.tooEarly !== null && asked > addDays(day, books.tooEarly) && covers.every(({ need }) => need.rank !== MINIMUM)) found.push(message('too early', own!, first!.says === null));
     if (quantity > 0n) {
       const enough = covers.length === 0 ? 0n : raised(item, sum(covers.map((cover) => cover.quantity)));
       if (enough === 0n) found.push(message('not needed', null));
       else if ((quantity - enough) * HUNDRED > quantity * amount(books.lessNeeded)) found.push(message('less needed', formatDecimal(enough)));
     }
-    const orderBy = addDays(asked !== undefined && asked > day ? asked : says, -days);
-    if ((draft || request) && orderBy < today) found.push(message('still a draft', orderBy));
+    const isLater = own !== undefined && own > says;
+    const orderBy = addDays(isLater ? own : says, -days);
+    if ((draft || request) && orderBy < today) found.push(message('still a draft', orderBy, isLater && first!.says === null));
     return found;
   };
 
@@ -478,8 +481,8 @@ export function createPlan(books: PlanBooks) {
         }
       }
       for (const one of here) {
-        for (const { suggestion } of one.suggested) {
-          for (const { item, need } of materialsOf(suggestion!)) {
+        for (const { suggestion, moves } of one.suggested) {
+          for (const { item, need } of materialsOf(suggestion!, moves)) {
             const material = at(item, one.place);
             material.needs.push(need);
             noteMaterials(suggestion!, material, need);
