@@ -79,7 +79,7 @@ describe('Meters that several people read at once', () => {
       expect(saved.at(-1)!.value).toBe(10_000 + 19); // nothing is above it, so it is always saved
       expect(others).toEqual(ok < 20 ? { READING_TOO_LOW: 20 - ok } : {});
     }
-  });
+  }, 120_000); // a hundred readings that wait for each other: up to a minute on CI
 
   it('a reading beside the check, on three servers, leaves one job and the right next due', async () => {
     const equipment = await machine('CHECKED');
