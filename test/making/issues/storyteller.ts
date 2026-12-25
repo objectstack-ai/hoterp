@@ -9,6 +9,7 @@ import { ACTS, expectSameStock, refusedWith, type Acts, type Stage } from '../..
 import { MAKING_KINDS, type MakingKind, type MakingStep } from '../../oracle/making-story';
 import { createModel, type Model } from '../../oracle/model';
 import { play, settle, story, world, type Kind, type Step } from '../../oracle/story';
+import { blockingBetween, blockOrUnblock } from '../../quality/blocking';
 import { reverse } from '../../reverse/reversing';
 import { openIssues, type Issues } from './issues';
 
@@ -226,7 +227,7 @@ export const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, 
  * step that was accepted every order and every issue is compared too. Stories are told without reports and without new bills, which are other cards.
  */
 export const tellMakingStories = (
-  title: string, { seeds, length, kinds = {}, making }: { seeds: number[]; length: number; kinds?: Partial<Record<Kind, boolean>>; making: MakingKind[] },
+  title: string, { seeds, length, kinds = {}, making, blocking = false }: { seeds: number[]; length: number; kinds?: Partial<Record<Kind, boolean>>; making: MakingKind[]; blocking?: boolean },
 ) => describe(title, () => {
   const today = day();
   const places = world(today, false, true);
@@ -290,7 +291,16 @@ export const tellMakingStories = (
     const shop: Shop = { room, documents: new Map(), orders: new Map(), moments, unitOf };
     const switches = Object.fromEntries(MAKING_KINDS.map((kind) => [kind, making.includes(kind)]));
     const posted: Record<string, number> = {};
-    for (const [i, step] of (story({ seed, today, length, kinds, making: switches }) as AnyStep[]).entries()) {
+    const steps = story({ seed, today, length, kinds, making: switches }) as AnyStep[];
+    const between = blocking ? blockingBetween({ seed, steps, places, today }) : undefined;
+    for (const [i, step] of steps.entries()) {
+      const first = between?.before.get(i);
+      if (first) await blockOrUnblock(first, store as Stage['room'], model, moments, places);
+      if (between?.left.has(i)) {
+        moments.push(Date.now());
+        vi.setSystemTime(Date.now() + 1000);
+        continue;
+      }
       const name = `step ${i}, ${JSON.stringify(step)}`;
       const act = (stock[step.do as Step['do']] ?? MAKING_ACTS[step.do as MakingStep['do']]) as ((step: AnyStep, shop: Shop | Stage) => Promise<Did>) | undefined;
       const follows = step.do === 'save work order' ? step.order.id : step.do === 'load bill' ? step.order : undefined;

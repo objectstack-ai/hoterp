@@ -90,7 +90,7 @@ export const MaintenanceNotice = defineFlow({
       id: 'mark_told',
       type: 'update_record',
       label: 'Mark it as sent',
-      config: { objectName: 'erp_maintenance_notice', filter: { id: P`record.id` }, fields: { told: true } },
+      config: { objectName: 'erp_maintenance_notice', filter: { id: P`record.id` }, fields: { told: true, over_since: P`startsWith(record.key, 'overdue|') ? null : now()` } },
     },
     { id: 'end', type: 'end', label: 'End' },
   ],

@@ -60,7 +60,8 @@ for (const [screen, code, use] of [['a desktop', 'STOOL-1', {}], ['a phone', 'ST
       await expect(page.getByText(/^DESK has already moved in stock, so its base unit, its decimals/).first()).toBeVisible();
 
       await edit(page, 'erp_warehouse', room.idOf('SHOP'));
-      await page.getByRole('checkbox', { name: 'Active' }).click();
+      // The page behind the form shows a box of the same name, which nobody can tick, and shows it first.
+      await page.getByRole('dialog', { name: /^Edit / }).getByRole('checkbox', { name: 'Active' }).click();
       await page.getByRole('button', { name: /^Update/ }).click();
       await expect(page.getByText('SHOP still holds stock, so it cannot be made inactive. DESK: 1 on hand.').first()).toBeVisible();
       expect((await room.rows('erp_warehouse', { code: 'SHOP' }))[0].active).toBe(true);

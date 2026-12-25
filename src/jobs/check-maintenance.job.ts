@@ -1,6 +1,6 @@
 import { defineJob } from '@objectstack/spec';
 import { DUE } from '../maintenance/due.js';
-import { tellOverdue } from '../maintenance/notices.js';
+import { endNotices, tellOverdue } from '../maintenance/notices.js';
 import { hoursSoFar } from '../maintenance/standstills.js';
 import { DAYS } from '../posting/days.js';
 
@@ -8,8 +8,9 @@ import { DAYS } from '../posting/days.js';
 const SOMEBODY_WAS_FASTER = ['PLAN_HAS_JOB', 'PLAN_NOT_DUE', 'PLAN_INACTIVE', 'MACHINE_INACTIVE', 'DOCUMENT_NOT_FOUND', 'DUPLICATE_RECORD'];
 
 /**
- * The maintenance check: rules 159, 160 and 171. First it makes the jobs of the plans that are due, then it writes what is overdue, both ways, and at last the hours of
- * what still stands still. ⛔ Keep that order: a job that is made late is told of at once. `tellOverdue` and `hoursSoFar` stand in braces of their own.
+ * The maintenance check: rules 159, 160 and 171. First it makes the jobs of the plans that are due, then it writes what is overdue, both ways, then the hours of
+ * what still stands still, and at last which notices are over. ⛔ Keep that order: a job that is made late is told of at once, and the last can wait for the next hour.
+ * `tellOverdue`, `hoursSoFar` and `endNotices` stand in braces of their own.
  *
  * It only inserts a job, each by itself, and the hooks of a new job do the rest and decide whether there is one, in one transaction with it. So several servers may
  * check at the same time. Each goes through the due plans in an order of its own, so that they do not all
@@ -48,11 +49,11 @@ export const CheckMaintenance = defineJob({
         }
         return rows;
       };
-      /** How much the machines of these plans or jobs have run, by the id of the machine. */
-      const runsOf = async (rows) => {
+      /** The machines of these plans or jobs, by id. ⛔ Never a condition on the machine: for a job the platform may ask for the machines first, and that ends at a thousand. */
+      const machinesOf = async (rows) => {
         const ids = [...new Set(rows.map((row) => row.equipment))];
-        const machines = ids.length ? await ctx.api.object('erp_equipment').find({ where: { id: { $in: ids } }, fields: ['id', 'meter_run'], limit: 1000 }) : [];
-        return new Map(machines.map((machine) => [machine.id, machine.meter_run]));
+        const machines = ids.length ? await ctx.api.object('erp_equipment').find({ where: { id: { $in: ids } }, fields: ['id', 'active', 'meter_run'], limit: 1000 }) : [];
+        return new Map(machines.map((machine) => [machine.id, machine]));
       };
 
       /** Whether a job that is due on this day or at this run is overdue, and what then stands on it. */
@@ -60,13 +61,13 @@ export const CheckMaintenance = defineJob({
       const written = (overdue) => ({ overdue, overdue_since: overdue ? new Date().toISOString() : null });
 
       const due = [];
-      await inPages('erp_maintenance_plan', { active: true, equipment: { active: true } }, ['name', 'equipment', 'next_due_on', 'days_before', 'next_due_run', 'run_before'], async (plans) => {
-        const runs = await runsOf(plans.filter((plan) => plan.next_due_run != null));
-        const now = plans.filter((plan) => isDue(plan, today, runs.get(plan.equipment)));
+      await inPages('erp_maintenance_plan', { active: true }, ['name', 'equipment', 'next_due_on', 'days_before', 'next_due_run', 'run_before'], async (plans) => {
+        const machines = await machinesOf(plans);
+        const now = plans.filter((plan) => machines.get(plan.equipment)?.active && isDue(plan, today, machines.get(plan.equipment).meter_run));
         if (!now.length) return;
         const theirs = await Jobs.find({ where: { plan: { $in: now.map((plan) => plan.id) }, status: unfinished }, fields: ['id', 'plan'], limit: 1000 });
         const haveOne = new Set(theirs.map((job) => job.plan));
-        due.push(...now.filter((plan) => !haveOne.has(plan.id)).map((plan) => ({ ...plan, late: isLate(plan.next_due_on, plan.next_due_run, runs.get(plan.equipment)) })));
+        due.push(...now.filter((plan) => !haveOne.has(plan.id)).map((plan) => ({ ...plan, late: isLate(plan.next_due_on, plan.next_due_run, machines.get(plan.equipment).meter_run) })));
       });
       let failure;
       for (const { id: plan, name: subject, equipment, next_due_on, next_due_run, late } of mixed(due)) {
@@ -91,14 +92,15 @@ export const CheckMaintenance = defineJob({
       }
       // One that is due at a run is overdue once the machine has run more than that. A condition cannot compare it with its machine.
       await inPages('erp_maintenance_job', { status: unfinished, due_run: { $ne: null } }, ['equipment', 'due_on', 'due_run', 'overdue'], async (jobs) => {
-        const runs = await runsOf(jobs);
+        const machines = await machinesOf(jobs);
         for (const { id, equipment, due_on, due_run, overdue } of mixed(jobs)) {
-          const now = isLate(due_on, due_run, runs.get(equipment));
+          const now = isLate(due_on, due_run, machines.get(equipment)?.meter_run);
           if (now !== Boolean(overdue)) await Jobs.update(written(now), { multi: true, where: { id, status: unfinished, overdue: !now } });
         }
       });
       {${tellOverdue}}
       {${hoursSoFar}}
+      {${endNotices}}
       if (failure) throw failure;
     `,
     capabilities: ['api.read', 'api.write', 'log'],
