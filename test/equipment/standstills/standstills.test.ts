@@ -286,3 +286,23 @@ describe('Standstills where the company is in New York', () => {
     });
   });
 });
+
+describe('Standstills where OS_LOCALIZATION_TIMEZONE sets the time zone', () => {
+  let room: Standing;
+  beforeAll(async () => {
+    vi.stubEnv('OS_LOCALIZATION_TIMEZONE', 'Etc/GMT-14');
+    room = await openStandstills();
+  });
+  afterAll(async () => {
+    await room?.close();
+    vi.unstubAllEnvs();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('messages name the time there', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+    expect(await room.enter('SAW', minuteOf(NOW) + MINUTE, null)).toMatchObject({ ok: false, message: '2026-12-24 02:01 is later than now.' });
+    expect(await room.standsStill('SAW')).toMatchObject({ ok: true });
+    expect(await room.standsStill('SAW')).toMatchObject({ ok: false, message: 'Panel Saw (SAW) has been standing still since 2026-12-24 02:00.' });
+  });
+});
