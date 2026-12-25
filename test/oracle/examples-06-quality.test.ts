@@ -319,7 +319,7 @@ describe('goods that are not OK', () => {
     expect([now()[2], left(hold)]).toEqual(['3', '3']);
     const { made } = ok(decide(hold, 'Return to Supplier'));
     expect(model.document(made![0]).lines[0].quantity).toBe('3');
-    expect(decide(hold, 'Return to Supplier')).toEqual({ ok: true, made: [], drafts: made });
+    expect(decide(hold, 'Return to Supplier')).toMatchObject({ ok: false, rule: 213, drafts: made });
     expect(decide(hold, 'Return to Supplier', 3)).toEqual(refusedBy(213));
   });
 
@@ -1095,9 +1095,41 @@ describe('back to the supplier', () => {
     expect(line('P')).toMatchObject({ returned: '100' });
     expect([...now(), statusOf(hold)]).toEqual(['20', '0', '0', '20', 'decided']);
   });
+
+  it('EX-06-187 the same hold sent back twice', () => {
+    bought('P', [['PANEL', 10]], MILL);
+    const hold = reject(ok(receive([['P', 1, 10]], { ...MILL, id: 'R' })).inspections![0], 8);
+    const [first] = ok(decide(hold, 'Return to Supplier', 5)).made!;
+    const [second] = ok(decide(hold, 'Return to Supplier')).made!;
+    expect([first, second].map((id) => model.document(id).lines[0].quantity)).toEqual(['5', '3']);
+    expect(decide(hold, 'Return to Supplier')).toMatchObject({ ok: false, rule: 213, drafts: [first, second] });
+
+    beginQuality();
+    const plain = reject(arrives('PANEL', 10), 8);
+    expect(decide(plain, 'Return to Supplier', undefined, { replacement: true })).toEqual(refusedBy(213));
+    const [issued] = ok(decide(plain, 'Return to Supplier')).made!;
+    expect(model.movement(issued)).toMatchObject({ type: 'issue', reason: 'returned to supplier', lines: [{ item: 'PANEL', quantity: '8' }] });
+  });
 });
 
 describe('done outside', () => {
+  it.each([true, false])('EX-06-188 coated outside, and the month is closed, when scrapped pieces are paid: %s', (paysScrap) => {
+    beginOutside(beginWithCosts);
+    ok(model.quality.savePlan({ id: 'LOOK', responsible: 'Ana' }));
+    recipe('FRAME 2', 'FRAME', [{ item: 'TUBE', quantity: 3 }], { operations: [{ number: 10, name: 'Coat', service: 'COATING', workCenter: 'COATER', plan: 'LOOK' }] });
+    has([['TUBE', 300]]);
+    toMake('W', 100, 'FRAME');
+    coating('P', 100, { price: 2, paysScrap, operation: { order: 'W', number: 10 } });
+    const hold = reject(ok(receiveWork('P', 100, 0, { id: 'R' })).inspections![0], 8);
+    ok(model.close(T()));
+    expect(decide(hold, 'Scrap', 3)).toEqual(paysScrap ? expect.objectContaining(OK) : refusedBy(13));
+    expect([step(10, 'W').scrapped, line('P').delivered]).toEqual([paysScrap ? '3' : '0', '100']);
+    // In both cases, also with today open again.
+    expect(model.reopen('P')).toEqual(OK);
+    ok(model.close(T(-1)));
+    expect(decide(hold, 'Scrap', 3)).toEqual(refusedBy(213));
+  });
+
   it.each([false, true])('EX-06-183 coated outside, and eight are bad, when scrapped pieces are paid: %s', (paysScrap) => {
     beginOutside(beginWithCosts);
     ok(model.quality.savePlan({ id: 'LOOK', responsible: 'Ana' }));

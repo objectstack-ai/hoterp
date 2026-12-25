@@ -494,7 +494,7 @@ describe('holds and decisions, rules 209, 212 and 213', () => {
     expect(decide(hold!, 'Rework', 3, { order: 'A' })).toEqual(refusedBy(213));
     const { made: [rework] = [] } = ok(decide(hold!, 'Rework', undefined, { order: 'A' }));
     expect(model.making.issue(rework).lines).toMatchObject([{ item: 'LEG', quantity: '2' }]);
-    expect(decide(hold!, 'Rework', undefined, { order: 'A' })).toEqual({ ok: true, made: [], drafts: [back, rework] });
+    expect(decide(hold!, 'Rework', undefined, { order: 'A' })).toMatchObject({ ok: false, rule: 213, drafts: [back, rework] });
     // The drafts keep nothing from the decisions that make none.
     ok(decide(hold!, 'Good after All', 5));
     expect([model.post(back), model.making.postIssue(rework)]).toEqual([refusedBy(214), refusedBy(214)]);
@@ -740,7 +740,7 @@ describe('what waits or is held goes back only from its hold, rule 213', () => {
     expect(sendBack('R', [[1, 1]])).toMatchObject({ rule: 204, keptBy: [hold] });
     expect(decide(hold, 'Return to Supplier', 6)).toEqual(refusedBy(213));
     expect(sendsBack(hold)).toBe('5');
-    expect(decide(hold, 'Return to Supplier')).toMatchObject({ made: [], drafts: [`${hold}-2`] });
+    expect(decide(hold, 'Return to Supplier')).toMatchObject({ ok: false, rule: 213, drafts: [`${hold}-2`] });
     expect(model.postDocument(`${hold}-2`)).toEqual(OK);
     expect([left(hold), line('P').returned]).toEqual(['3', '10']);
     expect(decide(hold, 'Return to Supplier')).toMatchObject({ rule: 213, broughtBack: ['B', `${hold}-2`] });
