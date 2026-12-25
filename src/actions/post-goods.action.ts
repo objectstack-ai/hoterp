@@ -103,7 +103,7 @@ export const PostReceipt = defineAction({
     description:
       'Posts a draft receipt or a return: changes what is on hand, writes the stock ledger, and changes what is open on the order. It cannot be edited afterwards, only reversed. When it answers `count_again`, the goods it names have to be counted again. `to_inspect` is the number of lines whose goods nobody can use before they are inspected.',
   },
-  refusals: refusals(...POST_REFUSALS, 'HELD_LINE_STAYS', 'HELD_GOODS_GONE'),
+  refusals: refusals(...POST_REFUSALS, 'HELD_LINE_STAYS', 'HELD_GOODS_GONE', 'GOES_BACK_FROM_HOLD', 'RECEIPT_LINE_HAS_LESS'),
   handler: postReceipt,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,

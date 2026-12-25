@@ -4,6 +4,8 @@ import { dayText } from '../days.js';
 import { refuseUnseen } from '../pressed.js';
 import { decideLines, takeHeldLines } from '../quality/held.js';
 import { makeInspections } from '../quality/inspecting.js';
+import { leftBehind, refuseLeftBehind } from '../quality/left-behind.js';
+import { takeSource } from '../quality/locks.js';
 import { inspectionsOf, plansFor, postedAnswer, waitsBy } from '../quality/what-is-inspected.js';
 import { inDecimals, whole } from '../quantities.js';
 import { byId, rowsById } from '../records.js';
@@ -15,12 +17,15 @@ import { afterRelease, locksOf, meantFor, takeGoodsFor, toRelease, toReserve, wr
 import { moveOrderLines, releasesOf, writeOrderLines, writeProgress } from './moving.js';
 import { orderLines, takeDocument, takeOrders, type OrderLine, type OrderStatus, type TakenOrder } from './orders.js';
 
+/** What posting a receipt or its return needs for goods that wait or lie on a hold. */
+const HELD = { takeHeldLines, takeSource, leftBehind, refuseLeftBehind };
+
 /**
  * Posts one receipt, delivery or return: rules 33 to 35, 38, 39, 42, 44 and 45 of docs/stages/02/design.md, in its *Order of writes*. Whatever it
  * refuses, it refuses by what it reads after its status has changed and its orders are taken.
- * Sales, who enters deliveries, posts one of services only. Only a receipt has lines with goods off a hold, so only that one comes with `takeHeld`.
+ * Sales, who enters deliveries, posts one of services only. Only of a receipt do goods wait or lie on a hold, so only that one comes with `held`.
  */
-const post = async (ctx: GoodsContext, kind: GoodsKind, takeHeld?: typeof takeHeldLines) => {
+const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD) => {
   refuseUnseen(ctx);
   const { DOC, isReturn, comesIn, id, Document, Line, linesOfOrders } = documentOf(ctx, kind);
   const postsGoods = callerMay(ctx, 'erp_post_movement');
@@ -42,10 +47,10 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, takeHeld?: typeof takeHe
       throw { code: 'NOT_THE_ORDERED_ITEM', params: { ...params, item: items.get(line.item)!.code, other_item: items.get(order_line.item)!.code } };
     }
   };
-  /** Rule 38. `moved` are the document's lines with what they bring back. The returned document is not written: who reverses it waits for the same orders. */
+  /** Rule 38. `moved` are the document's lines with what they bring back. Who reverses the returned document waits for the same orders. */
   const refuseReturn = async (moved: CheckedLine<GoodsLine>[], orders: Map<string, TakenOrder>, named: Map<string, OrderLine>, date: string) => {
     const sent = await rowsById(ctx, DOC.object + '_line', moved.map(({ line }) => line.returned_line));
-    const originals = await rowsById(ctx, DOC.object, [...sent.values()].map((line) => line[DOC.field]), [DOC.number, DOC.date, 'kind', 'status']);
+    const originals = await rowsById(ctx, DOC.object, [...sent.values()].map((line) => line[DOC.field]), [DOC.number, DOC.date, 'kind', 'status', 'warehouse']);
     for (const { line, item } of moved) {
       const one = sent.get(line.returned_line!)!;
       const { [DOC.number]: original, [DOC.date]: dated, kind, status } = originals.get(one[DOC.field])!;
@@ -58,19 +63,25 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, takeHeld?: typeof takeHe
       const order = orders.get(named.get(line.order_line)![DOC.order_field])!;
       if (line.replacement_wanted && order.status !== 'confirmed') refuseLine(line, item, 'NO_REPLACEMENT', { order: order.order_number });
     }
+    const others = (await postedReturnsOf(ctx, DOC, [...sent.keys()])).filter((other) => other[DOC.field] !== id);
     const before = new Map<string, number>();
-    for (const other of await postedReturnsOf(ctx, DOC, [...sent.keys()]))
-      if (other[DOC.field] !== id) before.set(other.returned_line, (before.get(other.returned_line) || 0) + whole(other.base_quantity));
+    for (const other of others) before.set(other.returned_line, (before.get(other.returned_line) || 0) + whole(other.base_quantity));
+    const behind = await held?.leftBehind(ctx, [...sent.values()] as unknown as { id: string; purchase_receipt: string }[]);
     for (const [sentId, one] of sent) {
       const lines = moved.filter(({ line }) => line.returned_line === sentId);
       const quantity = lines.reduce((sum, { base_quantity }) => sum + whole(base_quantity), 0);
       const [most, returned] = [whole(one.base_quantity), before.get(sentId) || 0];
-      if (quantity + returned <= most) continue;
       const { item } = lines[0];
+      const original = originals.get(one[DOC.field])!;
+      await held?.refuseLeftBehind(ctx, {
+        sent: { id: sentId, line_number: one.line_number }, receipt: { id: original.id, number: original[DOC.number], warehouse: original.warehouse }, item, lines, most, returned,
+        returns: others.filter((other) => other.returned_line === sentId), stays: behind?.get(sentId),
+      });
+      if (quantity + returned <= most) continue;
       const inWords = (count: number) => inDecimals(count, Number(item.decimals));
       throw { code: 'MORE_THAN_MOVED', params: {
         line: lines.map(({ line }) => line.line_number).join(', '), item: item.code, quantity: inWords(quantity),
-        original: originals.get(one[DOC.field])![DOC.number], moved: inWords(most), returned: inWords(returned),
+        original: original[DOC.number], moved: inWords(most), returned: inWords(returned),
       } };
     }
   };
@@ -84,6 +95,11 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, takeHeld?: typeof takeHe
     for (const { returned_line, line_number } of lines) if (isReturn && !returned_line) throw { code: 'RETURN_NAMES_NO_LINE', params: { line: String(line_number) } };
     for (const { order_line, line_number } of lines) if (!order_line) throw { code: 'ORDER_LINE_MISSING', params: { line: String(line_number) } };
 
+    // Nobody makes a hold of these goods meanwhile, or decides about one: *Order of writes* of stage 6 begins with the receipt they came with.
+    if (held && hold && isReturn) {
+      const sent = await rowsById(ctx, DOC.object + '_line', lines.map((line) => line.returned_line), [DOC.field]);
+      for (const source_record of [...new Set([...sent.values()].map((line) => line[DOC.field] as string))].sort()) await held.takeSource(ctx, { source_object: DOC.object, source_record });
+    }
     const wanted = lines.map((line) => line.order_line);
     let named = await orderLines(ctx, linesOfOrders, wanted);
     const ids = [...named.values()].map((line) => line[DOC.order_field]);
@@ -151,7 +167,7 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, takeHeld?: typeof takeHe
     // give back what they held, as far as it is needed.
     const meant = meantFor(forLines, await takeGoodsFor(ctx, [...named.values()]), warehouse, today);
     const given = isReturn ? toRelease(meant) : [];
-    const taken = takeHeld ? await takeHeld(ctx, checked, { stays: isReturn, warehouse }) : [];
+    const taken = held ? await held.takeHeldLines(ctx, checked, { stays: isReturn, warehouse }) : [];
     const overtaken = await postRows(ctx, { today, date, rows, locks, releases: [...releasesOf(moved), ...given], check: async () => {
       await writeOrderLines(ctx, linesOfOrders, moved);
       if (requested) await writeRequested(ctx, requested);
@@ -172,4 +188,4 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, takeHeld?: typeof takeHe
 
 /** The buttons *Post* of a delivery and of a receipt, which their returns have too. */
 export const postDelivery = (_input: unknown, ctx: ActionContext<'erp_delivery', unknown>) => post(ctx, 'delivery');
-export const postReceipt = (_input: unknown, ctx: ActionContext<'erp_purchase_receipt', unknown>) => post(ctx, 'receipt', takeHeldLines);
+export const postReceipt = (_input: unknown, ctx: ActionContext<'erp_purchase_receipt', unknown>) => post(ctx, 'receipt', HELD);

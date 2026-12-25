@@ -6,11 +6,16 @@ import { byId, rowsById } from '../records.js';
  * Rule 204 of docs/stages/06-quality/design.md: whose goods they are when some of what is on hand waits or is held. Read last, when a posting is refused anyway.
  *
  * The numbers of the unfinished inspections and of the open holds of these goods, ten of each at most, and the names of
- * whom to ask about them: all as texts.
+ * whom to ask about them: all as texts. With `source_record` those of the goods that came with this document, or with
+ * this line of it, whatever they are (rule 213).
  */
-export const blockersOf = async (ctx: Ctx, { item, warehouse, batch }: { item: string; warehouse: string; batch: string | null }) => {
+type Goods = { item: string; warehouse: string; batch: string | null } | { warehouse: string; source_record: string; source_line?: string };
+export const blockersOf = async (ctx: Ctx, of: Goods) => {
+  const { warehouse } = of;
   // Pieces at an operation are in no stock yet, so nobody can take them out of it.
-  const goods = { item, warehouse, batch: batch || null, operation: null };
+  const goods = 'source_record' in of
+    ? { source_record: of.source_record, ...(of.source_line ? { source_line: of.source_line } : {}) }
+    : { item: of.item, warehouse, batch: of.batch || null, operation: null };
   const first = <O extends AppObjectName>(object: O, number: AppFieldName<O>, where: AppWhere<O>, more: AppFieldName<O>) => rowsOf(ctx, object).find({
     where: { ...goods, ...where }, orderBy: [{ field: number, order: 'asc' }], fields: ['id', number, more], limit: 11,
   });

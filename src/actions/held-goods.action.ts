@@ -135,7 +135,7 @@ export const HeldGoodsReturnToSupplier = defineAction({
   successMessage: '{{ result.document_number }} is a draft.',
   outcomeMessages: { without_replacement: '{{ result.document_number }} is a draft without a replacement, because {{ result.order }} is closed.' },
   onSuccess: { navigate: '/apps/app.objectstack.hoterp/${result.object}/record/${result.id}' },
-  refusals: refusals(...DECIDE_REFUSALS, 'SUPPLIER_MISSING', 'REPLACEMENT_NOT_POSSIBLE'),
+  refusals: refusals(...DECIDE_REFUSALS, 'SUPPLIER_MISSING', 'REPLACEMENT_NOT_POSSIBLE', 'RECEIPT_LINE_HAS_LESS'),
   handler: returnToSupplier,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,

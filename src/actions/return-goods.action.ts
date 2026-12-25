@@ -47,7 +47,7 @@ export const ReturnReceipt = defineAction({
   locations: ['record'],
   requiredPermissions: ['erp_enter_receipts'],
   visible: P`record.status == 'posted' && record.kind == 'receipt'`,
-  description: 'Makes a draft return with everything that has not gone back yet.',
+  description: 'Makes a draft return with everything that has not gone back yet, but for what waits for inspection or is held.',
   submitText: 'Return',
   params: REPLACEMENT,
   successMessage: '{{ result.receipt_number }} is a draft return.',

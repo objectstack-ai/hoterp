@@ -1,5 +1,8 @@
 import { MORE } from './order-refusals.js';
 
+/** The ways on when a hold has more left than its receipt line: rule 213. */
+const INSTEAD = 'If those were other goods, reverse that return and enter what really went. Otherwise decide Use as Is with a note, or Scrap.';
+
 /**
  * Every refusal of stage 6, part 6Q-1, by rule of docs/stages/06-quality/design.md: the one place where their sentences are written. `refusals.ts` puts them
  * together with those of the other stages, which hold here too: a closed period (rule 13), what is reserved (rule 42). Its head says what a body passes, and that
@@ -129,6 +132,34 @@ export const QUALITY_REFUSALS = {
     status: 409,
     params: ['hold', 'left', 'item', 'drafted', 'drafts'],
     reasons: { drafts: { message: '{{left}} {{item}} are left on {{hold}}, and {{drafted}} of them are on these drafts already: {{drafts}}.' } },
+  },
+  // The goods that came with a receipt line and have not gone back are fewer than those on its hold, as after the reversal of a Scrap.
+  RECEIPT_LINE_HAS_LESS: {
+    message: `Nothing on {{hold}} can go back: line {{receipt_line}} of {{original}} has nothing left, because {{returned}} {{item}} of it went back with {{returns}}. ${INSTEAD}`,
+    status: 409,
+    params: ['hold', 'line', 'item', 'left', 'returned', 'receipt_line', 'original', 'returns', 'drafted', 'drafts'],
+    reasons: {
+      less: { message: `Only {{left}} {{item}} on {{hold}} can go back: line {{receipt_line}} of {{original}} has no more left, because {{returned}} of it went back with {{returns}}. ${INSTEAD}` },
+      drafts: {
+        message: `Only {{left}} {{item}} on {{hold}} can go back, and {{drafted}} are on these drafts already: {{drafts}}. Line {{receipt_line}} of {{original}} has no more left, because {{returned}} of it went back with {{returns}}. ${INSTEAD}`,
+      },
+      // Post
+      post: { message: `Line {{line}}: line {{receipt_line}} of {{original}} has nothing left to go back, because {{returned}} {{item}} of it went back with {{returns}}. ${INSTEAD}` },
+      post_less: { message: `Line {{line}}: only {{left}} {{item}} of line {{receipt_line}} of {{original}} can go back, because {{returned}} of it went back with {{returns}}. ${INSTEAD}` },
+    },
+  },
+  // Post of a return, for lines that name no hold
+  GOES_BACK_FROM_HOLD: {
+    message: 'Nothing was posted.',
+    status: 409,
+    params: ['line', 'item', 'quantity', 'original', 'left', 'waiting', 'held', 'inspections', 'holds', 'ask'],
+    reasons: {
+      waiting: { message: 'Line {{line}}: {{quantity}} {{item}} are too many. {{left}} of {{original}} have not gone back, but {{waiting}} wait for inspection ({{inspections}}, ask {{ask}}). What is not OK goes back from its hold.' },
+      held: { message: 'Line {{line}}: {{quantity}} {{item}} are too many. {{left}} of {{original}} have not gone back, but {{held}} are held ({{holds}}, ask {{ask}}). They go back only with Return to Supplier on the hold.' },
+      waiting_and_held: {
+        message: 'Line {{line}}: {{quantity}} {{item}} are too many. {{left}} of {{original}} have not gone back, but {{waiting}} wait for inspection ({{inspections}}) and {{held}} are held ({{holds}}). Ask {{ask}}. What is not OK goes back only from its hold.',
+      },
+    },
   },
   INSPECTION_PLAN_MISSING: { message: '{{hold}} was made by hand. Choose the plan its goods are inspected by.', status: 400, params: ['hold'] },
   SUPPLIER_MISSING: { message: 'Choose the supplier who gets the goods back, because {{hold}} names none.', status: 400, params: ['hold'] },
