@@ -53,7 +53,7 @@ from a day on. The accounts manager keeps them and Accounts reads them.
 | Object | What it holds |
 |---|---|
 | `erp_sales_bill` | number, kind (bill, credit, opening, settled outside), customer, bill date, payment terms, due date, currency, billing address (text, filled from the customer), reference (the customer's order number, for example; on an *opening* bill the number it had before), *use deposits* (on unless switched off), note, attachments, status, net, tax, total, company amount and rate, the document it reverses, the export it is in |
-| `erp_sales_bill_line` | goods line (optional), bill line it credits (credits only), *price only* (credits only), category (without goods), item, description, quantity, unit, base units per unit, base quantity, price, discount, amount, tax rate, the bill date once more (the platform converts with a date on the same object) |
+| `erp_sales_bill_line` | goods line (optional), bill line it credits (credits only), *price only* (credits only), its tax (credits only, written by Post), category (without goods), item, description, quantity, unit, base units per unit, base quantity, price, discount, amount, tax rate, the bill date once more (the platform converts with a date on the same object) |
 | `erp_sales_bill_tax` | tax rate, percentage as it was, amount taxed, tax. One row per rate on the bill |
 | `erp_purchase_bill`, `_line`, `_tax` | as on the sales side, without the billing address and without the reference: the supplier's bill number takes its place. With the supplier, the total as it stands on the supplier's paper, and *difference accepted by*; on a credit's line *for goods sent back* |
 | `erp_customer_payment` | number, kind (received, paid back), customer, date, money account, method (transfer, cash, cheque, card, other), reference, currency, amount, amount in the money account's currency if that is another, note, status, the document it reverses, the export it is in |
@@ -74,7 +74,7 @@ as in stage 1. Orders of both kinds get payment terms, a tax rate per line, tax 
 |---|---|
 | `erp_receivable`, `erp_payable` | customer or supplier, the document it comes from (object, record, number), that document's reference (of a supplier's bill the supplier's number), kind, date, due date, currency, amount, open amount, the order it is for (deposits only) |
 | `erp_receivable_entry`, `erp_payable_entry` | date, open item, amount, currency, kind (posted, matched, written off), match number, reason, source, the entry it reverses, who and when |
-| `erp_value_ledger` | date, item, the row of the stock ledger it values and that row's date, quantity, company amount, kind (*price*, *added*, *average*; stage 4 adds *material* and *work*), expected yes/no, source (object, record, line, number), who and when |
+| `erp_value_ledger` | date, item, the row of the stock ledger it values and that row's date, the change of the quantity that the amount is for (zero when only the amount changes, minus for a return), company amount, kind (*price*, *added*, *average*; stage 4 adds *material* and *work*), expected yes/no, source (object, record, line, number), who and when |
 | `erp_item_cost` | one row per item: quantity, value and average after the last day with a movement, last known cost (as a value and a quantity), *cost missing* yes/no, valued through (a moment) |
 | `erp_sales_margin` | one row per line of a sales bill that is posted, reversed or a reversal: date, customer, item, item group, base quantity, company amount, cost, margin, *cost missing* yes/no |
 | `erp_purchase_order_cost` | what an order line is expected to cost from a day on: order line, date, amount with the tax that counts as cost, *ordered*, exchange rate. Written by Confirm, from part 3C on, dated that day, when the line has no row yet or the amount, *ordered* or the exchange rate differs from its newest row; a line without a price gets a row with an empty amount. A line's first row holds for every earlier day too; the first valuation writes it for orders confirmed before |
@@ -111,10 +111,10 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     discount and tax rate come from the order line and cannot be changed on the bill. **An order line counts here as it was last
     confirmed:** its quantity, unit, price, discount and tax rate, for *Bill*, for Post and for every figure of *to bill*. What
     somebody typed on a reopened order and nobody confirmed is not agreed with the customer, also when the order is closed
-    afterwards. For a plain line the price is searched as
-    in rule 28, with the movement's date for the order date, and can be changed. Freight and other charges are added as lines
-    without goods, with a category, a quantity, a price and a tax rate; such a line may have a quantity below zero, a goods line
-    may not.
+    afterwards. The payment terms are not in that list: terms typed on a reopened order hold for *Bill* at once, because when it
+    is to be paid can still be changed on the draft of the bill. For a plain line the price is searched as in rule 28, with the
+    movement's date for the order date, and can be changed. Freight and other charges are added as lines without goods, with a
+    category, a quantity, a price and a tax rate; such a line may have a quantity below zero, a goods line may not.
 52. A sales bill bills only what has been delivered: when it is posted, no goods line may have *billed* above *net delivered* on
     any day from the bill date through today, each day counted with the bills, credits, deliveries, returns and reversals dated
     through it, as rule 14 counts stock. What is wanted before that is a deposit (rule 61). Orders are confirmed or closed;
@@ -169,21 +169,26 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     unit). So the last piece takes what is left. Otherwise it is *price only*: the amount is free up to what is left, and *billed*
     stays. Either way the line has the bill line's tax rate and takes its tax from that line: what the credits before it have left
     of the bill line's tax (rule 53) × the credit's amount ÷ what they have left of its amount, rounded (*Sharing an amount*);
-    where no amount is left, there is no tax either. So a bill line credited in full gives back all its tax. A credit is not dated
-    before the bill it names. What is left of the bill line, in amount, tax and quantity, is enough for the credit on its own date
-    and on every later day, counted with the credits and reversals dated through that day, as rule 14 counts stock. When it is
-    posted, each bill its lines name is matched with the amounts of those lines and their tax as they stand on the credit, in line
-    order, as far as the bill is open. What is left of the credit stays open (rule 65).
+    where no amount is left, there is no tax either. Post writes that tax on the line, which shows it. So a bill line credited
+    in full gives back all its tax. A credit is not dated before the bill it names. What is left of the bill line, in amount,
+    tax and quantity, is enough for the credit on its own date and on every later day, counted with the credits and reversals
+    dated through that day, as rule 14 counts stock. When it is posted, each bill its lines name is matched with the amounts of
+    those lines and their tax as they stand on the credit, in line order, as far as the bill is open. What is left of the credit
+    stays open (rule 65).
 58. On the sales side a credit with quantity is at most what is *to credit* on the goods line: billed − net delivered − the
     smaller of *to be replaced* and *open*, never below zero. Goods delivered later on the same line take the place of goods that
     came back and are not credited yet: nothing is to credit for them, and they are not billed again. Where the price of the line
     changed in between, the credit is posted before the delivery. A credit with quantity is not dated before its goods came back:
     on every day from its date through today, *billed* stays at or above *net delivered*, each day counted as in rule 52.
     **Credit** on ticked orders makes drafts of what is to credit, less what other draft credits hold, newest bill line first; an
-    order that is not confirmed or closed is passed over and named in the answer. A service that was billed, and goods sold
-    without an order, are credited *price only*. A bill that should never have existed is reversed, not credited. A line below
-    zero on a bill is not given back by a credit. When *Credit* takes goods of such a bill, the answer says so; what was deducted
-    is then charged again, as a line without goods above zero with the same tax rate on a new bill.
+    order that is not confirmed or closed is passed over and named in the answer. The quantity is in the unit of the bill's line
+    where dividing by its base units per unit comes out exactly (rule 36), otherwise in the base unit; the amount is the same.
+    *Credit* on a posted bill does this for the goods of that bill, and with *Price Only* it makes a draft with every line of
+    the bill that has something left, *price only* and without an amount: the user enters the amounts and deletes the other
+    lines. A service that was billed, and goods sold without an order, are credited *price only*. A bill that should never have
+    existed is reversed, not credited. A line below zero on a bill is not given back by a credit. When *Credit* takes goods of
+    such a bill, the answer says so; what was deducted is then charged again, as a line without goods above zero with the same
+    tax rate on a new bill.
 59. **Reverse** a bill or credit: a document with the opposite amounts, company amounts included, line by line, also when the
     exchange rate of the original's day was corrected in between: every figure takes a reversal at the opposite of its original.
     It takes *billed* back. It is dated today by default and never before the original. Everything the original was matched with,
@@ -200,18 +205,20 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     total; its net and its tax are zero, because they are in the books of the old system. It writes an open
     item and nothing else. It gets a number of ours, as every bill does, and it carries the number it had before: in *Reference*
     on the sales side, in *Their Bill Number* on the purchase side. Post refuses an opening document without that number; one sum
-    for all that a customer owed gets a word in its place, such as BALANCE. A customer or supplier has it only once, compared
-    without spaces around it and in capitals. Post checks it against the opening documents in force: a draft, a reversed document
-    and a reversal do not count. On the purchase side it is also checked as rule 69 checks a bill's number: an opening amount
-    above zero with the bills, one below zero with the credits. So what was brought over is not entered a second time, by an
-    import that is run twice or from the paper. It needs no total from a paper. *Settled outside* has goods lines only and a note,
-    for what was billed in the old system or is given away: it raises *billed* without owing anything. Its lines carry the amount
-    they were billed for there, by default the order's, or zero for a gift. That amount counts in margin and cost as a bill's
-    does. Its lines keep the order line's tax rate, and their tax is worked out and shown. Nobody owes that tax and it is in no
-    figure of tax and no export, but where the rate counts as cost it is part of the cost (rule 74), and a credit takes its tax
-    from it (rule 57). On the purchase side it needs no supplier's number, no total from a paper and no *Accept difference*; on
-    the sales side what rule 52 says of quantities holds for it. A credit can name its lines: it is a credit like any other, and
-    in the export its lines say *settled outside* where others name a bill. Only the accounts manager posts these two.
+    for all that a customer owed gets a word in its place, such as BALANCE. A customer or supplier has it only once, whether the
+    amounts are above zero or below, compared without spaces around it and in capitals. Post checks it against the opening
+    documents in force: a draft, a reversed document and a reversal do not count. On the purchase side it is also checked as
+    rule 69 checks a bill's number: an opening amount above zero with the bills, one below zero with the credits. So what was
+    brought over is not entered a second time, by an import that is run twice or from the paper. It needs no total from a paper.
+    *Settled outside* has goods lines only and a note, for what was billed in the old system or is given away: it raises
+    *billed* without owing anything, so terms do not split its drafts: there is one for each customer or supplier and currency.
+    Its lines carry the amount they were billed for there, by default the order's, or zero for a gift. That amount counts in
+    margin and cost as a bill's does. Its lines keep the order line's tax rate, and their tax is worked out and shown. Nobody
+    owes that tax and it is in no figure of tax and no export, but where the rate counts as cost it is part of the cost (rule
+    74), and a credit takes its tax from it (rule 57). On the purchase side it needs no supplier's number, no total from a paper
+    and no *Accept difference*; on the sales side what rule 52 says of quantities holds for it. A credit can name its lines: it
+    is a credit like any other, and in the export its lines say *settled outside* where others name a bill. Only the accounts
+    manager posts these two.
 
 **Deposits and payments**
 
@@ -262,18 +269,23 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
 
 69. **Bill** on ticked purchase orders or receipts makes a draft with what was received and is not billed, at the order's prices
     as last confirmed (rule 51); the bookkeeper sets it against the paper. One paper may be for orders with different terms, so
-    terms do not split drafts here: the draft takes the orders' terms if they are all the same, else the supplier's. A plain line
-    gets the receipt's unit cost as its price when the bill is in the company currency, otherwise the supplier's price (rule 28);
-    it can be changed. The tax rate of a line can be changed to the paper's. A supplier's bill or credit names lines of confirmed
-    or closed purchase orders of its supplier, or plain lines, and its currency is the order's. It has the total on the paper and
-    the supplier's number, saved as codes are in stage 1, without spaces around it and in capitals. The number is unique per
+    terms do not split drafts here: the draft takes the orders' terms if they are all the same, else the supplier's. Ticked
+    receipts propose what they brought and still keep, and never more than is *to bill* on the order line less what other drafts
+    hold; a reversed receipt and a return are passed over and named. A plain line gets the receipt's unit cost as its price when
+    the bill is in the company currency, otherwise, or when the receipt has no unit cost, the supplier's price (rule 28); it can
+    be changed. Without that too the price is empty, and one that is typed needs *Accept difference*, as for an order line
+    without a price. The tax rate of a line can be changed to the paper's. A supplier's bill or credit names lines of confirmed
+    or closed purchase orders of its supplier, or plain lines, and its currency is the order's. It has the total on the paper
+    and the supplier's number, saved as codes are in stage 1, without spaces around it and in capitals. The number is unique per
     supplier among the bills, and among the credits, in force, *opening* documents counted with them (rule 60): Post checks it,
     and a draft, a reversed document and a reversal do not count. It is posted only if the computed total equals the paper's. To
     match the paper, the amount of a line may be typed over by up to five of the currency's smallest units, and the tax of each
     rate by up to that or 1 percent of the computed tax, whichever is more. On a credit with quantity the amount may be anything
     up to what is left.
-70. It may bill goods that have not come yet: *billed* may be above *net received*. The difference is shown as *billed, not here*,
-    also where bills are chosen for payment.
+70. It may bill goods that have not come yet: *billed* may be above *net received*. The difference is the quantity *billed, not
+    here* of the order line or the plain line, with a list of its own, to which the list of payables due points. *Pay* names in
+    its answer the bills whose goods are not all here, with item and quantity; which bill of a line that is follows rule 74:
+    what came is laid on the bills posted first.
 71. **Accept difference**, by Purchasing or the accounts manager, is needed when a goods line's *billed* would be above what rule
     35 allows to be received as the item stands now, when the price after discount is above the order's as last confirmed
     (compared per base unit), when the order line has no price, or when an amount or the tax was typed over by more than rule 69
@@ -357,9 +369,10 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     earlier day on which there was any), else at zero. Receipts for orders and with the other reasons that have no cost of their
     own, and goods found, or returned or brought back by a stock movement, that came in at zero because there was neither stock
     nor a last known cost, are listed under *Costs missing* until a cost is set or billed or a Confirm gives the order line a
-    price. The line of a return document or of a reversal is never listed: it follows the row it names. Until part 4C of
-    production is installed, goods made by a production report are such receipts, and a cost cannot be set for them. A receipt
-    with the reason *found* counts as goods found in a count, here and in rules 89 and 91.
+    price. The list has the items, and an item opens on the receipts and lines that miss a cost. The line of a return document
+    or of a reversal is never listed: it follows the row it names. Until part 4C of production is installed, goods made by a
+    production report are such receipts, and a cost cannot be set for them. A receipt with the reason *found* counts as goods
+    found in a count, here and in rules 89 and 91.
 79. Goods that a customer brings back on a later day by a return that names their delivery, and whatever took goods out and is
     reversed on a later day (an issue, a delivery, a return to a supplier), come in at what they left at: the value of the
     original row, less what came back on the day it left (rule 78) and never less than nothing, is shared over what came back on
@@ -613,10 +626,11 @@ None of it changes a number in the examples of stages 1 and 2.
 update page of the manual says so first. Parts 3A and 3B write no value rows; installing 3C is an upgrade in this sense. The first
 valuation values all stock since the beginning by the same rules, with old orders at the price they have now and the exchange rate
 of the day they were first confirmed (without one, the first rate after it; without any, the receipts are listed under *Costs
-missing*), and also writes the rows of kind *price* for receipts posted before. For these the job takes the purchase order, or the
-movement of a plain receipt, as a posting does (step 2 below), reads the rows again and adds only what is missing. Until that is
-done for an item its *valued through* is empty, and rule 88 refuses a closing. What has no cost is listed under *Costs missing* as
-in rule 78. Old orders appear in *To bill* until they are billed or *settled outside*, for which all can be ticked at once.
+missing*), and also writes the rows of kind *price* for receipts posted before. For these the job goes by document: in a
+transaction of its own it takes the purchase order, or the movement of a plain receipt, as a posting does (step 2 below), reads
+the rows again and adds only what is missing, for all its lines at once. An item is valued when all its documents are; until
+then its *valued through* is empty, and rule 88 refuses a closing. What has no cost is listed under *Costs missing* as in rule
+78. Old orders appear in *To bill* until they are billed or *settled outside*, for which all can be ticked at once.
 
 An order line from before 3A has no tax rate. *Bill* on an order that was last confirmed before 3A, and Post of a bill that names
 a line of one, are refused and say so, until the order has been reopened and confirmed once; an order that was closed is closed
@@ -630,9 +644,10 @@ would get (rule 53), and it can be changed on the draft; for every other order r
 kind of everything ticked, orders and stock movements without an order.
 
 Rates for the days on which old orders in other currencies were first confirmed are entered before 3C is installed; the
-installation guide says so. The row the first valuation writes keeps its rate, also when an earlier rate is entered afterwards.
-Receipts listed for want of a rate are valued by the first run after one exists; until then the item counts as not valued, and
-nothing can be closed (rule 88).
+installation guide says so. An order line that has no cost row when goods come for it after the installation gets its first one
+then, by the same rule. The row the first valuation writes keeps its rate, also when an earlier rate is entered afterwards.
+Receipts listed for want of a rate are valued by the first nightly run after one exists, or by the next posting for the order;
+until then the item counts as not valued, and nothing can be closed (rule 88).
 
 ## Left out of this stage
 
@@ -676,11 +691,12 @@ Rules 1 to 50 keep their order of writes. Inside one transaction a posting of th
 - Drafts are guarded as in stage 1: every change of a line writes to its document while it is a draft.
 - The costing job takes one item per transaction, first its `erp_item_cost` row on condition that nobody valued it since it was
   read. It reads the item in one snapshot. For each item, what is new is what was posted after its *valued through* less two
-  minutes, by the database's clock, because a posting may take 30 seconds to become visible; valuing an item twice changes
-  nothing. A document that is dated before others changes all days from its own on, so the item is worked out again for each later
-  date on which a document changed an earlier cost. Once a night every item with a posting newer than its *valued through* is
-  valued again. A run stops after eight minutes and the next goes on. When no run has finished for an hour, the item page and the
-  closing say that scheduled work is off.
+  minutes, because a posting may take 30 seconds to become visible (the clock is the server's, so the clocks of several servers
+  agree within that time); valuing an item twice changes nothing. A document that is dated before others changes all days from
+  its own on, so the item is worked out again for each later date on which a document changed an earlier cost. Once a night
+  every item with a posting newer than a day before its *valued through*, and every item under *Costs missing*, is valued again.
+  A run stops after eight minutes and the next goes on. When no run has finished for an hour, the item page and the closing say
+  that scheduled work is off.
 - Two people who press Bill, Credit or Pay at the same moment get two drafts. Posting stops the second.
 - In the same instant are let through, and accepted: a closing beside a posting; two orders of one customer confirmed beside each
   other, both within the limit; a tax rate changed beside the first order or bill that uses it.

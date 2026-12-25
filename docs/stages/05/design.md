@@ -177,7 +177,9 @@ receipt makes is posted and reversed with the receipt and never alone.
      | a line of a submitted request; of a draft request | open; base quantity | *needed by*, else the day it was entered + days to get it |
      | a live work order; one that was never released | open; quantity | *due on*, else *start on* + days to get it, else today + days to get it for a live one and the day it was entered + days to get it for a draft |
 
-     A day in the past counts as today. A batch that expires later counts as long as it is usable today.
+     A day in the past counts as today. A batch that expires later counts as long as it is usable today. A reopened order is live, and all of it
+     counts as it was last confirmed or released: a line that was added since is no supply, or no need by rule 254, and gets no message, until Confirm
+     or Release. The plan may suggest the same once more until then, and accepting looks again (rule 264).
 256. **Made or bought for somebody.** A supply that names a sales order line or a material covers that one first (rules 45 and 126), in
      the same planning place, whichever of its warehouses either names, and what is left over is for everybody.
 257. **Matching.** The needs of an item in a planning place are taken by day; on one day sales orders first, then work orders, then
@@ -188,10 +190,11 @@ receipt makes is posted and reversed with the receipt and never alone.
      do not cover it, and then first, before the stock, as in rework: nothing is made from itself while enough else is there. For a material
      of a work order that makes the same item, what another work order makes of that item comes after all other supplies, whatever their
      day, also when its own material is reserved already, if that other one could come to wait for this one: it takes the item from the
-     planning place this one makes it into, or from a place into which a work order makes it that could come to wait for this one. Two that
-     rework in the same place are the plain case. For every other need, and for a work order that could not come to wait for this one, it
-     is a supply like any other. So nothing is ordered twice because something comes late: what comes
-     late gets a message. A yearly order covers next week's need too, with the message *needed earlier*.
+     planning place this one makes it into, or from a place into which a work order makes it that could come to wait for this one. Two that rework in
+     the same place are the plain case. Nobody can come to wait for a work order that has nothing left to make, which is no supply, and none that has
+     nothing left to take waits. For every other need, and for a work order that could not come to wait for this one, it is a supply like any other.
+     So nothing is ordered twice because something comes late: what comes late gets a message. A yearly order covers next week's need too, with the
+     message *needed earlier*.
 258. **New suggestions.** The first need that is not covered opens a suggestion for its day. If it cannot be there before today + the days to
      get it, it counts from that day. It takes every further uncovered need up to and including *needs of n days together* after its day.
      Its quantity is their sum, raised to the smallest order, then up to the next multiple, then up to the item's decimals. What it has too
@@ -219,8 +222,8 @@ receipt makes is posted and reversed with the receipt and never alone.
      material does not stop the product. Work orders that need each other's product in a ring are never ready, and the item of the ring that
      comes first by code is named there too: somebody has to change one of them.
 261. **Messages about what is on order.** After matching, each supply that is not stock gets at most one message for its day, one for its
-     quantity and one because nobody has acted on it. Its quantity is the one of rule 255, and a row that counts for nothing there gets no
-     message for its quantity:
+     quantity and one because nobody has acted on it. Its quantity is the one of rule 255, and a row that counts for nothing there gets no message for
+     its quantity; a row whose own quantity is zero gets no message at all, because it keeps the plan from nothing:
      - *needed earlier*, when the first need it covers is before its day, with that day;
      - *too early*, when the first need it covers is more than the number of days in Settings after its day, with that day, but not if it
        also covers part of the minimum;
@@ -279,7 +282,8 @@ receipt makes is posted and reversed with the receipt and never alone.
      line whose day is later than today + n; it waits, and the job takes it in its turn when the day has come near. The day is the one the
      plan uses (rule 254), so also *wanted on* where nothing is promised; a line without any date is reserved as before. The order in which
      lines take their turn stays that of rules 43 and 125. *Reserve* pressed by hand, and what was bought or made for the line (rules
-     45 and 126), reserve whatever the day. Reservations that exist stay when the number is changed. Empty means as before this stage.
+     45 and 126), reserve whatever the day. Reservations that exist stay when the number is changed. Empty means as before this stage. The orders show
+     what waits for its day as the job left it, so up to ten minutes after the number was changed; whoever reserves goes by the number itself.
 
 ### Part 5B: work done outside
 

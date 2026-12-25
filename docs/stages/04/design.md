@@ -370,8 +370,9 @@ stage 1. A reversal cannot be reversed.
        line, as rule 47 counts them;
      - as **Make What Is Missing** on a sales order and on a live work order: what is open or still needed, less what is reserved for
        the line and what is free, less what live purchase orders and requests for the line will still bring, less open on live work
-       orders for the line and the quantity of those never released. The draft names the line it is for. Its due date is the line's *promised on*
-       or the work order's *start on*, and otherwise empty; its start is empty.
+       orders for the line and the quantity of those never released, and what then remains is raised to the decimals of the product's unit, as nothing
+       else can be released. The draft names the line it is for. Its due date is the line's *promised on* or the work order's *start on*, and
+       otherwise empty; its start is empty.
 
      The materials of such a draft come from the warehouse its product goes to, until somebody changes that. A missing item without an active
      bill is named in the answer: it is bought. So is a draft that already covers a line. *Request What Is Missing* (rule 49, part 2B) on a live

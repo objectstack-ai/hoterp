@@ -899,5 +899,27 @@ its draft, and it is posted.
 
 **Answer.** *Return* offers 92. The return of 100 is refused, though 112 are usable: 8 of that receipt line are held. The message names the hold.
 The draft with 8 and 92 is posted: the receipt line has *returned* 100, 20 are on hand and usable, and nothing is held.
+The same when the 92 go back on a return of their own, as the screens make it.
 
 Rules 38, 204, 213, 214.
+
+### EX-06-187 The same hold sent back twice
+
+A receipt for a purchase order brings 10 PANEL, Finish with 8 rejected. *Return to Supplier* 5 is pressed on the hold, then once more with
+what is offered, then a third time. In another case the 10 PANEL were received without an order, and *Return to Supplier* is pressed
+with *replacement* asked for.
+
+**Answer.** A draft of 5; the second time 3 are offered and drafted; the third time it is refused and names both drafts. In the other case it is refused;
+without the replacement it makes an issue with the reason *returned to supplier*.
+
+Rule 213.
+
+### EX-06-188 Coated outside, and the month is closed (part 6Q-2, with stage 5)
+
+As EX-06-183, up to the hold. Stock is closed through T. *Scrap* on the hold, once where scrapped pieces are paid and once where they are not. Then the
+purchase order is reopened, the closing is taken back, and *Scrap* is pressed again where it was refused.
+
+**Answer.** Paid: the pieces are scrapped, because nothing changes on the purchase order. Not paid: refused, today is closed. With the purchase order
+reopened it is refused in both cases; it is confirmed or closed first.
+
+Rules 13, 213, 276.

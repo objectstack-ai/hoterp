@@ -1698,3 +1698,43 @@ and there is no other. The bill is reversed. The accounts manager enters 0.80 fo
 second is posted. The bill counts 100.00, its reversal −100.00, also after the rate is 0.90 again.
 
 Rules 55, 59.
+
+### EX-03-175 The unit of a credit that *Credit* makes
+
+A pail of GLUE holds 2.5 kg. NORTH is billed 4 pails at 25.00, 100.00, and 2 US gallons of OIL at 20.00, which are 7.571 litres, 40.00. NORTH
+brings back 3 kg of GLUE and 3 litres of OIL, without a replacement. *Credit* on the order. In another case *Credit* is pressed on the posted bill,
+and then once more with *Price Only*.
+
+**Answer.** 3 ÷ 2.5 = 1.2, so 1.2 pails at 25.00, 30.00. 3 ÷ 3.78541 does not come out exactly, so 3 litres, 40.00 × 3 ÷ 7.571 = 15.85. On the
+bill the same draft; with *Price Only* a second one with both lines, *price only* and without an amount.
+
+Rules 36, 57, 58.
+
+### EX-03-176 A bill for one of two receipts
+
+DESK is ordered from MILL, 10 at 100.00. 4 are received, then 6. *Bill* is pressed on the first receipt, then on the order. In another case it is
+pressed with both receipts ticked, and nothing else before. Then 5 DESK are received from MILL without an order and without a unit cost, and MILL has
+no price for DESK. *Bill* on that receipt; 95.00 is entered from the paper.
+
+**Answer.** 4 for 400.00, then 6 for 600.00. In the other case 10 for 1,000.00. The last draft has 5 DESK without a price; with 95.00 it needs
+*Accept difference*.
+
+Rules 28, 69, 71.
+
+### EX-03-177 Billed, not here, when paying
+
+DESK is ordered from MILL, 10 at 100.00. Two bills are posted, first 4, then 6. 5 are received. *Pay* on both.
+
+**Answer.** *Billed, not here* 5. The 5 that came are laid on the first bill, 4, and 1 on the second. The draft pays 1,000.00, and the answer names the
+second bill with 5 DESK.
+
+Rules 70, 74.
+
+### EX-03-178 New terms on a reopened order
+
+NORTH's order for 10 DESK at 180.00 has the terms 30 days and is confirmed and delivered. It is reopened, the terms are changed to 60 days and the price
+to 170.00, and it is not confirmed. *Bill* on its line.
+
+**Answer.** 10 DESK at 180.00, 1,800.00, due T+60.
+
+Rules 51, 54.

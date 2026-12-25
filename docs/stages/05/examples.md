@@ -1094,3 +1094,32 @@ early*, T+60, on W2. There is no suggestion. In the second case W2 and W3 take f
 the customer's 10 are not covered: order 10 for T+60.
 
 Rules 257, 259, 260, 261.
+
+### EX-05-108 A draft for nothing
+
+PIN is made here in this example, takes 12 days and has an active bill without planned materials. A work order for 0 PIN was never released, due T+6. A
+customer needs 4 on T+30. A run. In a second case the work order is for 4.
+
+**Answer.** Make 4 for T+30, start on T+18, and no message on the work order, although T+6 less 12 days is over: it keeps the plan from nothing. In the
+second case no suggestion; on the work order *too early*, T+30, and not *still a draft*, because T+30 less 12 days is T+18.
+
+Rules 255, 257, 261.
+
+### EX-05-109 Nobody waits for what is finished
+
+Two work orders are released, each makes 10 PIN out of 10 PIN in MAIN, start on T+2, due on T+4. WA takes them by hand; its 10 are reported before
+any were issued, and are used up since: it has nothing left to make and still needs 10. A purchase order brings 10 PIN into MAIN on T+30. A run.
+
+**Answer.** WA is no supply, so WB cannot come to wait for it. WA takes what WB makes, WB takes the purchase order: *needed earlier*, T+2, on both.
+No suggestion.
+
+Rules 255, 257, 261.
+
+### EX-05-110 A line added to a reopened order
+
+A purchase order for 10 PIN is confirmed, *expected on* T+15. It is reopened and a second line is added, 5 PIN for T+15. A customer needs 15 on T+20. A run.
+Then the order is confirmed. A run.
+
+**Answer.** The first run counts 10: order 5 for T+20, order on T+15, and no message on either line. After Confirm no suggestion and no message.
+
+Rules 254, 255, 261.
