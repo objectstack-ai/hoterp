@@ -1640,3 +1640,60 @@ An order of NORTH has 10 DESK at 180.00 with VAT 19, confirmed. VAT 19 is made i
 **Answer.** Tax 684.00, total 4,284.00. In the other case tax 0.00, total 3,600.00; a line that is *settled outside* has no tax either.
 
 Rules 53, 60.
+
+### EX-03-170 Typed, and never confirmed
+
+SO-A of NORTH has 10 DESK at 180.00, without tax, confirmed and delivered in full. It asks for a deposit of 30 percent. The order is reopened,
+the price is changed to 200.00, and the order is closed without *Confirm*. *Bill* is pressed on it, and the draft is left as it is. The order is
+reopened and confirmed; the draft is posted, deleted, and made again with *Bill*.
+
+**Answer.** *To bill* shows 1,800.00, and the draft has 10 DESK at 180.00: 1,800.00. The order's own page and print show 2,000.00. After
+*Confirm* Post refuses the draft and names the line; the new draft has 200.00 and 2,000.00. The deposit request showed 540.00 before the change
+and shows 600.00 now. In another case the draft of 180.00 is posted while the order is closed: it is posted, with 1,800.00.
+
+Rules 31, 32, 51, 52, 61.
+
+### EX-03-171 A tax rate typed before the bill
+
+An order of NORTH has 10 DESK at 100.00 with 20 percent, confirmed, and 4 are delivered. The order is reopened, 5 percent is chosen on the line,
+and the order is closed. The 4 are billed. The order is reopened and confirmed. Then 20 percent is chosen again, the order is confirmed, and the
+other 6 are delivered and billed.
+
+**Answer.** The first bill: 400.00 + 80.00 = 480.00. The first *Confirm* after it is refused, and names the line and its 20 percent; the order
+stays as it was. The second is accepted. The second bill: 600.00 + 120.00 = 720.00. NORTH owes 1,200.00.
+
+Rules 31, 51, 53.
+
+### EX-03-172 A sale without an order, taken back
+
+A stock movement issues 5 DESK with the reason sale to NORTH, dated T−6. They are billed on T−4 for 900.00, without tax. The movement is reversed.
+A credit of 900.00, *price only*, is posted on T−3 for the bill's line, and the movement is reversed again. The credit is reversed as of T−3, and
+the bill as of T−2. The movement is reversed as of T−3, and then as of T−2. In another case a movement receives 5 DESK with the reason purchase
+from ACME, they are billed, and the movement is reversed.
+
+**Answer.** The first reversal is refused and names the bill. The second is refused as well: the credit gives back no goods. As of T−3 it is
+refused: on that day 5 are billed and none would be delivered. As of T−2 it is posted, and NORTH owes nothing. The receipt is reversed, and its
+5 DESK show as *billed, not here*.
+
+Rules 52, 58, 59, 70.
+
+### EX-03-173 A balance with too many decimals
+
+Three *opening* documents are saved for NORTH, all without a due date: EUR 100.005, JPY 100.50 and EUR 100.50, each with its reference. A file for
+the import has four rows: EUR 250.00 with the reference OLD-1, EUR 250.005 with OLD-2, EUR 80.00 without a reference, and a row of the kind *bill*.
+
+**Answer.** The first is refused: EUR has two decimals. The second is refused: JPY has none. The third is saved, with net 0.00, tax 0.00 and total
+100.50. Of the file only OLD-1 comes in, as a draft; the other three rows are refused, each with its reason. After Post of the two drafts NORTH
+owes EUR 350.50.
+
+Rule 60.
+
+### EX-03-174 The rate was overwritten
+
+One USD buys 0.80 EUR from T−10 on. A bill to NORTH of EUR 80.00, without tax, is dated T−5 and posted. The rate of T−10 is overwritten with 0.90,
+and there is no other. The bill is reversed. The accounts manager enters 0.80 for T−10 again, the bill is reversed, and the rate is set to 0.90.
+
+**Answer.** Until the platform takes over the rate of the original, the first Reverse is refused, names 0.80 and T−10, and says how to go on. The
+second is posted. The bill counts 100.00, its reversal −100.00, also after the rate is 0.90 again.
+
+Rules 55, 59.

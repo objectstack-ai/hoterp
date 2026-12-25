@@ -186,9 +186,11 @@ receipt makes is posted and reversed with the receipt and never alone.
      day supplies that are drafts come last; otherwise purchase orders come before requests and these before work orders, each by number. A
      material of a work order takes from that work order's own product only if the stock and the other supplies of the same planning place
      do not cover it, and then first, before the stock, as in rework: nothing is made from itself while enough else is there. For a material
-     of a work order that makes the same item into the same planning place, what another such work order makes comes after all other
-     supplies, whatever their day, also when its own material is reserved already. For every other need it is a supply like any other, and
-     so are two such orders that take from each other's planning place. So nothing is ordered twice because something comes late: what comes
+     of a work order that makes the same item, what another work order makes of that item comes after all other supplies, whatever their
+     day, also when its own material is reserved already, if that other one could come to wait for this one: it takes the item from the
+     planning place this one makes it into, or from a place into which a work order makes it that could come to wait for this one. Two that
+     rework in the same place are the plain case. For every other need, and for a work order that could not come to wait for this one, it
+     is a supply like any other. So nothing is ordered twice because something comes late: what comes
      late gets a message. A yearly order covers next week's need too, with the message *needed earlier*.
 258. **New suggestions.** The first need that is not covered opens a suggestion for its day. If it cannot be there before today + the days to
      get it, it counts from that day. It takes every further uncovered need up to and including *needs of n days together* after its day.

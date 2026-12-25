@@ -223,6 +223,11 @@ a hold can be written at any time, also after it is decided.
      meanwhile stays, as after the reversal of a report. Work and materials of a small rework are entered as any other: a report without
      pieces, an issue for own use. Nothing of a hold is decided by itself, however old it gets.
 
+     Goods of a receipt can all have gone back while a part of them is still held, when somebody returned the full quantity with other goods
+     of the same item. The receipt line then has nothing left to return (rule 38), so *Return to Supplier* on such a hold is refused, and so
+     is Post of its draft. The message names the returns of that receipt line and says what is left to do: *Use as Is* or *Scrap*, or
+     reverse the return and enter it with what really went.
+
      Pieces of an outside operation (stage 5) that the supplier does again for nothing stay held, and are *inspected again* when they are
      back. *Scrap* makes them scrapped pieces of their receipt line too: unless *scrapped pieces are paid*, *delivered* goes down by them
      and with it what the line keeps (rules 276 and 291), dated that day, and *open* and *on order* go up (rule 278); the purchase order is

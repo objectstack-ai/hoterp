@@ -1067,3 +1067,30 @@ in the next month.
 the bill 120.00 and used in making 140.00.
 
 Rule 293.
+
+## More on rework
+
+### EX-05-106 Rework fed from another place
+
+SHOP holds 10 PIN. Two work orders are released, each makes 10 PIN out of 10 PIN, start on T+2, due on T+4. W1 takes them from MAIN and brings
+them into MAIN, W2 takes them from SHOP and brings them into MAIN. A purchase order brings 10 PIN into MAIN on T+30. A customer needs 20 from MAIN
+on T+60. Each place is planned by itself. A run.
+
+**Answer.** No suggestion, and nothing under *could not be planned*. W2 takes the stock of SHOP. It could not come to wait for W1, so for W1 it is a
+supply like any other, and it comes before the purchase order: *needed earlier*, T+2, on W2. W1 is ready T+6, two days late. The customer gets
+the 10 of W1 and the 10 of the purchase order, in time: *too early*, T+60, on both.
+
+Rules 257, 259, 261.
+
+### EX-05-107 A circle over two places
+
+Nothing is on hand. Two work orders are released, each makes 10 PIN out of 10 PIN, start on T+2, due on T+4. W2 takes them from SHOP and brings
+them into MAIN, W3 takes them from MAIN and brings them into SHOP. A purchase order brings 10 PIN into MAIN on T+30. A customer needs 10 from MAIN
+on T+60. Each place is planned by itself. A run. In a second case there is no purchase order.
+
+**Answer.** W2 could come to wait for W3, so W3 takes the purchase order before what W2 makes: *needed earlier*, T+2, on the purchase order, and
+W3 is ready T+32. W2 has nothing else than what W3 makes: *needed earlier*, T+2, on W3, and W2 is ready T+34. The customer gets it in time: *too
+early*, T+60, on W2. There is no suggestion. In the second case W2 and W3 take from each other and wait for each other, and PIN is named under *could not be planned*;
+the customer's 10 are not covered: order 10 for T+60.
+
+Rules 257, 259, 260, 261.
