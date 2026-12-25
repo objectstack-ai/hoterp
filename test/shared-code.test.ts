@@ -5,12 +5,15 @@ import * as locks from '../src/logic/locks';
 import { machineOf } from '../src/logic/maintenance/machines';
 import { amountOf, findPrices, totalOf } from '../src/logic/orders/pricing';
 import { supplierCodes } from '../src/logic/orders/supplier-codes';
+import { taxOnMadeOrder } from '../src/logic/orders/tax-on-made-orders';
 import * as quantities from '../src/logic/quantities';
 import { refuseUnitEntered } from '../src/logic/units-entered';
 import { LOCKS } from '../src/maintenance/locks';
+import { TAX_ON_MADE_ORDERS, TAX_ON_ORDERS } from '../src/money/tax-on-orders';
 import { DAYS } from '../src/posting/days';
 import { PRICING } from '../src/posting/pricing';
 import { QUANTITIES } from '../src/posting/quantities';
+import { READING } from '../src/posting/requests';
 import { SUPPLIER_CODES } from '../src/posting/supplier-codes';
 import { UNIT_ENTERED } from '../src/posting/units-entered';
 import { QUALITY_LOCKS } from '../src/quality/locks';
@@ -224,6 +227,31 @@ describe('Prices', () => {
       expect(totalOf(amounts, currency)).toBe(texts.totalOf(amounts, currency));
     }
   });
+});
+
+it('puts the same tax on a purchase order that the app makes', async () => {
+  const pick = picking(41);
+  const rates = [{ id: 'low', percentage: '7.25' }, { id: 'high', percentage: 20 }, { id: 'odd', percentage: 0.125 }, { id: 'none', percentage: 0 }];
+  const items = Array.from({ length: 130 }, (_, i) => ({ id: `i${i}`, tax_rate: pick(null, 'low', 'high', 'odd', 'none') }));
+  let taxed = 0;
+  for (let i = 0; i < 200; i++) {
+    const currency = pick('EUR', 'JPY', 'KWD');
+    const coins = { EUR: 100, JPY: 1, KWD: 1000 }[currency]!;
+    const lines = Array.from({ length: pick(1, 5, 150) }, () => ({ item: pick(...items).id, amount: pick(null, Math.floor(pick(1, 3, 99, 12345, 9999999) * pick(1, 7, 13)) / coins) }));
+    const total = lines.reduce((sum, { amount }) => sum + Math.round((amount ?? 0) * coins), 0) / coins;
+    const supplier = { id: 'mill', tax_rate: pick(null, null, 'high') };
+    const given = JSON.stringify(lines);
+    const { answer } = await same(() => database({ erp_item: items, erp_tax_rate: rates }), async (ctx) => {
+      const priced = JSON.parse(given);
+      return [await taxOnMadeOrder(ctx, priced, supplier, currency, total), priced];
+    }, QUANTITIES + PRICING + READING + TAX_ON_ORDERS, `(async () => {
+      const priced = ${given}, supplier = 'mill', suppliers = new Map([['mill', ${JSON.stringify(supplier)}]]), order = { currency: '${currency}' }, total = ${total}, onOrder = {};
+      ${TAX_ON_MADE_ORDERS}
+      return [onOrder, priced];
+    })()`);
+    if ((answer as [{ tax: number }])[0].tax) taxed++;
+  }
+  expect(taxed).toBeGreaterThan(100);
 });
 
 it('finds the same codes of a supplier', async () => {

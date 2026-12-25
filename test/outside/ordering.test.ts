@@ -58,6 +58,20 @@ describe('Ordering outside work', () => {
       expect(await room.rows('erp_purchase_order')).toHaveLength(1);
     });
 
+    // Rule 53 of docs/stages/03/design.md: as an order that a person enters.
+    it('its drafts have the tax of the supplier, and the same as a line by hand', async () => {
+      const { id: tax_rate } = await room.create('accountsManager', 'erp_tax_rate', { name: 'Coated', percentage: 20 });
+      const supplier = room.idOf('Bright Coating');
+      await room.write('erp_supplier', { id: supplier, tax_rate });
+      const { drafts: [made] } = await room.orderOutside([work]);
+      const hand = await room.purchase('Bright Coating', [{ for: [work], quantity: 20 }]);
+      for (const id of [made.id, hand.id]) {
+        expect(await ofOrder(id)).toMatchObject({ total: 120, tax: 24, total_with_tax: 144 });
+        expect(await room.rows('erp_purchase_order_line', { purchase_order: id })).toMatchObject([{ tax_rate }]);
+      }
+      await room.write('erp_supplier', { id: supplier, tax_rate: null });
+    });
+
     it('EX-05-32 the scrapped piece is paid, so one more is ordered', async () => {
       const { drafts: [order] } = await room.orderOutside([work]);
       const [{ id: line }] = await room.rows('erp_purchase_order_line', { purchase_order: order.id });

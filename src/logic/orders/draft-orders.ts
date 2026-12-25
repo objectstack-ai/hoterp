@@ -3,6 +3,7 @@ import type { Ctx } from '../context.js';
 import { compare, inChunks } from '../records.js';
 import { amountOf, findPrices, totalOf } from './pricing.js';
 import { supplierCodes } from './supplier-codes.js';
+import { taxOnMadeOrder } from './tax-on-made-orders.js';
 
 /**
  * What *Order* does on reorder levels and on request lines: rule 47 of docs/stages/02/design.md. *Order Outside Work* makes its drafts with it too.
@@ -45,8 +46,10 @@ export const makeOrders = async (ctx: Ctx, bySupplier: Map<string, LineToOrder[]
         ...line, purchase_order: id, line_number: i + 1, supplier_code: codes.get(line.item) ?? null, discount: 0,
         price: prices[i], amount: amountOf({ ...line, price: prices[i] }, order.currency),
       }));
+      const total = totalOf(priced.map(({ amount }) => amount), order.currency);
+      const taxes = await taxOnMadeOrder(ctx, priced, suppliers.get(supplier)!, order.currency, total); // gives the lines their rate too
       for (const some of inChunks(priced, 100)) await Line.insert(some);
-      await Order.update({ id, total: totalOf(priced.map(({ amount }) => amount), order.currency) });
+      await Order.update({ id, total, ...taxes });
       made.push({ order: order.order_number!, supplier: suppliers.get(supplier)!.name, lines: String(lines.length) });
     }
   }
