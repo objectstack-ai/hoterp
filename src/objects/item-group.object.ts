@@ -20,5 +20,9 @@ export const ItemGroup = ObjectSchema.create({
       deleteBehavior: 'restrict',
       inlineHelpText: 'Leave empty for a group at the top.',
     },
+    sales_account: { type: 'text', label: 'Account for Sales', maxLength: 50, inlineHelpText: 'In the accounting software. Left empty, that of the nearest group above.' },
+    purchase_account: {
+      type: 'text', label: 'Account for Purchases', maxLength: 50, inlineHelpText: 'In the accounting software, for services. Stock items are bought to cost of goods. Left empty, that of the nearest group above.',
+    },
   },
 });

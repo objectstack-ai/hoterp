@@ -1,5 +1,6 @@
 import { MAINTENANCE_REFUSALS } from './maintenance-refusals.js';
 import { MAKING_REFUSALS } from './making-refusals.js';
+import { MONEY_REFUSALS } from './money-refusals.js';
 import { MORE, ORDER_REFUSALS } from './order-refusals.js';
 import { OUTSIDE_REFUSALS } from './outside-refusals.js';
 import { PLANNING_REFUSALS } from './planning-refusals.js';
@@ -8,9 +9,8 @@ import { REQUEST_REFUSALS } from './request-refusals.js';
 
 /**
  * Every refusal of stage 1, by rule of docs/stages/01/design.md: the one place where their sentences are written. Those of stage 2
- * are in `order-refusals.ts` and `request-refusals.ts`, those of stage 4 in `making-refusals.ts`, those of planning in
- * `planning-refusals.ts`, those of outside work in
- * `outside-refusals.ts`, those of equipment and its maintenance in `maintenance-refusals.ts`, and those of inspections and held goods in
+ * are in `order-refusals.ts` and `request-refusals.ts`, those of stage 3 in `money-refusals.ts`, those of stage 4 in `making-refusals.ts`, those of planning in
+ * `planning-refusals.ts`, those of outside work in `outside-refusals.ts`, those of equipment and its maintenance in `maintenance-refusals.ts`, and those of inspections and held goods in
  * `quality-refusals.ts`.
  * A body throws `{ code, params }`, and the platform answers with the sentence; `refusals(…)` puts the ones a body can throw
  * on its action, hook or job.
@@ -136,6 +136,14 @@ const REFUSALS = {
       issue: {
         message:
           'This line has no issue or return. If you import a file, its column Issue or Return is empty in this row, or the columns were not matched: assign them before you start the import.',
+      },
+      sales_bill: {
+        message:
+          'This line has no bill. If you import a file, its column Bill is empty in this row, or the columns were not matched: assign them before you start the import.',
+      },
+      payment: {
+        message:
+          'This line has no payment. If you import a file, its column Payment is empty in this row, or the columns were not matched: assign them before you start the import.',
       },
     },
   },
@@ -347,12 +355,16 @@ const REFUSALS = {
     params: ['document'],
     reasons: {
       goods: { message: '{{document}} reverses another document and cannot be reversed itself. Receive or deliver the goods again.' },
+      money: { message: '{{document}} reverses another document and cannot be reversed itself. Enter the bill or the payment again.' },
     },
   },
   REVERSED_TOO_EARLY: {
     message: '{{document}} is dated {{document_date}}. Its reversal cannot be dated earlier.',
     status: 400,
-    params: ['document', 'document_date'],
+    params: ['document', 'document_date', 'first_date'],
+    reasons: {
+      return: { message: 'A return of {{document}} was reversed on {{first_date}}. {{document}} cannot be reversed as of an earlier day.' },
+    },
   },
 
   // 19: Load stock
@@ -391,6 +403,8 @@ const REFUSALS = {
       bill: { message: 'This does not move to another bill of materials. Delete it here and add it there.' },
       work_order: { message: 'This does not move to another work order. Delete it here and add it there.' },
       issue: { message: 'A line does not move to another issue or return. Delete it here and add it there.' },
+      sales_bill: { message: 'A line does not move to another bill. Delete it here and add it there.' },
+      payment: { message: 'A line does not move to another payment. Delete it here and add it there.' },
       job: { message: 'A line does not move to another job. Delete it here and add it there.' },
       plan: { message: 'A line does not move to another plan. Delete it here and add it there.' },
       inspection: { message: 'A check stays on the inspection it was made for.' },
@@ -453,6 +467,7 @@ const REFUSALS = {
   },
   ...ORDER_REFUSALS,
   ...REQUEST_REFUSALS,
+  ...MONEY_REFUSALS,
   ...MAKING_REFUSALS,
   ...MAINTENANCE_REFUSALS,
   ...OUTSIDE_REFUSALS,

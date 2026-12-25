@@ -1,6 +1,7 @@
 import { cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { ORDER_CLOSED_STATES, forOrderBodies, orderHistory, orderProgress, orderTotal, reserveDaysAhead } from './order-lines.js';
+import { paidInAdvance } from './money.js';
+import { ORDER_CLOSED_STATES, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal, reserveDaysAhead } from './order-lines.js';
 
 /**
  * What a customer wants. The status is written by the actions only, and `closedStates` closes an order that is not a draft together with
@@ -22,12 +23,12 @@ export const SalesOrder = ObjectSchema.create({
   highlightFields: ['order_number', 'customer', 'status', 'order_date', 'total', 'revision'],
   searchableFields: ['order_number', 'customer_order_number', 'note'],
   enable: { files: true, clone: false }, // our own Copy brings the lines along
-  relatedLists: [{ list: 'erp_sales_order_line', label: 'Lines', columns: ['line_number', 'item', 'quantity', 'open_quantity', 'reserved_quantity', 'promised_on', 'reserves_from', 'price', 'amount'] }, '*'],
+  relatedLists: [{ list: 'erp_sales_order_line', label: 'Lines', columns: ['line_number', 'item', 'quantity', 'open_quantity', 'reserved_quantity', 'promised_on', 'reserves_from', 'price', 'amount'] }, ...paidInAdvance('sales'), '*'],
   fieldGroups: [
     {
       key: 'order',
       label: 'Order',
-      fields: ['order_number', 'revision', 'status', 'delivered', 'customer', 'customer_order_number', 'order_date', 'currency', 'warehouse', 'reserve_stock', 'total'],
+      fields: ['order_number', 'revision', 'status', 'delivered', 'billed', 'customer', 'customer_order_number', 'order_date', 'currency', 'warehouse', 'reserve_stock', 'total', 'tax', 'total_with_tax'],
     },
     {
       key: 'lines',
@@ -44,14 +45,17 @@ export const SalesOrder = ObjectSchema.create({
         { name: 'promised_on', width: 130 },
         { name: 'warehouse', width: 140 },
         { name: 'description', width: 200 },
+        { name: 'tax_rate', width: 120, autofill: false },
       ],
     },
+    { key: 'credit', label: 'Deposit and Credit', fields: ['deposit_percent', 'credit_approved_total', 'credit_approved_by', 'credit_approved_at'] },
     { key: 'delivery', label: 'Delivery', fields: ['customer_address', 'delivery_address', 'note', 'first_confirmed_at'] },
   ],
   fields: {
     order_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'SO-{000000}' },
     ...orderHistory,
     delivered: orderProgress('Delivered'),
+    billed: orderProgress('Billed'),
     customer: {
       type: 'lookup',
       label: 'Customer',
@@ -105,6 +109,15 @@ export const SalesOrder = ObjectSchema.create({
     note: { type: 'textarea', label: 'Note', maxLength: 2000 },
     total: orderTotal('erp_see_sales_prices'),
     reserve_days_ahead: reserveDaysAhead,
+    ...orderTax('erp_see_sales_prices'),
+    deposit_percent: {
+      type: 'percent', label: 'Deposit', precision: 5, scale: 2, min: 0, max: 100, percentDisplay: 'plain', requiredPermissions: ['erp_see_sales_prices'],
+      inlineHelpText: 'What the customer pays in advance, as a percentage of the total with tax.',
+    },
+    // Rule 85. The approval holds up to this total with tax.
+    credit_approved_total: { ...orderTotal('erp_see_credit'), label: 'Credit Approved For', inlineHelpText: 'The accounts manager let this order be confirmed up to this total with tax, whatever the customer owes.' },
+    credit_approved_by: { type: 'user', label: 'Credit Approved By', readonly: true, requiredPermissions: ['erp_see_credit'] },
+    credit_approved_at: { type: 'datetime', label: 'Credit Approved At', readonly: true, requiredPermissions: ['erp_see_credit'] },
     ...forOrderBodies,
   },
   indexes: [{ fields: ['status', 'order_date'] }, { fields: ['customer', 'status'] }],

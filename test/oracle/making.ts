@@ -11,7 +11,7 @@
 import { formatDecimal, parseDecimal, PLACES } from './decimal';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
 import {
-  compare, keyOf, refuse, type Again, type Batch, type Broken, type Change, type Day, type Decimal, type Done, type ForRef, type ReceivedWork, type Releases, type Reserver,
+  compare, keyOf, refuse, type Again, type Batch, type Broken, type Change, type Day, type Decimal, type Done, type ForRef, type ReceivedBy, type ReceivedWork, type Releases, type Reserver,
   type Stock, type Waiting,
 } from './stock';
 
@@ -187,6 +187,8 @@ interface StoredOrder {
   changed: boolean;
   /** The operations that were reported at the last Release. */
   reported: number[];
+  /** While it is reopened: what was left to do at each reported operation, by its `line` (rule 278). */
+  leftWhenReopened: Map<number, bigint> | null;
   firstReleasedAt: number | null;
   /** Part 4B. */
   reserve: 'when released' | 'by hand';
@@ -207,7 +209,7 @@ interface StoredReport {
   status: Status; reverses?: string;
   at?: number;
   /** Rule 276: a receipt made it, which brings the product into its own warehouse. */
-  received?: { warehouse: string };
+  received?: ReceivedBy;
   /** Once it is posted: the pieces in whole hundred-thousandths and what it took of each material line. */
   posted: { good: bigint; scrapped: bigint; minutes: number; takes: { material: number; quantity: bigint }[]; into: string | null } | null;
 }
@@ -751,7 +753,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
 
     const old = before ?? {
       status: 'draft' as const, revision: 0, toMake: 0n, finishedOn: null, start: null, due: null, changed: false, reported: [], number: given.number ?? lastNumber + 1, entered: dayOf(now()),
-      firstReleasedAt: null, reserve: 'when released' as const, for: null,
+      leftWhenReopened: null, firstReleasedAt: null, reserve: 'when released' as const, for: null,
       ...(bill ? copyBill(bill, { quantity, from }) : { makes: ONE, mayExceed: 0n, materials: [], lastLine: 0, operations: [], lastOperation: 0 }),
     };
     const order: StoredOrder = {
@@ -851,7 +853,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     }
 
     set(order, {
-      status: 'released', revision: revision + 1, toMake: quantity, finishedOn: null, firstReleasedAt: order.firstReleasedAt ?? now(),
+      status: 'released', revision: revision + 1, toMake: quantity, finishedOn: null, leftWhenReopened: null, firstReleasedAt: order.firstReleasedAt ?? now(),
       materials: materials.map((material) => ({ ...material, required: material.planned, released: true })),
       operations: order.operations.map((operation) => ({ ...operation, reported: reported.includes(operation.line), released: true })),
     });
@@ -870,7 +872,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     allow(by, 'write a work order');
     const order = orderOf(id);
     if (order.status !== 'released' && order.status !== 'finished') refuse(107, `${id} is ${order.status}`);
-    set(order, { status: 'draft', finishedOn: null });
+    set(order, { status: 'draft', finishedOn: null, leftWhenReopened: new Map(progress(order).map(({ operation, leftToDo }) => [operation.line, leftToDo])) });
   };
   /** Rule 107: left out, a date stays; `null` empties it. */
   const changeDates = (id: string, { start, due }: Pick<WorkOrder, 'start' | 'due'>, by: PermissionSet[]) => {
@@ -945,7 +947,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     orders.set(as, {
       id: as, number: ++lastNumber, entered: dayOf(now()), product, bill, makes, quantity, mayExceed, from, to, start: null, due: null, finishedOn: null, status: 'draft', revision: 0,
       toMake: 0n, materials: lines, lastLine: lines.length, operations: steps, lastOperation: steps.length, changed: false, reported: [],
-      firstReleasedAt: null, reserve: 'when released', for: null,
+      leftWhenReopened: null, firstReleasedAt: null, reserve: 'when released', for: null,
     });
   };
 
@@ -1355,7 +1357,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     const postedAt = stock.write(id, changes, (moved) => stock.orders.protect(moved, { own, cameFor: together(order, report.posted!.takes) }));
     if (batch?.dated) put(batches, keyOf(order.product, batch.number), batch.dated);
     reserveMade(order, changes);
-    const pieces = { report: id, order: order.id, operation: report.operation, item: order.product, batch: batch?.number ?? null, quantity: good };
+    const pieces = { report: id, order: order.id, operation: report.operation, item: order.product, batch: batch?.number ?? null, quantity: good, supplier: report.received?.supplier ?? null };
     const inspections = plan === null ? [] : [stock.quality.inspectPieces({ ...pieces, plan })];
     return { ...stock.told(stock.markLate(changes, postedAt, date), inspections), ...(batch?.replaced === undefined ? {} : { replacedExpiry: batch.replaced }) };
   };
@@ -1527,10 +1529,10 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
       return { line, number, service, supplier, status: order.status, to: order.to };
     },
     numberOf: ({ order, line }: { order: string; line: number }) => orders.get(order)?.operations.find((one) => one.line === line)?.number ?? null,
-    report: ({ id, order, operation, date, warehouse, good, scrapped, reason, batch, anyway = false }: ReceivedWork) => {
+    report: ({ id, order, operation, date, received, good, scrapped, reason, batch, anyway = false }: ReceivedWork) => {
       onRefusal(() => void reports.delete(id));
       reports.set(id, {
-        id, order, operation, date, good: formatDecimal(good), scrapped: formatDecimal(scrapped), reason, minutes: 0, batch, anyway, received: { warehouse },
+        id, order, operation, date, good: formatDecimal(good), scrapped: formatDecimal(scrapped), reason, minutes: 0, batch, anyway, received,
         startedAt: null, person: null, status: 'draft', posted: null,
       });
       return putReport(id);
@@ -1589,7 +1591,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     order: (id: string) => {
       const order = orderOf(id);
       const {
-        makes, quantity, mayExceed, toMake, materials, operations, lastLine: _, lastOperation: _last, reported: _reported, entered: _entered, firstReleasedAt: _first, reserve: how, for: ref, ...head
+        makes, quantity, mayExceed, toMake, materials, operations, lastLine: _, lastOperation: _last, reported: _reported, entered: _entered, leftWhenReopened: _left, firstReleasedAt: _first, reserve: how, for: ref, ...head
       } = order;
       const steps = progress(order);
       const isReleased = order.status === 'released';

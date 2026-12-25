@@ -1,4 +1,5 @@
 import { ObjectSchema } from '@objectstack/spec/data';
+import { openItems } from './money.js';
 
 export const Supplier = ObjectSchema.create({
   name: 'erp_supplier',
@@ -15,9 +16,10 @@ export const Supplier = ObjectSchema.create({
     list: 'erp_supplier_item',
     columns: ['item', 'supplier_code', 'unit', 'price', 'currency'],
     label: 'Items',
-  }, 'erp_purchase_order', 'erp_purchase_receipt'],
+  }, 'erp_purchase_order', 'erp_purchase_receipt', openItems('purchase'), 'erp_purchase_bill', 'erp_supplier_payment'],
   fieldGroups: [
     { key: 'company', label: 'Company', fields: ['code', 'name', 'tax_number', 'currency', 'active'] },
+    { key: 'money', label: 'Bills and Payments', fields: ['payment_terms', 'tax_rate'] },
     { key: 'contact', label: 'Contact', fields: ['contact_person', 'phone', 'email'] },
     { key: 'addresses', label: 'Addresses', fields: ['billing_address', 'delivery_address'] },
   ],
@@ -35,6 +37,11 @@ export const Supplier = ObjectSchema.create({
       label: 'Currency',
       valueDomain: 'iso_4217_currency',
       inlineHelpText: 'The three-letter code, such as USD.',
+    },
+    payment_terms: { type: 'lookup', label: 'Payment Terms', reference: 'erp_payment_terms', deleteBehavior: 'restrict', relatedList: false, inlineHelpText: 'When a bill is due. Without terms it is due on its date.' },
+    tax_rate: {
+      type: 'lookup', label: 'Tax Rate', reference: 'erp_tax_rate', deleteBehavior: 'restrict', relatedList: false, descriptionField: 'percentage', lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
+      inlineHelpText: 'For every line of theirs. Leave it empty to take the rate of the item.',
     },
     active: { type: 'boolean', label: 'Active', defaultValue: true },
   },

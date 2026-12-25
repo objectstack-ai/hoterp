@@ -1,6 +1,7 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { ChangeSalesOrderDates, DeliverLines, ReleaseLines, ReservedBeyondStock } from '../../../actions/index.js';
+import { BillSalesLines, ChangeSalesOrderDates, CreditSalesLines, DeliverLines, ReleaseLines, ReservedBeyondStock } from '../../../actions/index.js';
 import { CHANGE_DATES, document, EMPTY_DATE, pricedLineValidations, orderLine, orderLineSections, partyOfLine, RESERVED_BEYOND_STOCK } from '../order-words.js';
+import { BILLS, orderLineLists, orderLineMoney } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
 const release = { label: '释放预留' };
@@ -12,7 +13,8 @@ export const erp_sales_order_line: ObjectTranslationData = {
   fields: {
     sales_order: document('订单'),
     customer: partyOfLine('客户'),
-    ...orderLine({ moved: '已发', open: '未发', replace: '待补发', movedHelp: '到目前为止发出的数量，不扣除退货。新的价格或折扣也适用于其中还没有开票的部分。' }),
+    ...orderLine({ moved: '已发', open: '未发', replace: '待补发', movedHelp: '到目前为止发出的数量，不扣除退货。新的价格或折扣也适用于其中还没有开账单的部分。' }),
+    ...orderLineMoney,
     wanted_on: { label: '客户要求日期', help: '客户希望收到货物的日期。' },
     promised_on: { label: '承诺日期', help: '答应客户的到货日期。空出来的库存先给承诺日期最早的行。' },
     reserved_quantity: { label: '已预留数量', help: '未发数量中，已在本行仓库留出库存的部分。' },
@@ -53,6 +55,8 @@ export const erp_sales_order_line: ObjectTranslationData = {
       successMessage: '为这些行预留的库存已释放。',
       refusals: refusalsOf(ReleaseLines),
     },
+    erp_bill_sales_lines: { label: '开账单', description: '为已发货而还没有开账单的内容生成账单草稿，每个客户、币种和付款条件各一张。', refusals: refusalsOf(BillSalesLines) },
+    erp_credit_sales_lines: { label: '退账', description: '为已开账单而已退回的内容生成贷项单草稿，最新的账单在前。', refusals: refusalsOf(CreditSalesLines) },
     erp_reserved_beyond_stock: { ...RESERVED_BEYOND_STOCK, refusals: refusalsOf(ReservedBeyondStock) },
   },
   _validations: pricedLineValidations,
@@ -62,8 +66,9 @@ export const erp_sales_order_line: ObjectTranslationData = {
       label: '待发货',
       bulkActions: { erp_deliver_lines: { label: '发货' }, erp_change_sales_dates: { label: '修改日期' }, erp_release_lines: release },
     },
+    ...orderLineLists('erp_bill_sales_lines', 'erp_credit_sales_lines'),
     reserved: { label: '已预留', bulkActions: { erp_release_lines: release } },
   },
   _sections: orderLineSections,
-  _relatedLists: { erp_purchase_request_line: { label: '为它申请' }, erp_purchase_order_line: { label: '为它采购' }, erp_work_order: { label: '为它生产' } },
+  _relatedLists: { erp_purchase_request_line: { label: '为它申请' }, erp_purchase_order_line: { label: '为它采购' }, erp_work_order: { label: '为它生产' }, erp_sales_bill_line: BILLS },
 };

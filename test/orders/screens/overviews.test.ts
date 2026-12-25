@@ -118,7 +118,7 @@ describe('The overviews count what orders wait for', () => {
   });
 
   it('who may not read orders gets none of these numbers', async () => {
-    const reads: Role[] = ['clerk', 'manager', 'sales', 'purchasing', 'production'];
+    const reads: Role[] = ['clerk', 'manager', 'sales', 'purchasing', 'production', 'accounts', 'accountsManager'];
     for (const role of Object.keys(PERMISSION_SETS) as Role[]) {
       const numbers = await Promise.all(TILES.map((id) => tile(id, role)));
       // Everybody writes requests, and counts their own.

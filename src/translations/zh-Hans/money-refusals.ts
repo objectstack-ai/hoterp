@@ -1,0 +1,215 @@
+import type { MONEY_REFUSALS as ENGLISH } from '../../posting/money-refusals.js';
+import { MORE } from './order-refusals.js';
+
+/** The refusals of `src/posting/money-refusals.ts` in Simplified Chinese. `refusals.ts` beside it puts them together with the others. */
+export const MONEY_REFUSALS = {
+  MONEY_FOR_MANAGER: {
+    message: '“期初”和“外部已结”的单据，只有财务主管可以过账。',
+    reasons: {
+      writing_off: { message: '冲减原因为“小额差异”或“不再收付”时，只有财务主管可以冲减。' },
+      undoing: { message: '冲减原因为“小额差异”或“不再收付”时，只有财务主管可以撤销冲减。' },
+    },
+  },
+  MONEY_BUSY: {
+    message: '现在有很多人在处理 {{document}}，本次没有过账。请重试。',
+  },
+  NOTHING_TO_BILL: {
+    message: '本次没有生成账单。',
+    reasons: {
+      nothing_open: { message: '{{documents}} 没有待开账单的内容。' },
+      drafts: { message: '已在这些草稿上：{{drafts}}。' },
+      not_confirmed: { message: '既未确认也未关闭：{{documents}}。' },
+      before_tax: { message: '在订单支持税额之前确认：{{documents}}。请重新打开并再确认一次，然后重新开账单。' },
+      no_party: { message: '没有填写客户或供应商，视为已结清：{{documents}}。' },
+      not_traded: { message: '不是已过账的销售或采购：{{documents}}。' },
+      more: MORE,
+    },
+  },
+  NOTHING_TO_CREDIT: {
+    message: '本次没有生成贷项单。',
+    reasons: {
+      nothing_open: { message: '{{documents}} 没有待退账的内容。' },
+      drafts: { message: '已在这些草稿上：{{drafts}}。' },
+      not_confirmed: { message: '既未确认也未关闭：{{documents}}。' },
+      more: MORE,
+    },
+  },
+  BILL_NOT_POSTED: {
+    message: '{{document}} 没有过账。',
+    reasons: {
+      names_nothing: { message: '第 {{line}} 行：请选择费用类别；货物请在订单上用“开账单”生成。' },
+      names_two: { message: '第 {{line}} 行：同时填写了货物和费用类别。请清空费用类别。' },
+      price_missing: { message: '第 {{line}} 行：请填写价格，价格可以是零。' },
+      category_inactive: { message: '第 {{line}} 行：费用类别已停用，请选择其他类别。' },
+      other_party: { message: '第 {{line}} 行：{{order}} 是 {{other_party}} 的订单，而 {{document}} 属于 {{party}}。' },
+      other_movement: { message: '第 {{line}} 行：{{movement}} 属于 {{other_party}}，而 {{document}} 属于 {{party}}。' },
+      other_currency: { message: '第 {{line}} 行：{{order}} 的币种是 {{other_currency}}，而 {{document}} 的币种是 {{currency}}。' },
+      order_reopened: { message: '第 {{line}} 行：{{order}} 正在修改，请先确认。' },
+      order_draft: { message: '第 {{line}} 行：{{order}} 还没有确认，请先确认。' },
+      order_cancelled: { message: '第 {{line}} 行：{{order}} 已取消，请删除这一行。' },
+      before_tax: { message: '第 {{line}} 行：{{order}} 是在订单支持税额之前确认的。请重新打开并再确认一次。' },
+      not_traded: { message: '第 {{line}} 行：{{movement}} 不是已过账的销售或采购，请删除这一行。' },
+      goods_gone: { message: '第 {{line}} 行：它对应的货物行已删除，请删除这一行。' },
+      not_delivered: { message: '第 {{line}} 行：{{goods}} 的数量 {{quantity}} 过多：已发 {{delivered}}，其中已开账单 {{billed}}。' },
+      not_delivered_then: { message: '第 {{line}} 行：在 {{date}}，{{goods}} 已开账单的数量会超过已发数量。请使用更晚的账单日期。' },
+      order_changed: { message: '第 {{line}} 行：{{goods}} 在 {{order}} 上的价格、折扣或税率已改变。请删除这一行，再在订单上重新开账单。' },
+      total_below_zero: { message: '合计为 {{total}}，而账单和贷项单的合计不能小于零。' },
+      line_is_nothing: { message: '第 {{line}} 行：金额为零。请填写金额，或删除这一行。' },
+      credit_too_early: { message: '第 {{line}} 行：{{bill}} 的日期是 {{bill_date}}，贷项单的日期不能更早。' },
+      bill_not_in_force: { message: '第 {{line}} 行：{{bill}} 未过账或已冲销，请删除这一行。' },
+      bill_of_another: { message: '第 {{line}} 行：{{bill}} 是 {{other_party}} 的账单，而 {{document}} 属于 {{party}}。' },
+      credit_amount: { message: '第 {{line}} 行：{{amount}} 过多。{{bill}} 第 {{bill_line}} 行还剩 {{left}}。' },
+      credit_quantity: { message: '第 {{line}} 行：{{goods}} 的数量 {{quantity}} 过多。{{bill}} 第 {{bill_line}} 行仍开账单的数量为 {{left}}。' },
+      credit_then: { message: '第 {{line}} 行：在 {{date}}，退账会超过 {{bill}} 第 {{bill_line}} 行当时剩余的部分。请使用更晚的账单日期。' },
+      not_to_credit: { message: '第 {{line}} 行：{{goods}} 的数量 {{quantity}} 过多，最多可以退账 {{rest}}：其余的在客户处，或将会补货。' },
+      not_back_then: { message: '第 {{line}} 行：在 {{date}}，{{goods}} 已开账单的数量会少于已发数量。请使用货物退回当天或更晚的日期。' },
+      price_only: { message: '第 {{line}} 行：{{goods}} 是服务，或没有订单而直接销售，只能勾选“仅退价款”来退账。' },
+      received: { message: '第 {{line}} 行：{{goods}} 的数量 {{quantity}} 过多。已开账单而未收到的最多为 {{rest}}。' },
+      opening_amount: { message: '请填写期初金额，不能为零。' },
+      opening_lines: { message: '“期初”单据没有明细行，请删除明细行。' },
+      settled_goods: { message: '第 {{line}} 行：“外部已结”只能包含货物，请删除这一行。' },
+      settled_note: { message: '请在备注中写明在哪里开过账单，或为什么赠送。' },
+      number_missing: { message: '请填写供应商单据上的号码。' },
+      number_taken: { message: '{{party}} 的 {{number}} 已经录入在 {{other}} 上。' },
+      paper_missing: { message: '请填写纸质单据上的合计。' },
+      paper_differs: { message: '纸质单据上的合计是 {{on_paper}}，而这里的合计是 {{total}}。' },
+      more: MORE,
+    },
+  },
+  DIFFERENCE_NOT_ACCEPTED: {
+    message: '{{document}} 没有过账。采购员或财务主管可以在该单据上点击“接受差异”。',
+    reasons: {
+      more_than_ordered: { message: '第 {{line}} 行：{{goods}} 将开账单 {{quantity}}，而最多允许收货 {{rest}}。' },
+      higher_price: { message: '第 {{line}} 行：{{goods}} 的价格 {{price}} 高于订购时的 {{order_price}}。' },
+      no_price: { message: '第 {{line}} 行：{{goods}} 订购时没有价格。' },
+      amount_typed: { message: '第 {{line}} 行：金额 {{amount}} 与按数量和价格算出的 {{expected}} 相差过大。' },
+      tax_typed: { message: '税额 {{amount}} 与按明细行算出的 {{expected}} 相差过大。' },
+      more: MORE,
+    },
+  },
+  NO_DIFFERENCE: {
+    message: '{{document}} 没有需要接受的差异，可以直接过账。',
+  },
+  DUE_BEFORE_BILL: {
+    message: '到期日 {{due_date}} 早于账单日期 {{bill_date}}。',
+  },
+  EXCHANGE_RATE_MISSING: {
+    message: '{{currency}} 在 {{date}} 没有汇率，请找财务主管录入。',
+  },
+  BILL_NOT_REVERSED: {
+    message: '{{document}} 没有冲销。',
+    reasons: {
+      has_credit: { message: '{{credits}} 对 {{document}} 退过账，请先冲销它。' },
+      too_early: { message: '{{document}} 的贷项单在 {{date}} 冲销，账单的冲销日期不能更早。' },
+      billed_again: { message: '第 {{line}} 行：{{goods}} 后来又开了账单 {{bills}}，请先冲销它。' },
+      billed_then: { message: '第 {{line}} 行：在 {{date}}，{{goods}} 已开账单的数量会超过已发数量。请使用更晚的日期。' },
+      order_reopened: { message: '第 {{line}} 行：{{order}} 正在修改，请先确认。' },
+      order_cancelled: { message: '第 {{line}} 行：{{order}} 已取消，其内容不能冲销。' },
+      more: MORE,
+    },
+  },
+  GOODS_ARE_BILLED: {
+    message: '{{document}} 没有冲销。',
+    reasons: {
+      billed: { message: '第 {{line}} 行：{{goods}} 已由 {{bills}} 开账单，请先冲销该账单。' },
+      billed_then: { message: '第 {{line}} 行：在 {{date}}，{{goods}} 已开账单的数量会超过已发数量。请使用更晚的日期。' },
+      more: MORE,
+    },
+  },
+  NO_DEPOSIT: {
+    message: '{{document}} 没有要求定金。请先在订单上填写定金百分比。',
+  },
+  PAYMENT_NOT_POSTED: {
+    message: '{{document}} 没有过账。',
+    reasons: {
+      amount: { message: '金额必须大于零。' },
+      account_amount: { message: '请按银行显示的金额，填写 {{currency}} 的金额。' },
+      names_nothing: { message: '第 {{line}} 行：请选择付款对象：未结项或订单。' },
+      names_two: { message: '第 {{line}} 行：同时填写了未结项和订单，请清空其中一个。' },
+      item_twice: { message: '第 {{line}} 行：{{item}} 已经在另一行上。' },
+      order_twice: { message: '第 {{line}} 行：{{order}} 已经在另一行上。' },
+      other_party: { message: '第 {{line}} 行：{{item}} 属于 {{other_party}}，而 {{document}} 属于 {{party}}。' },
+      other_currency: { message: '第 {{line}} 行：{{item}} 的币种是 {{other_currency}}，而 {{document}} 的币种是 {{currency}}。' },
+      order_state: { message: '第 {{line}} 行：{{order}} 未确认或已取消，不能为它收付款。' },
+      order_paid_back: { message: '第 {{line}} 行：{{order}}：订单只能预收或预付，不能退款。请改为选择对应的定金。' },
+      line_amount: { message: '第 {{line}} 行：金额必须大于零。' },
+      more_than_open: { message: '第 {{line}} 行：{{amount}} 超过了 {{item}} 的未结金额 {{open}}。' },
+      with_written_off: { message: '第 {{line}} 行：{{amount}} 加上冲减的 {{written_off}} 超过了 {{item}} 的未结金额 {{open}}。' },
+      written_off_order: { message: '第 {{line}} 行：{{order}} 不是账单，不能冲减。' },
+      why: { message: '第 {{line}} 行：请选择冲减 {{written_off}} 的原因。' },
+      reversed: { message: '第 {{line}} 行：{{item}} 已冲销，或本身是冲销单据，请删除这一行。' },
+      used_too_much: { message: '所用的贷项和以往付款共 {{used}}，而它们结清的只有 {{paying}}。请调低。' },
+      lines_too_much: { message: '明细行合计 {{lines}}，而付款金额只有 {{amount}}。请调低明细行，或更正付款金额。' },
+      more: MORE,
+    },
+  },
+  NOTHING_TO_PAY: {
+    message: '{{party}} 在 {{currency}} 没有未结项。',
+    reasons: {
+      nothing_open: { message: '{{documents}} 没有待付的金额。' },
+      drafts: { message: '已在这些草稿上：{{drafts}}。' },
+      more: MORE,
+    },
+  },
+  NOT_MATCHED: {
+    message: '本次没有核销。',
+    reasons: {
+      two_parties: { message: '请只勾选同一个客户或同一个供应商的未结项。' },
+      two_currencies: { message: '请只勾选同一币种的未结项。' },
+      one_side: { message: '没有可以相互抵销的内容。请同时勾选账单，以及用来结清的付款或贷项。' },
+      nothing_open: { message: '{{item}} 已没有未结金额。' },
+      reversed: { message: '{{item}} 已冲销，或本身是冲销单据，不能再与其他单据核销。' },
+      more: MORE,
+    },
+  },
+  NOT_WRITTEN_OFF: {
+    message: '本次没有冲减。',
+    reasons: {
+      nothing_open: { message: '{{item}} 已没有未结金额。' },
+      reversed: { message: '{{item}} 已冲销，或本身是冲销单据，不能冲减。' },
+      more: MORE,
+    },
+  },
+  NOT_UNDONE: {
+    message: '这条记录既不是核销也不是冲减，没有可以撤销的内容。请改为冲销 {{document}}。',
+    reasons: {
+      already: { message: '这条记录已经撤销过。' },
+      is_undo: { message: '这条记录本身就是撤销。请重新核销或冲减。' },
+      reversal: { message: '{{document}} 与它的冲销单据必须保持核销。' },
+    },
+  },
+  TAX_RATE_IN_USE: {
+    message: '{{tax_rate}} 已用在过账的账单或确认的订单上，税率百分比和“计入成本”不能再修改。请新建一个税率。',
+  },
+  CREDIT_NOT_ENOUGH: {
+    message: '{{document}} 没有确认。财务主管可以在该订单上点击“批准信用”。',
+    reasons: {
+      on_hold: { message: '{{customer}} 已被冻结。' },
+      over_limit: { message: '加上这张订单，{{customer}} 将欠 {{owed}} {{currency}}，而信用额度是 {{limit}}。' },
+      more: MORE,
+    },
+  },
+  CUSTOMER_ON_HOLD: {
+    message: '{{document}} 没有过账，因为 {{customer}} 已被冻结。财务主管可以在 {{orders}} 上点击“批准信用”。',
+    reasons: {
+      no_order: { message: '{{document}} 没有过账，因为 {{customer}} 已被冻结。请联系财务主管。' },
+    },
+  },
+  ACCOUNTS_CLOSED: {
+    message: '财务已关账至 {{closed_through}}，日期为 {{date}} 的单据不能过账。请使用更晚的日期，或请财务主管重新打开该期间。',
+  },
+  ACCOUNTS_NOT_CLOSED: {
+    message: '财务没有关账至 {{closed_through}}。',
+    reasons: {
+      today: { message: '财务最多只能关账至昨天。' },
+      stock: { message: '库存只关账至 {{stock_through}}。请先由库存主管关账至 {{closed_through}}。' },
+      stock_open: { message: '库存还没有关账。请先由库存主管关账至 {{closed_through}}。' },
+      waiting: { message: '这些物料的成本仍在计算：{{items}}。请在 {{minutes}} 分钟后重试。' },
+      job_off: { message: '计划任务已关闭，这些物料的成本没有计算：{{items}}。请找管理员开启计划任务。' },
+      more: MORE,
+    },
+  },
+  STOCK_STAYS_CLOSED: {
+    message: '财务已关账至 {{closed_through}}，库存不能重新打开到更早的日期。请先由财务主管重新打开财务期间。',
+  },
+} satisfies Record<keyof typeof ENGLISH, { message: string; reasons?: Record<string, { message: string }> }>;

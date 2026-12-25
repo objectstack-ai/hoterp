@@ -19,7 +19,7 @@ return ctx.api.transaction(async () => {
   const writeLines = async () => {
     for (const line of await Line.find({ where: { ${side.field}: id, confirmed: true }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 1000 })) {
       const open = order.was === 'closed' && openOn(line, order);
-      await Line.update({ id: line.id, reopened: true, ...(open ? { open_quantity: fromWhole(open) } : {}) });
+      await Line.update({ id: line.id, reopened: true, ...(open ? { ...toBillOn({ ...line, open_quantity: fromWhole(open) }), open_quantity: fromWhole(open) } : {}) });
     }
   };
   if (order.was !== 'closed') return writeLines();

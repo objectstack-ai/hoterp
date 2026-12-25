@@ -1,9 +1,10 @@
 import { definePermissionSet } from '@objectstack/spec/security';
+import { Customer } from '../objects/customer.object.js';
 import { Item } from '../objects/item.object.js';
 import { PLANNING_OF_ITEM } from '../objects/planning-fields.js';
 import { SupplierItem } from '../objects/supplier-item.object.js';
 
-// The role tables of docs/stages/01/design.md, docs/stages/02/design.md, docs/stages/04/design.md, docs/stages/05/design.md,
+// The role tables of docs/stages/01/design.md, docs/stages/02/design.md, docs/stages/03/design.md, docs/stages/04/design.md, docs/stages/05/design.md,
 // docs/stages/06-equipment/design.md and docs/stages/06-quality/design.md. An object is open to its whole organization (`sharingModel`), so what a set
 // leaves out is what its holder cannot do. `allowDelete` alone removes only what one created: `deletesAll` adds the rest.
 const read = { allowRead: true };
@@ -76,6 +77,32 @@ const jobs = {
 };
 /** What parts and outside work need. The unit cost on a line is for who holds `erp_see_costs`. */
 const partsAndFirms = { erp_supplier: read, erp_stock_movement: read, erp_stock_movement_line: read };
+// Bills and payments (docs/stages/03/design.md).
+const ENTERED = { ...enter, ...remove };
+const moneyMasterData = { erp_payment_terms: read, erp_tax_rate: read, erp_bill_category: read, erp_money_account: read };
+const customersMoney = <R extends object>(documents: R) => ({
+  erp_sales_bill: documents, erp_sales_bill_line: documents, erp_sales_bill_tax: read, erp_customer_payment: documents, erp_customer_payment_line: documents,
+  erp_receivable: read, erp_receivable_entry: read,
+});
+/** The tax by rate can be typed over on a supplier's bill (rule 69), and the hooks make its rows. */
+const suppliersMoney = <R extends object>(documents: R) => ({
+  erp_purchase_bill: documents, erp_purchase_bill_line: documents, erp_purchase_bill_tax: 'allowEdit' in documents ? { ...read, allowEdit: true } : read,
+  erp_supplier_payment: documents, erp_supplier_payment_line: documents, erp_payable: read, erp_payable_entry: read,
+});
+/** What Accounts reads beside its own documents. The prices on orders are for whoever holds the capabilities for them. */
+const behindMoney = {
+  erp_customer: read, erp_supplier: read, erp_sales_order: read, erp_sales_order_line: read, erp_purchase_order: read, erp_purchase_order_line: read,
+  erp_delivery: read, erp_delivery_line: read, erp_purchase_receipt: read, erp_purchase_receipt_line: read,
+  erp_stock_movement: read, erp_stock_movement_line: read, erp_stock_ledger: read, erp_settings: read,
+};
+/**
+ * Rule 85: only the accounts manager writes the credit of a customer, and nothing else of one. Each field needs an entry, because the platform lets a set that names no field write every
+ * one. Where one person holds several sets, those that name a field decide, and one that lets it be written is enough: so *Master Data* names the fields that it writes, and
+ * the sets that only read a customer's credit say so.
+ */
+const CREDIT = ['credit_limit', 'on_hold'];
+const customerFields = (fields: string[], editable: boolean) => Object.fromEntries(fields.map((field) => [`erp_customer.${field}`, { readable: true, editable }]));
+const otherFields = Object.keys(Customer.fields).filter((field) => !CREDIT.includes(field));
 /** The plan (docs/stages/05/design.md, part 5A). Only a run and the actions write it. Sales reads which orders of customers will be late and nothing else of it. */
 const lateForCustomers = { erp_plan_late_line: { ...read, ...exportable } };
 const thePlan = Object.fromEntries(
@@ -224,10 +251,11 @@ export const MasterDataPermissions = definePermissionSet({
     erp_supplier_item: read,
     erp_reorder_level: read,
     erp_stock_balance: read,
+    ...moneyMasterData,
     erp_settings: { allowRead: true, allowEdit: true }, // the one row is there from the start
     ...plan,
   },
-  fields: writes('erp_item', 'rest'),
+  fields: { ...customerFields(otherFields, true), ...writes('erp_item', 'rest') },
   systemPermissions: ['erp_see_sales_prices'],
   rowLevelSecurity: deletesAll(
     'erp_item',
@@ -256,10 +284,13 @@ export const SalesPermissions = definePermissionSet({
     erp_sales_order_line: { ...enter, ...remove, ...exportable },
     ...workOrders,
     erp_production_report: read,
+    ...moneyMasterData,
+    ...customersMoney(read),
     ...lateForCustomers,
     ...inspections,
   },
-  systemPermissions: ['erp_keep_sales_orders', 'erp_see_sales_prices', 'erp_reserve_stock', 'erp_enter_deliveries', 'erp_see_free_stock', 'erp_see_short_materials'],
+  fields: customerFields(CREDIT, false),
+  systemPermissions: ['erp_keep_sales_orders', 'erp_see_sales_prices', 'erp_see_credit', 'erp_reserve_stock', 'erp_enter_deliveries', 'erp_see_free_stock', 'erp_see_short_materials'],
   // `closedStates` and the hook of the order keep every order that was confirmed once.
   rowLevelSecurity: deletesAll('erp_sales_order'),
 });
@@ -282,6 +313,8 @@ export const PurchasingPermissions = definePermissionSet({
     ...workOrders,
     erp_production_report: read,
     ...reportCosts,
+    ...moneyMasterData,
+    ...suppliersMoney(read),
     ...plansItems,
     ...thePlan,
     ...plan,
@@ -289,7 +322,7 @@ export const PurchasingPermissions = definePermissionSet({
   },
   fields: { ...writes('erp_supplier_item', 'rest'), ...plansItem },
   systemPermissions: [
-    'erp_keep_purchase_orders', 'erp_decide_on_requests', 'erp_see_costs', 'erp_enter_receipts', 'erp_see_free_stock', 'erp_see_short_materials', 'erp_see_plan', 'erp_work_with_plan',
+    'erp_keep_purchase_orders', 'erp_accept_differences', 'erp_decide_on_requests', 'erp_see_costs', 'erp_enter_receipts', 'erp_see_free_stock', 'erp_see_short_materials', 'erp_see_plan', 'erp_work_with_plan',
   ],
   rowLevelSecurity: deletesAll('erp_purchase_order', 'erp_supplier_item'),
 });
@@ -385,6 +418,38 @@ export const MaintenanceManagerPermissions = definePermissionSet({
   },
   systemPermissions: ['erp_work_on_maintenance', 'erp_manage_maintenance', 'erp_see_maintenance_costs'],
   rowLevelSecurity: deletesAll('erp_equipment', 'erp_equipment_group', 'erp_maintenance_plan', 'erp_equipment_standstill', 'erp_meter_reading'),
+});
+
+export const AccountsPermissions = definePermissionSet({
+  name: 'erp_accounts',
+  label: 'Accounts',
+  description: 'Bills customers, enters what suppliers bill, and what is received and paid, and keeps what is open.',
+  objects: { ...masterData, ...behindMoney, ...exported({ ...moneyMasterData, ...customersMoney(ENTERED), ...suppliersMoney(ENTERED) }) },
+  fields: customerFields(CREDIT, false),
+  systemPermissions: ['erp_enter_money', 'erp_see_costs', 'erp_see_sales_prices', 'erp_see_credit'],
+  // `closedStates` keeps posted and reversed documents.
+  rowLevelSecurity: deletesAll('erp_sales_bill', 'erp_purchase_bill', 'erp_customer_payment', 'erp_supplier_payment'),
+});
+
+export const AccountsManagerPermissions = definePermissionSet({
+  name: 'erp_accounts_manager',
+  label: 'Accounts Manager',
+  description: 'Everything Accounts does, and reverses, writes off for every reason, keeps terms, tax rates and money accounts, and decides on the credit of customers.',
+  objects: {
+    ...masterData,
+    ...behindMoney,
+    erp_customer: { ...read, allowEdit: true },
+    ...exported({
+      erp_payment_terms: ENTERED, erp_tax_rate: ENTERED, erp_bill_category: ENTERED, erp_money_account: ENTERED, ...customersMoney(ENTERED), ...suppliersMoney(ENTERED),
+    }),
+    // The platform's own object: how much of another currency one unit of the company's buys, from a day on.
+    sys_exchange_rate: ENTERED,
+  },
+  fields: { ...customerFields(otherFields, false), ...customerFields(CREDIT, true) },
+  systemPermissions: ['erp_enter_money', 'erp_manage_money', 'erp_accept_differences', 'erp_see_costs', 'erp_see_sales_prices', 'erp_see_credit', 'erp_see_margins'],
+  rowLevelSecurity: deletesAll(
+    'erp_sales_bill', 'erp_purchase_bill', 'erp_customer_payment', 'erp_supplier_payment', 'erp_payment_terms', 'erp_tax_rate', 'erp_bill_category', 'erp_money_account',
+  ),
 });
 
 export const InspectorPermissions = definePermissionSet({

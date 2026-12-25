@@ -1,4 +1,5 @@
 import { defineJob } from '@objectstack/spec';
+import { HOLD_AT_SHARING_OUT } from '../money/credit-limit.js';
 import { postingBody } from '../posting/posting.js';
 import { RESERVING } from '../posting/reserving.js';
 
@@ -12,7 +13,7 @@ const started = Date.now();
 // ⛔ No condition on what the order of a line says: for a job the platform may ask for the orders first, and that ends at a thousand.
 const KINDS = [
   {
-    of: 'sales_order', object: 'erp_sales_order_line', open: 'open_quantity', fields: ['promised_on', 'wanted_on'],
+    of: 'sales_order', object: 'erp_sales_order_line', open: 'open_quantity', fields: ['promised_on', 'wanted_on', 'customer'],
     reserves: { status: 'confirmed', reserve_stock: 'when_confirmed' }, told: ['first_confirmed_at'],
   },
   {
@@ -60,8 +61,8 @@ const withTurn = async (lines, { of, open, reserves, told }) => {
     for (const order of of === 'work_order' ? await near(found) : found) orders.set(order.id, order);
   }
   return lines.filter((line) => orders.has(line[of])).map((line) => {
-    const { id, item, warehouse, base_unit, reserved_quantity } = line;
-    return { id, [of]: line[of], item, warehouse, base_unit, [open]: line[open], reserved_quantity, turn: turnOf(line, orders.get(line[of])) };
+    const { id, item, warehouse, base_unit, reserved_quantity, customer } = line;
+    return { id, [of]: line[of], customer, item, warehouse, base_unit, [open]: line[open], reserved_quantity, turn: turnOf(line, orders.get(line[of])) };
   });
 };
 /** The first lines and materials whose turn it is at these places. However many wait, a page of them and twice \`AT_ONCE\` are in memory. */
@@ -78,7 +79,8 @@ const firstInTurn = async (places) => {
         fields: ['id', kind.of, 'line_number', 'item', 'warehouse', 'base_unit', kind.open, 'reserved_quantity', ...kind.fields],
         orderBy: [{ field: 'id', order: 'asc' }], limit: PAGE,
       });
-      queue.push(...(await withTurn(some.filter((line) => isFree.has(placeOf(line))), kind)));
+      let lines = await withTurn(some.filter((line) => isFree.has(placeOf(line))), kind);${HOLD_AT_SHARING_OUT}
+      queue.push(...lines);
       if (queue.length > 2 * AT_ONCE) queue = queue.sort(byTurn).slice(0, AT_ONCE);
     }
   }

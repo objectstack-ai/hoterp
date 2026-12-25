@@ -38,7 +38,7 @@ When neither has a currency, the order is not saved and HotERP says **Enter a cu
 enter it on the supplier.
 
 **Bought for a customer.** On a line, **For Sales Order Line** names the order that the goods are for: what comes in is reserved for it. Type a part of the number of the sales order, or of
-the code or the name of the item. The list has the lines of confirmed orders that something is still open on, with the customer and the item. Choose one with the same item.
+the code or the name of the item. The list has the lines of confirmed orders that something is still open on, with the item and, as far as there is room, the customer. Choose one with the same item.
 
 ## Confirming
 
