@@ -1,7 +1,7 @@
 ---
 title: Batches
 description: Items that are kept in batches, expiry dates, filling in batches, and what expires soon.
-order: 3
+order: 2
 ---
 
 # Batches

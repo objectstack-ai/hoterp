@@ -1,7 +1,7 @@
 ---
 title: 维护工单和维修
 description: 从报障到工单完成。
-order: 4
+order: 5
 ---
 
 # 维护工单和维修

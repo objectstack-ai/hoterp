@@ -1,7 +1,7 @@
 ---
 title: 工单的备件
 description: 技术员怎样申请备件，以及怎样查看用掉了什么。
-order: 6
+order: 7
 ---
 
 # 工单的备件

@@ -218,20 +218,23 @@ describe('A price never reaches somebody who may not see it', () => {
     }
   });
 
-  it('nor in what the platform keeps beside the records: the stream, the history, the bin, the search and the notices', async () => {
-    const DESK = room.idOf('DESK');
-    // A line that was deleted, with its price.
-    const thrown = await room.draftOrder('sales', { with: 'SOUTH', lines: [{ item: 'DESK', quantity: 1, price: 1357.91 }] });
-    expect(await room.call('sales', 'DELETE', `/data/erp_sales_order_line/${thrown.lines[0]}`)).toMatchObject({ ok: true });
-    const paths = ['sys_activity', 'sys_audit_log', 'recycle-bin', 'sys_inbox_message', 'sys_notification'].map((name) => `/data/${name}?limit=500`);
-    for (const person of EVERYBODY) {
-      for (const path of [...paths.map((path) => path.replace('recycle-bin?limit=500', 'recycle-bin')), '/search?q=DESK', '/search?q=SO-', `/data/erp_item/${DESK}`]) {
+  describe('nor in what the platform keeps beside the records: the stream, the history, the bin, the search and the notices', () => {
+    beforeAll(async () => {
+      // A line that was deleted, with its price.
+      const thrown = await room.draftOrder('sales', { with: 'SOUTH', lines: [{ item: 'DESK', quantity: 1, price: 1357.91 }] });
+      expect(await room.call('sales', 'DELETE', `/data/erp_sales_order_line/${thrown.lines[0]}`)).toMatchObject({ ok: true });
+    });
+
+    const paths = ['sys_activity', 'sys_audit_log', 'sys_inbox_message', 'sys_notification'].map((name) => `/data/${name}?limit=500`);
+    // One test for each person: all of them in one came close to the time a test has.
+    it.each(EVERYBODY)('asked by %s', async (person) => {
+      for (const path of [...paths, '/data/recycle-bin', '/search?q=DESK', '/search?q=SO-', `/data/erp_item/${room.idOf('DESK')}`]) {
         const { status, text } = await room.words(person, 'GET', path);
         expect([200, 403, 404], `${person} ${path}: ${text.slice(0, 200)}`).toContain(status);
         for (const { object, field, value } of hiddenFrom(person)) expect(has(text, value), `${person} reads ${object}.${field} at ${path}`).toBe(false);
       }
-    }
-  }, 120_000); // a hundred questions one after the other: 18 seconds with nothing beside it, over 30 on a slow machine
+    });
+  });
 
   it('and nobody writes one who does not see it', async () => {
     const rows = async () => Object.fromEntries(await Promise.all((Object.keys(VALUES) as Priced[]).map(async (object) => [object, await room.rows(object)])));

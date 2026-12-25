@@ -236,7 +236,7 @@ export const zhHans: TranslationData = {
     erp_user_manual: {
       label: 'HotERP 用户手册',
       description: '公司如何用 HotERP 管理库存、采购、销售、生产、计划、质量和设备维护。',
-      groups: { basics: { label: '基本操作' }, stock: { label: '库存' }, orders: { label: '采购与销售' }, making: { label: '生产' }, planning: { label: '计划' }, maintenance: { label: '设备与维护' }, quality: { label: '质量' } },
+      groups: { basics: { label: '基本操作' }, setup: { label: '上线与基础资料' }, stock: { label: '库存' }, orders: { label: '采购与销售' }, making: { label: '生产' }, planning: { label: '计划' }, maintenance: { label: '设备与维护' }, quality: { label: '质量' } },
     },
   },
   mappings: {

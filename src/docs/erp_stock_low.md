@@ -1,7 +1,7 @@
 ---
 title: Reorder Levels
 description: How HotERP finds what runs low and whom it tells.
-order: 6
+order: 5
 ---
 
 # Reorder Levels

@@ -1,7 +1,7 @@
 ---
 title: The First Machines
 description: How to load your machines and the maintenance calendar you keep today, and what everybody finds in HotERP afterwards.
-order: 8
+order: 1
 ---
 
 # The First Machines
@@ -14,10 +14,10 @@ If you have only a few machines, enter them under **Maintenance → Equipment** 
 ## Before You Load
 
 - **Give people their positions** first: *Technician* to those who do the work, *Maintenance Manager* to those who plan it. Each needs an account,
-  because a file names people by their e-mail address: see [Giving Someone an Account](./erp_stock_roles.md#giving-someone-an-account).
-- **Enter the parts** you want to name, such as filters and belts, as items: see [Importing From a Spreadsheet](./erp_stock_import.md).
-- **Read [How It Works](./erp_stock_import.md#how-it-works)** there: the import is the same. Name the columns exactly as on this page. Write dates
-  as year-month-day, such as `2027-03-31`, and decimals [with a point](./erp_stock_import.md#decimal-commas).
+  because a file names people by their e-mail address: see [Giving Someone an Account](./erp_setup_roles.md#giving-someone-an-account).
+- **Enter the parts** you want to name, such as filters and belts, as items: see [Importing From a Spreadsheet](./erp_setup_import.md).
+- **Read [How It Works](./erp_setup_import.md#how-it-works)** there: the import is the same. Name the columns exactly as on this page. Write dates
+  as year-month-day, such as `2027-03-31`, and decimals [with a point](./erp_setup_import.md#decimal-commas).
 
 **Load in this order**, because each names what came before: groups, machines, plans, steps and parts, and then the plans once more.
 
@@ -129,5 +129,5 @@ An administrator writes your company's name and address into the first text of t
 
 ## With an AI Assistant
 
-An [assistant you have connected](./erp_stock_agents.md) reads what you may read, and finds three buttons of maintenance: **Report a Fault**,
+An [assistant you have connected](./erp_basics_agents.md) reads what you may read, and finds three buttons of maintenance: **Report a Fault**,
 **Start** and **Finish**. It cannot press them in your place: you do that yourself in HotERP. The other buttons it does not find.
