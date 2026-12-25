@@ -94,6 +94,13 @@ describe('Payments', () => {
       ]);
     });
 
+    it('its lines are for another customer when it is, so that they offer what is open for that one', async () => {
+      const { id } = await desk.draftPayment({ amount: 100, lines: [{ for: await desk.owes({ amount: 100 }), amount: 100 }] });
+      expect(await office.call('accounts', 'PATCH', `/data/erp_customer_payment/${id}`, { customer: office.idOf('SOUTH') })).toMatchObject({ ok: true });
+      expect(await office.rows('erp_customer_payment_line', { customer_payment: id })).toMatchObject([{ customer: office.idOf('SOUTH') }]);
+      expect(await desk.postPayment(id)).toMatchObject({ code: 'PAYMENT_NOT_POSTED', message: expect.stringContaining('is of North, and') });
+    });
+
     it('is dated today at the latest, is above zero, and is posted once', async () => {
       const late = await desk.draftPayment({ amount: 5, date: day(1) });
       expect(await desk.postPayment(late.id)).toMatchObject({ code: 'DATE_IN_FUTURE' });

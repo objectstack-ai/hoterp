@@ -1,7 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
 import { paymentAsSaved, paymentLineAsSaved } from '../money/as-saved.js';
-import { paymentLineSaved, paymentSaved } from '../money/paying.js';
+import { paymentSaved } from '../money/paying.js';
 import { SUPPLIER_PAYMENT, draftOnly, lineOfDraft } from '../posting/drafts.js';
 import { refusals } from '../posting/refusals.js';
 
@@ -27,7 +27,7 @@ export const KeepSupplierPaymentLineWithDraft = defineHook({
   runAs: 'system',
   body: {
     language: 'js',
-    source: lineOfDraft(SUPPLIER_PAYMENT) + paymentLineAsSaved(SUPPLIER_PAYMENT) + paymentLineSaved(SUPPLIER_PAYMENT),
+    source: lineOfDraft(SUPPLIER_PAYMENT) + paymentLineAsSaved(SUPPLIER_PAYMENT),
     capabilities: ['api.read', 'api.write'],
     // Somebody may be saving a hundred lines of the same payment, for which this one waits.
     timeoutMs: 30_000,
