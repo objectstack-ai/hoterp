@@ -3,6 +3,7 @@ import { allowed, JOB } from '../equipment/jobs/bench';
 import { PLAN, READING, readingMeters } from '../equipment/meters/bench';
 import { runWorkshop } from '../equipment/workshop';
 import { day } from '../fixtures/stock-company';
+import { messagesGone } from './messages';
 import { openAs } from './sign-in';
 
 const MACHINE = 'erp_equipment';
@@ -111,12 +112,12 @@ for (const [screen, use] of [['desktop', {}], ['phone', phone]] as const)
       await expect(technician.getByRole('main').getByText(/19,400/).first()).toBeVisible();
       await technician.getByRole('button', { name: 'Finish' }).first().click();
       const dialog = technician.getByRole('dialog');
+      await messagesGone(technician);
       await dialog.getByRole('button', { name: 'Finish' }).click();
       await expect(technician.getByText('Enter what the meter shows, because the plan goes by it.').first()).toBeVisible();
-      // On a phone the message lies over *Finish* and over the mouse, which was left there, and it stays for as long as the mouse is on it.
-      await technician.mouse.move(0, 0);
       await dialog.getByRole('spinbutton', { name: /^Meter Shows/ }).fill('19000');
       await shot(technician, 'finish');
+      await messagesGone(technician);
       await dialog.getByRole('button', { name: 'Finish' }).click();
       await expect.poll(async () => (await row(JOB, job)).status).toBe('done');
       expect(Number((await row(PLAN, plan)).next_due_run)).toBe(29_000);

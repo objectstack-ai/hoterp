@@ -1,6 +1,7 @@
 import { devices, expect, test, type Page } from '@playwright/test';
 import { runWorkshop } from '../equipment/workshop';
 import { openForm } from './line-grid';
+import { messagesGone } from './messages';
 import { press } from './press';
 import { openAs } from './sign-in';
 
@@ -41,6 +42,7 @@ for (const [screen, use, isMobile, machine] of [['a desktop', {}, false, 'VAN'],
 
       await button(page, 'Report a Fault').click();
       await report.getByRole('textbox', { name: 'What Is Wrong' }).fill('It smokes');
+      await messagesGone(page);
       await report.getByRole('button', { name: 'Report', exact: true }).click();
       await expect(page.getByText(`These repairs of the machine are not finished yet: ${repair.job_number}.`)).toBeVisible();
     });
@@ -54,10 +56,10 @@ for (const [screen, use, isMobile, machine] of [['a desktop', {}, false, 'VAN'],
 
       const finish = dialog(page, 'Finish');
       await button(page, 'Finish').click();
+      await messagesGone(page);
       await finish.getByRole('button', { name: 'Finish' }).click();
       await expect(finish.getByText('Enter a result for 1. Grease the mast, 2. Check the chain.')).toBeVisible();
-      // On a phone the message lies over *Cancel* and over the mouse, which was left on *Finish*, and it stays for as long as the mouse is on it.
-      await page.mouse.move(0, 0);
+      await messagesGone(page);
       await finish.getByRole('button', { name: 'Cancel' }).click();
 
       const form = await openForm(page, { isMobile });
@@ -72,6 +74,7 @@ for (const [screen, use, isMobile, machine] of [['a desktop', {}, false, 'VAN'],
 
       await button(page, 'Finish').click();
       await finish.getByRole('spinbutton', { name: 'Hours Worked' }).fill('1.5');
+      await messagesGone(page);
       await finish.getByRole('button', { name: 'Finish' }).click();
       await expect(page.getByText(new RegExp(`^${job_number} is done\\. MJ-\\d+ is a new repair for the steps that are not OK\\.$`))).toBeVisible();
       expect(await jobOf(id)).toMatchObject({ status: 'done', hours_worked: expect.anything() });
@@ -93,6 +96,7 @@ for (const [screen, use, isMobile, machine] of [['a desktop', {}, false, 'VAN'],
       await page.keyboard.press('Escape'); // the menu stays open behind the dialog
 
       await expect(button(page, 'Reopen')).toBeVisible();
+      await messagesGone(page);
       await (await ask('Reopen')).getByRole('button', { name: 'Reopen' }).click();
       await expect(page.getByText(`${job_number} can be changed again.`)).toBeVisible();
       expect(await jobOf(id)).toMatchObject({ status: 'open', cancellation_reason: null });
