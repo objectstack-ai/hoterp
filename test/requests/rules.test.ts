@@ -141,7 +141,8 @@ describe('Purchase requests, the rules', () => {
     const before = (await room.rows('erp_purchase_request_line', { id: line }))[0];
     const wrong = ['no-such-record', room.idOf('MILL')];
     for (const values of [...wrong.map((warehouse) => ({ item: room.idOf('DESK'), warehouse })), ...wrong.map((item) => ({ item }))])
-      expect(await room.ask('set item', line, values), JSON.stringify(values)).toMatchObject({ ok: false, status: 404, code: 'DOCUMENT_NOT_FOUND' });
+      // The platform looks for what is chosen in a dialog before the action runs.
+      expect(await room.ask('set item', line, values), JSON.stringify(values)).toMatchObject({ ok: false, status: 404, code: 'RECORD_NOT_FOUND' });
     expect((await room.rows('erp_purchase_request_line', { id: line }))[0]).toEqual(before);
 
     const draft = await room.wanted([['DESK', 3, { description: 'Like the old ones' }]]);

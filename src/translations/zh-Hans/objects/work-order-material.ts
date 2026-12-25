@@ -7,7 +7,7 @@ export const erp_work_order_material: ObjectTranslationData = {
   description: '工单的一种用料：需要多少、用了多少、还缺多少。',
   fields: {
     name: { label: '名称' },
-    work_order: { label: '生产工单', inlineTitle: '用料', relatedListTitle: '用料' },
+    work_order: { label: '生产工单' },
     line_number: { label: '行号' },
     item: { label: '物料' },
     item_code: { label: '物料编码' },
@@ -15,7 +15,7 @@ export const erp_work_order_material: ObjectTranslationData = {
     base_unit: BASE_UNIT,
     waste_percent: WASTE,
     how_taken: HOW_TAKEN,
-    operation: { ...OPERATION_OF_MATERIAL, relatedListTitle: '用料' },
+    operation: OPERATION_OF_MATERIAL,
     warehouse: { label: '仓库', help: '留空时使用工单的用料仓库。' },
     planned_quantity: { label: '计划用量', help: '按工单现在的内容需要的数量，已含损耗。' },
     required_quantity: { label: '应耗数量', help: '最近一次下达时的计划用量。没有计划过的用料为零。' },
@@ -27,8 +27,10 @@ export const erp_work_order_material: ObjectTranslationData = {
     still_needed_quantity: { label: '还需数量', help: '工单还要用的数量。完工或取消后为零。' },
     more_than_planned_quantity: { label: '超计划数量', help: '超出应耗数量的部分，或扣减超出已报工件数所需的部分。' },
     released: { label: '已下达' },
+    finished_on: { label: '完工日期' },
   },
   _validations: { erp_base_quantity_decimals: lineValidation },
   _views: { default: { label: '全部用料' }, owed: { label: '欠扣' } },
   _sections: { material: { label: '用料' }, quantities: { label: '数量' } },
+  _relatedLists: { erp_material_issue_line: { label: '领料与退料' } },
 };

@@ -55,8 +55,10 @@ for (const [screen, use] of [['desktop', {}], ['phone', phoneOf('iPhone 13')]] a
         await page.getByRole('row').filter({ hasText: item }).getByRole('checkbox').click();
         await page.getByRole('region', { name: 'Bulk actions' }).getByRole('button', { name: 'Order', exact: true }).click();
       } else {
-        await page.getByText(item).first().locator('xpath=ancestor::*[.//*[@data-testid="row-action-trigger"]][1]').getByTestId('row-action-trigger').click();
-        await page.getByRole('menuitem', { name: 'Order', exact: true }).click();
+        await page.getByRole('button', { name: 'More actions' }).first().click();
+        await page.getByRole('menuitem', { name: 'Select' }).click();
+        await page.getByRole('main').getByText(item).first().click();
+        await page.getByRole('button', { name: 'Order', exact: true }).click();
       }
       await expect(page.getByRole('dialog').getByText('Supplier', { exact: true })).toBeVisible();
       await page.getByRole('dialog').getByRole('button', { name: 'Order' }).click();

@@ -184,6 +184,20 @@ for (const [screen, use] of SCREENS) {
       await shot(page, `${screen}-report-parts-taken`);
       await goTo(page, 'report/erp_parts_brought_back_by_job');
       await expect(main).toContainText(new RegExp(`${jobs.done.number}[\\s\\S]*Filter[\\s\\S]*1`));
+
+      // Narrowed to a period: today has it, and the week before does not.
+      const [from, to] = [main.locator('input[type="date"]').first(), main.locator('input[type="date"]').last()];
+      for (const [name, row] of [['maintenance_by_machine', 'Forklift'], ['maintenance_cost_by_machine', 'Forklift'], ['parts_taken_by_job', jobs.done.number], ['parts_brought_back_by_job', jobs.done.number]]) {
+        await goTo(page, `report/erp_${name}`);
+        await expect(main).toContainText(row);
+        for (const [first, last, shown] of [[day(-7), day(-2), false], [day(-1), day(1), true]] as const) {
+          await from.fill(first);
+          await to.fill(last);
+          await expect(main.getByText(row).first(), `${name}, ${first} to ${last}`).toBeVisible({ visible: shown });
+          await expect(main).not.toContainText(/error|cannot|went wrong/i);
+          await shot(page, `${screen}-period-${name}-${shown}`);
+        }
+      }
     });
 
     test.describe('in Chinese', () => {

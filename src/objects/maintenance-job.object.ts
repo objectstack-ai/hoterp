@@ -1,6 +1,6 @@
 import { F, P, cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { activeEquipment, JOB_CLOSED_STATES, lastPlaces } from './maintenance-fields.js';
+import { activeEquipment, JOB_CLOSED_STATES, lastPlaces, partColumns } from './maintenance-fields.js';
 
 const FROM_A_PLAN = P`has(record.plan) && record.plan != null`;
 const CANCELLED = P`has(record.status) && record.status == 'cancelled'`;
@@ -24,7 +24,11 @@ export const MaintenanceJob = ObjectSchema.create({
   // A phone shows the first three after the number.
   highlightFields: ['job_number', 'subject', 'equipment', 'status', 'due_on', 'assigned_to', 'waiting_for'],
   searchableFields: ['job_number', 'subject', 'work_done'],
-  relatedLists: ['erp_stock_movement', 'erp_equipment_standstill', 'erp_maintenance_job'],
+  relatedLists: [
+    { list: 'erp_stock_movement', label: 'Parts Taken and Brought Back', columns: ['movement_number', 'movement_type', 'status', 'movement_date'] },
+    { list: 'erp_equipment_standstill', label: 'Standstills' },
+    { list: 'erp_maintenance_job', label: 'Repairs It Found' },
+  ],
   pinOverview: false, // see src/pages/lines.ts
   enable: { files: true, clone: false },
   fieldGroups: [
@@ -33,8 +37,25 @@ export const MaintenanceJob = ObjectSchema.create({
       label: 'Job',
       fields: ['job_number', 'status', 'kind', 'equipment', 'subject', 'details', 'picture', 'assigned_to', 'planned_for', 'due_on', 'overdue', 'overdue_since', 'machine_stands_still', 'waiting_for', 'supplier'],
     },
-    { key: 'steps', label: 'Steps', relatedList: 'erp_maintenance_job_step.maintenance_job' },
-    { key: 'parts', label: 'Parts', relatedList: 'erp_maintenance_job_part' },
+    {
+      key: 'steps',
+      label: 'Steps',
+      relatedList: 'erp_maintenance_job_step.maintenance_job',
+      tableColumns: ['line_number', 'what', 'result', 'note', 'repair'],
+      // What and result are on a phone together.
+      formColumns: [
+        { name: 'what', width: 190 },
+        { name: 'result', width: 130 },
+        { name: 'note', width: 180 },
+      ],
+    },
+    {
+      key: 'parts',
+      label: 'Parts',
+      relatedList: 'erp_maintenance_job_part',
+      tableColumns: ['item', 'quantity', 'unit', 'asked_document', 'line_number'],
+      formColumns: partColumns,
+    },
     { key: 'work', label: 'What Was Done', fields: ['work_done', 'hours_worked', 'done_on', 'certificate_required', 'certificate', 'outside_cost', 'cancelled_on', 'cancelled_when_due', 'cancellation_reason'] },
     { key: 'origin', label: 'Origin', fields: ['plan', 'reported_by', 'reported_at', 'found_by', 'started_at'] },
   ],
@@ -74,15 +95,14 @@ export const MaintenanceJob = ObjectSchema.create({
     reported_by: { type: 'user', label: 'Reported By', readonly: true, deleteBehavior: 'set_null' },
     reported_at: { type: 'datetime', label: 'Reported', readonly: true },
     // A repair for the steps of another job that were not OK (rule 165)
-    found_by: { type: 'lookup', label: 'Found By', reference: 'erp_maintenance_job', readonly: true, deleteBehavior: 'restrict', relatedListTitle: 'Repairs It Found' },
+    found_by: { type: 'lookup', label: 'Found By', reference: 'erp_maintenance_job', readonly: true, deleteBehavior: 'restrict' },
 
     due_on: { type: 'date', label: 'Due On', readonlyWhen: FROM_A_PLAN, inlineHelpText: 'After this day the job is overdue. It stays when the work is planned for another day.' },
     overdue: { type: 'boolean', label: 'Overdue', readonly: true, defaultValue: false, inlineHelpText: 'Checked every hour.' },
     // Since when: a job that is overdue again is told again, so this is part of the key of its notice (rule 174).
     overdue_since: { type: 'datetime', label: 'Overdue Since', readonly: true, visibleWhen: P`has(record.overdue) && record.overdue == true` },
     planned_for: { type: 'date', label: 'Planned For', required: true, defaultValue: cel`today()`, inlineHelpText: 'When somebody means to do it. The calendar shows this day.' },
-    // PLATFORM-GAP: a user field says `reference` where a list has a quick filter for it. Without one, the filter of 19.0.0 finds nobody (objectstack-ai/objectstack#44863).
-    assigned_to: { type: 'user', label: 'Assigned To', reference: 'sys_user', deleteBehavior: 'set_null' },
+    assigned_to: { type: 'user', label: 'Assigned To', deleteBehavior: 'set_null' },
     waiting_for: {
       type: 'select',
       label: 'Waiting For',

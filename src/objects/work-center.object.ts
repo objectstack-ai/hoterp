@@ -1,4 +1,5 @@
 import { ObjectSchema } from '@objectstack/spec/data';
+import { atMostFiveDecimals, PRICE } from './quantity.js';
 
 export const WorkCenter = ObjectSchema.create({
   name: 'erp_work_center',
@@ -11,21 +12,21 @@ export const WorkCenter = ObjectSchema.create({
   nameField: 'name',
   highlightFields: ['code', 'name', 'hourly_rate', 'active'],
   searchableFields: ['code', 'name'],
-  relatedLists: ['erp_work_order_operation'],
+  relatedLists: [
+    { list: 'erp_work_order_operation', label: 'Operations', columns: ['title', 'work_order', 'ready_quantity', 'left_to_do_quantity', 'due_on'] },
+  ],
   fieldGroups: [{ key: 'work_center', label: 'Work Center', fields: ['code', 'name', 'hourly_rate', 'active', 'note'] }],
   fields: {
     code: { type: 'text', label: 'Code', required: true, unique: 'organization', maxLength: 50 },
     name: { type: 'text', label: 'Name', required: true, maxLength: 200 },
     hourly_rate: {
-      type: 'number',
+      ...PRICE,
       label: 'Hourly Rate',
-      precision: 15,
-      scale: 5,
-      min: 0,
       requiredPermissions: ['erp_see_costs'],
       inlineHelpText: "What an hour of work here costs, in the company's own currency. A report keeps the rate of the day it is posted.",
     },
     note: { type: 'textarea', label: 'Note', maxLength: 2000 },
     active: { type: 'boolean', label: 'Active', defaultValue: true, inlineHelpText: 'No new work order is released with an inactive work center.' },
   },
+  validations: [atMostFiveDecimals('hourly_rate', 'The hourly rate')],
 });

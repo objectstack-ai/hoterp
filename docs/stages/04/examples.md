@@ -1231,3 +1231,37 @@ name MAIN. *Issue* is pressed, and its draft is posted. A draft issue of 5 LEG f
 makes two drafts: 0.5 GLUE of L1 for MAIN and 5 LEG for SHOP. In the other case one draft for MAIN with both.
 
 Rules 112, 113.
+
+### EX-04-126 A broken leg and two lines of legs (4B)
+
+MAIN holds 10 LEG. An order for 2 DESK without a bill has 4 LEG for each piece and a second line of 1 LEG for each piece, both taken when
+reported, and is released. An issue of 1 LEG for the first line. A report of 2, then the same with *Report anyway*. 1 LEG is received, and
+a report of 5 minutes and no pieces is posted.
+
+**Answer.** Reserved 8 and 2. The issue uses the first line's reservation: on hand 9, reserved 7 and 2, still needed 8 and 2. The report is
+refused, names LEG and says that the stock allows 1. With *Report anyway* each line takes its own, 7 and 2; owed 1 and 0; on hand 0,
+nothing reserved. The last report takes the 1 that is free, for the first line: LEG 0, nothing owed.
+
+Rules 116, 124.
+
+### EX-04-127 The glue of the other line (4B)
+
+MAIN holds 5 GLUE of L1. An order for 10 TOP without a bill has two materials by hand, 0.3 and 0.4 GLUE for each piece, and is released.
+1 GLUE of L1 is received. An issue of 4 GLUE for the second material alone. Then an issue with two lines: 1 for the first material and 4
+for the second.
+
+**Answer.** Reserved 3 and 2; after the receipt 1 is free. The first issue is refused: the second material has 2 reserved and 1 is free, and
+what is reserved for the first stays; the refusal names this order. The second is posted: the first line uses 1 of its own 3; the second its
+own 2, then the 1 that is free, then 1 of the 2 that the first has left. On hand 1, reserved 1 and 0, free 0; still needed 2 and 0.
+
+Rules 42, 124.
+
+### EX-04-128 Made for a line that changed (4B)
+
+A work order for 8 DESK, without a bill and without materials, names line 1 of a sales order that was never confirmed, 8 DESK, and is
+released. The line is changed to 10 LEG and the order is confirmed; there is no LEG and no DESK. *Make What Is Missing* on the sales order;
+LEG has an active bill. In another case the report of 8 DESK is posted before that.
+
+**Answer.** A draft work order for 10 LEG: the 8 DESK count for nothing. The report brings 8 DESK into stock and reserves none of them.
+
+Rules 126, 128.
