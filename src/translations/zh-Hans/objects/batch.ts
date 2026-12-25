@@ -1,5 +1,5 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { WhatIsInIt, WhereDidItGo } from '../../../actions/index.js';
+import { BlockBatch, UnblockBatch, WhatIsInIt, WhereDidItGo } from '../../../actions/index.js';
 import { refusalsOf } from '../refusals.js';
 
 const orders = { level: '级别', order: '工单', item: '物料', batch: '批次', used: '用量', made: '产量' };
@@ -25,6 +25,9 @@ export const erp_batch: ObjectTranslationData = {
     supplier_batch_number: { label: '供应商批次号' },
     made_on: { label: '生产日期' },
     expires_on: { label: '到期日', help: '该批次可以使用的最后一天。过了这一天，只能报废或退回供应商。' },
+    blocked_since: { label: '冻结时间', help: '这个批次在任何仓库都不能使用。' },
+    blocked_because: { label: '冻结原因' },
+    blocked_by: { label: '冻结人' },
   },
   _actions: {
     erp_where_did_it_go: {
@@ -51,7 +54,21 @@ export const erp_batch: ObjectTranslationData = {
       },
       refusals: refusalsOf(WhatIsInIt),
     },
+    erp_block_batch: {
+      label: '冻结批次',
+      description: '任何仓库都不能再使用这个批次，以后入库的也一样。仍然可以报废，或退回供应商。',
+      submitText: '冻结',
+      successMessage: '批次 {{ record.batch_number }} 已冻结。',
+      params: { why: { label: '原因', helpText: '不能取用这个批次的人会看到它。' } },
+      refusals: refusalsOf(BlockBatch),
+    },
+    erp_unblock_batch: {
+      label: '解冻批次',
+      confirmText: '确定解冻 {{ record.batch_number }}？其中待检和已扣留的数量保持不变。',
+      successMessage: '批次 {{ record.batch_number }} 可以再次使用。',
+      refusals: refusalsOf(UnblockBatch),
+    },
   },
-  _views: { default: { label: '全部批次' } },
-  _sections: { batch: { label: '批次' } },
+  _views: { default: { label: '全部批次' }, blocked: { label: '已冻结的批次' } },
+  _sections: { batch: { label: '批次' }, block: { label: '冻结' } },
 };
