@@ -51,6 +51,8 @@ An item with a plan under **Inspect When a Customer Returns It** needs no such w
 ## What to Know
 
 - **Several returns** of one delivery are possible, until everything is back. **Return** leaves out what has come back already.
+- **Goods that wait for inspection or are held.** A return to a supplier leaves them out: they go back from the
+  [held goods](./erp_quality_held_goods.md#returning-goods-to-the-supplier), so that good goods do not go back in place of the bad ones.
 - **Batches.** Goods come back in the batch they went out with.
 - **Another unit** is possible, such as 3 pieces of a box.
 - **The date** is today or earlier, but not before the delivery or receipt.
@@ -67,6 +69,8 @@ An item with a plan under **Inspect When a Customer Returns It** needs no such w
 |---|---|
 | **… are too many. … moved …** | More comes back than is still out. The message says what was moved and what has come back. Lower the quantity. |
 | **Everything on … has been returned already** | Look at the returns of this delivery or receipt. One that is wrong can be reversed. |
+| **All that is left of … waits for inspection** or **is held** | Finish the inspections that are named. A quality manager returns what is held with **Return to Supplier** on the held goods. |
+| **… are too many. … have not gone back, but … wait for inspection** or **are held** | Lower the quantity by what waits or is held. That goes back from the [held goods](./erp_quality_held_goods.md#returning-goods-to-the-supplier). |
 | **… has only services** | Services are not returned. |
 | **Only a posted receipt or delivery is returned** | It was reversed, or it is itself a return. Open the delivery or receipt that the goods came with. |
 | **a return only has lines of the document it returns** | The line was added by hand, or its order line was changed. Delete it, or make the return again. |
