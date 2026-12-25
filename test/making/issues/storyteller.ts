@@ -333,10 +333,12 @@ export const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, 
  */
 export const tellMakingStories = (
   title: string,
-  { seeds, length, kinds = {}, making, trade, acts = {}, blocking = false }: {
+  { seeds, length, kinds = {}, making, trade, acts = {}, blocking = false, meanwhile }: {
     seeds: number[]; length: number; kinds?: Partial<Record<Kind, boolean>>; making: MakingKind[]; trade?: Trade; acts?: Acts;
     /** Batches are blocked and unblocked between the steps (test/quality/blocking.ts). */
     blocking?: boolean;
+    /** Looks at both between two steps, and leaves both as they were. */
+    meanwhile?: { everySteps: number; look: (stage: Stage, model: Model, places: ReturnType<typeof world>) => Promise<unknown> };
   },
 ) => describe(title, () => {
   const today = day();
@@ -357,7 +359,7 @@ export const tellMakingStories = (
 
   beforeAll(async () => {
     room = await openIssues();
-    store = { ...stockroom(room.company, room.call, room.rows), stack: room.stack } as unknown as Stockroom;
+    store = { ...stockroom(room.company, room.call, room.rows), stack: room.stack, tokens: room.tokens } as unknown as Stockroom;
     const admin = await room.stack.signIn();
     const keeper = (await room.rows('sys_user', { email: 'manager@example.com' }))[0].id;
     for (const name of new Set(places.items.flatMap(({ unit, units = {} }) => [unit, ...Object.keys(units)])))
@@ -466,6 +468,7 @@ export const tellMakingStories = (
         }
         if (did.ok) posted[step.do] = (posted[step.do] ?? 0) + 1;
       }
+      if (meanwhile && i % meanwhile.everySteps === meanwhile.everySteps - 1) await meanwhile.look(stage, model, places);
       vi.setSystemTime(Date.now() + 1000);
     }
     await expectSameStock(store as Stage['room'], model, shop.documents);

@@ -124,7 +124,7 @@ const writePlan = async (run, input, plan) => {
   });
   const planned = plan.items.map((item) => ({
     ...about(item), cover: fromWhole(item.cover),
-    problem: item.problems.map(({ reason, items: named, work_orders }) => say(run, reason, { items: codes(named) ?? '', work_orders: work_orders.join(', ') })).join('\\n') || null,
+    problem: item.problems.map(({ reason, items: named, work_orders }) => say(run, reason, { items: codes(named) ?? '', work_orders: work_orders.map((id) => workOrders.get(id).order_number).join(', ') })).join('\\n') || null,
   }));
 
   // Rule 261: a message that was seen is hidden until something of it changes, and *still a draft* for seven days at most. A line of a draft can get another item.

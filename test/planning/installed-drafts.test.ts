@@ -134,5 +134,18 @@ describe('Drafts and work orders', () => {
     expect([plan.suggested, plan.problems, plan.messages, plan.late]).toEqual([[], [], ['P1/1 needed_earlier T+2'], []]);
     await app.good(app.pressTicked('erp_sales_order_line', 'erp_change_sales_dates', [app.of('S1/1')], 'sales', { promised_on: T(7) }));
     expect((await app.plans()).late).toEqual(['10 PIN of S1/1, T+7, possible T+8']);
+
+    // The fourth case.
+    await app.begin();
+    await app.pin();
+    await app.works('W1', 'PIN', 10, { start_on: T(2), due_on: T(4), materials: [['PIN', 1]] });
+    await app.sold('S1', pin(10, { promised_on: T(10) }));
+    const alone = await app.plans();
+    const [{ order_number }] = await app.rows('erp_work_order');
+    expect(alone.suggested).toEqual(['order 10 PIN for T+10 on T+5']);
+    expect(alone.problems).toEqual([`PIN: These work orders wait for their own product: ${order_number}.`]);
+    await app.draftPurchase('P1', pin(10, { expected_on: T(10) }));
+    const fed = await app.plans();
+    expect([fed.suggested, fed.problems, fed.late]).toEqual([[], [], ['10 PIN of S1/1, T+10, possible T+12']]);
   });
 });
