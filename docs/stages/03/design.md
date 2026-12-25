@@ -208,9 +208,9 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     currency than the payment, the person also enters the amount in that currency, as the bank shows it; it is exported and
     changes nothing here.
 64. A line for an open item may also write off part of what stays open, with a reason: *early payment discount*, *bank charge*,
-    *withheld tax*, *small difference*, *will not be paid*. It is dated as the last of the line's matches. **Write off** does the
-    same for ticked open items, dated today. The last two reasons are for the accounts manager only. Amount and write-off together
-    are at most what is open.
+    *withheld tax*, *small difference*, *will not be paid*. It is dated as the last of the line's matches. **Write off** does
+    the same for ticked open items, for all that is open on each and dated today. The last two reasons are for the accounts
+    manager only. Amount and write-off together are at most what is open.
 65. **Match** on ticked open items of one party and currency sets what is above zero against what is below, both sides in order of
     due date (without one, date), then number, until one side is used up. Below zero, deposits are taken after everything else,
     those of one payment in line order. Credits, reversals of bills, payments, deposits and *opening* items below zero have
@@ -226,7 +226,8 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     used by the bills of its order in turn until it is gone. A deposit on a closed or cancelled order, or on one with nothing left
     to deliver or bill, is listed under *Deposits to give back*.
 68. Reversing a payment undoes first every match and write-off of its open items and of its lines, then matches each of its open
-    items with the reversal's, one for each. A returned cheque is this.
+    items with the reversal's, one for each. A returned cheque is this. The reversal has the same party, kind and amount above
+    zero as the payment, and no lines; its state says that the money went the other way, in lists, sums and exports too.
 
 **Suppliers' bills**
 
