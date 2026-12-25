@@ -5,7 +5,7 @@ import { dice } from './story';
 
 const TODAY = '2026-12-23';
 const SEEDS = Array.from({ length: 400 }, (_, index) => index + 1);
-const booksOf = (seed: number) => randomBooks({ seed, today: TODAY, circles: seed % 10 === 0, rework: seed % 4 === 1 });
+const booksOf = (seed: number) => randomBooks({ seed, today: TODAY, circles: seed % 10 === 0, rework: seed % 4 === 1, places: seed % 4 === 3 });
 /** Rule 265: quantity and days of a suggestion, not when it is ready. */
 const core = ({ suggestions }: Plan, without?: Suggestion) => suggestions.filter((one) => one !== without)
   .map(({ item, place, kind, quantity, neededOn, on }) => [item, place, kind, quantity, neededOn, on].join(' ')).sort();

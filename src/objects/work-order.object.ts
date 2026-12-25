@@ -1,7 +1,7 @@
 import { cel, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { countedQuantity, forMaterial, madeQuantity, mayMakeMore, namesOneOfThem, storedBaseUnit } from './making.js';
-import { forBodies } from './order-lines.js';
+import { forBodies, orderLinesToPick } from './order-lines.js';
 import { atMostFiveDecimals } from './quantity.js';
 
 /** One job in production. A released, a finished and a cancelled order are closed together with their materials and operations: Reopen it to change it (rule 107). */
@@ -151,7 +151,7 @@ export const WorkOrder = ObjectSchema.create({
       reference: 'erp_sales_order_line',
       deleteBehavior: 'set_null',
       dependsOn: [{ field: 'product', param: 'item' }],
-      descriptionField: 'description',
+      lookupFilters: orderLinesToPick,
       inlineHelpText: 'The order this is made for. What is made is reserved for it.',
     },
     work_order_material: {

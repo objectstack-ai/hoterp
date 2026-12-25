@@ -5,21 +5,21 @@ import { calculate, TODAY } from './company';
 import { inputOf, said, saidByTheOther } from './second-calculation';
 
 /**
- * Random companies, planned here and by the second calculation (test/oracle/README.md). Fifteen thousand of them: every seed once as it is, once
- * with bills that may go in a circle, and once with work orders that make an item out of itself.
+ * Random companies, planned here and by the second calculation (test/oracle/README.md). Twenty thousand of them: every seed once as it is, once
+ * with bills that may go in a circle, once with work orders that make an item out of itself, and once with several that do so between places.
  */
 const SEEDS = 5_200;
 const AT_A_TIME = 520;
 
 /** Null for a company that nothing is planned for: without a main warehouse the run does not begin (rule 252). */
-function company(seed: number, more: { circles?: boolean; rework?: boolean } = {}): PlanBooks | null {
+function company(seed: number, more: { circles?: boolean; rework?: boolean; places?: boolean } = {}): PlanBooks | null {
   const books = randomBooks({ seed, today: TODAY, ...more });
   return books.main ? books : null;
 }
 
 const seeds = Array.from({ length: SEEDS / AT_A_TIME }, (_, i) => i * AT_A_TIME + 1);
 
-describe.each([{}, { circles: true }, { rework: true }])('Random companies %j', (more) => {
+describe.each([{}, { circles: true }, { rework: true }, { places: true }])('Random companies %j', (more) => {
   it.each(seeds)('are planned as the second calculation plans them, from seed %i', async (first) => {
     for (let seed = first; seed < first + AT_A_TIME; seed++) {
       const books = company(seed, more);
