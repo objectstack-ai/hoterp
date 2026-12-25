@@ -111,6 +111,10 @@ export const progressOf = (lines: Progress[]): 'nothing' | 'partly' | 'all' => {
   return lines.every((line) => gone(line) >= whole(line.ordered_quantity)) ? 'all' : 'partly';
 };
 
+/** How far it is billed, for its field `billed`, in the same way. Confirm, and whatever changes *billed* on a line, write it. */
+export const billedOf = (lines: { ordered_quantity?: number | null; billed_quantity?: number | null }[]) =>
+  progressOf(lines.map(({ ordered_quantity, billed_quantity }) => ({ ordered_quantity: ordered_quantity ?? 0, delivered_quantity: billed_quantity ?? 0, to_replace_quantity: 0 })));
+
 /** What is open on a line, as a whole number, while its order has this status: *Words used here*. */
 export const openOn = (line: Pick<OrderLine, 'ordered_quantity' | 'delivered_quantity' | 'to_replace_quantity'>, { status, first_confirmed_at }: Pick<AnyOrder, 'status' | 'first_confirmed_at'>): number => {
   if (status === 'closed' || status === 'cancelled' || (status === 'draft' && !first_confirmed_at)) return 0;

@@ -1,7 +1,7 @@
 import { defineHook } from '@objectstack/spec/data';
 import { purchaseOrderLineSaved } from '../logic/orders/orders-as-saved.js';
 import { ORDERED_LINE_REFUSALS } from '../outside/ordering.js';
-import { orderLineWrittenByHand } from '../posting/drafts.js';
+import { KEPT_AT_CONFIRM, orderLineWrittenByHand } from '../posting/drafts.js';
 import { refusals } from '../posting/refusals.js';
 
 /**
@@ -14,7 +14,7 @@ export const KeepPurchaseOrderLineWithDraft = defineHook({
   label: 'A line changes only while its purchase order is a draft',
   object: 'erp_purchase_order_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
-  condition: orderLineWrittenByHand('ordered_quantity', 'delivered_quantity', 'returned_quantity', 'to_replace_quantity', 'open_quantity', 'billed_quantity', 'to_bill_quantity', 'rate_found', 'supplier_code', 'reopened'),
+  condition: orderLineWrittenByHand('ordered_quantity', 'delivered_quantity', 'returned_quantity', 'to_replace_quantity', 'open_quantity', 'billed_quantity', 'to_bill_quantity', 'rate_found', 'supplier_code', 'reopened', ...KEPT_AT_CONFIRM),
   refusals: refusals(
     'ORDER_JUST_CHANGED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'LINE_KEEPS_ITEM', 'LINE_IS_NAMED', 'LINE_KEEPS_TAX_RATE', 'TAX_RATE_INACTIVE',
     'REQUEST_NOT_OPEN', ...ORDERED_LINE_REFUSALS,

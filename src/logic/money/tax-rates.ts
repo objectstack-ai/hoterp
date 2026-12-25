@@ -9,7 +9,8 @@ export const taxRateInUse = async (ctx: HookContext<'erp_tax_rate', 'beforeUpdat
   const { id, name } = ctx.previous;
   const refuse = () => { throw { code: 'TAX_RATE_IN_USE', params: { tax_rate: name } }; };
   for (const object of ['erp_sales_order_line', 'erp_purchase_order_line'])
-    if (await rowsOf(ctx, object).findOne({ where: { tax_rate: id, confirmed: true }, fields: ['id'] })) refuse();
+    for (const field of ['tax_rate', 'confirmed_tax_rate']) // the second is what an order is billed with that was reopened
+      if (await rowsOf(ctx, object).findOne({ where: { [field]: id, confirmed: true }, fields: ['id'] })) refuse();
   for (const field of ['sales_bill', 'purchase_bill'])
     for (let last = ''; ;) {
       const rows = await rowsOf(ctx, `erp_${field}_tax`).find({ where: { tax_rate: id, id: { $gt: last } }, fields: ['id', field], orderBy: [{ field: 'id', order: 'asc' }], limit: 500 });
@@ -42,4 +43,13 @@ export const taxRateGiven = async (ctx: LineHook) => {
   if (!ctx.input.tax_rate || (await hold(ctx, ctx.input.tax_rate)) === 1) return;
   const rate = await ctx.api.object('erp_tax_rate').findOne({ where: { id: ctx.input.tax_rate } });
   if (rate) throw { code: 'TAX_RATE_INACTIVE', params: { tax_rate: rate.name } };
+};
+
+/**
+ * For the hook of the line of a bill whose rate can be chosen. Whoever has a rate that is inactive by now keeps it. What comes from an order, or from the line that is credited, is taken as it is,
+ * so there it is not called.
+ */
+export const refuseInactiveRate = async (ctx: Ctx, line: { tax_rate?: string | null }, before?: { tax_rate?: string | null } | null) => {
+  const chosen = line.tax_rate && line.tax_rate !== before?.tax_rate ? await ctx.api.object('erp_tax_rate').findOne({ where: { id: line.tax_rate } }) : null;
+  if (chosen && chosen.active === false) throw { code: 'TAX_RATE_INACTIVE', params: { tax_rate: chosen.name } };
 };

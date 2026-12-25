@@ -204,13 +204,49 @@ export const orderMoney = {
 export const orderLineMoney = {
   tax_rate: { label: '税率', help: '不计税时留空。' },
   rate_found: { label: '重新选取税率' },
+  confirmed_quantity: { label: '已确认数量' },
+  confirmed_unit: { label: '已确认单位' },
+  confirmed_price: { label: '已确认价格' },
+  confirmed_discount: { label: '已确认折扣' },
+  confirmed_tax_rate: { label: '已确认税率' },
   to_bill_quantity: { label: '待开账单数量', help: '已经收发、扣除退回，而还没有开账单的数量。' },
   to_credit_quantity: { label: '待退账数量', help: '已开账单，但已经退回或不再收发的数量。' },
 } satisfies Fields;
+/** Bill: what the dialog of its buttons shows, and what a list says about a ticked row that it left out. */
+export const MAKE_BILLS = {
+  resultDialog: {
+    title: '账单草稿',
+    description: '请核对草稿，补上运费等费用，然后过账。',
+    acknowledge: '关闭',
+    fields: {
+      on_drafts: '未包含：已在草稿上',
+      not_confirmed: '未包含：既未确认也未关闭',
+      before_tax: '未包含：在订单支持税额之前确认，请重新打开并再确认一次',
+      not_traded: '未包含：不是已过账的销售',
+      no_party: '未包含：没有填写客户，视为已结清',
+    },
+    columns: { drafts: { number: '账单', party: '客户', lines: '行数', total: '合计', currency: '币种' } },
+  },
+  texts: {
+    not_confirmed: { message: '既未确认也未关闭。' },
+    not_traded: { message: '不是已过账的销售。' },
+    no_party: { message: '没有填写客户，视为已结清。' },
+    nothing_open: { message: '没有待开账单的内容。' },
+    drafts: { message: '已在这些草稿上：{{ drafts }}。' },
+    before_tax: { message: '在订单支持税额之前确认。请重新打开并再确认一次，然后重新开账单。' },
+  },
+};
+export const SETTLE = {
+  ...MAKE_BILLS,
+  label: '外部已结',
+  description: '用于在旧系统中已经开过账单或赠送的货物。生成的草稿过账后，这些货物不再出现在这个列表中，也不会产生欠款。',
+  submitText: '生成草稿',
+  params: { note: { label: '备注', helpText: '在哪里开过账单，或者为什么赠送。' } },
+};
 const TO_BILL = '待开账单';
 const TO_CREDIT = '待退账';
-export const orderLineLists = (bill: string, credit: string) => ({
-  to_bill: { label: TO_BILL, bulkActions: { [bill]: { label: '开账单' } } },
+export const orderLineLists = (bill: string, credit: string, settle?: string) => ({
+  to_bill: { label: TO_BILL, bulkActions: { [bill]: { label: '开账单' }, ...(settle && { [settle]: { label: SETTLE.label } }) } },
   to_credit: { label: TO_CREDIT, bulkActions: { [credit]: { label: '退账' } } },
 });
 
@@ -219,6 +255,14 @@ export const post = (number: string, document: string) => ({
   label: '过账',
   confirmText: `确定过账 {{ record.${number} }}？过账后不能再修改，只能${document === '账单' ? '退账或' : ''}冲销。`,
 });
+/** What the list says about a ticked bill that was not posted. */
+export const NOT_POSTED = {
+  refused: { message: '没有过账。请打开它并在那里过账，系统会说明要改正什么。' },
+  not_a_draft: { message: '不需要过账：它不是草稿，或者已经不再是草稿。' },
+  for_manager: { message: '“期初”和“外部已结”的单据，只有财务主管可以过账。' },
+  unexpected: { message: '发生意外错误，没有过账。请打开它并在那里过账。' },
+  not_reached: { message: '一次勾选太多，这张还没有过账。请重新勾选。' },
+};
 /** The same for all ticked rows of the list. */
 export const POST_TICKED = { label: '过账', confirmText: '确定过账这 {{ count }} 张单据？过账后不能再修改。' };
 export const reverse = (date: string, description: string, document: string) => ({

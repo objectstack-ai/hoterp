@@ -24,6 +24,8 @@ export const orderWrittenByHand = P`previous == null || (record.total == previou
  */
 export const orderLineWrittenByHand = (...quantities: string[]) =>
   `previous == null ? record.line_number == null : (${quantities.map((field) => `record.${field} == previous.${field}`).join(' && ')})`;
+/** What Confirm keeps of a line for its bills (`lastConfirmed` in src/logic/money/to-bill.ts). After a change of the price alone it writes nothing else. */
+export const KEPT_AT_CONFIRM = ['confirmed_quantity', 'confirmed_unit', 'confirmed_price', 'confirmed_discount', 'confirmed_tax_rate'];
 /** The same for the line of a receipt, a delivery or an issue, of which an action writes the base quantity. */
 export const MOVED_LINE_WRITTEN_BY_HAND =
   'previous == null ? record.line_number == null : (record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity)';

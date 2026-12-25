@@ -71,9 +71,10 @@ a file in its layout or a connection to it (product owner's decision, 2026-12-24
    them import. The script runs in a sandbox, so a file in `src/logic/` imports only other files there, files of constants, and types.
    ⛔ No package and nothing of Node. `pnpm types` writes the types of our objects to `src/types/`, which git does not keep. With them a
    wrong field name is a type error; `pnpm typecheck` and `pnpm build` write them first.
-   Only the planning run is still a source text (#341). It runs in a sandbox with no module scope: declare every constant and helper inside
-   it. `test/shared-code.test.ts` holds the three texts that it needs together with their functions. ⛔ Never write a new text, except for a
-   job that needs more memory (rule 8) and for what only a test has (`test/kit/README.md`).
+   Bodies that are still source texts are converted one area after the other (#338). A body that is still a text runs in a sandbox with no
+   module scope: declare every constant and helper inside it. ⛔ Never write a new one, except for a job that needs more memory (rule 8) and
+   for what only a test has (`test/kit/README.md`). Until the last is done, a few shared functions are there as a text too, and
+   `test/shared-code.test.ts` holds each pair together.
 10. **The default record page and form first.** An authored one states in the file which business need the default cannot meet.
 11. **Every change ships complete**: English labels and help text with their Simplified Chinese (see *Language*), permissions, a
     phone-usable screen, demo data, and the user docs it affects, in the same PR.

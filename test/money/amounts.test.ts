@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { divided, shared } from '../../src/logic/amounts';
-import { amountOnBill, dueOn, priceInUnit, sumOf, taxOf } from '../../src/logic/money/amounts';
+import { amountOnBill, dueOn, priceInUnit, refuseDecimals, sumOf, taxOf } from '../../src/logic/money/amounts';
 
 /** What every bill uses, by itself. */
 const line = (amount: number, tax_rate: string | null = 'A') => ({ amount, tax_rate });
@@ -58,6 +58,13 @@ describe('Amounts on a bill', () => {
 
   it('three decimals for a currency that has them', () => {
     expect(amountOnBill({ quantity: 3, price: 333.5 }, 'KWD')).toBe(1000.5);
+  });
+
+  it('an amount that a person types has no more decimals than its currency', () => {
+    for (const [amount, currency] of [[1.25, 'USD'], ['1.25', 'USD'], [-3, 'JPY'], [1.234, 'KWD'], [null, 'JPY'], [undefined, 'USD']] as const) expect(() => refuseDecimals(amount, currency)).not.toThrow();
+    const refusal = (amount: unknown, currency: string) => { try { refuseDecimals(amount, currency); } catch (thrown) { return thrown; } };
+    expect(refusal(1.234, 'USD')).toEqual({ code: 'AMOUNT_DECIMALS', params: { amount: '1.234', currency: 'USD', decimals: '2' } });
+    expect(refusal(1.5, 'JPY')).toEqual({ code: 'AMOUNT_DECIMALS', reason: 'none', params: { amount: '1.5', currency: 'JPY', decimals: '0' } });
   });
 });
 

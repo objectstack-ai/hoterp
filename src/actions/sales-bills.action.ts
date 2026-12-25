@@ -1,9 +1,13 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import { notBuiltYet } from './not-built-yet.js';
+import { changeSalesBillDueDate, postSalesBill, reverseSalesBill } from '../logic/money/sales-bill-buttons.js';
+import { DUE_DATE_REFUSALS, POST_BILL_REFUSALS, REVERSE_BILL_REFUSALS } from '../money/posting-bills.js';
+import { refusals } from '../posting/refusals.js';
 
-/** Post, Reverse and the due date of what customers are billed and credited: rules 52 to 60 of docs/stages/03/design.md. Card 3 of stage 3 owns this file; what only a credit needs is card 4's. */
-const onBill = { objectName: 'erp_sales_bill', type: 'script' as const, refreshAfter: true };
+/**
+ * Post, Reverse and the due date of what customers are billed and credited: rules 52 to 60 of docs/stages/03/design.md. Card 3 of stage 3 owns this file; what only a credit needs is card 4's.
+ */
+const onBill = { objectName: 'erp_sales_bill', type: 'script' as const, refreshAfter: true, capabilities: ['api.read' as const, 'api.write' as const, 'api.transaction' as const], timeoutMs: 30_000 };
 
 export const PostSalesBill = defineAction({
   ...onBill,
@@ -17,12 +21,22 @@ export const PostSalesBill = defineAction({
   requiredPermissions: ['erp_enter_money'],
   visible: P`record.status == 'draft'`,
   confirmText: 'Post {{ record.bill_number }}? A posted bill can no longer be changed, only credited or reversed.',
+  successMessage: '{{ record.bill_number }} is posted.',
+  texts: {
+    refused: { message: 'Not posted. Open it and press Post there: it says what to correct.' },
+    not_a_draft: { message: 'Nothing to post: it is not a draft, or not any more.' },
+    for_manager: { message: 'Only the accounts manager posts an opening item, or what was settled outside.' },
+    unexpected: { message: 'Not posted, because of an unexpected error. Open it and press Post there.' },
+    not_reached: { message: 'Not posted yet, because there were too many at once. Tick it again.' },
+  },
   ai: {
     exposed: true,
     requiresConfirmation: true,
     description: 'Posts a draft bill or credit to a customer: from then on the customer owes it, or is owed it. A posted bill cannot be edited, only credited or reversed.',
   },
-  ...notBuiltYet(['erp_enter_money'], 'ticked lines'),
+  refusals: refusals(...POST_BILL_REFUSALS),
+  handler: postSalesBill,
+  capabilities: ['api.read', 'api.write', 'api.transaction', 'log'],
 });
 
 export const ReverseSalesBill = defineAction({
@@ -36,7 +50,9 @@ export const ReverseSalesBill = defineAction({
   description: 'Posts a new document with the opposite amounts, for a bill that should never have existed. {{ record.bill_number }} stays as it is and is marked reversed.',
   submitText: 'Reverse',
   params: [{ name: 'bill_date', label: 'Date', type: 'date', helpText: 'Leave empty for today. Not earlier than the bill and not later than today.' }],
-  ...notBuiltYet(['erp_manage_money']),
+  successMessage: '{{ record.bill_number }} is reversed by {{ result.bill_number }}.',
+  refusals: refusals(...REVERSE_BILL_REFUSALS),
+  handler: reverseSalesBill,
 });
 
 export const ChangeSalesBillDueDate = defineAction({
@@ -47,9 +63,12 @@ export const ChangeSalesBillDueDate = defineAction({
   order: 5,
   locations: ['record'],
   requiredPermissions: ['erp_enter_money'],
-  visible: P`record.status == 'posted' && record.kind != 'credit'`,
+  // Rule 54, and an opening item that the customer owes.
+  visible: P`record.status == 'posted' && (record.kind == 'bill' || (record.kind == 'opening' && record.total > 0))`,
   description: 'Only the due date changes. The bill stays posted.',
   submitText: 'Change Due Date',
   params: [{ name: 'due_date', label: 'Due Date', type: 'date', required: true, helpText: 'Not earlier than the bill.' }],
-  ...notBuiltYet(['erp_enter_money']),
+  successMessage: 'The due date of {{ record.bill_number }} is changed.',
+  refusals: refusals(...DUE_DATE_REFUSALS),
+  handler: changeSalesBillDueDate,
 });

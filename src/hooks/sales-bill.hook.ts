@@ -16,7 +16,7 @@ export const KeepSalesBillWithDraft = defineHook({
   object: 'erp_sales_bill',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: BILL_WRITTEN_BY_HAND,
-  refusals: refusals('JUST_POSTED', 'CURRENCY_MISSING', 'DUE_BEFORE_BILL'),
+  refusals: refusals('JUST_POSTED', 'CURRENCY_MISSING', 'DUE_BEFORE_BILL', 'AMOUNT_DECIMALS'),
   runAs: 'system', // the status is read-only for a person
   handler: salesBillSaved,
   capabilities: ['api.read', 'api.write'],
@@ -30,7 +30,10 @@ export const KeepSalesBillLineWithDraft = defineHook({
   object: 'erp_sales_bill_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: BILL_LINE_WRITTEN_BY_HAND,
-  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY'),
+  refusals: refusals(
+    'JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'QUANTITY_NOT_ABOVE_ZERO', 'UNIT_NOT_OF_ITEM', 'TOO_MANY_DECIMALS', 'NOT_WHOLE', 'ROUNDS_TO_ZERO',
+    'TAX_RATE_INACTIVE',
+  ),
   runAs: 'system',
   handler: salesBillLineSaved,
   capabilities: ['api.read', 'api.write'],

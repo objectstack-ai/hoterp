@@ -3,14 +3,14 @@ import { rowsOf, type LineHook, type Row, type Saves } from '../context.js';
 import { draftOnly, lineOfDraft, operationOfDraft, PURCHASE_BILL, PURCHASE_BILL_TAXES, SALES_BILL, type LineOfDraft } from '../drafts.js';
 import { addressLines } from '../orders/addresses.js';
 import { isEmpty, nextAndParty } from '../orders/parties.js';
-import { amountOnBill, dueOn, sumOf, taxOf, type Taxed } from './amounts.js';
-import { goodsOnSalesLine } from './sales-bills.js';
+import { amountOnBill, dueOn, refuseDecimals, sumOf, taxOf, type Taxed } from './amounts.js';
+import { goodsOnSalesLine, ratesOfOtherCustomer } from './sales-bills-as-saved.js';
 import { creditedOnSalesLine, taxOfSalesCredit } from './sales-credits.js';
 import { goodsOnPurchaseLine, supplierBillSaved, taxOfPurchaseCredit } from './supplier-bills.js';
 
 /**
  * Rule 8 for bills and credits, and what is written into a draft as it is saved: currency, due date, amounts, tax by rate and totals (rules 53 to 55 of docs/stages/03/design.md). What only one card
- * needs is in the file of that card: sales-bills.ts, sales-credits.ts and supplier-bills.ts, whose functions are called here.
+ * needs is in the file of that card: sales-bills-as-saved.ts, sales-credits.ts and supplier-bills.ts, whose functions are called here.
  */
 type Bill = typeof SALES_BILL | typeof PURCHASE_BILL;
 const isSales = ({ object }: Bill) => object === 'erp_sales_bill';
@@ -25,7 +25,7 @@ const leaveCompanyAmount = (ctx: LineHook) => { for (const field of ['company_am
  * - **Due date**, rule 54: of a bill only. It is worked out anew when the bill date or the terms change, unless another one is entered with that. An opening item keeps what is entered, before its
  *   date too (rule 60). A credit has none.
  * - **Billing address** of a sales bill, a text: filled when it is empty, and again when the customer changes and no new text comes with that.
- * - **Opening**: the amount that is entered is the total.
+ * - **Opening**: the amount that is entered is the total, and the net is zero, because nobody knows here what it was for. It has no more decimals than its currency.
  * - The **bill date** is the date of the exchange rate, on the bill and on every line, because the platform converts an amount with a date on the same record.
  * - The **company amounts** of a posted bill stay (rule 55) when the platform's command works them out again, after a rate was corrected.
  * - A change by a person takes the acceptance of a difference away (rule 71).
@@ -51,9 +51,11 @@ const billSaved = async (ctx: LineHook, bill: Bill) => {
         write({ due_date: dueOn(day(next.bill_date)!, terms) });
       }
       if (day(next.due_date)! < day(next.bill_date)!) throw { code: 'DUE_BEFORE_BILL', params: { due_date: day(next.due_date), bill_date: day(next.bill_date) } };
-    } else if (next.kind !== 'opening' || Number(next.opening_amount) < 0) write({ due_date: null });
-    if (next.kind === 'opening') write({ net: next.opening_amount ?? 0, tax: 0, total: next.opening_amount ?? 0 });
-    else if (!before) write({ opening_amount: null, net: next.net ?? 0, tax: next.tax ?? 0, total: next.total ?? 0 });
+    } else if (next.kind !== 'opening' || !(Number(next.opening_amount) > 0)) write({ due_date: null });
+    if (next.kind === 'opening') {
+      refuseDecimals(next.opening_amount, next.currency);
+      write({ net: 0, tax: 0, total: next.opening_amount ?? 0 });
+    } else if (!before) write({ opening_amount: null, net: next.net ?? 0, tax: next.tax ?? 0, total: next.total ?? 0 });
     else if (before.kind === 'opening') write({ opening_amount: null, net: 0, tax: 0, total: 0 });
     if (!isSales(bill)) {
       if (before) write({ difference_accepted_by: null, difference_accepted_at: null });
@@ -70,10 +72,10 @@ const billSaved = async (ctx: LineHook, bill: Bill) => {
         await Line.update({ id: line.id as string, rate_date: day(next.bill_date) });
     }
   }
-  return { before: before as Row | undefined, next: next as Row | undefined };
+  return { id, before: before as Row | undefined, next: next as Row | undefined, party: party as Row | null | undefined };
 };
 export const salesBillSaved = async (ctx: HookContext<'erp_sales_bill', Saves>) => {
-  await billSaved(ctx, SALES_BILL);
+  await ratesOfOtherCustomer(ctx, await billSaved(ctx, SALES_BILL));
 };
 export const purchaseBillSaved = async (ctx: HookContext<'erp_purchase_bill', Saves>) => {
   await supplierBillSaved(ctx, await billSaved(ctx, PURCHASE_BILL));
