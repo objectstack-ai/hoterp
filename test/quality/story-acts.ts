@@ -76,7 +76,11 @@ export const inspectionActs: Acts = {
     if (answer.ok) plans.delete(plan);
     return answer;
   },
-  'set item plans': ({ item, plans: of, by }, { room }) => room.call(ROLES[by], 'PATCH', `/data/erp_item/${room.idOf(item)}`, plansOfItem(of)),
+  'set item plans': ({ item, plans: of, by }, { room }) => {
+    // The app has no *inspect when made* before part 6Q-2, so the second calculation does not hear of it either: a hold made by hand would ask its responsible (rule 220).
+    delete of.made;
+    return room.call(ROLES[by], 'PATCH', `/data/erp_item/${room.idOf(item)}`, plansOfItem(of));
+  },
   'trust supplier': ({ item, supplier, trusted, by }, { room }) => trust(room, item, supplier, trusted, ROLES[by]),
   'start inspection': async ({ inspection, by }, stage) => refusedWith(await press(stage, inspection, StartInspection, by), codes(StartInspection)),
   // Without a note the platform refuses it, before the button does anything.
