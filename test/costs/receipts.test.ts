@@ -129,7 +129,8 @@ describe('What came in has a cost', () => {
       await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 100 }]), await room.receive('MAIN', [{ item: 'DESK', quantity: 6, unit_cost: 10.001 }], { supplier: room.idOf('MILL') }),
     ];
     const opening = await room.receive('MAIN', [{ item: 'SCREW', quantity: 3, unit: UNITS.box, unit_cost: 9.995 }], { reason: 'opening_stock' });
-    expect(await room.valueRows()).toEqual([[nobody.number, T, 1000, 'final'], [mill.number, T, 60.01, 'expected'], [opening.number, T, 29.99, 'final']]);
+    const other = await room.receive('MAIN', [{ item: 'DESK', quantity: 1, unit_cost: 5 }], { reason: 'other', note: 'A sample to keep', supplier: room.idOf('MILL') });
+    expect(await room.valueRows()).toEqual([[nobody.number, T, 1000, 'final'], [mill.number, T, 60.01, 'expected'], [opening.number, T, 29.99, 'final'], [other.number, T, 5, 'final']]);
   });
 
   it('EX-03-127: Confirm is refused while there is no exchange rate for the order', async () => {
@@ -162,6 +163,20 @@ describe('What came in has a cost', () => {
     await old([[0.8, day(-20)]]);
     await old([]);
     expect(receipts).toEqual([[confirmed, 888.89], [confirmed, 1000], [undefined, null]]);
+  });
+
+  it('EX-03-113: confirmed again before anybody valued its goods, an old order costs what it did until that day', async () => {
+    await room.exchange('EUR', 0.9, day(-101));
+    const order = await room.confirmed('purchase', { with: 'HOLZ', currency: 'EUR', lines: [{ item: 'DESK', quantity: 50, price: 80 }, { item: 'SCREW', quantity: 10, price: 1 }] });
+    const receipt = await receive(order, 50, day(-90), { with: 'HOLZ' });
+    for (const object of ['erp_value_ledger', 'erp_purchase_order_cost']) await room.remove(object); // as if this was before costs were kept
+    await room.write('erp_purchase_order', { id: order.id, first_confirmed_at: `${day(-100)}T12:00:00.000Z` });
+    await room.exchange('EUR', 0.8, day(-20));
+    await room.confirmedAgain(order, order.lines[0]);
+    expect(await room.orderCosts(order.lines[0])).toEqual([[day(-100), 4000, 'EUR', 50, 0.9], [T, 4000, 'EUR', 50, 0.8]]);
+    expect(await room.valueRows()).toEqual([[receipt.number, day(-90), 4444.44, 'expected'], [receipt.number, T, 555.56, 'expected']]);
+    // A line of which nothing came has no earlier day that its first row could be for.
+    expect(await room.orderCosts(order.lines[1])).toEqual([[T, 10, 'EUR', 10, 0.8]]);
   });
 
   it('nothing is dated in a period that is closed for accounts (rule 73)', async () => {

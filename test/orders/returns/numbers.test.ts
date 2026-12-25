@@ -45,7 +45,7 @@ const NEW = {
   erp_maintenance_job: ['technician', () => ({ equipment: room.idOf('DRILL-1'), subject: 'The table slips' })],
 } as const;
 /** Only a posting or a button writes these. ⛔ Card 7 of quality gives the demo company some: then the button that makes one is tried here. */
-const NOT_IN_THE_DEMO_YET = ['erp_hold', 'erp_inspection', 'erp_accounting_export']; // the last one until card 15 of stage 3
+const NOT_IN_THE_DEMO_YET = ['erp_hold', 'erp_inspection'];
 // A planning run is no document: the demo company has none, and nobody enters one.
 const numbered = config.objects!.filter(({ managedBy }) => managedBy !== 'engine-owned').flatMap(({ name, fields }) =>
   Object.entries(fields).filter(([, { type }]) => type === 'autonumber').map(([field]) => ({ object: name, field })));

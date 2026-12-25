@@ -1,7 +1,7 @@
 import type { HookContext } from '@objectstack/spec/data';
 import { dayOf } from '../days.js';
 import { companyCurrency } from '../exchange-rates.js';
-import { keepConfirmedCosts, LINE_FIELDS, ORDER_FIELDS } from './order-costs.js';
+import { costsOfLines, keepConfirmedCosts, keepFirstCosts, LINE_FIELDS, ORDER_FIELDS } from './order-costs.js';
 import { rowsBy, sortedBy } from './reading.js';
 import { valueMovementLines, valueOrderLines } from './value-rows.js';
 
@@ -53,6 +53,10 @@ export const orderConfirmed = async (ctx: After<'erp_purchase_order'>) => {
   const now = new Date();
   const lines = await rowsBy(ctx, 'erp_purchase_order_line', 'purchase_order', [order.id], [...LINE_FIELDS]);
   const byId = new Map(lines.map((line) => [line.id, line]));
+  // Goods that came before costs were kept, and that nobody has valued yet: until today their line costs what it did when it was first confirmed. ⛔ Before the row of today, which would else hold for every earlier day.
+  const kept = await costsOfLines(ctx, byId.keys());
+  const came = await rowsBy(ctx, 'erp_purchase_receipt_line', 'order_line', [...byId.keys()].filter((line) => !kept.has(line)), ['order_line']);
+  await keepFirstCosts(ctx, [...new Set(came.map((line) => line.order_line!))], company, order.organization_id);
   const changed = new Set(await keepConfirmedCosts(ctx, order, lines, company, dayOf(ctx, now)));
   await valueOrderLines(ctx, lines.filter((line) => changed.has(line.id) && Number(line.delivered_quantity) > 0).map(({ id }) => id), {
     posted_at: now.toISOString(), posted_by: ctx.user?.id ?? null,

@@ -70,7 +70,7 @@ const valueItems = async (ctx: JobContext, value: ValueItem, before: number, unt
       if (!currencies.get(organization_id)) continue;
       try {
         // Before the transaction: in it, two servers that make the row at once would lose what else they did.
-        if (!costs.has(id)) await Costs.insert({ item: id, unit: base_unit }).catch((error: any) => { if (error?.code !== 'DUPLICATE_RECORD') throw error; });
+        if (!costs.has(id)) await Costs.insert({ item: id, unit: base_unit, ...(organization_id && { organization_id }) }).catch((error: any) => { if (error?.code !== 'DUPLICATE_RECORD') throw error; });
         const cost = costs.get(id) ?? (await Costs.findOne({ where: { item: id }, fields: ['id', 'item', 'valued_through', 'organization_id'] }))!;
         if (!cost.valued_through && !(await valueOldDocuments(ctx, id, organization_id, seen, until))) return;
         await ctx.api.transaction(() => valueOne(ctx, value, cost, before), { require: true });
