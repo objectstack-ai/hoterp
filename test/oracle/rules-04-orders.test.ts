@@ -1,7 +1,7 @@
 /** Points of rules 124 to 126 of docs/stages/04/design.md, part 4B, that no worked example reaches, with what they change in the rules before them. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { beginAt, bought, change as changeSales, countOf, deliver, free, holds, issue, line, model, move, OK, onDay, onHand, receive, refusedBy, reopen as reopenSales, sell, sendBack, sold, T, takeBack } from './bench';
-import { assemble, beginMaking, bringBack, change, check, did, full, issueFor, material, ok, plan, release, reopen, toMake, undo, without } from './making-bench';
+import { assemble, beginMaking, bringBack, change, check, did, full, issueFor, material, ok, plan, recipe, release, reopen, toMake, undo, without } from './making-bench';
 import type { Material } from './model';
 import { beginOutside, receiveWork } from './outside-bench';
 import { ANA, decide, finish, furnishQuality, INSPECTOR, putAside } from './quality-bench';
@@ -241,15 +241,75 @@ describe('what issues, returns and reports do with it, rules 42, 44 and 124', ()
     expect(material('LEG')).toMatchObject({ taken: '2', owed: '3', reserved: '3' });
   });
 
-  it('two lines of one item share what is free, and neither takes what the other has reserved', () => {
+  /** One order whose two lines of LEG have reserved 10 and 2 of the 12 there are, with as many free besides. */
+  const twoLines = (freeToo = 0, rest: Partial<Material> = {}) => {
     holds([['LEG', 12]]);
-    const both = [{ item: 'LEG', quantity: 1 }, { item: 'LEG', quantity: 1 }];
-    without('A', 'DESK', 10, both);
-    expect(heldBy('A')).toEqual(['10', '2']);
-    expect(did('A', 10, 3)).toMatchObject({ allows: '2', short: [{ asked: '6', onHand: '5' }] });
-    expect(did('A', 10, 3, 0, { anyway: true })).toEqual(OK);
+    without('A', 'DESK', 10, [{ ...legs[0], ...rest }, { ...legs[0], ...rest }]);
+    if (freeToo > 0) holds([['LEG', freeToo]]);
+    expect([heldBy('A'), free('LEG')]).toEqual([['10', '2'], String(freeToo)]);
+  };
+  it('two lines of one item use what they have reserved together: each its own first, and then of the other what the report needs', () => {
+    twoLines();
+    expect(did('A', 10, 7)).toMatchObject({ rule: 116, allows: '6', short: [{ asked: '14', onHand: '12' }] });
+    expect(did('A', 10, 3)).toEqual(OK);
+    // Line 2 took its own 2 and then 1 of line 1.
+    expect([heldBy('A'), free('LEG')]).toEqual([['6', '0'], '0']);
+    expect(did('A', 10, 4, 0, { anyway: true })).toEqual(OK);
+    expect(model.making.order('A').materials.map(({ taken, owed }) => [taken, owed])).toEqual([['7', '0'], ['5', '2']]);
+  });
+
+  it('what is free goes before what another line has reserved', () => {
+    twoLines(1);
+    expect(did('A', 10, 4)).toEqual(OK);
+    expect([heldBy('A'), free('LEG')]).toEqual([['5', '0'], '0']);
+  });
+
+  it('an issue does the same, and a line that it does not name keeps what it has', () => {
+    twoLines(0, { how: 'by hand' });
+    const hand = (id: string, lines: { material: number; quantity: number }[]) => {
+      ok(model.making.saveIssue({ id, kind: 'issue', order: 'A', warehouse: 'MAIN', lines }));
+      return model.making.postIssue(id);
+    };
+    expect(hand('I1', [{ material: 2, quantity: 3 }])).toMatchObject({ rule: 42, reservedFor: ['A'] });
+    expect(hand('I2', [{ material: 1, quantity: 1 }, { material: 2, quantity: 4 }])).toEqual(OK);
     expect(heldBy('A')).toEqual(['7', '0']);
-    expect(model.making.order('A').materials.map(({ owed }) => owed)).toEqual(['0', '1']);
+  });
+
+  it('a report does not use what a line of another operation, or one that is issued by hand, has reserved', () => {
+    holds([['LEG', 12]]);
+    without('A', 'DESK', 4, [...legs, { ...legs[0], operation: 20 }, { ...legs[0], how: 'by hand' }], { operations: [{ number: 10, reported: true }, { number: 20, reported: true }] });
+    ok(countOf('LEG', 5));
+    expect(model.making.freeMaterials('A', { lines: [1] })).toEqual(OK);
+    expect([heldBy('A'), free('LEG')]).toEqual([['0', '4', '4'], '-3']);
+    expect(did('A', 10, 1)).toMatchObject({ rule: 116, allows: '0', short: [{ asked: '1', onHand: '0' }] });
+  });
+
+  it('of several lines the first gives first', () => {
+    holds([['LEG', 20]]);
+    without('A', 'DESK', 10, [...legs, ...legs, ...legs]);
+    expect(did('A', 10, 1)).toEqual(OK);
+    expect(heldBy('A')).toEqual(['8', '9', '0']);
+  });
+
+  it('when there is too little, a line gets what it has reserved itself before the lines above it', () => {
+    holds([['LEG', 20]]);
+    without('A', 'DESK', 10, [...legs, ...legs]);
+    expect(model.making.freeMaterials('A', { lines: [1] })).toEqual(OK);
+    expect(issue([['LEG', 10]])).toEqual(OK);
+    expect(heldBy('A')).toEqual(['0', '10']);
+    expect(did('A', 10, 7, 0, { anyway: true })).toEqual(OK);
+    expect(model.making.order('A').materials.map(({ taken }) => taken)).toEqual(['3', '7']);
+  });
+
+  it('a line that a report takes nothing for, as it has enough by rounding, gives nothing', () => {
+    holds([['LEG', 22]]);
+    recipe('DESK 2', 'DESK', [{ item: 'LEG', quantity: 10 }, { item: 'LEG', quantity: 1 }], { makes: 10 });
+    toMake('A', 20);
+    expect(did('A', 10, 1)).toEqual(OK);
+    expect(heldBy('A')).toEqual(['19', '1']);
+    expect(model.making.freeMaterials('A', { lines: [1] })).toEqual(OK);
+    expect(issue([['LEG', 19]])).toEqual(OK);
+    expect(did('A', 10, 1)).toMatchObject({ rule: 116, allows: '0', short: [{ asked: '1', onHand: '0' }] });
   });
 
   it('two lines of one item that have reserved nothing do not both take the same free goods', () => {

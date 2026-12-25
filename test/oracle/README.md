@@ -239,6 +239,8 @@ workOrderReservations: true })` tells of them. Without that the model and a stor
 - The new steps are `reserve for work order` and `free materials`. *Share out* serves sales order lines and materials in one queue.
 - `brokenInMaking` checks `reserved` and `for` where the books have them, and `takenFromReserved` holds for materials too, so give `Books`
   the free stock of every material's item and warehouse. Who gets how much is not in the checks: compare it with the model's.
+- A report or an issue that takes one item for several lines of an order uses each line's own reservation first, then what is free, and
+  then what the others of these lines have reserved, the first line first. So the order never stands in its own way (EX-04-100).
 - `available` counts what materials have reserved. *Projected* does not count work orders yet.
 
 It leaves out *Projected* with work orders and *Make* (rules 127 and 128), part 4C, notices, what a work center costs (only that the bill and the order name one), customers and suppliers

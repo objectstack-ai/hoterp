@@ -1,7 +1,7 @@
 /** The worked examples of docs/stages/04/examples.md about reserving for a work order and making for somebody, part 4B, on the model. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { free, holds, issue, line, model, move, OK, onHand, refusedBy, reopen as reopenSales, sold, T } from './bench';
-import { assemble, beginMaking, change, check, full, issueFor, material, plan, release, reopen, setMaterial, toMake, undo, without } from './making-bench';
+import { assemble, beginMaking, change, check, did, full, issueFor, material, plan, release, reopen, setMaterial, toMake, undo, without } from './making-bench';
 
 const install = () => model.making.install();
 beforeEach(() => {
@@ -162,5 +162,15 @@ describe('part 4B: made for somebody', () => {
     expect(model.making.order('A').for).toBe(null);
     plan('C', 'DESK', 2, { bill: null, materials: [{ item: 'LEG', quantity: 4 }], for: desk });
     expect(model.making.order('C').for).toEqual(desk);
+  });
+
+  // Written before part 4B, and it holds with it as well.
+  it('EX-04-100 two lines of one item', () => {
+    holds([['LEG', 30]]);
+    without('A', 'DESK', 10, [{ item: 'LEG', quantity: 4 }, { item: 'LEG', quantity: 1 }]);
+    expect(model.making.order('A').materials.map(({ reserved }) => reserved)).toEqual(['30', '0']);
+    expect(did('A', 10, 10)).toMatchObject({ ok: false, rule: 116, allows: '6', short: [{ item: 'LEG', asked: '50', onHand: '30' }] });
+    expect(did('A', 10, 10, 0, { anyway: true })).toEqual(OK);
+    expect(model.making.order('A').materials.map(({ taken, owed }) => [taken, owed])).toEqual([['30', '10'], ['0', '10']]);
   });
 });
