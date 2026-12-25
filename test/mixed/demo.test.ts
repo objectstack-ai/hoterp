@@ -33,7 +33,7 @@ describe('The story of Maple Lane Furniture', () => {
   beforeAll(async () => {
     room = await openStockroom({ ...config, data: [staff, ...masterData, ...batches, ...prices] } as typeof config);
     for (const [object, code] of Object.entries({
-      erp_item: 'code', erp_warehouse: 'code', erp_supplier: 'code', erp_customer: 'code', erp_batch: 'batch_number', erp_item_group: 'name', erp_customer_address: 'name',
+      erp_item: 'code', erp_warehouse: 'code', erp_supplier: 'code', erp_customer: 'code', erp_batch: 'batch_number', erp_item_group: 'name', erp_customer_address: 'name', erp_tax_rate: 'id', erp_payment_terms: 'id',
     })) for (const row of await room.rows(object)) room.know(row[code], row.id);
     // The one item that is no longer made was still made when the story begins.
     await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('CHR-FLD')}`, { active: true });
