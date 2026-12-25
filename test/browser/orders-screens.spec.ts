@@ -41,16 +41,16 @@ const shot = async (page: Page, name: string) => {
   await page.waitForTimeout(1500);
   await page.screenshot({ path: `${SHOTS}/${name}.png` });
 };
-/** What a tile opens names each record by its order and line, or by its order. */
+/** What a tile opens names each record by its order, line and item, or by its order. */
 const TILES = {
   erp_sales_home: [
-    ['Lines to Deliver This Week', ['SO-000001 · 2']],
-    ['Late Lines to Deliver', ['SO-000001 · 1', 'SO-000003 · 2']],
-    ['Lines to Reserve by Hand', ['SO-000003 · 1']],
+    ['Lines to Deliver This Week', ['SO-000001 · 2 · SCREW']],
+    ['Late Lines to Deliver', ['SO-000001 · 1 · DESK', 'SO-000003 · 2 · ASSEMBLY']],
+    ['Lines to Reserve by Hand', ['SO-000003 · 1 · DESK']],
     ['Orders to Confirm Again', ['SO-000004']],
   ],
   erp_purchasing_home: [
-    ['Late Lines to Receive', ['PO-000001 · 1']],
+    ['Late Lines to Receive', ['PO-000001 · 1 · DESK']],
     ['Orders to Confirm Again', ['PO-000002']],
   ],
 } as const;

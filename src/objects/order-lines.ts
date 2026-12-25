@@ -103,7 +103,7 @@ export const orderedItem = () => ({
 
 /**
  * Which order lines a picker offers: those with something open whose order is confirmed. `searchableFields` and `highlightFields` of the order lines say what it finds them by
- * and what it shows beside the number: whose they are, and the item. ⛔ So the lookup names no `descriptionField`, which would take the place of both. What is saved is still
+ * and what it shows beside the name: the item, and whose they are. ⛔ So the lookup names no `descriptionField`, which would take the place of both. What is saved is still
  * checked by itself, when it is posted or confirmed.
  */
 export const orderLinesToPick = [
@@ -287,10 +287,13 @@ export const movedLine = (orderLine: string, own: string, party: { field: 'custo
     requiredWhen: P`isBlank(record.scanned_barcode)`,
     deleteBehavior: 'restrict' as const,
     lookupFilters: [...orderLinesToPick, { field: party.field, operator: 'eq' as const, value: { $record: party.from } }],
-    lookupAutofill: [{ target: 'unit', source: 'unit', overwrite: true }],
+    lookupAutofill: [
+      { target: 'unit', source: 'unit', overwrite: true },
+      { target: 'item', source: 'item', overwrite: true },
+    ],
   },
-  // From the order line. The line hook writes it.
-  item: { type: 'lookup' as const, label: 'Item', reference: 'erp_item', readonly: true, deleteBehavior: 'restrict' as const, descriptionField: 'code' },
+  // From the order line. The line hook writes it, whatever is sent. Not `readonly`, because the form then could not show it as soon as the order line is chosen.
+  item: { type: 'lookup' as const, label: 'Item', reference: 'erp_item', uiReadonly: true, deleteBehavior: 'restrict' as const, descriptionField: 'code' },
   item_code: { type: 'formula' as const, label: 'Item Code', returnType: 'text' as const, expression: F`record.item.code` },
   batch: {
     type: 'lookup' as const,
