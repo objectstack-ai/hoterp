@@ -15,7 +15,7 @@ import { openIssues, type Issues } from './issues';
 type Row = Record<string, any>;
 type AnyStep = Step | MakingStep;
 /** Where a story with work orders is told. Orders and issues by the names that the story gives them. */
-interface Shop extends Omit<Stage, 'room'> {
+export interface Shop extends Omit<Stage, 'room'> {
   room: Issues;
   orders: Map<string, string>;
 }
@@ -83,7 +83,7 @@ const followOrder = async (name: string, by: MakingStep['by'], { room, orders }:
   await room.write('erp_work_order', { id: work_order, last_line_number: Math.max(0, ...materials.map(({ line }) => line)) });
 };
 
-const MAKING_ACTS: { [Does in MakingStep['do']]?: MakingAct<Does> } = {
+export const MAKING_ACTS: { [Does in MakingStep['do']]?: MakingAct<Does> } = {
   'release work order': order('erp_release_work_order'),
   'cancel work order': order('erp_cancel_work_order'),
   'reopen work order': order('erp_reopen_work_order'),
@@ -141,7 +141,7 @@ const MAKING_ACTS: { [Does in MakingStep['do']]?: MakingAct<Does> } = {
 };
 
 /** The drafts that Issue and Return have just made get their names, and what the buttons said about the rest is compared. */
-const nameDrafts = async (step: AnyStep, { room, documents }: Shop, { answer }: Did, expected: ReturnType<typeof play>, model: Model) => {
+export const nameDrafts = async (step: AnyStep, { room, documents }: Shop, { answer }: Did, expected: ReturnType<typeof play>, model: Model) => {
   if ((step.do !== 'issue materials' && step.do !== 'return materials') || !expected.ok) return;
   const { made = [], missing = [], drafts = [] } = expected;
   const inApp = await room.rows('erp_material_issue');
@@ -170,7 +170,7 @@ const QUANTITIES = {
   stillNeeded: 'still_needed_quantity', moreThanPlanned: 'more_than_planned_quantity',
 } as const;
 /** Every order with its materials, and every issue and return, is the same here and in the second calculation. */
-const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, { making }: Model) => {
+export const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, { making }: Model) => {
   const [inApp, inModel]: [Row, Row] = [{}, {}];
   const byParent = async (object: string, field: string) => {
     const own = new Map<string, Row[]>();
