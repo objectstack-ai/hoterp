@@ -91,7 +91,7 @@ return ctx.api.transaction(async () => {
   }
   const { movement, today, date, machine, lines, rows, heldFrom, inspections, unused } = await read();${HOLD_AT_ISSUE}
   const taken = await takeHeldLines(lines, heldFrom);
-  const overtaken = await postRows({ today, date, rows, check: async () => {
+  const overtaken = await postRows({ today, date, rows, atPosting: (posted_at) => Movement.update({ id, posted_at }), check: async () => {
     await decideLines(taken, {
       decision: 'return_to_supplier', decided_on: date, note: movement.note,
       document_object: 'erp_stock_movement', document_record: id, document_number: movement.movement_number,

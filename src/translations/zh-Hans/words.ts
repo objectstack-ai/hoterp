@@ -11,6 +11,8 @@
  * With money: 账单 bill, 开账单 to bill, 贷项单 credit, 退账 to credit, 期初 opening, 外部已结 settled outside, 费用类别 category, 收款单 payment received, 付款单 payment
  * made, 应收款 receivable, 应付款 payable, 未结 open, 核销 match, 冲减 write off, 撤销 undo, 定金 deposit, 付款条件 payment terms, 税率 tax rate, 资金账户 money account,
  * 本币金额 company amount, 接受差异 accept difference, 信用额度 credit limit, 冻结 on hold, 批准信用 approve credit, 对账单 statement, 财务 Accounts, 财务主管 accounts manager.
+ * With costs: 成本 cost, 平均成本 average cost, 成本台账 value ledger, 暂估 expected, 附加成本 added cost, 设定成本 set cost, 成本单 cost entry, 缺少成本 cost missing, 毛利 margin,
+ * 财务关账 closing of the accounts, 财务导出 export for the accounting software, 财务软件 accounting software.
  * Of maintenance: 设备 machine and equipment,
  * 维护计划 maintenance plan, 维护工单 maintenance job, 维护 maintenance and 维修 repair, 步骤 step, 备件 part, 领用 taken, 退回 brought back, 停机 standstill,
  * 恢复运行 runs again, 报障 report a fault, 到期日 due on, 逾期 overdue, 技术员 technician, 设备主管 maintenance manager, 维护负责人 maintained by.

@@ -1,0 +1,43 @@
+import { P } from '@objectstack/spec';
+import { defineAction } from '@objectstack/spec/ui';
+import { postCostEntry, reverseCostEntry } from '../logic/costs/entries.js';
+import { refusals } from '../posting/refusals.js';
+
+/** Rules 75 and 76 of docs/stages/03/design.md. Card 12 of stage 3 owns this file. */
+export const PostCostEntry = defineAction({
+  name: 'erp_post_cost_entry',
+  label: 'Post',
+  objectName: 'erp_cost_entry',
+  icon: 'check',
+  type: 'script',
+  variant: 'primary',
+  order: 1,
+  locations: ['record'],
+  requiredPermissions: ['erp_see_costs'], // the kind decides who may post it, and the function looks
+  visible: P`record.status == 'draft'`,
+  confirmText: 'Post {{ record.entry_number }}? A posted entry can no longer be changed, only reversed.',
+  refreshAfter: true,
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'NOT_BUILT_YET'),
+  handler: postCostEntry,
+  capabilities: ['api.read'],
+  timeoutMs: 30_000,
+});
+
+export const ReverseCostEntry = defineAction({
+  name: 'erp_reverse_cost_entry',
+  label: 'Reverse',
+  objectName: 'erp_cost_entry',
+  icon: 'undo-2',
+  type: 'script',
+  locations: ['record'],
+  requiredPermissions: ['erp_manage_money'],
+  visible: P`record.status == 'posted'`,
+  description: 'Takes the cost off the goods again with a new entry. {{ record.entry_number }} stays as it is and is marked reversed.',
+  submitText: 'Reverse',
+  params: [{ name: 'entry_date', label: 'Date', type: 'date', helpText: 'Leave empty for today. Not earlier than the entry and not later than today.' }],
+  refreshAfter: true,
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'NOT_BUILT_YET'),
+  handler: reverseCostEntry,
+  capabilities: ['api.read'],
+  timeoutMs: 30_000,
+});
