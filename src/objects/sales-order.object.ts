@@ -1,6 +1,6 @@
 import { cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { ORDER_CLOSED_STATES, forBodies, orderHistory, orderProgress, orderTax, orderTotal } from './order-lines.js';
+import { ORDER_CLOSED_STATES, forBodies, orderHistory, orderProgress, orderTax, orderTotal, termsOfOrder } from './order-lines.js';
 
 /**
  * What a customer wants. The status is written by the actions only, and `closedStates` closes an order that is not a draft together with
@@ -26,10 +26,10 @@ export const SalesOrder = ObjectSchema.create({
     {
       key: 'order',
       label: 'Order',
-      fields: ['order_number', 'revision', 'status', 'delivered', 'billed', 'customer', 'customer_order_number', 'order_date', 'currency', 'warehouse', 'reserve_stock', 'total', 'tax', 'total_with_tax'],
+      fields: ['order_number', 'revision', 'status', 'delivered', 'billed', 'customer', 'customer_order_number', 'order_date', 'currency', 'payment_terms', 'warehouse', 'reserve_stock', 'total', 'tax', 'total_with_tax'],
     },
     { key: 'lines', label: 'Lines', relatedList: 'erp_sales_order_line' },
-    { key: 'credit', label: 'Deposit and Credit', fields: ['deposit_percent', 'credit_approved_total', 'credit_approved_by', 'credit_approved_at'] },
+    { key: 'credit', label: 'Deposit and Credit', fields: ['deposit_percent', 'deposit_amount', 'credit_approved_total', 'credit_approved_by', 'credit_approved_at'] },
     { key: 'delivery', label: 'Delivery', fields: ['customer_address', 'delivery_address', 'note', 'first_confirmed_at'] },
   ],
   fields: {
@@ -45,7 +45,7 @@ export const SalesOrder = ObjectSchema.create({
       deleteBehavior: 'restrict',
       descriptionField: 'code',
       lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
-      inlineHelpText: 'When you change the customer of a draft, the prices on its lines stay as they are.',
+      inlineHelpText: 'When you change the customer of a draft, the prices on its lines stay as they are. The tax rates are chosen anew.',
     },
     customer_order_number: { type: 'text', label: 'Their Order Number', maxLength: 100, inlineHelpText: "The number on the customer's order." },
     order_date: { type: 'date', label: 'Order Date', required: true, defaultValue: cel`today()`, inlineHelpText: 'Not later than today.' },
@@ -67,6 +67,7 @@ export const SalesOrder = ObjectSchema.create({
       valueDomain: 'iso_4217_currency',
       inlineHelpText: "Leave empty for the customer's currency. It cannot change once the order has lines.",
     },
+    payment_terms: termsOfOrder('customer'),
     warehouse: {
       type: 'lookup',
       label: 'Warehouse',
@@ -94,6 +95,7 @@ export const SalesOrder = ObjectSchema.create({
       type: 'percent', label: 'Deposit', precision: 5, scale: 2, min: 0, max: 100, percentDisplay: 'plain', requiredPermissions: ['erp_see_sales_prices'],
       inlineHelpText: 'What the customer pays in advance, as a percentage of the total with tax.',
     },
+    deposit_amount: { ...orderTotal('erp_see_sales_prices'), label: 'Deposit Amount', inlineHelpText: undefined },
     // Rule 85. The approval holds up to this total with tax.
     credit_approved_total: { ...orderTotal('erp_see_credit'), label: 'Credit Approved For', inlineHelpText: 'The accounts manager let this order be confirmed up to this total with tax, whatever the customer owes.' },
     credit_approved_by: { type: 'user', label: 'Credit Approved By', readonly: true, requiredPermissions: ['erp_see_credit'] },

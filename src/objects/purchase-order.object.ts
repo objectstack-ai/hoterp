@@ -1,6 +1,6 @@
 import { cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { ORDER_CLOSED_STATES, forBodies, orderHistory, orderProgress, orderTax, orderTotal } from './order-lines.js';
+import { ORDER_CLOSED_STATES, forBodies, orderHistory, orderProgress, orderTax, orderTotal, termsOfOrder } from './order-lines.js';
 
 /** What the company has ordered from a supplier. Closed as a sales order is; receiving it is the business of `erp_purchase_receipt`. */
 export const PurchaseOrder = ObjectSchema.create({
@@ -23,7 +23,7 @@ export const PurchaseOrder = ObjectSchema.create({
     {
       key: 'order',
       label: 'Order',
-      fields: ['order_number', 'revision', 'status', 'delivered', 'billed', 'supplier', 'order_date', 'currency', 'warehouse', 'total', 'tax', 'total_with_tax'],
+      fields: ['order_number', 'revision', 'status', 'delivered', 'billed', 'supplier', 'order_date', 'currency', 'payment_terms', 'warehouse', 'total', 'tax', 'total_with_tax'],
     },
     { key: 'lines', label: 'Lines', relatedList: 'erp_purchase_order_line' },
     { key: 'more', label: 'More', fields: ['note', 'deliver_to', 'first_confirmed_at'] },
@@ -41,7 +41,7 @@ export const PurchaseOrder = ObjectSchema.create({
       deleteBehavior: 'restrict',
       descriptionField: 'code',
       lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
-      inlineHelpText: 'When you change the supplier of a draft, the prices on its lines stay as they are.',
+      inlineHelpText: 'When you change the supplier of a draft, the prices on its lines stay as they are. The tax rates are chosen anew.',
     },
     order_date: { type: 'date', label: 'Order Date', required: true, defaultValue: cel`today()`, inlineHelpText: 'Not later than today.' },
     currency: {
@@ -50,6 +50,7 @@ export const PurchaseOrder = ObjectSchema.create({
       valueDomain: 'iso_4217_currency',
       inlineHelpText: "Leave empty for the supplier's currency. It cannot change once the order has lines.",
     },
+    payment_terms: termsOfOrder('supplier'),
     warehouse: {
       type: 'lookup',
       label: 'Warehouse',
