@@ -82,7 +82,7 @@ return ctx.api.transaction(async () => {
       row.source = { object: 'erp_stock_movement', record: reversal.id, line: lineIds.get(line_number), line_number, document_number: reversal.movement_number };
     });
   };
-  const overtaken = await postRows({ today, date, rows, check: write });
+  const overtaken = await postRows({ today, date, rows, check: write, atPosting: (posted_at) => Movement.update({ id: reversal.id, posted_at }) });
   // Goods that were sold or bought without an order are not to bill any more. In one statement.
   await Line.update({ to_bill_quantity: 0 }, { multi: true, where: { stock_movement: id, to_bill_quantity: { $gt: 0 } } });
   return { id: reversal.id, movement_number: reversal.movement_number, ...(await countAgainAnswer(overtaken)) };

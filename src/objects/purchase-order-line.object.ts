@@ -16,7 +16,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
   // A picker shows the first two after the name, as far as they fit beside it.
   highlightFields: ['item', 'supplier', 'open_quantity', 'expected_on', 'warehouse', 'sales_order_line'],
   searchableFields: ['search_text'],
-  relatedLists: [billedBy('purchase', 'Bills'), '*'],
+  relatedLists: [billedBy('purchase', 'Bills'), { list: 'erp_purchase_order_cost', label: 'Expected Costs' }, '*'],
   fieldGroups: orderLineGroups('purchase_order', 'supplier', ['supplier_code', 'expected_on', 'purchase_request_line', 'sales_order_line', 'work_order_material', 'work_order_operation', 'scrapped_is_paid']),
   fields: {
     // A receipt picks its lines by this. A picker is narrow and keeps only the name whole, so the item is in it.

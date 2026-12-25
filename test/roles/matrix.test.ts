@@ -20,6 +20,7 @@ const READ_THE_PLAN = {
 const OF_QUALITY = {
   employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: '', maintenanceManager: '', accounts: '', accountsManager: '',
 };
+const COSTS = { ...NOBODY, manager: 'r', seesCosts: 'r', accounts: 'r', accountsManager: 'r' };
 const TABLE: Record<string, Record<Role, string>> = {
   erp_item: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
   erp_item_group: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
@@ -106,6 +107,17 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_supplier_payment_line: { ...NOBODY, purchasing: 'r', accounts: 'rced', accountsManager: 'rced' },
   erp_payable: { ...NOBODY, purchasing: 'r', accounts: 'r', accountsManager: 'r' },
   erp_payable_entry: { ...NOBODY, purchasing: 'r', accounts: 'r', accountsManager: 'r' },
+  // What goods cost, closing the accounts and the export
+  erp_value_ledger: COSTS,
+  erp_item_cost: COSTS,
+  erp_purchase_order_cost: COSTS,
+  erp_cost_entry: { ...NOBODY, manager: 'rced', accounts: 'rced', accountsManager: 'rced' },
+  erp_cost_entry_line: { ...NOBODY, manager: 'rced', accounts: 'rced', accountsManager: 'rced' },
+  erp_sales_margin: { ...NOBODY, accounts: '', accountsManager: 'r' },
+  erp_accounts_closing: { ...NOBODY, accounts: 'r', accountsManager: 'r' },
+  erp_accounting_export: { ...NOBODY, accounts: 'r', accountsManager: 'r' },
+  erp_export_match: { ...NOBODY, accounts: 'r', accountsManager: 'r' },
+  erp_export_invoice_row: { ...NOBODY, accounts: 'r', accountsManager: 'r' },
 };
 const MONEY = Object.keys(TABLE).slice(Object.keys(TABLE).indexOf('erp_payment_terms'));
 const MAINTENANCE = Object.keys(TABLE).filter((object) => /^erp_(equipment|maintenance|meter)/.test(object));
@@ -113,7 +125,7 @@ const PLAN = ['erp_planning_run', 'erp_suggestion', 'erp_plan_message', 'erp_pla
 const EXPORTS: Record<Role, string[]> = {
   employee: [],
   clerk: [],
-  manager: Object.keys(TABLE).filter((object) => TABLE[object].manager && ![...MAINTENANCE, ...MONEY].includes(object)), // whatever they may read, but for machines, and for the names of rates and terms
+  manager: Object.keys(TABLE).filter((object) => TABLE[object].manager && ![...MAINTENANCE, 'erp_payment_terms', 'erp_tax_rate'].includes(object)), // whatever they may read, but for machines, and for the names of rates and terms
   masterData: ['erp_item', 'erp_customer', 'erp_supplier'],
   seesCosts: [],
   sales: ['erp_sales_order', 'erp_sales_order_line', 'erp_plan_late_line'],
@@ -125,7 +137,7 @@ const EXPORTS: Record<Role, string[]> = {
   fetchesMaterials: [],
   technician: [],
   maintenanceManager: MAINTENANCE,
-  accounts: MONEY,
+  accounts: MONEY.filter((object) => TABLE[object].accounts),
   accountsManager: MONEY,
   inspector: [],
   qualityManager: ['erp_inspection_plan', 'erp_inspection_plan_check', 'erp_inspection', 'erp_inspection_check', 'erp_hold', 'erp_hold_decision'],
@@ -348,6 +360,38 @@ describe('Who may do what, before posting is built', () => {
         ];
       case 'erp_hold_decision':
         return [{ hold: await parent('erp_hold'), decided_on: day(), decision: 'use_as_is', quantity: 1, unit: 'H87', note: 'Good enough', decided_by: keeper }, { note: 'No' }];
+      case 'erp_value_ledger':
+        return [
+          {
+            value_date: day(), ledger_date: day(), item: items.DESK, stock_ledger: await parent('erp_stock_ledger'), quantity: 1, unit: 'H87', amount: 5, kind: 'price', posted_at: new Date().toISOString(),
+            source_object: 'none', source_record: 'none', source_document_number: 'none',
+          },
+          { amount: 6 },
+        ];
+      case 'erp_item_cost':
+        return [{ item: await newItem(), unit: 'H87' }, { value: 6 }];
+      case 'erp_purchase_order_cost':
+        return [
+          { purchase_order_line: await parent('erp_purchase_order_line'), valid_from: day(), amount: 5, currency: 'USD', ordered_quantity: 1, unit: 'H87', exchange_rate: 1, confirmed_at: new Date().toISOString() },
+          { amount: 6 },
+        ];
+      case 'erp_cost_entry':
+        return [{ amount: 5 }, { note: 'Ring twice' }];
+      case 'erp_cost_entry_line':
+        return [{ cost_entry: await parent('erp_cost_entry') }, { unit_cost: 6 }];
+      case 'erp_sales_margin':
+        return [{ margin_date: day(), sales_bill_line: await parent('erp_sales_bill_line'), customer: customers.NORTH, amount: 5 }, { cost: 6 }];
+      case 'erp_accounts_closing':
+        return [{ closed_through: day(-500) }, { note: 'No' }];
+      case 'erp_accounting_export':
+        return [{ through: day() }, { note: 'No' }];
+      case 'erp_export_match':
+        return [{ accounting_export: await parent('erp_accounting_export'), receivable_entry: await parent('erp_receivable_entry') }, { match_number: 'No' }];
+      case 'erp_export_invoice_row':
+        return [
+          { accounting_export: await parent('erp_accounting_export'), file_number: 1, row_number: 1, invoice_no: 'SB-1', customer: 'North', invoice_date: day(), due_date: day(), item_amount: 5, currency: 'USD' },
+          { memo: 'No' },
+        ];
       default:
         return [...named];
     }
