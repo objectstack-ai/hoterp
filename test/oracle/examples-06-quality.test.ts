@@ -1048,3 +1048,21 @@ describe('found by the second calculation', () => {
     expect(model.quality.setItemPlans('LEG', { received: 'POLISH' })).toEqual(refusedBy(201));
   });
 });
+
+describe('back to the supplier', () => {
+  it('EX-06-186 a return of more than what is good', () => {
+    has([['PANEL', 20]]);
+    bought('P', [['PANEL', 100]], MILL);
+    const hold = reject(ok(receive([['P', 1, 100]], { ...MILL, id: 'R' })).inspections![0], 8);
+    expect(model.proposeReturn('R', 'B')).toEqual({ ok: true, made: ['B'] });
+    expect(model.document('B').lines).toMatchObject([{ returns: 1, item: 'PANEL', quantity: '92' }]);
+    ok(model.saveReturn({ id: 'B', of: 'R', lines: [{ line: 1, returns: 1, quantity: 100 }] }));
+    expect(now()).toEqual(['120', '0', '8', '112']);
+    expect(model.postDocument('B')).toMatchObject({ ok: false, rule: 204, keptBy: [hold], ask: ['Ana'] });
+    const { made: [draft] = [] } = ok(decide(hold, 'Return to Supplier', 8));
+    ok(model.saveReturn({ id: draft, of: 'R', lines: [{ line: 1, returns: 1, quantity: 8 }, { returns: 1, quantity: 92 }] }));
+    expect(model.postDocument(draft)).toEqual(OK);
+    expect(line('P')).toMatchObject({ returned: '100' });
+    expect([...now(), statusOf(hold)]).toEqual(['20', '0', '0', '20', 'decided']);
+  });
+});

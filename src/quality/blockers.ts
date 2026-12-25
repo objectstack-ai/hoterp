@@ -3,14 +3,17 @@
  * every body that posts has it. It needs `byId` and is read last, when a posting is refused anyway. ⛔ Never copy it by hand.
  */
 export interface Blockers {
-  /** The numbers of the unfinished inspections and of the open holds of these goods, ten of each at most, and the names of whom to ask about them: all as texts. */
-  blockersOf(goods: { item: string; warehouse: string; batch: string | null }): Promise<{ inspections: string; holds: string; ask: string }>;
+  /**
+   * The numbers of the unfinished inspections and of the open holds of these goods, ten of each at most, and the names of whom to ask about them: all as texts. With `source_record`
+   * those of the goods that came with this document, or with this line of it, whatever they are (rule 213).
+   */
+  blockersOf(goods: { item: string; warehouse: string; batch: string | null } | { warehouse: string; source_record: string; source_line?: string }): Promise<{ inspections: string; holds: string; ask: string }>;
 }
 
 export const BLOCKERS = `
-const blockersOf = async ({ item, warehouse, batch }) => {
+const blockersOf = async ({ item, warehouse, batch, source_record, source_line }) => {
   // Pieces at an operation are in no stock yet, so nobody can take them out of it.
-  const goods = { item, warehouse, batch: batch || null, operation: null };
+  const goods = source_record ? { source_record, ...(source_line ? { source_line } : {}) } : { item, warehouse, batch: batch || null, operation: null };
   const first = (object, number, where, more) => ctx.api.object(object).find({
     where: { ...goods, ...where }, orderBy: [{ field: number, order: 'asc' }], fields: ['id', number, more], limit: 11,
   });
