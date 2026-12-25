@@ -1,0 +1,92 @@
+import { ObjectSchema } from '@objectstack/spec/data';
+
+const account = (label: string, inlineHelpText?: string) => ({ type: 'text' as const, label, maxLength: 50, ...(inlineHelpText && { inlineHelpText }) });
+
+/** docs/stages/03/design.md, rule 91: what the cost journal books to. The export of part 3D reads them. */
+const ACCOUNTS = {
+  stock_account: account('Account for Stock', 'In the accounting software, as all accounts here.'),
+  received_not_billed_account: account('Account for Received, Not Billed', 'What came in from suppliers and is not on a bill yet.'),
+  billed_not_here_account: account('Account for Billed, Not Here', 'What suppliers billed and has not come in yet.'),
+  cost_of_goods_account: account('Account for Cost of Goods', 'What sold goods cost. Bills of suppliers book goods for stock to it as well.'),
+  own_use_account: account('Account for Own Use'),
+  samples_account: account('Account for Samples'),
+  scrap_account: account('Account for Scrap'),
+  count_differences_account: account('Account for Count Differences'),
+  brought_back_account: account('Account for Brought Back', 'Goods that came back from own use. Left empty, the account for own use.'),
+  opening_stock_account: account('Account for Opening Stock'),
+  production_account: account('Account for Production', 'What was used in making and what was made.'),
+};
+
+/**
+ * What a company decides once for HotERP, in one row. Every stage that has something to ask adds a field group of its own here. A row that is missing means that
+ * nothing is set, so whoever reads it goes on without. The seed in src/data/settings.ts makes the row on every installation, and `key` keeps it the only one.
+ */
+export const Settings = ObjectSchema.create({
+  name: 'erp_settings',
+  label: 'HotERP Settings',
+  pluralLabel: 'HotERP Settings',
+  description: 'What the company decides once for HotERP. Its language, time zone and currency are in the settings of the platform.',
+  icon: 'settings',
+  sharingModel: 'public_read_write',
+  ownership: 'none',
+  nameField: 'key',
+  enable: { clone: false },
+  highlightFields: ['main_warehouse', 'reserve_days_ahead'],
+  fieldGroups: [
+    { key: 'planning', label: 'Planning', fields: ['main_warehouse', 'too_early_days', 'less_needed_percent', 'reserve_days_ahead'] },
+    { key: 'accounts', label: 'Accounts in the Accounting Software', fields: Object.keys(ACCOUNTS) },
+  ],
+  fields: {
+    // One option, so that the only row has a name that is translated.
+    key: {
+      type: 'select',
+      label: 'Settings',
+      required: true,
+      readonly: true,
+      defaultValue: 'settings',
+      options: [{ value: 'settings', label: 'Settings of the Company' }],
+    },
+    // docs/stages/05/design.md, *Master data* and rules 252, 261 and 266
+    main_warehouse: {
+      type: 'lookup',
+      label: 'Main Warehouse for Planning',
+      reference: 'erp_warehouse',
+      deleteBehavior: 'restrict',
+      descriptionField: 'code',
+      lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
+      relatedList: false,
+      inlineHelpText: 'What planning suggests comes into this warehouse. Unless a warehouse says otherwise, it is planned together with this one. Nothing is planned while this is empty.',
+    },
+    too_early_days: {
+      type: 'number',
+      label: 'Too Early by More Than (Days)',
+      scale: 0,
+      min: 0,
+      max: 999,
+      defaultValue: 7,
+      inlineHelpText: 'A message says when something on order comes so many days before it is needed. Empty: never.',
+    },
+    less_needed_percent: {
+      type: 'percent',
+      label: 'Less Needed by More Than',
+      precision: 5,
+      scale: 2,
+      min: 0,
+      max: 100,
+      defaultValue: 5,
+      required: true,
+      percentDisplay: 'plain',
+      inlineHelpText: 'A message says when so much less is needed than is on order, in percent of what is on order.',
+    },
+    reserve_days_ahead: {
+      type: 'number',
+      label: 'Reserve at Most Ahead (Days)',
+      scale: 0,
+      min: 1,
+      max: 999,
+      inlineHelpText: 'Stock is held only for orders that are due within so many days, and for later ones when their day has come near. Empty: for all orders.',
+    },
+    ...ACCOUNTS,
+  },
+  indexes: [{ fields: ['key'], unique: 'organization' }],
+});

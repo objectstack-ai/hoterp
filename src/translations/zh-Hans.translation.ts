@@ -100,6 +100,7 @@ export const zhHans: TranslationData = {
         nav_reorder_levels: { label: '补货设置' },
         nav_customers: { label: '客户' },
         nav_suppliers: { label: '供应商' },
+        nav_settings: { label: 'HotERP 设置' },
         nav_manual: { label: '用户手册' },
       },
     },

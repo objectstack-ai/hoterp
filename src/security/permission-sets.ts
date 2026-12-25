@@ -34,6 +34,7 @@ const orders = {
   erp_purchase_receipt: read,
   erp_purchase_receipt_line: read,
   erp_reserved_beyond_notice: read,
+  erp_settings: read,
 };
 const deliveries = { erp_delivery: { ...enter, ...remove }, erp_delivery_line: { ...enter, ...remove } };
 const receipts = { erp_purchase_receipt: { ...enter, ...remove }, erp_purchase_receipt_line: { ...enter, ...remove } };
@@ -87,7 +88,7 @@ const suppliersMoney = <R extends object>(documents: R) => ({
 const behindMoney = {
   erp_customer: read, erp_supplier: read, erp_sales_order: read, erp_sales_order_line: read, erp_purchase_order: read, erp_purchase_order_line: read,
   erp_delivery: read, erp_delivery_line: read, erp_purchase_receipt: read, erp_purchase_receipt_line: read,
-  erp_stock_movement: read, erp_stock_movement_line: read, erp_stock_ledger: read,
+  erp_stock_movement: read, erp_stock_movement_line: read, erp_stock_ledger: read, erp_settings: read,
 };
 /**
  * Rule 85: only the accounts manager writes the credit of a customer, and nothing else of one. Each field needs an entry, because the platform lets a set that names no field write every
@@ -196,6 +197,7 @@ export const MasterDataPermissions = definePermissionSet({
     erp_reorder_level: read,
     erp_stock_balance: read,
     ...moneyMasterData,
+    erp_settings: { allowRead: true, allowEdit: true }, // the one row is there from the start
   },
   fields: customerFields(otherFields, true),
   systemPermissions: ['erp_see_sales_prices'],
@@ -269,6 +271,7 @@ export const ProductionPermissions = definePermissionSet({
     erp_batch: { allowRead: true, allowCreate: true },
     erp_stock_balance: read,
     erp_stock_ledger: read,
+    erp_settings: read,
     erp_work_center: { ...enter, ...remove },
     erp_bill_of_materials: { ...enter, ...remove },
     erp_bill_of_materials_line: { ...enter, ...remove },

@@ -4,6 +4,8 @@ import config from '../fixtures/config';
 import { bootCompany, day, type Company, type Role } from '../fixtures/stock-company';
 import { NOT_SERVED } from './not-served';
 
+/** One row for the company: settings.test.ts. */
+const ONE_ROW = ['erp_settings'];
 /** Everybody sees and writes their own: requests.test.ts. */
 const PRIVATE = ['erp_purchase_request', 'erp_purchase_request_line'];
 
@@ -296,7 +298,7 @@ describe('Who may do what, before posting is built', () => {
   };
 
   it('covers every object of the app', () => {
-    expect([...Object.keys(TABLE), ...PRIVATE, ...Object.keys(NOT_SERVED)].sort()).toEqual(config.objects!.map((object) => object.name).sort());
+    expect([...Object.keys(TABLE), ...PRIVATE, ...ONE_ROW, ...Object.keys(NOT_SERVED)].sort()).toEqual(config.objects!.map((object) => object.name).sort());
   });
 
   it.each(Object.keys(NOT_SERVED))('%s does not exist for anyone', async (object) => {

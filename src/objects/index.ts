@@ -37,6 +37,7 @@ export { ReservedBeyondNotice } from './reserved-beyond-notice.object.js';
 export { SalesOrder } from './sales-order.object.js';
 export { SalesOrderLine } from './sales-order-line.object.js';
 export { SalesPrice } from './sales-price.object.js';
+export { Settings } from './settings.object.js';
 export { StockBalance } from './stock-balance.object.js';
 export { StockClosing } from './stock-closing.object.js';
 export { StockCount } from './stock-count.object.js';

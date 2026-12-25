@@ -28,6 +28,7 @@ import { runningLow } from './orders/running-low.js';
 import { trade } from './orders/trade.js';
 import { postedStock } from './posted-stock.js';
 import { reorderLevels } from './reorder-levels.js';
+import { settings } from './settings.js';
 
 /**
  * The demo company, in the order it is loaded. It is one list, because the exports of a module reach objectstack.config.ts by the
@@ -68,3 +69,6 @@ export const demoCompany: Seed[] = [
   ...maintenanceParts,
   ...maintenanceOfTheCompany,
 ];
+
+/** What every installation has, a customer's too. */
+export { settings };

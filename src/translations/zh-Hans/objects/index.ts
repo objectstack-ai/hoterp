@@ -51,6 +51,7 @@ export { erp_sales_bill_tax } from './sales-bill-tax.js';
 export { erp_sales_order } from './sales-order.js';
 export { erp_sales_order_line } from './sales-order-line.js';
 export { erp_sales_price } from './sales-price.js';
+export { erp_settings } from './settings.js';
 export { erp_stock_balance } from './stock-balance.js';
 export { erp_stock_closing } from './stock-closing.js';
 export { erp_stock_count } from './stock-count.js';
