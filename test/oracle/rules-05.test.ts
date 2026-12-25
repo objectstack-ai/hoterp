@@ -450,6 +450,9 @@ describe('rules 259 to 261: dates and messages', () => {
       // It has taken its materials already: then it is a supply like any other.
       const other = work(10, 2, { materials: [{ line: 1, ...PIN, quantity: 0 }] });
       expect(look({ workOrders: [work(10), other], purchases: later(10), sales: [sale(20, 60)] })).toEqual([[], [], ['needed earlier W2']]);
+      // One whose material is reserved already comes last all the same.
+      const reserved = work(10, 2, { materials: [{ line: 1, ...PIN, quantity: 10, reserved: 10 }] });
+      expect(look({ workOrders: [work(10), reserved], stock: [{ ...PIN, quantity: 10 }], purchases: later(10), sales: [sale(20, 60)] })).toEqual([[], [], ['needed earlier P1']]);
       // What a work order makes out of something else is a supply like any other.
       const made = work(10, 2, { materials: [{ line: 1, item: 'SCREW', warehouse: 'MAIN', quantity: 10 }] });
       expect(look({ workOrders: [work(10), made], purchases: later(10), sales: [sale(20, 60)] })).toEqual([[], [], ['needed earlier W2']]);
