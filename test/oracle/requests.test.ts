@@ -388,7 +388,8 @@ describe('rule 47: Order on request lines', () => {
       ],
     });
     expect(model.order('P-1').lines.map(({ quantity, request }) => [quantity, request!.request])).toEqual([['5', 'A'], ['7', 'B']]);
-    expect(model.orderRequested(lines('A', 3), 'Q', { supplier: 'PAINTCO' })).toEqual(refusedBy(29));
+    // Whoever chooses one that is inactive hears it, whatever is ticked: C is not submitted.
+    for (const ticked of [lines('A', 3), lines('C', 1)]) expect(model.orderRequested(ticked, 'Q', { supplier: 'PAINTCO' })).toEqual(refusedBy(29));
   });
 
   it('takes off what lines never confirmed hold, with what their unit holds now', () => {

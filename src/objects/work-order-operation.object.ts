@@ -124,8 +124,8 @@ export const WorkOrderOperation = ObjectSchema.create({
     { fields: ['work_center', 'due_on'] },
     { fields: ['ready_quantity', 'due_on'] }, // To Do
     { fields: ['finished_on'] }, // used against planned
+    { fields: ['plan'] }, // who is inspected by a plan (rule 201 of docs/stages/06-quality/design.md)
     { fields: ['service', 'released'] }, // Outside Work, and rule 279
     { fields: ['supplier'] }, // rule 279
-    { fields: ['plan'] }, // who is inspected by a plan (rule 201 of docs/stages/06-quality/design.md)
   ],
 });

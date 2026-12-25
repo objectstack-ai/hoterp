@@ -36,6 +36,14 @@ describe('Opening bills, due dates and reversals of bills to customers, refused 
       expect(await office.call('accountsManager', 'POST', '/data/erp_sales_bill', { ...opening, kind: 'settled_outside', opening_amount: undefined })).toMatchObject({ ok: true });
     });
 
+    it('is due on its date when no other day is entered, and one that we owe has none', async () => {
+      for (const [opening_amount, due] of [[100, day(-3)], [-100, null]] as const) {
+        const bill = await office.posted(await office.draftSalesBill({ kind: 'opening', opening_amount, bill_date: day(-3) }), 'accountsManager');
+        const [item] = await office.rows('erp_receivable', { source_record: bill.id });
+        for (const { due_date } of [await office.head(bill), item]) expect(due_date ? String(due_date).slice(0, 10) : null).toBe(due);
+      }
+    });
+
     it('has no net amount, neither posted nor on its reversal', async () => {
       const bill = await office.posted(await office.draftSalesBill({ kind: 'opening', opening_amount: 100 }), 'accountsManager');
       expect(await office.sums(bill)).toEqual([0, 0, 100]);

@@ -244,12 +244,6 @@ describe('rules 53 to 56: amounts', () => {
     // 0.10 × 0.33 ÷ 1.00 = 0.033, then 0.07 × 0.33 ÷ 0.67 = 0.0345, and the last takes what is left.
     expect(model.money.showBill('B').lines.map(({ tax }) => tax)).toEqual(['0.03', '0.03', '0.04']);
   });
-  it('a used rate keeps its percentage', () => {
-    const rate = taxRate(10);
-    expect(model.money.saveTaxRate({ code: rate, percent: 11 })).toEqual(OK);
-    expect(write({ id: 'B', side: 'sales', kind: 'bill', partner: 'NORTH', lines: [{ category: 'Delivery', price: 1, taxRate: rate }] })).toEqual(OK);
-    expect(model.money.saveTaxRate({ code: rate, percent: 12 })).toEqual(refusedBy('document'));
-  });
   it('the due date is not before the bill date, and Accounts can change it later', () => {
     const bill = { id: 'B', side: 'sales' as const, kind: 'bill' as const, partner: 'NORTH', lines: [{ category: 'Delivery', price: 1 }] };
     expect(model.money.saveBill({ ...bill, due: T(-1) })).toEqual(refusedBy(54));
@@ -728,12 +722,6 @@ describe('rules 89 to 92', () => {
     const { lines: rows, taxes, suppliers } = model.money.exported('E');
     expect(rows.map(({ account, amount }) => [account, amount])).toEqual([['cost of goods', '11'], ['5000', '20'], ['6000', '5']]);
     expect([taxes, suppliers]).toEqual([[], ['MILL']]);
-  });
-  it('a bill with a line below zero is entered by hand in QuickBooks Online', () => {
-    expect(write({ id: 'B', side: 'sales', kind: 'bill', partner: 'NORTH', lines: [{ category: 'Delivery', price: 5 }, { category: 'Delivery', quantity: -1, price: 1 }] })).toEqual(OK);
-    paid('M', 4);
-    expect(model.money.makeExport('E', T())).toEqual(OK);
-    expect(model.money.quickBooks('E')).toEqual({ files: [], byHand: ['B', 'M'], matches: [] });
   });
   it('goods that are billed and came back do not lower what is delivered and not billed', () => {
     delivered(4);

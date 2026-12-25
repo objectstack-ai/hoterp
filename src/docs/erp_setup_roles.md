@@ -59,6 +59,6 @@ imports items or items of suppliers, leave these columns out of the file: a file
 
 If your company adds a permission set that opens items, the items of suppliers, customers, or the operations of bills of materials and work
 orders for editing, let it name the fields it is for. A set that names none gives nothing on the fields of items to somebody who is also in
-Production, a quality manager, a master data keeper or a purchaser. It gives nothing on the fields of the items of suppliers to a quality manager
-or a purchaser, nothing on the fields of customers to a master data keeper or somebody in Sales or Accounts, and nothing on the fields of
-operations to somebody in Production or a quality manager.
+Production, a quality manager, a master data keeper or a purchaser. It gives nothing on the fields of the items of suppliers to a quality
+manager or a purchaser, nothing on the fields of customers to a master data keeper or somebody in Sales or Accounts, and nothing on the
+fields of operations to somebody in Production or a quality manager.

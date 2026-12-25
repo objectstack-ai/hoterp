@@ -1,11 +1,13 @@
-import { expect } from 'vitest';
+import { expect, vi } from 'vitest';
 import {
   HeldGoodsGoodAfterAll, HeldGoodsInspectAgain, HeldGoodsReturnToSupplier, HeldGoodsScrap, HeldGoodsUseAsIs, HoldGoods,
 } from '../../src/actions/held-goods.action';
+import { Hold } from '../../src/objects/hold.object';
+import { HoldReasons, SupplierQuality } from '../../src/reports/quality.report';
 import { ACTS, refusedWith, type Acts, type Quality, type Stage } from '../movements/storyteller';
 import { returnActs } from '../orders/returns/story-acts';
 import { documentOf, know, NOT_THEIRS, saveLines } from '../orders/storyteller';
-import { holdIdOf, inspectionNameOf, planIdOf, quality, ROLES } from './story-acts';
+import { holdIdOf, holdNameOf, inspectionNameOf, nameOfPerson, planIdOf, quality, ROLES } from './story-acts';
 
 const BUTTONS = {
   'Good after All': HeldGoodsGoodAfterAll, 'Use as Is': HeldGoodsUseAsIs, 'Inspect Again': HeldGoodsInspectAgain, Scrap: HeldGoodsScrap, 'Return to Supplier': HeldGoodsReturnToSupplier,
@@ -97,6 +99,27 @@ export const holdActs: Acts = {
   'take back': async () => ({ ok: false }),
 };
 
+const sorted = (rows: unknown[][]) => rows.map((row) => JSON.stringify(row)).sort();
+/** A report names a choice as people read it. */
+const labelIn = (field: 'reason' | 'kind', words: string) => Hold.fields[field].options!.find(({ value }) => value === words.replaceAll(' ', '_'))!.label;
+/** Rule 220: who has a notice in their inbox about which hold, by the names of the second calculation. */
+const tellings = async ({ rows }: Stage['room']) =>
+  sorted((await rows('sys_inbox_message')).filter(({ action_url }) => action_url?.startsWith('/erp_hold/')).map(({ user_id, action_url }) => [nameOfPerson(user_id), holdNameOf(action_url.split('/').at(-1))]));
+/** SQLite adds binary fractions. The reports show five decimals. */
+const exact = (sum: unknown) => Math.round(Number(sum) * 1e5) / 1e5;
+/** The two reports of rule 219 as their pages ask for them, a month as 2026-12 and the share as the percentage it is shown as. */
+const reported = async ({ call }: Stage['room']) => {
+  const rowsOf = async ({ dataset, rows, values, runtimeFilter }: any) => {
+    const answer = await call('qualityManager', 'POST', '/analytics/dataset/query', { datasetName: dataset, selection: { dimensions: rows, measures: values, runtimeFilter } });
+    expect(answer.ok, answer.message).toBe(true);
+    return answer.data.rows as Record<string, any>[];
+  };
+  return {
+    suppliers: sorted((await rowsOf(SupplierQuality)).map((row) => [row.supplier, row.item, row.month, exact(row.inspected), exact(row.not_ok), Math.round(row.not_ok_share * 1000 + 1e-9) / 10])),
+    reasons: sorted((await rowsOf(HoldReasons)).map((row) => [row.reason, row.kind, row.unit, row.month, exact(row.held)])),
+  };
+};
+
 /** For `tellStories`: a story with holds and decisions, which are the same here and in the second calculation after every step. */
 export const heldQuality = (switches: Quality['switches'] = {}): Quality => {
   const inspections = quality(switches);
@@ -106,6 +129,7 @@ export const heldQuality = (switches: Quality['switches'] = {}): Quality => {
       await inspections.prepare(room, places, stage);
       // Here every warehouse has a keeper.
       for (const code of places.warehouses) places.laboratory!.keepers[code] = 'KEEP';
+      await room.stack.kernel.getService<any>('objectql').delete('sys_inbox_message', { where: { id: { $ne: null } }, multi: true, context: { isSystem: true } });
     },
     async same(stage, model) {
       await inspections.same(stage, model);
@@ -120,6 +144,13 @@ export const heldQuality = (switches: Quality['switches'] = {}): Quality => {
           decision: decision.toLowerCase(), quantity: Number(quantity), document, takenBack,
         }))));
       }
+      const told = sorted(model.quality.notices().map(({ to, hold }) => [to, hold]));
+      // The flow runs beside the request that made the hold. One notice too many is seen after the next step at the latest.
+      await vi.waitFor(async () => expect(await tellings(stage.room)).toEqual(told), { timeout: 10_000 });
+      expect(await reported(stage.room)).toEqual({
+        suppliers: sorted(model.quality.bySupplier().map(({ supplier, item, month, inspected, notOk, percent }) => [supplier, item, month, Number(inspected), Number(notOk), Number(percent)])),
+        reasons: sorted(model.quality.reasons().map(({ reason, kind, unit, month, quantity }) => [labelIn('reason', reason), labelIn('kind', kind), `${unit} (${stage.unitOf(unit)})`, month, Number(quantity)])),
+      });
     },
   };
 };

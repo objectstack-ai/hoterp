@@ -4,9 +4,10 @@ import * as remove from '../../src/actions/delete-request.action';
 import * as make from '../../src/actions/make-request.action';
 import { OrderRequested } from '../../src/actions/order-requested.action';
 import * as submit from '../../src/actions/submit-request.action';
+import type { Answer } from '../kit/app';
 import { refusedWith, type Acts, type Stage, type Trade } from '../movements/storyteller';
 import type { Asker } from '../oracle/request-story';
-import { nameLater, NOT_THEIRS, orderActs, orderIdOf, orderLine, requestLine, requests, saveLines, trade, writers } from '../orders/storyteller';
+import { nameLater, NOT_THEIRS, orderActs, orderIdOf, orderLine, requestLine, requests, saveLines, SUPPLIER_INACTIVE, trade, writers } from '../orders/storyteller';
 
 /** Who the people of the story are in the app. The second employee signs up in `prepare`. */
 const TOKENS: Record<Asker, string> = { 'employee 1': 'employee', 'employee 2': 'employee 2', sales: 'sales', clerk: 'clerk', buyer: 'purchasing' };
@@ -17,8 +18,8 @@ const press = (stage: Stage, by: Asker, object: string, action: string, id: stri
   stage.room.call(TOKENS[by] as 'employee', 'POST', `/actions/${object}/${action}${id ? `/${id}` : ''}`, { params });
 const button = ({ name, objectName, refusals }: { name: string; objectName?: string; refusals?: object }) =>
   async ({ request, by }: { request: string; by: Asker }, stage: Stage) => refusedWith(await press(stage, by, objectName!, name, requests.get(request)!), codesOf({ refusals }));
-/** The second calculation has then made none, and answers why. */
-const nothing = (code?: string) => code === 'NOTHING_TO_ORDER' || code === 'NOTHING_TO_REQUEST';
+/** The second calculation has then made none, and answers why. A supplier who is inactive both refuse. */
+const nothing = ({ code, message }: Answer) => (code === 'NOTHING_TO_ORDER' && !message?.includes(SUPPLIER_INACTIVE)) || code === 'NOTHING_TO_REQUEST';
 
 /** Requests, their buttons, and what is ordered from them, as the steps of a random story. */
 export const requestActs: Acts = {
@@ -76,7 +77,7 @@ export const requestActs: Acts = {
     const ids = await Promise.all(lines.map((line) => requestLine(stage, line)));
     const answer = await press(stage, by, LINE, OrderRequested.name, null, { _selectedIds: ids, ...(supplier ? { supplier: stage.room.idOf(supplier) } : {}) });
     if (answer.ok) nameLater(as, answer.data.made);
-    return nothing(answer.code) ? { ok: true } : refusedWith(answer, codesOf(OrderRequested));
+    return nothing(answer) ? { ok: true } : refusedWith(answer, codesOf(OrderRequested));
   },
   async 'request low'({ levels, as, by }, stage) {
     const { room } = stage;
@@ -84,13 +85,13 @@ export const requestActs: Acts = {
     const ids = levels.map(({ item, warehouse }) => rows.find((row) => row.item === room.idOf(item) && row.warehouse === room.idOf(warehouse))!.id);
     const answer = await press(stage, by, 'erp_reorder_level', make.RequestLowStock.name, null, { _selectedIds: ids });
     if (answer.ok) requests.set(as, (await room.rows(REQUEST, { request_number: answer.data.made[0].request }))[0].id);
-    return nothing(answer.code) ? { ok: true } : refusedWith(answer, codesOf(make.RequestLowStock));
+    return nothing(answer) ? { ok: true } : refusedWith(answer, codesOf(make.RequestLowStock));
   },
   async 'request missing'({ order, as, by }, stage) {
     const answer = await press(stage, by, 'erp_sales_order', make.RequestMissing.name, orderIdOf(order));
     if (answer.ok) requests.set(as, answer.data.id);
     // Of an order that is not live the app says why nothing is missing.
-    return nothing(answer.code) || answer.code?.startsWith('ORDER_IS_') ? { ok: true } : refusedWith(answer, codesOf(make.RequestMissing));
+    return nothing(answer) || answer.code?.startsWith('ORDER_IS_') ? { ok: true } : refusedWith(answer, codesOf(make.RequestMissing));
   },
   'save order for requests': ({ order, by }, stage) => orderActs['save order']!({ do: 'save order', order, by: TOKENS[by] as 'purchasing' }, stage),
 };

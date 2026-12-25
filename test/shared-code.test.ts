@@ -2,7 +2,9 @@ import { CURRENCY_FRACTION_DIGITS } from '@objectstack/spec/data';
 import { describe, expect, it, vi } from 'vitest';
 import { decimalsOf } from '../src/logic/currencies';
 import * as documents from '../src/logic/drafts';
+import { dueOn, sumOf, taxOf } from '../src/logic/money/amounts';
 import { billLinesLeft, creditAmounts } from '../src/logic/money/crediting';
+import { rateOfNewLine, taxedByRate, taxOfOrder } from '../src/logic/money/tax-on-orders';
 import { creditTaxesOn, taxesOn, writeTaxRows } from '../src/logic/money/tax-rows';
 import { lastConfirmed } from '../src/logic/money/to-bill';
 import { addressLines } from '../src/logic/orders/addresses';
@@ -15,6 +17,7 @@ import { requestOfLine, unitsOf } from '../src/logic/requests/requests';
 import { refuseUnitEntered } from '../src/logic/units-entered';
 import { AMOUNTS } from '../src/money/amounts';
 import { CREDITS } from '../src/money/crediting';
+import { TAX_ON_ORDERS } from '../src/money/tax-on-orders';
 import { TAX_ROWS } from '../src/money/tax-rows';
 import { LAST_CONFIRMED } from '../src/money/to-bill';
 import { ADDRESS_LINES } from '../src/posting/addresses';
@@ -306,6 +309,35 @@ describe('Prices', () => {
       expect(amountOf(line, currency), JSON.stringify({ line, currency })).toBe(texts.amountOf(line, currency));
       const amounts = [0, 1, 2].map(() => pick(null, Math.floor(random() * 1e6) / 100));
       expect(totalOf(amounts, currency)).toBe(texts.totalOf(amounts, currency));
+    }
+  });
+});
+
+describe('Tax', () => {
+  const RATES = [{ id: 'full', percentage: 19 }, { id: 'low', percentage: 7.125 }, { id: 'none', percentage: 0 }];
+
+  it('is the same for lines and for an order, and so is the deposit', async () => {
+    const TEXTS = QUANTITIES + DECIMALS_OF + TAX_ON_ORDERS;
+    const texts = inText<any>(TEXTS, '{ taxedByRate, rateOfNewLine, taxOf, sumOf, dueOn }');
+    const [pick, random] = [picking(47), numbers(53)];
+    const percentages = new Map(RATES.map(({ id, percentage }) => [id, percentage]));
+    for (let i = 0; i < 1500; i++) {
+      const currency = pick('EUR', 'JPY', 'KWD');
+      const lines = Array.from({ length: Math.floor(random() * 6) }, () => ({ amount: pick(null, 0, Math.floor(random() * 2e6 - 5e5) / 100), tax_rate: pick(null, undefined, 'full', 'full', 'low', 'none') }));
+      const about = JSON.stringify({ currency, lines });
+      expect(taxOf(lines, percentages, currency), about).toEqual(texts.taxOf(lines, percentages, currency));
+      const taxed = taxedByRate(lines, currency);
+      expect(taxed, about).toEqual(texts.taxedByRate(lines, currency));
+      const amounts = lines.map(({ amount }) => amount);
+      expect(sumOf(amounts, currency), about).toBe(texts.sumOf(amounts, currency));
+      const order = { id: 'o', currency, deposit_percent: pick(undefined, null, 0, 30, 33.33), deposit_amount: pick(undefined, null, 5) };
+      const total = sumOf(amounts, currency);
+      await same(() => database({ erp_tax_rate: RATES }), (ctx) => taxOfOrder(ctx, taxed, total, order), TEXTS, `taxOfOrder(${JSON.stringify(taxed)}, ${total}, ${JSON.stringify(order)})`);
+      const [party, item] = [pick(null, undefined, {}, { tax_rate: null }, { tax_rate: 'low' }), pick(undefined, {}, { tax_rate: 'full' })];
+      expect(rateOfNewLine(party, item)).toBe(texts.rateOfNewLine(party, item));
+      const terms = pick(null, {}, { days: 30 }, { days: 14, from_end_of_month: true });
+      const day = `2026-${pick('01', '02', '12')}-${pick('01', '28')}`;
+      expect(dueOn(day, terms)).toBe(texts.dueOn(day, terms));
     }
   });
 });

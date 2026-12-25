@@ -12,8 +12,8 @@ When a receipt is posted for an item that [is to be inspected](./erp_quality_pla
 
 ## What Waits
 
-**Quality › To Inspect** lists the inspections that are not done, the oldest first. It is made for a phone. Whoever puts the goods aside
-can write on the inspection **Where They Stand**, such as *Goods In, rack 3*.
+**Quality › To Inspect** lists the inspections that are not done, the oldest first. It is made for a phone. The inspector
+can write on the inspection **Where They Stand**, such as *Goods In, rack 3*. Whoever puts the goods aside tells them.
 
 **On Hand** shows for each item and warehouse how much is **Waiting**, how much is **Held** and how much is **Usable Here**. On a phone, tap the row to see
 them.
@@ -43,7 +43,8 @@ take a picture. The held goods get a copy of the pictures of all checks that are
 **If a check is not OK**, Finish asks how much is rejected. To use such goods all the same, reject them: a quality manager can decide to use
 them as they are.
 
-**On paper.** **Print Inspection Sheet** prints the checks with room to write.
+**On paper.** **Print Inspection Sheet** prints the checks with room to write, once the inspection is started. For the other papers see
+[What Can Be Printed](./erp_quality_suppliers.md#what-can-be-printed).
 
 ## Accepting Several at Once
 
