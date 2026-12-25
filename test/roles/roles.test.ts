@@ -134,7 +134,7 @@ describe('Who may do what', () => {
     },
   };
   /** A link to a page. Whoever may read the document may print it, and the page shows them what they may read. */
-  const LINKS = ['erp_print_count', 'erp_print_deposit_request', 'erp_print_movement'];
+  const LINKS = ['erp_print_count', 'erp_print_movement'];
   const transfer = { type: 'transfer' as const, from: 'MAIN', to: 'SHOP', lines: [{ item: 'DESK', quantity: 1 }] };
 
   it('names every button of the app, but those of orders, of production, of maintenance, of quality and of money: buttons.test.ts in test/orders, test/making, test/equipment, test/quality and test/money', () => {
@@ -294,6 +294,10 @@ describe('Who may do what', () => {
     for (const role of ['manager', 'purchasing'] as const) expect([role, Number(await rateSeenBy(role))]).toEqual([role, 36]);
     expect(await ask('production', 'PATCH', `erp_work_center/${id}`, { name: 'Big Lathe' })).toMatchObject(yes);
     expect(await ask('production', 'PATCH', `erp_work_center/${id}`, { hourly_rate: 1 })).toMatchObject({ ...no, code: 'PERMISSION_DENIED' });
+  });
+
+  it('the button that asks for a deposit is for who sees the prices of the order', () => {
+    expect(config.actions!.find(({ name }) => name === 'erp_print_deposit_request')!.requiredPermissions).toEqual(['erp_see_sales_prices']);
   });
 
   it('no printed page names what a role is not shown', () => {

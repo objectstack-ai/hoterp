@@ -220,6 +220,9 @@ test('a deposit request says what to pay, and only an order that asks for a depo
 
   const without = await room.draftOrder('sales', { with: 'SOUTH', lines });
   expect(await room.press('erp_sales_order', 'erp_confirm_sales_order', without.id, 'sales')).toMatchObject({ ok: true });
+  await goTo(page, pathOf('erp_sales_order', without.id, 'erp_deposit_request'));
+  await expect(page.getByText('This order asks for no deposit.')).toBeVisible();
+  await expect(page.getByText('Please pay')).toHaveCount(0);
   await goTo(page, `erp_sales_order/record/${without.id}`);
   await expect(async () => {
     const copy = page.getByRole('menuitem', { name: 'Copy' });

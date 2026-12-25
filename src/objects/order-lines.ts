@@ -164,8 +164,9 @@ export const taxRateOfLine = (capability: string) => ({
     requiredPermissions: [capability],
     inlineHelpText: 'Leave it empty for no tax.',
   },
-  // The customer or supplier that the rate was last looked for. Writing it lets the many lines of a draft that gets another one pass their hook by (`orderLineWrittenByHand`).
-  rate_found_for: { type: 'text' as const, label: 'Tax Rate Found For', readonly: true, hidden: true },
+  // Another text each time that a draft gets another customer or supplier and this line another rate with it. That is how all those lines, written in one statement, pass their hook by
+  // (`orderLineWrittenByHand`, and `taxOnOrder` in src/money/tax-on-orders.ts).
+  rate_found: { type: 'text' as const, label: 'Tax Rate Found Anew', readonly: true, hidden: true, fieldHistory: false },
 });
 /**
  * Tax, and the total with it. The line hook writes them beside the total. An order from before orders had tax has none of them, not even zero, until it is confirmed again

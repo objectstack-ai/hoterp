@@ -51,7 +51,7 @@ GLUE-PVA,White Glue,,kg,3,yes,,,yes
 - **Base Unit**（基本单位）在中文界面里可以写中文，例如“件”“千克”“升”“米”“盒”，也可以像模板里那样写英文。写单位代码也行，例如件是 `H87`。你自己添加的单位只能写代码：见[单位代码](./erp_stock_master_data.md#单位代码)。
 - **Kept in Batches**（按批次管理）和 **Active**（启用）写 `yes`、`no`，或者“是”“否”。
 - **HotERP 不认识的单位**，这一行会被拒绝。原因是英文的，其中写着列名 `base_unit` 和那个词，例如 *'base_unit' holds '车厢', which is not a unit code …*。请换一个词，或者改写代码。
-- 需要时还可以增加三列。**Kind**（类型）写“库存物料”或“服务”，留空就是库存物料。**Preferred Supplier**（首选供应商）写一个已经存在的供应商的编码。**May Exceed the Order By**（允许超出订单）是百分比，不写百分号，例如 `2.5`。
+- 需要时还可以增加四列。**Kind**（类型）写“库存物料”或“服务”，留空就是库存物料。**Preferred Supplier**（首选供应商）写一个已经存在的供应商的编码。**May Exceed the Order By**（允许超出订单）是百分比，不写百分号，例如 `2.5`。**Tax Rate**（税率）写一个已经存在并且启用的税率的名称：见[税率](./erp_money_tax.md#tax-rates)。
 - 物料有了出入库记录以后，**小数位数**和**按批次管理**就不能再改。导入库存之前，请先检查这两项。
 
 ## 其他单位
@@ -75,7 +75,7 @@ MAIN,Main Warehouse,keeper@example.com,yes,1 Mill Road,Millbrook,VT,05999,US
 
 ## 客户和供应商
 
-两者的列相同。**Currency**（币种）写三个大写字母的代码，例如人民币是 `CNY`；**Country**（国家）写两个字母的代码，例如中国是 `CN`。以 **Billing** 开头的各列是开票地址，以 **Delivery** 开头的是收货地址。
+两者的列相同。**Currency**（币种）写三个大写字母的代码，例如人民币是 `CNY`；**Country**（国家）写两个字母的代码，例如中国是 `CN`。需要时还可以增加两列，都写已经存在的名称：**Payment Terms**（付款条件），以及 **Tax Rate**（税率），后者用于税率与物料不同的客户或供应商，而且必须是启用的税率。见[税、付款条件和定金](./erp_money_tax.md)。以 **Billing** 开头的各列是开票地址，以 **Delivery** 开头的是收货地址。
 
 ```csv
 Code,Name,Tax Number,Currency,Active,Contact Person,Phone,Email,Billing Street,Billing City,Billing State,Billing Postal Code,Billing Country,Delivery Street,Delivery City,Delivery State,Delivery Postal Code,Delivery Country

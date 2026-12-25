@@ -97,6 +97,35 @@ describe('An order', () => {
       expect(Number((await office.rows(lineObject, { id: lines[0] }))[0].price)).toBe(180);
     });
 
+    it('leaves the units of its lines alone when the customer or supplier changes there and back', async () => {
+      const [twenty, five] = [office.idOf(await office.rate(20)), office.idOf(await office.rate(5))];
+      await give(one, { tax_rate: twenty });
+      await give(other, { tax_rate: five });
+      const box = { item: 'SCREW', unit: 'XBX', quantity: 3, price: 7 };
+      const { id, lines } = await draft([box, { item: 'SCREW', quantity: 5, price: 0.05 }, box]);
+      const units = async () => (await office.rows(lineObject, { [object.slice(4)]: id })).sort((a, b) => a.line_number - b.line_number)
+        .map(({ unit, quantity, base_unit, price }) => [unit, Number(quantity), base_unit, Number(price)]);
+      const before = await units();
+      expect(before.map(([unit]) => unit)).toEqual(['XBX', 'H87', 'XBX']);
+      const goesTo = async (code: string, percent: string) => {
+        expect(await patch(by, object, id, { [party]: office.idOf(code) })).toMatchObject({ ok: true });
+        expect(await units()).toEqual(before);
+        expect(await rates(side, id)).toEqual(Array(before.length).fill(percent));
+      };
+      await goesTo(other, '5 percent');
+      for (const line of lines) await acts.edit(side, line, { tax_rate: twenty });
+      await goesTo(one, '20 percent'); // no rate changes, so no line is written
+      await goesTo(other, '5 percent');
+      await goesTo(one, '20 percent');
+      // One line came later than the others.
+      await office.create(by, lineObject, { [object.slice(4)]: id, item: office.idOf('DESK'), warehouse: office.idOf('MAIN'), quantity: 1, price: 10 });
+      before.push(['H87', 1, 'H87', 10]);
+      await goesTo(other, '5 percent');
+      await acts.did(side, 'confirm', { id });
+      expect(await units()).toEqual(before);
+      expect(await sums(side, id)).toEqual([52.25, 2.61, 54.86]);
+    });
+
     it('EX-03-146: takes a percentage that is changed, until the order is confirmed', async () => {
       const twenty = office.idOf(await office.rate(20));
       const { id } = await draft([{ item: 'DESK', quantity: 10, price: 180, tax_rate: twenty }]);
