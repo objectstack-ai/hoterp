@@ -47,7 +47,7 @@ export const billFields = (side: Side) => ({
   ...forBodies,
 }) satisfies Fields;
 export const billSections = (side: Side) => ({
-  bill: { label: BILL[side] }, lines: { label: '明细' }, taxes: { label: TAX_BY_RATE }, totals: { label: '合计' }, more: { label: '其他' },
+  bill: { label: BILL[side] }, lines: { label: '明细' }, totals: { label: '合计' }, more: { label: '其他' },
 });
 
 export const billLineFields = (side: Side) => ({

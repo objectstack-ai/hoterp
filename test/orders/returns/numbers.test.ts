@@ -10,11 +10,14 @@ let room: Awaited<ReturnType<typeof openOrderroom>>;
 beforeAll(async () => {
   room = await openOrderroom({ ...config, data: [staff, ...config.data!] } as typeof config);
   for (const object of ['erp_warehouse', 'erp_customer', 'erp_supplier', 'erp_equipment', 'erp_item']) for (const row of await room.rows(object)) room.know(row.code, row.id);
+  BANK = (await room.stack.seed('erp_money_account', [{ name: 'Bank', kind: 'bank', currency: 'USD' }]))[0].id as string;
 });
 afterAll(() => room?.close());
 
 /** A released work order of the demo company. */
 const LIBRARY = 'demo-work-order-library';
+/** The demo company has no money accounts until card 9 of stage 3. */
+let BANK: string;
 /** What each kind of document asks for, and who writes it. */
 const NEW = {
   erp_stock_movement: ['clerk', () => ({ movement_type: 'receipt', reason: 'purchase', movement_date: day(0), to_warehouse: room.idOf('WORKSHOP') })],
@@ -27,6 +30,10 @@ const NEW = {
   erp_material_issue: ['production', () => ({ kind: 'issue', work_order: LIBRARY, warehouse: room.idOf('WORKSHOP') })],
   erp_production_report: ['production', () => ({ work_order: LIBRARY, operation: `${LIBRARY}-op-20` })],
   erp_delivery: ['clerk', () => ({ customer: room.idOf('C-2001'), delivery_date: day(0), warehouse: room.idOf('WORKSHOP') })],
+  erp_sales_bill: ['accounts', () => ({ customer: room.idOf('C-2001'), currency: 'USD' })],
+  erp_purchase_bill: ['accounts', () => ({ supplier: room.idOf('S-1004'), currency: 'USD', supplier_bill_number: 'INV-1' })],
+  erp_customer_payment: ['accounts', () => ({ customer: room.idOf('C-2001'), money_account: BANK, currency: 'USD', amount: 1 })],
+  erp_supplier_payment: ['accounts', () => ({ supplier: room.idOf('S-1004'), money_account: BANK, currency: 'USD', amount: 1 })],
   erp_maintenance_job: ['technician', () => ({ equipment: room.idOf('DRILL-1'), subject: 'The table slips' })],
 } as const;
 const numbered = config.objects!.flatMap(({ name, fields }) =>
