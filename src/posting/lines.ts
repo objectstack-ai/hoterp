@@ -111,7 +111,10 @@ const checkLines = async (lines, { date, today, reason, issue, activeItems, mayB
       if (date > expires_on) refuseLine(line, item, 'BATCH_EXPIRED', expired);
       if (!callerMay('erp_post_correction')) refuseLine(line, item, 'BATCH_EXPIRED_SINCE', expired);
     }
-    if (mayBeZero && !whole(line.quantity || 0) && mayBeZero(line)) return { line, item, batch, base_units_per_unit: 1, base_quantity: 0 };
+    if (mayBeZero && !whole(line.quantity || 0) && mayBeZero(line)) {
+      checked.push({ line, item, batch, base_units_per_unit: 1, base_quantity: 0 });
+      continue;
+    }
     const { refusal, ...base } = baseQuantity(line, item, units.get(line.item + '|' + line.unit));
     if (refusal) throw refusal;
     checked.push({ line, item, batch, ...base });

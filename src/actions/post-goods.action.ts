@@ -9,6 +9,7 @@ import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
 import { refusals, type RefusalCode } from '../posting/refusals.js';
 import { REQUESTED_OF_CLOSED } from '../posting/requests.js';
 import { HELD_LINES } from '../quality/held.js';
+import { LEFT_BEHIND } from '../quality/left-behind.js';
 import { QUALITY_LOCKS } from '../quality/locks.js';
 import { MAKE_INSPECTIONS } from '../quality/inspecting.js';
 import { toInspectMessages, WHAT_IS_INSPECTED } from '../quality/what-is-inspected.js';
@@ -23,19 +24,8 @@ export const GOODS = {
 } as const;
 export type GoodsKind = keyof typeof GOODS;
 
-/**
- * For the bodies of Post, Reverse and Return: the document, and the returns of its lines.
- */
-export const GOODS_DOCUMENT = (kind: GoodsKind) => `
-const DOC = ${JSON.stringify({ ...GOODS[kind], kind })};
-const Document = ctx.api.object(DOC.object);
-const Line = ctx.api.object(DOC.object + '_line');
-const OrderLine = DOC.order + '_line';
-const id = ctx.recordId;
-const dayOnly = (date) => String(date).slice(0, 10);
-/** A return is one by its field, which only Return writes and nobody changes. What a receipt brings in, its return takes out. */
-const isReturn = ctx.record?.kind === 'return';
-const comesIn = (DOC.sign > 0) !== isReturn;
+/** The returns of receipt or delivery lines. For a body that has `DOC` and `Line`, as `GOODS_DOCUMENT` declares them. */
+export const POSTED_RETURNS = `
 /** The lines of posted returns that bring back something of these lines, each with the number of its document. Read them after the orders are taken. */
 const postedReturnsOf = async (lineIds) => {
   const found = [];
@@ -53,7 +43,27 @@ const postedReturnsOf = async (lineIds) => {
   const documents = await byId(DOC.object, found.map((line) => line[DOC.field]), [DOC.number, 'status']);
   return found.filter((line) => documents.get(line[DOC.field]).status === 'posted').map((line) => ({ ...line, number: documents.get(line[DOC.field])[DOC.number] }));
 };
+/** Their numbers in a refusal, ten at most. Not numbersOf: that is of a work order, and a receipt of outside work has both. */
+const numbersOfReturns = (returns) => {
+  const numbers = [...new Set(returns.map(({ number }) => number))].sort();
+  return [...numbers.slice(0, 10), ...(numbers.length > 10 ? ['…'] : [])].join(', ');
+};
 `;
+
+/**
+ * For the bodies of Post, Reverse and Return: the document, and the returns of its lines.
+ */
+export const GOODS_DOCUMENT = (kind: GoodsKind) => `
+const DOC = ${JSON.stringify({ ...GOODS[kind], kind })};
+const Document = ctx.api.object(DOC.object);
+const Line = ctx.api.object(DOC.object + '_line');
+const OrderLine = DOC.order + '_line';
+const id = ctx.recordId;
+const dayOnly = (date) => String(date).slice(0, 10);
+/** A return is one by its field, which only Return writes and nobody changes. What a receipt brings in, its return takes out. */
+const isReturn = ctx.record?.kind === 'return';
+const comesIn = (DOC.sign > 0) !== isReturn;
+${POSTED_RETURNS}`;
 
 /** What the texts above and the posting routine may refuse with, in Post and in Reverse. */
 export const GOODS_REFUSALS = [
@@ -96,10 +106,10 @@ const refuseOrder = async (line, order_line, order, document) => {
   }
 };
 
-/** Rule 38. \`moved\` are the document's lines with what they bring back. The returned document is not written: who reverses it waits for the same orders. */
+/** Rule 38. \`moved\` are the document's lines with what they bring back. Who reverses the returned document waits for the same orders. */
 const refuseReturn = async (moved, orders, named, date) => {
   const sent = await byId(DOC.object + '_line', moved.map(({ line }) => line.returned_line));
-  const originals = await byId(DOC.object, [...sent.values()].map((line) => line[DOC.field]), [DOC.number, DOC.date, 'kind', 'status']);
+  const originals = await byId(DOC.object, [...sent.values()].map((line) => line[DOC.field]), [DOC.number, DOC.date, 'kind', 'status', 'warehouse']);
   for (const { line, item } of moved) {
     const one = sent.get(line.returned_line);
     const { [DOC.number]: original, [DOC.date]: dated, kind, status } = originals.get(one[DOC.field]);
@@ -113,16 +123,33 @@ ${kind === 'receipt' ? `    refusePiecesReturned(line, named.get(line.order_line
     const order = orders.get(named.get(line.order_line)[DOC.order_field]);
     if (line.replacement_wanted && order.status !== 'confirmed') refuseLine(line, item, 'NO_REPLACEMENT', { order: order.order_number });
   }
+  const others = (await postedReturnsOf([...sent.keys()])).filter((other) => other[DOC.field] !== id);
   const before = new Map();
-  for (const other of await postedReturnsOf([...sent.keys()]))
-    if (other[DOC.field] !== id) before.set(other.returned_line, (before.get(other.returned_line) || 0) + whole(other.base_quantity));
-  for (const [sentId, one] of sent) {
+  for (const other of others) before.set(other.returned_line, (before.get(other.returned_line) || 0) + whole(other.base_quantity));
+${kind === 'receipt' ? `  const behind = await leftBehind([...sent.values()]);
+` : ''}  for (const [sentId, one] of sent) {
     const lines = moved.filter(({ line }) => line.returned_line === sentId);
-    const quantity = lines.reduce((sum, { base_quantity }) => sum + whole(base_quantity), 0);
+    const sumOf = (some) => some.reduce((sum, { base_quantity }) => sum + whole(base_quantity), 0);
+    const quantity = sumOf(lines);
     const [most, returned] = [whole(one.base_quantity), before.get(sentId) || 0];
-    if (quantity + returned <= most) continue;
     const { item } = lines[0];
     const inWords = (count) => inDecimals(count, Number(item.decimals));
+${kind === 'receipt' ? `    // Rule 213 of stage 6. What the document takes from holds itself is still among what is held: Post takes it off afterwards.
+    const [fromHolds, freely] = [lines.filter(({ line }) => line.hold), lines.filter(({ line }) => !line.hold)];
+    const numbersIn = (some) => some.map(({ line }) => line.line_number).join(', ');
+    if (fromHolds.length && returned && sumOf(fromHolds) + returned > most) throw { code: 'RECEIPT_LINE_HAS_LESS', reason: most > returned ? 'post_less' : 'post', params: {
+      line: numbersIn(fromHolds), item: item.code, left: inWords(Math.max(0, most - returned)), returned: inWords(returned), receipt_line: String(one.line_number),
+      original: originals.get(one[DOC.field])[DOC.number], returns: numbersOfReturns(others.filter((other) => other.returned_line === sentId)),
+    } };
+    const stays = behind.get(sentId);
+    if (stays && freely.length && returned < most && sumOf(freely) + returned + stays.waiting + stays.held > most) {
+      const original = originals.get(one[DOC.field]);
+      throw { code: 'GOES_BACK_FROM_HOLD', reason: waitsOrHeld(stays), params: {
+        line: numbersIn(freely), item: item.code, quantity: inWords(sumOf(freely)), original: original[DOC.number], left: inWords(most - returned),
+        waiting: inWords(stays.waiting), held: inWords(stays.held), ...(await blockersOf({ warehouse: original.warehouse, source_record: one[DOC.field], source_line: sentId })),
+      } };
+    }
+` : ''}    if (quantity + returned <= most) continue;
     throw { code: 'MORE_THAN_MOVED', params: {
       line: lines.map(({ line }) => line.line_number).join(', '), item: item.code, quantity: inWords(quantity),
       original: originals.get(one[DOC.field])[DOC.number], moved: inWords(most), returned: inWords(returned),
@@ -140,7 +167,12 @@ const read = async (hold) => {
   for (const { returned_line, line_number } of lines) if (isReturn && !returned_line) throw { code: 'RETURN_NAMES_NO_LINE', params: { line: String(line_number) } };
   for (const { order_line, line_number } of lines) if (!order_line) throw { code: 'ORDER_LINE_MISSING', params: { line: String(line_number) } };
 
-  const wanted = lines.map((line) => line.order_line);
+${kind === 'receipt' ? `  // Nobody makes a hold of these goods meanwhile, or decides about one: *Order of writes* of stage 6 begins with the receipt they came with.
+  if (hold && isReturn) {
+    const sent = await byId(DOC.object + '_line', lines.map((line) => line.returned_line), [DOC.field]);
+    for (const source_record of [...new Set([...sent.values()].map((line) => line[DOC.field]))].sort()) await takeSource({ source_object: DOC.object, source_record });
+  }
+` : ''}  const wanted = lines.map((line) => line.order_line);
   let named = await orderLines(OrderLine, wanted);
   const ids = [...named.values()].map((line) => line[DOC.order_field]);
   const states = isReturn ? ['confirmed', 'closed'] : ['confirmed'];
@@ -261,7 +293,7 @@ const POST_REFUSALS = [
   'NO_REPLACEMENT',
   ...LINE_REFUSALS,
 ] satisfies RefusalCode[];
-const bodyOf = (kind: GoodsKind) => postingBody(LINE_CHECKS + MOVING + (kind === 'receipt' ? REQUESTED_OF_CLOSED + QUALITY_LOCKS + HELD_LINES + ON_ORDER + RETURNED_PIECES + RECEIVED_PIECES + RECEIVED : '') + MAKE_INSPECTIONS + WHAT_IS_INSPECTED + post(kind));
+const bodyOf = (kind: GoodsKind) => postingBody(LINE_CHECKS + MOVING + (kind === 'receipt' ? REQUESTED_OF_CLOSED + QUALITY_LOCKS + HELD_LINES + LEFT_BEHIND + ON_ORDER + RETURNED_PIECES + RECEIVED_PIECES + RECEIVED : '') + MAKE_INSPECTIONS + WHAT_IS_INSPECTED + post(kind));
 
 /** Sales posts a delivery that has only services. */
 export const PostDelivery = defineAction({
@@ -319,6 +351,6 @@ export const PostReceipt = defineAction({
     description:
       'Posts a draft receipt or a return: changes what is on hand, writes the stock ledger, and changes what is open on the order. It cannot be edited afterwards, only reversed. When it answers `count_again`, the goods it names have to be counted again. `to_inspect` is the number of lines whose goods nobody can use before they are inspected.',
   },
-  refusals: refusals(...POST_REFUSALS, 'HELD_LINE_STAYS', 'HELD_GOODS_GONE', ...ON_ORDER_REFUSALS, ...RECEIVED_REFUSALS, ...RETURNED_PIECES_REFUSALS),
+  refusals: refusals(...POST_REFUSALS, 'HELD_LINE_STAYS', 'HELD_GOODS_GONE', 'GOES_BACK_FROM_HOLD', 'RECEIPT_LINE_HAS_LESS', ...ON_ORDER_REFUSALS, ...RECEIVED_REFUSALS, ...RETURNED_PIECES_REFUSALS),
   body: bodyOf('receipt'),
 });

@@ -6,9 +6,14 @@ import type { RefusalCode } from '../posting/refusals.js';
  */
 
 /** Of the hook of a receipt's line. */
-export const RECEIVED_LINE_REFUSALS = [] satisfies RefusalCode[];
-/** Behind `itemOfOrderLine`, with `named`, the order line: scrap, its reason, batch number and *report anyway* are only for outside work. */
-export const outsideOnReceiptLine = '';
+export const RECEIVED_LINE_REFUSALS = ['NOT_BUILT_YET'] satisfies RefusalCode[];
+/**
+ * Behind `itemOfOrderLine`, with `named`, the order line: scrap, its reason, batch number and *report anyway* are only for outside work. Until that is written nobody
+ * enters them.
+ */
+export const outsideOnReceiptLine = `
+      if (byPerson && ctx.event !== 'beforeDelete' && (Number(line.scrapped_quantity || 0) || line.scrap_reason || line.batch_number || line.report_anyway)) throw { code: 'NOT_BUILT_YET' };
+`;
 
 /** For Receive: `comesAsPieces(line)`, whether an order line is for outside work. It then goes to its own warehouse, and not with the goods as other services do. */
 export const COMES_AS_PIECES = `
@@ -51,6 +56,7 @@ export const RECEIVED_REFUSALS = [] satisfies RefusalCode[];
  * - `withReports(reports, answer)`: what Post answers. `answer` is that of the goods, with their `outcome`. A sentence of its own goes on `RECEIVED_OUTCOMES`, and its
  *   Chinese into src/translations/zh-Hans/outside/receiving.ts.
  *
+ * The report brings its product into the warehouse of the receipt, and not into that of its order as Post of a report does (rules 117 and 276).
  * The checks of rules 114 to 118 are in src/actions/production-reports.action.ts, inside its texts. Once that file names functions (#338), a receipt calls the same.
  */
 export const RECEIVED = `

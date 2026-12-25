@@ -20,7 +20,7 @@ Once an activated bill of materials or a work order names the service, its base 
 
 1. Open the draft, and on the operation choose the **Service**.
 2. Choose a **Work Center** for it too, if it is usually the same supplier. **Supplier** on the work center says who that is. Several work centers can stand for several suppliers.
-3. Give the materials that are used there this operation, and leave **How It Is Taken** at *By Hand*.
+3. Give the materials that are used there this operation, and set **How It Is Taken** to *By Hand*.
 
 The operation is always **Reported**, and its **Setup Minutes** and **Minutes** are 0, because the time is the supplier's. Whatever you type there is not kept.
 

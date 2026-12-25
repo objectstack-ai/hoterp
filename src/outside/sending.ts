@@ -6,9 +6,15 @@ import type { RefusalCode } from '../posting/refusals.js';
  */
 
 /** Of the hook of an issue or a return. */
-export const SENT_ISSUE_REFUSALS = [] satisfies RefusalCode[];
-/** Behind `issueAsSaved`, for a person, with the `order` it is for: the operation has to be one of that order and an outside one, and the first has no pieces. */
-export const outsideOnIssue = '';
+export const SENT_ISSUE_REFUSALS = ['NOT_BUILT_YET'] satisfies RefusalCode[];
+/**
+ * Behind `issueAsSaved`, for a person, with the `order` it is for: the operation has to be one of that order and an outside one, and the first has no pieces.
+ * Until that is written nobody enters an operation or pieces: nothing would check them, and they would be counted as sent afterwards.
+ */
+export const outsideOnIssue = `
+      const { work_order_operation, pieces_quantity } = { ...before, ...ctx.input };
+      if (work_order_operation || Number(pieces_quantity || 0)) throw { code: 'NOT_BUILT_YET' };
+`;
 
 /** For the hooks of a line of a bill and of a material: `takenByHand(object, operation)`, whether a material of this operation is *by hand* when nobody says how. */
 export const TAKEN_BY_HAND = `

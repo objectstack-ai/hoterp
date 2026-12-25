@@ -1,8 +1,8 @@
 import type { OrderOutsideWork } from '../../../src/actions/order-outside-work.action';
 import { TICKED } from '../../../src/actions/ticked';
-import { ON_ORDER } from '../../../src/outside/ordering';
-import { RECEIVED, RECEIVED_PIECES } from '../../../src/outside/receiving';
-import { SENT } from '../../../src/outside/sending';
+import { ON_ORDER, outsideOnOrderLine } from '../../../src/outside/ordering';
+import { outsideOnReceiptLine, RECEIVED, RECEIVED_PIECES } from '../../../src/outside/receiving';
+import { outsideOnIssue, SENT } from '../../../src/outside/sending';
 import { ORDERS } from '../../../src/posting/orders';
 import { POSTING_REFUSALS, postingBody } from '../../../src/posting/posting';
 import { refusals, type RefusalCode } from '../../../src/posting/refusals';
@@ -258,3 +258,10 @@ export const PROBED = Object.keys(PLACES);
 /** An action with what a probe puts into it. */
 export const probed = <A extends { name: string; body?: unknown; refusals?: object }>(action: A): A =>
   PLACES[action.name] ? { ...action, refusals: { ...action.refusals, ...MORE_REFUSALS }, body: PLACES[action.name](action.body as Body) } : action;
+
+const NOT_YET = [outsideOnOrderLine, outsideOnIssue, outsideOnReceiptLine];
+/** A hook without the refusal of what a later card checks: here somebody orders, sends and receives. */
+export const unchecked = <H extends { body?: unknown }>(hook: H): H => {
+  const { source } = (hook.body ?? {}) as { source?: string };
+  return source && NOT_YET.some((text) => source.includes(text)) ? { ...hook, body: { ...(hook.body as Body), source: NOT_YET.reduce((left, text) => left.replace(text, ''), source) } } : hook;
+};

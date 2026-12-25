@@ -32,7 +32,7 @@ export const erp_purchase_receipt: ObjectTranslationData = {
     },
     erp_return_receipt: {
       label: '退货',
-      description: '生成一张退货草稿，包含所有还没有退回的货物。',
+      description: '生成一张退货草稿，包含所有还没有退回的货物，但不包含待检和已扣留的。',
       submitText: '退货',
       successMessage: '已生成退货草稿 {{ result.receipt_number }}。',
       outcomeMessages: { without_replacement: '已生成退货草稿 {{ result.receipt_number }}。以下行的订单已关闭，不能要求补货：{{ result.without }}。' },
