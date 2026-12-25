@@ -1,0 +1,65 @@
+Confirm a sales order, 20 lines                                    1381, 594, 490                 ms | target 1000 | median within
+Deliver (makes the draft), 20 lines                                292, 236, 260                  ms | no target
+Post a delivery, 20 lines                                          882, 787, 935                  ms | target 1000 | within
+Return (makes the draft), 20 lines                                 229, 257, 206                  ms | no target
+Post a return from a customer, 20 lines                            702, 849, 704                  ms | target 1000 | within
+Reverse that return, 20 lines                                      596, 738, 578                  ms | no target
+Reverse the delivery, 20 lines                                     554, 669, 598                  ms | no target
+Reopen, 20 lines                                                   174, 222, 223                  ms | no target
+Confirm again, 20 lines                                            479, 472, 687                  ms | target 1000 | within
+Close, 20 lines                                                    490, 364, 617                  ms | no target
+Copy, 20 lines                                                     250, 195, 259                  ms | no target
+Confirm a purchase order, 20 lines                                 404, 415, 508                  ms | target 1000 | within
+Receive (makes the draft), 20 lines                                256, 238, 307                  ms | no target
+Post a receipt, half of it bought for orders, 20 lines             988, 747, 764                  ms | target 1000 | within
+Reverse the receipt, 20 lines                                      612, 651, 675                  ms | no target
+Confirm a sales order, 100 lines                                   1847, 1845, 1706               ms | target 4000 | within
+Deliver (makes the draft), 100 lines                               497, 323, 561                  ms | no target
+Post a delivery, 100 lines                                         2352, 2587, 2144               ms | target 4000 | within
+Return (makes the draft), 100 lines                                294, 325, 306                  ms | no target
+Post a return from a customer, 100 lines                           1820, 2060, 1659               ms | target 4000 | within
+Reverse that return, 100 lines                                     1874, 2285, 1713               ms | no target
+Reverse the delivery, 100 lines                                    1947, 1974, 1615               ms | no target
+Reopen, 100 lines                                                  223, 212, 217                  ms | no target
+Confirm again, 100 lines                                           1614, 1612, 1363               ms | target 4000 | within
+Close, 100 lines                                                   1037, 1021, 962                ms | no target
+Copy, 100 lines                                                    341, 308, 296                  ms | no target
+Confirm a purchase order, 100 lines                                1431, 1326, 1249               ms | target 4000 | within
+Receive (makes the draft), 100 lines                               370, 339, 341                  ms | no target
+Post a receipt, half of it bought for orders, 100 lines            2485, 2366, 2374               ms | target 4000 | within
+Reverse the receipt, 100 lines                                     1948, 1807, 1798               ms | no target
+Confirm a sales order, 500 lines                                   7197, 6982, 6561               ms | target 15000 | within
+Deliver (makes the draft), 500 lines                               917, 856, 728                  ms | no target
+Post a delivery, 500 lines                                         10514, 10164, 9681             ms | target 15000 | within
+Return (makes the draft), 500 lines                                737, 690, 740                  ms | no target
+Post a return from a customer, 500 lines                           7557, 10423, 7130              ms | target 15000 | within
+Reverse that return, 500 lines                                     8275, 7312, 7595               ms | no target
+Reverse the delivery, 500 lines                                    7712, 6742, 7317               ms | no target
+Reopen, 500 lines                                                  251, 175, 168                  ms | no target
+Confirm again, 500 lines                                           6132, 5662, 6009               ms | target 15000 | within
+Close, 500 lines                                                   5008, 4141, 4498               ms | no target
+Copy, 500 lines                                                    1023, 857, 802                 ms | no target
+Confirm a purchase order, 500 lines                                4663, 5252, 5202               ms | target 15000 | within
+Receive (makes the draft), 500 lines                               736, 905, 868                  ms | no target
+Post a receipt, half of it bought for orders, 500 lines            8898, 9652, 10648              ms | target 15000 | within
+Reverse the receipt, 500 lines                                     6473, 6938, 7888               ms | no target
+issue of 500 lines                                                 2592, 2759, 2738               ms | target 6000 | within
+receipt of 500 lines                                               2838, 2414, 2784               ms | target 5000 | within
+transfer of 500 lines                                              4470, 5044, 4582               ms | target 10000 | within
+reversal of a transfer of 500 lines                                4936, 5888, 4993               ms | target 10000 | within
+   first receipt of the batches 5199 ms
+items with 10 batches: Confirm, 500 lines                          10735, 8622, 8735              ms | target 15000 | within
+items with 10 batches: Fill in Batches, 500 lines                  7900, 5680, 5822               ms | no target
+items with 10 batches: Post a delivery, 500 lines                  12126, 10675, 10085            ms | target 15000 | within
+items with 10 batches: Issue, 500 lines                            5483, 4656, 4902               ms | target 9000 | within
+list To Deliver                                                    129, 54, 59, 64, 56            ms | target 2000 | within
+list To Deliver, one warehouse                                     60, 58, 66, 66, 58             ms | target 2000 | within
+list To Deliver, one item                                          39, 35, 34, 40, 39             ms | target 2000 | within
+list Reserved                                                      160, 107, 101, 90, 90          ms | target 2000 | within
+list To Receive                                                    59, 49, 49, 40, 55             ms | target 2000 | within
+list Sales Orders                                                  41, 32, 30, 32, 29             ms | target 2000 | within
+list Deliveries                                                    31, 27, 34, 27, 50             ms | target 2000 | within
+list On Hand                                                       64, 52, 42, 59, 46             ms | target 2000 | within
+Reserved beyond Stock, all items                                   454, 608, 444                  ms | no target
+Stock by Warehouse                                                 159, 166, 278                  ms | no target
+1 over their target

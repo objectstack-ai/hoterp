@@ -1,0 +1,40 @@
+######## thousand.txt
+sales orders confirmed 340 144 s
+purchase orders confirmed 0 144 s
+30 pieces received true  2026-12-25T07:18:37.976Z
+[{"orders":1008,"reserved":0}]
+######## thousand-po.txt
+sales orders confirmed 0 0 s
+purchase orders confirmed 1010 346 s
+30 pieces received true  2026-12-25T07:25:59.878Z
+[{"orders":1008,"reserved":1}]
+######## c9-jobs.txt
+            job_name            |         started_at         | status  |  ms  |                                           error
+--------------------------------+----------------------------+---------+------+--------------------------------------------------------------------------------------------
+ erp_share_out_free_stock       | 2026-12-25 07:10:00.005+00 | success | 1534 |
+ approvals-sla-escalation       | 2026-12-25 07:14:16.305+00 | success |  292 |
+ sharing_passed_dates_recompute | 2026-12-25 07:14:16.416+00 | success |  894 |
+ erp_check_maintenance          | 2026-12-25 07:15:00.195+00 | success | 2452 |
+ approvals-sla-escalation       | 2026-12-25 07:19:16.306+00 | success |   27 |
+ sharing_passed_dates_recompute | 2026-12-25 07:19:16.416+00 | success |   16 |
+ erp_share_out_free_stock       | 2026-12-25 07:20:00.005+00 | failed  | 1293 | job 'erp_share_out_free_stock' threw: Error: find('erp_sales_order_line'): the nested-rela
+ approvals-sla-escalation       | 2026-12-25 07:24:16.307+00 | success |  112 |
+ sharing_passed_dates_recompute | 2026-12-25 07:24:16.418+00 | success |  748 |
+ approvals-sla-escalation       | 2026-12-25 07:29:16.31+00  | success |   23 |
+ sharing_passed_dates_recompute | 2026-12-25 07:29:16.418+00 | success |   18 |
+ erp_share_out_free_stock       | 2026-12-25 07:30:00.002+00 | success | 3356 |
+ approvals-sla-escalation       | 2026-12-25 07:34:16.309+00 | success |   34 |
+ sharing_passed_dates_recompute | 2026-12-25 07:34:16.417+00 | success |   21 |
+ approvals-sla-escalation       | 2026-12-25 07:39:16.309+00 | success |   23 |
+ sharing_passed_dates_recompute | 2026-12-25 07:39:16.418+00 | success |   17 |
+ erp_share_out_free_stock       | 2026-12-25 07:40:00.003+00 | failed  | 1259 | job 'erp_share_out_free_stock' threw: Error: find('erp_sales_order_line'): the nested-rela
+ approvals-sla-escalation       | 2026-12-25 07:44:16.311+00 | success |   45 |
+ sharing_passed_dates_recompute | 2026-12-25 07:44:16.418+00 | success |   18 |
+ erp_share_out_free_stock       | 2026-12-25 07:50:00.006+00 | failed  | 1802 | job 'erp_share_out_free_stock' threw: Error: find('erp_sales_order_line'): the nested-rela
+ approvals-sla-escalation       | 2026-12-25 07:50:35.016+00 | success |   32 |
+ sharing_passed_dates_recompute | 2026-12-25 07:50:35.137+00 | success |   19 |
+(22 rows)
+
+ERROR:  column "low" does not exist
+LINE 1: select minimum,projected_quantity,usable_quantity,low from e...
+                                                          ^
