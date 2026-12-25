@@ -1258,9 +1258,9 @@ Rules 42, 124.
 
 ### EX-04-128 Made for a line that changed (4B)
 
-A work order for 8 DESK names line 1 of a sales order that was never confirmed, 8 DESK, and is released. The line is changed to 10 LEG and
-the order is confirmed; there is no LEG and no DESK. *Make What Is Missing* on the sales order; LEG has an active bill. In another case the
-report of 8 DESK is posted before that.
+A work order for 8 DESK, without a bill and without materials, names line 1 of a sales order that was never confirmed, 8 DESK, and is
+released. The line is changed to 10 LEG and the order is confirmed; there is no LEG and no DESK. *Make What Is Missing* on the sales order;
+LEG has an active bill. In another case the report of 8 DESK is posted before that.
 
 **Answer.** A draft work order for 10 LEG: the 8 DESK count for nothing. The report brings 8 DESK into stock and reserves none of them.
 
