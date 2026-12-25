@@ -368,6 +368,15 @@ export function tradeTellers(tools: Tools): [weight: number, teller: () => void]
     if (tell({ do: 'save document', document: slip(0.03) ? { ...document, date: addDays(today(), 1) } : document, by: saver(kind === 'delivery' ? 'sales' : 'purchase') }).ok) postIt(id);
   };
 
+  /** What of a line of a receipt waits or is held, and goes back only from its hold. Now and then that is forgotten. */
+  const keptOf = (document: string, line: number, item: string) => {
+    const { quality } = model;
+    const kept = [
+      ...quality.inspections().map((id) => quality.inspection(id)).filter(({ status }) => status === 'open' || status === 'in progress'),
+      ...quality.holds().map((id) => quality.hold(id)).map((one) => ({ ...one, quantity: one.left })),
+    ].filter(({ isGoods, source }) => isGoods && source?.document === document && source.line === line).reduce((sum, { quantity }) => sum + inSteps(item, quantity), 0);
+    return kept > 0 && slip(0.2) ? 0 : kept;
+  };
   const tellReturn = () => {
     const sent = documents().filter(({ status, kind }) => status === 'posted' && kind !== 'return');
     if (sent.length === 0) return;
@@ -379,7 +388,7 @@ export function tradeTellers(tools: Tools): [weight: number, teller: () => void]
     const lines = someOf(original.lines, 2).flatMap((line) => {
       if (isService(line.item)) return slip(0.2) ? [{ returns: line.line, quantity: '1' }] : [];
       const came = back.filter((one) => one.returns === line.line).reduce((sum, one) => sum + inSteps(line.item, one.baseQuantity!), 0);
-      const left = inSteps(line.item, line.baseQuantity!) - came;
+      const left = inSteps(line.item, line.baseQuantity!) - came - keptOf(original.id, line.line, line.item);
       const most = isOut && !slip(0.1) ? Math.min(left, room(line.item, warehouse!, line.batch ?? null, date)) : left;
       if (most <= 0 && !slip(0.1)) return [];
       const whole = slip(0.05) ? left + 1 : between(1, Math.max(1, most));

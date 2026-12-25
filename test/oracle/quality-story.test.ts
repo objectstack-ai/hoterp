@@ -75,11 +75,14 @@ describe('random stories with inspections', () => {
   it('between them do everything and meet every reason to refuse', () => {
     const met = new Set<number | string>();
     const accepted = new Set<string>();
-    for (const seed of SEEDS) {
+    // More of them than above: some of it is rare.
+    for (const seed of Array.from({ length: 60 }, (_, i) => i + 1)) {
       retell(stagesOf(seed), (model, step, answer) => {
         const { quality, making } = model;
         if (!answer.ok) {
           met.add(answer.rule);
+          if (answer.broughtBack) met.add(`nothing is left to return: ${step.do}`);
+          if (answer.rule === 204 && step.do === 'post document' && model.document(step.document).kind === 'return') met.add('good goods in the place of others');
           if (answer.rule === 211 && step.do === 'finish') met.add('finish while pieces wait');
           return;
         }
@@ -87,7 +90,13 @@ describe('random stories with inspections', () => {
         if (step.do === 'decide') {
           const { isGoods, inspection } = quality.hold(step.hold);
           accepted.add(`${step.decision} of ${isGoods ? 'goods' : 'pieces'}`);
+          if (step.decision === 'Return to Supplier') accepted.add(`back to the supplier, ${step.how.replacement ? 'replaced' : 'not replaced'}`);
           if (inspection !== null && quality.inspection(inspection).hold !== null) accepted.add('a decision after a second inspection');
+        }
+        if (step.do === 'post document') {
+          const { kind, side, lines } = model.document(step.document);
+          const held = lines.filter(({ hold }) => hold !== undefined).length;
+          if (kind === 'return' && side === 'purchase') accepted.add(held === 0 ? 'a return of good goods' : held === lines.length ? 'a return from a hold' : 'a return of both');
         }
         if ((step.do === 'deliver' || step.do === 'issue materials') && answer.keptBy) accepted.add(`${step.do}, kept back`);
         if (answer.reservedBeyond) accepted.add('less is there than is reserved');
@@ -104,13 +113,17 @@ describe('random stories with inspections', () => {
         }
       });
     }
-    for (const rule of [201, 204, 205, 206, 207, 208, 209, 211, 212, 213, 214, 215, 216, 217, 'role', 'finish while pieces wait']) expect([...met]).toContain(rule);
+    for (const rule of [
+      201, 204, 205, 206, 207, 208, 209, 211, 212, 213, 214, 215, 216, 217, 'role', 'finish while pieces wait', 'good goods in the place of others',
+      'nothing is left to return: decide', 'nothing is left to return: post document',
+    ]) expect([...met]).toContain(rule);
     const all = [
       ...QUALITY_STEPS, 'Good after All of goods', 'Use as Is of goods', 'Inspect Again of goods', 'Scrap of goods', 'Return to Supplier of goods', 'Rework of goods',
       'Good after All of pieces', 'Use as Is of pieces', 'Inspect Again of pieces', 'Scrap of pieces', 'a decision after a second inspection', 'deliver, kept back',
       'issue materials, kept back', 'less is there than is reserved', 'received', 'returned by a customer', 'made', 'in stock', 'inspected again', 'cancelled, and its goods taken back',
       'done, and its goods taken back', 'cancelled, and its report taken back', 'done, and its report taken back', 'Scrap of goods taken back', 'Scrap of pieces taken back',
       'Return to Supplier of goods taken back', 'Rework of goods taken back', 'pieces wait at the last operation',
+      'a return of good goods', 'a return from a hold', 'a return of both', 'back to the supplier, replaced', 'back to the supplier, not replaced',
     ];
     expect(all.filter((name) => !accepted.has(name))).toEqual([]);
   });
