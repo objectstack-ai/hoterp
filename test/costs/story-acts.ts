@@ -95,9 +95,13 @@ const booksOf = async (stage: Stage, model: Model): Promise<CostBooks> => {
 };
 
 /** What Accounts sees of the items: which of them have a cost missing, and the average of each; and the entries that added to goods that are gone. */
-const expectSameLists = async ({ room }: Stage, model: Model) => {
+const expectSameLists = async ({ room, documents }: Stage, model: Model) => {
   const items = (await room.rows('erp_item_cost')).map(({ item, ...cost }) => ({ ...cost, item: room.codeOf(item)! }) as Record<string, any> & { item: string });
   expect(items.filter(({ cost_missing }) => cost_missing).map(({ item }) => item).sort()).toEqual([...new Set(model.costs.missing().map(({ item }) => item))].sort());
+  // On the page of such an item: the goods that a cost is missing of.
+  const ofDocument = new Map([...documents].map(([name, { id }]) => [id, name]));
+  const goods = (list: { item: string; document: string; line: number }[]) => list.map(({ item, document, line }) => `${item} ${document} ${line}`).sort();
+  expect(goods((await room.rows('erp_goods_without_cost')).map((row) => ({ item: room.codeOf(row.item)!, document: ofDocument.get(row.source_record)!, line: row.source_line_number })))).toEqual([...new Set(goods(model.costs.missing()))]);
   const names = new Map([...entries].map(([name, id]) => [id, name]));
   const gone = (await room.rows('erp_cost_entry_line', { goods_gone: true })).map(({ cost_entry }) => names.get(cost_entry));
   expect([...new Set(gone)].sort()).toEqual([...new Set(model.costs.addedToGone())].sort());
@@ -105,6 +109,27 @@ const expectSameLists = async ({ room }: Stage, model: Model) => {
     const [left, average] = [model.costs.onDay(item), model.costs.average(item)];
     expect([item, Number(value), Number(quantity)]).toEqual([item, Number(left.value), Number(left.quantity)]);
     expect([item, average && [Number(average.value), Number(average.quantity)]]).toEqual([item, last_quantity == null ? null : [Number(last_value), Number(last_quantity)]]);
+  }
+};
+/** *Received, not billed* and *billed, not here* on the first and the last day on which something counts, and on some in between, and the value of each item in each warehouse. */
+const expectSameDays = async (stage: Stage, model: Model, dates: string[]) => {
+  const { room } = stage;
+  const days = [...new Set(dates)].sort();
+  for (const on of new Set([0, 0.4, 0.7, 1].map((part) => days[Math.round(part * (days.length - 1))]).filter(Boolean))) {
+    const { receivedNotBilled, billedNotHere } = model.costs.figures(null, on);
+    const total = async (action: string) => {
+      const answer = await room.call('accounts', 'POST', `/actions/erp_value_ledger/${action}`, { params: { day: on } });
+      expect(answer.ok, answer.message).toBe(true);
+      return Number.parseFloat(answer.data.total);
+    };
+    expect([on, await total('erp_received_not_billed_on'), await total('erp_billed_not_here_on')]).toEqual([on, Number(receivedNotBilled), Number(billedNotHere)]);
+  }
+  for (const { id, item } of await room.rows('erp_item_cost')) {
+    const code = room.codeOf(item)!;
+    const answer = await roomOf(stage).press('erp_item_cost', 'erp_what_it_costs', id, 'accounts');
+    expect(answer.ok, answer.message).toBe(true);
+    const inWords = (list: { warehouse: string; quantity: unknown; value: unknown }[]) => list.map(({ warehouse, quantity, value }) => [warehouse, Number(quantity), Number(value)]).filter(([, quantity]) => quantity);
+    expect([code, inWords(answer.data.warehouses)]).toEqual([code, inWords(model.costs.byWarehouse(code))]);
   }
 };
 /** Every value row is the same in both, by ledger row, day, kind and whether it is expected: so is what everything is worth at the end of every day. And so are the lists for Accounts and the average of every item. */
@@ -121,6 +146,7 @@ export const expectSameCosts = async (stage: Stage, model: Model) => {
   if (before) expect(changedWhenClosed(before, books)).toEqual([]);
   before = books;
   await expectSameLists(stage, model);
+  await expectSameDays(stage, model, books.values.map(({ date }) => date));
 };
 
 const KINDS = { 'closed accounts': true, exports: false };
