@@ -5,7 +5,7 @@ import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
 import { refusals } from '../posting/refusals.js';
 
 /**
- * Posts one count: rules 19 to 23. Like a movement, whatever it refuses, it refuses by what it reads after the status has changed.
+ * Posts one count: rules 19 to 23, and rule 217 of docs/stages/06-quality/design.md. Like a movement, whatever it refuses, it refuses by what it reads after the status has changed.
  *
  * What the system held at the counting time is what is on hand less what was posted since. Both are read before the balances are written,
  * to know the differences, and again after, when nobody can change them any more. Should a posting have come between the two readings of
@@ -15,6 +15,21 @@ const POST = `
 if (!ctx.user || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
 const countAgain = ({ warehouse }, lines, reason = 'since') => {
   throw { code: 'COUNT_AGAIN', reason, params: { warehouse, items: namesOfLines(lines) } };
+};
+/** Rule 217 of docs/stages/06-quality/design.md: the count would leave less than waits for inspection and is held there. */
+const refuseBelowHeld = async (shortages) => {
+  const names = await namesOf(shortages);
+  const found = [];
+  for (const [i, { asked, on_hand, waiting, held, ...goods }] of shortages.entries()) {
+    const { item, batch, decimals } = names[i];
+    const inWords = (quantity) => inDecimals(whole(quantity), decimals);
+    const reason = (waiting && held ? 'waiting_and_held' : waiting ? 'waiting' : 'held') + (batch ? '_batch' : '');
+    // Only the first five are named, so whose goods they are is looked up for no more.
+    const { inspections, holds } = i < 5 ? await blockersOf(goods) : {};
+    const left = inDecimals(whole(on_hand) - whole(asked), decimals);
+    found.push({ reason, params: { item, ...(batch ? { batch } : {}), left, waiting: inWords(waiting), held: inWords(held), inspections, holds } });
+  }
+  refuseAll('COUNT_BELOW_HELD', found, {}, null);
 };
 const compare = async (count, balances) => {
   const again = await compareWithSystem(count.lines, balances);
@@ -60,7 +75,11 @@ for (let tries = 1; ; tries++) {
           if (changed) throw { code: 'STOCK_BUSY', params: { item: changed.name, warehouse: count.warehouse } };
         },
         refuseShortages: async (shortages) => {
-          if (!shortages[0].day) countAgain(count, linesOf(shortages), 'negative');
+          if (!shortages[0].day) {
+            const negative = shortages.filter(({ asked, on_hand }) => whole(on_hand) < whole(asked));
+            if (negative.length) countAgain(count, linesOf(negative), 'negative');
+            await refuseBelowHeld(shortages);
+          }
           const days = new Map(shortages.map((row) => [balanceKey(row), row.day.date]));
           const found = linesOf(shortages).map((line) => ({ reason: 'then', params: { item: line.name, date: days.get(balanceKey(line)) } }));
           refuseAll('COUNT_AGAIN', found, { warehouse: count.warehouse }, 'negative_then');
@@ -109,6 +128,7 @@ export const PostCount = defineAction({
     'BATCH_OF_ANOTHER_ITEM',
     'NOTHING_COUNTED',
     'COUNT_AGAIN',
+    'COUNT_BELOW_HELD',
     ...POSTING_REFUSALS,
   ),
   body: postingBody(COUNTING + POST),
