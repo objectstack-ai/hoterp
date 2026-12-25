@@ -7,6 +7,7 @@ import type { RequestStep } from '../oracle/request-story';
 import type { TradeKind, TradeStep } from '../oracle/trade-story';
 import type { QualityKind, QualityStep } from '../oracle/quality-story';
 import type { Answer } from '../kit/app';
+import { blockingBetween, blockOrUnblock } from '../quality/blocking';
 import { openStockroom } from './stockroom';
 
 /** How many stories, and from which seed: `STORIES=40 FROM_SEED=100 pnpm vitest run test/movements/stories.test.ts` tells others. */
@@ -132,11 +133,11 @@ const named = (again: Again[] = []) =>
 /**
  * Tells random stories to the app and to the second calculation (test/oracle/README.md), and compares every answer, balance and ledger
  * row. Without options they are of receipts, issues, transfers, closings and master data. A card that builds more switches its `kinds`
- * on and says in `acts` how the app does their steps. `seeds` tells stories chosen for what happens in them, unless STORIES asks for others.
+ * on and says in `acts` how the app does their steps. With `blocking` batches are blocked and unblocked in between. `seeds` tells stories chosen for what happens in them, unless STORIES asks for others.
  */
 export const tellStories = (
   title: string,
-  { kinds, acts, seeds, length = LENGTH, trade, quality }: { kinds?: Partial<Record<Kind, boolean>>; acts?: Acts; seeds?: number[]; length?: number; trade?: Trade; quality?: Quality } = {},
+  { kinds, acts, seeds, length = LENGTH, trade, quality, blocking = false }: { kinds?: Partial<Record<Kind, boolean>>; acts?: Acts; seeds?: number[]; length?: number; trade?: Trade; quality?: Quality; blocking?: boolean } = {},
 ) => describe(title, () => {
   const today = day();
   const places = world(today, trade !== undefined, false, false, quality !== undefined);
@@ -191,7 +192,15 @@ export const tellStories = (
     const told = story({ seed, today, length, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds }, trade: trade?.switches ?? false, requests: trade?.requests ?? false, quality: quality?.switches ?? false }) as AnyStep[];
     const stage: Stage = { room, documents, moments, unitOf };
     let posted = 0;
+    const between = blocking ? blockingBetween({ seed, steps: told, places, today }) : undefined;
     for (const [i, step] of told.entries()) {
+      const first = between?.before.get(i);
+      if (first) await blockOrUnblock(first, room, model, moments, places);
+      if (between?.left.has(i)) {
+        moments.push(Date.now());
+        vi.setSystemTime(Date.now() + 1000);
+        continue;
+      }
       const act = does[step.do] as Act<any> | undefined;
       // A story closes a warehouse only while it holds stock, which is refused and changes nothing. That refusal is issues/11. The step
       // keeps its place, because a later step may name an earlier one by its index.

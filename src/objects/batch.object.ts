@@ -13,7 +13,8 @@ export const Batch = ObjectSchema.create({
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'batch_number',
-  highlightFields: ['batch_number', 'item', 'expires_on', 'supplier_batch_number'],
+  // A phone's list shows the first ones that are filled in: why it is blocked stands before the date.
+  highlightFields: ['batch_number', 'item', 'blocked_because', 'expires_on', 'supplier_batch_number'],
   searchableFields: ['batch_number', 'supplier_batch_number'],
   relatedLists: [
     { list: 'erp_stock_balance', columns: ['warehouse', 'on_hand', 'waiting', 'held'] },
