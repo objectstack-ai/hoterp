@@ -38,7 +38,7 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_stock_count_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: '' },
   erp_stock_closing: { employee: '', clerk: 'r', manager: 'rc', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: '' },
   // The role table of docs/stages/02/design.md
-  erp_customer_address: { employee: '', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: '', sales: 'rce', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: '' },
+  erp_customer_address: { employee: '', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: '', sales: 'rce', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: 'r', accountsManager: 'r' },
   erp_sales_price: { employee: '', clerk: '', manager: '', masterData: 'rced', seesCosts: '', sales: 'r', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: '' },
   erp_supplier_item: { employee: '', clerk: 'r', manager: 'r', masterData: 'r', seesCosts: '', sales: '', purchasing: 'rced', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: 'r', qualityManager: 'r', accounts: '', accountsManager: '' },
   erp_sales_order: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'rced', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: 'r', accountsManager: 'r' },
@@ -526,7 +526,7 @@ describe('Who may do what, before posting is built', () => {
     }
   });
 
-  it('the credit of a customer is seen by whoever sells and by Accounts, and written by the accounts manager, who writes nothing else of a customer', async () => {
+  it('the credit limit of a customer is seen by whoever sells and by Accounts, *On Hold* by whoever reads the customer, and both are written by the accounts manager, who writes nothing else of a customer', async () => {
     const id = await seed('erp_customer', { code: 'CREDIT', name: 'Credit', credit_limit: 500, on_hold: true });
     const now = async () => {
       const [{ name, credit_limit, on_hold }] = await stack.rows('erp_customer', { id });
@@ -534,8 +534,7 @@ describe('Who may do what, before posting is built', () => {
     };
     for (const role of ROLES.filter((one) => TABLE.erp_customer[one].includes('r'))) {
       const { record } = await call(role, 'GET', `erp_customer/${id}`);
-      const sees = ['sales', 'accounts', 'accountsManager'].includes(role);
-      expect(['credit_limit' in record, 'on_hold' in record], role).toEqual([sees, sees]);
+      expect(['credit_limit' in record, 'on_hold' in record], role).toEqual([['sales', 'accounts', 'accountsManager'].includes(role), true]);
       if (role !== 'accountsManager') await call(role, 'PATCH', `erp_customer/${id}`, { credit_limit: 1, on_hold: false });
     }
     expect(await now()).toEqual({ name: 'Credit', credit_limit: 500, on_hold: true });
