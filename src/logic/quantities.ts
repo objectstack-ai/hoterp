@@ -4,7 +4,7 @@
  * Quantities are counted in whole hundred-thousandths, the smallest quantity any item has. Those are exact in a JavaScript number up to
  * 15 digits, which is all a quantity field holds. Only the product of two of them needs more, so it is a BigInt.
  *
- * The same as the text `QUANTITIES` of src/posting/quantities.ts, which the bodies that are still texts need. test/shared-code.test.ts holds the two together.
+ * The same as the text `QUANTITIES` of src/posting/quantities.ts, which the calculation of a plan still needs. test/shared-code.test.ts holds the two together.
  *
  * PLATFORM-CANDIDATE: conversion between units at write is asked of the platform in objectstack-ai/objectstack#44152.
  */

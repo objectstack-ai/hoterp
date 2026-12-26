@@ -536,8 +536,8 @@ Objects, views, permissions, validations and prints are declared. Action bodies:
 dates for both orders; Reserve, Release and Request what is missing for the sales order; Deliver, Receive, Return, Post, Reverse
 and Fill in batches; Submit, Withdraw, Reject and Close for a request; Order and Request. One job body: rule 43. One flow sends
 the notice of a rejected request, another the notice of rule 42. Hooks: the draft guard of stage 1, and base quantity, price,
-amount and the order's total as a line is saved. The parts they share are source texts put into the bodies at build time, as the
-posting routine is.
+amount and the order's total as a line is saved. The parts they share are functions in `src/logic`, which the build
+puts into every body that calls them, as the posting routine is.
 
 | Missing in the platform | In stage 2 |
 |---|---|

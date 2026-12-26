@@ -3,7 +3,7 @@ import type { ActionContext } from '@objectstack/spec/ui';
 import type { PlanSuggestion } from '../../planning/calculate.js';
 import type { Ctx } from '../context.js';
 import { dayOf, dayText, later } from '../days.js';
-import { chosenSupplier, isActive, makeOrders, type LineToOrder } from '../orders/draft-orders.js';
+import { chosenSupplier, draftOrders, isActive, type LineToOrder } from '../orders/draft-orders.js';
 import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
 import { activeBills, makeWorkOrders } from '../production/orders-to-make.js';
 import { fromWhole, whole } from '../quantities.js';
@@ -116,7 +116,7 @@ const accept = async <Result>(
     const main = (await ctx.api.object('erp_settings').findOne({ where: { key: 'settings' } }))?.main_warehouse;
     // Rule 252: without an active one nothing is planned, for no warehouse.
     const nothingIsPlanned = () => refuseAll('SUGGESTIONS_NOT_ACCEPTED', [{ reason: 'no_main_warehouse', params: {} }]);
-    if (!main) nothingIsPlanned();
+    if (!main || warehouses.get(main)?.active === false) nothingIsPlanned();
     const buttonMinds = await ready(suggestions);
     let open = without(suggestions, (suggestion) => {
       const { row, item, place } = suggestion;
@@ -221,7 +221,7 @@ export const orderSuggestions = async (input: Chosen, ctx: ActionContext<'erp_su
         item: suggestion.item.id, warehouse: suggestion.place.id, quantity: Number(suggestion.row.quantity), unit: suggestion.item.base_unit!, base_unit: suggestion.item.base_unit!, base_units_per_unit: 1,
         expected_on: thereOn(suggestion),
       }));
-      const [{ id, ...order }] = await makeOrders(ctx, new Map([[supplierOf(some[0]), lines]]), suppliers, { by_the_box: true }); // one, because at most 500 are ticked
+      const [{ id, ...order }] = await draftOrders(ctx, new Map([[supplierOf(some[0]), lines]]), suppliers, { by_the_box: true }); // one, because at most 500 are ticked
       made.push({ ...order, warehouse: some[0].place.code! });
       for (const suggestion of some) of.set(suggestion, { purchase_order: id });
     }
