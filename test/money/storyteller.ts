@@ -57,7 +57,7 @@ export const billActs: Acts = {
     const head = {
       kind: bill.kind.replace(' ', '_'), customer: room.idOf(bill.partner), bill_date: bill.date, ...(bill.currency ? { currency: bill.currency } : {}),
       ...(bill.terms === undefined ? {} : { payment_terms: named(bill.terms) }), ...(bill.due ? { due_date: bill.due } : {}), ...(bill.useDeposits === undefined ? {} : { use_deposits: bill.useDeposits }),
-      ...(bill.amount === undefined ? {} : { opening_amount: Number(bill.amount), reference: bill.reference ?? bill.id }), ...(bill.kind === 'settled outside' ? { note: 'Billed in the old system.' } : {}),
+      ...(bill.amount === undefined ? {} : { opening_amount: Number(bill.amount), ...(bill.reference === undefined ? {} : { reference: bill.reference }) }), ...(bill.kind === 'settled outside' ? { note: 'Billed in the old system.' } : {}),
     };
     if (old) return saveLines(stage, AS[by], `${BILL}_line`, 'sales_bill', old, head, lines);
     const made = await room.call(AS[by], 'POST', `/data/${BILL}`, head);

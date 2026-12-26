@@ -1,6 +1,7 @@
 import type { AppFieldName, AppRecord, AppWhere, HookContext } from '@objectstack/spec/data';
-import type { Ctx, Row } from '../context.js';
+import type { Ctx, LineHook, Row } from '../context.js';
 import { dayText } from '../days.js';
+import type { LineOfDraft } from '../drafts.js';
 import { takeOrders, type AnyOrder, type OrderLine } from '../goods/orders.js';
 import { numbersOf, writeNumbers } from '../production/order-numbers.js';
 import { listOf, operationsOf, titleOf, type Operation, type WorkOrder } from '../production/work-orders.js';
@@ -8,8 +9,8 @@ import { fromWhole, whole } from '../quantities.js';
 import { allOf, byId, compare, inChunks } from '../records.js';
 
 /**
- * Rules 272, 278 and 279 of docs/stages/05/design.md: ordering outside work. *Order Outside Work* itself (rule 273) is in order-outside-work.ts, and what the hook of a purchase
- * order line needs is still a text in src/outside/ordering.ts. What a function refuses with goes on the list for it there, which its callers declare.
+ * Rules 272, 278 and 279 of docs/stages/05/design.md: ordering outside work. *Order Outside Work* itself (rule 273) is in order-outside-work.ts.
+ * What a function refuses with goes on the list for it in src/outside/ordering.ts, which its callers declare.
  *
  * *Order of writes*: purchase orders, purchase requests, sales orders, and then the work orders, those of one kind by id, sorted in the program.
  */
@@ -124,6 +125,63 @@ export const writeOrdered = async (ctx: Ctx, order: WorkOrder, operations: Opera
   });
   await writeNumbers(ctx, order.id, { operations: changes }, { operations: follows });
 };
+/** For a line that was confirmed: another operation, or what scrapped pieces cost once some were received. */
+const refuseAgreedOtherwise = async (ctx: LineHook, { line, before, id }: LineOfDraft) => {
+  const refuse = async (more = {}, reason?: 'scrap') => {
+    const order = await ctx.api.object('erp_purchase_order').findOne({ where: { id } });
+    throw { code: 'LINE_KEEPS_OPERATION', ...(reason ? { reason } : {}), params: { line: String(line.line_number), document: order?.order_number || '-', ...more } };
+  };
+  if ((line.work_order_operation || null) !== (before.work_order_operation || null)) await refuse();
+  if (Boolean(line.scrapped_is_paid) === Boolean(before.scrapped_is_paid)) return;
+  const lines = await ctx.api.object('erp_purchase_receipt_line').find({ where: { order_line: before.id }, fields: ['id', 'purchase_receipt'], limit: 1000 });
+  const receipts = [...(await byId(ctx, 'erp_purchase_receipt', lines.map(({ purchase_receipt }) => purchase_receipt), ['receipt_number', 'status'])).values()].filter(({ status }) => status === 'posted');
+  if (receipts.length) await refuse({ receipts: named(receipts.map(({ receipt_number }) => receipt_number)) }, 'scrap');
+};
+/**
+ * Rule 272, for the hook of a purchase order line, right behind `lineOfDraft`: item, unit and warehouse of a line that names an operation, on `line` and `ctx.input`. The operation
+ * says what is bought, as an order line does on a receipt, so another item goes. Once the line was confirmed it says nothing any more: what it orders is agreed with the supplier,
+ * and Confirm asks whether that still fits.
+ */
+export const outsideOnOrderLine = async (ctx: LineHook, taken: LineOfDraft): Promise<void> => {
+  const { line, before, id, byPerson } = taken;
+  if (!byPerson || ctx.event === 'beforeDelete') return;
+  const operation = line.work_order_operation || null;
+  const chosen = operation !== (before?.work_order_operation || null);
+  const keep = (values: Record<string, unknown>) => { Object.assign(line, values); Object.assign(ctx.input, values); };
+  // What was typed in this save, and not what the line had.
+  const typed = (field: string) => (ctx.input[field] || null) !== null && ctx.input[field] !== before?.[field];
+  // What scrapped pieces cost is agreed for outside work only.
+  if (!operation && line.scrapped_is_paid) keep({ scrapped_is_paid: false });
+  if (before?.confirmed) await refuseAgreedOtherwise(ctx, taken);
+  // Not for outside work any more: as a line for a service it has no warehouse (rule 29).
+  if (!operation && chosen && before) keep({ work_to_do: null, ...(typed('warehouse') ? {} : { warehouse: null }) });
+  if (!operation || before?.confirmed) return;
+
+  const step = (await ctx.api.object('erp_work_order_operation').findOne({ where: { id: operation } })) as Operation | null;
+  if (!step) return; // the platform refuses one that does not exist
+  const work = (await ctx.api.object('erp_work_order').findOne({ where: { id: step.work_order } })) as WorkOrder;
+  const params = { line: String(line.line_number), operation: titleOf(step), order: work.order_number };
+  if (!step.service) {
+    if (chosen) throw { code: 'LINE_NOT_FOR_OPERATION', reason: 'in_the_house', params };
+    return;
+  }
+  const service = (await ctx.api.object('erp_item').findOne({ where: { id: step.service } }))!;
+  if (typed('unit') && line.item === service.id && line.unit !== service.base_unit) throw { code: 'LINE_NOT_FOR_OPERATION', reason: 'other_unit', params: { ...params, item: service.code } };
+  keep({ item: service.id, unit: service.base_unit });
+  if (chosen) keep({ work_to_do: workTitle(work, step, (await ctx.api.object('erp_item').findOne({ where: { id: work.product } }))!) });
+  if (!line.warehouse || (chosen && !typed('warehouse')))
+    keep({ warehouse: work.product_warehouse || line.warehouse || (await ctx.api.object('erp_purchase_order').findOne({ where: { id } }))?.warehouse || null });
+};
+/** Rule 278, the last step of that hook: *on order* of the operation when a confirmed line is deleted. The purchase order is held, and the work order after it. */
+export const outsideOrderLineSaved = async (ctx: LineHook, { before }: LineOfDraft): Promise<void> => {
+  if (ctx.event !== 'beforeDelete' || !before.work_order_operation || whole(before.open_quantity || 0) <= 0) return;
+  const step = await ctx.api.object('erp_work_order_operation').findOne({ where: { id: before.work_order_operation } });
+  if (!step) return;
+  const order = (await takeOrders(ctx, [{ object: 'erp_work_order', ids: [step.work_order] }])).get(step.work_order) as unknown as WorkOrder;
+  const lines = await ctx.api.object('erp_purchase_order_line').find({ where: { work_order_operation: step.id, open_quantity: { $gt: 0 } }, limit: 1000 });
+  await writeOrdered(ctx, order, await operationsOf(ctx, order.id), new Set([step.id]), lines.filter(({ id }) => id !== before.id));
+};
+
 /**
  * *On order* and *expected on* of these operations, from the purchase order lines as they are written by then, and what `numbersOf` works out from them. Change Dates calls
  * it too, which changes no quantity.

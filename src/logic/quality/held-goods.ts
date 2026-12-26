@@ -9,12 +9,12 @@ import { rowsById } from '../records.js';
 import { beyondStock } from '../stock/beyond-stock.js';
 import { createMissingBalances, postRows, type PostingRow } from '../stock/posting.js';
 import { picturesAsked, quantityAsked } from './asked.js';
-import { takeOff, writeDecision, type Hold } from './held.js';
+import { refuseDecided, takeOff, writeDecision, type Hold } from './held.js';
 import { makeHold } from './holding.js';
 import { activePlan, makeInspections } from './inspecting.js';
 import { takeHold, takeInspection, takeSource } from './locks.js';
 import { promisedTo } from './usable-again.js';
-import { decideOnPieces } from './workshop/decisions.js';
+import { decideOnPieces, type NewInspection } from './workshop/decisions.js';
 
 /** The buttons of src/actions/held-goods.action.ts. */
 
@@ -64,6 +64,8 @@ const deciding = async (ctx: OnHold, input: Decision) => {
   const today = dayOf(ctx, new Date());
   const seen = await ctx.api.object('erp_hold').findOne({ where: { id: ctx.recordId } });
   if (!seen) throw { code: 'DOCUMENT_NOT_FOUND' };
+  // One that is decided says so, whatever has become of its order.
+  refuseDecided(seen);
   const item = (await ctx.api.object('erp_item').findOne({ where: { id: seen.item } }))!;
   const asked = input.quantity == null || input.quantity === '' ? null : quantityAsked(input.quantity, item);
   const note = (input.note || '').trim() || null;
@@ -73,7 +75,7 @@ const deciding = async (ctx: OnHold, input: Decision) => {
     if (seen.source_record && source?.status !== 'posted') throw { code: 'HOLD_CLOSED', reason: 'cancelled', params: { hold: seen.hold_number } };
     if (before) await before();
     const hold = (await takeHold(ctx, seen.id))!;
-    if (hold.status !== 'open') throw { code: 'HOLD_CLOSED', ...(hold.status === 'cancelled' ? { reason: 'cancelled' } : {}), params: { hold: hold.hold_number } };
+    refuseDecided(hold);
     const left = whole(hold.left_quantity);
     if (asked !== null && asked > left) throw { code: 'HOLD_HAS_LESS', params: { hold: hold.hold_number, left: inWords(left), item: item.code } };
     return { hold, left, quantity: asked ?? left };
@@ -128,21 +130,28 @@ export const useAsIs = async (input: Decision, ctx: OnHold) => {
 type Again = Decision & { plan?: string | null };
 export const inspectAgain = async (input: Again, ctx: OnHold<Again>) => {
   const begun = await deciding(ctx, input);
-  if (begun.seen.operation) return decideOnPieces(ctx, 'inspect_again', begun);
   const { seen, today, takeGoods, decided } = begun;
   const first = seen.inspection ? await ctx.api.object('erp_inspection').findOne({ where: { id: seen.inspection } }) : null;
   const chosen = input.plan || first?.plan;
   if (!chosen) throw { code: 'INSPECTION_PLAN_MISSING', params: { hold: seen.hold_number } };
+  const next: NewInspection = {
+    async takePlan(hold) {
+      const plan = await activePlan(ctx, chosen);
+      if (plan.organization_id !== hold.organization_id) throw { code: 'DOCUMENT_NOT_FOUND' };
+    },
+    async make(hold, quantity) {
+      const goods = { ...hold, customer: first?.customer };
+      return (await makeInspections(ctx, [{ goods, quantity: fromWhole(quantity), kind: first?.kind || 'in_stock', plan: chosen, hold: hold.id }]))[0];
+    },
+  };
+  if (seen.operation) return decideOnPieces(ctx, 'inspect_again', begun, next);
   return ctx.api.transaction(async () => {
     const { hold, quantity } = await takeGoods();
-    const plan = await activePlan(ctx, chosen);
-    if (plan.organization_id !== hold.organization_id) throw { code: 'DOCUMENT_NOT_FOUND' };
+    await next.takePlan(hold);
     await takeOff(ctx, hold, quantity);
     const some = fromWhole(quantity);
     await postRows(ctx, { today, date: null, rows: [rowOf(hold, today, { held: -some, waiting: some })], check: async () => {
-      const [inspection] = await makeInspections(ctx, [
-        { goods: { ...hold, customer: first?.customer }, quantity: some, kind: first?.kind || 'in_stock', plan: plan.id, hold: hold.id },
-      ]);
+      const inspection = await next.make(hold, quantity);
       await writeDecision(ctx, hold, { decision: 'inspect_again', quantity, inspection, ...decided });
     } });
   }, { require: true });

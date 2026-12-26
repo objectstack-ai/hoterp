@@ -730,8 +730,8 @@ Rules 1 to 50 keep their order of writes. Inside one transaction a posting of th
 Objects, views, permissions, validations, reports and prints are declared. Company amounts are the platform's home amounts. Action
 bodies: Bill, Settled Outside, Credit, Post, Reverse, Accept difference, Pay, Propose, Match, Undo, Write off, Approve credit,
 Close accounts, Export and Take back. One job body: rule 80 and the margins. Hooks: the draft guard, line amounts, the document's
-tax and total. The parts they share (rounding, sharing, laying bills on receipts, matching) are source texts put into the bodies
-at build time. The figures of a statement, of ageing and of the running month are worked out when the page is opened.
+tax and total. The parts they share (rounding, sharing, laying bills on receipts, matching) are functions in
+`src/logic/money`, which the build puts into every body that calls them. The figures of a statement, of ageing and of the running month are worked out when the page is opened.
 
 | Missing in the platform | In stage 3 |
 |---|---|
