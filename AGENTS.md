@@ -202,7 +202,7 @@ fails for a missing label and `pnpm typecheck` for a missing refusal; nothing ch
 data are in English only for now.
 
 **A fresh session of Opus 5.6 reads every change of the manual and the website, in both languages, before it is published.** With that and
-all tests green it is published without asking (product owner's decision, 2026-12-26: 「可以」, to that question). A file that Fable
+all tests green it is published without asking (decided on 2026-12-26 for repo:hoterp@os-wangyibo: 「可以」, to that question). A file that Fable
 reviews, such as a workflow, stays with Fable (*Changes and review*).
 
 The manual and the documentation on the website are in both languages. `src/docs/<page>.zh-Hans.md` stands beside `<page>.md` with the
