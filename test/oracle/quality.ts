@@ -92,6 +92,10 @@ export interface QualityRefusal {
   drafts?: string[];
   /** Rule 213: the returns that left nothing of a receipt line to send back from its hold. */
   broughtBack?: string[];
+  /** Rule 214: the holds of which a work order still has goods that this would bring back as if they were others. */
+  outFrom?: string[];
+  /** Rule 214: the returns that are reversed before the issue of a *Rework* whose goods they brought back. */
+  returnedBy?: string[];
   /** Rule 213: with rule 204, for a return that names no hold and asks for more than what neither waits nor is held of its receipt line. */
   fromItsHold?: true;
 }
@@ -127,7 +131,11 @@ interface StoredInspection extends Subject {
   ledgerRow: number | null;
 }
 interface StoredDecision {
-  decision: Decision; quantity: bigint; note: string | null; date: Day;
+  /** Of a *Rework*: less what returns have brought back of it (rule 214). */
+  decision: Decision; quantity: bigint;
+  /** Those returns, and what each took off it. */
+  broughtBack: { document: string; quantity: bigint }[];
+  note: string | null; date: Day;
   /** The document or the inspection that it made. */
   document: string | null;
   takenBack: boolean;
@@ -496,7 +504,7 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
     if (quantity > offered) refuse(213, `${formatDecimal(offered > 0n ? offered : 0n)} of ${id} are left, not ${formatDecimal(quantity)}`);
 
     const write = (document: string | null, ledgerRow: number | null = null) => {
-      set(hold, { decisions: [...hold.decisions, { decision, quantity, note: note ?? null, date: today(), document, takenBack: false, ledgerRow }] });
+      set(hold, { decisions: [...hold.decisions, { decision, quantity, note: note ?? null, date: today(), document, takenBack: false, ledgerRow, broughtBack: [] }] });
     };
     const line = { line: 1, item, ...(batch === null ? {} : { batch }), quantity: formatDecimal(quantity), hold: id };
     const issue = (reason: string, partner?: string) => {
@@ -543,7 +551,7 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
       }
       case 'Rework': {
         const document = documentFor(id);
-        making.saveIssue({ id: document, kind: 'issue', order: making.releasedOrder(known(order, 'the work order')).id, warehouse: warehouse!, lines: [{ ...line, line: undefined }] }, ADMINISTRATOR, id);
+        making.saveIssue({ id: document, kind: 'issue', order: making.releasedOrder(known(order, 'the work order')).id, warehouse: warehouse!, lines: [{ ...line, line: undefined }] }, ADMINISTRATOR, [id]);
         return { made: [document] };
       }
     }
@@ -599,9 +607,24 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
     return reason === 'returned by customer' ? own.returned : undefined;
   };
   const DECISION_OF: Record<string, Decision> = { scrap: 'Scrap', 'returned to supplier': 'Return to Supplier', 'used in making': 'Rework' };
+  /** Rule 214: a return takes what it brings off the decisions *Rework* of the hold for its order, the newest first. */
+  const bringBack = (hold: StoredHold, quantity: bigint, document: string) => {
+    const orderOf = (issue: string) => making.issues.get(issue)!.order;
+    let rest = quantity;
+    for (const decision of [...hold.decisions].reverse()) {
+      if (decision.decision !== 'Rework' || decision.takenBack || orderOf(decision.document!) !== orderOf(document)) continue;
+      const off = smaller(rest, decision.quantity);
+      if (off === 0n) break;
+      rest -= off;
+      set(decision, { quantity: decision.quantity - off, takenBack: decision.quantity === off, broughtBack: [...decision.broughtBack, { document, quantity: off }] });
+    }
+    if (rest !== 0n) throw new Error(`${document} brings ${formatDecimal(rest)} more back to ${hold.id} than its decisions gave out`);
+  };
   const posting = ({ document, reason, warehouse, partner, lines }: Posting): QualityStep => {
     const kept: Kept[] = [];
     const taken: { hold: StoredHold; quantity: bigint }[] = [];
+    /** Rule 214: what the workshop brings back of a *Rework*. */
+    const back: { hold: StoredHold; quantity: bigint }[] = [];
     const wanted: (Posting['lines'][number] & { plan: string })[] = [];
     for (const one of lines) {
       const { line, item, batch, base, hold: id } = one;
@@ -613,6 +636,14 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
       if (id === undefined) continue;
       // Rule 214.
       const hold = holdOf(id);
+      if (reason === 'brought back') {
+        // Also when it was decided. How much is out from it, the order has checked.
+        if (hold.cancelled) refuse(214, `${id} is cancelled`);
+        if (hold.item !== item || hold.batch !== batch || hold.warehouse !== warehouse) refuse(214, `Line ${line} does not bring back the goods of ${id}`);
+        back.push({ hold, quantity: base });
+        kept.push({ document: id, line, item, warehouse, batch, quantity: base });
+        continue;
+      }
       if (statusOf(hold) !== 'open') refuse(214, `${id} is ${statusOf(hold)}`);
       if (hold.item !== item || hold.batch !== batch || hold.warehouse !== warehouse || !DECISION_OF[reason]) refuse(214, `Line ${line} does not take the goods of ${id}`);
       const left = leftOf(hold) - sum(taken.filter((other) => other.hold === hold).map(({ quantity }) => quantity));
@@ -626,9 +657,10 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
       inspected: wanted.map(({ line }) => line),
       done: () => {
         for (const { hold, quantity } of taken) {
-          const decision: StoredDecision = { decision: DECISION_OF[reason], quantity, note: note(), date: today(), document, takenBack: false, ledgerRow: null };
+          const decision: StoredDecision = { decision: DECISION_OF[reason], quantity, note: note(), date: today(), document, takenBack: false, ledgerRow: null, broughtBack: [] };
           set(hold, { decisions: [...hold.decisions, decision] });
         }
+        for (const { hold, quantity } of back) bringBack(hold, quantity, document);
         return wanted.map(({ line, item, batch, base, plan }) => newInspection({
           isGoods: true, kind: reason === 'purchase' ? 'received' : 'returned by a customer', source: { document, line }, item, warehouse, batch, quantity: base,
           partner: partner ?? null, order: null, operation: null, plan,
@@ -641,9 +673,19 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
     const itsHolds = [...holds.values()].filter(({ source }) => source?.document === document);
     // Rule 216.
     const isPosted = (id: string | null) => id !== null && !inspections.has(id);
-    const took = itsHolds.flatMap(inForce).find((one) => isPosted(one.document))?.document;
+    // A *Rework* also when its goods are back: its issue is still posted.
+    const took = itsHolds.flatMap(({ decisions }) => decisions).find((one) => (!one.takenBack || one.broughtBack.length > 0) && isPosted(one.document))?.document;
     if (took) refuse(216, `${took} has taken goods from a hold of ${document}: reverse it first`, { tookFromHold: took });
     // Rule 214.
+    const decided = [...holds.values()].flatMap((hold) => hold.decisions.map((decision) => ({ hold, decision })));
+    const returnedBy = [...new Set(decided.filter(({ decision }) => decision.document === document).flatMap(({ decision }) => decision.broughtBack.map((one) => one.document)))];
+    if (returnedBy.length > 0) refuse(214, `${returnedBy.join(', ')} brought back what ${document} gave out: reverse it first`, { returnedBy });
+    /** What a return brought, by hold. */
+    const broughtBy = new Map<StoredHold, bigint>();
+    for (const { hold, decision } of decided) {
+      for (const one of decision.broughtBack) if (one.document === document) broughtBy.set(hold, (broughtBy.get(hold) ?? 0n) + one.quantity);
+    }
+    for (const [hold, quantity] of broughtBy) if (quantity > leftOf(hold)) refuse(214, `${formatDecimal(leftOf(hold))} are left of ${hold.id}, and ${document} brought ${formatDecimal(quantity)}`);
     const givenBack = [...holds.values()].flatMap((hold) => inForce(hold).filter((one) => one.document === document).map((decision) => ({ hold, decision })));
     const lineFor = (hold: string) => {
       const from = trade.documents.get(document) ?? stock.movements.get(document) ?? making.issues.get(document);
@@ -659,12 +701,20 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
         ...givenBack.map(({ hold, decision: { quantity } }) => (
           { document: hold.id, line: lineFor(hold.id), item: hold.item, warehouse: hold.warehouse!, batch: hold.batch, quantity }
         )),
+        ...[...broughtBy].map(([hold, quantity]) => (
+          { document: hold.id, line: lineFor(hold.id), item: hold.item, warehouse: hold.warehouse!, batch: hold.batch, quantity: -quantity }
+        )),
       ],
       inspected: [],
       done: () => {
         for (const one of itsInspections) set(one, { sourceReversed: true, ...(isUnfinished(one) ? { status: 'cancelled' as const } : {}) });
         for (const one of itsHolds) set(one, { cancelled: true });
         for (const { decision } of givenBack) set(decision, { takenBack: true });
+        for (const { decision } of decided) {
+          const its = decision.broughtBack.filter((one) => one.document === document);
+          if (its.length === 0) continue;
+          set(decision, { quantity: decision.quantity + sum(its.map(({ quantity }) => quantity)), takenBack: false, broughtBack: decision.broughtBack.filter((one) => one.document !== document) });
+        }
         return [];
       },
     };
@@ -797,7 +847,10 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
       return {
         ...one, operation: operationNumber(one), status: statusOf(holdOf(id)), quantity: formatDecimal(quantity), left: formatDecimal(leftOf(holdOf(id))),
         notOk: formatDecimal(notOkOf(holdOf(id))),
-        decisions: decisions.map((decision) => ({ ...decision, quantity: formatDecimal(decision.quantity) })),
+        decisions: decisions.map(({ broughtBack, ...decision }) => ({
+          ...decision, quantity: formatDecimal(decision.quantity),
+          ...(broughtBack.length > 0 ? { broughtBack: broughtBack.map((one) => ({ ...one, quantity: formatDecimal(one.quantity) })) } : {}),
+        })),
       };
     },
     /** Rule 219: by supplier, item and month, pieces that were done outside under their product. Without a supplier it is `null`. */
