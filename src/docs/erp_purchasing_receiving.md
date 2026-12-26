@@ -54,7 +54,7 @@ Open **Receipts** and press **New**, on a phone the round **+**:
 item, such as *PO-000045 · 2 · OAK-ARM-BLK*, and beside it, as far as there is room, the name of the item and the supplier. It has the lines of confirmed orders that something is still open on.
 Once you have chosen one, **Item** shows its item.
 
-- **The list has lines of other suppliers too.** They cannot be posted on this receipt. **Browse all records** shows whose each line is, and how much is open.
+- **The list has the lines of the supplier you chose**, also before you save. Without a supplier it has everyone's, so choose the supplier first. **Browse all records** shows how much is open.
 - **A line is missing.** Its order may have been reopened: it has to be confirmed again first. Or everything has been received.
 - **An item got another code or name.** Its lines are still found by the old one, until their order is reopened and confirmed again.
 
