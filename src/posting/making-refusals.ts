@@ -383,6 +383,7 @@ export const MAKING_REFUSALS = {
       // On an order. items: 'BOARD 12, GLUE 0.5'
       nothing_missing: { message: 'Nothing is missing for {{document}}: stock and what is on its way cover it.' },
       covered: { message: 'These drafts already cover what is missing for {{document}}: {{drafts}}. Release, submit or confirm them.' },
+      put_right: { message: 'Put the quantity right first, because it cannot be released, submitted or confirmed as it is: {{drafts}}.' },
       bought: { message: 'No bill of materials is active for what is missing for {{document}}: {{items}}. Press Request What Is Missing to have it bought.' },
     },
   },

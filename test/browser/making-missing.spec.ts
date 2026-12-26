@@ -9,12 +9,14 @@ import { orderroom, type Orderroom } from '../orders/orderroom';
 // Making and requesting what is missing (docs/stages/04/design.md, rules 127 and 128) on a computer and on a phone, in English and in Chinese. `SHOTS=folder` keeps pictures.
 let room: Awaited<ReturnType<typeof runWorkshop>>;
 let orders: ReturnType<typeof confirming>;
+let drafts: ReturnType<typeof orderroom>;
 let planner: User;
 test.beforeAll(async () => {
   test.setTimeout(240_000);
   room = await runWorkshop('test/low/objectstack.config.ts'); // its check of the reorder levels comes every three seconds
   const stockroom = room as unknown as Stockroom;
-  orders = confirming({ ...stockroom, ...orderroom(stockroom) } as Orderroom);
+  drafts = orderroom(stockroom);
+  orders = confirming({ ...stockroom, ...drafts } as Orderroom);
   [planner] = await room.app.users(1);
   const [{ id }] = await room.app.database.query<{ id: string }>(`select id from sys_user where email = '${planner.email}'`);
   expect(await room.app.owner.call('POST', '/data/sys_user_position', { user_id: id, position: 'erp_production' })).toMatchObject({ ok: true });
@@ -38,10 +40,12 @@ const WORDS = {
   en: {
     forOrder: 'Make What Is Missing', forWork: 'Make What Is Missing', request: 'Request What Is Missing', make: 'Make', drafts: 'Draft Work Orders', close: 'Close',
     bought: 'Missing Too, but Without an Active Bill of Materials', canBeMade: 'You can make some of it yourself', stock: 'Stock by Warehouse', columns: ['For work orders', 'Being made'],
+    covered: 'What these drafts already cover is not in it: ', partly: 'It is for the rest only, because these drafts already ask for a part: ', putRight: 'Put the quantity right first, because it cannot be released, submitted or confirmed as it is: ',
   },
   zh: {
     forOrder: '生产缺少的货物', forWork: '生产缺少的用料', request: '申请缺少的用料', make: '生产', drafts: '生产工单草稿', close: '关闭',
     bought: '也缺少，但没有使用中的物料清单', canBeMade: '可以自己生产的有', stock: '各仓库库存', columns: ['其中工单预留', '在产'],
+    covered: '以下草稿已经覆盖的用料，不在其中：', partly: '以下草稿中已有一部分，这里只是其余的数量：', putRight: '请先改好以下草稿的数量，按现在的数量不能下达、提交或确认：',
   },
 };
 
@@ -134,6 +138,32 @@ for (const [screen, use] of [['desktop', {}], ['phone', phone]] as const)
         const materials = (await room.rows('erp_work_order_material', { work_order: id })).map((material) => material.id);
         const lines = (await room.rows('erp_purchase_request_line')).filter(({ work_order_material }) => materials.includes(work_order_material));
         expect(lines.map(({ item, quantity }) => [room.codeOf(item), Number(quantity)]).sort()).toEqual([['SCREW', 14], [part, 7]].sort());
+      });
+
+      test('a planner requests the rest, and reads which drafts cover other lines, which ask for a part, and which has to be put right', async ({ page }) => {
+        const { product, part } = await stand('SHELF');
+        const { id, number } = await room.draftWorkOrder({ product, quantity: 7 });
+        expect(await room.press('erp_work_order', 'erp_release_work_order', id, 'production')).toMatchObject({ ok: true });
+        expect(await room.press('erp_work_order', 'erp_make_missing_materials', id, 'production')).toMatchObject({ ok: true });
+        const [{ order_number: feet }] = await ordersOf(part);
+        const [{ id: screws }] = await room.rows('erp_work_order_material', { work_order: id, item: room.idOf('SCREW') });
+        const { number: bought } = await drafts.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'SCREW', quantity: 2.5, work_order_material: screws }] } as never);
+        await signIn(page);
+        const open = async () => {
+          await page.goto(`${ERP()}/erp_work_order/record/${id}`);
+          await expect(page.getByText(number).filter({ visible: true }).first()).toBeVisible();
+        };
+        const reads = (text: string) => expect(page.getByText(text).filter({ visible: true }).first()).toBeVisible();
+        await open();
+        await press(page, words.request);
+        await reads(words.covered + feet);
+        await reads(words.partly + bought);
+        await expect(page).toHaveURL(/erp_purchase_request\/record\//);
+        await shot(page, 'work-order-rest-requested');
+        await open();
+        await press(page, words.request);
+        await reads(words.putRight + bought);
+        await shot(page, 'work-order-covered');
       });
 
       test('a planner makes what runs low', async ({ page }) => {

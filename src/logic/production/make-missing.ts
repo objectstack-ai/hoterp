@@ -50,7 +50,7 @@ type Needs = Awaited<ReturnType<typeof needsOfSalesOrder | typeof needsOfWorkOrd
 const makeMissing = async (ctx: ActionContext<'erp_sales_order' | 'erp_work_order', unknown>, needsOf: (ctx: Ctx, id: string) => Promise<Needs>) => {
   pressedBy(ctx, CAPABILITY);
   return ctx.api.transaction(async () => {
-    const { order, items, link, missing, covered, draftsBeside, planned } = await needsOf(ctx, ctx.recordId);
+    const { order, items, link, missing, covered, toPutRight, draftsBeside, planned } = await needsOf(ctx, ctx.recordId);
     const document = order.order_number!;
     const bills = await activeBills(ctx, missing.map(({ item }) => item));
     const bought = missing.filter(({ item }) => !bills.has(item)).map(({ item, quantity }) => items.get(item)!.code + ' ' + fromWhole(quantity));
@@ -59,6 +59,7 @@ const makeMissing = async (ctx: ActionContext<'erp_sales_order' | 'erp_work_orde
     if (!wanted.length) {
       const found: Finding[] = [];
       if (covered.length) found.push({ reason: 'covered', params: { document, drafts: listed(covered) } });
+      if (toPutRight.length) found.push({ reason: 'put_right', params: { drafts: listed(toPutRight) } });
       if (bought.length) found.push({ reason: 'bought', params: { document, items: listed(bought) } });
       if (planned.length) found.push({ reason: 'planned', params: { items: listed(planned) } });
       refuseAll('NOTHING_TO_MAKE', found.length ? found : [{ reason: 'nothing_missing', params: { document } }]);
