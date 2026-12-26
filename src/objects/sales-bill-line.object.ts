@@ -1,5 +1,5 @@
 import { ObjectSchema } from '@objectstack/spec/data';
-import { billLineFields, billLineGroups, billLineValidations, billedBy } from './money.js';
+import { billLineFields, billLineGroups, billLineValidations, billedBy, onPaperOf } from './money.js';
 
 export const SalesBillLine = ObjectSchema.create({
   name: 'erp_sales_bill_line',
@@ -15,6 +15,7 @@ export const SalesBillLine = ObjectSchema.create({
   fieldGroups: billLineGroups('sales'),
   fields: {
     ...billLineFields('sales'),
+    paper_amount: onPaperOf('amount', 'Amount', 'sales_bill'),
   },
   validations: billLineValidations,
   indexes: [{ fields: ['sales_bill', 'line_number'] }, { fields: ['order_line'] }, { fields: ['movement_line'] }, { fields: ['credited_line'] }, { fields: ['tax_rate'] }],

@@ -30,6 +30,12 @@ export const RequestLowStock = defineAction({
         format: 'table',
         columns: [{ path: 'item', label: 'Item' }, { path: 'warehouse', label: 'Warehouse' }, { path: 'drafts', label: 'Drafts' }],
       },
+      {
+        path: 'partly',
+        label: 'Only the Rest Requested: Drafts Already Ask for a Part',
+        format: 'table',
+        columns: [{ path: 'item', label: 'Item' }, { path: 'warehouse', label: 'Warehouse' }, { path: 'drafts', label: 'Drafts' }],
+      },
       { path: 'not_low', label: 'Not Requested: Not Low', format: 'text' },
       { path: 'planned', label: 'Not Requested: Planned by Need. See Suggestions to Order', format: 'text' },
     ],
@@ -43,6 +49,7 @@ export const RequestLowStock = defineAction({
 
 const DRAFT = '{{ result.request }} is a draft with what is missing. Check it, then submit it.';
 const NOT_IN_IT = 'Not in it, because they are planned by need: {{ result.planned }}. See Suggestions to Order.';
+const PARTLY = 'It is for the rest only, because these drafts already ask for a part: {{ result.partly }}.';
 const CAN_BE_MADE =
   'You can make some of it yourself, because it has a bill of materials: {{ result.can_be_made }}. Then take it off the request and press Make What Is Missing.';
 
@@ -58,7 +65,7 @@ export const RequestMissing = defineAction({
   requiredPermissions: ['erp_keep_sales_orders'],
   description: 'Makes a draft purchase request of what this order needs and neither stock, purchasing nor production covers yet.',
   successMessage: DRAFT,
-  outcomeMessages: { planned: `${DRAFT} ${NOT_IN_IT}` },
+  outcomeMessages: { planned: `${DRAFT} ${NOT_IN_IT}`, partly: `${DRAFT} ${PARTLY}`, planned_and_partly: `${DRAFT} ${NOT_IN_IT} ${PARTLY}` },
   onSuccess: { navigate: '/apps/app.objectstack.hoterp/erp_purchase_request/record/${result.id}' },
   refusals: refusals(...NEEDS_OF_SALES_ORDER_REFUSALS, 'NOT_ALLOWED', 'NOTHING_TO_REQUEST'),
   handler: requestMissingOfSalesOrder,
@@ -79,7 +86,15 @@ export const RequestMissingMaterials = defineAction({
   requiredPermissions: ['erp_keep_work_orders'],
   description: 'Makes a draft purchase request of the materials this order still needs and neither stock, purchasing nor production covers yet.',
   successMessage: DRAFT,
-  outcomeMessages: { can_be_made: `${DRAFT} ${CAN_BE_MADE}`, planned: `${DRAFT} ${NOT_IN_IT}`, can_be_made_and_planned: `${DRAFT} ${CAN_BE_MADE} ${NOT_IN_IT}` },
+  outcomeMessages: {
+    can_be_made: `${DRAFT} ${CAN_BE_MADE}`,
+    planned: `${DRAFT} ${NOT_IN_IT}`,
+    partly: `${DRAFT} ${PARTLY}`,
+    can_be_made_and_planned: `${DRAFT} ${CAN_BE_MADE} ${NOT_IN_IT}`,
+    can_be_made_and_partly: `${DRAFT} ${CAN_BE_MADE} ${PARTLY}`,
+    planned_and_partly: `${DRAFT} ${NOT_IN_IT} ${PARTLY}`,
+    can_be_made_and_planned_and_partly: `${DRAFT} ${CAN_BE_MADE} ${NOT_IN_IT} ${PARTLY}`,
+  },
   onSuccess: { navigate: '/apps/app.objectstack.hoterp/erp_purchase_request/record/${result.id}' },
   refusals: refusals(...new Set([...POSTING_REFUSALS, ...WORK_ORDER_BUTTON_REFUSALS, 'NOTHING_TO_REQUEST' as const])),
   handler: requestMissingOfWorkOrder,

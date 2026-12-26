@@ -66,7 +66,7 @@ What is left out is listed with the reason:
 
 | Reason | What to do |
 |---|---|
-| **Drafts already ask for it** | Confirm that draft, or take the line off it and press **Order** again. |
+| **Drafts already ask for it** | Confirm that draft, or take the line off it and press **Order** again. If a draft has a part, also one like 2.5 pieces that cannot be confirmed, only the rest is ordered, in whole pieces, and the window names that draft. |
 | **No active preferred supplier** | Press **Order** again and choose a supplier. |
 | **No item yet**, **No warehouse** | Press **Set Item** on the line. Enter the item in the item list first if it is new. |
 | **Nothing open** | Somebody has ordered it, or the request is closed. |
