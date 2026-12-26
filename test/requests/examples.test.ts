@@ -233,6 +233,7 @@ describe('Purchase requests, the worked examples', () => {
       expect(second.lines).toEqual([['DESK', 'MAIN', 8, piece]]);
       expect(answer.data).toMatchObject({ outcome: 'partly', partly: first.number });
       expect(await room.ask('missing', sold.id)).toMatchObject({ ok: false, message: expect.stringContaining(`: ${first.number}, ${second.number}. Release`) });
+      expect(await room.ask('missing', sold.id)).toMatchObject({ message: expect.stringMatching(new RegExp(`Put the quantity right first, .*: ${first.number}\\.`)) });
     });
   });
 
