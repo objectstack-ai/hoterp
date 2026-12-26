@@ -101,7 +101,7 @@ export const workshopStory = async (room: Floor, issues: Issues, model: Model, s
   const report = async ({ name, order, operation, good, scrapped: [scrapped, reason] = [0, 'work'], minutes, batch, doneBy, anyway }: Extract<MakingEvent, { reports: unknown }>['reports']) => {
     const { id } = await room.did(idOf(order), operation, good, scrapped, { minutes, ...(scrapped ? { scrap_reason: reason } : {}), ...(doneBy ? { done_by: doneBy } : {}), ...(anyway ? { report_anyway: true } : {}) });
     documents.set(name, { id, whole: true });
-    inModel({ do: 'report work', person: 'Marcus Reyes', as: name, by: 'shop floor', work: { order, operation, good, scrapped, ...(scrapped ? { reason } : {}), minutes, batch, anyway } });
+    inModel({ do: 'report work', person: 'Tom Alder', as: name, by: 'shop floor', work: { order, operation, good, scrapped, ...(scrapped ? { reason } : {}), minutes, batch, anyway } });
     if (batch) for (const { id: made, batch_number } of await room.rows('erp_batch', { item: room.idOf(making.order(order).product) })) room.know(batch_number, made);
     later(1);
   };
