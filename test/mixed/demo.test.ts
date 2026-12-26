@@ -337,6 +337,7 @@ const saved = async (room: Stage['room'], midnight: number) => {
       if (field.type === 'date') return date(stored);
       if (field.type === 'datetime') return at(stored);
       if (name === 'source_record') return idOf(stored);
+      if (['erp_sales_bill', 'erp_purchase_bill'].includes(object) && ['receivable', 'payable'].includes(name)) return undefined; // `nameOpenItems`
       if (field.type === 'user') return names.get(String(stored)) ?? expect.fail(`${stored} is nobody of the demo company`);
       if (field.type === 'master_detail' || field.type === 'lookup') return ids.has(String(stored)) ? idOf(stored) : code(stored);
       return stored;
@@ -345,10 +346,11 @@ const saved = async (room: Stage['room'], midnight: number) => {
       id: idOf(row.id), ...Object.fromEntries(fields.map(([name, field]) => [name, value(name, field, row[name])])), ...(by ? { created_at: at(row.created_at), created_by: names.get(row.created_by) } : {}),
     }) as Record<string, unknown>);
   };
-  const documentsOf = async (object: string, number: string) => {
-    const heads = await whole(object, (row) => [row[number]], (row) => numberAsId(row[number]), true);
+  const documentsOf = async (object: string, number: string, named?: Parameters<typeof rowsOf>[3]) => {
+    const heads = await whole(object, (row) => [row[number]], (row) => numberAsId(row[number]), true, named);
     const parent = object.slice(4);
-    return [heads, await whole(`${object}_line`, lineOrder(parent), (row) => `${idOf(row[parent])!.slice(11)}_${row.line_number}`)];
+    const numbers = new Map((await room.rows(object)).map((row) => [row.id, numberAsId(row[number])]));
+    return [heads, await whole(`${object}_line`, lineOrder(parent), (row) => `${numbers.get(row[parent])}_${row.line_number}`)];
   };
   // A line of a purchase order may name one of a sales order.
   const [salesOrders, salesOrderLines] = await documentsOf('erp_sales_order', 'order_number');
@@ -356,17 +358,26 @@ const saved = async (room: Stage['room'], midnight: number) => {
   const [receipts, receiptLines] = await documentsOf('erp_purchase_receipt', 'receipt_number');
   const [deliveries, deliveryLines] = await documentsOf('erp_delivery', 'delivery_number');
 
-  const [salesBills, salesBillLines] = await documentsOf('erp_sales_bill', 'bill_number');
-  const salesBillTaxes = await whole('erp_sales_bill_tax', (row) => [idOf(row.sales_bill)!, row.percentage], (row) => `${idOf(row.sales_bill)!.slice(11)}_tax_${row.percentage}`);
+  /**
+   * A bill and its open item name each other. The item has no id here before the bill has one, and is loaded before it: so the bill gets the form of an id that the loader takes as it is, like the production reports below.
+   */
+  const loadedLater = (kind: number) => (number: string) => `00000000-0000-4000-800${kind}-${number.slice(3).padStart(12, '0')}`;
+  const nameOpenItems = async (object: string, bills: Record<string, unknown>[], field: string) => {
+    for (const row of await room.rows(object)) if (row[field]) bills.find(({ id }) => id === idOf(row.id))![field] = idOf(row[field]);
+  };
+  const [salesBills, salesBillLines] = await documentsOf('erp_sales_bill', 'bill_number', loadedLater(1));
+  const salesBillTaxes = await whole('erp_sales_bill_tax', (row) => [idOf(row.sales_bill)!, row.percentage], (row) => `sb_${idOf(row.sales_bill)!.slice(-6)}_tax_${row.percentage}`);
   const customerPayments = await whole('erp_customer_payment', (row) => [row.payment_number], (row) => numberAsId(row.payment_number), true);
   const receivables = await whole('erp_receivable', (row) => [row.source_document_number, row.source_line_number ?? 0], (row) => `receivable_${numberAsId(row.source_document_number)}${row.source_line_number ? `_${row.source_line_number}` : ''}`);
+  await nameOpenItems('erp_sales_bill', salesBills, 'receivable');
   // The lines name the open items.
   const customerPaymentLines = await whole('erp_customer_payment_line', lineOrder('customer_payment'), (row) => `${idOf(row.customer_payment)!.slice(11)}_${row.line_number}`);
   const receivableEntries = await whole('erp_receivable_entry', (row) => [Date.parse(row.posted_at), row.source_document_number, idOf(row.receivable)!], (_, i) => `receivable_entry_${padded(i)}`);
-  const [purchaseBills, purchaseBillLines] = await documentsOf('erp_purchase_bill', 'bill_number');
-  const purchaseBillTaxes = await whole('erp_purchase_bill_tax', (row) => [idOf(row.purchase_bill)!, row.percentage], (row) => `${idOf(row.purchase_bill)!.slice(11)}_tax_${row.percentage}`);
+  const [purchaseBills, purchaseBillLines] = await documentsOf('erp_purchase_bill', 'bill_number', loadedLater(2));
+  const purchaseBillTaxes = await whole('erp_purchase_bill_tax', (row) => [idOf(row.purchase_bill)!, row.percentage], (row) => `pb_${idOf(row.purchase_bill)!.slice(-6)}_tax_${row.percentage}`);
   const supplierPayments = await whole('erp_supplier_payment', (row) => [row.payment_number], (row) => numberAsId(row.payment_number), true);
   const payables = await whole('erp_payable', (row) => [row.source_document_number, row.source_line_number ?? 0], (row) => `payable_${numberAsId(row.source_document_number)}${row.source_line_number ? `_${row.source_line_number}` : ''}`);
+  await nameOpenItems('erp_purchase_bill', purchaseBills, 'payable');
   const supplierPaymentLines = await whole('erp_supplier_payment_line', lineOrder('supplier_payment'), (row) => `${idOf(row.supplier_payment)!.slice(11)}_${row.line_number}`);
   const payableEntries = await whole('erp_payable_entry', (row) => [Date.parse(row.posted_at), row.source_document_number, idOf(row.payable)!], (_, i) => `payable_entry_${padded(i)}`);
   const money = {

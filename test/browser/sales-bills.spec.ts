@@ -2,6 +2,7 @@ import { devices, expect, test, type Page } from '@playwright/test';
 import { day } from '../fixtures/stock-company';
 import { billing, runBilling } from '../money/bills/acts';
 import { showsAmounts } from './amounts-on-paper';
+import { press as pressRecord } from './press';
 import { openAs, openInItsLanguage } from './sign-in';
 
 /** Bills to customers on the screen, for somebody of Accounts: rules 51, 52 and 59 of docs/stages/03/design.md, and *The bill on paper*. What the rules come to is in test/money/bills. */
@@ -67,7 +68,7 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await info.attach('bill.pdf', { body: await page.pdf({ preferCSSPageSize: true }), contentType: 'application/pdf' });
 
       await goTo(page, `erp_sales_bill/record/${draft.id}`);
-      await press(page, 'Reverse');
+      await pressRecord(page, 'Reverse'); // the last of the buttons, so in the menu where there is no room
       await answer(page, /^(Confirm|Continue|Reverse|Run|Submit)/);
       await expect.poll(async () => (await office.head(draft)).status).toBe('reversed');
       expect(await office.progress(order.lines[0])).toEqual({ billed: 0, to_bill: 10 });

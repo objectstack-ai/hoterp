@@ -1,5 +1,5 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { AcceptDifference, ChangePurchaseBillDueDate, CreditPurchaseBill, PostPurchaseBill, ReversePurchaseBill } from '../../../actions/index.js';
+import { AcceptDifference, ChangePurchaseBillDueDate, CreditPurchaseBill, PayPurchaseBill, PostPurchaseBill, ReversePurchaseBill } from '../../../actions/index.js';
 import { billFields, billLists, billSections, CHANGE_DUE_DATE, ENTER_CREDITS, NOT_POSTED, post, POST_TICKED, reverse, REVERSE_BILL } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
@@ -21,6 +21,15 @@ export const erp_purchase_bill: ObjectTranslationData = {
   _actions: {
     erp_post_purchase_bill: { ...post('bill_number', '账单'), successMessage: '{{ record.bill_number }} 已过账。', texts: NOT_POSTED, refusals: refusalsOf(PostPurchaseBill) },
     erp_reverse_purchase_bill: { ...reverse('bill_date', REVERSE_BILL, '账单'), successMessage: '{{ record.bill_number }} 已由 {{ result.bill_number }} 冲销。', refusals: refusalsOf(ReversePurchaseBill) },
+    erp_pay_purchase_bill: {
+      label: '付款',
+      description: '为 {{ record.bill_number }} 的未结金额生成付款单草稿。款项付出后再过账。',
+      submitText: '生成草稿',
+      params: { money_account: { label: '资金账户', helpText: '款项从哪个账户付出。可以在草稿上修改。' } },
+      successMessage: '已生成草稿 {{ result.number }}，请核对后过账。',
+      outcomeMessages: { not_here: '已生成草稿 {{ result.number }}。已开账单的货物还没有全部收到：{{ result.not_here }}。' },
+      refusals: refusalsOf(PayPurchaseBill),
+    },
     erp_accept_difference: {
       label: '接受差异',
       confirmText: '确定接受 {{ record.bill_number }} 超出订单的部分？以后修改这张账单时，需要重新接受。',

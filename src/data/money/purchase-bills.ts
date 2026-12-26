@@ -19,7 +19,7 @@ export const purchaseBills: Seed[] = [
   defineSeed(PurchaseBillTax, { env, externalId: 'id', records: counted(saved.purchaseBillTaxes) }),
   ...paymentsToSuppliers,
   // As in payments.ts: the loader does not see by itself that the document comes first.
-  defineSeed(Payable, { env, externalId: 'id', dependsOn, records: counted(saved.payables) }),
+  defineSeed(Payable, { env, externalId: 'id', dependsOn: ['erp_supplier_payment'], records: counted(saved.payables) }),
   ...linesOfPaymentsToSuppliers,
   defineSeed(PayableEntry, { env, externalId: 'id', dependsOn, records: counted(saved.payableEntries) }),
 ];

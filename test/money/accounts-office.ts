@@ -14,8 +14,8 @@ export interface BillLineOf {
 
 /** Bills, payments and what they wrote, each before what it names. */
 export const MONEY_RECORDS = [
-  'erp_receivable_entry', 'erp_payable_entry', 'erp_customer_payment_line', 'erp_supplier_payment_line', 'erp_customer_payment', 'erp_supplier_payment', 'erp_receivable', 'erp_payable',
-  'erp_sales_bill_tax', 'erp_purchase_bill_tax', 'erp_sales_bill_line', 'erp_purchase_bill_line', 'erp_sales_bill', 'erp_purchase_bill',
+  'erp_receivable_entry', 'erp_payable_entry', 'erp_customer_payment_line', 'erp_supplier_payment_line', 'erp_customer_payment', 'erp_supplier_payment',
+  'erp_sales_bill_tax', 'erp_purchase_bill_tax', 'erp_sales_bill_line', 'erp_purchase_bill_line', 'erp_sales_bill', 'erp_purchase_bill', 'erp_receivable', 'erp_payable',
 ];
 const EMPTIED_LAST = ['erp_tax_rate', 'erp_payment_terms', 'erp_bill_category', 'erp_money_account', 'sys_exchange_rate'];
 
