@@ -1,0 +1,411 @@
+NEW-11 ok   hours: done
+EX-06-17 ok   neither: refused, "Say how often: enter a time under Every, a run under Or Every Run Of, or both."
+NEW-11 ok   km: done
+EX-06-17 ok   500 h, fixed dates: refused, "A plan with fixed dates goes by time alone. Count it from when it was done, or leave the run empty."
+EX-06-44 ok   employee enters: done
+EX-06-14 ok   1149: done
+EX-06-17 ok   LIFT: refused, "PTZH2 cannot go by a run, because Lift (LIFT-TZG6) has no meter. Enter the unit of its meter on the machine first."
+EX-06-16 ok   next: [null,1080]
+EX-06-44 ok   employee deletes it: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+NEW-10 ok   next: 0.3
+EX-06-17 ok   no reading, without first: refused, "The meter of Saw (SAW-TZEP) has not been read yet. Enter a reading first, or enter at which run PTZHQ is first due."
+EX-06-17 ok   with 400: done
+NEW-11 ok   hours with a reading: refused, "The unit of the meter of Van (VAN-TZG3) cannot change, because its meter has been read."
+EX-06-23b ok   replace: done
+EX-06-23b ok   shows: [3,4980]
+EX-06-23, 24 ok   replace: done
+EX-06-23, 24 ok   shows: [0,4980]
+NEW-1 ok   first: done
+NEW-1 ok   shows: [0,7312.5]
+EX-06-17 ok   499.99 before: done
+EX-06-46 ok   4950 T-3: done
+EX-06-46 ok   run: 4950
+NEW-2 ok   242 on T-4: done
+NEW-2 ok   shows: 290
+EX-06-22 ok   14500: refused, "With 14500 on 2026-12-26, Saw (SAW-TZES) would have run 13050 hours from 2026-12-24 to 2026-12-26, and at most 72 are possible. Look for a digit too many."
+EX-06-17 ok   500 before: refused, "The job is made at less run before than the plan has between two jobs."
+EX-06-21 ok   button: 140 on T0: refused, "The meter of Saw (SAW-TZER) showed 150 on 2026-12-21 already, so 140 on 2026-12-26 is too low."
+EX-06-21 ok   shows: 150
+EX-06-21 ok   readings: 2
+EX-06-23b ok   read: done
+EX-06-23b ok   shows: [23,5000]
+EX-06-23b ok   carried over: 4977
+EX-06-23, 24 ok   read: done
+EX-06-23, 24 ok   shows: [20,5000]
+EX-06-23, 24 ok   carried over: 4980
+NEW-1 ok   second: done
+NEW-1 ok   shows: [12,7316.75]
+NEW-11 ok   hours: done
+EX-06-46 ok   5 T-3: refused, "The meter of Saw (SAW-TZEW) showed 4950 on 2026-12-23 already, so 5 on 2026-12-23 is too low."
+NEW-1 ok   the meter then shows: 15.25
+EX-06-22 ok   1522.01: refused, "With 1522.01 on 2026-12-26, Saw (SAW-TZES) would have run 72.01 hours from 2026-12-24 to 2026-12-26, and at most 72 are possible. Look for a digit too many."
+NEW-11 ok   km: done
+EX-06-44 ok   technician deletes someone else's: refused, "You do not have access to this record. Contact the person who owns it, or your administrator, if you need access."
+EX-06-46 ok   10 T: done
+EX-06-46 ok   run: [10,4990]
+NEW-1 ok   20: done
+NEW-1 ok   run, carried over: [7324.75,7304.75]
+EX-06-22 ok   1522: done
+EX-06-44 ok   technician deletes their own: done
+NEW-11 ok   hours with a plan by run: refused, "The unit of the meter of Van (VAN-TZG3) cannot change, because the plan Service TZI1 goes by it."
+EX-06-56 ok   copy: done
+EX-06-56 ok   SAW2: [[null,350,2]]
+EX-06-56 ok   names left out: [true,true,false]
+EX-06-56   the answer {"copies":1,"left_out":"Lift (LIFT-TZH0), Van (VAN-TZGV)","outcome":"some"}
+EX-06-21 ok   API: 140 on T0: refused, "The meter of Saw (SAW-TZHZ) showed 150 on 2026-12-21 already, so 140 on 2026-12-26 is too low."
+EX-06-21 ok   shows: 150
+EX-06-21 ok   readings: 2
+EX-06-44 ok   manager deletes the employee's: done
+EX-06-22 ok   VAN 14500: done
+NEW-2 ok   241.99 on T-4: refused, "With 241.99 on 2026-12-22, Saw (SAW-TZHX) would have run 48.01 hours from 2026-12-22 to 2026-12-23, and at most 48 are possible. Look for a digit too many."
+NEW-2 ok   shows: 290
+NEW-11 ok   month, no run: done
+NEW-11 ok   next; first: [["2027-01-25",null],null]
+EX-06-29 ok   done with 1230: done
+EX-06-29 ok   next: [null,1730]
+NEW-7 ok   next: [null,57800]
+EX-06-44 ok   evan replaces a meter: refused, "Action 'erp_replace_maintenance_meter' on 'erp_equipment' requires capability [erp_manage_maintenance] — caller is missing [erp_manage_maintenance]"
+EX-06-45 ok   next: [null,125000]
+NEW-3 ok   next: [null,890]
+EX-06-44 ok   priya replaces a meter: refused, "Action 'erp_replace_maintenance_meter' on 'erp_equipment' requires capability [erp_manage_maintenance] — caller is missing [erp_manage_maintenance]"
+NEW-11 ok   hours: done
+EX-06-29 ok   1240 on T: done
+EX-06-45 ok   13900: refused, "The meter of Van (VAN-TZEV) showed 123000 on 2026-12-16 already, so 13900 on 2026-12-26 is too low."
+EX-06-50b ok   gets its run: done
+EX-06-50b ok   next: ["2027-01-15",1150]
+EX-06-56 ok   copy: done
+NEW-8 ok   done T with 380: done
+EX-06-56 ok   both: [["2027-01-05"],["2027-01-05"]]
+NEW-7 ok   shows; next; last done: [50000,52000,null]
+EX-06-44 ok   marcus replaces a meter: refused, "Action 'erp_replace_maintenance_meter' on 'erp_equipment' requires capability [erp_manage_maintenance] — caller is missing [erp_manage_maintenance]"
+NEW-8 ok   run; next, then shows: [70630,[73130,2880]]
+EX-06-50, 82 ok   gets its run: done
+EX-06-50, 82 ok   next: ["2027-01-15",1080]
+EX-06-29 ok   reopen: done
+EX-06-29 ok   readings: [1150,1240]
+EX-06-29 ok   next: [null,1200]
+EX-06-45 ok   correct: done
+EX-06-45 ok   next: [null,14300]
+EX-06-45 ok   job shows: 12300
+EX-06-77 ok   123100: refused, "Van (VAN-TZF6) is inactive, so its meter is not read."
+NEW-3 ok   correct to 641: refused, "The meter of Saw (SAW-TZFT) showed only 640 on 2026-12-24, so 641 on 2026-12-21 is too high."
+NEW-3 ok   shows: 640
+EX-06-50, 82 ok   82: 850 on T-11: done
+EX-06-50, 82 ok   82: ["2027-01-15",1080]
+EX-06-21 ok   button: 150 on T0: done
+EX-06-21 ok   shows: 150
+EX-06-21 ok   readings: 3
+EX-06-81 ok   due: "2027-02-21"
+EX-06-45 ok   13900: done
+EX-06-81b ok   due: "2027-02-21"
+NEW-4 ok   next; first: [["2027-01-15",6900],7400]
+EX-06-77 ok   123100 over the API: refused, "Van (VAN-TZF6) is inactive, so its meter is not read."
+NEW-2 ok   210 on T-4: refused, "With 210 on 2026-12-22, Saw (SAW-TZI6) would have run 80 hours from 2026-12-22 to 2026-12-23, and at most 48 are possible. Look for a digit too many."
+NEW-2 ok   shows: 290
+NEW-8 ok   correct to 400: done
+NEW-8 ok   run; next: [70650,73150]
+NEW-9 ok   copy: done
+NEW-9   the answer {"copies":1,"left_out":"Saw (SAW-TZH3), Van3 (VAN3-TZGX), Van4 (VAN4-TZH1)","outcome":"some"}
+NEW-9 ok   left out: [false,true,true,true]
+NEW-9 ok   VAN2: [6,"months",3000,"2027-01-15",15345.5,14,200,"priya",true,"By the book",true]
+EX-06-29 ok   done with 1203: done
+EX-06-29 ok   readings: [1150,1203,1240]
+EX-06-29 ok   next: [null,1703]
+NEW-7 ok   50900: refused, "The meter of Van (VAN-TZFZ) showed 51000 on 2026-12-17 already, so 50900 on 2026-12-19 is too low."
+EX-06-50, 82 ok   82: name: done
+EX-06-50, 82 ok   82: ["2027-01-15",1080]
+EX-06-81 ok   next; job: ["2026-12-23","2027-02-21"]
+NEW-3 ok   correct to 499.99: refused, "The meter of Saw (SAW-TZFT) showed 500 on 2026-12-17 already, so 499.99 on 2026-12-21 is too low."
+NEW-3 ok   shows: 640
+EX-06-77 ok   replace: refused, "Van (VAN-TZF6) is inactive, so its meter is not read."
+NEW-4 ok   delete 5400: done
+NEW-4 ok   next: ["2027-01-15",6900]
+EX-06-50, 82 ok   82: step: ["2027-01-15",1080]
+NEW-8 ok   correct to 149: refused, "The meter of Van (VAN-TZG0) showed 150 on 2026-12-26 already, so 149 on 2026-12-26 is too low."
+EX-06-81b ok   skipped; next: [[false,null],"2027-02-21"]
+NEW-9   once more: true {"copies":0,"left_out":"Van2 (VAN2-TZGT)","outcome":"none"}
+NEW-9 ok   named; plans of VAN2: [true,1]
+EX-06-72 ok   job: [2,"2027-04-05",20000]
+EX-06-77 ok   delete 123050: done
+EX-06-77 ok   shows: 123000
+NEW-4 ok   next; first: [["2027-01-15",6600],7400]
+NEW-3 ok   correct to 543.99: refused, "With 543.99 on 2026-12-21, Saw (SAW-TZFT) would have run 96.01 hours from 2026-12-21 to 2026-12-24, and at most 96 are possible. Look for a digit too many."
+NEW-7 ok   51000: done
+NEW-3 ok   shows: 640
+NEW-7 ok   next; last done: [57000,"2026-12-19"]
+EX-06-50, 82 ok   82: 400: done
+EX-06-50, 82 ok   82: ["2027-01-15",1250]
+EX-06-81 ok   skipped; next: [[true,"2026-12-26"],"2027-01-25"]
+EX-06-72 ok   next, job: [15000,20000]
+EX-06-21 ok   API: 150 on T0: done
+EX-06-21 ok   shows: 150
+EX-06-21 ok   readings: 3
+EX-06-50b ok   Finish without a reading: refused, "Enter what the meter shows, because the plan goes by it.
+MJ-000030 is not finished yet."
+EX-06-77 ok   correct: done
+EX-06-77 ok   shows, next: [12300,12300,[null,14300]]
+NEW-3 ok   correct to 544: done
+NEW-3 ok   next: [null,844]
+NEW-3 ok   shows: 640
+NEW-2 ok   152 on T-7: done
+NEW-2 ok   shows: 290
+EX-06-72 ok   skipped: ["cancelled",true,"2026-12-26",15000]
+EX-06-72 ok   next: ["2027-06-24",20000]
+EX-06-83 ok   due: "2027-02-21"
+EX-06-44 ok   evan corrects: refused, "Action 'erp_correct_maintenance_reading' on 'erp_maintenance_job' requires capability [erp_manage_maintenance] — caller is missing [erp_manage_maintenance]"
+NEW-3 ok   correct to 620.01: refused, "With 620.01 on 2026-12-21, Saw (SAW-TZFT) would have run 120.01 hours from 2026-12-17 to 2026-12-21, and at most 120 are possible. Look for a digit too many."
+NEW-3 ok   shows: 640
+EX-06-44 ok   priya corrects: refused, "Action 'erp_correct_maintenance_reading' on 'erp_maintenance_job' requires capability [erp_manage_maintenance] — caller is missing [erp_manage_maintenance]"
+EX-06-44 ok   marcus corrects: refused, "Action 'erp_correct_maintenance_reading' on 'erp_maintenance_job' requires capability [erp_manage_maintenance] — caller is missing [erp_manage_maintenance]"
+EX-06-83 ok   next: "2026-12-23"
+EX-06-21 ok   button: 120 on T-7: done
+EX-06-21 ok   shows: 150
+EX-06-21 ok   readings: 3
+EX-06-44 ok   manager deletes the reading of a done job: refused, "This reading was entered when MJ-000031 was finished, so it is not deleted. A maintenance manager corrects it on the job, with Correct Reading."
+NEW-3 ok   correct to 620: done
+NEW-3 ok   next: [null,920]
+NEW-3 ok   shows: 640
+EX-06-50, 82 ok   Finish without a reading: refused, "Enter what the meter shows, because the plan goes by it.
+MJ-000034 is not finished yet."
+EX-06-83 ok   skipped; next: [[true,"2026-12-26"],"2027-01-22"]
+NEW-2 ok   151.99 on T-7: refused, "With 151.99 on 2026-12-19, Saw (SAW-TZIE) would have run 48.01 hours from 2026-12-19 to 2026-12-20, and at most 48 are possible. Look for a digit too many."
+NEW-2 ok   shows: 290
+EX-06-44 ok   manager corrects: done
+NEW-8 ok   T-4 with 380: refused, "The meter of Van (VAN-TZIB) showed 70000 on 2026-12-14 already, so 380 on 2026-12-22 is too low."
+EX-06-76 ok   LIFT plan, 120: refused, "Lift (LIFT-TZF5) has no meter. If it has one, a maintenance manager enters its unit on the machine first."
+EX-06-76 ok   as before: ["open",["2026-12-25",null],[null,null]]
+EX-06-21 ok   API: 120 on T-7: done
+EX-06-21 ok   shows: 150
+EX-06-21 ok   readings: 3
+EX-06-44 ok   manager replaces: done
+EX-06-76 ok   without: done
+EX-06-76 ok   next: ["2027-01-25",null]
+NEW-8 ok   T-4 with 70300: done
+NEW-2 ok   314 on T-3: done
+NEW-2 ok   shows: 314
+NEW-8 ok   next, then shows: [72800,2550]
+EX-06-76 ok   LIFT repair, 0: refused, "Lift (LIFT-TZF5) has no meter. If it has one, a maintenance manager enters its unit on the machine first."
+EX-06-44 ok   evan copies a plan: refused, "Action 'erp_copy_maintenance_plan' on 'erp_maintenance_plan' requires capability [erp_manage_maintenance] — caller is missing [erp_manage_maintenance]"
+EX-06-44 ok   priya copies a plan: refused, "Action 'erp_copy_maintenance_plan' on 'erp_maintenance_plan' requires capability [erp_manage_maintenance] — caller is missing [erp_manage_maintenance]"
+EX-06-44 ok   marcus copies a plan: refused, "Action 'erp_copy_maintenance_plan' on 'erp_maintenance_plan' requires capability [erp_manage_maintenance] — caller is missing [erp_manage_maintenance]"
+EX-06-21 ok   button: 160 on T-7: refused, "The meter of Saw (SAW-TZIH) showed only 150 on 2026-12-21, so 160 on 2026-12-19 is too high."
+EX-06-21 ok   shows: 150
+EX-06-21 ok   readings: 2
+EX-06-44 ok   manager copies: done
+EX-06-44 ok   dana sets value of erp_meter_reading: stays: 300
+EX-06-76 ok   SAW repair, 1210: done
+EX-06-76 ok   SAW: [1210,true]
+EX-06-44 ok   dana sets run of erp_meter_reading: stays: 300
+NEW-2 ok   314.01 on T-3: refused, "With 314.01 on 2026-12-23, Saw (SAW-TZIK) would have run 24.01 hours from 2026-12-23 to 2026-12-23, and at most 24 are possible. Look for a digit too many."
+NEW-2 ok   shows: 290
+EX-06-44 ok   dana sets meter_run of erp_equipment: stays: 400
+EX-06-44 ok   dana sets meter_value of erp_equipment: stays: 0
+EX-06-76 ok   PRESS, 55: refused, "Press (PRESS-TZGW) has no meter. If it has one, a maintenance manager enters its unit on the machine first."
+EX-06-76 ok   as before: "open"
+EX-06-44 ok   dana sets next_due_run of erp_maintenance_plan: stays: 900
+EX-06-76 ok   hours: done
+EX-06-44 ok   dana sets end_reading of erp_maintenance_job: stays: 360
+EX-06-44 ok   dana sets skipped_at of erp_maintenance_job: stays: null
+EX-06-44 ok   dana sets due_run of erp_maintenance_job: stays: null
+EX-06-21 ok   API: 160 on T-7: refused, "The meter of Saw (SAW-TZIL) showed only 150 on 2026-12-21, so 160 on 2026-12-19 is too high."
+EX-06-21 ok   shows: 150
+EX-06-21 ok   readings: 2
+EX-06-44 ok   adam sets value of erp_meter_reading: stays: 300
+EX-06-44 ok   adam sets run of erp_meter_reading: stays: 300
+EX-06-44 ok   adam sets meter_run of erp_equipment: stays: 400
+EX-06-44 ok   adam sets meter_value of erp_equipment: stays: 0
+EX-06-76 ok   PRESS, 55: done
+EX-06-76 ok   PRESS: [55,55]
+EX-06-44 ok   adam sets next_due_run of erp_maintenance_plan: stays: 900
+EX-06-44 ok   adam sets end_reading of erp_maintenance_job: stays: 360
+EX-06-44 ok   adam sets skipped_at of erp_maintenance_job: stays: null
+EX-06-44 ok   adam sets due_run of erp_maintenance_job: stays: null
+EX-06-21 ok   button: 99 on T-11: done
+EX-06-21 ok   shows: 150
+EX-06-21 ok   readings: 3
+EX-06-44 DIFF olive sets value of erp_meter_reading: stays: 1 but wanted 300
+EX-06-44 ok   olive sets run of erp_meter_reading: stays: 1
+EX-06-44 ok   olive sets meter_run of erp_equipment: stays: 400
+EX-06-44 ok   olive sets meter_value of erp_equipment: stays: 0
+EX-06-44 ok   olive sets next_due_run of erp_maintenance_plan: stays: 900
+EX-06-44 ok   olive sets end_reading of erp_maintenance_job: stays: 360
+EX-06-44 ok   olive sets skipped_at of erp_maintenance_job: stays: null
+EX-06-44 ok   olive sets due_run of erp_maintenance_job: stays: null
+EX-06-44   a: {"value":100}
+EX-06-21 ok   API: 99 on T-11: done
+EX-06-21 ok   shows: 150
+EX-06-21 ok   readings: 3
+EX-06-21 ok   button: 101 on T-11: refused, "The meter of Saw (SAW-TZIO) showed only 100 on 2026-12-16, so 101 on 2026-12-15 is too high."
+EX-06-21 ok   shows: 150
+EX-06-21 ok   readings: 2
+EX-06-21 ok   API: 101 on T-11: refused, "The meter of Saw (SAW-TZIP) showed only 100 on 2026-12-16, so 101 on 2026-12-15 is too high."
+EX-06-21 ok   shows: 150
+EX-06-21 ok   readings: 2
+EX-06-21 ok   button: 160.123 on T0: refused, "160.123 has more than 2 decimals. Enter at most 2."
+EX-06-21 ok   shows: 150
+EX-06-21 ok   readings: 2
+EX-06-21 ok   API: 160.123 on T0: refused, "160.123 has more than 2 decimals. Enter at most 2."
+EX-06-21 ok   shows: 150
+EX-06-21 ok   readings: 2
+EX-06-21 ok   button: 160 on T1: refused, "The date 2026-12-27 is later than today, 2026-12-26."
+EX-06-21 ok   shows: 150
+EX-06-21 ok   readings: 2
+EX-06-21 ok   API: 160 on T1: refused, "The date 2026-12-27 is later than today, 2026-12-26."
+EX-06-21 ok   shows: 150
+EX-06-21 ok   readings: 2
+--- the check of 2026-12-26 04:15 UTC: success, 6308 ms, for 14; 15; 20; 45; 52; 58; 69; 71; 72; 74; 75; 77; 78; 79; 80; 83; 20b; 23, 24; 23b; 68, 73; 68b; 73b; 69b; 70 row 1; 70 row 2; 70 row 3; 72b; 75b; NEW-1; NEW-5; NEW-6 8350; NEW-6 8250; NEW-6 8450; NEW-9; NEW-10; NEW-12
+EX-06-14 ok   jobs: 0
+EX-06-72 ok   jobs: 2
+EX-06-74 ok   job: ["2027-04-05",1500]
+EX-06-20 ok   due at: 1200
+EX-06-15 ok   jobs: 0
+EX-06-78 ok   job: [14300,true]
+EX-06-45 ok   jobs: 1
+EX-06-77 ok   jobs: 1
+EX-06-83 ok   jobs: 3
+EX-06-20b ok   due at: 1200
+EX-06-23, 24 ok   job: [5000]
+EX-06-23b ok   job: [5000]
+EX-06-68, 73 ok   job: ["2027-04-05",1500]
+EX-06-68b ok   job: ["2027-04-05",1500]
+EX-06-70 row 1 ok   planned: "2026-12-31"
+EX-06-70 row 2 ok   planned: "2026-12-26"
+EX-06-70 row 3 ok   planned: "2026-12-26"
+NEW-1 ok   job: [[7320,true]]
+NEW-6 8350 ok   job: [[null,8300,"2026-12-26",false]]
+NEW-6 8250 ok   job: [[null,8300,"2026-12-26",false]]
+NEW-6 8450 ok   job: [[null,8300,"2026-12-26",false]]
+NEW-5 ok   first: ["2026-11-11",30500,"2026-12-26",true]
+NEW-9 ok   jobs: 0
+NEW-10 ok   job: [[0.3,false]]
+NEW-12 ok   jobs: 0
+EX-06-52 ok   job: [1,true]
+EX-06-72b ok   job: [2,"2027-04-05",15000]
+EX-06-52 ok   notices: [1,1]
+EX-06-72b ok   next, job: [20000,15000]
+EX-06-23, 24 ok   24: the replacement is deleted: refused, "These two readings are the replacement of the meter of Saw (SAW-TZFD), and the new meter has been read since. Delete the later readings first."
+NEW-1 ok   the first is deleted: refused, "These two readings are the replacement of the meter of Saw (SAW-TZFR), and the new meter has been read since. Delete the later readings first."
+EX-06-14 ok   1150: done
+EX-06-52 ok   Dana deletes: done
+EX-06-80 ok   skipped; next: [50000,60000]
+EX-06-69 ok   cancel: done
+EX-06-69 ok   skipped: ["cancelled",true,"2026-12-26",60]
+EX-06-69 ok   next: ["2027-01-25",110]
+EX-06-68, 73 ok   cancel: done
+EX-06-68, 73 ok   skipped: ["cancelled",true,"2026-12-26",1500]
+EX-06-68, 73 ok   next: ["2027-06-24",2000]
+EX-06-58 ok   next: ["2026-12-16",125000]
+NEW-5 ok   next: ["2027-01-11",35250]
+EX-06-71 ok   next: ["2027-06-24",25000]
+EX-06-68b ok   done: done
+EX-06-68b ok   next: ["2027-06-24",2000]
+EX-06-75 ok   skipped: ["cancelled",true,"2026-12-26",830]
+EX-06-69b ok   cancel: done
+EX-06-69b ok   skipped: ["cancelled",true,"2026-12-26",null]
+EX-06-20 ok   cancel: done
+EX-06-69b ok   next: ["2027-01-25",100]
+EX-06-20 ok   next: [null,1700]
+EX-06-20b ok   cancel: done
+EX-06-20b ok   next: [null,1730]
+EX-06-78 ok   skipped; next: [14350,16350]
+EX-06-75b ok   skipped: ["cancelled",true,"2026-12-26",null]
+EX-06-70 row 2 ok   skipped: ["cancelled",true,"2026-12-26",1500]
+EX-06-70 row 2 ok   next: ["2027-06-24",2000]
+EX-06-70 row 1 ok   skipped: ["cancelled",true,"2026-12-31",1300]
+EX-06-70 row 1 ok   next: ["2027-06-29",1800]
+EX-06-70 row 3 ok   skipped: ["cancelled",true,"2026-12-31",1500]
+EX-06-70 row 3 ok   next: ["2027-06-29",2000]
+EX-06-23, 24 ok   24: 20 is deleted: done
+NEW-1 ok   20 is deleted: done
+NEW-1 ok   shows: [12,7316.75]
+NEW-10 ok   next: 0.5
+NEW-6 8450 ok   skipped; next: [null,8450]
+NEW-6 8250 ok   skipped; next: [8250,9250]
+EX-06-72b ok   skipped: ["cancelled",false,null,null]
+EX-06-72b ok   next: ["2027-04-05",20000]
+NEW-6 8350 ok   skipped; next: [8300,9300]
+EX-06-73b ok   90 days: done
+EX-06-73b ok   next: ["2027-03-26",1730]
+EX-06-80 ok   shows; next: [[0,49950],60000]
+NEW-10 ok   every 0.001: refused, "Or Every Run Of must be ≥ 0.01"
+EX-06-74 ok   reopen: done
+EX-06-74 DIFF job; next: [["open",false,null,null],["2027-04-05",1500]] but wanted [["open",null,null,null],["2027-04-05",1500]]
+EX-06-78 ok   correct the repair: done
+EX-06-78 ok   shows; skipped; next: [13450,14350,16350]
+NEW-10 ok   every 0: refused, "Or Every Run Of must be ≥ 0.01"
+EX-06-23, 24 ok   24: the replacement again: done
+EX-06-23, 24 ok   24: shows: [4900,4900]
+EX-06-23, 24 ok   24: readings: 1
+EX-06-23, 24 ok   24: the job stays: ["open"]
+NEW-1 ok   the second: done
+NEW-1 ok   shows: [0,7312.5]
+EX-06-75 ok   gets its run: done
+EX-06-75 ok   next; first: [["2027-01-25",1080],1150]
+EX-06-75b ok   gets its run: done
+EX-06-75b ok   next; first: [["2027-01-25",1150],1150]
+EX-06-80 ok   next; the meter then shows: [55000,5050]
+EX-06-78 ok   reopen: done
+EX-06-78 ok   open: ["open",false,14300]
+NEW-1 ok   the first: done
+NEW-1 ok   shows: [7300,7300]
+NEW-1 ok   job stays: ["open"]
+EX-06-78 ok   skips nothing: [["cancelled",false,null,null],14300]
+--- the check of 2026-12-26 05:15 UTC: success, 2627 ms, for 14; 15; 52; 58; 71; 74; 77; 78; 79; 80; 68, 73; 72b; NEW-5; NEW-6 8350; NEW-6 8250; NEW-6 8450; NEW-9; NEW-12
+EX-06-14 ok   job: [[null,1200,"2026-12-26",false]]
+EX-06-15 ok   job: [["2027-04-05",1500,"2026-12-26",false]]
+EX-06-74 ok   overdue: true
+EX-06-78 ok   jobs: 2
+EX-06-77 ok   jobs: 1
+EX-06-79 ok   second: ["2026-12-16",125000]
+EX-06-68, 73 ok   no job: 1
+EX-06-72b ok   jobs: 2
+NEW-6 8350 ok   jobs: 1
+NEW-5 ok   second: ["2027-01-11",35250,"2026-12-26",false]
+NEW-6 8450 ok   jobs: 1
+NEW-6 8250 ok   jobs: 1
+EX-06-71 ok   second: [2,"2027-06-24",25000]
+EX-06-80 ok   job: [2,55000]
+EX-06-52 ok   same job: [[true,false]]
+EX-06-58 ok   second job: ["2026-12-16",125000]
+NEW-9 ok   job: [1,"priya","2027-01-15",15345.5,"2026-12-26",false]
+NEW-12 ok   job: [1,950,true]
+NEW-9 ok   steps, parts: [["A","B"],[2]]
+EX-06-68, 73 ok   73: 90 days: ["2027-03-26",2000]
+EX-06-58 ok   5000: done
+EX-06-58 ok   next: ["2026-12-16",128000]
+EX-06-58 ok   job stays: 125000
+NEW-12 ok   without a reading: refused, "Enter what the meter shows, because the plan goes by it.
+MJ-000066 is not finished yet."
+EX-06-79 ok   skipped; next: [["cancelled",true,"2026-12-26",123000],["2027-01-25",125000]]
+EX-06-71 ok   next: ["2027-06-24",30000]
+NEW-5 ok   correct: done
+NEW-5 ok   job; next: [34250,["2027-01-11",34250]]
+EX-06-74 ok   skipped: ["cancelled",true,"2026-12-26",1500.5]
+EX-06-74 ok   next: ["2027-06-24",2000.5]
+EX-06-68, 73 ok   73: 250 h: ["2027-03-26",1750]
+EX-06-14 ok   done T: done
+EX-06-14 ok   next: [null,1730]
+EX-06-68, 73 ok   73: no run: done
+EX-06-68, 73 ok   73: [["2027-03-26",null],null]
+EX-06-58 ok   correct: done
+EX-06-58 ok   next; job: [17300,14300]
+EX-06-79 ok   shows; next: [12300,["2027-01-25",125000]]
+NEW-12 ok   with 955: done
+NEW-12 ok   next: 1055
+EX-06-79 ok   next; job: [["2026-12-16",14300],125000]
+EX-06-68, 73 ok   73: first due at; next: [1760,1750]
+EX-06-58 ok   done T: done
+EX-06-58 ok   next: ["2027-01-25",18900]
+EX-06-68, 73 ok   73: no time: done
+EX-06-68, 73 ok   73: [null,1750]
+EX-06-79 ok   skipped; next: [["cancelled",true,"2026-12-26",12300],["2027-01-25",14300]]
+--- the check of 2026-12-26 06:15 UTC: success, 917 ms, for 15; 52; NEW-5
+NEW-5 ok   overdue: true
+EX-06-15 ok   overdue: [true]
+NEW-5 ok   skipped; next: [["cancelled",true,"2026-12-26",34960],["2027-02-24",38960]]
+EX-06-15 ok   done T: done
+EX-06-15 ok   next: ["2027-06-24",2000.5]
+--- the check of 2026-12-26 07:15 UTC: success, 590 ms, for 52
+EX-06-52 ok   overdue again: [true]
+EX-06-52 ok   notices: [2,2]
+total {"good":397,"bad":2}
