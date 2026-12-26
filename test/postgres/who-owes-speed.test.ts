@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { day } from '../fixtures/stock-company';
 import { runAccountsOffice } from '../money/accounts-office';
+import { loadOrders, loadVolume } from '../fixtures/volume';
 import { credit } from '../money/credit/credit';
 import { till } from '../money/till';
 
@@ -78,5 +79,23 @@ describe('Who owes what, with many open items, on PostgreSQL', () => {
     await office.setCredit('MANY-1', { credit_limit: 5 });
     const { answer: counts } = await timed('Credit Limits', () => office.counts('MANY-1'));
     expect(counts).toBe(owed);
+  });
+
+  // The volume of stage 2: 5,000 orders of 20 lines, all of one customer. A function has 32 MB, which 10,000 whole lines fill.
+  it('a customer with 100,000 order lines to deliver and to bill counts with all of them, and gets another order confirmed', async () => {
+    await loadVolume(office.app);
+    await loadOrders(office.app);
+    const rate = office.idOf(await office.rate(7.25));
+    await office.app.database.query(`update erp_sales_order_line set price = 0.33, amount = 49.5, tax_rate = '${rate}' where id like 'volume-ol%'`);
+    office.know('VOLUME', 'volume-c');
+    // Each line is 150 × 0.33 = 49.50, and each order 990.00 and 71.78 tax: of 71.775, once for the order. 5,000 of them are 5,308,900.00.
+    await office.setCredit('VOLUME', { credit_limit: 5_309_900 });
+    const { answer: counts } = await timed('Credit Limits, 100,000 lines', () => office.counts('VOLUME'));
+    expect(counts).toBe(5_308_900);
+    const order = (price: number) => office.draftOrder('sales', { with: 'VOLUME', lines: [{ item: 'DESK', quantity: 1, price }] });
+    const confirm = ({ id }: { id: string }) => office.press('erp_sales_order', 'erp_confirm_sales_order', id, 'sales');
+    const [above, within] = [await order(1000.01), await order(1000)];
+    expect((await timed('Confirm, above the limit', () => confirm(above))).answer).toMatchObject({ code: 'CREDIT_NOT_ENOUGH' });
+    expect((await timed('Confirm, within the limit', () => confirm(within))).answer).toMatchObject({ ok: true });
   });
 });

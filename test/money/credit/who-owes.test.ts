@@ -115,6 +115,9 @@ describe('Ageing and statements', () => {
       expect([until.before, until.after, since.before, since.after]).toEqual([0, 600, 600, 540]);
       // What was open that day, not what is left of it now.
       expect(until.open).toEqual([['bill', 300, 0], ['bill', 300, 0]]);
+      // What is dated the first day is in the period, and not in the balance before it.
+      const oneDay = await office.statement('NORTH', { from_date: day(-20), to_date: day(-20) });
+      expect([oneDay.before, oneDay.moved, oneDay.after]).toEqual([300, [['bill', 300, 600]], 600]);
     });
 
     it('EX-03-82: what is open on a day follows the matches as they are now', async () => {

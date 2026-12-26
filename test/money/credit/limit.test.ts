@@ -77,6 +77,27 @@ describe('The credit limit, and customers on hold', () => {
     expect(await confirm(second)).toMatchObject({ ok: true });
   });
 
+  it('a delivery for an order that is approved and one that is not stays, and only the other one is named', async () => {
+    const [approved, waiting] = [await office.confirmed('sales', desks(1, 100)), await office.confirmed('sales', desks(1, 100))];
+    await office.desks(2);
+    await office.setCredit('NORTH', { on_hold: true });
+    expect(await office.approve(approved)).toMatchObject({ ok: true });
+    const goods = await office.draftGoods('sales', { with: 'NORTH', lines: [approved, waiting].map(({ lines }) => ({ for: lines[0], quantity: 1 })) });
+    const refused = await office.postGoods('sales', goods, 'clerk');
+    expect(refused).toMatchObject({ code: 'CUSTOMER_ON_HOLD', message: expect.stringContaining(waiting.number) });
+    expect(refused.message).not.toContain(approved.number);
+  });
+
+  it('an approval of a draft is for the total that Confirm gives it, also when the percentage of its tax was changed since', async () => {
+    await office.setCredit('NORTH', { credit_limit: 0 });
+    const vat = await office.rate(20);
+    const order = await office.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 1, price: 100, tax_rate: office.idOf(vat) }] });
+    expect(await office.call('accountsManager', 'PATCH', `/data/erp_tax_rate/${office.idOf(vat)}`, { percentage: 25 })).toMatchObject({ ok: true });
+    expect(await office.approve(order)).toMatchObject({ ok: true });
+    expect(Number((await office.head('sales', order)).credit_approved_total)).toBe(125);
+    expect(await confirm(order)).toMatchObject({ ok: true });
+  });
+
   it('EX-03-93: money that is not used yet counts, and so do tax and another currency', async () => {
     await office.exchange('EUR', 0.8, day(-30));
     const vat = await office.rate(20);

@@ -14,7 +14,8 @@ type SalesOrder = AppRecord<'erp_sales_order'>;
  */
 const totalWithTax = async (ctx: Ctx, order: SalesOrder) => {
   if (order.status === 'confirmed') return Number(order.confirmed_total_with_tax ?? order.total ?? 0);
-  if (order.total_with_tax != null) return Number(order.total_with_tax);
+  // With the percentages of now, as Confirm takes them.
+  if (order.total_with_tax != null) return Number((await taxOfOrder(ctx, (order.taxed_by_rate ?? {}) as Record<string, number>, Number(order.total ?? 0), order)).total_with_tax);
   const lines = await allOf(ctx, 'erp_sales_order_line', { sales_order: order.id }, ['item', 'amount', 'tax_rate']);
   const customer = (await byId(ctx, 'erp_customer', [order.customer], ['tax_rate'])).get(order.customer);
   const items = await byId(ctx, 'erp_item', lines.map((line) => line.item), ['tax_rate']);
