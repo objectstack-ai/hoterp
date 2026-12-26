@@ -64,6 +64,9 @@ The work order has to be released. While it is changed, release it first. It can
 **Were pieces scrapped by mistake?** Open the tab **Decisions**, then the decision, and press **Take Back**. The pieces are held again. When others have been made
 in their place already, the order has no room for them: ask Production to raise its quantity, or leave them scrapped.
 
+**A supplier has worked on them.** Pieces that came in with a receipt for outside work are open on the purchase order again after **Scrap**, unless **Scrapped Pieces Are Paid** is ticked there, and
+**Take Back** undoes that. The purchase order has to be confirmed or closed for both. See [When the Pieces Are Inspected](./erp_making_outside_receiving.md#when-the-pieces-are-inspected).
+
 ## Returning Goods to the Supplier
 
 **Return to Supplier** makes a draft and opens it:
@@ -115,6 +118,8 @@ and its warehouse. The date, the note and lines for other goods can be changed a
 | **Choose the supplier who gets the goods back** | HotERP does not know where the goods came from. Choose a supplier. |
 | **… so it can only be less** | The quantity of a line that returns held goods cannot go up again. Delete the line and press **Return to Supplier** on the held goods once more. |
 | **… good at … are too many** | After **Take Back** the operation would have more good pieces than the order wants, because others were made in their place. Ask Production to raise the quantity of the order. |
+| **The pieces were received for …, which is being changed** | Ask Purchasing to confirm the purchase order again. Then press **Scrap** or **Take Back** once more. |
+| **With these pieces … would have … received** | The purchase order is for less since the pieces were scrapped. Ask Purchasing to raise its quantity, or leave them scrapped. |
 | **Only a decision to scrap pieces … is taken back** | Goods in stock that were scrapped come back when a stock manager reverses the document that the decision names. |
 | **Not enough … of them are held** | The goods are there, but held. Ask the person the message names. |
 | **… has taken goods from … Reverse it first** | Reverse the document that is named, then the receipt. |

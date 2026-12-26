@@ -2,6 +2,7 @@ import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
 import { rowsOf } from '../context.js';
 import { dayOf } from '../days.js';
+import { takeReceived } from '../outside/scrapped-later.js';
 import { pressedBy } from '../pressed.js';
 import { baseQuantity, fromWhole, inDecimals, whole } from '../quantities.js';
 import { GOODS, numbersOf, postedReturnsOf } from '../goods/documents.js';
@@ -159,7 +160,7 @@ export const inspectAgain = async (input: Again, ctx: OnHold<Again>) => {
 
 export const scrapHeld = async (input: Decision, ctx: OnHold) => {
   const begun = await deciding(ctx, input);
-  if (begun.seen.operation) return decideOnPieces(ctx, 'scrap', begun);
+  if (begun.seen.operation) return decideOnPieces(ctx, 'scrap', begun, undefined, takeReceived);
   const { seen, note, today, takeGoods, decided } = begun;
   // Only the lock row of an item with batches may be missing.
   if (seen.batch) await createMissingBalances(ctx, [rowOf(seen, today, { quantity: -1 })]);

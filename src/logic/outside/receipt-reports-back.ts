@@ -3,6 +3,7 @@ import type { Ctx } from '../context.js';
 import { dayText } from '../days.js';
 import type { GoodsLine } from '../goods/documents.js';
 import { meantFor, type MeantFor } from '../goods/goods-for.js';
+import { take } from '../locks.js';
 import { numbersOf, writeNumbers } from '../production/order-numbers.js';
 import { goodsOfBack, reversalOf, takeBack, type ReportBack } from '../production/report-back.js';
 import { nameRows } from '../production/report-plan.js';
@@ -32,6 +33,14 @@ const ledgerOf = async (ctx: Ctx, reports: Report[], where: object = {}): Promis
   for (const { id } of reports)
     rows.push(...(await ctx.api.object('erp_stock_ledger').find({ where: { source_object: 'erp_production_report', source_record: id, ...where }, orderBy: [{ field: 'source_line_number', order: 'asc' }], limit: 500 })));
   return rows;
+};
+
+/**
+ * Right after the receipt and before its orders: whoever finishes an inspection of the pieces or decides about them begins with the report and takes the orders then
+ * (src/logic/quality/locks.ts).
+ */
+export const takeReports = async (ctx: Ctx, lines: { id: string }[]): Promise<void> => {
+  for (const { id } of await reportsOf(ctx, lines)) await take(ctx, 'erp_production_report', id, 'status');
 };
 
 /** Before the transaction: what the reports brought in by batch, because only the lock row of a product with batches may be missing. */

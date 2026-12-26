@@ -14,6 +14,8 @@ export const RECEIVED_REFUSALS = [
 ] satisfies RefusalCode[];
 /** Of Reverse of a receipt. */
 export const RECEIVED_BACK_REFUSALS = ['OUTSIDE_LINE_WORK_ORDER', 'MORE_THAN_GIVEN', 'LESS_USED_THAN_ZERO', 'NOT_BUILT_YET', ...SENT_REFUSALS] satisfies RefusalCode[];
+/** Of Scrap and Take Back of pieces at an operation, when a supplier has worked on them: src/logic/outside/scrapped-later.ts. */
+export const SCRAPPED_LATER_REFUSALS = ['ORDER_NOT_READY', 'MORE_THAN_ORDERED'] satisfies RefusalCode[];
 /** Of the hook of a production report. */
 export const REPORTED_BY_HAND_REFUSALS = ['REPORTED_BY_RECEIPT'] satisfies RefusalCode[];
 /** Of the buttons of an operation and of a report. */

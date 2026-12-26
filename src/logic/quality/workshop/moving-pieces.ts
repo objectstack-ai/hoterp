@@ -6,6 +6,7 @@ import type { takeWorkOrderAndMadeFor } from '../../production/made-for.js';
 import { numbersOf, reportedOf, writeNumbers } from '../../production/order-numbers.js';
 import { operationsOf, refuseNotReleased, type Operation, type WorkOrder } from '../../production/work-orders.js';
 import { fromWhole, whole } from '../../quantities.js';
+import type { Received } from '../../outside/scrapped-later.js';
 import { byId } from '../../records.js';
 import { createMissingBalances, postRows, refuseInactive, type PostingRow } from '../../stock/posting.js';
 
@@ -65,6 +66,9 @@ interface Move {
   /** By how much these numbers of the operation change. */
   change: Partial<Record<'good_quantity' | 'scrapped_quantity' | 'to_inspect_quantity' | 'held_quantity', number>>;
   passed: number;
+  /** For *Scrap* and *Take Back* of pieces that a supplier has worked on: their purchase order, and what is added to *delivered* there. */
+  received?: Received | null;
+  delivered?: number;
   /** Makes what goes with it, once the balances are held. */
   write(): Promise<unknown>;
 }
@@ -73,7 +77,7 @@ interface Move {
  * Changes these numbers of the operation, and what follows from them. When it is the last one, `passed` pieces come into stock with the batch of `of`, dated today, and are reserved
  * for whom the order is made for (rule 126). All are whole numbers. Answers the id of the ledger row, or null.
  */
-export const movePieces = async (ctx: Ctx, { order: made, operations, materials, goodsFor }: HeldOrder, of: OfPieces, { change, passed, write }: Move): Promise<string | null> => {
+export const movePieces = async (ctx: Ctx, { order: made, operations, materials, goodsFor }: HeldOrder, of: OfPieces, { change, passed, received, delivered = 0, write }: Move): Promise<string | null> => {
   const operation = operations.find(({ id }) => id === of.operation)!;
   const counts = Object.fromEntries(Object.entries(change).map(([field, count]) => [field, fromWhole(whole(operation[field] || 0) + count)]));
   Object.assign(operation, counts);
@@ -85,10 +89,11 @@ export const movePieces = async (ctx: Ctx, { order: made, operations, materials,
   const decimals = new Map([...items].map(([id, item]) => [id, Number(item.decimals)]));
   let ledger_row: string | null = null;
   await postRows(ctx, {
-    // Between two operations nothing comes in, so no closed day refuses it (rule 13).
-    today, date: comesIn ? today : null, rows: comesIn ? [passedRow(order, of, passed, today)] : [], locks: comesIn ? locksOf(passedFor(order, passed), order.product_warehouse!) : [],
+    // Between two operations nothing comes in, so no closed day refuses it (rule 13). What a receipt line keeps changes as of today.
+    today, date: comesIn || received?.counts ? today : null, rows: comesIn ? [passedRow(order, of, passed, today)] : [], locks: comesIn ? locksOf(passedFor(order, passed), order.product_warehouse!) : [],
     check: async () => {
       await write();
+      await received?.write(delivered, { order, operations });
       await writeNumbers(ctx, order.id, { operations: [{ id: operation.id, ...counts }], order: { last_posted_on: today } }, numbersOf({ order, operations, materials, decimals }));
       if (!comesIn) return;
       // Read now, when nobody blocks it any more: nothing is reserved of a batch that is blocked or has expired.

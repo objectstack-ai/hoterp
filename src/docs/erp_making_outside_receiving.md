@@ -29,7 +29,11 @@ An operation can have an **Inspection Plan**, also when a supplier does it, and 
 inspected, and the inspection names the supplier. The next operation can work on the pieces once an inspector has accepted them. Those of the last operation come into the **Warehouse** of the
 receipt only then. See [What the Workshop Made](./erp_quality_inspections.md#what-the-workshop-made).
 
-The purchase order counts the good pieces as delivered at once, whatever the inspector finds.
+The purchase order counts the good pieces as delivered at once. What the inspector rejects is held at the operation until somebody [decides](./erp_quality_held_goods.md#pieces-at-an-operation):
+
+- **The supplier does them again for nothing.** Press **Inspect Again** when they are back. The purchase order stays as it is.
+- **They are spoiled.** Press **Scrap**. They count as scrapped pieces of the receipt then: the supplier owes you as many good ones, and the line is open again. With **Scrapped Pieces Are Paid** the
+  purchase order stays as it is.
 
 ## Pieces That Were Scrapped
 
