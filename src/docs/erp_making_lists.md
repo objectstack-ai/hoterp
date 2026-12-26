@@ -34,7 +34,8 @@ the Last 30 Days** is what a quality manager decided to scrap, with the reason f
 - **Ready** is how many pieces lie in front of the operation. **Left to Do** is how many it still has to pass on until the order is made in full.
 - An operation is not listed while nothing lies in front of it. *Check* appears when the first pieces have been assembled.
 - **To Inspect** and **Held** are pieces that this operation has made and that have not gone on: they wait for the inspector, or were rejected. Open the operation to see its
-  **Inspections** and **Held Goods**. On a phone too the two numbers are there, not in the list.
+  **Inspections** and **Held Goods**. On a phone the list leaves the two numbers out, and the page of the operation shows them.
+- **An operation where all is reported is not in this list any more**, also while its pieces wait or are held. **Production › Overview** and the work order still show them.
 - **Work Center** and **Due On** above the list show only yours, or only what is due by a day.
 
 Open an operation to see its instructions, then press **Start** or **Report**: see [Reporting What Was Made](./erp_making_reporting.md). **Being Worked On** lists who

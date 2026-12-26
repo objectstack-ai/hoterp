@@ -27,7 +27,7 @@ What the workshop makes goes the same way, when an operation [has a plan](./erp_
 2. The inspector finds them in the same list and [inspects them](./erp_quality_inspections.md#what-the-workshop-made). What is OK goes on to the next operation, or into stock after the last one.
 3. The quality manager [decides](./erp_quality_held_goods.md#pieces-at-an-operation) about the rest: use it, have it repaired and inspect it again, or scrap it, and the workshop makes it again.
 
-[Tracing a batch](./erp_making_batches.md#tracing-a-batch) shows the inspections of everything that went into a product.
+[Tracing a batch](./erp_making_batches.md#tracing-a-batch) shows the inspections of every batch that went into a product. Those of an earlier operation are on its work order.
 
 ## Who Does What
 

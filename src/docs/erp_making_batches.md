@@ -40,8 +40,10 @@ A supplier calls: something is wrong with the glue you got in batch L1. Press **
 A customer brings back a panel of batch B. Press **What Is in It** on that batch.
 
 - **Work Orders** starts with the orders that made the panel, on level 1, and with all they used. Level 2 made what level 1 used in batches, and so on.
-- **Not Inspected Yet** and **Inspected** list the inspections of the panel and of every batch in it, when there are any: how much was looked at, on which day, and how much was accepted and
+- **Not Inspected Yet** and **Inspected** list the inspections of the panel and of every batch in it, when there are any: how much was inspected, on which day, and how much was accepted and
   rejected. Open one from **Quality › Inspections** to read what was measured.
+- **Two kinds of inspections are not on these lists**, because they name no batch. Those after an earlier operation are on the work order, on the tab **Inspections**: pieces have a batch only from
+  their last operation on. Those of a material that is not kept in batches are under **Quality › Inspections**. So a batch without an inspection here may have been inspected all the same.
 - **Bought** lists what came in from a supplier, for the panel itself and for every batch in it. Other receipts have a table of their own under their reason, such as
   **Opening Stock** or **Found**.
 - **Made without a Work Order: Nobody Recorded from What** lists goods that came in through a stock movement with the reason *made*. The way back ends there. Make such goods with a

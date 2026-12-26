@@ -62,7 +62,7 @@ describe('Maple Lane Furniture inspects what it makes', () => {
     expect(await shown(TOPS)).toEqual(await shown(id));
   });
 
-  it('add up, and the round can go on: the fourth top is accepted, the chipped one is used, and two can be glued', async () => {
+  it('add up, and the round can go on: the fourth top is accepted, the chipped one is used, and three can be glued', async () => {
     await shop.workAddsUp();
     await shop.inspections.waitsAddUp();
     const waits = (await shop.lookedAt(TOPS, 10)).find(({ status }) => status === 'open')!;
