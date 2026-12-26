@@ -8,6 +8,25 @@ const SIDES = [
 const whole = (quantity: unknown) => Math.round(Number(quantity ?? 0) * 1e5);
 
 /**
+ * What is wrong with what the tabs of an order show of its receipts, deliveries and bills (hoterp#523): each of their lines has the order of its order line, and none without one, and the status of its document. Whatever saves,
+ * posts or reverses such a document writes both.
+ */
+export const wrongOnTabsOfOrders = async (rows: Rows, documents = ['erp_delivery', 'erp_purchase_receipt']) => {
+  const wrong: string[] = [];
+  for (const document of documents) {
+    const order = ['erp_delivery', 'erp_sales_bill'].includes(document) ? 'sales_order' : 'purchase_order';
+    const orderOf = new Map((await rows(`erp_${order}_line`)).map((line) => [line.id, line[order]]));
+    const statusOf = new Map((await rows(document)).map(({ id, status }) => [id, status]));
+    for (const line of await rows(`${document}_line`)) {
+      const [named, status] = [line.order_line ? orderOf.get(line.order_line) : null, statusOf.get(line[document.slice(4)])];
+      if ((line[order] ?? null) !== named) wrong.push(`${document}_line ${line.line_number}: its order is ${line[order]} and not ${named}`);
+      if (line.document_status !== status) wrong.push(`${document}_line ${line.line_number}: it says ${line.document_status} and its document is ${status}`);
+    }
+  }
+  return wrong;
+};
+
+/**
  * What is wrong with the quantities of the order lines, in words: an empty list when all is well. After every test (docs/stages/02/design.md,
  * *For the test kit*):
  *
@@ -19,10 +38,11 @@ const whole = (quantity: unknown) => Math.round(Number(quantity ?? 0) * 1e5);
  * - no document in force names a line of an order that is cancelled or was never confirmed;
  * - what is ordered of a line of a submitted, rejected or closed request is the sum of rule 46 over the purchase order lines that name it, and open
  *   the rest, or nothing when the request is not submitted;
- * - no line of a purchase order that is not cancelled names a line of a draft request.
+ * - no line of a purchase order that is not cancelled names a line of a draft request;
+ * - the lines of receipts and deliveries say what the tabs of the order show: `wrongOnTabsOfOrders`.
  */
 export const ordersOutOfBalance = async (rows: Rows) => {
-  const wrong: string[] = [];
+  const wrong = await wrongOnTabsOfOrders(rows);
   const items = new Map((await rows('erp_item')).map((item) => [item.id, item]));
   const scrapped = await scrappedLater(rows);
   for (const { order, party, document, name, kind } of SIDES) {

@@ -613,6 +613,8 @@
    "base_units_per_unit": 1,
    "base_quantity": 7,
    "base_unit": "H87",
+   "purchase_order": "maple_lane_po_000017",
+   "document_status": "posted",
    "scrapped_quantity": 1,
    "scrap_reason": "work",
    "production_report": "00000000-0000-4000-8000-000000000027",

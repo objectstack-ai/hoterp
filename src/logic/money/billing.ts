@@ -186,7 +186,7 @@ export const proposeBills = async (
       // Where it is on the drafts is noted on the line itself, which the answer has.
       return Object.assign(one, {
         values: {
-          [field]: line.id, item: line.item, base_unit: item.base_unit!, ...said, base_quantity: fromWhole(one.quantity), amount: null,
+          [field]: line.id, ...(ofOrder ? { [order_field]: line[order_field] } : {}), item: line.item, base_unit: item.base_unit!, ...said, base_quantity: fromWhole(one.quantity), amount: null,
           ...(ofOrder
             ? {
                 description: line.description ?? null, discount: Number(line.discount ?? 0),

@@ -15,9 +15,9 @@ and [the short round after it](#the-short-round-on-0dd21cdc) found every number 
 **The heavy round has been repeated** on `0.0.0-next-20261226081131` with the converted code: [the heavy round on 31ac0885](#the-heavy-round-on-31ac0885). Nothing was refused and every
 number is right. The platform is faster than 19.0.0 with the same app; what the app has grown by costs forty people about a tenth of their steps, which
 [#529](https://github.com/objectstack-ai/hoterp/issues/529) carries and which does not hold the release. The first **Confirm** after a start is within its target now. The hourly check of 10,000 reorder
-levels still misses its 4 seconds.
+levels missed its 4 seconds in that round and [keeps them since](#the-hourly-check-again).
 
-The hourly check ([#331](https://github.com/objectstack-ai/hoterp/issues/331)) stands between this record and *accepted*. The installation in Docker does not: it is tried once, when everything is developed ([roadmap](../../ROADMAP.md)).
+The two speed targets of [#331](https://github.com/objectstack-ai/hoterp/issues/331) no longer stand between this record and *accepted*. The installation in Docker does not either: it is tried once, when everything is developed ([roadmap](../../ROADMAP.md)).
 
 - **Commit:** `e4ec3917325b0737c073f0b2ff5f0cd6f11e9393` for the twelve checks, unless a line names another. The short round is on `0dd21cdc24b0133b5628da2d2d932bb607a084b3`,
   what was tried after it names its own commit
@@ -157,7 +157,7 @@ containers. It is faster than the machine of the sections above, so seconds are 
 | No action is refused after 30 seconds | passed | None of 4,320 buttons in six rounds of forty people and none of 3,980 in five rounds of the four scripts was answered with an error of the server; the slowest step of these rounds took 12.6 seconds, and one beside the import below 13.4 |
 | No number is wrong afterwards | passed | In all eleven databases stock, orders and reservations follow from their documents, but for EX-02-118 and the four entries that examples leave on purpose |
 | Nobody is told *refused* about something that was posted | passed | Nothing was refused by the server, so there was nothing to look up. The repair of [objectstack#45508](https://github.com/objectstack-ai/objectstack/issues/45508) could therefore not show here either |
-| The platform is not slower than 19.0.0 | passed | Forty people, with the same app: 13.1 to 13.8 steps a second against 10.0 to 10.7. The four scripts were run with today's app only, and are faster even so. **Today's app** gives forty people 9.2 to 9.8 steps, about a tenth fewer than the older app on 19.0.0: that is [#529](https://github.com/objectstack-ai/hoterp/issues/529), not a fault of the platform's version |
+| The platform is not slower than 19.0.0 | passed | Forty people, with the same app: 13.1 to 13.8 steps a second against 10.0 to 10.7. The four scripts were run with today's app only, and even so their buttons are faster; saves and reads are not. **Today's app** gives forty people 9.2 to 9.8 steps, about a tenth fewer than the older app on 19.0.0: that is [#529](https://github.com/objectstack-ai/hoterp/issues/529), not a fault of the platform's version |
 
 **Forty people, one step after another, without a pause**, between the 15th and the 135th second ([output](acceptance/output/22-forty-people-31ac0885.txt)):
 
@@ -204,12 +204,24 @@ The first **Confirm** takes half of what it took, so on the slower machine it wo
 does not hold up the others: in the ten seconds around a run the server's main thread was busy for two. About one of its four seconds is work of the database, in about 800 small statements.
 With the server's clock set ahead by a tool, the same check took 3.6 to 3.9 seconds; those runs are in the output and are not counted, because both runs by the real clock at a full hour took longer.
 
+### The hourly check again
+
+Since then the check reads only the fields it uses, and no longer whole levels and notices. Measured on `98f08bba`, once as it is and once with that change, on the same machine and database
+([output](acceptance/output/25-hourly-check-faster.txt)):
+
+| The hourly check of 10,000 reorder levels, nothing changed | Target | With the change | Without it |
+|---|---|---|---|
+| One every minute | 4 s | **passed**, 2.6 to 3.0 s, eight runs | 3.4 to 3.8 s, five runs |
+| At a full hour, beside the other jobs of that hour | 4 s | **passed**, 3.3 s, one run | 4.1 to 4.3 s, three runs on older commits |
+
+The machine was quicker than in the afternoon, when the same check took up to 5.0 s, so the difference counts and not the seconds alone: about a fifth. A fifth less than those 5.0 s would be 4.0 s, so on
+a slow or busy server a single run can still come close to the target. Every level and every notice came out the same with and without the change.
+
 ## What is still open
 
 | Issue | What is left | Holds the release |
 |---|---|---|
 | [#529](https://github.com/objectstack-ai/hoterp/issues/529) | Forty people do a tenth fewer steps than on 19.0.0, because every button became about 50 ms slower as the app grew. Waits for the platform | no, [decided on the card](https://github.com/objectstack-ai/hoterp/issues/529#issuecomment-8100437202). For it: everybody is answered, as the roadmap asks, nothing stands still, and with the same app the platform is faster than 19.0.0. But it grows with every module, and the three rows are measured again when the platform's repair is in |
-| [#331](https://github.com/objectstack-ai/hoterp/issues/331) | One of its two targets: the hourly check of 10,000 reorder levels takes 3.6 to 5.0 seconds instead of 4. Either it becomes faster, or the target in the design is changed with the next batch | decided on 25 December on the card: no. But the design still says 4 seconds at most, so one of the two comes before the release |
 | [#326](https://github.com/objectstack-ai/hoterp/issues/326) | A field that a customer adds to an order is asked for in *New* and never shown on the page of the order | no |
 | [#310](https://github.com/objectstack-ai/hoterp/issues/310) | A refusal names a unit by its code, `H87`, where the screen says *piece* | no |
 

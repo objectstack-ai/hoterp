@@ -321,6 +321,30 @@ export const reservesFrom = (label: string, { waits, day, ahead }: { waits: stri
 });
 
 /**
+ * The order of the order line that a line of a receipt, a delivery or a bill names, for the tabs of the order: a tab finds only what names the record itself. Whatever writes
+ * `order_line` writes it too, and it never changes after that, because an order line stays on its order. A job fills it in on the lines from before there was one
+ * (src/logic/orders/fill-in-orders.ts).
+ */
+export const orderOfLine = (order: 'erp_purchase_order' | 'erp_sales_order') => ({
+  type: 'lookup' as const,
+  label: 'Order',
+  reference: order,
+  readonly: true,
+  deleteBehavior: 'restrict' as const,
+  fieldHistory: false as const,
+  inlineHelpText: 'From the order line.',
+});
+
+/**
+ * What the tabs of the order say of the document that a line is on, beside its number: a tab reaches no further than the line. The date is read from the document. ⛔ The status is a copy, because a formula can
+ * show the name of a choice only of its own record: Post and Reverse write it, with the document and in the same transaction. Nothing works by it.
+ */
+export const ofDocument = (document: string, date: string) => ({
+  document_date: { type: 'formula' as const, label: 'Date', returnType: 'date' as const, hidden: true, expression: { dialect: 'cel' as const, source: `record.${document}.${date}` } },
+  document_status: { ...postedStatus, hidden: true, fieldHistory: false as const },
+});
+
+/**
  * The lines of receipts and deliveries. `order_line` names the object of the order lines, `own` that of these lines, and `party` the customer or the supplier: as a field of
  * the order line, and where it is on the document.
  */
@@ -411,7 +435,7 @@ export const movedLineGroups = (document: string, more: string[] = []) => [
     key: 'line',
     label: 'Line',
     fields: [
-      document, 'line_number', 'scanned_barcode', 'order_line', 'item', 'item_code', 'batch', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit',
+      document, 'line_number', 'scanned_barcode', 'order_line', document === 'purchase_receipt' ? 'purchase_order' : 'sales_order', 'item', 'item_code', 'batch', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit',
       'returned_line', 'replacement_wanted', ...(document === 'purchase_receipt' ? ['hold'] : []), ...more,
     ],
   },

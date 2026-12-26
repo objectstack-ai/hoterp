@@ -4,6 +4,7 @@ import type { Answer, User } from '../../kit/app';
 import { confirming } from '../../orders/confirming/acts';
 import { goods, type GoodsOf } from '../../orders/goods/acts';
 import type { OrderOf, Orderroom } from '../../orders/orderroom';
+import { wrongOnTabsOfOrders } from '../../orders/balance-of-orders';
 import { returning } from '../../orders/returns/acts';
 import { openAccountsOffice, runAccountsOffice, type AccountsOffice } from '../accounts-office';
 
@@ -86,8 +87,9 @@ export const billing = (office: Orderroom & Pick<AccountsOffice, 'draftSalesBill
     openItems: async (party = 'NORTH'): Promise<Rows> =>
       (await office.rows('erp_receivable', { customer: office.idOf(party) })).sort((a, b) => (a.source_document_number < b.source_document_number ? -1 : 1)),
     owes: async (party = 'NORTH'): Promise<number> => cents((await acts.openItems(party)).map((item) => Number(item.open_amount))),
-    /** What is true after every example: an open item is what its entries add up to, and *billed* is what the posted bills say. */
+    /** What is true after every example: an open item is what its entries add up to, *billed* is what the posted bills say, and the bills are on the tabs of their orders. */
     async billsAddUp() {
+      assert.deepEqual(await wrongOnTabsOfOrders(office.rows, ['erp_sales_bill', 'erp_purchase_bill']), []);
       const all: Rows = [];
       for (const side of ['sales', 'purchase'] as const) {
         const item = side === 'sales' ? 'erp_receivable' : 'erp_payable';
