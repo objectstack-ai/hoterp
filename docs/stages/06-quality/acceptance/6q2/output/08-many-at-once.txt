@@ -1,0 +1,90 @@
+AT THE END ok   rows that do not agree, ledger: 0
+AT THE END ok   rows that do not agree, stock: 0
+AT THE END ok   rows that do not agree, operations: 0
+AT THE END ok   rows that do not agree, made: 0
+AT THE END ok   rows that do not agree, decided: 0
+END    ok   the end checks: {"ledger":0,"stock":0,"operations":0,"made":0,"decided":0}
+RACE-3 deliveries ok   answers of 500 and above: []
+RACE-3 deliveries ok   Finish, 1 of 3 rejected each: 20
+RACE-3 deliveries      deliveries of 2 posted at once 20 [["NOT_ENOUGH_STOCK",20]] Not enough DESK-6H3EO3 in MAIN-6H3EO1: 2 asked, 0 on hand.
+RACE-3 deliveries ok   on hand = 40 - 2 x posted: 0
+RACE-3 deliveries ok   pressed again: in all: 20
+RACE-3 deliveries ok   on hand, held, lowest ever: [0,20,0]
+RACE-3 deliveries ok   answers of 500 and above: []
+RACE-3 deliveries ok   Use as Is 10: 10
+RACE-3 deliveries ok   5 more deliveries: 5
+RACE-3 deliveries ok   on hand, held, lowest ever: [0,10,0]
+RACE-4 reversal beside Finish      seen {"[true,false,0,0,0,0,0]":15,"[true,true,0,0,0,0,0]":5}
+RACE-4 reversal beside Finish ok   states that the design does not allow: []
+RACE-4 reversal beside Finish ok   500s: []
+17 answers as calculated, 0 not
+AT THE END ok   rows that do not agree, ledger: 0
+AT THE END ok   rows that do not agree, stock: 0
+AT THE END ok   rows that do not agree, operations: 0
+AT THE END ok   rows that do not agree, made: 0
+AT THE END ok   rows that do not agree, decided: 0
+END    ok   the end checks: {"ledger":0,"stock":0,"operations":0,"made":0,"decided":0}
+RACE-5 reversal beside Use as Is      seen {"[true,false,0,0,0,0,0]":16,"[true,true,0,0,0,0,0]":4}
+RACE-5 reversal beside Use as Is ok   states that the design does not allow: []
+RACE-5 reversal beside Use as Is ok   500s: []
+RACE-6 reversal beside Scrap      seen {"[true,true,0,0,0,0,0]":7,"[true,false,0,0,0,0,0]":13}
+RACE-6 reversal beside Scrap ok   states that the design does not allow: []
+RACE-6 reversal beside Scrap ok   500s: []
+RACE-7 reversal of the first beside the report of the next      seen {"[false,true,10,0,0,4,6,6]":2,"[true,false,0,0,0,0,0,0]":18}
+RACE-7 reversal of the first beside the report of the next ok   states that the design does not allow: []
+RACE-7 reversal of the first beside the report of the next ok   500s: []
+12 answers as calculated, 0 not
+AT THE END ok   rows that do not agree, ledger: 0
+AT THE END ok   rows that do not agree, stock: 0
+AT THE END ok   rows that do not agree, operations: 0
+AT THE END ok   rows that do not agree, made: 0
+AT THE END ok   rows that do not agree, decided: 0
+END    ok   the end checks: {"ledger":0,"stock":0,"operations":0,"made":0,"decided":0}
+NEW-9 ok   40 reports of 3 at once: 40
+NEW-9 ok   answers of 500 and above: []
+NEW-9 ok   good, scrapped, to inspect, held, ready, left: [120,0,120,0,0,0]
+NEW-9 ok   in stock: 0
+NEW-9 ok   inspections: [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3]
+NEW-9 ok   Finish: 20
+NEW-9 ok   answers of 500 and above: []
+NEW-9      issues posted at once 15 refused as [["NOT_ENOUGH_STOCK",5]]
+NEW-9 ok   on hand = 30 - 2 x posted: 0
+NEW-9 ok   at most 15 posted: true
+NEW-9 ok   waiting, held: [60,30]
+NEW-9 ok   lowest on hand ever: 0
+NEW-9 ok   pressed again: posted in all: 15
+NEW-9 ok   on hand: 0
+RACE-1 one inspection ok   answers of 500 and above: []
+RACE-1 one inspection ok   40 press Finish, one is taken: 1
+RACE-1 one inspection ok   in stock, held: [97,3]
+RACE-10 the last inspection beside the Finish of the order      seen {"[true,false,10,0,0,0,10,10]":19,"[true,true,10,0,0,0,10,10]":1}
+RACE-10 the last inspection beside the Finish of the order ok   states that the design does not allow: []
+RACE-10 the last inspection beside the Finish of the order ok   500s: []
+RACE-11 forty issues of goods to rework ok   answers of 500 and above: []
+RACE-11 forty issues of goods to rework ok   the draft is posted once: 1
+RACE-11 forty issues of goods to rework ok   issues of what is not held: 8
+RACE-11 forty issues of goods to rework      scrap taken 6 [["HOLD_CLOSED",4]]
+RACE-11 forty issues of goods to rework ok   on hand, held, usable: [0,0,0]
+RACE-11 forty issues of goods to rework ok   left on the hold: 0
+RACE-2 one hold ok   answers of 500 and above: []
+RACE-2 one hold ok   40 decide about 1 each of 20: taken: 20
+RACE-2 one hold      scrap, use as is, good after all, inspect again [6,5,4,5]
+RACE-2 one hold ok   scrapped, to inspect, held; in stock: [6,5,0,9]
+RACE-2 one hold ok   hold: "decided"
+33 answers as calculated, 0 not
+AT THE END ok   rows that do not agree, ledger: 0
+AT THE END ok   rows that do not agree, stock: 0
+AT THE END ok   rows that do not agree, operations: 0
+AT THE END ok   rows that do not agree, made: 0
+AT THE END ok   rows that do not agree, decided: 0
+END    ok   the end checks: {"ledger":0,"stock":0,"operations":0,"made":0,"decided":0}
+RACE-10 the last inspection beside the Finish of the order      seen {"[true,false,10,0,0,0,10,10]":19,"[true,true,10,0,0,0,10,10]":1}
+RACE-10 the last inspection beside the Finish of the order ok   states that the design does not allow: []
+RACE-10 the last inspection beside the Finish of the order ok   500s: []
+RACE-8 Take Back of Scrap beside a report of the pieces made again      seen {"[false,true,10,4,4,0,6]":14,"[true,false,10,0,0,4,6]":6}
+RACE-8 Take Back of Scrap beside a report of the pieces made again ok   states that the design does not allow: []
+RACE-8 Take Back of Scrap beside a report of the pieces made again ok   500s: []
+RACE-9 Take Back of Scrap beside the reversal of the report      seen {"[false,true,0,0,0,0,0]":14,"[true,true,0,0,0,0,0]":6}
+RACE-9 Take Back of Scrap beside the reversal of the report ok   states that the design does not allow: []
+RACE-9 Take Back of Scrap beside the reversal of the report ok   500s: []
+12 answers as calculated, 0 not

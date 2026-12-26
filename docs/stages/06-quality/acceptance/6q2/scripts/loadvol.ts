@@ -1,0 +1,3 @@
+// The volume the design's speed is measured with, from the tests' own fixture: stage 1, orders, 10,000 work orders, 100,000 inspections
+import * as V from '/home/claude/acc/app/test/fixtures/volume.ts'; import {site} from './lib.mjs'; const s=site('8103','vol'); const app={database:{query:(q:string)=>s.sql(q)}} as never; const t=Date.now(); const k=await s.as('keira.lund'); await k.create('erp_warehouse',{code:'KEEP',name:'Keep',keeper:(await s.sql(`select id from sys_user where email='martin.voss@example.com'`))[0].id});
+for(const f of ['loadVolume','loadOrders','loadWorkOrders','loadInspections']){ await (V as never as Record<string,(a:never)=>Promise<unknown>>)[f](app); console.log(f,Math.round((Date.now()-t)/1000),'s'); }

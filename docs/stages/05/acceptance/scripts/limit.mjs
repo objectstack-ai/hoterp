@@ -1,0 +1,2 @@
+// limit.mjs : rule 263, at most 500 suggestions at once, on the volume
+import * as k from './kit.mjs'; const t=k.mk('Rule'); const ids=(await k.q("select id from erp_suggestion where status='open' and kind='order' limit 501")).map(r=>r.id); const n=async()=>Number((await k.q('select count(*) n from erp_purchase_order'))[0].n); const a=await n(); t.no('263: 501 at once',await k.order(ids),/500/); t.eq('263: nothing was made',await n()-a,0); k.say('total',k.total()); k.save('08-limit.txt'); process.exit(0);

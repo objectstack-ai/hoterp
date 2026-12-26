@@ -1,0 +1,305 @@
+AT THE END ok   rows that do not agree, ledger: 0
+AT THE END ok   rows that do not agree, stock: 0
+AT THE END ok   rows that do not agree, operations: 0
+AT THE END ok   rows that do not agree, made: 0
+AT THE END ok   rows that do not agree, decided: 0
+EX-06-145 ok   Assemble 10: done
+EX-06-145 ok   Assemble good, waiting, ready at Pack, DESK, made, open: [10,10,0,0,0,10]
+EX-06-145 ok   Pack 1: refused, "1 at 20 Pack are too many, because 0 are ready there. Of the pieces of 10 Assemble, 10 wait to be inspected and 0 are held."
+EX-06-145 ok   Finish, 2 rejected: done
+EX-06-145 ok   state: [10,2,8,0,0,10]
+EX-06-145 ok   Pack 9: refused, "9 at 20 Pack are too many, because 8 are ready there. Of the pieces of 10 Assemble, 0 wait to be inspected and 2 are held."
+EX-06-145 ok   Pack 8: done
+EX-06-145 ok   state: [10,2,0,8,8,2]
+EX-06-145 ok   LEG taken, left to do at Assemble: [40,0]
+EX-06-146 ok   Assemble 10: done
+EX-06-146 ok   Assemble good, waiting, ready at Pack, DESK, made, open: [10,10,0,0,0,10]
+EX-06-146 ok   Pack 1: refused, "1 at 20 Pack are too many, because 0 are ready there. Of the pieces of 10 Assemble, 10 wait to be inspected and 0 are held."
+EX-06-146 ok   Finish, 2 rejected: done
+EX-06-146 ok   state: [10,2,8,0,0,10]
+EX-06-146 ok   Pack 9: refused, "9 at 20 Pack are too many, because 8 are ready there. Of the pieces of 10 Assemble, 0 wait to be inspected and 2 are held."
+EX-06-146 ok   Pack 8: done
+EX-06-146 ok   state: [10,2,0,8,8,2]
+EX-06-146 ok   LEG taken, left to do at Assemble: [40,0]
+EX-06-146 ok   Scrap 2: done
+EX-06-146 ok   Assemble good, scrapped, waiting, left: [8,2,0,2]
+EX-06-146 ok   Assemble 3: refused, "3 good at 10 Assemble are too many, because WO-000025 still wants 2. Ask Production to raise the quantity of the order."
+EX-06-146 ok   Assemble 2: done
+EX-06-146 ok   Finish: done
+EX-06-146 ok   Pack 2: done
+EX-06-146 ok   DESK, open, TOP, LEG taken: [10,0,12,48]
+EX-06-147 ok   Assemble 10: done
+EX-06-147 ok   Assemble good, waiting, ready at Pack, DESK, made, open: [10,10,0,0,0,10]
+EX-06-147 ok   Pack 1: refused, "1 at 20 Pack are too many, because 0 are ready there. Of the pieces of 10 Assemble, 10 wait to be inspected and 0 are held."
+EX-06-147 ok   Finish, 2 rejected: done
+EX-06-147 ok   state: [10,2,8,0,0,10]
+EX-06-147 ok   Pack 9: refused, "9 at 20 Pack are too many, because 8 are ready there. Of the pieces of 10 Assemble, 0 wait to be inspected and 2 are held."
+EX-06-147 ok   Pack 8: done
+EX-06-147 ok   state: [10,2,0,8,8,2]
+EX-06-147 ok   LEG taken, left to do at Assemble: [40,0]
+EX-06-147 ok   Inspect Again 2: done
+EX-06-147 ok   Pack 1: refused, "1 at 20 Pack are too many, because 0 are ready there. Of the pieces of 10 Assemble, 2 wait to be inspected and 0 are held."
+EX-06-147 ok   waiting, left at Assemble: [2,0]
+EX-06-147 ok   Finish the second: done
+EX-06-147 ok   Pack 2: done
+EX-06-147 ok   DESK, LEG taken: [10,40]
+EX-06-148 ok   Assemble 10: done
+EX-06-148 ok   no inspection of Assemble: 0
+EX-06-148 ok   Pack 10: done
+EX-06-148 ok   DESK, made, open, Pack good, waiting: [0,0,10,10,10]
+EX-06-148 ok   Pack 1: refused, "1 at 20 Pack are too many, because 0 are ready there."
+EX-06-148 ok   Finish, 1 rejected: done
+EX-06-148 ok   state: [9,9,1,10,1]
+EX-06-148 ok   Finish of the order: refused, "20 Pack: 1 are held (HG-000020). A quality manager decides about them first.
+WO-000026 is not finished."
+EX-06-148 ok   Use as Is 1: done
+EX-06-148 ok   state: [10,10,0,10,0]
+EX-06-148 ok   ledger of DESK: [[9,"made",true],[1,"made",true]]
+EX-06-148 ok   Finish of the order: done
+EX-06-149 ok   Assemble 10: done
+EX-06-149 ok   no inspection of Assemble: 0
+EX-06-149 ok   Pack 10: done
+EX-06-149 ok   DESK, made, open, Pack good, waiting: [0,0,10,10,10]
+EX-06-149 ok   Pack 1: refused, "1 at 20 Pack are too many, because 0 are ready there."
+EX-06-149 ok   Finish, 1 rejected: done
+EX-06-149 ok   state: [9,9,1,10,1]
+EX-06-149 ok   reverse Pack: done
+EX-06-149 ok   DESK, made, open, Pack good, waiting; hold: [0,0,10,0,0,"cancelled"]
+EX-06-149 ok   Assemble 10: done
+EX-06-149 ok   no inspection of Assemble: 0
+EX-06-149 ok   Pack 10: done
+EX-06-149 ok   DESK, made, open, Pack good, waiting: [0,0,10,10,10]
+EX-06-149 ok   Pack 1: refused, "1 at 20 Pack are too many, because 0 are ready there."
+EX-06-149 ok   Finish, 1 rejected: done
+EX-06-149 ok   state: [9,9,1,10,1]
+EX-06-149 ok   second case: Use as Is: done
+EX-06-149 ok   reverse Pack: done
+EX-06-149 ok   ledger: [9,1,-9,-1]
+EX-06-149 ok   DESK: 0
+EX-06-149 ok   Assemble 10: done
+EX-06-149 ok   no inspection of Assemble: 0
+EX-06-149 ok   Pack 10: done
+EX-06-149 ok   DESK, made, open, Pack good, waiting: [0,0,10,10,10]
+EX-06-149 ok   Pack 1: refused, "1 at 20 Pack are too many, because 0 are ready there."
+EX-06-149 ok   Finish, 1 rejected: done
+EX-06-149 ok   state: [9,9,1,10,1]
+EX-06-149 ok   third case: 1 issued: done
+EX-06-149 ok   reverse Pack: refused, "Not enough DESK-D7WO in MAIN-D7WL: 9 asked, 8 on hand."
+EX-06-149 ok   nothing changed: [8,9,1,10,1]
+EX-06-150 ok   Assemble 10: done
+EX-06-150 ok   Assemble good, waiting, ready at Pack, DESK, made, open: [10,10,0,0,0,10]
+EX-06-150 ok   Pack 1: refused, "1 at 20 Pack are too many, because 0 are ready there. Of the pieces of 10 Assemble, 10 wait to be inspected and 0 are held."
+EX-06-150 ok   Finish, 2 rejected: done
+EX-06-150 ok   state: [10,2,8,0,0,10]
+EX-06-150 ok   Pack 9: refused, "9 at 20 Pack are too many, because 8 are ready there. Of the pieces of 10 Assemble, 0 wait to be inspected and 2 are held."
+EX-06-150 ok   Pack 8: done
+EX-06-150 ok   state: [10,2,0,8,8,2]
+EX-06-150 ok   LEG taken, left to do at Assemble: [40,0]
+EX-06-150 ok   reverse Assemble: refused, "RP-000063 cannot be reversed, because 20 Pack has already processed what 10 Assemble passed on. Reverse its reports first."
+EX-06-150 ok   reverse Pack: done
+EX-06-150 ok   reverse Assemble: done
+EX-06-150 ok   hold, TOP, LEG: ["cancelled",1000,1000]
+EX-06-151 ok   report 100, T-1: done
+EX-06-151 ok   OIL, PAINT, batch: [40,0,{"no":true,"m":"2026-12-25","e":"2027-03-25"}]
+EX-06-151 ok   Finish, 4.5 rejected: done
+EX-06-151 ok   on hand, held, ledger: [95.5,4.5,[["2026-12-26",95.5]]]
+EX-06-152 ok   Assemble 10: done
+EX-06-152 ok   Reopen: done
+EX-06-152 ok   Finish: refused, "WO-000030 is being changed. This can be done once the order is released again."
+EX-06-152 ok   Release: done
+EX-06-152 ok   Finish: done
+EX-06-153 ok   Hold Goods 3: done
+EX-06-153 ok   Rework: done
+EX-06-153 ok   post: done
+EX-06-153 ok   DESK, held, hold, issued: [0,0,"decided",3]
+EX-06-153 ok   Make 3: done
+EX-06-153 ok   DESK, waiting: [0,3]
+EX-06-153 ok   Finish: done
+EX-06-153 ok   DESK, usable: [3,3]
+EX-06-154 ok   round 1: Finish done, Pack good at most 6, equal to the 0 reports: [true,true,true,true]
+EX-06-154 ok   round 2: Finish done, Pack good at most 6, equal to the 0 reports: [true,true,true,true]
+EX-06-154 ok   round 3: Finish done, Pack good at most 6, equal to the 0 reports: [true,true,true,true]
+EX-06-154 ok   round 4: Finish done, Pack good at most 6, equal to the 0 reports: [true,true,true,true]
+EX-06-154 ok   round 5: Finish done, Pack good at most 6, equal to the 0 reports: [true,true,true,true]
+EX-06-170 ok   Assemble 10: done
+EX-06-170 ok   Assemble good, waiting, ready at Pack, DESK, made, open: [10,10,0,0,0,10]
+EX-06-170 ok   Pack 1: refused, "1 at 20 Pack are too many, because 0 are ready there. Of the pieces of 10 Assemble, 10 wait to be inspected and 0 are held."
+EX-06-170 ok   Finish, 2 rejected: done
+EX-06-170 ok   state: [10,2,8,0,0,10]
+EX-06-170 ok   Pack 9: refused, "9 at 20 Pack are too many, because 8 are ready there. Of the pieces of 10 Assemble, 0 wait to be inspected and 2 are held."
+EX-06-170 ok   Pack 8: done
+EX-06-170 ok   state: [10,2,0,8,8,2]
+EX-06-170 ok   LEG taken, left to do at Assemble: [40,0]
+EX-06-170 ok   Scrap 2: done
+EX-06-170 ok   Assemble good, scrapped, waiting, left: [8,2,0,2]
+EX-06-170 ok   Assemble 3: refused, "3 good at 10 Assemble are too many, because WO-000034 still wants 2. Ask Production to raise the quantity of the order."
+EX-06-170 ok   Assemble 2: done
+EX-06-170 ok   Finish: done
+EX-06-170 ok   Pack 2: done
+EX-06-170 ok   DESK, open, TOP, LEG taken: [10,0,12,48]
+EX-06-170 ok   reverse Pack 2: done
+EX-06-170 ok   reverse Pack 8: done
+EX-06-170 ok   reverse the first Assemble: done
+EX-06-170 ok   Assemble good, scrapped, waiting, left; TOP, LEG taken; DESK: [2,0,0,8,2,8,0]
+EX-06-170 ok   its inspections and hold: [true,"cancelled"]
+EX-06-171 ok   Assemble 10: done
+EX-06-171 ok   Assemble good, waiting, ready at Pack, DESK, made, open: [10,10,0,0,0,10]
+EX-06-171 ok   Pack 1: refused, "1 at 20 Pack are too many, because 0 are ready there. Of the pieces of 10 Assemble, 10 wait to be inspected and 0 are held."
+EX-06-171 ok   Finish, 2 rejected: done
+EX-06-171 ok   state: [10,2,8,0,0,10]
+EX-06-171 ok   Pack 9: refused, "9 at 20 Pack are too many, because 8 are ready there. Of the pieces of 10 Assemble, 0 wait to be inspected and 2 are held."
+EX-06-171 ok   Pack 8: done
+EX-06-171 ok   state: [10,2,0,8,8,2]
+EX-06-171 ok   LEG taken, left to do at Assemble: [40,0]
+EX-06-171 ok   Inspect Again 2: done
+EX-06-171 ok   Finish the second, 1 rejected: done
+EX-06-171 ok   Inspect Again 1: done
+EX-06-171 ok   Pack 1: done
+EX-06-171 ok   Pack 1: refused, "1 at 20 Pack are too many, because 0 are ready there. Of the pieces of 10 Assemble, 1 wait to be inspected and 0 are held."
+EX-06-171 ok   Finish the third: done
+EX-06-171 ok   Pack 1: done
+EX-06-171 ok   DESK, LEG taken: [10,40]
+EX-06-172 ok   100, T-10: done
+EX-06-172 ok   50, T-2: done
+EX-06-172 ok   Finish the 50: done
+EX-06-172 ok   on hand: 50
+EX-06-172 ok   Finish the 100: done
+EX-06-172 ok   on hand, batch: [150,{"no":true,"m":"2026-12-16","e":"2027-03-16"}]
+EX-06-173 ok   Assemble 10: done
+EX-06-173 ok   Finish, 2 rejected: done
+EX-06-173 ok   Scrap 2: done
+EX-06-173 ok   good, scrapped: [8,2]
+EX-06-173 ok   Take Back: done
+EX-06-173 ok   good, scrapped, waiting, left on the hold: [10,0,2,2]
+EX-06-173 ok   Assemble 10: done
+EX-06-173 ok   Finish, 2 rejected: done
+EX-06-173 ok   Scrap 2: done
+EX-06-173 ok   good, scrapped: [8,2]
+EX-06-173 ok   Assemble 2: done
+EX-06-173 ok   Take Back: refused, "2 good at 10 Assemble are too many, because WO-000045 still wants 0. Ask Production to raise the quantity of the order."
+EX-06-175 ok   Pack 5: done
+EX-06-175 ok   Reopen: done
+EX-06-175 ok   plan on Cut: refused, "20 Pack of WO-000038 has processed pieces, and 10 Cut before it is not reported. So it gets no inspection plan: it would have passed on none of them."
+EX-06-175 ok   plan on Pack: done
+EX-06-175 ok   Release: done
+EX-06-175 ok   Pack 5: done
+EX-06-175 ok   DESK, Pack good, waiting: [5,10,5]
+EX-06-176 ok   Assemble 10: done
+EX-06-176 ok   Pack 10: done
+EX-06-176 ok   reserved: 0
+EX-06-176 ok   Finish, 1 rejected: done
+EX-06-176 ok   reserved: 9
+EX-06-176 ok   Use as Is: done
+EX-06-176 ok   reserved: 10
+EX-06-181 ok   Assemble 10: done
+EX-06-181 ok   Pack 10: done
+EX-06-181 ok   Finish, 2 rejected: done
+EX-06-181 ok   Scrap 2: done
+EX-06-181 ok   Assemble good, left; Pack good, scrapped, waiting; ready at Pack; DESK: [10,2,8,2,0,0,8]
+EX-06-181 ok   Assemble 2: done
+EX-06-181 ok   state: [12,0,8,2,0,2,8]
+EX-06-181 ok   Take Back: done
+EX-06-181 ok   state: [12,0,10,0,2,2,8]
+EX-06-181 ok   Good after All 2: done
+EX-06-181 ok   state: [12,0,10,0,0,2,10]
+EX-06-181 ok   Pack 2: refused, "2 good at 20 Pack are too many, because WO-000044 still wants 0. Ask Production to raise the quantity of the order."
+EX-06-182 ok   POLISH inactive: done
+EX-06-182 ok   Release: refused, "10 Pack: the inspection plan Plan D7XR is inactive. Choose another plan, or make it active first."
+EX-06-182 ok   POLISH on LEG: refused, "The inspection plan Plan D7XR is inactive. Choose another one, or make it active first."
+EX-06-190 ok   Assemble 8, 2 scrapped: done
+EX-06-190 ok   reports, decisions: [[[2,"work"]],[]]
+EX-06-190 ok   Finish, 3 rejected for material: done
+EX-06-190 ok   Scrap 3: done
+EX-06-190 ok   scrapped at Assemble; reports, decisions: [5,[[[2,"work"]],[[3,"material"]]]]
+EX-06-190 ok   Take Back: done
+EX-06-190 ok   reports, decisions: [[[2,"work"]],[]]
+EX-06-190 ok   reverse the report: done
+EX-06-190 ok   reports, decisions: [[],[]]
+EX-06-190 ok   another order: Assemble 4, T-35: done
+EX-06-190 ok   1 rejected for machine: done
+EX-06-190 ok   Scrap 1: done
+EX-06-190 ok   reports, decisions: [[],[[1,"machine"]]]
+EX-06-190 ok   Assemble 8, 2 scrapped: done
+EX-06-190 ok   reports, decisions: [[[2,"work"]],[]]
+EX-06-190 ok   Finish, 3 rejected for material: done
+EX-06-190 ok   Scrap 3: done
+EX-06-190 ok   scrapped at Assemble; reports, decisions: [5,[[[2,"work"]],[[3,"material"]]]]
+EX-06-190 ok   third: reverse the report while Scrap stands: done
+EX-06-190 ok   scrapped; reports, decisions: [0,[[],[]]]
+EX-06-193 ok   Rework 4: done
+EX-06-193 ok   post: done
+EX-06-193 ok   on hand, held, usable, used, still needed, Rework, left: [6,0,6,4,2,4,0]
+EX-06-193 ok   Issue: done
+EX-06-193 ok   its draft: [2]
+EX-06-193 ok   post: done
+EX-06-193 ok   state: [4,0,4,6,0,4,0]
+EX-06-193 ok   Return: done
+EX-06-193 ok   it offers: from the hold, without: [4,2]
+EX-06-193 ok   line of the hold to 3: done
+EX-06-193 ok   the other to 1: done
+EX-06-193 ok   post: done
+EX-06-193 ok   state: [8,3,5,2,4,1,3]
+EX-06-193 ok   return of 2 by hand: refused, "Line 1: 2 LEG-D7Y0 are too many. WO-000048 has used 2, and 1 of them came from HG-000039 and are held again when they come back. Lower the line to 1, and press Return on WO-000048: it makes the line for the held goods."
+EX-06-193      second case
+EX-06-193 ok   Rework 4: done
+EX-06-193 ok   post: done
+EX-06-193 ok   Issue: done
+EX-06-193 ok   its draft: [2]
+EX-06-193 ok   post: done
+EX-06-193 ok   Return: done
+EX-06-193 ok   it offers: from the hold, without: [4,2]
+EX-06-193 ok   line of the hold to 3: done
+EX-06-193 ok   the other to 1: done
+EX-06-193 ok   post: done
+EX-06-193 ok   Use as Is 3: done
+EX-06-193 ok   usable: 8
+EX-06-193 ok   reverse the return: refused, "MI-000020 brought 3 LEG-D7Y6 back to HG-000042, and nothing is left on it, so it cannot be reversed."
+EX-06-193      third case
+EX-06-193 ok   Rework 4: done
+EX-06-193 ok   post: done
+EX-06-193 ok   Issue: done
+EX-06-193 ok   its draft: [2]
+EX-06-193 ok   post: done
+EX-06-193 ok   Return: done
+EX-06-193 ok   it offers: from the hold, without: [4,2]
+EX-06-193 ok   the other line deleted: done
+EX-06-193 ok   post: done
+EX-06-193 ok   on hand, held, usable; Rework; hold: [8,4,4,"taken back",["open",4]]
+EX-06-193      fourth case
+EX-06-193 ok   Rework 4: done
+EX-06-193 ok   post: done
+EX-06-193 ok   Issue: done
+EX-06-193 ok   its draft: [2]
+EX-06-193 ok   post: done
+EX-06-193 ok   Return: done
+EX-06-193 ok   it offers: from the hold, without: [4,2]
+EX-06-193 ok   line of the hold to 3: done
+EX-06-193 ok   the other to 1: done
+EX-06-193 ok   post: done
+EX-06-193 ok   reverse the issue of 2: refused, "MI-000027 cannot be reversed: WO-000056 would have used 0 LEG-D7YN, and 1 from HG-000046 are still out with it. Bring those back first, with Return on WO-000056."
+EX-06-194 ok   Rework 2: done
+EX-06-194 ok   post: done
+EX-06-194 ok   Rework 2: done
+EX-06-194 ok   post: done
+EX-06-194 ok   on hand, held, left, first, second, used: [0,0,0,2,2,4]
+EX-06-194 ok   Return: done
+EX-06-194 ok   it offers: [4]
+EX-06-194 ok   to 2: done
+EX-06-194 ok   post: done
+EX-06-194 ok   state: [2,2,2,2,"taken back",2]
+EX-06-194 ok   the second issue: refused, "MI-000011 cannot be reversed, because MI-000013 brought some of its goods back. Reverse MI-000013 first."
+EX-06-194 ok   the return is reversed: done
+EX-06-194 ok   state: [0,0,0,2,2,4]
+EX-06-194 ok   Rework 2: done
+EX-06-194 ok   post: done
+EX-06-194 ok   Rework 2: done
+EX-06-194 ok   post: done
+EX-06-194 ok   on hand, held, left, first, second, used: [0,0,0,2,2,4]
+EX-06-194 ok   Return: done
+EX-06-194 ok   it offers: [4]
+EX-06-194 ok   to 2: done
+EX-06-194 ok   post: done
+EX-06-194 ok   state: [2,2,2,2,"taken back",2]
+EX-06-194 ok   the first issue is reversed: done
+EX-06-194 ok   state: [4,4,4,"taken back","taken back",0]
+300 answers as calculated, 0 not
