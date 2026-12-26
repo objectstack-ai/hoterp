@@ -404,6 +404,13 @@ describe('Who may do what, before posting is built', () => {
     expect([...Object.keys(TABLE), ...PRIVATE, ...ONE_ROW, ...Object.keys(NOT_SERVED)].sort()).toEqual(config.objects!.map((object) => object.name).sort());
   });
 
+  // The answers below are the same with this right and without it.
+  it.each(WITH_THEIR_BILL)('the right to delete %s is with the two sets that delete its bill, and with nobody else', (object) => {
+    const may = (name: string) => config.permissions!.filter(({ objects }) => objects?.[name]?.allowDelete).map(({ name: set }) => set).sort();
+    expect(may(object)).toEqual(['erp_accounts', 'erp_accounts_manager']);
+    expect(may(object.replace('_tax', ''))).toEqual(may(object));
+  });
+
   it.each(Object.keys(NOT_SERVED))('%s does not exist for anyone', async (object) => {
     for (const role of ROLES) {
       expect([role, (await call(role, 'GET', object)).status, (await call(role, 'POST', object, {})).status]).toEqual([role, 404, 404]);
