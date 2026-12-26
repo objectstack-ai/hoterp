@@ -83,4 +83,16 @@ describe('The demo company as a development server loads it', () => {
     expect(await oak()).toBe(16);
     await room.addsUp();
   });
+
+  it('has what its customers owe: the entries add up to what is open, too much was paid once, and a deposit waits for its bill', async () => {
+    const [items, entries] = [await rowsOf('erp_receivable'), await rowsOf('erp_receivable_entry')];
+    const cents = (amounts: unknown[]) => Math.round(amounts.reduce((sum: number, amount) => sum + Number(amount) * 100, 0)) || 0;
+    for (const { id, open_amount, source_document_number } of items)
+      expect(cents(entries.filter(({ receivable }) => receivable === id).map(({ amount }) => amount)), source_document_number).toBe(cents([open_amount]));
+    const below = items.filter(({ open_amount }) => Number(open_amount) < 0).map(({ kind, open_amount }) => [kind, Number(open_amount)]);
+    expect(below.sort()).toEqual([['deposit', -500], ['payment', -8]]);
+    // The dentist paid 1,814.72 for the whole order. The goods were 1,661.02 of it and the assembly 153.70.
+    const [deposit] = items.filter(({ amount }) => Number(amount) === -1814.72);
+    expect(entries.filter(({ receivable, kind }) => receivable === deposit.id && kind === 'matched').map(({ amount }) => Number(amount)).sort()).toEqual([153.7, 1661.02]);
+  });
 });
