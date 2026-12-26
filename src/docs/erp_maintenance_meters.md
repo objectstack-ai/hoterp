@@ -50,7 +50,10 @@ due is then worked out again, and a job of the plan that is there already moves 
 ## A New Meter
 
 When a meter is replaced, a maintenance manager presses **Replace Meter** on the machine on the same day, and enters what the old meter shows and what
-the new one shows, usually `0`.
+the new one shows, usually `0`. The dialog says what the newest reading is, and when the meter was replaced last and by whom.
+
+Did the answer get lost, or did a colleague press it as well? HotERP refuses the same two numbers a second time while the new meter has not been read, and says
+who replaced it and when. So the machine does not count twice what it has run.
 
 HotERP goes on counting. **Meter Shows** is what you read off the machine, and **Run in All** is how much the machine has worked with all its meters.
 Plans count by **Run in All**, so none of them has to change:

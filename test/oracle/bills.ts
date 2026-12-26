@@ -950,9 +950,12 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     return { tax: sum(taxes.map(({ tax }) => tax)), total };
   };
 
-  /** What the bills ask, with tax, for goods of a line that are billed and not delivered (rule 85), newest bill line first. */
-  const billedAhead = (goods: Goods, currency: string) => {
-    let ahead = notBelowZero(billed(goods) - net(goods));
+  /**
+   * What the bills ask, with tax, for goods of a line that are billed and not delivered (rule 85), newest bill line first. No more than is
+   * open on the line: what came back for good is owed until it is credited.
+   */
+  const billedAhead = (goods: Goods, open: bigint, currency: string) => {
+    let ahead = smaller(notBelowZero(billed(goods) - net(goods)), open);
     return sum(billLinesOf(goods).map(({ bill, line }) => {
       const left = leftOf(bill, line);
       const base = smaller(ahead, left.base);
@@ -970,9 +973,11 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     for (const order of trade.orders.values()) {
       if (order.kind !== 'sales' || order.partner !== customer) continue;
       const goodsOn = ({ line }: { line: number }) => ({ order: order.id, line });
-      const isConfirmed = order.status === 'confirmed';
-      add(order.currency, worth(order, (line) => toBill(goodsOn(line)) + (isConfirmed ? trade.openOf(order, line) : 0n)).total);
-      if (isConfirmed) add(order.currency, -sum(order.lines.map((line) => billedAhead(goodsOn(line), order.currency))));
+      add(order.currency, worth(order, (line) => toBill(goodsOn(line))).total);
+      if (order.status !== 'confirmed') continue;
+      // Taxed apart from what is to bill, because it will be on another bill.
+      add(order.currency, worth(order, (line) => trade.openOf(order, line)).total);
+      add(order.currency, -sum(order.lines.map((line) => billedAhead(goodsOn(line), trade.openOf(order, line), order.currency))));
     }
     const currency = partnerOf('sales', customer).currency ?? homeCurrency;
     for (const { id, partner, reason, status, lines } of movements.values()) {
@@ -1121,7 +1126,9 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       allow(by, 'approve credit');
       const order = orderOf(id);
       if (order.kind !== 'sales') throw new Error(`${id} is not a sales order`);
-      set(order, { approved: worth(order).total });
+      // *Upgrading*: Confirm gives an order from before the tax the rates of a new one.
+      const lines = order.lines.map((line) => (order.isBeforeTax && line.taxRate === null ? { ...line, taxRate: trade.findTaxRate(order.kind, order.partner, line.item) } : line));
+      set(order, { approved: worth({ ...order, lines }).total });
     }),
 
     /**
