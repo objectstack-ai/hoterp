@@ -1,0 +1,90 @@
+Submit (46, 1, 2)
+  ok   without a line refused [true]
+      "RQ-000076 has no lines yet. Add what you need, then submit it."
+  ok   the item is made inactive true
+  ok   an inactive item refused [true,true]
+      "Line 1: OLD-OJSNF is inactive and cannot be ordered."
+  ok   the warehouse is made inactive true
+  ok   an inactive warehouse refused [true]
+      "Line 1: OFF-OJSNG is inactive. Choose another warehouse."
+  ok   without a warehouse true
+  ok   Order says so refused [true,true]
+      "These lines have no warehouse yet: RQ-000081 · 1 DESK-OJSN9. Press Set Item on each of them.
+Nothing was ordered."
+  ok   Purchasing sets it true
+      {"made":[{"order":"PO-000041","supplier":"MILL","lines":"1"}]}
+  ok   ordered then [[2,"H87"]]
+  ok   six decimals refused [true]
+      "Line 1: the quantity has more than 5 decimals. Enter at most 5."
+  ok   a line of zero refused [true]
+      "Line 1: the quantity of DESK-OJSN9 must be above zero."
+  ok   a unit it does not have refused [true]
+      "Line 2: KGM is not a unit of DESK-OJSN9. Under Unit, choose one of these: H87. If the unit is missing, ask whoever keeps the items to add it."
+  ok   neither item nor words refused [true]
+      "Line 2: choose an item, or describe what you need."
+500 and 501 lines (46)
+  ok   501 refused [true]
+      "RQ-000084 has 501 lines, and a request has at most 500. Put the rest on another request."
+  ok   one is deleted true
+  ok   500 true
+      took 15293 ms
+  ok   projected 500
+What a request holds fast (11, 50)
+  ok   another kind refused [true]
+      "FAST-OJSNT is on an order or a purchase request, or has moved in stock, so it cannot change between stock and service any more."
+  ok   another base unit refused [true]
+      "FAST-OJSNT is on an order or a purchase request, so its base unit and its decimals cannot change any more."
+  ok   another decimals refused [true]
+      "FAST-OJSNT is on an order or a purchase request, so its base unit and its decimals cannot change any more."
+  ok   submit true
+  ok   the warehouse is made inactive refused [true]
+      "SHOP-OJSNN cannot be made inactive, because something is still open for it on RQ-000098."
+  ok   close true
+  ok   then it can be true
+For a sales order (29, 46, 49)
+  ok   Submit with another item than the order line refused [true]
+      "Line 1 asks for SCREW-OJSNW, but line 1 of SO-000025, which it is for, is for DESK-OJSNV."
+      {"id":"3yboL-NCnOvdeyVK","request":"RQ-000106","lines":"1"}
+  ok   submit true
+  ok   while it is submitted refused [true]
+      "Nothing is missing for SO-000025: stock and what is on its way cover it."
+  ok   close true
+      {"id":"nGwfqWj3grVKPIp5","request":"RQ-000108","lines":"1"}
+  ok   after it was closed [[10,"H87"]]
+  ok   a draft sales order refused [true]
+      "SO-000027 is a draft. Confirm it first."
+Closed or rejected, and an order that was there before (writes, 2)
+  ok   close the request true
+  ok   reopen the order true
+  ok   8 instead of 6 true
+  ok   confirm again true
+  ok   ordered, open [8,0]
+  ok   a new line for the closed request refused [true]
+      "Line 1: RQ-000109 is closed, so nothing is ordered for it any more. Take the request off the line, or ask for a new one."
+  ok   a line for a draft request refused [true]
+      "Line 1: RQ-000113 is a draft, and nobody has submitted it yet. Take the request off the line, or wait until it is submitted."
+  ok   Order on a draft request refused [true]
+      "Nothing is open any more: RQ-000113 · 1 DESK-OJSO2.
+Nothing was ordered."
+  ok   Close a draft refused [true]
+      "RQ-000113 is still a draft. Whoever wrote it submits it first."
+  ok   Submit twice refused [true]
+      "RQ-000109 is closed, and that is for good. Write a new request."
+A line that an order names is deleted (46)
+  ok   confirm true
+  ok   two lines for one [7,3]
+  ok   reopen true
+  ok   one is deleted true
+  ok   the other counts [4,6]
+Shared for editing (the manual)
+      share: 201 
+  ok   Cody reads it true
+  ok   Cody changes a line true
+  ok   Cody submits it refused [true]
+      "RQ-000118 is the request of somebody else. Only they submit, withdraw, change or delete it."
+  ok   Cody deletes it refused [true]
+      "RQ-000118 is the request of somebody else. Only they submit, withdraw, change or delete it."
+Known: two drafts that add up in the sixth decimal (#509)
+      {"made":[{"request":"RQ-000124","lines":"1"}],"partly":[{"item":"SIXTH-OJSOO","warehouse":"MAIN-OJSOJ","drafts":"RQ-000122, RQ-000123"}]}
+      the design says 5; Request asks for 6
+8 examples, 0 differences

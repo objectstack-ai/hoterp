@@ -1,5 +1,7 @@
 # Stage 2, part 2A: acceptance of purchasing and sales orders
 
+Purchase requests, part 2B, have a part of their own [at the end](#part-2b-purchase-requests).
+
 The app was used as a customer uses it, on clean installations, by a session that had no part in its design, its code or their reviews and has
 never opened the source of another ERP product ([issue 220](https://github.com/objectstack-ai/hoterp/issues/220)). Nothing was repaired on the
 way. Every fault has its own issue.
@@ -165,7 +167,7 @@ Repaired since, and not tried again here: [#363](https://github.com/objectstack-
 - **Three people of the README's table** in the demo company: Dana's count, Priya's import and the administrator.
 - **PostgreSQL 17**, which the compose file starts; here it was 16. With the same step.
 - **The manual, sentence by sentence.** Its labels were checked, and what it tells people to do was done in checks 1, 3 and 8.
-- **Purchase requests**, which belong to part 2B.
+- **Purchase requests**, which belong to [part 2B](#part-2b-purchase-requests).
 - **What only the design's review can say**, such as whether an action takes its locks in the right order. Nothing is called passed that was only read
   in the code.
 
@@ -195,3 +197,62 @@ with their answers, before the app was started and before any test or existing e
 - In that of check 1, lines with `!!` and 404 are what the browser's console says on lists. Nothing on the screen is missing.
 - In the refusals in Chinese, *return too much* is a mistake of my script, which gave the quantity as the unit. *clerk confirms* is
   the platform's answer to a clerk who calls **Confirm** through the API; there is no such button on the clerk's screen.
+
+## Part 2B: purchase requests
+
+Requests were used as a customer uses them, on clean installations, by a session that had no part in their design, their code or their reviews and has never opened the source
+of another ERP product ([issue 511](https://github.com/objectstack-ai/hoterp/issues/511)). Before the new examples were written down and committed, no code, no test and no
+existing example had been read. Nothing was repaired on the way.
+
+**Result: passed, with one finding that holds nothing up.** Every number of the 17 existing examples and the nine new ones came out as calculated, each position can do what the design's
+table says and no more, and in no round was anything ordered twice or a request forgotten. The finding: on a purchase order that is written by hand, the list
+**For Request Line** shows numbers without the item, and typing an item or a number finds nothing ([#519](https://github.com/objectstack-ai/hoterp/issues/519)). **Order** on
+the list *To Order*, which is the ordinary way, does not need it.
+
+- **Commit:** `c27fb4938bb8999091f4b1f581513c077cd20c47`, on ObjectStack `0.0.0-next-20261226081131`, PostgreSQL 17.12
+- **Day:** 2026-12-26
+- **Machine:** one cloud machine, 4 CPUs, 15 GB, Ubuntu 24.04, Node 22.24, databases in the order of `en_US`, built and started as in part 2A, without containers
+
+### Checks of 2B
+
+| | Check | Result | What was seen |
+|---|---|---|---|
+| 1 | Examples | passed | EX-02-01, 44 to 48, 73, 74, 76, 79 in both cases, 84, 95, 135 and 136 over the API, each step by the person who does it: no difference ([output](acceptance/2b/output/01-examples.txt)). EX-02-78 and 80 are in check 4, the requests of EX-02-53 in check 3. The [nine new ones](acceptance/2b/new-examples.md), now EX-02-137 to 145: no difference ([output](acceptance/2b/output/01-new-examples.txt)). What the hourly check writes, for EX-02-46, 47, 139 and 141, was read after it had run, with the server's clock put before the full hour ([output](acceptance/2b/output/01-by-the-hour.txt)) |
+| 2 | Rules without an example | passed | 500 lines are submitted and 501 are not; inactive goods and warehouses; a line without a warehouse; what a request holds fast of an item and a warehouse; a request for a sales order; an order that names a request closed meanwhile; an order line that is deleted; a request shared for editing, which the other person can change and neither submit nor delete. [Output](acceptance/2b/output/02-more-rules.txt). Known and seen again: two drafts that add up in the sixth decimal make **Request** ask for 6 where the design says 5 ([#509](https://github.com/objectstack-ai/hoterp/issues/509)), which is being repaired |
+| 3 | Who may do what | passed | As each of eight positions: their own request and somebody else's, draft and submitted, every button, every change, and the fields that only the app writes, which the owner of the installation cannot write either. Production reads all requests, as the manual says. A word in the request of an employee was then looked for by all of them: only the writer, Purchasing, Production and the administrator found it, in lists, on the record, in the search and in the activity feed. Export, the audit log and the list of all notices are refused to an employee, a clerk and Purchasing alike. [Output](acceptance/2b/output/03-roles.txt) |
+| 4 | Many at once | passed | Ten situations, ten rounds each: EX-02-78 and 80, ten people who press **Order** on the same lines, six on overlapping ones, **Close** and **Reject** against an order, **Submit** against a change, **Set Item** against **Order**, **Request** and **Order** on one reorder level, and **Request What Is Missing** by four. Never more was ordered than asked for, and each line was ordered once. Then forty people, thirty who ask and ten who order, for 45 seconds without a pause: 206 presses were done and 32 refused in words, and nothing else came back. A button took 4.5 seconds in the middle and 6.8 at the longest. [Output](acceptance/2b/output/04-many-at-once.txt) |
+| 5 | A week on the screens | passed, one finding | An employee asks for screws in boxes, 12.05 metres of oak and something not in the list. A stock clerk asks on a phone, in Chinese, withdraws, corrects and submits again. Another presses **Request** on what is low, Sales **Request What Is Missing**. Purchasing sets the item, rejects a request with a reason, which its writer finds under the bell, orders everything with one press, in Chinese on a phone the lines without a preferred supplier, confirms, orders one line by hand and closes a request. Then the employee sees what is ordered. [Output](acceptance/2b/output/05-a-week.txt), [the request](acceptance/2b/pictures/a-request.jpg), [To Order in Chinese](acceptance/2b/pictures/to-order-in-chinese.jpg), [ordering on a phone](acceptance/2b/pictures/ordering-on-a-phone.jpg), [rejected](acceptance/2b/pictures/rejected.jpg), [the finding](acceptance/2b/pictures/for-request-line.jpg) |
+| 6 | Import and prints | passed | The design has neither a print of a request nor an import of requests. A purchase order made from requests prints like any other. The platform's **Import** on the lines of a request takes a file of six rows: three are there, three are refused with their row and the reason. Both in the [output of check 5](acceptance/2b/output/05-a-week.txt) |
+| 7 | The demo company | passed | Its four requests have writers, and each sees their own: that was [#261](https://github.com/objectstack-ai/hoterp/issues/261). Purchasing orders one from there. [Output](acceptance/2b/output/07-demo-company.txt) |
+| 8 | Speed | within the design's targets | The design names Confirm, and no time for **Submit** and **Order**. With 20 lines **Submit** took 0.31 to 0.37 seconds, **Order** 0.36 to 0.44, **Confirm** of the order made from them 0.54 to 0.63 (target 1). With 100 lines 0.8 to 0.9, 0.9 and 1.9 to 2.0 (target 4). With 500 lines 3.4 to 3.7, 3.7 to 4.3 and 8.8 to 12.7 (target 15). On an installation with 2,000 request lines, not on the volume the design names. Forty people who confirm orders for one and the same request wait for one another, up to 10 seconds. [Output](acceptance/2b/output/08-speed.txt) |
+| 9 | At the end | passed | In all installations used: *ordered* and *open* of every request line follow from the orders that name it, and stock and orders from their documents, as in check 12 of 2A. [Output](acceptance/2b/output/09-at-the-end.txt) |
+
+### What is still open in 2B
+
+| Issue | What is left | Holds the release |
+|---|---|---|
+| [#519](https://github.com/objectstack-ai/hoterp/issues/519) | **For Request Line** shows no item, finds nothing by item or number, and offers lines of drafts, of rejected and closed requests and those that are ordered. A line of a draft, rejected or closed request is refused when it is saved | no |
+| [#509](https://github.com/objectstack-ai/hoterp/issues/509) | Drafts that add up in the sixth decimal: one step too many is asked for, never too few | no |
+| [#310](https://github.com/objectstack-ai/hoterp/issues/310) | A refusal names a unit by its code, here `XBX` when **Set Item** is refused | no |
+
+### Not verified in 2B
+
+- **The installation with Docker**, with backup and update. It is tried once, when everything is developed.
+- **A real phone.** It was a browser that behaves like an iPhone 13, for asking and for ordering.
+- **Requests for work orders** (**Request What Is Missing** on a work order) and those that the plan writes. They belong to stages 4 and 5.
+- **An AI agent** that writes a request, an approval step added by the customer, and files attached to a request.
+- **The whole manual page, sentence by sentence.** Its buttons were pressed by their names in English and Chinese, and what its tables say was tried in checks 1, 2 and 5.
+- **The repository's own tests** were not run by this session, and are skipped on the pull request of this record, which changes only
+  documents. The run on `c27fb49` itself was cancelled by the next merge. On `b544774`, a later commit of `main` that contains it, all of them passed
+  ([run](https://github.com/objectstack-ai/hoterp/actions/runs/51971542716)).
+
+### About the outputs of 2B
+
+- *ok* and *DIFF* mean what they mean [above](#about-the-outputs). The [scripts](acceptance/2b/scripts/) use those of 2A beside them; `week.sh` shows how they are started.
+- The list of units has neither coil nor tub nor crate of a name of its own; units that hold as much were used, such as *roll*.
+- The first try had three differences. Two were units that do not exist, and the third read the notice from a column that is not there. The scripts were repaired; the answers were not touched.
+- The first try of the roles expected that an employee cannot press **Request** on a reorder level. Stage 1's table lets everybody read levels, so they can, and the script was corrected.
+- In *Submit against a change of the line* **Submit** was first in all ten rounds. The other order was not seen.
+- *more reserved than can be used* names the goods of EX-02-95, where a count finds less than is reserved. It is meant to be so. In the demo company it names the glue, which the design wants there.
+- The week was walked twice, the second time on a new installation, which is the output here. In it the step *by hand* did not come to its end: the script looked for the line by its item, which
+  the list does not show (the finding), until its time was up. It was started again with the line's number, and that run stands at the end of the output.

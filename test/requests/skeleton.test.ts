@@ -78,11 +78,11 @@ describe('Purchase requests', () => {
     const { id, lines } = await write('employee');
     const forbidden = {
       erp_purchase_request: { status: 'submitted', rejection_reason: 'No', last_line_number: 7 },
-      erp_purchase_request_line: { line_number: 9, base_units_per_unit: 9, base_quantity: 9, ordered_quantity: 9, open_quantity: 9 },
+      erp_purchase_request_line: { line_number: 9, base_units_per_unit: 9, base_quantity: 9, ordered_quantity: 9, open_quantity: 9, search_text: 'Mine' },
     };
     const kept = {
       erp_purchase_request: { status: 'draft', rejection_reason: null },
-      erp_purchase_request_line: { base_units_per_unit: null, base_quantity: null, ordered_quantity: null, open_quantity: null },
+      erp_purchase_request_line: { base_units_per_unit: null, base_quantity: null, ordered_quantity: null, open_quantity: null, search_text: null },
     };
     const valid = { erp_purchase_request: { note: 'More' }, erp_purchase_request_line: { purchase_request: id, item: room.idOf('DESK'), quantity: 1 } };
     for (const [object, of] of [['erp_purchase_request', id], ['erp_purchase_request_line', lines[0]]] as const) {

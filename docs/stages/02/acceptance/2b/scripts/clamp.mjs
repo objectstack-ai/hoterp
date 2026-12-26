@@ -1,0 +1,1 @@
+import {site} from './lib.mjs'; const s=site(process.env.O,process.env.DB); const k=await s.as('keira.lund'); await k.create('erp_item',{code:'CLAMP-120',name:'Bar Clamp 120 cm',base_unit:'H87',decimals:0}); process.exit(0);
