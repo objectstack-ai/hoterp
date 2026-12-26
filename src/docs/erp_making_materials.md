@@ -45,6 +45,9 @@ Open **Issues and Returns**, press **New** and choose the work order and the war
 
 An issue holds at most 500 lines.
 
+**Held goods** cannot be issued this way. When a quality manager sends them to the workshop with [**Rework**](./erp_quality_held_goods.md#reworking-goods), HotERP writes the issue. Fetch the
+goods and post it as any other. Its line keeps its item and its batch, and its quantity can only be lowered.
+
 ## Bringing Something Back
 
 1. Open the work order and press **Return**. The draft holds everything that was issued and has not come back yet, by batch.
@@ -86,6 +89,7 @@ a scanner that types.
 | **Batch … is blocked** | Nobody may use it: take another one. The message says why, and who can unblock it. |
 | **… cannot come back, because … has used …** | Less was used than you want to bring back. Correct the quantity or the batch. |
 | **… cannot be reversed, because some of its … has been brought back already** | Reverse the return first. |
+| **… are left on …** or **Nothing is left on …** | The line takes held goods, and the quality manager has decided about them otherwise. Lower the quantity, or delete the line. |
 | **… is being changed** | Production has reopened the order. Post once it is released again. |
 | **Line …: the material of … is … and not …** | The material was changed after the draft was saved. Choose it again, or leave it empty. |
 

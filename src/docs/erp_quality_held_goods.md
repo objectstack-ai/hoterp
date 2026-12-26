@@ -40,6 +40,7 @@ Only a quality manager decides. Open the held goods and press the button for wha
 | **Inspect Again** | They were repaired or sorted. They wait for a new inspection, by the plan of the first one or another that you choose. |
 | **Scrap** | They leave the stock at once. HotERP posts an issue with the reason **Scrap**, dated today. |
 | **Return to Supplier** | You get the draft of a return. They stay held until it is posted. |
+| **Rework** | You choose a released work order and get the draft of an issue for it. They stay held until it is posted. |
 
 Leave **Quantity** empty to decide about all that is left, or enter a part. Of 20 panels you can use 4 as they are, scrap 3 and return 13. **Left** says
 what is still to be decided, and the tab **Decisions** who decided what. When nothing is left, the status becomes **Decided**.
@@ -96,13 +97,30 @@ what is left of the receipt line. If nothing is left, HotERP names the returns o
 The line on the draft belongs to the held goods. So its item and batch stay, its quantity can only be lowered, and the document keeps its type, its reason
 and its warehouse. The date, the note and lines for other goods can be changed as usual.
 
+## Reworking Goods
+
+**Rework** is for goods in stock that are taken apart, repaired or made again in the workshop. Their work and what they cost are then those of a work order.
+
+1. Production enters a [work order](./erp_making_work_orders.md) for what is to come out of it, and releases it. To repair 3 desks, make an order for 3 desks without a bill of
+   materials, with **1** desk as its material, issued by hand.
+2. Press **Rework** on the held goods and choose this order. HotERP makes the draft of an [issue](./erp_making_materials.md) and opens it.
+3. Whoever fetches the goods posts the draft: somebody who fetches materials, a stock clerk or a stock manager. Until then they are held, and no issue written by hand takes them.
+4. Report the order as any other. If the item has an inspection plan, what was made waits for a new inspection.
+
+If the goods are not among the materials of the order, posting adds them, with nothing planned. The other materials, such as glue and new screws, are issued with **Issue** on the order.
+What is reserved for the order stays reserved, as far as it still needs it.
+
+As with a return, the line belongs to the held goods. Its item and batch stay, its quantity can only be lowered, and the issue keeps its order and its warehouse.
+
+What does not need a work order, such as sorting the goods or tightening a screw, needs no **Rework** either: do it, then press **Inspect Again**.
+
 ## When Something Was Wrong
 
-- **A return or a scrapping that did not happen.** A stock manager presses **Reverse** on the document that the tab **Decisions** names. The goods are held
+- **A return, a scrapping or a rework that did not happen.** A stock manager presses **Reverse** on the document that the tab **Decisions** names. The goods are held
   again, and the decision is marked **Taken Back**.
 - **Pieces at an operation that were scrapped by mistake.** A quality manager presses **Take Back** on the decision: see [Pieces at an Operation](#pieces-at-an-operation).
-- **The whole receipt was wrong.** Reverse the receipt. Its inspections and held goods are cancelled with it. If some of the held goods were scrapped or
-  returned already, HotERP names that document: reverse it first.
+- **The whole receipt was wrong.** Reverse the receipt. Its inspections and held goods are cancelled with it. If some of the held goods were scrapped,
+  returned or issued already, HotERP names that document: reverse it first.
 - **Good after All** and **Use as Is** are not taken back. If the goods turn out to be bad after all, press **Hold Goods** on them again.
 
 ## Messages
@@ -110,13 +128,14 @@ and its warehouse. The date, the note and lines for other goods can be changed a
 | Message | What to do |
 |---|---|
 | **Only … are left on …** | Somebody else has decided meanwhile, or the quantity is too high. Enter less. |
-| **… of them are on these drafts already** | Drafts of a return have these goods. Post or delete the drafts that are named, or enter less. |
+| **… are on these drafts already** | Drafts of a return or a rework have these goods. Post or delete the drafts that are named, or enter less. |
 | **Nothing on … can go back** or **Only … on … can go back** | The receipt line has less left than is held. See [Returning Goods to the Supplier](#returning-goods-to-the-supplier). |
 | **Nothing is left on …** | Everything is decided. The tab **Decisions** says how. |
 | **… is cancelled, because the document its goods came with was reversed** | There is nothing to decide any more. Delete a draft that still names these goods. |
 | **… was made by hand. Choose the plan …** | Goods that somebody put aside have no plan yet. Choose one under **Inspect Again**. |
 | **Choose the supplier who gets the goods back** | HotERP does not know where the goods came from. Choose a supplier. |
-| **… so it can only be less** | The quantity of a line that returns held goods cannot go up again. Delete the line and press **Return to Supplier** on the held goods once more. |
+| **… so it can only be less** | The quantity of a line for held goods cannot go up again. Delete the line and press the button that the message names on the held goods once more. |
+| **… is not released yet**, **… is being changed** | A rework is for a released work order. Have production release it, or choose another one. |
 | **… good at … are too many** | After **Take Back** the operation would have more good pieces than the order wants, because others were made in their place. Ask Production to raise the quantity of the order. |
 | **The pieces were received for …, which is being changed** | Ask Purchasing to confirm the purchase order again. Then press **Scrap** or **Take Back** once more. |
 | **With these pieces … would have … received** | The purchase order is for less since the pieces were scrapped. Ask Purchasing to raise its quantity, or leave them scrapped. |

@@ -1,0 +1,134 @@
+import type { ActionContext } from '@objectstack/spec/ui';
+import type { Side } from '../../objects/money.js';
+import { MANAGERS_REASONS } from '../../objects/write-off-reasons.js';
+import { callerMay, rowsOf, type Ctx, type Row } from '../context.js';
+import { decimalsOf } from '../currencies.js';
+import { dayOf, dayText } from '../days.js';
+import { mayPressOn, pressedBy, tickedOf, type Ticked } from '../pressed.js';
+import { refuseAll, type Finding } from '../refusals.js';
+import { refuseDecimals } from './amounts.js';
+import { entriesOfMatches, itemsReversed, openBooks, type Books, type Item } from './matching.js';
+
+/**
+ * Match, Write Off and Undo on what is open: rules 64 to 66 of docs/stages/03/design.md. One function for both sides.
+ *
+ * All that a function holds and writes is held and written by `openBooks` (matching.ts).
+ */
+const SIDES = {
+  sales: { item: 'erp_receivable', entry: 'erp_receivable_entry', open_item: 'receivable', party: 'customer' },
+  purchase: { item: 'erp_payable', entry: 'erp_payable_entry', open_item: 'payable', party: 'supplier' },
+} as const satisfies Record<Side, unknown>;
+
+/** Whether only the accounts manager writes off for this reason (rule 64). */
+export const isForManager = (reason: string | null | undefined) => MANAGERS_REASONS.includes(reason!);
+/** To show to a person: in the decimals of the currency, and without the sign. */
+export const asText = (amount: unknown, currency: string) => Math.abs(Number(amount)).toFixed(decimalsOf(currency));
+/** Rule 65: by due date, without one by date, then by number; deposits after everything else, those of one payment in line order. */
+export const inTurnToPay = <One extends Item>(items: One[]): One[] => {
+  const key = (item: One) => [item.kind === 'deposit' ? 1 : 0, dayText(item.due_date ?? item.item_date), item.source_document_number, item.source_line_number ?? 0];
+  return items.map((item) => ({ item, key: key(item) })).sort((a, b) => {
+    const at = a.key.findIndex((part, i) => part !== b.key[i]);
+    return at < 0 ? 0 : a.key[at] < b.key[at] ? -1 : 1;
+  }).map(({ item }) => item);
+};
+
+/** What of the ticked ones has nothing left to settle: somebody else may have been faster. */
+const refuseSettled = async (ctx: Ctx, code: 'NOT_MATCHED' | 'NOT_WRITTEN_OFF', books: Books) => {
+  const reversed = await itemsReversed(ctx, books.items.values());
+  const found: Finding[] = [];
+  for (const item of inTurnToPay([...books.items.values()])) {
+    const params = { item: item.source_document_number };
+    if (reversed.has(item.id)) found.push({ reason: 'reversed', params });
+    else if (books.openOn(item) === 0) found.push({ reason: 'nothing_open', params });
+  }
+  if (found.length) refuseAll(code, found);
+};
+const inOwnTransaction = (ctx: Ctx, work: () => Promise<unknown>) => ctx.api.transaction(async () => {
+  await work();
+  return {};
+}, { require: true });
+
+/** Rule 65. */
+const match = (ctx: Ctx, side: Side, ticked: string[]) => inOwnTransaction(ctx, async () => {
+  const { item: object, party } = SIDES[side];
+  const books = await openBooks(ctx, object, ticked);
+  const items = [...books.items.values()];
+  if (new Set(items.map((item) => item[party])).size > 1) throw { code: 'NOT_MATCHED', reason: 'two_parties' };
+  if (new Set(items.map((item) => item.currency)).size > 1) throw { code: 'NOT_MATCHED', reason: 'two_currencies' };
+  await refuseSettled(ctx, 'NOT_MATCHED', books);
+  const above = inTurnToPay(items.filter((item) => books.openOn(item) > 0));
+  const below = inTurnToPay(items.filter((item) => books.openOn(item) < 0));
+  if (!above.length || !below.length) throw { code: 'NOT_MATCHED', reason: 'one_side' };
+  for (const one of above) for (const other of below) books.match(one, other);
+  await books.writeItems();
+  await books.writeEntries();
+});
+
+/** What a person enters for Write Off. */
+interface WriteOff extends Ticked {
+  reason: string;
+  amount?: number | '' | null;
+}
+/** Rule 64: all that is still open on each of the ticked ones, or of a single one the amount that is typed. */
+const writeOff = async (ctx: Ctx, side: Side, ticked: string[], { reason, amount }: WriteOff) => {
+  if (isForManager(reason) && !callerMay(ctx, 'erp_manage_money')) throw { code: 'MONEY_FOR_MANAGER', reason: 'writing_off' };
+  const today = dayOf(ctx, new Date());
+  return inOwnTransaction(ctx, async () => {
+    const books = await openBooks(ctx, SIDES[side].item, ticked);
+    await refuseSettled(ctx, 'NOT_WRITTEN_OFF', books);
+    const items = [...books.items.values()];
+    const typed = amount === '' ? null : amount ?? null;
+    if (typed !== null) {
+      if (items.length > 1) throw { code: 'NOT_WRITTEN_OFF', reason: 'one_amount' };
+      const [{ currency, source_document_number }] = items;
+      const open = books.openOn(items[0]);
+      refuseDecimals(typed, currency);
+      if (!(typed > 0)) throw { code: 'NOT_WRITTEN_OFF', reason: 'amount' };
+      if (typed > Math.abs(open))
+        throw { code: 'NOT_WRITTEN_OFF', reason: 'more_than_open', params: { item: source_document_number, amount: asText(typed, currency), open: asText(open, currency) } };
+    }
+    for (const item of items) books.writeOff(item, typed ?? Math.abs(books.openOn(item)), reason, today);
+    await books.writeItems();
+    await books.writeEntries();
+  });
+};
+
+/** Rule 66. The two entries of a match never change, so what has to be held is known from the start. */
+const undo = (ctx: Ctx, side: Side, id: string) => inOwnTransaction(ctx, async () => {
+  const { item: object, entry: entries, open_item } = SIDES[side];
+  const entry = (await rowsOf(ctx, entries).findOne({ where: { id } })) as Row | null;
+  if (!entry) throw { code: 'DOCUMENT_NOT_FOUND' };
+  const params = { document: entry.source_document_number };
+  if (entry.kind === 'posted') throw { code: 'NOT_UNDONE', params };
+  if (entry.reverses) throw { code: 'NOT_UNDONE', reason: 'is_undo', params };
+  if (entry.kind === 'written_off' && isForManager(entry.reason) && !callerMay(ctx, 'erp_manage_money')) throw { code: 'MONEY_FOR_MANAGER', reason: 'undoing' };
+  const both = entry.kind === 'matched' ? (await entriesOfMatches(ctx, object, [entry])).filter(({ reverses }) => !reverses) : [entry];
+  const books = await openBooks(ctx, object, both.map((one) => one[open_item]));
+  if (books.entries.some(({ reverses }) => reverses === entry.id)) throw { code: 'NOT_UNDONE', reason: 'already', params };
+  const reversal = [...books.items.values()].find(({ kind }) => kind === 'reversal');
+  if (reversal) {
+    const original = [...books.items.values()].find((item) => item !== reversal);
+    throw { code: 'NOT_UNDONE', reason: 'reversal', params: { document: (original ?? reversal).source_document_number } };
+  }
+  books.undo(both, dayOf(ctx, new Date()));
+  await books.writeItems();
+  await books.writeEntries();
+});
+
+const mayMatch = <C extends Parameters<typeof tickedOf>[1]>(input: Ticked, ctx: C) => {
+  const ticked = tickedOf(input, ctx);
+  mayPressOn(ctx, ticked, 'erp_enter_money');
+  return ticked;
+};
+export const matchReceivables = async (input: Ticked, ctx: ActionContext<'erp_receivable', unknown>) => match(ctx, 'sales', mayMatch(input, ctx));
+export const matchPayables = async (input: Ticked, ctx: ActionContext<'erp_payable', unknown>) => match(ctx, 'purchase', mayMatch(input, ctx));
+export const writeOffReceivables = async (input: WriteOff, ctx: ActionContext<'erp_receivable', unknown>) => writeOff(ctx, 'sales', mayMatch(input, ctx), input);
+export const writeOffPayables = async (input: WriteOff, ctx: ActionContext<'erp_payable', unknown>) => writeOff(ctx, 'purchase', mayMatch(input, ctx), input);
+export const undoReceivableEntry = async (_input: object, ctx: ActionContext<'erp_receivable_entry', unknown>) => {
+  pressedBy(ctx, 'erp_enter_money');
+  return undo(ctx, 'sales', ctx.recordId!);
+};
+export const undoPayableEntry = async (_input: object, ctx: ActionContext<'erp_payable_entry', unknown>) => {
+  pressedBy(ctx, 'erp_enter_money');
+  return undo(ctx, 'purchase', ctx.recordId!);
+};

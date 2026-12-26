@@ -34,8 +34,8 @@ The whole stage is agreed once and built in three parts, each of which can be in
   it also for orders that were not finished before.
 
 The parts are accepted one by one: 5A with EX-05-01 to EX-05-30, EX-05-61 to EX-05-80, EX-05-94, EX-05-106 to EX-05-111, EX-05-113 and
-EX-05-117, 5B with EX-05-31 to EX-05-49, EX-05-81 to EX-05-93, EX-05-95 to EX-05-105, EX-05-112, EX-05-114 to EX-05-116 and EX-05-118, 5C
-with EX-05-51 to EX-05-60.
+EX-05-117, 5B with EX-05-31 to EX-05-49, EX-05-81 to EX-05-93, EX-05-95 to EX-05-105, EX-05-112, EX-05-114 to EX-05-116, EX-05-118 and
+EX-05-119, 5C with EX-05-51 to EX-05-60.
 
 ## Words used here
 
@@ -329,9 +329,9 @@ receipt makes is posted and reversed with the receipt and never alone.
 273. **Order Outside Work** on ticked outside operations of released work orders makes draft purchase orders, one for each supplier, with
      a line for each operation: *left to do* − *on order* − what lines that were never confirmed hold for it, on purchase orders that can
      still be confirmed, reopened ones too. A line that Confirm would refuse for its quantity, such as 2.5 pieces, holds that quantity, as
-     in rule 47, and the answer names its order; what remains is rounded up to the service's decimals. Nothing left, no line, and the answer
-     names the orders that hold it. *Expected on* is the work order's *due on* for its last operation, not before today, and empty for
-     others.
+     in rule 47, and the answer names its order; what remains is rounded up to the product's decimals, because half a piece could never be
+     received. Nothing left, no line, and the answer names the orders that hold it. *Expected on* is the work order's *due on* for its last
+     operation, not before today, and empty for others.
 274. **Sending.** What goes to the supplier goes on an *issue* of stage 4 that names the outside operation. **Send** makes it: the drafts of
      rule 112, for the materials of this operation only, the first of them also with the pieces that can go: *ready* − *at the supplier* −
      the pieces on other drafts, never below zero. For the first reported operation there are none, because there is nothing yet to send,

@@ -158,10 +158,31 @@ describe('Sending', () => {
       await shop.good(shop.release(id));
       expect(await shop.issues.reverse(document)).toMatchObject({
         code: 'MORE_THAN_AT_SUPPLIER',
-        message: expect.stringMatching(/cannot be reversed: it took 12 pieces along for 20 Coat, which is done in the house now, and they are back\. Reverse first what brought them back\.$/),
+        message: expect.stringMatching(/cannot be reversed: it took 12 pieces along for 20 Coat, which is done in the house now, and they are back\. Reverse first what brought them back; to reverse a return, name the service of the operation again before\.$/),
       });
       await shop.reverseReceipt(receipt);
       expect(await shop.issues.reverse(document)).not.toHaveProperty('code');
+    });
+
+    it('a return of an operation that is done in the house by now is reversed when the service is named again', async () => {
+      const { id } = await shop.usualOrder();
+      const { document: issue } = await shop.move(id, { pieces: 5 });
+      const { document: back } = await shop.move(id, { kind: 'return', pieces: 5 });
+      const { service } = await shop.operation(id, 20);
+      const doneBy = async (named: unknown) => {
+        await shop.good(shop.reopen(id));
+        await shop.good(shop.change(id, 20, { service: named }));
+        await shop.good(shop.release(id));
+      };
+      await doneBy(null);
+      expect(await shop.issues.reverse(issue)).toMatchObject({ code: 'MORE_THAN_AT_SUPPLIER' });
+      expect(await shop.issues.reverse(back)).toMatchObject({
+        code: 'PIECES_NOT_POSSIBLE',
+        message: expect.stringMatching(/^\S+ cannot be reversed: its pieces would be sent again, and 20 Coat of (\S+) names no service any more\. Reopen \1 and name the service again first\.$/),
+      });
+      await doneBy(service);
+      for (const document of [back, issue]) expect(await shop.issues.reverse(document)).not.toHaveProperty('code');
+      expect(await shop.numbers(id)).toEqual([0, 0, 12, 20, 12]);
     });
 
     // Rule 112: drafts for others take what is reserved for those first, so only what they take beyond that is gone for this order.
@@ -172,6 +193,42 @@ describe('Sending', () => {
       // The draft of the first takes what is reserved for it, and nothing of what comes in now.
       await shop.receiveGoods('MAIN', [{ item: 'HANGER', quantity: 30 }]);
       expect(await taken(second.id)).toEqual([['HANGER', 30]]);
+    });
+
+    // Rule 214 of docs/stages/06-quality/design.md: goods off a hold are on their way to the material, and take nothing of what is usable.
+    describe('Rework of a material that goes to the supplier', () => {
+      /** So many HANGER of MAIN are held, and all of them go on a draft for the order. */
+      const reworked = async (order: string, quantity: number) => {
+        const [balance] = await shop.rows('erp_stock_balance', { item: shop.idOf('HANGER'), warehouse: shop.idOf('MAIN') });
+        const { id: hold } = await shop.good(shop.press('erp_stock_balance', 'erp_hold_goods', balance.id, 'clerk', { quantity, reason: 'material' }));
+        return (await shop.good(shop.press('erp_hold', 'erp_held_goods_rework', hold, 'qualityManager', { work_order: order }))).id as string;
+      };
+      const materials = async (draft: string) => (await shop.issues.linesOf(draft)).map(([, item, , quantity]) => [item, quantity]);
+
+      it('Send leaves out what its draft has, and both together are what the order needs', async () => {
+        const { id } = await shop.usualOrder();
+        const rework = await reworked(id, 20);
+        const { id: draft } = await shop.send(id);
+        expect(await materials(draft)).toEqual([['HANGER', 20]]);
+        // Whoever posts it can say that it goes to the supplier, for the shipping note.
+        await shop.good(patch('erp_material_issue', rework, { work_order_operation: (await shop.operation(id, 20)).id }, 'clerk'));
+        expect(await shop.issues.issue(rework)).toMatchObject({ supplier_name: 'Bright Coating', pieces_quantity: null });
+        for (const one of [rework, draft]) expect(await shop.issues.post(one)).not.toHaveProperty('code');
+        expect(await hangers(id)).toMatchObject({ issued_quantity: 40, still_needed_quantity: 0 });
+        expect((await shop.onHand())['HANGER MAIN']).toBe(10);
+        expect(await shop.numbers(id)).toEqual([12, 12, 12, 20, 0]);
+        expect((await shop.send(id)).code).toBe('NOTHING_TO_SEND');
+      });
+
+      it('its draft takes nothing of what another order can have', async () => {
+        const [first, second] = [await shop.usualOrder(), await shop.usualOrder()];
+        await reworked(first.id, 20);
+        const sent = async (order: string) => materials((await shop.send(order)).id);
+        expect([await sent(first.id), await sent(second.id)]).toEqual([[['HANGER', 20]], [['HANGER', 10]]]);
+        // 60 are usable now. 40 are reserved for the first until its rework is posted, and 10 for the second, so 10 are free.
+        await shop.receiveGoods('MAIN', [{ item: 'HANGER', quantity: 30 }]);
+        expect(await sent(second.id)).toEqual([['HANGER', 10]]);
+      });
     });
 
     // *Objects*: by date and then by number, and what came back or was processed is taken off the earliest first.

@@ -215,4 +215,20 @@ describe('What goes to a supplier, and comes back as it went', () => {
     const { data } = await shop.call('fetchesMaterials', 'GET', `/data/erp_material_issue/${draft}`);
     expect(data.record ?? data).toMatchObject({ supplier_name: 'Bright Coating', supplier_address: '7 Kiln Road\nAustin, TX 78701\nUSA', purchase_orders: number, status: 'posted' });
   });
+
+  // Production reads suppliers with part 4B, which this company has.
+  it('EX-05-115 what an issue tells the shop floor, and what it does not', async () => {
+    const supplier = shop.idOf('Bright Coating');
+    await shop.good(shop.call('masterData', 'PATCH', `/data/erp_supplier/${supplier}`, { delivery_address: { street: '7 Kiln Road', city: 'Austin' } }));
+    const { id } = await shop.usualOrder();
+    const { id: purchase, number } = await shop.ordered(id, 20);
+    const { document } = await shop.move(id, { pieces: 12 });
+    for (const who of ['shopFloor', 'fetchesMaterials'] as const) {
+      const { data } = await shop.call(who, 'GET', `/data/erp_material_issue/${document}`);
+      const issue = data.record ?? data;
+      expect(issue, who).toMatchObject({ supplier_name: 'Bright Coating', supplier_address: '7 Kiln Road\nAustin', purchase_orders: number });
+      expect(Object.keys(issue).filter((field) => /price|amount|terms/.test(field)), who).toEqual([]);
+      for (const closed of [`erp_supplier/${supplier}`, `erp_purchase_order/${purchase}`]) expect(await shop.call(who, 'GET', `/data/${closed}`), who).toMatchObject({ ok: false });
+    }
+  });
 });
