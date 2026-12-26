@@ -1,13 +1,13 @@
 ---
 title: What Goods Cost
-description: What HotERP takes as the cost of goods that come in, and where costs are shown.
+description: How HotERP works out the average cost of an item, how to set a missing cost, and how to add freight and duty.
 order: 9
 ---
 
 # What Goods Cost
 
-This part of HotERP is being built. What goods cost when they come in is kept already. The average cost of an item, added costs such as freight, and
-what was earned on a sale follow, and the rest of this page with them.
+Every item has one cost for the whole company: the **average** of what its goods cost when they came in. Whatever leaves takes that average with it. Nobody has to do
+anything for it: HotERP works it out every ten minutes. What was earned on a sale is on the page [Margins](./erp_money_margins.md).
 
 Costs are for the stock manager, Accounts, the accounts manager and whoever holds **Sees Costs**. A stock clerk posts receipts as before and
 sees nothing of them.
@@ -21,18 +21,89 @@ Settings › Language & Region**.
 |---|---|
 | For a purchase order | their share of the price on the order line, at the exchange rate of the day the order was confirmed. Tax is part of it when its tax rate **counts as cost** |
 | Without an order | the quantity times the **Unit Cost** on the line of the movement |
-| Without a price or a unit cost | nothing is known, and nothing is written down |
+| Without a price or a unit cost | the average of that day, and you find the item under **Costs › Costs Missing** |
 
-This cost is **expected** as long as the supplier has not billed the goods. When goods go back to the supplier, or the receipt is reversed, their cost goes back
-too.
+This cost is **expected** as long as the supplier has not billed the goods. Once a bill is posted for them, they cost what was billed. When goods go back to the supplier, or the
+receipt is reversed, their cost goes back too.
 
 **When the price changes.** Reopen the purchase order, correct the price and confirm it again. The new price counts from that day on for
 everything on the line that has not been billed, also for what is here already.
 
-**Costs › Value Ledger** lists each amount with its day, its item and the document it came from. Nothing in it is ever changed: a correction is a
-row of its own.
+## The Average
+
+The average of a day is what the stock was worth in the morning and what came in on that day, divided by the quantity. The time of day does not matter, and neither do
+the warehouse and the batch.
+
+| Day | What happens | Stock after it | Its value |
+|---|---|---|---|
+| Monday | 10 desks come in at 100.00 | 10 | 1,000.00 |
+| Tuesday | 10 desks come in at 130.00 | 20 | 2,300.00 |
+| Wednesday | 5 desks are delivered at the average of 115.00 | 15 | 1,725.00 |
+
+- A **transfer** changes nothing.
+- What a **count** finds, and what a customer brings back without a delivery that says so, comes in at the average of the day. If there is none, it comes in at the last
+  average that is known.
+- What comes back by a **return** or because something is **reversed** is worth what it was worth when it left. So a mistyped receipt that you reverse does not stay in the
+  average.
+- When nothing is left in stock, its value is zero.
+
+**Costs › Item Costs** shows the average, the quantity and the value of every item, and until when it was worked out. **Costs › Value Ledger** lists each amount with its
+day, its item and the document it came from. Nothing in it is ever changed: a correction is a row of its own.
+
+**The costs of today are provisional.** What comes in this afternoon changes the average of what left this morning.
+
+**A document with an earlier date** changes the average from its own date on, and with it the cost of everything that left since. HotERP adds the difference.
+
+## Costs Missing
+
+**Costs › Costs Missing** lists the items of which something came in without a cost. Open one to see which goods. An item leaves the list when you do one of these:
+
+- For goods of a purchase order: reopen the order, enter the price and confirm it again.
+- For every other receipt, and for what a count found: set the cost, as below.
+- For an order in another currency from before costs were kept: enter the exchange rate. The item is worked out in the following night.
+
+## Set a Cost
+
+For goods that came in without a cost, or with a wrong one. The stock manager and the accounts manager may do it.
+
+1. Press **New** under **Costs › Cost Entries** and choose the kind **Set Cost**.
+2. Choose the **Date** from which the cost counts. For goods that came in on the 3rd choose the 3rd, and everything that left since is corrected too.
+3. Add a line for each of the goods: choose the **Receipt Line**, the **Movement Line** or the **Count Line** they came in with, and enter the **Cost per Base Unit**. Zero is a
+   cost too.
+4. Save and press **Post**.
+
+A price on the purchase order goes before a cost that is set. So correct the order when it has a price. What the supplier has billed does not change either.
+
+## Add Freight and Duty
+
+What it cost to bring goods here is part of what they cost. Accounts and the accounts manager enter it.
+
+1. Press **New** under **Costs › Cost Entries** and choose the kind **Added Cost**.
+2. Enter the **Amount** in the currency of your company. Or choose the line of the carrier's posted bill under **Line of a Supplier's Bill** and leave the amount empty: then it is what that line costs.
+   A line can be used once.
+3. Choose how it is **spread**: by value or by quantity.
+4. Add a line for each receipt line or movement line that the freight was for.
+5. Save and press **Post**. Each line then shows its share.
+
+An example: freight of 50.00 for 10 desks that cost 1,000.00. The desks cost 105.00 each from then on.
+
+The date may be earlier than the day on which the goods came, as the bill of a carrier often is. The freight counts from the day the goods are here.
+
+**When the goods go back.** The freight is taken off again as soon as none of the goods of that line is left with you. You find it under **Costs › Added to Goods That Are Gone**. Nobody has
+paid the freight back, so decide what becomes of it: ask the carrier or the supplier for the money, or have it posted as an expense.
+
+## Correct a Cost Entry
+
+A posted entry cannot be changed. The accounts manager opens it and presses **Reverse**. Then enter it again as it should be.
+
+As long as a posted cost entry uses the line of a supplier's bill, that bill cannot be reversed and that line cannot be credited. The message names the entry: reverse it first.
 
 ## An Order in Another Currency
 
 **Confirm** on a purchase order needs an exchange rate for that day or an earlier one. If there is none, the order stays a draft and the message names the
 currency. The accounts manager enters the rate under **Money › Exchange Rates**.
+
+## What Was There Before
+
+When you come from a version without costs, HotERP works out the cost of everything since the first receipt by the same rules. You can work meanwhile. With a million rows in the stock
+ledger it takes an hour or two, and **Costs › Item Costs** fills up as it goes. Old purchase orders count with the price they have now and the exchange rate of the day on which they were confirmed first.

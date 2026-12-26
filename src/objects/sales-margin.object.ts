@@ -30,6 +30,8 @@ export const SalesMargin = ObjectSchema.create({
     cost: companyAmount('Cost'),
     margin: companyAmount('Margin', { inlineHelpText: 'Empty while the cost is missing.' }),
     cost_missing: { type: 'boolean', label: 'Cost Missing', defaultValue: false },
+    // When the bill was posted: the costing job goes on from the newest.
+    posted_at: { type: 'datetime', label: 'Posted At', required: true, hidden: true },
   },
-  indexes: [{ fields: ['sales_bill_line'], unique: 'organization' }, { fields: ['margin_date'] }, { fields: ['customer', 'margin_date'] }, { fields: ['item', 'margin_date'] }],
+  indexes: [{ fields: ['sales_bill_line'], unique: 'organization' }, { fields: ['margin_date'] }, { fields: ['customer', 'margin_date'] }, { fields: ['item', 'margin_date'] }, { fields: ['posted_at'] }],
 });

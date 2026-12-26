@@ -101,7 +101,8 @@ What a reopened order does not let you change:
 - **A quantity below what has already been delivered.**
 - **Deleting a line that a delivery names.** Set its quantity to what was delivered, or to zero. A line at zero stays on the order,
   and is left off the print. Any other line can be deleted. Purchase order lines that were for a deleted line stay, without the link.
-- **The tax rate of a line that is billed.** Credit the bill first.
+- **The tax rate of a line that is billed.** Credit the bill first. If you entered another rate before the bill was made, **Confirm** asks you to
+  choose the old one again.
 
 A line keeps what its unit held when it was first confirmed. If a box of screws holds 250 from now on and held 200 then, the line still
 means boxes of 200. To take the new box, save the line with another unit, change it back, and confirm.

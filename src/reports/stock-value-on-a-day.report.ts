@@ -1,0 +1,17 @@
+import { defineReport } from '@objectstack/spec/ui';
+
+/** The value ledger summed up to a chosen day, as Stock on a Past Date does it with the stock ledger. The quantities are in that report: a total over pieces and kilograms says nothing. */
+export const StockValueOnADay = defineReport({
+  name: 'erp_stock_value_on_a_day',
+  label: 'Stock Value on a Day',
+  description: 'Enter both dates: a day before your first movement, and the day you want. Otherwise it shows today.',
+  type: 'summary',
+  dataset: 'erp_value_ledger',
+  rows: ['item', 'item_code'],
+  values: ['value'],
+  // What had all left by that day was worth nothing.
+  hideZeroRows: true,
+  order: [{ by: 'item_code', direction: 'asc' }],
+  dateRange: { dimension: 'value_date', defaultRange: 'custom', allowCustomRange: true },
+  exportOptions: { formats: ['xlsx', 'csv'] },
+});

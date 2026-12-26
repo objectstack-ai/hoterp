@@ -1,0 +1,196 @@
+import type { AppRecord } from '@objectstack/spec/data';
+import type { ActionContext } from '@objectstack/spec/ui';
+import { counted, fromCounted, inCoins, sum } from '../amounts.js';
+import { callerMay, type Ctx } from '../context.js';
+import { dayText } from '../days.js';
+import { companyCurrency, type Organization } from '../exchange-rates.js';
+import { inPages } from '../pages.js';
+import { withoutCostOn } from './average.js';
+import { billedLines, layBills, type BilledGoods } from './billed.js';
+import { grouped, inParts, inWords, rowsBy, sortedBy } from './reading.js';
+import { keeps } from './receipt-costs.js';
+import { cameWith, inForce, receivedFor, todayOf } from './value-rows.js';
+
+/**
+ * What a day looked like at its end: *received, not billed* and *billed, not here*, as rule 89 of docs/stages/03/design.md works them out from the documents dated through that day. Amounts are in coins of the
+ * company's currency, and quantities in hundred-thousandths of the base unit.
+ */
+/** Goods that are here and that no supplier has billed. */
+export interface NotBilled {
+  /** The row of the stock ledger with which the goods came in. */
+  ledger: string;
+  quantity: bigint;
+  amount: bigint;
+  /** Whether nobody knows a cost of its own of them: then it is the average at which they came in. */
+  no_cost: boolean;
+}
+const OF_ORGANIZATION = (organization: Organization) => (organization ? { organization_id: organization } : {});
+type Sum = { stock_ledger: string; item: string; quantity: unknown; amount: unknown };
+
+/** By row of the stock ledger, all that these value rows dated through the day add up to. Those that come to nothing are left out: what a company has sold so far is far too much to be read. */
+const sumsOf = async (ctx: Ctx, day: string, where: object, having: object = { $or: [{ quantity: { $ne: 0 } }, { amount: { $ne: 0 } }] }) =>
+  (await ctx.api.object('erp_value_ledger').aggregate({
+    where: { value_date: { $lte: day }, ...where }, groupBy: ['stock_ledger', 'item', 'unit'],
+    aggregations: [{ function: 'sum', field: 'quantity', alias: 'quantity' }, { function: 'sum', field: 'amount', alias: 'amount' }], having,
+  })) as unknown as Sum[];
+
+export const receivedNotBilled = async (ctx: Ctx, day: string, organization: Organization): Promise<NotBilled[]> => {
+  const force = await inForce(ctx, organization);
+  if (!force) return [];
+  const own = OF_ORGANIZATION(organization);
+  const expected = (await sumsOf(ctx, day, { kind: 'price', expected: true, ...own })).map(({ stock_ledger, quantity, amount }) => ({
+    ledger: stock_ledger, quantity: counted(quantity), amount: inCoins(amount, force.currency), no_cost: false,
+  }));
+  return [...expected.filter(({ quantity, amount }) => quantity !== 0n || amount !== 0n), ...(await withoutOwnCost(ctx, day, own, force))];
+};
+
+/** Receipts for orders and with the reason purchase of which nobody knows a cost. What came at the average and went back, or was reversed, is none of them, and what nobody will bill neither. */
+const withoutOwnCost = async (ctx: Ctx, day: string, own: object, force: { currency: string; open: string }): Promise<NotBilled[]> => {
+  // The rows of the average name the movement itself.
+  const candidates = await sumsOf(ctx, day, { kind: 'average', source_object: { $in: ['erp_purchase_receipt', 'erp_stock_movement'] }, ...own }, { quantity: { $gt: 0 } });
+  if (!candidates.length) return [];
+  const rows = new Map((await rowsBy(ctx, 'erp_stock_ledger', 'id', candidates.map(({ stock_ledger }) => stock_ledger), ['item', 'ledger_date', 'reason', 'reverses', 'source_object', 'source_record', 'source_line', 'quantity'])).map((row) => [row.id, row]));
+  const bought = [...rows.values()].filter((row) => row.reason === 'purchase' && !row.reverses && Number(row.quantity) > 0);
+  const billable = await toBeBilled(ctx, bought);
+  const came = new Map<string, bigint>();
+  for (const [object, goods] of [['erp_purchase_receipt', 'erp_purchase_receipt_line'], ['erp_stock_movement', 'erp_stock_movement_line']] as const) {
+    const lines = billable.filter((row) => row.source_object === object).map(({ source_line }) => source_line);
+    for (const some of (await cameWith(ctx, goods, lines, force.currency)).values()) came.set(some.ledger, keeps(some, day));
+  }
+  // What went back had an average too: only what is kept without a cost counts.
+  const priced = grouped(await rowsBy(ctx, 'erp_value_ledger', 'stock_ledger', came.keys(), ['stock_ledger', 'quantity'], { kind: 'price', value_date: { $lte: day } }), (row) => row.stock_ledger);
+  const open = billable.filter(({ id }) => (came.get(id) ?? 0n) > sum((priced.get(id) ?? []).map(({ quantity }) => counted(quantity))));
+  const found: NotBilled[] = [];
+  for (const [item, some] of grouped(open, (row) => row.item)) {
+    const from = some.map(({ ledger_date }) => dayText(ledger_date)).sort()[0];
+    const without = await withoutCostOn(ctx, item, from, day, force);
+    for (const { id } of some) {
+      const there = without.get(id);
+      if (there) found.push({ ledger: id, quantity: there.quantity, amount: there.amount, no_cost: true });
+    }
+  }
+  return found;
+};
+/** All but what a movement brought in that names no supplier: it is never *to bill*. */
+const toBeBilled = async <R extends Pick<AppRecord<'erp_stock_ledger'>, 'source_object' | 'source_record'>>(ctx: Ctx, rows: R[]) => {
+  const plain = rows.filter((row) => row.source_object === 'erp_stock_movement');
+  const suppliers = new Map((await rowsBy(ctx, 'erp_stock_movement', 'id', plain.map(({ source_record }) => source_record), ['supplier'])).map(({ id, supplier }) => [id, supplier]));
+  return rows.filter((row) => row.source_object !== 'erp_stock_movement' || suppliers.get(row.source_record));
+};
+
+/** What is billed, but laid on no goods: *billed, not here* of rule 74. */
+export interface NotHere {
+  /** The line of the purchase order, or of the movement that was reversed. */
+  goods: string;
+  object: 'erp_purchase_order_line' | 'erp_stock_movement_line';
+  quantity: bigint;
+  amount: bigint;
+}
+/** Only what is not here now, or that something dated later is about, can have been away on that day: all other lines are as they are now. */
+export const billedNotHere = async (ctx: Ctx, day: string, organization: Organization): Promise<NotHere[]> => {
+  const force = await inForce(ctx, organization);
+  if (!force) return [];
+  const own = OF_ORGANIZATION(organization);
+  const [orderLines, movementLines] = [new Set<string>(), new Set<string>()];
+  await inPages(ctx, 'erp_purchase_order_line', { $or: [{ to_credit_quantity: { $gt: 0 } }, { billed_quantity: { $gt: 0 }, open_quantity: { $gt: 0 } }], ...own }, [], async (rows) => rows.forEach(({ id }) => orderLines.add(id)));
+  await inPages(ctx, 'erp_stock_movement', { status: 'reversed', reason: 'purchase', ...own }, [], async (rows) => {
+    for (const { id } of await rowsBy(ctx, 'erp_stock_movement_line', 'stock_movement', rows.map((row) => row.id), [], { billed_quantity: { $gt: 0 } })) movementLines.add(id);
+  });
+  const later = { $gt: day };
+  await inPages(ctx, 'erp_purchase_receipt', { receipt_date: later, status: { $ne: 'draft' }, ...own }, [], async (rows) => {
+    for (const { order_line } of await rowsBy(ctx, 'erp_purchase_receipt_line', 'purchase_receipt', rows.map(({ id }) => id), ['order_line'])) if (order_line) orderLines.add(order_line);
+  });
+  await inPages(ctx, 'erp_stock_movement', { movement_date: later, reason: 'purchase', status: 'reversal', ...own }, ['reverses'], async (rows) => {
+    for (const { id } of await rowsBy(ctx, 'erp_stock_movement_line', 'stock_movement', rows.flatMap(({ reverses }) => (reverses ? [reverses] : [])), [])) movementLines.add(id);
+  });
+  // A bill of a later day does not take away what was not here on this one: only a credit and a reversal do.
+  await inPages(ctx, 'erp_purchase_bill', { bill_date: later, $or: [{ kind: 'credit', status: { $ne: 'draft' } }, { status: 'reversal' }], ...own }, ['reverses'], async (rows) => {
+    for (const line of await rowsBy(ctx, 'erp_purchase_bill_line', 'purchase_bill', rows.map(({ id, reverses }) => reverses ?? id), ['order_line', 'movement_line'])) {
+      if (line.order_line) orderLines.add(line.order_line);
+      if (line.movement_line) movementLines.add(line.movement_line);
+    }
+  });
+
+  const found: NotHere[] = [];
+  const add = (object: NotHere['object'], goods: string, bills: BilledGoods[], kept: bigint[]) => {
+    const { away } = layBills(bills, kept, day);
+    if (away.quantity !== 0n || away.amount !== 0n) found.push({ object, goods, ...away });
+  };
+  for (const some of inParts([...orderLines], 500)) {
+    // A service is billed and never comes.
+    const lines = await rowsBy(ctx, 'erp_purchase_order_line', 'id', some, ['item']);
+    const services = new Set((await rowsBy(ctx, 'erp_item', 'id', lines.map(({ item }) => item), [], { kind: 'service' })).map(({ id }) => id));
+    const goods = lines.filter(({ item }) => !services.has(item)).map(({ id }) => id);
+    const bills = await billedLines(ctx, 'order_line', goods, force.currency);
+    const received = grouped((await receivedFor(ctx, [...bills.keys()], force.currency)).receipts, (receipt) => receipt.goods);
+    for (const [line, billed] of bills) add('erp_purchase_order_line', line, billed, (received.get(line) ?? []).map((receipt) => keeps(receipt, day)));
+  }
+  for (const some of inParts([...movementLines], 500)) {
+    const bills = await billedLines(ctx, 'movement_line', some, force.currency);
+    const came = await cameWith(ctx, 'erp_stock_movement_line', [...bills.keys()], force.currency);
+    for (const [line, billed] of bills) add('erp_stock_movement_line', line, billed, came.has(line) ? [keeps(came.get(line)!, day)] : []);
+  }
+  return found;
+};
+
+const SHOWN = 200;
+interface Asked { day?: string }
+/** A line of either list, with the names that people know. */
+interface Shown { date: string; document: string; line: number; item: string; supplier: string | null | undefined; quantity: bigint; amount: bigint; no_cost?: boolean }
+
+/** What both menu entries do: who may ask, for which day, and how the answer is shown. */
+const onADay = async (input: Asked, ctx: ActionContext<'erp_value_ledger', Asked>, find: (day: string, organization: Organization) => Promise<Shown[]>) => {
+  if (!ctx.user || !callerMay(ctx, 'erp_enter_money')) throw { code: 'NOT_ALLOWED' };
+  const day = dayText(input.day);
+  const today = todayOf(ctx);
+  if (day > today) throw { code: 'DATE_IN_FUTURE', params: { date: day, today } };
+  const organization = ctx.user.organizationId ?? ctx.session?.organizationId;
+  const currency = await companyCurrency(ctx, organization);
+  const all = await find(day, organization);
+  const items = await codesOf(ctx, 'erp_item', all.map(({ item }) => item));
+  const suppliers = await codesOf(ctx, 'erp_supplier', all.flatMap(({ supplier }) => (supplier ? [supplier] : [])));
+  const lines = sortedBy(all.map((some) => ({ ...some, item: items.get(some.item)!, supplier: suppliers.get(some.supplier ?? '') ?? '' })), ({ date }) => date, ({ document }) => document, ({ line }) => line);
+  const totalOf = (some: { amount: bigint }[]) => inWords(sum(some.map(({ amount }) => amount)), currency);
+  return {
+    day,
+    total: `${totalOf(lines)} ${currency ?? ''}`.trim(),
+    suppliers: sortedBy([...grouped(lines, ({ supplier }) => supplier)], ([supplier]) => supplier).map(([supplier, own]) => ({ supplier, amount: totalOf(own), lines: own.length })),
+    goods: lines.slice(0, SHOWN).map(({ date, document, line, item, supplier, quantity, amount, no_cost }) => ({ date, document, item, amount: inWords(amount, currency), quantity: fromCounted(quantity), supplier, line, ...(no_cost && { no_cost: '✓' }) })),
+    ...(lines.length > SHOWN && { not_shown: lines.length - SHOWN }),
+  };
+};
+const codesOf = async (ctx: Ctx, object: 'erp_item' | 'erp_supplier', ids: string[]) => new Map((await rowsBy(ctx, object, 'id', ids, ['code'])).map(({ id, code }) => [id, code]));
+
+/** The menu entry *Received, Not Billed on a Day*. */
+export const receivedNotBilledOn = (input: Asked, ctx: ActionContext<'erp_value_ledger', Asked>) => onADay(input, ctx, async (day, organization) => {
+  const goods = await receivedNotBilled(ctx, day, organization);
+  const rows = new Map((await rowsBy(ctx, 'erp_stock_ledger', 'id', goods.map(({ ledger }) => ledger), ['item', 'ledger_date', 'source_object', 'source_record', 'source_document_number', 'source_line_number'])).map((row) => [row.id, row]));
+  const from = (object: string) => [...rows.values()].filter((row) => row.source_object === object).map(({ source_record }) => source_record);
+  const suppliers = new Map([
+    ...(await rowsBy(ctx, 'erp_purchase_receipt', 'id', from('erp_purchase_receipt'), ['supplier'])), ...(await rowsBy(ctx, 'erp_stock_movement', 'id', from('erp_stock_movement'), ['supplier'])),
+  ].map(({ id, supplier }) => [id, supplier]));
+  return goods.map(({ ledger, ...some }) => {
+    const row = rows.get(ledger)!;
+    return { ...some, date: dayText(row.ledger_date), document: row.source_document_number, line: Number(row.source_line_number), item: row.item, supplier: suppliers.get(row.source_record) };
+  });
+});
+/** The menu entry *Billed, Not Here on a Day*. A line is that of the purchase order, or of the movement. */
+export const billedNotHereOn = (input: Asked, ctx: ActionContext<'erp_value_ledger', Asked>) => onADay(input, ctx, async (day, organization) => {
+  const away = await billedNotHere(ctx, day, organization);
+  const of = (object: NotHere['object']) => away.filter((some) => some.object === object).map(({ goods }) => goods);
+  const ordered = await rowsBy(ctx, 'erp_purchase_order_line', 'id', of('erp_purchase_order_line'), ['item', 'line_number', 'purchase_order']);
+  const orders = new Map((await rowsBy(ctx, 'erp_purchase_order', 'id', ordered.map((line) => line.purchase_order), ['order_number', 'order_date', 'supplier'])).map((order) => [order.id, order]));
+  const moved = await rowsBy(ctx, 'erp_stock_movement_line', 'id', of('erp_stock_movement_line'), ['item', 'line_number', 'stock_movement']);
+  const movements = new Map((await rowsBy(ctx, 'erp_stock_movement', 'id', moved.map((line) => line.stock_movement), ['movement_number', 'movement_date', 'supplier'])).map((movement) => [movement.id, movement]));
+  const names = new Map([
+    ...ordered.map(({ id, item, line_number, purchase_order }) => {
+      const { order_number, order_date, supplier } = orders.get(purchase_order)!;
+      return [id, { item: item!, line: Number(line_number), document: order_number ?? '', date: dayText(order_date), supplier }] as const;
+    }),
+    ...moved.map(({ id, item, line_number, stock_movement }) => {
+      const { movement_number, movement_date, supplier } = movements.get(stock_movement)!;
+      return [id, { item: item!, line: Number(line_number), document: movement_number ?? '', date: dayText(movement_date), supplier }] as const;
+    }),
+  ]);
+  return away.map(({ goods, quantity, amount }) => ({ ...names.get(goods)!, quantity, amount }));
+});

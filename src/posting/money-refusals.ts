@@ -58,10 +58,11 @@ export const MONEY_REFUSALS = {
   BILL_NOT_POSTED: {
     message: '{{document}} was not posted.',
     status: 409,
-    params: ['document', 'line', 'goods', 'order', 'movement', 'party', 'other_party', 'currency', 'other_currency', 'quantity', 'delivered', 'billed', 'date', 'total', 'bill', 'bill_line', 'bill_date', 'amount', 'left', 'rest', 'number', 'other', 'on_paper', 'count'],
+    params: ['document', 'line', 'goods', 'order', 'movement', 'party', 'other_party', 'currency', 'other_currency', 'quantity', 'delivered', 'billed', 'date', 'total', 'bill', 'bill_line', 'entries', 'bill_date', 'amount', 'left', 'rest', 'number', 'other', 'on_paper', 'count'],
     reasons: {
       names_nothing: { message: 'Line {{line}}: choose a category, or bill goods with Bill on the order.' },
       names_two: { message: 'Line {{line}}: it names goods and a category. Remove the category.' },
+      of_a_credit: { message: 'Line {{line}}: it was entered for a credit. Delete the line, then bill the goods with Bill on the order.' },
       price_missing: { message: 'Line {{line}}: enter a price. Zero is a price too.' },
       category_inactive: { message: 'Line {{line}}: the category is inactive. Choose another one.' },
       other_party: { message: 'Line {{line}}: {{order}} is an order of {{other_party}}, and {{document}} is for {{party}}.' },
@@ -84,6 +85,8 @@ export const MONEY_REFUSALS = {
       credit_amount: { message: 'Line {{line}}: {{amount}} is too much. {{left}} is left of line {{bill_line}} of {{bill}}.' },
       credit_quantity: { message: 'Line {{line}}: {{quantity}} {{goods}} are too many. {{left}} are still billed on line {{bill_line}} of {{bill}}.' },
       credit_then: { message: 'Line {{line}}: on {{date}}, more would be credited than line {{bill_line}} of {{bill}} had left. Use a later bill date.' },
+      cost_entry: { message: 'Line {{line}}: {{entries}} adds line {{bill_line}} of {{bill}} to what goods cost. Reverse that first.' },
+      cost_entry_then: { message: 'Line {{line}}: {{entries}}, which added line {{bill_line}} of {{bill}} to what goods cost, was reversed on {{date}}. Use that day or a later one.' },
       not_to_credit: { message: 'Line {{line}}: {{quantity}} {{goods}} are too many. At most {{rest}} can be credited: the others are with the customer, or will be replaced.' },
       not_back_then: { message: 'Line {{line}}: on {{date}}, fewer {{goods}} would be billed than had been delivered. Use the day they came back, or a later one.' },
       price_only: { message: 'Line {{line}}: {{goods}} is credited with Price Only, because it is a service or was sold without an order.' },
@@ -125,24 +128,39 @@ export const MONEY_REFUSALS = {
     status: 400,
     params: ['due_date', 'bill_date'],
   },
+  NO_DUE_DATE: {
+    message: '{{document}} has no due date. Only a bill has one, and an opening item that the other side owes.',
+    status: 409,
+    params: ['document'],
+  },
   // 55, 85: the platform refuses to save a bill without a rate by itself. This is for what a body converts
   EXCHANGE_RATE_MISSING: {
     message: 'There is no exchange rate for {{currency}} on {{date}}. Ask the accounts manager to enter one.',
     status: 409,
     params: ['currency', 'date'],
   },
+  // 60: an amount that somebody enters. A currency such as JPY has no decimals
+  AMOUNT_DECIMALS: {
+    message: '{{amount}} has more than the {{decimals}} decimals of {{currency}}.',
+    status: 400,
+    params: ['amount', 'currency', 'decimals'],
+    reasons: { none: { message: '{{amount}} has decimals, and {{currency}} has none.' } },
+  },
   // 59: reversing a bill or a credit
   BILL_NOT_REVERSED: {
     message: '{{document}} was not reversed.',
     status: 409,
-    params: ['document', 'credits', 'date', 'line', 'goods', 'bills', 'order', 'count'],
+    params: ['document', 'credits', 'date', 'line', 'goods', 'bill', 'bill_line', 'bills', 'order', 'entries', 'currency', 'rate', 'count'],
     reasons: {
       has_credit: { message: '{{credits}} credits {{document}}. Reverse that first.' },
       too_early: { message: 'A credit of {{document}} was reversed on {{date}}. The bill cannot be reversed as of an earlier day.' },
+      cost_entry: { message: 'Line {{line}}: {{entries}} adds line {{bill_line}} of {{bill}} to what goods cost. Reverse that first.' },
+      cost_entry_then: { message: 'Line {{line}}: {{entries}}, which added line {{bill_line}} of {{bill}} to what goods cost, was reversed on {{date}}. Use that day or a later one.' },
       billed_again: { message: 'Line {{line}}: {{goods}} has been billed again since, with {{bills}}. Reverse that first.' },
       billed_then: { message: 'Line {{line}}: on {{date}}, more {{goods}} would be billed than had been delivered. Use a later date.' },
       order_reopened: { message: 'Line {{line}}: {{order}} is being changed. Confirm it first.' },
       order_cancelled: { message: 'Line {{line}}: {{order}} is cancelled, so nothing on it is reversed.' },
+      rate_gone: { message: 'It was posted at the exchange rate {{rate}}, which {{currency}} had on {{date}} and which has been changed since. The accounts manager can enter that rate for the day again, reverse the bill, and then correct the rate.' },
       more: MORE,
     },
   },
@@ -249,11 +267,20 @@ export const MONEY_REFUSALS = {
     status: 409,
     params: ['tax_rate'],
   },
+  // 57, 58: a line of a bill, of an opening document or of what was settled outside, as it is saved. On Post it is `of_a_credit`
+  ONLY_ON_A_CREDIT: {
+    message: 'Credited Line and Price Only are for the lines of a credit. Leave both empty here.',
+    status: 409,
+  },
   // 31, 53: the tax rate of an order line that is billed, also in part
   LINE_KEEPS_TAX_RATE: {
     message: 'Line {{line}} of {{document}} is on a posted bill, so its tax rate stays. Credit the bill first.',
     status: 409,
-    params: ['document', 'line'],
+    params: ['document', 'line', 'tax_rate'],
+    reasons: {
+      confirm: { message: '{{document}} was not confirmed. Line {{line}} is on a posted bill with the tax rate {{tax_rate}}: choose that rate again, or credit the bill first.' },
+      confirm_without: { message: '{{document}} was not confirmed. Line {{line}} is on a posted bill without a tax rate: empty the tax rate, or credit the bill first.' },
+    },
   },
   // 85: the credit of a customer. What is wrong stands above the message, also when it is one thing: refuseAll(…, null)
   CREDIT_NOT_ENOUGH: {

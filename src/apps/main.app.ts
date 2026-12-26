@@ -22,6 +22,9 @@ const readsInspections = "current_user.can('erp_inspection', 'read')";
 
 /** Accounts and its manager. */
 const keepsMoney = ['erp_enter_money'];
+/** A report is not hidden by itself from who may not read what it shows. */
+const READS_COSTS = "current_user.can('erp_value_ledger', 'read')";
+const seesMargins = ['erp_see_margins'];
 /** Everybody reads payment terms and tax rates, because items name them. Only for these does *Money* have an entry. */
 const READS_MONEY = "current_user.can('erp_money_account', 'read')";
 
@@ -275,7 +278,17 @@ const mainApp: UI.App = {
         { id: 'nav_item_costs', type: 'object', objectName: 'erp_item_cost', label: 'Item Costs', icon: 'coins' },
         { id: 'nav_costs_missing', type: 'object', objectName: 'erp_item_cost', viewName: 'missing', label: 'Costs Missing', icon: 'circle-help' },
         { id: 'nav_cost_entries', type: 'object', objectName: 'erp_cost_entry', label: 'Cost Entries', icon: 'circle-plus' },
+        { id: 'nav_added_to_gone', type: 'object', objectName: 'erp_cost_entry_line', viewName: 'goods_gone', label: 'Added to Goods That Are Gone', icon: 'package-x', requiredPermissions: keepsMoney },
+        { id: 'nav_credited_short', type: 'object', objectName: 'erp_purchase_bill_line', viewName: 'credited_short', label: 'Credited Short', icon: 'receipt-text', requiredPermissions: keepsMoney },
+        { id: 'nav_stock_value_on_a_day', type: 'report', reportName: 'erp_stock_value_on_a_day', label: 'Stock Value on a Day', icon: 'chart-column', visible: READS_COSTS },
+        {
+          id: 'nav_received_not_billed_on', type: 'action', actionDef: { actionName: 'erp_received_not_billed_on' }, label: 'Received, Not Billed on a Day', icon: 'calendar-search', requiredPermissions: keepsMoney,
+        },
+        { id: 'nav_billed_not_here_on', type: 'action', actionDef: { actionName: 'erp_billed_not_here_on' }, label: 'Billed, Not Here on a Day', icon: 'calendar-search', requiredPermissions: keepsMoney },
         { id: 'nav_margins', type: 'object', objectName: 'erp_sales_margin', label: 'Margins', icon: 'trending-up' },
+        { id: 'nav_margins_by_customer', type: 'report', reportName: 'erp_margins_by_customer', label: 'Margins by Customer', icon: 'chart-column', requiredPermissions: seesMargins },
+        { id: 'nav_margins_by_item', type: 'report', reportName: 'erp_margins_by_item', label: 'Margins by Item', icon: 'chart-column', requiredPermissions: seesMargins },
+        { id: 'nav_margins_by_month', type: 'report', reportName: 'erp_margins_by_month', label: 'Margins by Month', icon: 'chart-column', requiredPermissions: seesMargins },
         { id: 'nav_value_ledger', type: 'object', objectName: 'erp_value_ledger', label: 'Value Ledger', icon: 'scroll-text' },
       ],
     },

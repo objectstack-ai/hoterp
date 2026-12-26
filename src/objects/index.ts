@@ -87,6 +87,7 @@ export { HoldDecision } from './hold-decision.object.js';
 // What goods cost, closing the accounts and the export (docs/stages/03/design.md, parts 3C and 3D).
 export { ValueLedger } from './value-ledger.object.js';
 export { ItemCost } from './item-cost.object.js';
+export { GoodsWithoutCost } from './goods-without-cost.object.js';
 export { SalesMargin } from './sales-margin.object.js';
 export { PurchaseOrderCost } from './purchase-order-cost.object.js';
 export { CostEntry } from './cost-entry.object.js';

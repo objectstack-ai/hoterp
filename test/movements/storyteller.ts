@@ -4,8 +4,10 @@ import { day } from '../fixtures/stock-company';
 import { createModel, type Again, type Model } from '../oracle/model';
 import { play, settle, story, world, type Kind, type Step, type World } from '../oracle/story';
 import type { RequestStep } from '../oracle/request-story';
+import type { MoneyKind, MoneyStep } from '../oracle/money-story';
 import type { TradeKind, TradeStep } from '../oracle/trade-story';
 import type { QualityKind, QualityStep } from '../oracle/quality-story';
+import type { CostKind, CostStep } from '../oracle/cost-story';
 import type { Answer } from '../kit/app';
 import { reserveAhead } from '../orders/reserving/settings';
 import { blockingBetween, blockOrUnblock } from '../quality/blocking';
@@ -27,7 +29,7 @@ export interface Stage {
   /** The code of a unit of the story. */
   unitOf: (name: string) => string;
 }
-type AnyStep = Step | TradeStep | RequestStep | QualityStep;
+type AnyStep = Step | TradeStep | RequestStep | MoneyStep | QualityStep | CostStep;
 /** Does one step in the app. `again`: the goods it answers are to be counted again. */
 type Act<Does extends AnyStep['do']> = (step: Extract<AnyStep, { do: Does }>, stage: Stage) => Promise<{ ok: boolean; again?: string; message?: string }>;
 export type Acts = { [Does in AnyStep['do']]?: Act<Does> };
@@ -37,10 +39,16 @@ export interface Trade {
   switches: Partial<Record<TradeKind, boolean>>;
   /** Purchase requests too. */
   requests?: boolean;
+  /** Bills and payments too: `test/money/storyteller.ts`. */
+  money?: Partial<Record<MoneyKind, boolean>>;
+  /** Before every story, before the stockroom is emptied. */
+  empty?: (room: Stage['room']) => Promise<void>;
   /** Before every story, on the empty stockroom. */
   prepare: (room: Stage['room'], places: World, unitOf: Stage['unitOf']) => Promise<void>;
   /** Steps whose card is not built yet. The second calculation has done the step, and the app is brought to where that is. */
   follow?: { [Does in AnyStep['do']]?: (step: Extract<AnyStep, { do: Does }>, stage: Stage, model: Model) => Promise<void> };
+  /** Steps that neither the app nor the second calculation does, because no card has built them yet. Such a step keeps its place. */
+  skip?: (step: AnyStep, stage: Stage, model: Model) => boolean;
   /** After every step that was accepted. */
   same: (stage: Stage, model: Model) => Promise<void>;
 }
@@ -60,22 +68,40 @@ export interface Meanwhile {
   look: (stage: Stage, model: Model, places: World) => Promise<unknown>;
 }
 
+/** What a story about what goods cost needs on top: `test/costs/story-acts.ts`. */
+export interface Costs {
+  switches: Partial<Record<CostKind, boolean>>;
+  /** The company with its costing job. */
+  open: () => Promise<Stage['room']>;
+  /** Before every story, after what its orders need. */
+  prepare: (room: Stage['room'], places: World) => Promise<void>;
+  /** After every run of the costing job, and after the one with which the story ends. */
+  valued: (stage: Stage, model: Model) => Promise<void>;
+  /** For a company that comes from a version with bills and without costs. The second calculation keeps none until the story ends: then this is done in the app, and the job runs for the first time. */
+  upgrade?: (stage: Stage) => Promise<void>;
+}
+
 /** An action refuses with one of these codes: those it declares, unless a story also presses a button the platform keeps from the caller. */
 export const refusedWith = (answer: Answer, codes: string[]) => {
   if (!answer.ok) expect(codes, answer.message).toContain(answer.code);
   return { ok: answer.ok, again: answer.data?.count_again as string | undefined, message: answer.message };
 };
 
+/** A movement names the customer it is sold to or brought back by, and otherwise the supplier. */
+const isCustomer = (reason?: string) => reason === 'sale' || reason === 'brought back';
+
 export const ACTS: Acts = {
   async save({ movement, by }, { room, documents, unitOf }) {
-    const { id, type, reason, date, from, to, note, lines } = movement;
+    const { id, type, reason, date, from, to, note, partner, lines } = movement;
     const old = documents.get(id);
     // A story saves a movement a second time only to give it another date.
     if (old) return room.call(by, 'PATCH', `/data/erp_stock_movement/${old.id}`, { movement_date: date });
-    const draft = await room.draft({ type, reason: reason?.replaceAll(' ', '_'), date, from, to, note, lines: [] }, by);
+    const draft = await room.draft({ type, reason: reason?.replaceAll(' ', '_'), date, from, to, note, ...(partner ? { [isCustomer(reason) ? 'customer' : 'supplier']: room.idOf(partner) } : {}), lines: [] }, by);
     let whole = true;
-    for (const { unit, quantity, ...line } of lines) {
-      const saved = await room.addLine(draft.id, { ...line, quantity: Number(quantity), ...(unit ? { unit: unitOf(unit) } : {}) }, by);
+    for (const { unit, quantity, unitCost, ...line } of lines) {
+      const saved = await room.addLine(draft.id, { ...line, quantity: Number(quantity), ...(unit ? { unit: unitOf(unit) } : {}), ...(unitCost === undefined ? {} : { unit_cost: Number(unitCost) }) }, by);
+      // Whoever does not see costs types none (rule 75).
+      if (!saved.ok && unitCost !== undefined && saved.message?.includes('[unit_cost]')) return refusedWith(saved, ['PERMISSION_DENIED']);
       // The model takes any quantity into a draft and refuses it at posting; the app has no field for more than 5 decimals.
       if (!saved.ok) expect(quantity, saved.message).toMatch(/\.\d{6,}$/);
       whole &&= saved.ok;
@@ -144,17 +170,17 @@ const named = (again: Again[] = []) =>
  */
 export const tellStories = (
   title: string,
-  { kinds, acts, seeds, length = LENGTH, trade, quality, blocking = false, meanwhile, ahead = null }:
-    { kinds?: Partial<Record<Kind, boolean>>; acts?: Acts; seeds?: number[]; length?: number; trade?: Trade; quality?: Quality; blocking?: boolean; meanwhile?: Meanwhile; ahead?: number | null } = {},
+  { kinds, acts, seeds, length = LENGTH, trade, quality, costs, blocking = false, meanwhile, ahead = null }:
+    { kinds?: Partial<Record<Kind, boolean>>; acts?: Acts; seeds?: number[]; length?: number; trade?: Trade; quality?: Quality; costs?: Costs; blocking?: boolean; meanwhile?: Meanwhile; ahead?: number | null } = {},
 ) => describe(title, () => {
   const today = day();
-  const places = world(today, trade !== undefined, false, false, quality !== undefined);
+  const places = world(today, trade !== undefined, false, costs !== undefined || trade?.money !== undefined, quality !== undefined);
   const unitOf = (name: string) => `STORY_${name.toUpperCase()}`;
   const does = { ...ACTS, ...acts };
   let room: Stage['room'];
 
   beforeAll(async () => {
-    room = await openStockroom();
+    room = await (costs?.open ?? openStockroom)();
     const [admin, keeper] = [await room.stack.signIn(), (await room.rows('sys_user', { email: 'manager@example.com' }))[0].id];
     for (const name of new Set(places.items.flatMap(({ unit, units = {} }) => [unit, ...Object.keys(units)]))) {
       const answer = await room.stack.apiAs(admin, 'POST', '/data/sys_unit', { code: unitOf(name), label: name, dimension: 'package' });
@@ -180,6 +206,7 @@ export const tellStories = (
   afterEach(() => vi.useRealTimers());
 
   beforeEach(async () => {
+    await trade?.empty?.(room);
     await room.empty();
     // The app's clock stands still during a step and goes on by a second after it, from noon on, until the story says it is the next day.
     vi.useFakeTimers({ toFake: ['Date'], now: Date.parse(today) + 12 * 3_600_000 });
@@ -188,18 +215,19 @@ export const tellStories = (
     for (const { code, units = {} } of places.items) for (const [name, holds] of Object.entries(units)) await room.unitHolds(code, unitOf(name), Number(holds));
     for (const { item, number, expires } of places.batches) await room.batch(item, number, expires);
     await trade?.prepare(room, places, unitOf);
+    await costs?.prepare(room, places);
     await quality?.prepare(room, places, { room, documents: new Map(), moments: [], unitOf });
   });
 
   it.each(process.env.STORIES ? SEEDS : (seeds ?? SEEDS))('seed %i', async (seed) => {
     const moments: number[] = [];
-    const model = createModel({ now: () => moments.at(-1) ?? Date.now() });
+    const model = createModel({ now: () => moments.at(-1) ?? Date.now(), costs: costs !== undefined && !costs.upgrade, billing: costs !== undefined || trade?.money !== undefined });
     settle(model, places);
     await reserveAhead(room, ahead);
     model.planning.saveSettings({ reserveAhead: ahead });
     const documents: Stage['documents'] = new Map();
 
-    const told = story({ seed, today, length, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds }, trade: trade?.switches ?? false, requests: trade?.requests ?? false, quality: quality?.switches ?? false }) as AnyStep[];
+    const told = story({ seed, today, length, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds }, trade: trade?.switches ?? false, requests: trade?.requests ?? false, money: trade?.money ?? false, quality: quality?.switches ?? false, costs: costs?.switches ?? false }) as AnyStep[];
     const stage: Stage = { room, documents, moments, unitOf };
     let posted = 0;
     const between = blocking ? blockingBetween({ seed, steps: told, places, today }) : undefined;
@@ -214,7 +242,7 @@ export const tellStories = (
       const act = does[step.do] as Act<any> | undefined;
       // A story closes a warehouse only while it holds stock, which is refused and changes nothing. That refusal is issues/11. The step
       // keeps its place, because a later step may name an earlier one by its index.
-      if (!act && step.do === 'close warehouse') {
+      if ((!act && step.do === 'close warehouse') || trade?.skip?.(step, stage, model)) {
         moments.push(Date.now());
         vi.setSystemTime(Date.now() + 1000);
         continue;
@@ -236,6 +264,7 @@ export const tellStories = (
       for (const { same } of ok ? [trade, quality].filter((one) => one !== undefined) : []) {
         await same(stage, model).catch((error) => { throw new Error(`After step ${i}, ${JSON.stringify(step)}`, { cause: error }); });
       }
+      if (step.do === 'value' && !costs!.upgrade) await costs!.valued(stage, model).catch((error) => { throw new Error(`After step ${i}, ${JSON.stringify(step)}`, { cause: error }); });
       vi.setSystemTime(Date.now() + 1000);
       if (ok && ['post', 'post count', 'reverse', 'post document', 'reverse document'].includes(step.do)) posted++;
       if (meanwhile && i % meanwhile.everySteps === meanwhile.everySteps - 1) await meanwhile.look(stage, model, places);
@@ -244,6 +273,15 @@ export const tellStories = (
     expect(posted).toBeGreaterThan(trade ? 10 : 20);
 
     await expectSameStock(room, model, documents);
+    if (costs) {
+      if (costs.upgrade) {
+        await costs.upgrade(stage);
+        model.costs.install();
+      }
+      await does.value!({ do: 'value' }, stage);
+      play(model, { do: 'value' }, moments, places);
+      await costs.valued(stage, model);
+    }
     // Three minutes on a free machine and five on a busy one. Only a story that hangs shall fail by the clock: how fast HotERP is, test/postgres says.
   }, 600_000);
 });

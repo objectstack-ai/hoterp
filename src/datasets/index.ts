@@ -20,3 +20,5 @@ export { MaintenanceCostDataset, MaintenanceJobDataset } from './maintenance-job
 export { PartsBroughtBackDataset, PartsTakenDataset } from './maintenance-parts.dataset.js';
 export { CustomerPaymentDataset, PayableDataset, PurchaseBillDataset, ReceivableDataset, SalesBillDataset, SupplierPaymentDataset } from './money.dataset.js';
 export { HoldDataset, InspectionDataset } from './quality.dataset.js';
+export { SalesMarginDataset } from './sales-margin.dataset.js';
+export { ValueLedgerDataset } from './value-ledger.dataset.js';

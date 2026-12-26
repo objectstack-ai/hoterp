@@ -34,8 +34,8 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_stock_ledger: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: '', purchasing: '', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: 'r', accountsManager: 'r' },
   erp_stock_movement: { employee: '', clerk: 'rceo', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
   erp_stock_movement_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
-  erp_stock_count: { employee: '', clerk: 'rce', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: '' },
-  erp_stock_count_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: '' },
+  erp_stock_count: { employee: '', clerk: 'rce', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: 'r' },
+  erp_stock_count_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: 'r' },
   erp_stock_closing: { employee: '', clerk: 'r', manager: 'rc', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: '' },
   // The role table of docs/stages/02/design.md
   erp_customer_address: { employee: '', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: '', sales: 'rce', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: '' },
@@ -110,6 +110,7 @@ const TABLE: Record<string, Record<Role, string>> = {
   // What goods cost, closing the accounts and the export
   erp_value_ledger: COSTS,
   erp_item_cost: COSTS,
+  erp_goods_without_cost: COSTS,
   erp_purchase_order_cost: COSTS,
   erp_cost_entry: { ...NOBODY, manager: 'rced', accounts: 'rced', accountsManager: 'rced' },
   erp_cost_entry_line: { ...NOBODY, manager: 'rced', accounts: 'rced', accountsManager: 'rced' },
@@ -167,10 +168,10 @@ describe('Who may do what, before posting is built', () => {
   };
 
   /** Values of a new record that nothing but a missing right refuses, and an edit of it. */
-  const sample = async (object: string): Promise<[Record<string, unknown>, Record<string, unknown>]> => {
+  const sample = async (object: string, role?: Role): Promise<[Record<string, unknown>, Record<string, unknown>]> => {
     const n = ++next;
     const { items, warehouses, customers, suppliers } = company;
-    const parent = async (master: string) => seed(master, (await sample(master))[0]);
+    const parent = async (master: string) => seed(master, (await sample(master, role))[0]);
     const released = () => seed('erp_work_order', { product: items.DESK, quantity: 10, status: 'released', first_released_at: new Date().toISOString() });
     const newItem = () => seed('erp_item', { code: `P${n}`, name: `Part ${n}`, base_unit: 'H87', decimals: 0 });
     const named = [{ code: `C${n}`, name: `Name ${n}` }, { name: `Renamed ${n}` }] as const;
@@ -370,17 +371,26 @@ describe('Who may do what, before posting is built', () => {
         ];
       case 'erp_item_cost':
         return [{ item: await newItem(), unit: 'H87' }, { value: 6 }];
+      case 'erp_goods_without_cost':
+        return [
+          {
+            item_cost: await parent('erp_item_cost'), item: items.DESK, ledger_date: day(), quantity: 1, unit: 'H87', stock_ledger: await parent('erp_stock_ledger'), source_object: 'erp_stock_movement', source_record: 'x',
+            source_line_number: 1, source_document_number: 'SM-1',
+          },
+          { quantity: 6 },
+        ];
       case 'erp_purchase_order_cost':
         return [
           { purchase_order_line: await parent('erp_purchase_order_line'), valid_from: day(), amount: 5, currency: 'USD', ordered_quantity: 1, unit: 'H87', exchange_rate: 1, confirmed_at: new Date().toISOString() },
           { amount: 6 },
         ];
       case 'erp_cost_entry':
-        return [{ amount: 5 }, { note: 'Ring twice' }];
+        // The stock manager writes one kind, and Accounts the other: test/costs/drafts.test.ts.
+        return [{ kind: role === 'manager' ? 'set_cost' : 'added_cost' }, { note: 'Ring twice' }];
       case 'erp_cost_entry_line':
         return [{ cost_entry: await parent('erp_cost_entry') }, { unit_cost: 6 }];
       case 'erp_sales_margin':
-        return [{ margin_date: day(), sales_bill_line: await parent('erp_sales_bill_line'), customer: customers.NORTH, amount: 5 }, { cost: 6 }];
+        return [{ margin_date: day(), sales_bill_line: await parent('erp_sales_bill_line'), customer: customers.NORTH, amount: 5, posted_at: new Date().toISOString() }, { cost: 6 }];
       case 'erp_accounts_closing':
         return [{ closed_through: day(-500) }, { note: 'No' }];
       case 'erp_accounting_export':
@@ -409,9 +419,9 @@ describe('Who may do what, before posting is built', () => {
 
   describe.each(Object.keys(TABLE))('%s', (object) => {
     it.each(ROLES)('for %s', async (role) => {
-      const [values, change] = await sample(object);
+      const [values, change] = await sample(object, role);
       const someoneElses = await seed(object, values);
-      const [mine, myChange] = await sample(object);
+      const [mine, myChange] = await sample(object, role);
       const answers = {
         list: await call(role, 'GET', object),
         open: await call(role, 'GET', `${object}/${someoneElses}`),

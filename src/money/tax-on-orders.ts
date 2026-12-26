@@ -17,7 +17,10 @@ const partyOf = ({ object }: Order) => (object === 'erp_sales_order' ? 'customer
 export interface OrderTax {
   /** The sum of the amounts that each rate is on, by the id of the rate. A line without a rate or an amount counts for nothing. */
   taxedByRate(lines: { amount?: number | null; tax_rate?: string | null }[], currency: string): Record<string, number>;
-  /** What the order says of its tax: *Tax*, *Total with Tax*, `taxed_by_rate`, and of a sales order the deposit (rule 61). With the percentages as they are now. */
+  /**
+   * What the order says of its tax: *Tax*, *Total with Tax*, `taxed_by_rate`, and of a sales order the deposit (rule 61). With the percentages as they are now. The deposit is a part of what the
+   * bills will come to, so it goes by the total of the last Confirm once there is one, and not by what was typed since.
+   */
   taxOfOrder(taxed: Record<string, number>, total: number, order: Record<string, unknown>): Promise<Record<string, unknown>>;
   /** Rule 53: the rate of the customer or supplier, else that of the item, else none. An inactive rate too: that only keeps it from being chosen. */
   rateOfNewLine(party: Record<string, unknown> | null, item: Record<string, unknown> | undefined): string | null;
@@ -43,7 +46,7 @@ const taxOfOrder = async (taxed, total, order) => {
   // Only a sales order has the two.
   if (order.deposit_percent == null && order.deposit_amount == null) return values;
   const percent = Math.round(Number(order.deposit_percent ?? 0) * 100);
-  return { ...values, deposit_amount: percent > 0 ? fromCoins(divided(inCoins(total_with_tax, currency) * BigInt(percent), 10000n), currency) : null };
+  return { ...values, deposit_amount: percent > 0 ? fromCoins(divided(inCoins(order.confirmed_total_with_tax ?? total_with_tax, currency) * BigInt(percent), 10000n), currency) : null };
 };
 const rateOfNewLine = (party, item) => party?.tax_rate || item?.tax_rate || null;
 `;
@@ -53,7 +56,8 @@ const rateOfNewLine = (party, item) => party?.tax_rate || item?.tax_rate || null
  *
  * - A new line gets the rate that `rateOfNewLine` says, unless one is entered. So does a line whose item a person changes without entering another rate with that: a form may send every field, so
  *   a rate that comes along unchanged is no new one. Otherwise a rate that a person empties stays empty.
- * - While something of a line is billed, its rate stays (rule 31). That of a line from before can be chosen all the same, because what counts as billed of it was settled outside.
+ * - While something of a line is billed, its rate stays (rule 31). That of a line from before can be chosen all the same, because what counts as billed of it was settled outside. A rate that was
+ *   entered before the bill can still be set back to the one of the last Confirm, which the bill has: with any other the order is not confirmed, see `taxAtConfirm`.
  */
 export const taxOnOrderLine = (order: Order) => `
       if (priced) {
@@ -61,10 +65,11 @@ export const taxOnOrderLine = (order: Order) => `
         const fromBefore = order.total_with_tax == null;
         if (item) {
           const [now, was] = [line.tax_rate || null, before?.tax_rate || null];
-          if (before && !fromBefore && now !== was && whole(before.billed_quantity ?? 0) > 0)
+          const confirmed = before?.confirmed_quantity == null ? undefined : before.confirmed_tax_rate || null;
+          if (before && !fromBefore && now !== was && now !== confirmed && whole(before.billed_quantity ?? 0) > 0)
             throw { code: 'LINE_KEEPS_TAX_RATE', params: { document: order.${order.number}, line: String(line.line_number) } };
-          // Whoever has a rate that is inactive by now keeps it. Nobody gets one anew, by hand or from a file.
-          const chosen = now && now !== was ? await ctx.api.object('erp_tax_rate').findOne({ where: { id: now } }) : null;
+          // Whoever has a rate that is inactive by now keeps it, or gets the confirmed one back. Nobody gets one anew, by hand or from a file.
+          const chosen = now && now !== was && now !== confirmed ? await ctx.api.object('erp_tax_rate').findOne({ where: { id: now } }) : null;
           if (chosen && chosen.active === false) throw { code: 'TAX_RATE_INACTIVE', params: { tax_rate: chosen.name } };
           if ((!before || line.item !== before.item) && (!now || now === was))
             ctx.input.tax_rate = line.tax_rate = rateOfNewLine(await ctx.api.object('erp_${partyOf(order)}').findOne({ where: { id: order.${partyOf(order)} } }), item);

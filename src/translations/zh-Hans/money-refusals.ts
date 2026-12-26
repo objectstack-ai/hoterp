@@ -39,6 +39,7 @@ export const MONEY_REFUSALS = {
     reasons: {
       names_nothing: { message: '第 {{line}} 行：请选择费用类别；货物请在订单上用“开账单”生成。' },
       names_two: { message: '第 {{line}} 行：同时填写了货物和费用类别。请清空费用类别。' },
+      of_a_credit: { message: '第 {{line}} 行：这一行是为贷项单填写的。请删除该行，再在订单上用“开账单”生成。' },
       price_missing: { message: '第 {{line}} 行：请填写价格，价格可以是零。' },
       category_inactive: { message: '第 {{line}} 行：费用类别已停用，请选择其他类别。' },
       other_party: { message: '第 {{line}} 行：{{order}} 是 {{other_party}} 的订单，而 {{document}} 属于 {{party}}。' },
@@ -61,6 +62,8 @@ export const MONEY_REFUSALS = {
       credit_amount: { message: '第 {{line}} 行：{{amount}} 过多。{{bill}} 第 {{bill_line}} 行还剩 {{left}}。' },
       credit_quantity: { message: '第 {{line}} 行：{{goods}} 的数量 {{quantity}} 过多。{{bill}} 第 {{bill_line}} 行仍开账单的数量为 {{left}}。' },
       credit_then: { message: '第 {{line}} 行：在 {{date}}，退账会超过 {{bill}} 第 {{bill_line}} 行当时剩余的部分。请使用更晚的账单日期。' },
+      cost_entry: { message: '第 {{line}} 行：{{entries}} 已把 {{bill}} 第 {{bill_line}} 行计入货物成本，请先冲销它。' },
+      cost_entry_then: { message: '第 {{line}} 行：把 {{bill}} 第 {{bill_line}} 行计入货物成本的 {{entries}} 在 {{date}} 冲销。请使用这一天或之后的日期。' },
       not_to_credit: { message: '第 {{line}} 行：{{goods}} 的数量 {{quantity}} 过多，最多可以退账 {{rest}}：其余的在客户处，或将会补货。' },
       not_back_then: { message: '第 {{line}} 行：在 {{date}}，{{goods}} 已开账单的数量会少于已发数量。请使用货物退回当天或更晚的日期。' },
       price_only: { message: '第 {{line}} 行：{{goods}} 是服务，或没有订单而直接销售，只能勾选“仅退价款”来退账。' },
@@ -93,18 +96,28 @@ export const MONEY_REFUSALS = {
   DUE_BEFORE_BILL: {
     message: '到期日 {{due_date}} 早于账单日期 {{bill_date}}。',
   },
+  NO_DUE_DATE: {
+    message: '{{document}} 没有到期日。只有账单和对方所欠的期初款项才有到期日。',
+  },
   EXCHANGE_RATE_MISSING: {
     message: '{{currency}} 在 {{date}} 没有汇率，请找财务主管录入。',
+  },
+  AMOUNT_DECIMALS: {
+    message: '{{amount}} 的小数位太多，{{currency}} 最多 {{decimals}} 位小数。',
+    reasons: { none: { message: '{{amount}} 带有小数，而 {{currency}} 没有小数。' } },
   },
   BILL_NOT_REVERSED: {
     message: '{{document}} 没有冲销。',
     reasons: {
       has_credit: { message: '{{credits}} 对 {{document}} 退过账，请先冲销它。' },
       too_early: { message: '{{document}} 的贷项单在 {{date}} 冲销，账单的冲销日期不能更早。' },
+      cost_entry: { message: '第 {{line}} 行：{{entries}} 已把 {{bill}} 第 {{bill_line}} 行计入货物成本，请先冲销它。' },
+      cost_entry_then: { message: '第 {{line}} 行：把 {{bill}} 第 {{bill_line}} 行计入货物成本的 {{entries}} 在 {{date}} 冲销。请使用这一天或之后的日期。' },
       billed_again: { message: '第 {{line}} 行：{{goods}} 后来又开了账单 {{bills}}，请先冲销它。' },
       billed_then: { message: '第 {{line}} 行：在 {{date}}，{{goods}} 已开账单的数量会超过已发数量。请使用更晚的日期。' },
       order_reopened: { message: '第 {{line}} 行：{{order}} 正在修改，请先确认。' },
       order_cancelled: { message: '第 {{line}} 行：{{order}} 已取消，其内容不能冲销。' },
+      rate_gone: { message: '过账时使用的是 {{currency}} 在 {{date}} 的汇率 {{rate}}，该汇率后来已改变。财务主管可以先把当天的汇率改回，冲销之后再更正汇率。' },
       more: MORE,
     },
   },
@@ -184,8 +197,15 @@ export const MONEY_REFUSALS = {
   TAX_RATE_INACTIVE: {
     message: '{{tax_rate}} 已停用，请选择其他税率。',
   },
+  ONLY_ON_A_CREDIT: {
+    message: '“退账的明细行”和“仅退价款”只用于贷项单的明细行，在这里请留空。',
+  },
   LINE_KEEPS_TAX_RATE: {
     message: '{{document}} 第 {{line}} 行已在过账的账单上，不能修改税率。请先退账。',
+    reasons: {
+      confirm: { message: '{{document}} 没有确认。第 {{line}} 行已按税率 {{tax_rate}} 开票过账：请改回该税率，或先退账。' },
+      confirm_without: { message: '{{document}} 没有确认。第 {{line}} 行已按无税率开票过账：请清空税率，或先退账。' },
+    },
   },
   CREDIT_NOT_ENOUGH: {
     message: '{{document}} 没有确认。财务主管可以在该订单上点击“批准信用”。',

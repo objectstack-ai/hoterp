@@ -16,6 +16,7 @@ export const ItemCost = ObjectSchema.create({
   ...WRITTEN_BY_POSTING,
   nameField: 'name',
   highlightFields: ['item', 'average', 'value', 'quantity', 'cost_missing', 'valued_through'],
+  relatedLists: [{ list: 'erp_goods_without_cost', columns: ['ledger_date', 'source_document_number', 'source_line_number', 'quantity', 'reason'] }],
   fields: {
     name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.item.code + ' · ' + record.item.name` },
     item: itemOf(),
@@ -36,7 +37,11 @@ export const ItemCost = ObjectSchema.create({
       expression: F`has(record.last_quantity) && record.last_quantity != null && double(record.last_quantity) > 0.0 && has(record.last_value) && record.last_value != null ? round(double(record.last_value) / double(record.last_quantity) * 100000.0) / 100000.0 : null`,
     },
     cost_missing: { type: 'boolean', label: 'Cost Missing', defaultValue: false, inlineHelpText: 'Something of it came in without a cost.' },
+    // The day on which the first of them came in: what is new later cannot have changed whether its cost is missing.
+    missing_since: { type: 'date', label: 'Missing Since', hidden: true },
     valued_through: { type: 'datetime', label: 'Valued Through', inlineHelpText: 'Everything that was posted before is in these figures.' },
+    // Since when what was posted about the item is not in its margins yet. Empty when all of it is.
+    margins_from: { type: 'datetime', label: 'Margins From', hidden: true },
   },
-  indexes: [{ fields: ['item'], unique: 'organization' }, { fields: ['cost_missing'] }, { fields: ['valued_through'] }],
+  indexes: [{ fields: ['item'], unique: 'organization' }, { fields: ['cost_missing'] }, { fields: ['valued_through'] }, { fields: ['margins_from'] }],
 });

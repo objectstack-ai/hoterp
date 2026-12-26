@@ -1,5 +1,7 @@
 import type { AppFieldName, AppObjectName, AppRecord } from '@objectstack/spec/data';
+import { fromCoins } from '../amounts.js';
 import { rowsOf, type Ctx } from '../context.js';
+import { decimalsOf } from '../currencies.js';
 
 const PAGE = 1000;
 /** Every row of which `field` is one of these, however many there are. In no order that means anything. */
@@ -37,3 +39,6 @@ export const sortedBy = <T>(rows: T[], ...keys: ((row: T) => string | number)[])
   });
 /** A moment as a number, whichever way the driver writes it. */
 export const moment = (at: unknown) => new Date(at as string).getTime();
+
+/** An amount for people to read, with the decimals of its currency. */
+export const inWords = (coins: bigint, currency: string | null) => fromCoins(coins, currency).toFixed(decimalsOf(currency));
