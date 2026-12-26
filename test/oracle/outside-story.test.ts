@@ -66,6 +66,22 @@ describe('random stories of work done outside', () => {
     expect([...met].map(Number).sort((a, b) => a - b)).toEqual([8, 10, 18, 30, 32, 34, 35, 106, 107, 108, 110, 114, 115, 271, 272, 274, 277]);
   });
 
+  it('with half pieces leave what the design promises, and find a draft for a part of a piece', () => {
+    let found = 0;
+    for (const seed of SEEDS) {
+      settle();
+      for (const step of outsideStory({ seed, halves: true })) {
+        const answer = playOutside(model, step);
+        if (answer?.ok && 'partly' in answer) {
+          found++;
+          for (const id of answer.made ?? []) for (const { quantity } of model.order(id).lines) expect(Number(quantity) % 1, JSON.stringify(step)).toBe(0);
+        }
+        expect([...brokenOutside(outsideBooksOf(model)), ...brokenInMaking(makingBooksOf(model))], JSON.stringify(step)).toEqual([]);
+      }
+    }
+    expect(found).toBeGreaterThan(SEEDS.length);
+  });
+
   it('with inspections meet what follows for the purchase order', () => {
     const said = new Set<string>();
     for (const seed of SEEDS) {

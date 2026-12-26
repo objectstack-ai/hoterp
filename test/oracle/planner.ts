@@ -17,7 +17,7 @@ import type { createTrade, OrderLine } from './trade';
 /** How an item is planned, the fields that stage 5 adds to it. */
 export type HowItem = Omit<PlanItem, 'code' | 'decimals' | 'active' | 'planned'> & { item: string; planned?: PlanItem['planned'] };
 export interface PlanSettings { main?: string | null; reserveAhead?: number | null; tooEarly?: number | null; lessNeeded?: Decimal }
-export interface RequestLine { line?: number; item: string; warehouse: string; quantity: Decimal; neededBy?: Day; for?: PlanRef }
+export interface RequestLine { line?: number; item: string; warehouse: string; quantity: Decimal; unit?: string; neededBy?: Day; for?: PlanRef }
 interface StoredRequest { id: string; number: number; status: 'draft' | 'submitted' | 'closed'; entered: Day; lines: (RequestLine & { line: number })[] }
 
 /** A suggestion as the plan that stands holds it. `id` stays as long as item, place, kind, quantity and days do. */
@@ -155,12 +155,12 @@ export function createPlanner(stock: Stock['inside'], trade: ReturnType<typeof c
       // A line that was added to a reopened order was never confirmed, the lines beside it were.
       purchases: lines.filter(({ order }) => order.kind === 'purchase' && (isLive(order) || order.status === 'draft')).map(({ order, line, warehouse }) => ({
         order: order.id, number: order.number, line: line.line, item: line.item, warehouse, confirmed: line.confirmed,
-        quantity: formatDecimal(line.confirmed ? openOf(order, line) : stock.baseOf(line) ?? 0n), expected: line.due, date: order.date, entered: line.entered,
+        quantity: formatDecimal(line.confirmed ? openOf(order, line) : stock.asks(line).base), expected: line.due, date: order.date, entered: line.entered,
         for: refOf(line.for), request: requestedBy.get(keyOf(order.id, String(line.line))),
       })),
       requests: [...requests.values()].filter(({ status }) => status !== 'closed').flatMap((request) => request.lines.map((line) => ({
         request: request.id, number: request.number, line: line.line, item: line.item, warehouse: line.warehouse, submitted: request.status === 'submitted',
-        quantity: request.status === 'submitted' ? formatDecimal(openOn(request, line)) : line.quantity, neededBy: line.neededBy, entered: request.entered, for: line.for,
+        quantity: request.status === 'submitted' ? formatDecimal(openOn(request, line)) : formatDecimal(stock.asks(line).base), neededBy: line.neededBy, entered: request.entered, for: line.for,
       }))),
       workOrders: [...making.inside.orders.values()].filter((order) => making.inside.isLive(order) || order.status === 'draft').map((order) => {
         const live = making.inside.isLive(order);

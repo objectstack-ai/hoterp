@@ -7,7 +7,7 @@ import { formatDecimal } from './decimal';
 import type { Making } from './making';
 import type { Person, Requests } from './requests';
 import { ADMINISTRATOR, type PermissionSet } from './roles';
-import { refuse, type Day, type ForRef, type Left, type Stock } from './stock';
+import { refuse, type Asked, type Day, type ForRef, type Left, type Stock } from './stock';
 import type { Trade } from './trade';
 
 /** A sales order line or a material of a work order: who has something reserved. */
@@ -20,16 +20,17 @@ interface Needed {
   /** The day it is needed on. */
   day: Day | null;
 }
-type Missing = { ref: ForRef; item: string; warehouse: string; day: Day | null; quantity: bigint };
+/** `partly`: rule 47, the drafts with a part of a piece that cover some of it, and not all. */
+type Missing = { ref: ForRef; item: string; warehouse: string; day: Day | null; quantity: bigint; partly: string[] };
 
 const notBelowZero = (value: bigint) => (value > 0n ? value : 0n);
 const smaller = (a: bigint, b: bigint) => (a < b ? a : b);
 const larger = (a: bigint, b: bigint) => (a > b ? a : b);
 
 export function createMissing(stock: Stock['inside'], trade: Trade['inside'], requests: Requests['inside'], making: Making['inside']) {
-  const { allow, baseOf, itemOf, stepOf } = stock;
+  const { allow, asks, baseOf, itemOf, stepOf } = stock;
   const { act } = stock.undo;
-  const { allLines, lineOf, openOf, free, documents, lowQuantity } = trade;
+  const { allLines, lineOf, openOf, free, documents, lowQuantity, named } = trade;
 
   const isSame = (one: ForRef | null, ref: ForRef) => one !== null && !one.isMaterial === !ref.isMaterial && one.order === ref.order && one.line === ref.line;
 
@@ -37,17 +38,18 @@ export function createMissing(stock: Stock['inside'], trade: Trade['inside'], re
    * Rules 49 and 128: what live purchase orders, requests and work orders for a line will still bring, and what drafts that nobody has
    * confirmed, submitted or released ask for. Each counts only while the line is of the item that it brings (rule 126 for work orders).
    */
-  const comingFor = (ref: ForRef, item: string): { id: string; isDraft: boolean; base: bigint }[] => {
+  const comingFor = (ref: ForRef, item: string): ({ id: string; isDraft: boolean } & Asked)[] => {
     const isFor = (one: { for: ForRef | null }) => isSame(one.for, ref);
     return [
       ...allLines('purchase').filter(({ line }) => isFor(line) && line.item === item).map(({ order, line }) => {
         const isDraft = requests.isNeverConfirmed({ order, line });
-        return { id: order.id, isDraft, base: openOf(order, line) + (isDraft && line.request === null ? baseOf(line) ?? 0n : 0n) };
+        // A line that was never confirmed has nothing open. One that names a request line counts there.
+        return { id: order.id, isDraft, ...(isDraft && line.request === null ? asks(line) : { base: openOf(order, line), isPart: false }) };
       }),
-      ...requests.all().filter(({ line }) => isFor(line) && line.item === item).map((one) => ({ id: one.request.id, isDraft: one.request.status === 'draft', base: requests.comingOn(one) })),
+      ...requests.all().filter(({ line }) => isFor(line) && line.item === item).map((one) => ({ id: one.request.id, isDraft: one.request.status === 'draft', ...requests.comingOn(one) })),
       ...[...making.orders.values()].filter((order) => isFor(order) && order.product === item).map((order) => {
         const isDraft = making.isNeverReleased(order);
-        return { id: order.id, isDraft, base: isDraft ? order.quantity : making.openOf(order) };
+        return { id: order.id, isDraft, base: isDraft ? order.quantity : making.openOf(order), isPart: isDraft && order.quantity % stepOf(itemOf(item)) !== 0n };
       }),
     ].filter(({ base }) => base > 0n);
   };
@@ -121,13 +123,13 @@ export function createMissing(stock: Stock['inside'], trade: Trade['inside'], re
       else {
         // Up to the item's decimals: a draft may hold half a desk, but nobody could make or order the other half.
         const step = stepOf(itemOf(item));
-        missing.push({ ref, item, warehouse, day, quantity: (quantity + step - 1n) / step * step });
+        missing.push({ ref, item, warehouse, day, quantity: (quantity + step - 1n) / step * step, partly: coming.filter(({ isPart }) => isPart).map(({ id: draft }) => draft) });
       }
     }
     return { missing, left, drafts };
   };
-  const answered = (made: string[], left: Left[], drafts = new Set<string>()) =>
-    ({ made, ...(drafts.size > 0 ? { drafts: [...drafts] } : {}), ...(left.length > 0 ? { left } : {}) });
+  const answered = (made: string[], left: Left[], drafts = new Set<string>(), done: Pick<Missing, 'partly'>[] = []) =>
+    ({ made, ...named({ drafts, partly: new Set(done.flatMap(({ partly }) => partly)) }), ...(left.length > 0 ? { left } : {}) });
 
   /** **Request What Is Missing** on a sales order or a live work order. */
   const requestMissing = (id: string, as: string, by: PermissionSet[], who: string) => {
@@ -136,7 +138,7 @@ export function createMissing(stock: Stock['inside'], trade: Trade['inside'], re
     const { missing, left } = missingOn(id);
     const canBeMade = isSales ? [] : missing.filter(({ item }) => making.activeBill(item)).map(({ ref, item, warehouse }) => ({ line: ref.line, item, warehouse }));
     const lines = missing.map(({ ref, item, warehouse, day, quantity }) => ({ item, warehouse, quantity: formatDecimal(quantity), neededBy: day ?? undefined, for: ref }));
-    return { ...answered(requests.ask(as, lines, by, who), left), ...(canBeMade.length > 0 ? { canBeMade } : {}) };
+    return { ...answered(requests.ask(as, lines, by, who), left, undefined, missing), ...(canBeMade.length > 0 ? { canBeMade } : {}) };
   };
 
   /** Rule 128: a draft for each, `as-1`, `as-2` and so on, with the materials from the warehouse that the product goes into. */
@@ -156,7 +158,7 @@ export function createMissing(stock: Stock['inside'], trade: Trade['inside'], re
       left.push({ line: ref.line, item, warehouse, why: 'no active bill' });
       return false;
     });
-    return answered(makeDrafts(as, wanted, by, wanted.map(({ ref }) => ref)), left, drafts);
+    return answered(makeDrafts(as, wanted, by, wanted.map(({ ref }) => ref)), left, drafts, wanted);
   };
   /** **Make** on ticked reorder levels. */
   const makeLow = (ticked: { item: string; warehouse: string }[], as: string, by: PermissionSet[]) => {
@@ -166,15 +168,15 @@ export function createMissing(stock: Stock['inside'], trade: Trade['inside'], re
     const drafts = new Set<string>();
     const wanted: Omit<Missing, 'ref'>[] = [];
     for (const { item, warehouse } of ticked) {
-      const { quantity, asking } = lowQuantity({ item, warehouse });
+      const { quantity, asking, partly } = lowQuantity({ item, warehouse });
       if (stock.planning.isPlanned(item)) left.push({ item, warehouse, why: 'planned by need' });
       else if (quantity <= 0n) {
         left.push({ item, warehouse, why: 'nothing left to make' });
         for (const draft of asking) drafts.add(draft);
       } else if (!making.activeBill(item)) left.push({ item, warehouse, why: 'no active bill' });
-      else wanted.push({ item, warehouse, day: null, quantity });
+      else wanted.push({ item, warehouse, day: null, quantity, partly });
     }
-    return answered(makeDrafts(as, wanted, by), left, drafts);
+    return answered(makeDrafts(as, wanted, by), left, drafts, wanted);
   };
 
   return {

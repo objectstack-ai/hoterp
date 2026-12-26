@@ -1602,7 +1602,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
       return all - sum(needed) + (order.product === item && order.to === warehouse ? openOf(order) : 0n);
     }, 0n)),
     asking: (item, warehouse) => (!countsInLevels() ? [] : [...orders.values()]
-      .filter((order) => isNeverReleased(order) && order.product === item && order.to === warehouse).map(({ id, quantity }) => ({ id, base: quantity }))),
+      .filter((order) => isNeverReleased(order) && order.product === item && order.to === warehouse).map(({ id, product, quantity }) => ({ id, base: quantity, isPart: quantity % stepOf(itemOf(product)) !== 0n }))),
     waiting: () => (!connected ? [] : allMaterials()
       .filter(({ order }) => order.status === 'released' && order.reserve === 'when released' && isNear(order)).filter((one) => stillNeeded(one) > one.material.reserved).map(waitingOf)),
     material: ({ order: id, line: number }): Reserver => {

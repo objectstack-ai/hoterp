@@ -117,6 +117,11 @@ export type Answer =
       made?: string[];
       /** The drafts that hold some of what Deliver or Receive was asked for, or ask for all that Order or Make was. */
       drafts?: string[];
+      /**
+       * Rule 47: drafts with a quantity that Submit or Confirm would refuse, such as 2.5 pieces, which ask for a part of what was made. The design names
+       * these; an app that names every draft that asks for a part says no less.
+       */
+      partly?: string[];
       /** What *Issue* leaves to **Send**: the numbers of the outside operations whose materials are still needed (rule 274). */
       send?: number[];
       /** How many lines for outside work **Copy** left out (rule 272). */
@@ -191,6 +196,8 @@ interface StoredMovement extends Movement {
 /** `system` is what the last Work Out Differences or Post found. */
 interface CountLine { item: string; batch: string | null; counted: bigint | null; countedOn: number | null; system?: bigint }
 interface StoredCount { id: string; warehouse: string; group?: string; countedAt: number | null; status: 'draft' | 'posted'; lines: CountLine[] }
+/** What a line of a draft asks for. `isPart`: a quantity that Submit, Confirm or Release would refuse, such as 2.5 pieces. */
+export interface Asked { base: bigint; isPart: boolean }
 interface StoredLevel { item: string; warehouse: string; minimum: bigint; target: bigint; usable: bigint | null; projected: bigint | null; low: boolean; suggested: bigint | null }
 
 /** A line of an order: the order's id and the line's number. */
@@ -302,7 +309,7 @@ export interface MakingSide {
   /** Rule 127: open on live work orders into the warehouse, less what is still needed on live ones from it. */
   coming: (item: string, warehouse: string) => bigint;
   /** Rule 128: the work orders never released for an item and warehouse. */
-  asking: (item: string, warehouse: string) => { id: string; base: bigint }[];
+  asking: (item: string, warehouse: string) => ({ id: string } & Asked)[];
   /** Rule 31: work orders that were for sales order lines that are gone go on without the link. */
   unlink: (isGone: (ref: ForRef) => boolean) => void;
 }
@@ -318,7 +325,7 @@ export interface ReceivedWork {
 /** Part 5B: what purchase orders and work orders say to each other about work done outside. An operation is known by its `line`. */
 export interface OutsideSide {
   /** The purchase order lines that name an operation, those of cancelled orders left out. `waiting`: on a line that was never confirmed, on an order that can still be. */
-  lines: (order: string, operation: number) => { order: string; number: number; line: number; due: Day | null; open: bigint; canBeConfirmed: boolean; waiting: bigint }[];
+  lines: (order: string, operation: number) => { order: string; number: number; line: number; due: Day | null; open: bigint; canBeConfirmed: boolean; waiting: bigint; /** Rule 273: *waiting* is a part of a piece. */ isPart: boolean }[];
   /** What the documents of a work order keep of a supplier, as it is today. */
   supplier: (code: string) => { name: string; address: string | null };
   /** The operation of a work order with this number, or this `line`. */
@@ -808,6 +815,21 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     }
   };
 
+  /**
+   * Rule 47: what a line of a draft asks for, where a button looks so that nothing is asked for twice. A quantity that Submit or Confirm would
+   * refuse counts as it is, not rounded. One that breaks rule 1, or is in a unit that the item no longer has, says no quantity, and counts for
+   * nothing. What lies below the fifth decimal is left out: what remains is rounded up, so for one draft it changes nothing.
+   */
+  const asks = (line: Pick<MovementLine, 'item' | 'quantity' | 'unit'>): Asked => {
+    const base = baseOf(line);
+    if (base !== null) return { base, isPart: false };
+    const { unit, units } = itemOf(line.item);
+    const one = 10n ** BigInt(PLACES);
+    const perUnit = line.unit === undefined || line.unit === unit ? one : units.get(line.unit) ?? 0n;
+    const exact = (parseDecimal(line.quantity) ?? 0n) * perUnit / one;
+    return exact > 0n ? { base: exact, isPart: true } : { base: 0n, isPart: false };
+  };
+
   /** Rules 17 and 215, for a draft that takes its stock from `from`. A line's further fields go on to its pieces. */
   const fillIn = <T extends NumberedLine>(movement: { date: Day; lines: T[]; lastLine: number }, from: string) => {
     const free = new Map<string, bigint>();
@@ -1217,7 +1239,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     /** For `trade.ts`, `bills.ts`, `money.ts`, `making.ts` and `quality.ts`. */
     inside: {
       now, dayOf, answer, allow, known, limitDecimals, stepOf, items, itemOf, warehouseOf, batches, levels, movements, counts, ledger, orders, billing, costs, making, planning, outside,
-      quality, undo, told, canLeave, accountsClosedThrough, checkDate, checkLineCount, checkWarehouse, checkBatchOn, checkUnits, convert, baseOf, write, mirror, markLate,
+      quality, undo, told, canLeave, accountsClosedThrough, checkDate, checkLineCount, checkWarehouse, checkBatchOn, checkUnits, convert, baseOf, asks, write, mirror, markLate,
       markTakenBack, numbered, keepHolds, fillIn, isGood, usable, usableHere, blockedIn, isKeptBack, expected, project, lookAt, parentGroups, warehouseCodes: () => [...warehouses.keys()], keptBy, post,
     },
   };

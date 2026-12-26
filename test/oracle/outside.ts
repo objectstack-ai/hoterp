@@ -72,6 +72,7 @@ export function createOutside(stock: Stock['inside'], trade: Trade['inside'], ma
     stock.allow(by, 'order outside work');
     const bySupplier = new Map<string, OrderLine[]>();
     const drafts = new Set<string>();
+    const partly = new Set<string>();
     const left: TickedWork[] = [];
     for (const { order: id, operation: number } of ticked) {
       const order = orderOf(id);
@@ -82,11 +83,15 @@ export function createOutside(stock: Stock['inside'], trade: Trade['inside'], ma
       }
       const { leftToDo } = stepOf(order, operation);
       const lines = linesOf(order, operation);
-      const quantity = lines.reduce((rest, { open, waiting }) => rest - open - waiting, leftToDo);
+      const rest = lines.reduce((sum, { open, waiting }) => sum - open - waiting, leftToDo);
+      // Up to the decimals of the product and not of the service: half a piece could never be received.
+      const step = stock.stepOf(stock.itemOf(order.product));
+      const quantity = rest > 0n ? (rest + step - 1n) / step * step : 0n;
       if (quantity <= 0n) {
         for (const line of lines) if (line.open + line.waiting > 0n) drafts.add(line.order);
         continue;
       }
+      for (const line of lines) if (line.isPart) partly.add(line.order);
       const isLast = progress(order).at(-1)!.operation === operation;
       const today = stock.dayOf(stock.now());
       const due = isLast && order.due !== null ? (order.due > today ? order.due : today) : undefined;
@@ -94,7 +99,7 @@ export function createOutside(stock: Stock['inside'], trade: Trade['inside'], ma
       bySupplier.set(operation.supplier!, [...(bySupplier.get(operation.supplier!) ?? []), line]);
     }
     const made = [...bySupplier].map(([partner, lines], index) => trade.saveOrder({ id: `${as}-${index + 1}`, kind: 'purchase', partner, lines }, by).id);
-    return { made, ...(drafts.size > 0 ? { drafts: [...drafts] } : {}), ...(left.length > 0 ? { notReleased: left } : {}) };
+    return { made, ...trade.named({ drafts, partly }), ...(left.length > 0 ? { notReleased: left } : {}) };
   };
 
   return {

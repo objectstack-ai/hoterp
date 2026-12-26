@@ -821,6 +821,22 @@ describe('more on planning', () => {
     }
   });
 
+  it('EX-05-117 half a piece on a draft', () => {
+    const look = (quantity: number, unit?: string) => {
+      expect(model.planning.saveRequest('R', [{ item: 'PIN', warehouse: 'MAIN', quantity, unit, neededBy: T(10) }])).toEqual(OK);
+      run();
+      return [suggested('PIN'), messages()];
+    };
+    needs([10, 10]);
+    expect(look(2.5)).toEqual([[['PIN', 8, 10, 5]], []]);
+    expect(look(3)).toEqual([[['PIN', 7, 10, 5]], []]);
+    expect(look(1, 'box')).toEqual([[['PIN', 10, 10, 5]], []]);
+    model.planning.deleteRequest('R');
+    draftBrings('P', 2.5, 10);
+    run();
+    expect([suggested('PIN'), messages()]).toEqual([[['PIN', 8, 10, 5]], []]);
+  });
+
   it('EX-05-111 a request ordered to two places', () => {
     const look = (...drafts: [item: string, quantity: number, warehouse: string | undefined][]) => {
       beginPlanning();
