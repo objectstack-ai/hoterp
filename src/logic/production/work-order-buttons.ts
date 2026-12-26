@@ -191,7 +191,9 @@ export const releaseWorkOrder = async (_input: unknown, ctx: ActionContext<'erp_
   if (ctx.record.status === 'draft' && reservesWhenReleased(ctx.record as Reserving)) {
     // An order that is refused gets no rows for its stock, or its materials could not be deleted any more.
     const planSeen = (plan: string) => ctx.api.object('erp_inspection_plan').findOne({ where: { id: plan } });
-    const draft = await planOf((await ctx.api.object('erp_work_order').findOne({ where: { id } })) as Reserving, async (operation) => ({ ...operation, id: 'first', good_quantity: 0, scrapped_quantity: 0 }), planSeen).catch((refusal: { code?: string } | null) => {
+    const seen = (await ctx.api.object('erp_work_order').findOne({ where: { id } })) as Reserving | null;
+    if (!seen) throw { code: 'DOCUMENT_NOT_FOUND' }; // somebody has deleted it since the press
+    const draft = await planOf(seen, async (operation) => ({ ...operation, id: 'first', good_quantity: 0, scrapped_quantity: 0 }), planSeen).catch((refusal: { code?: string } | null) => {
       if (refusal && refusal.code) return null;
       throw refusal;
     });
