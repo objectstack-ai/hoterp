@@ -4,6 +4,7 @@
 
 **What was earned, and what a day looked like.** In English and in Simplified Chinese; the page *Margins, and What a Day Looked Like* of the manual explains it with examples.
 
+- The menu now shows **Costs**, with everything HotERP has worked out since it began to keep costs. **Set Cost** and **Added Cost** are used from there: look at **Costs › Costs Missing** first.
 - Every line of a bill to a customer has its **margin**, for the **Accounts Manager** alone: what was billed without tax, less what the goods cost. **Costs** has reports by customer, by item and by month for a period you choose. They say how
   many lines they leave out because a cost is missing. When a cost changes later, the margin follows by itself.
 - An item in **Costs Missing** now names the goods that came in without a cost.

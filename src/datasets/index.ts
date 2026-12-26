@@ -22,5 +22,6 @@ export { PartsBroughtBackDataset, PartsTakenDataset } from './maintenance-parts.
 export { CustomerPaymentDataset, PayableDataset, PurchaseBillDataset, ReceivableDataset, SalesBillDataset, SupplierPaymentDataset } from './money.dataset.js';
 export { HoldDataset, HoldDecisionDataset, InspectionDataset } from './quality.dataset.js';
 export { ReservedOnHoldDataset } from './reserved-on-hold.dataset.js';
+export { GoodsWithoutOrderDataset } from './goods-without-order.dataset.js';
 export { SalesMarginDataset } from './sales-margin.dataset.js';
 export { ValueLedgerDataset } from './value-ledger.dataset.js';

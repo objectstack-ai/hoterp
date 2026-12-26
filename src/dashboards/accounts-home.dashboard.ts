@@ -3,16 +3,24 @@ import { reservedOnHold } from './reserved-on-hold.js';
 
 const tile = (x: number, y: number) => ({ x, y, w: 3, h: 2 });
 const drafts = { status: 'draft' };
+/**
+ * Rule 67: a deposit on an order that is closed or cancelled, or has nothing left to deliver or bill. The lists *Deposits to Give Back* and *Deposits to Get Back* in src/views/open-items.view.ts have the
+ * same condition.
+ */
+const depositLeft = {
+  kind: 'deposit', open_amount: { $ne: 0 },
+  $or: [{ 'order.status': { $in: ['closed', 'cancelled'] } }, { 'order.delivered': 'all', 'order.billed': 'all' }],
+};
 const overdue = { open_amount: { $gt: 0 }, due_date: { $lt: '{today}' } };
 
 /**
- * Where Accounts begins: docs/stages/03/design.md, *Screens*. A click on a number lists exactly the records it counted, as on the overview of Sales. Card 8 of stage 3 owns this file; what is
- * about costs comes with part 3C.
+ * Where Accounts begins: docs/stages/03/design.md, *Screens*. A click on a number lists exactly the records it counted, as on the overview of Sales. What is about costs comes
+ * with part 3C.
  */
 export const AccountsHome: Dashboard = {
   name: 'erp_accounts_home',
   label: 'Accounts Overview',
-  description: 'What is to be billed, what is overdue, and which drafts wait.',
+  description: 'What is to be billed, what is overdue, which drafts wait, and which deposits are left over.',
   columns: 12,
   widgets: [
     {
@@ -42,6 +50,20 @@ export const AccountsHome: Dashboard = {
     {
       id: 'supplier_payments_drafts', type: 'metric', title: 'Draft Payments Made', dataset: 'erp_supplier_payment', values: ['supplier_payments'], filter: drafts, layout: tile(9, 2),
     },
-    reservedOnHold(4),
+    {
+      id: 'sold_lines_to_bill', type: 'metric', title: 'Sold Without an Order, to Bill', dataset: 'erp_goods_without_order', values: ['lines_without_order'],
+      filter: { to_bill_quantity: { $gt: 0 }, customer: { $ne: null } }, layout: tile(0, 4),
+    },
+    {
+      id: 'bought_lines_to_bill', type: 'metric', title: 'Bought Without an Order, Not Billed', dataset: 'erp_goods_without_order', values: ['lines_without_order'],
+      filter: { to_bill_quantity: { $gt: 0 }, supplier: { $ne: null } }, layout: tile(3, 4),
+    },
+    {
+      id: 'deposits_to_give_back', type: 'metric', title: 'Deposits to Give Back', dataset: 'erp_receivable', values: ['receivables'], filter: depositLeft, colorVariant: 'warning', layout: tile(6, 4),
+    },
+    {
+      id: 'deposits_to_get_back', type: 'metric', title: 'Deposits to Get Back', dataset: 'erp_payable', values: ['payables'], filter: depositLeft, colorVariant: 'warning', layout: tile(9, 4),
+    },
+    reservedOnHold(6),
   ],
 };

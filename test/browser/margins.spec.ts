@@ -1,5 +1,6 @@
 import { devices, expect, test, type Locator, type Page } from '@playwright/test';
 import { runCosts } from '../costs/costs-office';
+import { billingCustomers } from '../costs/customers-bills';
 import { day } from '../fixtures/stock-company';
 import type { User } from '../kit/app';
 import { press } from './press';
@@ -18,14 +19,8 @@ test.beforeAll(async () => {
 
   const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 10, price: 115 }] });
   await room.received({ with: 'MILL', date: day(-9), lines: [{ for: order.lines[0], quantity: 10 }] });
-  const sold = await room.issue('MAIN', [{ item: 'DESK', quantity: 4 }], { reason: 'sale', customer: room.idOf('NORTH'), date: day(-3) });
-  // As Post leaves a bill of 4 at 180.00. ⛔ Only until that is here (card 3 of stage 3).
-  await room.app.database.query(`begin;
-    insert into erp_sales_bill (id, organization_id, bill_number, status, kind, customer, bill_date, currency, posted_at)
-      select 'bill', organization_id, 'SB-000001', 'posted', 'bill', customer, movement_date, 'USD', now() from erp_stock_movement where id = '${sold.id}';
-    insert into erp_sales_bill_line (id, organization_id, sales_bill, line_number, movement_line, item, quantity, unit, base_quantity, base_unit, price, amount, company_amount)
-      select 'line', organization_id, 'bill', 1, id, item, 4, unit, 4, unit, 180, 720, 720 from erp_stock_movement_line where stock_movement = '${sold.id}';
-    commit`);
+  const { lines: [sold] } = await room.issue('MAIN', [{ item: 'DESK', quantity: 4 }], { reason: 'sale', customer: room.idOf('NORTH'), date: day(-3) });
+  await (await billingCustomers(room)).billed(-3, [{ movement_line: sold, quantity: 4, price: 180 }]);
   await expect(async () => expect(Number((await room.rows('erp_sales_margin'))[0]?.margin)).toBe(260)).toPass({ timeout: 30_000 });
 });
 test.afterAll(() => room?.close());

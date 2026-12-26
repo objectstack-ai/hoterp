@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { day } from '../fixtures/stock-company';
 import { runCosts } from '../costs/costs-office';
+import { billingCustomers } from '../costs/customers-bills';
 import type { Answer, User } from '../kit/app';
 import { allAtOnce, outcomes } from '../kit/concurrency';
 
@@ -106,13 +107,10 @@ describe('Costs at the same moment', () => {
 
   it('two servers work out the margins of what is billed while the costs change: one row for each line, and none with a cost of before', async () => {
     await room.receive('MAIN', [{ item: 'DESK', quantity: 500, unit_cost: 7 }, { item: 'SCREW', quantity: 5000, unit_cost: 0.13 }], { date: day(-4) });
-    /** Bills all lines of a posted movement at 20 each, as Post leaves it. ⛔ Only until that is here (card 3 of stage 3). */
-    const bill = (movement: string) => room.app.database.query(`begin;
-      insert into erp_sales_bill (id, organization_id, bill_number, status, kind, customer, bill_date, currency, posted_at)
-        select 'bill-' || id, organization_id, 'B-' || movement_number, 'posted', 'bill', '${room.idOf('NORTH')}', movement_date, 'USD', now() from erp_stock_movement where id = '${movement}';
-      insert into erp_sales_bill_line (id, organization_id, sales_bill, line_number, movement_line, item, quantity, unit, base_quantity, base_unit, price, amount, company_amount)
-        select 'line-' || id, organization_id, 'bill-' || stock_movement, line_number, id, item, base_quantity, unit, base_quantity, unit, 20, 20 * base_quantity, 20 * base_quantity from erp_stock_movement_line where stock_movement = '${movement}';
-      commit`);
+    const north = await billingCustomers(room);
+    /** Bills all lines of a posted movement at 20 each. */
+    const bill = async (movement: string, on: number) =>
+      north.billed(on, (await room.rows('erp_stock_movement_line', { stock_movement: movement })).map(({ id, base_quantity }) => ({ movement_line: id, quantity: Number(base_quantity), price: 20 })));
     const margins = () => room.app.database.query<{ line: string; cost: string | null; margin: string | null; worth: string; amount: string }>(`select l.id as line, l.company_amount as amount, m.cost, m.margin,
         -(select sum(v.amount) from erp_value_ledger v join erp_stock_ledger s on s.id = v.stock_ledger where s.source_line = l.movement_line) as worth
       from erp_sales_bill_line l left join erp_sales_margin m on m.sales_bill_line = l.id order by l.id`);
@@ -135,7 +133,7 @@ describe('Costs at the same moment', () => {
       }
       const answers = await allAtOnce(keepers, async (by, i) => {
         const answer = await room.post(drafts[i].id, by);
-        if (i % 2) await bill(drafts[i].id);
+        if (i % 2) await bill(drafts[i].id, -((round + i) % 4));
         return answer;
       });
       expect(outcomes(answers), JSON.stringify(answers.filter(({ ok }) => !ok))).toEqual({ ok: 12 });

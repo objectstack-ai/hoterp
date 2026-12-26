@@ -1,0 +1,31 @@
+--- attempt 1: {"no":"PLAN-000004","s":"running","a":1,"t":1,"st":"2026-12-26T16:34:00.100Z","e":null,"why":null}; the server is killed while it writes
+EX-05-78, EX-05-22 ok   attempt 1, the plan is as it was: [true,true]
+EX-05-78, EX-05-22 ok   attempt 1, Order at once: refused 409, "The plan is being written just now, so nothing was done. Try again in a minute."
+EX-05-78, EX-05-22 ok   drafts: 0
+after ten minutes: {"no":"PLAN-000004","s":"running","a":2,"t":2,"st":"2026-12-26T16:34:00.100Z","e":null,"why":null}
+EX-05-78, EX-05-22 ok   attempt 1, Order after it was given up: done "{"made":[{"order":"PO-000004","supplier":"Timber Yard","lines":"1","warehouse":"MAIN-1DBWZ"}]}"
+EX-05-78, EX-05-22 ok   drafts: 1
+--- attempt 2: {"no":"PLAN-000004","s":"running","a":2,"t":2,"st":"2026-12-26T16:34:00.100Z","e":null,"why":null}; the server is killed while it writes
+EX-05-78, EX-05-22 ok   attempt 2, the plan is as it was: [true,true]
+EX-05-78, EX-05-22 ok   attempt 2, Order at once: refused 409, "The plan is being written just now, so nothing was done. Try again in a minute."
+EX-05-78, EX-05-22 ok   drafts: 0
+after ten minutes: {"no":"PLAN-000004","s":"running","a":3,"t":3,"st":"2026-12-26T16:34:00.100Z","e":null,"why":null}
+EX-05-78, EX-05-22 ok   attempt 2, Order after it was given up: done "{"made":[{"order":"PO-000005","supplier":"Timber Yard","lines":"1","warehouse":"MAIN-1DBWZ"}]}"
+EX-05-78, EX-05-22 ok   drafts: 1
+--- attempt 3: {"no":"PLAN-000004","s":"running","a":3,"t":3,"st":"2026-12-26T16:34:00.100Z","e":null,"why":null}; the server is killed while it writes
+EX-05-78, EX-05-22 ok   attempt 3, the plan is as it was: [true,true]
+EX-05-78, EX-05-22 ok   attempt 3, Order at once: refused 409, "The plan is being written just now, so nothing was done. Try again in a minute."
+EX-05-78, EX-05-22 ok   drafts: 0
+after ten minutes: {"no":"PLAN-000004","s":"failed","a":4,"t":3,"st":"2026-12-26T16:34:00.100Z","e":"2026-12-26T17:12:00.386Z","why":"It was tried three times. The last time it gave no sign of life for ten minutes: the server stopped, or was too busy."}
+EX-05-78, EX-05-22 ok   attempt 3, Order after it was given up: done "{"made":[{"order":"PO-000006","supplier":"Timber Yard","lines":"1","warehouse":"MAIN-1DBWZ"}]}"
+EX-05-78, EX-05-22 ok   drafts: 1
+EX-05-78, EX-05-22 ok   after three attempts: ["failed",3]
+EX-05-78, EX-05-22 ok   the old plan with its time: true
+EX-05-74 ok   Order while the run reads (writing no): done "{"made":[{"order":"PO-000002","supplier":"Timber Yard","lines":"1","warehouse":"MAIN-1DBWZ"}]}"
+EX-05-74 ok   drafts made: 1
+EX-05-74 ok   the run was writing before and after the press: true
+EX-05-74 ok   Order while the run writes: refused 409, "The plan is being written just now, so nothing was done. Try again in a minute."
+EX-05-74 ok   drafts made by it: 1
+EX-05-74 the run: {"no":"PLAN-000003","s":"done","a":1,"t":1,"st":"2026-12-26T16:32:00.111Z","e":"2026-12-26T16:33:04.208Z","why":null}
+EX-05-74 ok   the ordered suggestion is not open any more: true
+EX-05-74 ok   Order after it: done "{"made":[{"order":"PO-000003","supplier":"Timber Yard","lines":"1","warehouse":"MAIN-1DBWZ"}]}"

@@ -1,0 +1,10 @@
+EX-05-29 ok   A, B: [0,6]
+EX-05-29 ok   Reserve on A: done "{"success":true}"
+EX-05-29 ok   A: 4
+EX-05-29 ok   without the setting: [8,2]
+NEW-E ok   after the four: [0,7,6,0]
+NEW-E ok   after the job: [7,7,6,0]
+NEW-E Reserve on D {"success":true}
+NEW-E ok   after Reserve: [7,7,6,0]
+EX-05-29 ok   the day before T+60: 0
+EX-05-29 ok   on T+60 the job gives A: 4
