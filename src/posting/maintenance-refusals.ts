@@ -73,6 +73,14 @@ export const MAINTENANCE_REFUSALS = {
     status: 409,
     params: ['job'],
   },
+  METER_REPLACED_ALREADY: {
+    message: '{{person}} replaced the meter of {{machine}} with the same two numbers at {{at}}, and it has not been read since. It is not replaced once more. If that replacement was wrong, delete one of its two readings: the other goes with it.',
+    status: 409,
+    params: ['machine', 'person', 'at'],
+    reasons: {
+      by_nobody: { message: 'The meter of {{machine}} was replaced with the same two numbers at {{at}}, and it has not been read since. It is not replaced once more. If that replacement was wrong, delete one of its two readings: the other goes with it.' },
+    },
+  },
   METER_READ_SINCE: {
     message: 'These two readings are the replacement of the meter of {{machine}}, and the new meter has been read since. Delete the later readings first.',
     status: 409,
