@@ -2,8 +2,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { confirming } from '../../orders/confirming/acts';
 import { openBilling, type Billing } from './acts';
 
-/** The examples of docs/stages/03/examples.md about what an order says of its tax and deposit, through to the bill: rules 31, 32, 51, 53 and 61. */
-describe('Tax and deposit from the order to the bill', () => {
+/** The examples of docs/stages/03/examples.md about what an order says of its tax, through to the bill: rules 31, 32, 51 and 53. EX-03-170 is in later-examples.test.ts. */
+describe('Tax from the order to the bill', () => {
   let office: Billing;
   let acts: ReturnType<typeof confirming>;
   beforeAll(async () => {
@@ -23,7 +23,6 @@ describe('Tax and deposit from the order to the bill', () => {
     const { total, tax, total_with_tax } = await acts.head('sales', { id });
     return [total, tax, total_with_tax].map(Number);
   };
-  const deposit = async ({ id }: { id: string }) => Number((await acts.head('sales', { id })).deposit_amount);
   const change = (order: Order, values: Record<string, unknown>) => office.call('sales', 'PATCH', `/data/erp_sales_order_line/${order.lines[0]}`, values);
   const changed = async (order: Order, values: Record<string, unknown>) => expect(await change(order, values)).toMatchObject({ ok: true });
   const giveRate = (object: 'erp_customer' | 'erp_item', code: string, rate: string | null) => office.call('masterData', 'PATCH', `/data/${object}/${office.idOf(code)}`, { tax_rate: rate && office.idOf(rate) });
@@ -81,41 +80,6 @@ describe('Tax and deposit from the order to the bill', () => {
       expect(await giveRate('erp_customer', 'NORTH', old)).toMatchObject({ ok: true });
       const [draft] = await office.made(office.settle(order.lines));
       expect(await office.sums(draft)).toEqual([1800, 0, 1800]);
-    });
-  });
-
-  describe('EX-03-170 Typed, and never confirmed', () => {
-    const typed = async () => {
-      const order = await office.ordered({ deposit_percent: 30, lines: [{ item: 'DESK', quantity: 10, price: 180 }] });
-      await office.delivered(order.lines[0], 10);
-      expect(await deposit(order)).toBe(540);
-      await acts.did('sales', 'reopen', order);
-      await changed(order, { price: 200 });
-      expect([await shown(order), await deposit(order)]).toEqual([[2000, 0, 2000], 540]);
-      await acts.did('sales', 'close', order);
-      expect([await shown(order), await deposit(order)]).toEqual([[2000, 0, 2000], 540]);
-      const [draft] = await office.made(office.bill(order));
-      expect(await office.lines(draft)).toEqual([[10, 'H87', 180, 1800]]);
-      return { order, draft };
-    };
-
-    it('the order shows what is typed, and its deposit and its bill go by what was confirmed', async () => {
-      const { order, draft } = await typed();
-      await acts.did('sales', 'reopen', order);
-      expect(await deposit(order)).toBe(540);
-      await acts.did('sales', 'confirm', order);
-      expect([await shown(order), await deposit(order)]).toEqual([[2000, 0, 2000], 600]);
-      const refused = await office.postBill(draft);
-      expect(refused).toMatchObject({ status: 409, code: 'BILL_NOT_POSTED' });
-      expect(refused.message).toMatch(/Line 1\b/);
-      expect(await office.call('accounts', 'DELETE', `/data/erp_sales_bill/${draft.id}`)).toMatchObject({ ok: true });
-      const bill = await office.billed(order);
-      expect(await office.lines(bill)).toEqual([[10, 'H87', 200, 2000]]);
-    });
-
-    it('and in another case the draft is posted while the order is closed', async () => {
-      const { draft } = await typed();
-      expect(await office.sums(await office.posted(draft))).toEqual([1800, 0, 1800]);
     });
   });
 
