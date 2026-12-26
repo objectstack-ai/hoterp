@@ -115,15 +115,15 @@ const stock: Seed[] = [
     records: [
       {
         ...row, id: 'maple_lane_ledger_handles_1', ledger_date: cel`daysAgo(10)`, posted_at: at(10, '8h40m'), warehouse: 'WORKSHOP', quantity: ORDERED, reason: 'purchase',
-        source_object: 'erp_purchase_receipt', source_record: RECEIPT, source_line: `${RECEIPT}_1`, source_document_number: 'PR-000012',
+        source_object: 'erp_purchase_receipt', source_record: RECEIPT, source_line: `${RECEIPT}_1`, source_document_number: 'PR-000013',
       },
       {
         ...row, id: 'maple_lane_ledger_handles_2', ledger_date: cel`daysAgo(9)`, posted_at: at(9, '13h20m'), warehouse: 'WORKSHOP', quantity: -ORDERED, reason: 'sale',
-        source_object: 'erp_delivery', source_record: DELIVERY, source_line: `${DELIVERY}_1`, source_document_number: 'DL-000016',
+        source_object: 'erp_delivery', source_record: DELIVERY, source_line: `${DELIVERY}_1`, source_document_number: 'DL-000017',
       },
       {
         ...row, id: 'maple_lane_ledger_handles_3', ledger_date: cel`daysAgo(4)`, posted_at: at(4, '10h50m'), warehouse: 'RETURNS', quantity: RETURNED, reason: 'returned_by_customer',
-        source_object: 'erp_delivery', source_record: RETURN, source_line: `${RETURN}_1`, source_document_number: 'DL-000017',
+        source_object: 'erp_delivery', source_record: RETURN, source_line: `${RETURN}_1`, source_document_number: 'DL-000018',
       },
     ],
   }),
