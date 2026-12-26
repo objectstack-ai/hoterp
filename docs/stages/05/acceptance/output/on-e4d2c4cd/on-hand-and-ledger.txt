@@ -1,0 +1,9 @@
+mplan: balances 148, that differ from the ledger 0
+mout: balances 116, that differ from the ledger 0
+mdays: balances 7, that differ from the ledger 0
+mweek: balances 24, that differ from the ledger 0
+mres: balances 4, that differ from the ledger 0
+mwalk: balances 9, that differ from the ledger 0
+mwalk2: balances 9, that differ from the ledger 0
+mvol: balances 50008, that differ from the ledger 0
+upd: balances 4, that differ from the ledger 0

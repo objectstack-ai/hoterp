@@ -1,0 +1,46 @@
+first run: PLAN-000001 done, 10005 items, 34105 suggestions, 0 messages, 0 not planned: 37.9 s
+100 suggestions to purchase orders 1.10 s done {"made":[{"order":"PO-000001","supplier":"T
+100 suggestions to work orders 2.03 s done {"made":[{"order":"WO-000001","item":"V00041","
+100 suggestions to a request 1.08 s done {"made":[{"request":"RQ-000001","lines":"100"}]}
+a run after an ordinary day: PLAN-000002 done, 10005 items, 34001 suggestions, 203 messages, 0 not planned: 14.0 s
+a receipt for 10 outside operations with 5 materials each, taken when reported: 2.26 s
+a receipt for 10 outside operations with 5 materials each, taken when reported: 2.13 s
+a receipt for 10 outside operations with 5 materials each, taken when reported: 2.23 s
+a receipt for 10 outside operations with 5 materials each, taken when reported: 2.16 s
+a receipt for 10 outside operations with 5 materials each, taken by hand: 1.97 s
+a receipt for 10 outside operations with 5 materials each, taken by hand: 1.96 s
+a receipt for 10 outside operations with 5 materials each, taken by hand: 1.94 s
+a receipt for 10 outside operations with 5 materials each, taken by hand: 1.92 s
+Plan on V09089 (20 suggestions): 0.26 s, answered
+Plan on V09905 (18 suggestions): 0.22 s, answered
+Plan on V09665 (18 suggestions): 0.22 s, answered
+Plan on V08369 (18 suggestions): 0.22 s, answered
+Plan on V09185 (18 suggestions): 0.21 s, answered
+Plan on V05811 (0 suggestions): 0.20 s, answered
+Plan on V02066 (0 suggestions): 0.21 s, answered
+Plan on V07320 (0 suggestions): 0.21 s, answered
+Plan on V02526 (0 suggestions): 0.21 s, answered
+Plan on V05907 (0 suggestions): 0.20 s, answered
+forty people, no run
+  list of suggestions: 40 times, half within 0.09 s, 95 of 100 within 0.82 s, longest 1.06 s
+  a receipt entered: 52 times, half within 0.34 s, 95 of 100 within 1.20 s, longest 1.66 s
+  a receipt posted: 52 times, half within 0.52 s, 95 of 100 within 1.27 s, longest 1.39 s
+  list on hand: 52 times, half within 0.04 s, 95 of 100 within 0.52 s, longest 0.65 s
+  Plan on an item: 40 times, half within 0.46 s, 95 of 100 within 1.74 s, longest 1.83 s
+  save of a request line: 40 times, half within 0.11 s, 95 of 100 within 0.65 s, longest 0.90 s
+  refused or failed: none
+the run beside them: PLAN-000003 done, 14.9 s
+forty people beside a run
+  a receipt entered: 74 times, half within 0.28 s, 95 of 100 within 1.33 s, longest 1.55 s
+  a receipt posted: 74 times, half within 0.52 s, 95 of 100 within 1.41 s, longest 1.65 s
+  list of suggestions: 52 times, half within 0.12 s, 95 of 100 within 0.55 s, longest 0.71 s
+  Plan on an item: 52 times, half within 0.42 s, 95 of 100 within 1.53 s, longest 1.82 s
+  list on hand: 74 times, half within 0.06 s, 95 of 100 within 0.55 s, longest 0.62 s
+  save of a request line: 52 times, half within 0.17 s, 95 of 100 within 1.04 s, longest 1.06 s
+  refused or failed: none
+
+10,000 items that are made, 4 bill lines each, and 9 bought (vol-all-made.mjs):
+first run, 10,000 made items: PLAN-000001 done, 10009 items, 9044 suggestions, 0 messages, 0 not planned: 19.2 s
+after an ordinary day, 10,000 made items: PLAN-000002 done, 10009 items, 9078 suggestions, 0 messages, 0 not planned: 7.4 s
+10009 items, 40004 bill lines, 1000001 ledger rows, 5001 open order lines
+Order on four ticked suggestions, one of each bought item: the draft PO-000001 was made with its 4 lines, and the answer was "Internal server error" (objectstack#45453)
