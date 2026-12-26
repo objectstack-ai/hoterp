@@ -62,9 +62,24 @@ fresh session of Opus 5.6, or of Fable where the pull request needs that, has re
 2026-12-26 for repo:hoterp@os-wangyibo). The workflow checks neither. It publishes all of `main`, so both have to hold for every change of
 the website or the manual since the last publication.
 
-1. **Look at what goes live:** the commits since the last successful run of *Publish the website*, and whether the checks of the newest commit of
-   `main` are green.
-2. **Start it:** `gh workflow run publish-website.yml --ref main`, or the button *Run workflow* under Actions. Wait until it is green.
+1. **Look at what goes live.** These commands work in every directory of the repository:
+
+   ```bash
+   shows=(:/src/docs :/src/books :/src/translations/zh-Hans.translation.ts :/apps/site :/README.md :/docs/ROADMAP.md :/docs/images)
+   runs=repos/objectstack-ai/hoterp/actions/workflows
+   git fetch origin main && looked=$(git rev-parse origin/main)
+   live=$(gh api "$runs/publish-website.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].head_sha')
+   green=$(gh api "$runs/ci.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha')
+   git log --oneline $live..$looked -- "${shows[@]}"      # 1. what goes live
+   git diff --stat $green $looked -- "${shows[@]}"        # 2. what no green run of the checks has seen
+   ```
+
+   The first names the pull requests: each needs its review. The second has to print nothing. `green` is the newest commit of `main` whose run of
+   *CI* succeeded, seldom the newest of all while much is being merged, because GitHub cancels a run that still waits when the next one comes. When
+   it prints something, wait until a newer run is green and begin again.
+2. **Start it:** `gh workflow run publish-website.yml --ref main`, or the button *Run workflow* under Actions. It takes `main` as it is at that
+   moment, so compare the commit of the run with `$looked` at once. When they differ, look at what came in between in the same way, or cancel the
+   run. Then wait until it is green.
 3. **Look at the website:** the home page in both languages, each changed page under `/docs` and `/zh/docs`, and the old address of each page that
    moved. A new address takes about a minute to reach every server: look again before you call a 404 a fault.
 

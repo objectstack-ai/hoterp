@@ -69,11 +69,16 @@ export const updateAll = async (ctx: Ctx, object: string, records: { id: string 
   }
 };
 
-/** Makes a draft of today for each warehouse with the lines that `lines` has for it, numbered from 1, and gives the documents. */
-export const makeDrafts = async (ctx: Ctx, kind: 'issue' | 'return', order: WorkOrder, made: Map<string, AppRecordWrite<'erp_material_issue_line'>[]>): Promise<AppRecord<'erp_material_issue'>[]> => {
+/**
+ * Makes a draft of today for each warehouse with the lines that `made` has for it, numbered from 1, and gives the documents. `besides` is what else each of them says, from its place
+ * among them.
+ */
+export const makeDrafts = async (
+  ctx: Ctx, kind: 'issue' | 'return', order: WorkOrder, made: Map<string, AppRecordWrite<'erp_material_issue_line'>[]>, besides: (i: number) => AppRecordWrite<'erp_material_issue'> = () => ({}),
+): Promise<AppRecord<'erp_material_issue'>[]> => {
   const issues: AppRecord<'erp_material_issue'>[] = [];
   for (const [warehouse, lines] of made) {
-    const issue = await ctx.api.object('erp_material_issue').insert({ kind, work_order: order.id, base_unit: order.base_unit, warehouse, issue_date: dayText(order.today), last_line_number: lines.length });
+    const issue = await ctx.api.object('erp_material_issue').insert({ ...besides(issues.length), kind, work_order: order.id, base_unit: order.base_unit, warehouse, issue_date: dayText(order.today), last_line_number: lines.length });
     const numbered = lines.map((line, i) => ({ ...line, material_issue: issue.id, line_number: i + 1 }));
     for (const some of inChunks(numbered, 100)) await ctx.api.object('erp_material_issue_line').insert(some);
     issues.push(issue);
