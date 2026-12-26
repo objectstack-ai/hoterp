@@ -49,13 +49,36 @@ const large = (id: string, content: { en: string; 'zh-Hans': string }, times: nu
   responsiveStyles: { large: { fontSize: `calc(${times} * var(--font-size-3xl))`, lineHeight: '1.15' } },
   properties: { content, variant: 'h1' as const },
 });
-/** For the goods. An A5 sheet, because no smaller one can be chosen (docs/stages/06-quality/trials.md). Opened by *Print Label*. */
+const PIECES = 'record.operation != null';
+/** An A5 sheet, because no smaller one can be chosen (docs/stages/06-quality/trials.md). */
+const onLabel = { print: { paperSize: 'A5' as const, orientation: 'landscape' as const, margins: { top: 10, right: 10, bottom: 10, left: 10 }, pageNumbers: false } };
+/** For pieces that stay in the workshop until somebody has inspected them, so that nobody takes them on. Opened by *Print Label* of an inspection. */
+export const WaitingLabel = definePage({
+  name: 'erp_waiting_label',
+  label: 'Label of Pieces to Inspect',
+  type: 'record',
+  object: 'erp_inspection',
+  ...onLabel,
+  regions: [
+    {
+      name: 'main',
+      components: [
+        large('erp_to_inspect', { en: 'TO INSPECT', 'zh-Hans': '待检验' }, 2.6, UNFINISHED),
+        large('erp_not_waiting', { en: 'NOT WAITING ANY MORE', 'zh-Hans': '不再等待检验' }, 1.6, `!(${UNFINISHED})`),
+        large('erp_inspection_number', { en: '${record.inspection_number}', 'zh-Hans': '${record.inspection_number}' }, 1.4),
+        large('erp_waiting_item', { en: '${record.item.code} ${record.item.name}', 'zh-Hans': '${record.item.code} ${record.item.name}' }, 1),
+        details(['quantity', 'batch', 'work_order', 'operation', 'where_they_stand', 'plan']),
+      ],
+    },
+  ],
+});
+/** For the goods, and for pieces in the workshop. Opened by *Print Label* of what is held. */
 export const HeldLabel = definePage({
   name: 'erp_held_label',
   label: 'Label of Held Goods',
   type: 'record',
   object: 'erp_hold',
-  print: { paperSize: 'A5', orientation: 'landscape', margins: { top: 10, right: 10, bottom: 10, left: 10 }, pageNumbers: false },
+  ...onLabel,
   regions: [
     {
       name: 'main',
@@ -65,7 +88,9 @@ export const HeldLabel = definePage({
         large('erp_hold_number', { en: '${record.hold_number}', 'zh-Hans': '${record.hold_number}' }, 1.4),
         large('erp_held_item', { en: '${record.item.code} ${record.item.name}', 'zh-Hans': '${record.item.code} ${record.item.name}' }, 1),
         // What is left, because decisions have taken the rest from the pile.
-        details(['left_quantity', 'batch', 'reason', 'warehouse', 'where_they_stand', 'responsible']),
+        details(['left_quantity', 'batch', 'reason', 'warehouse', 'where_they_stand', 'responsible'], `!(${PIECES})`),
+        // Pieces in the workshop are in no warehouse yet.
+        details(['left_quantity', 'batch', 'reason', 'work_order', 'operation', 'where_they_stand', 'responsible'], PIECES),
       ],
     },
   ],

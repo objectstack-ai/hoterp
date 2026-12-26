@@ -1,6 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { ChangeSalesBillDueDate, PostSalesBill, PrintSalesBill, ReverseSalesBill } from '../../../actions/index.js';
-import { billFields, billLists, billSections, CHANGE_DUE_DATE, NOT_POSTED, post, POST_TICKED, reverse, REVERSE_BILL } from '../money-words.js';
+import { ChangeSalesBillDueDate, CreditSalesBill, PostSalesBill, PrintSalesBill, ReverseSalesBill } from '../../../actions/index.js';
+import { billFields, billLists, billSections, CHANGE_DUE_DATE, MAKE_CREDITS, NOT_POSTED, post, POST_TICKED, reverse, REVERSE_BILL } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
 export const erp_sales_bill: ObjectTranslationData = {
@@ -13,6 +13,7 @@ export const erp_sales_bill: ObjectTranslationData = {
     billing_address: { label: '开票地址', help: '留空时自动填入客户的地址，可以修改。' },
     reference: { label: '参考号', help: '例如客户的订单号。期初账单填写它在旧系统中的单号。' },
     from_spreadsheet: { label: '来自电子表格' },
+    spreadsheet_date: { label: '电子表格中的账单日期' },
   },
   _validations: {
     erp_only_openings_from_spreadsheet: { message: '只能导入期初账单，每一行的 Kind 都要写 Opening。' },
@@ -22,6 +23,13 @@ export const erp_sales_bill: ObjectTranslationData = {
     erp_post_sales_bill: { ...post('bill_number', '账单'), successMessage: '{{ record.bill_number }} 已过账。', texts: NOT_POSTED, refusals: refusalsOf(PostSalesBill) },
     erp_reverse_sales_bill: { ...reverse('bill_date', REVERSE_BILL, '账单'), successMessage: '{{ record.bill_number }} 已由 {{ result.bill_number }} 冲销。', refusals: refusalsOf(ReverseSalesBill) },
     erp_change_sales_bill_due_date: { ...CHANGE_DUE_DATE, successMessage: '{{ record.bill_number }} 的到期日已修改。', refusals: refusalsOf(ChangeSalesBillDueDate) },
+    erp_credit_sales_bill: {
+      ...MAKE_CREDITS,
+      description: '为这张账单上已退回的货物生成贷项单草稿。',
+      submitText: '退账',
+      params: { price_only: { label: '仅退价款', helpText: '只退钱，不退货，例如价格开高了。草稿包含账单的每一行：请填写要退的金额，并删除其他行。' } },
+      refusals: refusalsOf(CreditSalesBill),
+    },
     erp_print_sales_bill: { label: '打印', description: '给客户的账单或贷项单。', refusals: refusalsOf(PrintSalesBill) },
   },
   _views: { default: { label: '全部客户账单' }, drafts: { label: '草稿', bulkActions: { erp_post_sales_bill: POST_TICKED } } },
