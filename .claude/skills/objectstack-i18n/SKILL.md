@@ -91,8 +91,7 @@ objects.{object}: label, pluralLabel, description
 globalActions.{action}: the _actions keys (an action with no objectName)
 apps.{app}: label, description, navigation.{id}.{label,keywords[]} (at least one)
 picklists.{picklist}: label, description, options.{value} (options required, {} if none)
-reports, positions, datasets, permissions (as the stack's permissions[]),
-queues (the stack's queues[], not a sys_queue row):
+reports, positions, datasets, permissions (as the stack's permissions[]):
   {name}.label, {name}.description
 reports.{report}.blocks.{block_name}.label
 datasets.{dataset}.{dimensions,measures}.{member}
@@ -106,7 +105,7 @@ flows.{flow}: label, successMessage, errorMessage, {approvals,nodes}.{node_id}.l
   screens.{node_id}: title, description,
     fields.{field}.{label,placeholder,inlineHelpText,options.{value}}
 hooks.{hook}: texts.{key}.message, and refusals as under _actions
-messages: flat dotted ids; dashboards, metadataForms, settingsCommon
+messages: flat dotted ids ('common.save'); dashboards, metadataForms, settingsCommon
 ```
 
 - `apps.setup` and `apps.account` translate the platform apps a stock runtime serves.
@@ -118,7 +117,7 @@ messages: flat dotted ids; dashboards, metadataForms, settingsCommon
   `os migrate meta --from 19.0` moves each string to the parent's key.
 - A form's `sections` are read before `_sections`, key by key.
 - `columns` is a sibling of `fields`: a `format: 'table'` field's `path`, then a column's
-  (`columns: { rows: { email: '邮箱', 'error.message': '原因' } }`).
+  (`resultDialog: { columns: { rows: { email: '邮箱', 'error.message': '原因' } } }`).
   `preflight`: no `title`.
 - `_relatedLists.{list}` is on the parent, for a `relatedLists` entry that authors a `label`;
   one without has no key and shows the child's plural label.
@@ -131,7 +130,7 @@ messages: flat dotted ids; dashboards, metadataForms, settingsCommon
 
 1. **An option key is the stored `value`, never the label.** For
    `{ value: 'direct_mail', label: 'Direct Mail' }` write `options: { direct_mail: '直邮' }`;
-   `'Direct Mail'` resolves to nothing, only warns.
+   `'Direct Mail'` and `'direct-mail'` resolve to nothing, only warn.
 2. **Double braces only.** `t()` fills `{{variable}}`; a single `{variable}` stays as
    written (a milestone `summary` keeps its `{field}` tokens). No ICU MessageFormat: pick
    the plural form in code before `t()`.
