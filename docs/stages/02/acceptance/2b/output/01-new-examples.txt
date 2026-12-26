@@ -1,0 +1,187 @@
+New A
+  ok   Submit: nails, rope [[0,750],[0,94.9]]
+  ok   the described line: base quantity, open [null,0]
+      {"made":[{"order":"PO-000002","supplier":"MILL","lines":"2"}],"no_item":"RQ-000002 · 3"}
+  ok   P1 [[3,"XBX"],[2.6,"XRO"]]
+  ok   the third is named true
+  ok   a draft counts for nothing: nails, rope [[0,750],[0,94.9]]
+  ok   Order again refused [true,true]
+      "These drafts already ask for RQ-000002 · 1 NAIL-NICAG, RQ-000002 · 2 ROPE-NICAH: PO-000002.
+Nothing was ordered."
+  ok   2 boxes true
+      {"made":[{"order":"PO-000004","supplier":"MILL","lines":"1"}],"on_drafts":[{"line":"RQ-000002 · 2 ROPE-NICAH","drafts":"PO-000002"}],"partly":[{"line":"RQ-000002 · 1 NAIL-NICAG","drafts":"PO-000002"}]}
+  ok   P2 [[1,"XBX"]]
+  ok   Confirm P1 true
+  ok   P1 confirmed: nails, rope [[500,250],[94.9,0]]
+  ok   the box holds 300 true
+  ok   Order again refused [true,true]
+      "These drafts already ask for RQ-000002 · 1 NAIL-NICAG: PO-000004.
+Nothing was ordered."
+  ok   P2 is deleted true
+      {"made":[{"order":"PO-000005","supplier":"MILL","lines":"1"}]}
+  ok   P3 [[250,"H87"]]
+  ok   Confirm P3 true
+  ok   P3 confirmed: nails, rope [[750,0],[94.9,0]]
+  ok   300 come true
+  ok   P1 is closed true
+  ok   P1 closed: nails, rope [[550,200],[0,94.9]]
+  ok   P1 is reopened true
+  ok   P1 reopened: nails, rope [[750,0],[94.9,0]]
+  ok   P1 is closed true
+  ok   P3 is cancelled true
+  ok   at the end: nails, rope [[300,450],[0,94.9]]
+New B
+  ok   confirmed [80,0]
+  ok   50 come true
+  ok   12 go back true
+  ok   5 go back for new ones true
+  ok   the order is live [80,0]
+  ok   close true
+  ok   closed [33,47]
+      {"made":[{"order":"PO-000012","supplier":"MILL","lines":"1"}]}
+  ok   Order [[47,"H87"]]
+New C
+  ok   projected 12.2
+      {"made":[{"order":"PO-000017","supplier":"MILL","lines":"1"}]}
+  ok   1. Order on the request [[2.2,"KGM"]]
+  ok   projected is the same 12.2
+      {"made":[{"request":"RQ-000011","lines":"1"}],"partly":[{"item":"GLUE-NICAT","warehouse":"MAIN-NICAO","drafts":"RQ-000010"}]}
+  ok   2. Request [[30.2,"KGM"]]
+  ok   what Cody is told of Evan’s draft names it true
+  ok   Cody can open it false
+  ok   3. Request again refused [true]
+      "These drafts already ask for GLUE-NICAT @ MAIN-NICAO: RQ-000010, RQ-000011.
+Nothing was requested."
+  ok   3. Order refused [true]
+      "These drafts already ask for GLUE-NICAT @ MAIN-NICAO: RQ-000010, RQ-000011.
+Nothing was ordered."
+  ok   delete a draft true
+  ok   delete a draft true
+      {"made":[{"order":"PO-000018","supplier":"MILL","lines":"1"}]}
+  ok   4. Order [[33.3,"KGM"]]
+      {"made":[{"request":"RQ-000015","lines":"1"}],"partly":[{"item":"PIN-NICAZ","warehouse":"MAIN-NICAU","drafts":"RQ-000013"}]}
+  ok   PIN [[12,"H87"]]
+  ok   that draft is named true
+New D
+  ok   reserved [5,0]
+      {"id":"jXUnZQBXW0ZHqT24","request":"RQ-000022","lines":"2","outcome":"partly","can_be_made":"","planned":"","drafts":"","partly":"RQ-000021"}
+  ok   2. what is missing [[2,"2027-01-06","AXZj9OwX2HhSmTbG"],[5,"2027-01-11","h4hjVO95-HTqQUV1"]]
+  ok   the draft with a part is named true
+  ok   3. again refused [true,true,true]
+      "These drafts already cover what is missing for SO-000006: RQ-000021, RQ-000022. Release, submit or confirm them."
+  ok   4. submit true
+      {"made":[{"order":"PO-000024","supplier":"MILL","lines":"2"}]}
+  ok   confirm true
+  ok   7 come true
+  ok   reserved [7,5]
+  ok   2 come true
+  ok   reserved [7,7]
+  ok   waits for 1
+      {"id":"CCg5Avgx8EO5lj-l","request":"RQ-000029","lines":"1"}
+  ok   with it [[3,"sQWb5aVRmqa8sMCp"]]
+  ok   the draft delivery is deleted true
+      {"id":"2tqsYGjdKkvj1Vdq","request":"RQ-000033","lines":"1"}
+  ok   without the draft delivery [[1,"pz9sAeRrtw2uDy_A"]]
+New E
+  ok   before [null,0,0]
+  ok   Evan sets the item refused [true]
+      "Action 'erp_set_requested_item' on 'erp_purchase_request_line' requires capability [erp_decide_on_requests] — caller is missing [erp_decide_on_requests]"
+  ok   CLIP refused [true]
+      "Line 1 asks for a quantity in XBX, and CLIP-NICBO has only these units: H87. Set another item, or reject or close RQ-000036 and ask for a new request with the right unit."
+  ok   HOOK true
+  ok   base, open [60,60]
+  ok   projected 60
+  ok   HOOK on line 2 refused [true]
+      "Line 2: 0.3 times 12 is 3.6, and HOOK-NICBN is kept in whole numbers. Change the quantity or the unit."
+  ok   line 2 is as it was [null,null]
+      {"made":[{"order":"PO-000027","supplier":"MILL","lines":"1"}]}
+  ok   draft [[5,"XBX"]]
+  ok   Set Item now refused [true,true]
+      "PO-000027 already orders line 1 of RQ-000036, so its item and warehouse stay."
+  ok   cancel true
+  ok   Set Item: SHOP true
+  ok   projected: MAIN, SHOP [0,60]
+New F
+  ok   1. Withdraw refused [true,true]
+      "PO-000030 already orders from RQ-000043, so it cannot be withdrawn. Ask Purchasing to cancel that order first."
+  ok   1. Reject refused [true,true]
+      "PO-000030 already orders from RQ-000043, so it cannot be rejected. Close it: what is still open is then not ordered any more."
+  ok   2. cancel true
+  ok   withdraw true
+  ok   delete line 1 true
+  ok   the line of the cancelled order is there and names nothing [{"x":null,"q":24}]
+  ok   submit true
+  ok   lines [[15,"H87"]]
+  ok   3. Reject without a reason refused [true]
+      "Invalid action params: Action param "reason" is required"
+  ok   Reject with blanks refused [true]
+      "Invalid action params: Action param "reason" is required"
+  ok   Reject true
+  ok   status, open ["rejected",0]
+      the notice: [{"title":"RQ-000043 was rejected","body_md":"We have files in the shop."}]
+  ok   it has the reason true
+  ok   Submit refused [true]
+      "RQ-000043 was rejected, and that is for good. Write a new request."
+  ok   Withdraw refused [true]
+      "RQ-000043 was rejected, and that is for good. Write a new request."
+  ok   Close refused [true]
+      "RQ-000043 was rejected, and that is for good. Write a new request."
+  ok   Reject again refused [true]
+      "RQ-000043 was rejected, and that is for good. Write a new request."
+  ok   Order refused [true]
+      "Nothing is open any more: RQ-000043 · 2 FILE-NICBV.
+Nothing was ordered."
+  ok   4. ten on order [10,30]
+      {"made":[{"order":"PO-000033","supplier":"MILL","lines":"1"}]}
+  ok   Paul’s draft [[30,"H87"]]
+  ok   Close true
+  ok   closed ["closed",[10,0]]
+  ok   Confirm the draft refused [true,true]
+      "Line 1: RQ-000057 is closed, so nothing is ordered for it any more. Take the request off the line, or ask for a new one."
+New G
+      {"made":[{"order":"PO-000035","supplier":"VONE","lines":"2"},{"order":"PO-000036","supplier":"VTWO","lines":"2"}],"no_supplier":"RQ-000064 · 2 CORK-NICC6"}
+  ok   1. drafts 2
+  ok   V1: quantity, amount, warehouse [[7,16.45,"qLESfnhCDb0EjWNu"],[4,9.4,"aK8pr2JV7bWroDon"]]
+  ok   its total 25.85
+  ok   V2 [[5,"H87"],[1.5,"HUR"]]
+  ok   CORK is named true
+  ok   2. from V3 refused [true]
+      "Nothing was ordered, because VTHREE-NICC3 is inactive. Choose another supplier."
+  ok   nothing is made 0
+      {"made":[{"order":"PO-000038","supplier":"VONE","lines":"1"}]}
+  ok   from V1 [[3,"H87"]]
+  ok   3. confirm true
+  ok   3. confirm true
+  ok   3. confirm true
+  ok   open [0,0,0,0,0]
+New H
+  ok   2 crates [150,0]
+  ok   reopen true
+  ok   1 crate true
+  ok   not confirmed [150,0]
+  ok   confirm true
+  ok   confirmed [75,55]
+  ok   reopen true
+  ok   a new line [75,55]
+  ok   confirm true
+  ok   confirmed [95,35]
+  ok   Confirm with another item refused [true,true]
+      "Line 1 orders SHELF-NICCE, but line 1 of RQ-000071, which it is for, asks for BRACKET-NICCD."
+New I
+      Request took 12.2 s
+      {"made":[{"request":"RQ-000103","lines":"500"},{"request":"RQ-000104","lines":"3"}]}
+  ok   two requests [500,3]
+  ok   each asks for 7 true
+  ok   submit true
+  ok   submit true
+      Submit of both took 11.5 s
+      Order took 5.5 s
+      {"made":[{"order":"PO-000047","supplier":"MILL","lines":"500"},{"order":"PO-000048","supplier":"MILL","lines":"3"}]}
+  ok   two orders [500,3]
+  ok   again: refused false
+      These drafts already ask for RQ-000103 · 1 LOW0-NICCK, RQ-000103 · 2 LOW1-NICCL, RQ-000103 · 3 LOW10-NICCU, RQ-000103 · 4 LOW100-NICFC, RQ-000103 · 5 LOW101-NICFD, RQ-000103 · 6 LOW102-NICFE, RQ-000103 · 7 LOW103-NICFF, RQ-000103 · 8 LOW104-NICFG, RQ-000103 · 9 LOW105-NICFH, RQ-000103 · 10 LOW106-NI
+  ok   confirm true
+  ok   confirm true
+      Confirm of both took 16.6 s
+  ok   open on all lines 0
+9 examples, 0 differences

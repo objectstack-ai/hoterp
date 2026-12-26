@@ -67,6 +67,8 @@ export const MONEY_REFUSALS = {
       credit_amount: { message: '第 {{line}} 行：{{amount}} 过多。{{bill}} 第 {{bill_line}} 行还剩 {{left}}。' },
       credit_quantity: { message: '第 {{line}} 行：{{goods}} 的数量 {{quantity}} 过多。{{bill}} 第 {{bill_line}} 行仍开账单的数量为 {{left}}。' },
       credit_then: { message: '第 {{line}} 行：在 {{date}}，退账会超过 {{bill}} 第 {{bill_line}} 行当时剩余的部分。请使用更晚的账单日期。' },
+      cost_entry: { message: '第 {{line}} 行：{{entries}} 已把 {{bill}} 第 {{bill_line}} 行计入货物成本，请先冲销它。' },
+      cost_entry_then: { message: '第 {{line}} 行：把 {{bill}} 第 {{bill_line}} 行计入货物成本的 {{entries}} 在 {{date}} 冲销。请使用这一天或之后的日期。' },
       not_to_credit: { message: '第 {{line}} 行：{{goods}} 的数量 {{quantity}} 过多，最多可以退账 {{rest}}：其余的在客户处，或将会补货。' },
       still_here: { message: '第 {{line}} 行：{{goods}} 的数量 {{quantity}} 过多，最多可以退账 {{rest}}：其余的已收到。请先用“退货”把货物退回。' },
       bought_and_here: { message: '第 {{line}} 行：{{goods}} 的数量 {{quantity}} 过多，最多可以退账 {{rest}}：其余的是没有订单的采购，已收到。请先用出库单退回，再用“仅退价款”退账，并勾选“对应退回的货物”。' },
@@ -134,6 +136,8 @@ export const MONEY_REFUSALS = {
     reasons: {
       has_credit: { message: '{{credits}} 对 {{document}} 退过账，请先冲销它。' },
       too_early: { message: '{{document}} 的贷项单在 {{date}} 冲销，账单的冲销日期不能更早。' },
+      cost_entry: { message: '第 {{line}} 行：{{entries}} 已把 {{bill}} 第 {{bill_line}} 行计入货物成本，请先冲销它。' },
+      cost_entry_then: { message: '第 {{line}} 行：把 {{bill}} 第 {{bill_line}} 行计入货物成本的 {{entries}} 在 {{date}} 冲销。请使用这一天或之后的日期。' },
       billed_again: { message: '第 {{line}} 行：{{goods}} 后来又开了账单 {{bills}}，请先冲销它。' },
       billed_then: { message: '第 {{line}} 行：在 {{date}}，{{goods}} 已开账单的数量会超过已发数量。请使用更晚的日期。' },
       order_reopened: { message: '第 {{line}} 行：{{order}} 正在修改，请先确认。' },

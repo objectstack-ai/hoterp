@@ -98,6 +98,67 @@ describe('Rule 255: drafts for a request', () => {
   });
 });
 
+describe('Rule 255: drafts with more decimals than a quantity has', () => {
+  const half = { below: 50_000 }; // half of 0.00001
+  const draft = { confirmed: false, ...half };
+
+  it('two that make a whole number together cover a need, and what comes after them is not needed', async () => {
+    const plan = await pins().needs([5, 10]).purchase('P1', 'PIN', 2.50002, { ...draft, expected_on: T(8) }).request('R1', 'PIN', 2.49997, { submitted: false, needed_by: T(9), ...half }).purchase('P2', 'PIN', 5, { expected_on: T(10) }).plan();
+    expect([plan.suggested(), plan.messages(), plan.cover()]).toEqual([[], ['P2/1 not_needed'], { PIN: 5 }]);
+  });
+
+  /**
+   * The same company twice: with `below`, and counted in hundred-thousandths of the smallest quantity, where nothing lies below and the calculation has always been exact. An item has five decimals
+   * less then.
+   */
+  it('has the same plan as one that counts in smaller steps', async () => {
+    const random = (() => {
+      let seed = 20_261_226;
+      return (most: number) => (seed = (seed * 48_271) % 2_147_483_647) % most;
+    })();
+    let [covered, beyond] = [0, 0];
+    for (let i = 0; i < 3000; i++) {
+      const company = pins({ days_together: random(3) * 5, smallest_order: random(3) }).warehouse('YARD', 'by_itself').stock('PIN', random(3));
+      for (let n = 1 + random(3); n > 0; n--) company.sales(`S${n}`, 'PIN', 1 + random(5), { promised_on: T(random(20)) });
+      if (!random(3)) company.minimum('PIN', 1 + random(3));
+      if (!random(3)) company.work('W1', 'PIN', 1 + random(3), { start_on: T(2), due_on: T(random(20)) }, [['PIN', 1 + random(3)]]);
+      const parts = () => ({ below: [0, 25_000, 50_000, 75_000, 1, 99_999][random(6)] });
+      const madeFor = () => ({ for_sales_order_line: random(2) ? 'S1/1' : null });
+      const quantity = () => random(4) + [0, 0.5, 0.49999, 0.00001][random(4)];
+      company.request('R1', 'PIN', quantity(), { submitted: false, needed_by: T(random(20)), ...madeFor(), ...parts() });
+      for (let n = random(5); n > 0; n--)
+        company.purchase(`P${n}`, 'PIN', quantity(), { confirmed: false, expected_on: T(random(20)), request_line: random(2) ? 'R1/1' : null, warehouse: random(4) ? 'MAIN' : 'YARD', ...madeFor(), ...parts() });
+      if (!random(3)) company.purchase('P9', 'PIN', 1 + random(3), { expected_on: T(random(20)) });
+      const input = company.asInput();
+      const finer = (count: number, below = 0) => count * 1e5 + below;
+      const line = <Line extends { quantity: number; below?: number }>({ below, ...one }: Line) => ({ ...one, quantity: finer(one.quantity, below) });
+      const other = await calculate({
+        ...input,
+        items: input.items.map((item) => ({ ...item, decimals: item.decimals - 5, smallest_order: item.smallest_order && finer(item.smallest_order), in_multiples_of: item.in_multiples_of && finer(item.in_multiples_of) })),
+        minimums: input.minimums.map((one) => ({ ...one, minimum: finer(one.minimum) })),
+        stock: input.stock.map((one) => ({ ...one, usable: finer(one.usable) })),
+        sales_order_lines: input.sales_order_lines.map((one) => ({ ...one, open: finer(one.open), reserved: finer(one.reserved) })),
+        purchase_order_lines: input.purchase_order_lines.map(line),
+        purchase_request_lines: input.purchase_request_lines.map(line),
+        work_orders: input.work_orders.map((one) => ({ ...one, quantity: finer(one.quantity) })),
+        work_order_materials: input.work_order_materials.map((one) => ({ ...one, quantity: finer(one.quantity), reserved: finer(one.reserved) })),
+      });
+      const plan = await calculate(input);
+      const said = (of: typeof plan, up: (count: number) => number, down: (count: number) => number) => ({
+        suggestions: of.suggestions.map((one) => ({ ...one, quantity: down(one.quantity), needs: one.needs.map((need) => ({ ...need, quantity: up(need.quantity) })) })),
+        messages: of.messages.map((one) => ({ ...one, quantity: down(one.quantity), wanted_quantity: one.wanted_quantity === null ? null : down(one.wanted_quantity) })),
+        late: of.lateLines.map((one) => ({ ...one, quantity: down(one.quantity) })),
+        items: of.items.map((one) => ({ ...one, cover: down(one.cover), cover_without_suggestions: down(one.cover_without_suggestions) })),
+      });
+      const same = (count: number) => count;
+      expect(said(plan, same, same), JSON.stringify(input)).toEqual(said(other, (count) => Math.ceil(count / 1e5), (count) => Math.floor(count / 1e5)));
+      covered += plan.suggestions.length ? 0 : 1;
+      beyond += plan.suggestions.length;
+    }
+    expect([covered > 300, beyond > 300]).toEqual([true, true]);
+  });
+});
+
 describe('Rule 257: rework', () => {
   const rework = (company: Company, order: string) => company.work(order, 'PIN', 10, { start_on: T(2), due_on: T(4) }, [['PIN', 10]]);
 

@@ -3,7 +3,7 @@ import { defineAction } from '@objectstack/spec/ui';
 import { postCostEntry, reverseCostEntry } from '../logic/costs/entries.js';
 import { refusals } from '../posting/refusals.js';
 
-/** Rules 75 and 76 of docs/stages/03/design.md. Card 12 of stage 3 owns this file. */
+/** Rules 75 and 76 of docs/stages/03/design.md. */
 export const PostCostEntry = defineAction({
   name: 'erp_post_cost_entry',
   label: 'Post',
@@ -14,12 +14,13 @@ export const PostCostEntry = defineAction({
   order: 1,
   locations: ['record'],
   requiredPermissions: ['erp_see_costs'], // the kind decides who may post it, and the function looks
-  visible: P`record.status == 'draft'`,
+  visible: P`record.status == 'draft' && ((record.kind == 'set_cost' && current_user.hasCapability('erp_set_costs')) || (record.kind == 'added_cost' && current_user.hasCapability('erp_enter_money')))`,
   confirmText: 'Post {{ record.entry_number }}? A posted entry can no longer be changed, only reversed.',
+  successMessage: '{{ record.entry_number }} is posted.',
   refreshAfter: true,
-  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'NOT_BUILT_YET'),
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'ALREADY_POSTED', 'NO_LINES', 'TOO_MANY_LINES', 'DATE_IN_FUTURE', 'ACCOUNTS_CLOSED', 'DOCUMENT_BUSY', 'COST_ENTRY_NOT_POSTED'),
   handler: postCostEntry,
-  capabilities: ['api.read'],
+  capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,
 });
 
@@ -35,9 +36,10 @@ export const ReverseCostEntry = defineAction({
   description: 'Takes the cost off the goods again with a new entry. {{ record.entry_number }} stays as it is and is marked reversed.',
   submitText: 'Reverse',
   params: [{ name: 'entry_date', label: 'Date', type: 'date', helpText: 'Leave empty for today. Not earlier than the entry and not later than today.' }],
+  successMessage: '{{ record.entry_number }} is reversed by {{ result.entry_number }}.',
   refreshAfter: true,
-  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'NOT_BUILT_YET'),
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'NOT_POSTED', 'ALREADY_REVERSED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'DATE_IN_FUTURE', 'ACCOUNTS_CLOSED', 'DOCUMENT_BUSY'),
   handler: reverseCostEntry,
-  capabilities: ['api.read'],
+  capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,
 });
