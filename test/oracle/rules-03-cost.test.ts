@@ -665,6 +665,33 @@ describe('the month and the journal', () => {
     expect(model.costs.closings()).toHaveLength(2);
   });
 
+  it('rule 88: an item waits for every posting that touches it, from its own date on', () => {
+    /** The first day through which the accounts cannot be closed before the next run. */
+    const waitsFrom = () => {
+      const day = Array.from({ length: 21 }, (_, n) => n - 20).find((n) => model.costs.notValued(T(n)).length > 0);
+      model.costs.run();
+      return day;
+    };
+    bought('P', [['DESK', 10, { price: 8 }]]);
+    get('R', 10, -10);
+    billed('F', [{ category: 'Freight', amount: 5 }], { date: T(-10) });
+    expect([waitsFrom(), waitsFrom()]).toEqual([-10, undefined]);
+    billed('B', [{ goods: ordered('P'), quantity: 10, amount: 80 }], { date: T(-9) });
+    expect(waitsFrom()).toBe(-9);
+    credited('C', [{ bill: 'B', amount: 10 }], { date: T(-8) });
+    expect(waitsFrom()).toBe(-8);
+    billReversed('C', T(-7));
+    expect(waitsFrom()).toBe(-7);
+    done(addCost('E', ['R'], { bill: { bill: 'F', line: 1 }, date: T(-6) }));
+    expect(waitsFrom()).toBe(-6);
+    done(model.costs.reverse('E', { date: T(-5) }));
+    expect(waitsFrom()).toBe(-5);
+    reopen('P');
+    done(setLine('P', 1, { price: 9 }));
+    confirm('P');
+    expect(waitsFrom()).toBe(0);
+  });
+
   it('rule 88: an item waits while the rate of an order from before the costs is missing, however often the job runs', () => {
     begin(false);
     bought('P', [['DESK', 10, { price: 8 }]], { partner: 'HOLZ' });
