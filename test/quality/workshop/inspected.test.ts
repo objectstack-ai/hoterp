@@ -169,7 +169,9 @@ describe('What a report makes is inspected', () => {
     expect(await reserved()).toBe(0);
     expect(await finish((await lookedAt(id, 20)).id, 1)).toMatchObject(done);
     expect(await reserved()).toBe(9);
-    // Use as Is of the last one is the card of the decisions.
+    const [{ id: hold }] = await shop.rows('erp_hold');
+    expect(await shop.held.decide(hold, 'use', 1, { note: 'For the showroom' })).toMatchObject(done);
+    expect(await reserved()).toBe(10);
   });
 
   it('rule 126: what is made for a material of another order is reserved for that, but nothing of a batch that is blocked', async () => {

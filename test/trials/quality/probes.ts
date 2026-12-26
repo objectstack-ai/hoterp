@@ -11,7 +11,7 @@ import { logicText, logicTextWith, POSTS, ROOT } from '../../kit/logic-texts';
  * writes one of them takes its probe out, and the last one this file.
  */
 const HERE = join(ROOT, 'test/trials/quality/probes');
-const WRITTEN_LATER = ['decisions', 'reversal'];
+const WRITTEN_LATER = ['reversal'];
 for (const file of WRITTEN_LATER)
   if (!readFileSync(join(ROOT, `src/logic/quality/workshop/${file}.ts`), 'utf8').includes('⛔ Empty: '))
     throw new Error(`The probe ${file}.ts has to go: a card has written its functions.`);
@@ -19,11 +19,6 @@ for (const file of WRITTEN_LATER)
 /** The buttons that these change: the file of each and its function there. */
 const PLACES = {
   erp_reverse_production_report: ['src/logic/production/report-buttons.ts', 'reverseReport'],
-  erp_held_goods_good_after_all: ['src/logic/quality/held-goods.ts', 'goodAfterAll'],
-  erp_held_goods_use_as_is: ['src/logic/quality/held-goods.ts', 'useAsIs'],
-  erp_held_goods_inspect_again: ['src/logic/quality/held-goods.ts', 'inspectAgain'],
-  erp_held_goods_scrap: ['src/logic/quality/held-goods.ts', 'scrapHeld'],
-  probe_take_back: [join(HERE, 'decisions.ts'), 'takeBack'],
   erp_post_material_issue: [join(HERE, 'post-held.ts'), 'postIssue, takeHeldLines, decideLines'],
 } satisfies Record<string, [file: string, name: string]>;
 const texts: Record<string, string> = await logicTextWith(PLACES, (path) => {
@@ -97,6 +92,5 @@ const quantity = { name: 'quantity', type: 'number' as const };
 
 export const PROBES = [
   probe('probe_hold', 'erp_stock_balance', FUNCTIONS + HOLD, [quantity, { name: 'what', type: 'text' }, { name: 'responsible', type: 'text' }, { name: 'picture', type: 'text' }, { name: 'supplier', type: 'text' }, { name: 'fail', type: 'boolean' }]),
-  probe('probe_take_back', 'erp_hold_decision', sourceOf('probe_take_back')),
   probe('probe_rework', 'erp_hold', REWORK, [quantity, { name: 'work_order', type: 'text' }]),
 ];
