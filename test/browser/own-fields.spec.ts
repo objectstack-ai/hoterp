@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { workshop as machines } from '../equipment/workshop';
 import type { Role } from '../fixtures/stock-company';
+import { BillOfMaterials } from '../../src/objects/bill-of-materials.object';
 import { SalesOrder } from '../../src/objects/sales-order.object';
 import { workshop as production } from '../making/workshop';
 import { runInspecting } from '../quality/acts';
@@ -28,6 +29,10 @@ const DOCUMENTS = {
   erp_maintenance_job: { by: 'technician', last: 'Work Done' },
   erp_inspection_plan: { by: 'qualityManager', last: 'Instructions' },
   erp_inspection: { by: 'inspector', last: 'Supplier' },
+  erp_sales_bill: { by: 'accounts', last: 'Note' },
+  erp_purchase_bill: { by: 'accounts', last: 'Note' },
+  erp_customer_payment: { by: 'accounts', last: 'Note' },
+  erp_supplier_payment: { by: 'accounts', last: 'Note' },
 } as const satisfies Record<string, { by: Role; last: string }>;
 type Document = keyof typeof DOCUMENTS;
 const ids = {} as Record<Document, string>;
@@ -64,8 +69,34 @@ test.beforeAll(async () => {
   expect(await room.call('qualityManager', 'PATCH', `/data/erp_inspection_plan/${ids.erp_inspection_plan}`, { instructions: note })).toMatchObject({ ok: true });
   await room.receipt('PANEL', 10);
   [{ id: ids.erp_inspection }] = await room.inspections();
+  // No bill and no payment is saved before the company has a currency.
+  expect(await room.app.owner.call('PUT', '/../settings/localization', { currency: 'USD' })).toMatchObject({ ok: true }); // outside /api/v1
+  const { id: money_account } = await room.create('accountsManager', 'erp_money_account', { name: 'Bank', kind: 'bank', currency: 'USD' });
+  const [customer, supplier] = [room.idOf('NORTH'), room.idOf('MILL')];
+  await saved('erp_sales_bill', { customer, currency: 'USD', note });
+  await saved('erp_purchase_bill', { supplier, currency: 'USD', note });
+  await saved('erp_customer_payment', { customer, currency: 'USD', amount: 5, money_account, note });
+  await saved('erp_supplier_payment', { supplier, currency: 'USD', amount: 5, money_account, note });
 });
 test.afterAll(() => room?.close());
+
+// One page with groups above and below its lines, and one with all of them above. A field that the platform brings, or one of ours that is in no group, would come to light here.
+for (const { name, fields, fieldGroups = [] } of [SalesOrder, BillOfMaterials])
+  test(`${name} shows only fields of its groups, each once, while the company has added none`, async ({ page }) => {
+    const object = name as Document;
+    await openAs(page, room.app, room.users[DOCUMENTS[object].by], `${object}/record/${ids[object]}`);
+    const main = page.getByRole('main');
+    await expect(main.getByText('As agreed', { exact: true })).toBeVisible();
+    // The platform puts many empty fields away, and leaves a few where they are.
+    const empty = main.getByRole('button', { name: /^Show \d+ empty fields$/ });
+    if (object === 'erp_sales_order') await empty.click();
+    await expect(empty).toHaveCount(0);
+    const labels = await main.locator('[data-detail-field-label]').allInnerTexts();
+    expect(labels).toContain(DOCUMENTS[object].last);
+    expect(labels.filter((label, i) => labels.indexOf(label) !== i)).toEqual([]);
+    const ours = fieldGroups.flatMap((group) => group.fields ?? []).map((field) => (fields as Record<string, { label?: string }>)[field].label);
+    expect(labels.filter((label) => !ours.includes(label))).toEqual([]);
+  });
 
 test.describe('with a field of the company', () => {
   test.beforeAll(async () => {
@@ -84,6 +115,8 @@ test.describe('with a field of the company', () => {
       await openAs(page, room.app, room.users[by], `${object}/record/${ids[object as Document]}`);
       await expect(page.getByText(VALUE, { exact: true })).toHaveCount(1);
       await expect(page.getByText('Project', { exact: true })).toHaveCount(1);
+      // Ours are not drawn a second time among those of the company.
+      await expect(page.getByText(last, { exact: true })).toHaveCount(1);
       const top = async (text: string) => (await page.getByText(text, { exact: true }).first().boundingBox())!.y;
       // Again while the page is still being drawn: what is drawn anew has no place for a moment.
       await expect(async () => expect(await top('Project')).toBeGreaterThan(await top(last))).toPass({ timeout: 15_000 });
