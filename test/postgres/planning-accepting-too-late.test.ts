@@ -14,7 +14,7 @@ describe('accepting, when others were first for a long time', () => {
     const { buyers, suggested, order, linesOf, ordered, asNeeded } = company;
     const ids = await suggested(1);
     // 50 suggestions may need 3 seconds. After 28 of the 30 there are 2.
-    const held = holdPlan(28.5);
+    const held = holdPlan(29);
     await later(500);
     const answer = await order(buyers[0], ids);
     await held;
