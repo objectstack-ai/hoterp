@@ -464,10 +464,13 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
 84. A **statement** for one party, currency and period shows the balance before it, every bill, credit, payment, write-off and
     Undo of a write-off in it by date with the balance after each, the balance at the end, and what is open. On one day they
     stand in this order: bills, then credits, then payments, then write-offs, each kind by its number, a write-off by the
-    number of the document it is on. So a bill paid on its day stands before its payment. A reversal, and an Undo of a
-    write-off, dated the same day as what it undoes stands directly after that one, so that no balance is shown that never
-    was. Matching does not appear: it changes no balance. Each document is shown with its reference beside its number: of a
-    supplier's bill the supplier's number, of an *opening* item the number it had before, of a payment what the bank says.
+    number of the document it is on. So a bill paid on its day stands before its payment. A reversal of the same day as its
+    original stands directly after that one, one of another day with the kind it reverses, and an *opening* item with the
+    bills. An Undo of a write-off that a reversal makes stands directly before that reversal, with the write-off before it if
+    that is of the same day too; any other Undo stands directly after a write-off of the same day, and otherwise with the
+    write-offs. So no balance is shown that never was. Matching does not appear: it changes no balance. Each document is
+    shown with its reference beside its number: of a supplier's bill the supplier's number, of an *opening* item the number
+    it had before, of a payment what the bank says.
 85. **Credit limit.** Confirm of a sales order is refused when the customer is on hold, or has a limit and the following is above
     it: all open receivables, those below zero as minus, + what is to bill + what is open on the customer's confirmed orders, this
     one included, less the goods that are billed above *net delivered* on them, for each line no more than is open on it, at the
@@ -482,19 +485,20 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     too, and holds until a later Confirm has a higher total or the customer or the currency of the draft is changed. For both
     totals a line of which something is billed counts so: each bill line in force that names it counts, with what is still
     billed on it, at its own price after discount and its own tax percentage wherever *Bill* would give that bill line a
-    lower price or percentage today, in the unit of the bill line and rounded as there; the rest of the line counts as the
-    order has it. The parts of a line are added up exactly and rounded once, as the amount of an order line is, and tax is
-    worked out per rate as for the order. So new goods do not take the place of goods that are billed already. **Take
-    Approval Back**, on an order that is approved, is the accounts manager's too: from then on the order is one that nobody
-    approved, for its next Confirm and, if the customer is on hold, for its next delivery. It takes the order by a
-    conditional write as *Approve credit* does, and says so when there is no approval to take back. What was confirmed and
-    delivered stays, and so do drafts of deliveries, which Post refuses during a hold. For a customer on hold no delivery is
-    posted either, except on an approved order, and no issue with the reason sale; returns stay possible. Whoever is refused
-    for a hold is told so: the message names the customer and says that the accounts manager takes the hold off or approves
-    the order. It names no amount, and it says nothing of the limit, which is asked about when the hold is gone. A payment or
-    a new limit needs nothing else. The job of rule 43 passes over the orders of a customer on hold that are not approved;
-    *Reserve* by hand and goods bought for the order (rule 45) still reserve. What they hold already stays until it is
-    released, and the overviews of Accounts and of Sales list it.
+    lower price or percentage today, with the order line as this Confirm would leave it, in the unit of the bill line and
+    with the price rounded as *Bill* rounds it. The rest of the line, to which a bill line that is not dearer belongs too,
+    counts as the order has it, and never with less than nothing. The parts of a line are added up exactly and rounded once,
+    as the amount of an order line is, and tax is worked out per rate as for the order. So new goods do not take the place of
+    goods that are billed already. **Take Approval Back**, on an order that is approved, is the accounts manager's too: from
+    then on the order is one that nobody approved, for its next Confirm and, if the customer is on hold, for its next
+    delivery. It takes the order by a conditional write as *Approve credit* does, and says so when there is no approval to
+    take back. What was confirmed and delivered stays, and so do drafts of deliveries, which Post refuses during a hold. For
+    a customer on hold no delivery is posted either, except on an approved order, and no issue with the reason sale; returns
+    stay possible. Whoever is refused for a hold is told so: the message names the customer and says that the accounts
+    manager takes the hold off or approves the order. It names no amount, and it says nothing of the limit, which is asked
+    about when the hold is gone. A payment or a new limit needs nothing else. The job of rule 43 passes over the orders of a
+    customer on hold that are not approved; *Reserve* by hand and goods bought for the order (rule 45) still reserve. What
+    they hold already stays until it is released, and the overviews of Accounts and of Sales list it.
 
 **Closing**
 
@@ -746,7 +750,7 @@ the rows again and adds only what is missing, for all its lines at once. An item
 then its *valued through* is empty, and rule 88 refuses a closing. What has no cost is listed under *Costs missing* as in rule
 78. Old orders appear in *To bill* until they are billed or *settled outside*, for which all can be ticked at once. How far
     an order is *billed* is put right on orders that are there already the next time what is billed, delivered or open on
-    them changes, by Close and Reopen too.
+    them changes, by Close and Reopen too; one that never had it shows it empty until then.
 
 An order line from before 3A has no tax rate. *Bill* on an order that was last confirmed before 3A, and Post of a bill that names
 a line of one, are refused and say so, until the order has been reopened and confirmed once; an order that was closed is closed

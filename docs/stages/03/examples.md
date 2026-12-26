@@ -2173,11 +2173,13 @@ Rule 85.
 NORTH is billed 300.00 on T−3 and pays 300.00 the same day. On T−2 it is billed 200.00, is given a credit of 50.00, and pays 400.00. NORTH
 has the limit 1,000.00. A statement from T−3 to T, and *Credit Limits*. In a second case NORTH owes 300.00 on one bill; on T 10.00 of it are
 written off, and the write-off is undone. In a third NORTH owes 300.00 and pays 100.00 and then 50.00 on T, and the payment of 100.00 is
-reversed on T.
+reversed on T. In a fourth a bill of 300.00 is of T−5, 10.00 of it were written off on T−2, and the bill is reversed on T. In a fifth it is
+as in the fourth, but the 10.00 are written off on T as well, before the reversal.
 
 **Answer.** Balance after each: bill 300.00, payment 0.00; bill 200.00, credit 150.00, payment −250.00. *Credit Limits* shows −250.00 of
 1,000.00, *used* 0 %. In the second case 290.00 after the write-off, 300.00 after the Undo. In the third 200.00, 300.00 after the reversal,
-then 250.00.
+then 250.00. In the fourth 290.00 on T−2; on T 300.00 after the Undo, which the reversal makes, and 0.00 after the reversal. In the fifth,
+all on T, 290.00, 300.00, 0.00.
 
 Rules 84, 85, *Screens*.
 
@@ -2214,8 +2216,8 @@ posted for them in litres, at the price that *Bill* gives. The order is reopened
 at 100.00 is added. Confirm. In a second case only a date is changed.
 
 **Answer.** Billed at 7.00 ÷ 3.78541 = 1.84921 a litre: 3,698.42. At 2.00 a gallon *Bill* would give 0.52834, which is lower, so the 2,000
-litres count at 1.84921. The rest is 3,785.41 − 2,000 = 1,785.41 litres, 471.65565 gallons at 2.00, 943.3113. The line counts as
-3,698.42 + 943.3113 = 4,641.73, and with the desks 9,641.73, above the 7,000.00 that were approved: refused. In the second case *Bill* would
+litres count at 1.84921. The rest is 3,785.41 − 2,000 = 1,785.41 litres, 471.65565 gallons at 2.00, 943.31129. The line counts as
+3,698.42 + 943.31129 = 4,641.73, and with the desks 9,641.73, above the 7,000.00 that were approved: refused. In the second case *Bill* would
 give 1.84921 as before, so the line counts as the order has it, 7,000.00: confirmed.
 
 Rules 51, 85.
