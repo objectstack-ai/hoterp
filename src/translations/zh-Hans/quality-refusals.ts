@@ -84,13 +84,13 @@ export const QUALITY_REFUSALS = {
   },
   HOLD_HAS_LESS: {
     message: '{{hold}} 只剩 {{left}} {{item}}。',
-    reasons: { drafts: { message: '{{hold}} 还剩 {{left}} {{item}}，其中 {{drafted}} 已在这些草稿中：{{drafts}}。' } },
+    reasons: { drafts: { message: '{{hold}} 还剩 {{left}} {{item}}，这些草稿上已有 {{drafted}}：{{drafts}}。' } },
   },
   RECEIPT_LINE_HAS_LESS: {
     message: `{{hold}} 的货物不能退回：{{original}} 第 {{receipt_line}} 行已没有剩余，因为其中 {{returned}} {{item}} 已经用 {{returns}} 退回。${INSTEAD}`,
     reasons: {
       less: { message: `{{hold}} 只能退回 {{left}} {{item}}：{{original}} 第 {{receipt_line}} 行只剩这么多，因为其中 {{returned}} 已经用 {{returns}} 退回。${INSTEAD}` },
-      drafts: { message: `{{hold}} 只能退回 {{left}} {{item}}，其中 {{drafted}} 已在这些草稿中：{{drafts}}。{{original}} 第 {{receipt_line}} 行只剩这么多，因为其中 {{returned}} 已经用 {{returns}} 退回。${INSTEAD}` },
+      drafts: { message: `{{hold}} 只能退回 {{left}} {{item}}，这些草稿上已有 {{drafted}}：{{drafts}}。{{original}} 第 {{receipt_line}} 行只剩这么多，因为其中 {{returned}} 已经用 {{returns}} 退回。${INSTEAD}` },
       post: { message: `第 {{line}} 行：{{original}} 第 {{receipt_line}} 行已没有剩余可退，因为其中 {{returned}} {{item}} 已经用 {{returns}} 退回。${INSTEAD}` },
       post_less: { message: `第 {{line}} 行：{{original}} 第 {{receipt_line}} 行只能再退 {{left}} {{item}}，因为其中 {{returned}} 已经用 {{returns}} 退回。${INSTEAD}` },
     },

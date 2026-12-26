@@ -1,14 +1,15 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import { isByPerson, rowsOf, type Ctx, type LineHook } from '../context.js';
 import { baseQuantity, inDecimals, whole } from '../quantities.js';
+import type { LinesOfHolds } from './held.js';
 
 /**
- * What a person may not change of a line that names a hold, and of its document: rule 214 of docs/stages/06-quality/design.md. For the hooks of stock movements and
- * receipts. Post checks what two people at once could get past them (`takeHeldLines` in held.ts).
+ * What a person may not change of a line that names a hold, and of its document: rule 214 of docs/stages/06-quality/design.md. For the hooks of stock movements,
+ * receipts and issues of materials. Post checks what two people at once could get past them (`takeHeldLines` in held.ts).
  */
 
 type Line = Pick<AppRecord<'erp_stock_movement_line'>, 'line_number' | 'item' | 'batch' | 'quantity' | 'unit'> &
-  { hold?: string | null; order_line?: string | null; stock_movement?: string | null; base_quantity?: number | null };
+  { hold?: string | null; order_line?: string | null; stock_movement?: string | null; material_issue?: string | null; base_quantity?: number | null };
 
 /** Call it with the line as it was, as it will be, and its item. Lowering is fine: the rest is still held. */
 export const heldLineStays = async (ctx: Ctx, was: Line | null | undefined, will: Line, item: AppRecord<'erp_item'>) => {
@@ -21,20 +22,21 @@ export const heldLineStays = async (ctx: Ctx, was: Line | null | undefined, will
     return whole(baseQuantity(line, item, unit).base_quantity || 0);
   };
   const most = was.base_quantity == null ? await inBaseUnits(was) : whole(was.base_quantity);
-  if ((await inBaseUnits(will)) > most) throw { code: 'HELD_LINE_STAYS', reason: 'raised', params: { ...params, quantity: inDecimals(most, Number(item.decimals)), item: item.code } };
+  if ((await inBaseUnits(will)) > most) throw { code: 'HELD_LINE_STAYS', reason: was.material_issue ? 'raised_rework' : 'raised', params: { ...params, quantity: inDecimals(most, Number(item.decimals)), item: item.code } };
 };
 
-/** What the lines of a document with goods off a hold are, and the fields of the document that the decision gave it. */
+/** What the lines of a document with goods off a hold are, the fields of the document that the decision gave it, and the reason that names them in a refusal. */
 interface HeldDocument {
-  object: 'erp_purchase_receipt_line' | 'erp_stock_movement_line';
+  object: LinesOfHolds;
   field: string;
   stays: string[];
+  reason?: string;
 }
 
 /** For the hook of the document, before update. An issue may name another supplier, and not none. */
-export const heldDocumentStays = async (ctx: LineHook, { object, field, stays }: HeldDocument) => {
+export const heldDocumentStays = async (ctx: LineHook, { object, field, stays, reason: says = 'document' }: HeldDocument) => {
   const changed = (name: string) => name in ctx.input && (ctx.input[name] || null) !== (ctx.previous?.[name] || null);
-  const reason = stays.some(changed) ? 'document' : changed('supplier') && !ctx.input.supplier ? 'supplier' : undefined;
+  const reason = stays.some(changed) ? says : changed('supplier') && !ctx.input.supplier ? 'supplier' : undefined;
   if (!reason || ctx.event !== 'beforeUpdate' || !isByPerson(ctx)) return;
   const [line] = await rowsOf(ctx, object).find({ where: { [field]: ctx.previous.id, hold: { $ne: null } }, limit: 1 });
   if (!line) return;

@@ -73,6 +73,12 @@ describe('Who may do what with quality, field by field and button by button', ()
     return (await room.decisionsOn(data.hold_id))[0].id as string;
   };
 
+  const releasedOrder = async () => {
+    const { id } = await room.create('production', 'erp_work_order', { product: room.idOf('DESK'), quantity: 4, product_warehouse: room.idOf('MAIN') });
+    expect(await room.press('erp_work_order', 'erp_release_work_order', id, 'production')).toMatchObject({ ok: true });
+    return id as string;
+  };
+
   /** A record of each object with something in it, as the app makes it, and another value for each field. */
   const records = async () => {
     const hold = await held();
@@ -166,7 +172,7 @@ describe('Who may do what with quality, field by field and button by button', ()
       }
       // Accept leaves an inspection with checks to fill in alone, and OIL is only looked at.
       if (name === 'erp_accept_inspections') id = (await room.inspections({ source_line: (await room.receipt('OIL', 1)).lines[0] }))[0].id;
-      const answer = await press(person, name, id, { ...params, ...(params?.plan ? { plan: room.idOf(String(params.plan)) } : {}) });
+      const answer = await press(person, name, id, { ...params, ...(params?.plan ? { plan: room.idOf(String(params.plan)) } : {}), ...(params?.work_order ? { work_order: await releasedOrder() } : {}) });
       expect(answer, `${person}: ${answer.code} ${answer.message}`).toMatchObject({ ok: true });
       if (name === 'erp_block_batch') await room.press(on, 'erp_unblock_batch', id, 'qualityManager');
       if (name === 'erp_unblock_batch') await room.press(on, 'erp_block_batch', id, 'qualityManager', { why: 'It does not dry' });

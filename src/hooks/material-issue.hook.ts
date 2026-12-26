@@ -12,7 +12,7 @@ export const KeepIssueWithDraft = defineHook({
   object: 'erp_material_issue',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: P`previous != null || record.posted_at == null`, // not one of the demo company that was posted long ago
-  refusals: refusals('JUST_POSTED', 'WORK_ORDER_NOT_RELEASED', ...SENT_ISSUE_REFUSALS),
+  refusals: refusals('JUST_POSTED', 'WORK_ORDER_NOT_RELEASED', 'HELD_LINE_STAYS', ...SENT_ISSUE_REFUSALS),
   runAs: 'system', // the status is read-only for a person
   handler: issueSaved,
   capabilities: ['api.read', 'api.write'],
@@ -27,7 +27,7 @@ export const KeepIssueLineWithDraft = defineHook({
   condition: MOVED_LINE_WRITTEN_BY_HAND,
   refusals: refusals(
     'JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'BARCODE_CONTRADICTS', 'SERVICE_NOT_IN_STOCK',
-    'MATERIAL_NOT_OF_ORDER', 'NOT_THE_MATERIALS_ITEM',
+    'MATERIAL_NOT_OF_ORDER', 'NOT_THE_MATERIALS_ITEM', 'HELD_LINE_STAYS',
   ),
   runAs: 'system',
   handler: issueLineSaved,
