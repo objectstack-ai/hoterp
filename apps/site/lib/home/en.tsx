@@ -1,3 +1,4 @@
+import { stagesOf } from '@/lib/home/stages';
 import { more } from '@/lib/home/styles';
 import { site } from '@/lib/site';
 import { notice, stages } from '@/.collected/home.json';
@@ -6,20 +7,40 @@ export const en = {
   url: '/',
   docs: '/docs',
   other: { url: '/zh-Hans', lang: 'zh-Hans', name: '中文' },
-  nav: { docs: 'Documentation', roadmap: 'Roadmap' },
+  nav: { docs: 'Documentation', roadmap: 'What it covers' },
   images: '',
 
-  title: <>Know what is on the shelf. Never hand out what is not there.</>,
-  intro: `HotERP is an open-source ERP for small manufacturers and traders, built in stages. ${notice ? 'Stock comes first.' : 'Stock works today.'} You host it yourself.`,
-  notice,
+  title: <>From the order to the payment, in one system.</>,
+  intro: 'HotERP is an open-source ERP for small manufacturers and traders: buying, stock, production, quality, delivery and bills, all in one place, on your own server.',
+  /** The whole notice stands with the state of each part. This line leads there. */
+  notice: notice && { short: 'No version is released yet. You can try it, but do not run your business on it.', more: 'What is finished, and what is not', full: notice },
   run: 'Run it on your computer',
   manual: 'Read the manual',
   languages: '',
-  onHand: 'The On Hand list of a furniture maker: each item with its code, warehouse, quantity and unit, and the batch and expiry date where the item has them.',
-  phoneOnHand: 'On Hand on a phone: one card for each item and warehouse, with its quantity.',
+  hero: 'The sales order SO-000027 of Birch & Bloom Interiors for 12 oak desks at 4,908.00 USD: confirmed, all of it delivered and all of it billed.',
+  phoneHero: 'The same order on a phone: confirmed, all delivered, all billed.',
+
+  // Walked through the demo company on 2026-12-26: SO-000027, WO-000016, PO-000016, DL-000018, SB-000012, CP-000007.
+  story: {
+    title: 'Follow one order: 12 oak desks',
+    text: 'A furniture maker gets an order, and none of the desks is free in the warehouse. This is how it goes through HotERP.',
+    steps: [
+      ['Take the order', 'Sales enters it with the price from the price list and confirms it. HotERP shows that no desk can be reserved.'],
+      ['Plan the work', 'One button makes a work order for the 12 desks. They need 48 steel legs, and 16 are there.'],
+      ['Buy what is missing', 'A request for the other 32 legs goes to purchasing. When they arrive, they are reserved for these desks.'],
+      ['Make them', 'The workshop reports 12 good desks. The materials leave the stock, and the desks are reserved for this customer.'],
+      ['Deliver', 'The clerk posts the delivery, and the order says: all delivered.'],
+      ['Bill, and get paid', 'The bill comes from the order. The payment of 4,908.00 closes it.'],
+    ],
+    materials: 'The materials of the work order: 48 table legs are still needed and 16 are reserved. Everything else is reserved in full.',
+    materialsCaption: 'What 12 desks need. Only the legs are short: 48 needed, 16 reserved.',
+    paid: 'The payment CP-000007 of 4,908.00 USD, posted, with the bill SB-000012 on its line.',
+    paidCaption: 'The payment names the bill it settles.',
+    all: 'How the work runs, step by step',
+  },
 
   assistant: {
-    title: 'Ask it through the AI assistant you already use',
+    title: 'Your AI assistant prepares. You post.',
     // Asked of the demo company on 2026-12-24.
     asked: [
       ['“How many oak chairs do we have, and where?”', '21 pieces: 6 in the Main Warehouse and 15 in the Shop.'],
@@ -54,20 +75,8 @@ export const en = {
     ),
   },
 
-  stock: {
-    title: notice ? 'What the first release does' : 'What it does today',
-    parts: [
-      ['Receive, issue, transfer', 'By hand, by barcode or from a spreadsheet, in any unit you buy or sell in: a box of 200 screws or a drum of oil.', '/docs/stock/movements'],
-      ['Batches and expiry dates', 'One button picks what expires first. Expired goods cannot be sold.', '/docs/stock/batches'],
-      ['Counting', 'On screen or on paper, while others go on working.', '/docs/stock/counting'],
-      ['Reorder levels', 'An hourly check tells the keeper of a warehouse what runs low and how much to order.', '/docs/stock/low'],
-      ['Any past date', 'What was on hand on the last day of a month, and every row that explains it.', '/docs/stock/enquiries'],
-      ['Who may do what', 'Clerks, managers and whoever keeps the master data. Only those you choose see costs.', '/docs/setup/roles'],
-    ],
-  },
-
   ledger: {
-    title: 'Every quantity can be explained',
+    title: 'Every number shows where it came from',
     text: (
       <>
         <p>An item shows each receipt, issue and transfer behind its number, with the document.</p>
@@ -94,23 +103,31 @@ export const en = {
     caption: 'A transfer, posted beside the shelf',
   },
 
-  roadmap: {
-    title: 'What comes next',
-    stages,
-    leftOut: 'General ledger, tax and payroll are left out on purpose. They stay in the software you already use for them.',
+  parts: {
+    title: 'What it covers, and how far each part is',
+    text: 'Begin with stock alone, and add the rest when you need it.',
+    // The name and the state of each part come from the roadmap. The build stops when one is missing here.
+    stages: stagesOf(stages, {
+      Stock: ['Receipts, issues, transfers and counts, in any unit you buy or sell in. Batches with expiry dates, a notice when something runs low, and what was on hand on any past day.', '/stock/movements'],
+      'Purchasing and sales': ['What is reserved for one customer, nobody else can take. Receive and deliver in as many parts as you need, take goods back, and print the papers.', '/sales/orders'],
+      'Receivables and payables': ['Bill a part of an order or several deliveries at once. Match each payment with its bills, and what is not paid stays in sight.', '/money/billing'],
+      Production: ['Bills of materials, work orders and reports from the workshop. Follow a batch of material to every customer who got some of it.', '/making/start'],
+      'Planning and subcontracting': ['Every night: what to order, what to make, and by which day. Work that a supplier does for you is ordered like anything else.', '/planning/start'],
+      'Quality and equipment': ['Goods that failed inspection stay where they are until somebody decides. Machines get their maintenance when it is due, and everybody can report a fault.', '/quality/start'],
+    }),
+    leftOut: 'General ledger, tax filing and payroll are left out on purpose. They stay in the software you already use for them.',
     full: 'The full roadmap',
   },
 
   yours: {
     title: 'Yours to run, and yours to change',
     parts: [
-      ['On your own server', 'Docker and PostgreSQL. Your data stays with you, and Apache-2.0 lets you use and change all of it.', 'Install it', '/docs/install'],
-      ['Readable definitions', 'Add a field to a file, and it is in the database, the API and on the screen. You can do that, or your AI coding agent.', 'Change it', '/docs/change'],
+      ['On your own server', 'It runs with Docker and PostgreSQL. Your data stays with you, and the Apache-2.0 licence lets you use and change all of it.', 'Install it', '/install'],
       [
-        'Or let an AI agent change it',
-        '“We want to see on every item on which shelf it lies.” From that sentence an AI agent added the field to a running HotERP, and it was still there after the next update.',
-        'How to change it',
-        '/docs/change',
+        'Changed in a sentence',
+        '“We want to see on every item on which shelf it lies.” From that sentence an AI agent added the field to a running HotERP, and it was still there after the next update. You can also add it yourself, in a file you can read.',
+        'Change it',
+        '/change',
       ],
     ],
   },
