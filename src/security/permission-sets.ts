@@ -196,14 +196,15 @@ const plansOperations = Object.assign({}, ...operations.map((object) => writes(o
  */
 const COPIED_FROM = 'erp_work_order_operation.bill_operation';
 const READS_NO_BILLS = { [COPIED_FROM]: { readable: false, editable: false } };
-const READS_BILLS = { [COPIED_FROM]: { readable: true, editable: false }, 'erp_bill_of_materials_operation.plan': { readable: true, editable: false } };
-/** The same for the fields that name an inspection plan: who reads no plans is shown none of them (docs/stages/06-quality/design.md, *Who may do what*). */
-const PLANS_OF_ITEM = PLANS_OF.erp_item.map((field) => `erp_item.${field}`);
-const PLANS_ELSEWHERE = ['erp_inspection.plan', 'erp_work_order_operation.plan'];
-const plansAs = (readable: boolean, fields: string[]) => Object.fromEntries(fields.map((field) => [field, { readable, editable: false }]));
-const NO_PLANS_OF_ITEMS = plansAs(false, PLANS_OF_ITEM);
-const READS_NO_PLANS = plansAs(false, [...PLANS_OF_ITEM, ...PLANS_ELSEWHERE]);
-const READS_PLANS = plansAs(true, [...PLANS_OF_ITEM, ...PLANS_ELSEWHERE]);
+const READS_BILLS = { [COPIED_FROM]: { readable: true, editable: false } };
+/**
+ * The same for the inspection plans of an item: who reads no plans is shown none of them (docs/stages/06-quality/design.md, *Who may do what*).
+ * ⛔ Not for the plan of an operation or an inspection. Buttons read those, and the platform takes a button away from whoever may not read a field that it reads. A set of a company's own that names no
+ * fields would then lose Start, Report and Finish beside a set that hides them.
+ */
+const plansOfItems = (readable: boolean) => Object.fromEntries(PLANS_OF.erp_item.map((field) => [`erp_item.${field}`, { readable, editable: false }]));
+const READS_PLANS = plansOfItems(true);
+const READS_NO_PLANS = plansOfItems(false);
 
 /** Every one of these can be exported too. */
 const exported = <O extends object>(objects: O) =>
@@ -215,7 +216,7 @@ export const EmployeePermissions = definePermissionSet({
   description: 'Sees items, warehouses, what is on hand, and the machines with their maintenance, writes purchase requests, reports faults and reads meters. Every member has it.',
   isDefault: true,
   objects: { ...masterData, ...requests, erp_stock_balance: read, ...maintenance },
-  fields: NO_PLANS_OF_ITEMS,
+  fields: READS_NO_PLANS,
 });
 
 export const StockClerkPermissions = definePermissionSet({
@@ -460,7 +461,7 @@ export const TechnicianPermissions = definePermissionSet({
   label: 'Technician',
   description: 'Works on maintenance jobs: enters, starts and finishes them, and asks for parts.',
   objects: { ...masterData, erp_stock_balance: read, ...maintenance, ...jobs, ...partsAndFirms, erp_meter_reading: { ...maintenance.erp_meter_reading, ...remove } },
-  fields: NO_PLANS_OF_ITEMS,
+  fields: READS_NO_PLANS,
   systemPermissions: ['erp_work_on_maintenance'],
 });
 
@@ -483,7 +484,7 @@ export const MaintenanceManagerPermissions = definePermissionSet({
       erp_meter_reading: { ...maintenance.erp_meter_reading, ...remove },
     }),
   },
-  fields: NO_PLANS_OF_ITEMS,
+  fields: READS_NO_PLANS,
   systemPermissions: ['erp_work_on_maintenance', 'erp_manage_maintenance', 'erp_see_maintenance_costs'],
   rowLevelSecurity: deletesAll('erp_equipment', 'erp_equipment_group', 'erp_maintenance_plan', 'erp_equipment_standstill', 'erp_meter_reading'),
 });
@@ -493,7 +494,7 @@ export const AccountsPermissions = definePermissionSet({
   label: 'Accounts',
   description: 'Bills customers, enters what suppliers bill, and what is received and paid, keeps what is open, adds freight and duty to what goods cost, and exports for the accounting software.',
   objects: { ...masterData, ...behindMoney, ...exported({ ...moneyMasterData, ...customersMoney(ENTERED), ...suppliersMoney(ENTERED), ...costs, ...costEntries, ...closingAndExport }) },
-  fields: { ...NO_PLANS_OF_ITEMS, ...READS_CREDIT },
+  fields: { ...READS_NO_PLANS, ...READS_CREDIT },
   systemPermissions: ['erp_enter_money', 'erp_see_costs', 'erp_see_sales_prices', 'erp_see_credit', 'erp_see_customer_hold'],
   // `closedStates` keeps posted and reversed documents.
   rowLevelSecurity: [...deletesAll('erp_sales_bill', 'erp_purchase_bill', 'erp_customer_payment', 'erp_supplier_payment'), ...costEntriesOf('added_cost', "kind == 'added_cost'")],
@@ -517,7 +518,7 @@ export const AccountsManagerPermissions = definePermissionSet({
     }),
     sys_exchange_rate: ENTERED,
   },
-  fields: { ...NO_PLANS_OF_ITEMS, ...sharedWithAccounts('accounts manager') },
+  fields: { ...READS_NO_PLANS, ...sharedWithAccounts('accounts manager') },
   systemPermissions: ['erp_enter_money', 'erp_manage_money', 'erp_accept_differences', 'erp_see_costs', 'erp_set_costs', 'erp_see_sales_prices', 'erp_see_credit', 'erp_see_margins', 'erp_see_customer_hold'],
   rowLevelSecurity: [
     ...deletesAll('erp_sales_bill', 'erp_purchase_bill', 'erp_customer_payment', 'erp_supplier_payment', 'erp_payment_terms', 'erp_tax_rate', 'erp_bill_category', 'erp_money_account'),

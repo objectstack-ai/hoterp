@@ -10,7 +10,7 @@ type Person = Role | 'administrator' | 'installer';
 const PEOPLE = [...Object.keys(PERMISSION_SETS), 'administrator', 'installer'] as Person[];
 const INSPECTS: Person[] = ['inspector', 'qualityManager', 'administrator', 'installer'];
 /** *Purchasing* too: a name can only be shown to who may read the plan. */
-const READS_PLANS: Person[] = ['clerk', 'manager', 'purchasing', 'production', 'shopFloor', ...INSPECTS];
+const READS_PLANS: Person[] = ['clerk', 'manager', 'purchasing', 'production', 'shopFloor', 'masterData', ...INSPECTS];
 const DECIDES: Person[] = ['qualityManager', 'administrator', 'installer'];
 
 /**
@@ -201,25 +201,18 @@ describe('Who may do what with quality, field by field and button by button', ()
     }
   });
 
-  it('the row *Plan of an item, plan of an operation*: who may not read plans gets no id of one either', async () => {
+  it('the row *Plan of an item*: who may not read plans gets no id of one either', async () => {
     const plan = room.idOf('LOOK');
-    const item = await room.asSystem('erp_item', { id: room.idOf('LEG'), inspect_when_received: plan, inspect_when_returned: plan, inspect_when_made: plan });
-    const { id: work_order } = await room.create('production', 'erp_work_order', { product: room.idOf('LEG'), quantity: 10, product_warehouse: room.idOf('MAIN') });
-    const operation = await room.create('production', 'erp_work_order_operation', { work_order, operation_number: 10, name: 'Turn', reported: true, plan });
-    const inspection = await received();
-    const [{ plan: inspectedBy }] = await room.rows('erp_inspection', { id: inspection });
-    const seen: Record<string, string[]> = {};
+    const { id } = await room.asSystem('erp_item', { id: room.idOf('LEG'), inspect_when_received: plan, inspect_when_returned: plan, inspect_when_made: plan });
+    const reads: Person[] = [];
     for (const person of PEOPLE) {
-      seen[person] = [];
-      for (const [what, path] of [['item', `erp_item/${item.id}`], ['operation', `erp_work_order_operation/${operation.id}`], ['inspection', `erp_inspection/${inspection}`], ['plan', `erp_inspection_plan/${plan}`]] as const) {
-        const { ok, data } = await ask(person, 'GET', `/data/${path}`);
-        const record = data?.record ?? data ?? {};
-        if (ok && (what === 'plan' || (what === 'item' ? ['inspect_when_received', 'inspect_when_returned', 'inspect_when_made'] : ['plan']).every((field) => record[field] === (what === 'inspection' ? inspectedBy : plan)))) seen[person].push(what);
-        else if (ok) for (const id of [plan, inspectedBy]) expect(JSON.stringify(record), `${person} ${what}`).not.toContain(id);
-      }
+      const { record } = (await ask(person, 'GET', `/data/erp_item/${id}`)).data;
+      const seen = ['inspect_when_received', 'inspect_when_returned', 'inspect_when_made'].filter((field) => record[field] === plan);
+      if (seen.length) reads.push(person);
+      expect([person, seen.length]).toEqual([person, (await ask(person, 'GET', `/data/erp_inspection_plan/${plan}`)).ok ? 3 : 0]);
+      if (!seen.length) expect(JSON.stringify(record), person).not.toContain(plan);
     }
-    const [all, none] = [['item', 'operation', 'inspection', 'plan'], []];
-    expect(seen).toEqual(Object.fromEntries(PEOPLE.map((person) => [person, READS_PLANS.includes(person) ? all : person === 'masterData' ? ['item', 'plan'] : none])));
+    expect(reads.sort()).toEqual([...READS_PLANS].sort());
   });
 });
 
@@ -233,12 +226,9 @@ it('which operation of a bill an operation was copied from is for who reads bill
   );
 });
 
-it('the plan of an item, an operation and an inspection is for who reads inspection plans', () => {
+it('the plans of an item are for who reads inspection plans, and every set that reads items says so', () => {
   const reads = (set: Row, object: string) => set.objects?.[object]?.allowRead === true;
-  const named = (config.objects as Row[]).flatMap((object) => Object.entries(object.fields as Row).filter(([, { reference }]) => reference === 'erp_inspection_plan').map(([field]) => [object.name, field] as const))
-    .filter(([object]) => object !== 'erp_inspection_plan_check');
-  expect(named).toContainEqual(['erp_item', 'inspect_when_received']);
-  for (const [object, field] of named)
-    for (const set of (config.permissions as Row[]).filter((set) => reads(set, object)))
-      expect({ [`${set.name} ${object}.${field}`]: set.fields?.[`${object}.${field}`]?.readable }).toEqual({ [`${set.name} ${object}.${field}`]: reads(set, 'erp_inspection_plan') });
+  for (const field of ['inspect_when_received', 'inspect_when_returned', 'inspect_when_made'])
+    for (const set of (config.permissions as Row[]).filter((set) => reads(set, 'erp_item')))
+      expect({ [`${set.name} ${field}`]: set.fields?.[`erp_item.${field}`]?.readable }).toEqual({ [`${set.name} ${field}`]: reads(set, 'erp_inspection_plan') });
 });
