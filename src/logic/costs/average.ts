@@ -58,8 +58,9 @@ export const valueItem: ValueItem = async (ctx, { item, from, organization_id })
     // A return to a supplier changes the day on which the goods came, and a reversal the day of what it takes back. What only comes back changes no day before its own.
     for (const row of [...fresh, ...undone]) if (Number(row.quantity) < 0 && returns.has(row.id)) reaches(ledger.get(returns.get(row.id)!)!.ledger_date);
     for (const row of undone) if (Number(row.quantity) > 0) reaches(row.ledger_date);
+    // ⛔ Of every kind, those that the job wrote too: what it valued after the accounts were closed for its day is dated on the first open day, and `standing` counts only what is dated earlier than `from`.
     const [priced] = await ctx.api.object('erp_value_ledger').aggregate({
-      where: { item, value_date: { $gte: from }, kind: { $ne: 'average' } }, aggregations: [{ function: 'min', field: 'ledger_date', alias: 'earliest' }],
+      where: { item, value_date: { $gte: from } }, aggregations: [{ function: 'min', field: 'ledger_date', alias: 'earliest' }],
     });
     if (priced?.earliest) reaches(priced.earliest);
     if (first !== from) await nameReturns(ctx, read(await between(first, from)), returns, ledger);
@@ -177,7 +178,8 @@ const standing = async (ctx: Ctx, item: string, first: string, from: string, coi
   if (!last) return { opening, last_known: null };
   const day = { $gte: dayText(last.ledger_date), $lt: first };
   const went = await rowsBy(ctx, 'erp_stock_ledger', 'item', [item], ['quantity'], { ledger_date: day, quantity: { $lt: 0 }, ...NOT_MOVED_WITHIN });
-  const cost = await rowsBy(ctx, 'erp_value_ledger', 'stock_ledger', went.map(({ id }) => id), ['amount'], { value_date: { $lt: from } });
+  // What left has only rows that the job wrote, and one that is dated from `from` on would have made `first` earlier.
+  const cost = await rowsBy(ctx, 'erp_value_ledger', 'stock_ledger', went.map(({ id }) => id), ['amount']);
   const sumOf = (values: bigint[]) => values.reduce((all, value) => all - value, 0n);
   return { opening, last_known: { quantity: sumOf(went.map(({ quantity }) => counted(quantity))), amount: sumOf(cost.map(({ amount }) => coins(amount))) } };
 };

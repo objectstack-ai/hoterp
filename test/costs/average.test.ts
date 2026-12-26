@@ -232,4 +232,23 @@ describe('What an item costs on average', () => {
     await run();
     expect([await room.worth(out.id, day(-10)), await room.worth(out.id, day(-9))]).toEqual([-50, -65]);
   });
+
+  it('what is valued after its month was closed counts in full from the first open day on', async () => {
+    await receive(day(-20), 10, 10);
+    await run();
+    await room.earlier(10);
+    const late = await issue(day(-15), 2);
+    await room.stack.seed('erp_accounts_closing', [{ closed_through: day(-10) }]);
+    closed = true;
+    await run();
+    expect([await room.worth(late.id, day(-10)), await room.worth(late.id, day(-9))]).toEqual([0, -20]);
+    // Each is the only thing that is new when the job runs, and the first of them is on the day on which that cost is dated.
+    const others = [];
+    for (const on of [-9, -2]) {
+      await room.earlier(10);
+      others.push(await issue(day(on), 2));
+      await run();
+    }
+    expect([...(await Promise.all([late, ...others].map(({ id }) => room.worth(id, T)))), await desk()]).toEqual([-20, -20, -20, [4, 40, false]]);
+  });
 });

@@ -157,6 +157,16 @@ describe('What a supplier bills', () => {
     expect([await room.worth(movement.id, day(-3)), await room.worth(movement.id, day(-2))]).toEqual([0, 1050]);
   });
 
+  it('the goods cost what the bill comes to at the rate with which it is posted, not at that of its draft', async () => {
+    await room.exchange('EUR', 0.8, day(-20));
+    const order = await room.confirmed('purchase', { with: 'HOLZ', currency: 'EUR', lines: [{ item: 'DESK', quantity: 10, price: 80 }] });
+    const receipt = await room.received({ with: 'HOLZ', date: day(-9), lines: [{ for: order.lines[0], quantity: 10 }] });
+    const bill = await bills.drafted(-7, [{ order_line: order.lines[0], quantity: 10, price: 81 }], { with: 'HOLZ', currency: 'EUR' });
+    await room.exchange('EUR', 0.75, day(-8));
+    expect(await bills.post(bill)).toMatchObject({ ok: true });
+    expect([await room.worth(receipt.id, day(-8)), await room.worth(receipt.id, day(0))]).toEqual([1000, 1080]);
+  });
+
   it('EX-03-91: the tax that is a cost is that of the bill, shared over its lines', async () => {
     const { id: tax_rate } = await room.create('accountsManager', 'erp_tax_rate', { name: 'Not given back', percentage: 7.25, counts_as_cost: true });
     const orders = [await bought(1, 0.99), await bought(1, 0.99), await bought(1, 0.99)];

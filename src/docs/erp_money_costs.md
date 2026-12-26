@@ -60,7 +60,7 @@ day, its item and the document it came from. Nothing in it is ever changed: a co
 
 - For goods of a purchase order: reopen the order, enter the price and confirm it again.
 - For every other receipt, and for what a count found: set the cost, as below.
-- For an order in another currency from before costs were kept: enter the exchange rate. The item is worked out within ten minutes.
+- For an order in another currency from before costs were kept: enter the exchange rate. HotERP takes it into account the next time it works out costs.
 
 ## Set a Cost
 
