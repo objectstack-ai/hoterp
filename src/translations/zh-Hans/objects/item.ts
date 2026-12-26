@@ -25,7 +25,7 @@ export const erp_item: ObjectTranslationData = {
     shelf_life_days: { label: '保质期天数', help: '用于自己生产的批次：生产后多少天到期。' },
     inspect_when_received: { label: '收货时检验', help: '供应商送来的货物要等检验完成后才能使用。' },
     inspect_when_returned: { label: '客户退货时检验', help: '客户退回的货物要等检验完成后才能使用。' },
-    inspect_when_made: { label: '生产完成时检验', help: '工单最后一道工序做好的产品要等检验完成后才能使用，除非这道工序有自己的检验方案。现在还不会检验。' },
+    inspect_when_made: { label: '生产完成时检验', help: '工单最后一道工序做好的产品要等检验完成后才能使用，除非这道工序有自己的检验方案。' },
     barcode: { label: '条码' },
     picture: { label: '图片' },
     description: { label: '说明' },

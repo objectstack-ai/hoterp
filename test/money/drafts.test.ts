@@ -168,6 +168,17 @@ describe('A draft bill', () => {
     expect(await office.amounts('erp_purchase_bill', id)).toMatchObject({ net: 90, tax: 18, total: 108 });
   });
 
+  it("has Credited Line and Price Only on a credit alone, on a supplier's bill too", async () => {
+    for (const [object, draft] of [['erp_sales_bill_line', office.draftSalesBill], ['erp_purchase_bill_line', office.draftPurchaseBill]] as const) {
+      const [bill, credit] = [await draft({ lines: [{ price: 100 }] }), await draft({ kind: 'credit', note: 'Given away.', lines: [{ price: 10 }] })];
+      for (const [{ lines: [line] }, stays] of [[bill, false], [credit, true]] as const) {
+        const answer = await office.call('accounts', 'PATCH', `/data/${object}/${line}`, { price_only: true, credited_line: bill.lines[0] });
+        expect(answer).toMatchObject(stays ? { ok: true } : { ok: false, status: 409, message: expect.stringContaining('for the lines of a credit') });
+        expect((await office.rows(object, { id: line }))[0]).toMatchObject({ price_only: stays, credited_line: stays ? bill.lines[0] : null });
+      }
+    }
+  });
+
   it("the tax of a supplier's bill does not go to another bill", async () => {
     const [from, to] = [await office.draftPurchaseBill({ lines: [{ price: 100, tax: await office.rate(20) }] }), await office.draftPurchaseBill({ lines: [{ price: 50 }] })];
     const [row] = await office.rows('erp_purchase_bill_tax', { purchase_bill: from.id });

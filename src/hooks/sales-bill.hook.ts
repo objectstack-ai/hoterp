@@ -32,7 +32,7 @@ export const KeepSalesBillLineWithDraft = defineHook({
   condition: BILL_LINE_WRITTEN_BY_HAND,
   refusals: refusals(
     'JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'QUANTITY_NOT_ABOVE_ZERO', 'UNIT_NOT_OF_ITEM', 'TOO_MANY_DECIMALS', 'NOT_WHOLE', 'ROUNDS_TO_ZERO',
-    'TAX_RATE_INACTIVE',
+    'TAX_RATE_INACTIVE', 'ONLY_ON_A_CREDIT',
   ),
   runAs: 'system',
   handler: salesBillLineSaved,
