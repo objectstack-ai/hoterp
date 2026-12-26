@@ -261,7 +261,7 @@ const mainApp: UI.App = {
         // The platform's own. `requiresObject` says that this package does not declare it.
         {
           id: 'nav_exchange_rates', type: 'object', objectName: 'sys_exchange_rate', requiresObject: 'sys_exchange_rate', label: 'Exchange Rates', icon: 'arrow-left-right',
-          requiredPermissions: ['erp_manage_money'],
+          visible: "current_user.can('sys_exchange_rate', 'read')",
         },
       ],
     },

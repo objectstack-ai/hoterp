@@ -37,8 +37,9 @@ Kilometres and pieces have no such limit for a day, so look at the number once m
 
 ## When a Reading Is Wrong
 
-A reading is not changed, also not on a machine that is out of use. Delete it and enter it again: open it from the page of the machine and press **Delete**. Technicians delete readings
-they entered themselves, and a maintenance manager deletes any.
+A reading is not changed. Delete it and enter it again: open it from the page of the machine and press **Delete**. Technicians delete readings
+they entered themselves, and a maintenance manager deletes any. On a machine that is not **Active** a reading can be deleted too, but a new one is
+entered only after the machine is made active again.
 
 ⚠ **A job that a wrong reading made stays.** Enter the right reading first. If the job came too early, a maintenance manager cancels it, and
 the plan makes it again when it is due.

@@ -95,7 +95,7 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD, outs
         original: original[DOC.number], moved: inWords(most), returned: inWords(returned),
       } };
     }
-    await returnByDay(ctx, DOC, { moved, sent, originals, date });
+    await returnByDay(ctx, DOC, { id, moved, sent, originals, date });
   };
   /** Reads the document and its orders and checks all that needs no balance. With `hold` the orders stay as they are read. */
   const read = async (hold: boolean) => {
