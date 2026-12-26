@@ -1,0 +1,5 @@
+nplan: balances 148, that differ from the ledger 0
+nout: balances 112, that differ from the ledger 0
+q3: balances 124, that differ from the ledger 0
+q4: balances 180, that differ from the ledger 0
+qwalk: balances 9, that differ from the ledger 0
