@@ -6,7 +6,7 @@
  * It has requests of its own, `saveRequest` and `closeRequest`, with as much of part 2B as the plan reads, and `madeFor` says what a
  * work order is made for where part 4B is not installed.
  */
-import { formatDecimal, parseDecimal, PLACES } from './decimal';
+import { EXACT_PLACES, formatDecimal, parseDecimal, PLACES } from './decimal';
 import type { createMaking } from './making';
 import { addDays } from './money-data';
 import { createPlan, workOut, type HowPlanned, type OpenSuggestion, type Plan, type PlanBooks, type PlanItem, type PlanMessage, type PlanRef, type Suggestion } from './planning';
@@ -17,7 +17,7 @@ import type { createTrade, OrderLine } from './trade';
 /** How an item is planned, the fields that stage 5 adds to it. */
 export type HowItem = Omit<PlanItem, 'code' | 'decimals' | 'active' | 'planned'> & { item: string; planned?: PlanItem['planned'] };
 export interface PlanSettings { main?: string | null; reserveAhead?: number | null; tooEarly?: number | null; lessNeeded?: Decimal }
-export interface RequestLine { line?: number; item: string; warehouse: string; quantity: Decimal; neededBy?: Day; for?: PlanRef }
+export interface RequestLine { line?: number; item: string; warehouse: string; quantity: Decimal; unit?: string; neededBy?: Day; for?: PlanRef }
 interface StoredRequest { id: string; number: number; status: 'draft' | 'submitted' | 'closed'; entered: Day; lines: (RequestLine & { line: number })[] }
 
 /** A suggestion as the plan that stands holds it. `id` stays as long as item, place, kind, quantity and days do. */
@@ -155,12 +155,12 @@ export function createPlanner(stock: Stock['inside'], trade: ReturnType<typeof c
       // A line that was added to a reopened order was never confirmed, the lines beside it were.
       purchases: lines.filter(({ order }) => order.kind === 'purchase' && (isLive(order) || order.status === 'draft')).map(({ order, line, warehouse }) => ({
         order: order.id, number: order.number, line: line.line, item: line.item, warehouse, confirmed: line.confirmed,
-        quantity: formatDecimal(line.confirmed ? openOf(order, line) : stock.baseOf(line) ?? 0n), expected: line.due, date: order.date, entered: line.entered,
+        quantity: line.confirmed ? formatDecimal(openOf(order, line)) : formatDecimal(stock.asks(line).exact, EXACT_PLACES), expected: line.due, date: order.date, entered: line.entered,
         for: refOf(line.for), request: requestedBy.get(keyOf(order.id, String(line.line))),
       })),
       requests: [...requests.values()].filter(({ status }) => status !== 'closed').flatMap((request) => request.lines.map((line) => ({
         request: request.id, number: request.number, line: line.line, item: line.item, warehouse: line.warehouse, submitted: request.status === 'submitted',
-        quantity: request.status === 'submitted' ? formatDecimal(openOn(request, line)) : line.quantity, neededBy: line.neededBy, entered: request.entered, for: line.for,
+        quantity: request.status === 'submitted' ? formatDecimal(openOn(request, line)) : formatDecimal(stock.asks(line).exact, EXACT_PLACES), neededBy: line.neededBy, entered: request.entered, for: line.for,
       }))),
       workOrders: [...making.inside.orders.values()].filter((order) => making.inside.isLive(order) || order.status === 'draft').map((order) => {
         const live = making.inside.isLive(order);
@@ -273,7 +273,7 @@ export function createPlanner(stock: Stock['inside'], trade: ReturnType<typeof c
 
   const ACTS = { order: 'order suggestions', request: 'request suggestions', make: 'make suggestions' } as const satisfies Record<string, Act>;
   const openRows = () => rows.filter(({ status }) => status === 'open');
-  const coverLeft = ({ item, place }: Row) => amount(stands!.plan.cover.find((one) => one.item === item && one.place === place)?.cover ?? 0);
+  const coverLeft = ({ item, place }: Row) => parseDecimal(stands!.plan.cover.find((one) => one.item === item && one.place === place)?.cover ?? 0, EXACT_PLACES)!;
 
   const accept = (way: keyof typeof ACTS, ids: number[], as: string, chosen: string | undefined, by: PermissionSet[]) => {
     allow(by, ACTS[way]);

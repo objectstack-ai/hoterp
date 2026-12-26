@@ -130,6 +130,57 @@ describe('the worked examples', () => {
     expect([model.order('Q-1').partner, quantitiesOf('Q-1')]).toEqual(['WOODCO', [['STOOL', '4', 'piece']]]);
   });
 
+  it('EX-02-136 half a desk on a draft', () => {
+    expect(model.saveLevel({ item: 'DESK', warehouse: 'MAIN', minimum: 5, target: 10 })).toEqual(OK);
+    const desks = [{ item: 'DESK', warehouse: 'MAIN' }];
+    ask('R', [['DESK', 2.5]]);
+    expect(model.submit('R')).toEqual(refusedBy(2));
+    expect(model.requestLow(desks, 'Q')).toEqual({ ok: true, made: ['Q'], partly: ['R'] });
+    expect(askedFor('Q')).toEqual([['DESK', '8', 'piece']]);
+    ask('R', [['DESK', 3, { line: 1 }]]);
+    for (const id of ['R', 'Q']) submit(id);
+    expect(runsLow()).toEqual({ projected: '11', low: false, suggested: null });
+  });
+  it('takes off the exact quantities of several drafts, and rounds only what remains', () => {
+    model.saveUnit('DESK', 'pack', '2.5');
+    expect(model.saveLevel({ item: 'DESK', warehouse: 'MAIN', minimum: 5, target: 10 })).toEqual(OK);
+    // 2.500025 and 2.499975 desks: 5 together.
+    ask('A', [['DESK', '1.00001', { unit: 'pack' }]]);
+    ask('B', [['DESK', '0.99999', { unit: 'pack' }]]);
+    expect(model.requestLow([{ item: 'DESK', warehouse: 'MAIN' }], 'Q')).toEqual({ ok: true, made: ['Q'], partly: ['A', 'B'] });
+    expect(askedFor('Q')).toEqual([['DESK', '5', 'piece']]);
+  });
+  it('rounds up a remainder below a half, and names a whole draft not as one for a part of a piece', () => {
+    holds([['SCREW', 90]]);
+    level(100, 400);
+    ask('A', [['SCREW', '0.333', { unit: 'box' }]]);
+    ask('B', [['SCREW', 10]]);
+    // 310 − 66.6 − 10 = 233.4.
+    expect(model.requestLow(SCREW_IN_MAIN, 'Q')).toEqual({ ok: true, made: ['Q'], partly: ['A'] });
+    expect(askedFor('Q')).toEqual([['SCREW', '234', 'piece']]);
+    expect(model.requestLow(SCREW_IN_MAIN, 'X')).toMatchObject({ made: [], drafts: ['A', 'B', 'Q'] });
+  });
+  it('takes off a part of a piece on a draft order for the line of a sales order', () => {
+    sold('S', [['SCREW', 100]]);
+    buy('P', [['SCREW', '0.333', { unit: 'box', for: { order: 'S', line: 1 } }]]);
+    expect(model.requestMissing('S', 'Q')).toEqual({ ok: true, made: ['Q'], partly: ['P'] });
+    expect(askedFor('Q')).toEqual([['SCREW', '34', 'piece']]);
+  });
+  it('EX-02-136 a box that is no unit any more', () => {
+    holds([['SCREW', 90]]);
+    level(100, 400);
+    ask('R', [['SCREW', 1, { unit: 'box' }]]);
+    expect(model.deleteUnit('SCREW', 'box')).toEqual(OK);
+    expect(model.requestLow(SCREW_IN_MAIN, 'Q')).toEqual({ ok: true, made: ['Q'] });
+    expect(askedFor('Q')).toEqual([['SCREW', '310', 'piece']]);
+  });
+  it('EX-02-136 half a desk for an order', () => {
+    sold('S', [['DESK', 10]]);
+    ask('R', [['DESK', 2.5, { for: { order: 'S', line: 1 } }]]);
+    expect(model.requestMissing('S', 'Q')).toEqual({ ok: true, made: ['Q'], partly: ['R'] });
+    expect(askedFor('Q')).toEqual([['DESK', '8', 'piece']]);
+  });
+
   it('EX-02-74 withdrawing a request', () => {
     requested('R', [['DESK', 4]]);
     model.orderRequested([{ request: 'R', line: 1 }], 'P', { supplier: 'MILL' });
@@ -416,6 +467,28 @@ describe('rule 47: Order on request lines', () => {
     expect(model.orderRequested(lines('R', 1), 'X', { supplier: 'MILL' })).toEqual({
       ok: true, made: [], drafts: ['P', 'Q-1'], leftLines: [{ request: 'R', line: 1, why: 'nothing left to order' }],
     });
+  });
+
+  it('takes off a quantity that Confirm would refuse, and rounds up what remains', () => {
+    requested('R', [['DESK', 10], ['SCREW', 100]]);
+    // 0.333 × 200 = 66.6 pieces.
+    buy('P', [['DESK', 2.5, named('R')], ['SCREW', '0.333', { unit: 'box', ...named('R', 2) }]]);
+    expect(model.confirm('P')).toEqual(refusedBy(2));
+    expect(model.orderRequested(lines('R', 1, 2), 'Q', { supplier: 'MILL' })).toEqual({ ok: true, made: ['Q-1'], partly: ['P'] });
+    expect(quantitiesOf('Q-1')).toEqual([['DESK', '8', 'piece'], ['SCREW', '34', 'piece']]);
+    // Together they ask for more than was requested, and then for all of it.
+    expect(model.orderRequested(lines('R', 1), 'X', { supplier: 'MILL' })).toEqual({
+      ok: true, made: [], drafts: ['P', 'Q-1'], leftLines: [{ request: 'R', line: 1, why: 'nothing left to order' }],
+    });
+  });
+
+  it('does not name a draft that asks for nothing', () => {
+    requested('R', [['SCREW', 10]]);
+    buy('P', [['SCREW', 1, { unit: 'box', ...named('R') }]]);
+    buy('Q', [['SCREW', 0, named('R')]]);
+    expect(model.deleteUnit('SCREW', 'box')).toEqual(OK);
+    expect(model.orderRequested(lines('R', 1), 'X', { supplier: 'MILL' })).toEqual({ ok: true, made: ['X-1'] });
+    expect(model.orderRequested(lines('R', 1), 'Y', { supplier: 'MILL' })).toMatchObject({ made: [], drafts: ['X-1'] });
   });
 
   it('takes off a line that was added to a reopened order', () => {
