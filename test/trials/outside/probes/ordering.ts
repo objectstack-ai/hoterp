@@ -7,6 +7,9 @@ import { byId, rowsById } from '../../../../src/logic/records';
 
 export * from '../../../../src/logic/outside/ordering';
 
+/** Here somebody names operations. */
+export const outsideOnOrderLine = async (): Promise<void> => {};
+
 /** Rules 272 and 278. The work orders are held in whatever state they are, by id, after the purchase orders. */
 const holdWorkOrder = async (ctx: Ctx, id: string): Promise<WorkOrder> => {
   const orders = rowsOf(ctx, 'erp_work_order');

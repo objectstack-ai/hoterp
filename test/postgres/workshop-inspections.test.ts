@@ -92,8 +92,11 @@ describe('What a report makes is inspected, with several people at once', () => 
       const other = await room.draftOrder('sales', { with: 'NORTH', lines: [{ item: product, quantity: 10 }] });
       const answers = await Promise.all([jitter().then(() => room.finish(inspection, rejected(1), inspectors[0])), jitter().then(() => room.press('erp_sales_order', 'erp_confirm_sales_order', other.id, 'sales'))]);
       expect(answers.every(({ ok }) => ok), said(answers)).toBe(true);
-      const reserved = await Promise.all([line, other.lines[0]].map(async (id) => Number((await room.rows('erp_sales_order_line', { id }))[0].reserved_quantity)));
-      expect(reserved).toEqual([9, 0]);
+      const reserved = () => Promise.all([line, other.lines[0]].map(async (id) => Number((await room.rows('erp_sales_order_line', { id }))[0].reserved_quantity)));
+      expect(await reserved()).toEqual([9, 0]);
+      const used = await room.press('erp_hold', 'erp_held_goods_use_as_is', answers[0].data.hold_id, deciders[0], { note: 'A scratch at the back' });
+      expect(used.ok, said([used])).toBe(true);
+      expect(await reserved()).toEqual([10, 0]);
     }
   }, 240_000);
 

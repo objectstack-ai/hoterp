@@ -30,7 +30,7 @@ At most 500 suggestions can be ticked at once.
 ## The Earliest First
 
 Accept the suggestions for an item in the order of their days. If you tick a later one and not the earlier one, it is left alone: what it brings would be given to the earlier need.
-Tick both.
+Tick both. On a phone, accept the earlier one first.
 
 ## What Is Left Alone
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { progressOf, takeOrders, type OrderLine } from '../../src/logic/goods/orders';
 import { baseUnitsOf, orderLineQuantity } from '../../src/logic/orders/line-quantity';
-import { UNIT_CHANGED } from '../../src/posting/drafts';
+import { noteOtherUnit } from '../../src/logic/orders/orders-as-saved';
 
 /** The shared functions of stage 2 by themselves, without the platform around them. */
 
@@ -54,7 +54,7 @@ describe("The base quantity of an order's line", () => {
     const before = { confirmed: true, unit: 'XBX', base_units_per_unit: 200 };
     const ctx = { event: 'beforeUpdate', input: {} };
     const line = { ...before, unit: 'XBG' };
-    new Function('ctx', 'before', 'line', UNIT_CHANGED)(ctx, before, line);
+    noteOtherUnit(ctx as never, { line, before });
     expect(ctx.input).toEqual({ unit_changed: true });
     expect(baseUnitsOf(lineOf(line), item, { base_units_per_unit: 50 })).toBe(50);
   });
