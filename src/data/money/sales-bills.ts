@@ -7,7 +7,7 @@ import { SalesBill } from '../../objects/sales-bill.object.js';
 import { counted } from '../posted-stock.js';
 import saved from './posted-money.json' with { type: 'json' };
 
-// What Maple Lane Furniture billed its customers for the orders of posted-stock.ts, one bill for two deliveries among them, and what one customer owed on the day of the change-over. The last two
+// What Maple Lane Furniture billed its customers for the orders of posted-stock.ts, one bill for two deliveries among them, the credit for a chair that came back, and what one customer owed on the day of the change-over. The last two
 // orders are still to bill. The real actions wrote it when test/mixed/demo.test.ts played the story. ⛔ posted-money.json is never edited by hand. The head of that test says how to save it anew.
 const env: Seed['env'] = ['dev'];
 

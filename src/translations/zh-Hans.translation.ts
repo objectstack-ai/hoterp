@@ -347,7 +347,7 @@ export const zhHans: TranslationData = {
     erp_sales_order: { label: '销售订单' },
     erp_sales_order_print: { label: '订单确认书', components: { erp_lines: LINES, erp_lines_before_tax: LINES, erp_lines_plain: LINES } },
     erp_sales_bill: { label: '客户账单' },
-    erp_sales_bill_print: { label: '账单', components: { erp_reversed_by: { title: '冲销单' }, erp_lines: LINES, erp_taxes: { title: '各税率的税额' } } },
+    erp_sales_bill_print: { label: '账单', components: { erp_reversed_by: { title: '冲销单' }, erp_lines: LINES, erp_credit_lines: LINES, erp_taxes: { title: '各税率的税额' } } },
     erp_purchase_bill: { label: '供应商账单' },
     erp_customer_payment: { label: '收款单' },
     erp_supplier_payment: { label: '付款单' },

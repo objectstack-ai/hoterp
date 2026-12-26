@@ -34,11 +34,20 @@ export const newestReading = async (ctx: Ctx, equipment: string, until?: string)
  * What is carried over (rule 153) is that of the reading before it in order. The first reading of a new meter goes on with the run of the reading before it instead, the
  * last one of the old meter: *Replace Meter* writes the two one after the other, so they have neighbouring places and find each other by that when they are deleted.
  *
- * Only the value of a reading ever changes, by *Correct Reading*. A person deletes; what an action deletes, Reopen, it has looked at by itself.
+ * Only the value of a reading ever changes, by *Correct Reading*. A person deletes; what an action deletes, Reopen, it has looked at by itself. A person who edits is
+ * refused here: whom no permission set stops, such as the owner of the installation, this does.
  */
 export const readingEntered = async (ctx: HookContext<'erp_meter_reading', 'beforeInsert' | 'beforeUpdate' | 'beforeDelete'>) => {
   const { previous } = ctx;
   const Readings = ctx.api.object('erp_meter_reading');
+  const numberOf = async (job: string) => (await ctx.api.object('erp_maintenance_job').findOne({ where: { id: job }, fields: ['id', 'job_number'] }))!.job_number;
+  const otherOfReplacement = ({ equipment, entry, new_meter }: Reading) =>
+    Readings.findOne({ where: { equipment, ...(new_meter ? { entry: entry! - 1 } : { entry: entry! + 1, new_meter: true }) } });
+  if (ctx.event === 'beforeUpdate' && isByPerson(ctx)) {
+    const job = previous?.maintenance_job;
+    if (job) throw { code: 'READING_STAYS', reason: 'job', params: { job: await numberOf(job) } };
+    throw { code: 'READING_STAYS', ...(previous && (await otherOfReplacement(previous)) ? { reason: 'replacement' } : {}), params: { job: '' } };
+  }
   const machine = await takeMachine(ctx, ((previous || ctx.input).equipment ?? null)!); // without one the platform refuses the reading
   if (ctx.event === 'beforeInsert' && machine) {
     if (!machine.active) throw { code: 'MACHINE_INACTIVE', reason: 'reading', params: { machine: machineOf(machine), job: '' } };
@@ -57,12 +66,8 @@ export const readingEntered = async (ctx: HookContext<'erp_meter_reading', 'befo
   if (ctx.event === 'beforeUpdate' && 'value' in ctx.input) ctx.input.run = plus(ctx.input.value, previous!.carried_over);
   if (ctx.event === 'beforeDelete' && isByPerson(ctx)) {
     const { equipment, new_meter, maintenance_job } = previous!;
-    const entry = previous!.entry!;
-    if (maintenance_job) {
-      const job = await ctx.api.object('erp_maintenance_job').findOne({ where: { id: maintenance_job }, fields: ['id', 'job_number'] });
-      throw { code: 'READING_OF_JOB', params: { job: job!.job_number } };
-    }
-    const other = await Readings.findOne({ where: { equipment, ...(new_meter ? { entry: entry - 1 } : { entry: entry + 1, new_meter: true }) } });
+    if (maintenance_job) throw { code: 'READING_OF_JOB', params: { job: await numberOf(maintenance_job) } };
+    const other = await otherOfReplacement(previous!);
     if (other) {
       const { read_on, entry: last } = new_meter ? previous! : other;
       const later = await Readings.findOne({ where: { equipment, $or: [{ read_on: { $gt: dayText(read_on) } }, { read_on: dayText(read_on), entry: { $gt: last! } }] }, fields: ['id'] });
