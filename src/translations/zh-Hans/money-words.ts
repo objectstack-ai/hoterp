@@ -83,6 +83,7 @@ export const billLineFields = (side: Side) => ({
   discount: { label: '折扣' },
   amount: { label: '金额', help: side === 'sales' ? '不含税。' : '不含税。可以改动几分钱，与纸质单据保持一致。' },
   tax_rate: { label: '税率' },
+  tax: { label: '税额', help: '用于贷项单：它更正的明细行的税额中，这一行所占的部分。' },
   rate_date: { label: '汇率日期' },
   company_amount: { label: '本币金额', help: '按账单的汇率，把金额折算成公司本币。' },
   exchange_rate: EXCHANGE_RATE,
@@ -236,6 +237,25 @@ export const MAKE_BILLS = {
     before_tax: { message: '在订单支持税额之前确认。请重新打开并再确认一次，然后重新开账单。' },
   },
 };
+export const MAKE_CREDITS = {
+  label: '退账',
+  resultDialog: {
+    title: '贷项单草稿',
+    description: '请核对草稿，然后过账。',
+    acknowledge: '关闭',
+    fields: {
+      on_drafts: '未包含：已在草稿上',
+      not_confirmed: '未包含：既未确认也未关闭',
+      deductions: '这些账单上有扣减。如果扣减不再适用，请在新账单上收回',
+    },
+    columns: { drafts: { number: '贷项单', party: '客户', lines: '行数', total: '合计', currency: '币种' } },
+  },
+  texts: {
+    not_confirmed: { message: '既未确认也未关闭。' },
+    nothing_open: { message: '没有待退账的内容。' },
+    drafts: { message: '已在这些草稿上：{{ drafts }}。' },
+  },
+};
 export const SETTLE = {
   ...MAKE_BILLS,
   label: '外部已结',
@@ -273,14 +293,17 @@ export const REVERSE_PAYMENT = '过账一张金额相反的新单据，例如用
 export const CHANGE_DUE_DATE = {
   label: '修改到期日', description: '只修改到期日，账单仍为已过账状态。', submitText: '修改到期日', params: { due_date: { label: '到期日', helpText: '不能早于账单日期。' } },
 };
-export const PROPOSE = { label: '自动填入', description: '用未结项填入明细行，先到期的在前，直到金额用完。' };
+export const PROPOSE = {
+  label: '自动填入', description: '用未结项填入明细行，先到期的在前，直到金额用完。其他草稿已经包含的不再填入。', successMessage: '明细行已填入。请核对后再过账。',
+  outcomeMessages: { used_up: '没有填入新的明细行，因为现有的明细行已经用完全部金额。', full: '这张单据已有 500 行，一次最多过账 500 行。还有其他未结的款项，请另外录入一张。' },
+};
 export const STATEMENT = { label: '对账单', description: '一段时间内的账单、退账和收付款，以及未结金额。' };
 export const match = (party: string) => ({ label: '核销', description: `用同一${party}、同一币种中勾选的贷项单和收付款，抵销勾选的账单，先到期的在前。` });
 export const WRITE_OFF = {
   label: '冲减',
-  description: '把勾选项的未结金额在今天冲减。',
+  description: '把勾选项的未结金额在今天冲减。只勾选一项时，可以只冲减一部分。',
   submitText: '冲减',
-  params: { reason: { label: '冲减原因', helpText: '“小额差异”和“不再收付”只有财务主管可以使用。', options: WRITE_OFF_REASONS } },
+  params: { reason: { label: '冲减原因', helpText: '“小额差异”和“不再收付”只有财务主管可以使用。', options: WRITE_OFF_REASONS }, amount: { label: '金额', helpText: '留空就冲减全部未结金额。只勾选一项时才能填写金额，我们欠对方的款项也填大于零的数。' } },
 };
 export const UNDO = { label: '撤销', confirmText: '确定撤销？核销或冲减的金额从今天起重新变为未结。' };
 /** From a supplier's paper. */

@@ -19,7 +19,7 @@ export const supplierBillSaved = async (ctx: LineHook, { next, party }: { before
 };
 /** For the hook of a line, before its amounts, as `goodsOnSalesLine` in sales-bills.ts, and what a line that names a `credited_line` takes from it. */
 export const goodsOnPurchaseLine = async (_ctx: LineHook, _taken: LineOnBill) => {};
-/** For the hook of a line, last, as `taxOfSalesCredit` in sales-credits.ts. */
+/** For the hook of a line, last, as `creditLineAmounts` in credits-as-saved.ts. */
 export const taxOfPurchaseCredit = async (_ctx: LineHook, _taken: LineOnBill) => {};
 /** For the hook of a purchase order's line, as `salesBillNamesLine` in sales-bills.ts. */
 export const purchaseBillNamesLine: BillNamesLine = async () => {};

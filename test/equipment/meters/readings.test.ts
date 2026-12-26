@@ -120,6 +120,58 @@ describe('Readings of a meter', () => {
     expect(await room.shows('SAW')).toEqual({ value: 7, run: 7, on: T() });
   });
 
+  describe('not even the owner of the installation edits a reading (rule 154)', () => {
+    /** Whoever registered first, whom no permission set stops. */
+    const asOwner = async (method: string, path: string, body?: unknown) => {
+      const response = await room.stack.apiAs(await room.stack.signIn(), method, path, body);
+      return { status: response.status, answer: await response.text() };
+    };
+    /** One reading that was entered, and one that finishing a job wrote. */
+    const twoReadings = async () => {
+      allowed(await room.read('SAW', 650, T(-10)));
+      const { id: job } = await room.job({ machine: 'SAW', kind: 'maintenance' });
+      allowed(await room.finish(job, { reading: 700 }));
+      const [entered, finished] = await room.readings('SAW');
+      return { job, job_number: (await room.one('erp_maintenance_job', job)).job_number, entered, finished };
+    };
+    type Edit = (id: string, value: number) => ReturnType<typeof asOwner>;
+    it.each<[string, Edit]>([
+      ['on its page', (id, value) => asOwner('PATCH', `/data/${READING}/${id}`, { value })],
+      ['with several at once', (id, value) => asOwner('POST', `/data/${READING}/updateMany`, { records: [{ id, data: { value } }] })],
+      ['in a batch', (id, value) => asOwner('POST', '/batch', { operations: [{ object: READING, action: 'update', id, data: { value } }], atomic: true })],
+      ['by an import', (id, value) => asOwner('POST', `/data/${READING}/import`, { format: 'csv', csv: `id,value\n${id},${value}\n`, writeMode: 'update', matchFields: ['id'] })],
+    ])('%s', async (_, edit) => {
+      const { job_number, entered, finished } = await twoReadings();
+      // Both numbers would be possible beside the other reading (rule 152): it is the change that is refused.
+      expect((await edit(entered.id, 660)).answer).toContain('A reading is not changed. Delete it and enter it again.');
+      expect((await edit(finished.id, 750)).answer).toContain(
+        `This reading was entered when ${job_number} was finished, so it is not changed here. A maintenance manager corrects it on the job, with Correct Reading.`,
+      );
+      expect(await room.readings('SAW')).toEqual([entered, finished]);
+      expect(await room.shows('SAW')).toEqual({ value: 700, run: 700, on: T() });
+    });
+    it('a reading of a replaced meter: the two are deleted together, and the meter is replaced again', async () => {
+      allowed(await room.read('SAW', 100, T(-10)));
+      allowed(await room.replace('SAW', 120, 5));
+      const [, old, fresh] = await room.readings('SAW');
+      for (const { id, value } of [old, fresh]) {
+        const { status, answer } = await asOwner('PATCH', `/data/${READING}/${id}`, { value: value + 1 });
+        expect([status, answer]).toEqual([409, expect.stringContaining('This reading was entered when the meter was replaced')]);
+      }
+      expect(await asOwner('DELETE', `/data/${READING}/${fresh.id}`)).toMatchObject({ status: 200 });
+      allowed(await room.replace('SAW', 120, 6));
+      expect((await room.readings('SAW')).map(({ value, run }) => [value, run])).toEqual([[100, 100], [120, 120], [6, 120]]);
+    });
+    it('the answer is a refusal, and what it points to works', async () => {
+      const { job, entered } = await twoReadings();
+      expect(await asOwner('PATCH', `/data/${READING}/${entered.id}`, { value: 660 })).toMatchObject({ status: 409 });
+      allowed(await room.correct(job, 690));
+      expect(await room.shows('SAW')).toEqual({ value: 690, run: 690, on: T() });
+      expect(await asOwner('DELETE', `/data/${READING}/${entered.id}`)).toMatchObject({ status: 200 });
+      expect((await room.readings('SAW')).map(({ value }) => value)).toEqual([690]);
+    });
+  });
+
   it('EX-06-24 Taking a replacement back', async () => {
     allowed(await room.read('SAW', 4900, T(-10)));
     const plan = await room.plans({ machine: 'SAW', run: 1000, at: 5000 });

@@ -95,6 +95,11 @@ const entriesWith = async (ctx: Ctx, object: OpenItemObject, field: string, valu
     }
   return found;
 };
+/** All entries of the matches that these entries are of. Every organization counts its documents from 1, so another one has matches of the same number. */
+export const entriesOfMatches = async (ctx: Ctx, object: OpenItemObject, entries: Row[]) => {
+  const own = new Set(entries.map(({ organization_id }) => organization_id));
+  return (await entriesWith(ctx, object, 'match_number', entries.map(({ match_number }) => match_number))).filter(({ organization_id }) => own.has(organization_id));
+};
 
 /** The ids of the deposits for these orders of which something is left, for `openBooks` (rule 67). The orders are held, so nobody posts another one meanwhile. */
 export const depositsFor = async (ctx: Ctx, object: OpenItemObject, orders: (string | null | undefined)[]) => {
@@ -135,7 +140,7 @@ export const booksOfDocument = async (ctx: Ctx, object: OpenItemObject, document
   // A first look, at entries that are undone as well: it only says what to hold.
   const own = (await rowsOf(ctx, object).find({ where: { ...document }, fields: ['id'], limit: 1000 })).map(({ id }) => id as string);
   const theirs = [...(await entriesWith(ctx, object, field, own)), ...(await entriesWith(ctx, object, 'source_record', [document.source_record], { source_object: document.source_object }))].filter(settles);
-  const matched = await entriesWith(ctx, object, 'match_number', theirs.map(({ match_number }) => match_number));
+  const matched = await entriesOfMatches(ctx, object, theirs);
   const books = await openBooks(ctx, object, [...own, ...[...theirs, ...matched].map((entry) => entry[field])]);
   // Nobody else settles anything of these from here on.
   const undone = new Set(books.entries.map(({ reverses }) => reverses));

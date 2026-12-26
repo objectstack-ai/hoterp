@@ -40,6 +40,8 @@ When you give an operation a **Service**, HotERP sets its materials to *By Hand*
 
 **Issue** on the work order leaves these materials out, and says for which operation to use **Send**.
 
+**Send** also leaves out what [**Rework**](./erp_quality_held_goods.md#reworking-goods) has put on a draft for them. Choose the operation under **For Operation** on that draft, and you can print a shipping note for it once it is posted.
+
 ## What Is There Now
 
 The page of the operation shows:
@@ -97,5 +99,6 @@ Open **Outside Work**, choose the operation and press **Send**. The draft opens 
 | **… pieces are too many for …** | The operation before has not passed on that many, or some of them went already. Correct the pieces, or report the operation before. |
 | **… pieces cannot come back** | There are fewer at the supplier. Correct the pieces. |
 | **… names no service, so nothing is sent for it** | Choose the operation that the supplier does. |
+| **… cannot be reversed: its pieces would be sent again, and … names no service any more** | You are reversing a return, and the operation is done in the house by now. Press **Reopen** on the work order, name the service again, press **Release**, and then reverse the return. |
 | **… is the first operation … that is reported** | There are no pieces yet. Leave **Pieces** empty. |
 | **… cannot be reversed: … have been sent for …. Bring them back first.** | You are reversing a report whose pieces are at the supplier. Post a return with these pieces, or reverse the issue, and then reverse the report. |

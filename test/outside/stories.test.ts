@@ -174,6 +174,7 @@ describe('Stories of ordering, sending and receiving outside work', () => {
     const books = async (what: string) => {
       expect(brokenOutside(await outsideBooks(room)), what).toEqual([]);
       await room.workAddsUp();
+      await room.addsUp();
       expect(await ordersOutOfBalance(room.rows), what).toEqual([]);
     };
     const story = outsideStory({ seed });

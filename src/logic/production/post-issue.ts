@@ -5,6 +5,7 @@ import { takeDocument } from '../goods/orders.js';
 import { outChanges, piecesToMove, refusePiecesBack, textsOfIssue } from '../outside/sending.js';
 import { pressedBy } from '../pressed.js';
 import { inDecimals, whole } from '../quantities.js';
+import { decideLines, giveBack, takeHeldLines } from '../quality/held.js';
 import { byId, inChunks } from '../records.js';
 import { checkLines, linesToPost, type CheckedLine } from '../stock/lines.js';
 import { countAgainAnswer, createMissingBalances, postRows, refuseFuture, refuseInactive, type PostingRow } from '../stock/posting.js';
@@ -83,15 +84,20 @@ export const postIssue = async (_input: unknown, ctx: IssueButton) => {
         }
       }
       const own = material!;
-      book.move(own, line.batch, kind === 'issue' ? { issued: quantity, from: warehouse } : { returned: quantity });
+      // Held goods were never usable, so they use up nothing of what is reserved: rule 214 of stage 6.
+      const from = line.hold ? undefined : warehouse;
+      book.move(own, line.batch, kind === 'issue' ? { issued: quantity, from } : { returned: quantity });
       moved.push({ ...checked, material: own });
       rows.push({
         item: line.item, warehouse, batch: line.batch, quantity: kind === 'issue' ? -base_quantity : base_quantity, unit: item.base_unit, date,
+        held: line.hold && kind === 'issue' ? -base_quantity : 0,
         reason: kind === 'issue' ? 'used_in_making' : 'brought_back',
         source: { object: 'erp_material_issue', record: id, line: line.id, line_number: line.line_number!, document_number: document! },
       });
     }
-    return { today, date, lines: moved, rows, book, last };
+    // Rule 214 of stage 6: what *Rework* made.
+    const heldFrom = { stays: kind === 'issue', warehouse, reason: 'issue' };
+    return { today, date, lines: moved, rows, heldFrom, book, last };
   };
   // What comes back may need a balance row. What goes out of a batch may need the lock row of its item, when the batch came in before there were such rows. A
   // document that is refused gets none, or its item could not be deleted any more.
@@ -111,7 +117,8 @@ export const postIssue = async (_input: unknown, ctx: IssueButton) => {
     if (!issue) throw { code: 'DOCUMENT_NOT_FOUND' };
     if (!posted) throw { code: 'ALREADY_POSTED', params: { document: issue.issue_number! } };
     const now = await takeWorkOrder(ctx, issue.work_order);
-    const { today, date, lines, rows, book, last } = await read(now);
+    const { today, date, lines, rows, heldFrom, book, last } = await read(now);
+    const taken = await takeHeldLines(ctx, lines, heldFrom);
     const texts = await textsOfIssue(ctx, issue, now);
     const overtaken = await postRows(ctx, {
       today, date, rows, releases: book.releases(),
@@ -129,6 +136,9 @@ export const postIssue = async (_input: unknown, ctx: IssueButton) => {
         for (const some of inChunks(changed.filter(({ same }) => same), 100))
           await IssueLine.update({ base_units_per_unit: null, base_quantity: null }, { multi: true, where: { id: { $in: some.map((line) => line.id) } } });
         await updateAll(ctx, 'erp_material_issue_line', changed.map(({ same, ...line }) => line));
+        await decideLines(ctx, taken, {
+          decision: 'rework', decided_on: date, note: issue.note, document_object: 'erp_material_issue', document_record: id, document_number: issue.issue_number,
+        });
       },
       atPosting: async (posted_at) => { await Issue.update({ id, posted_at, ...texts }); },
     });
@@ -180,9 +190,11 @@ export const reverseIssue = async (input: { issue_date?: string }, ctx: IssueBut
     }
 
     const posted = await ctx.api.object('erp_stock_ledger').find({ where: taken, orderBy: [{ field: 'source_line_number', order: 'asc' }], limit: 500 });
+    // Rule 214 of stage 6: they are held again, on the same holds.
+    const again = await giveBack(ctx, 'erp_material_issue_line', { material_issue: id }, id);
     const rows = posted.map((row) => ({
       item: row.item, warehouse: row.warehouse, batch: row.batch, quantity: -row.quantity!, unit: row.unit, date, reason: row.reason,
-      reverses: { id: row.id, posted_at: row.posted_at },
+      reverses: { id: row.id, posted_at: row.posted_at }, held: again.has(row.source_line!) ? -row.quantity! : 0,
     })) as PostingRow[]; // their `source` is written with the reversal
     // The reversal is written after the balances and the order: from its number on, nobody else can save a new document until this transaction ends.
     let reversal!: AppRecord<'erp_material_issue'>;

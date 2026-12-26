@@ -4,7 +4,7 @@ import { runSender } from '../outside/sending/sender';
 import { press } from './press';
 import { openAs } from './sign-in';
 
-// Pieces and materials go to the supplier of 20 Coat (rule 274): Send, Post, and the paper that goes with them. A stock clerk reads neither suppliers nor purchase orders.
+// Pieces and materials go to the supplier of 20 Coat (rule 274): Send, Post, and the paper that goes with them. On the phone it is somebody who fetches materials, and reads neither suppliers nor purchase orders.
 let shop: Awaited<ReturnType<typeof runSender>>;
 test.beforeAll(async () => {
   test.setTimeout(180_000);
@@ -32,11 +32,11 @@ for (const [screen, use] of [['desktop', {}], ['phone', phone]] as const) {
   test.describe(`on a ${screen}`, () => {
     test.use(use);
 
-    test('a clerk sends what is ready, posts it and prints the shipping note', async ({ page }) => {
+    test('what is ready is sent and posted, and the shipping note is printed', async ({ page }) => {
       const order = await shop.usualOrder(20, screen === 'desktop' ? 12 : 1);
       const purchase = await shop.ordered(order.id, 20);
       const coat = await shop.operation(order.id, 20);
-      await openAs(page, shop.app, shop.users.clerk, `erp_work_order_operation/record/${coat.id}`);
+      await openAs(page, shop.app, shop.users[screen === 'phone' ? 'fetchesMaterials' : 'clerk'], `erp_work_order_operation/record/${coat.id}`);
       await expect(page.getByRole('main').getByText('At the Supplier', { exact: true }).first()).toBeVisible({ timeout: 20_000 });
       await shot(page, `${screen}-operation`);
       await press(page, 'Send');

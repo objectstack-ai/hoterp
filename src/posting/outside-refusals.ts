@@ -111,8 +111,10 @@ export const OUTSIDE_REFUSALS = {
   PIECES_NOT_POSSIBLE: {
     message: 'Pieces go with an issue only for an operation that a supplier does. Choose the operation, or leave the pieces empty.',
     status: 400,
-    params: ['operation', 'order', 'other_order', 'item', 'quantity', 'decimals'],
+    params: ['document', 'operation', 'order', 'other_order', 'item', 'quantity', 'decimals'],
     reasons: {
+      // The reversal of a return: its pieces go out again
+      return: { message: '{{document}} cannot be reversed: its pieces would be sent again, and {{operation}} of {{order}} names no service any more. Reopen {{order}} and name the service again first.' },
       in_the_house: { message: '{{operation}} of {{order}} names no service, so nothing is sent for it. Choose another operation, or none.' },
       other_order: { message: '{{operation}} belongs to {{other_order}}, and this document is for {{order}}. Choose the operation again.' },
       first: { message: '{{operation}} is the first operation of {{order}} that is reported, so there are no pieces to send yet. Leave the pieces empty.' },
@@ -137,7 +139,7 @@ export const OUTSIDE_REFUSALS = {
     reasons: {
       reversing: { message: '{{document}} cannot be reversed: it took {{pieces}} pieces along, and only {{there}} are still at {{supplier}} for {{operation}}. Reverse first what brought them back.' },
       // The operation has no service any more
-      in_house: { message: '{{document}} cannot be reversed: it took {{pieces}} pieces along for {{operation}}, which is done in the house now, and they are back. Reverse first what brought them back.' },
+      in_house: { message: '{{document}} cannot be reversed: it took {{pieces}} pieces along for {{operation}}, which is done in the house now, and they are back. Reverse first what brought them back; to reverse a return, name the service of the operation again before.' },
     },
   },
 

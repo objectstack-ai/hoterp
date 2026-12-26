@@ -119,7 +119,9 @@ const copyOf = ({ order, materials, operations }: Work): Work => ({ order, mater
 /** What the lines report, by the first line of each work order, and in it by operation number: each is checked with what those before it bring and take. */
 const plansOf = async (ctx: Ctx, { document, checked, named, date }: Receipt, { works, operations }: Pick<HeldWorks, 'works' | 'operations'>): Promise<{ line: GoodsLine; plan: Plan }[]> => {
   const wanted = checked.flatMap(({ line, item, base_quantity }) => {
-    const operation = operations.get(operationOf(named, line) || '');
+    const seen = operations.get(operationOf(named, line) || '');
+    // Of `works`, which are read when they are held: its number may have changed before.
+    const operation = seen && works.get(seen.work_order)!.operations.find(({ id }) => id === seen.id)!;
     return operation ? [{ line, item, base_quantity, operation }] : [];
   });
   const turns = [...new Set(wanted.map(({ operation }) => operation.work_order))];

@@ -292,6 +292,44 @@ describe('Rule 262: how large a plan can get', () => {
     expect((await calculate(days(50_000))).suggestions).toHaveLength(50_000);
     expect(await answered(days(50_001))).toEqual({ refused: ['too_many_suggestions', { most: '50000' }] });
   });
+
+  // Each takes what another makes, as nothing else is there, so all of them come in pairs that wait for each other. Were every order compared with every other, this would take several times as long as it may.
+  it.each([['one place', 'MAIN'], ['two places', 'SHOP']])('32,000 reworks of one item in %s are planned within seconds, with pauses in between', async (_, other) => {
+    const company = pins().warehouse('SHOP', 'by_itself');
+    const orders = Array.from({ length: 32_000 }, (_, i) => `W${String(i).padStart(5, '0')}`);
+    for (const [i, order] of orders.entries()) {
+      const [from, to] = i % 2 ? [other, 'MAIN'] : ['MAIN', other];
+      company.work(order, 'PIN', 10, { product_warehouse: to, start_on: T(2), due_on: T(4) }, [['PIN', 10, 0, from]]);
+    }
+    let pauses = 0;
+    const plan = await calculate(company.asInput(), async () => void pauses++);
+    expect(plan.suggestions).toEqual([]);
+    expect(plan.messages.map(({ id, kind, wanted_on }) => `${id} ${kind} ${wanted_on}`).sort()).toEqual(orders.map((order) => `${order} needed_earlier ${T(2)}`));
+    expect(plan.items.flatMap(({ problems }) => problems.flatMap(({ reason, work_orders }) => work_orders.map((order) => `${order} ${reason}`))).sort()).toEqual(orders.map((order) => `${order} waits_for_itself`));
+    expect(pauses).toBeGreaterThan(500);
+  }, 10_000);
+
+  // More than a function can be called with: 65,534 values in the sandbox and some 125,000 in Node, where this runs.
+  const MANY = 130_000;
+  const orders = Array.from({ length: MANY }, (_, i) => `W${String(i).padStart(6, '0')}`);
+  const soon = { start_on: T(2), due_on: T(4) };
+
+  it('130,000 work orders in one ring are all named', async () => {
+    // The first takes what all the others make, and each of them takes from the first.
+    const company = pins();
+    for (const [i, order] of orders.entries()) company.work(order, 'PIN', i ? 1 : MANY, soon, [['PIN', i ? 1 : MANY - 1]]);
+    const { items } = await calculate(company.asInput());
+    expect(items.flatMap(({ item, problems }) => problems.map(({ reason, work_orders }) => [item, reason, work_orders.length]))).toEqual([['PIN', 'waits_for_itself', MANY]]);
+    expect(items[0].problems[0].work_orders).toEqual(orders);
+  });
+
+  it('what takes from 130,000 work orders that are never ready is never ready either', async () => {
+    // They come in pairs, each made for the other. Of the 2 that each makes one goes into the BOX of W.
+    const company = pins().add('BOX', 'making', 1);
+    for (const [i, order] of orders.entries()) company.work(order, 'PIN', 2, { ...soon, for_material: `${orders[i % 2 ? i - 1 : i + 1]}/1` }, [['PIN', 1]]);
+    company.work('W', 'BOX', 1, { start_on: T(9), due_on: T(10) }, [['PIN', MANY]]).sales('S1', 'BOX', 1, { promised_on: T(10) });
+    expect((await company.plan()).late()).toEqual(['1 BOX of S1/1, T+10, waits for PIN']);
+  });
 });
 
 describe('The text of the calculation', () => {

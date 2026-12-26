@@ -1,18 +1,28 @@
 import { expect } from 'vitest';
 import { BillSalesOrders } from '../../src/actions/bill-customers.action';
+import { CreditSalesOrders } from '../../src/actions/credit-customers.action';
 import { ChangeSalesBillDueDate, PostSalesBill, ReverseSalesBill } from '../../src/actions/sales-bills.action';
 import { refusedWith, type Acts, type Stage, type Trade } from '../movements/storyteller';
 import type { Model } from '../oracle/model';
-import type { MoneyKind, MoneyWho } from '../oracle/money-story';
-import { NOT_THEIRS, orderIdOf, orderLine, saveLines, trade } from '../orders/storyteller';
+import type { MoneyKind, MoneyStep, MoneyWho } from '../oracle/money-story';
+import { NOT_THEIRS, orderIdOf, orderLine, ordersTold, saveLines, trade } from '../orders/storyteller';
 import { MONEY_RECORDS } from './accounts-office';
+import { paying } from './payment-steps';
 
 type Goods = Parameters<Model['money']['billed']>[0];
 
 /** The bills of the story that is told now, by the name it gives them. */
 const bills = new Map<string, string>();
-/** Drafts that *Bill* has just made, until `nameDrafts` finds which is which. */
+/** Drafts that *Bill* or *Credit* has just made, until `nameDrafts` finds which is which. */
 let unnamed: { as: string; ids: string[] } | undefined;
+
+/** Payments, and what is open. */
+const payments: Parameters<typeof paying>[3] = new Map();
+let till: { room: Stage['room']; pays: ReturnType<typeof paying> } | undefined;
+const tillOf = (room: Stage['room']) => {
+  if (till?.room !== room) till = { room, pays: paying(room, () => [...bills].map(([name, id]) => [name, { id }]), ordersTold, payments) };
+  return till.pays;
+};
 
 const AS: Record<MoneyWho, 'clerk' | 'sales' | 'purchasing' | 'accounts' | 'accountsManager'> = {
   clerk: 'clerk', sales: 'sales', purchasing: 'purchasing', accounts: 'accounts', 'accounts manager': 'accountsManager',
@@ -25,7 +35,10 @@ const goodsLine = async (stage: Stage, goods: Goods): Promise<string> =>
     ? orderLine(stage, goods)
     : (await stage.room.rows('erp_stock_movement_line', { stock_movement: stage.documents.get(goods.movement)!.id })).find(({ line_number }) => line_number === goods.line)!.id;
 
-/** Bills to customers as the steps of a random story. */
+const billLine = async (room: Stage['room'], { bill, line }: { bill: string; line: number }): Promise<string> =>
+  (await room.rows(`${BILL}_line`, { sales_bill: bills.get(bill) })).find(({ line_number }) => line_number === line)!.id;
+
+/** Bills and credits to customers as the steps of a random story. */
 export const billActs: Acts = {
   async bill({ what, as, by }, stage) {
     // A story ticks orders, movements, or lines of one of them, and the app has a list for each.
@@ -41,16 +54,25 @@ export const billActs: Acts = {
     if (answer.ok) unnamed = { as, ids: answer.data.drafts.map(({ id }: { id: string }) => id) };
     return refusedWith(answer, codes(BillSalesOrders));
   },
+  async credit({ orders, as, by }, stage) {
+    const ids = await Promise.all(orders.map((order) => orderIdOf(order)));
+    const answer = await stage.room.call(AS[by], 'POST', '/actions/erp_sales_order/erp_credit_sales_orders', { params: { _selectedIds: ids } });
+    if (answer.code === 'NOTHING_TO_CREDIT') return { ok: true };
+    if (answer.ok) unnamed = { as, ids: answer.data.drafts.map(({ id }: { id: string }) => id) };
+    return refusedWith(answer, codes(CreditSalesOrders));
+  },
   async 'save money bill'({ bill, by }, stage) {
     const { room, unitOf } = stage;
     const old = bills.get(bill.id);
     const named = (code: string | null | undefined) => code && room.idOf(code);
-    const lines = await Promise.all((bill.lines ?? []).map(async ({ line, goods, category, quantity, unit, price, discount, taxRate, amount }) => ({
+    const lines = await Promise.all((bill.lines ?? []).map(async ({ line, goods, category, quantity, unit, price, discount, taxRate, amount, credits }) => ({
       line,
       values: {
         ...(goods ? { [('order' in goods ? 'order' : 'movement') + '_line']: await goodsLine(stage, goods) } : {}), ...(category ? { category: room.idOf(category) } : {}),
+        // A credit without a quantity is *price only*. In the app that has a quantity and a price too, and one of its amount comes to the same.
+        ...(credits ? { credited_line: await billLine(room, credits), price_only: quantity === undefined, ...(quantity === undefined ? { quantity: 1 } : {}) } : {}),
         ...(quantity === undefined ? {} : { quantity: Number(quantity) }), ...(unit ? { unit: unitOf(unit) } : {}), ...(price === undefined ? {} : { price: Number(price) }),
-        // What it was settled for elsewhere. In the app that is entered as a price, and a story has only gifts.
+        // What it was settled for elsewhere, and what is given back of a price. In the app that is entered as a price, and a story settles only gifts.
         ...(amount === undefined ? {} : { price: Number(amount) }), ...(discount === undefined ? {} : { discount: Number(discount) }), ...(taxRate === undefined ? {} : { tax_rate: named(taxRate) }),
       },
     })));
@@ -59,7 +81,11 @@ export const billActs: Acts = {
       ...(bill.terms === undefined ? {} : { payment_terms: named(bill.terms) }), ...(bill.due ? { due_date: bill.due } : {}), ...(bill.useDeposits === undefined ? {} : { use_deposits: bill.useDeposits }),
       ...(bill.amount === undefined ? {} : { opening_amount: Number(bill.amount), ...(bill.reference === undefined ? {} : { reference: bill.reference }) }), ...(bill.kind === 'settled outside' ? { note: 'Billed in the old system.' } : {}),
     };
-    if (old) return saveLines(stage, AS[by], `${BILL}_line`, 'sales_bill', old, head, lines);
+    if (old) {
+      const saved = await saveLines(stage, AS[by], `${BILL}_line`, 'sales_bill', old, head, lines);
+      // The app takes a due date that stays the same, beside another bill date, for the one that it worked out itself. A story means it as entered.
+      return saved.ok && bill.due ? room.call(AS[by], 'PATCH', `/data/${BILL}/${old}`, { due_date: bill.due }) : saved;
+    }
     const made = await room.call(AS[by], 'POST', `/data/${BILL}`, head);
     if (!made.ok) return made;
     const id = (made.data.record ?? made.data).id as string;
@@ -89,10 +115,30 @@ export const billActs: Acts = {
   'change due': async ({ bill, due, by }, stage) => refusedWith(await press('erp_change_sales_bill_due_date', bill, by, { due_date: due }, stage), codes(ChangeSalesBillDueDate)),
 };
 
+/** Payments of customers, and what is matched, written off and undone of what is open. */
+const pay = async (step: MoneyStep, { room }: Stage) => (await tillOf(room).act(step))!;
+export const paymentActs: Acts = {
+  'save payment': pay, 'delete payment': pay, 'post payment': pay, 'reverse payment': pay, undo: pay,
+  async match(step, stage) {
+    // Items of the same day are matched in the order of their numbers, and a story has other ones.
+    const engine = stage.room.stack.kernel.getService<any>('objectql');
+    for (const [name, id] of [...bills, ...[...payments].map(([name, { id }]) => [name, id])])
+      await engine.update('erp_receivable', { source_document_number: name }, { where: { source_record: id }, multi: true, context: { isSystem: true } });
+    return pay(step, stage);
+  },
+  async 'write off'(step, stage) {
+    // An amount is typed for one item only (rule 64).
+    if (step.items.length > 1) for (const one of step.items) delete one.amount;
+    return pay(step, stage);
+  },
+};
+
 /** Tax rates, terms and categories do not change in a story, so each company has them once. */
 const furnished = new WeakSet<Stage['room']['company']>();
 const prepare: Trade['prepare'] = async (room, places, unitOf) => {
   bills.clear();
+  payments.clear();
+  till = undefined;
   unnamed = undefined;
   const { rates, office, market } = places;
   if (!furnished.has(room.company)) {
@@ -104,6 +150,7 @@ const prepare: Trade['prepare'] = async (room, places, unitOf) => {
     const make = async (object: string, code: string, values: Record<string, unknown>) => room.know(code, (await room.create('accountsManager', object, { name: code, ...values })).id);
     for (const { code, percent, isCost = false } of rates!.tax) await make('erp_tax_rate', code, { percentage: Number(percent), counts_as_cost: isCost });
     for (const { code, days, fromMonthEnd = false } of office!.terms) await make('erp_payment_terms', code, { days, from_end_of_month: fromMonthEnd });
+    for (const { code, kind, currency } of office!.accounts) await make('erp_money_account', code, { kind, currency });
     for (const { code } of office!.categories) await make('erp_bill_category', code, {});
   }
   await trade().prepare(room, places, unitOf);
@@ -164,47 +211,42 @@ const same: Trade['same'] = async (stage, model) => {
     const [bill] = await room.rows(BILL, { id: bills.get(name) });
     const posted = bill.status !== 'draft';
     const { kind, status, partner, date, currency, terms, due, reverses, net, total, company, taxes, lines } = money.showBill(name);
-    const typed = new Set(lines.filter((line) => line.typed !== null).map(({ line }) => line));
+    // The same holds for what a credit names: the second calculation keeps no price of it, and no quantity of what is *price only*.
+    const typed = new Set(lines.filter((line) => line.typed !== null || line.credits).map(({ line }) => line));
+    const priceOnly = new Set(lines.filter((line) => line.credits && line.quantity === null).map(({ line }) => line));
+    const creditedBy = new Map(await Promise.all(lines.filter((line) => line.credits).map(async (line) => [line.line, await billLine(room, line.credits!)] as const)));
     inApp.push({
       name, kind: bill.kind.replace('_', ' '), status: bill.status, partner: room.codeOf(bill.customer), date: day(bill.bill_date), currency: bill.currency, terms: room.codeOf(bill.payment_terms), due: day(bill.due_date),
       reverses: bill.reverses ? nameOf.get(bill.reverses) : null, ...(posted ? { net: Number(bill.net), total: Number(bill.total), company: number(bill.company_amount) } : {}),
       taxes: posted && sorted((await room.rows(`${BILL}_tax`, { sales_bill: bill.id })).map(({ tax_rate, percentage, taxed_amount, tax }) => ({ rate: room.codeOf(tax_rate), percent: Number(percentage), taxed: Number(taxed_amount), tax: Number(tax) })), ({ rate }) => rate),
       lines: sorted((await room.rows(`${BILL}_line`, { sales_bill: bill.id })).map((line) => ({
         line: line.line_number, goods: goodsOf.get(line.order_line ?? line.movement_line) ?? null, category: room.codeOf(line.category), item: room.codeOf(line.item),
-        quantity: number(line.quantity), unit: line.unit ?? null, ...(typed.has(line.line_number) ? {} : { price: number(line.price), discount: Number(line.discount ?? 0) }), taxRate: room.codeOf(line.tax_rate), ...(posted ? { amount: number(line.amount), company: number(line.company_amount) } : {}),
+        quantity: line.price_only ? null : number(line.quantity), unit: line.unit ?? null, credits: line.credited_line ?? null, ...(posted && bill.kind === 'credit' ? { tax: number(line.tax) } : {}), ...(typed.has(line.line_number) ? {} : { price: number(line.price), discount: Number(line.discount ?? 0) }), taxRate: room.codeOf(line.tax_rate), ...(posted ? { amount: number(line.amount), company: number(line.company_amount) } : {}),
       })), ({ line }) => line),
     });
     inModel.push({
       name, kind, status, partner, date, currency, terms, due, reverses, ...(posted ? { net: Number(net), total: Number(total), company: Number(company) } : {}),
       taxes: posted && sorted(taxes.map(({ rate, percent, taxed, tax }) => ({ rate, percent: Number(percent), taxed: Number(taxed), tax: Number(tax) })), ({ rate }) => rate),
       lines: sorted(lines.map((line) => ({
-        line: line.line, goods: line.goods && JSON.stringify(line.goods), category: line.category, item: line.item, quantity: number(line.quantity), unit: line.unit && unitOf(line.unit),
+        line: line.line, goods: line.goods && JSON.stringify(line.goods), category: line.category, item: line.item, quantity: priceOnly.has(line.line) ? null : number(line.quantity), unit: line.unit && unitOf(line.unit),
+        credits: creditedBy.get(line.line) ?? null, ...(posted && kind === 'credit' ? { tax: number(line.tax) } : {}),
         ...(typed.has(line.line) ? {} : { price: number(line.price), discount: Number(line.discount) }), taxRate: line.taxRate, ...(posted ? { amount: number(line.amount), company: number(line.company) } : {}),
       })), ({ line }) => line),
     });
   }
   expect(inApp).toEqual(inModel);
 
-  const items = await room.rows('erp_receivable');
-  const entries = await room.rows('erp_receivable_entry');
-  const inOrder = (rows: { date: string | null; kind: string; amount: number }[]) => sorted(rows, (row) => [row.date, row.kind, row.amount]);
-  expect(sorted(items.map((item) => ({
-    document: nameOf.get(item.source_record), partner: room.codeOf(item.customer), currency: item.currency, kind: item.kind, date: day(item.item_date), due: day(item.due_date), amount: Number(item.amount), open: Number(item.open_amount),
-    entries: inOrder(entries.filter(({ receivable }) => receivable === item.id).map((entry) => ({ date: day(entry.entry_date), kind: entry.kind.replace('_', ' '), amount: Number(entry.amount) }))),
-  })), ({ document }) => document)).toEqual(sorted(money.items('sales').map(({ id, document, partner, currency, kind, date, due, amount, open }) => ({
-    document, partner, currency, kind: money.showBill(document).reverses ? 'reversal' : kind, date, due, amount: Number(amount), open: Number(open),
-    entries: inOrder(money.entries().filter(({ item }) => item === id).map((entry) => ({ date: entry.date, kind: entry.kind, amount: Number(entry.amount) }))),
-  })), ({ document }) => document));
+  await tillOf(room).same(model, ['sales']);
 
   const billed = [];
   for (const { line, object } of goods) {
     const [row] = await room.rows(object, { id: line });
-    billed.push({ goods: goodsOf.get(line), billed: Number(row.billed_quantity ?? 0), to_bill: Number(row.to_bill_quantity ?? 0) });
+    billed.push({ goods: goodsOf.get(line), billed: Number(row.billed_quantity ?? 0), to_bill: Number(row.to_bill_quantity ?? 0), to_credit: Number(row.to_credit_quantity ?? 0) });
   }
-  expect(billed).toEqual(goods.map(({ name }) => ({ goods: JSON.stringify(name), billed: Number(money.billed(name)), to_bill: Number(money.toBill(name)) })));
+  expect(billed).toEqual(goods.map(({ name }) => ({ goods: JSON.stringify(name), billed: Number(money.billed(name)), to_bill: Number(money.toBill(name)), to_credit: 'order' in name ? Number(money.toCredit(name)) : 0 })));
 };
 
-/** For `tellStories`: a story of stage 2 with bills to customers and what is brought over. What the later cards of stage 3 build is left out. */
+/** For `tellStories`: a story of stage 2 with bills to customers and what is brought over. What the later cards of stage 3 build is left out, unless `more` says otherwise. */
 export const billsToCustomers = (more: Partial<Record<MoneyKind, boolean>> = {}): Trade => ({
   ...trade(),
   money: { "suppliers' bills": false, credits: false, payments: false, matching: false, 'credit limits': false, 'closed accounts': false, exports: false, ...more },
@@ -214,9 +256,14 @@ export const billsToCustomers = (more: Partial<Record<MoneyKind, boolean>> = {})
   },
   prepare,
   same,
-  // Suppliers' opening items are posted by a card of their own.
+  // Suppliers' opening items and credits are posted by a card of their own.
   skip: (step, stage, model) => {
     if (step.do === 'save money bill') return step.bill.side === 'purchase';
+    if (step.do === 'save payment') return ['paid', 'received back'].includes(step.payment.kind);
+    if ('payment' in step && !payments.has(step.payment)) return true;
+    if (step.do === 'match' || step.do === 'write off') return step.items.some((one) => !model.money.items('sales').some(({ id }) => id === (typeof one === 'string' ? one : one.item)));
+    if (step.do === 'undo') return !model.money.matches().some(({ number }) => number === step.match);
+    if (step.do === 'credit') return model.order(step.orders[0]).kind === 'purchase';
     return 'bill' in step && typeof step.bill === 'string' && !model.money.bills().includes(step.bill) && !bills.has(step.bill);
   },
 });

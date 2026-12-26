@@ -16,11 +16,13 @@ describe('Sending to a supplier with several people at once', () => {
   let clerks: User[];
   let workers: User[];
   let managers: User[];
+  let keeper: User;
   beforeAll(async () => {
     shop = await runSender();
     clerks = await shop.app.users(8, 'erp_stock_clerk');
     workers = await shop.app.users(8, 'erp_shop_floor');
     managers = await shop.app.users(2, 'erp_production');
+    [keeper] = await shop.app.users(1, 'erp_stock_manager');
     await shop.ready();
     await shop.receiveGoods('MAIN', [{ item: 'TUBE', quantity: 100_000 }, { item: 'HANGER', quantity: 100_000 }]);
   });
@@ -108,5 +110,49 @@ describe('Sending to a supplier with several people at once', () => {
       expect(await shop.numbers(id), `round ${round}`).toEqual(back.code ? [12, 2, 2, 10, 0] : [10, 0, 2, 10, 2]);
     }
     console.log('a return beside a receipt', seen);
+  });
+
+  it('a return beside a new issue: never more sent than there is', async () => {
+    const seen: Record<string, number> = {};
+    for (let round = 0; round < ROUNDS; round++) {
+      const { id } = await shop.usualOrder();
+      expect(await shop.move(id, { pieces: 12 }, clerks[0])).not.toHaveProperty('code');
+      const drafts = [await shop.draft(id, { kind: 'return', pieces: 6 }, clerks[0]), await shop.draft(id, { pieces: 6 }, clerks[1])];
+      const [back, again] = await Promise.all(drafts.map((draft, i) => shop.issues.post(draft, clerks[i])));
+      expect(back.code, `round ${round}`).toBeUndefined();
+      expect([undefined, 'MORE_SENT_THAN_GIVEN'], `round ${round}`).toContain(again.code);
+      count(seen, again.code ? 'issue first' : 'return first');
+      expect(await shop.numbers(id), `round ${round}`).toEqual(again.code ? [6, 6, 12, 20, 6] : [12, 12, 12, 20, 0]);
+    }
+    console.log('a return beside a new issue', seen);
+  });
+
+  it('a return beside the reversal of its issue: exactly one of them', async () => {
+    const seen: Record<string, number> = {};
+    for (let round = 0; round < ROUNDS; round++) {
+      const { id } = await shop.usualOrder();
+      const { document } = await shop.move(id, { pieces: 12 }, clerks[0]);
+      const draft = await shop.draft(id, { kind: 'return', pieces: 12 }, clerks[0]);
+      const answers = await Promise.all([shop.issues.post(draft, clerks[0]), shop.issues.reverse(document, keeper)]);
+      expect(codes(answers), `round ${round}`).toEqual(['MORE_THAN_AT_SUPPLIER', 'ok']);
+      count(seen, answers[0].code ? 'reversed' : 'returned');
+      expect(await shop.numbers(id), `round ${round}`).toEqual([0, 0, 12, 20, 12]);
+    }
+    console.log('a return beside the reversal of its issue', seen);
+  });
+
+  it('the reversal of a return beside a new issue: exactly one of them', async () => {
+    const seen: Record<string, number> = {};
+    for (let round = 0; round < ROUNDS; round++) {
+      const { id } = await shop.usualOrder();
+      await shop.move(id, { pieces: 12 }, clerks[0]);
+      const { document } = await shop.move(id, { kind: 'return', pieces: 12 }, clerks[0]);
+      const draft = await shop.draft(id, { pieces: 12 }, clerks[0]);
+      const answers = await Promise.all([shop.issues.post(draft, clerks[0]), shop.issues.reverse(document, keeper)]);
+      expect(codes(answers), `round ${round}`).toEqual(['MORE_SENT_THAN_GIVEN', 'ok']);
+      count(seen, answers[0].code ? 'reversed' : 'sent');
+      expect(await shop.numbers(id), `round ${round}`).toEqual([12, 12, 12, 20, 0]);
+    }
+    console.log('the reversal of a return beside a new issue', seen);
   });
 });

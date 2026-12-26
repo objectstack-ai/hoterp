@@ -549,7 +549,7 @@ describe('where two rules meet', () => {
     expect([left('DESK', T(-5)), left('DESK', T(-3)), left()]).toEqual([stock(10, 1000), stock(6, 600), stock(6, 660)]);
   });
 
-  it('EX-03-113 the rate of an old order', () => {
+  it('EX-03-113 the rate of an old order, and EX-03-193 a rate entered in the morning', () => {
     const euro = (from: string, buys: string) => done(model.money.saveExchangeRate({ currency: 'EUR', from, buys }));
     const received20October = (before: () => void) => {
       begin(false);
