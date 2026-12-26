@@ -136,9 +136,11 @@ const as = async ({ room, people }: Shop, person: string, by: MakingStep['by']) 
   await room.seed('sys_user_permission_set', { user_id: people[person], permission_set: HOLDS[by] });
   return person as Role;
 };
+/** An operation has a plan, which *Fetches Materials* may not read. The platform tells such a person that there is no such button, where it tells others that they may not press it. */
+const NOT_THEIRS = (object: string) => (object === 'erp_work_order_operation' ? ['PERMISSION_DENIED', 'RESOURCE_NOT_FOUND'] : ['PERMISSION_DENIED']);
 const pressedBy = async ({ room }: Shop, object: string, action: { name: string; refusals?: object }, id: string, by: Role, params: Row = {}): Promise<Did & { answer: Answer }> => {
   const answer = await room.press(object, action.name, id, by, params);
-  return { ...refusedWith(answer, [...Object.keys(action.refusals!), 'PERMISSION_DENIED']), answer };
+  return { ...refusedWith(answer, [...Object.keys(action.refusals!), ...NOT_THEIRS(object)]), answer };
 };
 const pieces = ({ batchInApp }: Shop, { date, good, scrapped, reason, minutes, batch, anyway }: Partial<Report>) => ({
   ...(date ? { report_date: date } : {}), good_quantity: Number(good ?? 0), scrapped_quantity: Number(scrapped ?? 0), scrap_reason: reason ?? null, minutes: minutes ?? null,

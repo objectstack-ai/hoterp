@@ -196,7 +196,14 @@ const plansOperations = Object.assign({}, ...operations.map((object) => writes(o
  */
 const COPIED_FROM = 'erp_work_order_operation.bill_operation';
 const READS_NO_BILLS = { [COPIED_FROM]: { readable: false, editable: false } };
-const READS_BILLS = { [COPIED_FROM]: { readable: true, editable: false } };
+const READS_BILLS = { [COPIED_FROM]: { readable: true, editable: false }, 'erp_bill_of_materials_operation.plan': { readable: true, editable: false } };
+/** The same for the fields that name an inspection plan: who reads no plans is shown none of them (docs/stages/06-quality/design.md, *Who may do what*). */
+const PLANS_OF_ITEM = PLANS_OF.erp_item.map((field) => `erp_item.${field}`);
+const PLANS_ELSEWHERE = ['erp_inspection.plan', 'erp_work_order_operation.plan'];
+const plansAs = (readable: boolean, fields: string[]) => Object.fromEntries(fields.map((field) => [field, { readable, editable: false }]));
+const NO_PLANS_OF_ITEMS = plansAs(false, PLANS_OF_ITEM);
+const READS_NO_PLANS = plansAs(false, [...PLANS_OF_ITEM, ...PLANS_ELSEWHERE]);
+const READS_PLANS = plansAs(true, [...PLANS_OF_ITEM, ...PLANS_ELSEWHERE]);
 
 /** Every one of these can be exported too. */
 const exported = <O extends object>(objects: O) =>
@@ -208,6 +215,7 @@ export const EmployeePermissions = definePermissionSet({
   description: 'Sees items, warehouses, what is on hand, and the machines with their maintenance, writes purchase requests, reports faults and reads meters. Every member has it.',
   isDefault: true,
   objects: { ...masterData, ...requests, erp_stock_balance: read, ...maintenance },
+  fields: NO_PLANS_OF_ITEMS,
 });
 
 export const StockClerkPermissions = definePermissionSet({
@@ -232,7 +240,7 @@ export const StockClerkPermissions = definePermissionSet({
     ...quality,
     erp_supplier_item: read,
   },
-  fields: { ...READS_CREDIT, ...READS_NO_BILLS },
+  fields: { ...READS_PLANS, ...READS_CREDIT, ...READS_NO_BILLS },
   systemPermissions: [
     'erp_enter_stock', 'erp_post_movement', 'erp_enter_deliveries', 'erp_enter_receipts', 'erp_see_free_stock',
     'erp_enter_issues', 'erp_post_issues', 'erp_trace_batches', 'erp_see_short_materials', 'erp_hold_goods',
@@ -264,7 +272,7 @@ export const StockManagerPermissions = definePermissionSet({
     ...exported({ ...bills, ...production, ...issues, ...reportCosts, ...quality, ...costs, ...costEntries }),
     ...thePlan,
   },
-  fields: { ...READS_CREDIT, ...READS_BILLS },
+  fields: { ...READS_PLANS, ...READS_CREDIT, ...READS_BILLS },
   systemPermissions: [
     'erp_enter_stock',
     'erp_post_movement',
@@ -345,7 +353,7 @@ export const SalesPermissions = definePermissionSet({
     ...lateForCustomers,
     ...inspections,
   },
-  fields: { ...READS_CREDIT, ...READS_NO_BILLS },
+  fields: { ...READS_NO_PLANS, ...READS_CREDIT, ...READS_NO_BILLS },
   systemPermissions: ['erp_keep_sales_orders', 'erp_see_sales_prices', 'erp_see_credit', 'erp_reserve_stock', 'erp_enter_deliveries', 'erp_see_free_stock', 'erp_see_short_materials', 'erp_see_customer_hold'],
   // `closedStates` and the hook of the order keep every order that was confirmed once.
   rowLevelSecurity: deletesAll('erp_sales_order'),
@@ -376,7 +384,7 @@ export const PurchasingPermissions = definePermissionSet({
     ...plan,
     ...inspections,
   },
-  fields: { ...READS_CREDIT, ...READS_NO_BILLS, ...writes('erp_supplier_item', 'rest'), ...plansItem },
+  fields: { ...READS_PLANS, ...READS_CREDIT, ...READS_NO_BILLS, ...writes('erp_supplier_item', 'rest'), ...plansItem },
   systemPermissions: [
     'erp_keep_purchase_orders', 'erp_accept_differences', 'erp_decide_on_requests', 'erp_see_costs', 'erp_enter_receipts', 'erp_see_free_stock', 'erp_see_short_materials', 'erp_see_plan', 'erp_work_with_plan', 'erp_see_customer_hold',
   ],
@@ -413,7 +421,7 @@ export const ProductionPermissions = definePermissionSet({
     ...thePlan,
     ...quality,
   },
-  fields: { ...READS_CREDIT, ...plansItem, ...writesOperations },
+  fields: { ...READS_PLANS, ...READS_CREDIT, ...plansItem, ...writesOperations },
   systemPermissions: [
     'erp_keep_bills', 'erp_keep_work_orders', 'erp_reserve_materials', 'erp_enter_issues', 'erp_report_production', 'erp_manage_production_reports', 'erp_trace_batches',
     'erp_see_free_stock', 'erp_see_short_materials', 'erp_see_plan', 'erp_work_with_plan', 'erp_see_customer_hold',
@@ -430,7 +438,7 @@ export const ShopFloorPermissions = definePermissionSet({
   label: 'Shop Floor',
   description: 'Sees work orders and what there is to do, and reports what they made.',
   objects: { ...masterData, erp_stock_balance: read, ...production, erp_production_report: { ...enter, ...remove }, ...quality },
-  fields: READS_NO_BILLS,
+  fields: { ...READS_PLANS, ...READS_NO_BILLS },
   systemPermissions: ['erp_report_production', 'erp_see_free_stock', 'erp_see_short_materials'],
   // Everyone reads all reports, and a draft is changed and deleted by whoever made it: the object's `sharingModel`.
 });
@@ -442,7 +450,7 @@ export const FetchesMaterialsPermissions = definePermissionSet({
   description: 'Adds issuing materials for work orders and bringing them back.',
   // Whoever may hold goods opens what they held, and whoever is refused goods the inspection or the hold that the refusal names.
   objects: { ...masterData, erp_stock_balance: read, erp_work_order: read, erp_work_order_material: read, erp_work_order_operation: read, ...issues, ...inspections },
-  fields: READS_NO_BILLS,
+  fields: { ...READS_NO_PLANS, ...READS_NO_BILLS },
   systemPermissions: ['erp_enter_issues', 'erp_post_issues', 'erp_see_free_stock', 'erp_see_short_materials', 'erp_hold_goods'],
   rowLevelSecurity: deletesAll('erp_material_issue'),
 });
@@ -452,6 +460,7 @@ export const TechnicianPermissions = definePermissionSet({
   label: 'Technician',
   description: 'Works on maintenance jobs: enters, starts and finishes them, and asks for parts.',
   objects: { ...masterData, erp_stock_balance: read, ...maintenance, ...jobs, ...partsAndFirms, erp_meter_reading: { ...maintenance.erp_meter_reading, ...remove } },
+  fields: NO_PLANS_OF_ITEMS,
   systemPermissions: ['erp_work_on_maintenance'],
 });
 
@@ -474,6 +483,7 @@ export const MaintenanceManagerPermissions = definePermissionSet({
       erp_meter_reading: { ...maintenance.erp_meter_reading, ...remove },
     }),
   },
+  fields: NO_PLANS_OF_ITEMS,
   systemPermissions: ['erp_work_on_maintenance', 'erp_manage_maintenance', 'erp_see_maintenance_costs'],
   rowLevelSecurity: deletesAll('erp_equipment', 'erp_equipment_group', 'erp_maintenance_plan', 'erp_equipment_standstill', 'erp_meter_reading'),
 });
@@ -483,7 +493,7 @@ export const AccountsPermissions = definePermissionSet({
   label: 'Accounts',
   description: 'Bills customers, enters what suppliers bill, and what is received and paid, keeps what is open, adds freight and duty to what goods cost, and exports for the accounting software.',
   objects: { ...masterData, ...behindMoney, ...exported({ ...moneyMasterData, ...customersMoney(ENTERED), ...suppliersMoney(ENTERED), ...costs, ...costEntries, ...closingAndExport }) },
-  fields: READS_CREDIT,
+  fields: { ...NO_PLANS_OF_ITEMS, ...READS_CREDIT },
   systemPermissions: ['erp_enter_money', 'erp_see_costs', 'erp_see_sales_prices', 'erp_see_credit', 'erp_see_customer_hold'],
   // `closedStates` keeps posted and reversed documents.
   rowLevelSecurity: [...deletesAll('erp_sales_bill', 'erp_purchase_bill', 'erp_customer_payment', 'erp_supplier_payment'), ...costEntriesOf('added_cost', "kind == 'added_cost'")],
@@ -507,7 +517,7 @@ export const AccountsManagerPermissions = definePermissionSet({
     }),
     sys_exchange_rate: ENTERED,
   },
-  fields: sharedWithAccounts('accounts manager'),
+  fields: { ...NO_PLANS_OF_ITEMS, ...sharedWithAccounts('accounts manager') },
   systemPermissions: ['erp_enter_money', 'erp_manage_money', 'erp_accept_differences', 'erp_see_costs', 'erp_set_costs', 'erp_see_sales_prices', 'erp_see_credit', 'erp_see_margins', 'erp_see_customer_hold'],
   rowLevelSecurity: [
     ...deletesAll('erp_sales_bill', 'erp_purchase_bill', 'erp_customer_payment', 'erp_supplier_payment', 'erp_payment_terms', 'erp_tax_rate', 'erp_bill_category', 'erp_money_account'),
@@ -523,7 +533,7 @@ export const InspectorPermissions = definePermissionSet({
   label: 'Inspector',
   description: 'Inspects goods, and puts goods aside that are not OK.',
   objects: inspecting,
-  fields: { ...READS_CREDIT, ...READS_NO_BILLS },
+  fields: { ...READS_PLANS, ...READS_CREDIT, ...READS_NO_BILLS },
   systemPermissions: ['erp_inspect_goods', 'erp_hold_goods', 'erp_see_customer_hold'],
 });
 
@@ -547,7 +557,7 @@ export const QualityManagerPermissions = definePermissionSet({
       erp_hold_decision: read,
     }),
   },
-  fields: { ...READS_CREDIT, ...writes('erp_item', 'plans'), ...writes('erp_supplier_item', 'plans'), ...plansOperations },
+  fields: { ...READS_PLANS, ...READS_CREDIT, ...writes('erp_item', 'plans'), ...writes('erp_supplier_item', 'plans'), ...plansOperations },
   // Whoever blocks a batch has to find out who got it. The two lists name customers and suppliers, and no price.
   systemPermissions: ['erp_inspect_goods', 'erp_hold_goods', 'erp_decide_on_held_goods', 'erp_trace_batches', 'erp_see_customer_hold'],
   rowLevelSecurity: deletesAll('erp_inspection_plan'),

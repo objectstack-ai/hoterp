@@ -9,6 +9,8 @@ type Row = Record<string, any>;
 type Person = Role | 'administrator' | 'installer';
 const PEOPLE = [...Object.keys(PERMISSION_SETS), 'administrator', 'installer'] as Person[];
 const INSPECTS: Person[] = ['inspector', 'qualityManager', 'administrator', 'installer'];
+/** *Purchasing* too: a name can only be shown to who may read the plan. */
+const READS_PLANS: Person[] = ['clerk', 'manager', 'purchasing', 'production', 'shopFloor', ...INSPECTS];
 const DECIDES: Person[] = ['qualityManager', 'administrator', 'installer'];
 
 /**
@@ -198,6 +200,27 @@ describe('Who may do what with quality, field by field and button by button', ()
       for (const object of ['erp_purchase_order', 'erp_purchase_order_line', 'erp_sales_order', 'erp_sales_price', 'erp_stock_ledger']) expect([object, (await room.call(person, 'GET', `/data/${object}`)).status]).toEqual([object, 403]);
     }
   });
+
+  it('the row *Plan of an item, plan of an operation*: who may not read plans gets no id of one either', async () => {
+    const plan = room.idOf('LOOK');
+    const item = await room.asSystem('erp_item', { id: room.idOf('LEG'), inspect_when_received: plan, inspect_when_returned: plan, inspect_when_made: plan });
+    const { id: work_order } = await room.create('production', 'erp_work_order', { product: room.idOf('LEG'), quantity: 10, product_warehouse: room.idOf('MAIN') });
+    const operation = await room.create('production', 'erp_work_order_operation', { work_order, operation_number: 10, name: 'Turn', reported: true, plan });
+    const inspection = await received();
+    const [{ plan: inspectedBy }] = await room.rows('erp_inspection', { id: inspection });
+    const seen: Record<string, string[]> = {};
+    for (const person of PEOPLE) {
+      seen[person] = [];
+      for (const [what, path] of [['item', `erp_item/${item.id}`], ['operation', `erp_work_order_operation/${operation.id}`], ['inspection', `erp_inspection/${inspection}`], ['plan', `erp_inspection_plan/${plan}`]] as const) {
+        const { ok, data } = await ask(person, 'GET', `/data/${path}`);
+        const record = data?.record ?? data ?? {};
+        if (ok && (what === 'plan' || (what === 'item' ? ['inspect_when_received', 'inspect_when_returned', 'inspect_when_made'] : ['plan']).every((field) => record[field] === (what === 'inspection' ? inspectedBy : plan)))) seen[person].push(what);
+        else if (ok) for (const id of [plan, inspectedBy]) expect(JSON.stringify(record), `${person} ${what}`).not.toContain(id);
+      }
+    }
+    const [all, none] = [['item', 'operation', 'inspection', 'plan'], []];
+    expect(seen).toEqual(Object.fromEntries(PEOPLE.map((person) => [person, READS_PLANS.includes(person) ? all : person === 'masterData' ? ['item', 'plan'] : none])));
+  });
 });
 
 /** Somebody may hold several sets, and one that says nothing of a field gives nothing of it. So each says it: whoever reads bills reads which operation one was copied from. */
@@ -208,4 +231,14 @@ it('which operation of a bill an operation was copied from is for who reads bill
   expect(Object.fromEntries(sets.map((set) => [set.name, set.fields?.['erp_work_order_operation.bill_operation']?.readable]))).toEqual(
     Object.fromEntries(sets.map((set) => [set.name, reads(set, 'erp_bill_of_materials_operation')])),
   );
+});
+
+it('the plan of an item, an operation and an inspection is for who reads inspection plans', () => {
+  const reads = (set: Row, object: string) => set.objects?.[object]?.allowRead === true;
+  const named = (config.objects as Row[]).flatMap((object) => Object.entries(object.fields as Row).filter(([, { reference }]) => reference === 'erp_inspection_plan').map(([field]) => [object.name, field] as const))
+    .filter(([object]) => object !== 'erp_inspection_plan_check');
+  expect(named).toContainEqual(['erp_item', 'inspect_when_received']);
+  for (const [object, field] of named)
+    for (const set of (config.permissions as Row[]).filter((set) => reads(set, object)))
+      expect({ [`${set.name} ${object}.${field}`]: set.fields?.[`${object}.${field}`]?.readable }).toEqual({ [`${set.name} ${object}.${field}`]: reads(set, 'erp_inspection_plan') });
 });

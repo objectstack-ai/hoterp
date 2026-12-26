@@ -137,6 +137,18 @@ test('a quality manager writes a plan with its checks and gives it to an item', 
   expect(leg.plan).toBe(plan.id);
 });
 
+test('somebody of Sales is shown nothing restricted on an item that has an inspection plan', async ({ page, browser }) => {
+  expect(await room.call('qualityManager', 'PATCH', `/data/erp_item/${room.idOf('OIL')}`, { inspect_when_received: room.idOf('LOOK') })).toMatchObject({ ok: true });
+  const record = `erp_item/record/${room.idOf('OIL')}`;
+  const manager = await browser.newPage();
+  await openAs(manager, room.app, room.users.qualityManager, record);
+  await expect(manager.getByText('Inspect When Received').first()).toBeVisible();
+  await manager.close();
+  await openAs(page, room.app, room.users.sales, record);
+  await expect(page.getByText('Planning', { exact: true }).first()).toBeVisible();
+  for (const what of ['Inspect When Received', 'Restricted record']) await expect(page.getByText(what)).toHaveCount(0);
+});
+
 test.describe('in Chinese', () => {
   test.use({ locale: 'zh-CN' });
 
