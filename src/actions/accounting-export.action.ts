@@ -58,5 +58,5 @@ const spreadsheet = { ...file, visible: P`record.sheet != 'quickbooks_invoices'`
 const invoices = { ...file, visible: P`record.sheet == 'quickbooks_invoices'` };
 export const DownloadExcel = defineAction({ ...spreadsheet, name: 'erp_download_excel', label: 'For Excel', order: 1, target: download('xlsx', 'erp_export_row') });
 export const DownloadCsv = defineAction({ ...spreadsheet, name: 'erp_download_csv', label: 'CSV', order: 2, target: download('csv', 'erp_export_row') });
-/** Only the English headings are those that the import knows. */
-export const DownloadInvoices = defineAction({ ...invoices, name: 'erp_download_invoices', label: 'CSV for QuickBooks Online', order: 1, target: `${download('csv', 'erp_export_invoice_row')}&locale=en` });
+/** Its headings are English in every language: src/translations/zh-Hans/objects/export-invoice-row.ts. */
+export const DownloadInvoices = defineAction({ ...invoices, name: 'erp_download_invoices', label: 'CSV for QuickBooks Online', order: 1, target: download('csv', 'erp_export_invoice_row') });

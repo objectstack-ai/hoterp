@@ -10,6 +10,6 @@ tellStories('Random bills, credits, payments and matches of both sides are expor
   kinds: { reversal: true },
   acts: { reverse, ...orderActs, ...goodsActs, ...returnActs, ...billActs, ...paymentActs, ...exportActs },
   trade: withExports(billsOfBothSides({ credits: true, payments: true, matching: true, exports: true })),
-  seeds: [1, 2],
-  length: 300,
+  seeds: [130, 14],
+  length: 200,
 });

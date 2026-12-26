@@ -163,10 +163,9 @@ export const setFree = async (ctx: Ctx, made: Export, step: Step, isTime: () => 
       if (!isTime()) return false;
       rows = (await Rows.find({ where: { accounting_export: made.id }, fields: ['id'], orderBy: [{ field: 'id', order: 'asc' }], limit: SIZE })) as Row[];
       const goesOn = await step(async () => {
-        for (const id of rows.map((row) => row.id).sort()) {
-          if (object === 'erp_export_match') await Rows.delete({ where: { id } });
-          else await Rows.update({ accounting_export: null }, { multi: true, where: { id, accounting_export: made.id } });
-        }
+        const ids = rows.map((row) => row.id).sort();
+        if (object === 'erp_export_match' && ids.length) await Rows.delete({ multi: true, where: { id: { $in: ids } } });
+        else for (const id of ids) await Rows.update({ accounting_export: null }, { multi: true, where: { id, accounting_export: made.id } });
       });
       if (!goesOn) return false;
     }

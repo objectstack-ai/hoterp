@@ -64,7 +64,7 @@ const sameExport = async (name: string, stage: Stage, model: Model) => {
   })))).toEqual(sorted(there.bills.map((bill) => ({
     id: bill.id, kind: bill.kind, partner: bill.partner, date: bill.date, due: bill.due, currency: bill.currency, total: number(bill.total), company: number(bill.company), reverses: bill.reverses,
   }))));
-  for (const row of bills) expect(Math.round((Number(row.amount) + Number(row.tax) - Number(row.total)) * 1000), JSON.stringify(row)).toBe(0);
+  for (const row of bills) expect(number(row.amount) + number(row.tax), JSON.stringify(row)).toBeCloseTo(number(row.total), 5);
 
   const lines = [...(await sheet(id, 'sales_bill_lines')), ...(await sheet(id, 'purchase_bill_lines'))];
   expect(sorted(lines.map((row) => ({
@@ -90,14 +90,16 @@ const sameExport = async (name: string, stage: Stage, model: Model) => {
     settled: sorted(one.settled.map(({ item, amount }) => ({ document: documentOf(item), amount: number(amount) }))),
   }))));
 
+  // The app saves the number of a supplier's bill in capitals, and a customer's as it was typed.
+  const former = (reference: string | null | undefined) => reference?.trim().toUpperCase();
   const both = (documents: (string | null | undefined)[]) => documents.filter((one) => one != null).sort();
   const matchesHere = (found: Record<string, any>[]) => sorted(found.map((row) => ({
     documents: both([told(row.document), told(row.other_document)]), amount: number(row.amount), date: day(row.date), reason: row.reason?.replaceAll('_', ' ') ?? null, isUndo: Boolean(row.undo),
-    opening: both([row.document_is === 'opening' ? row.document_before : null, row.other_is === 'opening' ? row.other_before : null]),
+    opening: both([row.document_is === 'opening' ? former(row.document_before) : null, row.other_is === 'opening' ? former(row.other_before) : null]),
   })));
   const matchesThere = sorted(there.matches.map((match) => ({
     documents: both(match.items.map(documentOf)), amount: number(match.amount) * (match.isUndo && Number(match.amount) > 0 ? -1 : 1), date: match.date, reason: match.reason, isUndo: match.isUndo,
-    opening: both(match.opening.map(({ reference }) => reference)),
+    opening: both(match.opening.map(({ reference }) => former(reference))),
   })));
   expect(matchesHere(await sheet(id, 'matches'))).toEqual(matchesThere);
 
@@ -132,6 +134,10 @@ export const withExports = (trade: Trade): Trade => ({
   },
   async prepare(room, places, unitOf) {
     await trade.prepare(room, places, unitOf);
+    // What the second calculation calls the account for goods.
+    const [settings] = await room.rows('erp_settings');
+    if (settings) await room.stack.kernel.getService<any>('objectql').update('erp_settings', { id: settings.id, cost_of_goods_account: 'cost of goods' }, { context: { isSystem: true } });
+    else await room.stack.seed('erp_settings', [{ key: 'settings', cost_of_goods_account: 'cost of goods' }]);
     for (const { code, account } of places.office!.categories) expect(await room.call('accountsManager', 'PATCH', `/data/erp_bill_category/${room.idOf(code)}`, { account })).toMatchObject({ ok: true });
   },
   async same(stage, model) {

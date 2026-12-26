@@ -49,6 +49,11 @@ export class User {
     return { ok: false, status: response.status, code: error.declaredCode ?? error.code, message: error.userMessage ?? error.message };
   }
 
+  /** Asks for a file, as a link in the app does. `path` is the whole one. */
+  download(path: string): Promise<Response> {
+    return fetch(`${this.origin}${path}`, { headers: { authorization: `Bearer ${this.token}` } });
+  }
+
   /** Presses a button: runs an action, on one record when `recordId` is given. */
   action(object: string, name: string, params: Record<string, unknown>, recordId?: string) {
     return this.call('POST', `/actions/${object}/${name}${recordId ? `/${recordId}` : ''}`, { params });
