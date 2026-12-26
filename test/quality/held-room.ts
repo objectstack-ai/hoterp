@@ -17,6 +17,8 @@ export const holding = (room: Pick<InspectionRoom, 'press' | 'at' | 'rows'>) => 
   /** Without a quantity: all that is left. */
   decide: (hold: string, decision: Decision, quantity?: number, params: Record<string, unknown> = {}, by: By = 'qualityManager') =>
     room.press('erp_hold', BUTTONS[decision], hold, by, { ...(quantity === undefined ? {} : { quantity }), ...params }),
+  /** Of a *Scrap* of pieces at an operation. */
+  takeBack: (decision: string, by: By = 'qualityManager') => room.press('erp_hold_decision', 'erp_held_goods_take_back', decision, by),
   /** A hold with its quantities as numbers. */
   async heldAs(id: string) {
     const [{ quantity, left_quantity, not_ok_quantity, ...hold }] = await room.rows('erp_hold', { id });

@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { day } from '../../fixtures/stock-company';
 import { refused } from '../../making/reports/floor';
 import { FULL } from '../../making/work-orders/jobs';
@@ -169,7 +169,9 @@ describe('What a report makes is inspected', () => {
     expect(await reserved()).toBe(0);
     expect(await finish((await lookedAt(id, 20)).id, 1)).toMatchObject(done);
     expect(await reserved()).toBe(9);
-    // Use as Is of the last one is the card of the decisions.
+    const [{ id: hold }] = await shop.rows('erp_hold');
+    expect(await shop.held.decide(hold, 'use', 1, { note: 'For the showroom' })).toMatchObject(done);
+    expect(await reserved()).toBe(10);
   });
 
   it('rule 126: what is made for a material of another order is reserved for that, but nothing of a batch that is blocked', async () => {
@@ -250,13 +252,20 @@ describe('What a report makes is inspected', () => {
     const { id: first } = await lookedAt(id, 10);
     const { id: second } = (await shop.inspections.split(first, 4)).data;
     expect(await finish(first)).toMatchObject(refused('INSPECTION_INCOMPLETE'));
-    await shop.inspections.finished(first, 2);
-    await shop.inspections.finished(second);
+    // In the same millisecond, so that the time does not tell the two rows apart.
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
+    try {
+      await shop.inspections.finished(first, 2);
+      await shop.inspections.finished(second);
+    } finally {
+      vi.useRealTimers();
+    }
     expect(await finish(second)).toMatchObject(refused('INSPECTION_CLOSED'));
     expect(await finish(first, 7)).toMatchObject(refused('INSPECTION_CLOSED'));
     const rows = await made();
     expect(rows.map(({ quantity }) => quantity)).toEqual([4, 4]);
-    expect([(await shop.inspections.one(first)).ledger_row, (await shop.inspections.one(second)).ledger_row]).toEqual(rows.map((row) => row.id));
+    const own = [(await shop.inspections.one(first)).ledger_row, (await shop.inspections.one(second)).ledger_row];
+    expect(own.sort()).toEqual(rows.map((row) => row.id).sort());
     expect(await shop.pieces(id, 10)).toEqual([10, 0, 2]);
     expect(await shop.order(id)).toMatchObject({ made_quantity: 8, open_quantity: 2 });
   });
