@@ -199,9 +199,6 @@ The product is written in English, and its screens are kept in Simplified Chines
 fails for a missing label and `pnpm typecheck` for a missing refusal; nothing checks a page text. The README itself and the demo
 data are in English only for now.
 
-**Fable reads every change of the manual, in both languages, before it is on the website.** The product owner asked on 2026-12-25
-「文档改完都会用 fable 审核吗」, and the answer was yes.
-
 The manual and the documentation on the website are in both languages. `src/docs/<page>.zh-Hans.md` stands beside `<page>.md` with the
 same front matter keys and sections, names every button as the Chinese screen does and takes its terms from `words.ts`. ⛔ A PR that adds
 an English page adds its Chinese one, and a PR that changes one changes both. The same holds for `apps/site/content`, and for the sections
