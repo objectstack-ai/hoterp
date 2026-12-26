@@ -3,6 +3,7 @@ import { defineAction } from '@objectstack/spec/ui';
 import { goodAfterAll, holdGoods, inspectAgain, returnToSupplier, scrapHeld, useAsIs } from '../logic/quality/held-goods.js';
 import { POSTING_REFUSALS } from '../posting/posting.js';
 import { refusals, type RefusalCode } from '../posting/refusals.js';
+import { WORK_ORDER_REFUSALS } from '../production/work-orders.js';
 
 const heldAs = (field: 'reason' | 'what_is_wrong' | 'pictures') => ({ field, objectOverride: 'erp_hold' });
 
@@ -40,7 +41,9 @@ export const HoldGoods = defineAction({
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,
 });
-const DECIDE_REFUSALS = ['DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'QUANTITY_NOT_POSSIBLE', 'HOLD_CLOSED', 'HOLD_HAS_LESS', 'NOT_BUILT_YET', ...POSTING_REFUSALS] satisfies RefusalCode[];
+const DECIDE_REFUSALS = ['DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'QUANTITY_NOT_POSSIBLE', 'HOLD_CLOSED', 'HOLD_HAS_LESS', ...POSTING_REFUSALS] satisfies RefusalCode[];
+/** The four that are for pieces at an operation too, whose order has to be released (rule 211). */
+const DECIDE_PIECES_REFUSALS = [...DECIDE_REFUSALS, ...WORK_ORDER_REFUSALS] satisfies RefusalCode[];
 
 const quantity = { name: 'quantity', label: 'Quantity', type: 'number' as const, helpText: 'In the base unit. Leave empty for all that is left.' };
 const note = { field: 'note', objectOverride: 'erp_hold_decision', label: 'Note' };
@@ -61,10 +64,10 @@ export const HeldGoodsGoodAfterAll = defineAction({
   label: 'Good after All',
   icon: 'thumbs-up',
   order: 1,
-  description: 'The goods were right. They can be used from now on, and do not count against the supplier.',
+  description: 'The goods were right. They can be used from now on, and do not count against the supplier. Pieces go on to the next operation, or into stock.',
   params: [quantity, note],
   successMessage: 'The decision is on {{ record.hold_number }}.',
-  refusals: refusals(...DECIDE_REFUSALS),
+  refusals: refusals(...DECIDE_PIECES_REFUSALS),
   handler: goodAfterAll,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,
@@ -76,10 +79,10 @@ export const HeldGoodsUseAsIs = defineAction({
   label: 'Use as Is',
   icon: 'check',
   order: 2,
-  description: 'The goods are not right, and are accepted all the same. They can be used from now on.',
+  description: 'The goods are not right, and are accepted all the same. They can be used from now on. Pieces go on to the next operation, or into stock.',
   params: [quantity, { ...note, label: 'Why', required: true }],
   successMessage: 'The decision is on {{ record.hold_number }}.',
-  refusals: refusals(...DECIDE_REFUSALS),
+  refusals: refusals(...DECIDE_PIECES_REFUSALS),
   handler: useAsIs,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,
@@ -94,7 +97,7 @@ export const HeldGoodsInspectAgain = defineAction({
   description: 'For goods that were repaired or sorted. They wait for a new inspection.',
   params: [quantity, { field: 'plan', objectOverride: 'erp_inspection', required: false, helpText: 'Leave empty for the plan they were inspected by.' }, note],
   successMessage: 'The goods of {{ record.hold_number }} wait for a new inspection.',
-  refusals: refusals(...DECIDE_REFUSALS, 'INSPECTION_PLAN_MISSING', 'INSPECTION_PLAN_INACTIVE'),
+  refusals: refusals(...DECIDE_PIECES_REFUSALS, 'INSPECTION_PLAN_MISSING', 'INSPECTION_PLAN_INACTIVE'),
   handler: inspectAgain,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,
@@ -106,10 +109,11 @@ export const HeldGoodsScrap = defineAction({
   label: 'Scrap',
   icon: 'trash-2',
   order: 4,
-  description: 'An issue with the reason Scrap is posted at once, dated today.',
+  description: 'An issue with the reason Scrap is posted at once, dated today. Pieces at an operation are in no stock: they count as scrapped there, and can be made again.',
   params: [quantity, note],
   successMessage: 'The goods of {{ record.hold_number }} are scrapped with {{ result.movement_number }}.',
-  refusals: refusals(...DECIDE_REFUSALS),
+  outcomeMessages: { pieces: 'The pieces of {{ record.hold_number }} are scrapped, and can be made again.' },
+  refusals: refusals(...DECIDE_PIECES_REFUSALS),
   handler: scrapHeld,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,

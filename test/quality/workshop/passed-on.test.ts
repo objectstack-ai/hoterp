@@ -119,17 +119,14 @@ describe('What an operation has passed on', () => {
     expect(await shop.order(id)).toMatchObject({ status: 'draft' });
   });
 
-  it('the decisions about pieces wait for the card that builds them, and what is never possible is refused', async () => {
+  it('pieces at an operation are never returned to a supplier', async () => {
     const { id } = await order();
     await shop.did(id, 10, 10);
     const { hold } = await leaves(id, 10, 0, 2);
-    const press = (action: string, params = {}) => shop.press('erp_hold', `erp_held_goods_${action}`, hold!.id, 'qualityManager', params);
-    for (const [action, params] of [['good_after_all', {}], ['use_as_is', { note: 'A scratch' }], ['inspect_again', {}], ['scrap', {}]] as const)
-      expect(await press(action, params), action).toMatchObject(refused('NOT_BUILT_YET'));
-    expect(await press('return_to_supplier')).toMatchObject(
+    expect(await shop.held.decide(hold!.id, 'back')).toMatchObject(
       refused('DECISION_NOT_FOR_PIECES', `${hold!.hold_number} is about pieces at an operation. They are in no stock, so they are not returned to a supplier.`),
     );
-    expect(await shop.rows('erp_hold_decision', { hold: hold!.id })).toEqual([]);
+    expect(await shop.held.decisionsOn(hold!.id)).toEqual([]);
   });
 
   // Rule 220. When it has a plan for received goods, that comes first (test/quality/hold-goods.test.ts).

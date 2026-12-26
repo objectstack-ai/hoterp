@@ -116,7 +116,7 @@ const accept = async <Result>(
     const main = (await ctx.api.object('erp_settings').findOne({ where: { key: 'settings' } }))?.main_warehouse;
     // Rule 252: without an active one nothing is planned, for no warehouse.
     const nothingIsPlanned = () => refuseAll('SUGGESTIONS_NOT_ACCEPTED', [{ reason: 'no_main_warehouse', params: {} }]);
-    if (!main) nothingIsPlanned();
+    if (!main || warehouses.get(main)?.active === false) nothingIsPlanned();
     const buttonMinds = await ready(suggestions);
     let open = without(suggestions, (suggestion) => {
       const { row, item, place } = suggestion;

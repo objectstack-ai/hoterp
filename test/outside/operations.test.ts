@@ -118,6 +118,17 @@ describe('An outside operation', () => {
     expect(await supplierOf(id)).toBe('Bright Coating');
   });
 
+  it('Release names what is missing outside before an inspection plan that is inactive', async () => {
+    const { id } = await room.draftWorkOrder({ product: 'FRAME', quantity: 20 });
+    const [responsible] = await room.rows('sys_user', {});
+    const plan = await room.create('qualityManager', 'erp_inspection_plan', { name: 'Seams', responsible: responsible.id });
+    await room.good(room.change(id, 10, { plan: plan.id }));
+    await room.good(room.change(id, 20, { supplier: null }));
+    await room.stack.kernel.getService<any>('objectql').update('erp_inspection_plan', { id: plan.id, active: false }, { context: { isSystem: true } });
+    const both = /20 Coat is done outside\. Choose its supplier\.[^]*10 Weld: the inspection plan Seams is inactive\./;
+    expect(await room.release(id)).toMatchObject(refused('WORK_ORDER_NOT_READY', expect.stringMatching(both)));
+  });
+
   it('EX-05-98 another work center takes its own supplier along, also when it has none', async () => {
     const { id: galvanising } = await room.create('production', 'erp_work_center', { code: 'GALVANISING', name: 'Galvanising' });
     const { id } = await room.draftWorkOrder({ product: 'FRAME', quantity: 20 });

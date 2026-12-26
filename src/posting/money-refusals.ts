@@ -62,7 +62,7 @@ export const MONEY_REFUSALS = {
     reasons: {
       names_nothing: { message: 'Line {{line}}: choose a category, or bill goods with Bill on the order.' },
       names_two: { message: 'Line {{line}}: it names goods and a category. Remove the category.' },
-      of_a_credit: { message: 'Line {{line}}: it was entered for a credit. Delete the line, then bill the goods with Bill on the order.' },
+      of_a_credit: { message: 'Line {{line}}: it was entered for a credit. Delete the line.' },
       price_missing: { message: 'Line {{line}}: enter a price. Zero is a price too.' },
       category_inactive: { message: 'Line {{line}}: the category is inactive. Choose another one.' },
       other_party: { message: 'Line {{line}}: {{order}} is an order of {{other_party}}, and {{document}} is for {{party}}.' },
@@ -93,6 +93,7 @@ export const MONEY_REFUSALS = {
       opening_lines: { message: 'An opening item has no lines. Delete them.' },
       settled_goods: { message: 'Line {{line}}: only goods are settled outside. Delete the line.' },
       settled_note: { message: 'Write in the note where this was billed, or why it is given away.' },
+      reference_missing: { message: 'Enter the number that it had before as the reference. For one sum of all that was owed, a word such as BALANCE.' },
       number_missing: { message: "Enter the number that stands on the supplier's paper." },
       number_taken: { message: '{{party}} already has {{number}}, on {{other}}.' },
       paper_missing: { message: 'Enter the total that stands on the paper.' },
@@ -131,11 +132,34 @@ export const MONEY_REFUSALS = {
     status: 409,
     params: ['document'],
   },
-  // 55, 85: the platform refuses to save a bill without a rate by itself. This is for what a body converts
+  // 55, 85: a bill is not saved without a rate, and a body converts nothing without one
   EXCHANGE_RATE_MISSING: {
     message: 'There is no exchange rate for {{currency}} on {{date}}. Ask the accounts manager to enter one.',
     status: 409,
     params: ['currency', 'date'],
+  },
+  // 93: while none is chosen, no bill and no payment is saved
+  COMPANY_CURRENCY_MISSING: {
+    message: 'The currency of your company is not chosen yet. An administrator chooses it in Setup, under Company Settings › Language & Region. It cannot be changed afterwards.',
+    status: 409,
+    params: [],
+  },
+  // 60: rows of an import of opening documents
+  OPENING_DATE_MISSING: {
+    message: 'The row has no bill date. Enter the day you start with HotERP.',
+    status: 400,
+    params: [],
+  },
+  OPENING_NUMBER_ON_DRAFT: {
+    message: '{{party}} has {{number}} on a draft that is not an opening bill. Delete that draft, or leave out the row.',
+    status: 409,
+    params: ['party', 'number'],
+  },
+  // 94: another currency on a bill that has lines, or had
+  CURRENCY_STAYS: {
+    message: 'This bill has lines in {{currency}}, so its currency stays. Make a new bill for another currency.',
+    status: 400,
+    params: ['currency'],
   },
   // 60: an amount that somebody enters. A currency such as JPY has no decimals
   AMOUNT_DECIMALS: {

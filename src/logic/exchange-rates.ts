@@ -4,17 +4,23 @@ import { dayText } from './days.js';
 /** Whose settings and rates count: every record has the organization it belongs to, and none in an installation with one. */
 export type Organization = string | null | undefined;
 const of = (organization: Organization) => (organization ? { organization_id: organization } : {});
-export const organizationOf = (ctx: { user?: { organizationId?: string } | null; session?: { organizationId?: string } | null }): Organization => ctx.user?.organizationId ?? ctx.session?.organizationId;
+export const organizationOf = (ctx: { user?: { organizationId?: string | null } | null; session?: { organizationId?: string | null } | null }): Organization => ctx.user?.organizationId ?? ctx.session?.organizationId;
 
 /**
  * The company's own currency (rule 93), or null while none is chosen.
  *
  * PLATFORM-GAP objectstack-ai/objectstack#45099: a body is not told the currency of its organization, so this reads the setting. ⚠ It does not see a currency that the environment variable
- * OS_LOCALIZATION_CURRENCY sets.
+ * OS_LOCALIZATION_CURRENCY sets. A later version of the platform gives a body `ctx.currency`, which does: it is to be asked first here then.
  */
 export const companyCurrency = async (ctx: Ctx, organization: Organization): Promise<string | null> => {
   const setting = await ctx.api.object('sys_setting').findOne({ where: { namespace: 'localization', key: 'currency', scope: 'tenant', ...of(organization) } });
   return setting?.value || null;
+};
+/** For whatever posts a bill, a credit, a receipt or a payment, or makes one, before anything else: refuses while the company has no currency (rule 93), and answers it. */
+export const needCompanyCurrency = async (ctx: Ctx): Promise<string> => {
+  const currency = await companyCurrency(ctx, organizationOf(ctx));
+  if (!currency) throw { code: 'COMPANY_CURRENCY_MISSING' };
+  return currency;
 };
 
 /**
