@@ -257,6 +257,26 @@ describe('Bills from suppliers', () => {
     expect(await office.owed()).toBe(1000);
   });
 
+  it('rule 31: a line that is billed for more than it orders is confirmed again, and only a lower quantity is refused', async () => {
+    const order = await desks(10);
+    const draft = await office.withPaper(await office.draftPurchaseBill({ lines: [{ order_line: order.line, quantity: 12, price: 100 }] }));
+    expect(await office.postBill(draft)).toMatchObject(NEEDS_ACCEPTANCE);
+    expect(await office.accept(draft)).toMatchObject({ ok: true });
+    expect(await office.postBill(draft)).toMatchObject({ ok: true });
+    await office.did('purchase', 'reopen', order);
+    await office.did('purchase', 'confirm', order);
+    // Raised, lowered though not below what came, raised, lowered to what is billed, and lowered below it.
+    for (const [quantity, ok] of [[11, true], [10, false], [13, true], [12, true], [11, false]] as const) {
+      // After a refusal the order is still open.
+      if (quantity !== 13) await office.did('purchase', 'reopen', order);
+      await office.editOrderLine('purchase', order.line, { quantity });
+      expect(await office.act('purchase', 'confirm', order), `confirmed with ${quantity}`).toMatchObject({ ok });
+    }
+    await office.editOrderLine('purchase', order.line, { quantity: 12 });
+    await office.did('purchase', 'confirm', order);
+    expect(await office.progress(order.line)).toEqual({ billed: 12, to_bill: 0, not_here: 2 });
+  });
+
   it.each([[33.29, true], [33.28, false]])('EX-03-101 a cent on the paper: %d', async (amount, enough) => {
     const draft = await office.draftPurchaseBill({ lines: [{ quantity: 1, price: 33.34 }] });
     expect(await office.editBillLine(draft.lines[0], { amount })).toMatchObject({ ok: true });
