@@ -32,8 +32,7 @@ What a line costs is explained in [Sales Prices](./erp_sales_prices.md). **Payme
 **Currency.** A new order is in the currency of its customer: the form fills it in when you choose them. When they have none, the field stays empty and saving fills in the currency of your
 company, the one under **Setup › Company Settings › Language & Region**. You can choose another one until the order has lines, and not afterwards, also when you delete the lines again,
 because its prices are in it. When you change the customer of a draft that was saved with lines, the form shows their currency, but saving keeps the one of the order. An import does the
-same. HotERP does not convert between currencies: a price in dollars is not found for an order in
-euros.
+same. HotERP does not convert between currencies: a price in dollars is not found for an order in euros.
 
 ⚠️ A new order gets the currency that the form shows when you save it. Choosing another customer changes it, also when you have typed lines already, and the prices stay as you typed
 them. So look at the currency again after you have chosen another one.
