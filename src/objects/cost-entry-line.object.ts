@@ -31,7 +31,9 @@ export const CostEntryLine = ObjectSchema.create({
     item_code: { type: 'formula', label: 'Item Code', returnType: 'text', expression: F`record.?item.?code.orValue(null)` },
     unit_cost: { ...PRICE, label: 'Cost per Base Unit', inlineHelpText: "To set a cost: what one of the item's base unit cost, in the company's own currency." },
     share: companyAmount('Share', { readonly: true, inlineHelpText: 'Of an added cost: the part that these goods got when it was posted.' }),
+    // Rule 76. Whoever posts the return, or takes it back, writes it.
+    goods_gone: { type: 'boolean', label: 'Goods Are Gone', defaultValue: false, readonly: true, inlineHelpText: 'Of an added cost: all of these goods were sent back or reversed, so the cost was taken off again.' },
   },
   validations: [atMostFiveDecimals('unit_cost', 'Line {{ record.line_number }}: the cost')],
-  indexes: [{ fields: ['cost_entry', 'line_number'] }, { fields: ['receipt_line'] }, { fields: ['movement_line'] }, { fields: ['count_line'] }],
+  indexes: [{ fields: ['cost_entry', 'line_number'] }, { fields: ['receipt_line'] }, { fields: ['movement_line'] }, { fields: ['count_line'] }, { fields: ['goods_gone'] }],
 });

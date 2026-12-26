@@ -34,6 +34,15 @@ export const costsOffice = (room: Room) => {
         .sort((a, b) => Number(new Date(a.posted_at)) - Number(new Date(b.posted_at)) || (day(a.value_date) < day(b.value_date) ? -1 : 1) || Number(a.source_line_number) - Number(b.source_line_number))
         .map((row) => [ledger.get(row.stock_ledger)!.source_document_number, day(row.value_date), Number(row.amount), row.expected ? 'expected' : 'final']);
     },
+    /** A draft cost entry with these lines. */
+    async entered(values: Record<string, unknown>, lines: Record<string, unknown>[], by: Role = values.kind === 'set_cost' ? 'manager' : 'accounts') {
+      const { id, entry_number } = await room.create(by, 'erp_cost_entry', values);
+      for (const line of lines) await room.create(by, 'erp_cost_entry_line', { cost_entry: id, ...line });
+      return { id: id as string, number: entry_number as string };
+    },
+    postEntry: (entry: { id: string }, by: Role | User = 'accounts') => room.press('erp_cost_entry', 'erp_post_cost_entry', entry.id, by),
+    reverseEntry: (entry: { id: string }, entry_date?: string) => room.press('erp_cost_entry', 'erp_reverse_cost_entry', entry.id, 'accountsManager', entry_date ? { entry_date } : {}),
+    shares: async (entry: { id: string }) => (await room.rows('erp_cost_entry_line', { cost_entry: entry.id })).sort((a, b) => a.line_number - b.line_number).map(({ share }) => (share == null ? null : Number(share))),
     async orderCosts(line: string) {
       return (await room.rows('erp_purchase_order_cost', { purchase_order_line: line }))
         .sort((a, b) => Number(new Date(a.confirmed_at)) - Number(new Date(b.confirmed_at)))

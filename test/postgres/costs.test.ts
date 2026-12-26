@@ -1,18 +1,19 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { day } from '../fixtures/stock-company';
 import { runCosts } from '../costs/costs-office';
-import type { User } from '../kit/app';
+import type { Answer, User } from '../kit/app';
 import { allAtOnce, outcomes } from '../kit/concurrency';
 
 const T = day();
-/** What costs come to when several people post, and two servers work them out, at the same moment. The calculation is that of the test: test/costs/probe-costing.ts. */
+/** What costs come to when several people post, and two servers work them out, at the same moment. */
 describe('Costs at the same moment', () => {
   let room: Awaited<ReturnType<typeof runCosts>>;
   let keepers: User[];
+  let another: string;
   beforeAll(async () => {
     room = await runCosts('test/costs/objectstack.config.ts');
     keepers = await room.app.users(12, 'erp_stock_manager');
-    await room.app.startAnother();
+    another = await room.app.startAnother();
   });
   afterAll(() => room?.close());
 
@@ -30,20 +31,23 @@ describe('Costs at the same moment', () => {
       for (const code of codes) expect(Number(new Date(rows.find(({ item }) => item === room.idOf(code))?.valued_through ?? 0)), code).toBeGreaterThan(Number(now));
     }, { timeout: 40_000, interval: 300 });
   };
-  /** Whatever happened at the same moment: what is left of the price rows is what went out, once, and the value of the item is the rest. */
-  const adds = async (code: string) => {
-    const rows = await room.rows('erp_value_ledger', { item: room.idOf(code) });
-    const total = (kind: string) => rows.filter((row) => row.kind === kind).reduce((sum, { amount }) => sum + Math.round(Number(amount) * 100), 0);
-    const ledger = (await room.rows('erp_stock_ledger', { item: room.idOf(code) })).map(({ id, quantity }) => ({ id, quantity: Number(quantity) }));
-    const came = ledger.reduce((sum, { quantity }) => sum + Math.max(0, quantity), 0);
-    for (const { id, quantity } of ledger.filter((row) => row.quantity < 0)) {
-      const own = rows.filter((row) => row.stock_ledger === id && row.kind === 'average').reduce((sum, { amount }) => sum + Math.round(Number(amount) * 100), 0);
-      expect(Math.abs(own - (total('price') * quantity) / came), `${code} ${quantity}`).toBeLessThanOrEqual(0.5);
+  /** What the job has written, by row of the stock ledger and day. */
+  const averages = () => room.app.database.query(`select stock_ledger, value_date::text as day, sum(amount) as amount, sum(quantity) as quantity from erp_value_ledger where kind = 'average'
+    group by 1, 2 having sum(amount) <> 0 or sum(quantity) <> 0 order by 1, 2`);
+  /** Whatever happened at the same moment: it is as if nobody had posted while the job was at work. */
+  const asWorkedOutAfresh = async (...codes: string[]) => {
+    await valued(...codes);
+    const [before, items] = [await averages(), await itemCosts()];
+    await room.app.database.query(`begin; delete from erp_value_ledger where kind = 'average'; delete from erp_item_cost; commit`);
+    await valued(...codes);
+    expect(await averages()).toEqual(before);
+    expect(await itemCosts()).toEqual(items);
+    for (const { code, quantity, value } of items) {
+      const [there] = await room.app.database.query<{ quantity: string; value: string }>(`select sum(l.quantity) as quantity, (select sum(amount) from erp_value_ledger where item = '${room.idOf(code)}') as value from erp_stock_ledger l where l.item = '${room.idOf(code)}'`);
+      expect([Number(quantity), Number(value)], code).toEqual([Number(there.quantity), Number(there.value)]);
     }
-    const [cost] = (await room.rows('erp_item_cost')).filter(({ item }) => item === room.idOf(code));
-    expect(Math.round(Number(cost.value) * 100)).toBe(total('price') + total('average'));
-    expect(Number(cost.quantity)).toBe(ledger.reduce((sum, { quantity }) => sum + quantity, 0));
   };
+  const itemCosts = async () => (await room.rows('erp_item_cost')).map((row) => ({ code: room.codeOf(row.item)!, quantity: row.quantity, value: row.value })).sort((a, b) => (a.code < b.code ? -1 : 1));
 
   it('EX-03-54 Twelve receipts and four returns of one order line: each has its price once, whoever was first', async () => {
     const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 100, price: 10 }] });
@@ -73,6 +77,17 @@ describe('Costs at the same moment', () => {
     }
   });
 
+  it('an entry whose kind is changed while it is posted is posted only by who may post that kind', async () => {
+    const { lines: [movement_line] } = await room.receive('MAIN', [{ item: 'DESK', quantity: 1, unit_cost: 7 }]);
+    const entry = await room.entered({ kind: 'set_cost' }, [{ movement_line, unit_cost: 9 }]);
+    // A stock manager may set costs and add none. The button is pressed while the other kind is not saved yet.
+    const changed = room.app.database.query(`begin; update erp_cost_entry set kind = 'added_cost', amount = 5 where id = '${entry.id}'; select pg_sleep(3); commit`);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(await room.postEntry(entry, keepers[0])).toMatchObject({ ok: false, code: 'NOT_ALLOWED' });
+    await changed;
+    expect((await room.rows('erp_cost_entry', { id: entry.id }))[0]).toMatchObject({ kind: 'added_cost', status: 'draft' });
+  });
+
   it('an item that somebody else values at the moment is left to them', async () => {
     await room.receive('MAIN', [{ item: 'SCREW', quantity: 10, unit_cost: 1 }]);
     await valued('SCREW');
@@ -87,22 +102,75 @@ describe('Costs at the same moment', () => {
     await room.app.database.query(`update erp_item_cost set valued_through = null`);
   });
 
-  it('two servers value what twelve people post meanwhile: nothing is counted twice, and nothing left out', async () => {
-    await room.receive('MAIN', [{ item: 'DESK', quantity: 500, unit_cost: 7 }, { item: 'SCREW', quantity: 5000, unit_cost: 0.13 }]);
+  it('two servers value what twelve people post meanwhile, and one of them is killed: nothing is counted twice, and nothing left out', async () => {
+    const accounts = await room.app.users(2, 'erp_accounts');
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 500, unit_cost: 7 }, { item: 'SCREW', quantity: 5000, unit_cost: 0.13 }], { date: day(-4) });
+    const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 200, price: 10 }] });
+    /** Each does another thing, on another day, about the same two items. */
+    const prepared = async (round: number, i: number): Promise<(by: User) => Promise<Answer>> => {
+      const date = day(-((round + i) % 4));
+      const both = (values: object) => [{ item: 'DESK', quantity: 2, ...values }, { item: 'SCREW', quantity: 30, ...values }];
+      const post = (movement: { id: string }) => (by: User) => room.post(movement.id, by);
+      switch (i % 6) {
+        case 0: return post(await room.draft({ type: 'receipt', to: 'MAIN', date, lines: both({ unit_cost: 9 + i }) }, 'manager'));
+        case 1: return post(await room.draft({ type: 'issue', from: 'MAIN', date, lines: both({}) }, 'manager'));
+        case 2: {
+          const draft = await room.draftGoods('purchase', { with: 'MILL', date, lines: [{ for: order.lines[0], quantity: 3 }] });
+          return (by) => room.postGoods('purchase', draft, by);
+        }
+        case 3: {
+          const gone = await room.issue('MAIN', both({}), { date: day(-3) });
+          return (by) => room.press('erp_stock_movement', 'erp_reverse_movement', gone.id, by, { movement_date: date });
+        }
+        case 4: {
+          const draft = await room.draftReturn('purchase', await room.received({ with: 'MILL', date: day(-3), lines: [{ for: order.lines[0], quantity: 3 }] }), { date });
+          return (by) => room.postGoods('purchase', draft, by);
+        }
+        default: {
+          const { lines: [movement_line] } = await room.receive('MAIN', both(i % 4 === 1 ? {} : { unit_cost: 5 }), { date: day(-3) });
+          if (i % 4 === 1) {
+            const entry = await room.entered({ kind: 'set_cost', entry_date: date }, [{ movement_line, unit_cost: 11 }]);
+            return (by) => room.postEntry(entry, by);
+          }
+          const entry = await room.entered({ kind: 'added_cost', amount: 40, entry_date: date }, [{ movement_line }]);
+          return () => room.postEntry(entry, accounts[round % 2]);
+        }
+      }
+    };
     for (let round = 0; round < 4; round++) {
-      await allAtOnce(keepers, async (by, i) => {
-        await room.moved(i % 3
-          ? { type: 'issue', from: 'MAIN', lines: [{ item: 'DESK', quantity: 1 }, { item: 'SCREW', quantity: 7 }] }
-          : { type: 'receipt', to: 'MAIN', lines: [{ item: 'DESK', quantity: 2, unit_cost: 9 + i }, { item: 'SCREW', quantity: 30, unit_cost: 0.2 }] }, by);
-        return { ok: true, status: 200 };
-      });
+      const all: ((by: User) => Promise<Answer>)[] = [];
+      for (let i = 0; i < 12; i++) all.push(await prepared(round, i));
+      const answers = await allAtOnce(keepers, (by, i) => all[i](by));
+      expect(outcomes(answers), JSON.stringify(answers.filter(({ ok }) => !ok))).toEqual({ ok: 12 });
     }
-    await valued('DESK', 'SCREW');
-    await adds('DESK');
-    await adds('SCREW');
-    await room.valuesAddUp();
     const at = await room.app.database.query<{ together: string }>(`select count(*) as together from sys_job_run a join sys_job_run b on a.id < b.id and a.started_at < b.completed_at and b.started_at < a.completed_at
       where a.job_name = 'erp_work_out_costs' and b.job_name = a.job_name`);
     expect(Number(at[0].together), 'runs that were at work at the same moment').toBeGreaterThan(0);
+    await room.valuesAddUp();
+    await asWorkedOutAfresh('DESK', 'SCREW');
+
+    // Both servers are about to write the rows of an item, and are kept from it. Then one is no more. Each goes through the items in an order of its own: where both begin with the same one, one of them only waits for
+    // the other, and it is tried again.
+    const bothAreWriting = async () => {
+      await room.issue('MAIN', [{ item: 'DESK', quantity: 1 }, { item: 'SCREW', quantity: 7 }], { date: day(-4) });
+      const before = await averages();
+      const kept = room.app.database.query(`begin; lock table erp_value_ledger in exclusive mode; select pg_sleep(11); commit`);
+      const both = await vi.waitFor(async () => {
+        const [{ waiting }] = await room.app.database.query<{ waiting: string }>(`select count(*) as waiting from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock' and query ilike 'insert into "erp_value_ledger"%'`);
+        expect(Number(waiting)).toBe(2);
+      }, { timeout: 6_000, interval: 100 }).then(() => true, () => false);
+      if (both) return { before, kept };
+      await kept;
+      await valued('DESK', 'SCREW');
+      return null;
+    };
+    let writing: Awaited<ReturnType<typeof bothAreWriting>> = null;
+    for (let tries = 0; !writing && tries < 6; tries++) writing = await bothAreWriting();
+    expect(writing, 'both servers at work on an item').not.toBeNull();
+    await room.app.kill(another);
+    expect(await averages()).toEqual(writing!.before);
+    await writing!.kept;
+    await asWorkedOutAfresh('DESK', 'SCREW');
+    await room.valuesAddUp();
   });
 });

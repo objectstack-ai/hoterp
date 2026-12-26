@@ -17,6 +17,12 @@ const remove = { allowDelete: true };
 const exportable = { allowExport: true };
 const deletesAll = (...objects: string[]) =>
   objects.map((object) => ({ name: `${object}_delete_all`, object, operation: 'delete' as const, using: 'id != null' }));
+/** The stock manager writes the cost entries that set a cost, Accounts those that add one, and the accounts manager both. With `check`, one does not become the other kind either. */
+const costEntriesOf = (name: string, using: string) => [
+  { name: `erp_cost_entry_create_${name}`, object: 'erp_cost_entry', operation: 'insert' as const, check: using },
+  { name: `erp_cost_entry_edit_${name}`, object: 'erp_cost_entry', operation: 'update' as const, using, check: using },
+  { name: `erp_cost_entry_delete_${name}`, object: 'erp_cost_entry', operation: 'delete' as const, using },
+];
 
 const masterData = {
   erp_item: read,
@@ -274,7 +280,7 @@ export const StockManagerPermissions = definePermissionSet({
     'erp_see_customer_hold',
   ],
   // `closedStates` keeps posted and reversed documents from being deleted by anyone.
-  rowLevelSecurity: deletesAll('erp_stock_movement', 'erp_stock_count', 'erp_reorder_level', 'erp_delivery', 'erp_purchase_receipt', 'erp_material_issue', 'erp_cost_entry'),
+  rowLevelSecurity: [...deletesAll('erp_stock_movement', 'erp_stock_count', 'erp_reorder_level', 'erp_delivery', 'erp_purchase_receipt', 'erp_material_issue'), ...costEntriesOf('set_cost', "kind == 'set_cost'")],
 });
 
 export const MasterDataPermissions = definePermissionSet({
@@ -471,7 +477,7 @@ export const AccountsPermissions = definePermissionSet({
   fields: READS_CREDIT,
   systemPermissions: ['erp_enter_money', 'erp_see_costs', 'erp_see_sales_prices', 'erp_see_credit', 'erp_see_customer_hold'],
   // `closedStates` keeps posted and reversed documents.
-  rowLevelSecurity: deletesAll('erp_sales_bill', 'erp_purchase_bill', 'erp_customer_payment', 'erp_supplier_payment', 'erp_cost_entry'),
+  rowLevelSecurity: [...deletesAll('erp_sales_bill', 'erp_purchase_bill', 'erp_customer_payment', 'erp_supplier_payment'), ...costEntriesOf('added_cost', "kind == 'added_cost'")],
 });
 
 export const AccountsManagerPermissions = definePermissionSet({
@@ -483,6 +489,7 @@ export const AccountsManagerPermissions = definePermissionSet({
     ...behindMoney,
     // Of these three, only what is the accounts manager's: `fields` below.
     erp_customer: { ...read, allowEdit: true },
+    erp_stock_count: read, erp_stock_count_line: read, // to set the cost of what a count found
     erp_item_group: { ...read, allowEdit: true },
     erp_settings: { ...read, allowEdit: true },
     ...exported({
@@ -493,10 +500,10 @@ export const AccountsManagerPermissions = definePermissionSet({
   },
   fields: sharedWithAccounts('accounts manager'),
   systemPermissions: ['erp_enter_money', 'erp_manage_money', 'erp_accept_differences', 'erp_see_costs', 'erp_set_costs', 'erp_see_sales_prices', 'erp_see_credit', 'erp_see_margins', 'erp_see_customer_hold'],
-  rowLevelSecurity: deletesAll(
-    'erp_sales_bill', 'erp_purchase_bill', 'erp_customer_payment', 'erp_supplier_payment', 'erp_payment_terms', 'erp_tax_rate', 'erp_bill_category', 'erp_money_account',
-    'erp_cost_entry',
-  ),
+  rowLevelSecurity: [
+    ...deletesAll('erp_sales_bill', 'erp_purchase_bill', 'erp_customer_payment', 'erp_supplier_payment', 'erp_payment_terms', 'erp_tax_rate', 'erp_bill_category', 'erp_money_account'),
+    ...costEntriesOf('all', 'kind != null'),
+  ],
 });
 
 export const InspectorPermissions = definePermissionSet({
