@@ -28,7 +28,7 @@ export const KeepPurchaseBillLineWithDraft = defineHook({
   object: 'erp_purchase_bill_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: BILL_LINE_WRITTEN_BY_HAND,
-  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY'),
+  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'ONLY_ON_A_CREDIT'),
   runAs: 'system',
   body: {
     language: 'js',

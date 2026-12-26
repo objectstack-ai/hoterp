@@ -113,6 +113,8 @@ const wrongOnLine = ({ party: whose, reason: traded }: Of, line: Row, bill: Row,
     else if (line.item) say('goods_gone');
     else if (!line.category) say('names_nothing');
   } else if (line.category) say('names_two');
+  // The hook of the line refuses both on a bill. They are there when the document was a credit as the line was saved, and its base quantity may be another one than its quantity says.
+  if (line.credited_line || line.price_only) say('of_a_credit');
   if (line.price == null) say('price_missing');
   if (line.category && categories.get(line.category)?.active === false) say('category_inactive');
   const nameOf = (party: string) => parties.get(party)?.name ?? '';
