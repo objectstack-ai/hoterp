@@ -1119,7 +1119,9 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     ));
     const goods = posted.map(({ line, item, batch, base }) => ({ line, item, batch, base, hold: lines.find((one) => one.line === line)!.hold }));
     const step = stock.quality.posting({ document: id, reason, warehouse, lines: goods });
-    const takes = posted.filter(({ material }) => kind === 'issue' && order.materials.find(({ line }) => line === material)!.warehouse === warehouse)
+    // Rule 214: what comes from a hold was never reserved, so it uses up nothing that is.
+    const isHeld = (line: number) => lines.find((one) => one.line === line)!.hold !== undefined;
+    const takes = posted.filter(({ line, material }) => kind === 'issue' && !isHeld(line) && order.materials.find((one) => one.line === material)!.warehouse === warehouse)
       .map(({ material, base }) => ({ material, quantity: base }));
     const own = settle(order, takes);
     const postedAt = stock.write(id, changes, (moved) => stock.orders.protect(moved, { own, cameFor: together(order, takes) }), step.kept);

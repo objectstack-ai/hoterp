@@ -14,6 +14,9 @@ import { takeHold } from './locks.js';
 
 export type Hold = AppRecord<'erp_hold'>;
 
+/** The lines that may name a hold. */
+export type LinesOfHolds = 'erp_purchase_receipt_line' | 'erp_stock_movement_line' | 'erp_material_issue_line';
+
 /** Goods of a hold that a document takes. */
 interface TakenOffHold {
   hold: Hold;
@@ -50,15 +53,15 @@ interface HeldLine {
 /**
  * Rule 214, for Post: takes the holds that lines name, and off them what the lines take. Refuses with HELD_LINE_STAYS when a line or its document is not what the decision made
  * any more, and with HELD_GOODS_GONE when the hold has less. `lines` are those that `checkLines` answers. `stays` says whether type and reason of the document are still
- * those of the decision, `warehouse` is where the goods leave.
+ * those of the decision, `warehouse` is where the goods leave, and `reason` is the one of HELD_LINE_STAYS that says what stays of such a document.
  */
-export const takeHeldLines = async (ctx: Ctx, lines: HeldLine[], { stays, warehouse }: { stays: boolean; warehouse: string | null }): Promise<TakenOffHold[]> => {
+export const takeHeldLines = async (ctx: Ctx, lines: HeldLine[], { stays, warehouse, reason = 'document' }: { stays: boolean; warehouse: string | null; reason?: string }): Promise<TakenOffHold[]> => {
   const taken: TakenOffHold[] = [];
   const gone: Finding[] = [];
   for (const { line, item, base_quantity } of lines.filter(({ line }) => line.hold).sort((a, b) => (a.line.hold! < b.line.hold! ? -1 : 1))) {
     const hold = (await takeHold(ctx, line.hold!))!;
     const params = { line: String(line.line_number), hold: hold.hold_number! };
-    if (!stays || hold.warehouse !== warehouse) throw { code: 'HELD_LINE_STAYS', reason: 'document', params };
+    if (!stays || hold.warehouse !== warehouse) throw { code: 'HELD_LINE_STAYS', reason, params };
     if (line.item !== hold.item || (line.batch || null) !== (hold.batch || null)) throw { code: 'HELD_LINE_STAYS', params };
     const [quantity, left] = [whole(base_quantity), whole(hold.left_quantity)];
     if (hold.status !== 'open') gone.push({ reason: hold.status!, params });
@@ -82,7 +85,7 @@ export const decideLines = async (ctx: Ctx, taken: TakenOffHold[], decision: Dec
  * Rule 214, for Reverse: puts the goods of a document back on their holds, marks the decisions as taken back, and answers the ids of the lines whose goods are held again.
  * `object` is that of the lines, `where` finds them.
  */
-export const giveBack = async (ctx: Ctx, object: 'erp_purchase_receipt_line' | 'erp_stock_movement_line', where: Record<string, string>, document_record: string): Promise<Set<string>> => {
+export const giveBack = async (ctx: Ctx, object: LinesOfHolds, where: Record<string, string>, document_record: string): Promise<Set<string>> => {
   const lines = await rowsOf(ctx, object).find({ where: { ...where, hold: { $ne: null } }, fields: ['id', 'hold', 'base_quantity'], orderBy: [{ field: 'hold', order: 'asc' }], limit: 500 });
   for (const { hold: id, base_quantity } of lines) {
     const hold = (await takeHold(ctx, id))!;

@@ -114,9 +114,10 @@ export function reading({ api, whole, baseQuantity, dayOf }: ReadingUses): ReadI
         for (const id of next) seen.add(id);
         const bills = await readOf('erp_bill_of_materials', 'item', level.filter(({ get_it_by }) => get_it_by === 'making').map(({ id }) => id), { status: 'active' }, [...BILL]);
         const lines = await readOf('erp_bill_of_materials_line', 'bill', bills.map(({ id }) => id), {}, [...BILL_LINE]);
-        around.items.push(...level);
-        around.bills.push(...bills);
-        around.lines.push(...lines);
+        // One by one: a call takes 65,534 arguments at most in the sandbox, and there can be more lines than that.
+        for (const item of level) around.items.push(item);
+        for (const bill of bills) around.bills.push(bill);
+        for (const line of lines) around.lines.push(line);
         next = [...new Set(lines.map(({ item }) => item!))].filter((id) => !seen.has(id));
       }
       return around;

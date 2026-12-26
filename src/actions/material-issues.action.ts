@@ -115,7 +115,10 @@ export const PostMaterialIssue = defineAction({
     description:
       'Posts a draft issue or return of materials: changes what is on hand, writes the stock ledger, and changes what the work order has used and still needs. It cannot be edited afterwards, only reversed.',
   },
-  refusals: mayRefuse(...LINE_REFUSALS, ...SENT_REFUSALS, 'ALREADY_POSTED', 'SERVICE_NOT_IN_STOCK', 'MATERIAL_NOT_OF_ORDER', 'NOT_THE_MATERIALS_ITEM', 'TOO_MANY_MATERIALS', 'LESS_USED_THAN_ZERO'),
+  refusals: mayRefuse(
+    ...LINE_REFUSALS, ...SENT_REFUSALS, 'ALREADY_POSTED', 'SERVICE_NOT_IN_STOCK', 'MATERIAL_NOT_OF_ORDER', 'NOT_THE_MATERIALS_ITEM', 'TOO_MANY_MATERIALS', 'LESS_USED_THAN_ZERO',
+    'HELD_LINE_STAYS', 'HELD_GOODS_GONE',
+  ),
   handler: postIssue,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,
