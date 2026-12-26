@@ -28,8 +28,11 @@ test.afterAll(() => room?.close());
 const pressInList = async (page: Page, name: string, menu = 'More actions') => {
   const button = page.getByRole('button', { name, exact: true }).first();
   const entry = page.getByRole('menuitem', { name, exact: true });
+  const opened = page.getByRole('menu');
   // The list loads after the page, and its buttons with it. Every row has a menu of the same name, further down.
   await expect(async () => {
+    // A menu that was opened before the buttons were there does not have them, and behind an open menu no button is found.
+    if ((await opened.isVisible()) && !(await entry.isVisible())) await page.keyboard.press('Escape');
     const seen = await button.waitFor({ timeout: 5_000 }).then(() => true, () => false);
     if (!seen && !(await entry.isVisible())) await page.getByRole('button', { name: menu, exact: true }).first().click({ timeout: 2_000 });
     await button.or(entry).click({ trial: true, timeout: 2_000 });
