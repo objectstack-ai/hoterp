@@ -98,6 +98,19 @@ describe('Credits to customers, refused and allowed', () => {
       expect(await office.sums(await office.posted(await office.draftCredit(bill, [{ quantity: 3 }, { quantity: 1 }])))).toEqual([720, 0, 720]);
     });
 
+    it('rule 51: refuses a quantity that does not come out as the line is saved, and once more when a program wrote it', async () => {
+      const { delivery, bill } = await office.sold(5);
+      await office.back(delivery, 3);
+      const credit = await office.draftCredit(bill, [{ quantity: 2 }]);
+      const [line] = await office.billLines(credit);
+      const half = { ok: false, message: 'Line 1: DESK is kept in whole numbers, so 1.5 is not possible.' };
+      expect(await office.editBillLine(line.id, { quantity: 1.5 })).toMatchObject(half);
+      await office.write('erp_sales_bill_line', { id: line.id, quantity: 1.5 });
+      expect(await office.postBill(credit)).toMatchObject(half);
+      await office.write('erp_sales_bill_line', { id: line.id, quantity: 2 });
+      await office.posted(credit);
+    });
+
     it('has enough left on its own date and on every later day', async () => {
       const { bill } = await office.sold(10, { on: day(-10) });
       const undone = await office.posted(await office.draftCredit(bill, [{ price: 1000 }], { bill_date: day(-8) }));

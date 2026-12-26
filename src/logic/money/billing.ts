@@ -126,7 +126,7 @@ export const insertBill = async (ctx: Ctx, object: string, values: Record<string
 /**
  * Makes drafts of what is to bill on these goods lines, less what drafts hold already: one for each customer or supplier and currency, of 500 lines at most. The payment terms are those of the
  * order, and those of the customer or supplier where the order has none or there is no order (rule 54). A customer gets a draft for each set of terms. One paper of a supplier may be for orders
- * with different terms: then the draft has the supplier's (rule 69).
+ * with different terms: then the draft has the supplier's (rule 69). Nobody owes what was *settled outside*, so terms do not split those drafts either (rule 60).
  */
 export const proposeBills = async (
   ctx: Ctx, side: Side, { orderLines = [], movementLines = [] }: { orderLines?: string[]; movementLines?: string[] }, { kind = 'bill', note = null }: { kind?: 'bill' | 'settled_outside'; note?: string | null } = {},
@@ -167,7 +167,7 @@ export const proposeBills = async (
     const ofOrder = goes.field === 'order_line';
     const currency: string = ofOrder ? goes.from.currency : party.currency || ofCompany;
     const payment_terms: string | null = (ofOrder && goes.from.payment_terms) || party.payment_terms || null;
-    const key = JSON.stringify([party.id, currency, ...(by_terms ? [payment_terms] : [])]);
+    const key = JSON.stringify([party.id, currency, ...(by_terms && kind === 'bill' ? [payment_terms] : [])]);
     if (!groups.has(key)) groups.set(key, { party, currency, payment_terms, goes: [] });
     const group = groups.get(key)!;
     if (group.payment_terms !== payment_terms) group.payment_terms = party.payment_terms || null;

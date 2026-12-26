@@ -64,7 +64,7 @@ export const MONEY_REFUSALS = {
     reasons: {
       names_nothing: { message: 'Line {{line}}: choose a category, or bill goods with Bill on the order.' },
       names_two: { message: 'Line {{line}}: it names goods and a category. Remove the category.' },
-      of_a_credit: { message: 'Line {{line}}: it was entered for a credit. Delete the line, then bill the goods with Bill on the order.' },
+      of_a_credit: { message: 'Line {{line}}: it was entered for a credit. Delete the line.' },
       price_missing: { message: 'Line {{line}}: enter a price. Zero is a price too.' },
       category_inactive: { message: 'Line {{line}}: the category is inactive. Choose another one.' },
       other_party: { message: 'Line {{line}}: {{order}} is an order of {{other_party}}, and {{document}} is for {{party}}.' },
@@ -146,6 +146,23 @@ export const MONEY_REFUSALS = {
     message: 'The currency of your company is not chosen yet. An administrator chooses it in Setup, under Company Settings › Language & Region. It cannot be changed afterwards.',
     status: 409,
     params: [],
+  },
+  // 60: rows of an import of opening documents
+  OPENING_DATE_MISSING: {
+    message: 'The row has no bill date. Enter the day you start with HotERP.',
+    status: 400,
+    params: [],
+  },
+  OPENING_NUMBER_ON_DRAFT: {
+    message: '{{party}} has {{number}} on a draft that is not an opening bill. Delete that draft, or leave out the row.',
+    status: 409,
+    params: ['party', 'number'],
+  },
+  // 94: another currency on a bill that has lines, or had
+  CURRENCY_STAYS: {
+    message: 'This bill has lines in {{currency}}, so its currency stays. Make a new bill for another currency.',
+    status: 400,
+    params: ['currency'],
   },
   // 60: an amount that somebody enters. A currency such as JPY has no decimals
   AMOUNT_DECIMALS: {

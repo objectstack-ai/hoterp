@@ -6,11 +6,11 @@ import { dayText } from '../days.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
 import { needCompanyCurrency } from '../exchange-rates.js';
 import { orderLines, takeDocument, type TakenOrder } from '../goods/orders.js';
-import { fromWhole, inDecimals, whole } from '../quantities.js';
+import { baseQuantity, fromWhole, inDecimals, whole } from '../quantities.js';
 import { byId, inChunks, rowsById } from '../records.js';
 import { refuseAll, type Finding } from '../refusals.js';
 import { refuseFuture } from '../stock/posting.js';
-import { amountOnBill, priceInUnit, refuseDecimals, sumOf } from './amounts.js';
+import { amountOnBill, asNumber, priceInUnit, refuseDecimals, sumOf } from './amounts.js';
 import { takeBehind, takeOpenItems, writeBilled } from './behind.js';
 import { daysFrom, goodsByDay, goodsKey, rowsNaming } from './goods-days.js';
 import { booksOfDocument, depositsFor, openBooks, refuseClosedAccounts, settle, type Books } from './matching.js';
@@ -188,10 +188,18 @@ const partsOfOrders = (lines: Row[], amounts: (number | null)[], ofLines: number
   }));
 };
 
+/** Rule 51: what rule 2 refuses was refused as the line was saved, and is once more, for the item can be kept in fewer decimals until its goods move. */
+export const refuseUneven = (lines: Row[], items: Map<string, Pick<AppRecord<'erp_item'>, 'code' | 'decimals'>>) => {
+  for (const line of lines.filter((one) => goodsKey(one) && !one.price_only)) {
+    const item = items.get(line.item);
+    const { refusal } = item ? baseQuantity(line as Row & { line_number: number; quantity: number }, { code: item.code!, base_unit: line.base_unit, decimals: item.decimals }, line as Row & { base_units_per_unit: number }) : {};
+    if (refusal) throw refusal;
+  }
+};
+
 /** The open items of the bills that a credit names, which are held. What was settled outside has none. */
 const itemsOfBills = async (ctx: Ctx, { object, item }: Of, ids: Iterable<string>) =>
   (await rowsNaming(ctx, item, 'source_record', ids, ['source_object'])).filter(({ source_object }) => source_object === object).map(({ id }) => id);
-const asNumber = (text: unknown) => String(text ?? '').trim().toUpperCase();
 /**
  * The number that an opening item had before, and that of a supplier's bill or credit: it is there, and on no other document in force of this customer or supplier (rules 60 and 69). A bill and a credit
  * may have the same, two opening items may not. They are held, so nobody posts another one meanwhile.
@@ -202,10 +210,8 @@ const numberWrong = async (ctx: Ctx, side: Side, bill: Row): Promise<Finding[]> 
   if (!number) return [{ reason: number_missing, params: {} }];
   const party = bill[whose];
   const isCredit = ({ kind, opening_amount }: Row) => kind === 'credit' || (kind === 'opening' && Number(opening_amount) < 0);
-  const inForce = (await rowsOf(ctx, object).find({
-    where: { [whose]: party, status: 'posted', id: { $ne: bill.id }, ...(side === 'sales' ? { kind: 'opening' } : { [field]: number, kind: { $ne: 'settled_outside' } }) },
-    fields: ['id', 'bill_number', 'kind', 'opening_amount', field], limit: 5000,
-  })) as Row[];
+  const all = await rowsNaming(ctx, object, whose, [party], ['bill_number', 'status', 'kind', 'opening_amount', field]);
+  const inForce = all.filter(({ id, status, kind }) => id !== bill.id && status === 'posted' && (side === 'sales' ? kind === 'opening' : kind !== 'settled_outside'));
   const other = inForce.find((one) => asNumber(one[field]) === number && (isCredit(one) === isCredit(bill) || (one.kind === 'opening' && bill.kind === 'opening')));
   if (!other) return [];
   return [{ reason: 'number_taken', params: { party: (await rowsById(ctx, `erp_${whose}`, [party], ['name'])).get(party)?.name ?? '', number, other: other.bill_number } }];
@@ -248,6 +254,7 @@ export const postBill = (ctx: Ctx, side: Side, id: string, credit: CreditSteps):
     // 2. The documents behind it, then everything is checked.
     goods = await takeGoods(ctx, of, lines);
     const items = await byId(ctx, 'erp_item', lines.map((line) => line.item), ['code', 'decimals']);
+    refuseUneven(lines, items);
     const categories = await byId(ctx, 'erp_bill_category', lines.map((line) => line.category), ['active']);
     const parties = await rowsById(ctx, `erp_${of.party}`, [bill[of.party], ...[...goods.orders.values(), ...goods.movements.values()].map((one) => (one as Row)[of.party])], ['name']);
     const found = lines.flatMap((line) => wrongOnLine(of, line, bill, goods!, { items, categories, parties }));

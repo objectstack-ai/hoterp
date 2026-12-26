@@ -10,7 +10,7 @@ import type { Finding } from '../refusals.js';
 import { sumOf } from './amounts.js';
 import { goodsKey, lastDayOn } from './goods-days.js';
 import { billLinesLeft, creditAmounts, FIGURES } from './left-to-credit.js';
-import { orderState, POSTED, takeGoods, type CreditSteps, type Goods, type TakenBill } from './posting-bills.js';
+import { orderState, POSTED, refuseUneven, takeGoods, type CreditSteps, type Goods, type TakenBill } from './posting-bills.js';
 import { creditTaxesOn } from './tax-rows.js';
 
 /**
@@ -51,6 +51,7 @@ const postCredit = async (ctx: Ctx, side: Side, { bill, lines, date, today, refu
   const goods = await takeGoods(ctx, of, lines);
   const left = await billLinesLeft(ctx, side, lines.map((line) => line.credited_line), bill.id);
   const items = await byId(ctx, 'erp_item', lines.map((line) => line.item), ['code', 'decimals', 'kind']);
+  refuseUneven(lines, items);
   const categories = await byId(ctx, 'erp_bill_category', lines.map((line) => line.category), ['name', 'active']);
   const parties = await rowsById(ctx, `erp_${of.party}`, [bill, ...[...left.values()].map((one) => one.bill)].map((one) => one[of.party]), ['name']);
   const nameOf = (one: Row): string => parties.get(one[of.party])?.name ?? '';

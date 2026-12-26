@@ -41,7 +41,7 @@ export const MONEY_REFUSALS = {
     reasons: {
       names_nothing: { message: '第 {{line}} 行：请选择费用类别；货物请在订单上用“开账单”生成。' },
       names_two: { message: '第 {{line}} 行：同时填写了货物和费用类别。请清空费用类别。' },
-      of_a_credit: { message: '第 {{line}} 行：这一行是为贷项单填写的。请删除该行，再在订单上用“开账单”生成。' },
+      of_a_credit: { message: '第 {{line}} 行：这一行是为贷项单填写的。请删除该行。' },
       price_missing: { message: '第 {{line}} 行：请填写价格，价格可以是零。' },
       category_inactive: { message: '第 {{line}} 行：费用类别已停用，请选择其他类别。' },
       other_party: { message: '第 {{line}} 行：{{order}} 是 {{other_party}} 的订单，而 {{document}} 属于 {{party}}。' },
@@ -106,6 +106,15 @@ export const MONEY_REFUSALS = {
   },
   COMPANY_CURRENCY_MISSING: {
     message: '还没有选定公司的币种。请管理员在“系统设置”的“公司设置 › 语言与区域”中选定，选定后不能再修改。',
+  },
+  OPENING_DATE_MISSING: {
+    message: '这一行没有账单日期。请填写开始使用 HotERP 的那一天。',
+  },
+  OPENING_NUMBER_ON_DRAFT: {
+    message: '{{party}} 的一张非期初草稿上已有 {{number}}。请删除那张草稿，或去掉这一行。',
+  },
+  CURRENCY_STAYS: {
+    message: '这张账单已有 {{currency}} 的明细行，币种不能再改。需要其他币种时，请新建一张账单。',
   },
   AMOUNT_DECIMALS: {
     message: '{{amount}} 的小数位太多，{{currency}} 最多 {{decimals}} 位小数。',
