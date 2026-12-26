@@ -6,4 +6,69 @@ order: 8
 
 # Overview, Lists and Prints
 
-This part of HotERP is being built. Its manual page comes with it.
+| To find out | Open |
+|---|---|
+| what Accounts has to do today | **Overview**, under **Money** |
+| what a customer or a supplier owes, has paid in advance and paid last | the customer or supplier, button **What Is Open** |
+| everybody who is late, and by how many days | **Receivables** or **Payables**, button [**Ageing**](./erp_money_credit_limit.md#who-pays-late) |
+
+## The Overview
+
+Each tile is a number of things to look at. Press it to see them.
+
+| Tile | Counts |
+|---|---|
+| **Delivered Lines to Bill** | lines of sales orders with goods that are delivered and on no posted bill |
+| **Overdue from Customers** | bills to customers that are open and were due before today |
+| **Draft Bills to Customers**, **Draft Payments Received** | what is entered and not posted. A draft changes nothing yet |
+| **Received Lines Not Billed** | lines of purchase orders with goods that came and are on no posted bill |
+| **Overdue to Suppliers** | what you should have paid before today |
+| **Draft Suppliers' Bills**, **Draft Payments Made** | what is entered and not posted |
+| **Sold Without an Order, to Bill**, **Bought Without an Order, Not Billed** | goods that a customer took or a supplier brought with a stock movement alone |
+| **Deposits to Give Back** | deposits of customers with nothing left to use them: the order is closed or cancelled, or all of it is delivered and billed |
+| **Deposits to Get Back** | the same with suppliers |
+
+- **A deposit that is left over:** pay it back, or match it with another bill of this customer. See [Money Before the Bill](./erp_money_payments.md#money-before-the-bill).
+- Below the tiles stands what is [reserved for customers on hold](./erp_money_credit_limit.md#stop-deliveries-to-a-customer), who get no goods.
+
+On a computer HotERP opens on this overview for whoever holds the position **Accounts** or **Accounts Manager**. On a phone it opens with the menu.
+
+## The Lists Under Money
+
+What concerns customers comes first, what concerns suppliers after it, and last what is set up once.
+
+| List | What to do there |
+|---|---|
+| **To Bill** | Tick lines and press **Bill**. See [Billing Customers](./erp_money_billing.md). |
+| **To Credit** | What came back and was billed. Tick lines and press **Credit**. See [Credits to Customers](./erp_money_credits.md). |
+| **Sold Without an Order** | Bill the goods that went out without an order. |
+| **Receivables** | What is open, for matching and writing off. Choose **Overdue** or **Deposits to Give Back** at the top to see only these. |
+| **Received, Not Billed** | Tick the lines that are on the supplier's paper and press **Bill**. See [Suppliers' Bills](./erp_money_suppliers.md). |
+| **Bought Without an Order** | The same for goods that came without an order. |
+| **To Be Credited by Suppliers** | What you sent back and were billed for. |
+| **Billed, Not Here** | Goods that a supplier has billed and you have not received. |
+| **Payables** | What you owe. Tick what is due and press **Pay**. |
+
+Sales sees the bills, payments and open amounts of customers, and Purchasing those of suppliers. Neither changes them. Nobody else sees an amount here.
+
+## The Page of a Customer or a Supplier
+
+Tabs list the orders, bills, payments and open amounts. The buttons at the top add to that:
+
+- **What Is Open** adds up, for each currency, what is open, how much of it is overdue, the deposits, and the money that no bill has used yet. The last two are below zero, and **Together** is what remains. Below that are the last five payments.
+- **Statement** makes a [statement](./erp_money_credit_limit.md#send-a-statement) that you can send.
+- **Match** opens the list of what is open for this customer or supplier alone. Tick what belongs together and press **Match** there.
+
+Sales sees the first two for customers. For suppliers they are for Accounts alone. **Match** is for Accounts.
+
+## What You Can Print
+
+| Paper | Where | When |
+|---|---|---|
+| **Bill** and **Credit** | the bill to a customer, button **Print** | once it is posted |
+| **Receipt** | the payment received, button **Print Receipt** | once it is posted. It says when the money came and what it is for. Not for a payment that was reversed, nor for money paid back |
+| **Statement** | the statement, button **Print** | at once |
+
+A receipt lists the bills and orders that were paid. A credit or an earlier payment that the customer used stands below zero there. What you wrote off is not on it.
+
+The papers are in the language of whoever prints them. Your name and address at the top are written once: see [Your Company on Printed Papers](./erp_setup_papers.md).

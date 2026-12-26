@@ -2,10 +2,10 @@
 "hoterp": minor
 ---
 
-**What goods cost.** HotERP begins to keep the cost of what comes in, in English and in Simplified Chinese. The menu gets a new part, **Costs**, and **Money** gets **Closings** and
-**Exports**. It is being built: average costs, added costs such as freight, margins, closing a month and files for your accounting software follow, and their lists are empty until then.
+**What goods cost.** HotERP begins to keep the cost of what comes in, in English and in Simplified Chinese. This version keeps them and
+does not show them in the menu yet: average costs, added costs such as freight, margins, closing a month and files for your accounting software follow in the next one.
 
-- When goods for a purchase order are received, returned or reversed, their cost is written to the **Value Ledger**: the price on the order, at the exchange rate of the day it was
+- When goods for a purchase order are received, returned or reversed, their cost is written down: the price on the order, at the exchange rate of the day it was
   confirmed. Goods that come in without an order cost what is entered on the line. Nobody who posts goods has to do anything for it, and clerks see nothing of it.
 - Costs are for the stock manager, **Accounts**, the **Accounts Manager** and whoever holds **Sees Costs**. Look at who holds **Sees Costs**: these people see more than before.
 - ⛔ **If you buy in another currency than your company's: Confirm on a purchase order is now refused while there is no exchange rate** for that day or an earlier one. The accounts manager enters

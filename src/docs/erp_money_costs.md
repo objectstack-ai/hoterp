@@ -29,8 +29,8 @@ too.
 **When the price changes.** Reopen the purchase order, correct the price and confirm it again. The new price counts from that day on for
 everything on the line that has not been billed, also for what is here already.
 
-**Costs › Value Ledger** lists each amount with its day, its item and the document it came from. Nothing in it is ever changed: a correction is a
-row of its own.
+HotERP writes down each amount with its day, its item and the document it came from. Nothing of it is ever changed: a correction is a
+row of its own. This version does not show these amounts in the menu yet.
 
 ## An Order in Another Currency
 

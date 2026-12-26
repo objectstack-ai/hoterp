@@ -353,3 +353,20 @@ export const WRITE_OFF = {
   params: { reason: { label: '冲减原因', helpText: '“小额差异”和“不再收付”只有财务主管可以使用。', options: WRITE_OFF_REASONS }, amount: { label: '金额', helpText: '留空就冲减全部未结金额。只勾选一项时才能填写金额，我们欠对方的款项也填大于零的数。' } },
 };
 export const UNDO = { label: '撤销', confirmText: '确定撤销？核销或冲减的金额从今天起重新变为未结。' };
+
+/** On the page of a customer and of a supplier. */
+export const whatIsOpen = (whose: string) => ({
+  label: '未结款项',
+  description: `这个${whose}的未结和逾期金额、定金，以及最近的收付款。`,
+  resultDialog: {
+    title: '未结款项',
+    description: '截至今天，各币种分开列出。定金和还没有用于账单的款项小于零。',
+    acknowledge: '关闭',
+    fields: { currencies: '未结', payments: '最近的收付款' },
+    columns: {
+      currencies: { currency: '币种', open: '未结', overdue: '其中逾期', deposits: '定金', not_used: '尚未使用', together: '合计' },
+      payments: { date: '日期', amount: '金额', currency: '币种', payment: '单号', reference: '参考号' },
+    },
+  },
+});
+export const toMatch = (whose: string) => ({ label: '核销', description: `打开这个${whose}的未结款项。勾选要互相抵销的内容，然后按“核销”。` });

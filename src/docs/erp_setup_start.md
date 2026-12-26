@@ -61,6 +61,7 @@ want to deliver from HotERP.
 | **Your name on printed papers** | Before the first paper goes to a customer or a supplier. | [Your Company on Printed Papers](./erp_setup_papers.md) |
 | **Machines and their maintenance** | At any time. It needs only the people and the parts. | [The First Machines](./erp_maintenance_start.md) |
 | **Inspections** | When receiving goods is a habit. Opening stock is not inspected. | [Inspection Plans](./erp_quality_plans.md) |
+| **Bills and payments** | When orders and deliveries are in HotERP, on the first day of a month. | [Starting with Bills and Payments](./erp_money_start.md) |
 | **Production** | When the stock is right, because every report takes materials out of it. | [Starting with Production](./erp_making_start.md) |
 | **Planning by need** | Last. It is only as good as the stock, the orders and the bills of materials that it reads. | [Starting with Planning](./erp_planning_start.md) |
 

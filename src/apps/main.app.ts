@@ -27,6 +27,18 @@ const READS_MONEY = "current_user.can('erp_money_account', 'read')";
 /** Accounts, its manager and Purchasing: what a supplier billed and has not sent is for them. Others read the lines of orders and movements too. */
 const READS_SUPPLIERS_BILLS = "current_user.can('erp_purchase_bill', 'read')";
 
+type Entry = NonNullable<UI.App['navigation']>[number];
+/**
+ * What goods cost, closing the accounts and the export are not in 0.3.0 (hoterp#411): their pages, objects and rights are there, and the menu shows none of them to anybody. The next version empties this
+ * list. They stay entries of the menu, because the build refuses the Chinese of one that is not there.
+ */
+const NOT_IN_THIS_VERSION = ['nav_costs', 'nav_accounts_closings', 'nav_accounting_exports'];
+const inThisVersion = (entries: Entry[]): Entry[] =>
+  entries.map((entry) => {
+    if (NOT_IN_THIS_VERSION.includes(entry.id!)) return { ...entry, visible: P`false` };
+    return 'children' in entry && entry.children ? { ...entry, children: inThisVersion(entry.children) } : entry;
+  });
+
 const mainApp: UI.App = {
   name: 'erp_app',
   label: 'HotERP',
@@ -45,7 +57,7 @@ const mainApp: UI.App = {
     { item: 'nav_quality_home', visible: P`'erp_quality_manager' in current_user.positions` },
     { item: 'nav_to_inspect', visible: P`'erp_inspector' in current_user.positions` },
   ],
-  navigation: [
+  navigation: inThisVersion([
     { id: 'nav_home', type: 'dashboard', dashboardName: 'erp_stock_home', label: 'Home', icon: 'house' },
     {
       id: 'nav_sales',
@@ -231,6 +243,11 @@ const mainApp: UI.App = {
         { id: 'nav_accounts_home', type: 'dashboard', dashboardName: 'erp_accounts_home', label: 'Overview', icon: 'layout-dashboard', requiredPermissions: keepsMoney },
         { id: 'nav_sales_to_bill', type: 'object', objectName: 'erp_sales_order_line', viewName: 'to_bill', label: 'To Bill', icon: 'list-checks', requiredPermissions: keepsMoney },
         { id: 'nav_sales_to_credit', type: 'object', objectName: 'erp_sales_order_line', viewName: 'to_credit', label: 'To Credit', icon: 'list-restart', requiredPermissions: keepsMoney },
+        // Goods that moved without an order, here and below.
+        {
+          id: 'nav_sold_to_bill', type: 'object', objectName: 'erp_stock_movement_line', viewName: 'sold_to_bill', label: 'Sold Without an Order', icon: 'list-checks',
+          requiredPermissions: keepsMoney,
+        },
         { id: 'nav_sales_bills', type: 'object', objectName: 'erp_sales_bill', label: 'Bills to Customers', icon: 'receipt' },
         { id: 'nav_customer_payments', type: 'object', objectName: 'erp_customer_payment', label: 'Payments Received', icon: 'hand-coins' },
         { id: 'nav_receivables', type: 'object', objectName: 'erp_receivable', viewName: 'open', label: 'Receivables', icon: 'wallet' },
@@ -239,28 +256,23 @@ const mainApp: UI.App = {
           id: 'nav_purchases_to_bill', type: 'object', objectName: 'erp_purchase_order_line', viewName: 'to_bill', label: 'Received, Not Billed', icon: 'list-checks', requiredPermissions: keepsMoney,
         },
         {
+          id: 'nav_bought_to_bill', type: 'object', objectName: 'erp_stock_movement_line', viewName: 'bought_to_bill', label: 'Bought Without an Order', icon: 'list-checks',
+          requiredPermissions: keepsMoney,
+        },
+        {
           id: 'nav_purchases_to_credit', type: 'object', objectName: 'erp_purchase_order_line', viewName: 'to_credit', label: 'To Be Credited by Suppliers', icon: 'list-restart', requiredPermissions: keepsMoney,
         },
         {
           id: 'nav_purchases_not_here', type: 'object', objectName: 'erp_purchase_order_line', viewName: 'not_here', label: 'Billed, Not Here', icon: 'package-search', visible: READS_SUPPLIERS_BILLS,
         },
-        { id: 'nav_purchase_bills', type: 'object', objectName: 'erp_purchase_bill', label: 'Bills from Suppliers', icon: 'file-input' },
-        { id: 'nav_supplier_payments', type: 'object', objectName: 'erp_supplier_payment', label: 'Payments Made', icon: 'banknote' },
-        { id: 'nav_payables', type: 'object', objectName: 'erp_payable', viewName: 'open', label: 'Payables', icon: 'credit-card' },
-        { id: 'nav_payable_entries', type: 'object', objectName: 'erp_payable_entry', label: 'Payable Entries', icon: 'scroll-text' },
-        // Goods that moved without an order.
-        {
-          id: 'nav_sold_to_bill', type: 'object', objectName: 'erp_stock_movement_line', viewName: 'sold_to_bill', label: 'Sold Without an Order', icon: 'list-checks',
-          requiredPermissions: keepsMoney,
-        },
-        {
-          id: 'nav_bought_to_bill', type: 'object', objectName: 'erp_stock_movement_line', viewName: 'bought_to_bill', label: 'Bought Without an Order', icon: 'list-checks',
-          requiredPermissions: keepsMoney,
-        },
         {
           id: 'nav_bought_not_here', type: 'object', objectName: 'erp_stock_movement_line', viewName: 'bought_not_here', label: 'Bought Without an Order, Not Here', icon: 'package-search',
           visible: READS_SUPPLIERS_BILLS,
         },
+        { id: 'nav_purchase_bills', type: 'object', objectName: 'erp_purchase_bill', label: 'Bills from Suppliers', icon: 'file-input' },
+        { id: 'nav_supplier_payments', type: 'object', objectName: 'erp_supplier_payment', label: 'Payments Made', icon: 'banknote' },
+        { id: 'nav_payables', type: 'object', objectName: 'erp_payable', viewName: 'open', label: 'Payables', icon: 'credit-card' },
+        { id: 'nav_payable_entries', type: 'object', objectName: 'erp_payable_entry', label: 'Payable Entries', icon: 'scroll-text' },
         { id: 'nav_accounts_closings', type: 'object', objectName: 'erp_accounts_closing', label: 'Closings', icon: 'lock' },
         { id: 'nav_accounting_exports', type: 'object', objectName: 'erp_accounting_export', label: 'Exports', icon: 'file-output' },
         { id: 'nav_payment_terms', type: 'object', objectName: 'erp_payment_terms', label: 'Payment Terms', icon: 'calendar-clock', visible: READS_MONEY },
@@ -325,7 +337,7 @@ const mainApp: UI.App = {
     { id: 'nav_tasks', type: 'object', objectName: 'sys_task', requiresObject: 'sys_task', icon: 'square-check' },
     { id: 'nav_notes', type: 'object', objectName: 'sys_note', requiresObject: 'sys_note', icon: 'notebook-pen' },
     { id: 'nav_manual', type: 'doc', book: 'erp_user_manual', label: 'User Manual', icon: 'book-open' },
-  ],
+  ]),
 };
 
 export default mainApp;

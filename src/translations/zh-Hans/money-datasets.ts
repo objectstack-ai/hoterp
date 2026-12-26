@@ -38,6 +38,13 @@ export const moneyDatasets: TranslationData['datasets'] = {
     dimensions: { ...SUPPLIER, ...OPEN },
     measures: { payables: { label: '应付款', description: '我们欠供应商或供应商欠我们的款项，每张账单、贷项单和付款各一条。' } },
   },
+  erp_goods_without_order: {
+    label: '无订单的货物',
+    dimensions: {
+      customer: { label: '客户', description: '货物给了谁。出入库单没有写明客户时为空。' }, supplier: { label: '供应商', description: '货物来自谁。出入库单没有写明供应商时为空。' }, item: { label: '物料', description: '出库或入库的物料。' },
+    },
+    measures: { lines_without_order: { label: '行数', description: '出入库单的明细行。' } },
+  },
   erp_reserved_on_hold: {
     label: '为冻结客户预留的货物',
     dimensions: {

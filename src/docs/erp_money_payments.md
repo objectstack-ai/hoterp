@@ -18,7 +18,7 @@ accounts manager.
 2. Choose the customer, the day the money arrived, the money account and the amount. As the reference, enter what the bank statement or the cheque says.
 3. Save, and press **Propose**. HotERP fills the lines with the open bills, the one that is due first at the top, until the amount is used up.
 4. Check the lines, and change or delete what the customer meant otherwise.
-5. Press **Post**.
+5. Press **Post**. For a customer who wants it in writing, press **Print Receipt**.
 
 You can also enter the lines yourself: choose a bill and the amount that is for it. A part of a bill is fine; the rest stays open.
 
@@ -39,13 +39,14 @@ A deposit is a payment for an order. On its line, choose the order instead of a 
 
 When you bill the order, the deposit is used by itself: the first bill takes what it needs, and the next bills take the rest. To leave the deposit alone, clear **Use Deposits** on the draft of the bill.
 
-What is left is on the order, under **Deposits**, and under **Money › Receivables › Deposits**. When the order is cancelled, pay it back, or match it with another bill.
+What is left is on the order, under **Deposits**, and under **Money › Receivables › Deposits**. When the order is cancelled, pay it back, or match it with another bill. Deposits that nothing will use any more are counted on the
+[overview](./erp_money_lists.md#the-overview).
 
 ## Matching Later
 
 Money has arrived without a word, or a credit is still open:
 
-1. Open **Money › Receivables**, or **Payables** for a supplier. It lists what is open. Credits and payments are below zero.
+1. Open **Money › Receivables**, or **Payables** for a supplier. It lists what is open. For one customer or supplier alone, open them and press **Match**. Credits and payments are below zero.
 2. Tick a bill and the payment or credit for it, on a phone after pressing **Select** in the menu with the three dots at the top. You can tick several of both.
 3. Press **Match**. The bill that is due first is settled first. What is left stays open.
 
