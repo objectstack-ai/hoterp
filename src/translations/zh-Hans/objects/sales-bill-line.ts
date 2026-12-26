@@ -8,6 +8,7 @@ export const erp_sales_bill_line: ObjectTranslationData = {
   fields: {
     sales_bill: billOfLine('sales'),
     ...billLineFields('sales'),
+    paper_amount: { label: '金额' },
   },
   _validations: billLineValidations,
   _views: ALL_LINES,
