@@ -1,0 +1,57 @@
+
+== Monday: the quality manager makes a plan and gives it to an item
+saved: Inspection Plan "Panels, surface and thickness" created
+the plan: Panels, surface and thickness with 2 checks
+saved: 
+the item inspects by: Panels, surface and thickness
+
+== Tuesday: a hundred panels come, and the inspector looks at them on a phone
+Receive: PR-000004 is a draft with what is open.
+Post: PR-000004 is posted. Nobody can use the goods of these lines before they are inspected. Lines that wait: 1.
+   after the receipt: on hand, waiting, held, usable: [100,100,0,0]
+the phone opens at /
+Start: IN-000007 is in progress.
+rows to fill in: 4
+Save: Inspection "IN-000007" updated
+results: not_ok, ok 18.05, ok 17.8, ok 18.2
+Finish with nothing rejected: 
+   the form says: ot OK come along by themselves. Enter how much is rejected, because Surface is not OK. To use the goods all the same, reject them: a quality manager can decide Use as Is. Cancel Finish Close
+a picture is attached: true
+Finish, 8 rejected: IN-000007 is done. What was rejected is held: HG-000003.
+   after it: on hand, waiting, held, usable: [100,0,8,92]
+
+== Wednesday: the quality manager decides
+Good after All {"quantity":"1"}: The decision is on HG-000003.
+Use as Is {"quantity":"1"}: 
+   the form says: peration, or into stock. Quantity In the base unit. Leave empty for all that is left. Why* 0/2000 Character count: 0 of 2000 Why is required Cancel Decide Close
+Use as Is {"quantity":"1","note":"The back, nobody sees it"}: The decision is on HG-000003.
+Scrap {"quantity":"1"}: The goods of HG-000003 are scrapped with SM-000008.
+Inspect Again {"quantity":"1"}: The goods of HG-000003 wait for a new inspection.
+Return to Supplier {"quantity":"4","replacement":true}: PR-000005 is a draft.
+   after five decisions: on hand, waiting, held, usable: [99,1,4,94]
+decisions: good_after_all 1 , use_as_is 1 , scrap 1 SM-000008, inspect_again 1 
+the clerk posts the return: PR-000005 is posted.
+   after it: on hand, waiting, held, usable: [95,1,0,94]
+   open on the order: 4
+the second inspection: IN-000008 is done.
+   after it: on hand, waiting, held, usable: [95,0,0,95]
+
+== Thursday: a bad batch of glue
+   it asks: Accept Accept 2 inspections, with nothing rejected? This cannot be undone. An inspection with checks to fill in is left alone. Affected records (2): • IN-000001 • IN-000002 Cancel Run Close
+Accept, two ticked: 
+   glue on hand, waiting, held, usable: [32.5,0,0,32.5]
+Block Batch: Batch B-77 is blocked. On hand: 20.000 @ MAIN. Where Did It Go shows what has already been used or sold.
+Where Did It Go opens /erp_batch/record/-lyO47QemqegOdWC
+Unblock Batch: Batch B-77 can be used again.
+
+== Friday: goods put aside by hand, papers, and what the week says
+Hold Goods: The goods are held as HG-000004.
+   legs on hand, waiting, held, usable: [50,0,6,44]
+Print Label: eserved Materials Issues and Returns Production Reports Bills of Materials Work Centers Maintenance Overview My Maintenance Jobs All Maintenance Jobs Calendar Coming Up Equipment Plans Standstills Equipment Groups Standstills by Month Work Done by Machine Parts Taken Parts Brought Back Parts Taken by Job Parts Brought Back by Job Quality Overview To Inspect Inspections Held Goods Blocked Batches Inspection Plans Supplier Quality Reasons Master Data Items Item Groups Warehouses Batches Reorder Levels Customers Suppliers Tasks Notes User Manual Recent QR Quinn Ross Held Goods HG-000003 Print Label Print Complaint Edit Print NOT HELD ANY MORE HG-000003 PANEL Oak panel 18 mm Left 0 piece Batch — Reason Material Warehouse Main Warehouse Where They Stand — Responsible QR Quinn Ross Attachments Upload Drop files here, or choose a file Created by Ines Hart · 3m ago Updated by Cody Marsh · 1m ago
+Print Complaint: of Materials Work Centers Maintenance Overview My Maintenance Jobs All Maintenance Jobs Calendar Coming Up Equipment Plans Standstills Equipment Groups Standstills by Month Work Done by Machine Parts Taken Parts Brought Back Parts Taken by Job Parts Brought Back by Job Quality Overview To Inspect Inspections Held Goods Blocked Batches Inspection Plans Supplier Quality Reasons Master Data Items Item Groups Warehouses Batches Reorder Levels Customers Suppliers Tasks Notes User Manual Recent QR Quinn Ross Held Goods HG-000003 Print Label Print Complaint Edit Print Your company, street, postcode and city Complaint HG-000003 Supplier Board Mill Item Oak panel 18 mm Batch — Not OK in the End 7 piece Reason Material Came With PR-000004 What Is Wrong Scratches that show in the light. Attachments Upload Drop files here, or choose a file Created by Ines Hart · 3m ago Updated by Cody Marsh · 1m ago
+Print Inspection Sheet:  User Manual Recent QR Quinn Ross Inspections IN-000007 Print Inspection Sheet Edit This record can't be changed or deleted in its current status. Print Your company, street, postcode and city Inspection IN-000007 Item Oak panel 18 mm Quantity 100 piece To Look At 10 piece Warehouse Main Warehouse Batch — Where They Stand — Supplier Board Mill Came With PR-000004 Plan Panels, surface and thickness Checks # What to Check How to Do It Piece Lowest Highest Measured In Value Result Note 1 Surface Hold it against the light and look for scratches. — — — — — Not OK Eight have scratches 2 Thickness — 1 17.8 18.2 mm 18.05 OK — 3 Thickness — 2 17.8 18.2 mm 17.8 OK — 4 Thickness — 3 17.8 18.2 mm 18.2 OK — Accepted 92 piece Rejected 8 piece Inspector IH Ines Hart Finished Dec 26, 2026 7:09 pm Note — Attachments Upload Loading attachments… Created by Cody Marsh · 4m ago Updated by Quinn Ross · 3m ago
+report/erp_supplier_quality: Supplier Quality Export Supplier Item Unit Month Inspected Not OK Not OK in Percent Board Mill Oak panel 18 mm piece 2026-12 100 7 7.0% Bond & Co Wood glue kilogram 2026-12 32.5 0 0.0% 板材厂 橡木板 18 毫米 piece 2026-12 100 7 7.0% 胶业公司 木工胶 kilogram 2026-12 32.5 0 0.0%
+report/erp_hold_reasons: Reasons Export Reason Kind Unit Month Quantity Held Goods Damaged on the Way Goods in Stock piece 2026-12 12 2 Material Goods in Stock piece 2026-12 14 2
+dashboard/erp_quality_home: Quality Overview Refresh All Inspections Open for More Than 2 Days 0 Inspections Not Decided for More Than 7 Days 0 Held Goods Blocked Batches in Stock 0 Batches Held in the Last 30 Days Reason Kind Unit Quantity Held Goods Material Goods in Stock piece 14 2 Damaged on the Way Goods in Stock piece 12 2
+
+errors of the pages: []

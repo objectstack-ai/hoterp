@@ -14,6 +14,8 @@ export const qualityDatasets: TranslationData['datasets'] = {
       item,
       item_code,
       unit,
+      operation_number: { label: '序号', description: '生产这些产品的工序的序号。' },
+      operation: { label: '工序', description: '生产这些产品的工序。' },
       month: { label: '月份', description: '完成检验的月份。' },
       finished_at: { label: '完成日期', description: '完成检验的日期。' },
       status: { label: '状态', description: '待检验、检验中、已完成或已取消。' },

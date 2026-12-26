@@ -4,7 +4,7 @@ import { Customer } from '../../src/objects/customer.object';
 import { ItemGroup } from '../../src/objects/item-group.object';
 import { Settings } from '../../src/objects/settings.object';
 import config from '../fixtures/config';
-import type { Role } from '../fixtures/stock-company';
+import { PERMISSION_SETS, type Role } from '../fixtures/stock-company';
 import { openAccountsOffice, type AccountsOffice } from '../money/accounts-office';
 import { EVERYBODY, withAdministrators, type Person } from './orders-people';
 
@@ -111,6 +111,31 @@ describe('EX-03-165 The role table, second part, but for the delivery to a custo
     const [{ id: krona }] = await office.rows('sys_exchange_rate', { currency: 'SEK' });
     expect(await office.ask('accountsManager', 'DELETE', `sys_exchange_rate/${krona}`)).toMatchObject({ ok: true });
     for (const person of ['sales', 'purchasing', 'manager', 'masterData', 'clerk', 'employee'] as const) expect([person, await reads(person, at.rate, 'rate'), await enters(person, 'GBP')]).toEqual([person, false, false]);
+  });
+
+  it('an accounts manager corrects and deletes an exchange rate that somebody else entered, and nobody else does', async () => {
+    const second = await newcomer('erp_accounts_manager');
+    const rateOf = async (person: Person, currency: string) => {
+      const { ok, data } = await office.ask(person, 'POST', 'sys_exchange_rate', { currency, rate: 2, effective_date: '2026-02-01' });
+      expect([person, currency, ok]).toEqual([person, currency, true]);
+      return `sys_exchange_rate/${(data.record ?? data).id}`;
+    };
+    const others = (Object.keys(PERMISSION_SETS) as Role[]).filter((role) => role !== 'accountsManager');
+    // Those of the demo company were entered by nobody.
+    const [{ id: nobodys }] = await office.stack.seed('sys_exchange_rate', [{ currency: 'PLN', rate: 2, effective_date: '2026-02-01' }]);
+    const rates = [['accountsManager', 'NOK', await rateOf('accountsManager', 'NOK')], ['installer', 'DKK', await rateOf('installer', 'DKK')], ['nobody', 'PLN', `sys_exchange_rate/${nobodys}`]] as const;
+    for (const [author, currency, rate] of rates) {
+      for (const person of others) {
+        expect([person, author, await writes(person, rate, 'rate', 3)]).toEqual([person, author, false]);
+        expect([person, author, (await office.ask(person, 'DELETE', rate)).ok]).toEqual([person, author, false]);
+      }
+      expect([author, await writes(second, rate, 'rate', 3), await writes(second, rate, 'effective_date', '2026-02-02')]).toEqual([author, true, true]);
+      expect(await office.ask(second, 'DELETE', rate), author).toMatchObject({ ok: true });
+      expect(await office.rows('sys_exchange_rate', { currency })).toEqual([]);
+    }
+    // *HotERP Administrator* holds the set too.
+    const rate = await rateOf('accountsManager', 'NOK');
+    expect([await writes('administrator', rate, 'rate', 3), (await office.ask('administrator', 'DELETE', rate)).ok]).toEqual([true, true]);
   });
 
   it('every member reads payment terms and tax rates, and only the accounts manager keeps them', async () => {
