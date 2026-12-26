@@ -1,6 +1,6 @@
 import type { CUSTOMER_PAYMENT, PURCHASE_BILL, SALES_BILL, SUPPLIER_PAYMENT } from '../posting/drafts.js';
 import { ADDRESS_LINES } from '../posting/addresses.js';
-import { CURRENCY_OF_PARTY } from '../posting/parties.js';
+import { COMPANY_CURRENCY, CURRENCY_OF_PARTY, CURRENCY_STAYS_WITH_LINES } from '../posting/parties.js';
 import { DECIMALS_OF } from '../posting/pricing.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import { AMOUNTS, TYPED_AMOUNTS } from './amounts.js';
@@ -22,13 +22,14 @@ const isEmpty = `
       const isEmpty = (value) => value == null || (typeof value === 'string' && !value.trim());
       const byAnAction = !ctx.user || ctx.session?.isSystem;`;
 /** Leaves `next`, the document as it will be, and `party`, its customer or supplier. Both are undefined when it is deleted, or when an action changes it. */
-const nextAndParty = (document: Bill | Payment) => `${isEmpty}
+const nextAndParty = (document: Bill | Payment) => `${isEmpty}${COMPANY_CURRENCY}
       let next;
       let party;
       if (ctx.event === 'beforeInsert' || (ctx.event === 'beforeUpdate' && !byAnAction)) {
+        await needCompanyCurrency();
         next = { ...before, ...ctx.input };
         // The platform refuses a document without one, or of one that does not exist.
-        party = isEmpty(next.${partyOf(document)}) ? null : await ctx.api.object('erp_${partyOf(document)}').findOne({ where: { id: next.${partyOf(document)} } });${CURRENCY_OF_PARTY}
+        party = isEmpty(next.${partyOf(document)}) ? null : await ctx.api.object('erp_${partyOf(document)}').findOne({ where: { id: next.${partyOf(document)} } });${CURRENCY_STAYS_WITH_LINES}${CURRENCY_OF_PARTY}
         if (ctx.input.currency) next.currency = ctx.input.currency;
       }
 `;
@@ -36,7 +37,7 @@ const nextAndParty = (document: Bill | Payment) => `${isEmpty}
 /**
  * For the hook of a bill, after `draftOnly`.
  *
- * - **Currency**: as on an order, when it is empty.
+ * - **Currency**: as on an order, when it is empty. With lines it stays when the customer or supplier changes (rule 94).
  * - **Payment terms** come from the customer or supplier on a new bill, and when that changes. Terms that a person empties stay empty.
  * - **Due date**, rule 54: of a bill only. It is worked out anew when the bill date or the terms change, unless another one is entered with that. An opening item keeps what is entered, before its
  *   date too (rule 60). A credit has none.
@@ -44,6 +45,8 @@ const nextAndParty = (document: Bill | Payment) => `${isEmpty}
  * - **Opening**: the amount that is entered is the total, and the net is zero, because nobody knows here what it was for. It has no more decimals than its currency.
  * - The **bill date** is the date of the exchange rate, on the bill and on every line, because the platform converts an amount with a date on the same record.
  * - The **company amounts** of a posted bill stay (rule 55) when the platform's command works them out again, after a rate was corrected.
+ * - Without an **exchange rate** for the day it is not saved (rule 55), and the message says who enters one.
+ * - A rate that is entered or corrected **later** reaches the draft and its lines when the draft is next saved (rule 55).
  * - A change by a person takes the acceptance of a difference away (rule 71).
  * - A draft that is **deleted**: its lines and its tax rows go first, by the system. A person has no right to delete tax rows, so the platform would refuse them the draft too; and each line that the
  *   person deletes writes the tax anew.
@@ -59,6 +62,15 @@ export const billAsSaved = (bill: Bill) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS
         const write = (values) => Object.assign(next, Object.assign(ctx.input, values));
         const otherDate = !before || day(next.bill_date) !== day(before.bill_date);
         if (otherDate) write({ rate_date: day(next.bill_date) });
+        let otherRate = false;
+        if (next.currency && next.rate_date) {
+          const rate = await ctx.api.object('sys_exchange_rate').findOne({ where: { currency: next.currency, effective_date: { $lte: next.rate_date } }, orderBy: [{ field: 'effective_date', order: 'desc' }] });
+          // The platform converts again when the date of the rate is written, the same one too.
+          otherRate = Boolean(before && rate) && Number(rate.rate) !== Number(before.exchange_rate);
+          if (otherRate) write({ rate_date: next.rate_date });
+          // The platform refuses it too, in words for whoever may enter a rate.
+          if (!rate && (otherDate || changed('currency')) && next.currency !== (await companyCurrency())) throw { code: 'EXCHANGE_RATE_MISSING', params: { currency: next.currency, date: next.rate_date } };
+        }
         if (party && changed('${partyOf(bill)}') && (isEmpty(next.payment_terms) || (before && !changed('payment_terms')))) write({ payment_terms: party.payment_terms ?? null });
         if (next.kind === 'bill') {
           const entered = day(next.due_date) && (!before || day(next.due_date) !== day(before.due_date));
@@ -81,7 +93,7 @@ export const billAsSaved = (bill: Bill) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS
           }
         }` : `
         if (before) write({ difference_accepted_by: null, difference_accepted_at: null });`}
-        if (before && otherDate) {
+        if (before && (otherDate || otherRate)) {
           const Line = ctx.api.object('${bill.object}_line');
           for (const { id: line } of await Line.find({ where: { ${bill.field}: id }, fields: ['id'], orderBy: [{ field: 'id', order: 'asc' }], limit: 5000 }))
             await Line.update({ id: line, rate_date: day(next.bill_date) });
