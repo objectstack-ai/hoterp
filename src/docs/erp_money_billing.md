@@ -85,7 +85,7 @@ P-1,CR-0088,Opening,2026-12-01,,USD,-75,We owe them this
 - **Customer** is the code in capitals. How an import works, and why decimals need a point: [Importing From a Spreadsheet](./erp_setup_import.md).
 - The same file can be imported again after a correction: an opening bill with the same customer and reference is changed while it is a draft. A posted one is not, nor is an ordinary draft with that reference. Two rows with the same customer and
   reference are both refused: keep the right one.
-- **Bill Date** stands in every row. Without it, the age of the debt would be lost, so the row is refused.
+- **Bill Date** is the day you start with HotERP, in every row. A row without it is refused. How long a bill has been overdue is counted from its **Due Date**, which may lie before that day.
 - **Reference** is the number of the bill in your old system. A row without one is refused. It is kept in capitals. If you bring over one sum for all that a customer owes, write a word such as BALANCE. A customer can have the
   same reference on one posted opening bill only, so nothing is brought over twice.
 - **An opening bill that was wrong** and is posted already: reverse it and enter the right one by hand, with the same reference. The import would find the reversed one, and refuses the row.
