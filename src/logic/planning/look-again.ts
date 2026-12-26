@@ -2,7 +2,7 @@ import type { Plan, PlanInput } from '../../planning/calculate.js';
 import type { Ctx } from '../context.js';
 import { dayOf } from '../days.js';
 import { plannedOf } from '../production/order-numbers.js';
-import { baseQuantity, fromWhole, whole } from '../quantities.js';
+import { askedQuantity, fromWhole, whole } from '../quantities.js';
 import { calculation } from './calculation.js';
 import { reading } from './reading.js';
 
@@ -13,7 +13,7 @@ const calculate = calculation({ whole, fromWhole, plannedOf });
  * these items themselves is counted as there. Undefined when nothing is planned, because Settings name no active main warehouse.
  */
 export const lookAgain = async (ctx: Ctx, items: string[], today: string): Promise<{ input: PlanInput; plan: Plan } | undefined> => {
-  const { input, refused } = await reading({ api: ctx.api, whole, baseQuantity, dayOf: (moment) => dayOf(ctx, moment) })(today, async () => undefined, items);
+  const { input, refused } = await reading({ api: ctx.api, whole, askedQuantity, dayOf: (moment) => dayOf(ctx, moment) })(today, async () => undefined, items);
   if (!input) {
     if (refused[0] === 'no_main_warehouse' || refused[0] === 'main_warehouse_inactive') return undefined;
     throw new Error(`These items cannot be planned: ${refused[0]}`); // more needs and supplies than a run reads

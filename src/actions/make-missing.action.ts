@@ -36,6 +36,12 @@ export const MakeLowStock = defineAction({
         format: 'table',
         columns: [{ path: 'item', label: 'Item' }, { path: 'warehouse', label: 'Warehouse' }, { path: 'drafts', label: 'Drafts' }],
       },
+      {
+        path: 'partly',
+        label: 'Only the Rest Made: Drafts Already Ask for a Part',
+        format: 'table',
+        columns: [{ path: 'item', label: 'Item' }, { path: 'warehouse', label: 'Warehouse' }, { path: 'drafts', label: 'Drafts' }],
+      },
       { path: 'no_bill', label: 'Not Made: No Active Bill of Materials', format: 'text' },
       { path: 'not_low', label: 'Not Made: Not Low', format: 'text' },
       { path: 'planned', label: 'Not Made: Planned by Need. See Suggestions to Make', format: 'text' },
@@ -61,6 +67,7 @@ const missing = {
     fields: [
       made,
       { path: 'drafts', label: 'Not Made Again: These Drafts Already Cover the Rest', format: 'text' as const },
+      { path: 'partly', label: 'Only the Rest Made: These Drafts Already Ask for a Part', format: 'text' as const },
       { path: 'bought', label: 'Missing Too, but Without an Active Bill of Materials', format: 'text' as const },
       { path: 'planned', label: 'Not Made: Planned by Need. See Suggestions to Make', format: 'text' as const },
     ],
@@ -76,7 +83,7 @@ export const MakeMissing = defineAction({
   visible: P`record.status == 'confirmed' || (record.status == 'draft' && record.first_confirmed_at != null)`,
   description: 'Makes a draft work order for each line that lacks something and has an active bill of materials.',
   ai: ai(
-    'Makes draft work orders for what a confirmed sales order lacks: one for each line whose item has an active bill of materials, for what neither stock, purchasing nor production covers yet. Nothing is made until a draft is released. The answer names the drafts it `made`, the `drafts` that already cover other lines, what has to be `bought`, and in `planned` the items that are planned by need, which are left to the plan.',
+    'Makes draft work orders for what a confirmed sales order lacks: one for each line whose item has an active bill of materials, for what neither stock, purchasing nor production covers yet. Nothing is made until a draft is released. The answer names the drafts it `made`, the `drafts` that already cover other lines, in `partly` those that ask for a part of the same lines, what has to be `bought`, and in `planned` the items that are planned by need, which are left to the plan.',
   ),
   refusals: refusals(...NEEDS_OF_SALES_ORDER_REFUSALS, 'NOT_ALLOWED', 'NOTHING_TO_MAKE'),
   handler: makeMissingOfSalesOrder,
@@ -93,7 +100,7 @@ export const MakeMissingMaterials = defineAction({
   visible: P`record.status == 'released' || (record.status == 'draft' && record.first_released_at != null)`,
   description: 'Makes a draft work order for each material that is missing and has an active bill of materials.',
   ai: ai(
-    'Makes draft work orders for the materials that a released work order lacks: one for each material that has an active bill of materials, for what neither stock, purchasing nor production covers yet. Nothing is made until a draft is released. The answer names the drafts it `made`, the `drafts` that already cover other materials, what has to be `bought`, and in `planned` the items that are planned by need, which are left to the plan.',
+    'Makes draft work orders for the materials that a released work order lacks: one for each material that has an active bill of materials, for what neither stock, purchasing nor production covers yet. Nothing is made until a draft is released. The answer names the drafts it `made`, the `drafts` that already cover other materials, in `partly` those that ask for a part of the same materials, what has to be `bought`, and in `planned` the items that are planned by need, which are left to the plan.',
   ),
   refusals: refusals(...new Set([...POSTING_REFUSALS, ...WORK_ORDER_BUTTON_REFUSALS, 'NOTHING_TO_MAKE' as const])),
   handler: makeMissingOfWorkOrder,

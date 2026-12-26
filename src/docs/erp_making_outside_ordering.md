@@ -15,7 +15,8 @@ You buy the work of a supplier with a purchase order, like goods. Each line name
 3. Open the drafts under **Purchase Orders**, check prices and dates, and press **Confirm**.
 
 The quantity is what is **Left to Do**, less what is **On Order**, less what other drafts already ask for. So pressing twice orders nothing twice: the second time the answer names the
-purchase orders that have it. An operation stays on the list until its purchase order is confirmed.
+purchase orders that have it. A draft for a part counts with its quantity, also 2.5 pieces, which cannot be confirmed: of 20 pieces 18 are then ordered, and the answer names that draft. Put it
+right before you confirm both. An operation stays on the list until its purchase order is confirmed.
 
 **Expected On** is filled in only for the last operation of a work order, with the day on which the order is due. For all others, enter the day that the supplier tells you.
 

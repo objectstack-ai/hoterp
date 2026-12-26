@@ -114,6 +114,14 @@ describe('Making what is missing', () => {
     expect([(await shop.onHand())['DESK MAIN'] ?? 0, await shop.reservedFor(line)]).toEqual([reported ? 8 : 0, 0]);
   });
 
+  it('EX-04-132 half a desk on a request', async () => {
+    const { id, lines: [line] } = await sold(10);
+    const { number } = await shop.asking.wanted([['DESK', 2.5, { for: line }]], 'sales');
+    const answer = await shop.good(shop.makeFor(id));
+    expect(await made()).toEqual([['DESK', 8, 'MAIN']]);
+    expect(answer).toMatchObject({ made: [{ item: 'DESK', quantity: 8 }], partly: number });
+  });
+
   it.each(['ordered', 'requested'])('EX-04-129 bought for a line that changed: %s', async (how) => {
     const order = await shop.orders.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 8 }] });
     const [line] = order.lines;
