@@ -4,7 +4,7 @@ import { zh } from '@/lib/home/zh';
 import { languages, site } from '@/lib/site';
 
 const title = 'HotERP：小型制造企业和贸易商的开源 ERP';
-const description = '库存有多少，一查就清楚；没有的货，发不出去。部署在你自己服务器上的开源 ERP：先做库存，再做采购、销售和生产。';
+const description = '从接单、采购、生产到发货和收款，一套系统。面向小型制造企业和贸易商的开源 ERP，部署在你自己的服务器上。';
 
 export const metadata: Metadata = {
   title: { absolute: title },

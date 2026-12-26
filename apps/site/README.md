@@ -43,8 +43,10 @@ The Chinese page has its own pictures, `docs/images/zh/`, named like the English
 the browser set to Chinese. Its data is English, so the names of the items, warehouses and people were first changed to Chinese in the app; the
 page says so.
 
-The home page says that something works only when a release has it. As long as the README says at its top that there is no release yet, the
-site says so too, in the same words. Everything else is under *What comes next*.
+The home page follows one order from the customer to the payment. It was walked through the demo company; the numbers of its documents stand in
+`lib/home/en.tsx`. ⛔ The page goes live only with a release that has every step of it. As long as the README says at its top that there is no
+release yet, the home page says so in one line at its top, and in the same words as the README under *What it covers, and how far each part is*.
+There each stage has its state from the roadmap. What each stage does is written in `lib/home`, and the build stops when a stage has no text there.
 
 **What is said about AI is only what was tried on the demo company**, together with what a person has to confirm. HotERP brings no chat of its
 own, because the community edition of the platform has none: the user brings an assistant. (Product owner's decision, 2026-12-24.)

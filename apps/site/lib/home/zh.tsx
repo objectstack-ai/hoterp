@@ -1,4 +1,5 @@
 import type { HomeText } from '@/lib/home/en';
+import { stagesOf } from '@/lib/home/stages';
 import { more } from '@/lib/home/styles';
 import { site } from '@/lib/site';
 import { notice, stages } from '@/.collected/home.json';
@@ -11,20 +12,11 @@ const COLLECTED: Record<string, string> = {
     '尚未发布任何版本。库存已经完成并通过验收。第一个版本要等平台的下一个正式版，因为目前的正式版有个问题：在明细表里输入 1.05 这样的数字，可能会存成 15。第一个版本发布之前，HotERP 只供试用，请不要用它管理实际业务。采购和销售、生产、质量、设备维护也可以试用，但尚未验收。',
 
   Stock: '库存',
-  'items, units, warehouses, customers, suppliers; spreadsheet import; receipts, issues, transfers, counts, batches, low-stock reminders':
-    '物料、单位、仓库、客户、供应商；从表格导入；入库、出库、调拨、盘点、批次、低库存通知',
   'Purchasing and sales': '采购和销售',
-  'requests, orders, reserving stock for an order, partial receipts and deliveries, returns; every order line keeps ordered, delivered and billed quantities':
-    '申请、订单、为订单预留库存、分批收货和发货、退货；每行订单明细都记录已订、已交和已开账单的数量',
   'Receivables and payables': '应收和应付',
-  'bills to customers and from suppliers, for part of an order or several deliveries at once (business documents, not tax invoices); open items, receipts and payments, prepayments, matching, statements, ageing, goods received before the invoice, cost and margin, export to accounting software':
-    '客户账单和供应商账单，可以只开订单的一部分，也可以几次发货合开一张（业务单据，不是税务发票）；未结款项、收款和付款、预收预付、核销、对账单、账龄、货到票未到、成本和毛利、导出到财务软件',
   Production: '生产',
-  'bills of material, routings, work orders, material issue, job reporting, completion': '物料清单、工艺路线、工单、领料、报工、完工入库',
-  'Planning and subcontracting': '计划和委外',
-  'requirements calculation, purchase and production suggestions, subcontracting': '需求计算、采购建议和生产建议、委外加工',
+  'Planning and subcontracting': '计划和外协',
   'Quality and equipment': '质量和设备',
-  'incoming, in-process and final inspection, nonconforming goods, maintenance plans, repairs': '来料、过程和成品检验，不合格品，保养计划，维修',
 
   done: '已完成',
   released: '已发布',
@@ -45,25 +37,43 @@ export const zh: HomeText = {
   url: '/zh',
   docs: '/zh/docs',
   other: { url: '/', lang: 'en', name: 'English' },
-  nav: { docs: '文档', roadmap: '路线图' },
+  nav: { docs: '文档', roadmap: '功能和进度' },
   images: 'zh/',
 
   title: (
     <>
-      <span className="block">库存有多少，一查就清楚。</span>
-      <span className="block">没有的货，发不出去。</span>
+      <span className="block">从接单到收款，</span>
+      <span className="block">一套系统。</span>
     </>
   ),
-  intro: `HotERP 是面向小型制造企业和贸易商的开源 ERP，分阶段开发，${notice ? '先做库存' : '库存现在就能用'}。由你部署在自己的服务器上。`,
-  notice: zhOf(notice),
+  intro: 'HotERP 是面向小型制造企业和贸易商的开源 ERP。采购、库存、生产、质量、发货和账单都在一起，部署在你自己的服务器上。',
+  notice: notice && { short: '尚未发布任何版本。现在可以试用，请不要用它管理实际业务。', more: '哪些已经完成，哪些还没有', full: zhOf(notice) },
   run: '在你的电脑上试用',
   manual: '阅读用户手册',
-  languages: '界面和文档都有简体中文。演示公司的数据只有英文。本页截图里的物料、仓库和人名是为展示而翻译的。',
-  onHand: '一家家具厂的现有库存列表：每个物料的编码、仓库、数量和单位，有批次的还列出批次和到期日。',
-  phoneOnHand: '手机上的现有库存：每个物料在每个仓库各有一张卡片，写着数量。',
+  languages: '界面和文档都有简体中文。演示公司的数据只有英文。本页截图里的物料、客户、仓库和人名是为展示而翻译的。',
+  hero: '桦木花坊室内设计的销售订单 SO-000027：12 张橡木办公桌，4,908.00 美元，已确认，全部发货，账单全部已开。',
+  phoneHero: '手机上的同一张订单：已确认，全部发货，账单全部已开。',
+
+  story: {
+    title: '一张订单，从头走到尾',
+    text: '一家家具厂接到 12 张橡木办公桌的订单，主仓库里一张空闲的都没有。在 HotERP 里，它是这样走完的。',
+    steps: [
+      ['接单', '销售录入订单，价格来自价格表，然后确认。HotERP 显示：没有现货可以预留。'],
+      ['安排生产', '按一下按钮，就有了生产 12 张办公桌的工单。需要 48 条钢制桌腿，库里有 16 条。'],
+      ['采购缺少的料', '缺的 32 条桌腿生成采购申请，交给采购。到货后，自动预留给这批办公桌。'],
+      ['生产', '车间报工：合格 12 张。用掉的料从库存里扣减，做好的办公桌预留给这个客户。'],
+      ['发货', '仓管员给发货单过账，订单上显示“全部发货”。'],
+      ['开账单，收款', '账单直接从订单生成。收到 4,908.00 美元，这张账单就结清了。'],
+    ],
+    materials: '工单的用料：桌腿还需 48 件，已预留 16 件；其他用料都已足额预留。',
+    materialsCaption: '12 张办公桌的用料。只缺桌腿：还需 48 件，已预留 16 件。',
+    paid: '收款单 CP-000007，4,908.00 美元，已过账，明细里是账单 SB-000012。',
+    paidCaption: '收款单上写明，这笔钱付的是哪张账单。',
+    all: '查看完整的业务流程',
+  },
 
   assistant: {
-    title: '用你现有的 AI\u00a0助手，直接问库存',
+    title: 'AI\u00a0助手起草，由你过账',
     asked: [
       ['“橡木椅还有多少？在哪个仓库？”', '共 21 件：主仓库 6 件，门店 15 件。'],
       ['“从主仓库调 4 件到门店。”', '助手准备好调拨单 SM-000066，状态是草稿。'],
@@ -97,20 +107,8 @@ export const zh: HomeText = {
     ),
   },
 
-  stock: {
-    title: notice ? '第一个版本能做什么' : '现在能做什么',
-    parts: [
-      ['入库、出库、调拨', '手工录入、扫条码或从表格导入。买卖用什么单位，就按什么单位录入：一盒 200 个螺丝，或者一桶油。', '/zh/docs/stock/movements'],
-      ['批次和到期日', '按一下按钮，先到期的批次先出。过期的货不能销售。', '/zh/docs/stock/batches'],
-      ['盘点', '在屏幕上盘，或者用打印的盘点表盘，其他人照常工作。', '/zh/docs/stock/counting'],
-      ['补货设置', '每小时检查一次，告诉仓库负责人什么快没了、该订多少。', '/zh/docs/stock/low'],
-      ['过去任何一天的库存', '月底那天有多少库存，以及这个数字背后的每一笔记录。', '/zh/docs/stock/enquiries'],
-      ['谁能做什么', '仓管员、库存主管和基础资料管理员各有权限。只有你指定的人能看到成本。', '/zh/docs/setup/roles'],
-    ],
-  },
-
   ledger: {
-    title: '每个数量，都查得到来历',
+    title: '每个数字，都查得到来历',
     text: (
       <>
         <p>打开一个物料，就能看到它的数量是由哪些入库、出库和调拨得来的，每一笔都有单据。</p>
@@ -137,23 +135,30 @@ export const zh: HomeText = {
     caption: '站在货架旁，就能给调拨单过账',
   },
 
-  roadmap: {
-    title: '接下来做什么',
-    stages: stages.map((stage) => ({ name: zhOf(stage.name), what: zhOf(stage.what), state: zhOf(stage.state) })),
-    leftOut: '总账、税务和工资是有意不做的，继续用你现在的软件处理。',
+  parts: {
+    title: '能管什么，各做到哪一步',
+    text: '可以先只管库存，其他的需要时再用。',
+    stages: stagesOf(stages, {
+      Stock: ['入库、出库、调拨和盘点，买卖用什么单位就按什么单位录入。批次和到期日，库存偏低时发通知，过去任何一天的库存都能查。', '/stock/movements'],
+      'Purchasing and sales': ['为一个客户预留的货，别人拿不走。收货和发货可以分多次，可以退货，单据可以打印。', '/sales/orders'],
+      'Receivables and payables': ['可以只开订单的一部分，也可以几次发货合开一张账单。每笔收款都对应到账单，没付清的一目了然。', '/money/billing'],
+      Production: ['物料清单、生产工单、车间报工。一批原料用在了哪里、卖给了哪些客户，都追得到。', '/making/start'],
+      'Planning and subcontracting': ['每天夜里算出该订什么、该做什么、最晚哪一天。交给供应商做的工序，也用采购订单来订。', '/planning/start'],
+      'Quality and equipment': ['检验不合格的货，有人作出决定之前谁也不能动用。设备到期自动生成维护工单，谁都可以报故障。', '/quality/start'],
+    }, zhOf),
+    leftOut: '总账、报税和工资是有意不做的，继续用你现在的软件处理。',
     full: '完整路线图',
   },
 
   yours: {
     title: '自己部署，也可以自己改',
     parts: [
-      ['在你自己的服务器上', '用 Docker 和 PostgreSQL 运行。数据留在你手里，Apache-2.0 许可证允许你使用和修改全部代码。', '安装', '/zh/docs/install'],
-      ['定义写在文件里，看得懂', '在文件里加一个字段，数据库、API 和界面上就都有了。你可以自己加，也可以让 AI 编程助手来加。', '动手修改', '/zh/docs/change'],
+      ['在你自己的服务器上', '用 Docker 和 PostgreSQL 运行。数据留在你手里，Apache-2.0 许可证允许你使用和修改全部代码。', '安装', '/install'],
       [
-        '也可以交给 AI 来改',
-        '“我们想在每个物料上看到它放在哪个货架。”AI 根据这句话，给运行中的 HotERP 加上了这个字段，下一次更新之后它还在。',
+        '一句话就能改',
+        '“我们想在每个物料上看到它放在哪个货架。”AI 根据这句话，给运行中的 HotERP 加上了这个字段，下一次更新之后它还在。你也可以自己改：定义写在文件里，看得懂。',
         '怎么改',
-        '/zh/docs/change',
+        '/change',
       ],
     ],
   },
