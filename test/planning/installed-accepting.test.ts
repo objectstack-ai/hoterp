@@ -361,6 +361,20 @@ describe('Plan on the page of an item', () => {
     expect(await on.planOf('TOP')).toEqual(['T In stock +10 = 10', 'T+18 Suggested +16 = 26', `T+18 ${work}, draft -26 = 0`]);
   });
 
+  it('what is made from itself since the plan was calculated needs nothing (rule 260)', async () => {
+    await pin();
+    await app.planned('DESK', { get_it_by: 'making', days_to_get_it: 2 });
+    await app.planned('TOP', { get_it_by: 'making', days_to_get_it: 3 });
+    await app.bill('DESK', [['TOP', 1], ['PIN', 1]]);
+    const bill = await app.bill('TOP', [['PIN', 2], ['BOARD', 1]]);
+    await app.sold('S1', [{ item: 'DESK', quantity: 10, promised_on: T(20) }]);
+    await app.plans();
+    expect(await on.planOf('PIN')).toEqual(['T In stock +0 = 0', 'T+15 Suggested +20 = 20', 'T+15 Suggested TOP -20 = 0', 'T+18 Suggested +10 = 10', 'T+18 Suggested DESK -10 = 0']);
+    // Written past the app, which activates no such bill.
+    await app.engine.getDriverForObject('erp_bill_of_materials_line').execute(`update "erp_bill_of_materials_line" set "item" = '${app.idOf('DESK')}' where "bill" = '${bill}' and "item" = '${app.idOf('BOARD')}'`);
+    expect(await on.planOf('PIN')).toEqual(['T In stock +0 = 0', 'T+15 Suggested +20 = 20', 'T+18 Suggested +10 = 30']);
+  });
+
   it('is not there for an item planned by its level', async () => {
     await pin({ planned_by: 'level', get_it_by: null });
     expect(await app.press('erp_item', 'erp_plan_of_item', app.idOf('PIN'), 'purchasing')).toMatchObject({ ok: false, code: 'ITEM_PLANNED_BY_LEVEL' });

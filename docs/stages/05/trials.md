@@ -141,6 +141,9 @@ Measured on 2026-12-25 with card 4 of part 5A (#380) in the same company, whose 
   27.6 s, too late to finish within 30, and was told to try again in a minute. Before, the platform stopped the fourth after 34.2 s with an error of its own, *timed out*. Nothing was made of it either way.
   Whoever would have to wait for more than 30 s, a fifth for example, still reads the platform's error on this version; objectstack-ai/objectstack#44798 has changed that since.
 - ***Plan*** on an item took 0.3 to 0.4 s, also for the one with the most suggestions, 80 rows. 2 s were asked for.
+- ***Plan*** on a screw that goes into 7,500 parts, each with an open suggestion (#555, measured on 2026-12-26, `test/trials/planning/common-screws.test.ts`), took 3.2 to 3.6 s and now takes 1.7 to 1.9 s
+  on the same machine. It no longer reads whole bills of what is made from the item, only the lines about the item. Whether something there is made from itself is told by the different materials of each level.
+  Both were measured with objectstack-ai/objectstack#45453 mended by hand. Without that the platform answers *Internal server error* at the end, with 3,500 parts too; with 2,500 it does not.
 - The first try worked for 5 s and was then stopped by the platform with *Internal server error*: to look at one item again, it read every active bill of materials. It reads those that the item is on.
 
 ## What the skeleton PR of outside work tried
