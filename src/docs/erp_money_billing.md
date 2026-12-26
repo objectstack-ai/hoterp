@@ -57,7 +57,8 @@ A delivery whose goods are billed cannot be reversed. Reverse the bill first. Th
 **When the exchange rate was wrong**, reverse the bill first, then have the accounts manager correct the rate, and enter the bill again. If the rate was corrected first, **Reverse** is refused and names the
 rate that the bill was posted with: the accounts manager enters that one again for the day, the bill is reversed, and the rate is corrected after that.
 
-Printed once more, a reversed bill says that it is reversed, and by which number. The reversal prints as a credit.
+Printed once more, a reversed bill says that it is reversed, and by which number. The reversal prints as a credit: on
+paper its amounts are above zero, as on any credit, and on the screen below zero.
 
 ## Goods You Do Not Bill
 
