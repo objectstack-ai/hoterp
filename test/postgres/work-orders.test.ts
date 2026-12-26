@@ -143,6 +143,9 @@ describe('work orders on PostgreSQL', () => {
     }
   });
 
+  // PLATFORM-GAP objectstack-ai/objectstack#45973: an operation asks of its order only that one may read it. The platform answers for an order that is gone as for one that is hidden, also where the operation is gone with it.
+  const HIDDEN_OR_GONE = /requires read access to its master record \(master 'erp_work_order' not readable by this user/;
+
   it('a draft that is deleted while others change it goes with all its lines, also those that came in between', async () => {
     let deleted = 0;
     for (let round = 0; round < 12; round++) {
@@ -158,14 +161,67 @@ describe('work orders on PostgreSQL', () => {
         (by) => by.call('PATCH', `/data/erp_work_order/${id}`, { quantity: 13 }),
         (by) => by.call('DELETE', `/data/erp_work_order/${id}`),
       ];
+      const OF_THE_OPERATION = 4;
       const answers = await allAtOnce(people.slice(0, changes.length), (by, i) => changes[i](by));
-      for (const answer of answers.filter(({ ok }) => !ok)) expect([400, 404, 409], `${round}: ${answer.status} ${answer.code} ${answer.message}`).toContain(answer.status);
       const gone = !(await order(id));
+      for (const [i, answer] of answers.entries()) {
+        if (answer.ok) continue;
+        // Only the change of the operation may be answered so, and only when the order is gone. Everybody here has the right to all of this.
+        if (gone && i === OF_THE_OPERATION && answer.status === 403 && HIDDEN_OR_GONE.test(answer.message ?? '')) continue;
+        expect([400, 404, 409], `${round}: ${answer.status} ${answer.code} ${answer.message}`).toContain(answer.status);
+      }
       expect(gone, `round ${round}`).toBe(answers[0].ok || answers.at(-1)!.ok);
       if (gone) deleted++;
       if (gone) for (const object of ['erp_work_order_material', 'erp_work_order_operation']) expect(await room.rows(object, { work_order: id }), `round ${round}`).toEqual([]);
     }
     expect(deleted).toBeGreaterThan(0);
+  });
+
+  // The platform reads the line, once for the person and once for itself, and then its order. Here the order goes with all its lines after the line was read.
+  // When the operations fail here with a 404, the platform is put right: they then say what the materials say, and HIDDEN_OR_GONE goes.
+  it.each([
+    ['PATCH', 'material', { status: 404, code: 'RECORD_NOT_FOUND' }],
+    ['DELETE', 'material', { status: 404, code: 'RECORD_NOT_FOUND' }],
+    ['PATCH', 'operation', { status: 403, code: 'PERMISSION_DENIED', message: expect.stringMatching(HIDDEN_OR_GONE) }],
+    ['DELETE', 'operation', { status: 403, code: 'PERMISSION_DENIED', message: expect.stringMatching(HIDDEN_OR_GONE) }],
+  ])('a draft that is deleted between the reads of its line and of itself: %s of the %s is refused', async (method, kind, refused) => {
+    const { id } = await entered(4);
+    const table = `erp_work_order_${kind}`;
+    const [line] = await room.rows(table, { work_order: id });
+    const clients = Array.from({ length: 3 }, () => new Client({ connectionString: room.app.database.url }));
+    const [deleter, other, watcher] = clients;
+    for (const client of clients) await client.connect();
+    const hold = async (client: Client, held: string) => {
+      await client.query('begin');
+      await client.query(`lock table ${held} in access exclusive mode`);
+    };
+    const somebodyWaitsFor = async (held: string) => {
+      for (let tries = 0; !(await watcher.query('select 1 from pg_locks where relation = $1::regclass and not granted', [held])).rowCount; tries++) {
+        if (tries === 200) throw new Error(`Nobody reads ${held} there any more`);
+        await new Promise((done) => setTimeout(done, 25));
+      }
+    };
+    try {
+      await hold(deleter, 'erp_work_order');
+      const changed = people[0].call(method, `/data/${table}/${line.id}`, method === 'PATCH' ? { [kind === 'operation' ? 'minutes' : 'base_quantity']: 9 } : undefined);
+      await somebodyWaitsFor('erp_work_order'); // The person's own read of the line asks which orders they may see.
+      const queued = hold(other, table);
+      await somebodyWaitsFor(table);
+      await deleter.query('commit');
+      await queued;
+      await somebodyWaitsFor(table); // the second read of the line
+      await hold(deleter, 'erp_work_order');
+      await other.query('commit');
+      await somebodyWaitsFor('erp_work_order'); // The line was found, and now its order is looked for.
+      // As a person's delete leaves it. That one would wait for the table.
+      for (const [of, field] of [['erp_work_order_material', 'work_order'], ['erp_work_order_operation', 'work_order'], ['erp_work_order', 'id']]) await deleter.query(`delete from ${of} where ${field} = $1`, [id]);
+      await deleter.query('commit');
+      expect(await changed).toMatchObject({ ok: false, ...refused });
+      // Asked again, the platform knows that it is gone.
+      expect(await people[0].call(method, `/data/${table}/${line.id}`, method === 'PATCH' ? {} : undefined)).toMatchObject({ ok: false, status: 404 });
+    } finally {
+      for (const client of clients) await client.end();
+    }
   });
 
   it('whoever presses Release or Load Bill on a draft that somebody is deleting is told that it is gone', async () => {
