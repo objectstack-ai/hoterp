@@ -575,8 +575,8 @@ The whole stage is agreed once and built and accepted in two parts, each of whic
 - **2B Requests:** purchase requests with their actions, *Request*, and *Request what is missing*. Until it is there, open requests
   count as zero, and a purchase order line is linked to a sales order line by hand.
 
-2B is accepted with examples EX-02-01, 44 to 48, 73, 74, 76, 78, the first case of 79, 80, 84, 95, 136 and the request rows of
-53; 2A with all others.
+2B is accepted with examples EX-02-01, 44 to 48, 73, 74, 76, 78, the first case of 79, 80, 84, 95, 136, 146 and the request rows
+of 53; 2A with all others.
 
 ## Speed the stage is held to
 

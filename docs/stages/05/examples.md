@@ -1251,7 +1251,7 @@ Rules 35, 115, 271, 276.
 
 ### EX-05-122 More decimals than anybody reads
 
-PIN has a unit *pack* of 2.5 pieces. 10 are needed on T+10. A draft request asks for 1.00001 pack, needed by T+1. A run.
+PIN has no decimals and a unit *pack* of 2.5 pieces. 10 are needed on T+10. A draft request asks for 1.00001 pack, needed by T+1. A run.
 
 **Answer.** 10 − 2.500025 = 7.499975: order 8 on T+5. The draft gets *too early* where the number of days in Settings is below 9, and its
 quantity is shown as 2.50003.

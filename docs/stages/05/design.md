@@ -181,12 +181,12 @@ receipt makes is posted and reversed with the receipt and never alone.
      | a live work order; one that was never released | open; quantity | *due on*, else *start on* + days to get it, else today + days to get it for a live one and the day it was entered + days to get it for a draft |
 
      A line that Submit or Confirm would refuse for its quantity, such as 2.5 pieces, counts with that quantity, as in rule 47. Where the
-     plan shows a quantity with more than five decimals, as of such a line in another unit, it shows it rounded to five and counts with all
-     of them. A day in the past counts as today. A batch that expires later counts as long as it is usable today. A reopened order is live,
-     and what it had counts as it was last confirmed or released. A line that was added to a purchase order since is one that was never
-     confirmed: it counts with its base quantity and its own day, and rule 261 holds for it. A line or a material that was added to a sales
-     order or a work order since is no need until Confirm or Release, as the lines of a sales order that was never confirmed are none (rule
-     254).
+     plan shows a quantity with more than five decimals, as of such a line in another unit, it shows it rounded to five, half away from zero
+     and worked out exactly, and counts with all of them. A day in the past counts as today. A batch that expires later counts as long as it
+     is usable today. A reopened order is live, and what it had counts as it was last confirmed or released. A line that was added to a
+     purchase order since is one that was never confirmed: it counts with its base quantity and its own day, and rule 261 holds for it. A
+     line or a material that was added to a sales order or a work order since is no need until Confirm or Release, as the lines of a sales
+     order that was never confirmed are none (rule 254).
 256. **Made or bought for somebody.** A supply that names a sales order line or a material covers that one first (rules 45 and 126), in
      the same planning place, whichever of its warehouses either names, and what is left over is for everybody.
 257. **Matching.** The needs of an item in a planning place are taken by day; on one day sales orders first, then work orders, then
@@ -318,8 +318,9 @@ receipt makes is posted and reversed with the receipt and never alone.
 272. **A purchase order line for outside work** names the operation. Its item is the operation's service and it is in the base unit. Its
      warehouse, which rule 29 does not want for a service, is that of the work order's product; it says where the pieces are delivered and
      can be changed. Confirm asks, for each line with something open, that the supplier and the service are still those of the operation and
-     that the work order is not finished or cancelled. The quantity of such a line has no more decimals than the product, also where the
-     service has more: half a piece could never be received, and the line would stay open for good. What is open is what will be open after
+     that the work order is not finished or cancelled. It also refuses, for each such line, a quantity with more decimals than the product
+     has, also where the service has more: half a piece could never be received, and the line would stay open for good. A line that was
+     confirmed with one before is lowered to what was received, or closed with its order. What is open is what will be open after
      this Confirm. A line of a reopened order that this refuses is confirmed once it is set to what was received, and the refusal says so:
      an order that was closed can be reopened to put a price right, whatever has become of the operation since. The work order need not be
      released yet, so that a coater can be booked early. Which operation a line is for cannot change once it was confirmed. The line has
@@ -669,7 +670,7 @@ outside operations with 5 materials each within 3. These are targets, not measur
    is needed next week. It is off until somebody sets it.
 10. Outside work is an operation of a work order and a service on a purchase order, one for each piece. So an item made outside altogether
     has a work order too. An operation has one supplier at a time; another one takes over when the first one's order is closed and the
-    pieces are back.
+    pieces are back. Pieces that still come on the first one's line are received on it (rule 276).
 11. Materials that go to a supplier are used by the order when they leave. For large stocks at a supplier there is a warehouse instead.
 12. The receipt of outside work is the report: nobody enters it twice. Pieces to be done again go out on a work order of their own.
     Nothing is received while the work order is being changed.

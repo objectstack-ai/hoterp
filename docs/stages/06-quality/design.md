@@ -62,7 +62,7 @@ Every quantity that an action of this half asks for is above zero and has no mor
 | `erp_bill_of_materials_operation`, `erp_work_order_operation` | plan (optional); on the work order's also *to inspect* and *held* |
 | `erp_batch` | blocked since, why, by whom |
 | `erp_stock_balance` | waiting, held, and *usable here* (on hand − waiting − held, stored with every write of the row, for lists to show, filter and sort by) |
-| `erp_stock_movement_line`, `erp_purchase_receipt_line`, `erp_material_issue_line` | the hold whose goods the line takes or, on a return of materials, brings back (rule 214) |
+| `erp_stock_movement_line`, `erp_purchase_receipt_line`, `erp_material_issue_line` | the hold whose goods the line takes or, on a return of materials, brings back (rule 214); on such a return also what it took off each decision, written by Post |
 
 ### Documents
 
@@ -409,7 +409,7 @@ as is, one desk reworked and passed, two pieces scrapped and made again, and one
 | Rules 18, 40 | reversing a receipt or a customer's return also ends its inspections and holds (rule 216); a line that names a hold gives its goods back to it, and reserves nothing (rule 214) |
 | Rule 38 | a return to the supplier with lines that name no hold leaves behind what waits or is held of its receipt line, see rule 213 |
 | Rules 20 to 23, the count page | a count is refused when it leaves less than waits and is held; what the page lists (rule 217) |
-| Rules 113, 120 | *Return* makes a line of its own for what came from a hold, and its goods are held again; a material has never used less than what holds have out with it (rule 214) |
+| Rules 110, 113, 120 | a line of a return that names an item only goes on the first material from which so much may come back; *Return* makes a line of its own for what came from a hold, and its goods are held again; a material has never used less than what holds have out with it (rule 214) |
 | Rules 24, 41 to 43 and 47 to 49 | *usable*, and what waits, see rule 218 |
 | Rules 36, 45, 112 | *Deliver* and *Issue* put no more on a draft than is usable (rule 218); nothing of a blocked batch is reserved; goods that wait are reserved when they are accepted (rule 207) |
 | Movement lines, receipt lines, issue lines for work orders | the hold a line takes goods from, or gives them back to |

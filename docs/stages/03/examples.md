@@ -2125,21 +2125,23 @@ Rules 35, 70, 71.
 ### EX-03-212 How far an order is billed
 
 DESK is ordered from MILL, 100 at 11.80, and 60 are received. They are billed, the order is closed, and it is reopened. In a second case
-NORTH orders 10 DESK at 180.00; 10 are delivered and billed, 2 come back without a replacement, and they are credited.
+NORTH orders 10 DESK at 180.00; 10 are delivered and billed, 2 come back without a replacement, and they are credited. In a third 100 DESK
+are ordered from MILL, and the order is closed with nothing received and nothing billed.
 
 **Answer.** *Nothing*; after the bill, with 40 still to come, *partly*; closed: *all*; reopened: *partly*. In the second case *all* after
-the bill and ever after: 10 against 8, then 8 against 8.
+the bill and ever after: 10 against 8, then 8 against 8. In the third *nothing*, because nothing is billed.
 
 *Documents*.
 
 ### EX-03-213 A number that is alike
 
-FR-9001 of MILL is posted, 590.00. A second bill of MILL for 590.00 has the number FR9001, a third FR-9010. PAINTCO has an FR 9001. In
-another case FR-9001 was reversed.
+FR-9001 of MILL is posted, 590.00. A second bill of MILL for 590.00 has the number FR9001, a third FR-9010. PAINTCO has an FR 9001. A credit
+of MILL has the number FR9001. In another case FR-9001 was reversed. In one more the second bill has the number FR-9001 itself, and *Another
+paper* is ticked.
 
 **Answer.** Post refuses the second and names FR-9001 with its date and 590.00. *Another paper* is ticked and the number changed to FR/9001:
-the tick is gone, and Post refuses again. Ticked once more it is posted. The third and PAINTCO's are posted. In the other case the second is
-posted.
+the tick is gone, and Post refuses again. Ticked once more it is posted. The third, PAINTCO's and the credit are posted: a credit is
+compared with credits. In the other case the second is posted. In the last it is refused: the tick does not let the same number through.
 
 Rule 69.
 
@@ -2169,10 +2171,13 @@ Rule 85.
 ### EX-03-216 Paid on the day of the bill
 
 NORTH is billed 300.00 on T−3 and pays 300.00 the same day. On T−2 it is billed 200.00, is given a credit of 50.00, and pays 400.00. NORTH
-has the limit 1,000.00. A statement from T−3 to T, and *Credit Limits*.
+has the limit 1,000.00. A statement from T−3 to T, and *Credit Limits*. In a second case NORTH owes 300.00 on one bill; on T 10.00 of it are
+written off, and the write-off is undone. In a third NORTH owes 300.00 and pays 100.00 and then 50.00 on T, and the payment of 100.00 is
+reversed on T.
 
 **Answer.** Balance after each: bill 300.00, payment 0.00; bill 200.00, credit 150.00, payment −250.00. *Credit Limits* shows −250.00 of
-1,000.00, *used* 0 %.
+1,000.00, *used* 0 %. In the second case 290.00 after the write-off, 300.00 after the Undo. In the third 200.00, 300.00 after the reversal,
+then 250.00.
 
 Rules 84, 85, *Screens*.
 
@@ -2196,10 +2201,31 @@ orders and customers and sees neither credit nor what customers owe.
 ### EX-03-218 The currency comes from the server
 
 `OS_LOCALIZATION_CURRENCY` is USD and nothing is chosen in the settings. 10 DESK are received from MILL without an order at 14.00, and the
-costing job runs. In another case the server is started without the variable after the first start, then the receipt is posted, and the job
-runs.
+costing job runs.
 
-**Answer.** DESK costs 14.00. In the other case the job values nothing and DESK has no average, until the variable is back; then the next
-run gives 14.00.
+**Answer.** DESK costs 14.00.
 
 Rule 93.
+
+### EX-03-219 Ordered in gallons, billed in litres
+
+NORTH has the limit 100.00. An order for 1,000 US gallons of OIL at 7.00 is approved and confirmed. 2,000 litres are delivered, and a bill is
+posted for them in litres, at the price that *Bill* gives. The order is reopened, the price of the line is set to 2.00, and a line of 50 DESK
+at 100.00 is added. Confirm. In a second case only a date is changed.
+
+**Answer.** Billed at 7.00 ÷ 3.78541 = 1.84921 a litre: 3,698.42. At 2.00 a gallon *Bill* would give 0.52834, which is lower, so the 2,000
+litres count at 1.84921. The rest is 3,785.41 − 2,000 = 1,785.41 litres, 471.65565 gallons at 2.00, 943.3113. The line counts as
+3,698.42 + 943.3113 = 4,641.73, and with the desks 9,641.73, above the 7,000.00 that were approved: refused. In the second case *Bill* would
+give 1.84921 as before, so the line counts as the order has it, 7,000.00: confirmed.
+
+Rules 51, 85.
+
+### EX-03-220 Half a cent is rounded once
+
+NORTH has the limit 0.10. An order for 2 SCREW at 0.117 is approved and confirmed, and 1 is delivered and billed. The order is reopened, the
+price is set to 0.115, and it is confirmed.
+
+**Answer.** Approved: 0.234, 0.23. Billed: 0.12. For the approval the billed one counts at 0.117 and the other at 0.115, together 0.232,
+rounded once 0.23, not above what was approved: confirmed.
+
+Rule 85.

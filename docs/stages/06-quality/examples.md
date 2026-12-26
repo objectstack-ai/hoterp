@@ -1023,7 +1023,7 @@ The issue of the second *Rework* is not reversed while the return stands, and th
 
 Rules 113, 120, 214.
 
-### EX-06-195 The same item on two materials (part 6Q-2)
+### EX-06-204 The same item on two materials (part 6Q-2)
 
 MAIN holds 4 LEG, all held on one hold. A released work order has two materials LEG, of 2 and 2, by hand. *Rework* 2 for it, posted, and
 again *Rework* 2, posted. *Return*, and only its first line is kept and posted. Then the issue of the first *Rework* is reversed, and then
@@ -1042,7 +1042,7 @@ on the second: posted, and it has used 2.
 
 Rules 110, 113, 214.
 
-### EX-06-196 A receipt that cannot be taken back (part 6Q-2)
+### EX-06-205 A receipt that cannot be taken back (part 6Q-2)
 
 LEG has the plan LOOK for what is received here. 4 LEG are ordered from Board Mill and received, and all 4 are rejected. *Rework* 4 for a
 released work order that needs 4, posted. *Return* 4, posted. *Use as Is* 4 with a note. Then the return, the issue and the receipt are
