@@ -51,14 +51,13 @@ const openingNumber = (ctx: LineHook, bill: Bill, before: Row | null | undefined
  * - Without an **exchange rate** for the day it is not saved (rule 55), and the message says who enters one.
  * - A rate that is entered or corrected **later** reaches the draft and its lines when the draft is next saved (rule 55).
  * - A change by a person takes the acceptance of a difference away (rule 71).
- * - A draft that is **deleted**: its lines and its tax rows go first, by the system. A person has no right to delete tax rows, so the platform would refuse them the draft too; and each line that the
- *   person deletes writes the tax anew.
+ * - A draft that is **deleted**: the platform deletes its lines and its tax rows, as the person. ⛔ Not here: it copies them to the recycle bin after this hook, and without them the draft would come
+ *   back empty. So whoever may delete a bill may delete tax rows (`src/security/permission-sets.ts`), and the objects of those rows take no delete of their own.
  */
 const billSaved = async (ctx: LineHook, bill: Bill) => {
   const { id, before } = await draftOnly(ctx, bill);
   const kind = isSales(bill) ? 'customer' : 'supplier';
   const { next, party, ofCompany } = (await moneyAndParty(ctx, before, kind)) ?? {};
-  if (ctx.event === 'beforeDelete') for (const rows of ['_line', '_tax']) await rowsOf(ctx, bill.object + rows).delete({ multi: true, where: { [bill.field]: id } });
   if (ctx.event === 'beforeUpdate' && before.status !== 'draft') leaveCompanyAmount(ctx);
   if (next && next.status !== 'reversal') {
     const changed = (field: string) => !before || (next[field] ?? null) !== (before[field] ?? null);
@@ -129,6 +128,7 @@ export const purchaseBillSaved = async (ctx: HookContext<'erp_purchase_bill', Sa
  */
 export type LineOnBill = LineOfDraft & { bill: Row | null };
 const lineTaken = async (ctx: LineHook, document: Bill): Promise<LineOnBill | undefined> => {
+  if (ctx.referentialCascadeDelete) return undefined; // the bill is deleted, and its own hook holds it
   const taken = await lineOfDraft(ctx, document);
   if (!taken) return undefined;
   const billNow = async () => (await rowsOf(ctx, document.object).findOne({ where: { id: taken.id } })) as Row | null;
