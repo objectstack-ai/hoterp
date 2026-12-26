@@ -1,17 +1,13 @@
 import type { AppRecord, AppRecordWrite } from '@objectstack/spec/data';
 import type { Ctx } from '../context.js';
-import { dayOf } from '../days.js';
 import { isEmpty } from '../pressed.js';
 import { fromWhole, inDecimals, whole } from '../quantities.js';
 import { byId, inChunks, rowsById } from '../records.js';
 import { refuseAll, type Finding } from '../refusals.js';
-import { createMissingBalances, NOT_IN_LEDGER, postRows } from '../stock/posting.js';
 import { freeIn, placeOf } from '../stock/reserved.js';
-import { picturesAsked, quantityAsked } from './asked.js';
+import { quantityAsked } from './asked.js';
 import { makeHold } from './holding.js';
 import { takeInspection, takeSource } from './locks.js';
-import { promisedTo } from './usable-again.js';
-import { finishPieces } from './workshop/finish.js';
 
 /**
  * What the buttons of an inspection have in common: rules 205 to 209 of docs/stages/06-quality/design.md.
@@ -20,15 +16,13 @@ import { finishPieces } from './workshop/finish.js';
  * goods and what they came from.
  */
 
-/** Rule 207, for Finish and for Accept. */
-
 /** Rule 212: how much more is reserved in the place of these goods than anybody can use there, as a text, or null. Call it when the balances are written. */
 export const reservedBeyond = async (ctx: Ctx, { item, warehouse }: { item: string; warehouse: string }, decimals: number, today: string): Promise<string | null> => {
   const free = (await freeIn(ctx, [{ item, warehouse }], today, [])).get(placeOf({ item, warehouse }))!;
   return free < 0 ? inDecimals(0 - free, Number(decimals)) : null;
 };
 
-const refuseClosed = ({ status, inspection_number: inspection }: Inspection) => {
+export const refuseClosed = ({ status, inspection_number: inspection }: Inspection) => {
   if (status === 'cancelled') throw { code: 'INSPECTION_CLOSED', reason: 'cancelled', params: { inspection } };
   if (status === 'done') throw { code: 'INSPECTION_CLOSED', params: { inspection } };
 };
@@ -112,52 +106,33 @@ const missingOn = (rows: CheckRow[], rejected: number, all: boolean, { reason, w
 };
 
 /**
- * Finishes one inspection in a transaction of its own and answers its number and that of the new hold, if something was rejected. `seen` is the inspection as it was
- * read before. `only` looks at it once it is taken, and what it answers, other than undefined, is the answer and nothing is changed.
+ * What was found on an inspection that is taken: refuses what is not possible, starts it when nobody has, and writes that it is done. Answers what is good and what is not, as whole
+ * numbers, and `holdBad`, which makes the hold of what is not, if anything, once the balances are held. `given` are the pictures of `found`, as `picturesAsked` answers them.
  */
-export const finish = async <Instead = never>(
-  ctx: Ctx, seen: Inspection, found: Rejected = {}, only?: (inspection: Inspection) => Promise<Instead | undefined>,
-): Promise<Instead | { outcome?: 'held'; hold?: string | null; hold_id?: string }> => {
-  // Pieces at an operation are in no stock yet (rule 211).
-  if (seen.operation) return finishPieces(ctx, seen, found, only);
-  const { rejected = 0, reason, what_is_wrong, pictures } = found;
-  const given = await picturesAsked(ctx, pictures);
-  // What was bought for a sales order or a work order is reserved for it as soon as it can be used.
-  const promised = await promisedTo(ctx, seen);
-  await createMissingBalances(ctx, [], promised.locks);
-  return ctx.api.transaction(async () => {
-    const inspection = await takeUnfinished(ctx, seen, promised.take);
-    const instead = only && (await only(inspection));
-    if (instead !== undefined) return instead;
-    const { id, inspection_number, item, warehouse, batch, unit, quantity, plan } = inspection;
-    const { code, decimals } = (await byId(ctx, 'erp_item', [item], ['code', 'decimals'])).get(item)!;
-    const bad = quantityAsked(rejected ?? 0, { code, decimals: Number(decimals) }, { zero: true });
-    const good = whole(quantity) - bad;
-    const inWords = (count: number) => inDecimals(count, Number(decimals));
-    if (good < 0) throw { code: 'QUANTITY_NOT_POSSIBLE', reason: 'rejected', params: { quantity: inWords(bad), item: code, most: inWords(whole(quantity)), document: inspection_number } };
-    const rows: CheckRow[] = inspection.status === 'open' ? await start(ctx, inspection) : await ctx.api.object('erp_inspection_check').find({ where: { inspection: id }, orderBy: [{ field: 'position', order: 'asc' }], limit: 1000 });
-    const missing = missingOn(rows, bad, good === 0, { reason, what_is_wrong, pictures: given });
-    if (missing.length) refuseAll('INSPECTION_INCOMPLETE', missing, { inspection: inspection_number! });
-
-    await ctx.api.object('erp_inspection').update({
-      id, status: 'done', finished_at: new Date().toISOString(), accepted_quantity: fromWhole(good), rejected_quantity: fromWhole(bad), not_ok_quantity: fromWhole(bad),
-    });
-    const today = dayOf(ctx, new Date());
-    let hold: Awaited<ReturnType<typeof makeHold>> | undefined;
-    // Nothing comes in or goes out, so no closed day refuses it (rule 13): the date of the document is null, and the ledger gets no row.
-    await postRows(ctx, {
-      today, date: null, locks: promised.locks,
-      rows: [{ item, warehouse: warehouse!, batch, unit: unit!, date: today, quantity: 0, waiting: fromWhole(0 - whole(quantity)), held: fromWhole(bad), ...NOT_IN_LEDGER }],
-      check: async () => {
-        if (bad)
-          hold = await makeHold(ctx, {
-            goods: inspection, quantity: fromWhole(bad), reason, what_is_wrong, inspection: id,
-            pictures: [...rows.filter(({ result, picture }) => result === 'not_ok' && picture).map(({ picture }) => pictureId(picture)!), ...given],
-          });
-        if (good) await promised.reserve(fromWhole(good));
-      },
-    });
-    return hold ? { outcome: 'held' as const, hold: hold.hold_number, hold_id: hold.id } : {};
-  }, { require: true });
+export const conclude = async (ctx: Ctx, inspection: Inspection, { rejected, reason, what_is_wrong }: Rejected, given: string[]) => {
+  const { id, inspection_number, item, quantity } = inspection;
+  const { code, decimals } = (await byId(ctx, 'erp_item', [item], ['code', 'decimals'])).get(item)!;
+  const bad = quantityAsked(rejected ?? 0, { code, decimals: Number(decimals) }, { zero: true });
+  const good = whole(quantity) - bad;
+  const inWords = (count: number) => inDecimals(count, Number(decimals));
+  if (good < 0) throw { code: 'QUANTITY_NOT_POSSIBLE', reason: 'rejected', params: { quantity: inWords(bad), item: code, most: inWords(whole(quantity)), document: inspection_number } };
+  const rows: CheckRow[] = inspection.status === 'open' ? await start(ctx, inspection) : await ctx.api.object('erp_inspection_check').find({ where: { inspection: id }, orderBy: [{ field: 'position', order: 'asc' }], limit: 1000 });
+  const missing = missingOn(rows, bad, good === 0, { reason, what_is_wrong, pictures: given });
+  if (missing.length) refuseAll('INSPECTION_INCOMPLETE', missing, { inspection: inspection_number! });
+  await ctx.api.object('erp_inspection').update({
+    id, status: 'done', finished_at: new Date().toISOString(), accepted_quantity: fromWhole(good), rejected_quantity: fromWhole(bad), not_ok_quantity: fromWhole(bad),
+  });
+  const holdBad = async () => (!bad ? undefined : makeHold(ctx, {
+    goods: inspection, quantity: fromWhole(bad), reason, what_is_wrong, inspection: id,
+    pictures: [...rows.filter(({ result, picture }) => result === 'not_ok' && picture).map(({ picture }) => pictureId(picture)!), ...given],
+  }));
+  return { good, bad, holdBad };
 };
 
+/** What Finish answers: the hold of what was rejected, if anything was. */
+export interface Finished {
+  outcome?: 'held';
+  hold?: string | null;
+  hold_id?: string;
+}
+export const heldAnswer = (hold?: Awaited<ReturnType<typeof makeHold>>): Finished => (hold ? { outcome: 'held', hold: hold.hold_number, hold_id: hold.id } : {});
