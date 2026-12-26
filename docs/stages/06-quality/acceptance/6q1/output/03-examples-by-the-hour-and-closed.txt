@@ -1,0 +1,51 @@
+AT THE END ok   rows that do not agree, ledger: 0
+AT THE END ok   rows that do not agree, stock: 0
+AT THE END ok   rows that do not agree, operations: 0
+AT THE END ok   rows that do not agree, made: 0
+AT THE END ok   rows that do not agree, decided: 0
+AT THE END ok   rows that do not agree, ledger: 0
+AT THE END ok   rows that do not agree, stock: 0
+AT THE END ok   rows that do not agree, operations: 0
+AT THE END ok   rows that do not agree, made: 0
+AT THE END ok   rows that do not agree, decided: 0
+EX-06-119 ok   next due on: "2026-12-25"
+EX-06-119 ok   CAL-1: refused, "CAL-1 (CAL-1-UY5ZE4) is to be calibrated first: Calibrate UY5ZE6 was due on 2026-12-25."
+EX-06-119 ok   CAL-2: refused, "CAL-2 (CAL-2-UY5ZE5) has no active maintenance plan that asks for a certificate, so nobody can say that it is calibrated."
+EX-06-119 ok   no device: refused, ""Thickness" needs a calibrated device. Choose the one you measure with."
+EX-06-119 ok   EX-06-161: an inspector chooses the plan: refused, "Action 'erp_choose_inspection_plan' on 'erp_inspection' requires capability [erp_decide_on_held_goods] — caller is missing [erp_decide_on_held_goods]"
+EX-06-119 ok   EX-06-161: the quality manager does: done
+EX-06-119 ok   open, no rows, the note is kept: ["open",0,true]
+EX-06-119 ok   Accept: done
+EX-06-119 ok   done, usable: ["done",100]
+EX-06-119 ok   the job is finished with a certificate: done
+EX-06-119 ok   CAL-1 again: done
+EX-06-119 ok   one that is next due on T: done
+EX-06-119 ok   one that is not active: refused, "CAL-4 (CAL-4-UY5ZED) is inactive, so nothing is measured with it."
+EX-06-141 and 209 ok   141 start: usable, projected, low, suggestion: [20,20,true,80]
+EX-06-141 and 209 ok   N-6 start: SCREW projected, low; GLUE projected: [35,true,8]
+EX-06-141 and 209 ok   SCREW held: 5
+EX-06-141 and 209 ok   141 receipt: usable, projected, low, suggestion: [20,80,false,null]
+EX-06-141 and 209 ok   N-6 25 accepted, the batch blocked: SCREW projected, low; GLUE projected: [35,true,0]
+EX-06-141 and 209 ok   141 Finish: usable, projected, low, suggestion: [40,40,true,60]
+EX-06-141 and 209 ok   N-6 Use as Is 5, the batch unblocked: SCREW projected, low; GLUE projected: [40,false,8]
+EX-06-144      evan writes waiting: 403 [Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+EX-06-144      cody writes waiting: 403 [Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+EX-06-144      ines writes waiting: 403 [Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+EX-06-144      quinn writes waiting: 403 [Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+EX-06-144 ok   Start+Finish, Hold Goods, Scrap, Block Batch, waiting: {"evan":[false,false,false,false,false],"cody":[false,true,false,false,false],"ines":[true,true,false,false,false],"quinn":[true,true,true,true,false]}
+EX-06-163 ok   stock is closed through T: done
+EX-06-163 ok   Finish, 8 rejected: done
+EX-06-163 ok   Good after All 5: done
+EX-06-163 ok   Scrap 3: refused, "Stock is closed through 2026-12-26, so nothing dated 2026-12-26 is posted. Use a later date, or ask a stock manager to reopen the period."
+EX-06-163 ok   on hand, held: [100,3]
+EX-06-167 ok   notices for Ana (Quinn), for Ben (Martin), for all: [1,1,2]
+EX-06-167      HG-000003: PANEL-UY5ZEM is held | 2 PANEL-UY5ZEM wait for a decision. not as it should be
+EX-06-167      HG-000005: LEG-UY5ZEO is held | 6 LEG-UY5ZEO wait for a decision. broken
+EX-06-184 ok   next due at: 500
+EX-06-184 ok   499: done
+EX-06-184 ok   500: done
+EX-06-184 ok   501: refused, "CAL-M (CAL-M-UY5ZEF) is to be calibrated first: Calibrate UY5ZEG was due at a run of 500."
+EX-06-184 ok   the job is finished with a certificate: done
+EX-06-184 ok   next due at: 1001
+EX-06-184 ok   after the job: done
+44 answers as calculated, 0 not
