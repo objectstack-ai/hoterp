@@ -1,21 +1,21 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { day } from '../fixtures/stock-company';
-import { billing } from './as-billed';
+import { MONEY_RECORDS } from '../money/accounts-office';
 import { openCosting, type Costingroom } from './costing-room';
+import { billing } from './suppliers-bills';
 
 /** What a supplier's bill, its credit and their reversals do to what goods cost: rules 74 to 76 of docs/stages/03/design.md. The arithmetic is in billed.test.ts. */
 describe('What a supplier bills', () => {
   let room: Costingroom;
-  let bills: ReturnType<typeof billing>;
+  let bills: Awaited<ReturnType<typeof billing>>;
   beforeAll(async () => {
     room = await openCosting();
     await room.currency('USD');
-    bills = billing(room);
-    room.know('Freight', (await room.create('accountsManager', 'erp_bill_category', { name: 'Freight' })).id);
+    bills = await billing(room);
   });
   afterAll(() => room?.close());
   beforeEach(async () => {
-    for (const object of ['erp_cost_entry_line', 'erp_cost_entry', 'erp_purchase_bill_line', 'erp_purchase_bill']) await room.remove(object);
+    for (const object of ['erp_cost_entry_line', 'erp_cost_entry', ...MONEY_RECORDS]) await room.remove(object);
     await room.start();
   });
   afterEach(async () => {
@@ -56,12 +56,12 @@ describe('What a supplier bills', () => {
     const movement = await room.receive('MAIN', [{ item: 'DESK', quantity: 6, unit_cost: 10 }], { reason: 'purchase', supplier: room.idOf('MILL'), date: day(-6) });
     const [{ id: movement_line }] = await room.rows('erp_stock_movement_line', { stock_movement: movement.id });
     const bill = await bills.billed(-8, [{ movement_line, quantity: 6, price: 11 }]);
-    const credit = await bills.credited(-4, [{ credited_line: bill.lines[0], movement_line, quantity: 6, price: 1, price_only: true }]);
+    const credit = await bills.credited(-4, [{ credited_line: bill.lines[0], quantity: 6, price: 1, price_only: true }]);
     const at = () => Promise.all([-7, -6, -5, -4, -3, -2, 0].map((on) => room.worth(movement.id, day(on))));
     expect(await at()).toEqual([0, 66, 66, 60, 60, 60, 60]);
-    await bills.billReversed(credit, -3);
+    await bills.reversed(credit, -3);
     expect(await at()).toEqual([0, 66, 66, 60, 66, 66, 66]);
-    await bills.billReversed(bill, -2);
+    await bills.reversed(bill, -2);
     expect(await at()).toEqual([0, 66, 66, 60, 66, 60, 60]);
     expect((await room.rows('erp_value_ledger')).filter(({ expected }) => expected).reduce((sum, { amount }) => sum + Number(amount), 0)).toBe(60);
   });
@@ -69,8 +69,8 @@ describe('What a supplier bills', () => {
   it('EX-03-116, EX-03-124: a line of a bill is added to goods once, by what its credits left', async () => {
     const order = await bought(10, 100);
     const receipt = await received(order, -9, 10);
-    room.know('ASSEMBLY', (await room.rows('erp_item', { code: 'ASSEMBLY' }))[0]?.id ?? (await room.create('masterData', 'erp_item', { code: 'ASSEMBLY', name: 'Assembly', kind: 'service', base_unit: (await room.rows('erp_item', { code: 'DESK' }))[0].base_unit })).id);
-    const bill = await bills.billed(-8, [{ order_line: order.line, item: room.idOf('DESK'), quantity: 10, price: 100 }, { price: 100 }, { item: room.idOf('ASSEMBLY'), price: 30 }]);
+    const service = await bought(1, 30, 'ASSEMBLY');
+    const bill = await bills.billed(-8, [{ order_line: order.line, quantity: 10, price: 100 }, { price: 100 }, { order_line: service.line, quantity: 1, price: 30 }]);
     const [goods, freight, assembly] = bill.lines;
     const first = await bills.credited(-7, [{ credited_line: freight, price: 20, price_only: true }]);
     const add = (purchase_bill_line: string, others: Record<string, unknown> = {}) => room.entered({ kind: 'added_cost', entry_date: day(-5), purchase_bill_line, ...others }, [{ receipt_line: receipt.lines[0] }]);
@@ -84,21 +84,77 @@ describe('What a supplier bills', () => {
     expect(await room.worth(receipt.id, day(0))).toBe(1110);
     expect(await room.postEntry(await add(freight))).toMatchObject({ ok: false, message: `Line 2 of ${bill.number} has been added to goods already, with ${one.number}. Reverse that first.` });
 
-    // Neither a credit of the line, nor the reversal of one, nor that of the bill, while it is part of what goods cost.
-    const credit = () => bills.refused(bills.credited(-3, [{ credited_line: freight, price: 10, price_only: true }]));
-    const reverse = (on: number) => bills.refused(bills.billReversed(bill, on));
+    // Neither a credit of the line, nor the reversal of one, while it is part of what goods cost.
+    const credit = () => bills.credit(-3, [{ credited_line: freight, price: 10, price_only: true }]);
     expect(await credit()).toMatchObject({ code: 'BILL_NOT_POSTED', message: `Line 1: ${one.number} adds line 2 of ${bill.number} to what goods cost. Reverse that first.` });
-    const adds = (line: number, number: string) => `Line ${line}: ${number} adds line ${line} of ${bill.number} to what goods cost. Reverse that first.`;
-    expect(await reverse(-3)).toMatchObject({ code: 'BILL_NOT_REVERSED', message: `${adds(2, one.number)}\n${adds(3, two.number)}\n${bill.number} was not reversed.` });
-    const uncredited = (on: number) => bills.refused(bills.billReversed(first, on));
+    const uncredited = (on: number) => bills.reverse(first, on);
     expect(await uncredited(-3)).toMatchObject({ code: 'BILL_NOT_REVERSED', message: `Line 1: ${one.number} adds line 2 of ${bill.number} to what goods cost. Reverse that first.` });
     for (const entry of [one, two]) expect(await room.reverseEntry(entry, day(-2))).toMatchObject({ ok: true });
     expect(await credit()).toMatchObject({ code: 'BILL_NOT_POSTED', message: `Line 1: ${one.number}, which added line 2 of ${bill.number} to what goods cost, was reversed on ${day(-2)}. Use that day or a later one.` });
     expect(await uncredited(-3)).toMatchObject({ code: 'BILL_NOT_REVERSED', message: expect.stringContaining(`was reversed on ${day(-2)}.`) });
     expect(await room.postEntry(await add(freight, { entry_date: day(-3) }))).toMatchObject({ ok: false, message: `${one.number}, which added line 2 of ${bill.number}, was reversed on ${day(-2)}. Use that day or a later one.` });
-    await bills.billReversed(bill, -2);
+    for (const one of [first, bill]) await bills.reversed(one, -2);
     expect([await room.worth(receipt.id, day(-3)), await room.worth(receipt.id, day(-2))]).toEqual([1110, 1000]);
     expect(await room.postEntry(await add(assembly, { entry_date: day(0) }))).toMatchObject({ ok: false, message: `${bill.number} is not a posted bill, or has been reversed. Choose another line.` });
+  });
+
+  it('a bill is not reversed while a cost entry adds one of its lines to goods, and not as of an earlier day than that was reversed', async () => {
+    const receipt = await received(await bought(10, 100), -9, 10);
+    const bill = await bills.billed(-8, [{ price: 80 }, { price: 30 }]);
+    const [one, two] = await Promise.all(bill.lines.map((purchase_bill_line) => room.entered({ kind: 'added_cost', entry_date: day(-5), purchase_bill_line }, [{ receipt_line: receipt.lines[0] }])));
+    for (const entry of [one, two]) expect(await room.postEntry(entry)).toMatchObject({ ok: true });
+    const adds = (line: number, number: string) => `Line ${line}: ${number} adds line ${line} of ${bill.number} to what goods cost. Reverse that first.`;
+    expect(await bills.reverse(bill, -3)).toMatchObject({ ok: false, code: 'BILL_NOT_REVERSED', message: `${adds(1, one.number)}\n${adds(2, two.number)}\n${bill.number} was not reversed.` });
+    expect((await room.rows('erp_purchase_bill', { id: bill.id }))[0].status).toBe('posted');
+    for (const entry of [one, two]) expect(await room.reverseEntry(entry, day(-2))).toMatchObject({ ok: true });
+    expect(await bills.reverse(bill, -3)).toMatchObject({ ok: false, code: 'BILL_NOT_REVERSED', message: expect.stringContaining(`was reversed on ${day(-2)}.`) });
+    await bills.reversed(bill, -2);
+    expect([await room.worth(receipt.id, day(-3)), await room.worth(receipt.id, day(-2))]).toEqual([1110, 1000]);
+  });
+
+  it('EX-03-184: freight that is on the goods already', async () => {
+    const receipt = await received(await bought(10, 100), -9, 10);
+    const bill = await bills.billed(-8, [{ price: 100 }]);
+    const [freight] = bill.lines;
+    const credit = await bills.credited(-7, [{ credited_line: freight, price: 20, price_only: true }]);
+    const add = async (on: number) => {
+      const entry = await room.entered({ kind: 'added_cost', entry_date: day(on), purchase_bill_line: freight }, [{ receipt_line: receipt.lines[0] }]);
+      expect(await room.postEntry(entry)).toMatchObject({ ok: true });
+      return entry;
+    };
+    const entry = await add(-5);
+    expect(await room.worth(receipt.id, day(0))).toBe(1080);
+    expect(await bills.reverse(credit, -4)).toMatchObject({ ok: false, code: 'BILL_NOT_REVERSED', message: `Line 1: ${entry.number} adds line 1 of ${bill.number} to what goods cost. Reverse that first.` });
+    expect(await room.reverseEntry(entry, day(-3))).toMatchObject({ ok: true });
+    expect(await bills.reverse(credit, -4)).toMatchObject({ ok: false, code: 'BILL_NOT_REVERSED' });
+    await bills.reversed(credit, -3);
+    await add(-2);
+    expect(await Promise.all([-6, -5, -3, -2, 0].map((on) => room.worth(receipt.id, day(on))))).toEqual([1000, 1080, 1000, 1100, 1100]);
+  });
+
+  it('EX-03-189: what is typed on a cost entry', async () => {
+    const movement = await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 100 }], { reason: 'purchase', supplier: room.idOf('MILL'), date: day(-9) });
+    const [movement_line] = movement.lines;
+    await bills.billed(-9, [{ movement_line, quantity: 10, price: 100 }]);
+    const { lines: [purchase_bill_line] } = await bills.billed(-8, [{ price: 100 }]);
+    await bills.credited(-7, [{ credited_line: purchase_bill_line, price: 20, price_only: true }]);
+    expect(await room.call('accounts', 'POST', '/data/erp_cost_entry', { entry_date: day(-5) })).toMatchObject({ ok: false });
+    const tried = async (values: Record<string, unknown>, line: Record<string, unknown> = {}) => {
+      const entry = await room.entered({ kind: 'added_cost', entry_date: day(-5), purchase_bill_line, ...values }, [{ movement_line, ...line }]);
+      return { ok: (await room.postEntry(entry)).ok, amount: (await room.rows('erp_cost_entry', { id: entry.id }))[0].amount, worth: await room.worth(movement.id, day(0)) };
+    };
+    expect([await tried({}, { unit_cost: 5 }), await tried({ amount: 100 }), await tried({ amount: 50 }), await tried({})]).toMatchObject([
+      { ok: false, worth: 1000 }, { ok: false, worth: 1000 }, { ok: false, worth: 1000 }, { ok: true, amount: 80, worth: 1080 },
+    ]);
+  });
+
+  it('EX-03-192: freight that is billed before the goods are here is on them from the day they come', async () => {
+    const { lines: [freight] } = await bills.billed(-5, [{ price: 50 }]);
+    const movement = await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 100 }], { reason: 'purchase', supplier: room.idOf('MILL'), date: day(-2) });
+    const [movement_line] = movement.lines;
+    await bills.billed(-2, [{ movement_line, quantity: 10, price: 100 }]);
+    expect(await room.postEntry(await room.entered({ kind: 'added_cost', entry_date: day(-5), purchase_bill_line: freight }, [{ movement_line }]))).toMatchObject({ ok: true });
+    expect([await room.worth(movement.id, day(-3)), await room.worth(movement.id, day(-2))]).toEqual([0, 1050]);
   });
 
   it('EX-03-91: the tax that is a cost is that of the bill, shared over its lines', async () => {

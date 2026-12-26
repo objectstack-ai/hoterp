@@ -148,7 +148,19 @@ describe('A cost entry', () => {
     expect(await room.worth(receipt.id, T)).toBe(50);
   });
 
-  it('sets a cost by the price that the order has on the day the goods came, when it is dated earlier', async () => {
+  it('EX-03-188: a set cost while there is a price', async () => {
+    const order = await bought(10, null);
+    const receipt = await received(order, day(-10), 10);
+    await room.confirmedAgain(order, order.lines[0], { price: 100 });
+    const costs = await room.rows('erp_purchase_order_cost');
+    for (const { id, amount } of costs) await room.write('erp_purchase_order_cost', { id, valid_from: day(amount == null ? -12 : -5) });
+    const set = async (on: number) => room.postEntry(await room.entered({ kind: 'set_cost', entry_date: day(on) }, [{ receipt_line: receipt.lines[0], unit_cost: 90 }]), 'manager');
+    expect(await set(-3)).toMatchObject({ ok: false, message: `Line 1: DESK has a price on ${order.number}. Reopen the order, correct the price and confirm it.` });
+    expect(await set(-7)).toMatchObject({ ok: true });
+    expect(await Promise.all([-10, -8, -7, -6, -5, 0].map((on) => room.worth(receipt.id, day(on))))).toEqual([0, 0, 900, 900, 1000, 1000]);
+  });
+
+  it('sets a cost by the price that the order has on the date of the entry, also when the goods came later', async () => {
     const ask = async (before: number | null, after: number | null) => {
       const order = await bought(10, before);
       await room.write('erp_purchase_order_cost', { id: (await room.rows('erp_purchase_order_cost', { purchase_order_line: order.lines[0] }))[0].id, valid_from: day(-12) });
@@ -157,12 +169,13 @@ describe('A cost entry', () => {
       const entry = await room.entered({ kind: 'set_cost', entry_date: day(-6) }, [{ receipt_line: receipt.lines[0], unit_cost: 90 }]);
       return { order, receipt, answer: await room.postEntry(entry, 'manager') };
     };
-    const without = await ask(100, null);
-    expect(without.answer).toMatchObject({ ok: true });
-    expect(await room.worth(without.receipt.id, T)).toBe(900);
-    const priced = await ask(null, 100);
+    const priced = await ask(100, null);
     expect(priced.answer).toMatchObject({ ok: false, message: `Line 1: DESK has a price on ${priced.order.number}. Reopen the order, correct the price and confirm it.` });
-    expect(await room.worth(priced.receipt.id, T)).toBe(1000);
+    expect(await room.worth(priced.receipt.id, T)).toBe(0);
+    // It would hold for the days before the price came, and there are none on which the goods are here.
+    const without = await ask(null, 100);
+    expect(without.answer).toMatchObject({ ok: true });
+    expect(await room.worth(without.receipt.id, T)).toBe(1000);
   });
 
   it('names only goods that came in: no transfer, and no reversal that brings back what was issued', async () => {

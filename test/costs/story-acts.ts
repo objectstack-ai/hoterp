@@ -4,6 +4,7 @@ import type { Role } from '../fixtures/stock-company';
 import type { CostKind, CostWho } from '../oracle/cost-story';
 import { brokenCosts, changedWhenClosed, summed, type CostBooks } from '../oracle/cost-holds';
 import type { Model, ValueRow } from '../oracle/model';
+import { billLine } from '../money/storyteller';
 import { ACTS, refusedWith, type Acts, type Costs, type Stage, type Trade } from '../movements/storyteller';
 import { openCosting, type Costingroom } from './costing-room';
 
@@ -44,7 +45,10 @@ export const costActs: Acts = {
       if (!document || !found.flat().length) return { ok: false, message: `There is no line ${line.line} of ${line.document}` };
       lines.push({ ...found.flat()[0], ...('cost' in line ? { unit_cost: Number(line.cost) } : {}) });
     }
-    const head = entry.kind === 'set cost' ? { kind: 'set_cost' } : { kind: 'added_cost', spread: entry.spread.replace(' ', '_'), amount: Number(entry.amount) };
+    // The line of a supplier's bill says how much it is, unless somebody types it.
+    const head = entry.kind === 'set cost' ? { kind: 'set_cost' } : {
+      kind: 'added_cost', spread: entry.spread.replace(' ', '_'), ...(entry.amount === undefined ? {} : { amount: Number(entry.amount) }), ...(entry.bill ? { purchase_bill_line: await billLine(stage, entry.bill) } : {}),
+    };
     const draft = await room.call(role, 'POST', '/data/erp_cost_entry', { ...head, entry_date: entry.date });
     if (!draft.ok) return draft;
     const { id } = draft.data.record ?? draft.data;
@@ -124,8 +128,8 @@ export const expectSameCosts = async (stage: Stage, model: Model) => {
 };
 
 const KINDS = { 'closed accounts': true, exports: false };
-/** For `tellStories`: a story of what goods cost, with what `switches` leaves on. Exports are card 15. */
-export const costs = (switches: Partial<Record<CostKind, boolean>> = {}): Costs => ({
+/** For `tellStories`: a story of what goods cost, with what `switches` leaves on. Exports are card 15. With `billed`, it has bills too, and the story of these has made the rates and taxes. */
+export const costs = (switches: Partial<Record<CostKind, boolean>> = {}, billed = false): Costs => ({
   switches: { ...KINDS, ...switches },
   open: async () => {
     const room = await openCosting();
@@ -135,6 +139,7 @@ export const costs = (switches: Partial<Record<CostKind, boolean>> = {}): Costs 
   async prepare(room, { rates, market, items }) {
     entries.clear();
     before = undefined;
+    if (billed) return;
     const costing = room as unknown as Costingroom;
     for (const row of await room.rows('erp_item')) if (row.tax_rate) await costing.write('erp_item', { id: row.id, tax_rate: null });
     for (const object of ['sys_exchange_rate', 'erp_tax_rate']) await costing.remove(object);
@@ -154,8 +159,8 @@ export const costs = (switches: Partial<Record<CostKind, boolean>> = {}): Costs 
  * The same for a company that has moved goods for a while when the version with costs comes: at the end of the story nothing is written about costs, only what the documents say. The second calculation keeps none until
  * then. The job values the documents and the items in its first run.
  */
-export const upgraded = (): Costs => ({
-  ...costs({ 'set costs': false, 'added costs': false, 'closed accounts': false }),
+export const upgraded = (billed = false): Costs => ({
+  ...costs({ 'set costs': false, 'added costs': false, 'closed accounts': false }, billed),
   async upgrade(stage) {
     for (const object of ['erp_value_ledger', 'erp_item_cost', 'erp_purchase_order_cost']) await roomOf(stage).remove(object);
   },

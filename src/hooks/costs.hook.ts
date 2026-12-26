@@ -1,6 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
-import { billPosted, billReversed } from '../logic/costs/bills.js';
+import { billPosted, billReversed, plainBillPosted, plainBillReversed } from '../logic/costs/bills.js';
 import { creditChecked, reversalChecked } from '../logic/costs/entries-of-bills.js';
 import { costEntryLineSaved, costEntrySaved } from '../logic/costs/entry-drafts.js';
 import { movementPosted, orderConfirmed, orderLineDeleted, receiptPosted } from '../logic/costs/posting.js';
@@ -29,11 +29,18 @@ export const KeepCostOfConfirmedOrder = defineHook({
 export const ValueBilledGoods = defineHook({
   ...follows, name: 'erp_bill_valued', label: 'What a supplier billed is what goods cost', object: 'erp_purchase_bill', condition: { dialect: 'cel', source: JUST_POSTED }, handler: billPosted,
 });
+export const ValuePlainBilledGoods = defineHook({
+  ...follows, name: 'erp_plain_bill_valued', label: 'What a supplier billed without an order is what goods cost', object: 'erp_purchase_bill', condition: { dialect: 'cel', source: JUST_POSTED }, handler: plainBillPosted,
+});
 export const ValueReversedBill = defineHook({
   ...follows, events: ['afterInsert'], name: 'erp_bill_reversal_valued', label: 'A reversed bill is no longer what goods cost', object: 'erp_purchase_bill',
   condition: P`has(record.reverses) && record.reverses != null`, handler: billReversed,
 });
-/** Before the two above: what is refused is not valued first. */
+export const ValueReversedPlainBill = defineHook({
+  ...follows, events: ['afterInsert'], name: 'erp_plain_bill_reversal_valued', label: 'A reversed bill without an order is no longer what goods cost', object: 'erp_purchase_bill',
+  condition: P`has(record.reverses) && record.reverses != null`, handler: plainBillReversed,
+});
+/** Before the four above: what is refused is not valued first. */
 export const KeepCreditFromAddedCost = defineHook({
   ...follows, name: 'erp_credit_and_added_cost', label: 'What was added to goods is not credited', object: 'erp_purchase_bill', priority: 50,
   condition: { dialect: 'cel', source: `record.kind == 'credit' && ${JUST_POSTED}` }, handler: creditChecked, refusals: refusals('BILL_NOT_POSTED'),

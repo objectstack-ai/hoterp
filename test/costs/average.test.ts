@@ -154,6 +154,19 @@ describe('What an item costs on average', () => {
     expect([await room.worth(other.id, T), await room.worth(back.id, day(-4)), await room.worth(back.id, T)]).toEqual([150, 300, 360]); // a return that is reversed is worth the average of its day
   });
 
+  it('EX-03-191: a return that is taken back after the average has moved', async () => {
+    await receive(day(-10), 10, 10);
+    const order = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 4, price: 300 }] });
+    const delivery = await room.delivered({ with: 'NORTH', date: day(-8), lines: [{ for: order.lines[0], quantity: 4 }] });
+    await receive(day(-6), 6, 20);
+    const back = await room.cameBack('sales', delivery, { ...room.some(delivery, 2), date: day(-6) });
+    await run();
+    expect([await room.worth(delivery.id, T), await room.worth(back.id, T), await desk()]).toEqual([-40, 20, [14, 200, false]]);
+    const reversal = await room.reversed('sales', back, { delivery_date: day(-3) });
+    await run();
+    expect([await room.worth(back.id, day(-4)), await room.worth(back.id, day(-3)), await room.worth(reversal.id, T), await desk()]).toEqual([20, 30, -30, [12, 180, false]]);
+  });
+
   it('EX-03-61, EX-03-88: a count finds goods at the average, at the last one there was, or at nothing', async () => {
     const counted = async (quantity: number) => {
       const count = await room.startCount('MAIN');

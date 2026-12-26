@@ -315,7 +315,7 @@ export const postBill = (ctx: Ctx, side: Side, id: string, credit: CreditSteps):
   if (goods) await writeAllBilled(ctx, of, lines, kind === 'credit' ? -1 : 1);
   if (kind !== 'opening') await writeTaxRows(ctx, of, id, taxes.rows);
   // The total is written also when it is as it was: with that the platform converts it at the rate that is in force now (rule 55).
-  await converted(() => Bill.update({ id, ...taxes.totals, ...(kind === 'opening' ? { due_date: dayOnly(bill.due_date) } : {}), posted_at: new Date().toISOString() }), { currency, rate_date: bill.rate_date, bill_date: bill.bill_date });
+  await converted(() => Bill.update({ id, ...taxes.totals, ...(kind === 'opening' ? { due_date: dayOnly(bill.due_date) } : {}) }), { currency, rate_date: bill.rate_date, bill_date: bill.bill_date });
   const { exchange_rate } = (await Bill.findOne({ where: { id }, fields: ['id', 'exchange_rate'] }))!;
   for (const [i, line] of lines.entries()) {
     const written = { amount: amounts[i], ...(kind === 'credit' ? { tax: taxes.ofLines[i] } : {}) };
@@ -323,6 +323,8 @@ export const postBill = (ctx: Ctx, side: Side, id: string, credit: CreditSteps):
       await BillLine.update({ id: line.id, ...written });
   }
   if (books) await books.writeEntries(source);
+  // ⛔ The last write: with it the hooks of src/hooks/costs.hook.ts work out what the goods cost, from the lines as they are now.
+  await Bill.update({ id, posted_at: new Date().toISOString() });
   return { id, bill_number: document };
 });
 
