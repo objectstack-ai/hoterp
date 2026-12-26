@@ -51,3 +51,22 @@ export const HoldDataset = defineDataset({
     { name: 'held', aggregate: 'sum', field: 'not_ok_quantity', format: QUANTITY, label: 'Quantity', description: 'What was held, less what turned out to be good after all.', synonyms: ['quantity'] },
   ],
 });
+
+/** What was decided about held goods and pieces. *Production Overview* asks it for the pieces that were scrapped, with the reason of their hold. */
+export const HoldDecisionDataset = defineDataset({
+  name: 'erp_hold_decision',
+  label: 'Decisions about Held Goods',
+  object: 'erp_hold_decision',
+  include: ['hold'],
+  dimensions: [
+    { name: 'reason', field: 'hold.reason', type: 'string', label: 'Reason', description: 'Why it was held.', synonyms: ['cause'] },
+    { name: 'product', field: 'hold.item', type: 'lookup', label: 'Product', description: 'The held goods.', synonyms: ['item'] },
+    { name: 'unit', field: 'unit', type: 'string', label: 'Unit', description: "The item's base unit.", synonyms: ['unit of measure'] },
+    { name: 'decision', field: 'decision', type: 'string', label: 'Decision', description: 'What became of it: used, inspected again, scrapped, returned or reworked.', synonyms: ['outcome'] },
+    { name: 'decided_on', field: 'decided_on', type: 'date', label: 'Date', description: 'The day of the decision.', synonyms: ['day'] },
+  ],
+  measures: [
+    { name: 'decisions', aggregate: 'count', field: 'decision', label: 'Decisions', description: 'How many decisions.', synonyms: ['rulings'] },
+    { name: 'quantity', aggregate: 'sum', field: 'quantity', format: QUANTITY, label: 'Quantity', description: 'How much was decided about, in the base unit of the item.', synonyms: ['amount'] },
+  ],
+});

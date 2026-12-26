@@ -196,6 +196,21 @@ describe('The reversal of a report whose pieces are inspected', () => {
     expect(await shop.reverse(report.id)).toMatchObject(done);
   });
 
+  it('rule 211: takes back every pass of its pieces, also when there were more than 500', async () => {
+    await shop.inspectsMade('DESK');
+    const { id } = await shop.released('DESK', 510, { bill: null });
+    const { id: report } = await shop.did(id, 10, 510);
+    await finish(id, 10);
+    // As if each piece had passed by itself: a ledger with 510 rows of one instead of one of 510.
+    const [{ id: row, ...values }] = await shop.rows('erp_stock_ledger', { source_record: report });
+    const [engine, system] = [shop.stack.kernel.getService<any>('objectql'), { context: { isSystem: true } }];
+    await engine.update('erp_stock_ledger', { id: row, quantity: 1 }, system);
+    await engine.insert('erp_stock_ledger', Array.from({ length: 509 }, () => ({ ...values, quantity: 1 })), system);
+    expect(await desks()).toBe(510);
+    expect(await shop.reverse(report)).toMatchObject(done);
+    expect([await desks(), await at(id, 10)]).toEqual([0, [0, 0, 0, 0, 510]]);
+  });
+
   it('takes pieces out of each warehouse that they came into, with their batch', async () => {
     await shop.inspectsMade('PAINT');
     const { id, number } = await shop.released('PAINT', 10, { bill: null });

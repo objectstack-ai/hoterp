@@ -8,7 +8,8 @@ const jitter = (most: number) => later(Math.random() * most);
 const said = (answers: Answer[]) => answers.map(({ code, message }) => `${code} ${message}`).join();
 type Row = Record<string, any>;
 
-// What docs/stages/05/design.md has *To try in the skeleton PRs* about part 5B, with the probes beside this file. What came out is in docs/stages/05/trials.md.
+// What docs/stages/05/design.md has *To try in the skeleton PRs* about part 5B, with the probes beside this file. What came out is in docs/stages/05/trials.md. What is only
+// about ordering is built, and in test/postgres/outside-ordering.test.ts.
 describe('outside work with several people at once', () => {
   let room: Awaited<ReturnType<typeof runShop>>;
   let makers: User[];
@@ -55,35 +56,6 @@ describe('outside work with several people at once', () => {
     return Object.fromEntries(['on_order', 'sent', 'good', 'ready', 'left_to_do'].map((name) => [name, Number(step[`${name}_quantity`] ?? 0)]));
   };
 
-  it('Order Outside Work beside reports of an order that is made for the other one, which hold both work orders (rule 126)', () =>
-    rounds(20, async (round) => {
-      // The other one takes FRAME, and coats them again.
-      const wants = async () => {
-        const other = await room.draftWorkOrder({ product: 'FRAME', quantity: 20, bill: null });
-        const steps = { work_order: other.id, operation_number: 20, name: 'Coat', service: room.idOf('COATING'), supplier: room.idOf('Bright Coating') };
-        await room.create('production', 'erp_work_order_operation', steps);
-        const { id: material } = await room.create('production', 'erp_work_order_material', { work_order: other.id, item: room.idOf('FRAME'), base_quantity: 1, how_taken: 'by_hand' });
-        return { ...other, material: material as string };
-      };
-      // Its id is the lower one in half of the rounds, or about that: ids are not given in order.
-      const early = round % 2 ? await wants() : undefined;
-      const mine = await room.draftWorkOrder({ product: 'FRAME', quantity: 20 });
-      const other = early ?? (await wants());
-      await room.good(room.call('production', 'PATCH', `/data/erp_work_order/${mine.id}`, { work_order_material: other.material }));
-      for (const { id } of [mine, other]) await room.good(room.release(id));
-      const coats = [(await room.operation(mine.id, 20)).id, (await room.operation(other.id, 20)).id];
-      const answers = await Promise.all([
-        jitter(40).then(() => room.pressTicked('erp_work_order_operation', 'erp_order_outside_work', coats, buyers[0])),
-        jitter(40).then(() => room.pressTicked('erp_work_order_operation', 'erp_order_outside_work', [...coats].reverse(), buyers[1])),
-        ...makers.slice(0, 3).map((maker) => jitter(40).then(() => room.report(mine.id, 10, 2, {}, maker))),
-      ]);
-      // One of the two who order gets all of it, and the other finds nothing left.
-      expect(outcomes(answers), said(answers)).toEqual({ ok: 4, NO_OUTSIDE_WORK_TO_ORDER: 1 });
-      for (const coat of coats) expect((await room.rows('erp_purchase_order_line', { work_order_operation: coat })).map(({ quantity }) => Number(quantity))).toEqual([20]);
-      expect((await numbers(mine.id, 10)).good).toBe(6);
-      return 'one draft for both, and three reports';
-    }), 600_000);
-
   it('Close of a purchase order beside a receipt of it', () =>
     rounds(20, async () => {
       const { id } = await room.usualOrder();
@@ -96,34 +68,6 @@ describe('outside work with several people at once', () => {
       const good = received.ok ? 5 : 0;
       expect(await numbers(id, 20)).toEqual({ on_order: 0, sent: good, good, ready: 12 - good, left_to_do: 20 - good });
       return received.ok ? 'received, then closed' : 'closed, and the receipt refused';
-    }), 600_000);
-
-  for (const [action, on_order] of [['close', 0], ['confirm', 20]] as const)
-    it(`${action === 'close' ? 'Close' : 'Confirm'} of a purchase order beside Release of the work order that it names`, () =>
-      rounds(20, async () => {
-        const { id } = await room.draftWorkOrder({ product: 'FRAME', quantity: 20 });
-        const order = await ordered([(await room.operation(id, 20)).id], { confirm: action === 'close' });
-        const answers = await Promise.all([jitter(60).then(() => purchase(action, order.id, buyers[0])), jitter(60).then(() => room.release(id))]);
-        expect(outcomes(answers), said(answers)).toEqual({ ok: 2 });
-        expect(await numbers(id, 20)).toMatchObject({ on_order, left_to_do: 20 });
-        return 'both, and the numbers of both are there';
-      }), 600_000);
-
-  it('another supplier for the operation, while somebody adds a line for it and confirms', () =>
-    rounds(20, async () => {
-      const { id } = await room.usualOrder();
-      await room.good(room.reopen(id));
-      const { id: coat } = await room.operation(id, 20);
-      const order = await room.create('purchasing', 'erp_purchase_order', { supplier: room.idOf('Bright Coating'), currency: 'USD' });
-      const confirm = async () => {
-        await room.create('purchasing', 'erp_purchase_order_line', { purchase_order: order.id, item: room.idOf('COATING'), quantity: 20, price: 6, warehouse: room.idOf('MAIN'), work_order_operation: coat });
-        return purchase('confirm', order.id, buyers[0]);
-      };
-      const [confirmed, changed] = await Promise.all([confirm(), jitter(150).then(() => room.change(id, 20, { supplier: room.idOf('Oak Works') }))]);
-      // Never both: a confirmed line is for the supplier of its operation.
-      expect([confirmed.ok, changed.ok].filter(Boolean), said([confirmed, changed])).toHaveLength(1);
-      if (!confirmed.ok) expect(confirmed.code).toBe('LINE_NOT_FOR_OPERATION');
-      return confirmed.ok ? 'confirmed, and the change refused' : 'changed, and Confirm refused';
     }), 600_000);
 
   it('the reversal of a report while its pieces are sent', () =>

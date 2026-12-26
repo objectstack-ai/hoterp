@@ -14,6 +14,20 @@ export const PrintInspection = defineAction({
   description: 'Empty to fill in on paper, or with its results.',
 });
 
+/** Only for pieces in the workshop: goods in stock have the slip of their receipt, which marks what waits. */
+export const PrintWaitingLabel = defineAction({
+  name: 'erp_print_inspection_label',
+  label: 'Print Label',
+  objectName: 'erp_inspection',
+  icon: 'printer',
+  type: 'url',
+  order: 21,
+  target: '/apps/erp_app/erp_inspection/record/${ctx.recordId}/page/erp_waiting_label',
+  locations: ['record'],
+  visible: P`has(record.operation) && record.operation != null && record.status in ['open', 'in_progress']`,
+  description: 'For the pieces, so that nobody takes them on before they are inspected.',
+});
+
 export const PrintHeldLabel = defineAction({
   name: 'erp_print_held_label',
   label: 'Print Label',

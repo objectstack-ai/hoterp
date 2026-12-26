@@ -8,7 +8,7 @@ import { fromWhole, whole } from '../quantities.js';
 import { byId, compare, inChunks, rowsById } from '../records.js';
 
 /**
- * The trail of a batch: rules 122 and 123 of docs/stages/04/design.md.
+ * The trail of a batch: rules 122 and 123 of docs/stages/04/design.md, with what docs/stages/06-quality/design.md changes in rule 123.
  *
  * It is worked out when somebody asks, and nothing of it is stored. It reads the orders of a whole level at once, so its time follows the number of levels and of
  * batches and not the size of the ledger: test/postgres/batch-trail-speed.test.ts. It holds nothing: what is posted while it reads can be on one level and
@@ -22,8 +22,12 @@ export interface Trail {
   /** The item of every batch on the list, the first one included. */
   batches: Map<string, string>;
   /** What the orders used and made, less what came back or was reversed. */
-  moved: Map<string, { order: string; item: string; batch: string | null; used: number; made: number }>;
+  moved: Map<string, { order: string; item: string; batch: string | null } & Counts>;
 }
+
+/** *Made* is what came into stock. Finished pieces that wait for inspection or are held stand beside it, and are not in it. */
+interface Counts { used: number; made: number; waiting: number; held: number }
+const NOTHING: Counts = { used: 0, made: 0, waiting: 0, held: 0 };
 
 /** The objects whose documents move goods of a batch, each with the field that says whose goods they are. */
 export type Documents = Partial<Record<AppObjectName, 'customer' | 'supplier'>>;
@@ -36,6 +40,8 @@ interface OrderRow {
   /** Empty when the order did not use it, or not make it. */
   used: string | null;
   made: string | null;
+  waiting: string | null;
+  held: string | null;
 }
 
 interface MovedRow {
@@ -74,25 +80,46 @@ const linesWith = async (ctx: Ctx, batches: string[]): Promise<UsedLine[]> => {
   return lines.map((line) => ({ ...line, issue: issues.get(line.material_issue)! })).filter(({ issue }) => issue.status === 'posted');
 };
 
+type Made = Omit<Counts, 'used'>;
+const isAnything = ({ made, waiting, held }: Made) => made > 0 || waiting > 0 || held > 0;
+
+/**
+ * What became of the good pieces of these reports, by the id of the report. Without an inspection all of them came into stock. Otherwise the ledger knows what did, because every row
+ * that brings pieces in names their report (rule 211 of docs/stages/06-quality/design.md).
+ */
+const becameOf = async (ctx: Ctx, reports: Row[]): Promise<Map<string, Made>> => {
+  const became = new Map(reports.map(({ id, good_quantity }) => [id, { made: whole(good_quantity), waiting: 0, held: 0 }]));
+  const inspections = await every(ctx, 'erp_inspection', 'source_record', [...became.keys()], ['status', 'quantity']);
+  const inspected = [...new Set(inspections.map(({ source_record }) => source_record))];
+  for (const id of inspected) became.get(id)!.made = 0;
+  for (const { source_record, status, quantity } of inspections) if (status === 'open' || status === 'in_progress') became.get(source_record)!.waiting += whole(quantity);
+  for (const { source_record, left_quantity } of await every(ctx, 'erp_hold', 'source_record', inspected, ['left_quantity'], { status: 'open' })) became.get(source_record)!.held += whole(left_quantity);
+  const rows = await every(ctx, 'erp_stock_ledger', 'source_record', inspected, ['quantity'], { source_object: 'erp_production_report', reason: 'made' });
+  for (const { source_record, quantity } of rows) became.get(source_record)!.made += whole(quantity);
+  return became;
+};
+
 /** The work orders that a batch went into and all that followed, or those it came from and all before them. */
 export const follow = async (ctx: Ctx, { id, item }: { id: string; item: string }, way: 'where_it_went' | 'what_is_in_it'): Promise<Trail> => {
   const levels = new Map<string, number>();
   const batches = new Map([[id, item]]);
   const moved: Trail['moved'] = new Map();
-  const put = (order: string, item: string, batch: string | null, field: 'used' | 'made', quantity: number) => {
+  const put = (order: string, item: string, batch: string | null, counts: Partial<Counts>) => {
     const key = order + '|' + item + '|' + (batch || '-');
-    if (!moved.has(key)) moved.set(key, { order, item, batch: batch || null, used: 0, made: 0 });
-    moved.get(key)![field] += quantity;
+    if (!moved.has(key)) moved.set(key, { order, item, batch: batch || null, ...NOTHING });
+    const row = moved.get(key)!;
+    for (const [field, quantity] of Object.entries(counts) as [keyof Counts, number][]) row[field] += quantity;
   };
   const putUsed = (lines: UsedLine[]) => {
-    for (const { item, batch, base_quantity, issue } of lines) put(issue.work_order, item, batch, 'used', (issue.kind === 'return' ? -1 : 1) * whole(base_quantity || 0));
+    for (const { item, batch, base_quantity, issue } of lines) put(issue.work_order, item, batch, { used: (issue.kind === 'return' ? -1 : 1) * whole(base_quantity || 0) });
   };
-  /** What the reports of these orders made. Only a report of the last operation names a batch. */
-  const madeBy = (field: 'batch' | 'work_order', values: string[]) => every(ctx, 'erp_production_report', field, values, ['work_order', 'product', 'batch', 'good_quantity'].filter((name) => name !== field), {
-    status: 'posted', good_quantity: { $gt: 0 }, ...(field === 'batch' ? {} : { batch: { $ne: null } }),
-  });
-  const putMade = (reports: Row[]) => {
-    for (const { work_order, product, batch, good_quantity } of reports) put(work_order, product, batch, 'made', whole(good_quantity));
+  /** What the reports of these orders made. Only a report of the last operation names a batch. One of which every piece was scrapped after its inspection made nothing. */
+  const madeBy = async (field: 'batch' | 'work_order', values: string[]) => {
+    const reports = await every(ctx, 'erp_production_report', field, values, ['work_order', 'product', 'batch', 'good_quantity'].filter((name) => name !== field), {
+      status: 'posted', good_quantity: { $gt: 0 }, ...(field === 'batch' ? {} : { batch: { $ne: null } }),
+    });
+    const became = await becameOf(ctx, reports);
+    return reports.map(({ id, work_order, product, batch }) => ({ work_order, product, batch, counts: became.get(id)! })).filter(({ counts }) => isAnything(counts));
   };
 
   for (let next = [id], level = 1; next.length; level++) {
@@ -105,16 +132,15 @@ export const follow = async (ctx: Ctx, { id, item }: { id: string; item: string 
     // An order that is reached on two levels stands on the first.
     const orders = [...new Set(reached)].filter((order) => !levels.has(order));
     for (const order of orders) levels.set(order, level);
-    putMade(await madeBy('work_order', orders));
+    for (const { work_order, product, batch, counts } of await madeBy('work_order', orders)) put(work_order, product, batch, counts);
     if (way === 'what_is_in_it') {
       const issues = await every(ctx, 'erp_material_issue', 'work_order', orders, ['kind'], { status: 'posted' });
       putUsed(await linesOf(ctx, new Map(issues.map((issue) => [issue.id, issue]))));
     }
     const here = new Set(orders);
-    const onward = way === 'where_it_went' ? 'made' : 'used';
     next = [];
-    for (const { order, item, batch, [onward]: quantity } of moved.values()) {
-      if (!here.has(order) || !batch || quantity <= 0 || batches.has(batch)) continue;
+    for (const { order, item, batch, used, ...made } of moved.values()) {
+      if (!here.has(order) || !batch || batches.has(batch) || !(way === 'where_it_went' ? isAnything(made) : used > 0)) continue;
       batches.set(batch, item);
       next.push(batch);
     }
@@ -124,8 +150,14 @@ export const follow = async (ctx: Ctx, { id, item }: { id: string; item: string 
   const orders = await byId(ctx, 'erp_work_order', [...levels.keys()], ['product', 'made_quantity']);
   const materials = way === 'what_is_in_it' ? await every(ctx, 'erp_work_order_material', 'work_order', [...levels.keys()], ['item', 'used_quantity'], { used_quantity: { $gt: 0 } }) : [];
   const items = await byId(ctx, 'erp_item', [...[...orders.values()].map(({ product }) => product), ...materials.map((material) => material.item)], ['batch_tracked']);
-  for (const { id: order, product, made_quantity } of orders.values()) if (!items.get(product)!.batch_tracked) put(order, product, null, 'made', whole(made_quantity || 0));
-  for (const { work_order, item, used_quantity } of materials) if (!items.get(item)!.batch_tracked) put(work_order, item, null, 'used', whole(used_quantity));
+  const plain = [...orders.values()].filter(({ product }) => !items.get(product)!.batch_tracked);
+  // What waits or is held at the last operation, as a report of it would be there with its batch.
+  const last = new Map<string, Row>();
+  for (const operation of await every(ctx, 'erp_work_order_operation', 'work_order', plain.map((order) => order.id), ['operation_number', 'to_inspect_quantity', 'held_quantity'], { reported: true }))
+    if (operation.operation_number > (last.get(operation.work_order)?.operation_number ?? -1)) last.set(operation.work_order, operation);
+  for (const { id: order, product, made_quantity } of plain)
+    put(order, product, null, { made: whole(made_quantity || 0), waiting: whole(last.get(order)?.to_inspect_quantity || 0), held: whole(last.get(order)?.held_quantity || 0) });
+  for (const { work_order, item, used_quantity } of materials) if (!items.get(item)!.batch_tracked) put(work_order, item, null, { used: whole(used_quantity) });
   return { levels, batches, moved };
 };
 
@@ -142,17 +174,21 @@ export const blockedOf = async (ctx: Ctx, { batches: listed }: Trail): Promise<{
 };
 
 const inText = (count: number) => String(fromWhole(count));
+const orEmpty = (count: number) => (count > 0 ? inText(count) : null);
 
 /** What the action shows of them, by level, order number, item code and batch number. A row says of one item and batch what the order used and what it made. */
 const orderRows = async (ctx: Ctx, { levels, moved }: Pick<Trail, 'levels' | 'moved'>): Promise<OrderRow[]> => {
-  const rows = [...moved.values()].filter(({ order, used, made }) => levels.has(order) && (used > 0 || made > 0));
+  const rows = [...moved.values()].filter(({ order, used, ...made }) => levels.has(order) && (used > 0 || isAnything(made)));
   const orders = await byId(ctx, 'erp_work_order', rows.map(({ order }) => order), ['order_number']);
   const items = await byId(ctx, 'erp_item', rows.map(({ item }) => item), ['code']);
   const batches = await byId(ctx, 'erp_batch', rows.map(({ batch }) => batch), ['batch_number']);
   return rows
-    .map(({ order, item, batch, used, made }) => ({ level: levels.get(order)!, order: orders.get(order)!.order_number!, item: items.get(item)!.code, batch: batch && batches.get(batch)!.batch_number, used, made }))
+    .map(({ order, item, batch, used, made, waiting, held }) => ({
+      level: levels.get(order)!, order: orders.get(order)!.order_number!, item: items.get(item)!.code, batch: batch && batches.get(batch)!.batch_number,
+      used: orEmpty(used), made: orEmpty(made), waiting: orEmpty(waiting), held: orEmpty(held),
+    }))
     .sort((a, b) => a.level - b.level || compare(a.order, b.order) || compare(a.item, b.item) || compare(a.batch || '', b.batch || ''))
-    .map((row) => ({ ...row, level: String(row.level), used: row.used > 0 ? inText(row.used) : null, made: row.made > 0 ? inText(row.made) : null }));
+    .map((row) => ({ ...row, level: String(row.level) }));
 };
 
 /**
@@ -197,6 +233,26 @@ const movedRows = async (ctx: Ctx, { batches: listed }: Pick<Trail, 'batches'>, 
     .map(({ line, ...row }) => ({ ...row, quantity: inText(row.quantity) }));
 };
 
+/** An inspection of goods or pieces of a batch on the list. */
+interface InspectionRow { document: string; item: string; batch: string; quantity: string }
+
+/**
+ * The inspections of the batches of a trail, by item, batch and number: those that are finished, with what was found, and those that still wait. Left out is what was cancelled, and what
+ * came with a document that was reversed, as the document is. Nothing when there are none.
+ */
+const inspectionsOf = async (ctx: Ctx, { batches: listed }: Pick<Trail, 'batches'>): Promise<{ inspected?: (InspectionRow & { date: string; accepted: string; rejected: string })[]; to_inspect?: InspectionRow[] }> => {
+  const fields = ['item', 'status', 'quantity', 'accepted_quantity', 'rejected_quantity', 'inspection_number', 'finished_at'];
+  const found = await every(ctx, 'erp_inspection', 'batch', [...listed.keys()], fields, { status: { $ne: 'cancelled' }, source_reversed: { $ne: true } });
+  const items = await byId(ctx, 'erp_item', found.map(({ item }) => item), ['code']);
+  const batches = await byId(ctx, 'erp_batch', found.map(({ batch }) => batch), ['batch_number']);
+  const rowOf = ({ inspection_number, item, batch, quantity }: Row) => ({ document: inspection_number, item: items.get(item)!.code, batch: batches.get(batch)!.batch_number, quantity: inText(whole(quantity)) });
+  const inOrder = <R extends InspectionRow>(rows: R[]) => rows.sort((a, b) => compare(a.item, b.item) || compare(a.batch, b.batch) || compare(a.document, b.document));
+  const done = found.filter(({ status }) => status === 'done');
+  const inspected = inOrder(done.map((row) => ({ ...rowOf(row), date: dayOf(ctx, row.finished_at), accepted: inText(whole(row.accepted_quantity || 0)), rejected: inText(whole(row.rejected_quantity || 0)) })));
+  const to_inspect = inOrder(found.filter(({ status }) => status !== 'done').map(rowOf));
+  return { ...(inspected.length ? { inspected } : {}), ...(to_inspect.length ? { to_inspect } : {}) };
+};
+
 /** The batch that a button is on, for a caller who may see it and holds the capability. */
 const pressedBatch = async (ctx: ActionContext<'erp_batch', unknown>) => {
   pressedBy(ctx, 'erp_trace_batches');
@@ -220,5 +276,5 @@ export const whatIsInIt = async (_input: unknown, ctx: ActionContext<'erp_batch'
   const reasons = [...RECEIPT_REASONS, OTHER_REASON].map(({ value }) => value);
   const received: Record<string, Omit<MovedRow, 'reason'>[]> = { purchase: [] };
   for (const { reason, ...row } of await movedRows(ctx, trail, 'in', reasons, { erp_stock_movement: 'supplier', erp_purchase_receipt: 'supplier' })) (received[reason] ??= []).push(row);
-  return { ...(await blockedOf(ctx, trail)), orders: await orderRows(ctx, trail), received };
+  return { ...(await blockedOf(ctx, trail)), orders: await orderRows(ctx, trail), ...(await inspectionsOf(ctx, trail)), received };
 };

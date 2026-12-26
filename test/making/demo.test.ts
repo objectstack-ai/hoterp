@@ -62,14 +62,18 @@ describe('The workshop of the demo company', () => {
 
   it('counts something on every tile of the overview', async () => {
     // The two of this week depend on the day of the week. One order is late, one reopened, one made in full, one left alone for 21 days, and one owes a roll of film.
+    // Of the tops one waits for the inspector and one is held.
     expect(await tile('orders_to_start')).toBeGreaterThan(0);
     expect(await tile('orders_due')).toBeGreaterThan(0);
-    const others = ['orders_late', 'orders_reopened', 'orders_ready_to_finish', 'orders_resting', 'orders_owing'];
-    expect(await Promise.all(others.map(tile))).toEqual([1, 1, 1, 1, 1]);
+    const others = ['orders_late', 'orders_reopened', 'orders_ready_to_finish', 'orders_resting', 'orders_owing', 'pieces_to_inspect', 'pieces_held'];
+    expect(await Promise.all(others.map(tile))).toEqual([1, 1, 1, 1, 1, 1, 1]);
     // A desk that the machine spoilt and a chair with a crack in the wood. The chair that was made again is longer ago.
     const scrap = await asked(widget('scrap_by_reason'));
     expect(scrap.map(({ scrap_reason, scrapped }) => [scrap_reason, Number(scrapped)]).sort()).toEqual([['Machine', 1], ['Material', 1]]);
-    expect(ProductionHome.widgets).toHaveLength(others.length + 3);
+    // And a top that was too short.
+    const decided = await asked(widget('scrap_decided'));
+    expect(decided.map((row) => [row.reason, Number(row[widget('scrap_decided').values[0]])])).toEqual([['Work', 1]]);
+    expect(ProductionHome.widgets).toHaveLength(others.length + 4);
   });
 
   it('has a row on every list', async () => {
@@ -82,10 +86,10 @@ describe('The workshop of the demo company', () => {
     for (const list of lists.filter((one) => !outside.includes(one))) expect((await listed(list)).length, `${list.data.object} ${list.label}`).toBeGreaterThan(0);
   });
 
-  it('holds the materials of the tops as Reserve does', async () => {
+  it('holds the materials of the tops as Reserve does, for the one that has to be sawn again', async () => {
     const [{ id }] = await shop.rows('erp_work_order', { note: 'For the next series of the big desk.' });
     const held = async () => Object.fromEntries((await shop.rows('erp_work_order_material', { work_order: id })).map(({ item, reserved_quantity }) => [shop.codeOf(item), Number(reserved_quantity)]));
-    const loaded = { 'BRD-OAK-18': 4, 'EDG-OAK-22': 22.68, 'GLU-WOOD': 0, 'OIL-NAT': 1 };
+    const loaded = { 'BRD-OAK-18': 1, 'EDG-OAK-22': 5.67, 'GLU-WOOD': 0, 'OIL-NAT': 1.25 };
     expect(await held()).toEqual(loaded);
     for (const action of ['erp_free_materials', 'erp_reserve_materials']) expect(await shop.press('erp_work_order', action, id, 'production')).toMatchObject({ ok: true });
     expect(await held()).toEqual(loaded);
