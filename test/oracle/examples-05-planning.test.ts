@@ -837,6 +837,16 @@ describe('more on planning', () => {
     expect([suggested('PIN'), messages()]).toEqual([[['PIN', 8, 10, 5]], []]);
   });
 
+  it('255 lines of drafts are added up exactly, and only the suggestion is rounded', () => {
+    expect(model.saveUnit('PIN', 'pack', '2.5')).toEqual(OK);
+    needs([10, 10]);
+    // 2.500025 and 2.499975 pins: 5 together.
+    const lines = ['1.00001', '0.99999'].map((quantity) => ({ item: 'PIN', warehouse: 'MAIN', quantity, unit: 'pack', neededBy: T(10) }));
+    expect(model.planning.saveRequest('R', lines)).toEqual(OK);
+    run();
+    expect(suggested('PIN')).toEqual([['PIN', 5, 10, 5]]);
+  });
+
   it('EX-05-111 a request ordered to two places', () => {
     const look = (...drafts: [item: string, quantity: number, warehouse: string | undefined][]) => {
       beginPlanning();

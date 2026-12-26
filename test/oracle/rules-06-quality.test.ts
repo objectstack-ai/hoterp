@@ -1479,16 +1479,18 @@ describe('back from the workshop, rule 214', () => {
   });
 
   it('a line of a hold without a material goes on the one that has so much of it out', () => {
-    has([['LEG', 4]]);
-    const hold = aside(4);
-    without('A', 'DESK', 1, [LEGS(1), LEGS(3)]);
-    for (const quantity of [1, 3]) rework(hold, quantity);
+    has([['LEG', 10]]);
+    const hold = aside(3);
+    without('A', 'DESK', 1, [LEGS(3), LEGS(3)]);
+    // The first material has used as much, but free legs.
+    ok(issueFor('A', [['LEG', 3]]));
+    rework(hold, 3);
     offers('B');
-    const [, { material: _, ...line }] = model.making.issue('B').lines;
+    const { material: _, ...line } = model.making.issue('B').lines.find((one) => one.hold === hold)!;
     ok(model.making.saveIssue({ id: 'B', kind: 'return', order: 'A', warehouse: 'MAIN', lines: [line] }));
     expect(model.making.postIssue('B')).toEqual(OK);
     expect(left(hold)).toBe('3');
-    expect(offers('C')).toEqual([['C', 'MAIN', [[1, '1', undefined, hold]]]]);
+    expect(offers('C')).toEqual([['C', 'MAIN', [[1, '3', undefined, undefined]]]]);
   });
 
   it('a return is reversed as long as so much is left on the hold', () => {

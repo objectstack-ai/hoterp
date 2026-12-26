@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { EXACT_PLACES, parseDecimal } from './decimal';
 import { createPlan, workOut, type Plan, type PlanBooks, type Suggestion } from './planning';
 import { accepted, brokenInPlan, randomBooks } from './planning-story';
 import { dice } from './story';
@@ -57,7 +58,7 @@ describe('random books', () => {
     each((_seed, books, plan) => {
       for (const { item, place, cover } of plan.cover) {
         const { cover: found, plan: again } = createPlan(books).alone(item, place, plan.suggestions);
-        expect(found).toBe(BigInt(Math.round(Number(cover) * 100_000)));
+        expect(found).toBe(parseDecimal(cover, EXACT_PLACES));
         expect(core({ ...plan, suggestions: again() })).toEqual(core({ ...plan, suggestions: plan.suggestions.filter((one) => one.item === item && one.place === place) }));
       }
     });

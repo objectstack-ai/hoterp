@@ -6,7 +6,7 @@
  * It keeps the ledger and no quantity derived from it: each one is added up from the rows when it is asked for. One call runs after
  * the other, and a refused call changes nothing.
  */
-import { formatDecimal, parseDecimal, PLACES, roundHalfAway } from './decimal';
+import { exactly, formatDecimal, parseDecimal, PLACES, roundHalfAway } from './decimal';
 import type { MakingAnswer, MakingRefusal } from './making';
 import type { QualityAnswer, QualityRefusal } from './quality';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
@@ -196,8 +196,9 @@ interface StoredMovement extends Movement {
 /** `system` is what the last Work Out Differences or Post found. */
 interface CountLine { item: string; batch: string | null; counted: bigint | null; countedOn: number | null; system?: bigint }
 interface StoredCount { id: string; warehouse: string; group?: string; countedAt: number | null; status: 'draft' | 'posted'; lines: CountLine[] }
-/** What a line of a draft asks for. `isPart`: a quantity that Submit, Confirm or Release would refuse, such as 2.5 pieces. */
-export interface Asked { base: bigint; isPart: boolean }
+/** What a line of a draft asks for, in base units with `EXACT_PLACES` decimals. `isPart`: a quantity that Submit, Confirm or Release would refuse, such as 2.5 pieces. */
+export interface Asked { exact: bigint; isPart: boolean }
+export const NOTHING_ASKED: Asked = { exact: 0n, isPart: false };
 interface StoredLevel { item: string; warehouse: string; minimum: bigint; target: bigint; usable: bigint | null; projected: bigint | null; low: boolean; suggested: bigint | null }
 
 /** A line of an order: the order's id and the line's number. */
@@ -325,7 +326,7 @@ export interface ReceivedWork {
 /** Part 5B: what purchase orders and work orders say to each other about work done outside. An operation is known by its `line`. */
 export interface OutsideSide {
   /** The purchase order lines that name an operation, those of cancelled orders left out. `waiting`: on a line that was never confirmed, on an order that can still be. */
-  lines: (order: string, operation: number) => { order: string; number: number; line: number; due: Day | null; open: bigint; canBeConfirmed: boolean; waiting: bigint; /** Rule 273: *waiting* is a part of a piece. */ isPart: boolean }[];
+  lines: (order: string, operation: number) => { order: string; number: number; line: number; due: Day | null; open: bigint; canBeConfirmed: boolean; /** What a line that was never confirmed asks for. */ waiting: Asked }[];
   /** What the documents of a work order keep of a supplier, as it is today. */
   supplier: (code: string) => { name: string; address: string | null };
   /** The operation of a work order with this number, or this `line`. */
@@ -818,16 +819,21 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   /**
    * Rule 47: what a line of a draft asks for, where a button looks so that nothing is asked for twice. A quantity that Submit or Confirm would
    * refuse counts as it is, not rounded. One that breaks rule 1, or is in a unit that the item no longer has, says no quantity, and counts for
-   * nothing. What lies below the fifth decimal is left out: what remains is rounded up, so for one draft it changes nothing.
+   * nothing.
    */
   const asks = (line: Pick<MovementLine, 'item' | 'quantity' | 'unit'>): Asked => {
     const base = baseOf(line);
-    if (base !== null) return { base, isPart: false };
+    if (base !== null) return { exact: exactly(base), isPart: false };
     const { unit, units } = itemOf(line.item);
-    const one = 10n ** BigInt(PLACES);
-    const perUnit = line.unit === undefined || line.unit === unit ? one : units.get(line.unit) ?? 0n;
-    const exact = (parseDecimal(line.quantity) ?? 0n) * perUnit / one;
-    return exact > 0n ? { base: exact, isPart: true } : { base: 0n, isPart: false };
+    const perUnit = line.unit === undefined || line.unit === unit ? 10n ** BigInt(PLACES) : units.get(line.unit) ?? 0n;
+    const exact = (parseDecimal(line.quantity) ?? 0n) * perUnit;
+    return exact > 0n ? { exact, isPart: true } : NOTHING_ASKED;
+  };
+  /** What is left of `needed` after what drafts ask for, up to the decimals of the item, because nobody could order or make the other half. Zero when they ask for all of it. */
+  const leftAfter = (item: string, needed: bigint, asked: Asked[]): bigint => {
+    const left = asked.reduce((rest, { exact }) => rest - exact, exactly(needed));
+    const step = exactly(stepOf(itemOf(item)));
+    return left > 0n ? (left + step - 1n) / step * stepOf(itemOf(item)) : 0n;
   };
 
   /** Rules 17 and 215, for a draft that takes its stock from `from`. A line's further fields go on to its pieces. */
@@ -1239,7 +1245,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     /** For `trade.ts`, `bills.ts`, `money.ts`, `making.ts` and `quality.ts`. */
     inside: {
       now, dayOf, answer, allow, known, limitDecimals, stepOf, items, itemOf, warehouseOf, batches, levels, movements, counts, ledger, orders, billing, costs, making, planning, outside,
-      quality, undo, told, canLeave, accountsClosedThrough, checkDate, checkLineCount, checkWarehouse, checkBatchOn, checkUnits, convert, baseOf, asks, write, mirror, markLate,
+      quality, undo, told, canLeave, accountsClosedThrough, checkDate, checkLineCount, checkWarehouse, checkBatchOn, checkUnits, convert, baseOf, asks, leftAfter, write, mirror, markLate,
       markTakenBack, numbered, keepHolds, fillIn, isGood, usable, usableHere, blockedIn, isKeptBack, expected, project, lookAt, parentGroups, warehouseCodes: () => [...warehouses.keys()], keptBy, post,
     },
   };

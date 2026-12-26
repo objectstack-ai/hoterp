@@ -3,7 +3,7 @@
  * what rules 218 of docs/stages/06-quality/design.md and 251 of docs/stages/05/design.md add to them, written from the design alone,
  * before any code of theirs. It goes on from `requests.ts` and `making.ts`. ⛔ A card that writes posting code does not edit it.
  */
-import { formatDecimal } from './decimal';
+import { exactly, formatDecimal } from './decimal';
 import type { Making } from './making';
 import type { Person, Requests } from './requests';
 import { ADMINISTRATOR, type PermissionSet } from './roles';
@@ -28,7 +28,7 @@ const smaller = (a: bigint, b: bigint) => (a < b ? a : b);
 const larger = (a: bigint, b: bigint) => (a > b ? a : b);
 
 export function createMissing(stock: Stock['inside'], trade: Trade['inside'], requests: Requests['inside'], making: Making['inside']) {
-  const { allow, asks, baseOf, itemOf, stepOf } = stock;
+  const { allow, asks, baseOf, leftAfter, itemOf, stepOf } = stock;
   const { act } = stock.undo;
   const { allLines, lineOf, openOf, free, documents, lowQuantity, named } = trade;
 
@@ -44,14 +44,14 @@ export function createMissing(stock: Stock['inside'], trade: Trade['inside'], re
       ...allLines('purchase').filter(({ line }) => isFor(line) && line.item === item).map(({ order, line }) => {
         const isDraft = requests.isNeverConfirmed({ order, line });
         // A line that was never confirmed has nothing open. One that names a request line counts there.
-        return { id: order.id, isDraft, ...(isDraft && line.request === null ? asks(line) : { base: openOf(order, line), isPart: false }) };
+        return { id: order.id, isDraft, ...(isDraft && line.request === null ? asks(line) : { exact: exactly(openOf(order, line)), isPart: false }) };
       }),
       ...requests.all().filter(({ line }) => isFor(line) && line.item === item).map((one) => ({ id: one.request.id, isDraft: one.request.status === 'draft', ...requests.comingOn(one) })),
       ...[...making.orders.values()].filter((order) => isFor(order) && order.product === item).map((order) => {
         const isDraft = making.isNeverReleased(order);
-        return { id: order.id, isDraft, base: isDraft ? order.quantity : making.openOf(order), isPart: isDraft && order.quantity % stepOf(itemOf(item)) !== 0n };
+        return { id: order.id, isDraft, exact: exactly(isDraft ? order.quantity : making.openOf(order)), isPart: isDraft && order.quantity % stepOf(itemOf(item)) !== 0n };
       }),
-    ].filter(({ base }) => base > 0n);
+    ].filter(({ exact }) => exact > 0n);
   };
   /** Rule 218: what waits for inspection of the receipts for a line. */
   const waitsFor = (ref: ForRef, item: string) => [...documents.values()].filter(({ kind }) => kind === 'receipt').reduce((sum, { id, posted }) => (
@@ -114,16 +114,14 @@ export function createMissing(stock: Stock['inside'], trade: Trade['inside'], re
       const takes = smaller(waiting, notBelowZero(notBelowZero(free(item, warehouse)) - heldByOthers(holder)));
       taken.set(holder, takes);
       const coming = comingFor(ref, item);
-      const quantity = coming.reduce((rest, { base }) => rest - base, waiting - takes - waitsFor(ref, item));
+      const quantity = leftAfter(item, waiting - takes - waitsFor(ref, item), coming);
       if (quantity <= 0n) {
         if (waiting > takes) for (const { id: draft, isDraft } of coming) if (isDraft) drafts.add(draft);
         continue;
       }
       if (stock.planning.isPlanned(item)) left.push({ line: ref.line, item, warehouse, why: 'planned by need' });
       else {
-        // Up to the item's decimals: a draft may hold half a desk, but nobody could make or order the other half.
-        const step = stepOf(itemOf(item));
-        missing.push({ ref, item, warehouse, day, quantity: (quantity + step - 1n) / step * step, partly: coming.filter(({ isPart }) => isPart).map(({ id: draft }) => draft) });
+        missing.push({ ref, item, warehouse, day, quantity, partly: coming.filter(({ isPart }) => isPart).map(({ id: draft }) => draft) });
       }
     }
     return { missing, left, drafts };

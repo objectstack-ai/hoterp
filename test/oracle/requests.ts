@@ -5,9 +5,9 @@
  *
  * What a request line has *ordered* is added up from the purchase order lines that name it when it is asked for.
  */
-import { formatDecimal, parseDecimal } from './decimal';
+import { exactly, formatDecimal, parseDecimal } from './decimal';
 import { ADMINISTRATOR, may, type PermissionSet } from './roles';
-import { refuse, type Asked, type Day, type Decimal, type ForRef, type LeftLine, type RequestRef, type Stock } from './stock';
+import { NOTHING_ASKED, refuse, type Asked, type Day, type Decimal, type ForRef, type LeftLine, type RequestRef, type Stock } from './stock';
 import type { OrderLine, Trade } from './trade';
 
 export interface RequestLine {
@@ -61,7 +61,7 @@ const notBelowZero = (value: bigint) => (value > 0n ? value : 0n);
 export type Requests = ReturnType<typeof createRequests>;
 
 export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
-  const { allow, known, limitDecimals, itemOf, warehouseOf, convert, stepOf, numbered, checkUnits } = stock;
+  const { allow, known, limitDecimals, itemOf, warehouseOf, convert, leftAfter, numbered, checkUnits } = stock;
   const { act, set } = stock.undo;
   const { allLines, moved, isLive, written, saveDrafts, checkChosen, supplierFor, lowQuantity, named, reserverOf } = trade;
   const requests = new Map<string, StoredRequest>();
@@ -88,7 +88,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
   const openOn = ({ request, line }: InRequest) =>
     request.status !== 'submitted' || line.base === null ? 0n : notBelowZero(line.base - orderedOn({ request: request.id, line: line.line }));
   /** What a line of a draft asks for: what Submit would make of it now, or the quantity that it would refuse (rule 47). */
-  const drafted = ({ item, quantity, unit }: StoredRequestLine): Asked => (item === null ? { base: 0n, isPart: false } : stock.asks({ item, quantity, unit: unit ?? undefined }));
+  const drafted = ({ item, quantity, unit }: StoredRequestLine): Asked => (item === null ? NOTHING_ASKED : stock.asks({ item, quantity, unit: unit ?? undefined }));
 
   // ---- A request and its states ----
 
@@ -227,11 +227,9 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
       if (request.status !== 'submitted') { leave('not submitted'); continue; }
       const { item, base, perUnit } = line;
       if (item === null || base === null) { leave('no item'); continue; }
-      const holding = naming(ref).filter(isNeverConfirmed).map((one) => ({ id: one.order.id, ...stock.asks(one.line) })).filter((one) => one.base > 0n);
-      const rest = openOn({ request, line }) - holding.reduce((sum, one) => sum + one.base, 0n);
+      const holding = naming(ref).filter(isNeverConfirmed).map((one) => ({ id: one.order.id, ...stock.asks(one.line) })).filter((one) => one.exact > 0n);
       // The design says it of reorder levels and of what is missing: up to the item's decimals. Here too nobody could order the other half.
-      const step = stepOf(itemOf(item));
-      const quantity = rest > 0n ? (rest + step - 1n) / step * step : 0n;
+      const quantity = leftAfter(item, openOn({ request, line }), holding);
       if (quantity <= 0n) {
         leave('nothing left to order');
         for (const one of holding) drafts.add(one.id);
@@ -273,7 +271,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
   };
 
   /** Rule 49: what a request line will still bring: its *open*, or what a draft asks for. */
-  const comingOn = (one: InRequest): Asked => (one.request.status === 'draft' ? drafted(one.line) : { base: openOn(one), isPart: false });
+  const comingOn = (one: InRequest): Asked => (one.request.status === 'draft' ? drafted(one.line) : { exact: exactly(openOn(one)), isPart: false });
 
   // ---- What orders and stage 1's rules ask ----
 

@@ -83,15 +83,13 @@ export function createOutside(stock: Stock['inside'], trade: Trade['inside'], ma
       }
       const { leftToDo } = stepOf(order, operation);
       const lines = linesOf(order, operation);
-      const rest = lines.reduce((sum, { open, waiting }) => sum - open - waiting, leftToDo);
       // Up to the decimals of the product and not of the service: half a piece could never be received.
-      const step = stock.stepOf(stock.itemOf(order.product));
-      const quantity = rest > 0n ? (rest + step - 1n) / step * step : 0n;
+      const quantity = stock.leftAfter(order.product, lines.reduce((rest, { open }) => rest - open, leftToDo), lines.map(({ waiting }) => waiting));
       if (quantity <= 0n) {
-        for (const line of lines) if (line.open + line.waiting > 0n) drafts.add(line.order);
+        for (const line of lines) if (line.open > 0n || line.waiting.exact > 0n) drafts.add(line.order);
         continue;
       }
-      for (const line of lines) if (line.isPart) partly.add(line.order);
+      for (const line of lines) if (line.waiting.isPart) partly.add(line.order);
       const isLast = progress(order).at(-1)!.operation === operation;
       const today = stock.dayOf(stock.now());
       const due = isLast && order.due !== null ? (order.due > today ? order.due : today) : undefined;

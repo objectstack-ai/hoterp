@@ -141,6 +141,31 @@ describe('the worked examples', () => {
     for (const id of ['R', 'Q']) submit(id);
     expect(runsLow()).toEqual({ projected: '11', low: false, suggested: null });
   });
+  it('takes off the exact quantities of several drafts, and rounds only what remains', () => {
+    model.saveUnit('DESK', 'pack', '2.5');
+    expect(model.saveLevel({ item: 'DESK', warehouse: 'MAIN', minimum: 5, target: 10 })).toEqual(OK);
+    // 2.500025 and 2.499975 desks: 5 together.
+    ask('A', [['DESK', '1.00001', { unit: 'pack' }]]);
+    ask('B', [['DESK', '0.99999', { unit: 'pack' }]]);
+    expect(model.requestLow([{ item: 'DESK', warehouse: 'MAIN' }], 'Q')).toEqual({ ok: true, made: ['Q'], partly: ['A', 'B'] });
+    expect(askedFor('Q')).toEqual([['DESK', '5', 'piece']]);
+  });
+  it('rounds up a remainder below a half, and names a whole draft not as one for a part of a piece', () => {
+    holds([['SCREW', 90]]);
+    level(100, 400);
+    ask('A', [['SCREW', '0.333', { unit: 'box' }]]);
+    ask('B', [['SCREW', 10]]);
+    // 310 − 66.6 − 10 = 233.4.
+    expect(model.requestLow(SCREW_IN_MAIN, 'Q')).toEqual({ ok: true, made: ['Q'], partly: ['A'] });
+    expect(askedFor('Q')).toEqual([['SCREW', '234', 'piece']]);
+    expect(model.requestLow(SCREW_IN_MAIN, 'X')).toMatchObject({ made: [], drafts: ['A', 'B', 'Q'] });
+  });
+  it('takes off a part of a piece on a draft order for the line of a sales order', () => {
+    sold('S', [['SCREW', 100]]);
+    buy('P', [['SCREW', '0.333', { unit: 'box', for: { order: 'S', line: 1 } }]]);
+    expect(model.requestMissing('S', 'Q')).toEqual({ ok: true, made: ['Q'], partly: ['P'] });
+    expect(askedFor('Q')).toEqual([['SCREW', '34', 'piece']]);
+  });
   it('EX-02-136 a box that is no unit any more', () => {
     holds([['SCREW', 90]]);
     level(100, 400);

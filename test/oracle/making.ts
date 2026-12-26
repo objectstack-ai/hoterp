@@ -8,7 +8,7 @@
  * What an order has issued, taken, made and scrapped is added up from the documents in force when it is asked for. Only what the last
  * Release set is kept, *to make* and *required*, and *reserved*.
  */
-import { formatDecimal, parseDecimal, PLACES } from './decimal';
+import { exactly, formatDecimal, parseDecimal, PLACES } from './decimal';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
 import {
   compare, keyOf, refuse, type Again, type Batch, type Broken, type Change, type Day, type Decimal, type Done, type ForRef, type ReceivedBy, type ReceivedWork, type Releases, type Reserver,
@@ -1602,7 +1602,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
       return all - sum(needed) + (order.product === item && order.to === warehouse ? openOf(order) : 0n);
     }, 0n)),
     asking: (item, warehouse) => (!countsInLevels() ? [] : [...orders.values()]
-      .filter((order) => isNeverReleased(order) && order.product === item && order.to === warehouse).map(({ id, product, quantity }) => ({ id, base: quantity, isPart: quantity % stepOf(itemOf(product)) !== 0n }))),
+      .filter((order) => isNeverReleased(order) && order.product === item && order.to === warehouse).map(({ id, product, quantity }) => ({ id, exact: exactly(quantity), isPart: quantity % stepOf(itemOf(product)) !== 0n }))),
     waiting: () => (!connected ? [] : allMaterials()
       .filter(({ order }) => order.status === 'released' && order.reserve === 'when released' && isNear(order)).filter((one) => stillNeeded(one) > one.material.reserved).map(waitingOf)),
     material: ({ order: id, line: number }): Reserver => {

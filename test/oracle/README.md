@@ -144,7 +144,8 @@ levels and *Request what is missing*. A story with `trade` alone is the same as 
 - When nothing is left the model answers `ok` with an empty `made`, also where the app refuses.
 - It leaves out the notice of a rejection, who may see which draft in an answer, and the text of a note.
 - **A draft for 2.5 pieces**, or any other quantity that Submit or Confirm would refuse, counts with that quantity wherever a button looks at
-  drafts so that nothing is asked for twice (rules 47, 49, 128, 255 and 273). What remains is rounded up. `partly` in an answer names the
+  drafts so that nothing is asked for twice (rules 47, 49, 128, 255 and 273). Drafts are added
+  up exactly, with ten decimals (`exact`, `EXACT_PLACES`), and only what remains is rounded up. `partly` in an answer names the
   drafts of this kind that ask for a part of what was made. The app may name others that ask for a part there, so compare that it names these.
 - `story({ …, trade: true, requests: true, halfPieces: true })` writes such a draft before *Order*, *Request* and *Request What Is Missing*, and with
   `makeMissing` before *Make* and *Make What Is Missing*; after the button it is put right or deleted. Without the switch a story is as before.
