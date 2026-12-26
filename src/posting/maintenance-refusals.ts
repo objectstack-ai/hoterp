@@ -59,6 +59,14 @@ export const MAINTENANCE_REFUSALS = {
     status: 409,
     params: ['machine', 'value', 'date', 'from', 'to', 'grown', 'most'],
   },
+  READING_STAYS: {
+    message: 'A reading is not changed. Delete it and enter it again.',
+    status: 409,
+    params: ['job'],
+    reasons: {
+      job: { message: 'This reading was entered when {{job}} was finished, so it is not changed here. A maintenance manager corrects it on the job, with Correct Reading.' },
+    },
+  },
   READING_OF_JOB: {
     message: 'This reading was entered when {{job}} was finished, so it is not deleted. A maintenance manager corrects it on the job, with Correct Reading.',
     status: 409,
