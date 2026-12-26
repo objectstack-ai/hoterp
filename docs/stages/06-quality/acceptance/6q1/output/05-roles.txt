@@ -1,0 +1,69 @@
+1 plans ok   read a plan (the table has no Purchasing here): ["inspector","quality manager","stock clerk","stock manager","shop floor","production","purchasing","master data","administrator"]
+1 plans ok   read its checks: ["inspector","quality manager","stock clerk","stock manager","shop floor","production","administrator"]
+1 plans ok   make a plan: ["quality manager","administrator"]
+1 plans ok   change a plan: ["quality manager","administrator"]
+1 plans ok   add a check: ["quality manager","administrator"]
+1 plans ok   delete a plan: ["quality manager","administrator"]
+2 plan of an item DIFF read the plan of an item: ["employee","inspector","quality manager","stock clerk","stock manager","shop floor","fetches materials","production","purchasing","sales","master data","administrator"] but calculated ["inspector","quality manager","stock clerk","stock manager","shop floor","production","purchasing","master data","administrator"]
+2 plan of an item ok   set the plan of an item: ["quality manager","administrator"]
+2 plan of an item ok   the quality manager changes the name of an item: refused, "[Security] Field write denied: not permitted to edit [name] on 'erp_item'"
+2 plan of an item ok   makes an item: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+2 plan of an item ok   master data changes the name and keeps the plan: done
+2 plan of an item ok   the plan: "O1U8eSKglGgiwz6z"
+3 received without inspection ok   read it: ["inspector","quality manager","stock clerk","stock manager","purchasing","master data","administrator"]
+3 received without inspection ok   read the price beside it (stock manager and purchasing by stage 2): ["stock manager","purchasing","administrator"]
+3 received without inspection      refused otherwise: inspector 200 undefined; quality manager 200 undefined; stock clerk 200 undefined; master data 200 undefined
+3 received without inspection ok   set it: ["quality manager","administrator"]
+3 received without inspection ok   the quality manager changes the price: refused, "[Security] Field write denied: not permitted to edit [price] on 'erp_supplier_item'"
+4 inspections ok   read an inspection: ["inspector","quality manager","stock clerk","stock manager","shop floor","fetches materials","production","purchasing","sales","administrator"]
+4 inspections ok   Start: ["inspector","quality manager","administrator"]
+4 inspections ok   Finish: ["inspector","quality manager","administrator"]
+4 inspections ok   Accept: ["inspector","quality manager","administrator"]
+4 inspections ok   Split: ["inspector","quality manager","administrator"]
+4 inspections ok   Choose Another Plan: ["quality manager","administrator"]
+4 inspections ok   fill in a row: ["inspector","quality manager","administrator"]
+4 inspections ok   Inspect Goods: ["inspector","quality manager","administrator"]
+5 holds and decisions ok   read a hold: ["inspector","quality manager","stock clerk","stock manager","shop floor","fetches materials","production","purchasing","sales","administrator"]
+5 holds and decisions ok   read a decision: ["inspector","quality manager","stock clerk","stock manager","shop floor","fetches materials","production","purchasing","sales","administrator"]
+5 holds and decisions ok   Hold Goods: ["inspector","quality manager","stock clerk","stock manager","fetches materials","administrator"]
+5 holds and decisions ok   Good after All: ["quality manager","administrator"]
+5 holds and decisions ok   Use as Is: ["quality manager","administrator"]
+5 holds and decisions ok   Inspect Again: ["quality manager","administrator"]
+5 holds and decisions ok   Scrap: ["quality manager","administrator"]
+5 holds and decisions ok   Return to Supplier: ["quality manager","administrator"]
+5 holds and decisions ok   Rework: ["quality manager","administrator"]
+5 holds and decisions ok   write cause and what we change: ["quality manager","administrator"]
+5 holds and decisions ok   a quality manager posts scrap of own accord: refused, "create erp_stock_movement {"movement_date":"2026-12-26","movement_type":"issue","reason":"scrap","from_warehouse":"fzbwyWVotRJIPC9w"}: 403 PERMISSION_DENIED You do not have permission to perform this action. Contact your administrator if you need access."
+6 blocked batches ok   Block Batch: ["quality manager","administrator"]
+6 blocked batches ok   Unblock Batch: ["quality manager","administrator"]
+6 blocked batches ok   Where Did It Go: ["quality manager","stock clerk","stock manager","production","administrator"]
+6 blocked batches ok   What Is in It: ["quality manager","stock clerk","stock manager","production","administrator"]
+7 what a decision made, and other papers ok   read the return it drafted (others as stages 2 and 4 have it): ["inspector","quality manager","stock clerk","stock manager","production","purchasing","sales","administrator"]
+7 what a decision made, and other papers ok   post it: ["stock clerk","stock manager","administrator"]
+7 what a decision made, and other papers ok   read the receipt (others as stages 2 and 4 have it): ["inspector","quality manager","stock clerk","stock manager","production","purchasing","sales","administrator"]
+7 what a decision made, and other papers ok   open the purchase order (prices): ["stock clerk","stock manager","production","purchasing","sales","administrator"]
+7 what a decision made, and other papers ok   inspector reads erp_batch: done
+7 what a decision made, and other papers ok   inspector reads erp_supplier: done
+7 what a decision made, and other papers ok   inspector reads erp_stock_balance: done
+7 what a decision made, and other papers ok   inspector reads erp_stock_movement: done
+7 what a decision made, and other papers ok   quality manager reads erp_batch: done
+7 what a decision made, and other papers ok   quality manager reads erp_supplier: done
+7 what a decision made, and other papers ok   quality manager reads erp_stock_balance: done
+7 what a decision made, and other papers ok   quality manager reads erp_stock_movement: done
+7 what a decision made, and other papers ok   inspector reads a delivery: done
+7 what a decision made, and other papers ok   inspector reads a customer: done
+7 what a decision made, and other papers      inspector opens a line of a sales order: no, 403
+7 what a decision made, and other papers      inspector opens a line of a purchase order: no, 403
+7 what a decision made, and other papers ok   quality manager reads a delivery: done
+7 what a decision made, and other papers ok   quality manager reads a customer: done
+7 what a decision made, and other papers      quality manager opens a line of a sales order: no, 403
+7 what a decision made, and other papers      quality manager opens a line of a purchase order: no, 403
+8 export ok   export erp_inspection_plan: ["quality manager","stock manager","administrator"]
+8 export ok   export erp_inspection: ["quality manager","stock manager","administrator"]
+8 export ok   export erp_hold: ["quality manager","stock manager","administrator"]
+AT THE END ok   rows that do not agree, ledger: 0
+AT THE END ok   rows that do not agree, stock: 0
+AT THE END ok   rows that do not agree, operations: 0
+AT THE END ok   rows that do not agree, made: 0
+AT THE END ok   rows that do not agree, decided: 0
+62 answers as calculated, 1 not
