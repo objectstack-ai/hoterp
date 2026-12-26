@@ -67,10 +67,12 @@ writes why. It is kept in the inspection's note. An inspection that was in progr
 ## What the Workshop Made
 
 When an operation of a work order has an [inspection plan](./erp_quality_plans.md#which-goods-are-inspected), each report of it makes an inspection of its good pieces.
-It is in the same list **To Inspect**, with its **Work Order** and **Operation**, and you inspect it in the same steps. **Accept** takes such inspections too.
+It is in the same list **To Inspect**, with its **Work Order** and **Operation**, and you inspect it in the same steps. **Accept** takes such inspections too. To see only these,
+choose **Made** under **Kind** above the list.
 
 - **The pieces stay where they were made.** They are not in stock, so they are not under **On Hand**. The operation counts them under **To Inspect**,
-  and the page of the report lists its inspections and what is held of it.
+  and the pages of the operation, the work order and the report list its inspections and what is held of it. **Print Label** on the inspection prints a label for the pieces, so that
+  nobody takes them on before you have looked at them.
 - **What is OK goes on** when you press **Finish** or **Accept**: the next operation can work on it.
 - **After the last operation** what is OK comes into stock at that moment, dated today, in the batch that was reported. If it was made for a sales order or for
   another work order, it is reserved for it.
@@ -79,7 +81,7 @@ It is in the same list **To Inspect**, with its **Work Order** and **Operation**
 
 Suppose 10 desks are assembled and 1 is rejected. Then 9 can be packed, and the work order still wants the tenth.
 
-⚠ **One thing is not built yet.** A report whose pieces are inspected cannot be reversed. **Reverse** says so when you press it.
+**Was the report itself wrong?** Production [reverses it](./erp_making_reporting.md#correcting-a-report). Its inspections and held goods are cancelled with it, and what had come into stock leaves it again.
 
 ## Inspecting Goods That Are in Stock
 

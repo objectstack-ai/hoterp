@@ -93,11 +93,13 @@ export const openShop = async (...app: Parameters<typeof openFloor>) => {
   /** A receipt line and its report name each other, so neither can be deleted first. */
   const empty = async () => {
     const engine = room.stack.kernel.getService<any>('objectql');
+    for (const { id, receipt_line } of await room.rows('erp_production_report')) if (receipt_line) await engine.update('erp_production_report', { id, receipt_line: null }, { context: { isSystem: true } });
     for (const { id } of await room.rows('erp_purchase_receipt_line')) await engine.update('erp_purchase_receipt_line', { id, production_report: null }, { context: { isSystem: true } });
     await room.empty();
   };
   return { ...room, ...outside, empty };
 };
+export type Shop = Awaited<ReturnType<typeof openShop>>;
 /** In the built app on PostgreSQL, for what several people do at once. */
 export const runShop = async (...app: Parameters<typeof runWorkshop>) => {
   const room = await runWorkshop(...app);

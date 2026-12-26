@@ -1,6 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import { makeSuggestions, orderSuggestions, requestSuggestions } from '../logic/planning/accept.js';
+import { LONGEST_PRESS, makeSuggestions, orderSuggestions, requestSuggestions } from '../logic/planning/accept.js';
 import { refusals } from '../posting/refusals.js';
 import { TICKED_ROWS } from './ticked.js';
 
@@ -24,7 +24,7 @@ const onTicked = {
   objectName: 'erp_suggestion', type: 'script' as const, ...TICKED_ROWS, refreshAfter: true,
   refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'PLAN_IS_BEING_WRITTEN', 'TOO_MANY_SUGGESTIONS', 'SUGGESTIONS_NOT_ACCEPTED'),
   capabilities: ['api.read' as const, 'api.write' as const, 'api.transaction' as const],
-  timeoutMs: 30_000,
+  timeoutMs: LONGEST_PRESS,
 };
 
 export const OrderSuggestions = defineAction({

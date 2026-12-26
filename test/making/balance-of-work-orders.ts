@@ -2,6 +2,7 @@
 type Rows = (object: string) => Promise<Record<string, any>[]>;
 
 const whole = (quantity: unknown) => Math.round(Number(quantity ?? 0) * 1e5);
+const dayOf = (value: unknown) => (value == null ? null : value instanceof Date ? value.toISOString().slice(0, 10) : String(value).slice(0, 10));
 const passedOn = (operation: Record<string, any>) => whole(operation.good_quantity) - whole(operation.to_inspect_quantity) - whole(operation.held_quantity);
 
 /**
@@ -15,7 +16,8 @@ const passedOn = (operation: Record<string, any>) => whole(operation.good_quanti
  * - made is what the last operation passed on; open, ready and left to do are what their words say;
  * - nothing is owed, still needed or reserved on an order that is not live, no quantity is below zero, and no more is reserved than is still needed (rule 124);
  * - no operation has processed more than the reported one before it passed on (rule 115);
- * - what an outside operation keeps beside *on order* and *sent* is what its words say (docs/stages/05/design.md, *Words used here*), and one that is done here has none of it.
+ * - what an outside operation keeps beside *sent* is what its words say (docs/stages/05/design.md, *Words used here*), and one that is done here has none of it. What is on
+ *   order is open on purchase order lines that name it, and it is expected on the first day of these.
  *
  * A reversal is a document of its own and takes the one that it reverses out of force, so both are left out.
  */
@@ -29,6 +31,7 @@ export const workOrdersOutOfBalance = async (rows: Rows) => {
   const takenRows = by((await rows('erp_stock_ledger')).filter(({ source_object }) => source_object === 'erp_production_report'), 'source_line');
   const materialsOf = by(await rows('erp_work_order_material'), 'work_order');
   const operationsOf = by(await rows('erp_work_order_operation'), 'work_order');
+  const orderedFor = by((await rows('erp_purchase_order_line')).filter((line) => whole(line.open_quantity) > 0), 'work_order_operation');
   const waiting = by((await rows('erp_inspection')).filter(({ operation, status }) => operation && ['open', 'in_progress'].includes(status)), 'operation');
   const holds = (await rows('erp_hold')).filter(({ operation }) => operation);
   const held = by(holds.filter(({ status }) => status === 'open'), 'operation');
@@ -67,6 +70,9 @@ export const workOrdersOutOfBalance = async (rows: Rows) => {
       const to_send = outside && at > 0 && released ? Math.max(0, given! - good - scrapped - there) : 0;
       const hand_out = outside && released && materialsOf(id).some((material) => material.how_taken === 'by_hand' && (material.operation ?? reported[0]?.id) === operation.id && whole(material.still_needed_quantity) > 0);
       const needed = !live && first_released_at != null ? 0 : first_released_at == null && !released ? whole(status === 'cancelled' ? 0 : order.quantity) : Math.max(0, to_make + later - good);
+      const expected = orderedFor(operation.id).flatMap(({ expected_on }) => (expected_on ? [dayOf(expected_on)] : [])).sort()[0] ?? null;
+      says(what, operation.on_order_quantity, sum(orderedFor(operation.id), 'open_quantity'), 'on order');
+      if (dayOf(operation.expected_on) !== expected) wrong.push(`${order_number}${what}: expected on is ${operation.expected_on} instead of ${expected}`);
       says(what, operation.at_supplier_quantity, there, 'at the supplier');
       says(what, operation.to_order_quantity, outside ? Math.max(0, left - on_order) : 0, 'to order');
       says(what, operation.to_send_quantity, to_send, 'to send');
