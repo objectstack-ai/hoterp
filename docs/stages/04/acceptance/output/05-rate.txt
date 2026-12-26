@@ -1,0 +1,5 @@
+      kept with the report: 7313.37
+      684 doors tried; the rate was read through so many: {"emp":0,"fetch":0,"keep":0,"shop":0,"prod":0,"clerk":0,"buy":17,"sales":0,"costs":17,"pcost":17,"man":21,"adm":21}
+  ok   nobody without costs saw it []
+  ok   those who see costs did true
+differences 0
