@@ -27,7 +27,8 @@ squash=$(gh api "repos/objectstack-ai/hoterp/pulls/$LOWER" --jq .merge_commit_sh
 5. **Merge the rest of `main`** as usual: `git merge origin/main`.
 6. **Look at what is left:** `git diff --stat origin/main` names only the files of the upper pull request. A file of somebody else in that list was lost or
    brought back on the way.
-7. **Name in the message of the merge commit what was decided by hand**, file by file, for the reviewer.
+7. **Point the pull request at `main`** if it was opened against the lower branch.
+8. **Name in the message of the merge commit what was decided by hand**, file by file, for the reviewer.
 
 ⛔ Do not leave out step 2. `-s ours` counts everything before the commit as taken in, also what others merged into `main` in the meantime. Without
 step 2 their changes are missing on your branch, mostly without a conflict, and your pull request takes them out of `main` again.

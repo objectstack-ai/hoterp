@@ -47,11 +47,13 @@ chmod +x *.sh
 ./prep-old.sh <commit on the version before>
 ```
 
+⚠ `prep.sh` goes on when a build fails. Look at the time of the file that it lists at the end: it has to be of now.
+
 A build on packages from a registry of your own is made in `fin` by hand, with the last line of `prep.sh`.
 
 ## Forty people, one step after another
 
-Each of them enters goods, posts them, writes an order, confirms, delivers, orders and receives, for two minutes without a pause. This is the busiest hour
+Each of them enters goods, posts them, writes an order, confirms, delivers, orders and receives, for more than two minutes without a pause. This is the busiest hour
 of such a company. One round, on the new version:
 
 ```bash
@@ -59,11 +61,12 @@ export EXTRA=OS_AUTH_RATE_LIMIT_MAX=1000            # everybody signs in from on
 F=fresh.sh T=c1                                     # fresh-old.sh for the version before; T is a new name for every round
 ./$F $T 8133 && node setup-s2.mjs http://localhost:8133 $T
 export O=http://localhost:8133 DB=$T
-(cd s2 && node -e "import('./or.mjs').then(() => process.exit(0))" && sleep 5 && node crowd.mjs 40 120 $T)
+(cd s2 && node -e "import('./or.mjs').then(() => process.exit(0))" && sleep 5 && node crowd2.mjs 40 135 $T)
 ```
 
-It prints each time in which nobody got an answer for more than three seconds, and at the end the steps done, the longest one and what was refused. Whoever has begun a turn when the
-time is up finishes it, so compare only rounds with the same number of people and seconds.
+**Compare the line `steady:`** and nothing else: how many steps were done between the 15th second and the 135th, and how long a step took. The total of all steps is no measure of speed,
+because everybody finishes a round of 14 steps after the time is up: 25, 45 and 60 seconds all gave 560. `overload/crowd.mjs` knows only that total and misled us once; it is kept because the
+first runs were made with it. The other lines say when nobody got an answer for more than three seconds, the longest step, and what was refused.
 
 ## Four scripts at once
 
@@ -89,7 +92,7 @@ Look at *peak open* first: far below 130, the round was not the heavy one. `pyth
 
 - **The versions take turns**, `new old new old`, ⛔ never all of one first: the machine gets warm and its memory full.
 - **At least three rounds of each**, five where a refusal counts. One version alone differs by up to half from round to round.
-- **Count what is done within a fixed time.** A total at the end goes up in jumps, and misled us once.
+- **Count what is done within a fixed time**, as `steady:` and `sum.py` do, ⛔ never a total at the end.
 
 ## After every round
 
@@ -102,9 +105,10 @@ node s2/refused.mjs $T $T     # after four scripts: each refused document, as it
 pkill -f 'start --port 8133$'
 ```
 
-**Every refused document is looked up.** A draft with nothing written is right. A posted one is right only when somebody pressed again and it went through; otherwise a person was told
+**Every refused document is looked up.** A draft with nothing written is right, and so is a reopened order that still has its reservations: `refused.mjs` counts it under *a draft with something written*. A posted one is right only when somebody pressed again and it went through; otherwise a person was told
 something false, and that is a finding even when all numbers are right. `inv.mjs` shows one difference that is meant to be there when example 118 has run
-([`acceptance.md`](../../acceptance.md), *About the outputs*).
+([`acceptance.md`](../../acceptance.md), *About the outputs*). Its line *more reserved than can be used* is no difference: goods can go out that an order had reserved, and the app
+lists them under *Reserved beyond Stock* for a person to decide.
 
 `DIFF` in the outputs of the four scripts says little here: after a refused step, what the example expects next cannot come true. `inv.mjs` decides about the numbers.
 
@@ -112,13 +116,15 @@ Then write the table: rounds, middle button, 95 of 100 within, refused, for each
 
 ## An update of a filled database
 
-`fresh.sh` with a third name copies that database first. It uses `pg_dump`, which has to be as new as the server.
+On the version before, fill a database: the forty people for a minute, or the examples. Then stop its server, copy the database and start the new version on the copy:
 
 ```bash
-./fresh-old.sh before 8133 && node setup-s2.mjs http://localhost:8133 before     # then fill it: the forty people for a minute, or the examples
+./fresh-old.sh before 8133 && node setup-s2.mjs http://localhost:8133 before     # then fill it
 pkill -f 'start --port 8133$'
-./fresh.sh after 8134 before
+psql -h localhost -p 5433 -U postgres -c 'create database after template before owner objectstack'
+(setsid ./serve-fin.sh after 8134 > out/serve-8134.log 2>&1 &)                   # wait until localhost:8134/api/v1/health answers
 node same.mjs before after                                                      # every erp_ table: "the same", and its new columns
 ```
 
-Compare before anybody works in the copy, and soon: the jobs of the app run there too.
+Compare before anybody works in the copy, and soon: the jobs of the app run there too. `fresh.sh` with a third name makes such a copy as well, but with `pg_dump`, which has to be as
+new as the server. An older one refuses, `fresh.sh` goes on with an empty database, and `same.mjs` then calls nearly every table different.

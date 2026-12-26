@@ -77,11 +77,12 @@ export TEST_POSTGRES_URL=postgres://postgres@localhost:5433/postgres
 
 ## Which tests to run, and what a failure says
 
-- **Run what the change touches and leave the whole to CI.** There a full run takes some thirty-five machines about a quarter of an hour. One file: `pnpm vitest run <file>`,
+- **Run what the change touches and leave the whole to CI.** There a full run takes dozens of machines (`.github/workflows/ci.yml`) about a quarter of an hour. One file: `pnpm vitest run <file>`,
   `pnpm test:postgres <file>`, `pnpm test:browser <file>`.
 - **A test that fails once and passes again is a finding, not noise.** Note the seed or the round, and the commit, on a card before you run it again.
 - **A story is random and prints its seed when it fails.** Run that seed first, alone: `STORIES=1 FROM_SEED=<seed> pnpm vitest run <file of the story>`. The tests of prices
-  and tax take `PRICES_SEED=<seed>` and `TAX_SEED=<seed>`.
+  and tax take `PRICES_SEED=<seed>` and `TAX_SEED=<seed>`. ⚠ Not every story reads these words, and one that does not tells its own seeds without a warning: look for
+  `process.env` in the file or its storyteller, and at the seed in the name of the test that ran. Where the length is set too (`LENGTH`, `DAYS`, `STORY_DAYS`), the seed gives the same story only with the same length.
 - **A story in which everything is refused proves nothing.** When you write one or give it new steps, count how many of its steps were accepted, and choose seeds in which
   reversals, returns and decisions do happen. `test/mixed/mixed.test.ts` checks that its seeds have what they were chosen for.
 - **When a new column or a new demo document changes an expected number,** work the new number out by hand and say in the pull request why it changed. ⛔ Never take it from
