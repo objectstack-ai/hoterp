@@ -12,6 +12,10 @@ interface Line {
 /** The rate of a line as the line hook finds it: that of the customer or supplier, else that of the item. */
 export const rateOf = (party: string, item: string): string | undefined => HAS.get(party)?.tax_rate ?? HAS.get(item)?.tax_rate;
 
+/** What Confirm keeps of a line for its bills. */
+export const keptAtConfirm = ({ quantity, unit, price, discount = 0, tax_rate }: { quantity: number; unit: string; price: number; discount?: number; tax_rate?: string }) =>
+  ({ confirmed_quantity: quantity, confirmed_unit: unit, confirmed_price: price, confirmed_discount: discount, confirmed_tax_rate: tax_rate });
+
 /** What the hooks write to the order of a customer or supplier for its lines: payment terms, tax, total with tax and deposit. Its amounts have two decimals. */
 export const taxedOrder = (party: string, lines: Line[], deposit_percent?: number) => {
   const coins = (amount: number) => Math.round(amount * 100);

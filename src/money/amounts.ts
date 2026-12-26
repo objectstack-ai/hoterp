@@ -46,6 +46,17 @@ export interface Amounts {
   dueOn(day: string, terms?: { days: number; from_end_of_month: boolean } | null): string;
 }
 
+/**
+ * For whatever takes an amount of money that a person types: `refuseDecimals(amount, currency)` refuses one with more decimals than its currency with `AMOUNT_DECIMALS`. It is not rounded: a list with such a
+ * number has another mistake behind it, and rounded it would not add up any more. An amount that is empty passes. Behind `AMOUNTS`; whoever takes it declares the refusal.
+ */
+export const TYPED_AMOUNTS = `
+const refuseDecimals = (amount, currency) => {
+  if (amount == null || fromCoins(inCoins(amount, currency), currency) === Number(amount)) return;
+  const decimals = decimalsOf(currency);
+  throw { code: 'AMOUNT_DECIMALS', ...(decimals ? {} : { reason: 'none' }), params: { amount: String(Number(amount)), currency, decimals: String(decimals) } };
+};
+`;
 export const AMOUNTS = `
 const inCoins = (amount, currency) => BigInt(Math.round(Number(amount) * 10 ** decimalsOf(currency)));
 const fromCoins = (coins, currency) => Number(coins) / 10 ** decimalsOf(currency);

@@ -212,6 +212,34 @@ describe('An order', () => {
       expect(await sums(side, id)).toEqual([2000, 145, 2145]);
     });
 
+    it('is not confirmed with another rate on a line that was billed since the rate was entered', async () => {
+      const [twenty, quarter] = [office.idOf(await office.rate(20)), office.idOf(await office.rate(7.25))];
+      const { id, lines: [taxed, bare], number } = await draft([{ item: 'DESK', quantity: 10, price: 180, tax_rate: twenty }, { item: 'DESK', quantity: 1, price: 100 }]);
+      await acts.did(side, 'confirm', { id });
+      await acts.did(side, 'reopen', { id });
+      for (const line of [taxed, bare]) expect(await patch(by, lineObject, line, { tax_rate: quarter })).toMatchObject({ ok: true });
+      for (const line of [taxed, bare]) await office.write(lineObject, { id: line, billed_quantity: 1 });
+
+      const refused = async (message: string) => expect(await acts.act(side, 'confirm', { id })).toMatchObject({ status: 409, code: 'LINE_KEEPS_TAX_RATE', message: `${number} was not confirmed. ${message}` });
+      await refused('Line 1 is on a posted bill with the tax rate 20 percent: choose that rate again, or credit the bill first.');
+      expect(await patch(by, lineObject, taxed, { tax_rate: null })).toMatchObject({ status: 409, message: `Line 1 of ${number} is on a posted bill, so its tax rate stays. Credit the bill first.` });
+      // Also when nobody may choose it any more.
+      await office.write('erp_tax_rate', { id: twenty, active: false });
+      expect(await patch(by, lineObject, taxed, { tax_rate: twenty })).toMatchObject({ ok: true });
+      await office.write('erp_tax_rate', { id: twenty, active: true });
+      await refused('Line 2 is on a posted bill without a tax rate: empty the tax rate, or credit the bill first.');
+      expect(await patch(by, lineObject, bare, { tax_rate: null })).toMatchObject({ ok: true });
+      await acts.did(side, 'confirm', { id });
+      expect(await sums(side, id)).toEqual([1900, 360, 2260]);
+
+      // Once the bill is credited, any rate will do.
+      await acts.did(side, 'reopen', { id });
+      await office.write(lineObject, { id: taxed, billed_quantity: 0 });
+      expect(await patch(by, lineObject, taxed, { tax_rate: quarter })).toMatchObject({ ok: true });
+      await acts.did(side, 'confirm', { id });
+      expect(await sums(side, id)).toEqual([1900, 130.5, 2030.5]);
+    });
+
     it('has the right tax when its lines come from a file', async () => {
       const [twenty, quarter] = [office.idOf(await office.rate(20)), office.idOf(await office.rate(7.25))];
       await give(one, { tax_rate: quarter });
@@ -260,6 +288,26 @@ describe('An order', () => {
     expect(await deposit(copy.id)).toBe(359.96);
     await patch('sales', 'erp_sales_order', copy.id, { deposit_percent: null });
     expect(await deposit(copy.id)).toBe(null);
+  });
+
+  it('asks for the deposit of what was confirmed last, because the bill goes by that', async () => {
+    const deposit = async (id: string) => figure((await acts.head('sales', { id })).deposit_amount);
+    const order = await office.draftOrder('sales', { with: 'NORTH', deposit_percent: 50, lines: [{ item: 'DESK', quantity: 10, price: 40 }] });
+    await acts.did('sales', 'confirm', order);
+    expect(await deposit(order.id)).toBe(200);
+    await acts.did('sales', 'reopen', order);
+    await acts.edit('sales', order.lines[0], { price: 30 });
+    expect([await sums('sales', order.id), await deposit(order.id)]).toEqual([[300, 0, 300], 200]);
+    await acts.did('sales', 'close', order);
+    expect([await sums('sales', order.id), await deposit(order.id)]).toEqual([[300, 0, 300], 200]);
+    await acts.did('sales', 'reopen', order);
+    await patch('sales', 'erp_sales_order', order.id, { deposit_percent: 25 });
+    expect(await deposit(order.id)).toBe(100);
+    // Its copy is a new order.
+    const { data: copy } = await acts.did('sales', 'copy', order);
+    expect(await deposit(copy.id)).toBe(75);
+    await acts.did('sales', 'confirm', order);
+    expect(await deposit(order.id)).toBe(75);
   });
 });
 

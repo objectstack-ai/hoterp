@@ -10,7 +10,8 @@ const KEEP = `
       const id = ctx.previous.id;
       const refuse = () => { throw { code: 'TAX_RATE_IN_USE', params: { tax_rate: ctx.previous.name } }; };
       for (const object of ['erp_sales_order_line', 'erp_purchase_order_line'])
-        if (await ctx.api.object(object).findOne({ where: { tax_rate: id, confirmed: true }, fields: ['id'] })) refuse();
+        for (const field of ['tax_rate', 'confirmed_tax_rate']) // the second is what an order is billed with that was reopened
+          if (await ctx.api.object(object).findOne({ where: { [field]: id, confirmed: true }, fields: ['id'] })) refuse();
       for (const field of ['sales_bill', 'purchase_bill'])
         for (let rows; !rows || rows.length === 500; ) {
           rows = await ctx.api.object('erp_' + field + '_tax').find({
