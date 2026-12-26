@@ -2,6 +2,7 @@ import { devices, expect, test, type Page } from '@playwright/test';
 import { UNITS } from '../fixtures/stock-company';
 import type { User } from '../kit/app';
 import { runOrderroom } from '../orders/orderroom';
+import { press } from './press';
 import { openAs } from './sign-in';
 
 let room: Awaited<ReturnType<typeof runOrderroom>>;
@@ -98,6 +99,53 @@ for (const [screen, use] of SCREENS) {
       }
       await expect(message).toBeHidden();
       expect((await room.rows('erp_plan_message', { purchase_order: purchase.id })).filter(({ seen_at }) => !seen_at)).toEqual([]);
+    });
+
+    test('Purchasing orders what is suggested, reads what was left alone, and looks at why', async ({ page }) => {
+      const [bolt, loose] = [`BOLT-${screen.toUpperCase()}`, `LOOSE-${screen.toUpperCase()}`];
+      const [{ id: settings }] = await room.rows('erp_settings');
+      expect(await room.call('masterData', 'PATCH', `/data/erp_settings/${settings}`, { main_warehouse: room.idOf('MAIN') })).toMatchObject({ ok: true });
+      const need = { planned_by: 'need', get_it_by: 'buying', days_to_get_it: 5, in_multiples_of: 50 };
+      room.know(bolt, await newItem(bolt, { ...need, preferred_supplier: room.idOf('MILL') }));
+      room.know(loose, await newItem(loose, need));
+      const sale = await room.draftOrder('sales', { with: 'NORTH', lines: [bolt, loose].map((item) => ({ item, quantity: 60, promised_on: inDays(20) })) });
+      expect(await room.press('erp_sales_order', 'erp_confirm_sales_order', sale.id, 'sales')).toMatchObject({ ok: true });
+      await room.call('purchasing', 'POST', '/actions/erp_suggestion/erp_calculate_plan', { params: {} });
+      await expect.poll(async () => (await room.rows('erp_suggestion')).filter(({ item_code }) => [bolt, loose].includes(item_code)).length, { timeout: 30_000 }).toBe(2);
+
+      await open(page, room.users.purchasing, 'erp_suggestion/view/to_order');
+      const row = (code: string) => page.getByText(`Item ${code}`).filter({ visible: true }).first();
+      await expect(row(bolt)).toBeVisible();
+      if (screen === 'desktop') {
+        for (const code of [bolt, loose]) await page.getByRole('row').filter({ hasText: `Item ${code}` }).getByRole('checkbox', { name: 'Select row' }).click();
+        await shot(page, `${screen}-ticked`);
+        await page.getByRole('region', { name: 'Bulk actions' }).getByRole('button', { name: 'Order', exact: true }).click();
+      } else {
+        await row(bolt).locator('xpath=ancestor::*[.//*[@data-testid="row-action-trigger"]][1]').getByTestId('row-action-trigger').click();
+        await shot(page, `${screen}-suggestion-menu`);
+        await page.getByRole('menuitem', { name: 'Order', exact: true }).click();
+      }
+      const dialog = page.getByRole('dialog');
+      await expect(dialog.getByText('Leave empty to order each item from its preferred supplier.')).toBeVisible();
+      await shot(page, `${screen}-order-dialog`);
+      // For several ticked rows the dialog asks once more before it runs.
+      if (screen === 'desktop') await dialog.getByRole('button', { name: 'Next', exact: true }).click();
+      await dialog.getByRole('button', { name: screen === 'desktop' ? 'Run' : 'Order', exact: true }).click();
+      await expect(dialog.getByRole('heading', { name: 'Draft Purchase Orders' })).toBeVisible();
+      const [{ purchase_order }] = await room.rows('erp_suggestion', { item_code: bolt });
+      const [order] = await room.rows('erp_purchase_order', { id: purchase_order });
+      await expect(dialog.getByText(order.order_number)).toBeVisible();
+      if (screen === 'desktop') await expect(dialog.getByText('Left Alone: No Active Preferred Supplier')).toBeVisible();
+      await shot(page, `${screen}-order-result`);
+      await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
+      await expect(row(bolt)).toBeHidden();
+      await expect(row(loose)).toBeVisible();
+
+      await goTo(page, `erp_item/record/${room.idOf(bolt)}`);
+      await press(page, 'Plan');
+      await expect(dialog.getByText(`${order.order_number} · 1, draft`)).toBeVisible();
+      await expect(dialog.getByText(`${sale.number} · 1`)).toBeVisible();
+      await shot(page, `${screen}-plan-of-item`);
     });
   });
 }

@@ -24,7 +24,7 @@ const LIBRARY = 'demo-work-order-library';
 /** The demo company has no money accounts until card 9 of stage 3. */
 let BANK: string;
 /** What the demo company has none of until card 9 of stage 3. ⛔ That card empties this list. */
-const NONE_YET = ['erp_sales_bill', 'erp_purchase_bill', 'erp_customer_payment', 'erp_supplier_payment', 'erp_cost_entry']; // the last one is card 12's
+const NONE_YET = ['erp_purchase_bill', 'erp_customer_payment', 'erp_supplier_payment', 'erp_cost_entry']; // the last one is card 12's
 /** What each kind of document asks for, and who writes it. */
 const NEW = {
   erp_stock_movement: ['clerk', () => ({ movement_type: 'receipt', reason: 'purchase', movement_date: day(0), to_warehouse: room.idOf('WORKSHOP') })],
@@ -44,27 +44,43 @@ const NEW = {
   erp_cost_entry: ['accounts', () => ({ kind: 'added_cost', entry_date: day(0), amount: 1 })],
   erp_maintenance_job: ['technician', () => ({ equipment: room.idOf('DRILL-1'), subject: 'The table slips' })],
 } as const;
-/** Only a posting or a button writes these. ⛔ Card 7 of quality gives the demo company some: then the button that makes one is tried here. */
-const NOT_IN_THE_DEMO_YET = ['erp_hold', 'erp_inspection'];
+/** Only a posting or a button writes these: the inspections and the hold of the desk tops. */
+const MADE_BY_A_BUTTON = {
+  erp_inspection: () => room.press('erp_hold', 'erp_held_goods_inspect_again', 'demo-hold-tops', 'qualityManager', {}),
+  erp_hold: async () => {
+    const waits = 'demo-inspection-tops-2';
+    expect(await room.press('erp_inspection', 'erp_start_inspection', waits, 'inspector')).toMatchObject({ ok: true });
+    for (const { id, kind, lowest, highest } of await room.rows('erp_inspection_check', { inspection: waits }))
+      expect(await room.call('inspector', 'PATCH', `/data/erp_inspection_check/${id}`, kind === 'measured' ? { value: Number(lowest ?? highest) } : { result: 'ok' })).toMatchObject({ ok: true });
+    return room.press('erp_inspection', 'erp_finish_inspection', waits, 'inspector', { rejected: 1, reason: 'work' });
+  },
+};
 // A planning run is no document: the demo company has none, and nobody enters one.
 const numbered = config.objects!.filter(({ managedBy }) => managedBy !== 'engine-owned').flatMap(({ name, fields }) =>
   Object.entries(fields).filter(([, { type }]) => type === 'autonumber').map(([field]) => ({ object: name, field })));
 
 it('every kind of document is tried', () => {
-  expect(numbered.map(({ object }) => object).sort()).toEqual([...Object.keys(NEW), ...NOT_IN_THE_DEMO_YET].sort());
+  expect(numbered.map(({ object }) => object).sort()).toEqual([...Object.keys(NEW), ...Object.keys(MADE_BY_A_BUTTON)].sort());
 });
 
-it.each(NOT_IN_THE_DEMO_YET)('the demo company has no %s, whose number the next one could get again', async (object) => {
-  expect(await room.rows(object)).toEqual([]);
+const numbersOf = async (object: string, field: string) => (await room.rows(object)).map((row) => row[field] as string).sort();
+const countOf = (number: string) => Number(number.replace(/\D/g, ''));
+
+it.each(numbered.filter(({ object }) => object in MADE_BY_A_BUTTON))('the first $object that a button makes in the demo company gets the number after the last one', async ({ object, field }) => {
+  const there = await numbersOf(object, field);
+  expect(there).not.toEqual([]);
+  expect(await MADE_BY_A_BUTTON[object as keyof typeof MADE_BY_A_BUTTON]()).toMatchObject({ ok: true });
+  const all = await numbersOf(object, field);
+  expect(all.map(countOf)).toEqual([...there.map(countOf), countOf(there.at(-1)!) + 1]);
 });
 
 it.each(numbered.filter(({ object }) => object in NEW))('the first new $object of the demo company gets the number after the last one', async ({ object, field }) => {
   const [by, values] = NEW[object as keyof typeof NEW];
-  const there = (await room.rows(object)).map((row) => row[field] as string).sort();
+  const there = await numbersOf(object, field);
   if (NONE_YET.includes(object)) expect(there).toEqual([]);
   const answer = await room.call(by, 'POST', '/batch', { operations: [{ object, action: 'create', data: values() }], atomic: true });
   expect(answer).toMatchObject({ ok: true });
-  const [added, ...others] = (await room.rows(object)).map((row) => row[field] as string).filter((number) => !there.includes(number));
+  const [added, ...others] = (await numbersOf(object, field)).filter((number) => !there.includes(number));
   expect(others).toEqual([]);
-  expect(Number(added.replace(/\D/g, ''))).toBe((NONE_YET.includes(object) ? 0 : Number(there.at(-1)!.replace(/\D/g, ''))) + 1);
+  expect(countOf(added)).toBe((NONE_YET.includes(object) ? 0 : countOf(there.at(-1)!)) + 1);
 });

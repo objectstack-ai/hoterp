@@ -100,7 +100,7 @@ describe('Making what is missing', () => {
       expect(await shop.makeFor(order.id)).toMatchObject({ ok: false, code: 'ORDER_IS_CANCELLED' });
     });
 
-    it.each(['make', 'request'])('%s asks for no part of a piece where a draft that somebody wrote does: 8 desks beside 2.5', async (how) => {
+    it.each(['make', 'request'])('EX-04-130 half a desk by hand: %s asks for 8 desks beside a draft for 2.5', async (how) => {
       const { id, lines: [line] } = await sold([{ item: 'DESK', quantity: 10 }]);
       await shop.draft('DESK', 2.5, { sales_order_line: line });
       if (how === 'request') {
@@ -110,6 +110,12 @@ describe('Making what is missing', () => {
       expect(await shop.good(shop.makeFor(id))).toMatchObject({ made: [{ item: 'DESK', quantity: 8 }] });
       expect(await made()).toEqual([['DESK', 2.5, 'MAIN'], ['DESK', 8, 'MAIN']]);
       expect(await shop.makeFor(id)).toMatchObject(nothing());
+    });
+
+    it('what is missing beside 2.7 is rounded up, and not to the nearest piece: 8 desks and not 7', async () => {
+      const { id, lines: [line] } = await sold([{ item: 'DESK', quantity: 10 }]);
+      await shop.draft('DESK', 2.7, { sales_order_line: line });
+      expect(await shop.good(shop.makeFor(id))).toMatchObject({ made: [{ item: 'DESK', quantity: 8 }] });
     });
 
     it('works for a line of half a litre, and two batches of one item', async () => {

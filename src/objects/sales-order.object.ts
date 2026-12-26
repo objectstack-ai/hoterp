@@ -64,6 +64,7 @@ export const SalesOrder = ObjectSchema.create({
       deleteBehavior: 'restrict',
       descriptionField: 'code',
       lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
+      lookupAutofill: [{ target: 'currency', source: 'currency', overwrite: true }], // rule 94. With lines the hook keeps the one that was there
       inlineHelpText: 'When you change the customer of a draft, the prices on its lines stay as they are. The tax rates are chosen anew.',
     },
     customer_order_number: { type: 'text', label: 'Their Order Number', maxLength: 100, inlineHelpText: "The number on the customer's order." },
@@ -84,7 +85,8 @@ export const SalesOrder = ObjectSchema.create({
       type: 'text',
       label: 'Currency',
       valueDomain: 'iso_4217_currency',
-      inlineHelpText: "Leave empty for the customer's currency. It cannot change once the order has lines.",
+      defaultValue: cel`null`, // rule 94: else the form opens with the company's, and *New* on the page of a customer keeps it
+      inlineHelpText: "That of the customer, and your company's when they have none. It cannot change once the order has lines.",
     },
     payment_terms: termsOfOrder('customer'),
     warehouse: {
@@ -115,7 +117,9 @@ export const SalesOrder = ObjectSchema.create({
       type: 'percent', label: 'Deposit', precision: 5, scale: 2, min: 0, max: 100, percentDisplay: 'plain', requiredPermissions: ['erp_see_sales_prices'],
       inlineHelpText: 'What the customer pays in advance, as a percentage of the total with tax.',
     },
-    deposit_amount: { ...orderTotal('erp_see_sales_prices'), label: 'Deposit Amount', inlineHelpText: undefined },
+    deposit_amount: { ...orderTotal('erp_see_sales_prices'), label: 'Deposit Amount', inlineHelpText: 'Of the total with tax. When the order was reopened, of the total that was confirmed last.' },
+    // The deposit is a part of this. For the bodies.
+    confirmed_total_with_tax: { ...orderTotal('erp_see_sales_prices'), label: 'Confirmed Total with Tax', inlineHelpText: undefined, hidden: true },
     // Rule 85. The approval holds up to this total with tax.
     credit_approved_total: { ...orderTotal('erp_see_credit'), label: 'Credit Approved For', inlineHelpText: 'The accounts manager let this order be confirmed up to this total with tax, whatever the customer owes.' },
     credit_approved_by: { type: 'user', label: 'Credit Approved By', readonly: true, requiredPermissions: ['erp_see_credit'] },

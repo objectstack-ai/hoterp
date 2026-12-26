@@ -13,11 +13,14 @@ export const PRESSED: Record<string, { on: string; status?: 'draft' | 'posted' |
   erp_bill_sales_lines: { on: 'erp_sales_order_line', status: 'confirmed', may: ACCOUNTS },
   erp_bill_sold_goods: { on: 'erp_stock_movement', status: 'posted', may: ACCOUNTS },
   erp_bill_sold_lines: { on: 'erp_stock_movement_line', status: 'posted', may: ACCOUNTS },
+  erp_settle_sales_lines: { on: 'erp_sales_order_line', status: 'confirmed', may: MANAGER },
+  erp_settle_sold_lines: { on: 'erp_stock_movement_line', status: 'posted', may: MANAGER },
   erp_post_sales_bill: { on: 'erp_sales_bill', status: 'draft', may: ACCOUNTS },
   erp_reverse_sales_bill: { on: 'erp_sales_bill', status: 'posted', may: MANAGER },
   erp_change_sales_bill_due_date: { on: 'erp_sales_bill', status: 'posted', may: ACCOUNTS },
   // Card 4
   erp_credit_sales_orders: { on: 'erp_sales_order', status: 'confirmed', may: ACCOUNTS },
+  erp_credit_sales_bill: { on: 'erp_sales_bill', status: 'posted', may: ACCOUNTS },
   erp_credit_sales_lines: { on: 'erp_sales_order_line', status: 'confirmed', may: ACCOUNTS },
   // Card 5
   erp_post_customer_payment: { on: 'erp_customer_payment', status: 'draft', may: ACCOUNTS },
@@ -55,6 +58,8 @@ export const PRESSED: Record<string, { on: string; status?: 'draft' | 'posted' |
 };
 /** What is asked for in the dialog before the button does anything. */
 export const ASKED: Record<string, Record<string, unknown>> = {
+  erp_settle_sales_lines: { note: 'Billed before.' },
+  erp_settle_sold_lines: { note: 'Billed before.' },
   erp_change_sales_bill_due_date: { due_date: '2030-01-01' },
   erp_change_purchase_bill_due_date: { due_date: '2030-01-01' },
   erp_write_off_receivables: { reason: 'bank_charge' },

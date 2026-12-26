@@ -40,14 +40,14 @@ describe('Supplies (rule 255)', () => {
     expect(await coverOfPin()).toBe(null);
   });
 
-  it('a confirmed order that is back in draft: what was confirmed, and nothing of what was typed since, until the next Confirm', async () => {
+  it('a confirmed order that is back in draft: what was confirmed, and a line that was added since like any draft', async () => {
     await app.bought('P1', pin(10, { expected_on: T(9) }));
     await app.does('erp_purchase_order', 'erp_reopen_purchase_order', 'P1', 'purchasing');
     await edit('erp_purchase_order_line', 'P1/1', { quantity: 15 });
     expect(await coverOfPin()).toBe(10); // the 15 are not agreed with the supplier yet
     const added = await app.good(app.addOrderLine('purchase', app.of('P1'), { item: 'PIN', quantity: 3 }));
     app.named('P1/2', (added.record ?? added).id);
-    expect(await coverOfPin()).toBe(10); // nor are the 3
+    expect(await coverOfPin()).toBe(13);
     await app.does('erp_purchase_order', 'erp_confirm_purchase_order', 'P1', 'purchasing');
     expect(await coverOfPin()).toBe(18);
   });
@@ -165,11 +165,18 @@ describe('Many of them', () => {
     const lines = orders.map(({ id }) => ({ id: `line-${id}`, sales_order: id, customer: app.idOf('NORTH'), line_number: 1, item: app.idOf('PIN'), warehouse: app.idOf('MAIN'), quantity: 1, price: 1, promised_on: T(10), unit: 'H87', base_unit: 'H87', base_quantity: 1, open_quantity: 1, reserved_quantity: 0 }));
     // Beneath the app, without what a person's save checks.
     const beneath = { context: { isSystem: true, skipTriggers: true } };
-    for (const [object, rows] of [['erp_sales_order', orders], ['erp_sales_order_line', lines]] as const)
-      for (let i = 0; i < rows.length; i += 100) await app.engine.insert(object, rows.slice(i, i + 100), beneath);
-    const plan = await app.plans();
-    expect(plan.suggested).toEqual(['order 1100 PIN for T+10 on T+5']);
-    expect(plan.rows[0].what_for.split('\n')).toHaveLength(6);
+    try {
+      for (const [object, rows] of [['erp_sales_order', orders], ['erp_sales_order_line', lines]] as const)
+        for (let i = 0; i < rows.length; i += 100) await app.engine.insert(object, rows.slice(i, i + 100), beneath);
+      const plan = await app.plans();
+      expect(plan.suggested).toEqual(['order 1100 PIN for T+10 on T+5']);
+      expect(plan.rows[0].what_for.split('\n')).toHaveLength(6);
+    } finally {
+      // Away again directly in the database. Through the app, `begin` of the next test would take each row by itself, for about a minute.
+      const database = app.engine.getDriverForObject('erp_sales_order');
+      await database.execute(`delete from "erp_sales_order_line" where "id" like 'line-many-%'`);
+      await database.execute(`delete from "erp_sales_order" where "id" like 'many-%'`);
+    }
   }, 120_000);
 
   /** A database that has only what the reading asks for here: the settings, a warehouse, an item, and `lines` rows of sales orders. */

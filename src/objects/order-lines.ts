@@ -1,4 +1,5 @@
 import { F, P } from '@objectstack/spec';
+import { LONGEST_DESCRIPTION } from './longest-description.js';
 import { atMostFiveDecimals, PRICE, QUANTITY } from './quantity.js';
 
 /**
@@ -30,7 +31,7 @@ export const orderQuantities = (delivered: 'Delivered' | 'Received') => ({
   returned_quantity: quantity('Returned', 'What was sent back.'),
   to_replace_quantity: quantity('To Be Replaced', 'The part of what was returned for which a replacement was asked.'),
   open_quantity: quantity('Open', `What is still to be ${delivered.toLowerCase()}. Zero while the order is closed or cancelled.`),
-  billed_quantity: quantity('Billed', `The part that is on posted bills, less what was credited.${delivered === 'Received' ? ' A supplier may bill ahead, so it can be more than what came.' : ''}`),
+  billed_quantity: quantity('Billed', `The part that is on posted bills, less what was credited. Those bills keep their price.${delivered === 'Received' ? ' A supplier may bill ahead, so it can be more than what came.' : ''}`),
   ...toBill,
 });
 /** Those of a request line. Submit writes them, and whatever changes what a purchase order line orders for it: rule 46. They are empty before, and while the
@@ -47,7 +48,6 @@ export const reservedQuantity = quantity('Reserved', 'The part of what is open f
 export const lineValidations = [atMostFiveDecimals('quantity', 'Line {{ record.line_number }}: the quantity')];
 export const pricedLineValidations = [...lineValidations, atMostFiveDecimals('price', 'Line {{ record.line_number }}: the price')];
 
-export const LONGEST_DESCRIPTION = 4000;
 /** The item of an order line and how much of it. */
 export const orderedItem = () => ({
   // The line hook writes it: nobody sets a number, so none is there twice.
@@ -153,7 +153,7 @@ export const priceOfLine = (order: string, delivered: 'Delivered' | 'Received', 
     expression: F`record.delivered_quantity > 0 ? string(record.delivered_quantity) + ' ' + record.base_unit : ''`,
     visibleWhen: P`record.delivered_quantity > 0`,
     requiredPermissions: [capability],
-    inlineHelpText: `Another price or discount also holds for what was ${delivered.toLowerCase()} and is not billed yet.`,
+    inlineHelpText: `Another price or discount also holds for what was ${delivered.toLowerCase()} and is not billed yet. Posted bills keep their price.`,
   },
   amount: {
     type: 'currency' as const,
@@ -178,12 +178,30 @@ export const taxRateOfLine = (capability: string) => ({
     inlineHelpText: 'Leave it empty for no tax.',
   },
   // Another text each time that a draft gets another customer or supplier and this line another rate with it. That is how all those lines, written in one statement, pass their hook by
-  // (`orderLineWrittenByHand`, and `taxOnOrder` in src/money/tax-on-orders.ts).
+  // (`orderLineWrittenByHand`, and `taxOnOrder` in src/logic/money/tax-on-orders.ts).
   rate_found: { type: 'text' as const, label: 'Tax Rate Found Anew', readonly: true, hidden: true, fieldHistory: false },
 });
 /**
+ * What Confirm keeps of the line, because an order that is reopened and changed can be closed without another Confirm. Bills go by these and not by what the line says now:
+ * `lastConfirmed` in src/logic/money/to-bill.ts. What the unit held is in `base_units_per_unit`. The lines of orders from before bills have none of them until they are confirmed again.
+ */
+export const lastConfirmedOnLine = (capability: string) => {
+  const kept = { readonly: true, hidden: true, fieldHistory: false };
+  return {
+    confirmed_quantity: { ...QUANTITY, ...kept, label: 'Confirmed Quantity' },
+    confirmed_unit: { type: 'text' as const, ...kept, label: 'Confirmed Unit' },
+    confirmed_price: { ...PRICE, ...kept, label: 'Confirmed Price', requiredPermissions: [capability] },
+    confirmed_discount: {
+      type: 'percent' as const, ...kept, label: 'Confirmed Discount', precision: 5, scale: 2, percentDisplay: 'plain' as const, requiredPermissions: [capability],
+    },
+    confirmed_tax_rate: {
+      type: 'lookup' as const, ...kept, label: 'Confirmed Tax Rate', reference: 'erp_tax_rate', deleteBehavior: 'restrict' as const, relatedList: false as const, requiredPermissions: [capability],
+    },
+  };
+};
+/**
  * Tax, and the total with it. The line hook writes them beside the total. An order from before orders had tax has none of them, not even zero, until it is confirmed again
- * (src/money/tax-on-orders.ts).
+ * (src/logic/money/tax-on-orders.ts).
  */
 export const orderTax = (capability: string) => ({
   tax: { ...orderTotal(capability), label: 'Tax', inlineHelpText: undefined },

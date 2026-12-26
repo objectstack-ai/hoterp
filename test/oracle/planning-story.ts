@@ -59,7 +59,8 @@ export function randomBooks({ seed, today, circles = false, rework = false, plac
   };
   const purchases = times(6, (index) => {
     const named = chance(0.4) && requests.length > 0 ? pick(requests) : undefined;
-    const item = named?.item ?? pick(BOUGHT);
+    // The last one may bring something else than the request asked for.
+    const item = (index < 5 ? named?.item : undefined) ?? pick(BOUGHT);
     const link = chance(0.4) ? boughtFor(item) : undefined;
     return {
       order: `P${index + 1}`, number: index + 1, line: between(1, 3), item, warehouse: warehouse(), quantity: quantity(item), confirmed: chance(0.6), expected: maybeDay(), date: day(-10, 10), entered: day(-20, 0),
@@ -130,17 +131,21 @@ export function brokenInPlan(books: PlanBooks, plan: Plan): string[] {
       const [above, below] = [amount(one.quantity) * amount(quantity) * (100n * ONE + amount(waste)), amount(makes) * 100n * ONE];
       return ((above + below * step - 1n) / (below * step)) * step;
     }))));
-  /** Drafts of purchase orders eat up the request line that they name, however many there are, but not one that brings nothing to any place. */
-  const onDrafts = (item: string, place: string) => {
-    const drafts = books.purchases.filter((one) => one.item === item && !one.confirmed);
-    const free = sum(drafts.filter((one) => !one.request && placeOf(one.warehouse) === place).map(({ quantity }) => amount(quantity)));
-    return free + sum(books.requests.filter((one) => one.item === item).map((line) => {
-      let left = placeOf(line.warehouse) ? amount(line.quantity) : 0n;
-      return sum(drafts.filter(({ request }) => request?.document === line.request && request.line === line.line).sort((a, b) => a.number - b.number || a.line - b.line).map(({ quantity, warehouse }) => {
-        const beyond = amount(quantity) > left ? amount(quantity) - left : 0n;
-        left -= amount(quantity) - beyond;
-        return placeOf(warehouse) === place ? beyond : 0n;
-      }));
+  /**
+   * What requests and drafts of purchase orders bring together: of a request line and the drafts that bring it where it was asked for, the
+   * larger of the two; what a draft takes elsewhere counts there and no longer on the request. Another item takes nothing from it.
+   */
+  const askedAndDrafted = (item: string, place: string) => {
+    const drafts = books.purchases.filter(({ confirmed }) => !confirmed);
+    const requestOf = ({ request }: PlanBooks['purchases'][number]) => books.requests.find((line) => line.request === request?.document && line.line === request.line);
+    const total = (rows: { quantity: Decimal }[]) => sum(rows.map(({ quantity }) => amount(quantity)));
+    const isHere = (row: { item: string; warehouse: string }) => row.item === item && placeOf(row.warehouse) === place;
+    const others = drafts.filter((one) => isHere(one) && !(requestOf(one) && isHere(requestOf(one)!)));
+    return total(others) + sum(books.requests.filter(isHere).map((line) => {
+      const named = drafts.filter((one) => requestOf(one) === line);
+      const left = amount(line.quantity) - total(named.filter((one) => one.item === item && !isHere(one)));
+      const brought = total(named.filter(isHere));
+      return left > brought ? left : brought;
     }));
   };
 
@@ -153,7 +158,7 @@ export function brokenInPlan(books: PlanBooks, plan: Plan): string[] {
     const minimum = sum(books.levels.filter((one) => one.item === item && placeOf(one.warehouse) === place && books.warehouses.find(({ code }) => code === one.warehouse)!.active).map((one) => amount(one.minimum)));
     const here = plan.suggestions.filter((one) => one.item === item && one.place === place).sort((a, b) => (a.neededOn < b.neededOn ? -1 : 1));
     const needed = of(books.sales) + of(books.workOrders.flatMap(({ materials }) => materials)) + asked(item, place) + minimum;
-    const coming = of(books.stock) + of(books.purchases.filter(({ confirmed }) => confirmed)) + onDrafts(item, place) + of(books.requests)
+    const coming = of(books.stock) + of(books.purchases.filter(({ confirmed }) => confirmed)) + askedAndDrafted(item, place)
       + of(books.workOrders.map(({ product, to, quantity }) => ({ item: product, warehouse: to, quantity }))) + sum(here.map(({ quantity }) => amount(quantity)));
     say(how.planned === 'by need', 'is not planned by need');
     say(amount(cover) === coming - needed, `the cover is ${cover}, and should be ${formatDecimal(coming - needed)}`);
@@ -187,8 +192,8 @@ export function brokenInPlan(books: PlanBooks, plan: Plan): string[] {
   }
   for (const { order, quantity } of plan.late) if (amount(quantity) === 0n) found.push(`${order} is late with nothing`);
   for (const { document, quantity, kind } of plan.messages) {
-    const isRequested = books.purchases.some((one) => one.order === document && one.request);
-    if (amount(quantity) === 0n && (kind.endsWith('needed') || !isRequested)) found.push(`${kind} about ${document}, which brings nothing`);
+    const isShared = books.purchases.some((one) => one.request && [one.order, one.request.document].includes(document));
+    if (amount(quantity) === 0n && (kind.endsWith('needed') || !isShared)) found.push(`${kind} about ${document}, which brings nothing`);
   }
   for (const { item, place } of plan.suggestions) if (!plan.cover.some((one) => one.item === item && one.place === place)) found.push(`${item} in ${place} is suggested without a cover`);
   const about = new Map<string, number>();
