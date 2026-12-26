@@ -478,3 +478,9 @@ The model has one time zone, so it cannot say what rule 22 says about a platform
 the warehouse of a count (rule 19) and answers a low level at once, without the notice rows of rule 25. It also leaves out what
 changes no quantity: names, how codes are written, barcodes, suppliers and customers, document numbers, printing, and who may delete
 whose draft.
+
+## When a test is one too many
+
+Two tests that hold the same rule against the same worked example are one. Before they are joined, small mistakes are put into the model one
+by one, and the same ones have to be found afterwards. (Product owner, 2026-12-25: 「元数据应用为什么这么多单元测试」.
+[#391](https://github.com/objectstack-ai/hoterp/pull/391): 2,449 tests became 2,433; of 7,530 mistakes the same 6,710 were found.)
