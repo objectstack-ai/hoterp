@@ -39,7 +39,7 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
 
       // *Duplicate* opens the form with what they may write, and leaves out what is the accounts manager's.
       await page.goto(at(`erp_customer/record/${(await office.rows('erp_customer', { code }))[0].id}`));
-      await page.getByRole('button', { name: /^(More|Actions|Open menu)/ }).filter({ visible: true }).last().click();
+      await page.getByRole('button', { name: 'More actions', exact: true }).click();
       await page.getByRole('menuitem', { name: 'Duplicate' }).click();
       await form.getByRole('textbox', { name: 'Code', exact: true }).fill(`${code}-B`);
       await form.getByRole('button', { name: /^(Create|Save|Duplicate)$/ }).click();
