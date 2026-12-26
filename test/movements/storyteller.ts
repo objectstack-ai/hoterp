@@ -40,6 +40,8 @@ export interface Trade {
   switches: Partial<Record<TradeKind, boolean>>;
   /** Purchase requests too. */
   requests?: boolean;
+  /** With requests: drafts for a part of a piece before the buttons that ask for goods again. */
+  halfPieces?: boolean;
   /** Bills and payments too: `test/money/storyteller.ts`. */
   money?: Partial<Record<MoneyKind, boolean>>;
   /** Before every story, before the stockroom is emptied. */
@@ -209,7 +211,7 @@ export const tellStories = (
     model.planning.saveSettings({ reserveAhead: ahead });
     const documents: Stage['documents'] = new Map();
 
-    const told = story({ seed, today, length, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds }, trade: trade?.switches ?? false, requests: trade?.requests ?? false, money: trade?.money ?? false, quality: quality?.switches ?? false }) as AnyStep[];
+    const told = story({ seed, today, length, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds }, trade: trade?.switches ?? false, requests: trade?.requests ?? false, halfPieces: trade?.halfPieces ?? false, money: trade?.money ?? false, quality: quality?.switches ?? false }) as AnyStep[];
     const stage: Stage = { room, documents, moments, unitOf };
     let posted = 0;
     const between = blocking ? blockingBetween({ seed, steps: told, places, today }) : undefined;
