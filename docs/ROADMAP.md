@@ -101,7 +101,9 @@ multi-level warehousing) is left out. ERPNext's habit of storing running balance
 costing and planning from what Business Central does. That is where the proposal starts and not a rule by itself: it is written into the
 design with an example, and read and agreed like any other. HotERP stays stricter where it is stricter already: a bill proposes what was
 received less what went back, Purchasing does not post receipts, the total on the supplier's paper is compared, and a higher price needs
-somebody who accepts it. It is stricter again where the reference would let money or stock go wrong and a simple check stops it.
+somebody who accepts it. It is stricter again where the reference would let money or stock go wrong and a simple check stops it. A design
+session looks the reference up, within the limits of [`AGENTS.md`](../AGENTS.md); a session that writes code and meets such a question
+files it and does not open the reference.
 
 Odoo sets the bar for simplicity. What may be read, and by whom, is in [`AGENTS.md`](../AGENTS.md).
 
