@@ -29,7 +29,7 @@ const LARGE = {
   erp_sales_order_of_draft: 14,
   erp_work_order_material_of_draft: 17,
   erp_work_order_of_draft: 17,
-  erp_work_order_operation_of_draft: 20,
+  erp_work_order_operation_of_draft: 22,
 };
 
 const { status, stdout, stderr } = spawnSync('objectstack', ['lint', '--json', ...process.argv.slice(2)], { encoding: 'utf8', maxBuffer: 1 << 28 });

@@ -70,6 +70,7 @@ export {
   CreditPurchaseLines, CreditPurchaseOrders, PayPayables, PostPurchaseBill, ReversePurchaseBill, SettleBoughtLines, SettlePurchaseLines,
 } from './supplier-bills.action.js';
 export { OrderOutsideWork } from './order-outside-work.action.js';
+export { PrintShippingNote } from './print-shipping-note.action.js';
 export { SendOutsideWork } from './send-outside-work.action.js';
 export { MakeSuggestions, OrderSuggestions, RequestSuggestions } from './accept-suggestions.action.js';
 export { CalculatePlan, CalculatePlanAgain } from './calculate-plan.action.js';

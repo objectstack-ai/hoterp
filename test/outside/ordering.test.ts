@@ -4,7 +4,7 @@ import { ordersOutOfBalance } from '../orders/balance-of-orders';
 import { openOrdering, type Ordering } from './ordering';
 import { refused } from './shop';
 
-/** Ordering in part 5B of docs/stages/05/examples.md. What is sent and received in an example is written beneath the app: it is tested with cards 8 and 9. */
+/** Ordering in part 5B of docs/stages/05/examples.md. What is received in an example is written beneath the app: it is tested with card 9. */
 describe('Ordering outside work', () => {
   let room: Ordering;
   let work: string;
@@ -407,7 +407,9 @@ describe('Ordering outside work', () => {
       await room.good(room.closeOrder(first.id));
       await room.good(room.reopen(work));
       expect(await room.change(work, 20, { supplier: room.idOf('Oak Works') })).toMatchObject(held(text('7')));
+      await room.good(room.release(work)); // a return is posted for a released order only
       await room.sent(work, -7);
+      await room.good(room.reopen(work));
       await room.good(room.change(work, 20, { supplier: room.idOf('Oak Works') }));
       await room.good(room.release(work));
       const { drafts: [second] } = await room.orderOutside([work]);
