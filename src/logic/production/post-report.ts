@@ -12,7 +12,7 @@ import { namesOf } from '../stock/names.js';
 import { countAgainAnswer, createMissingBalances, postRows, refuseFuture, refuseInactive, type PostingRow, type Taken } from '../stock/posting.js';
 import { placeOf } from '../stock/reserved.js';
 import { takeWorkOrderAndMadeFor, untilHeld } from './made-for.js';
-import { numbersOf, passedOn, processedAt, reportedOf, scrappedFrom, writeNumbers } from './order-numbers.js';
+import { moreGoodAllowed, numbersOf, passedOn, processedAt, reportedOf, writeNumbers } from './order-numbers.js';
 import { piecesFor, rowsOfTaken, whatReportTakes } from './report-takes.js';
 import { checkPieces } from './reports-as-saved.js';
 import { materialsOf, operationsOf, refuseNotReleased, takeWorkOrder, titleOf, type Material, type Operation, type WorkOrder } from './work-orders.js';
@@ -103,9 +103,7 @@ const planOf = async (ctx: Ctx, entered: Entered, { order, materials, operations
     }
   }
   if (good) {
-    const step = BigInt(10 ** (5 - decimals.get(order.product)!));
-    const allowed = (BigInt(whole(order.to_make_quantity)) * BigInt(whole(100) + whole(order.may_exceed_percent || 0))) / BigInt(whole(100));
-    const wanted = Number((allowed / step) * step) + scrappedFrom(operation, reported, true) - whole(operation.good_quantity);
+    const wanted = moreGoodAllowed(operation, order, reported, product.decimals);
     if (good > wanted) throw { code: 'MORE_THAN_WANTED', params: { operation: titleOf(operation), order: order.order_number, good: inWords(good), most: inWords(Math.max(0, wanted)) } };
   }
 
@@ -144,8 +142,8 @@ const batchOf = async (ctx: Ctx, plan: Plan) => {
 const expiryOf = ({ shelf_life_days }: { shelf_life_days?: number | null }, made_on: string) => (shelf_life_days ? new Date(Date.parse(made_on) + shelf_life_days * 86400000).toISOString().slice(0, 10) : null);
 
 /**
- * 118: a batch of which nothing is in the ledger, or nothing that was not reversed, is dated as if it were new. Answers the expiry that this replaced. The batch is held,
- * because another order may report into it, from another warehouse.
+ * 118: a batch of which nothing is in the ledger, or nothing that was not reversed, and that no other report in force names, is dated as if it were new. Answers the expiry that
+ * this replaced. The batch is held, because another order may report into it, from another warehouse.
  */
 const dateBatch = async (ctx: Ctx, batch: AppRecord<'erp_batch'>, { order, product, report }: Plan) => {
   const Batch = ctx.api.object('erp_batch');
@@ -153,6 +151,8 @@ const dateBatch = async (ctx: Ctx, batch: AppRecord<'erp_batch'>, { order, produ
   const where = { item: order.product, batch: batch.id };
   const rows = await Ledger.count({ where });
   if (rows && rows !== 2 * (await Ledger.count({ where: { ...where, reverses: { $ne: null } } }))) return;
+  // The pieces of that one wait to be inspected, or were rejected (rule 211 of docs/stages/06-quality/design.md).
+  if (await ctx.api.object('erp_production_report').count({ where: { batch: batch.id, status: 'posted', id: { $ne: report.id || '' } } })) return;
   const { made_on, expires_on } = (await Batch.findOne({ where: { id: batch.id } }))!;
   const [was, is] = [expires_on && dayText(expires_on), expiryOf(product, report.report_date) || (expires_on && dayText(expires_on)) || null];
   if (!made_on || dayText(made_on) !== report.report_date || is !== (was || null)) await Batch.update({ id: batch.id, made_on: report.report_date, expires_on: is });
@@ -209,6 +209,7 @@ export const postReport = async (ctx: Ctx, { read, take }: { read(): Promise<Ent
     const { id: _id, report_number: _number, ...fields } = report;
     Object.assign(fields, { batch: batch && batch.id, started_key: null });
     let replaced: Awaited<ReturnType<typeof dateBatch>>;
+    let inspection: string | undefined;
     // The batch before its balance rows, in the order that Block Batch has (docs/stages/06-quality/design.md, *Order of writes*). Held first, it can be dated last.
     if (batch) await ctx.api.object('erp_batch').update({ batch_number: batch.batch_number }, { multi: true, where: { id: batch.id } });
     // 3. The balances, 4. what reads the ledger, 5. the order and the ledger rows.
@@ -246,14 +247,12 @@ export const postReport = async (ctx: Ctx, { read, take }: { read(): Promise<Ent
         // 129: what an hour costs now, for part 4C.
         const center = operation.work_center && (await ctx.api.object('erp_work_center').findOne({ where: { id: operation.work_center } }));
         await ctx.api.object('erp_production_report_cost').insert({ report: report.id, hourly_rate: (center || undefined)?.hourly_rate ?? 0 });
-        if (plan.inspected_by) await inspectPieces(ctx, { ...plan, batch });
+        if (plan.inspected_by) inspection = await inspectPieces(ctx, { ...plan, inspected_by: plan.inspected_by, batch });
       },
       atPosting: async (posted_at) => { await ctx.api.object('erp_production_report').update({ id: report.id!, ...(entered.id ? fields : {}), posted_at }); },
     });
     const recount = await countAgainAnswer(ctx, overtaken);
-    return {
-      id: report.id, report_number: report.report_number, ...recount,
-      ...(replaced ? { ...replaced, outcome: recount.outcome ? 'count_again_and_expiry' : 'expiry' } : {}),
-    };
+    const told = [...(inspection ? ['to_inspect'] : []), ...(recount.outcome ? [recount.outcome] : []), ...(replaced ? ['expiry'] : [])];
+    return { id: report.id, report_number: report.report_number, ...recount, ...replaced, ...(inspection ? { inspection } : {}), ...(told.length ? { outcome: told.join('_and_') } : {}) };
   });
 };

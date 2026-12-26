@@ -29,6 +29,8 @@ export const MONEY_REFUSALS = {
     message: '本次没有生成贷项单。',
     reasons: {
       nothing_open: { message: '{{documents}} 没有待退账的内容。' },
+      no_bill: { message: '只有账单可以退账，{{documents}} 不是账单。' },
+      nothing_back: { message: '{{documents}} 上的货物没有退回，或已没有可退账的部分。只退价款时，请勾选“仅退价款”。' },
       drafts: { message: '已在这些草稿上：{{drafts}}。' },
       not_confirmed: { message: '既未确认也未关闭：{{documents}}。' },
       more: MORE,
@@ -39,6 +41,7 @@ export const MONEY_REFUSALS = {
     reasons: {
       names_nothing: { message: '第 {{line}} 行：请选择费用类别；货物请在订单上用“开账单”生成。' },
       names_two: { message: '第 {{line}} 行：同时填写了货物和费用类别。请清空费用类别。' },
+      of_a_credit: { message: '第 {{line}} 行：这一行是为贷项单填写的。请删除该行。' },
       price_missing: { message: '第 {{line}} 行：请填写价格，价格可以是零。' },
       category_inactive: { message: '第 {{line}} 行：费用类别已停用，请选择其他类别。' },
       other_party: { message: '第 {{line}} 行：{{order}} 是 {{other_party}} 的订单，而 {{document}} 属于 {{party}}。' },
@@ -55,6 +58,7 @@ export const MONEY_REFUSALS = {
       order_changed: { message: '第 {{line}} 行：{{goods}} 在 {{order}} 上的价格、折扣或税率已改变。请删除这一行，再在订单上重新开账单。' },
       total_below_zero: { message: '合计为 {{total}}，而账单和贷项单的合计不能小于零。' },
       line_is_nothing: { message: '第 {{line}} 行：金额为零。请填写金额，或删除这一行。' },
+      credits_no_line: { message: '第 {{line}} 行：贷项单上的货物必须对应账单上的明细行。请删除这一行，再在那张账单上点“退账”。' },
       credit_too_early: { message: '第 {{line}} 行：{{bill}} 的日期是 {{bill_date}}，贷项单的日期不能更早。' },
       bill_not_in_force: { message: '第 {{line}} 行：{{bill}} 未过账或已冲销，请删除这一行。' },
       bill_of_another: { message: '第 {{line}} 行：{{bill}} 是 {{other_party}} 的账单，而 {{document}} 属于 {{party}}。' },
@@ -69,6 +73,7 @@ export const MONEY_REFUSALS = {
       opening_lines: { message: '“期初”单据没有明细行，请删除明细行。' },
       settled_goods: { message: '第 {{line}} 行：“外部已结”只能包含货物，请删除这一行。' },
       settled_note: { message: '请在备注中写明在哪里开过账单，或为什么赠送。' },
+      reference_missing: { message: '请在参考号中填写它原来的单号。如果是全部欠款的一个总数，请写一个词，例如 BALANCE。' },
       number_missing: { message: '请填写供应商单据上的号码。' },
       number_taken: { message: '{{party}} 的 {{number}} 已经录入在 {{other}} 上。' },
       paper_missing: { message: '请填写纸质单据上的合计。' },
@@ -101,7 +106,18 @@ export const MONEY_REFUSALS = {
   },
   PERIOD_BACKWARDS: { message: '这段时间从 {{from}} 开始，到 {{to}} 结束。请录入不晚于最后一天的第一天。' },
   STATEMENT_TOO_LONG: { message: '对账单上的单据超过 {{lines}} 张，请选择更短的时间。' },
-  COMPANY_CURRENCY_MISSING: { message: '公司还没有设置币种，请管理员在“设置”的“本地化”里设置。' },
+  COMPANY_CURRENCY_MISSING: {
+    message: '还没有选定公司的币种。请管理员在“系统设置”的“公司设置 › 语言与区域”中选定，选定后不能再修改。',
+  },
+  OPENING_DATE_MISSING: {
+    message: '这一行没有账单日期。请填写开始使用 HotERP 的那一天。',
+  },
+  OPENING_NUMBER_ON_DRAFT: {
+    message: '{{party}} 的一张非期初草稿上已有 {{number}}。请删除那张草稿，或去掉这一行。',
+  },
+  CURRENCY_STAYS: {
+    message: '这张账单已有 {{currency}} 的明细行，币种不能再改。需要其他币种时，请新建一张账单。',
+  },
   AMOUNT_DECIMALS: {
     message: '{{amount}} 的小数位太多，{{currency}} 最多 {{decimals}} 位小数。',
     reasons: { none: { message: '{{amount}} 带有小数，而 {{currency}} 没有小数。' } },
@@ -197,6 +213,9 @@ export const MONEY_REFUSALS = {
   },
   TAX_RATE_INACTIVE: {
     message: '{{tax_rate}} 已停用，请选择其他税率。',
+  },
+  ONLY_ON_A_CREDIT: {
+    message: '“退账的明细行”和“仅退价款”只用于贷项单的明细行，在这里请留空。',
   },
   LINE_KEEPS_TAX_RATE: {
     message: '{{document}} 第 {{line}} 行已在过账的账单上，不能修改税率。请先退账。',

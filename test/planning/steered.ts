@@ -1,7 +1,7 @@
 import { defineStack } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import hoterp from '../kit/hoterp';
-import { PLAN_ROW, TAKE_PLAN } from '../../src/planning/run/protocol';
+import { logicText } from '../kit/logic-texts';
 import { workRun } from '../../src/planning/run/run';
 import { refusals } from '../../src/posting/refusals';
 import { ONE_PIECE_EACH } from './one-piece-each';
@@ -28,7 +28,7 @@ const calculate = async (input, pause) => {
 };
 `;
 
-/** What *Order* does as far as a run is concerned, for one suggestion: takes the plan, then the suggestion, and makes a draft. */
+/** What *Order* does as far as a run is concerned, for one suggestion: takes the plan, then the suggestion, and makes a draft. The buttons of the app would refuse here: the plan of a test says what nobody needs. */
 const AcceptOne = defineAction({
   name: 'test_accept',
   label: 'Accept',
@@ -38,7 +38,7 @@ const AcceptOne = defineAction({
   refusals: refusals('PLAN_IS_BEING_WRITTEN', 'DOCUMENT_NOT_FOUND'),
   body: {
     language: 'js',
-    source: `${PLAN_ROW}${TAKE_PLAN}
+    source: `${logicText({ withCtx: { 'planning/plan-row': ['thePlan', 'takePlan'] } })}
       await thePlan();
       return ctx.api.transaction(async () => {
         await takePlan();
@@ -62,7 +62,8 @@ const steeredRun = (server: string) => `
 const everySecond = (source: (own: string) => string) => ({
   ...hoterp,
   objects: hoterp.objects?.map(({ actions: _, ...object }) => object), // `defineStack` has already put each action on its object, and refuses to find it in both places
-  jobs: hoterp.jobs?.map((job) =>
+  // Without the plan of the night: at every tenth minute it asks for a run of its own, and *Calculate*, which a test presses in that moment, is refused because one waits already.
+  jobs: hoterp.jobs?.filter(({ name }) => name !== 'erp_ask_for_nightly_plan').map((job) =>
     job.name === 'erp_work_planning_run'
       ? { ...job, schedule: { type: 'interval' as const, intervalMs: 1_000 }, body: { ...job.body!, source: source(job.body!.source) } }
       : job,
@@ -70,8 +71,8 @@ const everySecond = (source: (own: string) => string) => ({
 });
 
 /**
- * The app as it is, with the job that works a run every second in place of every minute, a calculation that a test steers, and an action that accepts, until card 4 of stage 5 has built those of the
- * app. The server has a name, so that a test knows which one to stop.
+ * The app as it is, with the job that works a run every second in place of every minute, a calculation that a test steers, and an action that accepts one
+ * suggestion as it is. The server has a name, so that a test knows which one to stop.
  */
 export const planningOn = (server: 'first' | 'second') => defineStack({ ...everySecond(() => steeredRun(server)), actions: [...hoterp.actions!, AcceptOne] });
 

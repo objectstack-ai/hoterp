@@ -307,7 +307,7 @@ describe('Who may do what', () => {
     const printed = config.pages!.filter((page) => page.print);
     expect(printed.map(({ name }) => name).sort()).toEqual([
       'erp_complaint', 'erp_counting_sheet', 'erp_delivery_note', 'erp_deposit_request', 'erp_held_label', 'erp_inspection_sheet', 'erp_job_sheet', 'erp_maintenance_job_sheet', 'erp_material_list', 'erp_movement_slip', 'erp_picking_slip',
-      'erp_purchase_order_print', 'erp_sales_bill_print', 'erp_sales_order_print', 'erp_statement_print',
+      'erp_purchase_order_print', 'erp_sales_bill_print', 'erp_sales_order_print', 'erp_statement_print', 'erp_waiting_label',
     ]);
     expect(JSON.stringify(printed)).not.toMatch(/unit_cost|system_quantity|difference|hourly_rate/);
     // An order has its prices on it, for whoever sees them, and so has the request for a deposit, whose button is for them alone. A bill is read by nobody who does not see its amounts, and a statement by nobody but who asked for it. What goes with the goods never has.
@@ -341,12 +341,13 @@ describe('Who may do what', () => {
     const stock = ['count_again', 'draft_counts', 'draft_movements', ...everyone];
     // Work orders and reports. Whoever only fetches materials reads no reports.
     const orders = ['orders_due', 'orders_late', 'orders_owing', 'orders_ready_to_finish', 'orders_reopened', 'orders_resting', 'orders_to_start'];
-    const making = [...orders, 'scrap_by_reason'];
+    const ofPieces = ['pieces_held', 'pieces_to_inspect', 'scrap_decided'];
+    const making = [...orders, ...ofPieces, 'scrap_by_reason'];
     expect(tiles.map(({ id }) => id).sort()).toEqual([...stock, ...making].sort());
     const TILES: Record<Role, string[]> = {
       employee: everyone, clerk: [...stock, ...making], manager: [...stock, ...making], masterData: everyone, seesCosts: everyone,
       sales: [...everyone, ...making], purchasing: [...everyone, ...making], production: [...everyone, ...making], shopFloor: [...everyone, ...making],
-      fetchesMaterials: [...everyone, ...orders],
+      fetchesMaterials: [...everyone, ...orders, ...ofPieces],
       // They see what was taken and brought back for a job.
       technician: ['draft_movements', ...everyone], maintenanceManager: ['draft_movements', ...everyone],
       // They read the movements that they bill.

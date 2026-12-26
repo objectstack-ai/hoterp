@@ -21,8 +21,11 @@ has reopened, except under **Being Changed**.
 | **Work Orders Ready to Finish** | Made in full | Bring back what is left over and press **Finish** |
 | **Nothing Posted for 14 Days** | Released, and forgotten perhaps | Finish or cancel what nobody will make |
 | **Work Orders That Owe Materials** | Pieces were reported although a material was missing | Receive the material and report again: see [When Materials Are Missing](./erp_making_reporting.md#when-materials-are-missing) |
+| **Waiting for Inspection in the Workshop** | Inspections of pieces that nobody has finished yet | Ask the inspector: the next operation, or the stock, waits for these pieces |
+| **Held in the Workshop** | Pieces that were rejected and are not decided yet | Ask a quality manager to [decide](./erp_quality_held_goods.md#pieces-at-an-operation). The order cannot be finished before |
 
-**Scrap of the Last 30 Days** lists below them what was spoilt, by reason and product.
+Below them are two lists of what was spoilt, by reason and product. **Scrap Reported in the Last 30 Days** is what was entered as **Scrapped** on reports. **Scrapped after an Inspection in
+the Last 30 Days** is what a quality manager decided to scrap, with the reason for which it was held. A piece is in one of them only, so add the two up.
 
 ## To Do
 
@@ -30,6 +33,9 @@ has reopened, except under **Being Changed**.
 
 - **Ready** is how many pieces lie in front of the operation. **Left to Do** is how many it still has to pass on until the order is made in full.
 - An operation is not listed while nothing lies in front of it. *Check* appears when the first pieces have been assembled.
+- **To Inspect** and **Held** are pieces that this operation has made and that have not gone on: they wait for the inspector, or were rejected. Open the operation to see its
+  **Inspections** and **Held Goods**. On a phone the list leaves the two numbers out, and the page of the operation shows them.
+- **An operation where all is reported is not in this list any more**, also while its pieces wait or are held. **Production › Overview** and the work order still show them.
 - **Work Center** and **Due On** above the list show only yours, or only what is due by a day.
 
 Open an operation to see its instructions, then press **Start** or **Report**: see [Reporting What Was Made](./erp_making_reporting.md). **Being Worked On** lists who

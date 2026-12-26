@@ -6,7 +6,7 @@ import { till, type Till } from './till';
 
 const MANAGERS_ONLY = { ok: false, status: 403, code: 'MONEY_FOR_MANAGER' };
 
-/** Rules 64 to 66 and 68 of docs/stages/03/design.md. Bills are posted by the probes until their own card has landed. */
+/** Rules 64 to 66 and 68 of docs/stages/03/design.md. Suppliers' bills are posted by a probe until their own card has landed. */
 describe('What is open', () => {
   let office: AccountsOffice;
   let desk: Till;

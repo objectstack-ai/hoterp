@@ -62,6 +62,17 @@ describe('Who may do what with quality, field by field and button by button', ()
   };
   const held = async () => (await room.finished(await received(), 4)).hold_id as string;
 
+  /** The decision that scrapped the two bad ones of 10 LEG that were made. */
+  const scrapped = async () => {
+    const { id: work_order } = await room.create('production', 'erp_work_order', { product: room.idOf('LEG'), quantity: 10, product_warehouse: room.idOf('MAIN') });
+    const { id: operation } = await room.create('production', 'erp_work_order_operation', { work_order, operation_number: 10, name: 'Turn', reported: true, plan: room.idOf('LOOK') });
+    expect(await room.press('erp_work_order', 'erp_release_work_order', work_order, 'production')).toMatchObject({ ok: true });
+    expect(await room.press('erp_work_order_operation', 'erp_report_operation', operation, 'shopFloor', { good_quantity: 10, minutes: 5 })).toMatchObject({ ok: true });
+    const { data } = await room.finish((await room.inspections({ operation }))[0].id, { rejected: 2, reason: 'work' });
+    expect(await room.decide(data.hold_id, 'scrap')).toMatchObject({ ok: true });
+    return (await room.decisionsOn(data.hold_id))[0].id as string;
+  };
+
   /** A record of each object with something in it, as the app makes it, and another value for each field. */
   const records = async () => {
     const hold = await held();
@@ -148,7 +159,7 @@ describe('Who may do what with quality, field by field and button by button', ()
     if (name === 'erp_unblock_batch') expect(await room.press(on, 'erp_block_batch', room.idOf('L1'), 'qualityManager', { why: 'It does not dry' })).toMatchObject({ ok: true });
     await room.holds('LEG', 100);
     for (const person of [...may, 'administrator'] as Person[]) {
-      let id = on === 'erp_inspection' ? await received() : on === 'erp_hold' ? await held() : on === 'erp_batch' ? room.idOf('L1') : (await room.at('LEG')).id;
+      let id = on === 'erp_inspection' ? await received() : on === 'erp_hold' ? await held() : on === 'erp_batch' ? room.idOf('L1') : on === 'erp_hold_decision' ? await scrapped() : (await room.at('LEG')).id;
       if (name === 'erp_finish_inspection') {
         expect(await room.start(id)).toMatchObject({ ok: true });
         await room.fillAll(id);

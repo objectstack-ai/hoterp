@@ -19,18 +19,11 @@ const creditActs: Acts = {
   },
   'set credit': async ({ customer, limit, onHold, by }, { room }) =>
     room.call(ROLES[by], 'PATCH', `/data/erp_customer/${room.idOf(customer)}`, { credit_limit: limit === null ? null : Number(limit), on_hold: onHold }),
-  'save exchange rate': async ({ rate: { currency, from, buys }, by }, { room }) => {
-    const [old] = (await room.rows('sys_exchange_rate', { currency })).filter(({ effective_date }) => String(effective_date).slice(0, 10) === from);
-    const answer = old
-      ? await room.call(ROLES[by], 'PATCH', `/data/sys_exchange_rate/${old.id}`, { rate: Number(buys) })
-      : await room.call(ROLES[by], 'POST', '/data/sys_exchange_rate', { currency, rate: Number(buys), effective_date: from });
-    return refusedWith(answer, NOT_THEIRS);
-  },
   'approve credit': async ({ order, by }, { room }) =>
     refusedWith(await room.call(ROLES[by], 'POST', `/actions/erp_sales_order/erp_approve_credit/${orderIdOf(order)}`, { params: {} }), [...Object.keys(ApproveCredit.refusals!), ...NOT_THEIRS]),
 };
 
-const trade = billsToCustomers({ payments: true, matching: true, 'credit limits': true });
+const trade = billsToCustomers({ credits: true, payments: true, matching: true, 'credit limits': true });
 /** What the button Credit Limits says of each customer, held against what the second calculation has. */
 const same: Trade['same'] = async (stage, model) => {
   await trade.same(stage, model);
@@ -47,6 +40,6 @@ tellStories('Random credit limits, customers on hold and approvals agree with th
   kinds: { reversal: true },
   acts: { reverse, ...orderActs, ...goodsActs, ...returnActs, ...billActs, ...paymentActs, ...creditActs },
   trade: { ...trade, same },
-  seeds: [72, 114], // in 72 a customer is over the limit; in 114 one on hold is refused orders, deliveries and an issue, and an order is approved; in most others neither is ever asked
+  seeds: [17, 116], // in 116 a customer is over the limit; in 17 one on hold is refused orders, deliveries and issues; in both an order is approved; in most others neither is ever asked
   length: 140,
 });

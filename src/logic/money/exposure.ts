@@ -33,8 +33,7 @@ interface Group {
   amounts: Taxed[];
 }
 
-/** What a credit line takes of the tax of the line that it credits: rule 57. */
-type BillLine = AppRecord<'erp_sales_bill_line'> & { tax?: number | null };
+type BillLine = AppRecord<'erp_sales_bill_line'>;
 const coins = (amount: number | null | undefined, currency: string) => inCoins(amount ?? 0, currency);
 const count = (line: { base_quantity: number | null }) => BigInt(whole(line.base_quantity ?? 0));
 

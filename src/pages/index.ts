@@ -22,4 +22,4 @@ export { CustomerPaymentPage, PurchaseBillPage, SalesBillPage, SupplierPaymentPa
 export { SalesBillPrint } from './sales-bill-print.page.js';
 export { StatementPage, StatementPrint } from './statement.page.js';
 export { BatchPage, InspectionPage, InspectionPlanPage } from './quality.page.js';
-export { Complaint, HeldLabel, InspectionSheet } from './quality-prints.page.js';
+export { Complaint, HeldLabel, InspectionSheet, WaitingLabel } from './quality-prints.page.js';

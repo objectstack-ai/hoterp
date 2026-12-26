@@ -6,7 +6,7 @@ import { refuseUnitEntered } from '../units-entered.js';
 import { priceInUnit, type Taxed } from './amounts.js';
 import type { LineOnBill } from './bills-as-saved.js';
 import { refuseInactiveRate } from './tax-rates.js';
-import { taxesOn, writeTaxRows } from './tax-rows.js';
+import { creditTaxesOn, taxesOn, writeTaxRows, type CreditTaxed } from './tax-rows.js';
 import { lastConfirmed } from './to-bill.js';
 
 /**
@@ -29,7 +29,7 @@ export const ratesOfOtherCustomer = async (ctx: LineHook, { id, before, next, pa
     line.tax_rate = tax_rate;
     await Line.update({ id: line.id, tax_rate });
   }
-  const { rows, totals } = await taxesOn(ctx, lines as Taxed[], next.currency);
+  const { rows, totals } = await (next.kind === 'credit' ? creditTaxesOn(ctx, lines as CreditTaxed[], next.currency) : taxesOn(ctx, lines as Taxed[], next.currency));
   await writeTaxRows(ctx, { object: 'erp_sales_bill', field: 'sales_bill' }, id!, rows);
   Object.assign(ctx.input, totals);
 };

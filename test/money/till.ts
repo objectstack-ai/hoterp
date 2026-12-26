@@ -22,7 +22,7 @@ export interface PaymentOf {
   [field: string]: unknown;
 }
 
-/** What a test of payments does, on top of the accounts office: money comes in and goes out, and what is open is looked at. The app needs the probes of probes.ts. */
+/** What a test of payments does, on top of the accounts office: money comes in and goes out, and what is open is looked at. For suppliers the app needs the probes of probes.ts. */
 export const till = (office: Office, side: 'sales' | 'purchase' = 'sales') => {
   const { create, idOf, rows, press, pressTicked } = office;
   const [party, item, payment, bill] = side === 'sales' ? ['customer', 'receivable', 'erp_customer_payment', 'erp_sales_bill'] : ['supplier', 'payable', 'erp_supplier_payment', 'erp_purchase_bill'];
@@ -100,14 +100,13 @@ export const till = (office: Office, side: 'sales' | 'purchase' = 'sales') => {
       const { id } = await office.draftSalesBill({
         with: code, ...(date ? { bill_date: date } : {}), ...(due ? { due_date: due } : {}), ...(amount < 0 ? { kind: 'credit' } : {}), ...others, lines: [{ price: Math.abs(amount) }],
       });
-      // The buttons of credits come with their own card.
-      ok(await press(bill, amount < 0 ? 'probe_post_bill' : 'erp_post_sales_bill', id, 'accountsManager'));
+      ok(await press(bill, 'erp_post_sales_bill', id, 'accountsManager'));
       return id;
     },
     /** Reverses a bill as of today. Answers the id of the reversal. */
     async reverseBill(id: string) {
       const [{ kind }] = await rows(bill, { id });
-      ok(await press(bill, kind === 'credit' ? 'probe_reverse_bill' : 'erp_reverse_sales_bill', id, 'accountsManager'));
+      ok(await press(bill, 'erp_reverse_sales_bill', id, 'accountsManager'));
       return (await rows(bill, { reverses: id }))[0].id as string;
     },
   };

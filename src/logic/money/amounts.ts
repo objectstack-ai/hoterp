@@ -86,3 +86,6 @@ export const refuseDecimals = (amount: unknown, currency: string) => {
   const decimals = decimalsOf(currency);
   throw { code: 'AMOUNT_DECIMALS', ...(decimals ? {} : { reason: 'none' }), params: { amount: String(Number(amount)), currency, decimals: String(decimals) } };
 };
+
+/** The number that an opening document had in the old system, and that of a supplier's paper, as they are compared (rules 60 and 69). */
+export const asNumber = (text: unknown) => String(text ?? '').trim().toUpperCase();

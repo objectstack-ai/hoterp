@@ -6,8 +6,8 @@ import { logicText, POSTS } from '../kit/logic-texts';
 
 /**
  * The writes of rules that are not written yet, by the shared functions of src/logic/money, to race them and to measure what they cost. They check only what a trial is about:
- * ⛔ no rule is built from them. The tests of payments post and reverse credits and suppliers' bills with them until cards 4 and 6 of stage 3 have landed: then they press the real buttons and this
- * file goes.
+ * ⛔ no rule is built from them. The tests of payments post and reverse suppliers' bills with them until card 6 of stage 3 has landed, and the stories of payments bills to customers too, which
+ * the stories in bills/ post with the real buttons.
  */
 
 const of = (side: Side) => {

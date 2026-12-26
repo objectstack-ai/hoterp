@@ -49,6 +49,8 @@ export const MONEY_REFUSALS = {
     params: ['documents', 'drafts', 'count'],
     reasons: {
       nothing_open: { message: 'Nothing on {{documents}} is to credit.' },
+      no_bill: { message: 'Only a bill is credited, and {{documents}} is none.' },
+      nothing_back: { message: 'Nothing that {{documents}} billed has come back or is left to credit. To give back money for a price, choose Price Only.' },
       drafts: { message: 'Already on these drafts: {{drafts}}.' },
       not_confirmed: { message: 'Neither confirmed nor closed: {{documents}}.' },
       more: MORE,
@@ -62,6 +64,7 @@ export const MONEY_REFUSALS = {
     reasons: {
       names_nothing: { message: 'Line {{line}}: choose a category, or bill goods with Bill on the order.' },
       names_two: { message: 'Line {{line}}: it names goods and a category. Remove the category.' },
+      of_a_credit: { message: 'Line {{line}}: it was entered for a credit. Delete the line.' },
       price_missing: { message: 'Line {{line}}: enter a price. Zero is a price too.' },
       category_inactive: { message: 'Line {{line}}: the category is inactive. Choose another one.' },
       other_party: { message: 'Line {{line}}: {{order}} is an order of {{other_party}}, and {{document}} is for {{party}}.' },
@@ -78,6 +81,7 @@ export const MONEY_REFUSALS = {
       order_changed: { message: 'Line {{line}}: the price, the discount or the tax rate of {{goods}} has changed on {{order}}. Delete the line, then press Bill on the order again.' },
       total_below_zero: { message: 'The total is {{total}}, and that of a bill or a credit is never below zero.' },
       line_is_nothing: { message: 'Line {{line}}: it comes to nothing. Enter an amount, or delete the line.' },
+      credits_no_line: { message: 'Line {{line}}: a credit gives back goods only by the line of the bill that has them. Delete the line, then press Credit on that bill.' },
       credit_too_early: { message: 'Line {{line}}: {{bill}} is dated {{bill_date}}. Its credit cannot be dated earlier.' },
       bill_not_in_force: { message: 'Line {{line}}: {{bill}} is not posted, or has been reversed. Delete the line.' },
       bill_of_another: { message: 'Line {{line}}: {{bill}} is a bill for {{other_party}}, and {{document}} is for {{party}}.' },
@@ -92,6 +96,7 @@ export const MONEY_REFUSALS = {
       opening_lines: { message: 'An opening item has no lines. Delete them.' },
       settled_goods: { message: 'Line {{line}}: only goods are settled outside. Delete the line.' },
       settled_note: { message: 'Write in the note where this was billed, or why it is given away.' },
+      reference_missing: { message: 'Enter the number that it had before as the reference. For one sum of all that was owed, a word such as BALANCE.' },
       number_missing: { message: "Enter the number that stands on the supplier's paper." },
       number_taken: { message: '{{party}} already has {{number}}, on {{other}}.' },
       paper_missing: { message: 'Enter the total that stands on the paper.' },
@@ -130,7 +135,7 @@ export const MONEY_REFUSALS = {
     status: 409,
     params: ['document'],
   },
-  // 55, 85: the platform refuses to save a bill without a rate by itself. This is for what a body converts
+  // 55, 85: a bill is not saved without a rate, and a body converts nothing without one
   EXCHANGE_RATE_MISSING: {
     message: 'There is no exchange rate for {{currency}} on {{date}}. Ask the accounts manager to enter one.',
     status: 409,
@@ -139,8 +144,29 @@ export const MONEY_REFUSALS = {
   // 84: a statement
   PERIOD_BACKWARDS: { message: 'The period begins on {{from}} and ends on {{to}}. Enter a first day that is not after the last.', status: 400, params: ['from', 'to'] },
   STATEMENT_TOO_LONG: { message: 'More than {{lines}} documents are on it. Choose a shorter period.', status: 409, params: ['lines'] },
-  // 85: the credit limit is in it
-  COMPANY_CURRENCY_MISSING: { message: 'No currency is set for the company yet. The administrator sets it in the settings, under Localization.', status: 409 },
+  // 93: while none is chosen, no bill and no payment is saved
+  COMPANY_CURRENCY_MISSING: {
+    message: 'The currency of your company is not chosen yet. An administrator chooses it in Setup, under Company Settings › Language & Region. It cannot be changed afterwards.',
+    status: 409,
+    params: [],
+  },
+  // 60: rows of an import of opening documents
+  OPENING_DATE_MISSING: {
+    message: 'The row has no bill date. Enter the day you start with HotERP.',
+    status: 400,
+    params: [],
+  },
+  OPENING_NUMBER_ON_DRAFT: {
+    message: '{{party}} has {{number}} on a draft that is not an opening bill. Delete that draft, or leave out the row.',
+    status: 409,
+    params: ['party', 'number'],
+  },
+  // 94: another currency on a bill that has lines, or had
+  CURRENCY_STAYS: {
+    message: 'This bill has lines in {{currency}}, so its currency stays. Make a new bill for another currency.',
+    status: 400,
+    params: ['currency'],
+  },
   // 60: an amount that somebody enters. A currency such as JPY has no decimals
   AMOUNT_DECIMALS: {
     message: '{{amount}} has more than the {{decimals}} decimals of {{currency}}.',
@@ -269,6 +295,11 @@ export const MONEY_REFUSALS = {
     message: '{{tax_rate}} is inactive. Choose another tax rate.',
     status: 409,
     params: ['tax_rate'],
+  },
+  // 57, 58: a line of a bill, of an opening document or of what was settled outside, as it is saved. On Post it is `of_a_credit`
+  ONLY_ON_A_CREDIT: {
+    message: 'Credited Line and Price Only are for the lines of a credit. Leave both empty here.',
+    status: 409,
   },
   // 31, 53: the tax rate of an order line that is billed, also in part
   LINE_KEEPS_TAX_RATE: {

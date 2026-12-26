@@ -20,8 +20,8 @@ const BOTH = ['sales', 'purchase'] as const;
 
 /**
  * Random stories of bills, credits, deposits, payments, matches, write-offs, their undoing and reversals, on both sides and in three currencies, told to the app and to the second calculation
- * (test/oracle/README.md, *Checking bills and payments*). Everything of payments is pressed in the app. Orders and bills belong to other cards: the app gets each as the second calculation has it,
- * bills by the probes of probes.ts, which write open items by the text that all cards share.
+ * (test/oracle/README.md, *Checking bills and payments*). Everything of payments is pressed in the app, and so are Post and Reverse of a credit to a customer, which matches it with its bills. Orders and
+ * bills belong to other cards: the app gets each as the second calculation has it, bills by the probes of probes.ts, which write open items by the functions that all cards share.
  */
 describe('Stories of bills and payments come out as the second calculation has them', () => {
   const today = day();
@@ -44,7 +44,9 @@ describe('Stories of bills and payments come out as the second calculation has t
   const tell = (model: Model) => {
     /** What the app has of the story: by its name there, the id here. */
     const orders = new Map<string, { id: string; line: string; status: string }>();
-    const bills = new Map<string, { id: string; side: Side }>();
+    const bills = new Map<string, { id: string; side: Side; kind: string }>();
+    /** The line here that has what a line of a bill in the story asks. */
+    const billLines = new Map<string, string>();
     const payments = new Map<string, { id: string; side: Side }>();
     const { rows, press, write, idOf } = office;
     const { act: pay, same } = paying(office, () => bills, () => orders, payments);
@@ -73,6 +75,16 @@ describe('Stories of bills and payments come out as the second calculation has t
           if (!item) return; // of a total of zero, or settled outside
           const { bill } = SIDES[side];
           const opening = kind === 'opening';
+          if (kind === 'credit' && side === 'sales') {
+            // What it gives back of each line, with the tax, as *price only*: goods and tax are for the stories of credits.
+            const { id } = await office.draftSalesBill({
+              with: partner, currency, bill_date: date, kind,
+              lines: lines.map(({ credits, amount, tax }) => ({ quantity: 1, price: Math.round((Number(amount) + Number(tax)) * 1000) / 1000, price_only: true, ...(credits ? { credited_line: billLines.get(`${credits.bill}/${credits.line}`)! } : {}) })),
+            });
+            await write(bill, { id, bill_number: step.bill });
+            bills.set(step.bill, { id, side, kind });
+            return press(bill, 'erp_post_sales_bill', id, 'accountsManager');
+          }
           // One line for each order and one for the rest, with their tax: the lines, and how their amounts are worked out, are for the tests of bills.
           const parts = new Map<string | null, number>();
           for (const { amount, tax, goods } of opening ? [] : lines) {
@@ -81,13 +93,16 @@ describe('Stories of bills and payments come out as the second calculation has t
           }
           // A bill to a customer takes the price from the order.
           for (const [order, price] of parts) if (order && side === 'sales') await write('erp_sales_order_line', { id: orders.get(order)!.line, price });
-          const { id } = await office[side === 'sales' ? 'draftSalesBill' : 'draftPurchaseBill']({
+          const { id, lines: made } = await office[side === 'sales' ? 'draftSalesBill' : 'draftPurchaseBill']({
             with: partner, currency, bill_date: date, kind, due_date: due, use_deposits: useDeposits, ...(opening ? { opening_amount: Number(item.amount) } : {}),
             lines: [...parts].map(([order, amount]) => ({ quantity: amount < 0 ? -1 : 1, price: Math.abs(amount), ...(order ? { order_line: orders.get(order)!.line } : {}) })),
           } as Parameters<AccountsOffice['draftSalesBill']>[0]);
-          await write(bill, { id, bill_number: step.bill });
-          bills.set(step.bill, { id, side });
-          // A credit is matched with the bills it names, for the amounts of its lines (rule 58). The probe is told with how much.
+          // The lines of a supplier's credit work out nothing until card 6 of stage 3 has landed.
+          if (kind === 'credit') for (const [i, amount] of [...parts.values()].entries()) await write(`${bill}_line`, { id: made[i], amount, rate_date: date });
+          await write(bill, { id, bill_number: step.bill, ...(kind === 'credit' ? { total: Math.round([...parts.values()].reduce((sum, amount) => sum + amount, 0) * 1000) / 1000 } : {}) });
+          bills.set(step.bill, { id, side, kind });
+          for (const { line, goods } of lines) billLines.set(`${step.bill}/${line}`, made[[...parts.keys()].indexOf(goods && 'order' in goods ? (goods.order as string) : null)]);
+          // A supplier's credit is matched with the bills it names, for the amounts of its lines (rule 58). The probe is told with how much.
           const against: Record<string, number> = {};
           if (kind === 'credit') for (const { items, amount } of model.money.matches().filter((match) => match.items.includes(step.bill))) {
             const [{ id: other }] = await rows(`erp_${SIDES[side].item}`, { source_record: bills.get(items.find((one) => one !== step.bill)!)!.id });
@@ -99,8 +114,8 @@ describe('Stories of bills and payments come out as the second calculation has t
           const known = bills.get(step.bill);
           if (!known) return;
           const { bill } = SIDES[known.side];
-          const answer = await press(bill, known.side === 'sales' ? 'probe_reverse_bill' : 'probe_reverse_purchase_bill', known.id, 'accountsManager', { bill_date: step.date });
-          if (answer.ok) bills.set(step.as, { id: (await rows(bill, { reverses: known.id }))[0].id, side: known.side });
+          const answer = await press(bill, known.kind === 'credit' && known.side === 'sales' ? 'erp_reverse_sales_bill' : known.side === 'sales' ? 'probe_reverse_bill' : 'probe_reverse_purchase_bill', known.id, 'accountsManager', { bill_date: step.date });
+          if (answer.ok) bills.set(step.as, { id: (await rows(bill, { reverses: known.id }))[0].id, side: known.side, kind: known.kind });
           return answer;
         }
         case 'change due': {

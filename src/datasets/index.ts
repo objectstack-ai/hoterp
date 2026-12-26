@@ -19,5 +19,5 @@ export { EquipmentStandstillDataset } from './equipment-standstill.dataset.js';
 export { MaintenanceCostDataset, MaintenanceJobDataset } from './maintenance-job.dataset.js';
 export { PartsBroughtBackDataset, PartsTakenDataset } from './maintenance-parts.dataset.js';
 export { CustomerPaymentDataset, PayableDataset, PurchaseBillDataset, ReceivableDataset, SalesBillDataset, SupplierPaymentDataset } from './money.dataset.js';
-export { HoldDataset, InspectionDataset } from './quality.dataset.js';
+export { HoldDataset, HoldDecisionDataset, InspectionDataset } from './quality.dataset.js';
 export { ReservedOnHoldDataset } from './reserved-on-hold.dataset.js';

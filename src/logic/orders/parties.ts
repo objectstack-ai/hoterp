@@ -3,11 +3,11 @@ import type { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
 import { addressLines } from './addresses.js';
 
 /**
- * For the hook of an order, on insert and update, after `draftOnly` and `keptOnOrder`: what comes from the customer or the supplier. A new order gets it
+ * For the hook of an order, on insert and update, after `draftOnly` and before `keptOnOrder`: what comes from the customer or the supplier. A new order gets it
  * whoever makes it, so what an action gives it stays. Later only what a person saves counts, and an action's write is left as it is.
  *
  * - **Currency**, when it is empty: that of the customer or supplier, or the organization's when they have none. An order without any is refused: neither
- *   its prices nor the decimals of its amounts could be told. The platform refuses another currency once there are lines.
+ *   its prices nor the decimals of its amounts could be told. The form fills it in when the customer or supplier is chosen: `lookupAutofill` of the order. With lines it stays: `currencyStaysWithLines`.
  * - **Delivery address** of a sales order, a text: name, address, contact person and phone of *Deliver To* (`customer_address`), or of the customer. It is
  *   filled when it is empty, and again when the customer or *Deliver To* changes and no new text comes with that. Only the text counts afterwards. A text
  *   that comes along unchanged is not a new one: a form may send every field.
@@ -18,21 +18,32 @@ import { addressLines } from './addresses.js';
 export const isEmpty = (value: unknown) => value == null || (typeof value === 'string' && !value.trim());
 
 export const partyOnOrder = async (ctx: LineHook, before: any, { object }: typeof SALES_ORDER | typeof PURCHASE_ORDER) => {
-  const { next, party } = (await nextAndParty(ctx, before, object === 'erp_sales_order' ? 'customer' : 'supplier')) ?? {};
+  if (!takesFromParty(ctx)) return undefined;
+  const { next, party } = await documentAndParty(ctx, before, object === 'erp_sales_order' ? 'customer' : 'supplier');
+  currencyStaysWithLines(ctx, before, next, party);
+  if (party && isEmpty(next.currency)) next.currency = ctx.input.currency = await currencyOf(ctx, party);
   return party && { before, next, party };
 };
 
-/**
- * For the hook of whatever has a customer or a supplier: the document as it will be, and that record. A bill and a payment take their currency from it in the same way. Undefined when the document
- * is deleted, or when an action changes it.
- */
-export const nextAndParty = async (ctx: LineHook, before: any, kind: 'customer' | 'supplier') => {
-  if (ctx.event !== 'beforeInsert' && !(ctx.event === 'beforeUpdate' && isByPerson(ctx))) return undefined;
+/** Whether a document takes anything from its customer or supplier: not when it is deleted, or when an action changes it. */
+export const takesFromParty = (ctx: LineHook) => ctx.event === 'beforeInsert' || (ctx.event === 'beforeUpdate' && isByPerson(ctx));
+/** The document as it will be, and its customer or supplier. The platform refuses a document without one, or of one that does not exist. */
+export const documentAndParty = async (ctx: LineHook, before: any, kind: 'customer' | 'supplier') => {
   const next = { ...before, ...ctx.input };
-  // The platform refuses a document without one, or of one that does not exist.
   const party = isEmpty(next[kind]) ? null : ((await rowsOf(ctx, `erp_${kind}`).findOne({ where: { id: next[kind] } })) as Row | null);
-  if (party && isEmpty(next.currency)) next.currency = ctx.input.currency = await currencyOf(ctx, party);
   return { next, party };
+};
+
+/**
+ * Rule 94 of docs/stages/03/design.md, for orders, bills and payments, before an empty currency is filled in: a form fills in the currency of the customer or supplier that is chosen, also on a
+ * document that has lines, and also when the one that was there is chosen again. Its lines keep their prices, so it keeps its currency. Any other currency is left as it is, and is refused from the
+ * first line on, also when that was deleted again: of a bill in `billSaved`, of an order and a payment by the platform.
+ *
+ * PLATFORM-GAP objectstack-ai/objectstack#45719: `lookupAutofill` has no condition, so the form shows the other currency until the document is saved.
+ */
+export const currencyStaysWithLines = (ctx: LineHook, before: any, next: any, party: Row | null) => {
+  if (before && before.last_line_number > 0 && party && next.currency !== before.currency && (next.currency || null) === (party.currency || null))
+    ctx.input.currency = next.currency = before.currency;
 };
 
 const currencyOf = async (ctx: LineHook, party: Row) => {

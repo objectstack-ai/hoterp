@@ -185,6 +185,12 @@ export const SeeCredit = defineCapability({
   description: 'See the credit limit of a customer, and who approved the credit of an order.',
   scope: 'org',
 });
+export const SeeHoldOfCustomer = defineCapability({
+  name: 'erp_see_customer_hold',
+  label: 'See which customers are on hold',
+  description: 'See On Hold on a customer. Whoever may also change every field of a customer can then set it.',
+  scope: 'org',
+});
 export const SeeMargins = defineCapability({
   name: 'erp_see_margins',
   label: 'See margins',

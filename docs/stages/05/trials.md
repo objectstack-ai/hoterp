@@ -127,6 +127,22 @@ Components take the needs of 7 days together.
   30,046 suggestions, in 44.1 s beside other tests. With 4 MB the run fails after three tries and says *out of memory*, so the limit does hold.
 - With days together 0 for the components as well, this company would have more than 50,000 suggestions, and the run says so after 4.4 s, as rule 262 wants.
 
+## Accepting at the volume of the design
+
+Measured on 2026-12-25 with card 4 of part 5A (#380) in the same company, whose components of the lowest level are bought here: `test/trials/planning/accepting.test.ts`. Every press looks again at each item (rule 264).
+
+| Press | *Order* | *Make* | Asked for |
+|---|---|---|---|
+| 100 suggestions | 1.0 s | 2.5 s | 5 s |
+| 500 suggestions, the most in one press | 3.5 s | 9.8 s | 30 s |
+| 100 whose items have more in stock than when the plan was calculated: each is planned once more and none fits | 0.5 s | 0.6 s | |
+
+- **Four people who each press *Make* on 500 others at the same moment** (measured on 2026-12-26) wait for each other. Three got their work orders, after 11.4, 19.3 and 27.6 s. The fourth got the turn after
+  27.6 s, too late to finish within 30, and was told to try again in a minute. Before, the platform stopped the fourth after 34.2 s with an error of its own, *timed out*. Nothing was made of it either way.
+  Whoever would have to wait for more than 30 s, a fifth for example, still reads the platform's error on this version; objectstack-ai/objectstack#44798 has changed that since.
+- ***Plan*** on an item took 0.3 to 0.4 s, also for the one with the most suggestions, 80 rows. 2 s were asked for.
+- The first try worked for 5 s and was then stopped by the platform with *Internal server error*: to look at one item again, it read every active bill of materials. It reads those that the item is on.
+
 ## What the skeleton PR of outside work tried
 
 Measured on 2026-12-25 with ObjectStack `0.0.0-next-20261225025254`, Node 22 and PostgreSQL 16 on one machine of 4 processors, in the built app over HTTP
@@ -165,4 +181,4 @@ So the design now keeps *to order*, *to send*, *at the supplier* and *not needed
 
 ## Not tried
 
-Part 5C; the plan of one item as a table.
+Part 5C.

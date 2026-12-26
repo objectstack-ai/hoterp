@@ -22,6 +22,11 @@ interface TakenOffHold {
   decided_by: string;
 }
 
+/** Refuses a hold about which there is nothing left to decide. */
+export const refuseDecided = ({ status, hold_number: hold }: Pick<Hold, 'status' | 'hold_number'>): void => {
+  if (status !== 'open') throw { code: 'HOLD_CLOSED', ...(status === 'cancelled' ? { reason: 'cancelled' } : {}), params: { hold } };
+};
+
 /** Takes this much, as a whole number, off a hold that was taken, and writes `more` with it. When nothing is left the hold is *decided*. */
 export const takeOff = async (ctx: Ctx, hold: Hold, count: number, more: AppRecordWrite<'erp_hold'> = {}): Promise<void> => {
   const left = whole(hold.left_quantity) - count;

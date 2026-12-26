@@ -93,7 +93,7 @@ stock, purchases, sales and production behind it. Sign in as one of its people; 
 | `marcus.reyes@example.com` | Stock clerk | Open **Movements** and post the transfer `SM-000047`: it is refused, because the chairs are not there yet. Post the receipt `SM-000046` first, then the transfer again |
 | `dana.whitfield@example.com` | Stock manager | Open **Counts**, enter what you counted, and post the count |
 | `owen.castellano@example.com` | Sales | Open **Sales Orders**, choose the list **Drafts**, tick them all and press **Confirm**. Then look under **To Deliver** what is late |
-| `ingrid.solberg@example.com` | Quality manager | When the stock clerk has posted the receipt `SM-000045`, its oak panels wait under **To Inspect**. Open the inspection and press **Start**, **Fill In** and **Finish** |
+| `ingrid.solberg@example.com` | Quality manager | Open **To Inspect**: a desk top from the panel saw waits there. Press **Start**, **Fill In** and **Finish** on it, then decide under **Held Goods** about the one that is chipped. When the stock clerk has posted the receipt `SM-000045`, its oak panels wait too |
 | `greta.lindholm@example.com` | Purchasing | Confirm the draft `PO-000013`, then press **Receive** on it: the draft receipt waits for the stock clerk |
 | `priya.nair@example.com` | Master data keeper | Open **Items** and import some of your own |
 | `admin@objectos.ai` | Administrator of the server | Open **Setup** and give someone a position |
@@ -140,8 +140,10 @@ Then, before anything is posted:
 3. **Bring in your colleagues.** Under **Users & Organization › Users** press **Create User** for each of them. Leave
    the password empty: HotERP then makes one and shows it once. Then give them their positions, such as *Stock Clerk*, under **Positions**
    as above.
-4. **Set the time zone** of your company in **Setup**, under **Company Settings › Language & Region**. While the environment
-   variable `OS_LOCALIZATION_TIMEZONE` is set on the server, it is used instead, and that page does not let you choose a zone.
+4. **Set the time zone and the currency** of your company in **Setup**, under **Company Settings › Language & Region**. ⚠️ The currency is
+   final: costs, credit limits and the totals of all bills are kept in it. Whoever chose the wrong one starts again with an empty installation.
+   While the environment variable `OS_LOCALIZATION_TIMEZONE` is set on the server, it is used instead, and that page does not let you choose a
+   zone.
 5. **Bring your stock.** [Leaving Your Spreadsheet](src/docs/erp_setup_start.md) leads you from your lists to the first ordinary day.
 
 ## Work with your AI agent

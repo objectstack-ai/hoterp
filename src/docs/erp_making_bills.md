@@ -40,8 +40,8 @@ is possible as long as whole pieces come out: 0.335 box of 200 is 67 screws, and
 - **Number** gives the order: 10, 20, 30. The gaps leave room for one more in between.
 - **Setup Minutes** are for the whole order, and **Minutes** for the quantity that the bill of materials makes.
 - **Reported**: tick it when you want to know how many pieces have passed here. The last operation is always reported, and Activate ticks it for you.
-- **Inspection Plan**: choose one when the good pieces are to be inspected before they go on. Activate then makes the operation a reported one. ⚠ A report does not make an
-  inspection yet: see [Inspection Plans](./erp_quality_plans.md#which-goods-are-inspected).
+- **Inspection Plan**: choose one when the good pieces are to be inspected before they go on. Activate then makes the operation a reported one. Each report
+  then makes an inspection: see [What the Workshop Made](./erp_quality_inspections.md#what-the-workshop-made).
 - **Service** is for an operation that a supplier does: see [Work Done Outside](./erp_making_outside_start.md).
 - **Instructions** and the files you attach to an operation are shown to whoever does the work.
 

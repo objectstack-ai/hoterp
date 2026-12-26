@@ -58,12 +58,13 @@ describe('The credit limit, and customers on hold', () => {
     });
   });
 
+  // The stock clerk posts it: the row of the delivery in EX-03-165.
   it('EX-03-39: on hold, nothing is delivered and no order is confirmed, but for an order that is approved', async () => {
     const first = await office.confirmed('sales', desks(10, 100));
     await office.desks(10);
     await office.setCredit('NORTH', { on_hold: true });
     const goods = await office.draftGoods('sales', { with: 'NORTH', lines: [{ for: first.lines[0], quantity: 4 }] });
-    expect(await office.postGoods('sales', goods)).toMatchObject({ ok: false, status: 409, code: 'CUSTOMER_ON_HOLD', message: expect.stringMatching(new RegExp(`North is on hold.*${first.number}`, 's')) });
+    expect(await office.postGoods('sales', goods, 'clerk')).toMatchObject({ ok: false, status: 409, code: 'CUSTOMER_ON_HOLD', message: expect.stringMatching(new RegExp(`North is on hold.*accounts manager.*${first.number}`, 's')) });
     expect((await office.goodsHead('sales', goods)).status).toBe('draft');
     const second = await office.draftOrder('sales', desks(1, 100));
     expect(await confirm(second)).toMatchObject({ code: 'CREDIT_NOT_ENOUGH', message: expect.stringContaining('North is on hold.') });

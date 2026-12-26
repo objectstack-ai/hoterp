@@ -39,7 +39,7 @@ export const erp_inspection: ObjectTranslationData = {
     erp_fill_in_inspection: { label: '填写', description: '逐项填写测量和查看的结果。' },
     erp_finish_inspection: {
       label: '完成',
-      description: '除不合格的以外，货物从现在起可以使用。此操作不能撤销。',
+      description: '除不合格的以外，货物从现在起可以使用，工序的产出转到下一道工序。此操作不能撤销。',
       submitText: '完成',
       successMessage: '{{ record.inspection_number }} 已完成。',
       outcomeMessages: { held: '{{ record.inspection_number }} 已完成。不合格品已扣留：{{ result.hold }}。' },
@@ -52,13 +52,13 @@ export const erp_inspection: ObjectTranslationData = {
     },
     erp_accept_inspections: {
       label: '验收',
-      confirmText: '确定验收这些货物，没有不合格品？此操作不能撤销。有检验项目要填写的检验单会保持不变。',
-      successMessage: '已验收：{{ result.accepted }}。货物现在可以使用。',
+      confirmText: '确定验收这些检验单，没有不合格品？此操作不能撤销。有检验项目要填写的检验单会保持不变。',
+      successMessage: '已验收：{{ result.accepted }}。验收的货物和产出现在可以使用。',
       outcomeMessages: {
-        left_alone: '已验收：{{ result.accepted }}。以下检验单保持不变，因为有检验项目要填写，或者别人已经先处理：{{ result.left_alone }}。',
+        left_alone: '已验收：{{ result.accepted }}。以下检验单保持不变：{{ result.left_alone }}。原因是有检验项目要填写、别人已经先处理，或者有其他问题。对其中一张按“完成”可以看到原因。',
         more: '已验收：{{ result.accepted }}。还剩 {{ result.left }} 张，请再按一次“验收”。',
         left_alone_and_more:
-          '已验收：{{ result.accepted }}。还剩 {{ result.left }} 张，请再按一次“验收”。以下检验单保持不变，因为有检验项目要填写，或者别人已经先处理：{{ result.left_alone }}。',
+          '已验收：{{ result.accepted }}。还剩 {{ result.left }} 张，请再按一次“验收”。以下检验单保持不变：{{ result.left_alone }}。原因是有检验项目要填写、别人已经先处理，或者有其他问题。对其中一张按“完成”可以看到原因。',
       },
       refusals: refusalsOf(AcceptInspections),
     },
@@ -78,12 +78,13 @@ export const erp_inspection: ObjectTranslationData = {
       params: { note: { label: '原因', helpText: '会保留在检验单上。' } },
       refusals: refusalsOf(ChooseInspectionPlan),
     },
+    erp_print_inspection_label: { label: '打印标签', description: '贴在产品上，免得有人在检验之前就拿去做下一步。' },
     erp_print_inspection: { label: '打印检验单', description: '空白的，供在纸上填写；或带有检验结果。' },
   },
   _validations: { erp_status_of_inspection: { message: '{{ record.inspection_number }} 已完成或已取消，状态不能再改。' } },
   _views: {
     default: { label: '全部检验单' },
-    to_inspect: { label: '待检验', bulkActions: { erp_accept_inspections: { label: '验收', confirmText: '确定验收 {{ count }} 张检验单的货物，没有不合格品？此操作不能撤销。有检验项目要填写的检验单会保持不变。' } } },
+    to_inspect: { label: '待检验', bulkActions: { erp_accept_inspections: { label: '验收', confirmText: '确定验收 {{ count }} 张检验单，没有不合格品？此操作不能撤销。有检验项目要填写的检验单会保持不变。' } } },
   },
   _sections: { inspection: { label: '检验单' }, checks: { label: '检验项目' }, result: { label: '结果' }, origin: { label: '来源' } },
 };
