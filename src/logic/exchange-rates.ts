@@ -9,8 +9,11 @@ export const organizationOf = (ctx: { user?: { organizationId?: string | null } 
 /**
  * The company's own currency (rule 93), or null while none is chosen.
  *
- * The platform tells a body the currency of the organization that it runs for, also one that the environment variable OS_LOCALIZATION_CURRENCY sets, which goes before the setting. A job runs for no
- * organization. The platform tells it that of the only one; where there are several, the setting of the organization in question decides.
+ * The platform tells a body the currency of the organization that it runs for: the one that it remembers from the first bill or exchange rate, else that of the environment variable
+ * OS_LOCALIZATION_CURRENCY, else the setting. A job runs for no organization. It is told that of the only one; where there are several, the setting of the organization in question decides.
+ *
+ * PLATFORM-GAP objectstack-ai/objectstack#45991: a job is not told what the platform remembers. So the variable stays set: once it is taken away, and none is chosen in the settings, the costs of the
+ * night have no currency, while bills go on.
  */
 export const companyCurrency = async (ctx: Ctx, organization: Organization): Promise<string | null> => {
   const own = organizationOf(ctx);

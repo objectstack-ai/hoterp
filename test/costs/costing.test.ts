@@ -138,21 +138,58 @@ describe('The costing job', () => {
   });
 });
 
-it('works in the currency that the server sets by OS_LOCALIZATION_CURRENCY, also where the setting names another one', async () => {
-  vi.stubEnv('OS_LOCALIZATION_CURRENCY', 'JPY');
-  const room = await opened(never(withCalculation(config.jobs!)));
-  try {
-    await room.start();
-    const [{ organization_id }] = await room.rows('erp_warehouse');
-    await room.stack.seed('sys_setting', [{ namespace: 'localization', key: 'currency', scope: 'tenant', value: 'USD', organization_id }]);
-    await room.receive('MAIN', [{ item: 'DESK', quantity: 3, unit_cost: 1.25 }]);
-    expect(await room.run()).toBeUndefined();
-    // 3.75, and the yen has no decimals.
-    expect((await room.rows('erp_item_cost')).map(({ item, value }) => [room.codeOf(item), Number(value)])).toEqual([['DESK', 4]]);
-  } finally {
-    await room.close();
+describe('The costing job where the server sets the currency', () => {
+  let room: Awaited<ReturnType<typeof opened>>;
+  const engine = () => room.stack.kernel.getService<any>('objectql');
+  beforeAll(async () => {
+    vi.stubEnv('OS_LOCALIZATION_CACHE_TTL_MS', '0'); // What the platform tells follows the variable at once.
+    room = await opened(never(withCalculation(config.jobs!)));
+  });
+  afterAll(async () => {
+    await room?.close();
     vi.unstubAllEnvs();
-  }
+  });
+  beforeEach(async () => {
+    vi.stubEnv('OS_LOCALIZATION_CURRENCY', undefined);
+    await room.start();
+    await engine().delete('sys_setting', { where: { namespace: 'localization', key: 'currency' }, multi: true, context: { isSystem: true } });
+  });
+  // Posted before the company had a currency, so nobody but the job values it.
+  const received = async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 3, unit_cost: 1.25 }]);
+    expect(await values()).toEqual([]);
+  };
+  const values = async () => (await room.rows('erp_item_cost')).map(({ item, value }) => [room.codeOf(item), Number(value)]);
+  const chosen = async (value: string) => {
+    const [{ organization_id }] = await room.rows('erp_warehouse');
+    await room.stack.seed('sys_setting', [{ namespace: 'localization', key: 'currency', scope: 'tenant', value, organization_id }]);
+  };
+
+  it.each([['no other one is chosen', null], ['the setting names another one', 'USD']])('by OS_LOCALIZATION_CURRENCY it works in that one, where %s', async (_where, setting) => {
+    await received();
+    vi.stubEnv('OS_LOCALIZATION_CURRENCY', 'JPY');
+    if (setting) await chosen(setting);
+    expect(await room.run()).toBeUndefined();
+    expect(await values()).toEqual([['DESK', 4]]); // 3.75, and the yen has no decimals.
+  });
+
+  // Last, because the platform remembers the currency from the first exchange rate on.
+  it('values nothing once the variable is taken away and none is chosen, although the platform remembers the currency: PLATFORM-GAP objectstack-ai/objectstack#45991', async () => {
+    vi.stubEnv('OS_LOCALIZATION_CURRENCY', 'JPY');
+    await room.exchange('EUR', 0.006, day(-1));
+    vi.stubEnv('OS_LOCALIZATION_CURRENCY', undefined);
+    const [{ organization_id }] = await room.rows('erp_warehouse');
+    const told = async (tenantId?: string) => (await room.stack.kernel.getService<any>('settings').get('localization', 'currency', { tenantId })).value ?? null;
+    await expect.poll(() => told(organization_id)).toBe('JPY');
+    // When this answers JPY, the platform is put right. Then the job values it, and the PLATFORM-GAP in src/logic/exchange-rates.ts goes, with the sentence that the variable stays set.
+    expect(await told()).toBeNull();
+    // Beneath the hook, which knows the currency of the person who posts.
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 3, unit_cost: 1.25 }]);
+    await room.remove('erp_value_ledger');
+    await room.remove('erp_item_cost');
+    expect(await room.run()).toBeUndefined();
+    expect(await values()).toEqual([]);
+  });
 });
 
 it('while the app has no calculation, no item counts as valued', async () => {
