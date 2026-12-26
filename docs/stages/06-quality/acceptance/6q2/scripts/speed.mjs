@@ -1,0 +1,12 @@
+// How long it takes with the volume: node speed.mjs (PORT_=8103 DB=vol). The clock runs from the press until the answer is there.
+import {U,s,wh,plan,item,order,report,insp,start,finish,holdOf,dec,scrap,useAsIs,goodAfterAll,fill,must,uq,on,op,one} from './kit.mjs';
+import fs from 'node:fs'; const out=[]; const say=(t)=>{out.push(t); console.log(t);}; const w={id:'volume-w1'},pw={id:'volume-w2'};
+const show=(what,ms,target)=>{ms.sort((a,b)=>a-b); say(`${what.padEnd(78)} ${String(ms.length).padStart(3)} times   middle ${(ms[ms.length>>1]/1000).toFixed(2)} s   slowest ${(ms.at(-1)/1000).toFixed(2)} s${target?`   target ${target} s ${ms.at(-1)<=target*1000?'met':'NOT MET by the slowest'}`:''}`);};
+const L=await plan({},[{what:'Surface',kind:'yes_or_no'},{what:'Width',kind:'measured',unit:'MMT',lowest:1,highest:9,pieces:5}]);
+let next=process.argv[2]==='c'?8600:process.argv[2]==='b'?7000:6000; const mats=(k)=>Array.from({length:k},()=>[{id:'volume-i'+(++next)},1]);
+const make=async(k)=>{const x=await item('SPEED'); return order(x,500,{id:w.id},{pw,reserve_stock:'by_hand'},[[10,'Assemble',{plan:L}]],mats(k)).then(o=>({o,x,a:o.ops[10]}));};
+const R={},add=(k,r,what)=>{must(r,what??k); (R[k]??=[]).push(r.ms); return r;};
+const timed=async(n,k,name,all)=>{for(let j=0;j<n;j++){const d=await make(k); const r=add(name,await report(d.a,500)); if(!all) continue; const [i]=await insp(r.id); add('Start, 500 pieces, 6 rows',await start(i.id)); await fill(i.id); add('Finish, 500 pieces, 5 rejected, the rest comes into stock',await finish(i.id,5)); const h=await holdOf(i.id); add('Use as Is',await useAsIs(h.id,1)); add('Scrap',await scrap(h.id,1)); add('Good after All',await goodAfterAll(h.id,1)); add('Inspect Again',await dec('inspect_again')(h.id,1));}};
+const only=process.argv[2]; if(!only||only==='a') await timed(25,20,'Report of 500 inspected pieces, 20 materials',true); if(only==='c') await timed(6,200,'Report of 500 inspected pieces, 200 materials'); if(!only||only==='b'){await timed(5,100,'Report of 500 inspected pieces, 100 materials'); await timed(5,200,'Report of 500 inspected pieces, 200 materials');}
+const T={'Report of 500 inspected pieces, 20 materials':1,'Report of 500 inspected pieces, 100 materials':3,'Report of 500 inspected pieces, 200 materials':6,'Start, 500 pieces, 6 rows':1,'Finish, 500 pieces, 5 rejected, the rest comes into stock':1}; for(const [k,v] of Object.entries(R)) show(k,v,T[k]);
+fs.writeFileSync('/home/claude/acc/out/speed-'+(only??'all')+'.txt',out.join('\n')+'\n');

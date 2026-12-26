@@ -1,0 +1,68 @@
+AT THE END ok   rows that do not agree, ledger: 0
+AT THE END ok   rows that do not agree, stock: 0
+AT THE END ok   rows that do not agree, operations: 0
+AT THE END ok   rows that do not agree, made: 0
+AT THE END ok   rows that do not agree, decided: 0
+ROLES-1 press ok   Start: who may: ["ines","quinn","ada"]
+ROLES-1 press ok   Split: who may: ["ines","quinn","ada"]
+ROLES-1 press ok   Finish: who may: ["ines","quinn","ada"]
+ROLES-1 press ok   Accept: who may: ["ines","quinn","ada"]
+ROLES-2 choose a plan ok   Choose Another Plan: who may: ["quinn","ada"]
+ROLES-3 Good after All ok   Good after All: who may: ["quinn","ada"]
+ROLES-3 Use as Is ok   Use as Is: who may: ["quinn","ada"]
+ROLES-3 Inspect Again ok   Inspect Again: who may: ["quinn","ada"]
+ROLES-3 Scrap ok   Scrap: who may: ["quinn","ada"]
+ROLES-4 Take Back ok   Take Back: who may: ["quinn","ada"]
+ROLES-5 report and reverse ok   Report on an inspected operation: who may: ["petra","shane","finn","ada"]
+ROLES-5 report and reverse ok   Reverse a report whose pieces are held: who may: ["petra","ada"]
+ROLES-6 Rework ok   Rework: who may: ["quinn","ada"]
+ROLES-7 plan of an operation ok   set the plan of an operation of a draft order: who may: ["petra","quinn","ada"]
+ROLES-7 plan of an operation ok   the quality manager changes its name: refused, "[Security] Field write denied: not permitted to edit [name] on 'erp_work_order_operation'"
+ROLES-7 plan of an operation ok   the quality manager changes the quantity of the order: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+ROLES-7 plan of an operation ok   set the plan of an operation of a draft bill: who may: ["petra","quinn","ada"]
+ROLES-7 plan of an operation ok   the quality manager changes its minutes: refused, "[Security] Field write denied: not permitted to edit [minutes] on 'erp_bill_of_materials_operation'"
+ROLES-7 plan of an operation ok   EX-06-192 open a bill: who may: ["petra","quinn","martin","ada"]
+ROLES-7 plan of an operation ok   set Inspect When Made of an item: who may: ["quinn","ada"]
+ROLES-8 read ok   read the inspection: who may: ["petra","shane","finn","ines","quinn","cody","martin","sara","paul","ada"]
+ROLES-8 read ok   read the hold: who may: ["petra","shane","finn","ines","quinn","cody","martin","sara","paul","ada"]
+ROLES-8 read DIFF read the plan: who may: ["petra","shane","finn","ines","quinn","cody","martin","keira","paul","ada"] but calculated ["petra","shane","finn","ines","quinn","cody","martin","keira","ada"]
+ROLES-8 read ok   read the work order: who may: ["petra","shane","finn","ines","quinn","cody","martin","sara","paul","ada"]
+ROLES-8 read ok   read the report: who may: ["petra","shane","finn","ines","quinn","cody","martin","sara","paul","ada"]
+ROLES-9 written by the system only ok   quinn writes erp_hold.left_quantity: the number stays (answer 200): true
+ROLES-9 written by the system only ok   quinn writes erp_hold.quantity: the number stays (answer 200): true
+ROLES-9 written by the system only ok   quinn writes erp_hold.not_ok_quantity: the number stays (answer 200): true
+ROLES-9 written by the system only ok   quinn writes erp_hold.status: the number stays (answer 200): true
+ROLES-9 written by the system only ok   ada writes erp_hold.left_quantity: the number stays (answer 200): true
+ROLES-9 written by the system only ok   ada writes erp_hold.quantity: the number stays (answer 200): true
+ROLES-9 written by the system only ok   ada writes erp_hold.not_ok_quantity: the number stays (answer 200): true
+ROLES-9 written by the system only ok   ada writes erp_hold.status: the number stays (answer 200): true
+ROLES-9 written by the system only ok   olive writes erp_hold.left_quantity: the number stays (answer 200): true
+ROLES-9 written by the system only ok   olive writes erp_hold.quantity: the number stays (answer 200): true
+ROLES-9 written by the system only ok   olive writes erp_hold.not_ok_quantity: the number stays (answer 200): true
+ROLES-9 written by the system only ok   olive writes erp_hold.status: the number stays (answer 200): true
+ROLES-9 written by the system only ok   quinn deletes erp_inspection: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+ROLES-9 written by the system only ok   quinn deletes erp_hold: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+ROLES-9 written by the system only ok   quinn deletes erp_hold_decision: refused, "[Security] Access denied: 'erp_hold_decision' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct delete via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead."
+ROLES-9 written by the system only ok   quinn deletes erp_production_report: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+ROLES-9 written by the system only ok   petra deletes erp_inspection: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+ROLES-9 written by the system only ok   petra deletes erp_hold: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+ROLES-9 written by the system only ok   petra deletes erp_hold_decision: refused, "[Security] Access denied: 'erp_hold_decision' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct delete via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead."
+ROLES-9 written by the system only ok   petra deletes erp_production_report: refused, "Production Report 'RP-000992' cannot be changed or deleted in its current status, and neither can its lines"
+ROLES-9 written by the system only ok   ada deletes erp_inspection: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+ROLES-9 written by the system only ok   ada deletes erp_hold: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+ROLES-9 written by the system only ok   ada deletes erp_hold_decision: refused, "[Security] Access denied: 'erp_hold_decision' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct delete via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead."
+ROLES-9 written by the system only ok   ada deletes erp_production_report: refused, "Production Report 'RP-000992' cannot be changed or deleted in its current status, and neither can its lines"
+ROLES-9 written by the system only ok   olive deletes erp_inspection: refused, "Inspection 'IN-000734' cannot be changed or deleted in its current status, and neither can its lines"
+ROLES-9 written by the system only ok   olive deletes erp_hold: refused, "This Held Goods is still referenced by 1 Decision record(s) through “Held Goods”. Delete or reassign them first."
+ROLES-9 written by the system only ok   olive deletes erp_hold_decision: refused, "[Security] Access denied: 'erp_hold_decision' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct delete via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead."
+ROLES-9 written by the system only ok   olive deletes erp_production_report: refused, "Production Report 'RP-000992' cannot be changed or deleted in its current status, and neither can its lines"
+ROLES-9 written by the system only ok   quinn makes an inspection: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+ROLES-9 written by the system only ok   quinn makes a hold: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+ROLES-9 written by the system only ok   ines makes an inspection: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+ROLES-9 written by the system only ok   ines makes a hold: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+ROLES-9 written by the system only ok   ada makes an inspection: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+ROLES-9 written by the system only ok   ada makes a hold: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+ROLES-9 written by the system only DIFF olive makes an inspection: WAS DONE {"object":"erp_inspection","id":"QxDvqfqKOp_fddnZ","record":{"id":"QxDvqfqKOp_fddnZ","created_at":"2026-12-26T16:58:56.175Z","updated_at":"2026-12-26T16:58:56.175Z","organization_id":"org_my4lmcnx42co
+ROLES-9 written by the system only DIFF olive makes a hold: WAS DONE {"object":"erp_hold","id":"w7ixqfUiVbJnLPih","record":{"id":"w7ixqfUiVbJnLPih","created_at":"2026-12-26T16:58:56.443Z","updated_at":"2026-12-26T16:58:56.443Z","organization_id":"org_my4lmcnx42cogxow",
+ROLES-9 written by the system only ok   nothing has changed: [4,1,0,1,1,1]
+64 answers as calculated, 3 not
