@@ -2,7 +2,7 @@ import { devices, expect, test, type Locator, type Page } from '@playwright/test
 import { workshop } from '../making/workshop';
 import { runInspecting } from '../quality/acts';
 import { press } from './press';
-import { openAs } from './sign-in';
+import { openAs, openInItsLanguage } from './sign-in';
 
 // What the shop floor reports is inspected, and decided about, before it goes on: all on a phone.
 let room: Awaited<ReturnType<typeof runInspecting>>;
@@ -93,3 +93,34 @@ test.describe('on a phone', () => {
     expect((await room.rows('erp_work_order_operation', { id: steps[1] })).map(({ ready_quantity }) => Number(ready_quantity))).toEqual([10]);
   });
 });
+
+const REPORT = {
+  English: { locale: 'en-US', menu: 'Workshop Quality', heads: ['Item', 'Number', 'Operation', 'Inspected', 'Not OK in Percent'] },
+  Chinese: { locale: 'zh-CN', menu: '车间质量', heads: ['物料', '序号', '工序', '已检验数量', '不合格率'] },
+};
+for (const [language, { locale, menu, heads }] of Object.entries(REPORT)) {
+  test.describe(`in ${language}`, () => {
+    test.use({ locale });
+
+    test('a quality manager sees at which operation the workshop makes bad pieces', async ({ page }) => {
+      const { steps } = await released('Assemble');
+      expect(await room.press('erp_work_order_operation', 'erp_report_operation', steps[0], 'shopFloor', { good_quantity: 10, minutes: 5 })).toMatchObject({ ok: true });
+      const [{ id: inspection }] = await room.inspections({ operation: steps[0] });
+      expect(await room.finish(inspection, { rejected: 2, reason: 'work' })).toMatchObject({ ok: true });
+      const counted = (await room.inspections({ kind: 'made', status: 'done' })).filter(({ operation }) => operation);
+      const names = new Map((await room.rows('erp_work_order_operation')).map(({ id, name }) => [id, name]));
+      const assembled = counted.filter(({ operation }) => names.get(operation) === 'Assemble');
+      const [inspected, notOk] = [assembled.length * 10, assembled.reduce((sum, { not_ok_quantity }) => sum + Number(not_ok_quantity), 0)];
+
+      await openInItsLanguage(page, room.app, room.users.qualityManager, 'erp_inspection');
+      await page.getByRole('link', { name: menu }).click();
+      const report = page.getByRole('main');
+      const row = report.getByRole('row').filter({ hasText: 'Assemble' });
+      await expect(row).toHaveCount(1);
+      for (const head of heads) await expect(report).toContainText(head);
+      for (const cell of ['10', String(inspected), String(notOk), `${((notOk / inspected) * 100).toFixed(1)}%`]) await expect(row).toContainText(cell);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect(report).toContainText('Assemble');
+    });
+  });
+}
