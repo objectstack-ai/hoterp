@@ -315,6 +315,7 @@ const mainApp: UI.App = {
         { id: 'nav_blocked_batches', type: 'object', objectName: 'erp_batch', viewName: 'blocked', label: 'Blocked Batches', icon: 'ban', visible: readsInspections },
         { id: 'nav_inspection_plans', type: 'object', objectName: 'erp_inspection_plan', label: 'Inspection Plans', icon: 'clipboard-list' },
         { id: 'nav_supplier_quality', type: 'report', reportName: 'erp_supplier_quality', label: 'Supplier Quality', icon: 'chart-column', visible: readsInspections },
+        { id: 'nav_workshop_quality', type: 'report', reportName: 'erp_workshop_quality', label: 'Workshop Quality', icon: 'chart-column', visible: readsInspections },
         { id: 'nav_hold_reasons', type: 'report', reportName: 'erp_hold_reasons', label: 'Reasons', icon: 'chart-column', visible: readsInspections },
       ],
     },
