@@ -96,6 +96,9 @@ Odoo sets the bar for simplicity. What may be read, and by whom, is in [`AGENTS.
 
 ## Decisions already taken
 
+- **A complete ERP that customers use as it is**, built in stages by AI agents. What is in it and what is not stands in
+  [`AGENTS.md`](../AGENTS.md), *Scope*. (Product owner, 2026-12-23:
+  「我希望开发的是完整的erp」, 「客户可以直接拿去用的。」, 「除了财务模块」, 「人事也可以不要」, 「收付款和应收应付应该要做吧，最终和财务软件对接？」)
 - **Quantity and value are two ledgers.** Stage 1 fixes the shape of both, though value is first used in stage 3. Storing a running
   balance on each ledger row would force every later row to be rewritten when an old document is entered late.
 - **Stock is kept by item, warehouse and batch from the first day.** Adding batch later would mean migrating every customer's stock.
@@ -112,6 +115,10 @@ Odoo sets the bar for simplicity. What may be read, and by whom, is in [`AGENTS.
 - **Accounting software is fed by files first**: spreadsheets for any of them, and bills to customers in the layout of QuickBooks Online. A live
   connection to QuickBooks Online comes next, then Xero.
 - **The first version is self-hosted on PostgreSQL.**
+- **No Docker image of the platform's `next` is made**, so the installation with Docker is tried on the official version only. (Product owner,
+  2026-12-25: 「为什么需要镜像？」, 「你只需要满足开发就可以」)
+- **The product owner publishes the platform's official version**, once everything of HotERP passes on `next`. (2026-12-25:
+  「你都测试通过我会发正式版」) A new `next` may be made when HotERP needs one. (「发版本我还没开始安排，你需要的话可以发next」)
 - **One app package** for all stages. The platform does not let independent packages relate their data, and customers install one thing.
 - **Document numbers are unique and increasing, not gapless.** That is what the platform's auto-number promises.
 
