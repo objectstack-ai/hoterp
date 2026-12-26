@@ -9,8 +9,8 @@ import { returning } from '../../orders/returns/acts';
 import { issueRoom, type IssueLineOf } from '../issues/issues';
 import { openFloor } from '../reports/floor';
 
-/** `[level, order, item, batch, used, made]`, an empty cell as null. */
-export type Row = [level: string, order: string, item: string, batch: string | null, used: string | null, made: string | null];
+/** `[level, order, item, batch, used, made]`, an empty cell as null, and then what waits and what is held, when there is any. */
+export type Row = [level: string, order: string, item: string, batch: string | null, used: string | null, made: string | null, waiting?: string | null, held?: string | null];
 export interface Moved { date: string; party: string | null; item: string; batch: string; quantity: string; document: string }
 export interface Went { orders: Row[]; sold: Moved[]; samples?: Moved[] }
 export interface Came { orders: Row[]; received: Record<string, Moved[]> }
@@ -28,7 +28,7 @@ export const openTrail = async () => {
     const { ok, message, data } = await press(action, batch, 'production');
     assert.ok(ok, message);
     const { orders: rows, ...rest } = data.result ?? data;
-    return { ...rest, orders: rows.map(({ level, order, item, batch, used, made }: Record<string, string | null>) => [level, order, item, batch, used, made]) } as T;
+    return { ...rest, orders: rows.map(({ level, order, item, batch, used, made, waiting, held }: Record<string, string | null>) => [level, order, item, batch, used, made, ...(waiting || held ? [waiting, held] : [])]) } as T;
   };
   return {
     ...floor, ...orders, ...confirming({ ...room, ...orders }), ...trade, movedGoods, ...returning({ ...floor, ...trade }), ...issues, reverseIssue, postIssue,

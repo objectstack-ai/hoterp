@@ -14,6 +14,7 @@ import { StockCount } from '../objects/stock-count.object.js';
 import { StockLedger } from '../objects/stock-ledger.object.js';
 import { StockMovementLine } from '../objects/stock-movement-line.object.js';
 import { StockMovement } from '../objects/stock-movement.object.js';
+import { takenForTops } from './quality/workshop.js';
 import saved from './posted-stock.json' with { type: 'json' };
 
 // Two months of posted stock at Maple Lane Furniture, with the orders it was bought, sold and made on: what the real actions wrote when
@@ -72,13 +73,14 @@ export const postedStock: Seed[] = [
   defineSeed(StockLedger, {
     env,
     externalId: 'id',
-    // Its source is named by an object and a record, which is not a lookup, so the loader does not see by itself that the documents come first.
-    dependsOn: ['erp_stock_movement', 'erp_stock_count', 'erp_purchase_receipt', 'erp_delivery', 'erp_material_issue', 'erp_production_report'],
+    // Its source is named by an object and a record, which is not a lookup, so the loader does not see by itself that the documents come first. ⛔ Not the reports: an inspection names
+    // the ledger row with which pieces came in, and a report by its receipt line a hold, so there is no order in which each comes after what it names. So the reports have ids of the form that the loader takes as they are.
+    dependsOn: ['erp_stock_movement', 'erp_stock_count', 'erp_purchase_receipt', 'erp_delivery', 'erp_material_issue'],
     records: saved.ledger.map((row) => ({ ...row, ledger_date: day(row.ledger_date), posted_at: moment(row.posted_at) })),
   }),
   defineSeed(StockBalance, {
     env,
     externalId: 'id',
-    records: saved.balances.map((row) => ({ ...row, ...(row.last_counted_at ? { last_counted_at: moment(row.last_counted_at) } : {}) })),
+    records: saved.balances.map((row) => ({ ...row, ...(row.warehouse === 'WORKSHOP' && takenForTops(row.item) ? { on_hand: Number((row.on_hand - takenForTops(row.item)).toFixed(5)) } : {}), ...(row.last_counted_at ? { last_counted_at: moment(row.last_counted_at) } : {}) })),
   }),
 ];

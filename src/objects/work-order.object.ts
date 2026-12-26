@@ -2,6 +2,7 @@ import { cel, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { countedQuantity, forMaterial, madeQuantity, mayMakeMore, namesOneOfThem, storedBaseUnit } from './making.js';
 import { forBodies, orderLinesToPick, reserveDaysAhead, reservesFrom } from './order-lines.js';
+import { PIECES_LISTS } from './quality-fields.js';
 import { atMostFiveDecimals } from './quantity.js';
 
 /** One job in production. A released, a finished and a cancelled order are closed together with their materials and operations: Reopen it to change it (rule 107). */
@@ -24,6 +25,7 @@ export const WorkOrder = ObjectSchema.create({
   relatedLists: [
     { list: 'erp_material_issue', columns: ['issue_number', 'kind', 'status', 'issue_date', 'warehouse'] },
     { list: 'erp_production_report', columns: ['report_number', 'operation', 'status', 'report_date', 'good_quantity', 'scrapped_quantity', 'minutes', 'person'] },
+    ...PIECES_LISTS,
   ],
   fieldGroups: [
     {
@@ -38,7 +40,7 @@ export const WorkOrder = ObjectSchema.create({
       key: 'operations',
       label: 'Operations',
       relatedList: 'erp_work_order_operation',
-      tableColumns: ['title', 'work_center', 'good_quantity', 'scrapped_quantity', 'ready_quantity', 'left_to_do_quantity', 'planned_minutes', 'minutes_reported', 'supplier'],
+      tableColumns: ['title', 'work_center', 'good_quantity', 'scrapped_quantity', 'to_inspect_quantity', 'held_quantity', 'ready_quantity', 'left_to_do_quantity', 'planned_minutes', 'minutes_reported', 'supplier'],
       // `autofill: false`: the grid would copy the name of the work center into that of the operation.
       formColumns: [
         { name: 'operation_number', width: 80 },
