@@ -354,7 +354,9 @@ describe('Who may do what', () => {
       // They see what was taken and brought back for a job.
       technician: ['draft_movements', ...everyone], maintenanceManager: ['draft_movements', ...everyone],
       // They read the movements that they bill.
-      accounts: ['draft_movements', ...everyone], accountsManager: ['draft_movements', ...everyone],
+      accounts: ['draft_movements', ...everyone],
+      // And the counts, to set a cost for what one found.
+      accountsManager: stock,
       // They see movements and work orders, and what was lost in making.
       inspector: ['draft_movements', ...everyone, ...making], qualityManager: ['draft_movements', ...everyone, ...making],
     };

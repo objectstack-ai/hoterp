@@ -55,7 +55,7 @@ Sales sees the bills, payments and open amounts of customers, and Purchasing tho
 
 Tabs list the orders, bills, payments and open amounts. The buttons at the top add to that:
 
-- **What Is Open** adds up, for each currency, what is open, how much of it is overdue, the deposits, and the money that no bill has used yet. The last two are below zero, and **Together** is what remains. Below that are the last five payments.
+- **What Is Open** adds up, for each currency, what is open, how much of it is overdue, the deposits, and the money that no bill has used yet. The last two are below zero, and **Together** is what remains. Below that are the last five payments. Money that you paid back and that no line used has no due date. It counts as overdue here from the next day on, and the list **Overdue** does not show it.
 - **Statement** makes a [statement](./erp_money_credit_limit.md#send-a-statement) that you can send.
 - **Match** opens the list of what is open for this customer or supplier alone. Tick what belongs together and press **Match** there.
 

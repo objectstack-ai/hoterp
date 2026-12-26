@@ -1,13 +1,12 @@
-import { execFileSync } from 'node:child_process';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { runCosts } from '../../costs/costs-office';
 import { loadVolume } from '../../fixtures/volume';
 import { User } from '../../kit/app';
+import { loadMovements } from './movements';
 
 /**
  * The first valuation of a customer's old data while people work: 10,000 items with 1,000,000 ledger rows, of which 500,000 came in with a unit cost. The job runs on the server that people use, as for a customer who has
- * one. The calculation is that of test/costs/probe-costing.ts, which reads all of an item and writes a row for each movement that took goods out, as the first valuation by the real one does: it says what the frame of the
- * job and its writes cost. What rules 77 to 79 add is work without the database.
+ * one.
  */
 const PEOPLE = 4;
 const PAUSE = 2_000;
@@ -19,14 +18,7 @@ describe('the first valuation of 1,000,000 ledger rows', () => {
     room = await runCosts();
     people = await room.app.users(PEOPLE, 'erp_stock_manager');
     await loadVolume(room.app);
-    const stamp = 'organization_id, created_by, updated_by';
-    await query(`
-      insert into erp_stock_movement (id, ${stamp}, movement_number, movement_type, reason, status, movement_date, to_warehouse, posted_at)
-        select distinct on (source_record) source_record, ${stamp}, source_document_number, 'receipt', 'purchase', 'posted', ledger_date, warehouse, posted_at from erp_stock_ledger where id like 'volume-l%' and quantity > 0
-        order by source_record;
-      insert into erp_stock_movement_line (id, ${stamp}, stock_movement, line_number, item, unit, quantity, base_units_per_unit, base_quantity, unit_cost)
-        select source_line, ${stamp}, source_record, source_line_number, item, unit, quantity, 1, quantity, 1 + (source_line_number % 7) * 0.37 from erp_stock_ledger where id like 'volume-l%' and quantity > 0;
-      analyze`);
+    await loadMovements(room.app);
   }, 900_000);
   afterAll(() => room?.close());
 
@@ -53,7 +45,7 @@ describe('the first valuation of 1,000,000 ledger rows', () => {
   let next = 0;
   const said = (took: number[]) => `${took.length} postings of 20 lines, half of them within ${Math.round(took[Math.floor(took.length / 2)])} ms, nine of ten within ${Math.round(took[Math.floor(took.length * 0.9)])}, all within ${Math.round(took[took.length - 1])}`;
   const valued = async () => Number((await query<{ n: string }>('select count(*) as n from erp_item_cost where valued_through is not null'))[0].n);
-  /** Of the old movements. Each gets one. */
+  /** Of the old movements. Each gets one: what came in has its price, and what went out the average. */
   const written = async () => Number((await query<{ n: string }>(`select count(*) as n from erp_value_ledger where stock_ledger like 'volume-l%'`))[0].n);
   /** No document and no item has a part of its rows. */
   const nothingByHalf = async () => {
@@ -90,9 +82,7 @@ describe('the first valuation of 1,000,000 ledger rows', () => {
     await rate('two servers', () => new Promise((done) => setTimeout(done, 20_000)));
 
     // Killed as a power cut does it, in the middle of an item.
-    const { port } = new URL(first);
-    const pids = execFileSync('pgrep', ['-f', '--', `--port ${port}`], { encoding: 'utf8' }).trim().split('\n').map(Number);
-    for (const pid of pids) process.kill(pid, 'SIGKILL');
+    await room.app.kill(first);
     const then = await written();
     await nothingByHalf();
     await vi.waitFor(async () => expect(await written()).toBeGreaterThan(then + 2_000), { timeout: 60_000, interval: 300 });
