@@ -132,7 +132,7 @@ The result of an import names each refused row with its reason. Press **Download
 | **Rows … of this import have the same match key** | Two orders of a customer have the same **Their Order Number**. Give each its own, and import both rows again. |
 | **… cannot be changed or deleted in its current status, …** | This order is confirmed already, or closed or cancelled, so the import leaves it as it is. To change it, reopen it first. |
 | **… is not a unit of …** | The message names the units the item has, by their codes. If the unit is missing, whoever keeps the items adds it under **Other Units**. |
-| **Quantity: "1,05" is not a valid number** | It has a decimal comma. Do not correct this row alone: see [Decimal Commas](./erp_setup_import.md#decimal-commas). |
+| **Quantity: "1,05" is not a number** | It has a decimal comma. Do not correct this row alone: see [Decimal Commas](./erp_setup_import.md#decimal-commas). |
 | **… is not a valid date** | Write the date as year-month-day, such as `2027-01-15`. |
 | **Currency must be a valid ISO 4217 currency code** | Write the three letters in capitals, such as `USD`. |
 
