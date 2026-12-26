@@ -269,6 +269,7 @@
   "test/postgres/orders.test.ts": 55,
   "test/postgres/planning-accepting-beside-a-run.test.ts": 232,
   "test/postgres/planning-accepting-beside-orders.test.ts": 255,
+  "test/postgres/planning-accepting-too-late.test.ts": 120,
   "test/postgres/planning-accepting.test.ts": 215,
   "test/postgres/planning-beside-others.test.ts": 474,
   "test/postgres/planning.test.ts": 384,

@@ -1,0 +1,30 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { later, twentyBuyers } from '../planning/twenty-buyers';
+
+/** Rule 264: of several who accept at the same moment one is after the other. In a big press that takes seconds, so somebody may get their turn when too little of their 30 seconds is left. */
+describe('accepting, when others were first for a long time', () => {
+  let company: Awaited<ReturnType<typeof twentyBuyers>>;
+  beforeAll(async () => void (company = await twentyBuyers()));
+  afterAll(() => company?.room.close());
+
+  /** Holds the plan as others do who accept before one, for so many seconds. It writes nothing. */
+  const holdPlan = (seconds: number) => company.room.app.database.query(`begin; select 1 from erp_plan where key = 'plan' for update; select pg_sleep(${seconds}); rollback`);
+
+  it('says to try again, makes nothing, and works then', async () => {
+    const { buyers, suggested, order, linesOf, ordered, asNeeded } = company;
+    const ids = await suggested(1);
+    // 50 suggestions may need 3 seconds. After 28 of the 30 there are 2.
+    const held = holdPlan(28.5);
+    await later(500);
+    const answer = await order(buyers[0], ids);
+    await held;
+    expect(answer).toMatchObject({ ok: false, code: 'PLAN_IS_BEING_WRITTEN', message: expect.stringContaining('Try again in a minute.') });
+    expect(await ordered()).toEqual({});
+    // Who waits for less than that is served.
+    const short = holdPlan(5);
+    await later(500);
+    expect(linesOf([await order(buyers[0], ids)])).toEqual([50]);
+    await short;
+    expect(await ordered()).toEqual(asNeeded());
+  }, 180_000);
+});

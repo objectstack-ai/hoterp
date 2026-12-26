@@ -33,6 +33,10 @@ interface Suggestion {
 type Made = Pick<Row, 'purchase_order'> | Pick<Row, 'purchase_request'> | Pick<Row, 'work_order'>;
 
 const MOST_TICKED = 500;
+/** How long a press may take before the platform stops it, in milliseconds: the `timeoutMs` of the three actions, and the most that it allows. */
+export const LONGEST_PRESS = 30_000;
+/** What so many suggestions may still need once the plan is taken. *Make* is the slowest: 2.5 s for 100 and 9.8 s for 500 in docs/stages/05/trials.md. */
+const timeFor = (ticked: number) => 2_000 + 20 * ticked;
 /** Rule 264: "At most 50 items are planned again in one press". */
 const MOST_AGAIN = 50;
 
@@ -87,9 +91,12 @@ const accept = async <Result>(
   mayPressOn(ctx, ticked, capability);
   if (ticked.length > MOST_TICKED) throw { code: 'TOO_MANY_SUGGESTIONS', params: { ticked: String(ticked.length) } };
   const today = dayOf(ctx, new Date());
+  const began = Date.now();
   await thePlan(ctx);
   return ctx.api.transaction(async () => {
     await takePlan(ctx);
+    // Others may have come first, one after the other. Whoever has too little time left then is told to try again, before the platform stops them half way with an error of its own.
+    if (Date.now() - began + timeFor(ticked.length) > LONGEST_PRESS) throw { code: 'PLAN_IS_BEING_WRITTEN' };
     const left = new LeftAlone();
     const rows = [...(await byId(ctx, 'erp_suggestion', ticked)).values()];
     const items = await byId(ctx, 'erp_item', rows.map((row) => row.item));
@@ -111,6 +118,8 @@ const accept = async <Result>(
       });
 
     // Rule 263: what is left alone and named.
+    // One that was gone before the button was pressed does not come here: the platform refuses the whole press then, and never drops an id. The list is to help the person on.
+    // PLATFORM-GAP objectstack-ai/objectstack#45728; the manual says until then what to do (src/docs/erp_planning_accepting.md).
     if (rows.length < ticked.length) left.add('gone', String(ticked.length - rows.length));
     const documents = await documentsOf(ctx, rows);
     const main = (await ctx.api.object('erp_settings').findOne({ where: { key: 'settings' } }))?.main_warehouse;
