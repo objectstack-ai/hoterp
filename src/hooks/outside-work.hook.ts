@@ -11,6 +11,7 @@ export const OnOrderWithoutDeletedLine = defineHook({
   object: 'erp_purchase_order_line',
   events: ['beforeDelete'],
   priority: 200, // after the hook of the line, which holds the purchase order
+  // As it was before the wait: a line keeps its operation once it was confirmed, and before that nothing of it is on order.
   condition: P`has(previous.work_order_operation) && previous.work_order_operation != null`,
   refusals: refusals('DOCUMENT_NOT_FOUND', 'DOCUMENT_BUSY'),
   runAs: 'system', // purchasing does not write work orders
