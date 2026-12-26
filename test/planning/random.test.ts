@@ -5,22 +5,31 @@ import { calculate, TODAY } from './company';
 import { inputOf, said, saidByTheOther } from './second-calculation';
 
 /**
- * Random companies, planned here and by the second calculation (test/oracle/README.md). Twenty-five thousand of them: every seed once as it is, once
+ * Random companies, planned here and by the second calculation (test/oracle/README.md). Thirty thousand of them: every seed once as it is, once
  * with bills that may go in a circle, once with work orders that make an item out of itself, once with several that do so between places,
- * and once with drafts that ask for a part of a piece.
+ * once with drafts that ask for a part of a piece, and once with drafts whose quantities have ten decimals, of which several make a whole piece together.
  */
 const SEEDS = 5_200;
 const AT_A_TIME = 520;
 
 /** Null for a company that nothing is planned for: without a main warehouse the run does not begin (rule 252). */
-function company(seed: number, more: { circles?: boolean; rework?: boolean; places?: boolean; halves?: boolean } = {}): PlanBooks | null {
-  const books = randomBooks({ seed, today: TODAY, ...more });
+function company(seed: number, more: { circles?: boolean; rework?: boolean; places?: boolean; halves?: boolean; decimals?: boolean } = {}): PlanBooks | null {
+  const { decimals, ...others } = more;
+  const books = randomBooks({ seed, today: TODAY, halves: decimals, ...others });
+  if (decimals) {
+    const drafts = [...books.purchases.filter(({ confirmed }) => !confirmed), ...books.requests.filter(({ submitted }) => !submitted)];
+    // As 1.00001 and 0.99999 boxes of 2.5: what one has more, the next has less. Every third seed, the last one stays without another.
+    for (const [i, draft] of drafts.entries()) {
+      if (!(Number(draft.quantity) > 1) || (i === drafts.length - 1 && i % 2 === 0 && seed % 3)) continue;
+      draft.quantity = (Number(draft.quantity) + (i % 2 ? -1 : 1) * 0.000025).toFixed(10);
+    }
+  }
   return books.main ? books : null;
 }
 
 const seeds = Array.from({ length: SEEDS / AT_A_TIME }, (_, i) => i * AT_A_TIME + 1);
 
-describe.each([{}, { circles: true }, { rework: true }, { places: true }, { halves: true }])('Random companies %j', (more) => {
+describe.each([{}, { circles: true }, { rework: true }, { places: true }, { halves: true }, { decimals: true }])('Random companies %j', (more) => {
   it.each(seeds)('are planned as the second calculation plans them, from seed %i', async (first) => {
     for (let seed = first; seed < first + AT_A_TIME; seed++) {
       const books = company(seed, more);

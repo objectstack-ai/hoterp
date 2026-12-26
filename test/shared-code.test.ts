@@ -75,13 +75,27 @@ describe('Quantities', () => {
     ['2.5 boxes of 12', { quantity: 2.5, unit: 'BOX' }, 0, 12, 30],
     ['1.5 boxes of 3', { quantity: 1.5, unit: 'BOX' }, 0, 3, 4.5],
     ['0.3 boxes of 0.01 with two decimals', { quantity: 0.3, unit: 'BOX' }, 2, 0.01, 0.003],
-    ['1.5 boxes of 0.66667: what is below the fifth decimal is cut off', { quantity: 1.5, unit: 'BOX' }, 0, 0.66667, 1],
+    ['1.5 boxes of 0.66667, with all of its decimals', { quantity: 1.5, unit: 'BOX' }, 0, 0.66667, 1.000005],
+    ['1.00001 boxes of 2.5', { quantity: 1.00001, unit: 'BOX' }, 0, 2.5, 2.500025],
+    ['0.00001 boxes of 0.00001', { quantity: 0.00001, unit: 'BOX' }, 0, 0.00001, 0.0000000001],
     ['a box of 0.333 with two decimals, which rule 2 rounds', { quantity: 1, unit: 'BOX' }, 2, 0.333, 0.33],
     ['a box that the item no longer has', { quantity: 1, unit: 'BOX' }, 0, undefined, 0],
     ['nothing', { quantity: 0 }, 0, undefined, 0],
     ['less than nothing', { quantity: -2.5 }, 0, undefined, 0],
   ])('a draft asks for: %s', (_, line, decimals, holds, asked) => {
-    expect(quantities.fromWhole(quantities.askedQuantity({ line_number: 1, ...line }, { code: 'LEG', base_unit: 'EA', decimals }, holds === undefined ? undefined : { base_units_per_unit: holds }))).toBe(asked);
+    const answer = quantities.askedQuantity({ line_number: 1, ...line }, { code: 'LEG', base_unit: 'EA', decimals }, holds === undefined ? undefined : { base_units_per_unit: holds });
+    expect(answer).toBe(BigInt(Math.round(asked * 1e10)));
+  });
+
+  it.each([
+    [[2.500025, 2.499975], 5], // exactly 5
+    [[2.500025, 2.499974], 6], // 5.000001 are left
+    [[2.500025, 2.499976], 5], // 4.999999 are left
+    [[9.999999], 1],
+    [[10], 0],
+  ])('beside drafts for %j pieces, of 10 are left: %d', (drafts, left) => {
+    const asked = drafts.reduce((sum, one) => sum + BigInt(Math.round(one * 1e10)), 0n);
+    expect(quantities.fromWhole(quantities.leftBeside(quantities.whole(10), asked, { decimals: 0 }))).toBe(left);
   });
 });
 

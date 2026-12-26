@@ -299,5 +299,13 @@ describe('What is on order', () => {
     await app.asked('R1', [['PIN', 1, { unit: 'XBX', needed_by: T(10) }]], { submitted: false });
     await app.good(app.call('masterData', 'DELETE', `/data/erp_item_unit/${box.id}`));
     expect(await said()).toEqual([['order 10 PIN for T+10 on T+5'], []]);
+
+    // Two lines for 2.500025 and 2.499975: they are added up exactly.
+    await app.begin();
+    await ten();
+    await app.create('masterData', 'erp_item_unit', { item: app.idOf('PIN'), unit: 'XBX', base_units_per_unit: 2.5 });
+    await app.asked('R1', [1.00001, 0.99999].map((quantity) => ['PIN', quantity, { unit: 'XBX', needed_by: T(10) }]), { submitted: false });
+    expect(await said()).toEqual([['order 5 PIN for T+10 on T+5'], []]);
+    expect((await app.plans()).cover).toEqual({ PIN: 0 });
   });
 });
