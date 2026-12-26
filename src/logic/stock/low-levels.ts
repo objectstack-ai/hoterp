@@ -1,6 +1,6 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import { rowsOf, type Ctx, type Row } from '../context.js';
-import { askedQuantity, upToDecimals, whole } from '../quantities.js';
+import { askedQuantity, leftBeside, whole } from '../quantities.js';
 import { byId, compare, inChunks, rowsById } from '../records.js';
 import { unitsOf } from '../requests/requests.js';
 import { projectedIn, suggestedBy } from './projected.js';
@@ -42,10 +42,10 @@ const DRAFTS = [
 ] as const;
 
 const askedByDrafts = async (ctx: Ctx, places: Place[], items: Map<string, AppRecord<'erp_item'>>) => {
-  const asked = new Map<string, { quantity: number; drafts: Set<string> }>();
+  const asked = new Map<string, { quantity: bigint; drafts: Set<string> }>();
   const oneOf = (values: string[]) => ({ $in: [...new Set(values)] });
-  const add = (place: string, quantity: number, draft: string) => {
-    if (!asked.has(place)) asked.set(place, { quantity: 0, drafts: new Set() });
+  const add = (place: string, quantity: bigint, draft: string) => {
+    if (!asked.has(place)) asked.set(place, { quantity: 0n, drafts: new Set() });
     asked.get(place)!.quantity += quantity;
     asked.get(place)!.drafts.add(draft);
   };
@@ -77,7 +77,7 @@ const askedByDrafts = async (ctx: Ctx, places: Place[], items: Map<string, AppRe
     }
   }
   for (const { product: item, product_warehouse: warehouse, quantity, order_number } of await rowsAt('erp_work_order', { status: 'draft', first_released_at: null }, ['order_number'], ['product', 'product_warehouse']))
-    if (whole(quantity) > 0) add(placeOf({ item, warehouse }), whole(quantity), order_number);
+    if (whole(quantity) > 0) add(placeOf({ item, warehouse }), BigInt(whole(quantity)) * 100000n, order_number);
   return asked;
 };
 
@@ -95,9 +95,9 @@ export const lowLevels = async (ctx: Ctx, ticked: string[], today: string) => {
     const place = { item: item.code, warehouse: warehouse.code };
     const planned = item.planned_by === 'need'; // rule 251 of docs/stages/05/design.md
     const suggested = planned || item.active === false || warehouse.active === false ? null : suggestedBy(level, stock.get(placeOf(level))!.projected);
-    const { quantity: there, drafts } = asked.get(placeOf(level)) ?? { quantity: 0, drafts: new Set<string>() };
+    const { quantity: there, drafts } = asked.get(placeOf(level)) ?? { quantity: 0n, drafts: new Set<string>() };
     // Up to the item's decimals: a target of 100.5 pieces is reached with 101, and Confirm refuses half a piece.
-    return { level, item, place, planned, quantity: suggested === null ? null : upToDecimals(suggested - there, item), drafts: [...drafts].sort(compare) };
+    return { level, item, place, planned, quantity: suggested === null ? null : leftBeside(suggested, there, item), drafts: [...drafts].sort(compare) };
   });
 };
 
