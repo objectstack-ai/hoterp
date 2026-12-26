@@ -109,8 +109,9 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
     });
   });
 
-/** Ticks the open items of these documents in *Payables* and presses *Pay*. */
+/** Ticks the open items of these documents in *Payables* and presses *Pay*, which makes one payment. */
 const payTicked = async (page: Page, numbers: string[]) => {
+  const before = (await office.rows('erp_supplier_payment')).length;
   await openAs(page, office.app, office.users.accounts, 'erp_payable/view/open');
   for (const number of numbers) await page.getByRole('row').filter({ hasText: number }).getByRole('checkbox').click();
   await page.getByRole('region', { name: 'Bulk actions' }).getByRole('button', { name: 'Pay', exact: true }).click();
@@ -120,6 +121,7 @@ const payTicked = async (page: Page, numbers: string[]) => {
   await pay.getByRole('button', { name: 'Next' }).click();
   await pay.getByRole('button', { name: 'Run' }).click();
   await expect(pay.getByText(/^[A-Z]+-\d+$/).first()).toBeVisible();
+  expect(await office.rows('erp_supplier_payment')).toHaveLength(before + 1);
   return pay;
 };
 const newestPayment = async () => (await office.rows('erp_supplier_payment')).sort((a, b) => b.payment_number.localeCompare(a.payment_number))[0];

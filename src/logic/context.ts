@@ -4,6 +4,8 @@ import type { AppObjectName, BodyApi, BodyObjectApi } from '@objectstack/spec/da
 export interface Ctx {
   api: BodyApi;
   timezone: string;
+  /** The currency of the organization that it runs for, when one is chosen. `companyCurrency` of exchange-rates.ts asks it. */
+  currency?: string;
   user?: { id?: string; systemPermissions?: string[]; organizationId?: string | null } | null;
   session?: { isSystem?: boolean; organizationId?: string | null } | null;
 }

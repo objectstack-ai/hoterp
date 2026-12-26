@@ -30,6 +30,7 @@ the design says who is right, and where the design is silent, the question goes 
 | `story.ts` | `story()`: random documents from a seed, with a switch for each kind |
 | `trade-story.ts` | the orders, receipts, deliveries, returns and reservations of a story |
 | `request-story.ts` | its purchase requests and the orders made from them |
+| `half-story.ts` | its drafts for a part of a piece, just before a button that asks for goods again |
 | `money-story.ts` | its bills and payments |
 | `making-story.ts` | the bills of materials, work orders, issues, returns and reports of a story |
 | `quality-story.ts` | its inspections, holds, decisions and blocked batches |
@@ -142,6 +143,12 @@ levels and *Request what is missing*. A story with `trade` alone is the same as 
 - *Order* answers `made`, `drafts` and `leftLines` with a reason for each line that it left; *Request* on levels `left`, as *Order* does.
 - When nothing is left the model answers `ok` with an empty `made`, also where the app refuses.
 - It leaves out the notice of a rejection, who may see which draft in an answer, and the text of a note.
+- **A draft for 2.5 pieces**, or any other quantity that Submit or Confirm would refuse, counts with that quantity wherever a button looks at
+  drafts so that nothing is asked for twice (rules 47, 49, 128, 255 and 273). Drafts are added
+  up exactly, with ten decimals (`exact`, `EXACT_PLACES`), and only what remains is rounded up. `partly` in an answer names the
+  drafts of this kind that ask for a part of what was made. The app may name others that ask for a part there, so compare that it names these.
+- `story({ …, trade: true, requests: true, halfPieces: true })` writes such a draft before *Order*, *Request* and *Request What Is Missing*, and with
+  `makeMissing` before *Make* and *Make What Is Missing*; after the button it is put right or deleted. Without the switch a story is as before.
 
 ## Checking bills and payments
 
@@ -302,7 +309,7 @@ const plan = workOut(books);                              // compare suggestions
 expect(brokenInPlan(books, plan)).toEqual([]);            // it can be given the app's plan too
 ```
 
-- `randomBooks({ seed, today, circles })` makes books of eight items on two levels in four warehouses, with drafts, requests, links,
+- `randomBooks({ seed, today, circles })` (with `halves: true` some drafts are for a part of a piece) makes books of eight items on two levels in four warehouses, with drafts, requests, links,
   reservations, minimums, missing and past dates. Create the same records in the app, run the job and compare.
 - With `rework` one or two work orders make an item out of itself, beside purchase orders for all of it, for a part or for none. About one
   in eight of these books has something in `stuck`.
@@ -329,7 +336,7 @@ It leaves out the table *Plan* on the item page and notices.
 
 ## Checking work done outside
 
-`outsideStory({ seed })` orders, sends, receives and takes back on three work orders; `OUTSIDE_ORDERS`, `OUTSIDE_STOCK` and
+`outsideStory({ seed })`, with `halves: true` also with drafts for a part of a piece, orders, sends, receives and takes back on three work orders; `OUTSIDE_ORDERS`, `OUTSIDE_STOCK` and
 `beginOutside` in `outside-bench.ts` say what is there before. `playOutside` does a step on the model and answers `null` for one that
 names something an earlier refusal has left out: skip it in the app as well.
 
@@ -374,7 +381,8 @@ and some that have to be switched on, `ONLY_WHEN_ASKED`, so that a test of an ap
 - `'missing while it waits'`, which needs `requests`: *Request What Is Missing* is pressed while goods for the order wait, some of an expired or
   a blocked batch (rule 218).
 - `'back from the workshop'`, which needs `making`: goods of *Rework* come back and are held again (rule 214 as it is since 26 December 2026),
-  refusals included. Without it *Return* is not pressed on an order that has had goods of a hold.
+  refusals included. Without it *Return* is not pressed on an order that has had goods of a hold. The app
+  has it with issue #481, so its stories switch it on from then on.
 
 `quality: true` tells of all of them. `play` does the steps; `QualityStep` lists them, and `playQuality` says which person does what for each
 set.

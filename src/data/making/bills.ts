@@ -34,8 +34,8 @@ const items = defineSeed(Item, {
   env,
   externalId: 'code',
   records: [
-    { code: 'TOP-180', name: 'Oak Desk Top 180 cm', item_group: 'Desks and Tables', base_unit: PIECE, decimals: 0, description: 'Made in the workshop, for the desk of 180 cm.' },
-    { code: 'DSK-180', name: 'Oak Desk 180 cm', item_group: 'Desks and Tables', base_unit: PIECE, decimals: 0, tax_rate: RATE.sales, batch_tracked: true, barcode: '2000000000138', description: 'Every series has a batch number.' },
+    { code: 'TOP-180', name: 'Oak Desk Top 180 cm', item_group: 'Desks and Tables', base_unit: PIECE, decimals: 0, description: 'Made in the workshop, for the desk of 180 cm.', planned_by: 'need', get_it_by: 'making', days_to_get_it: 2 },
+    { code: 'DSK-180', name: 'Oak Desk 180 cm', item_group: 'Desks and Tables', base_unit: PIECE, decimals: 0, tax_rate: RATE.sales, batch_tracked: true, barcode: '2000000000138', description: 'Every series has a batch number.', planned_by: 'need', get_it_by: 'making', days_to_get_it: 5 },
     { code: 'OIL-MPL', name: 'Maple Lane Furniture Oil', item_group: 'Oil and Glue', base_unit: LITRE, decimals: 3, batch_tracked: true, shelf_life_days: 365, description: 'Mixed in the workshop, for care at home.' },
   ],
 });
