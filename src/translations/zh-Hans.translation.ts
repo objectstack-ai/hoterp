@@ -341,7 +341,7 @@ export const zhHans: TranslationData = {
     erp_deposit_request: { label: '定金请求' },
     erp_picking_slip: { label: '拣货单', components: { erp_lines: LINES } },
     erp_purchase_order: { label: '采购订单' },
-    erp_purchase_order_print: { label: '采购订单', components: { erp_lines: LINES, erp_lines_before_tax: LINES, erp_lines_plain: LINES } },
+    erp_purchase_order_print: { label: '采购订单', components: { erp_lines: LINES, erp_lines_before_tax: LINES, erp_lines_plain: LINES, erp_work_to_do: { title: '外协加工' } } },
     erp_purchase_receipt: { label: '收货单' },
     erp_purchase_request: { label: '采购申请' },
     erp_sales_order: { label: '销售订单' },

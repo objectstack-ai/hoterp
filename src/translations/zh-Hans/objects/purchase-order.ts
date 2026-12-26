@@ -22,6 +22,7 @@ export const erp_purchase_order: ObjectTranslationData = {
     payment_terms: { label: '付款条件', help: '留空时，账单使用供应商的付款条件。要求当天付款的，请选 0 天的付款条件。' },
     warehouse: { label: '仓库', help: '明细行没有另选仓库时，货物收到这里。已有的行保持原来的仓库。' },
     deliver_to: { label: '送货至', help: '各明细行的仓库及其地址，以订单确认时为准。' },
+    has_outside_work: { label: '有外协加工', help: '确认订单时，其中有为工单订购的外协加工。' },
   },
   _actions: {
     erp_confirm_purchase_order: { ...CONFIRM, refusals: refusalsOf(ConfirmPurchaseOrder) },
