@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import config from '../../objectstack.config';
 import { openCosting, type Costingroom } from './costing-room';
 
-/** The cost entries of Maple Lane Furniture are data. Here it is seen that they are what the buttons write, and that its costs are worked out from them once it has a currency. */
+/** The cost entries of Maple Lane Furniture are data. Here it is seen that they are what the buttons write, and that its costs are worked out from them. */
 describe('The costs of the demo company', () => {
   const staff = { object: 'sys_user', externalId: 'email', records: config.demoStaff!.map(({ name, email }) => ({ name, email })) };
   let room: Costingroom;
@@ -13,10 +13,7 @@ describe('The costs of the demo company', () => {
   afterAll(() => room?.close());
   const linesOf = async (cost_entry: string) => (await room.rows('erp_cost_entry_line', { cost_entry })).sort((a, b) => a.line_number - b.line_number);
 
-  it('has none while no currency is chosen, and then everything that came in has one, but for what the workshop made', async () => {
-    expect(await room.run()).toBeUndefined();
-    expect(await room.rows('erp_value_ledger')).toEqual([]);
-    await room.currency('USD');
+  it('are there for everything that came in, but for what the workshop made', async () => {
     expect(await room.run()).toBeUndefined();
     await room.valuesAddUp();
     const costs = await room.itemCosts();

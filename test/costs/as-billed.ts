@@ -66,7 +66,8 @@ export const billingCustomers = (room: Costingroom) => {
     for (const [at, { quantity = 1, price, item = 'DESK', ...line }] of lines.entries()) {
       const goods = line.order_line || line.movement_line;
       const [{ id: itemId, base_unit }] = await room.rows('erp_item', { code: item });
-      const amount = Math.round(quantity * price * 100) / 100;
+      // A reversal has the opposite amounts, and quantities above zero.
+      const amount = ((header.reverses ? -1 : 1) * Math.round(quantity * price * 100)) / 100;
       const { id: added } = await engine.insert('erp_sales_bill_line', { sales_bill: id, line_number: at + 1, quantity, price, amount, ...(goods ? { item: itemId, base_quantity: quantity, base_unit } : { category: room.idOf('Freight') }), ...line }, system);
       await engine.update('erp_sales_bill_line', { id: added, company_amount: amount }, system);
       ids.push(added);

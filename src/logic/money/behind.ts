@@ -1,5 +1,5 @@
 import { rowsOf, type Ctx, type Row } from '../context.js';
-import { progressOf, takeOrders, type OrderObject, type OrderStatus } from '../goods/orders.js';
+import { billedOf, takeOrders, type OrderObject, type OrderStatus } from '../goods/orders.js';
 import { fromWhole, whole } from '../quantities.js';
 import { rowsById } from '../records.js';
 import { plainToBill, toBillOn } from './to-bill.js';
@@ -98,9 +98,7 @@ export const writeBilled = async (ctx: Ctx, object: 'erp_sales_order_line' | 'er
   if (movements) return lines;
   for (const id of documents) {
     const all = await Line.find({ where: { [document]: id }, fields: ['id', 'ordered_quantity', 'billed_quantity'], limit: 5000 });
-    // As progressOf counts what is delivered.
-    const billed = progressOf(all.map((line) => ({ ordered_quantity: line.ordered_quantity as number, delivered_quantity: (line.billed_quantity as number | null) ?? 0, to_replace_quantity: 0 })));
-    await rowsOf(ctx, 'erp_' + document).update({ billed }, { multi: true, where: { id } });
+    await rowsOf(ctx, 'erp_' + document).update({ billed: billedOf(all) }, { multi: true, where: { id } });
   }
   return lines;
 };

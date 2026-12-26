@@ -4,6 +4,7 @@ import type { Role } from '../fixtures/stock-company';
 import type { CostKind, CostWho } from '../oracle/cost-story';
 import { brokenCosts, changedWhenClosed, summed, type CostBooks } from '../oracle/cost-holds';
 import type { Model, ValueRow } from '../oracle/model';
+import { namesOfBills } from '../money/storyteller';
 import { ACTS, refusedWith, type Acts, type Costs, type Stage, type Trade } from '../movements/storyteller';
 import { openCosting, type Costingroom } from './costing-room';
 
@@ -132,6 +133,22 @@ const expectSameDays = async (stage: Stage, model: Model, dates: string[]) => {
     expect([code, inWords(answer.data.warehouses)]).toEqual([code, inWords(model.costs.byWarehouse(code))]);
   }
 };
+/** What was earned on each line that customers were billed. A line of goods whose cost is missing has none in either. */
+const expectSameMargins = async ({ room }: Stage, model: Model) => {
+  const [lines, bills, names] = [new Map((await room.rows('erp_sales_bill_line')).map((line) => [line.id, line])), new Map((await room.rows('erp_sales_bill')).map((bill) => [bill.id, bill])), namesOfBills()];
+  const amount = (value: unknown) => (value == null ? null : Number(value));
+  const inOrder = (rows: Record<string, unknown>[]) => rows.map((row) => JSON.stringify(row)).sort();
+  const inApp = (await room.rows('erp_sales_margin')).map((row) => {
+    const { sales_bill, line_number } = lines.get(row.sales_bill_line)!;
+    // One that is missing says so, and one that is there does not.
+    expect(row.cost == null, `${names.get(sales_bill)} ${line_number}`).toBe(Boolean(row.cost_missing));
+    expect(day(row.margin_date)).toBe(day(bills.get(sales_bill)!.bill_date));
+    return { bill: names.get(sales_bill), line: line_number, date: day(row.margin_date), customer: room.codeOf(row.customer), item: room.codeOf(row.item), quantity: Number(row.quantity ?? 0), amount: Number(row.amount), cost: amount(row.cost), margin: amount(row.margin) };
+  });
+  expect(inOrder(inApp)).toEqual(inOrder(model.costs.margins()!.map(({ bill, line, date, customer, item, quantity, amount: net, cost, margin }) => ({
+    bill, line, date, customer, item, quantity: Number(quantity), amount: Number(net), cost: amount(cost), margin: amount(margin),
+  }))));
+};
 /** Every value row is the same in both, by ledger row, day, kind and whether it is expected: so is what everything is worth at the end of every day. And so are the lists for Accounts and the average of every item. */
 export const expectSameCosts = async (stage: Stage, model: Model) => {
   const books = await booksOf(stage, model);
@@ -150,8 +167,8 @@ export const expectSameCosts = async (stage: Stage, model: Model) => {
 };
 
 const KINDS = { 'closed accounts': true, exports: false };
-/** For `tellStories`: a story of what goods cost, with what `switches` leaves on. Exports are card 15. */
-export const costs = (switches: Partial<Record<CostKind, boolean>> = {}): Costs => ({
+/** For `tellStories`: a story of what goods cost, with what `switches` leaves on. Exports are card 15. With `billed`, it has bills to customers too, and the story of these has made the rates and taxes. */
+export const costs = (switches: Partial<Record<CostKind, boolean>> = {}, billed = false): Costs => ({
   switches: { ...KINDS, ...switches },
   open: async () => {
     const room = await openCosting();
@@ -162,10 +179,12 @@ export const costs = (switches: Partial<Record<CostKind, boolean>> = {}): Costs 
     entries.clear();
     before = undefined;
     const costing = room as unknown as Costingroom;
-    for (const row of await room.rows('erp_item')) if (row.tax_rate) await costing.write('erp_item', { id: row.id, tax_rate: null });
-    for (const object of ['sys_exchange_rate', 'erp_tax_rate']) await costing.remove(object);
-    for (const { currency, from, buys } of rates!.exchange) await costing.exchange(currency, Number(buys), from);
-    for (const { code, percent, isCost = false } of rates!.tax) room.know(code, (await room.create('accountsManager', 'erp_tax_rate', { name: code, percentage: Number(percent), counts_as_cost: isCost })).id);
+    if (!billed) {
+      for (const row of await room.rows('erp_item')) if (row.tax_rate) await costing.write('erp_item', { id: row.id, tax_rate: null });
+      for (const object of ['sys_exchange_rate', 'erp_tax_rate']) await costing.remove(object);
+      for (const { currency, from, buys } of rates!.exchange) await costing.exchange(currency, Number(buys), from);
+      for (const { code, percent, isCost = false } of rates!.tax) room.know(code, (await room.create('accountsManager', 'erp_tax_rate', { name: code, percentage: Number(percent), counts_as_cost: isCost })).id);
+    }
     const taxed = async (object: string, all: { code: string; taxRate?: string }[]) => {
       for (const { code, taxRate } of all) if (taxRate) expect(await room.call('masterData', 'PATCH', `/data/${object}/${room.idOf(code)}`, { tax_rate: room.idOf(taxRate) })).toMatchObject({ ok: true });
     };
@@ -173,7 +192,10 @@ export const costs = (switches: Partial<Record<CostKind, boolean>> = {}): Costs 
     await taxed('erp_customer', market!.customers);
     await taxed('erp_supplier', market!.suppliers);
   },
-  valued: async (stage, model) => void (await expectSameCosts(stage, model)),
+  async valued(stage, model) {
+    await expectSameCosts(stage, model);
+    if (billed) await expectSameMargins(stage, model);
+  },
 });
 
 /**

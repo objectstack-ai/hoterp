@@ -5,6 +5,7 @@ dist
 .DS_Store
 .env
 .env.*
+*.bundled_*.mjs
 # What the platform generates of the objects: `pnpm types`.
 /src/types/objectstack.d.ts
 test-results/

@@ -73,3 +73,13 @@ export const dueOn = (day: string, terms?: { days?: number | null; from_end_of_m
   const from = terms?.from_end_of_month ? Date.UTC(year, month, 0) : Date.UTC(year, month - 1, date);
   return new Date(from + Number(terms?.days ?? 0) * 86_400_000).toISOString().slice(0, 10);
 };
+
+/**
+ * For whatever takes an amount of money that a person types: refuses one with more decimals than its currency. It is not rounded: a list with such a number has another mistake behind it, and
+ * rounded it would not add up any more. An amount that is empty passes. Whoever calls it declares `AMOUNT_DECIMALS`. The same as the text `TYPED_AMOUNTS` of src/money/amounts.ts.
+ */
+export const refuseDecimals = (amount: unknown, currency: string) => {
+  if (amount == null || fromCoins(inCoins(amount, currency), currency) === Number(amount)) return;
+  const decimals = decimalsOf(currency);
+  throw { code: 'AMOUNT_DECIMALS', ...(decimals ? {} : { reason: 'none' }), params: { amount: String(Number(amount)), currency, decimals: String(decimals) } };
+};

@@ -4,6 +4,8 @@ import { decimalsOf } from '../src/logic/currencies';
 import * as documents from '../src/logic/drafts';
 import { dueOn, sumOf, taxOf } from '../src/logic/money/amounts';
 import { rateOfNewLine, taxedByRate, taxOfOrder } from '../src/logic/money/tax-on-orders';
+import { taxesOn, writeTaxRows } from '../src/logic/money/tax-rows';
+import { lastConfirmed } from '../src/logic/money/to-bill';
 import { addressLines } from '../src/logic/orders/addresses';
 import { baseUnitsOf, orderLineQuantity } from '../src/logic/orders/line-quantity';
 import { amountOf, findPrices, totalOf } from '../src/logic/orders/pricing';
@@ -12,7 +14,10 @@ import * as orderNumbers from '../src/logic/production/order-numbers';
 import * as quantities from '../src/logic/quantities';
 import { requestOfLine, unitsOf } from '../src/logic/requests/requests';
 import { refuseUnitEntered } from '../src/logic/units-entered';
+import { AMOUNTS } from '../src/money/amounts';
 import { TAX_ON_ORDERS } from '../src/money/tax-on-orders';
+import { TAX_ROWS } from '../src/money/tax-rows';
+import { LAST_CONFIRMED } from '../src/money/to-bill';
 import { ADDRESS_LINES } from '../src/posting/addresses';
 import { DAYS } from '../src/posting/days';
 import { draftOnly, itemOfLine, lineOfDraft, PURCHASE_ORDER, SALES_ORDER } from '../src/posting/drafts';
@@ -81,6 +86,14 @@ const database = (tables: Record<string, Stored[]>, ctx: Record<string, unknown>
         const changed = find({ where: options?.where ?? { id: values.id } });
         for (const row of changed) Object.assign(row, values);
         return changed.length;
+      },
+      insert: async (values: any) => {
+        ask(name, 'insert', values);
+        (rows[name] ??= []).push({ id: `new ${rows[name].length}`, ...values });
+      },
+      delete: async (which: any) => {
+        ask(name, 'delete', which);
+        rows[name] = rows[name].filter((row) => !find(which).includes(row));
       },
     };
   };
@@ -334,6 +347,46 @@ it('finds the same codes of a supplier', async () => {
     const { answer } = await same(() => database(tables), (ctx) => supplierCodes(ctx, supplier, [...items, 'i1']), SUPPLIER_CODES, `supplierCodes(${JSON.stringify(supplier)}, ${JSON.stringify([...items, 'i1'])})`);
     expect((answer as Map<string, unknown>).size).toBe(supplier ? 115 : 0);
   }
+});
+
+describe('Bills', () => {
+  it('take the line of an order as it was last confirmed the same', () => {
+    const theirs = inText<typeof lastConfirmed>(`${QUANTITIES}${LAST_CONFIRMED}`, 'lastConfirmed');
+    const pick = picking(37);
+    const holds = new Set<unknown>();
+    for (let i = 0; i < 2000; i++) {
+      const line = {
+        id: 'l', quantity: pick(1, 2.5), unit: pick(null, 'EA', 'BOX'), base_unit: 'EA', base_units_per_unit: pick<unknown>(null, 12, '0.5'), unit_changed: pick(false, true, undefined), price: pick(null, 0, 9.99),
+        discount: pick(null, 5), tax_rate: pick(null, 'full'), confirmed_quantity: pick(null, undefined, 0, 3), confirmed_unit: pick('EA', 'BOX'), confirmed_price: pick(null, 7.5), confirmed_discount: pick(0, 2.5), confirmed_tax_rate: pick(null, 'low'),
+      };
+      const mine = lastConfirmed(line);
+      expect(mine, JSON.stringify(line)).toEqual(theirs(line));
+      holds.add(mine.holds);
+    }
+    expect(holds).toEqual(new Set([1, null, 0, 12, 0.5]));
+  });
+
+  it('have the same tax by rate, and write the same rows of it', async () => {
+    const pick = picking(41);
+    const written = new Set<string>();
+    for (let i = 0; i < 1000; i++) {
+      const currency = pick('USD', 'JPY', 'KWD');
+      const lines = Array.from({ length: pick(0, 1, 4, 9) }, () => ({ amount: pick(null, 0, 10, 99.95, -3.5, 1234), tax_rate: pick(null, 'a', 'b', 'c') }));
+      const typed = pick(undefined, undefined, new Map([['a', 0.23]]));
+      const rates = [['a', 7.25], ['b', '20'], ['c', 0]].map(([id, percentage]) => ({ id: id as string, percentage }));
+      const there = ['a', 'b', 'c'].flatMap((tax_rate) => pick([], [{ id: 'row ' + tax_rate, sales_bill: 'bill', tax_rate, percentage: 20, taxed_amount: pick(10, 0), tax: pick(2, 0) }]));
+      const { asked } = await same(() => database({ erp_tax_rate: rates, erp_sales_bill_tax: there }), async (ctx) => {
+        const taxes = await taxesOn(ctx, lines, currency, typed);
+        await writeTaxRows(ctx, { object: 'erp_sales_bill', field: 'sales_bill' }, 'bill', taxes.rows);
+        return taxes;
+      }, `${QUANTITIES}${DECIMALS_OF}${AMOUNTS}${TAX_ROWS}
+        const typed = ${typed ? `new Map(${JSON.stringify([...typed])})` : 'undefined'};
+        const taxes = await taxesOn(${JSON.stringify(lines)}, '${currency}', typed);
+        await writeTaxRows({ object: 'erp_sales_bill', field: 'sales_bill' }, 'bill', taxes.rows);`, 'taxes', JSON.stringify({ lines, currency, there }));
+      written.add(String(asked > 2));
+    }
+    expect(written).toEqual(new Set(['true', 'false']));
+  });
 });
 
 it('writes the same address on an envelope', () => {

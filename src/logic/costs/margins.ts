@@ -72,8 +72,9 @@ const addRows = async (ctx: Ctx, bills: AppRecord<'erp_sales_bill'>[], currencyO
         const { bill_date, customer, posted_at, organization_id, kind, status } = of.get(line.sales_bill)!;
         if (!(await currencyOf(organization_id))) continue;
         const item = line.item ? items.get(line.item)! : null;
-        const sign = (kind === 'credit') === (status === 'reversal') ? 1 : -1;
-        const amount = sign * Number(line.company_amount);
+        // A credit and its reversal have the amounts of a bill and of its reversal, and so says the kind which way they count. A reversal has the opposite amounts of what it reverses, but the same quantities.
+        const credits = kind === 'credit' ? -1 : 1;
+        const [amount, sign] = [credits * Number(line.company_amount), status === 'reversal' ? -credits : credits];
         rows.push({
           sales_bill_line: line.id, margin_date: dayText(bill_date), posted_at: new Date(posted_at!).toISOString(), customer, item: line.item ?? null, item_group: item?.item_group ?? null,
           quantity: item && !line.price_only ? sign * Number(line.base_quantity) : null, unit: item ? line.base_unit : null, amount, cost_missing: false, ...(organization_id && { organization_id }),
