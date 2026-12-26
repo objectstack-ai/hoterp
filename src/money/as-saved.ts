@@ -94,6 +94,8 @@ export const billAsSaved = (bill: Bill) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS
  * and `billLineAmounts`. They change `line` and `ctx.input` both. Leaves `bill`, which is held, and null where there is nothing to do: an action writes the amounts of the lines that it
  * changes by itself.
  *
+ * *Credited Line* and *Price Only* are a credit's alone. On any other document they are refused, because a line that has one of them does not count as billing its goods.
+ *
  * ⚠ Every line that a person saves reads all lines of the bill: 500 imported at once take 40 seconds and more. An action that inserts lines numbers them, and then this hook does not run
  * (`BILL_LINE_WRITTEN_BY_HAND`): it writes their amounts and `rate_date`, the rows of the tax and the totals by itself, with the functions of amounts.ts, and is done in a tenth of the time.
  */
@@ -101,6 +103,7 @@ export const billLineAsSaved = (document: Bill) => `${QUANTITIES}${DECIMALS_OF}$
       const Bill = ctx.api.object('${document.object}');
       const bill = !ctx.previous || byPerson ? await Bill.findOne({ where: { id } }) : null;
       if (ctx.event === 'beforeUpdate' && ctx.input.company_amount !== undefined && !byPerson && (await Bill.findOne({ where: { id } }))?.status !== 'draft') ${LEAVE_COMPANY_AMOUNT}
+      if (bill && bill.kind !== 'credit' && ctx.event !== 'beforeDelete' && (line.credited_line || line.price_only)) throw { code: 'ONLY_ON_A_CREDIT' };
 `;
 
 /**

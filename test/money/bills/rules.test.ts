@@ -41,6 +41,41 @@ describe('Bills to customers, refused and allowed', () => {
       }
     });
 
+    it.each(['bill', 'settled_outside'])('takes no field of a credit on a line of the kind %s, so its goods are not billed twice', async (kind) => {
+      const by = kind === 'bill' ? 'accounts' : 'accountsManager';
+      const order = await sold(5);
+      const earlier = await office.posted(await office.draftSalesBill({ lines: [{ price: 5 }] }));
+      const [another] = await office.billLines(earlier);
+      const [draft] = await office.made(kind === 'bill' ? office.bill(order) : office.settle(order.lines));
+      const [line] = await office.billLines(draft);
+      const credited = { credited_line: another.id };
+      for (const values of [{ price_only: true }, credited, { ...credited, quantity: 7 }, { ...credited, price_only: true }]) {
+        const no = { ok: false, status: 409, message: 'Credited Line and Price Only are for the lines of a credit. Leave both empty here.' };
+        expect(await office.editBillLine(line.id, values)).toMatchObject(no);
+        expect(await office.addBillLine(draft, { order_line: order.lines[0], quantity: 1, ...values })).toMatchObject(no);
+      }
+      expect(await office.billLines(draft)).toMatchObject([{ quantity: 5, base_quantity: 5, price_only: false }]);
+      // A form sends them along empty, and every change of the quantity goes into the base quantity.
+      expect(await office.editBillLine(line.id, { credited_line: null, price_only: false, quantity: 7 })).toMatchObject({ ok: true });
+      expect(await office.billLines(draft)).toMatchObject([{ quantity: 7, base_quantity: 7 }]);
+      await refused(draft, '7 DESK are too many. 5 have been delivered', by);
+      expect(await office.editBillLine(line.id, { quantity: 5 })).toMatchObject({ ok: true });
+      await office.posted(draft, by);
+      expect(await office.progress(order.lines[0])).toEqual({ billed: 5, to_bill: 0 });
+      expect(await office.bill(order)).toMatchObject({ ok: false });
+      expect(await office.owes()).toBe(kind === 'bill' ? 905 : 5);
+    });
+
+    it.each(['bill', 'settled_outside'])('refuses a line that was entered for a credit on what is now of the kind %s', async (kind) => {
+      const order = await sold(5);
+      const [made] = await office.made(office.bill(order));
+      const [billed] = await office.billLines(await office.posted(made));
+      const credit = await office.draftSalesBill({ kind: 'credit', note: 'Given away.', lines: [{ order_line: order.lines[0], credited_line: billed.id, price_only: true, quantity: 1, price: 180 }] });
+      expect(await office.editBill(credit, { kind })).toMatchObject({ ok: true });
+      await refused(credit, /Line 1: it was entered for a credit\. Delete the line/, 'accountsManager');
+      expect(await office.progress(order.lines[0])).toEqual({ billed: 5, to_bill: 0 });
+    });
+
     it('waits for an order that is being changed, and refuses one in another currency', async () => {
       const order = await sold();
       const [draft] = await office.made(office.bill(order));
