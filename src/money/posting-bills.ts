@@ -3,7 +3,7 @@ import type { RefusalCode } from '../posting/refusals.js';
 
 /** What Post, Reverse and *Change Due Date* of what is billed and credited refuse. What they do is in src/logic/money/posting-bills.ts. */
 const BILL_REFUSALS = [
-  ...POSTING_REFUSALS, 'DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'MONEY_BUSY', 'DOCUMENT_BUSY', 'EXCHANGE_RATE_MISSING', 'ACCOUNTS_CLOSED',
+  ...POSTING_REFUSALS, 'DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'MONEY_BUSY', 'DOCUMENT_BUSY', 'EXCHANGE_RATE_MISSING', 'ACCOUNTS_CLOSED', 'COMPANY_CURRENCY_MISSING',
 ] satisfies RefusalCode[];
 export const POST_BILL_REFUSALS = [...BILL_REFUSALS, 'NOT_BUILT_YET', 'ALREADY_POSTED', 'MONEY_FOR_MANAGER', 'NO_LINES', 'TOO_MANY_LINES', 'AMOUNT_DECIMALS', 'BILL_NOT_POSTED'] satisfies RefusalCode[];
 export const REVERSE_BILL_REFUSALS = [...BILL_REFUSALS, 'NOT_BUILT_YET', 'NOT_POSTED', 'ALREADY_REVERSED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'BILL_NOT_REVERSED'] satisfies RefusalCode[];
