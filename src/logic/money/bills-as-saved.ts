@@ -5,14 +5,14 @@ import { organizationOf, rateOn } from '../exchange-rates.js';
 import { addressLines } from '../orders/addresses.js';
 import { isEmpty } from '../orders/parties.js';
 import { amountOnBill, asNumber, dueOn, refuseDecimals, sumOf, taxOf, type Taxed } from './amounts.js';
+import { creditedOnLine, creditLineAmounts } from './credits-as-saved.js';
 import { moneyAndParty } from './party.js';
 import { goodsOnSalesLine, ratesOfOtherCustomer } from './sales-bills-as-saved.js';
-import { creditedOnSalesLine, taxOfSalesCredit } from './sales-credits.js';
 import { goodsOnPurchaseLine, supplierBillSaved, taxOfPurchaseCredit } from './supplier-bills.js';
 
 /**
  * Rule 8 for bills and credits, and what is written into a draft as it is saved: currency, due date, amounts, tax by rate and totals (rules 53 to 55 of docs/stages/03/design.md). What only one card
- * needs is in the file of that card: sales-bills-as-saved.ts, sales-credits.ts and supplier-bills.ts, whose functions are called here.
+ * needs is in the file of that card: sales-bills-as-saved.ts, credits-as-saved.ts and supplier-bills.ts, whose functions are called here.
  */
 type Bill = typeof SALES_BILL | typeof PURCHASE_BILL;
 const isSales = ({ object }: Bill) => object === 'erp_sales_bill';
@@ -126,13 +126,13 @@ const lineTaken = async (ctx: LineHook, document: Bill): Promise<LineOnBill | un
   return { ...taken, bill };
 };
 
-/** The amount of the line by rule 53. */
+/** The amount of the line by rule 53. On a credit `creditLineAmounts` works it out, last. */
 const amountOnSalesLine = (ctx: LineHook, { line, bill }: LineOnBill) => {
-  if (bill && ctx.event !== 'beforeDelete') ctx.input.amount = line.amount = amountOnBill(line, bill.currency);
+  if (bill && bill.kind !== 'credit' && ctx.event !== 'beforeDelete') ctx.input.amount = line.amount = amountOnBill(line, bill.currency);
 };
 /** On a supplier's bill an amount that is entered stays, to match the paper (rule 69), until quantity, price or discount changes. */
 const amountOnPurchaseLine = (ctx: LineHook, { line, before, bill }: LineOnBill) => {
-  if (!bill || ctx.event === 'beforeDelete') return;
+  if (!bill || bill.kind === 'credit' || ctx.event === 'beforeDelete') return;
   const amount = amountOnBill(line, bill.currency);
   const differs = (field: string) => Number(line[field] ?? 0) !== Number(before?.[field] ?? 0);
   const entered = ctx.input.amount != null && (!before || differs('amount')) && Number(ctx.input.amount) !== amount;
@@ -146,9 +146,11 @@ const amountOnPurchaseLine = (ctx: LineHook, { line, before, bill }: LineOnBill)
  *
  * ⚠ When several new lines come at once, this can run for all of them before the first is there to be read, as `priceOnLine` says of an import. That shows by the newest line. Then the new
  * totals are the old ones and the difference that this line makes, worked out from the rows of the tax: the tax of a rate comes from the sum of its lines, so the result is the same.
+ *
+ * On a credit `creditLineAmounts` in credits-as-saved.ts does all of this, because its lines take their amounts and their tax from what they credit.
  */
 const totalsOfBill = async (ctx: LineHook, { line, before, id, bill }: LineOnBill, document: Bill) => {
-  if (!bill) return;
+  if (!bill || bill.kind === 'credit') return;
   const deleted = ctx.event === 'beforeDelete';
   if (!deleted) ctx.input.rate_date = String(bill.bill_date).slice(0, 10);
   const Tax = rowsOf(ctx, `${document.object}_tax`);
@@ -198,10 +200,10 @@ export const salesBillLineSaved = async (ctx: HookContext<'erp_sales_bill_line',
   const taken = await lineTaken(ctx, SALES_BILL);
   if (!taken) return;
   await goodsOnSalesLine(ctx, taken);
-  await creditedOnSalesLine(ctx, taken);
+  await creditedOnLine(ctx, 'sales', taken);
   amountOnSalesLine(ctx, taken);
   await totalsOfBill(ctx, taken, SALES_BILL);
-  await taxOfSalesCredit(ctx, taken);
+  await creditLineAmounts(ctx, 'sales', taken);
 };
 export const purchaseBillLineSaved = async (ctx: HookContext<'erp_purchase_bill_line', Saves>) => {
   const taken = await lineTaken(ctx, PURCHASE_BILL);

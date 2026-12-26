@@ -55,6 +55,18 @@ describe('accepting in a company with 10,000 planned items', () => {
     }
   }, 600_000);
 
+  it('four people who each make 500 at the same moment', async () => {
+    const makers = await room.app.users(4, 'erp_production');
+    const ids = await open('make', 2000);
+    const began = Date.now();
+    const said = await Promise.all(makers.map(async (by, i) => {
+      const { ok, code, message } = await room.call(by, 'POST', '/actions/erp_suggestion/erp_make_suggestions', { params: { _selectedIds: ids.slice(i * 500, (i + 1) * 500) } });
+      return `${((Date.now() - began) / 1000).toFixed(1)} s: ${ok ? 'made' : `${code} ${message}`}`;
+    }));
+    console.log(said.sort((a, b) => parseFloat(a) - parseFloat(b)).join('\n'));
+    expect(said.filter((one) => !/: made$|: PLAN_IS_BEING_WRITTEN /.test(one))).toEqual([]);
+  }, 300_000);
+
   it('Plan on the page of an item', async () => {
     const [most] = await room.app.database.query<{ item: string }>(`select item from erp_suggestion group by item order by count(*) desc limit 1`);
     for (const item of ['volume-i20', 'volume-i6000', 'volume-i9500', most.item]) {
