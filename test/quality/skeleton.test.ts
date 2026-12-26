@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { day } from '../fixtures/stock-company';
+import { day, type Role } from '../fixtures/stock-company';
 import { openInspectionRoom } from './inspection-room';
 
 /** What stands before any rule of stage 6Q-1 is written: what people enter, what only the system writes, the places of checks, and what is closed. */
@@ -59,6 +59,30 @@ describe('Plans, inspections and holds', () => {
       }
       expect((await save(by, 'erp_hold_decision', decision.id, { note: 'Mine' })).status, by).toBe(403);
     }
+  });
+
+  // No permission set stops whoever registered first. Without its inspection or its hold, what waits or is held would stay so for good.
+  it('nor does the owner of the installation, in any status and by any way in, who still writes a note', async () => {
+    const owner = 'installer' as Role;
+    Object.assign(room.tokens, { installer: await room.stack.signIn() });
+    const inspections = [];
+    for (const status of ['open', 'in_progress', 'done', 'cancelled']) inspections.push((await room.asSystem('erp_inspection', { id: (await room.inspectionRow({ item: 'LEG', quantity: 5 })).id, ...(status === 'open' ? {} : { status }) })).id);
+    const holds = [];
+    for (const status of ['open', 'decided', 'cancelled']) holds.push((await room.asSystem('erp_hold', { id: (await room.holdRow({ item: 'LEG', quantity: 5 })).id, status })).id);
+    const row = await room.asSystem('erp_inspection_check', { inspection: inspections[1], line_number: 1, position: 0, what: 'Surface', kind: 'yes_or_no' });
+    const there = { erp_inspection: inspections, erp_inspection_check: [row.id], erp_hold: holds };
+    const wanted = { erp_inspection: { item: room.idOf('LEG'), quantity: 5, plan: room.idOf('LOOK'), kind: 'in_stock' }, erp_inspection_check: { inspection: inspections[1], what: 'Mine', kind: 'yes_or_no' }, erp_hold: { item: room.idOf('LEG'), quantity: 5, kind: 'goods', reason: 'material' } };
+    const refused = { ok: false, status: 403, code: 'PERMISSION_DENIED' };
+    for (const [object, ids] of Object.entries(there)) {
+      for (const id of ids) expect(await room.call(owner, 'DELETE', `/data/${object}/${id}`), object).toMatchObject(refused);
+      expect(await add(owner, object, wanted[object as keyof typeof wanted]), object).toMatchObject(refused);
+      // Several at once, and from a file.
+      for (const [path, body] of [['deleteMany', { ids }], ['createMany', [wanted[object as keyof typeof wanted]]], ['import', { format: 'json', rows: [wanted[object as keyof typeof wanted]] }]] as const) await room.call(owner, 'POST', `/data/${object}/${path}`, body);
+      expect((await room.rows(object)).map(({ id }) => id).sort(), object).toEqual([...ids].sort());
+    }
+    expect(await save(owner, 'erp_inspection', inspections[0], { note: 'Behind the door' })).toMatchObject({ ok: true });
+    expect(await save(owner, 'erp_inspection_check', row.id, { result: 'ok' })).toMatchObject({ ok: true });
+    expect(await save(owner, 'erp_hold', holds[0], { cause: 'A blunt blade' })).toMatchObject({ ok: true });
   });
 
   it('nobody writes what the system keeps, neither the numbers of on hand nor what an inspection or a hold says', async () => {

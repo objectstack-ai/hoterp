@@ -55,7 +55,7 @@ const MADE_BY_A_BUTTON = {
   },
 };
 // A planning run is no document: the demo company has none, and nobody enters one.
-const numbered = config.objects!.filter(({ managedBy }) => managedBy !== 'engine-owned').flatMap(({ name, fields }) =>
+const numbered = config.objects!.filter(({ name, managedBy }) => managedBy !== 'engine-owned' || name in MADE_BY_A_BUTTON).flatMap(({ name, fields }) =>
   Object.entries(fields).filter(([, { type }]) => type === 'autonumber').map(([field]) => ({ object: name, field })));
 
 it('every kind of document is tried', () => {
