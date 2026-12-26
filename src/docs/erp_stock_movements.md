@@ -74,6 +74,9 @@ scanner that types. The ObjectStack mobile app also offers a camera button on th
 To enter many lines at once, import them from a spreadsheet. The lines are numbered as they are saved, after
 those that are there. A movement holds at most 500 lines when it is posted; split a longer one.
 
+In **Edit**, one **Update** saves up to 500 changed or added lines, all of them or none. So many can take the better part of a minute: leave the
+window open until it closes by itself.
+
 ## Posting
 
 Open the draft and press **Post**. Either every line is posted or none is. When something is wrong, nothing changes, the movement stays

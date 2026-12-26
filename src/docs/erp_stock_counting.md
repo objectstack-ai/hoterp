@@ -55,7 +55,8 @@ On a phone it works the same way: item and quantity are next to each other, and 
    sheet lists the goods with room for the quantities, and never shows what the system holds.
 2. Write down when you counted.
 3. Later, open the count and press **Edit**. Enter that time in **Counted At** and the quantities in the lines below it, and press
-   **Update**. It saves both. At most 200 changed lines are saved at once, so press **Update** in between when there are more.
+   **Update**. It saves both, or nothing when a line is refused. One **Update** saves a whole count of 500 lines, which can take
+   the better part of a minute. Leave the window open until it closes by itself.
 
 **Counted At** is in the time zone of your company, whatever the device is set to. It counts for every line, instead of the time you typed. Leave it empty for a count on screen. When the time was wrong,
 correct it: differences that were worked out before are emptied.
