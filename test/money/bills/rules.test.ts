@@ -289,6 +289,50 @@ describe('Bills to customers, refused and allowed', () => {
     });
   });
 
+  describe('What a line takes', () => {
+    it('is the tax rate of its order, also when the draft gets another customer: only a line without an order takes a rate anew (rule 53)', async () => {
+      const [twenty, five] = [await office.rate(20), await office.rate(5)];
+      await office.write('erp_customer', { id: office.idOf('SOUTH'), tax_rate: office.idOf(five) });
+      const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 5, price: 180, tax: twenty }] });
+      await office.delivered(order.lines[0], 5);
+      const [bill] = await office.made(office.bill(order));
+      expect(await office.addBillLine(bill, { category: office.idOf('Freight'), quantity: 1, price: 100 })).toMatchObject({ ok: true });
+      expect(await office.sums(bill)).toEqual([1000, 180, 1180]);
+      expect(await office.editBill(bill, { customer: office.idOf('SOUTH') })).toMatchObject({ ok: true });
+      expect((await office.billLines(bill)).map(({ tax_rate }) => tax_rate)).toEqual([twenty, five].map(office.idOf));
+      expect(await office.sums(bill)).toEqual([1000, 185, 1185]);
+    });
+
+    it('is the price on the day of the movement where goods were sold without an order, by hand and by Bill (rule 51)', async () => {
+      for (const [valid_from, price] of [[day(-10), 180], [day(-2), 200]] as const)
+        await office.create('masterData', 'erp_sales_price', { item: office.idOf('DESK'), currency: 'USD', unit: 'H87', valid_from, price });
+      const movement = await given('NORTH', 3, day(-5));
+      const byHand = await office.draftSalesBill({ bill_date: day(), lines: [{ movement_line: movement.lines[0], quantity: 1 }] });
+      expect(await office.lines(byHand)).toEqual([[1, 'H87', 180, 180]]);
+      const [made] = await office.made(office.billGoods(movement));
+      expect(await office.lines(made)).toEqual([[2, 'H87', 180, 360]]);
+    });
+
+    it('is what the unit held when the order was confirmed or the movement posted, whatever it holds now (rule 51)', async () => {
+      const order = await office.ordered({ lines: [{ item: 'SCREW', quantity: 10, unit: 'XBX', price: 40 }] });
+      await office.receive('MAIN', [{ item: 'SCREW', quantity: 2400 }]);
+      expect(await office.tried('sales', { with: 'NORTH', lines: [{ for: order.lines[0], quantity: 10, unit: 'XBX' }] })).toMatchObject({ ok: true });
+      const movement = await office.issue('MAIN', [{ item: 'SCREW', quantity: 2, unit: 'XBX' }], { customer: office.idOf('NORTH') });
+      await office.unitHolds('SCREW', 'XBX', 250);
+
+      const bill = await office.draftSalesBill({ lines: [{ order_line: order.lines[0], quantity: 4, unit: 'XBX' }, { movement_line: movement.lines[0], quantity: 2, unit: 'XBX', price: 50 }] });
+      const inBaseUnits = async () => (await office.billLines(bill)).map(({ base_quantity }) => Number(base_quantity));
+      expect(await inBaseUnits()).toEqual([800, 400]);
+      const [first] = await office.billLines(bill);
+      expect(await office.editBillLine(first.id, { quantity: 10 })).toMatchObject({ ok: true });
+      expect(await inBaseUnits()).toEqual([2000, 400]);
+      expect(await office.lines(bill)).toEqual([[10, 'XBX', 40, 400], [2, 'XBX', 50, 100]]);
+      await office.posted(bill);
+      expect(await office.progress(order.lines[0])).toEqual({ billed: 2000, to_bill: 0 });
+      expect(await office.progress(movement.lines[0], 'erp_stock_movement_line')).toEqual({ billed: 400, to_bill: 0 });
+    });
+  });
+
   describe('Settled Outside', () => {
     it('is posted by the accounts manager only, with a note, and is not to bill any more', async () => {
       const order = await sold(4);

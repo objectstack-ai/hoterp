@@ -194,4 +194,32 @@ describe('Purchase requests, the worked examples', () => {
     expect(await room.orderLow([level])).toMatchObject({ ok: true });
     expect((await room.purchaseOrders()).map((order) => order.lines)).toEqual([[['SCREW', 'MAIN', 100, piece]], [['SCREW', 'MAIN', 210, piece]]]);
   });
+
+  it('EX-02-135 a supplier who is not there any more', async () => {
+    const newItem = async (code: string) => room.know(code, (await room.create('masterData', 'erp_item', { code, name: code, base_unit: piece, decimals: 0 })).id);
+    await newItem('BENCH');
+    await newItem('STOOL');
+    room.know('WOODCO', (await room.create('masterData', 'erp_supplier', { code: 'WOODCO', name: 'Woodco', currency: 'USD' })).id);
+    await prefers('BENCH', 'MILL');
+    await prefers('STOOL', 'WOODCO');
+    const level = await room.level('BENCH', 6, 6);
+    const { number, lines } = await room.requested([['STOOL', 4]]);
+    const active = async (active: boolean) => expect(await room.call('masterData', 'PATCH', `/data/erp_supplier/${room.idOf('MILL')}`, { active })).toMatchObject({ ok: true });
+    await active(false);
+    try {
+      const inactive = { ok: false, code: 'NOTHING_TO_ORDER', message: 'Nothing was ordered, because MILL is inactive. Choose another supplier.' };
+      expect(await room.orderLow([level], 'MILL')).toMatchObject(inactive);
+      expect(await room.order(lines, 'MILL')).toMatchObject(inactive);
+      expect(await room.purchaseOrders()).toEqual([]);
+
+      const left = await room.orderLow([level]);
+      expect(left).toMatchObject({ ok: false, code: 'NOTHING_TO_ORDER', message: expect.stringContaining('No active supplier is preferred for BENCH @ MAIN.') });
+      expect(await room.purchaseOrders()).toEqual([]);
+      expect(await room.order(lines)).toMatchObject({ ok: true });
+      expect(await room.purchaseOrders()).toMatchObject([{ supplier: 'WOODCO', lines: [['STOOL', 'MAIN', 4, piece]], links: [{ request: lines[0] }] }]);
+      expect(await room.stillAsked(lines[0]), number).toEqual([0, 4]);
+    } finally {
+      await active(true);
+    }
+  });
 });
