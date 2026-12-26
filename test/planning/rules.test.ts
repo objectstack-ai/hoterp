@@ -234,6 +234,9 @@ describe('Rule 261: days that have passed', () => {
     const order = () => pins().purchase('P1', 'PIN', 5, { expected_on: T(4) });
     expect(await said(order().needs([5, -3]))).toEqual([['needed_earlier', T(4), T(-3), T(4), T(-3)]]);
     expect(await said(order().sales('S1', 'PIN', 5))).toEqual([['needed_earlier', T(4), T(), T(4), null]]);
+    // Both lines count as needed today, and the first of them is needed since T−3, also when the order was placed for the second.
+    const two = pins().sales('S1', 'PIN', 2, { promised_on: T(-3) }).sales('S1', 'PIN', 3, { promised_on: T(-1) }).purchase('P1', 'PIN', 5, { expected_on: T(4), for_sales_order_line: 'S1/2' });
+    expect(await said(two)).toEqual([['needed_earlier', T(4), T(-3), T(4), T(-3)]]);
     // BOX should have been started on T−4. It is started today, or tomorrow if nobody does anything, and for a minimum it is the same with a day to come.
     const box = (more = {}) => order().add('BOX', 'making', 1, more).bill('BOX', [['PIN', 5]]);
     expect(await said(box().sales('S1', 'BOX', 1, { promised_on: T(-3) }))).toEqual([['needed_earlier', T(4), T(), T(4), null]]);

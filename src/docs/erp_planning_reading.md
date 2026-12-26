@@ -32,6 +32,8 @@ five days to get them *Order or Start On* is March 15.
 Drafts count. As soon as you save a purchase order, a request or a work order for something, the next plan takes it off the suggestion. So **delete drafts that nobody
 wants**, or the plan waits for them. On an order that was reopened, a new line or a larger quantity counts only after **Confirm** or **Release**.
 
+[Accepting Suggestions](./erp_planning_accepting.md) says how to turn suggestions into orders.
+
 What is for the minimum of something we make moves on by a day every night, together with what is needed to make it, until somebody decides. Order and make all of it at once.
 
 An item that stays on **Level** and goes into planned ones learns of them only when the work order is released. Give it a minimum that lasts that long.
