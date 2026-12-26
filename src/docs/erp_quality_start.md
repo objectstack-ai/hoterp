@@ -19,11 +19,21 @@ them. HotERP leaves both out of what is free to deliver, issue and reserve, and 
 
 Goods that somebody finds broken on the shelf start at step 3. If a whole batch is bad, a quality manager [blocks it](./erp_quality_blocked_batches.md).
 
+## From the Bench to the Next Operation
+
+What the workshop makes goes the same way, when an operation [has a plan](./erp_quality_plans.md#which-goods-are-inspected):
+
+1. The worker [reports](./erp_making_reporting.md#when-the-pieces-are-inspected) the good pieces as always. They wait at their operation, with a label on them.
+2. The inspector finds them in the same list and [inspects them](./erp_quality_inspections.md#what-the-workshop-made). What is OK goes on to the next operation, or into stock after the last one.
+3. The quality manager [decides](./erp_quality_held_goods.md#pieces-at-an-operation) about the rest: use it, have it repaired and inspect it again, or scrap it, and the workshop makes it again.
+
+[Tracing a batch](./erp_making_batches.md#tracing-a-batch) shows the inspections of every batch that went into a product. Those of an earlier operation are on its work order.
+
 ## Who Does What
 
 | | Looks after | Starts the day with |
 |---|---|---|
-| **Inspector** | what waits | **To Inspect**, which opens after sign-in and is made for a phone |
+| **Inspector** | what waits | **To Inspect**, which is made for a phone. On a computer it opens after sign-in. A phone shows the menu first: press **To Inspect** there, under **Quality** |
 | **Quality Manager** | plans, held goods and blocked batches | **Overview** under **Quality**, which opens after sign-in |
 | **Stock Clerk** | tells the inspector where the goods stand, puts broken ones aside, and posts what goes back to the supplier | their own page, as before |
 
