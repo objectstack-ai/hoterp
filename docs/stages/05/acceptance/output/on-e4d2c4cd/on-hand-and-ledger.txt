@@ -7,3 +7,9 @@ mwalk: balances 9, that differ from the ledger 0
 mwalk2: balances 9, that differ from the ledger 0
 mvol: balances 50008, that differ from the ledger 0
 upd: balances 4, that differ from the ledger 0
+r1: balances 6, that differ from the ledger 0
+r2: balances 84, that differ from the ledger 0
+r3: balances 120, that differ from the ledger 0
+r4: balances 100, that differ from the ledger 0
+fres: balances 4, that differ from the ledger 0
+mall: balances 50008, that differ from the ledger 0

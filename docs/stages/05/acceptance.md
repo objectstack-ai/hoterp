@@ -4,7 +4,8 @@ The plan from its calculation to the orders made from it, reserving by date, and
 installations, by a session that had no part in their design, their code or their reviews and has never opened the source of another ERP product
 ([issue 417](https://github.com/objectstack-ai/hoterp/issues/417)). It has not opened `test/oracle/`. Nothing was repaired on the way.
 
-**Result: planning passed. Outside work passed but for three faults, each with a card.** No fault makes a number in stock, on an order or in the plan wrong:
+**Result: planning passed. Outside work passed but for three faults, each with a card.** No quantity in stock, on the line of an order or in the plan is
+wrong. One number on an operation is, *Not Needed* (#546):
 
 - [#545](https://github.com/objectstack-ai/hoterp/issues/545): while any work order in progress has an operation done outside, **no** item can be made
   inactive, also one that has nothing to do with it (EX-05-46).
@@ -17,8 +18,8 @@ One fault of the platform shows with very many documents behind one plan, see [W
 [Not verified](#not-verified). What outside work costs (part 5C) is not accepted here.
 
 - **Commits:** `2fe02376d912ef5986e4616018e8062ef499d93f`. While it was being tried, [#516](https://github.com/objectstack-ai/hoterp/pull/516) changed the
-  calculation of the plan. So the examples, a week of nights, the screens and the speed were done again on `e4d2c4cd739f11f77163820a00b82b3b1037f5be`, which has it.
-  The answers are the same. The roles, many people at once, servers that die and the rules without an example were tried on the first commit only.
+  calculation of the plan. So the examples, a week of nights, the screens, many at once, the speed and the demo company were done again on `e4d2c4cd739f11f77163820a00b82b3b1037f5be`, which has it.
+  The answers are the same. The roles, servers that die and the rules without an example were tried on the first commit only.
 - **Platform:** ObjectStack `0.0.0-next-20261226081131`, that of both commits
 - **Day:** 2026-12-26
 
@@ -32,12 +33,12 @@ One fault of the platform shows with very many documents behind one plan, see [W
 | 4 | A week of nights | passed | See [below](#a-week-of-nights). [Nine nights](acceptance/output/04-nights-1.txt), [six nights](acceptance/output/04-nights-2.txt), [seven on the later commit](acceptance/output/on-e4d2c4cd/nights.txt) |
 | 5 | On the screens | passed | See [below](#on-the-screens). [Output](acceptance/output/on-e4d2c4cd/in-the-browser.txt) |
 | 6 | In the middle of a run | passed | **Order** while the run still reads is done, and the run leaves that suggestion alone; while it writes, it is refused and says to try again in a minute (EX-05-74). The server was killed three times while it wrote (EX-05-22, 78): the old plan stood there whole each time, with its time; after ten minutes the run is taken up again, and after the third it is *failed* and says why. [Output](acceptance/output/05-in-the-middle-of-a-run.txt) |
-| 7 | Many at once | passed | Five press **Calculate**: one run, four are told. Twenty press **Order** on the same suggestions: one draft of each. Forty receive 3 pieces each of 48: 16 are posted, 24 refused in words. Seven pairs of buttons that touch the same outside operation, twenty rounds each, and two servers on one database: every result is one that the rules allow, and no answer was an error of the server. [Output](acceptance/output/06-many-at-once.txt) |
-| 8 | Speed | passed | All targets, on both commits. See [below](#speed). [First](acceptance/output/04-speed.txt), [later commit](acceptance/output/on-e4d2c4cd/speed.txt) |
+| 7 | Many at once | passed | Five press **Calculate**: one run, four are told. Twenty press **Order** on the same suggestions: one draft of each. Forty receive 3 pieces each of 48: 16 are posted, 24 refused in words. Seven pairs of buttons that touch the same outside operation, twenty rounds each, and two servers on one database: every result is one that the rules allow, and no answer was an error of the server. [First](acceptance/output/06-many-at-once.txt), [later commit](acceptance/output/on-e4d2c4cd/many-at-once.txt) |
+| 8 | Speed | passed, but for an item in thousands of products | All targets, on both commits. On a second volume, where four bought items go into 7,500 products each, *Plan* on these takes 2.3 to 2.6 seconds of 2 and ends in an error ([#555](https://github.com/objectstack-ai/hoterp/issues/555)). See [below](#speed). [First](acceptance/output/04-speed.txt), [later commit](acceptance/output/on-e4d2c4cd/speed.txt) |
 | 9 | Who may do what | passed | Ten people with real sign-ins, one for each position and one without: what each may read, create, change and delete, and every button. All as the table of the design says. Beside the table: the owner of the installation reads all of it and presses none of the buttons, an administrator may do all. [Output](acceptance/output/07-roles.txt) |
 | 10 | Rules without an example | passed | 34 answers to rules 251, 252, 263, 272, 274 and 276 to 279, most of them refusals, among them 501 suggestions at once. An AI assistant finds **Calculate**, **Order**, **Make** and **Order Outside Work** where its person has them; **Order**, which was tried, waits for a person to press it, and nothing was made. [Output](acceptance/output/08-rules-without-an-example.txt) |
-| 11 | The demo company | passed | Its plan has suggestions on three levels, somebody who gets their goods late, every kind of message and an item that could not be planned. The four lists of outside work have something in them. What the README lets *Production* and the shop floor try works. Looked at on the first commit; no output was kept |
-| 12 | At the end | passed | In 25 installations the stock is the sum of the ledger. [First](acceptance/output/09-on-hand-and-ledger.txt), [later commit](acceptance/output/on-e4d2c4cd/on-hand-and-ledger.txt) |
+| 11 | The demo company | passed | Its plan has suggestions on three levels, somebody who gets their goods late, every kind of message and an item that could not be planned. The four lists of outside work have something in them. What the README lets *Production* and the shop floor try works. On the screens it was looked at on the first commit. What the plan and the lists hold on the later one: [output](acceptance/output/on-e4d2c4cd/demo-company.txt) |
+| 12 | At the end | passed | In 31 installations the stock is the sum of the ledger. [First](acceptance/output/09-on-hand-and-ledger.txt), [later commit](acceptance/output/on-e4d2c4cd/on-hand-and-ledger.txt) |
 
 ## A week of nights
 
@@ -72,17 +73,20 @@ The examples themselves ran over REST, not one by one on the screen.
 
 On 1,000,001 ledger rows and 5,001 open order lines. The database, the server and the measuring shared one machine. The design says "10,000 planned items with 4 bill lines each",
 which can be read in two ways, so both were measured: **A**, 5,000 items that are made from 4 lines each and 5,000 that are bought, more suggestions; **B**, 10,000 items
-that are made from 4 lines each.
+that are made from 4 lines each; 7,500 of these take the same four bought items.
 
 | | Target | A, `2fe02376` | A, `e4d2c4cd` | B, `e4d2c4cd` |
 |---|---|---|---|---|
 | A first run | 60 s | 46.0 s | 37.9 s | 19.2 s |
 | A run after an ordinary day | 20 s | 14.8 s | 14.0 s | 7.4 s |
-| 100 suggestions to purchase orders | 5 s | 1.5 s | 1.1 s | see [below](#what-is-still-open) |
-| 100 suggestions to work orders | 5 s | 2.7 s | 2.0 s | 2.1 s |
-| 100 suggestions to a request | 5 s | 1.3 s | 1.1 s | |
-| *Plan* on an item | 2 s | 0.2 to 0.3 s | 0.2 s | |
-| A receipt for 10 outside operations with 5 materials each | 3 s | 2.1 to 2.5 s | 1.9 to 2.3 s | |
+| 100 suggestions to purchase orders | 5 s | 1.5 s | 1.1 s | not possible |
+| 100 suggestions to work orders | 5 s | 2.7 s | 2.0 s | 2.2 s |
+| 100 suggestions to a request | 5 s | 1.3 s | 1.1 s | not possible |
+| *Plan* on an item | 2 s | 0.2 to 0.3 s | 0.2 s | 0.2 s; **2.3 to 2.6 s, then an error** on the four bought items |
+| A receipt for 10 outside operations with 5 materials each | 3 s | 2.1 to 2.5 s | 1.9 to 2.3 s | 1.7 to 2.0 s |
+
+*Not possible*: with four bought items there are no 100 suggestions of different items to order or request. *Plan*, the receipt and the work orders of B were measured on a server that
+had been started anew.
 
 **Forty people beside a run** enter and post receipts, open lists, save requests and press *Plan*, 4 to 12 seconds between two things. The run took 13.2 and 14.9 seconds, half of
 the answers of each kind came within 0.6 seconds, the longest took 1.8 seconds, and nobody was refused.
@@ -95,7 +99,8 @@ who pause only 1 to 3 seconds, beside such a run, half of the answers came withi
 | Issue | What is left | Waits for |
 |---|---|---|
 | [#545](https://github.com/objectstack-ai/hoterp/issues/545), [#546](https://github.com/objectstack-ai/hoterp/issues/546), [#547](https://github.com/objectstack-ai/hoterp/issues/547) | The three faults above. EX-05-46, 112 and 116 are tried again when they are repaired | HotERP |
-| [objectstack#45453](https://github.com/objectstack-ai/objectstack/issues/45453) | With thousands of planned items the platform records the job that calculates the plan as *failed* in its own log, after it has done all its work; *Planning Runs* says *Done*, and the plan is whole. **New here: a button can meet it too.** On volume B, where thousands of suggested work orders ask for the same four bought items, **Order** on four suggestions made its draft with all four lines and then answered *Internal server error*. On volume A it did not happen | the platform; repair in [objectstack#45569](https://github.com/objectstack-ai/objectstack/pull/45569) |
+| [objectstack#45453](https://github.com/objectstack-ai/objectstack/issues/45453) | With thousands of planned items the platform records the job that calculates the plan as *failed* in its own log, after it has done all its work; *Planning Runs* says *Done*, and the plan is whole. **New here: a button can meet it too.** On volume B, where thousands of suggested work orders ask for the same four bought items, **Order** on four suggestions made its draft with all four lines and then answered *Internal server error*. Pressed again, it says that they are accepted already and names the order; there is no second draft. *Plan* on these items meets it too. On volume A it did not happen | the platform; repair in [objectstack#45569](https://github.com/objectstack-ai/objectstack/pull/45569) |
+| [#555](https://github.com/objectstack-ai/hoterp/issues/555) | *Plan* on an item that goes into 7,500 products takes 2.3 to 2.6 seconds of 2, also when the platform is repaired | HotERP |
 | [#437](https://github.com/objectstack-ai/hoterp/issues/437) | One suggestion that is out of date refuses the whole press, also for the others that were ticked. The manual says so | HotERP |
 | [#537](https://github.com/objectstack-ai/hoterp/issues/537) | *Copied From* on an operation shows *restricted* to some people | HotERP |
 
@@ -104,10 +109,10 @@ who pause only 1 to 3 seconds, beside such a run, half of the answers came withi
 - **An update from a release.** None has been published. What was tried in its place is check 1.
 - **The installation in Docker, by the README.** The product owner decided on 2026-12-26 that it is tried once, when all of the version is built.
 - **The examples on the screens one by one**, see [above](#on-the-screens).
-- **Roles, many at once, servers that die and the rules without an example on `e4d2c4cd`.** The buttons for accepting were pressed there by the examples and in the browser, one person at a time.
+- **Roles, servers that die and the rules without an example on `e4d2c4cd`.**
 - **A real phone and a real printer.** The phone is a browser of that size; the printed pages were looked at on the screen.
 - **Outside work in the accounts**: its bill, and what it costs (5C).
-- **Commits after `e4d2c4cd`.**
+- **Commits after `e4d2c4cd`.** Up to `f998c4e0` they change nothing in `src` but the demo data of quality.
 - **What only the design's review can say**, such as whether an action takes its locks in the right order.
 
 ## How it was done

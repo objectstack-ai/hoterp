@@ -41,6 +41,31 @@ forty people beside a run
 
 10,000 items that are made, 4 bill lines each, and 9 bought (vol-all-made.mjs):
 first run, 10,000 made items: PLAN-000001 done, 10009 items, 9044 suggestions, 0 messages, 0 not planned: 19.2 s
-after an ordinary day, 10,000 made items: PLAN-000002 done, 10009 items, 9078 suggestions, 0 messages, 0 not planned: 7.4 s
+a run after an ordinary day, 10,000 made items: PLAN-000002 done, 10009 items, 9078 suggestions, 0 messages, 0 not planned: 7.4 s
 10009 items, 40004 bill lines, 1000001 ledger rows, 5001 open order lines
 Order on four ticked suggestions, one of each bought item: the draft PO-000001 was made with its 4 lines, and the answer was "Internal server error" (objectstack#45453)
+
+Volume B again, on a server started anew (speed4.mjs, again-after-error.mjs):
+Plan on V10001 (80 suggestions): 2.60 s, refused Internal server error
+Plan on V10002 (79 suggestions): 2.34 s, refused Internal server error
+Plan on V10003 (78 suggestions): 2.44 s, refused Internal server error
+Plan on V10004 (77 suggestions): 2.27 s, refused Internal server error
+Plan on V04721 (5 suggestions): 0.23 s, answered
+Plan on V05811 (0 suggestions): 0.23 s, answered
+Plan on V02066 (0 suggestions): 0.20 s, answered
+Plan on V07320 (0 suggestions): 0.20 s, answered
+Plan on V02526 (0 suggestions): 0.22 s, answered
+Plan on V05907 (0 suggestions): 0.20 s, answered
+a receipt for 10 outside operations with 5 materials each, taken when reported: 1.84 s
+a receipt for 10 outside operations with 5 materials each, taken when reported: 1.76 s
+a receipt for 10 outside operations with 5 materials each, taken when reported: 1.84 s
+a receipt for 10 outside operations with 5 materials each, taken when reported: 1.87 s
+a receipt for 10 outside operations with 5 materials each, taken by hand: 1.99 s
+a receipt for 10 outside operations with 5 materials each, taken by hand: 1.89 s
+a receipt for 10 outside operations with 5 materials each, taken by hand: 1.84 s
+a receipt for 10 outside operations with 5 materials each, taken by hand: 1.71 s
+The four of the first try, pressed again: 0.38 s, refused 409 V10001 for 2026-12-26: this has been accepted already, see PO-000001. / V10002 for 2026-12-26: this has been accepted already, see PO-000001. / V10003 for 2026-12-26: this has been accepted already, see PO-000001. / V10004 for 2026-12-26: this has been accepted already, see PO-000001. / Nothing was made.; now {"accepted":4,"open":0,"orders":1,"lines":4}
+Four others before: {"accepted":0,"open":4,"orders":1,"lines":4}
+Order: 2.93 s, refused 500 Internal server error; now {"accepted":4,"open":0,"orders":2,"lines":8}
+Order again: 0.18 s, refused 409 V10001 for 2026-12-29: this has been accepted already, see PO-000002. / V10002 for 2026-12-30: this has been accepted already, see PO-000002. / V10003 for 2026-12-31: this has been accepted already, see PO-000002. / V10004 for 2027-01-01: this has been accepted already, see PO-000002. / Nothing was made.; now {"accepted":4,"open":0,"orders":2,"lines":8}
+100 suggestions to work orders: 2.21 s, done
