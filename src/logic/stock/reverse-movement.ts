@@ -33,13 +33,13 @@ export const reverseMovement = async (input: { movement_date?: string }, ctx: Ac
     const again = await giveBack(ctx, 'erp_stock_movement_line', { stock_movement: id }, id);
     if (CORRECTIONS[reason] && !again.size && !callerMay(ctx, 'erp_post_correction'))
       throw { code: 'REASON_NOT_ALLOWED', reason: 'reversing' };
-    await billedOnMovement(ctx, id, document);
 
     const today = dayText(original.today);
     const document_date = dayText(original.movement_date);
     const date = input.movement_date || today;
     if (date < document_date) throw { code: 'REVERSED_TOO_EARLY', params: { document, document_date } };
     refuseFuture(date, today);
+    await billedOnMovement(ctx, original, { date, today, document });
 
     const transfer = movement_type === 'transfer';
     const from_warehouse = transfer ? original.to_warehouse : original.from_warehouse;

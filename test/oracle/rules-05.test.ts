@@ -1226,6 +1226,17 @@ describe('rules 291 to 293: what it costs', () => {
     confirm('P');
     model.costs.run();
     expect(costs().expected('W')).toMatchObject({ outside: '180' });
+    // Set to 0 it is left out, and the one before counts again. An order has to ask for something, here for a tube.
+    reopenPurchase('P');
+    const line = { line: 1, item: 'COATING', operation: { order: 'W', number: COAT }, price: 9 };
+    const tube = { line: 2, item: 'TUBE', warehouse: 'MAIN', quantity: 1 };
+    expect(model.saveOrder({ id: 'P', kind: 'purchase', partner: BRIGHT, lines: [{ ...line, quantity: 0 }, tube] })).toEqual(OK);
+    confirm('P');
+    model.costs.run();
+    expect(costs().expected('W')).toMatchObject({ outside: '80' });
+    reopenPurchase('P');
+    expect(model.saveOrder({ id: 'P', kind: 'purchase', partner: BRIGHT, lines: [{ ...line, quantity: 5 }, tube] })).toEqual(OK);
+    confirm('P');
     // A draft and a line for another work order say nothing.
     buy('R', [workLine(5, 'W', COAT, { price: 1 })], { partner: BRIGHT });
     model.costs.run();

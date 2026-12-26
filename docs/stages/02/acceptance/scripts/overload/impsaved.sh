@@ -1,0 +1,3 @@
+#!/bin/bash
+# how many of the 5,000 items were saved by when (UTC), from the audit log. impsaved.sh <tag of impbeside.sh>…
+cd /home/user/acc; for d in "$@"; do echo "$d: $(grep pressed out/im-ui-$d.txt) | $(psql -h localhost -p 5433 -U postgres -d im_$d -Atc "select string_agg(to_char(t,'HH24:MI:SS')||' '||c, ', ' order by t) from (select distinct on (date_trunc('minute',t),extract(second from t)::int/10) t,c from (select date_trunc('second',created_at) t, sum(count(*)) over (order by date_trunc('second',created_at)) c from sys_audit_log where object_name='erp_item' and action='create' and new_value::text like '%IMP-%' group by 1) a order by date_trunc('minute',t),extract(second from t)::int/10,t desc) b")"; done

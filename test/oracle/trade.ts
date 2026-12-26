@@ -1063,7 +1063,9 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const suggested = stock.lookAt(level)?.suggested ?? null;
     // A level that is not low asks for nothing, so there is nothing that a draft asks for already.
     if (suggested === null) return { quantity: 0n, asking: [] };
-    return { quantity: drafts.reduce((left, { base }) => left - base, (suggested + step - 1n) / step * step), asking: drafts.map(({ id }) => id) };
+    // What remains is rounded up, not the suggestion before: a draft may ask for a part of a piece.
+    const left = drafts.reduce((rest, { base }) => rest - base, suggested);
+    return { quantity: left > 0n ? (left + step - 1n) / step * step : 0n, asking: drafts.map(({ id }) => id) };
   };
   /** Rule 47: whoever chooses an inactive supplier for all lines hears it before anything is made. */
   const checkChosen = (chosen: string | undefined) => {
