@@ -1065,3 +1065,26 @@ job was done, where that is another day.
 that day.
 
 Rules 156, 158, 159.
+
+## Added after the acceptance of the second part
+
+### EX-06-96 Replaced, and pressed once more
+
+VAN has 100 on T−5. *Replace Meter* with the last value 300 and the first value 0. The same again, today and the next
+morning. Then 40 is read. In a second case ten people press the first one at the same moment. In a third the second press
+has the last value 50 and the first value 0.
+
+**Answer.** After the first: value 0, run 300. The same again is refused both times: the answer says who replaced the meter
+and when, and that the replacement can be deleted. The reading of 40 has the run 340. In the second case one is done and
+nine are refused: VAN has three readings and the run 300. In the third it is done: the run is 350.
+
+Rules 153, 154.
+
+### EX-06-97 A meter that was never read
+
+VAN has no reading. *Replace Meter* with the last value 300 and the first value 0. Then 40 is read.
+
+**Answer.** Done: 300 is the first reading, with the run 300, and the new meter begins at 0 with the same run. The reading
+of 40 has the run 340.
+
+Rule 153.
