@@ -1,12 +1,18 @@
 import { definePage } from '@objectstack/spec/ui';
+import { Delivery } from '../objects/delivery.object.js';
+import { PurchaseReceipt } from '../objects/purchase-receipt.object.js';
+import { SalesOrder } from '../objects/sales-order.object.js';
 import { linesToRead } from './lines.js';
+import { fieldsBelow, OWN_FIELDS } from './own-fields.js';
 
 /**
  * The page of an order, a receipt or a delivery is the platform's, except that Edit opens a form over it, so that nothing is confirmed or posted
  * while something is not saved: see `linesToRead`. `first` and `last` are the groups of its fields above and below the lines.
+ * `ownFieldsOf` is the object, for a page that shows the customer's own fields too: after the last group.
  */
-export const documentPage = ({ first, lines, last, ...page }: {
+export const documentPage = ({ first, lines, last, ownFieldsOf, ...page }: {
   name: string; label: string; object: string; first: string; lines: Parameters<typeof linesToRead>[0]; last?: string[];
+  ownFieldsOf?: Parameters<typeof fieldsBelow>[0];
 }) => definePage({
   ...page,
   type: 'record',
@@ -14,9 +20,11 @@ export const documentPage = ({ first, lines, last, ...page }: {
   isDefault: true,
   slots: {
     details: [
-      { type: 'record:details', properties: { sections: [{ group: first }] } },
+      { type: 'record:details', properties: { sections: [{ group: first }, ...(ownFieldsOf && !last ? [OWN_FIELDS] : [])] } },
       linesToRead(lines),
-      ...(last ? [{ type: 'record:details' as const, properties: { sections: last.map((group) => ({ group })) } }] : []),
+      ...(!last ? [] : ownFieldsOf
+        ? [fieldsBelow(ownFieldsOf, { above: [first], below: last })]
+        : [{ type: 'record:details' as const, properties: { sections: last.map((group) => ({ group })) } }]),
     ],
   },
 });
@@ -32,6 +40,7 @@ export const SalesOrderPage = documentPage({
     columns: ['line_number', 'item', 'quantity', 'open_quantity', 'reserved_quantity', 'promised_on', 'reserves_from', 'price', 'tax_rate', 'amount'],
   },
   last: ['credit', 'delivery'],
+  ownFieldsOf: SalesOrder,
 });
 
 export const PurchaseOrderPage = documentPage({
@@ -56,6 +65,7 @@ export const DeliveryPage = documentPage({
   first: 'delivery',
   lines: { objectName: 'erp_delivery_line', relationshipField: 'delivery', columns: movedColumns },
   last: ['address'],
+  ownFieldsOf: Delivery,
 });
 
 export const PurchaseReceiptPage = documentPage({
@@ -65,4 +75,5 @@ export const PurchaseReceiptPage = documentPage({
   first: 'receipt',
   lines: { objectName: 'erp_purchase_receipt_line', relationshipField: 'purchase_receipt', columns: movedColumns },
   last: ['more'],
+  ownFieldsOf: PurchaseReceipt,
 });

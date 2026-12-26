@@ -1,11 +1,13 @@
 import { definePage } from '@objectstack/spec/ui';
+import { MaintenanceJob } from '../objects/maintenance-job.object.js';
 import { linesToRead } from './lines.js';
+import { fieldsBelow, OWN_FIELDS } from './own-fields.js';
 
 /** The titles of the two lists of lines, here and on the job sheet. */
 export const STEPS = { en: 'Steps', 'zh-Hans': '步骤' };
 export const PARTS = { en: 'Parts', 'zh-Hans': '备件' };
 
-const details = (group: string) => ({ type: 'record:details' as const, properties: { sections: [{ group }] } });
+const details = (...sections: { group: string }[]) => ({ type: 'record:details' as const, properties: { sections } });
 
 const linesOf = (record: 'job' | 'plan', lines: 'step' | 'part', columns: string[]) =>
   linesToRead({
@@ -37,7 +39,7 @@ const unfinishedJobs = (relationshipField: 'equipment' | 'plan', title: { en: st
   },
 });
 
-type Block = ReturnType<typeof details> | ReturnType<typeof unfinishedJobs>;
+type Block = ReturnType<typeof details> | ReturnType<typeof fieldsBelow> | ReturnType<typeof unfinishedJobs>;
 
 /**
  * The page of a job or a plan is the platform's, except that Edit opens a form over it: see `linesToRead`. So nobody presses Finish while a result, or Make Job Now
@@ -56,13 +58,13 @@ const maintenancePage = (record: 'job' | 'plan', label: string, around: { first:
 
 // A phone shows the first four. Where a part was asked for matters more there than the number of its line.
 export const MaintenanceJobPage = maintenancePage(
-  'job', 'Maintenance Job', { first: [details('job')], last: [details('work'), details('origin')] },
+  'job', 'Maintenance Job', { first: [details({ group: 'job' })], last: [fieldsBelow(MaintenanceJob, { above: ['job'], below: ['work', 'origin'] })] },
   { step: ['line_number', 'what', 'result', 'note', 'repair'], part: ['item', 'quantity', 'unit', 'asked_document', 'line_number'] },
 );
 /** Rule 161: the page of a plan shows its unfinished job, because *next due* moves only when that one is done. A plan has one at most. */
 export const MaintenancePlanPage = maintenancePage(
   'plan', 'Maintenance Plan',
-  { first: [unfinishedJobs('plan', { en: 'Unfinished Job', 'zh-Hans': '未完成的工单' }, ['job_number', 'status', 'due_on', 'due_run', 'planned_for', 'assigned_to']), details('plan'), details('due')], last: [] },
+  { first: [unfinishedJobs('plan', { en: 'Unfinished Job', 'zh-Hans': '未完成的工单' }, ['job_number', 'status', 'due_on', 'due_run', 'planned_for', 'assigned_to']), details({ group: 'plan' }, { group: 'due' }, OWN_FIELDS)], last: [] },
   { step: ['line_number', 'what'], part: ['line_number', 'item', 'quantity', 'unit'] },
 );
 
@@ -97,9 +99,7 @@ export const MachinePage = definePage({
     highlights: [{ type: 'record:highlights', properties: { fields: ['standing_still_since', 'meter_value', 'warranty_until', 'supplier', 'place'] } }],
     details: [
       unfinishedJobs('equipment', { en: 'Unfinished Jobs', 'zh-Hans': '未完成的工单' }, ['subject', 'kind', 'status', 'planned_for', 'overdue', 'assigned_to']),
-      details('machine'),
-      details('meter'),
-      details('origin'),
+      details({ group: 'machine' }, { group: 'meter' }, { group: 'origin' }, OWN_FIELDS),
     ],
   },
 });

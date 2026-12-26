@@ -1,10 +1,12 @@
 import { definePage } from '@objectstack/spec/ui';
+import { Inspection } from '../objects/inspection.object.js';
 import { linesToRead } from './lines.js';
+import { fieldsBelow, OWN_FIELDS } from './own-fields.js';
 
 /** The title of the checks, here and on the inspection sheet. */
 export const CHECKS = { en: 'Checks', 'zh-Hans': '检验项目' };
 
-const details = (group: string) => ({ type: 'record:details' as const, properties: { sections: [{ group }] } });
+const details = (...sections: { group: string }[]) => ({ type: 'record:details' as const, properties: { sections } });
 
 /** The page of a plan or an inspection is the platform's, except that Edit opens a form over it: see `linesToRead`. So nobody presses Finish while a value is not saved. */
 export const InspectionPlanPage = definePage({
@@ -16,7 +18,7 @@ export const InspectionPlanPage = definePage({
   isDefault: true,
   slots: {
     details: [
-      details('plan'),
+      details({ group: 'plan' }, OWN_FIELDS),
       linesToRead({
         objectName: 'erp_inspection_plan_check',
         relationshipField: 'inspection_plan',
@@ -41,7 +43,7 @@ export const InspectionPage = definePage({
   isDefault: true,
   slots: {
     details: [
-      details('inspection'),
+      details({ group: 'inspection' }),
       linesToRead({
         objectName: 'erp_inspection_check',
         relationshipField: 'inspection',
@@ -50,8 +52,7 @@ export const InspectionPage = definePage({
         title: CHECKS,
         sortBy: 'position',
       }),
-      details('result'),
-      details('origin'),
+      fieldsBelow(Inspection, { above: ['inspection'], below: ['result', 'origin'] }),
     ],
   },
 });

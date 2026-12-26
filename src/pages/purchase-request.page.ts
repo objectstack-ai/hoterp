@@ -1,3 +1,4 @@
+import { PurchaseRequest } from '../objects/purchase-request.object.js';
 import { documentPage } from './trade-documents.page.js';
 
 export const PurchaseRequestPage = documentPage({
@@ -5,6 +6,7 @@ export const PurchaseRequestPage = documentPage({
   label: 'Purchase Request',
   object: 'erp_purchase_request',
   first: 'request',
+  ownFieldsOf: PurchaseRequest,
   lines: {
     objectName: 'erp_purchase_request_line',
     relationshipField: 'purchase_request',
