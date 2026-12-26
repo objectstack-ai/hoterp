@@ -28,7 +28,10 @@ export const MAINTENANCE_REFUSALS = {
   },
   READING_STAYS: {
     message: '读数不能修改。请删除这条读数，再重新登记。',
-    reasons: { job: { message: '这条读数是完成 {{job}} 时填写的，不能在这里修改。设备主管可以在工单上用“更正读数”修改。' } },
+    reasons: {
+      job: { message: '这条读数是完成 {{job}} 时填写的，不能在这里修改。设备主管可以在工单上用“更正读数”修改。' },
+      replacement: { message: '这条读数是更换表计时登记的，不能修改。请删除它，更换时登记的另一条会一起删除，再重新点“更换表计”。' },
+    },
   },
   READING_OF_JOB: { message: '这条读数是完成 {{job}} 时填写的，不能删除。设备主管可以在工单上用“更正读数”修改。' },
   METER_READ_SINCE: { message: '这两条读数是 {{machine}} 更换表计时登记的，之后新表计已有读数。请先删除之后的读数。' },

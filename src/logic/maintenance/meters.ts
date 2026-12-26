@@ -41,9 +41,12 @@ export const readingEntered = async (ctx: HookContext<'erp_meter_reading', 'befo
   const { previous } = ctx;
   const Readings = ctx.api.object('erp_meter_reading');
   const numberOf = async (job: string) => (await ctx.api.object('erp_maintenance_job').findOne({ where: { id: job }, fields: ['id', 'job_number'] }))!.job_number;
+  const otherOfReplacement = ({ equipment, entry, new_meter }: Reading) =>
+    Readings.findOne({ where: { equipment, ...(new_meter ? { entry: entry! - 1 } : { entry: entry! + 1, new_meter: true }) } });
   if (ctx.event === 'beforeUpdate' && isByPerson(ctx)) {
     const job = previous?.maintenance_job;
-    throw job ? { code: 'READING_STAYS', reason: 'job', params: { job: await numberOf(job) } } : { code: 'READING_STAYS', params: { job: '' } };
+    if (job) throw { code: 'READING_STAYS', reason: 'job', params: { job: await numberOf(job) } };
+    throw { code: 'READING_STAYS', ...(previous && (await otherOfReplacement(previous)) ? { reason: 'replacement' } : {}), params: { job: '' } };
   }
   const machine = await takeMachine(ctx, ((previous || ctx.input).equipment ?? null)!); // without one the platform refuses the reading
   if (ctx.event === 'beforeInsert' && machine) {
@@ -63,9 +66,8 @@ export const readingEntered = async (ctx: HookContext<'erp_meter_reading', 'befo
   if (ctx.event === 'beforeUpdate' && 'value' in ctx.input) ctx.input.run = plus(ctx.input.value, previous!.carried_over);
   if (ctx.event === 'beforeDelete' && isByPerson(ctx)) {
     const { equipment, new_meter, maintenance_job } = previous!;
-    const entry = previous!.entry!;
     if (maintenance_job) throw { code: 'READING_OF_JOB', params: { job: await numberOf(maintenance_job) } };
-    const other = await Readings.findOne({ where: { equipment, ...(new_meter ? { entry: entry - 1 } : { entry: entry + 1, new_meter: true }) } });
+    const other = await otherOfReplacement(previous!);
     if (other) {
       const { read_on, entry: last } = new_meter ? previous! : other;
       const later = await Readings.findOne({ where: { equipment, $or: [{ read_on: { $gt: dayText(read_on) } }, { read_on: dayText(read_on), entry: { $gt: last! } }] }, fields: ['id'] });

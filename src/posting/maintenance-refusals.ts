@@ -65,6 +65,7 @@ export const MAINTENANCE_REFUSALS = {
     params: ['job'],
     reasons: {
       job: { message: 'This reading was entered when {{job}} was finished, so it is not changed here. A maintenance manager corrects it on the job, with Correct Reading.' },
+      replacement: { message: 'This reading was entered when the meter was replaced, so it is not changed. Delete it, which deletes the other one of the replacement too, and press Replace Meter again.' },
     },
   },
   READING_OF_JOB: {

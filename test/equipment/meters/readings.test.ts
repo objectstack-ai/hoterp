@@ -150,6 +150,18 @@ describe('Readings of a meter', () => {
       expect(await room.readings('SAW')).toEqual([entered, finished]);
       expect(await room.shows('SAW')).toEqual({ value: 700, run: 700, on: T() });
     });
+    it('a reading of a replaced meter: the two are deleted together, and the meter is replaced again', async () => {
+      allowed(await room.read('SAW', 100, T(-10)));
+      allowed(await room.replace('SAW', 120, 5));
+      const [, old, fresh] = await room.readings('SAW');
+      for (const { id, value } of [old, fresh]) {
+        const { status, answer } = await asOwner('PATCH', `/data/${READING}/${id}`, { value: value + 1 });
+        expect([status, answer]).toEqual([409, expect.stringContaining('This reading was entered when the meter was replaced')]);
+      }
+      expect(await asOwner('DELETE', `/data/${READING}/${fresh.id}`)).toMatchObject({ status: 200 });
+      allowed(await room.replace('SAW', 120, 6));
+      expect((await room.readings('SAW')).map(({ value, run }) => [value, run])).toEqual([[100, 100], [120, 120], [6, 120]]);
+    });
     it('the answer is a refusal, and what it points to works', async () => {
       const { job, entered } = await twoReadings();
       expect(await asOwner('PATCH', `/data/${READING}/${entered.id}`, { value: 660 })).toMatchObject({ status: 409 });
