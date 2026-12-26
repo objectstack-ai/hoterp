@@ -1,9 +1,10 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { day, UNITS } from '../../fixtures/stock-company';
 import { goods } from '../../orders/goods/acts';
+import { till } from '../till';
 import { openCrediting, type CreditOffice } from './acts';
 
-/** The examples of docs/stages/03/examples.md that need a credit to a customer and no payment: rules 56 to 60. */
+/** The examples of docs/stages/03/examples.md that need a credit to a customer: rules 56 to 60. */
 describe('Credits to customers', () => {
   let office: CreditOffice;
   beforeAll(async () => {
@@ -179,6 +180,17 @@ describe('Credits to customers', () => {
     expect((await office.sums(credit))[2]).toBe(360);
     const open = new Map((await office.openItems()).map((item) => [item.source_record, Number(item.open_amount)]));
     expect([a.bill, b.bill, credit].map(({ id }) => open.get(id))).toEqual([960, 480, 0]);
+  });
+
+  it('EX-03-138 one credit for two bills, the first of which is paid', async () => {
+    const tax = await office.rate(20);
+    const [a, b] = [await office.sold(10, { price: 100, tax }), await office.sold(5, { price: 100, tax })];
+    await till(office).paid({ amount: 1200, lines: [{ for: a.bill.id, amount: 1200 }] });
+    await office.back(a.delivery, 2);
+    await office.back(b.delivery, 1);
+    const credit = await office.credited([a.order, b.order]);
+    const open = new Map((await office.openItems()).map((item) => [item.source_record, Number(item.open_amount)]));
+    expect([a.bill, b.bill, credit].map(({ id }) => open.get(id))).toEqual([0, 480, -240]);
   });
 
   it('EX-03-139 goods that cost nothing come back', async () => {
