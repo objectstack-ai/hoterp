@@ -17,12 +17,14 @@ const bulkActionDefs = [{
   name: 'erp_confirm_sales_orders', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Confirm', icon: 'check',
   confirmText: 'Confirm {{ count }} orders? The one promised earliest takes its stock first. To change an order afterwards, reopen it.',
 }];
+// Rule 51 of docs/stages/03/design.md: all orders of a customer on one bill.
+const billOrders = { name: 'erp_bill_sales_orders', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Bill', icon: 'receipt' };
 const sort = [{ field: 'order_number', order: 'desc' as const }];
 
 export const SalesOrderViews = defineView({
-  list: { label: 'All Sales Orders', type: 'grid', data, columns, sort, bulkActionDefs },
+  list: { label: 'All Sales Orders', type: 'grid', data, columns, sort, bulkActionDefs: [...bulkActionDefs, billOrders] },
   listViews: {
-    confirmed: { label: 'Confirmed', type: 'grid', data, columns, sort, filter: [{ field: 'status', operator: 'equals', value: 'confirmed' }] },
+    confirmed: { label: 'Confirmed', type: 'grid', data, columns, sort, bulkActionDefs: [billOrders], filter: [{ field: 'status', operator: 'equals', value: 'confirmed' }] },
     drafts: { label: 'Drafts', type: 'grid', data, columns, sort, bulkActionDefs, filter: [{ field: 'status', operator: 'equals', value: 'draft' }] },
   },
 });
