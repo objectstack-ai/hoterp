@@ -31,7 +31,7 @@ export const orderQuantities = (delivered: 'Delivered' | 'Received') => ({
   returned_quantity: quantity('Returned', 'What was sent back.'),
   to_replace_quantity: quantity('To Be Replaced', 'The part of what was returned for which a replacement was asked.'),
   open_quantity: quantity('Open', `What is still to be ${delivered.toLowerCase()}. Zero while the order is closed or cancelled.`),
-  billed_quantity: quantity('Billed', `The part that is on posted bills, less what was credited.${delivered === 'Received' ? ' A supplier may bill ahead, so it can be more than what came.' : ''}`),
+  billed_quantity: quantity('Billed', `The part that is on posted bills, less what was credited. Those bills keep their price.${delivered === 'Received' ? ' A supplier may bill ahead, so it can be more than what came.' : ''}`),
   ...toBill,
 });
 /** Those of a request line. Submit writes them, and whatever changes what a purchase order line orders for it: rule 46. They are empty before, and while the
@@ -153,7 +153,7 @@ export const priceOfLine = (order: string, delivered: 'Delivered' | 'Received', 
     expression: F`record.delivered_quantity > 0 ? string(record.delivered_quantity) + ' ' + record.base_unit : ''`,
     visibleWhen: P`record.delivered_quantity > 0`,
     requiredPermissions: [capability],
-    inlineHelpText: `Another price or discount also holds for what was ${delivered.toLowerCase()} and is not billed yet.`,
+    inlineHelpText: `Another price or discount also holds for what was ${delivered.toLowerCase()} and is not billed yet. Posted bills keep their price.`,
   },
   amount: {
     type: 'currency' as const,
