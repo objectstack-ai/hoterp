@@ -25,19 +25,20 @@ version and needs no internet.
 
 **A page that moves keeps its old address.** The name of a page of the manual follows its chapter: `erp_<chapter>_<page>.md` is served at
 `/docs/<chapter>/<page>`, with `-` for each `_` in the name of the page. Whoever renames one adds a line for each language to
-`public/_redirects`, `/docs/…` and `/zh/docs/…`. `pnpm check` does not notice a missing line.
+`public/_redirects`, `/docs/…` and `/zh-Hans/docs/…`. `pnpm check` does not notice a missing line.
 
 The documentation has four areas, the tabs at its top: *Start*, *User Manual*, *Install and Run*, *Make It Yours*. `areas` in `scripts/collect.mjs`
 says which page stands where. A new chapter of the manual comes from `src/books/user-manual.book.ts` and needs no change in `collect.mjs`.
 
-The home page is there in English (`/`) and in Simplified Chinese (`/zh`). Both have the layout of `components/home.tsx`; their texts are in
+The home page is there in English (`/`) and in Simplified Chinese (`/zh-Hans`). Both have the layout of `components/home.tsx`; their texts are in
 `lib/home/en.tsx` and `lib/home/zh.tsx`, and a change of one is a change of both. The build stops when the Chinese has no words for the state
 of a stage or another text it takes from the README or the roadmap, and names the text.
 
-The documentation is there twice as well, `/docs` and `/zh/docs`, with the same pages. The Chinese text of a page stands beside the English one as
+The documentation is there twice as well, `/docs` and `/zh-Hans/docs`, with the same pages. The Chinese text of a page stands beside the English one as
 `<page>.zh-Hans.md`, here in `content/` as in `src/docs/`; for the pages that come from the README it is `content/readme/<page>.zh-Hans.md`.
-Whoever changes a page changes both. A page that has no Chinese yet is shown in English under `/zh/docs` and says so. Links in a Chinese page begin
-with `/zh/docs/`. Each language has its own search index.
+Whoever changes a page changes both. A page that has no Chinese yet is shown in English under `/zh-Hans/docs` and says so. Links in a Chinese page begin
+with `/zh-Hans/docs/`. Each language has its own search index. The addresses are those of www.objectos.ai (asked for on 2026-12-26 by
+repo:hoterp@os-wangyibo). Until then they began with `/zh`; the last two lines of `public/_redirects` lead from there to here and stay.
 
 The Chinese page has its own pictures, `docs/images/zh/`, named like the English ones. They show the demo company with
 the browser set to Chinese. Its data is English, so the names of the items, warehouses and people were first changed to Chinese in the app; the
@@ -80,7 +81,7 @@ the website or the manual since the last publication.
 2. **Start it:** `gh workflow run publish-website.yml --ref main`, or the button *Run workflow* under Actions. It takes `main` as it is at that
    moment, so compare the commit of the run with `$looked` at once. When they differ, look at what came in between in the same way, or cancel the
    run. Then wait until it is green.
-3. **Look at the website:** the home page in both languages, each changed page under `/docs` and `/zh/docs`, and the old address of each page that
+3. **Look at the website:** the home page in both languages, each changed page under `/docs` and `/zh-Hans/docs`, and the old address of each page that
    moved. A new address takes about a minute to reach every server: look again before you call a 404 a fault.
 
 It reads `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, a token made from the template *Edit Cloudflare Workers* and limited to this

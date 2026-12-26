@@ -7,8 +7,8 @@ import { NOT_SERVED } from './not-served';
 
 /** One row for the company: settings.test.ts and planning.test.ts. */
 const ONE_ROW = ['erp_settings', 'erp_plan'];
-/** Everybody sees and writes their own: requests.test.ts. */
-const PRIVATE = ['erp_purchase_request', 'erp_purchase_request_line'];
+/** Everybody sees and writes their own: requests.test.ts, and for statements, which nobody writes, test/money/credit/who-owes.test.ts. */
+const PRIVATE = ['erp_purchase_request', 'erp_purchase_request_line', 'erp_statement', 'erp_statement_line'];
 
 // The role table of docs/stages/01/design.md, and of stages 2, 3, 4, 5 and 6 below, as far as nothing has to be posted for it. Posting: roles.test.ts.
 // r read, c create, e edit, d delete any, o delete only what one created. Movements and counts are drafts here.

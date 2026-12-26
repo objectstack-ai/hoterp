@@ -30,6 +30,8 @@ export interface Source {
   source_object: string;
   source_record: string;
   source_document_number: string;
+  /** What the other side knows it by: kept on its open items, where a list can show and search it. */
+  reference?: string | null;
 }
 export interface NewItem {
   kind: 'bill' | 'credit' | 'opening' | 'payment' | 'deposit' | 'reversal';

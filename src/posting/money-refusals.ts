@@ -141,6 +141,9 @@ export const MONEY_REFUSALS = {
     status: 409,
     params: ['currency', 'date'],
   },
+  // 84: a statement
+  PERIOD_BACKWARDS: { message: 'The period begins on {{from}} and ends on {{to}}. Enter a first day that is not after the last.', status: 400, params: ['from', 'to'] },
+  STATEMENT_TOO_LONG: { message: 'More than {{lines}} documents are on it. Choose a shorter period.', status: 409, params: ['lines'] },
   // 93: while none is chosen, no bill and no payment is saved
   COMPANY_CURRENCY_MISSING: {
     message: 'The currency of your company is not chosen yet. An administrator chooses it in Setup, under Company Settings › Language & Region. It cannot be changed afterwards.',
@@ -319,18 +322,18 @@ export const MONEY_REFUSALS = {
     status: 409,
     params: ['document', 'customer', 'owed', 'limit', 'currency', 'count'],
     reasons: {
-      on_hold: { message: '{{customer}} is on hold.' },
+      on_hold: { message: '{{customer}} is on hold until the accounts manager takes the hold off.' },
       over_limit: { message: 'With this order {{customer}} would owe {{owed}} {{currency}}, and the credit limit is {{limit}}.' },
       more: MORE,
     },
   },
   // 85: goods for a customer on hold
   CUSTOMER_ON_HOLD: {
-    message: '{{document}} was not posted, because {{customer}} is on hold. The accounts manager can press Approve Credit on {{orders}}.',
+    message: '{{document}} was not posted, because {{customer}} is on hold. The accounts manager can take the hold off, or press Approve Credit on {{orders}}.',
     status: 409,
     params: ['document', 'customer', 'orders'],
     reasons: {
-      no_order: { message: '{{document}} was not posted, because {{customer}} is on hold. Ask the accounts manager.' },
+      no_order: { message: '{{document}} was not posted, because {{customer}} is on hold. The accounts manager can take the hold off.' },
     },
   },
   // 86: closed for accounts
