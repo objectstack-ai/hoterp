@@ -34,6 +34,10 @@ export const MAINTENANCE_REFUSALS = {
     },
   },
   READING_OF_JOB: { message: '这条读数是完成 {{job}} 时填写的，不能删除。设备主管可以在工单上用“更正读数”修改。' },
+  METER_REPLACED_ALREADY: {
+    message: '{{person}} 已在 {{at}} 用同样的两个数字更换了 {{machine}} 的表计，之后还没有新读数，所以不再更换一次。如果那次更换有误，请删除它的两条读数中的一条，另一条会一起删除。',
+    reasons: { by_nobody: { message: '{{machine}} 的表计已在 {{at}} 用同样的两个数字更换过，之后还没有新读数，所以不再更换一次。如果那次更换有误，请删除它的两条读数中的一条，另一条会一起删除。' } },
+  },
   METER_READ_SINCE: { message: '这两条读数是 {{machine}} 更换表计时登记的，之后新表计已有读数。请先删除之后的读数。' },
   JOB_HAS_NO_READING: { message: '{{job}} 还没有完成，或者完成时没有填写读数，没有可以更正的内容。' },
 

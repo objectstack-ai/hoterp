@@ -193,7 +193,10 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
 - To pass on a draft as it is, use `savedAgain(model, id)`. A line keeps its number, and saving takes *Accept difference* away.
 - **An acceptance holds for the differences it was given for:** Post compares each line and tax rate again, and asks for what
   differs by more than it did then or in another way. *Without a price* is another way than *too dear*.
-- `showBill` of a reversal has the opposite amounts and base quantities. A credit has positive ones.
+- `showBill` of a reversal has the opposite amounts and base quantities. A credit has positive ones. `exported(id)` has the same signs.
+- `exposure(customer)` is what counts against the limit (rule 85). What is to bill on an order and what is open on it are taxed apart, and
+  what is billed above *net delivered* is taken off for each line up to what is open on it.
+- An approval of the credit goes when an order is saved with another customer or in another currency.
 - `today` counts: Undo, a write-off of ticked items and a document without a date are dated by the clock of the model.
 
 It leaves out what is only shown or printed, *Propose*, *inactive* of terms, categories and accounts, an installation without a company
@@ -227,10 +230,13 @@ expect(changedWhenClosed(before, books)).toEqual([]);     // nothing in closed a
 - At the step `value` the app's costing job is to run over all items, and at no other time: the closings of the story count on it.
 - `average(item)` gives a value and the quantity it is for, because the average is never rounded. `byWarehouse` shares an item's value
   over the warehouses in the order of their codes.
-- `figures(from, through)` and `closings()` are the part of the month in figures that speaks of stock and cost, `export()` only the cost
-  journals of an export, without a number for it. Bills and money are `model.money.monthOfMoney` and `model.money.makeExport`.
+- `figures(from, through)` and `closings()` are the part of the month in figures that speaks of stock and cost, `export(by, through)` only the cost
+  journals of an export through a day, without a number for it. A closing after that day waits for a later one, and a journal without lines
+  says that nothing has changed. Bills and money are `model.money.monthOfMoney` and `model.money.makeExport`.
 - A journal shows what is debited above zero and what is credited below. The accounts go by the names of the fields in Settings, the
   account of an added cost by that of its category.
+- `notValued(day)` gives the items that keep the accounts from being closed through a day: those with a posting dated through it that no `run`
+  has seen (rule 88). Give each posting to the model in the order in which it came, and `run` where the app's job ran.
 - `missing()`, `addedToGone()` and `creditedShort()` are the three lists for Accounts. `orderCosts` shows what each Confirm wrote about an order line.
 
 It leaves out the production of stage 4 (rule 79 for work orders, the kinds *material* and *work*), so a story has either `costs` or

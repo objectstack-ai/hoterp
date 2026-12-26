@@ -13,8 +13,8 @@ export const erp_customer_payment: ObjectTranslationData = {
     customer: { label: '客户' },
   },
   _actions: {
-    erp_post_customer_payment: { ...post('payment_number', '收款单'), refusals: refusalsOf(PostCustomerPayment) },
-    erp_reverse_customer_payment: { ...reverse('payment_date', REVERSE_PAYMENT, '收款单'), refusals: refusalsOf(ReverseCustomerPayment) },
+    erp_post_customer_payment: { ...post('payment_number', '收款单'), successMessage: '{{ record.payment_number }} 已过账。', refusals: refusalsOf(PostCustomerPayment) },
+    erp_reverse_customer_payment: { ...reverse('payment_date', REVERSE_PAYMENT, '收款单'), successMessage: '{{ record.payment_number }} 已由 {{ result.payment_number }} 冲销。', refusals: refusalsOf(ReverseCustomerPayment) },
     erp_propose_receivables: { ...PROPOSE, refusals: refusalsOf(ProposeReceivables) },
     erp_print_payment_receipt: { label: '打印收据', description: '告诉客户款项已收到，以及用于什么。', refusals: refusalsOf(PrintPaymentReceipt) },
   },

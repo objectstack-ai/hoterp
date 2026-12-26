@@ -172,6 +172,65 @@ describe('Readings of a meter', () => {
     });
   });
 
+  describe('EX-06-96 Replaced, and pressed once more', () => {
+    beforeEach(async () => {
+      allowed(await room.read('VAN', 100, T(-5)));
+      allowed(await room.replace('VAN', 300));
+      expect(await room.shows('VAN')).toMatchObject({ value: 0, run: 300 });
+    });
+    it('the same again, and then 40 is read', async () => {
+      const [, , fresh] = await room.readings('VAN');
+      const { created_by, created_at } = (await room.rows(READING, { id: fresh.id }))[0];
+      const [{ name }] = await room.rows('sys_user', { id: created_by });
+      const answer = await room.replace('VAN', 300);
+      expect(answer).toEqual(refused('METER_REPLACED_ALREADY', `${name} replaced the meter`));
+      expect(answer.message).toContain(`at ${new Date(created_at as string).toISOString().slice(0, 16).replace('T', ' ')}`);
+      expect(answer.message).toContain('delete one of its two readings');
+      expect(await room.readings('VAN')).toHaveLength(3);
+      expect(await room.shows('VAN')).toMatchObject({ value: 0, run: 300 });
+      allowed(await room.read('VAN', 40));
+      expect(await room.shows('VAN')).toEqual({ value: 40, run: 340, on: T() });
+    });
+    it('the same again the next morning', async () => {
+      const [, old] = await room.readings('VAN');
+      allowed(await room.remove(old.id));
+      // The replacement of yesterday, written by the system: nobody can date one.
+      for (const values of [{ value: 300 }, { value: 0, new_meter: true }])
+        await room.engine.insert(READING, { equipment: room.idOf('VAN'), read_on: T(-1), ...values }, { context: { isSystem: true } });
+      expect(await room.shows('VAN')).toEqual({ value: 0, run: 300, on: T(-1) });
+      expect(await room.replace('VAN', 300)).toEqual(refused('METER_REPLACED_ALREADY', 'was replaced with the same two numbers'));
+      expect(await room.readings('VAN')).toHaveLength(3);
+      allowed(await room.read('VAN', 40));
+      expect(await room.shows('VAN')).toEqual({ value: 40, run: 340, on: T() });
+    });
+    it('with other numbers it is another replacement', async () => {
+      allowed(await room.replace('VAN', 50));
+      expect(await room.shows('VAN')).toMatchObject({ value: 0, run: 350 });
+      // The old meter's last value alone is the same, and then the new meter's first one.
+      allowed(await room.replace('VAN', 50, 7));
+      allowed(await room.replace('VAN', 60, 7));
+      expect(await room.readings('VAN')).toHaveLength(9);
+    });
+    it('once the new meter was read, the same numbers are another replacement', async () => {
+      allowed(await room.read('VAN', 40));
+      allowed(await room.replace('VAN', 300));
+      expect(await room.shows('VAN')).toMatchObject({ value: 0, run: 600 });
+    });
+    it('whoever deletes the replacement may enter the same numbers again', async () => {
+      const [, old] = await room.readings('VAN');
+      allowed(await room.remove(old.id));
+      allowed(await room.replace('VAN', 300));
+      expect(await room.shows('VAN')).toMatchObject({ value: 0, run: 300 });
+    });
+  });
+
+  it('EX-06-97 A meter that was never read', async () => {
+    allowed(await room.replace('VAN', 300));
+    expect((await room.readings('VAN')).map(({ value, run }) => [value, run])).toEqual([[300, 300], [0, 300]]);
+    allowed(await room.read('VAN', 40));
+    expect(await room.shows('VAN')).toEqual({ value: 40, run: 340, on: T() });
+  });
+
   it('EX-06-24 Taking a replacement back', async () => {
     allowed(await room.read('SAW', 4900, T(-10)));
     const plan = await room.plans({ machine: 'SAW', run: 1000, at: 5000 });

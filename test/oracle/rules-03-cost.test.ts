@@ -650,15 +650,19 @@ describe('the month and the journal', () => {
 
   it('rule 88: a reopening waits for nothing and stores nothing', () => {
     received('R', [['DESK', 10, 10]], { date: T(-9) });
-    done(model.close(T(-1)));
+    done(model.close(T(-5)));
     expect(model.closeAccounts(T(-5))).toEqual(refusedBy(88));
     expect(model.costs.notValued()).toEqual(['DESK']);
     model.costs.run();
     done(model.closeAccounts(T(-5)));
-    received('R2', [['DESK', 10, 10]], { date: T(0) });
-    expect(model.closeAccounts(T(-4))).toEqual(refusedBy(88));
+    received('R2', [['DESK', 10, 10]], { date: T(-3) });
+    done(model.close(T(-1)));
+    // What is dated after the day that is closed is not waited for.
+    expect([model.costs.notValued(), model.costs.notValued(T(-4))]).toEqual([['DESK'], []]);
+    done(model.closeAccounts(T(-4)));
+    expect(model.closeAccounts(T(-3))).toEqual(refusedBy(88));
     done(model.closeAccounts(T(-7)));
-    expect(model.costs.closings()).toHaveLength(1);
+    expect(model.costs.closings()).toHaveLength(2);
   });
 
   it('rule 88: an item waits while the rate of an order from before the costs is missing, however often the job runs', () => {
