@@ -1,0 +1,135 @@
+EX-02-44
+  ok   after order 1 [400,100]
+  ok   after order 2 [600,0]
+  ok   150 come true
+  ok   close 1 true
+  ok   after closing 1 [350,150]
+  ok   cancel 2 true
+  ok   after cancelling 2 [150,350]
+EX-02-45
+      {"made":[{"order":"PO-000006","supplier":"MILL","lines":"1"},{"order":"PO-000007","supplier":"PAINTCO","lines":"1"}],"no_item":"RQ-000003 · 3"}
+  ok   two drafts [["MILL",500,1,"draft"],["PAINTCO",20,1,"draft"]]
+  ok   the chair is named true
+  ok   second press refused [true,true,true]
+      "These lines have no item yet: RQ-000003 · 3. Press Set Item on each of them.
+These drafts already ask for RQ-000003 · 1 SCREW-EICAL, RQ-000003 · 2 OIL-EICAM: PO-000006, PO-000007.
+Nothing was ordered."
+  ok   orders for them 2
+EX-02-48
+      {"id":"ERcMrHmeYrEmG7tU","request":"RQ-000005","lines":"1"}
+  ok   first press [[3,"H87"]]
+  ok   second press refused [true,true]
+      "These drafts already cover what is missing for SO-000001: RQ-000005. Release, submit or confirm them."
+EX-02-73
+  ok   ordered, open [400,200]
+      {"made":[{"order":"PO-000011","supplier":"MILL","lines":"1"}]}
+  ok   the draft [[1,"XBX"]]
+  ok   ordered, open [400,200]
+  ok   a box holds 100 true
+  ok   still [400,200]
+      {"made":[{"order":"PO-000015","supplier":"MILL","lines":"1"}]}
+  ok   with the changed box [[200,"H87"]]
+EX-02-74
+      {"made":[{"order":"PO-000016","supplier":"MILL","lines":"1"}]}
+  ok   Withdraw refused [true,true]
+      "PO-000016 already orders from RQ-000008, so it cannot be withdrawn. Ask Purchasing to cancel that order first."
+  ok   still "submitted"
+  ok   cancel true
+  ok   Withdraw true
+  ok   now "draft"
+EX-02-76
+  ok   with 100 refused [true]
+      "Nothing is missing for SO-000003: stock and what is on its way cover it."
+  ok   requests 0
+      {"id":"LBkYuhx5py5-fVi7","request":"RQ-000014","lines":"1"}
+  ok   with 4 [[6,"H87"]]
+  ok   requests 1
+EX-02-79
+      {"made":[{"order":"PO-000019","supplier":"MILL","lines":"1"}]}
+  ok   projected 190
+      {"made":[{"order":"PO-000020","supplier":"MILL","lines":"1"}]}
+  ok   after a request [[210,"H87"]]
+  ok   projected 90
+      {"made":[{"order":"PO-000023","supplier":"MILL","lines":"1"}],"partly":[{"item":"SCREW-EICBY","warehouse":"MAIN-EICBX","drafts":"PO-000022"}]}
+  ok   by hand [[210,"H87"]]
+EX-02-84
+  ok   150 come true
+  ok   close true
+  ok   closed [150,350]
+  ok   50 go back true
+  ok   after the return [100,400]
+  ok   the return is reversed true
+  ok   after its reversal [150,350]
+  ok   reopen true
+  ok   reopened [400,100]
+EX-02-95
+  ok   count 7 true
+  ok   third: reserved, free [0,-3]
+  ok   the order for 6 refused [true]
+      "Nothing is missing for SO-000009: stock and what is on its way cover it."
+      {"id":"rVYo2te3715-Rsgk","request":"RQ-000034","lines":"1"}
+  ok   the third [[2,"H87"]]
+EX-02-135
+  ok   MILL is inactive true
+  ok   Order on the level from MILL refused [true]
+      "Nothing was ordered, because MILL-EICCJ is inactive. Choose another supplier."
+  ok   Order on the line from MILL refused [true]
+      "Nothing was ordered, because MILL-EICCJ is inactive. Choose another supplier."
+  ok   nothing is made 0
+  ok   the level without a choice refused [true,true]
+      "No active supplier is preferred for DESK-EICCG @ MAIN-EICCF. Choose one on the item, or name a supplier when you press Order.
+Nothing was ordered."
+      {"made":[{"order":"PO-000028","supplier":"WOODCO","lines":"1"}]}
+  ok   the line [true,[[4,"H87"]]]
+EX-02-136
+  ok   2.5 is submitted refused [true]
+      "Line 1: DESK-EICCO is kept in whole numbers, so 2.5 is not possible."
+      {"made":[{"request":"RQ-000041","lines":"1"}],"partly":[{"item":"DESK-EICCO","warehouse":"MAIN-EICCN","drafts":"RQ-000040"}]}
+  ok   the draft [[8,"H87"]]
+  ok   names the first true
+  ok   put right true
+  ok   submit true
+  ok   submit true
+  ok   projected 11
+  ok   the unit is deleted true
+      {"made":[{"request":"RQ-000048","lines":"1"}]}
+  ok   no box any more [[310,"H87"]]
+      {"id":"HV9_K_BbSmMP8_Xw","request":"RQ-000052","lines":"1","outcome":"partly","can_be_made":"","planned":"","drafts":"","partly":"RQ-000051"}
+  ok   of an order [[8,"H87"]]
+  ok   names the draft true
+EX-02-01
+  ok   after Confirm: on hand, reserved, open sales [5,5,12,null]
+      {"id":"OOLGaCAdPGBiE87_","request":"RQ-000055","lines":"1"}
+  ok   the draft asks for [[7,"H87"]]
+  ok   needed by "2027-01-02"
+  ok   submit true
+      {"made":[{"order":"PO-000031","supplier":"MILL","lines":"1"}]}
+  ok   its line names the request line and the order line ["rWLfHCEvB_8DvM4n","FZxs80AqupRIhLZ9"]
+  ok   confirm true
+  ok   purchase order confirmed [5,5,12,7]
+  ok   4 come true
+  ok   4 received [9,9,12,3]
+  ok   9 go true
+  ok   9 delivered [0,0,3,3]
+  ok   3 come true
+  ok   3 received [3,3,3,0]
+  ok   3 go true
+  ok   3 delivered [0,0,0,0]
+  ok   the request line: requested, ordered [7,7]
+  ok   ledger [5,4,-9,3,-3]
+  ok   billed [0,0]
+EX-02-46+47
+  ok   projected 170
+  ok   Request while not low refused [true]
+      "Not low, so there is nothing to request: SCREW-EICDC @ MAIN-EICDB.
+Nothing was requested."
+  ok   projected 90
+      {"made":[{"request":"RQ-000073","lines":"1"}]}
+  ok   the draft [[310,"H87"]]
+  ok   until submitted 90
+  ok   submit true
+  ok   submitted 400
+  ok   Order now refused [true]
+      "Not low, so there is nothing to order: SCREW-EICDC @ MAIN-EICDB.
+Nothing was ordered."
+13 examples, 0 differences
