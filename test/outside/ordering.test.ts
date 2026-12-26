@@ -76,8 +76,8 @@ describe('Ordering outside work', () => {
       expect(await room.numbers(work)).toEqual([20, 20, 0, 0]);
     });
 
-    it('what is left is rounded up to the decimals of the product, also when the service has more', async () => {
-      const { id: service } = await room.create('masterData', 'erp_item', { code: 'FINE COATING', name: 'Fine Coating', kind: 'service', base_unit: 'H87', decimals: 2 });
+    it('EX-05-119 what is left is rounded up to the decimals of the product, also when the service has more', async () => {
+      const { id: service } = await room.create('masterData', 'erp_item', { code: 'FINE COATING', name: 'Fine Coating', kind: 'service', base_unit: 'H87', decimals: 1 });
       room.know('FINE COATING', service);
       await room.good(room.activate((await room.frameBill({ service })).id));
       const { id: fine } = await room.usualOrder();
