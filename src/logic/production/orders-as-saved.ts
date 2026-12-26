@@ -13,16 +13,14 @@ import { notNeededOf, numbersOf, plannedMinutesOf, plannedOf, processedAt, repor
 import { titleOf, type Material, type Operation, type WorkOrder } from './work-orders.js';
 
 /**
- * `deleteLines` deletes the materials and operations of a draft, and `passLines` only lets the platform delete them. The hooks of the lines would
- * run a sandbox for each of up to 250 lines, for nothing: the order is held already. So their conditions in src/hooks/work-order.hook.ts pass by a material without
- * a line number and an operation without a product, two fields that no person can write.
+ * For Load Bill: deletes the materials and operations of a draft. Their hooks would run a sandbox for each of up to 250 lines, for nothing: the order is held already.
+ * So their conditions in src/hooks/work-order.hook.ts pass by a material without a line number and an operation without a product, two fields that no person can write.
+ *
+ * ⛔ Not for a draft that is deleted itself: the platform copies its lines to the recycle bin after the hook of the order, and they would come back without the two.
  */
-const passLines = async (ctx: Ctx, work_order: string) => {
+export const deleteLines = async (ctx: Ctx, work_order: string) => {
   await ctx.api.object('erp_work_order_material').update({ line_number: null }, { multi: true, where: { work_order } });
   await ctx.api.object('erp_work_order_operation').update({ product: null }, { multi: true, where: { work_order } });
-};
-export const deleteLines = async (ctx: Ctx, work_order: string) => {
-  await passLines(ctx, work_order);
   // Materials first: they name operations.
   for (const object of ['erp_work_order_material', 'erp_work_order_operation'] as const) await rowsOf(ctx, object).delete({ multi: true, where: { work_order } });
 };
@@ -66,7 +64,6 @@ export const orderSaved = async (ctx: HookContext<'erp_work_order', Saves>) => {
     if (isByPerson(ctx) && before.first_released_at) throw { code: 'WORK_ORDER_WAS_RELEASED', params: { document: before.order_number } };
     await refuseNamedOperations(ctx, before);
     await loseLinks(before.order_number);
-    await passLines(ctx, before.id);
     return;
   }
   const order = { ...before, ...ctx.input };
@@ -203,6 +200,7 @@ export const orderInserted = async (ctx: HookContext<'erp_work_order', 'afterIns
  * What a reopened order still needs and owes follows the operation of the material and how it is taken, so a change of those is worked out at once.
  */
 export const materialSaved = async (ctx: HookContext<'erp_work_order_material', Saves>) => {
+  if (ctx.referentialCascadeDelete) return; // the order is deleted, and its own hook has looked at everything
   // ⛔ In this order: what names a deleted material is taken first, then the order.
   const { loseLinks } = await holdWhatNames(ctx, async () => [ctx.previous!.id], ctx.previous?.work_order);
   const taken = await lineOfDraft(ctx, WORK_ORDER_MATERIALS);
@@ -258,6 +256,7 @@ export const materialSaved = async (ctx: HookContext<'erp_work_order_material', 
  * owe is worked out again: one without an operation belongs to the first that is reported.
  */
 export const operationSaved = async (ctx: HookContext<'erp_work_order_operation', Saves>) => {
+  if (ctx.referentialCascadeDelete) return; // the order is deleted, and its own hook has looked at everything
   const taken = await operationOfDraft(ctx, WORK_ORDER_OPERATIONS);
   if (!taken) return;
   const { line, byPerson, id, before } = taken;

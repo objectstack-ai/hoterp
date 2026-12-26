@@ -143,6 +143,31 @@ describe('work orders on PostgreSQL', () => {
     }
   });
 
+  it('a draft that is deleted while others change it goes with all its lines, also those that came in between', async () => {
+    let deleted = 0;
+    for (let round = 0; round < 12; round++) {
+      const { id } = await entered(20);
+      const lines = await room.rows('erp_work_order_material', { work_order: id });
+      const [operation] = await room.rows('erp_work_order_operation', { work_order: id });
+      const changes: ((by: User) => ReturnType<User['call']>)[] = [
+        (by) => by.call('DELETE', `/data/erp_work_order/${id}`),
+        (by) => by.call('PATCH', `/data/erp_work_order_material/${lines[0].id}`, { base_quantity: 9 }),
+        (by) => by.call('DELETE', `/data/erp_work_order_material/${lines[19].id}`),
+        (by) => by.call('POST', '/data/erp_work_order_material', { work_order: id, item: room.idOf('OIL'), base_quantity: 0.5 }),
+        (by) => by.call('PATCH', `/data/erp_work_order_operation/${operation.id}`, { minutes: 4 }),
+        (by) => by.call('PATCH', `/data/erp_work_order/${id}`, { quantity: 13 }),
+        (by) => by.call('DELETE', `/data/erp_work_order/${id}`),
+      ];
+      const answers = await allAtOnce(people.slice(0, changes.length), (by, i) => changes[i](by));
+      for (const answer of answers.filter(({ ok }) => !ok)) expect([400, 404, 409], `${round}: ${answer.status} ${answer.code} ${answer.message}`).toContain(answer.status);
+      const gone = !(await order(id));
+      expect(gone, `round ${round}`).toBe(answers[0].ok || answers.at(-1)!.ok);
+      if (gone) deleted++;
+      if (gone) for (const object of ['erp_work_order_material', 'erp_work_order_operation']) expect(await room.rows(object, { work_order: id }), `round ${round}`).toEqual([]);
+    }
+    expect(deleted).toBeGreaterThan(0);
+  });
+
   it('an order of 200 materials is released within 6 seconds', async () => {
     const { id } = await entered(200);
     const times: Record<string, number> = {};
