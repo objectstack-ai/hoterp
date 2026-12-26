@@ -1,7 +1,7 @@
 /** The worked examples of docs/stages/05/examples.md about planning, on the model. Items, bills and the usual stock are those of `planning-bench.ts`. */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { bought, countOf, holds, issue, model, onDay, OK, refusedBy, reserved, sold, start, T, using } from './bench';
-import { did, issueFor, ok, plan, toMake, without as rework } from './making-bench';
+import { bought, buy, change, confirm, countOf, holds, issue, model, onDay, OK, orderLines, refusedBy, reopen, reserved, sold, start, T, using } from './bench';
+import { did, issueFor, ok, plan, recipe, toMake, without as rework } from './making-bench';
 import type { Model } from './model';
 import { workOut } from './planning';
 import { allowedOutcomes } from './orders';
@@ -780,5 +780,72 @@ describe('more on planning', () => {
     expect(covers()).toEqual([0, 0]);
     const both = [{ order: 'W2', item: 'PIN' }, { order: 'W3', item: 'PIN' }];
     expect(look()).toEqual([[['PIN', 10, 60, 55]], [['needed earlier', 'W2', 2], ['needed earlier', 'W3', 2]], [], both, []]);
+  });
+
+  it('EX-05-108 a draft for nothing', () => {
+    const look = (quantity: number) => {
+      beginPlanning();
+      pin({ by: 'making', days: 12 });
+      expect(model.saveItem({ code: 'WIRE', unit: 'piece', decimals: 0 })).toEqual(OK);
+      recipe('PIN 1', 'PIN', [{ item: 'WIRE', quantity: 1 }]);
+      plan('W', 'PIN', quantity, { due: T(6) });
+      needs([4, 30]);
+      run();
+      return [suggested('PIN'), messages()];
+    };
+    expect(look(0)).toEqual([[['PIN', 4, 30, 18]], []]);
+    expect(look(4)).toEqual([[], [['too early', 'W', 30]]]);
+  });
+
+  it('EX-05-109 nobody waits for what is finished', () => {
+    reworks('WA', 'MAIN', 'MAIN');
+    reworks('WB', 'MAIN', 'MAIN');
+    expect(did('WA', 10, 10)).toEqual(OK);
+    expect(issue([['PIN', 10]], 'own use')).toEqual(OK);
+    expect(model.planning.read().workOrders).toMatchObject([{ quantity: '0', materials: [{ quantity: '10' }] }, { quantity: '10', materials: [{ quantity: '10' }] }]);
+    brings('P', 10, 30);
+    run();
+    expect(outcome()).toEqual([[], [['needed earlier', 'WB', 2], ['needed earlier', 'P', 2]], [], [], []]);
+  });
+
+  it('EX-05-110 a line added to a reopened order', () => {
+    brings('P', 10, 15);
+    needs([15, 20]);
+    reopen('P');
+    expect(change('P', (lines) => [...lines, ...orderLines([['PIN', 5, { due: T(15) }]])])).toEqual(OK);
+    for (const how of ['reopened', 'confirmed']) {
+      if (how === 'confirmed') confirm('P');
+      expect(model.planning.read().purchases.map(({ confirmed, quantity }) => [confirmed, quantity])).toEqual([[true, '10'], [how === 'confirmed', '5']]);
+      run();
+      expect([suggested('PIN'), messages()]).toEqual([[], []]);
+    }
+  });
+
+  it('EX-05-111 a request ordered to two places', () => {
+    const look = (...drafts: [item: string, quantity: number, warehouse: string | undefined][]) => {
+      beginPlanning();
+      expect(model.saveWarehouse('YARD')).toEqual(OK);
+      expect(model.planning.saveWarehouse('YARD', 'not at all')).toEqual(OK);
+      expect(model.planning.saveRequest('R', [{ item: 'PIN', warehouse: 'MAIN', quantity: 10, neededBy: T(15) }])).toEqual(OK);
+      model.planning.submitRequest('R');
+      drafts.forEach(([item, quantity, warehouse], index) => {
+        buy(`P${index + 1}`, [[item, quantity, { warehouse, due: T(15) }]]);
+        model.planning.ordersFrom(`P${index + 1}`, 1, { document: 'R', line: 1 });
+      });
+      needs([25, 20]);
+    };
+    const PINS = [['PIN', 15, 20, 15]];
+    for (const elsewhere of [10, 4, 14]) {
+      look(['PIN', elsewhere, 'YARD'], ['PIN', 10, 'MAIN']);
+      run();
+      expect(suggested('PIN')).toEqual(PINS);
+    }
+    look(['LEG', 10, 'MAIN']);
+    sold('L', [['LEG', 15, { due: T(20) }]]);
+    run();
+    expect(suggested('LEG', 'PIN')).toEqual([['LEG', 50, 20, 10], ...PINS]);
+    look(['PIN', 10, undefined]);
+    run();
+    expect(suggested('PIN')).toEqual(PINS);
   });
 });

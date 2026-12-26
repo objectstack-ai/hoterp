@@ -6,8 +6,6 @@ import { isByPerson } from './context.js';
  * says which the item has. It names them by their codes, which the picker shows beside the names: the platform knows the names in a reader's
  * language, and a body cannot ask for them. A unit that the item had and lost stays on the line; Confirm or posting refuses it. For the hooks of lines, and for
  * those of prices and supplier items, which have no number. They declare UNIT_NOT_OF_ITEM. `line` has its number, item and unit as they will be saved.
- *
- * The same as the text `UNIT_ENTERED` of src/posting/units-entered.ts, which the bodies that are still texts need. test/shared-code.test.ts holds the two together.
  */
 export const refuseUnitEntered = async (
   ctx: LineHook, line: { unit?: string | null; item?: string | null; line_number?: number | null }, item: { id: string; code: string; base_unit: string },

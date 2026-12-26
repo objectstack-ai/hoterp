@@ -6,8 +6,6 @@ import { fromWhole, whole } from '../quantities.js';
  *
  * Both stand on the line, because a list compares no two columns. So whatever writes one of the quantities that they come from writes them too: posting and reversing goods, and Confirm, Reopen, Close
  * and Cancel, because *open* follows those.
- *
- * `lastConfirmed` answers the same as the text `LAST_CONFIRMED` of src/money/to-bill.ts, which the hook of a bill's line still needs. test/shared-code.test.ts holds the two together.
  */
 
 /** For the line of an order, as it will be. */
