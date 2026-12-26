@@ -98,6 +98,9 @@ Two buttons on a released work order take care of the materials that are not the
 Both count what this order still needs, less what is reserved for it or free, and less what is already being made, requested or ordered for it. So pressed twice, neither
 asks for the same twice. Each draft names the material it is for, and what comes in is reserved for that material at once.
 
+A draft counts with the quantity on it, also when it cannot be submitted or confirmed like that. If 10 desks are missing and a draft asks for 2.5, the new draft is for 8, and the answer names the
+first one. Put that one right, or delete it.
+
 Example: an order for 10 desks needs 10 tops, 40 legs and 10 lamps. 3 tops are free, and there are no legs. **Make What Is Missing** makes an order for 7 tops and names the legs and the
 lamps, which have no bill of materials. **Request What Is Missing** then asks for 40 legs and 10 lamps.
 

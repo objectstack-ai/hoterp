@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { baseQuantity, whole } from '../../src/logic/quantities';
+import { askedQuantity, whole } from '../../src/logic/quantities';
 import { reading } from '../../src/logic/planning/reading';
 import { openInstalled, T, type Installed } from './installed';
 
@@ -33,9 +33,9 @@ describe('Supplies (rule 255)', () => {
     expect(await coverOfPin()).toBe(4);
   });
 
-  it('a draft purchase order: the base quantity, nothing for a line that Confirm would refuse, and nothing once it is cancelled', async () => {
-    await app.draftPurchase('P1', [...pin(2.5, { unit: 'XBX' }), ...pin(0.5)]); // 2.5 × 12 = 30; there is no half PIN
-    expect(await coverOfPin()).toBe(30);
+  it('a draft purchase order: the base quantity, also of half a PIN that Confirm would refuse, and nothing once it is cancelled', async () => {
+    await app.draftPurchase('P1', [...pin(2.5, { unit: 'XBX' }), ...pin(0.5)]); // 2.5 × 12 + 0.5
+    expect(await coverOfPin()).toBe(30.5);
     await app.does('erp_purchase_order', 'erp_cancel_purchase_order', 'P1', 'purchasing');
     expect(await coverOfPin()).toBe(null);
   });
@@ -197,7 +197,7 @@ describe('Many of them', () => {
         },
       }),
     };
-    const answer = reading({ api: api as never, whole, baseQuantity, dayOf: () => T() })(T(), async () => {});
+    const answer = reading({ api: api as never, whole, askedQuantity, dayOf: () => T() })(T(), async () => {});
     return answer.then(({ refused, input }) => ({ refused, lines: input?.sales_order_lines.length, asked }));
   };
   it('up to 200,000 needs, supplies and lines of bills (rule 262), and it stops at the first page with more', async () => {

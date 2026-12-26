@@ -1,12 +1,12 @@
 import type { AppFieldName, AppObjectName, AppRecord, AppWhere, BodyApi } from '@objectstack/spec/data';
 import type { PlanInput } from '../../planning/calculate.js';
-import type { baseQuantity as BaseQuantity } from '../quantities.js';
+import type { askedQuantity as AskedQuantity } from '../quantities.js';
 
 /** What the reading takes from src/logic/quantities.ts and src/logic/days.ts, or from the texts that are the same. */
 export interface ReadingUses {
   api: BodyApi;
   whole(quantity: unknown): number;
-  baseQuantity: typeof BaseQuantity;
+  askedQuantity: typeof AskedQuantity;
   /** The day of a moment where the company is. */
   dayOf(moment: string): string;
 }
@@ -29,7 +29,7 @@ export type ReadInput = (today: string, alive: () => Promise<unknown>, only?: st
  * - Rows about items that are planned by level are read, let go at once, and not counted.
  * - **For some items alone** (`only`) it reads the rows about these, the open suggestions to make that need them, and of the other items those that the bills reach from there down.
  */
-export function reading({ api, whole, baseQuantity, dayOf }: ReadingUses): ReadInput {
+export function reading({ api, whole, askedQuantity, dayOf }: ReadingUses): ReadInput {
   const MOST_ITEMS = 30_000;
   const MOST_ROWS = 200_000;
   const TOO_MANY_ROWS = { refused: ['too_many_rows', { most: String(MOST_ROWS) }] as Refused };
@@ -132,11 +132,11 @@ export function reading({ api, whole, baseQuantity, dayOf }: ReadingUses): ReadI
     const isPlanned = (row: { item?: string | null }) => Boolean(row.item && itemOf.has(row.item));
     const counts = (row: { item?: string | null }) => isPlanned(row) && count();
 
-    /** Rules 1 and 2: how many base units the line of a draft is, and 0 for one that Confirm or Submit would refuse. A draft has no base quantity of its own yet. */
+    /** Rule 255: how much each line of a draft asks for, also one that Confirm or Submit would refuse for its quantity, such as 2.5 pieces. A draft has no base quantity of its own yet. */
     const ofDrafts = async <Line extends { id: string; line_number: number | null; quantity?: number | null; unit?: string | null; item?: string | null }>(lines: Line[]) => {
       const others = lines.filter(({ unit, item }) => unit && unit !== itemOf.get(item!)!.base_unit).map(({ item }) => item!);
       const units = new Map((await readOf('erp_item_unit', 'item', others, {}, ['item', 'unit', 'base_units_per_unit'])).map((one) => [`${one.item}|${one.unit}`, one]));
-      return new Map(lines.map((line) => [line.id, whole(baseQuantity({ line_number: line.line_number, quantity: line.quantity, unit: line.unit }, itemOf.get(line.item!)!, units.get(`${line.item}|${line.unit}`)).base_quantity ?? 0)]));
+      return new Map(lines.map((line) => [line.id, askedQuantity({ line_number: line.line_number, quantity: line.quantity, unit: line.unit }, itemOf.get(line.item!)!, units.get(`${line.item}|${line.unit}`))]));
     };
 
     try {
