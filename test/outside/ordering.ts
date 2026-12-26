@@ -1,5 +1,7 @@
 import type { Role } from '../fixtures/stock-company';
 import type { Answer, User } from '../kit/app';
+import { sentChanges } from '../../src/logic/outside/sending';
+import { sender } from './sending/sender';
 import { openShop, type Shop } from './shop';
 
 type Row = Record<string, any>;
@@ -69,26 +71,35 @@ export const ordering = (room: Pick<Shop, 'call' | 'create' | 'good' | 'idOf' | 
   return acts;
 };
 
-/** In this process, on an empty database. Sending and receiving are cards 8 and 9: what they would leave is written here beneath the app. */
+/** In this process, on an empty database. Receiving is card 9: what it would leave is written here beneath the app. */
 export const openOrdering = async (...app: Parameters<typeof openShop>) => {
   const room = await openShop(...app);
   const acts = ordering(room);
-  const posted = { status: 'posted', posted_at: new Date().toISOString() };
+  const { move } = sender(room);
+  /** To read with, for what the app itself works out. */
+  const reads = { api: { object: (object: string) => ({ find: ({ where }: Row) => room.rows(object, where) }) } } as unknown as Parameters<typeof sentChanges>[0];
+  /** What *sent* is follows the reports too. */
   const ours = async (operation: string, change: (operation: Row) => void) => {
     const { work_order } = (await room.rows(OPERATION, { id: operation }))[0]!;
-    await room.leaves(work_order, async ({ operations }) => change(operations.find(({ id }) => id === operation)!));
+    await room.leaves(work_order, async (now) => {
+      change(now.operations.find(({ id }) => id === operation)!);
+      await sentChanges(reads, now as unknown as Parameters<typeof sentChanges>[1]);
+    });
   };
   return {
     ...room,
     ...acts,
-    /** "12 sent", or taken back below zero. */
-    sent: async (work: string, pieces: number, number = 20) =>
-      ours((await room.operation(work, number)).id, (operation) => { operation.sent_quantity = Number(operation.sent_quantity ?? 0) + pieces; }),
+    /** "12 sent": an issue with pieces alone, or a return where it is below zero. */
+    async sent(work: string, pieces: number, number = 20) {
+      const { code, message } = await move(work, { at: number, ...(pieces < 0 ? { kind: 'return', pieces: -pieces } : { pieces }) });
+      if (code) throw new Error(message);
+    },
     /** "Receive 10 + 1" for an order line. Answers what takes it back. */
     async received(id: string, good: number, scrapped = 0) {
       const line = await acts.line(id);
       const order = (await room.rows(ORDER, { id: line.purchase_order }))[0]!;
       const { work_order } = (await room.rows(OPERATION, { id: line.work_order_operation }))[0]!;
+      const posted = { status: 'posted', posted_at: new Date().toISOString() };
       const receipt = await room.seed('erp_purchase_receipt', { supplier: order.supplier, warehouse: line.warehouse, ...posted });
       const received = await room.seed('erp_purchase_receipt_line', {
         purchase_receipt: receipt.id, line_number: 1, order_line: id, item: line.item, unit: line.unit, base_unit: line.unit, base_units_per_unit: 1, quantity: good, base_quantity: good, scrapped_quantity: scrapped, ...(scrapped ? { scrap_reason: 'work' } : {}),
