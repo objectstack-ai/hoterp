@@ -22,8 +22,6 @@ afterAll(() => room?.close());
 /** A released work order of the demo company. */
 const LIBRARY = 'demo-work-order-library';
 let BANK: string;
-/** What the demo company has none of until card 9 of stage 3. ⛔ That card empties this list. */
-const NONE_YET = ['erp_supplier_payment'];
 /** What each kind of document asks for, and who writes it. */
 const NEW = {
   erp_stock_movement: ['clerk', () => ({ movement_type: 'receipt', reason: 'purchase', movement_date: day(0), to_warehouse: room.idOf('WORKSHOP') })],
@@ -76,10 +74,10 @@ it.each(numbered.filter(({ object }) => object in MADE_BY_A_BUTTON))('the first 
 it.each(numbered.filter(({ object }) => object in NEW))('the first new $object of the demo company gets the number after the last one', async ({ object, field }) => {
   const [by, values] = NEW[object as keyof typeof NEW];
   const there = await numbersOf(object, field);
-  if (NONE_YET.includes(object)) expect(there).toEqual([]);
+  expect(there).not.toEqual([]);
   const answer = await room.call(by, 'POST', '/batch', { operations: [{ object, action: 'create', data: values() }], atomic: true });
   expect(answer).toMatchObject({ ok: true });
   const [added, ...others] = (await numbersOf(object, field)).filter((number) => !there.includes(number));
   expect(others).toEqual([]);
-  expect(countOf(added)).toBe((NONE_YET.includes(object) ? 0 : countOf(there.at(-1)!)) + 1);
+  expect(countOf(added)).toBe(countOf(there.at(-1)!) + 1);
 });

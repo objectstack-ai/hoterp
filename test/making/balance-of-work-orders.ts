@@ -94,7 +94,8 @@ export const workOrdersOutOfBalance = async (rows: Rows) => {
       says(what, operation.ready_quantity, !released || at < 0 ? 0 : given === undefined ? left : given - good - scrapped, 'ready');
       if (given !== undefined && good + scrapped > given) wrong.push(`${order_number}${what}: more is processed than was passed on`);
       const outside = operation.service != null;
-      const [on_order, there] = outside ? [whole(operation.on_order_quantity), whole(operation.sent_quantity) - good - scrapped] : [0, 0];
+      const on_order = whole(operation.on_order_quantity);
+      const there = outside ? whole(operation.sent_quantity) - good - scrapped : 0;
       const to_send = outside && at > 0 && released ? Math.max(0, given! - good - scrapped - there) : 0;
       const hand_out = outside && released && materialsOf(id).some((material) => material.how_taken === 'by_hand' && (material.operation ?? reported[0]?.id) === operation.id && whole(material.still_needed_quantity) > 0);
       const needed = !live && first_released_at != null ? 0 : first_released_at == null && !released ? whole(status === 'cancelled' ? 0 : order.quantity) : Math.max(0, to_make + later - good);
@@ -104,7 +105,7 @@ export const workOrdersOutOfBalance = async (rows: Rows) => {
       says(what, operation.at_supplier_quantity, there, 'at the supplier');
       says(what, operation.to_order_quantity, outside ? Math.max(0, left - on_order) : 0, 'to order');
       says(what, operation.to_send_quantity, to_send, 'to send');
-      says(what, operation.not_needed_quantity, Math.max(0, on_order - needed), 'not needed');
+      says(what, operation.not_needed_quantity, outside ? Math.max(0, on_order - needed) : on_order, 'not needed'); // done in the house by now: all of it (rule 278 of stage 5)
       if (outside && released) {
         const { sent, since } = sentFor(operation.id);
         says(what, operation.sent_quantity, sent, 'sent');
