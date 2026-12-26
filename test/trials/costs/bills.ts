@@ -34,9 +34,9 @@ export const loadBills = async ({ database }: RunningApp) => {
     insert into erp_stock_movement_line (id, ${stamp}, stock_movement, line_number, item, unit, quantity, base_units_per_unit, base_quantity, unit_cost, billed_quantity)
       select source_line, ${stamp}, source_record, source_line_number, item, unit, abs(quantity), 1, abs(quantity), case when quantity > 0 then 2 end, case when n = 19 and i <= 500 then 0 else abs(quantity) end from ${rows};
     ${bills.join(';')};
-    insert into erp_value_ledger (id, ${stamp}, value_date, ledger_date, item, stock_ledger, quantity, unit, amount, kind, expected, source_object, source_record, source_line, source_line_number, source_document_number, posted_at)
+    insert into erp_value_ledger (id, ${stamp}, value_date, ledger_date, item, stock_ledger, quantity, unit, amount, kind, expected, source_object, source_record, source_line, source_line_number, source_document_number, posted_at, __search)
       select 'volume-v' || step || '-' || l.id, ${stamp}, ledger_date, ledger_date, item, l.id, sign * quantity, unit, sign * quantity * 2, case when quantity < 0 then 'average' else 'price' end, quantity > 0 and step < 3,
-          source_object, source_record, source_line, source_line_number, source_document_number, posted_at
+          source_object, source_record, source_line, source_line_number, source_document_number, posted_at, ''
         from ${rows}, (values (1, 1), (2, -1), (3, 1)) s (step, sign) where step = 1 or (quantity > 0 and not (n = 19 and i <= 500));
     insert into erp_item_cost (id, ${stamp}, item, unit, quantity, value, last_value, last_quantity, cost_missing, valued_through)
       select 'volume-c' || id, ${stamp}, id, base_unit, 500, 1000, 1000, 500, false, now() - interval '10 minutes' from erp_item where id like 'volume-i%';

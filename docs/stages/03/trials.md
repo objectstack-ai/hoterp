@@ -137,6 +137,22 @@ A run of the job ends after 8 minutes and the next one goes on where it stopped,
 `Aborted(Assertion failed: list_empty(&rt->gc_obj_list) … JS_FreeRuntime)`: the script engine stops while it is put away. The next run finds nothing to do. It repeats without HotERP, with `QuickJSScriptRunner` and a script that keeps 75,000
 records of twelve fields at once; with 70,000 it does not, and `memoryMb` makes no difference. A script that reads 1,000,000 records and keeps 1,000 at a time ends well, so a long run over many items is not concerned.
 
+### Margins and the figures of a day, with 100,000 bills to customers
+
+1,000,000 stock ledger rows, 2,000,000 value rows, 100,000 bills to customers and as many of suppliers, of 5 lines each, over 200 days (`test/trials/costs/margins.test.ts`). The second and third time each was asked:
+
+| Asked | Time | Target |
+|---|---|---|
+| Margins by customer, by item and by month, of 30 days | 0.2, 0.5 and 0.2 s | |
+| The same of all 500,000 lines | 0.3, 0.8 and 0.3 s | |
+| The first page of *Margins*, also of one month | 0.1 s | |
+| Stock value on a day, 10,000 items | 1.2 s | 2 s |
+| Received, not billed on a day: 2,500 lines of 500 items not billed | 3.6 s, and 3.1 s for a day 30 days ago | |
+| Billed, not here on a day | 0.2 s | |
+| A run of the costing job: 500 items whose costs changed, 2,500 new bill lines, and 5,000 older ones whose cost changed with them | 59 s: 21 s to value the items, 4 s to add the lines, 34 s for the costs of the margins. The next run, which works the same out once more, 27 s | 60 s, for the valuing alone |
+
+Taking the 5,000 margins away and putting them back, 100 at once, was no faster than an update for each: 83 s for the whole run. Most of the time goes to what the platform does for each row that is deleted or changed.
+
 ### An item that somebody else values or posts
 
 | Tried | Answer |

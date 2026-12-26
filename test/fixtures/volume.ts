@@ -27,14 +27,14 @@ export const loadVolume = async ({ database }: RunningApp) => {
     insert into erp_stock_balance (id, organization_id, created_by, updated_by, item, item_code, warehouse, batch_key, on_hand, usable_here, unit)
     select 'volume-b' || i || '-' || w, ${stamp}, 'volume-i' || i, 'V' || lpad(i::text, 5, '0'), 'volume-w' || w, '-', 100, 100, 'H87'
     from generate_series(1, ${ITEMS}) i, generate_series(1, ${WAREHOUSES}) w`);
-  // Per balance, one day in ten: 20 in, then 10 out, which leaves 100 after 20 rows.
+  // Per balance, one day in ten: 20 in, then 10 out, which leaves 100 after 20 rows. ⛔ With `__search`: a server that starts reads every new row without it, and would be busy with that while a test measures.
   await database.query(`
     insert into erp_stock_ledger (id, organization_id, created_by, updated_by, ledger_date, item, warehouse, quantity, unit, reason,
-      source_object, source_record, source_line, source_line_number, source_document_number, posted_by, posted_at, created_at)
+      source_object, source_record, source_line, source_line_number, source_document_number, posted_by, posted_at, created_at, __search)
     select 'volume-l' || i || '-' || w || '-' || n, ${stamp}, day, 'volume-i' || i, 'volume-w' || w,
       case when n % 2 = 1 then 20 else -10 end, 'H87', case when n % 2 = 1 then 'purchase' else 'sale' end,
       'erp_stock_movement', 'volume-m' || n || '-' || w || '-' || i / 100, 'volume-ml' || i || '-' || w || '-' || n, i % 100 + 1,
-      'V' || n || '-' || w || '-' || i / 100, '${person}', day, day
+      'V' || n || '-' || w || '-' || i / 100, '${person}', day, day, ''
     from generate_series(1, ${ITEMS}) i, generate_series(1, ${WAREHOUSES}) w, generate_series(1, ${ROWS_PER_BALANCE}) n,
       lateral (select current_date - 10 * (${ROWS_PER_BALANCE} - n) - 1 as day) d`);
   await database.query('analyze');
