@@ -132,7 +132,7 @@ the way.
 year by the meter gives the 14 jobs of the calendar worked out before. One list shows too many machines
 ([objectstack#45832](https://github.com/objectstack-ai/objectstack/issues/45832)). Two findings can make a wrong number: when the owner of the installation changes
 the reading of a done job, the job and *next due* do not follow ([#441](https://github.com/objectstack-ai/hoterp/issues/441)); and when **Replace Meter** is pressed
-twice with the same numbers on a meter of kilometres, the run is counted twice, about which the design says nothing (check 4). It is not to be released before the
+twice with the same numbers on a meter of kilometres, the run is counted twice, about which the design says nothing ([#443](https://github.com/objectstack-ai/hoterp/issues/443)). It is not to be released before the
 platform's next official version, for the reason given for 6E-1.
 
 - **Commit:** `bb2f178389fc33122ac17865fd2afd84481d9295`, on ObjectStack `0.0.0-next-20261225025254`, PostgreSQL 17.12. [Output](acceptance/6e2/output/00-versions.txt)
@@ -182,8 +182,8 @@ the readings copied into the database had places that the machines did not know,
 |---|---|---|
 | [objectstack#45832](https://github.com/objectstack-ai/objectstack/issues/45832) | The list behind *Meters Not Read for 30 Days* does not apply the condition of the 30 days: 108 machines where the number is 6, so 102 too many | platform |
 | [#441](https://github.com/objectstack-ai/hoterp/issues/441) | The owner can change a reading, and the job and *next due* do not follow | HotERP |
-| No issue yet | **Replace Meter** pressed twice with the same numbers counts the old meter twice, unless the meter counts hours. Whether a second one is refused, or asked about, is for the design | the design |
-| No issue yet | Rule 153 does not say what **Replace Meter** does on a meter that was never read. HotERP writes both readings | the design |
+| [#443](https://github.com/objectstack-ai/hoterp/issues/443) | **Replace Meter** pressed twice with the same numbers counts the old meter twice, unless the meter counts hours. Whether a second one is refused, or asked about, is for the design | the design |
+| [#443](https://github.com/objectstack-ai/hoterp/issues/443) | Rule 153 does not say what **Replace Meter** does on a meter that was never read. HotERP writes both readings | the design |
 
 **Not verified:** the examples one by one on the screens, where only the walk of check 5 was done; Docker, which has no image of a `next` version; an official version of the
 platform; a real phone; the import of readings from a file; how many machines one copy can go to, and that attached files stay behind; a time zone other than UTC.
