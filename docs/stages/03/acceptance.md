@@ -4,9 +4,10 @@ Bills, credits, deposits, payments, matching, ageing, statements and credit limi
 installations, by a session that had no part in their design, their code or their reviews and has never opened the source of another ERP product
 ([issue 414](https://github.com/objectstack-ai/hoterp/issues/414)). Nothing was repaired on the way.
 
-**Result: passed, with three faults, none of which makes a number wrong.** Every amount, tax, open item and date came out as calculated by hand, for one person and for forty at once.
+**Result: passed, with three small faults, one of them repaired since. None makes a number wrong.** Every amount, tax, open item and date came out as calculated by hand, for one person and for forty at once.
 
-- [#564](https://github.com/objectstack-ai/hoterp/issues/564): an accounts manager cannot correct an exchange rate that somebody else entered.
+- [#564](https://github.com/objectstack-ai/hoterp/issues/564): an accounts manager could not correct an exchange rate that somebody else entered. Repaired in #569, and
+  [tried again](acceptance/output/04-exchange-rate-again.txt) on `ead3aecc`: rates of another accounts manager and of the administrator are changed and deleted.
 - [#575](https://github.com/objectstack-ai/hoterp/issues/575): the statement of a customer with 1,500 bills takes up to 3.5 seconds of 2. That of a usual customer takes 0.3.
 - [#576](https://github.com/objectstack-ai/hoterp/issues/576): on a phone *To Bill* does not say how much is to bill.
 
@@ -121,7 +122,7 @@ Without a target: **Bill** on an order of 500 lines 1.1 to 1.3 s, the reversal o
 - **The 83 examples of parts 3C and 3D.**
 - A real phone and a real printer. Bills and statements were printed to PDF, and the PDF of the bill was read; receipts and deposit requests were looked at on the screen.
 - **What only the design's review can say**, such as whether an action takes its locks in the right order.
-- Commits after `4e1664ae`.
+- Commits after `4e1664ae`, but for the exchange rates on `ead3aecc`.
 
 ## About the outputs
 
