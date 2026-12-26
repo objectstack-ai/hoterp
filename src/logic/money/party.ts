@@ -9,7 +9,7 @@ import { documentAndParty, isEmpty, takesFromParty } from '../orders/parties.js'
  * - While the company has no currency, none is saved (rule 93 of docs/stages/03/design.md).
  * - **Currency**, when it is empty: that of the customer or supplier, else the company's.
  * - With lines it stays (rule 94): a form fills in the currency of the customer or supplier that is chosen, also when the one that was there is chosen again, but the lines keep their prices. Any
- *   other currency is left as it is, and the platform refuses it from the first line on, also when that was deleted again.
+ *   other currency is refused from the first line on, also when that was deleted again: of a bill in `billSaved`, of a payment by the platform.
  *
  * PLATFORM-GAP: `lookupAutofill` has no condition, so the form shows the other currency until the document is saved.
  */
