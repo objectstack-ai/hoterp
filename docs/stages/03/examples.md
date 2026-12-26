@@ -2174,12 +2174,13 @@ NORTH is billed 300.00 on T−3 and pays 300.00 the same day. On T−2 it is bil
 has the limit 1,000.00. A statement from T−3 to T, and *Credit Limits*. In a second case NORTH owes 300.00 on one bill; on T 10.00 of it are
 written off, and the write-off is undone. In a third NORTH owes 300.00 and pays 100.00 and then 50.00 on T, and the payment of 100.00 is
 reversed on T. In a fourth a bill of 300.00 is of T−5, 10.00 of it were written off on T−2, and the bill is reversed on T. In a fifth it is
-as in the fourth, but the 10.00 are written off on T as well, before the reversal.
+as in the fourth, but the 10.00 are written off on T as well, before the reversal. In a sixth a bill of 300.00 is of T−5 and a credit of
+50.00 on it of T−3; on T the credit is reversed and then the bill.
 
 **Answer.** Balance after each: bill 300.00, payment 0.00; bill 200.00, credit 150.00, payment −250.00. *Credit Limits* shows −250.00 of
-1,000.00, *used* 0 %. In the second case 290.00 after the write-off, 300.00 after the Undo. In the third 200.00, 300.00 after the reversal,
-then 250.00. In the fourth 290.00 on T−2; on T 300.00 after the Undo, which the reversal makes, and 0.00 after the reversal. In the fifth,
-all on T, 290.00, 300.00, 0.00.
+1,000.00, *used* 0 %. In the second case 290.00 after the write-off, 300.00 after the Undo. In the third 200.00, 150.00, and 250.00 after
+the reversal, which stands last. In the fourth 290.00 on T−2; on T 300.00 after the Undo, which the reversal makes, and 0.00 after the
+reversal. In the fifth, all on T, 290.00, 300.00, 0.00. In the sixth 250.00 on T−3; on T 300.00 and then 0.00.
 
 Rules 84, 85, *Screens*.
 

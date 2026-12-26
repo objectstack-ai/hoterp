@@ -464,13 +464,13 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
 84. A **statement** for one party, currency and period shows the balance before it, every bill, credit, payment, write-off and
     Undo of a write-off in it by date with the balance after each, the balance at the end, and what is open. On one day they
     stand in this order: bills, then credits, then payments, then write-offs, each kind by its number, a write-off by the
-    number of the document it is on. So a bill paid on its day stands before its payment. A reversal of the same day as its
-    original stands directly after that one, one of another day with the kind it reverses, and an *opening* item with the
-    bills. An Undo of a write-off that a reversal makes stands directly before that reversal, with the write-off before it if
-    that is of the same day too; any other Undo stands directly after a write-off of the same day, and otherwise with the
-    write-offs. So no balance is shown that never was. Matching does not appear: it changes no balance. Each document is
-    shown with its reference beside its number: of a supplier's bill the supplier's number, of an *opening* item the number
-    it had before, of a payment what the bank says.
+    number of the document it is on. So a bill paid on its day stands before its payment. An *opening* item stands with the
+    bills. A reversal stands after everything else of its day, those of bills and credits by their number and then those of
+    payments, each with the Undos it makes directly before it. Any other Undo stands directly after its write-off if that is
+    of the same day, and otherwise with the write-offs. What this leaves open goes in the order in which it was written. So a
+    reversal never stands before what had to be taken back first. Matching does not appear: it changes no balance. Each
+    document is shown with its reference beside its number: of a supplier's bill the supplier's number, of an *opening* item
+    the number it had before, of a payment what the bank says.
 85. **Credit limit.** Confirm of a sales order is refused when the customer is on hold, or has a limit and the following is above
     it: all open receivables, those below zero as minus, + what is to bill + what is open on the customer's confirmed orders, this
     one included, less the goods that are billed above *net delivered* on them, for each line no more than is open on it, at the
