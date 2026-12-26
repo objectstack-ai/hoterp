@@ -53,7 +53,7 @@ What you make yourself gets its plan in two places:
   operation, before they go on. A new work order takes the plans of its bill of materials along. Production and quality managers set them.
 - **Inspect When Made** on the item is for what the last operation of a work order makes, when that operation has no plan of its own.
 
-⚠ **This part is still being built.** You can set these plans now, but a report does not make an inspection of them yet: what is reported goes on at once.
+The report of the operation then makes the inspection: see [What the Workshop Made](./erp_quality_inspections.md#what-the-workshop-made).
 
 Nothing else is inspected by itself: not the opening stock, not what is found in a count, and not what is moved between warehouses. Goods
 that are in stock already stay usable when their item gets a plan. To have a look at them, see
@@ -117,8 +117,8 @@ Pictures cannot be imported. Add them to the checks afterwards.
 | **… stays active, because operations of these bills of materials are inspected by it: …** | Take the plan off the drafts. For a version that is active, make a new version without the plan and activate it. |
 | **… stays active, because operations of these work orders are inspected by it: …** | Finish the orders first, or reopen them and take the plan off. |
 | **… has inspections, so it is not deleted** | Untick **Active** instead. |
-| **… is not deleted, because operations of these bills of materials name it: …** | Take it off the drafts. When a version that was activated names it, untick **Active** instead. |
-| **… is not deleted, because operations of these work orders name it: …** | Untick **Active** instead. |
+| **… is not deleted, because operations of these bills of materials name it: …** | Take it off the drafts. A version that was activated keeps it: untick **Active** on the plan instead. While that version is still active, activate a new version without the plan first. |
+| **… is not deleted, because operations of these work orders name it: …** | Take it off orders that were never released. For the others, untick **Active** once they are finished. |
 | **The inspection plan … is inactive** | Choose another plan for the item, or make this one active again. |
 | **… is measured, so it needs a lowest value, a highest value or both** | Enter a limit, or choose the kind *Yes or No*. |
 | **With "…", an inspection by … would have … rows to fill in** | Measure fewer pieces, or make two plans of it. |

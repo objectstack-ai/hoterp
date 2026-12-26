@@ -14,6 +14,9 @@ Goods are held in two ways:
 - An inspection is finished with a rejected quantity: see [inspecting goods](./erp_quality_inspections.md).
 - Somebody finds broken goods on the shelf and puts them aside.
 
+⚠ Pieces that were rejected at an operation of a work order are listed here too, with their **Work Order** and **Operation**. Nothing can be decided about them yet: see
+[What the Workshop Made](./erp_quality_inspections.md#what-the-workshop-made).
+
 ## Putting Goods Aside
 
 Stock clerks, stock managers, inspectors, quality managers and whoever fetches materials can do this, also on a phone in the warehouse.

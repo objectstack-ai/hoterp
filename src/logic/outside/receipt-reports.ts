@@ -109,9 +109,10 @@ export interface Reports {
   works: Map<string, Work>;
   today: string;
   warehouse: string | null;
+  supplier: string | null;
   goodsFor: Map<string, NamedLine>;
 }
-export const NO_REPORTS: Reports = { rows: [], locks: [], answer: {}, list: [], works: new Map(), today: '', warehouse: null, goodsFor: new Map() };
+export const NO_REPORTS: Reports = { rows: [], locks: [], answer: {}, list: [], works: new Map(), today: '', warehouse: null, supplier: null, goodsFor: new Map() };
 
 const copyOf = ({ order, materials, operations }: Work): Work => ({ order, materials: materials.map((material) => ({ ...material })), operations: operations.map((operation) => ({ ...operation })) });
 
@@ -136,7 +137,8 @@ const plansOf = async (ctx: Ctx, { document, checked, named, date }: Receipt, { 
       minutes: 0, warehouse: document.warehouse || null,
       missing: { nothing: { code: 'OUTSIDE_LINE_EMPTY', params }, reason: { code: 'OUTSIDE_LINE_SCRAP_REASON', params: { line: params.line } } },
     });
-    if (plan.comesIn && !document.warehouse) throw { code: 'WAREHOUSE_MISSING', params: { document: document.receipt_number } };
+    // Of pieces that are inspected first, Finish of the inspection brings the accepted ones into it (rule 211 of docs/stages/06-quality/design.md).
+    if (plan.isLast && plan.report.good_quantity > 0 && !document.warehouse) throw { code: 'WAREHOUSE_MISSING', params: { document: document.receipt_number } };
     plans.push({ line, plan });
     // As if it got all that it asks for: when it gets less, there is nothing left for the next one either.
     applyChanges(now.get(operation.work_order)!, changesOf(plan, plan.takes.map(({ material, quantity }) => ({ taken: quantity, used: Math.min(quantity, Number(material.reserved_quantity || 0)) }))));
@@ -160,7 +162,7 @@ const reportsOf = (receipt: Receipt, { works, goodsFor }: HeldWorks, list: Omit<
   const rows = all.flatMap((one) => one.rows);
   shareReserved(rows);
   const warehouse: string | null = receipt.document.warehouse || null;
-  return { rows, locks: all.flatMap(({ plan, batch }) => locksOf(goodsOfReport(plan, batch), warehouse!)), answer: {}, list: all, works, today: receipt.today, warehouse, goodsFor };
+  return { rows, locks: all.flatMap(({ plan, batch }) => locksOf(goodsOfReport(plan, batch), warehouse!)), answer: {}, list: all, works, today: receipt.today, warehouse, supplier: receipt.document.supplier, goodsFor };
 };
 
 /** Before the transaction: the same from a first look, which makes the batches that are missing. What it answers says which balance rows there have to be. */
@@ -201,7 +203,7 @@ const sharesOf = (list: OneReport[], taken: Taken[]): Taken[][] => {
 
 /** In `check` of the posting routine, after the order lines: the reports, the numbers of the work orders, *on order*. */
 export const writeReports = async (ctx: Ctx, reports: Reports, taken: Taken[]): Promise<void> => {
-  const { list, works, today } = reports;
+  const { list, works, today, supplier } = reports;
   if (!list.length) return;
   const changes = new Map<string, Pick<OrderChanges, 'operations' | 'materials'>[]>([...works.keys()].map((id) => [id, []]));
   const shares = sharesOf(list, taken);
@@ -238,7 +240,7 @@ export const writeReports = async (ctx: Ctx, reports: Reports, taken: Taken[]): 
     const sent = await sentChanges(ctx, { order, operations });
     await writeNumbers(ctx, id, ...changes.get(id)!, { order: { last_posted_on: today }, operations: sent }, numbersOf({ order, operations, materials, decimals }));
   }
-  for (const { plan, batch } of list) if (plan.inspected_by) await inspectPieces(ctx, { ...plan, batch });
+  for (const { plan, batch } of list) if (plan.inspected_by) await inspectPieces(ctx, { ...plan, inspected_by: plan.inspected_by, batch, supplier });
   reports.answer = { reports: list.map(({ plan }) => plan.report.report_number).join(', '), ...(redated.size ? { batches: [...redated].join(', ') } : {}) };
 };
 
@@ -273,5 +275,8 @@ export const stampReports = async (ctx: Ctx, { list }: Reports, posted_at: strin
 /** What Post answers: `answer` is that of the goods, with their `outcome`, and the numbers of the reports come with it. The sentences are `RECEIVED_OUTCOMES`. */
 export const withReports = ({ list, answer: said }: Reports, answer: Record<string, unknown>): Record<string, unknown> => {
   if (!list.length) return answer;
-  return { ...answer, ...said, outcome: ['reported', ...(said.batches ? ['expiry'] : []), ...(answer.outcome ? [answer.outcome] : [])].join('_and_') };
+  // Pieces that are inspected at the operation wait like goods do (rule 211 of docs/stages/06-quality/design.md).
+  const waiting = Number(answer.to_inspect || 0) + list.filter(({ plan }) => plan.inspected_by).length;
+  const outcome = ['reported', ...(said.batches ? ['expiry'] : []), ...(waiting ? ['to_inspect'] : []), ...(answer.count_again ? ['count_again'] : [])].join('_and_');
+  return { ...answer, ...said, ...(waiting ? { to_inspect: waiting } : {}), outcome };
 };

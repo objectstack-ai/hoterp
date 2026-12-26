@@ -33,6 +33,12 @@ you is not there: it is reported when it is [received](./erp_making_outside_rece
 **Started by mistake?** **Being Worked On** lists everybody who has started and has not reported yet. Open yours and press **Stop**: the start is
 forgotten, without a report. Production can stop anybody's.
 
+## When the Pieces Are Inspected
+
+An operation can have an **Inspection Plan**. Report as usual. The answer then names the inspection for which your good pieces wait, and **To Inspect** on the
+operation counts them. The next operation can work on them once an inspector has accepted them. Those of the last operation come into stock only then. See
+[What the Workshop Made](./erp_quality_inspections.md#what-the-workshop-made).
+
 ## Scrap Is Made Again
 
 A scrapped piece has used its materials as well. It is still missing from the order, so the operations before it have as many more to make.
@@ -77,4 +83,5 @@ have been sold or moved in the meantime cannot be taken back either.
 | **… is not one that is reported** | Report at an operation that is marked **Reported**. |
 | **… has not been released yet**, **… is being changed**, **… is finished** | Ask Production to release the work order, or to reopen and release it. |
 | **… cannot be reversed, because … has already processed …** | Reverse the reports of that operation first. |
+| **This is not built yet**, for a report whose pieces are inspected | Such a report cannot be reversed yet. |
 | **… cannot be reversed, because some of its … has been brought back already** | Reverse the return of the material first. |
