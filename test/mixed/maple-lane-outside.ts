@@ -7,7 +7,9 @@ import type { Shop } from '../outside/shop';
 
 /** The demo staff by the names of the tests: test/fixtures/stock-company.ts. Everybody who writes something that is saved is one of them. */
 export const STAFF = {
-  clerk: 'Marcus Reyes', manager: 'Dana Whitfield', production: 'Hanna Brandt', shopfloor: 'Tom Alder', sales: 'Owen Castellano', purchasing: 'Greta Lindholm', accountsManager: 'Edith Varga',
+  clerk: 'Marcus Reyes', manager: 'Dana Whitfield', production: 'Hanna Brandt', shopfloor: 'Tom Alder', sales: 'Owen Castellano', purchasing: 'Greta Lindholm', accountsManager: 'Edith Varga', masterData: 'Priya Nair',
+  // Maple Lane has nobody who only inspects: whoever is responsible for quality does both.
+  qualityManager: 'Ingrid Solberg', inspector: 'Ingrid Solberg',
 };
 
 /**

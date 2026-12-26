@@ -1,0 +1,25 @@
+
+EX-04-32
+      {"ok":16,"MORE_THAN_WANTED":24} in 7595 ms
+  ok   round 1: posted, TOP, BOARD, open [16,48,104,2]
+      {"ok":16,"MORE_THAN_WANTED":24} in 7715 ms
+  ok   round 2: posted, TOP, BOARD, open [16,48,104,2]
+      {"ok":16,"MORE_THAN_WANTED":24} in 8028 ms
+  ok   round 3: posted, TOP, BOARD, open [16,48,104,2]
+
+EX-04-33
+      {"ok":33,"MATERIALS_MISSING":7} in 10619 ms
+  ok   round 1: posted, TOP, LEG, BOARD [33,99,1,1]
+      {"ok":33,"MATERIALS_MISSING":7} in 11569 ms
+  ok   round 2: posted, TOP, LEG, BOARD [33,99,1,1]
+      {"ok":33,"MATERIALS_MISSING":7} in 10678 ms
+  ok   round 3: posted, TOP, LEG, BOARD [33,99,1,1]
+
+EX-04-40
+  ok   round 1: posted, batches, PAINT [10,1,30]
+  ok   round 2: posted, batches, PAINT [10,1,30]
+  ok   round 3: posted, batches, PAINT [10,1,30]
+  ok   round 4: posted, batches, PAINT [10,1,30]
+  ok   round 5: posted, batches, PAINT [10,1,30]
+
+differences 0
