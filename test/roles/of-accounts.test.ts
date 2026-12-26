@@ -113,6 +113,26 @@ describe('EX-03-165 The role table, second part, but for the delivery to a custo
     for (const person of ['sales', 'purchasing', 'manager', 'masterData', 'clerk', 'employee'] as const) expect([person, await reads(person, at.rate, 'rate'), await enters(person, 'GBP')]).toEqual([person, false, false]);
   });
 
+  it('an accounts manager corrects and deletes an exchange rate that somebody else entered, and nobody else does', async () => {
+    const second = await newcomer('erp_accounts_manager');
+    const rateOf = async (person: Person, currency: string) => {
+      const { ok, data } = await office.ask(person, 'POST', 'sys_exchange_rate', { currency, rate: 2, effective_date: '2026-02-01' });
+      expect([person, currency, ok]).toEqual([person, currency, true]);
+      return `sys_exchange_rate/${(data.record ?? data).id}`;
+    };
+    const others = ['accounts', 'sales', 'purchasing', 'manager', 'masterData', 'clerk', 'production', 'employee'] as const;
+    for (const [author, currency] of [['accountsManager', 'NOK'], ['installer', 'DKK']] as const) {
+      const rate = await rateOf(author, currency);
+      for (const person of others) {
+        expect([person, author, await writes(person, rate, 'rate', 3)]).toEqual([person, author, false]);
+        expect([person, author, (await office.ask(person, 'DELETE', rate)).ok]).toEqual([person, author, false]);
+      }
+      expect([author, await writes(second, rate, 'rate', 3), await writes(second, rate, 'effective_date', '2026-02-02')]).toEqual([author, true, true]);
+      expect(await office.ask(second, 'DELETE', rate), author).toMatchObject({ ok: true });
+      expect(await office.rows('sys_exchange_rate', { currency })).toEqual([]);
+    }
+  });
+
   it('every member reads payment terms and tax rates, and only the accounts manager keeps them', async () => {
     const values = { erp_payment_terms: { name: '30 days', days: 30 }, erp_tax_rate: { name: 'VAT 20', percentage: 20 } };
     for (const [object, one] of Object.entries(values)) {
