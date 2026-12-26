@@ -65,6 +65,19 @@ describe('What an outside operation keeps', () => {
     ]).toEqual(expected);
   });
 
+  it.each<[string, Row]>([
+    ['released', frames({ coat: coat(15, 5, 5) })],
+    ['reopened', frames({ status: 'draft', coat: coat(15, 5, 5) })],
+    ['never released', frames({ ...NEVER, coat: coat(15) })],
+    ['finished', frames({ status: 'finished', coat: coat(15, 5, 5) })],
+  ])('EX-05-116 done in the house by now: all that is on order is not needed, and nothing is to be ordered or sent (%s)', (_, now) => {
+    const operations = now.operations.map((one: Row) => (one.id === 'coat' ? { ...one, service: null } : one));
+    const changed = numbers.numbersOf({ ...now, operations, decimals: new Map([['TUBE', 0], ['HANGER', 0]]) } as never).operations.find(({ id }) => id === 'coat')!;
+    expect(changed.not_needed_quantity).toBe(15);
+    expect(Object.keys(changed)).not.toEqual(expect.arrayContaining(['to_order_quantity']));
+    expect(Object.keys(changed)).not.toEqual(expect.arrayContaining(['to_send_quantity']));
+  });
+
   it('an operation that is done here keeps none of it, so that a report writes no more than before', () => {
     const { operations } = numbers.numbersOf({ ...frames({ coat: coat(20) }), decimals: new Map([['TUBE', 0], ['HANGER', 0]]) } as never);
     for (const id of ['weld', 'pack']) expect(Object.keys(operations.find((one) => one.id === id)!).sort(), id).toEqual(['id', 'left_to_do_quantity', 'ready_quantity']);

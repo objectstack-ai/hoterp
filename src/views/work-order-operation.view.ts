@@ -59,8 +59,10 @@ export const WorkOrderOperationViews = defineView({
     outside_at_supplier: outside(
       'Outside: At the Supplier', ['at_supplier_quantity', 'at_supplier_since', 'expected_on', 'materials_out', 'due_on'], { field: 'at_supplier_quantity', operator: 'greater_than', value: 0 },
     ),
-    outside_not_needed: outside(
-      'Outside: Not Needed Any More', ['not_needed_quantity', 'on_order_quantity', 'left_to_do_quantity'], { field: 'not_needed_quantity', operator: 'greater_than', value: 0 },
-    ),
+    outside_not_needed: {
+      ...outside('Outside: Not Needed Any More', ['not_needed_quantity', 'on_order_quantity', 'left_to_do_quantity'], { field: 'not_needed_quantity', operator: 'greater_than', value: 0 }),
+      // ⛔ No filter by service: an operation that is done in the house by now can still be on order (rule 278).
+      filter: [{ field: 'not_needed_quantity', operator: 'greater_than', value: 0 }],
+    },
   },
 });
