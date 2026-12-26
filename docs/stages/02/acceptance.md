@@ -13,7 +13,8 @@ and [the short round after it](#the-short-round-on-0dd21cdc) found every number 
 1. **The heavy round again, on a published `next` that has the platform's repair, and with the code of the app after its conversion** (see the
    [roadmap](../../ROADMAP.md)). On `0.0.0-next-20261225025254`, on which all of this was tried, some actions are refused after 30 seconds when very many requests come in at the same moment, and now
    and then the refused action had been done all the same. The platform has repaired it ([objectstack#45653](https://github.com/objectstack-ai/objectstack/issues/45653)). On its commit
-   `6563856f`, which is in `0.0.0-next-20261226081131` and later, none of 3,927 actions was refused; that was with commit `e27f6c35` of the app, from before the conversion. See
+   `6563856f`, which is in `0.0.0-next-20261226081131` and later, none of 3,927 actions was refused; that was with commit `e27f6c35` of the app, from before the conversion. The repair
+   of the false answer ([objectstack#45508](https://github.com/objectstack-ai/objectstack/issues/45508)) could not be shown, see [Not verified](#not-verified). See also
    [When it is very busy](#when-it-is-very-busy).
 2. **The installation in Docker, by the README**, with a short round of the rest, on the platform's official version. No image of `next` is published,
    so it cannot be tried today.
