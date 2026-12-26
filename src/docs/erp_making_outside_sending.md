@@ -40,6 +40,8 @@ When you give an operation a **Service**, HotERP sets its materials to *By Hand*
 
 **Issue** on the work order leaves these materials out, and says for which operation to use **Send**.
 
+**Send** also leaves out what [**Rework**](./erp_quality_held_goods.md#reworking-goods) has put on a draft for them. Choose the operation under **For Operation** on that draft, and you can print a shipping note for it once it is posted.
+
 ## What Is There Now
 
 The page of the operation shows:

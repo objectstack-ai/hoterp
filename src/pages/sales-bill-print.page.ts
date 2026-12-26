@@ -7,6 +7,8 @@ const SENT = "record.status == 'posted'";
 const REVERSED = "record.status == 'reversed'";
 const A_BILL = "record.kind in ['bill', 'opening', 'settled_outside']";
 const OF_THE_BILL = { relationshipField: 'sales_bill' };
+const LINES = { childObject: 'erp_sales_bill_line', ...OF_THE_BILL, sort: ['line_number'] };
+const LINE = ['line_number', 'item_code', 'item', 'category', 'description', 'quantity', 'unit', 'price', 'discount', 'tax_rate', 'amount'];
 
 /** A bill or a credit for the customer. Opened by *Print*. */
 export const SalesBillPrint = definePage({
@@ -34,15 +36,16 @@ export const SalesBillPrint = definePage({
     {
       name: 'main',
       components: [
-        details(['billing_address', 'customer', 'bill_date', 'due_date', 'payment_terms', 'reference', 'currency'], "record.status != 'reversal'"),
+        details(['billing_address', 'customer', 'bill_date', 'due_date', 'payment_terms', 'reference', 'currency'], "record.status != 'reversal' && record.kind != 'credit'"),
+        // Nobody has to pay a credit by some day.
+        details(['billing_address', 'customer', 'bill_date', 'reference', 'currency'], "record.status != 'reversal' && record.kind == 'credit'"),
         // Which one it takes back stands where the terms of payment do on a bill.
         details(['billing_address', 'customer', 'bill_date', 'reverses', 'reference', 'currency'], TAKES_BACK),
         table('erp_reversed_by', { childObject: 'erp_sales_bill', relationshipField: 'reverses', title: 'Reversed By', sort: ['bill_number'] }, ['bill_number', 'bill_date', 'total'], REVERSED),
         // A line without goods may be below zero, so no line is left off.
-        table(
-          'erp_lines', { childObject: 'erp_sales_bill_line', ...OF_THE_BILL, title: 'Lines', sort: ['line_number'] },
-          ['line_number', 'item_code', 'item', 'category', 'description', 'quantity', 'unit', 'price', 'discount', 'tax_rate', 'amount'],
-        ),
+        table('erp_lines', { ...LINES, title: 'Lines' }, LINE, "record.kind != 'credit'"),
+        // The customer sees which bill each line of a credit is for.
+        table('erp_credit_lines', { ...LINES, title: 'Lines' }, ['line_number', 'credited_line', ...LINE.slice(1)], "record.kind == 'credit'"),
         {
           type: 'page:section' as const,
           id: 'erp_total_section',

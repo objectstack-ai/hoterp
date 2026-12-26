@@ -91,15 +91,15 @@ const missingOf = async <Line extends Need>(ctx: Ctx, all: Line[], { link, items
   const wanted = new Set(needs.map(placeOf));
   const warehouses = { $in: [...new Set(needs.map((need) => need.warehouse))] };
   const holding: (Place & { quantity: number; holder?: string | null })[] = held.map(({ material, ...goods }) => ({ ...goods, holder: material }));
-  const linesOf = async (document: 'delivery' | 'material_issue', where: Record<string, unknown>, of: string[], holder: 'order_line' | 'material') => {
+  const linesOf = async (document: 'delivery' | 'material_issue', where: Record<string, unknown>, of: string[], holder: 'order_line' | 'material', whereLines: Record<string, unknown> = {}) => {
     const drafts = await allOf(ctx, `erp_${document}` as AppObjectName, { status: 'draft', warehouse: warehouses, ...where } as never, ['warehouse', ...of] as never) as Row[];
     const documents = new Map(drafts.filter((draft) => !order || draft.work_order !== order).map((one) => [one.id, one.warehouse]));
     for (const some of inChunks([...documents.keys()], 200))
-      for (const line of await allOf(ctx, `erp_${document}_line` as AppObjectName, { [document]: { $in: some }, item: { $in: [...items.keys()] } } as never, [document, holder, 'line_number', 'item', 'quantity', 'unit'] as never) as Row[])
+      for (const line of await allOf(ctx, `erp_${document}_line` as AppObjectName, { [document]: { $in: some }, item: { $in: [...items.keys()] }, ...whereLines } as never, [document, holder, 'line_number', 'item', 'quantity', 'unit'] as never) as Row[])
         holding.push({ item: line.item, warehouse: documents.get(line[document]), quantity: drafted(line), holder: line[holder] });
   };
   await linesOf('delivery', { kind: 'delivery' }, [], 'order_line');
-  await linesOf('material_issue', { kind: 'issue', work_order: { status: { $in: ['draft', 'released'] } } }, ['work_order'], 'material');
+  await linesOf('material_issue', { kind: 'issue', work_order: { status: { $in: ['draft', 'released'] } } }, ['work_order'], 'material', { hold: null });
   const named = holding.filter((one) => wanted.has(placeOf(one)) && one.quantity > 0);
   const holders = new Map<string, Row>([
     ...(await rowsById(ctx, 'erp_sales_order_line', named.map(({ holder }) => holder))), ...(await rowsById(ctx, 'erp_work_order_material', named.map(({ holder }) => holder))),
@@ -170,7 +170,8 @@ export const needsOfWorkOrder = async (ctx: Ctx, id: string) => {
   const materials = await materialsOf(ctx, id);
   const items = await itemsOf(ctx, materials);
   const known = new Map(items); // and more, those of the drafts
-  const held = await draftsOf(ctx, id, 'issue', bookOf({ order, materials, operations: await operationsOf(ctx, id) }, known), known);
+  // What *Rework* put on a draft comes from a hold and takes nothing that is free (rule 214 of docs/stages/06-quality/design.md).
+  const held = (await draftsOf(ctx, id, 'issue', bookOf({ order, materials, operations: await operationsOf(ctx, id) }, known), known)).filter((line) => !line.held);
   const needs = materials.filter(({ warehouse }) => warehouse).map(({ id, item, warehouse, still_needed_quantity, reserved_quantity }) => (
     { id, item, warehouse: warehouse!, waits: whole(still_needed_quantity || 0) - whole(reserved_quantity || 0), on: order.start_on || null }));
   return { order, items, link: 'work_order_material' as const, ...(await missingOf(ctx, needs, { link: 'work_order_material', items, today: dayText(order.today), order: id, held })) };

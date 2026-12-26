@@ -174,6 +174,42 @@ describe('Sending', () => {
       expect(await taken(second.id)).toEqual([['HANGER', 30]]);
     });
 
+    // Rule 214 of docs/stages/06-quality/design.md: goods off a hold are on their way to the material, and take nothing of what is usable.
+    describe('Rework of a material that goes to the supplier', () => {
+      /** So many HANGER of MAIN are held, and all of them go on a draft for the order. */
+      const reworked = async (order: string, quantity: number) => {
+        const [balance] = await shop.rows('erp_stock_balance', { item: shop.idOf('HANGER'), warehouse: shop.idOf('MAIN') });
+        const { id: hold } = await shop.good(shop.press('erp_stock_balance', 'erp_hold_goods', balance.id, 'clerk', { quantity, reason: 'material' }));
+        return (await shop.good(shop.press('erp_hold', 'erp_held_goods_rework', hold, 'qualityManager', { work_order: order }))).id as string;
+      };
+      const materials = async (draft: string) => (await shop.issues.linesOf(draft)).map(([, item, , quantity]) => [item, quantity]);
+
+      it('Send leaves out what its draft has, and both together are what the order needs', async () => {
+        const { id } = await shop.usualOrder();
+        const rework = await reworked(id, 20);
+        const { id: draft } = await shop.send(id);
+        expect(await materials(draft)).toEqual([['HANGER', 20]]);
+        // Whoever posts it can say that it goes to the supplier, for the shipping note.
+        await shop.good(patch('erp_material_issue', rework, { work_order_operation: (await shop.operation(id, 20)).id }, 'clerk'));
+        expect(await shop.issues.issue(rework)).toMatchObject({ supplier_name: 'Bright Coating', pieces_quantity: null });
+        for (const one of [rework, draft]) expect(await shop.issues.post(one)).not.toHaveProperty('code');
+        expect(await hangers(id)).toMatchObject({ issued_quantity: 40, still_needed_quantity: 0 });
+        expect((await shop.onHand())['HANGER MAIN']).toBe(10);
+        expect(await shop.numbers(id)).toEqual([12, 12, 12, 20, 0]);
+        expect((await shop.send(id)).code).toBe('NOTHING_TO_SEND');
+      });
+
+      it('its draft takes nothing of what another order can have', async () => {
+        const [first, second] = [await shop.usualOrder(), await shop.usualOrder()];
+        await reworked(first.id, 20);
+        const sent = async (order: string) => materials((await shop.send(order)).id);
+        expect([await sent(first.id), await sent(second.id)]).toEqual([[['HANGER', 20]], [['HANGER', 10]]]);
+        // 60 are usable now. 40 are reserved for the first until its rework is posted, and 10 for the second, so 10 are free.
+        await shop.receiveGoods('MAIN', [{ item: 'HANGER', quantity: 30 }]);
+        expect(await sent(second.id)).toEqual([['HANGER', 10]]);
+      });
+    });
+
     // *Objects*: by date and then by number, and what came back or was processed is taken off the earliest first.
     it('are at the supplier since the earliest issue of which some are left', async () => {
       const { id } = await shop.usualOrder();

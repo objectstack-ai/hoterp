@@ -20,7 +20,6 @@ import { moneyMasterData } from './money/master-data.js';
 import { payments } from './money/payments.js';
 import { purchaseBills } from './money/purchase-bills.js';
 import { salesBills } from './money/sales-bills.js';
-import { salesCredits } from './money/sales-credits.js';
 import { draftMovements } from './movements.js';
 import { goods } from './orders/goods.js';
 import { orders } from './orders/orders.js';
@@ -77,7 +76,6 @@ export const demoCompany: Seed[] = [
   ...materialIssues,
   ...productionReports,
   ...salesBills,
-  ...salesCredits,
   ...payments,
   ...purchaseBills,
   ...credit,
