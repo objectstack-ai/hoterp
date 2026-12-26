@@ -5,7 +5,7 @@ import { openSender } from './sender';
 
 /**
  * Rules 274 and 275. The numbers are those of docs/stages/05/examples.md. What an example says of a purchase order or a receipt is in the tests of ordering and of
- * receiving; here a receipt is the report that it makes (`receive` in sender.ts).
+ * receiving.
  */
 describe('What goes to a supplier, and comes back as it went', () => {
   let shop: Awaited<ReturnType<typeof openSender>>;
@@ -48,7 +48,7 @@ describe('What goes to a supplier, and comes back as it went', () => {
 
   it('EX-05-34 received without sending, and EX-05-35 taken back', async () => {
     const { id } = await shop.usualOrder();
-    const report = await shop.received(id, 10);
+    await shop.received(id, 10);
     expect(await shop.numbers(id)).toEqual([10, 0, 2, 10, 2]);
     expect(await shop.since(id)).toBeNull();
     expect(await shop.move(id, { pieces: 12 })).toMatchObject({ code: 'MORE_SENT_THAN_GIVEN', message: '12 pieces are too many for 20 Coat. 10 Weld has passed on 12, and 10 of them have been sent already.' });
@@ -56,14 +56,13 @@ describe('What goes to a supplier, and comes back as it went', () => {
     expect(await shop.numbers(id)).toEqual([12, 2, 2, 10, 0]);
 
     const other = (await shop.usualOrder()).id;
-    await shop.good(shop.reverseReport(await shop.received(other, 10)));
+    await shop.reverseReceipt(await shop.received(other, 10));
     expect(await shop.numbers(other)).toEqual([0, 0, 12, 20, 12]);
     await shop.move(other, { pieces: 5 });
     const after = await shop.received(other, 10);
     expect(await shop.numbers(other)).toEqual([10, 0, 2, 10, 2]);
-    await shop.good(shop.reverseReport(after));
+    await shop.reverseReceipt(after);
     expect(await shop.numbers(other)).toEqual([5, 5, 12, 20, 7]);
-    expect(report).toEqual(expect.any(String));
   });
 
   it('EX-05-37 taking back what was sent', async () => {
@@ -132,7 +131,7 @@ describe('What goes to a supplier, and comes back as it went', () => {
     expect(await shop.numbers(id)).toEqual([5, 0, 7, 15, 7]);
     await shop.received(id, 3);
     expect(await shop.numbers(id)).toEqual([8, 0, 4, 12, 4]);
-    await shop.good(shop.reverseReport(first));
+    await shop.reverseReceipt(first);
     expect(await shop.numbers(id)).toEqual([5, 2, 9, 17, 7]);
     const { id: draft } = await shop.send(id);
     expect((await shop.issues.issue(draft)).pieces_quantity).toBe(7);

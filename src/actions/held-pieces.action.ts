@@ -2,6 +2,7 @@ import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { reworkHeld } from '../logic/quality/rework.js';
 import { takeBack } from '../logic/quality/workshop/take-back.js';
+import { SCRAPPED_LATER_REFUSALS } from '../outside/receiving.js';
 import { POSTING_REFUSALS } from '../posting/posting.js';
 import { refusals } from '../posting/refusals.js';
 import { WORK_ORDER_REFUSALS } from '../production/work-orders.js';
@@ -52,7 +53,7 @@ export const HeldGoodsTakeBack = defineAction({
   confirmText: 'Take this decision back? The pieces are held again, and are good ones of their operation.',
   successMessage: 'The pieces are held again.',
   refreshAfter: true,
-  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'DECISION_STAYS', 'HOLD_CLOSED', 'MORE_THAN_WANTED', ...WORK_ORDER_REFUSALS, ...POSTING_REFUSALS),
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'DECISION_STAYS', 'HOLD_CLOSED', 'MORE_THAN_WANTED', ...WORK_ORDER_REFUSALS, ...SCRAPPED_LATER_REFUSALS, ...POSTING_REFUSALS),
   handler: takeBack,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,

@@ -11,7 +11,8 @@ A **purchase receipt** says what came in for your purchase orders. Each of its l
 It starts as a **draft**, which changes nothing. **Receive** writes the draft for you, with everything that is still open. You compare it with what came, correct it, and a stock clerk or a
 stock manager **posts** it: then the goods are on hand, the order has changed, and the document is closed.
 
-For goods without a purchase order use a [stock movement](./erp_stock_movements.md).
+For goods without a purchase order use a [stock movement](./erp_stock_movements.md). For the work that a supplier does on your own pieces see
+[Receiving Outside Work](./erp_making_outside_receiving.md).
 
 ## Making the Draft
 
