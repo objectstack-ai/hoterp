@@ -13,6 +13,12 @@ import { placeOf } from './reserved.js';
  * long it takes: src/jobs/check-reorder-levels.job.ts.
  */
 
+/** What the check reads of a level. Whole records of 10,000 levels cost it a fifth of its time. */
+const LEVEL = [
+  'id', 'item', 'item_code', 'warehouse', 'minimum', 'target', 'is_low', 'usable_quantity', 'held_quantity', 'projected_quantity', 'suggested_quantity', 'unit',
+] as const;
+type LevelRead = Pick<AppRecord<'erp_reorder_level'>, (typeof LEVEL)[number]>;
+
 /** Records by one of their fields, with these other ones. */
 const readBy = async <O extends AppObjectName>(ctx: Ctx, field: string, object: O, values: unknown[], fields: string[]): Promise<Map<unknown, AppRecord<O>>> => {
   const rows = await rowsOf(ctx, object).find({ where: { [field]: { $in: [...new Set(values)] } }, fields: [field, ...fields] });
@@ -37,7 +43,7 @@ export const checkReorderLevels = async (ctx: JobContext) => {
   /** What can be used at the places of the levels, for `keepNotices`. */
   const usableAt = new Map<string, number>();
   for (let last = ''; ;) {
-    const levels = await Level.find({ where: { id: { $gt: last } }, orderBy: [{ field: 'id', order: 'asc' }], limit: 200 });
+    const levels: LevelRead[] = await Level.find({ where: { id: { $gt: last } }, orderBy: [{ field: 'id', order: 'asc' }], limit: 200, fields: [...LEVEL] });
     if (!levels.length) break;
     last = levels[levels.length - 1].id;
     // Not expanded with the levels: a warehouse that they share would come into the memory of this job with each of them.
@@ -101,12 +107,12 @@ const isLost = ({ told, created_at }: Row) => !told && Date.now() - new Date(cre
  * written again by whoever gets to delete it.
  */
 const keepNoticesOfLevels = async (
-  ctx: Ctx, levels: AppRecord<'erp_reorder_level'>[], items: Map<unknown, unknown>, warehouses: Map<unknown, { keeper: string | null }>,
+  ctx: Ctx, levels: LevelRead[], items: Map<unknown, unknown>, warehouses: Map<unknown, { keeper: string | null }>,
 ) => {
   const Notice = ctx.api.object('erp_low_stock_notice');
   const ids = levels.map((level) => level.id);
-  const notices = await Notice.find({ where: { level: { $in: ids } } });
-  const low = await ctx.api.object('erp_reorder_level').find({ where: { id: { $in: ids }, is_low: true } });
+  const notices = await Notice.find({ where: { level: { $in: ids } }, fields: ['id', 'key', 'told', 'created_at'] });
+  const low = await ctx.api.object('erp_reorder_level').find({ where: { id: { $in: ids }, is_low: true }, fields: ['id', 'item', 'warehouse', 'low_since', 'organization_id'] });
   const keyOf = (level: { id: string; low_since: string | null }) => level.id + ' ' + new Date(level.low_since!).toISOString();
   const missing = new Map(low.map((level) => [keyOf(level), level]));
   for (const notice of notices) {
