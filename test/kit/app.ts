@@ -44,8 +44,8 @@ export class User {
       json = { error: { message: text } };
     }
     if (response.ok && json.success !== false) return { ok: true, status: response.status, data: json.data ?? json };
-    // An action answers { error: { code, declaredCode, … } }, a record route { error: 'sentence', code }.
-    const error = typeof json.error === 'object' ? json.error : { code: json.code, message: json.message ?? json.error };
+    // An action answers { error: { code, declaredCode, … } }, a record route { error: 'sentence', code, declaredCode }.
+    const error = typeof json.error === 'object' ? json.error : { code: json.code, declaredCode: json.declaredCode, message: json.message ?? json.error };
     return { ok: false, status: response.status, code: error.declaredCode ?? error.code, message: error.userMessage ?? error.message };
   }
 

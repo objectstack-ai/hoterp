@@ -318,8 +318,6 @@ export const reservesFrom = (label: string, { waits, day, ahead }: { waits: stri
 /**
  * The lines of receipts and deliveries. `order_line` names the object of the order lines, `own` that of these lines, and `party` the customer or the supplier: as a field of
  * the order line, and where it is on the document.
- *
- * PLATFORM-CANDIDATE: in the line grid of a document the picker leaves the party out and offers the lines of everybody, objectstack-ai/objectstack#45389.
  */
 export const movedLine = (orderLine: string, own: string, party: { field: 'customer' | 'supplier'; from: string }) => ({
   line_number: { type: 'number' as const, label: 'Line', scale: 0, readonly: true },
