@@ -13,8 +13,8 @@ export const BILL_WRITTEN_BY_HAND = P`previous == null || (record.net == previou
 export const BILL_LINE_WRITTEN_BY_HAND =
   'previous == null ? record.line_number == null : (record.rate_date == previous.rate_date && (record.exchange_rate != null || previous.exchange_rate == null) && record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity)';
 
-/** As above, for the hook after that one, by which time a new line has its number. A new line of an ordinary bill has its `rate_date` too by then, so there is nothing left to do for it. Nor
- * has it for the rate that the hook of the bill writes to every line. */
+/** As above, for the hook after that one, by which time a new line has its number. A new line of an ordinary bill has its `rate_date` too by then, so there is nothing left to do for it.
+ * There is nothing to do either when the hook of the bill writes the date of a corrected rate to every line. */
 export const CREDIT_LINE_WRITTEN_BY_HAND =
   P`previous == null ? record.rate_date == null : (record.rate_date == previous.rate_date && (record.exchange_rate != null || previous.exchange_rate == null) && record.tax == previous.tax)`;
 
