@@ -1,5 +1,7 @@
 import { MORE } from './order-refusals.js';
 
+const NO_MAIN_WAREHOUSE = { message: 'Nothing is planned, because no active main warehouse for planning is chosen. Choose one in HotERP Settings.' };
+
 /**
  * Every refusal of stage 5, part 5A, by rule of docs/stages/05/design.md: the one place where their sentences are written. `refusals.ts` puts them together with the
  * others, and its head says what a body passes. Besides that:
@@ -26,6 +28,9 @@ export const PLANNING_REFUSALS = {
     message: '{{item}} is planned by its reorder level, so it has no plan by date.',
     status: 409,
     params: ['item'],
+    reasons: {
+      no_main_warehouse: NO_MAIN_WAREHOUSE,
+    },
   },
 
   // 252: which warehouses are planned together
@@ -61,11 +66,14 @@ export const PLANNING_REFUSALS = {
     params: ['item', 'warehouse', 'day', 'document', 'supplier', 'count'],
     reasons: {
       accepted: { message: '{{item}} for {{day}}: this has been accepted already, see {{document}}.' },
+      accepted_deleted: { message: '{{item}} for {{day}}: this has been accepted already, and the draft was deleted since. Press Calculate.' },
       gone: { message: 'A newer plan has replaced some of what you ticked. Look at the list again.' },
       to_make: { message: '{{item}} for {{day}} is to be made, not to be ordered.' },
       to_order: { message: '{{item}} for {{day}} is to be ordered, not to be made.' },
       not_by_need: { message: '{{item}} is not planned by need any more.' },
-      not_a_place: { message: '{{warehouse}} is not planned by itself any more.' },
+      item_inactive: { message: '{{item}} is inactive.' },
+      no_main_warehouse: NO_MAIN_WAREHOUSE,
+      not_a_place: { message: '{{warehouse}} is no longer a warehouse that the plan suggests for.' },
       no_supplier: { message: '{{item}} has no active preferred supplier. Choose a supplier, or give the item one.' },
       supplier_inactive: { message: '{{supplier}} is inactive. Choose another supplier.' },
       no_bill: { message: '{{item}} has no active bill of materials.' },

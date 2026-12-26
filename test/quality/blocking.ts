@@ -9,7 +9,7 @@ type Blocking = Extract<QualityStep, { do: 'block batch' | 'unblock batch' }>;
 export interface Between { before: Map<number, Blocking>; left: Set<number> }
 
 /** Numbers from 0 to 1 that depend on nothing but the seed. */
-const random = (seed: number) => () => {
+export const random = (seed: number) => () => {
   seed = (seed + 0x6d2b79f5) | 0;
   let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
