@@ -12,6 +12,8 @@ pnpm exec playwright install chromium   # once
 pnpm test:browser      # test/browser: walks through screens
 ```
 
+A machine without Docker: see *PostgreSQL 17 without Docker* below.
+
 Each test file starts an app of its own on a new database. Both are removed at the end, also when the run is interrupted.
 CI deals the files out to several machines (`parts.ts`, `.github/workflows/ci.yml`), so ⛔ no file may count on another one. The browser tests go by their size, the others by how
 long each file took in CI: `seconds.json`. When one part takes much longer than the rest, `node scripts/measure-tests.mjs <run> <run> <run>` measures it again from finished runs. A file
@@ -52,3 +54,35 @@ around the app imports the app from `hoterp.ts`, ⛔ never from `objectstack.con
 | take 3 each out of 50, conditional update | 16 succeed, 2 are left |
 | two items per document, half of the documents in opposite order | most fail: PostgreSQL breaks the deadlock |
 | the same documents, items always taken in id order | all 40 succeed |
+
+## PostgreSQL 17 without Docker
+
+The npm package `@embedded-postgres/linux-x64` brings the server. PostgreSQL does not start as root, so another user starts it, here `postgres`; any will do.
+
+```bash
+mkdir -p /tmp/pg && cd /tmp/pg && npm init -y && npm install @embedded-postgres/linux-x64@17.12.0-beta.19
+bin=/tmp/pg/node_modules/@embedded-postgres/linux-x64/native/bin
+install -d -o postgres /tmp/pg/data
+su postgres -s /bin/bash -c "$bin/initdb -D /tmp/pg/data -U postgres --encoding=UTF8 --locale=C.UTF-8 &&
+  $bin/pg_ctl -D /tmp/pg/data -l /tmp/pg/data/log -o '-p 5433 -k /tmp/pg/data' -w start"
+export TEST_POSTGRES_URL=postgres://postgres@localhost:5433/postgres
+```
+
+- Name the version. Without it npm takes the newest, which is another PostgreSQL than the customer's.
+- It lets everybody in without a password, so it is for a machine that nobody else reaches.
+- The package has no `psql` and no `pg_dump`. The tests need neither.
+- The tests bring their own order of words. A database in the order of `en_US.utf8`, as the
+  [heavy load](../../docs/stages/02/acceptance/scripts/README.md) wants it, needs that language on the machine:
+  `localedef -i en_US -f UTF-8 en_US.UTF-8`, and then a restart of the server.
+
+## Which tests to run, and what a failure says
+
+- **Run what the change touches and leave the whole to CI.** There a full run takes some thirty-five machines about a quarter of an hour. One file: `pnpm vitest run <file>`,
+  `pnpm test:postgres <file>`, `pnpm test:browser <file>`.
+- **A test that fails once and passes again is a finding, not noise.** Note the seed or the round, and the commit, on a card before you run it again.
+- **A story is random and prints its seed when it fails.** Run that seed first, alone: `STORIES=1 FROM_SEED=<seed> pnpm vitest run <file of the story>`. The tests of prices
+  and tax take `PRICES_SEED=<seed>` and `TAX_SEED=<seed>`.
+- **A story in which everything is refused proves nothing.** When you write one or give it new steps, count how many of its steps were accepted, and choose seeds in which
+  reversals, returns and decisions do happen. `test/mixed/mixed.test.ts` checks that its seeds have what they were chosen for.
+- **When a new column or a new demo document changes an expected number,** work the new number out by hand and say in the pull request why it changed. ⛔ Never take it from
+  the output of the program.
