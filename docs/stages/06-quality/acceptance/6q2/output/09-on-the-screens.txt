@@ -1,0 +1,60 @@
+In English
+worker reports 10: RP-000256 is posted. Its good pieces wait to be inspected: IN-000221.
+To Inspect
+10 piece
+inspector on a phone begins at /apps/app.objectstack.hoterp
+the list names the order: false
+Start: IN-000221 is in progress.
+rows to fill in: 3
+Save: Inspection "IN-000221" updated
+Finish with nothing rejected: Inspection "IN-000221" updated Finish / What is not rejected can be used from now on, and pieces go on to the next operation. This cannot be undone. / Rejected / How much is not OK, in the base unit. It is held until a quality manager has decided about it. / Reason / Select Reason / Only when something is rejected. / What Is Wrong / 0/5000
+Finish, 2 rejected: Inspection "IN-000221" updated || IN-000221 is done. What was rejected is held: HG-000141.
+page errors [] []
+quality manager begins at /dashboard/erp_quality_home
+use 1 as is: The decision is on HG-000142.
+scrap 1: The decision is on HG-000142. || The pieces of HG-000142 are scrapped, and can be made again.
+take back: The pieces are held again.
+pack 9: RP-000260 is posted.
+planner begins at /dashboard/erp_production_home
+reverse the first report: 
+[] [] []
+
+In Chinese
+worker reports 10: RP-000255 已过账。合格品要先检验：IN-000220。
+待检数量
+10 件 | 待检验
+	
+inspector on a phone begins at /apps/app.objectstack.hoterp
+the list names the order: false
+Start: IN-000220 已开始检验。
+rows to fill in: 3
+Save: 检验单“IN-000220”已更新
+Finish with nothing rejected: 检验单“IN-000220”已更新 完成 / 除不合格的以外，货物从现在起可以使用，工序的产出转到下一道工序。此操作不能撤销。 / 不合格数量 / 按基本单位填写。这些货物会被扣留，直到质量主管作出决定。 / 原因 / 请选择原因 / 仅在有不合格品时填写。 / 问题说明 / 0/5000 / 已输入 0 个字符，最多 5000 个 / 照片 / 上传图片 / 不合格品的照片，需要时添加。不合格检验项目的照片会自动带上。 / Surface, Height 2 不合格，请填写不合格数量。如果仍要使用这些货物，也请先判定不合格，再由质量主管决定让步接收。 / 取消 / 完成 / 关闭
+Finish, 2 rejected: 检验单“IN-000220”已更新 || IN-000220 已完成。不合格品已扣留：HG-000140。
+page errors [] []
+quality manager begins at /dashboard/erp_quality_home
+use 1 as is: 决定已记录在 HG-000143。
+scrap 1: 决定已记录在 HG-000143。 || HG-000143 的产品已报废，可以重新生产。
+take back: 这些产品已重新扣留。
+pack 9: RP-000259 已过账。
+planner begins at /dashboard/erp_production_home
+reverse the first report: 
+[] [] []
+
+The first report reversed on the screen
+en-US RP-000257 posted | dialog: Reverse | Takes the pieces off the order again, and brings back the materials that the report took. | Date | Leave empty for today. Not earlier than the report and not later than today. | Cancel | Reverse | Close
+ answer: RP-000257 cannot be reversed, because 20 Pack has already processed what 10 Assemble passed on. Reverse its reports first. | dialog now: Reverse | Takes the pieces off the order again, and brings back the materials that the report took. | Date | Leave empty for today. Not earlier than the report and not later than today. | RP-000257 cannot be reversed, because 20 Pack has already processed what 10 Assemble passed on. Reverse its repo
+ status: posted
+zh-CN RP-000258 posted | dialog: 冲销 | 从工单上减去这些件数，并退回这次报工扣减的用料。 | 日期 | 留空表示今天。不能早于报工单的日期，也不能晚于今天。 | 取消 | 冲销 | 关闭
+ answer: RP-000258 不能冲销，因为 20 Pack 已经加工了 10 Assemble 转来的部分。请先冲销它的报工单。 | dialog now: 冲销 | 从工单上减去这些件数，并退回这次报工扣减的用料。 | 日期 | 留空表示今天。不能早于报工单的日期，也不能晚于今天。 | RP-000258 不能冲销，因为 20 Pack 已经加工了 10 Assemble 转来的部分。请先冲销它的报工单。 | 取消 | 冲销 | 关闭
+ status: posted
+
+Labels
+Refresh|Choose Another Plan|Print Inspection Sheet|Print Label|Share
+en-US erp_inspection /apps/app.objectstack.hoterp/erp_inspection/record/Rr3mgIk1a7Z9sezB/page/erp_waiting_label IN-000901 | Start | Finish | Split | Edit | Print | TO INSPECT | IN-000901 | DESK-8EUKPD DESK-8EUKPD | Quantity | 1 piece | Batch | — | Work Order | WO-000776 | Operation | 10 · Assemble | Where They Stand | — | Plan | Plan 8EUKPC | Attachments | Upload | Drop files here, or | choose a file | Created 
+Refresh|Scrap|Print Label|Share
+en-US erp_hold /apps/app.objectstack.hoterp/erp_hold/record/dnFAFAesZEG5DsC9/page/erp_held_label ELD | HG-000142 | DESK-VR6U DESK-VR6U | Left | 1 piece | Batch | — | Reason | Work | Work Order | WO-000222 | Operation | 10 · Assemble | Where They Stand | — | Responsible | QR | Quinn Ross | Attachments | Upload | Drop files here, or | choose a file | Created by | Ines Hart | · | 55m ago | Updated by | Quinn Ross
+刷新|更换检验方案|打印检验单|打印标签|分享
+zh-CN erp_inspection /apps/app.objectstack.hoterp/erp_inspection/record/Rr3mgIk1a7Z9sezB/page/erp_waiting_label  | 扣留原因 | 基础资料 | 物料 | 物料组 | 仓库 | 批次 | 补货设置 | 客户 | 供应商 | 任务 | 备忘 | 用户手册 | 最近使用 | QR | Quinn Ross | 检验单 | IN-000901 | 开始 | 完成 | 拆分 | 编辑 | 打印 | 待检验 | IN-000901 | DESK-8EUKPD DESK-8EUKPD | 数量 | 1 件
+刷新|报废|打印标签|分享
+zh-CN erp_hold /apps/app.objectstack.hoterp/erp_hold/record/dnFAFAesZEG5DsC9/page/erp_held_label 户 | 供应商 | 任务 | 备忘 | 用户手册 | 最近使用 | QR | Quinn Ross | 扣留单 | HG-000142 | 复判合格 | 让步接收 | 重新检验 | 编辑 | 打印 | 已扣留 | HG-000142 | DESK-VR6U DESK-VR6U | 剩余 | 1 件 | 批次 | — | 原因 | 操作 | 生产工单 | WO-000222 | 工序 | 10 · Assemble | �
