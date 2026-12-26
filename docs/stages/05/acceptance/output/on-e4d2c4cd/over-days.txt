@@ -1,0 +1,26 @@
+--- run PLAN-000001 on T: done, 6 items, 6 suggestions, 0 messages, 0 not planned
+--- run PLAN-000002 on T: done, 10 items, 4 suggestions, 2 messages, 0 not planned
+EX-05-67 ok   message: ["PIN 20 too_early T+30"]
+--- run PLAN-000003 on T: done, 10 items, 4 suggestions, 2 messages, 0 not planned
+EX-05-67 ok   hidden: []
+--- run PLAN-000004 on T: done, 10 items, 4 suggestions, 2 messages, 0 not planned
+EX-05-67 ok   back with T+40: ["PIN 20 too_early T+40"]
+EX-05-30 ok   the run of T: ["order 10 PIN for T on T ready T+5 late 5"]
+EX-05-30 ok   Order on T+1: done "{"made":[{"order":"PO-000003","supplier":"Timber Yard","lines":"1","warehouse":"MAIN-3JEF5"}]}"
+EX-05-30 ok   draft: [[[10,"T+6"]]]
+--- night of T+2: PLAN-000005 done, asked by nobody
+EX-05-66 T of the example is T+2 here, because the request was entered two days before
+EX-05-66 ok   needed on T+4 of the example: [[],["PIN 60 still_a_draft T+1"]]
+EX-05-66 ok   needed on T+20 of the example: [[],["PIN 60 too_early T+22"]]
+--- night of T+8: PLAN-000006 done, asked by nobody
+EX-05-65 ok   T+8, no such message: []
+--- night of T+9: PLAN-000007 done, asked by nobody
+EX-05-65 ok   asked by nobody: null
+EX-05-65 T+9 ["BOARD 20 still_a_draft T+8","LEG 100 still_a_draft T+8"]
+EX-05-65 ok   T+9: [["BOARD","T+8"],["LEG","T+8"]]
+--- night of T+10: PLAN-000008 done, asked by nobody
+EX-05-67 ok   seen on T+9, T+10: []
+--- night of T+15: PLAN-000009 done, asked by nobody
+EX-05-67 ok   T+15: []
+--- night of T+16: PLAN-000010 done, asked by nobody
+EX-05-67 ok   T+16, there again: 2

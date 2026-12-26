@@ -1,0 +1,1 @@
+import * as K from './pk.mjs'; const t=process.argv[2]; const [b]=await K.s.sql(`select id from erp_item where code='BREAD-${t}'`); const [w]=await K.s.sql(`select id from erp_warehouse where code='HALL-${t}'`); const o=await K.wo(b,200,w.id); console.log(o.no); process.exit(0);

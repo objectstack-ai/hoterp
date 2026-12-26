@@ -16,8 +16,9 @@ was entered, and a password for the first time.
    characters.
 3. Press **Change password & continue**.
 
-You arrive at the start page. Press **HotERP** there. To come straight to HotERP next time, press your name at the bottom left, open **Account
-Settings › Preferences** and choose **The app I used last** under *Where you start after signing in*.
+You arrive at the start page. Press **HotERP** there. When HotERP was the last app you had open, the next sign-in takes you straight to it. If you
+would rather begin at the start page every time, press your name at the bottom left, open **Account Settings › Preferences** and choose **The
+workbench** under *When you sign in*.
 
 If the menu is empty or an entry is missing, you do not hold the position for it yet: see [Who May Do What](./erp_setup_roles.md).
 

@@ -1,0 +1,39 @@
+first run: PLAN-000001 done, 10005 items, 34105 suggestions, 0 messages, 0 not planned: 46.0 s
+a run after an ordinary day: PLAN-000002 done, 10005 items, 34001 suggestions, 203 messages, 0 not planned: 14.8 s
+a receipt for 10 outside operations with 5 materials each, taken when reported: 2.47 s
+a receipt for 10 outside operations with 5 materials each, taken when reported: 2.52 s
+a receipt for 10 outside operations with 5 materials each, taken when reported: 2.09 s
+a receipt for 10 outside operations with 5 materials each, taken when reported: 2.53 s
+a receipt for 10 outside operations with 5 materials each, taken by hand: 2.05 s
+a receipt for 10 outside operations with 5 materials each, taken by hand: 2.42 s
+a receipt for 10 outside operations with 5 materials each, taken by hand: 2.53 s
+a receipt for 10 outside operations with 5 materials each, taken by hand: 2.46 s
+Plan on V09089 (20 suggestions): 0.27 s, answered
+Plan on V09193 (19 suggestions): 0.25 s, answered
+Plan on V07753 (18 suggestions): 0.22 s, answered
+Plan on V08353 (18 suggestions): 0.23 s, answered
+Plan on V09665 (18 suggestions): 0.27 s, answered
+Plan on V05811 (0 suggestions): 0.19 s, answered
+Plan on V02066 (0 suggestions): 0.19 s, answered
+Plan on V07320 (0 suggestions): 0.19 s, answered
+Plan on V02526 (0 suggestions): 0.30 s, answered
+Plan on V05907 (0 suggestions): 0.27 s, answered
+forty people, no run
+  list of suggestions: 40 times, half within 0.05 s, 95 of 100 within 0.49 s, longest 0.55 s
+  a receipt entered: 58 times, half within 0.31 s, 95 of 100 within 1.28 s, longest 1.34 s
+  a receipt posted: 58 times, half within 0.49 s, 95 of 100 within 1.26 s, longest 1.63 s
+  list on hand: 58 times, half within 0.06 s, 95 of 100 within 0.41 s, longest 0.67 s
+  Plan on an item: 40 times, half within 0.39 s, 95 of 100 within 1.32 s, longest 1.52 s
+  save of a request line: 40 times, half within 0.17 s, 95 of 100 within 0.70 s, longest 0.71 s
+  refused or failed: none
+the run beside them: PLAN-000006 done, 13.2 s
+forty people beside a run
+  a receipt entered: 55 times, half within 0.37 s, 95 of 100 within 1.16 s, longest 1.22 s
+  a receipt posted: 55 times, half within 0.57 s, 95 of 100 within 1.44 s, longest 1.53 s
+  list of suggestions: 41 times, half within 0.09 s, 95 of 100 within 0.56 s, longest 0.77 s
+  list on hand: 55 times, half within 0.05 s, 95 of 100 within 0.30 s, longest 0.43 s
+  Plan on an item: 41 times, half within 0.31 s, 95 of 100 within 0.70 s, longest 1.13 s
+  save of a request line: 41 times, half within 0.14 s, 95 of 100 within 0.56 s, longest 0.62 s
+  refused or failed: none
+Accepting, on 2fe02376 (speed2.mjs, whose answers were read on the terminal): 100 suggestions to purchase orders 1.46 s, to work orders 2.68 s, to a request 1.30 s
+A run in which every planned item had changed (EX-05-74): 64.1 s
