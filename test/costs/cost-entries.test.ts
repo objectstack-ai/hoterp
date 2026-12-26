@@ -148,6 +148,23 @@ describe('A cost entry', () => {
     expect(await room.worth(receipt.id, T)).toBe(50);
   });
 
+  it('sets a cost by the price that the order has on the day the goods came, when it is dated earlier', async () => {
+    const ask = async (before: number | null, after: number | null) => {
+      const order = await bought(10, before);
+      await room.write('erp_purchase_order_cost', { id: (await room.rows('erp_purchase_order_cost', { purchase_order_line: order.lines[0] }))[0].id, valid_from: day(-12) });
+      await room.confirmedAgain(order, order.lines[0], { price: after });
+      const receipt = await received(order, T, 10);
+      const entry = await room.entered({ kind: 'set_cost', entry_date: day(-6) }, [{ receipt_line: receipt.lines[0], unit_cost: 90 }]);
+      return { order, receipt, answer: await room.postEntry(entry, 'manager') };
+    };
+    const without = await ask(100, null);
+    expect(without.answer).toMatchObject({ ok: true });
+    expect(await room.worth(without.receipt.id, T)).toBe(900);
+    const priced = await ask(null, 100);
+    expect(priced.answer).toMatchObject({ ok: false, message: `Line 1: DESK has a price on ${priced.order.number}. Reopen the order, correct the price and confirm it.` });
+    expect(await room.worth(priced.receipt.id, T)).toBe(1000);
+  });
+
   it('names only goods that came in: no transfer, and no reversal that brings back what was issued', async () => {
     await plain(day(-5), 10, 10);
     const moved = await room.moved({ type: 'transfer', from: 'MAIN', to: 'SHOP', date: day(-4), lines: [{ item: 'DESK', quantity: 2 }] });
