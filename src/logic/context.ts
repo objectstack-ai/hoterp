@@ -18,6 +18,8 @@ export interface LineHook extends Ctx {
   previous: any;
   /** Set when the platform empties a link because the record it names is deleted. */
   referentialFieldClear?: unknown;
+  /** Set when the platform deletes a line because its document is deleted. A person who deletes the line itself cannot set it. */
+  referentialCascadeDelete?: unknown;
 }
 
 /** An object whose name is known only when the function runs. Its fields are not checked: write `ctx.api.object('erp_…')` wherever the name is known. */
