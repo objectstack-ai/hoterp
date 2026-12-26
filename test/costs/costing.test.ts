@@ -138,6 +138,23 @@ describe('The costing job', () => {
   });
 });
 
+it('works in the currency that the server sets by OS_LOCALIZATION_CURRENCY, also where the setting names another one', async () => {
+  vi.stubEnv('OS_LOCALIZATION_CURRENCY', 'JPY');
+  const room = await opened(never(withCalculation(config.jobs!)));
+  try {
+    await room.start();
+    const [{ organization_id }] = await room.rows('erp_warehouse');
+    await room.stack.seed('sys_setting', [{ namespace: 'localization', key: 'currency', scope: 'tenant', value: 'USD', organization_id }]);
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 3, unit_cost: 1.25 }]);
+    expect(await room.run()).toBeUndefined();
+    // 3.75, and the yen has no decimals.
+    expect((await room.rows('erp_item_cost')).map(({ item, value }) => [room.codeOf(item), Number(value)])).toEqual([['DESK', 4]]);
+  } finally {
+    await room.close();
+    vi.unstubAllEnvs();
+  }
+});
+
 it('while the app has no calculation, no item counts as valued', async () => {
   const room = await opened(never(config.jobs!));
   try {
