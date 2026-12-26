@@ -16,7 +16,7 @@ export const KeepPurchaseBillWithDraft = defineHook({
   object: 'erp_purchase_bill',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: BILL_WRITTEN_BY_HAND,
-  refusals: refusals('JUST_POSTED', 'CURRENCY_MISSING', 'DUE_BEFORE_BILL'),
+  refusals: refusals('JUST_POSTED', 'CURRENCY_MISSING', 'DUE_BEFORE_BILL', 'AMOUNT_DECIMALS'),
   runAs: 'system', // the status is read-only for a person
   // Another bill date goes to each of up to 500 lines.
   body: { language: 'js', source: draftOnly(PURCHASE_BILL) + billAsSaved(PURCHASE_BILL) + SUPPLIER_BILL_SAVED, capabilities: ['api.read', 'api.write'], timeoutMs: 30_000 },
@@ -28,7 +28,7 @@ export const KeepPurchaseBillLineWithDraft = defineHook({
   object: 'erp_purchase_bill_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: BILL_LINE_WRITTEN_BY_HAND,
-  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY'),
+  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'ONLY_ON_A_CREDIT'),
   runAs: 'system',
   body: {
     language: 'js',

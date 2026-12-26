@@ -37,6 +37,8 @@ export const ratesAndTerms: Seed[] = [
 ];
 
 export const moneyMasterData: Seed[] = [
+  // The company's currency, as Setup › Company Settings › Language & Region writes it. Without one no bill can be saved. ⛔ Only for the demo company: a real one chooses its own, once.
+  { object: 'sys_setting', env, externalId: ['namespace', 'key', 'scope'], mode: 'ignore', records: [{ namespace: 'localization', key: 'currency', scope: 'tenant', value: 'USD' }] } as Seed,
   defineSeed(BillCategory, { env, externalId: 'name', records: ['Freight', 'Packaging', 'Repairs', 'Rent', 'Office'].map((name) => ({ name })) }),
   defineSeed(MoneyAccount, {
     env,

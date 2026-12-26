@@ -1,0 +1,32 @@
+EX-06-75 third case ok   cancelled on T−10 when due, before the meter: [true,"2026-12-16",null]
+EX-06-75 third case skipped_on emptied in the database: a job cancelled before the two fields were kept
+EX-06-75 third case ok   next; first due at: [["2027-01-15",1150],1150]
+corrections at once ok   round 1: the reading, the job, next due and the waiting job agree on 660: [660,1160,1160]
+corrections at once    done | done | done | done
+corrections at once ok   round 2: the reading, the job, next due and the waiting job agree on 660: [660,1160,1160]
+corrections at once    done | done | done | done
+corrections at once ok   round 3: the reading, the job, next due and the waiting job agree on 660: [660,1160,1160]
+corrections at once    done | done | done | done
+corrections at once ok   round 4: the reading, the job, next due and the waiting job agree on 650: [650,1150,1150]
+corrections at once    done | done | done | done
+corrections at once ok   round 5: the reading, the job, next due and the waiting job agree on 660: [660,1160,1160]
+corrections at once    done | done | done | done
+beside the check the check ran 28057 ms; 80 of 80 readings were answered before it ended; saved 80
+beside the check ok   one job each, due at 600, run 602; nobody pressed Make Job Now: 40
+administrator and owner adam corrects: yes
+administrator and owner adam replaces: yes
+administrator and owner adam deletes an employee's reading: yes
+administrator and owner olive corrects: no, Action 'erp_correct_maintenance_reading' on 'erp_maintenance_job' requires capability [erp_manage_maintenance] — caller is missing [erp_manage_maintenance]
+administrator and owner olive replaces: no, Action 'erp_replace_maintenance_meter' on 'erp_equipment' requires capability [erp_manage_maintenance] — caller is missing [erp_manage_maintenance]
+administrator and owner olive deletes an employee's reading: yes
+administrator and owner ok   keira replaces a meter: refused, "Action 'erp_replace_maintenance_meter' on 'erp_equipment' requires capability [erp_manage_maintenance] — caller is missing [erp_manage_maintenance]"
+administrator and owner ok   martin replaces a meter: refused, "Action 'erp_replace_maintenance_meter' on 'erp_equipment' requires capability [erp_manage_maintenance] — caller is missing [erp_manage_maintenance]"
+screens 8pSK10J-EXMIDH6b XaRLFpgJ_rcIbFXg vy8Glo7VNQVmSvWj XRg2HeBi8yPu5K0d
+total {"good":9,"bad":0}
+
+# replace-twice.mjs
+round 1: 10 of 10 done; readings 21 shows [0,3000] 
+round 2: 10 of 10 done; readings 21 shows [0,3000] 
+round 3: 10 of 10 done; readings 21 shows [0,3000] 
+
+ex2: 56 jobs, plans with two unfinished: 0; 247 readings, run other than value plus carried over: 0, run below the reading before: 0, machines that do not show their newest reading: 0

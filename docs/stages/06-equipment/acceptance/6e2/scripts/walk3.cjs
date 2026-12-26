@@ -1,0 +1,4 @@
+// Which machines the number "Meters Not Read for 30 Days" stands for, and the owner's Edit on a reading. walk3.cjs <tag of walk2>
+const {open,close,wait}=require('./ui.cjs'); const tag=process.argv[2]; (async()=>{ const d=await open('dana.whitfield',{port:8083}); const say=(...a)=>console.log(...a);
+ await d.go('dashboard/erp_maintenance_home',3000); const c=d.page.locator('main').getByText('Meters Not Read for 30 Days').first(); const box=await c.boundingBox(); const n=d.page.locator('main').getByText(/^\d+$/).last(); say('number',await n.innerText()); await n.click(); await wait(3500); say(d.page.url().split('/console/').pop().slice(-260)); const t=await d.page.locator('body').innerText(); for(const k of ['NEVER','D31','D30','D29','RESTPLAN','TIMEONLY','OFF']) say('  listed',k,t.includes(k+'-'+tag)||t.includes(k+' '+tag)); await d.shot('not-read');
+ await close(); process.exit(0); })();

@@ -5,6 +5,7 @@ import type { AnyOrder } from '../goods/orders.js';
 import type { Confirmed } from '../orders/confirm-order.js';
 import type { OrderSide } from '../orders/order-buttons.js';
 import { totalOf } from '../orders/pricing.js';
+import { whole } from '../quantities.js';
 import { byId } from '../records.js';
 import { sumOf, taxOf } from './amounts.js';
 
@@ -34,7 +35,10 @@ export const taxedByRate = (lines: Taxed[], currency: string): Record<string, nu
   return Object.fromEntries([...sums].map(([tax_rate, sum]) => [tax_rate, fromCoins(sum, currency)]));
 };
 
-/** What the order says of its tax: *Tax*, *Total with Tax*, `taxed_by_rate`, and of a sales order the deposit (rule 61). With the percentages as they are now. */
+/**
+ * What the order says of its tax: *Tax*, *Total with Tax*, `taxed_by_rate`, and of a sales order the deposit (rule 61). With the percentages as they are now. The deposit is a part of what the
+ * bills will come to, so it goes by the total of the last Confirm once there is one, and not by what was typed since.
+ */
 export const taxOfOrder = async (ctx: Ctx, taxed: Record<string, number>, total: number, order: Record<string, any>): Promise<Record<string, unknown>> => {
   const { currency } = order;
   const ids = Object.keys(taxed);
@@ -47,7 +51,7 @@ export const taxOfOrder = async (ctx: Ctx, taxed: Record<string, number>, total:
   // Only a sales order has the two.
   if (order.deposit_percent == null && order.deposit_amount == null) return values;
   const percent = Math.round(Number(order.deposit_percent ?? 0) * 100);
-  return { ...values, deposit_amount: percent > 0 ? fromCoins(divided(inCoins(total_with_tax, currency) * BigInt(percent), 10000n), currency) : null };
+  return { ...values, deposit_amount: percent > 0 ? fromCoins(divided(inCoins(order.confirmed_total_with_tax ?? total_with_tax, currency) * BigInt(percent), 10000n), currency) : null };
 };
 
 /** Rule 53: the rate of the customer or supplier, else that of the item, else none. An inactive rate too: that only keeps it from being chosen. */
@@ -60,8 +64,11 @@ export const COPIED_WITH_ORDER = {
 } as const satisfies Record<OrderSide['object'], readonly string[]>;
 
 /**
- * For Confirm, after the order is read and checked and before anything is reserved. It refuses nothing. Tax and totals are worked out anew, with the percentages as they are now. What it puts into
- * `onOrder` is written to the order.
+ * For Confirm, after the order is read and checked and before anything is reserved. Tax and totals are worked out anew, with the percentages as they are now. What it puts into `onOrder` is written
+ * to the order.
+ *
+ * It refuses another rate on a line of which something is billed (rule 31), or one line would be billed at two rates: the hook of the line lets one pass that was entered before the bill. A line
+ * from before has kept nothing, so it can get its first rate here.
  */
 export const taxAtConfirm = async (ctx: Ctx, side: OrderSide, { order, confirmed, onOrder }: { order: AnyOrder; confirmed: Confirmed[]; onOrder: OnOrder }) => {
   const of = order as Row;
@@ -73,8 +80,14 @@ export const taxAtConfirm = async (ctx: Ctx, side: OrderSide, { order, confirmed
     for (const { line, next } of bare) next.tax_rate = rateOfNewLine(whose, items.get(line.item));
     if (!of.payment_terms && whose.payment_terms) onOrder.payment_terms = whose.payment_terms;
   }
+  const other = confirmed.find(({ line }) => line.confirmed_quantity != null && whole(line.billed_quantity ?? 0) > 0 && (line.tax_rate || null) !== (line.confirmed_tax_rate || null))?.line;
+  if (other) {
+    const billedAt = other.confirmed_tax_rate && (await byId(ctx, 'erp_tax_rate', [other.confirmed_tax_rate], ['name'])).get(other.confirmed_tax_rate);
+    throw { code: 'LINE_KEEPS_TAX_RATE', reason: billedAt ? 'confirm' : 'confirm_without', params: { document: of[side.number], line: String(other.line_number), ...(billedAt ? { tax_rate: billedAt.name } : {}) } };
+  }
   const taxed = taxedByRate(confirmed.map(({ line, next }) => ({ amount: line.amount, tax_rate: next.tax_rate || line.tax_rate })), of.currency);
-  Object.assign(onOrder, await taxOfOrder(ctx, taxed, totalOf(confirmed.map(({ line }) => line.amount), of.currency), of));
+  Object.assign(onOrder, await taxOfOrder(ctx, taxed, totalOf(confirmed.map(({ line }) => line.amount), of.currency), { ...of, confirmed_total_with_tax: null }));
+  if (side.object === 'erp_sales_order') onOrder.confirmed_total_with_tax = onOrder.total_with_tax;
 };
 
 /**
