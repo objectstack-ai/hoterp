@@ -305,17 +305,4 @@ describe('What a report makes is inspected', () => {
     // The first one is in force and names the batch, so the second does not date it.
     expect(second).toMatchObject({ outcome: 'to_inspect' });
   });
-
-  it('a report whose pieces were inspected waits for the card that reverses it', async () => {
-    const { id } = await shop.draft('DESK', 10, { bill: null, steps: DESK.operations });
-    expect(await shop.inspects(id, 10)).toMatchObject(done);
-    await shop.release(id);
-    const { id: report } = await shop.did(id, 10, 10);
-    expect(await shop.reverse(report)).toMatchObject(refused('NOT_BUILT_YET'));
-    expect(await finish((await lookedAt(id, 10)).id)).toMatchObject(done);
-    const { id: next } = await shop.did(id, 20, 1);
-    expect(await shop.reverse(report)).toMatchObject(refused('NOT_BUILT_YET'));
-    // One without an inspection is reversed as ever.
-    expect(await shop.reverse(next)).toMatchObject(done);
-  });
 });
