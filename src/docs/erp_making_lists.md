@@ -23,6 +23,10 @@ has reopened, except under **Being Changed**.
 | **Work Orders That Owe Materials** | Pieces were reported although a material was missing | Receive the material and report again: see [When Materials Are Missing](./erp_making_reporting.md#when-materials-are-missing) |
 | **Waiting for Inspection in the Workshop** | Inspections of pieces that nobody has finished yet | Ask the inspector: the next operation, or the stock, waits for these pieces |
 | **Held in the Workshop** | Pieces that were rejected and are not decided yet | Ask a quality manager to [decide](./erp_quality_held_goods.md#pieces-at-an-operation). The order cannot be finished before |
+| **Late Outside Work** | Operations that a supplier does, of which something was expected before today | Ask Purchasing to call the supplier: see [Work Done Outside](./erp_making_outside_start.md) |
+| **Suggestions to Start by Today** | What the [plan](./erp_planning_reading.md) would start today, or should have started already | [Make](./erp_planning_accepting.md) work orders of them |
+| **Late Suggestions to Make** | What will be ready too late, even when you start at once | Hurry, or tell Sales |
+| **Plan Older Than Two Days**, **Failed Planning Runs, Last Two Days** | A plan that is no longer kept up | Look under **Runs**, which says [why](./erp_planning_start.md#runs) |
 
 Below them are two lists of what was spoilt, by reason and product. **Scrap Reported in the Last 30 Days** is what was entered as **Scrapped** on reports. **Scrapped after an Inspection in
 the Last 30 Days** is what a quality manager decided to scrap, with the reason for which it was held. A piece is in one of them only, so add the two up.

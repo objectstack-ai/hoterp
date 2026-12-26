@@ -321,11 +321,13 @@ const withBills = (sides: Side[], more: Partial<Record<MoneyKind, boolean>>): Tr
   same: same(sides),
   // The opening items of the other side have a story of their own.
   skip: (step, stage, model) => {
+    const open = (item: string) => sides.some((side) => model.money.items(side).some(({ id }) => id === item));
     if (step.do === 'save money bill') return !sides.includes(step.bill.side);
     if (step.do === 'credit') return model.order(step.orders[0]).kind === 'purchase' && !sides.includes('purchase');
-    if (step.do === 'save payment') return !sides.includes(['received', 'paid back'].includes(step.payment.kind) ? 'sales' : 'purchase');
+    // A payment may name what is not open here, because something before it was left out.
+    if (step.do === 'save payment') return !sides.includes(['received', 'paid back'].includes(step.payment.kind) ? 'sales' : 'purchase') || (step.payment.lines ?? []).some(({ item }) => item !== undefined && !open(item));
     if ('payment' in step && !payments.has(step.payment)) return true;
-    if (step.do === 'match' || step.do === 'write off') return step.items.some((one) => !sides.some((side) => model.money.items(side).some(({ id }) => id === (typeof one === 'string' ? one : one.item))));
+    if (step.do === 'match' || step.do === 'write off') return step.items.some((one) => !open(typeof one === 'string' ? one : one.item));
     if (step.do === 'undo') return !model.money.matches().some(({ number }) => number === step.match);
     return 'bill' in step && typeof step.bill === 'string' && !model.money.bills().includes(step.bill) && !bills.has(step.bill);
   },

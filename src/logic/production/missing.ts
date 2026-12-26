@@ -31,7 +31,7 @@ export interface Need extends Place {
 /**
  * Of each of these lines, in the order in which they share what is free: what it waits for, less its part of what is free, less what is on its way for it or waits for inspection.
  * `missing` has those of which something is left, `quantity` whole and rounded up to the decimals of the item. `covered` has the numbers of the drafts that make up for all that a line would lack,
- * and `draftsBeside(some)` answers those that ask for a part of what these missing ones wait for.
+ * `toPutRight` those of them that ask for more decimals than the item has, which nobody can release, submit or confirm like that, and `draftsBeside(some)` answers those that ask for a part of what these missing ones wait for.
  *
  * A line whose item is planned by need is left out: the plan asks for it, and would not know of a draft made here (rule 251 of docs/stages/05/design.md).
  * `planned` has the codes of these items.
@@ -40,7 +40,7 @@ export interface Need extends Place {
  * when it is a work order, `order`.
  */
 const missingOf = async <Line extends Need>(ctx: Ctx, all: Line[], { link, items, today, order, held = [] }: { link: Link; items: Map<string, Item>; today: string; order?: string; held?: (Place & { quantity: number; material?: string })[] }): Promise<{
-  missing: (Line & { quantity: number })[]; covered: string[]; draftsBeside: (some: Need[]) => Promise<string[]>; planned: string[];
+  missing: (Line & { quantity: number })[]; covered: string[]; toPutRight: string[]; draftsBeside: (some: Need[]) => Promise<string[]>; planned: string[];
 }> => {
   const byNeed = ({ item }: Need) => items.get(item)!.planned_by === 'need';
   const planned = [...new Set(all.filter((need) => need.waits > 0 && byNeed(need)).map(({ item }) => items.get(item)!.code))].sort();
@@ -63,6 +63,7 @@ const missingOf = async <Line extends Need>(ctx: Ctx, all: Line[], { link, items
 
   const coming = new Map<string, number>();
   const askedOn = new Map<string, [object: Asking, id: string][]>(); // by line, the drafts that ask for something
+  const refused = new Set<string>(); // the drafts among them whose quantity rule 2 of stage 1 refuses
   const lines = new Map(needs.map((need) => [need.id, need]));
   for (const some of inChunks([...lines.keys()], 100)) {
     const naming = { [link]: { $in: some } };
@@ -72,7 +73,10 @@ const missingOf = async <Line extends Need>(ctx: Ctx, all: Line[], { link, items
         const quantity = quantityOf(row);
         if (row[itemField] !== lines.get(row[link])!.item || !(quantity > 0)) continue;
         add(coming, row[link], quantity);
-        if (draftOf) askedOn.set(row[link], [...(askedOn.get(row[link]) || []), draftOf(row)]);
+        if (!draftOf) continue;
+        const draft = draftOf(row);
+        askedOn.set(row[link], [...(askedOn.get(row[link]) || []), draft]);
+        if (quantity !== upToDecimals(quantity, items.get(row[itemField])!)) refused.add(draft[1]);
       }
     };
     const open = (row: Row) => whole(row.open_quantity);
@@ -142,7 +146,9 @@ const missingOf = async <Line extends Need>(ctx: Ctx, all: Line[], { link, items
     }
     return numbers;
   };
-  return { missing, covered: await numbersOf(enough), draftsBeside: (some) => numbersOf(some.flatMap(({ id }) => askedOn.get(id) || [])), planned };
+  return {
+    missing, covered: await numbersOf(enough), toPutRight: await numbersOf(enough.filter(([, id]) => refused.has(id))), draftsBeside: (some) => numbersOf(some.flatMap(({ id }) => askedOn.get(id) || [])), planned,
+  };
 };
 
 /**
@@ -180,7 +186,7 @@ export const needsOfWorkOrder = async (ctx: Ctx, id: string) => {
   const items = await itemsOf(ctx, materials);
   const known = new Map(items); // and more, those of the drafts
   // What *Rework* put on a draft comes from a hold and takes nothing that is free (rule 214 of docs/stages/06-quality/design.md).
-  const held = (await draftsOf(ctx, id, 'issue', bookOf({ order, materials, operations: await operationsOf(ctx, id) }, known), known)).filter((line) => !line.held);
+  const held = (await draftsOf(ctx, id, 'issue', bookOf({ order, materials, operations: await operationsOf(ctx, id) }, known), known)).filter((line) => !line.hold);
   const needs = materials.filter(({ warehouse }) => warehouse).map(({ id, item, warehouse, still_needed_quantity, reserved_quantity }) => (
     { id, item, warehouse: warehouse!, waits: whole(still_needed_quantity || 0) - whole(reserved_quantity || 0), on: order.start_on || null }));
   return { order, items, link: 'work_order_material' as const, ...(await missingOf(ctx, needs, { link: 'work_order_material', items, today: dayText(order.today), order: id, held })) };

@@ -40,7 +40,7 @@ return settle(ctx.record.bill_number, async () => {
     const order = ofOrders.get(line.order_line) ?? (line.category && orders.length === 1 ? orders[0] : null);
     return order ? [{ order, amount: sumOf([line.amount, ofLines[i]], bill.currency) }] : [];
   }));
-  const source = { source_object: BILL, source_record: id, source_document_number: bill.bill_number };
+  const source = { source_object: BILL, source_record: id, source_document_number: bill.bill_number, reference: bill.supplier_bill_number || bill.reference };
   await books.writeItems(source);
   await writeBilled('erp_stock_movement_line', new Map(lines.map((line) => [line.movement_line, line.quantity])));
   await books.writeEntries(source);

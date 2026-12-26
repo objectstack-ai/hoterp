@@ -145,6 +145,12 @@ export const heldQuality = (switches: Quality['switches'] = {}): Quality => {
           decision: decision.toLowerCase(), quantity: Number(quantity), document, takenBack,
         }))));
       }
+      // Rule 214: which lines of issues and returns name a hold. *Return* makes one for each.
+      const issueLines = await stage.room.rows('erp_material_issue_line');
+      for (const id of model.making.issues()) {
+        const named = issueLines.filter(({ material_issue }) => material_issue === stage.documents.get(id)?.id).sort((a, b) => a.line_number - b.line_number);
+        expect(named.map(({ hold }) => holdNameOf(hold) ?? null), `the holds on ${id}`).toEqual(model.making.issue(id).lines.map(({ hold }) => hold ?? null));
+      }
       const told = sorted(model.quality.notices().map(({ to, hold }) => [to, hold]));
       // The flow runs beside the request that made the hold. One notice too many is seen after the next step at the latest.
       await vi.waitFor(async () => expect(await tellings(stage.room)).toEqual(told), { timeout: 10_000 });

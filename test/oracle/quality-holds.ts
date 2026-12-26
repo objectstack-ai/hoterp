@@ -28,7 +28,8 @@ export interface QualityBooks {
     /** *Not OK in the end*. */
     notOk?: string;
     pictures?: string[];
-    decisions: { decision: string; quantity: string; document: string | null; takenBack: boolean }[];
+    /** `broughtBack`: the returns of materials that brought back what a *Rework* gave out, and what each took off it. */
+    decisions: { decision: string; quantity: string; document: string | null; takenBack: boolean; broughtBack?: { document: string; quantity: string }[] }[];
   })[];
   /** Posted, reversed and reversing documents of every kind and the reports. `made`: the good pieces, for the report of an operation that is inspected. */
   documents: {
@@ -108,19 +109,27 @@ export function brokenInQuality({ stock, inspections, holds, documents, supplier
     say((hold.status === 'cancelled') === !isLive(hold), `${hold.id} is ${hold.status}, and ${hold.source?.document} is ${isLive(hold) ? '' : 'not '}in force`);
     const again = hold.decisions.filter(({ decision }) => decision === 'Inspect Again');
     same(`what goes back to be inspected from ${hold.id}`, formatDecimal(sum(inspections.filter((one) => one.hold === hold.id).map(({ quantity }) => quantity))), sum(again.map(({ quantity }) => quantity)));
-    // Rule 214: a document and its decision are in force together.
-    for (const { decision, quantity, document, takenBack } of hold.decisions) {
+    // Rule 214: a document and its decision are in force together, but for a *Rework* that came back whole: its issue stays posted.
+    for (const { decision, quantity, document, takenBack, broughtBack = [] } of hold.decisions) {
       if (!POSTS.includes(decision) || !hold.isGoods) continue;
       const its = documentOf(document ?? '');
-      const wanted = takenBack ? 'reversed' : 'posted';
+      const wanted = takenBack && broughtBack.length === 0 ? 'reversed' : 'posted';
+      const gaveOut = number(quantity) + sum(broughtBack.map((one) => one.quantity));
       say(its?.status === wanted, `${decision} of ${hold.id} is ${takenBack ? 'taken back' : 'in force'}, and ${document} is ${its?.status ?? 'gone'}`);
-      say(its?.lines.some((line) => line.hold === hold.id && number(line.baseQuantity) === number(quantity)) ?? false, `${document} did not take ${quantity} of ${hold.id}`);
+      say(its?.lines.some((line) => line.hold === hold.id && number(line.baseQuantity) === gaveOut) ?? false, `${document} did not take ${formatDecimal(gaveOut)} of ${hold.id}`);
+      if (broughtBack.length > 0) say(takenBack === (quantity === '0'), `${decision} of ${hold.id} has ${quantity} left and is ${takenBack ? '' : 'not '}taken back`);
+      for (const back of broughtBack) say(documentOf(back.document)?.status === 'posted', `${back.document} brought back ${back.quantity} of ${hold.id} and is not in force`);
     }
   }
   for (const { id, status, lines, made } of documents) {
     for (const { hold, baseQuantity } of lines) {
       if (hold === undefined || status !== 'posted') continue;
-      say(holds.some((one) => one.id === hold && one.decisions.some(({ document, takenBack }) => document === id && !takenBack)), `${id} took ${baseQuantity} of ${hold}, which has no such decision`);
+      say(holds.some((one) => one.id === hold && one.decisions.some(({ document, takenBack, broughtBack = [] }) => (document === id && (!takenBack || broughtBack.length > 0)) || broughtBack.some((back) => back.document === id))), `${id} took ${baseQuantity} of ${hold}, which has no such decision`);
+    }
+    // Rule 214: a return takes all that it brings to a hold off the decisions.
+    for (const hold of holds) {
+      const off = hold.decisions.flatMap(({ broughtBack = [] }) => broughtBack).filter(({ document }) => document === id);
+      if (off.length > 0) same(`what ${id} brought back to ${hold.id}`, formatDecimal(sum(lines.filter((line) => line.hold === hold.id).map(({ baseQuantity }) => baseQuantity))), sum(off.map(({ quantity }) => quantity)));
     }
     // Rule 203: what one line brought is inspected whole, and once.
     const first = inspections.filter((one) => one.source?.document === id && one.hold === null);
@@ -137,9 +146,10 @@ export function brokenInQuality({ stock, inspections, holds, documents, supplier
     const back = documents.filter(({ of, status }) => of === id && status === 'posted').flatMap(({ lines }) => lines).filter(({ returns }) => returns === line);
     if (back.length === 0) continue;
     const givenBack = holds.filter(isIts).flatMap(({ decisions }) => decisions).filter(({ decision, takenBack }) => takenBack && ['Scrap', 'Rework'].includes(decision));
+    const cameBack = holds.filter(isIts).flatMap(({ decisions }) => decisions).flatMap(({ broughtBack = [] }) => broughtBack);
     const left = number(documentOf(id)!.lines.find((one) => one.line === line)!.baseQuantity) - sum(back.map(({ baseQuantity }) => baseQuantity));
     const kept = sum(ofReceipts.filter(isIts).map(({ quantity }) => quantity));
-    say(kept <= left + sum(givenBack.map(({ quantity }) => quantity)), `${formatDecimal(kept)} of ${id} line ${line} wait or are held, and ${formatDecimal(left)} are left of it`);
+    say(kept <= left + sum([...givenBack, ...cameBack].map(({ quantity }) => quantity)), `${formatDecimal(kept)} of ${id} line ${line} wait or are held, and ${formatDecimal(left)} are left of it`);
   }
   // Rule 219: what a supplier brought and what it made, first inspections only.
   if (suppliers) {

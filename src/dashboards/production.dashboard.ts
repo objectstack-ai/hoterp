@@ -1,4 +1,5 @@
 import type { Dashboard } from '@objectstack/spec/ui';
+import { lateOutsideWork, stateOfPlan, suggestionsOf } from './plan-tiles.js';
 
 const live = { status: 'released' };
 const tile = (x: number, y: number) => ({ x, y, w: 4, h: 2 });
@@ -52,18 +53,21 @@ export const ProductionHome: Dashboard = {
       id: 'pieces_held', type: 'metric', title: 'Held in the Workshop', dataset: 'erp_hold', values: ['holds'],
       filter: { status: 'open', kind: 'pieces' }, colorVariant: 'danger', layout: tile(8, 4),
     },
+    lateOutsideWork(tile(0, 6)),
+    ...suggestionsOf('make', [tile(4, 6), tile(8, 6)]),
+    ...stateOfPlan([tile(0, 8), tile(4, 8)]),
     // Two lists, because a list counts the records of one object, and a report and a decision have reasons of their own.
     {
       id: 'scrap_by_reason', type: 'table', title: 'Scrap Reported in the Last 30 Days', dataset: 'erp_production_report', dimensions: ['scrap_reason', 'product', 'unit'], values: ['scrapped'],
       emptyState: { title: 'No scrap in the last 30 days' },
       filter: { status: 'posted', scrapped_quantity: { $gt: 0 }, report_date: { $gte: '{30_days_ago}' } }, options: { sortBy: 'scrapped', sortOrder: 'desc', limit: 100 },
-      layout: { x: 0, y: 6, w: 6, h: 4 },
+      layout: { x: 0, y: 10, w: 6, h: 4 },
     },
     {
       id: 'scrap_decided', type: 'table', title: 'Scrapped after an Inspection in the Last 30 Days', dataset: 'erp_hold_decision', dimensions: ['reason', 'product', 'unit'], values: ['quantity'],
       emptyState: { title: 'Nothing was scrapped after an inspection in the last 30 days' },
       filter: { decision: 'scrap', taken_back: false, 'hold.kind': 'pieces', 'hold.status': { $ne: 'cancelled' }, decided_on: { $gte: '{30_days_ago}' } },
-      options: { sortBy: 'quantity', sortOrder: 'desc', limit: 100 }, layout: { x: 6, y: 6, w: 6, h: 4 },
+      options: { sortBy: 'quantity', sortOrder: 'desc', limit: 100 }, layout: { x: 6, y: 10, w: 6, h: 4 },
     },
   ],
 };

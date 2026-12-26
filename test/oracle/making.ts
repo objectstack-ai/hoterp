@@ -200,7 +200,7 @@ interface StoredOrder {
 }
 type Status = 'draft' | 'posted' | 'reversed' | 'reversal';
 interface StoredIssueLine extends IssueLine { line: number; item: string; hold?: string }
-interface PostedIssueLine { line: number; material: number; item: string; batch: string | null; base: bigint }
+interface PostedIssueLine { line: number; material: number; item: string; batch: string | null; base: bigint; hold?: string }
 interface StoredIssue extends Omit<MaterialIssue, 'lines' | 'date' | 'pieces'> {
   /** Its place among the issues, returns and reports that were posted. The `operation` is the `line` of one. */
   at?: number; pieces: bigint;
@@ -379,6 +379,24 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     }
     return { ...total, used: total.issued + total.taken - total.returned, byBatch };
   };
+
+  /**
+   * Rule 214: what holds have out with a material, in the order in which they first gave something. Where the order has the item on two
+   * lines of materials, each is counted by itself.
+   */
+  const outWith = (order: StoredOrder, { line }: Pick<StoredMaterial, 'line'>) => {
+    const byHold = new Map<string, { hold: string; batch: string | null; warehouse: string; out: bigint }>();
+    for (const { status, kind, warehouse, posted } of issuesOf(order)) {
+      if (status !== 'posted') continue;
+      for (const { material, batch, base, hold } of posted) {
+        if (hold === undefined || material !== line) continue;
+        const one = byHold.get(hold) ?? { hold, batch, warehouse, out: 0n };
+        byHold.set(hold, { ...one, out: one.out + (kind === 'issue' ? base : -base) });
+      }
+    }
+    return [...byHold.values()];
+  };
+  const outOf = (order: StoredOrder, material: Pick<StoredMaterial, 'line'>, hold: string) => outWith(order, material).find((one) => one.hold === hold)?.out ?? 0n;
 
   /** Where in the order a material is used: at the first reported operation when it names none. */
   const placeOf = (steps: ReturnType<typeof progress>, { operation }: StoredMaterial) =>
@@ -1013,8 +1031,8 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     const numbers = stock.outside.lines(order.id, line).filter(({ open, canBeConfirmed }) => open > 0n && !canBeConfirmed).map(({ number }) => number);
     return { supplier: name, address, orders: [...new Set(numbers)].sort((a, b) => a - b) };
   };
-  /** `hold`: a decision makes it, for goods of that hold (rule 213). */
-  const saveIssue = ({ lines, date, operation: number, pieces: given = 0, ...rest }: MaterialIssue, by: PermissionSet[], hold?: string) => {
+  /** `holds`: of a new draft that a button makes, the hold that each line takes goods from or gives them back to (rules 213 and 214). */
+  const saveIssue = ({ lines, date, operation: number, pieces: given = 0, ...rest }: MaterialIssue, by: PermissionSet[], holds?: (string | undefined)[]) => {
     allow(by, 'write a material issue');
     const before = issues.get(rest.id);
     if (!before) notTaken(rest.id);
@@ -1040,13 +1058,13 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     stock.checkUnits(named, before?.lines);
     const { lines: numbered, lastLine } = stock.numbered<Omit<StoredIssueLine, 'line'> & { line?: number }>(named, before);
     const head = { now: [rest.kind, rest.order, rest.warehouse], was: [before?.kind, before?.order, before?.warehouse] };
-    const kept = hold === undefined ? stock.keepHolds(numbered, before?.lines, head) : numbered.map((line) => ({ ...line, hold }));
+    const kept = holds === undefined ? stock.keepHolds(numbered, before?.lines, head) : numbered.map((line, index) => (holds[index] === undefined ? line : { ...line, hold: holds[index] }));
     put(issues, rest.id, { ...rest, lines: kept, lastLine, operation: operation?.line, pieces, date: date ?? dayOf(now()), status: 'draft', posted: [], sentTo: operation ? sentTo(order, operation) : null });
   };
 
   type Placed = Omit<PostedIssueLine, 'line'>;
-  /** Rule 110: the material that a line without one goes on, after the lines in `placed`. */
-  const placeFor = (order: StoredOrder, kind: MaterialIssue['kind'], { item, batch, base }: Omit<Placed, 'material'>, placed: Placed[]) => {
+  /** Rule 110: the material that a line without one goes on, after the lines in `placed`. What goes back to a hold goes on one with so much out from it. */
+  const placeFor = (order: StoredOrder, kind: MaterialIssue['kind'], { item, batch, base, hold }: Omit<Placed, 'material'>, placed: Placed[]) => {
     const steps = progress(order);
     const mine = order.materials.filter((material) => material.item === item);
     if (kind === 'issue') {
@@ -1054,14 +1072,25 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
       const already = ({ line, how }: StoredMaterial) => (how === 'by hand' ? sum(placed.filter(({ material }) => material === line).map((one) => one.base)) : 0n);
       return mine.find((material) => showMaterial(order, material, steps).stillNeeded > already(material)) ?? mine[0];
     }
+    if (hold !== undefined) {
+      return mine.find((material) => outOf(order, material, hold) - sum(placed.filter((one) => one.material === material.line && one.hold === hold).map((one) => one.base)) >= base);
+    }
     const already = ({ line }: StoredMaterial) => sum(placed.filter((one) => one.material === line && one.batch === batch).map((one) => one.base));
     return mine.find((material) => (moved(order, material).byBatch.get(batch)?.used ?? 0n) - already(material) >= base);
   };
-  /** Rule 113: no material, and no batch of it, is used less than zero. */
+  /** Rule 113: no material, and no batch of it, is used less than zero, nor by rule 214 less than holds have out with it. */
   const checkUsed = (order: StoredOrder) => {
     for (const material of order.materials) {
-      for (const [batch, { used }] of moved(order, material).byBatch) {
-        if (used < 0n) refuse(113, `More ${material.item}${batch === null ? '' : ` ${batch}`} would come back than ${order.id} has used`);
+      const { byBatch } = moved(order, material);
+      const nameOf = (batch: string | null) => `${material.item}${batch === null ? '' : ` ${batch}`}`;
+      for (const [batch, { used }] of byBatch) if (used < 0n) refuse(113, `More ${nameOf(batch)} would come back than ${order.id} has used`);
+      const out = outWith(order, material);
+      for (const one of out) if (one.out < 0n) refuse(214, `More would come back to ${one.hold} than it has out with ${order.id}`);
+      for (const [batch, { used }] of byBatch) {
+        const from = out.filter((one) => one.batch === batch && one.out > 0n);
+        if (used >= sum(from.map((one) => one.out))) continue;
+        const outFrom = from.map(({ hold }) => hold);
+        refuse(214, `${order.id} would have used ${formatDecimal(used)} ${nameOf(batch)}, less than is out from ${outFrom.join(', ')}: *Return* makes the line for them`, { outFrom });
       }
     }
   };
@@ -1098,9 +1127,10 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
       const named = order.materials.find((one) => one.line === line.material);
       if (named && named.item !== line.item) refuse(110, `Material ${named.line} is ${named.item}, not ${line.item}`);
       stock.checkBatchOn(line, { type: kind === 'issue' ? 'issue' : 'receipt', reason, date }, by);
-      const goods = { item: line.item, batch: line.batch ?? null, base: convert(line).base };
+      const goods = { item: line.item, batch: line.batch ?? null, base: convert(line).base, ...(line.hold === undefined ? {} : { hold: line.hold }) };
       let material = line.material ?? placeFor(order, kind, goods, posted)?.line;
       if (material === undefined) {
+        if (kind === 'return' && line.hold !== undefined) return refuse(214, `${line.hold} has less than that out with ${order.id}`);
         if (kind === 'return') return refuse(110, `${order.id} has no line that used so much ${line.item}`);
         if (order.materials.length >= MOST_MATERIALS) refuse(110, `${order.id} has ${MOST_MATERIALS} materials already`);
         material = order.lastLine + 1;
@@ -1117,11 +1147,9 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     const changes = posted.map(({ line, item, batch, base }): Change => (
       { date, item, warehouse, batch, quantity: kind === 'issue' ? -base : base, reason, line, reverses: null }
     ));
-    const goods = posted.map(({ line, item, batch, base }) => ({ line, item, batch, base, hold: lines.find((one) => one.line === line)!.hold }));
-    const step = stock.quality.posting({ document: id, reason, warehouse, lines: goods });
+    const step = stock.quality.posting({ document: id, reason, warehouse, lines: posted });
     // Rule 214: what comes from a hold was never reserved, so it uses up nothing that is.
-    const isHeld = (line: number) => lines.find((one) => one.line === line)!.hold !== undefined;
-    const takes = posted.filter(({ line, material }) => kind === 'issue' && !isHeld(line) && order.materials.find((one) => one.line === material)!.warehouse === warehouse)
+    const takes = posted.filter(({ hold, material }) => kind === 'issue' && hold === undefined && order.materials.find((one) => one.line === material)!.warehouse === warehouse)
       .map(({ material, base }) => ({ material, quantity: base }));
     const own = settle(order, takes);
     const postedAt = stock.write(id, changes, (moved) => stock.orders.protect(moved, { own, cameFor: together(order, takes) }), step.kept);
@@ -1136,7 +1164,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     const placed: Placed[] = [];
     const drafts = [...issues.values()].filter((issue) => issue.status === 'draft' && issue.kind === kind && isLive(orderOf(issue.order)));
     return drafts.flatMap((issue) => issue.lines.map((line) => {
-      const goods = { item: line.item, batch: line.batch ?? null, base: baseOf(line) ?? 0n };
+      const goods = { item: line.item, batch: line.batch ?? null, base: baseOf(line) ?? 0n, ...(line.hold === undefined ? {} : { hold: line.hold }) };
       const order = orderOf(issue.order);
       const material = line.material !== undefined ? order.materials.find((one) => one.line === line.material && one.item === line.item)
         : issue.order === id ? placeFor(order, kind, goods, placed) : undefined;
@@ -1224,27 +1252,33 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
   };
   /**
    * Rule 113: everything that was issued, has not come back and is on no other draft. One draft `as` for the order's warehouse for
-   * materials, or without one a draft for each warehouse that its materials name: `as-1`, `as-2` and so on.
+   * materials, or without one a draft for each warehouse that its materials name: `as-1`, `as-2` and so on. What holds have out stands on
+   * lines of its own, on a draft for the warehouse of the hold (rule 214); where that makes a second draft, they are numbered too.
    */
   const proposeReturn = (id: string, as: string, by: PermissionSet[]) => {
     allow(by, 'write a material issue');
     const order = releasedOrder(id);
     const held = heldBy('return', id);
     const drafts = new Set<string>();
-    const back = new Map<string, IssueLine[]>();
+    const back = new Map<string, (IssueLine & { hold?: string })[]>();
     for (const material of order.materials) {
-      const warehouse = order.from ?? placeOfGoods(material);
-      for (const [batch, { issued, returned }] of [...moved(order, material).byBatch].sort(([a], [b]) => compare(a ?? '', b ?? ''))) {
-        if (issued <= returned) continue;
-        const others = held.filter((one) => one.material === material && one.batch === batch);
+      const out = outWith(order, material);
+      const offer = (warehouse: string, batch: string | null, quantity: bigint, hold?: string) => {
+        if (quantity <= 0n) return;
+        const others = held.filter((one) => one.material === material && one.batch === batch && one.hold === hold);
         for (const one of others) drafts.add(one.id);
-        const left = issued - returned - sum(others.map(({ base }) => base));
-        if (left > 0n) back.set(warehouse, [...(back.get(warehouse) ?? []), { material: material.line, batch: batch ?? undefined, quantity: formatDecimal(left) }]);
+        const left = quantity - sum(others.map(({ base }) => base));
+        if (left > 0n) back.set(warehouse, [...(back.get(warehouse) ?? []), { material: material.line, batch: batch ?? undefined, quantity: formatDecimal(left), hold }]);
+      };
+      for (const [batch, { issued, returned }] of [...moved(order, material).byBatch].sort(([a], [b]) => compare(a ?? '', b ?? ''))) {
+        const its = out.filter((one) => one.batch === batch).sort((a, b) => compare(a.hold, b.hold));
+        for (const one of its) offer(one.warehouse, batch, one.out, one.hold);
+        offer(order.from ?? placeOfGoods(material), batch, issued - returned - sum(its.map((one) => one.out)));
       }
     }
     const made = [...back].map(([warehouse, lines], index) => {
-      const name = order.from === null ? `${as}-${index + 1}` : as;
-      saveIssue({ id: name, kind: 'return', order: id, warehouse, lines }, by);
+      const name = order.from === null || back.size > 1 ? `${as}-${index + 1}` : as;
+      saveIssue({ id: name, kind: 'return', order: id, warehouse, lines: lines.map(({ hold: _, ...line }) => line) }, by, lines.map(({ hold }) => hold));
       return name;
     });
     return { made, ...(made.length === 0 && drafts.size > 0 ? { drafts: [...drafts] } : {}) };

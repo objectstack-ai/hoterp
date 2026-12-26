@@ -14,7 +14,7 @@ import { standstills } from './maintenance/standstills.js';
 import { masterData } from './master-data.js';
 import { closings } from './money/closings.js';
 import { costEntries } from './money/cost-entries.js';
-import { credit } from './money/credit.js';
+import { withCredit } from './money/credit.js';
 import { accountingExports } from './money/exports.js';
 import { moneyMasterData } from './money/master-data.js';
 import { payments } from './money/payments.js';
@@ -54,7 +54,7 @@ import { settings } from './settings.js';
  * Each boot inserts a row that is missing and leaves one that exists as it is.
  */
 export const demoCompany: Seed[] = [
-  ...masterData,
+  ...withCredit(masterData),
   ...moneyMasterData,
   ...batches,
   ...reorderLevels,
@@ -78,7 +78,6 @@ export const demoCompany: Seed[] = [
   ...salesBills,
   ...payments,
   ...purchaseBills,
-  ...credit,
   ...costEntries,
   ...maintenancePlans,
   ...maintenanceJobs,

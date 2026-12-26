@@ -9,6 +9,8 @@ import { openGoods, type Goodsroom } from '../goods/acts';
 // The tiles of the overviews of Sales and Purchasing (docs/stages/02/design.md, *Screens*), asked for as the page asks. That a click lists what was counted: test/browser/orders-screens.spec.ts.
 const TILES = ['to_deliver_this_week', 'late_to_deliver', 'late_to_receive', 'to_reserve_by_hand', 'sales_orders_reopened', 'purchase_orders_reopened', 'requested_to_order'] as const;
 type Tile = (typeof TILES)[number];
+/** What is counted of the plan and of outside work: test/outside/overviews.test.ts. */
+const OF_THE_PLAN = ['outside_work_late', 'suggestions_to_order_today', 'suggestions_to_order_late', 'plan_old', 'planning_failed'];
 const WIDGETS = [...SalesHome.widgets, ...PurchasingHome.widgets];
 
 /** The last day of this week, a Sunday, as `day` counts: 0 when today is one. */
@@ -127,8 +129,9 @@ describe('The overviews count what orders wait for', () => {
   });
 
   // The table is filled by the hourly check: test/orders/reserving/notice.test.ts has who gets its rows, test/browser/orders-reserving.spec.ts how it looks.
-  it('are these seven and one table, and none of them asks by a price', () => {
-    expect(WIDGETS.map(({ id }) => id).sort()).toEqual([...TILES, 'reserved_beyond_stock'].sort());
+  // What is reserved for customers on hold: test/money/credit/limit.test.ts, test/browser/who-owes.spec.ts.
+  it('are these seven, two tables and those of the plan, and none of them asks by a price', () => {
+    expect(WIDGETS.map(({ id }) => id).sort()).toEqual([...TILES, ...OF_THE_PLAN, 'reserved_beyond_stock', 'reserved_on_hold'].sort());
     for (const widget of WIDGETS) assert.doesNotMatch(JSON.stringify(widget), /price|discount|amount|total/);
   });
 });

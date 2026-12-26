@@ -55,7 +55,11 @@ export const PRESSED: Record<string, { on: string; status?: 'draft' | 'posted' |
   // Card 7
   erp_approve_credit: { on: 'erp_sales_order', status: 'draft', may: MANAGER },
   erp_customer_statement: { on: 'erp_customer', may: ['sales', ...ACCOUNTS] },
-  erp_supplier_statement: { on: 'erp_supplier', may: ['purchasing', ...ACCOUNTS] },
+  erp_supplier_statement: { on: 'erp_supplier', may: ACCOUNTS },
+  erp_print_statement: { on: 'erp_statement', may: ['sales', ...ACCOUNTS] },
+  erp_ageing_of_receivables: { on: 'erp_receivable', may: ['sales', ...ACCOUNTS] },
+  erp_ageing_of_payables: { on: 'erp_payable', may: ACCOUNTS },
+  erp_credit_limits: { on: 'erp_customer', may: ['sales', ...ACCOUNTS] },
   // Card 8
   erp_print_sales_bill: { on: 'erp_sales_bill', status: 'posted', may: ['sales', ...ACCOUNTS] },
   erp_print_payment_receipt: { on: 'erp_customer_payment', status: 'posted', may: ['sales', ...ACCOUNTS] },

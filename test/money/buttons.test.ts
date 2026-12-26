@@ -64,7 +64,7 @@ describe('The buttons of bills and payments', () => {
 
   it('are all named here', () => {
     const objects = /^erp_(sales_bill|purchase_bill|customer_payment|supplier_payment|receivable|payable)/;
-    const theirs = [...actions.values()].filter(({ name, objectName }) => objects.test(objectName!) || /^erp_(bill|credit|settle)_(?!of_materials)|_statement$|_approve_credit$/.test(name));
+    const theirs = [...actions.values()].filter(({ name, objectName }) => objects.test(objectName!) || /^erp_(bill|credit|settle)_(?!of_materials)|_statement$|_approve_credit$|_credit_limits$/.test(name));
     expect(theirs.map(({ name }) => name).sort()).toEqual(Object.keys(PRESSED).sort());
   });
 

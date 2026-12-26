@@ -108,6 +108,8 @@ export const MONEY_REFUSALS = {
   EXCHANGE_RATE_MISSING: {
     message: '{{currency}} 在 {{date}} 没有汇率，请找财务主管录入。',
   },
+  PERIOD_BACKWARDS: { message: '这段时间从 {{from}} 开始，到 {{to}} 结束。请录入不晚于最后一天的第一天。' },
+  STATEMENT_TOO_LONG: { message: '对账单上的单据超过 {{lines}} 张，请选择更短的时间。' },
   COMPANY_CURRENCY_MISSING: {
     message: '还没有选定公司的币种。请管理员在“系统设置”的“公司设置 › 语言与区域”中选定，选定后不能再修改。',
   },
@@ -244,15 +246,15 @@ export const MONEY_REFUSALS = {
   CREDIT_NOT_ENOUGH: {
     message: '{{document}} 没有确认。财务主管可以在该订单上点击“批准信用”。',
     reasons: {
-      on_hold: { message: '{{customer}} 已被冻结。' },
+      on_hold: { message: '{{customer}} 已被冻结，需要财务主管解除冻结。' },
       over_limit: { message: '加上这张订单，{{customer}} 将欠 {{owed}} {{currency}}，而信用额度是 {{limit}}。' },
       more: MORE,
     },
   },
   CUSTOMER_ON_HOLD: {
-    message: '{{document}} 没有过账，因为 {{customer}} 已被冻结。财务主管可以在 {{orders}} 上点击“批准信用”。',
+    message: '{{document}} 没有过账，因为 {{customer}} 已被冻结。财务主管可以解除冻结，或在 {{orders}} 上点击“批准信用”。',
     reasons: {
-      no_order: { message: '{{document}} 没有过账，因为 {{customer}} 已被冻结。请联系财务主管。' },
+      no_order: { message: '{{document}} 没有过账，因为 {{customer}} 已被冻结。财务主管可以解除冻结。' },
     },
   },
   ACCOUNTS_CLOSED: {

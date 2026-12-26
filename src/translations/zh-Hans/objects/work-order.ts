@@ -3,6 +3,7 @@ import {
   CancelWorkOrder, ChangeWorkOrderDates, CheckMaterials, CopyWorkOrder, FinishWorkOrder, FreeMaterials, IssueMaterials, LoadBill, MakeMissingMaterials, ReleaseWorkOrder, ReopenWorkOrder,
   RequestMissingMaterials, ReserveMaterials, ReturnMaterials, ShortMaterials,
 } from '../../../actions/index.js';
+import { requestOutcomes } from '../../../actions/make-request.action.js';
 import { finishOutcomes } from '../../../actions/work-orders.action.js';
 import { BASE_UNIT, forMaterial, LAST_LINE, MAY_MAKE_MORE, namesOneOfThem, NOTE, TODAY } from '../making-words.js';
 import { RESERVE_DAYS_AHEAD } from '../order-words.js';
@@ -101,15 +102,12 @@ export const erp_work_order: ObjectTranslationData = {
       label: '申请缺少的用料',
       description: '为这张工单还需要、库存、采购和生产都没有覆盖的用料生成一张采购申请草稿。',
       successMessage: '{{ result.request }} 是缺少的用料的采购申请草稿。请核对后提交。',
-      outcomeMessages: {
-        can_be_made: '{{ result.request }} 是缺少的用料的采购申请草稿。请核对后提交。其中有使用中的物料清单、可以自己生产的有：{{ result.can_be_made }}。要自己生产，请先从申请中删除，再按“生产缺少的用料”。',
-        planned: '{{ result.request }} 是缺少的用料的采购申请草稿。请核对后提交。以下物料按需求计划，不在其中：{{ result.planned }}。请查看“采购建议”。',
-        partly: '{{ result.request }} 是缺少的用料的采购申请草稿。请核对后提交。以下草稿中已有一部分，这里只是其余的数量：{{ result.partly }}。',
-        can_be_made_and_planned: '{{ result.request }} 是缺少的用料的采购申请草稿。请核对后提交。其中有使用中的物料清单、可以自己生产的有：{{ result.can_be_made }}。要自己生产，请先从申请中删除，再按“生产缺少的用料”。以下物料按需求计划，不在其中：{{ result.planned }}。请查看“采购建议”。',
-        can_be_made_and_partly: '{{ result.request }} 是缺少的用料的采购申请草稿。请核对后提交。其中有使用中的物料清单、可以自己生产的有：{{ result.can_be_made }}。要自己生产，请先从申请中删除，再按“生产缺少的用料”。以下草稿中已有一部分，这里只是其余的数量：{{ result.partly }}。',
-        planned_and_partly: '{{ result.request }} 是缺少的用料的采购申请草稿。请核对后提交。以下物料按需求计划，不在其中：{{ result.planned }}。请查看“采购建议”。以下草稿中已有一部分，这里只是其余的数量：{{ result.partly }}。',
-        can_be_made_and_planned_and_partly: '{{ result.request }} 是缺少的用料的采购申请草稿。请核对后提交。其中有使用中的物料清单、可以自己生产的有：{{ result.can_be_made }}。要自己生产，请先从申请中删除，再按“生产缺少的用料”。以下物料按需求计划，不在其中：{{ result.planned }}。请查看“采购建议”。以下草稿中已有一部分，这里只是其余的数量：{{ result.partly }}。',
-      },
+      outcomeMessages: requestOutcomes('{{ result.request }} 是缺少的用料的采购申请草稿。请核对后提交。', {
+        can_be_made: '其中有使用中的物料清单、可以自己生产的有：{{ result.can_be_made }}。要自己生产，请先从申请中删除，再按“生产缺少的用料”。',
+        planned: '以下物料按需求计划，不在其中：{{ result.planned }}。请查看“采购建议”。',
+        drafts: '以下草稿已经覆盖的用料，不在其中：{{ result.drafts }}。',
+        partly: '以下草稿中已有一部分，这里只是其余的数量：{{ result.partly }}。',
+      }, ''),
       refusals: refusalsOf(RequestMissingMaterials),
     },
     erp_issue_materials: {
@@ -128,7 +126,7 @@ export const erp_work_order: ObjectTranslationData = {
     },
     erp_return_materials: {
       label: '退料',
-      description: '把已领用、还没有退回的用料全部列成退料单草稿。请减少或删除留下不退的部分。',
+      description: '把已领用、还没有退回的用料全部列成退料单草稿。来自扣留单的用料单独列一行，退回后重新扣留。请减少或删除留下不退的部分。',
       successMessage: '已生成退料单草稿：{{ result.issues }}。请减少或删除已经用掉的部分。',
       refusals: refusalsOf(ReturnMaterials),
     },

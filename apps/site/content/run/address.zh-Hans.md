@@ -38,4 +38,4 @@ HotERP 自己不做加密，由它前面的 Web 服务器来做。以 [Caddy](ht
 
 其他 Web 服务器也可以。它必须在请求头 `Host` 里，原样传递浏览器访问的域名。
 
-有些 AI 助手需要互联网上的 `https://` 网址：见[使用 AI 助手](/zh/docs/basics/agents)。
+有些 AI 助手需要互联网上的 `https://` 网址：见[使用 AI 助手](/zh-Hans/docs/basics/agents)。
