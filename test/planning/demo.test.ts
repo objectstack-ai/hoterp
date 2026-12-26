@@ -62,13 +62,14 @@ describe('The plan of the demo company', () => {
   const messages = [
     `needed_earlier WO-000012 DSK-180 ${day(6)}`,
     `needed_earlier WO-000010 TOP-180 ${day(1)}`,
-    `needed_earlier PO-000019 · 1 LEG-710 ${day(-23)}`,
-    `still_a_draft PO-000018 · 1 LEG-710 ${day(-3)}`,
-    // 37 big desks are to be made, each with a pair of runners. 13 pairs are there, enough until the thirty desks, so 24 of the 30 on order will do, and later.
-    `less_needed PO-000012 · 2 RUN-450  24`,
-    `too_early PO-000012 · 2 RUN-450 ${day(35)}`,
+    `needed_earlier PO-000020 · 1 LEG-710 ${day(-23)}`,
+    `still_a_draft PO-000019 · 1 LEG-710 ${day(-3)}`,
+    // 37 big desks are to be made, each with a pair of runners. 13 pairs are there, enough until the thirty desks, and 20 are to come: 4 of the next 30 will do, and both orders come too early.
+    `less_needed PO-000013 · 2 RUN-450  4`,
+    `too_early PO-000009 · 1 RUN-450 ${day(35)}`,
+    `too_early PO-000013 · 2 RUN-450 ${day(35)}`,
     // 107 handles are there.
-    'not_needed PO-000012 · 1 HDL-128',
+    'not_needed PO-000013 · 1 HDL-128',
     'not_needed RQ-000001 · 1 HDL-128',
   ].sort();
 

@@ -1,8 +1,8 @@
 {
  "erp_purchase_order": [
   {
-   "id": "maple_lane_po_000018",
-   "order_number": "PO-000018",
+   "id": "maple_lane_po_000019",
+   "order_number": "PO-000019",
    "supplier": "S-1004",
    "order_date": 9,
    "currency": "USD",
@@ -17,8 +17,8 @@
    "created_by": "Greta Lindholm"
   },
   {
-   "id": "maple_lane_po_000019",
-   "order_number": "PO-000019",
+   "id": "maple_lane_po_000020",
+   "order_number": "PO-000020",
    "revision": 1,
    "first_confirmed_at": "6 14:00:00",
    "status": "confirmed",
@@ -38,8 +38,8 @@
  ],
  "erp_purchase_order_line": [
   {
-   "id": "maple_lane_po_000018_1",
-   "purchase_order": "maple_lane_po_000018",
+   "id": "maple_lane_po_000019_1",
+   "purchase_order": "maple_lane_po_000019",
    "line_number": 1,
    "item": "LEG-710",
    "quantity": 40,
@@ -53,8 +53,8 @@
    "created_by": "Greta Lindholm"
   },
   {
-   "id": "maple_lane_po_000019_1",
-   "purchase_order": "maple_lane_po_000019",
+   "id": "maple_lane_po_000020_1",
+   "purchase_order": "maple_lane_po_000020",
    "supplier": "S-1004",
    "line_number": 1,
    "item": "LEG-710",
@@ -65,7 +65,7 @@
    "base_unit": "H87",
    "warehouse": "WORKSHOP",
    "confirmed": true,
-   "search_text": "PO-000019 LEG-710 Steel Table Leg 710 mm",
+   "search_text": "PO-000020 LEG-710 Steel Table Leg 710 mm",
    "price": 11.9,
    "amount": 1190,
    "confirmed_quantity": 100,
@@ -77,6 +77,7 @@
    "open_quantity": 100,
    "to_bill_quantity": 0,
    "to_credit_quantity": 0,
+   "not_here_quantity": 0,
    "created_at": "6 14:00:00",
    "created_by": "Greta Lindholm"
   }
@@ -209,7 +210,7 @@
    "ended_at": "0 02:00:00",
    "items": 7,
    "suggestions": 6,
-   "messages": 8,
+   "messages": 9,
    "not_planned": 1,
    "created_at": "0 02:00:00"
   }
@@ -319,9 +320,9 @@
   {
    "id": "maple_lane_plan_message_1",
    "kind": "still_a_draft",
-   "document": "PO-000018 · 1",
-   "purchase_order": "maple_lane_po_000018",
-   "purchase_order_line": "maple_lane_po_000018_1",
+   "document": "PO-000019 · 1",
+   "purchase_order": "maple_lane_po_000019",
+   "purchase_order_line": "maple_lane_po_000019_1",
    "item": "LEG-710",
    "item_code": "LEG-710",
    "warehouse": "WORKSHOP",
@@ -336,9 +337,9 @@
   {
    "id": "maple_lane_plan_message_2",
    "kind": "needed_earlier",
-   "document": "PO-000019 · 1",
-   "purchase_order": "maple_lane_po_000019",
-   "purchase_order_line": "maple_lane_po_000019_1",
+   "document": "PO-000020 · 1",
+   "purchase_order": "maple_lane_po_000020",
+   "purchase_order_line": "maple_lane_po_000020_1",
    "item": "LEG-710",
    "item_code": "LEG-710",
    "warehouse": "WORKSHOP",
@@ -353,7 +354,7 @@
   {
    "id": "maple_lane_plan_message_3",
    "kind": "less_needed",
-   "document": "PO-000012 · 2",
+   "document": "PO-000013 · 2",
    "purchase_order": "maple_lane_po_fittings",
    "purchase_order_line": "maple_lane_po_fittings_2",
    "item": "RUN-450",
@@ -362,7 +363,7 @@
    "base_unit": "PR",
    "quantity": 30,
    "day": -6,
-   "wanted_quantity": 24,
+   "wanted_quantity": 4,
    "rests_on_day": -6,
    "created_at": "0 02:00:00"
   },
@@ -401,7 +402,7 @@
   {
    "id": "maple_lane_plan_message_6",
    "kind": "not_needed",
-   "document": "PO-000012 · 1",
+   "document": "PO-000013 · 1",
    "purchase_order": "maple_lane_po_fittings",
    "purchase_order_line": "maple_lane_po_fittings_1",
    "item": "HDL-128",
@@ -431,7 +432,24 @@
   {
    "id": "maple_lane_plan_message_8",
    "kind": "too_early",
-   "document": "PO-000012 · 2",
+   "document": "PO-000009 · 1",
+   "purchase_order": "maple_lane_po_000009",
+   "purchase_order_line": "maple_lane_po_000009_1",
+   "item": "RUN-450",
+   "item_code": "RUN-450",
+   "warehouse": "WORKSHOP",
+   "base_unit": "PR",
+   "quantity": 20,
+   "day": -5,
+   "wanted_on": -35,
+   "rests_on_day": -5,
+   "rests_on_wanted": -35,
+   "created_at": "0 02:00:00"
+  },
+  {
+   "id": "maple_lane_plan_message_9",
+   "kind": "too_early",
+   "document": "PO-000013 · 2",
    "purchase_order": "maple_lane_po_fittings",
    "purchase_order_line": "maple_lane_po_fittings_2",
    "item": "RUN-450",
@@ -546,7 +564,7 @@
    "item_code": "RUN-450",
    "warehouse": "WORKSHOP",
    "base_unit": "PR",
-   "cover": 6,
+   "cover": 26,
    "created_at": "0 02:00:00"
   },
   {

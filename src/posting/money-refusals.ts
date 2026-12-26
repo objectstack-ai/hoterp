@@ -51,6 +51,7 @@ export const MONEY_REFUSALS = {
       nothing_open: { message: 'Nothing on {{documents}} is to credit.' },
       no_bill: { message: 'Only a bill is credited, and {{documents}} is none.' },
       nothing_back: { message: 'Nothing that {{documents}} billed has come back or is left to credit. To give back money for a price, choose Price Only.' },
+      nothing_missing: { message: 'Everything that {{documents}} billed is here, is still to come, or is credited. For a price that was too high, or goods that a stock movement sent back, choose Price Only.' },
       drafts: { message: 'Already on these drafts: {{drafts}}.' },
       not_confirmed: { message: 'Neither confirmed nor closed: {{documents}}.' },
       more: MORE,
@@ -81,6 +82,7 @@ export const MONEY_REFUSALS = {
       order_changed: { message: 'Line {{line}}: the price, the discount or the tax rate of {{goods}} has changed on {{order}}. Delete the line, then press Bill on the order again.' },
       total_below_zero: { message: 'The total is {{total}}, and that of a bill or a credit is never below zero.' },
       line_is_nothing: { message: 'Line {{line}}: it comes to nothing. Enter an amount, or delete the line.' },
+      credited_below_zero: { message: 'Line {{line}}: {{amount}} is below zero. Enter what the supplier gives back without a minus sign.' },
       credits_no_line: { message: 'Line {{line}}: a credit gives back goods only by the line of the bill that has them. Delete the line, then press Credit on that bill.' },
       credit_too_early: { message: 'Line {{line}}: {{bill}} is dated {{bill_date}}. Its credit cannot be dated earlier.' },
       bill_not_in_force: { message: 'Line {{line}}: {{bill}} is not posted, or has been reversed. Delete the line.' },
@@ -89,6 +91,10 @@ export const MONEY_REFUSALS = {
       credit_quantity: { message: 'Line {{line}}: {{quantity}} {{goods}} are too many. {{left}} are still billed on line {{bill_line}} of {{bill}}.' },
       credit_then: { message: 'Line {{line}}: on {{date}}, more would be credited than line {{bill_line}} of {{bill}} had left. Use a later bill date.' },
       not_to_credit: { message: 'Line {{line}}: {{quantity}} {{goods}} are too many. At most {{rest}} can be credited: the others are with the customer, or will be replaced.' },
+      still_here: { message: 'Line {{line}}: {{quantity}} {{goods}} are too many. At most {{rest}} can be credited: the others were received. Send them back with Return first.' },
+      bought_and_here: {
+        message: 'Line {{line}}: {{quantity}} {{goods}} are too many. At most {{rest}} can be credited: the others came without an order and are here. Send them back with a stock movement, then credit them with Price Only and tick For Goods Sent Back.',
+      },
       not_back_then: { message: 'Line {{line}}: on {{date}}, fewer {{goods}} would be billed than had been delivered. Use the day they came back, or a later one.' },
       price_only: { message: 'Line {{line}}: {{goods}} is credited with Price Only, because it is a service or was sold without an order.' },
       received: { message: 'Line {{line}}: {{quantity}} {{goods}} are too many. At most {{rest}} are billed and not here.' },
@@ -233,7 +239,19 @@ export const MONEY_REFUSALS = {
       more: MORE,
     },
   },
-  // Propose and Pay, when nothing comes out
+  // Pay, when no draft comes out. Each is a line above the message; `documents` and `drafts` are numbers
+  NO_PAYMENT_MADE: {
+    message: 'No payment was made.',
+    status: 409,
+    params: ['documents', 'drafts', 'count'],
+    reasons: {
+      nothing_open: { message: 'Nothing is open any more on {{documents}}.' },
+      drafts: { message: 'Already on these drafts: {{drafts}}.' },
+      covered: { message: '{{documents}} come to nothing to pay. Press Match to set the credits off against the bills.' },
+      more: MORE,
+    },
+  },
+  // Propose, when nothing comes out
   NOTHING_TO_PAY: {
     message: 'Nothing of {{party}} is open in {{currency}}.',
     status: 409,
@@ -305,6 +323,12 @@ export const MONEY_REFUSALS = {
   ONLY_ON_A_CREDIT: {
     message: 'Credited Line and Price Only are for the lines of a credit. Leave both empty here.',
     status: 409,
+  },
+  // 57, 69: the amount that is typed on a line of a supplier's credit. On Post it is `credited_below_zero`
+  CREDITED_BELOW_ZERO: {
+    message: 'Line {{line}}: {{amount}} is below zero. Enter what the supplier gives back without a minus sign.',
+    status: 400,
+    params: ['line', 'amount'],
   },
   // 31, 53: the tax rate of an order line that is billed, also in part
   LINE_KEEPS_TAX_RATE: {

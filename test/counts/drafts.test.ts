@@ -114,6 +114,30 @@ describe('A draft count', () => {
       expect((await room.lineOf(id, 'N6')).line_number).toBe(6);
     });
 
+    it('and the quantities of 500 lines are saved in one Update, or none of them', { timeout: 300_000 }, async () => {
+      const batches = Array.from({ length: 500 }, (_, i) => ({ object: 'erp_batch', action: 'create', data: { item: room.idOf('GLUE'), batch_number: `P${i}` } }));
+      expect(await room.call('masterData', 'POST', '/batch', { operations: batches, atomic: true })).toMatchObject(OK);
+      const { id } = await room.startCount();
+      const save = (note: string, lines: object[]) =>
+        room.call('clerk', 'POST', '/batch', { operations: [{ object: 'erp_stock_count', action: 'update', id, data: { note } }, ...lines], atomic: true });
+      const added = (await room.rows('erp_batch')).map((batch) => ({ object: 'erp_stock_count_line', action: 'create', data: { stocktake: id, item: room.idOf('GLUE'), batch: batch.id } }));
+      expect(await save('added', added)).toMatchObject(OK);
+      const saved = async () => {
+        const lines = await room.linesOf(id);
+        const counted = lines.filter((line) => line.counted_quantity != null && line.counted_on);
+        return { note: (await room.rows('erp_stock_count', { id }))[0].note, lines: lines.length, counted: counted.length, kilograms: counted.reduce((sum, line) => sum + Number(line.counted_quantity), 0) };
+      };
+      expect(await saved()).toEqual({ note: 'added', lines: 500, counted: 0, kilograms: 0 });
+      const lines = await room.linesOf(id);
+      const enter = (quantityOf: (index: number) => number) =>
+        lines.map((line, index) => ({ object: 'erp_stock_count_line', action: 'update', id: line.id, data: { counted_quantity: quantityOf(index) } }));
+      expect(await save('entered', enter(() => 2))).toMatchObject(OK);
+      expect(await saved()).toEqual({ note: 'entered', lines: 500, counted: 500, kilograms: 1000 });
+      // Nobody counts less than nothing, and here the last line does.
+      expect(await save('refused', enter((index) => (index === 499 ? -1 : 3)))).toMatchObject({ ok: false });
+      expect(await saved()).toEqual({ note: 'entered', lines: 500, counted: 500, kilograms: 1000 });
+    });
+
     it('with the moment of counting: a correction keeps it, an emptied quantity loses it (rule 20)', async () => {
       await room.batch('GLUE', 'L1');
       const { id } = await room.startCount();

@@ -40,7 +40,7 @@
    "pieces_quantity": 8,
    "supplier_name": "Stonebridge Powder Coating",
    "supplier_address": "11 Kiln Road\nStonebridge, VT 05997\nUS",
-   "purchase_orders": "PO-000016",
+   "purchase_orders": "PO-000017",
    "base_unit": "H87",
    "created_at": "13 09:20:00",
    "created_by": "Marcus Reyes"
@@ -57,7 +57,7 @@
    "pieces_quantity": 10,
    "supplier_name": "Stonebridge Powder Coating",
    "supplier_address": "11 Kiln Road\nStonebridge, VT 05997\nUS",
-   "purchase_orders": "PO-000017",
+   "purchase_orders": "PO-000018",
    "base_unit": "H87",
    "created_at": "8 09:10:00",
    "created_by": "Marcus Reyes"
@@ -134,8 +134,8 @@
  ],
  "erp_purchase_order": [
   {
-   "id": "maple_lane_po_000016",
-   "order_number": "PO-000016",
+   "id": "maple_lane_po_000017",
+   "order_number": "PO-000017",
    "revision": 1,
    "first_confirmed_at": "14 16:10:00",
    "status": "confirmed",
@@ -155,8 +155,8 @@
    "created_by": "Greta Lindholm"
   },
   {
-   "id": "maple_lane_po_000017",
-   "order_number": "PO-000017",
+   "id": "maple_lane_po_000018",
+   "order_number": "PO-000018",
    "revision": 1,
    "first_confirmed_at": "9 10:00:00",
    "status": "confirmed",
@@ -175,8 +175,8 @@
    "created_by": "Greta Lindholm"
   },
   {
-   "id": "maple_lane_po_000020",
-   "order_number": "PO-000020",
+   "id": "maple_lane_po_000021",
+   "order_number": "PO-000021",
    "revision": 1,
    "first_confirmed_at": "4 11:00:00",
    "status": "confirmed",
@@ -195,8 +195,8 @@
    "created_by": "Greta Lindholm"
   },
   {
-   "id": "maple_lane_po_000021",
-   "order_number": "PO-000021",
+   "id": "maple_lane_po_000022",
+   "order_number": "PO-000022",
    "revision": 1,
    "first_confirmed_at": "2 16:20:00",
    "status": "confirmed",
@@ -473,8 +473,8 @@
  ],
  "erp_purchase_order_line": [
   {
-   "id": "maple_lane_po_000016_1",
-   "purchase_order": "maple_lane_po_000016",
+   "id": "maple_lane_po_000017_1",
+   "purchase_order": "maple_lane_po_000017",
    "supplier": "S-1009",
    "line_number": 1,
    "item": "SRV-PWD",
@@ -485,7 +485,7 @@
    "base_unit": "H87",
    "warehouse": "WORKSHOP",
    "confirmed": true,
-   "search_text": "PO-000016 SRV-PWD Powder Coating",
+   "search_text": "PO-000017 SRV-PWD Powder Coating",
    "supplier_code": "PC-BLACK",
    "price": 14.5,
    "amount": 116,
@@ -501,12 +501,13 @@
    "delivered_quantity": 8,
    "to_bill_quantity": 8,
    "to_credit_quantity": 0,
+   "not_here_quantity": 0,
    "created_at": "14 16:10:00",
    "created_by": "Greta Lindholm"
   },
   {
-   "id": "maple_lane_po_000017_1",
-   "purchase_order": "maple_lane_po_000017",
+   "id": "maple_lane_po_000018_1",
+   "purchase_order": "maple_lane_po_000018",
    "supplier": "S-1009",
    "line_number": 1,
    "item": "SRV-PWD",
@@ -517,7 +518,7 @@
    "base_unit": "H87",
    "warehouse": "WORKSHOP",
    "confirmed": true,
-   "search_text": "PO-000017 SRV-PWD Powder Coating",
+   "search_text": "PO-000018 SRV-PWD Powder Coating",
    "supplier_code": "PC-BLACK",
    "price": 14.5,
    "amount": 145,
@@ -532,12 +533,13 @@
    "open_quantity": 10,
    "to_bill_quantity": 0,
    "to_credit_quantity": 0,
+   "not_here_quantity": 0,
    "created_at": "9 10:00:00",
    "created_by": "Greta Lindholm"
   },
   {
-   "id": "maple_lane_po_000020_1",
-   "purchase_order": "maple_lane_po_000020",
+   "id": "maple_lane_po_000021_1",
+   "purchase_order": "maple_lane_po_000021",
    "supplier": "S-1010",
    "line_number": 1,
    "item": "SRV-DRW",
@@ -548,7 +550,7 @@
    "base_unit": "H87",
    "warehouse": "WORKSHOP",
    "confirmed": true,
-   "search_text": "PO-000020 SRV-DRW Making a Drawer",
+   "search_text": "PO-000021 SRV-DRW Making a Drawer",
    "price": 38,
    "amount": 456,
    "confirmed_quantity": 12,
@@ -562,12 +564,13 @@
    "open_quantity": 12,
    "to_bill_quantity": 0,
    "to_credit_quantity": 0,
+   "not_here_quantity": 0,
    "created_at": "4 11:00:00",
    "created_by": "Greta Lindholm"
   },
   {
-   "id": "maple_lane_po_000021_1",
-   "purchase_order": "maple_lane_po_000021",
+   "id": "maple_lane_po_000022_1",
+   "purchase_order": "maple_lane_po_000022",
    "supplier": "S-1009",
    "line_number": 1,
    "item": "SRV-PWD",
@@ -578,7 +581,7 @@
    "base_unit": "H87",
    "warehouse": "WORKSHOP",
    "confirmed": true,
-   "search_text": "PO-000021 SRV-PWD Powder Coating",
+   "search_text": "PO-000022 SRV-PWD Powder Coating",
    "supplier_code": "PC-BLACK",
    "price": 14.5,
    "amount": 174,
@@ -593,6 +596,7 @@
    "open_quantity": 12,
    "to_bill_quantity": 0,
    "to_credit_quantity": 0,
+   "not_here_quantity": 0,
    "created_at": "2 16:20:00",
    "created_by": "Greta Lindholm"
   }
@@ -602,7 +606,7 @@
    "id": "maple_lane_pr_000013_1",
    "purchase_receipt": "maple_lane_pr_000013",
    "line_number": 1,
-   "order_line": "maple_lane_po_000016_1",
+   "order_line": "maple_lane_po_000017_1",
    "item": "SRV-PWD",
    "quantity": 7,
    "unit": "H87",
