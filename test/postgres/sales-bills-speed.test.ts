@@ -63,7 +63,7 @@ describe('A bill of many lines, on PostgreSQL', () => {
       const [first] = await office.billLines(prices);
       const change = await timed(() => office.editBillLine(first.id, { price: 1 }));
       expect(await office.sums(prices)).toEqual([1, 0.2, 1.2]);
-      expect(await office.call('accounts', 'DELETE', `/data/erp_sales_bill/${prices.id}`)).toMatchObject({ ok: true });
+      const remove = await timed(() => office.call('accounts', 'DELETE', `/data/erp_sales_bill/${prices.id}`));
       // All of it comes back, and is credited.
       await office.cameBack('sales', { id: order.delivery });
       const credit = await timed(() => office.credit(order));
@@ -73,13 +73,13 @@ describe('A bill of many lines, on PostgreSQL', () => {
       const reverseCredit = await timed(() => office.reverseBill(credits));
       const reverse = await timed(() => office.reverseBill(draft));
       Object.assign(measured, { [`${name}: bill`]: bill.took, [`${name}: save with another rate`]: save.took, [`${name}: post`]: post.took, [`${name}: reverse`]: reverse.took });
-      Object.assign(measured, { [`${name}: change a line of a credit`]: change.took, [`${name}: credit`]: credit.took, [`${name}: post the credit`]: postCredit.took, [`${name}: reverse the credit`]: reverseCredit.took });
+      Object.assign(measured, { [`${name}: change a line of a credit`]: change.took, [`${name}: delete a draft`]: remove.took, [`${name}: credit`]: credit.took, [`${name}: post the credit`]: postCredit.took, [`${name}: reverse the credit`]: reverseCredit.took });
     }
     console.log(Object.entries(measured).map(([what, took]) => `${what} ${Math.round(took)} ms`).join('\n'));
     expect(measured['twenty: post']).toBeLessThan(1_000);
     for (const what of ['bill', 'credit', 'post the credit']) expect(measured[`twenty: ${what}`], what).toBeLessThan(1_000);
     expect(measured['five hundred: change a line of a credit']).toBeLessThan(2_000);
-    for (const what of ['bill', 'save with another rate', 'post', 'credit', 'post the credit', 'reverse the credit', 'reverse']) expect(measured[`five hundred: ${what}`], what).toBeLessThan(15_000);
+    for (const what of ['bill', 'save with another rate', 'post', 'credit', 'post the credit', 'reverse the credit', 'reverse', 'delete a draft']) expect(measured[`five hundred: ${what}`], what).toBeLessThan(15_000);
     await office.billsAddUp();
   }, 300_000);
 });

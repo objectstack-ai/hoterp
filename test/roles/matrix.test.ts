@@ -119,6 +119,8 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_export_match: { ...NOBODY, accounts: 'r', accountsManager: 'r' },
   erp_export_invoice_row: { ...NOBODY, accounts: 'r', accountsManager: 'r' },
 };
+/** Whoever deletes a bill has the right to delete its tax rows, which go with it. By themselves nobody deletes them: the API has no such operation. */
+const WITH_THEIR_BILL = ['erp_sales_bill_tax', 'erp_purchase_bill_tax'];
 const MONEY = Object.keys(TABLE).slice(Object.keys(TABLE).indexOf('erp_payment_terms'));
 const MAINTENANCE = Object.keys(TABLE).filter((object) => /^erp_(equipment|maintenance|meter)/.test(object));
 const PLAN = ['erp_planning_run', 'erp_suggestion', 'erp_plan_message', 'erp_plan_late_line', 'erp_plan_item'];
@@ -428,7 +430,7 @@ describe('Who may do what, before posting is built', () => {
         list: rights.includes('r') ? 200 : 403,
         open: rights.includes('r') ? 200 : 403,
         edit: rights.includes('e') ? 200 : 403,
-        delete: rights.includes('d') ? 200 : 403,
+        delete: WITH_THEIR_BILL.includes(object) ? 405 : rights.includes('d') ? 200 : 403,
         create: rights.includes('c') ? 201 : 403,
         editsOwn: rights.includes('c') && /[ew]/.test(rights),
         deletesOwn: /[do]/.test(rights),

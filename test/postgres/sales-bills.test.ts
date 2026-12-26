@@ -83,6 +83,36 @@ describe('Bills to customers that several people post at once, on PostgreSQL', (
     }
   }, TIMEOUT);
 
+  it('a draft that is deleted while others change or post it goes with all its lines and its tax, or stays whole', async () => {
+    await office.rate(20);
+    const seen = new Set<string>();
+    for (let round = 0; round < ROUNDS; round++) {
+      const line = { price: 10, tax: '20 percent' };
+      const { id, lines } = await office.draftSalesBill({ lines: Array(10).fill(line) });
+      const posts = round % 2 === 1;
+      const changes: ((by: User) => Promise<Answer>)[] = [
+        (by) => by.call('DELETE', `/data/erp_sales_bill/${id}`),
+        (by) => office.addBillLine({ id }, { category: office.idOf('Freight'), price: 10, tax_rate: office.idOf('20 percent') }, by),
+        (by) => office.editBillLine(lines[0], { price: 20 }, by),
+        (by) => by.call('DELETE', `/data/erp_sales_bill_line/${lines[9]}`),
+        (by) => (posts ? office.postBill({ id }, by) : office.editBill({ id }, { note: 'Later' }, by)),
+      ];
+      const answers = await allAtOnce(accounts, (by, i) => later(i ? 0 : (round % 5) * 25).then(() => changes[i](by)));
+      for (const { ok, status, code, message } of answers) if (!ok) expect([400, 404, 409], `round ${round}: ${status} ${code} ${message}`).toContain(status);
+      const [bill] = await office.rows('erp_sales_bill', { id });
+      const rows = await office.rows('erp_sales_bill_line', { sales_bill: id });
+      const tax = await office.rows('erp_sales_bill_tax', { sales_bill: id });
+      expect(!bill, `round ${round}`).toBe(answers[0].ok);
+      seen.add(bill ? 'stayed' : 'gone');
+      if (!bill) expect([rows, tax], `round ${round}`).toEqual([[], []]);
+      else {
+        const net = rows.reduce((sum, { amount }) => sum + Number(amount), 0);
+        expect([Number(bill.net), Number(bill.tax), Number(tax[0].taxed_amount)], `round ${round}`).toEqual([net, net / 5, net]);
+      }
+    }
+    expect(seen).toContain('gone');
+  }, TIMEOUT);
+
   it('beside another delivery of the same line: both are there', async () => {
     for (let round = 0; round < ROUNDS; round++) {
       const { line, bill } = await drafted(8);
