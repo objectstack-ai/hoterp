@@ -8,15 +8,15 @@ way. Every fault has its own issue.
 hand, for one person and for forty at once. One serious fault was found, [#308](https://github.com/objectstack-ai/hoterp/issues/308): in a company with
 more than 1,000 confirmed orders or 1,000 usable batches, free stock was no longer shared out and *Running Low* no longer looked, and nobody was told. It is repaired,
 and [the short round after it](#the-short-round-on-0dd21cdc) found every number right and two speed targets just missed
-([#331](https://github.com/objectstack-ai/hoterp/issues/331)). Two things are still to come:
+([#331](https://github.com/objectstack-ai/hoterp/issues/331)).
 
-1. **The heavy round again, on a published `next` that has the platform's repair, and with the code of the app after its conversion** (see the
-   [roadmap](../../ROADMAP.md)). On `0.0.0-next-20261225025254`, on which all of this was tried, some actions are refused after 30 seconds when very many requests come in at the same moment, and now
-   and then the refused action had been done all the same. The platform has repaired it ([objectstack#45653](https://github.com/objectstack-ai/objectstack/issues/45653)). On its commit
-   `6563856f`, which is in `0.0.0-next-20261226081131` and later, none of 3,927 actions was refused; that was with commit `e27f6c35` of the app, from before the conversion. The repair
-   of the false answer ([objectstack#45508](https://github.com/objectstack-ai/objectstack/issues/45508)) could not be shown, see [Not verified](#not-verified). See also
-   [When it is very busy](#when-it-is-very-busy).
-2. **The installation in Docker, by the README**, with a short round of the rest, on the platform's official version. No image of `next` is published,
+**The heavy round has been repeated** on `0.0.0-next-20261226081131` with the converted code: [the heavy round on 31ac0885](#the-heavy-round-on-31ac0885). Nothing was refused and every
+number is right. Two things fell short: forty people do a tenth fewer steps than on 19.0.0 ([#529](https://github.com/objectstack-ai/hoterp/issues/529)), and the hourly check of 10,000 reorder
+levels still misses its 4 seconds. The first **Confirm** after a start is within its target now.
+
+One thing is still to come:
+
+1. **The installation in Docker, by the README**, with a short round of the rest, on the platform's official version. No image of `next` is published,
    so it cannot be tried today.
 
 - **Commit:** `e4ec3917325b0737c073f0b2ff5f0cd6f11e9393` for the twelve checks, unless a line names another. The short round is on `0dd21cdc24b0133b5628da2d2d932bb607a084b3`,
@@ -142,11 +142,74 @@ a receipt and a delivery. The platform's repair of it is in `6563856f`, where no
 
 One button by itself is faster on `next` than on 19.0.0: posting a delivery 0.34 seconds instead of 0.41. [Output](acceptance/output/13-one-by-one.txt)
 
+In all of this section the app is `e27f6c35` or older. The next one has the app as it is today.
+
+## The heavy round on 31ac0885
+
+Done on 2026-12-26 by another session, which built nothing of this stage. HotERP `31ac08857133dd9651ecdc8c5f00af22ee2b0ec5`, whose code is converted to functions but for the planning run, on
+`0.0.0-next-20261226081131`, in turns with HotERP `9d8814e1` on the platform's last official version, 19.0.0. A cloud machine with 4 CPUs and 15 GB, Node 22.24, PostgreSQL 17.12, without
+containers. It is faster than the machine of the sections above, so seconds are compared only within this section.
+
+**What the round is held to** ([scripts](acceptance/scripts/README.md)):
+
+| | Result | What was seen |
+|---|---|---|
+| No action is refused after 30 seconds | passed | None of 4,320 buttons in six rounds of forty people and none of 3,980 in five rounds of the four scripts was answered with an error of the server; the slowest step of all took 12.6 seconds |
+| No number is wrong afterwards | passed | In all eleven databases stock, orders and reservations follow from their documents, but for EX-02-118 and the four entries that examples leave on purpose |
+| Nobody is told *refused* about something that was posted | passed | Nothing was refused by the server, so there was nothing to look up. The repair of [objectstack#45508](https://github.com/objectstack-ai/objectstack/issues/45508) could therefore not show here either |
+| Not slower than 19.0.0 | **failed for forty people**, passed for the four scripts | See the two tables |
+
+**Forty people, one step after another, without a pause**, between the 15th and the 135th second ([output](acceptance/output/22-forty-people-31ac0885.txt)):
+
+| Version | Rounds | Steps a second | Middle step | 95 of 100 within | Longest step | Times a round that nobody got an answer for 3 seconds or longer |
+|---|---|---|---|---|---|---|
+| **`31ac0885` on the new `next`** | 6 | **9.2 to 9.8** | 4.1 to 4.4 s | 7.9 to 8.4 s | 10.8 to 12.6 s | none |
+| `9d8814e1` on 19.0.0 | 4 | 10.0 to 10.7 | 4.0 to 4.4 s | 7.1 to 7.7 s | 8.3 to 9.4 s | 6 to 19 |
+| the older app, `e27f6c35`, on the new `next` | 3 | 13.1 to 13.8 | 2.9 to 3.1 s | 5.6 to 6.3 s | 8.1 to 9.1 s | none |
+
+The last line says why: the platform became about 30 percent faster, and what HotERP has grown by since 25 December takes more than that back. With nobody else at work each of the six buttons takes
+40 to 76 ms longer than the older app does on the same platform. About 50 ms of that is the same for every button, also for one that is refused at once: the platform makes its lists of all
+objects and all actions again on every press, and HotERP went from 51 to 95 objects and from 91 to 184 actions. That is [objectstack#46003](https://github.com/objectstack-ai/objectstack/issues/46003),
+and [#529](https://github.com/objectstack-ai/hoterp/issues/529) here waits for it.
+
+**Four scripts with all examples at once** ([output](acceptance/output/23-four-scripts-31ac0885.txt)):
+
+| Version | Rounds | Buttons | Middle button | 95 of 100 within | Longest | Saves and reads, middle | Refused by the server |
+|---|---|---|---|---|---|---|---|
+| **`31ac0885` on the new `next`** | 5 | 3,980 | **4.3 to 5.3 s** | **6.8 to 8.5 s** | 8.4 to 9.8 s | 3.1 to 4.0 s | **none** |
+| `9d8814e1` on 19.0.0 | 3 | 2,389 | 6.8 to 7.4 s | 14.3 to 16.0 s | 18.7 to 22.3 s | 3.1 to 3.3 s | none |
+
+At most 96 to 111 requests were open at once, on both versions, fewer than the 130 of the earlier rounds, probably because this machine answers sooner. In the fifth round the output says *longest time without any answer
+22.8 s*. No request was open when that time began: the scripts had nothing more to ask. The same holds for the 4.4 and 5.4 seconds of two rounds on 19.0.0.
+
+**An import of 5,000 items while others work**, one run each ([output](acceptance/output/22-forty-people-31ac0885.txt)):
+
+| Beside it | `31ac0885` on the new `next` | `9d8814e1` on 19.0.0 |
+|---|---|---|
+| nobody | 8 s | 22 s |
+| 40 people who pause about ten seconds before every step | 7 s | 37 s |
+| 40 people who never pause, for 240 seconds | 54 s | 290 s |
+
+The import no longer waits until the others stop. All 5,000 items were there every time.
+
+**The two speed targets of [#331](https://github.com/objectstack-ai/hoterp/issues/331)**, on the volume of the design. `0dd21cdc`, which had missed them, was measured again on this machine
+([output](acceptance/output/24-two-speed-targets-31ac0885.txt)):
+
+| | Target | `31ac0885` on the new `next` | `0dd21cdc` on `0.0.0-next-20261225025254` |
+|---|---|---|---|
+| The first **Confirm** after a start, 20 lines, five starts | 1 s | **passed**, 0.66 to 0.72 s | 1.40 to 1.48 s |
+| The hourly check of 10,000 reorder levels, nothing changed | 4 s | **failed**, 4.26 and 4.31 s at two full hours; five runs in a row, one every minute, 3.6 to 5.0 s | 4.0 to 4.5 s, five runs in a row |
+
+The first **Confirm** takes half of what it took, so it would be within its target on the slower machine too. The hourly check has not become faster. It is right for all 10,000, and it
+does not hold up the others: in the ten seconds around a run the server's main thread was busy for two. About one of its four seconds is work of the database, in some 3,000 small statements.
+With the server's clock set ahead by a tool, the same check took 3.6 to 3.9 seconds; those runs are in the output and are not counted, because every run by the real clock at a full hour took longer.
+
 ## What is still open
 
 | Issue | What is left | Holds the release |
 |---|---|---|
-| [#331](https://github.com/objectstack-ai/hoterp/issues/331) | Two speed targets just missed: the hourly check of 10,000 reorder levels, and the first Confirm after a start | no |
+| [#529](https://github.com/objectstack-ai/hoterp/issues/529) | Forty people do a tenth fewer steps than on 19.0.0, because every button became about 50 ms slower as the app grew. Waits for the platform | no, in my view: nothing is refused, nothing stands still, and the heaviest load is faster than on 19.0.0. But it grows with every module |
+| [#331](https://github.com/objectstack-ai/hoterp/issues/331) | One of its two targets: the hourly check of 10,000 reorder levels takes 3.6 to 5.0 seconds instead of 4 | no |
 | [#326](https://github.com/objectstack-ai/hoterp/issues/326) | A field that a customer adds to an order is asked for in *New* and never shown on the page of the order | no |
 | [#310](https://github.com/objectstack-ai/hoterp/issues/310) | A refusal names a unit by its code, `H87`, where the screen says *piece* | no |
 
@@ -157,13 +220,13 @@ Repaired since, and not tried again here: [#363](https://github.com/objectstack-
 
 - **Docker.** The installation by the README, backup, restore and update with containers. It is repeated on the official version of the platform.
 - **The platform's repair of the false answer** ([objectstack#45508](https://github.com/objectstack-ai/objectstack/issues/45508)): that an action whose 30 seconds run out in the moment of
-  writing is answered with what really happened. It is in `6563856f`, but no action took so long there.
+  writing is answered with what really happened. It is in `6563856f` and later, but no action took so long there or in the heavy round on `31ac0885`.
 - **Attached files** in backup and restore, with the same step.
 - **A real phone, scanner or printer.** Papers were looked at as PDF, the phone was a browser.
 - **What a customer meets in the first weeks**, beyond the checks above: writing the company's own name on the papers, price lists and supplier items on the screens, adding
   people in Setup, reversing on the screens, papers in Chinese, work in the updated company, and a time zone east of UTC. They are tried with the official version.
 - **Three people of the README's table** in the demo company: Dana's count, Priya's import and the administrator.
-- **PostgreSQL 17**, which the compose file starts; here it was 16. With the same step.
+- **PostgreSQL 17**, which the compose file starts; here it was 16, and 17.12 in the heavy round on `31ac0885`. With the same step.
 - **The manual, sentence by sentence.** Its labels were checked, and what it tells people to do was done in checks 1, 3 and 8.
 - **Purchase requests**, which belong to part 2B.
 - **What only the design's review can say**, such as whether an action takes its locks in the right order. Nothing is called passed that was only read

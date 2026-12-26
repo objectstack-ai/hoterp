@@ -10,7 +10,9 @@ found stands in [`acceptance.md`](../../acceptance.md), *When it is very busy*. 
 | `setup-s2.mjs` | the owner, the time zone, the currency and twelve people with their positions |
 | `s2/` | the examples of the stage (`e1` to `e3`, `own`), the checks of the acceptance, and what they share: `lib`, `ex`, `or`, `st` |
 | `overload/` | the two heavy loads and what measures them |
-| `runs/` | the command lines of that acceptance. `round.sh` calls a `same.sh` that was not kept; *Four scripts at once* below takes its place |
+| `runs/` | the command lines of that acceptance |
+| `crowdround.sh`, `fourround.sh` | one whole round of each heavy load, with the checks after it. `same.sh` starts the four scripts |
+| `minute.sh`, `first5.sh`, `ahead.sh` | the two speed targets of [#331](https://github.com/objectstack-ai/hoterp/issues/331), see *The hourly check and the first press* |
 
 ## What it is held to
 
@@ -87,6 +89,24 @@ done; wait; unset REQLOG JOB; cd ..
 
 `python3 s2/sum.py c5:new c6:old …` gives one line for each round: the requests, how long the buttons took, what was refused (`5xx`), the most requests open at once, and the longest time without any answer.
 Look at *peak open* first: far below 130, the round was not the heavy one. `python3 s2/bybutton.py` with the same words puts the versions beside each other, button by button.
+
+## A whole round with one command
+
+`./crowdround.sh fin n1` and `./fourround.sh fin f1` do one round each as described above, with the checks of *After every round*, on a new database of that name; `old` in place of `fin`
+takes the version before. The heavy round of 26 December was made with them.
+
+When the longest time without any answer looks long, `python3 s2/gap.py f1` says how many requests were open when it began. With none open, nobody was waiting.
+
+When a version is slower, `s2/steps.mjs 25 <name>` says what each step takes for one person alone, and `s2/early.mjs 25 <name>` what a button takes that is refused at once.
+To tell the platform from the app, run the older app on the newer platform too.
+
+## The hourly check and the first press
+
+On a database with the volume (`s2/loadvol.ts`, in which `../cnt/` is the folder of the build, then `s2/levels.mjs load`):
+
+- `./minute.sh fin <database> 8140 5` runs the hourly check every minute, by the real clock. ⚠ `./ahead.sh` sets the server's clock ahead instead, which is quick, but the check then took
+  about half a second less than at a real full hour. Use it only to get the first run done, which writes all levels.
+- `./first5.sh serve-fin.sh <database> 8140` starts the server five times and presses **Confirm** after each start.
 
 ## How to compare
 

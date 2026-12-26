@@ -1,0 +1,78 @@
+# The two speed targets of issue 331, on the volume of test/fixtures/volume.ts, 2026-12-26, 4 processors, 15 GB, Node 22.24.0, PostgreSQL 17.12, nothing else on the machine
+# new: HotERP 31ac0885 on 0.0.0-next-20261226081131. before: HotERP 0dd21cdc on 0.0.0-next-20261225025254, the commit of the short round, measured again on this machine
+
+== The hourly check of 10,000 reorder levels, 5,000 of them low, nothing changed since the run before
+new, first run, writes all 10,000: 330,261 ms. before: 300,537 ms
+new, at two full hours: 16:00 4,264 ms, 17:00 4,309 ms
+new, every minute (minute.sh): 17:01 4,675, 17:02 4,980, 17:03 4,842, 17:04 4,168, 17:05 3,640; another start: 17:11 3,828, 17:12 3,904 (with a debugger connected), 17:13 4,607 (while the database wrote down every statement)
+before, every minute: 17:06 3,978, 17:07 4,087, 17:08 4,513, 17:09 4,391, 17:10 4,074
+with the server's clock set ahead by faketime (ahead.sh), five hours in a row: new 3,668, 3,640, 3,656, 3,864, 3,876; before 3,724, 4,240, 3,826, 4,443, 4,262
+The numbers of the levels against sums from balances and orders, on both:
+{"levels":10000,"projected_right":10000,"low_right":10000,"low":5000,"suggested_right":10000,"checked":10000}
+In the run of 17:13 the database worked for about 1.0 s, spread over some 3,000 statements. In the 10 seconds around the run of 17:12 the server's main thread was busy for 1.9.
+
+== The first press after a start of the server (first5.sh), five starts of each. Confirm of an order of 20 lines, and five more
+new
+672, 487, 460, 446, 434, 426 ms
+722, 500, 500, 480, 466, 465 ms
+695, 577, 538, 488, 540, 473 ms
+708, 462, 489, 467, 443, 468 ms
+658, 467, 463, 445, 433, 441 ms
+before
+1480, 455, 411, 444, 448, 431 ms
+1413, 483, 416, 417, 424, 405 ms
+1469, 475, 419, 454, 434, 396 ms
+1400, 446, 423, 433, 417, 405 ms
+1463, 442, 404, 423, 413, 375 ms
+
+== Stock and orders of both databases afterwards (s2/inv.mjs)
+vol items 10002 | on hand rows 50000 | ledger rows 1000000 | sales orders 5030 lines 100600 | purchase orders 0 lines 0 | posted deliveries and returns 0 receipts 0
+  ok   on hand = sum of the ledger, for each item, warehouse and batch 
+  ok   nothing on hand below zero 
+  ok   of an item with batches the row without batch is zero 
+       (95000 rows of test/fixtures/volume.ts, which writes orders as delivered without their deliveries and totals)
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   sales: progress follows from the lines 
+  ok   sales: to be replaced ≤ returned ≤ delivered 
+  ok   sales: no document in force names an order that is cancelled or was never confirmed 
+  ok   sales: every posted line has its ledger rows, services have none 
+       (5000 rows of test/fixtures/volume.ts, which writes orders as delivered without their deliveries and totals)
+  ok   sales: total = sum of the amounts 
+  ok   sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   purchase: progress follows from the lines 
+  ok   purchase: to be replaced ≤ returned ≤ delivered 
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed 
+  ok   purchase: every posted line has its ledger rows, services have none 
+  ok   purchase: total = sum of the amounts 
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   reserved is between zero and open, and zero on an order that is not live 
+  more reserved than can be used: nowhere
+0 differences
+volwas items 10002 | on hand rows 50000 | ledger rows 1000000 | sales orders 5030 lines 100600 | purchase orders 0 lines 0 | posted deliveries and returns 0 receipts 0
+  ok   on hand = sum of the ledger, for each item, warehouse and batch 
+  ok   nothing on hand below zero 
+  ok   of an item with batches the row without batch is zero 
+       (95000 rows of test/fixtures/volume.ts, which writes orders as delivered without their deliveries and totals)
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   sales: progress follows from the lines 
+  ok   sales: to be replaced ≤ returned ≤ delivered 
+  ok   sales: no document in force names an order that is cancelled or was never confirmed 
+  ok   sales: every posted line has its ledger rows, services have none 
+       (5000 rows of test/fixtures/volume.ts, which writes orders as delivered without their deliveries and totals)
+  ok   sales: total = sum of the amounts 
+  ok   sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   purchase: progress follows from the lines 
+  ok   purchase: to be replaced ≤ returned ≤ delivered 
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed 
+  ok   purchase: every posted line has its ledger rows, services have none 
+  ok   purchase: total = sum of the amounts 
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   reserved is between zero and open, and zero on an order that is not live 
+  more reserved than can be used: nowhere
+0 differences
