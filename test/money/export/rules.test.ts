@@ -1,0 +1,209 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { DownloadCsv, DownloadExcel, DownloadInvoices } from '../../../src/actions/accounting-export.action';
+import { day, type Role } from '../../fixtures/stock-company';
+import { openExporting, type ExportOffice } from './acts';
+
+/** What the examples do not say of rules 90 to 92 of docs/stages/03/design.md. */
+describe('Exports for the accounting software, refused and allowed', () => {
+  let office: ExportOffice;
+  beforeAll(async () => {
+    office = await openExporting();
+  });
+  afterAll(() => office?.close());
+  beforeEach(() => office.empty());
+
+  const APRIL = (date: number) => `2026-04-${String(date).padStart(2, '0')}`;
+  const billNumber = async (id: string) => (await office.rows('erp_sales_bill', { id }))[0].bill_number as string;
+  const change = async (by: Role, object: string, id: string, values: Record<string, unknown>) => expect(await office.call(by, 'PATCH', `/data/${object}/${id}`, values)).toMatchObject({ ok: true });
+
+  describe('Making and taking back', () => {
+    it('Accounts makes an export, and only its manager takes one back', async () => {
+      await office.received.owes({ amount: 10 });
+      for (const by of ['sales', 'purchasing', 'clerk', 'employee', 'seesCosts'] as const) expect(await office.make(undefined, by), by).toMatchObject({ status: 403 });
+      expect(await office.rows('erp_accounting_export')).toEqual([]);
+      const { data } = await office.make(undefined, 'accountsManager');
+      expect(await office.takeBack(data.id, 'accounts')).toMatchObject({ status: 403 });
+      await office.takenBack(data.id);
+    });
+
+    it('is not made for a day to come, and may have nothing in it', async () => {
+      expect(await office.make(day(2))).toMatchObject({ code: 'DATE_IN_FUTURE' });
+      const id = await office.exported();
+      expect([await office.documentsIn(id), await office.filesOf(id)]).toEqual([[], []]);
+    });
+
+    it('only the newest is taken back, and only once', async () => {
+      const [first, second] = [await office.exported(), await office.exported()];
+      expect(await office.takeBack(first)).toMatchObject({ status: 409, code: 'EXPORT_NOT_NEWEST' });
+      await office.takenBack(second);
+      expect(await office.takeBack(second)).toMatchObject({ status: 409, code: 'EXPORT_NOT_MADE' });
+      await office.takenBack(first);
+    });
+
+    it('nobody writes an export, or what is in it, by hand', async () => {
+      const bill = await office.received.owes({ amount: 10 });
+      const id = await office.exported();
+      const [file] = await office.filesOf(id);
+      const [row] = await office.rows('erp_export_row', { export_file: file.id });
+      for (const [object, record] of [['erp_accounting_export', id], ['erp_export_file', file.id], ['erp_export_row', row.id]]) {
+        expect((await office.call('accountsManager', 'PATCH', `/data/${object}/${record}`, { row_number: 5, through: day(-3) })).ok, object).toBe(false);
+        expect((await office.call('accountsManager', 'DELETE', `/data/${object}/${record}`)).ok, object).toBe(false);
+      }
+      await office.call('accountsManager', 'PATCH', `/data/erp_sales_bill/${bill}`, { accounting_export: null });
+      expect(await office.documentsIn(id)).toEqual([bill]);
+    });
+  });
+
+  describe('What goes out', () => {
+    it('a reversal of another month goes out beside its bill, with a minus, and so does what matches them', async () => {
+      const bill = await office.received.owes({ amount: 100, date: '2026-03-31' });
+      const { id: reversal } = await office.reversed({ id: bill }, APRIL(1));
+      const id = await office.exported(APRIL(30));
+      const numbers = [await billNumber(bill), await billNumber(reversal)];
+      expect(await office.column(id, 'sales_bills', 'document', 'reverses', 'total')).toEqual([[numbers[0], null, 100], [numbers[1], numbers[0], -100]]);
+      expect(await office.column(id, 'sales_bill_lines', 'quantity', 'amount')).toEqual([[1, 100], [-1, -100]]);
+      expect(await office.column(id, 'matches', 'document', 'other_document', 'amount')).toEqual([[...numbers, 100]]);
+      expect(await office.column(id, 'quickbooks_invoices', 'invoice_no')).toEqual([numbers[0]]);
+    });
+
+    it('what is entered later with an earlier date goes into the next one, and what is dated later waits', async () => {
+      const april = await office.received.owes({ amount: 100, date: APRIL(10) });
+      const may = await office.received.owes({ amount: 100, date: '2026-05-02' });
+      expect(await office.documentsIn(await office.exported(APRIL(30)))).toEqual([april]);
+      const late = await office.received.owes({ amount: 100, date: APRIL(3) });
+      expect(await office.documentsIn(await office.exported(APRIL(30)))).toEqual([late]);
+      expect(await office.documentsIn(await office.exported('2026-05-31'))).toEqual([may]);
+    });
+
+    it('a draft does not go out, and nor does what was settled outside', async () => {
+      await office.draftSalesBill({ lines: [{ price: 10 }] });
+      expect(await office.documentsIn(await office.exported())).toEqual([]);
+    });
+
+    it('a match goes out when both of its documents have, and its Undo after it', async () => {
+      const bill = await office.received.owes({ amount: 100 });
+      await office.exported();
+      const { id: payment } = await office.received.paid({ amount: 60 });
+      expect(await office.received.match([bill, payment])).toMatchObject({ ok: true });
+      const second = await office.exported();
+      expect(await office.column(second, 'matches', 'amount', 'undo')).toEqual([[60, false]]);
+      const [match] = (await office.received.settledOn(bill)).filter(({ kind }) => kind === 'matched');
+      expect(await office.received.undo(match.id)).toMatchObject({ ok: true });
+      const third = await office.exported();
+      expect(await office.column(third, 'matches', 'amount', 'undo')).toEqual([[-60, true]]);
+      // The payment is not in this one, so its settling is told by the matches only.
+      expect(await office.documentsIn(third)).toEqual([]);
+      // Neither of the two goes out when both would in the same month.
+      expect(await office.received.match([bill, payment])).toMatchObject({ ok: true });
+      const again = (await office.received.settledOn(bill)).filter(({ kind, reverses }) => kind === 'matched' && !reverses).at(-1)!;
+      expect(await office.received.undo(again.id)).toMatchObject({ ok: true });
+      expect(await office.matchesIn(await office.exported())).toBe(0);
+    });
+
+    it('a write-off says its reason, and its Undo has the opposite amount', async () => {
+      const bill = await office.received.owes({ amount: 100 });
+      expect(await office.received.writeOff([bill], 'will_not_be_paid', 'accountsManager')).toMatchObject({ ok: true });
+      const first = await office.exported();
+      expect(await office.sheet(first, 'matches')).toMatchObject([{ kind: 'write_off', reason: 'will_not_be_paid', document: await billNumber(bill), side: 'customer', party_code: 'NORTH' }]);
+      expect(await office.column(first, 'matches', 'amount')).toEqual([100]);
+      const [entry] = await office.received.settledOn(bill);
+      expect(await office.received.undo(entry.id, 'accountsManager')).toMatchObject({ ok: true });
+      expect(await office.column(await office.exported(), 'matches', 'kind', 'amount', 'undo')).toEqual([['write_off', -100, true]]);
+    });
+  });
+
+  describe('The accounts of lines', () => {
+    it('are those of the group, of the nearest one above, and for goods that are bought cost of goods', async () => {
+      const { id: above } = await office.create('masterData', 'erp_item_group', { name: 'Everything', sales_account: '4000', purchase_account: '6200' });
+      const { id: group } = await office.create('masterData', 'erp_item_group', { name: 'Furniture', parent_group: above });
+      for (const item of ['DESK', 'ASSEMBLY']) await change('masterData', 'erp_item', office.idOf(item), { item_group: group });
+      const [settings] = await office.stack.seed('erp_settings', [{ key: 'settings', cost_of_goods_account: '5000' }]);
+      await office.sold(2, { price: 50 });
+      const { lines: [desk, work] } = await office.from.bought({ lines: [{ item: 'DESK', quantity: 1, price: 40 }, { item: 'ASSEMBLY', quantity: 1, price: 30 }] });
+      await office.from.came(desk, 1);
+      await office.from.came(work, 1, { warehouse: null });
+      const [order] = await office.rows('erp_purchase_order');
+      await office.from.billed(order as { id: string });
+      const id = await office.exported();
+      expect(await office.column(id, 'sales_bill_lines', 'item', 'account')).toEqual([['DESK', 4000]]);
+      expect(await office.column(id, 'purchase_bill_lines', 'item', 'account')).toEqual([['DESK', 5000], ['ASSEMBLY', 6200]]);
+      await office.write('erp_settings', { id: settings.id as string, cost_of_goods_account: null });
+    });
+
+    it('tax that is a cost is shared as it was posted, on a credit and on a reversal too', async () => {
+      const [tax, cost] = [await office.rate(20), await office.rate(7.25)];
+      await change('accountsManager', 'erp_tax_rate', office.idOf(cost), { counts_as_cost: true });
+      const bill = await office.from.posted(await office.draftPurchaseBill({ lines: [{ price: 0.99, tax: cost }, { price: 0.99, tax: cost }, { price: 0.99, tax: cost }, { price: 10, tax }] }));
+      const credit = await office.from.posted(await office.from.draftCredit(bill, [{ line: 1, price: 0.99 }]));
+      const id = await office.exported();
+      const [[net, plain, total], credited] = (await office.column(id, 'purchase_bills', 'amount', 'tax', 'total')) as number[][];
+      // 2.97 with 7.25 percent is 3.19, to the cent.
+      expect([net, plain, total]).toEqual([13.19, 2, 15.19]);
+      const lines = (await office.column(id, 'purchase_bill_lines', 'amount')) as number[];
+      expect(Math.round(lines.slice(0, 3).reduce((sum, amount) => sum + amount, 0) * 100)).toBe(319);
+      expect(lines[3]).toBe(10);
+      expect(lines[4]).toBe(lines[0]);
+      expect(credited).toEqual([lines[0], 0, Number((await office.from.head(credit)).total)]);
+      expect(await office.column(id, 'purchase_bill_taxes', 'tax_rate', 'tax')).toEqual([['20 percent', 2]]);
+
+      await office.from.reversed(credit, day());
+      await office.from.reversed(bill, day());
+      // All of it is of one month now, so it goes out again only when the first export holds it.
+      const second = await office.exported();
+      expect(await office.column(second, 'purchase_bill_lines', 'amount')).toEqual([-lines[0], ...lines.slice(0, 4).map((amount) => -amount)]);
+    });
+  });
+
+  describe('The files that are downloaded', () => {
+    /** What a button downloads, as the browser asks for it. */
+    const download = async (action: { target?: string }, file: Record<string, any>, by: Role = 'accounts', language = 'en') => {
+      const path = action.target!.replace('${record.columns}', file.columns).replace('${ctx.recordId}', file.id);
+      const response = await office.stack.raw(path, { headers: { authorization: `Bearer ${office.tokens[by]}`, 'accept-language': language } });
+      return { status: response.status, type: response.headers.get('content-type'), body: Buffer.from(await response.arrayBuffer()) };
+    };
+    const fileOf = async (id: string, sheet: string) => (await office.filesOf(id)).find((file) => file.sheet === sheet)!;
+    const text = ({ body }: { body: Buffer }) => body.toString('utf8').replace(/^\uFEFF/, '').trimEnd().split(/\r?\n/);
+
+    it('have the columns of their spreadsheet, with headings in the language of the reader', async () => {
+      const bill = await office.received.owes({ amount: 100 });
+      const id = await office.exported();
+      const english = text(await download(DownloadCsv, await fileOf(id, 'sales_bills')));
+      expect(english[0]).toMatch(/^Document,Kind,Reverses,Reference,Date,Due Date,/);
+      expect(english[1]).toMatch(new RegExp(`^${await billNumber(bill)},Bill,`));
+      expect(english).toHaveLength(2);
+      const chinese = text(await download(DownloadCsv, await fileOf(id, 'sales_bills'), 'accounts', 'zh-Hans'));
+      expect(chinese[0]).not.toContain('Document');
+      const excel = await download(DownloadExcel, await fileOf(id, 'sales_bills'));
+      expect([excel.status, excel.type, excel.body.subarray(0, 2).toString()]).toEqual([200, expect.stringContaining('spreadsheetml'), 'PK']);
+    });
+
+    it('have the headings of the maker for QuickBooks Online, in every language', async () => {
+      await office.received.owes({ amount: 100 });
+      const id = await office.exported();
+      const rows = text(await download(DownloadInvoices, await fileOf(id, 'quickbooks_invoices'), 'accounts', 'zh-Hans'));
+      expect(rows[0]).toBe('*InvoiceNo,*Customer,*InvoiceDate,*DueDate,Terms,Memo,Item(Product/Service),ItemDescription,ItemQuantity,ItemRate,*ItemAmount,ItemTaxCode,Currency');
+    });
+
+    it('run no formula that somebody wrote into a name or a text', async () => {
+      const lines = ['=1+1', '+1', '-1', '@SUM(A1)', '\t=1+1'].map((description) => ({ price: 1, description }));
+      await office.posted(await office.draftSalesBill({ lines }));
+      const id = await office.exported();
+      const cells = text(await download(DownloadCsv, await fileOf(id, 'sales_bill_lines'))).slice(1).map((row) => row.split(','));
+      // A number with its sign is a number, and runs nothing.
+      const runs = (cell: string) => /^"?[=+@\t-]/.test(cell) && !/^"?[+-]\d+(\.\d+)?"?$/.test(cell);
+      expect(cells.flat().filter(runs)).toEqual([]);
+      const invoices = text(await download(DownloadInvoices, await fileOf(id, 'quickbooks_invoices'))).slice(1).map((row) => row.split(','));
+      expect(invoices.flat().filter(runs)).toEqual([]);
+      // They are still there, as text.
+      for (const cell of ['=1+1', '@SUM(A1)']) expect(invoices.flat().some((one) => one.includes(cell)), cell).toBe(true);
+    });
+
+    it('are for Accounts', async () => {
+      await office.received.owes({ amount: 100 });
+      const id = await office.exported();
+      for (const sheet of ['sales_bills', 'quickbooks_invoices'])
+        for (const by of ['sales', 'purchasing', 'clerk', 'employee', 'seesCosts'] as const)
+          expect((await download(sheet === 'sales_bills' ? DownloadCsv : DownloadInvoices, await fileOf(id, sheet), by)).status, `${by} ${sheet}`).toBe(403);
+    });
+  });
+});
