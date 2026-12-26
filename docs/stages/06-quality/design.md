@@ -12,8 +12,8 @@ points, failure locations) and of Infor LN on quarantine and dispositions. No so
 written here in our own words.
 
 This half builds on [stage 1](../01/design.md), [stage 2](../02/design.md), [stage 4](../04/design.md) and the
-[equipment half](../06-equipment/design.md) of this stage. Rules here have the numbers 201 to 250 and examples the numbers from
-EX-06-101 on; the numbers before them belong to the earlier designs, whose rules stay in force. What changes in them is listed under
+[equipment half](../06-equipment/design.md) of this stage. Rules here have the numbers 201 to 250 and examples the numbers EX-06-101 to 299;
+rules before 201 belong to the earlier designs and stay in force. What changes in them is listed under
 *What changes in the earlier stages*.
 
 ## The idea in short
@@ -160,10 +160,12 @@ a hold can be written at any time, also after it is decided.
        accepted quantity is reserved for that line or material now, as rule 45 has it and on its conditions of this moment;
      - pieces of an operation: see rules 210 and 211.
 
-     Finish is dated today; what it or a decision brings into stock or scraps from it is refused on a day that is closed (rule 13). It
-     cannot be undone. What was accepted by mistake is put aside with *Hold Goods*, and what was rejected by mistake is *good after all*.
-     **Accept** on ticked open inspections finishes each one whose plan has no checks, with nothing rejected, one after the other and each
-     in a transaction of its own, at most 100 at a press; it names those it left alone and says how many are left.
+     Finish is dated today; what it or a decision brings into stock or scraps from it is refused on a day that is closed (rule 13). So of
+     pieces at an operation only what comes into stock is refused then. *Inspect Again* of such pieces is not, and neither are *Scrap* and
+     *Take Back*, but for pieces of outside work that are not paid (rule 213). It cannot be undone. What was accepted by mistake is put
+     aside with *Hold Goods*, and what was rejected by mistake is *good after all*. **Accept** on ticked open inspections finishes each one
+     whose plan has no checks, with nothing rejected, one after the other and each in a transaction of its own, at most 100 at a press; it
+     names those it left alone and says how many are left.
 208. **Split** takes a part of an open inspection, above zero and below its quantity, into a new one that is otherwise the same: for 20
      of 100 that are needed today, or for two inspectors.
 209. **Inspect Goods** on a row of *On hand* asks for a quantity and a plan, and makes an open inspection of the kind *in stock*. The
@@ -320,7 +322,6 @@ Clerk*, *Stock Manager* and stage 4's *Fetches Materials*) and *Decide on held g
 | Block Batch, Unblock Batch | | | yes | | | | | |
 | *Where did it go*, *What is in it* (stage 4) | | | yes | as before | | as before | | |
 | Drafts made by a decision | | read | read | as the document they are, see stages 1, 2 and 4 | | read | as in stage 2 | |
-| Bills of materials, to read | | | yes | as before | as before | as before | as before | as before |
 | Items, batches, on hand, suppliers, customers, work orders, equipment, to read | by stage 1 | yes | yes | as before | as before | as before | as before | as before |
 | Bills of materials, to read | | | yes | stock manager, as before | | as before | | |
 | Receipts, returns, stock movements, deliveries, production reports, to read, without prices | by stage 1 | yes | yes | as before | as before | as before | as before | as before |
@@ -398,7 +399,7 @@ as is, one desk reworked and passed, two pieces scrapped and made again, and one
 | Stage 2's manual, a warehouse *Returns* for broken goods | not needed for an item with *inspect when a customer returns it* |
 | Rule 123 | *What is in it* also shows the inspections of a batch. What an order has *made* is what came into stock; the pieces that wait or are held are shown beside it |
 | Rules 130, 131 (part 4C) | where they speak of the good pieces of a report of the last operation, they mean what each row with the reason *made* brought into stock: every such row is valued by itself. Pieces that wait or are held are in no such row, so what they cost is work in progress until they pass or are scrapped; then the good ones carry it |
-| Scrap of the last 30 days on *Production Overview* (stage 4) | also counts pieces scrapped by a decision, with the hold's reason |
+| Scrap of the last 30 days on *Production Overview* (stage 4) | a second list beside it has the pieces scrapped by a decision, with the hold's reason, the only one that is asked for. Each list is titled so that neither reads as all scrap. The first goes by the day of the report and the second by the day of the decision; a reversed report leaves the first, and a decision that was taken back, or whose report was reversed, leaves the second. A piece is in one of them only, and scrap by reason is the two together |
 
 No number in the examples of the earlier stages changes: without a plan, a hold and a blocked batch everything stays as it was.
 
@@ -477,6 +478,7 @@ changes above.
 |---|---|
 | Many rows written in one call, each with its own values ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)) | nothing new: *waiting* goes with the balance's own write |
 | A picture in the grid of lines: once it is sent, the grid puts every line back as it was when the picture was chosen, and a save while it is being sent loses it ([#45351](https://github.com/objectstack-ai/objectstack/issues/45351), [#45230](https://github.com/objectstack-ai/objectstack/issues/45230)) | the table of rows has no picture; it is taken on the page of a row |
+| One list on a dashboard over two objects | scrap of the last 30 days on *Production Overview* is two lists: what reports scrapped, and what decisions scrapped |
 | A size for the pictures that `record:details` prints: they come out 9 mm wide | card 6 waits for it, or says how the complaint prints them large |
 
 **Tried in the skeleton PR** ([#253](https://github.com/objectstack-ai/hoterp/pull/253)), which brings its answers into
@@ -495,11 +497,12 @@ hold whose transaction is rolled back, which must send nothing.
 | **6Q-2 Workshop** | operations with a plan, finished goods, *Rework* | 6Q-1 and part 4A of stage 4 |
 
 Until 6Q-2 is there, *inspect when made* and the plan of an operation cannot be entered. 6Q-1 is accepted with the examples that name no
-part, 6Q-2 with those that do. What a part of this half changes in 2B, 4B, 4C or stage 3 is built with that part of this half, or with 2B,
-4B, 4C or stage 3 if that lands later. In the same way the run in rule 206 is built with 6Q-1 or with 6E-2, whichever lands later, and
-EX-06-184 is accepted with it. An example that needs 2B, 4B or 4C says so and is tested once that is there; EX-06-177 is accepted
-with 6Q-1. Skeleton PRs land one after the other: that of 6Q-1 after that of 4A, wherever stage 3's stands then, and 6Q-2 has one of its own
-for the files of stage 4 that it changes.
+part, 6Q-2 with those that do. What a part of this half changes in 2B, 4B, 4C, 5B or stage 3 is built with that part of this half, or with
+2B, 4B, 4C, 5B or stage 3 if that lands later: so the receipt for outside work brings the inspection of what comes back (rules 202, 211 and
+213). In EX-06-183 the column *The line keeps* is money of rule 291 and is held against part 5C, the other columns against 5B. In the same
+way the run in rule 206 is built with 6Q-1 or with 6E-2, whichever lands later, and EX-06-184 is accepted with it. An example that needs 2B,
+4B or 4C says so and is tested once that is there; EX-06-177 is accepted with 6Q-1. Skeleton PRs land one after the other: that of 6Q-1
+after that of 4A, wherever stage 3's stands then, and 6Q-2 has one of its own for the files of stage 4 that it changes.
 
 **Done when** goods that failed inspection cannot be issued or delivered, with forty people trying at once.
 
