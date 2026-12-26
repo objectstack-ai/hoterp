@@ -1,0 +1,2 @@
+// Ten people press Replace Meter with the same numbers on a kilometre meter, which has no limit for a day.
+import {k,van,rd,swap,readings,shows} from './ex2.mjs'; const {U,D}=k; for(let r=1;r<=3;r++){ const v=await van(); await rd(U.evan,v,100,-3); const a=await Promise.all(Array.from({length:10},(_,i)=>swap(i%2?U.dana:U.mira,v,300,0))); k.say(`round ${r}:`,a.filter(x=>x.ok).length,'of 10 done; readings',(await readings(v)).length,'shows',await shows(v),[...new Set(a.filter(x=>!x.ok).map(x=>x.message))].join(' / ')); } process.exit(0);
