@@ -348,12 +348,14 @@ export const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, 
  */
 export const tellMakingStories = (
   title: string,
-  { seeds, length, kinds = {}, making, trade, acts = {}, makeMissing, blocking = false, quality, leaveOut = () => false, meanwhile, ahead = null }: {
+  { seeds, length, kinds = {}, making, trade, acts = {}, makeMissing, blocking = false, quality, decisions = false, leaveOut = () => false, meanwhile, ahead = null }: {
     seeds: number[]; length: number; kinds?: Partial<Record<Kind, boolean>>; making: MakingKind[]; trade?: Trade; acts?: Acts; makeMissing?: MakesMissing;
     /** Batches are blocked and unblocked between the steps (test/quality/blocking.ts). */
     blocking?: boolean;
     /** What the reports make is inspected (test/quality/workshop/finishing.ts), and with it what is received. */
     quality?: Quality;
+    /** With `quality`: pieces that are held are decided about between the steps, and what was scrapped is taken back. */
+    decisions?: boolean;
     /** With `quality`: a step that waits for another card. */
     leaveOut?: (step: AnyStep, model: Model) => boolean;
     meanwhile?: Meanwhile;
@@ -463,7 +465,7 @@ export const tellMakingStories = (
       seed, today, length, kinds, making: switches, workOrderReservations: true, makeMissing: makeMissing !== undefined, trade: trade?.switches ?? false, requests: trade?.requests ?? false,
       quality: quality?.switches ?? false,
     }) as AnyStep[];
-    const inspected = quality ? finishingBetween({ seed, steps, places, today, leaveOut }) : undefined;
+    const inspected = quality ? finishingBetween({ seed, steps, places, today, leaveOut, decisions }) : undefined;
     const between = blocking ? blockingBetween({ seed, steps, places, today, workOrderReservations: true }) : undefined;
     for (const [i, step] of steps.entries()) {
       const first = between?.before.get(i);

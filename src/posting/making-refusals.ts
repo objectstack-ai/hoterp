@@ -49,7 +49,7 @@ export const MAKING_REFUSALS = {
   BILL_NOT_ACTIVATED: {
     message: 'Version {{version}} of {{item}} is not activated.',
     status: 409,
-    params: ['item', 'version', 'line', 'material', 'unit', 'lines', 'operations', 'number', 'operation', 'items', 'bills', 'count', 'left', 'service', 'decimals', 'plan'],
+    params: ['item', 'version', 'line', 'material', 'unit', 'lines', 'operations', 'number', 'operation', 'items', 'bills', 'count', 'left', 'service', 'plan', 'decimals'],
     reasons: {
       product_inactive: { message: '{{item}} is inactive.' },
       product_unit: { message: 'The base unit of {{item}} has changed since this bill of materials was saved. Save the quantity it makes again.' },
@@ -164,7 +164,7 @@ export const MAKING_REFUSALS = {
     status: 409,
     params: [
       'document', 'item', 'quantity', 'decimals', 'line', 'material', 'warehouse', 'materials', 'operations', 'number', 'operation', 'work_center', 'before', 'given', 'processed',
-      'good', 'most', 'count', 'orders', 'order', 'other_item', 'service', 'supplier', 'sent', 'plan',
+      'good', 'most', 'count', 'orders', 'order', 'other_item', 'plan', 'service', 'supplier', 'sent',
     ],
     reasons: {
       quantity_zero: { message: 'The quantity of {{item}} must be above zero.' },
@@ -186,10 +186,10 @@ export const MAKING_REFUSALS = {
       batches: { message: 'Line {{line}}: {{material}} is kept in batches, so it is issued by hand.' },
       product_by_hand: { message: 'Line {{line}}: {{material}} is the product itself, so it is issued by hand.' },
       work_center_inactive: { message: '{{operation}}: {{work_center}} is inactive. Choose another work center.' },
-      ...SERVICE_REASONS,
-      ...SUPPLIER_REASONS,
       // 201 of docs/stages/06-quality/design.md
       plan_inactive: { message: '{{operation}}: the inspection plan {{plan}} is inactive. Choose another plan, or make it active first.' },
+      ...SERVICE_REASONS,
+      ...SUPPLIER_REASONS,
       // 107: an order that was released before, with other operations or another quantity
       operation_reported_on: { message: '{{operation}} has reports, so it has to stay one that is reported.' },
       more_than_given: { message: '{{operation}} has already processed {{processed}}, and {{before}} before it has passed on {{given}}.' },
