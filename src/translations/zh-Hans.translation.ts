@@ -5,6 +5,9 @@ import * as objects from './zh-Hans/objects/index.js';
 
 /** The title of the lines on a print. */
 const LINES = { title: '明细' };
+const RESERVED_ON_HOLD = {
+  title: '为冻结客户预留的货物', description: '一直保留到有人释放为止。财务主管也可以批准该订单。', emptyState: { title: '没有为冻结客户预留的货物' },
+};
 
 /** What the notice of held goods says. */
 const HELD_TITLE = '{{ record.hold_number }}：{{ the_item.name }} 已扣留';
@@ -161,6 +164,7 @@ export const zhHans: TranslationData = {
           description: '每小时检查发现的预留数量超过可用数量的物料和仓库。',
           emptyState: { title: '库存足够满足所有预留' },
         },
+        reserved_on_hold: RESERVED_ON_HOLD,
       },
     },
     erp_accounts_home: {
@@ -175,6 +179,7 @@ export const zhHans: TranslationData = {
         payables_overdue: { title: '逾期未付供应商' },
         purchase_bills_drafts: { title: '供应商账单草稿' },
         supplier_payments_drafts: { title: '付款单草稿' },
+        reserved_on_hold: RESERVED_ON_HOLD,
       },
     },
     erp_maintenance_home: {
@@ -349,6 +354,8 @@ export const zhHans: TranslationData = {
     erp_sales_bill: { label: '客户账单' },
     erp_sales_bill_print: { label: '账单', components: { erp_reversed_by: { title: '冲销单' }, erp_lines: LINES, erp_credit_lines: LINES, erp_taxes: { title: '各税率的税额' } } },
     erp_purchase_bill: { label: '供应商账单' },
+    erp_statement: { label: '对账单' },
+    erp_statement_print: { label: '对账单', components: { erp_moved: { title: '期间发生' }, erp_open: { title: '期末未结' } } },
     erp_customer_payment: { label: '收款单' },
     erp_supplier_payment: { label: '付款单' },
     erp_material_issue: { label: '领料单或退料单' },

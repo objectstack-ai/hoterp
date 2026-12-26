@@ -267,7 +267,7 @@ export const postBill = (ctx: Ctx, side: Side, id: string, credit: CreditSteps):
   }
 
   // 3. The open items. What was settled outside, and what comes to nothing, is owed by nobody.
-  const source = { source_object: of.object, source_record: id, source_document_number: document };
+  const source = { source_object: of.object, source_record: id, source_document_number: document, reference: bill[of.number] };
   let books: Books | undefined;
   if (kind !== 'settled_outside' && taxes.totals.total) {
     const parts = kind === 'bill' && bill.use_deposits ? partsOfOrders(lines, amounts, taxes.ofLines, goods!, currency) : [];
@@ -377,7 +377,7 @@ export const reverseBill = (ctx: Ctx, side: Side, { id, number }: { id: string; 
   if (written.some(([one, other]) => Number(other.company_amount) !== minus(one.company_amount))) refuseAll('BILL_NOT_REVERSED', [rateIsGone], { document });
 
   // 3. and 4. What the original was matched with is open again, and the two are matched with each other.
-  const source = { source_object: of.object, source_record: reversal.id, source_document_number: reversal.bill_number };
+  const source = { source_object: of.object, source_record: reversal.id, source_document_number: reversal.bill_number, reference: original[of.number] };
   books.reverse({ date, today });
   await books.writeItems(source);
   await writeAllBilled(ctx, of, lines, kind === 'credit' ? 1 : -1);
