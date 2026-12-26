@@ -1,10 +1,14 @@
 import type { ActionContext } from '@objectstack/spec/ui';
+import { inCoins } from '../amounts.js';
 import { callerMay } from '../context.js';
 import { dayOf } from '../days.js';
 import { allOf, compare, inChunks } from '../records.js';
 import { inWords } from './amounts.js';
 import { companyCurrency, ownOrganization } from './currency.js';
 import { exposureOf, inCompany, type Exposure } from './exposure.js';
+
+/** Rounded down, so that 100 % is said only of a limit that is reached. Of whole coins: 0.29 times 100 is a little less than 29. */
+const percent = (sum: number, limit: number, currency: string) => (limit > 0 ? Math.floor((Number(inCoins(sum, currency)) * 100) / Number(inCoins(limit, currency))) : 0);
 
 /**
  * *Credit Limits* on the list of customers: everybody who has a limit or is on hold, with what counts against the limit now (rule 85 of docs/stages/03/design.md). Those who are nearest to it stand first, and
@@ -28,7 +32,7 @@ export const creditLimits = async (_input: unknown, ctx: ActionContext<'erp_cust
       used,
       row: {
         code, customer: name, on_hold: on_hold ? onHold : null, missing: missing ?? null, owed: missing ? null : inWords(sum, currency), limit: limit == null ? null : inWords(limit, currency),
-        left: limit == null || missing ? null : inWords(limit - sum, currency), used: used == null || used === Infinity ? null : `${Math.floor(used * 100)} %`,
+        left: limit == null || missing ? null : inWords(limit - sum, currency), used: used == null || used === Infinity ? null : `${percent(sum, limit!, currency)} %`,
       },
     };
   });

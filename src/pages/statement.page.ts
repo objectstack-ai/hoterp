@@ -13,7 +13,7 @@ export const StatementPage = definePage({
   name: 'erp_statement', label: 'Statement', object: 'erp_statement', type: 'record', kind: 'slotted', isDefault: true,
   slots: {
     details: [
-      { type: 'record:details', properties: { sections: [{ columns: 3, fields: ['party', 'from_date', 'to_date', 'balance_before', 'balance_after', 'overdue', 'currency', 'other_currencies'] }] } },
+      { type: 'record:details', properties: { sections: [{ columns: 3, fields: ['party', 'from_date', 'to_date', 'balance_before', 'balance_after', 'overdue', 'currency', 'other_currencies', 'worked_out_at'] }] } },
       linesToRead({ ...lines, columns: MOVED, title: { en: 'In the Period', 'zh-Hans': '期间发生' }, filter: part('moved') }),
       linesToRead({ ...lines, columns: OPEN, title: { en: 'Open at the End', 'zh-Hans': '期末未结' }, filter: part('open') }),
     ],
@@ -32,7 +32,7 @@ export const StatementPrint = definePage({
     {
       name: 'main',
       components: [
-        details(['billing_address', 'from_date', 'to_date', 'currency', 'balance_before', 'balance_after', 'overdue']),
+        details(['billing_address', 'from_date', 'to_date', 'currency', 'balance_before', 'balance_after', 'overdue', 'worked_out_at']),
         table('erp_moved', { ...OF_THE_STATEMENT, title: 'In the Period', only: [{ field: 'part', operator: 'in', value: ['moved'] }] }, MOVED),
         table('erp_open', { ...OF_THE_STATEMENT, title: 'Open at the End', only: [{ field: 'part', operator: 'in', value: ['open'] }] }, OPEN),
         remark({ en: 'Lines with days overdue should have been paid by now. If you have paid them in the meantime, please ignore this.', 'zh-Hans': '标有逾期天数的款项已经到期。如果您已付款，请不必理会。' }, 'record.overdue > 0 && record.customer != null'),

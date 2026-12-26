@@ -87,7 +87,7 @@ const partsAndFirms = { erp_supplier: read, erp_stock_movement: read, erp_stock_
 // Bills and payments (docs/stages/03/design.md).
 const ENTERED = { ...enter, ...remove };
 const moneyMasterData = { erp_payment_terms: read, erp_tax_rate: read, erp_bill_category: read, erp_money_account: read };
-/** Written by the button *Statement*. Everybody sees their own only. */
+/** Written by the button *Statement*. Everybody sees their own only. Whoever makes those of suppliers makes those of customers too. */
 const statements = { erp_statement: read, erp_statement_line: read };
 const customersMoney = <R extends object>(documents: R) => ({
   erp_sales_bill: documents, erp_sales_bill_line: documents, erp_sales_bill_tax: read, erp_customer_payment: documents, erp_customer_payment_line: documents,
@@ -96,7 +96,7 @@ const customersMoney = <R extends object>(documents: R) => ({
 /** The tax by rate can be typed over on a supplier's bill (rule 69), and the hooks make its rows. */
 const suppliersMoney = <R extends object>(documents: R) => ({
   erp_purchase_bill: documents, erp_purchase_bill_line: documents, erp_purchase_bill_tax: 'allowEdit' in documents ? { ...read, allowEdit: true } : read,
-  erp_supplier_payment: documents, erp_supplier_payment_line: documents, erp_payable: read, erp_payable_entry: read, ...statements,
+  erp_supplier_payment: documents, erp_supplier_payment_line: documents, erp_payable: read, erp_payable_entry: read,
 });
 /** What Accounts reads beside its own documents. The prices on orders are for whoever holds the capabilities for them. */
 const behindMoney = {

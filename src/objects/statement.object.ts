@@ -39,6 +39,7 @@ export const Statement = ObjectSchema.create({
       inlineHelpText: 'There is a statement for each currency, because currencies are never added up.',
     },
     billing_address: { type: 'textarea', label: 'Billing Address' },
+    worked_out_at: { type: 'datetime', label: 'Worked Out', required: true, inlineHelpText: 'What was posted later is not on it.' },
     owner_id: { type: 'lookup', label: 'Asked For By', reference: 'sys_user', readonlyWhen: P`true` },
   },
   indexes: [{ fields: ['owner_id', 'created_at'] }, { fields: ['created_at'] }],

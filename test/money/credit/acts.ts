@@ -4,6 +4,7 @@ import { shareOut } from '../../orders/reserving/share-out';
 import { returning } from '../../orders/returns/acts';
 import { openAccountsOffice } from '../accounts-office';
 import { billing } from '../bills/acts';
+import { crediting } from '../credits/acts';
 import app from '../objectstack.config';
 import { till } from '../till';
 import { credit } from './credit';
@@ -12,8 +13,9 @@ import { credit } from './credit';
 export const openCredit = async () => {
   const office = await openAccountsOffice(app);
   const { delivered: _, ...moving } = goods(office);
+  const selling = { ...office, ...billing(office), ...moving, ...returning({ ...office, ...moving }) };
   return {
-    ...office, ...billing(office), ...confirming(office), ...moving, ...returning({ ...office, ...moving }), ...credit(office), desk: till(office), payables: till(office, 'purchase'),
+    ...selling, ...confirming(office), ...crediting(selling), ...credit(office), desk: till(office), payables: till(office, 'purchase'),
     shareOut: () => shareOut(office.stack.kernel),
     /** Before every example. The customers and suppliers stay, and have no limit again. */
     async start() {

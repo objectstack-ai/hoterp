@@ -3,6 +3,7 @@ import { defineAction } from '@objectstack/spec/ui';
 import { ageingOfPayables, ageingOfReceivables } from '../logic/money/ageing.js';
 import { approveCredit } from '../logic/money/approve-credit.js';
 import { creditLimits } from '../logic/money/credit-list.js';
+import { MAY_ASK } from '../logic/money/open-items.js';
 import { statementOfCustomer, statementOfSupplier } from '../logic/money/make-statement.js';
 import { refusals } from '../posting/refusals.js';
 
@@ -58,7 +59,7 @@ export const CreditLimits = defineAction({
   timeoutMs: 30_000,
 });
 
-const readers = { sales: { requiredPermissions: ['erp_see_credit'] }, purchase: { visible: P`current_user.can('erp_payable', 'read')` } };
+const readers = { sales: { requiredPermissions: [MAY_ASK.sales] }, purchase: { requiredPermissions: [MAY_ASK.purchase] } };
 const statement = {
   label: 'Statement',
   icon: 'file-text',
@@ -76,7 +77,6 @@ const statement = {
   capabilities: ['api.read' as const, 'api.write' as const],
   timeoutMs: 30_000,
 };
-/** For whoever reads receivables, and payables. Those of suppliers are read by two sets that have no capability in common that others lack, so the function asks for either. */
 export const CustomerStatement = defineAction({ ...statement, ...readers.sales, name: 'erp_customer_statement', objectName: 'erp_customer', handler: statementOfCustomer });
 export const SupplierStatement = defineAction({ ...statement, ...readers.purchase, name: 'erp_supplier_statement', objectName: 'erp_supplier', handler: statementOfSupplier });
 
@@ -97,7 +97,7 @@ const ageing = (party: string) => ({
   type: 'script' as const,
   locations: ['list' as const],
   description: 'What was open on a day, by how long it was overdue then.',
-  params: [{ name: 'day', label: 'On', type: 'date' as const, helpText: 'Leave empty for today.' }],
+  params: [{ name: 'day', label: 'On', type: 'date' as const, helpText: 'Leave empty for today. A later day shows what will be overdue by then.' }],
   resultDialog: {
     title: 'Ageing',
     description: 'What is open on this day, by how many days it is overdue. What was paid or credited and is not used yet stands in a column of its own. Currencies are never added up.',
@@ -113,7 +113,7 @@ const ageing = (party: string) => ({
       },
     ],
   },
-  texts: { total: { message: 'All Together' } },
+  texts: { total: { message: 'All Together' }, later: { message: '{{day}}, if nothing is paid by then', params: ['day'] } },
   refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED'),
   capabilities: ['api.read' as const],
   timeoutMs: 30_000,

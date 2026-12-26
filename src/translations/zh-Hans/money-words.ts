@@ -308,12 +308,12 @@ export const STATEMENT = {
 const AGEING_COLUMNS = { currency: '币种', total: '合计', not_due: '未到期', to_30: '1 到 30 天', to_60: '31 到 60 天', to_90: '61 到 90 天', more: '超过 90 天', not_used: '尚未使用' };
 export const ageing = (party: string) => ({
   label: '账龄', description: '某一天的未结金额，按当天已逾期的天数列出。',
-  params: { day: { label: '截止日期', helpText: '留空表示今天。' } },
+  params: { day: { label: '截止日期', helpText: '留空表示今天。填写以后的日期，可以看到届时将逾期的金额。' } },
   resultDialog: {
     title: '账龄', description: '这一天的未结金额，按逾期天数列出。已收付或已退账而尚未使用的金额单独一列。不同币种不会相加。', acknowledge: '关闭',
     fields: { day: '截止日期' }, columns: { rows: { party, ...AGEING_COLUMNS } },
   },
-  texts: { total: { message: '合计' } },
+  texts: { total: { message: '合计' }, later: { message: '{{day}}（假设此前没有收付款）' } },
 });
 export const match = (party: string) => ({ label: '核销', description: `用同一${party}、同一币种中勾选的贷项单和收付款，抵销勾选的账单，先到期的在前。` });
 export const WRITE_OFF = {

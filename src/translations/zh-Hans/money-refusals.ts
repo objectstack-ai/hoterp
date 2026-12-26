@@ -227,15 +227,15 @@ export const MONEY_REFUSALS = {
   CREDIT_NOT_ENOUGH: {
     message: '{{document}} 没有确认。财务主管可以在该订单上点击“批准信用”。',
     reasons: {
-      on_hold: { message: '{{customer}} 已被冻结。' },
+      on_hold: { message: '{{customer}} 已被冻结，需要财务主管解除冻结。' },
       over_limit: { message: '加上这张订单，{{customer}} 将欠 {{owed}} {{currency}}，而信用额度是 {{limit}}。' },
       more: MORE,
     },
   },
   CUSTOMER_ON_HOLD: {
-    message: '{{document}} 没有过账，因为 {{customer}} 已被冻结。财务主管可以在 {{orders}} 上点击“批准信用”。',
+    message: '{{document}} 没有过账，因为 {{customer}} 已被冻结。财务主管可以解除冻结，或在 {{orders}} 上点击“批准信用”。',
     reasons: {
-      no_order: { message: '{{document}} 没有过账，因为 {{customer}} 已被冻结。请联系财务主管。' },
+      no_order: { message: '{{document}} 没有过账，因为 {{customer}} 已被冻结。财务主管可以解除冻结。' },
     },
   },
   ACCOUNTS_CLOSED: {

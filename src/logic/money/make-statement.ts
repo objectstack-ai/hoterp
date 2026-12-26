@@ -41,7 +41,7 @@ const makeStatement = (side: MoneySide) => async (input: Period, ctx: ActionCont
   // Nobody waits for these rows, so they need no transaction. Without all its lines a statement would say something wrong, so then it goes.
   const Statement = ctx.api.object('erp_statement');
   const { id } = await Statement.insert({
-    owner_id: ctx.user!.id, party: party.name, [field]: party.id, currency, from_date: from, to_date: to, balance_before: before, balance_after: after,
+    owner_id: ctx.user!.id, worked_out_at: new Date().toISOString(), party: party.name, [field]: party.id, currency, from_date: from, to_date: to, balance_before: before, balance_after: after,
     overdue: sumOf(open.filter(({ overdue }) => overdue > 0).map((line) => line.open), currency),
     other_currencies: others.map((other) => other.currency).sort(compare).join(', ') || null,
     billing_address: address.length ? [party.name, ...address].join('\n').slice(0, 1000) : null,

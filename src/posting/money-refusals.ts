@@ -317,18 +317,18 @@ export const MONEY_REFUSALS = {
     status: 409,
     params: ['document', 'customer', 'owed', 'limit', 'currency', 'count'],
     reasons: {
-      on_hold: { message: '{{customer}} is on hold.' },
+      on_hold: { message: '{{customer}} is on hold until the accounts manager takes the hold off.' },
       over_limit: { message: 'With this order {{customer}} would owe {{owed}} {{currency}}, and the credit limit is {{limit}}.' },
       more: MORE,
     },
   },
   // 85: goods for a customer on hold
   CUSTOMER_ON_HOLD: {
-    message: '{{document}} was not posted, because {{customer}} is on hold. The accounts manager can press Approve Credit on {{orders}}.',
+    message: '{{document}} was not posted, because {{customer}} is on hold. The accounts manager can take the hold off, or press Approve Credit on {{orders}}.',
     status: 409,
     params: ['document', 'customer', 'orders'],
     reasons: {
-      no_order: { message: '{{document}} was not posted, because {{customer}} is on hold. Ask the accounts manager.' },
+      no_order: { message: '{{document}} was not posted, because {{customer}} is on hold. The accounts manager can take the hold off.' },
     },
   },
   // 86: closed for accounts

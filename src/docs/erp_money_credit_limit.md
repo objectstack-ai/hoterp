@@ -8,14 +8,15 @@ order: 7
 
 See who owes you money and since when, send a customer a statement, and set how much a customer may owe before you stop delivering.
 
-Sales and Accounts see all of this. Only an accounts manager sets limits, puts customers on hold and approves orders.
+Sales and Accounts see all of this for customers, and Accounts alone for suppliers. Only an accounts manager sets limits, puts customers on hold and approves orders.
 
 ## Who Pays Late
 
 Open **Money › Receivables** and press **Ageing**. It lists every customer with what is open: what is not due yet, and what is overdue by up to 30, 60 or 90 days, or more. **Not Used Yet** is money that you have
 and that no bill has used: a credit, a deposit, or a payment that nobody has matched. It is below zero.
 
-Leave the day empty for today. For the end of last month, enter that day: you see what was open then, also when it has been paid since.
+Leave the day empty for today. For the end of last month, enter that day: you see what was open then, also when it has been paid since, by the due dates of now. A day after today shows what will be overdue then if
+nobody pays before.
 
 Each currency has rows of its own, with its sum below them. HotERP never adds up different currencies.
 
@@ -31,7 +32,7 @@ A statement shows a customer what you have billed, credited and received in a pe
 
 The balance at the end of one statement is the balance that the next one begins with. When something is open in another currency too, the statement says so: make one for that currency as well.
 
-A statement stays as it was, even when you post something later. For a new one, press the button again. HotERP keeps a statement for 30 days, and only you see it.
+A statement stays as it was, even when you post something later. **Worked Out** says when that was. For a new one, press the button again. HotERP keeps a statement for 30 days, and only you see it.
 
 Suppliers have the same button. Use it to compare what you owe with what the supplier says.
 
@@ -50,6 +51,8 @@ What counts is everything the customer has not paid for, with tax:
 - what is open on bills, less credits, deposits and other money that is not used yet
 - what is delivered and not billed
 - what is still to be delivered on confirmed orders, and the new order
+
+Goods that came back count until you have credited them. When the customer wants others in their place, those are not counted a second time.
 
 Other currencies are converted at the exchange rate of today.
 
@@ -80,5 +83,5 @@ The approval is for the total that the order has now. If the order is changed la
 | Message | What to do |
 |---|---|
 | **With this order … would owe …** | Wait for a payment, or ask an accounts manager to press **Approve Credit** on the order or to raise the limit. |
-| **… is on hold** | Ask an accounts manager. For a delivery, the message names the order to approve. |
+| **… is on hold** | Ask an accounts manager to take the customer off hold, or to approve the order. For a delivery, the message names the order. |
 | **… no exchange rate …** | The customer owes something in a currency that has no exchange rate for today. An accounts manager enters one under **Money › Exchange Rates**. |

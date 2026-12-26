@@ -26,7 +26,7 @@ export interface OrderToBe {
 /** What a customer counts with in each currency, with tax. A currency in which that is nothing is left out. */
 export type Exposure = { currency: string; amount: number }[];
 
-/** Goods that are to bill or to be delivered yet. A group is taxed together, as one bill would be: the lines of an order, or the plain lines of a movement. */
+/** Goods that are to bill or to be delivered yet. A group is taxed together, as one bill would be: what is to bill on an order, what is open on it, or the plain lines of a movement. */
 interface Group {
   customer: string;
   currency: string;
@@ -38,7 +38,8 @@ const coins = (amount: number | null | undefined, currency: string) => inCoins(a
 const count = (line: { base_quantity: number | null }) => BigInt(whole(line.base_quantity ?? 0));
 
 /**
- * What the bills asked for goods of confirmed orders that are billed and not with the customer, with the tax of the bill: that is what is owed for them. `above` has how much that is of each order line.
+ * What the bills asked for goods of confirmed orders that are billed and not with the customer, but are open again because others are to come, with the tax of the bill: they are in what is owed and in what is open.
+ * `above` has how much that is of each order line.
  *
  * It is taken off as *Credit* would give it back (rules 57 and 58): the newest bill first, and of a line of a bill only what the credits before have left of its amount and its tax.
  */
@@ -132,14 +133,16 @@ export const exposureOf = async (ctx: Ctx, customers: string[], toBe?: OrderToBe
     const { id: order, customer, currency, status } = orders.get(line.sales_order)!;
     const of = (count: number | null | undefined) => whole(count ?? 0);
     // What is open stays so on an order that was reopened. It counts again when the order is confirmed again.
-    const count = of(line.to_bill_quantity) + (status === 'confirmed' ? of(line.open_quantity) : 0);
+    const parts = { to_bill: of(line.to_bill_quantity), open: status === 'confirmed' ? of(line.open_quantity) : 0 };
     const as = lastConfirmed(line);
-    if (count > 0 && as.price != null && as.holds != null) {
+    if (as.price != null && as.holds != null) for (const [part, count] of Object.entries(parts)) {
+      if (count <= 0) continue;
       // What *Bill* asks for this much of the line.
       const said = inUnitOf(as, count, items.get(line.item)!, units, as.holds);
-      add(order, customer, currency!, as.tax_rate, amountOnBill({ quantity: said.quantity, price: priceInUnit(Number(as.price), as.holds, said.base_units_per_unit), discount: as.discount }, currency!));
+      add(`${order} ${part}`, customer, currency!, as.tax_rate, amountOnBill({ quantity: said.quantity, price: priceInUnit(Number(as.price), as.holds, said.base_units_per_unit), discount: as.discount }, currency!));
     }
-    const more = of(line.billed_quantity) - of(line.delivered_quantity) + of(line.returned_quantity);
+    // Where nothing is open, no replacement is counted twice, and what is owed is owed until it is credited.
+    const more = Math.min(of(line.billed_quantity) - of(line.delivered_quantity) + of(line.returned_quantity), of(line.open_quantity));
     if (status === 'confirmed' && more > 0) above.set(line.id, more);
   }
   const byLine = new Map(ordered.map((line) => [line.id, line]));

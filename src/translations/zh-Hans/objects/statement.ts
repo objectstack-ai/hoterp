@@ -16,6 +16,7 @@ export const erp_statement: ObjectTranslationData = {
     overdue: { label: '逾期金额' },
     other_currencies: { label: '其他未结币种', help: '每种货币单独一张对账单，因为不同币种不会相加。' },
     billing_address: { label: '账单地址' },
+    worked_out_at: { label: '生成时间', help: '此后过账的内容不在这张对账单上。' },
     owner_id: { label: '生成人' },
   },
   _actions: { erp_print_statement: { label: '打印', description: '纸质对账单，逾期的款项有标记。' } },

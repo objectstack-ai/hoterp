@@ -12,10 +12,11 @@ export const OPEN_ITEMS = {
   purchase: { party: 'supplier', item: 'erp_payable', link: 'payable', entry: 'erp_payable_entry' },
 } as const;
 
-/** Who reads what is open. Payables are read by two sets that have no capability in common that others lack. An action has the system's rights, so it asks for the caller. */
+/** Who may ask for ageing and statements: whoever sees what customers owe, and Accounts alone for suppliers. Purchasing reads payables, but neither of these. An action has the system's rights, so it asks for the caller. */
+export const MAY_ASK = { sales: 'erp_see_credit', purchase: 'erp_enter_money' } as const;
 export const refuseReader = (ctx: Pick<Ctx, 'user'>, side: MoneySide) => {
   if (!ctx.user) throw { code: 'DOCUMENT_NOT_FOUND' };
-  if (!(side === 'sales' ? ['erp_see_credit'] : ['erp_accept_differences', 'erp_enter_money']).some((capability) => callerMay(ctx, capability))) throw { code: 'NOT_ALLOWED' };
+  if (!callerMay(ctx, MAY_ASK[side])) throw { code: 'NOT_ALLOWED' };
 };
 
 /** One item with what was open on it. */

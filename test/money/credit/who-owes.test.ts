@@ -48,6 +48,29 @@ describe('Ageing and statements', () => {
       expect((await office.ageing('sales', day(1)))['NORTH USD']).toEqual({ to_30: 3, to_60: 12, to_90: 48, more: 192, total: 255 });
     });
 
+    it('EX-03-198: one table with a sum for each currency; and a limit is reached with the last cent, not before', async () => {
+      await office.setCredit('NORTH', { credit_limit: 1000 });
+      await office.exchange('EUR', 0.8, day(-30));
+      await desk.owes({ amount: 999.99 });
+      await desk.owes({ with: 'SOUTH', amount: 400, currency: 'EUR' });
+      const all = await office.ageing();
+      expect(Object.fromEntries(Object.entries(all).filter(([who]) => who.startsWith('sum')).map(([who, { total }]) => [who, total]))).toEqual({ 'sum USD': 999.99, 'sum EUR': 400 });
+      expect(await office.limits()).toMatchObject({ NORTH: { used: '99 %', left: '0.01' } });
+      await desk.owes({ amount: 0.01 });
+      expect(await office.limits()).toMatchObject({ NORTH: { used: '100 %', left: '0.00' } });
+    });
+
+    // Its bills are dated in a period that is closed for stock and accounts. Accounts can be closed with rule 86.
+    it('EX-03-199: by the due dates of now, and on a later day as if nothing is paid until then', async () => {
+      const first = await desk.owes({ amount: 300, date: day(-40), due: day(-20) });
+      await desk.owes({ amount: 200, date: day(-20), due: day(10) });
+      ok(await office.press('erp_sales_bill', 'erp_change_sales_bill_due_date', first, 'accounts', { due_date: day(5) }));
+      for (const [on, columns, said] of [[-5, { not_due: 500 }, day(-5)], [0, { not_due: 500 }, day()], [15, { to_30: 500 }, `${day(15)}, if nothing is paid by then`]] as const) {
+        expect((await office.ageing('sales', day(on)))['NORTH USD']).toEqual({ ...columns, total: 500 });
+        expect((await office.pressAgeing('sales', day(on))).data.day).toBe(said);
+      }
+    });
+
     it('of suppliers', async () => {
       await office.payables.paid({ amount: 75, date: day(-2) });
       expect(await office.ageing('purchase')).toEqual({ 'MILL USD': { not_used: -75, total: -75 }, 'sum USD': { not_used: -75, total: -75 } });
@@ -140,6 +163,33 @@ describe('Ageing and statements', () => {
       const [year, month] = day().split('-').map(Number);
       expect([head.from_date, head.to_date].map((date) => String(date).slice(0, 10))).toEqual([`${month === 1 ? year - 1 : year}-${String(month === 1 ? 12 : month - 1).padStart(2, '0')}-01`, day()]);
       expect(await office.pressStatement('NORTH', { from_date: day(), to_date: day(-1) })).toMatchObject({ ok: false, code: 'PERIOD_BACKWARDS' });
+    });
+
+    it('EX-03-197: stays as it was when it was worked out, is there for whoever asked only, and goes after a month', async () => {
+      await desk.owes({ amount: 500 });
+      const { id, after, head, lines } = await office.statement('NORTH');
+      expect([after, Math.abs(Date.parse(head.worked_out_at) - Date.now()) < 60_000]).toEqual([500, true]);
+      await desk.paid({ amount: 200 });
+      expect((await office.call('accounts', 'GET', `/data/erp_statement/${id}`)).data).toMatchObject({ record: { balance_after: 500, worked_out_at: head.worked_out_at } });
+      expect(await office.call('accountsManager', 'GET', `/data/erp_statement/${id}`)).toMatchObject({ ok: false });
+      const own = await office.pressStatement('NORTH', {}, 'sales', 'accountsManager');
+      ok(own);
+      expect(Number((await office.rows('erp_statement', { id: own.data.id }))[0].balance_after)).toBe(300);
+
+      const written = (days: number) => ({ created_at: new Date(Date.now() - days * 86_400_000).toISOString() });
+      const engine = office.stack.kernel.getService<any>('objectql');
+      const as = (days: number) => Promise.all([['erp_statement', { id }], ['erp_statement_line', { id: { $in: lines.map((line) => line.id) } }]].map(([object, where]) =>
+        engine.update(object, written(days), { where, multi: true, context: { isSystem: true, preserveAudit: true } })));
+      const left = async () => [(await office.rows('erp_statement', { id })).length, (await office.rows('erp_statement_line', { statement: id })).length];
+      for (const [days, there] of [[29, [1, lines.length]], [31, [0, 0]]] as const) {
+        await as(days);
+        await office.stack.kernel.getService<any>('lifecycle').sweep();
+        expect(await left()).toEqual(there);
+      }
+    });
+
+    it('EX-03-204: Purchasing makes none of a supplier', async () => {
+      expect(await office.pressStatement('MILL', {}, 'purchase', 'purchasing')).toMatchObject({ ok: false, status: 403 });
     });
 
     it('is seen by whoever asked for it only, and changed by nobody', async () => {

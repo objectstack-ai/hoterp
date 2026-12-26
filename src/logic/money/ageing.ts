@@ -42,13 +42,14 @@ const ageing = (side: MoneySide) => async (input: { day?: string }, ctx: ActionC
   const shown = (coins: Record<string, bigint>, currency: string) => Object.fromEntries(Object.entries(coins).map(([column, sum]) => [column, inWords(fromCoins(sum, currency), currency)]));
   const rows: Record<string, string>[] = [];
   const total = await ctx.text('total');
+  const until = day > dayOf(ctx, new Date()) ? await ctx.text('later', { day }) : day;
   for (const currency of [...new Set(sums.map((row) => row.currency))].sort(compare)) {
     const of = sums.filter((row) => row.currency === currency).map((row) => ({ ...row, code: parties.get(row.party)!.code as string, name: parties.get(row.party)!.name as string })).sort((a, b) => compare(a.code, b.code));
     for (const { code, name, coins } of of) rows.push({ code, party: name, currency, ...shown(coins, currency) });
     const all = Object.fromEntries([...COLUMNS, 'total'].map((column) => [column, of.reduce((sum, { coins }) => sum + coins[column], 0n)]));
     rows.push({ code: '', party: total, currency, ...shown(all, currency) });
   }
-  return { day, rows };
+  return { day: until, rows };
 };
 export const ageingOfReceivables = ageing('sales');
 export const ageingOfPayables = ageing('purchase');
