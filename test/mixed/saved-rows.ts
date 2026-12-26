@@ -8,11 +8,13 @@ type Row = Record<string, any>;
 const DAY = 86_400_000;
 const OBJECTS = config.objects!.map(({ name, fields }) => ({ name, fields: Object.entries(fields as Record<string, Row>).filter(([, { type }]) => type !== 'formula') }));
 /** The number of a document, which names it in what is saved. */
-const NUMBERS = ['movement_number', 'order_number', 'issue_number', 'report_number', 'receipt_number', 'run_number'];
+const NUMBERS = ['movement_number', 'order_number', 'issue_number', 'report_number', 'receipt_number', 'run_number', 'inspection_number', 'hold_number'];
+/** They name what they came from, and have a number of their own all the same. */
+const OF_QUALITY = ['erp_inspection', 'erp_hold'];
 /** A row belongs to the first of these that it has, and is named after it. */
-const PARENTS = ['bill', 'work_order', 'stock_movement', 'sales_order', 'purchase_order', 'purchase_receipt', 'material_issue', 'report'];
+const PARENTS = ['bill', 'work_order', 'stock_movement', 'sales_order', 'purchase_order', 'purchase_receipt', 'material_issue', 'report', 'hold', 'inspection'];
 /** What ../../src/data/ does not hold: what a hook writes anew, and who is asked last. */
-const LEFT_OUT = new Set(['words', 'slot', 'attempt']);
+const LEFT_OUT = new Set(['words', 'slot', 'attempt', 'notice_title', 'notice_message']);
 
 /** Every row of the app's own objects as it is now, by object and id. */
 export const allRows = async (shop: Pick<Shop, 'rows'>) => {
@@ -32,23 +34,27 @@ export const changedRows = (before: AllRows, after: AllRows) =>
 
 /**
  * The rows that are in `after` and not in `before`, as src/data/ loads them: days and moments counted back from the day that begins at `midnight`, codes in place of the ids of master data, ids of
- * their own that are the same each time, and no field that holds what a new row has anyway but the `key` it is found by. `also` are rows that were there and belong to it.
+ * their own that are the same each time, and no field that holds what a new row has anyway but the `key` it is found by. `also` are rows that were there and belong to it. `called` keeps the ids of
+ * rows without a number apart from those of another file.
  */
-export const savedRows = async (shop: Pick<Shop, 'rows'>, before: AllRows, after: AllRows, midnight: number, also: string[] = []) => {
+export const savedRows = async (shop: Pick<Shop, 'rows'>, before: AllRows, after: AllRows, midnight: number, { also = [], called = 'outside' }: { also?: string[]; called?: string } = {}) => {
   const people = new Map<string, string>();
   for (const [role, name] of Object.entries(STAFF)) people.set((await shop.rows('sys_user', { email: `${role.toLowerCase()}@example.com` }))[0]!.id, name);
+  // Who is responsible for something is named in src/data/ and signs in with an address of the demo company.
+  for (const { id, name } of await shop.rows('sys_user')) if (Object.values(STAFF).includes(name)) people.set(id, name);
   const fixed = new Set(demoCompany.flatMap(({ records }) => records.map(({ id }) => id)).filter(Boolean));
   const names = new Map<string, string>();
   // What was there is named by its code or its name when its id is not written in src/data/.
-  for (const rows of before.values()) for (const [id, row] of rows) names.set(id, fixed.has(id) ? id : (row.code ?? row.name ?? id));
+  for (const rows of before.values()) for (const [id, row] of rows) names.set(id, fixed.has(id) ? id : (row.code ?? row.batch_number ?? row.name ?? id));
 
   const added = OBJECTS.map(({ name, fields }) => ({ name, fields, rows: [...after.get(name)!.values()].filter(({ id }) => !before.get(name)!.has(id) || also.includes(name)) })).filter(({ rows }) => rows.length);
   const codeOf = (id: unknown) => names.get(String(id)) ?? String(id);
   const counts = new Map<string, number>();
-  const byParent = new Set(added.flatMap(({ name, rows }) => (NUMBERS.some((field) => rows[0]![field] != null && !rows[0]!.source_object) || name === 'erp_bill_of_materials' ? rows.map(({ id }) => id) : [])));
+  const byParent = new Set(added.flatMap(({ name, rows }) => (NUMBERS.some((field) => rows[0]![field] != null && (!rows[0]!.source_object || OF_QUALITY.includes(name))) || name === 'erp_bill_of_materials' ? rows.map(({ id }) => id) : [])));
   const nameIt = (object: string, row: Row) => {
     const number = NUMBERS.map((field) => row[field]).find((value) => value != null);
     if (object === 'erp_plan') return row.id;
+    if (object === 'erp_batch') return row.batch_number;
     if (object === 'erp_bill_of_materials') return `demo-bill-${codeOf(row.item)}-${row.version}`.toLowerCase();
     // Of the form that the loader takes as it is: src/data/posted-stock.ts.
     if (object === 'erp_production_report') return `00000000-0000-4000-8000-${row.report_number.slice(3).padStart(12, '0')}`;
@@ -59,15 +65,15 @@ export const savedRows = async (shop: Pick<Shop, 'rows'>, before: AllRows, after
     if (parent && row.line_number != null) return `${names.get(parent)}_${row.line_number}`;
     if (parent && object === 'erp_production_report_cost') return `${names.get(parent)}-cost`;
     counts.set(object, (counts.get(object) ?? 0) + 1);
-    return `maple_lane_${short}_${object.startsWith('erp_stock_') ? 'outside_' : ''}${counts.get(object)}`;
+    return `maple_lane_${short}_${object.startsWith('erp_stock_') || called !== 'outside' ? `${called}_` : ''}${counts.get(object)}`;
   };
   /** Documents first, by their number, then what belongs to them. */
   const order = ({ rows }: (typeof added)[number]) => (byParent.has(rows[0]!.id) ? 0 : 1);
   const sorted = (object: string, rows: Row[]) => {
     const key = (row: Row) => [
-      NUMBERS.map((field) => (row.source_object ? null : row[field])).find((value) => value != null) ?? '', object === 'erp_bill_of_materials' ? codeOf(row.item) : '',
-      codeOf(PARENTS.map((field) => row[field]).find((id) => byParent.has(id)) ?? ''), String(row.posted_at ?? ''), String(row.operation_number ?? row.line_number ?? row.source_line_number ?? 0).padStart(5, '0'),
-      String(row.kind ?? ''), String(row.item_code ?? (row.item ? codeOf(row.item) : '')), String(row.document ?? ''), String(row.needed_on ?? ''),
+      NUMBERS.map((field) => (row.source_object && !OF_QUALITY.includes(object) ? null : row[field])).find((value) => value != null) ?? '', object === 'erp_bill_of_materials' ? codeOf(row.item) : '',
+      codeOf(PARENTS.map((field) => row[field]).find((id) => byParent.has(id)) ?? ''), String(row.posted_at ?? ''), String(row.operation_number ?? row.line_number ?? row.position ?? row.source_line_number ?? 0).padStart(5, '0'),
+      String(row.kind ?? ''), String(row.item_code ?? (row.item ? codeOf(row.item) : '')), String(row.batch ? codeOf(row.batch) : ''), String(row.document ?? ''), String(row.needed_on ?? ''),
     ].join('|');
     return [...rows].sort((a, b) => (key(a) < key(b) ? -1 : 1));
   };
@@ -88,7 +94,7 @@ export const savedRows = async (shop: Pick<Shop, 'rows'>, before: AllRows, after
     return typeof stored === 'string' ? stored.replace(/\b\d{4}-\d\d-\d\d\b/g, (date) => `{{${daysAgo(date)}}}`) : stored;
   };
   return Object.fromEntries(added.map(({ name, fields, rows }) => [name, sorted(name, rows).map((row) => ({
-    ...(name === 'erp_plan' ? {} : { id: names.get(row.id) }),
+    ...(name === 'erp_plan' || name === 'erp_batch' ? {} : { id: names.get(row.id) }),
     ...Object.fromEntries(fields.map(([field, definition]) => [field, value(field, definition, row[field])]).filter(([, one]) => one !== undefined)),
     ...(name === 'erp_plan' ? {} : { created_at: at(row.created_at), created_by: people.get(row.created_by) }),
   }))])) as Record<string, Row[]>;
