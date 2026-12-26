@@ -43,4 +43,18 @@ export const qualityDatasets: TranslationData['datasets'] = {
       held: { label: '数量', description: '扣留的数量减去复判合格的数量。' },
     },
   },
+  erp_hold_decision: {
+    label: '扣留货物的处理决定',
+    dimensions: {
+      reason: { label: '原因', description: '为什么扣留。' },
+      product: { label: '产品', description: '被扣留的货物。' },
+      unit,
+      decision: { label: '处理决定', description: '怎样处理：让步接收、重新检验、报废、退回或返工。' },
+      decided_on: { label: '日期', description: '作出决定的日期。' },
+    },
+    measures: {
+      decisions: { label: '决定次数', description: '作出过多少次决定。' },
+      quantity: { label: '数量', description: '决定涉及的数量，按物料的基本单位。' },
+    },
+  },
 };

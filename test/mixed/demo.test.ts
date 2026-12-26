@@ -11,7 +11,7 @@ import { issueRoom } from '../making/issues/issues';
 import { openFloor } from '../making/reports/floor';
 import { stockroom } from '../movements/stockroom';
 import { expectSameStock, type Stage } from '../movements/storyteller';
-import { billsOfMaterials } from '../../src/data/making/bills';
+import { billsThen as billsOfMaterials } from './bills-then';
 import { prices } from '../../src/data/orders/prices';
 import { createModel, type Answer as InModel, type Movement } from '../oracle/model';
 import { playTrade, type TradeStep } from '../oracle/trade-story';
@@ -270,10 +270,10 @@ const saved = async (room: Stage['room'], midnight: number) => {
   const ids = new Map<string, string>();
   const idOf = (id: unknown) => (id == null ? undefined : (ids.get(String(id)) ?? expect.fail(`${id} is not saved`)));
   const code = (id: unknown) => room.codeOf(id) ?? undefined;
-  const rowsOf = async (object: string, order: (row: Record<string, any>) => (string | number)[], idFor: (row: Record<string, any>, i: number) => string) => {
+  const rowsOf = async (object: string, order: (row: Record<string, any>) => (string | number)[], idFor: (row: Record<string, any>, i: number) => string, named = (id: string) => `maple_lane_${id}`) => {
     const sorted = (await room.rows(object)).map((row) => ({ row, key: order(row) }))
       .sort((a, b) => a.key.map((part, i) => (part < b.key[i] ? -1 : part > b.key[i] ? 1 : 0)).find((sign) => sign !== 0) ?? 0).map(({ row }) => row);
-    sorted.forEach((row, i) => ids.set(row.id, `maple_lane_${idFor(row, i)}`));
+    sorted.forEach((row, i) => ids.set(row.id, named(idFor(row, i))));
     return sorted;
   };
   const numberAsId = (number: string) => number.toLowerCase().replace('-', '_');
@@ -288,7 +288,7 @@ const saved = async (room: Stage['room'], midnight: number) => {
   const balances = await rowsOf('erp_stock_balance', (row) => [code(row.warehouse)!, code(row.item)!, code(row.batch) ?? ''], (_, i) => `balance_${padded(i)}`);
 
   /** Orders and their goods, with every field of the object that holds something else than what it has by default. */
-  const whole = async (object: string, order: Parameters<typeof rowsOf>[1], idFor: Parameters<typeof rowsOf>[2], by = false) => {
+  const whole = async (object: string, order: Parameters<typeof rowsOf>[1], idFor: Parameters<typeof rowsOf>[2], by = false, named?: Parameters<typeof rowsOf>[3]) => {
     const fields = Object.entries(config.objects!.find(({ name }) => name === object)!.fields).filter(([, { type }]) => type !== 'formula');
     const value = (name: string, field: (typeof fields)[number][1], stored: unknown) => {
       if (stored == null || stored === '' || ('defaultValue' in field && field.defaultValue === stored)) return undefined;
@@ -299,7 +299,7 @@ const saved = async (room: Stage['room'], midnight: number) => {
       if (field.type === 'master_detail' || field.type === 'lookup') return ids.has(String(stored)) ? idOf(stored) : code(stored);
       return stored;
     };
-    return (await rowsOf(object, order, idFor)).map((row) => ({
+    return (await rowsOf(object, order, idFor, named)).map((row) => ({
       id: idOf(row.id), ...Object.fromEntries(fields.map(([name, field]) => [name, value(name, field, row[name])])), ...(by ? { created_at: at(row.created_at), created_by: names.get(row.created_by) } : {}),
     }) as Record<string, unknown>);
   };
@@ -330,8 +330,9 @@ const saved = async (room: Stage['room'], midnight: number) => {
   const given = new Set(recordsOf('erp_batch').map(({ batch_number }) => batch_number));
   const madeBatches = (await room.rows('erp_batch')).filter(({ batch_number }) => !given.has(batch_number)).sort((a, b) => (a.batch_number < b.batch_number ? -1 : 1))
     .map(({ batch_number, item, made_on, expires_on }) => ({ batch_number, item: code(item), made_on: date(made_on), expires_on: expires_on == null ? undefined : date(expires_on) }));
-  const productionReports = await whole('erp_production_report', (row) => [row.report_number], (row) => numberAsId(row.report_number), true);
-  const reportCosts = await whole('erp_production_report_cost', (row) => [idOf(row.report)!], (row) => `${idOf(row.report)!.slice(11)}_cost`);
+  // A ledger row is loaded before the report it names (src/data/posted-stock.ts). The loader takes such a name as it is only when it has the form of an id.
+  const productionReports = await whole('erp_production_report', (row) => [row.report_number], (row) => row.report_number.slice(3), true, (number) => `00000000-0000-4000-8000-${number.padStart(12, '0')}`);
+  const reportCosts = await whole('erp_production_report_cost', (row) => [idOf(row.report)!], (row) => `rp_${idOf(row.report)!.slice(-6)}_cost`);
 
   const stock = {
     movements: movements.map((row) => ({
