@@ -1,3 +1,4 @@
+import { expect } from 'vitest';
 import { day } from '../fixtures/stock-company';
 import type { Costingroom } from './costing-room';
 
@@ -53,37 +54,55 @@ export const billing = (room: Costingroom) => {
 };
 
 /**
- * Bills to customers and their credits as Post and Reverse leave them.
- * ⛔ Only until those are here (cards 3 and 4 of stage 3): then the tests press their buttons.
+ * Bills to customers by their buttons, and their credits as Post leaves them.
+ * ⛔ The latter only until credits are here (card 4 of stage 3): then the tests press their buttons too.
  */
 export const billingCustomers = (room: Costingroom) => {
   const engine = room.stack.kernel.getService<any>('objectql');
   const system = { context: { isSystem: true } };
-  type Line = { order_line?: string; movement_line?: string; credited_line?: string; item?: string; quantity?: number; price: number; price_only?: boolean };
-  const post = async (header: Record<string, unknown>, lines: Line[]): Promise<Billed> => {
-    const { id } = await room.create('accountsManager', 'erp_sales_bill', { customer: room.idOf('NORTH'), currency: 'USD', ...header });
+  type Goods = { order_line?: string; movement_line?: string };
+  /** The price of a line for an order is the order's, and Post holds it to that. */
+  type Line = Goods & { quantity?: number; price: number };
+  type Credit = Goods & { credited_line: string; quantity?: number; price: number; price_only?: boolean };
+  const saved = async (id: string, lines: string[]): Promise<Billed> => ({ id, number: (await room.rows('erp_sales_bill', { id }))[0].bill_number, lines });
+  /** A draft as Accounts enters it. */
+  const drafted = async (on: number, lines: Line[]) => {
+    const { id } = await room.create('accounts', 'erp_sales_bill', { customer: room.idOf('NORTH'), currency: 'USD', kind: 'bill', bill_date: day(on) });
     const ids: string[] = [];
-    for (const [at, { quantity = 1, price, item = 'DESK', ...line }] of lines.entries()) {
-      const goods = line.order_line || line.movement_line;
-      const [{ id: itemId, base_unit }] = await room.rows('erp_item', { code: item });
-      // A reversal has the opposite amounts, and quantities above zero.
-      const amount = ((header.reverses ? -1 : 1) * Math.round(quantity * price * 100)) / 100;
-      const { id: added } = await engine.insert('erp_sales_bill_line', { sales_bill: id, line_number: at + 1, quantity, price, amount, ...(goods ? { item: itemId, base_quantity: quantity, base_unit } : { category: room.idOf('Freight') }), ...line }, system);
-      await engine.update('erp_sales_bill_line', { id: added, company_amount: amount }, system);
-      ids.push(added);
-    }
-    await engine.update('erp_sales_bill', { id, status: header.reverses ? 'reversal' : 'posted' }, system);
-    await engine.update('erp_sales_bill', { id, posted_at: new Date().toISOString() }, system);
-    return { id, number: (await room.rows('erp_sales_bill', { id }))[0].bill_number, lines: ids };
+    for (const { quantity = 1, ...line } of lines)
+      ids.push((await room.create('accounts', 'erp_sales_bill_line', { sales_bill: id, quantity, ...(!line.order_line && !line.movement_line && { category: room.idOf('Freight') }), ...line })).id);
+    return saved(id, ids);
   };
+  const post = ({ id }: { id: string }) => room.press('erp_sales_bill', 'erp_post_sales_bill', id, 'accounts');
   return {
-    billed: (on: number, lines: Line[], header: Record<string, unknown> = {}) => post({ kind: 'bill', bill_date: day(on), ...header }, lines),
-    credited: (on: number, lines: Line[]) => post({ kind: 'credit', bill_date: day(on) }, lines),
+    drafted,
+    post,
+    async billed(on: number, lines: Line[]) {
+      const bill = await drafted(on, lines);
+      expect(await post(bill)).toMatchObject({ ok: true });
+      return bill;
+    },
+    async credited(on: number, lines: Credit[]) {
+      const { id } = await room.create('accountsManager', 'erp_sales_bill', { customer: room.idOf('NORTH'), currency: 'USD', kind: 'credit', bill_date: day(on) });
+      const ids: string[] = [];
+      for (const [at, { quantity = 1, price, ...line }] of lines.entries()) {
+        const [{ item, base_unit }] = await room.rows('erp_sales_bill_line', { id: line.credited_line });
+        const amount = Math.round(quantity * price * 100) / 100;
+        const { id: added } = await engine.insert('erp_sales_bill_line', { sales_bill: id, line_number: at + 1, quantity, price, amount, item, base_quantity: quantity, base_unit, ...line }, system);
+        await engine.update('erp_sales_bill_line', { id: added, company_amount: amount }, system);
+        ids.push(added);
+        const [object, goods] = line.order_line ? ['erp_sales_order_line', line.order_line] : ['erp_stock_movement_line', line.movement_line!];
+        const [{ billed_quantity }] = await room.rows(object, { id: goods });
+        if (!line.price_only) await engine.update(object, { id: goods, billed_quantity: Number(billed_quantity) - quantity }, system);
+      }
+      await engine.update('erp_sales_bill', { id, status: 'posted' }, system);
+      await engine.update('erp_sales_bill', { id, posted_at: new Date().toISOString() }, system);
+      return saved(id, ids);
+    },
     async billReversed(bill: { id: string }, on: number) {
-      const [{ kind }] = await room.rows('erp_sales_bill', { id: bill.id });
-      const lines = (await room.rows('erp_sales_bill_line', { sales_bill: bill.id })).sort((a, b) => a.line_number - b.line_number);
-      await engine.update('erp_sales_bill', { id: bill.id, status: 'reversed' }, system);
-      return post({ kind, reverses: bill.id, bill_date: day(on) }, lines.map(({ order_line, movement_line, item, quantity, price, price_only }) => ({ order_line, movement_line, item: room.codeOf(item)!, quantity: Number(quantity), price: Number(price), price_only })));
+      const answer = await room.press('erp_sales_bill', 'erp_reverse_sales_bill', bill.id, 'accountsManager', { bill_date: day(on) });
+      expect(answer).toMatchObject({ ok: true });
+      return saved(answer.data.id, []);
     },
   };
 };

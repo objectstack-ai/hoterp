@@ -16,7 +16,7 @@ describe('What a bill to a customer earns', () => {
   });
   afterAll(() => room?.close());
   beforeEach(async () => {
-    for (const object of ['erp_sales_margin', 'erp_sales_bill_line', 'erp_sales_bill']) await room.remove(object);
+    for (const object of ['erp_sales_margin', 'erp_receivable_entry', 'erp_receivable', 'erp_sales_bill_tax', 'erp_sales_bill_line', 'erp_sales_bill']) await room.remove(object);
     await room.start();
   });
   afterEach(async () => {
@@ -32,6 +32,8 @@ describe('What a bill to a customer earns', () => {
   const receive = (on: number, quantity: number, unit_cost: number | null) => room.receive('MAIN', [{ item: 'DESK', quantity, ...(unit_cost !== null && { unit_cost }) }], { date: day(on) });
   const sold = async (quantity: number, price = 180, item = 'DESK') => (await room.confirmed('sales', { with: 'NORTH', lines: [{ item, quantity, price }] })).lines[0];
   const delivered = (order_line: string, on: number, quantity: number) => room.delivered({ with: 'NORTH', date: day(on), lines: [{ for: order_line, quantity }] });
+  /** Hours of ASSEMBLY that were worked: a service is delivered too, from no warehouse. */
+  const worked = (order_line: string, on: number, quantity: number) => room.delivered({ with: 'NORTH', warehouse: null, date: day(on), lines: [{ for: order_line, quantity }] });
   /** `[bill, date, quantity, amount, cost, margin]` of every line, by bill. Without a cost it says so. */
   const margins = async () => {
     const lines = new Map((await room.rows('erp_sales_bill_line')).map((line) => [line.id, line]));
@@ -76,6 +78,64 @@ describe('What a bill to a customer earns', () => {
     expect(await margins()).toEqual([[first.number, day(-8), 4, 720, 424, 296], [second.number, day(-6), 6, 1080, 636, 444]]);
   });
 
+  it('EX-03-80: goods that come back one at a time take with them what each was billed for', async () => {
+    await receive(-9, 7, 5);
+    const { lines: [order_line] } = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 7, price: 12.345, discount: 2.5 }] });
+    const delivery = await delivered(order_line, -8, 7);
+    const bill = await bills.billed(-8, [{ order_line, quantity: 7, price: 12.345 }]);
+    const credits: string[] = [];
+    for (const price of [12.04, 12.04, 12.03, 12.04, 12.03, 12.04, 12.03]) {
+      const on = credits.length - 7;
+      await room.cameBack('sales', delivery, { ...room.some(delivery, 1, false), date: day(on) });
+      credits.push((await bills.credited(on, [{ order_line, credited_line: bill.lines[0], quantity: 1, price }])).number);
+    }
+    await run();
+    // 7 × 5.00 = 35.00 left and 5.00 came back each time. All of it adds up to nothing.
+    const cameBack = (amount: number) => [-1, amount, -5, Math.round((amount + 5) * 100) / 100];
+    expect(await margins()).toEqual([
+      [bill.number, day(-8), 7, 84.25, 35, 49.25],
+      ...[-12.04, -12.04, -12.03, -12.04, -12.03, -12.04, -12.03].map((amount, at) => [credits[at], day(at - 7), ...cameBack(amount)]),
+    ]);
+  });
+
+  it('EX-03-80, in the other case: what was credited before of the price only, and then all of it', async () => {
+    await receive(-9, 10, 115);
+    const order_line = await sold(10);
+    const delivery = await delivered(order_line, -8, 10);
+    const bill = await bills.billed(-8, [{ order_line, quantity: 10, price: 180 }]);
+    const less = await bills.credited(-7, [{ order_line, credited_line: bill.lines[0], price: 50, price_only: true }]);
+    await room.cameBack('sales', delivery, { ...room.some(delivery, 10, false), date: day(-6) });
+    const back = await bills.credited(-6, [{ order_line, credited_line: bill.lines[0], quantity: 10, price: 175 }]);
+    await run();
+    expect(await margins()).toEqual([[bill.number, day(-8), 10, 1800, 1150, 650], [less.number, day(-7), null, -50, 0, -50], [back.number, day(-6), -10, -1750, -1150, -600]]);
+  });
+
+  it('EX-03-100: a bill that is refused earns nothing until it is posted', async () => {
+    await receive(-9, 10, 115);
+    const order_line = await sold(10);
+    await delivered(order_line, -2, 10);
+    const early = await bills.drafted(-3, [{ order_line, quantity: 10, price: 180 }]);
+    expect(await bills.post(early)).toMatchObject({ ok: false, code: 'BILL_NOT_POSTED' });
+    await run();
+    expect(await margins()).toEqual([]);
+    const bill = await bills.billed(-2, [{ order_line, quantity: 10, price: 180 }]);
+    await run();
+    expect(await margins()).toEqual([[bill.number, day(-2), 10, 1800, 1150, 650]]);
+  });
+
+  it('EX-03-136: the older delivery is billed last, and each bill earns on its own day', async () => {
+    await receive(-11, 10, 115);
+    const order_line = await sold(10);
+    await delivered(order_line, -10, 4);
+    await delivered(order_line, 0, 6);
+    const newer = await bills.billed(0, [{ order_line, quantity: 6, price: 180 }]);
+    await run();
+    const older = await bills.billed(-10, [{ order_line, quantity: 4, price: 180 }]);
+    await run();
+    // 6 × 180.00 − 6 × 115.00, and 4 × 180.00 − 4 × 115.00.
+    expect(await margins()).toEqual([[newer.number, day(0), 6, 1080, 690, 390], [older.number, day(-10), 4, 720, 460, 260]]);
+  });
+
   it('EX-03-99: no margin while the cost is missing, on no line of the item', async () => {
     const receipt = await receive(-9, 10, null);
     const order_line = await sold(4);
@@ -96,7 +156,8 @@ describe('What a bill to a customer earns', () => {
     await delivered(order_line, -33, 10);
     const bill = await bills.billed(-33, [{ order_line, quantity: 10, price: 180 }]);
     const reversal = await bills.billReversed(bill, -2);
-    const other = await bills.billed(-2, [{ order_line: hours, item: 'ASSEMBLY', quantity: 3.5, price: 40 }, { price: 12 }]);
+    await worked(hours, -2, 3.5);
+    const other = await bills.billed(-2, [{ order_line: hours, quantity: 3.5, price: 40 }, { price: 12 }]);
     await run();
     expect(await margins()).toEqual([
       [bill.number, day(-33), 10, 1800, 1150, 650], [reversal.number, day(-2), -10, -1800, -1150, -650], [other.number, day(-2), 3.5, 140, 0, 140], [other.number, day(-2), null, 12, 0, 12],
@@ -142,10 +203,11 @@ describe('What a bill to a customer earns', () => {
     const [desks, screws, hours] = [await sold(10), await sold(2, 9, 'SCREW'), await sold(3.5, 40, 'ASSEMBLY')];
     await delivered(desks, -65, 10);
     await delivered(screws, -65, 2);
-    const bill = await bills.billed(-65, [{ order_line: desks, quantity: 10, price: 180 }, { order_line: screws, item: 'SCREW', quantity: 2, price: 9 }]);
+    const bill = await bills.billed(-65, [{ order_line: desks, quantity: 10, price: 180 }, { order_line: screws, quantity: 2, price: 9 }]);
     await run();
     await bills.billReversed(bill, -2);
-    await bills.billed(-2, [{ order_line: hours, item: 'ASSEMBLY', quantity: 3.5, price: 40 }, { price: 12 }]);
+    await worked(hours, -2, 3.5);
+    await bills.billed(-2, [{ order_line: hours, quantity: 3.5, price: 40 }, { price: 12 }]);
     await run();
     const [{ name: north }] = await room.rows('erp_customer', { code: 'NORTH' });
     expect(await rowsOf(reports.MarginsByCustomer, day(-70), day(-60))).toEqual([[north, 1800, 1150, 650, 1]]);
