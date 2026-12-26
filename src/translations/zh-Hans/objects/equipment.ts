@@ -45,7 +45,8 @@ export const erp_equipment: ObjectTranslationData = {
       description: '{{ record.name }} 今天换上新表计。累计运行量会继续计算，维护计划不受影响。',
       submitText: '更换表计',
       successMessage: '{{ record.name }} 的表计已更换。',
-      params: { last_value: { label: '旧表计读数' }, first_value: { label: '新表计读数' } },
+      preflight: { fields: { records: '上次更换' }, columns: { records: { created_at: '更换时间', 'created_by.name': '更换人' } } },
+      params: { last_value: { label: '旧表计读数', helpText: "最新读数：{{ record.meter_value | default:'无' }}（{{ record.meter_read_on | default:'从未读过' }}）" }, first_value: { label: '新表计读数' } },
       refusals: refusalsOf(ReplaceMaintenanceMeter),
     },
     erp_report_maintenance_fault: {

@@ -106,6 +106,8 @@ export const erp_sales_order: ObjectTranslationData = {
       successMessage: '{{ result.request }} 是缺货的采购申请草稿。请核对后提交。',
       outcomeMessages: {
         planned: '{{ result.request }} 是缺货的采购申请草稿。请核对后提交。以下物料按需求计划，不在其中：{{ result.planned }}。请查看“采购建议”。',
+        partly: '{{ result.request }} 是缺货的采购申请草稿。请核对后提交。以下草稿中已有一部分，这里只是其余的数量：{{ result.partly }}。',
+        planned_and_partly: '{{ result.request }} 是缺货的采购申请草稿。请核对后提交。以下物料按需求计划，不在其中：{{ result.planned }}。请查看“采购建议”。以下草稿中已有一部分，这里只是其余的数量：{{ result.partly }}。',
       },
       refusals: refusalsOf(RequestMissing),
     },

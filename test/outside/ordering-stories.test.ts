@@ -17,8 +17,8 @@ type Did = Pick<Answer, 'ok'> & Partial<Answer>;
 
 /**
  * Random stories of work orders and purchase orders for outside work, told to the app and to the second calculation (test/oracle/README.md, *Checking work done outside*).
- * What this card is about is pressed in the app: work orders, their reports, purchase orders and *Order Outside Work*. ⛔ Sending and receiving are cards 8 and 9: whether
- * they go through says the second calculation, and what they leave is written beneath the app. So `brokenOutside`, which wants their documents, is asked there.
+ * What this card is about is pressed in the app: work orders, their reports, purchase orders and *Order Outside Work*. Sending is in the stories of its own (test/outside/sending/stories.test.ts); here an issue
+ * or a return with pieces alone follows it. ⛔ Receiving is card 9: whether it goes through says the second calculation, and what it leaves is written beneath the app. So `brokenOutside`, which wants their documents, is asked there.
  */
 describe('Stories of ordering outside work', () => {
   let room: Ordering;

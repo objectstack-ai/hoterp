@@ -30,6 +30,12 @@ export const OrderLowStock = defineAction({
         format: 'table',
         columns: [{ path: 'item', label: 'Item' }, { path: 'warehouse', label: 'Warehouse' }, { path: 'drafts', label: 'Drafts' }],
       },
+      {
+        path: 'partly',
+        label: 'Only the Rest Ordered: Drafts Already Ask for a Part',
+        format: 'table',
+        columns: [{ path: 'item', label: 'Item' }, { path: 'warehouse', label: 'Warehouse' }, { path: 'drafts', label: 'Drafts' }],
+      },
       { path: 'no_supplier', label: 'Not Ordered: No Active Preferred Supplier', format: 'text' },
       { path: 'not_low', label: 'Not Ordered: Not Low', format: 'text' },
       { path: 'planned', label: 'Not Ordered: Planned by Need. See Suggestions to Order', format: 'text' },

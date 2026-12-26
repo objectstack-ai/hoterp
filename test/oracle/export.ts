@@ -42,7 +42,7 @@ interface ExportedPayment {
 const nothing = () => ({
   customers: [] as string[],
   suppliers: [] as string[],
-  /** Of both sides. A reversal has the opposite amounts, and so has a credit. */
+  /** Of both sides. A reversal has the opposite amounts. A credit has them above zero, and says what it is (rule 91). */
   bills: [] as ExportedBill[],
   /** `amount` with the line's tax where that counts as cost. */
   lines: [] as { bill: string; line: number; account: string | null; amount: string; credits: { bill: string; line: number } | 'settled outside' | null }[],
@@ -102,8 +102,7 @@ export function createExports(stock: Stock['inside'], data: MoneyData['inside'],
       const bill = bills.books.bills.get(id);
       if (bill) {
         const { side, kind, partner, date, due, currency, net, total, company, reverses, posted, taxes } = bill;
-        const isMinus = (kind === 'credit') !== (reverses !== null);
-        const show = (value: bigint) => formatDecimal(isMinus ? -value : value);
+        const show = (value: bigint) => formatDecimal(reverses === null ? value : -value);
         parties[side].add(partner);
         sheets.bills.push({ id, side, kind: kind as 'bill' | 'credit', partner, date, due, currency, net: show(net), tax: show(total - net), total: show(total), company: show(company), reverses });
         for (const { line, amount, tax, taxRate, category, item, credits } of posted) {
@@ -136,6 +135,7 @@ export function createExports(stock: Stock['inside'], data: MoneyData['inside'],
     makeExport: (id: string, through: Day, by: PermissionSet[] = ADMINISTRATOR) => act(() => {
       allow(by, 'make an export');
       if (books.exports.some((one) => one.id === id)) throw new Error(`${id} is taken`);
+      if (through > stock.dayOf(stock.now())) refuse(90, `${through} is later than today`);
       const found = collect(through);
       set(books, { exports: [...books.exports, { id, through, status: 'made', documents: found.documents, matches: new Set(found.rows.map(keyOf)), sheets: write(found) }] });
     }),

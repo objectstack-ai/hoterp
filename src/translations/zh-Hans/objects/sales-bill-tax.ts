@@ -8,6 +8,8 @@ export const erp_sales_bill_tax: ObjectTranslationData = {
   fields: {
     sales_bill: billOfLine('sales'),
     ...billTaxFields('sales'),
+    paper_taxed_amount: { label: '计税金额' },
+    paper_tax: { label: '税额' },
   },
   _views: { default: { label: TAX_BY_RATE } },
 };

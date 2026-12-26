@@ -8,9 +8,9 @@ const REVERSED = "record.status == 'reversed'";
 const A_BILL = "record.kind in ['bill', 'opening', 'settled_outside']";
 const OF_THE_BILL = { relationshipField: 'sales_bill' };
 const LINES = { childObject: 'erp_sales_bill_line', ...OF_THE_BILL, sort: ['line_number'] };
-const LINE = ['line_number', 'item_code', 'item', 'category', 'description', 'quantity', 'unit', 'price', 'discount', 'tax_rate', 'amount'];
+const LINE = ['line_number', 'item_code', 'item', 'category', 'description', 'quantity', 'unit', 'price', 'discount', 'tax_rate', 'paper_amount'];
 
-/** A bill or a credit for the customer. Opened by *Print*. */
+/** A bill or a credit for the customer. Opened by *Print*. Its amounts are those for paper (`onPaperOf` in src/objects/money.ts): a reversal reads like the credit or the bill it stands for. */
 export const SalesBillPrint = definePage({
   name: 'erp_sales_bill_print',
   label: 'Bill',
@@ -41,7 +41,7 @@ export const SalesBillPrint = definePage({
         details(['billing_address', 'customer', 'bill_date', 'reference', 'currency'], "record.status != 'reversal' && record.kind == 'credit'"),
         // Which one it takes back stands where the terms of payment do on a bill.
         details(['billing_address', 'customer', 'bill_date', 'reverses', 'reference', 'currency'], TAKES_BACK),
-        table('erp_reversed_by', { childObject: 'erp_sales_bill', relationshipField: 'reverses', title: 'Reversed By', sort: ['bill_number'] }, ['bill_number', 'bill_date', 'total'], REVERSED),
+        table('erp_reversed_by', { childObject: 'erp_sales_bill', relationshipField: 'reverses', title: 'Reversed By', sort: ['bill_number'] }, ['bill_number', 'bill_date', 'paper_total'], REVERSED),
         // A line without goods may be below zero, so no line is left off.
         table('erp_lines', { ...LINES, title: 'Lines' }, LINE, "record.kind != 'credit'"),
         // The customer sees which bill each line of a credit is for.
@@ -53,8 +53,8 @@ export const SalesBillPrint = definePage({
           style: { breakInside: 'avoid' },
           properties: {
             children: [
-              table('erp_taxes', { childObject: 'erp_sales_bill_tax', ...OF_THE_BILL, title: 'Tax by Rate', sort: ['percentage'] }, ['tax_rate', 'percentage', 'taxed_amount', 'tax'], 'record.tax != 0'),
-              details(['net', 'tax', 'total']),
+              table('erp_taxes', { childObject: 'erp_sales_bill_tax', ...OF_THE_BILL, title: 'Tax by Rate', sort: ['percentage'] }, ['tax_rate', 'percentage', 'paper_taxed_amount', 'paper_tax'], 'record.tax != 0'),
+              details(['paper_net', 'paper_tax', 'paper_total']),
             ],
           },
         },

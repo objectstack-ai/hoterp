@@ -149,7 +149,7 @@ describe('Purchase requests, the worked examples', () => {
     expect(answer.data).toMatchObject({ id: made.id, request: made.number });
     expect(made.lines).toEqual([['DESK', 'MAIN', 3, piece]]);
     expect((await room.rows('erp_purchase_request_line', { id: made.ids[0] }))[0]).toMatchObject({ sales_order_line: sold.lines[0], needed_by: '2030-03-01' });
-    expect(await room.ask('missing', sold.id)).toMatchObject({ ok: false, message: `Nothing is missing for ${sold.number}: stock and what is on its way cover it.` });
+    expect(await room.ask('missing', sold.id)).toMatchObject({ ok: false, message: `These drafts already cover what is missing for ${sold.number}: ${made.number}. Release, submit or confirm them.` });
   });
 
   it.each([[200, 1, box], [100, 200, piece]])('EX-02-73 a request in boxes, of %i at the end', async (size, quantity, unit) => {
@@ -193,6 +193,47 @@ describe('Purchase requests, the worked examples', () => {
     await room.order(lines);
     expect(await room.orderLow([level])).toMatchObject({ ok: true });
     expect((await room.purchaseOrders()).map((order) => order.lines)).toEqual([[['SCREW', 'MAIN', 100, piece]], [['SCREW', 'MAIN', 210, piece]]]);
+  });
+
+  describe('EX-02-136 half a desk on a draft', () => {
+    it('on a level: what is left is asked for in whole desks, and the answer names the first draft', async () => {
+      const level = await room.level('DESK', 5, 10);
+      const first = await room.wanted([['DESK', 2.5]]);
+      expect(await room.ask('submit', first.id)).toMatchObject({ ok: false });
+      const answer = await room.requestLow([level]);
+      const [, second] = await room.requests();
+      expect(second.lines).toEqual([['DESK', 'MAIN', 8, piece]]);
+      expect(answer.data).toEqual({ made: [{ request: second.number, lines: '1' }], partly: [{ item: 'DESK', warehouse: 'MAIN', drafts: first.number }] });
+      expect(await room.call('employee', 'PATCH', `/data/erp_purchase_request_line/${first.lines[0]}`, { quantity: 3 })).toMatchObject({ ok: true });
+      for (const { id } of [first, second]) await room.asks('submit', id);
+      expect(await room.requestLow([level])).toMatchObject({ ok: false, message: expect.stringContaining('Not low') }); // 3 + 8 = 11
+    });
+
+    it('a box that is not a unit of the item any more counts for nothing', async () => {
+      await room.receive('MAIN', [{ item: 'SCREW', quantity: 90 }]);
+      const level = await room.level('SCREW', 100, 400);
+      await room.wanted([['SCREW', 1, { unit: box }]]);
+      const [{ id, base_units_per_unit }] = await room.rows('erp_item_unit', { item: room.idOf('SCREW'), unit: box });
+      expect(await room.call('masterData', 'DELETE', `/data/erp_item_unit/${id}`)).toMatchObject({ ok: true });
+      try {
+        const answer = await room.requestLow([level]);
+        const [, second] = await room.requests();
+        expect(second.lines).toEqual([['SCREW', 'MAIN', 310, piece]]);
+        expect(answer.data).toEqual({ made: [{ request: second.number, lines: '1' }] });
+      } finally {
+        await room.create('masterData', 'erp_item_unit', { item: room.idOf('SCREW'), unit: box, base_units_per_unit: Number(base_units_per_unit) });
+      }
+    });
+
+    it('for a line of a sales order: Request What Is Missing asks for 8', async () => {
+      const sold = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 10 }] });
+      const first = await room.wanted([['DESK', 2.5, { for: sold.lines[0] }]], 'sales');
+      const answer = await room.asks('missing', sold.id);
+      const [, second] = await room.requests();
+      expect(second.lines).toEqual([['DESK', 'MAIN', 8, piece]]);
+      expect(answer.data).toMatchObject({ outcome: 'partly', partly: first.number });
+      expect(await room.ask('missing', sold.id)).toMatchObject({ ok: false, message: expect.stringContaining(`: ${first.number}, ${second.number}. Release`) });
+    });
   });
 
   it('EX-02-135 a supplier who is not there any more', async () => {

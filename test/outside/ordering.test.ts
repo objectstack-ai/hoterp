@@ -4,7 +4,7 @@ import { ordersOutOfBalance } from '../orders/balance-of-orders';
 import { openOrdering, type Ordering } from './ordering';
 import { refused } from './shop';
 
-/** Ordering in part 5B of docs/stages/05/examples.md. What is sent and received in an example is written beneath the app: it is tested with cards 8 and 9. */
+/** Ordering in part 5B of docs/stages/05/examples.md. What is received in an example is written beneath the app: it is tested with card 9. */
 describe('Ordering outside work', () => {
   let room: Ordering;
   let work: string;
@@ -61,6 +61,29 @@ describe('Ordering outside work', () => {
       expect(await room.line(lines[0].id)).toMatchObject({ delivered_quantity: 10, open_quantity: 10 });
       expect(await room.tryOrder([work])).toMatchObject(refused('NO_OUTSIDE_WORK_TO_ORDER', text(drafts[0].order_number)));
       expect(await room.rows('erp_purchase_order')).toHaveLength(1);
+    });
+
+    it('EX-05-118 half a piece of outside work', async () => {
+      const first = await room.purchase('Bright Coating', [{ for: [work], quantity: 2.5 }]);
+      expect(await room.confirmOrder(first.id)).toMatchObject({ ok: false });
+      const { drafts: [second], made, ...rest } = await room.orderOutside([work]);
+      expect(made).toHaveLength(1);
+      expect(rest).toEqual({ partly: [{ operation: `${await numberOf(work)} · 20 Coat`, drafts: first.number }] });
+      expect((await room.rows('erp_purchase_order_line', { purchase_order: second.id })).map(({ quantity }) => Number(quantity))).toEqual([18]);
+      expect(await room.tryOrder([work])).toMatchObject(refused('NO_OUTSIDE_WORK_TO_ORDER', text(first.number, second.order_number)));
+      await room.good(room.editLine(first.lines[0], { quantity: 2 }));
+      for (const { id } of [first, second]) await room.good(room.confirmOrder(id));
+      expect(await room.numbers(work)).toEqual([20, 20, 0, 0]);
+    });
+
+    it('EX-05-119 what is left is rounded up to the decimals of the product, also when the service has more', async () => {
+      const { id: service } = await room.create('masterData', 'erp_item', { code: 'FINE COATING', name: 'Fine Coating', kind: 'service', base_unit: 'H87', decimals: 1 });
+      room.know('FINE COATING', service);
+      await room.good(room.activate((await room.frameBill({ service })).id));
+      const { id: fine } = await room.usualOrder();
+      await room.purchase('Bright Coating', [{ for: [fine], quantity: 2.5 }]);
+      const { drafts: [second] } = await room.orderOutside([fine]);
+      expect((await room.rows('erp_purchase_order_line', { purchase_order: second.id })).map(({ item, quantity }) => [item, Number(quantity)])).toEqual([[service, 18]]);
     });
 
     // Rule 53 of docs/stages/03/design.md: as an order that a person enters.
@@ -384,7 +407,9 @@ describe('Ordering outside work', () => {
       await room.good(room.closeOrder(first.id));
       await room.good(room.reopen(work));
       expect(await room.change(work, 20, { supplier: room.idOf('Oak Works') })).toMatchObject(held(text('7')));
+      await room.good(room.release(work)); // a return is posted for a released order only
       await room.sent(work, -7);
+      await room.good(room.reopen(work));
       await room.good(room.change(work, 20, { supplier: room.idOf('Oak Works') }));
       await room.good(room.release(work));
       const { drafts: [second] } = await room.orderOutside([work]);

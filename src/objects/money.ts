@@ -33,6 +33,19 @@ const NOT_LATER = 'It may be earlier than today, not later.';
 /** An amount in the currency that `currencyField` of the same record names. */
 export const amountIn = (currencyField: string, label: string, more: Record<string, unknown> = {}) =>
   ({ type: 'currency' as const, label, currencyConfig: { currencyMode: 'record' as const, currencyField }, ...more });
+/**
+ * An amount as it stands on the customer's paper: the reversal of a bill prints as a credit and that of a credit as a bill (rule 59), and on either the amounts are written
+ * above zero (rule 56). So a print turns the sign of a reversal, and every other document has the stored amount. Only prints name these fields; records and screens
+ * keep the stored ones.
+ */
+export const onPaperOf = (amount: string, label: string, document?: string) => {
+  const its = document ? `record.${document}` : 'record';
+  return {
+    type: 'formula' as const, label, returnType: 'currency' as const, hidden: true,
+    currencyConfig: { currencyMode: 'record' as const, currencyField: document ? `${document}.currency` : 'currency' },
+    expression: { dialect: 'cel' as const, source: `record.${amount} == null ? null : (${its}.status == 'reversal' ? 0.0 - record.${amount} : record.${amount})` },
+  };
+};
 export const currencyOf = (inlineHelpText?: string) => ({ type: 'text' as const, label: 'Currency', valueDomain: 'iso_4217_currency' as const, inlineHelpText });
 
 /**

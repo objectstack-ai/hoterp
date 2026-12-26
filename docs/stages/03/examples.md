@@ -2050,3 +2050,50 @@ nothing is billed. *Received, not billed* is opened for T−1, then for the same
 PAINTCO: 1,000.00 and its 50 lines.
 
 *Screens*, rule 89.
+
+### EX-03-206 A currency that is kept
+
+SOUTH is billed in JPY. A draft bill for NORTH in USD has one saved line, "Delivery", 1 at 30.00. Through the API its customer is
+changed to SOUTH. Then the currency JPY is sent for it, and then EUR. In another case the only line of a new draft bill for
+NORTH in USD is deleted, and EUR is chosen.
+
+**Answer.** The bill is SOUTH's and stays USD 30.00. JPY is answered as saved, the answer shows USD, and nothing has changed. EUR is
+refused. In the other case EUR is refused too, and the message says that a new bill is the way; that one can be in EUR.
+
+Rule 94.
+
+### EX-03-207 An opening bill that waits for its number
+
+NORTH owes 700.00 from the old system. An *opening* bill is entered without *Reference* and saved, and Post is pressed. 2026-0815 is
+entered, and Post is pressed again. A row of an import of what is open has no number.
+
+**Answer.** The draft is saved. Post is refused and asks for the number, then NORTH owes 700.00. The row is refused.
+
+Rule 60.
+
+### EX-03-208 Another customer, another address
+
+NORTH's billing address is 1 North Street, SOUTH's is 2 South Road. On a draft bill for NORTH "Gate 4" is typed over the address, and the
+note is changed. Then the customer is changed to SOUTH. In another case "Gate 9" is entered in the same save as SOUTH.
+
+**Answer.** "Gate 4" stays when the note is changed. With SOUTH the address is SOUTH's, 2 South Road. In the other case it is "Gate 9".
+
+*Documents*.
+
+### EX-03-209 The role table, fourth part
+
+A set of the customer's own, *Groups*, opens item groups for editing and names no field. Another, *Holds*, opens customers and names *on
+hold* as editable. NORTH is on hold. For each attempt a separate user holds only what is named.
+
+| Who | Attempt | Answer |
+|---|---|---|
+| Whoever administers the installation, with no position | write the account for sales of an item group; write the account for stock in Settings; take NORTH's hold off; change NORTH's credit limit | yes; yes; no; no |
+| Stock clerk | read the account for sales of an item group; write it; take NORTH's hold off | yes; no; no |
+| Stock clerk, with *Groups* | write the account for sales of an item group | yes |
+| Master data, with *Groups* | write the account for sales of an item group | no |
+| Stock clerk, with *Holds* | take NORTH's hold off | yes |
+| *Holds* alone | take NORTH's hold off | no |
+
+**Answer.** As in the table.
+
+*Who may do what*.
