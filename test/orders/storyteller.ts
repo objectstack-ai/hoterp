@@ -59,6 +59,8 @@ const nameThem = async ({ room }: Stage, model: Model) => {
     expect(made.map(({ order_number }) => order_number)).toEqual([]);
   }
 };
+/** Where the app has an order that another card's act makes. */
+export const knowOrder = (name: string, side: Side, id: string) => void orders.set(name, { id, side });
 export const orderIdOf = (name: string) => orders.get(name)!.id;
 export const documentOf = (name: string) => documents.get(name)!;
 export const orderOf = (name: string) => orders.get(name)!;
@@ -152,16 +154,17 @@ export const orderActs: Acts = {
     const { object, field, party, due } = ORDERS[order.kind];
     const { room, unitOf } = stage;
     const old = orders.get(order.id);
-    const lines = await Promise.all(order.lines.map(async ({ line, item, quantity, unit, warehouse, price, discount = '0', due: day = null, for: link, request }) => ({
+    const lines = await Promise.all(order.lines.map(async ({ line, item, quantity, unit, warehouse, price, discount = '0', due: day = null, for: link, request, taxRate }) => ({
       line,
       values: {
         item: room.idOf(item), quantity: Number(quantity), ...(unit ? { unit: unitOf(unit) } : {}), warehouse: warehouse ? room.idOf(warehouse) : null,
-        ...(price === undefined ? {} : { price: price === null ? null : Number(price) }), discount: Number(discount), [due]: day,
+        ...(price === undefined ? {} : { price: price === null ? null : Number(price) }), discount: Number(discount), [due]: day, ...(taxRate === undefined ? {} : { tax_rate: taxRate && room.idOf(taxRate) }),
         ...(order.kind === 'purchase' ? { ...(await linksTo(stage, link)), purchase_request_line: request ? await requestLine(stage, request) : null } : {}),
       },
     })));
     const head = {
       [party]: room.idOf(order.partner), order_date: order.date, ...(order.currency ? { currency: order.currency } : {}),
+      ...(order.terms === undefined ? {} : { payment_terms: order.terms && room.idOf(order.terms) }),
       ...(order.reserve ? { reserve_stock: order.reserve.replace(' ', '_') } : {}), ...(order.address ? { delivery_address: order.address } : {}),
     };
     // The platform keeps an order in its currency as long as a deleted line of it is in the recycle bin.

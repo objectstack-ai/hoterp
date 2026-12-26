@@ -3,7 +3,7 @@ import type { ActionContext } from '@objectstack/spec/ui';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { dayText } from '../days.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
-import { openOn, progressOf, type AnyOrder, type OrderLine } from '../goods/orders.js';
+import { billedOf, openOn, progressOf, type AnyOrder, type OrderLine } from '../goods/orders.js';
 import { forOutside, refuseOutsideLine, takeOutside, writeOnOrder, type TakenOutside } from '../outside/ordering.js';
 import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
 import { creditAtConfirm } from '../money/credit-limit.js';
@@ -124,14 +124,19 @@ const read = async (ctx: Ctx, id: string, side: Side) => {
 /** The lines that Confirm changes, and then the order. */
 const writeLines = async (ctx: Ctx, { of: { object } }: Side, confirmed: Confirmed[]) => {
   // A line of which nothing changes is not written: that takes about 10 ms, and 500 of them wait for it.
-  for (const { line, next } of confirmed)
+  for (const { line, next } of confirmed) {
+    // Bills go by this, also when the order is reopened, changed and closed without another Confirm.
+    const { quantity, unit, price, discount, tax_rate } = { ...line, ...next };
+    const number = (value: unknown) => (value == null ? null : Number(value));
+    Object.assign(next, { confirmed_quantity: Number(quantity), confirmed_unit: unit, confirmed_price: number(price), confirmed_discount: Number(discount ?? 0), confirmed_tax_rate: tax_rate || null });
     if (Object.entries(next).some(([field, value]) => (typeof value === 'number' ? line[field] == null || whole(line[field]) !== whole(value) : (line[field] || false) !== (value || false))))
       await rowsOf(ctx, `${object}_line`).update({ ...next, id: line.id });
+  }
 };
 const writeOrder = (ctx: Ctx, { of: { object } }: Side, order: AnyOrder, confirmed: Confirmed[], also: Record<string, unknown> = {}) =>
   rowsOf(ctx, object).update({
     id: order.id, revision: (order.revision || 0) + 1, first_confirmed_at: order.first_confirmed_at || new Date().toISOString(),
-    delivered: progressOf(confirmed.map(({ line, next }) => ({ ...line, ...next }))),
+    delivered: progressOf(confirmed.map(({ line, next }) => ({ ...line, ...next }))), billed: billedOf(confirmed.map(({ line, next }) => ({ ...line, ...next }))),
     total: totalOf(confirmed.map(({ line }) => line.amount), order.currency), ...also,
   });
 
