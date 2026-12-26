@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Answer, User } from '../kit/app';
-import { outcomes } from '../kit/concurrency';
+import { allAtOnce, outcomes } from '../kit/concurrency';
 import { ordering } from '../outside/ordering';
 import { receiving } from '../outside/receiving';
 import { runShop } from '../outside/shop';
@@ -65,6 +65,20 @@ describe('receiving outside work on PostgreSQL', () => {
       expect((await room.reportsOf(id)).filter(({ status }) => status === 'posted')).toHaveLength(received / good);
       return good === 6 ? 'both posted' : 'one posted, one refused';
     }).then(() => undefined), 600_000);
+
+  it('EX-05-41 forty at once: 16 are posted, with 60 on order and with 50', async () => {
+    const forty = await room.app.users(40, 'erp_stock_clerk');
+    for (const [quantity, refusal] of [[60, 'MORE_THAN_GIVEN'], [50, 'MORE_THAN_ORDERED']] as const) {
+      const { id } = await room.usualOrder(50, 50);
+      const { lines: [line] } = await room.confirmedPurchase('Bright Coating', [{ for: [id], quantity }]);
+      const papers: { id: string }[] = [];
+      for (const _ of forty) papers.push(await room.draftReceipt([{ for: line!, good: 3 }]));
+      const answers = await allAtOnce(forty, (clerk, i) => room.postReceipt(papers[i]!.id, clerk));
+      expect(outcomes(answers), said(answers)).toEqual({ ok: 16, [refusal]: 24 });
+      expect((await room.made(id)).slice(0, 3)).toEqual([48, 0, 2]);
+      expect(await room.delivered(line!)).toEqual([48, quantity - 48]);
+    }
+  }, 300_000);
 
   it('receipts that name two work orders in opposite order, beside each other', () =>
     rounds(async () => {

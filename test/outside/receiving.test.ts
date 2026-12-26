@@ -267,6 +267,16 @@ describe('Receiving outside work', () => {
     expect(await hangers(order)).toEqual([30, 10, 0]);
   });
 
+  it.each([[21, 1], [20, 2]])('EX-05-45 a warehouse at the supplier that holds %d', async (there, owed) => {
+    await room.receive('COATER STOCK', [{ item: 'HANGER', quantity: there }]);
+    const { id: order, line: coat } = await takesAtCoater(12);
+    await room.sent(order, 12);
+    expect(await room.tryReceiveWork([{ for: coat, good: 10, scrapped: 1 }])).toMatchObject(refused('MATERIALS_MISSING', has(`HANGER in COATER-ST: 22 needed, ${there} can be taken`, '10 can be reported')));
+    await room.receiveWork([{ for: coat, good: 10, scrapped: 1, report_anyway: true }]);
+    expect(await hangers(order)).toEqual([there, owed, 0]);
+    expect(await room.made(order)).toEqual([10, 1, 1, 10, 10]);
+  });
+
   it('EX-05-90 the other way round', async () => {
     const { id, number } = await room.receiveWork([{ for: line, good: 10, scrapped: 1 }]);
     const { id: packed } = await room.good(room.report(work, 30, 10));
