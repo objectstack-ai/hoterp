@@ -25,7 +25,7 @@ What was not tried is under [Not verified](#not-verified). What products cost (p
 | A company in New York | Checks 3 and 4: its clock was set, day by day |
 | Everybody at once | Checks 5 to 7, 9 and 10 |
 | Volume | Check 8: 1,000,000 ledger rows, 10,000 items, 10,000 work orders and a trail of 1,000 batches, from `test/fixtures/volume.ts` |
-| A closed month, and one with a clock of its own | EX-04-90; EX-04-36 and 79 |
+| A closed month, and two with a clock of their own | EX-04-90; EX-04-36 and 79; EX-04-57 and 95 |
 | Updated | EX-04-111: a company that worked with the commit before the first of part 4B, opened with this one |
 | The demo company | Check 11 |
 
@@ -125,6 +125,8 @@ of production, the overview and a work order of 200 materials open in the browse
 - **The first runs** of the examples had errors of my scripts: a unit that does not exist, a wrong person, a line without a price. What is kept is a whole second run on a server that
   had the first one in it. In it the sharing out of free stock, which runs every ten minutes, is stood in for by **Reserve**; the job itself is in
   EX-04-55, 111, 137 and 138.
+- **By the hour:** the machine was started again before 17:00 UTC, while EX-04-57 and 95 waited for their second full hour. Both were run again from the beginning, on a new
+  installation whose clock was set to just before each hour, so that the check ran by itself.
 - **Refusals in Chinese:** the five lines with `!!` have English in them. Four are names of operations as they were typed. The fifth is the platform's answer to somebody who
   calls a button through the API that is not on their screen.
 - **Lists at phone size** in the two weeks were read on the last day.

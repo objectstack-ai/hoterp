@@ -9,6 +9,7 @@ Kept as they were run, with the paths of that machine: everything lies in `/home
 | `clockfile.cjs` | lets the server read how far its clock is ahead from a file, so a day can pass without a new start. It goes only forwards |
 | `lib`, `ex`, `or`, `pk` | what the scripts share; `pk` is that of production |
 | `e1`, `e2`, `e3`, `race`, `timed`, `clock`, `closed`, `up` | the examples of the stage; `par.sh` runs one of them in several shares at once |
+| `timed-clock`, `next-hour.sh` | the examples that wait for a full hour, with the server started again just before it |
 | `own` | the nine new examples. `JOB=on` waits for the job that shares out free stock |
 | `w.sh`, `walk.js`, `second.sh`, `walk-b.js` | the two weeks on the screen, a step at a time, and the other buttons |
 | `roles`, `rate`, `crowd`, `speed`, `loadvol`, `scr-speed.js`, `typing-*`, `agent-p`, `zh` | checks 5 to 10 |
