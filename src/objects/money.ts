@@ -1,5 +1,5 @@
 import { F, P, cel } from '@objectstack/spec';
-import { POSTED_CLOSED_STATES, forBodies, postedAt, postedStatus } from './order-lines.js';
+import { POSTED_CLOSED_STATES, forBodies, ofDocument, orderOfLine, postedAt, postedStatus } from './order-lines.js';
 import { PRICE, QUANTITY, atMostFiveDecimals } from './quantity.js';
 import { WRITE_OFF_REASONS } from './write-off-reasons.js';
 
@@ -220,6 +220,8 @@ export const billLineFields = (side: Side) => {
     // The line hook writes it: nobody sets a number, so none is there twice.
     line_number: { type: 'number' as const, label: 'Line', scale: 0, readonly: true },
     order_line: { ...lookup('Order Line', `${order}_line`), descriptionField: 'description' },
+    [own(order)]: orderOfLine(order),
+    ...ofDocument(document, 'bill_date'),
     // A *plain line*: goods that moved without an order.
     movement_line: { ...lookup('Movement Line', 'erp_stock_movement_line'), inlineHelpText: 'Goods that moved without an order.' },
     credited_line: {
@@ -265,7 +267,7 @@ export const billLineGroups = (side: Side, more: string[] = []) => [
   {
     key: 'line', label: 'Line',
     fields: [
-      own(SIDES[side].bill), 'line_number', 'order_line', 'movement_line', 'credited_line', 'price_only', ...more, 'category', 'item', 'item_code', 'description',
+      own(SIDES[side].bill), 'line_number', 'order_line', own(SIDES[side].order), 'movement_line', 'credited_line', 'price_only', ...more, 'category', 'item', 'item_code', 'description',
       'quantity', 'unit', 'base_quantity', 'base_units_per_unit',
     ],
   },
@@ -367,6 +369,15 @@ export const paidInAdvance = (side: Side) => [
   { list: `erp_${SIDES[side].item}`, label: 'Deposits' },
   { list: `${SIDES[side].payment}_line`, label: 'Payments in Advance' },
 ];
+/** The tabs of an order with what moved the goods of its lines, and with what billed or credited them: src/objects/order-lines.ts, `orderOfLine`. A phone shows the first three columns after the number. */
+export const documentsOfOrder = (side: Side) => {
+  const goods = side === 'sales' ? 'delivery' : 'purchase_receipt';
+  const bill = own(SIDES[side].bill);
+  return [
+    { list: `erp_${goods}_line`, label: side === 'sales' ? 'Deliveries and Returns' : 'Receipts and Returns', columns: [goods, 'document_date', 'document_status', 'quantity', 'item', 'returned_line'] },
+    { list: `erp_${bill}_line`, label: 'Bills and Credits', columns: [bill, 'document_date', 'document_status', 'amount', 'item', 'quantity', 'credited_line'] },
+  ];
+};
 /** On a customer or a supplier: what is still open. */
 export const openItems = (side: Side) => ({ list: `erp_${SIDES[side].item}`, columns: ['source_document_number', 'kind', 'item_date', 'due_date', 'amount', 'open_amount'] });
 export const openItemLists = (side: Side) => [

@@ -27,6 +27,8 @@ export const goodsOfLine = async (ctx: LineHook, side: Side, { line, before, bil
   /** The field that names them. */
   const goods = line.order_line ? 'order_line' : line.movement_line ? 'movement_line' : null;
   const found = goods && ((await rowsOf(ctx, goods === 'order_line' ? `${order}_line` : 'erp_stock_movement_line').findOne({ where: { id: line[goods] } })) as Row | null);
+  // For the tabs of the order (`orderOfLine`).
+  put({ [order_field]: (goods === 'order_line' && found?.[order_field]) || null });
   /** The order line as it was last confirmed, or the line of the movement, with what its unit holds. */
   const named: (Row & { holds: number | null }) | null = found && (goods === 'order_line' ? lastConfirmed(found) : { ...found, holds: found.base_units_per_unit });
   const item = named && (await ctx.api.object('erp_item').findOne({ where: { id: named.item } }));

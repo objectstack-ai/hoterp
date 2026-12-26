@@ -2099,6 +2099,8 @@
    "base_units_per_unit": 1,
    "base_quantity": 12,
    "base_unit": "H87",
+   "purchase_order": "maple_lane_po_000023",
+   "document_status": "reversed",
    "created_at": "20 08:15:00",
    "created_by": "Marcus Reyes"
   },
@@ -2113,6 +2115,8 @@
    "base_units_per_unit": 1,
    "base_quantity": 12,
    "base_unit": "H87",
+   "purchase_order": "maple_lane_po_000023",
+   "document_status": "reversal",
    "created_at": "20 08:50:00",
    "created_by": "Dana Whitfield"
   },
@@ -2127,6 +2131,8 @@
    "base_units_per_unit": 1,
    "base_quantity": 10,
    "base_unit": "H87",
+   "purchase_order": "maple_lane_po_000023",
+   "document_status": "posted",
    "created_at": "20 09:00:00",
    "created_by": "Marcus Reyes"
   },
@@ -2141,6 +2147,8 @@
    "base_units_per_unit": 1,
    "base_quantity": 2,
    "base_unit": "H87",
+   "purchase_order": "maple_lane_po_000023",
+   "document_status": "posted",
    "created_at": "19 08:30:00",
    "created_by": "Marcus Reyes"
   },
@@ -2155,6 +2163,8 @@
    "base_units_per_unit": 1,
    "base_quantity": 14,
    "base_unit": "H87",
+   "purchase_order": "maple_lane_po_000024",
+   "document_status": "posted",
    "created_at": "8 08:30:00",
    "created_by": "Marcus Reyes"
   },
@@ -2171,6 +2181,8 @@
    "base_unit": "H87",
    "returned_line": "maple_lane_pr_000019_1",
    "replacement_wanted": true,
+   "purchase_order": "maple_lane_po_000024",
+   "document_status": "posted",
    "hold": "maple_lane_hg_000011",
    "created_at": "7 08:45:00",
    "created_by": "Ingrid Solberg"

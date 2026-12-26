@@ -137,7 +137,7 @@ describe('Returns', () => {
       expect(await room.goodsLines('sales', draft)).toMatchObject([{ order_line: lines[0], quantity: 2 }]);
       const [service] = await room.rows('erp_delivery_line', { id: delivery.lines[1] });
       await room.stack.seed('erp_delivery_line', [{
-        delivery: draft.id, line_number: 2, order_line: lines[1], returned_line: service.id, item: service.item, quantity: 1, unit: service.unit, base_unit: service.base_unit,
+        delivery: draft.id, line_number: 2, order_line: lines[1], sales_order: service.sales_order, document_status: 'draft', returned_line: service.id, item: service.item, quantity: 1, unit: service.unit, base_unit: service.base_unit,
       }]);
       expect(await room.postGoods('sales', draft)).toMatchObject({ ok: false, code: 'SERVICE_NOT_RETURNED', message: expect.stringContaining('ASSEMBLY') });
       await room.reversed('sales', delivery);

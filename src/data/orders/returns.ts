@@ -82,7 +82,7 @@ const documents: Seed[] = [
   defineSeed(PurchaseReceiptLine, {
     env,
     externalId: 'id',
-    records: [{ ...HANDLE, ...BOX, id: `${RECEIPT}_1`, purchase_receipt: RECEIPT, line_number: 1, order_line: `${PURCHASE}_1`, quantity: 2, base_quantity: ORDERED }],
+    records: [{ ...HANDLE, ...BOX, id: `${RECEIPT}_1`, purchase_receipt: RECEIPT, line_number: 1, order_line: `${PURCHASE}_1`, purchase_order: PURCHASE, document_status: 'posted', quantity: 2, base_quantity: ORDERED }],
   }),
   defineSeed(Delivery, {
     env,
@@ -103,7 +103,7 @@ const documents: Seed[] = [
     { id: `${DELIVERY}_1`, delivery: DELIVERY, quantity: ORDERED, base_quantity: ORDERED },
     { id: `${RETURN}_1`, delivery: RETURN, quantity: RETURNED, base_quantity: RETURNED, returned_line: `${DELIVERY}_1`, replacement_wanted: true },
   ].map((line) => defineSeed(DeliveryLine, {
-    env, externalId: 'id', records: [{ ...HANDLE, base_units_per_unit: 1, line_number: 1, order_line: `${SALES}_1`, ...line }],
+    env, externalId: 'id', records: [{ ...HANDLE, base_units_per_unit: 1, line_number: 1, order_line: `${SALES}_1`, sales_order: SALES, document_status: 'posted', ...line }],
   })),
 ];
 
