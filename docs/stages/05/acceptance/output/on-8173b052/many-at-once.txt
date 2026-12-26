@@ -1,0 +1,24 @@
+EX-05-41, 60 ordered: all forty answered in 12.8 s
+EX-05-41, 60 ordered {"done":16,"3 at 20 Coat are too many, because 2 are ready there.":24}
+EX-05-41, 60 ordered ok   posted, refused, errors: [16,24,""]
+EX-05-41, 60 ordered ok   good: 48
+EX-05-41, 60 ordered ok   numbers and documents: ""
+EX-05-41, 50 ordered: all forty answered in 11.4 s
+EX-05-41, 50 ordered {"done":16,"Line 1: 3 COATI…D0LIK are too many for …. 50 are ordered, 48 have been":24}
+EX-05-41, 50 ordered ok   posted, refused, errors: [16,24,""]
+EX-05-41, 50 ordered ok   good: 48
+EX-05-41, 50 ordered ok   numbers and documents: ""
+Order Outside Work beside the report before it 20 rounds: {"report done, order done, drafts for 20":20}
+Order Outside Work beside the report before it ok   rounds in which something is wrong: []
+Close of the purchase order beside a receipt 20 rounds: {"receipt Line 1: … is closed. Reopen and confirm it, then post …., close done":20}
+Close of the purchase order beside a receipt ok   rounds in which something is wrong: []
+Close of the purchase order beside Release of the work order 20 rounds: {"release done, close done":20}
+Close of the purchase order beside Release of the work order ok   rounds in which something is wrong: []
+Reversal of a report while its pieces are sent 20 rounds: {"reversal … cannot be reversed: 10 Weld would have passed on 0 pieces, and 12 ha, issue done":10,"reversal done, issue 12 pieces are too many for 20 Coat. 10 Weld has passed on 0, and 0 of ":10}
+Reversal of a report while its pieces are sent ok   rounds in which something is wrong: []
+Two receipts at once, each for two operations of one work order 20 rounds: {"one done, other done":20}
+Two receipts at once, each for two operations of one work order ok   rounds in which something is wrong: []
+Reopen of a closed purchase order beside another supplier for the operation 20 rounds: {"reopen done, order is draft, other supplier 20 Coat of … keeps its service and its supplier, because these purchas":10,"reopen done, order is draft, other supplier done":10}
+Reopen of a closed purchase order beside another supplier for the operation ok   rounds in which something is wrong: []
+Change dates of one purchase order beside a receipt for another of the same operation 20 rounds: {"receipt done, dates done":20}
+Change dates of one purchase order beside a receipt for another of the same operation ok   rounds in which something is wrong: []

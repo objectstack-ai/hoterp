@@ -1,7 +1,7 @@
 import { ObjectSchema } from '@objectstack/spec/data';
 import { atMostFiveDecimals } from './quantity.js';
 import { place } from './maintenance-fields.js';
-import { checkFields, limitFields, measuredValue } from './quality-fields.js';
+import { checkFields, KEPT_BY_THE_SYSTEM, limitFields, measuredValue } from './quality-fields.js';
 
 const fixed = <T extends Record<string, object>>(fields: T) =>
   Object.fromEntries(Object.entries(fields).map(([name, field]) => [name, { ...field, readonly: true }])) as { [K in keyof T]: T[K] & { readonly: true } };
@@ -16,6 +16,7 @@ export const InspectionCheck = ObjectSchema.create({
   pluralLabel: 'Checks',
   description: 'One thing that was looked at or measured, and whether it is OK.',
   icon: 'list-checks',
+  ...KEPT_BY_THE_SYSTEM,
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'what',
