@@ -101,13 +101,15 @@ describe('Ageing and statements', () => {
       await desk.owes({ amount: -50, date: day(-10) });
       // A write-off is dated as the payment that brings it, or today.
       await desk.paid({ amount: 0.01, date: day(-5), lines: [{ for: second, amount: 0.01, written_off: 9.99, write_off_reason: 'bank_charge' }] });
-      const { before, after, moved, lines, open, overdue } = await office.statement('NORTH', { from_date: day(-30), to_date: day() });
+      const { before, after, moved, lines, openLines, open, overdue } = await office.statement('NORTH', { from_date: day(-30), to_date: day() });
       expect([before, after]).toEqual([500, 540]);
       expect(moved).toEqual([['payment', -200, 300], ['bill', 300, 600], ['credit', -50, 550], ['payment', -0.01, 549.99], ['written_off', -9.99, 540]]);
       expect(lines.slice(0, 2).map(({ reference }) => reference)).toEqual(['Transfer 9', null]);
       expect(open).toEqual([['bill', 300, 11], ['credit', -50, 0], ['bill', 290, 0]]);
       expect(overdue).toBe(300);
-      expect(lines.filter(({ part }) => part === 'open').map(({ reference }) => reference)).toContain('PO 77');
+      // To store a line takes a thousandth of a second, so what stands in both parts is stored once.
+      expect(lines.map(({ part }) => part)).toEqual(['moved', 'both', 'both', 'moved', 'moved', 'open']);
+      expect(openLines.map(({ reference }) => reference)).toContain('PO 77');
 
       // One statement ends at the balance that the next begins with.
       const until = await office.statement('NORTH', { from_date: day(-60), to_date: day(-15) });
@@ -126,7 +128,7 @@ describe('Ageing and statements', () => {
       ok(await desk.match([bill, one.id]));
       ok(await desk.undo((await desk.settledOn(bill))[0].id));
       ok(await desk.match([bill, two.id]));
-      const open = async (to_date: string) => (await office.statement('NORTH', { from_date: day(-30), to_date })).lines.filter(({ part }) => part === 'open').map(({ document_number, open_amount }) => [document_number, Number(open_amount)]);
+      const open = async (to_date: string) => (await office.statement('NORTH', { from_date: day(-30), to_date })).openLines.map(({ document_number, open_amount }) => [document_number, Number(open_amount)]);
       expect(await open(day(-15))).toEqual([[two.number, -100]]);
       expect(await open(day())).toEqual([[one.number, -100]]);
     });

@@ -46,10 +46,16 @@ const makeStatement = (side: MoneySide) => async (input: Period, ctx: ActionCont
     other_currencies: others.map((other) => other.currency).sort(compare).join(', ') || null,
     billing_address: address.length ? [party.name, ...address].join('\n').slice(0, 1000) : null,
   });
-  const lines = [
-    ...moved.map(({ balance, ...line }) => ({ part: 'moved' as const, balance, ...line })),
-    ...open.map(({ open: open_amount, overdue, due, ...line }) => ({ part: 'open' as const, open_amount, due_date: due, days_overdue: overdue || null, ...line })),
-  ].map(({ date, document, ...line }, i) => ({ statement: id, line_number: i + 1, currency, line_date: date, document_number: document, ...line }));
+  // To store a line is what takes the time, about a thousand in a second. So a bill of the period that is still open is one line for both parts.
+  const left = new Map(open.map(({ item, amount, open: open_amount, overdue, due, ...line }, i) => [item, { ...line, amount, open_amount, due_date: due, days_overdue: overdue || null, open_number: i + 1 }]));
+  const inPeriod = moved.map(({ item, ...line }) => {
+    const rest = item === undefined ? undefined : left.get(item);
+    if (!rest || rest.amount !== line.amount) return { part: 'moved' as const, ...line };
+    left.delete(item!);
+    return { part: 'both' as const, ...rest, ...line };
+  });
+  const lines = [...inPeriod, ...[...left.values()].map((line) => ({ part: 'open' as const, ...line }))]
+    .map(({ date, document, ...line }, i) => ({ statement: id, line_number: i + 1, currency, line_date: date, document_number: document, ...line }));
   try {
     for (const some of inChunks(lines, 200)) await ctx.api.object('erp_statement_line').insert(some);
   } catch (error) {

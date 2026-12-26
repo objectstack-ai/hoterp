@@ -43,12 +43,14 @@ export const credit = (office: Office) => {
       const { id } = well(await acts.pressStatement(party, params, side), 'Statement').data;
       const [head] = await office.rows('erp_statement', { id });
       const lines = (await office.rows('erp_statement_line', { statement: id })).sort((a, b) => a.line_number - b.line_number);
-      const of = (part: string) => lines.filter((line) => line.part === part);
+      // A bill of the period that is still open is one line for both parts.
+      const of = (part: string, number: string) => lines.filter((line) => [part, 'both'].includes(line.part)).sort((a, b) => a[number] - b[number]);
+      const [movedLines, openLines] = [of('moved', 'line_number'), of('open', 'open_number')];
       return {
         id: id as string, head, before: Number(head.balance_before), after: Number(head.balance_after), overdue: Number(head.overdue),
-        moved: of('moved').map(({ kind, amount: changed, balance }) => [kind, Number(changed), Number(balance)]),
-        open: of('open').map(({ kind, open_amount, days_overdue }) => [kind, Number(open_amount), days_overdue == null ? 0 : Number(days_overdue)]),
-        lines,
+        moved: movedLines.map(({ kind, amount: changed, balance }) => [kind, Number(changed), Number(balance)]),
+        open: openLines.map(({ kind, open_amount, days_overdue }) => [kind, Number(open_amount), days_overdue == null ? 0 : Number(days_overdue)]),
+        lines, movedLines, openLines,
       };
     },
   };
