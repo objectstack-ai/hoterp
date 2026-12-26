@@ -381,6 +381,6 @@ describe('Where a batch went', () => {
     expect(await room.press('erp_material_issue', 'erp_post_material_issue', draft, 'clerk')).toMatchObject({ ok: true });
     const { data } = await room.press('erp_batch', 'erp_where_did_it_go', room.idOf('L1'), 'qualityManager');
     // Every cell of the table: a new one is seen here.
-    expect(data.orders).toEqual([{ level: '1', order: number, item: 'GLUE', batch: 'L1', used: '1', made: null }]);
+    expect(data.orders).toEqual([{ level: '1', order: number, item: 'GLUE', batch: 'L1', used: '1', made: null, waiting: null, held: null }]);
   });
 });

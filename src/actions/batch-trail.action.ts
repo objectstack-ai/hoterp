@@ -15,9 +15,14 @@ const table = (path: string, label: string, columns: Record<string, string>) => 
 });
 const moved = (path: string, label: string, party: 'Customer' | 'Supplier') =>
   table(path, label, { date: 'Date', party, item: 'Item', batch: 'Batch', quantity: 'Quantity', document: 'Document' });
-const orders = table('orders', 'Work Orders', { level: 'Level', order: 'Work Order', item: 'Item', batch: 'Batch', used: 'Used', made: 'Made' });
+const orders = table('orders', 'Work Orders', { level: 'Level', order: 'Work Order', item: 'Item', batch: 'Batch', used: 'Used', made: 'Made', waiting: 'Waiting', held: 'Held' });
 /** Rule 215 of docs/stages/06-quality/design.md. There only when one of the batches on the list is blocked. */
 const blocked = table('blocked', 'These Are Blocked', { item: 'Item', batch: 'Batch', since: 'Blocked On', why: 'Why' });
+/** What docs/stages/06-quality/design.md adds to rule 123. Two tables, because a cell has no word for a status in the language of the reader. Each is there only when it has a row. */
+const inspected = table('inspected', 'Inspected', {
+  date: 'Date', document: 'Inspection', item: 'Item', batch: 'Batch', quantity: 'Quantity', accepted: 'Accepted', rejected: 'Rejected',
+});
+const toInspect = table('to_inspect', 'Not Inspected Yet', { document: 'Inspection', item: 'Item', batch: 'Batch', quantity: 'Quantity' });
 
 export const WhereDidItGo = defineAction({
   name: 'erp_where_did_it_go',
@@ -32,11 +37,11 @@ export const WhereDidItGo = defineAction({
     exposed: true,
     requiresConfirmation: false,
     description:
-      'Lists level by level which work orders used a batch and what they made of it, and every sale and sample of the batch and of the batches made from it, with customer, date and quantity. Under blocked are those of the batches that nobody may use, and why. Level 1 used the batch itself. Quantities are in the base unit of the item. Changes nothing.',
+      'Lists level by level which work orders used a batch and what they made of it, and every sale and sample of the batch and of the batches made from it, with customer, date and quantity. Under blocked are those of the batches that nobody may use, and why. Level 1 used the batch itself. Made is what came into stock; finished pieces that wait for inspection or are held are given apart. Quantities are in the base unit of the item. Changes nothing.',
   },
   resultDialog: {
     title: 'Where Did It Go',
-    description: 'Level 1 used this batch, level 2 used what level 1 made, and so on. Quantities are in the base unit of the item. What came back or was reversed is not counted.',
+    description: 'Level 1 used this batch, level 2 used what level 1 made, and so on. Quantities are in the base unit of the item. What came back or was reversed is not counted. Made is what came into stock: pieces that wait for inspection or are held stand beside it.',
     acknowledge: 'Close',
     fields: [blocked, moved('sold', 'Sold', 'Customer'), moved('samples', 'Given as a Sample', 'Customer'), orders],
   },
@@ -70,13 +75,13 @@ export const WhatIsInIt = defineAction({
     exposed: true,
     requiresConfirmation: false,
     description:
-      'Lists level by level which work orders made a batch and what they used, and every receipt of the batch and of the batches in it, by reason, with supplier, date and quantity. Under blocked are those of the batches that nobody may use, and why. Level 1 made the batch itself. Under made are receipts without a work order: nobody recorded what the goods were made from. Quantities are in the base unit of the item. Changes nothing.',
+      'Lists level by level which work orders made a batch and what they used, and every receipt of the batch and of the batches in it, by reason, with supplier, date and quantity. Under blocked are those of the batches that nobody may use, and why. Level 1 made the batch itself. Made is what came into stock; finished pieces that wait for inspection or are held are given apart. Under inspected and to_inspect are the inspections of these batches, with what was accepted and rejected. Under received.made are receipts without a work order: nobody recorded what the goods were made from. Quantities are in the base unit of the item. Changes nothing.',
   },
   resultDialog: {
     title: 'What Is in It',
-    description: 'Level 1 made this batch, level 2 made what level 1 used, and so on. Quantities are in the base unit of the item. What came back from production or was reversed is not counted.',
+    description: 'Level 1 made this batch, level 2 made what level 1 used, and so on. Quantities are in the base unit of the item. What came back from production or was reversed is not counted. Made is what came into stock: pieces that wait for inspection or are held stand beside it.',
     acknowledge: 'Close',
-    fields: [blocked, orders, ...Object.entries(RECEIVED).map(([reason, label]) => moved(`received.${reason}`, label, 'Supplier'))],
+    fields: [blocked, orders, toInspect, inspected, ...Object.entries(RECEIVED).map(([reason, label]) => moved(`received.${reason}`, label, 'Supplier'))],
   },
   refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED'),
   handler: whatIsInIt,

@@ -21,11 +21,12 @@ export interface AddedCost {
   id: string;
   kind: 'added cost';
   date?: Day;
-  /** The line of a supplier's bill that it comes from, whose amount it then has. */
+  /** The line of a supplier's bill that it comes from, whose amount it then has. One that is typed beside it has to be the same. */
   bill?: { bill: string; line: number };
   amount?: Decimal;
   spread: 'by value' | 'by quantity';
-  lines: CostLine[];
+  /** A cost of its own is for *Set cost*, and is refused here. */
+  lines: (CostLine & { cost?: Decimal })[];
 }
 export interface SetCost { id: string; kind: 'set cost'; date?: Day; lines: (CostLine & { cost: Decimal })[] }
 
@@ -85,8 +86,8 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   const step = cent(homeCurrency);
   const entries: PostedCostEntry[] = [];
   const orderCosts = new Map<string, OrderCost[]>();
-  /** What an item was valued from, and when. */
-  const valued = new Map<string, { from: string; at: number }>();
+  /** What an item was valued from. */
+  const valued = new Map<string, Set<string>>();
   interface Closing { through: Day; figures: MonthInFigures; accounts: Map<string, bigint> }
   /** Closed and not reopened since, in order of their days. */
   let closed: Closing[] = [];
@@ -95,7 +96,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   let ownAccountForBroughtBack = true;
 
   const valuations = createValuation({ stock, trade, data, bills, entries, orderCosts, homeCurrency });
-  const { through, days, itemOn, isStock, keeps, rowOf, orderLineOf, isReversed, billCosts } = valuations;
+  const { through, days, itemOn, isStock, keeps, rowOf, orderLineOf, isReversed, billCosts, orderCost } = valuations;
   const today = () => dayOf(now());
 
   // ---- What an order line is expected to cost ----
@@ -171,6 +172,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   /** Rule 76. */
   const spread = ({ bill, amount, spread: how, lines }: AddedCost, date: Day) => {
     const rows = lines.map((line) => {
+      if (line.cost !== undefined) refuse(76, `A cost is typed on line ${line.line} of ${line.document}: that is what *Set cost* is for`);
       const index = receiptRow(line, 76);
       if (stock.counts.has(line.document)) refuse(76, 'Costs are added to receipts only');
       if (keeps(index, LAST_DAY) === 0n) refuse(76, `Line ${line.line} of ${line.document} keeps nothing`);
@@ -184,6 +186,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
       if (date < found.bill.date) refuse(76, `${date} is before ${bill.bill}, dated ${found.bill.date}`);
       if (names(bill.bill, bill.line, date)) refuse(76, `Another cost entry has line ${bill.line} of ${bill.bill} after ${date}`);
       whole = found.cost;
+      if (amount !== undefined && parseDecimal(amount) !== whole) refuse(76, `Line ${bill.line} of ${bill.bill} comes to ${formatDecimal(whole)}, not ${amount}`);
     } else whole = parseDecimal(known(amount, 'an added cost without an amount')) ?? 0n;
     if (whole <= 0n || whole % step !== 0n) refuse(76, `Not an amount to add: ${amount ?? formatDecimal(whole)}`);
     const { rows: values } = through(LAST_DAY);
@@ -192,13 +195,13 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     return share(whole, byValue ? worth : rows.map((index) => keeps(index, LAST_DAY)), step);
   };
   /** Rule 75. */
-  const costToSet = (line: CostLine & { cost: Decimal }) => {
+  const costToSet = (line: CostLine & { cost: Decimal }, date: Day) => {
     const index = receiptRow(line, 75);
     const document = documents.get(line.document);
     if (document) {
       const { order, line: orderLine } = orderLineOf(ledger[index])!;
-      const cost = orderCosts.get(keyOf(order, String(orderLine)))?.at(-1);
-      if (cost && cost.amount !== null) refuse(75, `Line ${orderLine} of ${order} has a price`);
+      const cost = orderCost(date, order, orderLine);
+      if (cost && cost.amount !== null) refuse(75, `Line ${orderLine} of ${order} has a price on ${date}`);
     }
     const cost = parseDecimal(line.cost);
     return cost === null || cost < 0n ? refuse(75, `Not a cost per unit: ${line.cost}`) : cost;
@@ -210,7 +213,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     if (lines.length < 1 || lines.length > MAX_LINES) refuse('document', `A document is posted with 1 to ${MAX_LINES} lines, not ${lines.length}`);
     checkDate(date);
     if (new Set(lines.map(({ document, line }) => keyOf(document, String(line)))).size < lines.length) refuse('document', 'A line is named twice');
-    const amounts = entry.kind === 'set cost' ? entry.lines.map(costToSet) : spread(entry, date);
+    const amounts = entry.kind === 'set cost' ? entry.lines.map((line) => costToSet(line, date)) : spread(entry, date);
     entries.push({
       id, kind, date, ...(entry.kind === 'added cost' && entry.bill ? { bill: entry.bill } : {}),
       lines: lines.map(({ document, line }, at) => ({ document, line, amount: amounts[at] })),
@@ -227,27 +230,33 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
 
   // ---- The costing job ----
 
-  /** Everything that an item is valued from. It is new to the job when this has changed. */
-  const basisOf = (item: string) => {
+  /** The postings that touch an item, each with its date. A reversal is one of its own. */
+  const postingsOf = (item: string) => {
     const isOf = (goods: Goods | undefined) => goods !== undefined && itemOn(goods) === item;
-    return JSON.stringify([
-      ledger.filter((row) => row.item === item).length,
-      bills().filter(({ lines }) => lines.some((line) => isOf(line.goods))).map(({ id, reversedBy }) => [id, reversedBy]),
-      entries.filter(({ lines }) => lines.some(({ document, line }) => ledger[rowOf(document, line)!].item === item)).map(({ id, reversedOn }) => [id, reversedOn]),
-      [...orderCosts].filter(([key]) => {
-        const [order, line] = JSON.parse(key) as [string, string];
-        return trade.orderOf(order).lines.some((one) => one.line === Number(line) && one.item === item);
-      }).map(([, costs]) => costs.map(({ rate }) => rate !== null)),
-    ]);
+    const found = new Map<string, Day>();
+    ledger.forEach((row, index) => {
+      if (row.item === item) found.set(keyOf('stock', String(index)), row.date);
+    });
+    for (const { id, date, lines } of bills()) if (lines.some((line) => isOf(line.goods))) found.set(keyOf('bill', id), date);
+    for (const { id, date, reversedOn, lines } of entries) {
+      if (!lines.some(({ document, line }) => ledger[rowOf(document, line)!].item === item)) continue;
+      found.set(keyOf('cost entry', id), date);
+      if (reversedOn !== undefined) found.set(keyOf('reversal of a cost entry', id), reversedOn);
+    }
+    for (const [key, costs] of orderCosts) {
+      const [order, line] = JSON.parse(key) as [string, string];
+      if (trade.orderOf(order).lines.some((one) => one.line === Number(line) && one.item === item)) costs.forEach(({ day }, at) => found.set(keyOf('confirmed', key, String(at)), day));
+    }
+    return found;
   };
   const movedItems = () => [...new Set(ledger.map((row) => row.item))].sort(compare);
   const run = () => {
     for (const costs of orderCosts.values()) for (const cost of costs) cost.rate ??= rateFor(cost.currency, cost.confirmedOn);
     const wanting = new Set([...through(today()).rows].flatMap(([index, value]) => (value.wantsRate ? [ledger[index].item] : [])));
-    for (const item of movedItems()) if (!wanting.has(item)) valued.set(item, { from: basisOf(item), at: now() });
+    for (const item of movedItems()) if (!wanting.has(item)) valued.set(item, new Set(postingsOf(item).keys()));
   };
-  /** Rule 88. */
-  const notValued = () => movedItems().filter((item) => valued.get(item)?.from !== basisOf(item));
+  /** Rule 88: the items with a posting dated through a day that no run has seen. A later one changes nothing through that day. */
+  const notValued = (day: Day = LAST_DAY) => movedItems().filter((item) => [...postingsOf(item)].some(([posting, date]) => date <= day && !valued.get(item)?.has(posting)));
 
   // ---- Costs missing ----
 
@@ -293,7 +302,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
       const item = goods ? itemOn(goods) : null;
       const amount = sign * data.toCompany(line.amount, bill.rate);
       const cost = goods && quantity > 0n ? sign * costOf(quantity, deliveredOn(goods, valuation, LAST_DAY)) : 0n;
-      const isMissing = item !== null && quantity > 0n && missing.has(item);
+      const isMissing = item !== null && missing.has(item);
       return {
         bill: bill.id, line: line.line, date: bill.date, customer: bill.partner, item, quantity: formatDecimal(sign * quantity), amount: formatDecimal(amount),
         cost: isMissing ? null : formatDecimal(cost), margin: isMissing ? null : formatDecimal(amount - cost),
@@ -416,7 +425,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   const mayClose = (day: Day) => {
     if (!stock.costs.installed) return;
     const isReopened = day <= stock.accountsClosedThrough();
-    const waiting = isReopened ? [] : notValued();
+    const waiting = isReopened ? [] : notValued(day);
     if (waiting.length > 0) refuse(88, `Not valued yet: ${waiting.join(', ')}`);
     const next = isReopened ? undefined : closingOf(day);
     closed = closed.filter((one) => one.through <= day);
@@ -425,13 +434,14 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     lastClosings.push(next.figures);
   };
 
-  /** The journals of an export: for each month closed since the one before, less what earlier journals hold already. */
-  const exportJournals = (by: PermissionSet[]) => {
+  /** The journals of an export through a day: for each closing through it that no export has yet, less what earlier journals hold already. */
+  const exportJournals = (last: Day, by: PermissionSet[]) => {
     allow(by, 'make an export');
+    if (last > today()) refuse(90, `${last} is later than today`);
     const taken = exports.flat();
     const journals: (typeof exports)[number] = [];
     for (const closing of closed) {
-      if (taken.some((one) => one.closing === closing)) continue;
+      if (closing.through > last || taken.some((one) => one.closing === closing)) continue;
       const accounts = new Map(closing.accounts);
       for (const before of [...taken, ...journals]) {
         if (before.through > closing.through) continue;
@@ -534,9 +544,9 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     closings: () => [...lastClosings],
     /** The setting: brought back has an account of its own. */
     accountForBroughtBack: (isOwn: boolean) => void (ownAccountForBroughtBack = isOwn),
-    /** Makes an export, as far as cost journals go, and shows its journals. */
-    export: (by = ADMINISTRATOR) => {
-      const made = answer(() => exportJournals(by));
+    /** Makes an export through a day, as far as cost journals go, and shows its journals. One without lines says that nothing has changed. */
+    export: (by = ADMINISTRATOR, last = today()) => {
+      const made = answer(() => exportJournals(last, by));
       return made.ok ? exports.at(-1)!.map(showJournal) : made;
     },
     takeBackExport: (by = ADMINISTRATOR) => answer(() => {

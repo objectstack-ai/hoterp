@@ -1,25 +1,18 @@
 import { countingActs } from '../counts/acts';
-import { billActs, billsToCustomers } from '../money/storyteller';
+import { billActs, billsOfBothSides, paymentActs } from '../money/storyteller';
 import { tellStories } from '../movements/storyteller';
 import { goodsActs } from '../orders/goods/story-acts';
 import { returnActs } from '../orders/returns/story-acts';
 import { orderActs } from '../orders/storyteller';
 import { reverse } from '../reverse/reversing';
-import { closing, costActs, costs } from './story-acts';
+import { costActs, costs, inCosts } from './story-acts';
 
-const bills = billsToCustomers();
-tellStories('What bills to customers earn in random stories agrees with the second calculation, line by line', {
+// 939 has a line that is credited short while the costing job runs three times, which hardly any story has, and 120 has many credits to customers.
+tellStories('What bills to customers and their credits earn in random stories agrees with the second calculation, line by line', {
   kinds: { count: true, reversal: true },
-  acts: { reverse, ...countingActs, ...orderActs, ...goodsActs, ...returnActs, ...billActs, ...costActs },
-  trade: {
-    ...bills,
-    follow: closing,
-    async empty(room) {
-      await room.stack.kernel.getService<any>('objectql').delete('erp_sales_margin', { where: { id: { $ne: '' } }, multi: true, context: { isSystem: true } });
-      await bills.empty!(room);
-    },
-  },
+  acts: { reverse, ...countingActs, ...orderActs, ...goodsActs, ...returnActs, ...billActs, ...paymentActs, ...costActs },
+  trade: inCosts(billsOfBothSides({ credits: true })),
   costs: costs({}, true),
-  seeds: [1, 3],
+  seeds: [120, 939],
   length: 250,
 });

@@ -1,5 +1,8 @@
 import { defineBook } from '@objectstack/spec';
 
+// The product owner agreed to this outline on 2026-12-25 (「按建议全部调整」, 「把采购和销售分成两章」): Basics, then Going Live and Master Data,
+// then one chapter for each kind of work, purchasing and sales apart. A new stage adds pages to its chapter, or a chapter of its own.
+// ⛔ Moving a chapter is asked first.
 export const UserManual = defineBook({
   name: 'erp_user_manual',
   label: 'HotERP User Manual',

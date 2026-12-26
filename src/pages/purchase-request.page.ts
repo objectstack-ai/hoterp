@@ -1,9 +1,10 @@
+import { PurchaseRequest } from '../objects/purchase-request.object.js';
 import { documentPage } from './trade-documents.page.js';
 
 export const PurchaseRequestPage = documentPage({
   name: 'erp_purchase_request',
   label: 'Purchase Request',
-  object: 'erp_purchase_request',
+  object: PurchaseRequest,
   first: 'request',
   lines: {
     objectName: 'erp_purchase_request_line',

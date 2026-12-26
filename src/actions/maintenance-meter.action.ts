@@ -41,13 +41,32 @@ export const ReplaceMaintenanceMeter = defineAction({
   visible: P`record.active == true && has(record.meter_unit) && record.meter_unit != null`,
   description: 'For a new meter on {{ record.name }}, today. How much it has run in all goes on, so its plans stay right.',
   submitText: 'Replace Meter',
+  // The last replacement, and the newest reading below, so that nobody replaces the meter a second time without knowing (rule 153).
+  preflight: {
+    read: { url: '/api/v1/data/erp_meter_reading?equipment=${ctx.recordId}&new_meter=true&sort=-read_on,-entry&top=1&expand=created_by' },
+    fields: [
+      {
+        path: 'records',
+        label: 'Last Replacement',
+        format: 'table',
+        // Not a third one: The New Meter Shows was then below the edge of the dialog on a phone.
+        columns: [{ path: 'created_at', label: 'Replaced At', format: 'datetime' }, { path: 'created_by.name', label: 'Replaced By' }],
+      },
+    ],
+  },
   params: [
-    { name: 'last_value', label: 'The Old Meter Shows', type: 'number', required: true },
+    {
+      name: 'last_value',
+      label: 'The Old Meter Shows',
+      type: 'number',
+      required: true,
+      helpText: "Newest reading: {{ record.meter_value | default:'none' }} ({{ record.meter_read_on | default:'never read' }})",
+    },
     { name: 'first_value', label: 'The New Meter Shows', type: 'number', required: true, defaultValue: 0 },
   ],
   successMessage: 'The meter of {{ record.name }} is replaced.',
   refreshAfter: true,
-  refusals: refusals(...JOB_BUTTON_REFUSALS, ...READING_REFUSALS),
+  refusals: refusals(...JOB_BUTTON_REFUSALS, 'METER_REPLACED_ALREADY', ...READING_REFUSALS),
   handler: replaceMeter,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,

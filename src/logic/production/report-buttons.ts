@@ -5,15 +5,15 @@ import { dayText } from '../days.js';
 import { afterRelease, meantFor, toRelease, writeReservations } from '../goods/goods-for.js';
 import { takeDocument } from '../goods/orders.js';
 import { refuseOutside, refuseReportOfReceipt } from '../outside/receiving.js';
-import { refuseSentBefore, sentChanges } from '../outside/sending.js';
+import { sentChanges } from '../outside/sending.js';
 import { refuseUnseen } from '../pressed.js';
-import { endPiecesOf } from '../quality/workshop/reversal.js';
-import { fromWhole, whole } from '../quantities.js';
-import { byId } from '../records.js';
+import { allOf, byId } from '../records.js';
 import { countAgainAnswer, createMissingBalances, postRows, refuseFuture, refuseInactive, type PostingRow } from '../stock/posting.js';
 import { takeWorkOrderAndMadeFor, untilHeld } from './made-for.js';
-import { numbersOf, passedOn, processedAt, reportedOf, writeNumbers } from './order-numbers.js';
-import { inUnitOf, postReport, reportedOne, type Entered } from './post-report.js';
+import { numbersOf, writeNumbers } from './order-numbers.js';
+import { postReport } from './post-report.js';
+import { goodsOfBack, reversalOf, takeBack } from './report-back.js';
+import { nameRows, reportedOne, type Entered } from './report-plan.js';
 import { takeWorkOrder, titleOf, type Operation } from './work-orders.js';
 
 /** The buttons of an operation and of a production report: rules 114 to 120 of docs/stages/04/design.md. */
@@ -35,7 +35,7 @@ export const startOperation = async (_input: unknown, ctx: ActionContext<'erp_wo
   const { id: operation, work_order } = ctx.record;
   return ctx.api.transaction(async () => {
     const { order, operations } = await takeWorkOrder(ctx, work_order);
-    await refuseOutside(ctx, await reportedOne(ctx, operation, order, operations), order);
+    refuseOutside(await reportedOne(ctx, operation, order, operations), order);
     const started_key = startedKey(ctx, operation);
     const started = await ctx.api.object('erp_production_report').findOne({ where: { started_key, status: 'draft' } });
     if (started) return { outcome: 'started_before', report_number: started.report_number };
@@ -116,17 +116,14 @@ export const stopWork = async (_input: unknown, ctx: ActionContext<'erp_producti
   }, { require: true });
 };
 
-/**
- * *Reverse*, rule 120: takes back what the report's ledger rows say, and not what its pieces need. The reversal keeps the material's line on each row, so that what the
- * ledger has for a material is what was taken for it. What the report made for somebody gives up its reservation, as far as the goods are needed (126).
- */
+/** *Reverse*, rule 120. What the report made for somebody gives up its reservation, as far as the goods are needed (126). */
 export const reverseReport = async (input: { report_date?: string | null }, ctx: ActionContext<'erp_production_report', unknown>) => {
   refuseUnseen(ctx);
   mayDo(ctx, 'erp_manage_production_reports');
   const id = ctx.recordId;
   const ofReport = { source_object: 'erp_production_report', source_record: id };
-  // Only the lock row of a product with batches may be missing.
-  const cameIn = await ctx.api.object('erp_stock_ledger').find({ where: { ...ofReport, batch: { $ne: null }, quantity: { $gt: 0 } }, limit: 1 });
+  // Only the lock row of a product with batches may be missing. Pieces that were inspected can have come into several warehouses.
+  const cameIn = await allOf(ctx, 'erp_stock_ledger', { ...ofReport, batch: { $ne: null }, quantity: { $gt: 0 } });
   await createMissingBalances(ctx, cameIn.map((row) => ({ ...row, quantity: -row.quantity! }) as unknown as PostingRow));
   return untilHeld(ctx, async (again) => {
     const taken = await takeDocument(ctx, 'erp_production_report', id, 'posted', 'reversed');
@@ -135,7 +132,8 @@ export const reverseReport = async (input: { report_date?: string | null }, ctx:
     const document = original.report_number!;
     if (!taken) throw { code: original.status === 'reversal' ? 'IS_A_REVERSAL' : original.status === 'draft' ? 'NOT_POSTED' : 'ALREADY_REVERSED', params: { document } };
     await refuseReportOfReceipt(ctx, original);
-    const { order, operations, materials, goodsFor } = await takeWorkOrderAndMadeFor(ctx, original.work_order, again);
+    const { goodsFor, ...work } = await takeWorkOrderAndMadeFor(ctx, original.work_order, again);
+    const { order, operations, materials } = work;
 
     const today = dayText(order.today);
     const document_date = dayText(original.report_date);
@@ -143,64 +141,28 @@ export const reverseReport = async (input: { report_date?: string | null }, ctx:
     if (date < document_date) throw { code: 'REVERSED_TOO_EARLY', params: { document, document_date } };
     refuseFuture(date, today);
 
-    const posted = await ctx.api.object('erp_stock_ledger').find({ where: ofReport, orderBy: [{ field: 'source_line_number', order: 'asc' }], limit: 500 });
+    // Each pass of inspected pieces adds a row, so there can be any number.
+    const posted = (await allOf(ctx, 'erp_stock_ledger', ofReport)).sort((a, b) => a.source_line_number! - b.source_line_number!);
+    // Rule 211: pieces that were inspected came in on the day they passed.
+    const last = posted.map(({ ledger_date }) => dayText(ledger_date)).sort().pop() ?? document_date;
+    if (date < last) throw { code: 'REVERSED_TOO_EARLY', reason: 'pieces', params: { document, document_date: last } };
     refuseInactive(await byId(ctx, 'erp_warehouse', posted.map(({ warehouse }) => warehouse), ['code', 'active']), 'reversing');
     const items = await byId(ctx, 'erp_item', [order.product, ...materials.map(({ item }) => item)], ['code', 'decimals']);
-
-    // The first half of rule 115 and rule 113, for the order as it is without this report.
-    const operation = operations.find((step) => step.id === original.operation)!;
-    const reported = reportedOf(operations);
-    // Good pieces that a decision scrapped since are among the scrapped ones of the operation.
-    const ended = await endPiecesOf(ctx, original);
-    const counts = {
-      good_quantity: fromWhole(whole(operation.good_quantity) - whole(original.good_quantity) + ended.scrapped),
-      scrapped_quantity: fromWhole(whole(operation.scrapped_quantity) - whole(original.scrapped_quantity) - ended.scrapped),
-      minutes_reported: Number(operation.minutes_reported || 0) - Number(original.minutes || 0),
-      ...(ended.to_inspect ? { to_inspect_quantity: fromWhole(whole(operation.to_inspect_quantity) - ended.to_inspect) } : {}),
-      ...(ended.held ? { held_quantity: fromWhole(whole(operation.held_quantity) - ended.held) } : {}),
-    };
-    Object.assign(operation, counts);
-    const next = reported[reported.indexOf(operation) + 1];
-    if (next && processedAt(next) > passedOn(operation)) {
-      const inWords = inUnitOf(items.get(order.product)!);
-      const params = { document, operation: titleOf(next), before: titleOf(operation), processed: inWords(processedAt(next)), given: inWords(passedOn(operation)) };
-      throw { code: 'MORE_THAN_GIVEN', reason: 'reversing', params };
-    }
-    await refuseSentBefore(ctx, original, { order, operations });
-    const changed: { id: string; taken_quantity: number }[] = [];
-    for (const { source_line, quantity } of posted.filter((row) => row.quantity! < 0)) {
-      const material = materials.find((line) => line.id === source_line)!;
-      const taken_quantity = fromWhole(whole(material.taken_quantity) + whole(quantity));
-      if (whole(material.issued_quantity || 0) + whole(taken_quantity) < whole(material.returned_quantity || 0))
-        throw { code: 'LESS_USED_THAN_ZERO', reason: 'reversing', params: { document, line: String(material.line_number), item: items.get(material.item)!.code, order: order.order_number } };
-      material.taken_quantity = taken_quantity;
-      changed.push({ id: material.id, taken_quantity });
-    }
-
-    const rows = posted.map((row) => ({
-      item: row.item, warehouse: row.warehouse, batch: row.batch, quantity: -row.quantity!, unit: row.unit, date, reason: row.reason, reverses: { id: row.id, posted_at: row.posted_at },
-      source: { object: 'erp_production_report', line: row.source_line === id ? null : row.source_line, line_number: row.source_line_number },
-    })) as unknown as PostingRow[]; // the rest of their `source` is written with the reversal
-    const made = posted.filter(({ quantity }) => quantity! > 0);
-    const batches = await byId(ctx, 'erp_batch', made.map(({ batch }) => batch), ['expires_on', 'blocked_since']);
-    const source = { sales_order_line: order.sales_order_line, work_order_material: order.work_order_material, item: order.product, base_unit: order.base_unit };
-    const meant = made.flatMap((row) => meantFor([{ source, batch: batches.get(row.batch!) || null, quantity: whole(row.quantity) }], goodsFor, row.warehouse, today));
+    const back = await takeBack(ctx, { original, posted, work, items, document, date });
+    const batches = await byId(ctx, 'erp_batch', back.made.map(({ batch }) => batch), ['expires_on', 'blocked_since']);
+    const meant = goodsOfBack(back, work, batches).flatMap(({ warehouse, ...goods }) => meantFor([goods], goodsFor, warehouse, today));
     const given = toRelease(meant);
     let reversal!: AppRecord<'erp_production_report'>;
     const overtaken = await postRows(ctx, {
-      today, date, rows, releases: given,
+      today, date, rows: back.rows, releases: given,
       // The reversal is written last: from its number on nobody else can enter a report until this transaction ends.
       check: async () => {
         const decimals = new Map([...items].map(([item, { decimals }]) => [item, Number(decimals)]));
         const sent = await sentChanges(ctx, { order, operations });
-        await writeNumbers(ctx, order.id, { operations: [{ id: operation.id, ...counts }], materials: changed, order: { last_posted_on: today } }, { operations: sent }, numbersOf({ order, operations, materials, decimals }));
+        await writeNumbers(ctx, order.id, { ...back.changes, order: { last_posted_on: today } }, { operations: sent }, numbersOf({ order, operations, materials, decimals }));
         await writeReservations(ctx, afterRelease(meant, given));
-        const { work_order, good_quantity, scrapped_quantity, scrap_reason, minutes, done_by, batch_number, batch, report_anyway, note, product, base_unit, product_warehouse, receipt_line } = original;
-        reversal = await ctx.api.object('erp_production_report').insert({
-          status: 'reversal', reverses: id, report_date: date, person: ctx.user!.id,
-          work_order, operation: operation.id, good_quantity, scrapped_quantity, scrap_reason, minutes, done_by, batch_number, batch, report_anyway, note, product, base_unit, product_warehouse, receipt_line,
-        });
-        for (const { source } of rows) Object.assign(source, { record: reversal.id, line: source.line || reversal.id, document_number: reversal.report_number });
+        reversal = await ctx.api.object('erp_production_report').insert(reversalOf(original, date, ctx.user!.id));
+        nameRows(back.rows, reversal);
       },
       atPosting: async (posted_at) => { await ctx.api.object('erp_production_report').update({ id: reversal.id, posted_at }); },
     });

@@ -1,5 +1,6 @@
 import { definePage } from '@objectstack/spec/ui';
 import { linesToRead } from './lines.js';
+import { OWN_FIELDS } from './own-fields.js';
 
 /** The page of an issue or return is the platform's, except that Edit opens a form over it: see `linesToRead`. */
 export const MaterialIssuePage = definePage({
@@ -11,7 +12,7 @@ export const MaterialIssuePage = definePage({
   isDefault: true,
   slots: {
     details: [
-      { type: 'record:details', properties: { sections: [{ group: 'issue' }] } },
+      { type: 'record:details', properties: { sections: [{ group: 'issue' }, OWN_FIELDS] } },
       linesToRead({
         objectName: 'erp_material_issue_line',
         relationshipField: 'material_issue',

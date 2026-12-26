@@ -1,0 +1,120 @@
+import { devices, expect, test, type Page } from '@playwright/test';
+import { extractText, getDocumentProxy } from 'unpdf';
+import { day } from '../fixtures/stock-company';
+import { runAccountsOffice } from '../money/accounts-office';
+import { credit } from '../money/credit/credit';
+import { till, type Till } from '../money/till';
+import { press } from './press';
+import { openAs } from './sign-in';
+
+/** Ageing, statements and the credit limit on the screen: rules 83 to 85 of docs/stages/03/design.md. What the rules come to is in test/money/credit. */
+let office: Awaited<ReturnType<typeof runAccountsOffice>>;
+let desk: Till;
+let set: ReturnType<typeof credit>['setCredit'];
+test.beforeAll(async () => {
+  test.setTimeout(180_000);
+  office = await runAccountsOffice();
+  desk = till(office);
+  set = credit(office).setCredit;
+  const bill = await desk.owes({ amount: 500, date: day(-40), due: day(-10), reference: 'PO 77' });
+  await desk.paid({ amount: 200, date: day(-20), reference: 'Transfer 9', lines: [{ for: bill, amount: 200 }] });
+  await desk.owes({ amount: 1250.5, date: day(-5), due: day(25) });
+  await desk.paid({ amount: 40, date: day(-1) });
+  await desk.owes({ with: 'SOUTH', amount: 80, due: day(5) });
+});
+test.afterAll(() => office?.close());
+test.use({ actionTimeout: 10_000 });
+
+const goTo = (page: Page, path: string) => page.goto(`${office.app.origin}/_console/apps/app.objectstack.hoterp/${path}`);
+const withinTheScreen = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+
+const { defaultBrowserType: _, ...phone } = devices['iPhone 13'];
+for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
+  test.describe(`on ${screen}`, () => {
+    test.use(use);
+    const shoot = async (page: Page, name: string) => {
+      await withinTheScreen(page);
+      const path = test.info().outputPath(`${name}.png`);
+      await page.screenshot({ path, fullPage: true });
+      await test.info().attach(name, { path });
+    };
+    /** Presses a button above a list. On a phone it is in the menu. */
+    const above = async (page: Page, name: string) => {
+      const button = page.getByRole('button', { name, exact: true }).or(page.getByRole('menuitem', { name, exact: true })).first();
+      await expect(page.getByRole('main').getByText('North').first()).toBeVisible();
+      if (!(await button.isVisible())) await page.getByRole('button', { name: /more|actions/i }).first().click();
+      await button.click();
+    };
+    /** Presses the button that runs what a dialog asks for. */
+    const run = (page: Page) => page.getByRole('dialog').getByRole('button', { name: /^(Confirm|Continue|Run|Submit|OK)/ }).last().click();
+
+    test('Ageing opens above the list of what is owed, on the day that is entered', async ({ page }) => {
+      await openAs(page, office.app, office.users.accounts, 'erp_receivable');
+      await above(page, 'Ageing');
+      await shoot(page, 'ageing-asks');
+      await run(page);
+      const table = page.getByRole('dialog').getByRole('table');
+      await expect(table.getByRole('row', { name: /North/ })).toContainText('1510.50');
+      await expect(table.getByRole('row', { name: /North/ })).toContainText('-40.00');
+      await expect(table.getByRole('row', { name: /All Together/ })).toContainText('1590.50');
+      await shoot(page, 'ageing');
+    });
+
+    test('Statement opens the statement, and Print shows it on paper', async ({ page }) => {
+      await openAs(page, office.app, office.users.accounts, 'erp_customer');
+      await goTo(page, `erp_customer/record/${office.idOf('NORTH')}`);
+      await press(page, 'Statement');
+      await shoot(page, 'statement-asks');
+      await page.getByRole('dialog').getByLabel('From').first().fill(day(-30));
+      await run(page);
+      await page.waitForURL(/erp_statement\/record\//);
+      const main = page.getByRole('main');
+      for (const text of ['Transfer 9', 'PO 77']) await expect(main.getByText(text).first()).toBeVisible();
+      await expect(main.getByText('1,510.50').first()).toBeVisible();
+      await shoot(page, 'statement');
+      if (screen === 'a phone') return;
+      const statement = page.url().match(/record\/([^/?]+)/)![1];
+      await page.goto(`${office.app.origin}/_console/apps/erp_app/erp_statement/record/${statement}/page/erp_statement_print`);
+      await expect(page.getByText('Statement for North')).toBeVisible();
+      await expect(page.getByText('PO 77').first()).toBeVisible();
+      await shoot(page, 'on-paper');
+      const pdf = await page.pdf({ format: 'A4', preferCSSPageSize: true });
+      await test.info().attach('statement.pdf', { body: pdf, contentType: 'application/pdf' });
+      const { text } = await extractText(await getDocumentProxy(new Uint8Array(pdf)), { mergePages: true });
+      for (const said of ['Statement for North', 'In the Period', 'Open at the End', 'Transfer 9', 'should have been paid']) expect(text).toContain(said);
+    });
+
+    test('an order above the limit is refused with the reason, approved and confirmed', async ({ page }) => {
+      await set('NORTH', { credit_limit: 1600, on_hold: false });
+      const order = await office.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 1, price: 100 }] });
+      await openAs(page, office.app, office.users.accountsManager, 'erp_customer');
+      await above(page, 'Credit Limits');
+      await expect(page.getByRole('dialog').getByRole('row', { name: /North/ })).toContainText('94 %');
+      await shoot(page, 'credit-limits');
+      expect(await office.press('erp_sales_order', 'erp_confirm_sales_order', order.id, 'sales')).toMatchObject({ code: 'CREDIT_NOT_ENOUGH' });
+      await goTo(page, `erp_sales_order/record/${order.id}`);
+      await press(page, 'Approve Credit');
+      await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: /^(Confirm|Continue|Approve|Run)/ }).last().click();
+      await expect(page.getByText(`The credit of ${order.number} is approved.`)).toBeVisible();
+      await shoot(page, 'approved');
+      expect(await office.press('erp_sales_order', 'erp_confirm_sales_order', order.id, 'sales')).toMatchObject({ ok: true });
+      // So that the next screen starts from the same 1510.50 of 1600.
+      expect(await office.press('erp_sales_order', 'erp_cancel_sales_order', order.id, 'sales')).toMatchObject({ ok: true });
+    });
+
+    test('what is reserved for a customer on hold is on the overview of Accounts', async ({ page }) => {
+      await set('SOUTH', { credit_limit: null, on_hold: false });
+      await office.receive('MAIN', [{ item: 'DESK', quantity: 3 }]);
+      const order = await office.draftOrder('sales', { with: 'SOUTH', lines: [{ item: 'DESK', quantity: 3, price: 10 }] });
+      expect(await office.press('erp_sales_order', 'erp_confirm_sales_order', order.id, 'sales')).toMatchObject({ ok: true });
+      await set('SOUTH', { on_hold: true });
+      await openAs(page, office.app, office.users.accounts, 'dashboard/erp_accounts_home');
+      const widget = page.getByText('Reserved for Customers on Hold');
+      await widget.scrollIntoViewIfNeeded();
+      await expect(page.getByText(order.number).first()).toBeVisible();
+      await shoot(page, 'accounts-home');
+      await goTo(page, `erp_customer/record/${office.idOf('SOUTH')}`);
+      await expect(page.getByRole('main').getByText('On Hold').first()).toBeVisible();
+      await shoot(page, 'customer');
+    });
+  });

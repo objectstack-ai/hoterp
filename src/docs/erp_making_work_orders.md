@@ -98,6 +98,9 @@ Two buttons on a released work order take care of the materials that are not the
 Both count what this order still needs, less what is reserved for it or free, and less what is already being made, requested or ordered for it. So pressed twice, neither
 asks for the same twice. Each draft names the material it is for, and what comes in is reserved for that material at once.
 
+A draft counts with the quantity on it, also when it cannot be submitted or confirmed like that. If 10 desks are missing and a draft asks for 2.5, the new draft is for 8, and the answer names the
+first one. Put that one right, or delete it. If drafts cover everything, the message also names those that have to be put right first.
+
 Example: an order for 10 desks needs 10 tops, 40 legs and 10 lamps. 3 tops are free, and there are no legs. **Make What Is Missing** makes an order for 7 tops and names the legs and the
 lamps, which have no bill of materials. **Request What Is Missing** then asks for 40 legs and 10 lamps.
 
@@ -110,6 +113,7 @@ For what is low in the stock there is **Make** under **Running Low**: see [Order
 | Message | What it means |
 |---|---|
 | **These drafts already cover …** | Somebody has already made or asked for it. Release, submit or confirm these drafts, or delete them and press the button again. |
+| **Put the quantity right first …** | The draft asks for a quantity that the item cannot have, such as 2.5 desks. Nobody can release, submit or confirm it, so nothing comes until somebody corrects the quantity. |
 | **No bill of materials is active for …** | It is bought. Press **Request What Is Missing**, or activate a bill of materials for it. |
 | **Planned by need …** | The plan says when to make or order it: see [How an Item Is Planned](./erp_planning_items.md). To make it for this order all the same, enter a work order by hand and name the order on it. |
 
@@ -172,13 +176,17 @@ and press **Load Bill of Materials**.
 | On the order | |
 |---|---|
 | **To Make** | The quantity when it was last released |
-| **Made** | Good pieces that the last operation has reported |
+| **Made** | Good pieces of the last operation that came into stock. Those that wait for their inspection or are held are not counted yet |
 | **Open** | What is still to be made. Zero once the order is finished or cancelled |
 
 | Of an operation | |
 |---|---|
 | **Ready** | Pieces that lie in front of it and can be worked on now |
 | **Left to Do** | What it still has to pass on. Scrap of later operations is made again and counts here |
+| **To Inspect** | Pieces it has made that wait for [their inspection](./erp_quality_inspections.md#what-the-workshop-made). The next operation does not have them yet |
+| **Held** | Pieces that were rejected, until a quality manager has [decided about them](./erp_quality_held_goods.md#pieces-at-an-operation) |
+
+The tabs **Inspections** and **Held Goods** of the order lead to them. The page of an operation has the same two tabs, for its own pieces.
 
 | Of a material | |
 |---|---|

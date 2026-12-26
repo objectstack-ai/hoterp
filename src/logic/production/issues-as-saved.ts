@@ -2,6 +2,7 @@ import type { AppRecord, HookContext } from '@objectstack/spec/data';
 import { isByPerson } from '../context.js';
 import { draftOnly, lineOfDraft, MATERIAL_ISSUE } from '../drafts.js';
 import { outsideOnIssue } from '../outside/sending.js';
+import { heldDocumentStays, heldLineStays } from '../quality/held-line.js';
 import { baseQuantity } from '../quantities.js';
 import { refuseUnitEntered } from '../units-entered.js';
 
@@ -12,6 +13,7 @@ import { refuseUnitEntered } from '../units-entered.js';
 export const issueSaved = async (ctx: HookContext<'erp_material_issue', 'beforeInsert' | 'beforeUpdate' | 'beforeDelete'>) => {
   const { before } = await draftOnly(ctx, MATERIAL_ISSUE);
   if (ctx.event === 'beforeDelete' || !isByPerson(ctx)) return;
+  await heldDocumentStays(ctx, { object: 'erp_material_issue_line', field: 'material_issue', stays: ['kind', 'work_order', 'warehouse'], reason: 'issue' });
   const { work_order } = { ...before, ...ctx.input };
   const order = work_order && (await ctx.api.object('erp_work_order').findOne({ where: { id: work_order } }));
   if (!order) return;
@@ -91,6 +93,7 @@ export const issueLineSaved = async (ctx: HookContext<'erp_material_issue_line',
   if (!line.unit) line.unit = ctx.input.unit = item.base_unit;
   const unit = line.unit === item.base_unit ? undefined : await ctx.api.object('erp_item_unit').findOne({ where: { item: line.item, unit: line.unit } });
   if (!unit) await refuseUnitEntered(ctx, line, item);
+  if (isByPerson(ctx)) await heldLineStays(ctx, before, line, item);
   const { refusal, ...base } = baseQuantity(line, item, unit);
   Object.assign(ctx.input, { base_unit: item.base_unit, ...(refusal ? { base_units_per_unit: null, base_quantity: null } : base) });
 };

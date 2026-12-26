@@ -30,8 +30,8 @@ export interface MakingBooks {
       line: number; number: number; reported: boolean; good: string; scrapped: string; minutesReported: number; ready: string; leftToDo: string; toInspect?: string; held?: string;
     }[];
   }[];
-  /** Issues and returns. `material` and `baseQuantity` once they are posted. */
-  issues: { id: string; kind: string; order: string; status: string; lines: { material?: number; item: string; batch?: string; baseQuantity?: string }[] }[];
+  /** Issues and returns. `material` and `baseQuantity` once they are posted. `hold`: whose goods a line took or brought back (rule 214 of docs/stages/06-quality/design.md). */
+  issues: { id: string; kind: string; order: string; status: string; lines: { material?: number; item: string; batch?: string; baseQuantity?: string; hold?: string }[] }[];
   /** `operation` is the `line` of an operation, as its number can change. */
   reports: { id: string; order: string; operation: number; status: string; good: string; scrapped: string; minutes?: number }[];
   /** The ledger rows of reports and of their reversals. */
@@ -110,12 +110,14 @@ export function brokenInMaking({ orders, issues, reports, rows, decidedScrap, it
       const where = `${material.item} on line ${material.line}`;
       const byBatch = new Map<string, bigint>();
       const sums = { issue: 0n, return: 0n };
+      const outByHold = new Map<string, { batch: string; out: bigint }>();
       for (const { kind, lines } of moved) {
-        for (const { material: line, item, batch = '', baseQuantity } of lines) {
+        for (const { material: line, item, batch = '', baseQuantity, hold } of lines) {
           if (line !== material.line) continue;
           say(item === material.item, `${item} was booked on ${where}`);
           sums[kind as keyof typeof sums] += number(baseQuantity!);
           byBatch.set(batch, (byBatch.get(batch) ?? 0n) + (kind === 'issue' ? number(baseQuantity!) : -number(baseQuantity!)));
+          if (hold !== undefined) outByHold.set(hold, { batch, out: (outByHold.get(hold)?.out ?? 0n) + (kind === 'issue' ? number(baseQuantity!) : -number(baseQuantity!)) });
         }
       }
       for (const { line, item } of takenRows) say(line !== material.line || item === material.item, `${item} was taken for ${where}`);
@@ -125,6 +127,13 @@ export function brokenInMaking({ orders, issues, reports, rows, decidedScrap, it
       same(`returned of ${where}`, material.returned, sums.return);
       same(`taken of ${where}`, material.taken, taken);
       for (const [batch, used] of byBatch) say(used >= 0n, `${where} ${batch} is used ${formatDecimal(used)}`);
+
+      // Rule 214 of stage 6: what a hold has out with the order is part of what the order has used.
+      for (const [hold, { out }] of outByHold) say(out >= 0n, `${formatDecimal(out)} of ${where} are out from ${hold}`);
+      for (const [batch, used] of byBatch) {
+        const out = [...outByHold.values()].filter((one) => one.batch === batch).reduce((total, one) => total + one.out, 0n);
+        say(used >= out, `${where} ${batch} is used ${formatDecimal(used)}, and ${formatDecimal(out)} are out from holds`);
+      }
 
       const reserved = number(material.reserved ?? '0');
       say(reserved >= 0n && reserved <= number(material.stillNeeded), `${material.reserved} of ${where} is reserved, and ${material.stillNeeded} still needed`);

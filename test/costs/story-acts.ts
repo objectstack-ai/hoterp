@@ -4,7 +4,7 @@ import type { Role } from '../fixtures/stock-company';
 import type { CostKind, CostWho } from '../oracle/cost-story';
 import { brokenCosts, changedWhenClosed, summed, type CostBooks } from '../oracle/cost-holds';
 import type { Model, ValueRow } from '../oracle/model';
-import { namesOfBills } from '../money/storyteller';
+import { billLine, namesOfBills } from '../money/storyteller';
 import { ACTS, refusedWith, type Acts, type Costs, type Stage, type Trade } from '../movements/storyteller';
 import { openCosting, type Costingroom } from './costing-room';
 
@@ -45,7 +45,10 @@ export const costActs: Acts = {
       if (!document || !found.flat().length) return { ok: false, message: `There is no line ${line.line} of ${line.document}` };
       lines.push({ ...found.flat()[0], ...('cost' in line ? { unit_cost: Number(line.cost) } : {}) });
     }
-    const head = entry.kind === 'set cost' ? { kind: 'set_cost' } : { kind: 'added_cost', spread: entry.spread.replace(' ', '_'), amount: Number(entry.amount) };
+    // The line of a supplier's bill says how much it is, unless somebody types it.
+    const head = entry.kind === 'set cost' ? { kind: 'set_cost' } : {
+      kind: 'added_cost', spread: entry.spread.replace(' ', '_'), ...(entry.amount === undefined ? {} : { amount: Number(entry.amount) }), ...(entry.bill ? { purchase_bill_line: await billLine(stage, entry.bill) } : {}),
+    };
     const draft = await room.call(role, 'POST', '/data/erp_cost_entry', { ...head, entry_date: entry.date });
     if (!draft.ok) return draft;
     const { id } = draft.data.record ?? draft.data;
@@ -133,6 +136,12 @@ const expectSameDays = async (stage: Stage, model: Model, dates: string[]) => {
     expect([code, inWords(answer.data.warehouses)]).toEqual([code, inWords(model.costs.byWarehouse(code))]);
   }
 };
+/** The lines of suppliers' bills of which all goods were credited, and not all of the cost. */
+const expectSameCreditedShort = async ({ room }: Stage, model: Model) => {
+  const names = namesOfBills();
+  const inApp = (await room.rows('erp_purchase_bill_line')).filter(({ credited_short }) => credited_short != null).map((line) => `${names.get(line.purchase_bill)} ${line.line_number}: ${Number(line.credited_short)}`);
+  expect(inApp.sort()).toEqual(model.costs.creditedShort().map(({ bill, line, amount }) => `${bill} ${line}: ${Number(amount)}`).sort());
+};
 /** What was earned on each line that customers were billed. A line of goods whose cost is missing has none in either. */
 const expectSameMargins = async ({ room }: Stage, model: Model) => {
   const [lines, bills, names] = [new Map((await room.rows('erp_sales_bill_line')).map((line) => [line.id, line])), new Map((await room.rows('erp_sales_bill')).map((bill) => [bill.id, bill])), namesOfBills()];
@@ -167,7 +176,7 @@ export const expectSameCosts = async (stage: Stage, model: Model) => {
 };
 
 const KINDS = { 'closed accounts': true, exports: false };
-/** For `tellStories`: a story of what goods cost, with what `switches` leaves on. Exports are card 15. With `billed`, it has bills to customers too, and the story of these has made the rates and taxes. */
+/** For `tellStories`: a story of what goods cost, with what `switches` leaves on. Exports are card 15. With `billed`, it has bills too, and the story of these has made the rates and taxes. */
 export const costs = (switches: Partial<Record<CostKind, boolean>> = {}, billed = false): Costs => ({
   switches: { ...KINDS, ...switches },
   open: async () => {
@@ -178,6 +187,7 @@ export const costs = (switches: Partial<Record<CostKind, boolean>> = {}, billed 
   async prepare(room, { rates, market, items }) {
     entries.clear();
     before = undefined;
+    if (billed) return;
     const costing = room as unknown as Costingroom;
     if (!billed) {
       for (const row of await room.rows('erp_item')) if (row.tax_rate) await costing.write('erp_item', { id: row.id, tax_rate: null });
@@ -194,7 +204,9 @@ export const costs = (switches: Partial<Record<CostKind, boolean>> = {}, billed 
   },
   async valued(stage, model) {
     await expectSameCosts(stage, model);
-    if (billed) await expectSameMargins(stage, model);
+    if (!billed) return;
+    await expectSameMargins(stage, model);
+    await expectSameCreditedShort(stage, model);
   },
 });
 
@@ -202,8 +214,8 @@ export const costs = (switches: Partial<Record<CostKind, boolean>> = {}, billed 
  * The same for a company that has moved goods for a while when the version with costs comes: at the end of the story nothing is written about costs, only what the documents say. The second calculation keeps none until
  * then. The job values the documents and the items in its first run.
  */
-export const upgraded = (): Costs => ({
-  ...costs({ 'set costs': false, 'added costs': false, 'closed accounts': false }),
+export const upgraded = (billed = false): Costs => ({
+  ...costs({ 'set costs': false, 'added costs': false, 'closed accounts': false }, billed),
   async upgrade(stage) {
     for (const object of ['erp_value_ledger', 'erp_item_cost', 'erp_purchase_order_cost']) await roomOf(stage).remove(object);
   },
@@ -215,3 +227,13 @@ export const closing: Trade['follow'] = {
     await room.stack.seed('erp_accounts_closing', [{ closed_through: through }]);
   },
 };
+
+/** A story of bills in the room of costs: what is worked out from bills, and what names their lines, goes before the bills do. */
+export const inCosts = (bills: Trade): Trade => ({
+  ...bills,
+  follow: closing,
+  async empty(room) {
+    for (const object of ['erp_sales_margin', 'erp_cost_entry_line', 'erp_cost_entry']) await (room as unknown as Costingroom).remove(object);
+    await bills.empty!(room);
+  },
+});

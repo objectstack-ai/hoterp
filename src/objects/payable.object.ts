@@ -17,7 +17,7 @@ export const Payable = ObjectSchema.create({
   enable: { activities: false, feeds: false },
   nameField: 'source_document_number',
   highlightFields: ['source_document_number', 'supplier', 'open_amount', 'due_date', 'amount', 'kind', 'item_date'],
-  searchableFields: ['source_document_number'],
+  searchableFields: ['source_document_number', 'reference'],
   relatedLists: openItemLists('purchase'),
   fields: openItemFields('purchase'),
   validations: openItemValidations,

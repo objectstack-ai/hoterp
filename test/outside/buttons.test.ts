@@ -7,7 +7,7 @@ import { OUTSIDE_BUTTONS, PRESSED } from './who-may-press';
 const OPERATION = 'erp_work_order_operation';
 const actions = new Map(config.actions!.map((action) => [action.name, action]));
 /** Buttons that a later card writes. What they do is tested there; here, that they say so. */
-const EMPTY = OUTSIDE_BUTTONS.filter((name) => (actions.get(name)?.body as { source: string }).source.includes('NOT_BUILT_YET'));
+const EMPTY = OUTSIDE_BUTTONS.filter((name) => (actions.get(name)?.body as { source: string } | undefined)?.source.includes('NOT_BUILT_YET'));
 
 describe('The buttons of outside work', () => {
   let room: Awaited<ReturnType<typeof openShop>>;

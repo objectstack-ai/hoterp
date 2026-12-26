@@ -37,19 +37,19 @@ const zh = {
 };
 const locales = [
   { locale: 'en', name: 'English' },
-  { locale: 'zh', name: '简体中文' },
+  { locale: 'zh-Hans', name: '简体中文' },
 ];
 
-/** The one place that knows the language of a page from its address. `/zh/docs/…` has the same pages as `/docs/…`, so the switch keeps the page. */
+/** The one place that knows the language of a page from its address. `/zh-Hans/docs/…` has the same pages as `/docs/…`, so the switch keeps the page. */
 export function Document({ children }: { children: React.ReactNode }) {
-  const chinese = /^\/zh(\/|$)/.test(usePathname());
+  const chinese = /^\/zh-Hans(\/|$)/.test(usePathname());
   return (
     <html lang={chinese ? 'zh-Hans' : 'en'} suppressHydrationWarning>
       <body className="flex min-h-screen flex-col">
         <RootProvider
           // The index is a file that the browser loads when somebody opens the search.
           search={{ options: { type: 'static', api: chinese ? '/api/search-zh' : '/api/search' } }}
-          i18n={{ locale: chinese ? 'zh' : 'en', locales, defaultLanguage: 'en', hideLocale: 'default-locale', translations: chinese ? zh : undefined }}
+          i18n={{ locale: chinese ? 'zh-Hans' : 'en', locales, defaultLanguage: 'en', hideLocale: 'default-locale', translations: chinese ? zh : undefined }}
         >
           {children}
         </RootProvider>

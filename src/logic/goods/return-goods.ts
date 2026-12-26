@@ -23,7 +23,7 @@ import { orderLines } from './orders.js';
 interface Replaced {
   replacement_wanted?: boolean;
 }
-const makeReturn = async (input: Replaced | null | undefined, ctx: GoodsContext, kind: GoodsKind, capability: string) => {
+const makeReturn = async (input: Replaced | null | undefined, ctx: GoodsContext, kind: GoodsKind, capability: string, refusePieces?: typeof refusePiecesReturned) => {
   pressedBy(ctx, capability);
   const { DOC, id, Document, Line } = documentOf(ctx, kind);
   return ctx.api.transaction(async () => {
@@ -36,9 +36,9 @@ const makeReturn = async (input: Replaced | null | undefined, ctx: GoodsContext,
     const items = await byId(ctx, 'erp_item', lines.map((line) => line.item), ['code', 'kind']);
     const goods = lines.filter((line) => items.get(line.item)!.kind !== 'service');
     if (!goods.length) {
-      if (kind === 'receipt') {
+      if (refusePieces) {
         const named = await orderLines(ctx, 'erp_purchase_order_line', lines.map((line) => line.order_line));
-        for (const line of lines) refusePiecesReturned(line, named.get(line.order_line), items.get(line.item)!);
+        for (const line of lines) refusePieces(line, named.get(line.order_line), items.get(line.item)!);
       }
       throw { code: 'NOTHING_TO_RETURN', reason: 'services', params: { document } };
     }
@@ -94,4 +94,4 @@ const makeReturn = async (input: Replaced | null | undefined, ctx: GoodsContext,
 
 /** The buttons *Return* of a delivery and of a receipt. */
 export const returnDelivery = (input: Replaced | null, ctx: ActionContext<'erp_delivery', unknown>) => makeReturn(input, ctx, 'delivery', 'erp_enter_deliveries');
-export const returnReceipt = (input: Replaced | null, ctx: ActionContext<'erp_purchase_receipt', unknown>) => makeReturn(input, ctx, 'receipt', 'erp_enter_receipts');
+export const returnReceipt = (input: Replaced | null, ctx: ActionContext<'erp_purchase_receipt', unknown>) => makeReturn(input, ctx, 'receipt', 'erp_enter_receipts', refusePiecesReturned);

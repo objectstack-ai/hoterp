@@ -2,7 +2,7 @@
 // index does not export is never loaded.
 export { KeepBatchWithItsItem } from './batch.hook.js';
 export {
-  KeepBatchNumber, KeepCustomerCode, KeepEquipmentCode, KeepItemCode, KeepSupplierCode, KeepWarehouseCode, KeepWorkCenterCode,
+  KeepBatchNumber, KeepCustomerCode, KeepEquipmentCode, KeepItemCode, KeepSupplierBillNumber, KeepSupplierCode, KeepWarehouseCode, KeepWorkCenterCode,
 } from './codes.hook.js';
 export { KeepItemUnit } from './item-unit.hook.js';
 export { KeepCountingMoment } from './stock-count-line.hook.js';
@@ -14,11 +14,12 @@ export { KeepItemGroupTree } from './item-group.hook.js';
 export { KeepMovementLineWithDraft } from './stock-movement-line.hook.js';
 export { KeepMovementWithDraft } from './stock-movement.hook.js';
 export { DeleteUnusedWarehouse, KeepWarehouseWithStock } from './warehouse.hook.js';
+export { KeepApprovalWithCustomer } from './credit-approval.hook.js';
 export { KeepSalesOrderWithDraft } from './sales-order.hook.js';
 export { KeepSalesOrderLineWithDraft } from './sales-order-line.hook.js';
 export { KeepPurchaseOrderWithDraft } from './purchase-order.hook.js';
 export { KeepPurchaseOrderLineWithDraft } from './purchase-order-line.hook.js';
-export { SearchTextOfPurchaseOrderLine, SearchTextOfSalesOrderLine } from './order-line-search-text.hook.js';
+export { SearchTextOfPurchaseOrderLine, SearchTextOfPurchaseRequestLine, SearchTextOfSalesOrderLine } from './order-line-search-text.hook.js';
 export { KeepRequestWithDraft, NameRejection } from './purchase-request.hook.js';
 export { KeepRequestLineWithDraft } from './purchase-request-line.hook.js';
 export { KeepDeliveryWithDraft } from './delivery.hook.js';
@@ -39,14 +40,14 @@ export { KeepBillLineWithDraft, KeepBillOperationWithDraft, KeepBillWithDraft } 
 export { FillInWorkOrder, KeepWorkOrderMaterialWithDraft, KeepWorkOrderOperationWithDraft, KeepWorkOrderWithDraft } from './work-order.hook.js';
 export { KeepIssueLineWithDraft, KeepIssueWithDraft } from './material-issue.hook.js';
 export { KeepReportWithDraft } from './production-report.hook.js';
-export { KeepSalesBillLineWithDraft, KeepSalesBillWithDraft } from './sales-bill.hook.js';
-export { KeepPurchaseBillLineWithDraft, KeepPurchaseBillTaxWithDraft, KeepPurchaseBillWithDraft } from './purchase-bill.hook.js';
+export { KeepSalesBillLineWithDraft, KeepSalesBillWithDraft, SumUpSalesCredit } from './sales-bill.hook.js';
+export { KeepPurchaseBillLineWithDraft, KeepPurchaseBillTaxWithDraft, KeepPurchaseBillWithDraft, SumUpPurchaseCredit } from './purchase-bill.hook.js';
 export { KeepCustomerPaymentLineWithDraft, KeepCustomerPaymentWithDraft } from './customer-payment.hook.js';
 export { KeepSupplierPaymentLineWithDraft, KeepSupplierPaymentWithDraft } from './supplier-payment.hook.js';
 export {
   CustomerWithActiveTaxRate, ItemWithActiveTaxRate, KeepTaxRateInUse, KeepTaxRateThatIsNamed, SupplierWithActiveTaxRate,
 } from './tax-rate.hook.js';
-export { KeepServiceOfOutsideWork, KeepSupplierOfOutsideWork, KeepWorkCenterOfOutsideWork } from './outside-work.hook.js';
+export { KeepServiceOfOutsideWork, KeepSupplierOfOutsideWork, KeepWorkCenterOfOutsideWork, OnOrderWithoutDeletedLine } from './outside-work.hook.js';
 // Planning (stage 5, part 5A)
 export { KeepMainWarehouse, KeepPlanningPlace } from './planning-places.hook.js';
 export { KeepPlannedQuantities, TellPlannedPlaces } from './planned-item.hook.js';
@@ -54,4 +55,4 @@ export { WriteSentencesOfRun } from './planning-run.hook.js';
 export { KeepInspectionPlan, KeepInspectionPlanCheck, RoomForInspectionPlanCheck } from './inspection-plan.hook.js';
 export { KeepPlansOfItem } from './item-plans.hook.js';
 export { FillInInspectionCheck } from './inspection-check.hook.js';
-export { DeleteCostOfOrderLine, KeepBillOfAddedCost, KeepCostEntryLineWithDraft, KeepCostEntryWithDraft, KeepCostOfConfirmedOrder, KeepCreditFromAddedCost, ValueBilledGoods, ValuePostedMovement, ValuePostedReceipt, ValueReversedBill, MarkCreditedShort, MarkCreditedShortAfterReversal } from './costs.hook.js';
+export { DeleteCostOfOrderLine, KeepBillOfAddedCost, KeepCostEntryLineWithDraft, KeepCostEntryWithDraft, KeepCostOfConfirmedOrder, KeepCreditFromAddedCost, MarkCreditedShort, MarkCreditedShortAfterReversal, ValueBilledGoods, ValuePlainBilledGoods, ValuePostedMovement, ValuePostedReceipt, ValueReversedBill, ValueReversedPlainBill } from './costs.hook.js';

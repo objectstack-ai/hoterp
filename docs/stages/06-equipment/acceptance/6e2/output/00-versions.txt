@@ -1,0 +1,4 @@
+HotERP bb2f178389fc33122ac17865fd2afd84481d9295
+@objectstack/cli/0.0.0-next-20261225025254 linux-x64 node-v22.24.0
+PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+volume: 2,001 machines, 5,001 plans, 100,002 jobs, 50,000 readings copied, 10,001 standstills before the first check

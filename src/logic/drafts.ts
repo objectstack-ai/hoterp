@@ -2,8 +2,8 @@ import { isByPerson, rowsOf, type LineHook } from './context.js';
 import { refuseUnitEntered } from './units-entered.js';
 
 /**
- * Rule 8 of docs/stages/01/design.md for the documents of stages 2 and 4: an order, a receipt or a delivery, a bill of materials, a work order or an issue changes only while it is a draft, and
- * so do its lines. For the hooks.
+ * Rule 8 of docs/stages/01/design.md for the documents of stages 2 to 4: an order, a receipt or a delivery, a bill, a payment, a bill of materials, a work order or an issue changes only while it is
+ * a draft, and so do its lines. For the hooks.
  *
  * Every change writes to the document first, on condition that it is still a draft. That write waits for an action under way, and because
  * it is in one transaction with the change, the action waits for the change (docs/stages/02/design.md, *Order of writes*). ⛔ So whatever
@@ -11,8 +11,6 @@ import { refuseUnitEntered } from './units-entered.js';
  * measured: docs/stages/01/trials.md.
  *
  * What an action writes passes: it has taken the document by itself. The hook has to run as the system, because the status is read-only for a person.
- *
- * The same as the texts of src/posting/drafts.ts, which the hooks that are still texts need. test/shared-code.test.ts holds the two together.
  */
 interface GuardedDocument {
   /** The object of the document, such as `erp_sales_order`, and the field with its number. */
@@ -25,7 +23,7 @@ interface GuardedLines extends GuardedDocument {
   /** The field of the line for its document. */
   field: string;
   /** The reason of `LINE_STAYS` and `LINE_WITHOUT_DOCUMENT`: what the document is called. */
-  called: 'order' | 'delivery' | 'receipt' | 'request' | 'bill' | 'work_order' | 'issue' | 'cost_entry';
+  called: 'order' | 'delivery' | 'receipt' | 'request' | 'bill' | 'work_order' | 'issue' | 'sales_bill' | 'payment' | 'cost_entry';
   /** The object of the lines, where it is not `${object}_line`. */
   lines?: string;
 }
@@ -96,7 +94,7 @@ const takeLine = async (
  * undefined (`referentialFieldClear`), or its write to a confirmed order would refuse the delete for everybody (objectstack-ai/objectstack#44797).
  */
 export const lineOfDraft = (ctx: LineHook, document: GuardedLines) => takeLine(ctx, document, (line, last) => { ctx.input.line_number = line.line_number = last; });
-/** The same for lines without a `line_number`: operations, whose number a person enters. */
+/** The same for lines without a `line_number`: operations, whose number a person enters, and the rows of a tax. */
 export const operationOfDraft = (ctx: LineHook, document: GuardedLines) => takeLine(ctx, document);
 
 /**
@@ -159,5 +157,11 @@ export const WORK_ORDER_MATERIALS = { ...WORK_ORDER, lines: 'erp_work_order_mate
 export const WORK_ORDER_OPERATIONS = { ...WORK_ORDER, lines: 'erp_work_order_operation' } as const;
 export const MATERIAL_ISSUE = { object: 'erp_material_issue', number: 'issue_number', refusal: 'JUST_POSTED', field: 'material_issue', called: 'issue' } as const;
 export const PRODUCTION_REPORT = { object: 'erp_production_report', number: 'report_number', refusal: 'JUST_POSTED' } as const;
+// Bills and payments (docs/stages/03/design.md).
+export const SALES_BILL = { object: 'erp_sales_bill', number: 'bill_number', refusal: 'JUST_POSTED', field: 'sales_bill', called: 'sales_bill' } as const;
+export const PURCHASE_BILL = { object: 'erp_purchase_bill', number: 'bill_number', refusal: 'JUST_POSTED', field: 'purchase_bill', called: 'sales_bill' } as const;
+export const PURCHASE_BILL_TAXES = { ...PURCHASE_BILL, lines: 'erp_purchase_bill_tax' } as const;
+export const CUSTOMER_PAYMENT = { object: 'erp_customer_payment', number: 'payment_number', refusal: 'JUST_POSTED', field: 'customer_payment', called: 'payment' } as const;
+export const SUPPLIER_PAYMENT = { object: 'erp_supplier_payment', number: 'payment_number', refusal: 'JUST_POSTED', field: 'supplier_payment', called: 'payment' } as const;
 // Costs (docs/stages/03/design.md)
 export const COST_ENTRY = { object: 'erp_cost_entry', number: 'entry_number', refusal: 'JUST_POSTED', field: 'cost_entry', called: 'cost_entry' } as const;

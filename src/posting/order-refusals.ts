@@ -221,6 +221,8 @@ export const ORDER_REFUSALS = {
       closed: { message: 'Line {{line}}: {{order}} is closed. Reopen and confirm it, then post {{document}}.' },
       cancelled: { message: 'Line {{line}}: {{order}} is cancelled. Delete the line.' },
       reversing: { message: 'Line {{line}}: {{order}} is being changed. {{document}} can be reversed once the order is confirmed again.' },
+      // Scrap and Take Back of pieces that a supplier has worked on: rule 213
+      pieces: { message: 'The pieces were received for {{order}}, which is being changed. Confirm or close it first.' },
     },
   },
 
@@ -244,6 +246,10 @@ export const ORDER_REFUSALS = {
       replaced: {
         message:
           'Line {{line}}: without this return {{order}} would have {{delivered}} {{item}}, and it may have at most {{rest}}. Reverse the document that brought the replacement first. If there is none, the order asks for less now and has to be changed.',
+      },
+      // Take Back of pieces that a supplier has worked on (rule 213), with `delivered` as it would be then.
+      taken_back: {
+        message: 'With these pieces {{order}} would have {{delivered}} {{item}} received, and it may have at most {{rest}}. Ask Purchasing to change the order.',
       },
       more: MORE,
     },

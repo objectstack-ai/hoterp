@@ -123,7 +123,7 @@ const wrongGoods = async (ctx: Ctx, entry: Entry, lines: Line[], named: Named[],
     if (keeps(some, LATER) === 0n) return found('goods_gone', about);
     if (!set) return line.unit_cost == null ? [] : found('cost_typed');
     if (line.unit_cost == null) return found('cost_missing');
-    // While the order line has a price, that holds and a set cost does not (rule 75).
+    // While the order line has a price on the date of the entry, that holds and a set cost does not (rule 75). ⛔ Also when the goods came later, and the price was gone by then.
     if (order_line && costInForce(costs.get(order_line) ?? [], date)?.amount != null) return found('ordered_price', { ...about, order: numbers.get(orders.get(order_line)!)! });
     return [];
   });

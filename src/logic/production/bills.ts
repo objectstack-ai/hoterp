@@ -2,7 +2,7 @@ import type { AppRecord, HookContext } from '@objectstack/spec/data';
 import { isByPerson, type Ctx } from '../context.js';
 import { BILL, BILL_OPERATIONS, draftOnly, lineOfDraft, operationOfDraft } from '../drafts.js';
 import { outsideOnBill } from '../outside/operations.js';
-import { serviceNamed, takenByHand } from '../outside/sending.js';
+import { serviceNamedOnBill, takenByHand } from '../outside/sending.js';
 import { baseQuantity, fromWhole, whole, type LineRefusal } from '../quantities.js';
 import { getsPlan } from '../quality/workshop/plan-of-operation.js';
 import { refuseUnitEntered } from '../units-entered.js';
@@ -99,7 +99,7 @@ export const billLineSaved = async (ctx: HookContext<'erp_bill_of_materials_line
     const { refusal } = materialQuantity(line, item, unit);
     if (refusal && refusal.code !== 'UNIT_NOT_OF_ITEM') throw refusal;
   }
-  const byHand = !line.how_taken && (item.batch_tracked || (await takenByHand(ctx, 'erp_bill_of_materials_operation', line.operation)));
+  const byHand = !line.how_taken && (item.batch_tracked || (await takenByHand(ctx, 'erp_bill_of_materials_operation', line.operation, id)));
   Object.assign(ctx.input, { base_unit: item.base_unit, unit: line.unit, how_taken: line.how_taken || (byHand ? 'by_hand' : 'when_reported') });
 };
 
@@ -113,5 +113,5 @@ export const billOperationSaved = async (ctx: HookContext<'erp_bill_of_materials
   if (!taken) return;
   await getsPlan(ctx, taken);
   outsideOnBill(ctx, taken.line);
-  await serviceNamed(ctx, taken, 'erp_bill_of_materials_line');
+  await serviceNamedOnBill(ctx, taken);
 };

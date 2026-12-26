@@ -191,13 +191,22 @@ describe('Order on reorder levels', () => {
     expect(String(order.order_date).slice(0, 10)).toBe(day());
   });
 
-  it('a draft asks for what Confirm would make of its line now, and for nothing when Confirm would refuse it', async () => {
+  it('a draft asks for what its line comes to now, also for half a piece that Confirm would refuse, and what is left is whole', async () => {
     const level = await screws(100, 400);
     const { lines } = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'SCREW', quantity: 1, unit: UNITS.box }, { item: 'SCREW', quantity: 0.5 }] });
     await room.unitHolds('SCREW', UNITS.box, 100);
-    expect(await room.order([level])).toMatchObject({ ok: true });
+    // 400 − 90 − 100 − 0.5 = 209.5
+    const [first] = await numbers();
+    expect(await room.order([level])).toMatchObject({ ok: true, data: { partly: [{ item: 'SCREW', warehouse: 'MAIN', drafts: first }] } });
     expect((await room.bought())[1]).toEqual(['MILL', ['SCREW', 'MAIN', 210, UNITS.piece]]);
     expect(lines).toHaveLength(2);
+  });
+
+  it('what drafts with parts of a piece ask for adds up', async () => {
+    const level = await screws(100, 400);
+    await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'SCREW', quantity: 9.5 }, { item: 'SCREW', quantity: 0.7 }] });
+    expect(await room.order([level])).toMatchObject({ ok: true }); // 400 − 90 − 10.2 = 299.8
+    expect((await room.bought())[1]).toEqual(['MILL', ['SCREW', 'MAIN', 300, UNITS.piece]]);
   });
 
   it('what a reopened order asks for is counted once', async () => {

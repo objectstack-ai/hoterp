@@ -9,10 +9,13 @@ import { fromWhole, whole } from '../../../../src/logic/quantities';
 import { byId, rowsById } from '../../../../src/logic/records';
 import type { CheckedLine } from '../../../../src/logic/stock/lines';
 import type { PostedBalance, PostingRow, Taken } from '../../../../src/logic/stock/posting';
-import { onOrderOf } from './ordering';
 import { sentChanges } from './sending';
 
 export * from '../../../../src/logic/outside/receiving';
+
+/** What is open for an operation on these purchase order lines, in the base unit. */
+const onOrderOf = (lines: Pick<Row, 'work_order_operation' | 'open_quantity'>[], id: string) =>
+  fromWhole(lines.filter((line) => line.work_order_operation === id).reduce((sum, { open_quantity }) => sum + whole(open_quantity || 0), 0));
 
 /** Here somebody receives. */
 export const outsideOnReceiptLine = async () => {};

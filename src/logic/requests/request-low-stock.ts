@@ -3,7 +3,7 @@ import { dayOf } from '../days.js';
 import { refuseNoneTicked, tickedOf, type Ticked } from '../pressed.js';
 import { fromWhole } from '../quantities.js';
 import { refuseAll, type Finding } from '../refusals.js';
-import { allDrafts, lowLevels, named } from '../stock/low-levels.js';
+import { allDrafts, lowLevels, named, partlyOnDrafts, withDrafts } from '../stock/low-levels.js';
 import { makeRequests } from './requests.js';
 
 /** *Request* on ticked reorder levels. Rule 49 of docs/stages/02/design.md: draft requests for whoever presses. Whoever reads what they start from may, because everybody writes requests. */
@@ -28,7 +28,8 @@ export const requestLowStock = async (input: Ticked, ctx: ActionContext<'erp_reo
       { item: item.id, warehouse: level.warehouse, quantity: fromWhole(quantity!), unit: item.base_unit, base_unit: item.base_unit })));
     return {
       made: made.map(({ request, lines }) => ({ request, lines })),
-      on_drafts: onDrafts.length ? onDrafts.map(({ drafts, ...place }) => ({ ...place, drafts: drafts.join(', ') })) : undefined,
+      on_drafts: withDrafts(onDrafts),
+      partly: partlyOnDrafts(wanted),
       not_low: named(notLow),
       planned: named(planned),
     };

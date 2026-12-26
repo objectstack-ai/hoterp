@@ -1,20 +1,9 @@
-import type { AppRecord, HookContext } from '@objectstack/spec/data';
+import type { HookContext } from '@objectstack/spec/data';
 import { isByPerson } from '../context.js';
 import { draftOnly, PRODUCTION_REPORT } from '../drafts.js';
-import { outsideOnReport } from '../outside/receiving.js';
-import { fromWhole, whole } from '../quantities.js';
-
-/** The pieces of a report (rule 114): none below zero, and no more decimals than the product has. For the hook and for whatever posts a report. */
-export const checkPieces = (product: Pick<AppRecord<'erp_item'>, 'code' | 'decimals'>, ...quantities: number[]) => {
-  const decimals = Number(product.decimals);
-  for (const quantity of quantities) {
-    const refuse = (reason: string) => {
-      throw { code: 'MADE_QUANTITY_NOT_POSSIBLE', reason, params: { item: product.code, quantity: String(quantity), decimals: String(decimals) } };
-    };
-    if (!(quantity >= 0)) refuse('negative');
-    if (fromWhole(whole(quantity)) !== quantity || whole(quantity) % 10 ** (5 - decimals) !== 0) refuse(decimals === 0 ? 'whole' : 'decimals');
-  }
-};
+import { refuseOutside } from '../outside/receiving.js';
+import { checkPieces } from './report-plan.js';
+import type { Operation, WorkOrder } from './work-orders.js';
 
 /**
  * A report changes only while it is a draft.
@@ -42,7 +31,7 @@ export const reportSaved = async (ctx: HookContext<'erp_production_report', 'bef
     const params = { operation: operation.operation_number + ' ' + operation.name, order: order.order_number };
     throw { code: 'OPERATION_NOT_REPORTED', ...(operation.work_order === order.id ? {} : { reason: 'other_order' }), params };
   }
-  await outsideOnReport(ctx, operation, order);
+  if (operation) refuseOutside(operation as Operation, order as WorkOrder);
   const product = (await ctx.api.object('erp_item').findOne({ where: { id: order.product } }))!;
   checkPieces(product, Number(report.good_quantity || 0), Number(report.scrapped_quantity || 0));
 };

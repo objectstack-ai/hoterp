@@ -11,8 +11,6 @@ import { fromWhole, whole } from '../quantities.js';
  *
  * Prices are counted in whole hundred-thousandths like quantities, discounts in hundredths of a percent and amounts in the smallest coin of the
  * currency. Products are BigInt, so nothing is rounded before the one time that the rule rounds.
- *
- * The same as the text `PRICING` of src/posting/pricing.ts, which the hook of an order's line and Copy still need. test/shared-code.test.ts holds the two together.
  */
 
 /** What of an order decides its prices. A sales order has a customer and a purchase order a supplier. */

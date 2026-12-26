@@ -90,7 +90,8 @@ describe('The costing job', () => {
     expect((await room.itemCosts()).get('DESK')).toMatchObject({ quantity: 7, cost_missing: false });
   });
 
-  it('EX-03-113: an item with goods that wait for an exchange rate does not count as valued, and is tried again every night', async () => {
+  /** 10 DESK that came for 800 EUR before costs were kept, with others, and no exchange rate for them. */
+  const waiting = async () => {
     await room.exchange('EUR', 0.8, day(-200)); // only to confirm it
     const order = await room.confirmed('purchase', { with: 'HOLZ', currency: 'EUR', lines: [{ item: 'DESK', quantity: 10, price: 80 }] });
     await room.received({ with: 'HOLZ', date: day(-9), lines: [{ for: order.lines[0], quantity: 10 }] });
@@ -99,19 +100,47 @@ describe('The costing job', () => {
     for (const object of ['erp_value_ledger', 'erp_purchase_order_cost', 'sys_exchange_rate']) await room.remove(object); // as if this was all before costs were kept
     await room.earlier(60);
     await run();
+  };
+  const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+  /** As if the row had been written last at that time. */
+  const touched = (object: string, updated_at: string, where: object) =>
+    room.stack.kernel.getService<any>('objectql').update(object, { updated_at }, { multi: true, where, context: { isSystem: true, preserveAudit: true } });
+
+  it('EX-03-113: every night an item under Costs missing is tried again, whatever the time of its exchange rate says', async () => {
+    await waiting();
+    await room.earlier(3 * 24 * 60);
+    // The clock of the server that took the rate was days behind, so to a run by day it looks as if the item had been valued with it.
+    await room.exchange('EUR', 0.784, T);
+    await touched('sys_exchange_rate', ago(4 * 24 * 60), { currency: 'EUR' });
+    await touched('erp_item_cost', ago(40), { valued_through: null });
+    await run();
+    expect((await room.itemCosts()).get('DESK')).toMatchObject({ value: 800, valued_through: null });
+    await run('erp_work_out_costs_again');
+    expect((await room.itemCosts()).get('DESK')).toMatchObject({ value: 813.61, cost_missing: false, valued_through: expect.anything() });
+  });
+
+  it('EX-03-113: an item with goods that wait for an exchange rate does not count as valued, and is by the next run after there is one', async () => {
+    await waiting();
     const now = await room.itemCosts();
     expect(now.get('DESK')).toMatchObject({ quantity: 8, value: 800, cost_missing: true, valued_through: null });
     expect(now.get('SCREW')).toMatchObject({ quantity: 5, value: 0, cost_missing: true });
     expect(now.get('SCREW')!.valued_through).not.toBeNull();
-    // Without a rate the night changes nothing, and with one the day does not find it.
+    // Without a rate the night changes nothing, and nor does one for another currency. It is looked at once for that, and not by every run from then on.
     await run('erp_work_out_costs_again');
+    await room.exchange('KWD', 0.3, day(-300));
+    await run();
     expect((await room.itemCosts()).get('DESK')).toMatchObject({ value: 800, valued_through: null });
     await room.earlier(60);
+    const looked = async () => (await room.itemCosts()).get('DESK')!.updated_at;
+    for (const [entered, again] of [[50, false], [30, true]] as const) {
+      await touched('sys_exchange_rate', ago(entered), { currency: 'KWD' });
+      await touched('erp_item_cost', ago(40), { valued_through: null });
+      const last = await looked();
+      await run();
+      expect((await looked()) !== last, String(entered)).toBe(again);
+    }
     await room.exchange('EUR', 0.784, T);
-    const before = await room.itemCosts();
     await run();
-    expect(await room.itemCosts()).toEqual(before);
-    await run('erp_work_out_costs_again');
     const then = await room.itemCosts();
     expect(then.get('DESK')).toMatchObject({ quantity: 8, cost_missing: false, value: 813.61, valued_through: expect.anything() });
   });
@@ -158,5 +187,59 @@ describe('The costing job', () => {
     expect(await averages()).toEqual([-10]);
     expect(await room.run()).toBeUndefined();
     expect((await room.itemCosts()).get('DESK')).toMatchObject({ item: desk, quantity: 6, value: 30 });
+  });
+});
+
+describe('The costing job where the server sets the currency', () => {
+  let room: Costingroom;
+  const engine = () => room.stack.kernel.getService<any>('objectql');
+  beforeAll(async () => {
+    vi.stubEnv('OS_LOCALIZATION_CACHE_TTL_MS', '0'); // What the platform tells follows the variable at once.
+    room = await openCosting();
+  });
+  afterAll(async () => {
+    await room?.close();
+    vi.unstubAllEnvs();
+  });
+  beforeEach(async () => {
+    vi.stubEnv('OS_LOCALIZATION_CURRENCY', undefined);
+    await room.start();
+    await engine().delete('sys_setting', { where: { namespace: 'localization', key: 'currency' }, multi: true, context: { isSystem: true } });
+  });
+  // Posted before the company had a currency, so nobody but the job values it.
+  const received = async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 3, unit_cost: 1.25 }]);
+    expect(await values()).toEqual([]);
+  };
+  const values = async () => (await room.rows('erp_item_cost')).map(({ item, value }) => [room.codeOf(item), Number(value)]);
+  const chosen = async (value: string) => {
+    const [{ organization_id }] = await room.rows('erp_warehouse');
+    await room.stack.seed('sys_setting', [{ namespace: 'localization', key: 'currency', scope: 'tenant', value, organization_id }]);
+  };
+
+  it.each([['no other one is chosen', null], ['the setting names another one', 'USD']])('by OS_LOCALIZATION_CURRENCY it works in that one, where %s', async (_where, setting) => {
+    await received();
+    vi.stubEnv('OS_LOCALIZATION_CURRENCY', 'JPY');
+    if (setting) await chosen(setting);
+    expect(await room.run()).toBeUndefined();
+    expect(await values()).toEqual([['DESK', 4]]); // 3.75, and the yen has no decimals.
+  });
+
+  // Last, because the platform remembers the currency from the first exchange rate on.
+  it('values nothing once the variable is taken away and none is chosen, although the platform remembers the currency: PLATFORM-GAP objectstack-ai/objectstack#45991', async () => {
+    vi.stubEnv('OS_LOCALIZATION_CURRENCY', 'JPY');
+    await room.exchange('EUR', 0.006, day(-1));
+    vi.stubEnv('OS_LOCALIZATION_CURRENCY', undefined);
+    const [{ organization_id }] = await room.rows('erp_warehouse');
+    const told = async (tenantId?: string) => (await room.stack.kernel.getService<any>('settings').get('localization', 'currency', { tenantId })).value ?? null;
+    await expect.poll(() => told(organization_id)).toBe('JPY');
+    // When this answers JPY, the platform is put right. Then the job values it, and the PLATFORM-GAP in src/logic/exchange-rates.ts goes, with the sentence that the variable stays set.
+    expect(await told()).toBeNull();
+    // Beneath the hook, which knows the currency of the person who posts.
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 3, unit_cost: 1.25 }]);
+    await room.remove('erp_value_ledger');
+    await room.remove('erp_item_cost');
+    expect(await room.run()).toBeUndefined();
+    expect(await values()).toEqual([]);
   });
 });

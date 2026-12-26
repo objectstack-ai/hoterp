@@ -398,8 +398,10 @@ amount below is rounded half away from zero to the decimals of the organization'
 129. A work order costs what it used, as stage 3 values its issues and taken materials, plus work: for each report its minutes × the
      hourly rate ÷ 60, rounded. The rate is that of the operation's work center when the report is posted, zero without one; it is kept
      from part 4A on. A return comes back by rule 79: at what everything of that item and batch that left for the order on earlier days
-     was worth, shared over what comes back; what was issued on the same day comes back at that day's average. A reversed report and its
-     reversal count for nothing. Scrapped pieces have no value: the good ones carry what they cost.
+     was worth, shared over what comes back; what was issued on the same day comes back at that day's average, worked out by the second step
+     of rule 78. Where a return brings back an item that left for the order on that day and on earlier days, what left on that day comes
+     back first, up to that quantity, and the rest by rule 79. A reversed report and its reversal count for nothing. Scrapped pieces have no
+     value: the good ones carry what they cost.
 130. Until its order is finished, a report of the last operation is valued at an *expected* cost. At the end of its first run after a
      Release the job works out two amounts for the whole order and keeps them, with the *to make* of that Release, as the order's newest:
      *material*, the sum over the materials of *required* at the item's average as that run leaves it, and *work*, the sum over the
@@ -524,7 +526,7 @@ in by rule 78.
 
 | Where | Change | Part |
 |---|---|---|
-| Rule 79 | what a return brings back from a work order comes in at what it left at (rule 129) | 4A with 3C |
+| Rules 78, 79 | what a return brings back from a work order comes in at what it left at; what left on the same day, at the second step of rule 78 (rule 129) | 4A with 3C |
 | Rule 89, *production* | what a return brings back counts there, not with what stock movements brought back | 4A with 3C |
 | `erp_value_ledger` | the kinds *material* and *work*, on the rows of what was made | 4C |
 | Rule 78, *Costs missing*, rule 82 | what a report made is no longer a receipt without a cost: rules 130 and 131 value it, it leaves the list, and its sales show a margin | 4C |

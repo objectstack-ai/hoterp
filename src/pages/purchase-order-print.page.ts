@@ -1,6 +1,6 @@
 import { definePage } from '@objectstack/spec/ui';
 import { FROM_BEFORE, HAS_TAX, TAX_ON_LINES } from '../money/tax-on-prints.js';
-import { companyHeader, details, heading, linesOf, onPaper, remark, totalOf } from './on-paper.js';
+import { companyHeader, details, heading, linesOf, onPaper, remark, table, totalOf } from './on-paper.js';
 
 const CONFIRMED = "record.status in ['confirmed', 'closed']";
 /** As on the print of a sales order. */
@@ -44,6 +44,13 @@ export const PurchaseOrderPrint = definePage({
         linesOf('erp_lines', 'erp_purchase_order_line', 'purchase_order', [...ITEM, 'price', 'discount', ...TAX_ON_LINES, 'amount', 'expected_on'], `${SEES_PRICES} && ${HAS_TAX}`),
         linesOf('erp_lines_before_tax', 'erp_purchase_order_line', 'purchase_order', [...ITEM, 'price', 'discount', 'amount', 'expected_on'], `${SEES_PRICES} && ${FROM_BEFORE}`),
         linesOf('erp_lines_plain', 'erp_purchase_order_line', 'purchase_order', [...ITEM, 'expected_on'], `!${SEES_PRICES}`),
+        // For whoever does the work (docs/stages/05/design.md, *Screens*). A price is nothing for the shop of the supplier, so it stands in a table of its own.
+        table(
+          'erp_work_to_do',
+          { childObject: 'erp_purchase_order_line', relationshipField: 'purchase_order', title: 'Outside Work', above: 'quantity', only: [{ field: 'work_to_do', operator: 'is_not_null' }], sort: ['line_number'] },
+          ['line_number', 'quantity', 'unit', 'work_to_do'],
+          'record.has_outside_work == true',
+        ),
         totalOf('erp_purchase_order_line', 'purchase_order', SEES_PRICES),
       ],
     },

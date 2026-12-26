@@ -212,6 +212,32 @@ describe('An order', () => {
       expect(await sums(side, id)).toEqual([2000, 145, 2145]);
     });
 
+    it('from before: a line of which something is billed gets its first rate, and keeps the one it has', async () => {
+      const [twenty, quarter] = [office.idOf(await office.rate(20)), office.idOf(await office.rate(7.25))];
+      const { id, lines: [line], number } = await draft([{ item: 'DESK', quantity: 10, price: 180 }]);
+      const nothingKept = () => office.write(lineObject, { id: line, confirmed_quantity: null, confirmed_unit: null, confirmed_price: null, confirmed_discount: null, confirmed_tax_rate: null });
+      await acts.did(side, 'confirm', { id });
+      await asBefore(side, id);
+      await nothingKept();
+      // What counts as billed was settled outside.
+      await office.write(lineObject, { id: line, billed_quantity: 4 });
+      await acts.did(side, 'reopen', { id });
+      expect(await patch(by, lineObject, line, { tax_rate: quarter })).toMatchObject({ ok: true });
+      expect(await patch(by, lineObject, line, { tax_rate: twenty })).toMatchObject({ ok: true });
+      await acts.did(side, 'confirm', { id });
+      expect(await sums(side, id)).toEqual([1800, 360, 2160]);
+
+      // The order has tax now, so the rate stays, also where the last Confirm was before a line kept what was confirmed.
+      const stays = { status: 409, message: `Line 1 of ${number} is on a posted bill, so its tax rate stays. Credit the bill first.` };
+      await acts.did(side, 'reopen', { id });
+      for (const keep of [async () => {}, nothingKept]) {
+        await keep();
+        for (const tax_rate of [quarter, null]) expect(await patch(by, lineObject, line, { tax_rate })).toMatchObject(stays);
+      }
+      expect(await rates(side, id)).toEqual(['20 percent']);
+      expect(await sums(side, id)).toEqual([1800, 360, 2160]);
+    });
+
     it('is not confirmed with another rate on a line that was billed since the rate was entered', async () => {
       const [twenty, quarter] = [office.idOf(await office.rate(20)), office.idOf(await office.rate(7.25))];
       const { id, lines: [taxed, bare], number } = await draft([{ item: 'DESK', quantity: 10, price: 180, tax_rate: twenty }, { item: 'DESK', quantity: 1, price: 100 }]);
@@ -248,6 +274,26 @@ describe('An order', () => {
       expect((await office.call(by, 'POST', `/data/${lineObject}/import`, { format: 'csv', csv, mappingName: `${lineObject}_spreadsheet` })).data).toMatchObject({ created: 5 });
       expect(await rates(side, id)).toEqual(['20 percent', ...Array(5).fill('7.25 percent')]);
       expect(await sums(side, id)).toEqual([14.95, 2.36, 17.31]); // 2.00, and 0.36 (0.358875) on 4.95
+    });
+
+    it('has the right sums when a file changes a line that is there', async () => {
+      const [twenty, quarter] = [office.idOf(await office.rate(20)), office.idOf(await office.rate(7.25))];
+      const at = (price: number, tax_rate: string) => ({ item: 'DESK', quantity: 1, price, tax_rate });
+      const { id, lines } = await draft([at(10, twenty), at(100, quarter), at(50, twenty)]);
+      const load = async (...rows: Record<string, unknown>[]) => {
+        const records = rows.map((row) => ({ [object.slice(4)]: id, item: office.idOf('DESK'), warehouse: office.idOf('MAIN'), quantity: 1, ...row }));
+        const { data } = await office.call(by, 'POST', `/data/${lineObject}/import`, { format: 'json', rows: records, writeMode: 'upsert', matchFields: ['id'] });
+        expect(data.results.filter((row: any) => !row.ok)).toEqual([]);
+      };
+      // Beside new ones, before and after them.
+      await load({ price: 1, tax_rate: twenty }, { id: lines[0], price: 30, tax_rate: twenty }, { price: 2, tax_rate: twenty });
+      expect(await sums(side, id)).toEqual([183, 23.85, 206.85]); // 16.60 on 83.00, and 7.25 on 100.00
+      // And where the newest line is gone, the one at 2.00: then the change is counted from the sums of the order. The line takes another rate too.
+      const newest = (await office.rows(lineObject, { [object.slice(4)]: id })).sort((x, y) => y.line_number - x.line_number)[0];
+      expect(Number(newest.price)).toBe(2);
+      expect(await office.call(by, 'DELETE', `/data/${lineObject}/${newest.id}`)).toMatchObject({ ok: true });
+      await load({ id: lines[1], price: 40, tax_rate: twenty });
+      expect(await sums(side, id)).toEqual([121, 24.2, 145.2]);
     });
   });
 

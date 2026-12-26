@@ -6,4 +6,82 @@ order: 5
 
 # Payments, Matching and Writing Off
 
-This part of HotERP is being built. Its manual page comes with it.
+Enter a payment when the money is on your account or in the till, and say on its lines which bills it is for. Posted, it makes the bills smaller, or closes them. What nobody has named stays open for the
+customer, so nothing gets lost.
+
+Payments of customers are under **Money › Payments Received**, payments to suppliers under **Money › Payments Made**. Both work the same way. Accounts can do everything on this page, except where it names an
+accounts manager.
+
+## A Customer Pays
+
+1. Open **Payments Received** and press **New**.
+2. Choose the customer, the day the money arrived, the money account and the amount. As the reference, enter what the bank statement or the cheque says.
+3. Save, and press **Propose**. HotERP fills the lines with the open bills, the one that is due first at the top, until the amount is used up.
+4. Check the lines, and change or delete what the customer meant otherwise.
+5. Press **Post**.
+
+You can also enter the lines yourself: choose a bill and the amount that is for it. A part of a bill is fine; the rest stays open.
+
+| The customer | What you do |
+|---|---|
+| pays **several bills** at once | One line for each. |
+| pays **too much**, or does not say what for | Post the payment with fewer lines, or none. The rest is open for this customer, and you match it later. |
+| takes off a **credit** | A line for the credit too, with what they use of it. The payment is the difference: bills of 800.00 less a credit of 120.00 is a payment of 680.00. |
+| takes off a **discount**, or the bank keeps a charge | On the line of the bill, enter it as **Written Off**, and say why. |
+| pays **in another currency than the account** has | Enter also the amount that the bank shows, in the currency of the account. |
+| wants **money back** | Choose the kind **Paid Back**, and on the lines what it is for: a credit, an overpayment or a deposit. |
+
+An amount may have as many decimals as its currency: two for USD, none for JPY.
+
+## Money Before the Bill
+
+A deposit is a payment for an order. On its line, choose the order instead of a bill.
+
+When you bill the order, the deposit is used by itself: the first bill takes what it needs, and the next bills take the rest. To leave the deposit alone, clear **Use Deposits** on the draft of the bill.
+
+What is left is on the order, under **Deposits**, and under **Money › Receivables › Deposits**. When the order is cancelled, pay it back, or match it with another bill.
+
+## Matching Later
+
+Money has arrived without a word, or a credit is still open:
+
+1. Open **Money › Receivables**, or **Payables** for a supplier. It lists what is open. Credits and payments are below zero.
+2. Tick a bill and the payment or credit for it, on a phone after pressing **Select** in the menu with the three dots at the top. You can tick several of both.
+3. Press **Match**. The bill that is due first is settled first. What is left stays open.
+
+What you tick must be of one customer and in one currency.
+
+## Writing Off
+
+What will not be paid any more is written off with a reason. Then the bill is closed, and the reason stays with it.
+
+- **While you enter the payment:** on the line of the bill, as **Written Off**.
+- **Later:** tick it under **Receivables** and press **Write Off**. This writes off all that is open on it, or the **Amount** that you type. With several ticked, leave the amount
+  empty: all that is open on each is written off.
+
+*Small Difference* and *Will Not Be Paid* are for an accounts manager.
+
+## When Something Was Wrong
+
+| | |
+|---|---|
+| **The money was for another bill** | Open **Money › Receivable Entries**, open the entry that says **Matched** for this bill, and press **Undo**. The bill and the payment are open again. Match the right ones. |
+| **It should not have been written off** | The same, with the entry that says **Written Off**. Where only an accounts manager may write off, only one may undo it. |
+| **A cheque came back, or the payment never arrived** | An accounts manager opens the payment and presses **Reverse**. All bills it paid are open again. |
+
+Nothing is deleted. What is undone is open again from today, so what was open last month stays as you reported it. Only the reversal of a payment can have an
+earlier date, when you enter one.
+
+When you reverse a bill that is paid, the payment is open again and waits for the right bill.
+
+## When a Payment Is Not Posted
+
+The message names every line that has to change. The most frequent ones:
+
+| Message | What to do |
+|---|---|
+| **… is more than the … that is open on …** | Somebody else has entered a payment for this bill, or a part of it is paid already. Lower the amount of the line. The rest of the money stays open. |
+| **The lines come to …, and the payment to only …** | The lines are for more than was paid. Lower them, or correct the amount. |
+| **… has been reversed** | Delete the line. |
+| **… has not been confirmed, or is cancelled** | No money is taken in advance for such an order. Post it without the line, or confirm the order. |
+| **Enter the amount in …** | The money account has another currency. Enter what the bank shows. |

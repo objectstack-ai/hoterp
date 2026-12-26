@@ -225,6 +225,25 @@ describe('Purchase requests, the rules', () => {
       expect((await room.purchaseOrders())[2].lines).toEqual([['OIL', 'MAIN', 70, UNITS.litre]]);
     });
 
+    it('Order on a request beside a draft order with half a desk for it: whole desks, and the answer names that order', async () => {
+      const { number, lines: [line] } = await room.requested([['DESK', 10]]);
+      await bought([{ quantity: 2.5, request: line }]);
+      const [{ number: first }] = await room.purchaseOrders();
+      const answer = await room.order([line], 'MILL');
+      expect((await room.purchaseOrders())[1].lines).toEqual([['DESK', 'MAIN', 8, piece]]); // 10 − 2.5 = 7.5
+      expect(answer.data).toMatchObject({ made: [{ lines: '1' }], partly: [{ line: `${number} · 1 DESK`, drafts: first }] });
+      expect(answer.data).not.toHaveProperty('on_drafts');
+      expect(await room.order([line], 'MILL')).toMatchObject({ ok: false, code: 'NOTHING_TO_ORDER', message: expect.stringContaining(first) });
+    });
+
+    it('Order on a request adds up exactly what several draft orders hold for it', async () => {
+      await room.create('masterData', 'erp_item_unit', { item: room.idOf('DESK'), unit: box, base_units_per_unit: 2.5 });
+      const { lines: [line] } = await room.requested([['DESK', 10]]);
+      for (const quantity of [1.00001, 0.99999]) await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity, unit: box, purchase_request_line: line }] } as never);
+      await room.order([line], 'MILL');
+      expect((await room.purchaseOrders()).at(-1)!.lines).toEqual([['DESK', 'MAIN', 5, piece]]); // 10 − 2.500025 − 2.499975
+    });
+
     it('Order leaves a line without a supplier, one without a warehouse and one of a closed request alone, and says so', async () => {
       const [open, closed] = [await room.requested([['DESK', 1], ['DESK', 2, { warehouse: null }]]), await room.requested([['DESK', 3]])];
       await room.asks('close', closed.id);

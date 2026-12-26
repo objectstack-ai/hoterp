@@ -216,8 +216,9 @@ export const MAKING_ACTS: { [Does in MakingStep['do']]?: MakingAct<Does> } = {
     const { room, orders, documents, unitOf } = shop;
     const work_order = orders.get(of)!;
     const old = documents.get(name)?.id;
+    const [before] = old ? await room.rows('erp_material_issue', { id: old }) : [];
     const saved = await room.call(BY[by], old ? 'PATCH' : 'POST', `/data/erp_material_issue${old ? `/${old}` : ''}`, {
-      ...(old ? {} : { work_order, kind }), warehouse: room.idOf(warehouse), issue_date: date,
+      ...(!old || before.kind !== kind ? { kind } : {}), ...(!old || before.work_order !== work_order ? { work_order } : {}), warehouse: room.idOf(warehouse), issue_date: date,
     });
     if (!saved.ok) return said(saved);
     const id = old ?? ((saved.data.record ?? saved.data).id as string);
@@ -230,6 +231,8 @@ export const MAKING_ACTS: { [Does in MakingStep['do']]?: MakingAct<Does> } = {
     })));
     if (answer.ok) documents.set(name, { id, whole: true });
     else if (!old) expect(await room.call('manager', 'DELETE', `/data/erp_material_issue/${id}`)).toMatchObject({ ok: true });
+    // The second calculation saves all of it or nothing. Here the document was saved before its lines were refused.
+    else await room.call('manager', 'PATCH', `/data/erp_material_issue/${id}`, { warehouse: before.warehouse, issue_date: dateOf(before.issue_date) });
     return said(answer);
   },
   'fill material issue': ({ issue, by }, shop) => press(shop, 'erp_material_issue', 'erp_fill_in_issue_batches', shop.documents.get(issue)!.id, by, Object.keys(FillInIssueBatches.refusals!)),
@@ -241,7 +244,8 @@ export const MAKING_ACTS: { [Does in MakingStep['do']]?: MakingAct<Does> } = {
   },
   ...REPORT_ACTS,
   async 'reverse made'({ document, as, date, by }, shop) {
-    if (shop.notSaved.has(document)) return { ok: false };
+    // One that was refused when it was posted: what was inspected between the steps can have that effect.
+    if (shop.notSaved.has(document) || !shop.documents.has(document)) return { ok: false };
     if ((await shop.room.rows(REPORT, { id: shop.documents.get(document)!.id })).length) {
       const did = await pressedBy(shop, REPORT, ReverseProductionReport, shop.documents.get(document)!.id, BY[by], date ? { report_date: date } : {});
       if (did.ok) shop.documents.set(as, { id: did.answer.data.id, whole: true });
@@ -348,14 +352,14 @@ export const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, 
  */
 export const tellMakingStories = (
   title: string,
-  { seeds, length, kinds = {}, making, trade, acts = {}, makeMissing, blocking = false, quality, leaveOut = () => false, meanwhile, ahead = null }: {
+  { seeds, length, kinds = {}, making, trade, acts = {}, makeMissing, blocking = false, quality, decisions = false, meanwhile, ahead = null }: {
     seeds: number[]; length: number; kinds?: Partial<Record<Kind, boolean>>; making: MakingKind[]; trade?: Trade; acts?: Acts; makeMissing?: MakesMissing;
     /** Batches are blocked and unblocked between the steps (test/quality/blocking.ts). */
     blocking?: boolean;
-    /** What the reports make is inspected (test/quality/workshop/finishing.ts), and with it what is received. */
+    /** Goods are inspected and held, and with `reports` what these make too (test/quality/workshop/finishing.ts). */
     quality?: Quality;
-    /** With `quality`: a step that waits for another card. */
-    leaveOut?: (step: AnyStep, model: Model) => boolean;
+    /** With `quality`: between the steps pieces that are held are decided about, what was scrapped is taken back, and reports of inspected pieces are reversed. */
+    decisions?: boolean;
     meanwhile?: Meanwhile;
     /** Stock is reserved at most so many days ahead. */
     ahead?: number | null;
@@ -460,17 +464,18 @@ export const tellMakingStories = (
     const switches = Object.fromEntries(MAKING_KINDS.map((kind) => [kind, making.includes(kind)]));
     const posted: Record<string, number> = {};
     const steps = story({
-      seed, today, length, kinds, making: switches, workOrderReservations: true, makeMissing: makeMissing !== undefined, trade: trade?.switches ?? false, requests: trade?.requests ?? false,
+      seed, today, length, kinds, making: switches, workOrderReservations: true, makeMissing: makeMissing !== undefined, trade: trade?.switches ?? false, requests: trade?.requests ?? false, halfPieces: trade?.halfPieces ?? false,
       quality: quality?.switches ?? false,
     }) as AnyStep[];
-    const inspected = quality ? finishingBetween({ seed, steps, places, today, leaveOut }) : undefined;
+    const inspected = quality && making.includes('reports') ? finishingBetween({ seed, steps, places, today, decisions }) : undefined;
     const between = blocking ? blockingBetween({ seed, steps, places, today, workOrderReservations: true }) : undefined;
     for (const [i, step] of steps.entries()) {
       const first = between?.before.get(i);
       if (first) await blockOrUnblock(first, store as Stage['room'], model, moments, places);
       for (const first of inspected?.before.get(i) ?? []) {
         between_steps = Date.now();
-        const did = first.do === 'save work order' ? undefined : await (stock[first.do] as (step: Finishing, stage: Stage) => Promise<Did & { message?: string }>)(first, stage);
+        const how = first.do === 'reverse made' ? MAKING_ACTS[first.do] : stock[first.do as Step['do']];
+        const did = first.do === 'save work order' ? undefined : await (how as (step: Finishing, stage: Shop | Stage) => Promise<Did & { message?: string }>)(first, first.do === 'reverse made' ? shop : stage);
         const expected = play(model, first as never, moments, places);
         if (first.do === 'save work order' && expected.ok) await followOrder(first.order.id, first, shop, stage, model);
         if (did) expect(did.ok, `Before step ${i}, ${JSON.stringify(first)}: ${did.message ?? ''} The second calculation says ${JSON.stringify(expected)}`).toBe(expected.ok);

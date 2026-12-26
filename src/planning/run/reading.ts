@@ -7,5 +7,5 @@ import { reading } from '../../logic/planning/reading.js';
  * It is a text because the job of the run still is one: src/planning/run/run.ts.
  */
 export const READING = `
-const readInput = (${reading})({ api: ctx.api, whole, baseQuantity, dayOf });
+const readInput = (${reading})({ api: ctx.api, whole, askedQuantity, dayOf });
 `;

@@ -48,7 +48,7 @@ interface Table {
   title: string;
   /** Only lines with more than zero of this are printed. Without it, all of them. */
   above?: string;
-  only?: { field: string; operator: 'in'; value: string[] }[];
+  only?: ({ field: string; operator: 'in'; value: string[] } | { field: string; operator: 'is_not_null' })[];
   sort: string[];
 }
 /** Stage 4 names its tables itself: a work order has two. */

@@ -22,6 +22,10 @@ Each tile is a number of things to look at. Press it to see them.
 | **Late Lines to Receive** | lines with something open that were expected before today |
 | **Orders to Confirm Again** | purchase orders that were confirmed, and reopened since |
 | **Requested Lines to Order** | lines of [purchase requests](./erp_purchasing_requests.md) with something open |
+| **Late Outside Work** | [operations that a supplier does](./erp_making_outside_ordering.md), of which something is on order and was expected before today |
+| **Suggestions to Order by Today** | what the [plan](./erp_planning_reading.md) would order today, or should have ordered already |
+| **Late Suggestions to Order** | what comes too late for whoever needs it, even when you order it at once |
+| **Plan Older Than Two Days**, **Failed Planning Runs, Last Two Days** | a plan that is no longer kept up. **Runs** under **Planning** says [why](./erp_planning_start.md#runs) |
 
 To put a late line right, [receive it](./erp_purchasing_receiving.md), agree on a new date with **Change Dates**, or **Close** the order when nothing more will come. See
 [Changing a Confirmed Order](./erp_purchasing_orders.md#changing-a-confirmed-order).

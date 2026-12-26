@@ -5,8 +5,8 @@ import { runProbes, type Probes } from './room';
 
 const W1 = 'volume-w1';
 
-// How long a receipt of inspected goods for orders, its reversal, Accept, Start, Finish and the lists take on the loaded ledger with 100,000 inspections. What is
-// not built yet is written by the probes. The targets are those of docs/stages/06-quality/design.md.
+// How long a receipt of inspected goods for orders, its reversal, Accept, Start, Finish and the lists take on the loaded ledger with 100,000 inspections.
+// The targets are those of docs/stages/06-quality/design.md.
 describe('quality at 1,000,000 ledger rows and 100,000 inspections', () => {
   let room: Probes;
   let volume: Awaited<ReturnType<typeof loadVolume>>;

@@ -95,7 +95,7 @@ describe('Held goods', () => {
     expect(await room.at('PANEL')).toMatchObject({ on_hand: 95, held: 3 });
     const second = await room.decide(hold, 'back');
     expect(await room.goodsLines('purchase', second.data)).toMatchObject([{ quantity: 3 }]);
-    const drafts = refused('HOLD_HAS_LESS', '3 PANEL-18 are left', '3 of them', second.data.document_number);
+    const drafts = refused('HOLD_HAS_LESS', '3 PANEL-18 are left', '3 are on these drafts already', second.data.document_number);
     expect(await room.decide(hold, 'back')).toMatchObject(drafts);
     expect(await room.decide(hold, 'back', 3)).toMatchObject(drafts);
     expect(await room.heldAs(hold)).toMatchObject({ status: 'open', left: 3 });

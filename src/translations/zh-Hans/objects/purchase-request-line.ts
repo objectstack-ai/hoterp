@@ -28,6 +28,7 @@ export const erp_purchase_request_line: ObjectTranslationData = {
     work_order_material: forMaterial('为哪张工单的哪种用料需要它。采购订单也会带上这个对应关系。'),
     ordered_quantity: { label: '已订数量', help: '采购订单已为它订购的数量。已关闭的订单只计算收到的部分。' },
     open_quantity: { label: '未订数量', help: '还要订购的数量。草稿没有这个数量；申请被驳回或关闭后为零。' },
+    search_text: { label: '搜索文字' },
   },
   _actions: {
     erp_order_requested: {
@@ -41,12 +42,13 @@ export const erp_purchase_request_line: ObjectTranslationData = {
         acknowledge: '关闭',
         fields: {
           on_drafts: '未重复订购：草稿中已有',
+          partly: '仅订购其余部分：草稿中已有一部分',
           no_supplier: '未订购：没有启用的首选供应商',
           no_warehouse: '未订购：没有仓库，请在明细上指定',
           no_item: '未订购：没有物料，请在明细上指定',
           not_open: '未订购：没有未订数量',
         },
-        columns: { made: { order: '单号', supplier: '供应商', lines: '行数' }, on_drafts: { line: '申请明细', drafts: '草稿' } },
+        columns: { made: { order: '单号', supplier: '供应商', lines: '行数' }, on_drafts: { line: '申请明细', drafts: '草稿' }, partly: { line: '申请明细', drafts: '草稿' } },
       },
       refusals: refusalsOf(OrderRequested),
     },

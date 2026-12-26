@@ -90,7 +90,8 @@ describe('The check of reorder levels, by itself on two servers', () => {
 
     let since = new Date();
     await setActive('YARD', true);
-    await vi.waitFor(async () => expect((await notices()).filter((notice) => notice.told)).toHaveLength(MANY), { timeout: 60_000, interval: 500 });
+    // They come at an even pace: all 300 within 23 seconds on a quick machine, and 282 of them after 60 on a slow one.
+    await vi.waitFor(async () => expect((await notices()).filter((notice) => notice.told)).toHaveLength(MANY), { timeout: 120_000, interval: 500 });
     await checked();
     const titles = (await app.database.query<{ title: string }>(`select title from ${INBOX} m where title like '% in YARD'`)).map(({ title }) => title);
     expect(titles.sort()).toEqual(codes.map((code) => `${code} runs low in YARD`).sort());
@@ -98,10 +99,10 @@ describe('The check of reorder levels, by itself on two servers', () => {
 
     since = new Date();
     await setActive('YARD', false);
-    await vi.waitFor(async () => expect(await notices()).toEqual([]), { timeout: 60_000, interval: 500 });
+    await vi.waitFor(async () => expect(await notices()).toEqual([]), { timeout: 120_000, interval: 500 });
     await checked();
     await expectTwoAtOnce(since);
-  }, 240_000);
+  }, 360_000);
 
   it.each([
     ['before it wrote the notice', 'ROPE', (id: string) => `delete from erp_low_stock_notice where level = '${id}'`],

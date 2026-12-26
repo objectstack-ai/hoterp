@@ -68,6 +68,27 @@ describe('The templates of the manual page', () => {
   });
 });
 
+describe('A unit cost that a clerk may not enter', () => {
+  it.each([
+    ['en', 'You do not have permission to edit one or more of the fields you changed'],
+    ['zh-CN', '您无权编辑所修改的部分字段'],
+  ])('is refused in the words that the manual quotes, in %s, and the rows without one are saved', async (language, words) => {
+    const manual = `../../src/docs/erp_setup_import${language === 'en' ? '' : '.zh-Hans'}.md`;
+    expect(readFileSync(new URL(manual, import.meta.url), 'utf8')).toContain(words);
+    const { id, number } = await room.draft({ type: 'receipt', to: 'MAIN', lines: [] });
+    const response = await room.stack.raw('/api/v1/data/erp_stock_movement_line/import', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${room.tokens.clerk}`, 'accept-language': language },
+      body: JSON.stringify({ format: 'csv', csv: `Movement,Item,Quantity,Unit Cost\n${number},DESK,1,2.5\n${number},DESK,3,\n`, mappingName: 'erp_stock_movement_line_spreadsheet' }),
+    });
+    const { results } = ((json) => json.data ?? json)(await response.json());
+    expect(results.map((row: any) => row.ok)).toEqual([false, true]);
+    expect(results[0].error).toContain(words);
+    expect(results[0].error).not.toMatch(/unit_cost|erp_|Security/);
+    expect((await room.rows('erp_stock_movement_line', { stock_movement: id })).map(({ quantity }) => Number(quantity))).toEqual([3]);
+  });
+});
+
 describe('Importing master data', () => {
   it('changes a record whose code is there, and leaves alone what an empty cell or a missing column says nothing about', async () => {
     await load('masterData', 'erp_item', 'Code,Name,Base Unit,Decimals,Barcode,Active\nHOOK,Coat Hook,piece,0,777,yes\n');

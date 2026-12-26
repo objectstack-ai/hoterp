@@ -1,8 +1,8 @@
 import { decimalsOf } from './currencies.js';
 
 /**
- * How amounts are rounded, shared and taxed: *Sharing an amount* and rules 53 and 55 of docs/stages/03/design.md. `inCoins`, `fromCoins`, `divided`, `shared` and `taxOfLines` answer what
- * the text `AMOUNTS` of src/money/amounts.ts does, which the bodies that are still texts need: test/costs/amounts.test.ts holds the two together.
+ * How amounts are rounded, shared and taxed: *Sharing an amount* and rules 53 and 55 of docs/stages/03/design.md. `taxOfLines` answers what
+ * `taxOf` of src/logic/money/amounts.ts does for a bill: test/costs/amounts.test.ts holds the two together.
  *
  * Amounts are counted in the smallest coin of their currency and quantities in whole hundred-thousandths, both as BigInt. So every product and quotient is exact, and rounded once, where the
  * rule rounds: half away from zero, above zero and below it.

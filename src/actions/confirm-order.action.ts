@@ -10,7 +10,7 @@ const refusing = [
   'LINE_KEEPS_TAX_RATE', 'LINE_WAREHOUSE_INACTIVE', 'LINE_WAREHOUSE_MISSING', 'SERVICE_HAS_WAREHOUSE', 'FOR_ANOTHER_ITEM', 'BEFORE_ORDER_DATE', 'LESS_THAN_DELIVERED',
   'EXCHANGE_RATE_MISSING',
 ] as const;
-const mayRefuseSales = refusals(...refusing, 'PRICE_MISSING', 'CREDIT_NOT_ENOUGH');
+const mayRefuseSales = refusals(...refusing, 'PRICE_MISSING', 'CREDIT_NOT_ENOUGH', 'COMPANY_CURRENCY_MISSING');
 const mayRefusePurchase = refusals(...refusing, 'ORDER_LINE_GONE', 'ANOTHER_ITEM_REQUESTED', 'REQUEST_NOT_OPEN');
 
 const OF_TICKED = {

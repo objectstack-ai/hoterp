@@ -24,7 +24,8 @@ it('Maple Lane Furniture has its items, units and partners, and the rules accept
 
 it('is loaded by the development server only, but for the empty rows that every company starts with', () => {
   const inEveryCompany = { erp_settings: [{ key: 'settings' }], erp_plan: [{ key: 'plan' }] };
-  const isEmptyRow = ({ object }: { object: string }) => object in inEveryCompany;
+  // The demo company has a row of its own for each, which comes first.
+  const isEmptyRow = ({ object, env }: { object: string; env?: string[] }) => object in inEveryCompany && !env?.every((one) => one === 'dev');
   expect(Object.fromEntries(config.data!.filter(isEmptyRow).map(({ object, records }) => [object, records]))).toEqual(inEveryCompany);
   const demo = config.data!.filter((seed) => !isEmptyRow(seed));
   expect(demo.map(({ object, env }) => [object, env])).toEqual(demo.map(({ object }) => [object, ['dev']]));

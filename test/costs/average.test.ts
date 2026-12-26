@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { day } from '../fixtures/stock-company';
 import { openCosting, type Costingroom } from './costing-room';
 
@@ -49,6 +49,29 @@ describe('What an item costs on average', () => {
     expect(answer).toMatchObject({ ok: true });
     return answer.data as { id: string };
   };
+
+  it('a cost that is set while the job values the item changes no day before its own', async () => {
+    const receipt = await receive(day(-5), 10, 10);
+    await room.earlier(10);
+    await run();
+    await room.earlier(10);
+    const issued = await issue(day(-3), 2);
+    const [{ id: movement_line }] = await room.rows('erp_stock_movement_line', { stock_movement: receipt.id });
+    expect(await room.postEntry(await room.entered({ kind: 'set_cost', entry_date: T }, [{ movement_line, unit_cost: 12 }]), 'manager')).toMatchObject({ ok: true });
+    // The job asks from which day on something is new, and is answered as just before that entry was posted. What it reads after that has the entry.
+    const engine = room.stack.kernel.getService<any>('objectql');
+    const { aggregate } = engine;
+    let asked = 0;
+    const early = vi.spyOn(engine, 'aggregate').mockImplementation(async (...asks: any[]) => {
+      if (!JSON.stringify(asks).includes('"earliest"')) return aggregate.apply(engine, asks);
+      asked++;
+      return [{ earliest: null }];
+    });
+    await run().finally(() => early.mockRestore());
+    expect([asked, await room.worth(issued.id, day(-3)), await room.worth(issued.id, T)]).toEqual([1, -20, -20]);
+    await run();
+    expect([await room.worth(issued.id, day(-3)), await room.worth(issued.id, day(-1)), await room.worth(issued.id, T), await desk()]).toEqual([-20, -20, -24, [8, 96, false]]);
+  });
 
   it('EX-03-47, EX-03-70: the average of what there is, and what is posted later is new', async () => {
     await receive(day(-10), 10, 100);
@@ -129,6 +152,19 @@ describe('What an item costs on average', () => {
     await room.reversed('sales', back, { delivery_date: day(-3) });
     await run();
     expect([await room.worth(other.id, T), await room.worth(back.id, day(-4)), await room.worth(back.id, T)]).toEqual([150, 300, 360]); // a return that is reversed is worth the average of its day
+  });
+
+  it('EX-03-191: a return that is taken back after the average has moved', async () => {
+    await receive(day(-10), 10, 10);
+    const order = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 4, price: 300 }] });
+    const delivery = await room.delivered({ with: 'NORTH', date: day(-8), lines: [{ for: order.lines[0], quantity: 4 }] });
+    await receive(day(-6), 6, 20);
+    const back = await room.cameBack('sales', delivery, { ...room.some(delivery, 2), date: day(-6) });
+    await run();
+    expect([await room.worth(delivery.id, T), await room.worth(back.id, T), await desk()]).toEqual([-40, 20, [14, 200, false]]);
+    const reversal = await room.reversed('sales', back, { delivery_date: day(-3) });
+    await run();
+    expect([await room.worth(back.id, day(-4)), await room.worth(back.id, day(-3)), await room.worth(reversal.id, T), await desk()]).toEqual([20, 30, -30, [12, 180, false]]);
   });
 
   it('EX-03-61, EX-03-88: a count finds goods at the average, at the last one there was, or at nothing', async () => {
@@ -221,5 +257,24 @@ describe('What an item costs on average', () => {
     await run();
     expect([await missing(), (await desk())[2]]).toEqual([[], false]);
     expect([known.id, back.id].every(Boolean)).toBe(true);
+  });
+
+  it('what is valued after its month was closed counts in full from the first open day on', async () => {
+    await receive(day(-20), 10, 10);
+    await run();
+    await room.earlier(10);
+    const late = await issue(day(-15), 2);
+    await room.stack.seed('erp_accounts_closing', [{ closed_through: day(-10) }]);
+    closed = true;
+    await run();
+    expect([await room.worth(late.id, day(-10)), await room.worth(late.id, day(-9))]).toEqual([0, -20]);
+    // Each is the only thing that is new when the job runs, and the first of them is on the day on which that cost is dated.
+    const others = [];
+    for (const on of [-9, -2]) {
+      await room.earlier(10);
+      others.push(await issue(day(on), 2));
+      await run();
+    }
+    expect([...(await Promise.all([late, ...others].map(({ id }) => room.worth(id, T)))), await desk()]).toEqual([-20, -20, -20, [4, 40, false]]);
   });
 });

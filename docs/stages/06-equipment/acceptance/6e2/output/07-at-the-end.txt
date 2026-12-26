@@ -1,0 +1,2 @@
+ex: 139 jobs, plans with two unfinished: 0; 465 readings, run other than value plus carried over: 0, run below the reading before: 0, machines that do not show their newest reading: 0
+yr2: 14 jobs, plans with two unfinished: 0; 172 readings, run other than value plus carried over: 0, run below the reading before: 0, machines that do not show their newest reading: 0

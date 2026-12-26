@@ -2,8 +2,8 @@
 
 The numbers this half must produce, worked out by hand from the rules in [`design.md`](design.md) and those of the earlier stages, before
 any code. They were worked out a second time from the questions and the rules alone. A test names the example it checks. An example is
-never removed or renumbered ([`AGENTS.md`](../../../AGENTS.md)). Numbers 1 to 99 belong to the
-[equipment half](../06-equipment/examples.md).
+never removed or renumbered ([`AGENTS.md`](../../../AGENTS.md)). This half has the numbers 101 to 299; 1 to 99, and 300 and up, belong to
+the [equipment half](../06-equipment/examples.md).
 
 **T** is the day the test runs. Documents are dated T where no date is given. Each example starts with empty stock, no orders and no
 closing. "MAIN holds 30 PANEL" means usable stock from a posted receipt with the reason *opening stock*. "A receipt of 100 PANEL" is a
@@ -940,3 +940,85 @@ for that work order; the draft issue is posted, and later reversed.
 The work order still needs 4 after the issue and 6 after its reversal. The sales order gets nothing of what the workshop had.
 
 Rules 44, 124, 214.
+
+### EX-06-190 Two lists of scrap (part 6Q-2)
+
+Assemble is inspected. An order for 10 DESK. Assemble 8 + 2: 2 are scrapped, for the reason *work*. Finish with 3 rejected, for the reason
+*material*. *Scrap* 3 on the hold. Then *Take Back* on that decision, and the report is reversed. Another order has a report of T−35,
+Assemble 4, with 1 rejected for the reason *machine*, and that one is scrapped today. A third is as the first, but its report is reversed
+while *Scrap* 3 stands.
+
+**Answer.** *Scrap of the last 30 days*, the first order:
+
+| After | what reports scrapped | what decisions scrapped |
+|---|---|---|
+| the report | 2, *work* | |
+| *Scrap* | 2, *work* | 3, *material* |
+| *Take Back* | 2, *work* | |
+| the reversal of the report | | |
+
+After *Scrap* the operation has 5 scrapped, which is both lists together. *Scrap* asks for no reason: it is that of the hold. The piece of
+the other order is in the second list only, with *machine*. After the reversal the third has nothing scrapped, and nothing of it is in
+either list.
+
+Rules 211, 213, *What changes in the earlier stages*.
+
+### EX-06-191 Pieces at an operation, and the day is closed (part 6Q-2)
+
+Assemble is inspected. An order for 10 DESK. Assemble 10, Finish with 3 rejected. Stock is closed through T. On the hold *Scrap* 1, *Take
+Back*, and *Inspect Again* 1. In another case DESK is inspected: Assemble 10, Pack 10, Finish with 3 rejected, and stock is closed through
+T; *Scrap* 1, then *Good after All* 1.
+
+**Answer.** All three are done: Assemble has 9 good, 1 scrapped and 2 held; then 10, 0 and 3; then 10, 0 and 2, with 1 to inspect. In the
+other case *Scrap* is done, and *Good after All* is refused: the piece would come into stock on a closed day.
+
+Rules 13, 207, 211, 213.
+
+### EX-06-192 Who reads the recipe
+
+DESK has an active bill. A stock manager, Production, the quality manager, the inspector and Sales open it, each with that set alone.
+
+**Answer.** The first three: yes. The inspector and Sales: no.
+
+*Who may do what*.
+
+### EX-06-193 Back from the workshop (part 6Q-2)
+
+MAIN holds 10 LEG, 4 of them held. A released work order needs 6 LEG, by hand. *Rework* 4 on the hold for it, and the draft is posted.
+*Issue*, posted. Then a stock clerk presses *Return*, lowers the line of the hold to 3 and the other to 1, and posts it. After that the clerk
+writes a return by hand: 2 LEG, without a hold. In a second case *Use as Is* 3 with a note follows on the return, and then the return is
+reversed. In a third all 4 of the hold are brought back, and nothing else. In a fourth the issue of 2 is reversed after the return.
+
+**Answer.** *Issue* makes a draft for 2. *Return* offers 4 from the hold and 2 without.
+
+| After | On hand | Held | Usable | Used | Still needed | *Rework* on the hold | Left on the hold |
+|---|---|---|---|---|---|---|---|
+| *Rework* is posted | 6 | 0 | 6 | 4 | 2 | 4 | 0 |
+| the issue | 4 | 0 | 4 | 6 | 0 | 4 | 0 |
+| the return | 8 | 3 | 5 | 2 | 4 | 1 | 3 |
+
+The return by hand is refused: 2 are used and 1 of them is out from the hold, so 1 is the most. In the second case 8 are usable after *Use
+as Is*, and the reversal is refused: nothing is left on the hold. In the third 8 are on hand, 4 held and 4 usable, the hold is open with 4
+left, and the decision *Rework* is marked as taken back. In the fourth the reversal is refused: nothing would be used, and 1 is still out
+from the hold.
+
+Rules 113, 213, 214.
+
+### EX-06-194 Two times to the workshop (part 6Q-2)
+
+MAIN holds 4 LEG, all held on one hold. A released work order needs 4 LEG, by hand. *Rework* 2 for it, posted, and again *Rework* 2, posted.
+*Return*, lowered to 2 and posted. Then the issue of the second *Rework* is reversed; then the return is reversed. In another case the issue
+of the first *Rework* is reversed after the return.
+
+**Answer.** *Return* offers 4 on one line.
+
+| After | On hand | Held | Left on the hold | First *Rework* | Second *Rework* | Used |
+|---|---|---|---|---|---|---|
+| both issues | 0 | 0 | 0 | 2 | 2 | 4 |
+| the return | 2 | 2 | 2 | 2 | taken back | 2 |
+| the return is reversed | 0 | 0 | 0 | 2 | 2 | 4 |
+| in the other case, the first issue is reversed | 4 | 4 | 4 | taken back | taken back | 0 |
+
+The issue of the second *Rework* is not reversed while the return stands, and the message names the return.
+
+Rules 113, 120, 214.

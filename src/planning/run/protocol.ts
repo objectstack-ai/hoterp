@@ -1,6 +1,6 @@
 /**
  * Rule 262 of docs/stages/05/design.md: who works a run, who may still write, and how a run and somebody who accepts a suggestion keep out of each other's way
- * (*Order of writes*). The source text goes in front of the job, and `PLAN_ROW` also in front of what accepts.
+ * (*Order of writes*). The source text goes in front of the job. What accepting does there is in src/logic/planning/plan-row.ts.
  *
  * - **One run at a time.** `slot` of `erp_planning_run` is 'waiting', 'running' or empty, and unique. The database refuses the second one.
  * - **`attempt`** is raised by everybody who takes a run, takes it over or gives it up, on condition of the number that they have read. Every write of an attempt is
@@ -12,7 +12,7 @@
  */
 
 /** `thePlan()`: the one row. The seed in src/data/plan.ts makes it, and this does when somebody has deleted it. ⛔ Not inside a transaction: a second one would end it. */
-export const PLAN_ROW = `
+const PLAN_ROW = `
 const PlanRow = ctx.api.object('erp_plan');
 const thePlan = async () => {
   const there = await PlanRow.findOne({ where: { key: 'plan' } });
@@ -23,21 +23,6 @@ const thePlan = async () => {
     if (error.code !== 'DUPLICATE_RECORD') throw error; // somebody else was first
   }
   return PlanRow.findOne({ where: { key: 'plan' } });
-};
-`;
-
-/**
- * For whoever accepts: `takePlan()` is the first write of the transaction, before any suggestion is looked at. Until the transaction ends no run can begin to write, and the run that is
- * reading now will read again. Of two who accept at once the second waits here for the first. ⛔ It goes behind `PLAN_ROW`, and `thePlan()` comes before the transaction.
- */
-export const TAKE_PLAN = `
-const takePlan = async () => {
-  for (let tries = 1; ; tries++) {
-    const { writing_run, accepted_count } = await PlanRow.findOne({ where: { key: 'plan' } });
-    if (writing_run) throw { code: 'PLAN_IS_BEING_WRITTEN' };
-    if ((await PlanRow.update({ accepted_count: accepted_count + 1 }, { multi: true, where: { key: 'plan', writing_run: null, accepted_count } })) === 1) return;
-    if (tries === 100) throw { code: 'PLAN_IS_BEING_WRITTEN' };
-  }
 };
 `;
 

@@ -12,7 +12,7 @@ export const erp_purchase_receipt_line: ObjectTranslationData = {
     name: { label: '名称' },
     purchase_receipt: document('收货单'),
     ...movedLine,
-    scrapped_quantity: { label: '报废数量', help: '用于外协：供应商损失或做坏的件数。' },
+    scrapped_quantity: { label: '报废数量', help: '用于外协：供应商损失或做坏的件数。按基本单位填写。' },
     scrap_reason: { label: '报废原因', help: '有报废时才填写。', options: SCRAP_REASONS },
     batch_number: { label: '批次号', help: '用于外协：按批次管理的产品的最后一道工序。留空时使用工单号。' },
     report_anyway: { label: '仍然报工', help: '用于外协：库存中的用料不够时，有多少扣多少。不够的部分在下次收货时扣减。' },

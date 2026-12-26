@@ -42,5 +42,5 @@ export const PRESSED: Record<string, { on: string; status: 'draft' | 'active' | 
   erp_what_is_in_it: { on: 'erp_batch', status: 'draft', may: TRACES },
 };
 /** A link to a page. Whoever may read the order may print it. */
-export const PRINTED = ['erp_print_job_sheet', 'erp_print_material_list'];
+export const PRINTED = ['erp_print_job_sheet', 'erp_print_material_list', 'erp_print_shipping_note'];
 export const MAKING_BUTTONS = [...Object.keys(PRESSED), ...PRINTED];

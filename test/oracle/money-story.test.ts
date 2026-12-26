@@ -25,9 +25,9 @@ function retell({ today = TODAY, ...options }: Omit<StoryOptions, 'today'> & { t
     look(model, step, answer);
     return answer;
   });
-  return { steps, answers, model };
+  return { steps, answers, model, ends: new Date(moment).toISOString().slice(0, 10) };
 }
-const exportTheRest = ({ money }: Model) => expect(money.makeExport('the rest', '2099-12-31')).toEqual({ ok: true });
+const exportTheRest = ({ model: { money }, ends }: ReturnType<typeof retell>) => expect(money.makeExport('the rest', ends)).toEqual({ ok: true });
 const NOTHING: MoneyBooks = { items: [], entries: [], bills: [], payments: [], billed: [], exports: [] };
 
 describe('random stories with bills and payments', () => {
@@ -85,7 +85,7 @@ describe('random stories with bills and payments', () => {
     for (const seed of SEEDS) {
       const saved = new Map<string, Bill>();
       const steps: AnyStep[] = [];
-      const { model } = retell({ seed, today: seed % 2 === 0 ? EARLY : TODAY }, (now, step, answer) => {
+      const told = retell({ seed, today: seed % 2 === 0 ? EARLY : TODAY }, (now, step, answer) => {
         const isPosting = step.do === 'post money bill' || step.do === 'post payment';
         if (isPosting) postings.all++;
         if (!answer.ok) return void met.add(`${MONEY_STEPS.has(step.do) ? 'money' : step.do} ${answer.rule}`);
@@ -126,7 +126,8 @@ describe('random stories with bills and payments', () => {
         }
         steps.push(step);
       });
-      exportTheRest(model);
+      const { model } = told;
+      exportTheRest(told);
       if (model.money.matches().some(({ items }) => items.some((item) => item.includes('/')))) accepted.add('a deposit used');
       for (const { id } of model.money.exports()) {
         const { bills, matches } = model.money.exported(id);
@@ -198,9 +199,10 @@ describe('random stories with bills and payments', () => {
 
   it('leave the accounting software with what is open here, and with no name that it does not have', () => {
     for (const seed of SEEDS) {
-      const { model } = retell({ seed, today: seed % 2 === 0 ? EARLY : TODAY, kinds: { refusals: seed % 4 < 2 } });
+      const told = retell({ seed, today: seed % 2 === 0 ? EARLY : TODAY, kinds: { refusals: seed % 4 < 2 } });
+      const { model } = told;
       const { money } = model;
-      exportTheRest(model);
+      exportTheRest(told);
       const items = new Map([...money.items('sales'), ...money.items('purchase')].map((item) => [item.id, item]));
       const documentOf = (item: string) => items.get(item)!.document;
       const isOpening = (id: string) => money.bills().includes(id) && money.showBill(id).kind === 'opening';

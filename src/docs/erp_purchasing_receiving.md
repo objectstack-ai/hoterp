@@ -11,7 +11,8 @@ A **purchase receipt** says what came in for your purchase orders. Each of its l
 It starts as a **draft**, which changes nothing. **Receive** writes the draft for you, with everything that is still open. You compare it with what came, correct it, and a stock clerk or a
 stock manager **posts** it: then the goods are on hand, the order has changed, and the document is closed.
 
-For goods without a purchase order use a [stock movement](./erp_stock_movements.md).
+For goods without a purchase order use a [stock movement](./erp_stock_movements.md). For the work that a supplier does on your own pieces see
+[Receiving Outside Work](./erp_making_outside_receiving.md).
 
 ## Making the Draft
 
@@ -54,7 +55,7 @@ Open **Receipts** and press **New**, on a phone the round **+**:
 item, such as *PO-000045 · 2 · OAK-ARM-BLK*, and beside it, as far as there is room, the name of the item and the supplier. It has the lines of confirmed orders that something is still open on.
 Once you have chosen one, **Item** shows its item.
 
-- **The list has lines of other suppliers too.** They cannot be posted on this receipt. **Browse all records** shows whose each line is, and how much is open.
+- **The list has the lines of the supplier you chose**, also before you save. Without a supplier it has everyone's, so choose the supplier first. **Browse all records** shows how much is open.
 - **A line is missing.** Its order may have been reopened: it has to be confirmed again first. Or everything has been received.
 - **An item got another code or name.** Its lines are still found by the old one, until their order is reopened and confirmed again.
 

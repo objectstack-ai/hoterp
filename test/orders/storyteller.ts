@@ -59,6 +59,9 @@ const nameThem = async ({ room }: Stage, model: Model) => {
     expect(made.map(({ order_number }) => order_number)).toEqual([]);
   }
 };
+export const ordersTold = (): Iterable<[name: string, { id: string }]> => orders;
+/** Where the app has an order that another card's act makes. */
+export const knowOrder = (name: string, side: Side, id: string) => void orders.set(name, { id, side });
 export const orderIdOf = (name: string) => orders.get(name)!.id;
 export const documentOf = (name: string) => documents.get(name)!;
 export const orderOf = (name: string) => orders.get(name)!;

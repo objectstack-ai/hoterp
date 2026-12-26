@@ -1,0 +1,18 @@
+  ok   EX-02-78, forty orders of 1 and 1 for a request of 100 and 100, every second one the other way round, confirmed by forty at once: confirmed, ordered, open {"[40,[40,60],[40,60]]":10} true
+  ok   EX-02-80, Withdraw against Order: withdrawn, ordered, status, lines {"[true,false,\"draft\",0]":7,"[false,true,\"submitted\",1]":3} true
+  ok   Order on the same 3 lines of two requests by ten people: went through, lines made, asked for of each {"[1,3,[7,9,5]]":10} true
+  ok   Order by six people on overlapping lines of four requests: asked for of each {"[[4,6,8,3]]":10} true
+  ok   Close against confirming the draft: closed, confirmed, status, ordered and open {"[true,false,\"closed\",[0,0]]":7,"[true,true,\"closed\",[10,0]]":3} true
+  ok   Reject against Order: rejected, ordered, status, lines {"[true,false,\"rejected\",0]":7,"[false,true,\"submitted\",1]":3} true
+  ok   Submit against a change of the line, 3 to 8: submitted, taken, quantity = base quantity {"[true,false,3,3,3]":10} true
+  ok   Set Item by two against Order: line names one item, order line the same or none {"[true,1,true,true]":10} true
+  ok   Request by five and Order by three on one level that lacks 310: drafts, quantity {"[1,310,1]":10} true
+  ok   Request What Is Missing on one order by four: requests, quantity {"[1,6,1]":10} true
+slowest button 10210 ms; longer than 4 s: 265 ["78 8791 done","78 10000 done","78 9035 done","78 9518 done","78 9280 done","78 9873 done"]
+  ok   answers that are neither done nor refused in words []
+0 differences
+
+forty people for 45 seconds: {"Order what is low":{"done":3,"refused":23},"Submit":{"done":107,"refused":0},"Confirm":{"done":41,"refused":4},"Request":{"done":0,"refused":1},"Cancel":{"done":3,"refused":0},"Order":{"done":26,"refused":3},"Close request":{"done":3,"refused":0},"Withdraw":{"done":21,"refused":0},"Reopen":{"done":2,"refused":1}}
+a button took 4459 ms in the middle, 95 of 100 within 5607 the slowest 6776
+  ok   answers that are neither done nor refused in words []
+0 differences

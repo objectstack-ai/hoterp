@@ -8,10 +8,8 @@ import { openWorkshop } from './workshop';
 
 const actions = new Map(config.actions!.map((action) => [action.name, action]));
 const bodyOf = (name: string) => (actions.get(name)?.body as { source: string } | undefined)?.source ?? '';
-/** Written, but for a report whose pieces are inspected: test/quality/workshop/inspected.test.ts. */
-const PARTLY = 'erp_reverse_production_report';
 /** Buttons that a later card writes. What they do is tested there; here, that they say so. */
-const EMPTY = Object.keys(PRESSED).filter((name) => bodyOf(name).includes('NOT_BUILT_YET') && name !== PARTLY);
+const EMPTY = Object.keys(PRESSED).filter((name) => bodyOf(name).includes('NOT_BUILT_YET'));
 
 describe('The buttons of production', () => {
   let room: Awaited<ReturnType<typeof openWorkshop>>;

@@ -96,3 +96,13 @@ export const daysFrom = (days: GoodsDay[] | undefined, date: string, more: { mov
   }
   return found;
 };
+
+/**
+ * The last day on which something is so, by the states of `daysFrom` or others like them, each of which holds until the day before the next: from the day after on, a document is possible that is
+ * refused because of it. It is `today` when it still is so, and undefined when it is so on none of these days.
+ */
+export const lastDayOn = <State extends { date: string }>(states: State[], isSo: (state: State) => boolean, today: string): string | undefined => {
+  const last = states.map(isSo).lastIndexOf(true);
+  if (last < 0) return undefined;
+  return last === states.length - 1 ? today : new Date(Date.parse(states[last + 1].date) - 86_400_000).toISOString().slice(0, 10);
+};

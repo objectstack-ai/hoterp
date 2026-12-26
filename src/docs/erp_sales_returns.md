@@ -60,6 +60,7 @@ An item with a plan under **Inspect When a Customer Returns It** needs no such w
 | Message | What to do |
 |---|---|
 | **… are too many. … moved …** | More comes back than is still out. The message says what went out and what has come back. Lower the quantity. |
+| **on …, more … would have been returned than … had moved** | A return dated later is posted already, and with yours too much would be back on that day. Enter a later date, or lower the quantity. |
 | **Everything on … has been returned already** | Look at the returns of this delivery. One that is wrong can be reversed. |
 | **… has only services** | Services are not returned. |
 | **Only a posted receipt or delivery is returned** | It was reversed, or it is itself a return. Open the delivery that the goods went out with. |

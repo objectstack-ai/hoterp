@@ -1,5 +1,6 @@
 import { definePage } from '@objectstack/spec/ui';
 import { linesToRead } from './lines.js';
+import { OWN_FIELDS } from './own-fields.js';
 
 const columns = ['movement_number', 'movement_type', 'reason', 'movement_date', 'created_by'];
 const draftsWith = (relationshipField: string, title: { en: string; 'zh-Hans': string }) => ({
@@ -69,7 +70,7 @@ export const CountPage = definePage({
       setAside('erp_hold', ['open'], ['hold_number', 'item', 'left_quantity', 'where_they_stand', 'batch', 'what_is_wrong'], { en: 'Held Goods', 'zh-Hans': '已扣留的货物' }),
     ],
     details: [
-      { type: 'record:details', properties: { sections: [{ group: 'count' }] } },
+      { type: 'record:details', properties: { sections: [{ group: 'count' }, OWN_FIELDS] } },
       {
         type: 'record:line_items',
         visibleWhen: "record.status == 'draft' && !current_user.hasCapability('erp_post_count')",

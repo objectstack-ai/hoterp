@@ -1,3 +1,8 @@
+import measured from './seconds.json' with { type: 'json' };
+
+/** How long a file took in CI (`seconds.json`, written by `scripts/measure-tests.mjs`), or `unmeasured` for one that is not measured yet, or has another name now. */
+export const secondsOf = (file: string, unmeasured: number): number => (measured as Record<string, number | undefined>)[file] ?? unmeasured;
+
 /**
  * Deals the test files out to the machines of CI, so that every part gets about the same size. A test runner's own way gives every part the same number of
  * files or of tests, and then one part gets the long ones. `size` stands for how long a file takes.

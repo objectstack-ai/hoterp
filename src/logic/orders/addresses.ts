@@ -1,7 +1,5 @@
 /**
  * An address as the lines of an envelope, and none for one that is empty.
- *
- * The same as the text `ADDRESS_LINES` of src/posting/addresses.ts, which the hooks of orders still need. test/shared-code.test.ts holds the two together.
  */
 interface Address {
   street?: string;

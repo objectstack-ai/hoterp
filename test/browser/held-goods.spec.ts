@@ -1,13 +1,13 @@
 import { devices, expect, test, type Page } from '@playwright/test';
-import { runHeldRoom } from '../quality/held-room';
+import { runReworkRoom } from '../quality/rework-room';
 import { press } from './press';
 import { openAs } from './sign-in';
 
-let room: Awaited<ReturnType<typeof runHeldRoom>>;
+let room: Awaited<ReturnType<typeof runReworkRoom>>;
 
 test.beforeAll(async () => {
   test.setTimeout(180_000);
-  room = await runHeldRoom('objectstack.config.ts');
+  room = await runReworkRoom('objectstack.config.ts');
 });
 test.afterAll(() => room?.close());
 
@@ -137,6 +137,39 @@ for (const [screen, use, isMobile] of [['a desktop', {}, false], ['a phone', iPh
       const [line] = await room.rows('erp_stock_movement_line', { hold: byHand });
       expect(await room.post(line.stock_movement)).toMatchObject({ ok: true });
       expect(await room.heldAs(byHand)).toMatchObject({ status: 'decided', left: 0 });
+    });
+
+    test('goods are sent to the workshop with a released order, and whoever fetches them posts the issue', async ({ page, browser }) => {
+      await room.receive('MAIN', [{ item: 'PANEL', quantity: 5 }], { reason: 'opening_stock' });
+      const hold = (await room.hold('PANEL', 3)).data.id;
+      const { hold_number } = await room.heldAs(hold);
+      const order = await room.work(3, [['PANEL', 1]], { reserve_stock: 'by_hand' });
+      const notYet = await room.work(3, [['PANEL', 1]], { release: false });
+      await openAs(page, room.app, room.users.qualityManager, `erp_hold/record/${hold}`);
+      const rework = await open(page, 'Rework');
+      await shot(page, 'rework-dialog');
+      await rework.getByRole('button', { name: /^Work Order/ }).click();
+      const offered = (number: string) => page.getByRole('option', { name: new RegExp(number) }).or(page.getByRole('row', { name: new RegExp(number) })).first();
+      await expect(offered(order.number)).toBeVisible();
+      await expect(offered(notYet.number)).toBeHidden();
+      await shot(page, 'rework-orders');
+      await offered(order.number).click();
+      await rework.getByRole('button', { name: 'Decide' }).click();
+      await expect(page).toHaveURL(/\/erp_material_issue\/record\//);
+      await expect(page.getByText(order.number).first()).toBeVisible();
+      await expect(page.getByText('Panel, 18 mm').first()).toBeVisible();
+      await shot(page, 'rework-draft');
+      const id = page.url().match(/record\/([^/?#]+)/)![1];
+
+      const other = await browser.newPage(use);
+      await openAs(other, room.app, room.users.fetchesMaterials, `erp_material_issue/record/${id}`);
+      await press(other, 'Post');
+      await other.getByRole('alertdialog').or(other.getByRole('dialog')).getByRole('button', { name: 'Post', exact: true }).click();
+      await expect(other.getByText(/^\S+-\d+ is posted\.$/)).toBeVisible();
+      await shot(other, 'rework-posted');
+      await other.close();
+      expect(await room.heldAs(hold)).toMatchObject({ hold_number, status: 'decided', left: 0 });
+      expect(await room.materialsOf(order.id)).toEqual([['PANEL', 3, 0, 0]]);
     });
 
     test('a clerk returns what is good, and is told what goes back only from its hold', async ({ page }) => {

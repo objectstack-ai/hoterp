@@ -1,5 +1,6 @@
 import { openFloor } from '../../making/reports/floor';
 import { inspecting } from '../acts';
+import { holding } from '../held-room';
 import { inspectionRoom, type InspectionRoom } from '../inspection-room';
 
 /**
@@ -15,6 +16,8 @@ export const openShop = async (...app: Parameters<typeof openFloor>) => {
   return {
     ...room,
     inspections,
+    /** The buttons of a hold, and what was decided on it. */
+    held: holding(room as unknown as InspectionRoom),
     /** "Assemble is inspected" on a draft order: this operation has this plan. */
     inspects: (work_order: string, number: number, plan: string | null = 'LOOK', by: Parameters<typeof call>[0] = 'production') =>
       operation(work_order, number).then(({ id }) => call(by, 'PATCH', `/data/erp_work_order_operation/${id}`, { plan: plan && idOf(plan) })),

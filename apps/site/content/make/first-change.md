@@ -21,6 +21,9 @@ minutes, and nobody has to stop working.
 Open an item and press **Edit**. The new field stands near the end, under **Other**. Whoever may change items can fill it in. The API has it too,
 under a name that ends in `__c`, here `care_instructions__c`.
 
+On a document, such as a sales order, the field stands on its page after HotERP's own fields. If you drag it into another group under **Field layout**, it can stand there
+and at the end too.
+
 A list does not show the field by itself. Each person can add the column under **View settings › Add column**.
 
 ## After an Update of HotERP

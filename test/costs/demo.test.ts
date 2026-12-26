@@ -23,6 +23,7 @@ describe('The costs of the demo company', () => {
       [
         "CHR-OAK",
         "DSK-120",
+        "DSK-140",
         "DSK-160",
         "DSK-180",
         "OIL-MPL",
@@ -42,6 +43,7 @@ describe('The costs of the demo company', () => {
           372,
         ],
         "CHR-OAK": [
+          null,
           null,
           null,
           null,

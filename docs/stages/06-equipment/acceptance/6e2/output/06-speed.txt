@@ -1,0 +1,13 @@
+the check finds nothing new: 780 ms
+the check finds nothing new: 777 ms
+200 plans due now by run, 1 server(s): ["success 26667 ms"] together 26671 ms {"jobs":200,"plans":200,"overdue":0,"steps":1600,"parts":400}
+200 plans due now by run, 1 server(s): ["success 31594 ms"] together 31599 ms {"jobs":200,"plans":200,"overdue":0,"steps":1600,"parts":400}
+200 plans by run, overdue at once, 1 server(s): ["success 44767 ms"] together 44771 ms {"jobs":200,"plans":200,"overdue":200,"steps":1600,"parts":400}
+200 plans by run, overdue at once, 1 server(s): ["success 39086 ms"] together 39091 ms {"jobs":200,"plans":200,"overdue":200,"steps":1600,"parts":400}
+200 plans due now by run, 3 server(s): ["success 23977 ms","success 23949 ms","success 23181 ms"] together 23985 ms {"jobs":200,"plans":200,"overdue":0,"steps":1600,"parts":400}
+
+# DOORS=1, after the copied readings had their places
+Finish with a reading, 8 steps, 25 times: 321 to 377 ms, middle 355
+Enter Reading on machines with 25 readings, 25 times: 215 to 245 ms, middle 238
+Report a Fault, 25 times: 282 to 302 ms, middle 289 | refused in all 0
+lists: ["43 ms erp_equipment","26 ms erp_maintenance_plan","90 ms erp_meter_reading","40 ms erp_maintenance_job"]

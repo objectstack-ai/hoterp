@@ -17,7 +17,7 @@ import { valueMovementLines, valueOrderLines } from './value-rows.js';
  *   was looked at: so several servers may run at once, and each goes through the items in an order of its own.
  * - An item is due when something about it was posted after its *Valued Through* less two minutes: a posting says when it was made and can be seen only when it is done. Valuing an item twice changes nothing.
  * - What came in for an order in another currency has no cost while there is no exchange rate for it. An item with such goods is worked out like any other and does not count as valued: its *Valued Through* stays
- *   empty. It is tried again when something about it is posted, and every night.
+ *   empty. It is tried again when something about it is posted, by the next run after somebody entered or changed a rate, and every night.
  * - A run stops after eight of its ten minutes, and the next one goes on. An item that cannot be valued does not keep the others from it: it is in the log, and the run has failed in the end.
  *
  * ⚠ The moments are those of the servers that post and of the one that runs the job: a body cannot ask the database for the time. Their clocks have to agree within 60 seconds, which README.md tells whoever installs it.
@@ -37,8 +37,7 @@ interface Run {
 /** Every ten minutes. */
 export const workOutCosts = (ctx: JobContext) => workOutCostsWith(ctx, valueItem);
 /**
- * Once a night, for what a server posted that hung for longer, or whose clock was wrong: every item that something was posted about since a day before it was valued. And every item under *Costs missing*, because
- * nothing is posted when somebody enters the exchange rate that it waits for.
+ * Once a night, for what a server posted that hung for longer, or whose clock was wrong: every item that something was posted about since a day before it was valued. And every item under *Costs missing*.
  */
 export const workOutCostsAgain = (ctx: JobContext) => workOutCostsWith(ctx, valueItem, { before: 24 * 60 * MINUTE, again: true });
 
@@ -62,12 +61,19 @@ const lastPosted = async (ctx: Ctx, items: string[]): Promise<Newest> => {
   return newest;
 };
 
+/** When somebody entered or changed an exchange rate last. */
+const lastRate = async (ctx: Ctx) => {
+  const [rate] = await ctx.api.object('sys_exchange_rate').find({ orderBy: [{ field: 'updated_at', order: 'desc' }], fields: ['id', 'updated_at'], limit: 1 });
+  return rate ? moment(rate.updated_at) : 0;
+};
+
 /** Values every item that is due. Answers why the first of those that were not valued was not, or undefined. */
 const valueItems = async (ctx: JobContext, { value, before, again, until }: Run): Promise<any> => {
   const Costs = ctx.api.object('erp_item_cost');
   let failure: any;
   const currencies = new Map<unknown, string | null>();
   const seen = new Set<string>();
+  const rated = await lastRate(ctx);
   await inPages(ctx, 'erp_item', {}, ['code', 'base_unit', 'organization_id'], async (items) => {
     if (Date.now() > until) return;
     const newest = await lastPosted(ctx, items.map(({ id }) => id));
@@ -78,7 +84,8 @@ const valueItems = async (ctx: JobContext, { value, before, again, until }: Run)
       const through = cost?.valued_through ?? (cost?.cost_missing ? cost.updated_at : null);
       return !(through && moment(through) - before >= last);
     };
-    const due = items.filter(({ id }) => newest.has(id) && (isNew(id, newest.get(id)!) || (again && costs.get(id)?.cost_missing)));
+    const waitsForRate = (item: string) => costs.get(item)?.cost_missing && !costs.get(item)!.valued_through && isNew(item, rated);
+    const due = items.filter(({ id }) => newest.has(id) && (isNew(id, newest.get(id)!) || waitsForRate(id) || (again && costs.get(id)?.cost_missing)));
     for (const { id, code, base_unit, organization_id } of mixed(due)) {
       if (Date.now() > until) return;
       // Nothing has a cost, and no item counts as valued, until the company has chosen its currency.
@@ -90,7 +97,11 @@ const valueItems = async (ctx: JobContext, { value, before, again, until }: Run)
         const cost = costs.get(id) ?? (await Costs.findOne({ where: { item: id }, fields: ['id', 'item', 'valued_through', 'organization_id'] }))!;
         if (!cost.valued_through || (again && cost.cost_missing)) {
           if (!(await valueOldDocuments(ctx, id, Boolean(cost.valued_through), organization_id, seen, until))) return;
-          if (!isNew(id, newest.get(id)!) && !isNew(id, (await lastPosted(ctx, [id])).get(id)!)) continue; // there is still no rate
+          if (!isNew(id, newest.get(id)!) && !isNew(id, (await lastPosted(ctx, [id])).get(id)!)) {
+            // There is still no rate for it. It has been looked at now, so that it is not until another one is entered.
+            if (!cost.valued_through) await Costs.update({ item: id }, { multi: true, where: { id: cost.id, valued_through: null } });
+            continue;
+          }
         }
         await ctx.api.transaction(() => valueOne(ctx, value, cost, before), { require: true });
       } catch (error: any) {

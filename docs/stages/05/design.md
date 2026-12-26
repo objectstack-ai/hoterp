@@ -33,8 +33,9 @@ The whole stage is agreed once and built in three parts, each of which can be in
 - 5B before 5C: outside work is in no cost of a work order, and its bill stands under *cost of goods* like that of any service. 5C counts
   it also for orders that were not finished before.
 
-The parts are accepted one by one: 5A with EX-05-01 to EX-05-30, EX-05-61 to EX-05-80, EX-05-94 and EX-05-106 to EX-05-111, 5B with EX-05-31
-to EX-05-49, EX-05-81 to EX-05-93 and EX-05-95 to EX-05-105, 5C with EX-05-51 to EX-05-60.
+The parts are accepted one by one: 5A with EX-05-01 to EX-05-30, EX-05-61 to EX-05-80, EX-05-94, EX-05-106 to EX-05-111, EX-05-113 and
+EX-05-117, 5B with EX-05-31 to EX-05-49, EX-05-81 to EX-05-93, EX-05-95 to EX-05-105, EX-05-112, EX-05-114 to EX-05-116, EX-05-118 and
+EX-05-119, 5C with EX-05-51 to EX-05-60.
 
 ## Words used here
 
@@ -54,9 +55,9 @@ to EX-05-49, EX-05-81 to EX-05-93 and EX-05-95 to EX-05-105, 5C with EX-05-51 to
 | at the supplier | sent − processed, whatever state the work order is in |
 | to order | of an outside operation: left to do − on order, never below zero. Zero unless the order is released |
 | to send | of an outside operation: ready − at the supplier, never below zero, and zero for the first reported operation, which gets materials only (rule 274). Zero unless the order is released |
-| not needed | of an outside operation: what is on order beyond what is left (rule 278) |
-| expected on | of an outside operation: the earliest *expected on* of the purchase order lines that name it and have something open; empty if none of them has one |
-| on order | of an outside operation: what is *open* on the purchase order lines that name it |
+| not needed | of an operation: what is on order beyond what is left (rule 278) |
+| expected on | of an operation: the earliest *expected on* of the purchase order lines that name it and have something open; empty if none of them has one |
+| on order | of an operation: what is *open* on the purchase order lines that name it, also when it has no service any more (rule 278) |
 
 "Today" is the day on which the run starts. Quantities are in the item's base unit.
 
@@ -93,7 +94,8 @@ on the draft that comes from a suggestion. Only *seen* on a message is set by a 
 | Object | What it holds |
 |---|---|
 | `erp_work_order_operation`, new fields | supplier, the supplier's name (a text), service, on order, sent, at the supplier, to order, to send, something to send yes/no, not needed, expected on, at the supplier since |
-| `erp_purchase_order_line`, new fields | the work order operation it is for, *scrapped pieces are paid* yes/no (no by default) |
+| `erp_purchase_order_line`, new fields | the work order operation it is for, *scrapped pieces are paid* yes/no (no by default), *work to do* (a text, rule 272) |
+| `erp_purchase_order`, new field | *outside work* yes/no: whether a line of it is for outside work (rule 272) |
 | `erp_purchase_receipt_line`, new fields | scrapped, reason for the scrap, batch number, *report anyway* yes/no, the production report it made |
 | `erp_material_issue`, new fields | the outside operation it is for, pieces that go along; the supplier's name, the address the goods go to and the numbers of its purchase orders (texts) |
 | `erp_production_report`, new fields | the receipt line it came from, the warehouse the product went into (empty on older reports: the order's) |
@@ -106,7 +108,8 @@ zero, or a material that belongs to the operation (rule 116) and is issued by ha
 worked out by the text that works out *ready* and *left to do*, for operations that name a service only, and written by every action that
 writes one of *ready*, *left to do*, *good*, *scrapped*, *still needed*, *on order* or *sent*: so also by a report of another operation of
 the order, by Release, Reopen, Finish and Cancel, and by a save that changes the quantity of an order that was never released. An operation
-without a service has none of them. *At the supplier since* is the date of the earliest issue in force of whose pieces some are still there,
+without a service has none of them, but for *on order*, *not needed* and *expected on* where a purchase order line from before still has
+something open for it (rule 278). *At the supplier since* is the date of the earliest issue in force of whose pieces some are still there,
 by date and then by number, where what came back or was processed is taken off the earliest issue first; it comes out of the pass that works
 out *sent* (rule 274).
 
@@ -177,7 +180,8 @@ receipt makes is posted and reversed with the receipt and never alone.
      | a line of a submitted request; of a draft request | open; base quantity; of both less what such lines of the row above that name it will bring of its item into another planning place or into a warehouse that is not planned, never below zero | *needed by*, else the day it was entered + days to get it |
      | a live work order; one that was never released | open; quantity | *due on*, else *start on* + days to get it, else today + days to get it for a live one and the day it was entered + days to get it for a draft |
 
-     A day in the past counts as today. A batch that expires later counts as long as it is usable today. A reopened order is live, and what
+     A line that Submit or Confirm would refuse for its quantity, such as 2.5 pieces, counts with that quantity, as in rule 47. A day in the
+     past counts as today. A batch that expires later counts as long as it is usable today. A reopened order is live, and what
      it had counts as it was last confirmed or released. A line that was added to a purchase order since is one that was never confirmed: it
      counts with its base quantity and its own day, and rule 261 holds for it. A line or a material that was added to a sales order or a
      work order since is no need until Confirm or Release, as the lines of a sales order that was never confirmed are none (rule 254).
@@ -260,7 +264,10 @@ receipt makes is posted and reversed with the receipt and never alone.
      units, so that a box is ordered as a box and gets its price (rule 28). *Request* makes one draft request in base units with *needed by*
      in place of *expected on*. *Make* makes one draft work order for each ticked suggestion to make, from the bill that is active then,
      with the place's warehouse for materials and product, its *start on*, and *due on* = *start on* + days to get it. If *order on* or
-     *start on* has passed since the run, both days are counted from today. At most 500 at once. A supplier that was chosen and is inactive
+     *start on* has passed since the run, both days are counted from today. Whether the item is bought or made by now is not asked: a
+     suggestion to order is ordered although the item was changed to *making* after the run, and one to make is made although it is bought
+     by now, as long as it has an active bill. *Expected on* or *due on* then counts with the days to get it that the item has when the
+     button is pressed, so that date is the person's to check. At most 500 at once. A supplier that was chosen and is inactive
      is refused, and nothing is made, as in rule 47. Left alone and named are a suggestion whose own supplier is missing or inactive when no
      supplier was chosen (not for *Request*, which names none), one without an active bill, one whose item is inactive by now, one that was
      accepted already, also when its draft has been deleted since, one whose item is not planned by need any more or whose place is no
@@ -312,14 +319,19 @@ receipt makes is posted and reversed with the receipt and never alone.
      that the work order is not finished or cancelled. What is open is what will be open after this Confirm. A line of a reopened order that
      this refuses is confirmed once it is set to what was received, and the refusal says so: an order that was closed can be reopened to put
      a price right, whatever has become of the operation since. The work order need not be released yet, so that a coater can be booked
-     early. Which operation a line is for cannot change once it was confirmed. *Scrapped pieces are paid* is agreed here, by Purchasing, and
+     early. Which operation a line is for cannot change once it was confirmed. The line has *Work to Do*, a text that says what the supplier
+     is to do: the work order, the operation, its instructions and the product. It is written when the operation is chosen and again by
+     every Confirm, with the instructions as they are then, so the paper shows what was agreed in that revision. *Outside Work* on the order
+     is written by Confirm. Nobody types either. *Scrapped pieces are paid* is agreed here, by Purchasing, and
      cannot change once a receipt in force names the line. Anything else about the line is as for any other: price, discount, revision,
      Change dates, Close. A line for a service that names no operation stays what it was. **Copy** (rule 30) leaves out the lines for
      outside work and says how many; an order with no other line is not copied. Which work is ordered says *Order Outside Work*.
 273. **Order Outside Work** on ticked outside operations of released work orders makes draft purchase orders, one for each supplier, with
      a line for each operation: *left to do* − *on order* − what lines that were never confirmed hold for it, on purchase orders that can
-     still be confirmed, reopened ones too. Nothing left, no line, and the answer names the orders that hold it. *Expected on* is the work
-     order's *due on* for its last operation, not before today, and empty for others.
+     still be confirmed, reopened ones too. A line that Confirm would refuse for its quantity, such as 2.5 pieces, holds that quantity, as
+     in rule 47, and the answer names its order; what remains is rounded up to the product's decimals, because half a piece could never be
+     received. Nothing left, no line, and the answer names the orders that hold it. *Expected on* is the work order's *due on* for its last
+     operation, not before today, and empty for others.
 274. **Sending.** What goes to the supplier goes on an *issue* of stage 4 that names the outside operation. **Send** makes it: the drafts of
      rule 112, for the materials of this operation only, the first of them also with the pieces that can go: *ready* − *at the supplier* −
      the pieces on other drafts, never below zero. For the first reported operation there are none, because there is nothing yet to send,
@@ -379,7 +391,9 @@ receipt makes is posted and reversed with the receipt and never alone.
      *not needed*: of a finished or cancelled order all that is on order; of a live one what is on order beyond to make + what later
      reported operations scrapped − good, which for a released order is what is left to do and for a reopened one what was left while it was
      last released, so that nothing comes and goes while an order is being changed; of an order that was never released what is on order
-     beyond the order's quantity.
+     beyond the order's quantity. All this holds for every operation that a purchase order line names, also one that is done in the house by
+     now. What is on order for an operation without a service is all *not needed*, whatever state the work order is in, and such an
+     operation has no *to order* and no *to send*.
 279. An operation that a purchase order line names is not deleted, and nor is its work order, unless that purchase order is cancelled, and
      neither is one that an issue or return names. A supplier, work center or service that an outside operation of a live work order names
      is not made inactive. Nor do the kind, the base unit and the decimals of an item change once an operation of an activated bill, or of a
@@ -435,6 +449,9 @@ No set is added.
   receipt needs no right on reports.
 - Whoever reads work orders reads these numbers and the supplier's name on them, *Shop Floor*, *Fetches Materials*, the inspector and the
   quality manager too, and by this nothing of the supplier itself.
+- Whoever reads issues reads on them the supplier's name, the address the goods go to and the numbers of the purchase orders (rule 274),
+  without a right to read suppliers or purchase orders: *Shop Floor*, *Fetches Materials*, and Production where part 4B is not installed. No
+  price, no terms and nothing else of the supplier or the order comes with it.
 - Production reads no purchase order by this part: *on order* and *expected on* of the operation say what it needs. Where part 4B is
   installed, its table lets Production read purchase orders, and the page of the operation shows them to whoever may.
 - Suggestions, messages, cover, *on order*, *sent* and the numbers and texts kept beside them are written by the run, the actions and the
@@ -591,6 +608,9 @@ PostgreSQL; this is one.
 - Rows that are no longer true are deleted in portions, because the platform refuses to delete more than 10,000 at once where a hook looks
   at them.
 - *Order Outside Work* takes the work orders by id and then writes its drafts.
+- A save of a purchase order line for outside work does not take the work order, so that it does not wait for the reports of the shop floor. So a
+  line that is added in the same instant in which Production deletes its operation may stay on its draft. That is accepted: a draft is not in *on
+  order*, and Confirm refuses the line and says to delete it.
 
 ## Built from metadata
 

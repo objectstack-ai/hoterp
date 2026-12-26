@@ -1,11 +1,11 @@
 import type { ActionContext } from '@objectstack/spec/ui';
-import { dayText } from '../days.js';
+import { clock, dayText } from '../days.js';
 import { takeJob, takeMachine, takePlan } from '../locks.js';
 import { pressedBy, refuseUnseen } from '../pressed.js';
 import { countedFrom } from './due.js';
 import { planCountsOn } from './job-buttons.js';
-import { UNFINISHED } from './machines.js';
-import { minus, plus } from './meters.js';
+import { machineOf, UNFINISHED } from './machines.js';
+import { minus, newestReading, otherOfReplacement, plus } from './meters.js';
 
 /**
  * The buttons about the meter of a machine: rules 152 to 154. They only write the reading. What it may be, its run and what the machine then shows is for the hooks of
@@ -22,13 +22,25 @@ export const enterReading = async (input: Entered, ctx: ActionContext<'erp_equip
 };
 
 type Replaced = { last_value: number; first_value: number };
-/** Rule 153. The two readings are written one after the other while this holds the machine, so nobody's reading comes between them. */
+/**
+ * Rule 153. The two readings are written one after the other while this holds the machine, so nobody's reading comes between them.
+ *
+ * The same press once more, by whoever and on whatever day, finds the new meter's first reading still the newest one, with the same two values. ⛔ That is looked at
+ * only after the machine is taken: before, ten who press at once would all find nothing.
+ */
 export const replaceMeter = async (input: Replaced, ctx: ActionContext<'erp_equipment', Replaced>) => {
   pressedBy(ctx, 'erp_manage_maintenance');
   await ctx.api.transaction(async () => {
     const Readings = ctx.api.object('erp_meter_reading');
     const machine = await takeMachine(ctx, ctx.recordId);
     if (!machine) throw { code: 'DOCUMENT_NOT_FOUND' };
+    const newest = await newestReading(ctx, machine.id);
+    const old = newest?.new_meter ? await otherOfReplacement(ctx, newest) : null;
+    if (newest && old && Number(old.value) === Number(input.last_value) && Number(newest.value) === Number(input.first_value)) {
+      const by = newest.created_by ? await ctx.api.object('sys_user').findOne({ where: { id: newest.created_by }, fields: ['id', 'name'] }) : null;
+      const params = { machine: machineOf(machine), person: by?.name ?? '', at: clock(ctx, newest.created_at!) };
+      throw { code: 'METER_REPLACED_ALREADY', ...(by ? {} : { reason: 'by_nobody' }), params };
+    }
     await Readings.insert({ equipment: machine.id, value: Number(input.last_value) });
     await Readings.insert({ equipment: machine.id, value: Number(input.first_value), new_meter: true });
   }, { require: true });

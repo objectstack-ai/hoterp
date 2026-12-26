@@ -1,15 +1,18 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import config from '../../../objectstack.config';
 import { billsOfMaterials } from '../../../src/data/making/bills';
-import { workOrders } from '../../../src/data/making/work-orders';
+import { workOrders as allOrders } from '../../../src/data/making/work-orders';
 import { masterData } from '../../../src/data/master-data';
+import { inspectionPlans } from '../../../src/data/quality/plans';
 import { openJobs, type Jobs } from './jobs';
 
 /** The work orders of Maple Lane Furniture as a development server loads them. */
 let shop: Jobs;
+/** Without the tops, which are begun: test/quality/workshop/demo.test.ts enters them and what was reported for them. */
+const workOrders = allOrders.map((seed) => ({ ...seed, records: (seed.records as Record<string, any>[]).filter(({ id }) => !id.startsWith('demo-work-order-tops')) }));
 const staff = { object: 'sys_user', externalId: 'email', records: config.demoStaff!.map(({ name, email }) => ({ name, email })) };
 beforeAll(async () => {
-  shop = await openJobs({ ...config, data: [staff, ...masterData, ...billsOfMaterials, ...workOrders] } as typeof config);
+  shop = await openJobs({ ...config, data: [staff, ...masterData, ...inspectionPlans, ...billsOfMaterials, ...workOrders] } as typeof config);
 });
 afterAll(() => shop?.close());
 
@@ -34,7 +37,7 @@ const shown = async (id: string) => {
 it('are loaded as they are written, and add up', async () => {
   for (const { object, records } of workOrders) expect(await shop.rows(object), object).toHaveLength(records.length);
   await shop.workAddsUp();
-  expect((await shop.rows('erp_work_order')).map(({ status }) => status).sort()).toEqual(['cancelled', 'draft', 'draft', 'draft', 'draft', 'released', 'released', 'released', 'released']);
+  expect((await shop.rows('erp_work_order')).map(({ status }) => status).sort()).toEqual(['cancelled', 'draft', 'draft', 'draft', 'draft', 'released', 'released', 'released']);
 });
 
 it('are what the app makes of them when somebody enters them', async () => {

@@ -18,6 +18,7 @@ export const MeterReading = ObjectSchema.create({
   nameField: 'name',
   highlightFields: ['equipment', 'read_on', 'value', 'run', 'maintenance_job'],
   enable: { clone: false },
+  userActions: { edit: false }, // the owner of the installation, whom no permission set stops, would see an Edit that is always refused
   fieldGroups: [{ key: 'reading', label: 'Reading', fields: ['equipment', 'read_on', 'value', 'run', 'carried_over', 'new_meter', 'maintenance_job'] }],
   fields: {
     name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.equipment.code + ' · ' + record.equipment.name` },

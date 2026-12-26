@@ -29,8 +29,12 @@ The lists are under **Planning**. They stay as they are until the next plan: **T
 Example: 60 frames have to be there on March 20. 25 are in stock and 10 are on a purchase order for March 12. 25 are missing, and a box holds 10. The suggestion says 30, and with
 five days to get them *Order or Start On* is March 15.
 
-Drafts count. As soon as you save a purchase order, a request or a work order for something, the next plan takes it off the suggestion. So **delete drafts that nobody
-wants**, or the plan waits for them. On an order that was reopened, a new line or a larger quantity counts only after **Confirm** or **Release**.
+Drafts count. As soon as you save a purchase order, a request or a work order for something, the next plan takes it off the suggestion. It counts with the quantity on it, also when that cannot be
+confirmed: beside a draft for 2.5 of 10 pieces, 8 are suggested. So **delete drafts that nobody
+wants**, or the plan waits for them. On an order that was reopened, a larger quantity or a new
+line counts only after **Confirm** or **Release**. Only a new line on a purchase order counts at once, like any draft.
+
+[Accepting Suggestions](./erp_planning_accepting.md) says how to turn suggestions into orders.
 
 What is for the minimum of something we make moves on by a day every night, together with what is needed to make it, until somebody decides. Order and make all of it at once.
 

@@ -1,6 +1,8 @@
 import { devices, expect, test, type Page } from '@playwright/test';
+import { day } from '../fixtures/stock-company';
 import { billing, runBilling } from '../money/bills/acts';
-import { openAs } from './sign-in';
+import { showsAmounts } from './amounts-on-paper';
+import { openAs, openInItsLanguage } from './sign-in';
 
 /** Bills to customers on the screen, for somebody of Accounts: rules 51, 52 and 59 of docs/stages/03/design.md, and *The bill on paper*. What the rules come to is in test/money/bills. */
 const open = async () => {
@@ -82,6 +84,47 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
     });
   });
 
+test.describe('a bill that was reversed, on paper', () => {
+  /** 100 and a deduction of 30, with 20 percent of tax, and its reversal. */
+  const taken = async () => {
+    const tax = '20 percent';
+    const bill = await office.posted(await office.draftSalesBill({ lines: [{ price: 100, tax, description: 'Assembly' }, { price: 30, quantity: -1, tax, description: 'Deduction' }] }));
+    const before = await office.sums(bill);
+    return { bill, before, reversal: await office.reversed(bill) };
+  };
+  const print = ({ id }: { id: string }) => `erp_sales_bill/record/${id}/page/erp_sales_bill_print`;
+  const PAPER = ['100.00', '-30.00', '70.00', '14.00', '84.00'];
+
+  test('the reversal reads like a credit, and the bill as before', async ({ page }, info) => {
+    const { bill, before, reversal } = await taken();
+    expect(before).toEqual([70, 14, 84]);
+    await openAs(page, office.app, office.users.accounts, print(reversal));
+    await expect(page.getByRole('heading', { name: /^Credit SB-/ })).toBeVisible();
+    await showsAmounts(page, PAPER);
+    await info.attach('reversal.pdf', { body: await page.pdf({ preferCSSPageSize: true }), contentType: 'application/pdf' });
+    await goTo(page, print(bill));
+    await expect(page.getByRole('heading', { name: /^Bill SB-\d+, Reversed/ })).toBeVisible();
+    await showsAmounts(page, PAPER);
+    // What is stored stays, and so does the screen.
+    expect(await office.sums(reversal)).toEqual([-70, -14, -84]);
+    await goTo(page, `erp_sales_bill/record/${reversal.id}`);
+    await expect(page.getByRole('main').getByText('-$84.00').first()).toBeVisible();
+    await expect(page.getByRole('main').getByText('$84.00', { exact: true })).toHaveCount(0);
+  });
+
+  test.describe('in Chinese', () => {
+    test.use({ locale: 'zh-CN' });
+    test('the reversal reads like a credit', async ({ page }, info) => {
+      const { reversal } = await taken();
+      await openInItsLanguage(page, office.app, office.users.accounts, print(reversal));
+      await expect(page.getByRole('heading', { name: /^贷项 SB-/ })).toBeVisible();
+      await showsAmounts(page, PAPER);
+      for (const label of ['不含税金额', '计税金额', '税额', '合计', '金额']) await expect(page.getByRole('main').getByText(label, { exact: true }).first()).toBeVisible();
+      await info.attach('reversal-zh.pdf', { body: await page.pdf({ preferCSSPageSize: true }), contentType: 'application/pdf' });
+    });
+  });
+});
+
 test('lines of several orders are ticked and billed together, and a list says what is left out', async ({ page }) => {
   const orders = [await sold(2), await sold(3)];
   // All of the first is on a draft already.
@@ -94,4 +137,76 @@ test('lines of several orders are ticked and billed together, and a list says wh
   await expect(dialog.getByRole('row', { name: /^SB-\d+ North 1 648\.00 USD$/ })).toBeVisible();
   await expect(dialog).toContainText('Left Out: Already on Drafts');
   await expect(dialog).toContainText((await office.head(draft)).bill_number);
+});
+
+/** docs/stages/03/examples.md: SOUTH is billed in yen, and NORTH has no currency of its own. */
+test.describe('EX-03-163 the currency of a bill made by hand', () => {
+  test.beforeAll(async () => {
+    await office.exchange('JPY', 150, day(-1));
+    for (const [code, currency] of [['SOUTH', 'JPY'], ['NORTH', null]] as const)
+      expect(await office.call('masterData', 'PATCH', `/data/erp_customer/${office.idOf(code)}`, { currency })).toMatchObject({ ok: true });
+  });
+  const currency = (page: Page) => page.getByRole('combobox', { name: 'Currency' }).last();
+  const customer = async (page: Page, name: string) => {
+    await page.getByRole('button', { name: 'Customer', exact: true }).last().click();
+    await page.getByRole('option', { name }).first().click();
+  };
+  const delivery = async (page: Page) => {
+    await page.getByRole('button', { name: 'Add line' }).click();
+    await page.getByRole('textbox', { name: 'Description' }).fill('Delivery');
+    await page.getByRole('spinbutton', { name: 'Price' }).fill('4500');
+  };
+  /** Currency, total and company amount of the bill that is saved. */
+  const saved = async (page: Page) => {
+    const before = new Set((await office.rows('erp_sales_bill')).map(({ id }) => id));
+    await page.getByRole('button', { name: 'Save' }).click();
+    const added = async () => (await office.rows('erp_sales_bill')).filter(({ id }) => !before.has(id));
+    await expect.poll(async () => (await added()).length).toBe(1);
+    const [{ id, currency, total, company_amount }] = await added();
+    return { id: id as string, says: [currency, Number(total), Number(company_amount)] };
+  };
+
+  test('is that of the customer who is chosen, and stays with the lines when another one is', async ({ page }) => {
+    await openAs(page, office.app, office.users.accounts, 'erp_sales_bill/new');
+    await expect(currency(page)).toHaveText('Select currency');
+    await customer(page, 'South');
+    await expect(currency(page)).toContainText('JPY');
+    await delivery(page);
+    const { id, says } = await saved(page);
+    expect(says).toEqual(['JPY', 4500, 30]);
+
+    await goTo(page, `erp_sales_bill/record/${id}?form=${id}`);
+    await customer(page, 'North');
+    await page.getByRole('button', { name: /^Update/ }).click();
+    await expect.poll(async () => office.codeOf((await office.head({ id })).customer)).toBe('NORTH');
+    const { currency: kept, total } = await office.head({ id });
+    expect([kept, Number(total)]).toEqual(['JPY', 4500]);
+  });
+
+  test('is another one when that is chosen', async ({ page }) => {
+    await openAs(page, office.app, office.users.accounts, 'erp_sales_bill/new');
+    await customer(page, 'South');
+    await currency(page).click();
+    await page.keyboard.type('USD');
+    await page.getByRole('option', { name: /USD/ }).first().click();
+    await delivery(page);
+    expect((await saved(page)).says).toEqual(['USD', 4500, 4500]);
+  });
+
+  test("is the company's for a customer who has none, also over what stood there", async ({ page }) => {
+    await openAs(page, office.app, office.users.accounts, 'erp_sales_bill/new');
+    await customer(page, 'South');
+    await expect(currency(page)).toContainText('JPY');
+    await customer(page, 'North');
+    await expect(currency(page)).toHaveText('Select currency');
+    await delivery(page);
+    expect((await saved(page)).says).toEqual(['USD', 4500, 4500]);
+  });
+
+  test('is there from the start when the form is opened from the customer', async ({ page }) => {
+    await openAs(page, office.app, office.users.accounts, `erp_customer/record/${office.idOf('SOUTH')}`);
+    await page.getByRole('tab', { name: /Bills to Customers/ }).click();
+    await page.getByRole('tabpanel').getByRole('button', { name: /New/ }).first().click();
+    await expect(currency(page)).toContainText('JPY');
+  });
 });

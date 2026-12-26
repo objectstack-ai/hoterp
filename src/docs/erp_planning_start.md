@@ -42,7 +42,7 @@ it.
 |---|---|
 | **The plan is waiting to be calculated already** | Somebody else has pressed **Calculate**. Wait for that one. |
 
-[Reading the Plan](./erp_planning_reading.md) says what each list means, and what to expect of the first plan.
+[Reading the Plan](./erp_planning_reading.md) says what each list means, and what to expect of the first plan. [Accepting Suggestions](./erp_planning_accepting.md) says how to turn suggestions into orders.
 
 ## Runs
 

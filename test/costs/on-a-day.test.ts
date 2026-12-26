@@ -1,21 +1,22 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { StockValueOnADay } from '../../src/reports/stock-value-on-a-day.report';
 import { day, type Role } from '../fixtures/stock-company';
-import { billing } from './as-billed';
+import { MONEY_RECORDS } from '../money/accounts-office';
 import { openCosting, type Costingroom } from './costing-room';
+import { billing } from './suppliers-bills';
 
 /** *Reports* of docs/stages/03/design.md: what a chosen day looked like, as a closing of that day would say it (rule 89). */
 describe('What a day looked like', () => {
   let room: Costingroom;
-  let bills: ReturnType<typeof billing>;
+  let bills: Awaited<ReturnType<typeof billing>>;
   beforeAll(async () => {
     room = await openCosting();
     await room.currency('USD');
-    bills = billing(room);
+    bills = await billing(room);
   });
   afterAll(() => room?.close());
   beforeEach(async () => {
-    for (const object of ['erp_purchase_bill_line', 'erp_purchase_bill']) await room.remove(object);
+    for (const object of MONEY_RECORDS) await room.remove(object);
     await room.start();
   });
   const run = async () => expect(await room.run()).toBeUndefined();
@@ -78,7 +79,7 @@ describe('What a day looked like', () => {
     expect(await notHere(-8)).toEqual(line(10, '120.00'));
     expect(await notHere(-7)).toEqual(line(2, '24.00'));
     await room.cameBack('purchase', receipt, { ...room.some(receipt, 3, false), date: day(-5) });
-    await bills.credited(-3, [{ order_line: order.lines[0], credited_line: bill.lines[0], quantity: 5, price: 12 }]);
+    await bills.credited(-3, [{ credited_line: bill.lines[0], quantity: 5 }]);
     expect(await notHere(-6)).toEqual(line(2, '24.00'));
     expect(await notHere(-4)).toEqual(line(5, '60.00'));
     expect(await notHere(0)).toEqual(['0.00 USD']);

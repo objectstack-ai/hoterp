@@ -120,6 +120,117 @@ describe('Readings of a meter', () => {
     expect(await room.shows('SAW')).toEqual({ value: 7, run: 7, on: T() });
   });
 
+  describe('not even the owner of the installation edits a reading (rule 154)', () => {
+    /** Whoever registered first, whom no permission set stops. */
+    const asOwner = async (method: string, path: string, body?: unknown) => {
+      const response = await room.stack.apiAs(await room.stack.signIn(), method, path, body);
+      return { status: response.status, answer: await response.text() };
+    };
+    /** One reading that was entered, and one that finishing a job wrote. */
+    const twoReadings = async () => {
+      allowed(await room.read('SAW', 650, T(-10)));
+      const { id: job } = await room.job({ machine: 'SAW', kind: 'maintenance' });
+      allowed(await room.finish(job, { reading: 700 }));
+      const [entered, finished] = await room.readings('SAW');
+      return { job, job_number: (await room.one('erp_maintenance_job', job)).job_number, entered, finished };
+    };
+    type Edit = (id: string, value: number) => ReturnType<typeof asOwner>;
+    it.each<[string, Edit]>([
+      ['on its page', (id, value) => asOwner('PATCH', `/data/${READING}/${id}`, { value })],
+      ['with several at once', (id, value) => asOwner('POST', `/data/${READING}/updateMany`, { records: [{ id, data: { value } }] })],
+      ['in a batch', (id, value) => asOwner('POST', '/batch', { operations: [{ object: READING, action: 'update', id, data: { value } }], atomic: true })],
+      ['by an import', (id, value) => asOwner('POST', `/data/${READING}/import`, { format: 'csv', csv: `id,value\n${id},${value}\n`, writeMode: 'update', matchFields: ['id'] })],
+    ])('%s', async (_, edit) => {
+      const { job_number, entered, finished } = await twoReadings();
+      // Both numbers would be possible beside the other reading (rule 152): it is the change that is refused.
+      expect((await edit(entered.id, 660)).answer).toContain('A reading is not changed. Delete it and enter it again.');
+      expect((await edit(finished.id, 750)).answer).toContain(
+        `This reading was entered when ${job_number} was finished, so it is not changed here. A maintenance manager corrects it on the job, with Correct Reading.`,
+      );
+      expect(await room.readings('SAW')).toEqual([entered, finished]);
+      expect(await room.shows('SAW')).toEqual({ value: 700, run: 700, on: T() });
+    });
+    it('a reading of a replaced meter: the two are deleted together, and the meter is replaced again', async () => {
+      allowed(await room.read('SAW', 100, T(-10)));
+      allowed(await room.replace('SAW', 120, 5));
+      const [, old, fresh] = await room.readings('SAW');
+      for (const { id, value } of [old, fresh]) {
+        const { status, answer } = await asOwner('PATCH', `/data/${READING}/${id}`, { value: value + 1 });
+        expect([status, answer]).toEqual([409, expect.stringContaining('This reading was entered when the meter was replaced')]);
+      }
+      expect(await asOwner('DELETE', `/data/${READING}/${fresh.id}`)).toMatchObject({ status: 200 });
+      allowed(await room.replace('SAW', 120, 6));
+      expect((await room.readings('SAW')).map(({ value, run }) => [value, run])).toEqual([[100, 100], [120, 120], [6, 120]]);
+    });
+    it('the answer is a refusal, and what it points to works', async () => {
+      const { job, entered } = await twoReadings();
+      expect(await asOwner('PATCH', `/data/${READING}/${entered.id}`, { value: 660 })).toMatchObject({ status: 409 });
+      allowed(await room.correct(job, 690));
+      expect(await room.shows('SAW')).toEqual({ value: 690, run: 690, on: T() });
+      expect(await asOwner('DELETE', `/data/${READING}/${entered.id}`)).toMatchObject({ status: 200 });
+      expect((await room.readings('SAW')).map(({ value }) => value)).toEqual([690]);
+    });
+  });
+
+  describe('EX-06-96 Replaced, and pressed once more', () => {
+    beforeEach(async () => {
+      allowed(await room.read('VAN', 100, T(-5)));
+      allowed(await room.replace('VAN', 300));
+      expect(await room.shows('VAN')).toMatchObject({ value: 0, run: 300 });
+    });
+    it('the same again, and then 40 is read', async () => {
+      const [, , fresh] = await room.readings('VAN');
+      const { created_by, created_at } = (await room.rows(READING, { id: fresh.id }))[0];
+      const [{ name }] = await room.rows('sys_user', { id: created_by });
+      const answer = await room.replace('VAN', 300);
+      expect(answer).toEqual(refused('METER_REPLACED_ALREADY', `${name} replaced the meter`));
+      expect(answer.message).toContain(`at ${new Date(created_at as string).toISOString().slice(0, 16).replace('T', ' ')}`);
+      expect(answer.message).toContain('delete one of its two readings');
+      expect(await room.readings('VAN')).toHaveLength(3);
+      expect(await room.shows('VAN')).toMatchObject({ value: 0, run: 300 });
+      allowed(await room.read('VAN', 40));
+      expect(await room.shows('VAN')).toEqual({ value: 40, run: 340, on: T() });
+    });
+    it('the same again the next morning', async () => {
+      const [, old] = await room.readings('VAN');
+      allowed(await room.remove(old.id));
+      // The replacement of yesterday, written by the system: nobody can date one.
+      for (const values of [{ value: 300 }, { value: 0, new_meter: true }])
+        await room.engine.insert(READING, { equipment: room.idOf('VAN'), read_on: T(-1), ...values }, { context: { isSystem: true } });
+      expect(await room.shows('VAN')).toEqual({ value: 0, run: 300, on: T(-1) });
+      expect(await room.replace('VAN', 300)).toEqual(refused('METER_REPLACED_ALREADY', 'was replaced with the same two numbers'));
+      expect(await room.readings('VAN')).toHaveLength(3);
+      allowed(await room.read('VAN', 40));
+      expect(await room.shows('VAN')).toEqual({ value: 40, run: 340, on: T() });
+    });
+    it('with other numbers it is another replacement', async () => {
+      allowed(await room.replace('VAN', 50));
+      expect(await room.shows('VAN')).toMatchObject({ value: 0, run: 350 });
+      // The old meter's last value alone is the same, and then the new meter's first one.
+      allowed(await room.replace('VAN', 50, 7));
+      allowed(await room.replace('VAN', 60, 7));
+      expect(await room.readings('VAN')).toHaveLength(9);
+    });
+    it('once the new meter was read, the same numbers are another replacement', async () => {
+      allowed(await room.read('VAN', 40));
+      allowed(await room.replace('VAN', 300));
+      expect(await room.shows('VAN')).toMatchObject({ value: 0, run: 600 });
+    });
+    it('whoever deletes the replacement may enter the same numbers again', async () => {
+      const [, old] = await room.readings('VAN');
+      allowed(await room.remove(old.id));
+      allowed(await room.replace('VAN', 300));
+      expect(await room.shows('VAN')).toMatchObject({ value: 0, run: 300 });
+    });
+  });
+
+  it('EX-06-97 A meter that was never read', async () => {
+    allowed(await room.replace('VAN', 300));
+    expect((await room.readings('VAN')).map(({ value, run }) => [value, run])).toEqual([[300, 300], [0, 300]]);
+    allowed(await room.read('VAN', 40));
+    expect(await room.shows('VAN')).toEqual({ value: 40, run: 340, on: T() });
+  });
+
   it('EX-06-24 Taking a replacement back', async () => {
     allowed(await room.read('SAW', 4900, T(-10)));
     const plan = await room.plans({ machine: 'SAW', run: 1000, at: 5000 });

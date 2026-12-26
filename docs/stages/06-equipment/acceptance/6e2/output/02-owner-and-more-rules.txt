@@ -1,0 +1,27 @@
+# owner.mjs
+start | 2026-12-17/100/100 2026-12-23/700/700 2026-12-25/900/900 | shows [ 900, 900 ] | next [ null, 1200 ] | job 700
+olive 900->950 ACCEPTED | 2026-12-17/100/100 2026-12-23/700/700 2026-12-25/950/950 | shows [ 950, 950 ] | next [ null, 1200 ] | job 700
+olive, the done job's 700->750 ACCEPTED | 2026-12-17/100/100 2026-12-23/750/750 2026-12-25/950/950 | shows [ 950, 950 ] | next [ null, 1200 ] | job 700
+olive 100->0 ACCEPTED | 2026-12-17/0/0 2026-12-23/750/750 2026-12-25/950/950 | shows [ 950, 950 ] | next [ null, 1200 ] | job 700
+
+# more2.mjs
+more DIFF Replace Meter without any reading: was done
+more   shows [0,10] 2
+more ok   a reading on a machine without a meter: refused, "Lift (LIFT-1VVAH) has no meter. If it has one, a maintenance manager enters its unit on the machine first."
+more ok   the same over the API: refused, "Lift (LIFT-1VVAH) has no meter. If it has one, a maintenance manager enters its unit on the machine first."
+more ok   Replace Meter there: refused, "Lift (LIFT-1VVAH) has no meter. If it has one, a maintenance manager enters its unit on the machine first."
+more ok   a negative reading: refused, "Meter Shows must be ≥ 0"
+more ok   zero, earlier: done
+more ok   the old meter below its last reading: refused, "The meter of Van (VAN-1VVAI) showed 100 on 2026-12-25 already, so 99 on 2026-12-26 is too low."
+more ok   three decimals on the new meter: refused, "0.001 has more than 2 decimals. Enter at most 2."
+more ok   nothing of it was written: 2
+more ok   reading without a plan, corrected: done
+more ok   Correct Reading on an open job: refused, "MJ-000135 is not done, or was finished without a reading, so there is nothing to correct."
+more ok   Correct Reading on a job done without one: refused, "MJ-000136 is not done, or was finished without a reading, so there is nothing to correct."
+more ok   the machine is deleted with a reading: refused, "This Machine is still referenced by 1 Meter Reading record(s) through “Machine”. Delete or reassign them first."
+more ok   and without: done
+more ok   Make Job Now long before its run: [[900,"2026-12-26",false]]
+more ok   cancelled: skips nothing: [false,[null,900]]
+more Dana exports readings 200 Created At,Created By,Last Modified At,Last Modified By,Name,Machine,Read On,Meter Shows,Run in All,Carried Over,New Meter,Job / 2026-12-26 07:22:18,Priya Nair,2026-12-26 07:22:18,Priya Nair,VAN-15ICV · Van,Van,2026-12-26,1098,1098,0,no,
+more ok   Priya cannot: false
+total {"good":16,"bad":1}

@@ -7,4 +7,4 @@ export const site = {
 };
 
 /** The home page in each language, for search engines. */
-export const languages = { en: '/', 'zh-Hans': '/zh', 'x-default': '/' };
+export const languages = { en: '/', 'zh-Hans': '/zh-Hans', 'x-default': '/' };

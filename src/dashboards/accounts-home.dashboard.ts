@@ -1,4 +1,5 @@
 import type { Dashboard } from '@objectstack/spec/ui';
+import { reservedOnHold } from './reserved-on-hold.js';
 
 const tile = (x: number, y: number) => ({ x, y, w: 3, h: 2 });
 const drafts = { status: 'draft' };
@@ -41,5 +42,6 @@ export const AccountsHome: Dashboard = {
     {
       id: 'supplier_payments_drafts', type: 'metric', title: 'Draft Payments Made', dataset: 'erp_supplier_payment', values: ['supplier_payments'], filter: drafts, layout: tile(9, 2),
     },
+    reservedOnHold(4),
   ],
 };

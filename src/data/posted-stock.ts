@@ -14,6 +14,7 @@ import { StockCount } from '../objects/stock-count.object.js';
 import { StockLedger } from '../objects/stock-ledger.object.js';
 import { StockMovementLine } from '../objects/stock-movement-line.object.js';
 import { StockMovement } from '../objects/stock-movement.object.js';
+import { takenForTops } from './quality/workshop.js';
 import saved from './posted-stock.json' with { type: 'json' };
 
 // Two months of posted stock at Maple Lane Furniture, with the orders it was bought, sold and made on: what the real actions wrote when
@@ -33,12 +34,25 @@ const moment = (text: string) => {
 
 const DAYS = [
   'order_date', 'promised_on', 'expected_on', 'receipt_date', 'delivery_date', 'made_on', 'expires_on', 'start_on', 'due_on', 'finished_on', 'last_posted_on', 'issue_date', 'report_date',
-  'bill_date', 'due_date', 'rate_date', 'item_date', 'entry_date',
+  'bill_date', 'due_date', 'payment_date', 'rate_date', 'item_date', 'entry_date',
+  'movement_date', 'ledger_date', 'at_supplier_since', 'needed_on', 'ready_on', 'day', 'wanted_on', 'possible_on', 'rests_on_day', 'rests_on_wanted', 'decided_on',
 ];
-const MOMENTS = ['first_confirmed_at', 'first_released_at', 'posted_at', 'created_at'];
+const MOMENTS = ['first_confirmed_at', 'first_released_at', 'difference_accepted_at', 'posted_at', 'created_at', 'asked_at', 'started_at', 'ended_at', 'sign_of_life', 'calculated_at', 'finished_at', 'blocked_since'];
+/** A text that names days, as what a suggestion is for does: `{{-6}}` is the day in six days, written 2026-12-24. */
+const DAY_IN_TEXT = /\{\{(-?\d+)\}\}/;
+const text = (written: string) => {
+  const parts = written.split(DAY_IN_TEXT).map((part, i) => {
+    if (i % 2 === 0) return JSON.stringify(part);
+    const then = `daysAgo(${part})`;
+    const two = (number: string) => `(${number} < 10 ? "-0" : "-") + string(${number})`;
+    return `string(${then}.getFullYear()) + ${two(`(${then}.getMonth() + 1)`)} + ${two(`${then}.getDate()`)}`;
+  });
+  const source = parts.filter((part) => part !== '""').join(' + ');
+  return cel(Object.assign([source], { raw: [source] }));
+};
 /** Rows as they are saved, their days and moments counted back from today. A row has the fields that are not what a new one has. */
 export const counted = (rows: object[]) => rows.map((row) => Object.fromEntries(
-  Object.entries(row).map(([field, value]) => [field, DAYS.includes(field) ? day(value) : MOMENTS.includes(field) ? moment(value) : value]),
+  Object.entries(row).map(([field, value]) => [field, DAYS.includes(field) ? day(value) : MOMENTS.includes(field) ? moment(value) : typeof value === 'string' && DAY_IN_TEXT.test(value) ? text(value) : value]),
 ));
 
 /** Documents first, because their lines name them, a row before the one that reverses it, and an order before what came or went for it. */
@@ -73,13 +87,14 @@ export const postedStock: Seed[] = [
   defineSeed(StockLedger, {
     env,
     externalId: 'id',
-    // Its source is named by an object and a record, which is not a lookup, so the loader does not see by itself that the documents come first.
-    dependsOn: ['erp_stock_movement', 'erp_stock_count', 'erp_purchase_receipt', 'erp_delivery', 'erp_material_issue', 'erp_production_report'],
+    // Its source is named by an object and a record, which is not a lookup, so the loader does not see by itself that the documents come first. ⛔ Not the reports: an inspection names
+    // the ledger row with which pieces came in, and a report by its receipt line a hold, so there is no order in which each comes after what it names. So the reports have ids of the form that the loader takes as they are.
+    dependsOn: ['erp_stock_movement', 'erp_stock_count', 'erp_purchase_receipt', 'erp_delivery', 'erp_material_issue'],
     records: saved.ledger.map((row) => ({ ...row, ledger_date: day(row.ledger_date), posted_at: moment(row.posted_at) })),
   }),
   defineSeed(StockBalance, {
     env,
     externalId: 'id',
-    records: saved.balances.map((row) => ({ ...row, ...(row.last_counted_at ? { last_counted_at: moment(row.last_counted_at) } : {}) })),
+    records: saved.balances.map((row) => ({ ...row, ...(row.warehouse === 'WORKSHOP' && takenForTops(row.item) ? { on_hand: Number((row.on_hand - takenForTops(row.item)).toFixed(5)) } : {}), ...(row.last_counted_at ? { last_counted_at: moment(row.last_counted_at) } : {}) })),
   }),
 ];

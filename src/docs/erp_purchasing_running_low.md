@@ -62,6 +62,9 @@ Example: 12 chairs are wanted at least and 20 at most, 4 are there, and an order
 
 **Make**, **Order** and **Request** each take off what drafts of the others already ask for. So what one person has had made, nobody else orders by mistake, and the other way round.
 
+A draft counts with the quantity on it, also when it cannot be submitted or confirmed like that. Example: 10 desks are suggested, and somebody's draft asks for 2.5. 7.5 are left, so
+**Request** makes a draft for 8, and the window names the other draft under *Only the Rest Requested*. Put that one right to 3, or delete it.
+
 ## What Is Not Ordered
 
 The window also says what was left out and why. When nothing at all is ordered, you get the reasons as a message.
@@ -69,7 +72,7 @@ Of many items it names the first twenty and how many more there are, for example
 
 | Reason | What to do |
 |---|---|
-| **Drafts already ask for it** | Another draft has enough of it: a purchase order that was never confirmed, a line added to one that was reopened, a request that is not submitted, or a work order that was never released. Its number is shown: confirm, submit or release it, or delete it (of a reopened order, the added line) and press **Order** again. If a draft has a part, only the rest is ordered. |
+| **Drafts already ask for it** | Another draft has enough of it: a purchase order that was never confirmed, a line added to one that was reopened, a request that is not submitted, or a work order that was never released. Its number is shown: confirm, submit or release it, or delete it (of a reopened order, the added line) and press **Order** again. If a draft has a part, only the rest is ordered, rounded up to what the item can be ordered in, and the window names that draft. |
 | **No active preferred supplier** | Press **Order** again and choose a supplier. To have it filled in from now on, enter the **Preferred Supplier** on the item. |
 | **No active bill of materials**, after **Make** | Order it, or activate a bill of materials for it. |
 | **Planned by need** | The plan says what to order or make of it: see [How an Item Is Planned](./erp_planning_items.md). |

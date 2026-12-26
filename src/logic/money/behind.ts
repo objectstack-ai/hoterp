@@ -48,14 +48,15 @@ const holdEach = async (ctx: Ctx, object: string, ids: (string | null | undefine
 
 /**
  * Step 2: holds the documents behind a bill, a credit or a cost entry until the transaction ends, each by a write that changes nothing: the bills that it credits, then receipts,
- * then movements, purchase orders, sales orders, each kind by id, and the supplier last, so that the number on their paper is looked up by one at a time. Answers every kind by id, as the
- * records are once they are held. What does not exist any more is not in the answer. `orders` is what `takeOrders` takes and answers: `ready` says whether the state is one that was wanted.
+ * then movements, purchase orders, sales orders, each kind by id, and the customer or supplier last, so that the number on a supplier's paper, and that of an *opening* item, is looked up by
+ * one at a time. Answers every kind by id, as the records are once they are held. What does not exist any more is not in the answer. `orders` is what `takeOrders` takes and answers: `ready` says whether the state is one that was wanted.
  */
-export const takeBehind = async (ctx: Ctx, { bills, receipts, movements, orders, supplier }: {
+export const takeBehind = async (ctx: Ctx, { bills, receipts, movements, orders, customer, supplier }: {
   bills?: { object: 'erp_sales_bill' | 'erp_purchase_bill'; ids: string[] };
   receipts?: string[];
   movements?: string[];
   orders?: { object: OrderObject; ids: string[]; states?: OrderStatus[] }[];
+  customer?: string | null;
   supplier?: string | null;
 }) => {
   const taken = {
@@ -64,7 +65,11 @@ export const takeBehind = async (ctx: Ctx, { bills, receipts, movements, orders,
     movements: await holdEach(ctx, 'erp_stock_movement', movements, 'status'),
     orders: await takeOrders(ctx, orders ?? []),
   };
-  return { ...taken, supplier: (await holdEach(ctx, 'erp_supplier', [supplier], 'code')).get(supplier!) };
+  return {
+    ...taken,
+    customer: (await holdEach(ctx, 'erp_customer', [customer], 'code')).get(customer!),
+    supplier: (await holdEach(ctx, 'erp_supplier', [supplier], 'code')).get(supplier!),
+  };
 };
 
 /**

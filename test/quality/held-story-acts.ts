@@ -2,26 +2,26 @@ import { expect, vi } from 'vitest';
 import {
   HeldGoodsGoodAfterAll, HeldGoodsInspectAgain, HeldGoodsReturnToSupplier, HeldGoodsScrap, HeldGoodsUseAsIs, HoldGoods,
 } from '../../src/actions/held-goods.action';
+import { HeldGoodsRework, HeldGoodsTakeBack } from '../../src/actions/held-pieces.action';
 import { Hold } from '../../src/objects/hold.object';
 import { HoldReasons, SupplierQuality } from '../../src/reports/quality.report';
 import { ACTS, refusedWith, type Acts, type Quality, type Stage } from '../movements/storyteller';
 import { returnActs } from '../orders/returns/story-acts';
-import { documentOf, know, NOT_THEIRS, saveLines } from '../orders/storyteller';
+import { documentOf, know, NOT_THEIRS, saveLines, workOrders } from '../orders/storyteller';
 import { holdIdOf, holdNameOf, inspectionNameOf, nameOfPerson, planIdOf, quality, ROLES } from './story-acts';
 
 const BUTTONS = {
   'Good after All': HeldGoodsGoodAfterAll, 'Use as Is': HeldGoodsUseAsIs, 'Inspect Again': HeldGoodsInspectAgain, Scrap: HeldGoodsScrap, 'Return to Supplier': HeldGoodsReturnToSupplier,
+  Rework: HeldGoodsRework,
 };
 /** The platform refuses a dialog without what it requires, before the button does anything. */
 const codes = ({ refusals }: { refusals?: object }) => [...Object.keys(refusals!), ...NOT_THEIRS, 'VALIDATION_ERROR'];
 
-/** Of each story, how many documents a hold has made: the second calculation calls them `<hold>-1`, `<hold>-2` and so on. */
-const made = new WeakMap<Stage['documents'], Map<string, number>>();
+/** The second calculation calls the documents that a hold has made `<hold>-1`, `<hold>-2` and so on, and gives the name of a draft that was deleted again. */
 const nameFor = ({ documents }: Stage, hold: string) => {
-  if (!made.has(documents)) made.set(documents, new Map());
-  const counts = made.get(documents)!;
-  counts.set(hold, (counts.get(hold) ?? 0) + 1);
-  return `${hold}-${counts.get(hold)}`;
+  let count = 1;
+  while (documents.has(`${hold}-${count}`)) count++;
+  return `${hold}-${count}`;
 };
 
 const isDecided = (document: string) => document.startsWith('HG-');
@@ -37,18 +37,16 @@ export const holdActs: Acts = {
     const params = { quantity: Number(quantity), reason: reason.replaceAll(' ', '_') };
     return refusedWith(await room.call(ROLES[by], 'POST', `/actions/erp_stock_balance/${HoldGoods.name}/${balance.id}`, { params }), codes(HoldGoods));
   },
-  async decide({ hold, decision, how: { quantity, note, plan, replacement, supplier }, by }, stage) {
+  async decide({ hold, decision, how: { quantity, note, plan, replacement, supplier, order }, by }, stage) {
     const { room, documents } = stage;
     const button = BUTTONS[decision as keyof typeof BUTTONS];
     const params = {
       ...(quantity === undefined ? {} : { quantity: Number(quantity) }), ...(note ? { note } : {}), ...(plan ? { plan: planIdOf(plan) } : {}),
       ...(replacement ? { replacement } : {}), ...(supplier ? { supplier: await supplierIdOf(room, supplier) } : {}),
+      ...(order ? { work_order: workOrders.get(order) } : {}),
     };
     const answer = await room.call(ROLES[by], 'POST', `/actions/erp_hold/${button.name}/${holdIdOf(hold)}`, { params });
-    // Everything that is left is on drafts already. The app refuses it and names them, the second calculation answers that it made nothing.
-    const isOnDrafts = answer.code === 'HOLD_HAS_LESS' || (answer.code === 'RECEIPT_LINE_HAS_LESS' && answer.message!.includes('are on these drafts already'));
-    if (isOnDrafts && quantity === undefined) return { ok: true };
-    if (answer.ok && decision === 'Scrap') documents.set(nameFor(stage, hold), { id: answer.data.id, whole: true });
+    if (answer.ok && (decision === 'Scrap' || decision === 'Rework')) documents.set(nameFor(stage, hold), { id: answer.data.id, whole: true });
     if (answer.ok && decision === 'Return to Supplier') {
       const name = nameFor(stage, hold);
       if (answer.data.object === 'erp_purchase_receipt') {
@@ -95,8 +93,11 @@ export const holdActs: Acts = {
     if (saved.ok) for (const values of others) await room.stack.seed('erp_purchase_receipt_line', [values]);
     return saved;
   },
-  // Goods come back by the reversal of their issue. The button is for pieces at an operation (part 6Q-2).
-  'take back': async () => ({ ok: false }),
+  /** Pieces at an operation only: goods come back with the reversal of their issue, and the button refuses them. */
+  async 'take back'({ hold, decision, by }, { room }) {
+    const decisions = (await room.rows('erp_hold_decision', { hold: holdIdOf(hold) })).sort((a, b) => a.created_at < b.created_at ? -1 : 1);
+    return refusedWith(await room.call(ROLES[by], 'POST', `/actions/erp_hold_decision/${HeldGoodsTakeBack.name}/${decisions[decision - 1].id}`, { params: {} }), codes(HeldGoodsTakeBack));
+  },
 };
 
 const sorted = (rows: unknown[][]) => rows.map((row) => JSON.stringify(row)).sort();
@@ -143,6 +144,12 @@ export const heldQuality = (switches: Quality['switches'] = {}): Quality => {
         expect(inOrder(inApp), `the decisions on ${id}`).toEqual(inOrder(model.quality.hold(id).decisions.map(({ decision, quantity, document, takenBack }) => ({
           decision: decision.toLowerCase(), quantity: Number(quantity), document, takenBack,
         }))));
+      }
+      // Rule 214: which lines of issues and returns name a hold. *Return* makes one for each.
+      const issueLines = await stage.room.rows('erp_material_issue_line');
+      for (const id of model.making.issues()) {
+        const named = issueLines.filter(({ material_issue }) => material_issue === stage.documents.get(id)?.id).sort((a, b) => a.line_number - b.line_number);
+        expect(named.map(({ hold }) => holdNameOf(hold) ?? null), `the holds on ${id}`).toEqual(model.making.issue(id).lines.map(({ hold }) => hold ?? null));
       }
       const told = sorted(model.quality.notices().map(({ to, hold }) => [to, hold]));
       // The flow runs beside the request that made the hold. One notice too many is seen after the next step at the latest.

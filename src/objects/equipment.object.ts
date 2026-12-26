@@ -61,12 +61,11 @@ export const Equipment = ObjectSchema.create({
       defaultValue: true,
       inlineHelpText: 'An inactive machine gets no jobs and no fault reports, and its plans rest.',
     },
-    // PLATFORM-GAP objectstack-ai/objectstack#45200, mended after 0.0.0-next-20261225025254: a form shows a box for the code here and not the picker of units, because no person types a quantity in
-    // this unit. So the help names the codes. ⛔ A `unitConfig` of its own is refused, because the quantities below point at it.
+    // The quantities below point at it, so a form shows the picker of units. ⛔ A `unitConfig` of its own is refused for that reason.
     meter_unit: {
       type: 'text',
       label: 'Unit of the Meter',
-      inlineHelpText: 'The code of the unit in which the meter counts: HUR for hours, KMT for kilometres, H87 for pieces. Leave empty for a machine without a meter. It cannot change once there is a reading or a plan by run.',
+      inlineHelpText: 'The unit in which the meter counts, such as hour, kilometre or piece. Leave empty for a machine without a meter. It cannot change once there is a reading or a plan by run.',
     },
     meter_value: { ...RUN, label: 'Meter Shows', readonly: true, visibleWhen: HAS_METER },
     meter_read_on: { type: 'date', label: 'Last Read On', readonly: true, visibleWhen: HAS_METER },
