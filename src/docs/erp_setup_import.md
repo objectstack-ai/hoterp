@@ -37,12 +37,12 @@ that are still open are entered and confirmed just before the opening stock is p
 
 ## Decimal Commas
 
-⚠ **Write decimals with a point: `0.755`, not `0,755`.** In an import a comma followed by three digits stands between thousands, so `0,755`
-is saved as 755 and `1,250` as 1250, without a warning. Other commas, as in `12,5`, are refused. So when a row is refused because `12,5` *is
+⚠ **Write decimals with a point: `0.755`, not `0,755`.** In an import a comma followed by three digits stands between thousands, so `1,250`
+is saved as 1250, without a warning. Other commas, as in `12,5` and `0,755`, are refused. So when a row is refused because `12,5` *is
 not a valid number*, do not correct that row alone: the others may be saved a thousand times too large. Set the whole column to a decimal
 point in your spreadsheet before you import. This is true of every number, also of **Holds (Base Units)** and of reorder levels.
 
-In a workbook (`.xlsx`) a cell that holds a real number is right however your spreadsheet shows it, also as `0,755`. A number that was typed
+In a workbook (`.xlsx`) a cell that holds a real number is right however your spreadsheet shows it, also as `1,250`. A number that was typed
 into a cell of the kind *Text* is read as above.
 
 ## Item Groups

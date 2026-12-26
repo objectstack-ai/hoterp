@@ -94,7 +94,7 @@ PO-000002,GLUE-PVA,,25,,3.10,,2027-01-20,
 ```
 
 - ⚠ **Quantity**, **Price** and **Discount** have a decimal point and nothing between the thousands: `1050` or `12.5`. `1,050` is
-  saved as 1050, and `0,755` as 755, without a warning.
+  saved as 1050, without a warning.
 - **Unit** may stay empty: then the quantity is in the base unit of the item.
 - **Price** is what one of that unit costs, without tax. Left empty, HotERP looks it up as on an order you type: see
   [Sales Prices](./erp_sales_prices.md) and [What Suppliers Ask](./erp_purchasing_prices.md). **Discount** is a percentage without the sign.

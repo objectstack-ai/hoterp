@@ -14,7 +14,7 @@ and suppliers fits both lists: use one copy for each.
 - **Set *Barcode* and *Postal Code* to *Text*** before you fill them in. Otherwise the spreadsheet may write a long barcode as `4.0E+12` and drop the first zero
   of `05999`.
 - **Save the filled file as a workbook, `.xlsx`.** Then type numbers and dates as you always do in your spreadsheet, in cells that are not *Text*.
-- ⚠️ **In a CSV file** the columns are separated by commas, a decimal has a point, `0.755`, and a date is written `2027-03-31`. HotERP reads `0,755` as 755 there. See
+- ⚠️ **In a CSV file** the columns are separated by commas, a decimal has a point, `0.755`, and a date is written `2027-03-31`. HotERP reads `1,250` as 1250 there. See
   [Decimal Commas](/docs/setup/import#decimal-commas).
 - **Opening stock** needs its receipts first, and their numbers in the column **Movement**: see [Opening Stock](/docs/setup/import#opening-stock).
 
