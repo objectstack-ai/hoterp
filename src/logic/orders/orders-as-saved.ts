@@ -14,8 +14,10 @@ import { supplierCodeOnLine } from './supplier-codes.js';
 /** Rule 8 for an order itself: a change saved while someone confirms, closes or cancels it is either part of that or refused. */
 const orderSaved = async (ctx: LineHook, order: typeof SALES_ORDER | typeof PURCHASE_ORDER) => {
   const taken = await draftOnly(ctx, order);
+  // In this order: a form that fills in the currency of the customer who was there already has changed nothing, also on an order that was confirmed (rule 94).
+  const party = await partyOnOrder(ctx, taken.before, order);
   keptOnOrder(ctx, taken.before, order);
-  return { ...taken, party: await partyOnOrder(ctx, taken.before, order) };
+  return { ...taken, party };
 };
 export const salesOrderSaved = async (ctx: HookContext<'erp_sales_order', Saves>) => {
   const taken = await orderSaved(ctx, SALES_ORDER);

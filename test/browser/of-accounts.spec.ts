@@ -1,12 +1,15 @@
 import { devices, expect, test, type Page } from '@playwright/test';
 import { runAccountsOffice } from '../money/accounts-office';
+import { confirming } from '../orders/confirming/acts';
 import { openAs } from './sign-in';
 
 /** *Who may do what* and rule 94 of docs/stages/03/design.md on the screen. Every right: test/roles/of-accounts.test.ts. */
 let office: Awaited<ReturnType<typeof runAccountsOffice>>;
+let acts: ReturnType<typeof confirming>;
 test.beforeAll(async () => {
   test.setTimeout(180_000);
   office = await runAccountsOffice();
+  acts = confirming(office);
   office.know('EAST', (await office.create('masterData', 'erp_customer', { code: 'EAST', name: 'East', currency: 'JPY' })).id);
   await office.create('masterData', 'erp_customer', { code: 'NONE', name: 'Nowhere' });
   await office.create('masterData', 'erp_supplier', { code: 'YEN', name: 'Yen Mill', currency: 'JPY' });
@@ -30,6 +33,17 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await info.attach('form', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
       await form.getByRole('button', { name: 'Create', exact: true }).click();
       await expect(form).toBeHidden();
+      const code = screen === 'a phone' ? 'WEST' : 'WEST2';
+      const made = async (code: string) => (await office.rows('erp_customer', { code })).map(({ name, on_hold }) => [name, Boolean(on_hold)]);
+      await expect.poll(() => made(code)).toEqual([['West', false]]);
+
+      // *Duplicate* opens the form with what they may write, and leaves out what is the accounts manager's.
+      await page.goto(at(`erp_customer/record/${(await office.rows('erp_customer', { code }))[0].id}`));
+      await page.getByRole('button', { name: /^(More|Actions|Open menu)/ }).filter({ visible: true }).last().click();
+      await page.getByRole('menuitem', { name: 'Duplicate' }).click();
+      await form.getByRole('textbox', { name: 'Code', exact: true }).fill(`${code}-B`);
+      await form.getByRole('button', { name: /^(Create|Save|Duplicate)$/ }).click();
+      await expect.poll(async () => (await made(`${code}-B`)).length).toBe(1);
     });
 
     test('the accounts manager puts a customer on hold and enters an account', async ({ page }, info) => {
@@ -92,7 +106,7 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await expect(currency).not.toContainText(/USD|JPY/); // saving fills in the company's
 
       // With lines the order keeps its currency when it is saved, whatever the form shows until then.
-      const { id } = await office.draftOrder('sales', { with: 'NORTH', currency: 'EUR', lines: [{ item: 'DESK', quantity: 1 }] });
+      const { id } = await office.draftOrder('sales', { with: 'NORTH', currency: 'EUR', lines: [{ item: 'DESK', quantity: 1, price: 100 }] });
       await page.goto(at(`erp_sales_order/record/${id}?form=${id}`));
       await expect(currency).toContainText('EUR');
       await choose('East');
@@ -100,5 +114,19 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       const now = async () => (await office.rows('erp_sales_order', { id }))[0];
       await expect.poll(async () => (await now()).customer).toBe(office.idOf('EAST'));
       expect((await now()).currency).toBe('EUR');
+
+      // Once it was confirmed its customer stays too. Whoever chose another one and then the right one again has changed nothing, and is not stopped.
+      await acts.did('sales', 'confirm', { id });
+      await acts.did('sales', 'reopen', { id });
+      await page.goto(at(`erp_sales_order/record/${id}?form=${id}`));
+      await expect(currency).toContainText('EUR');
+      await choose('North');
+      await expect(currency).toContainText('USD');
+      await choose('East');
+      await expect(currency).toContainText('JPY');
+      await page.getByRole('textbox', { name: 'Note', exact: true }).fill('Call first');
+      await page.getByRole('button', { name: /^(Update|Save)/ }).click();
+      await expect.poll(async () => (await now()).note).toBe('Call first');
+      expect([(await now()).customer, (await now()).currency]).toEqual([office.idOf('EAST'), 'EUR']);
     });
   });

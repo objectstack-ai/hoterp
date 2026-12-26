@@ -29,7 +29,7 @@ const WRITTEN_BY = {
 };
 
 /** The table of *Who may do what* of docs/stages/03/design.md, as far as orders, customers, item groups, exchange rates and Settings go. Bills and payments: test/roles/matrix.test.ts and test/money. */
-describe('EX-03-165 The role table, second part', () => {
+describe('EX-03-165 The role table, second part, but for the delivery to a customer on hold (rule 85)', () => {
   let office: AccountsOffice & Awaited<ReturnType<typeof withAdministrators>>;
   const at: Record<'settings' | 'group' | 'north' | 'place' | 'rate' | 'order', string> = { settings: '', group: '', north: '', place: '', rate: '', order: '' };
   beforeAll(async () => {
@@ -88,7 +88,7 @@ describe('EX-03-165 The role table, second part', () => {
     ]).toEqual(may);
   });
 
-  it('master data makes a group without accounts, which takes them from the group above', async () => {
+  it('master data makes a group without accounts, and none with one', async () => {
     const made = (values: Record<string, unknown>) => office.ask('masterData', 'POST', 'erp_item_group', values);
     expect(await made({ name: 'Chairs' })).toMatchObject({ ok: true });
     expect(await made({ name: 'Lamps', sales_account: '4100' })).toMatchObject({ ok: false, status: 403 });

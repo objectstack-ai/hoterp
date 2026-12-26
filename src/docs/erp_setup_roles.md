@@ -63,6 +63,7 @@ If the menu does not change at once, reload the page.
 Only a quality manager sets which plan an item is inspected by, and whether a supplier's item is received without inspection. If somebody else
 imports items or items of suppliers, leave these columns out of the file: a file that has them is refused, also when nothing in them has changed.
 The same holds for the credit limit and **On Hold** of customers and for the accounts of item groups, which only an accounts manager sets.
+An accounts manager enters them on the record. To import them takes somebody who is a master data keeper as well, because a file also has the code or the name.
 
 ## Permission Sets of Your Own
 

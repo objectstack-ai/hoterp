@@ -3,7 +3,7 @@ import type { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
 import { addressLines } from './addresses.js';
 
 /**
- * For the hook of an order, on insert and update, after `draftOnly` and `keptOnOrder`: what comes from the customer or the supplier. A new order gets it
+ * For the hook of an order, on insert and update, after `draftOnly` and before `keptOnOrder`: what comes from the customer or the supplier. A new order gets it
  * whoever makes it, so what an action gives it stays. Later only what a person saves counts, and an action's write is left as it is.
  *
  * - **Currency**, when it is empty: that of the customer or supplier, or the organization's when they have none. An order without any is refused: neither

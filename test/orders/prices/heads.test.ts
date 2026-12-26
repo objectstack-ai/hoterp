@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { confirming } from '../confirming/acts';
 import { openOrderroom } from '../orderroom';
 
 /** What an order takes from its customer or supplier when it is saved: the currency and the delivery address. */
@@ -98,6 +99,29 @@ describe('The currency that a form fills in, when a customer or supplier is chos
     const { id: bare } = await room.draftOrder(side, { with: first, currency: 'EUR', lines: [] });
     expect(await room.call(by, 'PATCH', `/data/erp_${side}_order/${bare}`, { [party]: far, currency: 'JPY' })).toMatchObject({ ok: true });
     expect((await room.rows(`erp_${side}_order`, { id: bare }))[0].currency).toBe('JPY');
+  });
+
+  it.each([['sales', 'customer', 'erp_customer'], ['purchase', 'supplier', 'erp_supplier']] as const)('is put back on a reopened order of %s when its own is chosen again, and another one is refused', async (side, party, master) => {
+    const by = side === 'sales' ? 'sales' : 'purchasing';
+    const acts = confirming(room);
+    for (const [code, own] of [['HOME', 'USD'], ['NONE', null]] as const) {
+      const { id: chosen } = await room.create('masterData', master, { code: `${code}-${side}`, name: code, currency: own });
+      const { id: other } = await room.create('masterData', master, { code: `OTHER-${code}-${side}`, name: 'Other', currency: 'EUR' });
+      room.know(`${code}-${side}`, chosen);
+      const order = await room.draftOrder(side, { with: `${code}-${side}`, currency: 'EUR', lines: [{ item: 'DESK', quantity: 1, price: 100 }] });
+      await acts.did(side, 'confirm', order);
+      await acts.did(side, 'reopen', order);
+      const save = (values: Record<string, unknown>) => room.call(by, 'PATCH', `/data/erp_${side}_order/${order.id}`, values);
+      const now = async () => {
+        const [head] = await room.rows(`erp_${side}_order`, { id: order.id });
+        return [head[party], head.currency, head.note ?? null];
+      };
+      expect(await save({ [party]: chosen, currency: own, note: 'Call first' })).toMatchObject({ ok: true });
+      expect(await now()).toEqual([chosen, 'EUR', 'Call first']);
+      for (const values of [{ [party]: other, currency: 'EUR' }, { [party]: other }, { [party]: chosen, currency: 'JPY' }, { currency: 'JPY' }])
+        expect([values, await save(values)]).toEqual([values, expect.objectContaining({ status: 409, message: expect.stringContaining('its currency stay') })]);
+      expect(await now()).toEqual([chosen, 'EUR', 'Call first']);
+    }
   });
 });
 
