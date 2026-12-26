@@ -5,7 +5,8 @@ import { play, settle, type World } from '../../oracle/story';
 import { random } from '../blocking';
 
 type SavesOrder = Extract<MakingStep, { do: 'save work order' }>;
-export type Finishing = Extract<QualityStep, { do: 'finish inspection' | 'split inspection' | 'decide' | 'take back' }>;
+type Reverses = Extract<MakingStep, { do: 'reverse made' }>;
+export type Finishing = Extract<QualityStep, { do: 'finish inspection' | 'split inspection' | 'decide' | 'take back' }> | Reverses;
 /** What a story does between its steps, by the number of the step it comes before, and the steps that cannot be done because of it. */
 export interface Inspected { before: Map<number, (SavesOrder | Finishing)[]>; left: Set<number> }
 
@@ -36,10 +37,11 @@ const withPlan = ({ order, by }: SavesOrder, { making }: Model): SavesOrder[] =>
 /**
  * The stories give no operation a plan. Here every order gets one for its first operation, and pieces that wait are finished at random between the steps, some rejected and some split
  * before, so that the operations after them have something to do. The steps were thought up without that: where one names what is not there now, it is left out. The second calculation is
- * asked beforehand which those are. `leaveOut` names a step that waits for another card. With `decisions` the pieces that are held are decided about, and what was scrapped is taken back.
+ * asked beforehand which those are. With `decisions` the pieces that are held are decided about, what was scrapped is taken back, and reports are
+ * reversed.
  */
 export const finishingBetween = (
-  { seed, steps, places, today, leaveOut, decisions }: { seed: number; decisions: boolean; steps: { do: string }[]; places: World; today: string; leaveOut: (step: any, model: Model) => boolean },
+  { seed, steps, places, today, decisions }: { seed: number; decisions: boolean; steps: { do: string }[]; places: World; today: string },
 ): Inspected => {
   const chance = random(seed);
   const moments: number[] = [];
@@ -69,9 +71,20 @@ export const finishingBetween = (
     const quantity = chance() < 0.4 ? {} : { quantity: String(1 + Math.floor(chance() * (Number(left) + 0.2))) };
     return [{ do: 'decide', hold, decision, how: { ...quantity, ...(decision === 'Use as Is' ? { note: 'It will do' } : {}) }, by: 'quality manager' }];
   };
+  let reversals = 0;
+  const reversing = (): Finishing[] => {
+    if (!decisions || chance() > 0.12) return [];
+    // A later one more often, because the next operation has not gone on with its pieces yet.
+    const made = model.quality.inspections().map((id) => model.quality.inspection(id)).filter(({ kind }) => kind === 'made').map(({ source }) => source!.document);
+    const reports = [...new Set(made)].filter((report) => model.making.reportOf(report).status !== 'reversed' || chance() < 0.1);
+    const document = reports.at(-1 - Math.floor(chance() * chance() * reports.length));
+    // Now and then as of the day before, which is too early for pieces that came into stock today.
+    const date = new Date(now - (chance() < 0.2 ? 24 * 3_600_000 : 0)).toISOString().slice(0, 10);
+    return document ? [{ do: 'reverse made', document, as: `REVERSAL-${++reversals}`, date, by: 'production' }] : [];
+  };
   let saved: SavesOrder | undefined;
   steps.forEach((step, i) => {
-    const first = [...(saved ? withPlan(saved, model) : []), ...finishing(), ...deciding()];
+    const first = [...(saved ? withPlan(saved, model) : []), ...finishing(), ...deciding(), ...reversing()];
     for (const one of first) {
       play(model, one as never, moments, places);
       now += 1000;
@@ -83,7 +96,7 @@ export const finishingBetween = (
     try {
       // Accept does one after the other, so it would have done some before it came to one that is not there.
       const { inspections = [] } = step as { inspections?: string[] };
-      if (leaveOut(step, model) || !inspections.every((id) => model.quality.inspections().includes(id))) between.left.add(i);
+      if (!inspections.every((id) => model.quality.inspections().includes(id))) between.left.add(i);
       else if (play(model, step as never, moments, places).ok && step.do === 'save work order') saved = step as SavesOrder;
     } catch {
       between.left.add(i);

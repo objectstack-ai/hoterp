@@ -70,6 +70,9 @@ and the minutes off the work order and brings back the materials that the report
 Begin with the last operation: what the next one has already worked on cannot be taken back before its own report is reversed. Pieces that
 have been sold or moved in the meantime cannot be taken back either.
 
+If the pieces of the report [were inspected](./erp_quality_inspections.md#what-the-workshop-made), everything that came of them is taken back too. What was accepted
+leaves the stock again, and what still waits or is held is cancelled. So the reversal cannot be dated before the day on which the last of them came into stock.
+
 ## When a Report Is Refused
 
 | Message | What to do |
@@ -82,5 +85,5 @@ have been sold or moved in the meantime cannot be taken back either.
 | **… is not one that is reported** | Report at an operation that is marked **Reported**. |
 | **… has not been released yet**, **… is being changed**, **… is finished** | Ask Production to release the work order, or to reopen and release it. |
 | **… cannot be reversed, because … has already processed …** | Reverse the reports of that operation first. |
-| **This is not built yet**, for a report whose pieces are inspected | Such a report cannot be reversed yet. |
+| **Pieces of … came into stock on …** | Choose that day or a later one, or leave **Date** empty. |
 | **… cannot be reversed, because some of its … has been brought back already** | Reverse the return of the material first. |
