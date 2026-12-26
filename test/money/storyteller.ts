@@ -148,12 +148,12 @@ export const billActs: Acts = {
     if (answer.ok) bills.delete(bill);
     return answer;
   },
-  'post money bill': async ({ bill, by }, stage) => refusedWith(await press((side) => `erp_post_${side}_bill`, bill, by, {}, stage), [...codes(PostSalesBill), ...codes(PostPurchaseBill)]),
+  'post money bill': async ({ bill, by }, stage) => refusedWith(await press((side) => `erp_post_${side}_bill`, bill, by, {}, stage), codes(bills.get(bill)!.side === 'sales' ? PostSalesBill : PostPurchaseBill)),
   'accept difference': async ({ bill, by }, stage) => refusedWith(await press(() => 'erp_accept_difference', bill, by, {}, stage), codes(AcceptDifference)),
   async 'reverse money bill'({ bill, as, date, by }, stage) {
     const answer = await press((side) => `erp_reverse_${side}_bill`, bill, by, { bill_date: date }, stage);
     if (answer.ok) bills.set(as, { id: answer.data.id, side: bills.get(bill)!.side });
-    return refusedWith(answer, [...codes(ReverseSalesBill), ...codes(ReversePurchaseBill)]);
+    return refusedWith(answer, codes(bills.get(bill)!.side === 'sales' ? ReverseSalesBill : ReversePurchaseBill));
   },
   'change due': async ({ bill, due, by }, stage) => refusedWith(await press((side) => `erp_change_${side}_bill_due_date`, bill, by, { due_date: due }, stage), codes(ChangeSalesBillDueDate)),
 };

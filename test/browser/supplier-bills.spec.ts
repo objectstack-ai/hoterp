@@ -109,23 +109,42 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
     });
   });
 
-test('what is owed is ticked and paid from one account', async ({ page }, info) => {
-  await office.billed(await received(2));
-  await office.billed(await received(3));
+/** Ticks the open items of these documents in *Payables* and presses *Pay*. */
+const payTicked = async (page: Page, numbers: string[]) => {
   await openAs(page, office.app, office.users.accounts, 'erp_payable/view/open');
-  const boxes = page.getByRole('row').filter({ hasText: /PB-\d+/ }).getByRole('checkbox');
-  await expect(boxes.first()).toBeVisible();
-  await boxes.nth(0).click();
-  await boxes.nth(1).click();
+  for (const number of numbers) await page.getByRole('row').filter({ hasText: number }).getByRole('checkbox').click();
   await page.getByRole('region', { name: 'Bulk actions' }).getByRole('button', { name: 'Pay', exact: true }).click();
   const pay = page.getByRole('dialog');
   await pay.getByRole('button', { name: /Money Account|Select/ }).first().click();
   await page.getByText('Bank', { exact: true }).last().click();
-  await info.attach('pay', { body: await page.screenshot(), contentType: 'image/png' });
   await pay.getByRole('button', { name: 'Next' }).click();
   await pay.getByRole('button', { name: 'Run' }).click();
   await expect(pay.getByText(/^[A-Z]+-\d+$/).first()).toBeVisible();
-  const payments = await office.rows('erp_supplier_payment');
-  expect(payments).toHaveLength(1);
-  expect(payments[0]).toMatchObject({ status: 'draft' });
+  return pay;
+};
+const newestPayment = async () => (await office.rows('erp_supplier_payment')).sort((a, b) => b.payment_number.localeCompare(a.payment_number))[0];
+const numberOf = async (bill: { id: string }) => (await office.head(bill)).bill_number as string;
+
+test('what is owed is ticked and paid from one account', async ({ page }) => {
+  const bills = [await office.billed(await received(2)), await office.billed(await received(3))];
+  await payTicked(page, await Promise.all(bills.map(numberOf)));
+  expect(await newestPayment()).toMatchObject({ status: 'draft' });
+  expect(Number((await newestPayment()).amount)).toBe(600);
+});
+
+test('a credit that is ticked with a bill is used, and that much less is paid', async ({ page }, info) => {
+  const bill = await office.billed(await received(10));
+  const credit = await office.posted(await office.draftPurchaseBill({ kind: 'credit', lines: [{ quantity: 1, price: 150 }] }));
+  const pay = await payTicked(page, [await numberOf(bill), await numberOf(credit)]);
+  await info.attach('paid with a credit', { body: await page.screenshot(), contentType: 'image/png' });
+  await expect(pay.getByText(/not eligible/)).toHaveCount(0);
+  expect(await newestPayment()).toMatchObject({ status: 'draft' });
+  expect(Number((await newestPayment()).amount)).toBe(1050);
+});
+
+test('Purchasing finds in the menu what was billed and is not here', async ({ page }) => {
+  await openAs(page, office.app, office.users.purchasing, 'erp_purchase_order');
+  await page.getByRole('link', { name: 'Billed, Not Here', exact: true }).click();
+  await expect(page).toHaveURL(/erp_purchase_order_line/);
+  await expect(page.getByRole('link', { name: 'To Be Credited by Suppliers', exact: true })).toHaveCount(0);
 });

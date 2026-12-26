@@ -37,7 +37,7 @@ export const billBoughtLines = async (input: Ticked, ctx: ActionContext<'erp_sto
   return answerBills(ctx, await proposeBills(ctx, 'purchase', { movementLines: ticked }), ticked, (line) => line.id);
 };
 
-/** Of a receipt what it brought, and no more than is to bill of the order line. What is no receipt, or not in force, is left out. */
+/** Of a receipt what it brought and still keeps, and no more than is to bill of the order line. What is no receipt, or not in force, is left out. */
 export const billReceipts = async (input: Ticked, ctx: ActionContext<'erp_purchase_receipt', unknown>) => {
   const ticked = tickedOf(input, ctx);
   mayPressOn(ctx, ticked, 'erp_enter_money');
@@ -45,7 +45,12 @@ export const billReceipts = async (input: Ticked, ctx: ActionContext<'erp_purcha
   const inForce = receipts.filter(({ status, kind }) => status === 'posted' && kind === 'receipt');
   const brought = await rowsNaming(ctx, 'erp_purchase_receipt_line', 'purchase_receipt', inForce.map(({ id }) => id), ['purchase_receipt', 'order_line', 'base_quantity']);
   const atMost = new Map<string, number>();
-  for (const { order_line, base_quantity } of brought) atMost.set(order_line, (atMost.get(order_line) ?? 0) + whole(base_quantity));
+  const add = (order_line: string, quantity: number) => atMost.set(order_line, (atMost.get(order_line) ?? 0) + quantity);
+  const lines = new Map(brought.map((line) => [line.id, line]));
+  const back = await rowsNaming(ctx, 'erp_purchase_receipt_line', 'returned_line', lines.keys(), ['purchase_receipt', 'returned_line', 'base_quantity']);
+  const returns = await byId(ctx, 'erp_purchase_receipt', back.map((line) => line.purchase_receipt), ['status']);
+  for (const line of brought) add(line.order_line, whole(line.base_quantity));
+  for (const line of back) if (returns.get(line.purchase_receipt)!.status === 'posted') add(lines.get(line.returned_line)!.order_line, -whole(line.base_quantity));
   const proposed = await proposeBills(ctx, 'purchase', { orderLines: [...atMost.keys()], atMost });
   for (const receipt of receipts)
     if (!inForce.includes(receipt)) proposed.lines.push({ line: receipt, field: 'order_line', document: receipt.receipt_number!, from: receipt, quantity: 0, why: 'not_traded', drafts: [] });

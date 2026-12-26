@@ -47,7 +47,7 @@ export const SumUpPurchaseCredit = defineHook({
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   priority: 200, // after the hook that holds the credit and fills in the line
   condition: CREDIT_LINE_WRITTEN_BY_HAND,
-  refusals: refusals('AMOUNT_DECIMALS'),
+  refusals: refusals('AMOUNT_DECIMALS', 'CREDITED_BELOW_ZERO'),
   runAs: 'system',
   handler: purchaseCreditLineSaved,
   capabilities: ['api.read', 'api.write'],

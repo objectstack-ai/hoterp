@@ -127,7 +127,7 @@ export const insertBill = async (ctx: Ctx, object: string, values: Record<string
  * Makes drafts of what is to bill on these goods lines, less what drafts hold already: one for each customer or supplier and currency, of 500 lines at most. The payment terms are those of the
  * order, and those of the customer or supplier where the order has none or there is no order (rule 54). A customer gets a draft for each set of terms. One paper of a supplier may be for orders
  * with different terms: then the draft has the supplier's (rule 69). Nobody owes what was *settled outside*, so terms do not split those drafts either (rule 60). `atMost` has how much of an order line
- * is wanted, in its base unit as a whole number, where that is not everything: from a receipt only what it brought.
+ * is wanted, in its base unit as a whole number, where that is not everything: from a receipt only what it brought and still keeps.
  */
 export const proposeBills = async (
   ctx: Ctx, side: Side, { orderLines = [], movementLines = [], atMost = new Map() }: { orderLines?: string[]; movementLines?: string[]; atMost?: Map<string, number> }, { kind = 'bill', note = null }: { kind?: 'bill' | 'settled_outside'; note?: string | null } = {},
@@ -147,8 +147,9 @@ export const proposeBills = async (
   const add = (line: GoodsLine['line'], from: Row, field: GoodsLine['field'], toBill: number, wrong: (hasGoods: boolean) => Why | undefined) => {
     const { quantity = 0, drafts = [] } = held.get(line.id) ?? {};
     const open = whole(toBill) - quantity;
-    const why = wrong(false) || (whole(toBill) <= 0 ? 'nothing_open' : open <= 0 ? 'drafts' : wrong(true));
-    lines.push({ line, field, document: from.order_number ?? from.movement_number, from, quantity: Math.min(open, atMost.get(line.id) ?? open), why, drafts });
+    const wanted = atMost.get(line.id) ?? open;
+    const why = wrong(false) || (whole(toBill) <= 0 ? 'nothing_open' : open <= 0 ? 'drafts' : wanted <= 0 ? 'nothing_open' : wrong(true));
+    lines.push({ line, field, document: from.order_number ?? from.movement_number, from, quantity: Math.min(open, wanted), why, drafts });
   };
   for (const line of ofOrders) {
     const order = orders.get(line[order_field])!;

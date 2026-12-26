@@ -92,6 +92,8 @@ const postCredit = async (ctx: Ctx, side: Side, { bill, lines, date, today, refu
   const worked = creditAmounts(lines, left, currency);
   refuse([
     ...lines.flatMap((line, i) => (worked[i].amount === 0 && (line.price_only || !line.credited_line) ? [{ reason: 'line_is_nothing', params: { line: String(line.line_number) } }] : [])),
+    // It would leave more to credit than was billed.
+    ...lines.flatMap((line, i) => (line.credited_line && worked[i].amount! < 0 ? [{ reason: 'credited_below_zero', params: { line: String(line.line_number), amount: inMoney(worked[i].amount!) } }] : [])),
     ...[...left].flatMap(([credited_line, now]): Finding[] => {
       const params = { line: lineNumbers(lines.filter((line) => line.credited_line === credited_line)), bill: now.bill.bill_number, bill_line: String(now.line.line_number) };
       const before = had.get(credited_line)!;

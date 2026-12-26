@@ -59,6 +59,7 @@ export const MONEY_REFUSALS = {
       order_changed: { message: '第 {{line}} 行：{{goods}} 在 {{order}} 上的价格、折扣或税率已改变。请删除这一行，再在订单上重新开账单。' },
       total_below_zero: { message: '合计为 {{total}}，而账单和贷项单的合计不能小于零。' },
       line_is_nothing: { message: '第 {{line}} 行：金额为零。请填写金额，或删除这一行。' },
+      credited_below_zero: { message: '第 {{line}} 行：{{amount}} 小于零。请填写供应商退还的金额，不要带负号。' },
       credits_no_line: { message: '第 {{line}} 行：贷项单上的货物必须对应账单上的明细行。请删除这一行，再在那张账单上点“退账”。' },
       credit_too_early: { message: '第 {{line}} 行：{{bill}} 的日期是 {{bill_date}}，贷项单的日期不能更早。' },
       bill_not_in_force: { message: '第 {{line}} 行：{{bill}} 未过账或已冲销，请删除这一行。' },
@@ -229,6 +230,9 @@ export const MONEY_REFUSALS = {
   },
   ONLY_ON_A_CREDIT: {
     message: '“退账的明细行”和“仅退价款”只用于贷项单的明细行，在这里请留空。',
+  },
+  CREDITED_BELOW_ZERO: {
+    message: '第 {{line}} 行：{{amount}} 小于零。请填写供应商退还的金额，不要带负号。',
   },
   LINE_KEEPS_TAX_RATE: {
     message: '{{document}} 第 {{line}} 行已在过账的账单上，不能修改税率。请先退账。',

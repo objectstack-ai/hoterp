@@ -42,6 +42,30 @@ describe('Bills from suppliers, refused and allowed', () => {
       expect(again.message).toContain((await office.head(draft)).bill_number);
     });
 
+    it('on a receipt proposes what it brought and still keeps', async () => {
+      const order = await desks(10, 10);
+      const { lines: [first] } = order.receipt;
+      const back = await office.cameBack('purchase', order.receipt, { lines: [{ of: first, quantity: 4, replacement: true }] });
+      const instead = await office.came(order.line, 4);
+      const draft = only(await office.made(office.billReceipts([order.receipt])));
+      expect(await office.lines(draft)).toEqual([[6, 'H87', 100, 600]]);
+      const rest = only(await office.made(office.billReceipts([instead])));
+      expect(await office.lines(rest)).toEqual([[4, 'H87', 100, 400]]);
+      for (const { id } of [draft, rest]) expect(await office.call('accounts', 'DELETE', `/data/erp_purchase_bill/${id}`)).toMatchObject({ ok: true });
+      // A return that was reversed took nothing away.
+      await office.reversedGoods('purchase', instead);
+      await office.reversedGoods('purchase', back);
+      expect(await office.lines(only(await office.made(office.billReceipts([order.receipt]))))).toEqual([[10, 'H87', 100, 1000]]);
+    });
+
+    it('on a receipt of which nothing is left makes no draft, although more came for the order', async () => {
+      const order = await desks(10, 4);
+      await office.cameBack('purchase', order.receipt, { lines: [{ of: order.receipt.lines[0], quantity: 4, replacement: true }] });
+      const second = await office.came(order.line, 6);
+      expect(await office.billReceipts([order.receipt])).toMatchObject({ ...NOTHING, message: `Nothing on ${order.number} is to bill.` });
+      expect(await office.lines(only(await office.made(office.billReceipts([order.receipt, second]))))).toEqual([[6, 'H87', 100, 600]]);
+    });
+
     it('on a receipt leaves out a return and what was reversed, and says so', async () => {
       const order = await desks(10, 4);
       const back = await office.cameBack('purchase', order.receipt, office.some(order.receipt, 1));

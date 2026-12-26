@@ -196,7 +196,8 @@ export const PayPayables = defineAction({
   label: 'Pay',
   icon: 'banknote',
   objectName: 'erp_payable',
-  visible: P`record.open_amount > 0`,
+  // Below zero too: the list sends only the ticked rows for which this holds, and a ticked credit is used in the payment.
+  visible: P`record.open_amount != 0`,
   description: 'Makes a draft payment of what is ticked: one for each supplier and currency.',
   submitText: 'Make Drafts',
   params: [{ name: 'money_account', label: 'Money Account', type: 'lookup', reference: 'erp_money_account', required: true, helpText: 'Where the money leaves from. It can be changed on each draft.' }],

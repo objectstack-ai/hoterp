@@ -53,6 +53,8 @@ const amountOnPaper = async (ctx: LineHook, { line, before, currency }: { line: 
   if (entered || stays) {
     line.amount_typed = (await own()) !== Number(line.amount);
     refuseDecimals(line.amount, currency);
+    // Below zero it would leave more to credit than was billed (rule 57). A line that names nothing may take something off (rule 51).
+    if (line.credited_line && Number(line.amount) < 0) throw { code: 'CREDITED_BELOW_ZERO', params: { line: String(line.line_number), amount: String(Number(line.amount)) } };
   }
   ctx.input.amount_typed = line.amount_typed;
 };

@@ -13,8 +13,10 @@ export const BILL_WRITTEN_BY_HAND = P`previous == null || (record.net == previou
 export const BILL_LINE_WRITTEN_BY_HAND =
   'previous == null ? record.line_number == null : (record.rate_date == previous.rate_date && (record.exchange_rate != null || previous.exchange_rate == null) && record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity)';
 
-/** As above, for the hook after that one, by which time a new line has its number. A new line of an ordinary bill has its `rate_date` too by then, so there is nothing left to do for it. */
-export const CREDIT_LINE_WRITTEN_BY_HAND = P`previous == null ? record.rate_date == null : (record.rate_date == previous.rate_date && record.tax == previous.tax)`;
+/** As above, for the hook after that one, by which time a new line has its number. A new line of an ordinary bill has its `rate_date` too by then, so there is nothing left to do for it. Nor
+ * has it for the rate that the hook of the bill writes to every line. */
+export const CREDIT_LINE_WRITTEN_BY_HAND =
+  P`previous == null ? record.rate_date == null : (record.rate_date == previous.rate_date && (record.exchange_rate != null || previous.exchange_rate == null) && record.tax == previous.tax)`;
 
 /** Rule 8 for bills and credits to customers, and what is written as they are saved. ⛔ Cards write in src/logic/money/ and not here. A new refusal is the one thing to add to this file. */
 export const KeepSalesBillWithDraft = defineHook({

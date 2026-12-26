@@ -82,6 +82,7 @@ export const MONEY_REFUSALS = {
       order_changed: { message: 'Line {{line}}: the price, the discount or the tax rate of {{goods}} has changed on {{order}}. Delete the line, then press Bill on the order again.' },
       total_below_zero: { message: 'The total is {{total}}, and that of a bill or a credit is never below zero.' },
       line_is_nothing: { message: 'Line {{line}}: it comes to nothing. Enter an amount, or delete the line.' },
+      credited_below_zero: { message: 'Line {{line}}: {{amount}} is below zero. Enter what the supplier gives back without a minus sign.' },
       credits_no_line: { message: 'Line {{line}}: a credit gives back goods only by the line of the bill that has them. Delete the line, then press Credit on that bill.' },
       credit_too_early: { message: 'Line {{line}}: {{bill}} is dated {{bill_date}}. Its credit cannot be dated earlier.' },
       bill_not_in_force: { message: 'Line {{line}}: {{bill}} is not posted, or has been reversed. Delete the line.' },
@@ -319,6 +320,12 @@ export const MONEY_REFUSALS = {
   ONLY_ON_A_CREDIT: {
     message: 'Credited Line and Price Only are for the lines of a credit. Leave both empty here.',
     status: 409,
+  },
+  // 57, 69: the amount that is typed on a line of a supplier's credit. On Post it is `credited_below_zero`
+  CREDITED_BELOW_ZERO: {
+    message: 'Line {{line}}: {{amount}} is below zero. Enter what the supplier gives back without a minus sign.',
+    status: 400,
+    params: ['line', 'amount'],
   },
   // 31, 53: the tax rate of an order line that is billed, also in part
   LINE_KEEPS_TAX_RATE: {

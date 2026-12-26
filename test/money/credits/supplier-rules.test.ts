@@ -94,6 +94,27 @@ describe('Credits from suppliers, refused and allowed', () => {
       expect((await office.billLines(credit))[0].amount_typed).toBeFalsy();
     });
 
+    it('is not below zero on a line that names a bill, or more could be credited than was billed', async () => {
+      const { credit, creditLine, bill } = await twoBack();
+      expect(await office.editBillLine(creditLine, { amount: -50 })).toMatchObject({
+        status: 400, message: 'Line 1: -50 is below zero. Enter what the supplier gives back without a minus sign.',
+      });
+      const [{ id: credited_line }] = await office.billLines(bill);
+      expect(await office.addBillLine(credit, { credited_line, price_only: true, quantity: 1, price: 0, amount: -50 })).toMatchObject({ status: 400, message: expect.stringMatching(/^Line 2: -50 is below zero/) });
+      expect(await office.sums(credit)).toEqual([200, 40, 240]);
+      // It does not get past Post either, whoever wrote it.
+      const priced = await office.draftCredit(bill, [{ price: 150 }, { price: 10 }]);
+      await office.write('erp_purchase_bill_line', { id: priced.lines[1], amount: -50, amount_typed: true });
+      expect(await office.postBill(priced)).toMatchObject({ ...NOT_POSTED, message: expect.stringContaining('Line 2: -50.00 is below zero.') });
+    });
+
+    it('may be below zero on a line that names no bill', async () => {
+      const credit = await office.draftPurchaseBill({ kind: 'credit', lines: [{ quantity: 1, price: 30 }, { quantity: -1, price: 10 }] });
+      expect(await office.editBillLine(credit.lines[1], { amount: -10.01 })).toMatchObject({ ok: true });
+      expect(await postable(credit)).toMatchObject({ ok: true });
+      expect(await office.owed()).toBe(-19.99);
+    });
+
     it('has no more decimals than its currency', async () => {
       const { creditLine } = await twoBack();
       expect(await office.editBillLine(creditLine, { amount: 150.001 })).toMatchObject({ status: 400, message: '150.001 has more than the 2 decimals of USD.' });
