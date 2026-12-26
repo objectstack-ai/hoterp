@@ -73,9 +73,9 @@ test('an inspector accepts what only needs a look, several at a time, and splits
   await openAs(page, room.app, room.users.inspector, 'erp_inspection/view/to_inspect');
   for (const { inspection_number } of [first, second]) await page.getByRole('row').filter({ hasText: inspection_number }).getByRole('checkbox').click();
   await button(page, 'Accept').click();
-  await expect(page.getByRole('dialog').getByText('Accept the goods of 2 inspections, with nothing rejected?')).toBeVisible();
+  await expect(page.getByRole('dialog').getByText('Accept 2 inspections, with nothing rejected?')).toBeVisible();
   await button(page.getByRole('dialog'), 'Run').click();
-  await expect(page.getByText('Accepted: 2. The goods can be used now.')).toBeVisible();
+  await expect(page.getByText('Accepted: 2. What was accepted can be used now.')).toBeVisible();
   await expect(page.getByRole('row').filter({ hasText: first.inspection_number })).toHaveCount(0);
   expect(await room.at('OIL')).toMatchObject({ on_hand: 90, waiting: 20, usable: 70 });
 
