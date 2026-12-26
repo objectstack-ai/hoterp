@@ -33,8 +33,12 @@ const scrapped = (line: GoodsLine) => whole(line.scrapped_quantity || 0);
 export const mayBeZero = (_line: GoodsLine, order_line: OrderLine): boolean => isOutside(order_line);
 /** Whether the line brings no pieces and only takes what is owed, so that its purchase order may be closed. A line that names no order line is asked too. */
 export const onlyTakesOwed = (line: GoodsLine, order_line: OrderLine | undefined): boolean => isOutside(order_line) && !whole(line.quantity || 0) && !scrapped(line);
-/** What the line adds to *delivered*, a whole number: with *scrapped pieces are paid* those too. */
-export const countsAsDelivered = (line: GoodsLine, order_line: OrderLine, quantity: number): number => quantity + (isOutside(order_line) && order_line.scrapped_is_paid ? scrapped(line) : 0);
+/**
+ * What the line adds to *delivered*, a whole number: with *scrapped pieces are paid* those too. When it is reversed, `since` is how many of its good pieces a decision has scrapped
+ * since then, which took them off *delivered* where they are not paid.
+ */
+export const countsAsDelivered = (line: GoodsLine, order_line: OrderLine, quantity: number, since = 0): number =>
+  !isOutside(order_line) ? quantity : order_line.scrapped_is_paid ? quantity + scrapped(line) : quantity - since;
 
 /** Rule 277, for Return on a receipt and for Post of the return: a line for outside work is not sent back. Asked before what stage 2 says of a service. */
 export const refusePiecesReturned = (line: GoodsLine, order_line: OrderLine | undefined, { code }: Pick<AppRecord<'erp_item'>, 'code' | 'kind'>): void => {

@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { day } from '../fixtures/stock-company';
+import { SupplierQuality } from '../../src/reports/quality.report';
 import { ordersOutOfBalance } from '../orders/balance-of-orders';
 import { holding } from '../quality/held-room';
 import { refused } from './shop';
@@ -61,12 +62,14 @@ describe('Outside work that is inspected', () => {
     const inspection = await inspectionOf(order, 20);
     expect(inspection).toMatchObject({ kind: 'made', plan, quantity: 10, supplier: room.idOf('Bright Coating'), warehouse: null });
 
-    // Until the reversal of such reports is built (src/logic/quality/workshop/reversal.ts), nothing of the receipt goes back.
-    expect(await room.tryReverse(id)).toMatchObject(refused('NOT_BUILT_YET'));
-    expect(await room.delivered(line)).toEqual([10, 10]);
-
     await finish(inspection.id);
     expect([await pieces(order, 20), await readyToPack()]).toEqual([[10, 0, 0], 10]);
+
+    // The receipt was a mistake: the pieces do not go on, and the inspection says so.
+    await room.reverseReceipt(id);
+    expect([await pieces(order, 20), await readyToPack()]).toEqual([[0, 0, 0], 0]);
+    expect(await room.delivered(line)).toEqual([0, 20]);
+    expect(await room.rows('erp_inspection', { id: inspection.id })).toMatchObject([{ status: 'done', source_reversed: true }]);
   });
 
   /** Good, scrapped, and waiting or held of the last operation of an order for drawers; what is in stock; and *delivered* and *open* on the purchase order line. */
@@ -126,6 +129,14 @@ describe('Outside work that is inspected', () => {
     expect(await room.delivered(line)).toEqual([100, 0]);
     expect(await takeBack(hold)).toMatchObject(refused('MORE_THAN_WANTED'));
 
+    // Rule 219: the second inspection is not counted again.
+    const { data, message } = await room.call('qualityManager', 'POST', '/analytics/dataset/query', {
+      datasetName: SupplierQuality.dataset, selection: { dimensions: SupplierQuality.rows, measures: SupplierQuality.values, runtimeFilter: SupplierQuality.runtimeFilter },
+    });
+    expect(message).toBeUndefined();
+    expect(data.rows.map(({ supplier, item, inspected, not_ok, not_ok_share }: Record<string, unknown>) => [supplier, item, Number(inspected), Number(not_ok), Number(not_ok_share)]))
+      .toEqual([['Oak Works', 'Drawer', 100, 8, 0.08]]);
+
     const paid = await coated({ scrapped_is_paid: true });
     await room.good(decide(paid.hold, 'scrap', 3));
     expect((await standing(paid)).slice(0, 1).concat([await room.delivered(paid.line)])).toEqual([[97, 3, 5], [100, 0]]);
@@ -160,6 +171,22 @@ describe('Outside work that is inspected', () => {
     expect(await room.delivered(owed.line)).toEqual([100, 0]);
     await room.good(decide(owed.hold, 'scrap', 3));
     expect(await room.delivered(owed.line)).toEqual([97, 0]);
+  });
+
+  it('a receipt goes back with all that the inspector and the decisions made of its pieces', async () => {
+    await drawers();
+    for (const agreed of [{}, { scrapped_is_paid: true }]) {
+      const pieces = await coated(agreed);
+      await room.good(decide(pieces.hold, 'again', 4));
+      await room.good(decide(pieces.hold, 'scrap', 3));
+      expect((await standing(pieces)).slice(0, 2)).toEqual([[97, 3, 5], [92]]);
+      const [{ receipt_line }] = await room.reportsOf(pieces.order, 10) as [Record<string, any>];
+      const [{ purchase_receipt }] = await room.rows('erp_purchase_receipt_line', { id: receipt_line }) as [Record<string, any>];
+      await room.reverseReceipt(purchase_receipt);
+      expect(await standing(pieces)).toEqual([[0, 0, 0], [], [0, 100]]);
+      expect(await decide(pieces.hold, 'scrap', 1)).toMatchObject(refused('HOLD_CLOSED'));
+      expect(await takeBack(pieces.hold)).toMatchObject(refused('HOLD_CLOSED'));
+    }
   });
 
   it('pieces are not taken back when the purchase order is for less by then', async () => {
