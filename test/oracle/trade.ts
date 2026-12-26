@@ -141,7 +141,7 @@ export interface StoredOrder extends Required<Omit<Order, 'lines' | 'address' | 
   terms: string | null;
   /** Not confirmed since stage 3 was installed, so that it has no tax and no terms yet (*Upgrading*). */
   isBeforeTax: boolean;
-  /** Rule 85: the total with tax at which the accounts manager approved the credit. */
+  /** Rule 85: the total with tax at which the accounts manager approved the credit, for this customer and in this currency. */
   approved: bigint | null;
 }
 interface StoredDocumentLine extends DocumentLine { line: number; item: string; returns?: number; replacement?: boolean; hold?: string }
@@ -419,7 +419,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const order: StoredOrder = {
       number: before?.number ?? ++lastNumber, entered: before?.entered ?? dayOf(now()),
       status: 'draft', revision: before?.revision ?? 0, firstConfirmedAt: before?.firstConfirmedAt ?? null,
-      isBeforeTax: before?.isBeforeTax ?? !billing.installed, approved: before?.approved ?? null,
+      isBeforeTax: before?.isBeforeTax ?? !billing.installed, approved: before && before.partner === head.partner && before.currency === head.currency ? before.approved : null,
       ...head, lines, lastLine,
     };
     orders.set(given.id, order);

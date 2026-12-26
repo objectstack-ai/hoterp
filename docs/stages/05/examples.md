@@ -1220,3 +1220,12 @@ Work* on *Coat*. Then the first line is put right to 2, and both orders are conf
 **Answer.** 20 − 2.5 = 17.5: a draft for 18, and the answer names the first draft. Confirmed: on order 2 + 18 = 20, to order 0, not needed 0.
 
 Rules 272, 273, 278.
+
+### EX-05-119 A service with more decimals than its product
+
+The usual order, but COATING has 1 decimal. A draft purchase order for Bright Coating has a line of 2.5 COATING for *Coat*. *Order Outside
+Work* on *Coat*.
+
+**Answer.** 20 − 2.5 = 17.5: a draft for 18, because a FRAME has no decimals.
+
+Rules 271, 273.
