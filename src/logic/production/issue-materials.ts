@@ -16,7 +16,7 @@ type ReasonOfAside = 'waiting' | 'held' | 'blocked';
 /**
  * *Issue Materials*, rule 112. The order is held, so that a second person who presses at the same moment finds the drafts of the first. Stock is not: Post checks it again, and on two
  * orders both can be offered the same. A material can have what is reserved for it, and of what is free what drafts for others leave: those take their own
- * reservations first, so only what they take beyond that counts. What waits for inspection, is held or is of a blocked batch is not free, and is named. Where there is
+ * reservations first, so only what they take beyond that counts. A line that *Rework* made takes nothing of either, but is on its way to its material. What waits for inspection, is held or is of a blocked batch is not free, and is named. Where there is
  * some of that, no more than is usable goes on the drafts, also when more is reserved (rule 218 of docs/stages/06-quality/design.md).
  */
 
@@ -38,11 +38,11 @@ export const issueMaterials = async (_input: unknown, ctx: ActionContext<'erp_wo
     const orders = await byId(ctx, 'erp_work_order', others.map(({ work_order }) => work_order), ['status']);
     const live = new Map(others.filter(({ work_order }) => ['draft', 'released'].includes(orders.get(work_order)!.status!)).map((draft) => [draft.id, draft]));
     const wanted = new Set(byHand.map(({ item }) => item));
-    const theirs = (await linesOfDrafts(ctx, [...live.values()])).filter(({ item }) => wanted.has(item!)) as (AppRecord<'erp_material_issue_line'> & { item: string })[];
+    const theirs = (await linesOfDrafts(ctx, [...live.values()])).filter(({ item, hold }) => wanted.has(item!) && !hold) as (AppRecord<'erp_material_issue_line'> & { item: string })[];
     const units = await unitsOf(ctx, theirs, items);
     for (const line of theirs) {
       const { issue_number, warehouse } = live.get(line.material_issue)!;
-      drafts.push({ document: issue_number!, warehouse, item: line.item, batch: line.batch, quantity: baseOfDraft(line, items, units), material: line.material || undefined });
+      drafts.push({ document: issue_number!, warehouse, item: line.item, batch: line.batch, quantity: baseOfDraft(line, items, units), material: line.material || undefined, held: false });
     }
     const named = new Map<string, Place & { reserved_quantity?: number | null }>([...(await rowsById(ctx, 'erp_work_order_material', theirs.map(({ material }) => material), ['item', 'warehouse', 'reserved_quantity']) as Map<string, Row & Place>), ...materials.map((material) => [material.id, material] as const)]);
     /** What is reserved in this place for the material that a line is for. In a draft for another order, a line that names none counts in full. */
@@ -68,7 +68,7 @@ export const issueMaterials = async (_input: unknown, ctx: ActionContext<'erp_wo
       const want = Math.max(0, whole(material.still_needed_quantity) - sum(mine));
       const freeHere = Math.max(0, free.get(placeOf(material))!);
       const reserved = whole(material.reserved_quantity || 0);
-      const here = drafts.filter((line) => placeOf(line) === placeOf(material));
+      const here = drafts.filter((line) => !line.held && placeOf(line) === placeOf(material));
       const own = sum(here.filter((line) => line.material === material.id));
       /** What these lines for other materials take beyond what is reserved for those, by material. */
       const beyond = (lines: typeof given) => {

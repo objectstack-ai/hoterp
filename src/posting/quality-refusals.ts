@@ -131,7 +131,7 @@ export const QUALITY_REFUSALS = {
     message: 'Only {{left}} {{item}} are left on {{hold}}.',
     status: 409,
     params: ['hold', 'left', 'item', 'drafted', 'drafts'],
-    reasons: { drafts: { message: '{{left}} {{item}} are left on {{hold}}, and {{drafted}} of them are on these drafts already: {{drafts}}.' } },
+    reasons: { drafts: { message: '{{left}} {{item}} are left on {{hold}}, and {{drafted}} are on these drafts already: {{drafts}}.' } },
   },
   // The goods that came with a receipt line and have not gone back are fewer than those on its hold, as after the reversal of a Scrap.
   RECEIPT_LINE_HAS_LESS: {
