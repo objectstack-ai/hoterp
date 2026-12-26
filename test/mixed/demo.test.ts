@@ -24,6 +24,7 @@ import { documentOf, orderActs, orderOf, trade } from '../orders/storyteller';
 import { reversing } from '../reverse/reversing';
 import { STORY, type Moved } from './maple-lane';
 import type { MoneyEvent } from './maple-lane-money';
+import { STAFF } from './maple-lane-outside';
 import { workshopStory } from './workshop-story';
 import type { OrderEvent } from './maple-lane-orders';
 
@@ -33,7 +34,6 @@ import type { OrderEvent } from './maple-lane-orders';
 const SAVED = '../../src/data/posted-stock.json';
 const SAVED_MONEY = '../../src/data/money/posted-money.json';
 const DAY = 86_400_000;
-const STAFF = { clerk: 'Marcus Reyes', shopfloor: 'Marcus Reyes', manager: 'Dana Whitfield', production: 'Dana Whitfield', sales: 'Owen Castellano', purchasing: 'Greta Lindholm', accountsManager: 'Edith Varga' };
 const staff = { object: 'sys_user', externalId: 'email', records: config.demoStaff!.map(({ name, email }) => ({ name, email })) };
 const recordsOf = (object: string) => [...masterData, ...moneyMasterData, ...batches, ...prices, ...billsOfMaterials].filter((seed) => seed.object === object).flatMap(({ records }) => records) as Record<string, any>[];
 
