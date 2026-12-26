@@ -2,7 +2,7 @@
 # n1 to n6: HotERP 31ac0885 on 0.0.0-next-20261226081131
 # o1 to o4: HotERP 9d8814e1 on 19.0.0
 # m1 to m3: HotERP e27f6c35, the business code of 9d8814e1, on 0.0.0-next-20261226081131
-# The order was n1 o1 n2 o2 n3 o3 n4 n5, and 45 minutes later m1 n6 o4 m2 m3
+# The order was n1 o1 n2 o2 n3 o3 n4 n5, and from 16:00 m1 n6 o4 m2 m3
 
 == n1 on fin, 13:59:11
 n1 on 8133 answers after 15 s, en_US.utf8
@@ -275,7 +275,7 @@ old 40 people, 240 s: 2758 steps, longest 11.3 s, stood still 5 times; refused: 
 old steady: 2150 steps between 15 and 240 s, 9.6 a second; a step takes 4.5 s in the middle, 95 of 100 within 7.8; all 2758 steps took 291 s
 CHAIN3
 
-# The same, the first go
+# The steps of one person alone, the go before the one above the imports (added afterwards)
 mix | item                     |    17 |    19
 mix | movement                 |    26 |    36
 mix | movement line            |    45 |    52

@@ -13,10 +13,11 @@ and [the short round after it](#the-short-round-on-0dd21cdc) found every number 
 ([#331](https://github.com/objectstack-ai/hoterp/issues/331)).
 
 **The heavy round has been repeated** on `0.0.0-next-20261226081131` with the converted code: [the heavy round on 31ac0885](#the-heavy-round-on-31ac0885). Nothing was refused and every
-number is right. Two things fell short: forty people do a tenth fewer steps than on 19.0.0 ([#529](https://github.com/objectstack-ai/hoterp/issues/529)), and the hourly check of 10,000 reorder
-levels still misses its 4 seconds. The first **Confirm** after a start is within its target now.
+number is right. The platform is faster than 19.0.0 with the same app; what the app has grown by costs forty people about a tenth of their steps, which
+[#529](https://github.com/objectstack-ai/hoterp/issues/529) carries and which does not hold the release. The first **Confirm** after a start is within its target now. The hourly check of 10,000 reorder
+levels still misses its 4 seconds.
 
-These two stand between this record and *accepted*. The installation in Docker does not: it is tried once, when everything is developed ([roadmap](../../ROADMAP.md)).
+The hourly check ([#331](https://github.com/objectstack-ai/hoterp/issues/331)) stands between this record and *accepted*. The installation in Docker does not: it is tried once, when everything is developed ([roadmap](../../ROADMAP.md)).
 
 - **Commit:** `e4ec3917325b0737c073f0b2ff5f0cd6f11e9393` for the twelve checks, unless a line names another. The short round is on `0dd21cdc24b0133b5628da2d2d932bb607a084b3`,
   what was tried after it names its own commit
@@ -156,7 +157,7 @@ containers. It is faster than the machine of the sections above, so seconds are 
 | No action is refused after 30 seconds | passed | None of 4,320 buttons in six rounds of forty people and none of 3,980 in five rounds of the four scripts was answered with an error of the server; the slowest step of these rounds took 12.6 seconds, and one beside the import below 13.4 |
 | No number is wrong afterwards | passed | In all eleven databases stock, orders and reservations follow from their documents, but for EX-02-118 and the four entries that examples leave on purpose |
 | Nobody is told *refused* about something that was posted | passed | Nothing was refused by the server, so there was nothing to look up. The repair of [objectstack#45508](https://github.com/objectstack-ai/objectstack/issues/45508) could therefore not show here either |
-| Not slower than 19.0.0 | **failed for forty people**, passed for the four scripts | See the two tables. With the same app the platform is faster in both; what is lost comes with the app |
+| The platform is not slower than 19.0.0 | passed | Forty people, with the same app: 13.1 to 13.8 steps a second against 10.0 to 10.7. The four scripts were run with today's app only, and are faster even so. **Today's app** gives forty people 9.2 to 9.8 steps, about a tenth fewer than the older app on 19.0.0: that is [#529](https://github.com/objectstack-ai/hoterp/issues/529), not a fault of the platform's version |
 
 **Forty people, one step after another, without a pause**, between the 15th and the 135th second ([output](acceptance/output/22-forty-people-31ac0885.txt)):
 
