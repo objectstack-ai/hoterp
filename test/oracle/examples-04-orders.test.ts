@@ -320,6 +320,18 @@ describe('part 4B: running low and making what is missing', () => {
     expect(model.making.freeMaterials('A', { by: manager })).toEqual(OK);
   });
 
+  it.each(['Make', 'Request'])('EX-04-130 half a desk by hand: %s What Is Missing', (button) => {
+    sold('N', [['DESK', 10]]);
+    plan('A', 'DESK', 2.5, { for: { order: 'N', line: 1 } });
+    if (button === 'Make') {
+      expect(model.making.makeMissing('N', 'W')).toEqual({ ok: true, made: ['W-1'] });
+      expect(model.making.order('W-1')).toMatchObject({ product: 'DESK', quantity: '8', status: 'draft' });
+    } else {
+      expect(model.requestMissing('N', 'R')).toMatchObject({ ok: true, made: ['R'] });
+      expect(model.request('R').lines).toMatchObject([{ item: 'DESK', quantity: '8' }]);
+    }
+  });
+
   it('EX-04-106 making six, wanting ten', () => {
     setLevel('DESK', 8, 10);
     toMake('A', 6);
