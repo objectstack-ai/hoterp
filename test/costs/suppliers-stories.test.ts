@@ -7,6 +7,7 @@ import { orderActs } from '../orders/storyteller';
 import { reverse } from '../reverse/reversing';
 import { closing, costActs, costs } from './story-acts';
 
+// Of the first 60 seeds, 22 has the most of what comes together here: freight from the lines of bills, credits of these, and reversals of bills, credits and entries.
 const bills = billsOfBothSides({ credits: true });
 tellStories('What goods cost in random stories with bills and credits of suppliers agrees with the second calculation on every day', {
   kinds: { count: true, reversal: true },
@@ -22,6 +23,6 @@ tellStories('What goods cost in random stories with bills and credits of supplie
     },
   },
   costs: costs({}, true),
-  seeds: [1, 2],
-  length: 200,
+  seeds: [22],
+  length: Number(process.env.LENGTH ?? 300),
 });
