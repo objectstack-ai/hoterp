@@ -294,6 +294,54 @@ describe('Making what is missing', () => {
     });
   });
 
+  describe('two drafts for 1.00001 and 0.99999 boxes of 2.5, together exactly 5 pieces', () => {
+    const boxes = async (item: string) => {
+      const box = { item: shop.idOf(item), unit: 'XBX' };
+      if (!(await shop.rows('erp_item_unit', box)).length) await shop.create('masterData', 'erp_item_unit', { ...box, base_units_per_unit: 2.5 });
+    };
+    const HALVES = [1.00001, 0.99999];
+
+    it.each(['make', 'request'])('for a line of a sales order: %s asks for 5', async (how) => {
+      await boxes('DESK');
+      const { id, lines: [line] } = await sold([{ item: 'DESK', quantity: 10 }]);
+      for (const quantity of HALVES) await shop.asking.wanted([['DESK', quantity, { unit: 'XBX', for: line }]], 'sales');
+      if (how === 'make') {
+        await shop.good(shop.makeFor(id));
+        return expect(await made()).toEqual([['DESK', 5, 'MAIN']]);
+      }
+      await shop.asking.asks('missing', id);
+      expect((await asked()).at(-1)).toEqual([['DESK', 'MAIN', 5]]);
+    });
+
+    it.each(['make', 'request'])('for a material of a work order: %s asks for 5', async (how) => {
+      await boxes('TOP');
+      await shop.activeBill(TOPS);
+      await shop.holds({ SCREW: 1000, GLUE: 100, LEG: 1000 });
+      const { id } = await shop.released('DESK', 10);
+      const work_order_material = (await shop.material(id, 'TOP')).id;
+      for (const quantity of HALVES) await shop.orders.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'TOP', quantity, unit: 'XBX', work_order_material }] } as never);
+      await shop.good(how === 'make' ? shop.makeUnder(id) : shop.requestUnder(id));
+      expect(how === 'make' ? await made() : (await asked())[0]).toEqual([['TOP', 5, 'MAIN']].map(([item, quantity, place]) => (how === 'make' ? [item, quantity, place] : [item, place, quantity])));
+    });
+
+    it('on a level: Make makes 5', async () => {
+      await boxes('DESK');
+      const desks = await shop.asking.level('DESK', 5, 10);
+      for (const quantity of HALVES) await shop.asking.wanted([['DESK', quantity, { unit: 'XBX' }]]);
+      await shop.good(shop.makeLow([desks]));
+      expect(await made()).toEqual([['DESK', 5, 'MAIN']]);
+    });
+
+    it('on draft issues, which nobody can post, they hold nothing: Issue Materials offers all', async () => {
+      await boxes('TOP');
+      await shop.holds({ TOP: 10 });
+      const { id } = await shop.released('DESK', 10, { bill: null, lines: [{ item: 'TOP', base_quantity: 1, how_taken: 'by_hand' }] });
+      for (const quantity of HALVES) await shop.issues.draftIssue(id, { lines: [{ item: 'TOP', quantity, unit: 'XBX' }] });
+      const { id: draft } = await shop.issues.issueMaterials(id);
+      expect(await shop.issues.linesOf(draft)).toEqual([[1, 'TOP', null, 10]]);
+    });
+  });
+
   describe('on reorder levels', () => {
     const level = (item: string, minimum: number, target: number, warehouse?: string) => shop.asking.level(item, minimum, target, warehouse);
 

@@ -95,7 +95,7 @@ stock, purchases, sales and production behind it. Sign in as one of its people; 
 | `owen.castellano@example.com` | Sales | Open **Sales Orders**, choose the list **Drafts**, tick them all and press **Confirm**. Then look under **To Deliver** what is late |
 | `hanna.brandt@example.com` | Production | Open **Suggestions to Make**: three big desks will be late. Tick them and the three tops below them, and press **Make**. The new drafts wait under **Work Orders** for you to release |
 | `tom.alder@example.com` | Shop floor | Open **To Do**: seven frames of `WO-000016` are back from the powder coater. Open *Assemble*, press **Report** and enter 7 as **Good** |
-| `ingrid.solberg@example.com` | Quality manager | Open **To Inspect**: a desk top from the panel saw waits there. Press **Start**, **Fill In** and **Finish** on it, then decide under **Held Goods** about the one that is chipped. When the stock clerk has posted the receipt `SM-000045`, its oak panels wait too |
+| `ingrid.solberg@example.com` | Quality manager | Open **To Inspect**: the first is a desk top from the panel saw. Press **Start**, **Fill In** and **Finish** on it, then decide under **Held Goods** about the one that is chipped. Tick the glue and the handles on **To Inspect** and press **Accept**. **Supplier Quality** shows whose goods were not OK. When the stock clerk has posted the receipt `SM-000045`, its oak panels wait too. Under **Blocked Batches** open the glue `CA-93` and press **Where Did It Go**: ten walnut desks were made with it |
 | `greta.lindholm@example.com` | Purchasing | Confirm the draft `PO-000014`, then press **Receive** on it: the draft receipt waits for the stock clerk |
 | `priya.nair@example.com` | Master data keeper | Open **Items** and import some of your own |
 | `admin@objectos.ai` | Administrator of the server | Open **Setup** and give someone a position |
@@ -130,6 +130,8 @@ docker compose up -d      # http://localhost:8080/_console/
   `OS_BASE_URL=http://erp.example.lan:8080`. Without it, sign-in works only at `http://localhost:8080`.
 - **An empty start.** An installation of your own begins without the demo company. The image sets `NODE_ENV=production`. Do not change it:
   any other value loads the demo company into an empty database.
+- **Several servers.** More than one can work on the same database. Keep their clocks within 60 seconds of each other, best with NTP on each of them: what goods
+  cost is worked out from the moments at which something was posted.
 - **Backup and update.** [Back up](https://hoterp.ai/docs/run/backup) every day, and before every [update](https://hoterp.ai/docs/run/update). The
   [changelog](CHANGELOG.md) says what a new version asks of you.
   ⚠️ `docker compose down -v` deletes all data.
@@ -146,6 +148,8 @@ Then, before anything is posted:
    final: costs, credit limits and the totals of all bills are kept in it. Whoever chose the wrong one starts again with an empty installation.
    While the environment variable `OS_LOCALIZATION_TIMEZONE` is set on the server, it is used instead, and that page does not let you choose a
    zone.
+   The currency can come from `OS_LOCALIZATION_CURRENCY` in the same way. Leave that variable set for as long as the installation lives: without it
+   the costs that are worked out every ten minutes stop without a message.
 5. **Bring your stock.** [Leaving Your Spreadsheet](src/docs/erp_setup_start.md) leads you from your lists to the first ordinary day.
 
 ## Work with your AI agent

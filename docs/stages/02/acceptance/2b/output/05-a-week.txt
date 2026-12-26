@@ -1,0 +1,189 @@
+wk on 8087 answers after 17 s, en_US.utf8
+owner true 
+setting 200
+setting 200
+ready true 
+the sign-in page is there
+
+=== evan: evan.park  
+  columns: #|Item|Quantity|Unit|Description|Warehouse|Needed By|For Sales Order Line|For Material of Work Order|
+  units offered: kilogram | KGM/gram | GRM/milligram | MGM/tonne | TNE/pound | LBR/ounce | ONZ/metre | MTR/millimetre | MMT/centimetre | CMT/kilometre | KMT/inch | INH/foot | FOT/yard | YRD/square metre | MTK/square centimetre | CMK/square millime
+  Create: Purchase Request "RQ-000001" created
+  in the database: [{"no":"RQ-000001","s":"draft","n":1,"code":"SCREW-5","d":null,"q":3,"unit":"XBX","b":null,"w":"WORKSHOP","o":null,"open":null},{"no":"RQ-000001","s":"draft","n":2,"code":"OAK-28","d":null,"q":12.05,"unit":"MTR","b":null,"w":"WORKSHOP","o":null,"open":null},{"no":"RQ-000001","s":"draft","n":3,"code":null,"d":"Clamps, 120 cm","q":2,"unit":null,"b":null,"w":null,"o":null,"open":null}]
+  asks: Submit | Submit RQ-000001? Purchasing can order it then. Until they do, you can withdraw it. | Cancel | Submit
+  Submit says: RQ-000001 is submitted.
+  the page: Purchase Requests | Comments | RQ-000001 | Locked | Withdraw | Edit | This record can't be changed or deleted in its current status. | Details | Lines | 3 | Attachments | Activity | 5 | Request | Status | Submitted | Requested By | Evan Park | Note | For the café benches | Lines | 3 | Line | Item | Description | Quantity | Unit | Warehouse | Ordered | Open | Actions | 1 | Wood Screw 5 × 60 | — | 3 | box | Workshop | 0 piece | 600 piece | 2 | Oak Board 28 mm | — | 12.05 | metre | Workshop | 0 metre | 12.05 metre | 3 | — | Clamps, 120 cm | 2 | — | — | — | — | View All | System information
+  in the database: [{"no":"RQ-000001","s":"submitted","n":1,"code":"SCREW-5","d":null,"q":3,"unit":"XBX","b":600,"w":"WORKSHOP","o":0,"open":600},{"no":"RQ-000001","s":"submitted","n":2,"code":"OAK-28","d":null,"q":12.05,"unit":"MTR","b":12.05,"w":"WORKSHOP","o":0,"open":12.05},{"no":"RQ-000001","s":"submitted","n":3,"code":null,"d":"Clamps, 120 cm","q":2,"unit":null,"b":null,"w":null,"o":null,"open":null}]
+
+=== clerk: cody.marsh ZH=1 LOC=zh-CN (phone)
+  columns: #|物料|数量|单位|说明|仓库|需要日期|对应销售订单行|对应工单用料|
+  units offered: 千克 | KGM/克 | GRM/毫克 | MGM/吨 | TNE/磅 | LBR/盎司 | ONZ/米 | MTR/毫米 | MMT/厘米 | CMT/千米 | KMT/英寸 | INH/英尺 | FOT/码 | YRD/平方米 | MTK/平方厘米 | CMK/平方毫米 | MMK/平方英尺 | FTK/立方米 | MTQ/升 | LTR/毫升 | MLT/美制加仑 | GLL/秒 | SEC/分钟 | MIN/小时 | HUR/天 | DAY/周 | WEE/件 | H87/双 | PR/打 | DZN/
+  Create: 采购申请“RQ-000002”已创建
+  asks: 提交 | 要提交 RQ-000002 吗？提交后采购就可以订购。在采购下单之前，你可以撤回。 | 取消 | 提交
+  提交 says: RQ-000002 已提交。
+  asks: 撤回 | 要撤回 RQ-000002 吗？它会变回草稿，在你再次提交之前不会订购。 | 取消 | 撤回
+  撤回 says: RQ-000002 已变回草稿。 || RQ-000002 已提交。
+  in the database: [{"no":"RQ-000002","s":"draft","n":1,"code":"PAPER-120","d":null,"q":2,"unit":"XPK","b":null,"w":"WORKSHOP","o":null,"open":null}]
+  Save: 采购申请“RQ-000002”已更新
+  asks: 提交 | 要提交 RQ-000002 吗？提交后采购就可以订购。在采购下单之前，你可以撤回。 | 取消 | 提交
+  提交 says: RQ-000002 已提交。
+  in the database: [{"no":"RQ-000002","s":"submitted","n":1,"code":"PAPER-120","d":null,"q":4,"unit":"XPK","b":200,"w":"WORKSHOP","o":0,"open":200}]
+  the page: 采购申请 | 评论 | 已锁定 | RQ-000002 | 采购申请 | 详情 | 明细 | 1 | 附件 | 动态 | 5 | 采购申请 | 状态 | 已提交 | 申请人 | Cody Marsh | 明细 | 1 | 1 | Sanding Paper 120 | 数量 | 4 | 包 | 查看全部 | 系统信息 | 显示 1 个空字段 | 撤回
+
+=== low: cleo.finch  
+  asks: Draft Purchase Requests | Check them under Purchase Requests, then submit them. | Request	Lines | RQ-000003	1 | Print | Export | Close | Close
+  Request says: (no toast)
+  window: Draft Purchase Requests | Check them under Purchase Requests, then submit them. | Request	Lines | RQ-000003	1 | Print | Export | Close | Close
+  asks: Submit | Submit RQ-000003? Purchasing can order it then. Until they do, you can withdraw it. | Cancel | Submit
+  Submit says: RQ-000003 is submitted.
+  in the database: [{"no":"RQ-000003","s":"submitted","n":1,"code":"GLUE-W","d":null,"q":18.5,"unit":"KGM","b":18.5,"w":"WORKSHOP","o":0,"open":18.5}]
+
+=== sales: sara.lane ZH=1 LOC=zh-CN 
+  申请缺少的货物 says: RQ-000004 是缺货的采购申请草稿。请核对后提交。
+  the draft: 采购申请 | 评论 | RQ-000004 | 提交 | 删除草稿 | 编辑 | 详情 | 明细 | 1 | 附件 | 动态 | 1 | 采购申请 | 状态 | 草稿 | 申请人 | Sara Lane | 明细 | 1 | 导入 | 新建 | 行号 | 物料 | 数量 | 单位 | 仓库 | 需要日期 | 操作 | 1 | Garden Bench | 5 | 件 | Workshop | 2027年1月7日 | 查看全部 | 系统信息 | 显示 1 个空字段
+  asks: 提交 | 要提交 RQ-000004 吗？提交后采购就可以订购。在采购下单之前，你可以撤回。 | 取消 | 提交
+  提交 says: RQ-000004 已提交。
+  in the database: [{"no":"RQ-000004","s":"submitted","n":1,"code":"BENCH","d":null,"q":5,"unit":"H87","b":5,"w":"WORKSHOP","o":0,"open":5}]
+
+=== second: evan.park  
+  columns: #|Item|Quantity|Unit|Description|Warehouse|Needed By|For Sales Order Line|For Material of Work Order|
+  units offered: kilogram | KGM/gram | GRM/milligram | MGM/tonne | TNE/pound | LBR/ounce | ONZ/metre | MTR/millimetre | MMT/centimetre | CMT/kilometre | KMT/inch | INH/foot | FOT/yard | YRD/square metre | MTK/square centimetre | CMK/square millime
+  Create: Purchase Request "RQ-000005" created
+  asks: Submit | Submit RQ-000005? Purchasing can order it then. Until they do, you can withdraw it. | Cancel | Submit
+  Submit says: RQ-000005 is submitted.
+  in the database: [{"no":"RQ-000005","s":"submitted","n":1,"code":"PAPER-120","d":null,"q":60,"unit":"H87","b":60,"w":"YARD","o":0,"open":60},{"no":"RQ-000005","s":"submitted","n":2,"code":"SCREW-5","d":null,"q":1,"unit":"XBX","b":200,"w":null,"o":0,"open":200}]
+
+=== overview: pia.moss ZH=1 LOC=zh-CN 
+  the first page: 采购概览 | 全部刷新 | 逾期未收货的订单行 | 0 | 订单行数 | 待重新确认的订单 | 0 | 采购订单数 | 待订购的申请行 | 7 | 申请行数 | 逾期未回的外协 | 0 | 工序数 | 截至今天应订购的建议 | 0 | 建议数 | 会延误的订购建议 | 0 | 建议数 | 计划已超过两天未更新 | 0 | 计划数 | 近两天失败的计划计算 | 0 | 计算次数
+  To Order: 采购申请明细 | 评论 | 待订购 | 7 | 视图设置 | 物料 | 仓库 | 需要日期 | 导入 | 新建采购申请明细 | 按需要日期排序 | 未订数量：大于 0 | 筛选 | 采购申请 | 物料 | 未订数量 | 需要日期 | 仓库 | 说明 | RQ-000004 | Garden Bench | 5 件 | 2027年1月7日 | Workshop | — | RQ-000001 | Oak Board 28 mm | 12.05 米 | — | Workshop | — | RQ-000001 | Wood Screw 5 × 60 | 600 件 | — | Workshop | — | RQ-000005 | Sanding Paper 120 | 60 件 | — | Yard | — | RQ-000003 | Wood Glue | 18.5 千克 | — | Workshop | — | RQ-000002 | Sanding Paper 120 | 200 件 | — | Workshop | — | RQ-000005 | Wood Screw 5 × 60 | 200 件 | — | — | — | 7 条记录 | 添加统计 | 添加统计 | 添加统计 | 添加统计 | 添加统计 | 添加统计
+
+=== setitem: paul.wick  
+  asks: Set Item | Says which item is meant and where it goes, so that the line can be ordered. | Item* | Select… | Warehouse | Select… | A service has none. | Cancel | Save | Close
+  Set Item says: The item is set.
+  the line: Purchase Request Lines | Comments | RQ-000001 · 3 | Locked | Set Item | Line | Request | RQ-000001 | Line | 3 | Item | Bar Clamp 120 cm | Item Code | CLAMP-120 | Description | Clamps, 120 cm | Quantity | 2 | Unit | piece | In Base Units | 2 piece | Base Units per Unit | 1 | Warehouse | Workshop | In Base Units | Ordered | 0 piece | Open | 2 piece | System information | Show 3 empty fields | Ordered for It | Activity | 2 | Ordered for It | Import | Add | Sort | Filter | No related records found
+
+=== reject: paul.wick  
+  asks: Reject | For good. The one who wrote it is told, with your reason. | Reason* | Cancel | Reject | Close
+  Reject says: RQ-000005 is rejected.
+  the page: Purchase Requests | Comments | RQ-000005 | Locked | Details | Lines | 2 | Attachments | Activity | 6 | Request | Status | Rejected | Requested By | Evan Park | Note | A spare box | Why It Was Rejected | There are two boxes in the yard. | Lines | 2 | Line | Item | Quantity | Unit | Warehouse | Ordered | Open | Actions | 1 | Sanding Paper 120 | 60 | piece | Yard | 0 piece | 0 piece | 2 | Wood Screw 5 × 60 | 1 | box | — | 0 piece | 0 piece | View All | System information
+
+=== bell: evan.park  
+  the bell: 
+  it leads to: apps/app.objectstack.hoterp/inbox?item=Ga9-zW7TA60O028C
+  the page: Inbox | Notifications | Approvals | Activity feed | Unread only | Mark all read | HotERP | Purchase Request | 18 seconds ago | RQ-000005 was rejected | There are two boxes in the yard. | HotERP · Purchase Request | RQ-000005 was rejected | Open full record | There are two boxes in the yard. | Locked | RQ-000005 | Purchase Request | Details | Lines | 2 | Attachments | Activity | 6 | Request | Status | Rejected | Requested By | Evan Park | Note | A spare box | Why It Was Rejected | There are two boxes in the yard. | Lines | 2 | Line | Item | Quantity | Unit | Warehouse | Ordered | Open | Actions | 1 | Sanding Paper 120 | 60 | piece | Yard | 0 piece | 0 piece | 2 | Wood Screw 5 × 60 | 1 | box | — | 0 piece | 0 piece | View All | System information
+
+=== orderall: paul.wick  
+  asks: Order | Supplier | Select… | Leave empty to order each item from its preferred supplier. | Cancel | Next | Close
+  Order says: (no toast)
+  window: Draft Purchase Orders | Check them under Purchase Orders, then confirm them. | Order	Supplier	Lines | PO-000001	Hill Fasteners	2 | PO-000002	Oaks Timber	2 | Not Ordered: No Active Preferred Supplier | RQ-000001 · 3 CLAMP-120, RQ-000002 · 1 PAPER-120 | Print | Export | Close | Close
+
+=== orderall: pia.moss ZH=1 LOC=zh-CN FROM=Hill TICK=Sanding,Clamp (phone)
+  asks: 订购 | 供应商 | 选择… | 留空时，每种物料向它的首选供应商订购。 | 取消 | 下一步 | 关闭
+  订购 says: (no toast)
+  window: 采购订单草稿 | 请在“采购订单”中核对，然后确认。 | 单号	供应商	行数 | PO-000003	Hill Fasteners	2 | 打印 | 导出 | 关闭 | 关闭
+
+=== confirm: paul.wick  
+  draft PO-000001: Purchase Orders | Comments | PO-000001 | Confirm | Cancel Order | Copy | Edit | Details | Lines | 2 | Deposits | Payments in Advance | Attachments | Activity | 2 | Order | Revision | 0 | Status | Draft | Received | Nothing | Billed | Nothing | Supplier | Hill Fasteners | Order Date | Dec 26, 2026 | Currency | USD | Total | $35.40 | Tax | $0.00 | Total with Tax | $35.40 | Lines | 2 | Import | New | Line | Item | Quantity | Open | Price | Amount | Actions | 1 | Wood Screw 5 × 60 | 3 box | 0 piece | 11.8 | $35.40 | 2 | Wood Glue | 18.5 kilogram | 0 kilogram | — | — | View All | System information | Show 5 empty fields
+  asks: Confirm | Confirm PO-000001? To change it afterwards, reopen it. | Cancel | Confirm
+  Confirm says: PO-000001 is confirmed.
+  draft PO-000002: Purchase Orders | Comments | PO-000002 | Confirm | Cancel Order | Copy | Edit | Details | Lines | 2 | Deposits | Payments in Advance | Attachments | Activity | 2 | Order | Revision | 0 | Status | Draft | Received | Nothing | Billed | Nothing | Supplier | Oaks Timber | Order Date | Dec 26, 2026 | Currency | USD | Total | $101.82 | Tax | $0.00 | Total with Tax | $101.82 | Lines | 2 | Import | New | Line | Item | Quantity | Open | Price | Amount | For Sales Order Line | Actions | 1 | Oak Board 28 mm | 12.05 metre | 0 metre | 8.45 | $101.82 | — | 2 | Garden Bench | 5 piece | 0 piece | — | — | SO-000001 · 1 · BENCH | View All | System information | Show 5 empty fields
+  asks: Confirm | Confirm PO-000002? To change it afterwards, reopen it. | Cancel | Confirm
+  Confirm says: PO-000002 is confirmed.
+  draft PO-000003: Purchase Orders | Comments | PO-000003 | Confirm | Cancel Order | Copy | Edit | Details | Lines | 2 | Deposits | Payments in Advance | Attachments | Activity | 2 | Order | Revision | 0 | Status | Draft | Received | Nothing | Billed | Nothing | Supplier | Hill Fasteners | Order Date | Dec 26, 2026 | Currency | USD | Total | $0.00 | Tax | $0.00 | Total with Tax | $0.00 | Lines | 2 | Import | New | Line | Item | Quantity | Open | Actions | 1 | Bar Clamp 120 cm | 2 piece | 0 piece | 2 | Sanding Paper 120 | 4 package | 0 piece | View All | System information | Show 5 empty fields
+  asks: Confirm | Confirm PO-000003? To change it afterwards, reopen it. | Cancel | Confirm
+  Confirm says: PO-000003 is confirmed.
+
+=== second: evan.park  
+  columns: #|Item|Quantity|Unit|Description|Warehouse|Needed By|For Sales Order Line|For Material of Work Order|
+  units offered: kilogram | KGM/gram | GRM/milligram | MGM/tonne | TNE/pound | LBR/ounce | ONZ/metre | MTR/millimetre | MMT/centimetre | CMT/kilometre | KMT/inch | INH/foot | FOT/yard | YRD/square metre | MTK/square centimetre | CMK/square millime
+  Create: Purchase Request "RQ-000006" created
+  asks: Submit | Submit RQ-000006? Purchasing can order it then. Until they do, you can withdraw it. | Cancel | Submit
+  Submit says: RQ-000006 is submitted.
+  in the database: [{"no":"RQ-000006","s":"submitted","n":1,"code":"PAPER-120","d":null,"q":60,"unit":"H87","b":60,"w":"YARD","o":0,"open":60},{"no":"RQ-000006","s":"submitted","n":2,"code":"SCREW-5","d":null,"q":1,"unit":"XBX","b":200,"w":null,"o":0,"open":200}]
+
+=== byhand: paul.wick  
+  columns: #|Item|Quantity|Unit|Price|Discount|Received|Expected On|Warehouse|For Sales Order Line|For Material of Work Order|For Request Line|For Operation|Scrapped Pieces Are Paid|Description|Supplier's Code|Tax Rate|
+  request lines offered: RQ-000001 · 2 // RQ-000006 · 2 // RQ-000001 · 1 // RQ-000004 · 1 | · | Garden Bench // RQ-000001 · 3 // RQ-000005 · 1 // RQ-000006 · 1 // RQ-000003 · 1 | · | Wood Glue // RQ-000002 · 1 // RQ-000005 · 2
+  Create: 
+ERR keyboard.press: Target page, context or browser has been closed
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+page.screenshot: Target page, context or browser has been closed
+    at shot (/home/user/acc/ui.cjs:8:23)
+    at /home/user/acc/ui.cjs:11:257 {
+  log: []
+}
+
+Node.js v22.24.0
+
+=== close: paul.wick  
+  asks: Close | Close RQ-000003? What is still open on it will not be ordered any more. That is for good. | Cancel | Close
+  Close says: RQ-000003 is closed.
+  in the database: [{"no":"RQ-000003","s":"closed","n":1,"code":"GLUE-W","d":null,"q":18.5,"unit":"KGM","b":18.5,"w":"WORKSHOP","o":18.5,"open":0}]
+
+=== print: paul.wick  
+  PAPER: Purchase Orders | PO-000002 | Receive | Reopen | Close | Edit | This record can't be changed or deleted in its current status. | Print | Your company, street, postcode and city | Purchase Order PO-000002 | Order Date | Dec 26, 2026 | Supplier | Oaks Timber | Currency | USD | Deliver To | Workshop | Lines | #	Line	Item Code	Supplier's Code | Item	Description | Quantity	Unit | Warehouse | Price | Discount	Tax Rate | Amount	Expected On | 1	1	OAK-28	—	Oak Board 28 mm	—	12.05	metre	Workshop	8.45	0.00%	—	$101.82	— | 2	2	BENCH	—	Garden Bench	—	5	piece	Workshop	—	0.00%	—	—	— | Total | $101.82 | Tax | $0.00 | Total with Tax | $101.82 | Lines without a price, not in the total: | 1 | Prices are without tax. | Attachments | Upload | Loading attachments… | Created by | Paul Wick | · | 3m ago | Updated by | Paul Wick | · | 2m ago
+  all in the menus of a request: Workbench/HotERP/Add to favorites/Open in new tab/Copy link/Add to favorites/Open in new tab/Copy link/Add to favorites/Open in new tab/Copy link/Add to favorites/Open in new tab/Copy link/Add to favorites/Open in new tab/Copy link/Add to favorites/Open in new tab/Copy link/Add to favorites/Open in new tab/Copy link/Add to favorites/Open in new tab/Copy link/Add to favorites/Open in new tab/Copy link/Add to favorites/Open in new tab/Copy link/Add to favorites/Open in new tab/Copy link/Add to favorites/Open in new tab/Copy link/Add to favorites/Open in new tab/Copy link/Add to favorites/Open in new tab/Copy link/Add to favorites/Open in new tab/Copy link/Add to favorites/Open in new tab/Copy link/Add to favorites/Open in new tab/Copy link/Add to favorites/Open in new tab/Copy link/Add to favorites/Open in new tab/Copy link/Add to favorites/Open in new tab/Copy link/Add to favorites/Open i
+
+=== look: evan.park  
+  the page: Purchase Requests | Comments | RQ-000001 | Locked | Withdraw | Edit | This record can't be changed or deleted in its current status. | Details | Lines | 3 | Attachments | Activity | 5 | Request | Status | Submitted | Requested By | Evan Park | Note | For the café benches | Lines | 3 | Line | Item | Description | Quantity | Unit | Warehouse | Ordered | Open | Actions | 1 | Wood Screw 5 × 60 | — | 3 | box | Workshop | 600 piece | 0 piece | 2 | Oak Board 28 mm | — | 12.05 | metre | Workshop | 12.05 metre | 0 metre | 3 | Bar Clamp 120 cm | Clamps, 120 cm | 2 | piece | Workshop | 2 piece | 0 piece | View All | System information
+  in the database: [{"no":"RQ-000001","s":"submitted","n":1,"code":"SCREW-5","d":null,"q":3,"unit":"XBX","b":600,"w":"WORKSHOP","o":600,"open":0},{"no":"RQ-000001","s":"submitted","n":2,"code":"OAK-28","d":null,"q":12.05,"unit":"MTR","b":12.05,"w":"WORKSHOP","o":12.05,"open":0},{"no":"RQ-000001","s":"submitted","n":3,"code":"CLAMP-120","d":"Clamps, 120 cm","q":2,"unit":"H87","b":2,"w":"WORKSHOP","o":2,"open":0}]
+  the list: Purchase Requests | Comments | All Purchase Requests | 3 | View settings | Import | New Purchase Request | Sorted by Number | Filter | Number | Status | Requested By | Note | Created At | RQ-000006 | Submitted | Evan Park | A spare box | Dec 26, 2026 11:13 am | RQ-000005 | Rejected | Evan Park | A spare box | Dec 26, 2026 11:10 am | RQ-000001 | Submitted | Evan Park | For the café benches | Dec 26, 2026 11:08 am | 3 records | Add calculation | Add calculation | Add calculation | Add calculation | Add calculation
+
+=== import: evan.park
+MAP Import Purchase Request Line | Map columns to object fields. | 1. Upload | 2. Mapping | 3. Preview | Request is set to “RQ-000007” on every row. Your file does not need this column. | Mapping template: | No saved templates | Save current | Auto-matched 6 columns — review and adjust below. | Column	Maps To	Status | Item | Item | Auto-matched · High confidence | Mapped | Quantity | Number | Quantity * | Auto-matched · High confidence | Mapped | Unit | Unit | Auto-matched · High confidence | Mapped | Description | Description | Auto-matched · High confidence | Mapped | Warehouse | Warehouse | Auto-matched · High confidence | Mapped | Needed By | Date | Needed By | Auto-matched · High confidence | Mapped | Cancel | Back | Next | Close
+press Next
+   Import Purchase Request Line | Review data before importing. | 1. Upload | 2. Mapping | 3. Preview | Request is set to “RQ-000007” on every row. Your file does not need this column. | Import options | When a row matches an existing record | Always create new | Keep unknown option values | Import in the background(runs as an undoable job) | #	Item	Quantity	Unit	Description	Warehouse	Needed By | 1 | 2 | 3 | 4 | 5 | 6 | Showing 6 of 6 rows | Check every row against the server before importing. | Validate data | Cancel | Back | Import 6 Rows | Close
+press Import 6 Rows
+   Import Purchase Request Line | 1. Upload | 2. Mapping | 3. Preview | Import finished with errors | 3 created | 3 skipped | Row 4: Item: No matching record for "NO-SUCH" | Row 5: Quantity: Quantity must be ≥ 0 | Row 6: Line 5: choose an item, or describe what you need. | Download failed rows | Close | Close
+IN THE DATABASE [{"n":1,"code":"SCREW-5","d":null,"q":2,"unit":"XBX","w":"WORKSHOP","b":"2027-02-03"},{"n":2,"code":"OAK-28","d":null,"q":7.25,"unit":"MTR","w":"YARD","b":null},{"n":3,"code":null,"d":"A stool for the office","q":3,"unit":null,"w":null,"b":null}]
+
+=== picker: paul.wick
+offered: RQ-000001 · 2 // RQ-000006 · 2 // RQ-000001 · 1 // RQ-000004 · 1 · Garden Bench // RQ-000007 · 1 // RQ-000001 · 3 // RQ-000005 · 1 // RQ-000007 · 2 // RQ-000007 · 3 // RQ-000006 · 1 // RQ-000003 · 1 · Wood Glue // RQ-000002 · 1 // RQ-000005 · 2
+typed Sanding : nothing
+typed PAPER-120 : nothing
+typed RQ-000006 : nothing
+typed 000006 : nothing
+typed Clamps : RQ-000001 · 3
+all records: Select… | Filters | NAME | ITEM | OPEN | NEEDED BY | RQ-000001 · 2 | Oak Board 28 mm | 0 metre	— | RQ-000006 · 2 | Wood Screw 5 × 60 | 200 piece	— | RQ-000001 · 1 | Wood Screw 5 × 60 | 0 piece	— | RQ-000004 · 1 | Garden Bench | 0 piece	Jan 7, 2027 | RQ-000007 · 1 | Wood Screw 5 × 60 | —	Feb 3, 2027 | RQ-000001 · 3 | Bar Clamp 120 cm | 0 piece	— | RQ-000005 · 1 | Sanding Paper 120 | 0 piece	— | RQ-000007 · 2 | Oak Board 28 mm | —	— | RQ-000007 · 3	—	—	— | RQ-000006 · 1 | Sanding Paper 120 | 30 piece	— | 13 records · Page 1 of 2 | Close
+wk requests 7 lines 13 order lines for them 7 | closed 1, draft 1, rejected 1, submitted 4
+  ok   ordered of every request line follows from the order lines that name it 
+  ok   open = base quantity − ordered while submitted, else zero 
+  ok   a line of an order names a request line of the same item 
+  ok   no request that is a draft or rejected has a line that an order names (cancelled ones do not count) 
+  asked for more than was requested, drafts included: 0 
+0 differences
+wk items 6 | on hand rows 2 | ledger rows 2 | sales orders 1 lines 1 | purchase orders 4 lines 7 | posted deliveries and returns 0 receipts 0
+  ok   on hand = sum of the ledger, for each item, warehouse and batch 
+  ok   nothing on hand below zero 
+  ok   of an item with batches the row without batch is zero 
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   sales: progress follows from the lines 
+  ok   sales: to be replaced ≤ returned ≤ delivered 
+  ok   sales: no document in force names an order that is cancelled or was never confirmed 
+  ok   sales: every posted line has its ledger rows, services have none 
+  ok   sales: total = sum of the amounts 
+  ok   sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   purchase: progress follows from the lines 
+  ok   purchase: to be replaced ≤ returned ≤ delivered 
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed 
+  ok   purchase: every posted line has its ledger rows, services have none 
+  ok   purchase: total = sum of the amounts 
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   reserved is between zero and open, and zero on an order that is not live 
+  more reserved than can be used: nowhere
+0 differences
+
+=== byhand again, the line chosen by its number: paul.wick
+  columns: #|Item|Quantity|Unit|Price|Discount|Received|Expected On|Warehouse|For Sales Order Line|For Material of Work Order|For Request Line|For Operation|Scrapped Pieces Are Paid|Description|Supplier's Code|Tax Rate|
+  request lines offered: RQ-000005 · 1 // RQ-000001 · 2 // RQ-000006 · 2 // RQ-000001 · 1 // RQ-000004 · 1 | · | Garden Bench // RQ-000001 · 3 // RQ-000006 · 1 // RQ-000003 · 1 | · | Wood Glue // RQ-000002 · 1 // RQ-000005 · 2
+  the line meant, from the database: RQ-000006 · 1
+  Create: Purchase Order "PO-000004" created
+  asks: Confirm | Confirm PO-000004? To change it afterwards, reopen it. | Cancel | Confirm
+  Confirm says: PO-000004 is confirmed.
+  in the database: [{"no":"RQ-000006","s":"submitted","n":1,"code":"PAPER-120","d":null,"q":60,"unit":"H87","b":60,"w":"YARD","o":30,"open":30},{"no":"RQ-000006","s":"submitted","n":2,"code":"SCREW-5","d":null,"q":1,"unit":"XBX","b":200,"w":null,"o":0,"open":200}]

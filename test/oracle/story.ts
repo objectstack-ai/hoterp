@@ -13,6 +13,7 @@
 import { onTestFailed } from 'vitest';
 import { COST_STEPS, costTellers, playCosts, type CostKind, type CostStep } from './cost-story';
 import { CORRECTIONS, createModel, type Again, type Answer, type Day, type Item, type Model, type Movement, type MovementLine, type ReorderLevel } from './model';
+import { halfTellers } from './half-story';
 import { madeBatches, madeItems, makingTellers, playMaking, workshop, type MakingKind, type MakingStep, type Workshop } from './making-story';
 import { books, MONEY_STEPS, moneyTellers, office, playMoney, type MoneyKind, type MoneyStep, type Office, type Rates } from './money-story';
 import { isOn, laboratory, playQuality, QUALITY_STEPS, qualityTellers, type Laboratory, type QualityStep, type QualitySwitches } from './quality-story';
@@ -231,6 +232,8 @@ export interface StoryOptions {
   trade?: boolean | Partial<Record<TradeKind, boolean>>;
   /** Part 2B of stage 2: purchase requests and what is ordered from them, left out unless asked for. It needs `trade`. */
   requests?: boolean;
+  /** Drafts for a part of a piece before the buttons that ask for goods again (`half-story.ts`), left out unless asked for. It needs `requests`. */
+  halfPieces?: boolean;
   /** Stage 3, parts 3A and 3B: bills and payments, left out unless asked for, with switches as `trade` has them. It needs `trade`. */
   money?: boolean | Partial<Record<MoneyKind, boolean>>;
   /** Stage 3, part 3C: what goods cost, in the same way. It needs `trade`; with `money` too, an added cost may come from a supplier's bill. */
@@ -277,9 +280,10 @@ export function story(options: StoryOptions & { requests?: false; making?: false
 export function story(options: StoryOptions): AnyStep[];
 export function story(options: StoryOptions): AnyStep[] {
   nameOnFailure(options);
-  const { seed, length = 200, today, kinds = {}, trade = false, requests = false, making = false, workOrderReservations = false, makeMissing = false, money = false, costs = false, quality = false } = options;
+  const { seed, length = 200, today, kinds = {}, trade = false, requests = false, halfPieces = false, making = false, workOrderReservations = false, makeMissing = false, money = false, costs = false, quality = false } = options;
   if ((money || costs) && !trade) throw new Error('A story of bills or costs needs orders: trade');
   if (requests && !trade) throw new Error('A story of requests needs orders: trade');
+  if (halfPieces && !requests) throw new Error('A story of drafts for a part of a piece needs requests');
   if (workOrderReservations && !making) throw new Error('A story of reservations for work orders needs them: making');
   if (makeMissing && !workOrderReservations) throw new Error('A story of what is missing needs reservations: workOrderReservations');
   if (costs && making) throw new Error('The model does not know yet what made goods cost');
@@ -688,11 +692,13 @@ export function story(options: StoryOptions): AnyStep[] {
     }));
   }
   if (requests) {
-    tellers.push(...requestTellers({
+    const tools = {
       model, tell, between, chance, pick, slip, newId, today: () => day, addDays, partOf, warehouses: places.warehouses,
       items: places.items.filter((item) => on('batches') || !item.batches), levels: places.levels,
       suppliers: places.market!.suppliers.filter(({ active }) => active !== false),
-    }));
+    };
+    tellers.push(...requestTellers(tools));
+    if (halfPieces) tellers.push(...halfTellers({ ...tools, customer: places.market!.customers.find(({ active }) => active !== false)!.code, makes: makeMissing }));
   }
   if (making) {
     const switches = making === true ? {} : making;

@@ -65,24 +65,29 @@ export const baseQuantity = (
 };
 
 /**
- * How much a line of a draft asks for, as a whole number, where a draft is counted so that nothing is asked for twice (rules 47 and 49 of docs/stages/02/design.md, 255 and 273 of
+ * How much a line of a draft asks for, in ten decimals (2.5 pieces are 25000000000n), where a draft is counted so that nothing is asked for twice (rules 47 and 49 of docs/stages/02/design.md, 255 and 273 of
  * docs/stages/05/design.md): its base quantity, and for a line that rule 2 would refuse its quantity × what its unit holds, not rounded. A line that breaks rule 1, or one in a unit that the
  * item no longer has, asks for nothing. ⛔ Everywhere else a line that breaks rule 1 or 2 counts for nothing: take `baseQuantity` there.
  *
- * What is left beside it can have more decimals than the item, so whoever asks for the rest rounds it up. For that, what lies below the smallest quantity that can be counted here is cut off.
+ * This is exact, as the product of two quantities has ten decimals at most. ⛔ Add up what all drafts ask for before anything is cut off or rounded: `leftBeside`.
  */
-export const askedQuantity = (...[line, item, unit]: Parameters<typeof baseQuantity>): number => {
+export const askedQuantity = (...[line, item, unit]: Parameters<typeof baseQuantity>): bigint => {
   const { refusal, base_quantity } = baseQuantity(line, item, unit);
-  if (!refusal) return whole(base_quantity);
-  if (refusal.code === 'QUANTITY_NOT_ABOVE_ZERO' || refusal.code === 'UNIT_NOT_OF_ITEM') return 0;
+  if (!refusal) return BigInt(whole(base_quantity)) * 100000n;
+  if (refusal.code === 'QUANTITY_NOT_ABOVE_ZERO' || refusal.code === 'UNIT_NOT_OF_ITEM') return 0n;
   const each = !line.unit || line.unit === item.base_unit ? 1 : unit!.base_units_per_unit;
-  return Number((BigInt(whole(line.quantity)) * BigInt(whole(each))) / 100000n);
+  return BigInt(whole(line.quantity)) * BigInt(whole(each));
 };
 /** Up to the decimals of an item, as a whole number: 7.5 desks can be neither made nor ordered. */
 export const upToDecimals = (count: number, item: { decimals: unknown }) => {
   const smallest = 10 ** (5 - Number(item.decimals));
   return Math.ceil(count / smallest) * smallest;
 };
+/**
+ * What is left of `wanted` beside what drafts ask for, up to the decimals of the item, both as whole numbers. `asked` is the sum of their `askedQuantity`. It is zero or less when they have it
+ * all. What lies below the fifth decimal of the sum can be cut off, because what is wanted has none of that and the rest goes up.
+ */
+export const leftBeside = (wanted: number, asked: bigint, item: { decimals: unknown }) => upToDecimals(wanted - Number(asked / 100000n), item);
 
 /** Rule 35: the most that may be delivered of this ordered quantity, both as whole numbers: with the percentage of the item, cut to its decimals. */
 export const mostFor = (ordered: number, item: { may_exceed_percent: unknown; decimals: unknown }) => {

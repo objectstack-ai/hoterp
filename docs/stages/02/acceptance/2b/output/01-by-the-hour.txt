@@ -1,0 +1,70 @@
+# EX-02-46 and 47
+EX-02-46+47
+  ok   projected 170
+  ok   Request while not low refused [true]
+      "Not low, so there is nothing to request: SCREW-HRJW6P @ MAIN-HRJW6O.
+Nothing was requested."
+  ok   projected 90
+   checked at 16:00:03 by the server's clock
+  ok   hourly check: projected, low, suggested [90,true,310]
+      {"made":[{"request":"RQ-000204","lines":"1"}]}
+  ok   the draft [[310,"H87"]]
+  ok   until submitted 90
+   checked at 17:00:03 by the server's clock
+  ok   hourly check: still low [90,true,310]
+  ok   submit true
+  ok   submitted 400
+   checked at 18:00:03 by the server's clock
+  ok   hourly check: not low [400,false,null]
+  ok   Order now refused [true]
+      "Not low, so there is nothing to order: SCREW-HRJW6P @ MAIN-HRJW6O.
+Nothing was ordered."
+1 examples, 0 differences
+
+# New examples C and E
+New C
+  ok   projected 12.2
+   checked at 19:00:02 by the server's clock
+  ok   hourly check: projected, low, suggested [12.2,true,33.3]
+      {"made":[{"order":"PO-000252","supplier":"MILL","lines":"1"}]}
+  ok   1. Order on the request [[2.2,"KGM"]]
+  ok   projected is the same 12.2
+      {"made":[{"request":"RQ-000207","lines":"1"}],"partly":[{"item":"GLUE-HS101N","warehouse":"MAIN-HS101I","drafts":"RQ-000206"}]}
+  ok   2. Request [[30.2,"KGM"]]
+  ok   what Cody is told of Evan’s draft names it true
+  ok   Cody can open it false
+  ok   3. Request again refused [true]
+      "These drafts already ask for GLUE-HS101N @ MAIN-HS101I: RQ-000206, RQ-000207.
+Nothing was requested."
+  ok   3. Order refused [true]
+      "These drafts already ask for GLUE-HS101N @ MAIN-HS101I: RQ-000206, RQ-000207.
+Nothing was ordered."
+  ok   delete a draft true
+  ok   delete a draft true
+      {"made":[{"order":"PO-000253","supplier":"MILL","lines":"1"}]}
+  ok   4. Order [[33.3,"KGM"]]
+      {"made":[{"request":"RQ-000209","lines":"1"}],"partly":[{"item":"PIN-HS101T","warehouse":"MAIN-HS101O","drafts":"RQ-000208"}]}
+  ok   PIN [[12,"H87"]]
+  ok   that draft is named true
+New E
+  ok   before [null,0,0]
+  ok   Evan sets the item refused [true]
+      "Action 'erp_set_requested_item' on 'erp_purchase_request_line' requires capability [erp_decide_on_requests] — caller is missing [erp_decide_on_requests]"
+  ok   CLIP refused [true]
+      "Line 1 asks for a quantity in XBX, and CLIP-HS1020 has only these units: H87. Set another item, or reject or close RQ-000210 and ask for a new request with the right unit."
+  ok   HOOK true
+  ok   base, open [60,60]
+  ok   projected 60
+   checked at 20:00:02 by the server's clock
+  ok   hourly check: projected, low, suggested [60,true,100]
+  ok   HOOK on line 2 refused [true]
+      "Line 2: 0.3 times 12 is 3.6, and HOOK-HS101Z is kept in whole numbers. Change the quantity or the unit."
+  ok   line 2 is as it was [null,null]
+      {"made":[{"order":"PO-000254","supplier":"MILL","lines":"1"}]}
+  ok   draft [[5,"XBX"]]
+  ok   Set Item now refused [true,true]
+      "PO-000254 already orders line 1 of RQ-000210, so its item and warehouse stay."
+  ok   cancel true
+  ok   Set Item: SHOP true
+  ok   projected: MAIN, SHOP [0,60]
+2 examples, 0 differences
