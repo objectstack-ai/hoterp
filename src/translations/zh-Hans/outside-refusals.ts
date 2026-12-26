@@ -72,6 +72,7 @@ export const OUTSIDE_REFUSALS = {
   PIECES_NOT_POSSIBLE: {
     message: '只有由供应商完成的工序，领料单上才能填写件数。请选择工序，或不填件数。',
     reasons: {
+      return: { message: '{{document}} 不能冲销：冲销会把工件再次发出，而 {{order}} 的 {{operation}} 已不再指定服务。请先重新打开 {{order}}，为它重新指定服务。' },
       in_the_house: { message: '{{order}} 的 {{operation}} 没有指定服务，不需要发出。请选择其他工序，或留空。' },
       other_order: { message: '{{operation}} 属于 {{other_order}}，而这张单据对应 {{order}}。请重新选择工序。' },
       first: { message: '{{operation}} 是 {{order}} 第一道报工的工序，此时还没有工件可以发出。请不要填写件数。' },
@@ -90,7 +91,7 @@ export const OUTSIDE_REFUSALS = {
     message: '不能退回 {{pieces}} 件，因为 {{operation}} 只有 {{there}} 件在 {{supplier}} 处。',
     reasons: {
       reversing: { message: '{{document}} 不能冲销：它带走了 {{pieces}} 件，而 {{operation}} 只剩 {{there}} 件在 {{supplier}} 处。请先冲销把它们收回来的单据。' },
-      in_house: { message: '{{document}} 不能冲销：它为 {{operation}} 带走了 {{pieces}} 件，这道工序现在已改为自己做，这些工件也已收回。请先冲销把它们收回来的单据。' },
+      in_house: { message: '{{document}} 不能冲销：它为 {{operation}} 带走了 {{pieces}} 件，这道工序现在已改为自己做，这些工件也已收回。请先冲销把它们收回来的单据；如果那是退料单，冲销前要先为这道工序重新指定服务。' },
     },
   },
 

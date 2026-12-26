@@ -244,7 +244,12 @@ export const piecesToMove = async (ctx: Ctx, issue: Issue, now: Now): Promise<nu
 /** What Reverse of one asks. */
 export const refusePiecesBack = async (ctx: Ctx, issue: Issue, now: Now): Promise<void> => {
   if (!whole(issue.pieces_quantity || 0)) return;
-  if (issue.kind === 'return') await refuseImpossible(ctx, issue, now); // the pieces go out again
+  if (issue.kind === 'return') {
+    // The pieces go out again.
+    const operation = now.operations.find(({ id }) => id === issue.work_order_operation);
+    if (operation && !operation.service) throw { code: 'PIECES_NOT_POSSIBLE', reason: 'return', params: { document: issue.issue_number, operation: titleOf(operation), order: now.order.order_number } };
+    await refuseImpossible(ctx, issue, now);
+  }
   const { operation, pieces, documents, given, refuseSent, refuseThere } = await outsideOf(ctx, issue, now);
   if (issue.kind === 'issue') {
     const { there } = sentOf([...documents, movedBy(issue)]);

@@ -158,10 +158,31 @@ describe('Sending', () => {
       await shop.good(shop.release(id));
       expect(await shop.issues.reverse(document)).toMatchObject({
         code: 'MORE_THAN_AT_SUPPLIER',
-        message: expect.stringMatching(/cannot be reversed: it took 12 pieces along for 20 Coat, which is done in the house now, and they are back\. Reverse first what brought them back\.$/),
+        message: expect.stringMatching(/cannot be reversed: it took 12 pieces along for 20 Coat, which is done in the house now, and they are back\. Reverse first what brought them back; to reverse a return, name the service of the operation again before\.$/),
       });
       await shop.good(shop.reverseReport(report));
       expect(await shop.issues.reverse(document)).not.toHaveProperty('code');
+    });
+
+    it('a return of an operation that is done in the house by now is reversed when the service is named again', async () => {
+      const { id } = await shop.usualOrder();
+      const { document: issue } = await shop.move(id, { pieces: 5 });
+      const { document: back } = await shop.move(id, { kind: 'return', pieces: 5 });
+      const { service } = await shop.operation(id, 20);
+      const doneBy = async (named: unknown) => {
+        await shop.good(shop.reopen(id));
+        await shop.good(shop.change(id, 20, { service: named }));
+        await shop.good(shop.release(id));
+      };
+      await doneBy(null);
+      expect(await shop.issues.reverse(issue)).toMatchObject({ code: 'MORE_THAN_AT_SUPPLIER' });
+      expect(await shop.issues.reverse(back)).toMatchObject({
+        code: 'PIECES_NOT_POSSIBLE',
+        message: expect.stringMatching(/^\S+ cannot be reversed: its pieces would be sent again, and 20 Coat of (\S+) names no service any more\. Reopen \1 and name the service again first\.$/),
+      });
+      await doneBy(service);
+      for (const document of [back, issue]) expect(await shop.issues.reverse(document)).not.toHaveProperty('code');
+      expect(await shop.numbers(id)).toEqual([0, 0, 12, 20, 12]);
     });
 
     // Rule 112: drafts for others take what is reserved for those first, so only what they take beyond that is gone for this order.
