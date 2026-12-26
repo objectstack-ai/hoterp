@@ -88,6 +88,7 @@ stage 1: `IN-000001` for an inspection and `HG-000001` for a hold. A list of ins
 | Hold | | Finish with something rejected, Hold Goods | open | see rules 207, 212 |
 | | open | a decision that leaves nothing | decided | quality manager |
 | | decided | the document of a decision is reversed, scrapped pieces are taken back (rule 213), or a return of materials brings back what *Rework* gave out (rule 214) | open | whoever may reverse it; quality manager; whoever may post the return |
+| | open | a return of materials to it is reversed, and nothing is left (rule 214) | decided | whoever may reverse it |
 | | open, decided | its source is reversed | cancelled | the system |
 
 Nobody edits the item, warehouse, batch, quantity or source of an inspection or a hold, and neither is ever deleted. While an inspection
@@ -242,29 +243,35 @@ a hold can be written at any time, also after it is decided.
      closed (rule 13), because what the receipt line keeps changes as of today. So a bad piece is paid or not whether it was seen at the door or by
      the inspector.
 214. **A line that names a hold** is made by *Scrap*, *Return to Supplier* and *Rework* only. *Return* of materials makes one too, which
-     gives goods back: what is said of posting and reversing it at the end of this rule holds in place of what follows here. Its item, batch
-     and hold do not change, and its document keeps the type, the reason, the warehouse and, for an issue of materials, the work order that
-     the decision gave it; the line does not move to another document or name another receipt line, and Copy leaves the hold out. Its base
-     quantity can be lowered; date, note, unit, the supplier of an issue (to another one) and whether a replacement is wanted can change,
-     lines without a hold can be added, and the line or the whole draft can be deleted: the goods are held all the while. A change that is
-     not allowed is refused when it is saved, or at the latest when the document is posted. When it is posted, the document must still be
-     so, the hold must be open and of the line's item and batch in the document's warehouse, and the line's base quantity must still be left
-     on it; on hand, *held* and *left* go down by it, and the decision is written. It takes nothing usable, so rule 42 does not concern it,
-     and it uses up no reservation, not even the material's own (rules 44 and 124): what is reserved stays, and is only cut to what is still
-     needed or open afterwards. On a draft it counts for what its material still needs, and takes nothing from what is reserved, free or
-     usable (rule 112). Rule 16 and rule 215 concern it as any line of its reason. When its document is reversed, the goods are held again
-     on the same hold, *left* goes up, and the decision is marked as taken back. Such a reversal reserves nothing for such a line, whatever
-     rule 40 says of a return to a supplier: the goods are held, and are reserved when they are decided to be good.
+     gives goods back: the end of this rule says how that one is posted and reversed, and everything else here holds for it as well. Its
+     item, batch and hold do not change, and its document keeps the type, the reason, the warehouse and, for an issue of materials, the work
+     order that the decision gave it; the line does not move to another document or name another receipt line, and Copy leaves the hold out.
+     Its base quantity can be lowered; date, note, unit, the supplier of an issue (to another one) and whether a replacement is wanted can
+     change, lines without a hold can be added, and the line or the whole draft can be deleted: the goods are held all the while. A change
+     that is not allowed is refused when it is saved, or at the latest when the document is posted. When it is posted, the document must
+     still be so, the hold must be open and of the line's item and batch in the document's warehouse, and the line's base quantity must
+     still be left on it; on hand, *held* and *left* go down by it, and the decision is written. It takes nothing usable, so rule 42 does
+     not concern it, and it uses up no reservation, not even the material's own (rules 44 and 124): what is reserved stays, and is only cut
+     to what is still needed or open afterwards. On a draft it counts for what its material still needs, and takes nothing from what is
+     reserved, free or usable (rule 112). Rule 16 and rule 215 concern it as any line of its reason. When its document is reversed, the
+     goods are held again on the same hold, *left* goes up, and the decision is marked as taken back. Such a reversal reserves nothing for
+     such a line, whatever rule 40 says of a return to a supplier: the goods are held, and are reserved when they are decided to be good.
 
      **What *Rework* gave out and the workshop brings back is held again.** Nobody has said that it is good: only *Good after All* and *Use
-     as Is* do that, and they need the right to decide. *Return* (rule 113) makes a line of its own for each hold of which more was issued
-     to the order than returned, with that quantity, on a draft for the hold's warehouse; what did not come from a hold stands on other
+     as Is* do that, and they need the right to decide. *Out* is here what was issued to the order from a hold less what the order brought
+     back to it. *Return* (rule 113) makes a line of its own for each hold that has something out with the order, with that quantity less
+     what other draft returns for the order hold of it, on a draft for the hold's warehouse; what did not come from a hold stands on other
      lines. So the person who brings the goods back sees both and lowers each to what is really there. When it is posted, on hand, *held*
-     and *left* go up by the line, on the same hold, also when that was decided; the decision *Rework* goes down by it, and is marked as
-     taken back when nothing of it is left. The line reserves nothing. A line that names no hold brings back at most what the order was
-     given of that material and batch without a hold, less what such lines brought back: Post refuses more, names the holds, and says that
-     *Return* makes the line for them. After every posting no hold has more brought back than was issued from it. When the return is
-     reversed, on hand, *held* and *left* go down again and the decision goes up; that is refused when less than that is left on the hold.
+     and *left* go up by the line, on the same hold, also when that was decided. The decisions *Rework* of the hold for this order go down
+     by it, the newest first; one of which nothing is left is marked as taken back. The line reserves nothing.
+
+     After every posting, a reversal too, no hold has less than nothing out with an order, and an order has used at least as much of a
+     material and batch as holds have out with it. So a line that names no hold brings back at most what is used beyond that, what reports
+     took included: Post refuses more, names the holds, and says that *Return* makes the line for them.
+
+     When such a return is reversed, on hand, *held* and *left* go down again, and the same decisions go up by what the return took off them
+     and are in force again. That is refused when less than that is left on the hold. The issue of a decision that a return has lowered is
+     not reversed: the return is reversed first, and the refusal names it.
 215. **Block Batch** needs a reason and holds for the whole batch, in every warehouse, also for what comes in later. Nothing of it is
      usable. A blocked batch is refused wherever rule 16 refuses a batch that has expired by today, and with the same exceptions, *scrap*
      and *returned to supplier*, but whatever the document's date is and whoever posts. Receiving, moving, counting and reversing it stay
@@ -274,9 +281,9 @@ a hold can be written at any time, also after it is decided.
      *Where did it go* (rule 123) for the rest. **Unblock Batch** ends it. What waits or is held of the batch stays so, under either.
 216. **Reversing a receipt or a customer's return** also ends what came of its goods: inspections of them that are not done, second ones
      included, are cancelled and the goods no longer wait; holds of them are cancelled and what was left is no longer held. It is refused,
-     naming the document, while a posted document has taken goods from one of these holds: that one is reversed first. Goods that were
-     accepted are ordinary stock, so rules 6, 14, 42 and 204 decide whether they are still there. A draft that names a cancelled hold
-     cannot be posted any more.
+     naming the document, while a posted document has taken goods from one of these holds, an issue of *Rework* also when its goods are
+     back: that one is reversed first, and before it the return (rule 214). Goods that were accepted are ordinary stock, so rules 6, 14, 42
+     and 204 decide whether they are still there. A draft that names a cancelled hold cannot be posted any more.
 217. **Counting.** What waits or is held is on hand and is counted with the rest. A count that would leave less on hand than waits and is
      held is refused and names the lines with their inspections and holds. When such goods really are gone, the inspection is finished with
      them rejected, and the quality manager scraps them from the hold with a note that they were not there. That is a correction, so the
@@ -395,7 +402,7 @@ as is, one desk reworked and passed, two pieces scrapped and made again, and one
 | Rules 18, 40 | reversing a receipt or a customer's return also ends its inspections and holds (rule 216); a line that names a hold gives its goods back to it, and reserves nothing (rule 214) |
 | Rule 38 | a return to the supplier with lines that name no hold leaves behind what waits or is held of its receipt line, see rule 213 |
 | Rules 20 to 23, the count page | a count is refused when it leaves less than waits and is held; what the page lists (rule 217) |
-| Rules 113, 120 | *Return* makes a line of its own for what came from a hold, and its goods are held again; a line without a hold brings back no more than was given without one (rule 214) |
+| Rules 113, 120 | *Return* makes a line of its own for what came from a hold, and its goods are held again; an order has never used less than what holds have out with it (rule 214) |
 | Rules 24, 41 to 43 and 47 to 49 | *usable*, and what waits, see rule 218 |
 | Rules 36, 45, 112 | *Deliver* and *Issue* put no more on a draft than is usable (rule 218); nothing of a blocked batch is reserved; goods that wait are reserved when they are accepted (rule 207) |
 | Movement lines, receipt lines, issue lines for work orders | the hold a line takes goods from, or gives them back to |

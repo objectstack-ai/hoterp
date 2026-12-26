@@ -2054,11 +2054,11 @@ PAINTCO: 1,000.00 and its 50 lines.
 ### EX-03-206 A currency that is kept
 
 SOUTH is billed in JPY. A draft bill for NORTH in USD has one saved line, "Delivery", 1 at 30.00. Through the API its customer is
-changed to SOUTH. Then the currency JPY is sent for it, and then EUR. In another case the only line of a new draft for NORTH in USD is
-deleted, and EUR is chosen.
+changed to SOUTH. Then the currency JPY is sent for it, and then EUR. In another case the only line of a new draft bill for
+NORTH in USD is deleted, and EUR is chosen.
 
 **Answer.** The bill is SOUTH's and stays USD 30.00. JPY is answered as saved, the answer shows USD, and nothing has changed. EUR is
-refused. In the other case EUR is refused too; a new bill can be in EUR.
+refused. In the other case EUR is refused too, and the message says that a new bill is the way; that one can be in EUR.
 
 Rule 94.
 
@@ -2090,6 +2090,7 @@ hold* as editable. NORTH is on hold. For each attempt a separate user holds only
 | Whoever administers the installation, with no position | write the account for sales of an item group; write the account for stock in Settings; take NORTH's hold off; change NORTH's credit limit | yes; yes; no; no |
 | Stock clerk | read the account for sales of an item group; write it; take NORTH's hold off | yes; no; no |
 | Stock clerk, with *Groups* | write the account for sales of an item group | yes |
+| Master data, with *Groups* | write the account for sales of an item group | no |
 | Stock clerk, with *Holds* | take NORTH's hold off | yes |
 | *Holds* alone | take NORTH's hold off | no |
 
