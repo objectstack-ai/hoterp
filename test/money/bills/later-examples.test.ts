@@ -23,12 +23,13 @@ describe('Bills to customers, agreed later', () => {
   const patch = (object: string, id: string, values: Record<string, unknown>, by: 'sales' | 'accountsManager' = 'accountsManager') => well(office.call(by, 'PATCH', `/data/${object}/${id}`, values));
   const dated = (date: unknown) => date && String(date).slice(0, 10);
   const counts = async (bill: { id: string }) => Number((await office.head(bill)).company_amount);
-  const load = async (rows: string[], mappingName?: string) => {
-    const answer = await office.call('accounts', 'POST', '/data/erp_sales_bill/import', { format: 'csv', csv: rows.join('\n'), ...(mappingName ? { mappingName } : {}) });
+  const load = async (rows: string[], mappingName?: string, matchFields?: string[]) => {
+    const answer = await office.call('accounts', 'POST', '/data/erp_sales_bill/import', { format: 'csv', csv: rows.join('\n'), ...(mappingName ? { mappingName } : {}), ...(matchFields ? { matchFields } : {}) });
     expect(answer).toMatchObject({ ok: true });
     return answer.data.results.filter((row: any) => !row.ok).map((row: any) => [row.row, row.error]);
   };
-  const openings = (rows: string[]) => load(['Customer,Reference,Kind,Bill Date,Due Date,Currency,Opening Amount,Note', ...rows], 'erp_sales_bill_spreadsheet');
+  const openings = (rows: string[], matchFields?: string[]) =>
+    load(['Customer,Reference,Kind,Bill Date,Due Date,Currency,Opening Amount,Note', ...rows], 'erp_sales_bill_spreadsheet', matchFields);
 
   it('EX-03-161 one press of Bill, three terms', async () => {
     const [thirty, sixty] = [office.idOf(await office.terms('30 days', 30)), office.idOf(await office.terms('60 days', 60))];
@@ -293,6 +294,44 @@ describe('Bills to customers, agreed later', () => {
       expect(await drafts()).toEqual([['opening', 'INV-11', 10, day(-3)]]);
     });
 
+    // The import screen finds a draft by the fields of the mapping. A request may name others.
+    describe('also with a request that finds the draft in another way', () => {
+      const refused = async (matchFields: string[], bill: { id: string }) => {
+        const [head, lines] = [await office.head(bill), await office.billLines(bill)];
+        expect(await openings([row('INV-40', 999)], matchFields)).toEqual([[1, expect.stringContaining(`The row was matched with ${head.bill_number}, which is not an opening bill`)]]);
+        expect([await office.head(bill), await office.billLines(bill)]).toEqual([head, lines]);
+        expect(await office.rows('erp_sales_bill')).toHaveLength(1);
+      };
+
+      it('makes no opening bill of an ordinary draft', async () =>
+        refused(['customer', 'reference'], await office.draftSalesBill({ reference: 'INV-40', bill_date: day(-1), lines: [{ price: 77 }] })));
+
+      it('leaves the opening draft of another customer', async () =>
+        refused(['reference'], await office.draftSalesBill({ customer: office.idOf('SOUTH'), kind: 'opening', opening_amount: 200, reference: 'INV-40', bill_date: day(-3) }, 'accountsManager')));
+
+      it('leaves the opening draft with another number', async () =>
+        refused(['customer', 'kind'], await office.draftSalesBill({ kind: 'opening', opening_amount: 200, reference: 'INV-41', bill_date: day(-3) }, 'accountsManager')));
+
+      it('changes the one with the number', async () => {
+        expect(await openings([row('INV-40', 200)])).toEqual([]);
+        expect(await openings([row('INV-40', 999)], ['customer', 'reference'])).toEqual([]);
+        expect(await drafts()).toEqual([['opening', 'INV-40', 999, day(-3)]]);
+      });
+    });
+
+    it('is not mentioned any more once somebody changes the draft by hand', async () => {
+      expect(await openings([row('INV-50', 10), row('INV-51', 20)])).toEqual([]);
+      const [first, second] = (await office.rows('erp_sales_bill')).sort((a, b) => (a.reference < b.reference ? -1 : 1)) as { id: string }[];
+      await well(office.editBill(first, { kind: 'bill' }, 'accountsManager'));
+      expect(await office.sums(first)).toEqual([0, 0, 0]);
+      // Post asks for the number, as of any other opening bill.
+      await well(office.editBill(second, { reference: null }, 'accountsManager'));
+      expect(await office.postBill(second, 'accountsManager')).toMatchObject({ code: 'BILL_NOT_POSTED', message: expect.stringContaining('Enter the number that it had before as the reference') });
+      // The same file once more: the draft that is an ordinary bill now stays, and a new one is made.
+      expect(await openings([row('INV-50', 10)])).toEqual([]);
+      expect(await drafts()).toEqual([['bill', 'INV-50', 0, day(-3)], ['opening', null, 20, day(-3)], ['opening', 'INV-50', 10, day(-3)]]);
+    });
+
     it('EX-03-182 writes neither of two rows with one number, and names both', async () => {
       expect((await openings([row('INV-12', 10), row('inv-12', 20)])).map(([number]: [number]) => number)).toEqual([1, 2]);
       expect(await drafts()).toEqual([]);
@@ -332,10 +371,18 @@ describe('Bills to customers, agreed later', () => {
     await well(office.editBill(bill, { note: 'Saved once more' }));
     expect(await counts(bill)).toBe(111.11);
     expect((await office.rows('erp_sales_bill_line', { sales_bill: bill.id })).map(({ company_amount }) => Number(company_amount))).toEqual([111.11]);
+    // The hook of a line is passed by for that write alone, which a person cannot make.
+    const [line] = await office.billLines(bill);
+    for (const values of [{ exchange_rate: null }, { exchange_rate: 5, company_amount: 1 }]) await office.editBillLine(line.id, { price: 300, ...values });
+    expect((await office.billLines(bill)).map(({ amount, company_amount }) => [Number(amount), Number(company_amount)])).toEqual([[300, 333.33]]);
+    expect(await office.sums(bill)).toEqual([300, 0, 300]);
+    await well(office.editBillLine(line.id, { price: 100 }));
     // One that is entered later, for a day nearer to the bill date.
     await office.exchange('EUR', 0.5, day(-2));
     await well(office.editBill(bill, { note: 'And again' }));
     expect(await counts(bill)).toBe(200);
+    await office.posted(bill);
+    expect(await office.editBillLine(line.id, { description: 'Afterwards', exchange_rate: null })).toMatchObject({ ok: false, status: 409 });
   });
 
   it('EX-03-166 a rate that was mistyped, and corrected', async () => {
