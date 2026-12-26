@@ -1,6 +1,8 @@
 import type { Role } from '../../fixtures/stock-company';
 import type { Answer, User } from '../../kit/app';
 import { answered, issueRoom, type IssueLineOf } from '../../making/issues/issues';
+import { ordering } from '../ordering';
+import { receiving } from '../receiving';
 import { openShop, runShop } from '../shop';
 
 type Row = Record<string, any>;
@@ -11,6 +13,8 @@ interface Pieces { kind?: 'issue' | 'return'; pieces?: number | null; at?: numbe
 
 /** What goes to a supplier and comes back as it went, as the examples of part 5B write it. 20 is *Coat*. */
 export const sender = (shop: Shop) => {
+  const { confirmedPurchase } = ordering(shop);
+  const { draftReceipt, postReceipt, reverseReceipt } = receiving(shop);
   const issues = issueRoom(shop as Parameters<typeof issueRoom>[0]);
   const saved = async (order: string, { kind = 'issue', pieces, at = 20, date }: Pieces, by: By): Promise<Answer> =>
     shop.call(by, 'POST', '/data/erp_material_issue', {
@@ -43,13 +47,19 @@ export const sender = (shop: Shop) => {
       }
       return shop.rows('erp_material_issue', { work_order: order });
     },
-    /**
-     * "Receive 10 + 1" for *Coat*. Until card 9 has written rules 276 and 277, the report is made here as for any operation: *sent* follows the reports, whoever makes
-     * them. Then this becomes a receipt.
-     */
-    receive: (order: string, good: number, scrapped = 0, others: Row = {}, at = 20): Promise<Answer> =>
-      shop.report(order, at, good, { ...(scrapped ? { scrapped_quantity: scrapped, scrap_reason: 'work' } : {}), ...others }),
-    received: async (order: string, good: number, scrapped = 0, others: Row = {}, at = 20): Promise<string> => (await shop.good(sending.receive(order, good, scrapped, others, at))).id,
+    /** A draft receipt of *Coat*, on a purchase order of its own. */
+    async arrived(order: string, good: number, scrapped = 0): Promise<string> {
+      const { lines: [line] } = await sending.ordered(order, good || scrapped);
+      return (await draftReceipt([{ for: line!, good, scrapped }])).id;
+    },
+    /** "Receive 10 + 1" for *Coat*. Answers the id of the receipt. */
+    async received(order: string, good: number, scrapped = 0): Promise<string> {
+      const receipt = await sending.arrived(order, good, scrapped);
+      await shop.good(postReceipt(receipt));
+      return receipt;
+    },
+    postReceipt,
+    reverseReceipt,
     reverseReport: (report: string): Promise<Answer> => shop.press('erp_production_report', 'erp_reverse_production_report', report, 'production', {}),
     /** The report of an operation that is in force. */
     reportOf: async (order: string, at: number): Promise<string> => {
@@ -61,24 +71,13 @@ export const sender = (shop: Shop) => {
       const row = await shop.operation(order, at);
       return ['sent', 'at_supplier', 'ready', 'left_to_do', 'to_send'].map((field) => Number(row[`${field}_quantity`] ?? 0));
     },
-    /** A confirmed purchase order for outside work. */
-    async ordered(order: string, quantity: number, { at = 20, supplier = 'Bright Coating', service = 'COATING' } = {}): Promise<{ id: string; number: string }> {
-      const { id, order_number } = await shop.create('purchasing', 'erp_purchase_order', { supplier: shop.idOf(supplier) });
-      const work_order_operation = (await shop.operation(order, at)).id;
-      await shop.create('purchasing', 'erp_purchase_order_line', { purchase_order: id, item: shop.idOf(service), quantity, price: 6, warehouse: shop.idOf('MAIN'), work_order_operation });
-      await shop.good(shop.press('erp_purchase_order', 'erp_confirm_purchase_order', id, 'purchasing'));
-      return { id, number: order_number };
-    },
+    /** A confirmed purchase order for *Coat*. */
+    ordered: (order: string, quantity: number) => confirmedPurchase('Bright Coating', [{ for: [order], quantity }]),
     since: async (order: string, at = 20) => (await shop.operation(order, at)).at_supplier_since?.slice(0, 10) ?? null,
   };
   return sending;
 };
 
-export const openSender = async (...app: Parameters<typeof openShop>) => {
-  const shop = await openShop(...app);
-  return { ...shop, receiveGoods: shop.receive, ...sender(shop) };
-};
-export const runSender = async (...app: Parameters<typeof runShop>) => {
-  const shop = await runShop(...app);
-  return { ...shop, receiveGoods: shop.receive, ...sender(shop) };
-};
+const withSender = <Room extends Shop>(shop: Room) => ({ ...shop, receiveGoods: shop.receive, ...sender(shop) });
+export const openSender = async (...app: Parameters<typeof openShop>) => withSender(await openShop(...app));
+export const runSender = async (...app: Parameters<typeof runShop>) => withSender(await runShop(...app));

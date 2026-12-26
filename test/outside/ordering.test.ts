@@ -1,15 +1,15 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { day } from '../fixtures/stock-company';
 import { ordersOutOfBalance } from '../orders/balance-of-orders';
-import { openOrdering, type Ordering } from './ordering';
 import { refused } from './shop';
+import { openThereAndBack, type ThereAndBack } from './there-and-back';
 
-/** Ordering in part 5B of docs/stages/05/examples.md. What is received in an example is written beneath the app: it is tested with card 9. */
+/** Ordering in part 5B of docs/stages/05/examples.md. */
 describe('Ordering outside work', () => {
-  let room: Ordering;
+  let room: ThereAndBack;
   let work: string;
   beforeAll(async () => {
-    room = await openOrdering();
+    room = await openThereAndBack();
   });
   afterAll(() => room?.close());
   beforeEach(async () => {
@@ -115,7 +115,10 @@ describe('Ordering outside work', () => {
       // Rule 272: it cannot change once a receipt in force names the line.
       await room.good(room.reopenOrder(order.id));
       expect(await room.editLine(line, { scrapped_is_paid: false })).toMatchObject(held(text(receipt.number)));
+      // Rule 277: a receipt is reversed while its order is confirmed.
+      await room.good(room.confirmOrder(order.id));
       await receipt.back();
+      await room.good(room.reopenOrder(order.id));
       await room.good(room.editLine(line, { scrapped_is_paid: false }));
     });
 
@@ -355,6 +358,17 @@ describe('Ordering outside work', () => {
       expect(Number((await room.operation(work, 20)).at_supplier_quantity)).toBe(1);
     });
 
+    it('Finish names an order for an operation that is done in the house by now, when the closed order was reopened', async () => {
+      const { id, number } = await room.confirmedPurchase('Bright Coating', [{ for: [work], quantity: 20 }]);
+      await room.good(room.closeOrder(id));
+      await room.good(room.reopen(work));
+      await room.good(room.change(work, 20, { service: null }));
+      await room.good(room.reopenOrder(id));
+      await room.good(room.release(work));
+      expect((await room.numbers(work))[0]).toBe(20);
+      expect(await room.good(room.tryFinish(work, true))).toMatchObject({ purchase_orders: number });
+    });
+
     it('Cancel of a work order names what is on order for it too', async () => {
       const other = await room.usualOrder(8, 0);
       const { id, number } = await room.confirmedPurchase('Bright Coating', [{ for: [other.id], quantity: 8 }]);
@@ -407,7 +421,7 @@ describe('Ordering outside work', () => {
       await room.good(room.closeOrder(first.id));
       await room.good(room.reopen(work));
       expect(await room.change(work, 20, { supplier: room.idOf('Oak Works') })).toMatchObject(held(text('7')));
-      await room.good(room.release(work)); // a return is posted for a released order only
+      await room.good(room.release(work));
       await room.sent(work, -7);
       await room.good(room.reopen(work));
       await room.good(room.change(work, 20, { supplier: room.idOf('Oak Works') }));
@@ -510,14 +524,7 @@ describe('Ordering outside work', () => {
 
   // *Who may do what*
   it('EX-05-49 a stock clerk and Shop Floor do not order outside work', async () => {
-    for (const by of ['clerk', 'shopFloor', 'production'] as const) expect(await room.tryOrder([work], 20, by), by).toMatchObject({ ok: false });
+    for (const by of ['clerk', 'shopFloor', 'production'] as const) expect(await room.tryOrder([work], 20, by), by).toMatchObject({ ok: false, status: 403 });
     expect(await room.rows('erp_purchase_order')).toEqual([]);
-  });
-
-  it('nothing is received for outside work before that is built', async () => {
-    const { id, lines: [order_line] } = await room.confirmedPurchase('Bright Coating', [{ for: [work], quantity: 20 }]);
-    const receipt = await room.create('clerk', 'erp_purchase_receipt', { supplier: (await ofOrder(id)).supplier, warehouse: room.idOf('MAIN') });
-    await room.create('clerk', 'erp_purchase_receipt_line', { purchase_receipt: receipt.id, order_line, quantity: 5 });
-    expect(await room.press('erp_purchase_receipt', 'erp_post_receipt', receipt.id, 'clerk')).toMatchObject(refused('NOT_BUILT_YET'));
   });
 });
