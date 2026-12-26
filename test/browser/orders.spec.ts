@@ -26,11 +26,12 @@ test.beforeAll(async () => {
 test.afterAll(() => room?.close());
 
 const linesIn = (page: Page) => page.getByRole('main').getByRole('row').filter({ has: page.getByRole('spinbutton', { name: 'Quantity' }) });
+const openPicker = (line: Locator, picker: number) =>
+  line.getByRole('cell').filter({ has: line.page().getByRole('button', { name: 'Browse all records' }) }).nth(picker).getByRole('button').first().click();
 /** Chooses the record with this name in the picker of a line that comes at this place. */
 const choose = async (line: Locator, picker: number, name: string) => {
-  const page = line.page();
-  await line.getByRole('cell').filter({ has: page.getByRole('button', { name: 'Browse all records' }) }).nth(picker).getByRole('button').first().click();
-  await page.getByRole('option', { name }).click();
+  await openPicker(line, picker);
+  await line.page().getByRole('option', { name }).click();
 };
 /** The saved lines come after the page, and replace a line that was added before them: objectstack-ai/objectstack#44936. So this waits for them. */
 const edit = async (page: Page, object: string, id: string) => {
@@ -42,10 +43,17 @@ const edit = async (page: Page, object: string, id: string) => {
 // The grid copies the fields that a line and the record chosen on it have in common, unless the column says no.
 test('a purchase order line for a sales order line takes nothing from it, not its price either', async ({ page }) => {
   await openAs(page, room.app, both, '');
-  const { id, lines } = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 2, price: null }] }, both);
+  const { id, lines } = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'SCREW', quantity: 2, price: null }] }, both);
   await edit(page, 'erp_purchase_order', id);
   await page.getByRole('button', { name: 'Add line' }).click();
   await expect(linesIn(page)).toHaveCount(2);
+  // What was sold is no desk, so it is not offered for one.
+  await choose(linesIn(page).nth(1), 0, 'Desk');
+  await openPicker(linesIn(page).nth(1), 2);
+  await expect(page.getByText('No options found')).toBeVisible();
+  await expect(page.getByRole('option', { name: sold.number })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await choose(linesIn(page).nth(1), 0, 'Screw');
   for (const row of [0, 1]) {
     const line = linesIn(page).nth(row);
     await choose(line, 2, sold.number);
@@ -53,7 +61,6 @@ test('a purchase order line for a sales order line takes nothing from it, not it
     await expect(line.getByRole('spinbutton', { name: 'Price' })).toHaveValue('');
     await expect(line.getByRole('spinbutton', { name: 'Quantity' })).toHaveValue(row ? '' : '2');
   }
-  await choose(linesIn(page).nth(1), 0, 'Desk');
   await linesIn(page).nth(1).getByRole('spinbutton', { name: 'Quantity' }).fill('3');
   await page.getByRole('button', { name: 'Save' }).click();
   const saved = async () => (await room.rows('erp_purchase_order_line', { purchase_order: id })).map((line) => [line.sales_order_line, line.price, line.description ?? null]);
