@@ -128,9 +128,9 @@ installations, by a session that had no part in the design, the code or the revi
 ([issue 435](https://github.com/objectstack-ai/hoterp/issues/435)). No code and no test of the app was read for it, and nothing was repaired on
 the way.
 
-**Result: passed on `bb2f178`, with two findings.** Every example of the part gives the calculated answer. A year by the meter gives the 14 jobs of
+**Result: passed on `bb2f178`, with ObjectStack `0.0.0-next-20261225025254`, and with two findings.** Every example of the part gives the calculated answer. A year by the meter gives the 14 jobs of
 the calendar worked out before. None of the two findings makes a wrong number: one list shows too many machines
-(the platform's), and the owner of the installation can change a reading
+([objectstack#45832](https://github.com/objectstack-ai/objectstack/issues/45832)), and the owner of the installation can change a reading
 ([#441](https://github.com/objectstack-ai/hoterp/issues/441)). It is not to be released before the platform's next official version, for the
 reason given for 6E-1.
 
@@ -178,7 +178,7 @@ the readings copied into the database had places that the machines did not know,
 
 | Issue | What is left | Waits for |
 |---|---|---|
-| under [objectstack#44151](https://github.com/objectstack-ai/objectstack/issues/44151) | The list behind *Meters Not Read for 30 Days* leaves out the condition of the 30 days | platform |
+| [objectstack#45832](https://github.com/objectstack-ai/objectstack/issues/45832) | The list behind *Meters Not Read for 30 Days* does not apply the condition of the 30 days: 108 machines where the number is 6, so 102 too many | platform |
 | [#441](https://github.com/objectstack-ai/hoterp/issues/441) | The owner can change a reading | HotERP |
 
 **Not verified:** the examples one by one on the screens, where only the walk of check 5 was done; Docker, which has no image of a `next` version; an official version of the
