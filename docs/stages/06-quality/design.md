@@ -185,8 +185,10 @@ a hold can be written at any time, also after it is decided.
      report makes or dates it when it is posted, as rule 118 has it, also while all its pieces wait; for rule 118 a batch that a report in
      force names counts as one with a ledger row. So reports date a batch in the order they are posted, as in stage 4, and inspections never
      do. With part 4B, rule 126 reserves pieces when they come into stock.
-     - For an inspection or a hold of pieces the order must be released, as for every posting; on a reopened or finished order Finish and
-       the decisions are refused. Start, Split and filling in rows post nothing and stay possible.
+     - An inspection or a hold of pieces names no warehouse, because they are in none; Finish and the decisions bring them into the
+       warehouse of their receipt when a receipt for outside work reported them (rule 276), otherwise into the one the order has at that
+       moment. The order must be released for them, as for every posting; on a reopened or finished order Finish and the decisions are
+       refused. Start, Split and filling in rows post nothing and stay possible.
      - Finish of the **work order** is refused, naming them, while pieces wait or are held. *Finish anyway* does not pass over this.
      - **Reversing the report** takes back everything that came of its pieces: every inspection that names the report and is not done is
        cancelled, and every hold that names it, however many inspections came one after the other; *scrapped* goes down by the report's
@@ -204,8 +206,8 @@ a hold can be written at any time, also after it is decided.
      Holding and *Inspect Goods* are not refused for the sake of reservations: like a count, they report what is so. If less is usable then
      than is reserved, nobody's reservation is cut; the item is listed under *Reserved beyond stock* (rule 42) and the answer says so.
 213. **Decisions.** Each is a button of its own on the hold, asks for a quantity above zero, by default what is left, and is refused when it
-     is more than what is left. The two that make a draft offer what is left, less what earlier drafts for the hold still have on them, and
-     refuse more than that. A hold may have several. Those marked * need a note.
+     is more than what is left. The two that make a draft offer what is left, less what earlier drafts for the hold still have on them, and refuse more
+     than that; where nothing is left to offer they are refused and name those drafts. A hold may have several drafts. Those marked * need a note.
 
      | Decision | Goods in stock | Pieces at an operation |
      |---|---|---|
@@ -213,8 +215,8 @@ a hold can be written at any time, also after it is decided.
      | Use as Is * | no longer held | passed on |
      | Inspect Again | on a new inspection, for goods that were repaired or sorted, with the plan of the first or another one; for a hold made by hand a plan is chosen. It has the kind of the first, or *in stock*. The goods wait again | the same; they stay waiting pieces |
      | Scrap | an issue with the reason *scrap* is posted at once, today, and names the hold | go from *good* to *scrapped* of their operation, so that they can be made again |
-     | Return to Supplier | makes a draft and stays held until it is posted. From a receipt for an order: a return of that receipt line, for which the button asks whether a replacement is wanted. Otherwise an issue with the reason *returned to supplier*, to the supplier of the hold or one that is chosen; without either it is refused | |
-     | Rework | makes a draft issue of materials for a released work order that is chosen, and stays held until it is posted | |
+     | Return to Supplier | makes a draft and stays held until it is posted. From a receipt for an order: a return of that receipt line, for which the button asks whether a replacement is wanted. In every other case an issue with the reason *returned to supplier*, to the supplier of the hold or one that is chosen; without either it is refused, and so is asking for a replacement | |
+     | Rework | makes a draft issue of materials for a released work order that is chosen, and stays held until it is posted; the item is added to the materials of that order when it is not among them, as with any issue | |
 
      *Good after all* says that the goods were right; *use as is* that they were not, and were accepted. What becomes usable by one of the
      two is reserved as rule 207 has it for accepted goods. The drafts are made with the right to decide, whoever posts them later. Pieces
@@ -226,14 +228,17 @@ a hold can be written at any time, also after it is decided.
      **What waits or is held of a receipt line goes back only from its hold.** With lines that name no hold, a return to the supplier brings
      back at most what the receipt line has left (rule 38) less what of it waits or is held: *Return* offers no more, and Post refuses more
      and names the inspections and holds (rule 204). Otherwise good goods would go back in the place of the bad ones as long as others of
-     the same item are in stock. Where a hold all the same has more left than its receipt line, as after the reversal of a *Scrap*, *Return
-     to Supplier* offers what the line has left; when that is nothing it is refused, and so is Post of its draft. The message names the
-     returns of that line and the ways on: reverse the return and enter what really went, *Use as Is* with a note, or *Scrap*.
+     the same item are in stock. Where a hold all the same has more left than its receipt line, as after the reversal of a *Scrap*, *Return to
+     Supplier* offers what the line has left, less what its drafts of returns have on them already; when that is nothing it is refused and names the
+     draft, if there is one. Post of a draft that asks for more than the line has left is refused. The message names the returns of that line and the
+     ways on: reverse the return and enter what really went, *Use as Is* with a note, or *Scrap*.
 
      Pieces of an outside operation (stage 5) that the supplier does again for nothing stay held, and are *inspected again* when they are
      back. *Scrap* makes them scrapped pieces of their receipt line too: unless *scrapped pieces are paid*, *delivered* goes down by them
-     and with it what the line keeps (rules 276 and 291), dated that day, and *open* and *on order* go up (rule 278); the purchase order is
-     confirmed or closed. *Take Back* undoes this. So a bad piece is paid or not whether it was seen at the door or by the inspector.
+     and with it what the line keeps (rules 276 and 291), dated that day, and *open* and *on order* go up (rule 278). *Take Back* undoes this. For
+     both the purchase order is confirmed or closed, whether scrapped pieces are paid or not. Where they are not paid, both are refused when today is
+     closed (rule 13), because what the receipt line keeps changes as of today. So a bad piece is paid or not whether it was seen at the door or by
+     the inspector.
 214. **A line that names a hold** is made by *Scrap*, *Return to Supplier* and *Rework* only. Its item, batch and hold do not change, and
      its document keeps the type, the reason, the warehouse and, for an issue of materials, the work order that the decision gave it; the
      line does not move to another document or name another receipt line, and Copy leaves the hold out. Its base quantity can be lowered; date,
@@ -241,10 +246,12 @@ a hold can be written at any time, also after it is decided.
      added, and the line or the whole draft can be deleted: the goods are held all the while. A change that is not allowed is refused when
      it is saved, or at the latest when the document is posted. When it is posted, the document must still be so, the hold must be open and
      of the line's item and batch in the document's warehouse, and the line's base quantity must still be left on it; on hand, *held* and
-     *left* go down by it, and the decision is written. It takes nothing usable, so rule 42 does not concern it. Rule 16 and rule 215
-     concern it as any line of its reason. When its document is reversed, the goods are held again on the same hold, *left* goes up, and the
-     decision is marked as taken back. Such a reversal reserves nothing, whatever rule 40 says of a return to a supplier: the goods are
-     held, and are reserved when they are decided to be good.
+     *left* go down by it, and the decision is written. It takes nothing usable, so rule 42 does not concern it, and it uses up no
+     reservation, not even the material's own (rules 44 and 124): what is reserved stays, and is only cut to what is still needed or open
+     afterwards. On a draft it counts for what its material still needs, and takes nothing from what is reserved, free or usable (rule 112).
+     Rule 16 and rule 215 concern it as any line of its reason. When its document is reversed, the goods are held again on the same hold,
+     *left* goes up, and the decision is marked as taken back. Such a reversal reserves nothing for such a line, whatever rule 40 says of a
+     return to a supplier: the goods are held, and are reserved when they are decided to be good.
 215. **Block Batch** needs a reason and holds for the whole batch, in every warehouse, also for what comes in later. Nothing of it is
      usable. A blocked batch is refused wherever rule 16 refuses a batch that has expired by today, and with the same exceptions, *scrap*
      and *returned to supplier*, but whatever the document's date is and whoever posts. Receiving, moving, counting and reversing it stay
@@ -313,6 +320,7 @@ Clerk*, *Stock Manager* and stage 4's *Fetches Materials*) and *Decide on held g
 | Block Batch, Unblock Batch | | | yes | | | | | |
 | *Where did it go*, *What is in it* (stage 4) | | | yes | as before | | as before | | |
 | Drafts made by a decision | | read | read | as the document they are, see stages 1, 2 and 4 | | read | as in stage 2 | |
+| Bills of materials, to read | | | yes | as before | as before | as before | as before | as before |
 | Items, batches, on hand, suppliers, customers, work orders, equipment, to read | by stage 1 | yes | yes | as before | as before | as before | as before | as before |
 | Bills of materials, to read | | | yes | stock manager, as before | | as before | | |
 | Receipts, returns, stock movements, deliveries, production reports, to read, without prices | by stage 1 | yes | yes | as before | as before | as before | as before | as before |
@@ -385,6 +393,7 @@ as is, one desk reworked and passed, two pieces scrapped and made again, and one
 | Rules 117, 118, 120, 126 | the last operation's pieces come into stock when they pass; the report still makes or dates the batch, see rule 211. Where the batch exists, the report writes its date before the balance rows, not after them: beside Block Batch the other order ended in a deadlock in 1 of 20 rounds |
 | Rule 128 | both buttons subtract what waits (rule 218); accepted goods are reserved for their material (rule 207) |
 | Stage 2's order of pages after sign-in | those of the quality manager and the inspector come after Equipment |
+| Rules 44, 112, 124 | a line that names a hold uses up no reservation, and on a draft takes nothing from what is free (rule 214) |
 | Rule 42 and its test | *free* can also fall below zero by *Hold Goods*, *Inspect Goods* and *Block Batch*, as by a count |
 | Stage 2's manual, a warehouse *Returns* for broken goods | not needed for an item with *inspect when a customer returns it* |
 | Rule 123 | *What is in it* also shows the inspections of a batch. What an order has *made* is what came into stock; the pieces that wait or are held are shown beside it |
@@ -440,7 +449,8 @@ Details are in [`trials.md`](trials.md).
 1. The document's own status, on condition of the old one. Finish, Split, the decisions and Take Back first take the **source** instead, by
    a write that changes nothing, on condition that it is posted: a reversal of the source starts with the same row, so the two never see
    half of each other. What has no source starts with step 2.
-2. The orders behind it as in stages 2 and 4: purchase orders, requests, sales orders, work orders.
+2. For a return to a supplier the receipt its goods came with, by such a write too, so that it and whoever decides about a hold of that receipt wait
+   for each other. Then the orders behind it as in stages 2 and 4: purchase orders, requests, sales orders, work orders.
 3. Inspections, then holds, each sorted by id, by a conditional write; for Finish and the decisions that is their own document. A reversal
    of a source reads its inspections and holds only now, when nobody can add one, writes each on condition of the status and *left* it read,
    reads again where that fails, and only then looks for documents that took goods from a hold.

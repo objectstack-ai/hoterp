@@ -267,7 +267,7 @@ Rules 35, 38, 213, 214, 218.
 As EX-06-124 up to the draft, whose quantity is lowered to 5 and which is posted. Then *Return to Supplier* twice, and once more with 3
 typed in.
 
-**Answer.** Held 3, left 3. The first makes a draft of 3; the second offers nothing and names it, and the third is refused.
+**Answer.** Held 3, left 3. The first makes a draft of 3; the second has nothing to offer, so it is refused and names that draft, and so is the third.
 
 Rules 213, 214.
 
@@ -899,5 +899,44 @@ its draft, and it is posted.
 
 **Answer.** *Return* offers 92. The return of 100 is refused, though 112 are usable: 8 of that receipt line are held. The message names the hold.
 The draft with 8 and 92 is posted: the receipt line has *returned* 100, 20 are on hand and usable, and nothing is held.
+The same when the 92 go back on a return of their own, as the screens make it.
 
 Rules 38, 204, 213, 214.
+
+### EX-06-187 The same hold sent back twice
+
+A receipt for a purchase order brings 10 PANEL, Finish with 8 rejected. *Return to Supplier* 5 is pressed on the hold, then once more with
+what is offered, then a third time. In another case the 10 PANEL were received without an order, and *Return to Supplier* is pressed
+with *replacement* asked for.
+
+**Answer.** A draft of 5; the second time 3 are offered and drafted; the third time it is refused and names both drafts. In the other case it is refused;
+without the replacement it makes an issue with the reason *returned to supplier*.
+
+Rule 213.
+
+### EX-06-188 Coated outside, and the month is closed (part 6Q-2, with stage 5)
+
+As EX-06-183, up to the hold. Stock is closed through T. *Scrap* on the hold, once where scrapped pieces are paid and once where they are not. Then the
+purchase order is reopened and the closing is taken back. Where *Scrap* was refused it is pressed again; where the pieces are scrapped, *Take Back* is.
+
+**Answer.** Paid: the pieces are scrapped, because nothing changes on the purchase order. Not paid: refused, today is closed. With the purchase order
+reopened both are refused; it is confirmed or closed first.
+
+Rules 13, 213, 276.
+
+### EX-06-189 Rework and what is reserved
+
+MAIN holds 10 LEG, 2 of them held. A released work order needs 6 LEG and has 4 reserved; a sales order for 4 LEG has 4 reserved. *Rework* 2 on the hold,
+for that work order; the draft issue is posted, and later reversed.
+
+**Answer.**
+
+| After | On hand | Held | Work order, reserved | Sales order, reserved | Free |
+|---|---|---|---|---|---|
+| Before | 10 | 2 | 4 | 4 | 0 |
+| the issue | 8 | 0 | 4 | 4 | 0 |
+| its reversal | 10 | 2 | 4 | 4 | 0 |
+
+The work order still needs 4 after the issue and 6 after its reversal. The sales order gets nothing of what the workshop had.
+
+Rules 44, 124, 214.
