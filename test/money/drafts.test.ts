@@ -153,6 +153,48 @@ describe('A draft bill', () => {
     expect(await billOn(credit.id)).toMatchObject({ due_date: null });
   });
 
+  it.each([0, -80])('of the kind opening with the amount %i has no due date, whatever is entered (rule 60)', async (opening_amount) => {
+    const { id } = await office.draftSalesBill({ kind: 'opening', opening_amount, bill_date: day(-3), due_date: day(-12) }, 'accountsManager');
+    expect(await billOn(id)).toMatchObject({ due_date: null });
+    // Nor does it keep the one that it had while the customer owed something.
+    const owed = await office.draftSalesBill({ kind: 'opening', opening_amount: 700, bill_date: day(-3), due_date: day(-12) }, 'accountsManager');
+    expect(String((await billOn(owed.id)).due_date).slice(0, 10)).toBe(day(-12));
+    expect(await office.call('accountsManager', 'PATCH', `/data/erp_sales_bill/${owed.id}`, { opening_amount })).toMatchObject({ ok: true });
+    expect(await billOn(owed.id)).toMatchObject({ due_date: null });
+  });
+
+  it('has the billing address of its customer: one that was typed stays until another customer comes, and one that is typed with that customer is kept', async () => {
+    for (const [code, street] of [['NORTH', '1 North Street'], ['SOUTH', '2 South Street']]) await office.write('erp_customer', { id: office.idOf(code), billing_address: { street, city: 'Lyon' } });
+    const { id } = await office.draftSalesBill({ billing_address: 'North, Accounts, Box 7' });
+    const save = async (values: Record<string, unknown>) => {
+      expect(await office.call('accounts', 'PATCH', `/data/erp_sales_bill/${id}`, values)).toMatchObject({ ok: true });
+      return (await billOn(id)).billing_address;
+    };
+    const [north, south] = [office.idOf('NORTH'), office.idOf('SOUTH')];
+    expect(await save({ note: 'Second reminder' })).toBe('North, Accounts, Box 7');
+    // A form sends every field, so the text comes along unchanged.
+    expect(await save({ customer: south, billing_address: 'North, Accounts, Box 7' })).toBe('South\n2 South Street\nLyon');
+    expect(await save({ customer: north, billing_address: 'North, Box 9' })).toBe('North, Box 9');
+    expect(await save({ customer: south })).toBe('South\n2 South Street\nLyon');
+  });
+
+  it('EX-03-07 when its lines come in one request: none of them can be read yet when the totals are worked out', async () => {
+    const [quarter, twenty] = [office.idOf(await office.rate(7.25)), office.idOf(await office.rate(20))];
+    const { id } = await office.draftSalesBill({});
+    const line = (price: number, tax_rate: string) => ({ sales_bill: id, category: office.idOf('Freight'), quantity: 1, price, tax_rate });
+    const load = async () => {
+      const rows = [...Array(3).fill(line(0.99, quarter)), line(10, twenty)];
+      expect((await office.call('accounts', 'POST', '/data/erp_sales_bill_line/import', { format: 'json', writeMode: 'insert', rows })).data).toMatchObject({ created: 4 });
+    };
+    await load();
+    expect(await taxOn(id)).toEqual([[7.25, 2.97, 0.22], [20, 10, 2]]);
+    expect(await office.amounts('erp_sales_bill', id)).toMatchObject({ net: 12.97, tax: 2.22, total: 15.19 });
+    // The same again, for a bill that has lines: 7.25 percent of 5.94 is 0.43065.
+    await load();
+    expect(await taxOn(id)).toEqual([[7.25, 5.94, 0.43], [20, 20, 4]]);
+    expect(await office.amounts('erp_sales_bill', id)).toMatchObject({ net: 25.94, tax: 4.43, total: 30.37 });
+  });
+
   it("a supplier's bill keeps an amount and a tax that are typed over, until what they are worked out from changes", async () => {
     await office.rate(20);
     const { id, lines: [line] } = await office.draftPurchaseBill({ supplier_bill_number: 'R-1', lines: [{ quantity: 3, price: 33.33, tax: '20 percent' }] });

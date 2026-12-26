@@ -10,7 +10,7 @@ export const KeepMeterReading = defineHook({
   label: 'A reading knows how much the machine has run',
   object: 'erp_meter_reading',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
-  refusals: refusals('MACHINE_INACTIVE', 'MACHINE_WITHOUT_METER', 'DATE_IN_FUTURE', 'READING_OF_JOB', 'METER_READ_SINCE', 'DOCUMENT_BUSY'),
+  refusals: refusals('MACHINE_INACTIVE', 'MACHINE_WITHOUT_METER', 'DATE_IN_FUTURE', 'READING_STAYS', 'READING_OF_JOB', 'METER_READ_SINCE', 'DOCUMENT_BUSY'),
   runAs: 'system', // the run is read-only for a person
   handler: readingEntered,
   capabilities,
