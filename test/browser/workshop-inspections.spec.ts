@@ -124,3 +124,25 @@ for (const [language, { locale, menu, heads }] of Object.entries(REPORT)) {
     });
   });
 }
+
+test('the report has no row for a month in which nothing of an operation was inspected', async ({ page }) => {
+  // One that was inspected three months ago with nothing wrong, and one of each operation today.
+  const finished = async (name: 'Assemble' | 'Pack', rejected: number) => {
+    const { steps } = await released(name);
+    for (const step of name === 'Pack' ? steps : steps.slice(0, 1))
+      expect(await room.press('erp_work_order_operation', 'erp_report_operation', step, 'shopFloor', { good_quantity: 10, minutes: 5 })).toMatchObject({ ok: true });
+    const [{ id }] = await room.inspections({ operation: steps[name === 'Pack' ? 1 : 0] });
+    expect(await room.finish(id, rejected ? { rejected, reason: 'work' } : { rejected })).toMatchObject({ ok: true });
+    return id as string;
+  };
+  const old = await finished('Assemble', 0);
+  await room.app.database.query(`update erp_inspection set finished_at = finished_at - interval '3 months' where id = '${old}'`);
+  await finished('Assemble', 1);
+  await finished('Pack', 1);
+  await openAs(page, room.app, room.users.qualityManager, 'erp_inspection');
+  await page.getByRole('link', { name: 'Workshop Quality' }).click();
+  const row = (name: string) => page.getByRole('main').getByRole('row').filter({ hasText: name });
+  await expect(row('Pack')).toHaveCount(1);
+  await expect(row('Assemble')).toHaveCount(2);
+  await expect(row('Assemble').filter({ hasText: '0.0%' })).toHaveCount(1);
+});
