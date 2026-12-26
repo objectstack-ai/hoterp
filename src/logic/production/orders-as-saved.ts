@@ -117,7 +117,7 @@ export const orderSaved = async (ctx: HookContext<'erp_work_order', Saves>) => {
     const planned_minutes = plannedMinutesOf(operation, order);
     if (planned_minutes !== Number(operation.planned_minutes)) changes.planned_minutes = planned_minutes;
     // Outside work that was ordered before the order was released: rule 278 of docs/stages/05/design.md.
-    const not_needed = operation.service ? notNeededOf(operation, order as WorkOrder, reportedOf(operations)) : 0;
+    const not_needed = notNeededOf(operation, order as WorkOrder, reportedOf(operations));
     if (not_needed !== whole(operation.not_needed_quantity || 0)) changes.not_needed_quantity = fromWhole(not_needed);
     if (Object.keys(changes).length) await ctx.api.object('erp_work_order_operation').update({ ...changes, id: operation.id });
   }

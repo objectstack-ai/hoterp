@@ -92,7 +92,7 @@ export const dueOf = (material: Material, order: Pick<WorkOrder, 'to_make_quanti
 
 /** What is on order for an outside operation beyond what is left (rule 278 of stage 5), a whole number. Not the same as *left to do*, which is zero while an order is reopened. */
 export const notNeededOf = (operation: Operation, order: OfLive, reported: Operation[]): number => {
-  const left = ['finished', 'cancelled'].includes(order.status ?? '') ? 0
+  const left = !operation.service || ['finished', 'cancelled'].includes(order.status ?? '') ? 0
     : order.first_released_at == null ? whole(order.quantity)
     : Math.max(0, whole(order.to_make_quantity) + scrappedFrom(operation, reported, true) - whole(operation.good_quantity));
   return Math.max(0, whole(operation.on_order_quantity || 0) - left);
@@ -157,7 +157,9 @@ export const numbersOf = ({ order, operations, materials, decimals }: { order: W
     order: newOn(order, { made_quantity, open_quantity: live ? Math.max(0, to_make - made_quantity) : 0 }) || {},
     operations: changesOf(operations, (operation) => {
       const numbers = numbersOfOperation(operation);
-      return operation.service ? { ...numbers, ...outsideNumbers(operation, reported.indexOf(operation), numbers) } : numbers;
+      if (operation.service) return { ...numbers, ...outsideNumbers(operation, reported.indexOf(operation), numbers) };
+      // Done in the house: only what is still on order from before says something, and what was not needed until now.
+      return whole(operation.on_order_quantity || 0) || whole(operation.not_needed_quantity || 0) ? { ...numbers, not_needed_quantity: notNeededOf(operation, order, reported) } : numbers;
     }),
     materials: changesOf(materials, numbersOfMaterial),
   };
