@@ -1,6 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
-import { searchTextOfPurchaseLine, searchTextOfSalesLine } from '../logic/orders/search-text.js';
+import { searchTextOfPurchaseLine, searchTextOfRequestLine, searchTextOfSalesLine } from '../logic/orders/search-text.js';
 
 /** Confirm writes the text that an order line is found by. A line that is confirmed already when it is saved, as those of the demo company are, gets it here. */
 const searchTextOnLine = (object: 'erp_sales_order' | 'erp_purchase_order', handler: typeof searchTextOfSalesLine | typeof searchTextOfPurchaseLine) =>
@@ -17,3 +17,16 @@ const searchTextOnLine = (object: 'erp_sales_order' | 'erp_purchase_order', hand
   });
 export const SearchTextOfSalesOrderLine = searchTextOnLine('erp_sales_order', searchTextOfSalesLine);
 export const SearchTextOfPurchaseOrderLine = searchTextOnLine('erp_purchase_order', searchTextOfPurchaseLine);
+
+/** The same for a line that is submitted already when it is saved. Only such a line has a quantity in base units. */
+export const SearchTextOfPurchaseRequestLine = defineHook({
+  name: 'erp_purchase_request_line_search_text',
+  label: 'A submitted line is found by its request and its item',
+  object: 'erp_purchase_request_line',
+  events: ['beforeInsert'],
+  condition: P`record.base_quantity != null && isBlank(record.search_text)`,
+  runAs: 'system',
+  handler: searchTextOfRequestLine,
+  capabilities: ['api.read'],
+  timeoutMs: 5_000,
+});
