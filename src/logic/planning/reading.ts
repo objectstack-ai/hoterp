@@ -134,10 +134,11 @@ export function reading({ api, whole, askedQuantity, dayOf }: ReadingUses): Read
     const counts = (row: { item?: string | null }) => isPlanned(row) && count();
 
     /** Rule 255: how much each line of a draft asks for, also one that Confirm or Submit would refuse for its quantity, such as 2.5 pieces. A draft has no base quantity of its own yet. */
+    const inTwo = (asked: bigint) => ({ quantity: Number(asked / 100000n), below: Number(asked % 100000n) });
     const ofDrafts = async <Line extends { id: string; line_number: number | null; quantity?: number | null; unit?: string | null; item?: string | null }>(lines: Line[]) => {
       const others = lines.filter(({ unit, item }) => unit && unit !== itemOf.get(item!)!.base_unit).map(({ item }) => item!);
       const units = new Map((await readOf('erp_item_unit', 'item', others, {}, ['item', 'unit', 'base_units_per_unit'])).map((one) => [`${one.item}|${one.unit}`, one]));
-      return new Map(lines.map((line) => [line.id, askedQuantity({ line_number: line.line_number, quantity: line.quantity, unit: line.unit }, itemOf.get(line.item!)!, units.get(`${line.item}|${line.unit}`))]));
+      return new Map(lines.map((line) => [line.id, inTwo(askedQuantity({ line_number: line.line_number, quantity: line.quantity, unit: line.unit }, itemOf.get(line.item!)!, units.get(`${line.item}|${line.unit}`)))]));
     };
 
     try {
@@ -150,11 +151,11 @@ export function reading({ api, whole, askedQuantity, dayOf }: ReadingUses): Read
       // *Open* is zero unless the request is submitted.
       const asked = await readAll('erp_purchase_request_line', { ...ofThese, open_quantity: { $gt: 0 } }, [...REQUEST_LINE, 'open_quantity'], (line) => !onDraftRequests.has(line.id) && counts(line));
       const requests = await byId('erp_purchase_request', [...askedByDrafts, ...asked].map((line) => line.purchase_request!), ['request_number']);
-      const requestLine = (line: (typeof asked)[number], submitted: boolean, quantity: number) => ({
+      const requestLine = (line: (typeof asked)[number], submitted: boolean, quantity: { quantity: number; below?: number }) => ({
         id: line.id, purchase_request: line.purchase_request!, request_number: requests.get(line.purchase_request!)!.request_number!, line_number: Number(line.line_number), item: line.item!, warehouse: idOrNull(line.warehouse),
-        submitted, quantity, needed_by: dayText(line.needed_by), entered_on: enteredOn(line), ...madeFor(line),
+        submitted, ...quantity, needed_by: dayText(line.needed_by), entered_on: enteredOn(line), ...madeFor(line),
       });
-      const purchase_request_lines = [...askedByDrafts.map((line) => requestLine(line, false, onDraftRequests.get(line.id)!)), ...asked.map((line) => requestLine(line, true, whole(line.open_quantity)))];
+      const purchase_request_lines = [...askedByDrafts.map((line) => requestLine(line, false, onDraftRequests.get(line.id)!)), ...asked.map((line) => requestLine(line, true, { quantity: whole(line.open_quantity) }))];
 
       // Rule 255: "a line of a live purchase order | open | expected on, else the later of today and the order date, + days to get it", and "a line that was never confirmed, of a purchase
       // order that is a draft or reopened | base quantity; of the lines that name one request line and bring its item into its planning place, taken by number, only what goes beyond what that line counts for in the
@@ -166,12 +167,12 @@ export function reading({ api, whole, askedQuantity, dayOf }: ReadingUses): Read
       const onDraftOrders = await ofDrafts(onDrafts);
       const onOrder = await readAll('erp_purchase_order_line', { ...ofThese, open_quantity: { $gt: 0 }, confirmed: true }, [...ORDER_LINE, 'open_quantity'], (line) => !onDraftOrders.has(line.id) && counts(line));
       const orders = await byId('erp_purchase_order', [...onDrafts, ...onOrder].map((line) => line.purchase_order!), ['order_number', 'order_date']);
-      const orderLine = (line: (typeof onOrder)[number], confirmed: boolean, quantity: number) => ({
+      const orderLine = (line: (typeof onOrder)[number], confirmed: boolean, quantity: { quantity: number; below?: number }) => ({
         id: line.id, purchase_order: line.purchase_order!, order_number: orders.get(line.purchase_order!)!.order_number!, line_number: Number(line.line_number), item: line.item!, warehouse: idOrNull(line.warehouse),
-        confirmed, quantity, expected_on: dayText(line.expected_on), order_date: dayText(orders.get(line.purchase_order!)!.order_date)!, entered_on: enteredOn(line),
+        confirmed, ...quantity, expected_on: dayText(line.expected_on), order_date: dayText(orders.get(line.purchase_order!)!.order_date)!, entered_on: enteredOn(line),
         request_line: idOrNull(line.purchase_request_line), ...madeFor(line),
       });
-      const purchase_order_lines = [...onDrafts.map((line) => orderLine(line, false, onDraftOrders.get(line.id)!)), ...onOrder.map((line) => orderLine(line, true, whole(line.open_quantity)))];
+      const purchase_order_lines = [...onDrafts.map((line) => orderLine(line, false, onDraftOrders.get(line.id)!)), ...onOrder.map((line) => orderLine(line, true, { quantity: whole(line.open_quantity) }))];
 
       // Rule 255: "a live work order; one that was never released | open; quantity | due on, else start on + days to get it, else ...". Live is one that is released, or that was and is back in
       // draft to be changed (docs/stages/04/design.md, *Words used here*).

@@ -66,7 +66,8 @@ describe(`A document of ${LINES} lines, each of another item`, () => {
     await many('clerk', 'erp_stock_movement_line', items.map((item) => ({ stock_movement: issue.id, item, quantity: 1 })));
     took.issue = await timed(() => room.post(issue.id));
     took.reversal = await timed(() => room.reverseGoods('sales', delivery));
-    expect(await room.rows('erp_value_ledger')).toHaveLength(LINES);
+    // The costing job may run meanwhile, and adds what left at the average.
+    expect(await room.rows('erp_value_ledger', { kind: 'price' })).toHaveLength(LINES);
     expect(took.receipt).toBeLessThan(onThisMachine(15_000));
     expect(took.delivery).toBeLessThan(onThisMachine(15_000));
     expect(took.reversal).toBeLessThan(onThisMachine(15_000));
