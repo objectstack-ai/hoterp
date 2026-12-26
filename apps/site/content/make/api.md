@@ -73,7 +73,7 @@ curl -s "$HOTERP/batch" -H "x-api-key: $KEY" -H 'content-type: application/json'
 }'
 ```
 
-A line of an item that is kept in batches also names its `batch`. One request takes 200 operations, so a movement and 199 lines.
+A line of an item that is kept in batches also names its `batch`. One request takes 501 operations, so a movement and 500 lines.
 
 Put the number of your order into `party_document_number`. HotERP does not refuse the same number twice. So when a connection breaks off, look for it before you
 send the order again:

@@ -82,7 +82,7 @@ export const billLinesLeft = async (ctx: Ctx, side: Side, ids: (string | null | 
 export const creditAmounts = (lines: Omit<Row, 'id'>[], left: Map<string, LeftOfLine>, currency: string): { amount: number | null; tax: number | null }[] => lines.map((line) => {
   const entered = () => amountOnBill(line as { quantity: number; price: number | null }, currency);
   const of = left.get(line.credited_line);
-  if (!of) return { amount: entered(), tax: null };
+  if (!of) return { amount: line.amount_typed ? Number(line.amount) : entered(), tax: null };
   const quantity = line.price_only ? 0n : BigInt(whole(line.base_quantity ?? 0));
   // Of a supplier's credit the amount is that of the paper.
   const said: number | null | undefined = line.amount_typed ? line.amount : line.price_only ? entered() : undefined;

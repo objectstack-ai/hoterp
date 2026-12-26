@@ -89,9 +89,9 @@ describe('A price never reaches somebody who may not see it', () => {
     for (const [side, party, item] of [['sales', { customer: room.idOf('SOUTH') }, 'receivable'], ['purchase', { supplier: MILL }, 'payable']] as const) {
       const [order, order_line] = [ids[`erp_${side}_order`], ids[`erp_${side}_order_line`]];
       const [bill, payment] = [`${side}_bill`, side === 'sales' ? 'customer_payment' : 'supplier_payment'];
-      // A bill takes over the price of the order, and whoever reads the bill reads it there. Goods that were settled outside have a price of their own, so that of the order can only come through the link.
+      // A bill takes over the price of the order, and whoever reads the bill reads it there. Goods that were settled outside, and those on a supplier's paper, have a price of their own, so that of the order can only come through the link.
       const own = side === 'sales' ? { kind: 'settled_outside' } : {};
-      await seed(`erp_${bill}_line`, { [bill]: await seed(`erp_${bill}`, { ...party, ...own }), order_line, quantity: 1, price: 5, ...(side === 'sales' ? { discount: 1 } : {}) });
+      await seed(`erp_${bill}_line`, { [bill]: await seed(`erp_${bill}`, { ...party, ...own }), order_line, quantity: 1, price: 5, discount: 1 });
       await seed(`erp_${payment}_line`, { [payment]: await seed(`erp_${payment}`, { ...party, money_account: account, amount: 5 }), order, amount: 5 });
       await seed(`erp_${item}`, {
         ...party, order, kind: 'deposit', source_object: 'none', source_record: 'none', source_document_number: 'D1', currency: 'USD', amount: 5, open_amount: 5, item_date: '2026-01-01',

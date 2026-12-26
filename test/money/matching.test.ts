@@ -6,7 +6,7 @@ import { till, type Till } from './till';
 
 const MANAGERS_ONLY = { ok: false, status: 403, code: 'MONEY_FOR_MANAGER' };
 
-/** Rules 64 to 66 and 68 of docs/stages/03/design.md. Suppliers' bills are posted by a probe until their own card has landed. */
+/** Rules 64 to 66 and 68 of docs/stages/03/design.md. */
 describe('What is open', () => {
   let office: AccountsOffice;
   let desk: Till;
@@ -227,8 +227,8 @@ describe('What is open', () => {
       const [{ id: holz }] = await office.stack.seed('erp_supplier', [{ code: 'HOLZ', name: 'Holz', currency: 'EUR' }]);
       office.know('HOLZ', holz as string);
       await office.exchange('EUR', 0.8, day(-10));
-      const { id: bill } = await office.draftPurchaseBill({ with: 'HOLZ', currency: 'EUR', lines: [{ price: 1000 }] });
-      expect(await office.press('erp_purchase_bill', 'probe_post_purchase_bill', bill, 'accountsManager')).toMatchObject({ ok: true });
+      const { id: bill } = await office.draftPurchaseBill({ with: 'HOLZ', currency: 'EUR', supplier_bill_number: 'H-1', total_on_paper: 1000, lines: [{ price: 1000 }] });
+      expect(await office.press('erp_purchase_bill', 'erp_post_purchase_bill', bill, 'accountsManager')).toMatchObject({ ok: true });
       expect(await paying.open(bill)).toBe(1000);
       const { id } = await paying.draftPayment({ with: 'HOLZ', currency: 'EUR', amount: 1000, account_amount: 1262.5, lines: [{ for: bill, amount: 1000 }] });
       expect(await paying.postPayment(id)).toMatchObject({ ok: true });

@@ -1,6 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
-import { batchNumberInCapitals, codeInCapitals } from '../logic/items/codes.js';
+import { batchNumberInCapitals, billNumberInCapitals, codeInCapitals } from '../logic/items/codes.js';
 
 /**
  * A code is saved without the spaces around it and in capitals, whoever writes it: a form, an import or the API. So `a-1` and `A-1 `
@@ -17,6 +17,18 @@ export const KeepCustomerCode = defineHook({ name: 'erp_customer_code', label, o
 export const KeepSupplierCode = defineHook({ name: 'erp_supplier_code', label, object: 'erp_supplier', events, condition, handler: codeInCapitals, capabilities: [], timeoutMs: 5_000 });
 export const KeepWorkCenterCode = defineHook({ name: 'erp_work_center_code', label, object: 'erp_work_center', events, condition, handler: codeInCapitals, capabilities: [], timeoutMs: 5_000 });
 export const KeepEquipmentCode = defineHook({ name: 'erp_equipment_code', label, object: 'erp_equipment', events, condition, handler: codeInCapitals, capabilities: [], timeoutMs: 5_000 });
+
+/** The number on a supplier's paper is compared as a code is (rule 69 of docs/stages/03/design.md). */
+export const KeepSupplierBillNumber = defineHook({
+  name: 'erp_supplier_bill_number',
+  label: "The number of a supplier's bill is saved in capitals and without spaces around it",
+  object: 'erp_purchase_bill',
+  events,
+  condition: P`record.supplier_bill_number != null && record.supplier_bill_number != upper(trim(record.supplier_bill_number))`,
+  handler: billNumberInCapitals,
+  capabilities: [],
+  timeoutMs: 5_000,
+});
 
 /** The number of a batch is its code. */
 export const KeepBatchNumber = defineHook({

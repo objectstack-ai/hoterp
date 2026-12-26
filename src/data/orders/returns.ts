@@ -63,7 +63,7 @@ const orders: Seed[] = [
     externalId: 'id',
     records: [{
       ...confirmed, ...BOX, id: `${PURCHASE}_1`, purchase_order: PURCHASE, supplier: 'S-1004', supplier_code: 'AF-B128', quantity: 2, price: 98.75, amount: 197.5, expected_on: cel`daysAgo(10)`,
-      open_quantity: 0, to_bill_quantity: ORDERED, to_credit_quantity: 0, sales_order_line: `${SALES}_1`,
+      open_quantity: 0, to_bill_quantity: ORDERED, to_credit_quantity: 0, not_here_quantity: 0, sales_order_line: `${SALES}_1`,
       ...keptAtConfirm({ quantity: 2, unit: BOX.unit, price: 98.75 }),
     }],
   }),

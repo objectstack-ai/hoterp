@@ -1,16 +1,17 @@
+import type { HookContext } from '@objectstack/spec/data';
 import type { Side } from '../../objects/money.js';
-import { rowsOf, type LineHook, type Row } from '../context.js';
+import { isByPerson, rowsOf, type LineHook, type Row, type Saves } from '../context.js';
 import { baseQuantity } from '../quantities.js';
 import { refuseUnitEntered } from '../units-entered.js';
-import { priceInUnit, sumOf } from './amounts.js';
+import { priceInUnit, refuseDecimals, sumOf } from './amounts.js';
 import type { LineOnBill } from './bills-as-saved.js';
 import { billLinesLeft, creditAmounts, creditsOf } from './left-to-credit.js';
-import { creditTaxesOn, writeTaxRows, type CreditTaxed } from './tax-rows.js';
+import { creditTaxesOf, creditTaxesOn, writeTaxRows, type CreditTaxed } from './tax-rows.js';
 
-/** Credits on both sides as they are saved: rule 57 of docs/stages/03/design.md, for the hook of a line (bills-as-saved.ts). What Post, Reverse and Credit do is in crediting.ts and credit-drafts.ts. */
+/** Credits on both sides as they are saved: rule 57 of docs/stages/03/design.md, for the two hooks of a line. What Post, Reverse and Credit do is in crediting.ts and credit-drafts.ts. */
 
 /**
- * For the hook of a line, before its amounts: a line that names a `credited_line` has the goods, the category and the tax rate of that line, whatever is entered. *With quantity* it has the price
+ * For the first hook of a line (bills-as-saved.ts), before its amounts: a line that names a `credited_line` has the goods, the category and the tax rate of that line, whatever is entered. *With quantity* it has the price
  * and the discount too, for the unit of this line, and *In Base Units*. *Price only* it has a quantity and a price of its own and no unit.
  */
 export const creditedOnLine = async (ctx: LineHook, side: Side, { line, before, bill }: LineOnBill) => {
@@ -41,14 +42,37 @@ export const creditedOnLine = async (ctx: LineHook, side: Side, { line, before, 
 };
 
 /**
- * For the hook of a line, last, on a credit in the place of `totalsOfBill`: the amounts and the tax of all lines of the credit, because what one of them leaves is for the next, the rows of the tax
- * and the totals. Post works all of it out again.
+ * On a supplier's credit an amount that is entered stays, to match the paper, until what it was entered for changes. The one that the line comes to by itself, which `own` answers, was not entered. It
+ * asks that with `amount_typed` false.
+ */
+const amountOnPaper = async (ctx: LineHook, { line, before, currency }: { line: Row; before?: Row; currency: string }, own: () => Promise<number | null>) => {
+  const differs = (name: string) => (line[name] || null) !== (before?.[name] || null);
+  const entered = ctx.input.amount != null && (!before || differs('amount'));
+  const stays = before?.amount_typed && line.amount != null && !['quantity', 'price', 'discount', 'price_only', 'credited_line'].some(differs);
+  line.amount_typed = false;
+  if (entered || stays) {
+    line.amount_typed = (await own()) !== Number(line.amount);
+    refuseDecimals(line.amount, currency);
+    // Below zero it would leave more to credit than was billed (rule 57). A line that names nothing may take something off (rule 51).
+    if (line.credited_line && Number(line.amount) < 0) throw { code: 'CREDITED_BELOW_ZERO', params: { line: String(line.line_number), amount: String(Number(line.amount)) } };
+  }
+  ctx.input.amount_typed = line.amount_typed;
+};
+/**
+ * The second hook of a line, on a credit in the place of `totalsOfBill`: the amounts and the tax of all lines of the credit, because what one of them leaves is for the next, the rows of the tax
+ * and the totals. Post works all of it out again. The first hook holds the credit by then, and has filled in the line.
  *
  * ⚠ When several new lines come at once, the others may not be there to be read, as `totalsOfBill` says. Then only what this line makes is added to the rows and the totals.
  */
-export const creditLineAmounts = async (ctx: LineHook, side: Side, { line, before, id, bill }: LineOnBill) => {
-  if (bill?.kind !== 'credit') return;
+const creditLineAmounts = async (ctx: LineHook, side: Side, paperSays?: typeof amountOnPaper) => {
+  // An action writes the amounts of the lines that it changes by itself.
+  if (ctx.referentialFieldClear || (ctx.previous && !isByPerson(ctx))) return;
   const { object, field } = creditsOf(side);
+  const id: string = { ...ctx.previous, ...ctx.input }[field];
+  const bill = (await rowsOf(ctx, object).findOne({ where: { id } })) as Row | null;
+  if (bill?.kind !== 'credit') return;
+  const before = ctx.previous && (((await rowsOf(ctx, `${object}_line`).findOne({ where: { id: ctx.previous.id } })) as Row | null) ?? ctx.previous);
+  const line: Row = { ...before, ...ctx.input };
   const currency: string = bill.currency;
   const deleted = ctx.event === 'beforeDelete';
   if (!deleted) ctx.input.rate_date = String(bill.bill_date).slice(0, 10);
@@ -59,7 +83,9 @@ export const creditLineAmounts = async (ctx: LineHook, side: Side, { line, befor
   const seen = ctx.previous || !last || there.some(({ line_number }) => line_number === last) || sumOf(there.map(({ amount }) => amount), currency) === Number(bill.net ?? 0);
   const all: (Row & CreditTaxed)[] = [...(seen ? there.filter((other) => other.id !== before?.id) : []), ...(deleted ? [] : [line as Row & CreditTaxed])].sort((a, b) => a.line_number - b.line_number);
   const saved = all.map(({ amount, tax }): Record<string, unknown> => ({ amount, tax }));
-  const worked = creditAmounts(all, await billLinesLeft(ctx, side, (all as Row[]).map((one) => one.credited_line), id), currency);
+  const work = async (some: Row[]) => creditAmounts(some, await billLinesLeft(ctx, side, some.map((one) => one.credited_line), id), currency);
+  if (!deleted) await paperSays?.(ctx, { line, before, currency }, async () => (await work(all.map((one) => ({ ...one }))))[(all as Row[]).indexOf(line)].amount);
+  const worked = await work(all);
   all.forEach((one, i) => Object.assign(one, worked[i]));
   const { ofLines } = await creditTaxesOn(ctx, all, currency);
   all.forEach((one, i) => { one.tax = ofLines[i]; });
@@ -77,7 +103,10 @@ export const creditLineAmounts = async (ctx: LineHook, side: Side, { line, befor
       ...summed.map(known),
     ];
   }
-  const { rows, totals } = await creditTaxesOn(ctx, summed, currency);
+  if (bill.difference_accepted_by) await rowsOf(ctx, object).update({ id, difference_accepted_by: null, difference_accepted_at: null });
+  const { rows, totals } = await creditTaxesOf(ctx, { object, field }, bill, summed);
   await writeTaxRows(ctx, { object, field }, id, rows);
   if (Object.entries(totals).some(([name, value]) => Number(bill[name] ?? NaN) !== value)) await rowsOf(ctx, object).update({ id, ...totals });
 };
+export const salesCreditLineSaved = (ctx: HookContext<'erp_sales_bill_line', Saves>) => creditLineAmounts(ctx, 'sales');
+export const purchaseCreditLineSaved = (ctx: HookContext<'erp_purchase_bill_line', Saves>) => creditLineAmounts(ctx, 'purchase', amountOnPaper);
