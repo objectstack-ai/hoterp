@@ -1,5 +1,5 @@
 import { ObjectSchema } from '@objectstack/spec/data';
-import { billTaxFields } from './money.js';
+import { billTaxFields, onPaperOf } from './money.js';
 
 export const SalesBillTax = ObjectSchema.create({
   name: 'erp_sales_bill_tax',
@@ -13,6 +13,8 @@ export const SalesBillTax = ObjectSchema.create({
   highlightFields: ['tax_rate', 'percentage', 'taxed_amount', 'tax'],
   fields: {
     ...billTaxFields('sales'),
+    paper_taxed_amount: onPaperOf('taxed_amount', 'Amount Taxed', 'sales_bill'),
+    paper_tax: onPaperOf('tax', 'Tax', 'sales_bill'),
   },
   indexes: [{ fields: ['sales_bill', 'tax_rate'] }, { fields: ['tax_rate'] }],
 });

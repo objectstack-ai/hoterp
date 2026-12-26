@@ -28,6 +28,12 @@ export const OrderOutsideWork = defineAction({
         format: 'table',
         columns: [{ path: 'operation', label: 'Operation' }, { path: 'purchase_orders', label: 'Purchase Orders' }],
       },
+      {
+        path: 'partly',
+        label: 'Only the Rest Ordered: Drafts Already Ask for a Part',
+        format: 'table',
+        columns: [{ path: 'operation', label: 'Operation' }, { path: 'drafts', label: 'Drafts' }],
+      },
       { path: 'nothing_left', label: 'Not Ordered: Nothing Left to Do', format: 'text' },
       { path: 'not_released', label: 'Not Ordered: Work Order Not Released', format: 'text' },
       { path: 'in_the_house', label: 'Not Ordered: Done in the House', format: 'text' },
@@ -38,7 +44,7 @@ export const OrderOutsideWork = defineAction({
     exposed: true,
     requiresConfirmation: true,
     description:
-      'Makes draft purchase orders for outside operations of released work orders, one for each supplier, with what is left to do and not on order yet. A draft binds nobody until it is confirmed. When nothing is left, the answer names the purchase orders that have it.',
+      'Makes draft purchase orders for outside operations of released work orders, one for each supplier, with what is left to do and not on order yet. A draft binds nobody until it is confirmed. When nothing is left, the answer names the purchase orders that have it, and in `partly` the drafts that already ask for a part.',
   },
   refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'NO_OUTSIDE_WORK_TO_ORDER'),
   handler: orderOutsideWork,

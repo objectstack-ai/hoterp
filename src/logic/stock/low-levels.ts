@@ -1,6 +1,6 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import { rowsOf, type Ctx, type Row } from '../context.js';
-import { baseQuantity, whole } from '../quantities.js';
+import { askedQuantity, upToDecimals, whole } from '../quantities.js';
 import { byId, compare, inChunks, rowsById } from '../records.js';
 import { unitsOf } from '../requests/requests.js';
 import { projectedIn, suggestedBy } from './projected.js';
@@ -16,8 +16,7 @@ import { placeOf, type Place } from './reserved.js';
  * The levels are taken first, by a write that changes nothing (*Order of writes*). So of two people who press at once the second waits, then finds the
  * draft of the first. Taking them in the order of their ids keeps two who ticked the same levels from blocking each other.
  *
- * What a draft asks for is what Confirm or Submit would make of its line now: rule 2 with what the unit holds today, and nothing for a line that they would
- * refuse. These are the lines of draft requests, and those of draft orders that were never confirmed, also on an order that was reopened. A line that
+ * What a draft asks for is `askedQuantity` of its line, with what the unit holds today, so 2.5 pieces are asked for although Submit would refuse them. These are the lines of draft requests, and those of draft orders that were never confirmed, also on an order that was reopened. A line that
  * was confirmed is in *projected* already, and so is one that is for a request line. Of work orders it is those that were never released, with their quantity.
  */
 
@@ -73,8 +72,8 @@ const askedByDrafts = async (ctx: Ctx, places: Place[], items: Map<string, AppRe
     const units = await unitsOf(ctx, lines.filter((line) => line.unit !== items.get(line.item)!.base_unit).map((line) => line.item));
     const documents = await rowsById(ctx, 'erp_' + of, lines.map((line) => line[of]));
     for (const line of lines) {
-      const { base_quantity } = baseQuantity(line as Row & { line_number: number; quantity: number }, items.get(line.item)!, units.get(line.item + '|' + line.unit));
-      if (base_quantity) add(placeOf(line as Row & Place), whole(base_quantity), documents.get(line[of])![number]);
+      const asks = askedQuantity(line as Row & { line_number: number; quantity: number }, items.get(line.item)!, units.get(line.item + '|' + line.unit));
+      if (asks) add(placeOf(line as Row & Place), asks, documents.get(line[of])![number]);
     }
   }
   for (const { product: item, product_warehouse: warehouse, quantity, order_number } of await rowsAt('erp_work_order', { status: 'draft', first_released_at: null }, ['order_number'], ['product', 'product_warehouse']))
@@ -98,8 +97,7 @@ export const lowLevels = async (ctx: Ctx, ticked: string[], today: string) => {
     const suggested = planned || item.active === false || warehouse.active === false ? null : suggestedBy(level, stock.get(placeOf(level))!.projected);
     const { quantity: there, drafts } = asked.get(placeOf(level)) ?? { quantity: 0, drafts: new Set<string>() };
     // Up to the item's decimals: a target of 100.5 pieces is reached with 101, and Confirm refuses half a piece.
-    const smallest = 10 ** (5 - Number(item.decimals));
-    return { level, item, place, planned, quantity: suggested === null ? null : Math.ceil((suggested - there) / smallest) * smallest, drafts: [...drafts].sort(compare) };
+    return { level, item, place, planned, quantity: suggested === null ? null : upToDecimals(suggested - there, item), drafts: [...drafts].sort(compare) };
   });
 };
 
@@ -111,5 +109,11 @@ type PlaceByCode = { item: string; warehouse: string };
 export const listed = (names: string[]) => names.slice(0, 20).join(', ') + (names.length > 20 ? ' (+' + (names.length - 20) + ')' : '');
 
 export const named = (places: PlaceByCode[]) => (places.length ? listed(places.map(({ item, warehouse }) => item + ' @ ' + warehouse)) : undefined);
+
+/** For a table of the answer: what drafts ask for, each with their numbers. Undefined when there is nothing. */
+export const withDrafts = <One extends { drafts: string[] }>(some: One[]) => (some.length ? some.map((one) => ({ ...one, drafts: one.drafts.join(', ') })) : undefined);
+
+/** Of the levels that something is asked for, those that drafts ask for too: only the rest is asked for. */
+export const partlyOnDrafts = (levels: { place: PlaceByCode; drafts: string[] }[]) => withDrafts(levels.filter(({ drafts }) => drafts.length).map(({ place, drafts }) => ({ ...place, drafts })));
 
 export const allDrafts = (left: { drafts: string[] }[]) => listed([...new Set(left.flatMap(({ drafts }) => drafts))].sort(compare));

@@ -4,7 +4,7 @@ import { dayOf } from '../days.js';
 import { mayPressOn, pressedBy, tickedOf, type Ticked } from '../pressed.js';
 import { fromWhole } from '../quantities.js';
 import { refuseAll, type Finding } from '../refusals.js';
-import { allDrafts, listed, lowLevels, named } from '../stock/low-levels.js';
+import { allDrafts, listed, lowLevels, named, partlyOnDrafts, withDrafts } from '../stock/low-levels.js';
 import { needsOfSalesOrder, needsOfWorkOrder } from './missing.js';
 import { activeBills, makeWorkOrders } from './orders-to-make.js';
 
@@ -35,7 +35,8 @@ export const makeLowStock = async (input: Ticked, ctx: ActionContext<'erp_reorde
     const made = await makeWorkOrders(ctx, wanted.map(({ item, level, quantity }) => ({ item, warehouse: level.warehouse, quantity: quantity! })), bills);
     return {
       made: made.map(({ order, item, quantity }) => ({ order, item, quantity })),
-      on_drafts: onDrafts.length ? onDrafts.map(({ drafts, ...place }) => ({ ...place, drafts: drafts.join(', ') })) : undefined,
+      on_drafts: withDrafts(onDrafts),
+      partly: partlyOnDrafts(wanted),
       no_bill: named(noBill),
       not_low: named(notLow),
       planned: named(planned),
@@ -49,11 +50,12 @@ type Needs = Awaited<ReturnType<typeof needsOfSalesOrder | typeof needsOfWorkOrd
 const makeMissing = async (ctx: ActionContext<'erp_sales_order' | 'erp_work_order', unknown>, needsOf: (ctx: Ctx, id: string) => Promise<Needs>) => {
   pressedBy(ctx, CAPABILITY);
   return ctx.api.transaction(async () => {
-    const { order, items, link, missing, covered, planned } = await needsOf(ctx, ctx.recordId);
+    const { order, items, link, missing, covered, draftsBeside, planned } = await needsOf(ctx, ctx.recordId);
     const document = order.order_number!;
     const bills = await activeBills(ctx, missing.map(({ item }) => item));
     const bought = missing.filter(({ item }) => !bills.has(item)).map(({ item, quantity }) => items.get(item)!.code + ' ' + fromWhole(quantity));
     const wanted = missing.filter(({ item }) => bills.has(item));
+    const partly = await draftsBeside(wanted);
     if (!wanted.length) {
       const found: Finding[] = [];
       if (covered.length) found.push({ reason: 'covered', params: { document, drafts: listed(covered) } });
@@ -65,6 +67,7 @@ const makeMissing = async (ctx: ActionContext<'erp_sales_order' | 'erp_work_orde
     return {
       made: made.map(({ order, item, quantity }) => ({ order, item, quantity })),
       drafts: covered.length ? listed(covered) : undefined,
+      partly: partly.length ? listed(partly) : undefined,
       bought: bought.length ? listed(bought) : undefined,
       planned: planned.length ? listed(planned) : undefined,
     };

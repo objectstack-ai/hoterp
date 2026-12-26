@@ -9,6 +9,9 @@ export const erp_sales_bill: ObjectTranslationData = {
   description: '向客户开出的账单，以及退给客户的贷项单。',
   fields: {
     ...billFields('sales'),
+    paper_net: { label: '不含税金额' },
+    paper_tax: { label: '税额' },
+    paper_total: { label: '合计' },
     customer: { label: '客户' },
     billing_address: { label: '开票地址', help: '留空时自动填入客户的地址，可以修改。' },
     reference: { label: '参考号', help: '例如客户的订单号。期初账单填写它在旧系统中的单号。' },
