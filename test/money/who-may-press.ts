@@ -20,6 +20,7 @@ export const PRESSED: Record<string, { on: string; status?: 'draft' | 'posted' |
   erp_change_sales_bill_due_date: { on: 'erp_sales_bill', status: 'posted', may: ACCOUNTS },
   // Card 4
   erp_credit_sales_orders: { on: 'erp_sales_order', status: 'confirmed', may: ACCOUNTS },
+  erp_credit_sales_bill: { on: 'erp_sales_bill', status: 'posted', may: ACCOUNTS },
   erp_credit_sales_lines: { on: 'erp_sales_order_line', status: 'confirmed', may: ACCOUNTS },
   // Card 5
   erp_post_customer_payment: { on: 'erp_customer_payment', status: 'draft', may: ACCOUNTS },

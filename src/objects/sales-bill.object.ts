@@ -19,8 +19,10 @@ export const SalesBill = ObjectSchema.create({
     bill_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'SB-{000000}' },
     billing_address: { type: 'textarea', label: 'Billing Address', maxLength: 1000, inlineHelpText: 'Filled in from the customer when it is empty. It can be changed.' },
     reference: { type: 'text', label: 'Reference', maxLength: 100, inlineHelpText: "The customer's order number, for example. On an opening bill, its number in the old system." },
-    // Only the mapping of src/mappings/money.mapping.ts sets it, for the validations below: a mapping by itself refuses no row.
+    // Only the mapping of src/mappings/money.mapping.ts sets these two, for the validation below and for the hook: a mapping by itself refuses no row, and an empty bill date is filled in before a
+    // hook could see that.
     from_spreadsheet: { type: 'boolean', label: 'From a Spreadsheet', hidden: true },
+    spreadsheet_date: { type: 'date', label: 'Bill Date in the Spreadsheet', hidden: true },
     ...billFields('sales'),
   },
   validations: [{

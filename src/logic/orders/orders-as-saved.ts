@@ -4,7 +4,7 @@ import { draftOnly, itemOfLine, lineOfDraft, PURCHASE_ORDER, SALES_ORDER, type L
 import { salesBillNamesLine } from '../money/sales-bills-as-saved.js';
 import { purchaseBillNamesLine } from '../money/supplier-bills.js';
 import { taxOnOrder, taxOnOrderLine } from '../money/tax-on-orders.js';
-import { outsideOnOrderLine, outsideOrderLineSaved } from '../outside/ordering.js';
+import { outsideOnOrderLine } from '../outside/ordering.js';
 import { requestOfLine } from '../requests/requests.js';
 import { keptOnLine, keptOnOrder } from './confirmed-before.js';
 import { addressOnOrder, partyOnOrder } from './parties.js';
@@ -14,8 +14,10 @@ import { supplierCodeOnLine } from './supplier-codes.js';
 /** Rule 8 for an order itself: a change saved while someone confirms, closes or cancels it is either part of that or refused. */
 const orderSaved = async (ctx: LineHook, order: typeof SALES_ORDER | typeof PURCHASE_ORDER) => {
   const taken = await draftOnly(ctx, order);
+  // In this order: a form that fills in the currency of the customer who was there already has changed nothing, also on an order that was confirmed (rule 94).
+  const party = await partyOnOrder(ctx, taken.before, order);
   keptOnOrder(ctx, taken.before, order);
-  return { ...taken, party: await partyOnOrder(ctx, taken.before, order) };
+  return { ...taken, party };
 };
 export const salesOrderSaved = async (ctx: HookContext<'erp_sales_order', Saves>) => {
   const taken = await orderSaved(ctx, SALES_ORDER);
@@ -64,5 +66,4 @@ export const purchaseOrderLineSaved = async (ctx: HookContext<'erp_purchase_orde
   if (item) await supplierCodeOnLine(ctx, taken, item);
   await taxOnOrderLine(ctx, taken, item, PURCHASE_ORDER, await priceOnLine(ctx, taken, item, PURCHASE_ORDER));
   if (taken.byPerson) await requestOfLine(ctx, taken);
-  await outsideOrderLineSaved(ctx, taken);
 };

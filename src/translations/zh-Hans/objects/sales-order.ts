@@ -4,11 +4,11 @@ import {
   Deliver, MakeMissing, ReleaseStock, ReopenSalesOrder, RequestMissing, ReserveStock,
 } from '../../../actions/index.js';
 import { CONFIRM, CONFIRM_TICKED, COPY, orderFields, RESERVE_DAYS_AHEAD } from '../order-words.js';
-import { MAKE_BILLS, orderMoney, paidInAdvance } from '../money-words.js';
+import { MAKE_BILLS, MAKE_CREDITS, orderMoney, paidInAdvance } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 import { MADE_FOR_LINES } from '../words.js';
 
-const BILL = { erp_bill_sales_orders: { label: '开账单' } };
+const BILL = { erp_bill_sales_orders: { label: '开账单' }, erp_credit_sales_orders: { label: MAKE_CREDITS.label } };
 const bulkActions = { erp_confirm_sales_orders: { label: CONFIRM.label, confirmText: '要确认这 {{ count }} 张订单吗？最早承诺交货的订单先预留库存。确认后如需修改，要先重新打开。' } };
 
 export const erp_sales_order: ObjectTranslationData = {
@@ -23,7 +23,7 @@ export const erp_sales_order: ObjectTranslationData = {
     customer_order_number: { label: '客户订单号', help: '客户订单上的号码。' },
     customer_address: { label: '送货地点', help: '客户的其他地址。留空时使用客户自己的收货地址。' },
     delivery_address: { label: '收货地址', help: '留空时自动填入，可以修改。' },
-    currency: { label: '币种', help: '留空时使用客户的币种。订单有明细行后不能再修改。' },
+    currency: { label: '币种', help: '客户的币种；客户没有币种时，使用公司的币种。订单有明细行后不能再修改。' },
     payment_terms: { label: '付款条件', help: '留空时，账单使用客户的付款条件。要求当天付款的，请选 0 天的付款条件。' },
     warehouse: { label: '仓库', help: '明细行没有另选仓库时，货物从这里发出。已有的行保持原来的仓库。' },
     reserve_days_ahead: RESERVE_DAYS_AHEAD,
@@ -117,7 +117,7 @@ export const erp_sales_order: ObjectTranslationData = {
     },
     erp_copy_sales_order: { ...COPY, refusals: refusalsOf(CopySalesOrder) },
     erp_bill_sales_orders: { ...MAKE_BILLS, label: '开账单', description: '为已发货而还没有开账单的内容生成账单草稿。', refusals: refusalsOf(BillSalesOrders) },
-    erp_credit_sales_orders: { label: '退账', description: '为已开账单而已退回的内容生成贷项单草稿，最新的账单在前。', refusals: refusalsOf(CreditSalesOrders) },
+    erp_credit_sales_orders: { ...MAKE_CREDITS, description: '为已开账单而已退回的内容生成贷项单草稿，最新的账单在前。', refusals: refusalsOf(CreditSalesOrders) },
     erp_approve_credit: {
       label: '批准信用',
       confirmText: '客户已被冻结或超过信用额度，仍允许确认 {{ record.order_number }} 并发货？以更高的合计再次确认后，需要重新批准。',
