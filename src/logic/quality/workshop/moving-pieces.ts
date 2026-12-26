@@ -38,6 +38,15 @@ const passedRow = ({ product, product_warehouse, base_unit }: WorkOrder, of: OfP
 const passedFor = ({ sales_order_line, work_order_material, product, base_unit }: WorkOrder, quantity: number, batch: Goods['batch'] = null): Goods[] =>
   [{ source: { sales_order_line, work_order_material, item: product, base_unit }, batch, quantity }];
 
+/** The order with the warehouse that its pieces come into: that of the receipt, when a receipt for outside work reported them, and otherwise its own as it is now. */
+const intoWarehouse = async (ctx: Ctx, order: WorkOrder, { source_record }: OfPieces): Promise<WorkOrder> => {
+  const report = await ctx.api.object('erp_production_report').findOne({ where: { id: source_record! } });
+  if (!report?.receipt_line) return order;
+  const line = (await ctx.api.object('erp_purchase_receipt_line').findOne({ where: { id: report.receipt_line } }))!;
+  const { warehouse } = (await ctx.api.object('erp_purchase_receipt').findOne({ where: { id: line.purchase_receipt } }))!;
+  return { ...order, product_warehouse: warehouse };
+};
+
 const isLastOf = (operations: Operation[], id?: string | null) => reportedOf(operations).pop()?.id === id;
 
 /**
@@ -47,8 +56,9 @@ const isLastOf = (operations: Operation[], id?: string | null) => reportedOf(ope
 export const roomForPieces = async (ctx: Ctx, of: OfPieces, passed: number): Promise<void> => {
   const order = (await ctx.api.object('erp_work_order').findOne({ where: { id: of.work_order! } })) as WorkOrder;
   refuseNotReleased(order);
-  if (passed > 0 && isLastOf(await operationsOf(ctx, order.id), of.operation))
-    await createMissingBalances(ctx, [passedRow(order, of, passed, dayOf(ctx, new Date()))], locksOf(passedFor(order, passed), order.product_warehouse!));
+  if (!(passed > 0 && isLastOf(await operationsOf(ctx, order.id), of.operation))) return;
+  const into = await intoWarehouse(ctx, order, of);
+  await createMissingBalances(ctx, [passedRow(into, of, passed, dayOf(ctx, new Date()))], locksOf(passedFor(into, passed), into.product_warehouse!));
 };
 
 interface Move {
@@ -63,11 +73,12 @@ interface Move {
  * Changes these numbers of the operation, and what follows from them. When it is the last one, `passed` pieces come into stock with the batch of `of`, dated today, and are reserved
  * for whom the order is made for (rule 126). All are whole numbers. Answers the id of the ledger row, or null.
  */
-export const movePieces = async (ctx: Ctx, { order, operations, materials, goodsFor }: HeldOrder, of: OfPieces, { change, passed, write }: Move): Promise<string | null> => {
+export const movePieces = async (ctx: Ctx, { order: made, operations, materials, goodsFor }: HeldOrder, of: OfPieces, { change, passed, write }: Move): Promise<string | null> => {
   const operation = operations.find(({ id }) => id === of.operation)!;
   const counts = Object.fromEntries(Object.entries(change).map(([field, count]) => [field, fromWhole(whole(operation[field] || 0) + count)]));
   Object.assign(operation, counts);
   const comesIn = passed > 0 && isLastOf(operations, operation.id);
+  const order = comesIn ? await intoWarehouse(ctx, made, of) : made;
   const today = dayOf(ctx, new Date());
   if (comesIn) refuseInactive(await byId(ctx, 'erp_warehouse', [order.product_warehouse], ['code', 'active']));
   const items = await byId(ctx, 'erp_item', [order.product, ...materials.map(({ item }) => item)], ['decimals']);

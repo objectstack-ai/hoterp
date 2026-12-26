@@ -17,11 +17,19 @@ reports it a second time: the good pieces go on to the next operation, or come i
 3. Press **Post**. The answer names the reports that were made.
 
 When it was the last operation of the work order, the product comes into the **Warehouse** of the receipt. A product that is kept in batches gets a batch with the number of the work order,
-unless you enter another **Batch Number** on the line. What was made for a sales order is reserved for it, and a product with an inspection plan for made goods waits for its inspection first.
+unless you enter another **Batch Number** on the line. What was made for a sales order is reserved for it.
 
 Other goods of the same supplier can be on the same receipt. They come in first, so the work can use them. When one line cannot be posted, nothing is.
 
 The report of such an operation has no minutes, because the time is the supplier's.
+
+## When the Pieces Are Inspected
+
+An operation can have an **Inspection Plan**, also when a supplier does it, and a product can have one for what is made. Receive as usual. The answer then says how many lines wait to be
+inspected, and the inspection names the supplier. The next operation can work on the pieces once an inspector has accepted them. Those of the last operation come into the **Warehouse** of the
+receipt only then. See [What the Workshop Made](./erp_quality_inspections.md#what-the-workshop-made).
+
+The purchase order counts the good pieces as delivered at once, whatever the inspector finds.
 
 ## Pieces That Were Scrapped
 
@@ -61,4 +69,5 @@ alone. When the next operation has already processed the pieces, reverse its rep
 | Enter good or scrapped pieces of … | The line has neither. Delete it if nothing came. |
 | Choose the reason for the scrap | Choose the **Reason for the Scrap** on that line. |
 | … is not outside work for a work order | **Scrapped**, **Batch Number** and **Report Anyway** are only for lines of outside work. Empty them. |
+| **This is not built yet**, for a receipt whose pieces are inspected | Such a receipt cannot be reversed yet. |
 | … has no warehouse | It is the last operation, so the product comes into stock. Choose the **Warehouse** of the receipt. |

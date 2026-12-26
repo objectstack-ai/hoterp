@@ -140,7 +140,7 @@ export const planOf = async (ctx: Ctx, entered: Entered, { order, materials, ope
   report.product_warehouse = comesIn ? warehouse : null;
   refuseInactive(await byId(ctx, 'erp_warehouse', [...takes.map(({ material }) => material.warehouse), report.product_warehouse], ['code', 'active']));
   refuseFuture(report.report_date, dayText(order.today));
-  return { ...now, product, pieces, takes, isEmpty, comesIn, inspected_by, missing, batch_number: isLast && good > 0 && product.batch_tracked ? report.batch_number || order.order_number : null };
+  return { ...now, product, pieces, takes, isEmpty, isLast, comesIn, inspected_by, missing, batch_number: isLast && good > 0 && product.batch_tracked ? report.batch_number || order.order_number : null };
 };
 
 /** 118: the batch that a report goes into. */
