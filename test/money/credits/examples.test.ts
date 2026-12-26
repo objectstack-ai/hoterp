@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { day } from '../../fixtures/stock-company';
+import { day, UNITS } from '../../fixtures/stock-company';
+import { goods } from '../../orders/goods/acts';
 import { openCrediting, type CreditOffice } from './acts';
 
 /** The examples of docs/stages/03/examples.md that need a credit to a customer and no payment: rules 56 to 60. */
@@ -248,5 +249,63 @@ describe('Credits to customers', () => {
     expect(await reverse(day(-3))).toMatchObject({ code: 'GOODS_ARE_BILLED' });
     expect(await reverse(day(-2))).toMatchObject({ ok: true });
     expect(await office.owes()).toBe(0);
+  });
+
+  it('EX-03-175 the unit of a credit that Credit makes', async () => {
+    await office.batch('GLUE', 'L1');
+    /** NORTH's bill, and 3 kg of GLUE and 3 litres of OIL that came back. */
+    const broughtBack = async () => {
+      const order = await office.ordered({ lines: [{ item: 'GLUE', quantity: 4, unit: UNITS.pail, price: 25 }, { item: 'OIL', quantity: 2, unit: UNITS.usGallon, price: 20 }] });
+      await office.receive('MAIN', [{ item: 'GLUE', batch: 'L1', quantity: 10 }, { item: 'OIL', quantity: 7.571 }]);
+      const [glue, oil] = order.lines;
+      const delivery = await goods(office).delivered({ with: 'NORTH', lines: [{ for: glue, batch: 'L1', quantity: 10, unit: UNITS.kilogram }, { for: oil, quantity: 7.571, unit: UNITS.litre }] });
+      const bill = await office.billed(order);
+      expect((await office.lines(bill)).map(([, , , amount]) => amount)).toEqual([100, 40]);
+      await office.cameBack('sales', delivery, { lines: delivery.lines.map((of) => ({ of, quantity: 3 })) });
+      return { order, bill };
+    };
+    const said = async (credit: { id: string }) => (await office.lines(credit)).map(([quantity, unit, , amount]) => [quantity, unit, amount]);
+    const wanted = [[1.2, UNITS.pail, 30], [3, UNITS.litre, 15.85]];
+
+    const { order } = await broughtBack();
+    const [ofOrder] = await office.made(office.credit(order));
+    expect(await said(ofOrder)).toEqual(wanted);
+    await office.posted(ofOrder);
+
+    const { bill } = await broughtBack();
+    const [ofBill] = await office.made(office.creditBill(bill));
+    expect(await said(ofBill)).toEqual(wanted);
+    const [ofPrice] = await office.made(office.creditBill(bill, true));
+    expect((await office.billLines(ofPrice)).map(({ item, price_only, amount }) => [office.codeOf(item), price_only, amount ?? null])).toEqual([['GLUE', true, null], ['OIL', true, null]]);
+  });
+
+  it('EX-03-186 credits from the older and the newer bill', async () => {
+    /** 6 DESK billed at 180.00, 4 at 170.00, and so many back. */
+    const twice = async (back: number) => {
+      const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 10, price: 180 }] });
+      const [line] = order.lines;
+      const delivery = await office.delivered(line, 10);
+      const older = await office.posted(await office.draftSalesBill({ lines: [{ order_line: line, quantity: 6 }] }));
+      await office.did('sales', 'reopen', order);
+      await office.editOrderLine('sales', line, { price: 170 });
+      await office.did('sales', 'confirm', order);
+      const newer = await office.billed(order);
+      await office.back(delivery, back);
+      return { order, older, newer };
+    };
+    const drafted = async (answer: ReturnType<CreditOffice['credit']>) => {
+      const [draft, ...others] = await office.made(answer);
+      expect(others).toEqual([]);
+      return { draft, lines: (await office.lines(draft)).map(([quantity, , price, amount]) => [quantity, price, amount]) };
+    };
+
+    const few = await twice(3);
+    const { draft, lines } = await drafted(office.creditBill(few.older));
+    expect(lines).toEqual([[3, 180, 540]]);
+    expect(await office.credit(few.order)).toMatchObject({ code: 'NOTHING_TO_CREDIT', message: expect.stringContaining((await office.head(draft)).bill_number) });
+
+    const many = await twice(8);
+    expect((await drafted(office.creditBill(many.newer))).lines).toEqual([[4, 170, 680]]);
+    expect((await drafted(office.credit(many.order))).lines).toEqual([[4, 180, 720]]);
   });
 });
