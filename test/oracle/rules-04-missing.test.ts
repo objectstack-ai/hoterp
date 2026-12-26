@@ -160,13 +160,13 @@ describe('Make on reorder levels, rule 128', () => {
     const ticked = [...DESKS, { item: 'OIL', warehouse: 'MAIN' }];
     const WANTED = [['DESK', '8'], ['OIL', '2']];
     // Each press is looked at, and its drafts are deleted before the next.
-    expect(model.orderLow(ticked, 'P', { supplier: 'MILL' })).toEqual({ ok: true, made: ['P-1'] });
+    expect(model.orderLow(ticked, 'P', { supplier: 'MILL' })).toEqual({ ok: true, made: ['P-1'], partly: ['A', 'B'] });
     expect(model.order('P-1').lines.map(({ item, quantity }) => [item, quantity])).toEqual(WANTED);
     expect(model.deleteOrder('P-1')).toEqual(OK);
-    expect(model.requestLow(ticked, 'Q')).toEqual({ ok: true, made: ['Q'] });
+    expect(model.requestLow(ticked, 'Q')).toEqual({ ok: true, made: ['Q'], partly: ['A', 'B'] });
     expect(model.request('Q').lines.map(({ item, quantity }) => [item, quantity])).toEqual(WANTED);
     expect(model.deleteRequest('Q')).toEqual(OK);
-    expect(model.making.makeLow(ticked, 'W')).toEqual({ ok: true, made: ['W-1', 'W-2'] });
+    expect(model.making.makeLow(ticked, 'W')).toEqual({ ok: true, made: ['W-1', 'W-2'], partly: ['A', 'B'] });
     expect(['W-1', 'W-2'].map((id) => model.making.order(id)).map(({ product, quantity }) => [product, quantity])).toEqual(WANTED);
   });
 
@@ -218,7 +218,7 @@ describe('Make What Is Missing and Request What Is Missing, rules 49 and 128', (
     const wanted = [[1, 'DESK', '8'], [2, 'DESK', '1'], [3, 'OIL', '1.234']];
     expect([makes('N'), asks('N')]).toEqual([wanted, wanted]);
     // What is made can be released, and then nothing is missing.
-    expect(model.making.makeMissing('N', 'W')).toEqual({ ok: true, made: ['W-1', 'W-2', 'W-3'] });
+    expect(model.making.makeMissing('N', 'W')).toEqual({ ok: true, made: ['W-1', 'W-2', 'W-3'], partly: ['A', 'B'] });
     release('W-1');
     expect([makes('N'), asks('N')]).toEqual([[], []]);
     // The same for a material.

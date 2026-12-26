@@ -1463,6 +1463,36 @@ describe('back from the workshop, rule 214', () => {
     expect(undo(second)).toEqual(OK);
   });
 
+  it('a draft for more than the hold still has out is refused, though the order has used as much', () => {
+    has([['LEG', 10]]);
+    const hold = aside(4);
+    without('A', 'DESK', 1, [LEGS(7)]);
+    const second = [rework(hold, 2), rework(hold, 2)][1];
+    ok(issueFor('A', [['LEG', 3]]));
+    expect(offers('B')).toEqual([['B', 'MAIN', [[1, '4', undefined, hold], [1, '3', undefined, undefined]]]]);
+    expect(undo(second)).toEqual(OK);
+    ok(lower('B', 4, 0));
+    expect(model.making.postIssue('B')).toEqual(refusedBy(214));
+    ok(lower('B', 2));
+    expect(model.making.postIssue('B')).toEqual(OK);
+    expect(left(hold)).toBe('4');
+  });
+
+  it('a line of a hold without a material goes on the one that has so much of it out', () => {
+    has([['LEG', 10]]);
+    const hold = aside(3);
+    without('A', 'DESK', 1, [LEGS(3), LEGS(3)]);
+    // The first material has used as much, but free legs.
+    ok(issueFor('A', [['LEG', 3]]));
+    rework(hold, 3);
+    offers('B');
+    const { material: _, ...line } = model.making.issue('B').lines.find((one) => one.hold === hold)!;
+    ok(model.making.saveIssue({ id: 'B', kind: 'return', order: 'A', warehouse: 'MAIN', lines: [line] }));
+    expect(model.making.postIssue('B')).toEqual(OK);
+    expect(left(hold)).toBe('3');
+    expect(offers('C')).toEqual([['C', 'MAIN', [[1, '3', undefined, undefined]]]]);
+  });
+
   it('a return is reversed as long as so much is left on the hold', () => {
     has([['LEG', 4]]);
     const hold = aside(4);

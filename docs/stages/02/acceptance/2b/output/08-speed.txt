@@ -1,0 +1,9 @@
+20 lines: Submit 370 ms, Order 438 ms, Confirm 625 ms
+20 lines: Submit 308 ms, Order 375 ms, Confirm 601 ms
+20 lines: Submit 306 ms, Order 357 ms, Confirm 539 ms
+100 lines: Submit 826 ms, Order 894 ms, Confirm 1931 ms
+100 lines: Submit 827 ms, Order 902 ms, Confirm 1899 ms
+100 lines: Submit 856 ms, Order 945 ms, Confirm 1966 ms
+500 lines: Submit 3653 ms, Order 4121 ms, Confirm 8953 ms
+500 lines: Submit 3438 ms, Order 4296 ms, Confirm 12712 ms
+500 lines: Submit 3592 ms, Order 3687 ms, Confirm 8788 ms

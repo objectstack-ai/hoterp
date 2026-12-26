@@ -1,0 +1,97 @@
+== their own
+  ok   Employee: read, change, change a line, Submit; when submitted: change, change a line, delete; Withdraw, Delete Line, Delete Draft "yes yes yes yes no no no yes yes yes"
+  ok      and it is gone "gone"
+  ok   Employee, of their own: Set Item, Order, Reject (an order names it by then), Close "no no no no"
+  ok   Sales: read, change, change a line, Submit; when submitted: change, change a line, delete; Withdraw, Delete Line, Delete Draft "yes yes yes yes no no no yes yes yes"
+  ok      and it is gone "gone"
+  ok   Sales, of their own: Set Item, Order, Reject (an order names it by then), Close "no no no no"
+  ok   Purchasing: read, change, change a line, Submit; when submitted: change, change a line, delete; Withdraw, Delete Line, Delete Draft "yes yes yes yes no no no yes yes yes"
+  ok      and it is gone "gone"
+  ok   Purchasing, of their own: Set Item, Order, Reject (an order names it by then), Close "yes yes no yes"
+  ok   Stock Clerk: read, change, change a line, Submit; when submitted: change, change a line, delete; Withdraw, Delete Line, Delete Draft "yes yes yes yes no no no yes yes yes"
+  ok      and it is gone "gone"
+  ok   Stock Clerk, of their own: Set Item, Order, Reject (an order names it by then), Close "no no no no"
+  ok   Stock Manager: read, change, change a line, Submit; when submitted: change, change a line, delete; Withdraw, Delete Line, Delete Draft "yes yes yes yes no no no yes yes yes"
+  ok      and it is gone "gone"
+  ok   Stock Manager, of their own: Set Item, Order, Reject (an order names it by then), Close "no no no no"
+  ok   Master Data Keeper: read, change, change a line, Submit; when submitted: change, change a line, delete; Withdraw, Delete Line, Delete Draft "yes yes yes yes no no no yes yes yes"
+  ok      and it is gone "gone"
+  ok   Master Data Keeper, of their own: Set Item, Order, Reject (an order names it by then), Close "no no no no"
+  ok   Production: read, change, change a line, Submit; when submitted: change, change a line, delete; Withdraw, Delete Line, Delete Draft "yes yes yes yes no no no yes yes yes"
+  ok      and it is gone "gone"
+  ok   Production, of their own: Set Item, Order, Reject (an order names it by then), Close "no no no no"
+  ok   HotERP Administrator: read, change, change a line, Submit; when submitted: change, change a line, delete; Withdraw, Delete Line, Delete Draft "yes yes yes yes no no no yes yes yes"
+  ok      and it is gone "gone"
+  ok   HotERP Administrator, of their own: Set Item, Order, Reject (an order names it by then), Close "yes yes no yes"
+== somebody else’s
+  ok   Employee reads the request, its line, finds both in lists, reads a draft "no no no no no"
+  ok   Employee changes, changes a line, adds a line, submits, Delete Line, Delete Draft, deletes the line and the draft over the API, withdraws "no no no no no no no no no"
+  ok      and nothing changed [true,true]
+  ok   Employee: Set Item, Order, Reject, Close "no no no no"
+  ok      and nothing changed [true,"submitted","submitted"]
+  ok   Sales reads the request, its line, finds both in lists, reads a draft "no no no no no"
+  ok   Sales changes, changes a line, adds a line, submits, Delete Line, Delete Draft, deletes the line and the draft over the API, withdraws "no no no no no no no no no"
+  ok      and nothing changed [true,true]
+  ok   Sales: Set Item, Order, Reject, Close "no no no no"
+  ok      and nothing changed [true,"submitted","submitted"]
+  ok   Purchasing reads the request, its line, finds both in lists, reads a draft "yes yes yes yes yes"
+  ok   Purchasing changes, changes a line, adds a line, submits, Delete Line, Delete Draft, deletes the line and the draft over the API, withdraws "no no no no no no no no no"
+  ok      and nothing changed [true,true]
+  ok   Purchasing: Set Item, Order, Reject, Close "yes yes yes yes"
+  ok   Stock Clerk reads the request, its line, finds both in lists, reads a draft "no no no no no"
+  ok   Stock Clerk changes, changes a line, adds a line, submits, Delete Line, Delete Draft, deletes the line and the draft over the API, withdraws "no no no no no no no no no"
+  ok      and nothing changed [true,true]
+  ok   Stock Clerk: Set Item, Order, Reject, Close "no no no no"
+  ok      and nothing changed [true,"submitted","submitted"]
+  ok   Stock Manager reads the request, its line, finds both in lists, reads a draft "no no no no no"
+  ok   Stock Manager changes, changes a line, adds a line, submits, Delete Line, Delete Draft, deletes the line and the draft over the API, withdraws "no no no no no no no no no"
+  ok      and nothing changed [true,true]
+  ok   Stock Manager: Set Item, Order, Reject, Close "no no no no"
+  ok      and nothing changed [true,"submitted","submitted"]
+  ok   Master Data Keeper reads the request, its line, finds both in lists, reads a draft "no no no no no"
+  ok   Master Data Keeper changes, changes a line, adds a line, submits, Delete Line, Delete Draft, deletes the line and the draft over the API, withdraws "no no no no no no no no no"
+  ok      and nothing changed [true,true]
+  ok   Master Data Keeper: Set Item, Order, Reject, Close "no no no no"
+  ok      and nothing changed [true,"submitted","submitted"]
+  ok   Production reads the request, its line, finds both in lists, reads a draft "yes yes yes yes yes"
+  ok   Production changes, changes a line, adds a line, submits, Delete Line, Delete Draft, deletes the line and the draft over the API, withdraws "no no no no no no no no no"
+  ok      and nothing changed [true,true]
+  ok   Production: Set Item, Order, Reject, Close "no no no no"
+  ok      and nothing changed [true,"submitted","submitted"]
+  ok   HotERP Administrator reads the request, its line, finds both in lists, reads a draft "yes yes yes yes yes"
+  ok   HotERP Administrator changes, changes a line, adds a line, submits, Delete Line, Delete Draft, deletes the line and the draft over the API, withdraws "no no no no no no no no no"
+  ok      and nothing changed [true,true]
+  ok   HotERP Administrator: Set Item, Order, Reject, Close "yes yes yes yes"
+== the buttons that write a request
+  ok   Request on a reorder level, by whoever may read levels, and everybody may ["adm","buy","clerk","emp","keep","man","prod","sales"]
+  ok   Request What Is Missing: Sales alone, and the administrator who holds Sales ["adm","sales"]
+== written by the app only
+  ok   Employee: 17 fields that nobody types, on a draft and a submitted one: as before [true,true]
+  ok      a new one with a status of its own "draft"
+  ok   Purchasing: 17 fields that nobody types, on a draft and a submitted one: as before [true,true]
+  ok      a new one with a status of its own "draft"
+  ok   HotERP Administrator: 17 fields that nobody types, on a draft and a submitted one: as before [true,true]
+  ok      a new one with a status of its own "draft"
+  ok   The owner of the installation: 17 fields that nobody types, on a draft and a submitted one: as before [true,true]
+  ok      a new one with a status of its own "draft"
+  ok   the owner deletes a submitted request, its line "no no"
+      a request in another’s name: 403 [Security] Access denied: 'owner_id' on 'erp_purchase_request' is system-managed — creating a record owned by another user requires the transfer grant (allowTransfer or modifyAllRecords)
+== a secret in a request, looked for by those who may not read it
+  ok   found by ["adm","buy","emp","prod"]
+      doors that answered: emp 9, sales 7, buy 9, clerk 7, man 7, keep 7, prod 9, adm 9, emp2 7 of 15
+0 differences
+
+== which doors answered, on another installation (doors.mjs): a word in an employee's request, asked for by its writer, a stock clerk and Purchasing
+  /data/erp_purchase_request?top=500 | emp 200 FOUND | clerk 200 | buy 200 FOUND
+  /data/erp_purchase_request_line?top=500 | emp 200 FOUND | clerk 200 | buy 200 FOUND
+  /data/erp_purchase_request/<id> | emp 200 FOUND | clerk 404 | buy 200 FOUND
+  /data/erp_purchase_request_line/<line> | emp 200 FOUND | clerk 404 | buy 200 FOUND
+  /data/erp_purchase_request?search=Zanzibar-K3FD | emp 200 | clerk 200 | buy 200
+  /data/erp_purchase_request_line?search=Zanzibar-K3FD | emp 200 | clerk 200 | buy 200
+  /search?q=Zanzibar-K3FD | emp 200 FOUND | clerk 200 | buy 200 FOUND
+  /data/erp_purchase_request/export?format=csv | emp 403 | clerk 403 | buy 403
+  /data/erp_purchase_request_line/export?format=csv | emp 403 | clerk 403 | buy 403
+  /data/sys_audit_log?top=200 | emp 403 | clerk 403 | buy 403
+  /data/sys_activity?top=200 | emp 200 FOUND | clerk 200 | buy 200 FOUND
+  /data/sys_notification?top=200 | emp 403 | clerk 403 | buy 403
+  /data/sys_inbox_message?top=200 | emp 200 | clerk 200 | buy 200

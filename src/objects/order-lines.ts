@@ -50,6 +50,9 @@ export const reservedQuantity = quantity('Reserved', 'The part of what is open f
 export const lineValidations = [atMostFiveDecimals('quantity', 'Line {{ record.line_number }}: the quantity')];
 export const pricedLineValidations = [...lineValidations, atMostFiveDecimals('price', 'Line {{ record.line_number }}: the price')];
 
+/** What a line is found by where somebody picks it: src/logic/orders/search-text.ts. */
+export const searchText = { type: 'text' as const, label: 'Search Text', maxLength: 300, readonly: true, hidden: true };
+
 /** The item of an order line and how much of it. */
 export const orderedItem = () => ({
   // The line hook writes it: nobody sets a number, so none is there twice.
@@ -99,7 +102,7 @@ export const orderedItem = () => ({
   // again the unit the line had, and sets this back (rule 26).
   unit_changed: { type: 'boolean' as const, label: 'Unit Changed', readonly: true, hidden: true, defaultValue: false },
   // For who picks the line somewhere else. Confirm writes both, and Reopen the second: what is open stays on the line then, although nothing can be delivered or received.
-  search_text: { type: 'text' as const, label: 'Search Text', maxLength: 300, readonly: true, hidden: true },
+  search_text: searchText,
   reopened: { type: 'boolean' as const, label: 'Reopened', readonly: true, hidden: true, defaultValue: false },
 });
 

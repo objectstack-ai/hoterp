@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { day as T } from '../../fixtures/stock-company';
 import { allowed, dayOf, JOB, momentOf, openJobs, refused, STEP, type Jobs } from './bench';
 
@@ -122,7 +122,7 @@ describe('Maintenance jobs', () => {
 
   it('168 A cost has the decimals of the currency of the company, and is not without end', async () => {
     const { id: job } = await room.job({ machine: 'LIFT' });
-    // The platform lets a company choose its currency once and never again, because bills are converted into it. So the next ones go into the row of the setting, which is where the action reads it.
+    // The platform lets a company choose its currency once and never again, because bills are converted into it. So the next ones go into the row of the setting, from which the platform tells it to the action.
     const answer = await room.stack.raw('/api/settings/localization', {
       method: 'PUT', headers: { authorization: `Bearer ${await room.stack.signIn()}`, 'content-type': 'application/json' }, body: JSON.stringify({ currency: 'USD' }),
     });
@@ -141,6 +141,16 @@ describe('Maintenance jobs', () => {
       }
     } finally {
       await engine.delete('sys_setting', { where: { id: setting.id }, context: { isSystem: true } });
+    }
+    // The same where the server sets it, and nobody chose one.
+    vi.stubEnv('OS_LOCALIZATION_CURRENCY', 'JPY');
+    const told = () => engine.delete('sys_setting', { where: { namespace: 'localization', key: 'currency' }, multi: true, context: { isSystem: true } }); // The platform looks again after any change of the settings.
+    try {
+      await told();
+      expect(await room.enterCost(job, 100.5)).toEqual(refused('COST_NOT_POSSIBLE', 'JPY has no decimals, so 100.5 is not possible.'));
+    } finally {
+      vi.unstubAllEnvs();
+      await told();
     }
     for (const cost of [1e12, 1e21]) expect(await room.enterCost(job, cost)).toEqual(refused('COST_NOT_POSSIBLE', 'is too high'));
     expect(Number((await room.one(JOB, job)).outside_cost)).toBe(1.23);

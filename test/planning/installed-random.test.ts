@@ -93,7 +93,7 @@ describe('Random companies in the installed app', () => {
   };
 
   it.each(Array.from({ length: BOOKS }, (_, i) => FROM + i))('seed %i', async (seed) => {
-    const books = randomBooks({ seed, today: new Date().toISOString().slice(0, 10), rework: seed % 3 === 0 });
+    const books = randomBooks({ seed, today: new Date().toISOString().slice(0, 10), rework: seed % 3 === 0, halves: seed % 3 === 1 });
     if (!books.main) return; // rule 252: the run says that nothing is planned, which test/planning/run.test.ts looks at
     await app.empty();
     await enter(books);

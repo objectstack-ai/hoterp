@@ -74,6 +74,18 @@ describe('random stories with purchase requests', () => {
     expect(refused.filter((name) => !met.has(name))).toEqual([]);
   });
 
+  it('with half pieces find a draft for a part of a piece with every button, and leave what the design promises', () => {
+    const found = new Set<string>();
+    for (const seed of SEEDS) {
+      retell({ seed, halfPieces: true }, (model, step, answer) => {
+        if (answer.ok && 'partly' in answer) found.add(step.do);
+        expect(broken(booksOf(model)), JSON.stringify(step)).toEqual([]);
+      });
+    }
+    expect([...found].sort()).toEqual(['order low', 'order requested', 'request low', 'request missing']);
+    expect(retell({ seed: 1, halfPieces: true, kinds: { refusals: false } }).filter(({ ok }) => !ok)).toEqual([]);
+  });
+
   it('hold nothing that is refused when refusals are off', () => {
     for (const seed of SEEDS.slice(0, 10)) expect(retell({ seed, kinds: { refusals: false } }).filter((answer) => !answer.ok)).toEqual([]);
   });

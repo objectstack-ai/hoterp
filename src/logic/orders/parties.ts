@@ -1,5 +1,6 @@
 import { isByPerson, rowsOf, type LineHook, type Row } from '../context.js';
 import type { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
+import { companyCurrency, organizationOf } from '../exchange-rates.js';
 import { addressLines } from './addresses.js';
 
 /**
@@ -12,8 +13,6 @@ import { addressLines } from './addresses.js';
  *   filled when it is empty, and again when the customer or *Deliver To* changes and no new text comes with that. Only the text counts afterwards. A text
  *   that comes along unchanged is not a new one: a form may send every field.
  * - ***Deliver To*** is emptied when the customer changes, unless one of the new customer comes with it. One of another customer is refused.
- *
- * PLATFORM-GAP objectstack-ai/objectstack#45099: a body is not told the currency of its organization, so this reads the setting. ⚠ It does not see a currency that the environment variable OS_LOCALIZATION_CURRENCY sets.
  */
 export const isEmpty = (value: unknown) => value == null || (typeof value === 'string' && !value.trim());
 
@@ -47,11 +46,7 @@ export const currencyStaysWithLines = (ctx: LineHook, before: any, next: any, pa
 };
 
 const currencyOf = async (ctx: LineHook, party: Row) => {
-  const organization_id = ctx.user?.organizationId ?? ctx.session?.organizationId;
-  const setting = isEmpty(party.currency) && (await rowsOf(ctx, 'sys_setting').findOne({
-    where: { namespace: 'localization', key: 'currency', scope: 'tenant', ...(organization_id ? { organization_id } : {}) },
-  }));
-  const currency = setting ? setting.value : party.currency;
+  const currency = isEmpty(party.currency) ? await companyCurrency(ctx, organizationOf(ctx)) : party.currency;
   if (isEmpty(currency)) throw { code: 'CURRENCY_MISSING', params: { party: party.code } };
   return currency;
 };

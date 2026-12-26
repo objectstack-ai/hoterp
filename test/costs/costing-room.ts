@@ -1,0 +1,39 @@
+import config from '../fixtures/config';
+import { countroom } from '../counts/countroom';
+import { openCosts } from './costs-office';
+
+/** What the clock starts. */
+export type CostingJob = 'erp_work_out_costs' | 'erp_work_out_costs_again';
+
+/** The room of costs with its jobs, in this process. Only the test starts one: the clock would do it a second time. */
+export const openCosting = async (app: { data?: unknown[] } = {}) => {
+  process.env.OS_AUTOMATION_SCHEDULED_WORK_ENABLED = 'true'; // without it no job runs; the deployment files set it
+  const jobs = config.jobs!.map((job) => ({ ...job, schedule: { type: 'cron', expression: '0 0 29 2 *' } }));
+  const costs = await openCosts({ ...config, ...app, jobs } as typeof config);
+  const room = { ...costs, ...countroom(costs), addMovementLine: costs.addLine }; // `addLine` is that of a count
+  const job = costs.stack.kernel.getService<any>('job');
+  const day = (value: unknown) => (value instanceof Date ? value.toISOString() : String(value)).slice(0, 10);
+  return {
+    ...room,
+    /** Runs it once, and answers what it failed with. */
+    async run(name: CostingJob = 'erp_work_out_costs') {
+      await job.trigger(name).catch(() => undefined);
+      const [last] = (await job.getExecutions(name)).sort((a: any, b: any) => Number(new Date(b.startedAt)) - Number(new Date(a.startedAt)));
+      return last.error as string | undefined;
+    },
+    /** As if everything had been posted, and whatever is valued been valued, so many minutes ago. */
+    async earlier(minutes: number) {
+      for (const [object, field] of [['erp_stock_ledger', 'posted_at'], ['erp_value_ledger', 'posted_at'], ['erp_item_cost', 'valued_through']] as const)
+        for (const row of await room.rows(object)) if (row[field]) await room.write(object, { id: row.id, [field]: new Date(Number(new Date(row[field])) - minutes * 60_000).toISOString() });
+    },
+    /** What each item costs, by its code. */
+    itemCosts: async () => new Map((await room.rows('erp_item_cost')).map((row) => [room.codeOf(row.item), row])),
+    /** What the goods of a document are worth on a day, all value rows added up: of its first line, or of another. */
+    async worth(document: string, on: string, line = 1) {
+      const [ledger] = await room.rows('erp_stock_ledger', { source_record: document, source_line_number: line });
+      const rows = (await room.rows('erp_value_ledger', { stock_ledger: ledger.id })).filter((row) => day(row.value_date) <= on);
+      return Math.round(rows.reduce((sum, { amount }) => sum + Number(amount), 0) * 100) / 100;
+    },
+  };
+};
+export type Costingroom = Awaited<ReturnType<typeof openCosting>>;

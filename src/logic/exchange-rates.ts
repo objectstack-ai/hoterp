@@ -9,12 +9,19 @@ export const organizationOf = (ctx: { user?: { organizationId?: string | null } 
 /**
  * The company's own currency (rule 93), or null while none is chosen.
  *
- * PLATFORM-GAP objectstack-ai/objectstack#45099: a body is not told the currency of its organization, so this reads the setting. ⚠ It does not see a currency that the environment variable
- * OS_LOCALIZATION_CURRENCY sets. A later version of the platform gives a body `ctx.currency`, which does: it is to be asked first here then.
+ * The platform tells a body the currency of the organization that it runs for: the one that it remembers from the first bill or exchange rate, else that of the environment variable
+ * OS_LOCALIZATION_CURRENCY, else the setting. A job runs for no organization. It is told that of the only one; where there are several, the setting of the organization in question decides.
+ *
+ * PLATFORM-GAP objectstack-ai/objectstack#45991: a job is not told what the platform remembers. So the variable stays set: once it is taken away, and none is chosen in the settings, the costs of the
+ * night have no currency, while bills go on.
  */
 export const companyCurrency = async (ctx: Ctx, organization: Organization): Promise<string | null> => {
+  const own = organizationOf(ctx);
+  const told = ctx.currency || null;
+  const isTheOnly = async () => !own && !(await ctx.api.object('sys_organization').find({ where: { id: { $ne: organization } }, fields: ['id'], limit: 1 })).length;
+  if (told && (!organization || organization === own || (await isTheOnly()))) return told;
   const setting = await ctx.api.object('sys_setting').findOne({ where: { namespace: 'localization', key: 'currency', scope: 'tenant', ...of(organization) } });
-  return setting?.value || null;
+  return setting?.value || (own ? null : told);
 };
 /** For whatever posts a bill, a credit, a receipt or a payment, or makes one, before anything else: refuses while the company has no currency (rule 93), and answers it. */
 export const needCompanyCurrency = async (ctx: Ctx): Promise<string> => {
