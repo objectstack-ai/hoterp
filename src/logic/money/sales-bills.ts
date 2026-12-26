@@ -8,7 +8,7 @@ import { byId, rowsById } from '../records.js';
 import { refuseAll } from '../refusals.js';
 import { daysFrom, goodsByDay, goodsKey, rowsNaming, type GoodsDay } from './goods-days.js';
 
-/** What the buttons of stages 1 and 2 ask of bills to customers. **Card 3 owns this file.** What the hooks of bills and orders need is in src/money/sales-bills.ts. */
+/** What the buttons of stages 1 and 2 ask of bills to customers. **Card 3 owns this file.** What the hooks of bills and orders need is in sales-bills-as-saved.ts. */
 
 /**
  * Why goods cannot be taken back when that is so on one of these days, or nothing when it is so on none. `billed` when it is so today, and else `billed_then` with the last such day: from the next
