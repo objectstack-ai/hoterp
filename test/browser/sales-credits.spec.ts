@@ -107,6 +107,8 @@ for (const [language, locale, heading] of [['English', 'en-US', /^Bill SB-/], ['
       expect(await office.sums(reversal)).toEqual([-50, -10, -60]);
       await openInItsLanguage(page, office.app, office.users.accounts, `erp_sales_bill/record/${reversal.id}/page/erp_sales_bill_print`);
       await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+      // The totals have these amounts too, so wait for the line and the tax by rate, which come later: each names the rate.
+      await expect(page.getByRole('main').getByText('20 percent', { exact: true }).filter({ visible: true })).toHaveCount(2);
       await showsAmounts(page, ['50.00', '10.00', '60.00']);
       await info.attach('reversal.pdf', { body: await page.pdf({ preferCSSPageSize: true }), contentType: 'application/pdf' });
     });

@@ -12,4 +12,4 @@
 - **Copy** of a purchase order leaves lines for outside work out and says how many.
 - A supplier, a work center or a service that is in use for outside work cannot be made inactive.
 
-Purchase orders without such lines work as before. Sending pieces to the supplier and receiving them follow with the next updates: until then a receipt for outside work cannot be posted.
+Purchase orders without such lines work as before.

@@ -34,8 +34,8 @@ const zhOf = (text: string) => {
 };
 
 export const zh: HomeText = {
-  url: '/zh',
-  docs: '/zh/docs',
+  url: '/zh-Hans',
+  docs: '/zh-Hans/docs',
   other: { url: '/', lang: 'en', name: 'English' },
   nav: { docs: '文档', roadmap: '功能和进度' },
   images: 'zh/',

@@ -24,6 +24,7 @@ Of 200 panels the inspector rejects 20. A quality manager looks again and finds 
 - **A second inspection is not counted again**, because its goods were counted the first time.
 - **What came without inspection is not in the report**, and neither is a receipt that was reversed.
 - The month is the one in which the inspection was finished, in the time zone of the company.
+- **Pieces that a supplier has worked on for you** are in the report too, under the product, when they were inspected after their receipt.
 - Goods without a supplier have a row of their own, without a name. These are stock movements on which nobody entered one.
 - **Compare percentages, not quantities**, and look at how much was inspected: 1 of 2 is 50 % and says little.
 

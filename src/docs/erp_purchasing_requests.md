@@ -52,7 +52,8 @@ These buttons make a draft request for you. Check it, then submit it.
 - **Request What Is Missing**, on a released work order, is for Production. It asks in the same way for the materials that this order still needs, by the day it starts. Press
   **Make What Is Missing** first for what you make yourself: see [Making or Buying What Is Missing](./erp_making_work_orders.md#making-or-buying-what-is-missing).
 
-Pressed twice, none of them asks for the same goods twice.
+Pressed twice, none of them asks for the same goods twice. **Request What Is Missing** names the drafts that already cover other lines, and apart from them those that ask for a part of the lines in the new
+request. When drafts cover everything, nothing is requested. The message then names them, and says which have to be put right first because of a quantity like 2.5 pieces.
 
 ## Ordering What Was Requested
 

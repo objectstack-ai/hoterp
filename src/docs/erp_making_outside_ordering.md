@@ -60,7 +60,7 @@ press **Reopen** and **Confirm**, and print the order again. It then has a new r
 | It says | What to do |
 |---|---|
 | … is done by …, and … goes to somebody else | The operation has another supplier by now. Delete the line, or set it to what was received. |
-| … has no supplier | Enter the **Supplier** on the operation of the work order. |
+| … has no supplier | Enter the **Supplier** on the operation of the work order. If nothing more is to come, set the line to what was received. |
 | … needs …, and the line orders … | The operation has another service by now. Set the line to what was received, or delete it, and add a line for the operation. |
 | … names no service any more, so it is done in the house | Set the quantity to what was received, or delete the line. |
 | … is finished | Set the quantity to what was received. Or reopen the work order, if there is more to do. |

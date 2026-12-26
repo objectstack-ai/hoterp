@@ -9,7 +9,7 @@ const description = '从接单、采购、生产到发货和收款，一套系�
 export const metadata: Metadata = {
   title: { absolute: title },
   description,
-  alternates: { canonical: '/zh', languages },
+  alternates: { canonical: '/zh-Hans', languages },
   openGraph: { siteName: site.name, type: 'website', locale: 'zh_CN', title, description, images: ['/og-zh.png'] },
 };
 
