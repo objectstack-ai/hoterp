@@ -1,22 +1,22 @@
-import { readdirSync, statSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
-import { partBySize } from './test/kit/parts';
+import { partBySize, secondsOf } from './test/kit/parts';
 
 const TEST_DIR = 'test/browser';
-/** Starting the app takes a file some 30 seconds, as long as this many bytes of tests. */
-const START = 3_000;
+/** Of a file that has no measured time yet. Longer than most, so that a part does not get several long ones unnoticed. */
+const NOT_MEASURED = 200;
 
 /**
- * BROWSER_TESTS_PART=2/6 runs the second of six parts, by the number of bytes. ⛔ Not `--shard`: Playwright gives every part the same number of tests, one after the
- * other in the order of their names, and so one part took four times as long as another.
+ * BROWSER_TESTS_PART=2/6 runs the second of six parts, by how long each file took in CI (test/kit/README.md). ⛔ Not `--shard`: Playwright gives every part the same number of
+ * tests, one after the other in the order of their names, and so one part took four times as long as another. ⛔ Nor by the number of bytes: one file takes three times as long for them as another.
  */
 const filesOfPart = (part: string) => {
   const [, index, count] = (/^(\d+)\/(\d+)$/.exec(part) ?? []).map(Number);
   if (!(index >= 1 && index <= count)) throw new Error(`BROWSER_TESTS_PART is ${part}. It must be like 2/6.`);
   // The files Playwright takes by itself. ⛔ Not as globs: a name with [ ] or { } would not match itself, and its tests would run in no part.
   const files = readdirSync(TEST_DIR, { recursive: true, encoding: 'utf8' }).filter((file) => /\.(spec|test)\.[cm]?[jt]sx?$/.test(file));
-  return partBySize(files, { index, count }, (file) => file, (file) => START + statSync(`${TEST_DIR}/${file}`).size).map(
+  return partBySize(files, { index, count }, (file) => file, (file) => secondsOf(`${TEST_DIR}/${file.replaceAll('\\', '/')}`, NOT_MEASURED)).map(
     (file) => new RegExp(`/${TEST_DIR}/${file}`.replace(/[^\w/]/g, '\\$&') + '$'),
   );
 };

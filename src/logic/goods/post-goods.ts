@@ -179,7 +179,7 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD, outs
     }
     const now = await read(true);
     const { document, date, today, warehouse, checked, orders, named, moved, inspections, forLines } = now;
-    if (kind === 'delivery') await holdAtDelivery(ctx, { checked, orders, named });
+    if (kind === 'delivery' && !isReturn) await holdAtDelivery(ctx, { document: document[DOC.number], checked, orders, named });
     // Only a return is posted on a closed order.
     const requested = kind === 'receipt' ? await requestedOfClosed(ctx, named, orders) : undefined;
     // Those orders come after the purchase orders: *Order of writes*, step 2. Rule 45 for goods that come in, and rule 42 for those that go back to a supplier: these

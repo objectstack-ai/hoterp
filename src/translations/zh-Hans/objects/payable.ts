@@ -1,6 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { MatchPayables, PayPayables, WriteOffPayables } from '../../../actions/index.js';
-import { match, openItemFields, openItemLists, WRITE_OFF } from '../money-words.js';
+import { AgeingOfPayables, MatchPayables, PayPayables, WriteOffPayables } from '../../../actions/index.js';
+import { ageing, match, openItemFields, openItemLists, WRITE_OFF } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
 const PAY = { label: '付款' };
@@ -12,6 +12,7 @@ export const erp_payable: ObjectTranslationData = {
   description: '我们欠每个供应商或供应商欠我们的款项，逐张账单列出。',
   fields: openItemFields('purchase'),
   _actions: {
+    erp_ageing_of_payables: { ...ageing('供应商'), refusals: refusalsOf(AgeingOfPayables) },
     erp_pay_payables: { ...PAY, description: '为勾选项生成付款单草稿，每个供应商和币种一张。', refusals: refusalsOf(PayPayables) },
     erp_match_payables: { ...match('供应商'), refusals: refusalsOf(MatchPayables) },
     erp_write_off_payables: { ...WRITE_OFF, refusals: refusalsOf(WriteOffPayables) },

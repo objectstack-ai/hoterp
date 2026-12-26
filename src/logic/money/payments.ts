@@ -134,7 +134,7 @@ const postPayment = (ctx: Ctx, side: Side, { id, number }: { id: string; number:
   for (const { line, item } of [...paying, ...used].sort((a, b) => a.line.line_number - b.line.line_number))
     if (Number(line.written_off) > 0) books.writeOff(item, line.written_off, line.write_off_reason, last.get(line)!);
 
-  const source = { source_object: of.payment, source_record: id, source_document_number: document };
+  const source = { source_object: of.payment, source_record: id, source_document_number: document, reference: payment.reference };
   await books.writeItems(source);
   await books.writeEntries(source);
   await Payment.update({ id, posted_at: new Date().toISOString() });
@@ -169,7 +169,7 @@ const reversePayment = (ctx: Ctx, side: Side, { id, number }: { id: string; numb
     status: 'reversal', reverses: id, kind, [of.party]: party, payment_date: date, money_account, method, reference, currency, amount, account_amount, note, posted_at: new Date().toISOString(),
   })) as Row;
   books.reverse({ date, today });
-  const source = { source_object: of.payment, source_record: reversal.id, source_document_number: reversal.payment_number };
+  const source = { source_object: of.payment, source_record: reversal.id, source_document_number: reversal.payment_number, reference };
   await books.writeItems(source);
   await books.writeEntries(source);
   return { id: reversal.id, payment_number: reversal.payment_number as string };
