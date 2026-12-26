@@ -9,8 +9,10 @@ import type { Ctx } from '../../context.js';
  * before the balances. Answers, as whole numbers, what of the report's good pieces waited, what was held, and what a decision had scrapped: *Reverse* takes these off the numbers
  * of the operation.
  *
- * ⛔ Empty: **the card of the reversal** writes it. What brought pieces into stock needs nothing here: those rows name the report, so *Reverse* finds them with its own.
+ * ⛔ Empty: **the card of the reversal** writes it. Until then the report of pieces that are inspected is not reversed, so that nothing is left behind. What brought pieces
+ * into stock needs nothing here: those rows name the report, so *Reverse* finds them with its own.
  */
-export const endPiecesOf = async (_ctx: Ctx, _report: AppRecord<'erp_production_report'>): Promise<{ to_inspect: number; held: number; scrapped: number }> => (
-  { to_inspect: 0, held: 0, scrapped: 0 }
-);
+export const endPiecesOf = async (ctx: Ctx, { id }: AppRecord<'erp_production_report'>): Promise<{ to_inspect: number; held: number; scrapped: number }> => {
+  if (await ctx.api.object('erp_inspection').count({ where: { source_record: id } })) throw { code: 'NOT_BUILT_YET' };
+  return { to_inspect: 0, held: 0, scrapped: 0 };
+};

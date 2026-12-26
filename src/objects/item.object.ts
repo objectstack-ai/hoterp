@@ -123,7 +123,7 @@ export const Item = ObjectSchema.create({
     // Rule 202: goods that come in this way wait until somebody has inspected them by this plan. The quality manager sets these, and whoever keeps the item reads them.
     inspect_when_received: { ...activePlan, label: 'Inspect When Received', inlineHelpText: 'What a supplier delivers waits until it is inspected.' },
     inspect_when_returned: { ...activePlan, label: 'Inspect When a Customer Returns It', inlineHelpText: 'What a customer sends back waits until it is inspected.' },
-    inspect_when_made: { ...activePlan, label: 'Inspect When Made', inlineHelpText: 'What the last operation of a work order makes waits until it is inspected, unless that operation has a plan of its own. Nothing is inspected by it yet.' },
+    inspect_when_made: { ...activePlan, label: 'Inspect When Made', inlineHelpText: 'What the last operation of a work order makes waits until it is inspected, unless that operation has a plan of its own.' },
     barcode: { type: 'text', label: 'Barcode', unique: 'organization', maxLength: 100 },
     picture: { type: 'image', label: 'Picture' },
     description: { type: 'textarea', label: 'Description', maxLength: 4000 },

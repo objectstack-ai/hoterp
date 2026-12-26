@@ -69,7 +69,9 @@ export const inspecting = (room: InspectionRoom) => {
         for (const row of rows) if (Number(row[field])) found[place(row)] = Math.round(((found[place(row)] ?? 0) + Number(row[field])) * 1e5) / 1e5;
         return found;
       };
-      const [balances, inspections, held] = [await room.rows('erp_stock_balance'), await room.rows('erp_inspection'), await room.rows('erp_hold')];
+      // Pieces at an operation are in no stock.
+      const inStock = async (object: string) => (await room.rows(object)).filter(({ operation }) => !operation);
+      const [balances, inspections, held] = [await room.rows('erp_stock_balance'), await inStock('erp_inspection'), await inStock('erp_hold')];
       assert.deepEqual(sums(balances, 'waiting'), sums(inspections.filter(({ status }) => status === 'open' || status === 'in_progress'), 'quantity'), 'what waits');
       assert.deepEqual(sums(balances, 'held'), sums(held.filter(({ status }) => status === 'open'), 'left_quantity'), 'what is held');
       for (const { on_hand, waiting, held: put } of balances) assert.ok(Number(on_hand) >= Number(waiting) + Number(put), 'on hand is at least what waits and is held');
