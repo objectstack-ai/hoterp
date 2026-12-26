@@ -44,6 +44,38 @@ for (const [screen, use] of [['desktop', {}], ['phone', phoneOf('iPhone 13')]] a
       await shot(page, 'rejected');
     });
 
+    test('Purchasing finds the line of a request by its item, on a purchase order by hand', async ({ page }) => {
+      const code = screen === 'desktop' ? 'PAPER-120' : 'PAPER-240';
+      const name = `Sanding Paper ${code.slice(-3)}`;
+      room.know(code, (await room.create('masterData', 'erp_item', { code, name, base_unit: 'H87', decimals: 0 })).id);
+      const { number, lines } = await room.requested([['DESK', 4], [code, 5]]);
+      const draft = await room.wanted([[code, 3]]);
+      const [{ name: supplier }] = await room.rows('erp_supplier', { code: 'MILL' });
+      await openAs(page, room.app, room.users.purchasing, 'erp_purchase_order');
+      await page.getByRole('button', { name: /^New/ }).first().click();
+      const form = page.getByRole('dialog').first();
+      await form.getByRole('combobox', { name: 'Supplier' }).or(form.getByLabel('Supplier')).first().click();
+      await page.getByRole('option', { name: supplier }).first().click();
+      await form.getByRole('button', { name: /Add line/i }).first().click();
+      const line = form.getByRole('row').filter({ has: page.getByRole('spinbutton', { name: 'Quantity' }) }).last();
+      const heads = await form.getByRole('columnheader').allInnerTexts();
+      await line.getByRole('cell').nth(heads.findIndex((head) => head.startsWith('For Request Line'))).getByRole('button').first().click();
+      const offered = page.getByRole('option');
+      const search = page.getByPlaceholder(/^Search/).last();
+      const shown = offered.getByText(`${number} · 2 · ${code}`, { exact: true });
+      for (const words of [number, name.toLowerCase(), code]) {
+        await search.fill(words);
+        await expect(shown).toBeVisible();
+        await expect(offered).toHaveCount(words === number ? 2 : 1);
+      }
+      await expect(offered.filter({ hasText: draft.number })).toHaveCount(0);
+      expect(await shown.evaluate((one) => one.scrollWidth <= one.clientWidth), 'it is not cut off').toBe(true);
+      await shot(page, 'line-by-hand');
+      await shown.click();
+      await expect(form.getByText(`${number} · 2 · ${code}`).first()).toBeVisible();
+      expect(await room.stillAsked(lines[1])).toEqual([0, 5]);
+    });
+
     test('Purchasing orders what is requested, and closes the request', async ({ page }) => {
       const item = `SHELF-${screen}`.toUpperCase();
       room.know(item, (await room.create('masterData', 'erp_item', { code: item, name: item, base_unit: 'H87', decimals: 0, preferred_supplier: room.idOf('MILL') })).id);
