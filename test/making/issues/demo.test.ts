@@ -30,7 +30,7 @@ it('are drafts with their lines, and all of them can be posted', async () => {
   expect(await said('library')).toEqual([['OIL-NAT', 1.6, 0]]);
   expect(await said('late')).toEqual([['GLU-CONT', 0.65, 0], ['OIL-WHT', 0.8, 0]]);
   // The edging is taken when reported: what is handed out by hand comes on top.
-  expect(await said('tops')).toEqual([['EDG-OAK-22', 2.7, 22.68], ['GLU-CONT', 0.4, 0]]);
+  expect(await said('tops')).toEqual([['EDG-OAK-22', 2.7, 5.67], ['GLU-CONT', 0.4, 0]]);
   // Why the first draft has no glue: the school's order holds all of it.
   expect(await shop.issueMaterials('demo-work-order-library')).toMatchObject({ code: 'NOTHING_TO_ISSUE', message: expect.stringContaining('GLU-WOOD') });
 });

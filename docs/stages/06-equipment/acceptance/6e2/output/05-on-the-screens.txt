@@ -1,0 +1,498 @@
+phone: buttons ["Comments","","","","More 4","","Machine","Meter","System information","Show 9 empty fields","Upload","Report a Fault","Enter Reading"]
+Enter Reading is a button
+Enter Reading
+
+What the meter of Delivery Van OU4N shows.
+
+Meter Shows*
+Read On
+
+Leave empty for today.
+
+Cancel
+Save
+Close
+phone 1.05: Delivery Van OU4N: 1.05 is saved. {"v":1.05,"r":1.05}
+phone 0.5, too low: The meter of Delivery Van OU4N (VAN-OU4N) showed 1.05 on 2026-12-26 already, so 0.5 on 2026-12-26 is too low. The meter of Delivery Van OU4N (VAN-OU4N) showed 1.05 on 2026-12-26 already, so 0.5 on 2026-12-26 is too low.
+phone 9850.05: Delivery Van OU4N: 9850.05 is saved. {"v":9850.05,"r":9850.05}
+Evan has Replace Meter: 0
+snapshot - region "Notifications alt+T"
+- main:
+  - region
+- dialog "Create Maintenance Plan":
+  - heading "Create Maintenance Plan" [level=2]
+  - paragraph: Enter the record and its line items, then save.
+  -
+labels ["Name*","Machine*","Active","Technician","Certificate Required","Instructions","Every","Unit of Time","Counted From*","First Due On","Make the Job Days Before","Or Every Run Of"]
+create: Maintenance Plan "Oil OU4N" created
+stored {"id":"r9ebThi7T2VlCqte","er":1000.05,"rb":150.25,"f":10850.1,"n":10850.1}
+Maintenance Plans
+Comments
+Oil OU4N
+Make Job Now
+Copy to Other Equipment
+Edit
+Details
+Maintenance Jobs
+Activity
+1
+Unfinished Job
+0
+No related records found
+Plan
+Machine
+Delivery Van OU4N
+Active
+Next Due at the Run
+10,850.1 kilometre
+The Meter Then Shows
+10,850.1
+Certificate Required
+When It Is Due
+Counted From
+When It Was Done
+Make the Job Days Before
+0
+Or Every Run Of
+1,000.05 kilometre
+First Due at the Run
+10,850.1 kilometre
+Make the Job at Less Run
+150.25 kilometre
+Steps
+0
+No related records found
+Import
+New
+Parts
+0
+No related records found
+Import
+New
+System information
+Show 7 empty fields
+Attachments
+Upload
+Drop files here, or
+choose a file
+Make Job Now: button
+MJ-000139 is made.
+Finish
+
+Every step needs a result first.
+
+Done On
+
+Leave empty for today.
+
+Work Done
+
+A repair needs it.
+
+Hours Worked
+Meter Shows
+
+Only for a machine with a meter. A plan that goes by the meter needs it.
+
+The Machine Runs Again
+
+Only for a machine that stands still. Without it, it goes on standing still.
+
+Runs Again Since
+
+Leave empty for now. Enter it when the work was done on an earlier day.
+
+Cancel
+Finish
+Close
+without a reading: Enter what the meter shows, because the plan goes by it. MJ-000139 is not finished yet. Enter what the meter shows, because the plan goes by it.
+MJ-000139 is not finished yet.
+with 9900.05: Enter what the meter shows, because the plan goes by it. MJ-000139 is not finished yet. || MJ-000139 is done.
+Maintenance Jobs
+Comments
+MJ-000139
+Locked
+Reopen
+Enter Cost
+Correct Reading
+Edit
+This record can't be changed or deleted in its current status.
+Details
+Parts Taken and Brought Back
+Standstills
+Repairs It Found
+Activity
+2
+Job
+Status
+Done
+Kind
+Maintenance
+Machine
+Delivery Van OU4N
+What Is Wrong or to Be Done
+Oil OU4N
+Assigned To
+DW
+Dana Whitfield
+Planned For
+Dec 26, 2026
+Due at the Run
+10,850.1 kilometre
+Overdue
+No
+Machine Stands Still
+No
+Waiting For
+Nothing
+Steps
+0
+No related records found
+Parts
+0
+No related records found
+What Was Done
+Done On
+Dec 26, 2026
+Reading at the End
+9,900.05 kilometre
+Origin
+Plan
+Oil OU4N
+System information
+Show 12 empty fields
+Attachments
+Upload
+Drop files here, or
+choose a file
+Correct Reading: button
+Correct Reading
+
+For a reading that was typed wrong when the job was finished. When its plan is next due is worked out again.
+
+The Meter Showed*
+Cancel
+Save
+Close
+The reading of MJ-000139 is corrected.
+{"v":9890.55,"r":9890.55} [{"n":10890.6}]
+Replace Meter: under More
+Replace Meter
+
+For a new meter on Delivery Van OU4N, today. How much it has run in all goes on, so its plans stay right.
+
+The Old Meter Shows*
+The New Meter Shows*
+Cancel
+Replace Meter
+Close
+The meter of Delivery Van OU4N is replaced. {"v":0,"r":9950.5}
+Equipment
+Comments
+Delivery Van OU4N
+Report a Fault
+Enter Reading
+Stands Still
+Edit
+This machine runs
+Details
+Maintenance Jobs
+1
+Maintenance Plans
+1
+Standstills
+Meter Readings
+5
+Parts Taken and Brought Back
+Activity
+13
+Meter Shows
+0 kilometre
+Unfinished Jobs
+0
+No related records found
+Import
+New
+Machine
+Code
+VAN-OU4N
+Maintained By
+DW
+Dana Whitfield
+Active
+Meter
+Unit of the Meter
+kilometre
+Last Read On
+Dec 26, 2026
+Run in All
+9,950.5 kilometre
+System information
+Show 7 empty fields
+Attachments
+Upload
+Drop files here, or
+choose a file
+the meter then shows: The Meter Then Shows
+940.1
+Copy: button
+Copy to Other Equipment
+
+Makes the same plan, with its steps and parts, for other machines.
+
+Machines*
+Select…
+
+A plan by run goes only to machines whose meter counts in the same unit and has been read.
+
+First Due On
+
+For a plan by time. A plan by run counts from what each machine has run now.
+
+Cancel
+Copy
+Close
+New plans: 1. Left out, because they have a plan of this name already, or a meter that does not fit or was never read: SAW OU4N (SAW-OU4N).
+FAILED overview locator.click: Timeout 6000ms exceeded.
+page errors []
+dashboard/erp_maintenance_home
+Equipment Overview
+Refresh All
+Machines Standing Still
+0
+Open Repairs
+3
+Jobs
+Overdue Maintenance
+41
+Jobs
+Meters Not Read for 30 Days
+9
+Meters
+http://localhost:8083/_console/apps/app.objectstack.hoterp/dashboard/erp_maintenance_home
+  listed NEVER false
+  listed D31 false
+  listed D30 false
+  listed D29 false
+  listed RESTPLAN false
+  listed TIMEONLY false
+  listed OFF false
+Maintenance Jobs
+Comments
+MJ-000138
+Start
+Finish
+Ask for Parts
+Edit
+Details
+Parts Taken and Brought Back
+Standstills
+Repairs It Found
+Activity
+1
+Job
+Status
+Open
+Kind
+Maintenance
+Machine
+D29 QOU3T
+What Is Wrong or to Be Done
+P
+Assigned To
+DW
+Dana Whitfield
+Planned For
+Dec 26, 2026
+Due at the Run
+900 kilometre
+The Meter Then Shows
+507
+Overdue
+No
+Machine Stands Still
+No
+Waiting For
+Nothing
+Steps
+0
+No related records found
+Import
+New
+Parts
+0
+No related records found
+Import
+New
+Origin
+Plan
+P
+System information
+Show 13 empty fields
+Attachments
+Upload
+Drop files here, or
+choose a file
+mments
+D31 QOU3T
+Report a Fault
+Enter Reading
+Stands Still
+Edit
+This machine runs
+Details
+Maintenance Jobs
+Maintenance Plans
+1
+Standstills
+Meter Readings
+1
+Parts Taken and Brought Back
+Activity
+4
+Meter Readings
+Import
+New
+Sort
+Filter
+	
+Name
+	
+Read On
+1
+	
+Meter Shows
+	
+Run in All
+	
+Actions
+	
+D31-QOU3T · D31 QOU3T
+	
+Nov 25
+	
+100 kilometre
+	
+100 kilometre
+	
+Open menu
+1 record
+Add calculation
+	
+Add calculation
+	
+Add calculation
+	
+Add calculation
+	
+Attachments
+Upload
+Drop files here, or
+choose a file
+Meter Readings
+Comments
+D31-QOU3T · D31 QOU3T
+Reading
+Machine
+D31 QOU3T
+Read On
+Nov 25, 2026
+Meter Shows
+100 kilometre
+Run in All
+100 kilometre
+Carried Over
+0 kilometre
+New Meter
+No
+System information
+Show 1 empty field
+Activity
+1
+Activity
+(1)
+Today
+Evan Park
+Created Meter Reading "D31-QOU3T · D31 QOU3T"
+just now
+Maintenance Plans
+Comments
+Coming Up
+132
+View settings
+Machine
+Technician
+Import / Export
+New Maintenance Plan
+Sorted by Next Due On
+Active: Yes
+Filter
+	
+Name
+	
+Machine
+	
+Next Due On
+	
+Next Due at the Run
+	
+The Meter Then Shows
+	
+Last Done On
+	
+Every
+	
+Unit of Time
+	
+Or Every Run Of
+	
+Technician
+	
+Service TZI4
+	
+Lift
+	
+Dec 29
+	
+—
+	
+—
+	
+—
+	
+1
+	
+Months
+	
+—
+	
+—
+	
+Big service TZI2
+	
+Van
+	
+Dec 31
+	
+3,900 kilometre
+	
+3,900
+	
+—
+	
+6
+	
+Months
+	
+3,000 kilometre
+	
+PN
+Priya Nair
+	
+Big service TZI2
+	
+Van4
+	
+
+olive: ["Assign","Don’t show again","","Comments","","","","Edit","","Reading","","","","","","","","","","","","","","System information","Show 1 empty field"]
+tag QOU3T {"m":{"never":["DnKDVw40J83b9zYL","2CCaBXBVxFfp-0PV"],"d31":["odXzCGfWeBF891uV","RCCi5GBoIZNpSi7d"],"d30":["56Q6eh1ZfUUvwTtl","rK0JlrTofcz8bsNd"],"d29":["NPvbnx71I5GMZklZ","bUt2PPsS-tfMYNyo"],"plan0":["AVpBPuk2Vkxi_cwv","2BEkj87m1g4bL9sN"],"time":["bK1ocU5u4cM_hnuT","VwTIryBJB1jhAJWv"],"off":["er_fWbRIqjqM9Rg-","9wypA5d2iuPBFo_z"]},"j":"EZyqDjb7Jq43f_8s"}

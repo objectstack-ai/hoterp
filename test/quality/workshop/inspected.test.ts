@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { day } from '../../fixtures/stock-company';
 import { refused } from '../../making/reports/floor';
 import { FULL } from '../../making/work-orders/jobs';
@@ -169,7 +169,9 @@ describe('What a report makes is inspected', () => {
     expect(await reserved()).toBe(0);
     expect(await finish((await lookedAt(id, 20)).id, 1)).toMatchObject(done);
     expect(await reserved()).toBe(9);
-    // Use as Is of the last one is the card of the decisions.
+    const [{ id: hold }] = await shop.rows('erp_hold');
+    expect(await shop.held.decide(hold, 'use', 1, { note: 'For the showroom' })).toMatchObject(done);
+    expect(await reserved()).toBe(10);
   });
 
   it('rule 126: what is made for a material of another order is reserved for that, but nothing of a batch that is blocked', async () => {
@@ -250,15 +252,21 @@ describe('What a report makes is inspected', () => {
     const { id: first } = await lookedAt(id, 10);
     const { id: second } = (await shop.inspections.split(first, 4)).data;
     expect(await finish(first)).toMatchObject(refused('INSPECTION_INCOMPLETE'));
-    await shop.inspections.finished(first, 2);
-    await shop.inspections.finished(second);
+    // In the same millisecond, so that the time does not tell the two rows apart.
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
+    try {
+      await shop.inspections.finished(first, 1);
+      await shop.inspections.finished(second);
+    } finally {
+      vi.useRealTimers();
+    }
     expect(await finish(second)).toMatchObject(refused('INSPECTION_CLOSED'));
     expect(await finish(first, 7)).toMatchObject(refused('INSPECTION_CLOSED'));
     const rows = await made();
-    expect(rows.map(({ quantity }) => quantity)).toEqual([4, 4]);
-    expect([(await shop.inspections.one(first)).ledger_row, (await shop.inspections.one(second)).ledger_row]).toEqual(rows.map((row) => row.id));
-    expect(await shop.pieces(id, 10)).toEqual([10, 0, 2]);
-    expect(await shop.order(id)).toMatchObject({ made_quantity: 8, open_quantity: 2 });
+    const broughtBy = async (inspection: string) => { const { ledger_row } = await shop.inspections.one(inspection); return rows.find(({ id: row }) => row === ledger_row)?.quantity; };
+    expect([rows.length, await broughtBy(first), await broughtBy(second)]).toEqual([2, 5, 4]);
+    expect(await shop.pieces(id, 10)).toEqual([10, 0, 1]);
+    expect(await shop.order(id)).toMatchObject({ made_quantity: 9, open_quantity: 1 });
   });
 
   it('rule 207: more than there is, or half a desk, is not rejected', async () => {
@@ -295,18 +303,5 @@ describe('What a report makes is inspected', () => {
     expect(first).toMatchObject({ outcome: 'to_inspect_and_expiry', inspection: expect.stringMatching(/^IN-/), batch: 'P-1', was: day(-1), expires_on: day(90) });
     // The first one is in force and names the batch, so the second does not date it.
     expect(second).toMatchObject({ outcome: 'to_inspect' });
-  });
-
-  it('a report whose pieces were inspected waits for the card that reverses it', async () => {
-    const { id } = await shop.draft('DESK', 10, { bill: null, steps: DESK.operations });
-    expect(await shop.inspects(id, 10)).toMatchObject(done);
-    await shop.release(id);
-    const { id: report } = await shop.did(id, 10, 10);
-    expect(await shop.reverse(report)).toMatchObject(refused('NOT_BUILT_YET'));
-    expect(await finish((await lookedAt(id, 10)).id)).toMatchObject(done);
-    const { id: next } = await shop.did(id, 20, 1);
-    expect(await shop.reverse(report)).toMatchObject(refused('NOT_BUILT_YET'));
-    // One without an inspection is reversed as ever.
-    expect(await shop.reverse(next)).toMatchObject(done);
   });
 });

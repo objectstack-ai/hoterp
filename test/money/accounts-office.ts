@@ -12,8 +12,8 @@ export interface BillLineOf {
   [field: string]: unknown;
 }
 
-// Each before what it names.
-const EMPTIED = [
+/** Bills, payments and what they wrote, each before what it names. */
+export const MONEY_RECORDS = [
   'erp_receivable_entry', 'erp_payable_entry', 'erp_customer_payment_line', 'erp_supplier_payment_line', 'erp_customer_payment', 'erp_supplier_payment', 'erp_receivable', 'erp_payable',
   'erp_sales_bill_tax', 'erp_purchase_bill_tax', 'erp_sales_bill_line', 'erp_purchase_bill_line', 'erp_sales_bill', 'erp_purchase_bill',
 ];
@@ -22,10 +22,12 @@ const EMPTIED_LAST = ['erp_tax_rate', 'erp_payment_terms', 'erp_bill_category', 
 type Room = Pick<Awaited<ReturnType<typeof openOrderroom>>, 'create' | 'idOf' | 'know' | 'rows'>;
 /** What every office does, whether the app runs in the test or on PostgreSQL: rates, terms, bills and payments by the names the examples use. */
 const accountsOffice = ({ create, idOf, know, rows }: Room) => {
+  let openings = 930;
   const drafts = (object: 'erp_sales_bill' | 'erp_purchase_bill', party: 'customer' | 'supplier') => async (
     { with: code = party === 'customer' ? 'NORTH' : 'MILL', lines = [], ...others }: { with?: string; lines?: BillLineOf[]; [field: string]: unknown }, by: Role | User = 'accounts',
   ) => {
-    const { id } = await create(by, object, { [party]: idOf(code), ...others });
+    // An opening has its number in the old system, and no other of the same party has it.
+    const { id } = await create(by, object, { [party]: idOf(code), ...(others.kind === 'opening' && party === 'customer' ? { reference: `INV-${++openings}` } : {}), ...others });
     const ids: string[] = [];
     for (const { tax, ...line } of lines) {
       const values = { [object.slice(4)]: id, ...(tax === undefined ? {} : { tax_rate: tax && idOf(tax) }), ...(line.order_line || line.movement_line ? {} : { category: idOf('Freight') }), ...line };
@@ -74,7 +76,7 @@ export const openAccountsOffice = async (...app: Parameters<typeof openOrderroom
       const remove = async (objects: string[]) => {
         for (const object of objects) await engine.delete(object, { where: { id: { $ne: '' } }, multi: true, context: { isSystem: true } });
       };
-      await remove(EMPTIED);
+      await remove(MONEY_RECORDS);
       await room.empty();
       for (const id of [idOf('NORTH'), idOf('SOUTH')]) await engine.update('erp_customer', { id, payment_terms: null, tax_rate: null }, { context: { isSystem: true } });
       for (const id of [idOf('MILL'), idOf('PAINTCO')]) await engine.update('erp_supplier', { id, payment_terms: null, tax_rate: null }, { context: { isSystem: true } });

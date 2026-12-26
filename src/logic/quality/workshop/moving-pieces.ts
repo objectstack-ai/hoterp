@@ -84,10 +84,7 @@ export const movePieces = async (ctx: Ctx, { order, operations, materials, goods
       const batch = of.batch ? await ctx.api.object('erp_batch').findOne({ where: { id: of.batch } }) : null;
       await writeReservations(ctx, toReserve(meantFor(passedFor(order, passed, batch), goodsFor, order.product_warehouse, today)));
     },
-    atPosting: async (posted_at) => {
-      const { source_object, source_record } = of;
-      if (comesIn) ledger_row = (await ctx.api.object('erp_stock_ledger').findOne({ where: { source_object: source_object!, source_record: source_record!, reason: 'made', posted_at } }))!.id;
-    },
+    atPosting: async (_posted_at, ids) => { ledger_row = ids[0] ?? null; },
   });
   return ledger_row;
 };
