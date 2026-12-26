@@ -52,7 +52,7 @@ What you enter for a customer afterwards changes no order that is there already.
 
 **… is not an address of …** means that you chose an address of another customer under **Deliver To**. Choose one of this customer.
 
-The other addresses are on the page of the customer, under **Other Addresses**. *Master Data Keeper* and *Sales* keep them. **An address that an order names cannot be deleted.** Untick
+The other addresses are on the page of the customer, under **Other Addresses**, which may be behind **More**. *Master Data Keeper* and *Sales* keep them. **An address that an order names cannot be deleted.** Untick
 **Active** on it instead: it is no longer offered, and the orders keep it.
 
 **Many addresses at once** come in by import, in the list of [customer addresses](/_console/apps/app.objectstack.hoterp/erp_customer_address). Importing again changes the address with the same

@@ -12,11 +12,12 @@ export const Customer = ObjectSchema.create({
   nameField: 'name',
   highlightFields: ['code', 'name', 'contact_person', 'phone', 'active'],
   searchableFields: ['code', 'name', 'tax_number'],
-  relatedLists: [{
-    list: 'erp_customer_address',
-    columns: ['name', 'address', 'contact_person', 'phone', 'active'],
-    label: 'Other Addresses',
-  }, 'erp_sales_order', 'erp_delivery', openItems('sales'), 'erp_sales_bill', 'erp_customer_payment', { list: 'erp_sales_price', columns: ['item', 'unit', 'price', 'currency', 'valid_from'] }],
+  // What is owed and billed stands before the other addresses: on a narrow screen only the first four fit, and the rest is under *More*.
+  relatedLists: [
+    'erp_sales_order', 'erp_delivery', openItems('sales'), 'erp_sales_bill', 'erp_customer_payment',
+    { list: 'erp_customer_address', columns: ['name', 'address', 'contact_person', 'phone', 'active'], label: 'Other Addresses' },
+    { list: 'erp_sales_price', columns: ['item', 'unit', 'price', 'currency', 'valid_from'] },
+  ],
   fieldGroups: [
     { key: 'company', label: 'Company', fields: ['code', 'name', 'tax_number', 'currency', 'active'] },
     { key: 'money', label: 'Bills and Payments', fields: ['payment_terms', 'tax_rate', 'credit_limit', 'on_hold'] },
