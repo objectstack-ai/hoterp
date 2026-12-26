@@ -51,6 +51,7 @@
   "test/browser/sales-bills.spec.ts": 154,
   "test/browser/sales-credits.spec.ts": 144,
   "test/browser/smoke.spec.ts": 35,
+  "test/browser/supplier-bills.spec.ts": 130,
   "test/browser/tax.spec.ts": 109,
   "test/browser/typing.spec.ts": 164,
   "test/browser/work-orders.spec.ts": 94,
