@@ -77,6 +77,16 @@ describe('Maple Lane Furniture inspects', () => {
     expect((await room.rows('erp_stock_balance')).filter(({ batch, on_hand }) => blocked.has(batch) && Number(on_hand) > 0)).toHaveLength(1);
   });
 
+  it('has blocked a batch of glue that can be followed into the desks made with it', async () => {
+    const used = await room.rows('erp_batch', { batch_number: 'CA-93' });
+    expect(used.map(({ blocked_since }) => blocked_since != null)).toEqual([true]);
+    const { ok, data } = await room.press('erp_batch', 'erp_where_did_it_go', used[0]!.id, 'qualityManager');
+    expect(ok).toBe(true);
+    const { orders } = data.result ?? data;
+    // Ten desks of the second series, with two more in the place of those that were scrapped: 12 times 0.4 kg.
+    expect(orders.map(({ item, used, made }: Row) => [item, used, made])).toEqual([['DSK-140', null, '10'], ['GLU-CONT', '4.8', null]]);
+  });
+
   it('waits for four panels in the place of those that went back', async () => {
     const [back] = await room.rows('erp_purchase_receipt_line', { replacement_wanted: true, hold: { $ne: null } });
     const [line] = await room.rows('erp_purchase_order_line', { id: back!.order_line });

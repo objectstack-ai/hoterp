@@ -25,7 +25,7 @@ export type Company = ReturnType<typeof openCompany>;
  *
  * A desk of walnut is new. Its panels come from the mill, whose panels are inspected, and once from the supplier who is trusted. Each decision about goods that are not OK is there once at least:
  * panels go back, some of them for others that have not come yet, and some are used as they are; a desk is made firm and inspected again; two are scrapped and made again; one that a customer sent
- * back is taken apart and passes. In the last days something of every kind waits.
+ * back is taken apart and passes. A batch of glue is blocked after ten desks were made with it. In the last days something of every kind waits.
  */
 export const playInspections = async (company: Company) => {
   const { good, press, idOf, inspections, held, rows, call } = company;
@@ -90,6 +90,12 @@ export const playInspections = async (company: Company) => {
     await company.did(order, operation, quantity, 0, { minutes });
     return (await company.lookedAt(order, operation)).find(({ status }) => status === 'open')!.id;
   };
+  /** The glue for the edges, whose batch whoever hands it out writes down. */
+  const glued = async (order: string, batch: string, quantity: number) => {
+    const { id } = await company.create('clerk', 'erp_material_issue', { kind: 'issue', work_order: order, warehouse: WORKSHOP, issue_date: new Date(now).toISOString().slice(0, 10) });
+    await company.create('clerk', 'erp_material_issue_line', { material_issue: id, item: idOf(GLUE), batch: idOf(batch), quantity });
+    await good(press('erp_material_issue', 'erp_post_material_issue', id, 'clerk'));
+  };
   const moved = (type: 'issue' | 'receipt', reason: string, customer: string, warehouse: string, quantity: number, note: string) =>
     company.moved({ type, reason, customer: idOf(customer), [type === 'issue' ? 'from' : 'to']: warehouse, note, lines: [{ item: DESK, quantity }] }, 'clerk');
 
@@ -97,7 +103,7 @@ export const playInspections = async (company: Company) => {
   const bill = await company.bill(DESK, [
     { operation_number: 10, name: 'Cut and edge', work_center: idOf('SAW'), setup_minutes: 15, minutes: 25, reported: true, instructions: 'Book-match the two halves of the front.' },
     { operation_number: 20, name: 'Assemble', work_center: idOf('BENCH'), setup_minutes: 5, minutes: 30, reported: true },
-  ], [[PANEL, 1, 'when_reported', 10], [LEG, 4, 'when_reported', 20], [HANDLE, 2, 'when_reported', 20]]);
+  ], [[PANEL, 1, 'when_reported', 10], [LEG, 4, 'when_reported', 20], [HANDLE, 2, 'when_reported', 20], [GLUE, 0.4, 'by_hand', 20]]);
   await good(company.activate(bill.id));
 
   // The first series.
@@ -129,6 +135,8 @@ export const playInspections = async (company: Company) => {
   await good(press('erp_stock_movement', 'erp_post_movement', back.id, 'manager'));
   at(46, '15:40');
   await company.did(series, 10, 8, 0, { minutes: 220 });
+  at(45, '08:10');
+  await glued(series, 'CA-88', 3.2);
   at(44, '14:10');
   await inspected(await assembled(series, 4, 130), { Height: measured(740.1, 739.8) });
   at(41, '14:30');
@@ -173,6 +181,8 @@ export const playInspections = async (company: Company) => {
   await good(company.release(next));
   at(29, '15:30');
   await company.did(next, 10, 10, 0, { minutes: 265 });
+  at(28, '08:10');
+  await glued(next, 'CA-93', 4);
   at(27, '15:10');
   const split = await inspected(await assembled(next, 6, 190), { 'Legs and joints are firm': { result: 'not_ok', note: 'The top of two is split at the screws.' }, Height: measured(740.3, 740) },
     { rejected: 2, reason: 'work', what_is_wrong: 'The top is split where the legs are screwed on.' });
@@ -181,6 +191,8 @@ export const playInspections = async (company: Company) => {
   await learned(split, 'The holes were not drilled first.', 'A drilling jig for the legs hangs at the bench, and the instructions name it.');
   at(26, '11:40');
   await company.did(next, 10, 2, 0, { minutes: 65 });
+  later(10);
+  await glued(next, 'CA-93', 0.8);
   at(25, '15:00');
   await inspected(await assembled(next, 6, 185), { Height: measured(739.9, 740.2) });
   await good(press('erp_work_order', 'erp_finish_work_order', next, 'production'));
@@ -253,7 +265,7 @@ export const playInspections = async (company: Company) => {
   at(7, '13:30');
   await good(company.postReceipt(swap.id));
   at(6, '15:00');
-  await good(press('erp_batch', 'erp_block_batch', idOf('CA-97'), 'qualityManager', { why: 'It stays soft after a night. The supplier is testing a sample of this batch.' }));
+  await good(press('erp_batch', 'erp_block_batch', idOf('CA-93'), 'qualityManager', { why: 'The edges of two walnut desks came loose. The supplier is testing a sample of this batch.' }));
 
   // What waits now.
   at(5, '08:30');
@@ -263,6 +275,8 @@ export const playInspections = async (company: Company) => {
   await stand(await came(FITTINGS, 'AF-5630', HANDLE, 40, 4.6), 'Goods in, shelf 1');
   at(4, '15:20');
   await company.did(running, 10, 6, 0, { minutes: 165 });
+  later(10);
+  await glued(running, 'CA-97', 2.4);
   at(3, '11:10');
   const oneBack = await moved('receipt', 'returned_by_customer', 'C-2003', 'RETURNS', 1, 'It does not fit through the door of the reading room.');
   await stand(await waiting(oneBack.id), 'By the door of the returns');
