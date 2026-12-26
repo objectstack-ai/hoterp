@@ -40,6 +40,7 @@ import { blockedBatches } from './quality/blocked-batches.js';
 import { qualityOfTheCompany } from './quality/company.js';
 import { heldGoods } from './quality/holds.js';
 import { inspectionsOfTheCompany } from './quality/inspections.js';
+import { inspectedPieces } from './quality/workshop.js';
 import { reorderLevels } from './reorder-levels.js';
 import { settings } from './settings.js';
 
@@ -72,6 +73,7 @@ export const demoCompany: Seed[] = [
   ...trade,
   ...makingOfTheCompany,
   ...workOrders,
+  ...inspectedPieces,
   ...materialIssues,
   ...productionReports,
   ...salesBills,

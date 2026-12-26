@@ -1,6 +1,6 @@
 /**
- * The functions of src/logic/production/order-numbers.ts as a source text, for the calculation of a plan, which is still one (src/planning/calculate.ts). It goes behind
- * `QUANTITIES`. ⛔ Whoever changes one of them changes the other: test/shared-code.test.ts holds the two together. The text goes with that calculation.
+ * The functions of src/logic/production/order-numbers.ts as a source text, for the calculation of a plan, which is still one (src/planning/calculate.ts), and for the hook of a purchase order line (src/outside/ordering.ts). It goes behind
+ * `QUANTITIES`. ⛔ Whoever changes one of them changes the other: test/shared-code.test.ts holds the two together. The text goes with the last of them.
  */
 export const ORDER_NUMBERS = `
 /** product ÷ divisor as a whole number, rounded up to the item's decimals. Both are BigInt. */
