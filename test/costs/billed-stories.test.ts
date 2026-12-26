@@ -20,6 +20,6 @@ tellStories('What bills to customers earn in random stories agrees with the seco
     },
   },
   costs: costs({}, true),
-  seeds: [1, 2],
+  seeds: [1, 3],
   length: 250,
 });

@@ -11,3 +11,4 @@
 - The page of an item shows its average and its value to whoever sees costs. **Where and at Which Cost** shows them by warehouse, with the last receipts, and says so when the scheduled work of your installation is off.
 - For a day you choose: **Stock Value on a Day**, **Received, Not Billed on a Day** and **Billed, Not Here on a Day**, the figures a closing of that day would have.
 - ⛔ The first run after the update works out the margins of all bills that are there. It starts by itself and you can work meanwhile.
+- The demo company shows margins of its cabinets, shelves and upholstered chairs. Post the cost entry that waits there for two pieces of furniture, and those of the large desk and the table follow with the next run.

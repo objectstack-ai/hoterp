@@ -13,7 +13,7 @@ describe('The costs of the demo company', () => {
   afterAll(() => room?.close());
   const linesOf = async (cost_entry: string) => (await room.rows('erp_cost_entry_line', { cost_entry })).sort((a, b) => a.line_number - b.line_number);
 
-  it('are there for everything that came in, but for what the workshop made', async () => {
+  it('are there for everything that came in, but for some of what the workshop made', async () => {
     expect(await room.run()).toBeUndefined();
     await room.valuesAddUp();
     const costs = await room.itemCosts();
@@ -21,24 +21,70 @@ describe('The costs of the demo company', () => {
     expect([...costs.keys()].sort()).toEqual([...moved].sort());
     expect([...costs].filter(([, { cost_missing }]) => cost_missing).map(([code]) => code).sort()).toMatchInlineSnapshot(`
       [
-        "CAB-2D",
         "CHR-OAK",
-        "CHR-UPH",
         "DSK-120",
         "DSK-160",
         "DSK-180",
         "OIL-MPL",
-        "SHF-5",
         "TBL-180",
         "TOP-180",
       ]
+    `);
+    // What the bills earned, by item. The lines without a figure are left out of the reports.
+    const earned = new Map<string, unknown[]>();
+    for (const { item, margin } of await room.rows('erp_sales_margin')) earned.set(room.codeOf(item) ?? '-', [...(earned.get(room.codeOf(item) ?? '-') ?? []), margin == null ? null : Number(margin)]);
+    expect(Object.fromEntries([...earned].sort())).toMatchInlineSnapshot(`
+      {
+        "-": [
+          45,
+        ],
+        "CAB-2D": [
+          372,
+        ],
+        "CHR-OAK": [
+          null,
+          null,
+          null,
+          null,
+        ],
+        "CHR-UPH": [
+          292,
+          438,
+          292,
+        ],
+        "DSK-120": [
+          null,
+          null,
+          null,
+        ],
+        "DSK-160": [
+          null,
+          null,
+        ],
+        "SHF-5": [
+          308,
+          79.11,
+          462,
+        ],
+        "SRV-ASM": [
+          145,
+        ],
+        "SRV-DLV": [
+          65,
+          65,
+        ],
+        "TBL-180": [
+          null,
+          null,
+        ],
+      }
     `);
     expect([...costs.values()].every(({ valued_through, value }) => valued_through && Number(value) >= 0)).toBe(true);
   });
 
   it('has the shares that Post writes, and drafts that can be posted', async () => {
     const entries = await room.rows('erp_cost_entry');
-    expect(entries.map(({ status }) => status).sort()).toEqual(['draft', 'draft', 'posted', 'posted']);
+    expect(entries.map(({ status }) => status).sort()).toEqual(['draft', 'draft', 'posted', 'posted', 'posted']);
     for (const { id, kind, status, amount, spread, entry_date, last_line_number } of entries) {
       const lines = await linesOf(id);
       expect(lines.map(({ line_number }) => line_number), id).toEqual(lines.map((_, i) => i + 1));
@@ -54,5 +100,7 @@ describe('The costs of the demo company', () => {
     }
     expect(await room.run()).toBeUndefined();
     await room.valuesAddUp();
+    // Now that the draft is posted, only what work orders make still waits for a cost.
+    expect([...new Set((await room.rows('erp_sales_margin', { cost_missing: true })).map(({ item }) => room.codeOf(item)))].sort()).toEqual(['CHR-OAK', 'DSK-120']);
   });
 });
