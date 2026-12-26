@@ -1,4 +1,4 @@
-import type { Calculate, Day, Plan, PlanItem, PlanLateLine, PlanMessage, PlanNeed, PlanProblem } from './calculate.js';
+import type { Calculate, Day, Plan, PlanItem, PlanLateLine, PlanMessage, PlanNeed, PlanProblem, PlanRow } from '../../planning/calculate.js';
 
 /** What the calculation takes from the texts of the earlier stages: src/posting/quantities.ts and src/production/order-numbers.ts. */
 export interface EarlierTexts {
@@ -93,6 +93,9 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
   /** Rule 262: they are written in one transaction. */
   const MOST_SUGGESTIONS = 50_000;
   const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  /** Rule 257: the turn of the needs of an item in a place. */
+  const inTurn = (a: Need, b: Need) =>
+    a.day - b.day || Number(a.minimum) - Number(b.minimum) || NEED_ORDER[a.kind] - NEED_ORDER[b.kind] || byText(a.number, b.number) || a.line - b.line || byText(a.id ?? '', b.id ?? '');
   const sum = <T>(list: T[], of: (one: T) => number) => list.reduce((total, one) => total + of(one), 0);
   const upTo = (count: number, step: number) => count + ((step - (count % step)) % step);
 
@@ -269,12 +272,16 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       waitsFor: [],
       ...source,
     });
-    /** What a request line counts for, and less with every draft of an order that names it. */
+    /**
+     * What a request line counts for, and less with every draft of an order that names it. A draft can name one of another item, until Confirm refuses it: that one takes nothing off, because
+     * what it orders is not what was asked for.
+     */
     const requested = new Map<string, number>();
+    const sameItem = (line: { id: string | null; item: string }) => `${line.id}|${line.item}`;
     for (const line of input.purchase_request_lines) {
       const spot = line.quantity > 0 && spotIn(line.item, line.warehouse);
       if (spot) {
-        requested.set(line.id, line.quantity);
+        requested.set(sameItem(line), line.quantity);
         const { id, line_number, quantity, submitted } = line;
         const stated = statedOf(line.needed_by) ?? numberOf(line.entered_on) + spot.item.days_to_get_it;
         const madeFor = line.for_sales_order_line ?? line.for_material;
@@ -285,10 +292,11 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
     const orderLines = [...input.purchase_order_lines].sort((a, b) => byText(a.order_number, b.order_number) || a.line_number - b.line_number || byText(a.id, b.id));
     for (const line of orderLines) {
       const { id, line_number, confirmed, request_line } = line;
+      const asked = sameItem({ id: request_line, item: line.item });
       let { quantity } = line;
-      const counted = confirmed || request_line === null ? 0 : Math.min(quantity, requested.get(request_line) ?? 0);
+      const counted = confirmed || request_line === null ? 0 : Math.min(quantity, requested.get(asked) ?? 0);
       if (counted) {
-        requested.set(request_line!, requested.get(request_line!)! - counted);
+        requested.set(asked, requested.get(asked)! - counted);
         quantity -= counted;
       }
       const spot = line.quantity > 0 && spotIn(line.item, line.warehouse);
@@ -374,7 +382,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       const { item, needs, supplies, suggestions } = spot;
       // Rule 257, with what is needed for a minimum further up among those of the minimum. A sort keeps the order of equals: suggestions of one item come in
       // the order in which they were made.
-      needs.sort((a, b) => a.day - b.day || Number(a.minimum) - Number(b.minimum) || NEED_ORDER[a.kind] - NEED_ORDER[b.kind] || byText(a.number, b.number) || a.line - b.line || byText(a.id ?? '', b.id ?? ''));
+      needs.sort(inTurn);
       supplies.sort(
         (a, b) =>
           a.day - b.day || Number(a.draft) - Number(b.draft) || SUPPLY_ORDER[a.about] - SUPPLY_ORDER[b.about] || byText(a.number, b.number) || a.line - b.line || byText(a.id, b.id),
@@ -450,7 +458,8 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
         plan(spot);
         if (suggested > MOST_SUGGESTIONS) return { refused: ['too_many_suggestions', { most: String(MOST_SUGGESTIONS) }] };
         let done = spot.needs.length + spot.supplies.length;
-        for (const suggestion of spot.suggestions) done += addMaterials(suggestion);
+        // Rule 264: an item is planned alone. What is made from it needs what the open suggestions say (`standing`), also when it is planned beside it.
+        if (!only) for (const suggestion of spot.suggestions) done += addMaterials(suggestion);
         // Rule 254: what is there for the minimum only passes the mark down.
         for (const source of [...spot.supplies, ...spot.suggestions]) {
           source.minimum = source.covers.length > 0 && source.covers.every(({ need }) => need.minimum);
@@ -513,8 +522,9 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
           wanted_quantity: wanted.quantity ?? null,
           rests_on: { day: stated === null ? null : dayOf(stated), wanted_on: wanted.stated == null ? null : dayOf(wanted.stated) },
         });
+      // Not simply the first that it was given to: that is the one it was ordered for.
       let first: Need | undefined;
-      for (const { need } of covers) if (!need.minimum && (!first || need.day < first.day)) first = need;
+      for (const { need } of covers) if (!need.minimum && (!first || inTurn(need, first) < 0)) first = need;
       const tooEarly = settings.too_early_days !== null && !covers.some(({ need }) => need.minimum);
       if (first && first.day < day) add('needed_earlier', { on: own(first), stated: first.stated });
       else if (first && tooEarly && first.day > day + settings.too_early_days!) add('too_early', { on: own(first), stated: first.stated });
@@ -574,6 +584,9 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
           const possible_on = waitsFor.length ? null : dayOf(on);
           late.push({ need, line: { sales_order_line: need.id!, item: item.id, place, quantity: need.quantity, day: dayOf(day), possible_on, waits_for: idsOf(firstFive(waitsFor)) } });
         }
+        const comes = supplies.map(({ about: kind, id, quantity, day }) => ({ kind, id, quantity, day }));
+        const goes = needs.map(({ kind, id, quantity, day }) => ({ kind, id, quantity: -quantity, day }));
+        const rows = only && ([{ kind: 'stock', id: null, quantity: spot.usable, day: today }, ...comes, ...goes].sort((a, b) => a.day - b.day).map((row) => ({ ...row, day: dayOf(row.day) })) as PlanRow[]);
         const without = spot.usable + sum(supplies, ({ quantity }) => quantity) - sum(needs, ({ quantity }) => quantity);
         const waiting = stuck.sort((a, b) => byText(a.number, b.number)).map(({ id }) => id);
         answer.items.push({
@@ -582,6 +595,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
           cover: without + sum(suggestions, ({ quantity }) => quantity),
           cover_without_suggestions: without,
           problems: waiting.length ? [...problems, problem('waits_for_itself', [], waiting)] : problems,
+          ...(rows && { rows }),
         });
         if (sliceDone(1 + needs.length + supplies.length + suggestions.length)) await pause!();
       }
