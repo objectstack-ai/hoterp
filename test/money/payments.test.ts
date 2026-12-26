@@ -5,7 +5,7 @@ import { billing } from './bills/acts';
 import app from './objectstack.config';
 import { till, type Till } from './till';
 
-/** Rules 62, 63 and 67 of docs/stages/03/design.md, and Propose. Credits are posted by a probe until their own card has landed. */
+/** Rules 62, 63 and 67 of docs/stages/03/design.md, and Propose. */
 describe('Payments', () => {
   let office: AccountsOffice;
   let desk: Till;
