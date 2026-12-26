@@ -8,13 +8,15 @@ import { amountOf, findPrices, totalOf } from './pricing.js';
 import { supplierCodes } from './supplier-codes.js';
 
 /**
- * What *Order* does on reorder levels and on request lines: rule 47 of docs/stages/02/design.md.
+ * What *Order* does on reorder levels and on request lines: rule 47 of docs/stages/02/design.md. *Order Outside Work* makes its drafts with it too.
  *
  * - `chosenSupplier(id, organization)`: the one named in the dialog, or null. Refuses an inactive one.
  * - `isActive(supplier)`: whether an order can go to it.
  * - `makeOrders(bySupplier, suppliers)`: a draft for each supplier, and a further one after 500 lines. `bySupplier` has the lines by the id of the
- *   supplier: item, warehouse, quantity, unit, base unit, `base_units_per_unit` for the price, and the links. Answers order, supplier and lines, for people, and the id of the order. With
+ *   supplier: item, warehouse, quantity, unit, base unit, `base_units_per_unit` for the price, and the links. Answers order, supplier and lines, for people. With
  *   `by_the_box` a line in base units is ordered in the unit of the supplier's price: rule 263 of docs/stages/05/design.md.
+ *
+ * `draftOrders` is the same and gives their ids too, for whoever writes them on what was ordered.
  *
  * The lines pass their hook by. So this gives them what the hook does: number, base unit, price, amount and what the supplier calls the item, and the order
  * its total and last line number. The order itself goes through its hook, which fills in the currency.
@@ -23,7 +25,7 @@ import { supplierCodes } from './supplier-codes.js';
 type Supplier = AppRecord<'erp_supplier'>;
 /** A line of a draft order, as whoever asks for it gives it. `base_units_per_unit` is for its price. */
 export type LineToOrder = Pick<AppRecord<'erp_purchase_order_line'>, 'item' | 'quantity'> & { unit: string; base_unit: string; warehouse: string | null; base_units_per_unit: number } &
-  Partial<Pick<AppRecord<'erp_purchase_order_line'>, 'purchase_request_line' | 'sales_order_line' | 'work_order_material' | 'expected_on'>>;
+  Partial<Pick<AppRecord<'erp_purchase_order_line'>, 'purchase_request_line' | 'sales_order_line' | 'work_order_material' | 'work_order_operation' | 'work_to_do' | 'expected_on'>>;
 
 export const chosenSupplier = async (ctx: Ctx, id: string | null | undefined, organization_id: string | null, refusal: 'NOTHING_TO_ORDER' | 'SUGGESTIONS_NOT_ACCEPTED' = 'NOTHING_TO_ORDER') => {
   if (!id) return null;
@@ -53,7 +55,7 @@ const byTheBox = async (ctx: Ctx, { supplier, currency }: Pick<AppRecord<'erp_pu
   });
 };
 
-export const makeOrders = async (ctx: Ctx, bySupplier: Map<string, LineToOrder[]>, suppliers: Map<string, Supplier>, { by_the_box = false } = {}) => {
+export const draftOrders = async (ctx: Ctx, bySupplier: Map<string, LineToOrder[]>, suppliers: Map<string, Supplier>, { by_the_box = false } = {}) => {
   const Order = ctx.api.object('erp_purchase_order');
   const Line = ctx.api.object('erp_purchase_order_line');
   const made: { id: string; order: string; supplier: string; lines: string }[] = [];
@@ -79,3 +81,6 @@ export const makeOrders = async (ctx: Ctx, bySupplier: Map<string, LineToOrder[]
   }
   return made;
 };
+
+/** What the button answers of them, for people. */
+export const makeOrders = async (...of: Parameters<typeof draftOrders>) => (await draftOrders(...of)).map(({ id: _, ...order }) => order);

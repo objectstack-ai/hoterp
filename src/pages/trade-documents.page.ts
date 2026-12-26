@@ -51,7 +51,7 @@ export const PurchaseOrderPage = documentPage({
   lines: {
     objectName: 'erp_purchase_order_line',
     relationshipField: 'purchase_order',
-    columns: ['line_number', 'item', 'quantity', 'open_quantity', 'expected_on', 'price', 'tax_rate', 'amount', 'sales_order_line'],
+    columns: ['line_number', 'item', 'quantity', 'open_quantity', 'expected_on', 'price', 'tax_rate', 'amount', 'sales_order_line', 'work_to_do'],
   },
   last: ['more'],
 });

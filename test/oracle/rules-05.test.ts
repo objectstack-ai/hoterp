@@ -1,6 +1,6 @@
 /** Points of the rules of docs/stages/05/design.md that its examples do not reach, on the model. */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { bought, buy, confirm, countOf, holds, line, model, onDay, OK, receive, refusedBy, reopen as reopenPurchase, reserved, sendBack, sold, T, takeBack } from './bench';
+import { bought, buy, change as changePurchase, confirm, countOf, holds, line, model, onDay, OK, orderLines, receive, refusedBy, reopen as reopenPurchase, reserved, sendBack, sold, T, takeBack } from './bench';
 import { addCost, begin, billed, billReversed, ordered, received, setCost } from './cost-bench';
 import { change, did, material, plan, recipe, release, reopen, toMake, undo } from './making-bench';
 import { buys } from './money-bench';
@@ -126,6 +126,14 @@ describe('rules 254 to 258: needs, supplies and new suggestions', () => {
       expect(['MAIN', 'SHOP'].map((warehouse) => missing(warehouse, submitted))).toEqual([[4], [4]]);
       // 14 on the drafts. A request may have no warehouse yet.
       expect(['YARD', ''].map((warehouse) => missing(warehouse, submitted))).toEqual([[6], [6]]);
+    }
+  });
+
+  it('255 what drafts bring elsewhere is taken off a request, submitted or not', () => {
+    const warehouses: PlanBooks['warehouses'] = [{ code: 'MAIN', active: true, planned: 'with the main one' }, { code: 'YARD', active: true, planned: 'not at all' }];
+    const away = purchase(6, 10, 1, { confirmed: false, warehouse: 'YARD', request: { document: 'R1', line: 1 } });
+    for (const submitted of [true, false]) {
+      expect(suggestions(books({ warehouses, sales: [sale(20, 10)], requests: [asked(16, 10, 1, { submitted })], purchases: [away] })).map(([, quantity]) => quantity)).toEqual([10]);
     }
   });
 
@@ -605,6 +613,20 @@ describe('rules 263 to 266: accepting and reserving', () => {
     expect(planning.read().purchases.map(({ order, quantity }) => [order, quantity])).toEqual([['Q', '30']]);
   });
 
+  it('255 a line that was added to a purchase order since counts by itself, from the day it was entered', () => {
+    const orders = () => model.planning.read().purchases.map(({ confirmed, quantity, entered }) => [confirmed, Number(quantity), entered]);
+    bought('P', [['PIN', 8]]);
+    expect(receive([['P', 1, 3]])).toEqual(OK);
+    reopenPurchase('P');
+    onDay(2, () => expect(changePurchase('P', ([one]) => [{ ...one, quantity: 20 }, ...orderLines([['PIN', 6]])])).toEqual(OK));
+    // What was typed on the first line counts from the next Confirm on.
+    expect(orders()).toEqual([[true, 5, T()], [false, 6, T(2)]]);
+    confirm('P');
+    expect(orders()).toEqual([[true, 17, T()], [true, 6, T(2)]]);
+    expect(model.closeOrder('P')).toEqual(OK);
+    expect(orders()).toEqual([]);
+  });
+
   it('263 a request in base units, one for all, and only what is to be ordered', () => {
     everything();
     expect(model.planning.accept('request', of('LEG', 'DESK', 'GLUE'), 'Q')).toMatchObject({ ok: true, made: ['Q'], left: [{ id: of('DESK')[0], why: 'another kind' }] });
@@ -632,10 +654,24 @@ describe('rules 263 to 266: accepting and reserving', () => {
     };
     expect(model.saveSupplier({ code: 'MILL', active: false })).toEqual(OK);
     expect(why('order', 'LEG')).toEqual(['no active supplier']);
+    // One that is chosen refuses the whole press, also when nothing would come of it.
+    for (const ticked of [of('LEG', 'DESK'), []]) expect(model.planning.accept('order', ticked, 'Q', { supplier: 'MILL' })).toEqual(refusedBy(29));
     planItem({ item: 'GLUE', planned: 'by level', by: 'buying' });
     expect(why('order', 'GLUE')).toEqual(['not planned by need']);
     expect(model.planning.accept('order', Array.from({ length: 501 }, (_, index) => index), 'Q')).toEqual(refusedBy(263));
     expect(model.planning.accept('order', Array.from({ length: 500 }, (_, index) => -index), 'Q')).toMatchObject({ ok: true, made: [] });
+  });
+
+  it('263 an item that is inactive by now, and one that was accepted already, also when its draft is deleted', () => {
+    everything();
+    const [leg] = of('LEG');
+    expect(model.planning.accept('order', [leg], 'Q')).toMatchObject({ ok: true, made: ['Q-1'] });
+    expect(model.deleteOrder('Q-1')).toEqual(OK);
+    expect(model.planning.accept('order', [leg], 'R')).toEqual({ ok: true, made: [], left: [{ id: leg, why: 'taken' }] });
+    run();
+    const [again] = of('LEG');
+    expect(model.saveItem({ ...model.item('LEG'), active: false })).toEqual(OK);
+    for (const way of ['order', 'request'] as const) expect(model.planning.accept(way, [again], 'S')).toEqual({ ok: true, made: [], left: [{ id: again, why: 'inactive' }] });
   });
 
   it('263 a place that is none any more', () => {

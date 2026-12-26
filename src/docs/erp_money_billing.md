@@ -32,6 +32,9 @@ What another draft holds already is left out. So pressing **Bill** twice does no
 | **Bill date** | Today, or an earlier day. The goods must have been delivered by then. |
 | **Due date** | Worked out from the payment terms. You can enter another one, but none before the bill date. |
 | **Billing address** | Comes from the customer. |
+| **Currency** | That of the customer, filled in when you choose them, or your company's when they have none. It can be changed until the bill has lines. |
+
+Choose the customer before you enter lines. On a new bill that is not saved yet, the currency changes with the customer, and the prices you have typed stay as they are.
 
 The totals change as you save a line. Tax is worked out for each rate on the sum of its lines, not line by line.
 
@@ -51,6 +54,9 @@ A posted bill does not change any more. These buttons are left:
 
 A delivery whose goods are billed cannot be reversed. Reverse the bill first. The same holds for an issue without an order.
 
+**When the exchange rate was wrong**, reverse the bill first, then have the accounts manager correct the rate, and enter the bill again. If the rate was corrected first, **Reverse** is refused and names the
+rate that the bill was posted with: the accounts manager enters that one again for the day, the bill is reversed, and the rate is corrected after that.
+
 Printed once more, a reversed bill says that it is reversed, and by which number. The reversal prints as a credit.
 
 ## Goods You Do Not Bill
@@ -63,7 +69,8 @@ a bill, but nobody owes it. Enter the price at which it was billed there, or zer
 Enter each open bill of your old system as a new bill to the customer:
 
 1. Choose the kind **Opening**. It has no lines.
-2. Enter the customer, the day you start with HotERP as the bill date, the old number as the reference, when it is due, and what is still open. When you owe the customer, enter an amount below zero.
+2. Enter the customer, the day you start with HotERP as the bill date, the old number as the reference, when it is due, and what is still open. Without a due date it is due on
+   the day of the bill date. When you owe the customer, enter an amount below zero.
 3. An accounts manager posts it.
 
 For many of them, open **Money › Bills to Customers**, press **Import** and choose a file with one row for each. Name the columns exactly as here:
@@ -76,8 +83,12 @@ P-1,CR-0088,Opening,2026-12-01,,USD,-75,We owe them this
 ```
 
 - **Customer** is the code in capitals. How an import works, and why decimals need a point: [Importing From a Spreadsheet](./erp_setup_import.md).
-- The same file can be imported again after a correction: a draft with the same customer and reference is changed. A posted one is not.
-- **Reference** is the number of the bill in your old system. A row without one is refused.
+- The same file can be imported again after a correction: an opening bill with the same customer and reference is changed while it is a draft. A posted one is not, nor is an ordinary draft with that reference. Two rows with the same customer and
+  reference are both refused: keep the right one.
+- **Bill Date** stands in every row. Without it, the age of the debt would be lost, so the row is refused.
+- **Reference** is the number of the bill in your old system. A row without one is refused. It is kept in capitals. If you bring over one sum for all that a customer owes, write a word such as BALANCE. A customer can have the
+  same reference on one posted opening bill only, so nothing is brought over twice.
+- **An opening bill that was wrong** and is posted already: reverse it and enter the right one by hand, with the same reference. The import would find the reversed one, and refuses the row.
 - **Kind** is Opening in every row. A row of another kind is refused.
 - A row whose amount has more decimals than its currency is refused: USD has two, JPY has none.
 
@@ -94,4 +105,6 @@ The message names the line and what to do. The most frequent ones:
 | **… has changed on …** | The order got another price since. Delete the line and press **Bill** on the order again. |
 | **… is being changed** | Somebody has reopened the order. Confirm it first. |
 | **Confirmed before orders had tax** | The order is older than tax in HotERP. Reopen it and confirm it once. |
-| **No exchange rate** | Enter the rate of the currency for the day of the bill. |
+| **The currency of your company is not chosen yet** | An administrator chooses it in **Setup**, under **Company Settings › Language & Region**. All amounts are counted in it, and it cannot be changed afterwards. |
+| **There is no exchange rate for …** | Ask the accounts manager to enter one for that day. A bill in this currency is not even saved without it. |
+| **… already has …, on …** | This opening bill was brought over before. Delete the draft. |

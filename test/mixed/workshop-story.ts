@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { billsOfMaterials } from '../../src/data/making/bills';
+import { billsThen as billsOfMaterials } from './bills-then';
 import { MAKING_ACTS, expectSameWork, nameDrafts, type Shop } from '../making/issues/storyteller';
 import type { Issues } from '../making/issues/issues';
 import type { Floor } from '../making/reports/floor';
