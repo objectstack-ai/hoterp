@@ -161,13 +161,14 @@ their own words, quoted in the PR.
 - **A fresh Fable session that wrote none of it reviews these before they land**: a PR that touches `AGENTS.md`, `CLAUDE.md`,
   `.claude/**` or `.github/workflows/**`, and one that changes who can see or change what in a released object, deletes or renames
   an existing object or field, or crosses a platform major version. New objects' permissions follow the stage's agreed role table
-  and are reviewed the ordinary way.
+  and are reviewed the ordinary way. It also reviews a PR that can make an amount of money or stock wrong. Any other PR that changes code
+  is reviewed by a fresh session of Opus 5.6 (decided on 2026-12-26: 「只审关键的」).
 - **When a seat has no Fable, what needs Fable waits**, or a Fable session of another seat reads it, and the seat of the PR merges it
   (product owner's decision, 2026-12-26: 「让他用fable 审核，你应该就可以合并吧？」). The first line of a verdict names the model, the effort and
   the full commit. A commit after it that does more than take in `main` is read again.
 - **A reviewer puts mistakes into the code on purpose** and looks whether a test notices. What no test notices goes on a card.
 - **A PR that stands on another** says so in its first lines, with a link to the comparison that shows only its own commits. It is
-  reviewed there at once, and merged after the other.
+  reviewed there at once, and merged after the other: [how](docs/stacked-pull-requests.md).
 - **Effort of a code review:** the reviewer's default, and `high` for a PR that touches permissions or changes the structure of released
   data (product owner's rule, 2026-12-24).
 - **A PR stays a draft until its review has passed on its last commit.** The session that runs the stage then marks it ready and
