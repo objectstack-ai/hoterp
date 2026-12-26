@@ -93,9 +93,11 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
   /** Rule 262: they are written in one transaction. */
   const MOST_SUGGESTIONS = 50_000;
   const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  /** Documents of one kind by the number itself: P10000 comes after P9999. */
+  const byNumber = (a: string, b: string) => a.length - b.length || byText(a, b);
   /** Rule 257: the turn of the needs of an item in a place. */
   const inTurn = (a: Need, b: Need) =>
-    a.day - b.day || Number(a.minimum) - Number(b.minimum) || NEED_ORDER[a.kind] - NEED_ORDER[b.kind] || byText(a.number, b.number) || a.line - b.line || byText(a.id ?? '', b.id ?? '');
+    a.day - b.day || Number(a.minimum) - Number(b.minimum) || NEED_ORDER[a.kind] - NEED_ORDER[b.kind] || (a.kind === 'suggestion' ? byText : byNumber)(a.number, b.number) || a.line - b.line || byText(a.id ?? '', b.id ?? '');
   const sum = <T>(list: T[], of: (one: T) => number) => list.reduce((total, one) => total + of(one), 0);
   const upTo = (count: number, step: number) => count + ((step - (count % step)) % step);
 
@@ -296,35 +298,34 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       waitsFor: [],
       ...source,
     });
-    /**
-     * What a request line counts for, and less with every draft of an order that names it. A draft can name one of another item, until Confirm refuses it: that one takes nothing off, because
-     * what it orders is not what was asked for.
-     */
-    const requested = new Map<string, number>();
-    const sameItem = (line: { id: string | null; item: string }) => `${line.id}|${line.item}`;
+    /** By request line: its place, the supply it is, and what of it no draft has taken yet. */
+    const requested = new Map<string, { spot: Spot; supply: Source; left: number }>();
     for (const line of input.purchase_request_lines) {
       const spot = line.quantity > 0 && spotIn(line.item, line.warehouse);
       if (spot) {
-        requested.set(sameItem(line), line.quantity);
         const { id, line_number, quantity, submitted } = line;
         const stated = statedOf(line.needed_by) ?? numberOf(line.entered_on) + spot.item.days_to_get_it;
         const madeFor = line.for_sales_order_line ?? line.for_material;
-        spot.supplies.push(newSource(spot, { about: 'purchase_request_line', id, number: line.request_number, line: line_number, quantity, stated, draft: !submitted, unacted: true, madeFor }));
+        const supply = newSource(spot, { about: 'purchase_request_line', id, number: line.request_number, line: line_number, quantity, stated, draft: !submitted, unacted: true, madeFor });
+        spot.supplies.push(supply);
+        requested.set(id, { spot, supply, left: quantity });
       }
       if (sliceDone()) await pause!();
     }
-    const orderLines = [...input.purchase_order_lines].sort((a, b) => byText(a.order_number, b.order_number) || a.line_number - b.line_number || byText(a.id, b.id));
+    const orderLines = input.purchase_order_lines.map((line) => ({ ...line, spot: spotIn(line.item, line.warehouse), asked: line.confirmed ? undefined : requested.get(line.request_line ?? '') }));
+    orderLines.sort((a, b) => byNumber(a.order_number, b.order_number) || a.line_number - b.line_number || byText(a.id, b.id));
+    // Of what was asked for, this much goes elsewhere and is no longer to come here. A draft of another item takes nothing, and one without a warehouse does not say yet where it goes.
+    for (const { item, warehouse, spot, asked, quantity } of orderLines)
+      if (asked && item === asked.spot.item.id && warehouse !== null && spot !== asked.spot) asked.supply.quantity = asked.supply.left = asked.left = Math.max(asked.left - quantity, 0);
     for (const line of orderLines) {
-      const { id, line_number, confirmed, request_line } = line;
-      const asked = sameItem({ id: request_line, item: line.item });
+      const { id, line_number, confirmed, spot, asked } = line;
       let { quantity } = line;
-      const counted = confirmed || request_line === null ? 0 : Math.min(quantity, requested.get(asked) ?? 0);
-      if (counted) {
-        requested.set(asked, requested.get(asked)! - counted);
+      if (asked && spot === asked.spot) {
+        const counted = Math.min(quantity, asked.left);
+        asked.left -= counted;
         quantity -= counted;
       }
-      const spot = line.quantity > 0 && spotIn(line.item, line.warehouse);
-      if (spot) {
+      if (spot && line.quantity > 0) {
         const ordered = numberOf(line.order_date);
         const from = confirmed ? (ordered > today ? ordered : null) : numberOf(line.entered_on);
         const stated = statedOf(line.expected_on) ?? (from === null ? null : from + spot.item.days_to_get_it);
@@ -432,7 +433,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       const supplies = (spot.supplies = await sorted(
         spot.supplies,
         (a, b) =>
-          a.day - b.day || Number(a.draft) - Number(b.draft) || SUPPLY_ORDER[a.about] - SUPPLY_ORDER[b.about] || byText(a.number, b.number) || a.line - b.line || byText(a.id, b.id),
+          a.day - b.day || Number(a.draft) - Number(b.draft) || SUPPLY_ORDER[a.about] - SUPPLY_ORDER[b.about] || byNumber(a.number, b.number) || a.line - b.line || byText(a.id, b.id),
       ));
       // Rule 254: what is reserved beyond what is there covers nothing, the latest first.
       let stock = spot.usable - sum(needs, ({ reserved }) => reserved);

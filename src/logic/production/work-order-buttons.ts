@@ -128,8 +128,8 @@ export const releaseWorkOrder = async (_input: unknown, ctx: ActionContext<'erp_
       const center = !operation.released && centers.get(operation.work_center!);
       if (center && center.active === false) find('work_center_inactive', { operation: titleOf(operation), work_center: center.code });
     }
-    for (const { operation, plan } of await inactivePlansOf(operations, planBy)) find('plan_inactive', { operation: titleOf(operation), plan });
     for (const { reason, params } of [...(await outsideFindings(ctx, operations, product)), ...sentFindings(operations, product)]) find(reason, params);
+    for (const { operation, plan } of await inactivePlansOf(operations, planBy)) find('plan_inactive', { operation: titleOf(operation), plan });
 
     // 107 and 115: an order that was released before.
     if (order.first_released_at) {

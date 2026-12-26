@@ -1,13 +1,26 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
-import { serviceInactive, supplierInactive, workCenterInactive } from '../logic/outside/ordering.js';
+import { outsideOrderLineDeleted, serviceInactive, supplierInactive, workCenterInactive } from '../logic/outside/ordering.js';
 import { USED_OUTSIDE_REFUSALS } from '../outside/ordering.js';
 import { refusals } from '../posting/refusals.js';
 
+/** Rule 278. Not a part of the hook of the line, whose script would be too large with it, and few lines need it. */
+export const OnOrderWithoutDeletedLine = defineHook({
+  name: 'erp_purchase_order_line_not_outside',
+  label: 'A deleted line is no longer on order for its operation',
+  object: 'erp_purchase_order_line',
+  events: ['beforeDelete'],
+  priority: 200, // after the hook of the line, which holds the purchase order
+  condition: P`has(previous.work_order_operation) && previous.work_order_operation != null`,
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'DOCUMENT_BUSY'),
+  runAs: 'system', // purchasing does not write work orders
+  handler: outsideOrderLineDeleted,
+  capabilities: ['api.read', 'api.write'],
+  timeoutMs: 30_000,
+});
+
 /**
  * Rule 279 of docs/stages/05/design.md: a supplier, a work center or a service that an outside operation of a live work order names is not made inactive.
- *
- * ⛔ Card 7 of stage 5 writes in the shared function and not here.
  */
 const madeInactive = {
   events: ['beforeUpdate' as const],
