@@ -51,7 +51,11 @@ export const madeItems: (Item & { group: string; units?: Record<string, string> 
   { code: 'TABL', group: 'GOODS', unit: 'piece', decimals: 0, batches: true },
   { code: 'VARN', group: 'FLUIDS', unit: 'litre', decimals: 3, batches: true, shelfLife: 2 },
 ];
-export const madeBatches = [{ item: 'TABL', number: 'T1' }, { item: 'VARN', number: 'V1' }];
+/**
+ * The batches of these, here and typed in a report, have numbers after `WO-000001`. A made batch is called that in the app and 000001 here, and where only
+ * the number is left to choose by (rule 17) both have to come before, or both after, the ones with a name of their own.
+ */
+export const madeBatches = [{ item: 'TABL', number: 'XT1' }, { item: 'VARN', number: 'XV1' }];
 export const workshop = (): Workshop => ({
   centers: [{ code: 'SAW1', hourlyRate: '36' }, { code: 'OVEN', hourlyRate: '24.5' }, { code: 'OLD1', active: false }],
   bills: [
@@ -537,7 +541,7 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
     const processed = slip(0.06) ? most * 2 + 1 : chance(0.5) ? most : between(1, most);
     const scrapped = chance(0.15) ? between(1, processed) : 0;
     const mine = making.reports().map((id) => making.reportOf(id)).flatMap((one) => ('into' in one && typeof one.into === 'string' && making.order(one.order).product === order.product ? [one.into] : []));
-    const typed = isLast && itemOf(order.product).batches && chance(0.25) ? { batch: mine.length > 0 && chance(0.6) ? pick(mine) : newId('N') } : {};
+    const typed = isLast && itemOf(order.product).batches && chance(0.25) ? { batch: mine.length > 0 && chance(0.6) ? pick(mine) : newId('X') } : {};
     return {
       order: order.id, operation: slip(0.02) ? order.operations[0].number : operation.number, good: some(order.product, processed - scrapped), scrapped: some(order.product, scrapped),
       ...(scrapped > 0 && !slip(0.1) ? { reason: pick(SCRAP_REASONS) } : {}), ...minutes, ...typed, ...(does('report anyway') && chance(0.15) ? { anyway: true } : {}),
