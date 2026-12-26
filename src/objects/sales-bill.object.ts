@@ -1,6 +1,6 @@
 import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { billFields, billGroups, billLists, billObject, billValidations, fromSpreadsheet } from './money.js';
+import { billFields, billGroups, billLists, billObject, billValidations, fromSpreadsheet, onPaperOf } from './money.js';
 
 /** A bill to a customer, or a credit that takes back part of one. Posted, it writes one open item and *billed* on what it bills. */
 export const SalesBill = ObjectSchema.create({
@@ -21,6 +21,9 @@ export const SalesBill = ObjectSchema.create({
     reference: { type: 'text', label: 'Reference', maxLength: 100, inlineHelpText: "The customer's order number, for example. On an opening bill, its number in the old system." },
     ...fromSpreadsheet,
     ...billFields('sales'),
+    paper_net: onPaperOf('net', 'Without Tax'),
+    paper_tax: onPaperOf('tax', 'Tax'),
+    paper_total: onPaperOf('total', 'Total'),
   },
   // A draft may wait for its number, but a row of a spreadsheet without one would be added once more each time.
   validations: [...billValidations, {
