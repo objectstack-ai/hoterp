@@ -44,6 +44,7 @@ ln -s fin hoterp                                    # the scripts take the drive
 
 for f in prep fresh; do sed 's#/fin#/old#g; s#serve-fin#serve-old#g' $f.sh > $f-old.sh; done
 sed 's#/fin#/old#g' serve-fin.sh > serve-old.sh
+mkdir -p rounds                                     # the server's log of every round
 chmod +x *.sh
 ./prep.sh <commit on the new version>
 ./prep-old.sh <commit on the version before>
@@ -98,7 +99,9 @@ takes the version before. The heavy round of 26 December was made with them.
 When the longest time without any answer looks long, `python3 s2/gap.py f1` says how many requests were open when it began. With none open, nobody was waiting.
 
 When a version is slower, `s2/steps.mjs 25 <name>` says what each step takes for one person alone, and `s2/early.mjs 25 <name>` what a button takes that is refused at once.
-To tell the platform from the app, run the older app on the newer platform too.
+To tell the platform from the app, run the older app on the newer platform too: a third clone, `mix`, with `prep-mix.sh`, `serve-mix.sh` and `fresh-mix.sh` made like those of `old`. In it write
+the newer version into `package.json` for every `@objectstack/*`, delete `pnpm-lock.yaml`, and run `pnpm install` and the last line of `prep.sh` by hand. The older app may not pass the newer
+platform's checks: on 26 December `9d8814e1` did not, and `e27f6c35`, the same business code made ready for `next`, did. A clone of another commit, such as `was` for `0dd21cdc`, is made the same way.
 
 ## The hourly check and the first press
 

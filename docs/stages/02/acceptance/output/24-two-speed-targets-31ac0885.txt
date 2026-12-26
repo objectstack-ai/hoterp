@@ -4,6 +4,7 @@
 == The hourly check of 10,000 reorder levels, 5,000 of them low, nothing changed since the run before
 new, first run, writes all 10,000: 330,261 ms. before: 300,537 ms
 new, at two full hours: 16:00 4,264 ms, 17:00 4,309 ms
+(This server was started for these two runs alone and stopped before any round of output 22 or 23 began.)
 new, every minute (minute.sh): 17:01 4,675, 17:02 4,980, 17:03 4,842, 17:04 4,168, 17:05 3,640; another start: 17:11 3,828, 17:12 3,904 (with a debugger connected), 17:13 4,607 (while the database wrote down every statement)
 before, every minute: 17:06 3,978, 17:07 4,087, 17:08 4,513, 17:09 4,391, 17:10 4,074
 with the server's clock set ahead by faketime (ahead.sh), five hours in a row: new 3,668, 3,640, 3,656, 3,864, 3,876; before 3,724, 4,240, 3,826, 4,443, 4,262

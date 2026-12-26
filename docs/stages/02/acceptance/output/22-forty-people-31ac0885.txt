@@ -244,6 +244,7 @@ old | all fourteen             |  1807 |
 
 # An import of 5,000 items beside other people (overload/impbeside.sh with crowd2.mjs), one run each. fin: 31ac0885 on next, old: 9d8814e1 on 19.0.0. With 40 people and 90 s each paused about ten seconds before every step, with 240 s nobody paused
 fin, 0 people beside it, import on the screen: 8 s, requests 1 200 | Import Item | 1. Upload | 2. Mapping | 3. Preview | Import Complete | 5000 created | Close | Close
+  in the database 5000
 im_ib on 8134 answers after 17 s, en_US.utf8
 pressed 16:32:56
 old, 0 people beside it, import on the screen: 22 s, requests 1 200 | Import Item | 1. Upload | 2. Mapping | 3. Preview | Import Complete | 5000 created | Close | Close
@@ -273,6 +274,53 @@ old, 40 people beside it, import on the screen: 290 s, requests 1 200 | Import I
 old 40 people, 240 s: 2758 steps, longest 11.3 s, stood still 5 times; refused: {}
 old steady: 2150 steps between 15 and 240 s, 9.6 a second; a step takes 4.5 s in the middle, 95 of 100 within 7.8; all 2758 steps took 291 s
 CHAIN3
+
+# The same, the first go
+mix | item                     |    17 |    19
+mix | movement                 |    26 |    36
+mix | movement line            |    45 |    52
+mix | change movement line     |    49 |    54
+mix | post movement            |   107 |   121
+mix | sales order, 2 lines     |   138 |   168
+mix | confirm sales order      |   123 |   155
+mix | deliver                  |    91 |   104
+mix | change delivery line     |    51 |    74
+mix | post delivery            |   158 |   182
+mix | customer                 |    17 |    20
+mix | purchase order, 1 line   |    88 |   140
+mix | confirm purchase order   |   102 |   117
+mix | receive                  |    88 |    99
+mix | all fourteen             |  1099 |
+fin | item                     |    18 |    23
+fin | movement                 |    25 |    33
+fin | movement line            |    46 |    63
+fin | change movement line     |    54 |    61
+fin | post movement            |   183 |   200
+fin | sales order, 2 lines     |   149 |   180
+fin | confirm sales order      |   178 |   208
+fin | deliver                  |   136 |   143
+fin | change delivery line     |    59 |    65
+fin | post delivery            |   211 |   235
+fin | customer                 |    17 |    22
+fin | purchase order, 1 line   |    96 |   103
+fin | confirm purchase order   |   166 |   200
+fin | receive                  |   128 |   135
+fin | all fourteen             |  1466 |
+old | item                     |    16 |    21
+old | movement                 |    24 |   111
+old | movement line            |    61 |   136
+old | change movement line     |   102 |   140
+old | post movement            |   174 |   241
+old | sales order, 2 lines     |   208 |   222
+old | confirm sales order      |   242 |   261
+old | deliver                  |   149 |   228
+old | change delivery line     |   106 |   139
+old | post delivery            |   300 |   409
+old | customer                 |    15 |    44
+old | purchase order, 1 line   |   100 |   175
+old | confirm purchase order   |   215 |   244
+old | receive                  |   145 |   220
+old | all fourteen             |  1857 |
 
 # One person alone, a button that is refused at once, pressed 25 times: the middle one (overload/early.mjs)
 mix | confirm sales order again      | 79 ms | 409
