@@ -1,5 +1,5 @@
 import type { AppRecord } from '@objectstack/spec/data';
-import { rowsOf, type Ctx } from '../context.js';
+import { rowsOf, type Ctx, type Row } from '../context.js';
 import { baseQuantity, fromWhole, inDecimals, whole } from '../quantities.js';
 import { rowsById } from '../records.js';
 import type { Hold } from './held.js';
@@ -27,8 +27,10 @@ export const draftsOfHold = async (ctx: Ctx, hold: Hold, item: AppRecord<'erp_it
   const drafted: { object: string; number: string; quantity: number }[] = [];
   for (const [object, field, number] of DRAFTS) {
     const lines = await rowsOf(ctx, `${object}_line`).find({ where: { hold: hold.id }, limit: 5000 });
-    const drafts = await rowsById(ctx, object, lines.map((line) => line[field]), [number, 'status']);
-    for (const line of lines.filter((one) => drafts.get(one[field])!.status === 'draft')) {
+    const drafts = await rowsById(ctx, object, lines.map((line) => line[field]), [number, 'status', ...(object === 'erp_material_issue' ? ['kind'] : [])]);
+    // A return of materials takes nothing from the hold: it brings back what a rework gave out (rule 214).
+    const takes = ({ status, kind }: Row) => status === 'draft' && !(object === 'erp_material_issue' && kind === 'return');
+    for (const line of lines.filter((one) => takes(drafts.get(one[field])!))) {
       const unit = line.unit === item.base_unit ? undefined : await ctx.api.object('erp_item_unit').findOne({ where: { item: item.id, unit: line.unit } });
       const { base_quantity } = baseQuantity(line as { line_number: number; quantity: number; unit: string }, item, unit);
       drafted.push({ object, number: drafts.get(line[field])![number], quantity: whole(base_quantity || 0) });

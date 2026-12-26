@@ -63,9 +63,10 @@ What has to pass on `next` before the first version is the building session's li
 1. `main` runs on it, and every check of CI is green.
 2. 1.05, 0.05, 10.005 and 100.007, typed key by key into the lines of a movement, a count and an order, are read back unchanged.
 3. An update from 19.0.0 changes no row.
-4. When very many people post at once, all are answered. The version of `next` in use now can stand still for up to a minute then; no number
-   was wrong afterwards. The platform has repaired it ([objectstack#45454](https://github.com/objectstack-ai/objectstack/issues/45454)); it is
-   measured again on a `next` that has the repair.
+4. When very many people post at once, all are answered. The version of `next` in use has the platform's repairs of the standstills
+   ([objectstack#45454](https://github.com/objectstack-ai/objectstack/issues/45454)) and of the refusals after 30 seconds
+   ([objectstack#45653](https://github.com/objectstack-ai/objectstack/issues/45653)). Forty people without a pause were all answered, and nothing stood
+   still ([output](stages/02/acceptance/output/21-forty-people-next-20261226.txt)). Still to come is the heaviest load, four scripts at once.
 5. Purchasing and sales are accepted on a clean installation, and what is left of the acceptance of equipment is done.
 6. After the conversion the full run, 4 and the acceptances are repeated, because the code that answers is another one.
 7. All checks of HotERP pass on the very commit of the platform that is to be published, because it holds changes that `next` does not.

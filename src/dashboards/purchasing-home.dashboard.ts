@@ -1,4 +1,7 @@
 import type { Dashboard } from '@objectstack/spec/ui';
+import { lateOutsideWork, stateOfPlan, suggestionsOf } from './plan-tiles.js';
+
+const tile = (x: number, y: number) => ({ x, y, w: 3, h: 2 });
 
 /** Where Purchasing begins: what colleagues ask for and what suppliers owe. A click on a number lists exactly the records it counted, as on the overview of Sales. */
 export const PurchasingHome: Dashboard = {
@@ -38,5 +41,8 @@ export const PurchasingHome: Dashboard = {
       filter: { open_quantity: { $gt: 0 } },
       layout: { x: 6, y: 0, w: 3, h: 2 },
     },
+    lateOutsideWork(tile(9, 0)),
+    ...suggestionsOf('order', [tile(0, 2), tile(3, 2)]),
+    ...stateOfPlan([tile(6, 2), tile(9, 2)]),
   ],
 };

@@ -216,8 +216,9 @@ export const MAKING_ACTS: { [Does in MakingStep['do']]?: MakingAct<Does> } = {
     const { room, orders, documents, unitOf } = shop;
     const work_order = orders.get(of)!;
     const old = documents.get(name)?.id;
+    const [before] = old ? await room.rows('erp_material_issue', { id: old }) : [];
     const saved = await room.call(BY[by], old ? 'PATCH' : 'POST', `/data/erp_material_issue${old ? `/${old}` : ''}`, {
-      ...(old ? {} : { work_order, kind }), warehouse: room.idOf(warehouse), issue_date: date,
+      ...(!old || before.kind !== kind ? { kind } : {}), ...(!old || before.work_order !== work_order ? { work_order } : {}), warehouse: room.idOf(warehouse), issue_date: date,
     });
     if (!saved.ok) return said(saved);
     const id = old ?? ((saved.data.record ?? saved.data).id as string);
@@ -230,6 +231,8 @@ export const MAKING_ACTS: { [Does in MakingStep['do']]?: MakingAct<Does> } = {
     })));
     if (answer.ok) documents.set(name, { id, whole: true });
     else if (!old) expect(await room.call('manager', 'DELETE', `/data/erp_material_issue/${id}`)).toMatchObject({ ok: true });
+    // The second calculation saves all of it or nothing. Here the document was saved before its lines were refused.
+    else await room.call('manager', 'PATCH', `/data/erp_material_issue/${id}`, { warehouse: before.warehouse, issue_date: dateOf(before.issue_date) });
     return said(answer);
   },
   'fill material issue': ({ issue, by }, shop) => press(shop, 'erp_material_issue', 'erp_fill_in_issue_batches', shop.documents.get(issue)!.id, by, Object.keys(FillInIssueBatches.refusals!)),

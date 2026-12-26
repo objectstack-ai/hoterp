@@ -29,8 +29,8 @@ the rest. It keeps who posted what and when, and never lets more go out than is 
 
 4. **Tidy up the spreadsheet.** Give each item one short code and leave out what you no longer keep. Decide for every item in which
    unit you count it, with how many decimals, and whether you need to know its batch. These three cannot change once an item has moved. See
-   [Items, Warehouses and Partners](./erp_setup_master_data.md). ⚠ If your spreadsheet writes `0,755` with a comma, change it to `0.755`
-   first, or 755 is imported: see [Decimal Commas](./erp_setup_import.md#decimal-commas).
+   [Items, Warehouses and Partners](./erp_setup_master_data.md). ⚠ If your spreadsheet writes `1,250` for one and a quarter, change it to `1.250`
+   first, or 1250 is imported: see [Decimal Commas](./erp_setup_import.md#decimal-commas).
 5. **Import items, their other units, warehouses, batches, customers and suppliers**, or type them when there are only a few. The templates
    are in [Importing From a Spreadsheet](./erp_setup_import.md).
 

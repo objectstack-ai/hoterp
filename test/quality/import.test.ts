@@ -35,21 +35,17 @@ it('the templates of the manual page load as they stand, for a quality manager',
     { what: 'Thickness', kind: 'measured', unit: 'mm', lowest: 17.8, highest: 18.2, pieces: 3, device_needed: true },
   ]);
 
-  // An import writes the code it finds an item by, so it takes somebody who may change the item, and its plans as well. The design gives this to a quality manager alone: when this
-  // refusal is gone, the manual page can say so.
-  expect(await load('erp_item', 'erp_item_inspection_spreadsheet', items)).toEqual({ created: 0, updated: 0, refused: [[1, expect.stringContaining('not permitted to edit [code]')]] });
-  const byBoth = (csv: string) => load('erp_item', 'erp_item_inspection_spreadsheet', csv, 'masterData');
-  const [{ id: user_id }] = await room.rows('sys_user', { email: 'masterdata@example.com' });
-  await room.stack.seed('sys_user_permission_set', [{ user_id, permission_set: 'erp_quality_manager' }]);
-  expect(await byBoth(items)).toEqual({ created: 0, updated: 1, refused: [] });
+  // A quality manager may fill in the plans of an item and nothing else of it, and that is enough for this file. The Console shows Import on the list of items only to whoever may add
+  // items, which is why the manual page asks for a Master Data Keeper as well.
+  expect(await load('erp_item', 'erp_item_inspection_spreadsheet', items)).toEqual({ created: 0, updated: 1, refused: [] });
   expect(await room.rows('erp_item', { id: screw })).toMatchObject([{ name: 'Wood Screw', inspect_when_received: plan.id, inspect_when_returned: null }]);
 
   // Again: the plan is changed and not doubled, and an item that is not there is refused.
   expect(await load('erp_inspection_plan', 'erp_inspection_plan_spreadsheet', named.replace(',10,', ',20,'))).toEqual({ created: 0, updated: 1, refused: [] });
   expect(await room.rows('erp_inspection_plan', saved)).toMatchObject([{ id: plan.id, look_at_percent: 20 }]);
-  expect(await byBoth(items.replace(/,\n$/, ',"Panels, Surface and Thickness"\n'))).toEqual({ created: 0, updated: 1, refused: [] });
+  expect(await load('erp_item', 'erp_item_inspection_spreadsheet', items.replace(/,\n$/, ',"Panels, Surface and Thickness"\n'))).toEqual({ created: 0, updated: 1, refused: [] });
   expect(await room.rows('erp_item', { id: screw })).toMatchObject([{ inspect_when_received: plan.id, inspect_when_made: plan.id }]);
-  expect(await byBoth(items.replace('SCREW-5X50', 'NO-SUCH'))).toMatchObject({ created: 0, updated: 0 });
+  expect(await load('erp_item', 'erp_item_inspection_spreadsheet', items.replace('SCREW-5X50', 'NO-SUCH'))).toMatchObject({ created: 0, updated: 0 });
   expect(await room.rows('erp_item', { code: 'NO-SUCH' })).toEqual([]);
 });
 

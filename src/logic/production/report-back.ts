@@ -2,6 +2,7 @@ import type { AppRecord } from '@objectstack/spec/data';
 import type { Ctx } from '../context.js';
 import type { Goods } from '../goods/goods-for.js';
 import { refuseSentBefore } from '../outside/sending.js';
+import { outWith, refuseLessThanOut } from '../quality/out-with-orders.js';
 import { endPiecesOf } from '../quality/workshop/reversal.js';
 import { fromWhole, whole } from '../quantities.js';
 import type { PostingRow } from '../stock/posting.js';
@@ -65,6 +66,13 @@ export const takeBack = async (
       throw { code: 'LESS_USED_THAN_ZERO', reason: 'reversing', params: { document, line: String(material.line_number), item: items.get(material.item)!.code, order: order.order_number } };
     material.taken_quantity = taken_quantity;
     changed.push({ id: material.id, taken_quantity });
+  }
+  // Rule 214 of docs/stages/06-quality/design.md: the order still has used what holds have out with it. Not by batch, because a material kept in batches is never taken by a report.
+  const { out } = changed.length ? await outWith(ctx, order.id) : { out: [] };
+  for (const { id } of out.length ? changed : []) {
+    const material = materials.find((line) => line.id === id)!;
+    const used = whole(material.issued_quantity || 0) + whole(material.taken_quantity) - whole(material.returned_quantity || 0);
+    refuseLessThanOut(out.filter((one) => one.material === id), used, items.get(material.item)!, { document, order: order.order_number });
   }
   const { id, good_quantity, scrapped_quantity, minutes_reported, to_inspect_quantity, held_quantity } = operation;
   return {

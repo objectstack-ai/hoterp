@@ -73,7 +73,10 @@ describe('The workshop of the demo company', () => {
     // And a top that was too short.
     const decided = await asked(widget('scrap_decided'));
     expect(decided.map((row) => [row.reason, Number(row[widget('scrap_decided').values[0]])])).toEqual([['Work', 1]]);
-    expect(ProductionHome.widgets).toHaveLength(others.length + 4);
+    // It does not plan yet and gives no work outside: src/data/planning/ and src/data/outside/ are empty.
+    const nothingYet = ['outside_work_late', 'suggestions_to_make_today', 'suggestions_to_make_late', 'plan_old', 'planning_failed'];
+    expect(await Promise.all(nothingYet.map(tile))).toEqual([0, 0, 0, 0, 0]);
+    expect(ProductionHome.widgets).toHaveLength(others.length + 4 + nothingYet.length);
   });
 
   it('has a row on every list', async () => {

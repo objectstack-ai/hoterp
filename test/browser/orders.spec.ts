@@ -10,6 +10,8 @@ let room: Awaited<ReturnType<typeof runOrderroom>>;
 let both: User;
 let sold: { number: string; lines: string[] };
 let bought: { number: string; lines: string[] };
+let soldToAnother: { number: string; lines: string[] };
+let boughtFromAnother: { number: string; lines: string[] };
 
 test.beforeAll(async () => {
   test.setTimeout(180_000);
@@ -19,18 +21,24 @@ test.beforeAll(async () => {
   expect(await room.app.owner.call('POST', '/data/sys_user_permission_set', { user_id, permission_set: 'erp_purchasing', valid_until: `${day(30)}T00:00:00Z`, reason: 'Both sides' })).toMatchObject({ ok: true });
   sold = await room.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'SCREW', quantity: 7, unit: UNITS.box, price: 99, description: 'Sold' }] });
   bought = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'SCREW', quantity: 8, unit: UNITS.box, price: 55 }] });
-  // Only lines with something open are for choosing, and Confirm is not pressed here.
-  for (const [object, { lines }] of [['erp_sales_order_line', sold], ['erp_purchase_order_line', bought]] as const)
-    await room.app.database.query(`update ${object} set open_quantity = 5 where id = '${lines[0]}'`);
+  soldToAnother = await room.draftOrder('sales', { with: 'SOUTH', lines: [{ item: 'SCREW', quantity: 7, unit: UNITS.box }] });
+  boughtFromAnother = await room.draftOrder('purchase', { with: 'PAINTCO', lines: [{ item: 'SCREW', quantity: 8, unit: UNITS.box }] });
+  // Only lines with something open are for choosing, and only those of the document's customer or supplier. Confirm writes both, and is not pressed here.
+  for (const [object, party, code, { lines }] of [
+    ['erp_sales_order_line', 'customer', 'NORTH', sold], ['erp_sales_order_line', 'customer', 'SOUTH', soldToAnother],
+    ['erp_purchase_order_line', 'supplier', 'MILL', bought], ['erp_purchase_order_line', 'supplier', 'PAINTCO', boughtFromAnother],
+  ] as const)
+    await room.app.database.query(`update ${object} set open_quantity = 5, ${party} = '${room.idOf(code)}' where id = '${lines[0]}'`);
 });
 test.afterAll(() => room?.close());
 
 const linesIn = (page: Page) => page.getByRole('main').getByRole('row').filter({ has: page.getByRole('spinbutton', { name: 'Quantity' }) });
+const openPicker = (line: Locator, picker: number) =>
+  line.getByRole('cell').filter({ has: line.page().getByRole('button', { name: 'Browse all records' }) }).nth(picker).getByRole('button').first().click();
 /** Chooses the record with this name in the picker of a line that comes at this place. */
 const choose = async (line: Locator, picker: number, name: string) => {
-  const page = line.page();
-  await line.getByRole('cell').filter({ has: page.getByRole('button', { name: 'Browse all records' }) }).nth(picker).getByRole('button').first().click();
-  await page.getByRole('option', { name }).click();
+  await openPicker(line, picker);
+  await line.page().getByRole('option', { name }).click();
 };
 /** The saved lines come after the page, and replace a line that was added before them: objectstack-ai/objectstack#44936. So this waits for them. */
 const edit = async (page: Page, object: string, id: string) => {
@@ -42,10 +50,17 @@ const edit = async (page: Page, object: string, id: string) => {
 // The grid copies the fields that a line and the record chosen on it have in common, unless the column says no.
 test('a purchase order line for a sales order line takes nothing from it, not its price either', async ({ page }) => {
   await openAs(page, room.app, both, '');
-  const { id, lines } = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 2, price: null }] }, both);
+  const { id, lines } = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'SCREW', quantity: 2, price: null }] }, both);
   await edit(page, 'erp_purchase_order', id);
   await page.getByRole('button', { name: 'Add line' }).click();
   await expect(linesIn(page)).toHaveCount(2);
+  // What was sold is no desk, so it is not offered for one.
+  await choose(linesIn(page).nth(1), 0, 'Desk');
+  await openPicker(linesIn(page).nth(1), 2);
+  await expect(page.getByText('No options found')).toBeVisible();
+  await expect(page.getByRole('option', { name: sold.number })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await choose(linesIn(page).nth(1), 0, 'Screw');
   for (const row of [0, 1]) {
     const line = linesIn(page).nth(row);
     await choose(line, 2, sold.number);
@@ -53,7 +68,6 @@ test('a purchase order line for a sales order line takes nothing from it, not it
     await expect(line.getByRole('spinbutton', { name: 'Price' })).toHaveValue('');
     await expect(line.getByRole('spinbutton', { name: 'Quantity' })).toHaveValue(row ? '' : '2');
   }
-  await choose(linesIn(page).nth(1), 0, 'Desk');
   await linesIn(page).nth(1).getByRole('spinbutton', { name: 'Quantity' }).fill('3');
   await page.getByRole('button', { name: 'Save' }).click();
   const saved = async () => (await room.rows('erp_purchase_order_line', { purchase_order: id })).map((line) => [line.sales_order_line, line.price, line.description ?? null]);
@@ -74,16 +88,29 @@ for (const [order, side, code] of [['erp_sales_order', 'sales', 'NORTH'], ['erp_
     await expect(line.getByRole('textbox', { name: 'Description' })).toHaveValue('');
   });
 
-for (const [object, party, code] of [['erp_purchase_receipt', 'supplier', 'MILL'], ['erp_delivery', 'customer', 'NORTH']] as const)
-  test(`${object}: a line takes the unit of its order line, and its quantity is typed`, async ({ page }) => {
+for (const [object, party, code, name, another] of [['erp_purchase_receipt', 'supplier', 'MILL', 'Mill', 'Paintco'], ['erp_delivery', 'customer', 'NORTH', 'North', 'South']] as const)
+  test(`${object}: a line is offered the order lines of its ${party}, takes the unit of the one chosen, and its quantity is typed`, async ({ page }) => {
+    const [own, others] = object === 'erp_delivery' ? [sold, soldToAnother] : [bought, boughtFromAnother];
+    const option = (order: { number: string }) => page.getByRole('option', { name: order.number });
     await openAs(page, room.app, room.users.clerk, '');
     const { id } = await room.create('clerk', object, { [party]: room.idOf(code), warehouse: room.idOf('MAIN') });
     await edit(page, object, id);
     await page.getByRole('button', { name: 'Add line' }).click();
     const line = linesIn(page).first();
-    await choose(line, 0, (object === 'erp_delivery' ? sold : bought).number);
+    await openPicker(line, 0);
+    await expect(option(own)).toBeVisible();
+    await expect(option(others)).toHaveCount(0);
+    await option(own).click();
     await expect(unitOf(line)).toHaveText('box');
     await expect(line.getByRole('spinbutton', { name: 'Quantity' })).toHaveValue('');
+
+    // Another one in the head counts at once, before it is saved.
+    await page.getByRole('main').getByText(name, { exact: true }).click();
+    await page.getByRole('option', { name: another }).click();
+    await page.getByRole('button', { name: 'Add line' }).click();
+    await openPicker(linesIn(page).nth(1), 0);
+    await expect(option(others)).toBeVisible();
+    await expect(option(own)).toHaveCount(0);
   });
 
 // So nothing is confirmed or posted while something is not saved: src/pages/lines.ts.
