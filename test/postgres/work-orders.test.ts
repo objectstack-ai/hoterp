@@ -179,22 +179,28 @@ describe('work orders on PostgreSQL', () => {
     }
   });
 
-  it('Release of a draft that is deleted right after the press says that it is gone', async () => {
+  // Release looks at the draft before it holds it. The platform has read the order for the press by then. Each of these tables is read at another moment of that look.
+  it.each([
+    ['before the order is read', 'sys_platform_setting'],
+    ['between its materials and its operations', 'erp_work_order_operation'],
+  ])('Release of a draft that is deleted while it is looked at says that it is gone: %s', async (_when, table) => {
     const { id } = await entered(4);
+    const [material] = await room.rows('erp_work_order_material', { work_order: id });
+    const [operation] = await room.rows('erp_work_order_operation', { work_order: id });
+    expect(await people[0].call('PATCH', `/data/erp_work_order_material/${material.id}`, { operation: operation.id })).toMatchObject({ ok: true });
     const holder = new Client({ connectionString: room.app.database.url });
     await holder.connect();
     try {
-      // Release has the order as the platform read it for the press, and reads the settings of the platform before it reads the order itself.
       await holder.query('begin');
-      await holder.query('lock table sys_platform_setting in access exclusive mode');
+      await holder.query(`lock table ${table} in access exclusive mode`);
       const released = press(people[0], id, 'release_work_order');
-      const stopped = async () => (await holder.query(`select 1 from pg_locks where relation = 'sys_platform_setting'::regclass and not granted`)).rowCount;
+      const stopped = async () => (await holder.query('select 1 from pg_locks where relation = $1::regclass and not granted', [table])).rowCount;
       for (let tries = 0; !(await stopped()); tries++) {
-        if (tries === 200) throw new Error('Release does not read the settings of the platform there any more');
+        if (tries === 200) throw new Error(`Release does not read ${table} there any more`);
         await new Promise((done) => setTimeout(done, 25));
       }
-      // As a person's delete leaves it. That one can wait for the same settings.
-      for (const [table, field] of [['erp_work_order_material', 'work_order'], ['erp_work_order_operation', 'work_order'], ['erp_work_order', 'id']]) await holder.query(`delete from ${table} where ${field} = $1`, [id]);
+      // As a person's delete leaves it. That one would wait for the table.
+      for (const [of, field] of [['erp_work_order_material', 'work_order'], ['erp_work_order_operation', 'work_order'], ['erp_work_order', 'id']]) await holder.query(`delete from ${of} where ${field} = $1`, [id]);
       await holder.query('commit');
       expect(await released).toMatchObject({ ok: false, status: 404, code: 'DOCUMENT_NOT_FOUND' });
     } finally {
