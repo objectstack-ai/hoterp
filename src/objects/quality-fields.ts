@@ -6,6 +6,12 @@ import { atMostFiveDecimals, QUANTITY } from './quantity.js';
 /** A finished or cancelled inspection is closed together with its rows. The actions still write to it. */
 export const INSPECTION_CLOSED_STATES = { status: ['done', 'cancelled'] };
 
+/**
+ * Inspections, their rows and holds are made by postings and actions, and never deleted: without one, what waits or is held would stay so for good. No permission set stops
+ * the owner of the installation, so the object itself does, over every way in. A person still writes the fields that are not `readonly`.
+ */
+export const KEPT_BY_THE_SYSTEM = { managedBy: 'engine-owned' as const, userActions: { edit: true } };
+
 /** A quantity of the goods or pieces that an inspection or a hold is about, in the item's base unit. Only actions write one. */
 export const goodsQuantity = (label: string, inlineHelpText?: string) => ({
   ...QUANTITY,

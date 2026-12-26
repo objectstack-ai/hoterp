@@ -502,7 +502,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       const { perUnit, base } = isZero ? { perUnit: line.perUnit, base: 0n } : convert(line, line.perUnit ?? undefined);
       if (line.confirmed && base < line.ordered && !fits({ order: id, line: line.line }, base)) refuse(31, `More of line ${line.line} was delivered`);
       const billed = billing.billed({ order: id, line: line.line });
-      if (order.kind === 'purchase' && base < billed) refuse(31, `More of line ${line.line} is billed`);
+      if (order.kind === 'purchase' && base < line.ordered && base < billed) refuse(31, `More of line ${line.line} is billed`);
       if (line.agreed && !order.isBeforeTax && line.taxRate !== line.agreed.taxRate && billed > 0n) refuse(31, `Line ${line.line} is billed: its tax rate stays ${line.agreed.taxRate ?? 'empty'}`);
       if (line.operation && base > moved({ order: id, line: line.line }).delivered) {
         const { service, supplier, status } = stock.outside.operation(line.operation.order, line.operation);

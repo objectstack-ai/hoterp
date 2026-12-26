@@ -1,6 +1,6 @@
 import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { activePlan, cameInWith, goods, goodsQuantity, INSPECTION_CLOSED_STATES, madeAt, source, whereTheyStand } from './quality-fields.js';
+import { activePlan, cameInWith, goods, goodsQuantity, INSPECTION_CLOSED_STATES, KEPT_BY_THE_SYSTEM, madeAt, source, whereTheyStand } from './quality-fields.js';
 
 const DONE = P`has(record.status) && record.status == 'done'`;
 
@@ -14,6 +14,7 @@ export const Inspection = ObjectSchema.create({
   pluralLabel: 'Inspections',
   description: 'Goods that wait until somebody has inspected them, and what was found.',
   icon: 'search-check',
+  ...KEPT_BY_THE_SYSTEM,
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'inspection_number',

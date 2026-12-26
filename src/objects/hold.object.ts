@@ -1,6 +1,6 @@
 import { ObjectSchema } from '@objectstack/spec/data';
 import { HOLD_REASONS } from './hold-reasons.js';
-import { goods, goodsQuantity, madeAt, source, whereTheyStand } from './quality-fields.js';
+import { goods, goodsQuantity, KEPT_BY_THE_SYSTEM, madeAt, source, whereTheyStand } from './quality-fields.js';
 
 /**
  * Goods or pieces that nobody may use until somebody has decided what becomes of them. Finish and *Hold Goods* make it, and nobody deletes it. Cause and what
@@ -12,6 +12,7 @@ export const Hold = ObjectSchema.create({
   pluralLabel: 'Held Goods',
   description: 'Goods that are not OK or were put aside, and what was decided about them.',
   icon: 'octagon-pause',
+  ...KEPT_BY_THE_SYSTEM,
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'hold_number',
