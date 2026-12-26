@@ -72,6 +72,25 @@ describe('Rule 255: drafts for a request', () => {
     expect(plan.plan.messages.map(({ id, kind, quantity }) => [id, kind, quantity / 1e5])).toEqual([['R1/1', 'not_needed', 10], ['P2/1', 'not_needed', 6]]);
   });
 
+  it('EX-05-111: a request ordered to two places', async () => {
+    const byThen = { ...draft, expected_on: T(15) };
+    const asked = () =>
+      pins().add('LEG', 'buying', 10, { in_multiples_of: 50 }).warehouse('YARD', 'not_at_all').request('R1', 'PIN', 10, { needed_by: T(15) }).sales('S1', 'PIN', 25, { promised_on: T(20) });
+    // P1 takes 10, 4 or 14 elsewhere. For MAIN the request counts 0, 6 and 0, and P2 the 10, 4 and 10 that go beyond it.
+    for (const elsewhere of [10, 4, 14]) {
+      const plan = await asked().purchase('P1', 'PIN', elsewhere, { ...byThen, warehouse: 'YARD' }).purchase('P2', 'PIN', 10, byThen).plan();
+      expect([plan.suggested(), plan.cover()], `${elsewhere} elsewhere`).toEqual([['order 15 PIN for T+20 on T+15'], { PIN: 0 }]);
+    }
+    const otherItem = await asked().purchase('P1', 'LEG', 10, byThen).sales('S2', 'LEG', 15, { promised_on: T(20) }).plan();
+    expect(otherItem.suggested()).toEqual(['order 50 LEG for T+20 on T+10', 'order 15 PIN for T+20 on T+15']);
+    expect((await asked().purchase('P1', 'PIN', 10, { ...byThen, warehouse: null }).plan()).suggested()).toEqual(['order 15 PIN for T+20 on T+15']);
+  });
+
+  it('takes them by the number itself', async () => {
+    const plan = await pins().request('R1', 'PIN', 10, { needed_by: T(10) }).purchase('P10000', 'PIN', 8, draft).purchase('P9999', 'PIN', 8, draft).plan();
+    expect(plan.plan.messages.map(({ id, kind, quantity }) => [id, kind, quantity / 1e5])).toEqual([['R1/1', 'not_needed', 10], ['P10000/1', 'not_needed', 6]]);
+  });
+
   it.each([null, 'YARD'])('counts the draft in full when the plan leaves out its request line, in warehouse %s', async (warehouse) => {
     const plan = await company().request('R1', 'PIN', 10, { warehouse, needed_by: T(10) }).purchase('P1', 'PIN', 10, draft).plan();
     expect(plan.suggested()).toEqual(['order 10 PIN for T+10 on T+5']);
@@ -160,6 +179,13 @@ describe('Rule 257: rework', () => {
     expect((await company.plan()).messages()).toEqual(['W2 needed_earlier T+2', 'P1/1 not_needed', 'W1 not_needed']);
   });
 
+  it('EX-05-109: nobody waits for what is finished', async () => {
+    const more = { start_on: T(2), due_on: T(4) };
+    const company = pins().work('WA', 'PIN', 0, more, [['PIN', 10]]).work('WB', 'PIN', 10, more, [['PIN', 10]]).purchase('P1', 'PIN', 10, { expected_on: T(30) });
+    const plan = await company.plan();
+    expect([plan.suggested(), plan.messages()]).toEqual([[], ['WB needed_earlier T+2', 'P1/1 needed_earlier T+2']]);
+  });
+
   it('nothing waits for a work order that has nothing left to make', async () => {
     // In EX-05-107 W3 has made its 10 and still needs what it takes. W2 cannot wait for it, so for W3 it is a supply like any other.
     const more = { product_warehouse: 'SHOP', start_on: T(2), due_on: T(4) };
@@ -207,6 +233,14 @@ describe('Rule 259: when it is ready', () => {
 });
 
 describe('Rule 261: a draft that nobody has acted on', () => {
+  it('EX-05-108: a draft for nothing', async () => {
+    const work = (quantity: number) =>
+      new Company('pins', { get_it_by: 'making', days_to_get_it: 12 }).bill('PIN', []).work('W1', 'PIN', quantity, { released: false, due_on: T(6) }).sales('S1', 'PIN', 4, { promised_on: T(30) }).plan();
+    const [empty, full] = [await work(0), await work(4)];
+    expect([empty.suggested(), empty.messages()]).toEqual([['make 4 PIN for T+30 on T+18'], []]);
+    expect([full.suggested(), full.messages()]).toEqual([[], ['W1 too_early T+30']]);
+  });
+
   it('is no forgotten draft while its own quantity is zero, but is one when it counts for nothing beside its request', async () => {
     const work = (quantity: number) => pins().work('W1', 'PIN', quantity, { released: false, due_on: T(2) }).plan();
     expect((await work(0)).messages()).toEqual([]);

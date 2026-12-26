@@ -1,7 +1,8 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { forMaterial, namesOneOfThem } from './making.js';
-import { lineValidations, LONGEST_DESCRIPTION, orderedItem, orderLinesToPick, requestQuantities } from './order-lines.js';
+import { LONGEST_DESCRIPTION } from './longest-description.js';
+import { lineValidations, orderedItem, orderLinesToPick, requestQuantities } from './order-lines.js';
 
 const { line_number, item, item_code, description, quantity, unit, base_units_per_unit, base_quantity, base_unit, warehouse } = orderedItem();
 

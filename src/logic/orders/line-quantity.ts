@@ -2,8 +2,6 @@ import { baseQuantity, fromWhole, whole, type LineRefusal } from '../quantities.
 
 /**
  * Rules 2 and 31 of docs/stages/02/design.md: what the line of an order comes to in the base unit of its item.
- *
- * The same as the text `ORDER_LINE_QUANTITY` of src/posting/quantities.ts, which the hooks of the lines still need. test/shared-code.test.ts holds the two together.
  */
 interface Line {
   line_number: number;

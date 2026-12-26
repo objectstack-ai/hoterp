@@ -2,6 +2,7 @@ import { expect, vi } from 'vitest';
 import {
   HeldGoodsGoodAfterAll, HeldGoodsInspectAgain, HeldGoodsReturnToSupplier, HeldGoodsScrap, HeldGoodsUseAsIs, HoldGoods,
 } from '../../src/actions/held-goods.action';
+import { HeldGoodsTakeBack } from '../../src/actions/held-pieces.action';
 import { Hold } from '../../src/objects/hold.object';
 import { HoldReasons, SupplierQuality } from '../../src/reports/quality.report';
 import { ACTS, refusedWith, type Acts, type Quality, type Stage } from '../movements/storyteller';
@@ -95,8 +96,11 @@ export const holdActs: Acts = {
     if (saved.ok) for (const values of others) await room.stack.seed('erp_purchase_receipt_line', [values]);
     return saved;
   },
-  // Goods come back by the reversal of their issue. The button is for pieces at an operation (part 6Q-2).
-  'take back': async () => ({ ok: false }),
+  /** Pieces at an operation only: goods come back with the reversal of their issue, and the button refuses them. */
+  async 'take back'({ hold, decision, by }, { room }) {
+    const decisions = (await room.rows('erp_hold_decision', { hold: holdIdOf(hold) })).sort((a, b) => a.created_at < b.created_at ? -1 : 1);
+    return refusedWith(await room.call(ROLES[by], 'POST', `/actions/erp_hold_decision/${HeldGoodsTakeBack.name}/${decisions[decision - 1].id}`, { params: {} }), codes(HeldGoodsTakeBack));
+  },
 };
 
 const sorted = (rows: unknown[][]) => rows.map((row) => JSON.stringify(row)).sort();
