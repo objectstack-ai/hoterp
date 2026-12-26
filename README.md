@@ -147,7 +147,7 @@ Then, before anything is posted:
    While the environment variable `OS_LOCALIZATION_TIMEZONE` is set on the server, it is used instead, and that page does not let you choose a
    zone.
    The currency can come from `OS_LOCALIZATION_CURRENCY` in the same way. Leave that variable set for as long as the installation lives: without it
-   goods get no costs any more.
+   the costs that are worked out every ten minutes stop without a message.
 5. **Bring your stock.** [Leaving Your Spreadsheet](src/docs/erp_setup_start.md) leads you from your lists to the first ordinary day.
 
 ## Work with your AI agent
