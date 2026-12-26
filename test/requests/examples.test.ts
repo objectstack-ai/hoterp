@@ -209,6 +209,16 @@ describe('Purchase requests, the worked examples', () => {
       expect(await room.requestLow([level])).toMatchObject({ ok: false, message: expect.stringContaining('Not low') }); // 3 + 8 = 11
     });
 
+    it.each(['requests', 'orders'])('several drafts are added up exactly, and only what remains is rounded: %s', async (made) => {
+      const { id } = await room.create('masterData', 'erp_item_unit', { item: room.idOf('DESK'), unit: box, base_units_per_unit: 2.5 });
+      const level = await room.level('DESK', 5, 10);
+      for (const quantity of [1.00001, 0.99999]) await room.wanted([['DESK', quantity, { unit: box }]]); // 2.500025 + 2.499975
+      if (made === 'requests') await room.requestLow([level]);
+      else expect(await room.orderLow([level], 'MILL')).toMatchObject({ ok: true });
+      expect((made === 'requests' ? await room.requests() : await room.purchaseOrders()).at(-1)!.lines).toEqual([['DESK', 'MAIN', 5, piece]]);
+      expect(await room.call('masterData', 'DELETE', `/data/erp_item_unit/${id}`)).toMatchObject({ ok: true });
+    });
+
     it('a box that is not a unit of the item any more counts for nothing', async () => {
       await room.receive('MAIN', [{ item: 'SCREW', quantity: 90 }]);
       const level = await room.level('SCREW', 100, 400);
