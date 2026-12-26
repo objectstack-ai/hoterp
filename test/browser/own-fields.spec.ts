@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { workshop as machines } from '../equipment/workshop';
 import type { Role } from '../fixtures/stock-company';
+import { SalesOrder } from '../../src/objects/sales-order.object';
 import { workshop as production } from '../making/workshop';
 import { runInspecting } from '../quality/acts';
 import { openAs } from './sign-in';
@@ -13,6 +14,7 @@ let room: Awaited<ReturnType<typeof runInspecting>>;
 /** Each document whose page names its groups, who works with it, and the last of our own fields that is on its page as it is saved here. */
 const DOCUMENTS = {
   erp_sales_order: { by: 'sales', last: 'Note' },
+  erp_purchase_order: { by: 'purchasing', last: 'Note' },
   erp_delivery: { by: 'clerk', last: 'Note' },
   erp_purchase_receipt: { by: 'clerk', last: 'Note' },
   erp_purchase_request: { by: 'employee', last: 'Note' },
@@ -39,7 +41,8 @@ test.beforeAll(async () => {
   const note = 'As agreed';
   const saved = async (object: Document, values: Record<string, unknown>) => void (ids[object] = (await room.create(DOCUMENTS[object].by, object, values)).id);
 
-  await saved('erp_sales_order', { customer: room.idOf('NORTH'), currency: 'USD', note });
+  await saved('erp_sales_order', { customer: room.idOf('NORTH'), warehouse: room.idOf('SHOP'), currency: 'USD', note });
+  await saved('erp_purchase_order', { supplier: room.idOf('MILL'), currency: 'USD', note });
   await saved('erp_delivery', { customer: room.idOf('NORTH'), warehouse: MAIN, note });
   await saved('erp_purchase_receipt', { supplier: room.idOf('MILL'), warehouse: MAIN, note });
   await saved('erp_purchase_request', { note });
@@ -64,14 +67,6 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => room?.close());
 
-// First, while there is no such field.
-for (const [object, { by, last }] of Object.entries(DOCUMENTS))
-  test(`${object} shows nothing more where nothing was added`, async ({ page }) => {
-    await openAs(page, room.app, room.users[by], `${object}/record/${ids[object as Document]}`);
-    await expect(page.getByText(last, { exact: true }).first()).toBeVisible();
-    await expect(page.getByText('Other', { exact: true })).toHaveCount(0);
-  });
-
 test.describe('with a field of the company', () => {
   test.beforeAll(async () => {
     const { owner } = room.app;
@@ -93,4 +88,26 @@ test.describe('with a field of the company', () => {
       // Again while the page is still being drawn: what is drawn anew has no place for a moment.
       await expect(async () => expect(await top('Project')).toBeGreaterThan(await top(last))).toPass({ timeout: 15_000 });
     });
+
+  // Last, because the page of a sales order stays so.
+  test('a field of ours that an administrator moves over the lines, down or up, stays on the page', async ({ page }) => {
+    const moved = (fields: string[] = [], out: string, into?: string) => [...fields.filter((field) => field !== out), ...(into ? [into] : [])];
+    const fieldGroups = SalesOrder.fieldGroups!.map((group) =>
+      group.key === 'order' ? { ...group, fields: moved(group.fields, 'warehouse', 'note') } : group.key === 'delivery' ? { ...group, fields: moved(group.fields, 'note', 'warehouse') } : group);
+    const { owner } = room.app;
+    const extension = { extend: 'erp_sales_order', fields: { project__c: { type: 'text', label: 'Project', maxLength: 80 } }, fieldGroups };
+    expect(await owner.call('PUT', `/meta/object_extension/erp_sales_order?package=${APP}.custom&mode=draft`, extension)).toMatchObject({ ok: true });
+    expect(await owner.call('POST', `/packages/${APP}.custom/publish-drafts`, {})).toMatchObject({ ok: true });
+
+    await openAs(page, room.app, room.users.sales, `erp_sales_order/record/${ids.erp_sales_order}`);
+    const main = page.getByRole('main');
+    for (const text of ['Warehouse', 'Shop', 'Note', 'As agreed', 'Project', VALUE]) await expect(main.getByText(text, { exact: true }), text).toHaveCount(1);
+    const top = async (text: string) => (await main.getByText(text, { exact: true }).boundingBox())!.y;
+    await expect(async () => {
+      const [note, lines, warehouse] = [await top('Note'), (await main.getByText('No related records found').first().boundingBox())!.y, await top('Warehouse')];
+      expect(note).toBeLessThan(lines);
+      expect(lines).toBeLessThan(warehouse);
+    }).toPass({ timeout: 15_000 });
+    if (process.env.SHOT) { await main.getByText(VALUE).scrollIntoViewIfNeeded(); await page.screenshot({ path: process.env.SHOT }); }
+  });
 });

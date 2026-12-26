@@ -1,7 +1,7 @@
 import { definePage } from '@objectstack/spec/ui';
 import { WorkOrder } from '../objects/work-order.object.js';
 import { linesToRead } from './lines.js';
-import { fieldsBelow } from './own-fields.js';
+import { ownFieldsOf } from './own-fields.js';
 
 /** The page of a work order is the platform's, except that Edit opens a form over it: see `linesToRead`. */
 export const WorkOrderPage = definePage({
@@ -27,7 +27,8 @@ export const WorkOrderPage = definePage({
         columns: ['line_number', 'item', 'planned_quantity', 'used_quantity', 'still_needed_quantity', 'reserved_quantity', 'owed_quantity', 'more_than_planned_quantity', 'how_taken', 'operation', 'warehouse'],
         title: { en: 'Materials', 'zh-Hans': '用料' },
       }),
-      fieldsBelow(WorkOrder, { above: ['order', 'progress'], below: ['more'] }),
+      { type: 'record:details', properties: { sections: [{ group: 'more' }] } },
+      ownFieldsOf(WorkOrder),
     ],
   },
 });

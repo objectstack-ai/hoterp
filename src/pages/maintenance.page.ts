@@ -1,7 +1,7 @@
 import { definePage } from '@objectstack/spec/ui';
 import { MaintenanceJob } from '../objects/maintenance-job.object.js';
 import { linesToRead } from './lines.js';
-import { fieldsBelow, OWN_FIELDS } from './own-fields.js';
+import { OWN_FIELDS, ownFieldsOf } from './own-fields.js';
 
 /** The titles of the two lists of lines, here and on the job sheet. */
 export const STEPS = { en: 'Steps', 'zh-Hans': '步骤' };
@@ -39,7 +39,7 @@ const unfinishedJobs = (relationshipField: 'equipment' | 'plan', title: { en: st
   },
 });
 
-type Block = ReturnType<typeof details> | ReturnType<typeof fieldsBelow> | ReturnType<typeof unfinishedJobs>;
+type Block = ReturnType<typeof details> | ReturnType<typeof ownFieldsOf> | ReturnType<typeof unfinishedJobs>;
 
 /**
  * The page of a job or a plan is the platform's, except that Edit opens a form over it: see `linesToRead`. So nobody presses Finish while a result, or Make Job Now
@@ -58,7 +58,7 @@ const maintenancePage = (record: 'job' | 'plan', label: string, around: { first:
 
 // A phone shows the first four. Where a part was asked for matters more there than the number of its line.
 export const MaintenanceJobPage = maintenancePage(
-  'job', 'Maintenance Job', { first: [details({ group: 'job' })], last: [fieldsBelow(MaintenanceJob, { above: ['job'], below: ['work', 'origin'] })] },
+  'job', 'Maintenance Job', { first: [details({ group: 'job' })], last: [details({ group: 'work' }), details({ group: 'origin' }), ownFieldsOf(MaintenanceJob)] },
   { step: ['line_number', 'what', 'result', 'note', 'repair'], part: ['item', 'quantity', 'unit', 'asked_document', 'line_number'] },
 );
 /** Rule 161: the page of a plan shows its unfinished job, because *next due* moves only when that one is done. A plan has one at most. */

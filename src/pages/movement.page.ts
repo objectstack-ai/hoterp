@@ -1,7 +1,7 @@
 import { definePage } from '@objectstack/spec/ui';
 import { StockMovement } from '../objects/stock-movement.object.js';
 import { linesToRead } from './lines.js';
-import { fieldsBelow } from './own-fields.js';
+import { ownFieldsOf } from './own-fields.js';
 
 /** The page of a movement is the platform's, except that Edit opens a form over it: see `linesToRead`. */
 export const MovementPage = definePage({
@@ -19,7 +19,8 @@ export const MovementPage = definePage({
         relationshipField: 'stock_movement',
         columns: ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'unit_cost'],
       }),
-      fieldsBelow(StockMovement, { above: ['movement'], below: ['party'] }),
+      { type: 'record:details', properties: { sections: [{ group: 'party' }] } },
+      ownFieldsOf(StockMovement),
     ],
   },
 });

@@ -1,7 +1,7 @@
 import { definePage } from '@objectstack/spec/ui';
 import { Inspection } from '../objects/inspection.object.js';
 import { linesToRead } from './lines.js';
-import { fieldsBelow, OWN_FIELDS } from './own-fields.js';
+import { OWN_FIELDS, ownFieldsOf } from './own-fields.js';
 
 /** The title of the checks, here and on the inspection sheet. */
 export const CHECKS = { en: 'Checks', 'zh-Hans': '检验项目' };
@@ -52,7 +52,9 @@ export const InspectionPage = definePage({
         title: CHECKS,
         sortBy: 'position',
       }),
-      fieldsBelow(Inspection, { above: ['inspection'], below: ['result', 'origin'] }),
+      details({ group: 'result' }),
+      details({ group: 'origin' }),
+      ownFieldsOf(Inspection),
     ],
   },
 });
