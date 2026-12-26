@@ -56,3 +56,4 @@ export { KeepInspectionPlan, KeepInspectionPlanCheck, RoomForInspectionPlanCheck
 export { KeepPlansOfItem } from './item-plans.hook.js';
 export { FillInInspectionCheck } from './inspection-check.hook.js';
 export { DeleteCostOfOrderLine, KeepBillOfAddedCost, KeepCostEntryLineWithDraft, KeepCostEntryWithDraft, KeepCostOfConfirmedOrder, KeepCreditFromAddedCost, ValueBilledGoods, ValuePlainBilledGoods, ValuePostedMovement, ValuePostedReceipt, ValueReversedBill, ValueReversedPlainBill } from './costs.hook.js';
+export { KeepStockClosed } from './stock-closing.hook.js';

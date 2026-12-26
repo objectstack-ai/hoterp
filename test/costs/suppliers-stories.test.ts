@@ -5,7 +5,7 @@ import { goodsActs } from '../orders/goods/story-acts';
 import { returnActs } from '../orders/returns/story-acts';
 import { orderActs } from '../orders/storyteller';
 import { reverse } from '../reverse/reversing';
-import { closing, costActs, costs } from './story-acts';
+import { costActs, costs } from './story-acts';
 
 // Of the first 60 seeds, 22 has the most of what comes together here: freight from the lines of bills, credits of these, and reversals of bills, credits and entries.
 const bills = billsOfBothSides({ credits: true });
@@ -14,7 +14,6 @@ tellStories('What goods cost in random stories with bills and credits of supplie
   acts: { reverse, ...countingActs, ...orderActs, ...goodsActs, ...returnActs, ...billActs, ...paymentActs, ...costActs },
   trade: {
     ...bills,
-    follow: closing,
     async empty(room) {
       const engine = room.stack.kernel.getService<any>('objectql');
       // Cost entries name lines of bills.
