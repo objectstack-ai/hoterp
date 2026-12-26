@@ -1,0 +1,30 @@
+== bill as petra.lang 1360 px wide
+  save: Bill of Materials "BREAD-TA · 1" created
+  ok   New typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Bill of Materials "BREAD-TA · 1" updated
+  ok   Edit typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences
+== order as petra.lang 1360 px wide
+  save: Work Order "WO-000262" created
+  ok   New typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Work Order "WO-000262" updated
+  ok   Edit typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences
+== issue as cody.marsh 1360 px wide
+  save: Issue or Return "MI-000203" created
+  ok   New typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Issue or Return "MI-000203" updated
+  ok   Edit typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences
+== the window of Report as fay.summer 390 px wide
+  ok   typed 1.05 | database 1.05 | RP-000216 is posted.
+  ok   typed 0.05 | database 0.05 | RP-000217 is posted.
+  ok   typed 10.005 | database 10.005 | RP-000218 is posted.
+  ok   typed 100.007 | database 100.007 | RP-000219 is posted.
+0 differences
+== issue as cody.marsh 390 px wide
+  save: Issue or Return "MI-000204" created
+  ok   New typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Issue or Return "MI-000204" updated
+  ok   Edit typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences
