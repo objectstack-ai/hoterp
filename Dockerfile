@@ -30,7 +30,7 @@ RUN npx os build              # → dist/objectstack.json
 #
 # Pinned to the @objectstack/* version in package.json: move both together. ⚠ A `next` version of the platform serves development
 # only and has no image, so while package.json names one, this build stops here. It works again with the next official version.
-FROM ghcr.io/objectstack-ai/objectstack:0.0.0-next-20261225025254
+FROM ghcr.io/objectstack-ai/objectstack:0.0.0-next-20261226081131
 # Not development, where an empty database is filled with the demo company.
 ENV NODE_ENV=production
 COPY --from=build --chown=node:node /app/dist/objectstack.json /srv/app/objectstack.json
