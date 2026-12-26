@@ -1,6 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { SCRAP_REASONS } from '../making-words.js';
-import { document, lineValidations, movedLine } from '../order-words.js';
+import { document, lineValidations, movedLine, orderOfLine } from '../order-words.js';
 import { holdOfLine } from '../quality-words.js';
 import { atMostFiveDecimals } from '../words.js';
 
@@ -12,6 +12,7 @@ export const erp_purchase_receipt_line: ObjectTranslationData = {
     name: { label: '名称' },
     purchase_receipt: document('收货单'),
     ...movedLine,
+    ...orderOfLine('purchase_order'),
     scrapped_quantity: { label: '报废数量', help: '用于外协：供应商损失或做坏的件数。按基本单位填写。' },
     scrap_reason: { label: '报废原因', help: '有报废时才填写。', options: SCRAP_REASONS },
     batch_number: { label: '批次号', help: '用于外协：按批次管理的产品的最后一道工序。留空时使用工单号。' },

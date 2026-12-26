@@ -109,6 +109,18 @@ line with another unit, change it back, and confirm.
 A new price or discount counts for the whole line, also for what was received before and is not billed yet. For a new price on the rest only, set the line to what was received, and add a line for the
 rest.
 
+## What Came of an Order
+
+An open order has two tabs for this, on a phone under **More** when there is no room for them:
+
+- **Receipts and Returns** names every receipt and every return for the order, with its date, its status and the quantity of each item. A return to the supplier also names the receipt line that it takes back.
+- **Bills and Credits** names every bill and every credit for it, with its date, its status and the amount without tax.
+
+Each line there is a line of such a document: open it, and it leads to the whole document. Drafts are there too, so look at the **Status**. A document over several orders is on each of them,
+with the lines for that order only. You see the documents that you may open: somebody who sees no bills finds none here.
+
+After an update of HotERP, documents from before appear within about ten minutes, and a little later when there are very many.
+
 ## Closing and Cancelling
 
 **Close** an order when no more will come of it, for example when the supplier cannot send the last pieces. Nothing is open on it any more. If it goes on after all, press **Reopen** and then

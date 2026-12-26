@@ -186,7 +186,7 @@ export const fillInDelivery = (_input: unknown, ctx: ActionContext<'erp_delivery
     if (nameless) throw { code: 'ORDER_LINE_MISSING', params: { line: String(nameless.line_number) } };
   },
   refuseWithout: ({ warehouse, delivery_number }) => { if (!warehouse) throw { code: 'WAREHOUSE_MISSING', reason: 'filling', params: { document: delivery_number } }; },
-  kept: ['order_line', 'base_unit'],
+  kept: ['order_line', 'sales_order', 'base_unit'],
 });
 
 /** The same of an issue of materials. */

@@ -1,4 +1,5 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { orderOfLine } from './order-words.js';
 import { atMostFiveDecimals } from './words.js';
 
 /** What bills, payments and open items of both sides have in common: the Chinese of `src/objects/money.ts`. */
@@ -69,6 +70,7 @@ export const billLineFields = (side: Side) => ({
   name: { label: '名称' },
   line_number: { label: '行号' },
   order_line: { label: '订单行' },
+  ...orderOfLine(side === 'sales' ? 'sales_order' : 'purchase_order'),
   movement_line: { label: '出入库明细', help: '没有订单的收发货物。' },
   credited_line: { label: '退账的明细行', help: '用于贷项单：它更正的已过账账单上的明细行。' },
   price_only: { label: '仅退价款', help: '只退钱，不退货：已开账单的数量不变。' },
@@ -180,6 +182,10 @@ export const openItemLists = (side: Side): Lists =>
     ? { erp_receivable_entry: { label: '明细账' }, erp_customer_payment_line: { label: '收付款' } }
     : { erp_payable_entry: { label: '明细账' }, erp_supplier_payment_line: { label: '收付款' } });
 /** On an order: the money that was paid before its bill. */
+export const documentsOfOrder = (side: Side): Lists =>
+  (side === 'sales'
+    ? { erp_delivery_line: { label: '发货和退货' }, erp_sales_bill_line: { label: '账单和贷项单' } }
+    : { erp_purchase_receipt_line: { label: '收货和退货' }, erp_purchase_bill_line: { label: '账单和贷项单' } });
 export const paidInAdvance = (side: Side): Lists =>
   (side === 'sales'
     ? { erp_receivable: { label: '定金' }, erp_customer_payment_line: { label: '预收款' } }

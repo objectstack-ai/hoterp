@@ -244,7 +244,7 @@ const proposeDrafts = async (ctx: Ctx & { text: ActionContext['text'] }, side: k
           });
           // With their numbers, so that the hook of the lines, which does the same for a person, passes them by.
           const lines = some.map((one, i) => ({
-            [SIDE.field]: draft.id, line_number: i + 1, order_line: one.line.id, item: one.line.item, base_unit: items.get(one.line.item)!.base_unit, ...inUnitOfLine(one),
+            [SIDE.field]: draft.id, line_number: i + 1, order_line: one.line.id, [SIDE.of]: one.line[SIDE.of], item: one.line.item, base_unit: items.get(one.line.item)!.base_unit, ...inUnitOfLine(one),
           }));
           for (const page of inChunks(lines, 100)) await rowsOf(ctx, SIDE.document + '_line').insert(page);
           drafts.push({ id: draft.id, number: draft[SIDE.number], party: parties.get(party)!.code, warehouse: codeOf(warehouse), lines: some.length });

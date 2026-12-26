@@ -60,7 +60,7 @@ export const returnActs: Acts = {
       // The second calculation counts the lines from one, and on after those of a draft that it had. Here those that were deleted leave their numbers empty.
       if (row) await engine.update(`${object}_line`, { id: row.id, line_number: last + i + 1 }, system);
       else await room.stack.seed(`${object}_line`, [{
-        [field]: id, line_number: last + i + 1, order_line: from.order_line, item: from.item, batch: from.batch, base_unit: from.base_unit, returned_line: from.id, ...values,
+        [field]: id, line_number: last + i + 1, order_line: from.order_line, ...(from.sales_order ? { sales_order: from.sales_order } : { purchase_order: from.purchase_order }), document_status: 'draft', item: from.item, batch: from.batch, base_unit: from.base_unit, returned_line: from.id, ...values,
       }]);
     }
     know(stage, name, side, id);

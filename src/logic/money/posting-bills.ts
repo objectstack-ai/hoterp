@@ -324,6 +324,7 @@ export const postBill = (ctx: Ctx, side: Side, id: string, credit: CreditSteps):
     if (Object.entries(written).some(([field, value]) => Number(line[field] ?? NaN) !== value) || Number(line.exchange_rate ?? 0) !== Number(exchange_rate ?? 0))
       await BillLine.update({ id: line.id, ...written });
   }
+  await BillLine.update({ document_status: 'posted' }, { multi: true, where: { [of.field]: id } }); // `ofDocument` in src/objects/order-lines.ts
   if (books) await books.writeEntries(source);
   // ⛔ The last write: with it the hooks of src/hooks/costs.hook.ts work out what the goods cost, from the lines as they are now.
   await Bill.update({ id, posted_at: new Date().toISOString() });
@@ -402,8 +403,9 @@ export const reverseBill = (ctx: Ctx, side: Side, { id, number }: { id: string; 
     ...taken(original, [...COPIED, of.party, ...of.kept]), rate_date, status: 'reversal', reverses: id, bill_date: date, due_date: null, posted_at: new Date().toISOString(),
     ...Object.fromEntries(of.amounts.map((field) => [field, minus(original[field])])),
   }), rate)) as Row;
+  await BillLine.update({ document_status: 'reversed' }, { multi: true, where: { [of.field]: id } });
   for (const some of inChunks(lines, 100))
-    await converted(() => BillLine.insert(some.map((line) => ({ ...taken(line, [...COPIED_ON_LINE, ...of.kept_on_line]), [of.field]: reversal.id, rate_date, amount: minus(line.amount), tax: minus(line.tax) }))), rate);
+    await converted(() => BillLine.insert(some.map((line) => ({ ...taken(line, [...COPIED_ON_LINE, of.order_field, ...of.kept_on_line]), [of.field]: reversal.id, document_status: 'reversal', rate_date, amount: minus(line.amount), tax: minus(line.tax) }))), rate);
   for (const row of (await Tax.find({ where: { [of.field]: id }, orderBy: [{ field: 'id', order: 'asc' }], limit: 1000 })) as Row[])
     await Tax.insert({ ...taken(row, ['tax_rate', 'percentage', ...of.kept_on_tax]), [of.field]: reversal.id, taxed_amount: minus(row.taxed_amount), tax: minus(row.tax) });
 

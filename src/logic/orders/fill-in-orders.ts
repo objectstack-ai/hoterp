@@ -1,0 +1,53 @@
+import type { JobContext } from '@objectstack/spec/system';
+import { rowsOf, type Row } from '../context.js';
+import { inChunks, rowsById } from '../records.js';
+
+const LINES = [
+  { object: 'erp_purchase_receipt', document: 'purchase_receipt', order: 'purchase_order' },
+  { object: 'erp_delivery', document: 'delivery', order: 'sales_order' },
+  { object: 'erp_purchase_bill', document: 'purchase_bill', order: 'purchase_order' },
+  { object: 'erp_sales_bill', document: 'sales_bill', order: 'sales_order' },
+];
+
+/**
+ * The tabs of an order show its receipts, deliveries and bills by what stands on their lines: the order, and the status of the document (`orderOfLine` and `ofDocument` in src/objects/order-lines.ts). Lines from before those
+ * fields have neither, because the platform adds a new column empty. This job finds them after an upgrade and writes both.
+ *
+ * It takes no locks, and needs none. An order line stays on its order, so whoever writes the order writes the same one; a draft may be given another order line meanwhile, and then the line is passed over. The status is written on
+ * condition that there is none yet: whoever posts or reverses the document meanwhile has written the newer one, and that stays.
+ */
+export const fillInOrders = async (ctx: JobContext) => {
+  const started = Date.now();
+  /** Goes through the lines without a `field` by id, and writes what `valueOf` finds to all that get the same. False when the time is over: the next run goes on from there. */
+  const fillIn = async (object: string, field: string, from: string, where: Record<string, unknown>, valuesOf: (ids: string[]) => Promise<(id: string) => unknown>) => {
+    const Line = rowsOf(ctx, object);
+    for (let last = ''; ;) {
+      const lines = (await Line.find({ where: { ...where, [field]: null, id: { $gt: last } }, fields: ['id', from], orderBy: [{ field: 'id', order: 'asc' }], limit: 1000 })) as Row[];
+      const valueOf = await valuesOf(lines.map((line) => line[from]));
+      const same = new Map<unknown, Row[]>();
+      for (const line of lines) {
+        const value = valueOf(line[from]);
+        if (value) same.set(value, [...(same.get(value) ?? []), line]);
+      }
+      for (const [value, all] of same)
+        for (const some of inChunks(all, 100)) {
+          if (Date.now() - started > 480_000) return false;
+          await Line.update({ [field]: value }, { multi: true, where: { id: { $in: some.map(({ id }) => id) }, [from]: { $in: [...new Set(some.map((line) => line[from]))] }, [field]: null } });
+        }
+      if (lines.length < 1000) return true;
+      last = lines[lines.length - 1].id;
+    }
+  };
+  for (const { object, document, order } of LINES) {
+    const orders = async (ids: string[]) => {
+      const named = await rowsById(ctx, `erp_${order}_line`, ids, [order]);
+      return (id: string) => named.get(id)?.[order];
+    };
+    const statuses = async (ids: string[]) => {
+      const documents = await rowsById(ctx, object, ids, ['status']);
+      return (id: string) => documents.get(id)?.status;
+    };
+    if (!(await fillIn(`${object}_line`, order, 'order_line', { order_line: { $ne: null } }, orders))) return;
+    if (!(await fillIn(`${object}_line`, 'document_status', document, {}, statuses))) return;
+  }
+};

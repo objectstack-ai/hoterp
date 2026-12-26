@@ -82,7 +82,7 @@ export const holdActs: Acts = {
     const others = lines.filter(({ line }) => line === undefined).map(({ returns, quantity, unit }, i) => {
       const from = original.find(({ line_number }) => line_number === returns)!;
       return {
-        purchase_receipt: documents.get(id)!.id, line_number: Math.max(...there.map(({ line_number }) => line_number)) + i + 1, order_line: from.order_line, item: from.item,
+        purchase_receipt: documents.get(id)!.id, line_number: Math.max(...there.map(({ line_number }) => line_number)) + i + 1, order_line: from.order_line, purchase_order: from.purchase_order, document_status: 'draft', item: from.item,
         batch: from.batch, base_unit: from.base_unit, returned_line: from.id, quantity: Number(quantity), unit: unit ? unitOf(unit) : from.base_unit, replacement_wanted: false,
       };
     });
