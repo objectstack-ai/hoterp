@@ -72,7 +72,7 @@ describe('The workshop of the demo company', () => {
     expect(scrap.map(({ scrap_reason, scrapped }) => [scrap_reason, Number(scrapped)]).sort()).toEqual([['Machine', 1], ['Material', 1], ['Work', 1]]);
     // And two walnut desks whose tops were split, and a top that was too short: a row for each product.
     const decided = await asked(widget('scrap_decided'));
-    expect(decided.map((row) => [row.reason, Number(row[widget('scrap_decided').values[0]])])).toEqual([['Work', 2], ['Work', 1]]);
+    expect(decided.map((row) => [row.reason, Number(row[widget('scrap_decided').values[0]])]).sort()).toEqual([['Work', 1], ['Work', 2]]);
     // Ten frames should have been back yesterday, and three big desks cannot be ready in time. The first of them starts tomorrow, and the plan is of this night.
     const planned = ['outside_work_late', 'suggestions_to_make_late', 'suggestions_to_make_today', 'plan_old', 'planning_failed'];
     expect(await Promise.all(planned.map(tile))).toEqual([1, 1, 0, 0, 0]);
