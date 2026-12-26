@@ -134,7 +134,7 @@ describe('A draft count', () => {
       expect(await save('entered', enter(() => 2))).toMatchObject(OK);
       expect(await saved()).toEqual({ note: 'entered', lines: 500, counted: 500, kilograms: 1000 });
       // Nobody counts less than nothing, and here the last line does.
-      expect(await save('refused', enter((index) => (index === 499 ? -1 : 3)))).toMatchObject({ ok: false });
+      expect(await save('refused', enter((index) => (index === 499 ? -1 : 3)))).toMatchObject({ ok: false, message: expect.stringContaining('Counted must be ≥ 0') });
       expect(await saved()).toEqual({ note: 'entered', lines: 500, counted: 500, kilograms: 1000 });
     });
 
