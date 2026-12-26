@@ -14,7 +14,7 @@ import { amountOnBill, asNumber, priceInUnit, refuseDecimals, sumOf } from './am
 import { takeBehind, takeOpenItems, writeBilled } from './behind.js';
 import { daysFrom, goodsByDay, goodsKey, rowsNaming } from './goods-days.js';
 import { differencesOn, notAccepted } from './differences.js';
-import { booksOfDocument, depositsFor, openBooks, refuseClosedAccounts, settle, type Books } from './matching.js';
+import { booksOfDocument, depositsFor, openBooks, refuseClosedAccounts, settle, type Books, type Item } from './matching.js';
 import { taxesOn, typedTaxes, writeTaxRows, type Taxes } from './tax-rows.js';
 import { lastConfirmed } from './to-bill.js';
 
@@ -302,10 +302,12 @@ export const postBill = (ctx: Ctx, side: Side, id: string, credit: CreditSteps):
   // 3. The open items. What was settled outside, and what comes to nothing, is owed by nobody.
   const source = { source_object: of.object, source_record: id, source_document_number: document, reference: bill[of.number] };
   let books: Books | undefined;
+  let owed: Item | undefined;
   if (kind !== 'settled_outside' && taxes.totals.total) {
     const parts = kind === 'bill' && bill.use_deposits ? partsOfOrders(lines, amounts, taxes.ofLines, goods!, currency) : [];
     books = await openBooks(ctx, of.item, parts.length ? await depositsFor(ctx, of.item, parts.map(({ order }) => order)) : await itemsOfBills(ctx, of, credited.keys()));
     const item = books.add({ kind, party: bill[of.party], currency, date, due_date: dayOnly(bill.due_date), amount: kind === 'credit' ? -taxes.totals.total : taxes.totals.total });
+    owed = item;
     if (parts.length) books.useDeposits(item, parts);
     for (const [credits, amount] of credited)
       for (const theirs of [...books.items.values()].filter(({ source_record }) => source_record === credits)) books.match(item, theirs, amount);
@@ -315,7 +317,7 @@ export const postBill = (ctx: Ctx, side: Side, id: string, credit: CreditSteps):
   if (goods) await writeAllBilled(ctx, of, lines, kind === 'credit' ? -1 : 1);
   if (kind !== 'opening') await writeTaxRows(ctx, of, id, taxes.rows);
   // The total is written also when it is as it was: with that the platform converts it at the rate that is in force now (rule 55).
-  await converted(() => Bill.update({ id, ...taxes.totals, ...(kind === 'opening' ? { due_date: dayOnly(bill.due_date) } : {}) }), { currency, rate_date: bill.rate_date, bill_date: bill.bill_date });
+  await converted(() => Bill.update({ id, ...taxes.totals, [of.item.slice('erp_'.length)]: owed?.id ?? null, ...(kind === 'opening' ? { due_date: dayOnly(bill.due_date) } : {}) }), { currency, rate_date: bill.rate_date, bill_date: bill.bill_date });
   const { exchange_rate } = (await Bill.findOne({ where: { id }, fields: ['id', 'exchange_rate'] }))!;
   for (const [i, line] of lines.entries()) {
     const written = { amount: amounts[i], ...(kind === 'credit' ? { tax: taxes.ofLines[i] } : {}) };

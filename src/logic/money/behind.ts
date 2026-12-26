@@ -25,6 +25,13 @@ import { plainToBill, toBillOn } from './to-bill.js';
  * ⛔ Nothing here is taken in another order, or two people who work with the same bills, orders and customers block each other.
  */
 export type OpenItemObject = 'erp_receivable' | 'erp_payable';
+/** What an open item was settled with, with the sign of its amount. The page of a bill shows it. */
+export interface Settled {
+  paid_amount: number;
+  credited_amount: number;
+  written_off_amount: number;
+  payment_state: string | null;
+}
 
 const numberOf = (record: Row) => String(record.source_document_number ?? record.bill_number ?? record.receipt_number ?? record.movement_number ?? record.code ?? '');
 /** By a write that changes nothing. It waits for whoever holds the record, so the record is read after it. */
@@ -77,11 +84,13 @@ export const takeBehind = async (ctx: Ctx, { bills, receipts, movements, orders,
  * needs what is open on them reads it here and not before.
  */
 export const takeOpenItems = (ctx: Ctx, object: OpenItemObject, ids: string[]) => holdEach(ctx, object, ids, 'open_amount');
-/** What is left of an open item that this transaction holds. It writes nothing when that is as it was, and `item` has the new amount afterwards. */
-export const writeOpen = async (ctx: Ctx, object: OpenItemObject, item: Row, open_amount: number) => {
-  if (Number(item.open_amount) === open_amount) return;
-  await rowsOf(ctx, object).update({ id: item.id, open_amount });
-  item.open_amount = open_amount;
+/** What is left of an open item that this transaction holds, and what the rest was `settled` with. It writes nothing when all is as it was, and `item` has the new values afterwards. */
+export const writeOpen = async (ctx: Ctx, object: OpenItemObject, item: Row, open_amount: number, settled: Partial<Settled> = {}) => {
+  const now = { open_amount, ...settled };
+  const same = (field: string, value: unknown) => (field === 'payment_state' ? (item[field] ?? null) === value : Number(item[field] ?? 0) === value);
+  if (Object.entries(now).every(([field, value]) => same(field, value))) return;
+  await rowsOf(ctx, object).update({ id: item.id, ...now });
+  Object.assign(item, now);
 };
 
 /**

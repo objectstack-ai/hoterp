@@ -46,6 +46,8 @@ export const billFields = (side: Side) => ({
   net: { label: '不含税金额' },
   tax: { label: '税额' },
   total: { label: '合计', help: '含税。' },
+  [side === 'sales' ? 'receivable' : 'payable']: { label: ITEM[side] },
+  open_amount: { label: '未结金额', help: '还没有结清的部分。' },
   company_amount: { label: '本币金额', help: '按账单日期的汇率，把合计折算成公司本币。' },
   exchange_rate: EXCHANGE_RATE,
   accounting_export: ACCOUNTING_EXPORT,
@@ -160,6 +162,15 @@ export const openItemFields = (side: Side) => ({
   currency: { label: '币种' },
   amount: { label: '金额' },
   open_amount: { label: '未结金额', help: '还没有结清的部分。' },
+  paid_amount: { label: side === 'sales' ? '已收金额' : '已付金额', help: `${PAID[side]}和定金结清的部分。` },
+  credited_amount: { label: '贷项单抵销金额', help: '账单和贷项单互相抵销的部分。' },
+  written_off_amount: { label: '冲减金额' },
+  payment_state: {
+    label: `${PAID[side]}状态`,
+    options: side === 'sales'
+      ? { open: '未收', partly_paid: '部分收款', paid: '已收清', credited: '已用贷项单抵销', written_off: '已冲减' }
+      : { open: '未付', partly_paid: '部分付款', paid: '已付清', credited: '已用贷项单抵销', written_off: '已冲减' },
+  },
   order: { label: ORDER[side], help: '预先付款的订单。' },
 }) satisfies Fields;
 
@@ -181,6 +192,7 @@ export const entryFields = (side: Side) => ({
   currency: { label: '币种' },
   kind: { label: '类型', options: { posted: '过账', matched: '核销', written_off: '冲减' } },
   match_number: { label: '核销号' },
+  settled_with: { label: '核销对象', help: '与它核销的付款、定金或贷项单，或者账单。' },
   reason: { label: '原因', options: WRITE_OFF_REASONS },
   ...source,
   reverses: { label: '撤销的记录' },

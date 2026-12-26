@@ -20,6 +20,8 @@ accounts manager.
 4. Check the lines, and change or delete what the customer meant otherwise.
 5. Press **Post**. For a customer who wants it in writing, press **Print Receipt**.
 
+When the money is for **one bill**, open that bill and press **Receive Payment**. The draft payment opens, for what is still open on the bill.
+
 You can also enter the lines yourself: choose a bill and the amount that is for it. A part of a bill is fine; the rest stays open.
 
 | The customer | What you do |
