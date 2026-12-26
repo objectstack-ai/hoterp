@@ -14,7 +14,7 @@ reading. What they found stands in [`acceptance.md`](../../acceptance.md). They 
 | `walk.cjs`, `walk2.cjs`, `typing.cjs` | the day at the desk, the accounts manager's screens, numbers typed key by key: `node walk.cjs computer en` |
 | `crowd`, `speed`, `loadvol.ts` | forty people at once, the times, and the volume for them |
 | `mcp`, `agent`, `demo` | the AI agent, the refusals in Chinese, the spreadsheet; the demo company |
-| `e5`, `cur0`, `states`, `walk3.cjs`, `change` | what the review asked for: EX-03-80, spreadsheets and the currency; the states of the demo company; the papers and the photo; a customer's own change |
+| `e5`, `cur0`, `states`, `walk3.cjs`, `change`, `setup0`, `nocur` | what the review asked for: EX-03-80, spreadsheets and the currency; the states of the demo company; the papers and the photo; a customer's own change; an installation without a currency |
 | `end`, `obj` | check 11 for one database; the fields and buttons of an object of the build |
 
 To start with an empty database: `./serve.sh ex 8101`, `node m/setup.mjs 8101 ex`, then for example `node m/e1.mjs`, or `node m/e1.mjs 08` for one example.
