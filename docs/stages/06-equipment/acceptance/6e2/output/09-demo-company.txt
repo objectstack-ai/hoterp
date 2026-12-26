@@ -1,0 +1,8 @@
+machine COMP-1 Compressor HUR shows 5630 run 5630 read 2026-11-15
+machine VAN-1 Delivery Van KMT shows 37020 run 37020 read 2026-12-23
+machine SAW-1 Panel Saw HUR shows 8420 run 8420 read 2026-12-18
+plan VAN-1 Oil Change of the Van | every 1 years | run 10000 before 500 | next 2027-06-04 40000 then shows 40000 | last null
+plan COMP-1 Check the Valves of the Compressor | every null null | run 2000 before 50 | next null 6000 then shows 6000 | last null
+plan SAW-1 Grease the Spindle of the Saw | every null null | run 500 before 20 | next null 8500 then shows 8500 | last null
+readings 13 COMP-1 2026-08-18 5190 5190 ; COMP-1 2026-10-16 5481 5481 ; COMP-1 2026-11-15 5630 5630 ; SAW-1 2026-09-04 7920.5 7920.5 ; SAW-1 2026-11-04 8214 8214 ; SAW-1 2026-12-04 8357.5 8357.5 ; SAW-1 2026-12-18 8420 8420 ; VAN-1 2026-07-28 29480 29480 ; VAN-1 2026-08-28 31055 31055 ; VAN-1 2026-09-29 32610 32610 ; VAN-1 2026-11-03 34480 34480 ; VAN-1 2026-12-04 36050 36050 ; VAN-1 2026-12-23 37020 37020 
+Equipment Overview | Refresh All | Machines Standing Still | 1 | Open Repairs | 2 | Jobs | Overdue Maintenance | 1 | Jobs | Meters Not Read for 30 Days | 1 | Meters
