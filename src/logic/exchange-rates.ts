@@ -12,8 +12,8 @@ export const organizationOf = (ctx: { user?: { organizationId?: string | null } 
  * The platform tells a body the currency of the organization that it runs for: the one that it remembers from the first bill or exchange rate, else that of the environment variable
  * OS_LOCALIZATION_CURRENCY, else the setting. A job runs for no organization. It is told that of the only one; where there are several, the setting of the organization in question decides.
  *
- * PLATFORM-GAP objectstack-ai/objectstack#45991: a job is not told what the platform remembers. So the variable stays set: once it is taken away, and none is chosen in the settings, the costs of the
- * night have no currency, while bills go on.
+ * PLATFORM-GAP objectstack-ai/objectstack#45991: a job is not told what the platform remembers. So the variable stays set: once it is taken away, and none is chosen in the settings, the job of
+ * the costs values nothing, while bills go on.
  */
 export const companyCurrency = async (ctx: Ctx, organization: Organization): Promise<string | null> => {
   const own = organizationOf(ctx);
