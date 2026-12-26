@@ -14,7 +14,8 @@ wrong. One number on an operation is, *Not Needed* (#546):
 - [#547](https://github.com/objectstack-ai/hoterp/issues/547): *Work to Do* on a **draft** purchase order leaves out the instructions of the operation. On the
   confirmed and printed order they are there (EX-05-112).
 
-One fault of the platform shows with very many documents behind one plan, see [What is still open](#what-is-still-open). What was not tried is under
+With an item that goes into thousands of products, *Plan* is too slow and ends in an error ([#555](https://github.com/objectstack-ai/hoterp/issues/555)). The error is the platform's,
+see [What is still open](#what-is-still-open). What was not tried is under
 [Not verified](#not-verified). What outside work costs (part 5C) is not accepted here.
 
 - **Commits:** `2fe02376d912ef5986e4616018e8062ef499d93f`. While it was being tried, [#516](https://github.com/objectstack-ai/hoterp/pull/516) changed the
@@ -100,7 +101,7 @@ who pause only 1 to 3 seconds, beside such a run, half of the answers came withi
 |---|---|---|
 | [#545](https://github.com/objectstack-ai/hoterp/issues/545), [#546](https://github.com/objectstack-ai/hoterp/issues/546), [#547](https://github.com/objectstack-ai/hoterp/issues/547) | The three faults above. EX-05-46, 112 and 116 are tried again when they are repaired | HotERP |
 | [objectstack#45453](https://github.com/objectstack-ai/objectstack/issues/45453) | With thousands of planned items the platform records the job that calculates the plan as *failed* in its own log, after it has done all its work; *Planning Runs* says *Done*, and the plan is whole. **New here: a button can meet it too.** On volume B, where thousands of suggested work orders ask for the same four bought items, **Order** on four suggestions made its draft with all four lines and then answered *Internal server error*. Pressed again, it says that they are accepted already and names the order; there is no second draft. *Plan* on these items meets it too. On volume A it did not happen | the platform; repair in [objectstack#45569](https://github.com/objectstack-ai/objectstack/pull/45569) |
-| [#555](https://github.com/objectstack-ai/hoterp/issues/555) | *Plan* on an item that goes into 7,500 products takes 2.3 to 2.6 seconds of 2, also when the platform is repaired | HotERP |
+| [#555](https://github.com/objectstack-ai/hoterp/issues/555) | *Plan* on an item that goes into 7,500 products takes 2.3 to 2.6 seconds of 2. The error at its end is the platform's, the row above; the seconds probably stay when that is repaired | HotERP |
 | [#437](https://github.com/objectstack-ai/hoterp/issues/437) | One suggestion that is out of date refuses the whole press, also for the others that were ticked. The manual says so | HotERP |
 | [#537](https://github.com/objectstack-ai/hoterp/issues/537) | *Copied From* on an operation shows *restricted* to some people | HotERP |
 

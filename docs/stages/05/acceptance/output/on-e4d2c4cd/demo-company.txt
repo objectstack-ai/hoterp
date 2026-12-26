@@ -15,7 +15,7 @@ message | still_a_draft | Steel Table Leg 710 mm | PO-000019 · 1
 message | too_early | Drawer Runner 450 mm | PO-000009 · 1
 message | too_early | Drawer Runner 450 mm | PO-000013 · 2
 late for a customer | Oak Desk 180 cm | 8 | promised 6 | possible 11
-late for a customer | Oak Desk 160 cm | 3 | promised 6 | 
+late for a customer | Oak Desk 160 cm | 3 | promised 6 |
 late for a customer | Brass Handle 128 mm | 4 | promised -7 | possible 0
 could not be planned | Oak Desk 160 cm | We make it, and it has no active bill of materials.
 outside: to order | Powder coat | Steel Frame 120 cm | 1
