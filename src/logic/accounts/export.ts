@@ -5,14 +5,16 @@ import { dayOf, dayText } from '../days.js';
 import { organizationOf } from '../exchange-rates.js';
 import { mayPress } from '../not-built-yet.js';
 import { refuseFuture } from '../stock/posting.js';
+import { accountsOf } from './account-names.js';
 import { collectDocuments, collectMatches, ofCompany, setFree, type Export, type Step } from './collecting.js';
 import { deleteFiles, writeFiles } from './files.js';
+import { makeJournals } from './journal.js';
 
 /**
  * What goes to the accounting software, and taking it back: rules 90 to 92 of docs/stages/03/design.md. Card 15 of stage 3 owns this directory's files for the export.
  *
- * Making an export collects its documents, then their matches and write-offs, then writes its files; taking it back undoes that from the end. A month of a large company takes longer than an action may run. So the work
- * goes in steps, each in a transaction of its own that holds the export (collecting.ts, files.ts). A button works for some seconds, which is enough for most exports, and the job that looks every minute does the rest, as
+ * Making an export collects its documents, then their matches and write-offs, then makes its cost journals and writes its files; taking it back undoes that from the end. A month of a large company takes longer than an action may run. So the work
+ * goes in steps, each in a transaction of its own that holds the export (collecting.ts, journal.ts, files.ts). A button works for some seconds, which is enough for most exports, and the job that looks every minute does the rest, as
  * it does after a server was stopped half way. A step that is done already is found done, so it does no harm when two servers work on one export.
  *
  * One export at a time is made or taken back: `busy` is true on it, and a unique index lets no second one be so.
@@ -34,14 +36,15 @@ const workOn = async (ctx: Ctx, id: string, until: number): Promise<boolean> => 
     await work();
     return true;
   }, { require: true });
-  const finish = (to: 'made' | 'taken_back') => step(() => Exports.update({ status: to, busy: null }, { multi: true, where: { id, status } }));
+  const finish = (to: 'made' | 'taken_back') => step(() => Exports.update({ status: to, busy: null, ...(to === 'taken_back' && { closings: null }) }, { multi: true, where: { id, status } }));
 
   if (status === 'taking_back') return (await deleteFiles(ctx, made, step, isTime)) && (await setFree(ctx, made, step, isTime)) && finish('taken_back');
   if (!found.collected_at) {
     if (!(await collectDocuments(ctx, made, step, isTime)) || !(await collectMatches(ctx, made, step, isTime))) return false;
     await step(() => Exports.update({ collected_at: new Date().toISOString() }, { multi: true, where: { id, status } }));
   }
-  return (await writeFiles(ctx, made, step, isTime)) && finish('made');
+  const accounts = await accountsOf(ctx, made);
+  return (await makeJournals(ctx, made, accounts, step, isTime)) && (await writeFiles(ctx, made, accounts, step, isTime)) && finish('made');
 };
 
 /** Whether the unique index of `busy` refused it. */

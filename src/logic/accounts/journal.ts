@@ -1,0 +1,212 @@
+import { fromCoins, inCoins, sum } from '../amounts.js';
+import type { Ctx } from '../context.js';
+import { billedLines, leftOf, type BilledGoods } from '../costs/billed.js';
+import { NAMES, type Goods } from '../costs/cost-entries.js';
+import { keeps, type CameIn } from '../costs/receipt-costs.js';
+import { rowsBy } from '../costs/reading.js';
+import { cameWith } from '../costs/value-rows.js';
+import { dayOf, dayText } from '../days.js';
+import { companyCurrency } from '../exchange-rates.js';
+import { allOf, byId, compare, inChunks, pagesOf } from '../records.js';
+import type { AccountsOf } from './account-names.js';
+import { accountsClosedThrough } from './closed.js';
+import { takeTurn } from './closing.js';
+import { ofCompany, type Export, type Step } from './collecting.js';
+import { JOURNAL_LINES, type JournalLine } from './journal-names.js';
+import { changesOfStock, settledOutside } from './month-in-figures.js';
+import { billedNotHere, boughtAtAverage, converted, receivedNotBilled, withoutSupplier, type OnDay } from './not-billed.js';
+import { EXPORT_SHEETS } from './sheet-names.js';
+
+/**
+ * The cost journal: rule 91 of docs/stages/03/design.md. An export has one for every closing of the accounts that no export before it has and whose day is still closed, the earliest day first.
+ *
+ * A journal is what the books say from the beginning through the day that was closed, less the journals through that day or an earlier one that there are already. So nothing but the day is needed of a closing: a month
+ * that was closed again after a reopening adds what changed, and its journal is empty where nothing did.
+ */
+const SHEET = 'cost_journal';
+const COLUMNS = ['document', 'line_number', 'date', 'account', 'booked_for', 'category', 'item', 'debit', 'credit', 'currency'];
+
+/** An amount of the journal, in coins of the company's currency: above zero is debit. `about` is the category or the service that an added cost was billed as, because each goes back to its own account. */
+interface Line {
+  booked_for: JournalLine;
+  about: string | null;
+  amount: bigint;
+}
+const nameOf = ({ booked_for, about }: Pick<Line, 'booked_for' | 'about'>) => `${booked_for} ${about ?? ''}`;
+
+/** Whether a bill is posted by the end of the day, and not reversed. */
+const isIn = (bill: BilledGoods, day: string) => bill.day <= day && !(bill.reversed && bill.reversed <= day);
+
+// ---- From the beginning through a day ----
+
+/** Rule 76: what the cost entries that name a line of a supplier's bill have added to goods that are still here on the day, by the category or the service of that line. */
+const addedFromBills = async (ctx: Ctx, on: OnDay) => {
+  const own = on.organization ? { organization_id: on.organization } : {};
+  const added = new Map<string, bigint>();
+  for await (const page of pagesOf(ctx, 'erp_cost_entry', { ...own, kind: 'added_cost', status: { $in: ['posted', 'reversed'] }, entry_date: { $lte: on.day }, purchase_bill_line: { $ne: null } }, ['purchase_bill_line'])) {
+    const gone = new Set((await rowsBy(ctx, 'erp_cost_entry', 'reverses', page.map(({ id }) => id), ['reverses'], { entry_date: { $lte: on.day } })).map(({ reverses }) => reverses));
+    const entries = new Map(page.filter(({ id }) => !gone.has(id)).map((entry) => [entry.id, entry.purchase_bill_line!]));
+    const billed = await byId(ctx, 'erp_purchase_bill_line', [...entries.values()], ['category', 'item']);
+    const lines = await rowsBy(ctx, 'erp_cost_entry_line', 'cost_entry', entries.keys(), ['cost_entry', 'share', ...Object.values(NAMES)]);
+    const goods = new Map<string, CameIn>();
+    for (const [object, field] of Object.entries(NAMES)) for (const [id, came] of await cameWith(ctx, object as Goods, lines.flatMap((line) => line[field] ?? []), on.currency)) goods.set(id, came);
+    for (const line of lines) {
+      const came = goods.get(Object.values(NAMES).map((field) => line[field]).find(Boolean)!);
+      if (!came || keeps(came, on.day) === 0n) continue;
+      const of = billed.get(entries.get(line.cost_entry)!)!;
+      const about = (of.category ?? of.item)!;
+      added.set(about, (added.get(about) ?? 0n) + inCoins(line.share ?? 0, on.currency));
+    }
+  }
+  return added;
+};
+
+/** Of the lines for goods of suppliers' bills that something was credited on: what the credits are more at the rate of the bill than at their own, and what is left where nothing is billed any more (rule 74). */
+const ofCredits = async (ctx: Ctx, on: OnDay) => {
+  const own = on.organization ? { organization_id: on.organization } : {};
+  const credited = new Set<string>();
+  const credits = { purchase_bill: { kind: 'credit' as const, status: { $in: ['posted' as const, 'reversed' as const] }, bill_date: { $lte: on.day } }, for_goods_sent_back: { $ne: true } };
+  for await (const page of pagesOf(ctx, 'erp_purchase_bill_line', { ...own, ...credits, credited_line: { $ne: null }, item: { kind: { $ne: 'service' } } }, ['credited_line'])) for (const line of page) credited.add(line.credited_line!);
+
+  const answer = { exchange_rates: 0n, credited_short: 0n };
+  for (const some of inChunks([...credited], 1000)) {
+    const theirs = await atTheirRate(ctx, on, await rowsBy(ctx, 'erp_purchase_bill_line', 'credited_line', some, ['purchase_bill', 'credited_line', 'company_amount', 'tax', 'exchange_rate'], credits));
+    for (const [id, [bill]] of await billedLines(ctx, 'id', some, on.currency)) {
+      if (!isIn(bill, on.day)) continue;
+      const { quantity, cost } = leftOf(bill, on.day);
+      const { amount, tax } = theirs.get(id) ?? { amount: 0n, tax: 0n };
+      // Its tax is among the parts of the bill line when that counts as cost.
+      answer.exchange_rates += sum(bill.parts) - cost - amount - (bill.parts[1] ? tax : 0n);
+      if (quantity === 0n) answer.credited_short += cost;
+    }
+  }
+  return answer;
+};
+/** What these lines of credits took off by the end of the day, each at the exchange rate of its own credit, by the line that they credit. */
+const atTheirRate = async (ctx: Ctx, on: OnDay, lines: { purchase_bill: string; credited_line?: string | null; company_amount?: number | null; tax?: number | null; exchange_rate?: number | null }[]) => {
+  const documents = await byId(ctx, 'erp_purchase_bill', lines.map((line) => line.purchase_bill), ['currency']);
+  const reversed = new Set((await rowsBy(ctx, 'erp_purchase_bill', 'reverses', documents.keys(), ['reverses'], { bill_date: { $lte: on.day } })).map(({ reverses }) => reverses));
+  const theirs = new Map<string, { amount: bigint; tax: bigint }>();
+  for (const line of lines) {
+    if (reversed.has(line.purchase_bill)) continue;
+    const of = theirs.get(line.credited_line!) ?? { amount: 0n, tax: 0n };
+    of.amount += inCoins(line.company_amount ?? 0, on.currency);
+    of.tax += converted(Number(line.tax ?? 0), documents.get(line.purchase_bill)!.currency!, line.exchange_rate ?? 1, on.currency);
+    theirs.set(line.credited_line!, of);
+  }
+  return theirs;
+};
+
+/** What suppliers credited for goods that went back without naming their receipt (rule 72). */
+const creditedForSentBack = async (ctx: Ctx, on: OnDay) => {
+  const [row] = await ctx.api.object('erp_purchase_bill_line').aggregate({
+    where: { ...(on.organization ? { organization_id: on.organization } : {}), for_goods_sent_back: true, purchase_bill: { kind: 'credit', status: { $ne: 'draft' }, bill_date: { $lte: on.day } } } as never,
+    aggregations: [{ function: 'sum', field: 'company_amount', alias: 'total' }],
+  });
+  return inCoins(row?.total ?? 0, on.currency);
+};
+
+/** What the journals through a day come to together. They balance, because cost of goods takes what is left. */
+const throughDay = async (ctx: Ctx, on: OnDay): Promise<Line[]> => {
+  const during = { $lte: on.day };
+  const { all, changes } = await changesOfStock(ctx, on, during);
+  const added = await addedFromBills(ctx, on);
+  // Rule 75: a plain receipt that names no supplier is no goods that a supplier billed.
+  const settled = await settledOutside(ctx, on, during, async (lines) => {
+    const without = await withoutSupplier(ctx, lines.flatMap(({ movement_line }) => movement_line ?? []));
+    return lines.filter(({ movement_line }) => !without.has(movement_line!));
+  });
+  const [bought] = await ctx.api.object('erp_value_ledger').aggregate({
+    where: { ...(on.organization ? { organization_id: on.organization } : {}), value_date: during, kind: 'average', stock_ledger: { reason: 'purchase' } } as never, aggregations: [{ function: 'sum', field: 'amount', alias: 'total' }],
+  });
+  const kept = await boughtAtAverage(ctx, on);
+  const { exchange_rates, credited_short } = await ofCredits(ctx, on);
+  const lines: Partial<Record<JournalLine, bigint>> = {
+    stock: all, received_not_billed: -(await receivedNotBilled(ctx, on)), billed_not_here: await billedNotHere(ctx, on), own_use: -changes.own_use, samples: -changes.samples, scrap: -changes.scrap, count_differences: -changes.counts,
+    brought_back: -changes.brought_back, opening_stock: -changes.opening_stock - settled, production: -changes.production,
+    other: -changes.other - (changes.added_cost - sum([...added.values()])),
+    // Receipts that were reversed, and the part of a receipt that went back, have an average of their own day beside what they left at (rule 78).
+    sent_back: -changes.sent_back - (inCoins(bought?.total ?? 0, on.currency) - kept.to_be_billed - kept.from_nobody) - (await creditedForSentBack(ctx, on)),
+    exchange_rates, credited_short,
+  };
+  const others = [...Object.entries(lines).map(([booked_for, amount]) => ({ booked_for: booked_for as JournalLine, about: null, amount })), ...[...added].map(([about, amount]) => ({ booked_for: 'added_cost' as const, about, amount: -amount }))];
+  return [...others, { booked_for: 'cost_of_goods', about: null, amount: -sum(others.map(({ amount }) => amount)) }];
+};
+
+// ---- In an export ----
+
+/** The closings that no export has yet and whose day is closed now, in the order in which their journals are made. */
+const closingsLeft = async (ctx: Ctx, made: Export) => {
+  const closed_through = await accountsClosedThrough(ctx, made.organization_id);
+  if (!closed_through) return [];
+  const taken = new Set((await allOf(ctx, 'erp_accounting_export', { ...ofCompany(made), status: { $in: ['making', 'made'] } }, ['closings'])).flatMap(({ closings }) => (closings as string[] | null) ?? []));
+  const closings = await allOf(ctx, 'erp_accounts_closing', { ...ofCompany(made), reopens: false, closed_through: { $lte: closed_through } }, ['closed_through', 'created_at']);
+  return closings.filter(({ id }) => !taken.has(id)).map(({ id, closed_through: day, created_at }) => ({ id, day: dayText(day), at: new Date(created_at as string).getTime() })).sort((a, b) => compare(a.day, b.day) || a.at - b.at || compare(a.id, b.id));
+};
+/** What the journals say that there are, those of this export too, for closings through a day. */
+const madeThrough = async (ctx: Ctx, made: Export, on: OnDay) => {
+  const files = await allOf(ctx, 'erp_export_file', { ...ofCompany(made), sheet: SHEET }, []);
+  const rows = files.length ? await rowsBy(ctx, 'erp_export_row', 'export_file', files.map(({ id }) => id), ['booked_for', 'about', 'debit', 'credit'], { date: { $lte: on.day } }) : [];
+  const booked = new Map<string, Line>();
+  for (const { booked_for, about, debit, credit } of rows) {
+    const line = { booked_for: booked_for as JournalLine, about: about || null };
+    const before = booked.get(nameOf(line))?.amount ?? 0n;
+    booked.set(nameOf(line), { ...line, amount: before + inCoins(debit ?? 0, on.currency) - inCoins(credit ?? 0, on.currency) });
+  }
+  return booked;
+};
+
+/** Makes the journals of an export, each in a step of its own. Answers false when the time is over before all are made. */
+export const makeJournals = async (ctx: Ctx, made: Export, accounts: AccountsOf, step: Step, isTime: () => boolean): Promise<boolean> => {
+  for (let isDone = false; !isDone;) {
+    if (!isTime()) return false;
+    const goesOn = await step(async () => {
+      // Nobody closes or reopens the accounts meanwhile.
+      await takeTurn(ctx, made.organization_id);
+      const [closing] = await closingsLeft(ctx, made);
+      isDone = !closing;
+      if (closing) await makeJournal(ctx, made, accounts, closing);
+    });
+    if (!goesOn) return false;
+  }
+  return true;
+};
+const makeJournal = async (ctx: Ctx, made: Export, accounts: AccountsOf, closing: { id: string; day: string }) => {
+  // Accounts are closed only when the company has a currency.
+  const on: OnDay = { day: closing.day, today: dayOf(ctx, Date.now()), currency: (await companyCurrency(ctx, made.organization_id))!, organization: made.organization_id };
+  const before = await madeThrough(ctx, made, on);
+  const lines: Line[] = [];
+  for (const line of await throughDay(ctx, on)) {
+    lines.push({ ...line, amount: line.amount - (before.get(nameOf(line))?.amount ?? 0n) });
+    before.delete(nameOf(line));
+  }
+  // An added cost that is there no more.
+  for (const line of before.values()) lines.push({ ...line, amount: -line.amount });
+
+  const Exports = ctx.api.object('erp_accounting_export');
+  const { export_number, closings } = (await Exports.findOne({ where: { id: made.id }, fields: ['export_number', 'closings'] }))!;
+  await Exports.update({ id: made.id, closings: [...((closings as string[] | null) ?? []), closing.id] });
+  const booked = lines.filter(({ amount }) => amount);
+  if (!booked.length) return;
+
+  const { items, categories, accountOf, inSettings } = await accounts('purchase', await namedBy(ctx, booked));
+  const rows = booked.map(({ booked_for, about, amount }) => {
+    const [item, category] = [items.get(about!)?.code ?? null, categories.get(about!)?.name ?? null];
+    const account = about ? accountOf(item ? { item: about } : { category: about }) : inSettings(booked_for);
+    return { booked_for, about, account, item, category, date: closing.day, document: export_number, currency: on.currency, ...(amount > 0n ? { debit: fromCoins(amount, on.currency) } : { credit: fromCoins(-amount, on.currency) }) };
+  });
+  const order = JOURNAL_LINES.map(({ value }) => value as string);
+  rows.sort((a, b) => order.indexOf(a.booked_for) - order.indexOf(b.booked_for) || compare(a.category ?? a.item ?? '', b.category ?? b.item ?? ''));
+  const Files = ctx.api.object('erp_export_file');
+  const file = (await Files.findOne({ where: { accounting_export: made.id, sheet: SHEET } }))
+    ?? (await Files.insert({ ...ofCompany(made), accounting_export: made.id, sheet: SHEET, part: 1, rows: 0, position: EXPORT_SHEETS.findIndex(({ value }) => value === SHEET) * 10_000 + 1, columns: COLUMNS.join(',') }));
+  const written = Number(file.rows);
+  await ctx.api.object('erp_export_row').insert(rows.map((row, i) => ({ ...ofCompany(made), export_file: file.id, row_number: written + i + 1, line_number: i + 1, ...row })));
+  await Files.update({ id: file.id, rows: written + rows.length });
+};
+/** The categories and the services that these lines are about, as lines of a bill name them. */
+const namedBy = async (ctx: Ctx, lines: Line[]) => {
+  const ids = lines.flatMap(({ about }) => about ?? []);
+  const services = await byId(ctx, 'erp_item', ids, []);
+  return ids.map((id) => (services.has(id) ? { item: id } : { category: id }));
+};

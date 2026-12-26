@@ -7,6 +7,7 @@ import type { CostKind, CostWho } from '../oracle/cost-story';
 import { brokenCosts, changedWhenClosed, summed, type CostBooks } from '../oracle/cost-holds';
 import type { Model, ValueRow } from '../oracle/model';
 import { refusedWith, type Acts, type Costs, type Stage } from '../movements/storyteller';
+import { documentsTold } from '../money/storyteller';
 import { openCosting, type Costingroom } from './costing-room';
 import { inApp, inModel } from './months';
 
@@ -20,6 +21,9 @@ const codes = (action: { refusals?: object }) => [...Object.keys(action.refusals
 const entries = new Map<string, string>();
 /** What costs were when they were last looked at. */
 let before: CostBooks | undefined;
+
+/** The line of a supplier's bill that an added cost comes from, in a story that has bills too. */
+const billedLine = async (room: Stage['room'], { bill, line }: { bill: string; line: number }) => (await room.rows('erp_purchase_bill_line', { purchase_bill: documentsTold().get(bill), line_number: line }))[0].id as string;
 
 /** The steps of a random story that are about what goods cost. */
 export const costActs: Acts = {
@@ -43,7 +47,7 @@ export const costActs: Acts = {
       if (!document || !found.flat().length) return { ok: false, message: `There is no line ${line.line} of ${line.document}` };
       lines.push({ ...found.flat()[0], ...('cost' in line ? { unit_cost: Number(line.cost) } : {}) });
     }
-    const head = entry.kind === 'set cost' ? { kind: 'set_cost' } : { kind: 'added_cost', spread: entry.spread.replace(' ', '_'), amount: Number(entry.amount) };
+    const head = entry.kind === 'set cost' ? { kind: 'set_cost' } : { kind: 'added_cost', spread: entry.spread.replace(' ', '_'), ...(entry.bill ? { purchase_bill_line: await billedLine(room, entry.bill) } : { amount: Number(entry.amount) }) };
     const draft = await room.call(role, 'POST', '/data/erp_cost_entry', { ...head, entry_date: entry.date });
     if (!draft.ok) return draft;
     const { id } = draft.data.record ?? draft.data;

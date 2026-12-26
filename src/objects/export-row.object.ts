@@ -1,5 +1,6 @@
 import { ObjectSchema } from '@objectstack/spec/data';
-import { WRITTEN_BY_POSTING } from './costs.js';
+import { JOURNAL_LINES } from '../logic/accounts/journal-names.js';
+import { WRITTEN_BY_POSTING, companyAmount } from './costs.js';
 import { WRITE_OFF_REASONS, amountIn } from './money.js';
 import { PRICE, QUANTITY } from './quantity.js';
 
@@ -81,6 +82,13 @@ export const ExportRow = ObjectSchema.create({
     other_is: { type: 'select', label: 'What That Is', options: DOCUMENTS },
     other_before: text('Earlier Number of That', 100),
     reason: { type: 'select', label: 'Reason', options: WRITE_OFF_REASONS },
+
+    // The cost journal
+    booked_for: { type: 'select', label: 'For', options: [...JOURNAL_LINES] },
+    debit: companyAmount('Debit'),
+    credit: companyAmount('Credit'),
+    // Which category or service an added cost was billed as, by its id: src/logic/accounts/journal.ts.
+    about: { ...text('About', 100), hidden: true },
 
     // The account of a line or of a money account, by the name it has in the accounting software.
     account: text('Account', 50),

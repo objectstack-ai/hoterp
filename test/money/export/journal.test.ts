@@ -1,0 +1,151 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { day } from '../../fixtures/stock-company';
+import { openJournals, type JournalOffice } from './journal-acts';
+
+/** The cost journal: rule 91 of docs/stages/03/design.md. The random stories hold it against the second calculation. */
+describe('The cost journal', () => {
+  let room: JournalOffice;
+  beforeAll(async () => {
+    room = await openJournals();
+  });
+  afterAll(() => room?.close());
+  beforeEach(() => room.start());
+
+  /** What the lines of all bills of suppliers and all journals of these exports come to, by account. */
+  const booked = async (...ids: string[]) => {
+    const sums: Record<string, number> = {};
+    const add = (account: string, amount: number) => {
+      sums[account] = Math.round(((sums[account] ?? 0) + amount) * 100) / 100;
+    };
+    for (const id of ids) {
+      for (const { lines } of await room.journals(id)) {
+        expect(Math.round(Object.values(lines).reduce((sum, amount) => sum + amount * 100, 0))).toBe(0);
+        for (const [account, amount] of Object.entries(lines)) add(account, amount);
+      }
+      for (const { kind, account, amount } of await room.sheet(id, 'purchase_bill_lines')) add(account, kind === 'credit' ? -Number(amount) : Number(amount));
+    }
+    return sums;
+  };
+  const linesOf = async (id: string) => (await room.journals(id)).map(({ lines }) => lines);
+
+  /** The month of EX-03-73: 10 DESK for an order at 100.00, 4 delivered, 1 scrapped, and MILL bills 6 at 110.00. */
+  const month = async () => {
+    const order = await room.bought(10, 100, -10);
+    const sale = await room.sold(10, { lines: [{ item: 'DESK', quantity: 10, price: 180 }] });
+    await room.delivered({ with: 'NORTH', date: day(-8), lines: [{ for: sale.line, quantity: 4 }] });
+    await room.issue('MAIN', [{ item: 'DESK', quantity: 1 }], { reason: 'scrap', date: day(-7) });
+    await room.billed(-6, [{ order_line: order.line, item: room.idOf('DESK'), quantity: 6, price: 110 }]);
+    return order;
+  };
+
+  it('EX-03-79 the cost journal, and EX-03-103 a month closed again', async () => {
+    const order = await month();
+    await room.closedThrough(day(-4));
+    const first = await room.exported();
+    expect(await linesOf(first)).toEqual([{ stock: 530, scrap: 106, 'received, not billed': -400, 'cost of goods': -236 }]);
+    expect((await booked(first))['cost of goods']).toBe(424);
+
+    expect(await room.closeAccounts(day(-7))).toMatchObject({ ok: true });
+    await room.billed(-6, [{ order_line: order.line, item: room.idOf('DESK'), quantity: 4, price: 100 }]);
+    await room.closedThrough(day(-4));
+    const second = await room.exported();
+    expect(await linesOf(second)).toEqual([{ 'received, not billed': 400, 'cost of goods': -400 }]);
+    expect((await booked(first, second))['cost of goods']).toBe(424);
+  });
+
+  it('EX-03-108 freight in the journal', async () => {
+    const receipt = await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 100 }], { reason: 'purchase', supplier: room.idOf('MILL'), date: day(-9) });
+    const [line] = await room.rows('erp_stock_movement_line', { stock_movement: receipt.id });
+    await room.billed(-8, [{ movement_line: line.id, item: room.idOf('DESK'), quantity: 10, price: 100 }]);
+    const freight = await room.billed(-8, [{ price: 50 }]);
+    await room.costEntry({ kind: 'added_cost', entry_date: day(-7), spread: 'by_value', purchase_bill_line: freight.lines[0], amount: 50 }, [{ movement_line: line.id }]);
+    await room.closedThrough(day(-4));
+    const id = await room.exported();
+    expect(await linesOf(id)).toEqual([{ stock: 1050, freight: -50, 'cost of goods': -1000 }]);
+    expect(await booked(id)).toMatchObject({ freight: 0, 'cost of goods': 0 });
+  });
+
+  it('EX-03-111 bought and sold without a name', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 100 }], { reason: 'purchase', date: day(-9) });
+    await room.issue('MAIN', [{ item: 'DESK', quantity: 3 }], { reason: 'sale', date: day(-8) });
+    await room.closedThrough(day(-4));
+    expect(await linesOf(await room.exported())).toEqual([{ stock: 700, 'cost of goods': -700 }]);
+  });
+
+  it('EX-03-112 samples that come back', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 15, unit_cost: 115 }], { reason: 'opening_stock', date: day(-49) });
+    await room.issue('MAIN', [{ item: 'DESK', quantity: 5 }], { reason: 'sample', date: day(-48) });
+    await room.closedThrough(day(-40));
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 2 }], { reason: 'brought_back', date: day(-20) });
+    await room.closedThrough(day(-10));
+    // Both months go out in one export, the earlier one first.
+    expect(await room.journals(await room.exported())).toEqual([
+      { day: day(-40), lines: { stock: 1150, samples: 575, 'opening stock': -1725 } }, { day: day(-10), lines: { stock: 230, 'own use': -230 } },
+    ]);
+  });
+
+  it('EX-03-131 reopened to the middle of a month', async () => {
+    const on = (date: string) => Math.round((Date.parse(date) - Date.parse(day(0))) / 86_400_000);
+    // The latest January and February that are over.
+    const year = day(0) > `${day(0).slice(0, 4)}-03-05` ? day(0).slice(0, 4) : String(Number(day(0).slice(0, 4)) - 1);
+    const january = (date: number) => `${year}-01-${String(date).padStart(2, '0')}`;
+    const february = (date: number) => `${year}-02-${String(date).padStart(2, '0')}`;
+    const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 10, price: 100 }] });
+    await room.received({ with: 'MILL', date: january(5), lines: [{ for: order.lines[0], quantity: 10 }] });
+    const sale = await room.sold(10, { lines: [{ item: 'DESK', quantity: 10, price: 180 }] });
+    const delivered = (quantity: number, date: string) => room.delivered({ with: 'NORTH', date, lines: [{ for: sale.line, quantity }] });
+    await delivered(4, january(7));
+    await room.issue('MAIN', [{ item: 'DESK', quantity: 1 }], { reason: 'scrap', date: january(8) });
+    await room.billed(on(january(9)), [{ order_line: order.lines[0], item: room.idOf('DESK'), quantity: 6, price: 110 }]);
+    await delivered(2, january(18));
+    await delivered(1, february(9));
+    await room.closedThrough(january(31));
+    await room.closedThrough(february(28));
+    const first = await room.exported();
+    expect(await room.journals(first)).toEqual([
+      { day: january(31), lines: { stock: 318, scrap: 106, 'received, not billed': -400, 'cost of goods': -24 } }, { day: february(28), lines: { stock: -106, 'cost of goods': 106 } },
+    ]);
+    const [before] = await room.months();
+
+    expect(await room.closeAccounts(january(15))).toMatchObject({ ok: true });
+    await room.billed(on(january(20)), [{ order_line: order.lines[0], item: room.idOf('DESK'), quantity: 4, price: 105 }]);
+    await room.closedThrough(january(31));
+    const second = await room.exported();
+    expect(await linesOf(second)).toEqual([{ stock: 6, scrap: 2, 'received, not billed': 400, 'cost of goods': -408 }]);
+    await room.closedThrough(february(28));
+    const third = await room.exported();
+    expect(await linesOf(third)).toEqual([{ stock: -2, 'cost of goods': 2 }]);
+    expect((await booked(first, second, third))['cost of goods']).toBe(756);
+    expect(Number(before.stock.end)).toBe(318);
+  });
+
+  it('says what goods sent back left at, less what they had come in at', async () => {
+    const first = await room.bought(10, 100, -10);
+    await room.bought(10, 200, -9);
+    const bill = await room.billed(-9, [{ order_line: first.line, item: room.idOf('DESK'), quantity: 10, price: 100 }]);
+    // 20 are worth 3,000.00, so 2 of the first leave at 300.00 and had come in at 200.00.
+    await room.cameBack('purchase', first.receipt, { ...room.some(first.receipt, 2), date: day(-8) });
+    await room.credited(-7, [{ credited_line: bill.lines[0], order_line: first.line, item: room.idOf('DESK'), quantity: 2, price: 100 }]);
+    await room.closedThrough(day(-4));
+    const id = await room.exported();
+    expect(await linesOf(id)).toEqual([{ stock: 2700, 'received, not billed': -2000, sent_back: 100, 'cost of goods': -800 }]);
+    expect((await booked(id))['cost of goods']).toBe(0);
+  });
+
+  it('is made again after Take Back, and belongs to one export', async () => {
+    await month();
+    await room.closedThrough(day(-4));
+    const first = await room.exported();
+    const made = await room.journals(first);
+    const second = await room.exported();
+    expect(await room.journals(second)).toEqual([]);
+    await room.takenBack(second);
+    await room.takenBack(first);
+    expect(await room.journals(first)).toEqual([]);
+    expect((await room.rows('erp_accounting_export')).every(({ closings }) => !closings?.length)).toBe(true);
+    const third = await room.exported();
+    expect(await room.journals(third)).toEqual(made);
+    const [{ closings }] = await room.rows('erp_accounting_export', { id: third });
+    expect(closings).toEqual((await room.rows('erp_accounts_closing')).map(({ id }) => id));
+  });
+});

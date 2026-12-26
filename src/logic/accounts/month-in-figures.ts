@@ -69,6 +69,31 @@ const BOOKS = {
 } as const;
 const inText = (coins: bigint, currency: string) => fromCoins(coins, currency).toFixed(decimalsOf(currency));
 
+const worth = async (ctx: Ctx, { currency, organization }: OnDay, where: object) => {
+  const [row] = await ctx.api.object('erp_value_ledger').aggregate({ where: { ...(organization ? { organization_id: organization } : {}), ...where } as never, aggregations: [{ function: 'sum', field: 'amount', alias: 'total' }] });
+  return inCoins(row?.total ?? 0, currency);
+};
+type Days = { $gte?: string; $lte: string };
+/** By how much the value of the stock changed on these days, in coins, and by what. */
+export const changesOfStock = async (ctx: Ctx, on: OnDay, during: Days) => {
+  const all = await worth(ctx, on, { value_date: during });
+  const changes = {} as Record<Cause, bigint>;
+  for (const [cause, reasons] of Object.entries(CAUSES)) changes[cause as Cause] = await worth(ctx, on, { value_date: during, kind: { $ne: 'added' }, stock_ledger: { reason: { $in: reasons } } });
+  changes.added_cost = await worth(ctx, on, { value_date: during, kind: 'added' });
+  // Whatever has no place of its own is here, so start and changes always come to the end.
+  changes.other = all - sum(Object.values(changes));
+  return { all, changes };
+};
+/** What goods cost that were billed before HotERP came, or given away, in coins. What was reversed counts as minus on the day of its reversal. `of` answers which of these lines count. */
+export const settledOutside = async (ctx: Ctx, { currency, organization }: OnDay, during: Days, of: (lines: { id: string; movement_line?: string | null }[]) => Promise<{ id: string }[]> = async (lines) => lines) => {
+  const bills = await allOf(ctx, 'erp_purchase_bill', { ...(organization ? { organization_id: organization } : {}), status: { $ne: 'draft' }, kind: 'settled_outside', bill_date: during }, ['reverses']);
+  const costOf = async (ids: string[]) => {
+    const lines = (await Promise.all([...new Set(ids)].map((id) => allOf(ctx, 'erp_purchase_bill_line', { purchase_bill: id, item: { kind: { $ne: 'service' } } }, ['movement_line'])))).flat();
+    return sum([...(await billedLines(ctx, 'id', (await of(lines)).map(({ id }) => id), currency)).values()].flat().flatMap(({ parts }) => parts));
+  };
+  return (await costOf(bills.filter(({ reverses }) => !reverses).map(({ id }) => id))) - (await costOf(bills.flatMap(({ reverses }) => (reverses ? [reverses] : []))));
+};
+
 export const monthInFigures = async (ctx: Ctx, from: string | null, on: OnDay): Promise<MonthInFigures> => {
   const { currency, day: through, organization } = on;
   const own = organization ? { organization_id: organization } : {};
@@ -81,14 +106,8 @@ export const monthInFigures = async (ctx: Ctx, from: string | null, on: OnDay): 
   };
 
   // ---- Stock ----
-  const worth = (where: object) => total('erp_value_ledger', 'amount', where);
-  const start = from ? await worth({ value_date: { $lt: from } }) : 0n;
-  const all = await worth({ value_date: during });
-  const changes: Partial<Record<Cause, bigint>> = {};
-  for (const [cause, reasons] of Object.entries(CAUSES)) changes[cause as Cause] = await worth({ value_date: during, kind: { $ne: 'added' }, stock_ledger: { reason: { $in: reasons } } });
-  changes.added_cost = await worth({ value_date: during, kind: 'added' });
-  // Whatever has no place of its own is here, so start and changes always come to the end.
-  changes.other = all - sum(Object.values(changes));
+  const start = from ? await worth(ctx, on, { value_date: { $lt: from } }) : 0n;
+  const { all, changes } = await changesOfStock(ctx, on, during);
 
   // ---- Bills ----
   const billsOf = async (side: Side): Promise<Traded> => {
@@ -146,16 +165,6 @@ export const monthInFigures = async (ctx: Ctx, from: string | null, on: OnDay): 
     const of = (more: object) => total('erp_purchase_bill_line', 'company_amount', { purchase_bill: { status: { $ne: 'draft' }, kind: 'credit', bill_date: during }, ...more });
     return (await of({ credited_line: { $ne: null }, price_only: { $ne: true }, item: { kind: { $ne: 'service' } } })) + (await of({ for_goods_sent_back: true }));
   };
-  /** What goods cost that were billed before HotERP came, or given away. What was reversed counts as minus on the day of its reversal. */
-  const settledOutside = async () => {
-    const bills = await allOf(ctx, 'erp_purchase_bill', { ...own, status: { $ne: 'draft' }, kind: 'settled_outside', bill_date: during }, ['reverses']);
-    const costOf = async (ids: string[]) => {
-      const lines = (await Promise.all([...new Set(ids)].map((id) => allOf(ctx, 'erp_purchase_bill_line', { purchase_bill: id, item: { kind: { $ne: 'service' } } }, [])))).flat();
-      return sum([...(await billedLines(ctx, 'id', lines.map(({ id }) => id), currency)).values()].flat().flatMap(({ parts }) => parts));
-    };
-    return (await costOf(bills.filter(({ reverses }) => !reverses).map(({ id }) => id))) - (await costOf(bills.flatMap(({ reverses }) => (reverses ? [reverses] : []))));
-  };
-
   // ---- Money ----
   const accounts = new Map<string, { currency: string; received: bigint; paid: bigint }>();
   for (const [object, came] of [['erp_customer_payment', 'received'], ['erp_supplier_payment', 'received_back']] as const)
@@ -181,7 +190,7 @@ export const monthInFigures = async (ctx: Ctx, from: string | null, on: OnDay): 
     billed_not_here: say(await billedNotHere(ctx, on)),
     delivered_not_billed: { at_cost: say(delivered.at_cost), at_price: say(delivered.at_price) },
     customers: await billsOf('sales'),
-    suppliers: { ...(await billsOf('purchase')), credited_for_goods: say(await creditedForGoods()), settled_outside: say(await settledOutside()) },
+    suppliers: { ...(await billsOf('purchase')), credited_for_goods: say(await creditedForGoods()), settled_outside: say(await settledOutside(ctx, on, during)) },
     money: [...accounts].map(([money_account, { currency: theirs, received, paid }]) => (
       { money_account, name: names.get(money_account)?.name ?? '', currency: theirs, received: inText(received, theirs), paid: inText(paid, theirs) }
     )).sort((a, b) => compare(a.name, b.name)),

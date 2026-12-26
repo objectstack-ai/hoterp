@@ -65,7 +65,7 @@ const named = async (ctx: Ctx, object: string, ids: (string | null | undefined)[
 /** The opposite amount on the reversal of a payment, whose own amount is that of the payment (rule 68). */
 const signed = (document: Row, amount: unknown) => (amount == null ? null : document.reverses ? minus(amount) : Number(amount));
 
-export const sheetsOf = (ctx: Ctx, made: Export, accounts: AccountsOf): Record<Exclude<ExportSheet, 'quickbooks_invoices'>, Sheet> => {
+export const sheetsOf = (ctx: Ctx, made: Export, accounts: AccountsOf): Record<Exclude<ExportSheet, 'quickbooks_invoices' | 'cost_journal'>, Sheet> => {
   /** Lines and tax of these bills, and how much of the tax of each line is a cost: rule 91 puts that on the account of a supplier's line. */
   const partsOf = async (side: Side, bills: Row[]) => {
     const { bill } = SIDES[side];

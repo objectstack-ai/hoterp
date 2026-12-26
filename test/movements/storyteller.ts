@@ -80,6 +80,8 @@ export interface Costs {
   valued: (stage: Stage, model: Model) => Promise<void>;
   /** For a company that comes from a version with bills and without costs. The second calculation keeps none until the story ends: then this is done in the app, and the job runs for the first time. */
   upgrade?: (stage: Stage) => Promise<void>;
+  /** After the story: more steps, which are told in the app and in the second calculation as those of the story are. */
+  more?: (tell: (step: AnyStep) => Promise<void>) => Promise<void>;
 }
 
 /** An action refuses with one of these codes: those it declares, unless a story also presses a button the platform keeps from the caller. */
@@ -282,6 +284,14 @@ export const tellStories = (
       await does.value!({ do: 'value' }, stage);
       play(model, { do: 'value' }, moments, places);
       await costs.valued(stage, model);
+      await costs.more?.(async (step) => {
+        vi.setSystemTime(Date.now() + 600_000);
+        const { ok, message } = await (does[step.do] as Act<any>)(step, stage);
+        moments.push(Date.now());
+        const expected = play(model, step, moments, places);
+        expect(ok, `after the story, ${JSON.stringify(step)}: ${message ?? ''} The second calculation says ${JSON.stringify(expected)}`).toBe(expected.ok);
+        await trade?.same(stage, model);
+      });
     }
     // Three minutes on a free machine and five on a busy one. Only a story that hangs shall fail by the clock: how fast HotERP is, test/postgres says.
   }, 600_000);

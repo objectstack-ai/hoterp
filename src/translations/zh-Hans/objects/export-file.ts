@@ -10,7 +10,7 @@ export const erp_export_file: ObjectTranslationData = {
       label: '文件',
       options: {
         customers: '客户', suppliers: '供应商', sales_bills: '客户账单', sales_bill_lines: '客户账单明细', sales_bill_taxes: '客户账单税额', purchase_bills: '供应商账单', purchase_bill_lines: '供应商账单明细',
-        purchase_bill_taxes: '供应商账单税额', customer_payments: '收款', supplier_payments: '付款', matches: '核销和冲减', quickbooks_invoices: 'QuickBooks Online 发票', quickbooks_by_hand: '需在 QuickBooks Online 手工录入',
+        purchase_bill_taxes: '供应商账单税额', customer_payments: '收款', supplier_payments: '付款', matches: '核销和冲减', cost_journal: '成本凭证', quickbooks_invoices: 'QuickBooks Online 发票', quickbooks_by_hand: '需在 QuickBooks Online 手工录入',
       },
     },
     part: { label: '分册', help: '较长的表格分成几个文件。' },

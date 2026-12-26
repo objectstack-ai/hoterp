@@ -1,11 +1,14 @@
 import { expect } from 'vitest';
 import { MakeAccountingExport, TakeExportBack } from '../../../src/actions/accounting-export.action';
+import { costs } from '../../costs/story-acts';
 import type { Role } from '../../fixtures/stock-company';
-import { refusedWith, type Acts, type Stage, type Trade } from '../../movements/storyteller';
+import { refusedWith, type Acts, type Costs, type Stage, type Trade } from '../../movements/storyteller';
 import type { Model } from '../../oracle/model';
+import type { CostWho } from '../../oracle/cost-story';
 import type { MoneyWho } from '../../oracle/money-story';
 import { NOT_THEIRS } from '../../orders/storyteller';
 import { documentsTold } from '../storyteller';
+import { ACCOUNTS, exportsGone, journalsIn } from './journal-acts';
 import { exporting } from './acts';
 
 const EXPORT_RECORDS = ['erp_export_row', 'erp_export_invoice_row', 'erp_export_file', 'erp_export_match', 'erp_accounting_export'];
@@ -150,3 +153,97 @@ export const withExports = (trade: Trade): Trade => ({
     for (const { id, status } of made) if (status === 'made') await sameExport(id, stage, model);
   },
 });
+
+/** What the second calculation calls those lines that have no account. */
+const WITHOUT_ACCOUNT: Record<string, string> = {
+  other: 'cost of goods: other, and costs added without a bill', sent_back: 'cost of goods: sent back and reversed', exchange_rates: "cost of goods: exchange rate of a credit and its bill's",
+};
+/** What the second calculation answered for the journals of the last export, and which export of the app that is. */
+let journals: { through: string; lines: Record<string, string> }[] | undefined;
+let latest: string[] = [];
+const watched = new WeakSet<Model>();
+
+/** In a story of what goods cost an export is about its cost journals, and names no day. */
+export const journalActs: Acts = {
+  async export({ by }, stage) {
+    const answer = await officeOf(stage).make(undefined, WHO[by]);
+    if (answer.ok) {
+      expect(answer.data.status).toBe('made');
+      latest.push(answer.data.id);
+    }
+    return refusedWith(answer, [...Object.keys(MakeAccountingExport.refusals!), ...NOT_THEIRS]);
+  },
+  async 'take back export'({ by }, stage) {
+    const id = latest.at(-1);
+    if (!id) return { ok: false, message: 'There is no export' };
+    const answer = await officeOf(stage).takeBack(id, WHO[by]);
+    if (answer.ok) latest.pop();
+    return refusedWith(answer, [...Object.keys(TakeExportBack.refusals!), ...NOT_THEIRS]);
+  },
+};
+const WHO: Record<CostWho, Role> = { clerk: 'clerk', manager: 'manager', accounts: 'accounts', 'accounts manager': 'accountsManager' };
+
+/** A story of bills, payments and what goods cost, where the journals of every export are compared. */
+export const withJournals = (trade: Trade): Trade => ({
+  ...trade,
+  async empty(room) {
+    journals = undefined;
+    latest = [];
+    await exportsGone(room as never, () => trade.empty!(room));
+  },
+  async prepare(room, places, unitOf) {
+    await trade.prepare(room, places, unitOf);
+    const engine = room.stack.kernel.getService<any>('objectql');
+    const [settings] = await room.rows('erp_settings');
+    const accounts = Object.fromEntries(Object.entries({ ...ACCOUNTS, brought_back: 'brought back' }).map(([field, name]) => [`${field}_account`, name]));
+    if (settings) await engine.update('erp_settings', { id: settings.id, ...accounts }, { context: { isSystem: true } });
+    else await room.stack.seed('erp_settings', [{ key: 'settings', ...accounts }]);
+    for (const { code, account } of places.office!.categories) expect(await room.call('accountsManager', 'PATCH', `/data/erp_bill_category/${room.idOf(code)}`, { account })).toMatchObject({ ok: true });
+  },
+  async same(stage, model) {
+    if (!watched.has(model)) {
+      watched.add(model);
+      const { export: made } = model.costs;
+      model.costs.export = (...by) => {
+        const answer = made(...by);
+        if (Array.isArray(answer)) journals = answer;
+        return answer;
+      };
+    }
+    await trade.same(stage, model);
+    if (!journals) return;
+    const inApp = journalsIn((await officeOf(stage).sheet(latest.at(-1)!, 'cost_journal')).map((row) => ({ ...row, booked_for: WITHOUT_ACCOUNT[row.booked_for] ?? row.booked_for })));
+    const inModel = journals.map(({ through, lines }) => ({ day: through, lines: Object.fromEntries(Object.entries(lines).map(([name, amount]) => [name, Number(amount)]).filter(([, amount]) => amount)) })).filter(({ lines }) => Object.keys(lines).length);
+    journals = undefined;
+    expect(inApp).toEqual(inModel);
+    for (const { lines } of inApp) expect(Object.values(lines).reduce((sum, amount) => sum + amount, 0)).toBeCloseTo(0, 5);
+  },
+});
+/** The costs of that story. What bills and costs both prepare is there once: the rates of the costs. */
+export const journalCosts = (): Costs => {
+  const own = costs({ exports: true });
+  return {
+    ...own,
+    async prepare(room, places) {
+      const engine = room.stack.kernel.getService<any>('objectql');
+      for (const object of ['erp_customer', 'erp_supplier']) await engine.update(object, { tax_rate: null }, { where: { tax_rate: { $ne: null } }, multi: true, context: { isSystem: true } });
+      await own.prepare(room, places);
+    },
+    /** A story closes seldom, and early. So at its end all of its days are closed one part after another, reopened to the middle and closed again. */
+    async more(tell) {
+      const today = Date.now();
+      const daysAgo = (days: number) => new Date(today - days * 86_400_000).toISOString().slice(0, 10);
+      const closed = async (...parts: number[]) => {
+        for (const days of parts) await tell({ do: 'close accounts', through: daysAgo(days), by: 'accounts manager' });
+        await tell({ do: 'export', by: 'accounts' });
+      };
+      await tell({ do: 'value' });
+      await tell({ do: 'close', through: daysAgo(1), by: 'manager' });
+      await closed(12);
+      await closed(7, 4);
+      await closed(1);
+      await tell({ do: 'take back export', by: 'accounts manager' });
+      await closed(5, 1);
+    },
+  };
+};

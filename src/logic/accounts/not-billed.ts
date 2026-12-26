@@ -169,10 +169,13 @@ const atPrice = async (ctx: Ctx, on: OnDay, ordered: { line: Row & { holds: numb
 
 /** What came in from suppliers and is on no bill, in coins. */
 export const receivedNotBilled = async (ctx: Ctx, on: OnDay) => {
+  const [expected] = await ctx.api.object('erp_value_ledger').aggregate({ where: { ...ofCompany(on), value_date: { $lte: on.day }, kind: 'price', expected: true }, aggregations: [{ function: 'sum', field: 'amount', alias: 'total' }] });
+  return inCoins(expected?.total ?? 0, on.currency) + (await boughtAtAverage(ctx, on)).to_be_billed;
+};
+/** What receipts for orders and with the reason purchase keep without a cost of their own, at the average that it came in at: what a supplier will bill, and what names nobody who could. In coins. */
+export const boughtAtAverage = async (ctx: Ctx, on: OnDay) => {
   const own = ofCompany(on);
   const through = { value_date: { $lte: on.day } };
-  const [expected] = await ctx.api.object('erp_value_ledger').aggregate({ where: { ...own, ...through, kind: 'price', expected: true }, aggregations: [{ function: 'sum', field: 'amount', alias: 'total' }] });
-
   // Goods without a cost of their own came in at the average. Those that went back, or whose receipt was reversed, did so too: they are not kept.
   const averaged = await ctx.api.object('erp_value_ledger').aggregate({
     where: { ...own, ...through, kind: 'average', stock_ledger: { reason: 'purchase', reverses: null, quantity: { $gt: 0 } } }, groupBy: ['stock_ledger'], aggregations: [{ function: 'sum', field: 'amount', alias: 'total' }],
@@ -184,15 +187,18 @@ export const receivedNotBilled = async (ctx: Ctx, on: OnDay) => {
     ...(await cameWith(ctx, 'erp_purchase_receipt_line', linesOf('erp_purchase_receipt'), on.currency)), ...(await cameWith(ctx, 'erp_stock_movement_line', linesOf('erp_stock_movement'), on.currency)),
   ].map(([, some]) => [some.ledger, some]));
   const fromNobody = await withoutSupplier(ctx, linesOf('erp_stock_movement'));
-  let without = 0n;
+  const kept = { to_be_billed: 0n, from_nobody: 0n };
+  const count = (ledger: string, amount: bigint) => {
+    kept[fromNobody.has(rows.get(ledger)!.source_line) ? 'from_nobody' : 'to_be_billed'] += amount;
+  };
   const partly = new Map<string, { item: string; from: string; ledgers: string[] }>();
   for (const [ledger, row] of rows) {
     const some = came.get(ledger);
-    if (!some || fromNobody.has(row.source_line)) continue;
-    const kept = keeps(some, on.day);
-    if (kept === 0n) continue;
-    if (kept === some.quantity) {
-      without += at.get(ledger)!;
+    if (!some) continue;
+    const left = keeps(some, on.day);
+    if (left === 0n) continue;
+    if (left === some.quantity) {
+      count(ledger, at.get(ledger)!);
       continue;
     }
     // What it keeps and what went back came in at averages of their own (rule 78), and the ledger has both as one.
@@ -202,13 +208,13 @@ export const receivedNotBilled = async (ctx: Ctx, on: OnDay) => {
     else Object.assign(of, { from: day < of.from ? day : of.from, ledgers: [...of.ledgers, ledger] });
   }
   for (const { item, from, ledgers } of partly.values()) {
-    const kept = await keptWithoutCost(ctx, item, from, on.day, on.currency);
-    without += sum(ledgers.map((ledger) => kept.get(ledger) ?? 0n));
+    const amounts = await keptWithoutCost(ctx, item, from, on.day, on.currency);
+    for (const ledger of ledgers) count(ledger, amounts.get(ledger) ?? 0n);
   }
-  return inCoins(expected?.total ?? 0, on.currency) + without;
+  return kept;
 };
 /** Those of these lines that name no supplier: nobody will ever bill them. */
-const withoutSupplier = async (ctx: Ctx, movementLines: string[]) => {
+export const withoutSupplier = async (ctx: Ctx, movementLines: string[]) => {
   const lines = await byId(ctx, 'erp_stock_movement_line', movementLines, ['stock_movement']);
   const movements = await byId(ctx, 'erp_stock_movement', [...lines.values()].map((line) => line.stock_movement), ['supplier']);
   return new Set([...lines.values()].filter((line) => !movements.get(line.stock_movement)!.supplier).map(({ id }) => id));
