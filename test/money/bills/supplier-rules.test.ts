@@ -335,6 +335,25 @@ describe('Bills from suppliers, refused and allowed', () => {
     });
   });
 
+  it.each([[47.12, true], [47.13, false]])('a tax of 46.66 may be 1 percent off, typed as %d', async (typed, enough) => {
+    const draft = await office.draftPurchaseBill({ lines: [{ quantity: 1, price: 233.3, tax: await office.rate(20) }] });
+    expect(await office.sums(draft)).toEqual([233.3, 46.66, 279.96]);
+    expect(await office.typeTax(draft, typed)).toMatchObject({ ok: true });
+    await office.withPaper(draft);
+    expect(await office.postBill(draft)).toMatchObject(enough ? { ok: true } : { ...NEEDS_ACCEPTANCE, message: expect.stringMatching(/47\.13 is too far from 46\.66/) });
+  });
+
+  it('more than came without an order has to be accepted', async () => {
+    const movement = await office.receive('MAIN', [{ item: 'DESK', quantity: 5, unit_cost: 20 }], { supplier: office.idOf('MILL') });
+    const draft = only(await office.made(office.billGoods(movement)));
+    const [line] = await office.billLines(draft);
+    expect(await office.editBillLine(line.id, { quantity: 6 })).toMatchObject({ ok: true });
+    await office.withPaper(draft);
+    expect(await office.postBill(draft)).toMatchObject({ ...NEEDS_ACCEPTANCE, message: expect.stringMatching(/6 DESK would be billed, and at most 5 may be received/) });
+    expect(await office.accept(draft)).toMatchObject({ ok: true });
+    expect(await office.postBill(draft)).toMatchObject({ ok: true });
+  });
+
   describe('Reverse and the due date', () => {
     it('keeps what stood on the paper, with the opposite amounts', async () => {
       const tax = await office.rate(20);
@@ -380,6 +399,17 @@ describe('Bills from suppliers, refused and allowed', () => {
       const again = await office.pay([a]);
       expect(again).toMatchObject({ status: 409, code: 'NO_PAYMENT_MADE' });
       expect(again.message).toContain(mill.payment_number);
+    });
+
+    it('pays what is left beside a draft that pays and writes off a part', async () => {
+      const bill = await owedTo(300);
+      const [first] = (await office.pay([bill])).data.drafts as { id: string }[];
+      const [line] = await office.rows('erp_supplier_payment_line', { supplier_payment: first.id });
+      const values = { amount: 100, written_off: 20, write_off_reason: 'early_payment_discount' };
+      expect(await office.call('accounts', 'PATCH', `/data/erp_supplier_payment_line/${line.id}`, values)).toMatchObject({ ok: true });
+      const answer = await office.pay([bill]);
+      expect(answer).toMatchObject({ ok: true, data: { drafts: [{ amount: '180.00', lines: 1 }] } });
+      expect((await paid(answer.data.drafts[0])).lines).toEqual([[bill, 180]]);
     });
 
     it('says when credits cover what was ticked', async () => {
