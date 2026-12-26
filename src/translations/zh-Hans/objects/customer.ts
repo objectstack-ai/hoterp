@@ -1,6 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { CreditLimits, CustomerStatement } from '../../../actions/index.js';
-import { PARTY_MONEY_SECTION, partyMoney, STATEMENT } from '../money-words.js';
+import { CreditLimits, CustomerMoney, CustomerStatement } from '../../../actions/index.js';
+import { PARTY_MONEY_SECTION, partyMoney, STATEMENT, toMatch, whatIsOpen } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 import { PARTY } from '../words.js';
 
@@ -15,6 +15,8 @@ export const erp_customer: ObjectTranslationData = {
     on_hold: { label: '冻结', help: '不确认订单，也不发货，除非财务主管批准该订单。' },
   },
   _actions: {
+    erp_customer_open: { ...whatIsOpen('客户'), refusals: refusalsOf(CustomerMoney) },
+    erp_customer_to_match: toMatch('客户'),
     erp_customer_statement: { ...STATEMENT, refusals: refusalsOf(CustomerStatement) },
     erp_credit_limits: {
       label: '信用额度',

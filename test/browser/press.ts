@@ -7,8 +7,8 @@ import { expect, type Page } from '@playwright/test';
  * no button is found. The star comes together with the record and its own buttons. On a phone those that do not fit go into the menu just after that,
  * so the button is looked for until it can be pressed where it was found.
  */
-export const press = async (page: Page, name: string) => {
-  const star = page.getByRole('button', { name: 'Add to favorites' });
+export const press = async (page: Page, name: string, { favorite, more } = { favorite: 'Add to favorites', more: 'More actions' }) => {
+  const star = page.getByRole('button', { name: favorite });
   // The record is the page, or is open beside its list.
   const record = page.getByRole('main').or(page.getByRole('dialog')).filter({ has: star });
   // The cross that closes the page is a *Close* too, and only its label says so.
@@ -20,7 +20,7 @@ export const press = async (page: Page, name: string) => {
     if ((await menu.isVisible()) && !(await entry.isVisible())) await page.keyboard.press('Escape');
     if (await entry.isVisible()) return;
     await expect(star).toBeVisible({ timeout: 2_000 });
-    if (!(await button.isVisible())) await record.getByRole('button', { name: 'More actions', exact: true }).first().click({ timeout: 2_000 });
+    if (!(await button.isVisible())) await record.getByRole('button', { name: more, exact: true }).first().click({ timeout: 2_000 });
     await button.or(entry).click({ trial: true, timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
   // Not in the loop above: a press that takes longer than its time was pressed all the same, and would be repeated.

@@ -5,10 +5,11 @@ import { defineDataset } from '@objectstack/spec/ui';
  * this file.
  */
 type Dimension = { name: string; label: string; description: string; type: 'string' | 'date' | 'lookup' };
-const counted = (object: string, label: string, party: 'customer' | 'supplier', measure: string, description: string, more: Dimension[]) => defineDataset({
+const counted = (object: string, label: string, party: 'customer' | 'supplier', measure: string, description: string, more: Dimension[], include?: string[]) => defineDataset({
   name: object,
   label,
   object,
+  ...(include ? { include } : {}),
   dimensions: [
     { name: party, field: party, type: 'lookup', label: party === 'customer' ? 'Customer' : 'Supplier', description: 'Whose it is.' },
     ...more.map((dimension) => ({ ...dimension, field: dimension.name })),
@@ -37,5 +38,5 @@ export const CustomerPaymentDataset = counted('erp_customer_payment', 'Payments 
 export const SupplierPaymentDataset = counted('erp_supplier_payment', 'Payments Made', 'supplier', 'supplier_payments', 'Money to suppliers and back from them, in every state.', [
   status, kind('Paid, or received back.'), day('payment_date', 'Date', 'The day the money moved.'),
 ]);
-export const ReceivableDataset = counted('erp_receivable', 'Receivables', 'customer', 'receivables', 'What customers owe or are owed, one for each bill, credit and payment.', [kind(OPEN), due, currency]);
-export const PayableDataset = counted('erp_payable', 'Payables', 'supplier', 'payables', 'What is owed to suppliers or by them, one for each bill, credit and payment.', [kind(OPEN), due, currency]);
+export const ReceivableDataset = counted('erp_receivable', 'Receivables', 'customer', 'receivables', 'What customers owe or are owed, one for each bill, credit and payment.', [kind(OPEN), due, currency], ['order']);
+export const PayableDataset = counted('erp_payable', 'Payables', 'supplier', 'payables', 'What is owed to suppliers or by them, one for each bill, credit and payment.', [kind(OPEN), due, currency], ['order']);

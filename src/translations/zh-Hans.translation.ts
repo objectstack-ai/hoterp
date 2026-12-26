@@ -177,7 +177,7 @@ export const zhHans: TranslationData = {
     },
     erp_accounts_home: {
       label: '财务概览',
-      description: '需要开账单的内容、逾期的款项，以及等待处理的草稿。',
+      description: '需要开账单的内容、逾期的款项、等待处理的草稿，以及剩余的定金。',
       widgets: {
         sales_lines_to_bill: { title: '已发货待开账单的订单行' },
         receivables_overdue: { title: '客户逾期未付' },
@@ -187,6 +187,10 @@ export const zhHans: TranslationData = {
         payables_overdue: { title: '逾期未付供应商' },
         purchase_bills_drafts: { title: '供应商账单草稿' },
         supplier_payments_drafts: { title: '付款单草稿' },
+        sold_lines_to_bill: { title: '无订单销售，待开账单' },
+        bought_lines_to_bill: { title: '无订单采购，未开账单' },
+        deposits_to_give_back: { title: '应退还客户的定金' },
+        deposits_to_get_back: { title: '应向供应商收回的定金' },
         reserved_on_hold: RESERVED_ON_HOLD,
       },
     },
@@ -365,6 +369,7 @@ export const zhHans: TranslationData = {
     erp_sales_order_print: { label: '订单确认书', components: { erp_lines: LINES, erp_lines_before_tax: LINES, erp_lines_plain: LINES } },
     erp_sales_bill: { label: '客户账单' },
     erp_sales_bill_print: { label: '账单', components: { erp_reversed_by: { title: '冲销单' }, erp_lines: LINES, erp_credit_lines: LINES, erp_taxes: { title: '各税率的税额' } } },
+    erp_payment_receipt: { label: '收据', components: { erp_paid: { title: '付款明细' } } },
     erp_purchase_bill: { label: '供应商账单' },
     erp_statement: { label: '对账单' },
     erp_statement_print: { label: '对账单', components: { erp_moved: { title: '期间发生' }, erp_open: { title: '期末未结' } } },

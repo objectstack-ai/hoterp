@@ -1,5 +1,5 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { PostCustomerPayment, PrintPaymentReceipt, ProposeReceivables, ReverseCustomerPayment } from '../../../actions/index.js';
+import { PostCustomerPayment, ProposeReceivables, ReverseCustomerPayment } from '../../../actions/index.js';
 import { paymentFields, paymentLists, paymentSections, post, PROPOSE, reverse, REVERSE_PAYMENT } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
@@ -16,7 +16,7 @@ export const erp_customer_payment: ObjectTranslationData = {
     erp_post_customer_payment: { ...post('payment_number', '收款单'), successMessage: '{{ record.payment_number }} 已过账。', refusals: refusalsOf(PostCustomerPayment) },
     erp_reverse_customer_payment: { ...reverse('payment_date', REVERSE_PAYMENT, '收款单'), successMessage: '{{ record.payment_number }} 已由 {{ result.payment_number }} 冲销。', refusals: refusalsOf(ReverseCustomerPayment) },
     erp_propose_receivables: { ...PROPOSE, refusals: refusalsOf(ProposeReceivables) },
-    erp_print_payment_receipt: { label: '打印收据', description: '告诉客户款项已收到，以及用于什么。', refusals: refusalsOf(PrintPaymentReceipt) },
+    erp_print_payment_receipt: { label: '打印收据', description: '告诉客户款项已收到，以及用于什么。' },
   },
   _views: { default: { label: '全部收款单' }, drafts: { label: '草稿' } },
   _sections: paymentSections('sales'),
