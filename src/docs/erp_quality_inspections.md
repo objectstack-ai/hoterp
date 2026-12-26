@@ -79,7 +79,7 @@ It is in the same list **To Inspect**, with its **Work Order** and **Operation**
 
 Suppose 10 desks are assembled and 1 is rejected. Then 9 can be packed, and the work order still wants the tenth.
 
-⚠ **One thing is not built yet.** A report whose pieces are inspected cannot be reversed. **Reverse** says so when you press it.
+**Was the report itself wrong?** Production [reverses it](./erp_making_reporting.md#correcting-a-report). Its inspections and held goods are cancelled with it, and what had come into stock leaves it again.
 
 ## Inspecting Goods That Are in Stock
 

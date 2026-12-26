@@ -142,7 +142,7 @@ export const ReverseProductionReport = defineAction({
       '{{ record.report_number }} is reversed by {{ result.report_number }}. It may already have been part of a count, so count these again: {{ result.count_again }}.',
   },
   refreshAfter: true,
-  refusals: mayRefuse('NOT_BUILT_YET', 'NOT_POSTED', 'ALREADY_REVERSED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'MORE_THAN_GIVEN', 'LESS_USED_THAN_ZERO', ...ONLY_RECEIVED_REFUSALS, ...SENT_REFUSALS),
+  refusals: mayRefuse('NOT_POSTED', 'ALREADY_REVERSED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'MORE_THAN_GIVEN', 'LESS_USED_THAN_ZERO', ...ONLY_RECEIVED_REFUSALS, ...SENT_REFUSALS),
   handler: reverseReport,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,

@@ -11,7 +11,7 @@ const said = (answers: Answer[]) => answers.map(({ code, message }) => `${code} 
 // The races under *To try in the skeleton PR* of docs/stages/06-quality/design.md, with what is not written yet by the probes beside this file. What came out is in docs/stages/06-quality/trials.md.
 // Accept by two with overlapping ticks and Finish beside Confirm of another order are tests of the real buttons by now: test/postgres/inspections.test.ts. So is a line that names a
 // hold, posted while the hold is decided otherwise: test/postgres/held-goods.test.ts. Reports whose pieces are inspected, and their Finish: test/postgres/workshop-inspections.test.ts. The
-// decisions about them, and Take Back: test/postgres/held-pieces.test.ts.
+// decisions about them, and Take Back: test/postgres/held-pieces.test.ts. The reversal of such a report: test/postgres/reports-of-inspected-pieces.test.ts.
 describe('goods that are inspected, held and blocked, with several people at once', () => {
   let room: Probes;
   let making: ReturnType<typeof workshop>;
@@ -77,32 +77,6 @@ describe('goods that are inspected, held and blocked, with several people at onc
       expect([state.on_hand, state.waiting]).toEqual([0, 0]);
       expect(state.inspections.map(({ status }) => status)).toEqual(split.ok ? ['cancelled', 'cancelled'] : ['cancelled']);
       return split.ok ? 'split, then reversed' : 'reversed, and Split refused';
-    }), 600_000);
-
-  it('a report of the last operation reversed while its second inspection is finished', () =>
-    rounds(20, async () => {
-      const product = await room.item({ plan: null });
-      const { id: work_order, steps: [step] } = await order(product, 10, ['Inspected']);
-      const reported = await report(step, 10, makers[0]);
-      expect(reported.ok, said([reported])).toBe(true);
-      const [first] = await room.rows('erp_inspection', { source_record: reported.data.id });
-      const finished = await room.finish(first.id, inspectors[0], 4);
-      expect(finished.ok, said([finished])).toBe(true);
-      expect(await room.stateOf(product)).toMatchObject({ on_hand: 6 });
-      const again = await room.press('erp_hold', 'erp_held_goods_inspect_again', finished.data.hold, deciders[0], { quantity: 4 });
-      expect(again.ok, said([again])).toBe(true);
-      const [{ id: second_id }] = await room.rows('erp_inspection', { hold: finished.data.hold });
-      const [second, reversed] = await Promise.all([
-        jitter(60).then(() => room.finish(second_id, inspectors[1], 1)), jitter(60).then(() => room.press('erp_production_report', 'erp_reverse_production_report', reported.data.id, 'production')),
-      ]);
-      expect(reversed.ok, said([reversed])).toBe(true);
-      if (!second.ok) expect(second.code).toBe('INSPECTION_CLOSED');
-      const state = await room.stateOf(product);
-      expect(state.on_hand).toBe(0);
-      expect(state.inspections.filter(({ status }) => ['open', 'in_progress'].includes(status))).toEqual([]);
-      expect(state.holds.filter(({ status }) => status === 'open')).toEqual([]);
-      expect(Number((await room.rows('erp_work_order_operation', { work_order }))[0].good_quantity)).toBe(0);
-      return second.ok ? 'finished, then reversed' : 'reversed, and Finish refused';
     }), 600_000);
 
   it('a draft that Rework made posted while the hold is decided otherwise', () =>
