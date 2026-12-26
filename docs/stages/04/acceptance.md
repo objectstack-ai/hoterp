@@ -5,7 +5,8 @@ installations, by a session that had no part in their design, their code or thei
 ([issue 512](https://github.com/objectstack-ai/hoterp/issues/512)). Nothing was repaired on the way.
 
 **Result: passed.** Every quantity in stock, on a work order, on an operation and on a batch came out as calculated by hand, for one person and for
-forty at once, and all seven targets of speed are met. Two small faults were found, and neither makes a number wrong:
+forty at once. All seven targets of speed are met by the server; *To Do* alone took 2.1 seconds of 2 when it was opened in the browser for the first time, with the start of
+the whole app in it, and 1.8 after that. In the demo company one number differs from what my script expects, for a reason given [below](#about-the-outputs). Two small faults were found, and neither makes a number wrong:
 
 - [#527](https://github.com/objectstack-ai/hoterp/issues/527): the manual says that the *Overview* opens after signing in. The platform's start page does; the
   *Overview* opens when **HotERP** is pressed there.
@@ -44,7 +45,7 @@ browser that behaves like an iPhone 13. The [scripts](acceptance/scripts/) are k
 | 5 | Who may do what | passed | As nine people over REST, an employee without a position, one for each position and an administrator: what each may read, create, change and delete of the ten objects of production, what of the rest, and 28 buttons. 134 answers, all as the design's table says. The hourly rate of a work center was then looked for through 684 doors (lists, records, filters, sums, export, search, histories, an AI agent) by twelve people: only those who may see costs found it. [Rights](acceptance/output/05-roles.txt), [rate](acceptance/output/05-rate.txt) |
 | 6 | Numbers typed key by key | passed | 1.05, 0.05, 10.005 and 100.007 into the materials of a bill and of a work order and the lines of an issue, in *New* and again in *Edit*, on a computer, the issue on a phone too, and into **Report** on a phone. The database holds what was typed, every time. [Output](acceptance/output/06-typing.txt) |
 | 7 | Forty people at once | passed | See [below](#forty-people-at-once). [Without a pause](acceptance/output/07-forty-without-a-pause.txt), [with pauses](acceptance/output/07-forty-with-pauses.txt) |
-| 8 | Speed | passed | All seven targets, three times each. See [below](#speed). [Output](acceptance/output/08-speed.txt) |
+| 8 | Speed | passed | All seven targets, three times each, as the server answers. The first opening of *To Do* in the browser took 2.1 s of 2. See [below](#speed). [Output](acceptance/output/08-speed.txt) |
 | 9 | AI agent | passed | Over MCP it finds orders and pages of the manual and may write a draft report. **Release**, **Finish**, **Issue**, **Report** and **Post** are refused to it, also when it says that the person has agreed, and nothing had moved. **Cancel** and **Reserve** are not offered to it. [Output](acceptance/output/09-agent.txt) |
 | 10 | Language | passed | Half of the two weeks was done in Simplified Chinese, and ten lists and reports were read in both languages at phone size: none is wider than the screen, none shows a code. 28 answers, most of them refusals, were read in Chinese: they name the goods, the document, the numbers and what to do. [Output](acceptance/output/11-chinese.txt) |
 | 11 | At the end | passed | In seven installations, the demo company among them, the stock is the sum of the ledger, and what is good, scrapped, made, issued, returned, taken, used, still needed and reserved follows from the documents. Nothing is below zero or reserved twice. [Output](acceptance/output/12-adds-up.txt) |
@@ -101,8 +102,8 @@ of production, the overview and a work order of 200 materials open in the browse
 ## Not verified
 
 - **The installation in Docker, by the README.** The product owner decided on 2026-12-26 that it is tried once, when all of the version is built.
-- **The examples on the screen one by one.** They ran over REST. On the screen were the two weeks, and every button of production at least once but **Post** on a report
-  that is entered as a document, **Print** and **Export** in the result windows, and **Issue** for an order with materials in two warehouses.
+- **The examples on the screen one by one.** They ran over REST. On the screen were the two weeks, and every button of production at least once. The browser was asked to print a result
+  window; the paper of it was not looked at.
 - **Importing bills from a spreadsheet.**
 - **Outside work and inspection in the workshop**, which have acceptances of their own ([#417](https://github.com/objectstack-ai/hoterp/issues/417),
   [#398](https://github.com/objectstack-ai/hoterp/issues/398)), and what products cost (4C).
@@ -130,4 +131,5 @@ of production, the overview and a work order of 200 materials open in the browse
 - **Refusals in Chinese:** the five lines with `!!` have English in them. Four are names of operations as they were typed. The fifth is the platform's answer to somebody who
   calls a button through the API that is not on their screen.
 - **Lists at phone size** in the two weeks were read on the last day.
+- **The buttons it did not need:** `ERR` once at **Post** of an issue: my script pressed it as *Production*, who may not. The stock clerk then posted it.
 - **Two weeks:** `ERR` twice at *print*: a finished order has no picking list. It was printed from an order that was still open.

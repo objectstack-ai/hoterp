@@ -11,7 +11,7 @@ Kept as they were run, with the paths of that machine: everything lies in `/home
 | `e1`, `e2`, `e3`, `race`, `timed`, `clock`, `closed`, `up` | the examples of the stage; `par.sh` runs one of them in several shares at once |
 | `timed-clock`, `next-hour.sh` | the examples that wait for a full hour, with the server started again just before it |
 | `own` | the nine new examples. `JOB=on` waits for the job that shares out free stock |
-| `w.sh`, `walk.js`, `second.sh`, `walk-b.js` | the two weeks on the screen, a step at a time, and the other buttons |
+| `w.sh`, `walk.js`, `second.sh`, `walk-b.js`, `walk-c.js`, `walk-c2.js` | the two weeks on the screen, a step at a time, and the other buttons |
 | `roles`, `rate`, `crowd`, `speed`, `loadvol`, `scr-speed.js`, `typing-*`, `agent-p`, `zh` | checks 5 to 10 |
 | `addsup` | check 11: whether what production keeps follows from its documents, by SQL alone |
 | `same` | every row and column of two databases compared |
