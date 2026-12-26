@@ -3,6 +3,7 @@
 export { BatchDataset } from './batch.dataset.js';
 export { EquipmentDataset } from './equipment.dataset.js';
 export { LastCountingDataset } from './last-counting.dataset.js';
+export { PlanDataset, PlanningRunDataset, SuggestionDataset } from './planning.dataset.js';
 export { PurchaseOrderDataset } from './purchase-order.dataset.js';
 export { PurchaseOrderLineDataset } from './purchase-order-line.dataset.js';
 export { PurchaseRequestLineDataset } from './purchase-request-line.dataset.js';

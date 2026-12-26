@@ -31,6 +31,7 @@ export const erp_work_order_operation: ObjectTranslationData = {
     sent_quantity: { label: '已发出数量', help: '已发给供应商的件数，不含原样退回的。' },
     at_supplier_quantity: { label: '在供应商处', help: '已发出的件数，减去已完成的件数。' },
     at_supplier_since: { label: '最早发出日期', help: '仍有件数在那里的最早一张领料单的日期。' },
+    materials_out: { label: '在外用料', help: '已为它领出的用料，不含退回的。' },
     to_order_quantity: { label: '待订购数量', help: '剩余而又没有订购的数量。' },
     to_send_quantity: { label: '待发出数量', help: '可以做、但还没有发给供应商的件数。' },
     something_to_send: { label: '有待发出', help: '有件数或用料可以发给供应商。' },

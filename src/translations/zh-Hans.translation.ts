@@ -9,6 +9,9 @@ const RESERVED_ON_HOLD = {
   title: '为冻结客户预留的货物', description: '一直保留到有人释放为止。财务主管也可以批准该订单。', emptyState: { title: '没有为冻结客户预留的货物' },
 };
 
+/** The same tiles stand on the overviews of Purchasing and of Production. */
+const PLAN_TILES = { outside_work_late: { title: '逾期未回的外协' }, plan_old: { title: '计划已超过两天未更新' }, planning_failed: { title: '近两天失败的计划计算' } };
+
 /** What the notice of held goods says. */
 const HELD_TITLE = '{{ record.hold_number }}：{{ the_item.name }} 已扣留';
 const HELD_MESSAGE = '{{ the_item.code }} 有 {{ record.quantity }} 等待决定。{{ record.what_is_wrong }}';
@@ -149,6 +152,9 @@ export const zhHans: TranslationData = {
         late_to_receive: { title: '逾期未收货的订单行' },
         purchase_orders_reopened: { title: '待重新确认的订单' },
         requested_to_order: { title: '待订购的申请行' },
+        ...PLAN_TILES,
+        suggestions_to_order_today: { title: '截至今天应订购的建议' },
+        suggestions_to_order_late: { title: '会延误的订购建议' },
       },
     },
     erp_sales_home: {
@@ -228,6 +234,9 @@ export const zhHans: TranslationData = {
         orders_ready_to_finish: { title: '可以完工的工单' },
         orders_resting: { title: '14 天没有过账的工单' },
         orders_owing: { title: '用料欠扣的工单' },
+        ...PLAN_TILES,
+        suggestions_to_make_today: { title: '截至今天应开工的建议' },
+        suggestions_to_make_late: { title: '会延误的生产建议' },
         pieces_to_inspect: { title: '车间待检验' },
         pieces_held: { title: '车间已扣留' },
         scrap_by_reason: { title: '近 30 天报工的报废', emptyState: { title: '近 30 天没有报工报废' } },
