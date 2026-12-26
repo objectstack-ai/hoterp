@@ -41,7 +41,7 @@ export const HoldGoods = defineAction({
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,
 });
-const DECIDE_REFUSALS = ['DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'QUANTITY_NOT_POSSIBLE', 'HOLD_CLOSED', 'HOLD_HAS_LESS', ...POSTING_REFUSALS] satisfies RefusalCode[];
+export const DECIDE_REFUSALS = ['DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'QUANTITY_NOT_POSSIBLE', 'HOLD_CLOSED', 'HOLD_HAS_LESS', ...POSTING_REFUSALS] satisfies RefusalCode[];
 /** The four that are for pieces at an operation too, whose order has to be released (rule 211). */
 const DECIDE_PIECES_REFUSALS = [...DECIDE_REFUSALS, ...WORK_ORDER_REFUSALS] satisfies RefusalCode[];
 

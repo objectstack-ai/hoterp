@@ -88,6 +88,8 @@ export interface QualityRefusal {
   ask?: string[];
   /** Rule 216: the document that took goods from a hold. */
   tookFromHold?: string;
+  /** Rule 213: the drafts of the hold that have all of it already. */
+  drafts?: string[];
   /** Rule 213: the returns that left nothing of a receipt line to send back from its hold. */
   broughtBack?: string[];
   /** Rule 213: with rule 204, for a return that names no hold and asks for more than what neither waits nor is held of its receipt line. */
@@ -489,7 +491,7 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
       // A rework takes nothing off the receipt line.
       offered = smaller(offered, left - sum(drafts.filter((one) => trade.documents.has(one.id)).map(({ base }) => base)));
     }
-    if (asked === undefined && offered <= 0n) return { made: [], drafts: drafts.map((one) => one.id) };
+    if (asked === undefined && offered <= 0n) refuse(213, `Nothing of ${id} is left to draft: ${drafts.map((one) => one.id).join(', ')}`, { drafts: drafts.map((one) => one.id) });
     const quantity = asked === undefined ? offered : quantityFor(hold.item, asked, 213);
     if (quantity > offered) refuse(213, `${formatDecimal(offered > 0n ? offered : 0n)} of ${id} are left, not ${formatDecimal(quantity)}`);
 
