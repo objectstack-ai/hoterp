@@ -83,7 +83,7 @@ describe('A draft movement', () => {
       expect(await save('changed', change(2))).toMatchObject({ ok: true });
       expect(await saved()).toEqual({ note: 'changed', lines: 500, pieces: 1000 });
       // A desk is not counted in boxes.
-      expect(await save('refused', change(3, { unit: UNITS.box }))).toMatchObject({ ok: false, code: 'UNIT_NOT_OF_ITEM' });
+      expect(await save('refused', change(3, { unit: UNITS.box }))).toMatchObject({ ok: false, message: expect.stringContaining('Line 500: XBX is not a unit of DESK.') });
       expect(await saved()).toEqual({ note: 'changed', lines: 500, pieces: 1000 });
     });
 
