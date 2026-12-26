@@ -37,6 +37,9 @@ quality manager has decided about it: see [Held Goods](./erp_quality_held_goods.
 ⚠ **Finish cannot be undone.** If you accepted too much, hold the goods from their row in **On Hand**. If you rejected too much, a quality manager
 decides that it is good after all.
 
+**An inspection is never deleted**, whoever you are, because its goods would then wait for good. If there is nothing to look at, finish it with nothing rejected. If the goods never came,
+reverse the document they came with: that cancels the inspection.
+
 **How to do a check, and pictures.** Tap a check to open its page. It says **How to Do It** and shows **What to Look At**. Press **Edit** there to
 take a picture. The held goods get a copy of the pictures of all checks that are not OK, so nobody takes them twice.
 

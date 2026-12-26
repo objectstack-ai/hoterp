@@ -1,0 +1,213 @@
+# Four scripts with all examples at once, stopped after 350 seconds, of which the first 330 count (../scripts/fourround.sh), 4 processors, 15 GB, Node 22.24.0, PostgreSQL 17.12, nothing else on the machine, 2026-12-26
+# f1 to f5: HotERP 31ac0885 on 0.0.0-next-20261226081131; g1 to g3: HotERP 9d8814e1 on 19.0.0. The order was f1 g1 f2 g2 f3 g3 f4 f5
+
+== f1 on fin, 14:25:54
+f1 on 8133 answers after 17 s, en_US.utf8
+f1  fin      requests  4198 buttons  811 median   4.5 p95   7.1 longest    9.2 s | saves and reads median 3.44 p95 6.5 | 5xx   0 | peak open 103 | longest time without any answer 0.6 s
+-- inv
+f1 items 161 | on hand rows 174 | ledger rows 302 | sales orders 226 lines 249 | purchase orders 54 lines 1062 | posted deliveries and returns 101 receipts 57
+  DIFF sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 1 rows, first {"id":"eaN-wIxAlv2peRIJ","code":"DESK-4F13WG5","ordered_quantity":"10.000000000000000000000000000000","delivered_quantity":"11.000000000000000000000000000000","to_replace_quantity":"0.000000000000000000000000000000","may_exceed_percent":"0.000000000000000000000000000000"}
+  more reserved than can be used: DESK-2F13WCX @ MAIN-2F13WCS 3 of 0; DESK-4F13WEP @ MAIN-4F13WEC 10 of 7; DESK-4F13WDV @ MAIN-4F13WDJ 8 of 7; GLUE-2F13WEX @ MAIN-2F13WEP 7 of 0
+1 differences
+-- refused2
+f1: 811 presses, 0 answered with 500 {}, 0 of them done all the same
+-- refused
+f1 nothing refused
+-- answers by status
+{201: 3233, 200: 827, 409: 113, 400: 23, 403: 2}
+approvals-sla-escalation|success|1|34|
+erp_ask_for_nightly_plan|success|1|7605|
+erp_fill_in_to_bill|success|1|15601|
+erp_share_out_free_stock|success|1|62924|
+erp_work_out_costs|success|1|234|
+erp_work_planning_run|success|6|12047|
+sharing_passed_dates_recompute|success|1|29|
+
+== g1 on old, 14:32:48
+g1 on 8133 answers after 17 s, en_US.utf8
+g1  old      requests  4165 buttons  789 median   7.4 p95  16.0 longest   22.3 s | saves and reads median 3.26 p95 6.3 | 5xx   0 | peak open 110 | longest time without any answer 2.7 s
+-- inv
+g1 items 161 | on hand rows 174 | ledger rows 294 | sales orders 224 lines 247 | purchase orders 54 lines 1062 | posted deliveries and returns 95 receipts 57
+  DIFF sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 1 rows, first {"id":"g8YH9kfwkmTMmfHS","code":"DESK-4G1CRXQ","ordered_quantity":"10.000000000000000000000000000000","delivered_quantity":"11.000000000000000000000000000000","to_replace_quantity":"0.000000000000000000000000000000","may_exceed_percent":"0.000000000000000000000000000000"}
+  more reserved than can be used: DESK-2G1CRTU @ MAIN-2G1CRTP 3 of 0; GLUE-2G1CRVT @ MAIN-2G1CRVM 7 of 0; DESK-4G1CRW6 @ MAIN-4G1CRVZ 10 of 7; DESK-4G1CRVH @ MAIN-4G1CRV9 8 of 7
+1 differences
+-- refused2
+g1: 789 presses, 0 answered with 500 {}, 0 of them done all the same
+-- refused
+g1 nothing refused
+-- answers by status
+{201: 3227, 200: 803, 409: 110, 400: 23, 403: 2}
+approvals-sla-escalation|success|1|137|
+
+== f2 on fin, 14:39:42
+f2 on 8133 answers after 18 s, en_US.utf8
+f2  fin      requests  4165 buttons  789 median   5.1 p95   7.8 longest    9.6 s | saves and reads median 3.83 p95 7.1 | 5xx   0 | peak open 111 | longest time without any answer 0.6 s
+-- inv
+f2 items 161 | on hand rows 174 | ledger rows 294 | sales orders 224 lines 247 | purchase orders 54 lines 1062 | posted deliveries and returns 95 receipts 57
+  DIFF sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 1 rows, first {"id":"DDtPMCeiyDp1f0he","code":"DESK-4F29G4","ordered_quantity":"10.000000000000000000000000000000","delivered_quantity":"11.000000000000000000000000000000","to_replace_quantity":"0.000000000000000000000000000000","may_exceed_percent":"0.000000000000000000000000000000"}
+  more reserved than can be used: DESK-2F29CC @ MAIN-2F29C6 3 of 0; DESK-4F29EM @ MAIN-4F29E9 10 of 7; DESK-4F29DV @ MAIN-4F29DK 8 of 7; GLUE-2F29EB @ MAIN-2F29E3 7 of 0
+1 differences
+-- refused2
+f2: 789 presses, 0 answered with 500 {}, 0 of them done all the same
+-- refused
+f2 nothing refused
+-- answers by status
+{201: 3227, 200: 803, 409: 110, 400: 23, 403: 2}
+approvals-sla-escalation|success|1|111|
+erp_work_planning_run|success|5|11090|
+sharing_passed_dates_recompute|success|1|146|
+
+== g2 on old, 14:46:38
+g2 on 8133 answers after 16 s, en_US.utf8
+g2  old      requests  4198 buttons  811 median   6.8 p95  14.3 longest   18.7 s | saves and reads median 3.09 p95 5.6 | 5xx   0 | peak open 103 | longest time without any answer 4.4 s
+-- inv
+g2 items 161 | on hand rows 174 | ledger rows 302 | sales orders 226 lines 249 | purchase orders 54 lines 1062 | posted deliveries and returns 101 receipts 57
+  DIFF sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 1 rows, first {"id":"ZLSd3XCvQv-tHXR2","code":"DESK-4G293XF","ordered_quantity":"10.000000000000000000000000000000","delivered_quantity":"11.000000000000000000000000000000","to_replace_quantity":"0.000000000000000000000000000000","may_exceed_percent":"0.000000000000000000000000000000"}
+  more reserved than can be used: DESK-2G293T9 @ MAIN-2G293T4 3 of 0; DESK-4G293VR @ MAIN-4G293VG 10 of 7; DESK-4G293V3 @ MAIN-4G293UT 8 of 7; GLUE-2G293V8 @ MAIN-2G293V1 7 of 0
+1 differences
+-- refused2
+g2: 811 presses, 0 answered with 500 {}, 0 of them done all the same
+-- refused
+g2 nothing refused
+-- answers by status
+{201: 3233, 200: 827, 409: 113, 400: 23, 403: 2}
+approvals-sla-escalation|success|1|11|
+
+== f3 on fin, 14:53:31
+f3 on 8133 answers after 17 s, en_US.utf8
+f3  fin      requests  4164 buttons  788 median   5.3 p95   8.5 longest    9.7 s | saves and reads median 3.95 p95 7.6 | 5xx   0 | peak open 110 | longest time without any answer 0.6 s
+-- inv
+f3 items 161 | on hand rows 174 | ledger rows 294 | sales orders 224 lines 247 | purchase orders 54 lines 1062 | posted deliveries and returns 95 receipts 57
+  DIFF sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 1 rows, first {"id":"JGwDel5MBsC7eyO1","code":"DESK-4F3I00D","ordered_quantity":"10.000000000000000000000000000000","delivered_quantity":"11.000000000000000000000000000000","to_replace_quantity":"0.000000000000000000000000000000","may_exceed_percent":"0.000000000000000000000000000000"}
+  more reserved than can be used: DESK-2F3HZWU @ MAIN-2F3HZWO 3 of 0; DESK-4F3HZYZ @ MAIN-4F3HZYJ 10 of 7; GLUE-2F3HZYT @ MAIN-2F3HZYL 7 of 0; DESK-4F3HZY4 @ MAIN-4F3HZXX 8 of 7
+1 differences
+-- refused2
+f3: 789 presses, 0 answered with 500 {}, 0 of them done all the same
+-- refused
+f3 nothing refused
+-- answers by status
+{201: 3227, 200: 803, 409: 110, 400: 23, 403: 2}
+approvals-sla-escalation|success|1|1498|
+erp_ask_for_nightly_plan|success|1|201|
+erp_check_reorder_levels|success|1|1458|
+erp_fill_in_to_bill|success|1|229|
+erp_share_out_free_stock|success|1|2092|
+erp_work_out_costs|success|1|194|
+erp_work_planning_run|success|6|12971|
+sharing_passed_dates_recompute|success|1|1644|
+
+== g3 on old, 15:00:26
+g3 on 8133 answers after 19 s, en_US.utf8
+g3  old      requests  4165 buttons  789 median   7.3 p95  15.5 longest   21.9 s | saves and reads median 3.19 p95 5.9 | 5xx   0 | peak open 106 | longest time without any answer 5.4 s
+-- inv
+g3 items 161 | on hand rows 174 | ledger rows 294 | sales orders 224 lines 247 | purchase orders 54 lines 1062 | posted deliveries and returns 95 receipts 57
+  DIFF sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 1 rows, first {"id":"4sI1z3plprhbNX-a","code":"DESK-4G35I22","ordered_quantity":"10.000000000000000000000000000000","delivered_quantity":"11.000000000000000000000000000000","to_replace_quantity":"0.000000000000000000000000000000","may_exceed_percent":"0.000000000000000000000000000000"}
+  more reserved than can be used: DESK-2G35HXX @ MAIN-2G35HXS 3 of 0; GLUE-2G35HZW @ MAIN-2G35HZP 7 of 0; DESK-4G35I0D @ MAIN-4G35I02 10 of 7; DESK-4G35HZN @ MAIN-4G35HZG 8 of 7
+1 differences
+-- refused2
+g3: 789 presses, 0 answered with 500 {}, 0 of them done all the same
+-- refused
+g3 nothing refused
+-- answers by status
+{201: 3227, 200: 803, 409: 110, 400: 23, 403: 2}
+approvals-sla-escalation|success|1|12|
+
+== f4 on fin, 15:07:23
+f4 on 8133 answers after 18 s, en_US.utf8
+f4  fin      requests  4185 buttons  802 median   4.9 p95   7.6 longest    8.4 s | saves and reads median 3.76 p95 6.9 | 5xx   0 | peak open 107 | longest time without any answer 0.8 s
+-- inv
+f4 items 161 | on hand rows 174 | ledger rows 299 | sales orders 226 lines 249 | purchase orders 54 lines 1062 | posted deliveries and returns 98 receipts 57
+  DIFF sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 1 rows, first {"id":"Czigk8AG4Mzf2NW6","code":"DESK-4F4EFLD","ordered_quantity":"10.000000000000000000000000000000","delivered_quantity":"11.000000000000000000000000000000","to_replace_quantity":"0.000000000000000000000000000000","may_exceed_percent":"0.000000000000000000000000000000"}
+  more reserved than can be used: DESK-2F4EFHG @ MAIN-2F4EFHB 3 of 0; GLUE-2F4EFJG @ MAIN-2F4EFJ8 7 of 0; DESK-4F4EFJ4 @ MAIN-4F4EFIP 8 of 7; DESK-4F4EFJV @ MAIN-4F4EFJI 10 of 7
+1 differences
+-- refused2
+f4: 802 presses, 0 answered with 500 {}, 0 of them done all the same
+-- refused
+f4 nothing refused
+-- answers by status
+{201: 3233, 200: 816, 409: 111, 400: 23, 403: 2}
+approvals-sla-escalation|success|1|17|
+erp_ask_for_nightly_plan|success|1|12784|
+erp_fill_in_to_bill|success|1|25735|
+erp_share_out_free_stock|success|1|146057|
+erp_work_out_costs|success|1|200|
+erp_work_planning_run|success|6|12724|
+sharing_passed_dates_recompute|success|1|33|
+
+== f5 on fin, 15:14:19
+f5 on 8133 answers after 15 s, en_US.utf8
+f5  fin      requests  4166 buttons  790 median   4.3 p95   6.8 longest    9.8 s | saves and reads median 3.12 p95 5.8 | 5xx   0 | peak open 96 | longest time without any answer 22.8 s
+-- inv
+f5 items 161 | on hand rows 174 | ledger rows 295 | sales orders 224 lines 247 | purchase orders 54 lines 1062 | posted deliveries and returns 96 receipts 57
+  DIFF sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 1 rows, first {"id":"ZLxn289S_xZ8ovFp","code":"DESK-4F51U7B","ordered_quantity":"10.000000000000000000000000000000","delivered_quantity":"11.000000000000000000000000000000","to_replace_quantity":"0.000000000000000000000000000000","may_exceed_percent":"0.000000000000000000000000000000"}
+  more reserved than can be used: DESK-2F51U35 @ MAIN-2F51U30 3 of 0; DESK-4F51U55 @ MAIN-4F51U4U 8 of 7; GLUE-2F51U54 @ MAIN-2F51U4X 7 of 0; DESK-4F51U5V @ MAIN-4F51U5J 10 of 7
+1 differences
+-- refused2
+f5: 790 presses, 0 answered with 500 {}, 0 of them done all the same
+-- refused
+f5 nothing refused
+-- answers by status
+{201: 3227, 200: 804, 409: 110, 400: 23, 403: 2}
+approvals-sla-escalation|success|1|12|
+erp_ask_for_nightly_plan|success|1|227|
+erp_check_maintenance|success|1|2675|
+erp_fill_in_to_bill|success|1|270|
+erp_share_out_free_stock|success|1|1327|
+erp_work_out_costs|success|1|124|
+erp_work_planning_run|success|7|10126|
+sharing_passed_dates_recompute|success|1|14|
+
+# button by button (overload/bybutton.py)
+button                                                     new                            19.0.0   (number, median s, p95 s, refused)
+erp_confirm_sales_order           1171     5.0     8.1       0       702     9.7    15.1       0
+erp_post_movement                  762     4.4     7.7       0       457     8.6    15.8       0
+erp_post_delivery                  599     4.5     7.7       0       360     6.0    16.4       0
+erp_post_receipt                   312     5.1     8.3       0       187     8.8    16.9       0
+erp_confirm_purchase_order         254     5.4     7.9       0       153     5.9     9.1       0
+erp_reopen_sales_order             167     4.3     7.2       0       100     4.3     8.2       0
+erp_return_delivery                126     4.3     7.0       0        76     5.1     7.9       0
+erp_deliver                        119     4.8     7.9       0        72    11.0    16.9       0
+erp_reverse_delivery                93     5.0     7.3       0        56     7.6    10.2       0
+erp_return_receipt                  72     5.1     7.3       0        43     4.6     9.0       0
+erp_post_count                      35     4.1     7.2       0        21     6.4    13.3       0
+erp_reverse_receipt                 30     5.6     7.4       0        18     7.6    10.6       0
+erp_close_sales_order               28     4.3     6.8       0        17     4.7     7.3       0
+erp_receive                         25     3.6     6.0       0        15     6.9    11.9       0
+erp_reopen_purchase_order           25     4.7     7.0       0        15     6.3     9.7       0
+erp_order_low_stock                 25     7.1     7.9       0        15     9.9    13.0       0
+erp_cancel_sales_order              20     4.3     7.4       0        12     3.2     5.6       0
+erp_release_stock                   20     4.2     6.6       0        12     4.4     7.0       0
+erp_deliver_lines                   20     6.5     8.4       0        12    14.6    19.0       0
+erp_reserve_stock                   17     6.2     7.9       0        10     7.5     9.5       0
+erp_change_sales_dates              15     6.4     8.0       0         9     8.7    10.3       0
+erp_item_reserved_beyond_stock        10     4.7     6.5       0         6     9.9    12.1       0
+erp_fill_in_delivery_batches        10     6.1     7.3       0         6     7.3     7.6       0
+erp_copy_sales_order                10     6.1     7.0       0         6     5.5     6.8       0
+erp_copy_purchase_order             10     4.8     5.1       0         6     6.5     7.0       0
+erp_receive_lines                    5     5.4     6.2       0         3    13.4    13.6       0
+
+# the longest times without any answer, and how many requests were open then (overload/gap.py)
+f1 gap 0.6 s from 12 s to 13 s; open when it began 17, begun inside 1
+f1 gap 0.5 s from 250 s to 251 s; open when it began 8, begun inside 1
+f1 gap 0.5 s from 32 s to 33 s; open when it began 27, begun inside 0
+f2 gap 0.6 s from 86 s to 86 s; open when it began 86, begun inside 4
+f2 gap 0.5 s from 264 s to 264 s; open when it began 26, begun inside 1
+f2 gap 0.5 s from 26 s to 27 s; open when it began 17, begun inside 1
+f3 gap 0.6 s from 210 s to 210 s; open when it began 69, begun inside 0
+f3 gap 0.6 s from 189 s to 189 s; open when it began 78, begun inside 1
+f3 gap 0.5 s from 265 s to 265 s; open when it began 14, begun inside 0
+f4 gap 0.8 s from 251 s to 252 s; open when it began 53, begun inside 0
+f4 gap 0.6 s from 24 s to 25 s; open when it began 12, begun inside 5
+f4 gap 0.5 s from 14 s to 15 s; open when it began 17, begun inside 1
+f5 gap 22.8 s from 292 s to 315 s; open when it began 0, begun inside 1
+f5 gap 5.1 s from 287 s to 292 s; open when it began 0, begun inside 1
+f5 gap 1.1 s from 241 s to 242 s; open when it began 65, begun inside 1
+g1 gap 2.7 s from 252 s to 255 s; open when it began 76, begun inside 1
+g1 gap 1.6 s from 15 s to 17 s; open when it began 18, begun inside 4
+g1 gap 1.2 s from 260 s to 261 s; open when it began 75, begun inside 0
+g2 gap 4.4 s from 294 s to 298 s; open when it began 0, begun inside 1
+g2 gap 1.1 s from 15 s to 16 s; open when it began 18, begun inside 4
+g2 gap 1.0 s from 233 s to 234 s; open when it began 67, begun inside 0
+g3 gap 5.4 s from 298 s to 304 s; open when it began 0, begun inside 1
+g3 gap 1.6 s from 247 s to 248 s; open when it began 78, begun inside 1
+g3 gap 1.2 s from 254 s to 255 s; open when it began 62, begun inside 0

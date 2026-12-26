@@ -17,6 +17,9 @@ Goods are held in two ways:
 Pieces that were rejected at an operation of a work order are listed here too, with their **Work Order** and **Operation**: see
 [Pieces at an Operation](#pieces-at-an-operation).
 
+Nobody can delete held goods, not even the owner of the installation: the goods would stay blocked with nothing to decide about. If they are right after all, a
+quality manager presses **Good after All**.
+
 ## Putting Goods Aside
 
 Stock clerks, stock managers, inspectors, quality managers and whoever fetches materials can do this, also on a phone in the warehouse.

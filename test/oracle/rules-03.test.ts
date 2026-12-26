@@ -1329,6 +1329,26 @@ describe('what else the design says since 25 December', () => {
       expect(model.money.postBill('A')).toEqual(OK);
     });
   });
+  it('rule 31: a line that is billed for more than it orders is confirmed again, and only a lower quantity is refused', () => {
+    received(10);
+    expect(fromMill('B', [{ goods: P1, quantity: 12, price: 10 }], 120)).toEqual(refusedBy(71));
+    expect(model.money.acceptDifference('B')).toEqual(OK);
+    expect(model.money.postBill('B')).toEqual(OK);
+    const confirmedWith = (quantity: number) => {
+      reopen('P');
+      expect(setLine('P', 1, { quantity })).toEqual(OK);
+      return model.confirm('P');
+    };
+    // Unchanged, and raised to what is still below the 12 that are billed.
+    expect([confirmedWith(10), confirmedWith(11)]).toEqual([OK, OK]);
+    // Lowered, though not below what came.
+    expect(confirmedWith(10)).toEqual(refusedBy(31));
+    expect(setLine('P', 1, { quantity: 13 })).toEqual(OK);
+    confirm('P');
+    // Lowered to what is billed, and then below it.
+    expect([confirmedWith(12), confirmedWith(11)]).toEqual([OK, refusedBy(31)]);
+    expect([model.money.billed(P1), line('P').ordered]).toEqual(['12', '12']);
+  });
   it('rule 72: goods of a receipt without an order that was reversed are credited with quantity, for what is left of the bill line', () => {
     boughtPlain('R', 10);
     const billOfR = [{ goods: { movement: 'R', line: 1 }, quantity: 10, price: 10 }];

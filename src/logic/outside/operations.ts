@@ -1,9 +1,9 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { Ctx, LineHook, Row } from '../context.js';
 import type { LineOfDraft } from '../drafts.js';
-import { processedAt } from '../production/order-numbers.js';
-import { titleOf, type Operation } from '../production/work-orders.js';
-import { inDecimals, whole } from '../quantities.js';
+import { notNeededOf, processedAt, reportedOf } from '../production/order-numbers.js';
+import { operationsOf, titleOf, type Operation, type WorkOrder } from '../production/work-orders.js';
+import { fromWhole, inDecimals, whole } from '../quantities.js';
 import { byId } from '../records.js';
 import type { Finding } from '../refusals.js';
 
@@ -27,7 +27,7 @@ export const outsideOnBill = (ctx: LineHook, line: Row) => {
  * Service and supplier stay while a purchase order line for the operation has something open or stands on a draft, a reopened order included, and while pieces are at
  * the supplier. Confirm takes the work order that a line names (`takeOutside`), so what is confirmed in the same instant is seen here, or sees this.
  */
-export const outsideOnOrder = async (ctx: LineHook, { line, before }: LineOfDraft, order: Pick<AppRecord<'erp_work_order'>, 'order_number' | 'product'>) => {
+export const outsideOnOrder = async (ctx: LineHook, { line, before }: LineOfDraft, order: AppRecord<'erp_work_order'>) => {
   if (ctx.event === 'beforeDelete') return;
   const changes = (field: string) => (line[field] || null) !== (before?.[field] || null);
   const keep = (values: Record<string, unknown>) => { Object.assign(line, values); Object.assign(ctx.input, values); };
@@ -42,6 +42,11 @@ export const outsideOnOrder = async (ctx: LineHook, { line, before }: LineOfDraf
   // For those who read work orders and not suppliers. Release writes it again.
   if (changes('supplier') || Boolean(line.supplier) !== Boolean(line.supplier_name))
     keep({ supplier_name: (line.supplier && (await ctx.api.object('erp_supplier').findOne({ where: { id: line.supplier } }))?.name) || null });
+  if (before && !before.service && line.service && whole(before.on_order_quantity || 0) > 0) {
+    // On order from before it was done in the house, so none of it was needed (rule 278): what is needed now counts again.
+    const operations = (await operationsOf(ctx, order.id)).map((one) => (one.id === before.id ? { ...one, ...line } : one)) as Operation[];
+    keep({ not_needed_quantity: fromWhole(notNeededOf(operations.find(({ id }) => id === before.id)!, order as WorkOrder, reportedOf(operations))) });
+  }
   if (!before?.service || !(changes('service') || changes('supplier'))) return;
   const params = { document: order.order_number, operation: before.operation_number + ' ' + before.name };
   const lines = await ctx.api.object('erp_purchase_order_line').find({ where: { work_order_operation: before.id }, limit: 1000 });

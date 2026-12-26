@@ -110,7 +110,7 @@
    "scrap_reason": "work",
    "minutes": 0,
    "person": "Marcus Reyes",
-   "receipt_line": "maple_lane_pr_000013_1",
+   "receipt_line": "maple_lane_pr_000014_1",
    "base_unit": "H87",
    "created_at": "6 10:40:00",
    "created_by": "Marcus Reyes"
@@ -217,8 +217,8 @@
  ],
  "erp_purchase_receipt": [
   {
-   "id": "maple_lane_pr_000013",
-   "receipt_number": "PR-000013",
+   "id": "maple_lane_pr_000014",
+   "receipt_number": "PR-000014",
    "status": "posted",
    "supplier": "S-1009",
    "receipt_date": 6,
@@ -603,8 +603,8 @@
  ],
  "erp_purchase_receipt_line": [
   {
-   "id": "maple_lane_pr_000013_1",
-   "purchase_receipt": "maple_lane_pr_000013",
+   "id": "maple_lane_pr_000014_1",
+   "purchase_receipt": "maple_lane_pr_000014",
    "line_number": 1,
    "order_line": "maple_lane_po_000017_1",
    "item": "SRV-PWD",

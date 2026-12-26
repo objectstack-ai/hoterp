@@ -10,7 +10,7 @@ import { allOf, byId, compare, inChunks } from '../records.js';
 import { refuseAll, type Finding } from '../refusals.js';
 import { unitsOf } from '../requests/requests.js';
 import { withDrafts } from '../stock/low-levels.js';
-import { workTitle } from './ordering.js';
+import { workToDo } from './ordering.js';
 
 /** What purchase orders hold for each of these operations: what lines that were never confirmed ask for, on drafts and reopened orders, the numbers of these, and the numbers of all that have some of it. */
 const heldFor = async (ctx: Ctx, operations: string[]) => {
@@ -78,7 +78,7 @@ export const orderOutsideWork = async (input: Ticked, ctx: ActionContext<'erp_wo
         const due = work.due_on && operation.operation_number === last.get(work.id) ? dayText(work.due_on) : null;
         bySupplier.set(operation.supplier, [...(bySupplier.get(operation.supplier) ?? []), {
           work_order_operation: operation.id, item: operation.service, quantity: fromWhole(quantity), unit: work.base_unit!, base_unit: work.base_unit!, base_units_per_unit: 1,
-          warehouse: work.product_warehouse ?? null, work_to_do: workTitle(work, operation, products.get(work.product)!), expected_on: due && due < today ? today : due,
+          warehouse: work.product_warehouse ?? null, work_to_do: workToDo(work, operation, products.get(work.product)!), expected_on: due && due < today ? today : due,
         }]);
       }
     }
