@@ -1,0 +1,91 @@
+500 items, 0 of them in batches
+it made 20 inspections
+Post a receipt of 20 inspected lines, for an order                          20 times   middle 0.94 s   slowest 1.17 s   target 1 s: met by the middle, not by the slowest
+Post a receipt of 20 inspected lines, bought for sales orders               10 times   middle 0.93 s   slowest 1.03 s
+Post a stock movement of 20 inspected lines                                 20 times   middle 0.51 s   slowest 0.58 s   target 1 s: met by all
+Start                                                                       40 times   middle 0.16 s   slowest 0.21 s   target 1 s: met by all
+Finish, 3 rejected                                                          40 times   middle 0.23 s   slowest 0.27 s   target 1 s: met by all
+Good after All                                                              40 times   middle 0.21 s   slowest 0.26 s
+Use as Is                                                                   40 times   middle 0.18 s   slowest 0.24 s
+Scrap                                                                       40 times   middle 0.21 s   slowest 0.24 s
+Hold Goods                                                                  10 times   middle 0.23 s   slowest 0.24 s
+at the end, rows that do not agree: ledger 0, stock 0, operations 0, made 9500, decided 0
+500 items, 0 of them in batches
+Post a stock movement of 500 inspected lines                                 3 times   middle 8.79 s   slowest 9.60 s   target 18 s: met by all
+Post a receipt of 500 inspected lines, for an order                          3 times   middle 17.55 s   slowest 17.96 s   target 18 s: met by all
+at the end, rows that do not agree: ledger 0, stock 0, operations 0, made 9500, decided 0
+500 items, 0 of them in batches
+Post a receipt of 20 inspected lines                                        30 times   middle 0.75 s   slowest 1.15 s
+   above 1 s: 2 of 30
+Post a receipt of 20 lines without inspection                               30 times   middle 0.67 s   slowest 0.91 s
+   above 1 s: 0 of 30
+quinn.ross   erp_work_order_operation/view/outside_to_order                 slowest request 0.70 s   GET /auth/organization/list
+quinn.ross   report/erp_expiring_batches                                    slowest request 0.67 s   GET /auth/organization/get-active-member
+quinn.ross   erp_work_order_operation/view/to_do                            slowest request 0.67 s   GET /auth/organization/get-active-member
+quinn.ross   erp_work_order_operation/view/outside_to_send                  slowest request 0.72 s   GET /auth/organization/get-active-member
+quinn.ross   erp_production_report/view/being_worked_on                     slowest request 0.95 s   GET /meta/app
+quinn.ross   erp_work_order                                                 slowest request 0.61 s   GET /auth/organization/get-active-member
+quinn.ross   erp_work_order_material/view/reserved                          slowest request 0.65 s   GET /auth/organization/get-active-member
+quinn.ross   erp_production_report                                          slowest request 0.63 s   GET /auth/organization/get-active-member
+quinn.ross   dashboard/erp_quality_home                                     slowest request 0.75 s   GET /meta/object?package=app.objectstack.hoterp
+quinn.ross   erp_inspection/view/to_inspect                                 slowest request 0.57 s   GET /auth/organization/get-active-member
+quinn.ross   erp_inspection                                                 slowest request 0.78 s   GET /meta/app
+quinn.ross   erp_hold/view/open                                             slowest request 0.62 s   GET /auth/organization/get-active-member
+quinn.ross   erp_batch/view/blocked                                         slowest request 0.59 s   GET /auth/organization/get-active-member
+quinn.ross   erp_inspection_plan                                            slowest request 0.66 s   GET /auth/organization/get-active-member
+quinn.ross   report/erp_supplier_quality                                    slowest request 1.40 s   POST /analytics/dataset/query?callerPackage=app.objectstack.hoterp
+quinn.ross   report/erp_hold_reasons                                        slowest request 1.11 s   GET /meta/app
+quinn.ross   erp_batch                                                      slowest request 0.53 s   GET /auth/organization/get-active-member
+shane.cole   erp_work_order_operation/view/outside_to_order                 slowest request 0.65 s   GET /data/sys_inbox_message?top=20&sort=-created_at&filter=%5B%22user_id%22%2C%22%3D%22%2C%22Mu0bzMqsI1sFM5TmQO35e1XIr5c22gm7%22%5D
+shane.cole   report/erp_expiring_batches                                    slowest request 0.62 s   GET /auth/organization/get-active-member
+shane.cole   dashboard/erp_production_home                                  slowest request 0.68 s   GET /auth/organization/get-active-member
+shane.cole   erp_work_order_operation/view/to_do                            slowest request 0.73 s   GET /meta/app
+shane.cole   erp_work_order_operation/view/outside_to_send                  slowest request 0.61 s   GET /auth/organization/get-active-member
+shane.cole   erp_production_report/view/being_worked_on                     slowest request 0.55 s   GET /auth/organization/get-active-member
+shane.cole   erp_work_order                                                 slowest request 0.56 s   GET /auth/organization/get-active-member
+shane.cole   erp_work_order_material/view/reserved                          slowest request 0.61 s   GET /data/erp_work_order_material?populate=work_order%2Citem%2Cwarehouse&top=50&select=id%2Citem%2Creserved_quantity%2Cwork_order%2Cwarehouse%2Cstill_need
+shane.cole   erp_production_report                                          slowest request 0.59 s   GET /auth/organization/get-active-member
+shane.cole   dashboard/erp_quality_home                                     slowest request 0.68 s   GET /meta/object?package=app.objectstack.hoterp
+shane.cole   erp_inspection/view/to_inspect                                 slowest request 0.65 s   GET /auth/organization/get-active-member
+shane.cole   erp_inspection                                                 slowest request 0.81 s   GET /data/erp_supplier/volume-qs52
+shane.cole   erp_hold/view/open                                             slowest request 0.59 s   GET /auth/organization/get-active-member
+shane.cole   erp_batch/view/blocked                                         slowest request 0.53 s   GET /meta/app/erp_app/bundle
+shane.cole   erp_inspection_plan                                            slowest request 0.56 s   GET /auth/organization/get-active-member
+shane.cole   report/erp_supplier_quality                                    slowest request 1.15 s   GET /meta/app
+shane.cole   report/erp_hold_reasons                                        slowest request 0.55 s   GET /auth/organization/get-active-member
+shane.cole   erp_batch                                                      slowest request 0.66 s   GET /auth/organization/get-active-member
+petra.lind   erp_work_order_operation/view/outside_to_order                 slowest request 0.62 s   GET /auth/organization/get-active-member
+petra.lind   report/erp_expiring_batches                                    slowest request 0.58 s   GET /auth/organization/get-active-member
+petra.lind   dashboard/erp_production_home                                  slowest request 0.91 s   GET /meta/app
+petra.lind   erp_work_order_operation/view/to_do                            slowest request 0.65 s   GET /auth/organization/get-active-member
+petra.lind   erp_work_order_operation/view/outside_to_send                  slowest request 0.67 s   GET /auth/organization/get-active-member
+petra.lind   erp_production_report/view/being_worked_on                     slowest request 0.63 s   GET /auth/organization/get-active-member
+petra.lind   erp_work_order                                                 slowest request 0.73 s   GET /meta/app/erp_app/bundle
+petra.lind   erp_work_order_material/view/reserved                          slowest request 0.66 s   GET /auth/organization/get-active-member
+petra.lind   erp_production_report                                          slowest request 0.67 s   GET /auth/organization/get-active-member
+petra.lind   dashboard/erp_quality_home                                     slowest request 0.97 s   GET /meta/app
+petra.lind   erp_inspection/view/to_inspect                                 slowest request 0.64 s   GET /auth/organization/get-active-member
+petra.lind   erp_inspection                                                 slowest request 0.58 s   GET /auth/organization/get-active-member
+petra.lind   erp_hold/view/open                                             slowest request 0.55 s   GET /auth/organization/get-active-member
+petra.lind   erp_batch/view/blocked                                         slowest request 0.65 s   GET /meta/app/erp_app/bundle
+petra.lind   erp_inspection_plan                                            slowest request 0.63 s   GET /auth/organization/get-active-member
+petra.lind   report/erp_supplier_quality                                    slowest request 1.38 s   POST /analytics/dataset/query?callerPackage=app.objectstack.hoterp
+petra.lind   report/erp_hold_reasons                                        slowest request 1.11 s   GET /meta/app
+petra.lind   erp_batch                                                      slowest request 0.84 s   GET /meta/app/erp_app/bundle
+ines.hart    erp_work_order_operation/view/outside_to_order                 slowest request 0.64 s   GET /auth/organization/get-active-member
+ines.hart    report/erp_expiring_batches                                    slowest request 0.54 s   GET /auth/organization/get-active-member
+ines.hart    erp_work_order_operation/view/to_do                            slowest request 0.56 s   GET /auth/organization/get-active-member
+ines.hart    erp_work_order_operation/view/outside_to_send                  slowest request 0.56 s   GET /auth/organization/get-active-member
+ines.hart    erp_production_report/view/being_worked_on                     slowest request 0.57 s   GET /auth/organization/get-active-member
+ines.hart    erp_work_order                                                 slowest request 0.57 s   GET /auth/organization/get-active-member
+ines.hart    erp_work_order_material/view/reserved                          slowest request 0.54 s   GET /auth/organization/list
+ines.hart    erp_production_report                                          slowest request 0.54 s   GET /auth/organization/get-active-member
+ines.hart    dashboard/erp_quality_home                                     slowest request 0.59 s   GET /meta/object?package=app.objectstack.hoterp
+ines.hart    erp_inspection/view/to_inspect                                 slowest request 0.43 s   GET /data/erp_inspection?populate=item%2Cwarehouse%2Cbatch%2Csupplier%2Cwork_order%2Coperation%2Cplan%2Cinspector&top=50&select=id%2Cinspection_number%2Ci
+ines.hart    erp_inspection                                                 slowest request 0.57 s   GET /auth/organization/get-active-member
+ines.hart    erp_hold/view/open                                             slowest request 0.58 s   GET /auth/organization/get-active-member
+ines.hart    erp_batch/view/blocked                                         slowest request 0.57 s   GET /auth/organization/get-active-member
+ines.hart    erp_inspection_plan                                            slowest request 0.66 s   GET /auth/organization/get-active-member
+ines.hart    report/erp_supplier_quality                                    slowest request 0.38 s   GET /meta/app/erp_app/bundle
+ines.hart    report/erp_hold_reasons                                        slowest request 1.30 s   GET /meta/app
+ines.hart    erp_batch                                                      slowest request 0.62 s   GET /auth/organization/get-active-member
