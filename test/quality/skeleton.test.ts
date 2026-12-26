@@ -79,7 +79,7 @@ describe('Plans, inspections and holds', () => {
       // Several at once, and from a file.
       for (const [path, body] of [['deleteMany', { ids }], ['createMany', [wanted[object as keyof typeof wanted]]], ['import', { format: 'json', rows: [wanted[object as keyof typeof wanted]] }]] as const) await room.call(owner, 'POST', `/data/${object}/${path}`, body);
       const operations = [...ids.map((id) => ({ object, action: 'delete', id })), { object, action: 'create', data: wanted[object as keyof typeof wanted] }];
-      for (const operation of operations) expect((await room.call(owner, 'POST', '/batch', { operations: [operation], atomic: true })).ok, `${object} ${operation.action}`).toBe(false);
+      for (const operation of operations) expect(await room.call(owner, 'POST', '/batch', { operations: [operation], atomic: true }), `${object} ${operation.action}`).toMatchObject(refused);
       expect((await room.rows(object)).map(({ id }) => id).sort(), object).toEqual([...ids].sort());
     }
     expect(await save(owner, 'erp_inspection', inspections[0], { note: 'Behind the door' })).toMatchObject({ ok: true });
