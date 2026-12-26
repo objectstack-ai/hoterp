@@ -9,7 +9,7 @@ import { compare } from '../records.js';
 type Order = typeof SALES_ORDER | typeof PURCHASE_ORDER;
 
 /**
- * For the hook of an order, after `draftOnly`: customer or supplier and currency stay once it was confirmed (ORDER_KEEPS_PARTY). An order that was
+ * For the hook of an order, after `draftOnly` and `partyOnOrder`: customer or supplier and currency stay once it was confirmed (ORDER_KEEPS_PARTY). An order that was
  * confirmed once is not deleted: other documents may name it, and its number stands for something. That holds for people.
  */
 export const keptOnOrder = (ctx: LineHook, before: any, { object, number }: Order) => {
