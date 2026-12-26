@@ -172,9 +172,13 @@ export const outsideOnOrderLine = async (ctx: LineHook, taken: LineOfDraft): Pro
   if (!line.warehouse || (chosen && !typed('warehouse')))
     keep({ warehouse: work.product_warehouse || line.warehouse || (await ctx.api.object('erp_purchase_order').findOne({ where: { id } }))?.warehouse || null });
 };
-/** Rule 278, the last step of that hook: *on order* of the operation when a confirmed line is deleted. The purchase order is held, and the work order after it. */
-export const outsideOrderLineSaved = async (ctx: LineHook, { before }: LineOfDraft): Promise<void> => {
-  if (ctx.event !== 'beforeDelete' || !before.work_order_operation || whole(before.open_quantity || 0) <= 0) return;
+/**
+ * Rule 278, for a hook of its own: *on order* of the operation when a confirmed line is deleted. The hook of the line comes first and holds the purchase order, and this one the work
+ * order after it. The line is read again, because `ctx.previous` was read before the wait.
+ */
+export const outsideOrderLineDeleted = async (ctx: HookContext<'erp_purchase_order_line', 'beforeDelete'>): Promise<void> => {
+  const before = await ctx.api.object('erp_purchase_order_line').findOne({ where: { id: ctx.previous.id } });
+  if (!before?.work_order_operation || whole(before.open_quantity || 0) <= 0) return;
   const step = await ctx.api.object('erp_work_order_operation').findOne({ where: { id: before.work_order_operation } });
   if (!step) return;
   const order = (await takeOrders(ctx, [{ object: 'erp_work_order', ids: [step.work_order] }])).get(step.work_order) as unknown as WorkOrder;
