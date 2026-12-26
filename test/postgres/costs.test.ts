@@ -157,13 +157,13 @@ describe('Costs at the same moment', () => {
     await valued(...ten);
     const bothAreWriting = async () => {
       await room.issue('MAIN', ten.map((item) => ({ item, quantity: 1 })), { date: day(-4) });
-      const before = await averages();
       const kept = room.app.database.query(`begin; lock table erp_value_ledger in exclusive mode; select pg_sleep(11); commit`);
       const both = await vi.waitFor(async () => {
         const [{ waiting }] = await room.app.database.query<{ waiting: string }>(`select count(*) as waiting from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock' and query ilike 'insert into "erp_value_ledger"%'`);
         expect(Number(waiting)).toBe(2);
       }, { timeout: 6_000, interval: 100 }).then(() => true, () => false);
-      if (both) return { before, kept };
+      // Read now: while the two wait, nobody can write. The lock itself waits for a server that is in the middle of an item, so what is read before it can be out of date.
+      if (both) return { before: await averages(), kept };
       await kept;
       await valued(...ten);
       return null;
