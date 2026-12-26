@@ -19,6 +19,7 @@ export const erp_inspection: ObjectTranslationData = {
     plan: { label: '检验方案' },
     look_at_quantity: { label: '抽检数量', help: '需要取出查看多少，不决定任何结果。' },
     where_they_stand,
+    place: { label: '地点' },
     inspector: { label: '检验员' },
     started_at: { label: '开始时间' },
     finished_at: { label: '完成时间' },

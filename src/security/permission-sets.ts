@@ -190,6 +190,13 @@ const writes = (object: keyof typeof PLANS_OF, what: 'plans' | 'rest') =>
 const operations = ['erp_bill_of_materials_operation', 'erp_work_order_operation'] as const;
 const writesOperations = Object.fromEntries(operations.flatMap((object) => fieldsOf[object].map((field) => [`${object}.${field}`, { readable: true, editable: true }])));
 const plansOperations = Object.assign({}, ...operations.map((object) => writes(object, 'plans')));
+/**
+ * The operation of the bill that an operation of a work order was copied from. Who reads no bills would be shown a restricted record there, so the field is not for them.
+ * ⛔ Every set that reads operations of work orders names the field, because one that says nothing gives nothing to somebody who holds a second set that hides it.
+ */
+const COPIED_FROM = 'erp_work_order_operation.bill_operation';
+const READS_NO_BILLS = { [COPIED_FROM]: { readable: false, editable: false } };
+const READS_BILLS = { [COPIED_FROM]: { readable: true, editable: false } };
 
 /** Every one of these can be exported too. */
 const exported = <O extends object>(objects: O) =>
@@ -225,7 +232,7 @@ export const StockClerkPermissions = definePermissionSet({
     ...quality,
     erp_supplier_item: read,
   },
-  fields: READS_CREDIT,
+  fields: { ...READS_CREDIT, ...READS_NO_BILLS },
   systemPermissions: [
     'erp_enter_stock', 'erp_post_movement', 'erp_enter_deliveries', 'erp_enter_receipts', 'erp_see_free_stock',
     'erp_enter_issues', 'erp_post_issues', 'erp_trace_batches', 'erp_see_short_materials', 'erp_hold_goods',
@@ -257,7 +264,7 @@ export const StockManagerPermissions = definePermissionSet({
     ...exported({ ...bills, ...production, ...issues, ...reportCosts, ...quality, ...costs, ...costEntries }),
     ...thePlan,
   },
-  fields: READS_CREDIT,
+  fields: { ...READS_CREDIT, ...READS_BILLS },
   systemPermissions: [
     'erp_enter_stock',
     'erp_post_movement',
@@ -338,7 +345,7 @@ export const SalesPermissions = definePermissionSet({
     ...lateForCustomers,
     ...inspections,
   },
-  fields: READS_CREDIT,
+  fields: { ...READS_CREDIT, ...READS_NO_BILLS },
   systemPermissions: ['erp_keep_sales_orders', 'erp_see_sales_prices', 'erp_see_credit', 'erp_reserve_stock', 'erp_enter_deliveries', 'erp_see_free_stock', 'erp_see_short_materials', 'erp_see_customer_hold'],
   // `closedStates` and the hook of the order keep every order that was confirmed once.
   rowLevelSecurity: deletesAll('erp_sales_order'),
@@ -369,7 +376,7 @@ export const PurchasingPermissions = definePermissionSet({
     ...plan,
     ...inspections,
   },
-  fields: { ...READS_CREDIT, ...writes('erp_supplier_item', 'rest'), ...plansItem },
+  fields: { ...READS_CREDIT, ...READS_NO_BILLS, ...writes('erp_supplier_item', 'rest'), ...plansItem },
   systemPermissions: [
     'erp_keep_purchase_orders', 'erp_accept_differences', 'erp_decide_on_requests', 'erp_see_costs', 'erp_enter_receipts', 'erp_see_free_stock', 'erp_see_short_materials', 'erp_see_plan', 'erp_work_with_plan', 'erp_see_customer_hold',
   ],
@@ -423,6 +430,7 @@ export const ShopFloorPermissions = definePermissionSet({
   label: 'Shop Floor',
   description: 'Sees work orders and what there is to do, and reports what they made.',
   objects: { ...masterData, erp_stock_balance: read, ...production, erp_production_report: { ...enter, ...remove }, ...quality },
+  fields: READS_NO_BILLS,
   systemPermissions: ['erp_report_production', 'erp_see_free_stock', 'erp_see_short_materials'],
   // Everyone reads all reports, and a draft is changed and deleted by whoever made it: the object's `sharingModel`.
 });
@@ -434,6 +442,7 @@ export const FetchesMaterialsPermissions = definePermissionSet({
   description: 'Adds issuing materials for work orders and bringing them back.',
   // Whoever may hold goods opens what they held, and whoever is refused goods the inspection or the hold that the refusal names.
   objects: { ...masterData, erp_stock_balance: read, erp_work_order: read, erp_work_order_material: read, erp_work_order_operation: read, ...issues, ...inspections },
+  fields: READS_NO_BILLS,
   systemPermissions: ['erp_enter_issues', 'erp_post_issues', 'erp_see_free_stock', 'erp_see_short_materials', 'erp_hold_goods'],
   rowLevelSecurity: deletesAll('erp_material_issue'),
 });
@@ -514,7 +523,7 @@ export const InspectorPermissions = definePermissionSet({
   label: 'Inspector',
   description: 'Inspects goods, and puts goods aside that are not OK.',
   objects: inspecting,
-  fields: READS_CREDIT,
+  fields: { ...READS_CREDIT, ...READS_NO_BILLS },
   systemPermissions: ['erp_inspect_goods', 'erp_hold_goods', 'erp_see_customer_hold'],
 });
 

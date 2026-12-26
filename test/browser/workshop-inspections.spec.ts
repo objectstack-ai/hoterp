@@ -53,6 +53,8 @@ test.describe('on a phone', () => {
     for (const step of steps) expect(await room.press('erp_work_order_operation', 'erp_report_operation', step, 'shopFloor', { good_quantity: 10, minutes: 5 })).toMatchObject({ ok: true });
     const [{ inspection_number }] = await room.inspections({ operation: steps[1] });
     await openAs(page, room.app, room.users.inspector, 'erp_inspection/view/to_inspect');
+    // The card says where to go.
+    await expect(page.getByText(`20 · Pack · ${order_number}`, { exact: true })).toBeVisible();
     await page.getByText(inspection_number, { exact: true }).click();
     for (const what of [order_number, '20 · Pack']) await expect(page.getByText(what).first()).toBeVisible();
     await button(page, 'Finish').click();
@@ -64,6 +66,31 @@ test.describe('on a phone', () => {
     await button(dialog, 'Finish').click();
     await expect(page.getByText(new RegExp(`^${inspection_number} is done\\. What was rejected is held: HG-\\d+\\.$`))).toBeVisible();
     expect(await room.at('DESK')).toMatchObject({ on_hand: 9, waiting: 0, held: 0, usable: 9 });
+  });
+
+  test('an inspector reads on the card in which warehouse goods wait, and where in it', async ({ page }) => {
+    await room.receipt('PANEL', 100);
+    await room.receipt('OIL', 5);
+    const [panels] = await room.inspections({ item: room.idOf('PANEL'), status: 'open' });
+    expect(await room.call('inspector', 'PATCH', `/data/erp_inspection/${panels!.id}`, { where_they_stand: 'Goods In, rack 3' })).toMatchObject({ ok: true });
+    await openAs(page, room.app, room.users.inspector, 'erp_inspection/view/to_inspect');
+    for (const place of ['Goods In, rack 3 · Main Warehouse', 'Main Warehouse']) await expect(page.getByText(place, { exact: true })).toBeVisible();
+  });
+
+  test('the shop floor is shown nothing of the bill that an operation was copied from', async ({ page, browser }) => {
+    const bill = await making.draftBill({ item: 'DESK', makes: 1, lines: [{ item: 'PANEL', quantity: 1, how_taken: 'by_hand' }], operations: [{ operation_number: 10, name: 'Assemble', reported: true }] });
+    expect(await room.press('erp_bill_of_materials', 'erp_activate_bill', bill.id, 'production')).toMatchObject({ ok: true });
+    const { id } = await making.draftWorkOrder({ product: 'DESK', quantity: 10, bill: bill.id });
+    const [operation] = await room.rows('erp_work_order_operation', { work_order: id });
+    expect(operation!.bill_operation).toBe(bill.operations[10]);
+    const record = `erp_work_order_operation/record/${operation!.id}`;
+    const planner = await browser.newPage(phone);
+    await openAs(planner, room.app, room.users.production, record);
+    await expect(planner.getByText('Copied From').first()).toBeVisible();
+    await planner.close();
+    await openAs(page, room.app, room.users.shopFloor, record);
+    await expect(page.getByText('Planned Minutes').first()).toBeVisible();
+    for (const what of ['Copied From', 'Restricted record']) await expect(page.getByText(what)).toHaveCount(0);
   });
 
   test('a quality manager scraps pieces at an operation by mistake, takes it back and passes them on', async ({ page }) => {
