@@ -134,7 +134,10 @@ button: nothing on it is open, and it leaves the lists of open work.
 
 "A receipt or delivery" means one that brings what was ordered. Returns are named where they are meant. What a draft holds or asks
 for (a draft receipt, delivery or request, or an order line never confirmed, also a new line on a reopened order) is what Post, Submit or Confirm would make of its
-line now: rule 2 with what the unit holds today, and nothing for a line that breaks rule 1 or 2.
+line now: rule 2 with what the unit holds today. Where a draft is counted so that nothing is asked for twice (rules 47 and 49,
+and in stage 5 rules 255 and 273), a line that rule 2 would refuse counts too, with its quantity × what its unit holds, not
+rounded; only a line that breaks rule 1, and one in a unit that the item no longer has, count for nothing there. Everywhere else
+a line that breaks rule 1 or 2 counts for nothing.
 
 **Order lines**
 
@@ -293,12 +296,13 @@ line now: rule 2 with what the unit holds today, and nothing for a line that bre
     last hourly check, less what drafts already ask for that item and warehouse, and what remains is in the base unit and
     rounded up to the item's decimals. Drafts are here draft requests, and purchase order lines never confirmed that name no
     request line, because what is requested is in *projected* already. A new line on a reopened order was never confirmed, the
-    lines beside it were. From a request line it is what is open, less what purchase order lines never confirmed hold for it, in
-    the unit rule 36 would use, with Submit in place of Confirm and the line's base quantity in place of *ordered*. Lines with
-    nothing left are not on the draft, and the answer names the drafts that already ask for them; of drafts that the caller may
-    not read it gives only the number. Lines without an item, without an active supplier, or of a stock item without a warehouse
-    are left alone and named in the answer. A supplier that was chosen for all of them and is inactive is refused, and nothing
-    is made.
+    lines beside it were. A line that Submit or Confirm would refuse for its quantity, such as 2.5 pieces, counts with that
+    quantity: somebody is asking for the goods already, and the answer names the draft. From a request line it is what is open,
+    less what purchase order lines never confirmed hold for it, in the unit rule 36 would use, with Submit in place of Confirm
+    and the line's base quantity in place of *ordered*. Lines with nothing left are not on the draft, and the answer names the
+    drafts that already ask for them; of drafts that the caller may not read it gives only the number. Lines without an item,
+    without an active supplier, or of a stock item without a warehouse are left alone and named in the answer. A supplier that
+    was chosen for all of them and is inactive is refused, and nothing is made.
 48. In rule 24 *usable* gives way to **projected**, for what is low and what is suggested: **projected** = usable + open on live
     purchase orders into the warehouse + open on submitted requests for it − open on live sales orders from it. A level is low
     when projected is below the minimum, and the suggestion is target − projected. A level that is not low has no suggestion, and
@@ -309,10 +313,10 @@ line now: rule 2 with what the unit holds today, and nothing for a line that bre
     left are not on it, and the answer says why, as for *Order*. **Request what is missing** on a sales order makes one with, for
     each line of a stock item, what is open − reserved − what is free (if above zero), shared as in rule 36 − what live purchase
     orders and requests for the line will still bring (a submitted request its *open*; a draft request, or a purchase order line
-    never confirmed that names no request line, its base quantity; as in rule 45, one for another item than the line has by now
-    counts for nothing). *Needed by* is the day the sales line is promised for. Lines with nothing missing are left out, and
-    without any line no request is made. The quantities are in the base unit,
-    rounded up to the item's decimals, as a draft may hold a part that nobody can order.
+    never confirmed that names no request line, its base quantity; one whose quantity rule 2 would refuse counts as in rule 47;
+    as in rule 45, one for another item than the line has by now counts for nothing). *Needed by* is the day the sales line is
+    promised for. Lines with nothing missing are left out, and without any line no request is made. The quantities are in the
+    base unit, rounded up to the item's decimals, as a draft may hold a part that nobody can order.
 50. A service is never in stock: it is not tracked in batches, and has no reorder level, movement or count. An item with reorder
     levels does not become a service until they are deleted: the change is refused and says so. The kind of an item cannot
     change once an order line, a request line or a ledger row names it, and neither can its base unit and decimals. The ledger
@@ -570,8 +574,8 @@ The whole stage is agreed once and built and accepted in two parts, each of whic
 - **2B Requests:** purchase requests with their actions, *Request*, and *Request what is missing*. Until it is there, open requests
   count as zero, and a purchase order line is linked to a sales order line by hand.
 
-2B is accepted with examples EX-02-01, 44 to 48, 73, 74, 76, 78, the first case of 79, 80, 84, 95 and the request rows of 53; 2A
-with all others.
+2B is accepted with examples EX-02-01, 44 to 48, 73, 74, 76, 78, the first case of 79, 80, 84, 95, 136 and the request rows of
+53; 2A with all others.
 
 ## Speed the stage is held to
 

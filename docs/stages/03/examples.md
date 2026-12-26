@@ -611,8 +611,9 @@ Rules 73, 81, 86.
 
 ### EX-03-69 When accounts can be closed
 
-Stock is closed through T−5. Accounts are closed through T−3, then through T−5 while a posted movement has not been valued yet,
-then through T−5 after the next run. Then stock is reopened to T−8.
+10 DESK were received for an order on T−8. Stock is closed through T−5. MILL's bill for them, dated T−6, is posted. Accounts are
+closed through T−3, then through T−5 while that bill has not been valued yet, then through T−5 after the next run. Then stock is
+reopened to T−8.
 
 **Answer.** Refused, refused, done, refused.
 
@@ -1823,3 +1824,229 @@ order.
 720.00, because the first draft holds all that is billed on the newer one.
 
 Rules 57, 58.
+
+### EX-03-187 A quantity without a unit
+
+NORTH's order for 5 pails of GLUE at 25.00, 2.5 kg each, is delivered. A bill is written by hand: its line names the order line and has the
+quantity 5 and no unit. 2 pails come back without a replacement. A credit is written by hand: its line names the line of the bill and has
+the quantity 2 and no unit.
+
+**Answer.** 5 pails, 12.5 kg, 125.00. The credit: 2 pails, 5 kg, 50.00.
+
+Rules 51, 57.
+
+### EX-03-188 A set cost while there is a price
+
+An order for 10 DESK without a price is received on T−10. On T−5 it is reopened and confirmed at 100.00. A *set cost* of 90.00 for the
+receipt is posted, dated T−3; then one dated T−7.
+
+**Answer.** The first is refused: on T−3 the order line has a price, and the message says to reopen the order, correct the price and
+confirm. The second is posted: the receipt is worth 0.00 through T−8, 900.00 on T−7 and T−6, and 1,000.00 from T−5 on.
+
+Rules 74, 75.
+
+### EX-03-189 What is typed on a cost entry
+
+10 DESK are received without an order at 100.00 and billed. A freight bill has a line of 100.00, and a credit *price only* of 20.00 names
+it. A new cost entry is saved without a kind. Then an *added cost* names the freight line and the receipt: with a cost of 5.00 typed beside
+the receipt; with the amount 100.00; with the amount 50.00; with no amount.
+
+**Answer.** Not saved: nobody has chosen a kind. Refused, refused, refused. With no amount it is posted, and Post writes 80.00: the receipt
+is worth 1,080.00.
+
+Rules 74, 76.
+
+### EX-03-190 Freight taken back in the next month
+
+5 January: 10 DESK are received without an order at 100.00 and billed. 6 January: a freight bill of 50.00. 7 January: a cost entry adds it
+to the receipt. January is closed. 3 February: the cost entry is reversed. February is closed, and both months are exported.
+
+**Answer.** The reversal is an entry of its own, *added cost*, 50.00, with the share 50.00 and the status *reversal*.
+
+| | January | February |
+|---|---|---|
+| *Added cost* in the month in figures | 50.00 | −50.00 |
+| Stock at the end | 1,050.00 | 1,000.00 |
+| Journal: stock | debit 1,050.00 | credit 50.00 |
+| Journal: freight | credit 50.00 | debit 50.00 |
+| Journal: cost of goods | credit 1,000.00 | |
+
+Rules 76, 89, 91.
+
+### EX-03-191 A return taken back after the average has moved
+
+10 DESK are received at 10.00 on T−10, and 4 of them delivered to NORTH for an order on T−8. On T−6 6 are received at 20.00, and 2 of the 4
+come back. On T−3 that return is reversed.
+
+**Answer.** The delivery −40.00 and the return 20.00: on T−6 14 in stock, worth 200.00. From T−3 on the return is worth the average of T−6
+without it, (60.00 + 120.00) ÷ 12 = 15.00 each: +10.00, dated T−3. Its reversal leaves at −30.00. Left 12, worth 180.00.
+
+Rules 73, 77, 78, 79.
+
+### EX-03-192 Freight that is billed before the goods are here
+
+The carrier's bill for 50.00 is dated 30 January. The goods, 10 DESK without an order at 100.00, are received and billed on 3 February. A
+cost entry dated 30 January adds the freight to the receipt. Then January and February are closed and exported.
+
+**Answer.** The added cost is dated 3 February: stock is worth 0.00 on 31 January and 1,050.00 on 3 February. The journal of January has no
+rows, and the freight account stands at 50.00. The journal of February: debit stock 1,050.00, credit freight 50.00 and cost of goods
+1,000.00. Freight then stands at 0.00.
+
+Rules 73, 76, 91.
+
+### EX-03-193 A rate entered in the morning
+
+As case 3 of EX-03-113. The rate of 0.80 from 1 February is entered at nine in the morning of 11 February, and nothing else is posted.
+
+**Answer.** The first run after nine o'clock values the receipt at 5,000.00, *expected*, and HOLZ's DESK leave *Costs missing*. Nobody waits
+for the run of the night, and closing October is not refused for them any more.
+
+Rule 88, *Upgrading*.
+
+### EX-03-194 A replacement and the limit
+
+NORTH's limit is 1,500.00. Its order for 10 DESK at 100.00 is delivered and billed, and 4 come back: a. with a replacement wanted; b.
+without one. Another order is confirmed, once for 500.00 and once, instead of that, for 500.01. In case b the same is tried with the first
+order closed; and, again instead of that, the 4 are credited and an order for 900.00 is confirmed.
+
+**Answer.** a. 1,000.00 owed + 400.00 open − 400.00 billed above what NORTH has = 1,000.00: 500.00 is confirmed, 500.01 refused. b. Nothing
+is open, so nothing is taken off: 1,000.00, and the same two answers, whether the first order is closed or not. After the credit NORTH
+counts with 600.00, and 900.00 is confirmed.
+
+Rule 85.
+
+### EX-03-195 A cent between the order and the bill
+
+SOUTH's tax rate is 7.25 percent. Two issues with the reason sale hand SOUTH 1 SCREW each, at the sales price of 1.00. What counts for the
+limit, before and after one bill for both? In another case SOUTH's order for 2 DESK at 5.00 is delivered and billed, and 1 comes back with a
+replacement wanted. In a third SOUTH's order for 2 SCREW at 1.00 has 1 delivered and not billed, and 1 open.
+
+**Answer.** Each movement is taxed by itself: 1.07 + 1.07 = 2.14. The bill has 2.00 + 0.15 = 2.15 (0.145), and then 2.15 counts. In the
+other case 10.73 is owed (10.00 + 0.725); 5.36 is open (5.00 + 0.3625); 5.37 is taken off, half of the bill's tax with it (5.00 + 0.365):
+10.72. In the third what is to bill and what is open are taxed apart: 1.07 + 1.07 = 2.14.
+
+Rules 53, 57, 85.
+
+### EX-03-196 Credit approved before there was tax
+
+A draft order of NORTH for 10 DESK at 100.00 is from before the tax. NORTH's tax rate is 20 percent and its limit 500.00. *Approve credit*,
+then Confirm. In a second case the price is changed to 110.00 in between. In a third the customer is changed to SOUTH in between, whose
+limit is 500.00 too.
+
+**Answer.** Approved are 1,200.00, tax included, and the order is confirmed with that total. In the second case refused: 1,320.00 is more.
+In the third refused: the approval was for NORTH.
+
+Rule 85, *Upgrading*.
+
+### EX-03-197 A statement that is printed later
+
+NORTH owes 500.00. Somebody of Accounts presses *Statement* at ten o'clock. At eleven a payment of 200.00 is posted. The statement is
+printed at twelve. The accounts manager looks for it. 31 days later the one who asked looks for it.
+
+**Answer.** The print says 500.00 and that it was worked out at ten o'clock. The accounts manager does not see it and presses *Statement*
+for one of their own, which says 300.00. After 31 days it is gone.
+
+Rule 84, *Who may do what*.
+
+### EX-03-198 Almost at the limit
+
+NORTH's limit is 1,000.00. It owes 999.99, and SOUTH owes EUR 400.00. *Credit Limits* and *Ageing* are opened. Then NORTH is billed 0.01
+more.
+
+**Answer.** *Used* is below 100 % for NORTH, and 100 % after the last bill. *Ageing* is one table with a sum of 999.99 in USD and one of
+400.00 in EUR, and no sum of both.
+
+Rules 83, 85.
+
+### EX-03-199 Ageing by the due date of today
+
+NORTH has bill A, 300.00, dated T−40 and due T−20, and bill B, 200.00, dated T−20 and due T+10. Stock and accounts are closed through T−10.
+*Change due date* sets A to T+5. *Ageing* is opened for T−5, for T and for T+15.
+
+**Answer.** The due date is changed, although A is dated in a closed period.
+
+| Day | Not due | 1 to 30 days |
+|---|---|---|
+| T−5 | 500.00 | 0.00 |
+| T | 500.00 | 0.00 |
+| T+15 | 0.00 | 500.00 |
+
+On T−5 A was 15 days overdue before the change. For T+15 the window says that this is so if nothing is paid.
+
+Rules 54, 83, 86.
+
+### EX-03-200 What is posted today does not hold up last month
+
+10 DESK were received for an order on T−8 and are valued. Stock is closed through T−5. Today 2 of them are delivered, and before the next
+run accounts are closed through T−5. In another case 5 OIL were received on T−7 as well, the first ever. That receipt was posted today, then
+stock was closed through T−5, then the 2 DESK were delivered, and no run has come since.
+
+**Answer.** Closed: the delivery is dated after T−5. In the other case refused: OIL was never valued. After the next run it is closed.
+
+Rules 73, 88.
+
+### EX-03-201 Two months are closed, and one is exported
+
+Today is 5 April. 5 January: 10 DESK are received without an order at 100.00 and billed. 20 January: 4 are delivered to NORTH for an order.
+10 February: 3 more. January, February and March are closed. Exports are made through 31 January, through 28 February, through 31 March, and
+through 6 April.
+
+**Answer.**
+
+| Export through | Documents | Cost journal |
+|---|---|---|
+| 31 January | the supplier's bill of 1,000.00 | January: debit stock 600.00, credit cost of goods 600.00 |
+| 28 February | none | February: credit stock 300.00, debit cost of goods 300.00 |
+| 31 March | none | March has no change and no rows; the answer says that the export is empty, and it keeps that it took March |
+| 6 April | refused: it lies after today | |
+
+Cost of goods stands at 400.00 after the first and at 700.00 after the second.
+
+Rules 90, 91.
+
+### EX-03-202 A credit and a reversal in the spreadsheets
+
+Bills A, 100.00, and B, 90.00, of NORTH are dated in January and exported through 31 January. On 3 February A is reversed; on 4 February a
+credit *price only* of 30.00 names a line of B. An export is made through 28 February.
+
+**Answer.** Bills: two rows, the reversal of A with −100.00, and the credit with 30.00, which says that it is a credit.
+
+Rules 90, 91.
+
+### EX-03-203 A price reduction on goods without a cost
+
+As EX-03-99, and a credit *price only* of 20.00 names the line of the bill before the cost is set.
+
+**Answer.** Both lines say *cost missing* and have no margin, and the total says that it leaves out two. After *Set cost* to 90.00 the bill
+has 360.00 and the credit −20.00, together 340.00.
+
+Rules 75, 82.
+
+### EX-03-204 The role table, third part
+
+A count has found 2 DESK that have no cost. There is a purchase order with a price, and an export. For each attempt a separate user holds
+only the named set.
+
+| Who | Attempt | Answer |
+|---|---|---|
+| Accounts manager | open the count and its lines; make a new count; post a *set cost* for its line | yes; no; yes |
+| Accounts | open the count; read under *Costs missing* that 2 DESK of that count have no cost | no; yes |
+| Purchasing | read the price on the purchase order; read the average of DESK; press *Where and at Which Cost* | yes; no; no |
+| Purchasing | press *Statement* on a supplier | no |
+| Stock manager | read the average of DESK; press *Where and at Which Cost*; read a margin | yes; yes; no |
+| Accounts | download a file of the export; take the export back | yes; no |
+| Sales | read a file of the export or its rows | no |
+
+**Answer.** As in the table.
+
+*Who may do what*.
+
+### EX-03-205 Two hundred lines of one supplier
+
+MILL has brought 200 lines of 1 DESK at 10.00, dated T−9, and PAINTCO 50 lines of 1 DESK at 20.00, dated T−2, all without an order, and
+nothing is billed. *Received, not billed* is opened for T−1, then for the same day with PAINTCO.
+
+**Answer.** The total is 3,000.00, MILL 2,000.00 and PAINTCO 1,000.00; the 200 lines below are all MILL's, because they are older. With
+PAINTCO: 1,000.00 and its 50 lines.
+
+*Screens*, rule 89.
