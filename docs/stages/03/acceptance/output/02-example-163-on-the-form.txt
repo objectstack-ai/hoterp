@@ -1,0 +1,9 @@
+computer en      first case, the form shows JPY
+computer en ok   first case: ["JPY",4500,30]
+computer en      fifth case, NORTH before the line, the form shows 
+computer en ok   fifth case, NORTH before the line: ["USD",4500,4500]
+computer en      seventh case, NORTH after the line was typed, the form shows 
+computer en ok   seventh case, NORTH after the line was typed: ["USD",4500,4500]
+computer en ok   answers with an error of the server: []
+computer en ok   pages wider than the screen: []
+5 answers as calculated, 0 not

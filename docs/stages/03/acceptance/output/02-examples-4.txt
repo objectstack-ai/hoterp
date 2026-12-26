@@ -1,0 +1,20 @@
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+EX-03-114 ok   first bill: 750
+EX-03-114 ok   the draft holds: 2
+EX-03-114 ok   the old draft: refused, "Line 1: the price, the discount or the tax rate of DESK-IKVKRN has changed on SO-000326. Delete the line, then press Bill on the order again."
+EX-03-114 ok   the new one: 270
+EX-03-114 ok   the last: 675
+EX-03-114 ok   the first stays: 750
+EX-03-114 ok   NORTH is billed in all: 1695
+EX-03-114 ok   the order says: 1620
+19 answers as calculated, 0 not
