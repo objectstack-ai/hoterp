@@ -335,6 +335,17 @@ describe('Ordering outside work', () => {
       expect(Number((await room.operation(work, 20)).at_supplier_quantity)).toBe(1);
     });
 
+    it('Finish names an order for an operation that is done in the house by now, when the closed order was reopened', async () => {
+      const { id, number } = await room.confirmedPurchase('Bright Coating', [{ for: [work], quantity: 20 }]);
+      await room.good(room.closeOrder(id));
+      await room.good(room.reopen(work));
+      await room.good(room.change(work, 20, { service: null }));
+      await room.good(room.reopenOrder(id));
+      await room.good(room.release(work));
+      expect((await room.numbers(work))[0]).toBe(20);
+      expect(await room.good(room.tryFinish(work, true))).toMatchObject({ purchase_orders: number });
+    });
+
     it('Cancel of a work order names what is on order for it too', async () => {
       const other = await room.usualOrder(8, 0);
       const { id, number } = await room.confirmedPurchase('Bright Coating', [{ for: [other.id], quantity: 8 }]);
@@ -490,7 +501,7 @@ describe('Ordering outside work', () => {
 
   // *Who may do what*
   it('EX-05-49 a stock clerk and Shop Floor do not order outside work', async () => {
-    for (const by of ['clerk', 'shopFloor', 'production'] as const) expect(await room.tryOrder([work], 20, by), by).toMatchObject({ ok: false });
+    for (const by of ['clerk', 'shopFloor', 'production'] as const) expect(await room.tryOrder([work], 20, by), by).toMatchObject({ ok: false, status: 403 });
     expect(await room.rows('erp_purchase_order')).toEqual([]);
   });
 });
