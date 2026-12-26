@@ -128,36 +128,38 @@ installations, by a session that had no part in the design, the code or the revi
 ([issue 435](https://github.com/objectstack-ai/hoterp/issues/435)). No code and no test of the app was read for it, and nothing was repaired on
 the way.
 
-**Result: passed on `bb2f178`, with ObjectStack `0.0.0-next-20261225025254`, and with two findings.** Every example of the part gives the calculated answer. A year by the meter gives the 14 jobs of
-the calendar worked out before. None of the two findings makes a wrong number: one list shows too many machines
-([objectstack#45832](https://github.com/objectstack-ai/objectstack/issues/45832)), and the owner of the installation can change a reading
-([#441](https://github.com/objectstack-ai/hoterp/issues/441)). It is not to be released before the platform's next official version, for the
-reason given for 6E-1.
+**Result: passed on `bb2f178`, with ObjectStack `0.0.0-next-20261225025254`, and with three findings.** Every example of the part gives the calculated answer. A
+year by the meter gives the 14 jobs of the calendar worked out before. One list shows too many machines
+([objectstack#45832](https://github.com/objectstack-ai/objectstack/issues/45832)). Two findings can make a wrong number: when the owner of the installation changes
+the reading of a done job, the job and *next due* do not follow ([#441](https://github.com/objectstack-ai/hoterp/issues/441)); and when **Replace Meter** is pressed
+twice with the same numbers on a meter of kilometres, the run is counted twice, about which the design says nothing (check 4). It is not to be released before the
+platform's next official version, for the reason given for 6E-1.
 
-- **Commit:** `bb2f178389fc33122ac17865fd2afd84481d9295`, on ObjectStack `0.0.0-next-20261225025254`, PostgreSQL 17.12.
-- **Day:** 2026-12-26, UTC.
+- **Commit:** `bb2f178389fc33122ac17865fd2afd84481d9295`, on ObjectStack `0.0.0-next-20261225025254`, PostgreSQL 17.12. [Output](acceptance/6e2/output/00-versions.txt)
+- **Day:** 2026-12-26, UTC. After the first review, on the same day and build and on a new database, what it found missing was tried: [output](acceptance/6e2/output/08-after-the-review.txt).
 - **Design and examples** are those of `bb2f178`, with what rule 157 says since 6E-1 (EX-06-81 and 83).
 - **New examples:** [thirteen](acceptance/6e2/new-examples.md), worked out after reading the design, the manual and `examples.md`, before HotERP was started.
-  The card asks for them before `examples.md` is read; that was not so. Their numbers are in no example.
+  The card asks for them before `examples.md` is read; that was not so. A few of their numbers are in examples too, such as every 500 hours made 50 before; the cases and their answers are new.
 
 ### Checks of 6E-2
 
 | | Check | Result | What was seen |
 |---|---|---|---|
-| 1 | Examples over REST | passed | EX-06-14 to 16, 20 to 24, 29, 45, 46, 50, 52, 56, 58, 68 to 83, the rows of 17 and the attempts of 44 about a meter, and NEW-1 to 12, each by the person who does it. Readings also straight into the list, as an integration does. 399 answers, 397 as calculated. One of the other two is the finding about the owner. The other is no fault: after **Reopen**, *Cancelled when due* is *no* and not empty, as in 6E-1. [Output](acceptance/6e2/output/01-examples-over-rest.txt) |
-| 2 | Who may do what | passed, one finding | An employee enters a reading and deletes none; a technician deletes their own; a maintenance manager deletes any, corrects and replaces; nobody else does. Nobody sets a run, a due run or what a job was skipped at. The owner can change a reading. For a done job's reading that leaves the job at 700, the reading at 750 and *next due* where it was. More rules, 16 of 17 answers as the script wanted; the other is no fault: a meter that was never read can be replaced, and gets both readings. [Output](acceptance/6e2/output/02-owner-and-more-rules.txt) |
+| 1 | Examples over REST | passed | EX-06-14 to 16, 20 to 24, 29, 45, 46, 50, 52, 56, 58, 68 to 83, the rows of 17 and the attempts of 44 about a meter, and NEW-1 to 12, each by the person who does it. Readings also straight into the list, as an integration does. 399 answers, 397 as calculated. One of the other two is the finding about the owner. The other is no fault: after **Reopen**, *Cancelled when due* is *no* and not empty, as in 6E-1. [Output](acceptance/6e2/output/01-examples-over-rest.txt). The third case of EX-06-75 was tried after the review, cancelled with the clock on T−10; what a job of that time does not have was emptied in the database |
+| 2 | Who may do what | passed, one finding | An employee enters a reading and deletes none; a technician deletes their own; a maintenance manager and an administrator delete any, correct and replace. An employee, a technician and a stock clerk were refused both, and so was the owner; the keeper of the master data and the stock manager were refused **Replace Meter**. The owner can delete a reading. A maintenance manager, an administrator and the owner tried to set a run, a due run and what a job was skipped at, and could not ([output](acceptance/6e2/output/01-examples-over-rest.txt), EX-06-44). The owner can change a reading. For a done job's reading that leaves the job at 700, the reading at 750 and *next due* at 1,200, where rule 156 gives 1,250. More rules, 16 of 17 answers as the script wanted; the other is no fault: a meter that was never read can be replaced, and gets both readings. [Output](acceptance/6e2/output/02-owner-and-more-rules.txt) |
 | 3 | A year by the meter (NEW-13) | passed | Three plans, by hours, by kilometres or date, and by kilometres with a new meter in June. 365 days with a check on each: 14 jobs, each made, due, planned, overdue and closed as in the [calendar](acceptance/6e2/output/03-calendar-by-hand.txt), with the same next due. [Output](acceptance/6e2/output/03-a-year-by-the-meter.txt) |
-| 4 | Many at once | passed | On one machine: twenty readings; ten **Replace Meter**; **Correct Reading** twice beside a Finish and a reading; ten copies of a plan. And 40 machines read while the check makes their jobs. No reading out of order, one replacement, one copy, one job for each plan, and *next due* follows the last correction. [Output](acceptance/6e2/output/04-many-at-once.txt) |
-| 5 | On the screens | passed, one finding | Typed key by key: a reading of 1.05 on a [phone](acceptance/6e2/pictures/reading-on-a-phone.jpg), a plan every 1,000.05 kilometres, Finish with and without a reading, a correction, a [new meter](acceptance/6e2/pictures/machine-after-a-new-meter.jpg), a [copy](acceptance/6e2/pictures/copied-to-other-equipment.jpg). All are stored as typed. A job and a plan show what the new meter will show when they are [due](acceptance/6e2/pictures/job-after-a-new-meter.jpg). *Meters Not Read for 30 Days* counts right, 6; the list behind it has [108](acceptance/6e2/pictures/list-behind-meters-not-read.jpg), and 111 when more machines had come. [Output](acceptance/6e2/output/05-on-the-screens.txt), the [numbers and their lists](acceptance/6e2/output/05-overview.txt) |
-| 6 | The manual, both languages | passed, but for that list | *Meters and Plans by Run* beside the screens, and its Chinese page beside the [Chinese ones](acceptance/6e2/pictures/replace-meter-in-chinese.jpg): every button and field has the name the page gives. "Press the number to see which" is not true until the list is repaired. [Output](acceptance/6e2/output/05-in-chinese.txt) |
-| 7 | The demo company | passed | A van, a saw and a compressor with a meter, 13 readings and three plans by run. The compressor, last read on 15 November, is the one that *Meters Not Read for 30 Days* counts. No job there is due by run yet |
+| 4 | Many at once | passed, one finding | On one machine: twenty readings; ten copies of a plan; **Correct Reading** three times beside a reading, where the job, *next due* and the waiting job agree on one of the three each time. **Correct Reading** beside the Finish of the next job. 40 machines read twice each while the check makes their 40 jobs, with nobody pressing **Make Job Now**; and 40 where it is pressed at the same moment, which made nearly all of those jobs. No reading out of order, one copy, one job for each plan. **The finding:** ten **Replace Meter** with the same numbers give one replacement on a meter of hours, because the second would be too many hours for a day. On a meter of kilometres all ten are done: old meter 300, new meter 0, and the run is 3,000. Each can be taken back. Rule 153 does not say what is meant. [Output](acceptance/6e2/output/04-many-at-once.txt), [after the review](acceptance/6e2/output/08-after-the-review.txt) |
+| 5 | On the screens | passed, one finding | Typed key by key: a reading of 1.05 on a [phone](acceptance/6e2/pictures/reading-on-a-phone.jpg), a plan every 1,000.05 kilometres, Finish with and without a reading, a correction, a [new meter](acceptance/6e2/pictures/machine-after-a-new-meter.jpg), a [copy](acceptance/6e2/pictures/copied-to-other-equipment.jpg). All are stored as typed. A job and a plan show what the new meter will show when they are [due](acceptance/6e2/pictures/job-after-a-new-meter.jpg). *Meters Not Read for 30 Days* counts right, 6; the list behind it has [108](acceptance/6e2/pictures/list-behind-meters-not-read.jpg), and 111 when more machines had come. In the first output the number is 9, because a second walk had added three machines. [Output](acceptance/6e2/output/05-on-the-screens.txt), the [numbers and their lists](acceptance/6e2/output/05-overview.txt) |
+| 6 | The manual, both languages | passed, but for that list | *Meters and Plans by Run* beside the screens, and its Chinese page beside the [Chinese ones](acceptance/6e2/pictures/replace-meter-in-chinese.jpg): the buttons and fields that were looked at have the names the page gives, *Skipped On*, *Skipped at the Run* and *Correct Reading* among them. "Press the number to see which" is not true until the list is repaired. [Output](acceptance/6e2/output/05-in-chinese.txt) |
+| 7 | The demo company | passed | A van, a saw and a compressor with a meter, 13 readings and three plans by run. The compressor, last read on 15 November, is the one that *Meters Not Read for 30 Days* counts. No job there is due by run yet. [Output](acceptance/6e2/output/09-demo-company.txt) |
 | 8 | Speed, repeated for 6E-1 | passed | See below. [Output](acceptance/6e2/output/06-speed.txt) |
-| 9 | At the end | passed | In both installations no plan has two unfinished jobs, no run falls, each run is its value plus what is carried over, and every machine shows its newest reading. [Output](acceptance/6e2/output/07-at-the-end.txt) |
+| 9 | At the end | passed | In the databases of the examples, the year and the runs after the review, but not in those of the volume and the demo company, no plan has two unfinished jobs, no run falls, each run is its value plus what is carried over, and every machine shows its newest reading. [Output](acceptance/6e2/output/07-at-the-end.txt) |
 
 ### Speed of 6E-2
 
 The [volume of 6E-1](#speed), but every second plan goes by run, and 50,000 readings. The handover (#423) asks for one check of 6E-1 again and does not name
-it; the one that had missed its target was taken. One server without a container, because a `next` version has no image; the database and the
+it; the one that had missed its target was taken. It had missed it in Docker, with plans by date. That was not measured again here; it was for
+[#264](https://github.com/objectstack-ai/hoterp/issues/264), which is closed. One server without a container, because a `next` version has no image; the database and the
 measuring on the same 4 CPUs.
 
 | | Target | Seen |
@@ -179,15 +181,17 @@ the readings copied into the database had places that the machines did not know,
 | Issue | What is left | Waits for |
 |---|---|---|
 | [objectstack#45832](https://github.com/objectstack-ai/objectstack/issues/45832) | The list behind *Meters Not Read for 30 Days* does not apply the condition of the 30 days: 108 machines where the number is 6, so 102 too many | platform |
-| [#441](https://github.com/objectstack-ai/hoterp/issues/441) | The owner can change a reading | HotERP |
+| [#441](https://github.com/objectstack-ai/hoterp/issues/441) | The owner can change a reading, and the job and *next due* do not follow | HotERP |
+| No issue yet | **Replace Meter** pressed twice with the same numbers counts the old meter twice, unless the meter counts hours. Whether a second one is refused, or asked about, is for the design | the design |
+| No issue yet | Rule 153 does not say what **Replace Meter** does on a meter that was never read. HotERP writes both readings | the design |
 
 **Not verified:** the examples one by one on the screens, where only the walk of check 5 was done; Docker, which has no image of a `next` version; an official version of the
-platform; a real phone; the import of readings from a file; a time zone other than UTC.
+platform; a real phone; the import of readings from a file; how many machines one copy can go to, and that attached files stay behind; a time zone other than UTC.
 
 ### How 6E-2 was done
 
-A clean checkout, built with `pnpm build` and started with `os start`, on PostgreSQL 17 in a container, with a database each for the examples, the year and the
-volume. Hourly checks ran by themselves: the server's clock was set to just before a quarter past ([`year.cjs`](acceptance/6e2/scripts/year.cjs)).
+A clean checkout, built with `pnpm build` and started with `os start`, on PostgreSQL 17 in a container, with a database each for the examples, the year, the
+volume and the runs after the review. The demo company ran with `pnpm dev`. Hourly checks ran by themselves: the server's clock was set to just before a quarter past ([`year.cjs`](acceptance/6e2/scripts/year.cjs)).
 The answers were read from the database, the messages from the answers and the screen. The first run of the examples ended at once, because the script left out the
 code of a machine. The overview is walked through in `walk2.cjs`; the last step of `walk.cjs` looks for it under a wrong name and fails. The
 [scripts](acceptance/6e2/scripts/) are kept as they were used. The new examples join `examples.md` in a pull request of their own.

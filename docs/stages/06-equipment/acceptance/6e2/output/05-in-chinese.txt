@@ -28,3 +28,23 @@ D29 Q06AN (D29-Q06AN) 的表计在 2026-12-26 已经显示 7，2026-12-26 的读
 
 ## dialog 完成
 完成 | 每个步骤都要先填写结果。 | 完成日期 | 留空表示今天。 | 所做的工作 | 维修工单必须填写。 | 工时 | 表计读数 | 仅用于有表计的设备。按表计计算的计划必须填写。 | 设备已恢复运行 | 仅用于停机中的设备。不勾选时继续计为停机。 | 恢复运行时间 | 留空表示现在。工作在更早的日期完成时请填写。 | 取消 | 完成 | 关闭
+
+# screens2.cjs
+
+## en-US cancelled job
+Maintenance Jobs | Comments | MJ-000055 | Locked | Reopen | Enter Cost | Print Job Sheet | Edit | This record can't be changed or deleted in its current status. | Details | Parts Taken and Brought Back | Standstills | Repairs It Found | Activity | 2 | Job | Status | Cancelled | Kind | Maintenance | Machine | Skip | What Is Wrong or to Be Done | Skipped | Assigned To | DW | Dana Whitfield | Planned For | Dec 26, 2026 | Due at the Run | 950 kilometre | Overdue | No | Machine Stands Still | No | Waiting For | Nothing | Steps | 0 | No related records found | Parts | 0 | No related records found | What Was Done | Cancelled On | Dec 26, 2026 | Cancelled When Due | Yes | Skipped On | Dec 26, 2026 | Skipped at the Run | 950 kilometre | Why It Was Cancelled | not this time | Origin | Plan | Skipped | System information | Show 13 empty fields | Attachments | Upload | Loading attachments…
+
+## en-US plan
+Maintenance Plans | Comments | Skipped | Make Job Now | Copy to Other Equipment | Edit | Details | Maintenance Jobs | 1 | Activity | 2 | Unfinished Job | 0 | No related records found | Plan | Machine | Skip | Active | Next Due at the Run | 1,450 kilometre | The Meter Then Shows | 1,450 | Certificate Required | When It Is Due | Counted From | When It Was Done | Make the Job Days Before | 0 | Or Every Run Of | 500 kilometre | First Due at the Run | 950 kilometre | Make the Job at Less Run | 75 kilometre | Steps | 0 | No related records found | Import | New | Parts | 0 | No related records found | Import | New | System information | Show 7 empty fields | Attachments | Upload | Drop files here, or | choose a file
+
+## en-US dialog
+Correct Reading | For a reading that was typed wrong when the job was finished. When its plan is next due is worked out again. | The Meter Showed* | Cancel | Save | Close
+
+## zh-CN cancelled job
+维护工单 | 评论 | MJ-000055 | 已锁定 | 重新打开 | 填写费用 | 打印工单 | 编辑 | 此记录在当前状态下不能修改或删除。 | 详情 | 领用和退回的备件 | 停机记录 | 由此产生的维修 | 动态 | 2 | 工单 | 状态 | 已取消 | 类型 | 维护 | 设备 | Skip | 故障或工作内容 | Skipped | 负责人 | DW | Dana Whitfield | 计划日期 | 2026年12月26日 | 到期运行量 | 950 千米 | 逾期 | 否 | 设备停机 | 否 | 等待 | 无需等待 | 步骤 | 0 | 暂无相关记录 | 备件 | 0 | 暂无相关记录 | 完成情况 | 取消日期 | 2026年12月26日 | 取消时已到期 | 是 | 跳过日期 | 2026年12月26日 | 跳过时累计运行量 | 950 千米 | 取消原因 | not this time | 来源 | 计划 | Skipped | 系统信息 | 显示 13 个空字段 | 附件 | 上传 | 正在加载附件…
+
+## zh-CN plan
+维护计划 | 评论 | Skipped | 立即生成工单 | 复制到其他设备 | 编辑 | 详情 | 维护工单 | 1 | 动态 | 2 | 未完成的工单 | 0 | 暂无相关记录 | 计划 | 设备 | Skip | 启用 | 下次到期运行量 | 1,450 千米 | 届时表计读数 | 1,450 | 需要证书 | 到期设置 | 周期起算 | 完成日期 | 提前天数 | 0 | 或每运行 | 500 千米 | 首次到期运行量 | 950 千米 | 提前运行量 | 75 千米 | 步骤 | 0 | 暂无相关记录 | 导入 | 新建 | 备件 | 0 | 暂无相关记录 | 导入 | 新建 | 系统信息 | 显示 7 个空字段 | 附件 | 上传 | 拖入文件，或 | 选择文件
+
+## zh-CN dialog
+更正读数 | 用于完成工单时输错的读数。它的计划会重新计算下次到期。 | 当时表计读数* | 取消 | 保存 | 关闭

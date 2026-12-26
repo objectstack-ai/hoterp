@@ -37,3 +37,5 @@ many    {"done":10} {"1 copies":1,"0 copies":9}
 many beside the check: {"409 The meter of Van …) showed 602 on 2026-12-26 already, so 601 on 2026-12-26 is to":3,"done":116,"409 Service 15IEW on Van …) already has a job that is not finished: …, due at a run ":1}
 many ok   40 plans, readings and Make Job Now beside the check: one job each, due at 600, run 602: 40
 total {"good":19,"bad":0}
+
+(In this file lines longer than 400 characters are cut off there; what is lost is refusals of the same kind.)
