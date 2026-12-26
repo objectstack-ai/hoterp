@@ -63,7 +63,15 @@ fresh session of Opus 5.6, or of Fable where the pull request needs that, has re
 the website or the manual since the last publication.
 
 1. **Look at what goes live:** the commits since the last successful run of *Publish the website*, and whether the checks of the newest commit of
-   `main` are green.
+   `main` are green. While much is being merged they seldom are, because GitHub drops the checks of a
+   commit that still wait when the next one is merged. Then those of an older commit count, when nothing after it changes what the website
+   shows, that is, when this prints nothing:
+
+   ```bash
+   git diff --stat <commit> origin/main -- src/docs src/books src/translations/zh-Hans.translation.ts apps/site README.md docs/ROADMAP.md docs/images
+   ```
+
+   `git log` with the same paths names the pull requests whose reviews to look at.
 2. **Start it:** `gh workflow run publish-website.yml --ref main`, or the button *Run workflow* under Actions. Wait until it is green.
 3. **Look at the website:** the home page in both languages, each changed page under `/docs` and `/zh/docs`, and the old address of each page that
    moved. A new address takes about a minute to reach every server: look again before you call a 404 a fault.
