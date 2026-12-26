@@ -10,7 +10,7 @@ before, every minute: 17:06 3,978, 17:07 4,087, 17:08 4,513, 17:09 4,391, 17:10 
 with the server's clock set ahead by faketime (ahead.sh), five hours in a row: new 3,668, 3,640, 3,656, 3,864, 3,876; before 3,724, 4,240, 3,826, 4,443, 4,262
 The numbers of the levels against sums from balances and orders, on both:
 {"levels":10000,"projected_right":10000,"low_right":10000,"low":5000,"suggested_right":10000,"checked":10000}
-In the run of 17:13 the database worked for about 1.0 s, spread over some 3,000 statements. In the 10 seconds around the run of 17:12 the server's main thread was busy for 1.9.
+In the run of 17:13 the database worked for about 1.0 s, spread over about 800 statements (993 with those of other jobs and of the audit log). In the 10 seconds around the run of 17:12 the server's main thread was busy for 1.9.
 
 == The first press after a start of the server (first5.sh), five starts of each. Confirm of an order of 20 lines, and five more
 new

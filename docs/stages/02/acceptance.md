@@ -200,14 +200,14 @@ The import no longer waits until the others stop. All 5,000 items were there eve
 | The hourly check of 10,000 reorder levels, nothing changed | 4 s | **failed**, 4.26 and 4.31 s at two full hours; five runs in a row, one every minute, 3.6 to 5.0 s | 4.0 to 4.5 s, five runs in a row |
 
 The first **Confirm** takes half of what it took, so on the slower machine it would be about 0.8 to 0.95 s. That is worked out, not measured. The hourly check has not become faster. It is right for all 10,000, and it
-does not hold up the others: in the ten seconds around a run the server's main thread was busy for two. About one of its four seconds is work of the database, in some 3,000 small statements.
+does not hold up the others: in the ten seconds around a run the server's main thread was busy for two. About one of its four seconds is work of the database, in about 800 small statements.
 With the server's clock set ahead by a tool, the same check took 3.6 to 3.9 seconds; those runs are in the output and are not counted, because both runs by the real clock at a full hour took longer.
 
 ## What is still open
 
 | Issue | What is left | Holds the release |
 |---|---|---|
-| [#529](https://github.com/objectstack-ai/hoterp/issues/529) | Forty people do a tenth fewer steps than on 19.0.0, because every button became about 50 ms slower as the app grew. Waits for the platform | the seat decides it on the card. For *no*: everybody is answered, as the roadmap asks, nothing stands still, and with the same app the platform is faster than 19.0.0. Against it: it grows with every module |
+| [#529](https://github.com/objectstack-ai/hoterp/issues/529) | Forty people do a tenth fewer steps than on 19.0.0, because every button became about 50 ms slower as the app grew. Waits for the platform | no, [decided on the card](https://github.com/objectstack-ai/hoterp/issues/529#issuecomment-8100437202). For it: everybody is answered, as the roadmap asks, nothing stands still, and with the same app the platform is faster than 19.0.0. But it grows with every module, and the three rows are measured again when the platform's repair is in |
 | [#331](https://github.com/objectstack-ai/hoterp/issues/331) | One of its two targets: the hourly check of 10,000 reorder levels takes 3.6 to 5.0 seconds instead of 4. Either it becomes faster, or the target in the design is changed with the next batch | decided on 25 December on the card: no. But the design still says 4 seconds at most, so one of the two comes before the release |
 | [#326](https://github.com/objectstack-ai/hoterp/issues/326) | A field that a customer adds to an order is asked for in *New* and never shown on the page of the order | no |
 | [#310](https://github.com/objectstack-ai/hoterp/issues/310) | A refusal names a unit by its code, `H87`, where the screen says *piece* | no |
