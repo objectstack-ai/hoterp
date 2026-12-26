@@ -1,0 +1,3 @@
+// a browser that stays open: POST code to 127.0.0.1:9555
+const u=require('./ui.cjs'); const S={}; const get=async(user,o={})=>S[user+(o.phone?'P':'')+(o.port||'')+(o.locale||'')]??=await u.open(user,o); const wait=u.wait; const flat=(t)=>t.replace(/\n+/g,' | ');
+require('http').createServer((q,r)=>{ let b=''; q.on('data',d=>b+=d); q.on('end',async()=>{ const out=[]; const log=(...a)=>out.push(a.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' ')); try{ await Promise.race([eval('(async()=>{'+b+'})()'),new Promise((_,j)=>setTimeout(()=>j(new Error('70 s are over')),70000))]); }catch(e){ out.push('FAILED '+e.message.slice(0,600)); } r.end(out.join('\n')+'\n'); }); }).listen(9555,'127.0.0.1');

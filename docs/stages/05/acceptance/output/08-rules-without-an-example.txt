@@ -1,0 +1,43 @@
+Rule ok   251: a service planned by need: refused 400, "A service is never in stock, so it is not planned by need. Choose Planned By Level first."
+Rule ok   251: smallest order of zero: refused 400, "The smallest order must be above zero. Leave it empty if there is none."
+Rule ok   251: multiples of 2.5 of whole pieces: refused 400, "PIN-3EKRG cannot come in multiples of 2.5, because the item is kept in whole numbers."
+Rule ok   251: a planned item becomes a service: refused 400, "A service is never in stock, so it is not planned by need. Choose Planned By Level first."
+Rule ok   251: its level has no projected and no suggested quantity: [null,null]
+Rule 252, fields: planned, planned_with
+Rule ok   252: another choice for the main one: refused 409, "MAIN-358EM is the main warehouse for planning, so it is planned as that and nothing else. Choose another main warehouse in HotERP Settings first."
+Rule ok   252: together with a warehouse that is not planned by itself: refused 409, "OTHER-3EKRJ is not planned by itself, so ANNEX-3EKRI cannot be planned together with it. Change OTHER-3EKRJ first."
+Rule ok   252: together with the main one, by name: refused 409, "MAIN-358EM is the main warehouse for planning. To plan ANNEX-3EKRI together with it, choose Together with the Main One."
+Rule ok   252: together with TOWN: done "{"object":"erp_warehouse","id":"VTBcTD0nDLZI5v0l","record":{"id":"VTBcTD0nDLZI5v0l","created_at":"2026-12-26T04:14:10.165Z","updated_at":"2026-12-26T17:21:59.462Z","organization_id":"org_my3w641wodyg1toh","created_by":"DrUJ3TUuT2IdrnYLJr89PvzGjrhiugO5","updated_by":"DrUJ3TUuT2IdrnYLJr89PvzGjrhiugO5","code":"ANNEX-3EKRI","name":"Annex 3ekri","keeper":"Z5jHeFENdrQ9MzMzegEoute2cxGUYkx9","address":null,"active":true,"planned":"with_another","planned_with":"bGUlKlhax01s9zjt"}}"
+Rule ok   252: TOWN, with which another is planned, changes: refused 409, "ANNEX-3EKRI is planned together with TOWN-3EKRH, so TOWN-3EKRH stays planned by itself. Change that first."
+Rule ok   252: TOWN becomes the main one: refused 409, "ANNEX-3EKRI is planned together with TOWN-3EKRH, so TOWN-3EKRH cannot become the main one. Change that first."
+--- run PLAN-000010 on T: done, 230 items, 179 suggestions, 37 messages, 8 not planned
+Rule ok   252: one suggestion for each place: [{"q":5,"town":true,"main":false},{"q":7,"town":false,"main":true}]
+Rule ok   252: the plan names both places: true
+--- run PLAN-000011 on T: done, 236 items, 185 suggestions, 37 messages, 8 not planned
+Rule ok   263: a chosen supplier that is inactive: refused 409, "S3EKRM is inactive. Choose another supplier."
+Rule ok   263: nothing was made: 0
+Rule ok   263: none ticked: refused 404, "This document no longer exists, or you may not see it."
+Rule ok   263: another supplier for all: done "{"made":[{"order":"PO-000061","supplier":"Fix Shop","lines":"2","warehouse":"MAIN-358EM"}]}"
+Rule ok   263: one draft: 1
+Rule ok   263: Make for something to order: refused 409, "BOARD-3EKRL for 2027-01-10 is to be ordered, not to be made."
+Rule ok   263: Order for something to make: refused 409, "DESK-3EKRL for 2027-01-15 is to be made, not to be ordered."
+Rule ok   263: no preferred supplier: refused 409, "GLUE-3EKRL has no active preferred supplier. Choose a supplier, or give the item one."
+Rule ok   263: Request asks for none: done "{"made":[{"request":"RQ-000015","lines":"1"}]}"
+Rule ok   272: the operation of a line that was confirmed changes: refused 409, "This Purchase Order cannot be changed or deleted in its current status, and neither can its lines"
+Rule ok   276: Report on an outside operation: refused 409, "20 Coat of WO-000030 is done by Bright Coating 3EKRN, so it is reported when their work is received. Receive the purchase order instead."
+Rule ok   274: Send with nothing ready to go twice: refused 409, "These drafts already hold what can go: MI-000004."
+Rule ok   278: Cancel after a receipt: refused 409, "PO-000062 is not cancelled, because 5 COATING-3EKRN of line 1 have been received. Close it instead."
+Rule ok   279: the supplier inactive: refused 409, "Bright Coating 3EKRN cannot be made inactive, because outside operations of WO-000030 name it."
+Rule ok   279: the work center inactive: refused 409, "CO3EKRN cannot be made inactive, because outside operations of WO-000030 name it."
+Rule ok   279: the operation deleted: refused 409, "This Work Order cannot be changed or deleted in its current status, and neither can its lines"
+Rule ok   277: the report of a receipt reversed alone: refused 409, "RP-000009 was made by PR-000003. Reverse that receipt instead."
+Rule ok   272: Copy of an order with nothing but outside work: refused 409, "PO-000062 orders outside work only, and that is not copied. Use Order Outside Work on the work orders."
+Assistant, tools: ["list_objects","describe_object","validate_expression","query_records","aggregate_records","get_record","create_record","update_record","delete_record","delete_records","read_file","create_upload_link","list_actions","run_action","resume_run","list_datasets","query_dataset","search_package_docs","read_package_doc","get_current_user"]
+Assistant of greta, offered: erp_calculate_plan, erp_order_suggestions, erp_order_outside_work
+Assistant of hanna, offered: erp_calculate_plan, erp_make_suggestions
+Assistant of tom, offered:
+--- run PLAN-000012 on T: done, 242 items, 188 suggestions, 37 messages, 8 not planned
+Assistant of greta orders: {"content":[{"type":"text","text":"{\n  \"error\": {\n    \"code\": \"ACTION_CONFIRMATION_REQUIRED\",\n    \"message\": \"Action 'erp_order_suggestions' on 'erp_suggestion' declares ai.requiresConfirmation: true, so a person confirms it — nothing was run. This server has no pending-confirmation service to ask them through, and a confirmation sent on the request does not count. A person performs it
+Rule ok   drafts: the button asks for a person, and the assistant presses none: 0
+Rule ok   263: 501 at once: refused 400, "501 suggestions are ticked, and at most 500 are possible at once."
+Rule ok   263: nothing was made: 0
