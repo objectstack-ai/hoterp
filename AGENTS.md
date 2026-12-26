@@ -201,9 +201,9 @@ The product is written in English, and its screens are kept in Simplified Chines
 fails for a missing label and `pnpm typecheck` for a missing refusal; nothing checks a page text. The README itself and the demo
 data are in English only for now.
 
-**A fresh session of Opus 5.6 reads every change of the manual and the website, in both languages, before it is published.** With that and
-all tests green it is published without asking (decided on 2026-12-26 for repo:hoterp@os-wangyibo: 「可以」, to that question). A file that Fable
-reviews, such as a workflow, stays with Fable (*Changes and review*).
+**A fresh session of Opus 5.6 reviews every change of the manual and the website, in both languages, before it is published** (decided on
+2026-12-26 for repo:hoterp@os-wangyibo: 「可以」). Who publishes, and when: [`apps/site/README.md`](apps/site/README.md), *Publishing*. A file
+that Fable reviews, such as a workflow, stays with Fable (*Changes and review*).
 
 The manual and the documentation on the website are in both languages. `src/docs/<page>.zh-Hans.md` stands beside `<page>.md` with the
 same front matter keys and sections, names every button as the Chinese screen does and takes its terms from `words.ts`. ⛔ A PR that adds
