@@ -5,7 +5,7 @@
  * It is a function of plain data, `PlanBooks`, and knows nothing of runs and of accepting, which are in `planner.ts`. A test of the app
  * can fill in the same data from its database and compare the two answers.
  */
-import { formatDecimal, parseDecimal, PLACES } from './decimal';
+import { EXACT_PLACES, formatDecimal, parseDecimal } from './decimal';
 import { addDays } from './money-data';
 import { compare, keyOf, refuse, type Day, type Decimal } from './stock';
 
@@ -128,12 +128,13 @@ export interface Plan {
 /** A suggestion that is still open, as accepting sees it. */
 export type OpenSuggestion = Pick<Suggestion, 'item' | 'place' | 'kind' | 'quantity' | 'neededOn' | 'on' | 'minimumOnly'>;
 
-const ONE = 10n ** BigInt(PLACES);
+/** Counted with the decimals of a product: a draft may ask for 1.00001 packs of 2.5 pieces (rule 255). */
+const ONE = 10n ** BigInt(EXACT_PLACES);
 const HUNDRED = 100n * ONE;
 export const [MOST_ITEMS, MOST_ROWS, MOST_SUGGESTIONS] = [30_000, 200_000, 50_000];
 /** How many items a suggestion or a sales order line names that it waits for. */
 const MOST_NAMED = 5;
-const amount = (value: Decimal) => parseDecimal(value) ?? refuse(1, `More than ${PLACES} decimals: ${value}`);
+const amount = (value: Decimal) => parseDecimal(value, EXACT_PLACES) ?? refuse(1, `More than ${EXACT_PLACES} decimals: ${value}`);
 const smaller = (a: bigint, b: bigint) => (a < b ? a : b);
 const notBelowZero = (value: bigint) => (value > 0n ? value : 0n);
 const later = (a: Day, b: Day) => (a > b ? a : b);
@@ -167,7 +168,7 @@ export function createPlan(books: PlanBooks) {
   const bills = new Map(books.bills.map((bill) => [bill.item, bill]));
   const isPlanned = (code: string) => items.get(code)?.planned === 'by need';
   const daysOf = (code: string) => items.get(code)?.days ?? 0;
-  const stepOf = ({ decimals }: PlanItem) => 10n ** BigInt(PLACES - decimals);
+  const stepOf = ({ decimals }: PlanItem) => 10n ** BigInt(EXACT_PLACES - decimals);
   const refOf = ({ document, line }: PlanRef) => keyOf(document, String(line));
 
   // ---- Rule 252: places ----
@@ -394,7 +395,7 @@ export function createPlan(books: PlanBooks) {
       const quantity = raised(item, sum(needs.slice(index).filter(({ day }) => day <= until).map(({ missing }) => missing)));
       const on = counted(addDays(first.day, -days));
       const suggestion: Suggestion = {
-        item: item.code, place, kind: item.by === 'making' ? 'make' : 'order', quantity: formatDecimal(quantity), neededOn: first.day, on,
+        item: item.code, place, kind: item.by === 'making' ? 'make' : 'order', quantity: formatDecimal(quantity, EXACT_PLACES), neededOn: first.day, on,
         openedByMinimum: first.rank === MINIMUM && first.ref === undefined, readyOn: null, lateBy: 0, minimumOnly: false, waitsFor: [], for: [],
       };
       // For a minimum, or begun today because it is late already, it is another day every night, and so is what it asks for.
@@ -512,14 +513,14 @@ export function createPlan(books: PlanBooks) {
     const asked = first?.day;
     const own = first && (first.says ?? first.day);
     const message = (kind: PlanMessage['kind'], would: string | null, isCounted = false): PlanMessage =>
-      ({ restsOn: { day: moves ? null : says, would: isCounted ? null : would }, kind, ...supply.document!, item: item.code, place, quantity: formatDecimal(quantity), day: says, would });
+      ({ restsOn: { day: moves ? null : says, would: isCounted ? null : would }, kind, ...supply.document!, item: item.code, place, quantity: formatDecimal(quantity, EXACT_PLACES), day: says, would });
     const found: PlanMessage[] = [];
     if (asked !== undefined && asked < day) found.push(message('needed earlier', own!, first!.says === null));
     else if (asked !== undefined && books.tooEarly !== null && asked > addDays(day, books.tooEarly) && covers.every(({ need }) => need.rank !== MINIMUM)) found.push(message('too early', own!, first!.says === null));
     if (quantity > 0n) {
       const enough = covers.length === 0 ? 0n : raised(item, sum(covers.map((cover) => cover.quantity)));
       if (enough === 0n) found.push(message('not needed', null));
-      else if ((quantity - enough) * HUNDRED > quantity * amount(books.lessNeeded)) found.push(message('less needed', formatDecimal(enough)));
+      else if ((quantity - enough) * HUNDRED > quantity * amount(books.lessNeeded)) found.push(message('less needed', formatDecimal(enough, EXACT_PLACES)));
     }
     const isLater = own !== undefined && own > says;
     const orderBy = addDays(isLater ? own : says, -days);
@@ -580,7 +581,7 @@ export function createPlan(books: PlanBooks) {
       const { order, line, customer, item } = need.sale;
       const { day: possible, waitsFor } = servedOn(one, need);
       const day = saleDay(need.sale) ?? today;
-      return possible !== null && possible <= day ? [] : [{ order, line, customer, item, quantity: formatDecimal(need.quantity), day, possible, waitsFor: waitsFor.slice(0, MOST_NAMED) }];
+      return possible !== null && possible <= day ? [] : [{ order, line, customer, item, quantity: formatDecimal(need.quantity, EXACT_PLACES), day, possible, waitsFor: waitsFor.slice(0, MOST_NAMED) }];
     }));
     const couldNot = [...items.keys()].filter(isPlanned).sort(compare).flatMap((item) => {
       const why = whyNot(item);
@@ -591,7 +592,7 @@ export function createPlan(books: PlanBooks) {
       suggestions: everything.flatMap(({ suggested }) => suggested.map(({ suggestion }) => suggestion!)),
       messages: everything.flatMap((one) => one.supplies.flatMap((supply) => messagesFor(one, supply))),
       late,
-      cover: everything.map((one) => ({ item: one.item.code, place: one.place, cover: formatDecimal(coverOf(one)) })),
+      cover: everything.map((one) => ({ item: one.item.code, place: one.place, cover: formatDecimal(coverOf(one), EXACT_PLACES) })),
       couldNot,
       stuck: stuck.sort((a, b) => compare(a.item, b.item) || compare(a.order ?? '', b.order ?? '')),
       misses: couldNot.flatMap(({ item: of }) => [...new Set((bills.get(of)?.lines ?? []).map(({ item }) => item).filter(isPlanned))].sort(compare).map((item) => ({ item, of }))),
@@ -612,7 +613,7 @@ export function createPlan(books: PlanBooks) {
 
   /** What a suggestion to make this quantity asks for, of planned items only. */
   const materialsFor = (item: string, quantity: string) => materialsOf({ item, quantity, kind: 'make', place: '', neededOn: today, on: today, minimumOnly: false })
-    .map(({ item: part, need }) => ({ item: part, quantity: formatDecimal(need.quantity) }));
+    .map(({ item: part, need }) => ({ item: part, quantity: formatDecimal(need.quantity, EXACT_PLACES) }));
 
   return { all, alone, materialsFor };
 }

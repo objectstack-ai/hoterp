@@ -11,6 +11,7 @@ import { openThereAndBack, type ThereAndBack } from './there-and-back';
 
 /** `STORIES=20 FROM_SEED=100 pnpm vitest run test/outside/stories.test.ts` tells others. */
 const SEEDS = Array.from({ length: Number(process.env.STORIES ?? 3) }, (_, i) => Number(process.env.FROM_SEED ?? 1) + i);
+const HALVES = 5;
 /** The second calculation names a supplier in capitals. */
 const SUPPLIERS: Record<string, string> = { 'BRIGHT COATING': 'Bright Coating', 'OAK WORKS': 'Oak Works' };
 const n = (value: unknown) => Number(value ?? 0);
@@ -27,7 +28,8 @@ describe('Stories of ordering, sending and receiving outside work', () => {
   });
   afterAll(() => room?.close());
 
-  it.each(SEEDS)('seed %i', async (seed) => {
+  // The last one also has drafts for a part of a piece (rule 273). Its seed was chosen for how often the button finds one.
+  it.each([...SEEDS.map((seed) => [seed, false] as const), ...(process.env.STORIES ? [] : [[HALVES, true] as const])])('seed %i, with half pieces: %s', async (seed, halves) => {
     await room.empty();
     await room.prepare();
     await room.good(room.activate((await room.frameBill()).id));
@@ -110,6 +112,9 @@ describe('Stories of ordering, sending and receiving outside work', () => {
           if (answer.code === 'NO_OUTSIDE_WORK_TO_ORDER') { expect(made).toEqual([]); return { ok: true }; }
           const drafts = ((answer.data?.result ?? answer.data)?.made ?? []) as { order: string; supplier: string }[];
           expect(drafts.map(({ supplier }) => supplier).sort()).toEqual(made.map((id) => SUPPLIERS[model.order(id).partner]).sort());
+          // Rule 273 wants the orders named that hold a part of a piece.
+          const partly = 'partly' in expected ? expected.partly ?? [] : [];
+          for (const id of partly) expect(JSON.stringify((answer.data?.result ?? answer.data)?.partly)).toContain((await room.rows('erp_purchase_order', { id: purchases.get(id) }))[0]!.order_number);
           for (const id of made) {
             const { order } = drafts.find(({ supplier }) => supplier === SUPPLIERS[model.order(id).partner])!;
             purchases.set(id, (await room.rows('erp_purchase_order', { order_number: order }))[0]!.id);
@@ -177,7 +182,7 @@ describe('Stories of ordering, sending and receiving outside work', () => {
       await room.addsUp();
       expect(await ordersOutOfBalance(room.rows), what).toEqual([]);
     };
-    const story = outsideStory({ seed });
+    const story = outsideStory({ seed, halves });
     for (const [i, step] of story.entries()) {
       const what = `seed ${seed}, step ${i}: ${JSON.stringify(step)}`;
       if (step.do === 'report' && !step.good && !step.scrapped) continue; // the app takes no report of nothing, and the second calculation does
