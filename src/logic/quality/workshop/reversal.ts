@@ -1,7 +1,7 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { Ctx } from '../../context.js';
 import { whole } from '../../quantities.js';
-import { inChunks } from '../../records.js';
+import { allOf, inChunks } from '../../records.js';
 
 /**
  * What the reversal of a report does with everything that came of its good pieces: rule 211 of docs/stages/06-quality/design.md, *Reversing the report*. `reverseReport`
@@ -20,13 +20,13 @@ export const endPiecesOf = async (ctx: Ctx, { id: source_record }: AppRecord<'er
   const ended = { to_inspect: 0, held: 0, scrapped: 0 };
   if (!(await Inspections.update({ source_reversed: true }, { multi: true, where: { source_record } }))) return ended;
   const notDone = { source_record, status: { $in: ['open', 'in_progress'] } } as const;
-  ended.to_inspect = sum(await Inspections.find({ where: notDone, fields: ['id', 'quantity'], limit: 5000 }));
+  ended.to_inspect = sum(await allOf(ctx, 'erp_inspection', notDone, ['quantity']));
   if (ended.to_inspect) await Inspections.update({ status: 'cancelled' }, { multi: true, where: notDone });
   if (!(await Holds.update({ status: 'cancelled' }, { multi: true, where: { source_record } }))) return ended;
-  const holds = await Holds.find({ where: { source_record }, fields: ['id', 'left_quantity'], limit: 5000 });
+  const holds = await allOf(ctx, 'erp_hold', { source_record }, ['left_quantity']);
   ended.held = sum(holds.map(({ left_quantity }) => ({ quantity: left_quantity })));
   await Holds.update({ left_quantity: 0 }, { multi: true, where: { source_record } });
   for (const some of inChunks(holds, 100))
-    ended.scrapped += sum(await ctx.api.object('erp_hold_decision').find({ where: { hold: { $in: some.map(({ id }) => id) }, decision: 'scrap', taken_back: false }, fields: ['id', 'quantity'], limit: 5000 }));
+    ended.scrapped += sum(await allOf(ctx, 'erp_hold_decision', { hold: { $in: some.map(({ id }) => id) }, decision: 'scrap', taken_back: false }, ['quantity']));
   return ended;
 };

@@ -8,7 +8,7 @@ import { numbersOf, writeNumbers } from '../production/order-numbers.js';
 import { goodsOfBack, reversalOf, takeBack, type ReportBack } from '../production/report-back.js';
 import { nameRows } from '../production/report-plan.js';
 import { whole } from '../quantities.js';
-import { byId, compare, inChunks } from '../records.js';
+import { allOf, byId, compare, inChunks } from '../records.js';
 import { refuseInactive, type PostingRow } from '../stock/posting.js';
 import { writeOnOrder } from './ordering.js';
 import type { HeldWorks } from './receipt-reports.js';
@@ -31,8 +31,11 @@ const reportsOf = async (ctx: Ctx, lines: { id: string }[]): Promise<Report[]> =
 };
 const ledgerOf = async (ctx: Ctx, reports: Report[], where: object = {}): Promise<LedgerRow[]> => {
   const rows: LedgerRow[] = [];
-  for (const { id } of reports)
-    rows.push(...(await ctx.api.object('erp_stock_ledger').find({ where: { source_object: 'erp_production_report', source_record: id, ...where }, orderBy: [{ field: 'source_line_number', order: 'asc' }], limit: 500 })));
+  for (const { id } of reports) {
+    // Each pass of inspected pieces adds a row, so there can be any number.
+    const own = await allOf(ctx, 'erp_stock_ledger', { source_object: 'erp_production_report', source_record: id, ...where });
+    rows.push(...own.sort((a, b) => a.source_line_number! - b.source_line_number!));
+  }
   return rows;
 };
 
@@ -44,9 +47,9 @@ export const takeReports = async (ctx: Ctx, lines: { id: string }[]): Promise<Ma
   const scrapped = new Map<string, number>();
   for (const { id, receipt_line } of await reportsOf(ctx, lines)) {
     await take(ctx, 'erp_production_report', id, 'status');
-    const holds = await ctx.api.object('erp_hold').find({ where: { source_record: id }, fields: ['id'], limit: 5000 });
+    const holds = await allOf(ctx, 'erp_hold', { source_record: id }, ['source_record']);
     for (const some of inChunks(holds, 100))
-      for (const { quantity } of await ctx.api.object('erp_hold_decision').find({ where: { hold: { $in: some.map((hold) => hold.id) }, decision: 'scrap', taken_back: false }, fields: ['id', 'quantity'], limit: 5000 }))
+      for (const { quantity } of await allOf(ctx, 'erp_hold_decision', { hold: { $in: some.map((hold) => hold.id) }, decision: 'scrap', taken_back: false }, ['quantity']))
         scrapped.set(receipt_line!, (scrapped.get(receipt_line!) ?? 0) + whole(quantity));
   }
   return scrapped;

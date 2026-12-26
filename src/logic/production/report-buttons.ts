@@ -7,7 +7,7 @@ import { takeDocument } from '../goods/orders.js';
 import { refuseOutside, refuseReportOfReceipt } from '../outside/receiving.js';
 import { sentChanges } from '../outside/sending.js';
 import { refuseUnseen } from '../pressed.js';
-import { byId } from '../records.js';
+import { allOf, byId } from '../records.js';
 import { countAgainAnswer, createMissingBalances, postRows, refuseFuture, refuseInactive, type PostingRow } from '../stock/posting.js';
 import { takeWorkOrderAndMadeFor, untilHeld } from './made-for.js';
 import { numbersOf, writeNumbers } from './order-numbers.js';
@@ -123,7 +123,7 @@ export const reverseReport = async (input: { report_date?: string | null }, ctx:
   const id = ctx.recordId;
   const ofReport = { source_object: 'erp_production_report', source_record: id };
   // Only the lock row of a product with batches may be missing. Pieces that were inspected can have come into several warehouses.
-  const cameIn = await ctx.api.object('erp_stock_ledger').find({ where: { ...ofReport, batch: { $ne: null }, quantity: { $gt: 0 } }, limit: 500 });
+  const cameIn = await allOf(ctx, 'erp_stock_ledger', { ...ofReport, batch: { $ne: null }, quantity: { $gt: 0 } });
   await createMissingBalances(ctx, cameIn.map((row) => ({ ...row, quantity: -row.quantity! }) as unknown as PostingRow));
   return untilHeld(ctx, async (again) => {
     const taken = await takeDocument(ctx, 'erp_production_report', id, 'posted', 'reversed');
@@ -141,7 +141,8 @@ export const reverseReport = async (input: { report_date?: string | null }, ctx:
     if (date < document_date) throw { code: 'REVERSED_TOO_EARLY', params: { document, document_date } };
     refuseFuture(date, today);
 
-    const posted = await ctx.api.object('erp_stock_ledger').find({ where: ofReport, orderBy: [{ field: 'source_line_number', order: 'asc' }], limit: 500 });
+    // Each pass of inspected pieces adds a row, so there can be any number.
+    const posted = (await allOf(ctx, 'erp_stock_ledger', ofReport)).sort((a, b) => a.source_line_number! - b.source_line_number!);
     // Rule 211: pieces that were inspected came in on the day they passed.
     const last = posted.map(({ ledger_date }) => dayText(ledger_date)).sort().pop() ?? document_date;
     if (date < last) throw { code: 'REVERSED_TOO_EARLY', reason: 'pieces', params: { document, document_date: last } };

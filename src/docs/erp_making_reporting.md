@@ -39,6 +39,10 @@ An operation can have an **Inspection Plan**. Report as usual. The answer then n
 operation counts them. The next operation can work on them once an inspector has accepted them. Those of the last operation come into stock only then. See
 [What the Workshop Made](./erp_quality_inspections.md#what-the-workshop-made).
 
+1. Open the inspection that the answer names, from the tab **Inspections** of the operation, and press **Print Label**. Put the label on the pieces, so that nobody takes them on.
+2. Tell the inspector where they stand.
+3. **Ready** of the next operation says when they may go on. If some were rejected, the tab **Held Goods** of the operation says why and who decides.
+
 ## Scrap Is Made Again
 
 A scrapped piece has used its materials as well. It is still missing from the order, so the operations before it have as many more to make.
@@ -79,6 +83,7 @@ leaves the stock again, and what still waits or is held is cancelled. So the rev
 | Message | What to do |
 |---|---|
 | **… at … are too many, because … are ready there** | Report the operation before first, or fewer pieces. |
+| **… wait to be inspected and … are held** | The pieces are made, but not passed on yet. See [When the Pieces Are Inspected](#when-the-pieces-are-inspected). |
 | **… good at … are too many, because … still wants …** | The work order is for no more. Production can reopen it and raise its quantity. |
 | **Not enough … in …** | See [When Materials Are Missing](#when-materials-are-missing). |
 | **Choose the reason for the scrap** | Choose the **Reason for the Scrap**. |
