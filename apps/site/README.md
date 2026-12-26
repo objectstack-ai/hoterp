@@ -58,8 +58,7 @@ Cloudflare serves the files at hoterp.ai; `wrangler.jsonc` and `public/_headers`
 (`.github/workflows/publish-website.yml`) builds `main`, checks it and uploads it. It runs only when somebody starts it.
 
 **Who decides.** After a merge that changes the website or the manual, the session that merged publishes without asking, provided that a fresh
-session of Opus 5.6 has reviewed the change and all tests are green (product owner's decision, 2026-12-26: 「可以」, to the question whether
-such changes may go live by themselves on these two conditions). The workflow checks neither. It publishes all of `main`, so both have to hold
+session of Opus 5.6 has reviewed the change and all tests are green (decided on 2026-12-26 for repo:hoterp@os-wangyibo). The workflow checks neither. It publishes all of `main`, so both have to hold
 for every change of the website or the manual since the last publication.
 
 1. **Look at what goes live:** the commits since the last successful run of *Publish the website*, and whether the checks of the newest commit of
