@@ -1,0 +1,16 @@
+plan: balances 400, that differ from the ledger 0
+out1: balances 54, that differ from the ledger 0
+out2: balances 66, that differ from the ledger 0
+days4: balances 7, that differ from the ledger 0
+res: balances 4, that differ from the ledger 0
+week4: balances 24, that differ from the ledger 0
+week5: balances 24, that differ from the ledger 0
+race: balances 334, that differ from the ledger 0
+race2: balances 180, that differ from the ledger 0
+race3: balances 160, that differ from the ledger 0
+roles2: balances 32, that differ from the ledger 0
+vol: balances 50008, that differ from the ledger 0
+walk: balances 17, that differ from the ledger 0
+fplan: balances 196, that differ from the ledger 0
+fout: balances 122, that differ from the ledger 0
+fdays: balances 7, that differ from the ledger 0

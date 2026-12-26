@@ -1,0 +1,210 @@
+EX-05-13 ok   reserved: 10
+EX-05-13 ok   4 lost: done "{}"
+EX-05-11 both active in try 1
+EX-05-70 ok   Make What Is Missing: refused 409, "Planned by need, so the plan says what to make: DESK-3JEFL. See Suggestions to Make."
+EX-05-70 ok   Request What Is Missing: refused 409, "Nothing was requested for SO-000029. The plan says what to order of DESK-3JEFL, because they are planned by need. See Suggestions to Order."
+EX-05-73 ok   the request is closed: done "{"success":true}"
+EX-05-109 ok   WA reported: done "{"id":"FOkDJ8dPFcWpmjre","report_number":"RP-000003"}"
+EX-05-117 ok   box taken away: done "{"object":"erp_item_unit","id":"9S1Inf-OdBIQpcxK","success":true,"recycleBinEntryId":"UANkxLwPS6Mkyddd"}"
+EX-05-01 ok   S1 reserved: 4
+EX-05-02 ok   S2 reserved: 0
+EX-05-08 ok   level before a run: [false,null,null]
+EX-05-08 ok   Order on the level: refused 409, "Planned by need, so the plan says what to order: PIN-3JEH2 @ MAIN-3JEEO. See Suggestions to Order.
+Nothing was ordered."
+EX-05-11, glue both active in try 1
+NEW-A ok   reserved: 3
+--- run PLAN-000001 on T: done, 200 items, 184 suggestions, 32 messages, 9 not planned
+EX-05-10 ok   suggestions: ["make 26 DESK for T+20 on T+18 waits for TOP","order 2.5 GLUE for T+18 on T+14","order 100 LEG for T+18 on T+8","order 200 SCREW for T+18 on T+13"]
+EX-05-14 ok   suggestions: ["order 2 PIN for T on T ready T+5 late 5","order 2 PIN for T+8 on T+3"]
+EX-05-15 ok   suggestions: []
+EX-05-12 ok   together: [[8,true]]
+EX-05-17 ok   suggestions: []
+EX-05-11 not planned ["BOARD: It is made from itself, directly or through other items. Change one of the bills of materials.\nIts plan misses what these need, because they could not be planned: TOP.","TOP: It is made from itself, directly or through other items. Change one of the bills of materials.\nIts plan misses what these need, because they could not be planned: BOARD."]
+EX-05-16 ok   suggestions: []
+EX-05-14 ok   late: ["3 PIN T−4 possible T+5","1 PIN T possible T+5"]
+EX-05-10 ok   not planned: ["TOP: We make it, and it has no active bill of materials."]
+EX-05-12 ok   SHOP by itself: [[13,false]]
+EX-05-11 ok   named: ["BOARD","TOP"]
+EX-05-17 ok   messages: ["PIN 40 less_needed 30"]
+EX-05-16 ok   messages: ["PIN 20 too_early T+30"]
+EX-05-15 ok   messages: ["PIN 20 needed_earlier T+10"]
+EX-05-11 ok   suggestions: ["make 26 DESK for T+20 on T+18 waits for TOP","order 2.5 GLUE for T+18 on T+14","order 100 LEG for T+18 on T+8","order 200 SCREW for T+18 on T+13"]
+EX-05-10 ok   late: ["30 DESK T+20 possible never waits for TOP"]
+EX-05-15 ok   late: ["20 PIN T+10 possible T+15"]
+EX-05-11 ok   late: ["30 DESK T+20 possible never waits for TOP"]
+EX-05-13 ok   suggestions: ["order 4 PIN for T+20 on T+15"]
+EX-05-12 ok   third with SHOP by itself: done "{"object":"erp_warehouse","id":"Eq5HrkKidX7irv2w","record":{"id":"Eq5HrkKidX7irv2w","created_at":"2026-12-26T04:03:01.091Z","updated_at":"2026-12-26T04:03:01.091Z","organization_id":"org_my3w64fyyzewj1ib","created_by":"yXEWHi5NgmPzei07HAQ0cOHnhkxEDSvZ","updated_by":"yXEWHi5NgmPzei07HAQ0cOHnhkxEDSvZ","code":"T3-3JEF2","name":"Third","keeper":"ktWLcRsUSckER1OvFsplwUjaeFsTLQEw","address":null,"active":true,"planned":"with_another","planned_with":"P9PgFxmZdSB6hBAo"}}"
+EX-05-12 ok   third with one not by itself: refused 409, "NOT-3JEHG is not planned by itself, so T4-3JEF2 cannot be planned together with it. Change NOT-3JEHG first."
+EX-05-18 ok   suggestions: []
+EX-05-30 ok   run: ["order 50 PIN for T+5 on T","order 50 PIN for T+40 on T+35"]
+EX-05-20 ok   suggestions: ["order 20 BOARD for T+15 on T+8","make 26 DESK for T+20 on T+18","order 2.5 GLUE for T+18 on T+14","order 200 SCREW for T+18 on T+13","make 16 TOP for T+18 on T+15"]
+EX-05-61 ok   suggestions: ["order 10 BOARD for T+7 on T (minimum)","make 5 DESK for T+12 on T+10 (minimum)","order 2.5 GLUE for T+10 on T+6 (minimum)","order 50 LEG for T+10 on T (minimum)","order 200 SCREW for T+5 on T (minimum)","make 5 TOP for T+10 on T+7 (minimum)"]
+EX-05-19 ok   suggestions: ["order 2 PIN for T+10 on T+5"]
+EX-05-20 ok   messages: ["LEG 60 less_needed 50"]
+EX-05-18 ok   messages: ["PIN 30 less_needed 25","PIN 30 needed_earlier T+10"]
+EX-05-19 ok   messages: []
+EX-05-24 ok   Make 26 DESK: done "{"made":[{"order":"WO-000018","item":"DESK-3JEF8","quantity":26,"start_on":"2027-01-13"}]}"
+EX-05-24 ok   Order LEG and BOARD: done "{"made":[{"order":"PO-000041","supplier":"Timber Yard","lines":"2","warehouse":"MAIN-3JEEO"}]}"
+EX-05-24 ok   work order: [["DESK",26,"T+18","T+20","draft"]]
+EX-05-24 ok   one purchase order: [["draft",["100 LEG T+18","20 BOARD T+15"]]]
+EX-05-30 ok   those for T+5: refused 409, "PIN-3JEFB for 2026-12-31: since the plan was calculated something was ordered or made, or less is needed. Press Calculate."
+EX-05-30 ok   min 20: ["order 20 PIN for T+5 on T (minimum)"]
+EX-05-26 ok   count 7 LEG, Order: done "{"made":[{"order":"PO-000042","supplier":"Timber Yard","lines":"2","warehouse":"MAIN-3JEEO"}]}"
+EX-05-26 ok   drafts: ["100 LEG","20 BOARD"]
+EX-05-28 ok   Order LEG: refused 409, "LEG-3JEFA for 2027-01-13: since the plan was calculated something was ordered or made, or less is needed. Press Calculate."
+EX-05-30 ok   the 20: refused 409, "PIN-3JEFD for 2026-12-31: since the plan was calculated something was ordered or made, or less is needed. Press Calculate."
+EX-05-26 ok   count 14 LEG, Order: done "{"made":[{"order":"PO-000043","supplier":"Timber Yard","lines":"1","warehouse":"MAIN-3JEEO"}],"changed":"LEG-3JEFE 2027-01-13"}"
+EX-05-26 ok   drafts: ["20 BOARD"]
+EX-05-26 ok   count -7 LEG, Order: done "{"made":[{"order":"PO-000044","supplier":"Timber Yard","lines":"2","warehouse":"MAIN-3JEEO"}]}"
+EX-05-26 ok   drafts: ["100 LEG","20 BOARD"]
+EX-05-64 ok   suggestions: ["order 10 PIN for T+10 on T+5","order 10 PIN for T+20 on T+15"]
+EX-05-69 ok   suggestions: ["order 20 BOARD for T on T ready T+7 late 7","order 50 LEG for T+2 on T ready T+10 late 8","order 200 SCREW for T+2 on T ready T+5 late 3","make 6 TOP for T+2 on T ready T+10 late 8"]
+EX-05-70 ok   suggestions: ["order 20 BOARD for T+15 on T+8","order 2.5 GLUE for T+18 on T+14","order 100 LEG for T+18 on T+8","order 200 SCREW for T+18 on T+13","make 16 TOP for T+18 on T+15"]
+EX-05-72 ok   suggestions: ["order 3 PIN for T+5 on T (minimum)"]
+EX-05-69 ok   late: ["6 DESK T+8 possible T+16"]
+EX-05-64 ok   cover: 4
+EX-05-72 ok   messages: []
+EX-05-68 ok   suggestions: []
+EX-05-70 ok   messages: []
+EX-05-63 ok   suggestions: ["order 268 PIN for T+4 on T ready T+10 late 6"]
+EX-05-68 ok   messages: []
+EX-05-62 ok   only the last: refused 409, "PIN-3JEFG for 2027-01-25: an earlier suggestion for PIN-3JEFG in MAIN-3JEEO is still open. Tick that one too."
+EX-05-71 ok   Order: done "{"made":[{"order":"PO-000045","supplier":"Fix Shop","lines":"1","warehouse":"MAIN-3JEEO"}]}"
+EX-05-71 ok   line: [1,"XBX",9]
+EX-05-62 ok   all three: done "{"made":[{"order":"PO-000046","supplier":"Timber Yard","lines":"3","warehouse":"MAIN-3JEEO"}]}"
+EX-05-62 ok   one draft: ["4 PIN T+10, 5 PIN T+12, 5 PIN T+30"]
+EX-05-71 ok   Order: done "{"made":[{"order":"PO-000047","supplier":"Fix Shop","lines":"1","warehouse":"MAIN-3JEEO"}]}"
+EX-05-71 ok   line: [1.5,"XBX",9]
+EX-05-71 ok   Order: done "{"made":[{"order":"PO-000048","supplier":"Fix Shop","lines":"1","warehouse":"MAIN-3JEEO"}]}"
+EX-05-71 ok   line: [100,"H87",null]
+EX-05-76 ok   a: ["make 5 DESK for T+12 on T+10 ready T+32 (minimum)"]
+EX-05-107 ok   1: [[],[]]
+EX-05-79 ok   suggestions: ["order 50 PIN for T+5 on T"]
+EX-05-76 ok   a messages: []
+EX-05-106 ok   nothing: [[],[],[]]
+EX-05-94 ok   1: [[],[],["PIN 10 needed_earlier T+2"]]
+EX-05-106 ok   messages: ["PO too_early T+60","WO too_early T+60","WO needed_earlier T+2"]
+EX-05-73 ok   15: [[],[]]
+EX-05-107 ok   messages: ["PO needed_earlier T+2","WO too_early T+60","WO needed_earlier T+2"]
+EX-05-94 ok   2 late: ["10 PIN T+7 possible T+8"]
+EX-05-107 ok   2: ["order 10 PIN for T+60 on T+55"]
+EX-05-94 ok   3: ["order 4 PIN for T+10 on T+5"]
+EX-05-107 2 ["PIN: These work orders wait for their own product: WO-000009, WO-000010."]
+EX-05-107 ok   2 named: ["PIN"]
+EX-05-94 3 not planned, messages ["PIN: These work orders wait for their own product: WO-000011."] ["PIN 10 needed_earlier T+2"]
+EX-05-94 ok   3 late: []
+EX-05-73 ok   closed: [[],[]]
+EX-05-94 ok   4: ["order 10 PIN for T+10 on T+5"]
+EX-05-94 4 not planned ["PIN: These work orders wait for their own product: WO-000012."]
+EX-05-73 ok   draft has 10: [["order 5 PIN for T+10 on T+5"],[]]
+EX-05-80 ok   both: done "{"made":[{"order":"WO-000019","item":"DESK-3JEFV","quantity":26,"start_on":"2027-01-13"},{"order":"WO-000020","item":"TOP-3JEFV","quantity":16,"start_on":"2027-01-10"}]}"
+EX-05-80 ok   drafts: ["16 TOP","26 DESK"]
+EX-05-76 ok   a Make: done "{"made":[{"order":"WO-000021","item":"DESK-3JEFS","quantity":5,"start_on":"2027-01-05"}]}"
+EX-05-76 ok   b: ["make 5 DESK for T+12 on T+10 ready T+32 late 20"]
+EX-05-76 ok   b messages: ["LEG 50 needed_earlier T+10"]
+EX-05-76 ok   c: ["make 10 DESK for T+12 on T+10 ready T+32 late 20"]
+EX-05-76 ok   c messages: ["LEG 50 needed_earlier T+10"]
+EX-05-76 ok   c customers: []
+EX-05-77 ok   the 4: done "{"made":[{"order":"PO-000049","supplier":"Timber Yard","lines":"1","warehouse":"MAIN-3JEEO"}]}"
+EX-05-94 ok   4 ordered: done "{"made":[{"order":"PO-000050","supplier":"Timber Yard","lines":"1","warehouse":"MAIN-3JEEO"}]}"
+EX-05-80 ok   4 DESK found: done "{"made":[{"order":"WO-000022","item":"TOP-3JEG8","quantity":16,"start_on":"2027-01-10"}],"changed":"DESK-3JEG8 2027-01-15"}"
+EX-05-80 ok   drafts: ["16 TOP"]
+EX-05-77 ok   the two fives: done "{"made":[{"order":"PO-000051","supplier":"Timber Yard","lines":"1","warehouse":"MAIN-3JEEO"}],"changed":"PIN-3JEFT 2027-01-25"}"
+EX-05-77 ok   drafts: ["4 PIN","5 PIN"]
+EX-05-77 ok   all three: done "{"made":[{"order":"PO-000052","supplier":"Timber Yard","lines":"2","warehouse":"MAIN-3JEEO"}],"changed":"PIN-3JEG3 2027-01-05"}"
+EX-05-77 ok   drafts: ["5 PIN T+12, 5 PIN T+30"]
+EX-05-80 ok   12 TOP found: done "{"made":[{"order":"WO-000023","item":"DESK-3JEGB","quantity":26,"start_on":"2027-01-13"}],"changed":"TOP-3JEGB 2027-01-13"}"
+EX-05-80 ok   drafts: ["26 DESK"]
+EX-05-111 ok   case 1: ["order 15 PIN for T+20 on T+15"]
+EX-05-109 ok   suggestions: []
+EX-05-02 ok   suggestions: ["order 40 BOARD for T+15 on T+8","make 10 DESK for T+12 on T+10","make 26 DESK for T+20 on T+18","order 2.5 GLUE for T+18 on T+14","order 150 LEG for T+18 on T+8","order 400 SCREW for T+18 on T+13","make 26 TOP for T+18 on T+15"]
+EX-05-108 ok   0: [["make 4 PIN for T+30 on T+18"],[]]
+EX-05-110 ok   reopened: [[],[]]
+EX-05-113 ok   1: ["order 4 PIN for T+10 on T+5"]
+EX-05-111 ok   case 2: ["order 15 PIN for T+20 on T+15"]
+EX-05-109 ok   messages: ["PO needed_earlier T+2","WO needed_earlier T+2"]
+EX-05-117 ok   request 2.5: [["order 8 PIN for T+10 on T+5"],[]]
+EX-05-01 ok   suggestions: ["order 20 BOARD for T+15 on T+8","make 26 DESK for T+20 on T+18","order 2.5 GLUE for T+18 on T+14","order 100 LEG for T+18 on T+8","order 200 SCREW for T+18 on T+13","make 16 TOP for T+18 on T+15"]
+EX-05-108 ok   4: [[],["PIN 4 too_early T+30"]]
+EX-05-01 ok   messages: []
+EX-05-01 ok   late: []
+EX-05-01 ok   cover: {"BOARD":3,"DESK":0,"GLUE":2.2,"LEG":36,"SCREW":163,"TOP":0}
+EX-05-111 ok   case 3: ["order 15 PIN for T+20 on T+15"]
+EX-05-111 ok   case 4: ["order 50 LEG for T+20 on T+10","order 15 PIN for T+20 on T+15"]
+EX-05-117 ok   order 2.5: [["order 8 PIN for T+10 on T+5"],[]]
+EX-05-111 ok   case 5: ["order 15 PIN for T+20 on T+15"]
+EX-05-117 ok   no box: [["order 10 PIN for T+10 on T+5"],[]]
+EX-05-113 ok   Order: done "{"made":[{"order":"PO-000053","supplier":"Timber Yard","lines":"1","warehouse":"MAIN-3JEEO"}]}"
+EX-05-113 ok   draft: ["4 PIN T+7"]
+EX-05-113 ok   2: ["make 4 PIN for T+10 on T+8"]
+EX-05-113 ok   Make: done "{"made":[{"order":"WO-000024","item":"PIN-3JEGH","quantity":4,"start_on":"2027-01-03"}]}"
+EX-05-113 ok   draft: [["T+8","T+13"]]
+EX-05-04 ok   suggestions: ["order 4 PIN for T+10 on T+5","order 5 PIN for T+12 on T+7","order 5 PIN for T+30 on T+25"]
+EX-05-06 ok   suggestions: ["order 36 PIN for T+10 on T+5","order 36 PIN for T+20 on T+15"]
+EX-05-03 ok   suggestions: ["order 20 BOARD for T+1 on T ready T+7 late 6","make 10 DESK for T+6 on T+4 ready T+12 late 6","order 2.5 GLUE for T+4 on T","order 50 LEG for T+4 on T ready T+10 late 6","order 400 SCREW for T+4 on T ready T+5 late 1","make 10 TOP for T+4 on T+1 ready T+10 late 6"]
+EX-05-07A ok   suggestions: ["order 15 PIN for T+10 on T+5"]
+EX-05-05 ok   suggestions: ["order 9 PIN for T+10 on T+5","order 6 PIN for T+18 on T+13","order 5 PIN for T+30 on T+25"]
+EX-05-06b ok   suggestions: ["order 48 PIN for T+10 on T+5"]
+EX-05-03 ok   late for customers: ["10 DESK T+6 possible T+12"]
+EX-05-07B ok   suggestions: ["order 8 PIN for T+5 on T (minimum)"]
+EX-05-06 ok   cover: 28
+EX-05-07A, reserved ok   suggestions: ["order 15 PIN for T+5 on T (minimum)"]
+EX-05-03 ok   EX-05-25, order LEG: done "{"made":[{"order":"PO-000054","supplier":"Timber Yard","lines":"1","warehouse":"MAIN-3JEEO"}]}"
+EX-05-03 ok   draft: ["50 LEG T+10"]
+EX-05-08 ok   level after: [false,null,null]
+EX-05-09 ok   suggestions: ["order 20 BOARD for T+15 on T+8","make 26 DESK for T+20 on T+18","order 2.5 GLUE for T+18 on T+14","order 100 LEG for T+18 on T+8","make 16 TOP for T+18 on T+15"]
+EX-05-11, glue not planned ["BOARD: It is made from itself, directly or through other items. Change one of the bills of materials.\nIts plan misses what these need, because they could not be planned: TOP.","GLUE: Its plan misses what these need, because they could not be planned: BOARD.","TOP: It is made from itself, directly or through other items. Change one of the bills of materials.\nIts plan misses what these need, because they could not be planned: BOARD."]
+EX-05-17b ok   suggestions: []
+EX-05-16b ok   suggestions: []
+EX-05-14b ok   late with 10 there: ["3 PIN T−4 possible T"]
+EX-05-08 ok   plan: ["order 20 PIN for T+5 on T (minimum)"]
+EX-05-11, glue ok   named: ["BOARD","GLUE","TOP"]
+EX-05-17b ok   messages: ["PIN 40 not_needed"]
+EX-05-07C ok   suggestions: []
+EX-05-16b ok   messages: []
+EX-05-11, glue ok   suggestions: ["make 26 DESK for T+20 on T+18 waits for TOP","order 2.5 GLUE for T+18 on T+14","order 100 LEG for T+18 on T+8","order 200 SCREW for T+18 on T+13"]
+EX-05-08 ok   no purchase order: 0
+EX-05-11, glue ok   late: ["30 DESK T+20 possible never waits for TOP"]
+EX-05-07C ok   messages: []
+EX-05-68b ok   suggestions: []
+EX-05-68b ok   messages: ["PIN 100 less_needed 90"]
+EX-05-09 ok   make: done "{"made":[{"order":"WO-000025","item":"DESK-3JEH3","quantity":26,"start_on":"2027-01-13"}]}"
+EX-05-09 ok   release: done "{"outcome":"short","short":[{"line":1,"item":"TOP-3JEH3","warehouse":"MAIN-3JEEO","quantity":16},{"line":2,"item":"LEG-3JEH3","warehouse":"MAIN-3JEEO","quantity":64},{"line":4,"item":"GLUE-3JEH3","warehouse":"MAIN-3JEEO","quantity":0.3}],"missing":"TOP-3JEH3 16 (MAIN-3JEEO), LEG-3JEH3 64 (MAIN-3JEEO), GLUE-3JEH3 0.3 (MAIN-3JEEO)"}"
+EX-05-09 level right after Release (it is checked at the full hour, or when somebody opens it) [{"p":null,"s":null,"is_low":false}]
+EX-05-09 read over REST [[null,null,false]]
+EX-05-09 ok   Order on the level: done "{"made":[{"order":"PO-000055","supplier":"Fix Shop","lines":"1"}]}"
+EX-05-09 ok   the draft: [["SCREW",937]]
+NEW-D ok   suggestions: ["order 25 CLIP for T+12 on T+4"]
+NEW-D ok   messages: ["40 less_needed 25","40 needed_earlier T+5","40 still_a_draft T−1"]
+NEW-D ok   late: ["30 CLIP T+5 possible T+7"]
+NEW-A ok   suggestions: ["make 20 AXLE for T+21 on T+19","make 11 CART for T+25 on T+21","make 4 CART for T+31 on T+27","order 17.5 ROD for T+19 on T+13","order 36 WHEEL for T+21 on T+12","order 36 WHEEL for T+27 on T+18"]
+NEW-D ok   cover: [8,15]
+NEW-C ok   suggestions: ["make 6 CART for T+10 on T+6 ready T+18 late 8","order 2.5 ROD for T+1 on T ready T+6 late 5"]
+NEW-A ok   messages, late: [[],[]]
+NEW-C ok   messages: ["AXLE 12 less_needed 10","ROD 10 needed_earlier T+1","WHEEL 30 needed_earlier T+6"]
+NEW-C ok   late: ["6 CART T+10 possible T+18"]
+NEW-A ok   cover: {"AXLE":1,"CART":0,"ROD":1.94,"WHEEL":27}
+NEW-A ok   NEW-B, Make both: done "{"made":[{"order":"WO-000026","item":"CART-3JEH9","quantity":11,"start_on":"2027-01-16"},{"order":"WO-000027","item":"CART-3JEH9","quantity":4,"start_on":"2027-01-22"}]}"
+NEW-A ok   NEW-B, drafts: [[11,"T+21","T+25"],[4,"T+27","T+31"]]
+--- run PLAN-000002 on T: done, 200 items, 151 suggestions, 37 messages, 8 not planned
+EX-05-24 ok   suggestions: ["order 2.5 GLUE for T+18 on T+14","order 200 SCREW for T+18 on T+13","make 16 TOP for T+18 on T+15"]
+EX-05-76 ok   a after Make, messages: []
+EX-05-94 ok   4 late: ["10 PIN T+10 possible T+12"]
+EX-05-01 ok   EX-05-21, the same rows: [{"id":"8ATSlU_XhStkUoer"},{"id":"FLjG1noVL4KdADp_"},{"id":"FjQRG3RoEyNGtH4P"},{"id":"NjL-kFkA0FCE9brN"},{"id":"XDmKwYJUGgMaFe8v"},{"id":"pzIlU_QBXqxLNN6e"}]
+EX-05-03 ok   EX-05-25 suggestions: ["order 20 BOARD for T+1 on T ready T+7 late 6","make 10 DESK for T+6 on T+4 ready T+12 late 6","order 2.5 GLUE for T+4 on T","order 400 SCREW for T+4 on T ready T+5 late 1","make 10 TOP for T+4 on T+1 ready T+10 late 6"]
+EX-05-24 ok   messages: []
+EX-05-110 ok   confirmed: [[],[]]
+EX-05-03 ok   EX-05-25 messages: ["LEG 50 needed_earlier T+4"]
+EX-05-113 ok   1 next: [[],[]]
+EX-05-117 ok   put right to 3: [["order 7 PIN for T+10 on T+5"],[]]
+EX-05-76 ok   a after Make, late: []
+EX-05-113 ok   2 next: [[],["PIN 4 needed_earlier T+10"],["4 PIN T+10 possible T+13"]]
+EX-05-24 ok   EX-05-75, draft deleted: done "{"object":"erp_purchase_order","id":"2UeRDLYFBEpV-b2l","success":true,"recycleBinEntryId":"H8sZyEV3K74Klx_c"}"
+EX-05-24 ok   EX-05-75, SCREW is ordered: done "{"made":[{"order":"PO-000056","supplier":"Fix Shop","lines":"1","warehouse":"MAIN-3JEEO"}]}"
+NEW-A ok   NEW-B, suggestions: ["make 20 AXLE for T+21 on T+19","make 10 AXLE for T+27 on T+25","make 2 CART for T+31 on T+27","order 17.5 ROD for T+19 on T+13","order 7.5 ROD for T+25 on T+19","order 36 WHEEL for T+21 on T+12","order 36 WHEEL for T+27 on T+18"]
+NEW-A ok   NEW-B, messages: ["CART 4 needed_earlier T+29"]
+NEW-A ok   NEW-B, late: ["5 CART T+29 possible T+31"]
+NEW-A ok   NEW-B, cover: [7,19,0.78]
+--- run PLAN-000003 on T: done, 200 items, 152 suggestions, 37 messages, 8 not planned
+EX-05-24 ok   EX-05-75 suggests again: ["order 20 BOARD for T+15 on T+8","order 2.5 GLUE for T+18 on T+14","order 100 LEG for T+18 on T+8","make 16 TOP for T+18 on T+15"]
+total {"good":196,"bad":0}

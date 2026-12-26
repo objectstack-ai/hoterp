@@ -1,0 +1,13 @@
+diff --git a/test/kit/boot.ts b/test/kit/boot.ts
+index c502949..58966c9 100644
+--- a/test/kit/boot.ts
++++ b/test/kit/boot.ts
+@@ -20,7 +20,7 @@ export const bootStack: typeof boot = async (app, options = {}) => {
+         if (appId === manifest.id) loaded();
+       }),
+   };
+-  const stack = await boot(withScripts(app as Record<string, unknown>), { ...options, extraPlugins: [...(options.extraPlugins ?? []), tellsWhenLoaded] });
++  const stack = await boot(withScripts(app as Record<string, unknown>), { ...options, ...(process.env.STORIES_URL ? { databaseDriver: 'postgres' as const, databaseUrl: process.env.STORIES_URL } : {}), extraPlugins: [...(options.extraPlugins ?? []), tellsWhenLoaded] });
+   if (data?.length) await everything;
+   return stack;
+ };

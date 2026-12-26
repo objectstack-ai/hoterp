@@ -150,9 +150,13 @@ describe('Costs at the same moment', () => {
     await asWorkedOutAfresh('DESK', 'SCREW');
 
     // Both servers are about to write the rows of an item, and are kept from it. Then one is no more. Each goes through the items in an order of its own: where both begin with the same one, one of them only waits for
-    // the other, and it is tried again.
+    // the other, and it is tried again. With ten items that is one time in ten; with two it was every other time, and now and then six times in a row.
+    const ten = ['DESK', 'SCREW', ...Array.from({ length: 8 }, (_, i) => `PART${i}`)];
+    for (const code of ten.slice(2)) room.know(code, (await room.create('masterData', 'erp_item', { code, name: code, base_unit: 'H87', kind: 'stock' })).id);
+    await room.receive('MAIN', ten.slice(2).map((item) => ({ item, quantity: 100, unit_cost: 3 })), { date: day(-4) });
+    await valued(...ten);
     const bothAreWriting = async () => {
-      await room.issue('MAIN', [{ item: 'DESK', quantity: 1 }, { item: 'SCREW', quantity: 7 }], { date: day(-4) });
+      await room.issue('MAIN', ten.map((item) => ({ item, quantity: 1 })), { date: day(-4) });
       const before = await averages();
       const kept = room.app.database.query(`begin; lock table erp_value_ledger in exclusive mode; select pg_sleep(11); commit`);
       const both = await vi.waitFor(async () => {
@@ -161,7 +165,7 @@ describe('Costs at the same moment', () => {
       }, { timeout: 6_000, interval: 100 }).then(() => true, () => false);
       if (both) return { before, kept };
       await kept;
-      await valued('DESK', 'SCREW');
+      await valued(...ten);
       return null;
     };
     let writing: Awaited<ReturnType<typeof bothAreWriting>> = null;
@@ -170,7 +174,7 @@ describe('Costs at the same moment', () => {
     await room.app.kill(another);
     expect(await averages()).toEqual(writing!.before);
     await writing!.kept;
-    await asWorkedOutAfresh('DESK', 'SCREW');
+    await asWorkedOutAfresh(...ten);
     await room.valuesAddUp();
   });
 });
