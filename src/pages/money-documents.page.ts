@@ -20,9 +20,10 @@ const bill = (object: typeof SalesBill | typeof PurchaseBill, label: string) => 
   const item = object === SalesBill ? 'receivable' : 'payable';
   /** Whether it is paid, and with what: its open item, which names the bill by its id, and what changed that. */
   const isOwed = `record.status in ['posted', 'reversed'] && has(record.${item}) && record.${item} != null`;
+  // The document comes first: a phone makes the first column the title of a card, and would write the status as its code there.
   const settled = [
     linesToRead({
-      objectName: `erp_${item}`, relationshipField: 'source_record', columns: ['payment_state', 'open_amount', 'paid_amount', 'credited_amount', 'written_off_amount', 'due_date'],
+      objectName: `erp_${item}`, relationshipField: 'source_record', columns: ['source_document_number', 'payment_state', 'open_amount', 'paid_amount', 'credited_amount', 'written_off_amount', 'due_date'],
       title: { en: 'What Is Open', 'zh-Hans': '未结情况' }, sortBy: 'item_date',
     }, isOwed),
     linesToRead({

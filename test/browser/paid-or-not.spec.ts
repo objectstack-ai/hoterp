@@ -49,12 +49,15 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
         };
         const [id, credit] = [await posted({ lines: [{ price: 100 }] }), await posted({ kind: 'credit', lines: [{ price: 30 }] })];
         expect(await desk.match([id, credit])).toMatchObject({ ok: true });
-        const [{ bill_number: credited }] = await office.rows(bill, { id: credit });
+        const [[{ bill_number: number }], [{ bill_number: credited }]] = [await office.rows(bill, { id }), await office.rows(bill, { id: credit })];
+        /** What *What Is Open* says beside the number of the bill, in a table or on a card. *Open* and *Paid* are headings of its columns too. */
+        const says = (status: string) =>
+          expect(main(page).getByRole('row').or(main(page).getByRole('listitem')).filter({ hasText: number }).first()).toContainText(new RegExp(`${number}\\s*${status}\\s*(\\$|Open)`));
 
         await openAs(page, office.app, office.users.accountsManager, `${bill}/record/${id}`);
         await expect(main(page).getByText('$70.00').first()).toBeVisible();
         await expect(main(page).getByText(credited).first()).toBeVisible();
-        await expect(main(page).getByText('Open', { exact: true }).first()).toBeVisible();
+        await says('Open');
         expect((await buttons(page))[0]).toBe(button);
         await shoot(page, 'open');
 
@@ -72,7 +75,7 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
         const [{ payment_number }] = await office.rows(payment, { id: page.url().split('/').pop()!.split('?')[0] });
 
         await page.goto(`${office.app.origin}/_console/apps/app.objectstack.hoterp/${bill}/record/${id}`);
-        await expect(main(page).getByText('Paid', { exact: true }).first()).toBeVisible();
+        await says('Paid');
         for (const number of [credited, payment_number]) await expect(main(page).getByText(number).first()).toBeVisible();
         const left = await buttons(page);
         expect(left).not.toContain(button);
