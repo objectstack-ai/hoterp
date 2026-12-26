@@ -1,0 +1,48 @@
+AT THE END ok   rows that do not agree, ledger: 0
+AT THE END ok   rows that do not agree, stock: 0
+AT THE END ok   rows that do not agree, operations: 0
+AT THE END ok   rows that do not agree, made: 0
+AT THE END ok   rows that do not agree, decided: 0
+EX-06-183 ok   Order Outside Work: done
+EX-06-183 ok   Confirm: done
+EX-06-183 ok   Receive: done
+EX-06-183 ok   the draft: 100
+EX-06-183 ok   Post: done
+EX-06-183 ok   good, scrapped, waiting, in stock, delivered, open: [100,0,100,0,100,0]
+EX-06-183 ok   Finish, 8 rejected: done
+EX-06-183 ok   state: [100,0,8,92,100,0]
+EX-06-183 ok   inspection and hold name the coater: [true,true]
+EX-06-183 ok   Inspect Again 5: done
+EX-06-183 ok   all accepted: done
+EX-06-183 ok   state: [100,0,3,97,100,0]
+EX-06-183 ok   Scrap 3: done
+EX-06-183 ok   state: [97,3,0,97,97,3]
+EX-06-183 ok   Supplier Quality: inspected, not OK, share: [[100,8,0.08]]
+EX-06-183 ok   Take Back: done
+EX-06-183 ok   state: [100,0,3,97,100,0]
+EX-06-183 ok   its report is not reversed alone: refused, "RP-000109 was made by PR-000001. Reverse that receipt instead."
+EX-06-183 ok   the receipt is reversed: done
+EX-06-183 ok   state: [0,0,0,0,0,100]
+EX-06-183 ok   hold: "cancelled"
+EX-06-183 ok   Order Outside Work: done
+EX-06-183 ok   Confirm: done
+EX-06-183 ok   Receive: done
+EX-06-183 ok   the draft: 100
+EX-06-183 ok   Post: done
+EX-06-183 ok   good, scrapped, waiting, in stock, delivered, open: [100,0,100,0,100,0]
+EX-06-183 ok   Finish, 8 rejected: done
+EX-06-183 ok   state: [100,0,8,92,100,0]
+EX-06-183 ok   inspection and hold name the coater: [true,true]
+EX-06-183 ok   Inspect Again 5: done
+EX-06-183 ok   all accepted: done
+EX-06-183 ok   state: [100,0,3,97,100,0]
+EX-06-183 ok   Scrap 3: done
+EX-06-183 ok   state: [97,3,0,97,100,0]
+EX-06-183 ok   Supplier Quality: inspected, not OK, share: [[100,8,0.08]]
+EX-06-183 ok   Take Back: done
+EX-06-183 ok   state: [100,0,3,97,100,0]
+EX-06-183 ok   its report is not reversed alone: refused, "RP-000112 was made by PR-000003. Reverse that receipt instead."
+EX-06-183 ok   the receipt is reversed: done
+EX-06-183 ok   state: [0,0,0,0,0,100]
+EX-06-183 ok   hold: "cancelled"
+47 answers as calculated, 0 not

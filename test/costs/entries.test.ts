@@ -10,7 +10,7 @@ describe('A draft cost entry', () => {
   });
   afterAll(() => room?.close());
   beforeEach(() => room.start());
-  const entry = async (values: Record<string, unknown> = { amount: 50 }) => (await room.create('accountsManager', 'erp_cost_entry', values)).id as string;
+  const entry = async () => (await room.create('accountsManager', 'erp_cost_entry', { kind: 'added_cost', amount: 50 })).id as string;
   const add = (cost_entry: string | null, values: Record<string, unknown>) => room.call('accountsManager', 'POST', '/data/erp_cost_entry_line', { ...(cost_entry && { cost_entry }), ...values });
   const linesOf = async (id: string) =>
     (await room.rows('erp_cost_entry_line', { cost_entry: id })).sort((a, b) => a.line_number - b.line_number).map(({ line_number, item }) => [line_number, room.codeOf(item)]);

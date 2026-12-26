@@ -37,11 +37,12 @@ describe('The buttons of bills and payments', () => {
       await add('erp_customer_payment', status, { customer: NORTH, money_account: Bank, amount: 5 });
       await add('erp_supplier_payment', status, { supplier: MILL, money_account: Bank, amount: 5 });
     }
-    const source = { source_object: 'none', source_record: 'none', source_document_number: 'D1', currency: 'USD', amount: 5 };
+    const source = { source_document_number: 'D1', currency: 'USD', amount: 5 };
     const [{ id: posted_by }] = await office.rows('sys_user', { email: 'accounts@example.com' });
-    for (const [object, party] of [['erp_receivable', { customer: NORTH }], ['erp_payable', { supplier: MILL }]] as const) {
-      const item = await add(object, 'any', { ...party, ...source, kind: 'bill', item_date: day(), open_amount: 5 });
-      await add(`${object}_entry`, 'any', { ...source, [object.slice(4)]: item, entry_date: day(), kind: 'matched', posted_by, posted_at: new Date().toISOString() });
+    for (const [object, party, source_object] of [['erp_receivable', { customer: NORTH }, 'erp_sales_bill'], ['erp_payable', { supplier: MILL }, 'erp_purchase_bill']] as const) {
+      const from = { ...source, source_object, source_record: records[source_object].posted };
+      const item = await add(object, 'any', { ...party, ...from, kind: 'bill', item_date: day(), open_amount: 5 });
+      await add(`${object}_entry`, 'any', { ...from, [object.slice(4)]: item, entry_date: day(), kind: 'matched', posted_by, posted_at: new Date().toISOString() });
     }
     records.erp_customer = { any: NORTH };
     records.erp_supplier = { any: MILL };
@@ -64,7 +65,7 @@ describe('The buttons of bills and payments', () => {
 
   it('are all named here', () => {
     const objects = /^erp_(sales_bill|purchase_bill|customer_payment|supplier_payment|receivable|payable)/;
-    const theirs = [...actions.values()].filter(({ name, objectName }) => objects.test(objectName!) || /^erp_(bill|credit|settle)_(?!of_materials)|_statement$|_approve_credit$|_credit_limits$/.test(name));
+    const theirs = [...actions.values()].filter(({ name, objectName }) => objects.test(objectName!) || /^erp_(bill|credit|settle)_(?!of_materials)|_statement$|_approve_credit$|_credit_limits$|^erp_(customer|supplier)_(open|to_match)$/.test(name));
     expect(theirs.map(({ name }) => name).sort()).toEqual(Object.keys(PRESSED).sort());
   });
 
@@ -87,6 +88,26 @@ describe('The buttons of bills and payments', () => {
       expect([403, 404], `${role}: ${answer.message}`).toContain(answer.status);
       expect(answer.code, role).not.toBe('NOT_BUILT_YET');
     }
+  });
+
+  it('a link that needs a right is shown to those who may press it', () => {
+    const guarded = LINKS.filter((name) => actions.get(name)!.requiredPermissions?.length);
+    expect(guarded).toContain('erp_customer_to_match');
+    for (const name of guarded) {
+      const holds = (set: (typeof PERMISSION_SETS)[Role]) => actions.get(name)!.requiredPermissions!.every((right) => config.permissions!.find((one) => one.name === set)?.systemPermissions?.includes(right));
+      expect((Object.keys(PERMISSION_SETS) as Role[]).filter((role) => holds(PERMISSION_SETS[role])).sort(), name).toEqual([...PRESSED[name].may].sort());
+    }
+  });
+
+  // Last, because what one of them does changes the document that the next one presses it on. A rule may refuse them, and never for want of a right.
+  it('and whoever may press a button is not refused for want of a right', async () => {
+    const byRule = new Set<string>();
+    for (const name of Object.keys(PRESSED).filter((name) => !LINKS.includes(name)))
+      for (const role of PRESSED[name].may) {
+        const { ok, status, code } = await office.press(PRESSED[name].on, name, records[PRESSED[name].on][PRESSED[name].status ?? 'any'], role, ASKED[name]);
+        if (!ok && [401, 403, 404].includes(status)) byRule.add(`${name} ${role} ${status} ${code}`);
+      }
+    expect([...byRule]).toEqual([]);
   });
 
   it.runIf(EMPTY.length).each(EMPTY)('%s says that it is not built yet', async (name) => {

@@ -24,6 +24,13 @@ const openItems = (object: 'erp_receivable' | 'erp_payable', party: string, labe
         label: 'Overdue', ...hint, type: 'grid', data, columns, sort, userFilters, bulkActionDefs,
         filter: [{ field: 'open_amount', operator: 'greater_than', value: 0 }, { field: 'due_date', operator: 'less_than', value: '{today}' }],
       },
+      // Rule 67. The number on the overview of Accounts counts these. An order is one of them when it is closed or cancelled, or when all of it is delivered and all of it is billed: the two groups say that.
+      deposits_left: {
+        label: object === 'erp_receivable' ? 'Deposits to Give Back' : 'Deposits to Get Back', type: 'grid', data, columns, sort: [{ field: 'item_date', order: 'asc' }], bulkActionDefs,
+        filter: [open, { field: 'kind', operator: 'equals', value: 'deposit' }, ...['order.delivered', 'order.billed'].map((progress) => ({
+          or: [{ field: 'order.status', operator: 'in' as const, value: ['closed', 'cancelled'] }, { field: progress, operator: 'equals' as const, value: 'all' }],
+        }))],
+      },
       deposits: { label: 'Deposits', type: 'grid', data, columns: [...columns, { field: 'source_line_number' }], sort: [{ field: 'item_date', order: 'asc' }], filter: [open, { field: 'kind', operator: 'equals', value: 'deposit' }] },
     },
   });

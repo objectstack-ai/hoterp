@@ -16,6 +16,7 @@ export const erp_item_cost: ObjectTranslationData = {
     last_quantity: { label: '最近已知成本的数量' },
     last_known: { label: '最近已知成本', help: '最近一次有库存那天，一个基本单位的成本。没有自己成本的入库货物使用它。' },
     cost_missing: { label: '缺少成本', help: '其中有货物入库时没有成本。' },
+    missing_since: { label: '缺少成本起始日期' },
     valued_through: { label: '成本计算至', help: '在此之前过账的内容都已计入。' },
   },
   _views: {

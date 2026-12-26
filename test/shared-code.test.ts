@@ -87,15 +87,16 @@ describe('Quantities', () => {
     expect(answer).toBe(BigInt(Math.round(asked * 1e10)));
   });
 
-  it.each([
+  it.each<[number[], number, number?]>([
     [[2.500025, 2.499975], 5], // exactly 5
     [[2.500025, 2.499974], 6], // 5.000001 are left
     [[2.500025, 2.499976], 5], // 4.999999 are left
     [[9.999999], 1],
     [[10], 0],
-  ])('beside drafts for %j pieces, of 10 are left: %d', (drafts, left) => {
+    [[2.500025], 7.49998, 5], // 7.499975 are left, and go up
+  ])('beside drafts for %j pieces, of 10 are left: %d', (drafts, left, decimals = 0) => {
     const asked = drafts.reduce((sum, one) => sum + BigInt(Math.round(one * 1e10)), 0n);
-    expect(quantities.fromWhole(quantities.leftBeside(quantities.whole(10), asked, { decimals: 0 }))).toBe(left);
+    expect(quantities.fromWhole(quantities.leftBeside(quantities.whole(10), asked, { decimals }))).toBe(left);
   });
 });
 

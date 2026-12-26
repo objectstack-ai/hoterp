@@ -26,7 +26,7 @@ export const submitRequest = async (_input: unknown, ctx: RequestButton) => {
     const lines = await Line.find({ where: { purchase_request: id }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 501 });
     if (!lines.length) throw { code: 'REQUEST_WITHOUT_LINES', params: { document } };
     if (lines.length > 500) throw { code: 'REQUEST_TOO_LONG', params: { document, lines: String(await Line.count({ where: { purchase_request: id } })) } };
-    for (const line of await workOut(ctx, lines)) await Line.update(line);
+    for (const line of await workOut(ctx, document!, lines)) await Line.update(line);
   }, { require: true });
 };
 
@@ -39,7 +39,7 @@ export const withdrawRequest = async (_input: unknown, ctx: RequestButton) => {
     const order = await orderNaming(ctx, { purchase_request: id });
     if (order) throw { code: 'REQUEST_IS_ORDERED', params: { document, order } };
     for (const line of await Line.find({ where: { purchase_request: id, base_quantity: { $ne: null } }, limit: 1000 }))
-      await Line.update({ id: line.id, base_units_per_unit: null, base_quantity: null, ordered_quantity: null, open_quantity: null });
+      await Line.update({ id: line.id, base_units_per_unit: null, base_quantity: null, ordered_quantity: null, open_quantity: null, search_text: null });
   }, { require: true });
 };
 
@@ -115,7 +115,7 @@ export const setRequestedItem = async (input: { item?: string; warehouse?: strin
     const refuseUnit = (params: Record<string, string>, unit: string, units: string[]) => {
       throw { code: 'UNIT_NOT_OF_REQUESTED', params: { ...params, document: document!, unit, units: units.join(', ') } };
     };
-    const [next] = await workOut(ctx, [{ ...line, item: item.id, warehouse, base_unit: null, settled: item.id === line.item }], refuseUnit);
+    const [next] = await workOut(ctx, document!, [{ ...line, item: item.id, warehouse, base_unit: null, settled: item.id === line.item }], refuseUnit);
     await Line.update({ ...next, item: item.id, warehouse });
   }, { require: true });
 };

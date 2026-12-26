@@ -1,0 +1,295 @@
+--- run PLAN-000001 on T: done, 18 items, 18 suggestions, 1 messages, 0 not planned
+Roles ok   reads suggestions: [["greta","hanna","dana"],[]]
+Roles      beside the table: owner yes, administrator yes
+Roles ok   reads messages: [["greta","hanna","dana"],[]]
+Roles      beside the table: owner yes, administrator yes
+Roles ok   reads could not be planned, cover: [["greta","hanna","dana"],[]]
+Roles      beside the table: owner yes, administrator yes
+Roles ok   reads runs: [["greta","hanna","dana"],[]]
+Roles      beside the table: owner yes, administrator yes
+Roles ok   reads the plan: [["greta","hanna","dana"],[]]
+Roles      beside the table: owner yes, administrator yes
+Roles ok   reads late for customers: [["greta","hanna","dana","owen"],[]]
+Roles      beside the table: owner yes, administrator yes
+Roles ok   Plan on the item page: [["greta","hanna","dana"],[]]
+Roles      beside the table: owner no, administrator yes
+Roles ok   Seen on a message: [["greta","hanna"],[]]
+Roles      beside the table: owner no, administrator yes
+Roles ok   Calculate: [["greta","hanna"],[]]
+Roles      beside the table: owner no, administrator yes
+Roles ok   Order: [["greta"],[]]
+Roles      beside the table: owner no, administrator no
+Roles ok   Make: [["hanna"],[]]
+Roles      beside the table: owner no, administrator no
+Roles ok   Request: [["greta","hanna"],[]]
+Roles      beside the table: owner no, administrator no
+Roles ok   Planned by and beside it: [["greta","hanna","priya"],[]]
+Roles      beside the table: owner yes, administrator yes
+Roles ok   How a warehouse is planned: [["priya"],[]]
+Roles      beside the table: owner yes, administrator yes
+Roles ok   Settings: the main warehouse: [["priya"],[]]
+Roles      beside the table: owner yes, administrator yes
+Roles ok   writes a suggestion: [[],[]]
+Roles      beside the table: owner no, administrator no
+Roles ok   adds a suggestion: [[],[]]
+Roles      beside the table: owner no, administrator no
+Roles ok   writes when the plan was calculated: [[],[]]
+Roles      beside the table: owner no, administrator no
+Roles ok   reads the numbers of an outside operation: [["greta","hanna","marcus","dana","owen","tom","fay"],[]]
+Roles      beside the table: owner yes, administrator yes
+Roles ok   writes on order, sent: [[],[]]
+Roles      beside the table: owner no, administrator no
+Roles ok   Order Outside Work: [["greta"],[]]
+Roles      beside the table: owner no, administrator no
+Roles ok   Send: [["hanna","marcus","dana","fay"],[]]
+Roles      beside the table: owner no, administrator yes
+Roles ok   posts an issue with pieces: [["marcus","dana","fay"],[]]
+Roles      beside the table: owner no, administrator yes
+Roles ok   reverses it: [["dana"],[]]
+Roles      beside the table: owner no, administrator no
+Roles ok   reads the supplier and the orders on an issue: [["hanna","marcus","dana","tom","fay"],[]]
+Roles      beside the table: owner yes, administrator yes
+Roles ok   opens the supplier: [["greta","hanna","marcus","dana","owen","priya"],[]]
+Roles      beside the table: owner yes, administrator yes
+Roles ok   posts a receipt for outside work: [["marcus","dana"],[]]
+Roles      beside the table: owner no, administrator yes
+Roles ok   reads a receipt for outside work: [["greta","hanna","marcus","dana","owen"],[]]
+Roles      beside the table: owner yes, administrator yes
+Roles ok   reverses a receipt for outside work: [["dana"],[]]
+Roles      beside the table: owner no, administrator no
+Roles ok   sees the price of outside work: [["greta","dana"],[]]
+Roles      beside the table: owner no, administrator yes
+Roles ok   opens the purchase order: [["greta","hanna","marcus","dana","owen"],[]]
+Roles      beside the table: owner yes, administrator yes
+total {"good":31,"bad":0}
+
+What each got where the answer was no, and its words
+reads suggestions | Stock clerk | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads suggestions | Sales | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads suggestions | Shop floor | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads suggestions | Fetches materials | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads suggestions | Master data | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads suggestions | no position | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads messages | Stock clerk | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads messages | Sales | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads messages | Shop floor | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads messages | Fetches materials | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads messages | Master data | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads messages | no position | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads could not be planned, cover | Stock clerk | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads could not be planned, cover | Sales | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads could not be planned, cover | Shop floor | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads could not be planned, cover | Fetches materials | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads could not be planned, cover | Master data | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads could not be planned, cover | no position | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads runs | Stock clerk | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads runs | Sales | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads runs | Shop floor | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads runs | Fetches materials | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads runs | Master data | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads runs | no position | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads the plan | Stock clerk | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads the plan | Sales | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads the plan | Shop floor | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads the plan | Fetches materials | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads the plan | Master data | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads the plan | no position | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads late for customers | Stock clerk | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads late for customers | Shop floor | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads late for customers | Fetches materials | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads late for customers | Master data | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads late for customers | no position | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+Plan on the item page | Stock clerk | no 403 PERMISSION_DENIED | Action 'erp_plan_of_item' on 'erp_item' requires capability [erp_see_plan] — caller is missing [erp_see_plan]
+Plan on the item page | Sales | no 403 PERMISSION_DENIED | Action 'erp_plan_of_item' on 'erp_item' requires capability [erp_see_plan] — caller is missing [erp_see_plan]
+Plan on the item page | Shop floor | no 403 PERMISSION_DENIED | Action 'erp_plan_of_item' on 'erp_item' requires capability [erp_see_plan] — caller is missing [erp_see_plan]
+Plan on the item page | Fetches materials | no 403 PERMISSION_DENIED | Action 'erp_plan_of_item' on 'erp_item' requires capability [erp_see_plan] — caller is missing [erp_see_plan]
+Plan on the item page | Master data | no 403 PERMISSION_DENIED | Action 'erp_plan_of_item' on 'erp_item' requires capability [erp_see_plan] — caller is missing [erp_see_plan]
+Plan on the item page | no position | no 403 PERMISSION_DENIED | Action 'erp_plan_of_item' on 'erp_item' requires capability [erp_see_plan] — caller is missing [erp_see_plan]
+Plan on the item page | owner | no 403 PERMISSION_DENIED | Action 'erp_plan_of_item' on 'erp_item' requires capability [erp_see_plan] — caller is missing [erp_see_plan]
+Seen on a message | Stock clerk | no 403 PERMISSION_DENIED | Action 'erp_see_plan_messages' on 'erp_plan_message' requires capability [erp_work_with_plan] — caller is missing [erp_work_with_plan]
+Seen on a message | Stock manager | no 403 PERMISSION_DENIED | Action 'erp_see_plan_messages' on 'erp_plan_message' requires capability [erp_work_with_plan] — caller is missing [erp_work_with_plan]
+Seen on a message | Sales | no 403 PERMISSION_DENIED | Action 'erp_see_plan_messages' on 'erp_plan_message' requires capability [erp_work_with_plan] — caller is missing [erp_work_with_plan]
+Seen on a message | Shop floor | no 403 PERMISSION_DENIED | Action 'erp_see_plan_messages' on 'erp_plan_message' requires capability [erp_work_with_plan] — caller is missing [erp_work_with_plan]
+Seen on a message | Fetches materials | no 403 PERMISSION_DENIED | Action 'erp_see_plan_messages' on 'erp_plan_message' requires capability [erp_work_with_plan] — caller is missing [erp_work_with_plan]
+Seen on a message | Master data | no 403 PERMISSION_DENIED | Action 'erp_see_plan_messages' on 'erp_plan_message' requires capability [erp_work_with_plan] — caller is missing [erp_work_with_plan]
+Seen on a message | no position | no 403 PERMISSION_DENIED | Action 'erp_see_plan_messages' on 'erp_plan_message' requires capability [erp_work_with_plan] — caller is missing [erp_work_with_plan]
+Seen on a message | owner | no 403 PERMISSION_DENIED | Action 'erp_see_plan_messages' on 'erp_plan_message' requires capability [erp_work_with_plan] — caller is missing [erp_work_with_plan]
+Calculate | Stock clerk | no 403 PERMISSION_DENIED | Action 'erp_calculate_plan' on 'erp_suggestion' requires capability [erp_work_with_plan] — caller is missing [erp_work_with_plan]
+Calculate | Stock manager | no 403 PERMISSION_DENIED | Action 'erp_calculate_plan' on 'erp_suggestion' requires capability [erp_work_with_plan] — caller is missing [erp_work_with_plan]
+Calculate | Sales | no 403 PERMISSION_DENIED | Action 'erp_calculate_plan' on 'erp_suggestion' requires capability [erp_work_with_plan] — caller is missing [erp_work_with_plan]
+Calculate | Shop floor | no 403 PERMISSION_DENIED | Action 'erp_calculate_plan' on 'erp_suggestion' requires capability [erp_work_with_plan] — caller is missing [erp_work_with_plan]
+Calculate | Fetches materials | no 403 PERMISSION_DENIED | Action 'erp_calculate_plan' on 'erp_suggestion' requires capability [erp_work_with_plan] — caller is missing [erp_work_with_plan]
+Calculate | Master data | no 403 PERMISSION_DENIED | Action 'erp_calculate_plan' on 'erp_suggestion' requires capability [erp_work_with_plan] — caller is missing [erp_work_with_plan]
+Calculate | no position | no 403 PERMISSION_DENIED | Action 'erp_calculate_plan' on 'erp_suggestion' requires capability [erp_work_with_plan] — caller is missing [erp_work_with_plan]
+Calculate | owner | no 403 PERMISSION_DENIED | Action 'erp_calculate_plan' on 'erp_suggestion' requires capability [erp_work_with_plan] — caller is missing [erp_work_with_plan]
+Order | Production | no 403 PERMISSION_DENIED | Action 'erp_order_suggestions' on 'erp_suggestion' requires capability [erp_keep_purchase_orders] — caller is missing [erp_keep_purchase_ord
+Order | Stock clerk | no 403 PERMISSION_DENIED | Action 'erp_order_suggestions' on 'erp_suggestion' requires capability [erp_keep_purchase_orders] — caller is missing [erp_keep_purchase_ord
+Order | Stock manager | no 403 PERMISSION_DENIED | Action 'erp_order_suggestions' on 'erp_suggestion' requires capability [erp_keep_purchase_orders] — caller is missing [erp_keep_purchase_ord
+Order | Sales | no 403 PERMISSION_DENIED | Action 'erp_order_suggestions' on 'erp_suggestion' requires capability [erp_keep_purchase_orders] — caller is missing [erp_keep_purchase_ord
+Order | Shop floor | no 403 PERMISSION_DENIED | Action 'erp_order_suggestions' on 'erp_suggestion' requires capability [erp_keep_purchase_orders] — caller is missing [erp_keep_purchase_ord
+Order | Fetches materials | no 403 PERMISSION_DENIED | Action 'erp_order_suggestions' on 'erp_suggestion' requires capability [erp_keep_purchase_orders] — caller is missing [erp_keep_purchase_ord
+Order | Master data | no 403 PERMISSION_DENIED | Action 'erp_order_suggestions' on 'erp_suggestion' requires capability [erp_keep_purchase_orders] — caller is missing [erp_keep_purchase_ord
+Order | no position | no 403 PERMISSION_DENIED | Action 'erp_order_suggestions' on 'erp_suggestion' requires capability [erp_keep_purchase_orders] — caller is missing [erp_keep_purchase_ord
+Order | owner | no 403 PERMISSION_DENIED | Action 'erp_order_suggestions' on 'erp_suggestion' requires capability [erp_keep_purchase_orders] — caller is missing [erp_keep_purchase_ord
+Order | Administrator | no 404 DOCUMENT_NOT_FOUND | This document no longer exists, or you may not see it.
+Make | Purchasing | no 403 PERMISSION_DENIED | Action 'erp_make_suggestions' on 'erp_suggestion' requires capability [erp_keep_work_orders] — caller is missing [erp_keep_work_orders]
+Make | Stock clerk | no 403 PERMISSION_DENIED | Action 'erp_make_suggestions' on 'erp_suggestion' requires capability [erp_keep_work_orders] — caller is missing [erp_keep_work_orders]
+Make | Stock manager | no 403 PERMISSION_DENIED | Action 'erp_make_suggestions' on 'erp_suggestion' requires capability [erp_keep_work_orders] — caller is missing [erp_keep_work_orders]
+Make | Sales | no 403 PERMISSION_DENIED | Action 'erp_make_suggestions' on 'erp_suggestion' requires capability [erp_keep_work_orders] — caller is missing [erp_keep_work_orders]
+Make | Shop floor | no 403 PERMISSION_DENIED | Action 'erp_make_suggestions' on 'erp_suggestion' requires capability [erp_keep_work_orders] — caller is missing [erp_keep_work_orders]
+Make | Fetches materials | no 403 PERMISSION_DENIED | Action 'erp_make_suggestions' on 'erp_suggestion' requires capability [erp_keep_work_orders] — caller is missing [erp_keep_work_orders]
+Make | Master data | no 403 PERMISSION_DENIED | Action 'erp_make_suggestions' on 'erp_suggestion' requires capability [erp_keep_work_orders] — caller is missing [erp_keep_work_orders]
+Make | no position | no 403 PERMISSION_DENIED | Action 'erp_make_suggestions' on 'erp_suggestion' requires capability [erp_keep_work_orders] — caller is missing [erp_keep_work_orders]
+Make | owner | no 403 PERMISSION_DENIED | Action 'erp_make_suggestions' on 'erp_suggestion' requires capability [erp_keep_work_orders] — caller is missing [erp_keep_work_orders]
+Make | Administrator | no 404 DOCUMENT_NOT_FOUND | This document no longer exists, or you may not see it.
+Request | Stock clerk | no 403 PERMISSION_DENIED | Action 'erp_request_suggestions' on 'erp_suggestion' requires capability [erp_work_with_plan] — caller is missing [erp_work_with_plan]
+Request | Stock manager | no 403 PERMISSION_DENIED | Action 'erp_request_suggestions' on 'erp_suggestion' requires capability [erp_work_with_plan] — caller is missing [erp_work_with_plan]
+Request | Sales | no 403 PERMISSION_DENIED | Action 'erp_request_suggestions' on 'erp_suggestion' requires capability [erp_work_with_plan] — caller is missing [erp_work_with_plan]
+Request | Shop floor | no 403 PERMISSION_DENIED | Action 'erp_request_suggestions' on 'erp_suggestion' requires capability [erp_work_with_plan] — caller is missing [erp_work_with_plan]
+Request | Fetches materials | no 403 PERMISSION_DENIED | Action 'erp_request_suggestions' on 'erp_suggestion' requires capability [erp_work_with_plan] — caller is missing [erp_work_with_plan]
+Request | Master data | no 403 PERMISSION_DENIED | Action 'erp_request_suggestions' on 'erp_suggestion' requires capability [erp_work_with_plan] — caller is missing [erp_work_with_plan]
+Request | no position | no 403 PERMISSION_DENIED | Action 'erp_request_suggestions' on 'erp_suggestion' requires capability [erp_work_with_plan] — caller is missing [erp_work_with_plan]
+Request | owner | no 403 PERMISSION_DENIED | Action 'erp_request_suggestions' on 'erp_suggestion' requires capability [erp_work_with_plan] — caller is missing [erp_work_with_plan]
+Request | Administrator | no 404 DOCUMENT_NOT_FOUND | This document no longer exists, or you may not see it.
+Planned by and beside it | Stock clerk | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+Planned by and beside it | Stock manager | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+Planned by and beside it | Sales | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+Planned by and beside it | Shop floor | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+Planned by and beside it | Fetches materials | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+Planned by and beside it | no position | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+How a warehouse is planned | Purchasing | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+How a warehouse is planned | Production | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+How a warehouse is planned | Stock clerk | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+How a warehouse is planned | Stock manager | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+How a warehouse is planned | Sales | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+How a warehouse is planned | Shop floor | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+How a warehouse is planned | Fetches materials | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+How a warehouse is planned | no position | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+Settings: the main warehouse | Purchasing | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+Settings: the main warehouse | Production | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+Settings: the main warehouse | Stock clerk | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+Settings: the main warehouse | Stock manager | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+Settings: the main warehouse | Sales | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+Settings: the main warehouse | Shop floor | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+Settings: the main warehouse | Fetches materials | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+Settings: the main warehouse | no position | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+writes a suggestion | Purchasing | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_suggestion' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via the data API is disabled
+writes a suggestion | Production | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_suggestion' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via the data API is disabled
+writes a suggestion | Stock clerk | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_suggestion' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via the data API is disabled
+writes a suggestion | Stock manager | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_suggestion' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via the data API is disabled
+writes a suggestion | Sales | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_suggestion' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via the data API is disabled
+writes a suggestion | Shop floor | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_suggestion' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via the data API is disabled
+writes a suggestion | Fetches materials | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_suggestion' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via the data API is disabled
+writes a suggestion | Master data | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_suggestion' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via the data API is disabled
+writes a suggestion | no position | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_suggestion' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via the data API is disabled
+writes a suggestion | owner | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_suggestion' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via the data API is disabled
+writes a suggestion | Administrator | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_suggestion' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via the data API is disabled
+adds a suggestion | Purchasing | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_suggestion' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled
+adds a suggestion | Production | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_suggestion' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled
+adds a suggestion | Stock clerk | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_suggestion' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled
+adds a suggestion | Stock manager | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_suggestion' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled
+adds a suggestion | Sales | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_suggestion' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled
+adds a suggestion | Shop floor | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_suggestion' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled
+adds a suggestion | Fetches materials | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_suggestion' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled
+adds a suggestion | Master data | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_suggestion' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled
+adds a suggestion | no position | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_suggestion' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled
+adds a suggestion | owner | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_suggestion' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled
+adds a suggestion | Administrator | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_suggestion' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled
+writes when the plan was calculated | Purchasing | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_plan' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via the data API is disabled. Thes
+writes when the plan was calculated | Production | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_plan' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via the data API is disabled. Thes
+writes when the plan was calculated | Stock clerk | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_plan' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via the data API is disabled. Thes
+writes when the plan was calculated | Stock manager | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_plan' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via the data API is disabled. Thes
+writes when the plan was calculated | Sales | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_plan' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via the data API is disabled. Thes
+writes when the plan was calculated | Shop floor | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_plan' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via the data API is disabled. Thes
+writes when the plan was calculated | Fetches materials | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_plan' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via the data API is disabled. Thes
+writes when the plan was calculated | Master data | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_plan' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via the data API is disabled. Thes
+writes when the plan was calculated | no position | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_plan' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via the data API is disabled. Thes
+writes when the plan was calculated | owner | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_plan' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via the data API is disabled. Thes
+writes when the plan was calculated | Administrator | no 403 PERMISSION_DENIED | [Security] Access denied: 'erp_plan' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via the data API is disabled. Thes
+reads the numbers of an outside operation | Master data | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads the numbers of an outside operation | no position | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+writes on order, sent | Purchasing | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+writes on order, sent | Production | no 409 RECORD_LOCKED | This Work Order cannot be changed or deleted in its current status, and neither can its lines
+writes on order, sent | Stock clerk | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+writes on order, sent | Stock manager | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+writes on order, sent | Sales | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+writes on order, sent | Shop floor | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+writes on order, sent | Fetches materials | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+writes on order, sent | Master data | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+writes on order, sent | no position | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+writes on order, sent | owner | no 409 RECORD_LOCKED | This Work Order cannot be changed or deleted in its current status, and neither can its lines
+writes on order, sent | Administrator | no 409 RECORD_LOCKED | This Work Order cannot be changed or deleted in its current status, and neither can its lines
+Order Outside Work | Production | no 403 PERMISSION_DENIED | Action 'erp_order_outside_work' on 'erp_work_order_operation' requires capability [erp_keep_purchase_orders] — caller is missing [erp_keep_p
+Order Outside Work | Stock clerk | no 403 PERMISSION_DENIED | Action 'erp_order_outside_work' on 'erp_work_order_operation' requires capability [erp_keep_purchase_orders] — caller is missing [erp_keep_p
+Order Outside Work | Stock manager | no 403 PERMISSION_DENIED | Action 'erp_order_outside_work' on 'erp_work_order_operation' requires capability [erp_keep_purchase_orders] — caller is missing [erp_keep_p
+Order Outside Work | Sales | no 403 PERMISSION_DENIED | Action 'erp_order_outside_work' on 'erp_work_order_operation' requires capability [erp_keep_purchase_orders] — caller is missing [erp_keep_p
+Order Outside Work | Shop floor | no 403 PERMISSION_DENIED | Action 'erp_order_outside_work' on 'erp_work_order_operation' requires capability [erp_keep_purchase_orders] — caller is missing [erp_keep_p
+Order Outside Work | Fetches materials | no 403 PERMISSION_DENIED | Action 'erp_order_outside_work' on 'erp_work_order_operation' requires capability [erp_keep_purchase_orders] — caller is missing [erp_keep_p
+Order Outside Work | Master data | no 403 PERMISSION_DENIED | Action 'erp_order_outside_work' on 'erp_work_order_operation' requires capability [erp_keep_purchase_orders] — caller is missing [erp_keep_p
+Order Outside Work | no position | no 403 PERMISSION_DENIED | Action 'erp_order_outside_work' on 'erp_work_order_operation' requires capability [erp_keep_purchase_orders] — caller is missing [erp_keep_p
+Order Outside Work | owner | no 403 PERMISSION_DENIED | Action 'erp_order_outside_work' on 'erp_work_order_operation' requires capability [erp_keep_purchase_orders] — caller is missing [erp_keep_p
+Order Outside Work | Administrator | no 409 NO_OUTSIDE_WORK_TO_ORDER | These purchase orders already have all of WO-000004 · 20 Coat: PO-000005.
+Send | Purchasing | no 403 PERMISSION_DENIED | Action 'erp_send_outside_work' on 'erp_work_order_operation' requires capability [erp_enter_issues] — caller is missing [erp_enter_issues]
+Send | Sales | no 403 PERMISSION_DENIED | Action 'erp_send_outside_work' on 'erp_work_order_operation' requires capability [erp_enter_issues] — caller is missing [erp_enter_issues]
+Send | Shop floor | no 403 PERMISSION_DENIED | Action 'erp_send_outside_work' on 'erp_work_order_operation' requires capability [erp_enter_issues] — caller is missing [erp_enter_issues]
+Send | Master data | no 403 PERMISSION_DENIED | Action 'erp_send_outside_work' on 'erp_work_order_operation' requires capability [erp_enter_issues] — caller is missing [erp_enter_issues]
+Send | no position | no 403 PERMISSION_DENIED | Action 'erp_send_outside_work' on 'erp_work_order_operation' requires capability [erp_enter_issues] — caller is missing [erp_enter_issues]
+Send | owner | no 403 PERMISSION_DENIED | Action 'erp_send_outside_work' on 'erp_work_order_operation' requires capability [erp_enter_issues] — caller is missing [erp_enter_issues]
+posts an issue with pieces | Purchasing | no 403 PERMISSION_DENIED | Action 'erp_post_material_issue' on 'erp_material_issue' requires capability [erp_post_issues] — caller is missing [erp_post_issues]
+posts an issue with pieces | Production | no 403 PERMISSION_DENIED | Action 'erp_post_material_issue' on 'erp_material_issue' requires capability [erp_post_issues] — caller is missing [erp_post_issues]
+posts an issue with pieces | Sales | no 403 PERMISSION_DENIED | Action 'erp_post_material_issue' on 'erp_material_issue' requires capability [erp_post_issues] — caller is missing [erp_post_issues]
+posts an issue with pieces | Shop floor | no 403 PERMISSION_DENIED | Action 'erp_post_material_issue' on 'erp_material_issue' requires capability [erp_post_issues] — caller is missing [erp_post_issues]
+posts an issue with pieces | Master data | no 403 PERMISSION_DENIED | Action 'erp_post_material_issue' on 'erp_material_issue' requires capability [erp_post_issues] — caller is missing [erp_post_issues]
+posts an issue with pieces | no position | no 403 PERMISSION_DENIED | Action 'erp_post_material_issue' on 'erp_material_issue' requires capability [erp_post_issues] — caller is missing [erp_post_issues]
+posts an issue with pieces | owner | no 403 PERMISSION_DENIED | Action 'erp_post_material_issue' on 'erp_material_issue' requires capability [erp_post_issues] — caller is missing [erp_post_issues]
+reverses it | Purchasing | no 403 PERMISSION_DENIED | Action 'erp_reverse_material_issue' on 'erp_material_issue' requires capability [erp_reverse_movement] — caller is missing [erp_reverse_move
+reverses it | Production | no 403 PERMISSION_DENIED | Action 'erp_reverse_material_issue' on 'erp_material_issue' requires capability [erp_reverse_movement] — caller is missing [erp_reverse_move
+reverses it | Stock clerk | no 403 PERMISSION_DENIED | Action 'erp_reverse_material_issue' on 'erp_material_issue' requires capability [erp_reverse_movement] — caller is missing [erp_reverse_move
+reverses it | Sales | no 403 PERMISSION_DENIED | Action 'erp_reverse_material_issue' on 'erp_material_issue' requires capability [erp_reverse_movement] — caller is missing [erp_reverse_move
+reverses it | Shop floor | no 403 PERMISSION_DENIED | Action 'erp_reverse_material_issue' on 'erp_material_issue' requires capability [erp_reverse_movement] — caller is missing [erp_reverse_move
+reverses it | Fetches materials | no 403 PERMISSION_DENIED | Action 'erp_reverse_material_issue' on 'erp_material_issue' requires capability [erp_reverse_movement] — caller is missing [erp_reverse_move
+reverses it | Master data | no 403 PERMISSION_DENIED | Action 'erp_reverse_material_issue' on 'erp_material_issue' requires capability [erp_reverse_movement] — caller is missing [erp_reverse_move
+reverses it | no position | no 403 PERMISSION_DENIED | Action 'erp_reverse_material_issue' on 'erp_material_issue' requires capability [erp_reverse_movement] — caller is missing [erp_reverse_move
+reverses it | owner | no 403 PERMISSION_DENIED | Action 'erp_reverse_material_issue' on 'erp_material_issue' requires capability [erp_reverse_movement] — caller is missing [erp_reverse_move
+reverses it | Administrator | no 409 ALREADY_REVERSED | MI-000002 has already been reversed.
+reads the supplier and the orders on an issue | Purchasing | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads the supplier and the orders on an issue | Sales | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads the supplier and the orders on an issue | Master data | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads the supplier and the orders on an issue | no position | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+opens the supplier | Shop floor | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+opens the supplier | Fetches materials | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+opens the supplier | no position | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+posts a receipt for outside work | Purchasing | no 403 PERMISSION_DENIED | Action 'erp_post_receipt' on 'erp_purchase_receipt' requires capability [erp_post_movement] — caller is missing [erp_post_movement]
+posts a receipt for outside work | Production | no 403 PERMISSION_DENIED | Action 'erp_post_receipt' on 'erp_purchase_receipt' requires capability [erp_post_movement] — caller is missing [erp_post_movement]
+posts a receipt for outside work | Sales | no 403 PERMISSION_DENIED | Action 'erp_post_receipt' on 'erp_purchase_receipt' requires capability [erp_post_movement] — caller is missing [erp_post_movement]
+posts a receipt for outside work | Shop floor | no 403 PERMISSION_DENIED | Action 'erp_post_receipt' on 'erp_purchase_receipt' requires capability [erp_post_movement] — caller is missing [erp_post_movement]
+posts a receipt for outside work | Fetches materials | no 403 PERMISSION_DENIED | Action 'erp_post_receipt' on 'erp_purchase_receipt' requires capability [erp_post_movement] — caller is missing [erp_post_movement]
+posts a receipt for outside work | Master data | no 403 PERMISSION_DENIED | Action 'erp_post_receipt' on 'erp_purchase_receipt' requires capability [erp_post_movement] — caller is missing [erp_post_movement]
+posts a receipt for outside work | no position | no 403 PERMISSION_DENIED | Action 'erp_post_receipt' on 'erp_purchase_receipt' requires capability [erp_post_movement] — caller is missing [erp_post_movement]
+posts a receipt for outside work | owner | no 403 PERMISSION_DENIED | Action 'erp_post_receipt' on 'erp_purchase_receipt' requires capability [erp_post_movement] — caller is missing [erp_post_movement]
+reads a receipt for outside work | Shop floor | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads a receipt for outside work | Fetches materials | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads a receipt for outside work | Master data | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reads a receipt for outside work | no position | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+reverses a receipt for outside work | Purchasing | no 403 PERMISSION_DENIED | Action 'erp_reverse_receipt' on 'erp_purchase_receipt' requires capability [erp_reverse_movement] — caller is missing [erp_reverse_movement]
+reverses a receipt for outside work | Production | no 403 PERMISSION_DENIED | Action 'erp_reverse_receipt' on 'erp_purchase_receipt' requires capability [erp_reverse_movement] — caller is missing [erp_reverse_movement]
+reverses a receipt for outside work | Stock clerk | no 403 PERMISSION_DENIED | Action 'erp_reverse_receipt' on 'erp_purchase_receipt' requires capability [erp_reverse_movement] — caller is missing [erp_reverse_movement]
+reverses a receipt for outside work | Sales | no 403 PERMISSION_DENIED | Action 'erp_reverse_receipt' on 'erp_purchase_receipt' requires capability [erp_reverse_movement] — caller is missing [erp_reverse_movement]
+reverses a receipt for outside work | Shop floor | no 403 PERMISSION_DENIED | Action 'erp_reverse_receipt' on 'erp_purchase_receipt' requires capability [erp_reverse_movement] — caller is missing [erp_reverse_movement]
+reverses a receipt for outside work | Fetches materials | no 403 PERMISSION_DENIED | Action 'erp_reverse_receipt' on 'erp_purchase_receipt' requires capability [erp_reverse_movement] — caller is missing [erp_reverse_movement]
+reverses a receipt for outside work | Master data | no 403 PERMISSION_DENIED | Action 'erp_reverse_receipt' on 'erp_purchase_receipt' requires capability [erp_reverse_movement] — caller is missing [erp_reverse_movement]
+reverses a receipt for outside work | no position | no 403 PERMISSION_DENIED | Action 'erp_reverse_receipt' on 'erp_purchase_receipt' requires capability [erp_reverse_movement] — caller is missing [erp_reverse_movement]
+reverses a receipt for outside work | owner | no 403 PERMISSION_DENIED | Action 'erp_reverse_receipt' on 'erp_purchase_receipt' requires capability [erp_reverse_movement] — caller is missing [erp_reverse_movement]
+reverses a receipt for outside work | Administrator | no 409 ALREADY_REVERSED | PR-000001 has already been reversed.
+sees the price of outside work | Production | no nothing shown |
+sees the price of outside work | Stock clerk | no nothing shown |
+sees the price of outside work | Sales | no nothing shown |
+sees the price of outside work | Shop floor | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+sees the price of outside work | Fetches materials | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+sees the price of outside work | Master data | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+sees the price of outside work | no position | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+sees the price of outside work | owner | no nothing shown |
+opens the purchase order | Shop floor | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+opens the purchase order | Fetches materials | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+opens the purchase order | Master data | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
+opens the purchase order | no position | no 403 PERMISSION_DENIED | You do not have permission to perform this action. Contact your administrator if you need access.
