@@ -686,6 +686,27 @@ describe('rules 83 to 87', () => {
     expect(model.closeOrder('A')).toEqual(OK);
     expect(counts()).toBe('20');
   });
+  it('an order that is partly delivered and billed counts in full, also when some of it is to be replaced', () => {
+    holds([['DESK', 10]], { date: T(-20) });
+    sold('A', [['DESK', 10, { price: 100 }]]);
+    expect(deliver([['A', 1, 4]], { id: 'D' })).toEqual(OK);
+    billed('A');
+    expect([owed(), model.money.exposure('NORTH')]).toEqual(['400', '1000']);
+    expect(sendBack('D', [[1, 1, REPLACED]])).toEqual(OK);
+    expect(model.money.exposure('NORTH')).toBe('1000');
+  });
+  it.each([['USD', OK], ['EUR', refusedBy(85)]])('an approval of the credit goes when the currency of the order is changed: USD, then %s', (currency, answer) => {
+    buys('EUR', { [T(-10)]: 1 });
+    const save = (more: { currency?: string; empty?: boolean }) =>
+      expect(model.saveOrder({ id: 'A', kind: 'sales', partner: 'NORTH', currency: more.currency, lines: more.empty ? [] : orderLines([['DESK', 1, { price: 10 }]]) })).toEqual(OK);
+    expect(model.money.setCredit('NORTH', { limit: 5 })).toEqual(OK);
+    save({});
+    expect(model.money.approveCredit('A')).toEqual(OK);
+    // The currency stays while the order has lines (stage 2).
+    save({ empty: true });
+    save({ currency });
+    expect(model.confirm('A')).toEqual(answer);
+  });
   it('a line that is open or delivered as a whole counts with its amount, also where its base quantity was rounded', () => {
     // 3 US gallons are 11.35623 litres, 11.356 with the decimals of OIL.
     holds([['OIL', 100]], { date: T(-20) });
