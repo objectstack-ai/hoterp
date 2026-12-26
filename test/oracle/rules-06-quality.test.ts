@@ -1328,7 +1328,7 @@ describe('back from the workshop, rule 214', () => {
     for (const [hold, quantity] of [[one, 2], [two, 3], [three, 4]] as const) rework(hold, quantity);
     ok(issueFor('A', [['LEG', 1]]));
     expect(offers('B')).toEqual([
-      ['B-1', 'MAIN', [[1, '1', undefined, undefined], [1, '2', undefined, one], [1, '3', undefined, two]]],
+      ['B-1', 'MAIN', [[1, '2', undefined, one], [1, '3', undefined, two], [1, '1', undefined, undefined]]],
       ['B-2', 'SHOP', [[1, '4', undefined, three]]],
     ]);
     for (const id of ['B-1', 'B-2']) expect(model.making.postIssue(id)).toEqual(OK);
@@ -1358,7 +1358,7 @@ describe('back from the workshop, rule 214', () => {
     rework(hold, 4);
     ok(issueFor('A', [['LEG', 2]]));
     offers('B');
-    ok(lower('B', 2, 1));
+    ok(lower('B', 1, 2));
     expect(offers('C')).toEqual([['C', 'MAIN', [[1, '3', undefined, hold]]]]);
     expect(model.making.proposeReturn('A', 'D')).toEqual({ ok: true, made: [], drafts: ['B', 'C'] });
     // A line that asks for more, or for goods of another item, is not saved, and nobody names a hold by hand.
@@ -1367,6 +1367,18 @@ describe('back from the workshop, rule 214', () => {
     expect(model.making.issue('E').lines[0]).not.toHaveProperty('hold');
     for (const id of ['B', 'C']) expect(model.making.postIssue(id)).toEqual(OK);
     expect(model.making.postIssue('E')).toEqual(refusedBy(113));
+  });
+
+  it('a draft return takes nothing of what the hold has left, so the drafts that take goods share all of it (rule 213)', () => {
+    has([['LEG', 6]]);
+    const hold = aside(6);
+    without('A', 'DESK', 1, [LEGS(6)]);
+    rework(hold, 4);
+    offers('B');
+    const { made: [back] = [] } = ok(decide(hold, 'Return to Supplier', 1, { supplier: 'MILL' }));
+    expect(model.movement(back).lines).toMatchObject([{ quantity: '1' }]);
+    const { made: [again] = [] } = ok(decide(hold, 'Rework', undefined, { order: 'A' }));
+    expect(model.making.issue(again).lines).toMatchObject([{ quantity: '1' }]);
   });
 
   it('two drafts for the same goods: the second is refused', () => {
@@ -1412,7 +1424,7 @@ describe('back from the workshop, rule 214', () => {
     without('A', 'DESK', 1, [{ item: 'GLUE', quantity: 8, how: 'by hand' }]);
     rework(hold, 3);
     ok(issueFor('A', [['GLUE', 1, 'L1'], ['GLUE', 4, 'L2']]));
-    expect(offers('B')).toEqual([['B', 'MAIN', [[1, '1', 'L1', undefined], [1, '4', 'L2', undefined], [1, '3', 'L1', hold]]]]);
+    expect(offers('B')).toEqual([['B', 'MAIN', [[1, '3', 'L1', hold], [1, '1', 'L1', undefined], [1, '4', 'L2', undefined]]]]);
     expect(bringBack('A', [['GLUE', 2, 'L1']])).toMatchObject({ rule: 214, outFrom: [hold] });
     expect(bringBack('A', [['GLUE', 4, 'L2']])).toEqual(OK);
   });

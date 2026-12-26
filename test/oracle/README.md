@@ -393,7 +393,8 @@ expect(takenFromReserved(before, books)).toEqual([]);     // also not after hold
   its line has left; when that is nothing, it and Post of its draft are refused with rule 213, and `broughtBack` names the returns. The books
   want `of` and `returns` of a return for this.
 - **What comes back from *Rework*:** a line of a return names its `hold`, which *Return* writes and nobody else. *Return* makes such a line for each hold
-  and each material line of the order, so an order with the same item on two lines gets two. `quantity` of a decision is what is left of it, `0` when all
+  and each material line of the order, so an order with the same item on two lines gets two. For each material and
+  batch the lines of the holds come first, by their numbers. `quantity` of a decision is what is left of it, `0` when all
   is back, and `broughtBack` names the returns and what each took off it: the issue of such a decision stays posted although it is *taken back*.
   Refusals by rule 214 name in `outFrom` the holds of which too much would come back as other goods, and in `returnedBy` the returns to reverse first.
 - Pieces of outside work that a decision scrapped are off *delivered*, unless they are paid, from the day of the decision to that of *Take Back*.

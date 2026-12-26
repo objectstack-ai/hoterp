@@ -463,13 +463,14 @@ export function qualityTellers(tools: QualityTools): [weight: number, teller: ()
     if (back.length === 0) return;
     // Some of it is decided before the return is reversed.
     const [hold] = making.issue(pick(back)).lines.flatMap((one) => one.hold ?? []);
+    let isDecided = false;
     if (hold !== undefined && chance(0.4) && quality.hold(hold).status === 'open') {
-      tell({ do: 'decide', hold, decision: 'Use as Is', how: { note: 'It is good now', ...(chance(0.5) ? { quantity: partOf(quality.hold(hold).item, quality.hold(hold).left) } : {}) }, by: manager() });
+      isDecided = tell({ do: 'decide', hold, decision: 'Use as Is', how: { note: 'It is good now', ...(chance(0.5) ? { quantity: partOf(quality.hold(hold).item, quality.hold(hold).left) } : {}) }, by: manager() }).ok;
     }
     // The issues that gave it out, before the return and after it.
     const issued = () => issuesOf(order).filter(({ kind, status, lines }) => kind === 'issue' && status === 'posted' && lines.some((one) => one.hold !== undefined)).map(({ id }) => id);
     if (chance(0.3) && issued().length > 0) reverseMaterials(pick(issued()));
-    if (chance(0.4)) reverseMaterials(pick(back));
+    if (chance(isDecided ? 0.8 : 0.4)) reverseMaterials(pick(back));
     const others = issuesOf(order).filter(({ kind, status, lines }) => kind === 'issue' && status === 'posted' && lines.every((one) => one.hold === undefined)).map(({ id }) => id);
     if (chance(0.2) && others.length > 0) reverseMaterials(pick(others));
   };

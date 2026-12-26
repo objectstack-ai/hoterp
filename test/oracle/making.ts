@@ -1271,9 +1271,10 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
         if (left > 0n) back.set(warehouse, [...(back.get(warehouse) ?? []), { material: material.line, batch: batch ?? undefined, quantity: formatDecimal(left), hold }]);
       };
       for (const [batch, { issued, returned }] of [...moved(order, material).byBatch].sort(([a], [b]) => compare(a ?? '', b ?? ''))) {
-        offer(order.from ?? placeOfGoods(material), batch, issued - returned - sum(out.filter((one) => one.batch === batch).map((one) => one.out)));
+        const its = out.filter((one) => one.batch === batch).sort((a, b) => compare(a.hold, b.hold));
+        for (const one of its) offer(one.warehouse, batch, one.out, one.hold);
+        offer(order.from ?? placeOfGoods(material), batch, issued - returned - sum(its.map((one) => one.out)));
       }
-      for (const { hold, batch, warehouse, out: quantity } of out) offer(warehouse, batch, quantity, hold);
     }
     const made = [...back].map(([warehouse, lines], index) => {
       const name = order.from === null || back.size > 1 ? `${as}-${index + 1}` : as;

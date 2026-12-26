@@ -467,10 +467,10 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
 
   // ---- Decisions ----
 
-  /** The drafts whose lines take goods of a hold, and how much. */
+  /** The drafts whose lines take goods of a hold, and how much. A return of materials brings some back to it, and takes nothing. */
   const draftsFor = (hold: string) => [
     ...[...stock.movements.values()].filter(({ status }) => status === 'draft'), ...[...trade.documents.values()].filter(({ status }) => status === 'draft'),
-    ...[...making.issues.values()].filter(({ status }) => status === 'draft'),
+    ...[...making.issues.values()].filter(({ status, kind }) => status === 'draft' && kind === 'issue'),
   ].flatMap(({ id, lines }) => lines.filter((line) => line.hold === hold).map((line) => ({ id, base: stock.baseOf(line) ?? 0n })));
   const documentFor = (hold: string) => {
     let count = 1;
