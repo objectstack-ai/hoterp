@@ -5,6 +5,11 @@ import type { Plan as OraclePlan, PlanBooks, PlanRef } from '../oracle/planning'
 
 const whole = (quantity: string | number | undefined) => Math.round(Number(quantity ?? 0) * 1e5);
 const lineId = ({ document, line }: PlanRef) => `${document}/${line}`;
+/** A quantity in ten decimals: as far as the app writes it, and what is below that. */
+const inTwo = (quantity: string | number) => {
+  const parts = Math.round(Number(quantity) * 1e10);
+  return { quantity: Math.floor(parts / 1e5), below: parts % 1e5 };
+};
 /** Its documents have a number to sort by, which ours have in their text. */
 const text = (number: number) => String(number).padStart(9, '0');
 
@@ -46,11 +51,11 @@ export function inputOf(books: PlanBooks): PlanInput {
       id: lineId({ document: order, line }), order_number: text(number), line_number: line, item, warehouse, open: whole(quantity), reserved: whole(reserved), promised_on: promised ?? null, wanted_on: wanted ?? null,
     })),
     purchase_order_lines: books.purchases.map(({ order, number, line, item, warehouse, confirmed, quantity, expected, date, entered, request, for: one }) => ({
-      id: lineId({ document: order, line }), order_number: text(number), line_number: line, item, warehouse, confirmed, quantity: whole(quantity), expected_on: expected ?? null, order_date: date, entered_on: entered,
+      id: lineId({ document: order, line }), order_number: text(number), line_number: line, item, warehouse, confirmed, ...inTwo(quantity), expected_on: expected ?? null, order_date: date, entered_on: entered,
       request_line: request ? lineId(request) : null, ...madeFor(one),
     })),
     purchase_request_lines: books.requests.map(({ request, number, line, item, warehouse, submitted, quantity, neededBy, entered, for: one }) => ({
-      id: lineId({ document: request, line }), request_number: text(number), line_number: line, item, warehouse, submitted, quantity: whole(quantity), needed_by: neededBy ?? null, entered_on: entered, ...madeFor(one),
+      id: lineId({ document: request, line }), request_number: text(number), line_number: line, item, warehouse, submitted, ...inTwo(quantity), needed_by: neededBy ?? null, entered_on: entered, ...madeFor(one),
     })),
     work_orders: books.workOrders.map(({ order, number, product, to, quantity, live, start, due, entered, for: one }) => ({
       id: order, order_number: text(number), product, product_days: books.items.find(({ code }) => code === product)?.days ?? 0, product_warehouse: to, released: live, quantity: whole(quantity),
@@ -143,11 +148,11 @@ export function saidByTheOther(plan: OraclePlan, books: PlanBooks): Said {
         minimum_only: one.minimumOnly, opened: one.openedByMinimum, waits_for: one.waitsFor, needs: one.for.slice(0, 5), more: Math.max(0, one.for.length - 5),
       })),
       plan.messages.map(({ kind, document, line, item, place, quantity, day, would, restsOn }) => (
-        { kind, id: line === null ? document : lineId({ document, line }), item, place, quantity: whole(quantity), day, would: would === null || would.includes('-') ? would : whole(would), rests_on: [restsOn.day, restsOn.would?.includes('-') ? restsOn.would : null] }
+        { kind, id: line === null ? document : lineId({ document, line }), item, place, quantity: inTwo(quantity).quantity, day, would: would === null || would.includes('-') ? would : whole(would), rests_on: [restsOn.day, restsOn.would?.includes('-') ? restsOn.would : null] }
       )),
       plan.late.map(({ order, line, item, quantity, day, possible, waitsFor }) => ({ line: lineId({ document: order, line }), item, quantity: whole(quantity), day, possible_on: possible, waits_for: waitsFor })),
     ),
-    cover: sorted(plan.cover.filter(({ cover }) => Number(cover)).map(({ item, place, cover }) => ({ item, place, cover: whole(cover) }))),
+    cover: sorted(plan.cover.filter(({ cover }) => Number(cover)).map(({ item, place, cover }) => ({ item, place, cover: inTwo(cover).quantity }))),
     could_not: sorted(plan.couldNot.map(({ item, why }) => `${item} ${REASONS[why]}`)),
     // Without an order: suggestions make it, each with a row. That matters once, and where no work order does.
     stuck: sorted([...new Set(plan.stuck.filter((one) => one.order !== null || !plan.stuck.some(({ item, order }) => item === one.item && order !== null)).map(({ item, order }) => `${item} ${order}`))]),
