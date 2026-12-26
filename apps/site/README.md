@@ -24,8 +24,8 @@ asked about this on 2026-12-25, and both were kept. On the website anybody can r
 version and needs no internet.
 
 **A page that moves keeps its old address.** The name of a page of the manual follows its chapter: `erp_<chapter>_<page>.md` is served at
-`/docs/<chapter>/<page>`, with `-` for each `_` in the name of the page. Whoever renames one adds a line for each language to `public/_redirects`, `/docs/…` and `/zh/docs/…`. `pnpm check`
-does not notice a missing line.
+`/docs/<chapter>/<page>`, with `-` for each `_` in the name of the page. Whoever renames one adds a line for each language to
+`public/_redirects`, `/docs/…` and `/zh/docs/…`. `pnpm check` does not notice a missing line.
 
 The documentation has four areas, the tabs at its top: *Start*, *User Manual*, *Install and Run*, *Make It Yours*. `areas` in `scripts/collect.mjs`
 says which page stands where. A new chapter of the manual comes from `src/books/user-manual.book.ts` and needs no change in `collect.mjs`.
@@ -57,9 +57,10 @@ the same drawing in `assets/icon.svg`.
 Cloudflare serves the files at hoterp.ai; `wrangler.jsonc` and `public/_headers` say how. The workflow *Publish the website*
 (`.github/workflows/publish-website.yml`) builds `main`, checks it and uploads it. It runs only when somebody starts it.
 
-**Who decides.** After a merge that changes the website or the manual, the session that merged publishes without asking, provided that a fresh
-session of Opus 5.6 has reviewed the change and all tests are green (decided on 2026-12-26 for repo:hoterp@os-wangyibo). The workflow checks neither. It publishes all of `main`, so both have to hold
-for every change of the website or the manual since the last publication.
+**Who decides.** After a merge that changes the website or the manual, the session that merged publishes without asking, provided that a
+fresh session of Opus 5.6, or of Fable where the pull request needs that, has reviewed the change and all tests are green (decided on
+2026-12-26 for repo:hoterp@os-wangyibo). The workflow checks neither. It publishes all of `main`, so both have to hold for every change of
+the website or the manual since the last publication.
 
 1. **Look at what goes live:** the commits since the last successful run of *Publish the website*, and whether the checks of the newest commit of
    `main` are green.
