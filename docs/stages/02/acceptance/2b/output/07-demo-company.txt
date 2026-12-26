@@ -1,0 +1,13 @@
+marcus.reyes sees RQ-000004 draft, RQ-000001 submitted
+owen.castellano sees RQ-000002 submitted
+priya.nair sees RQ-000003 rejected
+greta.lindholm sees RQ-000003 rejected, RQ-000002 submitted, RQ-000004 draft, RQ-000001 submitted
+  Order on 3 open lines: {"made":[{"order":"PO-000017","supplier":"Alder & Finch Fittings","lines":"1"}],"no_supplier":"RQ-000001 · 2 SCR-6X60, RQ-000002 · 1 CHR-UPH"}
+dana.whitfield sees none
+demo requests 4 lines 7 order lines for them 2 | draft 1, rejected 1, submitted 2
+  ok   ordered of every request line follows from the order lines that name it 
+  ok   open = base quantity − ordered while submitted, else zero 
+  ok   a line of an order names a request line of the same item 
+  ok   no request that is a draft or rejected has a line that an order names (cancelled ones do not count) 
+  asked for more than was requested, drafts included: 0 
+0 differences
