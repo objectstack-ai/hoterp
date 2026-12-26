@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 
 const LARGE = {
   erp_delivery_line_of_draft: 10,
-  erp_material_issue_line_of_draft: 10,
+  erp_material_issue_line_of_draft: 11,
   erp_movement_line_of_draft: 9,
   erp_movement_valued: 12,
   erp_order_cost_kept: 21,

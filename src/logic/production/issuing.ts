@@ -26,7 +26,8 @@ interface Book {
   add(item: string, warehouse: string, line_number: number): Material;
   /**
    * Puts a quantity on a material. Taking it back is a quantity below zero. What is issued in the warehouse of the material, `from`, uses up its own reservation first
-   * (rule 124), and then as far as needed those of the other materials that it is issued for; in any case that is cut to what is still needed.
+   * (rule 124), and then as far as needed those of the other materials that it is issued for; in any case that is cut to what is still needed. Without
+   * `from` it is only cut.
    */
   move(material: Material, batch: string | null, quantity: { issued?: number; returned?: number; from?: string }): void;
   /** For `postRows({ releases })`: what the materials have lost of their reservations by it, and what those that were issued may give up for each other. */
@@ -48,6 +49,8 @@ export interface DraftLine {
   batch: string | null;
   quantity: number;
   material: string | undefined;
+  /** From a hold: it covers what the material needs, and takes nothing of what is usable (rule 214 of docs/stages/06-quality/design.md). */
+  held: boolean;
 }
 
 /** The items of materials and lines, by id, in the Map `items` that is given or in a new one. */
@@ -196,6 +199,6 @@ export const draftsOf = async (ctx: Ctx, work_order: string, kind: 'issue' | 're
     // As posting does it, but that a line which posting would refuse is for no material.
     if (!line.material) material = kind === 'issue' ? book.toIssue(item) || book.add(item, warehouse, book.materials.length + 1) : book.toReturn(item, batch, quantity);
     if (material && quantity) book.move(material, batch, kind === 'issue' ? { issued: quantity } : { returned: quantity });
-    return { document: issue_number!, warehouse, item, batch, quantity, material: material ? material.id : undefined };
+    return { document: issue_number!, warehouse, item, batch, quantity, material: material ? material.id : undefined, held: Boolean(line.hold) };
   });
 };

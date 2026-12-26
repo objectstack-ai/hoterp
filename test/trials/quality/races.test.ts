@@ -8,24 +8,23 @@ const later = (milliseconds: number) => new Promise((done) => setTimeout(done, m
 const jitter = (most: number) => later(Math.random() * most);
 const said = (answers: Answer[]) => answers.map(({ code, message }) => `${code} ${message}`).join();
 
-// The races under *To try in the skeleton PR* of docs/stages/06-quality/design.md, with what is not written yet by the probes beside this file. What came out is in docs/stages/06-quality/trials.md.
+// The races under *To try in the skeleton PR* of docs/stages/06-quality/design.md. What came out is in docs/stages/06-quality/trials.md.
 // Accept by two with overlapping ticks and Finish beside Confirm of another order are tests of the real buttons by now: test/postgres/inspections.test.ts. So is a line that names a
 // hold, posted while the hold is decided otherwise: test/postgres/held-goods.test.ts. Reports whose pieces are inspected, and their Finish: test/postgres/workshop-inspections.test.ts. The
-// decisions about them, and Take Back: test/postgres/held-pieces.test.ts. The reversal of such a report: test/postgres/reports-of-inspected-pieces.test.ts.
+// decisions about them, and Take Back: test/postgres/held-pieces.test.ts. The reversal of such a report: test/postgres/reports-of-inspected-pieces.test.ts. Rework:
+// test/postgres/rework.test.ts.
 describe('goods that are inspected, held and blocked, with several people at once', () => {
   let room: Probes;
   let making: ReturnType<typeof workshop>;
   let inspectors: User[];
   let deciders: User[];
   let clerks: User[];
-  let makers: User[];
   beforeAll(async () => {
     room = await runProbes();
     making = workshop(room);
     inspectors = await room.app.users(5, 'erp_inspector');
     deciders = await room.app.users(5, 'erp_quality_manager');
     clerks = await room.app.users(5, 'erp_stock_clerk');
-    makers = await room.app.users(5, 'erp_shop_floor');
   });
   afterAll(() => room?.close());
 
@@ -50,19 +49,6 @@ describe('goods that are inspected, held and blocked, with several people at onc
     await room.ordersAddUp();
     await making.workAddsUp();
   };
-  /** A released order. An operation whose name begins with *Inspected* has a plan. */
-  const order = async (product: string, quantity: number, operations: string[], others = {}) => {
-    const { id } = await making.draftWorkOrder({ product, quantity, ...others });
-    const steps: string[] = [];
-    for (const [i, name] of operations.entries()) {
-      const plan = name.startsWith('Inspected') ? { plan: room.idOf('LOOK') } : {};
-      steps.push((await room.create('production', 'erp_work_order_operation', { work_order: id, operation_number: (i + 1) * 10, name, reported: true, ...plan })).id);
-    }
-    const released = await room.press('erp_work_order', 'erp_release_work_order', id, 'production');
-    expect(released.ok, said([released])).toBe(true);
-    return { id, steps };
-  };
-  const report = (step: string, good_quantity: number, by: User, others = {}) => room.press('erp_work_order_operation', 'erp_report_operation', step, by, { good_quantity, minutes: 5, ...others });
 
   it('Split beside the reversal of the receipt', () =>
     rounds(20, async () => {
@@ -77,25 +63,6 @@ describe('goods that are inspected, held and blocked, with several people at onc
       expect([state.on_hand, state.waiting]).toEqual([0, 0]);
       expect(state.inspections.map(({ status }) => status)).toEqual(split.ok ? ['cancelled', 'cancelled'] : ['cancelled']);
       return split.ok ? 'split, then reversed' : 'reversed, and Split refused';
-    }), 600_000);
-
-  it('a draft that Rework made posted while the hold is decided otherwise', () =>
-    rounds(20, async () => {
-      const [item, product] = [await room.item(), await room.item({ plan: null })];
-      const { inspections: [inspection] } = await room.received([{ item, quantity: 10 }]);
-      const { data: { hold } } = await room.finish(inspection.id, inspectors[0], 4);
-      const { id: work_order } = await order(product, 4, ['Repair']);
-      const drafted = await room.press('erp_hold', 'probe_rework', hold, deciders[0], { quantity: 4, work_order });
-      expect(drafted.ok, said([drafted])).toBe(true);
-      const [posted, decided] = await Promise.all([
-        jitter(60).then(() => room.press('erp_material_issue', 'erp_post_material_issue', drafted.data.issue, 'clerk')), jitter(60).then(() => room.press('erp_hold', 'erp_held_goods_good_after_all', hold, deciders[1], { quantity: 1 })),
-      ]);
-      expect([posted, decided].filter(({ ok }) => ok), said([posted, decided])).toHaveLength(1);
-      expect((posted.ok ? decided : posted).code).toBe(posted.ok ? 'HOLD_CLOSED' : 'HELD_GOODS_GONE');
-      expect(await agrees(item)).toMatchObject(posted.ok ? { on_hand: 6, held: 0 } : { on_hand: 10, held: 3 });
-      const [material] = await room.rows('erp_work_order_material', { work_order });
-      expect(material ? Number(material.issued_quantity) : 0).toBe(posted.ok ? 4 : 0);
-      return posted.ok ? 'posted, and the decision refused' : 'decided, and Post refused';
     }), 600_000);
 
   it('20 decisions of 3 on a hold of 20, beside Hold Goods on the same row', () =>

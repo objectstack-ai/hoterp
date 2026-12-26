@@ -353,7 +353,7 @@ export const tellMakingStories = (
     seeds: number[]; length: number; kinds?: Partial<Record<Kind, boolean>>; making: MakingKind[]; trade?: Trade; acts?: Acts; makeMissing?: MakesMissing;
     /** Batches are blocked and unblocked between the steps (test/quality/blocking.ts). */
     blocking?: boolean;
-    /** What the reports make is inspected (test/quality/workshop/finishing.ts), and with it what is received. */
+    /** Goods are inspected and held, and with `reports` what these make too (test/quality/workshop/finishing.ts). */
     quality?: Quality;
     /** With `quality`: between the steps pieces that are held are decided about, what was scrapped is taken back, and reports of inspected pieces are reversed. */
     decisions?: boolean;
@@ -464,7 +464,7 @@ export const tellMakingStories = (
       seed, today, length, kinds, making: switches, workOrderReservations: true, makeMissing: makeMissing !== undefined, trade: trade?.switches ?? false, requests: trade?.requests ?? false,
       quality: quality?.switches ?? false,
     }) as AnyStep[];
-    const inspected = quality ? finishingBetween({ seed, steps, places, today, decisions }) : undefined;
+    const inspected = quality && making.includes('reports') ? finishingBetween({ seed, steps, places, today, decisions }) : undefined;
     const between = blocking ? blockingBetween({ seed, steps, places, today, workOrderReservations: true }) : undefined;
     for (const [i, step] of steps.entries()) {
       const first = between?.before.get(i);
