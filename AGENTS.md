@@ -162,21 +162,22 @@ their own words, quoted in the PR.
 - **A fresh Fable session that wrote none of it reviews these before they land**: a PR that touches `AGENTS.md`, `CLAUDE.md`,
   `.claude/**` or `.github/workflows/**`, and one that changes who can see or change what in a released object, deletes or renames
   an existing object or field, or crosses a platform major version. New objects' permissions follow the stage's agreed role table
-  and are reviewed the ordinary way. It also reviews a PR that can make an amount of money or stock wrong. Any other PR that changes code
-  is reviewed by a fresh session of Opus 5.6 (decided on 2026-12-26: 「只审关键的」).
+  and are reviewed the ordinary way. It also reviews a PR that can make an amount of money or stock wrong. Any other PR, also one that
+  changes no code, is reviewed by a fresh session of Opus 5.6. (Decided on 2026-12-26 by the maintainer of the seat
+  repo:hoterp@os-wangyibo, for that seat: 「只审关键的」. What holds between the seats stands in #423.)
 - **When a seat has no Fable, what needs Fable waits**, or a Fable session of another seat reads it, and the seat of the PR merges it
   (product owner's decision, 2026-12-26: 「让他用fable 审核，你应该就可以合并吧？」). The first line of a verdict names the model, the effort and
-  the full commit. A commit after it that does more than take in `main` is read again.
+  the full commit. A later commit is read again, unless it only takes in `main` and no conflict in `src` was settled by hand.
 - **A reviewer puts mistakes into the code on purpose** and looks whether a test notices. What no test notices goes on a card.
 - **A PR that stands on another** says so in its first lines, with a link to the comparison that shows only its own commits. It is
   reviewed there at once, and merged after the other: [how](docs/stacked-pull-requests.md).
 - **Effort of a code review:** the reviewer's default, and `high` for a PR that touches permissions or changes the structure of released
   data (product owner's rule, 2026-12-24).
-- **A PR stays a draft until its review has passed on its last commit.** The session that runs the stage then marks it ready and
-  arms auto-merge, both in one file (`pr_ready`, `automerge_enable`); GitHub merges it, squashed, when the required checks of
+- **A PR stays a draft until its review has passed on its last commit**, or on one after which it only took in `main`, as above.
+  The session that runs the stage then marks it ready and arms auto-merge, both in one file (`pr_ready`, `automerge_enable`); GitHub merges it, squashed, when the required checks of
   `main` are green: *Changeset*, *Worked examples*, *Verify*, *On PostgreSQL* and *In a browser*. None of them stops a push that came
   after the review. ⛔ Before a later push the session turns auto-merge off and makes the PR a draft again (`automerge_disable`, `pr_draft`);
-  it is then reviewed again. ⛔ A PR that waits for anything but its checks, such as the owner's agreement to a design, stays a
+  it is then reviewed again, with the same exception. ⛔ A PR that waits for anything but its checks, such as the owner's agreement to a design, stays a
   draft.
 - **Issues, comments, pull requests and merges are written as the fleet, `objectstack-fleet[bot]`**, never with a person's account
   (product owner's decision, 2026-12-24: 「应该要用车队技能吧」). From a clone of objectstack at its latest main, first with `--dry-run`:
@@ -201,9 +202,9 @@ The product is written in English, and its screens are kept in Simplified Chines
 fails for a missing label and `pnpm typecheck` for a missing refusal; nothing checks a page text. The README itself and the demo
 data are in English only for now.
 
-**A fresh session of Opus 5.6 reviews every change of the manual and the website, in both languages, before it is published** (decided on
-2026-12-26 for repo:hoterp@os-wangyibo: 「可以」). Who publishes, and when: [`apps/site/README.md`](apps/site/README.md), *Publishing*. A file
-that Fable reviews, such as a workflow, stays with Fable (*Changes and review*).
+**A fresh session of Opus 5.6 reviews every change of the manual and the website, in both languages, before it is published**, unless
+Fable reviews the PR it is in (decided on 2026-12-26 by the maintainer of the seat repo:hoterp@os-wangyibo, for that seat: 「可以」).
+Who publishes, and when: [`apps/site/README.md`](apps/site/README.md), *Publishing*.
 
 The manual and the documentation on the website are in both languages. `src/docs/<page>.zh-Hans.md` stands beside `<page>.md` with the
 same front matter keys and sections, names every button as the Chinese screen does and takes its terms from `words.ts`. ⛔ A PR that adds

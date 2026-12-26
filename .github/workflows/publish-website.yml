@@ -2,7 +2,8 @@ name: Publish the website
 
 # Puts hoterp.ai live from main: builds the files, follows every link, and uploads them to Cloudflare.
 #
-# Only when somebody starts it. Who may, and what to look at before and afterwards: apps/site/README.md, "Publishing".
+# Only by hand, until the site is open. The product owner decides when that is.
+# Who starts it, and what to look at before and afterwards: apps/site/README.md, "Publishing".
 on:
   workflow_dispatch: {}
 
