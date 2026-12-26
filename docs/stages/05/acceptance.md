@@ -64,7 +64,7 @@ In a browser on a computer, as the person whose work it is. A script pressed and
 | Planned By | The fields of an item, numbers typed key by key: 12.5 pieces are refused, 1.05 and 0.075 of an item with decimals are stored as typed |
 | Outside work | **Order Outside Work**, the [draft](acceptance/pictures/draft-for-outside-work.jpg), **Confirm**, the printed order. **Send** by *Production*; the stock clerk posts it and prints the [shipping note](acceptance/pictures/shipping-note.jpg). 11 good and 1 scrapped are received and posted, and a stock manager reverses the receipt. An order is written by hand, 8 at 3.15 |
 | Phone | [Suggestions](acceptance/pictures/suggestions-on-a-phone.jpg), **Order** from the menu of a row, a receipt with scrapped pieces, and what is to be sent |
-| Chinese | [Suggestions](acceptance/pictures/suggestions-in-chinese.jpg), messages, runs and the lists of outside work |
+| Chinese | [Suggestions](acceptance/pictures/suggestions-in-chinese.jpg), messages, runs and the lists of outside work. *What It Is For* is in English there: a run writes it down once, in the language of the installation, and this one is in English. An installation in Chinese was not tried |
 
 The examples themselves ran over REST, not one by one on the screen.
 
