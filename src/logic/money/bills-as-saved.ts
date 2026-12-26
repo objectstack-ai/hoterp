@@ -23,13 +23,17 @@ const leaveCompanyAmount = (ctx: LineHook) => { for (const field of ['company_am
 
 /**
  * Rule 60, for an opening document: its number in the old system is kept in capitals and without spaces around it, as Post compares it, so a row of an import finds the draft that has it. Answers the
- * field where it was written otherwise. Of an **import**, a row is refused that has no date, which would be filled in with today. An ordinary bill to a customer stops no row, because its reference is
- * often the number of the customer's own order; that of a supplier does (`supplierBillSaved`).
+ * field where it was written otherwise. Of an **import**, a row is refused that has no date, which would be filled in with today, and one that found another document than the opening one of the same
+ * customer or supplier with the same number: whoever calls the import may name the fields by which it finds a document, and those of the mapping do not count then. An ordinary bill to a customer stops
+ * no row, because its reference is often the number of the customer's own order; that of a supplier does (`supplierBillSaved`).
  */
-const openingNumber = (ctx: LineHook, bill: Bill, next: Row) => {
+const openingNumber = (ctx: LineHook, bill: Bill, before: Row | null | undefined, next: Row, party: string) => {
   const field = isSales(bill) ? 'reference' : 'supplier_bill_number';
   const number = asNumber(next[field]);
-  if (ctx.input.from_spreadsheet && !ctx.input.spreadsheet_date) throw { code: 'OPENING_DATE_MISSING' };
+  if (ctx.input.from_spreadsheet) {
+    if (!ctx.input.spreadsheet_date) throw { code: 'OPENING_DATE_MISSING' };
+    if (before && (before.kind !== 'opening' || before[party] !== next[party] || asNumber(before[field]) !== number)) throw { code: 'NOT_THE_OPENING_BILL', params: { document: before[bill.number], number } };
+  }
   return number && number !== next[field] ? { [field]: number } : undefined;
 };
 
@@ -57,6 +61,8 @@ const billSaved = async (ctx: LineHook, bill: Bill) => {
   if (next && next.status !== 'reversal') {
     const changed = (field: string) => !before || (next[field] ?? null) !== (before[field] ?? null);
     const write = (values: object) => Object.assign(next, Object.assign(ctx.input, values));
+    // From here on it is a draft like any other, and what is said of the rows of a file does not hold for it.
+    if (before?.from_spreadsheet && !ctx.input.from_spreadsheet) write({ from_spreadsheet: false, spreadsheet_date: null });
     const otherDate = !before || day(next.bill_date) !== day(before.bill_date);
     if (otherDate) write({ rate_date: day(next.bill_date) });
     // Rule 94. The platform refuses it too, in words for whoever makes the app, and only after it has asked for a rate that would not help.
@@ -80,7 +86,7 @@ const billSaved = async (ctx: LineHook, bill: Bill) => {
       if (day(next.due_date)! < day(next.bill_date)!) throw { code: 'DUE_BEFORE_BILL', params: { due_date: day(next.due_date), bill_date: day(next.bill_date) } };
     } else if (next.kind !== 'opening' || !(Number(next.opening_amount) > 0)) write({ due_date: null });
     if (next.kind === 'opening') {
-      const number = openingNumber(ctx, bill, next);
+      const number = openingNumber(ctx, bill, before, next, kind);
       if (number) write(number);
       refuseDecimals(next.opening_amount, next.currency);
       write({ net: 0, tax: 0, total: next.opening_amount ?? 0 });
@@ -97,8 +103,9 @@ const billSaved = async (ctx: LineHook, bill: Bill) => {
     }
     if (before && (otherDate || otherRate)) {
       const Line = rowsOf(ctx, `${bill.object}_line`);
+      // Without the rate, by which the hook of the line knows that nothing else changes (`BILL_LINE_WRITTEN_BY_HAND`). The platform writes the right one in its place.
       for (const line of await Line.find({ where: { [bill.field]: id }, fields: ['id'], orderBy: [{ field: 'id', order: 'asc' }], limit: 5000 }))
-        await Line.update({ id: line.id as string, rate_date: day(next.bill_date) });
+        await Line.update({ id: line.id as string, rate_date: day(next.bill_date), exchange_rate: null });
     }
   }
   return { id, before: before as Row | undefined, next: next as Row | undefined, party: party as Row | null | undefined };

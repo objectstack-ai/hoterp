@@ -38,7 +38,7 @@ it('names the same day', () => {
 });
 
 describe('Quantities', () => {
-  const texts = inText<Pick<typeof quantities, 'whole' | 'fromWhole' | 'inDecimals' | 'baseQuantity'>>(QUANTITIES, '{ whole, fromWhole, inDecimals, baseQuantity }');
+  const texts = inText<Pick<typeof quantities, 'whole' | 'fromWhole' | 'inDecimals' | 'baseQuantity' | 'askedQuantity'>>(QUANTITIES, '{ whole, fromWhole, inDecimals, baseQuantity, askedQuantity }');
 
   it('are counted and shown the same', () => {
     for (const quantity of [0, 1.5, '2.25', 0.00001, 1234567890.12345, -3, '', null, 'x']) {
@@ -48,7 +48,7 @@ describe('Quantities', () => {
     }
   });
 
-  it('have the same base quantity, or the same refusal', () => {
+  it('have the same base quantity, or the same refusal, and a line of a draft asks for the same', () => {
     const random = numbers(11);
     const pick = <T>(...some: T[]) => some[Math.floor(random() * some.length)];
     const seen = new Set<string>();
@@ -61,9 +61,27 @@ describe('Quantities', () => {
       const unit = pick(undefined, { base_units_per_unit: pick<unknown>(12, 0.5, '0.33333', 0.00001, 1000, Math.floor(random() * 1e8) / 1e5) });
       const answer = quantities.baseQuantity(line, item, unit);
       expect(answer, JSON.stringify({ line, item, unit })).toEqual(texts.baseQuantity(line, item, unit));
+      expect(quantities.askedQuantity(line, item, unit), JSON.stringify({ line, item, unit })).toBe(texts.askedQuantity(line, item, unit));
       seen.add(answer.refusal?.code ?? 'ok');
     }
     expect([...seen].sort()).toEqual(['NOT_WHOLE', 'QUANTITY_NOT_ABOVE_ZERO', 'ROUNDS_TO_ZERO', 'TOO_MANY_DECIMALS', 'UNIT_NOT_OF_ITEM', 'ok']);
+  });
+
+  // The paragraph before rule 26 of docs/stages/02/design.md. By hand: quantity × what the unit holds.
+  it.each([
+    ['3 pieces', { quantity: 3 }, 0, undefined, 3],
+    ['2.5 pieces', { quantity: 2.5 }, 0, undefined, 2.5],
+    ['1.234 litres of an item with two decimals', { quantity: 1.234, unit: 'EA' }, 2, undefined, 1.234],
+    ['2.5 boxes of 12', { quantity: 2.5, unit: 'BOX' }, 0, 12, 30],
+    ['1.5 boxes of 3', { quantity: 1.5, unit: 'BOX' }, 0, 3, 4.5],
+    ['0.3 boxes of 0.01 with two decimals', { quantity: 0.3, unit: 'BOX' }, 2, 0.01, 0.003],
+    ['1.5 boxes of 0.66667: what is below the fifth decimal is cut off', { quantity: 1.5, unit: 'BOX' }, 0, 0.66667, 1],
+    ['a box of 0.333 with two decimals, which rule 2 rounds', { quantity: 1, unit: 'BOX' }, 2, 0.333, 0.33],
+    ['a box that the item no longer has', { quantity: 1, unit: 'BOX' }, 0, undefined, 0],
+    ['nothing', { quantity: 0 }, 0, undefined, 0],
+    ['less than nothing', { quantity: -2.5 }, 0, undefined, 0],
+  ])('a draft asks for: %s', (_, line, decimals, holds, asked) => {
+    expect(quantities.fromWhole(quantities.askedQuantity({ line_number: 1, ...line }, { code: 'LEG', base_unit: 'EA', decimals }, holds === undefined ? undefined : { base_units_per_unit: holds }))).toBe(asked);
   });
 });
 
