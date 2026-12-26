@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  bought, change, confirm, deliver, holds, line, model, move, OK, onDay, orderLines, receive, refusedBy, reopen, reserved, sell, sendBack, setLine, sold, T, takeBack, using,
+  bought, change, confirm, deliver, holds, line, model, move, OK, onDay, orderLines, receive, refusedBy, reopen, REPLACED, reserved, sell, sendBack, setLine, sold, T, takeBack, using,
 } from './bench';
 import {
   amountsOf, asSaved, beginMoney, billed, boughtPlain, buys, credit, edit, figuresOf, goodwill, open, opening, owed, owes, paid, paper, pay, pressBill, pressCredit, soldAndDelivered, stands,
@@ -667,13 +667,24 @@ describe('rules 83 to 87', () => {
     expect(model.closeAccounts(T(-8))).toEqual(OK);
     owes('B', 5, { date: T(-7) });
   });
-  it('what is billed above what was delivered is taken off on confirmed orders only, settled outside or not', () => {
-    delivered(10);
+  it('what is billed above what was delivered is taken off up to what is open on the line, settled outside or not', () => {
+    holds([['DESK', 20]], { date: T(-20) });
+    sold('A', [['DESK', 10, { price: 10 }], ['DESK', 5, { price: 10 }]]);
+    expect(deliver([['A', 1, 10], ['A', 2, 2]], { id: 'D' })).toEqual(OK);
     expect(write({ id: 'S', side: 'sales', kind: 'settled outside', partner: 'NORTH', lines: [{ goods: A1, quantity: 10 }] })).toEqual(OK);
-    expect(sendBack(model.documents()[0], [[1, 2]])).toEqual(OK);
-    expect(model.money.exposure('NORTH')).toBe('-20');
+    const counts = () => model.money.exposure('NORTH');
+    // 2 to bill and 3 open, both of the second line.
+    expect(counts()).toBe('50');
+    expect(sendBack('D', [[1, 2]])).toEqual(OK);
+    expect(counts()).toBe('50');
+    // 1 more is open, and it was billed already. The 2 that came back for good stay as they are.
+    expect(sendBack('D', [[1, 1, REPLACED]])).toEqual(OK);
+    expect(counts()).toBe('50');
+    reopen('A');
+    expect(counts()).toBe('20');
+    confirm('A');
     expect(model.closeOrder('A')).toEqual(OK);
-    expect(model.money.exposure('NORTH')).toBe('0');
+    expect(counts()).toBe('20');
   });
   it('a line that is open or delivered as a whole counts with its amount, also where its base quantity was rounded', () => {
     // 3 US gallons are 11.35623 litres, 11.356 with the decimals of OIL.
@@ -704,8 +715,9 @@ describe('rules 83 to 87', () => {
   it('what is billed ahead is taken off with its tax', () => {
     delivered(10, { taxRate: taxRate(20) });
     billed('A');
-    expect(sendBack(model.documents()[0], [[1, 2]])).toEqual(OK);
-    expect([owed(), model.money.exposure('NORTH')]).toEqual(['120', '96']);
+    expect(sendBack(model.documents()[0], [[1, 2, REPLACED]])).toEqual(OK);
+    // 24.00 are open again, and 24.00 are taken off.
+    expect([owed(), model.money.exposure('NORTH')]).toEqual(['120', '120']);
   });
 });
 
@@ -781,7 +793,8 @@ describe('rules 89 to 92', () => {
     onDay(day('2027-02-10'), () => {
       expect(model.money.reverseBill('B1', 'R1')).toEqual(OK);
       expect(model.money.undo(2)).toEqual(OK);
-      expect(model.money.makeExport('E', '2027-02-28')).toEqual(OK);
+      expect(model.money.makeExport('E', '2027-02-28')).toEqual(refusedBy(90));
+      expect(model.money.makeExport('E', '2027-02-10')).toEqual(OK);
     });
     const { bills, payments, matches } = model.money.exported('E');
     expect(bills.map(({ id }) => id)).toEqual(['B1', 'B2', 'R1']);
@@ -1181,6 +1194,8 @@ describe('what else the design says since 25 December', () => {
       return [answer.made!.flatMap((id) => asSaved(id).lines!.map(({ quantity }) => quantity)), answer.receiptsPassedOver];
     };
     expect(pressed('X', 'S', 'R1', 'M')).toEqual([[], ['S', 'R1', 'M']]);
+    // With its order ticked too, all that the order has to bill counts.
+    expect([pressed('Y', 'R4', 'P'), model.money.deleteBill('Y-1')]).toEqual([[['8'], undefined], OK]);
     expect(pressed('A', 'R4')).toEqual([['3'], undefined]);
     // 5 are left to bill, and 3 of them are what the draft holds.
     expect(fromMill('B', [{ goods: P1, quantity: 2 }], 20)).toEqual(OK);
