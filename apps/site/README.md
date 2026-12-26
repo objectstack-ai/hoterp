@@ -1,6 +1,7 @@
 # hoterp.ai
 
-The home page and the documentation of HotERP. Next.js and Fumadocs build it into plain files in `out/`; no server code runs.
+The home page and the documentation of HotERP. Next.js and Fumadocs build it into plain files in `out/`; no server code runs. Both are the
+product owner's decisions of 2026-12-24: 「全部生成静态页面，不跑服务器代码。」, 「域名我注册了 hoterp.ai」.
 
 ```bash
 cd apps/site
@@ -17,6 +18,14 @@ It is a project of its own, with its own lockfile. HotERP is installed and built
 (`lib/home/`), the first page of the documentation (`content/index.md`), the words around the
 import templates (`content/templates.md`) and the pages for whoever runs the server (`content/run/`) or changes HotERP (`content/make/`)
 are written in this directory. After a new page in `src/docs/`, nothing has to be done here.
+
+**One manual, read in two places.** Its text exists once, in `src/docs/`, and is shown on the website and in the app; the product owner
+asked about this on 2026-12-25, and both were kept. On the website anybody can read it before installing. In the app it fits the installed
+version and needs no internet.
+
+**A page that moves keeps its old address.** The name of a page of the manual follows its chapter: `erp_<chapter>_<page>.md` is served at
+`/docs/<chapter>/<page>`, with `-` for each `_` in the name of the page. Whoever renames one adds a line for each language to `public/_redirects`, `/docs/…` and `/zh/docs/…`. `pnpm check`
+does not notice a missing line.
 
 The documentation has four areas, the tabs at its top: *Start*, *User Manual*, *Install and Run*, *Make It Yours*. `areas` in `scripts/collect.mjs`
 says which page stands where. A new chapter of the manual comes from `src/books/user-manual.book.ts` and needs no change in `collect.mjs`.
@@ -37,10 +46,26 @@ page says so.
 The home page says that something works only when a release has it. As long as the README says at its top that there is no release yet, the
 site says so too, in the same words. Everything else is under *What comes next*.
 
+**What is said about AI is only what was tried on the demo company**, together with what a person has to confirm. HotERP brings no chat of its
+own, because the community edition of the platform has none: the user brings an assistant. (Product owner's decision, 2026-12-24.)
+
+**The logo is final:** the three boxes of `app/icon.svg`. It changes only on the product owner's word (2026-12-24: 「hoterp 可以定稿」). The app has
+the same drawing in `assets/icon.svg`.
+
 ## Publishing
 
 Cloudflare serves the files at hoterp.ai; `wrangler.jsonc` and `public/_headers` say how. The workflow *Publish the website*
 (`.github/workflows/publish-website.yml`) builds `main`, checks it and uploads it. It runs only when somebody starts it.
+
+**Who decides.** After a merge that changes the website or the manual, the session that merged publishes without asking, provided that Fable has
+reviewed the change and all tests are green (product owner's decision, 2026-12-26: 「可以，前提是 Fable 审过、测试全绿。」). The workflow
+checks neither. It publishes all of `main`, so both have to hold for every change of the website or the manual since the last publication.
+
+1. **Look at what goes live:** the commits since the last successful run of *Publish the website*, and whether the checks of the newest commit of
+   `main` are green.
+2. **Start it:** `gh workflow run publish-website.yml --ref main`, or the button *Run workflow* under Actions. Wait until it is green.
+3. **Look at the website:** the home page in both languages, each changed page under `/docs` and `/zh/docs`, and the old address of each page that
+   moved. A new address takes about a minute to reach every server: look again before you call a 404 a fault.
 
 It reads `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, a token made from the template *Edit Cloudflare Workers* and limited to this
 one account and to hoterp.ai. Both belong to the environment `website` of the repository (Settings, Environments), whose *Deployment
