@@ -4,7 +4,7 @@ import { Customer } from '../../src/objects/customer.object';
 import { ItemGroup } from '../../src/objects/item-group.object';
 import { Settings } from '../../src/objects/settings.object';
 import config from '../fixtures/config';
-import type { Role } from '../fixtures/stock-company';
+import { PERMISSION_SETS, type Role } from '../fixtures/stock-company';
 import { openAccountsOffice, type AccountsOffice } from '../money/accounts-office';
 import { EVERYBODY, withAdministrators, type Person } from './orders-people';
 
@@ -120,9 +120,11 @@ describe('EX-03-165 The role table, second part, but for the delivery to a custo
       expect([person, currency, ok]).toEqual([person, currency, true]);
       return `sys_exchange_rate/${(data.record ?? data).id}`;
     };
-    const others = ['accounts', 'sales', 'purchasing', 'manager', 'masterData', 'clerk', 'production', 'employee'] as const;
-    for (const [author, currency] of [['accountsManager', 'NOK'], ['installer', 'DKK']] as const) {
-      const rate = await rateOf(author, currency);
+    const others = (Object.keys(PERMISSION_SETS) as Role[]).filter((role) => role !== 'accountsManager');
+    // Those of the demo company were entered by nobody.
+    const [{ id: nobodys }] = await office.stack.seed('sys_exchange_rate', [{ currency: 'PLN', rate: 2, effective_date: '2026-02-01' }]);
+    const rates = [['accountsManager', 'NOK', await rateOf('accountsManager', 'NOK')], ['installer', 'DKK', await rateOf('installer', 'DKK')], ['nobody', 'PLN', `sys_exchange_rate/${nobodys}`]] as const;
+    for (const [author, currency, rate] of rates) {
       for (const person of others) {
         expect([person, author, await writes(person, rate, 'rate', 3)]).toEqual([person, author, false]);
         expect([person, author, (await office.ask(person, 'DELETE', rate)).ok]).toEqual([person, author, false]);
@@ -131,6 +133,9 @@ describe('EX-03-165 The role table, second part, but for the delivery to a custo
       expect(await office.ask(second, 'DELETE', rate), author).toMatchObject({ ok: true });
       expect(await office.rows('sys_exchange_rate', { currency })).toEqual([]);
     }
+    // *HotERP Administrator* holds the set too.
+    const rate = await rateOf('accountsManager', 'NOK');
+    expect([await writes('administrator', rate, 'rate', 3), (await office.ask('administrator', 'DELETE', rate)).ok]).toEqual([true, true]);
   });
 
   it('every member reads payment terms and tax rates, and only the accounts manager keeps them', async () => {
