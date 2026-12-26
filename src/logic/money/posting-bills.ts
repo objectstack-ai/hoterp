@@ -46,7 +46,7 @@ export interface TakenBill {
   today: string;
   refuse(found: Finding[]): void;
 }
-/** What a credit does in the place of what a bill does with its goods: `creditSteps` in crediting.ts. A side without them says that it is not built yet. */
+/** What a credit does in the place of what a bill does with its goods: `creditSteps` in crediting.ts. */
 export interface CreditSteps {
   /** Checks everything. `credited` is what is given back of each bill, with tax. */
   post(ctx: Ctx, taken: TakenBill): Promise<{ goods: Goods; amounts: (number | null)[]; taxes: Taxes; credited: Map<string, number> }>;
