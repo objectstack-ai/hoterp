@@ -4,7 +4,7 @@ import { RequestMissingMaterials } from '../../../src/actions/make-request.actio
 import { DeleteRequest } from '../../../src/actions/delete-request.action';
 import { SubmitRequest, WithdrawRequest } from '../../../src/actions/submit-request.action';
 import type { Role } from '../../fixtures/stock-company';
-import { refusedWith, type Stage } from '../../movements/storyteller';
+import { refusedWith, type Stage, type Trade } from '../../movements/storyteller';
 import { PLANNER, type MakingStep } from '../../oracle/making-story';
 import type { Model } from '../../oracle/model';
 import { goodsActs } from '../../orders/goods/story-acts';
@@ -60,8 +60,9 @@ const acts: MakesMissing['acts'] = {
 const LEVELS_AFTER = ['save level', 'make low', 'make missing', 'release work order', 'finish', 'cancel work order', 'post report', 'report work', 'post material issue', 'reverse made'];
 const listed = (names: string | undefined) => (names ? names.split(', ') : []);
 /** What a button says about what it leaves alone. */
-const sameAnswer = async (step: MakingStep, { room }: Stage, { answer }: Did, expected: { drafts?: string[]; left?: { item: string; why: string }[]; canBeMade?: { item: string }[] }) => {
+const sameAnswer = async (step: MakingStep, { room }: Stage, { answer }: Did, expected: { drafts?: string[]; partly?: string[]; left?: { item: string; why: string }[]; canBeMade?: { item: string }[] }) => {
   const { ok, message = '', data } = answer!;
+  const idOf = (name: string) => workOrders.get(name) ?? requests.get(name) ?? orderIdOf(name);
   if (step.do === 'request materials') return expect(listed(data?.can_be_made)).toEqual([...new Set((expected.canBeMade ?? []).map(({ item }) => item))].sort());
   // An order that is not live is refused, and the second calculation makes nothing.
   if (/^ORDER_IS_/.test(answer!.code ?? '')) return;
@@ -70,8 +71,9 @@ const sameAnswer = async (step: MakingStep, { room }: Stage, { answer }: Did, ex
     for (const row of await room.rows(object)) numbers.set(row.id, row[field]);
   const own = step.do === 'make missing' ? numbers.get(workOrders.get(step.order) ?? '') : undefined;
   const text = ok ? JSON.stringify([data.drafts, data.on_drafts]) : message;
-  const idOf = (name: string) => workOrders.get(name) ?? requests.get(name) ?? orderIdOf(name);
   expect([...new Set(text.match(/\b(WO|RQ|PO)-\d+/g))].filter((number) => number !== own).sort(), message).toEqual((expected.drafts ?? []).map((name) => numbers.get(idOf(name))).sort());
+  // Rule 47 wants the drafts named that ask for a part of a piece. The app names every draft that asks for a part of what it made.
+  for (const name of expected.partly ?? []) expect(JSON.stringify(data.partly)).toMatch(new RegExp(`\\b${numbers.get(idOf(name))}\\b`));
   const bought = (expected.left ?? []).filter(({ why }) => why === 'no active bill').map(({ item }) => item);
   const said = ok ? `${data.bought ?? ''} ${data.no_bill ?? ''}` : message.split('\n').find((line) => line.startsWith('No bill of materials')) ?? '';
   for (const { code } of await room.rows('erp_item')) expect(new RegExp(`\\b${code}\\b`).test(said), `${code}: ${said}`).toBe(bought.includes(code));
@@ -109,12 +111,12 @@ const plannerWrites = async (room: Stage['room']) => {
 
 const { 'share out': _, ...tradeActs } = { ...orderActs, ...goodsActs, ...returnActs, ...requestActs };
 /** Sales, purchases, requests and production together, with *Make* and *Make What Is Missing*. Each takes about four minutes, so a seed has a file of its own. */
-export const tellStoriesOfWhatIsMissing = (...seeds: number[]) => {
+export const tellStoriesOfWhatIsMissing = (seeds: number[], more: Pick<Trade, 'halfPieces'> = {}) => {
   const trade = requesting();
   tellMakingStories('Random work orders for what is missing and what is low agree with the second calculation', {
     making: ['issues', 'material returns', 'reports', 'report anyway'], acts: tradeActs, makeMissing: makingMissing(), seeds, length: 250,
     trade: {
-      ...trade,
+      ...trade, ...more,
       prepare: async (room, ...others) => {
         await trade.prepare(room, ...others);
         await plannerWrites(room);
