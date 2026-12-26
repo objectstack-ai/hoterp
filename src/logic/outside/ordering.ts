@@ -163,9 +163,12 @@ export const refuseNamedOperations = async (ctx: Ctx, order: Pick<AppRecord<'erp
   for (const { id } of lines.sort((a, b) => compare(a.id, b.id))) await ctx.api.object('erp_purchase_order_line').update({ id, work_order_operation: null });
 };
 
-/** Rule 278, for Finish and Cancel of a work order: the numbers of purchase orders that have something open for it, sorted. They are named and not changed. */
+/**
+ * Rule 278, for Finish and Cancel of a work order: the numbers of purchase orders that have something open for it, sorted. They are named and not changed. ⛔ Not only for operations
+ * that name a service: one that is done in the house by now has something on order again when its closed purchase order is reopened.
+ */
 export const openOutsideOrders = async (ctx: Ctx, work_order: string): Promise<string[]> => {
-  const operations = await ctx.api.object('erp_work_order_operation').find({ where: { work_order, service: { $ne: null } }, fields: ['id'], limit: 500 });
+  const operations = await ctx.api.object('erp_work_order_operation').find({ where: { work_order, on_order_quantity: { $gt: 0 } }, fields: ['id'], limit: 500 });
   if (!operations.length) return [];
   const lines = await ctx.api.object('erp_purchase_order_line').find({
     where: { work_order_operation: { $in: operations.map(({ id }) => id) }, open_quantity: { $gt: 0 } }, fields: ['id', 'purchase_order'], limit: 5000,
