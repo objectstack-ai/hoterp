@@ -1,0 +1,168 @@
+AT THE END ok   rows that do not agree, ledger: 0
+AT THE END ok   rows that do not agree, stock: 0
+AT THE END ok   rows that do not agree, operations: 0
+AT THE END ok   rows that do not agree, made: 0
+AT THE END ok   rows that do not agree, decided: 0
+NEW-1 ok   Saw 9 good, 2 scrapped: done
+NEW-1 ok   inspections: [9]
+NEW-1 ok   Saw good, scrapped, to inspect, held, left; Glue ready: [9,2,9,0,5,0]
+NEW-1 ok   Glue 1: refused, "1 at 20 Glue are too many, because 0 are ready there. Of the pieces of 10 Saw, 9 wait to be inspected and 0 are held."
+NEW-1 ok   Split 4: done
+NEW-1 ok   inspections: [5,4]
+NEW-1 ok   Finish 4 with 1 rejected: done
+NEW-1 ok   state: [9,2,5,1,5,3]
+NEW-1 ok   Glue 4: refused, "4 at 20 Glue are too many, because 3 are ready there. Of the pieces of 10 Saw, 5 wait to be inspected and 1 are held."
+NEW-1 ok   Glue 3: done
+NEW-1 ok   state: [9,2,5,1,5,0]
+NEW-1 ok   Finish 5: done
+NEW-1 ok   state: [9,2,0,1,5,5]
+NEW-1 ok   Scrap 1: done
+NEW-1 ok   state: [8,3,0,0,6,5]
+NEW-1 ok   Saw 7: refused, "7 good at 10 Saw are too many, because WO-000742 still wants 6. Ask Production to raise the quantity of the order."
+NEW-1 ok   Glue 4 good, 1 scrapped: done
+NEW-1 ok   state: [8,3,0,0,7,0]
+NEW-1 ok   Saw 7: done
+NEW-1 ok   state: [15,3,7,0,0,0]
+NEW-2 ok   report A, T-3: done
+NEW-2 ok   on hand, made, open, to inspect, held: [0,0,24.5,10.25,0]
+NEW-2 ok   batch: {"no":true,"made":"2026-12-23","exp":"2027-01-22"}
+NEW-2 ok   report B, T-5: done
+NEW-2 ok   state: [0,0,24.5,24.5,0]
+NEW-2 ok   batch: {"no":true,"made":"2026-12-23","exp":"2027-01-22"}
+NEW-2 ok   no warehouse on the inspection: null
+NEW-2 ok   Finish B, 0.25 rejected: done
+NEW-2 ok   state: [14,14,10.5,10.25,0.25]
+NEW-2 ok   Finish of the order: refused, "10 Make: 10.25 wait to be inspected (IN-000816). Finish the inspections first.
+10 Make: 0.25 are held (HG-000533). A quality manager decides about them first.
+WO-000744 is not finished."
+NEW-2 ok   Finish anyway: refused, "10 Make: 10.25 wait to be inspected (IN-000816). Finish the inspections first.
+10 Make: 0.25 are held (HG-000533). A quality manager decides about them first.
+WO-000744 is not finished."
+NEW-2 ok   Use as Is without a note: refused, "Invalid action params: Action param "note" is required"
+NEW-2 ok   Use as Is 0.10: done
+NEW-2 ok   state: [14.1,14.1,10.4,10.25,0.15]
+NEW-2 ok   Scrap 0.15: done
+NEW-2 ok   state: [14.1,14.1,10.4,10.25,0]
+NEW-2 ok   good, scrapped: [24.35,0.15]
+NEW-2 ok   Accept A: done
+NEW-2 ok   state: [24.35,24.35,0.15,0,0]
+NEW-2 ok   Reverse B dated T-1: refused, "Pieces of RP-001102 came into stock on 2026-12-26. Its reversal cannot be dated earlier."
+NEW-2 ok   Reverse B: done
+NEW-2 ok   state: [10.25,10.25,14.25,0,0]
+NEW-2 ok   good, scrapped: [10.25,0]
+NEW-2 ok   ledger: date, quantity, line: [["2026-12-26",14,0,"made"],["2026-12-26",0.1,0,"made"],["2026-12-26",10.25,0,"made"]]
+NEW-2 ok   its reversal: [-14,-0.1]
+NEW-2 ok   hold, inspection B: ["cancelled","done"]
+NEW-2 ok   batch: {"no":true,"made":"2026-12-23","exp":"2027-01-22"}
+NEW-3 ok   report 8: done
+NEW-3 ok   on hand, reserved, free, to inspect, held: [0,0,0,8,0]
+NEW-3 ok   Finish, 3 rejected for work: done
+NEW-3 ok   state: [5,5,0,0,3]
+NEW-3 ok   Good after All 2: done
+NEW-3 ok   state: [7,6,1,0,1]
+NEW-3 ok   Inspect Again 1: done
+NEW-3 ok   state: [7,6,1,1,0]
+NEW-3 ok   kind of the second: "made"
+NEW-3 ok   Finish it, 1 rejected for material: done
+NEW-3 ok   state: [7,6,1,0,1]
+NEW-3 ok   Scrap 1: done
+NEW-3 ok   state: [7,6,1,0,0]
+NEW-3 ok   not OK in the end: inspection, hold: [1,1]
+NEW-4 ok   Turn 10: done
+NEW-4 ok   Finish, 4 rejected: done
+NEW-4 ok   Turn good, scrapped, held: [10,0,4]
+NEW-4 ok   Scrap 1: done
+NEW-4 ok   Scrap 3: done
+NEW-4 ok   Turn: [6,4,0]
+NEW-4 ok   hold: "decided"
+NEW-4 ok   Turn 3: done
+NEW-4 ok   accepted: done
+NEW-4 ok   Turn: [9,4,0]
+NEW-4 ok   Take Back the 3: refused, "3 good at 10 Turn are too many, because WO-000743 still wants 1. Ask Production to raise the quantity of the order."
+NEW-4 ok   Take Back the 1: done
+NEW-4 ok   Turn: [10,3,1]
+NEW-4 ok   hold: {"status":"open","left":1,"notok":4}
+NEW-4 ok   Take Back the 1 again: refused, "This decision has been taken back already."
+NEW-4 ok   Oil 5 good, 2 scrapped: done
+NEW-4 ok   Oil ready: 2
+NEW-4 ok   Take Back the 3: refused, "3 good at 10 Turn are too many, because WO-000743 still wants 2. Ask Production to raise the quantity of the order."
+NEW-4 ok   Reverse the 3: refused, "RP-001109 cannot be reversed, because 20 Oil has already processed what 10 Turn passed on. Reverse its reports first."
+NEW-4 ok   Good after All 1: done
+NEW-4 ok   Oil ready: 3
+NEW-4 ok   Reverse the 3: done
+NEW-4 ok   Turn: [7,3,0]
+NEW-4 ok   Take Back the 3: done
+NEW-4 ok   Turn: [10,0,3]
+NEW-4 ok   Oil ready: 0
+NEW-5 ok   Hold Goods 5: done
+NEW-5 ok   on hand, held, usable, left, used: [12,5,7,5,0]
+NEW-5 ok   Rework 3: done
+NEW-5 ok   state: [12,5,7,5,0]
+NEW-5 ok   Rework 3 more: refused, "5 CHAIR-KYB8OL are left on HG-000536, and 3 are on these drafts already: MI-000040."
+NEW-5 ok   line to 4: refused, "Line 1 takes 3 CHAIR-KYB8OL from HG-000536, so it can only be less. For more, delete the line and press Rework on HG-000536 again."
+NEW-5 ok   line to 2: done
+NEW-5 ok   post, by who fetches materials: done
+NEW-5 ok   state: [10,3,7,3,2]
+NEW-5 ok   still needed: 1
+NEW-5 ok   report 2: done
+NEW-5 ok   state: [10,3,7,3,2]
+NEW-5 ok   Finish: done
+NEW-5 ok   state: [12,3,9,3,2]
+NEW-5 ok   Rework: [["rework",2,false]]
+NEW-5 ok   Return: done
+NEW-5 ok   its line: [[2,true]]
+NEW-5 ok   line to 1: done
+NEW-5 ok   post: done
+NEW-5 ok   state: [13,4,9,4,1]
+NEW-5 ok   Rework: [["rework",1,false]]
+NEW-5 ok   Reverse the issue: refused, "MI-000040 cannot be reversed, because MI-000041 brought some of its goods back. Reverse MI-000041 first."
+NEW-5 ok   Reverse the return: done
+NEW-5 ok   state: [12,3,9,3,2]
+NEW-5 ok   Rework: [["rework",2,false]]
+NEW-6 ok   report 5: done
+NEW-6 ok   Reopen: done
+NEW-6 ok   product to SHOP: done
+NEW-6 ok   Split 2: done
+NEW-6 ok   Start: done
+NEW-6 ok   Finish: refused, "WO-000761 is being changed. This can be done once the order is released again."
+NEW-6 ok   Accept, on another reopened order whose plan has no checks: refused, "WO-000770 is being changed. This can be done once the order is released again."
+NEW-6 ok   Accept it once released: done
+NEW-6 ok   Release: done
+NEW-6 ok   Finish, 1 rejected: done
+NEW-6 ok   SHOP, MAIN: [2,0]
+NEW-6 ok   Reopen again: done
+NEW-6 ok   Scrap on a reopened order: refused, "WO-000761 is being changed. This can be done once the order is released again."
+NEW-6 ok   Use as Is on a reopened order: refused, "WO-000761 is being changed. This can be done once the order is released again."
+NEW-6 ok   Release: done
+NEW-6 ok   Use as Is: done
+NEW-6 ok   SHOP: 3
+NEW-6 ok   Finish the 2: done
+NEW-6 ok   SHOP, made, open: [5,5,0]
+NEW-7 ok   required: 2.548
+NEW-7 ok   taken, still needed, GLUE on hand: [0,2.548,50]
+NEW-7 ok   report 5: done
+NEW-7 ok   state: [1.82,0.728,48.18]
+NEW-7 ok   Finish, 2 rejected: done
+NEW-7 ok   Scrap 2: done
+NEW-7 ok   state: [1.82,1.456,48.18]
+NEW-7 ok   report 4: done
+NEW-7 ok   state: [3.276,0,46.724]
+NEW-7 ok   Reverse the report of 5: done
+NEW-7 ok   state: [1.456,1.092,48.544]
+NEW-7 ok   good, scrapped, left: [4,0,3]
+NEW-8 ok   Bend 40: done
+NEW-8 ok   inspections: 0
+NEW-8 ok   ready: 40
+NEW-8 ok   Paint 37 good, 3 scrapped: done
+NEW-8 ok   one, of 37, by plan O: [0,37,true]
+NEW-8 ok   to look at: 5
+NEW-8 ok   7: plan I, to look at: [true,2]
+NEW-8 ok   14: plan I, to look at: [true,3]
+NEW-8 ok   1: plan I, to look at: [true,1]
+NEW-8 ok   only 25 minutes: done
+NEW-8 ok   only 1 scrapped: done
+NEW-8 ok   inspections of these two: [0,0]
+NEW-8 ok   plan O inactive: refused, "Plan KYB8OU stays active, because operations of these work orders are inspected by it: WO-000764. Finish them first, or reopen them and take it off."
+NEW-8 ok   plan O inactive, once the order is finished: done
+NEW-8 ok   Release of a draft that names it: refused, "10 Paint: the inspection plan Plan KYB8OU is inactive. Choose another plan, or make it active first."
+163 answers as calculated, 0 not
