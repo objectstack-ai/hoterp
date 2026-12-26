@@ -21,9 +21,9 @@ describe('Maple Lane Furniture buys and sells', () => {
   afterAll(() => room?.close());
   const linesOf = ({ lines }: typeof sales, field: string, id: string) => lines.filter((line) => line[field] === id);
 
-  it('on 26 sales orders and 15 purchase orders in every state', () => {
+  it('on 26 sales orders and 16 purchase orders in every state', () => {
     const states = ({ orders }: typeof sales) => [...new Set(orders.map(({ status, delivered }) => `${status}, ${delivered}`))].sort();
-    expect([sales.orders.length, purchases.orders.length]).toEqual([26, 15]);
+    expect([sales.orders.length, purchases.orders.length]).toEqual([26, 16]);
     expect(states(sales)).toEqual(['cancelled, nothing', 'closed, nothing', 'closed, partly', 'confirmed, all', 'confirmed, nothing', 'confirmed, partly', 'draft, nothing']);
     expect(states(purchases)).toEqual(['cancelled, nothing', 'closed, nothing', 'confirmed, all', 'confirmed, nothing', 'draft, nothing']);
     // One was confirmed and is open again to be changed.

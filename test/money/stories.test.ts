@@ -20,7 +20,7 @@ const BOTH = ['sales', 'purchase'] as const;
 
 /**
  * Random stories of bills, credits, deposits, payments, matches, write-offs, their undoing and reversals, on both sides and in three currencies, told to the app and to the second calculation
- * (test/oracle/README.md, *Checking bills and payments*). Everything of payments is pressed in the app, and so are Post and Reverse of a credit to a customer, which matches it with its bills. Orders and
+ * (test/oracle/README.md, *Checking bills and payments*). Everything of payments is pressed in the app, and so are Post and Reverse of a credit, which matches it with its bills. Orders and
  * bills belong to other cards: the app gets each as the second calculation has it, bills by the probes of probes.ts, which write open items by the functions that all cards share.
  */
 describe('Stories of bills and payments come out as the second calculation has them', () => {
@@ -75,15 +75,15 @@ describe('Stories of bills and payments come out as the second calculation has t
           if (!item) return; // of a total of zero, or settled outside
           const { bill } = SIDES[side];
           const opening = kind === 'opening';
-          if (kind === 'credit' && side === 'sales') {
+          if (kind === 'credit') {
             // What it gives back of each line, with the tax, as *price only*: goods and tax are for the stories of credits.
-            const { id } = await office.draftSalesBill({
+            const { id } = await office[side === 'sales' ? 'draftSalesBill' : 'draftPurchaseBill']({
               with: partner, currency, bill_date: date, kind,
               lines: lines.map(({ credits, amount, tax }) => ({ quantity: 1, price: Math.round((Number(amount) + Number(tax)) * 1000) / 1000, price_only: true, ...(credits ? { credited_line: billLines.get(`${credits.bill}/${credits.line}`)! } : {}) })),
             });
-            await write(bill, { id, bill_number: step.bill });
+            await write(bill, { id, bill_number: step.bill, ...(side === 'sales' ? {} : { supplier_bill_number: step.bill, total_on_paper: Math.abs(Number(item.amount)) }) });
             bills.set(step.bill, { id, side, kind });
-            return press(bill, 'erp_post_sales_bill', id, 'accountsManager');
+            return press(bill, side === 'sales' ? 'erp_post_sales_bill' : 'erp_post_purchase_bill', id, 'accountsManager');
           }
           // One line for each order and one for the rest, with their tax: the lines, and how their amounts are worked out, are for the tests of bills.
           const parts = new Map<string | null, number>();
@@ -97,24 +97,16 @@ describe('Stories of bills and payments come out as the second calculation has t
             with: partner, currency, bill_date: date, kind, due_date: due, use_deposits: useDeposits, ...(opening ? { opening_amount: Number(item.amount) } : {}),
             lines: [...parts].map(([order, amount]) => ({ quantity: amount < 0 ? -1 : 1, price: Math.abs(amount), ...(order ? { order_line: orders.get(order)!.line } : {}) })),
           } as Parameters<AccountsOffice['draftSalesBill']>[0]);
-          // The lines of a supplier's credit work out nothing until card 6 of stage 3 has landed.
-          if (kind === 'credit') for (const [i, amount] of [...parts.values()].entries()) await write(`${bill}_line`, { id: made[i], amount, rate_date: date });
-          await write(bill, { id, bill_number: step.bill, ...(kind === 'credit' ? { total: Math.round([...parts.values()].reduce((sum, amount) => sum + amount, 0) * 1000) / 1000 } : {}) });
+          await write(bill, { id, bill_number: step.bill });
           bills.set(step.bill, { id, side, kind });
           for (const { line, goods } of lines) billLines.set(`${step.bill}/${line}`, made[[...parts.keys()].indexOf(goods && 'order' in goods ? (goods.order as string) : null)]);
-          // A supplier's credit is matched with the bills it names, for the amounts of its lines (rule 58). The probe is told with how much.
-          const against: Record<string, number> = {};
-          if (kind === 'credit') for (const { items, amount } of model.money.matches().filter((match) => match.items.includes(step.bill))) {
-            const [{ id: other }] = await rows(`erp_${SIDES[side].item}`, { source_record: bills.get(items.find((one) => one !== step.bill)!)!.id });
-            against[other] = Math.abs(Number(amount));
-          }
-          return press(bill, side === 'sales' ? 'probe_post_bill' : 'probe_post_purchase_bill', id, 'accountsManager', { against: JSON.stringify(against) });
+          return press(bill, side === 'sales' ? 'probe_post_bill' : 'probe_post_purchase_bill', id, 'accountsManager');
         }
         case 'reverse money bill': {
           const known = bills.get(step.bill);
           if (!known) return;
           const { bill } = SIDES[known.side];
-          const answer = await press(bill, known.kind === 'credit' && known.side === 'sales' ? 'erp_reverse_sales_bill' : known.side === 'sales' ? 'probe_reverse_bill' : 'probe_reverse_purchase_bill', known.id, 'accountsManager', { bill_date: step.date });
+          const answer = await press(bill, known.kind === 'credit' ? `erp_reverse_${known.side}_bill` : known.side === 'sales' ? 'probe_reverse_bill' : 'probe_reverse_purchase_bill', known.id, 'accountsManager', { bill_date: step.date });
           if (answer.ok) bills.set(step.as, { id: (await rows(bill, { reverses: known.id }))[0].id, side: known.side, kind: known.kind });
           return answer;
         }

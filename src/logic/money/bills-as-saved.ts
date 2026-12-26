@@ -5,14 +5,15 @@ import { organizationOf, rateOn } from '../exchange-rates.js';
 import { addressLines } from '../orders/addresses.js';
 import { isEmpty } from '../orders/parties.js';
 import { amountOnBill, asNumber, dueOn, refuseDecimals, sumOf, taxOf, type Taxed } from './amounts.js';
-import { creditedOnLine, creditLineAmounts } from './credits-as-saved.js';
+import { creditedOnLine } from './credits-as-saved.js';
+import { ratesOfOtherParty } from './goods-on-line.js';
 import { moneyAndParty } from './party.js';
-import { goodsOnSalesLine, ratesOfOtherCustomer } from './sales-bills-as-saved.js';
-import { goodsOnPurchaseLine, supplierBillSaved, taxOfPurchaseCredit } from './supplier-bills.js';
+import { goodsOnSalesLine } from './sales-bills-as-saved.js';
+import { goodsOnPurchaseLine, sentBackOnLine, supplierBillSaved } from './supplier-bills-as-saved.js';
 
 /**
  * Rule 8 for bills and credits, and what is written into a draft as it is saved: currency, due date, amounts, tax by rate and totals (rules 53 to 55 of docs/stages/03/design.md). What only one card
- * needs is in the file of that card: sales-bills-as-saved.ts, credits-as-saved.ts and supplier-bills.ts, whose functions are called here.
+ * needs is in the file of that card: sales-bills-as-saved.ts, credits-as-saved.ts and supplier-bills-as-saved.ts, whose functions are called here.
  */
 type Bill = typeof SALES_BILL | typeof PURCHASE_BILL;
 const isSales = ({ object }: Bill) => object === 'erp_sales_bill';
@@ -44,6 +45,7 @@ const openingNumber = (ctx: LineHook, bill: Bill, before: Row | null | undefined
  *   date too (rule 60). A credit has none.
  * - **Billing address** of a sales bill, a text: filled when it is empty, and again when the customer changes and no new text comes with that.
  * - **Opening**: the amount that is entered is the total, and the net is zero, because nobody knows here what it was for. It has no more decimals than its currency. See `openingNumber` for its number.
+ *   The **total on the paper** of a supplier has no more decimals than its currency either.
  * - The **bill date** is the date of the exchange rate, on the bill and on every line, because the platform converts an amount with a date on the same record.
  * - The **company amounts** of a posted bill stay (rule 55) when the platform's command works them out again, after a rate was corrected.
  * - Without an **exchange rate** for the day it is not saved (rule 55), and the message says who enters one.
@@ -93,6 +95,7 @@ const billSaved = async (ctx: LineHook, bill: Bill) => {
     } else if (!before) write({ opening_amount: null, net: next.net ?? 0, tax: next.tax ?? 0, total: next.total ?? 0 });
     else if (before.kind === 'opening') write({ opening_amount: null, net: 0, tax: 0, total: 0 });
     if (!isSales(bill)) {
+      refuseDecimals(next.total_on_paper, next.currency);
       if (before) write({ difference_accepted_by: null, difference_accepted_at: null });
     } else if (party) {
       const sameText = before && next.billing_address === before.billing_address;
@@ -111,10 +114,12 @@ const billSaved = async (ctx: LineHook, bill: Bill) => {
   return { id, before: before as Row | undefined, next: next as Row | undefined, party: party as Row | null | undefined };
 };
 export const salesBillSaved = async (ctx: HookContext<'erp_sales_bill', Saves>) => {
-  await ratesOfOtherCustomer(ctx, await billSaved(ctx, SALES_BILL));
+  await ratesOfOtherParty(ctx, 'sales', await billSaved(ctx, SALES_BILL));
 };
 export const purchaseBillSaved = async (ctx: HookContext<'erp_purchase_bill', Saves>) => {
-  await supplierBillSaved(ctx, await billSaved(ctx, PURCHASE_BILL));
+  const saved = await billSaved(ctx, PURCHASE_BILL);
+  await supplierBillSaved(ctx, saved);
+  await ratesOfOtherParty(ctx, 'purchase', saved);
 };
 
 /**
@@ -133,7 +138,7 @@ const lineTaken = async (ctx: LineHook, document: Bill): Promise<LineOnBill | un
   return { ...taken, bill };
 };
 
-/** The amount of the line by rule 53. On a credit `creditLineAmounts` works it out, last. */
+/** The amount of the line by rule 53. On a credit `creditLineAmounts` works it out, in the hook after this one. */
 const amountOnSalesLine = (ctx: LineHook, { line, bill }: LineOnBill) => {
   if (bill && bill.kind !== 'credit' && ctx.event !== 'beforeDelete') ctx.input.amount = line.amount = amountOnBill(line, bill.currency);
 };
@@ -142,10 +147,12 @@ const amountOnPurchaseLine = (ctx: LineHook, { line, before, bill }: LineOnBill)
   if (!bill || bill.kind === 'credit' || ctx.event === 'beforeDelete') return;
   const amount = amountOnBill(line, bill.currency);
   const differs = (field: string) => Number(line[field] ?? 0) !== Number(before?.[field] ?? 0);
-  const entered = ctx.input.amount != null && (!before || differs('amount')) && Number(ctx.input.amount) !== amount;
+  // A line without a price has no amount, so a zero is entered there too.
+  const entered = ctx.input.amount != null && (!before || before.amount == null || differs('amount')) && Number(ctx.input.amount) !== amount;
   const stays = before?.amount_typed && !['quantity', 'price', 'discount'].some(differs);
   ctx.input.amount_typed = Boolean(entered || (stays && line.amount != null && Number(line.amount) !== amount));
-  if (!ctx.input.amount_typed) ctx.input.amount = line.amount = amount;
+  if (ctx.input.amount_typed) refuseDecimals(line.amount, bill.currency);
+  else ctx.input.amount = line.amount = amount;
 };
 
 /**
@@ -154,7 +161,7 @@ const amountOnPurchaseLine = (ctx: LineHook, { line, before, bill }: LineOnBill)
  * ⚠ When several new lines come at once, this can run for all of them before the first is there to be read, as `priceOnLine` says of an import. That shows by the newest line. Then the new
  * totals are the old ones and the difference that this line makes, worked out from the rows of the tax: the tax of a rate comes from the sum of its lines, so the result is the same.
  *
- * On a credit `creditLineAmounts` in credits-as-saved.ts does all of this, because its lines take their amounts and their tax from what they credit.
+ * On a credit `creditLineAmounts` in credits-as-saved.ts does all of this, in a hook of its own after this one, because its lines take their amounts and their tax from what they credit.
  */
 const totalsOfBill = async (ctx: LineHook, { line, before, id, bill }: LineOnBill, document: Bill) => {
   if (!bill || bill.kind === 'credit') return;
@@ -196,7 +203,8 @@ const totalsOfBill = async (ctx: LineHook, { line, before, id, bill }: LineOnBil
 };
 
 /**
- * The line of a bill. First what comes from the goods or from the line that is credited, which changes `line` and `ctx.input` both, and then the amount, the tax and the totals.
+ * The line of a bill or credit. First what comes from the goods or from the line that is credited, which changes `line` and `ctx.input` both, and then the amount, the tax and the totals. On a credit
+ * the hook after this one does the second half: together they are over the 32 KB that the platform takes.
  *
  * ⛔ In this order: the bill is taken first, and each step uses what the ones before it leave.
  *
@@ -210,15 +218,15 @@ export const salesBillLineSaved = async (ctx: HookContext<'erp_sales_bill_line',
   await creditedOnLine(ctx, 'sales', taken);
   amountOnSalesLine(ctx, taken);
   await totalsOfBill(ctx, taken, SALES_BILL);
-  await creditLineAmounts(ctx, 'sales', taken);
 };
 export const purchaseBillLineSaved = async (ctx: HookContext<'erp_purchase_bill_line', Saves>) => {
   const taken = await lineTaken(ctx, PURCHASE_BILL);
   if (!taken) return;
   await goodsOnPurchaseLine(ctx, taken);
+  await creditedOnLine(ctx, 'purchase', taken);
+  sentBackOnLine(ctx, taken);
   amountOnPurchaseLine(ctx, taken);
   await totalsOfBill(ctx, taken, PURCHASE_BILL);
-  await taxOfPurchaseCredit(ctx, taken);
 };
 
 /** The tax rows of a supplier's bill: a tax that a person types over to match the paper (rule 69) goes into the totals. The hook of the lines writes the rows itself. */
@@ -229,6 +237,7 @@ export const purchaseBillTaxSaved = async (ctx: HookContext<'erp_purchase_bill_t
   if (!byPerson || Number(line.tax ?? 0) === Number(before.tax ?? 0)) return;
   const Bill = ctx.api.object('erp_purchase_bill');
   const bill = (await Bill.findOne({ where: { id } }))!;
+  refuseDecimals(line.tax, bill.currency!);
   ctx.input.tax_typed = true;
   const tax = sumOf([bill.tax, line.tax, -(before.tax ?? 0)], bill.currency!);
   await Bill.update({ id, tax, total: sumOf([bill.net, tax], bill.currency!), difference_accepted_by: null, difference_accepted_at: null });

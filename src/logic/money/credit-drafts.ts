@@ -11,7 +11,7 @@ import { answerBills, BILLS, inUnitOf, insertBill, listed, MOST_LINES, onDrafts,
 import { billLinesLeft, creditAmounts, type LeftOfLine } from './left-to-credit.js';
 import { rowsNaming } from './goods-days.js';
 import { creditTaxesOn, writeTaxRows } from './tax-rows.js';
-import { toBillOn } from './to-bill.js';
+import { plainToBill, toBillOn } from './to-bill.js';
 
 /**
  * **Credit**, for both sides: rules 57, 58 and 72 of docs/stages/03/design.md. Nothing is held meanwhile, as with Bill: two people who press at the same moment get two drafts of the same goods, and
@@ -62,12 +62,17 @@ const insertCredits = async (ctx: Ctx, side: Side, goes: Going[], left: Map<stri
   return drafts;
 };
 
-/** Makes drafts of what is *to credit* on these order lines, less what other drafts of credits hold, on the newest bill lines first. With `bill`, only on that bill. */
-export const proposeCredits = async (ctx: Ctx, side: Side, ids: string[], bill?: string): Promise<CreditDrafts> => {
+/**
+ * Makes drafts of what is *to credit* on these order lines, less what other drafts of credits hold, on the newest bill lines first. With `bill`, only on that bill. `movementLines` are goods that a
+ * supplier billed without an order and whose receipt was reversed.
+ */
+export const proposeCredits = async (ctx: Ctx, side: Side, ids: string[], bill?: string, movementLines: string[] = []): Promise<CreditDrafts> => {
   const { object, field, order: order_object, order_field } = BILLS[side];
   const ofOrders = [...(await rowsById(ctx, `${order_object}_line`, ids)).values()];
   const orders = await rowsById(ctx, order_object, ofOrders.map((line) => line[order_field]));
-  const naming = await rowsNaming(ctx, `${object}_line`, 'order_line', ids, ['order_line', field]);
+  const plain = [...(await rowsById(ctx, 'erp_stock_movement_line', movementLines)).values()];
+  const movements = await rowsById(ctx, 'erp_stock_movement', plain.map((line) => line.stock_movement));
+  const naming = [...(await rowsNaming(ctx, `${object}_line`, 'order_line', ids, [field])), ...(await rowsNaming(ctx, `${object}_line`, 'movement_line', movementLines, [field]))];
   const bills = await rowsById(ctx, object, naming.map((line) => line[field]));
   const inForce = naming.filter((line) => {
     const { id, status, kind } = bills.get(line[field])!;
@@ -77,20 +82,29 @@ export const proposeCredits = async (ctx: Ctx, side: Side, ids: string[], bill?:
   // The newest first.
   const ofBills = [...left.values()].sort((a, b) =>
     compare(dayText(b.bill.bill_date), dayText(a.bill.bill_date)) || compare(b.bill.bill_number, a.bill.bill_number) || b.line.line_number - a.line.line_number);
-  const items = await byId(ctx, 'erp_item', ofOrders.map((line) => line.item));
+  const items = await byId(ctx, 'erp_item', [...ofOrders, ...plain].map((line) => line.item));
   const units = await unitsOf(ctx, [...items.keys()]);
-  const [held, heldOfBills] = [await onDrafts(ctx, side, 'order_line', ids, ['credit']), await onDrafts(ctx, side, 'credited_line', [...left.keys()], ['credit'])];
+  const held = new Map([...(await onDrafts(ctx, side, 'order_line', ids, ['credit'])), ...(await onDrafts(ctx, side, 'movement_line', movementLines, ['credit']))]);
+  const heldOfBills = await onDrafts(ctx, side, 'credited_line', [...left.keys()], ['credit']);
 
-  const lines = ofOrders.map((line): Left & { quantity: number } => {
-    const { status, order_number } = orders.get(line[order_field])!;
-    const toCredit = whole(toBillOn(line).to_credit_quantity);
+  const rowFor = (line: Row, field: 'order_line' | 'movement_line', document: string, toCredit: number, isReady = true) => {
     const { quantity = 0, drafts = [] } = held.get(line.id) ?? {};
-    const why = !['confirmed', 'closed'].includes(status) ? 'not_confirmed' : toCredit <= 0 ? 'nothing_open' : toCredit <= quantity ? 'drafts' : undefined;
-    return { line, document: order_number, quantity: toCredit - quantity, why, drafts };
-  }).sort((a, b) => compare(a.document, b.document) || a.line.line_number - b.line.line_number);
+    const why: Left['why'] = !isReady ? 'not_confirmed' : toCredit <= 0 ? 'nothing_open' : toCredit <= quantity ? 'drafts' : undefined;
+    return { line, field, document, quantity: toCredit - quantity, why, drafts };
+  };
+  const lines = [
+    ...ofOrders.map((line) => {
+      const { status, order_number } = orders.get(line[order_field])!;
+      return rowFor(line, 'order_line', order_number, whole(toBillOn(line).to_credit_quantity), ['confirmed', 'closed'].includes(status));
+    }),
+    ...plain.map((line) => {
+      const movement = movements.get(line.stock_movement)!;
+      return rowFor(line, 'movement_line', movement.movement_number, whole(plainToBill(line, movement).not_here_quantity));
+    }),
+  ].sort((a, b) => compare(a.document, b.document) || a.line.line_number - b.line.line_number);
   const goes: Going[] = [];
   for (const row of lines.filter(({ why }) => !why)) {
-    const ofRow = ofBills.filter(({ line }) => line.order_line === row.line.id);
+    const ofRow = ofBills.filter(({ line }) => line[row.field] === row.line.id);
     let rest = row.quantity;
     for (const of of ofRow) {
       const quantity = Math.min(rest, Number(of.quantity) - (heldOfBills.get(of.line.id)?.quantity ?? 0));
@@ -126,8 +140,24 @@ export const proposePriceOnly = async (ctx: Ctx, side: Side, bill: string): Prom
 };
 
 /** As `answerBills`. `bill` is the one on which Credit was pressed. */
-export const answerCredits = async (ctx: Pick<ActionContext, 'text'>, { deductions, ...proposed }: CreditDrafts, ticked: string[], rowOf: (line: Row) => string, bill?: Row) => {
+export const answerCredits = async (ctx: Pick<ActionContext, 'text'>, side: Side, { deductions, ...proposed }: CreditDrafts, ticked: string[], rowOf: (line: Row) => string, bill?: Row) => {
   // Said of the bill, because that is what was pressed.
-  if (bill && !proposed.drafts.length && !proposed.lines.some(({ why }) => why !== 'nothing_open')) throw { code: 'NOTHING_TO_CREDIT', reason: 'nothing_back', params: { documents: bill.bill_number } };
+  if (bill && !proposed.drafts.length && !proposed.lines.some(({ why }) => why !== 'nothing_open')) throw { code: 'NOTHING_TO_CREDIT', reason: side === 'sales' ? 'nothing_back' : 'nothing_missing', params: { documents: bill.bill_number } };
   return { ...(await answerBills(ctx, proposed, ticked, rowOf, { code: 'NOTHING_TO_CREDIT', reasons: ['not_confirmed'] })), deductions: listed(deductions) || undefined };
+};
+
+/** From a posted bill: for goods that came back or are not here, and, *price only*, for a price that was too high. */
+export const creditBill = async (ctx: ActionContext<'erp_sales_bill' | 'erp_purchase_bill', unknown>, side: Side, id: string, price_only?: boolean) => {
+  const { object, field } = BILLS[side];
+  const bill = (await rowsById(ctx, object, [id])).get(id);
+  if (!bill) throw { code: 'DOCUMENT_NOT_FOUND' };
+  const { status, kind, bill_number: document } = bill;
+  if (!['bill', 'settled_outside'].includes(kind)) throw { code: 'NOTHING_TO_CREDIT', reason: 'no_bill', params: { documents: document } };
+  if (status === 'draft') throw { code: 'NOT_POSTED', params: { document } };
+  if (status !== 'posted') throw { code: 'ALREADY_REVERSED', params: { document } };
+  const lines = await rowsNaming(ctx, `${object}_line`, field, [id], ['order_line', 'movement_line']);
+  // Goods that were sold without an order come back in a way that no bill sees.
+  const [ofOrders, plain] = [lines.map((line) => line.order_line).filter(Boolean), side === 'purchase' ? lines.map((line) => line.movement_line).filter(Boolean) : []];
+  const proposed = price_only ? await proposePriceOnly(ctx, side, id) : await proposeCredits(ctx, side, ofOrders, id, plain);
+  return answerCredits(ctx, side, proposed, [id], () => id, bill);
 };

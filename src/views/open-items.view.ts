@@ -15,12 +15,13 @@ const openItems = (object: 'erp_receivable' | 'erp_payable', party: string, labe
     onTicked(`erp_match_${own}`, 'Match', 'link'), onTicked(`erp_write_off_${own}`, 'Write Off', 'eraser'),
   ];
   const open = { field: 'open_amount', operator: 'not_equals' as const, value: 0 };
+  const hint = object === 'erp_payable' ? { description: 'Tick what is to be paid and press Pay. The list Billed, Not Here has what was billed and has not come.' } : {};
   return defineView({
     list: { label, type: 'grid', data, columns, sort: [{ field: 'item_date', order: 'desc' }], userFilters },
     listViews: {
-      open: { label: 'Open', type: 'grid', data, columns, sort, userFilters, bulkActionDefs, filter: [open] },
+      open: { label: 'Open', ...hint, type: 'grid', data, columns, sort, userFilters, bulkActionDefs, filter: [open] },
       overdue: {
-        label: 'Overdue', type: 'grid', data, columns, sort, userFilters, bulkActionDefs,
+        label: 'Overdue', ...hint, type: 'grid', data, columns, sort, userFilters, bulkActionDefs,
         filter: [{ field: 'open_amount', operator: 'greater_than', value: 0 }, { field: 'due_date', operator: 'less_than', value: '{today}' }],
       },
       deposits: { label: 'Deposits', type: 'grid', data, columns: [...columns, { field: 'source_line_number' }], sort: [{ field: 'item_date', order: 'asc' }], filter: [open, { field: 'kind', operator: 'equals', value: 'deposit' }] },

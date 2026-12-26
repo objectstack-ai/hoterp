@@ -2,7 +2,7 @@
 // index does not export is never loaded.
 export { KeepBatchWithItsItem } from './batch.hook.js';
 export {
-  KeepBatchNumber, KeepCustomerCode, KeepEquipmentCode, KeepItemCode, KeepSupplierCode, KeepWarehouseCode, KeepWorkCenterCode,
+  KeepBatchNumber, KeepCustomerCode, KeepEquipmentCode, KeepItemCode, KeepSupplierBillNumber, KeepSupplierCode, KeepWarehouseCode, KeepWorkCenterCode,
 } from './codes.hook.js';
 export { KeepItemUnit } from './item-unit.hook.js';
 export { KeepCountingMoment } from './stock-count-line.hook.js';
@@ -40,8 +40,8 @@ export { KeepBillLineWithDraft, KeepBillOperationWithDraft, KeepBillWithDraft } 
 export { FillInWorkOrder, KeepWorkOrderMaterialWithDraft, KeepWorkOrderOperationWithDraft, KeepWorkOrderWithDraft } from './work-order.hook.js';
 export { KeepIssueLineWithDraft, KeepIssueWithDraft } from './material-issue.hook.js';
 export { KeepReportWithDraft } from './production-report.hook.js';
-export { KeepSalesBillLineWithDraft, KeepSalesBillWithDraft } from './sales-bill.hook.js';
-export { KeepPurchaseBillLineWithDraft, KeepPurchaseBillTaxWithDraft, KeepPurchaseBillWithDraft } from './purchase-bill.hook.js';
+export { KeepSalesBillLineWithDraft, KeepSalesBillWithDraft, SumUpSalesCredit } from './sales-bill.hook.js';
+export { KeepPurchaseBillLineWithDraft, KeepPurchaseBillTaxWithDraft, KeepPurchaseBillWithDraft, SumUpPurchaseCredit } from './purchase-bill.hook.js';
 export { KeepCustomerPaymentLineWithDraft, KeepCustomerPaymentWithDraft } from './customer-payment.hook.js';
 export { KeepSupplierPaymentLineWithDraft, KeepSupplierPaymentWithDraft } from './supplier-payment.hook.js';
 export {

@@ -6,4 +6,124 @@ order: 6
 
 # Suppliers' Bills
 
-This part of HotERP is being built. Its manual page comes with it.
+A supplier sends a bill, and somebody has to see whether it is right: is this what we ordered, did it come, and is that the price? **Bill** writes a draft of what came and is not billed yet, at the prices
+of your orders. You set it against the paper. HotERP posts it only when both come to the same total.
+
+Accounts can press **Bill**, **Credit**, **Post** and **Pay**. What goes beyond the order is accepted by Purchasing or an accounts manager. Only an accounts manager can press **Reverse**.
+
+## From the Paper to a Posted Bill
+
+1. Find what the paper is for: open the purchase order or the receipt and press **Bill**. For several orders or receipts on one paper, tick them in their list and press **Bill** there. All that came and is
+   not billed yet stands under **Money › Received, Not Billed**.
+2. Open the new draft. Enter **Their Bill Number**, the **Bill Date** and the **Total on the Paper**, with tax.
+3. Compare the lines with the paper and change what is different.
+4. Press **Post**. From then on you owe the total.
+
+From a receipt, the draft has what that receipt brought and what is still here. From an order, it has everything that came for it. What another draft holds already is left out.
+
+The same number is posted only once for a supplier, so a paper that arrives twice, by mail and by e-mail, is not paid twice. A credit may have the number of a bill.
+
+## Taking a Photo of the Paper
+
+Open the draft on your phone and go to **Attachments**, which is under **More**. Press **Upload**: the phone offers its camera. The photo stays with the bill, also after it is posted. A PDF from an e-mail goes to
+the same place. More about it: [Pictures and Attachments](./erp_basics_files.md).
+
+## When the Paper Says Something Else
+
+| On the paper | What to do |
+|---|---|
+| **Freight and other charges** | Add a line, choose a category and enter the price. |
+| **A lower price or quantity** | Enter it. Nobody has to agree. |
+| **A higher price, or more than was ordered** | Enter it, then ask Purchasing or an accounts manager to press **Accept Difference** on the draft. |
+| **Goods that have not come yet** | Enter the quantity on the paper. For goods that are not on the draft, add a line and choose the **Order Line**. When nothing of the order has come yet, **Bill** makes no draft: enter a new bill and do the same there. See *Billed, Not Here* below. |
+| **A cent more or less** | Type the amount of the line, or the tax under **Tax by Rate**, as it stands on the paper. An amount may be off by five of the smallest unit of the currency, such as five cents or five yen, a tax by 1 percent if that is more. Beyond that, somebody has to accept it. |
+| **Another tax rate** | Choose it on the line. |
+
+**Accept Difference** counts for the bill as it stands. When it is changed afterwards, it has to be accepted again. The same holds when something new
+has come up before it is posted: another bill has taken the quantity meanwhile, for example.
+
+## Billed, Not Here
+
+Some suppliers bill before they deliver. That is no difference as long as the quantity was ordered: post the bill. **Money › Billed, Not Here** lists what you were billed for and have not received, with what is
+still to come and when. Look there before you pay. What was bought without an order is listed apart, under **Money › Bought Without an Order, Not Here**.
+
+## Goods Bought Without an Order
+
+A receipt with the reason **Purchase** that names a supplier is to bill too. You find it under **Bought Without an Order**, or press **Enter Supplier's Bill** on the receipt. The price on the draft is the
+cost that was entered with the goods, or the price that you have from this supplier. A receipt that names no supplier counts as paid.
+
+## A Credit From a Supplier
+
+When goods went back, or will not come any more, the supplier sends a credit.
+
+1. Send the goods back with **Return** on the receipt, or press **Close** on an order of which nothing more will come.
+2. Press **Credit** on the order, or tick lines under **Money › To Be Credited by Suppliers**. The draft has what was billed and is neither here nor still to come.
+3. Enter their number, the date and the total on the paper, and press **Post**. You owe less by that.
+
+- **The supplier gives back less than was billed**, because the goods were used, for example: type the amount that stands on the paper.
+- **Only the price was too high**, and the goods stay: press **Credit** on the posted bill and choose **Price Only**. Enter the amount on the line it is for, and delete the other lines.
+- **The goods were sent back with an issue**, not with **Return** on their receipt, as goods bought without an order always are: use **Price Only** as well and tick **For Goods Sent Back**.
+- **A credit for nothing in particular**, such as a yearly bonus: enter a new bill of the kind **Credit** with one line and a category.
+
+Goods that the supplier will replace are not credited.
+
+## Paying
+
+1. Open **Money › Payables**. **Overdue** has what should have been paid already.
+2. Tick what you want to pay and press **Pay**. Choose the account that the money leaves from.
+3. The new draft payments are listed, one for each supplier and currency. Check them and post them. More about it: [Payments](./erp_money_payments.md).
+
+- **A credit** can be ticked together with bills. It is used in the payment, and you pay that much less.
+- **Billed, Not Here** in the answer names the goods on these bills that you have not received, or that went back. The drafts are made all the same. Post one only if you want to pay for them now.
+- **When the credits cover the bills**, there is nothing to pay and no draft is made. The message asks you to press **Match**, which sets the credits off against the bills.
+
+What was paid in advance for an order is taken off its bill when the bill is posted. If you do not want that, turn off **Use Deposits** on the draft.
+
+## After Posting
+
+A posted bill does not change any more. You can still press **Change Due Date**, when the supplier gives you more time. **Reverse** is for a bill that should never have been entered: it writes a second document with
+the opposite amounts, and the goods are to bill again. A bill that has a credit is reversed after its credit.
+
+A receipt can be reversed also when its goods are billed. They are then listed under **Billed, Not Here**, until they come or the supplier credits them.
+
+## Goods You Do Not Expect a Bill For
+
+Some goods were billed in your old system, or are a gift. An accounts manager ticks them under **Received, Not Billed**, presses **Settled Outside** and writes in the note why. The draft that comes out is
+posted like a bill, but you owe nothing for it. Enter the price at which it was billed there, or zero for a gift.
+
+## What You Owed on the First Day
+
+Enter each open bill of your old system as a new bill of the kind **Opening**: the supplier, the day you start with HotERP as the bill date, the supplier's number, when it is due, and what is still open. When the
+supplier owes you, enter an amount below zero. An accounts manager posts it.
+
+For many of them, open **Money › Bills from Suppliers**, press **Import** and choose a file with one row for each. Name the columns exactly as here:
+
+```csv
+Supplier,Their Bill Number,Kind,Bill Date,Due Date,Currency,Opening Amount,Note
+S-1,OA-87204,Opening,2026-12-01,2026-11-20,USD,318.40,
+S-1,OA-87311,Opening,2026-12-01,2026-12-15,USD,1250.50,Half of it is paid
+S-1,OA-C-12,Opening,2026-12-01,,USD,-75,They owe us this
+```
+
+- **Supplier** is the code, in capitals. **Their Bill Number** is the number on the paper, in capital or small letters. A row without a number is refused.
+- **Bill Date** is the day you start with HotERP, in every row. A row without one is refused.
+- The same file can be imported again after a correction: an opening bill with the same supplier and number is changed while it is a draft. A posted one is not. Two rows with the same supplier and number are both refused: keep the
+  right one.
+- **An opening bill that was wrong** and is posted already: reverse it and enter the right one by hand, with the same number. The import would find the reversed one, and refuses the row.
+- **Kind** is Opening in every row. A row of another kind is refused.
+
+How an import works, and why decimals need a point: [Importing From a Spreadsheet](./erp_setup_import.md). Then tick the drafts in the list and press **Post**. Compare the total of what is open with your old system.
+
+## When a Bill Is Not Posted
+
+The message names the line and what to do. The most frequent ones:
+
+| Message | What to do |
+|---|---|
+| **The total on the paper is …, and here it is …** | Look for the line that differs, or for freight that is missing. |
+| **… already has …** | This paper has been posted before. Delete the draft. |
+| **… on a draft that is not an opening bill** | Comes from an import. Somebody has entered this paper by hand, as a bill or a credit. Keep one of the two: delete that draft, or leave the row out. |
+| **… can press Accept Difference** | The bill asks for more than the order. Purchasing or an accounts manager looks at it and accepts it. |
+| **… is being changed** | Somebody has reopened the order. Ask Purchasing to confirm it. |
+| **At most … can be credited** | The others are here, and have to go back first: with **Return** on the receipt of an order. Goods bought without an order have no **Return**: they go back with a stock movement, and are credited with **Price Only**. |
+| **No exchange rate** | Ask an accounts manager to enter the rate of the currency for the day of the bill. |
