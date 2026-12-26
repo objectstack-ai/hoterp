@@ -342,12 +342,15 @@ describe('Who may do what', () => {
     // Work orders and reports. Whoever only fetches materials reads no reports.
     const orders = ['orders_due', 'orders_late', 'orders_owing', 'orders_ready_to_finish', 'orders_reopened', 'orders_resting', 'orders_to_start'];
     const ofPieces = ['pieces_held', 'pieces_to_inspect', 'scrap_decided'];
-    const making = [...orders, ...ofPieces, 'scrap_by_reason'];
-    expect(tiles.map(({ id }) => id).sort()).toEqual([...stock, ...making].sort());
+    const outside = ['outside_work_late'];
+    const making = [...orders, ...ofPieces, ...outside, 'scrap_by_reason'];
+    // Who works with the plan, or sees it.
+    const plan = ['plan_old', 'planning_failed', 'suggestions_to_make_late', 'suggestions_to_make_today'];
+    expect(tiles.map(({ id }) => id).sort()).toEqual([...stock, ...making, ...plan].sort());
     const TILES: Record<Role, string[]> = {
-      employee: everyone, clerk: [...stock, ...making], manager: [...stock, ...making], masterData: everyone, seesCosts: everyone,
-      sales: [...everyone, ...making], purchasing: [...everyone, ...making], production: [...everyone, ...making], shopFloor: [...everyone, ...making],
-      fetchesMaterials: [...everyone, ...orders, ...ofPieces],
+      employee: everyone, clerk: [...stock, ...making], manager: [...stock, ...making, ...plan], masterData: everyone, seesCosts: everyone,
+      sales: [...everyone, ...making], purchasing: [...everyone, ...making, ...plan], production: [...everyone, ...making, ...plan], shopFloor: [...everyone, ...making],
+      fetchesMaterials: [...everyone, ...orders, ...ofPieces, ...outside],
       // They see what was taken and brought back for a job.
       technician: ['draft_movements', ...everyone], maintenanceManager: ['draft_movements', ...everyone],
       // They read the movements that they bill.

@@ -10,6 +10,8 @@ import { openPlanning, type Planning } from './planning';
 type Row = Record<string, any>;
 /** What is counted of pieces that wait for inspection or are held: test/quality/workshop/overview.test.ts. */
 const OF_PIECES = ['pieces_to_inspect', 'pieces_held', 'scrap_decided'];
+/** What is counted of the plan and of outside work: test/outside/overviews.test.ts. */
+const OF_THE_PLAN = ['outside_work_late', 'suggestions_to_make_today', 'suggestions_to_make_late', 'plan_old', 'planning_failed'];
 const TILES = ['orders_to_start', 'orders_due', 'orders_late', 'orders_reopened', 'orders_ready_to_finish', 'orders_resting', 'orders_owing'] as const;
 /** The first and last day of this week, from Monday, as `day` counts: 0 when today is one. */
 const SUNDAY = (7 - new Date(`${day()}T12:00:00Z`).getUTCDay()) % 7;
@@ -45,7 +47,7 @@ describe('The overview of production', () => {
   };
 
   it('has a test for each of its tiles', () => {
-    expect(ProductionHome.widgets.map(({ id }) => id).filter((id) => !OF_PIECES.includes(id))).toEqual([...TILES, 'scrap_by_reason']);
+    expect(ProductionHome.widgets.map(({ id }) => id).filter((id) => ![...OF_PIECES, ...OF_THE_PLAN].includes(id))).toEqual([...TILES, 'scrap_by_reason']);
   });
 
   it('counts the orders to start and due from Monday to Sunday, and those that are late', async () => {

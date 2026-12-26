@@ -205,4 +205,30 @@ describe('Outside work that is inspected', () => {
     expect(await takeBack(hold)).toMatchObject(refused('MORE_THAN_ORDERED', expect.stringContaining('would have 10 COATING received, and it may have at most 9')));
     expect(await room.delivered(line!)).toEqual([8, 1]);
   });
+
+  it('a receipt does not go back when its order would have used less than held goods have out with it', async () => {
+    const order = await room.draftWorkOrder({ product: 'FRAME', quantity: 20 });
+    const hanger = async () => room.material(order.id, 'HANGER');
+    await room.good(room.edit('erp_work_order_material', (await hanger()).id, { how_taken: 'when_reported' }));
+    await room.good(room.release(order.id));
+    await room.did(order.id, 10, 12);
+    const [{ id: balance }] = await room.rows('erp_stock_balance', { item: room.idOf('HANGER'), warehouse: room.idOf('MAIN') }) as [{ id: string }];
+    const { id: hold, hold_number } = await room.good(room.press('erp_stock_balance', 'erp_hold_goods', balance, 'clerk', { quantity: 4, reason: 'material' }));
+    const { id: issue } = await room.good(room.press('erp_hold', 'erp_held_goods_rework', hold, 'qualityManager', { work_order: order.id }));
+    await room.good(room.press('erp_material_issue', 'erp_post_material_issue', issue, 'clerk'));
+    const { lines: [line] } = await room.confirmedPurchase('Bright Coating', [{ for: [order.id], quantity: 20 }]);
+    const receipt = await room.receiveWork([{ for: line!, good: 2 }], { warehouse: null });
+    expect(await hanger()).toMatchObject({ issued_quantity: 4, taken_quantity: 4 });
+
+    // Four hangers were too many, and were not of the held ones.
+    const back = await room.create('clerk', 'erp_material_issue', { kind: 'return', work_order: order.id, warehouse: room.idOf('MAIN') });
+    await room.create('clerk', 'erp_material_issue_line', { material_issue: back.id, item: room.idOf('HANGER'), quantity: 4 });
+    await room.good(room.press('erp_material_issue', 'erp_post_material_issue', back.id, 'clerk'));
+    expect(await room.tryReverse(receipt.id)).toMatchObject(refused('OUT_FROM_HOLD', expect.stringMatching(new RegExp(`^${receipt.number} cannot be reversed: .* would have used 0 HANGER, and 4 from ${hold_number}`))));
+
+    // The return was the mistake. Without it the order has used the held ones, and they are still out.
+    await room.good(room.press('erp_material_issue', 'erp_reverse_material_issue', back.id, 'manager'));
+    await room.reverseReceipt(receipt.id);
+    expect(await hanger()).toMatchObject({ issued_quantity: 4, taken_quantity: 0, returned_quantity: 0 });
+  });
 });
