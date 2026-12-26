@@ -1,10 +1,12 @@
-import { F } from '@objectstack/spec';
+import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { madeQuantity } from './making.js';
 import { lineValidations, movedLine, movedLineGroups, ofDocument, orderOfLine } from './order-lines.js';
 import { holdOfLine } from './quality-fields.js';
 import { scrapReasons } from './production-report.object.js';
 import { atMostFiveDecimals } from './quantity.js';
+
+const OUTSIDE_WORK = P`has(record.outside_work) && record.outside_work == true`;
 
 export const PurchaseReceiptLine = ObjectSchema.create({
   name: 'erp_purchase_receipt_line',
@@ -33,19 +35,28 @@ export const PurchaseReceiptLine = ObjectSchema.create({
     purchase_order: orderOfLine('erp_purchase_order'),
     ...ofDocument('purchase_receipt', 'receipt_date'),
     hold: holdOfLine,
+    outside_work: {
+      type: 'formula',
+      label: 'Outside Work',
+      returnType: 'boolean',
+      hidden: true, // only for the fields below
+      expression: F`record.order_line.?work_order_operation.orValue(null) != null`,
+    },
     // Stage 5B, rule 276 of docs/stages/05/design.md: for a line of outside work, whose quantity is the good pieces. Posting makes the report from them.
-    scrapped_quantity: { ...madeQuantity('Scrapped', 'For outside work: pieces that the supplier lost or spoiled. In the base unit.'), min: 0, defaultValue: 0 },
-    scrap_reason: { type: 'select', label: 'Reason for the Scrap', options: scrapReasons, inlineHelpText: 'Only when pieces were scrapped.' },
+    scrapped_quantity: { ...madeQuantity('Scrapped', 'For outside work: pieces that the supplier lost or spoiled. In the base unit.'), min: 0, defaultValue: 0, visibleWhen: OUTSIDE_WORK },
+    scrap_reason: { type: 'select', label: 'Reason for the Scrap', options: scrapReasons, visibleWhen: OUTSIDE_WORK, inlineHelpText: 'Only when pieces were scrapped.' },
     batch_number: {
       type: 'text',
       label: 'Batch Number',
       maxLength: 100,
+      visibleWhen: OUTSIDE_WORK,
       inlineHelpText: "For outside work, when it is the last operation of a product that is kept in batches. Left empty, it is the work order's number.",
     },
     report_anyway: {
       type: 'boolean',
       label: 'Report Anyway',
       defaultValue: false,
+      visibleWhen: OUTSIDE_WORK,
       inlineHelpText: 'For outside work: take what is there of the materials, although the stock does not have all of them. The next receipt takes the rest.',
     },
     production_report: {
@@ -55,6 +66,7 @@ export const PurchaseReceiptLine = ObjectSchema.create({
       readonly: true,
       deleteBehavior: 'restrict',
       relatedList: false,
+      visibleWhen: OUTSIDE_WORK,
       inlineHelpText: 'What this line reported when the receipt was posted.',
     },
   },

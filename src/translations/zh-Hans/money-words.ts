@@ -174,6 +174,9 @@ export const openItemFields = (side: Side) => ({
       : { open: '未付', partly_paid: '部分付款', paid: '已付清', credited: '已用贷项单抵销', written_off: '已冲减' },
   },
   order: { label: ORDER[side], help: '预先付款的订单。' },
+  deposit_paid: { label: side === 'sales' ? '已收' : '已付' },
+  deposit_used: { label: '已使用' },
+  deposit_left: { label: '剩余' },
 }) satisfies Fields;
 
 type Lists = NonNullable<ObjectTranslationData['_relatedLists']>;
@@ -188,8 +191,8 @@ export const documentsOfOrder = (side: Side): Lists =>
     : { erp_purchase_receipt_line: { label: '收货和退货' }, erp_purchase_bill_line: { label: '账单和贷项单' } });
 export const paidInAdvance = (side: Side): Lists =>
   (side === 'sales'
-    ? { erp_receivable: { label: '定金' }, erp_customer_payment_line: { label: '预收款' } }
-    : { erp_payable: { label: '定金' }, erp_supplier_payment_line: { label: '预付款' } });
+    ? { erp_receivable: { label: '定金' } }
+    : { erp_payable: { label: '定金' } });
 
 export const entryFields = (side: Side) => ({
   entry_date: { label: '日期' },
