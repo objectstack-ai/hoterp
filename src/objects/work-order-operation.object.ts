@@ -1,6 +1,7 @@
 import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { countedQuantity, finishedOn, operationFields, storedBaseUnit, operationValidations } from './making.js';
+import { PIECES_LISTS } from './quality-fields.js';
 
 /** *Ready* and *left to do* are stored, and so are the order's product and due date, because a list filters and sorts by its own fields only: *To Do* is a list of these. */
 export const WorkOrderOperation = ObjectSchema.create({
@@ -18,6 +19,7 @@ export const WorkOrderOperation = ObjectSchema.create({
   searchableFields: ['name'],
   enable: { files: true },
   relatedLists: [
+    ...PIECES_LISTS,
     { list: 'erp_production_report', columns: ['report_number', 'status', 'report_date', 'good_quantity', 'scrapped_quantity', 'minutes', 'person'] },
     { list: 'erp_work_order_material', label: 'Materials', columns: ['line_number', 'item', 'required_quantity', 'used_quantity', 'still_needed_quantity', 'owed_quantity'] },
     // Stage 5B

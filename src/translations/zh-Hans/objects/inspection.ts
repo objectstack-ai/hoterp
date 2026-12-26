@@ -78,6 +78,7 @@ export const erp_inspection: ObjectTranslationData = {
       params: { note: { label: '原因', helpText: '会保留在检验单上。' } },
       refusals: refusalsOf(ChooseInspectionPlan),
     },
+    erp_print_inspection_label: { label: '打印标签', description: '贴在产品上，免得有人在检验之前就拿去做下一步。' },
     erp_print_inspection: { label: '打印检验单', description: '空白的，供在纸上填写；或带有检验结果。' },
   },
   _validations: { erp_status_of_inspection: { message: '{{ record.inspection_number }} 已完成或已取消，状态不能再改。' } },

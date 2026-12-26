@@ -32,6 +32,11 @@ export const QUALITY_LISTS = [
   { list: 'erp_inspection', columns: ['inspection_number', 'source_line_number', 'item', 'quantity', 'status', 'rejected_quantity', 'where_they_stand'] },
   { list: 'erp_hold', columns: ['hold_number', 'source_line_number', 'item', 'left_quantity', 'status', 'reason', 'where_they_stand'] },
 ];
+/** On the page of a work order and of an operation: the inspections and holds of pieces that were made there. */
+export const PIECES_LISTS = [
+  { list: 'erp_inspection', columns: ['inspection_number', 'operation', 'quantity', 'status', 'rejected_quantity', 'where_they_stand'] },
+  { list: 'erp_hold', columns: ['hold_number', 'operation', 'left_quantity', 'status', 'reason', 'where_they_stand'] },
+];
 /** An operation of a work order whose pieces are meant. */
 export const madeAt = {
   work_order: { type: 'lookup' as const, label: 'Work Order', reference: 'erp_work_order', readonly: true, deleteBehavior: 'restrict' as const },

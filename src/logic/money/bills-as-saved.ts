@@ -4,7 +4,7 @@ import { draftOnly, lineOfDraft, operationOfDraft, PURCHASE_BILL, PURCHASE_BILL_
 import { organizationOf, rateOn } from '../exchange-rates.js';
 import { addressLines } from '../orders/addresses.js';
 import { isEmpty } from '../orders/parties.js';
-import { amountOnBill, dueOn, refuseDecimals, sumOf, taxOf, type Taxed } from './amounts.js';
+import { amountOnBill, asNumber, dueOn, refuseDecimals, sumOf, taxOf, type Taxed } from './amounts.js';
 import { moneyAndParty } from './party.js';
 import { goodsOnSalesLine, ratesOfOtherCustomer } from './sales-bills-as-saved.js';
 import { creditedOnSalesLine, taxOfSalesCredit } from './sales-credits.js';
@@ -22,12 +22,24 @@ const day = (date: unknown) => (date ? String(date).slice(0, 10) : null);
 const leaveCompanyAmount = (ctx: LineHook) => { for (const field of ['company_amount', 'exchange_rate']) delete ctx.input[field]; };
 
 /**
+ * Rule 60, for an opening document: its number in the old system is kept in capitals and without spaces around it, as Post compares it, so a row of an import finds the draft that has it. Answers the
+ * field where it was written otherwise. Of an **import**, a row is refused that has no date, which would be filled in with today. An ordinary bill to a customer stops no row, because its reference is
+ * often the number of the customer's own order; that of a supplier does (`supplierBillSaved`).
+ */
+const openingNumber = (ctx: LineHook, bill: Bill, next: Row) => {
+  const field = isSales(bill) ? 'reference' : 'supplier_bill_number';
+  const number = asNumber(next[field]);
+  if (ctx.input.from_spreadsheet && !ctx.input.spreadsheet_date) throw { code: 'OPENING_DATE_MISSING' };
+  return number && number !== next[field] ? { [field]: number } : undefined;
+};
+
+/**
  * - **Currency**: as on an order, when it is empty. With lines it stays when the customer or supplier changes (rule 94).
  * - **Payment terms** come from the customer or supplier on a new bill, and when that changes. Terms that a person empties stay empty.
  * - **Due date**, rule 54: of a bill only. It is worked out anew when the bill date or the terms change, unless another one is entered with that. An opening item keeps what is entered, before its
  *   date too (rule 60). A credit has none.
  * - **Billing address** of a sales bill, a text: filled when it is empty, and again when the customer changes and no new text comes with that.
- * - **Opening**: the amount that is entered is the total, and the net is zero, because nobody knows here what it was for. It has no more decimals than its currency.
+ * - **Opening**: the amount that is entered is the total, and the net is zero, because nobody knows here what it was for. It has no more decimals than its currency. See `openingNumber` for its number.
  * - The **bill date** is the date of the exchange rate, on the bill and on every line, because the platform converts an amount with a date on the same record.
  * - The **company amounts** of a posted bill stay (rule 55) when the platform's command works them out again, after a rate was corrected.
  * - Without an **exchange rate** for the day it is not saved (rule 55), and the message says who enters one.
@@ -47,6 +59,8 @@ const billSaved = async (ctx: LineHook, bill: Bill) => {
     const write = (values: object) => Object.assign(next, Object.assign(ctx.input, values));
     const otherDate = !before || day(next.bill_date) !== day(before.bill_date);
     if (otherDate) write({ rate_date: day(next.bill_date) });
+    // Rule 94. The platform refuses it too, in words for whoever makes the app, and only after it has asked for a rate that would not help.
+    if (before?.last_line_number > 0 && changed('currency')) throw { code: 'CURRENCY_STAYS', params: { currency: before.currency } };
     let otherRate = false;
     if (next.currency && next.rate_date) {
       const rate = await rateOn(ctx, next.currency, next.rate_date, organizationOf(ctx));
@@ -66,6 +80,8 @@ const billSaved = async (ctx: LineHook, bill: Bill) => {
       if (day(next.due_date)! < day(next.bill_date)!) throw { code: 'DUE_BEFORE_BILL', params: { due_date: day(next.due_date), bill_date: day(next.bill_date) } };
     } else if (next.kind !== 'opening' || !(Number(next.opening_amount) > 0)) write({ due_date: null });
     if (next.kind === 'opening') {
+      const number = openingNumber(ctx, bill, next);
+      if (number) write(number);
       refuseDecimals(next.opening_amount, next.currency);
       write({ net: 0, tax: 0, total: next.opening_amount ?? 0 });
     } else if (!before) write({ opening_amount: null, net: next.net ?? 0, tax: next.tax ?? 0, total: next.total ?? 0 });

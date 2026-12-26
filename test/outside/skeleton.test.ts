@@ -105,8 +105,8 @@ describe('Outside work before its later cards', () => {
     expect(report).toMatchObject({ receipt_line: null, product_warehouse: null });
   });
 
-  // Each goes when its card writes the text that refuses it: 7 the order line, 8 the issue, 9 the receipt line.
-  it('nobody enters what nothing checks yet: an operation on an order line, one or pieces on an issue, scrap and a batch number on a receipt line', async () => {
+  // Each goes when its card writes the text that refuses it: 8 the issue, 9 the receipt line and the receipt of a line that names an operation.
+  it('nobody enters what nothing checks yet: an operation or pieces on an issue, scrap and a batch number on a receipt line, a receipt of outside work', async () => {
     const { id: work_order } = await room.usualOrder();
     const { id: work_order_operation } = await room.operation(work_order, 20);
     const refuses = async (by: Role, method: string, path: string, values: Record<string, unknown>) =>
@@ -114,9 +114,8 @@ describe('Outside work before its later cards', () => {
 
     const order = await room.create('purchasing', 'erp_purchase_order', { supplier: room.idOf('Bright Coating'), currency: 'USD' });
     const line = { purchase_order: order.id, item: room.idOf('HANGER'), quantity: 4, price: 1, warehouse: room.idOf('MAIN') };
-    await refuses('purchasing', 'POST', 'erp_purchase_order_line', { ...line, work_order_operation });
     const { id: order_line } = await room.create('purchasing', 'erp_purchase_order_line', { ...line, scrapped_is_paid: false });
-    await refuses('purchasing', 'PATCH', `erp_purchase_order_line/${order_line}`, { work_order_operation });
+    const { id: coating } = await room.create('purchasing', 'erp_purchase_order_line', { ...line, item: room.idOf('COATING'), work_order_operation });
     await room.good(room.press('erp_purchase_order', 'erp_confirm_purchase_order', order.id, 'purchasing'));
 
     const issue = { work_order, warehouse: room.idOf('MAIN') };
@@ -129,6 +128,10 @@ describe('Outside work before its later cards', () => {
     for (const values of [{ scrapped_quantity: 1 }, { scrap_reason: 'other' }, { batch_number: 'D-7' }, { report_anyway: true }]) await refuses('clerk', 'POST', 'erp_purchase_receipt_line', { ...received, ...values });
     await room.create('clerk', 'erp_purchase_receipt_line', { ...received, scrapped_quantity: 0, report_anyway: false });
     await room.good(room.press('erp_purchase_receipt', 'erp_post_receipt', receipt.id, 'clerk'));
+
+    const of_work = await room.create('clerk', 'erp_purchase_receipt', { supplier: room.idOf('Bright Coating'), warehouse: room.idOf('MAIN') });
+    await room.create('clerk', 'erp_purchase_receipt_line', { purchase_receipt: of_work.id, order_line: coating, quantity: 4 });
+    expect(await room.press('erp_purchase_receipt', 'erp_post_receipt', of_work.id, 'clerk')).toMatchObject({ ok: false, code: 'NOT_BUILT_YET' });
   });
 
   // docs/stages/05/design.md, *Who may do what*

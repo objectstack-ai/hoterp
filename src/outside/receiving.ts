@@ -7,7 +7,7 @@ export const RECEIVED_LINE_REFUSALS = ['NOT_BUILT_YET'] satisfies RefusalCode[];
 /** Of Return on a receipt, and of Post of the return. */
 export const RETURNED_PIECES_REFUSALS = [] satisfies RefusalCode[];
 /** Of Post of a receipt, and of its reversal. */
-export const RECEIVED_REFUSALS = [] satisfies RefusalCode[];
+export const RECEIVED_REFUSALS = ['NOT_BUILT_YET'] satisfies RefusalCode[];
 /** What Post of a receipt says besides, by outcome. */
 export const RECEIVED_OUTCOMES: Record<string, string> = {};
 /** Of the hook of a production report. */

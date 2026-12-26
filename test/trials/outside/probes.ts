@@ -5,18 +5,18 @@ import { refusals, type RefusalCode } from '../../../src/posting/refusals';
 import { logicTextWith, POSTS, ROOT } from '../../kit/logic-texts';
 
 /**
- * The writes of rules 272 to 278 that are not written yet, in the design's *Order of writes*, to race them and to measure what they cost. They check only what a
+ * The writes of rules 274 to 277 that are not written yet, in the design's *Order of writes*, to race them and to measure what they cost. They check only what a
  * trial is about: ⛔ no rule is built from them, and no example is tested with them. Those of a file in the folder `probes` stand in the place of the functions with the same names in
- * the same file of src/logic/outside, which do nothing yet. Once cards 7, 8 and 9 have landed, the trials press the real buttons and this goes.
+ * the same file of src/logic/outside, which do nothing yet. Once cards 8 and 9 have landed, the trials press the real buttons and this goes.
  */
 const HERE = join(ROOT, 'test/trials/outside/probes');
-for (const file of ['ordering', 'sending', 'receiving'])
+for (const file of ['sending', 'receiving'])
   if (!readFileSync(join(ROOT, `src/logic/outside/${file}.ts`), 'utf8').replace(/\n \* /g, ' ').includes('Its functions do nothing yet'))
     throw new Error(`The probe ${file}.ts has to be looked at: a card has written its functions.`);
 
 const CODES = [
-  ...POSTING_REFUSALS, 'DOCUMENT_NOT_FOUND', 'DOCUMENT_BUSY', 'NOT_ALLOWED', 'WORK_ORDER_NOT_RELEASED', 'LINE_NOT_FOR_OPERATION', 'MORE_SENT_THAN_GIVEN', 'MORE_THAN_GIVEN',
-  'MATERIALS_MISSING', 'NO_OUTSIDE_WORK_TO_ORDER',
+  ...POSTING_REFUSALS, 'DOCUMENT_NOT_FOUND', 'DOCUMENT_BUSY', 'NOT_ALLOWED', 'WORK_ORDER_NOT_RELEASED', 'MORE_SENT_THAN_GIVEN', 'MORE_THAN_GIVEN',
+  'MATERIALS_MISSING',
 ] satisfies RefusalCode[];
 const MORE_REFUSALS = refusals(...CODES);
 
@@ -26,14 +26,10 @@ const PLACES: Record<string, [file: string, name: string]> = {
   erp_report_operation: ['src/logic/production/report-buttons.ts', 'reportOperation'],
   erp_reverse_production_report: ['src/logic/production/report-buttons.ts', 'reverseReport'],
   erp_post_material_issue: ['src/logic/production/post-issue.ts', 'postIssue'],
-  erp_confirm_purchase_order: ['src/logic/orders/confirm-order.ts', 'confirmPurchaseOrder'],
-  ...Object.fromEntries((['reopen', 'close', 'cancel'] as const).map((button) => [`erp_${button}_purchase_order`, ['src/logic/orders/end-order.ts', `${button}PurchaseOrder`]])),
-  erp_order_outside_work: [join(HERE, 'order-outside-work.ts'), 'orderOutsideWork'],
   erp_material_issue_of_draft: ['src/logic/production/issues-as-saved.ts', 'issueSaved'],
-  erp_purchase_order_line_of_draft: ['src/logic/orders/orders-as-saved.ts', 'purchaseOrderLineSaved'],
   erp_purchase_receipt_line_of_draft: ['src/logic/goods/receipts-as-saved.ts', 'receiptLineSaved'],
 };
-const texts = await logicTextWith(PLACES, (path) => /\/src\/logic\/outside\/(ordering|sending|receiving)\.ts$/.test(path) ? join(HERE, path.split('/').pop()!) : path);
+const texts = await logicTextWith(PLACES, (path) => /\/src\/logic\/outside\/(sending|receiving)\.ts$/.test(path) ? join(HERE, path.split('/').pop()!) : path);
 
 /** An action with what a probe puts into it. */
 export const probed = <A extends { name: string; handler?: unknown; refusals?: object }>(action: A): A =>
