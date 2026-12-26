@@ -90,7 +90,7 @@ describe('The costing job', () => {
     expect((await room.itemCosts()).get('DESK')).toMatchObject({ quantity: 7, cost_missing: false });
   });
 
-  it('EX-03-113: an item with goods that wait for an exchange rate does not count as valued, and is tried again every night', async () => {
+  it('EX-03-113: an item with goods that wait for an exchange rate does not count as valued, and is by the next run after there is one', async () => {
     await room.exchange('EUR', 0.8, day(-200)); // only to confirm it
     const order = await room.confirmed('purchase', { with: 'HOLZ', currency: 'EUR', lines: [{ item: 'DESK', quantity: 10, price: 80 }] });
     await room.received({ with: 'HOLZ', date: day(-9), lines: [{ for: order.lines[0], quantity: 10 }] });
@@ -103,15 +103,24 @@ describe('The costing job', () => {
     expect(now.get('DESK')).toMatchObject({ quantity: 8, value: 800, cost_missing: true, valued_through: null });
     expect(now.get('SCREW')).toMatchObject({ quantity: 5, value: 0, cost_missing: true });
     expect(now.get('SCREW')!.valued_through).not.toBeNull();
-    // Without a rate the night changes nothing, and with one the day does not find it.
+    // Without a rate the night changes nothing, and nor does one for another currency. It is looked at once for that, and not by every run from then on.
     await run('erp_work_out_costs_again');
+    await room.exchange('KWD', 0.3, day(-300));
+    await run();
     expect((await room.itemCosts()).get('DESK')).toMatchObject({ value: 800, valued_through: null });
     await room.earlier(60);
+    const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+    const engine = room.stack.kernel.getService<any>('objectql');
+    const looked = async () => (await room.itemCosts()).get('DESK')!.updated_at;
+    for (const [entered, again] of [[50, false], [30, true]] as const) {
+      await engine.update('sys_exchange_rate', { updated_at: ago(entered) }, { multi: true, where: { currency: 'KWD' }, context: { isSystem: true, preserveAudit: true } });
+      await engine.update('erp_item_cost', { updated_at: ago(40) }, { multi: true, where: { valued_through: null }, context: { isSystem: true, preserveAudit: true } });
+      const last = await looked();
+      await run();
+      expect((await looked()) !== last, String(entered)).toBe(again);
+    }
     await room.exchange('EUR', 0.784, T);
-    const before = await room.itemCosts();
     await run();
-    expect(await room.itemCosts()).toEqual(before);
-    await run('erp_work_out_costs_again');
     const then = await room.itemCosts();
     expect(then.get('DESK')).toMatchObject({ quantity: 8, cost_missing: false, value: 813.61, valued_through: expect.anything() });
   });

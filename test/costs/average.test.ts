@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { day } from '../fixtures/stock-company';
 import { openCosting, type Costingroom } from './costing-room';
 
@@ -49,6 +49,29 @@ describe('What an item costs on average', () => {
     expect(answer).toMatchObject({ ok: true });
     return answer.data as { id: string };
   };
+
+  it('a cost that is set while the job values the item changes no day before its own', async () => {
+    const receipt = await receive(day(-5), 10, 10);
+    await room.earlier(10);
+    await run();
+    await room.earlier(10);
+    const issued = await issue(day(-3), 2);
+    const [{ id: movement_line }] = await room.rows('erp_stock_movement_line', { stock_movement: receipt.id });
+    expect(await room.postEntry(await room.entered({ kind: 'set_cost', entry_date: T }, [{ movement_line, unit_cost: 12 }]), 'manager')).toMatchObject({ ok: true });
+    // The job asks from which day on something is new, and is answered as just before that entry was posted. What it reads after that has the entry.
+    const engine = room.stack.kernel.getService<any>('objectql');
+    const { aggregate } = engine;
+    let asked = 0;
+    const early = vi.spyOn(engine, 'aggregate').mockImplementation(async (...asks: any[]) => {
+      if (!JSON.stringify(asks).includes('"earliest"')) return aggregate.apply(engine, asks);
+      asked++;
+      return [{ earliest: null }];
+    });
+    await run().finally(() => early.mockRestore());
+    expect([asked, await room.worth(issued.id, day(-3)), await room.worth(issued.id, T)]).toEqual([1, -20, -20]);
+    await run();
+    expect([await room.worth(issued.id, day(-3)), await room.worth(issued.id, day(-1)), await room.worth(issued.id, T), await desk()]).toEqual([-20, -20, -24, [8, 96, false]]);
+  });
 
   it('EX-03-47, EX-03-70: the average of what there is, and what is posted later is new', async () => {
     await receive(day(-10), 10, 100);

@@ -134,7 +134,7 @@ A run of the job ends after 8 minutes and the next one goes on where it stopped,
 | One item with 5,000, 20,000 and 50,000 rows, one in ten of them a receipt, valued for the first time | 5, 15 and 32 s, and the value rows add up to the item's value |
 
 ⚠ **After very many rows the platform calls a run failed that has done all its work.** With 20,000 rows of one item and more the value rows are stored and the item is valued, and then the run ends as *failed* with
-`Aborted(Assertion failed: list_empty(&rt->gc_obj_list) … JS_FreeRuntime)`: the script engine stops while it is put away. The next run finds nothing to do. It repeats without HotERP, with `QuickJSScriptRunner` and a script that keeps 75,000
+`Aborted(Assertion failed: list_empty(&rt->gc_obj_list) … JS_FreeRuntime)`: the script engine stops while it is put away (objectstack-ai/objectstack#45453). The next run finds nothing to do. It repeats without HotERP, with `QuickJSScriptRunner` and a script that keeps 75,000
 records of twelve fields at once; with 70,000 it does not, and `memoryMb` makes no difference. A script that reads 1,000,000 records and keeps 1,000 at a time ends well, so a long run over many items is not concerned.
 
 ### An item that somebody else values or posts
