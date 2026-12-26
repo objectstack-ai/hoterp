@@ -118,7 +118,7 @@ export const itemOfLine = async (ctx: LineHook, line: any, { object, field }: Pi
 };
 
 /**
- * After `lineOfDraft`, on the line of a receipt or a delivery: its item is that of the order line, and its base unit too, which is the unit of a line
+ * After `lineOfDraft`, on the line of a receipt or a delivery: its item and its order are those of the order line, and its base unit too, which is the unit of a line
  * that names none. Answers the order line.
  *
  * ⛔ It does not hold the order. Drafts that name the same orders the other way round would then block each other, and end a posting
@@ -130,7 +130,8 @@ export const itemOfOrderLine = async (ctx: LineHook, line: any, order: 'erp_sale
   if (named) {
     Object.assign(line, { item: named.item, unit: line.unit || named.base_unit });
     if (line.unit !== named.base_unit) await refuseUnitEntered(ctx, line, (await ctx.api.object('erp_item').findOne({ where: { id: named.item } }))!);
-    Object.assign(ctx.input, { item: named.item, base_unit: named.base_unit, unit: line.unit });
+    const of = order === 'erp_sales_order' ? 'sales_order' : 'purchase_order';
+    Object.assign(ctx.input, { [of]: named[of], item: named.item, base_unit: named.base_unit, unit: line.unit });
   }
   return named;
 };

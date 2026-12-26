@@ -5,7 +5,7 @@ import {
 } from '../../../actions/index.js';
 import { requestOutcomes } from '../../../actions/make-request.action.js';
 import { CONFIRM, CONFIRM_TICKED, COPY, orderFields, RESERVE_DAYS_AHEAD } from '../order-words.js';
-import { MAKE_BILLS, MAKE_CREDITS, orderMoney, paidInAdvance } from '../money-words.js';
+import { MAKE_BILLS, MAKE_CREDITS, orderMoney, documentsOfOrder, paidInAdvance } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 import { MADE_FOR_LINES } from '../words.js';
 
@@ -132,5 +132,5 @@ export const erp_sales_order: ObjectTranslationData = {
   },
   _views: { default: { label: '全部销售订单', bulkActions: { ...bulkActions, ...BILL } }, confirmed: { label: '已确认', bulkActions: BILL }, drafts: { label: '草稿', bulkActions } },
   _sections: { order: { label: '订单' }, lines: { label: '明细' }, delivery: { label: '发货' }, credit: { label: '定金与信用' } },
-  _relatedLists: { erp_sales_order_line: { label: '明细' }, ...paidInAdvance('sales') },
+  _relatedLists: { erp_sales_order_line: { label: '明细' }, ...documentsOfOrder('sales'), ...paidInAdvance('sales') },
 };

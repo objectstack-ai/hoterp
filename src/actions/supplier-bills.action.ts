@@ -3,7 +3,7 @@ import { defineAction } from '@objectstack/spec/ui';
 import { acceptDifference } from '../logic/money/accept-difference.js';
 import { billBoughtGoods, billBoughtLines, billPurchaseLines, billPurchaseOrders, billReceipts, settleBoughtLines, settlePurchaseLines } from '../logic/money/bill-suppliers.js';
 import { creditBoughtLines, creditPurchaseBill, creditPurchaseLines, creditPurchaseOrders } from '../logic/money/credit-suppliers.js';
-import { payPayables } from '../logic/money/pay.js';
+import { payPayables, payPurchaseBill } from '../logic/money/pay.js';
 import { changePurchaseBillDueDate, postPurchaseBill, reversePurchaseBill } from '../logic/money/supplier-bill-buttons.js';
 import { BILLING_REFUSALS, draftBills, notBilled } from '../money/billing.js';
 import { CREDITING_REFUSALS, draftCredits, NOT_CREDITED } from '../money/crediting.js';
@@ -145,6 +145,8 @@ export const ReversePurchaseBill = defineAction({
   name: 'erp_reverse_purchase_bill',
   label: 'Reverse',
   icon: 'undo-2',
+  // After everything else, so that it is not the first button of a posted bill.
+  order: 30,
   locations: ['record'],
   requiredPermissions: ['erp_manage_money'],
   visible: P`record.status == 'posted'`,
@@ -187,6 +189,27 @@ export const ChangePurchaseBillDueDate = defineAction({
   successMessage: 'The due date of {{ record.bill_number }} is changed.',
   refusals: refusals(...DUE_DATE_REFUSALS),
   handler: changePurchaseBillDueDate,
+});
+
+/** Of a posted bill, while something is open on it. The draft it makes is opened. */
+export const PayPurchaseBill = defineAction({
+  ...onBill,
+  name: 'erp_pay_purchase_bill',
+  label: 'Pay',
+  icon: 'banknote',
+  variant: 'primary',
+  order: 1,
+  locations: ['record'],
+  requiredPermissions: ['erp_enter_money'],
+  visible: P`record.status == 'posted' && record.open_amount != null && record.open_amount > 0`,
+  description: 'Makes a draft payment of what is open on {{ record.bill_number }}. Post it when the money has been sent.',
+  submitText: 'Make Draft',
+  params: [{ name: 'money_account', label: 'Money Account', type: 'lookup', reference: 'erp_money_account', required: true, helpText: 'Where the money leaves from. It can be changed on the draft.' }],
+  successMessage: 'Draft {{ result.number }} is made. Check it and post it.',
+  outcomeMessages: { not_here: 'Draft {{ result.number }} is made. Not all that was billed is here: {{ result.not_here }}.' },
+  onSuccess: { navigate: '/apps/app.objectstack.hoterp/erp_supplier_payment/record/${result.id}' },
+  refusals: refusals(...PAY_REFUSALS),
+  handler: payPurchaseBill,
 });
 
 export const PayPayables = defineAction({

@@ -1,0 +1,47 @@
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+CURRENCY ok   the company currency: "USD"
+CURRENCY ok   the owner sets "EUR": refused, "Settings for 'localization' are incomplete: currency — The default currency is locked at USD because it is in use by 4 objects (Supplier's Bill, Line of a Supplier's Bill, Bill to Customer, Bill Line). Changing it would relabel every amount already converted into it. It can change again only once no exchange rate is recorded and no object declares a home-currency amount. An object's home-currency amount is declared by the app that defines the object. Once such amounts are stored, uninstall that app together with its data to free the currency."
+CURRENCY ok   the owner sets "JPY": refused, "Settings for 'localization' are incomplete: currency — The default currency is locked at USD because it is in use by 4 objects (Supplier's Bill, Line of a Supplier's Bill, Bill to Customer, Bill Line). Changing it would relabel every amount already converted into it. It can change again only once no exchange rate is recorded and no object declares a home-currency amount. An object's home-currency amount is declared by the app that defines the object. Once such amounts are stored, uninstall that app together with its data to free the currency."
+CURRENCY ok   the owner sets "": refused, "Settings for 'localization' are incomplete: currency — Default currency must be a valid ISO 4217 currency code, e.g. CHF (got "")"
+CURRENCY ok   the owner sets null: refused, "Settings for 'localization' are incomplete: currency — The default currency is locked at USD because it is in use by 4 objects (Supplier's Bill, Line of a Supplier's Bill, Bill to Customer, Bill Line). Changing it would relabel every amount already converted into it. It can change again only once no exchange rate is recorded and no object declares a home-currency amount. An object's home-currency amount is declared by the app that defines the object. Once such amounts are stored, uninstall that app together with its data to free the currency."
+CURRENCY ok   still: "USD"
+CURRENCY ok   the same currency again: done
+CURRENCY ok   the accounts manager sets EUR: refused, "Access denied: writing to settings namespace 'localization' requires the 'setup.write' capability"
+CURRENCY ok   still: "USD"
+EX-03-80 ok   the bill: 84.25
+EX-03-80 ok   the seven credits: [12.04,12.04,12.03,12.04,12.03,12.04,12.03]
+EX-03-80 ok   billed: [0]
+EX-03-80 ok   owed: 0
+EX-03-80 ok   credited, price only: 50
+EX-03-80 ok   the credit of all ten: 1750
+EX-03-80 ok   billed: [0]
+EX-03-80 ok   owed: 0
+IMPORT      items: {"object":"erp_item","dryRun":false,"writeMode":"upsert","total":2,"ok":2,"errors":0,"created":2,"updated":0,"skipped":0,"results":[{"row":1,"ok":true,"action":"created","id":"edf3bc07-1d11-4cae-b821-6a42ab3b2c44"},{"row":2,"ok":true,"action":"created","id":"8
+IMPORT ok   items, their tax rate: ["1wh8ctLRDhJwe0U1",null]
+IMPORT      erp_customer: {"object":"erp_customer","dryRun":false,"writeMode":"upsert","total":2,"ok":2,"errors":0,"created":2,"updated":0,"skipped":0,"results":[{"row":1,"ok":true,"action":"created","id":"d0655b52-f0c7-40a2-9242-f4c6bf7cff18"},{"row":2,"ok":true,"action":"created","id
+IMPORT ok   erp_customer, tax number, rate and terms: [["12-345","1wh8ctLRDhJwe0U1","vhUwA_y1_OSEpEy-"],[null,null,null]]
+IMPORT      the same file again: {"object":"erp_customer","dryRun":false,"writeMode":"upsert","total":2,"ok":2,"errors":0,"created":0,"updated":2,"skipped":0,"results":[{"row":1,"ok":true,"action":"updated","id":"d0655b52-f0c7-40a2-9242-f4c6bf7cff18"},{"row":2,"ok":true,"action":"updated","id
+IMPORT ok   still two, unchanged: [["12-345","1wh8ctLRDhJwe0U1","vhUwA_y1_OSEpEy-"],[null,null,null]]
+IMPORT      a rate that is not there: {"object":"erp_customer","dryRun":false,"writeMode":"upsert","total":1,"ok":0,"errors":1,"created":0,"updated":0,"skipped":0,"results":[{"row":1,"ok":false,"action":"failed","field":"tax_rate","code":"reference_not_found","error":"Tax Rate: no record matches \
+IMPORT ok   not written: 0
+IMPORT      erp_supplier: {"object":"erp_supplier","dryRun":false,"writeMode":"upsert","total":2,"ok":2,"errors":0,"created":2,"updated":0,"skipped":0,"results":[{"row":1,"ok":true,"action":"created","id":"4b983690-dc17-4b32-b19f-a0ea4f4cbe37"},{"row":2,"ok":true,"action":"created","id
+IMPORT ok   erp_supplier, tax number, rate and terms: [["12-345","1wh8ctLRDhJwe0U1","vhUwA_y1_OSEpEy-"],[null,null,null]]
+IMPORT      the same file again: {"object":"erp_supplier","dryRun":false,"writeMode":"upsert","total":2,"ok":2,"errors":0,"created":0,"updated":2,"skipped":0,"results":[{"row":1,"ok":true,"action":"updated","id":"4b983690-dc17-4b32-b19f-a0ea4f4cbe37"},{"row":2,"ok":true,"action":"updated","id
+IMPORT ok   still two, unchanged: [["12-345","1wh8ctLRDhJwe0U1","vhUwA_y1_OSEpEy-"],[null,null,null]]
+IMPORT      a rate that is not there: {"object":"erp_supplier","dryRun":false,"writeMode":"upsert","total":1,"ok":0,"errors":1,"created":0,"updated":0,"skipped":0,"results":[{"row":1,"ok":false,"action":"failed","field":"tax_rate","code":"reference_not_found","error":"Tax Rate: no record matches \
+IMPORT ok   not written: 0
+IMPORT ok   first bill to the imported customer: [120,8.7,128.7]
+IMPORT ok   due: "2027-01-30"
+IMPORT ok   first bill of the imported supplier: [120,8.7,128.7]
+IMPORT ok   due: "2027-01-30"
+39 answers as calculated, 0 not

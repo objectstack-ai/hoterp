@@ -72,13 +72,27 @@ export const till = (office: Office, side: 'sales' | 'purchase' = 'sales') => {
       const entries = await rows(`erp_${item}_entry`, { [item]: await itemOf(document) });
       return cents(entries.filter(({ entry_date }) => dayOf(entry_date) <= date).map(({ amount }) => amount));
     },
-    /** What holds after every test, whatever was pressed: the open amount is the sum of the entries, on no day more than the item or with the other sign, and a match adds up to nothing. */
+    /**
+     * What holds after every test, whatever was pressed: the open amount is the sum of the entries, on no day more than the item or with the other sign, and a match adds up to nothing. What was paid, credited
+     * and written off is what the entries say, and with what is open it comes to the amount, unless the document was reversed.
+     */
     async addsUp() {
       const entries = await rows(`erp_${item}_entry`);
-      for (const { id, amount, open_amount, item_date, source_document_number: number } of await rows(`erp_${item}`)) {
+      const items = await rows(`erp_${item}`);
+      const kindOf = (id: string) => items.find((one) => one.id === id)?.kind as string;
+      const isMoney = (kind: string) => kind === 'payment' || kind === 'deposit';
+      for (const { id, kind, amount, open_amount, item_date, source_document_number: number, ...parts } of items) {
         const own = entries.filter((entry) => entry[item] === id);
         assert.equal(cents(own.map((entry) => entry.amount)), Number(open_amount), `what is open on ${number}`);
         assert.deepEqual(own.filter(({ kind }) => kind === 'posted').map((entry) => [Number(entry.amount), dayOf(entry.entry_date)]), [[Number(amount), dayOf(item_date)]], `how ${number} was posted`);
+        const settled = (as: (entry: Record<string, any>) => boolean) => cents(own.filter(as).map((entry) => -entry.amount));
+        const matched = own.filter((entry) => entry.kind === 'matched');
+        for (const { settled_with } of matched) assert.ok(kindOf(settled_with), `${number} says what it was matched with`);
+        const others = matched.filter((entry) => kind !== 'reversal' && kindOf(entry.settled_with) !== 'reversal');
+        const withMoney = (entry: Record<string, any>) => others.includes(entry) && (isMoney(kind) || isMoney(kindOf(entry.settled_with)));
+        const [paid, credited, written_off] = [settled(withMoney), settled((entry) => others.includes(entry) && !withMoney(entry)), settled((entry) => entry.kind === 'written_off')];
+        assert.deepEqual([parts.paid_amount, parts.credited_amount, parts.written_off_amount].map((part) => cents([part ?? 0])), [paid, credited, written_off], `what settled ${number}`);
+        if (others.length === matched.length) assert.equal(cents([open_amount, paid, credited, written_off]), Number(amount), `the parts of ${number}`);
         for (const date of new Set(own.map((entry) => dayOf(entry.entry_date)))) {
           const then = cents(own.filter((entry) => dayOf(entry.entry_date) <= date).map((entry) => entry.amount));
           assert.ok(then * Number(amount) >= 0 && Math.abs(then) <= Math.abs(Number(amount)), `${number} on ${date}: ${then} of ${amount}`);

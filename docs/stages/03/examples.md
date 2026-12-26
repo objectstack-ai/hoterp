@@ -2101,10 +2101,10 @@ hold* as editable. NORTH is on hold. For each attempt a separate user holds only
 ## From the acceptance
 
 Worked out for the acceptance of parts 3A and 3B before a test, the code or these examples were read, see [acceptance.md](acceptance.md). They stand here with one
-step put right: in the second step of EX-03-211 the cent too much stands on the other bill, because the second bill has no room for it beside what is written off.
-[What was written first](acceptance/new-examples.md) is kept. Dates in EX-03-215 are those of 2026, seen from the end of that December.
+step put right: in the second step of EX-03-222 the cent too much stands on the other bill, because the second bill has no room for it beside what is written off.
+[What was written first](acceptance/new-examples.md) is kept. Dates in EX-03-226 are those of 2026, seen from the end of that December.
 
-### EX-03-210 A bill with two rates is credited until nothing is left of one line
+### EX-03-221 A bill with two rates is credited until nothing is left of one line
 
 7 DESK at 213.45 less 3.5 % and 11 STOOL at 37.77, both with 8.875 % tax, and 3 LAMP at 59.99 with 4 %. All delivered, *Bill*, posted.
 
@@ -2118,7 +2118,7 @@ step put right: in the second step of EX-03-211 the cent too much stands on the 
 
 Rules 53, 57, 58.
 
-### EX-03-211 A payment with a credit and a discount comes back
+### EX-03-222 A payment with a credit and a discount comes back
 
 A customer owes 412.35 (due T − 20), 1,268.90 (due T − 5) and 77.77 (due T + 10), and has a goodwill credit of 93.15. They pay 1,500.00. Lines in this order: 1,250.00 for the
 second bill and 18.90 written off as *early payment discount*; 343.15 for the first bill; 93.15 of the credit.
@@ -2134,7 +2134,7 @@ second bill and 18.90 written off as *early payment discount*; 343.15 for the fi
 
 Rules 57, 62 to 64, 68, 84.
 
-### EX-03-212 A deposit for a bill, a part of a bill, and back
+### EX-03-223 A deposit for a bill, a part of a bill, and back
 
 9 DESK at 155.55 with 7 % tax: 1,399.95 + 98.00 = 1,497.95. Deposit 40 %: 599.18. The customer pays 700.00: 599.18 for the order, the rest without a word.
 
@@ -2147,7 +2147,7 @@ Rules 57, 62 to 64, 68, 84.
 
 Rules 53, 59, 61 to 63, 67.
 
-### EX-03-213 A paper in euros, three cents off, and too many
+### EX-03-224 A paper in euros, three cents off, and too many
 
 One USD buys 0.92 EUR. A supplier who bills in EUR: 40 PANEL at 12.345 less 2 %, tax 19 %. 25 are received.
 
@@ -2162,7 +2162,7 @@ One USD buys 0.92 EUR. A supplier who bills in EUR: 40 PANEL at 12.345 less 2 %,
 
 Rules 55, 57, 69 to 72.
 
-### EX-03-214 To the cent of the limit
+### EX-03-225 To the cent of the limit
 
 A customer has a limit of 5,000.00. One USD buys 0.92 EUR. They have an *opening* bill of 1,234.56 and one of 500.00 EUR (543.48), a confirmed order of 8 DESK at 210.00 with 7 % tax, of which 3 are
 delivered and not billed (674.10) and 5 are open (1,123.50), and a deposit of 300.00 for it. Together 3,275.64.
@@ -2176,7 +2176,7 @@ delivered and not billed (674.10) and 5 are open (1,123.50), and a deposit of 30
 
 Rule 85.
 
-### EX-03-215 What was open at the end of November
+### EX-03-226 What was open at the end of November
 
 Terms: 45 days from the end of the month. Bills without goods: F1 of 14 October 2026, 318.42; F2 of 31 August, 904.10; F3 of 1 September, 65.05, with 3 September typed as its due date. On 20 November the customer
 pays 500.00 for F2.
@@ -2190,7 +2190,7 @@ pays 500.00 for F2.
 
 Rules 54, 65, 66, 83.
 
-### EX-03-216 What is set off first
+### EX-03-227 What is set off first
 
 Open: bills 250.50 (due T + 5) and 130.25 (due T − 3); a credit 61.10 of T − 1; 90.00 of T − 2 paid without a word; a deposit of 200.00, paid T − 4 for a confirmed order. All five are ticked, *Match*.
 
@@ -2204,7 +2204,7 @@ Open: bills 250.50 (due T + 5) and 130.25 (due T − 3); a credit 61.10 of T −
 
 Rules 64 to 66.
 
-### EX-03-217 Two bills and a credit in one payment, from a euro account
+### EX-03-228 Two bills and a credit in one payment, from a euro account
 
 A supplier has bills of 640.20 and 215.15 and gave a credit of 96.35. Of the second bill nothing has come yet. All three are ticked, *Pay* from an account in EUR.
 
@@ -2218,7 +2218,7 @@ A supplier has bills of 640.20 and 215.15 and gave a credit of 96.35. Of the sec
 
 Rules 27, 55, 60, 62, 63, 70.
 
-### EX-03-218 Two deliveries, a promise withdrawn
+### EX-03-229 Two deliveries, a promise withdrawn
 
 12 DESK at 48.25. 5 are delivered on T − 6 and 7 on T − 2.
 
@@ -2234,7 +2234,7 @@ Rules 27, 55, 60, 62, 63, 70.
 
 Rules 52, 58, 59.
 
-### EX-03-219 Seventeen people take the last of one bill
+### EX-03-230 Seventeen people take the last of one bill
 
 A bill of 1,000.00. Seventeen people each have a draft payment of 75.00 for it and post at the same moment.
 

@@ -79,6 +79,13 @@ Goods that the supplier will replace are not credited.
 
 What was paid in advance for an order is taken off its bill when the bill is posted. If you do not want that, turn off **Use Deposits** on the draft.
 
+**One bill** can also be paid from its own page: press **Pay** there. The draft payment opens, for what is still open on the bill.
+
+## Is It Paid?
+
+Open the bill. Below its head, **What Is Open** says how much is still open and whether the bill is *Open*, *Partly Paid* or *Paid*. What a credit took off is under **Credited**, not under **Paid**, and a bill
+that only credits settled says *Credited*. The table below names each payment, credit and deposit that was set against the bill, with its date and amount. A bill to a customer says the same.
+
 ## After Posting
 
 A posted bill does not change any more. You can still press **Change Due Date**, when the supplier gives you more time. **Reverse** is for a bill that should never have been entered: it writes a second document with

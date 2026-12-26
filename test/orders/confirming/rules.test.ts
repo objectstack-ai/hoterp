@@ -22,7 +22,7 @@ describe('Orders and their reservations', () => {
       if (!moved) continue;
       const [delivery] = await room.stack.seed('erp_delivery', [{ kind, customer: room.idOf('NORTH'), warehouse: room.idOf('MAIN'), status: 'posted' }]);
       await room.stack.seed('erp_delivery_line', [{
-        delivery: delivery.id, line_number: 1, order_line, item: room.idOf('DESK'), quantity: moved, unit: 'H87', base_unit: 'H87', base_units_per_unit: 1, base_quantity: moved,
+        delivery: delivery.id, line_number: 1, order_line, sales_order: order.id, document_status: 'posted', item: room.idOf('DESK'), quantity: moved, unit: 'H87', base_unit: 'H87', base_units_per_unit: 1, base_quantity: moved,
         ...(kind === 'return' ? { replacement_wanted: true } : {}),
       }]);
     }

@@ -51,6 +51,8 @@ export const PRESSED: Record<string, { on: string; status?: 'draft' | 'posted' |
   erp_reverse_purchase_bill: { on: 'erp_purchase_bill', status: 'posted', may: MANAGER },
   erp_accept_difference: { on: 'erp_purchase_bill', status: 'draft', may: ['purchasing', 'accountsManager'] },
   erp_change_purchase_bill_due_date: { on: 'erp_purchase_bill', status: 'posted', may: ACCOUNTS },
+  erp_pay_purchase_bill: { on: 'erp_purchase_bill', status: 'posted', may: ACCOUNTS },
+  erp_receive_for_sales_bill: { on: 'erp_sales_bill', status: 'posted', may: ACCOUNTS },
   erp_pay_payables: { on: 'erp_payable', may: ACCOUNTS },
   // Card 7
   erp_approve_credit: { on: 'erp_sales_order', status: 'draft', may: MANAGER },
