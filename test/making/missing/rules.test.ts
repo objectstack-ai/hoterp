@@ -100,7 +100,7 @@ describe('Making what is missing', () => {
       expect(await shop.makeFor(order.id)).toMatchObject({ ok: false, code: 'ORDER_IS_CANCELLED' });
     });
 
-    it.each(['make', 'request'])('%s asks for no part of a piece where a draft that somebody wrote does: 8 desks beside 2.5', async (how) => {
+    it.each(['make', 'request'])('EX-04-130 half a desk by hand: %s asks for 8 desks beside a draft for 2.5', async (how) => {
       const { id, lines: [line] } = await sold([{ item: 'DESK', quantity: 10 }]);
       await shop.draft('DESK', 2.5, { sales_order_line: line });
       if (how === 'request') {
