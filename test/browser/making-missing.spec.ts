@@ -141,7 +141,7 @@ for (const [screen, use] of [['desktop', {}], ['phone', phone]] as const)
       });
 
       test('a planner requests the rest, and reads which drafts cover other lines, which ask for a part, and which has to be put right', async ({ page }) => {
-        const { product, part } = await stand('SHELF');
+        const { product, part } = await stand('CABINET');
         const { id, number } = await room.draftWorkOrder({ product, quantity: 7 });
         expect(await room.press('erp_work_order', 'erp_release_work_order', id, 'production')).toMatchObject({ ok: true });
         expect(await room.press('erp_work_order', 'erp_make_missing_materials', id, 'production')).toMatchObject({ ok: true });
