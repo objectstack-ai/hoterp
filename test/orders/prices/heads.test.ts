@@ -56,6 +56,21 @@ describe('The currency of an order', () => {
     });
   });
 
+  it('is never that of another organization: an order without any is refused then too', async () => {
+    const WEST = await customer('WEST', { currency: null });
+    const [other] = await room.stack.seed('sys_organization', [{ name: 'Elsewhere', slug: 'elsewhere' }]);
+    try {
+      await setting(null);
+      await room.stack.seed('sys_setting', [{ namespace: 'localization', key: 'currency', scope: 'tenant', value: 'CHF', organization_id: other.id }]);
+      expect(await room.call('sales', 'POST', '/data/erp_sales_order', { customer: WEST })).toMatchObject({
+        ok: false, status: 400, message: 'Enter a currency. WEST has none, and no default currency is set for the company.',
+      });
+    } finally {
+      await setting(null);
+      await room.stack.kernel.getService<any>('objectql').delete('sys_organization', { where: { id: other.id }, context: { isSystem: true } });
+    }
+  });
+
   it('comes back when it is emptied, may change while there are no lines, and stays with the customer changed', async () => {
     const EAST = await customer('EAST', { currency: 'EUR' });
     const { id } = await order({ customer: room.idOf('NORTH'), currency: 'JPY' });
@@ -121,6 +136,20 @@ describe('The delivery address of a sales order', () => {
     expect(await room.call('sales', 'POST', '/data/erp_sales_order', { customer: west, customer_address: eastern })).toMatchObject(refused);
     expect(await room.call('sales', 'PATCH', `/data/erp_sales_order/${id}`, { customer_address: western })).toMatchObject(refused);
     expect(await change(id, { customer: west, customer_address: western })).toMatchObject({ customer_address: western, delivery_address: 'Barn\nBarn 9\nLyon' });
+  });
+
+  it('refuses one of a third customer that comes with another customer, and does not just drop it', async () => {
+    await customer('EAST');
+    const west = await customer('WEST');
+    await customer('THIRD');
+    const [eastern, third] = [await addressOf('EAST', 'Shop'), await addressOf('THIRD', 'Yard')];
+    const { id } = await order({ customer: room.idOf('EAST'), customer_address: eastern });
+    expect(await room.call('sales', 'PATCH', `/data/erp_sales_order/${id}`, { customer: west, customer_address: third })).toMatchObject({
+      ok: false, status: 400, message: expect.stringMatching(/^Yard is not an address of WEST\. Choose one of theirs under Deliver To/),
+    });
+    expect((await room.rows('erp_sales_order', { id }))[0]).toMatchObject({ customer: room.idOf('EAST'), customer_address: eastern, delivery_address: 'Shop\nShop 9\nLyon' });
+    // The old one comes along from a form, and goes.
+    expect(await change(id, { customer: west, customer_address: eastern })).toMatchObject({ customer_address: null });
   });
 
   it('stays when the address it came from is changed, and an action leaves it alone', async () => {
