@@ -540,7 +540,9 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       if (ring) {
         // Rule 260: *could not be planned* names the first item of the ring by code, with all of its work orders. It is what they wait for.
         const [first] = [...members].sort((a, b) => byText(a.item.code, b.item.code) || byText(a.place, b.place));
-        spotOf(first.item.id, first.place)!.stuck.push(...members.filter(({ about }) => about === 'work_order'));
+        // One by one, here and below: a call takes 65,534 arguments at most in the sandbox, and there can be more work orders than that.
+        const { stuck } = spotOf(first.item.id, first.place)!;
+        for (const source of members) if (source.about === 'work_order') stuck.push(source);
         waitsFor.push(first.item);
       }
       for (const source of members) {
@@ -548,7 +550,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
         for (const need of source.materials) {
           const served = servedOf(need);
           late = Math.max(late, served.on - need.day);
-          waitsFor.push(...served.waitsFor);
+          for (const waited of served.waitsFor) waitsFor.push(waited);
         }
         source.ready = (source.about === 'suggestion' ? source.start + source.item.days_to_get_it : source.day) + late;
       }
