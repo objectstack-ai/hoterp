@@ -101,7 +101,7 @@ and its warehouse. The date, the note and lines for other goods can be changed a
 1. Production enters a [work order](./erp_making_work_orders.md) for what is to come out of it, and releases it. To repair 3 desks, make an order for 3 desks without a bill of
    materials, with **1** desk as its material, issued by hand.
 2. Press **Rework** on the held goods and choose this order. HotERP makes the draft of an [issue](./erp_making_materials.md) and opens it.
-3. Whoever fetches the goods posts the draft: somebody who fetches materials, a stock clerk or a stock manager. Until then they are held, and nobody else can take them.
+3. Whoever fetches the goods posts the draft: somebody who fetches materials, a stock clerk or a stock manager. Until then they are held, and no issue written by hand takes them.
 4. Report the order as any other. If the item has an inspection plan, what was made waits for a new inspection.
 
 If the goods are not among the materials of the order, posting adds them, with nothing planned. The other materials, such as glue and new screws, are issued with **Issue** on the order.
