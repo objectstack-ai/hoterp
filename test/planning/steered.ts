@@ -62,7 +62,8 @@ const steeredRun = (server: string) => `
 const everySecond = (source: (own: string) => string) => ({
   ...hoterp,
   objects: hoterp.objects?.map(({ actions: _, ...object }) => object), // `defineStack` has already put each action on its object, and refuses to find it in both places
-  jobs: hoterp.jobs?.map((job) =>
+  // Without the plan of the night: at every tenth minute it asks for a run of its own, and *Calculate*, which a test presses in that moment, is refused because one waits already.
+  jobs: hoterp.jobs?.filter(({ name }) => name !== 'erp_ask_for_nightly_plan').map((job) =>
     job.name === 'erp_work_planning_run'
       ? { ...job, schedule: { type: 'interval' as const, intervalMs: 1_000 }, body: { ...job.body!, source: source(job.body!.source) } }
       : job,
