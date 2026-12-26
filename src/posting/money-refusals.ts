@@ -61,7 +61,7 @@ export const MONEY_REFUSALS = {
   BILL_NOT_POSTED: {
     message: '{{document}} was not posted.',
     status: 409,
-    params: ['document', 'line', 'goods', 'order', 'movement', 'party', 'other_party', 'currency', 'other_currency', 'quantity', 'delivered', 'billed', 'date', 'total', 'bill', 'bill_line', 'bill_date', 'amount', 'left', 'rest', 'number', 'other', 'on_paper', 'count'],
+    params: ['document', 'line', 'goods', 'order', 'movement', 'party', 'other_party', 'currency', 'other_currency', 'quantity', 'delivered', 'billed', 'date', 'total', 'bill', 'bill_line', 'entries', 'bill_date', 'amount', 'left', 'rest', 'number', 'other', 'on_paper', 'count'],
     reasons: {
       names_nothing: { message: 'Line {{line}}: choose a category, or bill goods with Bill on the order.' },
       names_two: { message: 'Line {{line}}: it names goods and a category. Remove the category.' },
@@ -89,6 +89,8 @@ export const MONEY_REFUSALS = {
       credit_amount: { message: 'Line {{line}}: {{amount}} is too much. {{left}} is left of line {{bill_line}} of {{bill}}.' },
       credit_quantity: { message: 'Line {{line}}: {{quantity}} {{goods}} are too many. {{left}} are still billed on line {{bill_line}} of {{bill}}.' },
       credit_then: { message: 'Line {{line}}: on {{date}}, more would be credited than line {{bill_line}} of {{bill}} had left. Use a later bill date.' },
+      cost_entry: { message: 'Line {{line}}: {{entries}} adds line {{bill_line}} of {{bill}} to what goods cost. Reverse that first.' },
+      cost_entry_then: { message: 'Line {{line}}: {{entries}}, which added line {{bill_line}} of {{bill}} to what goods cost, was reversed on {{date}}. Use that day or a later one.' },
       not_to_credit: { message: 'Line {{line}}: {{quantity}} {{goods}} are too many. At most {{rest}} can be credited: the others are with the customer, or will be replaced.' },
       still_here: { message: 'Line {{line}}: {{quantity}} {{goods}} are too many. At most {{rest}} can be credited: the others were received. Send them back with Return first.' },
       bought_and_here: {
@@ -168,10 +170,12 @@ export const MONEY_REFUSALS = {
   BILL_NOT_REVERSED: {
     message: '{{document}} was not reversed.',
     status: 409,
-    params: ['document', 'credits', 'date', 'line', 'goods', 'bills', 'order', 'currency', 'rate', 'count'],
+    params: ['document', 'credits', 'date', 'line', 'goods', 'bill', 'bill_line', 'bills', 'order', 'entries', 'currency', 'rate', 'count'],
     reasons: {
       has_credit: { message: '{{credits}} credits {{document}}. Reverse that first.' },
       too_early: { message: 'A credit of {{document}} was reversed on {{date}}. The bill cannot be reversed as of an earlier day.' },
+      cost_entry: { message: 'Line {{line}}: {{entries}} adds line {{bill_line}} of {{bill}} to what goods cost. Reverse that first.' },
+      cost_entry_then: { message: 'Line {{line}}: {{entries}}, which added line {{bill_line}} of {{bill}} to what goods cost, was reversed on {{date}}. Use that day or a later one.' },
       billed_again: { message: 'Line {{line}}: {{goods}} has been billed again since, with {{bills}}. Reverse that first.' },
       billed_then: { message: 'Line {{line}}: on {{date}}, more {{goods}} would be billed than had been delivered. Use a later date.' },
       order_reopened: { message: 'Line {{line}}: {{order}} is being changed. Confirm it first.' },
@@ -344,10 +348,14 @@ export const MONEY_REFUSALS = {
       stock: { message: 'Stock is closed only through {{stock_through}}. Ask a stock manager to close it through {{closed_through}} first.' },
       stock_open: { message: 'Stock is not closed yet. Ask a stock manager to close it through {{closed_through}} first.' },
       waiting: { message: 'The cost of these items is still being worked out: {{items}}. Try again in {{minutes}} minutes.' },
+      no_rate: { message: 'These items came in for an order in another currency that has no exchange rate: {{items}}. Enter the rate. Their cost is worked out in the night after.' },
       job_off: { message: 'The cost of these items is not worked out, because scheduled work is off: {{items}}. Ask an administrator to turn it on.' },
       more: MORE,
     },
   },
+  // 89: the figures are in the company's currency
+  COMPANY_WITHOUT_CURRENCY: { message: 'The company has not chosen its currency yet. Ask an administrator to do so under Settings > Localization.', status: 409 },
+  REOPENING_WITHOUT_FIGURES: { message: 'This entry opened the accounts again. Only a closing has the figures of a month.', status: 409 },
   // 87: reopening stock
   STOCK_STAYS_CLOSED: {
     message: 'Accounts are closed through {{closed_through}}, so stock is not reopened to an earlier day. Ask the accounts manager to reopen the accounts first.',

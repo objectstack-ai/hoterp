@@ -282,6 +282,7 @@ const mainApp: UI.App = {
         { id: 'nav_item_costs', type: 'object', objectName: 'erp_item_cost', label: 'Item Costs', icon: 'coins' },
         { id: 'nav_costs_missing', type: 'object', objectName: 'erp_item_cost', viewName: 'missing', label: 'Costs Missing', icon: 'circle-help' },
         { id: 'nav_cost_entries', type: 'object', objectName: 'erp_cost_entry', label: 'Cost Entries', icon: 'circle-plus' },
+        { id: 'nav_added_to_gone', type: 'object', objectName: 'erp_cost_entry_line', viewName: 'goods_gone', label: 'Added to Goods That Are Gone', icon: 'package-x', requiredPermissions: keepsMoney },
         { id: 'nav_margins', type: 'object', objectName: 'erp_sales_margin', label: 'Margins', icon: 'trending-up' },
         { id: 'nav_value_ledger', type: 'object', objectName: 'erp_value_ledger', label: 'Value Ledger', icon: 'scroll-text' },
       ],

@@ -26,15 +26,20 @@ export const byId = async <O extends AppObjectName>(ctx: Ctx, object: O, ids: Id
 export const rowsById = (ctx: Ctx, object: string, ids: Ids, fields?: string[]) =>
   byId(ctx, object as AppObjectName, ids, fields as never) as unknown as Promise<Map<string, Row>>;
 
-/** Every record that the condition selects, in the order of their ids and read page by page. All their fields when none are named. */
-export const allOf = async <O extends AppObjectName>(ctx: Ctx, object: O, where: AppWhere<O>, fields?: readonly AppFieldName<O>[]): Promise<AppRecord<O>[]> => {
-  const found: AppRecord<O>[] = [];
+/** The records that the condition selects, in the order of their ids and one page after the other, for whoever keeps only a sum of many. All their fields when none are named. */
+export async function* pagesOf<O extends AppObjectName>(ctx: Ctx, object: O, where: AppWhere<O>, fields?: readonly AppFieldName<O>[]): AsyncGenerator<AppRecord<O>[]> {
   for (let last = ''; ; ) {
     const page = await rowsOf(ctx, object).find({
       where: { $and: [where, { id: { $gt: last } }] }, ...(fields ? { fields: ['id', ...fields] } : {}), orderBy: [{ field: 'id', order: 'asc' }], limit: 2000,
     });
-    found.push(...page);
-    if (page.length < 2000) return found;
+    yield page as AppRecord<O>[];
+    if (page.length < 2000) return;
     last = page[page.length - 1].id;
   }
+}
+/** All of them at once. */
+export const allOf = async <O extends AppObjectName>(ctx: Ctx, object: O, where: AppWhere<O>, fields?: readonly AppFieldName<O>[]): Promise<AppRecord<O>[]> => {
+  const found: AppRecord<O>[] = [];
+  for await (const page of pagesOf(ctx, object, where, fields)) found.push(...page);
+  return found;
 };

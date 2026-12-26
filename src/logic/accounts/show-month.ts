@@ -1,0 +1,81 @@
+import type { ActionContext } from '@objectstack/spec/ui';
+import type { MONTH_TEXTS } from '../../money/closing.js';
+import { dayOf } from '../days.js';
+import { organizationOf } from '../exchange-rates.js';
+import { mayPress } from '../not-built-yet.js';
+import { compare } from '../records.js';
+import { accountsClosedThrough } from './closed.js';
+import { closingBefore, figuresSince, whileNothingIsPosted } from './closing.js';
+import type { MonthInFigures, Traded } from './month-in-figures.js';
+
+/** The month in figures on the screen: rule 89 of docs/stages/03/design.md. Each table has what it says in words first, then its amounts. */
+
+type Say = (key: keyof typeof MONTH_TEXTS, params?: Record<string, string>) => Promise<string>;
+const isZero = (amount: string) => Number(amount) === 0;
+
+const inTables = async (say: Say, { currency, from, through, stock, customers, suppliers, ...figures }: MonthInFigures) => {
+  const rows: { what: string; amount: string }[] = [{ what: await say('start'), amount: stock.start }];
+  for (const [cause, amount] of Object.entries(stock.changes)) rows.push({ what: await say(cause as keyof typeof MONTH_TEXTS), amount: amount! });
+  rows.push({ what: await say('end'), amount: stock.end });
+
+  /** One row for each key of either side: what is written of it for customers, and for suppliers. */
+  const beside = <T extends object>(read: (side: Traded) => [string, T][], label: (row: T) => object) => {
+    const [ours, theirs] = [new Map(read(customers)), new Map(read(suppliers))];
+    return [...new Set([...ours.keys(), ...theirs.keys()])].sort(compare).map((key) => ({ ...label((ours.get(key) ?? theirs.get(key))!), customers: ours.get(key), suppliers: theirs.get(key) }));
+  };
+  const amountOf = (row: { amount?: string } | undefined) => row?.amount;
+  const taxes = beside(({ taxes: of }) => of.map((tax) => [`${tax.name} ${tax.tax_rate}`, tax]), ({ name }) => ({ tax: name })).map((row) => ({ ...row, customers: amountOf(row.customers), suppliers: amountOf(row.suppliers) }));
+  const written_off = [];
+  const reasons = beside(
+    ({ written_off: of }) => of.flatMap(({ currency: theirs, ...by }) => Object.entries(by).map(([reason, amount]) => [`${reason} ${theirs}`, { reason, currency: theirs, amount }] as [string, { reason: string; currency: string; amount?: string }])),
+    ({ reason, currency: theirs }) => ({ reason, currency: theirs }),
+  ) as { reason: string; currency: string; customers?: { amount?: string }; suppliers?: { amount?: string } }[];
+  for (const { reason, currency: theirs, ...row } of reasons) written_off.push({ reason: await say(reason as keyof typeof MONTH_TEXTS), currency: theirs, customers: amountOf(row.customers), suppliers: amountOf(row.suppliers) });
+  const open = beside(({ open: of }) => of.map((row) => [row.currency, row]), ({ currency: theirs }) => ({ currency: theirs }))
+    .map((row) => ({ ...row, customers: row.customers?.owed, customers_deposits: row.customers?.deposits, suppliers: row.suppliers?.owed, suppliers_deposits: row.suppliers?.deposits }));
+
+  /** A list that has nothing to say is left out. */
+  const some = <T>(list: T[]) => (list.length ? list : undefined);
+  return {
+    period: from ? await say('period', { from, through, currency }) : await say('from_the_beginning', { through, currency }),
+    ...(stock.ended_before != null && { start_differs: await say('start_differs', { start: stock.start, ended_before: stock.ended_before }) }),
+    stock: rows,
+    goods: [
+      { what: await say('received_not_billed'), amount: figures.received_not_billed },
+      { what: await say('billed_not_here'), amount: figures.billed_not_here },
+      { what: await say('delivered_not_billed_at_cost'), amount: figures.delivered_not_billed.at_cost },
+      { what: await say('delivered_not_billed_at_price'), amount: figures.delivered_not_billed.at_price },
+    ],
+    billed: [
+      { what: await say('billed'), customers: customers.billed, suppliers: suppliers.billed },
+      { what: await say('credited'), customers: customers.credited, suppliers: suppliers.credited },
+      { what: await say('credited_for_goods'), suppliers: suppliers.credited_for_goods },
+      { what: await say('opening'), customers: customers.opening, suppliers: suppliers.opening },
+      { what: await say('settled_outside'), suppliers: suppliers.settled_outside },
+    ].filter(({ customers: ours, suppliers: theirs }, i) => i === 0 || !isZero(ours ?? '0') || !isZero(theirs)),
+    taxes: some(taxes),
+    money: some(figures.money.map(({ name, ...row }) => ({ account: name, currency: row.currency, received: row.received, paid: row.paid }))),
+    written_off: some(written_off),
+    open: some(open),
+  };
+};
+
+/** Since the last closing, or since a day before the days that were opened again. */
+export const showRunningMonth = async (_input: unknown, ctx: ActionContext<undefined>) => {
+  mayPress(ctx, ['erp_enter_money'], 'list');
+  const organization = organizationOf(ctx as Parameters<typeof organizationOf>[0]);
+  const through = dayOf(ctx, Date.now());
+  const before = await closingBefore(ctx, await accountsClosedThrough(ctx, organization), organization);
+  const figures = await whileNothingIsPosted(ctx, through, organization, () => figuresSince(ctx, before, through, organization));
+  return { ...(await inTables(ctx.text as Say, figures)), figures };
+};
+
+/** As they were when the accounts were closed. */
+export const showClosedMonth = async (_input: unknown, ctx: ActionContext<'erp_accounts_closing'>) => {
+  mayPress(ctx, ['erp_enter_money']);
+  const closing = await ctx.api.object('erp_accounts_closing').findOne({ where: { id: ctx.recordId! }, fields: ['id', 'closed_through', 'figures'] });
+  if (!closing) throw { code: 'DOCUMENT_NOT_FOUND' };
+  if (!closing.figures) throw { code: 'REOPENING_WITHOUT_FIGURES' };
+  const figures = closing.figures as unknown as MonthInFigures;
+  return { ...(await inTables(ctx.text as Say, figures)), figures };
+};

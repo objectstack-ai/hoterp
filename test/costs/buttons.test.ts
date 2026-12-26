@@ -13,6 +13,7 @@ describe('The buttons of costs, closing and export', () => {
     records.added = await seed('erp_cost_entry', { kind: 'added_cost', amount: 5 });
     records.set = await seed('erp_cost_entry', { kind: 'set_cost' });
     records.posted = await seed('erp_cost_entry', { kind: 'added_cost', amount: 5, status: 'posted' });
+    records.reopening = await seed('erp_accounts_closing', { closed_through: day(-9), reopens: true });
     records.export = await seed('erp_accounting_export', { through: day(-1) });
   });
   afterAll(() => room?.close());
@@ -22,13 +23,13 @@ describe('The buttons of costs, closing and export', () => {
     expect([...COST_BUTTONS].sort()).toEqual(theirs.sort());
   });
 
-  it.each(PRESSED)('$action, $on: only $may', async ({ action, object, on, asks, may }) => {
+  it.each(PRESSED)('$action, $on: only $may', async ({ action, object, on, asks, may, says = { ok: false, code: 'NOT_BUILT_YET', message: 'This is not built yet.' } }) => {
     for (const role of Object.keys(PERMISSION_SETS) as Role[]) {
       const answer = await room.call(role, 'POST', `/actions/${object}/${action}${on ? `/${records[on]}` : ''}`, { params: asks ?? {} });
-      if (may.includes(role)) expect(answer, role).toMatchObject({ ok: false, code: 'NOT_BUILT_YET', message: 'This is not built yet.' });
+      if (may.includes(role)) expect(answer, role).toMatchObject(says);
       else {
         expect([403, 404], `${role}: ${answer.message}`).toContain(answer.status);
-        expect(answer.code, role).not.toBe('NOT_BUILT_YET');
+        expect(['NOT_BUILT_YET', 'NO_LINES'], role).not.toContain(answer.code);
       }
     }
   });

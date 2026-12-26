@@ -1,4 +1,5 @@
 import { EXPORT_REFUSALS } from './export-refusals.js';
+import { COST_REFUSALS } from './cost-refusals.js';
 import { MAINTENANCE_REFUSALS } from './maintenance-refusals.js';
 import { MAKING_REFUSALS } from './making-refusals.js';
 import { MONEY_REFUSALS } from './money-refusals.js';
@@ -11,7 +12,7 @@ import { WORKSHOP_REFUSALS } from './workshop-refusals.js';
 
 /**
  * Every refusal of stage 1, by rule of docs/stages/01/design.md: the one place where their sentences are written. Those of stage 2
- * are in `order-refusals.ts` and `request-refusals.ts`, those of stage 3 in `money-refusals.ts`, those of stage 4 in `making-refusals.ts`, those of planning in
+ * are in `order-refusals.ts` and `request-refusals.ts`, those of stage 3 in `money-refusals.ts` and `cost-refusals.ts`, those of stage 4 in `making-refusals.ts`, those of planning in
  * `planning-refusals.ts`, those of outside work in `outside-refusals.ts`, those of equipment and its maintenance in `maintenance-refusals.ts`, and those of inspections and held goods in
  * `quality-refusals.ts`, with what pieces at an operation add in `workshop-refusals.ts`.
  * A body throws `{ code, params }`, and the platform answers with the sentence; `refusals(…)` puts the ones a body can throw
@@ -362,6 +363,7 @@ const REFUSALS = {
     reasons: {
       goods: { message: '{{document}} reverses another document and cannot be reversed itself. Receive or deliver the goods again.' },
       money: { message: '{{document}} reverses another document and cannot be reversed itself. Enter the bill or the payment again.' },
+      cost_entry: { message: '{{document}} reverses another document and cannot be reversed itself. Make a new cost entry.' },
     },
   },
   REVERSED_TOO_EARLY: {
@@ -478,6 +480,7 @@ const REFUSALS = {
   ...REQUEST_REFUSALS,
   ...MONEY_REFUSALS,
   ...EXPORT_REFUSALS,
+  ...COST_REFUSALS,
   ...MAKING_REFUSALS,
   ...MAINTENANCE_REFUSALS,
   ...OUTSIDE_REFUSALS,

@@ -36,6 +36,8 @@ export const ItemCost = ObjectSchema.create({
       expression: F`has(record.last_quantity) && record.last_quantity != null && double(record.last_quantity) > 0.0 && has(record.last_value) && record.last_value != null ? round(double(record.last_value) / double(record.last_quantity) * 100000.0) / 100000.0 : null`,
     },
     cost_missing: { type: 'boolean', label: 'Cost Missing', defaultValue: false, inlineHelpText: 'Something of it came in without a cost.' },
+    // The day on which the first of them came in: what is new later cannot have changed whether its cost is missing.
+    missing_since: { type: 'date', label: 'Missing Since', hidden: true },
     valued_through: { type: 'datetime', label: 'Valued Through', inlineHelpText: 'Everything that was posted before is in these figures.' },
   },
   indexes: [{ fields: ['item'], unique: 'organization' }, { fields: ['cost_missing'] }, { fields: ['valued_through'] }],

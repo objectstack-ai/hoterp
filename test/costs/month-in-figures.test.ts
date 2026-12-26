@@ -1,0 +1,101 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { MonthInFigures } from '../../src/logic/accounts/month-in-figures';
+import { day } from '../fixtures/stock-company';
+import { openClosing, type Closingroom } from './closing-room';
+
+/** The money of the month in figures: rule 89 of docs/stages/03/design.md. What is about stock is in closing.test.ts. */
+describe('Money in the month in figures', () => {
+  let room: Closingroom;
+  beforeAll(async () => {
+    room = await openClosing();
+  });
+  afterAll(() => room?.close());
+  beforeEach(() => room.start());
+  const owed = (side: MonthInFigures['customers']) => Object.fromEntries(side.open.map(({ currency, owed: amount }) => [currency, Number(amount)]));
+  const posted = async (bill: { id: string }, bill_date: string) => {
+    expect(await room.editBill(bill, { bill_date })).toMatchObject({ ok: true });
+    await room.posted(bill);
+  };
+
+  it('EX-03-137: lines that cancel out', async () => {
+    const tax = await room.rate(20);
+    const lines = [{ quantity: 1, price: 100, tax }, { quantity: -1, price: 100, tax }];
+    await room.posted(await room.draftSalesBill({ lines: [{ quantity: 1, price: 50, tax }, ...lines] }));
+    expect((await room.running()).customers).toMatchObject({ billed: '50.00', taxes: [{ name: '20 percent', amount: '10.00' }] });
+    await room.posted(await room.draftSalesBill({ lines }));
+    expect((await room.running()).customers).toMatchObject({ billed: '50.00', taxes: [{ name: '20 percent', amount: '10.00' }] });
+    expect(owed((await room.running()).customers)).toEqual({ USD: 60 });
+  });
+
+  it('EX-03-153: deposits and write-offs in the month', async () => {
+    await room.exchange('EUR', 0.8, day(-60));
+    // 720.00 with 20 percent are billed to NORTH of the 1,000.00 that it paid for the order.
+    const north = await room.owes('sales', { with: 'NORTH', on: -9, amount: 864 });
+    await room.paid('sales', { with: 'NORTH', on: -10, amount: 1000, settles: [{ item: north, amount: 864 }], order: 'the order' });
+    const euros = await room.owes('sales', { with: 'SOUTH', on: -9, amount: 500, currency: 'EUR' });
+    await room.paid('sales', { with: 'SOUTH', on: -5, amount: 480, currency: 'EUR', account_amount: 600, settles: [{ item: euros, amount: 480, writes_off: 20, reason: 'early_payment_discount' }] });
+    const dollars = await room.owes('sales', { with: 'SOUTH', on: -9, amount: 105 });
+    await room.paid('sales', { with: 'SOUTH', on: -5, amount: 100, settles: [{ item: dollars, amount: 100, writes_off: 5, reason: 'bank_charge' }] });
+    const { customers, money } = await room.running();
+    expect(owed(customers)).toEqual({ USD: 0, EUR: 0 });
+    expect(customers.open.map(({ currency, deposits }) => [currency, deposits])).toEqual([['EUR', '0.00'], ['USD', '136.00']]);
+    expect(customers.written_off).toEqual([{ currency: 'EUR', early_payment_discount: '20.00' }, { currency: 'USD', bank_charge: '5.00' }]);
+    // The bank shows what came in in its own currency.
+    expect(money).toMatchObject([{ currency: 'USD', received: '1700.00', paid: '0.00' }]);
+  });
+
+  it('EX-03-154: delivered, not billed, in euros', async () => {
+    /** Both months lie in the past, whatever day it is. */
+    const [january, february] = [(n: number) => day(n - 70), (n: number) => day(n - 39)];
+    await room.exchange('EUR', 0.8, january(1));
+    await room.exchange('EUR', 0.64, february(1));
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 50 }], { date: january(2) });
+    const sale = await room.sold(10, { currency: 'EUR', order_date: january(2), lines: [{ item: 'DESK', quantity: 10, price: 80 }] });
+    await room.delivered({ with: 'NORTH', date: january(28), lines: [{ for: sale.line, quantity: 10 }] });
+    await room.closedThrough(january(31));
+    const atPrice = async () => [(await room.running()).delivered_not_billed.at_price, ...(await room.months()).map((month) => month.delivered_not_billed.at_price)];
+    expect(await atPrice()).toEqual(['1250.00', '1000.00']);
+    expect(await room.press('erp_sales_order', 'erp_reopen_sales_order', sale.id, 'sales')).toMatchObject({ ok: true });
+    expect(await room.call('sales', 'PATCH', `/data/erp_sales_order_line/${sale.line}`, { price: 72 })).toMatchObject({ ok: true });
+    expect(await room.press('erp_sales_order', 'erp_confirm_sales_order', sale.id, 'sales')).toMatchObject({ ok: true });
+    expect(await atPrice()).toEqual(['1125.00', '1000.00']);
+  });
+
+  it('EX-03-155: credited for goods', async () => {
+    const order = await room.bought(10, 100, -20);
+    const bill = await room.billed(-19, [{ order_line: order.line, quantity: 10, price: 100 }]);
+    await room.cameBack('purchase', order.receipt, { ...room.some(order.receipt, 1), date: day(-18) });
+    const credited_line = bill.lines[0];
+    await room.credited(-10, [{ credited_line, order_line: order.line, item: room.idOf('DESK'), quantity: 1, price: 100 }]);
+    await room.credited(-9, [{ credited_line, quantity: 1, price: 100, price_only: true, for_goods_sent_back: true }]);
+    await room.credited(-8, [{ credited_line, item: room.idOf('DESK'), quantity: 1, price: 50, price_only: true }]);
+    await room.credited(-7, [{ quantity: 1, price: 30 }]);
+    expect((await room.running()).suppliers).toMatchObject({ billed: '720.00', credited: '280.00', credited_for_goods: '200.00' });
+  });
+
+  it('what is in another currency is converted bill by bill, its tax too', async () => {
+    await room.exchange('EUR', 0.8, day(-60));
+    const tax = await room.rate(100, 'All again');
+    // 0.01 euros are 0.0125 dollars: 0.01 on each bill, and 0.02 and no 0.03 for two.
+    for (const on of [-9, -8]) await posted(await room.draftSalesBill({ currency: 'EUR', lines: [{ quantity: 1, price: 0.01, tax }] }), day(on));
+    expect((await room.running()).customers).toMatchObject({ billed: '0.02', taxes: [{ amount: '0.02' }], open: [{ currency: 'EUR', owed: '0.04' }] });
+  });
+
+  it('a payment that is reversed lowers what was received or paid', async () => {
+    const paid = await room.paid('purchase', { with: 'MILL', on: -9, amount: 70 });
+    await room.write('erp_supplier_payment', { id: paid, status: 'reversed' });
+    expect((await room.running()).money).toMatchObject([{ received: '0.00', paid: '70.00' }]);
+    await room.stack.seed('erp_supplier_payment', [{ supplier: room.idOf('MILL'), kind: 'paid', status: 'reversal', reverses: paid, payment_date: day(-3), money_account: room.idOf('Bank'), currency: 'USD', amount: 70 }]);
+    expect((await room.running()).money).toMatchObject([{ received: '0.00', paid: '0.00' }]);
+  });
+
+  it('what was billed before HotERP came is apart, and so is the cost of goods that were settled outside', async () => {
+    const order = await room.bought(10, 100, -20);
+    const settled = await room.billed(-10, [{ order_line: order.line, item: room.idOf('DESK'), quantity: 4, price: 100 }], { kind: 'settled_outside' });
+    await room.exchange('EUR', 0.8, day(-60));
+    await room.posted(await room.draftSalesBill({ kind: 'opening', opening_amount: 400, currency: 'EUR' }, 'accountsManager'), 'accountsManager');
+    expect(await room.running()).toMatchObject({ customers: { billed: '0.00', opening: '500.00' }, suppliers: { billed: '0.00', settled_outside: '400.00' } });
+    await room.billReversed(settled, -5);
+    expect((await room.running()).suppliers).toMatchObject({ billed: '0.00', settled_outside: '0.00' });
+  });
+});

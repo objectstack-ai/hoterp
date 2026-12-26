@@ -12,7 +12,7 @@ export const CostEntry = ObjectSchema.create({
   pluralLabel: 'Cost Entries',
   description: 'Freight and duty on goods that came in, and costs that were missing or wrong.',
   icon: 'circle-plus',
-  sharingModel: 'public_read_write',
+  sharingModel: 'public_read', // who writes which kind: the sets, in src/security/permission-sets.ts
   ownership: 'none',
   nameField: 'entry_number',
   stageField: false,
@@ -44,7 +44,8 @@ export const CostEntry = ObjectSchema.create({
     status: postedStatus,
     posted_at: postedAt,
     kind: {
-      type: 'select', label: 'Kind', required: true, defaultValue: 'added_cost',
+      // Without a default: the stock manager writes one of them, and Accounts the other.
+      type: 'select', label: 'Kind', required: true,
       options: [
         { value: 'added_cost', label: 'Added Cost', color: 'purple' },
         { value: 'set_cost', label: 'Set Cost', color: 'blue' },

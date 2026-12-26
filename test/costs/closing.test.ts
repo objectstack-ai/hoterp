@@ -1,0 +1,201 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { MonthInFigures } from '../../src/logic/accounts/month-in-figures';
+import { day } from '../fixtures/stock-company';
+import { openClosing, type Closingroom } from './closing-room';
+
+/** Rules 86 to 89 of docs/stages/03/design.md. The random stories hold every figure of stock against the second calculation: stories.test.ts. */
+describe('Closing the accounts', () => {
+  let room: Closingroom;
+  const T = day(0);
+  beforeAll(async () => {
+    room = await openClosing();
+  });
+  afterAll(() => room?.close());
+  beforeEach(() => room.start());
+  afterEach(async () => {
+    // Start and changes are the end, in every month that was closed and in the one that runs.
+    for (const { stock } of [...(await room.months()), await room.running()])
+      expect(Math.round(Object.values(stock.changes).reduce((sum, amount) => sum + Number(amount), Number(stock.start)) * 100)).toBe(Math.round(Number(stock.end) * 100));
+  });
+  const stock = ({ stock: { start, changes, end } }: MonthInFigures) => ({ start: Number(start), end: Number(end), ...Object.fromEntries(Object.entries(changes).map(([cause, amount]) => [cause, Number(amount)])) });
+  /** The month of EX-03-73, without the payment. */
+  const month = async () => {
+    const order = await room.bought(10, 100, -10);
+    const sale = await room.sold(10, { lines: [{ item: 'DESK', quantity: 10, price: 180 }] });
+    await room.delivered({ with: 'NORTH', date: day(-8), lines: [{ for: sale.line, quantity: 4 }] });
+    await room.issue('MAIN', [{ item: 'DESK', quantity: 1 }], { reason: 'scrap', date: day(-7) });
+    const bill = await room.billed(-6, [{ order_line: order.line, quantity: 6, price: 110 }]);
+    return { order, sale, bill };
+  };
+
+  it('EX-03-68: a closed month stays as it was', async () => {
+    const order = await room.bought(10, 100, -10);
+    await room.issue('MAIN', [{ item: 'DESK', quantity: 4 }], { reason: 'own_use', date: day(-8) });
+    await room.closedThrough(day(-5));
+    await room.billed(-2, [{ order_line: order.line, quantity: 10, price: 103 }]);
+    await room.valued();
+    expect((await room.months()).map(stock)).toEqual([{ start: 0, bought: 1000, own_use: -400, end: 600 }]);
+    expect(stock(await room.running())).toEqual({ start: 600, bought: 30, own_use: -12, end: 618 });
+  });
+
+  it('EX-03-69: when accounts can be closed', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 1, unit_cost: 10 }], { date: day(-9) });
+    await room.closeThrough(day(-5));
+    expect(await room.closeAccounts(day(-3))).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED', message: `Stock is closed only through ${day(-5)}. Ask a stock manager to close it through ${day(-3)} first.` });
+    await room.run(); // at the very moment of the posting: what may still be on its way counts as new
+    expect(await room.closeAccounts(day(-5))).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED', message: expect.stringMatching(/^The cost of these items is still being worked out: DESK\. Try again in \d+ minutes\.$/) });
+    await room.valued();
+    expect(await room.closeAccounts(day(-5))).toMatchObject({ ok: true, data: { closed: day(-5) } });
+    expect(await room.call('manager', 'POST', '/data/erp_stock_closing', { closed_through: day(-8) })).toMatchObject({ ok: false, message: `Accounts are closed through ${day(-5)}, so stock is not reopened to an earlier day. Ask the accounts manager to reopen the accounts first.` });
+    expect(await room.call('manager', 'POST', '/data/erp_stock_closing', { closed_through: day(-5) })).toMatchObject({ ok: true });
+  });
+
+  it('EX-03-73: the month in figures', async () => {
+    const { sale } = await month();
+    // NORTH is billed for 3 of the 4.
+    const [draft] = await room.made(room.bill(sale));
+    await room.editBill(draft, { bill_date: day(-5) });
+    await room.editBillLine((await room.billLines(draft))[0].id, { quantity: 3 });
+    await room.posted(draft);
+    const [owed] = await room.openItems();
+    await room.owes('purchase', { with: 'MILL', on: -6, amount: 660 });
+    await room.paid('sales', { with: 'NORTH', on: -4, amount: 300, settles: [{ item: owed.id, amount: 300 }] });
+    await room.valued();
+    const running = await room.running();
+    expect(stock(running)).toEqual({ start: 0, bought: 1060, sold: -424, scrap: -106, end: 530 });
+    expect(running).toMatchObject({
+      from: null, through: T, currency: 'USD', received_not_billed: '400.00', billed_not_here: '0.00', delivered_not_billed: { at_cost: '106.00', at_price: '180.00' },
+      customers: { billed: '540.00', open: [{ currency: 'USD', owed: '240.00', deposits: '0.00' }] }, suppliers: { billed: '660.00', open: [{ currency: 'USD', owed: '660.00', deposits: '0.00' }] },
+      money: [{ name: 'Bank', currency: 'USD', received: '300.00', paid: '0.00' }],
+    });
+  });
+
+  it('EX-03-92: a bill that is reversed in the next month', async () => {
+    const [january, february] = [-60, -20];
+    const sale = await room.sold(1, { lines: [{ item: 'DESK', quantity: 1, price: 500 }], order_date: day(january) });
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 1, unit_cost: 100 }], { date: day(january) });
+    await room.delivered({ with: 'NORTH', date: day(january), lines: [{ for: sale.line, quantity: 1 }] });
+    const [bill] = await room.made(room.bill(sale));
+    await room.editBill(bill, { bill_date: day(january) });
+    await room.posted(bill);
+    await room.closedThrough(day(january + 10));
+    await room.reversed(bill, day(february));
+    await room.closedThrough(day(february + 10));
+    expect((await room.months()).map(({ from, customers: { billed, open } }) => [from, Number(billed), Number(open[0].owed)])).toEqual([[null, 500, 500], [day(january + 11), -500, 0]]);
+  });
+
+  it('EX-03-103: a month that is reopened and closed again', async () => {
+    const { order } = await month();
+    await room.closedThrough(day(-4));
+    expect(await room.closeAccounts(day(-7))).toMatchObject({ ok: true, data: { reopened: day(-7) } });
+    await room.billed(-6, [{ order_line: order.line, quantity: 4, price: 100 }]);
+    await room.valued();
+    expect(await room.closeAccounts(day(-4))).toMatchObject({ ok: true, data: { closed: day(-4) } });
+    const months = await room.months();
+    // The reopening has no figures, and the first closing does not end on a closed day any more: so the second is of the same time.
+    expect(months.map(stock)).toEqual([{ start: 0, bought: 1060, sold: -424, scrap: -106, end: 530 }, { start: 0, bought: 1060, sold: -424, scrap: -106, end: 530 }]);
+    expect(months.map(({ from, received_not_billed, suppliers }) => [from, Number(received_not_billed), Number(suppliers.billed)])).toEqual([[null, 400, 660], [null, 0, 1060]]);
+  });
+
+  it('EX-03-131: reopened to the middle of a month', async () => {
+    /** Both months lie in the past, whatever day it is. */
+    const [january, february] = [(n: number) => n - 70, (n: number) => n - 39];
+    const order = await room.bought(10, 100, january(5));
+    const sale = await room.sold(10, { lines: [{ item: 'DESK', quantity: 10, price: 180 }] });
+    const deliver = (on: number, quantity: number) => room.delivered({ with: 'NORTH', date: day(on), lines: [{ for: sale.line, quantity }] });
+    await deliver(january(7), 4);
+    await room.issue('MAIN', [{ item: 'DESK', quantity: 1 }], { reason: 'scrap', date: day(january(8)) });
+    await room.billed(january(9), [{ order_line: order.line, quantity: 6, price: 110 }]);
+    await deliver(january(18), 2);
+    await deliver(february(9), 1);
+    await room.closedThrough(day(january(31)));
+    await room.closedThrough(day(february(28)));
+    const worth = async () => {
+      const rows = await room.rows('erp_value_ledger');
+      return Math.round(rows.filter(({ value_date }) => new Date(value_date).toISOString().slice(0, 10) <= day(january(15))).reduce((sum, { amount }) => sum + Number(amount), 0));
+    };
+    expect(await worth()).toBe(530);
+
+    expect(await room.closeAccounts(day(january(15)))).toMatchObject({ ok: true });
+    await room.billed(january(20), [{ order_line: order.line, quantity: 4, price: 105 }]);
+    await room.valued();
+    for (const through of [january(31), february(28)]) expect(await room.closeAccounts(day(through))).toMatchObject({ ok: true });
+    const months = await room.months();
+    // The journals of the example book the difference to the export before: 318, −106, 6 and −2 of stock.
+    expect(months.map(({ from, stock: { start, end, ended_before } }) => [from, Number(start), Number(end), ended_before]))
+      .toEqual([[null, 0, 318, undefined], [day(february(1)), 318, 212, undefined], [null, 0, 324, undefined], [day(february(1)), 324, 216, undefined]]);
+    expect(months.map(({ received_not_billed }) => Number(received_not_billed))).toEqual([400, 400, 0, 0]);
+    expect(months.map((of) => stock(of) as Record<string, number>).map(({ scrap = 0 }) => scrap)).toEqual([-106, 0, -108, 0]);
+    expect(await worth()).toBe(530);
+  });
+
+  it('refuses today, and a day that stock was never closed through', async () => {
+    expect(await room.closeAccounts(T)).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED', message: 'Accounts are closed through yesterday at the latest.' });
+    expect(await room.closeAccounts(day(-1))).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED', message: `Stock is not closed yet. Ask a stock manager to close it through ${day(-1)} first.` });
+  });
+
+  it('names ten of the items it waits for, says that scheduled work is off, and what waits for an exchange rate', async () => {
+    const codes = Array.from({ length: 12 }, (_, i) => `NEW${String(i + 1).padStart(2, '0')}`);
+    for (const code of codes) room.know(code, (await room.create('masterData', 'erp_item', { code, name: code, base_unit: 'H87', kind: 'stock' })).id);
+    await room.receive('MAIN', codes.map((item) => ({ item, quantity: 1, unit_cost: 10 })), { date: day(-9) });
+    await room.closeThrough(day(-5));
+    await room.remove('sys_job_run');
+    expect((await room.closeAccounts(day(-5))).message).toBe(
+      `The cost of these items is not worked out, because scheduled work is off: ${codes.slice(0, 10).join(', ')}. Ask an administrator to turn it on.\nAnd 2 more.\nAccounts were not closed through ${day(-5)}.`,
+    );
+    await room.valued();
+    // An order from before costs were kept, in a currency that never got a rate.
+    await room.exchange('EUR', 0.8, day(-60));
+    const order = await room.confirmed('purchase', { with: 'HOLZ', currency: 'EUR', lines: [{ item: 'DESK', quantity: 1, price: 10 }] });
+    await room.received({ with: 'HOLZ', date: day(-3), lines: [{ for: order.lines[0], quantity: 1 }] });
+    for (const object of ['erp_purchase_order_cost', 'erp_value_ledger', 'erp_item_cost', 'sys_exchange_rate']) await room.remove(object);
+    // The first run writes what came in, and the next one finds nothing new.
+    await room.valued();
+    await room.valued();
+    expect((await room.closeAccounts(day(-5))).message).toMatch(/^These items came in for an order in another currency that has no exchange rate: DESK\. Enter the rate\./);
+  });
+
+  it('lists the drafts of the period, and adds nothing when the day is closed already', async () => {
+    const [before, during, after] = await Promise.all([-20, -8, -3].map((on) => room.draftSalesBill({ bill_date: day(on), lines: [{ quantity: 1, price: 30 }] })));
+    await room.closedThrough(day(-10));
+    await room.closeThrough(day(-5));
+    const closed = await room.closeAccounts(day(-5));
+    expect(closed.data).toMatchObject({ closed: day(-5), sales_bills: [{ party: 'North', date: day(-8), amount: 30, currency: 'USD' }] });
+    expect(closed.data).not.toHaveProperty('purchase_bills');
+    expect(await room.closeAccounts(day(-5))).toMatchObject({ ok: true, data: { closed: day(-5) } });
+    expect(await room.rows('erp_accounts_closing')).toHaveLength(2);
+    for (const { id } of [before, during]) expect(await room.postBill({ id })).toMatchObject({ code: 'ACCOUNTS_CLOSED' });
+    expect(await room.postBill(after)).toMatchObject({ ok: true });
+  });
+
+  it('says so where the start is not what the closing before had at its end', async () => {
+    await month();
+    await room.closedThrough(day(-4));
+    // What was posted in the same instant as the closing is let through: the design accepts it.
+    const [row] = await room.rows('erp_value_ledger', { expected: false });
+    await room.stack.seed('erp_value_ledger', [{ ...Object.fromEntries(Object.entries(row).filter(([name]) => !['id', 'created_at', 'updated_at', 'created_by', 'updated_by'].includes(name))), amount: 7 }]);
+    const { data } = await room.act('erp_running_month', {}, 'accounts');
+    expect(data).toMatchObject({ period: `From ${day(-3)} through ${T}, in USD`, start_differs: 'It was 530.00 at the end of the closing before, and is 537.00 now.' });
+    expect(data.stock).toEqual([{ what: 'Stock at the start', amount: '537.00' }, { what: 'Stock at the end', amount: '537.00' }]);
+  });
+
+  it('shows what a closing has kept, and a reopening has nothing to show', async () => {
+    const { sale } = await month();
+    await room.posted((await room.made(room.bill(sale)))[0]);
+    await room.closedThrough(day(-4));
+    await room.closeAccounts(day(-6));
+    const show = async (reopens: boolean) => {
+      const closings = await room.rows('erp_accounts_closing');
+      return room.press('erp_accounts_closing', 'erp_month_of_closing', closings.find((closing) => Boolean(closing.reopens) === reopens)!.id, 'accounts');
+    };
+    const { data } = await show(false);
+    expect(data).toMatchObject({
+      period: `From the first document through ${day(-4)}, in USD`,
+      goods: [{ what: 'Received, not billed', amount: '400.00' }, { what: 'Billed, not here', amount: '0.00' }, { what: 'Delivered, not billed, at cost', amount: '424.00' }, { what: 'Delivered, not billed, at price', amount: '720.00' }],
+      billed: [{ what: 'Billed, less credits', customers: '0.00', suppliers: '660.00' }],
+    });
+    expect(data.stock.map(({ what }: { what: string }) => what)).toEqual(['Stock at the start', 'Bought', 'Sold, less what came back', 'Scrap', 'Stock at the end']);
+    for (const list of ['taxes', 'money', 'written_off']) expect(data).not.toHaveProperty(list);
+    expect(await show(true)).toMatchObject({ code: 'REOPENING_WITHOUT_FIGURES' });
+  });
+});
