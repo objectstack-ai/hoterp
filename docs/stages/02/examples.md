@@ -1426,7 +1426,7 @@ STOOL and BENCH: piece, 20 of each. Order: 9 stools promised in 5 days, 4 benche
 4. Copy: a draft dated today with one line of 9 stools at the same price, without a promised date, nothing delivered, never confirmed.
 5. 4 stools delivered: *all*.
 
-Rules 26, 30, 32.
+Rules 26, 30, 32, 34.
 
 ### EX-02-135 A supplier who is not there any more
 
@@ -1450,3 +1450,15 @@ pressed.
 and still none beside SCREW. The line of the copy has M-200.
 
 Rules 26, 30, 31.
+
+### EX-02-136 Half a desk on a draft
+
+The level of DESK at MAIN has the minimum 5 and the target 10, and there is none. A draft request asks for 2.5 DESK, which Submit would
+refuse. *Request* is pressed on the level. Then the first draft is put right to 3, and both are submitted. In a second case MAIN holds 90
+SCREW, minimum 100, target 400, and a draft request asks for 1 box, but SCREW has no unit box any more. In a third there is no level: a
+sales order for 10 DESK is confirmed, the draft request for 2.5 DESK names its line, and *Request what is missing* is pressed.
+
+**Answer.** 10 − 2.5 = 7.5: a draft for 8, and the answer names the first draft. Submitted, 3 + 8 = 11 are on the way: not low. In the
+second case the box counts for nothing: a draft for 310. In the third 7.5 are missing: a draft for 8.
+
+Rules 2, 47, 48, 49.

@@ -46,7 +46,7 @@ export const KeepWorkOrderMaterialWithDraft = defineHook({
   label: 'A material changes only while its work order is a draft',
   object: 'erp_work_order_material',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
-  // Without a number it is on its way out: `deleteLines` in src/logic/production/orders-as-saved.ts. So is an operation without a product.
+  // Without a number it is on its way out for Load Bill: `deleteLines` in src/logic/production/orders-as-saved.ts. So is an operation without a product.
   condition: `(previous == null || record.line_number != null) && (${orderLineWrittenByHand(
     'planned_quantity', 'required_quantity', 'issued_quantity', 'returned_quantity', 'taken_quantity', 'owed_quantity', 'still_needed_quantity', 'more_than_planned_quantity',
     'reserved_quantity',
