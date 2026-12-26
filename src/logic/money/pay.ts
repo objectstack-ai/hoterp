@@ -1,16 +1,19 @@
-import type { AppRecord } from '@objectstack/spec/data';
+import type { AppObjectName, AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
 import { fromCoins, inCoins } from '../amounts.js';
-import type { Ctx } from '../context.js';
+import { rowsOf, type Ctx } from '../context.js';
 import { decimalsOf } from '../currencies.js';
-import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
+import { mayPressOn, pressedBy, tickedOf, type Ticked } from '../pressed.js';
 import { inDecimals, whole } from '../quantities.js';
 import { byId, compare, inChunks, rowsById } from '../records.js';
 import { refuseAll, type Finding } from '../refusals.js';
 import { rowsNaming } from './goods-days.js';
+import type { Side } from '../../objects/money.js';
 
 /**
  * **Pay**: makes drafts of payments to suppliers from what is ticked in *Payables*, as *Screens* of docs/stages/03/design.md says.
+ *
+ * The page of a posted bill has it too, for that bill alone, and the page of a bill to a customer has **Receive Payment**, which does the same for what a customer pays.
  *
  * Nothing is held meanwhile. Two people who press at the same moment get two drafts of the same bills, and Post stops the second (rule 62).
  */
@@ -45,11 +48,15 @@ const notHereOn = async (ctx: Ctx, bills: string[]) => {
   return words;
 };
 
-type Payable = AppRecord<'erp_payable'>;
+const PAYS = {
+  sales: { payment: 'erp_customer_payment', document: 'customer_payment', item: 'erp_receivable', link: 'receivable', party: 'customer', kind: 'received', bill: 'erp_sales_bill' },
+  purchase: { payment: 'erp_supplier_payment', document: 'supplier_payment', item: 'erp_payable', link: 'payable', party: 'supplier', kind: 'paid', bill: 'erp_purchase_bill' },
+} as const satisfies Record<Side, unknown>;
+type OpenItem = Omit<AppRecord<'erp_payable'>, 'supplier'> & { supplier?: string | null; customer?: string | null };
 type Why = 'nothing_open' | 'drafts' | 'covered';
 /** What of an open item goes on a draft: below zero for a credit or an earlier payment that is used. */
 interface Going {
-  item: Payable;
+  item: OpenItem;
   coins: bigint;
 }
 
@@ -57,38 +64,39 @@ interface Going {
  * One draft for each supplier and currency, of 500 lines at most, dated today, from this money account. It pays what is open on each ticked bill, less what other drafts hold. Ticked credits and earlier payments
  * are used in it, so its amount is what is left to pay. Answers what the dialog shows, and what became of each ticked row. Refuses when there is no draft.
  */
-const payOpenItems = async (ctx: ActionContext<'erp_payable', unknown>, ticked: string[], money_account: string) => {
-  const Payment = ctx.api.object('erp_supplier_payment');
-  const Line = ctx.api.object('erp_supplier_payment_line');
-  const items = [...(await byId(ctx, 'erp_payable', ticked)).values()];
-  const suppliers = await byId(ctx, 'erp_supplier', items.map((item) => item.supplier));
-  const lines = await rowsNaming(ctx, 'erp_supplier_payment_line', 'payable', ticked, ['payable', 'supplier_payment', 'amount', 'written_off']);
-  const payments = await byId(ctx, 'erp_supplier_payment', lines.map((line) => line.supplier_payment), ['status', 'payment_number']);
+const payOpenItems = async (ctx: Ctx & Pick<ActionContext<AppObjectName>, 'text'>, side: Side, ticked: string[], money_account: string) => {
+  const of = PAYS[side];
+  const Payment = rowsOf(ctx, of.payment);
+  const Line = rowsOf(ctx, `${of.payment}_line`);
+  const items = [...(await rowsById(ctx, of.item, ticked)).values()] as OpenItem[];
+  const parties = await rowsById(ctx, `erp_${of.party}`, items.map((item) => item[of.party]));
+  const lines = await rowsNaming(ctx, `${of.payment}_line`, of.link, ticked, [of.link, of.document, 'amount', 'written_off']);
+  const payments = await rowsById(ctx, of.payment, lines.map((line) => line[of.document]), ['status', 'payment_number']);
   const why = new Map<string, Why>(); // by the id of the item, when it is on no new draft
   const drafts = new Map<string, string[]>();
   const groups = new Map<string, Going[]>();
   for (const item of items) {
     const currency = item.currency!;
-    const held = lines.filter((line) => line.payable === item.id && payments.get(line.supplier_payment)!.status === 'draft');
+    const held = lines.filter((line) => line[of.link] === item.id && payments.get(line[of.document])!.status === 'draft');
     const open = inCoins(item.open_amount, currency);
     const size = open < 0n ? -open : open;
     const free = held.reduce((left, line) => left - inCoins(line.amount ?? 0, currency) - inCoins(line.written_off ?? 0, currency), size);
-    drafts.set(item.id, held.map((line) => payments.get(line.supplier_payment)!.payment_number!));
+    drafts.set(item.id, held.map((line) => payments.get(line[of.document])!.payment_number as string));
     if (free <= 0n) {
       why.set(item.id, size ? 'drafts' : 'nothing_open');
       continue;
     }
-    const key = suppliers.get(item.supplier!)!.code + ' ' + currency;
+    const key = parties.get(item[of.party]!)!.code + ' ' + currency;
     groups.set(key, [...(groups.get(key) ?? []), { item, coins: open < 0n ? -free : free }]);
   }
   const made: { id: string; number: string; party: string; lines: number; amount: string; currency: string }[] = [];
-  const paid: Payable[] = [];
+  const paid: OpenItem[] = [];
   // By due date, without one by date, and what is used after what is paid.
   const turn = ({ item, coins }: Going) => JSON.stringify([coins < 0n ? 1 : 0, String(item.due_date ?? item.item_date).slice(0, 10), item.source_document_number, item.source_line_number ?? 0]);
   await ctx.api.transaction(async () => {
     for (const key of [...groups.keys()].sort())
       for (const some of inChunks(groups.get(key)!.sort((a, b) => compare(turn(a), turn(b))), 500)) {
-        const supplier = some[0].item.supplier!;
+        const party = some[0].item[of.party]!;
         const currency = some[0].item.currency!;
         const sum = some.reduce((all, { coins }) => all + coins, 0n);
         if (sum <= 0n) {
@@ -96,11 +104,11 @@ const payOpenItems = async (ctx: ActionContext<'erp_payable', unknown>, ticked: 
           continue;
         }
         const amount = fromCoins(sum, currency);
-        const payment = await Payment.insert({ kind: 'paid', supplier, currency, money_account, amount, last_line_number: some.length });
+        const payment = await Payment.insert({ kind: of.kind, [of.party]: party, currency, money_account, amount, last_line_number: some.length });
         // Numbered, so that the hook of the line has nothing to do for them.
-        const values = some.map(({ item, coins }, i) => ({ supplier_payment: payment.id, supplier, line_number: i + 1, payable: item.id, amount: fromCoins(coins < 0n ? -coins : coins, currency) }));
+        const values = some.map(({ item, coins }, i) => ({ [of.document]: payment.id, [of.party]: party, line_number: i + 1, [of.link]: item.id, amount: fromCoins(coins < 0n ? -coins : coins, currency) }));
         for (const page of inChunks(values, 100)) await Line.insert(page);
-        made.push({ id: payment.id, number: payment.payment_number!, party: suppliers.get(supplier)!.name!, lines: some.length, amount: amount.toFixed(decimalsOf(currency)), currency });
+        made.push({ id: payment.id, number: payment.payment_number as string, party: parties.get(party)!.name as string, lines: some.length, amount: amount.toFixed(decimalsOf(currency)), currency });
         paid.push(...some.map(({ item }) => item));
       }
   }, { require: true });
@@ -114,7 +122,7 @@ const payOpenItems = async (ctx: ActionContext<'erp_payable', unknown>, ticked: 
     if (onDrafts) found.push({ reason: 'drafts', params: { drafts: onDrafts } });
     refuseAll('NO_PAYMENT_MADE', found);
   }
-  const bills = paid.filter((item) => item.kind === 'bill' && item.source_object === 'erp_purchase_bill');
+  const bills = side === 'sales' ? [] : paid.filter((item) => item.kind === 'bill' && item.source_object === 'erp_purchase_bill');
   const missing = await notHereOn(ctx, bills.map((item) => item.source_record!));
   const not_here = bills.flatMap(({ source_record, source_document_number }) => {
     const goods = missing.get(source_record!);
@@ -130,9 +138,27 @@ const payOpenItems = async (ctx: ActionContext<'erp_payable', unknown>, ticked: 
   return { ...answer, succeeded: paid.map(({ id }) => id), failed };
 };
 
+const needAccount = async (ctx: Ctx, id: string) => {
+  if (!(await ctx.api.object('erp_money_account').findOne({ where: { id } }))) throw { code: 'DOCUMENT_NOT_FOUND' };
+};
 export const payPayables = async (input: Ticked & { money_account: string }, ctx: ActionContext<'erp_payable', unknown>) => {
   const ticked = tickedOf(input, ctx);
   mayPressOn(ctx, ticked, 'erp_enter_money');
-  if (!(await ctx.api.object('erp_money_account').findOne({ where: { id: input.money_account } }))) throw { code: 'DOCUMENT_NOT_FOUND' };
-  return payOpenItems(ctx, ticked, input.money_account);
+  await needAccount(ctx, input.money_account);
+  return payOpenItems(ctx, 'purchase', ticked, input.money_account);
 };
+
+/** From the page of one posted bill: one draft for what is still open on it, less what other drafts hold. Answers that draft, which the page then opens. */
+const payBill = async (input: { money_account: string }, ctx: ActionContext<'erp_sales_bill' | 'erp_purchase_bill', unknown>, side: Side) => {
+  pressedBy(ctx, 'erp_enter_money');
+  const { item: object, link, bill } = PAYS[side];
+  const now = await rowsOf(ctx, bill).findOne({ where: { id: ctx.recordId! }, fields: ['bill_number', link] });
+  const item = now?.[link] && (await rowsOf(ctx, object).findOne({ where: { id: now[link] }, fields: ['id', 'amount'] }));
+  // What we give back for a credit is entered as a payment of its own.
+  if (!item || !(Number(item.amount) > 0)) refuseAll('NO_PAYMENT_MADE', [{ reason: 'nothing_open', params: { documents: String(now?.bill_number ?? '') } }]);
+  await needAccount(ctx, input.money_account);
+  const { drafts, not_here } = await payOpenItems(ctx, side, [item.id], input.money_account);
+  return { id: drafts[0].id, number: drafts[0].number, ...(not_here ? { outcome: 'not_here', not_here } : {}) };
+};
+export const payPurchaseBill = (input: { money_account: string }, ctx: ActionContext<'erp_purchase_bill', unknown>) => payBill(input, ctx, 'purchase');
+export const receiveForSalesBill = (input: { money_account: string }, ctx: ActionContext<'erp_sales_bill', unknown>) => payBill(input, ctx, 'sales');

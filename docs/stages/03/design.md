@@ -53,7 +53,7 @@ from a day on. The accounts manager keeps them and Accounts reads them.
 | Object | What it holds |
 |---|---|
 | `erp_sales_bill` | number, kind (bill, credit, opening, settled outside), customer, bill date, payment terms, due date, currency, billing address (text, filled from the customer when it is empty, and again when the customer changes and no new text is entered with it, also over a text that was typed), reference (the customer's order number, for example; on an *opening* bill the number it had before), *use deposits* (on unless switched off), note, attachments, status, net, tax, total, company amount and rate, the document it reverses, the export it is in |
-| `erp_sales_bill_line` | goods line (optional), bill line it credits (credits only), *price only* (credits only), its tax (credits only, written by Post), category (without goods), item, description, quantity, unit, base units per unit, base quantity, price, discount, amount, tax rate, the bill date once more (the platform converts with a date on the same object) |
+| `erp_sales_bill_line` | goods line (optional), the order of its goods and the status of the bill (copies, so that the page of the order lists it), bill line it credits (credits only), *price only* (credits only), its tax (credits only, written by Post), category (without goods), item, description, quantity, unit, base units per unit, base quantity, price, discount, amount, tax rate, the bill date once more (the platform converts with a date on the same object) |
 | `erp_sales_bill_tax` | tax rate, percentage as it was, amount taxed, tax. One row per rate on the bill |
 | `erp_purchase_bill`, `_line`, `_tax` | as on the sales side, without the billing address and without the reference: the supplier's bill number takes its place. With the supplier, the total as it stands on the supplier's paper, and *difference accepted by*; on a line what was accepted (rule 71); on a credit's line *for goods sent back* |
 | `erp_customer_payment` | number, kind (received, paid back), customer, date, money account, method (transfer, cash, cheque, card, other), reference, currency, amount, amount in the money account's currency if that is another, note, status, the document it reverses, the export it is in |
@@ -74,8 +74,8 @@ as in stage 1. Orders of both kinds get payment terms, a tax rate per line, tax 
 
 | Object | What it holds |
 |---|---|
-| `erp_receivable`, `erp_payable` | customer or supplier, the document it comes from (object, record, number), that document's reference (of a supplier's bill the supplier's number), kind, date, due date, currency, amount, open amount, the order it is for (deposits only) |
-| `erp_receivable_entry`, `erp_payable_entry` | date, open item, amount, currency, kind (posted, matched, written off), match number, reason, source, the entry it reverses, who and when |
+| `erp_receivable`, `erp_payable` | customer or supplier, the document it comes from (object, record, number), that document's reference (of a supplier's bill the supplier's number), kind, date, due date, currency, amount, open amount, how much of it was paid, credited and written off, whether a bill is paid, the order it is for (deposits only) |
+| `erp_receivable_entry`, `erp_payable_entry` | date, open item, amount, currency, kind (posted, matched, written off), match number, the item it was matched with, reason, source, the entry it reverses, who and when |
 | `erp_value_ledger` | date, item, the row of the stock ledger it values and that row's date, the change of the quantity that the amount is for (zero when only the amount changes, minus for a return), company amount, kind (*price*, *added*, *average*; stage 4 adds *material* and *work*), expected yes/no, source (object, record, line, number), who and when |
 | `erp_item_cost` | one row per item: quantity, value and average after the last day with a movement, last known cost (as a value and a quantity), *cost missing* yes/no, valued through (a moment) |
 | `erp_goods_without_cost` | what is behind *Costs missing* (rule 78): one row for each row of the stock ledger with which goods came in that have no cost, with date, quantity, reason and document. The job writes it when it values the item, and takes it away as soon as the goods have a cost |
@@ -638,6 +638,8 @@ without them for everybody else.
   closing, export), Costs (item costs, costs missing, cost entries, margins).
 - **To bill** and **To credit** list goods lines of orders and plain lines; tick and press Bill or Credit.
 - **Payables due:** tick what is to be paid and press **Pay**: one draft payment per supplier and currency.
+- **A posted bill** says what is open on it, whether it is paid, and with which payments, credits and deposits. While something is
+  open, its main button makes a draft payment of that: **Pay**, or **Receive Payment** on a bill to a customer.
 - **Billed, not here** lists the lines of purchase orders and the plain lines that are billed and not received, with item,
   quantity and supplier (rule 70).
 - **Customer and supplier page:** what is open, overdue, deposits, the last payments, Match, Statement.

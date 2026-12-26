@@ -90,13 +90,14 @@ describe('A receipt or a delivery', () => {
     const receipt = await room.received({ with: 'MILL', lines: [{ for: order.lines[0], quantity: 5 }] });
     const back = (await room.stack.seed('erp_purchase_receipt', [{ kind: 'return', status: 'posted', supplier: room.idOf('MILL'), warehouse: room.idOf('MAIN') }]))[0] as Record<string, any>;
     await room.stack.seed('erp_purchase_receipt_line', [{
-      purchase_receipt: back.id, line_number: 1, order_line: order.lines[0], returned_line: receipt.lines[0], item: room.idOf('DESK'), quantity: 0, base_quantity: 0, unit: UNITS.piece, base_unit: UNITS.piece,
+      purchase_receipt: back.id, line_number: 1, order_line: order.lines[0], purchase_order: order.id, document_status: 'posted', returned_line: receipt.lines[0], item: room.idOf('DESK'), quantity: 0, base_quantity: 0, unit: UNITS.piece, base_unit: UNITS.piece,
     }]);
     expect(await room.reverseGoods('purchase', receipt)).toMatchObject({
       ok: false, code: 'HAS_RETURN', message: `${receipt.number} cannot be reversed, because goods of it were returned with ${back.receipt_number}. Reverse the return first.`,
     });
     const engine = room.stack.kernel.getService<any>('objectql');
     await engine.update('erp_purchase_receipt', { id: back.id, status: 'reversed' }, { context: { isSystem: true } });
+    await engine.update('erp_purchase_receipt_line', { document_status: 'reversed' }, { where: { purchase_receipt: back.id }, multi: true, context: { isSystem: true } });
     await room.reversed('purchase', receipt);
   });
 

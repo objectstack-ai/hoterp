@@ -17,7 +17,8 @@ const dependsOn = ['erp_sales_bill', 'erp_customer_payment'];
 
 export const payments: Seed[] = [
   defineSeed(CustomerPayment, { env, externalId: 'id', records: counted(saved.customerPayments) }),
-  defineSeed(Receivable, { env, externalId: 'id', dependsOn, records: counted(saved.receivables) }),
+  // Not on the bill, which names its open item and so comes after it: its id has a form that the loader takes as it is.
+  defineSeed(Receivable, { env, externalId: 'id', dependsOn: ['erp_customer_payment'], records: counted(saved.receivables) }),
   defineSeed(CustomerPaymentLine, { env, externalId: 'id', records: counted(saved.customerPaymentLines) }),
   defineSeed(ReceivableEntry, { env, externalId: 'id', dependsOn, records: counted(saved.receivableEntries) }),
 ];

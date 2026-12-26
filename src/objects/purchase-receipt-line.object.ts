@@ -1,7 +1,7 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { madeQuantity } from './making.js';
-import { lineValidations, movedLine, movedLineGroups } from './order-lines.js';
+import { lineValidations, movedLine, movedLineGroups, ofDocument, orderOfLine } from './order-lines.js';
 import { holdOfLine } from './quality-fields.js';
 import { scrapReasons } from './production-report.object.js';
 import { atMostFiveDecimals } from './quantity.js';
@@ -30,6 +30,8 @@ export const PurchaseReceiptLine = ObjectSchema.create({
       // and what has come or gone out is typed.
     },
     ...movedLine('erp_purchase_order_line', 'erp_purchase_receipt_line', { field: 'supplier', from: 'purchase_receipt.supplier' }),
+    purchase_order: orderOfLine('erp_purchase_order'),
+    ...ofDocument('purchase_receipt', 'receipt_date'),
     hold: holdOfLine,
     // Stage 5B, rule 276 of docs/stages/05/design.md: for a line of outside work, whose quantity is the good pieces. Posting makes the report from them.
     scrapped_quantity: { ...madeQuantity('Scrapped', 'For outside work: pieces that the supplier lost or spoiled. In the base unit.'), min: 0, defaultValue: 0 },
@@ -58,5 +60,5 @@ export const PurchaseReceiptLine = ObjectSchema.create({
   },
   validations: [...lineValidations, atMostFiveDecimals('scrapped_quantity', 'Line {{ record.line_number }}: the scrapped quantity')],
   // By order line: the sums of what is in force, and what drafts already hold. By returned line: what other returns brought.
-  indexes: [{ fields: ['purchase_receipt', 'line_number'] }, { fields: ['order_line'] }, { fields: ['returned_line'] }, { fields: ['hold'] }],
+  indexes: [{ fields: ['purchase_receipt', 'line_number'] }, { fields: ['order_line'] }, { fields: ['purchase_order'] }, { fields: ['returned_line'] }, { fields: ['hold'] }],
 });
