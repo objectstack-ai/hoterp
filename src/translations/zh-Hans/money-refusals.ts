@@ -112,6 +112,9 @@ export const MONEY_REFUSALS = {
   OPENING_DATE_MISSING: {
     message: '这一行没有账单日期。请填写开始使用 HotERP 的那一天。',
   },
+  NOT_THE_OPENING_BILL: {
+    message: '这一行匹配到了 {{document}}，但它不是同一客户或供应商、单号为 {{number}} 的期初账单。导入时请不要自行指定匹配字段。',
+  },
   OPENING_NUMBER_ON_DRAFT: {
     message: '{{party}} 的一张非期初草稿上已有 {{number}}。请删除那张草稿，或去掉这一行。',
   },

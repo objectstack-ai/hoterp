@@ -156,6 +156,11 @@ export const MONEY_REFUSALS = {
     status: 400,
     params: [],
   },
+  NOT_THE_OPENING_BILL: {
+    message: 'The row was matched with {{document}}, which is not an opening bill of the same customer or supplier with the number {{number}}. Import the file without matching fields of your own.',
+    status: 409,
+    params: ['document', 'number'],
+  },
   OPENING_NUMBER_ON_DRAFT: {
     message: '{{party}} has {{number}} on a draft that is not an opening bill. Delete that draft, or leave out the row.',
     status: 409,

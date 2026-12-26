@@ -272,4 +272,32 @@ describe('What is on order', () => {
     await app.sold('S2', [{ item: 'LEG', quantity: 15, promised_on: T(20) }]);
     expect((await app.plans()).suggested).toEqual(['order 50 LEG for T+20 on T+10', 'order 15 PIN for T+20 on T+15']);
   });
+
+  it('EX-05-117: half a piece on a draft', async () => {
+    const ten = async () => {
+      await app.pin();
+      await app.sold('S1', pin(10, { promised_on: T(10) }));
+    };
+    const said = async () => {
+      const { suggested, messages } = await app.plans();
+      return [suggested, messages];
+    };
+    await ten();
+    await app.asked('R1', [['PIN', 2.5, { needed_by: T(10) }]], { submitted: false });
+    expect(await said()).toEqual([['order 8 PIN for T+10 on T+5'], []]);
+    await app.good(app.call('employee', 'PATCH', `/data/erp_purchase_request_line/${app.of('R1/1')}`, { quantity: 3 }));
+    expect(await said()).toEqual([['order 7 PIN for T+10 on T+5'], []]);
+
+    await app.begin();
+    await ten();
+    await app.draftPurchase('P1', pin(2.5, { expected_on: T(10) }));
+    expect(await said()).toEqual([['order 8 PIN for T+10 on T+5'], []]);
+
+    await app.begin();
+    await ten();
+    const box = await app.create('masterData', 'erp_item_unit', { item: app.idOf('PIN'), unit: 'XBX', base_units_per_unit: 12 });
+    await app.asked('R1', [['PIN', 1, { unit: 'XBX', needed_by: T(10) }]], { submitted: false });
+    await app.good(app.call('masterData', 'DELETE', `/data/erp_item_unit/${box.id}`));
+    expect(await said()).toEqual([['order 10 PIN for T+10 on T+5'], []]);
+  });
 });
