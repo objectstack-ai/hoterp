@@ -43,6 +43,20 @@ for (const [screen, use] of [['desktop', {}], ['phone', phone]] as const)
     const find = (picker: Locator, name: string) => picker.getByPlaceholder('Search').fill(name);
     const row = async (object: string, id: string) => (await room.rows(object, { id }))[0];
 
+    test('the owner of the installation deletes a reading and has no button that edits it', async ({ page }) => {
+      const saw = await machine('Owned Saw');
+      await read(saw.id, 100);
+      const [{ id }] = await room.rows(READING, { equipment: saw.id });
+      await openAs(page, room.app, room.app.owner, `${READING}/record/${id}`);
+      const main = page.getByRole('main');
+      await expect(main.getByText('Meter Shows').first()).toBeVisible();
+      await main.getByRole('button', { name: /^More/ }).first().click();
+      await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeVisible();
+      await shot(page, 'reading-of-owner');
+      await expect(page.getByRole('menuitem', { name: /^Edit/ })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /^Edit/, includeHidden: true })).toHaveCount(0);
+    });
+
     test('a manager gives a machine its meter, and the driver enters what it shows', async ({ page, browser }) => {
       const van = await machine('Delivery Truck', {});
       await openAs(page, room.app, room.users.maintenanceManager, `${MACHINE}/record/${van.id}`);
