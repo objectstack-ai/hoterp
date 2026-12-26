@@ -449,16 +449,24 @@ describe('Bills from suppliers, refused and allowed', () => {
       expect((await office.rows('erp_sales_bill', { reference: 'PO-5' })).map(({ id, kind, total }) => [id === reference.id, kind, Number(total)]).sort()).toEqual([[false, 'opening', 40], [true, 'bill', 5]]);
     });
 
-    it('changes no other draft for a program that names its own fields to find one', async () => {
+    describe('for a program that names its own fields to find a draft', () => {
       const opening = { kind: 'opening', opening_amount: 200, bill_date: day(-3) };
-      const drafts = [
-        [['supplier'], await office.draftPurchaseBill({ supplier_bill_number: 'INV-39', lines: [{ price: 77 }] })],
-        [['supplier_bill_number'], await office.draftPurchaseBill({ ...opening, with: 'PAINTCO', supplier_bill_number: 'INV-40' }, 'accountsManager')],
-      ] as const;
-      const before = await office.rows('erp_purchase_bill');
-      for (const [fields] of drafts)
-        expect(await load(`${COLUMNS}\nMILL,INV-40,Opening,${day(-30)},,USD,50,`, [...fields]), fields[0]).toEqual({ created: 0, updated: 0, refused: [[1, expect.stringContaining('NOT_THE_OPENING_BILL: ')]] });
-      expect(await office.rows('erp_purchase_bill')).toEqual(before);
+      const row = `${COLUMNS}\nMILL,INV-40,Opening,${day(-30)},,USD,50,`;
+      it.each([
+        ['an ordinary draft', ['supplier', 'supplier_bill_number'], { supplier_bill_number: 'INV-40', lines: [{ price: 77 }] }],
+        ['the opening draft of another supplier', ['supplier_bill_number'], { ...opening, with: 'PAINTCO', supplier_bill_number: 'INV-40' }],
+        ['the opening draft with another number', ['supplier', 'kind'], { ...opening, supplier_bill_number: 'INV-41' }],
+      ])('leaves %s', async (_, fields, draft) => {
+        await office.draftPurchaseBill(draft, 'accountsManager');
+        const before = await office.rows('erp_purchase_bill');
+        expect(await load(row, fields)).toEqual({ created: 0, updated: 0, refused: [[1, expect.stringContaining('NOT_THE_OPENING_BILL: ')]] });
+        expect(await office.rows('erp_purchase_bill')).toEqual(before);
+      });
+      it('changes the one with the number', async () => {
+        const { id } = await office.draftPurchaseBill({ ...opening, supplier_bill_number: 'INV-40' }, 'accountsManager');
+        expect(await load(row, ['supplier', 'supplier_bill_number'])).toEqual({ created: 0, updated: 1, refused: [] });
+        expect((await office.rows('erp_purchase_bill')).map((bill) => [bill.id, Number(bill.total)])).toEqual([[id, 50]]);
+      });
     });
 
     it('changes no opening draft without a date, and none when two have the number', async () => {
