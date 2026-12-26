@@ -1,6 +1,7 @@
 import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { countedQuantity, finishedOn, operationFields, storedBaseUnit, operationValidations } from './making.js';
+import { PIECES_LISTS } from './quality-fields.js';
 
 /** *Ready* and *left to do* are stored, and so are the order's product and due date, because a list filters and sorts by its own fields only: *To Do* is a list of these. */
 export const WorkOrderOperation = ObjectSchema.create({
@@ -18,6 +19,7 @@ export const WorkOrderOperation = ObjectSchema.create({
   searchableFields: ['name'],
   enable: { files: true },
   relatedLists: [
+    ...PIECES_LISTS,
     { list: 'erp_production_report', columns: ['report_number', 'status', 'report_date', 'good_quantity', 'scrapped_quantity', 'minutes', 'person'] },
     { list: 'erp_work_order_material', label: 'Materials', columns: ['line_number', 'item', 'required_quantity', 'used_quantity', 'still_needed_quantity', 'owed_quantity'] },
     // Stage 5B
@@ -37,7 +39,7 @@ export const WorkOrderOperation = ObjectSchema.create({
     },
     // Stage 5B: src/outside/.
     { key: 'outside', label: 'Outside Work', fields: [
-        'service', 'supplier', 'supplier_name', 'on_order_quantity', 'expected_on', 'to_order_quantity', 'not_needed_quantity', 'sent_quantity', 'at_supplier_quantity', 'at_supplier_since', 'to_send_quantity', 'something_to_send',
+        'service', 'supplier', 'supplier_name', 'on_order_quantity', 'expected_on', 'to_order_quantity', 'not_needed_quantity', 'sent_quantity', 'at_supplier_quantity', 'at_supplier_since', 'materials_out', 'to_send_quantity', 'something_to_send',
       ] },
   ],
   fields: {
@@ -104,6 +106,10 @@ export const WorkOrderOperation = ObjectSchema.create({
     at_supplier_quantity: { ...countedQuantity('At the Supplier', 'What was sent, less what is done.'), visibleWhen: P`has(record.service) && record.service != null` },
     at_supplier_since: {
       type: 'date', label: 'At the Supplier Since', readonly: true, inlineHelpText: 'The day of the earliest issue of which pieces are still there.', visibleWhen: P`has(record.service) && record.service != null`,
+    },
+    materials_out: {
+      type: 'text', label: 'Materials Out', readonly: true, maxLength: 1000, inlineHelpText: 'Materials that were handed out for it, less what was brought back.',
+      visibleWhen: P`has(record.service) && record.service != null`,
     },
     to_order_quantity: { ...countedQuantity('To Order', 'What is left to do and not on order yet.'), visibleWhen: P`has(record.service) && record.service != null` },
     to_send_quantity: { ...countedQuantity('To Send', 'What is ready and not at the supplier yet.'), visibleWhen: P`has(record.service) && record.service != null` },

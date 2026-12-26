@@ -30,7 +30,7 @@ export interface Run {
 }
 /** One attempt at a run. Only the newest one counts. */
 export interface Attempt { run: number; number: number }
-export type Why = 'taken' | 'no active supplier' | 'no active bill' | 'not planned by need' | 'no place any more' | 'not the earliest' | 'would be different now' | 'too many to plan again' | 'another kind';
+export type Why = 'taken' | 'inactive' | 'no active supplier' | 'no active bill' | 'not planned by need' | 'no place any more' | 'not the earliest' | 'would be different now' | 'too many to plan again' | 'another kind';
 export type Accepted = { ok: true; made: string[]; left: { id: number; why: Why }[] } | Extract<Answer, { ok: false }>;
 
 const [MOST_TICKED, MOST_AGAIN, MOST_STARTS] = [500, 50, 3];
@@ -152,9 +152,10 @@ export function createPlanner(stock: Stock['inside'], trade: ReturnType<typeof c
         order: order.id, number: order.number, line: line.line, customer: order.partner, item: line.item, warehouse,
         quantity: formatDecimal(openOf(order, line)), reserved: formatDecimal(line.reserved), promised: line.due, wanted: line.wanted,
       })),
+      // A line that was added to a reopened order was never confirmed, the lines beside it were.
       purchases: lines.filter(({ order }) => order.kind === 'purchase' && (isLive(order) || order.status === 'draft')).map(({ order, line, warehouse }) => ({
-        order: order.id, number: order.number, line: line.line, item: line.item, warehouse, confirmed: isLive(order),
-        quantity: formatDecimal(isLive(order) ? openOf(order, line) : stock.baseOf(line) ?? 0n), expected: line.due, date: order.date, entered: order.entered,
+        order: order.id, number: order.number, line: line.line, item: line.item, warehouse, confirmed: line.confirmed,
+        quantity: formatDecimal(line.confirmed ? openOf(order, line) : stock.baseOf(line) ?? 0n), expected: line.due, date: order.date, entered: line.entered,
         for: refOf(line.for), request: requestedBy.get(keyOf(order.id, String(line.line))),
       })),
       requests: [...requests.values()].filter(({ status }) => status !== 'closed').flatMap((request) => request.lines.map((line) => ({
@@ -277,6 +278,7 @@ export function createPlanner(stock: Stock['inside'], trade: ReturnType<typeof c
   const accept = (way: keyof typeof ACTS, ids: number[], as: string, chosen: string | undefined, by: PermissionSet[]) => {
     allow(by, ACTS[way]);
     if (writing !== null) refuse(264, 'A new plan is being written: try again');
+    trade.inside.checkChosen(chosen);
     if (ids.length > MOST_TICKED) refuse(263, `At most ${MOST_TICKED} suggestions at once, not ${ids.length}`);
     const left: { id: number; why: Why }[] = [];
     const ticked = [...new Set(ids)].flatMap((id) => {
@@ -288,6 +290,7 @@ export function createPlanner(stock: Stock['inside'], trade: ReturnType<typeof c
 
     const supplierOf = ({ item }: Row) => chosen ?? itemOf(item).supplier;
     const whyNot = (row: Row): Why | null => {
+      if (itemOf(row.item).active === false) return 'inactive';
       if (!isPlanned(row.item)) return 'not planned by need';
       if (!isPlace(row.place)) return 'no place any more';
       if ((row.kind === 'make') !== (way === 'make')) return 'another kind';

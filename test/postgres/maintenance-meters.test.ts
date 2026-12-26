@@ -94,6 +94,18 @@ describe('Meters that several people read at once', () => {
     }
   }, 240_000);
 
+  it('EX-06-96 ten people who replace a meter at once with the same numbers replace it once', async () => {
+    const { room, machine, read, people, inOrder } = at;
+    const managers = await room.app.users(10, 'erp_maintenance_manager');
+    for (let round = 0; round < 5; round++) {
+      const equipment = await machine(`ONCE-${round}`);
+      allowed(await read(people[0], equipment, 100, day(-5)));
+      const answers = await allAtOnce(managers, (by) => by.action(MACHINE, 'erp_replace_maintenance_meter', { last_value: 300, first_value: 0 }, equipment));
+      expect(outcomes(answers), `round ${round}`).toEqual({ ok: 1, METER_REPLACED_ALREADY: 9 });
+      expect((await inOrder(equipment)).map(({ value, run }) => [value, run])).toEqual([[100, 100], [300, 300], [0, 300]]);
+    }
+  });
+
   it('a meter is replaced, and the replacement is taken back, while others read', async () => {
     const { room, people, query, checked, machine, read, inOrder } = at;
     for (let round = 0; round < 10; round++) {

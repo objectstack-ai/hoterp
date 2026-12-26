@@ -100,7 +100,7 @@ describe('Making what is missing', () => {
       expect(await shop.makeFor(order.id)).toMatchObject({ ok: false, code: 'ORDER_IS_CANCELLED' });
     });
 
-    it.each(['make', 'request'])('%s asks for no part of a piece where a draft that somebody wrote does: 8 desks beside 2.5', async (how) => {
+    it.each(['make', 'request'])('EX-04-130 half a desk by hand: %s asks for 8 desks beside a draft for 2.5', async (how) => {
       const { id, lines: [line] } = await sold([{ item: 'DESK', quantity: 10 }]);
       await shop.draft('DESK', 2.5, { sales_order_line: line });
       if (how === 'request') {
@@ -110,6 +110,12 @@ describe('Making what is missing', () => {
       expect(await shop.good(shop.makeFor(id))).toMatchObject({ made: [{ item: 'DESK', quantity: 8 }] });
       expect(await made()).toEqual([['DESK', 2.5, 'MAIN'], ['DESK', 8, 'MAIN']]);
       expect(await shop.makeFor(id)).toMatchObject(nothing());
+    });
+
+    it('what is missing beside 2.7 is rounded up, and not to the nearest piece: 8 desks and not 7', async () => {
+      const { id, lines: [line] } = await sold([{ item: 'DESK', quantity: 10 }]);
+      await shop.draft('DESK', 2.7, { sales_order_line: line });
+      expect(await shop.good(shop.makeFor(id))).toMatchObject({ made: [{ item: 'DESK', quantity: 8 }] });
     });
 
     it('works for a line of half a litre, and two batches of one item', async () => {
@@ -155,12 +161,13 @@ describe('Making what is missing', () => {
       await shop.holds({ SCREW: 1000, GLUE: 100, LEG: 10 });
       const { id, number } = await shop.released('DESK', 10);
       expect(await shop.good(shop.makeUnder(id))).toMatchObject({ made: [{ item: 'TOP', quantity: 10 }], bought: 'LEG 30' });
-      expect(await shop.good(shop.requestUnder(id))).toMatchObject({ lines: '1' });
+      const [top] = await shop.drafts();
+      expect(await shop.good(shop.requestUnder(id))).toMatchObject({ lines: '1', outcome: 'drafts', drafts: top.number, partly: '' });
       expect(await asked()).toEqual([[['LEG', 'MAIN', 30]]]);
       const [request] = await shop.asking.requests();
       await shop.asking.asks('submit', request.id, {}, 'production');
       expect(await shop.asking.status(request.id)).toBe('submitted');
-      expect(await shop.requestUnder(id)).toMatchObject({ ok: false, message: `Nothing is missing for ${number}: stock and what is on its way cover it.` });
+      expect(await shop.requestUnder(id)).toMatchObject({ ok: false, message: `These drafts already cover what is missing for ${number}: ${top.number}. Release, submit or confirm them.` });
     });
 
     it.each(['issue', 'delivery'])('a draft %s holds what is free', async (kind) => {
@@ -179,6 +186,50 @@ describe('Making what is missing', () => {
       }
       await shop.good(shop.makeUnder(id));
       expect(await made()).toEqual([['TOP', 3, 'MAIN']]);
+    });
+    it('a draft delivery with half a top, which nobody can post, holds nothing', async () => {
+      await shop.activeBill(TOPS);
+      await shop.holds({ TOP: 6 });
+      const { id } = await shop.released('DESK', 5);
+      await shop.good(shop.tryFree(id));
+      const { id: order, lines: [line] } = await sold([{ item: 'TOP', quantity: 4 }]);
+      await shop.orders.act('sales', 'release', { id: order });
+      await shop.orders.draftGoods('sales', { with: 'NORTH', lines: [{ for: line, quantity: 2.5 }] });
+      expect(await shop.makeUnder(id)).toMatchObject(nothing(expect.not.stringContaining('TOP')));
+      expect(await made()).toEqual([]);
+    });
+    it('half a top on a draft order for the material: the rest is made whole, and both buttons name that order', async () => {
+      await shop.activeBill(TOPS);
+      const { id } = await shop.released('DESK', 10);
+      const material = (await shop.material(id, 'TOP')).id;
+      await shop.orders.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'TOP', quantity: 2.5, work_order_material: material }] } as never);
+      const [{ number }] = await shop.asking.purchaseOrders();
+      expect(await shop.good(shop.makeUnder(id))).toMatchObject({ made: [{ item: 'TOP', quantity: 8 }], partly: number });
+      const [top] = await shop.drafts();
+      expect((await shop.good(shop.requestUnder(id))).drafts).toBe(`${top.number}, ${number}`);
+    });
+
+    it('Request names the drafts that cover other lines apart from those that ask for a part, and one with half a piece has to be put right', async () => {
+      await shop.activeBill(TOPS);
+      await shop.holds({ SCREW: 1000, GLUE: 100 });
+      const { id, number } = await shop.released('DESK', 10);
+      await shop.good(shop.makeUnder(id)); // 10 tops. 40 legs are missing
+      const [top] = await shop.drafts();
+      const leg = (await shop.material(id, 'LEG')).id;
+      const { lines: [half] } = await shop.orders.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'LEG', quantity: 2.5, work_order_material: leg }] } as never);
+      const [bought] = await shop.asking.purchaseOrders();
+      expect(await shop.good(shop.requestUnder(id))).toMatchObject({ lines: '1', outcome: 'drafts_and_partly', drafts: top.number, partly: bought.number });
+      expect(await asked()).toEqual([[['LEG', 'MAIN', 38]]]);
+
+      const [request] = await shop.asking.requests();
+      const covered = `These drafts already cover what is missing for ${number}: ${top.number}, ${request.number}, ${bought.number}. Release, submit or confirm them.`;
+      const putRight = `Put the quantity right first, because it cannot be released, submitted or confirmed as it is: ${bought.number}.`;
+      for (const [press, said] of [[shop.requestUnder, 'Nothing was requested.'], [shop.makeUnder, 'No work order was made.']] as const) {
+        const { ok, message } = (await press(id)) as { ok: boolean; message?: string };
+        expect([ok, message?.split('\n').filter((line) => line !== said)]).toEqual([false, [covered, putRight]]);
+      }
+      await shop.orders.edit('purchase', half, { quantity: 3 });
+      expect(await shop.requestUnder(id)).toMatchObject({ ok: false, message: covered });
     });
     it('a draft issue of its own does not: what it holds is for this order', async () => {
       await shop.activeBill(TOPS);
@@ -266,6 +317,13 @@ describe('Making what is missing', () => {
       await shop.good(shop.makeLow([tops]));
       expect(await made()).toEqual([['DESK', 6, 'MAIN'], ['DESK', 15, 'MAIN']]);
       expect(await shop.asking.requestLow([tops])).toMatchObject({ ok: false, code: 'NOTHING_TO_REQUEST' });
+    });
+
+    it('half a desk on a draft request: the rest is made whole, and the answer names the request', async () => {
+      const desks = await level('DESK', 5, 10);
+      const { number } = await shop.asking.wanted([['DESK', 2.5]]);
+      expect(await shop.good(shop.makeLow([desks]))).toMatchObject({ made: [{ item: 'DESK', quantity: 8 }], partly: [{ item: 'DESK', warehouse: 'MAIN', drafts: number }] });
+      expect(await made()).toEqual([['DESK', 8, 'MAIN']]);
     });
 
     it('*Request* and *Order* take off a draft work order, but not one that was released before', async () => {

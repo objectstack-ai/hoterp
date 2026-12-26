@@ -62,6 +62,9 @@ export const taxOf = (lines: Taxed[], percentages: Map<string, number>, currency
   return { rows, ofLines: ofLines.map((tax) => fromCoins(tax, currency)) };
 };
 
+/** To show to a person, in the decimals of the currency: '1200.00', and in yen '1200'. */
+export const inWords = (amount: number, currency: Currency) => amount.toFixed(decimalsOf(currency));
+
 /** The sum of amounts, exactly. Empty ones are left out. */
 export const sumOf = (amounts: (number | null | undefined)[], currency: Currency) =>
   fromCoins(amounts.reduce<bigint>((sum, amount) => sum + (amount == null ? 0n : inCoins(amount, currency)), 0n), currency);
@@ -73,3 +76,16 @@ export const dueOn = (day: string, terms?: { days?: number | null; from_end_of_m
   const from = terms?.from_end_of_month ? Date.UTC(year, month, 0) : Date.UTC(year, month - 1, date);
   return new Date(from + Number(terms?.days ?? 0) * 86_400_000).toISOString().slice(0, 10);
 };
+
+/**
+ * For whatever takes an amount of money that a person types: refuses one with more decimals than its currency. It is not rounded: a list with such a number has another mistake behind it, and
+ * rounded it would not add up any more. An amount that is empty passes. Whoever calls it declares `AMOUNT_DECIMALS`.
+ */
+export const refuseDecimals = (amount: unknown, currency: string) => {
+  if (amount == null || fromCoins(inCoins(amount, currency), currency) === Number(amount)) return;
+  const decimals = decimalsOf(currency);
+  throw { code: 'AMOUNT_DECIMALS', ...(decimals ? {} : { reason: 'none' }), params: { amount: String(Number(amount)), currency, decimals: String(decimals) } };
+};
+
+/** The number that an opening document had in the old system, and that of a supplier's paper, as they are compared (rules 60 and 69). */
+export const asNumber = (text: unknown) => String(text ?? '').trim().toUpperCase();

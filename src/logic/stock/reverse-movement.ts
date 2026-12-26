@@ -33,13 +33,13 @@ export const reverseMovement = async (input: { movement_date?: string }, ctx: Ac
     const again = await giveBack(ctx, 'erp_stock_movement_line', { stock_movement: id }, id);
     if (CORRECTIONS[reason] && !again.size && !callerMay(ctx, 'erp_post_correction'))
       throw { code: 'REASON_NOT_ALLOWED', reason: 'reversing' };
-    await billedOnMovement(ctx, id, document);
 
     const today = dayText(original.today);
     const document_date = dayText(original.movement_date);
     const date = input.movement_date || today;
     if (date < document_date) throw { code: 'REVERSED_TOO_EARLY', params: { document, document_date } };
     refuseFuture(date, today);
+    await billedOnMovement(ctx, original, { date, today, document });
 
     const transfer = movement_type === 'transfer';
     const from_warehouse = transfer ? original.to_warehouse : original.from_warehouse;
@@ -82,6 +82,10 @@ export const reverseMovement = async (input: { movement_date?: string }, ctx: Ac
     const overtaken = await postRows(ctx, { today, date, rows, check: write, atPosting: async (posted_at) => { await ctx.api.object('erp_stock_movement').update({ id: reversal.id, posted_at }); } });
     // Goods that were sold or bought without an order are not to bill any more. In one statement.
     await ctx.api.object('erp_stock_movement_line').update({ to_bill_quantity: 0 }, { multi: true, where: { stock_movement: id, to_bill_quantity: { $gt: 0 } } });
+    // Nor is what a supplier billed of them here any more (rule 70).
+    if (original.reason === 'purchase' && original.supplier)
+      for (const line of await ctx.api.object('erp_stock_movement_line').find({ where: { stock_movement: id, billed_quantity: { $gt: 0 } }, orderBy: [{ field: 'id', order: 'asc' }], limit: 500 }))
+        await ctx.api.object('erp_stock_movement_line').update({ not_here_quantity: line.billed_quantity }, { where: { id: line.id } });
     return { id: reversal.id, movement_number: reversal.movement_number, ...(await countAgainAnswer(ctx, overtaken)) };
   }, { require: true });
 };

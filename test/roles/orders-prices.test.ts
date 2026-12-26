@@ -6,11 +6,11 @@ import { EVERYBODY as WITH_ORDERS, openWithEverybody, type Company, type Person 
 // "A price never reaches somebody who may not see it": every price field of docs/stages/02/design.md, and what docs/stages/03/design.md adds to orders, asked for in every way the API has, by everybody.
 // Numbers that stand nowhere else in the company, so that they are looked for in the whole answer.
 const VALUES = {
-  erp_sales_order: { total: 3376.41, tax: 675.28, total_with_tax: 4051.69, deposit_percent: 17.43, deposit_amount: 706.21, credit_approved_total: 4063.87 },
-  erp_sales_order_line: { price: 1357.91, discount: 12.53, amount: 2375.53 },
+  erp_sales_order: { total: 3376.41, tax: 675.28, total_with_tax: 4051.69, deposit_percent: 17.43, deposit_amount: 706.21, confirmed_total_with_tax: 4051.69, credit_approved_total: 4063.87 },
+  erp_sales_order_line: { price: 1357.91, discount: 12.53, amount: 2375.53, confirmed_price: 1357.91, confirmed_discount: 12.53 },
   erp_sales_price: { price: 2468.13 },
   erp_purchase_order: { total: 2897.35, tax: 579.47, total_with_tax: 3476.82 },
-  erp_purchase_order_line: { price: 864.21, discount: 7.53, amount: 2397.4 },
+  erp_purchase_order_line: { price: 864.21, discount: 7.53, amount: 2397.4, confirmed_price: 864.21, confirmed_discount: 7.53 },
   erp_supplier_item: { price: 975.31 },
 } as const;
 type Priced = keyof typeof VALUES;
@@ -24,6 +24,8 @@ const COSTS: Record<string, string[]> = {
   erp_sales_margin: ['erp_accounts_manager'],
   erp_export_invoice_row: ['erp_accounts', 'erp_accounts_manager'],
 };
+/** Worked out for whoever asked, who is the only one that sees it: test/money/credit/who-owes.test.ts. */
+const STATEMENT = /^erp_statement/;
 /** Their side: who sees the prices of its orders reads its bills. */
 const ofSales = (object: string) => /sales|customer|receivable/.test(object);
 const PRICES = Object.entries(VALUES).flatMap(([object, fields]) => Object.entries(fields).map(([field, value]) => ({ object: object as Priced, field, value })));
@@ -35,7 +37,7 @@ const ACCOUNTS: Person[] = ['accounts', 'accountsManager'];
 /** Since stage 4 Production reads the orders that it makes for, and Shop Floor and who fetches materials the work orders that name them. */
 const EVERYBODY: Person[] = [...WITH_ORDERS, 'production', 'shopFloor', 'fetchesMaterials'];
 const READS_ORDERS: Person[] = ['clerk', 'manager', 'sales', 'purchasing', 'production', ...ACCOUNTS, 'administrator', 'installer'];
-/** Who reads the records, who of them the prices on them, and who exports. The installer has every right to records, and no capability of ours: no price. */
+/** Who reads the records, who of them the prices on them, and who exports. The installer has every right to records, and no capability of ours: no price, but for those that a bill takes over, which are the bill's own. */
 const WHO: Record<Priced, { reads: Person[]; sees: Person[]; exports: Person[] }> = {
   erp_sales_order: { reads: READS_ORDERS, sees: ['sales', ...ACCOUNTS, 'administrator'], exports: ['manager', 'sales', 'administrator', 'installer'] },
   erp_sales_order_line: { reads: READS_ORDERS, sees: ['sales', ...ACCOUNTS, 'administrator'], exports: ['manager', 'sales', 'administrator', 'installer'] },
@@ -87,7 +89,9 @@ describe('A price never reaches somebody who may not see it', () => {
     for (const [side, party, item] of [['sales', { customer: room.idOf('SOUTH') }, 'receivable'], ['purchase', { supplier: MILL }, 'payable']] as const) {
       const [order, order_line] = [ids[`erp_${side}_order`], ids[`erp_${side}_order_line`]];
       const [bill, payment] = [`${side}_bill`, side === 'sales' ? 'customer_payment' : 'supplier_payment'];
-      await seed(`erp_${bill}_line`, { [bill]: await seed(`erp_${bill}`, { ...party }), order_line, quantity: 1, price: 5 });
+      // A bill takes over the price of the order, and whoever reads the bill reads it there. Goods that were settled outside, and those on a supplier's paper, have a price of their own, so that of the order can only come through the link.
+      const own = side === 'sales' ? { kind: 'settled_outside' } : {};
+      await seed(`erp_${bill}_line`, { [bill]: await seed(`erp_${bill}`, { ...party, ...own }), order_line, quantity: 1, price: 5, discount: 1 });
       await seed(`erp_${payment}_line`, { [payment]: await seed(`erp_${payment}`, { ...party, money_account: account, amount: 5 }), order, amount: 5 });
       await seed(`erp_${item}`, {
         ...party, order, kind: 'deposit', source_object: 'none', source_record: 'none', source_document_number: 'D1', currency: 'USD', amount: 5, open_amount: 5, item_date: '2026-01-01',
@@ -106,7 +110,7 @@ describe('A price never reaches somebody who may not see it', () => {
     for (const text of ['12397.4', '2397.41', '"2026-12-24T14:50:12397.4Z"']) expect(has(text, 2397.4), text).toBe(false);
     // By their names alone, so that a new price fails here also when its author forgot to say who may see it.
     const pricesOf = (fields: object) => Object.keys(fields).filter((field) => /price|discount|amount|total|^tax$|deposit/.test(field) && !NO_PRICE.includes(field));
-    const priced = config.objects!.filter(({ name }) => !MONEY.test(name) && !(name in COSTS)).flatMap(({ name, fields }) => pricesOf(fields).map((field) => `${name}.${field}`));
+    const priced = config.objects!.filter(({ name }) => !MONEY.test(name) && !(name in COSTS) && !STATEMENT.test(name)).flatMap(({ name, fields }) => pricesOf(fields).map((field) => `${name}.${field}`));
     expect(PRICES.map(({ object, field }) => `${object}.${field}`).sort()).toEqual(priced.sort());
     // Amounts are on bills and payments in many fields. There the whole record is kept from the others.
     const readersOf = (name: string) => config.permissions!.filter(({ objects }) => objects?.[name]?.allowRead).map((set) => set.name).sort();
@@ -114,6 +118,8 @@ describe('A price never reaches somebody who may not see it', () => {
     for (const { name } of config.objects!.filter(({ name, fields }) => MONEY.test(name) && pricesOf(fields).length)) {
       expect(readersOf(name), name).toEqual(['erp_accounts', 'erp_accounts_manager', ofSales(name) ? 'erp_sales' : 'erp_purchasing']);
     }
+    const statements = config.objects!.filter(({ name }) => STATEMENT.test(name));
+    expect(statements.map(({ name, sharingModel }) => [name, sharingModel])).toEqual([['erp_statement', 'private'], ['erp_statement_line', 'controlled_by_parent']]);
     for (const { object, field, value } of PRICES) expect([object, field, Number((await room.rows(object, { id: ids[object] }))[0][field])]).toEqual([object, field, value]);
   });
 
@@ -142,7 +148,8 @@ describe('A price never reaches somebody who may not see it', () => {
 
   it('nor does anybody else learn how an order is taxed: the rate of a line, and what each rate is on', async () => {
     for (const [object, field] of [
-      ['erp_sales_order', 'taxed_by_rate'], ['erp_sales_order_line', 'tax_rate'], ['erp_purchase_order', 'taxed_by_rate'], ['erp_purchase_order_line', 'tax_rate'],
+      ['erp_sales_order', 'taxed_by_rate'], ['erp_sales_order_line', 'tax_rate'], ['erp_sales_order_line', 'confirmed_tax_rate'],
+      ['erp_purchase_order', 'taxed_by_rate'], ['erp_purchase_order_line', 'tax_rate'], ['erp_purchase_order_line', 'confirmed_tax_rate'],
     ] as const) {
       expect(JSON.stringify((await room.rows(object, { id: ids[object] }))[0][field])).toContain(rate);
       const { reads, sees } = WHO[object];
@@ -152,7 +159,7 @@ describe('A price never reaches somebody who may not see it', () => {
           expect([person, how, object, status, text.includes(rate)]).toEqual([person, how, object, reads.includes(person) ? 200 : 403, sees.includes(person)]);
         }
         if (field === 'taxed_by_rate' || sees.includes(person)) continue;
-        const { status, text } = await room.words(person, 'POST', `/data/${object}/query`, { where: { tax_rate: rate } });
+        const { status, text } = await room.words(person, 'POST', `/data/${object}/query`, { where: { [field]: rate } });
         expect([person, object, status === 200 && text.includes(ids[object])]).toEqual([person, object, false]);
       }
     }
@@ -164,7 +171,7 @@ describe('A price never reaches somebody who may not see it', () => {
   const questions = ({ object, field, value }: (typeof PRICES)[number]): [string, string, string, unknown?][] => {
     const query = (body: unknown): [string, string, unknown] => ['POST', `/data/${object}/query`, body];
     const above = { [field]: { $gt: value - 1 } };
-    const inOneCurrency = ['total', 'tax', 'total_with_tax', 'deposit_amount', 'credit_approved_total'].includes(field) ? { groupBy: ['currency'] } : {};
+    const inOneCurrency = ['total', 'tax', 'total_with_tax', 'deposit_amount', 'confirmed_total_with_tax', 'credit_approved_total'].includes(field) ? { groupBy: ['currency'] } : {};
     return [
       ['filters', 'GET', `/data/${object}?filter=${encodeURIComponent(JSON.stringify(above))}`],
       ['filters by its value', 'GET', `/data/${object}?${field}=${value}`],
@@ -178,7 +185,7 @@ describe('A price never reaches somebody who may not see it', () => {
       // The amount of a line is in the currency of its order, so nobody can add up lines, not even who sees them.
       ...(field === 'amount' ? [] : [
         ['takes the highest', ...query({ ...inOneCurrency, aggregations: [{ function: 'max', field, alias: 'highest' }] })],
-        ['adds them up', ...query({ ...inOneCurrency, aggregations: [{ function: ['discount', 'deposit_percent'].includes(field) ? 'avg' : 'sum', field, alias: 'sum' }] })],
+        ['adds them up', ...query({ ...inOneCurrency, aggregations: [{ function: ['discount', 'confirmed_discount', 'deposit_percent'].includes(field) ? 'avg' : 'sum', field, alias: 'sum' }] })],
       ] as [string, string, string, unknown][]),
       ['counts those above', ...query({ aggregations: [{ function: 'count', field: 'id', alias: 'rows', filter: above }] })],
     ];
@@ -268,7 +275,7 @@ describe('A price never reaches somebody who may not see it', () => {
 
   it('nor on a tile or in a report: a dataset is asked for by a price only by who sees it', async () => {
     const datasets = config.datasets!.filter(({ object }) => object in VALUES);
-    expect(datasets.map(({ object }) => object).sort()).toEqual(['erp_purchase_order', 'erp_purchase_order_line', 'erp_sales_order', 'erp_sales_order_line']);
+    expect([...new Set(datasets.map(({ object }) => object))].sort()).toEqual(['erp_purchase_order', 'erp_purchase_order_line', 'erp_sales_order', 'erp_sales_order_line']);
     for (const { name, object, measures } of datasets) {
       expect(JSON.stringify(datasets), 'no dataset has a price').not.toMatch(/price|discount|amount|total|tax|deposit/);
       for (const [field, value] of Object.entries(VALUES[object as Priced])) {

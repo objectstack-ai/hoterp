@@ -4,6 +4,8 @@ import { runWorkshop } from '../making/workshop';
 import { inspectionRoom } from '../quality/inspection-room';
 
 const jitter = (milliseconds = 40) => new Promise((done) => setTimeout(done, Math.random() * milliseconds));
+/** Release looks at much before it takes the plans. A plan that is made inactive a little later loses now and then. */
+const LATER = 300;
 const says = (answers: Answer[]) => answers.map(({ ok, code, message }) => (ok ? 'ok' : `${code} ${message}`)).join('\n');
 
 /** Rules 201 and 208 of docs/stages/06-quality/design.md with several people at once: nothing that is at work names a plan that is inactive. */
@@ -52,8 +54,9 @@ describe('the inspection plan of an operation on PostgreSQL', () => {
     for (let round = 0; round < 20; round++) {
       const plan = await newPlan();
       const id = await draftWith(plan);
-      const answers = await Promise.all([jitter().then(() => inactive(plan)), jitter().then(() => release(id, planners[0]))]);
+      const answers = await Promise.all([jitter(LATER).then(() => inactive(plan)), jitter().then(() => release(id, planners[0]))]);
       expect(answers.filter(({ ok }) => ok), says(answers)).toHaveLength(1);
+      expect(answers.find(({ ok }) => !ok)).toMatchObject({ code: answers[0].ok ? 'WORK_ORDER_NOT_READY' : 'INSPECTION_PLAN_OF_OPERATIONS' });
       expect([await isActive(plan), await statusOf(id)]).toEqual(answers[0].ok ? [false, 'draft'] : [true, 'released']);
     }
   }, 180_000);
@@ -63,7 +66,7 @@ describe('the inspection plan of an operation on PostgreSQL', () => {
       const [a, b] = [await newPlan(), await newPlan()];
       const orders = [await draftWith(a, b), await draftWith(b, a)];
       const answers = await Promise.all([
-        ...orders.map((id, i) => jitter().then(() => release(id, planners[i]))), ...[a, b].map((plan, i) => jitter().then(() => inactive(plan, managers[i]))),
+        ...orders.map((id, i) => jitter().then(() => release(id, planners[i]))), ...[a, b].map((plan, i) => jitter(LATER).then(() => inactive(plan, managers[i]))),
       ]);
       for (const { ok, code } of answers) if (!ok) expect(['WORK_ORDER_NOT_READY', 'INSPECTION_PLAN_OF_OPERATIONS'], says(answers)).toContain(code);
       const statuses = await Promise.all(orders.map((id) => statusOf(id)));

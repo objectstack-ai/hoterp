@@ -1094,3 +1094,138 @@ early*, T+60, on W2. There is no suggestion. In the second case W2 and W3 take f
 the customer's 10 are not covered: order 10 for T+60.
 
 Rules 257, 259, 260, 261.
+
+### EX-05-108 A draft for nothing
+
+PIN is made here in this example, takes 12 days and has an active bill without planned materials. A work order for 0 PIN was never released, due T+6. A
+customer needs 4 on T+30. A run. In a second case the work order is for 4.
+
+**Answer.** Make 4 for T+30, start on T+18, and no message on the work order, although T+6 less 12 days is over: it keeps the plan from nothing. In the
+second case no suggestion; on the work order *too early*, T+30, and not *still a draft*, because T+30 less 12 days is T+18.
+
+Rules 255, 257, 261.
+
+### EX-05-109 Nobody waits for what is finished
+
+Two work orders are released, each makes 10 PIN out of 10 PIN in MAIN, start on T+2, due on T+4. WA takes them by hand; its 10 are reported before
+any were issued, and are used up since: it has nothing left to make and still needs 10. A purchase order brings 10 PIN into MAIN on T+30. A run.
+
+**Answer.** WA is no supply, so WB cannot come to wait for it. WA takes what WB makes, WB takes the purchase order: *needed earlier*, T+2, on both.
+No suggestion.
+
+Rules 255, 257, 261.
+
+### EX-05-110 A line added to a reopened order
+
+A purchase order for 10 PIN is confirmed, *expected on* T+15. It is reopened and a second line is added, 5 PIN for T+15. A customer needs 15 on T+20. A run.
+Then the order is confirmed. A run.
+
+**Answer.** Both runs count 15: the new line is on its way like any draft, 5 for T+15. No suggestion and no message.
+
+Rules 254, 255, 261.
+
+### EX-05-111 A request ordered to two places
+
+A submitted request for 10 PIN in MAIN, *needed by* T+15. Two drafts of purchase orders name its line, both *expected on* T+15: P1 with 10 into
+YARD, which is not planned, and P2 with 10 into MAIN. A customer needs 25 from MAIN on T+20. A run. In a second case P1 has 4, in a third 14. In a
+fourth there is one draft alone, 10 LEG into MAIN for T+15, which names that line, and another customer needs 15 LEG on T+20. In a fifth there is
+one draft alone for 10 PIN, which names the line and has no warehouse yet.
+
+**Answer.** For MAIN the request counts for nothing any more, because P1 takes all of it elsewhere, and P2 brings 10: order 15 PIN. In the second case
+the request counts 6 and P2 what goes beyond it, 4: order 15 again. In the third the request counts for nothing, not for less, and P2 for 10:
+order 15. In the fourth the LEG take nothing from the request, which counts 10: order 15 PIN; the draft brings 10 LEG, and the 5 that are
+missing are raised to 50. In the fifth the request counts 10 and the draft nowhere: order 15.
+
+Rule 255.
+
+### EX-05-112 What the paper says
+
+The usual order; the instructions of *Coat* say "RAL 9005". *Order Outside Work*; the draft is confirmed and printed. The work order is
+reopened, the instructions are changed to "RAL 9016", and it is released. The purchase order is printed again. Then it is reopened,
+confirmed and printed.
+
+**Answer.** *Work to Do* on the line names the work order, *Coat*, its instructions and FRAME, from the draft on. The first two prints say
+RAL 9005, the third, of revision 2, RAL 9016. *Outside Work* on the order is yes since the first Confirm. Nobody can type in either field.
+
+Rule 272.
+
+### EX-05-113 Made from now on, and bought once more
+
+PIN has a supplier. A customer needs 4 on T+10. A run. Then PIN is changed to *making*, takes 2 days and gets an active bill without planned
+materials. *Order* on the suggestion. A run. In another case PIN is made, takes 2 days and has that bill; after the run it is changed to
+*buying* and takes 5 days. *Make* on the suggestion. A run.
+
+**Answer.** The run suggests to order 4 on T+5. The draft purchase order has 4 PIN, *expected on* T+5 + 2 = T+7. The next run suggests
+nothing and has no message. In the other case the run suggests to make 4, start on T+8. The draft work order starts on T+8 and is due on T+8
++ 5 = T+13. The next run suggests nothing: *needed earlier*, T+10, on the work order, and the customer's line is on *Late for customers*
+with T+13.
+
+Rules 255, 259, 261, 263.
+
+### EX-05-114 A line for an operation that is gone
+
+A work order for 20 FRAME was never released. In the same instant Purchasing adds a line for *Coat* to a draft purchase order, and
+Production deletes *Coat*. Twenty rounds. Where both are done, the purchase order is confirmed; then the line is deleted.
+
+**Answer.** Either one of the two is refused, or both are done and the line stays on the draft, in no *on order*. Confirm refuses that line
+and says to delete it. After that nothing of it is left.
+
+Rules 272, 279, *Order of writes*.
+
+### EX-05-115 What an issue tells
+
+The issue of EX-05-31 is posted. *Shop Floor* opens it, then Bright Coating, then the purchase order. *Fetches Materials* does the same, and
+Production where part 4B is not installed.
+
+**Answer.** All three read on the issue the name and the delivery address of Bright Coating and the number of the purchase order. None of
+them can open the supplier or the purchase order, and no price is shown.
+
+Rule 274, *Who may do what*.
+
+### EX-05-116 Done in the house, and still on order
+
+The usual order, 20 COATING confirmed, 5 pieces sent. Receive 5 + 0. The purchase order is closed. The work order is reopened, the service
+of *Coat* is emptied, and it is released. Then the purchase order is reopened. Its confirmation is tried; the line is set to 5, and it is
+confirmed.
+
+**Answer.**
+
+| Of *Coat* | on order | left to do | not needed | to order | to send |
+|---|---|---|---|---|---|
+| the work order released | 0 | 15 | 0 | 0 | 0 |
+| the purchase order reopened | 15 | 15 | 15 | 0 | 0 |
+| confirmed with 5 | 0 | 15 | 0 | 0 | 0 |
+
+While the purchase order is reopened, *Coat* stands under *not needed any more*, and Finish of the work order would name the purchase order.
+The first Confirm is refused: 15 are open on the line, and *Coat* has no service any more.
+
+Rules 271, 272, 278.
+
+### EX-05-117 Half a piece on a draft
+
+PIN has no decimals. 10 are needed on T+10. A draft request asks for 2.5 PIN, needed by T+10, which Submit would refuse. A run. Then the
+draft is put right to 3, and a run. In a second case the 2.5 stand on a line of a draft purchase order, expected on T+10. In a third the
+draft request asks for 1 box, and PIN has no unit box any more.
+
+**Answer.** 10 − 2.5 = 7.5: order 8 on T+5. After the draft is put right: 10 − 3 = 7, order 7 on T+5. In the second case order 8. In the
+third the box counts for nothing: order 10. No message on any of the drafts: T+10 less 5 days is not before today.
+
+Rules 255, 257, 258, 261.
+
+### EX-05-118 Half a piece of outside work
+
+The usual order. A draft purchase order for Bright Coating has a line of 2.5 COATING for *Coat*, which Confirm would refuse. *Order Outside
+Work* on *Coat*. Then the first line is put right to 2, and both orders are confirmed.
+
+**Answer.** 20 − 2.5 = 17.5: a draft for 18, and the answer names the first draft. Confirmed: on order 2 + 18 = 20, to order 0, not needed 0.
+
+Rules 272, 273, 278.
+
+### EX-05-119 A service with more decimals than its product
+
+The usual order, but COATING has 1 decimal. A draft purchase order for Bright Coating has a line of 2.5 COATING for *Coat*. *Order Outside
+Work* on *Coat*.
+
+**Answer.** 20 − 2.5 = 17.5: a draft for 18, because a FRAME has no decimals.
+
+Rules 271, 273.

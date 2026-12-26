@@ -1,0 +1,183 @@
+import { definePermissionSet } from '@objectstack/spec/security';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { Customer } from '../../src/objects/customer.object';
+import { ItemGroup } from '../../src/objects/item-group.object';
+import { Settings } from '../../src/objects/settings.object';
+import config from '../fixtures/config';
+import type { Role } from '../fixtures/stock-company';
+import { openAccountsOffice, type AccountsOffice } from '../money/accounts-office';
+import { EVERYBODY, withAdministrators, type Person } from './orders-people';
+
+/** What a customer's own administrator could make: it edits customers and names no field. The second one knows *On Hold* too. */
+const ownSet = (name: string, systemPermissions: string[] = []) => definePermissionSet({ name, label: name, objects: { erp_customer: { allowRead: true, allowCreate: true, allowEdit: true } }, systemPermissions });
+const OWN = [ownSet('test_edits_customers'), ownSet('test_edits_customers_and_holds', ['erp_see_customer_hold'])];
+
+/** The fields of the three records that master data and the accounts manager share. A new one is added here, to whoever writes it. */
+const WRITTEN_BY = {
+  erp_customer: {
+    masterData: ['code', 'name', 'tax_number', 'contact_person', 'phone', 'email', 'billing_address', 'delivery_address', 'currency', 'payment_terms', 'tax_rate', 'active'],
+    accountsManager: ['credit_limit', 'on_hold'],
+  },
+  erp_item_group: { masterData: ['name', 'parent_group'], accountsManager: ['sales_account', 'purchase_account'] },
+  erp_settings: {
+    masterData: ['key', 'main_warehouse', 'too_early_days', 'less_needed_percent', 'reserve_days_ahead'],
+    accountsManager: [
+      'stock_account', 'cost_of_goods_account', 'received_not_billed_account', 'billed_not_here_account', 'production_account', 'opening_stock_account', 'count_differences_account',
+      'scrap_account', 'own_use_account', 'samples_account', 'brought_back_account',
+    ],
+  },
+};
+
+/** The table of *Who may do what* of docs/stages/03/design.md, as far as orders, customers, item groups, exchange rates and Settings go. Bills and payments: test/roles/matrix.test.ts and test/money. */
+describe('EX-03-165 The role table, second part, but for the delivery to a customer on hold (rule 85)', () => {
+  let office: AccountsOffice & Awaited<ReturnType<typeof withAdministrators>>;
+  const at: Record<'settings' | 'group' | 'north' | 'place' | 'rate' | 'order', string> = { settings: '', group: '', north: '', place: '', rate: '', order: '' };
+  beforeAll(async () => {
+    office = await withAdministrators(await openAccountsOffice({ ...config, permissions: [...config.permissions!, ...OWN] } as typeof config));
+    const seed = async (object: string, values: Record<string, unknown>) => `${object}/${(await office.stack.seed(object, [values]))[0].id}`;
+    at.settings = await seed('erp_settings', { key: 'settings' });
+    at.group = await seed('erp_item_group', { name: 'Furniture' });
+    at.north = `erp_customer/${office.idOf('NORTH')}`;
+    await office.write('erp_customer', { id: office.idOf('NORTH'), credit_limit: 5000, on_hold: true });
+    at.place = await seed('erp_customer_address', { customer: office.idOf('NORTH'), name: 'Yard', address: { street: 'Dock Road 4' } });
+    at.rate = `sys_exchange_rate/${(await office.exchange('EUR', 0.9, '2026-01-01')).id}`;
+    at.order = `erp_sales_order/${(await office.draftOrder('sales', { with: 'SOUTH', lines: [{ item: 'DESK', quantity: 10, price: 180 }] })).id}`;
+  });
+  afterAll(() => office?.close());
+
+  const now = async (path: string, field: string) => {
+    const [object, id] = path.split('/');
+    return (await office.rows(object, { id }))[0][field] ?? null;
+  };
+  /** Changes one field and says whether it was changed: what somebody may not write is refused, or left out. */
+  const writes = async (person: Person, path: string, field: string, value: unknown) => {
+    const before = await now(path, field);
+    expect(before, `${path} ${field}`).not.toEqual(value);
+    const { ok } = await office.ask(person, 'PATCH', path, { [field]: value });
+    const after = await now(path, field);
+    const [object, id] = path.split('/');
+    await office.write(object, { id, [field]: before });
+    if (!ok) expect(after).toEqual(before);
+    return ok && String(after) === String(value);
+  };
+  /** Somebody new who holds these sets, and Employee as everybody does. */
+  const newcomer = async (...sets: string[]) => {
+    const email = `${sets.join('-')}@example.com`;
+    (office.tokens as Record<string, string>)[email] = await office.stack.signUp(email);
+    const [{ id: user_id }] = await office.rows('sys_user', { email });
+    for (const permission_set of sets) await office.stack.seed('sys_user_permission_set', [{ user_id, permission_set }]);
+    return email as Person;
+  };
+  /** Whether the record is there for this person, with a value in the field. */
+  const reads = async (person: Person, path: string, field: string) => {
+    const { ok, data } = await office.ask(person, 'GET', path);
+    return ok && (data.record ?? data)[field] != null;
+  };
+
+  it.each<[Person, string, boolean[]]>([
+    ['accountsManager', 'the accounts, and nothing else of Settings and of an item group', [true, true, false, false]],
+    ['masterData', 'everything but the accounts', [false, false, true, true]],
+    ['accounts', 'none of it', [false, false, false, false]],
+    ['administrator', 'all of it', [true, true, true, true]],
+  ])('%s writes %s', async (person, _what, may) => {
+    expect([
+      await writes(person, at.settings, 'stock_account', '1200'),
+      await writes(person, at.group, 'sales_account', '4000'),
+      await writes(person, at.settings, 'main_warehouse', office.idOf('MAIN')),
+      await writes(person, at.group, 'name', 'Tables'),
+    ]).toEqual(may);
+  });
+
+  it('master data makes a group without accounts, and none with one', async () => {
+    const made = (values: Record<string, unknown>) => office.ask('masterData', 'POST', 'erp_item_group', values);
+    expect(await made({ name: 'Chairs' })).toMatchObject({ ok: true });
+    expect(await made({ name: 'Lamps', sales_account: '4100' })).toMatchObject({ ok: false, status: 403 });
+    expect(await office.rows('erp_item_group', { name: 'Lamps' })).toEqual([]);
+  });
+
+  it('whoever reads Settings and groups reads the accounts', async () => {
+    await office.write('erp_settings', { id: at.settings.split('/')[1], stock_account: '1200' });
+    await office.write('erp_item_group', { id: at.group.split('/')[1], sales_account: '4000' });
+    for (const person of ['sales', 'purchasing', 'manager', 'accounts', 'accountsManager', 'masterData'] as const)
+      expect([person, await reads(person, at.settings, 'stock_account'), await reads(person, at.group, 'sales_account')]).toEqual([person, true, true]);
+  });
+
+  it('exchange rates are read by Accounts, and kept by the accounts manager', async () => {
+    const enters = async (person: Person, currency: string) => (await office.ask(person, 'POST', 'sys_exchange_rate', { currency, rate: 2, effective_date: '2026-01-01' })).ok;
+    expect([await reads('accounts', at.rate, 'rate'), await enters('accounts', 'CHF'), await writes('accounts', at.rate, 'rate', 0.8)]).toEqual([true, false, false]);
+    expect([await enters('accountsManager', 'JPY'), await writes('accountsManager', at.rate, 'rate', 0.8)]).toEqual([true, true]);
+    const removes = async (person: Person) => (await office.ask(person, 'DELETE', at.rate)).ok;
+    expect([await removes('accounts'), await reads('accounts', at.rate, 'rate'), await enters('accountsManager', 'SEK')]).toEqual([false, true, true]);
+    const [{ id: krona }] = await office.rows('sys_exchange_rate', { currency: 'SEK' });
+    expect(await office.ask('accountsManager', 'DELETE', `sys_exchange_rate/${krona}`)).toMatchObject({ ok: true });
+    for (const person of ['sales', 'purchasing', 'manager', 'masterData', 'clerk', 'employee'] as const) expect([person, await reads(person, at.rate, 'rate'), await enters(person, 'GBP')]).toEqual([person, false, false]);
+  });
+
+  it('every member reads payment terms and tax rates, and only the accounts manager keeps them', async () => {
+    const values = { erp_payment_terms: { name: '30 days', days: 30 }, erp_tax_rate: { name: 'VAT 20', percentage: 20 } };
+    for (const [object, one] of Object.entries(values)) {
+      const { data } = await office.ask('accountsManager', 'POST', object, one);
+      const path = `${object}/${(data.record ?? data).id}`;
+      for (const person of EVERYBODY) {
+        const keeps = ['accountsManager', 'administrator', 'installer'].includes(person);
+        expect([object, person, await reads(person, path, 'name'), await writes(person, path, 'name', `By ${person}`)]).toEqual([object, person, true, keeps]);
+      }
+    }
+  });
+
+  it('Accounts and its manager open the other addresses of a customer, and change none', async () => {
+    for (const person of ['accounts', 'accountsManager'] as const) expect([await reads(person, at.place, 'name'), await writes(person, at.place, 'name', 'Shed')]).toEqual([true, false]);
+  });
+
+  it('whoever reads a customer sees that it is on hold, and only the accounts manager says so', async () => {
+    for (const person of ['clerk', 'manager', 'masterData', 'sales', 'purchasing', 'production', 'accounts', 'inspector'] as const)
+      expect([person, await reads(person, at.north, 'on_hold'), await writes(person, at.north, 'on_hold', false)]).toEqual([person, true, false]);
+    expect([await reads('accountsManager', at.north, 'on_hold'), await writes('accountsManager', at.north, 'on_hold', false)]).toEqual([true, true]);
+  });
+
+  it('nobody else takes a hold off: not whoever administers the installation, and not with a set of their own', async () => {
+    const own = await newcomer('test_edits_customers');
+    for (const person of ['installer', own] as const) {
+      expect(await writes(person, at.north, 'name', 'North Inc.')).toBe(true);
+      expect([person, await reads(person, at.north, 'on_hold'), await writes(person, at.north, 'on_hold', false)]).toEqual([person, false, false]);
+    }
+    // Beside a set of ours, which says that it only reads *On Hold*.
+    for (const set of ['erp_stock_clerk', 'erp_stock_manager', 'erp_master_data', 'erp_sales', 'erp_purchasing', 'erp_production', 'erp_accounts', 'erp_inspector', 'erp_quality_manager']) {
+      const person = await newcomer(set, 'test_edits_customers_and_holds');
+      expect([person, await reads(person, at.north, 'on_hold'), await writes(person, at.north, 'on_hold', false)]).toEqual([person, true, false]);
+    }
+  });
+
+  it('somebody with both sets writes all of it', async () => {
+    const both = await newcomer('erp_master_data', 'erp_accounts_manager');
+    expect([await writes(both, at.north, 'name', 'North Inc.'), await writes(both, at.north, 'credit_limit', 900), await writes(both, at.north, 'on_hold', false)]).toEqual([true, true, true]);
+    expect([await writes(both, at.group, 'name', 'Tables'), await writes(both, at.group, 'sales_account', '4100'), await writes(both, at.settings, 'stock_account', '1300')]).toEqual([true, true, true]);
+  });
+
+  it('every field of the three records has one of the two who writes it', () => {
+    const sets = Object.fromEntries(config.permissions!.map((set) => [set.name, set.fields ?? {}]));
+    for (const [object, { fields }] of Object.entries({ erp_customer: Customer, erp_item_group: ItemGroup, erp_settings: Settings })) {
+      const { masterData, accountsManager } = WRITTEN_BY[object as keyof typeof WRITTEN_BY];
+      expect(Object.keys(fields).sort(), object).toEqual([...masterData, ...accountsManager].sort());
+      const written = (set: string) => Object.keys(fields).filter((field) => sets[set][`${object}.${field}`]?.editable).sort();
+      expect([object, written('erp_master_data'), written('erp_accounts_manager')]).toEqual([object, [...masterData].sort(), [...accountsManager].sort()]);
+    }
+  });
+
+  it('the credit limit is read by Sales and Accounts, and written by the accounts manager', async () => {
+    const table = { clerk: [false, false], manager: [false, false], masterData: [false, false], purchasing: [false, false], sales: [true, false], accounts: [true, false], accountsManager: [true, true] };
+    for (const [person, answer] of Object.entries(table) as [Role, boolean[]][])
+      expect([person, await reads(person, at.north, 'credit_limit'), await writes(person, at.north, 'credit_limit', 900)]).toEqual([person, ...answer]);
+  });
+
+  it('master data makes a customer, who is not on hold, and does not say so', async () => {
+    const make = (values: Record<string, unknown>) => office.ask('masterData', 'POST', 'erp_customer', values);
+    expect(await make({ code: 'EAST', name: 'East' })).toMatchObject({ ok: true });
+    expect((await office.rows('erp_customer', { code: 'EAST' }))[0].on_hold).toBeFalsy();
+    expect(await make({ code: 'WEST', name: 'West', on_hold: true })).toMatchObject({ ok: false });
+  });
+
+  it('whoever administers the installation reads an order, and no price on it', async () => {
+    expect([await reads('installer', at.order, 'order_number'), await reads('installer', at.order, 'total')]).toEqual([true, false]);
+  });
+});

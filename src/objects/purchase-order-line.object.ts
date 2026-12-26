@@ -2,7 +2,7 @@ import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { forMaterial, namesOneOfThem } from './making.js';
 import { billedBy } from './money.js';
-import { pricedLineValidations, orderLineGroups, orderLinesToPick, orderQuantities, orderedItem, partyOfLine, priceOfLine, taxRateOfLine } from './order-lines.js';
+import { lastConfirmedOnLine, pricedLineValidations, orderLineGroups, orderLinesToPick, orderQuantities, orderedItem, partyOfLine, priceOfLine, taxRateOfLine } from './order-lines.js';
 
 export const PurchaseOrderLine = ObjectSchema.create({
   name: 'erp_purchase_order_line',
@@ -17,7 +17,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
   highlightFields: ['item', 'supplier', 'open_quantity', 'expected_on', 'warehouse', 'sales_order_line'],
   searchableFields: ['search_text'],
   relatedLists: [billedBy('purchase', 'Bills'), { list: 'erp_purchase_order_cost', label: 'Expected Costs' }, '*'],
-  fieldGroups: orderLineGroups('purchase_order', 'supplier', ['supplier_code', 'expected_on', 'purchase_request_line', 'sales_order_line', 'work_order_material', 'work_order_operation', 'scrapped_is_paid']),
+  fieldGroups: orderLineGroups('purchase_order', 'supplier', ['supplier_code', 'expected_on', 'purchase_request_line', 'sales_order_line', 'work_order_material', 'work_order_operation', 'scrapped_is_paid', 'work_to_do']),
   fields: {
     // A receipt picks its lines by this. A picker is narrow and keeps only the name whole, so the item is in it.
     name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.purchase_order.order_number + ' · ' + string(record.line_number) + ' · ' + record.item.code` },
@@ -43,6 +43,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
     },
     ...priceOfLine('purchase_order', 'Received', 'erp_see_costs'),
     ...taxRateOfLine('erp_see_costs'),
+    ...lastConfirmedOnLine('erp_see_costs'),
     expected_on: { type: 'date', label: 'Expected On', inlineHelpText: 'When the supplier says it comes.' },
     // Rule 46: what it orders counts for that line.
     purchase_request_line: {
@@ -81,6 +82,14 @@ export const PurchaseOrderLine = ObjectSchema.create({
       visibleWhen: P`has(record.work_order_operation) && record.work_order_operation != null`,
       inlineHelpText: 'Agreed with the supplier: pieces that come back scrapped count as received.',
     },
+    work_to_do: {
+      type: 'textarea',
+      label: 'Work to Do',
+      readonly: true,
+      maxLength: 12000, // the instructions of an operation have 10000
+      visibleWhen: P`has(record.work_order_operation) && record.work_order_operation != null`,
+      inlineHelpText: 'The work order, the operation and the product. Confirm adds the instructions, as they are then. Printed for the supplier.',
+    },
     ...orderQuantities('Received'),
   },
   validations: [...pricedLineValidations, namesOneOfThem('Line {{ record.line_number }}: it is bought')],
@@ -94,5 +103,6 @@ export const PurchaseOrderLine = ObjectSchema.create({
     { fields: ['to_bill_quantity'] },
     { fields: ['to_credit_quantity'] },
     { fields: ['work_order_operation'] }, // what is on order for an outside operation
+    { fields: ['not_here_quantity'] },
   ],
 });

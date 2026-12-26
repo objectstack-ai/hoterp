@@ -1,6 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { BillBoughtGoods, BillSoldGoods, CopyMovement, FillInBatches, PostMovement, ReverseMovement } from '../../../actions/index.js';
-import { ENTER_BILL } from '../money-words.js';
+import { ENTER_BILLS, MAKE_BILLS } from '../money-words.js';
 import { toInspect } from '../quality-words.js';
 import { refusalsOf } from '../refusals.js';
 import { REASONS } from '../words.js';
@@ -33,8 +33,8 @@ export const erp_stock_movement: ObjectTranslationData = {
     reverses: { label: '冲销的单据' },
   },
   _actions: {
-    erp_bill_bought_goods: { label: '录入供应商账单', ...ENTER_BILL, refusals: refusalsOf(BillBoughtGoods) },
-    erp_bill_sold_goods: { label: '向客户开账单', description: '为没有订单而销售的货物生成账单草稿。', refusals: refusalsOf(BillSoldGoods) },
+    erp_bill_bought_goods: { ...ENTER_BILLS, label: '录入供应商账单', refusals: refusalsOf(BillBoughtGoods) },
+    erp_bill_sold_goods: { ...MAKE_BILLS, label: '向客户开账单', description: '为没有订单而销售的货物生成账单草稿。', refusals: refusalsOf(BillSoldGoods) },
     erp_fill_in_batches: {
       label: '分配批次',
       description: '把没有批次的行分配到现有批次，先到期的先用。',

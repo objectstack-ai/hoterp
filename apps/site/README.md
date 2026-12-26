@@ -1,6 +1,7 @@
 # hoterp.ai
 
-The home page and the documentation of HotERP. Next.js and Fumadocs build it into plain files in `out/`; no server code runs.
+The home page and the documentation of HotERP. Next.js and Fumadocs build it into plain files in `out/`; no server code runs. Both are the
+product owner's decisions of 2026-12-24: 「全部生成静态页面，不跑服务器代码。」, 「域名我注册了 hoterp.ai」.
 
 ```bash
 cd apps/site
@@ -18,17 +19,26 @@ It is a project of its own, with its own lockfile. HotERP is installed and built
 import templates (`content/templates.md`) and the pages for whoever runs the server (`content/run/`) or changes HotERP (`content/make/`)
 are written in this directory. After a new page in `src/docs/`, nothing has to be done here.
 
+**One manual, read in two places.** Its text exists once, in `src/docs/`, and is shown on the website and in the app; the product owner
+asked about this on 2026-12-25, and both were kept. On the website anybody can read it before installing. In the app it fits the installed
+version and needs no internet.
+
+**A page that moves keeps its old address.** The name of a page of the manual follows its chapter: `erp_<chapter>_<page>.md` is served at
+`/docs/<chapter>/<page>`, with `-` for each `_` in the name of the page. Whoever renames one adds a line for each language to
+`public/_redirects`, `/docs/…` and `/zh-Hans/docs/…`. `pnpm check` does not notice a missing line.
+
 The documentation has four areas, the tabs at its top: *Start*, *User Manual*, *Install and Run*, *Make It Yours*. `areas` in `scripts/collect.mjs`
 says which page stands where. A new chapter of the manual comes from `src/books/user-manual.book.ts` and needs no change in `collect.mjs`.
 
-The home page is there in English (`/`) and in Simplified Chinese (`/zh`). Both have the layout of `components/home.tsx`; their texts are in
+The home page is there in English (`/`) and in Simplified Chinese (`/zh-Hans`). Both have the layout of `components/home.tsx`; their texts are in
 `lib/home/en.tsx` and `lib/home/zh.tsx`, and a change of one is a change of both. The build stops when the Chinese has no words for the state
 of a stage or another text it takes from the README or the roadmap, and names the text.
 
-The documentation is there twice as well, `/docs` and `/zh/docs`, with the same pages. The Chinese text of a page stands beside the English one as
+The documentation is there twice as well, `/docs` and `/zh-Hans/docs`, with the same pages. The Chinese text of a page stands beside the English one as
 `<page>.zh-Hans.md`, here in `content/` as in `src/docs/`; for the pages that come from the README it is `content/readme/<page>.zh-Hans.md`.
-Whoever changes a page changes both. A page that has no Chinese yet is shown in English under `/zh/docs` and says so. Links in a Chinese page begin
-with `/zh/docs/`. Each language has its own search index.
+Whoever changes a page changes both. A page that has no Chinese yet is shown in English under `/zh-Hans/docs` and says so. Links in a Chinese page begin
+with `/zh-Hans/docs/`. Each language has its own search index. The addresses are those of www.objectos.ai (asked for on 2026-12-26 by
+repo:hoterp@os-wangyibo). Until then they began with `/zh`; the last two lines of `public/_redirects` lead from there to here and stay.
 
 The Chinese page has its own pictures, `docs/images/zh/`, named like the English ones. They show the demo company with
 the browser set to Chinese. Its data is English, so the names of the items, warehouses and people were first changed to Chinese in the app; the
@@ -37,10 +47,42 @@ page says so.
 The home page says that something works only when a release has it. As long as the README says at its top that there is no release yet, the
 site says so too, in the same words. Everything else is under *What comes next*.
 
+**What is said about AI is only what was tried on the demo company**, together with what a person has to confirm. HotERP brings no chat of its
+own, because the community edition of the platform has none: the user brings an assistant. (Product owner's decision, 2026-12-24.)
+
+**The logo is final:** the three boxes of `app/icon.svg`. It changes only on the product owner's word (2026-12-24: 「hoterp 可以定稿」). The app has
+the same drawing in `assets/icon.svg`.
+
 ## Publishing
 
 Cloudflare serves the files at hoterp.ai; `wrangler.jsonc` and `public/_headers` say how. The workflow *Publish the website*
 (`.github/workflows/publish-website.yml`) builds `main`, checks it and uploads it. It runs only when somebody starts it.
+
+**Who decides.** After a merge that changes the website or the manual, the session that merged publishes without asking, provided that a
+fresh session of Opus 5.6, or of Fable where the pull request needs that, has reviewed the change and all tests are green (decided on
+2026-12-26 for repo:hoterp@os-wangyibo). The workflow checks neither. It publishes all of `main`, so both have to hold for every change of
+the website or the manual since the last publication.
+
+1. **Look at what goes live.** These commands work in every directory of the repository:
+
+   ```bash
+   shows=(:/src/docs :/src/books :/src/translations/zh-Hans.translation.ts :/apps/site :/README.md :/docs/ROADMAP.md :/docs/images)
+   runs=repos/objectstack-ai/hoterp/actions/workflows
+   git fetch origin main && looked=$(git rev-parse origin/main)
+   live=$(gh api "$runs/publish-website.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].head_sha')
+   green=$(gh api "$runs/ci.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha')
+   git log --oneline $live..$looked -- "${shows[@]}"      # 1. what goes live
+   git diff --stat $green $looked -- "${shows[@]}"        # 2. what no green run of the checks has seen
+   ```
+
+   The first names the pull requests: each needs its review. The second has to print nothing. `green` is the newest commit of `main` whose run of
+   *CI* succeeded, seldom the newest of all while much is being merged, because GitHub cancels a run that still waits when the next one comes. When
+   it prints something, wait until a newer run is green and begin again.
+2. **Start it:** `gh workflow run publish-website.yml --ref main`, or the button *Run workflow* under Actions. It takes `main` as it is at that
+   moment, so compare the commit of the run with `$looked` at once. When they differ, look at what came in between in the same way, or cancel the
+   run. Then wait until it is green.
+3. **Look at the website:** the home page in both languages, each changed page under `/docs` and `/zh-Hans/docs`, and the old address of each page that
+   moved. A new address takes about a minute to reach every server: look again before you call a 404 a fault.
 
 It reads `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, a token made from the template *Edit Cloudflare Workers* and limited to this
 one account and to hoterp.ai. Both belong to the environment `website` of the repository (Settings, Environments), whose *Deployment

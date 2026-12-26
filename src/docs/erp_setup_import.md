@@ -13,6 +13,8 @@ Whoever may enter a record may import it: a *Master Data Keeper* the master data
 
 1. Take the template from this page, or as a file from [hoterp.ai/docs/templates](https://hoterp.ai/docs/templates). Or name the columns
    of your own spreadsheet **exactly** as here, with the same capitals. Columns you do not need can be left out, and other columns are ignored.
+   ⚠ Two templates need columns even when they are empty, or the whole file is refused: every column of the sales prices, and **Their Order
+   Number** of the sales orders. By them HotERP finds what is there already.
    **Download template** in the import window gives you a workbook as well. Type over its row 2, which is an example. It has one column for a
    whole address, which stays empty: for addresses use the template from this page.
 2. Open the list, such as **Items**, and press **Import** or **Import / Export**, whichever is there. Pick the file, or paste the rows.
@@ -37,12 +39,12 @@ that are still open are entered and confirmed just before the opening stock is p
 
 ## Decimal Commas
 
-⚠ **Write decimals with a point: `0.755`, not `0,755`.** In an import a comma followed by three digits stands between thousands, so `0,755`
-is saved as 755 and `1,250` as 1250, without a warning. Other commas, as in `12,5`, are refused. So when a row is refused because `12,5` *is
-not a valid number*, do not correct that row alone: the others may be saved a thousand times too large. Set the whole column to a decimal
+⚠ **Write decimals with a point: `0.755`, not `0,755`.** In an import a comma followed by three digits stands between thousands, so `1,250`
+is saved as 1250, without a warning. Other commas, as in `12,5` and `0,755`, are refused. So when a row is refused because `12,5` *is
+not a number*, do not correct that row alone: the others may be saved a thousand times too large. Set the whole column to a decimal
 point in your spreadsheet before you import. This is true of every number, also of **Holds (Base Units)** and of reorder levels.
 
-In a workbook (`.xlsx`) a cell that holds a real number is right however your spreadsheet shows it, also as `0,755`. A number that was typed
+In a workbook (`.xlsx`) a cell that holds a real number is right however your spreadsheet shows it, also as `1,250`. A number that was typed
 into a cell of the kind *Text* is read as above.
 
 ## Item Groups
@@ -146,7 +148,7 @@ SM-000001,GLUE-PVA,,L-2041,12.5,,
   import window, and import the file again.
 - A row with a **Unit** that its item does not have is refused, and the reason names the units the item has.
 - **Unit Cost** is what one of that unit cost you. It is optional. Only a stock manager, or whoever holds *Sees Costs*, may enter it. From
-  anyone else a row with a cost is refused with *Field write denied: not permitted to edit [unit_cost]*: empty that column, or ask one of
+  anyone else a row with a cost is refused with *You do not have permission to edit “Unit Cost”*: empty that column, or ask one of
   them to import the file.
 - ⚠ **Lines have no code of their own, so importing a file twice adds its lines twice.** Import only the refused rows again. If it
   happened, delete the draft and start over: nothing has moved yet.

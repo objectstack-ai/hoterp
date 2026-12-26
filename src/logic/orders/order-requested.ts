@@ -1,11 +1,11 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
 import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
-import { baseQuantity, fromWhole, whole } from '../quantities.js';
+import { askedQuantity, fromWhole, upToDecimals, whole } from '../quantities.js';
 import { byId, compare, inChunks } from '../records.js';
 import { refuseAll } from '../refusals.js';
 import { takeRequestLines, unitsOf } from '../requests/requests.js';
-import { allDrafts, listed } from '../stock/low-levels.js';
+import { allDrafts, listed, withDrafts } from '../stock/low-levels.js';
 import { chosenSupplier, isActive, makeOrders, type LineToOrder } from './draft-orders.js';
 
 type RequestLine = AppRecord<'erp_purchase_request_line'>;
@@ -17,8 +17,8 @@ interface Chosen extends Ticked {
  * *Order* on ticked lines of requests, rule 47: draft purchase orders for what is open, one for each supplier.
  *
  * The requests are taken first. So of two who order the same line the second waits and finds the draft of the first, and *Withdraw* finds the draft or is
- * found by it. What a draft holds is what Confirm would make of its line now. A line that was confirmed, also on an order that was reopened, is in
- * *ordered* already.
+ * found by it. What a draft holds is `askedQuantity` of its line, and what is left beside half a piece is rounded up. A line that was confirmed, also on an
+ * order that was reopened, is in *ordered* already.
  */
 export const orderRequested = async (input: Chosen, ctx: ActionContext<'erp_purchase_request_line', unknown>) => {
   const ticked = tickedOf(input, ctx);
@@ -49,10 +49,10 @@ export const orderRequested = async (input: Chosen, ctx: ActionContext<'erp_purc
       // Of another item only until Confirm, which refuses it.
       const item = items.get(line.item) ?? (await byId(ctx, 'erp_item', [line.item])).get(line.item)!;
       const unit = units.get(line.item + '|' + line.unit) ?? (await unitsOf(ctx, [line.item])).get(line.item + '|' + line.unit);
-      const { base_quantity } = baseQuantity(line, item, unit);
-      if (!base_quantity) continue;
+      const asked = askedQuantity(line, item, unit);
+      if (!asked) continue;
       const { quantity, drafts } = held.get(line.purchase_request_line!) ?? { quantity: 0, drafts: [] };
-      held.set(line.purchase_request_line!, { quantity: quantity + whole(base_quantity), drafts: [...drafts, orders.get(line.purchase_order)!.order_number!] });
+      held.set(line.purchase_request_line!, { quantity: quantity + asked, drafts: [...drafts, orders.get(line.purchase_order)!.order_number!] });
     }
 
     /** Rule 36 with Submit in place of Confirm: in the unit of the line if that comes out exactly and holds what it held then, else in the base unit. */
@@ -72,6 +72,7 @@ export const orderRequested = async (input: Chosen, ctx: ActionContext<'erp_purc
       drafts: string[];
     }
     const left = { not_open: [] as Left[], no_item: [] as Left[], drafts: [] as Left[], no_warehouse: [] as Left[], no_supplier: [] as Left[] };
+    const partly: Left[] = [];
     const bySupplier = new Map<string, LineToOrder[]>();
     for (const line of picked) {
       const item = items.get(line.item!);
@@ -81,11 +82,12 @@ export const orderRequested = async (input: Chosen, ctx: ActionContext<'erp_purc
       if (status !== 'submitted') { leave('not_open'); continue; }
       if (!item || line.base_quantity == null) { leave('no_item'); continue; }
       const { quantity: there, drafts } = held.get(line.id) ?? { quantity: 0, drafts: [] };
-      const quantity = whole(line.open_quantity) - there;
+      const quantity = upToDecimals(whole(line.open_quantity) - there, item);
       if (quantity <= 0) { leave(drafts.length ? 'drafts' : 'not_open', drafts); continue; }
       if (item.kind !== 'service' && !line.warehouse) { leave('no_warehouse'); continue; }
       const supplier = chosen ? chosen.id : item.preferred_supplier;
       if (!supplier || !isActive(suppliers.get(supplier))) { leave('no_supplier'); continue; }
+      if (drafts.length) partly.push({ line: line_name, drafts: [...new Set(drafts)].sort(compare) });
       bySupplier.set(supplier, [...(bySupplier.get(supplier) ?? []), {
         item: item.id, warehouse: line.warehouse || null, base_unit: item.base_unit, purchase_request_line: line.id, sales_order_line: line.sales_order_line || null,
         work_order_material: line.work_order_material || null,
@@ -100,7 +102,8 @@ export const orderRequested = async (input: Chosen, ctx: ActionContext<'erp_purc
     }
     return {
       made: await makeOrders(ctx, bySupplier, suppliers),
-      on_drafts: left.drafts.length ? left.drafts.map(({ line, drafts }) => ({ line, drafts: drafts.join(', ') })) : undefined,
+      on_drafts: withDrafts(left.drafts),
+      partly: withDrafts(partly),
       no_supplier: lineNames(left.no_supplier),
       no_warehouse: lineNames(left.no_warehouse),
       no_item: lineNames(left.no_item),

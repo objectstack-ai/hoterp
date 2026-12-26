@@ -55,8 +55,8 @@ const savePlan = async ({ room }: Stage, plan: PlanOf, by: Role): Promise<Answer
   else expect(await room.call(by, 'DELETE', `/data/erp_inspection_plan/${id}`)).toMatchObject({ ok: true });
   return saved;
 };
-const plansOfItem = ({ received, returned }: { received?: string; returned?: string }) =>
-  ({ inspect_when_received: received ? plans.get(received) : null, inspect_when_returned: returned ? plans.get(returned) : null });
+const plansOfItem = ({ received, returned, made }: { received?: string; returned?: string; made?: string }) =>
+  ({ inspect_when_received: received ? plans.get(received) : null, inspect_when_returned: returned ? plans.get(returned) : null, inspect_when_made: made ? plans.get(made) : null });
 /** The app keeps it on what a supplier sells. Where the story has no such row yet, the purchaser saves one first, without a price. */
 const trust = async ({ call, rows, create, idOf }: Stage['room'], item: string, supplier: string, received_without_inspection: boolean, by: Role) => {
   const [offer] = await rows('erp_supplier_item', { item: idOf(item), supplier: idOf(supplier) });
@@ -77,11 +77,7 @@ export const inspectionActs: Acts = {
     if (answer.ok) plans.delete(plan);
     return answer;
   },
-  'set item plans': ({ item, plans: of, by }, { room }) => {
-    // The app has no *inspect when made* before part 6Q-2, so the second calculation does not hear of it either: a hold made by hand would ask its responsible (rule 220).
-    delete of.made;
-    return room.call(ROLES[by], 'PATCH', `/data/erp_item/${room.idOf(item)}`, plansOfItem(of));
-  },
+  'set item plans': ({ item, plans: of, by }, { room }) => room.call(ROLES[by], 'PATCH', `/data/erp_item/${room.idOf(item)}`, plansOfItem(of)),
   'trust supplier': ({ item, supplier, trusted, by }, { room }) => trust(room, item, supplier, trusted, ROLES[by]),
   'start inspection': async ({ inspection, by }, stage) => refusedWith(await press(stage, inspection, StartInspection, by), codes(StartInspection)),
   // Without a note the platform refuses it, before the button does anything.
@@ -89,6 +85,8 @@ export const inspectionActs: Acts = {
     refusedWith(await press(stage, inspection, ChooseInspectionPlan, by, { plan: plans.get(plan), note }), [...codes(ChooseInspectionPlan), 'VALIDATION_ERROR']),
   async 'fill in row'({ inspection, row, value, result, note, by }, { room }) {
     const rows = (await room.rows('erp_inspection_check', { inspection: inspections.get(inspection) })).sort((a, b) => a.position - b.position);
+    // One that was finished without its checks has none to write on.
+    if (!rows[row - 1]) return { ok: false };
     const values = { ...(value === undefined ? {} : { value: Number(value) }), ...(result ? { result: result.replaceAll(' ', '_').toLowerCase() } : {}), ...(note === undefined ? {} : { note }) };
     return room.call(ROLES[by], 'PATCH', `/data/erp_inspection_check/${rows[row - 1].id}`, values);
   },

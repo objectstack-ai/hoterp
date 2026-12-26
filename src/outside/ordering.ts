@@ -1,25 +1,14 @@
 import type { RefusalCode } from '../posting/refusals.js';
 
-/**
- * What the functions of src/logic/outside/ordering.ts refuse with, by who calls them. **Card 7 of stage 5 owns this file.** The hook of a purchase order line is still a source text,
- * and so are the two pieces of it that are here.
- */
+/** What the functions of src/logic/outside/ordering.ts refuse with, by who calls them. */
 
 /** Of the hook of a purchase order line. */
-export const ORDERED_LINE_REFUSALS = ['NOT_BUILT_YET'] satisfies RefusalCode[];
-/** Rule 272, right behind `lineOfDraft(PURCHASE_ORDER)`: item, unit and warehouse of a line that names an operation, on `line` and `ctx.input`.
- * Until that is written nobody names an operation: nothing would check it, and the line would be counted all the same. */
-export const outsideOnOrderLine = `
-      if (byPerson && ctx.event !== 'beforeDelete' && (line.work_order_operation || line.scrapped_is_paid)) throw { code: 'NOT_BUILT_YET' };
-`;
-/** Rule 278, the last text of that hook: *on order* of the operation when a confirmed line is deleted. */
-export const outsideOrderLineSaved = '';
-
-/** Of Confirm, Reopen, Close and Cancel of a purchase order. */
-export const ON_ORDER_REFUSALS = [] satisfies RefusalCode[];
+export const ORDERED_LINE_REFUSALS = ['LINE_NOT_FOR_OPERATION', 'LINE_KEEPS_OPERATION'] satisfies RefusalCode[];
+/** Of Confirm, Reopen, Close and Cancel of a purchase order, and of Post and Reverse of a receipt. */
+export const ON_ORDER_REFUSALS = ['LINE_NOT_FOR_OPERATION', 'LINE_WAREHOUSE_MISSING', 'OUTSIDE_WORK_RECEIVED', 'DOCUMENT_NOT_FOUND', 'DOCUMENT_BUSY'] satisfies RefusalCode[];
 /** Of Copy of a purchase order. */
-export const COPIED_REFUSALS = [] satisfies RefusalCode[];
+export const COPIED_REFUSALS = ['ONLY_OUTSIDE_WORK'] satisfies RefusalCode[];
 /** Of the hooks of a work order and its operations, and of *Load Bill of Materials*. */
-export const NAMED_OPERATION_REFUSALS = [] satisfies RefusalCode[];
+export const NAMED_OPERATION_REFUSALS = ['OUTSIDE_WORK_IS_NAMED'] satisfies RefusalCode[];
 /** Of the hooks in src/hooks/outside-work.hook.ts. */
-export const USED_OUTSIDE_REFUSALS = [] satisfies RefusalCode[];
+export const USED_OUTSIDE_REFUSALS = ['USED_BY_OUTSIDE_WORK'] satisfies RefusalCode[];

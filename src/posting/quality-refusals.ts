@@ -131,7 +131,7 @@ export const QUALITY_REFUSALS = {
     message: 'Only {{left}} {{item}} are left on {{hold}}.',
     status: 409,
     params: ['hold', 'left', 'item', 'drafted', 'drafts'],
-    reasons: { drafts: { message: '{{left}} {{item}} are left on {{hold}}, and {{drafted}} of them are on these drafts already: {{drafts}}.' } },
+    reasons: { drafts: { message: '{{left}} {{item}} are left on {{hold}}, and {{drafted}} are on these drafts already: {{drafts}}.' } },
   },
   // The goods that came with a receipt line and have not gone back are fewer than those on its hold, as after the reversal of a Scrap.
   RECEIPT_LINE_HAS_LESS: {
@@ -181,17 +181,38 @@ export const QUALITY_REFUSALS = {
       raised: { message: 'Line {{line}} takes {{quantity}} {{item}} from {{hold}}, so it can only be less. For more, delete the line and press Return to Supplier on {{hold}} again.' },
       document: { message: 'Line {{line}} takes its goods from {{hold}}, so the type, the reason and the warehouse of the document stay.' },
       supplier: { message: 'Line {{line}} returns goods from {{hold}} to a supplier. Choose another one, but not none.' },
+      // A return of materials that brings back what Rework gave out
+      back: { message: 'Line {{line}} brings goods back to {{hold}}, so its item, batch and document stay. Delete it if it is wrong.' },
+      back_document: { message: 'Line {{line}} brings goods back to {{hold}}, so the type, the work order and the warehouse of the document stay.' },
+      raised_return: { message: 'Line {{line}} brings {{quantity}} {{item}} back to {{hold}}, so it can only be less. For more, delete the line and press Return on the work order again.' },
     },
   },
   HELD_GOODS_GONE: {
     message: 'Nothing was posted.',
     status: 409,
-    params: ['line', 'hold', 'left', 'item', 'count'],
+    params: ['line', 'hold', 'left', 'item', 'count', 'document', 'quantity'],
     reasons: {
       less: { message: 'Line {{line}}: only {{left}} {{item}} are left on {{hold}}.' },
       decided: { message: 'Line {{line}}: nothing is left on {{hold}}. Everything on it has been decided.' },
       cancelled: { message: 'Line {{line}}: {{hold}} is cancelled, because the document its goods came with was reversed. Delete the line.' },
+      // Reverse of a return of materials
+      reversing: { message: '{{document}} brought {{quantity}} {{item}} back to {{hold}}, and nothing is left on it, so it cannot be reversed.' },
+      reversing_less: { message: '{{document}} brought {{quantity}} {{item}} back to {{hold}}, and only {{left}} are left on it, so it cannot be reversed.' },
       more: MORE,
+    },
+  },
+  // What Rework gave out to a work order and has not come back. `out` is how much of it, `most` what can come back without a hold
+  OUT_FROM_HOLD: {
+    message: 'Line {{line}}: {{quantity}} {{item}} are too many. {{order}} has used {{used}}, and {{out}} of them came from {{holds}} and are held again when they come back. Lower the line to {{most}}, and press Return on {{order}}: it makes the line for the held goods.',
+    status: 409,
+    params: ['line', 'item', 'quantity', 'order', 'used', 'out', 'holds', 'most', 'document', 'returns'],
+    reasons: {
+      none: {
+        message: 'Line {{line}}: {{quantity}} {{item}} are too many. {{order}} has used {{used}}, and {{out}} came from {{holds}} and are held again when they come back. Delete the line, and press Return on {{order}}: it makes the line for the held goods.',
+      },
+      back: { message: 'Line {{line}}: {{quantity}} {{item}} cannot come back to {{holds}}, because {{order}} has {{out}} of it. Lower the line, or delete it.' },
+      reversing: { message: '{{document}} cannot be reversed: {{order}} would have used {{used}} {{item}}, and {{out}} from {{holds}} are still out with it. Bring those back first, with Return on {{order}}.' },
+      returned: { message: '{{document}} cannot be reversed, because {{returns}} brought some of its goods back. Reverse {{returns}} first.' },
     },
   },
 

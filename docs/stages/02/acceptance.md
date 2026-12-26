@@ -10,8 +10,11 @@ more than 1,000 confirmed orders or 1,000 usable batches, free stock was no long
 and [the short round after it](#the-short-round-on-0dd21cdc) found every number right and two speed targets just missed
 ([#331](https://github.com/objectstack-ai/hoterp/issues/331)). Two things are still to come:
 
-1. **Actions refused after 30 seconds, a fault of the platform's version `next`.** When very many requests come in at the same moment, some are
-   refused after 30 seconds, and now and then the refused action had been done all the same. The platform's repairs are better, and not enough yet. See
+1. **The heavy round again, on a published `next` that has the platform's repair, and with the code of the app after its conversion** (see the
+   [roadmap](../../ROADMAP.md)). On `0.0.0-next-20261225025254`, on which all of this was tried, some actions are refused after 30 seconds when very many requests come in at the same moment, and now
+   and then the refused action had been done all the same. The platform has repaired it ([objectstack#45653](https://github.com/objectstack-ai/objectstack/issues/45653)). On its commit
+   `6563856f`, which is in `0.0.0-next-20261226081131` and later, none of 3,927 actions was refused; that was with commit `e27f6c35` of the app, from before the conversion. The repair
+   of the false answer ([objectstack#45508](https://github.com/objectstack-ai/objectstack/issues/45508)) could not be shown, see [Not verified](#not-verified). See also
    [When it is very busy](#when-it-is-very-busy).
 2. **The installation in Docker, by the README**, with a short round of the rest, on the platform's official version. No image of `next` is published,
    so it cannot be tried today.
@@ -81,11 +84,19 @@ Checks 3, 5, 6 and 12 were done again on new installations, on the same platform
 
 ## When it is very busy
 
-**Forty people, one step after another for two minutes, without a pause:** 1,120 steps on ObjectStack 19.0.0, on `next` and on the platform's first repaired
-commit alike, about 4.3 seconds a step, none longer than 12.6, nothing refused. On all three it came in waves: 14 to 16 times in the two minutes nobody got an answer for 3
-to 10 seconds ([output](acceptance/output/13-very-busy-requests.txt)). **On the platform's second repaired commit, `afdbeac1`, it is better than on 19.0.0:** 1,610 and 1,680 steps,
-about 3 seconds a step, none longer than 11.1, nothing refused, and 5 such waits instead of 14, none longer than 4.6 seconds. 19.0.0 was run again beside it and did 1,120 as before.
-[Output](acceptance/output/19-very-busy-afdbeac1.txt)
+**Forty people, one step after another for more than two minutes, without a pause.** Nothing was refused and no step took longer than 16.1 seconds, on any version. How it
+went between the 15th and the 135th second, two runs of each version in turns on the same day ([output](acceptance/output/20-very-busy-6563856f.txt)):
+
+| Platform | Steps a second | Middle step | 95 of 100 within | A whole round of 14 steps by all forty | In the whole run: times that nobody got an answer for 3 seconds or longer |
+|---|---|---|---|---|---|
+| 19.0.0 | 7.3 and 6.3 | 6.4 and 7.3 s | 11.5 and 10.8 s | 75 and 78 s | 14 and 13, up to 10.4 s |
+| second repaired commit, `afdbeac1` | 9.6 and 9.2 | 4.7 and 4.5 s | 7.5 and 8.0 s | 60 and 61 s | 4 and 4, up to 4.3 s |
+| **third repaired commit, `6563856f`** | 6.9 and 7.5 | 5.7 and 5.2 s | 11.4 and 10.6 s | 75 s; in the other run a few began a third round | 1 and 2, up to 3.4 s |
+
+So the newest commit is about as fast as 19.0.0, and a fifth to a quarter slower than the one before it, but nearly without standstills. *This corrects what stood here
+until now:* that `afdbeac1` did 1,610 and 1,680 steps where 19.0.0 did 1,120, as if it were half as fast again. My script let everybody finish a round of 14 steps after
+the time was up, so its total goes up in jumps and is no measure of speed; the first runs on `next` and on `12bfbe51`
+([output](acceptance/output/13-very-busy-requests.txt)) show only that nothing was refused and how long it stood still. The script now counts the steps inside a fixed time.
 
 **Four scripts with all examples at once**, with about 130 requests open at any moment, is far more than a company of forty people does:
 
@@ -96,18 +107,38 @@ about 3 seconds a step, none longer than 11.1, nothing refused, and 5 such waits
 | repaired commit `12bfbe51` | 3 | 13.5 to 18.9 s | 34 to 42 s | 5, 8 and 26 |
 | 19.0.0, beside the next one | 3 | 10.4 to 11.3 s | 23 to 25 s | none |
 | repaired commit `afdbeac1` | 5 | 11.2 to 15.8 s | 32 to 38 s | 4, 30, 26, 23 and 7 |
+| 19.0.0, beside the next one | 3 | 8.6 to 9.1 s | 19 to 20 s | none |
+| **repaired commit `6563856f`** | 5 | 5.4 to 6.1 s | 8 to 10 s | **none of 3,927** |
+
+**On `6563856f` none of 3,927 actions was refused in five rounds of the heaviest load.** The limit of 30 seconds is still there; the platform's repair
+([objectstack#45653](https://github.com/objectstack-ai/objectstack/issues/45653)) changes who gets a connection to the database first. The slowest of 3,927 buttons took 11.6 seconds, on 19.0.0 beside it 25.1; the longest time without any answer was 0.7 seconds. *Confirm* of
+a sales order takes 6.1 seconds in the middle instead of 10.7, and nearly every button is faster. Saves and reads became a little slower: 4.0 to 5.4 seconds, on 19.0.0 3.8 to 4.4.
+Afterwards the ledger, the balances and the orders of all eight databases agreed, but for EX-02-118, where a percentage is lowered later and which is meant to stay so. [Output](acceptance/output/20-very-busy-6563856f.txt)
+
+**An import of 5,000 items while others work**, in the import window, from *Import* until the window says *5000 created*:
+
+| Beside it | `6563856f` | 19.0.0 |
+|---|---|---|
+| nobody | 33 s | 26 s |
+| 40 people who pause about ten seconds before every step | 38 s | 54 s |
+| 10 people who never pause, for 150 seconds | 154 s | 159 s |
+| 40 people who never pause, for 240 seconds | 271 s | 275 s |
+
+One run each. As long as people press one button after another without any pause, the import hardly moves, on both versions. When their time was up, 19.0.0 had saved 200 rows beside
+the 40 and `6563856f` none; beside the 10 it was 841 and 200. They then finished the round they were in, and the import was done 55 and 51 seconds after their time was up, beside the 10 after 29 and
+24. So under such a load an import moves a little less on `6563856f`; its developers say so too, and measured 296 seconds instead of the 190 before their repair, with a load of their own.
+With people who also read and type it takes 5 seconds longer than alone on `6563856f` and 28 on 19.0.0, and a step of theirs takes 0.2 seconds in the middle. All 5,000 items were there in every run, and nobody was refused anything.
+On `afdbeac1` it took 277 seconds beside 40 people who never pause. [Output](acceptance/output/20-very-busy-6563856f.txt)
 
 In one round on `next` the server stood still, half a minute without any answer: every connection to the database was taken, and those who held one waited for a
-second. The repairs end that. They do not yet bring back what 19.0.0 does: the buttons that write stock or reservations are slower, above all *Confirm* of a sales order with 21.6 seconds
-instead of 13.6, and some are still refused. Saves and reads are faster, 2.9 to 4.0 seconds instead of 5.3 to 5.7. The platform's developers have the
-numbers and look for the cause. These rounds ran commit `e27f6c35` on `next` and `9d8814e`, the commit it was made from, on 19.0.0. [Requests](acceptance/output/13-very-busy-requests.txt), [what the scripts got back in earlier
+second. The first two repairs ended that, and some buttons were still refused. These rounds ran commit `e27f6c35` on `next` and on the repaired commits, and `9d8814e`, the commit it was made from, on 19.0.0. [Requests](acceptance/output/13-very-busy-requests.txt), [what the scripts got back in earlier
 rounds](acceptance/output/13-very-busy.txt), [scripts](acceptance/scripts/overload/)
 
 **What a refused action leaves.** The 132 refused documents of six rounds were looked up in the database one by one, and all 168 refusals on `next` were compared with the audit log. They were as before the button was pressed, or somebody had pressed again
 and it had gone through, **with one exception in 168 on `next`**: a stock movement (`SM-000722`, a receipt of goods) was posted, and the person was told that it was not
 ([objectstack#45508](https://github.com/objectstack-ai/objectstack/issues/45508)). The 30 seconds had run out in the
 moment in which it was written. Pressing again is refused, so nothing is posted twice; but the answer was false. On `12bfbe51` this did not happen in 39 refusals, on `afdbeac1` twice in 90, with
-a receipt and a delivery; the platform's repair of it is not in that commit. One of the 90 is listed as *not in this database*: its draft was deleted by the script after the refusal, which a posted delivery does not allow. [Every document](acceptance/output/13-refused-documents.txt), [those of `afdbeac1`](acceptance/output/19-very-busy-afdbeac1.txt)
+a receipt and a delivery. The platform's repair of it is in `6563856f`, where nothing was refused, so it could not show there. One of the 90 is listed as *not in this database*: its draft was deleted by the script after the refusal, which a posted delivery does not allow. [Every document](acceptance/output/13-refused-documents.txt), [those of `afdbeac1`](acceptance/output/19-very-busy-afdbeac1.txt)
 
 One button by itself is faster on `next` than on 19.0.0: posting a delivery 0.34 seconds instead of 0.41. [Output](acceptance/output/13-one-by-one.txt)
 
@@ -115,17 +146,18 @@ One button by itself is faster on `next` than on 19.0.0: posting a delivery 0.34
 
 | Issue | What is left | Holds the release |
 |---|---|---|
-| [objectstack#45454](https://github.com/objectstack-ai/objectstack/issues/45454) | Actions refused after 30 seconds when it is very busy, see above | **yes** |
-| [objectstack#45508](https://github.com/objectstack-ai/objectstack/issues/45508) | Told that it was refused, although it is posted, when the 30 seconds run out in the moment of writing | with #45454 |
 | [#331](https://github.com/objectstack-ai/hoterp/issues/331) | Two speed targets just missed: the hourly check of 10,000 reorder levels, and the first Confirm after a start | no |
-| [#363](https://github.com/objectstack-ai/hoterp/issues/363) | The list of order lines on a delivery, a receipt or a purchase order does not show the item when the names have an ordinary length, so the lines of one order look alike. The saved draft shows it | no |
-| [#261](https://github.com/objectstack-ai/hoterp/issues/261) | In the demo company, purchase requests have no owner and their writers do not see them. Requests are part 2B | no |
 | [#326](https://github.com/objectstack-ai/hoterp/issues/326) | A field that a customer adds to an order is asked for in *New* and never shown on the page of the order | no |
 | [#310](https://github.com/objectstack-ai/hoterp/issues/310) | A refusal names a unit by its code, `H87`, where the screen says *piece* | no |
+
+Repaired since, and not tried again here: [#363](https://github.com/objectstack-ai/hoterp/issues/363), the list of order lines that did not show the item, and
+[#261](https://github.com/objectstack-ai/hoterp/issues/261), the demo company's purchase requests without an owner.
 
 ## Not verified
 
 - **Docker.** The installation by the README, backup, restore and update with containers. It is repeated on the official version of the platform.
+- **The platform's repair of the false answer** ([objectstack#45508](https://github.com/objectstack-ai/objectstack/issues/45508)): that an action whose 30 seconds run out in the moment of
+  writing is answered with what really happened. It is in `6563856f`, but no action took so long there.
 - **Attached files** in backup and restore, with the same step.
 - **A real phone, scanner or printer.** Papers were looked at as PDF, the phone was a browser.
 - **What a customer meets in the first weeks**, beyond the checks above: writing the company's own name on the papers, price lists and supplier items on the screens, adding
@@ -150,8 +182,10 @@ with their answers, before the app was started and before any test or existing e
 - In the examples of the short round, *Stock by Warehouse says 90* shows a `DIFF`. The answer is right; it has two new columns, *waiting* and *held*, that my
   script did not know. The script has been changed since.
 - In the output of check 3, `createMany … VALIDATION_FAILED` is my script asking the API in a form it does not take; it then asks one by one.
-- In those of check 12 and of the short round, the one `DIFF` is EX-02-118, where the percentage of an item is lowered after more than ordered was delivered. It is meant to stay so.
+- In those of check 12, of the short round and of the eight last heavy rounds, five on `6563856f` and three on 19.0.0, the one `DIFF` is EX-02-118, where the percentage of an item is lowered after more than ordered was delivered. It is meant to stay so.
   The volume fixture writes orders as delivered without their deliveries; its rows are counted apart.
+- In the last of the very busy ones, `pq` is `6563856f`, `af` is `afdbeac1` and `old` is 19.0.0. Where people pause, *nothing answered for 4 s* only means that nobody had asked,
+  at the beginning and when the last of them finished.
 - In that of check 2, the lines after *so as sara.lane 390 px wide* stop with *no column Quantity in*: that phone run of the sales order went wrong in my script.
   It was run again by itself, and is the second part of the file.
 - In that of check 8, *SAYS after 17 s* means that confirming twenty purchase orders from the list took 17 seconds until the screen answered.

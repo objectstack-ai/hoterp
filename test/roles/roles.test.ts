@@ -307,11 +307,11 @@ describe('Who may do what', () => {
     const printed = config.pages!.filter((page) => page.print);
     expect(printed.map(({ name }) => name).sort()).toEqual([
       'erp_complaint', 'erp_counting_sheet', 'erp_delivery_note', 'erp_deposit_request', 'erp_held_label', 'erp_inspection_sheet', 'erp_job_sheet', 'erp_maintenance_job_sheet', 'erp_material_list', 'erp_movement_slip', 'erp_picking_slip',
-      'erp_purchase_order_print', 'erp_sales_order_print',
+      'erp_purchase_order_print', 'erp_sales_bill_print', 'erp_sales_order_print', 'erp_shipping_note', 'erp_statement_print', 'erp_waiting_label',
     ]);
     expect(JSON.stringify(printed)).not.toMatch(/unit_cost|system_quantity|difference|hourly_rate/);
-    // An order has its prices on it, for whoever sees them, and so has the request for a deposit, whose button is for them alone. What goes with the goods never has.
-    expect(JSON.stringify(printed.filter(({ name }) => !name.endsWith('order_print') && name !== 'erp_deposit_request'))).not.toMatch(/price|discount|amount|total|outside_cost/);
+    // An order has its prices on it, for whoever sees them, and so has the request for a deposit, whose button is for them alone. A bill is read by nobody who does not see its amounts, and a statement by nobody but who asked for it. What goes with the goods never has.
+    expect(JSON.stringify(printed.filter(({ name }) => !name.endsWith('order_print') && !['erp_deposit_request', 'erp_sales_bill_print', 'erp_statement_print'].includes(name)))).not.toMatch(/price|discount|amount|total|outside_cost/);
   });
 
   it('who holds several positions begins at the page of the first in the order of the designs', () => {
@@ -341,12 +341,16 @@ describe('Who may do what', () => {
     const stock = ['count_again', 'draft_counts', 'draft_movements', ...everyone];
     // Work orders and reports. Whoever only fetches materials reads no reports.
     const orders = ['orders_due', 'orders_late', 'orders_owing', 'orders_ready_to_finish', 'orders_reopened', 'orders_resting', 'orders_to_start'];
-    const making = [...orders, 'scrap_by_reason'];
-    expect(tiles.map(({ id }) => id).sort()).toEqual([...stock, ...making].sort());
+    const ofPieces = ['pieces_held', 'pieces_to_inspect', 'scrap_decided'];
+    const outside = ['outside_work_late'];
+    const making = [...orders, ...ofPieces, ...outside, 'scrap_by_reason'];
+    // Who works with the plan, or sees it.
+    const plan = ['plan_old', 'planning_failed', 'suggestions_to_make_late', 'suggestions_to_make_today'];
+    expect(tiles.map(({ id }) => id).sort()).toEqual([...stock, ...making, ...plan].sort());
     const TILES: Record<Role, string[]> = {
-      employee: everyone, clerk: [...stock, ...making], manager: [...stock, ...making], masterData: everyone, seesCosts: everyone,
-      sales: [...everyone, ...making], purchasing: [...everyone, ...making], production: [...everyone, ...making], shopFloor: [...everyone, ...making],
-      fetchesMaterials: [...everyone, ...orders],
+      employee: everyone, clerk: [...stock, ...making], manager: [...stock, ...making, ...plan], masterData: everyone, seesCosts: everyone,
+      sales: [...everyone, ...making], purchasing: [...everyone, ...making, ...plan], production: [...everyone, ...making, ...plan], shopFloor: [...everyone, ...making],
+      fetchesMaterials: [...everyone, ...orders, ...ofPieces, ...outside],
       // They see what was taken and brought back for a job.
       technician: ['draft_movements', ...everyone], maintenanceManager: ['draft_movements', ...everyone],
       // They read the movements that they bill.

@@ -4,7 +4,7 @@ import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
 import { fromWhole } from '../quantities.js';
 import { byId } from '../records.js';
 import { refuseAll, type Finding } from '../refusals.js';
-import { allDrafts, lowLevels, named } from '../stock/low-levels.js';
+import { allDrafts, lowLevels, named, partlyOnDrafts, withDrafts } from '../stock/low-levels.js';
 import { chosenSupplier, isActive, makeOrders, type LineToOrder } from './draft-orders.js';
 
 interface Chosen extends Ticked {
@@ -22,16 +22,21 @@ export const orderLowStock = async (input: Chosen, ctx: ActionContext<'erp_reord
     type AtPlace = (typeof levels)[number]['place'];
     const [planned, notLow, noSupplier]: AtPlace[][] = [[], [], []];
     const onDrafts: (AtPlace & { drafts: string[] })[] = [];
+    const ordered: typeof levels = [];
     const bySupplier = new Map<string, LineToOrder[]>();
-    for (const { level, item, place, planned: by_need, quantity, drafts } of levels) {
+    for (const one of levels) {
+      const { level, item, place, planned: by_need, quantity, drafts } = one;
       const supplier = chosen ? chosen.id : item.preferred_supplier;
       if (by_need) planned.push(place);
       else if (quantity === null) notLow.push(place);
       else if (quantity <= 0) onDrafts.push({ ...place, drafts });
       else if (!supplier || !isActive(suppliers.get(supplier))) noSupplier.push(place);
-      else bySupplier.set(supplier, [...(bySupplier.get(supplier) ?? []), {
-        item: level.item, warehouse: level.warehouse, quantity: fromWhole(quantity), unit: item.base_unit, base_unit: item.base_unit, base_units_per_unit: 1,
-      }]);
+      else {
+        ordered.push(one);
+        bySupplier.set(supplier, [...(bySupplier.get(supplier) ?? []), {
+          item: level.item, warehouse: level.warehouse, quantity: fromWhole(quantity), unit: item.base_unit, base_unit: item.base_unit, base_units_per_unit: 1,
+        }]);
+      }
     }
     if (!bySupplier.size) {
       const found: Finding[] = [];
@@ -43,7 +48,8 @@ export const orderLowStock = async (input: Chosen, ctx: ActionContext<'erp_reord
     }
     return {
       made: await makeOrders(ctx, bySupplier, suppliers),
-      on_drafts: onDrafts.length ? onDrafts.map(({ drafts, ...place }) => ({ ...place, drafts: drafts.join(', ') })) : undefined,
+      on_drafts: withDrafts(onDrafts),
+      partly: partlyOnDrafts(ordered),
       no_supplier: named(noSupplier),
       not_low: named(notLow),
       planned: named(planned),

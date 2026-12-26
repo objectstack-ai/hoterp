@@ -1,6 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { ReportOperation, StartOperation } from '../../../actions/index.js';
-import { BASE_UNIT, operationFields, operationValidations } from '../making-words.js';
+import { BASE_UNIT, operationFields, operationValidations, reportOutcomes } from '../making-words.js';
 import { orderOutsideWork } from '../outside/ordering.js';
 import { sendOutsideWork } from '../outside/sending.js';
 import { refusalsOf } from '../refusals.js';
@@ -31,6 +31,7 @@ export const erp_work_order_operation: ObjectTranslationData = {
     sent_quantity: { label: '已发出数量', help: '已发给供应商的件数，不含原样退回的。' },
     at_supplier_quantity: { label: '在供应商处', help: '已发出的件数，减去已完成的件数。' },
     at_supplier_since: { label: '最早发出日期', help: '仍有件数在那里的最早一张领料单的日期。' },
+    materials_out: { label: '在外用料', help: '已为它领出的用料，不含退回的。' },
     to_order_quantity: { label: '待订购数量', help: '剩余而又没有订购的数量。' },
     to_send_quantity: { label: '待发出数量', help: '可以做、但还没有发给供应商的件数。' },
     something_to_send: { label: '有待发出', help: '有件数或用料可以发给供应商。' },
@@ -47,12 +48,7 @@ export const erp_work_order_operation: ObjectTranslationData = {
       description: '{{ record.name }}：请填写做了多少。提交后立即过账，日期为今天。',
       submitText: '报工',
       successMessage: '{{ result.report_number }} 已过账。',
-      outcomeMessages: {
-        count_again: '{{ result.report_number }} 已过账。它变动的货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
-        expiry: '{{ result.report_number }} 已过账。批次 {{ result.batch }} 原到期日为 {{ result.was }}，实际生产日期为 {{ result.made_on }}，到期日改为 {{ result.expires_on }}。',
-        count_again_and_expiry:
-          '{{ result.report_number }} 已过账。批次 {{ result.batch }} 原到期日为 {{ result.was }}，实际生产日期为 {{ result.made_on }}，到期日改为 {{ result.expires_on }}。它变动的货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
-      },
+      outcomeMessages: reportOutcomes('{{ result.report_number }}'),
       params: {
         good_quantity: { label: '合格' },
         scrapped_quantity: { label: '报废' },

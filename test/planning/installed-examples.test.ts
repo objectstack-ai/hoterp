@@ -238,4 +238,66 @@ describe('What is on order', () => {
     const closed = await app.plans();
     expect([closed.suggested, closed.messages, closed.cover]).toEqual([[], [], { PIN: 0 }]);
   });
+
+  it('EX-05-110: a line added to a reopened order', async () => {
+    await app.pin();
+    await app.bought('P1', pin(10, { expected_on: T(15) }));
+    await app.does('erp_purchase_order', 'erp_reopen_purchase_order', 'P1', 'purchasing');
+    const added = await app.good(app.addOrderLine('purchase', app.of('P1'), { item: 'PIN', quantity: 5, expected_on: T(15) }));
+    app.named('P1/2', (added.record ?? added).id);
+    await app.sold('S1', pin(15, { promised_on: T(20) }));
+    const before = await app.plans();
+    expect([before.suggested, before.messages, before.cover]).toEqual([[], [], { PIN: 0 }]);
+    await app.does('erp_purchase_order', 'erp_confirm_purchase_order', 'P1', 'purchasing');
+    const after = await app.plans();
+    expect([after.suggested, after.messages, after.cover]).toEqual([[], [], { PIN: 0 }]);
+  });
+
+  it('EX-05-111: a request ordered to two places', async () => {
+    if (!(await app.rows('erp_warehouse', { code: 'YARD' })).length) await app.newWarehouse('YARD');
+    await app.good(app.warehouse('YARD', { planned: 'not_at_all' }));
+    await app.pin();
+    await app.planned('LEG', { days_to_get_it: 10, in_multiples_of: 50 });
+    await app.asked('R1', [['PIN', 10, { needed_by: T(15) }]]);
+    const forIt = { purchase_request_line: app.of('R1/1'), expected_on: T(15) };
+    await app.draftPurchase('P1', pin(10, { ...forIt, warehouse: 'YARD' }));
+    await app.draftPurchase('P2', pin(10, forIt));
+    await app.sold('S1', pin(25, { promised_on: T(20) }));
+    for (const elsewhere of [10, 4, 14]) {
+      await app.good(app.call('purchasing', 'PATCH', `/data/erp_purchase_order_line/${app.of('P1/1')}`, { quantity: elsewhere }));
+      expect((await app.plans()).suggested, `${elsewhere} elsewhere`).toEqual(['order 15 PIN for T+20 on T+15']);
+    }
+    for (const name of ['P1', 'P2']) await app.good(app.call('purchasing', 'DELETE', `/data/erp_purchase_order/${app.of(name)}`));
+    await app.draftPurchase('P3', [{ item: 'LEG', quantity: 10, ...forIt }]);
+    await app.sold('S2', [{ item: 'LEG', quantity: 15, promised_on: T(20) }]);
+    expect((await app.plans()).suggested).toEqual(['order 50 LEG for T+20 on T+10', 'order 15 PIN for T+20 on T+15']);
+  });
+
+  it('EX-05-117: half a piece on a draft', async () => {
+    const ten = async () => {
+      await app.pin();
+      await app.sold('S1', pin(10, { promised_on: T(10) }));
+    };
+    const said = async () => {
+      const { suggested, messages } = await app.plans();
+      return [suggested, messages];
+    };
+    await ten();
+    await app.asked('R1', [['PIN', 2.5, { needed_by: T(10) }]], { submitted: false });
+    expect(await said()).toEqual([['order 8 PIN for T+10 on T+5'], []]);
+    await app.good(app.call('employee', 'PATCH', `/data/erp_purchase_request_line/${app.of('R1/1')}`, { quantity: 3 }));
+    expect(await said()).toEqual([['order 7 PIN for T+10 on T+5'], []]);
+
+    await app.begin();
+    await ten();
+    await app.draftPurchase('P1', pin(2.5, { expected_on: T(10) }));
+    expect(await said()).toEqual([['order 8 PIN for T+10 on T+5'], []]);
+
+    await app.begin();
+    await ten();
+    const box = await app.create('masterData', 'erp_item_unit', { item: app.idOf('PIN'), unit: 'XBX', base_units_per_unit: 12 });
+    await app.asked('R1', [['PIN', 1, { unit: 'XBX', needed_by: T(10) }]], { submitted: false });
+    await app.good(app.call('masterData', 'DELETE', `/data/erp_item_unit/${box.id}`));
+    expect(await said()).toEqual([['order 10 PIN for T+10 on T+5'], []]);
+  });
 });

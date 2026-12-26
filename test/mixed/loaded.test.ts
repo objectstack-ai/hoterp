@@ -12,6 +12,9 @@ describe('The demo company as a development server loads it', () => {
   const rowsOf = (object: string) => room.rows(object);
   beforeAll(async () => {
     vi.stubEnv('OS_AUTOMATION_SCHEDULED_WORK_ENABLED', 'true'); // the hourly check runs only then
+    // The demo company chooses its currency by a record of its own (src/data/money/master-data.ts). Here everything is loaded before the platform reads settings from the database; a development server
+    // loads bills after that. PLATFORM-CANDIDATE: a seed should be able to rely on a setting that a seed before it has written.
+    vi.stubEnv('OS_LOCALIZATION_CURRENCY', 'USD');
     room = await openStockroom({ ...config, data: [staff, ...config.data!] } as typeof config);
     for (const [object, code] of [['erp_item', 'code'], ['erp_warehouse', 'code'], ['erp_batch', 'batch_number']]) for (const row of await rowsOf(object)) room.know(row[code], row.id);
   });
@@ -38,7 +41,7 @@ describe('The demo company as a development server loads it', () => {
     await room.addsUp();
     const ledger = (await room.ledger()).map((row) => ({ ...row, day: String(row.ledger_date).slice(0, 10) }) as Record<string, any>);
     const days = [...new Set(ledger.map((row) => row.day))].sort();
-    expect([days[0], days.at(-1)]).toEqual([day(-60), day(-2)]);
+    expect([days[0], days.at(-1)]).toEqual([day(-60), day(-1)]);
     const held = new Map<string, number>();
     for (const today of days) {
       for (const row of ledger.filter((row) => row.day === today)) {
@@ -61,9 +64,9 @@ describe('The demo company as a development server loads it', () => {
     const low = (await rowsOf('erp_reorder_level')).filter(({ is_low }) => is_low);
     // 96 legs and 14 cartons of 4 came in, 34 desks and tables took 4 each: 16 are left. The released work orders, the reopened one and the eight desks that are half done need 104, and 168 more reach the target of 80.
     // 4 upholstered chairs are there and a hotel waits for 12. A purchase request asks for the 8 that are missing and ten are being made, and 10 more reach the target of 20.
-    // The work orders also need 108.36 metres of the oak edging of which 192 are there, and all of the 26 cartons for desks.
+    // The work orders also need 91.35 metres of the oak edging of which 169.32 are there, and all of the 26 cartons for desks.
     const found = low.map(({ item, usable_quantity, projected_quantity, suggested_quantity }) => [room.codeOf(item), usable_quantity, projected_quantity, suggested_quantity]);
-    expect(found.sort()).toEqual([['CHR-UPH', 4, 10, 10], ['EDG-OAK-22', 192, 83.64, 216.36], ['LEG-710', 16, -88, 168], ['PCK-DESK', 26, 0, 60]]);
+    expect(found.sort()).toEqual([['CHR-UPH', 4, 10, 10], ['EDG-OAK-22', 169.32, 77.97, 222.03], ['LEG-710', 16, -88, 168], ['PCK-DESK', 26, 0, 60]]);
   });
 
   it('leaves a count of the shop that can be posted, also after its drafts', async () => {
@@ -79,5 +82,17 @@ describe('The demo company as a development server loads it', () => {
     expect(await counting.corrections(id)).toEqual({ 'CHR-OAK': -1 }); // 14 were counted where the system held 15
     expect(await oak()).toBe(16);
     await room.addsUp();
+  });
+
+  it('has what its customers owe: the entries add up to what is open, too much was paid once, and a deposit waits for its bill', async () => {
+    const [items, entries] = [await rowsOf('erp_receivable'), await rowsOf('erp_receivable_entry')];
+    const cents = (amounts: unknown[]) => Math.round(amounts.reduce((sum: number, amount) => sum + Number(amount) * 100, 0)) || 0;
+    for (const { id, open_amount, source_document_number } of items)
+      expect(cents(entries.filter(({ receivable }) => receivable === id).map(({ amount }) => amount)), source_document_number).toBe(cents([open_amount]));
+    const below = items.filter(({ open_amount }) => Number(open_amount) < 0).map(({ kind, open_amount }) => [kind, Number(open_amount)]);
+    expect(below.sort()).toEqual([['deposit', -500], ['payment', -8]]);
+    // The dentist paid 1,814.72 for the whole order. The goods were 1,661.02 of it and the assembly 153.70.
+    const [deposit] = items.filter(({ amount }) => Number(amount) === -1814.72);
+    expect(entries.filter(({ receivable, kind }) => receivable === deposit.id && kind === 'matched').map(({ amount }) => Number(amount)).sort()).toEqual([153.7, 1661.02]);
   });
 });

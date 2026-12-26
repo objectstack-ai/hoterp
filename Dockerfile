@@ -21,7 +21,8 @@ RUN if [ -f pnpm-lock.yaml ]; then corepack pnpm@10 install --frozen-lockfile; \
     elif [ -f package-lock.json ]; then npm ci; \
     else echo "No lockfile: run pnpm install or npm install, then commit it." >&2; exit 1; fi
 COPY . .
-RUN npx os build              # → dist/objectstack.json
+# The build checks our functions against the types of our objects, which git does not keep.
+RUN npx os generate types && npx os build   # → dist/objectstack.json
 
 # ── Runtime: the official ObjectStack runtime image ──────────────────
 # Ships Node + @objectstack/cli with `os start`, a non-root user, the
@@ -30,7 +31,7 @@ RUN npx os build              # → dist/objectstack.json
 #
 # Pinned to the @objectstack/* version in package.json: move both together. ⚠ A `next` version of the platform serves development
 # only and has no image, so while package.json names one, this build stops here. It works again with the next official version.
-FROM ghcr.io/objectstack-ai/objectstack:0.0.0-next-20261225025254
+FROM ghcr.io/objectstack-ai/objectstack:0.0.0-next-20261226081131
 # Not development, where an empty database is filled with the demo company.
 ENV NODE_ENV=production
 COPY --from=build --chown=node:node /app/dist/objectstack.json /srv/app/objectstack.json

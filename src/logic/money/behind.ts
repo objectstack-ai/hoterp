@@ -1,5 +1,5 @@
 import { rowsOf, type Ctx, type Row } from '../context.js';
-import { progressOf, takeOrders, type OrderObject, type OrderStatus } from '../goods/orders.js';
+import { billedOf, takeOrders, type OrderObject, type OrderStatus } from '../goods/orders.js';
 import { fromWhole, whole } from '../quantities.js';
 import { rowsById } from '../records.js';
 import { plainToBill, toBillOn } from './to-bill.js';
@@ -48,14 +48,15 @@ const holdEach = async (ctx: Ctx, object: string, ids: (string | null | undefine
 
 /**
  * Step 2: holds the documents behind a bill, a credit or a cost entry until the transaction ends, each by a write that changes nothing: the bills that it credits, then receipts,
- * then movements, purchase orders, sales orders, each kind by id, and the supplier last, so that the number on their paper is looked up by one at a time. Answers every kind by id, as the
- * records are once they are held. What does not exist any more is not in the answer. `orders` is what `takeOrders` takes and answers: `ready` says whether the state is one that was wanted.
+ * then movements, purchase orders, sales orders, each kind by id, and the customer or supplier last, so that the number on a supplier's paper, and that of an *opening* item, is looked up by
+ * one at a time. Answers every kind by id, as the records are once they are held. What does not exist any more is not in the answer. `orders` is what `takeOrders` takes and answers: `ready` says whether the state is one that was wanted.
  */
-export const takeBehind = async (ctx: Ctx, { bills, receipts, movements, orders, supplier }: {
+export const takeBehind = async (ctx: Ctx, { bills, receipts, movements, orders, customer, supplier }: {
   bills?: { object: 'erp_sales_bill' | 'erp_purchase_bill'; ids: string[] };
   receipts?: string[];
   movements?: string[];
   orders?: { object: OrderObject; ids: string[]; states?: OrderStatus[] }[];
+  customer?: string | null;
   supplier?: string | null;
 }) => {
   const taken = {
@@ -64,7 +65,11 @@ export const takeBehind = async (ctx: Ctx, { bills, receipts, movements, orders,
     movements: await holdEach(ctx, 'erp_stock_movement', movements, 'status'),
     orders: await takeOrders(ctx, orders ?? []),
   };
-  return { ...taken, supplier: (await holdEach(ctx, 'erp_supplier', [supplier], 'code')).get(supplier!) };
+  return {
+    ...taken,
+    customer: (await holdEach(ctx, 'erp_customer', [customer], 'code')).get(customer!),
+    supplier: (await holdEach(ctx, 'erp_supplier', [supplier], 'code')).get(supplier!),
+  };
 };
 
 /**
@@ -98,9 +103,7 @@ export const writeBilled = async (ctx: Ctx, object: 'erp_sales_order_line' | 'er
   if (movements) return lines;
   for (const id of documents) {
     const all = await Line.find({ where: { [document]: id }, fields: ['id', 'ordered_quantity', 'billed_quantity'], limit: 5000 });
-    // As progressOf counts what is delivered.
-    const billed = progressOf(all.map((line) => ({ ordered_quantity: line.ordered_quantity as number, delivered_quantity: (line.billed_quantity as number | null) ?? 0, to_replace_quantity: 0 })));
-    await rowsOf(ctx, 'erp_' + document).update({ billed }, { multi: true, where: { id } });
+    await rowsOf(ctx, 'erp_' + document).update({ billed: billedOf(all) }, { multi: true, where: { id } });
   }
   return lines;
 };

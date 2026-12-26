@@ -14,7 +14,7 @@ export const SUPPLIER_REASONS = {
   supplier_inactive: { message: '{{operation}}：{{supplier}} 已停用，请选择其他供应商。' },
 } satisfies Record<keyof typeof SUPPLIER, { message: string }>;
 export const SENT_REASONS = {
-  more_sent_than_given: { message: '{{operation}}：已发给供应商 {{sent}} 件，而前一道工序 {{before}} 只转出了 {{given}} 件。' },
+  more_sent_than_given: { message: '{{operation}}：已发给供应商 {{sent}} 件，而前一道工序 {{before}} 只转出了 {{given}} 件。请先把工序改回原样并下达工单，等工件退回后再修改工序。' },
 } satisfies Record<keyof typeof SENT, { message: string }>;
 
 /** The refusals of `src/posting/outside-refusals.ts` in Simplified Chinese. `refusals.ts` beside it puts them together with those of the stages before. */
@@ -25,17 +25,22 @@ export const OUTSIDE_REFUSALS = {
   },
 
   LINE_NOT_FOR_OPERATION: {
-    message: '第 {{line}} 行：{{order}} 的 {{operation}} 需要 {{other_item}}，而这一行订的是 {{item}}。请重新选择工序。',
+    message: '第 {{line}} 行：{{order}} 的 {{operation}} 需要 {{other_item}}，而这一行订的是 {{item}}。请把数量改为已收数量，或删除这一行，再为这道工序添加一行。',
     reasons: {
       in_the_house: { message: '第 {{line}} 行：{{order}} 的 {{operation}} 没有指定服务，在厂内完成。请删除这一行，或选择其他工序。' },
+      in_the_house_by_now: { message: '第 {{line}} 行：{{order}} 的 {{operation}} 已不再指定服务，改在厂内完成。请把数量改为已收数量，或删除这一行。' },
       other_supplier: { message: '第 {{line}} 行：{{order}} 的 {{operation}} 由 {{supplier}} 完成，而 {{document}} 发给了另一家供应商。请删除这一行，或把数量改为已收数量；也可以在工单上修改供应商。' },
+      no_supplier: { message: '第 {{line}} 行：{{order}} 的 {{operation}} 没有供应商。请在工单上填写由谁完成，或把数量改为已收数量。' },
       other_unit: { message: '第 {{line}} 行：为 {{order}} 的 {{operation}} 订购 {{item}} 时，要使用它的基本单位，每个工件订一个。' },
       finished: { message: '第 {{line}} 行：{{order}} 已完工。请把数量改为已收数量，或重新打开工单。' },
       cancelled: { message: '第 {{line}} 行：{{order}} 已取消。请把数量改为已收数量，或删除这一行。' },
       gone: { message: '第 {{line}} 行：对应的工序已被删除。请删除这一行。' },
     },
   },
-  LINE_KEEPS_OPERATION: { message: '{{document}} 的第 {{line}} 行已经确认过，对应的工序不能再改。请减少它的数量，再为另一道工序添加一行。' },
+  LINE_KEEPS_OPERATION: {
+    message: '{{document}} 的第 {{line}} 行已经确认过，对应的工序不能再改。请减少它的数量，再为另一道工序添加一行。',
+    reasons: { scrap: { message: '{{document}} 的第 {{line}} 行不能再改报废是否付款，因为 {{receipts}} 已经按原来的约定计数。请先冲销收货单。' } },
+  },
 
   ONLY_OUTSIDE_WORK: { message: '{{document}} 只订购了外协加工，不能复制。请在工单上使用“订购外协”。' },
 
@@ -58,12 +63,16 @@ export const OUTSIDE_REFUSALS = {
       nothing_needed: { message: '{{operation}} 不再需要用料。' },
       missing: { message: '这些用料没有库存，或已被预留：{{items}}。' },
       drafts: { message: '可以发出的都已在这些草稿中：{{drafts}}。' },
+      waiting: { message: '以下用料待检：{{items}}（{{inspections}}）。' },
+      held: { message: '以下用料已扣留：{{items}}（{{holds}}）。' },
+      blocked: { message: '以下用料的批次已冻结：{{items}}（{{batches}}）。' },
       more: MORE,
     },
   },
   PIECES_NOT_POSSIBLE: {
     message: '只有由供应商完成的工序，领料单上才能填写件数。请选择工序，或不填件数。',
     reasons: {
+      return: { message: '{{document}} 不能冲销：冲销会把工件再次发出，而 {{order}} 的 {{operation}} 已不再指定服务。请先重新打开 {{order}}，为它重新指定服务。' },
       in_the_house: { message: '{{order}} 的 {{operation}} 没有指定服务，不需要发出。请选择其他工序，或留空。' },
       other_order: { message: '{{operation}} 属于 {{other_order}}，而这张单据对应 {{order}}。请重新选择工序。' },
       first: { message: '{{operation}} 是 {{order}} 第一道报工的工序，此时还没有工件可以发出。请不要填写件数。' },
@@ -74,13 +83,16 @@ export const OUTSIDE_REFUSALS = {
   MORE_SENT_THAN_GIVEN: {
     message: '{{operation}} 发出 {{pieces}} 件太多。{{before}} 转出了 {{given}} 件，其中 {{sent}} 件已经发出。',
     reasons: {
-      return: { message: '{{document}} 不能冲销：冲销后 {{operation}} 会有 {{sent}} 件已发出，而 {{before}} 只转出了 {{given}} 件。' },
+      return: { message: '{{document}} 不能冲销：冲销后 {{operation}} 会有 {{sent}} 件已发出，而 {{before}} 只转出了 {{given}} 件。请先为 {{before}} 报工，或冲销再次带走它们的领料单。' },
       report: { message: '{{document}} 不能冲销：冲销后 {{before}} 只转出 {{given}} 件，而 {{operation}} 已经发出 {{sent}} 件。请先退回。' },
     },
   },
   MORE_THAN_AT_SUPPLIER: {
     message: '不能退回 {{pieces}} 件，因为 {{operation}} 只有 {{there}} 件在 {{supplier}} 处。',
-    reasons: { reversing: { message: '{{document}} 不能冲销：它带走了 {{pieces}} 件，而 {{operation}} 只剩 {{there}} 件在 {{supplier}} 处。' } },
+    reasons: {
+      reversing: { message: '{{document}} 不能冲销：它带走了 {{pieces}} 件，而 {{operation}} 只剩 {{there}} 件在 {{supplier}} 处。请先冲销把它们收回来的单据。' },
+      in_house: { message: '{{document}} 不能冲销：它为 {{operation}} 带走了 {{pieces}} 件，这道工序现在已改为自己做，这些工件也已收回。请先冲销把它们收回来的单据；如果那是退料单，冲销前要先为这道工序重新指定服务。' },
+    },
   },
 
   OUTSIDE_LINE_EMPTY: { message: '第 {{line}} 行：请填写 {{item}} 的合格件数或报废件数。' },
@@ -110,7 +122,7 @@ export const OUTSIDE_REFUSALS = {
     message: '{{document}} 的 {{operation}} 没有删除，因为这些采购订单引用了它：{{purchase_orders}}。请先删除订单上的那一行，或取消订单。',
     reasons: {
       issues: { message: '{{document}} 的 {{operation}} 没有删除，因为这些领料单或退料单引用了它：{{issues}}。' },
-      order: { message: '{{document}} 没有删除，因为这些采购订单引用了它的工序：{{purchase_orders}}。请先删除订单上的那些行，或取消订单。' },
+      order: { message: '{{document}} 的工序不能删除，因为这些采购订单引用了它们：{{purchase_orders}}。请先删除订单上的那些行，或取消订单。' },
     },
   },
   USED_BY_OUTSIDE_WORK: { message: '不能停用 {{name}}，因为 {{orders}} 的外协工序用到它。' },

@@ -1,12 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { AMOUNTS, type Amounts } from '../../src/money/amounts';
-import { DECIMALS_OF, PRICING } from '../../src/posting/pricing';
-import { QUANTITIES } from '../../src/posting/quantities';
+import { divided, shared } from '../../src/logic/amounts';
+import { amountOnBill, dueOn, priceInUnit, refuseDecimals, sumOf, taxOf } from '../../src/logic/money/amounts';
 
-/** The text that every bill uses, by itself. */
-const NAMES = '{ inCoins, fromCoins, divided, shared, amountOnBill, priceInUnit, taxOf, sumOf, dueOn }';
-const read = (decimals: string) => new Function(`${QUANTITIES}${decimals}${AMOUNTS}\nreturn ${NAMES};`)() as Amounts;
-const { divided, shared, amountOnBill, priceInUnit, taxOf, sumOf, dueOn } = read(DECIMALS_OF);
+/** What every bill uses, by itself. */
 const line = (amount: number, tax_rate: string | null = 'A') => ({ amount, tax_rate });
 const rate = (percentage: number) => new Map([['A', percentage]]);
 
@@ -60,8 +56,15 @@ describe('Amounts on a bill', () => {
     expect([priceInUnit(0.05, 1, 200), priceInUnit(10, 200, 1), priceInUnit(10, 3, 1), priceInUnit(20, 3, 1)]).toEqual([10, 0.05, 3.33333, 6.66667]);
   });
 
-  it('goes behind the text of the prices as well', () => {
-    expect(read(PRICING).amountOnBill({ quantity: 3, price: 333.5 }, 'KWD')).toBe(1000.5);
+  it('three decimals for a currency that has them', () => {
+    expect(amountOnBill({ quantity: 3, price: 333.5 }, 'KWD')).toBe(1000.5);
+  });
+
+  it('an amount that a person types has no more decimals than its currency', () => {
+    for (const [amount, currency] of [[1.25, 'USD'], ['1.25', 'USD'], [-3, 'JPY'], [1.234, 'KWD'], [null, 'JPY'], [undefined, 'USD']] as const) expect(() => refuseDecimals(amount, currency)).not.toThrow();
+    const refusal = (amount: unknown, currency: string) => { try { refuseDecimals(amount, currency); } catch (thrown) { return thrown; } };
+    expect(refusal(1.234, 'USD')).toEqual({ code: 'AMOUNT_DECIMALS', params: { amount: '1.234', currency: 'USD', decimals: '2' } });
+    expect(refusal(1.5, 'JPY')).toEqual({ code: 'AMOUNT_DECIMALS', reason: 'none', params: { amount: '1.5', currency: 'JPY', decimals: '0' } });
   });
 });
 

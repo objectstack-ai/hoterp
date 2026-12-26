@@ -6,11 +6,13 @@ import { countingActs } from '../../counts/acts';
 import { day, type Role } from '../../fixtures/stock-company';
 import type { Answer } from '../../kit/app';
 import { stockroom, type Stockroom } from '../../movements/stockroom';
-import { ACTS, expectSameStock, refusedWith, type Acts, type Meanwhile, type Stage, type Trade } from '../../movements/storyteller';
+import { ACTS, expectSameStock, refusedWith, type Acts, type Meanwhile, type Quality, type Stage, type Trade } from '../../movements/storyteller';
 import { MAKING_KINDS, type MakingKind, type MakingStep } from '../../oracle/making-story';
 import { createModel, type Model, type Report } from '../../oracle/model';
 import { play, settle, story, world, type Kind, type Step } from '../../oracle/story';
 import { blockingBetween, blockOrUnblock } from '../../quality/blocking';
+import { planIdOf } from '../../quality/story-acts';
+import { finishingBetween, type Finishing } from '../../quality/workshop/finishing';
 import { reverse } from '../../reverse/reversing';
 import { reserveAhead } from '../../orders/reserving/settings';
 import { shareOut } from '../../orders/reserving/share-out';
@@ -101,8 +103,8 @@ const followOrder = async (name: string, { do: does, by }: MakingStep, shop: Sho
     };
   };
   // A story numbers operations below zero too, which the app has no field for.
-  const steps = operations.map(({ number, name, reported, setup, minutes, workCenter }) => (
-    { operation_number: 100 + number, name: name || `Operation ${number}`, reported, setup_minutes: Number(setup), minutes: Number(minutes), work_center: workCenter ? room.idOf(workCenter) : null }
+  const steps = operations.map(({ number, name, reported, setup, minutes, workCenter, plan }) => (
+    { operation_number: 100 + number, name: name || `Operation ${number}`, reported, plan: plan ? planIdOf(plan) : null, setup_minutes: Number(setup), minutes: Number(minutes), work_center: workCenter ? room.idOf(workCenter) : null }
   ));
   const deleteSteps = await follow('erp_work_order_operation', await room.operations(work_order), 'operation_number', steps);
   const numbered = new Map((await room.operations(work_order)).map((step) => [step.operation_number - 100, step.id as string]));
@@ -214,8 +216,9 @@ export const MAKING_ACTS: { [Does in MakingStep['do']]?: MakingAct<Does> } = {
     const { room, orders, documents, unitOf } = shop;
     const work_order = orders.get(of)!;
     const old = documents.get(name)?.id;
+    const [before] = old ? await room.rows('erp_material_issue', { id: old }) : [];
     const saved = await room.call(BY[by], old ? 'PATCH' : 'POST', `/data/erp_material_issue${old ? `/${old}` : ''}`, {
-      ...(old ? {} : { work_order, kind }), warehouse: room.idOf(warehouse), issue_date: date,
+      ...(!old || before.kind !== kind ? { kind } : {}), ...(!old || before.work_order !== work_order ? { work_order } : {}), warehouse: room.idOf(warehouse), issue_date: date,
     });
     if (!saved.ok) return said(saved);
     const id = old ?? ((saved.data.record ?? saved.data).id as string);
@@ -228,6 +231,8 @@ export const MAKING_ACTS: { [Does in MakingStep['do']]?: MakingAct<Does> } = {
     })));
     if (answer.ok) documents.set(name, { id, whole: true });
     else if (!old) expect(await room.call('manager', 'DELETE', `/data/erp_material_issue/${id}`)).toMatchObject({ ok: true });
+    // The second calculation saves all of it or nothing. Here the document was saved before its lines were refused.
+    else await room.call('manager', 'PATCH', `/data/erp_material_issue/${id}`, { warehouse: before.warehouse, issue_date: dateOf(before.issue_date) });
     return said(answer);
   },
   'fill material issue': ({ issue, by }, shop) => press(shop, 'erp_material_issue', 'erp_fill_in_issue_batches', shop.documents.get(issue)!.id, by, Object.keys(FillInIssueBatches.refusals!)),
@@ -239,7 +244,8 @@ export const MAKING_ACTS: { [Does in MakingStep['do']]?: MakingAct<Does> } = {
   },
   ...REPORT_ACTS,
   async 'reverse made'({ document, as, date, by }, shop) {
-    if (shop.notSaved.has(document)) return { ok: false };
+    // One that was refused when it was posted: what was inspected between the steps can have that effect.
+    if (shop.notSaved.has(document) || !shop.documents.has(document)) return { ok: false };
     if ((await shop.room.rows(REPORT, { id: shop.documents.get(document)!.id })).length) {
       const did = await pressedBy(shop, REPORT, ReverseProductionReport, shop.documents.get(document)!.id, BY[by], date ? { report_date: date } : {});
       if (did.ok) shop.documents.set(as, { id: did.answer.data.id, whole: true });
@@ -280,15 +286,17 @@ const QUANTITIES = {
   planned: 'planned_quantity', required: 'required_quantity', issued: 'issued_quantity', returned: 'returned_quantity', taken: 'taken_quantity', used: 'used_quantity', owed: 'owed_quantity',
   stillNeeded: 'still_needed_quantity', reserved: 'reserved_quantity', moreThanPlanned: 'more_than_planned_quantity',
 } as const;
-/** Every order with its materials, and every issue and return, is the same here and in the second calculation. */
+const PIECES = { good: 'good_quantity', scrapped: 'scrapped_quantity', toInspect: 'to_inspect_quantity', held: 'held_quantity', ready: 'ready_quantity', leftToDo: 'left_to_do_quantity' } as const;
+/** Every order with its operations and materials, and every issue and return, is the same here and in the second calculation. */
 export const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, stage: Stage, { making }: Model) => {
   const [inApp, inModel]: [Row, Row] = [{}, {}];
   const byParent = async (object: string, field: string) => {
     const own = new Map<string, Row[]>();
-    for (const row of (await room.rows(object)).sort((a, b) => a.line_number - b.line_number)) own.set(row[field], [...(own.get(row[field]) ?? []), row]);
+    for (const row of (await room.rows(object)).sort((a, b) => a.line_number - b.line_number || a.operation_number - b.operation_number)) own.set(row[field], [...(own.get(row[field]) ?? []), row]);
     return (id: string) => own.get(id) ?? [];
   };
   const materials = await byParent('erp_work_order_material', 'work_order');
+  const steps = await byParent('erp_work_order_operation', 'work_order');
   const nameOf = (names: Iterable<[string, string]>) => new Map([...names].map(([name, id]) => [id, name]));
   const orderName = nameOf(orders);
   const issueName = nameOf([...documents].map(([name, { id }]) => [name, id]));
@@ -296,6 +304,7 @@ export const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, 
     inApp[orderName.get(row.id) ?? row.id] = {
       product: room.codeOf(row.product), quantity: Number(row.quantity), from: room.codeOf(row.material_warehouse), to: room.codeOf(row.product_warehouse), due: dateOf(row.due_on), start: dateOf(row.start_on), bill: room.codeOf(row.bill),
       status: row.status, reserve: row.reserve_stock.replace('_', ' '), for: row.sales_order_line ?? row.work_order_material ?? null, made: Number(row.made_quantity ?? 0), open: Number(row.open_quantity ?? 0),
+      operations: steps(row.id).map((step) => Object.fromEntries(Object.entries(PIECES).map(([name, field]) => [name, Number(step[field] ?? 0)]))),
       materials: materials(row.id).map((line) => ({
         line: line.line_number, item: room.codeOf(line.item), warehouse: room.codeOf(line.warehouse), how: line.how_taken.replace('_', ' '), released: Boolean(line.released),
         ...Object.fromEntries(Object.entries(QUANTITIES).map(([name, field]) => [name, Number(line[field] ?? 0)])),
@@ -312,11 +321,12 @@ export const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, 
       })),
     };
   for (const id of making.orders()) {
-    const { product, quantity, from, to, due, start, bill, status, reserve, for: link, made, open, materials } = making.order(id);
+    const { product, quantity, from, to, due, start, bill, status, reserve, for: link, made, open, operations, materials } = making.order(id);
     const { sales_order_line, work_order_material } = await linksTo(stage, link);
     inModel[id] = {
       product, quantity: Math.max(0, Number(quantity)), from: from ?? null, to, due: due ?? null, start: start ?? null, bill: bill ?? null,
       status, reserve, for: sales_order_line ?? work_order_material, made: Number(made), open: Number(open),
+      operations: operations.map((step) => Object.fromEntries(Object.keys(PIECES).map((name) => [name, Number(step[name as keyof typeof PIECES] ?? 0)]))),
       materials: materials.map((line) => ({
         line: line.line, item: line.item, warehouse: line.warehouse, how: line.how, released: line.released,
         ...Object.fromEntries(Object.keys(QUANTITIES).map((name) => [name, Number(line[name as keyof typeof QUANTITIES])])),
@@ -342,17 +352,21 @@ export const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, 
  */
 export const tellMakingStories = (
   title: string,
-  { seeds, length, kinds = {}, making, trade, acts = {}, makeMissing, blocking = false, meanwhile, ahead = null }: {
+  { seeds, length, kinds = {}, making, trade, acts = {}, makeMissing, blocking = false, quality, decisions = false, meanwhile, ahead = null }: {
     seeds: number[]; length: number; kinds?: Partial<Record<Kind, boolean>>; making: MakingKind[]; trade?: Trade; acts?: Acts; makeMissing?: MakesMissing;
     /** Batches are blocked and unblocked between the steps (test/quality/blocking.ts). */
     blocking?: boolean;
+    /** Goods are inspected and held, and with `reports` what these make too (test/quality/workshop/finishing.ts). */
+    quality?: Quality;
+    /** With `quality`: between the steps pieces that are held are decided about, what was scrapped is taken back, and reports of inspected pieces are reversed. */
+    decisions?: boolean;
     meanwhile?: Meanwhile;
     /** Stock is reserved at most so many days ahead. */
     ahead?: number | null;
   },
 ) => describe(title, () => {
   const today = day();
-  const places = world(today, trade !== undefined, true);
+  const places = world(today, trade !== undefined, true, false, quality !== undefined);
   const unitOf = (name: string) => `STORY_${name.toUpperCase()}`;
   const stock: Acts = {
     ...ACTS, ...countingActs, 'fill batches': fillBatches, reverse, ...acts, ...(makeMissing?.acts as Acts),
@@ -406,6 +420,7 @@ export const tellMakingStories = (
       room.know(number, store.idOf(number));
     }
     await trade?.prepare(store as Stage['room'], places, unitOf);
+    await quality?.prepare(store as Stage['room'], places, { room: store as Stage['room'], documents: new Map(), moments: [], unitOf });
     const { centers, bills } = places.workshop!;
     for (const { code, active = true } of centers) know(code, (await room.create('production', 'erp_work_center', { code, name: code, active })).id);
     for (const { id, item, makes, mayExceed, lines, operations = [] } of bills)
@@ -424,7 +439,9 @@ export const tellMakingStories = (
   const told = process.env.STORIES ? Array.from({ length: Number(process.env.STORIES) }, (_, i) => Number(process.env.FROM_SEED ?? 1) + i) : seeds;
   it.each(told)('seed %i', async (seed) => {
     const moments: number[] = [];
-    const model = createModel({ now: () => moments.at(-1) ?? Date.now(), workOrderReservations: true });
+    /** Set while something is done between two steps, which has a moment of its own. */
+    let between_steps: number | undefined;
+    const model = createModel({ now: () => between_steps ?? moments.at(-1) ?? Date.now(), workOrderReservations: true });
     settle(model, places);
     await reserveAhead(room, ahead);
     model.planning.saveSettings({ reserveAhead: ahead });
@@ -448,12 +465,29 @@ export const tellMakingStories = (
     const posted: Record<string, number> = {};
     const steps = story({
       seed, today, length, kinds, making: switches, workOrderReservations: true, makeMissing: makeMissing !== undefined, trade: trade?.switches ?? false, requests: trade?.requests ?? false,
+      quality: quality?.switches ?? false,
     }) as AnyStep[];
+    const inspected = quality && making.includes('reports') ? finishingBetween({ seed, steps, places, today, decisions }) : undefined;
     const between = blocking ? blockingBetween({ seed, steps, places, today, workOrderReservations: true }) : undefined;
     for (const [i, step] of steps.entries()) {
       const first = between?.before.get(i);
       if (first) await blockOrUnblock(first, store as Stage['room'], model, moments, places);
-      if (between?.left.has(i)) {
+      for (const first of inspected?.before.get(i) ?? []) {
+        between_steps = Date.now();
+        const how = first.do === 'reverse made' ? MAKING_ACTS[first.do] : stock[first.do as Step['do']];
+        const did = first.do === 'save work order' ? undefined : await (how as (step: Finishing, stage: Shop | Stage) => Promise<Did & { message?: string }>)(first, first.do === 'reverse made' ? shop : stage);
+        const expected = play(model, first as never, moments, places);
+        if (first.do === 'save work order' && expected.ok) await followOrder(first.order.id, first, shop, stage, model);
+        if (did) expect(did.ok, `Before step ${i}, ${JSON.stringify(first)}: ${did.message ?? ''} The second calculation says ${JSON.stringify(expected)}`).toBe(expected.ok);
+        if (expected.ok) {
+          await expectSameWork(shop, stage, model);
+          await quality!.same(stage, model);
+          posted[first.do] = (posted[first.do] ?? 0) + 1;
+        }
+        between_steps = undefined;
+        vi.setSystemTime(Date.now() + 1000);
+      }
+      if (between?.left.has(i) || inspected?.left.has(i)) {
         moments.push(Date.now());
         vi.setSystemTime(Date.now() + 1000);
         continue;
@@ -478,6 +512,7 @@ export const tellMakingStories = (
           await makeMissing?.same(step, stage, did, expected, model);
           if (did.ok && (trade || step.do in MAKING_ACTS || (step.do as string) === 'share out')) await expectSameWork(shop, stage, model);
           if (did.ok) await trade?.same(stage, model);
+          if (did.ok) await quality?.same(stage, model);
         } catch (error) {
           throw new Error(`After ${name}: ${(error as Error).message}`, { cause: error });
         }

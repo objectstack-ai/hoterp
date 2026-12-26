@@ -24,6 +24,8 @@ const readsInspections = "current_user.can('erp_inspection', 'read')";
 const keepsMoney = ['erp_enter_money'];
 /** Everybody reads payment terms and tax rates, because items name them. Only for these does *Money* have an entry. */
 const READS_MONEY = "current_user.can('erp_money_account', 'read')";
+/** Accounts, its manager and Purchasing: what a supplier billed and has not sent is for them. Others read the lines of orders and movements too. */
+const READS_SUPPLIERS_BILLS = "current_user.can('erp_purchase_bill', 'read')";
 
 const mainApp: UI.App = {
   name: 'erp_app',
@@ -237,7 +239,10 @@ const mainApp: UI.App = {
           id: 'nav_purchases_to_bill', type: 'object', objectName: 'erp_purchase_order_line', viewName: 'to_bill', label: 'Received, Not Billed', icon: 'list-checks', requiredPermissions: keepsMoney,
         },
         {
-          id: 'nav_purchases_to_credit', type: 'object', objectName: 'erp_purchase_order_line', viewName: 'to_credit', label: 'Billed, Not Here', icon: 'list-restart', requiredPermissions: keepsMoney,
+          id: 'nav_purchases_to_credit', type: 'object', objectName: 'erp_purchase_order_line', viewName: 'to_credit', label: 'To Be Credited by Suppliers', icon: 'list-restart', requiredPermissions: keepsMoney,
+        },
+        {
+          id: 'nav_purchases_not_here', type: 'object', objectName: 'erp_purchase_order_line', viewName: 'not_here', label: 'Billed, Not Here', icon: 'package-search', visible: READS_SUPPLIERS_BILLS,
         },
         { id: 'nav_purchase_bills', type: 'object', objectName: 'erp_purchase_bill', label: 'Bills from Suppliers', icon: 'file-input' },
         { id: 'nav_supplier_payments', type: 'object', objectName: 'erp_supplier_payment', label: 'Payments Made', icon: 'banknote' },
@@ -252,6 +257,10 @@ const mainApp: UI.App = {
           id: 'nav_bought_to_bill', type: 'object', objectName: 'erp_stock_movement_line', viewName: 'bought_to_bill', label: 'Bought Without an Order', icon: 'list-checks',
           requiredPermissions: keepsMoney,
         },
+        {
+          id: 'nav_bought_not_here', type: 'object', objectName: 'erp_stock_movement_line', viewName: 'bought_not_here', label: 'Bought Without an Order, Not Here', icon: 'package-search',
+          visible: READS_SUPPLIERS_BILLS,
+        },
         { id: 'nav_accounts_closings', type: 'object', objectName: 'erp_accounts_closing', label: 'Closings', icon: 'lock' },
         { id: 'nav_accounting_exports', type: 'object', objectName: 'erp_accounting_export', label: 'Exports', icon: 'file-output' },
         { id: 'nav_payment_terms', type: 'object', objectName: 'erp_payment_terms', label: 'Payment Terms', icon: 'calendar-clock', visible: READS_MONEY },
@@ -261,7 +270,7 @@ const mainApp: UI.App = {
         // The platform's own. `requiresObject` says that this package does not declare it.
         {
           id: 'nav_exchange_rates', type: 'object', objectName: 'sys_exchange_rate', requiresObject: 'sys_exchange_rate', label: 'Exchange Rates', icon: 'arrow-left-right',
-          requiredPermissions: ['erp_manage_money'],
+          visible: "current_user.can('sys_exchange_rate', 'read')",
         },
       ],
     },

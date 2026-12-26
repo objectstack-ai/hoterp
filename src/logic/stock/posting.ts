@@ -61,9 +61,9 @@ export interface Posting {
   releases?: Release[];
   /**
    * Runs last, with the posting time that the ledger rows got: for the field *Posted At* of the document. Also when there are no rows, as for a delivery
-   * of services.
+   * of services. `ids` are those of the ledger rows, in the order of `rows` without the ones of zero.
    */
-  atPosting?(posted_at: string): Promise<void>;
+  atPosting?(posted_at: string, ids: string[]): Promise<void>;
   /**
    * What only this kind of document checks and what has to see the ledger as nobody can change it any more, such as rules 20 and
    * 22 for a count. Runs after the balances are written and before the ledger rows are. Throws to refuse. A reversal is itself written here,
@@ -113,7 +113,8 @@ export interface PostingRow {
   up_to?: boolean;
   /**
    * On a row with `up_to`: how much of the item is reserved in this warehouse for the material that `source.line` names (rule 124). It takes that first, then what
-   * is free, and then what the posting's other rows have reserved there. Whoever posts takes `used` in `Taken` off the reservation.
+   * is free, and then what the posting's other rows have reserved there. Whoever posts takes `used` in `Taken` off the reservation. Several rows of one material
+   * share its reservation out between them.
    */
   own?: number;
   /**
@@ -647,13 +648,14 @@ export const postRows = async (ctx: Ctx, { today, date, rows: wanted, locks, rel
   }
   await refuseBlockedSince(ctx, rows, kept);
   // What rows with `up_to` have taken of what was reserved for them, and the rest of it as far as the posting needs that for its other rows (42 and 124).
-  const reservedFor = new Map(wanted.filter(({ up_to, own }) => up_to && own).map(({ source, own }) => [source.line, whole(own)]));
-  const used = taken.filter(({ line, taken: some }) => some && reservedFor.has(line)).flatMap(({ item, warehouse, line, taken: some }) => {
-    const first = Math.min(reservedFor.get(line)!, whole(some));
-    return [{ item, warehouse, order_line: line, quantity: first }, { item, warehouse, order_line: line, quantity: reservedFor.get(line)! - first, if_needed: true }];
+  const own = wanted.filter(({ up_to }) => up_to).map((row) => whole(row.own || 0)); // in the order of `taken`
+  const used = taken.flatMap(({ item, warehouse, line, taken: some }, of) => {
+    if (!some || !own[of]) return [];
+    const first = Math.min(own[of], whole(some));
+    return [{ of, item, warehouse, order_line: line, quantity: first }, { of, item, warehouse, order_line: line, quantity: own[of] - first, if_needed: true }];
   });
   await refuseReserved(ctx, { today, rows, releases: [...releases, ...used] });
-  for (const some of taken) some.used = fromWhole(used.reduce((sum, { order_line, quantity }) => (order_line === some.line ? sum + quantity : sum), 0));
+  taken.forEach((some, i) => { some.used = fromWhole(used.reduce((sum, { of, quantity }) => (of === i ? sum + quantity : sum), 0)); });
   if (check)
     await check(written.filter(({ lock }) => !lock).map(({ item, warehouse, batch, before, after, waiting, held, last_counted_at }) => (
       { item, warehouse, batch, before: fromWhole(before), after: fromWhole(after), waiting, held, last_counted_at }
@@ -661,13 +663,16 @@ export const postRows = async (ctx: Ctx, { today, date, rows: wanted, locks, rel
 
   // 5. The posting time is taken now, so that for one balance it follows the order in which its quantity changed.
   const posted = { posted_by: ctx.user!.id, posted_at: new Date().toISOString() };
-  for (const some of inChunks(rows.filter(({ quantity }) => quantity !== 0), 100))
-    await ctx.api.object('erp_stock_ledger').insert(some.map(({ item, warehouse, batch, quantity, unit, date, reason, source, reverses }) => ({
+  const ids: string[] = [];
+  for (const some of inChunks(rows.filter(({ quantity }) => quantity !== 0), 100)) {
+    const saved = await ctx.api.object('erp_stock_ledger').insert(some.map(({ item, warehouse, batch, quantity, unit, date, reason, source, reverses }) => ({
       ...posted, ledger_date: date, item, warehouse, batch: batch || null, quantity, unit, reason: reason as AppRecord<'erp_stock_ledger'>['reason'], reverses: reverses ? reverses.id : null,
       source_object: source.object, source_record: source.record, source_line: source.line,
       source_line_number: source.line_number, source_document_number: source.document_number,
     })));
-  if (atPosting) await atPosting(posted.posted_at);
+    ids.push(...saved.map(({ id }) => id));
+  }
+  if (atPosting) await atPosting(posted.posted_at, ids);
   return written.filter(({ overtaken }) => overtaken).map(({ item, warehouse, batch, last_stocktake }) => ({ item, warehouse, batch, last_stocktake: last_stocktake! }));
 };
 

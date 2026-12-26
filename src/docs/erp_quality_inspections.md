@@ -64,6 +64,25 @@ is about 20. Inspect the new one first. Two inspectors can share a large deliver
 If the inspection has the wrong plan, or a check cannot be done today because the caliper is away, a quality manager presses **Choose Another Plan** and
 writes why. It is kept in the inspection's note. An inspection that was in progress is open again and loses what was filled in.
 
+## What the Workshop Made
+
+When an operation of a work order has an [inspection plan](./erp_quality_plans.md#which-goods-are-inspected), each report of it makes an inspection of its good pieces.
+It is in the same list **To Inspect**, with its **Work Order** and **Operation**, and you inspect it in the same steps. **Accept** takes such inspections too. To see only these,
+choose **Made** under **Kind** above the list.
+
+- **The pieces stay where they were made.** They are not in stock, so they are not under **On Hand**. The operation counts them under **To Inspect**,
+  and the pages of the operation, the work order and the report list its inspections and what is held of it. **Print Label** on the inspection prints a label for the pieces, so that
+  nobody takes them on before you have looked at them.
+- **What is OK goes on** when you press **Finish** or **Accept**: the next operation can work on it.
+- **After the last operation** what is OK comes into stock at that moment, dated today, in the batch that was reported. If it was made for a sales order or for
+  another work order, it is reserved for it.
+- **What is rejected is held** at the operation, which counts it under **Held**. It does not go on before a quality manager
+  [decides about it](./erp_quality_held_goods.md#pieces-at-an-operation): it is used, repaired and inspected again, or scrapped and made again.
+
+Suppose 10 desks are assembled and 1 is rejected. Then 9 can be packed, and the work order still wants the tenth.
+
+**Was the report itself wrong?** Production [reverses it](./erp_making_reporting.md#correcting-a-report). Its inspections and held goods are cancelled with it, and what had come into stock leaves it again.
+
 ## Inspecting Goods That Are in Stock
 
 For goods that have been lying for long, or for a last look before a delivery, open their row in **On Hand** and press **Inspect Goods**.
@@ -80,6 +99,7 @@ What is reserved for customers and work orders stays reserved. When there is no 
 | **… is already in progress. … started it.** | Somebody else is at it. Look for the next one in the list. |
 | **… is already done** | Somebody else has finished it. Reload the page. |
 | **… is cancelled, because the document its goods came with was reversed** | There is nothing left to inspect. |
+| **… is being changed**, **… is finished**, about a work order | Pieces go on only while their work order is released. Ask Production to release it, and press **Finish** again. |
 | **Enter a result for …** | Press **Fill In** and answer the checks it names. |
 | **Write a note on …: what is not OK** | The same, under **Note**. |
 | **Whether "…" is OK follows from its value. Enter the value.** | Leave **Result** alone for what is measured. |

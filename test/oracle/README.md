@@ -165,9 +165,12 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   `<reversal>/<order>`.
 - The drafts of Bill and Credit are known as `<as>-1`, `<as>-2` and so on: match them with the app's by party and currency.
 - A draft of *Credit* is in the unit of the line of the bill where the quantity comes out there, as rule 36 has it for an order line, else in
-  the base unit.
+  the base unit. The answer names the `drafts` that hold some of the goods already, as that of *Bill* does.
 - A quantity that does not come out in the decimals of the item is refused when the draft is saved (rule 51), on goods lines and on credits. On
   every other document only Post refuses it. A story does it now and then.
+- **What no story does yet, because the app has it later:** *Bill* on ticked receipts, whose ids go into `what` (`receiptsPassedOver` names those that
+  are reversed or a return); *Credit* on a posted bill, `creditBill(bill, as, { priceOnly })`; and *Pay*, `pay(items, as, { account })`, whose `notHere`
+  names the bills whose goods are not all here. Of an item below zero that is ticked, *Pay* takes off what is open.
 - `settleOutside(side, what, as)` is *Settled Outside* on ticked orders, `printReceipt(payment)` answers whether a receipt can be printed, and
   `exchangeRates()` gives the rates as they stand.
 - **Matches and write-offs** are numbered from 1 in the order the model writes them, and `undo` takes that number. Find the app's by their
@@ -182,16 +185,21 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
 - `due` left out of a draft that is saved again means that nobody entered one: it stays while the date and the terms do, and is worked out
   anew when one of them changes. An *opening* document shows none until Post, which takes its date.
 - **The number from before** of an *opening* document is `reference` on the sales side and `number` on the purchase side. `importOpening(rows, as)`
-  answers for each row of a file. `items`, `statement` and the matches of an export carry it too.
+  answers for each row of a file; a row needs its date, and two rows with the same number are both refused. `items`, `statement` and the matches of an export carry it too.
 - **A corrected rate:** `saveExchangeRate` for a currency and a day that are there overwrites the rate. `reverseBill` is refused with rule 59
   while no day has the rate of the original; `rate` of `showBill` is that rate. The story corrects rates, meets the refusal, enters the
   old rate, reverses, and corrects it again. When the platform takes over the rate of the original (objectstack issue 45512), this refusal goes.
 - A receipt without an order can be reversed while it is billed, an issue cannot. The story does both.
 - To pass on a draft as it is, use `savedAgain(model, id)`. A line keeps its number, and saving takes *Accept difference* away.
-- `showBill` of a reversal has the opposite amounts and base quantities. A credit has positive ones.
+- **An acceptance holds for the differences it was given for:** Post compares each line and tax rate again, and asks for what
+  differs by more than it did then or in another way. *Without a price* is another way than *too dear*.
+- `showBill` of a reversal has the opposite amounts and base quantities. A credit has positive ones. `exported(id)` has the same signs.
+- `exposure(customer)` is what counts against the limit (rule 85). What is to bill on an order and what is open on it are taxed apart, and
+  what is billed above *net delivered* is taken off for each line up to what is open on it.
+- An approval of the credit goes when an order is saved with another customer or in another currency.
 - `today` counts: Undo, a write-off of ticked items and a document without a date are dated by the clock of the model.
 
-It leaves out what is only shown or printed, *Pay* and *Propose*, *inactive* of terms, categories and accounts, an installation without a company
+It leaves out what is only shown or printed, *Propose*, *inactive* of terms, categories and accounts, an installation without a company
 currency (rule 93), what a form fills in before anything is saved (rule 94), a bill's address and note, what
 `make export` writes into files, and who downloads them. `quickBooks` names what is entered by hand in two lists: `byHand` has the documents,
 `matches` the matches, write-offs and their Undo.
@@ -222,10 +230,13 @@ expect(changedWhenClosed(before, books)).toEqual([]);     // nothing in closed a
 - At the step `value` the app's costing job is to run over all items, and at no other time: the closings of the story count on it.
 - `average(item)` gives a value and the quantity it is for, because the average is never rounded. `byWarehouse` shares an item's value
   over the warehouses in the order of their codes.
-- `figures(from, through)` and `closings()` are the part of the month in figures that speaks of stock and cost, `export()` only the cost
-  journals of an export, without a number for it. Bills and money are `model.money.monthOfMoney` and `model.money.makeExport`.
+- `figures(from, through)` and `closings()` are the part of the month in figures that speaks of stock and cost, `export(by, through)` only the cost
+  journals of an export through a day, without a number for it. A closing after that day waits for a later one, and a journal without lines
+  says that nothing has changed. Bills and money are `model.money.monthOfMoney` and `model.money.makeExport`.
 - A journal shows what is debited above zero and what is credited below. The accounts go by the names of the fields in Settings, the
   account of an added cost by that of its category.
+- `notValued(day)` gives the items that keep the accounts from being closed through a day: those with a posting dated through it that no `run`
+  has seen (rule 88). Give each posting to the model in the order in which it came, and `run` where the app's job ran.
 - `missing()`, `addedToGone()` and `creditedShort()` are the three lists for Accounts. `orderCosts` shows what each Confirm wrote about an order line.
 
 It leaves out the production of stage 4 (rule 79 for work orders, the kinds *material* and *work*), so a story has either `costs` or
@@ -247,7 +258,7 @@ expect(brokenInMaking(books)).toEqual([]);                // after every step; t
 - A material and an operation are known by `line`, which never changes; `operation` elsewhere is the number people see. Lists given to
   `making.save` replace those of the order, so give each line that stays its `line`.
 - Issue makes the drafts `<as>-1`, `<as>-2` and so on, one for each warehouse; Return makes the one draft `<as>`, or
-  `<as>-1` and so on when the order names no warehouse for materials (`from: null`).
+  `<as>-1` and so on when the order names no warehouse for materials (`from: null`) or goods of a hold go back to another one (rule 214 of stage 6).
 - What an action warns of is in its answer: `missing`, `drafts`, `waiting`, `beyond`, `again`, `withoutMaterials`, `replacedExpiry`
   (rule 118). A report refused by rule 116 has `short` and `allows`.
 - Rule 112 takes an order's drafts by their numbers. The model has none for issues and takes them in the order they were saved first.
@@ -362,6 +373,8 @@ and some that have to be switched on, `ONLY_WHEN_ASKED`, so that a test of an ap
 - `pictures`: rows, Finish and *Hold Goods* have pictures, and Finish says what is wrong, sometimes where nothing is rejected (rule 207).
 - `'missing while it waits'`, which needs `requests`: *Request What Is Missing* is pressed while goods for the order wait, some of an expired or
   a blocked batch (rule 218).
+- `'back from the workshop'`, which needs `making`: goods of *Rework* come back and are held again (rule 214 as it is since 26 December 2026),
+  refusals included. Without it *Return* is not pressed on an order that has had goods of a hold.
 
 `quality: true` tells of all of them. `play` does the steps; `QualityStep` lists them, and `playQuality` says which person does what for each
 set.
@@ -379,6 +392,11 @@ expect(takenFromReserved(before, books)).toEqual([]);     // also not after hold
   is held (rule 213), or none. Post refuses more with rule 204 and names them. For goods of a receipt, *Return to Supplier* offers no more than
   its line has left; when that is nothing, it and Post of its draft are refused with rule 213, and `broughtBack` names the returns. The books
   want `of` and `returns` of a return for this.
+- **What comes back from *Rework*:** a line of a return names its `hold`, which *Return* writes and nobody else. *Return* makes such a line for each hold
+  and each material line of the order, so an order with the same item on two lines gets two. For each material and
+  batch the lines of the holds come first, by their numbers. `quantity` of a decision is what is left of it, `0` when all
+  is back, and `broughtBack` names the returns and what each took off it: the issue of such a decision stays posted although it is *taken back*.
+  Refusals by rule 214 name in `outFrom` the holds of which too much would come back as other goods, and in `returnedBy` the returns to reverse first.
 - Pieces of outside work that a decision scrapped are off *delivered*, unless they are paid, from the day of the decision to that of *Take Back*.
   `document(receipt).lines[].work` shows the good and the scrapped pieces of a receipt line as they are by now, and what it *keeps*, and
   `costs.outside.received(order, line, day)` the same by day.

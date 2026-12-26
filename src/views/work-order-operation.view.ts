@@ -3,8 +3,8 @@ import { defineView } from '@objectstack/spec';
 const data = { provider: 'object' as const, object: 'erp_work_order_operation' };
 
 /**
- * *Outside Work* of docs/stages/05/design.md, *Screens*: four lists of outside operations, by the supplier's name. A phone shows the first columns. **Card 10 of 5B owns
- * the four.** A list compares a field with a value and not with another field, so what each asks for is a number of its own (`numbersOf` in
+ * *Outside Work* of docs/stages/05/design.md, *Screens*: four lists of outside operations, by the supplier's name. A phone shows the
+ * operation's `highlightFields` in every list, and the rest on its page. A list compares a field with a value and not with another field, so what each asks for is a number of its own (`numbersOf` in
  * src/production/order-numbers.ts). ⛔ Sorted by the name and not by the supplier: a list sorts a link by its id.
  */
 const outside = (label: string, columns: string[], filter: { field: string; operator: 'greater_than'; value: number } | { field: string; operator: 'equals'; value: boolean }) => ({
@@ -27,7 +27,7 @@ export const WorkOrderOperationViews = defineView({
     data,
     columns: [
       { field: 'work_order', link: true }, { field: 'operation_number' }, { field: 'name' }, { field: 'work_center' }, { field: 'good_quantity' }, { field: 'scrapped_quantity' },
-      { field: 'ready_quantity' }, { field: 'left_to_do_quantity' },
+      { field: 'to_inspect_quantity' }, { field: 'held_quantity' }, { field: 'ready_quantity' }, { field: 'left_to_do_quantity' },
     ],
     sort: [{ field: 'operation_number', order: 'asc' }],
   },
@@ -38,7 +38,8 @@ export const WorkOrderOperationViews = defineView({
       data,
       // A phone shows the first of them.
       columns: [
-        { field: 'title', link: true }, { field: 'product' }, { field: 'ready_quantity' }, { field: 'due_on' }, { field: 'work_center' }, { field: 'work_order' }, { field: 'left_to_do_quantity' },
+        { field: 'title', link: true }, { field: 'product' }, { field: 'ready_quantity' }, { field: 'due_on' }, { field: 'work_center' },
+        { field: 'work_order' }, { field: 'to_inspect_quantity' }, { field: 'held_quantity' }, { field: 'left_to_do_quantity' },
       ],
       filter: [
         { field: 'service', operator: 'is_null' }, // an outside operation is reported by its receipt (rule 277 of docs/stages/05/design.md)
@@ -56,7 +57,7 @@ export const WorkOrderOperationViews = defineView({
     },
     outside_to_send: outside('Outside: To Send', ['to_send_quantity', 'due_on', 'on_order_quantity'], { field: 'something_to_send', operator: 'equals', value: true }),
     outside_at_supplier: outside(
-      'Outside: At the Supplier', ['at_supplier_quantity', 'at_supplier_since', 'expected_on', 'due_on'], { field: 'at_supplier_quantity', operator: 'greater_than', value: 0 },
+      'Outside: At the Supplier', ['at_supplier_quantity', 'at_supplier_since', 'expected_on', 'materials_out', 'due_on'], { field: 'at_supplier_quantity', operator: 'greater_than', value: 0 },
     ),
     outside_not_needed: outside(
       'Outside: Not Needed Any More', ['not_needed_quantity', 'on_order_quantity', 'left_to_do_quantity'], { field: 'not_needed_quantity', operator: 'greater_than', value: 0 },

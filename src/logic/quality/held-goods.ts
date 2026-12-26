@@ -1,20 +1,20 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
-import { rowsOf } from '../context.js';
 import { dayOf } from '../days.js';
+import { takeReceived } from '../outside/scrapped-later.js';
 import { pressedBy } from '../pressed.js';
-import { baseQuantity, fromWhole, inDecimals, whole } from '../quantities.js';
 import { GOODS, numbersOf, postedReturnsOf } from '../goods/documents.js';
-import { rowsById } from '../records.js';
+import { fromWhole, inDecimals, whole } from '../quantities.js';
 import { beyondStock } from '../stock/beyond-stock.js';
 import { createMissingBalances, postRows, type PostingRow } from '../stock/posting.js';
 import { picturesAsked, quantityAsked } from './asked.js';
-import { takeOff, writeDecision, type Hold } from './held.js';
+import { draftsOfHold, notOnDrafts } from './drafts-of-hold.js';
+import { refuseDecided, takeOff, writeDecision, type Hold } from './held.js';
 import { makeHold } from './holding.js';
 import { activePlan, makeInspections } from './inspecting.js';
 import { takeHold, takeInspection, takeSource } from './locks.js';
 import { promisedTo } from './usable-again.js';
-import { decideOnPieces } from './workshop/decisions.js';
+import { decideOnPieces, type NewInspection } from './workshop/decisions.js';
 
 /** The buttons of src/actions/held-goods.action.ts. */
 
@@ -49,21 +49,23 @@ export const holdGoods = async (input: ToHold, ctx: ActionContext<'erp_stock_bal
   }, { require: true });
 };
 
-interface Decision {
+export interface Decision {
   quantity?: number | string | null;
   note?: string | null;
 }
-type OnHold<Input extends Decision = Decision> = ActionContext<'erp_hold', Input>;
+export type OnHold<Input extends Decision = Decision> = ActionContext<'erp_hold', Input>;
 
 /**
  * Rule 213, what every decision begins with. In a transaction, `takeGoods` takes what the goods came with first, so that nobody reverses it meanwhile, then what `before`
  * takes, then the hold. ⛔ In this order (locks.ts). `asked` and what `takeGoods` answers are whole numbers.
  */
-const deciding = async (ctx: OnHold, input: Decision) => {
+export const deciding = async (ctx: OnHold, input: Decision) => {
   pressedBy(ctx, 'erp_decide_on_held_goods');
   const today = dayOf(ctx, new Date());
   const seen = await ctx.api.object('erp_hold').findOne({ where: { id: ctx.recordId } });
   if (!seen) throw { code: 'DOCUMENT_NOT_FOUND' };
+  // One that is decided says so, whatever has become of its order.
+  refuseDecided(seen);
   const item = (await ctx.api.object('erp_item').findOne({ where: { id: seen.item } }))!;
   const asked = input.quantity == null || input.quantity === '' ? null : quantityAsked(input.quantity, item);
   const note = (input.note || '').trim() || null;
@@ -73,7 +75,7 @@ const deciding = async (ctx: OnHold, input: Decision) => {
     if (seen.source_record && source?.status !== 'posted') throw { code: 'HOLD_CLOSED', reason: 'cancelled', params: { hold: seen.hold_number } };
     if (before) await before();
     const hold = (await takeHold(ctx, seen.id))!;
-    if (hold.status !== 'open') throw { code: 'HOLD_CLOSED', ...(hold.status === 'cancelled' ? { reason: 'cancelled' } : {}), params: { hold: hold.hold_number } };
+    refuseDecided(hold);
     const left = whole(hold.left_quantity);
     if (asked !== null && asked > left) throw { code: 'HOLD_HAS_LESS', params: { hold: hold.hold_number, left: inWords(left), item: item.code } };
     return { hold, left, quantity: asked ?? left };
@@ -128,21 +130,28 @@ export const useAsIs = async (input: Decision, ctx: OnHold) => {
 type Again = Decision & { plan?: string | null };
 export const inspectAgain = async (input: Again, ctx: OnHold<Again>) => {
   const begun = await deciding(ctx, input);
-  if (begun.seen.operation) return decideOnPieces(ctx, 'inspect_again', begun);
   const { seen, today, takeGoods, decided } = begun;
   const first = seen.inspection ? await ctx.api.object('erp_inspection').findOne({ where: { id: seen.inspection } }) : null;
   const chosen = input.plan || first?.plan;
   if (!chosen) throw { code: 'INSPECTION_PLAN_MISSING', params: { hold: seen.hold_number } };
+  const next: NewInspection = {
+    async takePlan(hold) {
+      const plan = await activePlan(ctx, chosen);
+      if (plan.organization_id !== hold.organization_id) throw { code: 'DOCUMENT_NOT_FOUND' };
+    },
+    async make(hold, quantity) {
+      const goods = { ...hold, customer: first?.customer };
+      return (await makeInspections(ctx, [{ goods, quantity: fromWhole(quantity), kind: first?.kind || 'in_stock', plan: chosen, hold: hold.id }]))[0];
+    },
+  };
+  if (seen.operation) return decideOnPieces(ctx, 'inspect_again', begun, next);
   return ctx.api.transaction(async () => {
     const { hold, quantity } = await takeGoods();
-    const plan = await activePlan(ctx, chosen);
-    if (plan.organization_id !== hold.organization_id) throw { code: 'DOCUMENT_NOT_FOUND' };
+    await next.takePlan(hold);
     await takeOff(ctx, hold, quantity);
     const some = fromWhole(quantity);
     await postRows(ctx, { today, date: null, rows: [rowOf(hold, today, { held: -some, waiting: some })], check: async () => {
-      const [inspection] = await makeInspections(ctx, [
-        { goods: { ...hold, customer: first?.customer }, quantity: some, kind: first?.kind || 'in_stock', plan: plan.id, hold: hold.id },
-      ]);
+      const inspection = await next.make(hold, quantity);
       await writeDecision(ctx, hold, { decision: 'inspect_again', quantity, inspection, ...decided });
     } });
   }, { require: true });
@@ -150,7 +159,7 @@ export const inspectAgain = async (input: Again, ctx: OnHold<Again>) => {
 
 export const scrapHeld = async (input: Decision, ctx: OnHold) => {
   const begun = await deciding(ctx, input);
-  if (begun.seen.operation) return decideOnPieces(ctx, 'scrap', begun);
+  if (begun.seen.operation) return decideOnPieces(ctx, 'scrap', begun, undefined, takeReceived);
   const { seen, note, today, takeGoods, decided } = begun;
   // Only the lock row of an item with batches may be missing.
   if (seen.batch) await createMissingBalances(ctx, [rowOf(seen, today, { quantity: -1 })]);
@@ -196,35 +205,20 @@ export const returnToSupplier = async (input: Return, ctx: OnHold<Return>) => {
     const found = await ctx.api.object('erp_supplier').findOne({ where: { id: supplier } });
     if (found?.organization_id !== seen.organization_id) throw { code: 'DOCUMENT_NOT_FOUND' };
   }
-  /** What drafts have of this hold, by their number. A person may have changed the quantity of a line since. */
-  const onDrafts = async (hold: Hold) => {
-    const drafted = new Map<string, number>();
-    for (const [object, field, number] of [['erp_purchase_receipt', 'purchase_receipt', 'receipt_number'], ['erp_stock_movement', 'stock_movement', 'movement_number']]) {
-      const lines = await rowsOf(ctx, object + '_line').find({ where: { hold: hold.id }, limit: 5000 });
-      const drafts = await rowsById(ctx, object, lines.map((line) => line[field]), [number, 'status']);
-      for (const line of lines.filter((one) => drafts.get(one[field])!.status === 'draft')) {
-        const unit = line.unit === item.base_unit ? undefined : await ctx.api.object('erp_item_unit').findOne({ where: { item: item.id, unit: line.unit } });
-        drafted.set(drafts.get(line[field])![number], whole(baseQuantity(line as { line_number: number; quantity: number; unit: string }, item, unit).base_quantity || 0));
-      }
-    }
-    return drafted;
-  };
   return ctx.api.transaction(async () => {
     const { hold, left } = await takeGoods();
-    const drafted = await onDrafts(hold);
-    const sum = [...drafted.values()].reduce((all, one) => all + one, 0);
+    const drafts = await draftsOfHold(ctx, hold, item);
     const returns = received ? await postedReturnsOf(ctx, GOODS.receipt, [received.id]) : [];
     const returned = returns.reduce((all, { base_quantity }) => all + whole(base_quantity), 0);
     const lineLeft = received ? Math.max(0, whole(received.base_quantity) - returned) : left;
-    const offered = Math.max(0, Math.min(left, lineLeft) - sum);
-    if (received && lineLeft < left && (!offered || (asked !== null && asked > offered))) throw { code: 'RECEIPT_LINE_HAS_LESS', ...(!lineLeft ? {} : { reason: sum ? 'drafts' : 'less' }), params: {
+    // A rework takes nothing off the receipt line, so only the drafts of other returns share what that has left.
+    const [ofHold, ofLine] = [left - drafts.all.sum, lineLeft - (received ? drafts.returns.sum : drafts.all.sum)];
+    const offered = Math.max(0, Math.min(ofHold, ofLine));
+    if (received && ofLine < ofHold && (!offered || (asked !== null && asked > offered))) throw { code: 'RECEIPT_LINE_HAS_LESS', ...(!lineLeft ? {} : { reason: drafts.returns.sum ? 'drafts' : 'less' }), params: {
       hold: hold.hold_number, item: item.code, left: inWords(lineLeft), returned: inWords(returned), receipt_line: String(received.line_number), original: seen.source_document_number,
-      returns: numbersOf(returns), drafted: inWords(sum), drafts: [...drafted.keys()].join(', '),
+      returns: numbersOf(returns), drafted: inWords(drafts.returns.sum), drafts: drafts.returns.numbers,
     } };
-    if (sum && (!offered || (asked !== null && asked > offered))) throw { code: 'HOLD_HAS_LESS', reason: 'drafts', params: {
-      hold: hold.hold_number, left: inWords(left), item: item.code, drafted: inWords(sum), drafts: [...drafted.keys()].join(', '),
-    } };
-    const quantity = fromWhole(asked ?? offered);
+    const quantity = notOnDrafts(drafts, { hold, item, left, asked: asked ?? offered });
     const line = { line_number: 1, item: hold.item, batch: hold.batch, quantity, unit: hold.unit!, base_units_per_unit: 1, base_quantity: quantity, hold: hold.id };
     if (!received) {
       const issue = await ctx.api.object('erp_stock_movement').insert({

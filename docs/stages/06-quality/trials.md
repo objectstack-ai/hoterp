@@ -155,6 +155,9 @@ No round ended in a deadlock. After every trial each balance was the sum of its 
 | Ten reports of the last operation at once into one batch, then their ten inspections finished at once, 5 rounds | all done; stock came in only with Finish |
 | A draft of *Rework* posted while the hold is decided otherwise, 20 rounds | 11 times the decision first and Post refused, 9 times Post first and the decision refused |
 
+The first, the third, the fifth and the sixth are tests of the real buttons by now: `test/postgres/workshop-inspections.test.ts`. The third is raced there only
+with a new batch, not with one whose only movement was reversed.
+
 ### Speed
 
 On stage 1's volume with 100,000 inspections, five times each. The order takes 20 materials when it is reported.

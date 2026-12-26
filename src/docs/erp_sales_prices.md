@@ -50,6 +50,8 @@ A sales order cannot be confirmed while a line has no price. Zero is a price: en
 yet. The form of the line says how much that is, beside the price: **Delivered at This Price**. What is billed keeps its price. For another price on the rest only, lower the quantity of
 the line to what was delivered and enter a new line.
 
+What you change counts from the next **Confirm** on. An order that is closed without it is billed as it was last confirmed.
+
 ## Amount, Discount and Total
 
 **Amount** is quantity times price, less the **Discount** in percent, rounded once to the decimals of the currency: 7 × 12.345 less 2.5 %

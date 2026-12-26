@@ -112,6 +112,8 @@ export interface StoredLine {
   wanted: Day | null;
   for: ForRef | null;
   request: RequestRef | null;
+  /** The day it was entered. */
+  entered: Day;
   confirmed: boolean;
   ordered: bigint;
   /** Rule 26: what the unit held at the first Confirm with this unit. */
@@ -139,7 +141,7 @@ export interface StoredOrder extends Required<Omit<Order, 'lines' | 'address' | 
   terms: string | null;
   /** Not confirmed since stage 3 was installed, so that it has no tax and no terms yet (*Upgrading*). */
   isBeforeTax: boolean;
-  /** Rule 85: the total with tax at which the accounts manager approved the credit. */
+  /** Rule 85: the total with tax at which the accounts manager approved the credit, for this customer and in this currency. */
   approved: bigint | null;
 }
 interface StoredDocumentLine extends DocumentLine { line: number; item: string; returns?: number; replacement?: boolean; hold?: string }
@@ -389,7 +391,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
         line: line.line, item: line.item, quantity: formatDecimal(quantity), unit, warehouse, discount: discount!,
         due: line.due ?? null, wanted: line.wanted ?? null, for: line.for ?? null, request: line.request ?? null,
         price: sameGoods ? old.price : null,
-        confirmed: old?.confirmed ?? false, ordered: old?.ordered ?? 0n, reserved: old?.reserved ?? 0n,
+        entered: old?.entered ?? dayOf(now()), confirmed: old?.confirmed ?? false, ordered: old?.ordered ?? 0n, reserved: old?.reserved ?? 0n,
         perUnit: sameGoods ? old.perUnit : null, agreed: old?.agreed ?? null, operation, paysScrap: line.paysScrap ?? (isSameWork && old!.paysScrap),
         taxRate: !billing.installed || (isCopy && line.taxRate === null) ? null
           : line.taxRate ?? (!isForSame ? findTaxRate(given.kind, given.partner, line.item) : line.taxRate === null ? null : old!.taxRate),
@@ -417,7 +419,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const order: StoredOrder = {
       number: before?.number ?? ++lastNumber, entered: before?.entered ?? dayOf(now()),
       status: 'draft', revision: before?.revision ?? 0, firstConfirmedAt: before?.firstConfirmedAt ?? null,
-      isBeforeTax: before?.isBeforeTax ?? !billing.installed, approved: before?.approved ?? null,
+      isBeforeTax: before?.isBeforeTax ?? !billing.installed, approved: before && before.partner === head.partner && before.currency === head.currency ? before.approved : null,
       ...head, lines, lastLine,
     };
     orders.set(given.id, order);
@@ -1061,7 +1063,9 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const suggested = stock.lookAt(level)?.suggested ?? null;
     // A level that is not low asks for nothing, so there is nothing that a draft asks for already.
     if (suggested === null) return { quantity: 0n, asking: [] };
-    return { quantity: drafts.reduce((left, { base }) => left - base, (suggested + step - 1n) / step * step), asking: drafts.map(({ id }) => id) };
+    // What remains is rounded up, not the suggestion before: a draft may ask for a part of a piece.
+    const left = drafts.reduce((rest, { base }) => rest - base, suggested);
+    return { quantity: left > 0n ? (left + step - 1n) / step * step : 0n, asking: drafts.map(({ id }) => id) };
   };
   /** Rule 47: whoever chooses an inactive supplier for all lines hears it before anything is made. */
   const checkChosen = (chosen: string | undefined) => {

@@ -40,8 +40,8 @@ is possible as long as whole pieces come out: 0.335 box of 200 is 67 screws, and
 - **Number** gives the order: 10, 20, 30. The gaps leave room for one more in between.
 - **Setup Minutes** are for the whole order, and **Minutes** for the quantity that the bill of materials makes.
 - **Reported**: tick it when you want to know how many pieces have passed here. The last operation is always reported, and Activate ticks it for you.
-- **Inspection Plan**: choose one when the good pieces are to be inspected before they go on. Activate then makes the operation a reported one. ⚠ A report does not make an
-  inspection yet: see [Inspection Plans](./erp_quality_plans.md#which-goods-are-inspected).
+- **Inspection Plan**: choose one when the good pieces are to be inspected before they go on. Activate then makes the operation a reported one. Each report
+  then makes an inspection: see [What the Workshop Made](./erp_quality_inspections.md#what-the-workshop-made).
 - **Service** is for an operation that a supplier does: see [Work Done Outside](./erp_making_outside_start.md).
 - **Instructions** and the files you attach to an operation are shown to whoever does the work.
 
@@ -86,7 +86,7 @@ The page of an item shows its **Bills of Materials**, and under **Used In** thos
 Bills of materials come in three files, one after the other: the bills of materials, their operations, their materials. Work centers come before them. How an import works is
 described in [Importing From a Spreadsheet](./erp_setup_import.md): name the columns exactly as here.
 
-⚠ **Write decimals with a point: `0.755`, not `0,755`.** In an import `0,755` is saved as 755, without a warning.
+⚠ **Write decimals with a point: `1.250`, not `1,250`.** In an import `1,250` is saved as 1250, without a warning.
 
 **1. Work centers**, in the list **Work Centers**. A code that is there already is changed. Leave out **Hourly Rate** if you do not see costs. **Supplier** is the
 code of the supplier who does the work there, and stays empty where you do it yourself.

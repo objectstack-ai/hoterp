@@ -42,8 +42,8 @@ const zhOf = (text: string) => {
 };
 
 export const zh: HomeText = {
-  url: '/zh',
-  docs: '/zh/docs',
+  url: '/zh-Hans',
+  docs: '/zh-Hans/docs',
   other: { url: '/', lang: 'en', name: 'English' },
   nav: { docs: '文档', roadmap: '路线图' },
   images: 'zh/',
@@ -100,12 +100,12 @@ export const zh: HomeText = {
   stock: {
     title: notice ? '第一个版本能做什么' : '现在能做什么',
     parts: [
-      ['入库、出库、调拨', '手工录入、扫条码或从表格导入。买卖用什么单位，就按什么单位录入：一盒 200 个螺丝，或者一桶油。', '/zh/docs/stock/movements'],
-      ['批次和到期日', '按一下按钮，先到期的批次先出。过期的货不能销售。', '/zh/docs/stock/batches'],
-      ['盘点', '在屏幕上盘，或者用打印的盘点表盘，其他人照常工作。', '/zh/docs/stock/counting'],
-      ['补货设置', '每小时检查一次，告诉仓库负责人什么快没了、该订多少。', '/zh/docs/stock/low'],
-      ['过去任何一天的库存', '月底那天有多少库存，以及这个数字背后的每一笔记录。', '/zh/docs/stock/enquiries'],
-      ['谁能做什么', '仓管员、库存主管和基础资料管理员各有权限。只有你指定的人能看到成本。', '/zh/docs/setup/roles'],
+      ['入库、出库、调拨', '手工录入、扫条码或从表格导入。买卖用什么单位，就按什么单位录入：一盒 200 个螺丝，或者一桶油。', '/zh-Hans/docs/stock/movements'],
+      ['批次和到期日', '按一下按钮，先到期的批次先出。过期的货不能销售。', '/zh-Hans/docs/stock/batches'],
+      ['盘点', '在屏幕上盘，或者用打印的盘点表盘，其他人照常工作。', '/zh-Hans/docs/stock/counting'],
+      ['补货设置', '每小时检查一次，告诉仓库负责人什么快没了、该订多少。', '/zh-Hans/docs/stock/low'],
+      ['过去任何一天的库存', '月底那天有多少库存，以及这个数字背后的每一笔记录。', '/zh-Hans/docs/stock/enquiries'],
+      ['谁能做什么', '仓管员、库存主管和基础资料管理员各有权限。只有你指定的人能看到成本。', '/zh-Hans/docs/setup/roles'],
     ],
   },
 
@@ -147,13 +147,13 @@ export const zh: HomeText = {
   yours: {
     title: '自己部署，也可以自己改',
     parts: [
-      ['在你自己的服务器上', '用 Docker 和 PostgreSQL 运行。数据留在你手里，Apache-2.0 许可证允许你使用和修改全部代码。', '安装', '/zh/docs/install'],
-      ['定义写在文件里，看得懂', '在文件里加一个字段，数据库、API 和界面上就都有了。你可以自己加，也可以让 AI 编程助手来加。', '动手修改', '/zh/docs/change'],
+      ['在你自己的服务器上', '用 Docker 和 PostgreSQL 运行。数据留在你手里，Apache-2.0 许可证允许你使用和修改全部代码。', '安装', '/zh-Hans/docs/install'],
+      ['定义写在文件里，看得懂', '在文件里加一个字段，数据库、API 和界面上就都有了。你可以自己加，也可以让 AI 编程助手来加。', '动手修改', '/zh-Hans/docs/change'],
       [
         '也可以交给 AI 来改',
         '“我们想在每个物料上看到它放在哪个货架。”AI 根据这句话，给运行中的 HotERP 加上了这个字段，下一次更新之后它还在。',
         '怎么改',
-        '/zh/docs/change',
+        '/zh-Hans/docs/change',
       ],
     ],
   },

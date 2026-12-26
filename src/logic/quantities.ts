@@ -4,7 +4,7 @@
  * Quantities are counted in whole hundred-thousandths, the smallest quantity any item has. Those are exact in a JavaScript number up to
  * 15 digits, which is all a quantity field holds. Only the product of two of them needs more, so it is a BigInt.
  *
- * The same as the text `QUANTITIES` of src/posting/quantities.ts, which the bodies that are still texts need. test/shared-code.test.ts holds the two together.
+ * The same as the text `QUANTITIES` of src/posting/quantities.ts, which the calculation of a plan still needs. test/shared-code.test.ts holds the two together.
  *
  * PLATFORM-CANDIDATE: conversion between units at write is asked of the platform in objectstack-ai/objectstack#44152.
  */
@@ -62,6 +62,26 @@ export const baseQuantity = (
   const steps = (product + step / 2n) / step;
   if (steps === 0n) return refuse('ROUNDS_TO_ZERO', factors);
   return { base_units_per_unit, base_quantity: fromWhole(Number(steps) * smallest) };
+};
+
+/**
+ * How much a line of a draft asks for, as a whole number, where a draft is counted so that nothing is asked for twice (rules 47 and 49 of docs/stages/02/design.md, 255 and 273 of
+ * docs/stages/05/design.md): its base quantity, and for a line that rule 2 would refuse its quantity × what its unit holds, not rounded. A line that breaks rule 1, or one in a unit that the
+ * item no longer has, asks for nothing. ⛔ Everywhere else a line that breaks rule 1 or 2 counts for nothing: take `baseQuantity` there.
+ *
+ * What is left beside it can have more decimals than the item, so whoever asks for the rest rounds it up. For that, what lies below the smallest quantity that can be counted here is cut off.
+ */
+export const askedQuantity = (...[line, item, unit]: Parameters<typeof baseQuantity>): number => {
+  const { refusal, base_quantity } = baseQuantity(line, item, unit);
+  if (!refusal) return whole(base_quantity);
+  if (refusal.code === 'QUANTITY_NOT_ABOVE_ZERO' || refusal.code === 'UNIT_NOT_OF_ITEM') return 0;
+  const each = !line.unit || line.unit === item.base_unit ? 1 : unit!.base_units_per_unit;
+  return Number((BigInt(whole(line.quantity)) * BigInt(whole(each))) / 100000n);
+};
+/** Up to the decimals of an item, as a whole number: 7.5 desks can be neither made nor ordered. */
+export const upToDecimals = (count: number, item: { decimals: unknown }) => {
+  const smallest = 10 ** (5 - Number(item.decimals));
+  return Math.ceil(count / smallest) * smallest;
 };
 
 /** Rule 35: the most that may be delivered of this ordered quantity, both as whole numbers: with the percentage of the item, cut to its decimals. */

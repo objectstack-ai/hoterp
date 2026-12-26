@@ -29,9 +29,13 @@ A **sales order** says what a customer wants from you. *Sales* keeps the sales o
 What a line costs is explained in [Sales Prices](./erp_sales_prices.md). **Payment Terms** and the **Tax Rate** of each line are filled in when you save, and you can choose others. A
 **Deposit** in percent is yours to enter: see [Tax, Payment Terms and Deposits](./erp_money_tax.md).
 
-**Currency.** A new order is in the currency of its customer. When they have none, it is the currency of your company, which an administrator sets in **Setup** under **Currency & Units**. You can
-choose another one until the order has lines, and not afterwards, because its prices are in it. HotERP does not convert between currencies: a price in dollars is not found for an order in
-euros.
+**Currency.** A new order is in the currency of its customer: the form fills it in when you choose them. When they have none, the field stays empty and saving fills in the currency of your
+company, the one under **Setup › Company Settings › Language & Region**. You can choose another one until the order has lines, and not afterwards, also when you delete the lines again,
+because its prices are in it. When you change the customer of a draft that was saved with lines, the form shows their currency, but saving keeps the one of the order. An import does the
+same. HotERP does not convert between currencies: a price in dollars is not found for an order in euros.
+
+⚠️ A new order gets the currency that the form shows when you save it. Choosing another customer changes it, also when you have typed lines already, and the prices stay as you typed
+them. So look at the currency again after you have chosen another one.
 
 When neither has a currency, the order is not saved and HotERP says **Enter a currency. … has none …**. Choose the currency on the order. To be spared this the next time,
 enter it on the customer.
@@ -48,7 +52,7 @@ What you enter for a customer afterwards changes no order that is there already.
 
 **… is not an address of …** means that you chose an address of another customer under **Deliver To**. Choose one of this customer.
 
-The other addresses are on the page of the customer, under **Other Addresses**. *Master Data Keeper* and *Sales* keep them. **An address that an order names cannot be deleted.** Untick
+The other addresses are on the page of the customer, under **Other Addresses**, which may be behind **More**. *Master Data Keeper* and *Sales* keep them. **An address that an order names cannot be deleted.** Untick
 **Active** on it instead: it is no longer offered, and the orders keep it.
 
 **Many addresses at once** come in by import, in the list of [customer addresses](/_console/apps/app.objectstack.hoterp/erp_customer_address). Importing again changes the address with the same
@@ -101,7 +105,8 @@ What a reopened order does not let you change:
 - **A quantity below what has already been delivered.**
 - **Deleting a line that a delivery names.** Set its quantity to what was delivered, or to zero. A line at zero stays on the order,
   and is left off the print. Any other line can be deleted. Purchase order lines that were for a deleted line stay, without the link.
-- **The tax rate of a line that is billed.** Credit the bill first.
+- **The tax rate of a line that is billed.** Credit the bill first. If you entered another rate before the bill was made, **Confirm** asks you to
+  choose the old one again.
 
 A line keeps what its unit held when it was first confirmed. If a box of screws holds 250 from now on and held 200 then, the line still
 means boxes of 200. To take the new box, save the line with another unit, change it back, and confirm.

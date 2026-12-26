@@ -5,6 +5,8 @@ interface LinesToRead {
   /** Where a document has several tables, each says how it is called and what orders it. */
   title?: { en: string; 'zh-Hans': string };
   sortBy?: string;
+  /** Which of the lines, where two tables show some each. */
+  filter?: { field: string; operator: 'equals'; value: string }[];
 }
 
 /**
