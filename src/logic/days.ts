@@ -12,6 +12,9 @@ export const dayOf = (ctx: { timezone: string }, moment: string | number | Date)
   return calendar.format(new Date(moment));
 };
 
+/** So many calendar days after a day, both as YYYY-MM-DD. */
+export const later = (day: string, days: number) => new Date(Date.parse(day) + days * 86_400_000).toISOString().slice(0, 10);
+
 /** YYYY-MM-DD of a date, which a read may answer with a time behind it. */
 export const dayText = (day: unknown) => String(day).slice(0, 10);
 
