@@ -2,7 +2,7 @@ import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
 import { dayText } from '../days.js';
 import { takeDocument } from '../goods/orders.js';
-import { piecesToMove, refusePiecesBack, sentChanges } from '../outside/sending.js';
+import { piecesToMove, refusePiecesBack, sentChanges, textsOfIssue } from '../outside/sending.js';
 import { pressedBy } from '../pressed.js';
 import { inDecimals, whole } from '../quantities.js';
 import { decideLines, giveBack, takeHeldLines } from '../quality/held.js';
@@ -133,6 +133,7 @@ export const postIssue = async (_input: unknown, ctx: IssueButton) => {
     // Rule 214 of stage 6: what *Rework* made leaves its hold, and what comes back of it is on it again.
     const taken = kind === 'issue' ? await takeHeldLines(ctx, lines, { stays: true, warehouse, reason: 'issue' }) : [];
     const again = kind === 'return' ? await takeBackToHolds(ctx, lines, out, warehouse) : [];
+    const texts = await textsOfIssue(ctx, issue, now);
     const overtaken = await postRows(ctx, {
       today, date, rows, releases: book.releases(),
       check: async () => {
@@ -155,7 +156,7 @@ export const postIssue = async (_input: unknown, ctx: IssueButton) => {
           decision: 'rework', decided_on: date, note: issue.note, document_object: 'erp_material_issue', document_record: id, document_number: issue.issue_number,
         });
       },
-      atPosting: async (posted_at) => { await Issue.update({ id, posted_at }); },
+      atPosting: async (posted_at) => { await Issue.update({ id, posted_at, ...texts }); },
     });
     return countAgainAnswer(ctx, overtaken);
   }, { require: true });
@@ -228,9 +229,10 @@ export const reverseIssue = async (input: { issue_date?: string }, ctx: IssueBut
       await updateAll(ctx, 'erp_work_order_material', book.changes());
       const sent = await sentChanges(ctx, now);
       await writeNumbers(ctx, work_order, { operations: sent, order: { last_posted_on: today } }, { operations: book.outside() });
-      const { note, last_line_number, work_order_operation, pieces_quantity, base_unit } = original;
+      const { note, last_line_number, work_order_operation, pieces_quantity, base_unit, supplier_name, supplier_address, purchase_orders } = original;
       reversal = await Issue.insert({
         status: 'reversal', reverses: id, kind, work_order, warehouse, issue_date: date, note, last_line_number, work_order_operation, pieces_quantity, base_unit,
+        supplier_name, supplier_address, purchase_orders,
       });
       const lineIds = new Map<number, string>();
       for (const some of inChunks(lines, 100)) {

@@ -17,7 +17,8 @@ const passedOn = (operation: Record<string, any>) => whole(operation.good_quanti
  * - nothing is owed, still needed or reserved on an order that is not live, no quantity is below zero, and no more is reserved than is still needed (rule 124);
  * - no operation has processed more than the reported one before it passed on (rule 115);
  * - what an outside operation keeps beside *sent* is what its words say (docs/stages/05/design.md, *Words used here*), and one that is done here has none of it. What is on
- *   order is open on purchase order lines that name it, and it is expected on the first day of these.
+ *   order is open on purchase order lines that name it, and it is expected on the first day of these;
+ * - *sent* of a released order is what its issues took along less what its returns brought back and what went without an issue, and no more than was passed on (rule 274 there).
  *
  * A reversal is a document of its own and takes the one that it reverses out of force, so both are left out.
  */
@@ -27,6 +28,24 @@ export const workOrdersOutOfBalance = async (rows: Rows) => {
   const sum = (all: Record<string, any>[], field: string) => all.reduce((total, row) => total + whole(row[field]), 0);
   const reports = by((await rows('erp_production_report')).filter(({ status }) => status === 'posted'), 'operation');
   const issues = new Map((await rows('erp_material_issue')).filter(({ status }) => status === 'posted').map((row) => [row.id, row]));
+  const sentWith = by([...issues.values()], 'work_order_operation');
+  /** Piece by piece, as the documents were posted: *sent*, and the day of the earliest issue of which some are still there. */
+  const sentFor = (operation: string) => {
+    const moves = [
+      ...sentWith(operation).map((issue) => ({ at: issue.posted_at, takes: whole(issue.pieces_quantity) * (issue.kind === 'issue' ? 1 : -1), uses: 0 })),
+      ...reports(operation).map((report) => ({ at: report.posted_at, takes: 0, uses: whole(report.good_quantity) + whole(report.scrapped_quantity) })),
+    ].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
+    let [sent, there] = [0, 0];
+    for (const { takes, uses } of moves) {
+      [sent, there] = [sent + takes, there + takes - uses];
+      if (there < 0) [sent, there] = [sent - there, 0]; // more came back, as they were or processed, than were there: so many went without an issue
+    }
+    let gone = moves.reduce((total, { takes }) => total + Math.max(0, takes), 0) - there;
+    const first = sentWith(operation).filter(({ kind }) => kind === 'issue')
+      .sort((a, b) => String(a.issue_date).slice(0, 10).localeCompare(String(b.issue_date).slice(0, 10)) || a.issue_number.localeCompare(b.issue_number))
+      .find((issue) => (gone -= whole(issue.pieces_quantity)) < 0);
+    return { sent, since: there > 0 && first ? String(first.issue_date).slice(0, 10) : null };
+  };
   const issueLines = by((await rows('erp_material_issue_line')).filter((line) => issues.has(line.material_issue)), 'material');
   const takenRows = by((await rows('erp_stock_ledger')).filter(({ source_object }) => source_object === 'erp_production_report'), 'source_line');
   const materialsOf = by(await rows('erp_work_order_material'), 'work_order');
@@ -77,6 +96,13 @@ export const workOrdersOutOfBalance = async (rows: Rows) => {
       says(what, operation.to_order_quantity, outside ? Math.max(0, left - on_order) : 0, 'to order');
       says(what, operation.to_send_quantity, to_send, 'to send');
       says(what, operation.not_needed_quantity, Math.max(0, on_order - needed), 'not needed');
+      if (outside && released) {
+        const { sent, since } = sentFor(operation.id);
+        says(what, operation.sent_quantity, sent, 'sent');
+        const kept = operation.at_supplier_since ? String(operation.at_supplier_since).slice(0, 10) : null;
+        if (kept !== since) wrong.push(`${order_number}${what}: at the supplier since ${kept} instead of ${since}`);
+        if (sent > (given ?? 0) && sent > good + scrapped) wrong.push(`${order_number}${what}: more is sent than was passed on`);
+      }
       if (Boolean(operation.something_to_send) !== (to_send > 0 || hand_out)) wrong.push(`${order_number}${what}: something to send is ${operation.something_to_send}`);
     }
     const made = reported.length ? passedOn(reported.at(-1)!) : 0;
