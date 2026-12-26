@@ -27,7 +27,7 @@ export const WorkOrderOperationViews = defineView({
     data,
     columns: [
       { field: 'work_order', link: true }, { field: 'operation_number' }, { field: 'name' }, { field: 'work_center' }, { field: 'good_quantity' }, { field: 'scrapped_quantity' },
-      { field: 'ready_quantity' }, { field: 'left_to_do_quantity' },
+      { field: 'to_inspect_quantity' }, { field: 'held_quantity' }, { field: 'ready_quantity' }, { field: 'left_to_do_quantity' },
     ],
     sort: [{ field: 'operation_number', order: 'asc' }],
   },
@@ -38,7 +38,8 @@ export const WorkOrderOperationViews = defineView({
       data,
       // A phone shows the first of them.
       columns: [
-        { field: 'title', link: true }, { field: 'product' }, { field: 'ready_quantity' }, { field: 'due_on' }, { field: 'work_center' }, { field: 'work_order' }, { field: 'left_to_do_quantity' },
+        { field: 'title', link: true }, { field: 'product' }, { field: 'ready_quantity' }, { field: 'due_on' }, { field: 'work_center' },
+        { field: 'work_order' }, { field: 'to_inspect_quantity' }, { field: 'held_quantity' }, { field: 'left_to_do_quantity' },
       ],
       filter: [
         { field: 'service', operator: 'is_null' }, // an outside operation is reported by its receipt (rule 277 of docs/stages/05/design.md)

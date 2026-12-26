@@ -59,11 +59,13 @@ When goods are held, one person gets a notice, under the bell. It says what is h
 |---|---|---|---|
 | **Inspection sheet** | the inspection | **Print Inspection Sheet** | to fill in on paper, or with the results for your files |
 | **Label** | the held goods | **Print Label** | to put on the goods: **HELD** in large letters, with the number, the item, what is left and the reason |
+| **Label** | the inspection | **Print Label**, on pieces that the workshop made and that still wait | to put on the pieces: **TO INSPECT** in large letters, with the number, the item, the quantity, the work order and the operation |
 | **Complaint** | the held goods | **Print Complaint**, on goods that came from a supplier | for the supplier: what is wrong, with the pictures |
 | **Slip** | the stock movement | **Print Slip** | a receipt lists the lines that still wait for inspection |
 
 - **Inspection sheet:** press **Start** first. Before that it has no checks, because the plan can still change.
-- **Label:** it is made for A5. If a part is decided later, print it again: it says how much is left. Once nothing is left it says **NOT HELD ANY MORE**.
+- **Label:** it is made for A5. If a part is decided later, print it again: it says how much is left. Once nothing is left it says **NOT HELD ANY MORE**. On
+  pieces of the workshop it names the work order and the operation.
 - **Complaint:** the pictures are printed large, at most two on a page and 20 in all. Wait until you see them all before you press **Print**. It has no price, and
   not your notes on cause and changes. The quantity is what was not OK in the end. If the goods are not held
   any more because their receipt was reversed, the heading says **Cancelled Complaint**.
