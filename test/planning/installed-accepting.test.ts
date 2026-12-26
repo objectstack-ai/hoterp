@@ -320,10 +320,19 @@ describe('What else may have changed', () => {
     await app.plans();
     const [settings] = await app.rows('erp_settings');
     await app.write('erp_settings', settings.id, { main_warehouse: null });
-    const answer = await on.press('order', (await on.open()).map(({ id }) => id));
+    const ids = (await on.open()).map(({ id }) => id);
+    const answers = [await on.press('order', ids)];
     await app.write('erp_settings', settings.id, { main_warehouse: settings.main_warehouse });
-    expect(answer).toMatchObject({ ok: false, code: 'SUGGESTIONS_NOT_ACCEPTED', message: expect.stringContaining('no active main warehouse for planning is chosen') });
-    expect(answer.message).not.toContain('MAIN');
+    // Chosen, but closed since, which goes when nobody waits for its goods any more: the same, also when only suggestions for it are ticked.
+    await app.does('erp_sales_order', 'erp_cancel_sales_order', 'S1', 'sales');
+    await app.write('erp_warehouse', settings.main_warehouse, { active: false });
+    for (const { id } of await on.open()) answers.push(await on.press('order', [id]));
+    await app.write('erp_warehouse', settings.main_warehouse, { active: true });
+    expect(answers).toHaveLength(3);
+    for (const answer of answers) {
+      expect(answer).toMatchObject({ ok: false, code: 'SUGGESTIONS_NOT_ACCEPTED', message: expect.stringContaining('no active main warehouse for planning is chosen') });
+      expect(answer.message).not.toContain('MAIN');
+    }
     expect(await app.rows('erp_purchase_order')).toEqual([]);
   });
 

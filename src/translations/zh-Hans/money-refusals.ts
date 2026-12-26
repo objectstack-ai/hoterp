@@ -39,7 +39,7 @@ export const MONEY_REFUSALS = {
     reasons: {
       names_nothing: { message: '第 {{line}} 行：请选择费用类别；货物请在订单上用“开账单”生成。' },
       names_two: { message: '第 {{line}} 行：同时填写了货物和费用类别。请清空费用类别。' },
-      of_a_credit: { message: '第 {{line}} 行：这一行是为贷项单填写的。请删除该行，再在订单上用“开账单”生成。' },
+      of_a_credit: { message: '第 {{line}} 行：这一行是为贷项单填写的。请删除该行。' },
       price_missing: { message: '第 {{line}} 行：请填写价格，价格可以是零。' },
       category_inactive: { message: '第 {{line}} 行：费用类别已停用，请选择其他类别。' },
       other_party: { message: '第 {{line}} 行：{{order}} 是 {{other_party}} 的订单，而 {{document}} 属于 {{party}}。' },
@@ -70,6 +70,7 @@ export const MONEY_REFUSALS = {
       opening_lines: { message: '“期初”单据没有明细行，请删除明细行。' },
       settled_goods: { message: '第 {{line}} 行：“外部已结”只能包含货物，请删除这一行。' },
       settled_note: { message: '请在备注中写明在哪里开过账单，或为什么赠送。' },
+      reference_missing: { message: '请在参考号中填写它原来的单号。如果是全部欠款的一个总数，请写一个词，例如 BALANCE。' },
       number_missing: { message: '请填写供应商单据上的号码。' },
       number_taken: { message: '{{party}} 的 {{number}} 已经录入在 {{other}} 上。' },
       paper_missing: { message: '请填写纸质单据上的合计。' },
@@ -99,6 +100,18 @@ export const MONEY_REFUSALS = {
   },
   EXCHANGE_RATE_MISSING: {
     message: '{{currency}} 在 {{date}} 没有汇率，请找财务主管录入。',
+  },
+  COMPANY_CURRENCY_MISSING: {
+    message: '还没有选定公司的币种。请管理员在“系统设置”的“公司设置 › 语言与区域”中选定，选定后不能再修改。',
+  },
+  OPENING_DATE_MISSING: {
+    message: '这一行没有账单日期。请填写开始使用 HotERP 的那一天。',
+  },
+  OPENING_NUMBER_ON_DRAFT: {
+    message: '{{party}} 的一张非期初草稿上已有 {{number}}。请删除那张草稿，或去掉这一行。',
+  },
+  CURRENCY_STAYS: {
+    message: '这张账单已有 {{currency}} 的明细行，币种不能再改。需要其他币种时，请新建一张账单。',
   },
   AMOUNT_DECIMALS: {
     message: '{{amount}} 的小数位太多，{{currency}} 最多 {{decimals}} 位小数。',

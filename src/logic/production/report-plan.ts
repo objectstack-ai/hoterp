@@ -9,7 +9,7 @@ import type { Finding } from '../refusals.js';
 import { namesOf } from '../stock/names.js';
 import { refuseFuture, refuseInactive, type PostingRow, type Taken } from '../stock/posting.js';
 import { placeOf } from '../stock/reserved.js';
-import { passedOn, processedAt, reportedOf, scrappedFrom, type OrderChanges } from './order-numbers.js';
+import { moreGoodAllowed, passedOn, processedAt, reportedOf, type OrderChanges } from './order-numbers.js';
 import { piecesFor, rowsOfTaken, whatReportTakes } from './report-takes.js';
 import { titleOf, type Material, type Operation, type WorkOrder } from './work-orders.js';
 
@@ -123,9 +123,7 @@ export const planOf = async (ctx: Ctx, entered: Entered, { order, materials, ope
     }
   }
   if (good) {
-    const step = BigInt(10 ** (5 - decimals.get(order.product)!));
-    const allowed = (BigInt(whole(order.to_make_quantity)) * BigInt(whole(100) + whole(order.may_exceed_percent || 0))) / BigInt(whole(100));
-    const wanted = Number((allowed / step) * step) + scrappedFrom(operation, reported, true) - whole(operation.good_quantity);
+    const wanted = moreGoodAllowed(operation, order, reported, product.decimals);
     if (good > wanted) throw { code: 'MORE_THAN_WANTED', params: { operation: titleOf(operation), order: order.order_number, good: inWords(good), most: inWords(Math.max(0, wanted)) } };
   }
 

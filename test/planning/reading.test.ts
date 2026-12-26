@@ -40,14 +40,14 @@ describe('Supplies (rule 255)', () => {
     expect(await coverOfPin()).toBe(null);
   });
 
-  it('a confirmed order that is back in draft: what was confirmed, and nothing of what was typed since, until the next Confirm', async () => {
+  it('a confirmed order that is back in draft: what was confirmed, and a line that was added since like any draft', async () => {
     await app.bought('P1', pin(10, { expected_on: T(9) }));
     await app.does('erp_purchase_order', 'erp_reopen_purchase_order', 'P1', 'purchasing');
     await edit('erp_purchase_order_line', 'P1/1', { quantity: 15 });
     expect(await coverOfPin()).toBe(10); // the 15 are not agreed with the supplier yet
     const added = await app.good(app.addOrderLine('purchase', app.of('P1'), { item: 'PIN', quantity: 3 }));
     app.named('P1/2', (added.record ?? added).id);
-    expect(await coverOfPin()).toBe(10); // nor are the 3
+    expect(await coverOfPin()).toBe(13);
     await app.does('erp_purchase_order', 'erp_confirm_purchase_order', 'P1', 'purchasing');
     expect(await coverOfPin()).toBe(18);
   });

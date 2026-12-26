@@ -1,12 +1,17 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
+import { takeBack } from '../logic/quality/workshop/take-back.js';
+import { SCRAPPED_LATER_REFUSALS } from '../outside/receiving.js';
+import { POSTING_REFUSALS } from '../posting/posting.js';
+import { refusals } from '../posting/refusals.js';
+import { WORK_ORDER_REFUSALS } from '../production/work-orders.js';
 import { notBuiltYet } from './not-built-yet.js';
 
 /**
  * Two buttons of part 6Q-2: rules 213 and 214 of docs/stages/06-quality/design.md. ⛔ None is for an AI agent, as no decision is.
  *
- * ⛔ Not built yet. *Rework* is the work of a card of its own, together with the lines of an issue of materials that name a hold (src/actions/material-issues.action.ts and
- * src/hooks/material-issue.hook.ts), and *Take Back* that of the card of the decisions (src/logic/quality/workshop/decisions.ts).
+ * ⛔ *Rework* is not built yet. It is the work of a card of its own, together with the lines of an issue of materials that name a hold (src/actions/material-issues.action.ts and
+ * src/hooks/material-issue.hook.ts).
  */
 
 /** Goods in stock only: pieces are repaired at their operation. */
@@ -46,5 +51,8 @@ export const HeldGoodsTakeBack = defineAction({
   confirmText: 'Take this decision back? The pieces are held again, and are good ones of their operation.',
   successMessage: 'The pieces are held again.',
   refreshAfter: true,
-  ...notBuiltYet(['erp_decide_on_held_goods']),
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'DECISION_STAYS', 'HOLD_CLOSED', 'MORE_THAN_WANTED', ...WORK_ORDER_REFUSALS, ...SCRAPPED_LATER_REFUSALS, ...POSTING_REFUSALS),
+  handler: takeBack,
+  capabilities: ['api.read', 'api.write', 'api.transaction'],
+  timeoutMs: 30_000,
 });

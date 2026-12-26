@@ -122,8 +122,8 @@ export const reverseReport = async (input: { report_date?: string | null }, ctx:
   mayDo(ctx, 'erp_manage_production_reports');
   const id = ctx.recordId;
   const ofReport = { source_object: 'erp_production_report', source_record: id };
-  // Only the lock row of a product with batches may be missing.
-  const cameIn = await ctx.api.object('erp_stock_ledger').find({ where: { ...ofReport, batch: { $ne: null }, quantity: { $gt: 0 } }, limit: 1 });
+  // Only the lock row of a product with batches may be missing. Pieces that were inspected can have come into several warehouses.
+  const cameIn = await ctx.api.object('erp_stock_ledger').find({ where: { ...ofReport, batch: { $ne: null }, quantity: { $gt: 0 } }, limit: 500 });
   await createMissingBalances(ctx, cameIn.map((row) => ({ ...row, quantity: -row.quantity! }) as unknown as PostingRow));
   return untilHeld(ctx, async (again) => {
     const taken = await takeDocument(ctx, 'erp_production_report', id, 'posted', 'reversed');
@@ -142,6 +142,9 @@ export const reverseReport = async (input: { report_date?: string | null }, ctx:
     refuseFuture(date, today);
 
     const posted = await ctx.api.object('erp_stock_ledger').find({ where: ofReport, orderBy: [{ field: 'source_line_number', order: 'asc' }], limit: 500 });
+    // Rule 211: pieces that were inspected came in on the day they passed.
+    const last = posted.map(({ ledger_date }) => dayText(ledger_date)).sort().pop() ?? document_date;
+    if (date < last) throw { code: 'REVERSED_TOO_EARLY', reason: 'pieces', params: { document, document_date: last } };
     refuseInactive(await byId(ctx, 'erp_warehouse', posted.map(({ warehouse }) => warehouse), ['code', 'active']), 'reversing');
     const items = await byId(ctx, 'erp_item', [order.product, ...materials.map(({ item }) => item)], ['code', 'decimals']);
     const back = await takeBack(ctx, { original, posted, work, items, document, date });

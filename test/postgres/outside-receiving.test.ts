@@ -17,6 +17,7 @@ describe('receiving outside work on PostgreSQL', () => {
   let makers: User[];
   let buyers: User[];
   let leads: User[];
+  let deciders: User[];
   beforeAll(async () => {
     const shop = await runShop();
     room = { ...shop, ...ordering(shop), ...receiving(shop) };
@@ -24,7 +25,7 @@ describe('receiving outside work on PostgreSQL', () => {
     await room.good(room.activate((await room.drawerBill()).id));
     await room.receive('MAIN', [{ item: 'TUBE', quantity: 100_000 }]);
     const users = room.app.users;
-    [clerks, managers, makers, buyers, leads] = [await users(3, 'erp_stock_clerk'), await users(2, 'erp_stock_manager'), await users(2, 'erp_shop_floor'), await users(1, 'erp_purchasing'), await users(1, 'erp_production')];
+    [clerks, managers, makers, buyers, leads, deciders] = [await users(3, 'erp_stock_clerk'), await users(2, 'erp_stock_manager'), await users(2, 'erp_shop_floor'), await users(1, 'erp_purchasing'), await users(1, 'erp_production'), await users(1, 'erp_quality_manager')];
   });
   afterAll(async () => {
     // The database broke no deadlock, also none that was tried again.
@@ -154,4 +155,32 @@ describe('receiving outside work on PostgreSQL', () => {
       expect(await room.reportsOf(id)).toHaveLength(1 + reversed);
       return reversed ? 'reversed once, and packing refused' : 'packed, and both reversals refused';
     }).then(() => undefined), 600_000);
+
+  // Rule 213 of docs/stages/06-quality/design.md: the decision holds the report, the purchase order and the work order, in the order in which the others take them.
+  it('Scrap of pieces that were rejected, beside the reversal of their receipt or Close of the purchase order', async () => {
+    const [{ id: responsible }] = await room.rows('sys_user', { email: 'qualitymanager@example.com' }) as [{ id: string }];
+    const { id: plan } = await room.create('qualityManager', 'erp_inspection_plan', { name: 'Coating', responsible });
+    await rounds(async (round) => {
+      const order = await room.draftWorkOrder({ product: 'FRAME', quantity: 20 });
+      await room.good(room.change(order.id, 20, { plan }));
+      await room.good(room.release(order.id));
+      await room.good(room.report(order.id, 10, 12));
+      const { id: purchase, lines: [line] } = await room.confirmedPurchase('Bright Coating', [{ for: [order.id], quantity: 20 }]);
+      const receipt = await room.receiveWork([{ for: line!, good: 10 }]);
+      const [inspection] = await room.rows('erp_inspection', { work_order: order.id }) as [{ id: string }];
+      await room.good(room.press('erp_inspection', 'erp_finish_inspection', inspection.id, 'inspector', { rejected: 4, reason: 'work' }));
+      const [hold] = await room.rows('erp_hold', { work_order: order.id }) as [{ id: string }];
+      const other = round % 2 ? () => room.closeOrder(purchase, buyers[0]) : () => room.tryReverse(receipt.id, managers[0]);
+      const [scrapped, done] = await both(() => room.press('erp_hold', 'erp_held_goods_scrap', hold.id, deciders[0]!, { quantity: 3 }), other);
+      expect(done!.ok, said([done!])).toBe(true);
+      if (!scrapped!.ok) expect(scrapped!.code, said([scrapped!])).toBe('HOLD_CLOSED');
+      if (round % 2) {
+        expect(scrapped!.ok, said([scrapped!])).toBe(true);
+        expect([await room.made(order.id), await room.delivered(line!)]).toEqual([[7, 3, 2, 13, 0], [7, 0]]);
+        return 'scrapped, and closed';
+      }
+      expect([await room.made(order.id), await room.delivered(line!)]).toEqual([[0, 0, 12, 20, 20], [0, 20]]);
+      return scrapped!.ok ? 'scrapped, then reversed' : 'reversed, and nothing to scrap';
+    });
+  }, 600_000);
 });

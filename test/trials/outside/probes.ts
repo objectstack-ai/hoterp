@@ -36,5 +36,5 @@ export const probed = <A extends { name: string; handler?: unknown; refusals?: o
   PLACES[action.name] ? { ...action, handler: undefined, refusals: { ...action.refusals, ...MORE_REFUSALS }, body: { ...POSTS, source: `${texts[action.name]}return logic.${PLACES[action.name][1]}(input, ctx);` } } : action;
 
 /** A hook without the refusal of what a later card checks: here somebody orders, sends and receives. */
-export const unchecked = <H extends { name: string }>(hook: H): H =>
-  PLACES[hook.name] ? { ...hook, handler: undefined, body: { language: 'js', capabilities: ['api.read', 'api.write'], timeoutMs: 30_000, source: `${texts[hook.name]}return logic.${PLACES[hook.name][1]}(ctx);` } } : hook;
+export const unchecked = <H extends { name: string; body?: unknown; timeoutMs?: number }>(hook: H): H =>
+  PLACES[hook.name] ? { ...hook, handler: undefined, body: { language: 'js', capabilities: ['api.read', 'api.write'], timeoutMs: hook.timeoutMs, source: `${texts[hook.name]}return logic.${PLACES[hook.name][1]}(ctx);` } } : hook;

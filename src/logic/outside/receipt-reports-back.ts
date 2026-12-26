@@ -3,9 +3,11 @@ import type { Ctx } from '../context.js';
 import { dayText } from '../days.js';
 import type { GoodsLine } from '../goods/documents.js';
 import { meantFor, type MeantFor } from '../goods/goods-for.js';
+import { take } from '../locks.js';
 import { numbersOf, writeNumbers } from '../production/order-numbers.js';
 import { goodsOfBack, reversalOf, takeBack, type ReportBack } from '../production/report-back.js';
 import { nameRows } from '../production/report-plan.js';
+import { whole } from '../quantities.js';
 import { byId, compare, inChunks } from '../records.js';
 import { refuseInactive, type PostingRow } from '../stock/posting.js';
 import { writeOnOrder } from './ordering.js';
@@ -32,6 +34,22 @@ const ledgerOf = async (ctx: Ctx, reports: Report[], where: object = {}): Promis
   for (const { id } of reports)
     rows.push(...(await ctx.api.object('erp_stock_ledger').find({ where: { source_object: 'erp_production_report', source_record: id, ...where }, orderBy: [{ field: 'source_line_number', order: 'asc' }], limit: 500 })));
   return rows;
+};
+
+/**
+ * Right after the receipt and before its orders: whoever finishes an inspection of the pieces or decides about them begins with the report and takes the orders then
+ * (src/logic/quality/locks.ts). Answers how many good pieces of each line a decision has scrapped since, by its id, as whole numbers: rule 213 of docs/stages/06-quality/design.md.
+ */
+export const takeReports = async (ctx: Ctx, lines: { id: string }[]): Promise<Map<string, number>> => {
+  const scrapped = new Map<string, number>();
+  for (const { id, receipt_line } of await reportsOf(ctx, lines)) {
+    await take(ctx, 'erp_production_report', id, 'status');
+    const holds = await ctx.api.object('erp_hold').find({ where: { source_record: id }, fields: ['id'], limit: 5000 });
+    for (const some of inChunks(holds, 100))
+      for (const { quantity } of await ctx.api.object('erp_hold_decision').find({ where: { hold: { $in: some.map((hold) => hold.id) }, decision: 'scrap', taken_back: false }, fields: ['id', 'quantity'], limit: 5000 }))
+        scrapped.set(receipt_line!, (scrapped.get(receipt_line!) ?? 0) + whole(quantity));
+  }
+  return scrapped;
 };
 
 /** Before the transaction: what the reports brought in by batch, because only the lock row of a product with batches may be missing. */
@@ -62,7 +80,11 @@ export const outsideReportsBack = async (
   const list: ReportBack[] = [];
   for (const original of reports) {
     await ctx.api.object('erp_production_report').update({ id: original.id, status: 'reversed' });
-    list.push(await takeBack(ctx, { original, posted: await ledgerOf(ctx, [original]), work: held.works.get(original.work_order)!, items, document, date }));
+    const posted = await ledgerOf(ctx, [original]);
+    // Rule 211: pieces that were inspected came in on the day they passed.
+    const last = posted.map(({ ledger_date }) => dayText(ledger_date)).sort().pop();
+    if (last && date < last) throw { code: 'REVERSED_TOO_EARLY', reason: 'pieces', params: { document, document_date: last } };
+    list.push(await takeBack(ctx, { original, posted, work: held.works.get(original.work_order)!, items, document, date }));
   }
   const rows = list.flatMap((one) => one.rows);
   refuseInactive(await byId(ctx, 'erp_warehouse', rows.map(({ warehouse }) => warehouse), ['code', 'active']), 'reversing');

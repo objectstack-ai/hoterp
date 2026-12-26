@@ -4,7 +4,7 @@ import { dayText } from '../days.js';
 import { billedAtReversal } from '../money/sales-bills.js';
 import { returnedAfterReversal } from '../money/sales-credits.js';
 import { takeWithReports } from '../outside/receipt-reports.js';
-import { cameInByReports, outsideReportsBack, stampReportsBack, writeReportsBack } from '../outside/receipt-reports-back.js';
+import { cameInByReports, outsideReportsBack, stampReportsBack, takeReports, writeReportsBack } from '../outside/receipt-reports-back.js';
 import { countsAsDelivered } from '../outside/receiving.js';
 import { pressedBy } from '../pressed.js';
 import { untilHeld } from '../production/made-for.js';
@@ -19,7 +19,7 @@ import { moveOrderLines, releasesOf, writeOrderLines, writeProgress } from './mo
 import { orderLines, takeDocument, takeOrders } from './orders.js';
 
 /** What the reversal of a receipt needs for lines of outside work: rule 277 of docs/stages/05/design.md. */
-const OUTSIDE = { cameInByReports, countsAsDelivered, outsideReportsBack, stampReportsBack, takeWithReports, writeReportsBack };
+const OUTSIDE = { cameInByReports, countsAsDelivered, outsideReportsBack, stampReportsBack, takeReports, takeWithReports, writeReportsBack };
 
 /**
  * Rule 40 of docs/stages/02/design.md, on top of rule 18. What goes back in stock is read from the original's ledger rows, and what goes back on
@@ -49,6 +49,7 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
     refuseFuture(date, today);
 
     const lines = await Line.find({ where: { [DOC.field]: id }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 500 }) as GoodsLine[];
+    const since = await outside?.takeReports(ctx, lines);
     const ids = lines.map((line) => line.order_line);
     const orders = await takeOrders(ctx, [
       { object: DOC.order, ids: [...(await orderLines(ctx, linesOfOrders, ids)).values()].map((line) => line[DOC.order_field]), states: ['confirmed', 'closed'] },
@@ -70,7 +71,7 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
     const moved = moveOrderLines(lines.map((line) => {
       const { line_number, order_line, item, base_quantity, replacement_wanted } = line;
       const quantity = -whole(base_quantity);
-      const change = isReturn ? { delivered: 0, returned: quantity, to_replace: replacement_wanted ? quantity : 0 } : { delivered: outside ? -outside.countsAsDelivered(line, named.get(order_line)!, -quantity) : quantity, returned: 0, to_replace: 0 };
+      const change = isReturn ? { delivered: 0, returned: quantity, to_replace: replacement_wanted ? quantity : 0 } : { delivered: outside ? -outside.countsAsDelivered(line, named.get(order_line)!, -quantity, since!.get(line.id)) : quantity, returned: 0, to_replace: 0 };
       return { line_number, order_line: named.get(order_line)!, order: orders.get(named.get(order_line)![DOC.order_field])!, item: items.get(item)!, ...change };
     }), warehouse);
 

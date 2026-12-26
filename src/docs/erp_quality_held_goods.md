@@ -14,8 +14,8 @@ Goods are held in two ways:
 - An inspection is finished with a rejected quantity: see [inspecting goods](./erp_quality_inspections.md).
 - Somebody finds broken goods on the shelf and puts them aside.
 
-⚠ Pieces that were rejected at an operation of a work order are listed here too, with their **Work Order** and **Operation**. Nothing can be decided about them yet: see
-[What the Workshop Made](./erp_quality_inspections.md#what-the-workshop-made).
+Pieces that were rejected at an operation of a work order are listed here too, with their **Work Order** and **Operation**: see
+[Pieces at an Operation](#pieces-at-an-operation).
 
 ## Putting Goods Aside
 
@@ -48,6 +48,24 @@ what is still to be decided, and the tab **Decisions** who decided what. When no
 - **Not OK in the End** is what was held less what was good after all. It is what counts against the supplier.
 - **Cause** and **What We Change** can be written at any time with **Edit**, also when everything is decided.
 - Nothing is decided by itself, however long the goods are held.
+
+## Pieces at an Operation
+
+Pieces that the workshop made and an inspector rejected are in no stock yet. They stay at their operation, and most of the buttons do the same there:
+
+| Button | What happens to the pieces |
+|---|---|
+| **Good after All**, **Use as Is** | They go on to the next operation. After the last one they come into stock at once, dated today, and are reserved for the order they were made for. |
+| **Inspect Again** | They were repaired at the operation. They wait for a new inspection, and go on when it is finished. |
+| **Scrap** | They count as **Scrapped** at the operation, which can make as many again and needs materials for them. No document is posted. |
+
+The work order has to be released. While it is changed, release it first. It cannot be finished before everything that is held is decided.
+
+**Were pieces scrapped by mistake?** Open the tab **Decisions**, then the decision, and press **Take Back**. The pieces are held again. When others have been made
+in their place already, the order has no room for them: ask Production to raise its quantity, or leave them scrapped.
+
+**A supplier has worked on them.** Pieces that came in with a receipt for outside work are open on the purchase order again after **Scrap**, unless **Scrapped Pieces Are Paid** is ticked there, and
+**Take Back** undoes that. The purchase order has to be confirmed or closed for both. See [When the Pieces Are Inspected](./erp_making_outside_receiving.md#when-the-pieces-are-inspected).
 
 ## Returning Goods to the Supplier
 
@@ -82,6 +100,7 @@ and its warehouse. The date, the note and lines for other goods can be changed a
 
 - **A return or a scrapping that did not happen.** A stock manager presses **Reverse** on the document that the tab **Decisions** names. The goods are held
   again, and the decision is marked **Taken Back**.
+- **Pieces at an operation that were scrapped by mistake.** A quality manager presses **Take Back** on the decision: see [Pieces at an Operation](#pieces-at-an-operation).
 - **The whole receipt was wrong.** Reverse the receipt. Its inspections and held goods are cancelled with it. If some of the held goods were scrapped or
   returned already, HotERP names that document: reverse it first.
 - **Good after All** and **Use as Is** are not taken back. If the goods turn out to be bad after all, press **Hold Goods** on them again.
@@ -98,5 +117,9 @@ and its warehouse. The date, the note and lines for other goods can be changed a
 | **… was made by hand. Choose the plan …** | Goods that somebody put aside have no plan yet. Choose one under **Inspect Again**. |
 | **Choose the supplier who gets the goods back** | HotERP does not know where the goods came from. Choose a supplier. |
 | **… so it can only be less** | The quantity of a line that returns held goods cannot go up again. Delete the line and press **Return to Supplier** on the held goods once more. |
+| **… good at … are too many** | After **Take Back** the operation would have more good pieces than the order wants, because others were made in their place. Ask Production to raise the quantity of the order. |
+| **The pieces were received for …, which is being changed** | Ask Purchasing to confirm the purchase order again. Then press **Scrap** or **Take Back** once more. |
+| **With these pieces … would have … received** | The purchase order is for less since the pieces were scrapped. Ask Purchasing to raise its quantity, or leave them scrapped. |
+| **Only a decision to scrap pieces … is taken back** | Goods in stock that were scrapped come back when a stock manager reverses the document that the decision names. |
 | **Not enough … of them are held** | The goods are there, but held. Ask the person the message names. |
 | **… has taken goods from … Reverse it first** | Reverse the document that is named, then the receipt. |

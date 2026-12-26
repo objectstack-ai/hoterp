@@ -29,7 +29,11 @@ An operation can have an **Inspection Plan**, also when a supplier does it, and 
 inspected, and the inspection names the supplier. The next operation can work on the pieces once an inspector has accepted them. Those of the last operation come into the **Warehouse** of the
 receipt only then. See [What the Workshop Made](./erp_quality_inspections.md#what-the-workshop-made).
 
-The purchase order counts the good pieces as delivered at once, whatever the inspector finds.
+The purchase order counts the good pieces as delivered at once. What the inspector rejects is held at the operation until somebody [decides](./erp_quality_held_goods.md#pieces-at-an-operation):
+
+- **The supplier does them again for nothing.** Press **Inspect Again** when they are back. The purchase order stays as it is.
+- **They are spoiled.** Press **Scrap**. They count as scrapped pieces of the receipt then: the supplier owes you as many good ones, and the line is open again. With **Scrapped Pieces Are Paid** the
+  purchase order stays as it is.
 
 ## Pieces That Were Scrapped
 
@@ -47,7 +51,8 @@ receiving anything, post a line for the operation with 0 pieces, also when the p
 ## A Receipt That Was a Mistake
 
 A stock manager presses **Reverse** on the receipt. It takes back the reports and the goods together, and the pieces are open on the purchase order again. The report of such an operation cannot be reversed
-alone. When the next operation has already processed the pieces, reverse its reports first. The purchase order has to be confirmed or closed, and the work order released.
+alone. When the next operation has already processed the pieces, reverse its reports first. Inspections and held pieces of
+the receipt are cancelled with it. The purchase order has to be confirmed or closed, and the work order released.
 
 **Return** does not send pieces of outside work back, because there are no goods to return. Do this instead:
 
@@ -69,5 +74,4 @@ alone. When the next operation has already processed the pieces, reverse its rep
 | Enter good or scrapped pieces of … | The line has neither. Delete it if nothing came. |
 | Choose the reason for the scrap | Choose the **Reason for the Scrap** on that line. |
 | … is not outside work for a work order | **Scrapped**, **Batch Number** and **Report Anyway** are only for lines of outside work. Empty them. |
-| **This is not built yet**, for a receipt whose pieces are inspected | Such a receipt cannot be reversed yet. |
 | … has no warehouse | It is the last operation, so the product comes into stock. Choose the **Warehouse** of the receipt. |

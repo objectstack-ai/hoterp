@@ -1,9 +1,10 @@
 import { devices, expect, test, type Locator, type Page } from '@playwright/test';
 import { workshop } from '../making/workshop';
 import { runInspecting } from '../quality/acts';
+import { press } from './press';
 import { openAs } from './sign-in';
 
-// What the shop floor reports is inspected before it goes on, both on a phone.
+// What the shop floor reports is inspected, and decided about, before it goes on: all on a phone.
 let room: Awaited<ReturnType<typeof runInspecting>>;
 let making: ReturnType<typeof workshop>;
 test.beforeAll(async () => {
@@ -63,5 +64,32 @@ test.describe('on a phone', () => {
     await button(dialog, 'Finish').click();
     await expect(page.getByText(new RegExp(`^${inspection_number} is done\\. What was rejected is held: HG-\\d+\\.$`))).toBeVisible();
     expect(await room.at('DESK')).toMatchObject({ on_hand: 9, waiting: 0, held: 0, usable: 9 });
+  });
+
+  test('a quality manager scraps pieces at an operation by mistake, takes it back and passes them on', async ({ page }) => {
+    const { steps } = await released('Assemble');
+    expect(await room.press('erp_work_order_operation', 'erp_report_operation', steps[0], 'shopFloor', { good_quantity: 10, minutes: 5 })).toMatchObject({ ok: true });
+    const [{ id: inspection }] = await room.inspections({ operation: steps[0] });
+    expect(await room.finish(inspection, { rejected: 2, reason: 'work' })).toMatchObject({ ok: true });
+    const [{ id: hold, hold_number }] = await room.rows('erp_hold', { inspection });
+    const numbers = async () => (await room.rows('erp_work_order_operation', { id: steps[0] })).map((row) => [Number(row.scrapped_quantity), Number(row.held_quantity)])[0];
+
+    await openAs(page, room.app, room.users.qualityManager, `erp_hold/record/${hold}`);
+    await press(page, 'Scrap');
+    await button(page.getByRole('dialog'), 'Decide').click();
+    await expect(page.getByText(hold_number).first()).toBeVisible();
+    await expect.poll(numbers).toEqual([2, 0]);
+
+    await page.getByRole('tab', { name: /^Decisions/ }).click();
+    await page.getByTestId('grid-mobile-card').click();
+    await press(page, 'Take Back');
+    await button(page.getByRole('alertdialog').or(page.getByRole('dialog')), 'Take Back').last().click();
+    await expect.poll(numbers).toEqual([0, 2]);
+
+    await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_hold/record/${hold}`);
+    await press(page, 'Good after All');
+    await button(page.getByRole('dialog'), 'Decide').click();
+    await expect.poll(numbers).toEqual([0, 0]);
+    expect((await room.rows('erp_work_order_operation', { id: steps[1] })).map(({ ready_quantity }) => Number(ready_quantity))).toEqual([10]);
   });
 });

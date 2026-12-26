@@ -103,6 +103,7 @@ export const ORDER_REFUSALS = {
       closed: { message: '第 {{line}} 行：{{order}} 已关闭。请重新打开并确认它，再过账 {{document}}。' },
       cancelled: { message: '第 {{line}} 行：{{order}} 已取消。请删除这一行。' },
       reversing: { message: '第 {{line}} 行：{{order}} 正在修改。订单重新确认后，才能冲销 {{document}}。' },
+      pieces: { message: '这些工件是按 {{order}} 收的，这张订单正在修改。请先确认或关闭它。' },
     },
   },
 
@@ -121,6 +122,7 @@ export const ORDER_REFUSALS = {
         message:
           '第 {{line}} 行：如果没有这次退货，{{order}} 的 {{item}} 就会有 {{delivered}}，而最多只能有 {{rest}}。请先冲销补货的那张单据。如果没有补过货，就是订单的数量已经减少，需要修改订单。',
       },
+      taken_back: { message: '加上这些工件，{{order}} 的 {{item}} 就会收到 {{delivered}}，而最多只能有 {{rest}}。请采购修改订单。' },
       more: MORE,
     },
   },

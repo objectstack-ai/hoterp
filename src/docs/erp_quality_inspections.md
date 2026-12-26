@@ -74,13 +74,12 @@ It is in the same list **To Inspect**, with its **Work Order** and **Operation**
 - **What is OK goes on** when you press **Finish** or **Accept**: the next operation can work on it.
 - **After the last operation** what is OK comes into stock at that moment, dated today, in the batch that was reported. If it was made for a sales order or for
   another work order, it is reserved for it.
-- **What is rejected is held** at the operation, which counts it under **Held**. It does not go on, and the order stays open for it.
-  ⚠ Until the decisions are built, it can neither be made again nor accepted after all, and the work order cannot be finished.
+- **What is rejected is held** at the operation, which counts it under **Held**. It does not go on before a quality manager
+  [decides about it](./erp_quality_held_goods.md#pieces-at-an-operation): it is used, repaired and inspected again, or scrapped and made again.
 
 Suppose 10 desks are assembled and 1 is rejected. Then 9 can be packed, and the work order still wants the tenth.
 
-⚠ **Two things are not built yet.** The buttons that decide what becomes of held goods do not work for pieces at an operation, and a report whose pieces are
-inspected cannot be reversed. Both say so when you press them. Until then, use a plan on an operation only where you can do without them.
+**Was the report itself wrong?** Production [reverses it](./erp_making_reporting.md#correcting-a-report). Its inspections and held goods are cancelled with it, and what had come into stock leaves it again.
 
 ## Inspecting Goods That Are in Stock
 
