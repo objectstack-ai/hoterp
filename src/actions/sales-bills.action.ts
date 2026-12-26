@@ -8,6 +8,14 @@ import { refusals } from '../posting/refusals.js';
  * Post, Reverse and the due date of what customers are billed and credited: rules 52 to 60 of docs/stages/03/design.md. Card 3 of stage 3 owns this file; what only a credit needs is card 4's.
  */
 const onBill = { objectName: 'erp_sales_bill', type: 'script' as const, refreshAfter: true, capabilities: ['api.read' as const, 'api.write' as const, 'api.transaction' as const], timeoutMs: 30_000 };
+/** What the list says about a ticked bill that was not posted. */
+export const POST_TEXTS = {
+  refused: { message: 'Not posted. Open it and press Post there: it says what to correct.' },
+  not_a_draft: { message: 'Nothing to post: it is not a draft, or not any more.' },
+  for_manager: { message: 'Only the accounts manager posts an opening item, or what was settled outside.' },
+  unexpected: { message: 'Not posted, because of an unexpected error. Open it and press Post there.' },
+  not_reached: { message: 'Not posted yet, because there were too many at once. Tick it again.' },
+};
 
 export const PostSalesBill = defineAction({
   ...onBill,
@@ -22,13 +30,7 @@ export const PostSalesBill = defineAction({
   visible: P`record.status == 'draft'`,
   confirmText: 'Post {{ record.bill_number }}? A posted bill can no longer be changed, only credited or reversed.',
   successMessage: '{{ record.bill_number }} is posted.',
-  texts: {
-    refused: { message: 'Not posted. Open it and press Post there: it says what to correct.' },
-    not_a_draft: { message: 'Nothing to post: it is not a draft, or not any more.' },
-    for_manager: { message: 'Only the accounts manager posts an opening item, or what was settled outside.' },
-    unexpected: { message: 'Not posted, because of an unexpected error. Open it and press Post there.' },
-    not_reached: { message: 'Not posted yet, because there were too many at once. Tick it again.' },
-  },
+  texts: POST_TEXTS,
   ai: {
     exposed: true,
     requiresConfirmation: true,

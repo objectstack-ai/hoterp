@@ -148,8 +148,8 @@ SM-000001,GLUE-PVA,,L-2041,12.5,,
   import window, and import the file again.
 - A row with a **Unit** that its item does not have is refused, and the reason names the units the item has.
 - **Unit Cost** is what one of that unit cost you. It is optional. Only a stock manager, or whoever holds *Sees Costs*, may enter it. From
-  anyone else a row with a cost is refused with *You do not have permission to edit “Unit Cost”*: empty that column, or ask one of
-  them to import the file.
+  anyone else a row with a cost is refused with *You do not have permission to edit one or more of the fields you changed*. It means
+  this column, which the message does not name to somebody who may not see costs: empty it, or ask one of them to import the file.
 - ⚠ **Lines have no code of their own, so importing a file twice adds its lines twice.** Import only the refused rows again. If it
   happened, delete the draft and start over: nothing has moved yet.
 - **When an import breaks off**, because the connection or the server stopped, some of the lines may be there. Look how many lines each

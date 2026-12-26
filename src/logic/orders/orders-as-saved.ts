@@ -2,7 +2,7 @@ import type { HookContext } from '@objectstack/spec/data';
 import type { LineHook, Saves } from '../context.js';
 import { draftOnly, itemOfLine, lineOfDraft, PURCHASE_ORDER, SALES_ORDER, type LineOfDraft } from '../drafts.js';
 import { salesBillNamesLine } from '../money/sales-bills-as-saved.js';
-import { purchaseBillNamesLine } from '../money/supplier-bills.js';
+import { purchaseBillNamesLine } from '../money/supplier-bills-as-saved.js';
 import { taxOnOrder, taxOnOrderLine } from '../money/tax-on-orders.js';
 import { outsideOnOrderLine } from '../outside/ordering.js';
 import { requestOfLine } from '../requests/requests.js';

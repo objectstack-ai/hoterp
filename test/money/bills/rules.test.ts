@@ -154,9 +154,9 @@ describe('Bills to customers, refused and allowed', () => {
         expect(await office.sums(await office.billed(order))).toEqual([300, 60, 360]);
       });
 
-      it('has the confirmed price on a line that a person writes, for the unit of that line, which is the base unit when it names none', async () => {
+      it('has the confirmed price on a line that a person writes, for the unit of that line, which is the confirmed one when it names none (EX-03-187)', async () => {
         const order = await changed({ quantity: 2000, unit: 'H87', price: 0.25 });
-        const bill = await office.draftSalesBill({ lines: [{ order_line: order.lines[0], quantity: 5, unit: 'XBX' }, { order_line: order.lines[0], quantity: 1000 }] });
+        const bill = await office.draftSalesBill({ lines: [{ order_line: order.lines[0], quantity: 5 }, { order_line: order.lines[0], quantity: 1000, unit: 'H87' }] });
         expect(await office.lines(bill)).toEqual([[5, 'XBX', 40, 200], [1000, 'H87', 0.2, 200]]);
         await office.posted(bill);
         expect(await office.progress(order.lines[0])).toEqual({ billed: 2000, to_bill: 0 });

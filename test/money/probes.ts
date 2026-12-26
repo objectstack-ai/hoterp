@@ -6,8 +6,7 @@ import { logicText, POSTS } from '../kit/logic-texts';
 
 /**
  * The writes of rules that are not written yet, by the shared functions of src/logic/money, to race them and to measure what they cost. They check only what a trial is about:
- * ⛔ no rule is built from them. The tests of payments post and reverse suppliers' bills with them until card 6 of stage 3 has landed, and the stories of payments bills to customers too, which
- * the stories in bills/ post with the real buttons.
+ * ⛔ no rule is built from them. The stories of payments post and reverse bills with them, on both sides, which the stories in bills/ post with the real buttons.
  */
 
 const of = (side: Side) => {
@@ -17,8 +16,7 @@ const [BILL, ORDER, ITEM, PARTY] = ['${bill}', '${order}', 'erp_${item}', '${par
 const [OF_BILL, OF_ORDER] = [BILL.slice('erp_'.length), ORDER.slice('erp_'.length)];
 `;
 };
-/** Post of a bill or a credit on either side, with every write in the order of the design. The lines are plain ones, or of orders whose deposits it uses (rule 67). *Billed* is written for plain lines only.
- * `against` says what a credit is matched with (rule 58): the open items by id, as JSON, and the amount of each. */
+/** Post of a bill on either side, with every write in the order of the design. The lines are plain ones, or of orders whose deposits it uses (rule 67). *Billed* is written for plain lines only. */
 const POST = `
 const id = ctx.recordId;
 return settle(ctx.record.bill_number, async () => {
@@ -32,10 +30,9 @@ return settle(ctx.record.bill_number, async () => {
   const lines = all.filter((line) => line.movement_line);
   const bill = await ctx.api.object(BILL).findOne({ where: { id } });
   const orders = [...new Set(ofOrders.values())];
-  const against = JSON.parse(input.against || '{}');
-  const books = await openBooks(ITEM, bill.use_deposits && bill.kind === 'bill' ? await depositsFor(ITEM, orders) : Object.keys(against));
+  const books = await openBooks(ITEM, bill.use_deposits && bill.kind === 'bill' ? await depositsFor(ITEM, orders) : []);
   const item = books.add({
-    kind: bill.kind, party: bill[PARTY], currency: bill.currency, date: dayText(bill.bill_date), due_date: bill.due_date ? dayText(bill.due_date) : null, amount: bill.kind === 'credit' ? -bill.total : bill.total,
+    kind: bill.kind, party: bill[PARTY], currency: bill.currency, date: dayText(bill.bill_date), due_date: bill.due_date ? dayText(bill.due_date) : null, amount: bill.total,
   });
   const rates = await byId('erp_tax_rate', all.map((line) => line.tax_rate));
   const { ofLines } = taxOf(all, new Map([...rates].map(([rate, { percentage }]) => [rate, Number(percentage)])), bill.currency);
@@ -43,7 +40,6 @@ return settle(ctx.record.bill_number, async () => {
     const order = ofOrders.get(line.order_line) ?? (line.category && orders.length === 1 ? orders[0] : null);
     return order ? [{ order, amount: sumOf([line.amount, ofLines[i]], bill.currency) }] : [];
   }));
-  for (const [other, amount] of Object.entries(against)) books.match(item, books.items.get(other), amount);
   const source = { source_object: BILL, source_record: id, source_document_number: bill.bill_number, reference: bill.supplier_bill_number || bill.reference };
   await books.writeItems(source);
   await writeBilled('erp_stock_movement_line', new Map(lines.map((line) => [line.movement_line, line.quantity])));
@@ -101,10 +97,9 @@ const probe = (name: string, objectName: string, source: string, ...codes: Param
   });
 
 const DATE = [{ name: 'bill_date', label: 'bill_date', type: 'date' as const }];
-const AGAINST = [{ name: 'against', label: 'against', type: 'text' as const }];
 export const MONEY_PROBES = [
-  { ...probe('probe_post_bill', 'erp_sales_bill', of('sales') + POST, 'ALREADY_POSTED'), params: AGAINST },
-  { ...probe('probe_post_purchase_bill', 'erp_purchase_bill', of('purchase') + POST, 'ALREADY_POSTED'), params: AGAINST },
+  probe('probe_post_bill', 'erp_sales_bill', of('sales') + POST, 'ALREADY_POSTED'),
+  probe('probe_post_purchase_bill', 'erp_purchase_bill', of('purchase') + POST, 'ALREADY_POSTED'),
   { ...probe('probe_reverse_bill', 'erp_sales_bill', of('sales') + REVERSE, 'ALREADY_REVERSED'), params: DATE },
   { ...probe('probe_reverse_purchase_bill', 'erp_purchase_bill', of('purchase') + REVERSE, 'ALREADY_REVERSED'), params: DATE },
   { ...probe('probe_fill_bill', 'erp_sales_bill', FILL), params: ['movement', 'tax_rate'].map((name) => ({ name, label: name, type: 'text' as const })) },

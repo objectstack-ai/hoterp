@@ -291,6 +291,21 @@ describe('Credits to customers', () => {
     expect((await office.billLines(ofPrice)).map(({ item, price_only, amount }) => [office.codeOf(item), price_only, amount ?? null])).toEqual([['GLUE', true, null], ['OIL', true, null]]);
   });
 
+  it('EX-03-187 a quantity without a unit', async () => {
+    await office.batch('GLUE', 'L1');
+    const { lines: [glue] } = await office.ordered({ lines: [{ item: 'GLUE', quantity: 5, unit: UNITS.pail, price: 25 }] });
+    await office.receive('MAIN', [{ item: 'GLUE', batch: 'L1', quantity: 12.5 }]);
+    const delivery = await goods(office).delivered({ with: 'NORTH', lines: [{ for: glue, batch: 'L1', quantity: 5, unit: UNITS.pail }] });
+    const said = async (bill: { id: string }) => (await office.billLines(bill)).map(({ quantity, unit, base_quantity, amount }) => [Number(quantity), unit, Number(base_quantity), Number(amount)]);
+
+    const bill = await office.posted(await office.draftSalesBill({ lines: [{ order_line: glue, quantity: 5 }] }));
+    expect(await said(bill)).toEqual([[5, UNITS.pail, 12.5, 125]]);
+    await office.cameBack('sales', delivery, { lines: [{ of: delivery.lines[0], quantity: 2 }] });
+    const [{ id: credited_line }] = await office.billLines(bill);
+    const credit = await office.posted(await office.draftSalesBill({ kind: 'credit', lines: [{ credited_line, quantity: 2 }] }));
+    expect(await said(credit)).toEqual([[2, UNITS.pail, 5, 50]]);
+  });
+
   it('EX-03-186 credits from the older and the newer bill', async () => {
     /** 6 DESK billed at 180.00, 4 at 170.00, and so many back. */
     const twice = async (back: number) => {
