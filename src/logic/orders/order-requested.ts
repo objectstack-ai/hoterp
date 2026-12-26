@@ -1,7 +1,7 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
 import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
-import { askedQuantity, fromWhole, upToDecimals, whole } from '../quantities.js';
+import { askedQuantity, fromWhole, leftBeside, whole } from '../quantities.js';
 import { byId, compare, inChunks } from '../records.js';
 import { refuseAll } from '../refusals.js';
 import { takeRequestLines, unitsOf } from '../requests/requests.js';
@@ -44,14 +44,14 @@ export const orderRequested = async (input: Chosen, ctx: ActionContext<'erp_purc
           fields: ['id', 'line_number', 'item', 'quantity', 'unit', 'purchase_order', 'purchase_request_line'],
         });
     const orders = await byId(ctx, 'erp_purchase_order', naming.map((line) => line.purchase_order));
-    const held = new Map<string, { quantity: number; drafts: string[] }>();
+    const held = new Map<string, { quantity: bigint; drafts: string[] }>();
     for (const line of naming) {
       // Of another item only until Confirm, which refuses it.
       const item = items.get(line.item) ?? (await byId(ctx, 'erp_item', [line.item])).get(line.item)!;
       const unit = units.get(line.item + '|' + line.unit) ?? (await unitsOf(ctx, [line.item])).get(line.item + '|' + line.unit);
       const asked = askedQuantity(line, item, unit);
       if (!asked) continue;
-      const { quantity, drafts } = held.get(line.purchase_request_line!) ?? { quantity: 0, drafts: [] };
+      const { quantity, drafts } = held.get(line.purchase_request_line!) ?? { quantity: 0n, drafts: [] };
       held.set(line.purchase_request_line!, { quantity: quantity + asked, drafts: [...drafts, orders.get(line.purchase_order)!.order_number!] });
     }
 
@@ -81,8 +81,8 @@ export const orderRequested = async (input: Chosen, ctx: ActionContext<'erp_purc
       const leave = (why: keyof typeof left, drafts: string[] = []) => left[why].push({ line: line_name, drafts: [...new Set(drafts)].sort(compare) });
       if (status !== 'submitted') { leave('not_open'); continue; }
       if (!item || line.base_quantity == null) { leave('no_item'); continue; }
-      const { quantity: there, drafts } = held.get(line.id) ?? { quantity: 0, drafts: [] };
-      const quantity = upToDecimals(whole(line.open_quantity) - there, item);
+      const { quantity: there, drafts } = held.get(line.id) ?? { quantity: 0n, drafts: [] };
+      const quantity = leftBeside(whole(line.open_quantity), there, item);
       if (quantity <= 0) { leave(drafts.length ? 'drafts' : 'not_open', drafts); continue; }
       if (item.kind !== 'service' && !line.warehouse) { leave('no_warehouse'); continue; }
       const supplier = chosen ? chosen.id : item.preferred_supplier;

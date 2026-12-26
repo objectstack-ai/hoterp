@@ -2,7 +2,7 @@ import type { AppObjectName } from '@objectstack/spec/data';
 import type { Ctx, Row } from '../context.js';
 import { dayText } from '../days.js';
 import { waitingFor } from '../quality/waiting-for-orders.js';
-import { askedQuantity, baseQuantity, upToDecimals, whole } from '../quantities.js';
+import { askedQuantity, baseQuantity, leftBeside, whole } from '../quantities.js';
 import { allOf, byId, inChunks, rowsById } from '../records.js';
 import { placeOf, reservedIn, usableIn, type Place } from '../stock/reserved.js';
 import { bookOf, draftsOf, itemsOf, type Units } from './issuing.js';
@@ -53,7 +53,7 @@ const missingOf = async <Line extends Need>(ctx: Ctx, all: Line[], { link, items
   /** What a line of a draft asks for. */
   const askedFor = (line: Row) => {
     const item = items.get(line.item);
-    return item ? askedQuantity(...inBase(line, item)) : 0;
+    return item ? askedQuantity(...inBase(line, item)) : 0n;
   };
   /** What Post would make of a line of a draft now, which is what it holds of the stock: nothing when that would refuse it. */
   const drafted = (line: Row) => {
@@ -61,25 +61,27 @@ const missingOf = async <Line extends Need>(ctx: Ctx, all: Line[], { link, items
     return item ? whole(baseQuantity(...inBase(line, item)).base_quantity ?? 0) : 0;
   };
 
-  const coming = new Map<string, number>();
+  const inTen = (quantity: unknown) => BigInt(whole(quantity)) * 100000n;
+  const coming = new Map<string, bigint>(); // in ten decimals, because drafts can ask for as many
+  const brings = (line: string, quantity: bigint) => coming.set(line, (coming.get(line) ?? 0n) + quantity);
   const askedOn = new Map<string, [object: Asking, id: string][]>(); // by line, the drafts that ask for something
   const refused = new Set<string>(); // the drafts among them whose quantity rule 2 of stage 1 refuses
   const lines = new Map(needs.map((need) => [need.id, need]));
   for (const some of inChunks([...lines.keys()], 100)) {
     const naming = { [link]: { $in: some } };
     /** What is for a line counts while that is of the item it brings: the line may have been given another one since (rule 126). */
-    const comes = async (object: AppObjectName, where: Record<string, unknown>, fields: string[], itemField: string, quantityOf: (row: Row) => number, draftOf?: (row: Row) => [Asking, string]) => {
+    const comes = async (object: AppObjectName, where: Record<string, unknown>, fields: string[], itemField: string, quantityOf: (row: Row) => bigint, draftOf?: (row: Row) => [Asking, string]) => {
       for (const row of await allOf(ctx, object, { ...naming, ...where } as never, [link, itemField, 'quantity', 'open_quantity', ...fields] as never) as Row[]) {
         const quantity = quantityOf(row);
-        if (row[itemField] !== lines.get(row[link])!.item || !(quantity > 0)) continue;
-        add(coming, row[link], quantity);
+        if (row[itemField] !== lines.get(row[link])!.item || !(quantity > 0n)) continue;
+        brings(row[link], quantity);
         if (!draftOf) continue;
         const draft = draftOf(row);
         askedOn.set(row[link], [...(askedOn.get(row[link]) || []), draft]);
-        if (quantity !== upToDecimals(quantity, items.get(row[itemField])!)) refused.add(draft[1]);
+        if (quantity % 10n ** BigInt(10 - Number(items.get(row[itemField])!.decimals)) !== 0n) refused.add(draft[1]);
       }
     };
-    const open = (row: Row) => whole(row.open_quantity);
+    const open = (row: Row) => inTen(row.open_quantity);
     const ofLine = ['line_number', 'unit'];
     await comes('erp_purchase_request_line', { purchase_request: { status: 'draft' } }, [...ofLine, 'purchase_request'], 'item', askedFor, (line) => ['erp_purchase_request', line.purchase_request]);
     await comes('erp_purchase_request_line', { open_quantity: { $gt: 0 } }, [], 'item', open);
@@ -89,12 +91,12 @@ const missingOf = async <Line extends Need>(ctx: Ctx, all: Line[], { link, items
       (line) => ['erp_purchase_order', line.purchase_order],
     );
     await comes('erp_purchase_order_line', { open_quantity: { $gt: 0 } }, [], 'item', open);
-    await comes('erp_work_order', { status: 'draft', first_released_at: null }, [], 'product', (one) => whole(one.quantity), (one) => ['erp_work_order', one.id]);
+    await comes('erp_work_order', { status: 'draft', first_released_at: null }, [], 'product', (one) => inTen(one.quantity), (one) => ['erp_work_order', one.id]);
     await comes('erp_work_order', { open_quantity: { $gt: 0 } }, [], 'product', open);
   }
 
   // Bought for these lines, and it came, but waits for inspection.
-  for (const [line, quantity] of await waitingFor(ctx, link, needs, today)) add(coming, line, quantity);
+  for (const [line, quantity] of await waitingFor(ctx, link, needs, today)) brings(line, BigInt(quantity) * 100000n);
 
   const usable = await usableIn(ctx, needs, today);
   const reserved = await reservedIn(ctx, needs);
@@ -134,8 +136,8 @@ const missingOf = async <Line extends Need>(ctx: Ctx, all: Line[], { link, items
     const free = Math.max(0, Math.max(0, (usable.get(place) || 0) - (reserved.get(place) || 0)) - others);
     const takes = Math.min(need.waits, free);
     taken.set(need.id, Math.max(taken.get(need.id) || 0, takes));
-    const quantity = need.waits - takes - (coming.get(need.id) || 0);
-    if (quantity > 0) missing.push({ ...need, quantity: upToDecimals(quantity, items.get(need.item)!) });
+    const quantity = leftBeside(need.waits - takes, coming.get(need.id) ?? 0n, items.get(need.item)!);
+    if (quantity > 0) missing.push({ ...need, quantity });
     else if (need.waits > takes) enough.push(...(askedOn.get(need.id) || []));
   }
   const numbersOf = async (asking: [object: Asking, id: string][]) => {
