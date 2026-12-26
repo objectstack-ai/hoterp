@@ -66,7 +66,7 @@ const amountOnPaper = async (ctx: LineHook, { line, before, currency }: { line: 
  */
 const creditLineAmounts = async (ctx: LineHook, side: Side, paperSays?: typeof amountOnPaper) => {
   // An action writes the amounts of the lines that it changes by itself.
-  if (ctx.referentialFieldClear || (ctx.previous && !isByPerson(ctx))) return;
+  if (ctx.referentialFieldClear || ctx.referentialCascadeDelete || (ctx.previous && !isByPerson(ctx))) return;
   const { object, field } = creditsOf(side);
   const id: string = { ...ctx.previous, ...ctx.input }[field];
   const bill = (await rowsOf(ctx, object).findOne({ where: { id } })) as Row | null;

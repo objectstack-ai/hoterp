@@ -75,7 +75,7 @@ jobs:
       # `test/roles/matrix.test.ts` holds. It loads the demo company too, and fails when a record of it is lost.
       # Without a company currency nobody can save a bill, so the script gives it one.
       - run: pnpm verify:rls
-      # Fails when there is no browser test at all, or one that does not load, before ten machines start for them.
+      # Fails when there is no browser test at all, or one that does not load, before a dozen machines start for them.
       - run: pnpm exec playwright test --list
 
   tests:
@@ -142,7 +142,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services: *postgres

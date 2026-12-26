@@ -2,18 +2,22 @@
 // `pnpm lint`: `objectstack lint --strict`, with which every warning fails, but for one warning about the hooks that are named here.
 //
 // PLATFORM-GAP objectstack-ai/objectstack#45622: the platform warns of a hook whose script is over 8 KB, and one hook cannot be excepted. These are that large because
-// they check what the document of a line says beside the line, or work out what goods cost, which reads orders, movements, prices and rates. As source texts most were as large, and
+// they check what the document of a line says beside the line, or work out what goods cost, which reads orders, movements, prices, bills and rates. As source texts most were as large, and
 // nothing warned of them. What the platform refuses is 32 KB. Beside each is how many KB it may have, so that none grows unseen.
 // ⛔ Name no hook here, and raise no number, without looking at what makes it large. One that needs it no longer has to go, and with the last one this file goes: that is
 // what fails then.
 import { spawnSync } from 'node:child_process';
 
 const LARGE = {
+  erp_bill_reversal_valued: 28,
+  erp_bill_valued: 28,
   erp_delivery_line_of_draft: 10,
   erp_material_issue_line_of_draft: 11,
   erp_movement_line_of_draft: 9,
-  erp_movement_valued: 12,
-  erp_order_cost_kept: 21,
+  erp_movement_valued: 22,
+  erp_order_cost_kept: 28,
+  erp_plain_bill_reversal_valued: 23,
+  erp_plain_bill_valued: 23,
   erp_purchase_bill_line_of_draft: 27,
   erp_purchase_bill_of_draft: 19,
   erp_purchase_credit_line_amounts: 17,
@@ -21,7 +25,7 @@ const LARGE = {
   erp_purchase_order_line_of_draft: 29,
   erp_purchase_order_of_draft: 12,
   erp_purchase_receipt_line_of_draft: 13,
-  erp_receipt_valued: 20,
+  erp_receipt_valued: 27,
   erp_sales_bill_line_of_draft: 26,
   erp_sales_bill_of_draft: 19,
   erp_sales_credit_line_amounts: 16,

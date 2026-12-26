@@ -59,12 +59,19 @@ export const CostEntryViews = defineView({
   list: { label: 'All Cost Entries', type: 'grid', data: entries, columns: entryColumns, sort: newestFirst },
   listViews: { drafts: { label: 'Drafts', type: 'grid', data: entries, columns: entryColumns, sort: newestFirst, filter: [{ field: 'status', operator: 'equals', value: 'draft' }] } },
 });
-/** No menu opens it. The lines on the page of an entry take their order from it. */
+const entryLines = { provider: 'object' as const, object: 'erp_cost_entry_line' };
+/** The lines on the page of an entry take their order from the first. */
 export const CostEntryLineViews = defineView({
   list: {
-    label: 'All Lines', type: 'grid', data: { provider: 'object', object: 'erp_cost_entry_line' }, sort: [{ field: 'line_number', order: 'asc' }],
-    columns: [
-      { field: 'cost_entry', link: true }, { field: 'line_number' }, { field: 'item' }, { field: 'receipt_line' }, { field: 'movement_line' }, { field: 'count_line' }, { field: 'unit_cost' }, { field: 'share' }, { field: 'item_code' },
-    ],
+    label: 'All Lines', type: 'grid', data: entryLines, sort: [{ field: 'line_number', order: 'asc' }],
+    columns: [{ field: 'cost_entry', link: true }, { field: 'line_number' }, { field: 'item' }, { field: 'receipt_line' }, { field: 'movement_line' }, { field: 'count_line' }, { field: 'unit_cost' }, { field: 'share' }, { field: 'item_code' }],
+  },
+  listViews: {
+    // Rule 76: what Accounts decide about, such as asking the freight company or posting it as an expense.
+    goods_gone: {
+      label: 'Added to Goods That Are Gone', type: 'grid', data: entryLines, sort: [{ field: 'created_at', order: 'desc' }], filter: [{ field: 'goods_gone', operator: 'equals', value: true }],
+      columns: [{ field: 'cost_entry', link: true }, { field: 'item' }, { field: 'share' }, { field: 'receipt_line' }, { field: 'movement_line' }, { field: 'item_code' }],
+      emptyState: { title: 'Nothing is gone', message: 'Goods to which a cost was added, and that were all sent back or reversed later, are listed here.' },
+    },
   },
 });

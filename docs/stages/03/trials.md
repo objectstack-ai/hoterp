@@ -84,8 +84,7 @@ first delivered. Then the new app started on the same database. Tried once by ha
 ## Costs, closing and export, in the skeleton
 
 Measured on 2026-12-25 in the skeleton PR (card #348) with the platform's `0.0.0-next-20261225025254`, Node 22 and PostgreSQL 16 on one machine of 4 processors.
-The trials are in `test/trials/costs/`. The average is card 12's. In its place they work with a probe, `test/costs/probe-costing.ts`: the average of all that came in, one row for each row of the
-stock ledger that has no cost of its own. Card 12 measures again with its own calculation.
+The trials are in `test/trials/costs/`. The first valuation was measured again with the average itself in the PR of card #379, and with it a day's run and an item with very many rows.
 
 ### 500 lines
 
@@ -112,18 +111,31 @@ again, each document again with each of its 100 items, and a second server added
 once, before the item's own transaction. An item is valued only when its documents are. What the design asks of it holds: the document is taken as a posting takes it, its rows are read again, only what is missing is added,
 and *valued through* stays empty until then.
 
-| Tried, with that | Answer |
+| Tried, with that and the average itself | Answer |
 |---|---|
-| Four people post, no job | 17 postings in the time, half within 1.1 s, 90 % within 1.5 s, the slowest 1.5 s |
-| The same while the job values on their server | 21 postings, half within 1.7 s, 90 % within 2.8 s, the slowest 3.1 s. None refused, no job run failed |
-| The job beside them | 260 value rows a second: 64 minutes for 1,000,000 |
-| The job alone | 909 a second: 18 minutes |
-| Two servers, nobody posting | 1,124 a second together: 15 minutes |
-| One of the two is killed (`SIGKILL`) after 73,500 rows | no document and no item with a part of its rows. The other went on to 79,150 |
+| Four people post, no job | 12 postings in the time, half within 1.7 s, 90 % within 1.9 s, the slowest 2.6 s |
+| The same while the job values on their server | 19 postings, half within 1.7 s, 90 % within 2.2 s, the slowest 3.8 s. None refused, no job run failed |
+| The job beside them | 227 value rows a second: 73 minutes for 1,000,000. In a run with other tests on the machine 188 a second: 89 minutes |
+| The job alone | 722 a second: 23 minutes |
+| Two servers, nobody posting | 731 and 903 a second together, in two runs: 23 and 18 minutes. A second server helps little, the database is the limit |
+| One of the two is killed (`SIGKILL`) after 62,100 rows | no document and no item with a part of its rows. The other went on to 65,500 |
 
-⛔ The whole times are worked out from the part that ran, 1 to 2 minutes each, not run to the end. Most of that part were the documents, and only 371 items reached their average. The times for items are those of *The costing job* below.
+⛔ The whole times are worked out from the part that ran, 1 to 2 minutes each, not run to the end. Most of that part were the documents. What the items take is in the next table: about the same for a row.
 
 A run of the job ends after 8 minutes and the next one goes on where it stopped, so the first valuation takes 10 minutes of the clock for 8 of work.
+
+### A day's run, and an item with very many rows
+
+| Tried | Answer |
+|---|---|
+| 500 items of the volume valued for the first time, with their documents: 50,000 ledger rows, nobody posting | 73 s, 690 value rows a second |
+| Then a receipt entered late for each of them, 31 days ago, which changes the average of 5,000 later rows. The stock ledger has 1,000,000 rows | **22 s**. The target is 60 s |
+| What was posted less than two minutes before a run is worked out once more by the next one | 20 s for the same 500 items, nothing written |
+| One item with 5,000, 20,000 and 50,000 rows, one in ten of them a receipt, valued for the first time | 5, 15 and 32 s, and the value rows add up to the item's value |
+
+⚠ **After very many rows the platform calls a run failed that has done all its work.** With 20,000 rows of one item and more the value rows are stored and the item is valued, and then the run ends as *failed* with
+`Aborted(Assertion failed: list_empty(&rt->gc_obj_list) … JS_FreeRuntime)`: the script engine stops while it is put away (objectstack-ai/objectstack#45453). The next run finds nothing to do. It repeats without HotERP, with `QuickJSScriptRunner` and a script that keeps 75,000
+records of twelve fields at once; with 70,000 it does not, and `memoryMb` makes no difference. A script that reads 1,000,000 records and keeps 1,000 at a time ends well, so a long run over many items is not concerned.
 
 ### An item that somebody else values or posts
 
