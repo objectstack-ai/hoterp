@@ -1,0 +1,118 @@
+EX-06-205 ok   receipt of 40: [[40,40,0,0],[0,0,0]]
+EX-06-205 ok   Split 15: done
+EX-06-204 ok   Start, 33.6: done
+EX-06-204 ok   to look at, rows: [3,4]
+EX-06-205 ok   Finish, 5 rejected: done
+EX-06-205 ok   after it: [[40,25,5,10],[0,0,0]]
+EX-06-206 ok   receipt: done
+EX-06-204 ok   Start, 12: done
+EX-06-204 ok   to look at, rows: [2,4]
+EX-06-205 ok   transfer 11: refused, "Not enough GLUE-R8I4CV of batch B1 in MAIN-R8I4CM: 11.000 asked, 40.000 on hand. 25.000 of them wait for inspection (IN-000001) and 5.000 are held (HG-000001). Ask Quinn Ross."
+EX-06-207 ok   receipt of 30: done
+EX-06-207 ok   receipt: on hand, waiting, held, reserved, free: [30,30,0,0,0]
+EX-06-207 ok   Finish, 12 rejected: done
+EX-06-207 ok   Finish: on hand, waiting, held, reserved, free: [30,0,12,18,0]
+EX-06-206 ok   Finish, 9 rejected: on hand, held, usable, left, open: [60,9,51,9,0]
+EX-06-205 ok   transfer 10: done
+EX-06-205 ok   after it: [[30,25,5,0],[10,0,10]]
+EX-06-204 ok   Start, 1.5: done
+EX-06-204 ok   to look at, rows: [1.5,4]
+EX-06-206 ok   Good after All 2: done
+EX-06-206 ok   after it: on hand, held, usable, left, open: [60,7,53,7,0]
+EX-06-207 ok   Good after All 3: done
+EX-06-207 ok   after it: on hand, waiting, held, reserved, free: [30,0,9,20,1]
+EX-06-205 ok   issue 1 from MAIN: refused, "Not enough GLUE-R8I4CV of batch B1 in MAIN-R8I4CM: 1.000 asked, 30.000 on hand. 25.000 of them wait for inspection (IN-000001) and 5.000 are held (HG-000001). Ask Quinn Ross."
+EX-06-206 ok   Return to Supplier 4: done
+EX-06-206 ok   the draft: on hand, held, usable, left, open: [60,7,53,7,0]
+EX-06-205 ok   Block Batch: done
+EX-06-207 ok   Use as Is 9: done
+EX-06-206 ok   Return to Supplier 4 more: refused, "7 PANEL-R8I4CZ are left on HG-000003, and 4 are on these drafts already: PR-000003."
+EX-06-207 ok   after it: on hand, waiting, held, reserved, free: [30,0,0,20,10]
+EX-06-204 ok   Start, 2: done
+EX-06-204 ok   to look at, rows: [2,3]
+EX-06-205 ok   issue 1 from SHOP: refused, "Line 1: batch B1 of GLUE-R8I4CV is blocked: smells wrong. Until Quinn Ross unblocks it, it can only be scrapped or returned to the supplier."
+EX-06-204 ok   value -2.5: done
+EX-06-204 ok   is: "ok"
+EX-06-204 ok   value -0.5: done
+EX-06-204 ok   is: "ok"
+EX-06-206 ok   the draft is posted: done
+EX-06-205 ok   Hold Goods 4 in SHOP: done
+EX-06-206 ok   after it: on hand, held, usable, left, open: [56,3,53,3,4]
+EX-06-205 ok   after it: [[30,25,5,0],[10,4,6]]
+EX-06-204 ok   value -0.49999: done
+EX-06-204 ok   is: "not_ok"
+EX-06-204 ok   value -2.500001: refused, "The value of Temperature has more than 5 decimals. Enter at most 5."
+EX-06-206 ok   Return on the receipt: done
+EX-06-206 ok   it offers: 53
+EX-06-204 ok   Finish without Clean: refused, "Enter a result for Clean.
+Write a note on Temperature 3: what is not OK.
+IN-000002 is not finished yet."
+EX-06-208 ok   Inspect Goods 20: done
+EX-06-204 ok   Finish without the note: refused, "Write a note on Temperature 3: what is not OK."
+EX-06-205 ok   receipt of 8: [[38,33,5,0],[10,4,6]]
+EX-06-206 ok   54 without the hold: refused, "Line 1: 54 PANEL-R8I4CZ are too many. 56 of PR-000001 have not gone back, but 3 are held (HG-000003, ask Quinn Ross). They go back only with Return to Supplier on the hold."
+EX-06-208 ok   Hold Goods 6: done
+EX-06-208 ok   on hand, waiting, held, usable: [50,20,6,24]
+EX-06-204 ok   Finish with nothing rejected: refused, "Enter how much is rejected, because Temperature 3 is not OK. To use the goods all the same, reject them: a quality manager can decide Use as Is."
+EX-06-204 ok   1.2345 rejected: refused, "1.2345 has more decimals than the 3 of OIL-R8I4CY."
+EX-06-205 ok   Scrap 5: done
+EX-06-205 ok   after it: [[33,33,0,0],[10,4,6]]
+EX-06-204 ok   33.7 rejected: refused, "33.700 OIL-R8I4CY cannot be rejected, because IN-000002 is about 33.600."
+EX-06-206 ok   Reverse the receipt: refused, "PR-000001 cannot be reversed, because goods of it were returned with PR-000003. Reverse the return first."
+EX-06-208 ok   count of 25: refused, "The count would leave 25 BOLT-R8I4D5, but 20 wait for inspection (IN-000009) and 6 are held (HG-000005).
+Finish these inspections with the missing goods rejected, and scrap them from the held goods. Then count again."
+EX-06-204 ok   without a reason: refused, "Choose the reason why goods are rejected."
+EX-06-206 ok   Use as Is 3: done
+EX-06-206 ok   after it: on hand, held, usable, left, open: [56,0,56,0,4]
+EX-06-206 ok   the hold is: "decided"
+EX-06-204 ok   1.234 for material: done
+EX-06-204 ok   held: 1.234
+EX-06-204 ok   OIL on hand, waiting, held, usable, with the 13.5 of the other two that wait: [47.1,13.5,1.234,32.366]
+EX-06-205 ok   transfer 6 to MAIN: done
+EX-06-205 ok   after it: [[39,33,0,6],[4,4,0]]
+EX-06-208 ok   count of 26: done
+EX-06-208 ok   after it: [26,20,6,0]
+EX-06-208 ok   Hold Goods 1: refused, "Not enough BOLT-R8I4D5 in MAIN-R8I4D4: 1 asked, 26 on hand. 20 of them wait for inspection (IN-000009) and 6 are held (HG-000005). Ask Quinn Ross, Martin Voss."
+EX-06-205 ok   issue 6 from MAIN: refused, "Line 1: batch B1 of GLUE-R8I4CV is blocked: smells wrong. Until Quinn Ross unblocks it, it can only be scrapped or returned to the supplier."
+EX-06-206 ok   Reverse the return: done
+EX-06-206 ok   after it: on hand, held, usable, left, open: [60,4,56,4,0]
+EX-06-206 ok   the hold is: "open"
+EX-06-206 ok   Supplier Quality: [[60,7,11.7]]
+EX-06-205 ok   Unblock Batch: done
+EX-06-208 ok   Scrap 6: done
+EX-06-208 ok   the second count of 26: refused, "Count again in MAIN-R8I4D4, because its stock was counted or corrected, or a late movement was entered, since: BOLT-R8I4D5."
+EX-06-205 ok   issue 6 from MAIN: done
+EX-06-205 ok   at the end: [[33,33,0,0],[4,4,0]]
+EX-06-206 ok   Reverse the receipt: done
+EX-06-206 ok   after it: on hand, held, usable, left, open: [0,0,0,0,60]
+EX-06-206 ok   the hold is: "cancelled"
+EX-06-206 ok   Supplier Quality: []
+EX-06-208 ok   counted again, 20: done
+EX-06-208 ok   difference: 0
+EX-06-208 ok   at the end: [20,20,0,0]
+EX-06-211 ok   opening_stock: []
+EX-06-211 ok   found: []
+EX-06-211 ok   made: []
+EX-06-210 ok   Supplier Quality: [[16,1,0.0625]]
+EX-06-211 ok   transfer: []
+EX-06-211 ok   purchase: [["P",3]]
+EX-06-211 ok   returned by customer: [["R",3]]
+EX-06-210 ok   Good after All 3: done
+EX-06-210 ok   two rows: [[16,1,0.0625],[8,5,0.625]]
+EX-06-210 ok   received without inspection: done
+EX-06-210 ok   inspections of the receipt of 4: 0
+EX-06-210 ok   usable at once: [4,0]
+EX-06-210 ok   the row stays: [[16,1,0.0625],[8,5,0.625]]
+EX-06-211 ok   receipt for two lines: done
+EX-06-211 ok   two by P: [[true,1],[true,2]]
+EX-06-211 ok   delivery of 3: done
+EX-06-211 ok   Return: done
+EX-06-211 ok   return of 2 posted: done
+EX-06-211 ok   return of 2: [["R",2]]
+EX-06-211 ok   reversal of an issue: []
+AT THE END ok   rows that do not agree, ledger: 0
+AT THE END ok   rows that do not agree, stock: 0
+AT THE END ok   rows that do not agree, operations: 0
+AT THE END ok   rows that do not agree, made: 0
+AT THE END ok   rows that do not agree, decided: 0
+114 answers as calculated, 0 not

@@ -12,9 +12,12 @@ export const InspectionDataset = defineDataset({
   name: 'erp_inspection',
   label: 'Inspections',
   object: 'erp_inspection',
-  include: ['item'],
+  include: ['item', 'operation'],
   dimensions: [
     supplier, item, item_code, unit,
+    // An operation belongs to one work order. By its number and its name, those of all orders for an item are in one row.
+    { name: 'operation_number', field: 'operation.operation_number', type: 'number', label: 'Number', description: 'The number of the operation at which the pieces were made.', synonyms: ['step'] },
+    { name: 'operation', field: 'operation.name', type: 'string', label: 'Operation', description: 'The operation at which the pieces were made.', synonyms: ['task'] },
     { name: 'month', field: 'finished_at', type: 'date', dateGranularity: 'month', label: 'Month', description: 'The month in which the inspection was finished.', synonyms: ['period'] },
     { name: 'finished_at', field: 'finished_at', type: 'date', label: 'Finished', description: 'The day on which the inspection was finished.', synonyms: ['done on'] },
     { name: 'status', field: 'status', type: 'string', label: 'Status', description: 'Open, in progress, done or cancelled.', synonyms: ['state'] },

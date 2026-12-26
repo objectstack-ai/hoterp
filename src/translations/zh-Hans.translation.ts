@@ -133,6 +133,7 @@ export const zhHans: TranslationData = {
         nav_blocked_batches: { label: '已冻结的批次' },
         nav_inspection_plans: { label: '检验方案' },
         nav_supplier_quality: { label: '供应商质量' },
+        nav_workshop_quality: { label: '车间质量' },
         nav_hold_reasons: { label: '扣留原因' },
         nav_master_data: { label: '基础资料' },
         nav_items: { label: '物料' },
@@ -253,6 +254,7 @@ export const zhHans: TranslationData = {
   },
   reports: {
     erp_supplier_quality: { label: '供应商质量', description: '每个供应商送来的货物检验了多少，其中最终不合格的有多少。' },
+    erp_workshop_quality: { label: '车间质量', description: '每道工序做出来的产品检验了多少，其中最终不合格的有多少。' },
     erp_hold_reasons: { label: '扣留原因', description: '货物被扣留的原因，不包括复判合格的数量。' },
     erp_standstills_by_month: { label: '每月停机', description: '每台设备停机的时长和次数。小时数全部计入停机开始的月份。' },
     erp_maintenance_by_machine: { label: '各设备的维护工作', description: '每台设备已完成的工单和工时。' },
