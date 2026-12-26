@@ -4,6 +4,7 @@ import type { Row } from '../context.js';
 import { dayText } from '../days.js';
 import { goesWithSend, issuedHere } from '../outside/sending.js';
 import { numbersOfAside, setAsideIn, upToTen, type Aside } from '../quality/set-aside.js';
+import { outWith, sumOut } from '../quality/out-with-orders.js';
 import { fromWhole, whole } from '../quantities.js';
 import { allOf, byId, rowsById } from '../records.js';
 import { freeIn, placeOf, usableIn, type Place } from '../stock/reserved.js';
@@ -42,7 +43,7 @@ export const issueMaterials = async (_input: unknown, ctx: ActionContext<'erp_wo
     const units = await unitsOf(ctx, theirs, items);
     for (const line of theirs) {
       const { issue_number, warehouse } = live.get(line.material_issue)!;
-      drafts.push({ document: issue_number!, warehouse, item: line.item, batch: line.batch, quantity: baseOfDraft(line, items, units), material: line.material || undefined, held: false });
+      drafts.push({ document: issue_number!, warehouse, item: line.item, batch: line.batch, quantity: baseOfDraft(line, items, units), material: line.material || undefined, hold: null });
     }
     const named = new Map<string, Place & { reserved_quantity?: number | null }>([...(await rowsById(ctx, 'erp_work_order_material', theirs.map(({ material }) => material), ['item', 'warehouse', 'reserved_quantity']) as Map<string, Row & Place>), ...materials.map((material) => [material.id, material] as const)]);
     /** What is reserved in this place for the material that a line is for. In a draft for another order, a line that names none counts in full. */
@@ -68,7 +69,7 @@ export const issueMaterials = async (_input: unknown, ctx: ActionContext<'erp_wo
       const want = Math.max(0, whole(material.still_needed_quantity) - sum(mine));
       const freeHere = Math.max(0, free.get(placeOf(material))!);
       const reserved = whole(material.reserved_quantity || 0);
-      const here = drafts.filter((line) => !line.held && placeOf(line) === placeOf(material));
+      const here = drafts.filter((line) => !line.hold && placeOf(line) === placeOf(material));
       const own = sum(here.filter((line) => line.material === material.id));
       /** What these lines for other materials take beyond what is reserved for those, by material. */
       const beyond = (lines: typeof given) => {
@@ -121,6 +122,9 @@ export const issueMaterials = async (_input: unknown, ctx: ActionContext<'erp_wo
 /**
  * *Return Materials*, rule 113: what was issued and has not come back, by material and batch, less what other drafts already bring back. It goes to the order's warehouse for materials.
  * An order that names none has a draft for each warehouse, and a material goes back to its own.
+ *
+ * What came from a hold has a line of its own for each hold, on a draft for the warehouse of the hold, and is held again when that is posted: rule 214 of docs/stages/06-quality/design.md.
+ * It stands first, and what reports took counts for it: it was used all the same.
  */
 export const returnMaterials = async (_input: unknown, ctx: ActionContext<'erp_work_order', unknown>) => {
   const id = pressedOn(ctx, 'erp_enter_issues');
@@ -130,7 +134,9 @@ export const returnMaterials = async (_input: unknown, ctx: ActionContext<'erp_w
     const document = order.order_number;
     const items = await itemsOf(ctx, materials);
     const used = await usedOfBatches(ctx, id);
-    const drafts = await draftsOf(ctx, id, 'return', bookOf(now, items, used), items);
+    const { out: fromHolds } = await outWith(ctx, id);
+    const book = bookOf(now, items, used, fromHolds);
+    const drafts = await draftsOf(ctx, id, 'return', bookOf(now, items, used, fromHolds), items);
     const batches = await byId(ctx, 'erp_batch', [...used.keys()].map((key) => key.split('|')[1]), ['batch_number']);
     const numberOf = (batch: string | null) => (batch && batches.has(batch) ? batches.get(batch)!.batch_number : '');
 
@@ -143,13 +149,22 @@ export const returnMaterials = async (_input: unknown, ctx: ActionContext<'erp_w
         : [[null, whole(material.issued_quantity) - whole(material.returned_quantity)]];
       for (const [batch, count] of out.sort(([a], [b]) => (numberOf(a) < numberOf(b) ? -1 : 1))) {
         const held = drafts.filter((line) => line.material === material.id && line.batch === batch && line.quantity);
-        const left = count - held.reduce((sum, { quantity }) => sum + quantity, 0);
-        if (count > 0) for (const line of held) holding.add(line.document);
-        if (left <= 0) continue;
-        const quantity = fromWhole(left);
-        const warehouse = order.material_warehouse || material.warehouse;
-        const line = { material: material.id, item: material.item, batch, unit: base_unit, base_unit, quantity, base_units_per_unit: 1, base_quantity: quantity };
-        made.set(warehouse, [...(made.get(warehouse) || []), line]);
+        const onDrafts = (hold: string | null) => held.reduce((sum, line) => sum + (line.hold === hold ? line.quantity : 0), 0);
+        const add = (warehouse: string, left: number, more: DraftedLine = {}) => {
+          if (left <= 0) return;
+          const quantity = fromWhole(left);
+          made.set(warehouse, [...(made.get(warehouse) || []), { material: material.id, item: material.item, batch, unit: base_unit, base_unit, quantity, base_units_per_unit: 1, base_quantity: quantity, ...more }]);
+        };
+        const out = book.outOf(material, batch);
+        if (count > 0 || sumOut(out) > 0) for (const line of held) holding.add(line.document);
+        // Goods that came back before a return could name a hold are used no more, although nothing says that they are back on it.
+        let used = book.usedOf(material, batch) - out.reduce((sum, { hold }) => sum + onDrafts(hold), 0);
+        for (const { hold, warehouse, count: some } of out) {
+          const left = Math.min(some - onDrafts(hold), used);
+          add(warehouse, left, { hold, taken_off: [] });
+          used -= Math.max(0, left);
+        }
+        add(order.material_warehouse || material.warehouse, count - sumOut(out) - onDrafts(null));
       }
     }
     if (!made.size)

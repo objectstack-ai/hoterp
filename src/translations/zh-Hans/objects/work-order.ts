@@ -124,7 +124,7 @@ export const erp_work_order: ObjectTranslationData = {
     },
     erp_return_materials: {
       label: '退料',
-      description: '把已领用、还没有退回的用料全部列成退料单草稿。请减少或删除留下不退的部分。',
+      description: '把已领用、还没有退回的用料全部列成退料单草稿。来自扣留单的用料单独列一行，退回后重新扣留。请减少或删除留下不退的部分。',
       successMessage: '已生成退料单草稿：{{ result.issues }}。请减少或删除已经用掉的部分。',
       refusals: refusalsOf(ReturnMaterials),
     },

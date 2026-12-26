@@ -7,6 +7,7 @@ import { takeDocument } from '../goods/orders.js';
 import { refuseOutside, refuseReportOfReceipt } from '../outside/receiving.js';
 import { refuseSentBefore, sentChanges } from '../outside/sending.js';
 import { refuseUnseen } from '../pressed.js';
+import { outWith, refuseLessThanOut } from '../quality/out-with-orders.js';
 import { endPiecesOf } from '../quality/workshop/reversal.js';
 import { fromWhole, whole } from '../quantities.js';
 import { allOf, byId } from '../records.js';
@@ -179,6 +180,13 @@ export const reverseReport = async (input: { report_date?: string | null }, ctx:
         throw { code: 'LESS_USED_THAN_ZERO', reason: 'reversing', params: { document, line: String(material.line_number), item: items.get(material.item)!.code, order: order.order_number } };
       material.taken_quantity = taken_quantity;
       changed.push({ id: material.id, taken_quantity });
+    }
+    // Rule 214 of stage 6: the order still has used what holds have out with it.
+    const { out } = changed.length ? await outWith(ctx, order.id) : { out: [] };
+    for (const { id: named } of out.length ? changed : []) {
+      const material = materials.find((line) => line.id === named)!;
+      const used = whole(material.issued_quantity || 0) + whole(material.taken_quantity) - whole(material.returned_quantity || 0);
+      refuseLessThanOut(out.filter((one) => one.material === named), used, items.get(material.item)!, { document, order: order.order_number });
     }
 
     const rows = posted.map((row) => ({

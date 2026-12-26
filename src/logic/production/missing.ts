@@ -171,7 +171,7 @@ export const needsOfWorkOrder = async (ctx: Ctx, id: string) => {
   const items = await itemsOf(ctx, materials);
   const known = new Map(items); // and more, those of the drafts
   // What *Rework* put on a draft comes from a hold and takes nothing that is free (rule 214 of docs/stages/06-quality/design.md).
-  const held = (await draftsOf(ctx, id, 'issue', bookOf({ order, materials, operations: await operationsOf(ctx, id) }, known), known)).filter((line) => !line.held);
+  const held = (await draftsOf(ctx, id, 'issue', bookOf({ order, materials, operations: await operationsOf(ctx, id) }, known), known)).filter((line) => !line.hold);
   const needs = materials.filter(({ warehouse }) => warehouse).map(({ id, item, warehouse, still_needed_quantity, reserved_quantity }) => (
     { id, item, warehouse: warehouse!, waits: whole(still_needed_quantity || 0) - whole(reserved_quantity || 0), on: order.start_on || null }));
   return { order, items, link: 'work_order_material' as const, ...(await missingOf(ctx, needs, { link: 'work_order_material', items, today: dayText(order.today), order: id, held })) };

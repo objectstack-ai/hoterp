@@ -4,6 +4,7 @@ import { dayText } from '../days.js';
 import { baseQuantity, fromWhole, whole } from '../quantities.js';
 import { allOf, byId, inChunks } from '../records.js';
 import type { Release } from '../stock/reserved.js';
+import { sumOut, type OutOfHold } from '../quality/out-with-orders.js';
 import { numbersOf, type OrderChanges } from './order-numbers.js';
 import type { Item, Material, Operation, WorkOrder } from './work-orders.js';
 
@@ -18,18 +19,22 @@ interface Book {
   materials: Material[];
   /** The material that a line of an issue goes to when it names an item only: the first that still needs something, or else the first. */
   toIssue(item: string): Material | undefined;
-  /** The same for a return: the first of which at least that much of the batch was used. */
-  toReturn(item: string, batch: string | null, quantity: number): Material | undefined;
+  /** The same for a return: the first from which that much of the batch can come back, to the hold when there is one. */
+  toReturn(item: string, batch: string | null, quantity: number, hold?: string | null): Material | undefined;
   /** How much of a material, or of a batch of it, the order has used by now. */
   usedOf(material: Material, batch: string | null): number;
+  /** Rule 214 of docs/stages/06-quality/design.md: what holds have out with a material, or with a batch of it, by now. */
+  outOf(material: Material, batch: string | null): OutOfHold[];
+  /** What can come back of it to a hold, or without one: then only what is used beyond what holds have out. Below zero where goods came back before a return could name a hold. */
+  mayReturn(material: Material, batch: string | null, hold?: string | null): number;
   /** Adds a material that nobody planned: rule 110. */
   add(item: string, warehouse: string, line_number: number): Material;
   /**
    * Puts a quantity on a material. Taking it back is a quantity below zero. What is issued in the warehouse of the material, `from`, uses up its own reservation first
    * (rule 124), and then as far as needed those of the other materials that it is issued for; in any case that is cut to what is still needed. Without
-   * `from` it is only cut.
+   * `from` it is only cut. What is returned to a `hold` is no longer out from it.
    */
-  move(material: Material, batch: string | null, quantity: { issued?: number; returned?: number; from?: string }): void;
+  move(material: Material, batch: string | null, quantity: { issued?: number; returned?: number; from?: string; hold?: string | null }): void;
   /** For `postRows({ releases })`: what the materials have lost of their reservations by it, and what those that were issued may give up for each other. */
   releases(): Release[];
   /** What has changed on the materials that the order had, for `updateAll`. Read it in `check`: only then it is known what they gave up. */
@@ -49,8 +54,8 @@ export interface DraftLine {
   batch: string | null;
   quantity: number;
   material: string | undefined;
-  /** From a hold: it covers what the material needs, and takes nothing of what is usable (rule 214 of docs/stages/06-quality/design.md). */
-  held: boolean;
+  /** The hold it comes from or goes back to. From one, it covers what the material needs, and takes nothing of what is usable (rule 214 of docs/stages/06-quality/design.md). */
+  hold: string | null;
 }
 
 /** The items of materials and lines, by id, in the Map `items` that is given or in a new one. */
@@ -83,9 +88,9 @@ export const makeDrafts = async (ctx: Ctx, kind: 'issue' | 'return', order: Work
 
 /**
  * The materials of an order as they become while lines are put on them, one after the other. Nothing is written, and the records that are given stay as they are.
- * `usedOfBatch` is what `usedOfBatches` answers, for whatever brings goods back.
+ * `usedOfBatch` is what `usedOfBatches` answers and `out` what `outWith` does, for whatever brings goods back.
  */
-export const bookOf = ({ order, materials: before, operations }: { order: WorkOrder; materials: Material[]; operations: Operation[] }, items: Map<string, Item>, usedOfBatch: Map<string, number> = new Map()): Book => {
+export const bookOf = ({ order, materials: before, operations }: { order: WorkOrder; materials: Material[]; operations: Operation[] }, items: Map<string, Item>, usedOfBatch: Map<string, number> = new Map(), out: OutOfHold[] = []): Book => {
   const materials = before.map((material) => ({ ...material }));
   const decimals = new Map([...items].map(([id, item]) => [id, Number(item.decimals)]));
   const changed = new Map<string, Partial<Material> & { id: string }>();
@@ -93,11 +98,15 @@ export const bookOf = ({ order, materials: before, operations }: { order: WorkOr
   const batches = new Map(usedOfBatch);
   const issuedFor = new Set<string>();
   const shared: Release[] = [];
+  const fromHolds = out.map((one) => ({ ...one }));
   const usedOf = (material: Material, batch: string | null) => (batch ? batches.get(batchKey(material.id, batch)) || 0 : whole(material.used_quantity || 0));
+  const outOf = (material: Material, batch: string | null) => fromHolds.filter((one) => one.material === material.id && one.batch === (batch || null));
+  const mayReturn = (material: Material, batch: string | null, hold?: string | null) =>
+    (hold ? sumOut(outOf(material, batch).filter((one) => one.hold === hold)) : usedOf(material, batch) - sumOut(outOf(material, batch)));
   return {
-    materials, added, usedOf,
+    materials, added, usedOf, outOf, mayReturn,
     toIssue: (item) => materials.find((one) => one.item === item && whole(one.still_needed_quantity || 0) > 0) || materials.find((one) => one.item === item),
-    toReturn: (item, batch, quantity) => materials.find((one) => one.item === item && usedOf(one, batch) >= quantity),
+    toReturn: (item, batch, quantity, hold) => materials.find((one) => one.item === item && usedOf(one, batch) >= quantity && mayReturn(one, batch, hold) >= quantity),
     add: (item, warehouse, line_number) => {
       const { base_unit, decimals: places } = items.get(item)!;
       decimals.set(item, Number(places));
@@ -107,7 +116,7 @@ export const bookOf = ({ order, materials: before, operations }: { order: WorkOr
       added.push(material);
       return material;
     },
-    move: (material, batch, { issued = 0, returned = 0, from }) => {
+    move: (material, batch, { issued = 0, returned = 0, from, hold }) => {
       const now: Partial<Material> = {};
       if (issued) now.issued_quantity = fromWhole(whole(material.issued_quantity || 0) + issued);
       if (returned) now.returned_quantity = fromWhole(whole(material.returned_quantity || 0) + returned);
@@ -119,6 +128,8 @@ export const bookOf = ({ order, materials: before, operations }: { order: WorkOr
       Object.assign(material, now);
       const [{ id: _, ...follows } = {} as Partial<Material> & { id: string }] = numbersOf({ order, operations, materials: [material], decimals }).materials;
       Object.assign(material, follows);
+      const back = hold && fromHolds.find((one) => one.material === material.id && one.hold === hold);
+      if (back) back.count -= returned;
       if (batch) batches.set(batchKey(material.id, batch), usedOf(material, batch) + issued - returned);
       changed.set(material.id, { ...changed.get(material.id), ...now, ...follows, id: material.id });
     },
@@ -197,8 +208,8 @@ export const draftsOf = async (ctx: Ctx, work_order: string, kind: 'issue' | 're
     const [item, batch, quantity] = [line.item!, line.batch || null, baseOfDraft(line, items, units)] as const;
     let material = line.material ? book.materials.find((one) => one.id === line.material && one.item === item) : undefined;
     // As posting does it, but that a line which posting would refuse is for no material.
-    if (!line.material) material = kind === 'issue' ? book.toIssue(item) || book.add(item, warehouse, book.materials.length + 1) : book.toReturn(item, batch, quantity);
-    if (material && quantity) book.move(material, batch, kind === 'issue' ? { issued: quantity } : { returned: quantity });
-    return { document: issue_number!, warehouse, item, batch, quantity, material: material ? material.id : undefined, held: Boolean(line.hold) };
+    if (!line.material) material = kind === 'issue' ? book.toIssue(item) || book.add(item, warehouse, book.materials.length + 1) : book.toReturn(item, batch, quantity, line.hold);
+    if (material && quantity) book.move(material, batch, kind === 'issue' ? { issued: quantity } : { returned: quantity, hold: line.hold });
+    return { document: issue_number!, warehouse, item, batch, quantity, material: material ? material.id : undefined, hold: line.hold || null };
   });
 };

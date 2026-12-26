@@ -1,7 +1,7 @@
 import type { AppRecord, AppRecordWrite } from '@objectstack/spec/data';
 import { rowsOf, type Ctx } from '../context.js';
 import { fromWhole, inDecimals, whole } from '../quantities.js';
-import { inChunks } from '../records.js';
+import { byId, inChunks } from '../records.js';
 import { refuseAll, type Finding } from '../refusals.js';
 import { takeHold } from './locks.js';
 
@@ -119,11 +119,15 @@ export const endAllOf = async (ctx: Ctx, source_record: string, document: string
     if (await all('erp_hold', { status: 'cancelled' }, {})) {
       const numbers = new Map((await Holds.find({ where: { source_record }, fields: ['id', 'hold_number'], orderBy: [{ field: 'hold_number', order: 'asc' }], limit: 5000 }))
         .map(({ id, hold_number }) => [id, hold_number]));
-      const taken: Pick<AppRecord<'erp_hold_decision'>, 'hold' | 'document_number'>[] = [];
+      const found: Pick<AppRecord<'erp_hold_decision'>, 'hold' | 'document_number' | 'document_record' | 'decision' | 'taken_back'>[] = [];
       for (const some of inChunks([...numbers.keys()], 100))
-        taken.push(...(await ctx.api.object('erp_hold_decision').find({
-          where: { hold: { $in: some }, taken_back: false, document_record: { $ne: null } }, fields: ['id', 'hold', 'document_number'], orderBy: [{ field: 'document_number', order: 'asc' }], limit: 5000,
+        found.push(...(await ctx.api.object('erp_hold_decision').find({
+          where: { hold: { $in: some }, document_record: { $ne: null }, $or: [{ taken_back: false }, { decision: 'rework' }] },
+          fields: ['id', 'hold', 'document_number', 'document_record', 'decision', 'taken_back'], orderBy: [{ field: 'document_number', order: 'asc' }], limit: 5000,
         })));
+      // The goods of a rework can all be back while its issue is still posted (rule 214). That one is reversed first too.
+      const issues = await byId(ctx, 'erp_material_issue', found.filter(({ taken_back }) => taken_back).map(({ document_record }) => document_record), ['status']);
+      const taken = found.filter(({ taken_back, document_record }) => !taken_back || issues.get(document_record!)?.status === 'posted');
       if (taken.length) refuseAll('HELD_GOODS_TAKEN', taken.map(({ hold, document_number }) => ({ reason: 'taken', params: { other: document_number!, hold: numbers.get(hold)! } })), { document });
       holds = await sums('erp_hold', 'left_quantity');
       await all('erp_hold', { left_quantity: 0 }, {});
