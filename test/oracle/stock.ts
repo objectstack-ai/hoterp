@@ -127,6 +127,10 @@ export type Answer =
       leftLines?: LeftLine[];
       /** The lines that Deliver or Receive passed over because their order is not confirmed. */
       passedOver?: { order: string; line: number }[];
+      /** Ticked receipts that *Bill* passed over: reversed, or a return (rule 69). */
+      receiptsPassedOver?: string[];
+      /** What *Pay* says of bills whose goods are not all here, in the base unit (rule 70). */
+      notHere?: { bill: string; item: string; quantity: string }[];
       /** Bills with a line below zero of which *Credit* takes goods: it does not give that line back (rule 58). */
       deductions?: string[];
     }

@@ -8,8 +8,9 @@ import { byId } from '../records.js';
 import { refuseAll } from '../refusals.js';
 import { NOT_IN_LEDGER, postRows } from '../stock/posting.js';
 import { quantityAsked } from './asked.js';
+import { finish } from './finishing.js';
 import { activePlan, makeInspections } from './inspecting.js';
-import { finish, refuseStarted, reservedBeyond, start, takeUnfinished, type Rejected } from './inspections.js';
+import { refuseStarted, reservedBeyond, start, takeUnfinished, type Rejected } from './inspections.js';
 
 /** The buttons of src/actions/inspections.action.ts. */
 type Inspection = AppRecord<'erp_inspection'>;
