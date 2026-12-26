@@ -158,7 +158,7 @@ describe('receiving outside work on PostgreSQL', () => {
 
   // Rule 213 of docs/stages/06-quality/design.md: the decision holds the report, the purchase order and the work order, in the order in which the others take them.
   it('Scrap of pieces that were rejected, beside the reversal of their receipt or Close of the purchase order', async () => {
-    const [{ id: responsible }] = await room.rows('sys_user', { email: 'qualitymanager@example.com' }) as [{ id: string }];
+    const [{ id: responsible }] = await room.rows('sys_user', { email: deciders[0]!.email }) as [{ id: string }];
     const { id: plan } = await room.create('qualityManager', 'erp_inspection_plan', { name: 'Coating', responsible });
     await rounds(async (round) => {
       const order = await room.draftWorkOrder({ product: 'FRAME', quantity: 20 });
