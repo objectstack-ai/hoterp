@@ -152,9 +152,12 @@ for (const [screen, use, language, locale, said, code] of [
         await page.getByRole('button', { name: said.menus.more }).first().click();
         await page.getByRole('menuitem', { name: said.select, exact: true }).click();
         await main.getByText(owed.bill_number, { exact: true }).first().click();
-        // The bar has room for the first button only.
-        await page.getByRole('button', { name: said.further, exact: true }).filter({ hasText: said.further }).last().click();
-        await page.getByRole('menuitem', { name: said.pay, exact: true }).click();
+        // How many buttons the bar has room for depends on the language and the font. The others are behind *More*.
+        const payIt = page.getByRole('button', { name: said.pay, exact: true }).filter({ visible: true });
+        const further = page.getByRole('button', { name: said.further, exact: true }).filter({ hasText: said.further }).last();
+        await expect(payIt.or(further).first()).toBeVisible();
+        if (!(await payIt.isVisible())) await further.click();
+        await payIt.or(page.getByRole('menuitem', { name: said.pay, exact: true })).click();
       } else {
         await page.getByRole('row').filter({ hasText: owed.bill_number }).getByRole('checkbox').click();
         await page.getByRole('button', { name: said.pay, exact: true }).click();
