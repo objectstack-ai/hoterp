@@ -24,9 +24,10 @@ export const erp_cost_entry: ObjectTranslationData = {
     reverses: { label: '冲销的单据' },
   },
   _actions: {
-    erp_post_cost_entry: { ...post('entry_number', '成本单'), refusals: refusalsOf(PostCostEntry) },
+    erp_post_cost_entry: { ...post('entry_number', '成本单'), successMessage: '{{ record.entry_number }} 已过账。', refusals: refusalsOf(PostCostEntry) },
     erp_reverse_cost_entry: {
-      ...reverse('entry_date', '用一张新的成本单，把这笔成本从货物上取消。{{ record.entry_number }} 保持原样，并标记为已冲销。', '成本单'), refusals: refusalsOf(ReverseCostEntry),
+      ...reverse('entry_date', '用一张新的成本单，把这笔成本从货物上取消。{{ record.entry_number }} 保持原样，并标记为已冲销。', '成本单'),
+      successMessage: '{{ record.entry_number }} 已由 {{ result.entry_number }} 冲销。', refusals: refusalsOf(ReverseCostEntry),
     },
   },
   _views: { default: { label: '全部成本单' }, drafts: { label: '草稿' } },

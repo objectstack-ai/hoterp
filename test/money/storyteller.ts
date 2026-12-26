@@ -63,7 +63,7 @@ const typeTaxes = async (id: string, typed: Record<string, unknown>, by: MoneyWh
   return undefined;
 };
 
-const billLine = async ({ room }: Stage, { bill, line }: { bill: string; line: number }): Promise<string> => {
+export const billLine = async ({ room }: Stage, { bill, line }: { bill: string; line: number }): Promise<string> => {
   const { id, side } = bills.get(bill)!;
   return (await room.rows(`${SIDES[side].bill}_line`, { [SIDES[side].field]: id })).find(({ line_number }) => line_number === line)!.id;
 };

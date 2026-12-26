@@ -130,6 +130,8 @@ docker compose up -d      # http://localhost:8080/_console/
   `OS_BASE_URL=http://erp.example.lan:8080`. Without it, sign-in works only at `http://localhost:8080`.
 - **An empty start.** An installation of your own begins without the demo company. The image sets `NODE_ENV=production`. Do not change it:
   any other value loads the demo company into an empty database.
+- **Several servers.** More than one can work on the same database. Keep their clocks within 60 seconds of each other, best with NTP on each of them: what goods
+  cost is worked out from the moments at which something was posted.
 - **Backup and update.** [Back up](https://hoterp.ai/docs/run/backup) every day, and before every [update](https://hoterp.ai/docs/run/update). The
   [changelog](CHANGELOG.md) says what a new version asks of you.
   ⚠️ `docker compose down -v` deletes all data.
