@@ -67,6 +67,16 @@ export const passedOn = (operation: Pick<Operation, 'good_quantity' | 'to_inspec
 export const scrappedFrom = (operation: Operation | undefined, reported: Operation[], after?: boolean) =>
   operation ? reported.slice(reported.indexOf(operation) + (after ? 1 : 0)).reduce((sum, { scrapped_quantity }) => sum + whole(scrapped_quantity), 0) : 0;
 
+/**
+ * The second half of rule 115: how many more good pieces an operation may have, as a whole number: *to make*, with what the order may exceed, and what later operations have scrapped,
+ * less those it has. Below zero when it has more already.
+ */
+export const moreGoodAllowed = (operation: Operation, order: Pick<WorkOrder, 'to_make_quantity' | 'may_exceed_percent'>, reported: Operation[], decimals: unknown): number => {
+  const step = BigInt(10 ** (5 - Number(decimals)));
+  const allowed = (BigInt(whole(order.to_make_quantity)) * BigInt(whole(100) + whole(order.may_exceed_percent || 0))) / BigInt(whole(100));
+  return Number((allowed / step) * step) + scrappedFrom(operation, reported, true) - whole(operation.good_quantity);
+};
+
 /** required × pieces ÷ to make, rounded up. Nothing was ever required of an order that was never released. */
 const forPieces = ({ required_quantity }: Material, { to_make_quantity }: Pick<WorkOrder, 'to_make_quantity'>, pieces: number, decimals: number) => {
   const to_make = BigInt(whole(to_make_quantity));

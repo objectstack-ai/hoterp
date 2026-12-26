@@ -135,6 +135,7 @@ export const [MOST_ITEMS, MOST_ROWS, MOST_SUGGESTIONS] = [30_000, 200_000, 50_00
 const MOST_NAMED = 5;
 const amount = (value: Decimal) => parseDecimal(value) ?? refuse(1, `More than ${PLACES} decimals: ${value}`);
 const smaller = (a: bigint, b: bigint) => (a < b ? a : b);
+const notBelowZero = (value: bigint) => (value > 0n ? value : 0n);
 const later = (a: Day, b: Day) => (a > b ? a : b);
 const sum = (values: bigint[]) => values.reduce((total, value) => total + value, 0n);
 const upTo = (value: bigint, step: bigint) => ((value + step - 1n) / step) * step;
@@ -280,18 +281,27 @@ export function createPlan(books: PlanBooks) {
     }
     /** What request lines count for, which drafts of purchase orders that name them eat up first. One that the plan leaves out counts for nothing. */
     const requested = new Map<string, bigint>();
+    const asked = new Map(books.requests.map((line) => [refOf({ document: line.request, line: line.line }), line]));
+    /** Of a draft that names a request line for its own item: whether it brings that there where it was asked for. */
+    const bringsIt = ({ item, warehouse, request }: PlanPurchase) => {
+      const line = request && asked.get(refOf(request));
+      return line === undefined || line.item !== item ? null : placeFor(line.warehouse) === placeFor(warehouse);
+    };
+    const elsewhere = new Map<string, bigint>();
+    for (const one of books.purchases) if (!one.confirmed && one.request && bringsIt(one) === false) elsewhere.set(refOf(one.request), (elsewhere.get(refOf(one.request)) ?? 0n) + amount(one.quantity));
     for (const line of books.requests) {
       const { request, number, line: which, quantity, submitted, neededBy, entered } = line;
       const ref = { document: request, line: which };
       const found = amount(quantity) > 0n ? where(line) : null;
       if (!found) continue;
-      requested.set(refOf(ref), amount(quantity));
-      found.supplies.push(supplyOf(neededBy ?? addDays(entered, daysOf(line.item)), amount(quantity), !submitted, 1, [number, which], { document: ref, for: line.for, request: true }));
+      const counts = notBelowZero(amount(quantity) - (elsewhere.get(refOf(ref)) ?? 0n));
+      requested.set(refOf(ref), counts);
+      found.supplies.push(supplyOf(neededBy ?? addDays(entered, daysOf(line.item)), counts, !submitted, 1, [number, which], { document: ref, for: line.for, request: true }));
     }
     for (const line of [...books.purchases].sort((a, b) => a.number - b.number || a.line - b.line)) {
       const { order, number, line: which, quantity, confirmed, expected, date, entered, request } = line;
       let counts = amount(quantity);
-      if (!confirmed && request) {
+      if (!confirmed && request && bringsIt(line)) {
         const covered = smaller(counts, requested.get(refOf(request)) ?? 0n);
         requested.set(refOf(request), (requested.get(refOf(request)) ?? 0n) - covered);
         counts -= covered;

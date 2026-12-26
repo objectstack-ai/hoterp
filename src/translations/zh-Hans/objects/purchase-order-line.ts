@@ -21,6 +21,7 @@ export const erp_purchase_order_line: ObjectTranslationData = {
     work_order_material: forMaterial('为哪张工单的哪种用料采购。收到的货物会为它预留。'),
     work_order_operation: { label: '对应工序', help: '由供应商完成的工单工序。' },
     scrapped_is_paid: { label: '报废也付款', help: '与供应商约定：送回的报废件也算已收。' },
+    work_to_do: { label: '加工内容', help: '工单、工序和产品。确认订单时加上当时的作业说明。会打印给供应商。' },
   },
   _actions: {
     erp_receive_lines: {

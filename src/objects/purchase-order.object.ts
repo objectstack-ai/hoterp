@@ -1,4 +1,4 @@
-import { cel } from '@objectstack/spec';
+import { cel, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { paidInAdvance } from './money.js';
 import { ORDER_CLOSED_STATES, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal, termsOfOrder } from './order-lines.js';
@@ -44,12 +44,13 @@ export const PurchaseOrder = ObjectSchema.create({
         { name: 'work_order_material', width: 160, autofill: false },
         { name: 'purchase_request_line', width: 160, autofill: false },
         { name: 'work_order_operation', width: 160, autofill: false },
+        { name: 'scrapped_is_paid', width: 110 },
         { name: 'description', width: 200 },
         { name: 'supplier_code', width: 160 },
         { name: 'tax_rate', width: 120, autofill: false },
       ],
     },
-    { key: 'more', label: 'More', fields: ['note', 'deliver_to', 'first_confirmed_at'] },
+    { key: 'more', label: 'More', fields: ['note', 'deliver_to', 'has_outside_work', 'first_confirmed_at'] },
   ],
   fields: {
     order_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'PO-{000000}' },
@@ -89,6 +90,14 @@ export const PurchaseOrder = ObjectSchema.create({
       label: 'Deliver To',
       readonly: true,
       inlineHelpText: 'The warehouses of the lines with their addresses, as they were when the order was confirmed.',
+    },
+    has_outside_work: {
+      type: 'boolean',
+      label: 'Outside Work',
+      readonly: true,
+      defaultValue: false,
+      visibleWhen: P`has(record.has_outside_work) && record.has_outside_work == true`, // a draft does not know it yet
+      inlineHelpText: 'When it was confirmed, it ordered work for a work order.',
     },
     total: orderTotal('erp_see_costs'),
     ...orderTax('erp_see_costs'),

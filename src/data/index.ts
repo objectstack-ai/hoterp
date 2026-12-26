@@ -20,7 +20,6 @@ import { moneyMasterData } from './money/master-data.js';
 import { payments } from './money/payments.js';
 import { purchaseBills } from './money/purchase-bills.js';
 import { salesBills } from './money/sales-bills.js';
-import { salesCredits } from './money/sales-credits.js';
 import { draftMovements } from './movements.js';
 import { goods } from './orders/goods.js';
 import { orders } from './orders/orders.js';
@@ -40,6 +39,7 @@ import { blockedBatches } from './quality/blocked-batches.js';
 import { qualityOfTheCompany } from './quality/company.js';
 import { heldGoods } from './quality/holds.js';
 import { inspectionsOfTheCompany } from './quality/inspections.js';
+import { inspectedPieces } from './quality/workshop.js';
 import { reorderLevels } from './reorder-levels.js';
 import { settings } from './settings.js';
 
@@ -72,10 +72,10 @@ export const demoCompany: Seed[] = [
   ...trade,
   ...makingOfTheCompany,
   ...workOrders,
+  ...inspectedPieces,
   ...materialIssues,
   ...productionReports,
   ...salesBills,
-  ...salesCredits,
   ...payments,
   ...purchaseBills,
   ...credit,

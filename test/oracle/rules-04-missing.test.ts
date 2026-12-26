@@ -151,6 +151,25 @@ describe('Make on reorder levels, rule 128', () => {
     expect(press()).toEqual([said('nothing left to make', drafts), said('nothing left to order', drafts), said('nothing left to order', drafts)]);
   });
 
+  it('rounds up what the drafts leave over, whichever button is pressed', () => {
+    recipe('OIL 1', 'OIL', [{ item: 'BOARD', quantity: 1 }]);
+    setLevel('DESK', 1, 10);
+    setLevel('OIL', 1, '2.0005');
+    plan('A', 'DESK', '2.5');
+    plan('B', 'OIL', '0.0005');
+    const ticked = [...DESKS, { item: 'OIL', warehouse: 'MAIN' }];
+    const WANTED = [['DESK', '8'], ['OIL', '2']];
+    // Each press is looked at, and its drafts are deleted before the next.
+    expect(model.orderLow(ticked, 'P', { supplier: 'MILL' })).toEqual({ ok: true, made: ['P-1'] });
+    expect(model.order('P-1').lines.map(({ item, quantity }) => [item, quantity])).toEqual(WANTED);
+    expect(model.deleteOrder('P-1')).toEqual(OK);
+    expect(model.requestLow(ticked, 'Q')).toEqual({ ok: true, made: ['Q'] });
+    expect(model.request('Q').lines.map(({ item, quantity }) => [item, quantity])).toEqual(WANTED);
+    expect(model.deleteRequest('Q')).toEqual(OK);
+    expect(model.making.makeLow(ticked, 'W')).toEqual({ ok: true, made: ['W-1', 'W-2'] });
+    expect(['W-1', 'W-2'].map((id) => model.making.order(id)).map(({ product, quantity }) => [product, quantity])).toEqual(WANTED);
+  });
+
   it('makes one order for each level, up to the decimals of the item, and names those that it leaves alone', () => {
     recipe('OIL 1', 'OIL', [{ item: 'BOARD', quantity: 1 }]);
     recipe('LEG 1', 'LEG', [{ item: 'BOARD', quantity: 1 }]);

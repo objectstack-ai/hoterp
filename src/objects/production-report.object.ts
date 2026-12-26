@@ -2,6 +2,7 @@ import { P, cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { madeQuantity, storedBaseUnit } from './making.js';
 import { POSTED_CLOSED_STATES, forBodies, postedAt, postedStatus } from './order-lines.js';
+import { QUALITY_LISTS } from './quality-fields.js';
 import { atMostFiveDecimals } from './quantity.js';
 
 /** Why pieces were lost, on a report and on the receipt line of outside work. */
@@ -28,9 +29,7 @@ export const ProductionReport = ObjectSchema.create({
   highlightFields: ['report_number', 'work_order', 'operation', 'good_quantity', 'scrapped_quantity', 'status', 'report_date', 'reverses'],
   searchableFields: ['report_number', 'batch_number', 'done_by', 'note'],
   enable: { files: true, clone: false },
-  relatedLists: [
-    { list: 'erp_production_report_cost', label: 'Cost', columns: ['hourly_rate'] },
-  ],
+  relatedLists: [...QUALITY_LISTS, { list: 'erp_production_report_cost', label: 'Cost', columns: ['hourly_rate'] }],
   fieldGroups: [
     {
       key: 'report',
