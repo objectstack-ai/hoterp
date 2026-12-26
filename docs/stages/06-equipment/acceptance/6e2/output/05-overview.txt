@@ -1,0 +1,6 @@
+# walk4.cjs: the numbers of the overview and their lists
+Machines Standing Still | number 0 | the list says No matching records | Standing Still Since: != · Standing Still Since: Is not null
+Open Repairs | number 3 | the list says 3 records | Status: Open, In Progress · Kind: Repair · What Is Wrong or to Be Done: Is not null
+Overdue Maintenance | number 41 | the list says 41 records | Status: Open, In Progress · Overdue: Yes · What Is Wrong or to Be Done: Is not null
+Meters Not Read for 30 Days | number 6 | the list says 111 records | Active: Yes · A Plan Goes by the Meter: Yes · Unit of the Meter: Is not null
+  Open in list: erp_equipment/data?filter[active][bool]=true&filter[meter_needed][bool]=true&filter[meter_unit][null]=false | 111 records
