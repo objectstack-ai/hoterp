@@ -125,6 +125,30 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       work = 0;
       return true;
     };
+    /** Sorts as `sort` does, equals in the order they had, but in slices: one item can have as many rows as a whole plan. */
+    const sorted = async <T>(list: T[], compare: (a: T, b: T) => number) => {
+      const AT_ONCE = 2000;
+      let runs: T[][] = [];
+      for (let at = 0; at < list.length; at += AT_ONCE) {
+        const run = list.slice(at, at + AT_ONCE).sort(compare);
+        runs.push(run);
+        if (sliceDone(run.length)) await pause!();
+      }
+      while (runs.length > 1) {
+        const longer: T[][] = [];
+        for (let i = 0; i < runs.length; i += 2) {
+          const [one, other = []] = runs.slice(i, i + 2);
+          const both: T[] = [];
+          for (let [a, b] = [0, 0]; a < one.length || b < other.length; ) {
+            both.push(b === other.length || (a < one.length && compare(one[a], other[b]) <= 0) ? one[a++] : other[b++]);
+            if (sliceDone()) await pause!();
+          }
+          longer.push(both);
+        }
+        runs = longer;
+      }
+      return runs[0] ?? [];
+    };
 
     /**
      * Puts nodes in an order in which each comes after all those below it. Those that are below themselves come together, as one group with `ring`.
@@ -358,13 +382,34 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       for (const need of standing.materials) need.minimum = minimum_only;
     }
 
+    /** Returns how much it was. */
     const cover = (need: Need, source: Source) => {
       const quantity = Math.min(need.left, source.left);
-      if (quantity <= 0) return;
+      if (quantity <= 0) return 0;
       need.left -= quantity;
       source.left -= quantity;
       need.from.push(source);
       source.covers.push({ need, quantity });
+      return quantity;
+    };
+    /**
+     * Supplies in their turn, for one need after the other. `next` says for each where to go on: at itself, or further on once it has nothing left. So however many needs go through them,
+     * each that is used up is passed only once or a few times.
+     */
+    const inLine = (supplies: Source[]) => ({ supplies, next: Array.from({ length: supplies.length + 1 }, (_, i) => i) });
+    /** Covers a need from them until it is covered, leaving out `but`. Returns how much it was. */
+    const coverFrom = async ({ supplies, next }: ReturnType<typeof inLine>, need: Need, but: Source | null = null) => {
+      const before = need.left;
+      const from = (at: number) => {
+        while (next[at] !== at) at = next[at] = next[next[at]];
+        return at;
+      };
+      for (let at = from(0); need.left > 0 && at < supplies.length; at = from(at + 1)) {
+        if (supplies[at] !== but) cover(need, supplies[at]);
+        if (supplies[at].left <= 0) next[at] = at + 1;
+        if (sliceDone()) await pause!();
+      }
+      return before - need.left;
     };
     /** Rule 257: the work orders that could come to wait for one that makes the item into this place, directly or through others. */
     const waitingFor = (item: PlanItem, place: string) => {
@@ -378,15 +423,17 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       return waiting;
     };
     let suggested = 0;
-    const plan = (spot: Spot) => {
-      const { item, needs, supplies, suggestions } = spot;
+    /** `waiting` is kept for all places of the item: `waitingFor` by the place that a work order makes it into. */
+    const plan = async (spot: Spot, waiting: Map<string, Set<Source>>) => {
+      const { item, suggestions } = spot;
       // Rule 257, with what is needed for a minimum further up among those of the minimum. A sort keeps the order of equals: suggestions of one item come in
       // the order in which they were made.
-      needs.sort(inTurn);
-      supplies.sort(
+      const needs = (spot.needs = await sorted(spot.needs, inTurn));
+      const supplies = (spot.supplies = await sorted(
+        spot.supplies,
         (a, b) =>
           a.day - b.day || Number(a.draft) - Number(b.draft) || SUPPLY_ORDER[a.about] - SUPPLY_ORDER[b.about] || byText(a.number, b.number) || a.line - b.line || byText(a.id, b.id),
-      );
+      ));
       // Rule 254: what is reserved beyond what is there covers nothing, the latest first.
       let stock = spot.usable - sum(needs, ({ reserved }) => reserved);
       for (let i = needs.length - 1; stock < 0 && i >= 0; i--) {
@@ -403,25 +450,32 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
           if (need) cover(need, supply);
         }
       }
-      let next = 0;
-      /** By the place that a work order makes the item into. */
-      const waiting = new Map<string, Set<Source>>();
+      const all = inLine(supplies);
+      /** What all of them have left. */
+      let coming = sum(supplies, ({ left }) => left);
+      /** For the rework that makes the item into one place: what cannot come to wait for it, and what can. */
+      const divided = new Map<string, ReturnType<typeof inLine>[]>();
       for (const [i, need] of needs.entries()) {
+        if (sliceDone()) await pause!();
         // Rework: nothing is made from itself while enough else is there. If there is not, its order takes from itself first and leaves the rest to others.
         // What could come to wait for it comes after everything else, also when the two make the item into different places.
         // Nothing can wait for one that has nothing left to make.
         const rework = need.left > 0 && need.by?.about === 'work_order' && need.by.item === item && need.by.quantity > 0 ? need.by : null;
         const own = rework?.place === spot.place ? rework : null;
-        const others = rework ? supplies.slice(next).filter((supply) => supply !== own) : [];
-        if (rework && !waiting.has(rework.place)) waiting.set(rework.place, waitingFor(item, rework.place));
-        const atLast = rework && waiting.get(rework.place)!;
-        if (own && stock + sum(others, ({ left }) => left) < need.left) cover(need, own);
+        if (own && stock + coming - own.left < need.left) coming -= cover(need, own);
         const taken = Math.min(stock, need.left);
         stock -= taken;
         need.left -= taken;
-        for (const last of [false, true]) for (const supply of others) if (need.left > 0 && atLast!.has(supply) === last) cover(need, supply);
-        for (let at = next; need.left > 0 && at < supplies.length; at++) cover(need, supplies[at]);
-        while (next < supplies.length && supplies[next].left <= 0) next++;
+        if (rework && need.left > 0) {
+          let parts = divided.get(rework.place);
+          if (!parts) {
+            let atLast = waiting.get(rework.place);
+            if (!atLast) waiting.set(rework.place, (atLast = waitingFor(item, rework.place)));
+            divided.set(rework.place, (parts = [false, true].map((last) => inLine(supplies.filter((supply) => atLast.has(supply) === last)))));
+          }
+          for (const part of parts) coming -= await coverFrom(part, need, own);
+        }
+        coming -= await coverFrom(all, need);
         if (need.left <= 0 || reasons.has(item.id)) continue;
         // Rule 258: what the last suggestion has too much, and then a new one.
         const last = suggestions[suggestions.length - 1];
@@ -454,8 +508,9 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
     );
     for (const item of order.reverse()) {
       if (only && !only.has(item.id)) continue;
+      const waiting = new Map<string, Set<Source>>();
       for (const spot of spots.get(item.id)!.values()) {
-        plan(spot);
+        await plan(spot, waiting);
         if (suggested > MOST_SUGGESTIONS) return { refused: ['too_many_suggestions', { most: String(MOST_SUGGESTIONS) }] };
         let done = spot.needs.length + spot.supplies.length;
         // Rule 264: an item is planned alone. What is made from it needs what the open suggestions say (`standing`), also when it is planned beside it.
@@ -498,6 +553,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       }
       const first = firstFive(waitsFor);
       for (const source of members) source.waitsFor = first;
+      if (sliceDone(members.length)) await pause!();
     }
 
     // 4. The answer.
@@ -575,8 +631,12 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
             more_needs: Math.max(0, covers.length - 5),
           });
         }
-        if (!only) for (const supply of supplies) messagesAbout(supply);
+        for (const supply of only ? [] : supplies) {
+          messagesAbout(supply);
+          if (sliceDone()) await pause!();
+        }
         for (const need of only ? [] : needs) {
+          if (sliceDone()) await pause!();
           if (need.kind !== 'sales_order_line') continue;
           const { on, waitsFor } = servedOf(need);
           const day = need.stated ?? today;
@@ -597,11 +657,11 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
           problems: waiting.length ? [...problems, problem('waits_for_itself', [], waiting)] : problems,
           ...(rows && { rows }),
         });
-        if (sliceDone(1 + needs.length + supplies.length + suggestions.length)) await pause!();
+        if (sliceDone(1 + suggestions.length)) await pause!();
       }
     }
-    late.sort(({ need: a }, { need: b }) => byText(a.number, b.number) || a.line - b.line || byText(a.id!, b.id!));
-    answer.lateLines = late.map(({ line }) => line);
+    const byLine = await sorted(late, ({ need: a }, { need: b }) => byText(a.number, b.number) || a.line - b.line || byText(a.id!, b.id!));
+    answer.lateLines = byLine.map(({ line }) => line);
     return answer;
   };
 }
