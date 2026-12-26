@@ -90,12 +90,13 @@ export function playQuality({ quality, proposeReturn }: Model, step: QualityStep
  * accepted. `holds` are those made by hand. `back from a hold` are returns to a supplier as rule 213 has them since 25 December 2026,
  * refusals included, and `pictures` those of rows and holds, with the refusal of what is wrong where nothing is rejected (rule 207).
  * `missing while it waits` presses *Request What Is Missing* while goods for the order wait, some of an expired or a blocked batch (rule 218);
- * it needs `requests`.
+ * it needs `requests`. `back from the workshop` are goods of *Rework* that come back and are held again (rule 214 since 26 December 2026),
+ * refusals included: without it nothing comes back to an order that has goods of a hold.
  */
-export const QUALITY_KINDS = ['plans', 'rejections', 'holds', 'decisions', 'blocked batches', 'back from a hold', 'pictures', 'missing while it waits'] as const;
+export const QUALITY_KINDS = ['plans', 'rejections', 'holds', 'decisions', 'blocked batches', 'back from a hold', 'pictures', 'missing while it waits', 'back from the workshop'] as const;
 export type QualityKind = (typeof QUALITY_KINDS)[number];
 /** Beside other switches these have to be asked for, because an app that does not have them yet does otherwise. */
-export const ONLY_WHEN_ASKED: readonly QualityKind[] = ['back from a hold', 'pictures', 'missing while it waits'];
+export const ONLY_WHEN_ASKED: readonly QualityKind[] = ['back from a hold', 'pictures', 'missing while it waits', 'back from the workshop'];
 export type QualitySwitches = boolean | Partial<Record<QualityKind, boolean>>;
 export const isOn = (switches: QualitySwitches, kind: QualityKind) =>
   (typeof switches === 'boolean' ? switches : ONLY_WHEN_ASKED.includes(kind) ? switches[kind] === true : switches[kind] !== false);
@@ -110,6 +111,7 @@ type DraftStep =
   | { do: 'post document' | 'delete document'; document: string; by: 'manager' }
   | { do: 'save material issue'; issue: MaterialIssue & { date: Day }; by: 'manager' }
   | { do: 'post material issue' | 'delete material issue'; issue: string; by: 'manager' }
+  | { do: 'return materials'; order: string; as: string; by: 'manager' }
   | { do: 'reverse made'; document: string; as: string; date: Day; by: 'manager' };
 type Lent = Pick<Tools, 'model' | 'between' | 'chance' | 'pick' | 'slip' | 'on' | 'newId' | 'today' | 'items' | 'batches' | 'decimal' | 'inSteps'>;
 export interface QualityTools extends Lent {
@@ -394,6 +396,83 @@ export function qualityTellers(tools: QualityTools): [weight: number, teller: ()
     else if (chance(0.3)) tellGoodReturn(receipt);
     else tellTooLateReturn(hold, receipt);
   };
+  // ---- To the workshop and back ----
+
+  const issuesOf = (order: string) => making.issues().map((id) => making.issue(id)).filter((issue) => issue.order === order);
+  /** The holds that gave something to an order, and the order still has some of it. */
+  const outWith = (order: string) => {
+    const out = new Map<string, number>();
+    for (const { status, kind, lines } of issuesOf(order)) {
+      if (status !== 'posted') continue;
+      for (const { hold, item, baseQuantity } of lines) if (hold !== undefined) out.set(hold, (out.get(hold) ?? 0) + (kind === 'issue' ? 1 : -1) * inSteps(item!, baseQuantity!));
+    }
+    return [...out].filter(([, count]) => count > 0).map(([hold]) => hold);
+  };
+  const postMaterials = (id: string) => tell({ do: 'post material issue', issue: id, by: 'manager' }).ok;
+  const reverseMaterials = (document: string) => void (on('reversal') && tell({ do: 'reverse made', document, as: newId('R'), date: today(), by: 'manager' }));
+  /** What a hold has goes to the workshop, with others of the same item or without. */
+  const sendToWorkshop = (orders: string[]) => {
+    const holds = quality.holds().map((id) => quality.hold(id)).filter(({ isGoods, status }) => isGoods && status === 'open');
+    if (holds.length === 0) return;
+    const needs = (order: string, item: string) => making.order(order).materials.some((one) => one.item === item);
+    const wanted = holds.filter(({ item }) => orders.some((order) => needs(order, item)));
+    const { id, item, warehouse, batch } = pick(wanted.length > 0 ? wanted : holds);
+    const those = orders.filter((order) => needs(order, item));
+    const order = pick(those.length > 0 ? those : orders);
+    for (let times = chance(0.4) ? 2 : 1; times > 0; times--) {
+      const { left, status } = quality.hold(id);
+      if (status !== 'open') return;
+      const answer = tell({ do: 'decide', hold: id, decision: 'Rework', how: { order, quantity: partOf(item, left) }, by: manager() });
+      if (answer.ok) answer.made!.forEach(postMaterials);
+    }
+    const there = inSteps(item, model.available(item, warehouse!).free);
+    if (there <= 0 || !chance(0.5)) return;
+    const issue = newId('I');
+    const line = { item, ...(batch === null ? {} : { batch }), quantity: some(item, between(1, Math.min(there, 5))) };
+    if (tell({ do: 'save material issue', issue: { id: issue, kind: 'issue', order, warehouse: warehouse!, date: today(), lines: [line] }, by: 'manager' }).ok) postMaterials(issue);
+  };
+  /** By the button, lowered or not, or by hand without a word about the hold. */
+  const bringBack = (order: string): string[] => {
+    if (chance(0.25)) {
+      const { item, warehouse, batch } = quality.hold(pick(outWith(order)));
+      const used = making.order(order).materials.filter((one) => one.item === item).reduce((all, one) => all + inSteps(item, one.used), 0);
+      if (used <= 0) return [];
+      const id = newId('I');
+      const line = { item, ...(batch === null ? {} : { batch }), quantity: some(item, between(1, used)) };
+      return tell({ do: 'save material issue', issue: { id, kind: 'return', order, warehouse: warehouse!, date: today(), lines: [line] }, by: 'manager' }).ok && postMaterials(id) ? [id] : [];
+    }
+    const answer = tell({ do: 'return materials', order, as: newId('I'), by: 'manager' });
+    return (answer.ok ? answer.made! : []).filter((id) => {
+      const { warehouse, lines } = making.issue(id);
+      if (chance(0.6)) {
+        const kept = lines.filter(({ hold }) => chance(hold === undefined ? 0.6 : 0.9));
+        const lowered = kept.map(({ line, material, item, batch, quantity }) => ({ line, material, item, batch, quantity: partOf(item!, quantity) }));
+        if (lowered.length > 0) tell({ do: 'save material issue', issue: { id, kind: 'return', order, warehouse, date: today(), lines: lowered }, by: 'manager' });
+      }
+      // One that is left lying holds what is on it.
+      return chance(0.85) && postMaterials(id);
+    });
+  };
+  const tellWorkshop = () => {
+    const orders = making.orders().filter((order) => making.order(order).status === 'released');
+    if (orders.length === 0) return;
+    const busy = orders.filter((order) => outWith(order).length > 0);
+    if (busy.length === 0 || chance(0.4)) return sendToWorkshop(orders);
+    const order = pick(busy);
+    const back = bringBack(order);
+    if (back.length === 0) return;
+    // Some of it is decided before the return is reversed.
+    const [hold] = making.issue(pick(back)).lines.flatMap((one) => one.hold ?? []);
+    if (hold !== undefined && chance(0.4) && quality.hold(hold).status === 'open') {
+      tell({ do: 'decide', hold, decision: 'Use as Is', how: { note: 'It is good now', ...(chance(0.5) ? { quantity: partOf(quality.hold(hold).item, quality.hold(hold).left) } : {}) }, by: manager() });
+    }
+    // The issues that gave it out, before the return and after it.
+    const issued = () => issuesOf(order).filter(({ kind, status, lines }) => kind === 'issue' && status === 'posted' && lines.some((one) => one.hold !== undefined)).map(({ id }) => id);
+    if (chance(0.3) && issued().length > 0) reverseMaterials(pick(issued()));
+    if (chance(0.4)) reverseMaterials(pick(back));
+    const others = issuesOf(order).filter(({ kind, status, lines }) => kind === 'issue' && status === 'posted' && lines.every((one) => one.hold === undefined)).map(({ id }) => id);
+    if (chance(0.2) && others.length > 0) reverseMaterials(pick(others));
+  };
   /** A draft that was left lying, though the goods may be decided by now. */
   const tellOldDraft = () => {
     const isIts = ({ status, lines }: { status: string; lines: { hold?: string }[] }) => status === 'draft' && lines.some(({ hold }) => hold !== undefined);
@@ -462,6 +541,7 @@ export function qualityTellers(tools: QualityTools): [weight: number, teller: ()
     ...(does('holds') ? [[7, tellAside]] satisfies [number, () => void][] : []),
     ...(does('decisions') ? [[22, tellDecision], [4, tellOldDraft], [4, tellTakeBack]] satisfies [number, () => void][] : []),
     ...(does('decisions') && does('back from a hold') ? [[18, tellBack]] satisfies [number, () => void][] : []),
+    ...(does('decisions') && does('back from the workshop') ? [[12, tellWorkshop]] satisfies [number, () => void][] : []),
     ...(does('blocked batches') ? [[3, tellBlock]] satisfies [number, () => void][] : []),
     ...(requests && does('missing while it waits') ? [[5, tellMissing]] satisfies [number, () => void][] : []),
   ];

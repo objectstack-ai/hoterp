@@ -303,10 +303,14 @@ export function story(options: StoryOptions): AnyStep[] {
 
   /** Rule 213 for returns, which a story with `quality` tells of when it is asked to. */
   const fromHolds = isOn(quality, 'back from a hold');
+  /** Rule 214 for what comes back from *Rework*, the same way. */
+  const fromWorkshop = isOn(quality, 'back from the workshop');
+  const hasOfHolds = (order: string) => model.making.issues().map((id) => model.making.issue(id)).some((issue) => issue.order === order && issue.status === 'posted' && issue.lines.some(({ hold }) => hold !== undefined));
   /** Adds the step, or leaves it out when it is refused and refusals are switched off. */
   const tell = (step: AnyStep): Answer => {
+    if (!fromWorkshop && step.do === 'return materials' && hasOfHolds(step.order)) return { ok: false, rule: 214, says: 'This story does not tell of it' };
     const answer = play(model, step, moments, places);
-    if (answer.ok || (on('refusals') && (fromHolds || !(answer.broughtBack || answer.fromItsHold)))) {
+    if (answer.ok || (on('refusals') && (fromHolds || !(answer.broughtBack || answer.fromItsHold)) && (fromWorkshop || !answer.outFrom))) {
       moments.push(now());
       steps.push(step);
     }

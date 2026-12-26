@@ -1,7 +1,7 @@
 /** Points of rules 201 to 220 that no worked example reaches, on the model. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { bought, countOf, deliver, draftOf, line, model, move, moveTo, next, OK, onDay, onHand, receive, refusedBy, reserved, sendBack, sold, T, takeBack } from './bench';
-import { change, did, issueFor, recipe, reopen, step, stock, toMake, undo, without } from './making-bench';
+import { bringBack, change, did, issueFor, material, recipe, reopen, step, stock, toMake, undo, without } from './making-bench';
 import type { Model } from './model';
 import { beginOutside, COAT, coating, FRAME_LINES, FRAME_STEPS, OAK, PACK, pieces, receiveWork, sent, usualOrder, WELD } from './outside-bench';
 import { beginPlanning, needs, run, suggested } from './planning-bench';
@@ -1299,6 +1299,184 @@ describe('with stage 5: work done outside, and the plan', () => {
   });
 });
 
+describe('back from the workshop, rule 214', () => {
+  const LEGS = (quantity: number, more: object = {}) => ({ item: 'LEG', quantity, how: 'by hand' as const, ...more });
+  const aside = (quantity: number, item = 'LEG', warehouse = 'MAIN', batch?: string) =>
+    ok(model.quality.holdGoods({ item, warehouse, batch, quantity }, { reason: 'other', what: 'broken' }, CLERK)).hold!;
+  /** Gives the posted issue. */
+  const rework = (hold: string, quantity: number, order = 'A') => {
+    const { made: [draft] = [] } = ok(decide(hold, 'Rework', quantity, { order }));
+    expect(model.making.postIssue(draft)).toEqual(OK);
+    return draft;
+  };
+  const offers = (as: string, order = 'A') => (ok(model.making.proposeReturn(order, as)).made ?? []).map((id) => {
+    const { warehouse, lines } = model.making.issue(id);
+    return [id, warehouse, lines.map(({ material: on, quantity, batch, hold }) => [on, quantity, batch, hold])];
+  });
+  /** Lowers the lines of a draft return in their order; 0 deletes one. */
+  const lower = (id: string, ...quantities: number[]) => {
+    const { kind, order, warehouse, lines } = model.making.issue(id);
+    return model.making.saveIssue({ id, kind, order, warehouse, lines: lines.map((one, index) => ({ ...one, quantity: quantities[index] })).filter(({ quantity }) => quantity > 0) });
+  };
+  const decisions = (hold: string) => model.quality.hold(hold).decisions.map(({ quantity, takenBack }) => [quantity, takenBack]);
+
+  it('each hold has a line of its own, on a draft for its warehouse', () => {
+    has([['LEG', 10]]);
+    has([['LEG', 5]], { to: 'SHOP' });
+    const [one, two, three] = [aside(2), aside(3), aside(4, 'LEG', 'SHOP')];
+    without('A', 'DESK', 1, [LEGS(12)]);
+    for (const [hold, quantity] of [[one, 2], [two, 3], [three, 4]] as const) rework(hold, quantity);
+    ok(issueFor('A', [['LEG', 1]]));
+    expect(offers('B')).toEqual([
+      ['B-1', 'MAIN', [[1, '1', undefined, undefined], [1, '2', undefined, one], [1, '3', undefined, two]]],
+      ['B-2', 'SHOP', [[1, '4', undefined, three]]],
+    ]);
+    for (const id of ['B-1', 'B-2']) expect(model.making.postIssue(id)).toEqual(OK);
+    expect([left(one), left(two), left(three), ...now('LEG'), ...now('LEG', 'SHOP')]).toEqual(['2', '3', '4', '10', '0', '5', '5', '5', '0', '4', '1']);
+    expect(ok(model.making.proposeReturn('A', 'C')).made).toEqual([]);
+  });
+
+  it('the same item on two lines of materials: what is out is counted for each', () => {
+    has([['LEG', 4]]);
+    const hold = aside(4);
+    without('A', 'DESK', 1, [LEGS(2), LEGS(2)]);
+    const [first, second] = [rework(hold, 2), rework(hold, 2)];
+    expect(offers('B')).toEqual([['B', 'MAIN', [[1, '2', undefined, hold], [2, '2', undefined, hold]]]]);
+    // What the first line was given comes back, and the newest decision goes down.
+    ok(lower('B', 2, 0));
+    expect(model.making.postIssue('B')).toEqual(OK);
+    expect(decisions(hold)).toEqual([['2', false], ['0', true]]);
+    expect(undo(second)).toMatchObject({ rule: 214, returnedBy: ['B'] });
+    // The first line has nothing of it any more.
+    expect(undo(first)).toEqual(refusedBy(113));
+  });
+
+  it('a draft return holds what is on it, of its hold or of the others', () => {
+    has([['LEG', 10]]);
+    const hold = aside(4);
+    without('A', 'DESK', 1, [LEGS(6)]);
+    rework(hold, 4);
+    ok(issueFor('A', [['LEG', 2]]));
+    offers('B');
+    ok(lower('B', 2, 1));
+    expect(offers('C')).toEqual([['C', 'MAIN', [[1, '3', undefined, hold]]]]);
+    expect(model.making.proposeReturn('A', 'D')).toEqual({ ok: true, made: [], drafts: ['B', 'C'] });
+    // A line that asks for more, or for goods of another item, is not saved, and nobody names a hold by hand.
+    expect(lower('C', 4)).toEqual(refusedBy(214));
+    ok(model.making.saveIssue({ id: 'E', kind: 'return', order: 'A', warehouse: 'MAIN', lines: [{ material: 1, quantity: 1, hold } as object as { quantity: number }] }));
+    expect(model.making.issue('E').lines[0]).not.toHaveProperty('hold');
+    for (const id of ['B', 'C']) expect(model.making.postIssue(id)).toEqual(OK);
+    expect(model.making.postIssue('E')).toEqual(refusedBy(113));
+  });
+
+  it('two drafts for the same goods: the second is refused', () => {
+    has([['LEG', 4]]);
+    const hold = aside(4);
+    without('A', 'DESK', 1, [LEGS(4)]);
+    const issued = rework(hold, 4);
+    offers('B');
+    expect(undo(issued)).toEqual(OK);
+    expect(model.making.postIssue('B')).toMatchObject({ ok: false });
+    expect([left(hold), ...now('LEG')]).toEqual(['4', '4', '0', '4', '0']);
+  });
+
+  it('what comes back is still needed, and reserves nothing', () => {
+    model.making.install();
+    has([['LEG', 4]]);
+    const hold = aside(4);
+    without('A', 'DESK', 1, [LEGS(4)]);
+    rework(hold, 4);
+    offers('B');
+    expect(model.making.postIssue('B')).toEqual(OK);
+    expect([material('LEG').stillNeeded, material('LEG').reserved, model.available('LEG', 'MAIN').free]).toEqual(['4', '0', '0']);
+  });
+
+  it('what a report has taken counts as used, and only what is used beyond the holds comes back without one', () => {
+    has([['LEG', 10], ['TOP', 10]]);
+    const hold = aside(2);
+    without('A', 'DESK', 2, [{ item: 'LEG', quantity: 1, how: 'when reported' }]);
+    rework(hold, 2);
+    ok(did('A', 10, 2));
+    expect(material('LEG').used).toBe('4');
+    expect(bringBack('A', [['LEG', 3]])).toMatchObject({ rule: 214, outFrom: [hold] });
+    expect(bringBack('A', [['LEG', 2]])).toEqual(OK);
+    expect(offers('B')).toEqual([['B', 'MAIN', [[1, '2', undefined, hold]]]]);
+    // Without the report less would be used than is out.
+    expect(undo(model.making.reports()[0])).toMatchObject({ rule: 214, outFrom: [hold] });
+  });
+
+  it('by batch', () => {
+    for (const number of ['L1', 'L2']) LOT(number);
+    has([['GLUE', 5, 'L1'], ['GLUE', 5, 'L2']]);
+    const hold = aside(3, 'GLUE', 'MAIN', 'L1');
+    without('A', 'DESK', 1, [{ item: 'GLUE', quantity: 8, how: 'by hand' }]);
+    rework(hold, 3);
+    ok(issueFor('A', [['GLUE', 1, 'L1'], ['GLUE', 4, 'L2']]));
+    expect(offers('B')).toEqual([['B', 'MAIN', [[1, '1', 'L1', undefined], [1, '4', 'L2', undefined], [1, '3', 'L1', hold]]]]);
+    expect(bringBack('A', [['GLUE', 2, 'L1']])).toMatchObject({ rule: 214, outFrom: [hold] });
+    expect(bringBack('A', [['GLUE', 4, 'L2']])).toEqual(OK);
+  });
+
+  it('two orders of one hold: each has its own decisions', () => {
+    has([['LEG', 6]]);
+    const hold = aside(6);
+    for (const id of ['A', 'B']) without(id, 'DESK', 1, [LEGS(3)]);
+    rework(hold, 3, 'A');
+    rework(hold, 3, 'B');
+    offers('R');
+    ok(lower('R', 1));
+    expect(model.making.postIssue('R')).toEqual(OK);
+    expect(decisions(hold)).toEqual([['2', false], ['3', false]]);
+    expect(offers('S', 'B')).toEqual([['S', 'MAIN', [[1, '3', undefined, hold]]]]);
+  });
+
+  it('a return over two decisions goes up again by what it took off each', () => {
+    has([['LEG', 6]]);
+    const hold = aside(6);
+    without('A', 'DESK', 1, [LEGS(6)]);
+    const [first, second] = [rework(hold, 3), rework(hold, 3)];
+    offers('B');
+    ok(lower('B', 1));
+    ok(model.making.postIssue('B'));
+    offers('C');
+    ok(lower('C', 4));
+    ok(model.making.postIssue('C'));
+    expect(decisions(hold)).toEqual([['1', false], ['0', true]]);
+    expect(undo(first)).toMatchObject({ rule: 214, returnedBy: ['C'] });
+    expect(undo(second)).toMatchObject({ rule: 214, returnedBy: ['B', 'C'] });
+    expect(undo('B')).toEqual(OK);
+    expect(decisions(hold)).toEqual([['1', false], ['1', false]]);
+    expect(undo('C')).toEqual(OK);
+    expect([decisions(hold), left(hold), statusOf(hold)]).toEqual([[['3', false], ['3', false]], '0', 'decided']);
+    expect(undo(second)).toEqual(OK);
+  });
+
+  it('a return is reversed as long as so much is left on the hold', () => {
+    has([['LEG', 4]]);
+    const hold = aside(4);
+    without('A', 'DESK', 1, [LEGS(4)]);
+    rework(hold, 3);
+    offers('B');
+    ok(model.making.postIssue('B'));
+    ok(decide(hold, 'Use as Is', 1));
+    expect(undo('B')).toEqual(OK);
+    expect([left(hold), ...now('LEG')]).toEqual(['0', '1', '0', '0', '1']);
+  });
+
+  it('a receipt is not reversed while its goods went to the workshop, also when they are back (rule 216)', () => {
+    const hold = reject(arrives('PANEL', 10, { id: 'R' }), 4);
+    without('A', 'DESK', 1, [{ item: 'PANEL', quantity: 4, how: 'by hand' }]);
+    const issued = rework(hold, 4);
+    offers('B');
+    expect(model.making.postIssue('B')).toEqual(OK);
+    expect(undoMovement('R')).toMatchObject({ ok: false, rule: 216, tookFromHold: issued });
+    expect(undo('B')).toEqual(OK);
+    expect(undo(issued)).toEqual(OK);
+    expect(undoMovement('R')).toEqual(OK);
+    expect(statusOf(hold)).toBe('cancelled');
+  });
+});
+
 describe('the checks of quality-holds.ts', () => {
   const said = (spoil: (books: QualityBooks) => void = () => undefined) => {
     const books = structuredClone(qualityBooksOf(model));
@@ -1330,6 +1508,21 @@ describe('the checks of quality-holds.ts', () => {
     expect(said(({ documents }) => void (documents.find(({ id }) => id === 'R')!.status = 'reversed'))).toEqual(expect.arrayContaining([
       'IN-000002 waits and R is not in force', `${hold} is open, and R is not in force`,
     ]));
+  });
+
+  it('say when a return and the decisions that it took something off do not fit', () => {
+    has([['LEG', 4]]);
+    const hold = ok(putAside('LEG', 4)).hold!;
+    without('A', 'DESK', 1, [{ item: 'LEG', quantity: 4, how: 'by hand' }]);
+    const { made: [issued] = [] } = ok(decide(hold, 'Rework', 4, { order: 'A' }));
+    ok(model.making.postIssue(issued));
+    ok(model.making.proposeReturn('A', 'B'));
+    ok(model.making.postIssue('B'));
+    expect(said()).toEqual([]);
+    expect(said(({ holds: [one] }) => void (one.decisions[0].takenBack = false))).toContain(`Rework of ${hold} has 0 left and is not taken back`);
+    expect(said(({ holds: [one] }) => void (one.decisions[0].broughtBack![0].quantity = '3'))).toEqual([`${issued} did not take 3 of ${hold}`, `what B brought back to ${hold} is 4, and should be 3`]);
+    expect(said(({ holds: [one] }) => void delete one.decisions[0].broughtBack)).toContain(`B took 4 of ${hold}, which has no such decision`);
+    expect(said(({ documents }) => void (documents.find(({ id }) => id === 'B')!.status = 'reversed'))).toContain(`B brought back 4 of ${hold} and is not in force`);
   });
 
   it('say when the supplier, *not OK in the end* or a picture is wrong', () => {

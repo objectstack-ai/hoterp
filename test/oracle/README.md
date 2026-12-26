@@ -258,7 +258,7 @@ expect(brokenInMaking(books)).toEqual([]);                // after every step; t
 - A material and an operation are known by `line`, which never changes; `operation` elsewhere is the number people see. Lists given to
   `making.save` replace those of the order, so give each line that stays its `line`.
 - Issue makes the drafts `<as>-1`, `<as>-2` and so on, one for each warehouse; Return makes the one draft `<as>`, or
-  `<as>-1` and so on when the order names no warehouse for materials (`from: null`).
+  `<as>-1` and so on when the order names no warehouse for materials (`from: null`) or goods of a hold go back to another one (rule 214 of stage 6).
 - What an action warns of is in its answer: `missing`, `drafts`, `waiting`, `beyond`, `again`, `withoutMaterials`, `replacedExpiry`
   (rule 118). A report refused by rule 116 has `short` and `allows`.
 - Rule 112 takes an order's drafts by their numbers. The model has none for issues and takes them in the order they were saved first.
@@ -373,6 +373,8 @@ and some that have to be switched on, `ONLY_WHEN_ASKED`, so that a test of an ap
 - `pictures`: rows, Finish and *Hold Goods* have pictures, and Finish says what is wrong, sometimes where nothing is rejected (rule 207).
 - `'missing while it waits'`, which needs `requests`: *Request What Is Missing* is pressed while goods for the order wait, some of an expired or
   a blocked batch (rule 218).
+- `'back from the workshop'`, which needs `making`: goods of *Rework* come back and are held again (rule 214 as it is since 26 December 2026),
+  refusals included. Without it *Return* is not pressed on an order that has had goods of a hold.
 
 `quality: true` tells of all of them. `play` does the steps; `QualityStep` lists them, and `playQuality` says which person does what for each
 set.
@@ -390,6 +392,10 @@ expect(takenFromReserved(before, books)).toEqual([]);     // also not after hold
   is held (rule 213), or none. Post refuses more with rule 204 and names them. For goods of a receipt, *Return to Supplier* offers no more than
   its line has left; when that is nothing, it and Post of its draft are refused with rule 213, and `broughtBack` names the returns. The books
   want `of` and `returns` of a return for this.
+- **What comes back from *Rework*:** a line of a return names its `hold`, which *Return* writes and nobody else. *Return* makes such a line for each hold
+  and each material line of the order, so an order with the same item on two lines gets two. `quantity` of a decision is what is left of it, `0` when all
+  is back, and `broughtBack` names the returns and what each took off it: the issue of such a decision stays posted although it is *taken back*.
+  Refusals by rule 214 name in `outFrom` the holds of which too much would come back as other goods, and in `returnedBy` the returns to reverse first.
 - Pieces of outside work that a decision scrapped are off *delivered*, unless they are paid, from the day of the decision to that of *Take Back*.
   `document(receipt).lines[].work` shows the good and the scrapped pieces of a receipt line as they are by now, and what it *keeps*, and
   `costs.outside.received(order, line, day)` the same by day.
