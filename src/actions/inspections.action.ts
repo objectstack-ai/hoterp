@@ -73,7 +73,7 @@ export const FinishInspection = defineAction({
   locations: ['record', 'record_row'],
   requiredPermissions: ['erp_inspect_goods'],
   visible: UNFINISHED,
-  description: 'What is not rejected can be used from now on. This cannot be undone.',
+  description: 'What is not rejected can be used from now on, and pieces go on to the next operation. This cannot be undone.',
   submitText: 'Finish',
   params: [
     { name: 'rejected', label: 'Rejected', type: 'number', defaultValue: 0, helpText: 'How much is not OK, in the base unit. It is held until a quality manager has decided about it.' },
@@ -100,13 +100,13 @@ export const AcceptInspections = defineAction({
   ...TICKED_ROWS,
   requiredPermissions: ['erp_inspect_goods'],
   visible: OPEN,
-  confirmText: 'Accept these goods, with nothing rejected? This cannot be undone. An inspection with checks to fill in is left alone.',
-  successMessage: 'Accepted: {{ result.accepted }}. The goods can be used now.',
+  confirmText: 'Accept these inspections, with nothing rejected? This cannot be undone. An inspection with checks to fill in is left alone.',
+  successMessage: 'Accepted: {{ result.accepted }}. What was accepted can be used now.',
   outcomeMessages: {
-    left_alone: 'Accepted: {{ result.accepted }}. Left alone, because they have checks to fill in or somebody else was faster: {{ result.left_alone }}.',
+    left_alone: 'Accepted: {{ result.accepted }}. Left alone: {{ result.left_alone }}. They have checks to fill in, somebody else was faster, or something is in the way. Finish on one of them says what.',
     more: 'Accepted: {{ result.accepted }}. Press Accept again for the others, {{ result.left }} are left.',
     left_alone_and_more:
-      'Accepted: {{ result.accepted }}. Press Accept again for the others, {{ result.left }} are left. Left alone, because they have checks to fill in or somebody else was faster: {{ result.left_alone }}.',
+      'Accepted: {{ result.accepted }}. Press Accept again for the others, {{ result.left }} are left. Left alone: {{ result.left_alone }}. They have checks to fill in, somebody else was faster, or something is in the way. Finish on one of them says what.',
   },
   refreshAfter: true,
   refusals: refusals(...FINISHING_REFUSALS, 'NOTHING_ACCEPTED'),
