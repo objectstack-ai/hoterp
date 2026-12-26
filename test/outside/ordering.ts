@@ -1,12 +1,12 @@
 import type { Role } from '../fixtures/stock-company';
 import type { Answer, User } from '../kit/app';
-import { openShop, type Shop } from './shop';
+import type { Shop } from './shop';
 
 type Row = Record<string, any>;
 const ORDER = 'erp_purchase_order';
 const OPERATION = 'erp_work_order_operation';
 /** PostgreSQL answers a date as a `Date`. */
-const dayOf = (value: unknown) => (value == null ? null : String(value instanceof Date ? value.toISOString() : value).slice(0, 10));
+const dayOf = (value: unknown) => (value == null ? null : value instanceof Date ? value.toLocaleDateString('sv') : String(value).slice(0, 10));
 const LISTS = {
   'to order': (row: Row) => row.released && Number(row.to_order_quantity) > 0,
   'not needed': (row: Row) => Number(row.not_needed_quantity) > 0,
@@ -68,58 +68,3 @@ export const ordering = (room: Pick<Shop, 'call' | 'create' | 'good' | 'idOf' | 
   };
   return acts;
 };
-
-/** In this process, on an empty database. Sending and receiving are cards 8 and 9: what they would leave is written here beneath the app. */
-export const openOrdering = async (...app: Parameters<typeof openShop>) => {
-  const room = await openShop(...app);
-  const acts = ordering(room);
-  const posted = { status: 'posted', posted_at: new Date().toISOString() };
-  const ours = async (operation: string, change: (operation: Row) => void) => {
-    const { work_order } = (await room.rows(OPERATION, { id: operation }))[0]!;
-    await room.leaves(work_order, async ({ operations }) => change(operations.find(({ id }) => id === operation)!));
-  };
-  return {
-    ...room,
-    ...acts,
-    /** "12 sent", or taken back below zero. */
-    sent: async (work: string, pieces: number, number = 20) =>
-      ours((await room.operation(work, number)).id, (operation) => { operation.sent_quantity = Number(operation.sent_quantity ?? 0) + pieces; }),
-    /** "Receive 10 + 1" for an order line. Answers what takes it back. */
-    async received(id: string, good: number, scrapped = 0) {
-      const line = await acts.line(id);
-      const order = (await room.rows(ORDER, { id: line.purchase_order }))[0]!;
-      const { work_order } = (await room.rows(OPERATION, { id: line.work_order_operation }))[0]!;
-      const receipt = await room.seed('erp_purchase_receipt', { supplier: order.supplier, warehouse: line.warehouse, ...posted });
-      const received = await room.seed('erp_purchase_receipt_line', {
-        purchase_receipt: receipt.id, line_number: 1, order_line: id, item: line.item, unit: line.unit, base_unit: line.unit, base_units_per_unit: 1, quantity: good, base_quantity: good, scrapped_quantity: scrapped, ...(scrapped ? { scrap_reason: 'work' } : {}),
-      });
-      const report = await room.seed('erp_production_report', { work_order, operation: line.work_order_operation, good_quantity: good, scrapped_quantity: scrapped, minutes: 0, receipt_line: received.id, ...posted });
-      const moves = async (sign: 1 | -1) => {
-        const now = await acts.line(id);
-        const delivered_quantity = Number(now.delivered_quantity ?? 0) + sign * (good + (line.scrapped_is_paid ? scrapped : 0));
-        const { status, first_confirmed_at } = (await room.rows(ORDER, { id: line.purchase_order }))[0]!;
-        const open = status === 'closed' || !first_confirmed_at ? 0 : Math.max(0, Number(now.ordered_quantity) - delivered_quantity);
-        await room.write('erp_purchase_order_line', { id, delivered_quantity, open_quantity: open });
-        const all = await room.rows('erp_purchase_order_line', { purchase_order: line.purchase_order });
-        const gone = all.map((one) => [Number(one.delivered_quantity ?? 0), Number(one.ordered_quantity ?? 0)]);
-        await room.write(ORDER, { id: line.purchase_order, delivered: !gone.some(([done]) => done > 0) ? 'nothing' : gone.every(([done, of]) => done >= of) ? 'all' : 'partly' });
-        const lines = (await room.rows('erp_purchase_order_line', { work_order_operation: line.work_order_operation })).filter((one) => Number(one.open_quantity) > 0);
-        await ours(line.work_order_operation, (operation) => {
-          operation.good_quantity = Number(operation.good_quantity ?? 0) + sign * good;
-          operation.scrapped_quantity = Number(operation.scrapped_quantity ?? 0) + sign * scrapped;
-          operation.on_order_quantity = lines.reduce((sum, one) => sum + Number(one.open_quantity), 0);
-          operation.expected_on = lines.flatMap(({ expected_on }) => (expected_on ? [String(expected_on).slice(0, 10)] : [])).sort()[0] ?? null;
-        });
-      };
-      await moves(1);
-      return {
-        number: receipt.receipt_number as string,
-        async back() {
-          for (const [object, document] of [['erp_purchase_receipt', receipt], ['erp_production_report', report]] as const) await room.write(object, { id: document.id, status: 'reversed' });
-          await moves(-1);
-        },
-      };
-    },
-  };
-};
-export type Ordering = Awaited<ReturnType<typeof openOrdering>>;

@@ -24,6 +24,7 @@ const whole = (quantity: unknown) => Math.round(Number(quantity ?? 0) * 1e5);
 export const ordersOutOfBalance = async (rows: Rows) => {
   const wrong: string[] = [];
   const items = new Map((await rows('erp_item')).map((item) => [item.id, item]));
+  const scrapped = await scrappedLater(rows);
   for (const { order, party, document, name, kind } of SIDES) {
     const orders = new Map((await rows(order)).map((row) => [row.id, row]));
     const documents = new Map((await rows(document)).map((row) => [row.id, row]));
@@ -34,8 +35,9 @@ export const ordersOutOfBalance = async (rows: Rows) => {
       const live = status === 'confirmed' || (status === 'draft' && first_confirmed_at != null);
       const wasConfirmed = line.confirmed && first_confirmed_at != null;
       const naming = inForce.filter(({ order_line }) => order_line === line.id);
-      // Of outside work the scrapped pieces count too where that was agreed (rule 276 of docs/stages/05/design.md).
-      const sum = (of: typeof naming) => of.reduce((total, { base_quantity, scrapped_quantity }) => total + whole(base_quantity) + (line.scrapped_is_paid ? whole(scrapped_quantity) : 0), 0);
+      // Of outside work the scrapped pieces count too where that was agreed (rule 276 of docs/stages/05/design.md), and otherwise those that the inspector
+      // has scrapped do not count any more (rule 213 of docs/stages/06-quality/design.md).
+      const sum = (of: typeof naming) => of.reduce((total, { id, base_quantity, scrapped_quantity }) => total + whole(base_quantity) + (line.scrapped_is_paid ? whole(scrapped_quantity) : 0 - (scrapped.get(id) ?? 0)), 0);
       const returns = naming.filter((moved) => documents.get(moved[name])!.kind !== kind);
       const [delivered, returned, to_replace] = [
         sum(naming.filter((moved) => !returns.includes(moved))), sum(returns), sum(returns.filter(({ replacement_wanted }) => replacement_wanted)),
@@ -68,6 +70,18 @@ export const ordersOutOfBalance = async (rows: Rows) => {
     }
   }
   return [...wrong, ...(await requestsOutOfBalance(rows))];
+};
+
+/** How many pieces of each receipt line were scrapped by a decision that nobody took back, by its id. */
+const scrappedLater = async (rows: Rows) => {
+  const receiptLine = new Map((await rows('erp_production_report')).map(({ id, receipt_line }) => [id, receipt_line]));
+  const source = new Map((await rows('erp_hold')).map(({ id, source_record }) => [id, source_record]));
+  const sums = new Map<string, number>();
+  for (const { hold, quantity } of (await rows('erp_hold_decision')).filter(({ decision, taken_back }) => decision === 'scrap' && !taken_back)) {
+    const line = receiptLine.get(source.get(hold));
+    if (line) sums.set(line, (sums.get(line) ?? 0) + whole(quantity));
+  }
+  return sums;
 };
 
 const requestsOutOfBalance = async (rows: Rows) => {

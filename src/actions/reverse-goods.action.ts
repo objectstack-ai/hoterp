@@ -2,7 +2,7 @@ import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { reverseDelivery, reverseReceipt } from '../logic/goods/reverse-goods.js';
 import { ON_ORDER_REFUSALS } from '../outside/ordering.js';
-import { RECEIVED_REFUSALS } from '../outside/receiving.js';
+import { RECEIVED_BACK_REFUSALS } from '../outside/receiving.js';
 import { refusals, type RefusalCode } from '../posting/refusals.js';
 import { GOODS_REFUSALS } from './post-goods.action.js';
 
@@ -52,7 +52,7 @@ export const ReverseReceipt = defineAction({
       '{{ record.receipt_number }} is reversed by {{ result.receipt_number }}. It may already have been part of a count, so count these again: {{ result.count_again }}.',
   },
   refreshAfter: true,
-  refusals: refusals(...REVERSE_REFUSALS, ...ON_ORDER_REFUSALS, ...RECEIVED_REFUSALS),
+  refusals: refusals(...REVERSE_REFUSALS, ...ON_ORDER_REFUSALS, ...RECEIVED_BACK_REFUSALS),
   handler: reverseReceipt,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,

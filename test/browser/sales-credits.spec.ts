@@ -2,7 +2,8 @@ import { devices, expect, test, type Page } from '@playwright/test';
 import { runCrediting } from '../money/credits/acts';
 import { linesIn, openForm } from './line-grid';
 import { press } from './press';
-import { openAs } from './sign-in';
+import { showsAmounts } from './amounts-on-paper';
+import { openAs, openInItsLanguage } from './sign-in';
 
 /** Credits to customers on the screen, for somebody of Accounts: rules 57 to 59 of docs/stages/03/design.md, and *The credit on paper*. What the rules come to is in test/money/credits. */
 let office: Awaited<ReturnType<typeof runCrediting>>;
@@ -95,3 +96,20 @@ test('To Credit lists what came back, and ticked lines are credited together', a
   await dialog.getByRole('button', { name: 'Run' }).click();
   await expect(dialog.getByRole('row', { name: /^SB-\d+ North 2 540\.00 USD$/ })).toBeVisible();
 });
+
+for (const [language, locale, heading] of [['English', 'en-US', /^Bill SB-/], ['Chinese', 'zh-CN', /^账单 SB-/]] as const)
+  test.describe(`a credit that was reversed, on paper in ${language}`, () => {
+    test.use({ locale });
+    test('reads like a bill', async ({ page }, info) => {
+      const { bill } = await office.sold(10, { tax: '20 percent' });
+      const credit = await office.posted(await office.draftCredit(bill, [{ price: 50 }]));
+      const reversal = await office.reversed(credit);
+      expect(await office.sums(reversal)).toEqual([-50, -10, -60]);
+      await openInItsLanguage(page, office.app, office.users.accounts, `erp_sales_bill/record/${reversal.id}/page/erp_sales_bill_print`);
+      await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+      // The totals have these amounts too, so wait for the line and the tax by rate, which come later: each names the rate.
+      await expect(page.getByRole('main').getByText('20 percent', { exact: true }).filter({ visible: true })).toHaveCount(2);
+      await showsAmounts(page, ['50.00', '10.00', '60.00']);
+      await info.attach('reversal.pdf', { body: await page.pdf({ preferCSSPageSize: true }), contentType: 'application/pdf' });
+    });
+  });

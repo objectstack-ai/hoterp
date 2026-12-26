@@ -3,6 +3,7 @@ import {
   ApproveCredit, BillSalesOrders, CancelSalesOrder, CloseSalesOrder, ConfirmSalesOrder, ConfirmSalesOrders, CopySalesOrder, CreditSalesOrders,
   Deliver, MakeMissing, ReleaseStock, ReopenSalesOrder, RequestMissing, ReserveStock,
 } from '../../../actions/index.js';
+import { requestOutcomes } from '../../../actions/make-request.action.js';
 import { CONFIRM, CONFIRM_TICKED, COPY, orderFields, RESERVE_DAYS_AHEAD } from '../order-words.js';
 import { MAKE_BILLS, MAKE_CREDITS, orderMoney, paidInAdvance } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
@@ -104,9 +105,11 @@ export const erp_sales_order: ObjectTranslationData = {
       label: '申请缺少的货物',
       description: '为这张订单还缺少、库存、采购和生产都没有覆盖的货物生成一张采购申请草稿。',
       successMessage: '{{ result.request }} 是缺货的采购申请草稿。请核对后提交。',
-      outcomeMessages: {
-        planned: '{{ result.request }} 是缺货的采购申请草稿。请核对后提交。以下物料按需求计划，不在其中：{{ result.planned }}。请查看“采购建议”。',
-      },
+      outcomeMessages: requestOutcomes('{{ result.request }} 是缺货的采购申请草稿。请核对后提交。', {
+        planned: '以下物料按需求计划，不在其中：{{ result.planned }}。请查看“采购建议”。',
+        drafts: '以下草稿已经覆盖的货物，不在其中：{{ result.drafts }}。',
+        partly: '以下草稿中已有一部分，这里只是其余的数量：{{ result.partly }}。',
+      }, ''),
       refusals: refusalsOf(RequestMissing),
     },
     erp_make_missing: {

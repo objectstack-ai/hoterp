@@ -1,6 +1,6 @@
 import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { billFields, billGroups, billLists, billObject } from './money.js';
+import { billFields, billGroups, billLists, billObject, onPaperOf } from './money.js';
 
 /** A bill to a customer, or a credit that takes back part of one. Posted, it writes one open item and *billed* on what it bills. */
 export const SalesBill = ObjectSchema.create({
@@ -24,6 +24,9 @@ export const SalesBill = ObjectSchema.create({
     from_spreadsheet: { type: 'boolean', label: 'From a Spreadsheet', hidden: true },
     spreadsheet_date: { type: 'date', label: 'Bill Date in the Spreadsheet', hidden: true },
     ...billFields('sales'),
+    paper_net: onPaperOf('net', 'Without Tax'),
+    paper_tax: onPaperOf('tax', 'Tax'),
+    paper_total: onPaperOf('total', 'Total'),
   },
   validations: [{
     name: 'erp_only_openings_from_spreadsheet',

@@ -4,6 +4,7 @@ import { pressedBy } from '../pressed.js';
 import { needsOfSalesOrder, needsOfWorkOrder } from '../production/missing.js';
 import { activeBills } from '../production/orders-to-make.js';
 import { fromWhole } from '../quantities.js';
+import { refuseAll, type Finding } from '../refusals.js';
 import { listed } from '../stock/low-levels.js';
 import { makeRequests } from './requests.js';
 
@@ -14,18 +15,24 @@ type Needs = Awaited<ReturnType<typeof needsOfSalesOrder | typeof needsOfWorkOrd
 const requestMissing = async (ctx: ActionContext<'erp_sales_order' | 'erp_work_order', unknown>, capability: string, needsOf: (ctx: Ctx, id: string) => Promise<Needs>) => {
   pressedBy(ctx, capability);
   return ctx.api.transaction(async () => {
-    const { order, items, link, missing, planned } = await needsOf(ctx, ctx.recordId);
-    const document = order.order_number;
-    if (!missing.length && planned.length) throw { code: 'NOTHING_TO_REQUEST', reason: 'missing_planned', params: { document, items: listed(planned) } };
-    if (!missing.length) throw { code: 'NOTHING_TO_REQUEST', reason: 'nothing_missing', params: { document } };
+    const { order, items, link, missing, covered, toPutRight, draftsBeside, planned } = await needsOf(ctx, ctx.recordId);
+    const document = order.order_number!;
+    if (!missing.length) {
+      const found: Finding[] = [];
+      if (covered.length) found.push({ reason: 'covered', params: { document, drafts: listed(covered) } });
+      if (toPutRight.length) found.push({ reason: 'put_right', params: { drafts: listed(toPutRight) } });
+      if (planned.length) found.push({ reason: 'missing_planned', params: { document, items: listed(planned) } });
+      refuseAll('NOTHING_TO_REQUEST', found.length ? found : [{ reason: 'nothing_missing', params: { document } }]);
+    }
+    const partly = await draftsBeside(missing);
     const [{ id: request, request: number, lines: count }] = await makeRequests(ctx, missing.map(({ id, item, warehouse, quantity, on }) => {
       const { base_unit } = items.get(item)!;
       return { item, warehouse, quantity: fromWhole(quantity), unit: base_unit, base_unit, needed_by: on, [link]: id };
     }));
     const bills = link === 'work_order_material' ? await activeBills(ctx, missing.map(({ item }) => item)) : new Map<string, unknown>();
     const can_be_made = [...bills.keys()].map((item) => items.get(item)!.code).sort();
-    const outcome = [...(can_be_made.length ? ['can_be_made'] : []), ...(planned.length ? ['planned'] : [])].join('_and_');
-    return { id: request, request: number, lines: count, ...(outcome ? { outcome, can_be_made: listed(can_be_made), planned: listed(planned) } : {}) };
+    const outcome = [...(can_be_made.length ? ['can_be_made'] : []), ...(planned.length ? ['planned'] : []), ...(covered.length ? ['drafts'] : []), ...(partly.length ? ['partly'] : [])].join('_and_');
+    return { id: request, request: number, lines: count, ...(outcome ? { outcome, can_be_made: listed(can_be_made), planned: listed(planned), drafts: listed(covered), partly: listed(partly) } : {}) };
   }, { require: true });
 };
 

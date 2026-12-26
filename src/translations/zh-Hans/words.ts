@@ -70,6 +70,6 @@ export const MADE_FOR_LINES = {
   title: '生产工单草稿',
   description: '每张工单都写明为哪一行生产，做好后为那一行预留。请在“生产工单”中核对，然后下达。',
   acknowledge: '关闭',
-  fields: { drafts: '未重复生产：这些草稿已经覆盖其余的货物', bought: '也缺少，但没有使用中的物料清单', planned: '未生产：按需求计划，请查看“生产建议”' },
+  fields: { drafts: '未重复生产：这些草稿已经覆盖其余的货物', partly: '仅生产其余部分：这些草稿中已有一部分', bought: '也缺少，但没有使用中的物料清单', planned: '未生产：按需求计划，请查看“生产建议”' },
   columns: { made: { order: '工单', item: '物料', quantity: '数量' } },
 };

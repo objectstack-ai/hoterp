@@ -15,7 +15,8 @@ You buy the work of a supplier with a purchase order, like goods. Each line name
 3. Open the drafts under **Purchase Orders**, check prices and dates, and press **Confirm**.
 
 The quantity is what is **Left to Do**, less what is **On Order**, less what other drafts already ask for. So pressing twice orders nothing twice: the second time the answer names the
-purchase orders that have it. An operation stays on the list until its purchase order is confirmed.
+purchase orders that have it. A draft for a part counts with its quantity, also 2.5 pieces, which cannot be confirmed: of 20 pieces 18 are then ordered, and the answer names that draft. Put it
+right before you confirm both. An operation stays on the list until its purchase order is confirmed.
 
 **Expected On** is filled in only for the last operation of a work order, with the day on which the order is due. For all others, enter the day that the supplier tells you.
 
@@ -59,7 +60,7 @@ press **Reopen** and **Confirm**, and print the order again. It then has a new r
 | It says | What to do |
 |---|---|
 | … is done by …, and … goes to somebody else | The operation has another supplier by now. Delete the line, or set it to what was received. |
-| … has no supplier | Enter the **Supplier** on the operation of the work order. |
+| … has no supplier | Enter the **Supplier** on the operation of the work order. If nothing more is to come, set the line to what was received. |
 | … needs …, and the line orders … | The operation has another service by now. Set the line to what was received, or delete it, and add a line for the operation. |
 | … names no service any more, so it is done in the house | Set the quantity to what was received, or delete the line. |
 | … is finished | Set the quantity to what was received. Or reopen the work order, if there is more to do. |

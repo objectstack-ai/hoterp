@@ -9,7 +9,7 @@
 //   src/books/        the names and the order of the chapters
 //   content/          the pages only the site has; content/run/ is for whoever runs the server, content/make/ for whoever changes HotERP
 //
-// The same pages in Simplified Chinese → /zh/docs/…, from <page>.zh-Hans.md beside the English one. A page that has none is shown there in English,
+// The same pages in Simplified Chinese → /zh-Hans/docs/…, from <page>.zh-Hans.md beside the English one. A page that has none is shown there in English,
 // and says so.
 //
 // It stops with a message when a file no longer has the shape it reads. A page that is quietly missing would be worse.
@@ -82,7 +82,7 @@ for (const file of readdirSync(join(repo, 'src/docs')).filter((f) => /^[^.]+\.md
   const order = Number(/^order: (\d+)$/m.exec(head)?.[1] ?? fail(`src/docs/${file} has no order`));
   chapters.set(chapter, [...(chapters.get(chapter) ?? []), { page, order }]);
   const beside = `src/docs/${file.replace(/\.md$/, '.zh-Hans.md')}`;
-  publish(`(manual)/${chapter}/${page}.md`, text, existsSync(join(repo, beside)) ? manual(beside, '/zh/docs').text : undefined);
+  publish(`(manual)/${chapter}/${page}.md`, text, existsSync(join(repo, beside)) ? manual(beside, '/zh-Hans/docs').text : undefined);
 }
 const meta = (path, english, chinese = {}) => {
   write(`docs/${path}/meta.json`, JSON.stringify(english));
@@ -188,7 +188,7 @@ const downloads = (file, header, how) =>
 publish(
   '(start)/templates.md',
   downloads('content/templates.md', '| Download | How to fill it in |', (heading) => `[${heading}](/docs/setup/import#${slug(heading)})`),
-  downloads('content/templates.zh-Hans.md', '| 下载 | 怎样填写 |', (_, heading) => `[${heading}](/zh/docs/setup/import#${slug(heading)})`),
+  downloads('content/templates.zh-Hans.md', '| 下载 | 怎样填写 |', (_, heading) => `[${heading}](/zh-Hans/docs/setup/import#${slug(heading)})`),
 );
 // The areas of the documentation. Each is a tab, and the menu at the left shows the pages of one area only. The name in brackets is not in the address.
 const areas = {
@@ -214,10 +214,10 @@ for (const file of readdirSync(join(site, 'content'), { recursive: true }).filte
 const inChinese = new Set([...written].filter(([, { chinese }]) => chinese).map(([path]) => addressOf(path)));
 // A heading of an English page is not in its Chinese one, so a link from an English text leads to the top of the page.
 const stay = (text) =>
-  text.replace(/\]\(\/docs(\/[^)#\s]*)?(#[^)\s]*)?\)/g, (whole, path = '', hash = '') => `](/zh/docs${path}${inChinese.has(`/docs${path}`) ? '' : hash})`);
+  text.replace(/\]\(\/docs(\/[^)#\s]*)?(#[^)\s]*)?\)/g, (whole, path = '', hash = '') => `](/zh-Hans/docs${path}${inChinese.has(`/docs${path}`) ? '' : hash})`);
 for (const [path, { english, chinese }] of written) {
   const [, head, body] = front(chinese ?? stay(english), path);
-  write(`zh/${path}`, chinese ? chinese.replace(/\]\(https:\/\/hoterp\.ai\/(zh\/)?docs\//g, '](/zh/docs/') : `---\n${head}\n---\n\n${body.trimStart()}`);
+  write(`zh/${path}`, chinese ? chinese.replace(/\]\(https:\/\/hoterp\.ai\/(zh-Hans\/)?docs\//g, '](/zh-Hans/docs/') : `---\n${head}\n---\n\n${body.trimStart()}`);
 }
 write('chinese.json', JSON.stringify([...inChinese]));
 
