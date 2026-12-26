@@ -62,7 +62,7 @@ describe('Plans, inspections and holds', () => {
   });
 
   // No permission set stops whoever registered first. Without its inspection or its hold, what waits or is held would stay so for good.
-  it('nor does the owner of the installation, in any status and by any way in, who still writes a note', async () => {
+  it('nor does the owner of the installation, in any status, alone, together or from a file, who still writes a note', async () => {
     const owner = 'installer' as Role;
     Object.assign(room.tokens, { installer: await room.stack.signIn() });
     const inspections = [];
@@ -78,6 +78,8 @@ describe('Plans, inspections and holds', () => {
       expect(await add(owner, object, wanted[object as keyof typeof wanted]), object).toMatchObject(refused);
       // Several at once, and from a file.
       for (const [path, body] of [['deleteMany', { ids }], ['createMany', [wanted[object as keyof typeof wanted]]], ['import', { format: 'json', rows: [wanted[object as keyof typeof wanted]] }]] as const) await room.call(owner, 'POST', `/data/${object}/${path}`, body);
+      const operations = [...ids.map((id) => ({ object, action: 'delete', id })), { object, action: 'create', data: wanted[object as keyof typeof wanted] }];
+      for (const operation of operations) expect((await room.call(owner, 'POST', '/batch', { operations: [operation], atomic: true })).ok, `${object} ${operation.action}`).toBe(false);
       expect((await room.rows(object)).map(({ id }) => id).sort(), object).toEqual([...ids].sort());
     }
     expect(await save(owner, 'erp_inspection', inspections[0], { note: 'Behind the door' })).toMatchObject({ ok: true });
