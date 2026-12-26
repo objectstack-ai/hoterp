@@ -82,6 +82,7 @@ leaves the stock again, and what still waits or is held is cancelled. So the rev
 | Message | What to do |
 |---|---|
 | **… at … are too many, because … are ready there** | Report the operation before first, or fewer pieces. |
+| **… wait to be inspected and … are held** | The pieces are made, but not passed on yet. See [When the Pieces Are Inspected](#when-the-pieces-are-inspected). |
 | **… good at … are too many, because … still wants …** | The work order is for no more. Production can reopen it and raise its quantity. |
 | **Not enough … in …** | See [When Materials Are Missing](#when-materials-are-missing). |
 | **Choose the reason for the scrap** | Choose the **Reason for the Scrap**. |
