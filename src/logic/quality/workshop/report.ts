@@ -17,14 +17,16 @@ export const planForPieces = async (ctx: Ctx, { order, operation, isLast }: { or
 
 /**
  * Makes the one inspection of the good pieces and answers its number. It is called in the `check` of `postRows`, only when `planForPieces` answered a plan, when the report has its
- * id and its number and the numbers of the order are written. `batch` is the one that the report made or dated, or null.
+ * id and its number and the numbers of the order are written. `batch` is the one that the report made or dated, or null, and `supplier` who did the operation, when it was done outside.
  */
 export const inspectPieces = async (
-  ctx: Ctx, { order, operation, report, batch, inspected_by }: { order: WorkOrder; operation: Operation; report: Omit<Row, 'id'>; batch: AppRecord<'erp_batch'> | null; inspected_by: string },
+  ctx: Ctx, { order, operation, report, batch, inspected_by, supplier }: {
+    order: WorkOrder; operation: Operation; report: Omit<Row, 'id'>; batch: AppRecord<'erp_batch'> | null; inspected_by: string; supplier?: string | null;
+  },
 ): Promise<string> => {
-  // They are in no stock, so it names no warehouse: Finish brings them into the one that the order has then.
+  // They are in no stock, so it names no warehouse: Finish knows the one that they come into then.
   const goods = {
-    item: order.product, unit: order.base_unit, batch: batch && batch.id, work_order: order.id, operation: operation.id,
+    item: order.product, unit: order.base_unit, batch: batch && batch.id, work_order: order.id, operation: operation.id, supplier,
     source_object: 'erp_production_report', source_record: report.id, source_line: report.id, source_line_number: 0, source_document_number: report.report_number,
   };
   const [id] = await makeInspections(ctx, [{ goods, quantity: report.good_quantity, kind: 'made', plan: inspected_by }]);

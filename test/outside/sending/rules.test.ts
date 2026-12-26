@@ -112,11 +112,11 @@ describe('Sending', () => {
     it('an issue is reversed as long as its pieces are still there', async () => {
       const { id } = await shop.usualOrder();
       const { document } = await shop.move(id, { pieces: 12 });
-      const report = await shop.received(id, 5);
+      const receipt = await shop.received(id, 5);
       expect(await shop.issues.reverse(document)).toMatchObject({
         code: 'MORE_THAN_AT_SUPPLIER', message: expect.stringMatching(/cannot be reversed: it took 12 pieces along, and only 7 are still at Bright Coating for 20 Coat\. Reverse first what brought them back\.$/),
       });
-      await shop.good(shop.reverseReport(report));
+      await shop.reverseReceipt(receipt);
       const { id: reversal } = await shop.issues.reverse(document);
       expect(await shop.issues.issue(reversal)).toMatchObject({ status: 'reversal', pieces_quantity: 12, supplier_name: 'Bright Coating' });
       expect(await shop.numbers(id)).toEqual([0, 0, 12, 20, 12]);
@@ -152,7 +152,7 @@ describe('Sending', () => {
     it('an issue is reversed also when the operation is done in the house by now, once its pieces are not counted as back', async () => {
       const { id } = await shop.usualOrder();
       const { document } = await shop.move(id, { pieces: 12 });
-      const report = await shop.received(id, 12);
+      const receipt = await shop.received(id, 12);
       await shop.good(shop.reopen(id));
       await shop.good(shop.change(id, 20, { service: null }));
       await shop.good(shop.release(id));
@@ -160,7 +160,7 @@ describe('Sending', () => {
         code: 'MORE_THAN_AT_SUPPLIER',
         message: expect.stringMatching(/cannot be reversed: it took 12 pieces along for 20 Coat, which is done in the house now, and they are back\. Reverse first what brought them back; to reverse a return, name the service of the operation again before\.$/),
       });
-      await shop.good(shop.reverseReport(report));
+      await shop.reverseReceipt(receipt);
       expect(await shop.issues.reverse(document)).not.toHaveProperty('code');
     });
 

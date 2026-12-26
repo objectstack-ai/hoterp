@@ -10,6 +10,8 @@ describe('The orders of the demo company', () => {
   beforeAll(async () => {
     const opened = await openOrderroom({ ...config, data: [staff, ...config.data!] } as typeof config);
     room = { ...opened, ...confirming(opened) };
+    // One customer is above the limit and one on hold (test/money/credit/demo.test.ts). Here it is about the orders.
+    for (const { id } of await room.rows('erp_customer')) expect(await room.call('accountsManager', 'PATCH', `/data/erp_customer/${id}`, { credit_limit: null, on_hold: false })).toMatchObject({ ok: true });
   });
   afterAll(() => room?.close());
   const SIDES = ['sales', 'purchase'] as const;

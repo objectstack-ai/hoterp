@@ -32,7 +32,7 @@ export const PurchaseReceiptLine = ObjectSchema.create({
     ...movedLine('erp_purchase_order_line', 'erp_purchase_receipt_line', { field: 'supplier', from: 'purchase_receipt.supplier' }),
     hold: holdOfLine,
     // Stage 5B, rule 276 of docs/stages/05/design.md: for a line of outside work, whose quantity is the good pieces. Posting makes the report from them.
-    scrapped_quantity: { ...madeQuantity('Scrapped', 'For outside work: pieces that the supplier lost or spoiled.'), min: 0, defaultValue: 0 },
+    scrapped_quantity: { ...madeQuantity('Scrapped', 'For outside work: pieces that the supplier lost or spoiled. In the base unit.'), min: 0, defaultValue: 0 },
     scrap_reason: { type: 'select', label: 'Reason for the Scrap', options: scrapReasons, inlineHelpText: 'Only when pieces were scrapped.' },
     batch_number: {
       type: 'text',

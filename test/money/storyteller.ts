@@ -258,10 +258,12 @@ export const billsToCustomers = (more: Partial<Record<MoneyKind, boolean>> = {})
   same,
   // Suppliers' opening items and credits are posted by a card of their own.
   skip: (step, stage, model) => {
+    const open = (item: string) => model.money.items('sales').some(({ id }) => id === item);
     if (step.do === 'save money bill') return step.bill.side === 'purchase';
-    if (step.do === 'save payment') return ['paid', 'received back'].includes(step.payment.kind);
+    // A payment may name what is not open here, because something before it was left out.
+    if (step.do === 'save payment') return ['paid', 'received back'].includes(step.payment.kind) || (step.payment.lines ?? []).some(({ item }) => item !== undefined && !open(item));
     if ('payment' in step && !payments.has(step.payment)) return true;
-    if (step.do === 'match' || step.do === 'write off') return step.items.some((one) => !model.money.items('sales').some(({ id }) => id === (typeof one === 'string' ? one : one.item)));
+    if (step.do === 'match' || step.do === 'write off') return step.items.some((one) => !open(typeof one === 'string' ? one : one.item));
     if (step.do === 'undo') return !model.money.matches().some(({ number }) => number === step.match);
     if (step.do === 'credit') return model.order(step.orders[0]).kind === 'purchase';
     return 'bill' in step && typeof step.bill === 'string' && !model.money.bills().includes(step.bill) && !bills.has(step.bill);
