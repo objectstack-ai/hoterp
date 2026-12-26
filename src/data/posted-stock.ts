@@ -14,14 +14,15 @@ import { StockCount } from '../objects/stock-count.object.js';
 import { StockLedger } from '../objects/stock-ledger.object.js';
 import { StockMovementLine } from '../objects/stock-movement-line.object.js';
 import { StockMovement } from '../objects/stock-movement.object.js';
+import { takenForTops } from './quality/workshop.js';
 import saved from './posted-stock.json' with { type: 'json' };
 
-// Two months of posted stock at Maple Lane Furniture, with the orders it was bought and sold on: what the real actions wrote when
-// test/mixed/demo.test.ts played the story of test/mixed/maple-lane.ts. ⛔ posted-stock.json is never edited by hand. The head of that test says how to save it anew.
+// Two months of posted stock at Maple Lane Furniture, with the orders it was bought, sold and made on: what the real actions wrote when
+// test/mixed/demo.test.ts played the story of test/mixed/maple-lane.ts. The work orders are taken from here by ./making/company.ts. ⛔ posted-stock.json is never edited by hand. The head of that test says how to save it anew.
 //
 // Days are counted back from the day the development server first loads them, so the demo company is always up to date: 42 is 42 days
 // before, and "42 10:15:00" is a quarter past ten on that day, in UTC. The documents have the first numbers of the company, so this
-// list stands before the drafts and before the orders that wait in index.ts, and after the prices, whose services were sold.
+// list stands before the drafts and before the orders that wait in index.ts, and after the prices, whose services were sold, and the batches that were made.
 const env: Seed['env'] = ['dev'];
 
 const day = (ago: number) => cel`daysAgo(${ago})`;
@@ -31,8 +32,11 @@ const moment = (text: string) => {
   return cel`daysAgo(${Number(ago)}) + duration(${`${hours}h${minutes}m${seconds}s`})`;
 };
 
-const DAYS = ['order_date', 'promised_on', 'expected_on', 'receipt_date', 'delivery_date', 'bill_date', 'due_date', 'rate_date', 'item_date', 'entry_date'];
-const MOMENTS = ['first_confirmed_at', 'difference_accepted_at', 'posted_at', 'created_at'];
+const DAYS = [
+  'order_date', 'promised_on', 'expected_on', 'receipt_date', 'delivery_date', 'made_on', 'expires_on', 'start_on', 'due_on', 'finished_on', 'last_posted_on', 'issue_date', 'report_date',
+  'bill_date', 'due_date', 'payment_date', 'rate_date', 'item_date', 'entry_date',
+];
+const MOMENTS = ['first_confirmed_at', 'first_released_at', 'difference_accepted_at', 'posted_at', 'created_at'];
 /** Rows as they are saved, their days and moments counted back from today. A row has the fields that are not what a new one has. */
 export const counted = (rows: object[]) => rows.map((row) => Object.fromEntries(
   Object.entries(row).map(([field, value]) => [field, DAYS.includes(field) ? day(value) : MOMENTS.includes(field) ? moment(value) : value]),
@@ -70,13 +74,14 @@ export const postedStock: Seed[] = [
   defineSeed(StockLedger, {
     env,
     externalId: 'id',
-    // Its source is named by an object and a record, which is not a lookup, so the loader does not see by itself that the documents come first.
-    dependsOn: ['erp_stock_movement', 'erp_stock_count', 'erp_purchase_receipt', 'erp_delivery'],
+    // Its source is named by an object and a record, which is not a lookup, so the loader does not see by itself that the documents come first. ⛔ Not the reports: an inspection names
+    // the ledger row with which pieces came in, and a report by its receipt line a hold, so there is no order in which each comes after what it names. So the reports have ids of the form that the loader takes as they are.
+    dependsOn: ['erp_stock_movement', 'erp_stock_count', 'erp_purchase_receipt', 'erp_delivery', 'erp_material_issue'],
     records: saved.ledger.map((row) => ({ ...row, ledger_date: day(row.ledger_date), posted_at: moment(row.posted_at) })),
   }),
   defineSeed(StockBalance, {
     env,
     externalId: 'id',
-    records: saved.balances.map((row) => ({ ...row, ...(row.last_counted_at ? { last_counted_at: moment(row.last_counted_at) } : {}) })),
+    records: saved.balances.map((row) => ({ ...row, ...(row.warehouse === 'WORKSHOP' && takenForTops(row.item) ? { on_hand: Number((row.on_hand - takenForTops(row.item)).toFixed(5)) } : {}), ...(row.last_counted_at ? { last_counted_at: moment(row.last_counted_at) } : {}) })),
   }),
 ];

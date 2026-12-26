@@ -1,7 +1,7 @@
 import type { When } from './maple-lane';
 
 /**
- * What Maple Lane Furniture bought and sold on orders in the same two months: nine purchase orders and ten sales orders, with the receipts and deliveries
+ * What Maple Lane Furniture bought and sold on orders in the same two months: nine purchase orders and eleven sales orders, with the receipts and deliveries
  * for them. All of it is finished but the last order on either side, of which something is still to come. The orders that wait are in src/data/orders/.
  *
  * Prices are left to the price lists of src/data/orders/prices.ts, unless those have none for that unit or currency.
@@ -52,8 +52,8 @@ export const TRADE: OrderEvent[] = [
   ...bought(41, 'S-1006', { due: 37, lines: [['GLU-WOOD', 1, { unit: DRUM }], ['GLU-CONT', 4, { unit: BOTTLE }]] },
     [37, theirs('OA-88190'), [1, 1, { unit: DRUM, batch: 'WG-215' }], [2, 4, { unit: BOTTLE, batch: 'CA-81' }]]),
   ...bought(40, 'S-1002', { due: 33, lines: [['BRD-BIR-12', 1, { unit: PALLET }]] }, [34, theirs('LP-6620'), [1, 1, { unit: PALLET }]]),
-  ...bought(39, 'S-1005', { due: 28, lines: [['OIL-NAT', 2, { unit: DRUM }], ['OIL-WHT', 2, { unit: GALLON }]] },
-    [28, theirs('HH-70213'), [1, 2, { unit: DRUM, batch: 'HN-4502' }], [2, 2, { unit: GALLON, batch: 'HW-3388' }]]),
+  ...bought(39, 'S-1005', { due: 28, lines: [['OIL-NAT', 3, { unit: DRUM }], ['OIL-WHT', 2, { unit: GALLON }]] },
+    [28, theirs('HH-70213'), [1, 3, { unit: DRUM, batch: 'HN-4502' }], [2, 2, { unit: GALLON, batch: 'HW-3388' }]]),
   // The panels came first, and the edging three days after them.
   ...bought(32, 'S-1001', { due: 25, lines: [['BRD-OAK-18', 1, { unit: PALLET }], ['EDG-OAK-22', 2, { unit: ROLL }]] },
     [25, theirs('NW-20742'), [1, 1, { unit: PALLET }]], [22, theirs('NW-20758'), [2, 2, { unit: ROLL }]]),
@@ -75,6 +75,9 @@ export const TRADE: OrderEvent[] = [
   ...sold(28, 'C-2008', { due: 24, values: { customer_order_number: 'AC-1190' }, lines: [['DSK-160', 3, { price: 475 }], ['SHF-5', 1, { price: 199 }]] }, [24, {}, [1, 3], [2, 1]]),
   ...sold(21, 'C-2009', { due: 18, values: { customer_order_number: 'RSD-2217', customer_address: 'Riverside Elementary School' }, lines: [['DSK-120', 4], ['SHF-5', 6], ['CHR-OAK', 8]] },
     [18, { note: 'The janitor opens the gate at 11.' }, [1, 4], [2, 6], [3, 8]]),
+  // The first big desks: their batch is the number of the work order that made them.
+  ...sold(20, 'C-2005', { due: 17, values: { customer_order_number: 'HD-318' }, lines: [['DSK-180', 3, { price: 689 }], ['SRV-DLV', 1, SERVICE]] },
+    [17, {}, [1, 3, { batch: 'WO-000004' }], [2, 1]]),
   ...sold(14, 'C-2001', { due: 11, values: { customer_order_number: 'BB-0087', note: 'The third table is no longer needed.' }, lines: [['TBL-180', 3], ['CHR-UPH', 4]] },
     [11, {}, [1, 2], [2, 4]]),
   { ago: 10, at: '09:10', by: 'sales', closes: 'BB-0087' },

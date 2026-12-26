@@ -1,5 +1,6 @@
 import { F, P, cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { QUALITY_LISTS } from './quality-fields.js';
 import { ISSUE_REASONS, OTHER_REASON, RECEIPT_REASONS } from './stock-reasons.js';
 
 /** Rule 173: parts taken for a machine, and those brought back. The hook of the movement empties both fields on any other one. */
@@ -49,6 +50,7 @@ export const StockMovement = ObjectSchema.create({
   ],
   relatedLists: [
     { list: 'erp_stock_movement_line', label: 'Lines', columns: ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'unit_cost'] },
+    ...QUALITY_LISTS,
     { list: 'erp_stock_movement', label: 'Reversed By' },
     '*',
   ],
@@ -166,6 +168,8 @@ export const StockMovement = ObjectSchema.create({
       inlineHelpText: 'The job these parts are for. It may be done already.',
     },
     note: { type: 'textarea', label: 'Note', maxLength: 2000, inlineHelpText: 'With the reason Other, say what happened: such a movement is not posted without a note.' },
+    // Written by Post as its last write, and by Reverse on the reversal: the hook of src/hooks/costs.hook.ts waits for it, and what is valued has its order from it.
+    posted_at: { type: 'datetime', label: 'Posted At', readonly: true, hidden: true },
     // The highest number a line has had. The line hook gives a new line the next one.
     last_line_number: { type: 'number', label: 'Last Line', scale: 0, defaultValue: 0, readonly: true, hidden: true },
     // For the bodies that post. A body is not told what day it is where the company is, but a formula knows.
@@ -191,5 +195,5 @@ export const StockMovement = ObjectSchema.create({
       message: `This is not a reason for ${type === 'issue' ? 'an issue' : 'a receipt'}. Choose another one.`,
     })),
   ],
-  indexes: [{ fields: ['status', 'movement_date'] }, { fields: ['equipment'] }, { fields: ['maintenance_job'] }],
+  indexes: [{ fields: ['status', 'movement_date'] }, { fields: ['reverses'] }, { fields: ['equipment'] }, { fields: ['maintenance_job'] }],
 });

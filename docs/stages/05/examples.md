@@ -718,6 +718,20 @@ refused, because 4 would do.
 
 Rules 263, 264.
 
+### EX-05-94 Rework that waits for a purchase order
+
+A work order that is released makes 10 PIN out of 10 PIN: start on T+2, due on T+4. A purchase order brings 10 PIN on T+6. A customer needs
+10 on T+10. A run. In a second case the customer needs them on T+7. In a third the purchase order brings only 6. In a fourth there is no
+purchase order; the suggestion is then ordered, expected on its day, and the plan is run again.
+
+**Answer.** No suggestion, and nothing under *could not be planned*. The work order takes the 10 of the purchase order and not its own:
+*needed earlier*, T+2, on the purchase order, and no message on the work order. In the second case the customer is under *Late for
+customers*, possible T+8, because the work order is ready four days late. In the third: order 4 for T+10; the work order takes its own
+product, waits for itself and gets *needed earlier*, T+2, and the customer is served in time. In the fourth: order 10 for T+10, and the work order waits for itself;
+after that the draft feeds the work order, and the customer is possible T+12.
+
+Rules 257, 259, 261.
+
 ## More on outside work
 
 ### EX-05-81 Owed at the supplier
@@ -829,6 +843,140 @@ HANGER is *when reported* from COATER, which is empty. *Weld* has reported 12, a
 
 Rules 276, 277.
 
+### EX-05-95 A report of another operation
+
+After EX-05-31. *Pack* reports 9 good and 1 scrapped.
+
+**Answer.** Of *Coat*: left to do 11 (20 + 1 − 10), on order 10, to order 1, not needed 0; ready 1, at the supplier 1, to send 0.
+HANGER needs 44, so 4 are still needed and *Coat* stands on *to send*. *Order Outside Work* makes a draft for 1. The purchase order is
+as it was.
+
+Rule 278, *Objects*.
+
+### EX-05-96 Not needed, in every state
+
+a. EX-05-89 while the order is reopened, with 15 typed. b. EX-05-86, then the quantity of the draft is set to 15 and saved, then to
+25. c. EX-05-44 after the purchase order is closed.
+
+**Answer.** a. Not needed 0: *to make* is still 20, and *something to send* is no, whatever is still needed. After Release 5. b. 0, then 5, then 0. c. Not needed 0; at the supplier is still
+1, and *Coat* stays on that list.
+
+Rule 278.
+
+### EX-05-97 A closed order opened again
+
+The usual order, 20 COATING confirmed, 12 sent. Receive 5 + 0. The purchase order is closed, reopened and closed again. In another
+case EX-05-84 was done and the order of Oak Works confirmed before Bright Coating's is reopened; that one is confirmed, then its line
+is set to 5 and it is confirmed.
+
+**Answer.**
+
+| Of *Coat* | open on the line | on order | left to do | to order | at the supplier |
+|---|---|---|---|---|---|
+| after the receipt | 15 | 15 | 15 | 0 | 7 |
+| closed | 0 | 0 | 15 | 15 | 7 |
+| reopened | 15 | 15 | 15 | 0 | 7 |
+| closed again | 0 | 0 | 15 | 15 | 7 |
+
+While it is reopened *Order Outside Work* makes nothing and names the order. In the other case on order is 30 after the Reopen (15
+of each supplier), left to do 15 and not needed 15. The first Confirm is refused: 15 are open on the line and the supplier of *Coat*
+is Oak Works. With the line at 5 it is confirmed: on order 15, not needed 0.
+
+Rules 32, 272, 278.
+
+### EX-05-98 Another work center
+
+A draft order for 20 FRAME; *Coat* stands at the work center of Bright Coating. *Galvanising* is a work center without a supplier.
+a. Oak Works is typed on *Coat*. b. Its work center is set to *Galvanising*. c. The order is released. d. Oak Works is typed again.
+e. The work center is set back. In another case the work center is set to *Galvanising* and Oak Works typed in one save.
+
+**Answer.** a. Oak Works. b. No supplier. c. Refused: *Coat* has none. d. Oak Works. e. Bright Coating. In the other case Oak Works.
+
+Rule 271.
+
+### EX-05-99 Held by a reopened purchase order
+
+The usual order. A purchase order line of 12 COATING for *Coat* is confirmed, 12 are sent, and 12 + 0 received. The purchase order
+is reopened. The work order is reopened and *Coat* given Oak Works. Then the purchase order is confirmed as it is, *Coat* given Oak
+Works again, the work order released, and *Order Outside Work* pressed.
+
+**Answer.** After the receipt: open 0, on order 0, left to do 8, to order 8, at the supplier 0. The first change is refused and names
+the purchase order. The second is accepted. A draft for Oak Works with 8 COATING.
+
+Rule 271.
+
+### EX-05-100 A service that is named
+
+COATING stands on the active bill of FRAME, and no order line names it. Its base unit is set to kilogram; its decimals to 2; its kind
+to stock. Then the base unit of a service that only a draft bill names is changed.
+
+**Answer.** The first three are refused. The fourth is saved, and Activate then refuses that bill if the service no longer fits.
+
+Rules 50, 271, 279.
+
+### EX-05-101 Named afterwards
+
+A draft bill of FRAME on which 2 HANGER are *when reported* with *Coat*, and *Coat* names no service. COATING is named on *Coat*.
+Then HANGER is set to *when reported*, and the name of *Coat* is changed. The bill is activated and an order made from it. In another
+case *Coat* of a released order has no service and has reported 5, which took 10 HANGER, while 12 are welded; the order is reopened, COATING
+named, and the order released.
+
+**Answer.** HANGER is *by hand* after the first save and TUBE as it was. Then *when reported*, and it stays. On the order it is *when
+reported*, as on the bill. In the other case HANGER stays *when reported*: a ledger row names it. After the Release *sent* is 5,
+at the supplier 0 and to send 7.
+
+Rules 101, 107, 274.
+
+### EX-05-102 Issue, and Send
+
+The usual order with one more material: 1 BOARD *by hand* with *Pack*; MAIN also holds 30 BOARD. *Issue*. Then *Issue* on the order
+of EX-05-39.
+
+**Answer.** One draft with 20 BOARD; the answer names *Send* for HANGER at *Coat*. On the other order no draft, and the answer names
+*Send* for *Make*. *Send* gives what EX-05-31 and EX-05-39 say.
+
+Rules 112, 274.
+
+### EX-05-103 A copy
+
+A confirmed purchase order of Bright Coating: 20 COATING for *Coat* at 6.00, and 100 HANGER at 0.40. Copy. Then Copy of the purchase
+order of EX-05-31.
+
+**Answer.** A draft with one line, 100 HANGER at 0.40; the answer says that one line for outside work was left out. On order of *Coat*
+is 20 as before. The second Copy is refused and names *Order Outside Work*.
+
+Rules 30, 272.
+
+### EX-05-104 Expected on
+
+The usual order. Two confirmed purchase orders for *Coat*: 12 COATING expected on T+5, and 8 expected on T+9. Receive 12 + 0 for
+the first. Change dates sets the second to T+3. The second is closed. Production, without part 4B, opens *Coat* and then the purchase
+order.
+
+**Answer.**
+
+| | on order | expected on |
+|---|---|---|
+| both confirmed | 20 | T+5 |
+| after the receipt | 8 | T+9 |
+| after Change dates | 8 | T+3 |
+| the second closed | 0 | empty |
+
+Production reads both numbers on the operation and cannot open the purchase order.
+
+Rules 30, 278, *Who may do what*.
+
+### EX-05-105 Who reads the supplier
+
+*Shop Floor* opens the usual order of EX-05-31 and then Bright Coating. *Fetches Materials* presses *Send* on *Coat*, posts the issue
+and prints it. Then Bright Coating is renamed.
+
+**Answer.** *Coat* shows the name; the supplier cannot be opened. The issue is posted, and its print has the name and the delivery
+address of Bright Coating and the number of the purchase order. The posted issue keeps the old name; *Coat* shows the new one after
+the next Release.
+
+Rules 271, 274, *Who may do what*.
+
 ## What outside work costs (part 5C)
 
 TUBE costs 2.00, HANGER 0.50. Work centers have no rate.
@@ -919,3 +1067,165 @@ in the next month.
 the bill 120.00 and used in making 140.00.
 
 Rule 293.
+
+## More on rework
+
+### EX-05-106 Rework fed from another place
+
+SHOP holds 10 PIN. Two work orders are released, each makes 10 PIN out of 10 PIN, start on T+2, due on T+4. W1 takes them from MAIN and brings
+them into MAIN, W2 takes them from SHOP and brings them into MAIN. A purchase order brings 10 PIN into MAIN on T+30. A customer needs 20 from MAIN
+on T+60. SHOP is planned *by itself*. A run.
+
+**Answer.** No suggestion, and nothing under *could not be planned*. W2 takes the stock of SHOP. It could not come to wait for W1, so for W1 it is a
+supply like any other, and it comes before the purchase order: *needed earlier*, T+2, on W2. W1 is ready T+6, two days late. The customer gets
+the 10 of W1 and the 10 of the purchase order, in time: *too early*, T+60, on both.
+
+Rules 257, 259, 261.
+
+### EX-05-107 A circle over two places
+
+Nothing is on hand. Two work orders are released, each makes 10 PIN out of 10 PIN, start on T+2, due on T+4. W2 takes them from SHOP and brings
+them into MAIN, W3 takes them from MAIN and brings them into SHOP. A purchase order brings 10 PIN into MAIN on T+30. A customer needs 10 from MAIN
+on T+60. SHOP is planned *by itself*. A run. In a second case there is no purchase order.
+
+**Answer.** W2 could come to wait for W3, so W3 takes the purchase order before what W2 makes: *needed earlier*, T+2, on the purchase order, and
+W3 is ready T+32. W2 has nothing else than what W3 makes: *needed earlier*, T+2, on W3, and W2 is ready T+34. The customer gets it in time: *too
+early*, T+60, on W2. There is no suggestion. In the second case W2 and W3 take from each other and wait for each other, and PIN is named under *could not be planned*;
+the customer's 10 are not covered: order 10 for T+60.
+
+Rules 257, 259, 260, 261.
+
+### EX-05-108 A draft for nothing
+
+PIN is made here in this example, takes 12 days and has an active bill without planned materials. A work order for 0 PIN was never released, due T+6. A
+customer needs 4 on T+30. A run. In a second case the work order is for 4.
+
+**Answer.** Make 4 for T+30, start on T+18, and no message on the work order, although T+6 less 12 days is over: it keeps the plan from nothing. In the
+second case no suggestion; on the work order *too early*, T+30, and not *still a draft*, because T+30 less 12 days is T+18.
+
+Rules 255, 257, 261.
+
+### EX-05-109 Nobody waits for what is finished
+
+Two work orders are released, each makes 10 PIN out of 10 PIN in MAIN, start on T+2, due on T+4. WA takes them by hand; its 10 are reported before
+any were issued, and are used up since: it has nothing left to make and still needs 10. A purchase order brings 10 PIN into MAIN on T+30. A run.
+
+**Answer.** WA is no supply, so WB cannot come to wait for it. WA takes what WB makes, WB takes the purchase order: *needed earlier*, T+2, on both.
+No suggestion.
+
+Rules 255, 257, 261.
+
+### EX-05-110 A line added to a reopened order
+
+A purchase order for 10 PIN is confirmed, *expected on* T+15. It is reopened and a second line is added, 5 PIN for T+15. A customer needs 15 on T+20. A run.
+Then the order is confirmed. A run.
+
+**Answer.** Both runs count 15: the new line is on its way like any draft, 5 for T+15. No suggestion and no message.
+
+Rules 254, 255, 261.
+
+### EX-05-111 A request ordered to two places
+
+A submitted request for 10 PIN in MAIN, *needed by* T+15. Two drafts of purchase orders name its line, both *expected on* T+15: P1 with 10 into
+YARD, which is not planned, and P2 with 10 into MAIN. A customer needs 25 from MAIN on T+20. A run. In a second case P1 has 4, in a third 14. In a
+fourth there is one draft alone, 10 LEG into MAIN for T+15, which names that line, and another customer needs 15 LEG on T+20. In a fifth there is
+one draft alone for 10 PIN, which names the line and has no warehouse yet.
+
+**Answer.** For MAIN the request counts for nothing any more, because P1 takes all of it elsewhere, and P2 brings 10: order 15 PIN. In the second case
+the request counts 6 and P2 what goes beyond it, 4: order 15 again. In the third the request counts for nothing, not for less, and P2 for 10:
+order 15. In the fourth the LEG take nothing from the request, which counts 10: order 15 PIN; the draft brings 10 LEG, and the 5 that are
+missing are raised to 50. In the fifth the request counts 10 and the draft nowhere: order 15.
+
+Rule 255.
+
+### EX-05-112 What the paper says
+
+The usual order; the instructions of *Coat* say "RAL 9005". *Order Outside Work*; the draft is confirmed and printed. The work order is
+reopened, the instructions are changed to "RAL 9016", and it is released. The purchase order is printed again. Then it is reopened,
+confirmed and printed.
+
+**Answer.** *Work to Do* on the line names the work order, *Coat*, its instructions and FRAME, from the draft on. The first two prints say
+RAL 9005, the third, of revision 2, RAL 9016. *Outside Work* on the order is yes since the first Confirm. Nobody can type in either field.
+
+Rule 272.
+
+### EX-05-113 Made from now on, and bought once more
+
+PIN has a supplier. A customer needs 4 on T+10. A run. Then PIN is changed to *making*, takes 2 days and gets an active bill without planned
+materials. *Order* on the suggestion. A run. In another case PIN is made, takes 2 days and has that bill; after the run it is changed to
+*buying* and takes 5 days. *Make* on the suggestion. A run.
+
+**Answer.** The run suggests to order 4 on T+5. The draft purchase order has 4 PIN, *expected on* T+5 + 2 = T+7. The next run suggests
+nothing and has no message. In the other case the run suggests to make 4, start on T+8. The draft work order starts on T+8 and is due on T+8
++ 5 = T+13. The next run suggests nothing: *needed earlier*, T+10, on the work order, and the customer's line is on *Late for customers*
+with T+13.
+
+Rules 255, 259, 261, 263.
+
+### EX-05-114 A line for an operation that is gone
+
+A work order for 20 FRAME was never released. In the same instant Purchasing adds a line for *Coat* to a draft purchase order, and
+Production deletes *Coat*. Twenty rounds. Where both are done, the purchase order is confirmed; then the line is deleted.
+
+**Answer.** Either one of the two is refused, or both are done and the line stays on the draft, in no *on order*. Confirm refuses that line
+and says to delete it. After that nothing of it is left.
+
+Rules 272, 279, *Order of writes*.
+
+### EX-05-115 What an issue tells
+
+The issue of EX-05-31 is posted. *Shop Floor* opens it, then Bright Coating, then the purchase order. *Fetches Materials* does the same, and
+Production where part 4B is not installed.
+
+**Answer.** All three read on the issue the name and the delivery address of Bright Coating and the number of the purchase order. None of
+them can open the supplier or the purchase order, and no price is shown.
+
+Rule 274, *Who may do what*.
+
+### EX-05-116 Done in the house, and still on order
+
+The usual order, 20 COATING confirmed, 5 pieces sent. Receive 5 + 0. The purchase order is closed. The work order is reopened, the service
+of *Coat* is emptied, and it is released. Then the purchase order is reopened. Its confirmation is tried; the line is set to 5, and it is
+confirmed.
+
+**Answer.**
+
+| Of *Coat* | on order | left to do | not needed | to order | to send |
+|---|---|---|---|---|---|
+| the work order released | 0 | 15 | 0 | 0 | 0 |
+| the purchase order reopened | 15 | 15 | 15 | 0 | 0 |
+| confirmed with 5 | 0 | 15 | 0 | 0 | 0 |
+
+While the purchase order is reopened, *Coat* stands under *not needed any more*, and Finish of the work order would name the purchase order.
+The first Confirm is refused: 15 are open on the line, and *Coat* has no service any more.
+
+Rules 271, 272, 278.
+
+### EX-05-117 Half a piece on a draft
+
+PIN has no decimals. 10 are needed on T+10. A draft request asks for 2.5 PIN, needed by T+10, which Submit would refuse. A run. Then the
+draft is put right to 3, and a run. In a second case the 2.5 stand on a line of a draft purchase order, expected on T+10. In a third the
+draft request asks for 1 box, and PIN has no unit box any more.
+
+**Answer.** 10 − 2.5 = 7.5: order 8 on T+5. After the draft is put right: 10 − 3 = 7, order 7 on T+5. In the second case order 8. In the
+third the box counts for nothing: order 10. No message on any of the drafts: T+10 less 5 days is not before today.
+
+Rules 255, 257, 258, 261.
+
+### EX-05-118 Half a piece of outside work
+
+The usual order. A draft purchase order for Bright Coating has a line of 2.5 COATING for *Coat*, which Confirm would refuse. *Order Outside
+Work* on *Coat*. Then the first line is put right to 2, and both orders are confirmed.
+
+**Answer.** 20 − 2.5 = 17.5: a draft for 18, and the answer names the first draft. Confirmed: on order 2 + 18 = 20, to order 0, not needed 0.
+
+Rules 272, 273, 278.
+
+### EX-05-119 A service with more decimals than its product
+
+The usual order, but COATING has 1 decimal. A draft purchase order for Bright Coating has a line of 2.5 COATING for *Coat*. *Order Outside
+Work* on *Coat*.
+
+**Answer.** 20 − 2.5 = 17.5: a draft for 18, because a FRAME has no decimals.
+
+Rules 271, 273.

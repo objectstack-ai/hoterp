@@ -76,9 +76,14 @@ test('the page of an item shows its bills of materials and those it is used in',
   await activated('BOARD', 'SCREW');
   await activated('PANEL', 'BOARD');
   await openAs(page, room.app, room.users.production, `erp_item/record/${room.idOf('BOARD')}`);
-  await page.getByRole('tab', { name: /^Bills of Materials/ }).click();
+  // Whoever sees many lists of an item finds the last ones behind More.
+  const show = async (list: RegExp) => {
+    await page.getByRole('button', { name: 'more tabs' }).click();
+    await page.getByRole('menuitem', { name: list }).click();
+  };
+  await show(/^Bills of Materials/);
   await expect(page.getByText('BOARD · 1')).toBeVisible();
-  await page.getByRole('tab', { name: /^Used In/ }).click();
+  await show(/^Used In/);
   await expect(page.getByText('PANEL · 1')).toBeVisible();
 });
 

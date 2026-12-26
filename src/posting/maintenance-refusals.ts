@@ -59,10 +59,27 @@ export const MAINTENANCE_REFUSALS = {
     status: 409,
     params: ['machine', 'value', 'date', 'from', 'to', 'grown', 'most'],
   },
+  READING_STAYS: {
+    message: 'A reading is not changed. Delete it and enter it again.',
+    status: 409,
+    params: ['job'],
+    reasons: {
+      job: { message: 'This reading was entered when {{job}} was finished, so it is not changed here. A maintenance manager corrects it on the job, with Correct Reading.' },
+      replacement: { message: 'This reading was entered when the meter was replaced, so it is not changed. Delete it, which deletes the other one of the replacement too, and press Replace Meter again.' },
+    },
+  },
   READING_OF_JOB: {
     message: 'This reading was entered when {{job}} was finished, so it is not deleted. A maintenance manager corrects it on the job, with Correct Reading.',
     status: 409,
     params: ['job'],
+  },
+  METER_REPLACED_ALREADY: {
+    message: '{{person}} replaced the meter of {{machine}} with the same two numbers at {{at}}, and it has not been read since. It is not replaced once more. If that replacement was wrong, delete one of its two readings: the other goes with it.',
+    status: 409,
+    params: ['machine', 'person', 'at'],
+    reasons: {
+      by_nobody: { message: 'The meter of {{machine}} was replaced with the same two numbers at {{at}}, and it has not been read since. It is not replaced once more. If that replacement was wrong, delete one of its two readings: the other goes with it.' },
+    },
   },
   METER_READ_SINCE: {
     message: 'These two readings are the replacement of the meter of {{machine}}, and the new meter has been read since. Delete the later readings first.',
@@ -158,7 +175,8 @@ export const MAINTENANCE_REFUSALS = {
     reasons: { run: { message: '{{job}} cannot be reopened, because its plan has a later job: {{later}}, due at a run of {{due_run}}.' } },
   },
 
-  // Document states: what stays on a job
+  // Document states: a job is never deleted, and what stays on it
+  JOB_STAYS: { message: '{{job}} is part of the history of its machine and cannot be deleted. If nobody is to do it, press Cancel Job.', status: 409, params: ['job'] },
   STEP_STAYS: {
     message: 'The step "{{step}}" came with the job, so it stays. When it is not done, enter the result Does Not Apply.',
     status: 409,

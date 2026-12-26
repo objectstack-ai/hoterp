@@ -1,6 +1,6 @@
 /**
- * Rules 1 and 2 of docs/stages/01/design.md: the base quantity of a line. The source text goes in front of every body that needs
- * it, because a body cannot import: the line hook, Post, and Fill in batches. ⛔ Never copy it by hand.
+ * Rules 1 and 2 of docs/stages/01/design.md: the base quantity of a line. The functions of src/logic/quantities.ts as a source
+ * text, for the calculation of a plan, which is still one. test/shared-code.test.ts holds the two together. ⛔ Never copy it by hand.
  *
  * Quantities are counted in whole hundred-thousandths, the smallest quantity any item has. Those are exact in a JavaScript number up to
  * 15 digits, which is all a quantity field holds. Only the product of two of them needs more, so it is a BigInt.
@@ -9,6 +9,7 @@
  * - `inDecimals(150000, 3)` is '1.500', to show to a person.
  * - `baseQuantity(line, item, unit)` answers `{ base_units_per_unit, base_quantity }`, or `{ refusal }` for a line that breaks rule 1 or
  *   2, to be thrown or not. `unit` is the `erp_item_unit` of the line, and undefined when the item has none like it.
+ * - `askedQuantity(line, item, unit)` is how much the line of a draft asks for, as a whole number, where a draft is counted so that nothing is asked for twice.
  *
  * PLATFORM-CANDIDATE: conversion between units at write is asked of the platform in objectstack-ai/objectstack#44152.
  */
@@ -41,37 +42,11 @@ const baseQuantity = (line, item, unit) => {
   if (steps === 0n) return refuse('ROUNDS_TO_ZERO', factors);
   return { base_units_per_unit, base_quantity: fromWhole(Number(steps) * smallest) };
 };
-`;
-
-/**
- * Rule 26 of docs/stages/02/design.md: the base quantity of an order's line. It goes behind `QUANTITIES`. **Card 5 (#90) owns it**, for Confirm, which
- * alone writes it to the line. Card 4 takes `baseUnitsOf` for a price that is for the base unit (rule 28).
- *
- * - `baseUnitsOf(line, item, unit)`: how many base units one of the line's unit is. A line that was confirmed keeps what its unit held then, until it
- *   is saved with another unit. Undefined when the item has no such unit.
- * - `orderLineQuantity(line, item, unit)` answers as `baseQuantity` does. A line may be zero once it was confirmed, and only then.
- * - `mostFor(ordered, item)`: how much may be delivered, less what is to be replaced, for a line that orders so much: rule 35. Both are whole numbers. It
- *   is counted in a BigInt, and rounded down to the item's decimals.
- *
- * `unit` is the `erp_item_unit` of the line, and undefined when the item has none like it.
- */
-export const ORDER_LINE_QUANTITY = `
-const unitOfLine = (line, unit) => (line.confirmed && !line.unit_changed ? { base_units_per_unit: line.base_units_per_unit } : unit);
-const baseUnitsOf = (line, item, unit) => {
-  if (!line.unit || line.unit === item.base_unit) return 1;
-  const held = unitOfLine(line, unit);
-  return held && fromWhole(whole(held.base_units_per_unit));
-};
-const orderLineQuantity = (line, item, unit) => {
-  if (whole(line.quantity) !== 0) return baseQuantity(line, item, unitOfLine(line, unit));
-  const params = { line: String(line.line_number), item: item.code };
-  if (!line.confirmed) return { refusal: { code: 'ZERO_ON_NEW_LINE', params } };
-  const base_units_per_unit = baseUnitsOf(line, item, unit);
-  return base_units_per_unit === undefined ? { refusal: { code: 'UNIT_NOT_OF_ITEM', params } } : { base_units_per_unit, base_quantity: 0 };
-};
-const mostFor = (ordered, item) => {
-  const hundredths = 10000 + Math.round(Number(item.may_exceed_percent || 0) * 100);
-  const step = BigInt(10 ** (5 - Number(item.decimals)));
-  return Number((BigInt(ordered) * BigInt(hundredths)) / 10000n / step * step);
+const askedQuantity = (line, item, unit) => {
+  const { refusal, base_quantity } = baseQuantity(line, item, unit);
+  if (!refusal) return whole(base_quantity);
+  if (refusal.code === 'QUANTITY_NOT_ABOVE_ZERO' || refusal.code === 'UNIT_NOT_OF_ITEM') return 0;
+  const each = !line.unit || line.unit === item.base_unit ? 1 : unit.base_units_per_unit;
+  return Number((BigInt(whole(line.quantity)) * BigInt(whole(each))) / 100000n);
 };
 `;

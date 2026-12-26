@@ -1,27 +1,10 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import { PURCHASE_ORDER, SALES_ORDER } from '../posting/drafts.js';
-import { countingRequests, ORDER_BUTTON_REFUSALS, orderButtonBody, type OrderSide } from '../posting/order-buttons.js';
+import { reopenPurchaseOrder, reopenSalesOrder } from '../logic/orders/end-order.js';
+import { ORDER_BUTTON_REFUSALS } from '../posting/order-buttons.js';
 import { refusals } from '../posting/refusals.js';
 
-/**
- * Rule 30: the order keeps its number, its quantities and its reservations, and nothing moves for it until it is confirmed again. A closed order is
- * live again from then on, so what was given up is open again. What Close released stays free until the next Confirm.
- */
-const reopen = (side: OrderSide, capability: string) => ({
-  refusals: refusals(...ORDER_BUTTON_REFUSALS),
-  body: orderButtonBody(side, `
-const id = pressedOn('${capability}');
-return ctx.api.transaction(async () => {
-  const order = await takeOwn(id, [['confirmed', 'draft'], ['closed', 'draft']], 'reopen');
-  if (order.was !== 'closed') return;
-  ${countingRequests(side, `for (const line of await Line.find({ where: { ${side.field}: id, confirmed: true }, limit: 1000 })) {
-    const open = openOn(line, order);
-    if (open) await Line.update({ id: line.id, ...toBillOn({ ...line, open_quantity: fromWhole(open) }), open_quantity: fromWhole(open) });
-  }`)}
-}, { require: true });
-`),
-});
+const mayRefuse = refusals(...ORDER_BUTTON_REFUSALS);
 
 export const ReopenSalesOrder = defineAction({
   name: 'erp_reopen_sales_order',
@@ -36,7 +19,10 @@ export const ReopenSalesOrder = defineAction({
   confirmText: 'Reopen {{ record.order_number }} to change it? Nothing is delivered for it until it is confirmed again.',
   successMessage: '{{ record.order_number }} can be changed now. Confirm it when you are done.',
   refreshAfter: true,
-  ...reopen(SALES_ORDER, 'erp_keep_sales_orders'),
+  refusals: mayRefuse,
+  handler: reopenSalesOrder,
+  capabilities: ['api.read', 'api.write', 'api.transaction'],
+  timeoutMs: 30_000,
 });
 
 export const ReopenPurchaseOrder = defineAction({
@@ -52,5 +38,8 @@ export const ReopenPurchaseOrder = defineAction({
   confirmText: 'Reopen {{ record.order_number }} to change it? Nothing is received for it until it is confirmed again.',
   successMessage: '{{ record.order_number }} can be changed now. Confirm it when you are done.',
   refreshAfter: true,
-  ...reopen(PURCHASE_ORDER, 'erp_keep_purchase_orders'),
+  refusals: mayRefuse,
+  handler: reopenPurchaseOrder,
+  capabilities: ['api.read', 'api.write', 'api.transaction'],
+  timeoutMs: 30_000,
 });

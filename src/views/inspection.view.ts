@@ -10,6 +10,9 @@ const columns = [
   { field: 'status' },
   { field: 'kind' },
   { field: 'warehouse' },
+  // Of pieces in the workshop, which are in no warehouse yet.
+  { field: 'work_order' },
+  { field: 'operation' },
   { field: 'batch' },
   { field: 'supplier' },
   { field: 'plan' },
@@ -19,7 +22,10 @@ const columns = [
   { field: 'unit', hidden: true },
 ];
 const filters = (...fields: string[]) => ({ element: 'dropdown' as const, fields: fields.map((field) => ({ field })) });
-const accept = { name: 'erp_accept_inspections', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Accept', icon: 'check-check' };
+const accept = {
+  name: 'erp_accept_inspections', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Accept', icon: 'check-check',
+  confirmText: 'Accept {{ count }} inspections, with nothing rejected? This cannot be undone. An inspection with checks to fill in is left alone.',
+};
 
 export const InspectionViews = defineView({
   list: {

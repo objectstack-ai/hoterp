@@ -5,6 +5,8 @@ import { BillOfMaterials } from '../../objects/bill-of-materials.object.js';
 import { Item } from '../../objects/item.object.js';
 import { WorkCenter } from '../../objects/work-center.object.js';
 import { masterData } from '../master-data.js';
+import { RATE } from '../money/master-data.js';
+import { TOPS } from '../quality/plans.js';
 
 // How Maple Lane Furniture makes its desks, its chairs and an oil of its own: four work centers, and a bill of materials for each of six products. The desk of 120 cm
 // has a version that is no longer used, and the top of the big desk has a bill of its own. test/making/bills/demo.test.ts activates a copy of each and compares.
@@ -33,7 +35,7 @@ const items = defineSeed(Item, {
   externalId: 'code',
   records: [
     { code: 'TOP-180', name: 'Oak Desk Top 180 cm', item_group: 'Desks and Tables', base_unit: PIECE, decimals: 0, description: 'Made in the workshop, for the desk of 180 cm.' },
-    { code: 'DSK-180', name: 'Oak Desk 180 cm', item_group: 'Desks and Tables', base_unit: PIECE, decimals: 0, batch_tracked: true, barcode: '2000000000138', description: 'Every series has a batch number.' },
+    { code: 'DSK-180', name: 'Oak Desk 180 cm', item_group: 'Desks and Tables', base_unit: PIECE, decimals: 0, tax_rate: RATE.sales, batch_tracked: true, barcode: '2000000000138', description: 'Every series has a batch number.' },
     { code: 'OIL-MPL', name: 'Maple Lane Furniture Oil', item_group: 'Oil and Glue', base_unit: LITRE, decimals: 3, batch_tracked: true, shelf_life_days: 365, description: 'Mixed in the workshop, for care at home.' },
   ],
 });
@@ -45,7 +47,7 @@ interface Recipe {
   makes: number;
   may_exceed_percent?: number;
   note?: string;
-  operations: [operation_number: number, name: string, work_center: string, setup_minutes: number, minutes: number, more?: { reported?: boolean; instructions?: string }][];
+  operations: [operation_number: number, name: string, work_center: string, setup_minutes: number, minutes: number, more?: { reported?: boolean; instructions?: string; plan?: string }][];
   /** By hand for what has batches. The operation by its number. */
   materials: [item: string, quantity: number, more?: { unit?: { code: string; holds: number }; waste_percent?: number; by_hand?: true; operation?: number }][];
 }
@@ -72,7 +74,7 @@ const RECIPES: Recipe[] = [
   },
   {
     item: 'TOP-180', makes: 2,
-    operations: [[10, 'Cut and edge', 'SAW', 15, 30], [20, 'Glue', 'BENCH', 5, 20], [30, 'Sand and oil', 'FINISH', 10, 45, { reported: true }]],
+    operations: [[10, 'Cut and edge', 'SAW', 15, 30, { reported: true, plan: TOPS }], [20, 'Glue', 'BENCH', 5, 20], [30, 'Sand and oil', 'FINISH', 10, 45, { reported: true }]],
     materials: [['BRD-OAK-18', 2], ['EDG-OAK-22', 10.8, { waste_percent: 5 }], ['GLU-WOOD', 0.2, { by_hand: true }], ['OIL-NAT', 0.5, { by_hand: true }]],
   },
   {
@@ -127,8 +129,8 @@ const bills = defineSeed(BillOfMaterials, {
 const operations = defineSeed(BillOfMaterialsOperation, {
   env,
   externalId: 'id',
-  records: RECIPES.flatMap((recipe) => recipe.operations.map(([operation_number, name, work_center, setup_minutes, minutes, { reported = false, instructions } = {}]) => ({
-    id: operationId(recipe, operation_number), bill: billId(recipe), operation_number, name, work_center, setup_minutes, minutes, reported, instructions,
+  records: RECIPES.flatMap((recipe) => recipe.operations.map(([operation_number, name, work_center, setup_minutes, minutes, { reported = false, instructions, plan } = {}]) => ({
+    id: operationId(recipe, operation_number), bill: billId(recipe), operation_number, name, work_center, setup_minutes, minutes, reported, instructions, plan,
   }))),
 });
 const lines = defineSeed(BillOfMaterialsLine, {

@@ -111,6 +111,8 @@ export interface Tools {
   slip: (share: number) => boolean;
   on: (kind: 'batches' | 'fill batches' | 'reversal' | 'refusals' | 'dates in the past') => boolean;
   does: (kind: TradeKind) => boolean;
+  /** Whether returns know what waits or is held of a receipt line (rule 213). */
+  fromHolds?: boolean;
   /** With reservations for work orders: their materials that goods may be bought for. */
   wanting?: () => { item: string; warehouse: string; for: ForRef }[];
   newId: (letter: string) => string;
@@ -121,6 +123,8 @@ export interface Tools {
   warehouses: string[];
   batches: { item: string; number: string; expires?: Day }[];
   levels: { item: string; warehouse: string }[];
+  /** With bills: the payment terms that an order may have instead of those of its partner. */
+  terms?: string[];
   /** The active ones. */
   customers: Partner[];
   suppliers: Partner[];
@@ -133,7 +137,7 @@ export interface Tools {
 export function tradeTellers(tools: Tools): [weight: number, teller: () => void][] {
   const {
     model, tell, between, chance, pick, slip, on, does, newId, today, someDate, addDays, items, warehouses, batches, levels, customers,
-    suppliers, decimal, inSteps, partOf, room, wanting = () => [],
+    suppliers, terms, decimal, inSteps, partOf, room, fromHolds = false, wanting = () => [],
   } = tools;
   type Shown = ReturnType<Model['order']>;
   type ShownLine = Shown['lines'][number];
@@ -197,6 +201,7 @@ export function tradeTellers(tools: Tools): [weight: number, teller: () => void]
       id, kind, date, partner: pick(kind === 'sales' ? customers : suppliers).code,
       ...(kind === 'sales' && (!does('reservations') || chance(0.25)) ? { reserve: 'by hand' } : {}),
       ...(kind === 'sales' && chance(0.3) ? { address: 'Site' } : {}),
+      ...(terms && chance(0.5) ? { terms: pick([...terms, null]) } : {}),
       lines: Array.from({ length: between(1, 4) }, () => newLine(kind, date)),
     };
     if (tell({ do: 'save order', order: slip(0.08) ? spoil(order) : order, by: writer(kind) }).ok && !chance(0.1)) {
@@ -368,6 +373,16 @@ export function tradeTellers(tools: Tools): [weight: number, teller: () => void]
     if (tell({ do: 'save document', document: slip(0.03) ? { ...document, date: addDays(today(), 1) } : document, by: saver(kind === 'delivery' ? 'sales' : 'purchase') }).ok) postIt(id);
   };
 
+  /** What of a line of a receipt waits or is held, and goes back only from its hold. Now and then that is forgotten. */
+  const keptOf = (document: string, line: number, item: string) => {
+    if (!fromHolds) return 0;
+    const { quality } = model;
+    const kept = [
+      ...quality.inspections().map((id) => quality.inspection(id)).filter(({ status }) => status === 'open' || status === 'in progress'),
+      ...quality.holds().map((id) => quality.hold(id)).map((one) => ({ ...one, quantity: one.left })),
+    ].filter(({ isGoods, source }) => isGoods && source?.document === document && source.line === line).reduce((sum, { quantity }) => sum + inSteps(item, quantity), 0);
+    return kept > 0 && slip(0.2) ? 0 : kept;
+  };
   const tellReturn = () => {
     const sent = documents().filter(({ status, kind }) => status === 'posted' && kind !== 'return');
     if (sent.length === 0) return;
@@ -379,7 +394,7 @@ export function tradeTellers(tools: Tools): [weight: number, teller: () => void]
     const lines = someOf(original.lines, 2).flatMap((line) => {
       if (isService(line.item)) return slip(0.2) ? [{ returns: line.line, quantity: '1' }] : [];
       const came = back.filter((one) => one.returns === line.line).reduce((sum, one) => sum + inSteps(line.item, one.baseQuantity!), 0);
-      const left = inSteps(line.item, line.baseQuantity!) - came;
+      const left = inSteps(line.item, line.baseQuantity!) - came - keptOf(original.id, line.line, line.item);
       const most = isOut && !slip(0.1) ? Math.min(left, room(line.item, warehouse!, line.batch ?? null, date)) : left;
       if (most <= 0 && !slip(0.1)) return [];
       const whole = slip(0.05) ? left + 1 : between(1, Math.max(1, most));

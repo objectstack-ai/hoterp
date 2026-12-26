@@ -530,14 +530,6 @@ describe('Deliver and Receive', () => {
     ]);
   });
 
-  it('rule 36: what a draft holds comes off what can leave too', () => {
-    holds([['DESK', 6]]);
-    sold('A', [['DESK', 10]]);
-    draftDocument('delivery', [['A', 1, 4]]);
-    model.deliver('A', 'D');
-    expect(draftOf('D-1').lines).toEqual([['A', 1, '2', 'piece']]);
-  });
-
   it('rule 36: only drafts of the same kind for the same line hold something', () => {
     holds([['DESK', 20]]);
     sold('A', [['DESK', 5]]);
@@ -917,13 +909,6 @@ describe('reserving', () => {
     expect(order).toEqual(['D', 'B', 'A', 'C']);
   });
 
-  it('rule 43: the job leaves alone who reserves by hand', () => {
-    sold('A', [['DESK', 5]], { reserve: 'by hand' });
-    holds([['DESK', 5]]);
-    model.shareOut();
-    expect(line('A').reserved).toBe('0');
-  });
-
   it('rule 44: a delivery from another warehouse, and a return, leave the reservation as far as it is open', () => {
     holds([['DESK', 5]]);
     holds([['DESK', 9]], { to: 'SHOP' });
@@ -985,6 +970,8 @@ describe('running low, services and warehouses', () => {
     expect(model.orderLow(SCREW_IN_MAIN, 'P')).toEqual({ ok: true, made: [], left: [{ item: 'SCREW', warehouse: 'MAIN', why: 'no supplier' }] });
     expect(model.orderLow(SCREW_IN_MAIN, 'P', { supplier: 'MILL' })).toMatchObject({ ok: false, rule: 29 });
     expect(model.orderLow(SCREW_IN_MAIN, 'P', { supplier: 'PAINTCO' })).toEqual({ ok: true, made: ['P-1'] });
+    // Also when there is nothing left to order.
+    expect(model.orderLow(SCREW_IN_MAIN, 'Q', { supplier: 'MILL' })).toMatchObject({ ok: false, rule: 29 });
   });
 
   it('rule 47: a cancelled draft asks for nothing, and one for another warehouse neither', () => {

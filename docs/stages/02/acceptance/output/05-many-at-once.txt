@@ -1,0 +1,18 @@
+  ok   forty orders of 3 at once, 50 there: reserved {"[40,50,0]":10} true
+  ok   ten deliveries of 3 for an order of 10: posted, delivered, on hand {"[3,9,41]":10} true
+  ok   ten receipts of 3 for an order of 10 {"[3,9,9]":10} true
+  ok   the same delivery posted by five people {"[1,2,8]":10} true
+  ok   Reopen against posting a delivery: reopened, posted, delivered, on hand {"[true,false,0,10]":10} true
+  ok   forty confirm and forty deliver two goods in opposite order: confirmed, posted, more reserved than there {"[20,20,false]":10} true
+  ok   a receipt that reserves a batch for one order, Confirm of another, an issue of another batch: N reserved, S + issued, free {"[true,true,10,6,0]":10} true
+  ok   Order pressed by three people at once: drafts, quantity, told which {"[1,310,2]":10} true
+  ok   an order line deleted while a delivery line is saved for it: line there, delivery line there, names a line that is there or nothing; the draft without one is refused {"[true,true,true,false]":3,"[false,true,false,null]":7} true
+  ok   two people save lines of one draft order: the total is the sum {"[[true,true,true],true]":10} true
+  ok   two receipts for one order at once: posted, reserved, free {"[2,6,4]":10} true
+  ok   ten returns of 3 of one delivery of 10: posted, returned, on hand {"[3,9,9]":10} true
+  ok   a return and the reversal of its delivery: one of them {"[false,true,10]":10} true
+  ok   Confirm by five people: once, revision {"[1,1,4]":10} true
+  ok   Reserve on four orders and an issue at once: reserved + issued ≤ there {"[20,0]":10} true
+   the storm: 40 people, done 352 refused 24 {"# # cannot leave #: # can be used there, and # are reserved for #, #, ":24}
+  ok   no answer but a yes or a refusal in words []
+0 differences 1108 s

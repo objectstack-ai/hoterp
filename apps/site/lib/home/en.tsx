@@ -62,7 +62,7 @@ export const en = {
       ['Counting', 'On screen or on paper, while others go on working.', '/docs/stock/counting'],
       ['Reorder levels', 'An hourly check tells the keeper of a warehouse what runs low and how much to order.', '/docs/stock/low'],
       ['Any past date', 'What was on hand on the last day of a month, and every row that explains it.', '/docs/stock/enquiries'],
-      ['Who may do what', 'Clerks, managers and whoever keeps the master data. Only those you choose see costs.', '/docs/stock/roles'],
+      ['Who may do what', 'Clerks, managers and whoever keeps the master data. Only those you choose see costs.', '/docs/setup/roles'],
     ],
   },
 

@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { day } from '../../fixtures/stock-company';
+import { day, UNITS } from '../../fixtures/stock-company';
 import { openCreditingFromSuppliers, type CreditingFromSuppliers } from './supplier-acts';
 
 /** The examples of docs/stages/03/examples.md for a credit from a supplier that need no payment: rules 55, 57, 60 and 70 to 72. Those written for a customer whose rule is the same here are told of MILL. */
@@ -31,6 +31,16 @@ describe('Credits from suppliers', () => {
     expect(await office.postBill(credit)).toMatchObject({ ok: true });
     expect(await office.owed()).toBe(800);
     expect(await office.progress(line)).toEqual({ billed: 8, to_bill: 0, not_here: 0 });
+  });
+
+  it('EX-03-187 a quantity without a unit, from a supplier', async () => {
+    const { lines: [line] } = await office.bought({ lines: [{ item: 'GLUE', quantity: 5, unit: UNITS.pail, price: 25 }] });
+    const said = async (bill: { id: string }) => (await office.billLines(bill)).map(({ quantity, unit, base_quantity, amount }) => [Number(quantity), unit, Number(base_quantity), Number(amount)]);
+    const bill = await office.posted(await office.draftPurchaseBill({ lines: [{ order_line: line, quantity: 5, price: 25 }] }));
+    expect(await said(bill)).toEqual([[5, UNITS.pail, 12.5, 125]]);
+    const credit = await office.draftCredit(bill, [{ quantity: 2 }]);
+    expect(await said(credit)).toEqual([[2, UNITS.pail, 5, 50]]);
+    expect(await office.postBill(credit)).toMatchObject({ ok: true });
   });
 
   // What stock is worth meanwhile, in this and the next ones, is for the cards of costs.

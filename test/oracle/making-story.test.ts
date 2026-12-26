@@ -40,6 +40,14 @@ describe('random stories with work orders', () => {
     expect(story({ ...reserving, makeMissing: false })).toEqual(story(reserving));
   });
 
+  // A made batch is WO-000001 in the app and 000001 here. So rule 17, which goes by the number last, chooses the same one in both.
+  it('batches of what is made, where they have a name of their own, come after the made ones in the app too', () => {
+    const typed = SEEDS.flatMap((seed) => story({ seed, today: TODAY, making: true })).flatMap((step) => ('report' in step && typeof step.report === 'object' && step.report.batch ? [step.report.batch] : []));
+    const given = world(TODAY, false, true).batches.filter(({ item }) => ['TABL', 'VARN'].includes(item)).map(({ number }) => number);
+    expect(typed.length).toBeGreaterThan(0);
+    expect([...given, ...typed].filter((number) => !/^\d/.test(number) && number < 'WO-999999')).toEqual([]);
+  });
+
   it.each(SEEDS)('seed %i leaves what the design promises', (seed) => {
     let before = '';
     const { model } = retell({ seed }, (model, step, answer) => {
@@ -165,7 +173,7 @@ describe('random stories with work orders', () => {
 
   it('with what is missing do everything that rule 128 adds', () => {
     const met = new Set<string>();
-    for (const seed of SEEDS.slice(0, 20)) {
+    for (const seed of SEEDS) {
       retell({ seed, trade: true, requests: true, workOrderReservations: true, makeMissing: true, length: 300 }, (model, step, answer) => {
         if (!answer.ok) return void met.add(`${step.do}, rule ${answer.rule}`);
         met.add(step.do);

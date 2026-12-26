@@ -2,7 +2,8 @@
 
 The numbers this half must produce, worked out by hand from the rules in [`design.md`](design.md) and, for rules 1 to 25, in
 [stage 1's](../01/design.md), before any code. A test names the example it checks. An example is never removed or renumbered
-([`AGENTS.md`](../../../AGENTS.md)).
+([`AGENTS.md`](../../../AGENTS.md)). This half has the numbers 1 to 99, and goes on with 300 when these are used up; 101 to 299 belong to
+the [quality half](../06-quality/examples.md).
 
 **T** is the day the test runs; T−5 is five days before. Dates written in full lie in the past. Each example starts with empty stock, no
 jobs, no readings and no closing. The organization's time zone is UTC and its currency USD. The maintenance check runs only where
@@ -20,6 +21,8 @@ Equipment, all active, responsible: Dana:
 | SAW | panel saw | hours |
 | VAN | delivery van | kilometres |
 | LIFT | forklift | none |
+
+Dana is a maintenance manager, Priya a technician.
 
 Items: FILTER and BELT (piece, no decimals), OIL (litre, 3 decimals, US gallon = 3.78541 litres). Warehouse MAIN, keeper Marcus.
 
@@ -433,8 +436,8 @@ A job is done. The manager enters a cost of outside work of 125.505, then of 125
 **Answer.** Refused, saved. The technician sees no cost. The job is still done. A field on a screen may round 125.505 when it is left, so that
 the person sees the number that will be saved; what arrives with more decimals than the currency has is refused.
 
-The refusal is that of the API. On the screen the field rounds 125.505 to 125.5 as soon as the manager leaves it, so the rounded
-number is seen before it is saved, and that number is saved.
+How such a field rounds is the platform's, and no rule asks for it: it makes 125.5 of 125.505, but 10.01 of 10.005. No test is held to
+it.
 
 Rule 168.
 
@@ -944,8 +947,11 @@ Rules 156, 160, 161, 164, 167.
 | every 2 months | 55 | 56 |
 | every 4 weeks | 27 | 28 |
 | every 999 days | 998 | 999 |
+| every 1,000 days | | 0 |
+| every 0 days | | 0 |
+| every 1.5 weeks | | 0 |
 
-**Answer.** As in the table. Every 1,000 days, every 0 days and every 1.5 weeks are refused with any.
+**Answer.** As in the table.
 
 Rule 155.
 
@@ -957,14 +963,14 @@ SAW stood still for 7, 22, 100 and 1,447 minutes. LIFT: *Stands Still* is presse
 | Attempt | Answer |
 |---|---|
 | enters 13:00 to 14:05 | saved, 65 minutes, 1.08 hours |
-| corrects the start of the first one to 14:00 | refused: it overlaps 13:00 to 14:05 |
-| corrects the end of the first one to 15:45 | saved, 1.67 hours; LIFT runs |
+| sets the start of the one that began at 14:05 to 14:00 | refused: it overlaps 13:00 to 14:05 |
+| sets the end of the one that began at 14:05 to 15:45 | saved, 1.67 hours; LIFT runs |
 | empties the end of the one from 13:00 | refused: it overlaps 14:05 to 15:45 |
-| deletes the first one, and empties that end again | saved; LIFT stands still since yesterday 13:00 |
+| deletes the one that began at 14:05, and empties the end of the one from 13:00 again | saved; LIFT stands still since yesterday 13:00 |
 
 **Answer.** SAW: 0.12, 0.37, 1.67 and 24.12 hours, together 26.28, although 1,576 minutes are 26.27. LIFT: as in the table.
 
-Rules 169, 171.
+Rules 169, 170, 171.
 
 ### EX-06-90 Two steps, one repair, and one more
 
@@ -1005,23 +1011,23 @@ pressed again.
 
 | After | Taken | Brought back | On hand |
 |---|---|---|---|
-| Posting | 1.88 (3 × 0.425 = 1.275, half up 1.28, and 0.60) | 0 | 8.12 |
-| The bottle | 1.88 | 0.43 (0.425, half up) | 8.55 |
+| Posting | 1.88 (3 × 0.425 = 1.275, half away from zero 1.28, and 0.60) | 0 | 8.12 |
+| The bottle | 1.88 | 0.43 (0.425, half away from zero) | 8.55 |
 | The reversal | 0 | 0.43 | 10.43 |
 
 The last press makes a new draft with both lines, because the reversal has freed the parts.
 
-Rules 2, 172, 173.
+Rules 2, 18, 172, 173.
 
 ### EX-06-93 A draft that goes to another job and comes back
 
 A repair R1 of LIFT has the part 4 BELT, a repair R2 of SAW has none. MAIN holds 10 BELT. *Ask for Parts* on R1 makes the draft
-M1. Marcus changes its job to R2. *Ask for Parts* is pressed on R1. M1 is changed back to R1. Then the line of the second draft is
-deleted, *Ask for Parts* is pressed on R1 once more, and M1 is posted.
+M1. Marcus changes its job to R2. *Ask for Parts* is pressed on R1. M1 is changed back to R1, and *Ask for Parts* is pressed on R1.
+Then the line of the second draft is deleted, *Ask for Parts* is pressed on R1 once more, and M1 is posted.
 
 **Answer.** M1 shows SAW while it names R2. The second press makes M2 with 4 BELT, because the part was free. Back on R1, M1 shows
-LIFT, and the part still counts as asked for on M2. When M2's line is gone, the part is free, and the third press makes M3 with 4
-BELT. Taken for R1: 4 BELT, from M1. On hand 6.
+LIFT, the part still counts as asked for on M2, and the third press is refused. When M2's line is gone, the part is free, and the
+fourth press makes M3 with 4 BELT. Taken for R1: 4 BELT, from M1. On hand 6.
 
 Rules 172, 173.
 
@@ -1060,3 +1066,26 @@ job was done, where that is another day.
 that day.
 
 Rules 156, 158, 159.
+
+## Added after the acceptance of the second part
+
+### EX-06-96 Replaced, and pressed once more
+
+VAN has 100 on T−5. *Replace Meter* with the last value 300 and the first value 0. The same again, today and the next
+morning. Then 40 is read. In a second case ten people press the first one at the same moment. In a third the second press
+has the last value 50 and the first value 0.
+
+**Answer.** After the first: value 0, run 300. The same again is refused both times: the answer says who replaced the meter
+and when, and that the replacement can be deleted. The reading of 40 has the run 340. In the second case one is done and
+nine are refused: VAN has three readings and the run 300. In the third it is done: the run is 350.
+
+Rules 153, 154.
+
+### EX-06-97 A meter that was never read
+
+VAN has no reading. *Replace Meter* with the last value 300 and the first value 0. Then 40 is read.
+
+**Answer.** Done: 300 is the first reading, with the run 300, and the new meter begins at 0 with the same run. The reading
+of 40 has the run 340.
+
+Rule 153.

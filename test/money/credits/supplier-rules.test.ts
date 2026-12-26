@@ -48,18 +48,6 @@ describe('Credits from suppliers, refused and allowed', () => {
     });
   });
 
-  it('gives back a price on a credit only: on a bill its goods would stay to bill', async () => {
-    const order = await office.bought({ lines: [{ item: 'DESK', quantity: 10, price: 100 }] });
-    await office.came(order.lines[0], 10);
-    const [draft] = await office.made(office.bill(order));
-    const [line] = await office.billLines(draft);
-    expect(await office.editBillLine(line.id, { price_only: true })).toMatchObject({ ok: true });
-    expect(await postable(draft)).toMatchObject({ ...NOT_POSTED, message: expect.stringMatching(/Line 1: only a credit .* is for the price only/) });
-    expect(await office.editBillLine(line.id, { price_only: false })).toMatchObject({ ok: true });
-    expect(await postable(draft)).toMatchObject({ ok: true });
-    expect((await office.progress(order.lines[0])).billed).toBe(10);
-  });
-
   it('is of a bill, not of another credit', async () => {
     const { bill } = await office.supplied();
     const credit = await office.draftCredit(bill, [{ price: 5 }]);

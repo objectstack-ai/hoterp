@@ -1,7 +1,7 @@
 ---
 title: Credits to Customers
 description: "Giving money back: for goods that came back, for a wrong price, and reversing a bill."
-order: 3
+order: 4
 ---
 
 # Credits to Customers
@@ -14,7 +14,7 @@ Accounts can press **Credit** and **Post**. Only an accounts manager can press *
 
 | What happened | What to do |
 |---|---|
-| Goods came back and are not replaced | Post the [return](./erp_orders_returns.md) first. Then press **Credit**. |
+| Goods came back and are not replaced | Post the [return](./erp_sales_returns.md) first. Then press **Credit**. |
 | Goods came back and will be replaced | Nothing. The bill stays right, because the customer gets the goods after all. |
 | The price was too high, or something was damaged and is kept | **Credit** on the bill, with **Price Only**. |
 | You want to give something back that is on no bill | A new bill of the kind **Credit**. |

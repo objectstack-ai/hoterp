@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { EVERYBODY as ALL, openWithEverybody, type Company, type Person } from './orders-people';
 
-// Purchase requests in the role table of docs/stages/02/design.md, *Who may do what*: everybody writes their own and changes its drafts, Purchasing reads all.
+// Purchase requests in the role table of docs/stages/02/design.md, *Who may do what*: everybody writes their own and changes its drafts, Purchasing and Production read all.
 // They are private, so matrix.test.ts, where one table holds for whoever wrote the record, leaves them out. Their buttons: orders-buttons.test.ts and
 // test/requests/skeleton.test.ts.
 /** The installer is left out: whoever administers the installation has the platform's right to every record, and may pass one on. */
-const EVERYBODY = ALL.filter((person) => person !== 'installer');
+const EVERYBODY: Person[] = [...ALL.filter((person) => person !== 'installer'), 'production'];
 
 describe('Who may do what with purchase requests', () => {
   let room: Company;
@@ -27,7 +27,7 @@ describe('Who may do what with purchase requests', () => {
     const [{ owner_id }] = await room.rows('erp_purchase_request', { id: request });
     return { request, line, writer: owner_id as string };
   };
-  const READS_ALL: Person[] = ['purchasing', 'administrator'];
+  const READS_ALL: Person[] = ['purchasing', 'administrator', 'production'];
 
   it.each(EVERYBODY)('%s', async (person) => {
     const [mine, theirs] = [await write(person), await write(person === 'employee' ? 'clerk' : 'employee')];

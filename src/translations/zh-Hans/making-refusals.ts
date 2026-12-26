@@ -1,4 +1,5 @@
 import type { MAKING_REFUSALS as ENGLISH } from '../../posting/making-refusals.js';
+import { SENT_REASONS, SERVICE_REASONS, SUPPLIER_REASONS } from './outside-refusals.js';
 
 const MORE = { message: '还有 {{count}} 处。' };
 
@@ -33,8 +34,10 @@ export const MAKING_REFUSALS = {
       unit_gone: { message: '第 {{line}} 行：{{material}} 已不再使用单位 {{unit}}，请选择其他单位。' },
       material_quantity: { message: '第 {{line}} 行：{{material}} 改过，这一行的数量不再可用。请重新填写。' },
       operation_elsewhere: { message: '第 {{line}} 行：使用 {{material}} 的工序属于另一张物料清单。请选择这张清单的工序，或留空。' },
+      ...SERVICE_REASONS,
       operation_not_reported: { message: '第 {{line}} 行：使用 {{material}} 的工序 {{operation}} 不报工。请把它设为报工，或选择其他工序。' },
       batches: { message: '第 {{line}} 行：{{material}} 按批次管理，只能手动领料。' },
+      plan_inactive: { message: '{{operation}}：检验方案 {{plan}} 已停用。请选择其他方案，或先启用它。' },
       circle: { message: '{{item}} 会用自己来生产自己：{{items}}。' },
       others_active: { message: '已启用 {{count}} 个：{{bills}}。接下来 {{item}} · {{version}} 未能启用，排在它后面的没有变化。' },
       none_active: { message: '{{item}} · {{version}} 未能启用，这次也没有启用其他清单。' },
@@ -62,12 +65,20 @@ export const MAKING_REFUSALS = {
     reasons: {
       dates: { message: '{{document}} 还是草稿。请直接在工单上修改日期，再下达。' },
       finish: { message: '{{document}} 从未下达过，没有可以完工的内容。请取消或删除它。' },
+      reserve: { message: '{{document}} 是草稿。请下达它，下达时会预留未被预留的库存。' },
+      free: { message: '{{document}} 从未下达过，没有为它预留任何用料。' },
+      missing: { message: '{{document}} 从未下达过，还不需要任何用料。请先下达。' },
     },
   },
   WORK_ORDER_IS_FINISHED: { message: '{{document}} 已完工，请先重新打开。' },
   WORK_ORDER_IS_CANCELLED: { message: '{{document}} 已取消，不能恢复。如需再次生产相同内容，请复制它。' },
   WORK_ORDER_WAS_RELEASED: { message: '{{document}} 曾经下达过，不能删除。请取消它；如果已有过账的单据，请完工。' },
 
+  MADE_FOR_ANOTHER_ITEM: { message: '工单生产的是 {{item}}，而它对应的 {{order}} 第 {{order_line}} 行需要 {{other_item}}。' },
+  MADE_IN_A_RING: {
+    message: '{{document}} 不能为这种用料生产，否则这些工单会互相等待：{{orders}}。',
+    reasons: { own: { message: '{{document}} 不能为自己的用料生产。' } },
+  },
   BILL_NOT_USABLE: {
     message: '{{item}} 的版本 {{version}} 从未启用过。请先启用它，或选择其他版本。',
     reasons: { other_item: { message: '这张物料清单生产的是 {{item}}，而工单要生产 {{product}}。请选择 {{product}} 的物料清单。' } },
@@ -99,10 +110,17 @@ export const MAKING_REFUSALS = {
       batches: { message: '第 {{line}} 行：{{material}} 按批次管理，只能手动领料。' },
       product_by_hand: { message: '第 {{line}} 行：{{material}} 就是产品本身，只能手动领料。' },
       work_center_inactive: { message: '{{operation}}：{{work_center}} 已停用，请选择其他工作中心。' },
+      plan_inactive: { message: '{{operation}}：检验方案 {{plan}} 已停用。请选择其他方案，或先启用它。' },
+      ...SERVICE_REASONS,
+      ...SUPPLIER_REASONS,
       operation_reported_on: { message: '{{operation}} 已有报工，必须保持报工。' },
       more_than_given: { message: '{{operation}} 已加工 {{processed}}，而它前面的 {{before}} 只转来 {{given}}。' },
       more_than_wanted: { message: '{{operation}} 已转出 {{good}}，按现在的数量最多只需要 {{most}}。' },
+      ...SENT_REASONS,
       due_before_start: { message: '计划完工日期早于计划开工日期。' },
+      made_for_another_item: { message: '它生产的是 {{item}}，而它对应的 {{order}} 第 {{line}} 行需要 {{other_item}}。请改选其他用途，或留空。' },
+      ring: { message: '它为某张工单的用料而生产，而那张工单最终又在等本工单：{{orders}}。请改选其他用途，或留空。' },
+      own_material: { message: '它是为自己的用料而生产的。请改选其他用途，或留空。' },
       more: MORE,
     },
   },
@@ -129,6 +147,7 @@ export const MAKING_REFUSALS = {
       reported: { message: '{{document}} 的工序 {{operation}} 已有报工，必须保持报工。' },
       last: { message: '{{document}} 已有报工，它的最后一道工序 {{operation}} 不能删除，也不能修改序号。' },
       behind: { message: '{{document}} 已有报工，最后一道工序 {{operation}} 之后不能再添加工序。' },
+      plan: { message: '{{document}} 的 {{later}} 已经加工过产品，而它前面的 {{operation}} 不报工，所以不能设置检验方案，否则等于它一件也没有转出。' },
     },
   },
 
@@ -161,11 +180,12 @@ export const MAKING_REFUSALS = {
     message: '没有为 {{document}} 领料。',
     reasons: {
       nothing_needed: { message: '{{document}} 没有还需要手动领取的用料。' },
-      missing: { message: '以下用料没有库存，或已为客户预留：{{items}}。' },
+      missing: { message: '以下用料没有库存，或已为其他订单预留：{{items}}。' },
       drafts: { message: '现有的库存已全部列在这些草稿中：{{drafts}}。' },
+      sent: { message: '以下用料要发给供应商，请在工序上使用“发出”：{{items}}。' },
       waiting: { message: '以下用料待检：{{items}}（{{inspections}}）。' },
       held: { message: '以下用料已扣留：{{items}}（{{holds}}）。' },
-      blocked: { message: '用料的以下批次已冻结：{{batches}}。' },
+      blocked: { message: '以下用料的批次已冻结：{{items}}（{{batches}}）。' },
     },
   },
   NOTHING_TO_BRING_BACK: {
@@ -186,7 +206,10 @@ export const MAKING_REFUSALS = {
 
   MORE_THAN_GIVEN: {
     message: '{{operation}} 报工 {{processed}} 太多，因为那里只有 {{given}} 可以加工。',
-    reasons: { reversing: { message: '{{document}} 不能冲销，因为 {{operation}} 已经加工了 {{before}} 转来的部分。请先冲销它的报工单。' } },
+    reasons: {
+      not_passed_on: { message: '{{operation}} 报工 {{processed}} 太多，因为那里只有 {{given}} 可以加工。{{before}} 的产品中有 {{waiting}} 待检，{{held}} 已扣留。' },
+      reversing: { message: '{{document}} 不能冲销，因为 {{operation}} 已经加工了 {{before}} 转来的部分。请先冲销它的报工单。' },
+    },
   },
   MORE_THAN_WANTED: { message: '{{operation}} 报工合格 {{good}} 太多，因为 {{order}} 还只需要 {{most}}。请找生产计划人员增加工单数量。' },
 
@@ -204,6 +227,19 @@ export const MAKING_REFUSALS = {
 
   NOT_STARTED: { message: '{{operation}} 还没有人开工。', reasons: { you: { message: '你还没有在 {{operation}} 开工。' } } },
   STARTED_BY_ANOTHER: { message: '这项工作由 {{person}} 开工，只有 {{person}} 或生产计划人员可以停止。' },
+
+  NOTHING_TO_MAKE: {
+    message: '没有生成生产工单。',
+    reasons: {
+      planned: { message: '以下物料按需求计划，生产数量由计划给出：{{items}}。请查看“生产建议”。' },
+      not_low: { message: '库存不低，无需生产：{{items}}。' },
+      drafts: { message: '这些草稿中已有 {{items}}：{{drafts}}。' },
+      no_bill: { message: '{{items}} 没有使用中的物料清单。请启用一份，或者订购这些物料。' },
+      nothing_missing: { message: '{{document}} 不缺货：现有库存和在途、在产的数量已经足够。' },
+      covered: { message: '这些草稿已经覆盖 {{document}} 缺少的货物：{{drafts}}。请下达、提交或确认它们。' },
+      bought: { message: '{{document}} 缺少的货物没有使用中的物料清单：{{items}}。请按“申请缺少的货物”或“申请缺少的用料”去采购。' },
+    },
+  },
 
   ITEM_IS_MADE: {
     message: '{{item}} 已用在物料清单或工单中，不能再修改基本单位、小数位数和是否按批次管理。',

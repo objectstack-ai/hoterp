@@ -1,0 +1,78 @@
+---
+title: Who May Do What
+description: The permission sets of HotERP and what each allows.
+order: 2
+---
+
+# Who May Do What
+
+What you may do in HotERP follows from the positions you hold. Everyone sees items, warehouses, what is on hand, and the machines with
+their maintenance jobs. Everyone writes [purchase requests](./erp_purchasing_requests.md) and reports faults. The other rights come with a position:
+
+| Position | For whoever |
+|---|---|
+| Stock Clerk | receives, issues, moves, delivers and counts goods, and holds goods that are not OK. Orders are shown without prices. Issues materials for work orders |
+| Stock Manager | also corrects stock, sets reorder levels, reserves materials for work orders, posts counts, reverses movements, closes periods, sees costs and reads the plan |
+| Master Data Keeper | keeps items, warehouses, batches, customers, suppliers, sales prices and the HotERP Settings |
+| Sales | takes and confirms sales orders, reserves stock for them, prepares deliveries, and sees sales prices and which orders will be late |
+| Purchasing | orders from suppliers, keeps what they ask, reads and decides on purchase requests, prepares receipts, chooses how an item is [planned](./erp_planning_start.md), and works with the plan |
+| Production | keeps work centers, bills of materials and work orders, reserves materials for them, has made or asks for what is missing, prepares issues of materials, reports and reverses what was made, chooses how an item is planned, and works with the plan. Sees sales orders, deliveries, purchase orders and receipts without prices, all customers with their addresses, all suppliers, and all purchase requests |
+| Shop Floor | sees work orders and what there is to do, and reports what they made |
+| Fetches Materials | also issues materials for work orders and brings them back, and holds goods that are not OK. Sees what waits for inspection and what is held. Give it beside another position |
+| Accounts | bills customers, enters what suppliers bill and what is paid, and keeps what is open. Sees the prices of orders, and exchange rates |
+| Accounts Manager | also reverses bills and payments, writes off for every reason, keeps payment terms, tax rates, exchange rates, money accounts and the accounts in your accounting software, decides on the credit of customers, and sees and sets what goods cost |
+| Technician | enters, starts and finishes maintenance jobs, and asks for the parts they need |
+| Maintenance Manager | also keeps machines, their plans and standstills, cancels planned jobs, reopens jobs, and sees what outside work cost |
+| Inspector | inspects goods before anybody uses them, and holds goods that are not OK |
+| Quality Manager | also keeps inspection plans, says which items and operations are inspected and which supplier is trusted, decides what happens to held goods, blocks batches, reads bills of materials, and sees where a batch went |
+| Sees Costs | sees what goods cost, sees and enters the unit cost on receipts, and sees the prices of purchase orders and the hourly rates of work centers, without being a manager |
+| HotERP Administrator | does all of this |
+
+Which plan an item is inspected by, and which supplier is trusted with it, is the quality manager's to say. Whoever keeps the item changes
+everything else on it. Somebody who holds both positions does both. The plan of an operation is set by *Production* as well.
+
+In the same way these are the accounts manager's, and everything else beside them is the master data keeper's:
+
+- The **Credit Limit** of a customer, and **On Hold**. Every position that sees customers sees who is on hold, and only Sales and Accounts the limit.
+- The accounts in your accounting software: in **HotERP Settings**, and **Account for Sales** and **Account for Purchases** of an item group. A
+  new group does not have to wait for them: it takes those of the group above.
+
+## Giving Someone an Account
+
+Before someone can hold a position they need an account. An administrator of the installation makes it:
+
+1. Press **All apps** on the start page and open **Setup**, then **Users & Organization › Users**.
+2. Press **Create User** and enter the e-mail address and the name. Leave the password empty to have one made, and leave **Permission Set**
+   empty, because the rights come with the position.
+3. Press **Confirm**. HotERP shows the password once. Copy it and give it to the person.
+
+## Giving Someone a Position
+
+An administrator of the installation does this, for themselves too: whoever installed HotERP holds none of these positions at first. ⚠️ Give that
+right to few people. An administrator of the installation can read every record, bills and payments with their amounts included, and can give
+out every position.
+
+1. Press **All apps** on the start page and open **Setup**, then **Access & Sharing › Positions**.
+2. Open the position, for example **HotERP Administrator**, choose the tab **Members** and press **Add members**.
+3. Tick the person and press **Add**.
+
+If the menu does not change at once, reload the page.
+
+## What to Leave out of an Import File
+
+Only a quality manager sets which plan an item is inspected by, and whether a supplier's item is received without inspection. If somebody else
+imports items or items of suppliers, leave these columns out of the file: a file that has them is refused, also when nothing in them has changed.
+The same holds for the credit limit and **On Hold** of customers and for the accounts of item groups, which only an accounts manager sets.
+An accounts manager enters them on the record. To import them takes somebody who is a master data keeper as well, because a file also has the code or the name.
+
+## Permission Sets of Your Own
+
+If your company adds a permission set that opens items, the items of suppliers, customers, item groups, HotERP Settings, or the operations of
+bills of materials and work orders for editing, let it name the fields it is for. A set that names none gives nothing on the fields of these to somebody who also holds a position that keeps them,
+or a part of them.
+
+A set that opens customers shows **On Hold** only with the capability **See which customers are on hold**.
+
+⚠️ A set that opens these for editing and names no field lets its holders write what is the accounts manager's: the accounts of item groups and
+**HotERP Settings**, **On Hold** if it has that capability, and the **Credit Limit** if it has **See the credit of customers**. An administrator of
+the installation can write the accounts too, but neither the limit nor the hold.

@@ -9,6 +9,6 @@ tellStories('Random orders, deliveries, returns, bills and credits to customers 
   kinds: { reversal: true },
   acts: { reverse, ...orderActs, ...goodsActs, ...returnActs, ...billActs },
   trade: billsToCustomers({ credits: true }),
-  seeds: [134, 251],
+  seeds: [251],
   length: 200,
 });

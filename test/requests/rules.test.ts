@@ -115,6 +115,18 @@ describe('Purchase requests, the rules', () => {
       expect(await room.stillAsked(line)).toEqual([0, 0]);
     });
 
+    it('Confirm for ticked orders counts each of them for the request, and leaves the one for a closed request a draft', async () => {
+      const [{ lines: [line] }, over] = [await room.requested([['DESK', 100]]), await room.requested([['DESK', 50]])];
+      const drafts = [await bought([{ quantity: 60, request: line }]), await bought([{ quantity: 50, request: over.lines[0] }]), await bought([{ quantity: 40, request: line }]), await bought([{ quantity: 5 }])];
+      await room.asks('close', over.id);
+      const [first, late, second, plain] = drafts.map(({ id }) => id);
+      expect(await room.pressTicked('erp_purchase_order', 'erp_confirm_purchase_orders', [first, late, second, plain], 'purchasing')).toMatchObject({
+        ok: true, data: { succeeded: [first, second, plain], failed: [{ id: late, message: 'Not confirmed. Open the order and press Confirm there: it says what to correct.' }] },
+      });
+      expect(await Promise.all(drafts.map(async (draft) => (await room.head('purchase', draft)).status))).toEqual(['confirmed', 'draft', 'confirmed', 'confirmed']);
+      expect([await room.stillAsked(line), await room.stillAsked(over.lines[0])]).toEqual([[100, 0], [0, 0]]);
+    });
+
     it('Set Item says which item a description means, and refuses a unit that the item does not have', async () => {
       const { number, lines: [chair, oil] } = await room.requested([[null, 3, { description: 'Something to sit on', unit: box }], ['OIL', 2]]);
       expect(await room.stillAsked(chair)).toEqual([null, null]);
@@ -211,6 +223,17 @@ describe('Purchase requests, the rules', () => {
       const level = await room.level('OIL', 50, 100);
       await room.orderLow([level], 'PAINTCO');
       expect((await room.purchaseOrders())[2].lines).toEqual([['OIL', 'MAIN', 70, UNITS.litre]]);
+    });
+
+    it('Order on a request beside a draft order with half a desk for it: whole desks, and the answer names that order', async () => {
+      const { number, lines: [line] } = await room.requested([['DESK', 10]]);
+      await bought([{ quantity: 2.5, request: line }]);
+      const [{ number: first }] = await room.purchaseOrders();
+      const answer = await room.order([line], 'MILL');
+      expect((await room.purchaseOrders())[1].lines).toEqual([['DESK', 'MAIN', 8, piece]]); // 10 − 2.5 = 7.5
+      expect(answer.data).toMatchObject({ made: [{ lines: '1' }], partly: [{ line: `${number} · 1 DESK`, drafts: first }] });
+      expect(answer.data).not.toHaveProperty('on_drafts');
+      expect(await room.order([line], 'MILL')).toMatchObject({ ok: false, code: 'NOTHING_TO_ORDER', message: expect.stringContaining(first) });
     });
 
     it('Order leaves a line without a supplier, one without a warehouse and one of a closed request alone, and says so', async () => {

@@ -6,6 +6,7 @@ import { Item } from '../objects/item.object.js';
 import { Supplier } from '../objects/supplier.object.js';
 import { Warehouse } from '../objects/warehouse.object.js';
 import { RATE, ratesAndTerms, TERMS } from './money/master-data.js';
+import { inspectionPlans } from './quality/plans.js';
 
 // The items, warehouses and partners of Maple Lane Furniture, a workshop with a shop. Everybody and everything here is made up. Units are
 // codes of the platform's catalogue. Barcodes begin with 2, the range that is free for use inside a company.
@@ -41,7 +42,7 @@ const items = defineSeed(Item, {
   env,
   externalId: 'code',
   records: [
-    { code: 'BRD-OAK-18', name: 'Oak Panel 18 mm', item_group: 'Boards', base_unit: PIECE, decimals: 0, preferred_supplier: 'S-1001', description: '2440 × 1220 mm, both sides sanded.' },
+    { code: 'BRD-OAK-18', name: 'Oak Panel 18 mm', item_group: 'Boards', base_unit: PIECE, decimals: 0, preferred_supplier: 'S-1001', inspect_when_received: 'Panels, Surface and Thickness', description: '2440 × 1220 mm, both sides sanded.' },
     { code: 'BRD-BIR-12', name: 'Birch Plywood 12 mm', item_group: 'Boards', base_unit: PIECE, decimals: 0, preferred_supplier: 'S-1002', description: '2440 × 1220 mm. Backs and drawer bottoms.' },
     { code: 'BRD-MDF-18', name: 'White MDF Panel 18 mm', item_group: 'Boards', base_unit: PIECE, decimals: 0, preferred_supplier: 'S-1001', description: '2800 × 2070 mm.' },
     { code: 'EDG-OAK-22', name: 'Oak Edging 22 mm', item_group: 'Boards', base_unit: METRE, decimals: 2, preferred_supplier: 'S-1001' },
@@ -55,10 +56,10 @@ const items = defineSeed(Item, {
     { code: 'OIL-NAT', name: 'Hardwax Oil Natural', item_group: 'Oil and Glue', base_unit: LITRE, decimals: 3, batch_tracked: true, preferred_supplier: 'S-1005' },
     { code: 'OIL-WHT', name: 'Hardwax Oil White', item_group: 'Oil and Glue', base_unit: LITRE, decimals: 3, batch_tracked: true },
     { code: 'GLU-WOOD', name: 'Wood Glue', item_group: 'Oil and Glue', base_unit: KILOGRAM, decimals: 3, batch_tracked: true, preferred_supplier: 'S-1006' },
-    { code: 'GLU-CONT', name: 'Contact Adhesive', item_group: 'Oil and Glue', base_unit: KILOGRAM, decimals: 3, batch_tracked: true },
+    { code: 'GLU-CONT', name: 'Contact Adhesive', item_group: 'Oil and Glue', base_unit: KILOGRAM, decimals: 3, batch_tracked: true, inspect_when_received: 'Glue, Before It Is Used' },
     { code: 'PCK-DESK', name: 'Flat Carton for Desks', item_group: 'Packaging', base_unit: PIECE, decimals: 0, preferred_supplier: 'S-1007' },
     { code: 'PCK-FILM', name: 'Stretch Film', item_group: 'Packaging', base_unit: ROLL, decimals: 0 },
-    { code: 'DSK-120', name: 'Oak Desk 120 cm', item_group: 'Desks and Tables', base_unit: PIECE, decimals: 0, tax_rate: RATE.sales, barcode: '2000000000053' },
+    { code: 'DSK-120', name: 'Oak Desk 120 cm', item_group: 'Desks and Tables', base_unit: PIECE, decimals: 0, tax_rate: RATE.sales, barcode: '2000000000053', inspect_when_returned: 'Returned Furniture' },
     { code: 'DSK-160', name: 'Oak Desk 160 cm', item_group: 'Desks and Tables', base_unit: PIECE, decimals: 0, tax_rate: RATE.sales, barcode: '2000000000060' },
     { code: 'TBL-180', name: 'Dining Table 180 cm', item_group: 'Desks and Tables', base_unit: PIECE, decimals: 0, tax_rate: RATE.sales, barcode: '2000000000077' },
     { code: 'CHR-OAK', name: 'Oak Chair', item_group: 'Chairs', base_unit: PIECE, decimals: 0, tax_rate: RATE.sales, barcode: '2000000000084' },
@@ -141,4 +142,4 @@ const customers = defineSeed(Customer, {
 });
 
 /** Written in this order, because a seed names what an earlier one has created. */
-export const masterData: Seed[] = [...ratesAndTerms, groups, items, units, warehouses, suppliers, customers];
+export const masterData: Seed[] = [...ratesAndTerms, ...inspectionPlans, groups, items, units, warehouses, suppliers, customers];

@@ -1,10 +1,12 @@
 import { definePage } from '@objectstack/spec/ui';
+import { Inspection } from '../objects/inspection.object.js';
 import { linesToRead } from './lines.js';
+import { OWN_FIELDS, ownFieldsOf } from './own-fields.js';
 
 /** The title of the checks, here and on the inspection sheet. */
 export const CHECKS = { en: 'Checks', 'zh-Hans': '检验项目' };
 
-const details = (group: string) => ({ type: 'record:details' as const, properties: { sections: [{ group }] } });
+const details = (...sections: { group: string }[]) => ({ type: 'record:details' as const, properties: { sections } });
 
 /** The page of a plan or an inspection is the platform's, except that Edit opens a form over it: see `linesToRead`. So nobody presses Finish while a value is not saved. */
 export const InspectionPlanPage = definePage({
@@ -16,7 +18,7 @@ export const InspectionPlanPage = definePage({
   isDefault: true,
   slots: {
     details: [
-      details('plan'),
+      details({ group: 'plan' }, OWN_FIELDS),
       linesToRead({
         objectName: 'erp_inspection_plan_check',
         relationshipField: 'inspection_plan',
@@ -28,7 +30,10 @@ export const InspectionPlanPage = definePage({
   },
 });
 
-/** ⛔ Card 3 finishes how the rows are filled in on a phone: docs/stages/06-quality/trials.md says what was found. */
+/**
+ * The checks are filled in on the form that Fill In opens (src/actions/inspections.action.ts), one below the other. How to do one is on its own page, which a tap on its row
+ * opens, and so is the picture of what is not OK: ⛔ not a column of the form, which loses what is typed while a picture is sent (docs/stages/06-quality/trials.md).
+ */
 export const InspectionPage = definePage({
   name: 'erp_inspection',
   label: 'Inspection',
@@ -38,7 +43,7 @@ export const InspectionPage = definePage({
   isDefault: true,
   slots: {
     details: [
-      details('inspection'),
+      details({ group: 'inspection' }),
       linesToRead({
         objectName: 'erp_inspection_check',
         relationshipField: 'inspection',
@@ -47,8 +52,9 @@ export const InspectionPage = definePage({
         title: CHECKS,
         sortBy: 'position',
       }),
-      details('result'),
-      details('origin'),
+      details({ group: 'result' }),
+      details({ group: 'origin' }),
+      ownFieldsOf(Inspection),
     ],
   },
 });

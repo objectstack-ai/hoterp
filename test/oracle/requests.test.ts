@@ -115,6 +115,21 @@ describe('the worked examples', () => {
     expect(quantitiesOf('Q-1')).toEqual([['SCREW', quantity, unit]]);
   });
 
+  it('EX-02-135 a supplier who is not there any more', () => {
+    for (const code of ['WOODCO', 'MILL']) expect(model.saveSupplier({ code, active: code !== 'MILL' })).toEqual(OK);
+    for (const [code, supplier] of [['BENCH', 'MILL'], ['STOOL', 'WOODCO']]) expect(model.saveItem({ code, unit: 'piece', decimals: 0, supplier })).toEqual(OK);
+    const low = [{ item: 'BENCH', warehouse: 'MAIN' }];
+    expect(model.saveLevel({ ...low[0], minimum: 2, target: 6 })).toEqual(OK);
+    requested('R', [['STOOL', 4]]);
+    const ticked = [{ request: 'R', line: 1 }];
+    expect(model.orderLow(low, 'P', { supplier: 'MILL' })).toEqual(refusedBy(29));
+    expect(model.orderRequested(ticked, 'P', { supplier: 'MILL' })).toEqual(refusedBy(29));
+    expect(model.orders()).toEqual([]);
+    expect(model.orderLow(low, 'P')).toEqual({ ok: true, made: [], left: [{ item: 'BENCH', warehouse: 'MAIN', why: 'no supplier' }] });
+    expect(model.orderRequested(ticked, 'Q')).toEqual({ ok: true, made: ['Q-1'] });
+    expect([model.order('Q-1').partner, quantitiesOf('Q-1')]).toEqual(['WOODCO', [['STOOL', '4', 'piece']]]);
+  });
+
   it('EX-02-74 withdrawing a request', () => {
     requested('R', [['DESK', 4]]);
     model.orderRequested([{ request: 'R', line: 1 }], 'P', { supplier: 'MILL' });
@@ -388,7 +403,8 @@ describe('rule 47: Order on request lines', () => {
       ],
     });
     expect(model.order('P-1').lines.map(({ quantity, request }) => [quantity, request!.request])).toEqual([['5', 'A'], ['7', 'B']]);
-    expect(model.orderRequested(lines('A', 3), 'Q', { supplier: 'PAINTCO' })).toEqual(refusedBy(29));
+    // Whoever chooses one that is inactive hears it, whatever is ticked: C is not submitted.
+    for (const ticked of [lines('A', 3), lines('C', 1)]) expect(model.orderRequested(ticked, 'Q', { supplier: 'PAINTCO' })).toEqual(refusedBy(29));
   });
 
   it('takes off what lines never confirmed hold, with what their unit holds now', () => {

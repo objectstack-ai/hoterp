@@ -1,16 +1,6 @@
 import { ObjectSchema } from '@objectstack/spec/data';
+import { HOLD_REASONS } from './hold-reasons.js';
 import { goods, goodsQuantity, madeAt, source, whereTheyStand } from './quality-fields.js';
-
-/** Why something is held, as an inspection says it too. */
-export const HOLD_REASONS = [
-  { value: 'material', label: 'Material', color: 'blue' },
-  { value: 'machine', label: 'Machine', color: 'purple' },
-  { value: 'work', label: 'Work', color: 'orange' },
-  { value: 'damaged_on_the_way', label: 'Damaged on the Way', color: 'red' },
-  { value: 'wrong_goods', label: 'Wrong Goods', color: 'yellow' },
-  { value: 'used_up_in_testing', label: 'Used Up in Testing', color: 'gray' },
-  { value: 'other', label: 'Other', color: 'gray' },
-];
 
 /**
  * Goods or pieces that nobody may use until somebody has decided what becomes of them. Finish and *Hold Goods* make it, and nobody deletes it. Cause and what
@@ -92,5 +82,6 @@ export const Hold = ObjectSchema.create({
     { fields: ['source_record'] }, // reversing (rule 216)
     { fields: ['inspection'] },
     { fields: ['batch'] },
+    { fields: ['work_order', 'status'] }, // pieces that are held at an operation (rule 211)
   ],
 });

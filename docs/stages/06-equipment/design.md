@@ -18,8 +18,9 @@ here in our own words.
 used, and nothing here posts to a ledger by itself, so it can be built beside any other stage. The quality half of stage 6 is
 designed later, in a directory of its own.
 
-Rules 151 to 200 and examples EX-06-01 to 99 belong to this half; the quality half goes on with rule 201 and EX-06-101. Rules 1 to 25 are
-[stage 1's](../01/design.md), 26 to 50 stage 2's; the numbers between are kept for stages 3 and 4, which are designed at the same time.
+Rules 151 to 200 and examples EX-06-01 to 99, and after these EX-06-300 and up, belong to this half; the quality half goes on with rule 201
+and has EX-06-101 to 299. Rules 1 to 25 are [stage 1's](../01/design.md), 26 to 50 stage 2's; the numbers between are kept for stages 3 and
+4, which are designed at the same time.
 
 It is agreed once and **built in two parts** (see the end): everything by time first, then the meter.
 
@@ -82,7 +83,8 @@ deleted line leaves room, and the lines of one import count together, so a file 
 that, and the rows left out are named. Codes of equipment are saved as stage 1 saves codes.
 
 `erp_maintenance_notice` is written by the system only and seen by nobody: one row for each notice of rule 174, with a unique key, sent
-when the row is created, as the low-stock notice of rule 25.
+when the row is created, as the low-stock notice of rule 25. It is deleted 90 days after it no longer keeps anything from being
+told again; one of a job that is still overdue stays.
 
 *Planned for* is when somebody means to do it and can be moved freely; *due on* and *due at* come from the plan and stay. The
 calendar shows *planned for*.
@@ -133,7 +135,12 @@ posted movement stays for good and is made inactive. A group that has machines i
 153. The run of a reading is its value plus what is carried over: nothing for the first reading, and otherwise what is carried over at
      the reading before it in order. **Replace Meter** takes the last value of the old meter and the first one of the new. It writes
      two readings of today: the old meter's, and the new meter's with the same run, so that from there on that run less the new
-     meter's first value is carried over. A reading dated before the day of a replacement belongs to the old meter.
+     meter's first value is carried over. A reading dated before the day of a replacement belongs to the old meter. A meter
+     that was never read may be replaced: the old meter's last value is then the machine's first reading. *Replace Meter* is
+     refused while the machine's newest reading is the new meter's first reading of a replacement with the same two values,
+     on whatever day that was: it is the same press once more. The answer says who replaced the meter and when, and that the
+     replacement can be deleted (rule 154). Two replacements on one day stay possible, because their numbers differ. The
+     dialog shows the newest reading and the last replacement.
 154. A reading is not edited: it is deleted and entered again. One that a done job wrote is not deleted either; for it, and
      for no other reading, there is **Correct Reading**, which replaces the value, within rule 152 against the readings around
      it. The job's reading follows. If that job is the one from which rule 156 counts, *next due at* is worked out again, and
@@ -248,12 +255,12 @@ posted movement stays for good and is made inactive. A group that has machines i
      that Finish, Cancel, Runs Again or making the machine inactive ends in the minute it began is deleted, while a manager
      who enters the same minute as *from* and *to* is refused. One that would overlap another is refused, and the other's
      times are named.
-170. Finish and Cancel always ask whether the machine runs again and since when. The answer counts only while the machine
-     stands still; for one that runs it does nothing. It is no unless somebody says yes, so a standstill that began after the
-     dialog was opened goes on. *Since when* is empty when the dialog opens, and empty with the yes means now; for a machine
-     that stands still it has to be entered when Finish names an earlier day. A time without the yes is refused. Saying no
-     leaves it standing. **Runs Again** on the machine does the same without a job. A manager can correct the times and the
-     cause, within rule 169.
+170. Finish and Cancel always ask whether the machine runs again and since when. The answer counts only while the machine stands
+     still; for one that runs it does nothing. It is no unless somebody says yes, so a standstill that began after the dialog was
+     opened goes on. *Since when* is empty when the dialog opens, and empty with the yes means now; for a machine that stands
+     still it has to be entered when Finish names an earlier day. A time without the yes is refused. Saying no leaves it standing.
+     **Runs Again** on the machine does the same without a job. A manager can correct the times and the cause, within rules 151
+     and 169: an end that is entered makes the machine run, and one that is emptied makes it stand still again.
 171. Hours of a standstill = its minutes ÷ 60, rounded to 2 decimals; a half cannot occur. They are the time that passed, nights
      and weekends included: 20:00 to 08:00 is 11 hours the night the clocks go forward and 13 when they go back. One that is
      going on has its hours up to the last maintenance check, which writes them. In reports the rounded hours are added up, and
@@ -461,10 +468,11 @@ first notice row: Report a Fault checks its standstill (rule 169) before it inse
   unfinished, as rule 8 does for a movement, and takes nothing else. The actions are not held by this, and neither is the
   emptying of a part's link when its line or draft is deleted. Ask for Parts takes the job first too, so that two people get
   one draft.
-- Every reading and standstill takes the machine's row first. Making a machine inactive writes its row and then looks for
-  unfinished jobs. Deleting a machine writes its row and then looks for what names it, and a new plan takes its machine's row
-  as a new job and a standstill do. A stock movement that is saved in the instant in which its machine is deleted is let
-  through.
+- Every reading and standstill takes the machine's row first. So does *Replace Meter*, before it looks at the newest
+  reading: of ten who press it at once with the same numbers, one is done and nine are refused. Making a machine inactive
+  writes its row and then looks for unfinished jobs. Deleting a machine writes its row and then looks for what names it, and
+  a new plan takes its machine's row as a new job and a standstill do. A stock movement that is saved in the instant in
+  which its machine is deleted is let through.
 
 ## Built from metadata
 
@@ -503,9 +511,9 @@ With the meter: that a number field of a dialog that nobody touched arrives empt
   a meter, a reading or a run does not apply. 6E-2 only adds to 6E-1, except that a job made early whose plan was then made
   shorter counts on as rule 157 says (EX-06-81, 83).
 
-6E-2 is accepted with examples EX-06-14 to 16, 20 to 24, 29, 45, 46, 50, 52, 56, 58 and 68 to 83, the rows of 17 that say
-*hours*, and the attempts of 44 about a reading or a meter; 6E-1 with all others, in which SAW and VAN are machines without a
-meter.
+6E-2 is accepted with examples EX-06-14 to 16, 20 to 24, 29, 45, 46, 50, 52, 56, 58, 68 to 83, 96 and 97, the rows of 17
+that say *hours*, and the attempts of 44 about a reading or a meter; 6E-1 with all others, in which SAW and VAN are machines
+without a meter.
 
 **Done when** a year of plans gives the jobs of the hand-kept calendar, and twenty reports at once give one standstill.
 

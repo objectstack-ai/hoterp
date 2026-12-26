@@ -3,8 +3,11 @@ import { MAINTENANCE_REFUSALS } from './maintenance-refusals.js';
 import { MAKING_REFUSALS } from './making-refusals.js';
 import { MONEY_REFUSALS } from './money-refusals.js';
 import { MORE, ORDER_REFUSALS } from './order-refusals.js';
+import { OUTSIDE_REFUSALS } from './outside-refusals.js';
+import { PLANNING_REFUSALS } from './planning-refusals.js';
 import { QUALITY_REFUSALS } from './quality-refusals.js';
 import { REQUEST_REFUSALS } from './request-refusals.js';
+import { WORKSHOP_REFUSALS } from './workshop-refusals.js';
 
 type Declared = ReturnType<typeof refusals<RefusalCode>>;
 export type Translated = {
@@ -13,7 +16,7 @@ export type Translated = {
 
 /**
  * The refusals of `src/posting/refusals.ts` in Simplified Chinese, each written once; those of stage 2 are in `order-refusals.ts` and
- * `request-refusals.ts`, those of stage 3 in `money-refusals.ts`, those of stage 4 in `making-refusals.ts`, those of maintenance in `maintenance-refusals.ts` and those of inspections and
+ * `request-refusals.ts`, those of stage 3 in `money-refusals.ts`, those of stage 4 in `making-refusals.ts`, those of maintenance in `maintenance-refusals.ts`, those of outside work in `outside-refusals.ts` and those of inspections and
  * held goods in `quality-refusals.ts`. `{{reason}}` is left out: a body passes the
  * English label of the reason, so the sentence says which kind of reason it is instead.
  */
@@ -65,6 +68,7 @@ const REFUSALS: Translated = {
       issue: { message: '这一行没有领料单或退料单。如果是在导入文件，说明这一行的“领料单或退料单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
       sales_bill: { message: '这一行没有账单。如果是在导入文件，说明这一行的“账单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
       payment: { message: '这一行没有收付款单。如果是在导入文件，说明这一行的“收付款单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
+      cost_entry: { message: '这一行没有成本单。如果是在导入文件，说明这一行的“成本单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
     },
   },
   ITEM_MISSING: { message: '第 {{line}} 行：请选择物料，或扫描条码。' },
@@ -169,7 +173,10 @@ const REFUSALS: Translated = {
   },
   REVERSED_TOO_EARLY: {
     message: '{{document}} 的日期是 {{document_date}}，冲销日期不能更早。',
-    reasons: { return: { message: '{{document}} 的退货单在 {{first_date}} 冲销，{{document}} 的冲销日期不能更早。' } },
+    reasons: {
+      return: { message: '{{document}} 的退货单在 {{first_date}} 冲销，{{document}} 的冲销日期不能更早。' },
+      pieces: { message: '{{document}} 的产品在 {{document_date}} 入库，冲销日期不能更早。' },
+    },
   },
 
   NOTHING_TO_LOAD: {
@@ -195,6 +202,7 @@ const REFUSALS: Translated = {
       issue: { message: '明细行不能移到另一张领料单或退料单。请在这里删除，再到那张单据添加。' },
       sales_bill: { message: '明细行不能移到另一张账单。请在这里删除，再到那张账单添加。' },
       payment: { message: '明细行不能移到另一张收付款单。请在这里删除，再到那张单据添加。' },
+      cost_entry: { message: '明细行不能移到另一张成本单。请在这里删除，再到那张成本单添加。' },
       job: { message: '明细行不能移到另一张工单。请在这里删除，再到那张工单添加。' },
       plan: { message: '明细行不能移到另一个计划。请在这里删除，再到那个计划添加。' },
       inspection: { message: '检验项目不能移到另一张检验单。' },
@@ -241,7 +249,10 @@ const REFUSALS: Translated = {
   ...MONEY_REFUSALS,
   ...MAKING_REFUSALS,
   ...MAINTENANCE_REFUSALS,
+  ...OUTSIDE_REFUSALS,
+  ...PLANNING_REFUSALS,
   ...QUALITY_REFUSALS,
+  ...WORKSHOP_REFUSALS,
 };
 
 /** What an action or a hook refuses, by the codes it declares, so that a code added there needs its sentence only here. */

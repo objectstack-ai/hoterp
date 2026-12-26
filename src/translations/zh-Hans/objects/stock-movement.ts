@@ -1,6 +1,7 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { BillBoughtGoods, BillSoldGoods, CopyMovement, FillInBatches, PostMovement, ReverseMovement } from '../../../actions/index.js';
 import { ENTER_BILLS, MAKE_BILLS } from '../money-words.js';
+import { toInspect } from '../quality-words.js';
 import { refusalsOf } from '../refusals.js';
 import { REASONS } from '../words.js';
 
@@ -26,6 +27,7 @@ export const erp_stock_movement: ObjectTranslationData = {
     equipment: { label: '设备', help: '这些备件用在哪台设备上。填写工单后，自动改为工单的设备。' },
     maintenance_job: { label: '维护工单', help: '这些备件用在哪张工单上。工单可以已经完成。' },
     note: { label: '备注', help: '原因选“其他”时请说明情况，没有备注不能过账。' },
+    posted_at: { label: '过账时间' },
     last_line_number: { label: '最后行号' },
     today: { label: '今天' },
     reverses: { label: '冲销的单据' },
@@ -59,6 +61,7 @@ export const erp_stock_movement: ObjectTranslationData = {
       successMessage: '{{ record.movement_number }} 已过账。',
       outcomeMessages: {
         count_again: '{{ record.movement_number }} 已过账。这些货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
+        ...toInspect('movement_number'),
       },
       refusals: refusalsOf(PostMovement),
     },

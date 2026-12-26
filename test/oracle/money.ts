@@ -33,6 +33,8 @@ export interface Payment {
   amount: Decimal;
   /** In the currency of the money account, if that is another one. */
   inAccount?: Decimal;
+  /** What the bank says. */
+  reference?: string;
   lines?: PaymentLine[];
 }
 export const sideOf = (kind: Payment['kind']): Side => (kind === 'received' || kind === 'paid back' ? 'sales' : 'purchase');
@@ -52,6 +54,8 @@ export interface OpenItem {
   due: Day | null;
   /** The order that a deposit is for. */
   order: string | null;
+  /** That of its document: of a supplier's bill his number, of an *opening* document the number it had before. */
+  reference: string | null;
   /** Of a document that was reversed, or that reverses one. */
   reversed: boolean;
   amount: bigint;
@@ -80,7 +84,8 @@ export interface Match {
   forGood: boolean;
   undone: Day | null;
 }
-export interface StoredPayment extends Required<Omit<Payment, 'inAccount' | 'lines' | 'amount'>> {
+export interface StoredPayment extends Required<Omit<Payment, 'inAccount' | 'lines' | 'amount' | 'reference'>> {
+  reference: string | null;
   amount: bigint;
   inAccount: bigint | null;
   lines: PaymentLine[];
@@ -202,7 +207,8 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     const before = books.payments.get(given.id);
     if (!before) notTaken(given.id);
     else if (before.status !== 'draft') refuse(8, `${given.id} is already ${before.status}`);
-    const currency = given.currency ?? trade.partnerOf(sideOf(given.kind), given.partner).currency ?? homeCurrency;
+    const currency = given.currency ?? before?.currency ?? trade.partnerOf(sideOf(given.kind), given.partner).currency ?? homeCurrency;
+    if (before && before.lines.length > 0 && currency !== before.currency) refuse(94, 'The currency stays once the payment has lines');
     const { currency: ofAccount } = data.moneyAccountOf(given.account);
     for (const { item, order } of given.lines ?? []) {
       if ((item === undefined) === (order === undefined)) throw new Error('A line of a payment names an open item or an order');
@@ -210,7 +216,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
       else trade.orderOf(order!);
     }
     const payment: StoredPayment = {
-      ...given, currency, date: given.date ?? today(), amount: amountIn(currency, given.amount, 62),
+      ...given, currency, date: given.date ?? before?.date ?? today(), reference: given.reference?.trim() || null, amount: amountIn(currency, given.amount, 62),
       inAccount: given.inAccount === undefined ? null : amountIn(ofAccount, given.inAccount, 63),
       lines: structuredClone(given.lines ?? []), status: 'draft', reverses: null,
     };
@@ -261,7 +267,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     if (sum(paying) + sum(orders) - sum(used) > amount) refuse(62, `The lines come to more than ${formatDecimal(amount)}`);
 
     set(payment, { status: 'posted' });
-    const common = { side, partner, currency, document: id, date, reversed: false };
+    const common = { side, partner, currency, document: id, date, reference: payment.reference, reversed: false };
     const signed = (value: bigint) => (isUsual(kind) ? -value : value);
     for (const { order, part } of orders) {
       addItem({ ...common, id: `${id}/${order}`, kind: 'deposit', due: null, order, amount: signed(part) });
@@ -300,7 +306,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     checkDay(date);
     takeBack([...books.items.values()].filter(({ document }) => document === id).map((item) => item.id), id, as, date);
     set(payment, { status: 'reversed' });
-    set(books, { payments: new Map(books.payments).set(as, { ...payment, id: as, date, status: 'reversal', reverses: id }) });
+    set(books, { payments: new Map(books.payments).set(as, { ...payment, id: as, date, lines: [], status: 'reversal', reverses: id }) });
   };
 
   // ---- Matching by hand ----
@@ -320,6 +326,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
   };
   const writeOffTicked = (ticked: { item: string; amount?: Decimal }[], reason: WriteOffReason, by: PermissionSet[]) => {
     checkReason(reason, by);
+    if (ticked.length > 1 && ticked.some(({ amount }) => amount !== undefined)) refuse(64, 'An amount is typed for one item: several are written off in full');
     for (const { item: id, amount } of ticked) {
       const item = itemOf(id);
       checkUsable(item);
@@ -376,13 +383,13 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
   /** Rule 84. An undone write-off is a row of its own, because it changes the balance. */
   const statement = (side: Side, partner: string, currency: string, from: Day, to: Day) => {
     const mine = [...books.items.values()].filter((item) => item.side === side && item.partner === partner && item.currency === currency);
-    const rows = new Map<string, { date: Day; document: string; kind: 'document' | 'write-off'; amount: bigint }>();
+    const rows = new Map<string, { date: Day; document: string; reference: string | null; kind: 'document' | 'write-off'; amount: bigint }>();
     books.entries.forEach((entry, index) => {
       const item = mine.find(({ id }) => id === entry.item);
       if (!item || entry.kind === 'matched' || entry.date < from || entry.date > to) return;
       // One row for a document, though a payment can have several open items.
       const key = entry.kind === 'posted' ? item.document : `entry ${index}`;
-      const row = rows.get(key) ?? { date: entry.date, document: item.document, kind: entry.kind === 'posted' ? 'document' : 'write-off', amount: 0n };
+      const row = rows.get(key) ?? { date: entry.date, document: item.document, reference: item.reference, kind: entry.kind === 'posted' ? 'document' : 'write-off', amount: 0n };
       row.amount += entry.amount;
       rows.set(key, row);
     });
@@ -414,6 +421,12 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     /** Rule 64, on ticked open items: of all that is open, or of a part. */
     writeOff: (items: { item: string; amount?: Decimal }[], reason: WriteOffReason, by = ADMINISTRATOR) => act(() => writeOffTicked(items, reason, by)),
 
+    /** Rule 68: whether *Receipt for a payment* prints one. */
+    printReceipt: (id: string) => act(() => {
+      const { status } = paymentOf(id);
+      if (status === 'reversed' || status === 'reversal') refuse(68, `${id} is ${status}`);
+    }),
+
     payment: (id: string) => {
       const { amount, inAccount, lines, ...head } = paymentOf(id);
       return { ...head, side: sideOf(head.kind), amount: formatDecimal(amount), inAccount: inAccount === null ? null : formatDecimal(inAccount), lines: structuredClone(lines) };
@@ -431,5 +444,5 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     ageing,
     statement: (side: Side, partner: string, { currency = homeCurrency, from, to }: { currency?: string; from: Day; to: Day }) => statement(side, partner, currency, from, to),
   };
-  return { calls, inside: { books, itemOf, open, today, amountIn, checkDay, addItem, match, takeBack, byDue, notTaken, alsoTaken, balance } };
+  return { calls, inside: { books, itemOf, open, today, savePayment, amountIn, checkDay, addItem, match, takeBack, byDue, notTaken, alsoTaken, balance } };
 }

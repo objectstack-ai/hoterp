@@ -88,6 +88,12 @@ export interface QualityRefusal {
   ask?: string[];
   /** Rule 216: the document that took goods from a hold. */
   tookFromHold?: string;
+  /** Rule 213: the drafts of the hold that have all of it already. */
+  drafts?: string[];
+  /** Rule 213: the returns that left nothing of a receipt line to send back from its hold. */
+  broughtBack?: string[];
+  /** Rule 213: with rule 204, for a return that names no hold and asks for more than what neither waits nor is held of its receipt line. */
+  fromItsHold?: true;
 }
 export interface HoldNotice { to: string; hold: string }
 
@@ -97,7 +103,7 @@ export type CheckDevice = (device: string) => string | null;
 interface StoredPlan extends Required<Omit<InspectionPlan, 'percent' | 'checks'>> { percent: bigint; checks: PlanCheck[] }
 interface Row {
   row: number; what: string; piece: number | null; kind: PlanCheck['kind']; unit: string | null; lowest: bigint | null; highest: bigint | null; deviceNeeded: boolean;
-  value: bigint | null; result: RowResult | null; device: string | null; note: string | null;
+  value: bigint | null; result: RowResult | null; device: string | null; note: string | null; picture: string | null;
 }
 /** The posted document and line that goods or pieces came from. The line of a report is 0. */
 interface Source { document: string; line: number }
@@ -126,9 +132,14 @@ interface StoredDecision {
   document: string | null;
   takenBack: boolean;
   ledgerRow: number | null;
+  /** Of a *Scrap* of pieces that were done outside: whether the supplier is paid for them, and the day of *Take Back*. */
+  isPaid?: boolean;
+  takenBackOn?: Day;
 }
 interface StoredHold extends Subject {
   id: string; number: number; inspection: string | null; reason: string; what: string; responsible: string | null; madeAt: number; cancelled: boolean; decisions: StoredDecision[];
+  /** Their names. */
+  pictures: string[];
 }
 
 const ONE = 10n ** BigInt(PLACES);
@@ -186,6 +197,8 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
   };
   /** Pieces count while the report that made them is in force. */
   const isReported = ({ isGoods, source }: Subject) => !isGoods && making.reportOf(source!.document).status === 'posted';
+  /** The receipt line that brought pieces of work done outside. */
+  const receivedBy = ({ isGoods, source }: Subject) => (isGoods ? undefined : making.reportOf(source!.document).received);
   const piecesAt = (order: string, operation: number) => {
     const isHere = (one: Subject) => isReported(one) && one.order === order && one.operation === operation;
     const waiting = [...inspections.values()].filter((one) => isHere(one) && isUnfinished(one));
@@ -262,9 +275,9 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
     });
     return id;
   };
-  const newHold = (subject: Subject & Pick<StoredHold, 'inspection' | 'reason' | 'what' | 'responsible'>, maker: string) => {
+  const newHold = (subject: Subject & Pick<StoredHold, 'inspection' | 'reason' | 'what' | 'responsible' | 'pictures'>, maker: string) => {
     const number = holds.size + 1;
-    const id = `HO-${String(number).padStart(6, '0')}`;
+    const id = `HG-${String(number).padStart(6, '0')}`;
     put(holds, id, { ...subject, id, number, madeAt: now(), cancelled: false, decisions: [] });
     // Rule 220.
     if (subject.responsible !== null && subject.responsible !== maker) notices.push({ to: subject.responsible, hold: id });
@@ -316,7 +329,7 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
     const rows = plan.checks.flatMap(({ what, kind, unit, lowest, highest, pieces: wanted = 1, device = false }) =>
       Array.from({ length: kind === 'measured' ? pieces(wanted) : 1 }, (_, index) => ({
         what, piece: kind === 'measured' ? index + 1 : null, kind, unit: unit ?? null, lowest: limit(lowest), highest: limit(highest), deviceNeeded: device,
-        value: null, result: null, device: null, note: null,
+        value: null, result: null, device: null, note: null, picture: null,
       }))).map((row, index): Row => ({ row: index + 1, ...row }));
     set(one, { status: 'in progress', inspector: by.user, startedAt: now(), toLookAt: lookAt(plan, one.quantity), rows });
   };
@@ -336,12 +349,15 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
     set(one, { plan, planNote: note, status: 'open', rows: [], toLookAt: null, inspector: null, startedAt: null });
   };
   /** Rule 206. What is left out stays as it is. */
-  const fillRow = (id: string, number: number, given: { value?: Decimal | null; result?: RowResult | null; device?: string | null; note?: string | null }, by: QualityPerson) => {
+  const fillRow = (id: string, number: number, given: { value?: Decimal | null; result?: RowResult | null; device?: string | null; note?: string | null; picture?: string | null }, by: QualityPerson) => {
     allow(by, 'inspect goods');
     const one = inspectionOf(id);
     if (one.status !== 'in progress') refuse(205, `${id} is ${one.status}`);
     const row = known(one.rows.find((other) => other.row === number), `row ${number} of ${id}`);
-    const after = { ...row, note: given.note === undefined ? row.note : given.note, device: given.device === undefined ? row.device : given.device };
+    const after = {
+      ...row, note: given.note === undefined ? row.note : given.note, device: given.device === undefined ? row.device : given.device,
+      picture: given.picture === undefined ? row.picture : given.picture,
+    };
     if (row.kind === 'measured') {
       if (given.result !== undefined) refuse(206, 'The program says whether a measured value is OK');
       if (given.value !== undefined) after.value = given.value === null ? null : limitDecimals(given.value, 206, 'The value');
@@ -361,7 +377,7 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
   };
 
   /** Rule 207. */
-  const finish = (id: string, { rejected: asked = 0, reason, what = '' }: { rejected?: Decimal; reason?: string; what?: string }, by: QualityPerson) => {
+  const finish = (id: string, { rejected: asked = 0, reason, what = '', pictures = [] }: { rejected?: Decimal; reason?: string; what?: string; pictures?: string[] }, by: QualityPerson) => {
     allow(by, 'inspect goods');
     const one = inspectionOf(id);
     if (!isUnfinished(one)) refuse(207, `${id} is ${one.status} already`);
@@ -373,11 +389,13 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
     if (one.rows.some(({ result, note }) => result === 'not OK' && !note?.trim())) refuse(207, 'A row that is not OK needs a note');
     if (rejected === 0n && one.rows.some(({ result }) => result === 'not OK')) refuse(207, 'Something is not OK and nothing is rejected');
     if (rejected > 0n && !HOLD_REASONS.includes(reason ?? '')) refuse(207, 'What is rejected needs a reason');
+    if (rejected === 0n && (reason || what.trim() || pictures.length > 0)) refuse(207, 'It says what is wrong, and nothing is rejected');
 
     const accepted = one.quantity - rejected;
     set(one, { status: 'done', finishedAt: now(), accepted, rejected });
     const { responsible } = planOf(one.plan);
-    const hold = rejected > 0n ? { hold: newHold({ ...subjectOf(one, rejected), inspection: id, reason: reason!, what, responsible }, by.user) } : {};
+    const taken = one.rows.flatMap(({ result, picture }) => (result === 'not OK' && picture !== null ? [picture] : []));
+    const hold = rejected > 0n ? { hold: newHold({ ...subjectOf(one, rejected), inspection: id, reason: reason!, what, responsible, pictures: [...taken, ...pictures] }, by.user) } : {};
     set(one, { ledgerRow: letGo(one, accepted) });
     return hold;
   };
@@ -429,13 +447,13 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
     const inspection = newInspection({ ...goodsHere(goods, 209), kind: 'in stock', plan: activePlan(plan).id });
     return { inspections: [inspection], ...isBeyond(goods) };
   };
-  const holdGoods = (goods: GoodsHere, { reason, what = '' }: { reason?: string; what?: string }, by: QualityPerson) => {
+  const holdGoods = (goods: GoodsHere, { reason, what = '', pictures = [] }: { reason?: string; what?: string; pictures?: string[] }, by: QualityPerson) => {
     allow(by, 'hold goods');
     if (!HOLD_REASONS.includes(reason ?? '')) refuse(212, 'Holding goods needs a reason');
     const { received, made } = itemPlans.get(goods.item) ?? {};
     const plan = received ?? made;
     const responsible = plan === undefined ? keepers.get(goods.warehouse) ?? null : planOf(plan).responsible;
-    const hold = newHold({ ...goodsHere(goods, 212), inspection: null, reason: reason!, what, responsible }, by.user);
+    const hold = newHold({ ...goodsHere(goods, 212), inspection: null, reason: reason!, what, responsible, pictures }, by.user);
     return { hold, ...isBeyond(goods) };
   };
 
@@ -462,15 +480,24 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
     if (makesDraft && !hold.isGoods) refuse(213, `${decision} is for goods in stock`);
     if (decision === 'Use as Is' && !note?.trim()) refuse(213, 'Use as is needs a note');
     const drafts = makesDraft ? draftsFor(id) : [];
-    const offered = leftOf(hold) - sum(drafts.map(({ base }) => base));
-    if (asked === undefined && offered <= 0n) return { made: [], drafts: drafts.map((one) => one.id) };
+    const { item, batch, warehouse, source } = hold;
+    const from = decision === 'Return to Supplier' && source !== null ? trade.documents.get(source.document) : undefined;
+    const receipt = from?.kind === 'receipt' ? from : undefined;
+    if (decision === 'Return to Supplier' && replacement && !receipt) refuse(213, `${id} did not come for an order that could ask for a replacement`);
+    let offered = leftOf(hold) - sum(drafts.map(({ base }) => base));
+    if (receipt) {
+      const { left, broughtBack } = trade.leftToReturn(receipt, source!.line);
+      if (left === 0n) trade.refuseNothingLeft(id, receipt.id, source!.line, broughtBack);
+      // A rework takes nothing off the receipt line.
+      offered = smaller(offered, left - sum(drafts.filter((one) => trade.documents.has(one.id)).map(({ base }) => base)));
+    }
+    if (asked === undefined && offered <= 0n) refuse(213, `Nothing of ${id} is left to draft: ${drafts.map((one) => one.id).join(', ')}`, { drafts: drafts.map((one) => one.id) });
     const quantity = asked === undefined ? offered : quantityFor(hold.item, asked, 213);
-    if (quantity > offered) refuse(213, `${formatDecimal(offered)} of ${id} are left, not ${formatDecimal(quantity)}`);
+    if (quantity > offered) refuse(213, `${formatDecimal(offered > 0n ? offered : 0n)} of ${id} are left, not ${formatDecimal(quantity)}`);
 
     const write = (document: string | null, ledgerRow: number | null = null) => {
       set(hold, { decisions: [...hold.decisions, { decision, quantity, note: note ?? null, date: today(), document, takenBack: false, ledgerRow }] });
     };
-    const { item, batch, warehouse, source } = hold;
     const line = { line: 1, item, ...(batch === null ? {} : { batch }), quantity: formatDecimal(quantity), hold: id };
     const issue = (reason: string, partner?: string) => {
       const movement: Movement = { id: documentFor(id), type: 'issue', reason, from: warehouse!, ...(note === undefined ? {} : { note }), ...(partner === undefined ? {} : { partner }), lines: [] };
@@ -492,14 +519,20 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
         return { inspections: [again] };
       }
       case 'Scrap': {
-        if (!hold.isGoods) return write(null);
+        if (!hold.isGoods) {
+          const received = receivedBy(hold);
+          const isPaid = received && trade.paysScrapOn(received.receipt, received.line);
+          // What the receipt line keeps goes down as of today (rule 13).
+          if (isPaid === false) stock.checkDate(today());
+          write(null);
+          return isPaid === undefined ? {} : set(hold.decisions.at(-1)!, { isPaid });
+        }
         const document = issue('scrap');
         // The decision is the right to it. Posting writes the decision (rule 214).
         return { made: [document], ...stock.post(document, ADMINISTRATOR) };
       }
       case 'Return to Supplier': {
-        const receipt = source && trade.documents.get(source.document);
-        if (receipt?.kind === 'receipt') {
+        if (receipt) {
           const document = documentFor(id);
           trade.saveReturn({ id: document, of: receipt.id, warehouse: warehouse!, lines: [{ returns: source!.line, quantity: formatDecimal(quantity), replacement }] }, ADMINISTRATOR, id);
           return { made: [document] };
@@ -524,7 +557,14 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
     if (hold.isGoods || decision.decision !== 'Scrap') refuse(213, 'Only pieces that were scrapped are taken back');
     if (decision.takenBack) refuse(213, 'It is taken back already');
     mustBeReleased(hold);
-    set(decision, { takenBack: true });
+    const received = receivedBy(hold);
+    if (received) trade.paysScrapOn(received.receipt, received.line);
+    set(decision, { takenBack: true, takenBackOn: today() });
+    // What is not paid counts as delivered again, as of today (rules 13 and 35).
+    if (received && !decision.isPaid) {
+      stock.checkDate(today());
+      trade.checkFits(trade.documents.get(received.receipt)!.posted.filter(({ line }) => line === received.line), 35);
+    }
     // What earlier operations have made again meanwhile stays, as after the reversal of a report.
     const order = making.orderOf(hold.order!);
     making.checkWanted(order, making.progress(order).find(({ operation }) => operation.line === hold.operation)!);
@@ -636,25 +676,34 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
     reversing,
     pieces: piecesAt,
     whenMade: (product) => itemPlans.get(product)?.made ?? null,
-    inspectPieces: ({ report, order, operation, item, batch, quantity, plan }) => newInspection({
-      isGoods: false, kind: 'made', source: { document: report, line: 0 }, item, warehouse: null, batch, quantity, partner: null, order, operation, plan,
+    inspectPieces: ({ report, order, operation, item, batch, quantity, plan, supplier }) => newInspection({
+      isGoods: false, kind: 'made', source: { document: report, line: 0 }, item, warehouse: null, batch, quantity, partner: supplier, order, operation, plan,
     }),
+    // Also of a report that was reversed later: they were scrapped until then.
+    scrappedOf: (report) => [...holds.values()].filter(({ isGoods, source }) => !isGoods && source!.document === report).flatMap(({ decisions }) => decisions).flatMap((one) => (
+      one.decision !== 'Scrap' ? [] : [
+        { date: one.date, pieces: one.quantity, isPaid: one.isPaid ?? false },
+        ...(one.takenBackOn === undefined ? [] : [{ date: one.takenBackOn, pieces: -one.quantity, isPaid: one.isPaid ?? false }]),
+      ]
+    )),
     openFor: (document, line) => {
       // Those of work done outside name the report that the line has made.
       const isIts = ({ source }: Subject) => (source?.document === document && source.line === line) || source?.document === `${document}/${line}`;
       return [...[...inspections.values()].filter((one) => isIts(one) && isUnfinished(one)), ...[...holds.values()].filter((one) => isIts(one) && leftOf(one) > 0n)].map(({ id }) => id);
     },
     waitingFrom: (document, line) => sum([...inspections.values()]
-      .filter((one) => one.isGoods && isUnfinished(one) && one.source?.document === document && one.source.line === line).map(({ quantity }) => quantity)),
+      .filter((one) => one.isGoods && isUnfinished(one) && one.source?.document === document && one.source.line === line && stock.isGood(one.item, one.batch)).map(({ quantity }) => quantity)),
     checkPlan: (plan) => void activePlan(plan),
   } satisfies typeof quality);
 
   // ---- Reports ----
 
   const monthOf = (moment: number) => dayOf(moment).slice(0, 7);
+  /** Rule 219, *not OK in the end* of a hold: less *good after all*, and nothing else changes it. */
+  const notOkOf = (hold: StoredHold) => hold.quantity - decidedAs(hold, 'Good after All');
   /** Rule 219: rejected less *good after all* on the hold that this inspection made. */
-  const notOkInTheEnd = ({ id, rejected }: StoredInspection) =>
-    rejected! - sum([...holds.values()].filter(({ inspection }) => inspection === id).map((hold) => decidedAs(hold, 'Good after All')));
+  const notOkInTheEnd = ({ id }: StoredInspection) =>
+    sum([...holds.values()].filter(({ inspection }) => inspection === id).map(notOkOf));
   const isCounted = ({ status, hold, sourceReversed }: StoredInspection) => status === 'done' && hold === null && !sourceReversed;
   const summed = <K extends object>(rows: { key: K; quantities: bigint[] }[]) => {
     const found = new Map<string, { key: K; quantities: bigint[] }>();
@@ -665,8 +714,8 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
     }
     return [...found].sort(([a], [b]) => compare(a, b)).map(([, one]) => one);
   };
-  const howGood = <K extends object>(kind: InspectionKind, keyFor: (one: StoredInspection) => K) =>
-    summed([...inspections.values()].filter((one) => one.kind === kind && isCounted(one)).map((one) => (
+  const howGood = <K extends object>(belongs: (one: StoredInspection) => boolean, keyFor: (one: StoredInspection) => K) =>
+    summed([...inspections.values()].filter((one) => belongs(one) && isCounted(one)).map((one) => (
       { key: { ...keyFor(one), month: monthOf(one.finishedAt!) }, quantities: [one.quantity, notOkInTheEnd(one)] }
     ))).map(({ key, quantities: [inspected, notOk] }) => ({
       ...key, inspected: formatDecimal(inspected), notOk: formatDecimal(notOk), percent: formatDecimal((roundHalfAway(notOk * 1000n, inspected) / inspected) * (ONE / 10n)),
@@ -717,7 +766,7 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
 
     // ---- Holds ----
 
-    holdGoods: (goods: GoodsHere, why: { reason?: string; what?: string }, by = ADMIN) => act(() => holdGoods(goods, why, by)),
+    holdGoods: (goods: GoodsHere, why: Parameters<typeof holdGoods>[1], by = ADMIN) => act(() => holdGoods(goods, why, by)),
     /** The documents that the decisions of a hold make are called `<hold>-1`, `<hold>-2` and so on. */
     decide: (hold: string, decision: Decision, how: Deciding = {}, by = ADMIN) => act(() => decide(hold, decision, how, by)),
     takeBack: (hold: string, decision: number, by = ADMIN) => act(() => takeBack(hold, decision, by)),
@@ -747,17 +796,18 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
       const { quantity, decisions, cancelled: _, ...one } = holdOf(id);
       return {
         ...one, operation: operationNumber(one), status: statusOf(holdOf(id)), quantity: formatDecimal(quantity), left: formatDecimal(leftOf(holdOf(id))),
+        notOk: formatDecimal(notOkOf(holdOf(id))),
         decisions: decisions.map((decision) => ({ ...decision, quantity: formatDecimal(decision.quantity) })),
       };
     },
-    /** Rule 219: by supplier, item and month. Without a supplier it is `null`. */
-    bySupplier: () => howGood('received', ({ partner, item }) => ({ supplier: partner, item })),
+    /** Rule 219: by supplier, item and month, pieces that were done outside under their product. Without a supplier it is `null`. */
+    bySupplier: () => howGood(({ kind, partner }) => kind === 'received' || (kind === 'made' && partner !== null), ({ partner, item }) => ({ supplier: partner, item })),
     /** The same for what was made, by item and operation. */
-    byOperation: () => howGood('made', (one) => ({ item: one.item, operation: operationNumber(one) })),
+    byOperation: () => howGood(({ kind }) => kind === 'made', (one) => ({ item: one.item, operation: operationNumber(one) })),
     /** What was held, by reason, month and unit, goods and pieces apart. */
     reasons: () => summed([...holds.values()].filter(({ cancelled, inspection }) => !cancelled && (inspection === null || inspectionOf(inspection).hold === null)).map((hold) => ({
       key: { kind: hold.isGoods ? 'goods' : 'pieces', reason: hold.reason, month: monthOf(hold.madeAt), unit: itemOf(hold.item).unit },
-      quantities: [hold.quantity - decidedAs(hold, 'Good after All')],
+      quantities: [notOkOf(hold)],
     }))).map(({ key, quantities: [quantity] }) => ({ ...key, quantity: formatDecimal(quantity) })),
     /** Rule 220, in the order in which they were sent. That a missing person is replaced is left out. */
     notices: () => structuredClone(notices),

@@ -2,6 +2,7 @@ import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { User } from '../kit/app';
 import { allAtOnce, outcomes } from '../kit/concurrency';
+import { onThisMachine } from '../kit/in-time';
 import { runWorkshop } from '../making/workshop';
 
 /** Work orders with several people at once: rules 8, 104, 106 and 107, and *Order of writes* of docs/stages/04/design.md. */
@@ -53,7 +54,7 @@ describe('work orders on PostgreSQL', () => {
       await room.workAddsUp();
     }
     expect(said.ok).toBeGreaterThan(12);
-  }, 180_000);
+  });
 
   it('one draft is released once, however many press', async () => {
     const { id } = await entered(4);
@@ -142,6 +143,71 @@ describe('work orders on PostgreSQL', () => {
     }
   });
 
+  it('a draft that is deleted while others change it goes with all its lines, also those that came in between', async () => {
+    let deleted = 0;
+    for (let round = 0; round < 12; round++) {
+      const { id } = await entered(20);
+      const lines = await room.rows('erp_work_order_material', { work_order: id });
+      const [operation] = await room.rows('erp_work_order_operation', { work_order: id });
+      const changes: ((by: User) => ReturnType<User['call']>)[] = [
+        (by) => by.call('DELETE', `/data/erp_work_order/${id}`),
+        (by) => by.call('PATCH', `/data/erp_work_order_material/${lines[0].id}`, { base_quantity: 9 }),
+        (by) => by.call('DELETE', `/data/erp_work_order_material/${lines[19].id}`),
+        (by) => by.call('POST', '/data/erp_work_order_material', { work_order: id, item: room.idOf('OIL'), base_quantity: 0.5 }),
+        (by) => by.call('PATCH', `/data/erp_work_order_operation/${operation.id}`, { minutes: 4 }),
+        (by) => by.call('PATCH', `/data/erp_work_order/${id}`, { quantity: 13 }),
+        (by) => by.call('DELETE', `/data/erp_work_order/${id}`),
+      ];
+      const answers = await allAtOnce(people.slice(0, changes.length), (by, i) => changes[i](by));
+      for (const answer of answers.filter(({ ok }) => !ok)) expect([400, 404, 409], `${round}: ${answer.status} ${answer.code} ${answer.message}`).toContain(answer.status);
+      const gone = !(await order(id));
+      expect(gone, `round ${round}`).toBe(answers[0].ok || answers.at(-1)!.ok);
+      if (gone) deleted++;
+      if (gone) for (const object of ['erp_work_order_material', 'erp_work_order_operation']) expect(await room.rows(object, { work_order: id }), `round ${round}`).toEqual([]);
+    }
+    expect(deleted).toBeGreaterThan(0);
+  });
+
+  it('whoever presses Release or Load Bill on a draft that somebody is deleting is told that it is gone', async () => {
+    for (let round = 0; round < 12; round++) {
+      const { id } = await entered(4);
+      const [deleted, ...answers] = await allAtOnce(people, (by, i) => (i ? press(by, id, i % 2 ? 'release_work_order' : 'load_bill') : by.call('DELETE', `/data/erp_work_order/${id}`)));
+      const said = outcomes(answers);
+      // The order has no bill, so Load Bill is refused while it is still there.
+      const allowed = ['DOCUMENT_NOT_FOUND', 'RECORD_NOT_FOUND', 'BILL_NOT_LOADED', ...(deleted.ok ? [] : ['ok', 'WORK_ORDER_ALREADY_RELEASED'])];
+      expect(Object.keys(said).filter((outcome) => !allowed.includes(outcome)), `round ${round}`).toEqual([]);
+    }
+  });
+
+  // Release looks at the draft before it holds it. The platform has read the order for the press by then. Each of these tables is read at another moment of that look.
+  it.each([
+    ['before the order is read', 'sys_platform_setting'],
+    ['between its materials and its operations', 'erp_work_order_operation'],
+  ])('Release of a draft that is deleted while it is looked at says that it is gone: %s', async (_when, table) => {
+    const { id } = await entered(4);
+    const [material] = await room.rows('erp_work_order_material', { work_order: id });
+    const [operation] = await room.rows('erp_work_order_operation', { work_order: id });
+    expect(await people[0].call('PATCH', `/data/erp_work_order_material/${material.id}`, { operation: operation.id })).toMatchObject({ ok: true });
+    const holder = new Client({ connectionString: room.app.database.url });
+    await holder.connect();
+    try {
+      await holder.query('begin');
+      await holder.query(`lock table ${table} in access exclusive mode`);
+      const released = press(people[0], id, 'release_work_order');
+      const stopped = async () => (await holder.query('select 1 from pg_locks where relation = $1::regclass and not granted', [table])).rowCount;
+      for (let tries = 0; !(await stopped()); tries++) {
+        if (tries === 200) throw new Error(`Release does not read ${table} there any more`);
+        await new Promise((done) => setTimeout(done, 25));
+      }
+      // As a person's delete leaves it. That one would wait for the table.
+      for (const [of, field] of [['erp_work_order_material', 'work_order'], ['erp_work_order_operation', 'work_order'], ['erp_work_order', 'id']]) await holder.query(`delete from ${of} where ${field} = $1`, [id]);
+      await holder.query('commit');
+      expect(await released).toMatchObject({ ok: false, status: 404, code: 'DOCUMENT_NOT_FOUND' });
+    } finally {
+      await holder.end();
+    }
+  });
+
   it('an order of 200 materials is released within 6 seconds', async () => {
     const { id } = await entered(200);
     const times: Record<string, number> = {};
@@ -150,7 +216,7 @@ describe('work orders on PostgreSQL', () => {
       expect(await press(people[0], id, button)).toMatchObject({ ok: true });
       times[`${button}${times[button] ? ' again' : ''}`] = Math.round(performance.now() - start);
     }
-    for (const [button, took] of Object.entries(times)) expect(took, button).toBeLessThan(6_000);
+    for (const [button, took] of Object.entries(times)) expect(took, button).toBeLessThan(onThisMachine(6_000));
   });
 
   it('at the limits, 200 materials and 50 operations, a bill is loaded and a draft is deleted within 10 seconds', async () => {
@@ -178,6 +244,6 @@ describe('work orders on PostgreSQL', () => {
     expect(await room.rows('erp_work_order_operation', { work_order: id })).toHaveLength(50);
     await timed('delete', () => people[0].call('DELETE', `/data/erp_work_order/${id}`));
     expect(await room.rows('erp_work_order_material', { work_order: id })).toHaveLength(0);
-    for (const [what, took] of Object.entries(times)) expect(took, what).toBeLessThan(10_000);
+    for (const [what, took] of Object.entries(times)) expect(took, what).toBeLessThan(onThisMachine(10_000));
   });
 });

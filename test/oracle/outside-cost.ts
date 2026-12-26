@@ -38,9 +38,9 @@ export function createOutsideCosts(stock: Stock['inside'], trade: Trade['inside'
   const expected = new Map<string, Expected>();
   const rows: { date: Day; order: string; report: string; kind: MadeKind; amount: bigint }[] = [];
 
-  /** Rule 292: without the lines that were deleted since, and those of cancelled orders. */
+  /** Rule 292: without the lines that were deleted since or set to 0, and those of cancelled orders. */
   const inForce = (order: string) => confirms.filter((one) => one.order === order && trade.orderOf(one.line.order).status !== 'cancelled'
-    && trade.orderOf(one.line.order).lines.some(({ line }) => line === one.line.line));
+    && trade.orderOf(one.line.order).lines.some(({ line, ordered }) => line === one.line.line && ordered > 0n));
   /** Another one after every Confirm of a line for the order, and after such a line is deleted or its order cancelled. */
   const stateOf = (order: string) => `${confirms.filter((one) => one.order === order).length} confirmed, ${inForce(order).length} in force`;
 
@@ -60,7 +60,7 @@ export function createOutsideCosts(stock: Stock['inside'], trade: Trade['inside'
     const lines = [...trade.documents.values()]
       .filter(({ status, date }) => (status === 'posted' || status === 'reversed') && date <= day)
       .flatMap((document) => document.posted.filter(({ order, orderLine }) => order === goods.order && orderLine === goods.line)
-        .map(({ line, base }) => ({ document: document.id, line, at: making.reports.get(`${document.id}/${line}`)!.at!, keeps: isReversed(document.id) ? 0n : base })))
+        .map((one) => ({ document: document.id, line: one.line, at: making.reports.get(`${document.id}/${one.line}`)!.at!, keeps: isReversed(document.id) ? 0n : trade.addedBy(document, one, day) })))
       .sort((a, b) => a.at - b.at);
     return { lines, ...costOnOrder(day, bills, goods, lines.map(({ keeps }) => keeps)) };
   };

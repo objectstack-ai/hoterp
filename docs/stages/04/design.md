@@ -233,12 +233,12 @@ stage 1. A reversal cannot be reversed.
      and its item is that material's; the warehouse need not be. A line of an issue may name an item only: posting then puts it on the
      first material line of that item that still needs something, or else on the first of that item, or else adds it to the order as a
      material nobody planned: *by hand*, in the issue's warehouse, with nothing required, as long as there are no more than 200; such a
-     material counts as one that has been released. A service is refused. The product itself can be added this way too (rule 106). Issues,
-     returns and reports may be dated before the order was released, but they can only be saved, as a draft too, for an order that has
-     been released at least once and is not cancelled; so an order that can be deleted never has any. A line of a return that names an
-     item only goes on the first material of that item on which at least that much of that batch has been used; without one it is refused.
-     Lines without a material are placed by line number, each after every line with a lower number, whether that one names a material or
-     not.
+     material counts as one that has been released. A service is refused when the line is saved. The product itself can be added this way
+     too (rule 106). Issues, returns and reports may be dated before the order was released, but they can only be saved, as a draft too, for
+     an order that has been released at least once and is not cancelled; so an order that can be deleted never has any. A line of a return
+     that names an item only goes on the first material of that item on which at least that much of that batch has been used; without one it
+     is refused. Lines without a material are placed by line number, each after every line with a lower number, whether that one names a
+     material or not.
 111. More than required can be issued. The order shows it as *more than planned*: what was used beyond *required*, or taken beyond the sum
      of rule 116, whichever is more.
 112. **Issue** on a released order makes one draft for each warehouse with something to hand out: for each material issued by hand, in the
@@ -365,13 +365,14 @@ stage 1. A reversal cannot be reversed.
 127. *Projected* (rule 48) also counts open on live work orders into the warehouse, and subtracts what is still needed on live work
      orders from it.
 128. **Make** makes draft work orders for items that have an active bill, one for each line, into the line's warehouse:
-     - on ticked reorder levels with the suggestion, worked out anew when the button is pressed, less what drafts already ask for that
-       item and warehouse: work orders never released, draft requests, and purchase order lines never confirmed that name no request
-       line, as rule 47 counts them;
+     - on ticked reorder levels with the suggestion, worked out anew when the button is pressed, less what drafts already ask for that item
+       and warehouse, and what remains is raised to the decimals of the product's unit. Those drafts are work orders never released, draft
+       requests, and purchase order lines never confirmed that name no request line, as rule 47 counts them;
      - as **Make What Is Missing** on a sales order and on a live work order: what is open or still needed, less what is reserved for
        the line and what is free, less what live purchase orders and requests for the line will still bring, less open on live work
-       orders for the line and the quantity of those never released. The draft names the line it is for. Its due date is the line's *promised on*
-       or the work order's *start on*, and otherwise empty; its start is empty.
+       orders for the line and the quantity of those never released, and what then remains is raised to the decimals of the product's unit, as nothing
+       else can be released. The draft names the line it is for. Its due date is the line's *promised on* or the work order's *start on*, and
+       otherwise empty; its start is empty.
 
      The materials of such a draft come from the warehouse its product goes to, until somebody changes that. A missing item without an active
      bill is named in the answer: it is bought. So is a draft that already covers a line. *Request What Is Missing* (rule 49, part 2B) on a live
@@ -385,7 +386,8 @@ stage 1. A reversal cannot be reversed.
      live ones are in *projected* already. So nothing is made and bought at once.
 
      A work order, a request line or a purchase order line can name a material of a work order instead of a sales order line. What it
-     brings is reserved for that material as in rule 45, and it counts in the subtraction above.
+     brings is reserved for that material as in rule 45, and it counts in the subtraction above. One for another item than the line or the material
+     has by now counts for nothing, as a work order does (rule 126).
 
 ### Part 4C: cost
 
@@ -396,8 +398,10 @@ amount below is rounded half away from zero to the decimals of the organization'
 129. A work order costs what it used, as stage 3 values its issues and taken materials, plus work: for each report its minutes × the
      hourly rate ÷ 60, rounded. The rate is that of the operation's work center when the report is posted, zero without one; it is kept
      from part 4A on. A return comes back by rule 79: at what everything of that item and batch that left for the order on earlier days
-     was worth, shared over what comes back; what was issued on the same day comes back at that day's average. A reversed report and its
-     reversal count for nothing. Scrapped pieces have no value: the good ones carry what they cost.
+     was worth, shared over what comes back; what was issued on the same day comes back at that day's average, worked out by the second step
+     of rule 78. Where a return brings back an item that left for the order on that day and on earlier days, what left on that day comes
+     back first, up to that quantity, and the rest by rule 79. A reversed report and its reversal count for nothing. Scrapped pieces have no
+     value: the good ones carry what they cost.
 130. Until its order is finished, a report of the last operation is valued at an *expected* cost. At the end of its first run after a
      Release the job works out two amounts for the whole order and keeps them, with the *to make* of that Release, as the order's newest:
      *material*, the sum over the materials of *required* at the item's average as that run leaves it, and *work*, the sum over the
@@ -439,7 +443,7 @@ the person has the set that sees them.
 | *Where did it go*, *What is in it* | | | | yes | yes | yes | |
 | On hand, batches | read | read | read | read, create batches | as in stage 1 | as in stage 1 | read |
 | Ledger | | | | read | read | read | |
-| **4B:** sales orders, deliveries, purchase orders, receipts, everybody's requests | | | | read | as in stage 2 | as in stage 2 | as in stage 2 |
+| **4B:** sales orders, deliveries, purchase orders, receipts, everybody's requests, and all customers with their addresses and all suppliers | | | | read | as in stage 2 | as in stage 2 | as in stage 2 |
 | **4B:** free and reserved stock | | read | read | read | read | read | read |
 | **4B:** *Reserve*, *Free Materials* on a work order | | | | yes | | yes | |
 | **4B:** *Make*, *Make What Is Missing*, *Request What Is Missing* on a work order | | | | yes | | | |
@@ -522,7 +526,7 @@ in by rule 78.
 
 | Where | Change | Part |
 |---|---|---|
-| Rule 79 | what a return brings back from a work order comes in at what it left at (rule 129) | 4A with 3C |
+| Rules 78, 79 | what a return brings back from a work order comes in at what it left at; what left on the same day, at the second step of rule 78 (rule 129) | 4A with 3C |
 | Rule 89, *production* | what a return brings back counts there, not with what stock movements brought back | 4A with 3C |
 | `erp_value_ledger` | the kinds *material* and *work*, on the rows of what was made | 4C |
 | Rule 78, *Costs missing*, rule 82 | what a report made is no longer a receipt without a cost: rules 130 and 131 value it, it leaves the list, and its sales show a margin | 4C |

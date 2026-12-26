@@ -1,6 +1,7 @@
 import { F, P, cel } from '@objectstack/spec';
 import { POSTED_CLOSED_STATES, forBodies, postedAt, postedStatus } from './order-lines.js';
 import { PRICE, QUANTITY, atMostFiveDecimals } from './quantity.js';
+import { WRITE_OFF_REASONS } from './write-off-reasons.js';
 
 /**
  * Bills, payments and what is owed, which customers and suppliers have in common. The words are those of docs/stages/03/design.md, *Words used here*, and a
@@ -23,6 +24,10 @@ const lookup = (label: string, reference: string) => ({ type: 'lookup' as const,
 const reversal = (object: string) => ({
   ...lookup('Reverses', object), readonly: true, visibleWhen: P`has(record.reverses) && record.reverses != null`,
 });
+/** Of a document that was posted. Exporting writes it, and taking the export back empties it (rule 90). */
+const accountingExport = {
+  accounting_export: { ...lookup('Export', 'erp_accounting_export'), readonly: true, requiredPermissions: ['erp_enter_money'], visibleWhen: P`has(record.accounting_export) && record.accounting_export != null` },
+};
 const NOT_LATER = 'It may be earlier than today, not later.';
 
 /** An amount in the currency that `currencyField` of the same record names. */
@@ -86,13 +91,19 @@ export const billFields = (side: Side) => {
       options: KINDS,
       inlineHelpText: 'Opening is what was owed on the day of the change-over. Settled Outside is what was billed in the old system, or given away. Only the accounts manager posts these two.',
     },
-    [party]: { ...lookup(Party, `erp_${party}`), required: true, descriptionField: 'code', lookupFilters: ACTIVE },
+    [party]: {
+      ...lookup(Party, `erp_${party}`), required: true, descriptionField: 'code', lookupFilters: ACTIVE,
+      // Rule 94: the form shows the currency before it is saved, also over another one. That of the company is not known to it, so it stays empty then, and is filled in as the bill is saved.
+      // ⚠ PLATFORM-GAP, card #360: the form does the same when lines were entered already. On a saved bill the hook keeps the currency; on a new one nobody can tell.
+      lookupAutofill: [{ target: 'currency', source: 'currency', overwrite: true }],
+    },
     bill_date: { type: 'date' as const, label: 'Bill Date', required: true, defaultValue: cel`today()`, inlineHelpText: NOT_LATER },
     payment_terms: {
       ...lookup('Payment Terms', 'erp_payment_terms'), relatedList: false as const, inlineHelpText: `Leave empty for those of the ${party}.`,
     },
     due_date: { type: 'date' as const, label: 'Due Date', inlineHelpText: 'Worked out from the bill date and the payment terms. It can be changed.' },
-    currency: currencyOf(`Leave empty for the ${party}'s currency. It cannot change once the bill has lines.`),
+    // A new form would open with the currency of the company, and when it is opened from the page of a customer, theirs would not take its place. So the default says that there is none.
+    currency: { ...currencyOf(`Filled in when you choose the ${party}. Left empty, it is that of the ${party}, or else the company's. It cannot change once the bill has lines.`), defaultValue: cel`null` },
     rate_date: rateDate,
     use_deposits: {
       type: 'boolean' as const, label: 'Use Deposits', defaultValue: true, visibleWhen: isKind('bill'), inlineHelpText: 'Posting takes what was paid in advance for the orders on this bill.',
@@ -110,6 +121,7 @@ export const billFields = (side: Side) => {
     },
     ...companyAmount("The total in the company's own currency, at the exchange rate of the bill date."),
     reverses: reversal(bill),
+    ...accountingExport,
     ...forBodies,
   };
 };
@@ -145,7 +157,7 @@ export const billGroups = (side: Side, more: string[], paper: string[] = []) => 
       ],
     },
     { key: 'totals', label: 'Totals', fields: ['net', 'tax', 'total', ...paper, 'company_amount', 'exchange_rate'] },
-    { key: 'more', label: 'More', fields: [...(side === 'sales' ? ['billing_address'] : []), 'note', 'posted_at'] },
+    { key: 'more', label: 'More', fields: [...(side === 'sales' ? ['billing_address'] : []), 'note', 'posted_at', 'accounting_export'] },
   ];
 };
 export const billObject = {
@@ -270,12 +282,14 @@ export const paymentFields = (side: Side) => {
         ? [{ value: 'received', label: 'Received', color: 'green' }, { value: 'paid_back', label: 'Paid Back', color: 'orange' }]
         : [{ value: 'paid', label: 'Paid', color: 'blue' }, { value: 'received_back', label: 'Received Back', color: 'orange' }],
     },
-    [party]: { ...lookup(Party, `erp_${party}`), required: true, descriptionField: 'code' },
+    // Rule 94: chosen on the form, they bring their currency, also over what stood there.
+    [party]: { ...lookup(Party, `erp_${party}`), required: true, descriptionField: 'code', lookupAutofill: [{ target: 'currency', source: 'currency', overwrite: true }] },
     payment_date: { type: 'date' as const, label: 'Date', required: true, defaultValue: cel`today()`, inlineHelpText: `The day the money moved. ${NOT_LATER}` },
     money_account: { ...lookup('Money Account', 'erp_money_account'), required: true, descriptionField: 'currency', lookupFilters: ACTIVE },
     method: { type: 'select' as const, label: 'Method', required: true, defaultValue: 'transfer', options: METHODS },
     reference: { type: 'text' as const, label: 'Reference', maxLength: 100, inlineHelpText: 'What the bank statement or the cheque says.' },
-    currency: currencyOf(`Leave empty for the ${party}'s currency. It cannot change once the payment has lines.`),
+    // Without a default the form begins with the company's currency, and New on the page of a customer keeps that. The hook fills in what stays empty.
+    currency: { ...currencyOf(`Leave empty for the ${party}'s currency. It cannot change once the payment has lines.`), defaultValue: cel`null` },
     amount: amountIn('currency', 'Amount', { required: true, min: 0 }),
     // Rule 63: when the account is in another currency than the payment.
     account_currency: { type: 'text' as const, label: 'Currency of the Account', valueDomain: 'iso_4217_currency' as const, readonly: true, hidden: true },
@@ -285,6 +299,7 @@ export const paymentFields = (side: Side) => {
     }),
     note: { type: 'textarea' as const, label: 'Note', maxLength: 2000 },
     reverses: reversal(payment),
+    ...accountingExport,
     ...forBodies,
   };
 };
@@ -308,18 +323,8 @@ export const paymentGroups = (side: Side) => [
       { name: 'order', width: 160, autofill: false },
     ],
   },
-  { key: 'more', label: 'More', fields: ['note', 'posted_at'] },
+  { key: 'more', label: 'More', fields: ['note', 'posted_at', 'accounting_export'] },
 ];
-
-/** Why less was paid than was open. The last two are for the accounts manager only (rule 64). */
-export const WRITE_OFF_REASONS = [
-  { value: 'early_payment_discount', label: 'Early Payment Discount' },
-  { value: 'bank_charge', label: 'Bank Charge' },
-  { value: 'withheld_tax', label: 'Withheld Tax' },
-  { value: 'small_difference', label: 'Small Difference' },
-  { value: 'will_not_be_paid', label: 'Will Not Be Paid' },
-];
-export const MANAGERS_REASONS = ['small_difference', 'will_not_be_paid'];
 
 /** The tab of an order line or a movement line with what billed it, and that of a bill's line with what credits it. */
 export const billedBy = (side: Side, label: string) => ({ list: `${SIDES[side].bill}_line`, label });

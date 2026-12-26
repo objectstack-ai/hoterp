@@ -12,3 +12,4 @@
 - A photo of the paper goes on the bill from a phone.
 - **For the change-over:** enter or import what you owe suppliers as bills of the kind **Opening**, and press **Settled Outside** for goods that your old system has billed. An import changes opening drafts only. A row without a bill date is refused, for customers too, and so is one whose number is on another draft of the supplier.
 - The demo company has bills from its suppliers, one of them in euros and one ahead of its goods.
+- A quantity typed without a unit on a bill or credit, for customers too, is in the unit of the order line, receipt or bill that the line names. It was taken in the base unit of the item.

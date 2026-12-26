@@ -1265,3 +1265,43 @@ LEG has an active bill. In another case the report of 8 DESK is posted before th
 **Answer.** A draft work order for 10 LEG: the 8 DESK count for nothing. The report brings 8 DESK into stock and reserves none of them.
 
 Rules 126, 128.
+
+### EX-04-129 Bought for a line that changed (4B)
+
+A purchase order for 8 DESK names line 1 of a sales order that was never confirmed, 8 DESK, and is confirmed. The line is changed to 10 LEG and
+the sales order is confirmed; there is no LEG and no DESK. *Request What Is Missing* on the sales order. Then the 8 DESK are received. In
+another case a submitted request for 8 DESK names the line instead of the purchase order, and nothing is received.
+
+**Answer.** A draft request for 10 LEG, in both cases: the 8 DESK count for nothing. The receipt brings 8 DESK into stock and reserves none of
+them.
+
+Rules 45, 49, 128.
+
+### EX-04-130 Half a desk by hand (4B)
+
+A sales order for 10 DESK is confirmed; there is no DESK, and DESK has no decimals. Somebody has written a draft work order for 2.5 DESK that names the
+line. *Make What Is Missing* on the sales order; in another case *Request What Is Missing*.
+
+**Answer.** 7.5 are missing: a draft for 8, and in the other case a request for 8.
+
+Rules 49, 128.
+
+### EX-04-131 Legs of today and of yesterday (4C)
+
+An order takes LEG by hand. On T−1 20 LEG are received at 2.00 and 6 of them issued for the order. On T 17 are received at 4.00, 4 more are
+issued, and then 7 come back. In another case the 7 come back in two returns, first 5, then 2.
+
+**Answer.** 4 of the 7 left today and come first, at the day's average without them: (28.00 + 68.00 + 6.00) ÷ (14 + 17 + 3) = 3.00, together
+12.00. The other 3 come back at what they left at, 12.00 × 3 ÷ 6 = 6.00. The return 18.00, the issue of today −12.00; left 34, worth 102.00.
+The legs have cost the order 12.00 + 12.00 − 18.00 = 6.00. In the other case the returns are 14.00 and 4.00.
+
+Rules 129; 77, 78, 79 of stage 3.
+
+### EX-04-132 Half a desk on a request (4B)
+
+As EX-04-130, but in place of the draft work order there is a draft request for 2.5 DESK that names the line. *Make What Is Missing* on the
+sales order.
+
+**Answer.** 7.5 are missing: a draft for 8.
+
+Rules 47 and 49 of stage 2, 128.

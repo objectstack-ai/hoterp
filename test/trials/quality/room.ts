@@ -41,8 +41,12 @@ export const runProbes = async () => {
       if (!posted.ok) throw new Error(`the receipt: ${posted.code} ${posted.message}`);
       return { id: id as string, inspections: (await room.rows('erp_inspection', { source_record: id })).sort((a, b) => a.source_line_number - b.source_line_number) };
     },
-    finish: (inspection: string, by: User, rejected = 0) => room.press('erp_inspection', 'probe_finish', inspection, by, { rejected }),
-    accept: (ids: string[], by: User) => room.pressTicked('erp_inspection', 'probe_accept', ids, by),
+    /** Goods in stock or pieces of an operation, with a plan that has no checks. Answers the id of the hold with what was rejected. */
+    async finish(inspection: string, by: User, rejected = 0) {
+      const answer = await room.press('erp_inspection', 'erp_finish_inspection', inspection, by, rejected ? { rejected, reason: 'material' } : {});
+      return answer.ok && rejected ? { ...answer, data: { hold: (await room.rows('erp_hold', { inspection }))[0].id as string } } : answer;
+    },
+    accept: (ids: string[], by: User) => room.pressTicked('erp_inspection', 'erp_accept_inspections', ids, by),
     /** What is on hand, waits and is held of an item in all warehouses, and what its open inspections and holds say of it. */
     async stateOf(item: string) {
       const sum = (rows: Row[], field: string) => rows.reduce((total, row) => total + Number(row[field] ?? 0), 0);

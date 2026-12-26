@@ -98,6 +98,12 @@ export const KeepWorkOrders = defineCapability({
   description: 'Load a bill of materials into a work order, release, reopen, finish, cancel and copy work orders, and change their dates.',
   scope: 'org',
 });
+export const ReserveMaterials = defineCapability({
+  name: 'erp_reserve_materials',
+  label: 'Reserve and free materials',
+  description: 'Reserve the materials of a released work order, and give reservations back.',
+  scope: 'org',
+});
 export const EnterIssues = defineCapability({
   name: 'erp_enter_issues',
   label: 'Prepare issues and returns of materials',
@@ -176,13 +182,38 @@ export const AcceptDifferences = defineCapability({
 export const SeeCredit = defineCapability({
   name: 'erp_see_credit',
   label: 'See the credit of customers',
-  description: 'See the credit limit of a customer, whether they are on hold, and who approved the credit of an order.',
+  description: 'See the credit limit of a customer, and who approved the credit of an order.',
+  scope: 'org',
+});
+export const SeeHoldOfCustomer = defineCapability({
+  name: 'erp_see_customer_hold',
+  label: 'See which customers are on hold',
+  description: 'See On Hold on a customer. Whoever may also change every field of a customer can then set it.',
   scope: 'org',
 });
 export const SeeMargins = defineCapability({
   name: 'erp_see_margins',
   label: 'See margins',
   description: 'See what was earned on what was sold.',
+  scope: 'org',
+});
+export const SetCosts = defineCapability({
+  name: 'erp_set_costs',
+  label: 'Set costs',
+  description: 'Post what goods cost that came in without a cost, or with a wrong one.',
+  scope: 'org',
+});
+// Planning (docs/stages/05/design.md, part 5A).
+export const SeePlan = defineCapability({
+  name: 'erp_see_plan',
+  label: 'See the plan',
+  description: 'See what the plan suggests to order and to make, its messages, and the plan of an item by date.',
+  scope: 'org',
+});
+export const WorkWithPlan = defineCapability({
+  name: 'erp_work_with_plan',
+  label: 'Work with the plan',
+  description: 'Have the plan calculated again, request what it suggests to order, and mark its messages as seen.',
   scope: 'org',
 });
 // Quality (docs/stages/06-quality/design.md).

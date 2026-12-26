@@ -1,0 +1,7 @@
+// run2.mjs [names] : every example of ex2.mjs side by side; where they wait for the check, the server's clock jumps to 14 minutes 58 past the next hour (year.cjs).
+import fs from 'node:fs'; import {X,k} from './ex2.mjs'; const only=process.argv.slice(2); const db=k.DB; const now=await k.clock(); let hour=now.getUTCHours()+(now.getUTCMinutes()>=14?1:0);
+let live=Object.entries(X).filter(([n])=>!only.length||only.includes(n)).map(([n,f])=>{const t=k.mk(/^\d/.test(n)?'EX-06-'+n:n); return {n,t,g:f(t)};});
+const runs=async()=>Number((await k.s.sql("select count(*) n from sys_job_run where job_name='erp_check_maintenance' and completed_at is not null"))[0].n);
+for(;;){ live=(await Promise.all(live.map(async x=>{ try{const r=await x.g.next(); return r.done?null:x;}catch(e){x.t.eq('runs through: '+e.message,false,true); return null;} }))).filter(Boolean); if(!live.length) break; if(hour>23) throw new Error('the day is over');
+ const n=await runs(),h=String(hour++).padStart(2,'0'); fs.writeFileSync('/home/claude/acc/ft/now-'+db,`${k.TODAY}T${h}:14:58Z`); let i=0; for(;i<300&&(await runs())<=n;i++) await new Promise(r=>setTimeout(r,200)); const [l]=await k.s.sql("select status,duration_ms::int d from sys_job_run where job_name='erp_check_maintenance' order by started_at desc limit 1"); k.say(`--- the check of ${k.TODAY} ${h}:15 UTC: ${i===300?'DID NOT RUN':l.status}, ${l?.d} ms, for ${live.map(x=>x.n).join('; ')}`); }
+k.say('total',k.total()); k.save()(process.env.OUT||'examples-rest.txt'); process.exit(0);

@@ -549,7 +549,7 @@ describe('where two rules meet', () => {
     expect([left('DESK', T(-5)), left('DESK', T(-3)), left()]).toEqual([stock(10, 1000), stock(6, 600), stock(6, 660)]);
   });
 
-  it('EX-03-113 the rate of an old order', () => {
+  it('EX-03-113 the rate of an old order, and EX-03-193 a rate entered in the morning', () => {
     const euro = (from: string, buys: string) => done(model.money.saveExchangeRate({ currency: 'EUR', from, buys }));
     const received20October = (before: () => void) => {
       begin(false);
@@ -944,5 +944,20 @@ describe('what the second calculation asked', () => {
     done(add('F2', -3));
     expect(left('DESK', T(-8))).toEqual(stock(10, 1000));
     for (let day = -7; day <= 0; day++) expect(left('DESK', T(day))).toEqual(stock(10, 1050));
+  });
+
+  it('EX-03-184 freight that is on the goods already', () => {
+    received('R', [['DESK', 10, 100]], { date: T(-9) });
+    billed('B', [{ category: 'Freight', amount: 100 }], { partner: 'PAINTCO', date: T(-8) });
+    credited('C', [{ bill: 'B', amount: 20 }], { partner: 'PAINTCO', date: T(-7) });
+    const add = (id: string, day: number) => addCost(id, ['R'], { bill: { bill: 'B', line: 1 }, date: T(day) });
+    done(add('F', -6));
+    expect(worth('R')).toEqual(['1080']);
+    expect(model.money.reverseBill('C', 'C back')).toEqual(refusedBy(76));
+    done(model.costs.reverse('F', { date: T(-3) }));
+    expect(model.money.reverseBill('C', 'C back', { date: T(-4) })).toEqual(refusedBy(76));
+    done(model.money.reverseBill('C', 'C back', { date: T(-3) }));
+    done(add('F2', -3));
+    expect(worth('R')).toEqual(['1100']);
   });
 });

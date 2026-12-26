@@ -10,8 +10,11 @@ import { openStockroom } from '../movements/stockroom';
 import { MAINTENANCE_BUTTONS } from '../equipment/who-may-press';
 import { QUALITY_BUTTONS } from '../quality/who-may-press';
 import { MAKING_BUTTONS } from '../making/who-may-press';
+import { COST_BUTTONS } from '../costs/who-may-press';
 import { PRESSED } from '../money/who-may-press';
+import { PLANNING_BUTTONS } from '../planning/who-may-press';
 import { ORDER_BUTTONS } from '../orders/who-may-press';
+import { OUTSIDE_BUTTONS } from '../outside/who-may-press';
 import { reversing } from '../reverse/reversing';
 
 // The role table of docs/stages/01/design.md, once documents are posted. What each role reads, saves and exports: matrix.test.ts.
@@ -137,8 +140,8 @@ describe('Who may do what', () => {
   const LINKS = ['erp_print_count', 'erp_print_movement'];
   const transfer = { type: 'transfer' as const, from: 'MAIN', to: 'SHOP', lines: [{ item: 'DESK', quantity: 1 }] };
 
-  it('names every button of the app, but those of orders, of production, of maintenance, of quality and of money: buttons.test.ts in test/orders, test/making, test/equipment, test/quality and test/money', () => {
-    const ours = config.actions!.filter(({ name }) => ![...ORDER_BUTTONS, ...MAKING_BUTTONS, ...MAINTENANCE_BUTTONS, ...QUALITY_BUTTONS, ...Object.keys(PRESSED)].includes(name));
+  it('names every button of the app, but those with a buttons.test.ts in test/orders, test/making, test/outside, test/planning, test/equipment, test/quality, test/money and test/costs', () => {
+    const ours = config.actions!.filter(({ name }) => ![...ORDER_BUTTONS, ...MAKING_BUTTONS, ...OUTSIDE_BUTTONS, ...Object.keys(PLANNING_BUTTONS), ...MAINTENANCE_BUTTONS, ...QUALITY_BUTTONS, ...Object.keys(PRESSED), ...COST_BUTTONS].includes(name));
     expect([...Object.keys(BUTTONS), ...LINKS].sort()).toEqual(ours.map(({ name }) => name).sort());
     for (const { name, type } of ours) expect([name, type]).toEqual([name, LINKS.includes(name) ? 'url' : 'script']);
   });
@@ -304,7 +307,7 @@ describe('Who may do what', () => {
     const printed = config.pages!.filter((page) => page.print);
     expect(printed.map(({ name }) => name).sort()).toEqual([
       'erp_complaint', 'erp_counting_sheet', 'erp_delivery_note', 'erp_deposit_request', 'erp_held_label', 'erp_inspection_sheet', 'erp_job_sheet', 'erp_maintenance_job_sheet', 'erp_material_list', 'erp_movement_slip', 'erp_picking_slip',
-      'erp_purchase_order_print', 'erp_sales_bill_print', 'erp_sales_order_print',
+      'erp_purchase_order_print', 'erp_sales_bill_print', 'erp_sales_order_print', 'erp_waiting_label',
     ]);
     expect(JSON.stringify(printed)).not.toMatch(/unit_cost|system_quantity|difference|hourly_rate/);
     // An order has its prices on it, for whoever sees them, and so has the request for a deposit, whose button is for them alone. A bill is read by nobody who does not see its amounts. What goes with the goods never has.
@@ -338,12 +341,13 @@ describe('Who may do what', () => {
     const stock = ['count_again', 'draft_counts', 'draft_movements', ...everyone];
     // Work orders and reports. Whoever only fetches materials reads no reports.
     const orders = ['orders_due', 'orders_late', 'orders_owing', 'orders_ready_to_finish', 'orders_reopened', 'orders_resting', 'orders_to_start'];
-    const making = [...orders, 'scrap_by_reason'];
+    const ofPieces = ['pieces_held', 'pieces_to_inspect', 'scrap_decided'];
+    const making = [...orders, ...ofPieces, 'scrap_by_reason'];
     expect(tiles.map(({ id }) => id).sort()).toEqual([...stock, ...making].sort());
     const TILES: Record<Role, string[]> = {
       employee: everyone, clerk: [...stock, ...making], manager: [...stock, ...making], masterData: everyone, seesCosts: everyone,
       sales: [...everyone, ...making], purchasing: [...everyone, ...making], production: [...everyone, ...making], shopFloor: [...everyone, ...making],
-      fetchesMaterials: [...everyone, ...orders],
+      fetchesMaterials: [...everyone, ...orders, ...ofPieces],
       // They see what was taken and brought back for a job.
       technician: ['draft_movements', ...everyone], maintenanceManager: ['draft_movements', ...everyone],
       // They read the movements that they bill.

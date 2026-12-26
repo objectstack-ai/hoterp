@@ -45,7 +45,7 @@ export function Home({ text }: { text: HomeText }) {
             <Link href={`${docs}/try`} className="rounded-md bg-fd-foreground px-5 py-3 font-semibold text-fd-background hover:opacity-90">
               {text.run}
             </Link>
-            <Link href={`${docs}/stock/start`} className="rounded-md border px-5 py-3 font-semibold hover:bg-fd-accent">
+            <Link href={`${docs}/setup/start`} className="rounded-md border px-5 py-3 font-semibold hover:bg-fd-accent">
               {text.manual}
             </Link>
           </div>
@@ -72,7 +72,7 @@ export function Home({ text }: { text: HomeText }) {
                   </div>
                 ))}
               </dl>
-              <Link href={`${docs}/stock/agents`} className={more}>{assistant.connect}</Link>
+              <Link href={`${docs}/basics/agents`} className={more}>{assistant.connect}</Link>
             </div>
             <div>
               <Screen name="agent-draft.png" alt={assistant.image} />
@@ -125,7 +125,7 @@ export function Home({ text }: { text: HomeText }) {
                   </li>
                 ))}
               </ol>
-              <Link href={`${docs}/stock/start`} className={more}>{leaving.all}</Link>
+              <Link href={`${docs}/setup/start`} className={more}>{leaving.all}</Link>
             </div>
             <div className="mx-auto max-w-[280px]">
               <Screen name="phone-post.png" alt={leaving.image} />

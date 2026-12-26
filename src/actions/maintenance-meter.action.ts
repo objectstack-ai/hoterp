@@ -1,14 +1,8 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import { COUNTS_ON, JOB_BUTTON_REFUSALS, jobButtonBody } from '../maintenance/job-buttons.js';
-import { READING_REFUSALS } from '../maintenance/meters.js';
+import { correctReading, enterReading, replaceMeter } from '../logic/maintenance/meter-buttons.js';
+import { JOB_BUTTON_REFUSALS, READING_REFUSALS } from '../maintenance/refusals.js';
 import { refusals } from '../posting/refusals.js';
-
-/**
- * The buttons about the meter of a machine: rules 152 to 154. They only write the reading. What it may be, its run and what the machine then shows is for the hooks of
- * the reading (src/maintenance/meters.ts), and what these refuse comes out of the button.
- */
-const Readings = "ctx.api.object('erp_meter_reading')";
 
 /** For everybody who sees the machine: the driver sees the kilometres. */
 export const EnterMaintenanceReading = defineAction({
@@ -29,14 +23,12 @@ export const EnterMaintenanceReading = defineAction({
   successMessage: '{{ record.name }}: {{ result.value }} is saved.',
   refreshAfter: true,
   refusals: refusals(...JOB_BUTTON_REFUSALS, ...READING_REFUSALS),
-  body: jobButtonBody(`
-pressedBy();
-const { value } = await ${Readings}.insert({ equipment: ctx.recordId, value: Number(input.value), read_on: input.read_on ? dayText(input.read_on) : null });
-return { value };
-`),
+  handler: enterReading,
+  capabilities: ['api.read', 'api.write', 'api.transaction'],
+  timeoutMs: 30_000,
 });
 
-/** Rule 153. The two readings are written one after the other while this holds the machine, so nobody's reading comes between them. */
+/** Rule 153. */
 export const ReplaceMaintenanceMeter = defineAction({
   name: 'erp_replace_maintenance_meter',
   label: 'Replace Meter',
@@ -49,31 +41,38 @@ export const ReplaceMaintenanceMeter = defineAction({
   visible: P`record.active == true && has(record.meter_unit) && record.meter_unit != null`,
   description: 'For a new meter on {{ record.name }}, today. How much it has run in all goes on, so its plans stay right.',
   submitText: 'Replace Meter',
+  // The last replacement, and the newest reading below, so that nobody replaces the meter a second time without knowing (rule 153).
+  preflight: {
+    read: { url: '/api/v1/data/erp_meter_reading?equipment=${ctx.recordId}&new_meter=true&sort=-read_on,-entry&top=1&expand=created_by' },
+    fields: [
+      {
+        path: 'records',
+        label: 'Last Replacement',
+        format: 'table',
+        // Not a third one: The New Meter Shows was then below the edge of the dialog on a phone.
+        columns: [{ path: 'created_at', label: 'Replaced At', format: 'datetime' }, { path: 'created_by.name', label: 'Replaced By' }],
+      },
+    ],
+  },
   params: [
-    { name: 'last_value', label: 'The Old Meter Shows', type: 'number', required: true },
+    {
+      name: 'last_value',
+      label: 'The Old Meter Shows',
+      type: 'number',
+      required: true,
+      helpText: "Newest reading: {{ record.meter_value | default:'none' }} ({{ record.meter_read_on | default:'never read' }})",
+    },
     { name: 'first_value', label: 'The New Meter Shows', type: 'number', required: true, defaultValue: 0 },
   ],
   successMessage: 'The meter of {{ record.name }} is replaced.',
   refreshAfter: true,
-  refusals: refusals(...JOB_BUTTON_REFUSALS, ...READING_REFUSALS),
-  body: jobButtonBody(`
-pressedBy('erp_manage_maintenance');
-return ctx.api.transaction(async () => {
-  const machine = await takeMachine(ctx.recordId);
-  if (!machine) throw { code: 'DOCUMENT_NOT_FOUND' };
-  await ${Readings}.insert({ equipment: machine.id, value: Number(input.last_value) });
-  await ${Readings}.insert({ equipment: machine.id, value: Number(input.first_value), new_meter: true });
-}, { require: true });
-`),
+  refusals: refusals(...JOB_BUTTON_REFUSALS, 'METER_REPLACED_ALREADY', ...READING_REFUSALS),
+  handler: replaceMeter,
+  capabilities: ['api.read', 'api.write', 'api.transaction'],
+  timeoutMs: 30_000,
 });
 
-/**
- * Rule 154, for the reading that Finish wrote. In the order of `src/maintenance/locks.ts`: the machine, this job, the unfinished job of its plan, and only then the plan.
- * The plan may have another unfinished job by the time it is taken; then nothing is changed.
- *
- * When this job is the one from which the plan counts, *next due at* follows, and what the unfinished job is due at moves by as much as the run of the reading has
- * changed. Whether that job is overdue is written by the next maintenance check.
- */
+/** Rule 154, for the reading that Finish wrote. */
 export const CorrectMaintenanceReading = defineAction({
   name: 'erp_correct_maintenance_reading',
   label: 'Correct Reading',
@@ -90,26 +89,7 @@ export const CorrectMaintenanceReading = defineAction({
   successMessage: 'The reading of {{ record.job_number }} is corrected.',
   refreshAfter: true,
   refusals: refusals(...JOB_BUTTON_REFUSALS, 'JOB_HAS_NO_READING', ...READING_REFUSALS),
-  body: jobButtonBody(`
-pressedBy('erp_manage_maintenance');
-return ctx.api.transaction(async () => {
-  const machine = await takeMachine(ctx.record.equipment);
-  const job = await takeJob(ctx.recordId);
-  if (!machine || !job) throw { code: 'DOCUMENT_NOT_FOUND' };
-  const before = job.status === 'done' ? await ${Readings}.findOne({ where: { maintenance_job: job.id } }) : null;
-  if (!before) throw { code: 'JOB_HAS_NO_READING', params: { job: job.job_number } };
-  const unfinishedOfPlan = async () => (job.plan ? await Jobs.findOne({ where: { plan: job.plan, status: { $in: ['open', 'in_progress'] } }, fields: ['id'] }) : null);
-  const found = await unfinishedOfPlan();
-  const unfinished = found ? await takeJob(found.id) : null;
-  const plan = job.plan ? await takePlan(job.plan) : null;
-  if ((await unfinishedOfPlan())?.id !== found?.id) throw { code: 'DOCUMENT_BUSY', params: { document: plan.name } };
-
-  await ${Readings}.update({ id: before.id, value: Number(input.value) });
-  const after = await ${Readings}.findOne({ where: { id: before.id } });
-  await Jobs.update({ id: job.id, end_reading: after.value, end_run: after.run });
-  if (!plan || (await countedFrom(plan))?.id !== job.id) return;
-  await planCountsOn(plan);
-  if (unfinished && unfinished.due_run != null) await Jobs.update({ id: unfinished.id, due_run: plus(unfinished.due_run, minus(after.run, before.run)) });
-}, { require: true });
-`, COUNTS_ON),
+  handler: correctReading,
+  capabilities: ['api.read', 'api.write', 'api.transaction'],
+  timeoutMs: 30_000,
 });

@@ -55,6 +55,17 @@ describe('Bills from suppliers, refused and allowed', () => {
       expect(await office.billReceipts([wrong])).toMatchObject(NOTHING);
     });
 
+    it('passes over a receipt for an order that is being changed, and names the order', async () => {
+      const [open, ready] = [await desks(2), await desks(3)];
+      await office.did('purchase', 'reopen', open);
+      const alone = await office.billReceipts([open.receipt]);
+      expect(alone).toMatchObject({ status: 409, code: 'NOTHING_TO_BILL' });
+      expect(alone.message).toBe(`Neither confirmed nor closed: ${open.number}.`);
+      const both = await office.billReceipts([open.receipt, ready.receipt]);
+      expect(await office.sums(only(await office.made(Promise.resolve(both))))).toEqual([300, 0, 300]);
+      expect(both.data.not_confirmed).toContain(open.number);
+    });
+
     it('makes one draft of orders with different terms, with those of the supplier, and with those of the orders when they are the same', async () => {
       const [thirty, sixty, own] = [await office.terms('30 days', 30), await office.terms('60 days', 60), await office.terms('7 days', 7)].map((name) => office.idOf(name));
       await office.write('erp_supplier', { id: office.idOf('MILL'), payment_terms: own });
@@ -137,6 +148,18 @@ describe('Bills from suppliers, refused and allowed', () => {
       expect(await office.postBill(draft)).toMatchObject({ ok: true });
     });
 
+    // 4 at 33.33, 3 at 34, and 99.99 less 10 %.
+    it.each<[string, Record<string, number>, number]>([['quantity', { quantity: 4 }, 133.32], ['price', { price: 34 }, 102], ['discount', { discount: 10 }, 89.99]])(
+      'works an amount that was typed over out again when the %s changes', async (_, change, amount) => {
+        const draft = await office.draftPurchaseBill({ lines: [{ quantity: 3, price: 33.33 }] });
+        const { id } = (await office.billLines(draft))[0];
+        expect(await office.editBillLine(id, { amount: 100 })).toMatchObject({ ok: true });
+        expect(await office.editBillLine(id, { description: 'As on the paper' })).toMatchObject({ ok: true });
+        expect((await office.billLines(draft))[0]).toMatchObject({ amount: 100, amount_typed: true });
+        expect(await office.editBillLine(id, change)).toMatchObject({ ok: true });
+        expect((await office.billLines(draft))[0]).toMatchObject({ amount, amount_typed: false });
+      });
+
     it('refuses the number of an opening item to a bill, and that of a bill to a credit that is brought over only when it is one', async () => {
       const opening = (opening_amount: number, supplier_bill_number: string) => office.draftPurchaseBill({ kind: 'opening', opening_amount, supplier_bill_number }, 'accountsManager');
       const post = async (draft: { id: string }) => office.postBill(draft, 'accountsManager');
@@ -154,6 +177,31 @@ describe('Bills from suppliers, refused and allowed', () => {
     });
   });
 
+  /** The form hides these fields, and the API does not. With them goods would be billed and still be *to bill*. */
+  describe.each(['a bill', 'what was settled outside'])('A field that only a credit has, on %s', (kind) => {
+    const made = async (order: { line: string }) => (kind === 'a bill' ? office.withPaper(await office.draftPurchaseBill({ lines: [{ order_line: order.line, quantity: 5 }] })) : only(await office.made(office.settle([order.line]))));
+    it.each(['price_only', 'credited_line'])('%s is refused', async (field) => {
+      const order = await desks(10, 5);
+      const other = await office.posted(await office.draftPurchaseBill({ lines: [{ quantity: 1, price: 10 }] }));
+      const draft = await made(order);
+      const line = (await office.billLines(draft))[0];
+      const value = field === 'price_only' ? true : (await office.billLines(other))[0].id;
+      expect(await office.editBillLine(line.id, { [field]: value }, 'accountsManager')).toMatchObject({ status: 409, message: expect.stringContaining('for the lines of a credit') });
+      expect(await office.postBill(draft, 'accountsManager')).toMatchObject({ ok: true });
+      expect(await office.progress(order.line)).toEqual({ billed: 5, to_bill: 0, not_here: 0 });
+    });
+  });
+
+  it('a line that was entered for a credit is not posted on what is now a bill', async () => {
+    const order = await desks(5);
+    const bill = await office.posted(await office.draftPurchaseBill({ lines: [{ order_line: order.line, quantity: 5 }] }));
+    const [{ id: credited_line }] = await office.billLines(bill);
+    const credit = await office.draftPurchaseBill({ kind: 'credit', lines: [{ order_line: order.line, credited_line, price_only: true, quantity: 1, price: 100 }] });
+    expect(await office.editBill(credit, { kind: 'bill' })).toMatchObject({ ok: true });
+    expect(await office.postBill(await office.withPaper(credit))).toMatchObject({ status: 409, code: 'BILL_NOT_POSTED', message: expect.stringMatching(/Line 1: it was entered for a credit/) });
+    expect(await office.progress(order.line)).toEqual({ billed: 5, to_bill: 0, not_here: 0 });
+  });
+
   describe('Accept Difference', () => {
     const dearer = async () => office.withPaper(await office.draftPurchaseBill({ lines: [{ order_line: (await desks(1)).line, quantity: 1, price: 101 }] }));
 
@@ -169,6 +217,7 @@ describe('Bills from suppliers, refused and allowed', () => {
 
     it.each<[string, (draft: { id: string; }) => Promise<unknown>]>([
       ['the bill', (draft) => office.editBill(draft, { note: 'Asked them.' })],
+      ['a line', async (draft) => office.editBillLine((await office.billLines(draft))[0].id, { price: 102 })],
       ['a new line', (draft) => office.addBillLine(draft, { category: office.idOf('Freight'), quantity: 1, price: 1 })],
       ['a deleted line', async (draft) => office.call('accounts', 'DELETE', `/data/erp_purchase_bill_line/${(await office.billLines(draft))[0].id}`)],
     ])('is taken back by a change of %s', async (_, change) => {
@@ -217,6 +266,18 @@ describe('Bills from suppliers, refused and allowed', () => {
   });
 
   describe('Settled Outside', () => {
+    it.each([0, 500])('of goods without a price needs only the amount that they were billed for there, here %d', async (amount) => {
+      const order = await desks(2, 2, { price: null });
+      const draft = only(await office.made(office.settle([order.line])));
+      const line = (await office.billLines(draft))[0];
+      expect(line).toMatchObject({ price: null, amount: null });
+      expect(await office.postBill(draft, 'accountsManager')).toMatchObject({ status: 409, code: 'BILL_NOT_POSTED', message: expect.stringMatching(/Line 1: enter a price/) });
+      expect(await office.editBillLine(line.id, { amount }, 'accountsManager')).toMatchObject({ ok: true });
+      expect(await office.postBill(draft, 'accountsManager')).toMatchObject({ ok: true });
+      expect(await office.sums(draft)).toEqual([amount, 0, amount]);
+      expect(await office.progress(order.line)).toEqual({ billed: 2, to_bill: 0, not_here: 0 });
+    });
+
     it('needs a note, and somebody who may post it', async () => {
       const order = await desks(4);
       const press = (note: string, by: 'accounts' | 'accountsManager' = 'accountsManager') => office.pressTicked('erp_purchase_order_line', 'erp_settle_purchase_lines', [order.line], by, { note });
@@ -331,11 +392,11 @@ describe('Bills from suppliers, refused and allowed', () => {
 
   describe('What is brought over from a spreadsheet', () => {
     const COLUMNS = 'Supplier,Their Bill Number,Kind,Bill Date,Due Date,Currency,Opening Amount,Note';
-    const load = async (csv: string) => {
-      const answer = await office.call('accounts', 'POST', '/data/erp_purchase_bill/import', { format: 'csv', csv, mappingName: 'erp_purchase_bill_spreadsheet' });
+    const load = async (csv: string, matchFields?: string[]) => {
+      const answer = await office.call('accounts', 'POST', '/data/erp_purchase_bill/import', { format: 'csv', csv, mappingName: 'erp_purchase_bill_spreadsheet', ...(matchFields ? { matchFields } : {}) });
       expect(answer).toMatchObject({ ok: true });
       const { created, updated, results } = answer.data;
-      return { created, updated, refused: results.filter((row: any) => !row.ok).map((row: any) => [row.row, row.error]) };
+      return { created, updated, refused: results.filter((row: any) => !row.ok).map(({ row, code, error }: any) => [row, `${code}: ${error}`]) };
     };
 
     it.each(['erp_money_suppliers.md', 'erp_money_suppliers.zh-Hans.md'])('is the template of %s, corrected and then posted from the list', async (name) => {
@@ -370,14 +431,14 @@ describe('Bills from suppliers, refused and allowed', () => {
       const { id } = await office.draftPurchaseBill({ supplier_bill_number: 'INV-7', lines: [{ price: 77 }] });
       await office.draftPurchaseBill({ with: 'PAINTCO', supplier_bill_number: 'INV-8', lines: [{ price: 88 }] });
       const [ordinary] = await office.rows('erp_purchase_bill', { id });
-      const rows = [row('MILL,inv-1', 120), row('MILL,INV-7', 50), row('MILL,INV-8', 60), row('MILL,INV-9', 70), row('MILL,INV-9', 80), row('MILL,INV-10', 90, '')];
+      const rows = [row('MILL,inv-1', 120), row('MILL,INV-7', 50), row('MILL,INV-8', 60), row('MILL,INV-9', 70), row('MILL,INV-9', 80), row('PAINTCO,INV-9', 55), row('MILL,INV-10', 90, '')];
       const answer = await load([COLUMNS, ...rows].join('\n'));
       // The platform refuses both rows with one number, because nobody knows which of them is right.
-      const twice = expect.stringMatching(/^Rows 4, 5 of this import have the same match key/);
+      const twice = expect.stringMatching(/^DUPLICATE_MATCH_KEY: Rows 4, 5 of this import have the same match key/);
       expect(answer).toEqual({
-        created: 1, updated: 1, refused: [[2, expect.stringContaining('Mill has INV-7 on a draft that is not an opening bill.')], [4, twice], [5, twice], [6, expect.stringContaining('The row has no bill date.')]],
+        created: 2, updated: 1, refused: [[2, expect.stringContaining('OPENING_NUMBER_ON_DRAFT: Mill has INV-7 on a draft that is not an opening bill.')], [4, twice], [5, twice], [7, expect.stringContaining('OPENING_DATE_MISSING: The row has no bill date.')]],
       });
-      expect((await office.rows('erp_purchase_bill', { kind: 'opening' })).map(({ supplier_bill_number, total }) => [supplier_bill_number, Number(total)]).sort()).toEqual([['INV-1', 120], ['INV-8', 60]]);
+      expect((await office.rows('erp_purchase_bill', { kind: 'opening' })).map(({ supplier_bill_number, total }) => [supplier_bill_number, Number(total)]).sort()).toEqual([['INV-1', 120], ['INV-8', 60], ['INV-9', 55]]);
       expect((await office.rows('erp_purchase_bill', { id }))[0]).toEqual(ordinary);
 
       const reference = await office.draftSalesBill({ reference: 'PO-5', lines: [{ price: 5 }] });
@@ -386,6 +447,18 @@ describe('Bills from suppliers, refused and allowed', () => {
       });
       expect(customers.data).toMatchObject({ created: 1, updated: 0 });
       expect((await office.rows('erp_sales_bill', { reference: 'PO-5' })).map(({ id, kind, total }) => [id === reference.id, kind, Number(total)]).sort()).toEqual([[false, 'opening', 40], [true, 'bill', 5]]);
+    });
+
+    it('changes no other draft for a program that names its own fields to find one', async () => {
+      const opening = { kind: 'opening', opening_amount: 200, bill_date: day(-3) };
+      const drafts = [
+        [['supplier'], await office.draftPurchaseBill({ supplier_bill_number: 'INV-39', lines: [{ price: 77 }] })],
+        [['supplier_bill_number'], await office.draftPurchaseBill({ ...opening, with: 'PAINTCO', supplier_bill_number: 'INV-40' }, 'accountsManager')],
+      ] as const;
+      const before = await office.rows('erp_purchase_bill');
+      for (const [fields] of drafts)
+        expect(await load(`${COLUMNS}\nMILL,INV-40,Opening,${day(-30)},,USD,50,`, [...fields]), fields[0]).toEqual({ created: 0, updated: 0, refused: [[1, expect.stringContaining('NOT_THE_OPENING_BILL: ')]] });
+      expect(await office.rows('erp_purchase_bill')).toEqual(before);
     });
 
     it('changes no opening draft without a date, and none when two have the number', async () => {

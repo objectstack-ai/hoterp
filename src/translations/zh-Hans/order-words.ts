@@ -25,16 +25,18 @@ export const orderLine = ({ moved, open, replace, movedHelp }: { moved: string; 
   warehouse: { label: '仓库', help: '留空时使用订单的仓库。服务没有仓库。' },
   confirmed: { label: '已确认' },
   unit_changed: { label: '单位已改' },
+  search_text: { label: '搜索文字' },
+  reopened: { label: '已重新打开' },
   price: { label: '价格', help: '本行一个单位的不含税价格，按订单币种。' },
   discount: { label: '折扣' },
-  delivered_at_price: { label: `按此价格${moved}`, help: `新的价格或折扣也适用于${moved}但还没有开账单的数量。` },
+  delivered_at_price: { label: `按此价格${moved}`, help: `新的价格或折扣也适用于${moved}但还没有开账单的数量。已过账的账单保持原价。` },
   amount: { label: '金额' },
   ordered_quantity: { label: '已订数量', help: '订单最近一次确认时，这一行订购的数量。' },
   delivered_quantity: { label: `${moved}数量`, help: movedHelp },
   returned_quantity: { label: '已退数量', help: '已经退回的数量。' },
   to_replace_quantity: { label: `${replace}数量`, help: '已退数量中要求补货的部分。' },
   open_quantity: { label: `${open}数量`, help: '订单关闭或取消后为零。' },
-  billed_quantity: { label: '已开账单数量', help: '已在过账的账单上的数量，已扣除退账的数量。' },
+  billed_quantity: { label: '已开账单数量', help: '已在过账的账单上的数量，已扣除退账的数量。这些账单保持原价。' },
 }) satisfies Fields;
 
 export const partyOfLine = (label: string) => ({ label, help: '订单确认时从订单带入。' });
@@ -60,6 +62,7 @@ export const orderFields = {
   note: { label: '备注' },
   total: { label: '合计', help: '不含税。' },
   last_line_number: { label: '最后行号' },
+  held_by_line: { label: '明细行占用中' },
   today: { label: '今天' },
 } satisfies Fields;
 
@@ -77,6 +80,9 @@ export const GOODS_DATE = '货物实际收发的日期。可以早于今天，�
 export const lineValidations = { erp_quantity_decimals: atMostFiveDecimals('第 {{ record.line_number }} 行：数量') };
 export const pricedLineValidations = { ...lineValidations, erp_price_decimals: atMostFiveDecimals('第 {{ record.line_number }} 行：价格') };
 export const orderLineSections = { line: { label: '明细' }, price: { label: '价格' }, quantities: { label: '基本单位数量' } };
+
+/** What an order keeps of the settings, for the day from which it reserves. */
+export const RESERVE_DAYS_AHEAD = { label: '最多提前几天预留' };
 
 /** The buttons that both orders have. */
 export const CONFIRM = {
@@ -107,7 +113,7 @@ export const RESERVED_BEYOND_STOCK = {
   description: '列出预留数量超过可用库存的地方，以及是哪些订单预留的。',
   resultDialog: {
     title: '超额预留',
-    description: '列出预留数量超过可用数量的物料。请决定让哪张订单等待，并在该订单上点“释放预留”。没有数据时，表示所有预留都有足够的库存。',
+    description: '列出预留数量超过可用数量的物料。请决定让哪张订单等待，并在销售订单上点“释放预留”，或在生产工单上点“释放用料”。没有数据时，表示所有预留都有足够的库存。',
     acknowledge: '关闭',
     columns: { beyond: { item: '物料', warehouse: '仓库', usable: '可用数量', reserved: '已预留', orders: '订单' } },
   },

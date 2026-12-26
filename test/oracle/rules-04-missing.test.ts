@@ -4,7 +4,7 @@ import { ask, bought, buy, change as changeSales, confirm, draftDocument, holds,
 import { beginMaking, change, did, full, issueFor, material, ok, plan, recipe, release, reopen, toMake, without } from './making-bench';
 import type { Material } from './model';
 import { planItem } from './planning-bench';
-import { finish, furnishQuality } from './quality-bench';
+import { decide, finish, furnishQuality, putAside } from './quality-bench';
 import type { PermissionSet } from './roles';
 
 const install = () => model.making.install();
@@ -137,6 +137,39 @@ describe('Make on reorder levels, rule 128', () => {
     expect(press('Q')).toMatchObject({ made: [button === 'order' ? 'Q-1' : 'Q'] });
   });
 
+  it('names no draft for a level that is not low, whichever button is pressed', () => {
+    setLevel('DESK', 5, 20);
+    plan('B', 'DESK', 3);
+    ask('R', [['DESK', 2]]);
+    const press = () => [model.making.makeLow(DESKS, 'W'), model.orderLow(DESKS, 'P', { supplier: 'MILL' }), model.requestLow(DESKS, 'Q')];
+    const said = (why: string, more: object = {}) => ({ ...NOTHING, ...more, left: [{ ...DESKS[0], why }] });
+    holds([['DESK', 5]]);
+    expect(press()).toEqual([said('nothing left to make'), said('nothing left to order'), said('nothing left to order')]);
+    // Low, and the two drafts already ask for all of it.
+    expect(model.saveLevel({ ...DESKS[0], minimum: 6, target: 10 })).toEqual(OK);
+    const drafts = { drafts: ['R', 'B'] };
+    expect(press()).toEqual([said('nothing left to make', drafts), said('nothing left to order', drafts), said('nothing left to order', drafts)]);
+  });
+
+  it('rounds up what the drafts leave over, whichever button is pressed', () => {
+    recipe('OIL 1', 'OIL', [{ item: 'BOARD', quantity: 1 }]);
+    setLevel('DESK', 1, 10);
+    setLevel('OIL', 1, '2.0005');
+    plan('A', 'DESK', '2.5');
+    plan('B', 'OIL', '0.0005');
+    const ticked = [...DESKS, { item: 'OIL', warehouse: 'MAIN' }];
+    const WANTED = [['DESK', '8'], ['OIL', '2']];
+    // Each press is looked at, and its drafts are deleted before the next.
+    expect(model.orderLow(ticked, 'P', { supplier: 'MILL' })).toEqual({ ok: true, made: ['P-1'] });
+    expect(model.order('P-1').lines.map(({ item, quantity }) => [item, quantity])).toEqual(WANTED);
+    expect(model.deleteOrder('P-1')).toEqual(OK);
+    expect(model.requestLow(ticked, 'Q')).toEqual({ ok: true, made: ['Q'] });
+    expect(model.request('Q').lines.map(({ item, quantity }) => [item, quantity])).toEqual(WANTED);
+    expect(model.deleteRequest('Q')).toEqual(OK);
+    expect(model.making.makeLow(ticked, 'W')).toEqual({ ok: true, made: ['W-1', 'W-2'] });
+    expect(['W-1', 'W-2'].map((id) => model.making.order(id)).map(({ product, quantity }) => [product, quantity])).toEqual(WANTED);
+  });
+
   it('makes one order for each level, up to the decimals of the item, and names those that it leaves alone', () => {
     recipe('OIL 1', 'OIL', [{ item: 'BOARD', quantity: 1 }]);
     recipe('LEG 1', 'LEG', [{ item: 'BOARD', quantity: 1 }]);
@@ -175,6 +208,23 @@ describe('Make What Is Missing and Request What Is Missing, rules 49 and 128', (
     // An item that has enough is not named, with a bill or without.
     holds([['BOARD', 2]]);
     expect(model.making.makeMissing('N', 'X')).toEqual({ ...NOTHING, drafts: ['W-1', 'W-2'] });
+  });
+
+  it('round up to the decimals of the item, beside a draft with a part of a piece', () => {
+    recipe('OIL 1', 'OIL', [{ item: 'BOARD', quantity: 1 }]);
+    sold('N', [['DESK', 10], ['DESK', 3], ['OIL', '1.234']], { reserve: 'by hand' });
+    plan('A', 'DESK', '2.5', { for: { order: 'N', line: 1 } });
+    plan('B', 'DESK', '2.5', { for: { order: 'N', line: 2 } });
+    const wanted = [[1, 'DESK', '8'], [2, 'DESK', '1'], [3, 'OIL', '1.234']];
+    expect([makes('N'), asks('N')]).toEqual([wanted, wanted]);
+    // What is made can be released, and then nothing is missing.
+    expect(model.making.makeMissing('N', 'W')).toEqual({ ok: true, made: ['W-1', 'W-2', 'W-3'] });
+    release('W-1');
+    expect([makes('N'), asks('N')]).toEqual([[], []]);
+    // The same for a material.
+    wantsLegs('C', 10);
+    plan('D', 'LEG', '2.5', { for: legsOf('C') });
+    lacks('C', '8');
   });
 
   it('on a work order take what is still needed, and Request asks for what could be made as well', () => {
@@ -239,6 +289,17 @@ describe('Make What Is Missing and Request What Is Missing, rules 49 and 128', (
     draft('J', 'A', 3);
     lacks('A', '7');
     lacks('S', '10');
+  });
+
+  it('a draft issue for rework takes what is held, and nothing that is free', () => {
+    holds([['LEG', 10]]);
+    const { hold } = putAside('LEG', 3) as { hold: string };
+    wantsLegs('B', 3, { reserve: 'by hand' });
+    wantsLegs('A', 10, { reserve: 'by hand' });
+    lacks('A', '3');
+    ok(decide(hold, 'Rework', undefined, { order: 'B' }));
+    expect(model.making.issues()).toHaveLength(1);
+    lacks('A', '3');
   });
 
   it('a line on a draft issue that names no material holds all of it for another order, and on the own order goes to the material it would be posted on', () => {

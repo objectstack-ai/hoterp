@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  bought, buy, confirm, countOf, deliver, ITEMS, model, move, OK, receive, refusedBy, reopen, sendBack, setLine, sold, T, using,
+  bought, buy, confirm, countOf, deliver, ITEMS, model, move, OK, onDay, receive, refusedBy, reopen, sendBack, setLine, sold, T, using,
 } from './bench';
 import { addCost, begin, billed, billReversed, credit, credited, issued, left, missing, ordered, plain, received, setCost, valueRows, worth } from './cost-bench';
 import { brokenCosts, brokenMonth, changedWhenClosed, costBooksOf, outOfBalance, summed, type CostBooks } from './cost-holds';
@@ -66,6 +66,21 @@ describe('bought for an order', () => {
     expect(['R1', 'R2', 'R3'].map((id) => worth(id)[0])).toEqual(['3.33', '3.34', '3.33']);
   });
 
+  it('rule 74: goods have no cost on a day on which nothing was ordered', () => {
+    onDay(-9, () => bought('P', [['DESK', 10, { price: 10 }], ['OIL', 1, { price: 4 }]]));
+    const setTo = (quantity: number) => {
+      reopen('P');
+      done(setLine('P', 1, { quantity }));
+      confirm('P');
+    };
+    onDay(-5, () => setTo(0));
+    setTo(10);
+    get('R', 10, -3);
+    expect([worth('R', T(-1)), worth('R')]).toEqual([['0'], ['100']]);
+    expect([left('DESK', T(-1)), left()]).toEqual([stock(10, 0), stock(10, 100)]);
+    expect(missing()).toEqual([]);
+  });
+
   it('rule 74: the discount counts, and what comes beyond the order costs the same per unit', () => {
     done(model.saveItem({ ...ITEMS.SCREW, mayExceed: 5 }));
     bought('P', [['SCREW', 100, { price: 1, discount: 50 }]]);
@@ -85,6 +100,15 @@ describe('bought for an order', () => {
     credited('C', [{ bill: 'B1', quantity: 5, amount: 50 }], { date: T(-2) });
     expect(left()).toEqual(stock(5, 70));
     expect(left('DESK', T(-3))).toEqual(stock(5, 50));
+    expect(model.costs.figures(null, T()).billedNotHere).toBe('0');
+  });
+
+  it('rules 52 and 75: a receipt without an order is taken back, and its bill is billed, not here', () => {
+    received('R', [['DESK', 10, 7]], { date: T(-6), partner: 'MILL' });
+    billed('B', [{ goods: plain('R'), quantity: 10, amount: 80 }], { date: T(-5) });
+    done(model.reverse('R', 'back', { date: T(-3) }));
+    expect([-6, -5, -3].map((day) => [left('DESK', T(day)).value, model.costs.figures(null, T(day)).billedNotHere])).toEqual([['70', '0'], ['80', '0'], ['0', '80']]);
+    credited('C', [{ bill: 'B', quantity: 10, amount: 80 }], { date: T(-1) });
     expect(model.costs.figures(null, T()).billedNotHere).toBe('0');
   });
 
@@ -206,6 +230,23 @@ describe('bought without an order', () => {
     expect([-5, -4, -3, -2].map((day) => model.costs.figures(null, T(day)).billedNotHere)).toEqual(['0', '100', '100', '0']);
   });
 
+  it('rules 73 and 75: a bill that is dated before the receipt of a plain line is not here until then', () => {
+    received('R', [['DESK', 10, 10]], { date: T(-3) });
+    billed('B', [{ goods: plain('R'), quantity: 6, amount: 66 }], { date: T(-5) });
+    expect([-6, -5, -4, -3].map((day) => model.costs.figures(null, T(day))).map((all) => [all.billedNotHere, all.end])).toEqual([['0', '0'], ['66', '0'], ['66', '0'], ['0', '106']]);
+  });
+
+  it.each(['before', 'after'])('rule 32: what is typed on a reopened order costs nothing, with the costs installed %s', (when) => {
+    begin(when === 'before');
+    bought('P', [['DESK', 10, { price: 10 }]]);
+    get('R', 10);
+    reopen('P');
+    done(setLine('P', 1, { price: 20, quantity: 12 }));
+    done(model.closeOrder('P'));
+    if (when === 'after') model.costs.install();
+    expect(worth('R')).toEqual(['100']);
+  });
+
   it('rule 75: where no cost can be set', () => {
     bought('P', [['DESK', 10, { price: 10 }]]);
     get('R', 10, -5);
@@ -289,6 +330,20 @@ describe('added cost', () => {
     credited('C2', [{ bill: 'B', amount: 10 }], { date: T(-3) });
     billReversed('C2', T(-3));
     billReversed('B', T(-3));
+  });
+
+  it('rule 76: a credit is not reversed while a cost entry names the line it credits, nor dated before the reversal of that entry', () => {
+    received('R', [['DESK', 10, 10]], { date: T(-9) });
+    billed('B', [{ category: 'Freight', amount: 50 }], { date: T(-8) });
+    credited('C', [{ bill: 'B', amount: 10 }], { date: T(-8) });
+    done(addCost('F', ['R'], { bill: { bill: 'B', line: 1 }, date: T(-7) }));
+    expect(worth('R')).toEqual(['140']);
+    expect(model.money.reverseBill('C', 'C back')).toEqual(refusedBy(76));
+    done(model.costs.reverse('F', { date: T(-3) }));
+    expect(model.money.reverseBill('C', 'C back', { date: T(-4) })).toEqual(refusedBy(76));
+    billReversed('C', T(-3));
+    done(addCost('F2', ['R'], { bill: { bill: 'B', line: 1 }, date: T(-3) }));
+    expect(worth('R')).toEqual(['150']);
   });
 
   it('rule 76: a bill line for a service can be named, one for goods cannot', () => {
@@ -595,15 +650,46 @@ describe('the month and the journal', () => {
 
   it('rule 88: a reopening waits for nothing and stores nothing', () => {
     received('R', [['DESK', 10, 10]], { date: T(-9) });
-    done(model.close(T(-1)));
+    done(model.close(T(-5)));
     expect(model.closeAccounts(T(-5))).toEqual(refusedBy(88));
     expect(model.costs.notValued()).toEqual(['DESK']);
     model.costs.run();
     done(model.closeAccounts(T(-5)));
-    received('R2', [['DESK', 10, 10]], { date: T(0) });
-    expect(model.closeAccounts(T(-4))).toEqual(refusedBy(88));
+    received('R2', [['DESK', 10, 10]], { date: T(-3) });
+    done(model.close(T(-1)));
+    // What is dated after the day that is closed is not waited for.
+    expect([model.costs.notValued(), model.costs.notValued(T(-4))]).toEqual([['DESK'], []]);
+    done(model.closeAccounts(T(-4)));
+    expect(model.closeAccounts(T(-3))).toEqual(refusedBy(88));
     done(model.closeAccounts(T(-7)));
-    expect(model.costs.closings()).toHaveLength(1);
+    expect(model.costs.closings()).toHaveLength(2);
+  });
+
+  it('rule 88: an item waits for every posting that touches it, from its own date on', () => {
+    /** The first day through which the accounts cannot be closed before the next run. */
+    const waitsFrom = () => {
+      const day = Array.from({ length: 21 }, (_, n) => n - 20).find((n) => model.costs.notValued(T(n)).length > 0);
+      model.costs.run();
+      return day;
+    };
+    bought('P', [['DESK', 10, { price: 8 }]]);
+    get('R', 10, -10);
+    billed('F', [{ category: 'Freight', amount: 5 }], { date: T(-10) });
+    expect([waitsFrom(), waitsFrom()]).toEqual([-10, undefined]);
+    billed('B', [{ goods: ordered('P'), quantity: 10, amount: 80 }], { date: T(-9) });
+    expect(waitsFrom()).toBe(-9);
+    credited('C', [{ bill: 'B', amount: 10 }], { date: T(-8) });
+    expect(waitsFrom()).toBe(-8);
+    billReversed('C', T(-7));
+    expect(waitsFrom()).toBe(-7);
+    done(addCost('E', ['R'], { bill: { bill: 'F', line: 1 }, date: T(-6) }));
+    expect(waitsFrom()).toBe(-6);
+    done(model.costs.reverse('E', { date: T(-5) }));
+    expect(waitsFrom()).toBe(-5);
+    reopen('P');
+    done(setLine('P', 1, { price: 9 }));
+    confirm('P');
+    expect(waitsFrom()).toBe(0);
   });
 
   it('rule 88: an item waits while the rate of an order from before the costs is missing, however often the job runs', () => {

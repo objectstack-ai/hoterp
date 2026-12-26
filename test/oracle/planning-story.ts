@@ -13,8 +13,8 @@ const ONE = 10n ** BigInt(PLACES);
 const MADE = ['CHAIR', 'DESK', 'FRAME', 'TOP'];
 const BOUGHT = ['BOARD', 'GLUE', 'LEG', 'SCREW'];
 
-/** What a company may have in its books. `circles`: a frame may be made from a desk. */
-export function randomBooks({ seed, today, circles = false }: { seed: number; today: Day; circles?: boolean }): PlanBooks {
+/** What a company may have in its books. `circles`: a frame may be made from a desk. `rework`: some work orders make an item out of itself. `places`: more of them do, between places that are planned by themselves. */
+export function randomBooks({ seed, today, circles = false, rework = false, places = false }: { seed: number; today: Day; circles?: boolean; rework?: boolean; places?: boolean }): PlanBooks {
   const { between, chance, pick } = dice(seed);
   const day = (from = -5, to = 40) => addDays(today, between(from, to));
   const maybeDay = () => (chance(0.75) ? day() : null);
@@ -59,20 +59,56 @@ export function randomBooks({ seed, today, circles = false }: { seed: number; to
   };
   const purchases = times(6, (index) => {
     const named = chance(0.4) && requests.length > 0 ? pick(requests) : undefined;
-    const item = named?.item ?? pick(BOUGHT);
+    // The last one may bring something else than the request asked for.
+    const item = (index < 5 ? named?.item : undefined) ?? pick(BOUGHT);
     const link = chance(0.4) ? boughtFor(item) : undefined;
     return {
       order: `P${index + 1}`, number: index + 1, line: between(1, 3), item, warehouse: warehouse(), quantity: quantity(item), confirmed: chance(0.6), expected: maybeDay(), date: day(-10, 10), entered: day(-20, 0),
       ...(named ? { request: { document: named.request, line: named.line } } : {}), ...(link ? { for: link } : {}),
     };
   });
+  if (rework) {
+    // One or two work orders that make an item out of itself, beside purchase orders for all of it, for a part or for none.
+    const item = pick([...MADE, 'LEG']);
+    const pieces = between(2, 30);
+    for (let more = between(1, 2); more > 0; more -= 1) {
+      const number = workOrders.length + 1;
+      workOrders.push({
+        order: `W${number}`, number, product: item, to: warehouse(), quantity: String(pieces), live: chance(0.8), start: maybeDay(), due: maybeDay(), entered: day(-20, 0),
+        materials: [{ line: 1, item, warehouse: warehouse(), quantity: chance(0.1) ? '0' : String(pieces) }],
+      });
+    }
+    for (let more = between(0, 2); more > 0; more -= 1) {
+      const number = purchases.length + 1;
+      purchases.push({ order: `P${number}`, number, line: 1, item, warehouse: warehouse(), quantity: String(chance(0.5) ? pieces : between(1, pieces)), confirmed: chance(0.6), expected: maybeDay(), date: day(-10, 10), entered: day(-20, 0) });
+    }
+  }
+  if (places) {
+    // Two to five work orders that make one item out of itself, mostly from one place into another, beside what is on order there.
+    const item = pick([...MADE, 'LEG']);
+    const pieces = between(2, 30);
+    const place = () => pick(['MAIN', 'SHOP', 'YARD', 'BACK']);
+    for (let more = between(2, 5); more > 0; more -= 1) {
+      const number = workOrders.length + 1;
+      const parts = [{ line: 1, item, warehouse: place(), quantity: chance(0.1) ? '0' : String(pieces), reserved: 0 }];
+      if (chance(0.15)) parts.push({ line: 2, item, warehouse: place(), quantity: String(between(1, 10)), reserved: 0 });
+      for (const part of parts) if (chance(0.2)) part.reserved = Number(part.quantity);
+      workOrders.push({
+        order: `W${number}`, number, product: item, to: place(), quantity: chance(0.1) ? '0' : String(pieces), live: chance(0.8), start: maybeDay(), due: maybeDay(), entered: day(-20, 0), materials: parts,
+      });
+    }
+    for (let more = between(0, 3); more > 0; more -= 1) {
+      const number = purchases.length + 1;
+      purchases.push({ order: `P${number}`, number, line: 1, item, warehouse: place(), quantity: String(chance(0.5) ? pieces : between(1, pieces)), confirmed: chance(0.6), expected: maybeDay(), date: day(-10, 10), entered: day(-20, 0) });
+    }
+  }
   const planned = (): HowPlanned => pick<HowPlanned>(['with the main one', 'with the main one', 'by itself', 'not at all']);
-  const shop = planned();
+  const shop = places ? 'by itself' : planned();
   return {
     today, main: chance(0.97) ? 'MAIN' : null, tooEarly: chance(0.9) ? 7 : null, lessNeeded: 5, items, bills, sales, workOrders, requests, purchases,
     warehouses: [
       { code: 'MAIN', active: true, planned: 'with the main one' }, { code: 'SHOP', active: true, planned: shop },
-      { code: 'YARD', active: chance(0.7), planned: planned() }, { code: 'BACK', active: true, planned: shop === 'by itself' && chance(0.5) ? { with: 'SHOP' } : planned() },
+      { code: 'YARD', active: places || chance(0.7), planned: places ? 'by itself' : planned() }, { code: 'BACK', active: true, planned: shop === 'by itself' && chance(0.5) ? { with: 'SHOP' } : planned() },
     ],
     levels: [...MADE, ...BOUGHT].flatMap((item) => ['MAIN', 'SHOP'].filter(() => chance(0.15)).map((where) => ({ item, warehouse: where, minimum: quantity(item, 30) }))),
     stock: [...MADE, ...BOUGHT].flatMap((item) => ['MAIN', 'SHOP', 'YARD', 'BACK'].filter(() => chance(0.3)).map((where) => ({ item, warehouse: where, quantity: quantity(item, 80) }))),
@@ -95,17 +131,21 @@ export function brokenInPlan(books: PlanBooks, plan: Plan): string[] {
       const [above, below] = [amount(one.quantity) * amount(quantity) * (100n * ONE + amount(waste)), amount(makes) * 100n * ONE];
       return ((above + below * step - 1n) / (below * step)) * step;
     }))));
-  /** Drafts of purchase orders eat up the request line that they name, however many there are, but not one that brings nothing to any place. */
-  const onDrafts = (item: string, place: string) => {
-    const drafts = books.purchases.filter((one) => one.item === item && !one.confirmed);
-    const free = sum(drafts.filter((one) => !one.request && placeOf(one.warehouse) === place).map(({ quantity }) => amount(quantity)));
-    return free + sum(books.requests.filter((one) => one.item === item).map((line) => {
-      let left = placeOf(line.warehouse) ? amount(line.quantity) : 0n;
-      return sum(drafts.filter(({ request }) => request?.document === line.request && request.line === line.line).sort((a, b) => a.number - b.number || a.line - b.line).map(({ quantity, warehouse }) => {
-        const beyond = amount(quantity) > left ? amount(quantity) - left : 0n;
-        left -= amount(quantity) - beyond;
-        return placeOf(warehouse) === place ? beyond : 0n;
-      }));
+  /**
+   * What requests and drafts of purchase orders bring together: of a request line and the drafts that bring it where it was asked for, the
+   * larger of the two; what a draft takes elsewhere counts there and no longer on the request. Another item takes nothing from it.
+   */
+  const askedAndDrafted = (item: string, place: string) => {
+    const drafts = books.purchases.filter(({ confirmed }) => !confirmed);
+    const requestOf = ({ request }: PlanBooks['purchases'][number]) => books.requests.find((line) => line.request === request?.document && line.line === request.line);
+    const total = (rows: { quantity: Decimal }[]) => sum(rows.map(({ quantity }) => amount(quantity)));
+    const isHere = (row: { item: string; warehouse: string }) => row.item === item && placeOf(row.warehouse) === place;
+    const others = drafts.filter((one) => isHere(one) && !(requestOf(one) && isHere(requestOf(one)!)));
+    return total(others) + sum(books.requests.filter(isHere).map((line) => {
+      const named = drafts.filter((one) => requestOf(one) === line);
+      const left = amount(line.quantity) - total(named.filter((one) => one.item === item && !isHere(one)));
+      const brought = total(named.filter(isHere));
+      return left > brought ? left : brought;
     }));
   };
 
@@ -118,7 +158,7 @@ export function brokenInPlan(books: PlanBooks, plan: Plan): string[] {
     const minimum = sum(books.levels.filter((one) => one.item === item && placeOf(one.warehouse) === place && books.warehouses.find(({ code }) => code === one.warehouse)!.active).map((one) => amount(one.minimum)));
     const here = plan.suggestions.filter((one) => one.item === item && one.place === place).sort((a, b) => (a.neededOn < b.neededOn ? -1 : 1));
     const needed = of(books.sales) + of(books.workOrders.flatMap(({ materials }) => materials)) + asked(item, place) + minimum;
-    const coming = of(books.stock) + of(books.purchases.filter(({ confirmed }) => confirmed)) + onDrafts(item, place) + of(books.requests)
+    const coming = of(books.stock) + of(books.purchases.filter(({ confirmed }) => confirmed)) + askedAndDrafted(item, place)
       + of(books.workOrders.map(({ product, to, quantity }) => ({ item: product, warehouse: to, quantity }))) + sum(here.map(({ quantity }) => amount(quantity)));
     say(how.planned === 'by need', 'is not planned by need');
     say(amount(cover) === coming - needed, `the cover is ${cover}, and should be ${formatDecimal(coming - needed)}`);
@@ -152,8 +192,8 @@ export function brokenInPlan(books: PlanBooks, plan: Plan): string[] {
   }
   for (const { order, quantity } of plan.late) if (amount(quantity) === 0n) found.push(`${order} is late with nothing`);
   for (const { document, quantity, kind } of plan.messages) {
-    const isRequested = books.purchases.some((one) => one.order === document && one.request);
-    if (amount(quantity) === 0n && (kind.endsWith('needed') || !isRequested)) found.push(`${kind} about ${document}, which brings nothing`);
+    const isShared = books.purchases.some((one) => one.request && [one.order, one.request.document].includes(document));
+    if (amount(quantity) === 0n && (kind.endsWith('needed') || !isShared)) found.push(`${kind} about ${document}, which brings nothing`);
   }
   for (const { item, place } of plan.suggestions) if (!plan.cover.some((one) => one.item === item && one.place === place)) found.push(`${item} in ${place} is suggested without a cover`);
   const about = new Map<string, number>();

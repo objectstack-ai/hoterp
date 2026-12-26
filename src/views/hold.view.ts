@@ -11,6 +11,9 @@ const columns = [
   { field: 'pictures' },
   { field: 'reason' },
   { field: 'warehouse' },
+  // Of pieces in the workshop, which are in no warehouse yet.
+  { field: 'work_order' },
+  { field: 'operation' },
   { field: 'batch' },
   { field: 'supplier' },
   { field: 'responsible' },

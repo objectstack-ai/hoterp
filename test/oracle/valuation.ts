@@ -211,11 +211,10 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
     const { final, open, notHere } = lay(costs, goods, kept);
     const expected = open.map(() => 0n);
     const cost = orderCost(day, goods.order, goods.line);
-    const hasPrice = cost !== undefined && cost.amount !== null;
+    const hasPrice = cost !== undefined && cost.amount !== null && cost.ordered > 0n;
     const hasCost = hasPrice && cost.rate !== null;
     const all = sum(open);
     if (hasCost && all > 0n) {
-      if (cost.ordered === 0n) throw new Error(`${goods.order} line ${goods.line} keeps goods although nothing is ordered`);
       const whole = divide(cost.amount! * all * cost.rate!.scale, cost.ordered * cost.rate!.digits, step);
       const named = open.flatMap((quantity, at) => (quantity > 0n ? [at] : []));
       share(whole, named.map((at) => open[at]), step).forEach((amount, index) => (expected[named[index]] = amount));
@@ -270,6 +269,10 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
     for (const { line: { goods } } of costs) {
       if (goods && 'order' in goods && isStock(goods) && !receiptsOf.has(goodsKey(goods))) receiptsOf.set(goodsKey(goods), { goods, rows: [] });
     }
+    // The bill of a plain line may be dated before its receipt: until then the goods are not here (rules 73 and 75).
+    const toCome = new Map(costs.flatMap(({ line: { goods } }) =>
+      (goods && 'movement' in goods && isStock(goods) && ledger[rowOf(goods.movement, goods.line)!].date > day ? [[goodsKey(goods), goods] as const] : [])));
+    for (const goods of toCome.values()) billedNotHere += lay(costs, goods, []).notHere;
     for (const { goods, rows } of receiptsOf.values()) {
       const kept = rows.map((index) => keeps(index, day));
       const { final, expected, open, notHere, hasPrice, hasCost } = costOnOrder(day, costs, goods, kept);

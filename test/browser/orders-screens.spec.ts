@@ -41,16 +41,16 @@ const shot = async (page: Page, name: string) => {
   await page.waitForTimeout(1500);
   await page.screenshot({ path: `${SHOTS}/${name}.png` });
 };
-/** What a tile opens names each record by its order and line, or by its order. */
+/** What a tile opens names each record by its order, line and item, or by its order. */
 const TILES = {
   erp_sales_home: [
-    ['Lines to Deliver This Week', ['SO-000001 · 2']],
-    ['Late Lines to Deliver', ['SO-000001 · 1', 'SO-000003 · 2']],
-    ['Lines to Reserve by Hand', ['SO-000003 · 1']],
+    ['Lines to Deliver This Week', ['SO-000001 · 2 · SCREW']],
+    ['Late Lines to Deliver', ['SO-000001 · 1 · DESK', 'SO-000003 · 2 · ASSEMBLY']],
+    ['Lines to Reserve by Hand', ['SO-000003 · 1 · DESK']],
     ['Orders to Confirm Again', ['SO-000004']],
   ],
   erp_purchasing_home: [
-    ['Late Lines to Receive', ['PO-000001 · 1']],
+    ['Late Lines to Receive', ['PO-000001 · 1 · DESK']],
     ['Orders to Confirm Again', ['PO-000002']],
   ],
 } as const;
@@ -111,9 +111,9 @@ for (const [screen, use] of SCREENS) {
       await openAs(page, room.app, people.erp_sales, `erp_item/record/${room.idOf('DESK')}`);
       await page.getByRole('button', { name: 'Stock by Warehouse' }).click();
       const table = page.getByRole('dialog', { name: 'Stock by Warehouse' });
-      // On hand 40, reserved 4 + 30 + 1, so 5 free. 25 are on order and 4 + 30 + 8 + 1 to go: a reopened order still wants what was confirmed.
-      await expect(table.getByRole('row', { name: 'MAIN 40 40 35 5 25 22' })).toBeVisible();
-      await expect(table.getByRole('row', { name: 'SHOP 3 3 0 3 0 3' })).toBeVisible();
+      // On hand 40, reserved 4 + 30 + 1, so 5 free. 25 are on order, nothing is being made and 4 + 30 + 8 + 1 are to go: a reopened order still wants what was confirmed. None of the 35 is for work orders.
+      await expect(table.getByRole('row', { name: 'MAIN 40 40 35 5 25 0 22 0' })).toBeVisible();
+      await expect(table.getByRole('row', { name: 'SHOP 3 3 0 3 0 0 3 0' })).toBeVisible();
       await shot(page, `${screen}-stock-by-warehouse`);
       // Upright, the table is wider than a phone (https://github.com/objectstack-ai/objectstack/issues/44801). The manual says to turn it.
       if (!desktop) await page.setViewportSize({ width: 844, height: 390 });

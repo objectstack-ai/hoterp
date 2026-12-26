@@ -1,7 +1,8 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { startApp, type User } from '../../kit/app';
+import { startApp, User } from '../../kit/app';
+import { workshop } from '../../making/workshop';
 import { runProbes, type Probes } from './room';
 
 const settled = (milliseconds: number) => new Promise((done) => setTimeout(done, milliseconds));
@@ -32,10 +33,10 @@ describe('quality on the running app', () => {
     listed(new URLSearchParams({ filter: JSON.stringify(filter), sort, select: 'id,item,usable_here,unit' }).toString());
 
   it('usable here is filtered and sorted by the database, with a row from before the upgrade', async () => {
-    const items = await Promise.all([1, 2, 3, 4].map(() => room.item()));
+    const items = await Promise.all([1, 2, 3, 4].map(() => room.item({ plan: null })));
     await room.receive('MAIN', items.map((item, i) => ({ item, quantity: [100, 30, 7, 50][i] })));
     const ids = Object.fromEntries((await room.rows('erp_stock_balance')).map(({ id, item }) => [room.codeOf(item), id]));
-    expect(await room.press('erp_stock_balance', 'probe_hold', ids[items[0]], 'clerk', { quantity: 95, what: 'Wet', responsible: room.people.Ana })).toMatchObject({ ok: true });
+    expect(await room.press('erp_stock_balance', 'erp_hold_goods', ids[items[0]], 'clerk', { quantity: 95, reason: 'other', what_is_wrong: 'Wet' })).toMatchObject({ ok: true });
     const ours = { item: { $in: items.map(room.idOf) } };
     expect(await usable(ours)).toEqual([[items[0], 5], [items[2], 7], [items[1], 30], [items[3], 50]]);
     expect(await usable({ ...ours, usable_here: { $lt: 30 } }, '-usable_here')).toEqual([[items[2], 7], [items[0], 5]]);
@@ -78,7 +79,7 @@ describe('quality on the running app', () => {
   });
 
   it('a hold that is made by an action tells who is responsible once, one that is rolled back tells nobody, and nobody hears of their own', async () => {
-    const item = await room.item();
+    const item = await room.item({ plan: null });
     await room.receive('MAIN', [{ item, quantity: 100 }]);
     const [{ id: balance }] = await room.rows('erp_stock_balance', { item: room.idOf(item) });
     const inbox = async (person: 'Ana' | 'Ben') => (await room.rows('sys_inbox_message', { user_id: room.people[person] })).filter(({ title }) => String(title).includes(item));
@@ -110,8 +111,9 @@ describe('quality on the running app', () => {
     room.know('PICTURED', plan.id);
     const { inspections } = await room.received([{ item: await room.item({ plan: 'PICTURED' }), quantity: 5 }, { item: await room.item({ plan: 'PICTURED' }), quantity: 5 }]);
     for (const { id } of inspections) {
-      const started = await room.press('erp_inspection', 'probe_start', id, 'inspector');
-      expect(started, `${started.code} ${started.message}`).toMatchObject({ ok: true, data: { rows: 1 } });
+      const started = await room.press('erp_inspection', 'erp_start_inspection', id, 'inspector');
+      expect(started, `${started.code} ${started.message}`).toMatchObject({ ok: true });
+      expect(await room.checksOf('erp_inspection', id)).toHaveLength(1);
     }
     const [row] = await room.checksOf('erp_inspection', inspections[0].id);
     const open = async (id: string, field: string, by: 'inspector' | 'clerk') => {
@@ -138,7 +140,8 @@ describe('quality on the running app', () => {
     room.know('LONG', (await room.plan({ name: 'Long', checks })).id);
     const { inspections: [inspection] } = await room.received([{ item: await room.item({ plan: 'LONG' }), quantity: 100 }]);
     const start = performance.now();
-    expect(await room.press('erp_inspection', 'probe_start', inspection.id, 'inspector')).toMatchObject({ ok: true, data: { rows: 200 } });
+    expect(await room.press('erp_inspection', 'erp_start_inspection', inspection.id, 'inspector')).toMatchObject({ ok: true });
+    expect(await room.checksOf('erp_inspection', inspection.id)).toHaveLength(200);
     console.log(`Start with 200 rows: ${Math.round(performance.now() - start)} ms`);
   });
 });
@@ -166,6 +169,41 @@ describe('an app that is upgraded', () => {
       expect([row.waiting, row.held, row.usable_here].map(Number)).toEqual([0, 0, 12]);
     } finally {
       await app.stop();
+    }
+  });
+  // Rows of operations from before part 6Q-2, of an order that is half made.
+  it('goes on with the work orders that are there', async () => {
+    const room = await runProbes();
+    try {
+      const making = workshop(room);
+      const product = await room.item({ plan: null });
+      const { id: work_order } = await making.draftWorkOrder({ product, quantity: 10 });
+      for (const [i, name] of ['Assemble', 'Pack'].entries()) await room.create('production', 'erp_work_order_operation', { work_order, operation_number: (i + 1) * 10, name, reported: true });
+      const steps = (await room.rows('erp_work_order_operation', { work_order })).sort((a, b) => a.operation_number - b.operation_number).map(({ id }) => id as string);
+      expect(await room.press('erp_work_order', 'erp_release_work_order', work_order, 'production')).toMatchObject({ ok: true });
+      const report = (by: User, step: number, good_quantity: number) => by.action('erp_work_order_operation', 'erp_report_operation', { good_quantity, minutes: 1 }, steps[step]);
+      expect(await report(room.users.shopFloor, 0, 6)).toMatchObject({ ok: true });
+      for (const [object, fields] of [['erp_work_order_operation', ['plan', 'to_inspect_quantity', 'held_quantity']], ['erp_bill_of_materials_operation', ['plan']], ['erp_item', ['inspect_when_made']]] as const)
+        await room.app.database.query(`alter table ${object} ${fields.map((field) => `drop column ${field}`).join(', ')}`);
+
+      const origin = await room.app.startAnother('test/trials/quality/objectstack.config.ts');
+      const read = async () => (await room.rows('erp_work_order_operation', { id: steps[0] }))[0];
+      const { plan, to_inspect_quantity, held_quantity } = await read();
+      console.log('an operation after the upgrade:', JSON.stringify({ plan, to_inspect_quantity, held_quantity }));
+      const { email, password } = room.users.shopFloor;
+      const { data } = await new User(origin, email, password).call('POST', '/auth/sign-in/email', { email, password });
+      const by = new User(origin, email, password, data.token);
+      expect(await report(by, 1, 7)).toMatchObject({ ok: false, code: 'MORE_THAN_GIVEN' });
+      expect(await report(by, 1, 6)).toMatchObject({ ok: true });
+      expect((await room.rows('erp_work_order', { id: work_order })).map(({ made_quantity, open_quantity }) => [made_quantity, open_quantity].map(Number))).toEqual([[6, 4]]);
+      await making.workAddsUp();
+      // A row in which the two are empty all the same is counted on as if they were 0.
+      await room.app.database.query(`update erp_work_order_operation set to_inspect_quantity = null, held_quantity = null where work_order = '${work_order}'`);
+      expect(await report(by, 0, 4)).toMatchObject({ ok: true });
+      expect(await report(by, 1, 4)).toMatchObject({ ok: true });
+      console.log('with nothing in the two numbers:', JSON.stringify((await room.rows('erp_work_order', { id: work_order })).map(({ made_quantity, open_quantity }) => ({ made_quantity, open_quantity }))));
+    } finally {
+      await room.close();
     }
   });
 });

@@ -2,6 +2,8 @@ import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { BillReceipts, PostReceipt, ReturnReceipt, ReverseReceipt } from '../../../actions/index.js';
 import { GOODS_DATE, goodsFields } from '../order-words.js';
 import { ENTER_BILLS } from '../money-words.js';
+import { toInspect } from '../quality-words.js';
+import { RECEIVED_OUTCOMES } from '../outside/receiving.js';
 import { refusalsOf } from '../refusals.js';
 
 export const erp_purchase_receipt: ObjectTranslationData = {
@@ -23,12 +25,16 @@ export const erp_purchase_receipt: ObjectTranslationData = {
       label: '过账',
       confirmText: '确定过账 {{ record.receipt_number }}？过账后不能再修改，只能冲销。',
       successMessage: '{{ record.receipt_number }} 已过账。',
-      outcomeMessages: { count_again: '{{ record.receipt_number }} 已过账。这些货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。' },
+      outcomeMessages: {
+        count_again: '{{ record.receipt_number }} 已过账。这些货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
+        ...toInspect('receipt_number'),
+        ...RECEIVED_OUTCOMES,
+      },
       refusals: refusalsOf(PostReceipt),
     },
     erp_return_receipt: {
       label: '退货',
-      description: '生成一张退货草稿，包含所有还没有退回的货物。',
+      description: '生成一张退货草稿，包含所有还没有退回的货物，但不包含待检和已扣留的。',
       submitText: '退货',
       successMessage: '已生成退货草稿 {{ result.receipt_number }}。',
       outcomeMessages: { without_replacement: '已生成退货草稿 {{ result.receipt_number }}。以下行的订单已关闭，不能要求补货：{{ result.without }}。' },

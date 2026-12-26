@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { Bill } from './bills';
 import { booksOf, broken } from './holds';
 import { createModel, type Answer, type Model } from './model';
 import { brokenMoney, moneyBooksOf, writtenIntoClosed, type MoneyBooks } from './money-holds';
@@ -24,9 +25,9 @@ function retell({ today = TODAY, ...options }: Omit<StoryOptions, 'today'> & { t
     look(model, step, answer);
     return answer;
   });
-  return { steps, answers, model };
+  return { steps, answers, model, ends: new Date(moment).toISOString().slice(0, 10) };
 }
-const exportTheRest = ({ money }: Model) => expect(money.makeExport('the rest', '2099-12-31')).toEqual({ ok: true });
+const exportTheRest = ({ model: { money }, ends }: ReturnType<typeof retell>) => expect(money.makeExport('the rest', ends)).toEqual({ ok: true });
 const NOTHING: MoneyBooks = { items: [], entries: [], bills: [], payments: [], billed: [], exports: [] };
 
 describe('random stories with bills and payments', () => {
@@ -45,6 +46,32 @@ describe('random stories with bills and payments', () => {
     expect(broken(booksOf(model))).toEqual([]);
   });
 
+  it('bill an order as it was last confirmed, whatever was typed on it since', () => {
+    type Line = Pick<ReturnType<Model['order']>['lines'][number], 'quantity' | 'unit' | 'price' | 'discount' | 'taxRate'>;
+    let changed = 0;
+    for (const seed of SEEDS) {
+      const agreed = new Map<string, Line>();
+      retell({ seed }, (model, step, answer) => {
+        if (!answer.ok) return;
+        if (step.do === 'confirm') for (const line of model.order(step.order).lines) agreed.set(`${step.order} ${line.line}`, line);
+        if (step.do !== 'bill') return;
+        for (const { goods, quantity, unit, price, discount, taxRate } of (answer.made ?? []).flatMap((id) => model.money.showBill(id).lines)) {
+          if (!goods || !('order' in goods)) continue;
+          const now = model.order(goods.order).lines.find(({ line }) => line === goods.line)!;
+          const then = agreed.get(`${goods.order} ${goods.line}`)!;
+          if ([now.quantity, now.unit, now.price, now.discount, now.taxRate].join() !== [then.quantity, then.unit, then.price, then.discount, then.taxRate].join()) changed++;
+          expect([discount, taxRate]).toEqual([then.discount, then.taxRate]);
+          if (unit === then.unit) {
+            expect(price).toBe(then.price);
+            const isAll = !answer.drafts && model.money.toBill(goods) === now.ordered;
+            if (isAll) expect(quantity).toBe(then.quantity);
+          } else expect(unit).toBe(model.item(now.item).unit);
+        }
+      });
+    }
+    expect(changed).toBeGreaterThan(30);
+  });
+
   it('are the same for the same seed, and leave the stories without bills as they were', () => {
     expect(story({ seed: 7, today: TODAY, trade: true, money: true })).toEqual(story({ seed: 7, today: TODAY, trade: true, money: true }));
     expect(story({ seed: 7, today: TODAY, trade: true, money: false })).toEqual(story({ seed: 7, today: TODAY, trade: true }));
@@ -54,8 +81,11 @@ describe('random stories with bills and payments', () => {
     const met = new Set<string>();
     const accepted = new Set<string>();
     const postings = { all: 0, accepted: 0 };
+    const times = { 'two terms, two bills': 0, 'billed, and taken back': 0 };
     for (const seed of SEEDS) {
-      const { model } = retell({ seed, today: seed % 2 === 0 ? EARLY : TODAY }, (now, step, answer) => {
+      const saved = new Map<string, Bill>();
+      const steps: AnyStep[] = [];
+      const told = retell({ seed, today: seed % 2 === 0 ? EARLY : TODAY }, (now, step, answer) => {
         const isPosting = step.do === 'post money bill' || step.do === 'post payment';
         if (isPosting) postings.all++;
         if (!answer.ok) return void met.add(`${MONEY_STEPS.has(step.do) ? 'money' : step.do} ${answer.rule}`);
@@ -77,8 +107,27 @@ describe('random stories with bills and payments', () => {
           for (const { order, writeOff } of lines) if (order || writeOff) accepted.add(order ? 'a deposit' : 'paid and written off');
         }
         if (step.do === 'bill' && answer.passedOver) accepted.add('an order passed over');
+        if (step.do === 'bill' && new Set((answer.made ?? []).map((id) => now.money.showBill(id)).map(({ partner, currency }) => partner + currency)).size < (answer.made ?? []).length) times['two terms, two bills']++;
+        if (step.do === 'post money bill' && now.money.showBill(step.bill).kind === 'opening' && Number(now.money.showBill(step.bill).total) > 0) {
+          accepted.add(saved.get(step.bill)!.due === undefined ? 'opening without a due date' : 'opening with a due date');
+        }
+        if (step.do === 'save money bill') saved.set(step.bill.id, step.bill);
+        if (step.do === 'write off' && step.items.length === 1 && now.money.item(step.items[0].item).open !== '0') accepted.add('a part written off');
+        if (step.do === 'reverse payment') {
+          const { lines } = now.money.payment(step.payment);
+          if (lines.some(({ order }) => order) && lines.some(({ item }) => item)) accepted.add('a payment for a deposit and a bill comes back');
+        }
+        if (step.do === 'reverse' && now.movement(step.movement).lines.some(({ line }) => now.money.billed({ movement: step.movement, line }) !== '0')) times['billed, and taken back']++;
+        if (step.do === 'save exchange rate') accepted.add('a rate overwritten');
+        if (step.do === 'reverse money bill') {
+          const { currency, date, rate } = now.money.showBill(step.bill);
+          const { buys } = now.money.exchangeRates().filter((one) => one.currency === currency && one.from <= date).at(-1) ?? { buys: rate };
+          if (steps.at(-1)?.do === 'save exchange rate' && buys === rate) accepted.add('reversed when the old rate was entered again');
+        }
+        steps.push(step);
       });
-      exportTheRest(model);
+      const { model } = told;
+      exportTheRest(told);
       if (model.money.matches().some(({ items }) => items.some((item) => item.includes('/')))) accepted.add('a deposit used');
       for (const { id } of model.money.exports()) {
         const { bills, matches } = model.money.exported(id);
@@ -86,7 +135,9 @@ describe('random stories with bills and payments', () => {
         if (matches.some(({ isUndo }) => isUndo)) accepted.add('an Undo exported');
       }
     }
-    const rules = [30, 52, 54, 55, 56, 57, 58, 59, 60, 62, 63, 64, 65, 66, 68, 69, 71, 72, 86, 87, 90, 'role'];
+    // Rare, but not told once by chance.
+    expect(Math.min(...Object.values(times)), JSON.stringify(times)).toBeGreaterThanOrEqual(5);
+    const rules = [2, 30, 52, 54, 55, 56, 57, 58, 59, 60, 62, 63, 64, 65, 66, 68, 69, 71, 72, 86, 87, 90, 'role'];
     expect(rules.filter((rule) => !met.has(`money ${rule}`))).toEqual([]);
     expect(['confirm 85', 'post document 85', 'reverse document 40', 'reverse 59', 'cancel 32'].filter((one) => !met.has(one))).toEqual([]);
     const all = [
@@ -94,6 +145,8 @@ describe('random stories with bills and payments', () => {
       'USD', 'JPY', 'KWD', 'a total of zero', 'a difference accepted', 'one bill for several orders', 'for goods sent back', 'a plain line', 'sales credit price only',
       'sales credit with quantity', 'purchase credit price only', 'purchase credit with quantity', 'received', 'paid back', 'paid', 'received back', 'a deposit', 'a deposit used',
       'paid and written off', 'an order passed over', 'a reversal exported', 'an Undo exported',
+      'opening without a due date', 'opening with a due date', 'a part written off', 'a payment for a deposit and a bill comes back', 'a rate overwritten',
+      'reversed when the old rate was entered again',
     ];
     expect(all.filter((name) => !accepted.has(name))).toEqual([]);
     expect(postings.accepted / postings.all).toBeGreaterThan(2 / 3);
@@ -146,9 +199,10 @@ describe('random stories with bills and payments', () => {
 
   it('leave the accounting software with what is open here, and with no name that it does not have', () => {
     for (const seed of SEEDS) {
-      const { model } = retell({ seed, today: seed % 2 === 0 ? EARLY : TODAY, kinds: { refusals: seed % 4 < 2 } });
+      const told = retell({ seed, today: seed % 2 === 0 ? EARLY : TODAY, kinds: { refusals: seed % 4 < 2 } });
+      const { model } = told;
       const { money } = model;
-      exportTheRest(model);
+      exportTheRest(told);
       const items = new Map([...money.items('sales'), ...money.items('purchase')].map((item) => [item.id, item]));
       const documentOf = (item: string) => items.get(item)!.document;
       const isOpening = (id: string) => money.bills().includes(id) && money.showBill(id).kind === 'opening';
@@ -161,7 +215,7 @@ describe('random stories with bills and payments', () => {
         const named = [
           ...[...bills, ...payments].flatMap(({ reverses }) => reverses ?? []),
           ...lines.flatMap(({ credits }) => (credits === null || credits === 'settled outside' ? [] : credits.bill)),
-          ...matches.flatMap((match) => match.items.filter((item) => !match.opening.includes(item)).map(documentOf)),
+          ...matches.flatMap((match) => match.items.filter((item) => !match.opening.some((one) => one.item === item)).map(documentOf)),
           ...payments.flatMap(({ settled }) => settled.map(({ item }) => documentOf(item)).filter((document) => !isOpening(document))),
         ];
         expect(named.filter((document) => !there.has(document)), `seed ${seed}`).toEqual([]);

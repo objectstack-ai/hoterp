@@ -50,6 +50,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       # Before setup-node: `cache: pnpm` needs pnpm on PATH. The version comes
       # from `packageManager` in package.json.
@@ -65,12 +67,15 @@ jobs:
       - run: pnpm lint
       - run: pnpm i18n:check
       - run: pnpm typecheck
+      # HEAD is the merge of the PR into main, and HEAD^1 the main it was merged into.
+      - run: scripts/check-chinese-pages.sh HEAD^1
+        if: github.event_name == 'pull_request'
       - run: pnpm build
       # Nobody reads or changes by its id what the record access keeps from them. It skips objects it has no record of, whose access
       # `test/roles/matrix.test.ts` holds. It loads the demo company too, and fails when a record of it is lost.
       # Without a company currency nobody can save a bill, so the script gives it one.
       - run: pnpm verify:rls
-      # Fails when there is no browser test at all. The parts do not: with `--shard`, Playwright is content to find none.
+      # Fails when there is no browser test at all, or one that does not load, before eight machines start for them.
       - run: pnpm exec playwright test --list
 
   tests:
@@ -80,7 +85,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -102,7 +107,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services: &postgres
@@ -154,7 +159,9 @@ jobs:
       # Without `--with-deps`: the machine has every library Chromium needs, and that option asks a package server that was once so slow
       # that it took 2.5 minutes. It also brings fonts: without them Chinese text is drawn as boxes in the pictures of a failed test.
       - run: pnpm exec playwright install --only-shell chromium
-      - run: pnpm test:browser --shard=${{ matrix.part }}/${{ strategy.job-total }}
+      - run: pnpm test:browser
+        env:
+          BROWSER_TESTS_PART: ${{ matrix.part }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@v7
         if: failure() || cancelled()
         with:

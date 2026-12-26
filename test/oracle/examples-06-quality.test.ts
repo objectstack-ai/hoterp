@@ -3,10 +3,12 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   bought, countOf, deliver, draftOf, free, issue, line, model, move, OK, onDay, onHand, receive, refusedBy, reserved, rows, sell, sendBack, sold, T, takeBack, using,
 } from './bench';
-import { change, did, issueFor, material, reopen, step, stock, toMake, undo, without } from './making-bench';
+import { begin as beginWithCosts } from './cost-bench';
+import { change, did, issueFor, material, recipe, reopen, step, stock, toMake, undo, without } from './making-bench';
 import type { Workshop } from './maintenance';
 import type { Model } from './model';
 import { allowedOutcomes, type Deed } from './orders';
+import { beginOutside, BRIGHT, coating, receiveWork } from './outside-bench';
 import { ANA, arrives, beginQuality, beginWorkshop, came, CLERK, decide, fill, finish, has, INSPECTOR, lastDocument, left, lookAt, MILL, now, ok, own, paintBill, PANEL_PLAN, pass, person, putAside, QUICK, reject, statusOf, THICKNESS, undoMovement, withCaliper } from './quality-bench';
 
 beforeEach(beginQuality);
@@ -41,7 +43,7 @@ describe('receiving', () => {
     reject(inspection, 8);
     expect(model.quality.inspection(inspection)).toMatchObject({ toLookAt: '10', rows: { length: 4 }, accepted: '92', rejected: '8' });
     expect(now()).toEqual(['100', '0', '8', '92']);
-    expect(own([['PANEL', 93]])).toMatchObject({ rule: 204, keptBy: ['HO-000001'], ask: ['Ana'] });
+    expect(own([['PANEL', 93]])).toMatchObject({ rule: 204, keptBy: ['HG-000001'], ask: ['Ana'] });
     expect(own([['PANEL', 92]])).toEqual(OK);
     expect(now()).toEqual(['8', '0', '8', '0']);
     expect(rows()).toEqual(['100', '-92']);
@@ -191,7 +193,7 @@ describe('inspecting', () => {
     expect(model.quality.inspection(id).rows[0].result).toBe('OK');
   });
 
-  const calibrate = (workshop: Workshop) => expect(workshop.finishJob('J000001', { certificate: true })).toEqual(OK);
+  const calibrate = (workshop: Workshop, reading?: number) => expect(workshop.finishJob('J000001', { certificate: true, reading })).toEqual(reading === undefined ? OK : { ...OK, readings: [expect.any(String)] });
 
   it('EX-06-119 the caliper', () => {
     const { workshop, measure } = withCaliper(T(-1));
@@ -199,6 +201,34 @@ describe('inspecting', () => {
     calibrate(workshop);
     expect(measure('CAL-1')).toEqual(OK);
     expect(withCaliper(T()).measure('CAL-1')).toEqual(OK);
+  });
+
+  it('EX-06-184 the caliper by its meter', () => {
+    const { workshop, measure, yearly } = withCaliper(T());
+    ok(workshop.saveEquipment({ code: 'CAL-1', responsible: 'Dana', meter: 'measurements' }));
+    yearly({ every: undefined, unit: undefined, firstDue: undefined, run: 500, firstDueAt: 500 });
+    const nextDue = () => workshop.plan('yearly').nextDueAt;
+    expect(nextDue()).toBe('500');
+    for (const [value, answer] of [[499, OK], [500, OK], [501, refusedBy(206)]] as const) {
+      expect(workshop.enterReading({ equipment: 'CAL-1', value })).toMatchObject(OK);
+      expect(measure('CAL-1')).toEqual(answer);
+    }
+    calibrate(workshop, 501);
+    expect(nextDue()).toBe('1001');
+    expect(measure('CAL-1')).toEqual(OK);
+  });
+
+  it('EX-06-185 the pictures of what is wrong', () => {
+    const id = arrives('PANEL', 100);
+    ok(model.quality.start(id, INSPECTOR));
+    const rows = [{ result: 'not OK', note: 'scratched', picture: 'A' }, { value: 18, picture: 'B' }, { value: 18 }, { value: 18 }] as const;
+    rows.forEach((row, index) => ok(model.quality.fillRow(id, index + 1, row, INSPECTOR)));
+    const { hold: panels } = ok(model.quality.finish(id, { rejected: 8, reason: 'material', pictures: ['C'] }, INSPECTOR));
+    const { hold: oil } = ok(model.quality.finish(arrives('OIL', 5), { rejected: 1, reason: 'material', pictures: ['D'] }, INSPECTOR));
+    ok(decide(oil!, 'Good after All', 1));
+    expect([panels!, oil!].map((hold) => model.quality.hold(hold).pictures)).toEqual([['A', 'C'], ['D']]);
+    expect(model.quality.inspection(id).rows.map(({ picture }) => picture)).toEqual(['A', 'B', null, null]);
+    expect([panels!, oil!].map((hold) => model.quality.hold(hold).notOk)).toEqual(['8', '0']);
   });
 
   it('EX-06-120 accept several', () => {
@@ -289,7 +319,7 @@ describe('goods that are not OK', () => {
     expect([now()[2], left(hold)]).toEqual(['3', '3']);
     const { made } = ok(decide(hold, 'Return to Supplier'));
     expect(model.document(made![0]).lines[0].quantity).toBe('3');
-    expect(decide(hold, 'Return to Supplier')).toEqual({ ok: true, made: [], drafts: made });
+    expect(decide(hold, 'Return to Supplier')).toMatchObject({ ok: false, rule: 213, drafts: made });
     expect(decide(hold, 'Return to Supplier', 3)).toEqual(refusedBy(213));
   });
 
@@ -302,8 +332,8 @@ describe('goods that are not OK', () => {
   });
 
   it('EX-06-127 twenty decisions at once', () => {
-    const outcomes = race(() => void reject(arrives('PANEL', 20), 20), many(20, () => void decide('HO-000001', 'Scrap', 3)), () => (
-      [now(), left('HO-000001'), model.quality.hold('HO-000001').decisions.length]
+    const outcomes = race(() => void reject(arrives('PANEL', 20), 20), many(20, () => void decide('HG-000001', 'Scrap', 3)), () => (
+      [now(), left('HG-000001'), model.quality.hold('HG-000001').decisions.length]
     ));
     expect(outcomes).toEqual([[['2', '0', '2', '0'], '2', 6]]);
   });
@@ -332,7 +362,7 @@ describe('goods that are not OK', () => {
   it('EX-06-130 promised and broken', () => {
     has([['DESK', 10]]);
     sold('A', [['DESK', 9]]);
-    expect(putAside('DESK', 3)).toEqual({ ok: true, hold: 'HO-000001', reservedBeyond: true });
+    expect(putAside('DESK', 3)).toEqual({ ok: true, hold: 'HG-000001', reservedBeyond: true });
     expect(model.available('DESK', 'MAIN')).toMatchObject({ usable: '7', reserved: '9', free: '-2' });
     expect(model.reservedBeyond()).toMatchObject([{ item: 'DESK', warehouse: 'MAIN', orders: ['A'] }]);
     expect(deliver([['A', 1, 8]])).toEqual(refusedBy(204));
@@ -697,6 +727,24 @@ describe('in the workshop', () => {
     expect(now('DESK')).toEqual(['3', '0', '0', '3']);
   });
 
+  it('EX-06-189 rework and what is reserved', () => {
+    model.making.install();
+    has([['LEG', 10]]);
+    const { hold } = ok(putAside('LEG', 2));
+    sold('S', [['LEG', 4]]);
+    without('A', 'DESK', 1, [{ item: 'LEG', quantity: 6, how: 'by hand' }]);
+    const stands = () => {
+      const { reserved: ofOrder, stillNeeded } = material('LEG');
+      return [onHand('LEG'), now('LEG')[2], ofOrder, ...reserved('S'), free('LEG'), stillNeeded].map(Number);
+    };
+    expect(stands()).toEqual([10, 2, 4, 4, 0, 6]);
+    const { made } = ok(decide(hold!, 'Rework', undefined, { order: 'A' }));
+    expect(model.making.postIssue(made![0])).toEqual(OK);
+    expect(stands()).toEqual([8, 0, 4, 4, 0, 4]);
+    expect(undo(made![0])).toEqual(OK);
+    expect(stands()).toEqual([10, 2, 4, 4, 0, 6]);
+  });
+
   it('EX-06-154 the next operation presses on', () => {
     const start = () => {
       beginWorkshop('Assemble');
@@ -1046,5 +1094,86 @@ describe('found by the second calculation', () => {
     expect(model.quality.savePlan({ ...polish, active: false })).toEqual(OK);
     expect(model.making.release('A')).toEqual(refusedBy(201));
     expect(model.quality.setItemPlans('LEG', { received: 'POLISH' })).toEqual(refusedBy(201));
+  });
+});
+
+describe('back to the supplier', () => {
+  it('EX-06-186 a return of more than what is good', () => {
+    has([['PANEL', 20]]);
+    bought('P', [['PANEL', 100]], MILL);
+    const hold = reject(ok(receive([['P', 1, 100]], { ...MILL, id: 'R' })).inspections![0], 8);
+    expect(model.proposeReturn('R', 'B')).toEqual({ ok: true, made: ['B'] });
+    expect(model.document('B').lines).toMatchObject([{ returns: 1, item: 'PANEL', quantity: '92' }]);
+    ok(model.saveReturn({ id: 'B', of: 'R', lines: [{ line: 1, returns: 1, quantity: 100 }] }));
+    expect(now()).toEqual(['120', '0', '8', '112']);
+    expect(model.postDocument('B')).toMatchObject({ ok: false, rule: 204, keptBy: [hold], ask: ['Ana'] });
+    const { made: [draft] = [] } = ok(decide(hold, 'Return to Supplier', 8));
+    ok(model.saveReturn({ id: draft, of: 'R', lines: [{ line: 1, returns: 1, quantity: 8 }, { returns: 1, quantity: 92 }] }));
+    expect(model.postDocument(draft)).toEqual(OK);
+    expect(line('P')).toMatchObject({ returned: '100' });
+    expect([...now(), statusOf(hold)]).toEqual(['20', '0', '0', '20', 'decided']);
+  });
+
+  it('EX-06-187 the same hold sent back twice', () => {
+    bought('P', [['PANEL', 10]], MILL);
+    const hold = reject(ok(receive([['P', 1, 10]], { ...MILL, id: 'R' })).inspections![0], 8);
+    const [first] = ok(decide(hold, 'Return to Supplier', 5)).made!;
+    const [second] = ok(decide(hold, 'Return to Supplier')).made!;
+    expect([first, second].map((id) => model.document(id).lines[0].quantity)).toEqual(['5', '3']);
+    expect(decide(hold, 'Return to Supplier')).toMatchObject({ ok: false, rule: 213, drafts: [first, second] });
+
+    beginQuality();
+    const plain = reject(arrives('PANEL', 10), 8);
+    expect(decide(plain, 'Return to Supplier', undefined, { replacement: true })).toEqual(refusedBy(213));
+    const [issued] = ok(decide(plain, 'Return to Supplier')).made!;
+    expect(model.movement(issued)).toMatchObject({ type: 'issue', reason: 'returned to supplier', lines: [{ item: 'PANEL', quantity: '8' }] });
+  });
+});
+
+describe('done outside', () => {
+  it.each([true, false])('EX-06-188 coated outside, and the month is closed, when scrapped pieces are paid: %s', (paysScrap) => {
+    beginOutside(beginWithCosts);
+    ok(model.quality.savePlan({ id: 'LOOK', responsible: 'Ana' }));
+    recipe('FRAME 2', 'FRAME', [{ item: 'TUBE', quantity: 3 }], { operations: [{ number: 10, name: 'Coat', service: 'COATING', workCenter: 'COATER', plan: 'LOOK' }] });
+    has([['TUBE', 300]]);
+    toMake('W', 100, 'FRAME');
+    coating('P', 100, { price: 2, paysScrap, operation: { order: 'W', number: 10 } });
+    const hold = reject(ok(receiveWork('P', 100, 0, { id: 'R' })).inspections![0], 8);
+    ok(model.close(T()));
+    expect(decide(hold, 'Scrap', 3)).toEqual(paysScrap ? expect.objectContaining(OK) : refusedBy(13));
+    expect([step(10, 'W').scrapped, line('P').delivered]).toEqual([paysScrap ? '3' : '0', '100']);
+    // Both ways are closed, also with today open again.
+    expect(model.reopen('P')).toEqual(OK);
+    ok(model.close(T(-1)));
+    if (paysScrap) expect(model.quality.takeBack(hold, 1)).toEqual(refusedBy(213));
+    else expect(decide(hold, 'Scrap', 3)).toEqual(refusedBy(213));
+  });
+
+  it.each([false, true])('EX-06-183 coated outside, and eight are bad, when scrapped pieces are paid: %s', (paysScrap) => {
+    beginOutside(beginWithCosts);
+    ok(model.quality.savePlan({ id: 'LOOK', responsible: 'Ana' }));
+    recipe('FRAME 2', 'FRAME', [{ item: 'TUBE', quantity: 3 }], { operations: [{ number: 10, name: 'Coat', service: 'COATING', workCenter: 'COATER', plan: 'LOOK' }] });
+    has([['TUBE', 300]]);
+    toMake('W', 100, 'FRAME');
+    coating('P', 100, { price: 2, paysScrap, operation: { order: 'W', number: 10 } });
+    const look = () => {
+      const { good, scrapped, toInspect, held } = step(10, 'W');
+      const { delivered, open } = line('P');
+      const [{ keeps, billed, expected }] = model.costs.outside.received('P');
+      expect(model.document('R').lines).toMatchObject([{ work: { good, scrapped, keeps } }]);
+      return [[Number(good), Number(scrapped), Number(toInspect) + Number(held)], Number(onHand('FRAME')), [delivered, open].map(Number), Number(billed) + Number(expected)];
+    };
+    const [inspection] = ok(receiveWork('P', 100, 0, { id: 'R' })).inspections!;
+    expect(look()).toEqual([[100, 0, 100], 0, [100, 0], 200]);
+    const hold = reject(inspection, 8);
+    expect(look()).toEqual([[100, 0, 8], 92, [100, 0], 200]);
+    pass(ok(decide(hold, 'Inspect Again', 5)).inspections![0]);
+    expect(look()).toEqual([[100, 0, 3], 97, [100, 0], 200]);
+    ok(decide(hold, 'Scrap', 3));
+    expect(look()).toEqual([[97, 3, 0], 97, paysScrap ? [100, 0] : [97, 3], paysScrap ? 200 : 194]);
+    expect([model.quality.inspection(inspection).partner, model.quality.hold(hold).partner]).toEqual([BRIGHT, BRIGHT]);
+    const coated = { item: 'FRAME', inspected: '100', notOk: '8', percent: '8' };
+    expect(model.quality.bySupplier()).toEqual([{ supplier: BRIGHT, month: T().slice(0, 7), ...coated }]);
+    expect(model.quality.byOperation()).toEqual([{ operation: 10, month: T().slice(0, 7), ...coated }]);
   });
 });

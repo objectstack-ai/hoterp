@@ -3,7 +3,8 @@ import type { Role } from '../fixtures/stock-company';
 const PRODUCTION: Role[] = ['production'];
 const ISSUES: Role[] = ['production', 'clerk', 'manager', 'fetchesMaterials'];
 const REPORTS: Role[] = ['production', 'shopFloor'];
-const TRACES: Role[] = ['production', 'clerk', 'manager'];
+/** The quality manager too, by docs/stages/06-quality: whoever blocks a batch has to find out who got it. */
+const TRACES: Role[] = ['production', 'clerk', 'manager', 'qualityManager'];
 const READS: Role[] = ['production', 'shopFloor', 'fetchesMaterials', 'clerk', 'manager', 'sales', 'purchasing'];
 
 /**
@@ -20,8 +21,13 @@ export const PRESSED: Record<string, { on: string; status: 'draft' | 'active' | 
   erp_cancel_work_order: { on: 'erp_work_order', status: 'released', may: PRODUCTION },
   erp_copy_work_order: { on: 'erp_work_order', status: 'released', may: PRODUCTION },
   erp_change_work_order_dates: { on: 'erp_work_order', status: 'released', may: PRODUCTION },
+  erp_reserve_materials: { on: 'erp_work_order', status: 'released', may: ['production', 'manager'] },
+  erp_free_materials: { on: 'erp_work_order', status: 'released', may: ['production', 'manager'] },
+  erp_free_material_lines: { on: 'erp_work_order_material', status: 'released', may: ['production', 'manager'] },
   erp_check_materials: { on: 'erp_work_order', status: 'released', may: READS },
   erp_short_materials: { on: 'erp_work_order', status: 'released', may: READS },
+  erp_make_missing_materials: { on: 'erp_work_order', status: 'released', may: PRODUCTION },
+  erp_request_missing_materials: { on: 'erp_work_order', status: 'released', may: PRODUCTION },
   erp_issue_materials: { on: 'erp_work_order', status: 'released', may: ISSUES },
   erp_return_materials: { on: 'erp_work_order', status: 'released', may: ISSUES },
   erp_fill_in_issue_batches: { on: 'erp_material_issue', status: 'draft', may: ISSUES },

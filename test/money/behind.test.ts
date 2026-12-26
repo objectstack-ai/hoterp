@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { BEHIND, type Behind } from '../../src/money/behind';
-import { TO_BILL, type ToBill } from '../../src/money/to-bill';
-import { ORDERS } from '../../src/posting/orders';
-import { QUANTITIES } from '../../src/posting/quantities';
+import type { Ctx } from '../../src/logic/context';
+import { takeBehind, takeOpenItems, writeBilled, writeOpen } from '../../src/logic/money/behind';
+import { plainToBill, toBillOn } from '../../src/logic/money/to-bill';
 
-/** The shared texts by themselves, on a few records in memory. */
+/** The shared functions by themselves, on a few records in memory. */
 type Row = Record<string, any>;
 const app = (records: Record<string, Row[]>, meanwhile: (object: string, writes: number) => void = () => {}) => {
   const log: string[] = [];
@@ -27,10 +26,9 @@ const app = (records: Record<string, Row[]>, meanwhile: (object: string, writes:
       },
     };
   };
-  const byId = `const byId = async (object, ids) => new Map((await ctx.api.object(object).find({ where: { id: { $in: ids } } })).map((row) => [row.id, row]));`;
-  const names = 'takeBehind, takeOpenItems, writeOpen, writeBilled';
-  const texts = new Function('ctx', `${QUANTITIES}${byId}${ORDERS}${BEHIND}\nreturn { ${names} };`)({ api: { object } }) as Behind;
-  return { ...texts, log };
+  const ctx = { api: { object } } as unknown as Ctx;
+  const withCtx = <Given extends unknown[], Answer>(run: (ctx: Ctx, ...given: Given) => Answer) => (...given: Given) => run(ctx, ...given);
+  return { takeBehind: withCtx(takeBehind), takeOpenItems: withCtx(takeOpenItems), writeOpen: withCtx(writeOpen), writeBilled: withCtx(writeBilled), log };
 };
 
 describe('What a bill takes before it writes', () => {
@@ -108,7 +106,6 @@ describe('Billed', () => {
 });
 
 describe('To bill and to credit', () => {
-  const { toBillOn, plainToBill } = new Function(`${QUANTITIES}${TO_BILL}\nreturn { toBillOn, plainToBill };`)() as ToBill;
   const of = (delivered_quantity: number, returned_quantity: number, to_replace_quantity: number, open_quantity: number, billed_quantity: number) =>
     ({ delivered_quantity, returned_quantity, to_replace_quantity, open_quantity, billed_quantity });
 

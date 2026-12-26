@@ -1,7 +1,7 @@
 ---
 title: Issuing Materials
 description: Handing out materials for a work order and bringing them back.
-order: 3
+order: 4
 ---
 
 # Issuing Materials
@@ -27,7 +27,8 @@ Production, stock clerks, stock managers and whoever holds *Fetches Materials* c
 4. Press **Post**. Now the goods are out of stock, and the order shows them as **Issued**. Production makes drafts, and somebody who holds one of the other three positions posts them.
 
 What a draft takes is not offered to the next person who presses **Issue**, on this order or on another. A draft still reserves nothing: whoever posts first gets the goods. So
-delete a draft that nobody will post. When HotERP could not offer everything, the message says how much of which material is missing.
+delete a draft that nobody will post. What is reserved for the order nobody else can take, with or without a draft. When HotERP could not offer everything, the message says how much of which material is missing. Materials that wait for inspection, are held or are of a
+[blocked batch](./erp_quality_blocked_batches.md) are not offered, and it names them too, with the inspection, the hold or the batch.
 
 You can press **Issue** again whenever something is still needed, such as after a delivery has come in.
 
@@ -43,6 +44,9 @@ Open **Issues and Returns**, press **New** and choose the work order and the war
 - **An earlier date**: enter the day on which the goods left. It may be before the order was released.
 
 An issue holds at most 500 lines.
+
+**Held goods** cannot be issued this way. When a quality manager sends them to the workshop with [**Rework**](./erp_quality_held_goods.md#reworking-goods), HotERP writes the issue. Fetch the
+goods and post it as any other. Its line keeps its item and its batch, and its quantity can only be lowered.
 
 ## Bringing Something Back
 
@@ -75,14 +79,17 @@ a scanner that types.
 | Message | What to do |
 |---|---|
 | **… needs nothing more that is issued by hand** | Everything is issued. Write an issue by hand if more was used. |
-| **These materials are not in the stock, or are reserved for customers** | Receive them, or bring them to the warehouse that the order takes them from. What orders of customers have reserved is not free, although it is there: see [Reserved Stock](./erp_orders_reserving.md). |
-| **… cannot leave …: … are reserved for …** | Orders of customers hold these goods. Issue less, or have one of the orders that are named released: see [Reserved Stock](./erp_orders_reserving.md). |
+| **These materials are not in the stock, or are reserved for other orders** | Receive them, or bring them to the warehouse that the order takes them from. What is reserved for other orders is not free, although it is there: see [Reserved Stock](./erp_sales_reserving.md). |
+| **These materials wait for inspection**, **… are held**, **… are of a blocked batch** | They are there, and nobody can use them yet. Ask whoever inspects or decides about them, by the numbers in the message. |
+| **… cannot leave …: … are reserved for …** | Other orders hold these goods. Issue less, or have one of the orders that are named give them back: see [Reserved Stock](./erp_sales_reserving.md). |
 | **These drafts already hold what is there** | Post those drafts, or delete them if nobody needs them. |
 | **Not enough … in …** | Somebody else was faster, or the goods lie elsewhere. Correct the quantity, the batch or the warehouse. |
 | **Choose the batch** | Press **Fill in Batches**, or enter the batch you took. |
 | **Batch … expired on …** | Expired goods are not used. If they left before that day and you enter it late, a stock manager posts it. |
+| **Batch … is blocked** | Nobody may use it: take another one. The message says why, and who can unblock it. |
 | **… cannot come back, because … has used …** | Less was used than you want to bring back. Correct the quantity or the batch. |
 | **… cannot be reversed, because some of its … has been brought back already** | Reverse the return first. |
+| **… are left on …** or **Nothing is left on …** | The line takes held goods, and the quality manager has decided about them otherwise. Lower the quantity, or delete the line. |
 | **… is being changed** | Production has reopened the order. Post once it is released again. |
 | **Line …: the material of … is … and not …** | The material was changed after the draft was saved. Choose it again, or leave it empty. |
 

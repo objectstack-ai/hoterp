@@ -1,7 +1,7 @@
 ---
 title: Where a Batch Went
 description: Which work orders used a batch, what they made, and what is in it.
-order: 6
+order: 7
 ---
 
 # Where a Batch Went
@@ -15,14 +15,14 @@ create that batch first.
 - **For another batch**, such as one for each day, enter its **Batch Number** on the report of the last operation. Two work orders may report
   into one batch.
 - **It was made on the date of the first report**, and expires after the days that the item keeps, if the item has any.
-- **A batch that somebody created before** gets both dates when the first goods come in. If that changes its expiry date, the message names the
-  old one and the new one. For an item without a shelf life the expiry date stays as it was entered.
+- **A batch that somebody created before** gets both dates with the first goods: when they come in, or when they are reported and wait to be
+  [inspected](./erp_quality_inspections.md#what-the-workshop-made). If that changes its expiry date, the message names the old one and the new one. For an item without a shelf life the expiry date stays as it was entered.
 - **Later reports leave the dates alone.** Only when everything that ever moved in the batch has been reversed is it dated anew.
 
 ## Tracing a Batch
 
-Open the batch, from **Batches** or from any line that names it. Production, stock clerks and stock managers have two buttons there. The answer opens in a
-window, and nothing is changed by asking.
+Open the batch, from **Batches** or from any line that names it. Production, stock clerks, stock managers and quality managers have two buttons there. The
+answer opens in a window, and nothing is changed by asking.
 
 ### Where Did It Go
 
@@ -32,17 +32,26 @@ A supplier calls: something is wrong with the glue you got in batch L1. Press **
   that was made from it and is kept in batches.
 - **Given as a Sample** lists the samples in the same way, if there are any.
 - **Work Orders** shows the way there. The orders on level 1 used the glue. The orders on level 2 used what level 1 made, and so on. Each row says how much of an item and batch the
-  order used, or made.
+  order used, or made. **Made** is what came into stock. Finished pieces that wait for inspection stand beside it under **Waiting**, and those that were rejected and are not decided
+  yet under **Held**: see [What the Workshop Made](./erp_quality_inspections.md#what-the-workshop-made). Nobody has delivered them, and you can still stop them.
 
 ### What Is in It
 
 A customer brings back a panel of batch B. Press **What Is in It** on that batch.
 
 - **Work Orders** starts with the orders that made the panel, on level 1, and with all they used. Level 2 made what level 1 used in batches, and so on.
+- **Not Inspected Yet** and **Inspected** list the inspections of the panel and of every batch in it, when there are any: how much was inspected, on which day, and how much was accepted and
+  rejected. Open one from **Quality › Inspections** to read what was measured.
+- **Two kinds of inspections are not on these lists**, because they name no batch. Those after an earlier operation are on the work order, on the tab **Inspections**: pieces have a batch only from
+  their last operation on. Those of a material that is not kept in batches are under **Quality › Inspections**. So a batch without an inspection here may have been inspected all the same.
 - **Bought** lists what came in from a supplier, for the panel itself and for every batch in it. Other receipts have a table of their own under their reason, such as
   **Opening Stock** or **Found**.
 - **Made without a Work Order: Nobody Recorded from What** lists goods that came in through a stock movement with the reason *made*. The way back ends there. Make such goods with a
   work order, and it goes on.
+
+### Blocked Batches
+
+When one of the batches on the list is [blocked](./erp_quality_blocked_batches.md), both windows begin with **These Are Blocked**: which one, since when, and why.
 
 ### What the Numbers Say
 
@@ -57,4 +66,4 @@ A customer brings back a panel of batch B. Press **What Is in It** on that batch
 An item that is not kept in batches is listed, and leads nowhere: of 40 desks without batches nobody can say which one has this panel in it. If you must be able to answer
 that, tick **Kept in Batches** on the item before you use it.
 
-An AI agent can ask both questions for you, if you may ask them yourself. See [Working With an AI Assistant](./erp_stock_agents.md).
+An AI agent can ask both questions for you, if you may ask them yourself. See [Working With an AI Assistant](./erp_basics_agents.md).

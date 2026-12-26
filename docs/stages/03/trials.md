@@ -4,7 +4,7 @@ Measured on 2026-12-24 by the design session with ObjectStack 19.0.0, Node 22 an
 Trial objects for open items, entries and value rows were added to a throwaway copy of the app. They show what the platform does,
 not that the rules are built. The skeleton PR turned the race into a test of its own, and the acceptance measures the speed again.
 
-The bodies of these trials are not in this repository, except those of *Bills and payments, in the skeleton*. The sessions that wrote
+The bodies of these trials are not in this repository, except those of the two skeletons. The sessions that wrote
 them have read no other product's source.
 
 ## Races
@@ -81,6 +81,86 @@ first delivered. Then the new app started on the same database. Tried once by ha
 | *To bill* of the movements without an order | empty | 50 with the supplier, 4 with the customer |
 | *Tax* and *Total with Tax* of the order | empty | empty. Whoever reads them takes an order from before as one without tax |
 
+## Costs, closing and export, in the skeleton
+
+Measured on 2026-12-25 in the skeleton PR (card #348) with the platform's `0.0.0-next-20261225025254`, Node 22 and PostgreSQL 16 on one machine of 4 processors.
+The trials are in `test/trials/costs/`. The average is card 12's. In its place they work with a probe, `test/costs/probe-costing.ts`: the average of all that came in, one row for each row of the
+stock ledger that has no cost of its own. Card 12 measures again with its own calculation.
+
+### 500 lines
+
+The company currency is chosen, unless it says otherwise. A posting may take 15 s.
+
+| Tried | Answer |
+|---|---|
+| Confirm of a purchase order of 500 lines, no company currency | 5.1 s |
+| A receipt of 500 lines for an order, without value rows | 9.2 and 10.2 s |
+| The same with 500 value rows | 8.3 and 8.7 s. The value rows cost less than the times vary |
+| A receipt of 500 lines without an order, without and with 500 value rows | 3.2 and 3.5 s; 3.2 and 3.5 s |
+| Confirm that changes the price of 500 lines of which two receipts are here: 500 rows of what the order costs, and the difference for every receipt line | 1.6 s |
+
+The first of these runs wrote 6,000 value rows instead of 4,500: the reading by pages asked for the first ids twice and got all rows of the object, so a posting valued other people's goods too. It is
+repaired, and *a posting gives a cost to its own goods only* in `test/costs/receipts.test.ts` keeps it so.
+
+### The first valuation of old data while people work
+
+1,000,000 rows of the stock ledger, loaded beforehand: 10,000 items, 5,000 movements of 100 lines, none with a value row. The job runs on the server that people use. Four people each post one receipt of 20 lines
+after the other.
+
+**First as the design says**, each item in one transaction that takes the documents of its goods: 0.3 items a second beside the four, 1.0 alone, so 2 hours 40 minutes at best. Every item came with 50 documents to take and to read
+again, each document again with each of its 100 items, and a second server added nothing because the two waited for the same documents. **So the rows of kind *price* of old goods are written by document**, each in a transaction of its own that values all its lines at
+once, before the item's own transaction. An item is valued only when its documents are. What the design asks of it holds: the document is taken as a posting takes it, its rows are read again, only what is missing is added,
+and *valued through* stays empty until then.
+
+| Tried, with that | Answer |
+|---|---|
+| Four people post, no job | 17 postings in the time, half within 1.1 s, 90 % within 1.5 s, the slowest 1.5 s |
+| The same while the job values on their server | 21 postings, half within 1.7 s, 90 % within 2.8 s, the slowest 3.1 s. None refused, no job run failed |
+| The job beside them | 260 value rows a second: 64 minutes for 1,000,000 |
+| The job alone | 909 a second: 18 minutes |
+| Two servers, nobody posting | 1,124 a second together: 15 minutes |
+| One of the two is killed (`SIGKILL`) after 73,500 rows | no document and no item with a part of its rows. The other went on to 79,150 |
+
+⛔ The whole times are worked out from the part that ran, 1 to 2 minutes each, not run to the end. Most of that part were the documents, and only 371 items reached their average. The times for items are those of *The costing job* below.
+
+A run of the job ends after 8 minutes and the next one goes on where it stopped, so the first valuation takes 10 minutes of the clock for 8 of work.
+
+### An item that somebody else values or posts
+
+| Tried | Answer |
+|---|---|
+| Two servers value one item at the same moment | one does it; the other finds *valued through* changed, writes nothing and goes to the next item (`test/postgres/costs.test.ts`) |
+| Goods of an item are posted after it was valued | a later run values it again (`test/costs/costing.test.ts`) |
+
+### Choosing fields, order and headings of an export in one request
+
+`GET /data/erp_export_invoice_row/export?format=csv&fields=…&filter=…&orderby=row_number:desc&limit=…`
+
+| Tried | Answer |
+|---|---|
+| Fields, their order, the filter and the order of the rows in one request | all four hold. The headings are the labels: `*InvoiceNo,*Customer,*InvoiceDate,*DueDate,Terms,Memo,Item(Product/Service),ItemDescription,ItemQuantity,ItemRate,*ItemAmount,ItemTaxCode,Currency` |
+| A text with a quote or a comma | quoted and escaped |
+| A clerk asks for the file | 403 |
+| How many rows | 10,000 unless the request names a `limit`, and never more than 50,000. **Read in the platform's code, not tried.** Whoever offers a link names the limit |
+
+### The invoice file of QuickBooks Online, from its maker's public pages
+
+Read on 2026-12-25: the [guide to importing invoices](https://digitalasset.intuit.com/DOCUMENT/A5EA0szyV/import-invoices-quickbooks-online-guide.pdf) and the help pages for the
+[United States](https://quickbooks.intuit.com/learn-support/en-us/help-article/import-export-data-files/import-multiple-invoices/L7E9Xrd8l_US_en_US) and
+[other countries](https://quickbooks.intuit.com/learn-support/en-global/help-article/import-export-files/import-multiple-invoices/L7E9Xrd8l_ROW_en). **No file was imported: that needs an account.**
+
+| Asked | Answer |
+|---|---|
+| Headings of the example, in its order | `*InvoiceNo, *Customer, *InvoiceDate, *DueDate, Terms, Location, Memo, Item(Product/Service), ItemDescription, ItemQuantity, ItemRate, *ItemAmount, Shipping address, Ship via, Shipping date, Tracking no., Shipping Charge, Service Date`. Ours are among them with the same spelling, but `ItemTaxCode` and `Currency`: the example has neither, the help page for other countries speaks of an *Item tax code* |
+| Must they be spelled so | the columns are assigned by hand while importing, so another heading is not refused |
+| How much at once | 100 invoices and 1,000 rows a file |
+| Which rows name the customer and the dates | in the example only the first of an invoice; the help says each row needs number, customer, dates and amount. Every row with all of them satisfies both |
+| Dates | the format is chosen while importing |
+| Our invoice numbers | kept only when *Custom transaction numbers* is switched on there |
+| Negative amounts | not possible, so credits do not go this way |
+| Sales tax | in the United States the import is not possible once sales tax is set up. The design's text on this holds |
+| A product that is not there | becomes a general sales item |
+
 ## The costing job
 
 10,000 items, 1,000,000 stock ledger rows, loaded beforehand. The job values one item per transaction and adds only differences.
@@ -111,10 +191,7 @@ first delivered. Then the new app started on the same database. Tried once by ha
 
 ## Not tried
 
-- A receipt that writes its value rows.
 - Posting a bill of 500 lines while others post.
-- Choosing fields and order of an export in one request.
 - The files against QuickBooks Online itself, which needs an account there.
-- The first valuation while people post.
 
 The design lists them under *To try in the skeleton PR*.

@@ -1,6 +1,8 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { lineValidations, LONGEST_DESCRIPTION, orderedItem, requestQuantities } from './order-lines.js';
+import { forMaterial, namesOneOfThem } from './making.js';
+import { LONGEST_DESCRIPTION } from './longest-description.js';
+import { lineValidations, orderedItem, orderLinesToPick, requestQuantities } from './order-lines.js';
 
 const { line_number, item, item_code, description, quantity, unit, base_units_per_unit, base_quantity, base_unit, warehouse } = orderedItem();
 
@@ -22,7 +24,7 @@ export const PurchaseRequestLine = ObjectSchema.create({
       label: 'Line',
       fields: [
         'purchase_request', 'line_number', 'item', 'item_code', 'description', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit', 'warehouse',
-        'needed_by', 'sales_order_line',
+        'needed_by', 'sales_order_line', 'work_order_material',
       ],
     },
     { key: 'quantities', label: 'In Base Units', fields: ['ordered_quantity', 'open_quantity'] },
@@ -57,13 +59,16 @@ export const PurchaseRequestLine = ObjectSchema.create({
       label: 'For Sales Order Line',
       reference: 'erp_sales_order_line',
       deleteBehavior: 'set_null',
-      descriptionField: 'description',
+      lookupFilters: orderLinesToPick,
       inlineHelpText: 'The order this is needed for. The purchase order gets the link too.',
     },
+    // Rule 128: the same for a material of a work order.
+    work_order_material: forMaterial('The material this is needed for. The purchase order gets the link too.'),
     ...requestQuantities,
   },
   validations: [
     ...lineValidations,
+    namesOneOfThem('Line {{ record.line_number }}: it is needed'),
     {
       name: 'erp_item_or_description',
       type: 'script',
@@ -75,6 +80,7 @@ export const PurchaseRequestLine = ObjectSchema.create({
     { fields: ['purchase_request', 'line_number'] },
     { fields: ['item', 'warehouse'] }, // what is asked for of an item
     { fields: ['sales_order_line'] },
+    { fields: ['work_order_material'] },
     { fields: ['open_quantity', 'needed_by'] }, // To Order
   ],
 });

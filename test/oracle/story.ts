@@ -15,7 +15,7 @@ import { COST_STEPS, costTellers, playCosts, type CostKind, type CostStep } from
 import { CORRECTIONS, createModel, type Again, type Answer, type Day, type Item, type Model, type Movement, type MovementLine, type ReorderLevel } from './model';
 import { madeBatches, madeItems, makingTellers, playMaking, workshop, type MakingKind, type MakingStep, type Workshop } from './making-story';
 import { books, MONEY_STEPS, moneyTellers, office, playMoney, type MoneyKind, type MoneyStep, type Office, type Rates } from './money-story';
-import { laboratory, playQuality, QUALITY_STEPS, qualityTellers, type Laboratory, type QualityKind, type QualityStep } from './quality-story';
+import { isOn, laboratory, playQuality, QUALITY_STEPS, qualityTellers, type Laboratory, type QualityStep, type QualitySwitches } from './quality-story';
 import { isRequest, playRequest, requestTellers, type RequestStep } from './request-story';
 import { market, playTrade, tradeTellers, type Market, type TradeKind, type TradeStep } from './trade-story';
 
@@ -242,7 +242,7 @@ export interface StoryOptions {
   /** The rest of part 4B: what is missing is made, and requested for work orders. It needs `workOrderReservations`, and sees what there is of `trade` and `requests`. */
   makeMissing?: boolean;
   /** Stage 6, inspection, in the same way. With `making` pieces are inspected too. */
-  quality?: boolean | Partial<Record<QualityKind, boolean>>;
+  quality?: QualitySwitches;
 }
 
 /** Numbers from 0 to 1 that depend on the seed alone (mulberry32). */
@@ -301,10 +301,12 @@ export function story(options: StoryOptions): AnyStep[] {
   const model = createModel({ now, billing: money !== false || costs !== false, costs: costs !== false, workOrderReservations });
   settle(model, places);
 
+  /** Rule 213 for returns, which a story with `quality` tells of when it is asked to. */
+  const fromHolds = isOn(quality, 'back from a hold');
   /** Adds the step, or leaves it out when it is refused and refusals are switched off. */
   const tell = (step: AnyStep): Answer => {
     const answer = play(model, step, moments, places);
-    if (answer.ok || on('refusals')) {
+    if (answer.ok || (on('refusals') && (fromHolds || !(answer.broughtBack || answer.fromItsHold)))) {
       moments.push(now());
       steps.push(step);
     }
@@ -671,7 +673,8 @@ export function story(options: StoryOptions): AnyStep[] {
     const all = places.items.filter((item) => on('batches') || !item.batches);
     tellers.push(...tradeTellers({
       model, tell, between, chance, pick, slip, on, does: (kind) => switches[kind] !== false, newId, today: () => day, someDate, addDays, decimal,
-      inSteps, partOf, room, items: all, warehouses: places.warehouses, batches: places.batches,
+      ...(money && places.office ? { terms: places.office.terms.map(({ code }) => code) } : {}),
+      inSteps, partOf, room, fromHolds, items: all, warehouses: places.warehouses, batches: places.batches,
       levels: places.levels.filter(({ item }) => all.some(({ code }) => code === item)),
       customers: places.market!.customers.filter(({ active }) => active !== false),
       suppliers: places.market!.suppliers.filter(({ active }) => active !== false),
@@ -701,6 +704,10 @@ export function story(options: StoryOptions): AnyStep[] {
     // With costs a closing waits for the costing job, and `costTellers` tells both.
     tellers.push(...moneyTellers({
       model, tell, between, chance, pick, slip, on, does: (kind) => switches[kind] !== false && (kind !== 'closed accounts' || !costs), newId, today: () => day, addDays, decimal,
+      comesOut: (item, unit, quantity) => {
+        const { unit: base, decimals, units } = places.items.find(({ code }) => code === item)!;
+        return decimals > 0 || Number.isInteger(quantity * (unit === base ? 1 : Number(units?.[unit])));
+      },
       stockClosedThrough: () => closedThrough,
     }));
   }
@@ -712,9 +719,8 @@ export function story(options: StoryOptions): AnyStep[] {
     }));
   }
   if (quality) {
-    const switches = quality === true ? {} : quality;
     tellers.push(...qualityTellers({
-      model, tell, between, chance, pick, slip, on, does: (kind) => switches[kind] !== false, newId, today: () => day, decimal, inSteps,
+      model, tell, between, chance, pick, slip, on, does: (kind) => isOn(quality, kind), requests, newId, today: () => day, decimal, inSteps,
       items: places.items.filter((item) => on('batches') || !item.batches), batches: on('batches') ? places.batches : [],
       suppliers: places.market?.suppliers.filter(({ active }) => active !== false).map(({ code }) => code) ?? [], wasPosted: (movement) => void posted.push(movement),
     }));

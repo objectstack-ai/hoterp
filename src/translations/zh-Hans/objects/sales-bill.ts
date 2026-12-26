@@ -15,7 +15,10 @@ export const erp_sales_bill: ObjectTranslationData = {
     from_spreadsheet: { label: '来自电子表格' },
     spreadsheet_date: { label: '电子表格中的账单日期' },
   },
-  _validations: { erp_only_openings_from_spreadsheet: { message: '只能导入期初账单，每一行的 Kind 都要写 Opening。' } },
+  _validations: {
+    erp_only_openings_from_spreadsheet: { message: '只能导入期初账单，每一行的 Kind 都要写 Opening。' },
+    erp_number_from_spreadsheet: { message: '缺少参考号，每一行都要写。' },
+  },
   _actions: {
     erp_post_sales_bill: { ...post('bill_number', '账单'), successMessage: '{{ record.bill_number }} 已过账。', texts: NOT_POSTED, refusals: refusalsOf(PostSalesBill) },
     erp_reverse_sales_bill: { ...reverse('bill_date', REVERSE_BILL, '账单'), successMessage: '{{ record.bill_number }} 已由 {{ result.bill_number }} 冲销。', refusals: refusalsOf(ReverseSalesBill) },

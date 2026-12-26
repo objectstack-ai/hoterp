@@ -2,7 +2,16 @@ import { P, cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { madeQuantity, storedBaseUnit } from './making.js';
 import { POSTED_CLOSED_STATES, forBodies, postedAt, postedStatus } from './order-lines.js';
+import { QUALITY_LISTS } from './quality-fields.js';
 import { atMostFiveDecimals } from './quantity.js';
+
+/** Why pieces were lost, on a report and on the receipt line of outside work. */
+export const scrapReasons = [
+  { value: 'material', label: 'Material', color: 'orange' },
+  { value: 'machine', label: 'Machine', color: 'red' },
+  { value: 'work', label: 'Work', color: 'yellow' },
+  { value: 'other', label: 'Other', color: 'gray' },
+];
 
 /** What was made at one operation of a work order. A draft with a start is somebody at work (rule 119). Closed as a stock movement is. */
 export const ProductionReport = ObjectSchema.create({
@@ -20,16 +29,14 @@ export const ProductionReport = ObjectSchema.create({
   highlightFields: ['report_number', 'work_order', 'operation', 'good_quantity', 'scrapped_quantity', 'status', 'report_date', 'reverses'],
   searchableFields: ['report_number', 'batch_number', 'done_by', 'note'],
   enable: { files: true, clone: false },
-  relatedLists: [
-    { list: 'erp_production_report_cost', label: 'Cost', columns: ['hourly_rate'] },
-  ],
+  relatedLists: [...QUALITY_LISTS, { list: 'erp_production_report_cost', label: 'Cost', columns: ['hourly_rate'] }],
   fieldGroups: [
     {
       key: 'report',
       label: 'Report',
       fields: [
         'report_number', 'status', 'work_order', 'operation', 'product', 'report_date', 'good_quantity', 'scrapped_quantity', 'scrap_reason', 'minutes', 'batch_number', 'batch',
-        'report_anyway', 'reverses',
+        'report_anyway', 'reverses', 'product_warehouse', 'receipt_line',
       ],
     },
     { key: 'who', label: 'Who and When', fields: ['person', 'done_by', 'started_at', 'posted_at', 'note'] },
@@ -63,12 +70,7 @@ export const ProductionReport = ObjectSchema.create({
     scrap_reason: {
       type: 'select',
       label: 'Reason for the Scrap',
-      options: [
-        { value: 'material', label: 'Material', color: 'orange' },
-        { value: 'machine', label: 'Machine', color: 'red' },
-        { value: 'work', label: 'Work', color: 'yellow' },
-        { value: 'other', label: 'Other', color: 'gray' },
-      ],
+      options: scrapReasons,
       visibleWhen: P`has(record.scrapped_quantity) && record.scrapped_quantity != null && record.scrapped_quantity > 0`,
     },
     minutes: { type: 'number', label: 'Minutes', scale: 0, min: 0, inlineHelpText: 'Left empty, it is the time since Start.' },
@@ -97,6 +99,28 @@ export const ProductionReport = ObjectSchema.create({
       deleteBehavior: 'restrict',
       visibleWhen: P`has(record.reverses) && record.reverses != null`,
     },
+    // Stage 5B. Empty on what was reported before there was this field: then it is the order's (rule 117).
+    product_warehouse: {
+      type: 'lookup',
+      label: 'Warehouse',
+      reference: 'erp_warehouse',
+      readonly: true,
+      deleteBehavior: 'restrict',
+      descriptionField: 'code',
+      relatedList: false,
+      visibleWhen: P`has(record.product_warehouse) && record.product_warehouse != null`,
+      inlineHelpText: 'Where the good pieces came in.',
+    },
+    receipt_line: {
+      type: 'lookup',
+      label: 'Receipt Line',
+      reference: 'erp_purchase_receipt_line',
+      readonly: true,
+      deleteBehavior: 'restrict',
+      relatedList: false,
+      visibleWhen: P`has(record.receipt_line) && record.receipt_line != null`,
+      inlineHelpText: 'The purchase receipt that made this report.',
+    },
     // Operation and person while the draft is a started one, and nothing otherwise: nobody has two at one operation (rule 119).
     started_key: { type: 'text', label: 'Started Key', readonly: true, hidden: true, maxLength: 200 },
     base_unit: storedBaseUnit,
@@ -108,6 +132,7 @@ export const ProductionReport = ObjectSchema.create({
     { fields: ['work_order', 'status'] },
     { fields: ['operation', 'status'] },
     { fields: ['batch'] }, // What Is in It
+    { fields: ['receipt_line'] },
     { fields: ['started_key'], unique: 'organization' },
   ],
 });

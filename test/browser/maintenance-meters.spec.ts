@@ -43,6 +43,20 @@ for (const [screen, use] of [['desktop', {}], ['phone', phone]] as const)
     const find = (picker: Locator, name: string) => picker.getByPlaceholder('Search').fill(name);
     const row = async (object: string, id: string) => (await room.rows(object, { id }))[0];
 
+    test('the owner of the installation deletes a reading and has no button that edits it', async ({ page }) => {
+      const saw = await machine('Owned Saw');
+      await read(saw.id, 100);
+      const [{ id }] = await room.rows(READING, { equipment: saw.id });
+      await openAs(page, room.app, room.app.owner, `${READING}/record/${id}`);
+      const main = page.getByRole('main');
+      await expect(main.getByText('Meter Shows').first()).toBeVisible();
+      await main.getByRole('button', { name: /^More/ }).first().click();
+      await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeVisible();
+      await shot(page, 'reading-of-owner');
+      await expect(page.getByRole('menuitem', { name: /^Edit/ })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /^Edit/, includeHidden: true })).toHaveCount(0);
+    });
+
     test('a manager gives a machine its meter, and the driver enters what it shows', async ({ page, browser }) => {
       const van = await machine('Delivery Truck', {});
       await openAs(page, room.app, room.users.maintenanceManager, `${MACHINE}/record/${van.id}`);
@@ -139,13 +153,28 @@ for (const [screen, use] of [['desktop', {}], ['phone', phone]] as const)
       const plan = await planned(saw.id, `Bearings, ${screen}`, { every_run: 500, first_due_run: 5_200 });
       await openAs(page, room.app, room.users.maintenanceManager, `${MACHINE}/record/${saw.id}`);
       await press(page, 'Replace Meter');
-      await page.getByRole('dialog').getByRole('spinbutton', { name: /^The Old Meter Shows/ }).fill('4985');
+      const dialog = page.getByRole('dialog');
+      await expect(dialog.getByText(`Newest reading: 4980 (${day(-1)})`)).toBeVisible();
+      await expect(dialog.getByText('Last Replacement')).toBeVisible();
+      await expect(dialog.getByText(room.users.maintenanceManager.email.split('@')[0])).toHaveCount(0);
+      await dialog.getByRole('spinbutton', { name: /^The Old Meter Shows/ }).fill('4985');
       await shot(page, 'replace-meter');
       await page.getByRole('dialog').getByRole('button', { name: 'Replace Meter' }).click();
       await expect.poll(async () => Number((await row(MACHINE, saw.id)).meter_value)).toBe(0);
       await goTo(page, `${MACHINE}/record/${saw.id}`);
       await expect(page.getByRole('main').getByText(/4,985/).first()).toBeVisible();
       await shot(page, 'machine-new-meter');
+      // Once more, because the answer got lost: the dialog says who replaced it, and the same numbers are refused.
+      await press(page, 'Replace Meter');
+      await expect(dialog.getByText('Replaced By')).toBeVisible();
+      await expect(dialog.getByText(room.users.maintenanceManager.email.split('@')[0]).first()).toBeVisible();
+      await expect(dialog.getByRole('spinbutton', { name: /^The New Meter Shows/ })).toBeInViewport();
+      await shot(page, 'replaced-before');
+      await dialog.getByRole('spinbutton', { name: /^The Old Meter Shows/ }).fill('4985');
+      await dialog.getByRole('button', { name: 'Replace Meter' }).click();
+      await expect(page.getByText(/replaced the meter of .* with the same two numbers/).first()).toBeVisible();
+      await shot(page, 'replaced-already');
+      expect(await room.rows(READING, { equipment: saw.id })).toHaveLength(3);
       await goTo(page, `${PLAN}/record/${plan}`);
       await expect(page.getByRole('main').getByText('The Meter Then Shows').first()).toBeVisible();
       await expect(page.getByRole('main').getByText(/\b215\b/).first()).toBeVisible();

@@ -1,28 +1,14 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import { BILLING_REFUSALS, billingBody, draftBills, notBilled } from '../money/billing.js';
+import { billSalesLines, billSalesOrders, billSoldGoods, billSoldLines, settleSalesLines, settleSoldLines } from '../logic/money/bill-customers.js';
+import { BILLING_REFUSALS, draftBills, notBilled } from '../money/billing.js';
 import { refusals } from '../posting/refusals.js';
-import { TICKED, TICKED_ROWS } from './ticked.js';
+import { TICKED_ROWS } from './ticked.js';
 
 /**
  * **Bill**: rule 51 of docs/stages/03/design.md, from orders, their lines, and goods that were sold without an order. Each works on ticked rows and on one by itself. *Settled Outside* does the same for
  * the accounts manager, with drafts that nobody will owe (rule 60). Card 3 of stage 3 owns this file.
  */
-const pressed = (capability: string, source: string) => billingBody('sales', `${TICKED}
-if (!ctx.user || !ticked.length) throw { code: 'DOCUMENT_NOT_FOUND' };
-if (!callerMay('${capability}')) throw { code: 'NOT_ALLOWED' };
-${source}`);
-/** The lines of ticked documents, or ticked lines. */
-const OF_DOCUMENTS = (goods: 'orderLines' | 'movementLines', line: string, document: string) => `
-const lines = await rowsNaming('${line}', '${document}', ticked, ['${document}']);
-return answerBills(await proposeBills({ ${goods}: lines.map(({ id }) => id) }), ticked, (line) => line.${document});
-`;
-const OF_LINES = (goods: 'orderLines' | 'movementLines') => `return answerBills(await proposeBills({ ${goods}: ticked }), ticked, (line) => line.id);`;
-const OUTSIDE = (goods: 'orderLines' | 'movementLines') => `
-const note = String(input.note ?? '').trim();
-if (!note) throw { code: 'BILL_NOT_POSTED', reason: 'settled_note', params: {} };
-return answerBills(await proposeBills({ ${goods}: ticked }, { kind: 'settled_outside', note }), ticked, (line) => line.id);`;
-
 const bill = {
   label: 'Bill',
   icon: 'receipt',
@@ -33,6 +19,8 @@ const bill = {
   resultDialog: draftBills('sales'),
   texts: notBilled('sales'),
   refusals: refusals(...BILLING_REFUSALS),
+  capabilities: ['api.read' as const, 'api.write' as const, 'api.transaction' as const],
+  timeoutMs: 30_000,
 };
 const forAgents = (what: string) => ({
   exposed: true,
@@ -49,7 +37,7 @@ export const BillSalesOrders = defineAction({
   visible: P`record.status in ['confirmed', 'closed'] && record.billed != 'all'`,
   description: 'Makes draft bills of what was delivered and is not billed yet.',
   ai: forAgents('sales orders'),
-  body: pressed('erp_enter_money', OF_DOCUMENTS('orderLines', 'erp_sales_order_line', 'sales_order')),
+  handler: billSalesOrders,
 });
 
 export const BillSalesLines = defineAction({
@@ -60,7 +48,7 @@ export const BillSalesLines = defineAction({
   visible: P`record.to_bill_quantity > 0`,
   description: 'Makes draft bills of what was delivered and is not billed yet: one for each customer, currency and payment terms.',
   ai: forAgents('lines of sales orders'),
-  body: pressed('erp_enter_money', OF_LINES('orderLines')),
+  handler: billSalesLines,
 });
 
 export const BillSoldGoods = defineAction({
@@ -73,7 +61,7 @@ export const BillSoldGoods = defineAction({
   visible: P`record.status == 'posted' && record.reason == 'sale' && record.customer != null`,
   description: 'Makes a draft bill of the goods that were sold without an order.',
   ai: forAgents('posted issues with the reason sale'),
-  body: pressed('erp_enter_money', OF_DOCUMENTS('movementLines', 'erp_stock_movement_line', 'stock_movement')),
+  handler: billSoldGoods,
 });
 
 export const BillSoldLines = defineAction({
@@ -85,7 +73,7 @@ export const BillSoldLines = defineAction({
   visible: P`record.to_bill_quantity > 0 && record.customer != null`,
   description: 'Makes draft bills of goods that were sold without an order.',
   ai: forAgents('lines of posted issues with the reason sale'),
-  body: pressed('erp_enter_money', OF_LINES('movementLines')),
+  handler: billSoldLines,
 });
 
 const settle = {
@@ -106,7 +94,7 @@ export const SettleSalesLines = defineAction({
   name: 'erp_settle_sales_lines',
   objectName: 'erp_sales_order_line',
   visible: P`record.to_bill_quantity > 0`,
-  body: pressed('erp_manage_money', OUTSIDE('orderLines')),
+  handler: settleSalesLines,
 });
 
 export const SettleSoldLines = defineAction({
@@ -114,5 +102,5 @@ export const SettleSoldLines = defineAction({
   name: 'erp_settle_sold_lines',
   objectName: 'erp_stock_movement_line',
   visible: P`record.to_bill_quantity > 0 && record.customer != null`,
-  body: pressed('erp_manage_money', OUTSIDE('movementLines')),
+  handler: settleSoldLines,
 });

@@ -23,8 +23,6 @@ export const LEDGER_ONLY_REASONS = [
 
 /**
  * The reasons that put right what the system holds: only who may post corrections posts or reverses them, and a count that was taken
- * before one is refused (rule 22). The posting routine has this list for every body, so ⛔ never write it out in an action.
+ * before one is refused (rule 22). ⛔ Never write the list out in an action.
  */
-export const CORRECTIONS = [...RECEIPT_REASONS, ...ISSUE_REASONS, OTHER_REASON].filter(({ value }) =>
-  ['opening_stock', 'found', 'scrap', 'other'].includes(value),
-);
+export const CORRECTIONS = ['opening_stock', 'found', 'scrap', 'other'];

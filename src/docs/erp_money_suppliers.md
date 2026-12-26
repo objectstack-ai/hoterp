@@ -1,7 +1,7 @@
 ---
 title: Suppliers' Bills
 description: Entering the paper of a supplier, comparing it with what was ordered and received, and paying it.
-order: 5
+order: 6
 ---
 
 # Suppliers' Bills
@@ -109,9 +109,10 @@ S-1,OA-C-12,Opening,2026-12-01,,USD,-75,They owe us this
 - **Bill Date** is the day you start with HotERP, in every row. A row without one is refused.
 - The same file can be imported again after a correction: an opening bill with the same supplier and number is changed while it is a draft. A posted one is not. Two rows with the same supplier and number are both refused: keep the
   right one.
+- **An opening bill that was wrong** and is posted already: reverse it and enter the right one by hand, with the same number. The import would find the reversed one, and refuses the row.
 - **Kind** is Opening in every row. A row of another kind is refused.
 
-How an import works, and why decimals need a point: [Importing From a Spreadsheet](./erp_stock_import.md). Then tick the drafts in the list and press **Post**. Compare the total of what is open with your old system.
+How an import works, and why decimals need a point: [Importing From a Spreadsheet](./erp_setup_import.md). Then tick the drafts in the list and press **Post**. Compare the total of what is open with your old system.
 
 ## When a Bill Is Not Posted
 

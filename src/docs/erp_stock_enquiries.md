@@ -1,7 +1,7 @@
 ---
 title: Looking Things Up
-description: On hand, the ledger, stock on a past date, the home page and printing.
-order: 7
+description: On hand, free and on order, the ledger, stock on a past date, the home page and printing.
+order: 6
 ---
 
 # Looking Things Up
@@ -12,6 +12,7 @@ Every quantity HotERP shows is the sum of what was posted. Drafts are never in i
 |---|---|---|
 | what needs attention today | **Home** | everyone, each their own part |
 | how much there is, and where | **On Hand** | everyone |
+| how much of an item you can still promise, and how much is on its way | the item, button **Stock by Warehouse** | Sales, Purchasing, Production, Shop Floor, Fetches Materials, stock clerks and stock managers |
 | everything about one item | the item, in **Items** | everyone |
 | why the quantity is what it is | **Ledger** | stock clerks and stock managers |
 | how much there was on a day in the past | **Stock on a Past Date** | stock clerks and stock managers |
@@ -47,6 +48,31 @@ You see the tiles of what you may see. Whoever holds no stock position has *Runn
 The page of an item answers the same for that item alone, under **On Hand**. Stock clerks and stock managers also find its ledger rows
 there. The pages of a warehouse and of a batch show what is in them in the same way.
 
+## Stock by Warehouse
+
+Open an item and press **Stock by Warehouse**. There is a row for each active warehouse, and for an inactive one while
+it still has the item or an open order.
+
+| Column | Is |
+|---|---|
+| **On hand** | what is in the warehouse |
+| **Waiting** | what of it waits for inspection |
+| **Held** | what of it is not OK, until somebody decides about it |
+| **Usable** | on hand, less what waits or is held, and less batches that have expired or are blocked |
+| **Reserved** | what is held for sales orders and work orders |
+| **For work orders** | how much of that is for work orders |
+| **Free** | usable less reserved. You can promise this today. |
+| **On order** | what is still to come from suppliers |
+| **Being made** | what is still open on released work orders for the item |
+| **Projected** | usable, waiting for inspection, on order, requested but not ordered yet, and being made, less everything customers still wait for and work orders still need |
+
+Example: 40 desks are on hand and 35 are reserved, so 5 are free. 25 are on order and customers wait for 43. Projected is 40 + 25 − 43 = 22.
+
+**Projected below zero** means that more is sold, or needed for work orders, than is there and on its way. Order or make more, or agree on fewer with a customer.
+
+A service has no such button. **For work orders**, **Waiting** and **Held** are the last columns: scroll the table to the right to see them. On a phone
+the table is wider than the screen: turn the phone to see more of it.
+
 ## The Ledger
 
 The **Ledger** has a row for everything that ever came in, went out or was corrected, the newest first. A quantity with a minus went out.
@@ -78,4 +104,5 @@ Press **Print** there, and choose the printer or save it as a PDF. Every page ha
 - The heading says what the paper stands for: **Receipt**, **Issue** or **Transfer** when the movement is posted, **Draft Issue** while
   nothing has moved yet, **Reversed Receipt** when it was taken back, and **Reversal of a Receipt** on the slip of the reversal, which
   names the movement it reverses. The slip of a draft can serve as a picking list.
+- When lines of a receipt wait for [inspection](./erp_quality_start.md), the slip lists them below: their inspection, quantity and where they stand.
 - Unit costs are never on a slip, whoever prints it.

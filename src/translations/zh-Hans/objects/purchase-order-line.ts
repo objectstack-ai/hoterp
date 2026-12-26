@@ -3,6 +3,7 @@ import { BillPurchaseLines, ChangePurchaseOrderDates, CreditPurchaseLines, Recei
 import { CHANGE_DATES, document, EMPTY_DATE, pricedLineValidations, orderLine, orderLineSections, partyOfLine } from '../order-words.js';
 import { BILLS, ENTER_BILLS, ENTER_CREDITS, NOT_HERE, notHere, orderLineLists, orderLineMoney, SETTLE_BOUGHT } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
+import { forMaterial, namesOneOfThem } from '../making-words.js';
 
 export const erp_purchase_order_line: ObjectTranslationData = {
   label: '采购订单明细',
@@ -18,6 +19,10 @@ export const erp_purchase_order_line: ObjectTranslationData = {
     expected_on: { label: '预计到货日期', help: '供应商告知的到货日期。' },
     purchase_request_line: { label: '对应采购申请行', help: '为哪张采购申请订购。' },
     sales_order_line: { label: '对应销售订单行', help: '为哪个销售订单行采购。收到的货物会为它预留。' },
+    work_order_material: forMaterial('为哪张工单的哪种用料采购。收到的货物会为它预留。'),
+    work_order_operation: { label: '对应工序', help: '由供应商完成的工单工序。' },
+    scrapped_is_paid: { label: '报废也付款', help: '与供应商约定：送回的报废件也算已收。' },
+    work_to_do: { label: '加工内容', help: '工单、工序和产品。确认订单时加上当时的作业说明。会打印给供应商。' },
   },
   _actions: {
     erp_receive_lines: {
@@ -47,7 +52,7 @@ export const erp_purchase_order_line: ObjectTranslationData = {
     erp_settle_purchase_lines: { ...SETTLE_BOUGHT, refusals: refusalsOf(SettlePurchaseLines) },
     erp_credit_purchase_lines: { ...ENTER_CREDITS, refusals: refusalsOf(CreditPurchaseLines) },
   },
-  _validations: pricedLineValidations,
+  _validations: { ...pricedLineValidations, erp_for_one_of_them: namesOneOfThem('第 {{ record.line_number }} 行') },
   _views: {
     default: { label: '全部明细' },
     to_receive: { label: '待收货', bulkActions: { erp_receive_lines: { label: '收货' }, erp_change_purchase_dates: { label: '修改日期' } } },
@@ -55,5 +60,5 @@ export const erp_purchase_order_line: ObjectTranslationData = {
     not_here: NOT_HERE,
   },
   _sections: orderLineSections,
-  _relatedLists: { erp_purchase_bill_line: BILLS },
+  _relatedLists: { erp_purchase_bill_line: BILLS, erp_purchase_order_cost: { label: '预计成本' } },
 };

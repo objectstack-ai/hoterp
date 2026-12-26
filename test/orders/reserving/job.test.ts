@@ -9,7 +9,7 @@ beforeAll(async () => {
   process.env.OS_AUTOMATION_SCHEDULED_WORK_ENABLED = 'true'; // without it no job runs; the deployment files set it
   // Only the test starts it: the clock would do it a second time.
   const schedule = { type: 'cron', expression: '0 0 29 2 *' };
-  room = await openOrderroom({ ...config, jobs: [{ ...ShareOutFreeStock, schedule }] } as typeof config);
+  room = await openOrderroom({ ...config, jobs: config.jobs!.filter(({ name }) => name === ShareOutFreeStock.name).map((job) => ({ ...job, schedule })) } as typeof config);
 });
 afterAll(() => room?.close());
 

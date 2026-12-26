@@ -1,7 +1,7 @@
 ---
 title: Batches
 description: Items that are kept in batches, expiry dates, filling in batches, and what expires soon.
-order: 3
+order: 2
 ---
 
 # Batches
@@ -36,6 +36,10 @@ it.
 
 A batch without an expiry date never expires.
 
+## A Batch That Nobody May Use
+
+When something is wrong with a whole batch, a quality manager blocks it. Then it can only be scrapped or returned to the supplier: see [Blocked Batches](./erp_quality_blocked_batches.md).
+
 ## Filling in Batches
 
 You need not look up which batch to take. On a draft issue or transfer, leave the batch empty, save, and press **Fill in Batches**. HotERP
@@ -45,7 +49,8 @@ chooses the batches for you:
 2. of two that expire on the same day, the one that came in first;
 3. of two that also came in on the same day, the one whose batch number sorts first.
 
-A batch that has expired on the movement's date, or by today, is left out. When one batch is not enough, the line is split. For example,
+A batch that has expired on the movement's date, or by today, is left out, and so is one that is [blocked](./erp_quality_blocked_batches.md). Of the others nothing is
+taken that waits for inspection or is held. When one batch is not enough, the line is split. For example,
 you issue 12 kg, and there are 4 kg that expire in ten days, 5 kg that expire in thirty, and 10 kg that never do. The line becomes three: 4 kg, 5 kg and
 3 kg. The new lines are added at the end, in the item's base unit.
 
@@ -59,7 +64,7 @@ Good to know:
 | Message | What to do |
 |---|---|
 | **Batches are filled in.** | Every line has its batch. Post the movement. |
-| **Not every line has a batch. …** | There is not enough on hand that has not expired, or a quantity is not possible for its item. The rest stands on a line without a batch, which cannot be posted. Correct its quantity or delete the line. |
+| **Not every line has a batch. …** | There is not enough on hand that can be used, or a quantity is not possible for its item. The rest stands on a line without a batch, which cannot be posted. Correct its quantity or delete the line. |
 | **No line needs a batch.** | Every line has one already, or its item is not kept in batches. |
 | **… at most 500 are posted at once** | A movement has at most 500 lines, those that filling in would add included. Nothing was changed. Split the movement into several, then fill in each. |
 

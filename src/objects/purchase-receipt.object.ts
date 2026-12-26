@@ -1,6 +1,7 @@
 import { P, cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { POSTED_CLOSED_STATES, forBodies, postedAt, postedStatus } from './order-lines.js';
+import { QUALITY_LISTS } from './quality-fields.js';
 
 /** Goods that come from a supplier for one or more purchase orders, or go back to them. Posted and reversed like a stock movement. */
 export const PurchaseReceipt = ObjectSchema.create({
@@ -19,7 +20,7 @@ export const PurchaseReceipt = ObjectSchema.create({
   highlightFields: ['receipt_number', 'supplier', 'status', 'receipt_date', 'warehouse', 'kind', 'reverses'],
   searchableFields: ['receipt_number', 'supplier_document_number', 'note'],
   enable: { files: true, clone: false },
-  relatedLists: [{ list: 'erp_purchase_receipt_line', label: 'Lines', columns: ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'order_line'] }, { list: 'erp_purchase_receipt', label: 'Reversed By' }, '*'],
+  relatedLists: [{ list: 'erp_purchase_receipt_line', label: 'Lines', columns: ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'order_line'] }, ...QUALITY_LISTS, { list: 'erp_purchase_receipt', label: 'Reversed By' }, '*'],
   fieldGroups: [
     {
       key: 'receipt',
@@ -36,7 +37,7 @@ export const PurchaseReceipt = ObjectSchema.create({
         { name: 'quantity', width: 90 },
         { name: 'item', width: 140 },
         { name: 'unit', width: 110 },
-        { name: 'batch', width: 140 },
+        { name: 'batch', width: 140, autofill: false },
       ],
     },
     { key: 'more', label: 'More', fields: ['note'] },
