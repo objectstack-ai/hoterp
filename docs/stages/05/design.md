@@ -33,9 +33,9 @@ The whole stage is agreed once and built in three parts, each of which can be in
 - 5B before 5C: outside work is in no cost of a work order, and its bill stands under *cost of goods* like that of any service. 5C counts
   it also for orders that were not finished before.
 
-The parts are accepted one by one: 5A with EX-05-01 to EX-05-30, EX-05-61 to EX-05-80, EX-05-94, EX-05-106 to EX-05-111, EX-05-113 and
-EX-05-117, 5B with EX-05-31 to EX-05-49, EX-05-81 to EX-05-93, EX-05-95 to EX-05-105, EX-05-112, EX-05-114 to EX-05-116, EX-05-118 and
-EX-05-119, 5C with EX-05-51 to EX-05-60.
+The parts are accepted one by one: 5A with EX-05-01 to EX-05-30, EX-05-61 to EX-05-80, EX-05-94, EX-05-106 to EX-05-111, EX-05-113,
+EX-05-117 and EX-05-122, 5B with EX-05-31 to EX-05-49, EX-05-81 to EX-05-93, EX-05-95 to EX-05-105, EX-05-112, EX-05-114 to EX-05-116,
+EX-05-118 to EX-05-121, 5C with EX-05-51 to EX-05-60.
 
 ## Words used here
 
@@ -180,11 +180,13 @@ receipt makes is posted and reversed with the receipt and never alone.
      | a line of a submitted request; of a draft request | open; base quantity; of both less what such lines of the row above that name it will bring of its item into another planning place or into a warehouse that is not planned, never below zero | *needed by*, else the day it was entered + days to get it |
      | a live work order; one that was never released | open; quantity | *due on*, else *start on* + days to get it, else today + days to get it for a live one and the day it was entered + days to get it for a draft |
 
-     A line that Submit or Confirm would refuse for its quantity, such as 2.5 pieces, counts with that quantity, as in rule 47. A day in the
-     past counts as today. A batch that expires later counts as long as it is usable today. A reopened order is live, and what
-     it had counts as it was last confirmed or released. A line that was added to a purchase order since is one that was never confirmed: it
-     counts with its base quantity and its own day, and rule 261 holds for it. A line or a material that was added to a sales order or a
-     work order since is no need until Confirm or Release, as the lines of a sales order that was never confirmed are none (rule 254).
+     A line that Submit or Confirm would refuse for its quantity, such as 2.5 pieces, counts with that quantity, as in rule 47. Where the
+     plan shows a quantity with more than five decimals, as of such a line in another unit, it shows it rounded to five and counts with all
+     of them. A day in the past counts as today. A batch that expires later counts as long as it is usable today. A reopened order is live,
+     and what it had counts as it was last confirmed or released. A line that was added to a purchase order since is one that was never
+     confirmed: it counts with its base quantity and its own day, and rule 261 holds for it. A line or a material that was added to a sales
+     order or a work order since is no need until Confirm or Release, as the lines of a sales order that was never confirmed are none (rule
+     254).
 256. **Made or bought for somebody.** A supply that names a sales order line or a material covers that one first (rules 45 and 126), in
      the same planning place, whichever of its warehouses either names, and what is left over is for everybody.
 257. **Matching.** The needs of an item in a planning place are taken by day; on one day sales orders first, then work orders, then
@@ -316,22 +318,24 @@ receipt makes is posted and reversed with the receipt and never alone.
 272. **A purchase order line for outside work** names the operation. Its item is the operation's service and it is in the base unit. Its
      warehouse, which rule 29 does not want for a service, is that of the work order's product; it says where the pieces are delivered and
      can be changed. Confirm asks, for each line with something open, that the supplier and the service are still those of the operation and
-     that the work order is not finished or cancelled. What is open is what will be open after this Confirm. A line of a reopened order that
-     this refuses is confirmed once it is set to what was received, and the refusal says so: an order that was closed can be reopened to put
-     a price right, whatever has become of the operation since. The work order need not be released yet, so that a coater can be booked
-     early. Which operation a line is for cannot change once it was confirmed. The line has *Work to Do*, a text that says what the supplier
-     is to do: the work order, the operation, its instructions and the product. It is written when the operation is chosen and again by
-     every Confirm, with the instructions as they are then, so the paper shows what was agreed in that revision. *Outside Work* on the order
-     is written by Confirm. Nobody types either. *Scrapped pieces are paid* is agreed here, by Purchasing, and
-     cannot change once a receipt in force names the line. Anything else about the line is as for any other: price, discount, revision,
-     Change dates, Close. A line for a service that names no operation stays what it was. **Copy** (rule 30) leaves out the lines for
-     outside work and says how many; an order with no other line is not copied. Which work is ordered says *Order Outside Work*.
+     that the work order is not finished or cancelled. The quantity of such a line has no more decimals than the product, also where the
+     service has more: half a piece could never be received, and the line would stay open for good. What is open is what will be open after
+     this Confirm. A line of a reopened order that this refuses is confirmed once it is set to what was received, and the refusal says so:
+     an order that was closed can be reopened to put a price right, whatever has become of the operation since. The work order need not be
+     released yet, so that a coater can be booked early. Which operation a line is for cannot change once it was confirmed. The line has
+     *Work to Do*, a text that says what the supplier is to do: the work order, the operation, its instructions and the product. It is
+     written when the operation is chosen and again by every Confirm, with the instructions as they are then, so the paper shows what was
+     agreed in that revision. *Outside Work* on the order is written by Confirm. Nobody types either. *Scrapped pieces are paid* is agreed
+     here, by Purchasing, and cannot change once a receipt in force names the line. Anything else about the line is as for any other: price,
+     discount, revision, Change dates, Close. A line for a service that names no operation stays what it was. **Copy** (rule 30) leaves out
+     the lines for outside work and says how many; an order with no other line is not copied. Which work is ordered says *Order Outside
+     Work*.
 273. **Order Outside Work** on ticked outside operations of released work orders makes draft purchase orders, one for each supplier, with
      a line for each operation: *left to do* − *on order* − what lines that were never confirmed hold for it, on purchase orders that can
      still be confirmed, reopened ones too. A line that Confirm would refuse for its quantity, such as 2.5 pieces, holds that quantity, as
-     in rule 47, and the answer names its order; what remains is rounded up to the product's decimals, because half a piece could never be
-     received. Nothing left, no line, and the answer names the orders that hold it. *Expected on* is the work order's *due on* for its last
-     operation, not before today, and empty for others.
+     in rule 47; what remains is rounded up to the product's decimals, because half a piece could never be
+     received. Nothing left, no line. The answer names every order whose lines hold a part, also when something was made beside it.
+     *Expected on* is the work order's *due on* for its last operation, not before today, and empty for others.
 274. **Sending.** What goes to the supplier goes on an *issue* of stage 4 that names the outside operation. **Send** makes it: the drafts of
      rule 112, for the materials of this operation only, the first of them also with the pieces that can go: *ready* − *at the supplier* −
      the pieces on other drafts, never below zero. For the first reported operation there are none, because there is nothing yet to send,
@@ -374,7 +378,9 @@ receipt makes is posted and reversed with the receipt and never alone.
      refuse a report, *Report anyway* included. The product comes into the warehouse of the receipt, and what rule 126 reserves for somebody
      is reserved. On the order line *delivered* goes up by the good pieces, and by the scrapped ones too where *scrapped pieces are paid*;
      rule 35 holds for it. The purchase order is confirmed and the work order released; for a line that only takes what is owed the purchase
-     order may be closed.
+     order may be closed. The receipt goes by the order line and not by who does the operation today: pieces that come on a line from before
+     the work was given to another supplier, or was taken into the house, are received and reported on it, within rules 35 and 115, because
+     they are here and the line is what was agreed for them.
 277. Reversing the receipt reverses its reports first, the last one posted first, and then its goods (rule 120); the purchase order is
      confirmed or closed, the work order released. An outside operation cannot be reported or started in any other way, and its report
      cannot be reversed alone. A report from before the operation was given to a supplier has no receipt and is reversed as in stage 4. Nor
@@ -582,7 +588,9 @@ PostgreSQL; this is one.
 1. The document's own status, on condition of the old one.
 2. The documents behind it: purchase orders by id, requests, sales orders, then work orders by id, those another one is made for among them.
    A receipt takes its purchase orders and then the work orders of its lines for outside work, on condition that they are confirmed and
-   released; what these are made for (rule 126) it reads beforehand, as a report does. Reopen, Finish and Cancel of a work order take that
+   released; what these are made for (rule 126) it reads beforehand, as a report does. Its reversal takes the same purchase orders and work
+   orders in the same order, before the reports it reverses. *Scrap* and *Take Back* on a hold of pieces from outside (rule 213 of stage 6)
+   take the purchase order of their receipt line and then the work order. Reopen, Finish and Cancel of a work order take that
    order only. Confirm, Close, Cancel and Change dates of a purchase order, Reopen of one that was closed, and deleting a line of it, take
    the order, then the work orders its lines name, because they write *on order* or *expected on*. Reopen of a confirmed order takes that
    order only. A save of a work order that was never released takes that order, and writes *not needed* of its operations when the quantity

@@ -297,12 +297,13 @@ a line that breaks rule 1 or 2 counts for nothing.
     rounded up to the item's decimals. Drafts are here draft requests, and purchase order lines never confirmed that name no
     request line, because what is requested is in *projected* already. A new line on a reopened order was never confirmed, the
     lines beside it were. A line that Submit or Confirm would refuse for its quantity, such as 2.5 pieces, counts with that
-    quantity: somebody is asking for the goods already, and the answer names the draft. From a request line it is what is open,
-    less what purchase order lines never confirmed hold for it, in the unit rule 36 would use, with Submit in place of Confirm
-    and the line's base quantity in place of *ordered*. Lines with nothing left are not on the draft, and the answer names the
-    drafts that already ask for them; of drafts that the caller may not read it gives only the number. Lines without an item,
-    without an active supplier, or of a stock item without a warehouse are left alone and named in the answer. A supplier that
-    was chosen for all of them and is inactive is refused, and nothing is made.
+    quantity: somebody is asking for the goods already. From a request line it is what is open, less what purchase order lines
+    never confirmed hold for it, rounded up to the item's decimals as on a reorder level, in the unit rule 36 would use, with
+    Submit in place of Confirm and the line's base quantity in place of *ordered*. Lines with nothing left are not on the draft.
+    The answer names every draft that asks for a part of what was ticked, whatever its quantity, also when something was made
+    beside it; of drafts that the caller may not read it gives only the number. Lines without an item, without an active
+    supplier, or of a stock item without a warehouse are left alone and named in the answer. A supplier that was chosen for all
+    of them and is inactive is refused, and nothing is made.
 48. In rule 24 *usable* gives way to **projected**, for what is low and what is suggested: **projected** = usable + open on live
     purchase orders into the warehouse + open on submitted requests for it − open on live sales orders from it. A level is low
     when projected is below the minimum, and the suggestion is target − projected. A level that is not low has no suggestion, and

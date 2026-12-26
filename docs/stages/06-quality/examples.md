@@ -1022,3 +1022,33 @@ of the first *Rework* is reversed after the return.
 The issue of the second *Rework* is not reversed while the return stands, and the message names the return.
 
 Rules 113, 120, 214.
+
+### EX-06-195 The same item on two materials (part 6Q-2)
+
+MAIN holds 4 LEG, all held on one hold. A released work order has two materials LEG, of 2 and 2, by hand. *Rework* 2 for it, posted, and
+again *Rework* 2, posted. *Return*, and only its first line is kept and posted. Then the issue of the first *Rework* is reversed, and then
+that of the second.
+
+In another case MAIN holds 7 LEG, 4 of them held, and the materials are of 2 and 3. *Rework* 4, posted, then *Issue* 3, posted. A return
+written by hand has 1 LEG and names the item only.
+
+**Answer.** The first *Rework* goes on the first material and the second on the second (rule 110). *Return* makes a draft with two lines of
+2, both of the hold: the first for the first material, the second for the second. After Post 2 are on hand and held, the first material has
+used 0 and the second 2, and the first *Rework* is marked as taken back. The reversal of its issue is refused and names the return. That of
+the second is posted: 4 on hand, 4 held.
+
+In the other case the 4 go on the first material and the 3 on the second. All that the first has used is out from the hold, so the line goes
+on the second: posted, and it has used 2.
+
+Rules 110, 113, 214.
+
+### EX-06-196 A receipt that cannot be taken back (part 6Q-2)
+
+LEG has the plan LOOK for what is received here. 4 LEG are ordered from Board Mill and received, and all 4 are rejected. *Rework* 4 for a
+released work order that needs 4, posted. *Return* 4, posted. *Use as Is* 4 with a note. Then the return, the issue and the receipt are
+reversed, one after the other as far as they can be, and then *Return* is pressed on the receipt.
+
+**Answer.** The return is not reversed: nothing is left on the hold. The issue is not reversed before the return, nor the receipt before the
+issue; its refusal says that the goods were decided since and names a return to the supplier. That return of 4 is posted: none on hand.
+
+Rules 38, 214, 216.

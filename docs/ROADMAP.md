@@ -97,6 +97,12 @@ metadata-driven like ObjectStack, so a specification maps to objects almost one 
 documentation that explains each rule and tests that describe scenarios. Its setup burden (posting groups, journals, dimensions,
 multi-level warehousing) is left out. ERPNext's habit of storing running balances on ledger rows is not taken.
 
+**A question that no design answers yet starts from the reference:** for documents and their flow from what ERPNext does, for ledgers,
+costing and planning from what Business Central does. That is where the proposal starts and not a rule by itself: it is written into the
+design with an example, and read and agreed like any other. HotERP stays stricter where it is stricter already: a bill proposes what was
+received less what went back, Purchasing does not post receipts, the total on the supplier's paper is compared, and a higher price needs
+somebody who accepts it. It is stricter again where the reference would let money or stock go wrong and a simple check stops it.
+
 Odoo sets the bar for simplicity. What may be read, and by whom, is in [`AGENTS.md`](../AGENTS.md).
 
 | Stage | Business Central | ERPNext | Odoo |

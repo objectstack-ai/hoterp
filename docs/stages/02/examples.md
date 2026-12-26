@@ -1462,3 +1462,15 @@ sales order for 10 DESK is confirmed, the draft request for 2.5 DESK names its l
 second case the box counts for nothing: a draft for 310. In the third 7.5 are missing: a draft for 8.
 
 Rules 2, 47, 48, 49.
+
+### EX-02-137 What drafts ask for already
+
+On a submitted request stand 10 DESK. A draft purchase order has a line of 2.5 DESK for that line, which Confirm would refuse. *Order* is
+pressed on the line of the request. In a second case the draft has 4 DESK. In a third there is no request: the level of DESK at MAIN has the
+minimum 5 and the target 10, there is none, DESK has a unit *pack* of 2.5 pieces, and two draft requests ask for 1.00001 and for 0.99999
+pack. *Request* on the level.
+
+**Answer.** 10 − 2.5 = 7.5: a draft for 8, and the answer names the first draft. In the second case a draft for 6, and the answer names the
+first draft too. In the third 2.500025 + 2.499975 = 5: a draft for 5, and the answer names both.
+
+Rules 2, 47, 49.
