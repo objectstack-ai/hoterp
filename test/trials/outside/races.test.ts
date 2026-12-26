@@ -9,7 +9,7 @@ const said = (answers: Answer[]) => answers.map(({ code, message }) => `${code} 
 type Row = Record<string, any>;
 
 // What docs/stages/05/design.md has *To try in the skeleton PRs* about part 5B, with the probes beside this file. What came out is in docs/stages/05/trials.md. What is only
-// about ordering is built, and in test/postgres/outside-ordering.test.ts.
+// about ordering is built, and in test/postgres/outside-ordering*.test.ts.
 describe('outside work with several people at once', () => {
   let room: Awaited<ReturnType<typeof runShop>>;
   let makers: User[];
