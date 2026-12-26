@@ -255,7 +255,7 @@ describe('What a report makes is inspected', () => {
     // In the same millisecond, so that the time does not tell the two rows apart.
     vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
     try {
-      await shop.inspections.finished(first, 2);
+      await shop.inspections.finished(first, 1);
       await shop.inspections.finished(second);
     } finally {
       vi.useRealTimers();
@@ -263,11 +263,10 @@ describe('What a report makes is inspected', () => {
     expect(await finish(second)).toMatchObject(refused('INSPECTION_CLOSED'));
     expect(await finish(first, 7)).toMatchObject(refused('INSPECTION_CLOSED'));
     const rows = await made();
-    expect(rows.map(({ quantity }) => quantity)).toEqual([4, 4]);
-    const own = [(await shop.inspections.one(first)).ledger_row, (await shop.inspections.one(second)).ledger_row];
-    expect(own.sort()).toEqual(rows.map((row) => row.id).sort());
-    expect(await shop.pieces(id, 10)).toEqual([10, 0, 2]);
-    expect(await shop.order(id)).toMatchObject({ made_quantity: 8, open_quantity: 2 });
+    const broughtBy = async (inspection: string) => { const { ledger_row } = await shop.inspections.one(inspection); return rows.find(({ id: row }) => row === ledger_row)?.quantity; };
+    expect([rows.length, await broughtBy(first), await broughtBy(second)]).toEqual([2, 5, 4]);
+    expect(await shop.pieces(id, 10)).toEqual([10, 0, 1]);
+    expect(await shop.order(id)).toMatchObject({ made_quantity: 9, open_quantity: 1 });
   });
 
   it('rule 207: more than there is, or half a desk, is not rejected', async () => {
