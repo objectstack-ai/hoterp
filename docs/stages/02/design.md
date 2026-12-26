@@ -134,9 +134,10 @@ button: nothing on it is open, and it leaves the lists of open work.
 
 "A receipt or delivery" means one that brings what was ordered. Returns are named where they are meant. What a draft holds or asks
 for (a draft receipt, delivery or request, or an order line never confirmed, also a new line on a reopened order) is what Post, Submit or Confirm would make of its
-line now: rule 2 with what the unit holds today. Where a draft is counted so that nothing is asked for twice (rules 47 and 49),
-a line that rule 2 would refuse counts too, with its quantity × what its unit holds, not rounded; only a line in a unit that the
-item no longer has counts for nothing there. Everywhere else a line that breaks rule 1 or 2 counts for nothing.
+line now: rule 2 with what the unit holds today. Where a draft is counted so that nothing is asked for twice (rules 47 and 49,
+and in stage 5 rules 255 and 273), a line that rule 2 would refuse counts too, with its quantity × what its unit holds, not
+rounded; only a line that breaks rule 1, and one in a unit that the item no longer has, count for nothing there. Everywhere else
+a line that breaks rule 1 or 2 counts for nothing.
 
 **Order lines**
 

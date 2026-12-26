@@ -1919,11 +1919,11 @@ Rule 85.
 
 SOUTH's tax rate is 7.25 percent. Two issues with the reason sale hand SOUTH 1 SCREW each, at the sales price of 1.00. What counts for the
 limit, before and after one bill for both? In another case SOUTH's order for 2 DESK at 5.00 is delivered and billed, and 1 comes back with a
-replacement wanted.
+replacement wanted. In a third SOUTH's order for 2 SCREW at 1.00 has 1 delivered and not billed, and 1 open.
 
 **Answer.** Each movement is taxed by itself: 1.07 + 1.07 = 2.14. The bill has 2.00 + 0.15 = 2.15 (0.145), and then 2.15 counts. In the
 other case 10.73 is owed (10.00 + 0.725); 5.36 is open (5.00 + 0.3625); 5.37 is taken off, half of the bill's tax with it (5.00 + 0.365):
-10.72.
+10.72. In the third what is to bill and what is open are taxed apart: 1.07 + 1.07 = 2.14.
 
 Rules 53, 57, 85.
 
@@ -1978,8 +1978,8 @@ Rules 54, 83, 86.
 ### EX-03-200 What is posted today does not hold up last month
 
 10 DESK were received for an order on T−8 and are valued. Stock is closed through T−5. Today 2 of them are delivered, and before the next
-run accounts are closed through T−5. In another case 5 OIL were received on T−7 as well, the first ever, and entered so late that no run has
-valued them.
+run accounts are closed through T−5. In another case 5 OIL were received on T−7 as well, the first ever. That receipt was posted today, then
+stock was closed through T−5, then the 2 DESK were delivered, and no run has come since.
 
 **Answer.** Closed: the delivery is dated after T−5. In the other case refused: OIL was never valued. After the next run it is closed.
 
@@ -2032,6 +2032,7 @@ only the named set.
 | Accounts manager | open the count and its lines; make a new count; post a *set cost* for its line | yes; no; yes |
 | Accounts | open the count; read under *Costs missing* that 2 DESK of that count have no cost | no; yes |
 | Purchasing | read the price on the purchase order; read the average of DESK; press *Where and at Which Cost* | yes; no; no |
+| Purchasing | press *Statement* on a supplier | no |
 | Stock manager | read the average of DESK; press *Where and at Which Cost*; read a margin | yes; yes; no |
 | Accounts | download a file of the export; take the export back | yes; no |
 | Sales | read a file of the export or its rows | no |

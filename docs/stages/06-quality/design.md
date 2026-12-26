@@ -12,8 +12,8 @@ points, failure locations) and of Infor LN on quarantine and dispositions. No so
 written here in our own words.
 
 This half builds on [stage 1](../01/design.md), [stage 2](../02/design.md), [stage 4](../04/design.md) and the
-[equipment half](../06-equipment/design.md) of this stage. Rules here have the numbers 201 to 250 and examples the numbers from
-EX-06-101 on; the numbers before them belong to the earlier designs, whose rules stay in force. What changes in them is listed under
+[equipment half](../06-equipment/design.md) of this stage. Rules here have the numbers 201 to 250 and examples the numbers EX-06-101 to 299;
+rules before 201 belong to the earlier designs and stay in force. What changes in them is listed under
 *What changes in the earlier stages*.
 
 ## The idea in short
@@ -161,11 +161,11 @@ a hold can be written at any time, also after it is decided.
      - pieces of an operation: see rules 210 and 211.
 
      Finish is dated today; what it or a decision brings into stock or scraps from it is refused on a day that is closed (rule 13). So of
-     pieces at an operation only what comes into stock is refused then: *Scrap*, *Inspect Again* and *Take Back* of such pieces are not, but
-     for pieces of outside work that are not paid (rule 213). It cannot be undone. What was accepted by mistake is put aside with *Hold
-     Goods*, and what was rejected by mistake is *good after all*. **Accept** on ticked open inspections finishes each one whose plan has no
-     checks, with nothing rejected, one after the other and each in a transaction of its own, at most 100 at a press; it names those it left
-     alone and says how many are left.
+     pieces at an operation only what comes into stock is refused then. *Inspect Again* of such pieces is not, and neither are *Scrap* and
+     *Take Back*, but for pieces of outside work that are not paid (rule 213). It cannot be undone. What was accepted by mistake is put
+     aside with *Hold Goods*, and what was rejected by mistake is *good after all*. **Accept** on ticked open inspections finishes each one
+     whose plan has no checks, with nothing rejected, one after the other and each in a transaction of its own, at most 100 at a press; it
+     names those it left alone and says how many are left.
 208. **Split** takes a part of an open inspection, above zero and below its quantity, into a new one that is otherwise the same: for 20
      of 100 that are needed today, or for two inspectors.
 209. **Inspect Goods** on a row of *On hand* asks for a quantity and a plan, and makes an open inspection of the kind *in stock*. The
@@ -399,7 +399,7 @@ as is, one desk reworked and passed, two pieces scrapped and made again, and one
 | Stage 2's manual, a warehouse *Returns* for broken goods | not needed for an item with *inspect when a customer returns it* |
 | Rule 123 | *What is in it* also shows the inspections of a batch. What an order has *made* is what came into stock; the pieces that wait or are held are shown beside it |
 | Rules 130, 131 (part 4C) | where they speak of the good pieces of a report of the last operation, they mean what each row with the reason *made* brought into stock: every such row is valued by itself. Pieces that wait or are held are in no such row, so what they cost is work in progress until they pass or are scrapped; then the good ones carry it |
-| Scrap of the last 30 days on *Production Overview* (stage 4) | a second list beside it has the pieces scrapped by a decision, with the hold's reason, the only one that is asked for. Each list is titled so that neither reads as all scrap. The first goes by the day of the report and the second by the day of the decision; a reversed report leaves the first, and a decision that was taken back leaves the second. A piece is in one of them only, and scrap by reason is the two together |
+| Scrap of the last 30 days on *Production Overview* (stage 4) | a second list beside it has the pieces scrapped by a decision, with the hold's reason, the only one that is asked for. Each list is titled so that neither reads as all scrap. The first goes by the day of the report and the second by the day of the decision; a reversed report leaves the first, and a decision that was taken back, or whose report was reversed, leaves the second. A piece is in one of them only, and scrap by reason is the two together |
 
 No number in the examples of the earlier stages changes: without a plan, a hold and a blocked batch everything stays as it was.
 

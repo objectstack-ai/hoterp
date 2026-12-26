@@ -526,7 +526,7 @@ in by rule 78.
 
 | Where | Change | Part |
 |---|---|---|
-| Rule 79 | what a return brings back from a work order comes in at what it left at (rule 129) | 4A with 3C |
+| Rules 78, 79 | what a return brings back from a work order comes in at what it left at; what left on the same day, at the second step of rule 78 (rule 129) | 4A with 3C |
 | Rule 89, *production* | what a return brings back counts there, not with what stock movements brought back | 4A with 3C |
 | `erp_value_ledger` | the kinds *material* and *work*, on the rows of what was made | 4C |
 | Rule 78, *Costs missing*, rule 82 | what a report made is no longer a receipt without a cost: rules 130 and 131 value it, it leaves the list, and its sales show a margin | 4C |

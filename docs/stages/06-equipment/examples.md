@@ -2,7 +2,8 @@
 
 The numbers this half must produce, worked out by hand from the rules in [`design.md`](design.md) and, for rules 1 to 25, in
 [stage 1's](../01/design.md), before any code. A test names the example it checks. An example is never removed or renumbered
-([`AGENTS.md`](../../../AGENTS.md)).
+([`AGENTS.md`](../../../AGENTS.md)). This half has the numbers 1 to 99, and goes on with 300 when these are used up; 101 to 299 belong to
+the [quality half](../06-quality/examples.md).
 
 **T** is the day the test runs; T−5 is five days before. Dates written in full lie in the past. Each example starts with empty stock, no
 jobs, no readings and no closing. The organization's time zone is UTC and its currency USD. The maintenance check runs only where

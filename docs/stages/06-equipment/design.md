@@ -18,8 +18,9 @@ here in our own words.
 used, and nothing here posts to a ledger by itself, so it can be built beside any other stage. The quality half of stage 6 is
 designed later, in a directory of its own.
 
-Rules 151 to 200 and examples EX-06-01 to 99 belong to this half; the quality half goes on with rule 201 and EX-06-101. Rules 1 to 25 are
-[stage 1's](../01/design.md), 26 to 50 stage 2's; the numbers between are kept for stages 3 and 4, which are designed at the same time.
+Rules 151 to 200 and examples EX-06-01 to 99, and after these EX-06-300 and up, belong to this half; the quality half goes on with rule 201
+and has EX-06-101 to 299. Rules 1 to 25 are [stage 1's](../01/design.md), 26 to 50 stage 2's; the numbers between are kept for stages 3 and
+4, which are designed at the same time.
 
 It is agreed once and **built in two parts** (see the end): everything by time first, then the meter.
 

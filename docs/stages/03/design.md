@@ -150,8 +150,9 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
 54. The due date of a bill, not of a credit or an *opening* document, is the bill date plus the days of the terms, counted from
     the last day of the bill date's month when the terms say so. It can be changed on the draft, not to a day before the bill
     date, and is worked out anew when the bill date or the terms of the draft change, unless one is entered with them. The days of
-    the terms edited later change no bill. Without terms the bill is due on its date. **Change due date** on a posted bill is for
-    Accounts and stays in its history. A new order takes the terms of its customer or supplier, and so does a draft whose customer
+    the terms edited later change no bill. Without terms the bill is due on its date. **Change due date** on a posted bill is
+    for Accounts and stays in its history. It is allowed also on a bill dated in a closed period, because it writes no entry and
+    changes no stored figure. A new order takes the terms of its customer or supplier, and so does a draft whose customer
     or supplier is changed; they can be changed on the order while it is a draft or reopened. A bill that *Bill* makes takes the
     terms of its order; where the order has none, and for goods sold or bought without an order, it takes the customer's or
     supplier's. Any other bill takes the customer's or supplier's unless terms come with it, also when its lines name an order.
@@ -175,7 +176,7 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
 57. A line of a credit names the line of a posted bill it corrects, or nothing (a goodwill amount, with a category). *With
     quantity* gives back goods and lowers *billed*: it credits what the posted credits before it, reversed ones left out, have
     left of the bill line's amount × the quantity ÷ the quantity still billed on that line (*Sharing an amount*, in the base
-    unit). So the last piece takes what is left. A quantity that is typed without a unit is in the unit of the bill line.
+    unit). A quantity that is typed without a unit is in the unit of the bill line. So the last piece takes what is left.
     Otherwise it is *price only*: the amount is free up to what is left, and *billed* stays. Either way the line has the bill
     line's tax rate and takes its tax from that line: what the credits before it have left
     of the bill line's tax (rule 53) × the credit's amount ÷ what they have left of its amount, rounded (*Sharing an amount*);
@@ -292,7 +293,8 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     when the receipt has no unit cost, the supplier's price (rule 28); it can be changed. Without that too the price is empty,
     and one that is typed needs *Accept difference*, as for an order line without a price. The tax rate of a line can be changed
     to the paper's. A supplier's bill or credit names lines of confirmed or closed purchase orders of its supplier, or plain
-    lines, and its currency is the order's. It has the total on the paper and the supplier's number, saved as codes are in stage
+    lines, and its currency is the order's. A quantity that is typed without a unit is in the unit of the line it names, as in
+    rule 51. It has the total on the paper and the supplier's number, saved as codes are in stage
     1, without spaces around it and in capitals. The number is unique per supplier among the bills, and among the credits, in
     force, *opening* documents counted with them (rule 60): Post checks it, and a draft, a reversed document and a reversal do
     not count. It is posted only if the computed total equals the paper's. To match the paper, the amount of a line may be typed
@@ -452,18 +454,18 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     one included, less the goods that are billed above *net delivered* on them, for each line no more than is open on it, at the
     bill's price, all with tax. So a replacement is not counted twice, and where nothing is open nothing is taken off. What is
     taken off has the tax of its bill: of each line of the bill, the newest first, what credits have left of its amount and its
-    tax. What is open on an order is taxed by itself, and so are the goods of each stock movement without an order, so this can
-    differ by a cent from the bill that comes later. Amounts are added up per currency and each sum is converted once, at the
-    rate in force today, rounded; if a currency has none, Confirm is refused and says so. A reopened order counts with what is
-    *to bill* only. A plain line counts at the price *Bill* would give it, and with nothing if there is none. An empty limit is
-    none; zero means no credit. The accounts manager's **Approve credit** on the order lets it be confirmed. It approves the
-    total that Confirm would give the order, tax included, for an order from before the tax too, and holds until a later Confirm
-    has a higher total or the customer or the currency of the draft is changed. For a customer on hold no delivery is posted
-    either, except on an approved order, and no issue with the reason sale; returns stay possible. Whoever is refused for a hold
-    is told so: the message names the customer and says that the accounts manager takes the hold off or approves the order. It
-    names no amount. A payment or a new limit needs nothing else. The job of rule 43 passes over the orders of a customer on
-    hold that are not approved; *Reserve* by hand and goods bought for the order (rule 45) still reserve. What they hold already
-    stays until it is released, and the overviews of Accounts and of Sales list it.
+    tax. What is open on an order is taxed by itself, and so are what is *to bill* on it and the goods of each stock movement
+    without an order, so this can differ by a cent from the bill that comes later. Amounts are added up per currency and each
+    sum is converted once, at the rate in force today, rounded; if a currency has none, Confirm is refused and says so. A
+    reopened order counts with what is *to bill* only. A plain line counts at the price *Bill* would give it, and with nothing
+    if there is none. An empty limit is none; zero means no credit. The accounts manager's **Approve credit** on the order lets
+    it be confirmed. It approves the total that Confirm would give the order, tax included, for an order from before the tax
+    too, and holds until a later Confirm has a higher total or the customer or the currency of the draft is changed. For a
+    customer on hold no delivery is posted either, except on an approved order, and no issue with the reason sale; returns stay
+    possible. Whoever is refused for a hold is told so: the message names the customer and says that the accounts manager takes
+    the hold off or approves the order. It names no amount. A payment or a new limit needs nothing else. The job of rule 43
+    passes over the orders of a customer on hold that are not approved; *Reserve* by hand and goods bought for the order (rule
+    45) still reserve. What they hold already stays until it is released, and the overviews of Accounts and of Sales list it.
 
 **Closing**
 
@@ -520,8 +522,9 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     *Opening* and *settled outside* are never exported. A match or write-off of an *opening* item is exported: it names the item
     by the number it had before (rule 60) and by ours, and says *opening*, because the accounting software has that item from the
     change-over. So an export names no document that neither it nor an export before it holds, except those it marks *opening* or
-    *settled outside*. The files of an export can be downloaded again at any time. Taking back the newest export frees what is in
-    it.
+    *settled outside*. The files of an export that is made can be downloaded again at any time. One export at a time is *being
+    made* or *being taken back*: meanwhile no other is started, none is taken back, and its own files are not downloaded. Taking
+    back the newest export frees what is in it.
 91. An export offers standard spreadsheets: the customers and suppliers its documents name, bills and credits with their lines and
     accounts, tax, payments with what they settled by the matches in the same export, and matches and write-offs. A credit has
     its amounts above zero and says that it is a credit; a reversal has a minus. For every closing that no export holds yet,
@@ -583,7 +586,7 @@ without them for everybody else.
 | Suppliers' payments | | read | | the same | the same, reverse | |
 | Write-off | | | | discount, bank charge, withheld tax, and Undo of these | every reason, and Undo of each | |
 | Receivables, statements, ageing | read | | | read | read | |
-| A stored statement: whoever asked for it, of those who may ask, and nobody else | read | read | | read | read | |
+| A stored statement: whoever asked for it, of those who may ask, and nobody else | read | | | read | read | |
 | Payables, *billed, not here* | | read | | read | read | |
 | Credit limit, credit approved on an order | read | | | read | read, write, approve credit | |
 | On hold | read | read | read | read | read, write | read |
@@ -636,7 +639,8 @@ without them for everybody else.
   page says when that was, because a payment posted afterwards is not on it.
 - **Reports**, each for a chosen day or period, so that they add up to the figures a closing stored: stock value on a day,
   margins by customer, item and month. *Received, not billed* and *billed, not here* on a day are windows: the total, every
-  supplier, and the 200 oldest lines. Such a window takes a supplier too, and then shows that supplier's lines.
+  supplier, and the 200 oldest lines. Such a window takes a supplier too, and then shows all lines of that supplier, not only
+  the 200 oldest.
 - **Accounts Overview**, first under its menu group and what the people of Accounts see first after sign-in: to bill, overdue on
   both sides, drafts waiting, deposits to give back, costs missing, costs added to goods that are gone, bill lines credited
   short, stock reserved for customers on hold. What is overdue from customers is on this overview only: that of Sales is also
@@ -757,7 +761,8 @@ Rules 1 to 50 keep their order of writes. Inside one transaction a posting of th
   minutes, because a posting may take 30 seconds to become visible, and the clock is the server's: the servers of one
   installation must keep their clocks within 60 seconds of each other, and the installation guide says so; valuing an item twice
   changes nothing. A document that is dated before others changes all days from its own on, so the item is worked out again for
-  each later date on which a document changed an earlier cost. Once a night every item with a posting newer than a day before
+  each later date on which a document changed an earlier cost. A run also takes an item that waits for an exchange rate, when a
+  rate was entered or corrected since. Once a night every item with a posting newer than a day before
   its *valued through*, and every item under *Costs missing*, is valued again. A run stops after eight minutes and the next goes
   on. When no run has finished for an hour, the item page and the closing say that scheduled work is off.
 - Two people who press Bill, Credit or Pay at the same moment get two drafts. Posting stops the second.
@@ -770,11 +775,12 @@ Objects, views, permissions, validations, reports and prints are declared. Compa
 bodies: Bill, Settled Outside, Credit, Post, Reverse, Accept difference, Pay, Propose, Match, Undo, Write off, Approve credit,
 Close accounts, Export and Take back. One job body: rule 80 and the margins. Hooks: the draft guard, line amounts, the document's
 tax and total. The parts they share (rounding, sharing, laying bills on receipts, matching) are functions in
-`src/logic/money`, which the build puts into every body that calls them. The figures of a statement, of ageing and of the running month are worked out when the page is opened.
+`src/logic/money`, which the build puts into every body that calls them. The figures of ageing and of the running month are
+worked out when the page is opened; those of a statement are worked out when **Statement** is pressed, and kept.
 
 | Missing in the platform | In stage 3 |
 |---|---|
-| A report "as of" a day ([topic #44151](https://github.com/objectstack-ai/objectstack/issues/44151)) | ageing and stock value on a day are pages that ask for the day |
+| A report "as of" a day ([topic #44151](https://github.com/objectstack-ai/objectstack/issues/44151)) | ageing is a table in a window that asks for the day, and stock value on a day is a page that asks for it |
 | A report of what is worked out by comparing documents; a table in a window that formats amounts and can be exported | *received, not billed* and *billed, not here* on a day are windows with the 200 oldest lines; ageing and *Credit Limits* are tables in a window. Amounts stand there as plain numbers, and none of it can be exported |
 | A print of what is worked out when it is asked for ([topic #44151](https://github.com/objectstack-ai/objectstack/issues/44151)) | a statement is stored for whoever asked, for 30 days |
 | A tile that counts what is not stored | customers near their limit are shown by *Credit Limits* only |

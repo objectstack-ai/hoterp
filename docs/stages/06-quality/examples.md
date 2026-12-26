@@ -2,8 +2,8 @@
 
 The numbers this half must produce, worked out by hand from the rules in [`design.md`](design.md) and those of the earlier stages, before
 any code. They were worked out a second time from the questions and the rules alone. A test names the example it checks. An example is
-never removed or renumbered ([`AGENTS.md`](../../../AGENTS.md)). Numbers 1 to 99 belong to the
-[equipment half](../06-equipment/examples.md).
+never removed or renumbered ([`AGENTS.md`](../../../AGENTS.md)). This half has the numbers 101 to 299; 1 to 99, and 300 and up, belong to
+the [equipment half](../06-equipment/examples.md).
 
 **T** is the day the test runs. Documents are dated T where no date is given. Each example starts with empty stock, no orders and no
 closing. "MAIN holds 30 PANEL" means usable stock from a posted receipt with the reason *opening stock*. "A receipt of 100 PANEL" is a
@@ -945,7 +945,8 @@ Rules 44, 124, 214.
 
 Assemble is inspected. An order for 10 DESK. Assemble 8 + 2: 2 are scrapped, for the reason *work*. Finish with 3 rejected, for the reason
 *material*. *Scrap* 3 on the hold. Then *Take Back* on that decision, and the report is reversed. Another order has a report of T−35,
-Assemble 4, with 1 rejected for the reason *machine*, and that one is scrapped today.
+Assemble 4, with 1 rejected for the reason *machine*, and that one is scrapped today. A third is as the first, but its report is reversed
+while *Scrap* 3 stands.
 
 **Answer.** *Scrap of the last 30 days*, the first order:
 
@@ -957,7 +958,8 @@ Assemble 4, with 1 rejected for the reason *machine*, and that one is scrapped t
 | the reversal of the report | | |
 
 After *Scrap* the operation has 5 scrapped, which is both lists together. *Scrap* asks for no reason: it is that of the hold. The piece of
-the other order is in the second list only, with *machine*.
+the other order is in the second list only, with *machine*. After the reversal the third has nothing scrapped, and nothing of it is in
+either list.
 
 Rules 211, 213, *What changes in the earlier stages*.
 

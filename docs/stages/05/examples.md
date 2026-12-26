@@ -1200,3 +1200,23 @@ While the purchase order is reopened, *Coat* stands under *not needed any more*,
 The first Confirm is refused: 15 are open on the line, and *Coat* has no service any more.
 
 Rules 271, 272, 278.
+
+### EX-05-117 Half a piece on a draft
+
+PIN has no decimals. 10 are needed on T+10. A draft request asks for 2.5 PIN, needed by T+10, which Submit would refuse. A run. Then the
+draft is put right to 3, and a run. In a second case the 2.5 stand on a line of a draft purchase order, expected on T+10. In a third the
+draft request asks for 1 box, and PIN has no unit box any more.
+
+**Answer.** 10 − 2.5 = 7.5: order 8 on T+5. After the draft is put right: 10 − 3 = 7, order 7 on T+5. In the second case order 8. In the
+third the box counts for nothing: order 10. No message on any of the drafts: T+10 less 5 days is not before today.
+
+Rules 255, 257, 258, 261.
+
+### EX-05-118 Half a piece of outside work
+
+The usual order. A draft purchase order for Bright Coating has a line of 2.5 COATING for *Coat*, which Confirm would refuse. *Order Outside
+Work* on *Coat*. Then the first line is put right to 2, and both orders are confirmed.
+
+**Answer.** 20 − 2.5 = 17.5: a draft for 18, and the answer names the first draft. Confirmed: on order 2 + 18 = 20, to order 0, not needed 0.
+
+Rules 272, 273, 278.
