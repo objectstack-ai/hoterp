@@ -6,8 +6,6 @@ import { refusals } from '../posting/refusals.js';
 
 /**
  * Rule 279 of docs/stages/05/design.md: a supplier, a work center or a service that an outside operation of a live work order names is not made inactive.
- *
- * ⛔ Card 7 of stage 5 writes in the shared function and not here.
  */
 const madeInactive = {
   events: ['beforeUpdate' as const],

@@ -34,7 +34,8 @@ export const ordersOutOfBalance = async (rows: Rows) => {
       const live = status === 'confirmed' || (status === 'draft' && first_confirmed_at != null);
       const wasConfirmed = line.confirmed && first_confirmed_at != null;
       const naming = inForce.filter(({ order_line }) => order_line === line.id);
-      const sum = (of: typeof naming) => of.reduce((total, { base_quantity }) => total + whole(base_quantity), 0);
+      // Of outside work the scrapped pieces count too where that was agreed (rule 276 of docs/stages/05/design.md).
+      const sum = (of: typeof naming) => of.reduce((total, { base_quantity, scrapped_quantity }) => total + whole(base_quantity) + (line.scrapped_is_paid ? whole(scrapped_quantity) : 0), 0);
       const returns = naming.filter((moved) => documents.get(moved[name])!.kind !== kind);
       const [delivered, returned, to_replace] = [
         sum(naming.filter((moved) => !returns.includes(moved))), sum(returns), sum(returns.filter(({ replacement_wanted }) => replacement_wanted)),

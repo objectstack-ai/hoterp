@@ -8,11 +8,13 @@ import { addressLines } from '../src/logic/orders/addresses';
 import { baseUnitsOf, orderLineQuantity } from '../src/logic/orders/line-quantity';
 import { amountOf, findPrices, totalOf } from '../src/logic/orders/pricing';
 import { supplierCodes } from '../src/logic/orders/supplier-codes';
+import { workTitle, writeOrdered } from '../src/logic/outside/ordering';
 import * as orderNumbers from '../src/logic/production/order-numbers';
 import * as quantities from '../src/logic/quantities';
 import { requestOfLine, unitsOf } from '../src/logic/requests/requests';
 import { refuseUnitEntered } from '../src/logic/units-entered';
 import { TAX_ON_ORDERS } from '../src/money/tax-on-orders';
+import { WORK_TITLE, WRITE_ORDERED } from '../src/outside/ordering';
 import { ADDRESS_LINES } from '../src/posting/addresses';
 import { DAYS } from '../src/posting/days';
 import { draftOnly, itemOfLine, lineOfDraft, PURCHASE_ORDER, SALES_ORDER } from '../src/posting/drafts';
@@ -372,6 +374,30 @@ it('works out the same numbers of a work order, which the calculation of a plan 
     }
     for (const step of now.operations) expect(orderNumbers.plannedMinutesOf(step, now.order), about).toBe(texts.plannedMinutesOf(step, now.order));
   }
+});
+
+it('writes the same on an outside operation of what is on order for it, and names the work the same', async () => {
+  const pick = picking(59);
+  const writes = new Set<number>();
+  for (let i = 0; i < 1000; i++) {
+    const order = { id: 'o', order_number: 'WO-1', status: pick('draft', 'released', 'released', 'finished', 'cancelled'), first_released_at: pick(null, '2026-12-01'), quantity: pick(10, 7), to_make_quantity: pick(0, 10, 7) };
+    const step = (operation_number: number) => ({
+      id: `s${operation_number}`, operation_number, name: 'Coat', reported: true, service: pick('coating', 'coating', null), good_quantity: pick(0, 3, 10), scrapped_quantity: pick(0, 1), sent_quantity: pick(null, 0, 5),
+      on_order_quantity: pick(null, 0, 2.5, 10), expected_on: pick(null, '2026-12-28', '2026-12-28T00:00:00.000Z'), ready_quantity: 0, left_to_do_quantity: 0, to_order_quantity: pick(null, 0, 7), not_needed_quantity: pick(null, 0, 3),
+    });
+    const operations = [step(10), step(20), step(30)];
+    const line = () => ({ id: 'l', work_order_operation: pick('s10', 's20', 's30'), open_quantity: pick(null, 0, 2.5, 10), expected_on: pick(null, '2026-12-28', '2026-12-28T00:00:00.000Z', '2026-12-30') });
+    const [lines, names] = [Array.from({ length: pick(0, 1, 4) }, line), pick(['s20'], ['s10', 's30'])];
+    const given = JSON.stringify([order, operations, names, lines]);
+    const { asked } = await same(() => database({ erp_work_order: [order], erp_work_order_operation: operations }), (ctx) => {
+      const [work, steps, ids, some] = JSON.parse(given);
+      return writeOrdered(ctx, work, steps, new Set(ids), some);
+    }, QUANTITIES + ORDER_NUMBERS + WRITE_ORDERED, `(() => { const [work, steps, ids, some] = ${given}; return writeOrdered(work, steps, new Set(ids), some); })()`, given);
+    writes.add(asked);
+    const product = { code: 'FRAME', name: pick('Frame', 'Frame · 2') };
+    expect(workTitle(order, operations[0], product)).toBe(new Function('work', 'step', '{ code, name }', `return ${WORK_TITLE};`)(order, operations[0], product));
+  }
+  expect([...writes].sort()).toEqual([0, 1, 2]);
 });
 
 it('knows as many decimals of every currency as the platform', () => {

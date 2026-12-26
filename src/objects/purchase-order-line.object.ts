@@ -17,7 +17,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
   highlightFields: ['item', 'supplier', 'open_quantity', 'expected_on', 'warehouse', 'sales_order_line'],
   searchableFields: ['search_text'],
   relatedLists: [billedBy('purchase', 'Bills'), { list: 'erp_purchase_order_cost', label: 'Expected Costs' }, '*'],
-  fieldGroups: orderLineGroups('purchase_order', 'supplier', ['supplier_code', 'expected_on', 'purchase_request_line', 'sales_order_line', 'work_order_material', 'work_order_operation', 'scrapped_is_paid']),
+  fieldGroups: orderLineGroups('purchase_order', 'supplier', ['supplier_code', 'expected_on', 'purchase_request_line', 'sales_order_line', 'work_order_material', 'work_order_operation', 'scrapped_is_paid', 'work_to_do']),
   fields: {
     // A receipt picks its lines by this. A picker is narrow and keeps only the name whole, so the item is in it.
     name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.purchase_order.order_number + ' · ' + string(record.line_number) + ' · ' + record.item.code` },
@@ -80,6 +80,14 @@ export const PurchaseOrderLine = ObjectSchema.create({
       defaultValue: false,
       visibleWhen: P`has(record.work_order_operation) && record.work_order_operation != null`,
       inlineHelpText: 'Agreed with the supplier: pieces that come back scrapped count as received.',
+    },
+    work_to_do: {
+      type: 'textarea',
+      label: 'Work to Do',
+      readonly: true,
+      maxLength: 12000, // the instructions of an operation have 10000
+      visibleWhen: P`has(record.work_order_operation) && record.work_order_operation != null`,
+      inlineHelpText: 'The work order, the operation and the product. Confirm adds the instructions, as they are then. Printed for the supplier.',
     },
     ...orderQuantities('Received'),
   },

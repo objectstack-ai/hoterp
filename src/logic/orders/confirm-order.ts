@@ -4,7 +4,7 @@ import { rowsOf, type Ctx, type Row } from '../context.js';
 import { dayText } from '../days.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
 import { openOn, progressOf, type AnyOrder, type OrderLine } from '../goods/orders.js';
-import { forOutside, refuseOutsideLine, takeOutside, writeOnOrder, type TakenOutside } from '../outside/ordering.js';
+import { forOutside, refuseOutsideLine, takeOutside, worksToDo, writeOnOrder, type TakenOutside } from '../outside/ordering.js';
 import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
 import { creditAtConfirm } from '../money/credit-limit.js';
 import { refuseBelowBilled } from '../money/supplier-bills.js';
@@ -202,6 +202,7 @@ const purchase = (requested: TakenRequests, outside: TakenOutside): Side => ({
       ...(await rowsById(ctx, 'erp_sales_order_line', lines.map((line) => line.sales_order_line))), ...(await rowsById(ctx, 'erp_work_order_material', lines.map((line) => line.work_order_material))),
     ]);
     const codes = await supplierCodes(ctx, order.supplier, lines.map((line) => line.item));
+    const works = await worksToDo(ctx, lines, outside);
     return {
       check: async (line, item, params) => {
         const isFor = line.sales_order_line || line.work_order_material;
@@ -216,7 +217,7 @@ const purchase = (requested: TakenRequests, outside: TakenOutside): Side => ({
         throw { code: 'ANOTHER_ITEM_REQUESTED', params: { ...params, request: request.request_number, request_line: String(asked.line_number), other_item: other ? other.code : '-' } };
       },
       checkOpen: (line, item, open_quantity) => refuseOutsideLine(ctx, { order, line, item, open: whole(open_quantity) }, outside),
-      next: (line) => ({ supplier_code: codes.get(line.item) ?? null }),
+      next: (line) => ({ supplier_code: codes.get(line.item) ?? null, work_to_do: works.get(line.id) ?? null }),
     };
   },
 });
@@ -234,7 +235,7 @@ const confirmPurchase = (ctx: Ctx, id: string) => ctx.api.transaction(async () =
   // The warehouses that something goes to, in the order of the lines, one in each line of the text.
   const deliver_to = [...new Set(confirmed.filter(({ line }) => whole(line.quantity) > 0 && line.warehouse).map(({ line }) => line.warehouse!))]
     .map((id) => warehouses.get(id)!).map(({ name, address }) => [name, ...addressLines(address)].join(', ').replace(/\s*\n\s*/g, ', ')).join('\n') || null;
-  await writeOrder(ctx, side, order, confirmed, { ...onOrder, deliver_to });
+  await writeOrder(ctx, side, order, confirmed, { ...onOrder, deliver_to, has_outside_work: confirmed.some(({ next }) => next.work_to_do) });
 }, { require: true });
 
 /** On the order itself, and in its row of a list. */

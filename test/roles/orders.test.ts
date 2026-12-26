@@ -93,14 +93,14 @@ describe('Who may do what with orders', () => {
   // "Written by the actions and hooks only, never by a person, an administrator included."
   const WRITTEN_BY_ACTIONS: Record<string, Record<string, unknown>> = {
     erp_sales_order: { status: 'confirmed', revision: 7, delivered: 'all', total: 1, last_line_number: 9, held_by_line: true, reserve_days_ahead: 9, first_confirmed_at: '2026-01-01T00:00:00.000Z', ...MONEY_OF_ORDER, deposit_amount: 1, credit_approved_total: 1, credit_approved_by: 'clerk@example.com', credit_approved_at: '2026-01-01T00:00:00.000Z' },
-    erp_purchase_order: { status: 'confirmed', revision: 7, delivered: 'all', total: 1, last_line_number: 9, held_by_line: true, first_confirmed_at: '2026-01-01T00:00:00.000Z', deliver_to: 'Elsewhere', ...MONEY_OF_ORDER },
+    erp_purchase_order: { status: 'confirmed', revision: 7, delivered: 'all', total: 1, last_line_number: 9, held_by_line: true, first_confirmed_at: '2026-01-01T00:00:00.000Z', deliver_to: 'Elsewhere', has_outside_work: true, ...MONEY_OF_ORDER },
     erp_sales_order_line: {
       customer: 'SOUTH', line_number: 9, confirmed: true, base_quantity: 9, base_units_per_unit: 9, amount: 1, ordered_quantity: 9, delivered_quantity: 9,
       returned_quantity: 9, to_replace_quantity: 9, open_quantity: 9, billed_quantity: 9, to_bill_quantity: 9, to_credit_quantity: 9, reserved_quantity: 9, search_text: 'MINE', rate_found: 'x', reopened: true,
     },
     erp_purchase_order_line: {
       supplier: 'PAINTCO', line_number: 9, confirmed: true, base_quantity: 9, base_units_per_unit: 9, amount: 1, ordered_quantity: 9, delivered_quantity: 9,
-      returned_quantity: 9, to_replace_quantity: 9, open_quantity: 9, billed_quantity: 9, to_bill_quantity: 9, to_credit_quantity: 9, supplier_code: 'MINE', search_text: 'MINE', rate_found: 'x', reopened: true,
+      returned_quantity: 9, to_replace_quantity: 9, open_quantity: 9, billed_quantity: 9, to_bill_quantity: 9, to_credit_quantity: 9, supplier_code: 'MINE', work_to_do: 'MINE', search_text: 'MINE', rate_found: 'x', reopened: true,
     },
     erp_delivery: { status: 'posted', kind: 'return', last_line_number: 9, posted_at: '2026-01-01T00:00:00.000Z' },
     erp_purchase_receipt: { status: 'posted', kind: 'return', last_line_number: 9, posted_at: '2026-01-01T00:00:00.000Z' },
