@@ -47,5 +47,6 @@ When several are stacked, do this once for each, from the lowest up. The rules f
 | the manual's pages about positions, `src/docs/erp_setup_roles.md` and its Chinese page | both sides are kept, in both languages |
 | `src/data/posted-stock.json`, the posted stock of the demo company | ⛔ never by hand. Take either side, then have the story write it anew: `pnpm vitest run test/mixed/demo.test.ts -u` |
 | `src/data/outside/saved.json` and `src/data/planning/saved.json`, its work outside and its plan | the same, and after the one above: `pnpm vitest run test/outside/demo-saved.test.ts -u` |
+| `src/data/quality/saved.json`, its inspections and what it holds | the same, and last: `pnpm vitest run test/quality/demo-saved.test.ts -u` |
 
 Afterwards `pnpm typecheck` and `pnpm i18n:check` find a translation that was lost.

@@ -42,37 +42,37 @@ const listed = ({ data, filter = [] }: Row): Promise<Row[]> =>
   shop.rows(data.object, Object.fromEntries(filter.map(({ field, operator, value }: Row) => [field, MEANS[operator](value)])));
 
 describe('The workshop of the demo company', () => {
-  it('has bills for eight products, the desk in two versions and one desk with a tabletop that has a bill of its own', async () => {
+  it('has bills for nine products, the desk in two versions and one desk with a tabletop that has a bill of its own', async () => {
     const bills = await shop.rows('erp_bill_of_materials');
-    expect(new Set(bills.map(({ item }) => shop.codeOf(item))).size).toBe(8);
+    expect(new Set(bills.map(({ item }) => shop.codeOf(item))).size).toBe(9);
     expect(bills.filter(({ item }) => shop.codeOf(item) === 'DSK-120').map(({ version }) => Number(version)).sort()).toEqual([1, 2]);
-    expect(bills).toHaveLength(9);
+    expect(bills).toHaveLength(10);
     const parts = await shop.rows('erp_bill_of_materials_line', { bill: bills.find(({ item }) => shop.codeOf(item) === 'DSK-180')!.id });
     expect(parts.map(({ item }) => shop.codeOf(item))).toContain('TOP-180');
     expect(await shop.rows('erp_work_center')).toHaveLength(7); // welding, and the two firms outside with it
   });
 
-  it('has 19 work orders in every state, whose numbers agree with their documents, the stock and the ledger', async () => {
+  it('has 23 work orders in every state, whose numbers agree with their documents, the stock and the ledger', async () => {
     const orders = await shop.rows('erp_work_order');
     const states = orders.map(({ status, reopened_at }) => (reopened_at ? 'being changed' : status));
-    expect(['draft', 'being changed', 'released', 'finished', 'cancelled'].map((state) => states.filter((found) => found === state).length)).toEqual([3, 1, 10, 4, 1]);
+    expect(['draft', 'being changed', 'released', 'finished', 'cancelled'].map((state) => states.filter((found) => found === state).length)).toEqual([3, 1, 11, 7, 1]);
     await shop.addsUp();
     await shop.workAddsUp();
   });
 
   it('counts something on every tile of the overview', async () => {
     // The two of this week depend on the day of the week. One order is late, one reopened, one made in full, one left alone for 21 days, and one owes a roll of film.
-    // Of the tops one waits for the inspector and one is held.
+    // Of the tops one waits for the inspector and one is held, and three walnut desks wait for the inspector at the bench.
     expect(await tile('orders_to_start')).toBeGreaterThan(0);
     expect(await tile('orders_due')).toBeGreaterThan(0);
     const others = ['orders_late', 'orders_reopened', 'orders_ready_to_finish', 'orders_resting', 'orders_owing', 'pieces_to_inspect', 'pieces_held'];
-    expect(await Promise.all(others.map(tile))).toEqual([1, 1, 1, 1, 1, 1, 1]);
+    expect(await Promise.all(others.map(tile))).toEqual([1, 1, 1, 1, 1, 2, 1]);
     // A desk that the machine spoilt, a chair with a crack in the wood, and a frame that came back scratched. The chair that was made again is longer ago.
     const scrap = await asked(widget('scrap_by_reason'));
     expect(scrap.map(({ scrap_reason, scrapped }) => [scrap_reason, Number(scrapped)]).sort()).toEqual([['Machine', 1], ['Material', 1], ['Work', 1]]);
-    // And a top that was too short.
+    // And two walnut desks whose tops were split, and a top that was too short: a row for each product.
     const decided = await asked(widget('scrap_decided'));
-    expect(decided.map((row) => [row.reason, Number(row[widget('scrap_decided').values[0]])])).toEqual([['Work', 1]]);
+    expect(decided.map((row) => [row.reason, Number(row[widget('scrap_decided').values[0]])])).toEqual([['Work', 2], ['Work', 1]]);
     // Ten frames should have been back yesterday, and three big desks cannot be ready in time. The first of them starts tomorrow, and the plan is of this night.
     const planned = ['outside_work_late', 'suggestions_to_make_late', 'suggestions_to_make_today', 'plan_old', 'planning_failed'];
     expect(await Promise.all(planned.map(tile))).toEqual([1, 1, 0, 0, 0]);
@@ -97,7 +97,7 @@ describe('The workshop of the demo company', () => {
   it('compares what the finished orders have used with what was planned', async () => {
     for (const { dataset, rows, values, runtimeFilter } of [MaterialsUsedAgainstPlanned, MinutesUsedAgainstPlanned] as any[]) {
       const found = await asked({ dataset, dimensions: rows, values, filter: { ...runtimeFilter, finished_on: { $gte: day(-30) } } });
-      expect([...new Set(found.map(({ order_number }) => order_number))].sort(), dataset).toEqual(['WO-000001', 'WO-000002', 'WO-000003', 'WO-000004']);
+      expect([...new Set(found.map(({ order_number }) => order_number))].sort(), dataset).toEqual(['WO-000001', 'WO-000002', 'WO-000003', 'WO-000004', 'WO-000021', 'WO-000022']);
       expect(found.some(({ more }) => Number(more) > 0), dataset).toBe(true);
     }
   });

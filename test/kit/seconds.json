@@ -412,6 +412,7 @@
   "test/quality/blocking-stories.test.ts": 522,
   "test/quality/buttons.test.ts": 59,
   "test/quality/counting.test.ts": 78,
+  "test/quality/demo-saved.test.ts": 90,
   "test/quality/demo.test.ts": 51,
   "test/quality/examples.test.ts": 119,
   "test/quality/held-goods-reversed.test.ts": 146,
