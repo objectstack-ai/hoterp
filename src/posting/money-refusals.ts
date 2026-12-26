@@ -64,6 +64,7 @@ export const MONEY_REFUSALS = {
     reasons: {
       names_nothing: { message: 'Line {{line}}: choose a category, or bill goods with Bill on the order.' },
       names_two: { message: 'Line {{line}}: it names goods and a category. Remove the category.' },
+      of_a_credit: { message: 'Line {{line}}: it was entered for a credit. Delete the line, then bill the goods with Bill on the order.' },
       price_missing: { message: 'Line {{line}}: enter a price. Zero is a price too.' },
       category_inactive: { message: 'Line {{line}}: the category is inactive. Choose another one.' },
       other_party: { message: 'Line {{line}}: {{order}} is an order of {{other_party}}, and {{document}} is for {{party}}.' },
@@ -80,7 +81,6 @@ export const MONEY_REFUSALS = {
       order_changed: { message: 'Line {{line}}: the price, the discount or the tax rate of {{goods}} has changed on {{order}}. Delete the line, then press Bill on the order again.' },
       total_below_zero: { message: 'The total is {{total}}, and that of a bill or a credit is never below zero.' },
       line_is_nothing: { message: 'Line {{line}}: it comes to nothing. Enter an amount, or delete the line.' },
-      not_a_credit: { message: 'Line {{line}}: only a credit names a line of another bill or is for the price only. Delete the line.' },
       credits_no_line: { message: 'Line {{line}}: a credit gives back goods only by the line of the bill that has them. Delete the line, then press Credit on that bill.' },
       credit_too_early: { message: 'Line {{line}}: {{bill}} is dated {{bill_date}}. Its credit cannot be dated earlier.' },
       bill_not_in_force: { message: 'Line {{line}}: {{bill}} is not posted, or has been reversed. Delete the line.' },
@@ -272,6 +272,11 @@ export const MONEY_REFUSALS = {
     message: '{{tax_rate}} is inactive. Choose another tax rate.',
     status: 409,
     params: ['tax_rate'],
+  },
+  // 57, 58: a line of a bill, of an opening document or of what was settled outside, as it is saved. On Post it is `of_a_credit`
+  ONLY_ON_A_CREDIT: {
+    message: 'Credited Line and Price Only are for the lines of a credit. Leave both empty here.',
+    status: 409,
   },
   // 31, 53: the tax rate of an order line that is billed, also in part
   LINE_KEEPS_TAX_RATE: {

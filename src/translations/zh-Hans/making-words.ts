@@ -1,4 +1,5 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { outcomesOf } from '../../quality/workshop/report-outcomes.js';
 import { atMostFiveDecimals } from './words.js';
 
 /** What the objects of production have in common: the Chinese of `src/objects/making.ts`. */
@@ -29,7 +30,7 @@ export const operationFields = {
   setup_minutes: { label: '准备分钟数', help: '每张工单一次，与生产数量无关。' },
   minutes: { label: '加工分钟数', help: '按物料清单的产出数量计算。' },
   reported: { label: '报工', help: '这道工序要报工。最后一道工序总是要报工。' },
-  plan: { label: '检验方案', help: '合格的产品要先按这个方案检验，才能转到下一步。有检验方案的工序总是要报工。现在还不会检验。' },
+  plan: { label: '检验方案', help: '合格的产品要先按这个方案检验，才能转到下一步。有检验方案的工序总是要报工。' },
   instructions: { label: '作业说明' },
   work_center: { label: '工作中心' },
   service: { label: '服务', help: '只在由供应商完成时填写：每件产品采购一个的服务。这样的工序总是要报工，也没有分钟数。' },
@@ -45,3 +46,11 @@ export const SCRAP_REASONS = { material: '用料', machine: '机器', work: '操
 /** The states of an issue, a return and a report. */
 export const POSTED_STATUS = { label: '状态', options: { draft: '草稿', posted: '已过账', reversed: '已冲销', reversal: '冲销单' } };
 export const REVERSES = { label: '冲销的单据' };
+
+/** What posting a report says beyond that it is posted. */
+export const reportOutcomes = (report: string) =>
+  outcomesOf(`${report} 已过账。`, {
+    to_inspect: '合格品要先检验：{{ result.inspection }}。',
+    expiry: '批次 {{ result.batch }} 原到期日为 {{ result.was }}，实际生产日期为 {{ result.made_on }}，到期日改为 {{ result.expires_on }}。',
+    count_again: '它变动的货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
+  }, '');

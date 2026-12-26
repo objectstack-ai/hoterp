@@ -94,7 +94,11 @@ export const purchaseBillSaved = async (ctx: HookContext<'erp_purchase_bill', Sa
   await supplierBillSaved(ctx, await billSaved(ctx, PURCHASE_BILL));
 };
 
-/** A line, and its bill, which is held. `bill` is null where there is nothing to do: an action writes the amounts of the lines that it changes by itself. */
+/**
+ * A line, and its bill, which is held. `bill` is null where there is nothing to do: an action writes the amounts of the lines that it changes by itself.
+ *
+ * *Credited Line* and *Price Only* are a credit's alone. On any other document they are refused, because a line that has one of them does not count as billing its goods.
+ */
 export type LineOnBill = LineOfDraft & { bill: Row | null };
 const lineTaken = async (ctx: LineHook, document: Bill): Promise<LineOnBill | undefined> => {
   const taken = await lineOfDraft(ctx, document);
@@ -102,6 +106,7 @@ const lineTaken = async (ctx: LineHook, document: Bill): Promise<LineOnBill | un
   const billNow = async () => (await rowsOf(ctx, document.object).findOne({ where: { id: taken.id } })) as Row | null;
   const bill = !ctx.previous || taken.byPerson ? await billNow() : null;
   if (ctx.event === 'beforeUpdate' && ctx.input.company_amount !== undefined && !taken.byPerson && (await billNow())?.status !== 'draft') leaveCompanyAmount(ctx);
+  if (bill && bill.kind !== 'credit' && ctx.event !== 'beforeDelete' && (taken.line.credited_line || taken.line.price_only)) throw { code: 'ONLY_ON_A_CREDIT' };
   return { ...taken, bill };
 };
 
