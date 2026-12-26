@@ -19,7 +19,15 @@ export interface EarlierTexts {
  * 4. messages, late lines and what could not be planned (rules 259 to 261).
  */
 export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calculate {
-  interface Need {
+  /**
+   * A quantity that is used up: whole, and what is there below the smallest quantity, in hundred-thousandths of it. Only a draft with a quantity that nobody could submit has such a part, and
+   * what covers a need together with it. It is not cut off, because several such drafts can make a whole piece together.
+   */
+  interface Amount {
+    left: number;
+    below: number;
+  }
+  interface Need extends Amount {
     kind: PlanNeed['kind'];
     id: string | null;
     /** What decides on one day: the number of the order, or the code of what a suggestion makes, then the line. */
@@ -28,8 +36,6 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
     item: PlanItem;
     quantity: number;
     reserved: number;
-    /** What nothing covers yet. */
-    left: number;
     /** Days are numbers in here. This one is never before today. */
     day: number;
     /** The day as the documents have it, and null when it is counted from today. */
@@ -41,7 +47,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
     minimum: boolean;
   }
   /** A supply of rule 255 other than stock, or a new suggestion. */
-  interface Source {
+  interface Source extends Amount {
     about: PlanMessage['about'] | 'suggestion';
     id: string;
     number: string;
@@ -53,14 +59,15 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
     /** Nobody has confirmed or released it, or it is a request. Not one whose own quantity is zero: it keeps the plan from nothing (rule 261). */
     unacted: boolean;
     quantity: number;
-    left: number;
+    /** What it has beyond that at first, as `below` of what is left. */
+    quantity_below: number;
     /** When it comes; of a suggestion, when it is needed. */
     day: number;
     stated: number | null;
     /** *Order on* or *start on* of a suggestion. */
     start: number;
     madeFor: string | null;
-    covers: { need: Need; quantity: number }[];
+    covers: { need: Need; quantity: number; below: number }[];
     materials: Need[];
     /** For the minimum only. */
     minimum: boolean;
@@ -98,6 +105,29 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
   /** Rule 257: the turn of the needs of an item in a place. */
   const inTurn = (a: Need, b: Need) =>
     a.day - b.day || Number(a.minimum) - Number(b.minimum) || NEED_ORDER[a.kind] - NEED_ORDER[b.kind] || (a.kind === 'suggestion' ? byText : byNumber)(a.number, b.number) || a.line - b.line || byText(a.id ?? '', b.id ?? '');
+  const PARTS = 1e5;
+  const isLeft = ({ left, below }: Amount) => left > 0 || below > 0;
+  const isLess = (a: Amount, b: Amount) => a.left < b.left || (a.left === b.left && a.below < b.below);
+  const take = (from: Amount, { left, below }: Amount) => {
+    from.left -= left;
+    from.below -= below;
+    if (from.below < 0) {
+      from.below += PARTS;
+      from.left -= 1;
+    }
+  };
+  /** Takes from both what the smaller one has, and answers that. */
+  const takeBoth = (a: Amount, b: Amount): Amount => {
+    const { left, below } = isLess(a, b) ? a : b;
+    take(a, { left, below });
+    take(b, { left, below });
+    return { left, below };
+  };
+  /** Both together, less `without`, which is whole. */
+  const together = (a: Amount, b: Amount, without = 0): Amount => {
+    const below = a.below + b.below;
+    return { left: a.left + b.left - without + Math.floor(below / PARTS), below: below % PARTS };
+  };
   const sum = <T>(list: T[], of: (one: T) => number) => list.reduce((total, one) => total + of(one), 0);
   const upTo = (count: number, step: number) => count + ((step - (count % step)) % step);
 
@@ -258,7 +288,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
     // Rule 254. What is reserved is no need any more, but it says when its line is served.
     const addNeed = (spot: Spot, need: Pick<Need, 'kind' | 'id' | 'number' | 'line' | 'quantity' | 'stated'> & { reserved?: number; day?: number; by?: Source; minimum?: boolean }) => {
       const reserved = Math.min(need.reserved ?? 0, need.quantity);
-      const added: Need = { minimum: false, ...need, item: spot.item, reserved, left: need.quantity - reserved, day: Math.max(need.day ?? need.stated ?? today, today), from: [] };
+      const added: Need = { minimum: false, ...need, item: spot.item, reserved, left: need.quantity - reserved, below: 0, day: Math.max(need.day ?? need.stated ?? today, today), from: [] };
       spot.needs.push(added);
       need.by?.materials.push(added);
     };
@@ -287,7 +317,9 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       place: spot.place,
       draft: false,
       unacted: false,
+      quantity_below: 0,
       left: source.quantity,
+      below: source.quantity_below ?? 0,
       day: Math.max(source.stated ?? today + spot.item.days_to_get_it, today),
       start: today,
       madeFor: null,
@@ -299,38 +331,40 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       ...source,
     });
     /** By request line: its place, the supply it is, and what of it no draft has taken yet. */
-    const requested = new Map<string, { spot: Spot; supply: Source; left: number }>();
+    const requested = new Map<string, Amount & { spot: Spot; supply: Source }>();
     for (const line of input.purchase_request_lines) {
-      const spot = line.quantity > 0 && spotIn(line.item, line.warehouse);
+      const { id, line_number, quantity, below = 0, submitted } = line;
+      const spot = isLeft({ left: quantity, below }) && spotIn(line.item, line.warehouse);
       if (spot) {
-        const { id, line_number, quantity, submitted } = line;
         const stated = statedOf(line.needed_by) ?? numberOf(line.entered_on) + spot.item.days_to_get_it;
         const madeFor = line.for_sales_order_line ?? line.for_material;
-        const supply = newSource(spot, { about: 'purchase_request_line', id, number: line.request_number, line: line_number, quantity, stated, draft: !submitted, unacted: true, madeFor });
+        const supply = newSource(spot, { about: 'purchase_request_line', id, number: line.request_number, line: line_number, quantity, quantity_below: below, stated, draft: !submitted, unacted: true, madeFor });
         spot.supplies.push(supply);
-        requested.set(id, { spot, supply, left: quantity });
+        requested.set(id, { spot, supply, left: quantity, below });
       }
       if (sliceDone()) await pause!();
     }
     const orderLines = input.purchase_order_lines.map((line) => ({ ...line, spot: spotIn(line.item, line.warehouse), asked: line.confirmed ? undefined : requested.get(line.request_line ?? '') }));
     orderLines.sort((a, b) => byNumber(a.order_number, b.order_number) || a.line_number - b.line_number || byText(a.id, b.id));
     // Of what was asked for, this much goes elsewhere and is no longer to come here. A draft of another item takes nothing, and one without a warehouse does not say yet where it goes.
-    for (const { item, warehouse, spot, asked, quantity } of orderLines)
-      if (asked && item === asked.spot.item.id && warehouse !== null && spot !== asked.spot) asked.supply.quantity = asked.supply.left = asked.left = Math.max(asked.left - quantity, 0);
+    for (const { item, warehouse, spot, asked, quantity, below = 0 } of orderLines)
+      if (asked && item === asked.spot.item.id && warehouse !== null && spot !== asked.spot) {
+        takeBoth(asked, { left: quantity, below });
+        asked.supply.quantity = asked.supply.left = asked.left;
+        asked.supply.quantity_below = asked.supply.below = asked.below;
+      }
     for (const line of orderLines) {
       const { id, line_number, confirmed, spot, asked } = line;
-      let { quantity } = line;
-      if (asked && spot === asked.spot) {
-        const counted = Math.min(quantity, asked.left);
-        asked.left -= counted;
-        quantity -= counted;
-      }
-      if (spot && line.quantity > 0) {
+      const beyond = { left: line.quantity, below: line.below ?? 0 };
+      const counts = isLeft(beyond);
+      if (asked && spot === asked.spot) takeBoth(asked, beyond);
+      const { left: quantity, below: quantity_below } = beyond;
+      if (spot && counts) {
         const ordered = numberOf(line.order_date);
         const from = confirmed ? (ordered > today ? ordered : null) : numberOf(line.entered_on);
         const stated = statedOf(line.expected_on) ?? (from === null ? null : from + spot.item.days_to_get_it);
         const madeFor = line.for_sales_order_line ?? line.for_material;
-        spot.supplies.push(newSource(spot, { about: 'purchase_order_line', id, number: line.order_number, line: line_number, quantity, stated, draft: !confirmed, unacted: !confirmed, madeFor }));
+        spot.supplies.push(newSource(spot, { about: 'purchase_order_line', id, number: line.order_number, line: line_number, quantity, quantity_below, stated, draft: !confirmed, unacted: !confirmed, madeFor }));
       }
       if (sliceDone()) await pause!();
     }
@@ -383,34 +417,30 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       for (const need of standing.materials) need.minimum = minimum_only;
     }
 
-    /** Returns how much it was. */
-    const cover = (need: Need, source: Source) => {
-      const quantity = Math.min(need.left, source.left);
-      if (quantity <= 0) return 0;
-      need.left -= quantity;
-      source.left -= quantity;
+    /** `coming` is what the supplies have left together, where somebody counts that. */
+    const cover = (need: Need, source: Source, coming?: Amount) => {
+      if (!isLeft(need) || !isLeft(source)) return;
+      const covered = takeBoth(need, source);
+      if (coming) take(coming, covered);
       need.from.push(source);
-      source.covers.push({ need, quantity });
-      return quantity;
+      source.covers.push({ need, quantity: covered.left, below: covered.below });
     };
     /**
      * Supplies in their turn, for one need after the other. `next` says for each where to go on: at itself, or further on once it has nothing left. So however many needs go through them,
      * each that is used up is passed only once or a few times.
      */
     const inLine = (supplies: Source[]) => ({ supplies, next: Array.from({ length: supplies.length + 1 }, (_, i) => i) });
-    /** Covers a need from them until it is covered, leaving out `but`. Returns how much it was. */
-    const coverFrom = async ({ supplies, next }: ReturnType<typeof inLine>, need: Need, but: Source | null = null) => {
-      const before = need.left;
+    /** Covers a need from them until it is covered, leaving out `but`. */
+    const coverFrom = async ({ supplies, next }: ReturnType<typeof inLine>, need: Need, coming: Amount, but: Source | null = null) => {
       const from = (at: number) => {
         while (next[at] !== at) at = next[at] = next[next[at]];
         return at;
       };
-      for (let at = from(0); need.left > 0 && at < supplies.length; at = from(at + 1)) {
-        if (supplies[at] !== but) cover(need, supplies[at]);
-        if (supplies[at].left <= 0) next[at] = at + 1;
+      for (let at = from(0); isLeft(need) && at < supplies.length; at = from(at + 1)) {
+        if (supplies[at] !== but) cover(need, supplies[at], coming);
+        if (!isLeft(supplies[at])) next[at] = at + 1;
         if (sliceDone()) await pause!();
       }
-      return before - need.left;
     };
     /** Rule 257: the work orders that could come to wait for one that makes the item into this place, directly or through others. */
     const waitingFor = (item: PlanItem, place: string) => {
@@ -436,12 +466,12 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
           a.day - b.day || Number(a.draft) - Number(b.draft) || SUPPLY_ORDER[a.about] - SUPPLY_ORDER[b.about] || byNumber(a.number, b.number) || a.line - b.line || byText(a.id, b.id),
       ));
       // Rule 254: what is reserved beyond what is there covers nothing, the latest first.
-      let stock = spot.usable - sum(needs, ({ reserved }) => reserved);
-      for (let i = needs.length - 1; stock < 0 && i >= 0; i--) {
-        const missing = Math.min(needs[i].reserved, -stock);
+      const stock: Amount = { left: spot.usable - sum(needs, ({ reserved }) => reserved), below: 0 };
+      for (let i = needs.length - 1; stock.left < 0 && i >= 0; i--) {
+        const missing = Math.min(needs[i].reserved, -stock.left);
         needs[i].reserved -= missing;
         needs[i].left += missing;
-        stock += missing;
+        stock.left += missing;
       }
       // Rule 256.
       if (supplies.some(({ madeFor }) => madeFor !== null)) {
@@ -453,7 +483,8 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       }
       const all = inLine(supplies);
       /** What all of them have left. */
-      let coming = sum(supplies, ({ left }) => left);
+      const parts = sum(supplies, ({ below }) => below);
+      const coming: Amount = { left: sum(supplies, ({ left }) => left) + Math.floor(parts / PARTS), below: parts % PARTS };
       /** For the rework that makes the item into one place: what cannot come to wait for it, and what can. */
       const divided = new Map<string, ReturnType<typeof inLine>[]>();
       for (const [i, need] of needs.entries()) {
@@ -461,35 +492,36 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
         // Rework: nothing is made from itself while enough else is there. If there is not, its order takes from itself first and leaves the rest to others.
         // What could come to wait for it comes after everything else, also when the two make the item into different places.
         // Nothing can wait for one that has nothing left to make.
-        const rework = need.left > 0 && need.by?.about === 'work_order' && need.by.item === item && need.by.quantity > 0 ? need.by : null;
+        const rework = isLeft(need) && need.by?.about === 'work_order' && need.by.item === item && need.by.quantity > 0 ? need.by : null;
         const own = rework?.place === spot.place ? rework : null;
-        if (own && stock + coming - own.left < need.left) coming -= cover(need, own);
-        const taken = Math.min(stock, need.left);
-        stock -= taken;
-        need.left -= taken;
-        if (rework && need.left > 0) {
+        if (own && isLess(together(stock, coming, own.left), need)) cover(need, own, coming);
+        takeBoth(stock, need);
+        if (rework && isLeft(need)) {
           let parts = divided.get(rework.place);
           if (!parts) {
             let atLast = waiting.get(rework.place);
             if (!atLast) waiting.set(rework.place, (atLast = waitingFor(item, rework.place)));
             divided.set(rework.place, (parts = [false, true].map((last) => inLine(supplies.filter((supply) => atLast.has(supply) === last)))));
           }
-          for (const part of parts) coming -= await coverFrom(part, need, own);
+          for (const part of parts) await coverFrom(part, need, coming, own);
         }
-        coming -= await coverFrom(all, need);
-        if (need.left <= 0 || reasons.has(item.id)) continue;
+        await coverFrom(all, need, coming);
+        if (!isLeft(need) || reasons.has(item.id)) continue;
         // Rule 258: what the last suggestion has too much, and then a new one.
         const last = suggestions[suggestions.length - 1];
         if (last) cover(need, last);
-        if (need.left <= 0) continue;
+        if (!isLeft(need)) continue;
         const { day, stated } = need;
         const until = Math.max(day, today + item.days_to_get_it) + item.days_together;
-        let needed = 0;
-        for (let j = i; j < needs.length && needs[j].day <= until; j++) needed += needs[j].left;
+        let [needed, below] = [0, 0];
+        for (let j = i; j < needs.length && needs[j].day <= until; j++) {
+          needed += needs[j].left;
+          below += needs[j].below;
+        }
         const start = Math.max(day - item.days_to_get_it, today);
         const line = suggestions.length;
         if (++suggested > MOST_SUGGESTIONS) return;
-        const opened = newSource(spot, { about: 'suggestion', id: '', number: '', line, quantity: raised(needed, item), day, stated, start });
+        const opened = newSource(spot, { about: 'suggestion', id: '', number: '', line, quantity: raised(needed + Math.ceil(below / PARTS), item), day, stated, start });
         suggestions.push(opened);
         cover(need, opened);
       }
@@ -530,9 +562,9 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
 
     // 3. Rule 259, from the bottom up.
     /** When a need is served, or what it waits for. */
-    const servedOf = ({ item, left, from }: Need) => ({
+    const servedOf = ({ item, left, below, from }: Need) => ({
       on: from.reduce((latest, { ready }) => Math.max(latest, ready), today),
-      waitsFor: [...(left > 0 ? [item] : []), ...from.flatMap(({ waitsFor }) => waitsFor)],
+      waitsFor: [...(isLeft({ left, below }) ? [item] : []), ...from.flatMap(({ waitsFor }) => waitsFor)],
     });
     for (const { members, ring } of await bottomUp(sources, ({ materials }) => materials.flatMap(({ from }) => from))) {
       // A ring goes through a work order that needs its own product, itself or through others: suggestions alone make none, because bills that do are not planned.
@@ -565,7 +597,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
     const late: { need: Need; line: PlanLateLine }[] = [];
     /** Rule 261. */
     const messagesAbout = (supply: Source) => {
-      const { about, id, item, place, quantity, day, stated, covers } = supply;
+      const { about, id, item, place, quantity, quantity_below, day, stated, covers } = supply;
       /** A day that has passed counts as today, but a message names it as it is. */
       const own = (one: Need | Source) => one.stated ?? one.day;
       const add = (kind: PlanMessage['kind'], wanted: { on?: number; stated?: number | null; quantity?: number }) =>
@@ -587,11 +619,12 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       const tooEarly = settings.too_early_days !== null && !covers.some(({ need }) => need.minimum);
       if (first && first.day < day) add('needed_earlier', { on: own(first), stated: first.stated });
       else if (first && tooEarly && first.day > day + settings.too_early_days!) add('too_early', { on: own(first), stated: first.stated });
-      const covered = sum(covers, (one) => one.quantity);
-      if (quantity > 0 && !covered) add('not_needed', {});
+      const covered = sum(covers, (one) => one.quantity) + Math.ceil(sum(covers, (one) => one.below) / PARTS);
+      if (isLeft({ left: quantity, below: quantity_below }) && !covered) add('not_needed', {});
       else if (covered) {
         const enough = raised(covered, item);
-        if (BigInt(quantity - enough) * BigInt(whole(100)) > BigInt(whole(settings.less_needed_percent)) * BigInt(quantity)) add('less_needed', { quantity: enough });
+        const all = BigInt(quantity) * BigInt(PARTS) + BigInt(quantity_below);
+        if ((all - BigInt(enough) * BigInt(PARTS)) * BigInt(whole(100)) > BigInt(whole(settings.less_needed_percent)) * all) add('less_needed', { quantity: enough });
       }
       if (supply.unacted) {
         const last = first && own(first) > own(supply) ? first : supply;
@@ -630,7 +663,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
             // What opened it is the first that it covers.
             opened_by_minimum: covers[0].need.minimum && covers[0].need.kind !== 'work_order_material',
             waits_for: idsOf(waitsFor),
-            needs: covers.slice(0, 5).map(({ need, quantity }) => ({ kind: need.kind, id: need.id, quantity, day: dayOf(need.day) })),
+            needs: covers.slice(0, 5).map(({ need, quantity, below }) => ({ kind: need.kind, id: need.id, quantity: quantity + Math.ceil(below / PARTS), day: dayOf(need.day) })),
             more_needs: Math.max(0, covers.length - 5),
           });
         }
@@ -647,10 +680,16 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
           const possible_on = waitsFor.length ? null : dayOf(on);
           late.push({ need, line: { sales_order_line: need.id!, item: item.id, place, quantity: need.quantity, day: dayOf(day), possible_on, waits_for: idsOf(firstFive(waitsFor)) } });
         }
-        const comes = supplies.map(({ about: kind, id, quantity, day }) => ({ kind, id, quantity, day }));
+        // What lies below the smallest quantity goes to the row that makes it whole, so that the rows add up to the cover.
+        let parts = 0;
+        const comes = supplies.map(({ about: kind, id, quantity, quantity_below, day }) => {
+          const before = Math.floor(parts / PARTS);
+          parts += quantity_below;
+          return { kind, id, quantity: quantity + Math.floor(parts / PARTS) - before, day };
+        });
         const goes = needs.map(({ kind, id, quantity, day }) => ({ kind, id, quantity: -quantity, day }));
         const rows = only && ([{ kind: 'stock', id: null, quantity: spot.usable, day: today }, ...comes, ...goes].sort((a, b) => a.day - b.day).map((row) => ({ ...row, day: dayOf(row.day) })) as PlanRow[]);
-        const without = spot.usable + sum(supplies, ({ quantity }) => quantity) - sum(needs, ({ quantity }) => quantity);
+        const without = spot.usable + sum(comes, ({ quantity }) => quantity) - sum(needs, ({ quantity }) => quantity);
         const waiting = stuck.sort((a, b) => byText(a.number, b.number)).map(({ id }) => id);
         answer.items.push({
           item: item.id,
