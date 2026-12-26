@@ -149,9 +149,10 @@ describe('planning with two servers and several people at once', () => {
       const open = await room.app.database.query<{ id: string }>(`select id from erp_suggestion where status = 'open' order by item_code limit 5`);
       const drafts = (await room.rows('erp_purchase_request')).length;
       const answers = await Promise.all(open.map(({ id }, i) => later(Math.random() * 1_200).then(() => buyers[i].action('erp_suggestion', 'test_accept', {}, id))));
-      const { ok = 0, PLAN_IS_BEING_WRITTEN = 0, DOCUMENT_NOT_FOUND = 0, ...others } = outcomes(answers);
+      // A suggestion that the new plan has replaced is missed by the platform, when it is gone before the button runs, or by the button itself.
+      const { ok = 0, PLAN_IS_BEING_WRITTEN = 0, DOCUMENT_NOT_FOUND = 0, RECORD_NOT_FOUND = 0, ...others } = outcomes(answers);
       expect(others).toEqual({});
-      [accepted, refused, gone] = [accepted + ok, refused + PLAN_IS_BEING_WRITTEN, gone + DOCUMENT_NOT_FOUND];
+      [accepted, refused, gone] = [accepted + ok, refused + PLAN_IS_BEING_WRITTEN, gone + DOCUMENT_NOT_FOUND + RECORD_NOT_FOUND];
       const run = await ended();
       expect(run).toMatchObject({ status: 'done', tries: 1 });
       expect((await room.rows('erp_purchase_request')).length - drafts).toBe(ok);

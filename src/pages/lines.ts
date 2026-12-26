@@ -1,12 +1,14 @@
 interface LinesToRead {
   objectName: string;
   relationshipField: string;
+  /** The field of this record that `relationshipField` has, where it is not the id. */
+  relationshipValueField?: string;
   columns: string[];
   /** Where a document has several tables, each says how it is called and what orders it. */
   title?: { en: string; 'zh-Hans': string };
   sortBy?: string;
   /** Which of the lines, where two tables show some each. */
-  filter?: { field: string; operator: 'equals'; value: string }[];
+  filter?: { field: string; operator: 'equals' | 'not_equals'; value: string }[];
 }
 
 /**

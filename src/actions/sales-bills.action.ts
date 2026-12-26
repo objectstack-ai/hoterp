@@ -1,6 +1,8 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
+import { receiveForSalesBill } from '../logic/money/pay.js';
 import { changeSalesBillDueDate, postSalesBill, reverseSalesBill } from '../logic/money/sales-bill-buttons.js';
+import { PAY_REFUSALS } from '../money/pay.js';
 import { DUE_DATE_REFUSALS, POST_BILL_REFUSALS, REVERSE_BILL_REFUSALS } from '../money/posting-bills.js';
 import { refusals } from '../posting/refusals.js';
 
@@ -41,11 +43,33 @@ export const PostSalesBill = defineAction({
   capabilities: ['api.read', 'api.write', 'api.transaction', 'log'],
 });
 
+/** Of a posted bill, while something is open on it. The draft it makes is opened. */
+export const ReceiveForSalesBill = defineAction({
+  ...onBill,
+  name: 'erp_receive_for_sales_bill',
+  label: 'Receive Payment',
+  icon: 'banknote',
+  variant: 'primary',
+  order: 1,
+  locations: ['record'],
+  requiredPermissions: ['erp_enter_money'],
+  visible: P`record.status == 'posted' && record.open_amount != null && record.open_amount > 0`,
+  description: 'Makes a draft payment of what is open on {{ record.bill_number }}. Change the amounts there if something else came in, then post it.',
+  submitText: 'Make Draft',
+  params: [{ name: 'money_account', label: 'Money Account', type: 'lookup', reference: 'erp_money_account', required: true, helpText: 'Where the money came in. It can be changed on the draft.' }],
+  successMessage: 'Draft {{ result.number }} is made. Check it and post it.',
+  onSuccess: { navigate: '/apps/app.objectstack.hoterp/erp_customer_payment/record/${result.id}' },
+  refusals: refusals(...PAY_REFUSALS),
+  handler: receiveForSalesBill,
+});
+
 export const ReverseSalesBill = defineAction({
   ...onBill,
   name: 'erp_reverse_sales_bill',
   label: 'Reverse',
   icon: 'undo-2',
+  // After everything else, so that it is not the first button of a posted bill.
+  order: 30,
   locations: ['record'],
   requiredPermissions: ['erp_manage_money'],
   visible: P`record.status == 'posted'`,

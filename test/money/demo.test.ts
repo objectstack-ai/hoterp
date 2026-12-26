@@ -71,6 +71,18 @@ describe('Money at Maple Lane Furniture', () => {
     expect(Object.fromEntries(said.map(([who, { total }]) => [who.slice(4), total]))).toEqual(Object.fromEntries(Object.entries(sums).filter(([, sum]) => sum)));
   });
 
+  it.each([['erp_sales_bill', 'erp_receivable'], ['erp_purchase_bill', 'erp_payable']])('every posted bill leads to what is open of it: %s', async (object, item) => {
+    const items = new Map((await office.rows(item)).map((row) => [row.id, row]));
+    const posted = await office.rows(object, { status: 'posted' });
+    const states = posted.map((bill) => {
+      const open = items.get(bill[item.slice(4)]);
+      expect(open, bill.bill_number).toMatchObject({ source_object: object, source_record: bill.id, source_document_number: bill.bill_number });
+      expect(Math.abs(Number(open!.amount)), bill.bill_number).toBe(Number(bill.total));
+      return open!.payment_state;
+    });
+    expect(states).toEqual(expect.arrayContaining(['open', 'paid']));
+  });
+
   // The README says so to whoever signs in as the accounts manager.
   it('has drafts that can be posted, and a bill that waits until Purchasing accepts what it costs', async () => {
     const draft = async (object: string, more: Record<string, unknown> = {}) => (await office.rows(object, { status: 'draft', ...more }))[0].id as string;
