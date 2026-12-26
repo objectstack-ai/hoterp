@@ -180,8 +180,8 @@ export const holdBatches = async (ctx: Ctx, batches: Batch[]): Promise<void> => 
 };
 
 /**
- * 118: a batch of which nothing is in the ledger, or nothing that was not reversed, is dated as if it were new. Answers the expiry that this replaced. The batch is held,
- * because another order may report into it, from another warehouse.
+ * 118: a batch of which nothing is in the ledger, or nothing that was not reversed, and that no other report in force names, is dated as if it were new. Answers the expiry that
+ * this replaced. The batch is held, because another order may report into it, from another warehouse.
  */
 export const dateBatch = async (ctx: Ctx, batch: AppRecord<'erp_batch'>, { order, product, report }: Plan): Promise<Replaced | undefined> => {
   const Batch = ctx.api.object('erp_batch');
@@ -189,6 +189,8 @@ export const dateBatch = async (ctx: Ctx, batch: AppRecord<'erp_batch'>, { order
   const where = { item: order.product, batch: batch.id };
   const rows = await Ledger.count({ where });
   if (rows && rows !== 2 * (await Ledger.count({ where: { ...where, reverses: { $ne: null } } }))) return;
+  // The pieces of that one wait to be inspected, or were rejected (rule 211 of docs/stages/06-quality/design.md).
+  if (await ctx.api.object('erp_production_report').count({ where: { batch: batch.id, status: 'posted', id: { $ne: report.id || '' } } })) return;
   const { made_on, expires_on } = (await Batch.findOne({ where: { id: batch.id } }))!;
   const [was, is] = [expires_on && dayText(expires_on), expiryOf(product, report.report_date) || (expires_on && dayText(expires_on)) || null];
   if (!made_on || dayText(made_on) !== report.report_date || is !== (was || null)) await Batch.update({ id: batch.id, made_on: report.report_date, expires_on: is });

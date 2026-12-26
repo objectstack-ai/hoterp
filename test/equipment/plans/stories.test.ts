@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MACHINES } from '../../fixtures/equipment';
 import { UNITS, type Role } from '../../fixtures/stock-company';
 import { createWorkshop, type Workshop } from '../../oracle/maintenance';
 import { furnish, playWorkshop, workplace, workshopStory, type Name, type WorkshopStep } from '../../oracle/maintenance-story';
@@ -34,6 +35,8 @@ describe('Stories of plans and their jobs, in the app and in the second calculat
   afterEach(() => vi.useRealTimers());
   beforeEach(async () => {
     await room.empty();
+    // A machine that the story before entered, or switched off, is not there yet in this one.
+    for (const { id, code } of await room.rows('erp_equipment')) if (!(code in MACHINES)) await room.engine.delete('erp_equipment', { where: { id }, context: { isSystem: true } });
     for (const { code, responsible } of places.machines) {
       const [there] = await room.rows('erp_equipment', { code });
       if (there) await room.change('erp_equipment', there.id, { responsible: users[responsible] });

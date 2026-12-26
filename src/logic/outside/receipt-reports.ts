@@ -238,7 +238,7 @@ export const writeReports = async (ctx: Ctx, reports: Reports, taken: Taken[]): 
     const sent = await sentChanges(ctx, { order, operations });
     await writeNumbers(ctx, id, ...changes.get(id)!, { order: { last_posted_on: today }, operations: sent }, numbersOf({ order, operations, materials, decimals }));
   }
-  for (const { plan, batch } of list) if (plan.inspected_by) await inspectPieces(ctx, { ...plan, batch });
+  for (const { plan, batch } of list) if (plan.inspected_by) await inspectPieces(ctx, { ...plan, inspected_by: plan.inspected_by, batch });
   reports.answer = { reports: list.map(({ plan }) => plan.report.report_number).join(', '), ...(redated.size ? { batches: [...redated].join(', ') } : {}) };
 };
 
@@ -273,5 +273,8 @@ export const stampReports = async (ctx: Ctx, { list }: Reports, posted_at: strin
 /** What Post answers: `answer` is that of the goods, with their `outcome`, and the numbers of the reports come with it. The sentences are `RECEIVED_OUTCOMES`. */
 export const withReports = ({ list, answer: said }: Reports, answer: Record<string, unknown>): Record<string, unknown> => {
   if (!list.length) return answer;
-  return { ...answer, ...said, outcome: ['reported', ...(said.batches ? ['expiry'] : []), ...(answer.outcome ? [answer.outcome] : [])].join('_and_') };
+  // Pieces that are inspected at the operation wait like goods do (rule 211 of docs/stages/06-quality/design.md).
+  const waiting = Number(answer.to_inspect || 0) + list.filter(({ plan }) => plan.inspected_by).length;
+  const outcome = ['reported', ...(said.batches ? ['expiry'] : []), ...(waiting ? ['to_inspect'] : []), ...(answer.count_again ? ['count_again'] : [])].join('_and_');
+  return { ...answer, ...said, ...(waiting ? { to_inspect: waiting } : {}), outcome };
 };

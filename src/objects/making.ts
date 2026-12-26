@@ -86,7 +86,7 @@ export const operationFields = {
   minutes: { ...QUANTITY, label: 'Minutes', min: 0, defaultValue: 0, inlineHelpText: 'For the quantity that the bill of materials makes.' },
   reported: { type: 'boolean' as const, label: 'Reported', defaultValue: false, inlineHelpText: 'Its pieces are reported. The last operation always is one that is reported.' },
   // Rules 201 and 210 of docs/stages/06-quality/design.md.
-  plan: { ...activePlan, label: 'Inspection Plan', relatedList: false as const, inlineHelpText: 'Its good pieces are inspected by this plan before they go on. Such an operation is always one that is reported. Nothing is inspected by it yet.' },
+  plan: { ...activePlan, label: 'Inspection Plan', relatedList: false as const, inlineHelpText: 'Its good pieces are inspected by this plan before they go on. Such an operation is always one that is reported.' },
   instructions: { type: 'textarea' as const, label: 'Instructions', maxLength: 10000 },
   // Rule 271 of docs/stages/05/design.md: an operation that names one is done outside.
   service: {

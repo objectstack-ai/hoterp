@@ -6,6 +6,7 @@ import { SENT_REFUSALS } from '../outside/sending.js';
 import { POSTING_REFUSALS } from '../posting/posting.js';
 import { refusals, type RefusalCode } from '../posting/refusals.js';
 import { WORK_ORDER_REFUSALS } from '../production/work-orders.js';
+import { reportOutcomes } from '../quality/workshop/report-outcomes.js';
 
 /** What a button here may refuse with: these codes, and those of the functions that all of them use. */
 const mayRefuse = (...codes: RefusalCode[]) => refusals(...new Set<RefusalCode>([...POSTING_REFUSALS, ...WORK_ORDER_REFUSALS, 'NOT_ALLOWED', 'DOCUMENT_BUSY', ...codes]));
@@ -62,18 +63,13 @@ export const ReportOperation = defineAction({
     { name: 'report_anyway', label: 'Report Anyway', type: 'boolean', defaultValue: false, helpText: 'Although the stock does not have all the materials. The next report takes the rest.' },
   ],
   successMessage: '{{ result.report_number }} is posted.',
-  outcomeMessages: {
-    count_again: '{{ result.report_number }} is posted. What it moved may already have been part of a count, so count these again: {{ result.count_again }}.',
-    expiry: '{{ result.report_number }} is posted. Batch {{ result.batch }} was to expire on {{ result.was }}. It was made on {{ result.made_on }}, so it expires on {{ result.expires_on }}.',
-    count_again_and_expiry:
-      '{{ result.report_number }} is posted. Batch {{ result.batch }} was to expire on {{ result.was }}. It was made on {{ result.made_on }}, so it expires on {{ result.expires_on }}. What the report moved may already have been part of a count, so count these again: {{ result.count_again }}.',
-  },
+  outcomeMessages: reportOutcomes('{{ result.report_number }}'),
   refreshAfter: true,
   ai: {
     exposed: true,
     requiresConfirmation: true,
     description:
-      'Reports production at one operation of a released work order, and posts it at once: good pieces, scrapped pieces with a reason, and minutes. It takes the materials of the operation out of stock, and good pieces of the last operation come into stock. It cannot be edited afterwards, only reversed.',
+      'Reports production at one operation of a released work order, and posts it at once: good pieces, scrapped pieces with a reason, and minutes. It takes the materials of the operation out of stock, and good pieces of the last operation come into stock or wait for their inspection. It cannot be edited afterwards, only reversed.',
   },
   refusals: postingMayRefuse,
   handler: reportOperation,
@@ -113,18 +109,13 @@ export const PostProductionReport = defineAction({
   visible: P`record.status == 'draft'`,
   confirmText: 'Post {{ record.report_number }} with the date it has? It can no longer be changed then, only reversed.',
   successMessage: '{{ record.report_number }} is posted.',
-  outcomeMessages: {
-    count_again: '{{ record.report_number }} is posted. What it moved may already have been part of a count, so count these again: {{ result.count_again }}.',
-    expiry: '{{ record.report_number }} is posted. Batch {{ result.batch }} was to expire on {{ result.was }}. It was made on {{ result.made_on }}, so it expires on {{ result.expires_on }}.',
-    count_again_and_expiry:
-      '{{ record.report_number }} is posted. Batch {{ result.batch }} was to expire on {{ result.was }}. It was made on {{ result.made_on }}, so it expires on {{ result.expires_on }}. What the report moved may already have been part of a count, so count these again: {{ result.count_again }}.',
-  },
+  outcomeMessages: reportOutcomes('{{ record.report_number }}'),
   refreshAfter: true,
   ai: {
     exposed: true,
     requiresConfirmation: true,
     description:
-      'Posts a draft production report: takes the materials of the operation out of stock, brings good pieces of the last operation into stock, and changes how far the work order is. It cannot be edited afterwards, only reversed.',
+      'Posts a draft production report: takes the materials of the operation out of stock, brings good pieces of the last operation into stock or lets them wait for their inspection, and changes how far the work order is. It cannot be edited afterwards, only reversed.',
   },
   refusals: postingMayRefuse,
   handler: postDraftReport,
@@ -151,7 +142,7 @@ export const ReverseProductionReport = defineAction({
       '{{ record.report_number }} is reversed by {{ result.report_number }}. It may already have been part of a count, so count these again: {{ result.count_again }}.',
   },
   refreshAfter: true,
-  refusals: mayRefuse('NOT_POSTED', 'ALREADY_REVERSED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'MORE_THAN_GIVEN', 'LESS_USED_THAN_ZERO', ...ONLY_RECEIVED_REFUSALS, ...SENT_REFUSALS),
+  refusals: mayRefuse('NOT_BUILT_YET', 'NOT_POSTED', 'ALREADY_REVERSED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'MORE_THAN_GIVEN', 'LESS_USED_THAN_ZERO', ...ONLY_RECEIVED_REFUSALS, ...SENT_REFUSALS),
   handler: reverseReport,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,

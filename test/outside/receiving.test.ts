@@ -241,6 +241,35 @@ describe('Receiving outside work', () => {
     expect([(await room.made(order.id, 20))[0], (await room.made(order.id, 30))[0], (await room.onHand())['FRAME MAIN']]).toEqual([0, 0, undefined]);
   });
 
+  // Rules 202, 210 and 211 of docs/stages/06-quality/design.md, for an operation that a supplier does.
+  it('pieces of an operation with an inspection plan wait, and go on when they are accepted', async () => {
+    const [{ id: responsible }] = await room.rows('sys_user', { email: 'qualitymanager@example.com' }) as [{ id: string }];
+    const plan = (await room.create('qualityManager', 'erp_inspection_plan', { name: 'Coating', responsible })).id;
+    const order = await room.draftWorkOrder({ product: 'FRAME', quantity: 20 });
+    await room.good(room.change(order.id, 20, { plan }));
+    await room.good(room.release(order.id));
+    await room.did(order.id, 10, 12);
+    const { lines: [coat] } = await room.confirmedPurchase('Bright Coating', [{ for: [order.id], quantity: 20 }]);
+    const waits = async () => Number((await room.operation(order.id, 20)).to_inspect_quantity ?? 0);
+    const readyToPack = async () => (await room.made(order.id, 30))[2];
+
+    const { id, said } = await room.receiveWork([{ for: coat!, good: 10, scrapped: 1 }, { for: line, good: 5 }]);
+    expect(said).toMatchObject({ outcome: 'reported_and_to_inspect', to_inspect: 1 });
+    expect([await waits(), await readyToPack()]).toEqual([10, 0]);
+    expect(await room.delivered(coat!)).toEqual([10, 10]);
+    const [report] = await room.reportsOf(order.id);
+    const [inspection, ...others] = await room.rows('erp_inspection', { source_record: report!.id });
+    expect(others).toEqual([]);
+    expect(inspection).toMatchObject({ kind: 'made', plan, quantity: 10, source_document_number: report!.report_number });
+
+    // Until the card of the reversal is built (src/logic/quality/workshop/reversal.ts), nothing of it goes back.
+    expect(await room.tryReverse(id)).toMatchObject(refused('NOT_BUILT_YET'));
+    expect(await room.delivered(coat!)).toEqual([10, 10]);
+
+    await room.good(room.press('erp_inspection', 'erp_finish_inspection', inspection!.id, 'inspector', {}));
+    expect([await waits(), await readyToPack()]).toEqual([0, 10]);
+  });
+
   it('EX-05-49 who may', async () => {
     const receipt = await room.draftReceipt([{ for: line, good: 10, scrapped: 1 }]);
     expect(await room.postReceipt(receipt.id, 'shopFloor')).toMatchObject({ ok: false, status: 403 });

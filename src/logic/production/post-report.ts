@@ -62,6 +62,7 @@ export const postReport = async (ctx: Ctx, { read, take }: { read(): Promise<Ent
     const { id: _id, report_number: _number, ...fields } = report;
     Object.assign(fields, { batch: batch && batch.id, started_key: null });
     let replaced: Replaced | undefined;
+    let inspection: string | undefined;
     await holdBatches(ctx, [batch]);
     // 3. The balances, 4. what reads the ledger, 5. the order and the ledger rows.
     const overtaken = await postRows(ctx, {
@@ -81,14 +82,12 @@ export const postReport = async (ctx: Ctx, { read, take }: { read(): Promise<Ent
           nameRows(rows, { id, report_number });
         }
         await writeHourlyRates(ctx, [{ id: report.id!, work_center: operation.work_center }]);
-        if (plan.inspected_by) await inspectPieces(ctx, { ...plan, batch });
+        if (plan.inspected_by) inspection = await inspectPieces(ctx, { ...plan, inspected_by: plan.inspected_by, batch });
       },
       atPosting: async (posted_at) => { await ctx.api.object('erp_production_report').update({ id: report.id!, ...(entered.id ? fields : {}), posted_at }); },
     });
     const recount = await countAgainAnswer(ctx, overtaken);
-    return {
-      id: report.id, report_number: report.report_number, ...recount,
-      ...(replaced ? { ...replaced, outcome: recount.outcome ? 'count_again_and_expiry' : 'expiry' } : {}),
-    };
+    const told = [...(inspection ? ['to_inspect'] : []), ...(recount.outcome ? [recount.outcome] : []), ...(replaced ? ['expiry'] : [])];
+    return { id: report.id, report_number: report.report_number, ...recount, ...replaced, ...(inspection ? { inspection } : {}), ...(told.length ? { outcome: told.join('_and_') } : {}) };
   });
 };
