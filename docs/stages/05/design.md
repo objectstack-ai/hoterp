@@ -34,8 +34,8 @@ The whole stage is agreed once and built in three parts, each of which can be in
   it also for orders that were not finished before.
 
 The parts are accepted one by one: 5A with EX-05-01 to EX-05-30, EX-05-61 to EX-05-80, EX-05-94, EX-05-106 to EX-05-111, EX-05-113,
-EX-05-117 and EX-05-122, 5B with EX-05-31 to EX-05-49, EX-05-81 to EX-05-93, EX-05-95 to EX-05-105, EX-05-112, EX-05-114 to EX-05-116,
-EX-05-118 to EX-05-121, 5C with EX-05-51 to EX-05-60.
+EX-05-117 and EX-05-129, 5B with EX-05-31 to EX-05-49, EX-05-81 to EX-05-93, EX-05-95 to EX-05-105, EX-05-112, EX-05-114 to EX-05-116,
+EX-05-118, EX-05-119, EX-05-127, EX-05-128, 5C with EX-05-51 to EX-05-60.
 
 ## Words used here
 

@@ -23,7 +23,7 @@ right before you confirm both. An operation stays on the list until its purchase
 ## Order by Hand
 
 On a draft purchase order, choose **For Operation** on a line. The service, its unit and the warehouse where the finished product goes are filled in. You can choose another warehouse
-if the pieces are delivered elsewhere. **Work to Do** on the line names the work order, the operation and the product.
+if the pieces are delivered elsewhere. **Work to Do** on the line names the work order, the operation and the product, and gives the instructions.
 
 This also works before the work order is released, for example to book a coater early. What you order for more pieces than the work order makes shows under **Not Needed**.
 
@@ -51,6 +51,7 @@ press **Reopen** and **Confirm**, and print the order again. It then has a new r
 | An operation after it scraps pieces | One more has to be done, so the operation is on **Outside: To Order** again. |
 | The supplier will be late | Tick the line under **To Receive** and press **Change Dates**. **Expected On** of the operation follows. |
 | Another supplier takes over | Close the first purchase order, and take back the pieces that are still there. Then press **Reopen** on the work order, change the **Supplier** on the operation, and press **Release**. **Order Outside Work** orders the rest from the new one. |
+| The work is done in the house after all | Close the purchase order first, and take back the pieces that are still there. Then press **Reopen** on the work order, empty the **Service** on the operation, and press **Release**. If you reopen the purchase order later, all that is open on it stands on **Outside: Not Needed Any More**. Lower its quantity to what was received and press **Confirm**, or press **Close** again. |
 | A purchase order is not wanted at all | Press **Cancel Order**. Once a receipt has brought something for it, even only spoiled pieces, press **Close** instead. |
 
 **Copy** leaves lines for outside work out, because they are for one work order. The message says how many. An order that has nothing else is not copied.

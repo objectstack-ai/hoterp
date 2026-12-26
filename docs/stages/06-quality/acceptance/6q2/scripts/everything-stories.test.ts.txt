@@ -1,0 +1,17 @@
+import { tellMakingStories } from '../../making/issues/storyteller';
+import { goodsActs } from '../../orders/goods/story-acts';
+import { returnActs } from '../../orders/returns/story-acts';
+import { orderActs, trade } from '../../orders/storyteller';
+import { heldQuality, holdActs } from '../held-story-acts';
+import { inspectionActs } from '../story-acts';
+
+const { 'share out': _, ...ordering } = { ...orderActs, ...goodsActs, ...returnActs };
+
+/**
+ * Everything of part 6Q-2 in one company (docs/stages/06-quality/design.md, rules 202 to 219), beside sales and purchases: reports are inspected, their pieces decided about, taken back and
+ * reversed, goods that are held go to the workshop with *Rework* and come back, and batches are blocked in between. `STORIES=40 FROM_SEED=100` tells others.
+ */
+tellMakingStories('Random stories of the whole workshop with inspections agree with the second calculation', {
+  kinds: { closing: false, count: false }, making: ['issues', 'material returns', 'reports', 'report anyway'], trade: trade(), decisions: true,
+  acts: { ...ordering, ...inspectionActs, ...holdActs }, quality: heldQuality({ 'back from the workshop': true }), seeds: [1, 2], length: 250,
+});
