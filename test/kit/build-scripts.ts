@@ -9,6 +9,7 @@ import { promisify } from 'node:util';
 const ROOT = resolve(import.meta.dirname, '../..');
 const CLI = join(ROOT, 'node_modules/.bin/objectstack');
 const KEPT = join(ROOT, 'node_modules/.cache/hoterp-scripts');
+const TYPES = join(ROOT, 'src/types/objectstack.d.ts');
 
 /** What the build makes of the functions that hooks, actions and jobs name as their `handler`: the `body` of each, by its name. */
 export type Scripts = Record<'hooks' | 'actions' | 'jobs', Record<string, unknown>>;
@@ -24,6 +25,8 @@ const version = () => {
 
 const build = async () => {
   const file = join(KEPT, `${version()}.json`);
+  // Every build checks our functions against the types of our objects, also that of a test with a configuration of its own. Git does not keep them.
+  if (!existsSync(file) || !existsSync(TYPES)) await promisify(execFile)(CLI, ['generate', 'types'], { cwd: ROOT, maxBuffer: 1e8 });
   if (!existsSync(file)) {
     const directory = await mkdtemp(join(tmpdir(), 'hoterp-build-'));
     try {
