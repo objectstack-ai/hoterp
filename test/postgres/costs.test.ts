@@ -150,18 +150,21 @@ describe('Costs at the same moment', () => {
     await asWorkedOutAfresh('DESK', 'SCREW');
 
     // Both servers are about to write the rows of an item, and are kept from it. Then one is no more. Each goes through the items in an order of its own: where both begin with the same one, one of them only waits for
-    // the other, and it is tried again.
+    // the other, and it is tried again. With four items that is one try in four. With two it was every other one, and six in a row that failed were no rarity.
+    const four = ['DESK', 'SCREW', 'OIL', 'TOP'];
+    await room.receive('MAIN', [{ item: 'OIL', quantity: 500, unit_cost: 3 }, { item: 'TOP', quantity: 500, unit_cost: 4 }], { date: day(-4) });
+    await valued(...four);
     const bothAreWriting = async () => {
-      await room.issue('MAIN', [{ item: 'DESK', quantity: 1 }, { item: 'SCREW', quantity: 7 }], { date: day(-4) });
-      const before = await averages();
+      await room.issue('MAIN', four.map((item) => ({ item, quantity: 7 })), { date: day(-4) });
       const kept = room.app.database.query(`begin; lock table erp_value_ledger in exclusive mode; select pg_sleep(11); commit`);
       const both = await vi.waitFor(async () => {
         const [{ waiting }] = await room.app.database.query<{ waiting: string }>(`select count(*) as waiting from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock' and query ilike 'insert into "erp_value_ledger"%'`);
         expect(Number(waiting)).toBe(2);
       }, { timeout: 6_000, interval: 100 }).then(() => true, () => false);
-      if (both) return { before, kept };
+      // Read now: while the two wait, nobody can write.
+      if (both) return { before: await averages(), kept };
       await kept;
-      await valued('DESK', 'SCREW');
+      await valued(...four);
       return null;
     };
     let writing: Awaited<ReturnType<typeof bothAreWriting>> = null;
@@ -170,7 +173,7 @@ describe('Costs at the same moment', () => {
     await room.app.kill(another);
     expect(await averages()).toEqual(writing!.before);
     await writing!.kept;
-    await asWorkedOutAfresh('DESK', 'SCREW');
+    await asWorkedOutAfresh(...four);
     await room.valuesAddUp();
   });
 });
