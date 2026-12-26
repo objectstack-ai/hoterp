@@ -74,8 +74,8 @@ describe('A draft bill', () => {
     };
     expect([await of(day(-1)), await of(day())]).toEqual([125, 111.11]);
     const early = await office.call('accounts', 'POST', '/data/erp_sales_bill', { customer: office.idOf('NORTH'), currency: 'EUR', bill_date: day(-11) });
-    expect(early).toMatchObject({ ok: false, status: 400 });
-    expect(early.message).toMatch(/EUR/);
+    expect(early.ok).toBe(false);
+    expect(early.message).toBe(`There is no exchange rate for EUR on ${day(-11)}. Ask the accounts manager to enter one.`);
   });
 
   it('EX-03-11: the due date comes from the terms', async () => {

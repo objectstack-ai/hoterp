@@ -14,6 +14,37 @@ export const CURRENCY_OF_PARTY = `
         }`;
 
 /**
+ * `companyCurrency()`: the currency of the company, or nothing while none is chosen. `needCompanyCurrency()` refuses while none is chosen (rule 93 of docs/stages/03/design.md): whatever saves
+ * or posts a bill, a credit, a receipt or a payment calls it first.
+ *
+ * PLATFORM-GAP objectstack-ai/objectstack#45099, see `partyOnOrder`. A later version of the platform gives a body `ctx.currency`, which knows the environment variable too.
+ */
+export const COMPANY_CURRENCY = `
+let currencyOfCompany;
+const companyCurrency = async () => {
+  const organization_id = ctx.user?.organizationId ?? ctx.session?.organizationId;
+  currencyOfCompany ??= ctx.currency ?? (await ctx.api.object('sys_setting').findOne({
+    where: { namespace: 'localization', key: 'currency', scope: 'tenant', ...(organization_id ? { organization_id } : {}) },
+  }))?.value;
+  return currencyOfCompany;
+};
+const needCompanyCurrency = async () => {
+  if (!(await companyCurrency())) throw { code: 'COMPANY_CURRENCY_MISSING' };
+};
+`;
+
+/**
+ * Rule 94, before `CURRENCY_OF_PARTY`: a form fills in the currency of the customer or supplier that is chosen, also on a document that has lines, and
+ * also when the one that was there is chosen again. Its lines keep their prices, so it keeps its currency. Any other currency is left as it is, and the platform refuses it from the
+ * first line on, also when that was deleted again.
+ *
+ * PLATFORM-GAP: `lookupAutofill` has no condition, so the form shows the other currency until the document is saved.
+ */
+export const CURRENCY_STAYS_WITH_LINES = `
+        if (before && before.last_line_number > 0 && party && next.currency !== before.currency && (next.currency || null) === (party.currency || null))
+          ctx.input.currency = next.currency = before.currency;`;
+
+/**
  * For the hook of an order, on insert and update, after `draftOnly` and `keptOnOrder`: what comes from the customer or the supplier. A new order gets it
  * whoever makes it, so what an action gives it stays. Later only what a person saves counts, and an action's write is left as it is.
  *

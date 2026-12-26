@@ -22,11 +22,12 @@ const EMPTIED_LAST = ['erp_tax_rate', 'erp_payment_terms', 'erp_bill_category', 
 type Room = Pick<Awaited<ReturnType<typeof openOrderroom>>, 'create' | 'idOf' | 'know' | 'rows'>;
 /** What every office does, whether the app runs in the test or on PostgreSQL: rates, terms, bills and payments by the names the examples use. */
 const accountsOffice = ({ create, idOf, know, rows }: Room) => {
+  let openings = 930;
   const drafts = (object: 'erp_sales_bill' | 'erp_purchase_bill', party: 'customer' | 'supplier') => async (
     { with: code = party === 'customer' ? 'NORTH' : 'MILL', lines = [], ...others }: { with?: string; lines?: BillLineOf[]; [field: string]: unknown }, by: Role | User = 'accounts',
   ) => {
-    // An opening has its number in the old system.
-    const { id } = await create(by, object, { [party]: idOf(code), ...(others.kind === 'opening' && party === 'customer' ? { reference: 'INV-0931' } : {}), ...others });
+    // An opening has its number in the old system, and no other of the same party has it.
+    const { id } = await create(by, object, { [party]: idOf(code), ...(others.kind === 'opening' && party === 'customer' ? { reference: `INV-${++openings}` } : {}), ...others });
     const ids: string[] = [];
     for (const { tax, ...line } of lines) {
       const values = { [object.slice(4)]: id, ...(tax === undefined ? {} : { tax_rate: tax && idOf(tax) }), ...(line.order_line || line.movement_line ? {} : { category: idOf('Freight') }), ...line };
