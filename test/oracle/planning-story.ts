@@ -13,8 +13,8 @@ const ONE = 10n ** BigInt(PLACES);
 const MADE = ['CHAIR', 'DESK', 'FRAME', 'TOP'];
 const BOUGHT = ['BOARD', 'GLUE', 'LEG', 'SCREW'];
 
-/** What a company may have in its books. `circles`: a frame may be made from a desk. `rework`: some work orders make an item out of itself. `places`: more of them do, between places that are planned by themselves. */
-export function randomBooks({ seed, today, circles = false, rework = false, places = false }: { seed: number; today: Day; circles?: boolean; rework?: boolean; places?: boolean }): PlanBooks {
+/** What a company may have in its books. `circles`: a frame may be made from a desk. `rework`: some work orders make an item out of itself. `places`: more of them do, between places that are planned by themselves. `halves`: some drafts ask for a part of a piece, which nobody could submit or confirm (rule 255); the rest stays as it is without. */
+export function randomBooks({ seed, today, circles = false, rework = false, places = false, halves = false }: { seed: number; today: Day; circles?: boolean; rework?: boolean; places?: boolean; halves?: boolean }): PlanBooks {
   const { between, chance, pick } = dice(seed);
   const day = (from = -5, to = 40) => addDays(today, between(from, to));
   const maybeDay = () => (chance(0.75) ? day() : null);
@@ -100,6 +100,12 @@ export function randomBooks({ seed, today, circles = false, rework = false, plac
     for (let more = between(0, 3); more > 0; more -= 1) {
       const number = purchases.length + 1;
       purchases.push({ order: `P${number}`, number, line: 1, item, warehouse: place(), quantity: String(chance(0.5) ? pieces : between(1, pieces)), confirmed: chance(0.6), expected: maybeDay(), date: day(-10, 10), entered: day(-20, 0) });
+    }
+  }
+  if (halves) {
+    const other = dice(seed + 1_000_000);
+    for (const line of [...requests.filter(({ submitted }) => !submitted), ...purchases.filter(({ confirmed }) => !confirmed), ...workOrders.filter(({ live }) => !live)]) {
+      if (other.chance(0.7) && line.quantity !== '0') line.quantity = formatDecimal(parseDecimal(line.quantity)! - BigInt(other.pick([1, 5, 9])) * (ONE / ('item' in line && line.item === 'GLUE' ? 1000n : 10n)));
     }
   }
   const planned = (): HowPlanned => pick<HowPlanned>(['with the main one', 'with the main one', 'by itself', 'not at all']);

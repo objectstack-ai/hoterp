@@ -29,6 +29,9 @@ const DRUM = 'XDR';
 const PALLET = 'XPX';
 const ROLL = 'XRO';
 
+/** What goes into the big desk is planned by need (./planning/company.ts), and everything else by level. */
+const boughtByNeed = (days_to_get_it: number, more: { in_multiples_of?: number } = {}) => ({ planned_by: 'need', get_it_by: 'buying', days_to_get_it, ...more }) as const;
+
 const groups = defineSeed(ItemGroup, {
   env,
   externalId: 'name',
@@ -42,7 +45,7 @@ const items = defineSeed(Item, {
   env,
   externalId: 'code',
   records: [
-    { code: 'BRD-OAK-18', name: 'Oak Panel 18 mm', item_group: 'Boards', base_unit: PIECE, decimals: 0, preferred_supplier: 'S-1001', inspect_when_received: 'Panels, Surface and Thickness', description: '2440 × 1220 mm, both sides sanded.' },
+    { code: 'BRD-OAK-18', name: 'Oak Panel 18 mm', item_group: 'Boards', base_unit: PIECE, decimals: 0, preferred_supplier: 'S-1001', inspect_when_received: 'Panels, Surface and Thickness', description: '2440 × 1220 mm, both sides sanded.', ...boughtByNeed(10, { in_multiples_of: 40 }) },
     { code: 'BRD-BIR-12', name: 'Birch Plywood 12 mm', item_group: 'Boards', base_unit: PIECE, decimals: 0, preferred_supplier: 'S-1002', description: '2440 × 1220 mm. Backs and drawer bottoms.' },
     { code: 'BRD-MDF-18', name: 'White MDF Panel 18 mm', item_group: 'Boards', base_unit: PIECE, decimals: 0, preferred_supplier: 'S-1001', description: '2800 × 2070 mm.' },
     { code: 'EDG-OAK-22', name: 'Oak Edging 22 mm', item_group: 'Boards', base_unit: METRE, decimals: 2, preferred_supplier: 'S-1001' },
@@ -50,9 +53,9 @@ const items = defineSeed(Item, {
     { code: 'SCR-6X60', name: 'Wood Screw 6 × 60 mm', item_group: 'Hardware', base_unit: PIECE, decimals: 0, barcode: '2000000000039' },
     { code: 'DOW-8X40', name: 'Beech Dowel 8 × 40 mm', item_group: 'Hardware', base_unit: PIECE, decimals: 0 },
     { code: 'HNG-35', name: 'Concealed Hinge 35 mm', item_group: 'Hardware', base_unit: PIECE, decimals: 0, preferred_supplier: 'S-1004' },
-    { code: 'RUN-450', name: 'Drawer Runner 450 mm', item_group: 'Hardware', base_unit: PAIR, decimals: 0, description: 'Left and right, with screws.' },
-    { code: 'HDL-128', name: 'Brass Handle 128 mm', item_group: 'Hardware', base_unit: PIECE, decimals: 0, preferred_supplier: 'S-1004' },
-    { code: 'LEG-710', name: 'Steel Table Leg 710 mm', item_group: 'Hardware', base_unit: PIECE, decimals: 0, preferred_supplier: 'S-1004' },
+    { code: 'RUN-450', name: 'Drawer Runner 450 mm', item_group: 'Hardware', base_unit: PAIR, decimals: 0, description: 'Left and right, with screws.', ...boughtByNeed(6) },
+    { code: 'HDL-128', name: 'Brass Handle 128 mm', item_group: 'Hardware', base_unit: PIECE, decimals: 0, preferred_supplier: 'S-1004', ...boughtByNeed(5) },
+    { code: 'LEG-710', name: 'Steel Table Leg 710 mm', item_group: 'Hardware', base_unit: PIECE, decimals: 0, preferred_supplier: 'S-1004', ...boughtByNeed(7, { in_multiples_of: 4 }) },
     { code: 'OIL-NAT', name: 'Hardwax Oil Natural', item_group: 'Oil and Glue', base_unit: LITRE, decimals: 3, batch_tracked: true, preferred_supplier: 'S-1005' },
     { code: 'OIL-WHT', name: 'Hardwax Oil White', item_group: 'Oil and Glue', base_unit: LITRE, decimals: 3, batch_tracked: true },
     { code: 'GLU-WOOD', name: 'Wood Glue', item_group: 'Oil and Glue', base_unit: KILOGRAM, decimals: 3, batch_tracked: true, preferred_supplier: 'S-1006' },
@@ -60,7 +63,7 @@ const items = defineSeed(Item, {
     { code: 'PCK-DESK', name: 'Flat Carton for Desks', item_group: 'Packaging', base_unit: PIECE, decimals: 0, preferred_supplier: 'S-1007' },
     { code: 'PCK-FILM', name: 'Stretch Film', item_group: 'Packaging', base_unit: ROLL, decimals: 0 },
     { code: 'DSK-120', name: 'Oak Desk 120 cm', item_group: 'Desks and Tables', base_unit: PIECE, decimals: 0, tax_rate: RATE.sales, barcode: '2000000000053', inspect_when_returned: 'Returned Furniture' },
-    { code: 'DSK-160', name: 'Oak Desk 160 cm', item_group: 'Desks and Tables', base_unit: PIECE, decimals: 0, tax_rate: RATE.sales, barcode: '2000000000060' },
+    { code: 'DSK-160', name: 'Oak Desk 160 cm', item_group: 'Desks and Tables', base_unit: PIECE, decimals: 0, tax_rate: RATE.sales, barcode: '2000000000060', planned_by: 'need', get_it_by: 'making', days_to_get_it: 5 },
     { code: 'TBL-180', name: 'Dining Table 180 cm', item_group: 'Desks and Tables', base_unit: PIECE, decimals: 0, tax_rate: RATE.sales, barcode: '2000000000077' },
     { code: 'CHR-OAK', name: 'Oak Chair', item_group: 'Chairs', base_unit: PIECE, decimals: 0, tax_rate: RATE.sales, barcode: '2000000000084' },
     { code: 'CHR-UPH', name: 'Upholstered Chair', item_group: 'Chairs', base_unit: PIECE, decimals: 0, tax_rate: RATE.sales, barcode: '2000000000091' },
@@ -104,8 +107,8 @@ const warehouses = defineSeed(Warehouse, {
   records: [
     { code: 'WORKSHOP', name: 'Main Warehouse', keeper: 'Dana Whitfield', address: { street: '14 Maple Lane', city: 'Millbrook', state: 'VT', postalCode: '05999', countryCode: 'US' } },
     { code: 'STORE', name: 'Shop', keeper: 'Marcus Reyes', address: { street: '2 Market Square', city: 'Millbrook', state: 'VT', postalCode: '05999', countryCode: 'US' } },
-    // For what customers send back, so that a broken desk is not reserved for the next customer.
-    { code: 'RETURNS', name: 'Returns', keeper: 'Dana Whitfield', address: { street: '14 Maple Lane', city: 'Millbrook', state: 'VT', postalCode: '05999', countryCode: 'US' } },
+    // For what customers send back, so that a broken desk is not reserved for the next customer. Nor does the plan count on it.
+    { code: 'RETURNS', name: 'Returns', keeper: 'Dana Whitfield', planned: 'not_at_all', address: { street: '14 Maple Lane', city: 'Millbrook', state: 'VT', postalCode: '05999', countryCode: 'US' } },
   ],
 });
 

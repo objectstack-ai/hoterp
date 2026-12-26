@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { day } from '../../fixtures/stock-company';
 import { openBilling, type Billing } from './acts';
 
@@ -344,6 +344,10 @@ describe('Bills to customers, agreed later', () => {
     const draft = await office.draftSalesBill({ lines: [{ price: 5 }] });
     const engine = office.stack.kernel.getService<any>('objectql');
     const [{ id, created_at, updated_at, ...setting }] = await office.rows('sys_setting', { namespace: 'localization', key: 'currency' });
+    // Since the first bill the platform remembers the currency, and as long as it runs nothing makes it forget. A company without one has not come so far.
+    const settings = office.stack.kernel.getService<any>('settings');
+    const answers = settings.getMany.bind(settings);
+    const forgets = vi.spyOn(settings, 'getMany').mockImplementation(async (...asked: unknown[]) => ({ ...(await answers(...asked)), currency: { value: null } }));
     await engine.delete('sys_setting', { where: { id }, context: { isSystem: true } });
     const message = 'The currency of your company is not chosen yet. An administrator chooses it in Setup, under Company Settings › Language & Region. It cannot be changed afterwards.';
     try {
@@ -357,6 +361,7 @@ describe('Bills to customers, agreed later', () => {
       expect(await office.bill(order)).toMatchObject({ status: 409, code: 'COMPANY_CURRENCY_MISSING', message });
       expect((await office.rows('erp_sales_bill')).map(({ status }) => status)).toEqual(['draft']);
     } finally {
+      forgets.mockRestore();
       await office.stack.seed('sys_setting', [setting]);
     }
     await office.posted(draft);
