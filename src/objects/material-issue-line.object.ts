@@ -79,6 +79,9 @@ export const MaterialIssueLine = ObjectSchema.create({
     base_quantity: { ...countedQuantity('In Base Units'), defaultValue: undefined },
     base_unit: storedBaseUnit,
     hold: holdOfLine,
+    // Rule 214 of docs/stages/06-quality/design.md: on a line of a return that names a hold, what it took off each decision when it was posted, so that its reversal puts back exactly
+    // that. *Return* writes an empty list, and by it such a line is known. ⛔ Empty on every other line.
+    taken_off: { type: 'json', label: 'Taken off Decisions', readonly: true, hidden: true },
   },
   validations: [atMostFiveDecimals('quantity', 'Line {{ record.line_number }}: the quantity')],
   // By batch: Where Did It Go.

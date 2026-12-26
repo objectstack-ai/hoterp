@@ -112,7 +112,9 @@ export const activePlan = {
   deleteBehavior: 'restrict' as const,
   lookupFilters: [{ field: 'active', operator: 'eq' as const, value: true }],
 };
-/** The hold whose goods a line takes (rule 214). *Scrap*, *Return to Supplier* and *Rework* write it, and never a person. */
+/**
+ * The hold whose goods a line takes, or brings back from the workshop (rule 214). *Scrap*, *Return to Supplier*, *Rework* and *Return* of materials write it, and never a person.
+ */
 export const holdOfLine = {
   type: 'lookup' as const,
   label: 'Held Goods',

@@ -55,6 +55,10 @@ goods and post it as any other. Its line keeps its item and its batch, and its q
 3. Press **Post**. The goods are in stock again, in the order's **Warehouse for Materials**. When the order names none, there is one draft for each
    warehouse, and each material goes back to its own.
 
+**What came from held goods is held again.** It has a line of its own, on which **Held Goods** is filled in, and goes back to the warehouse where it was held. So lower both lines: this one to
+the bad goods that are there, and the other to the good ones. A quality manager then decides about the held ones again: see [Reworking Goods](./erp_quality_held_goods.md#reworking-goods). Its item
+and batch stay, and its quantity can only be lowered. A line that you write yourself brings back only what was used beyond that.
+
 Of a material that was taken when reported, you can bring something back too. Add a line for it yourself.
 
 No more can come back than the order has used, and of a batch no more than it used of that batch. Goods of another batch belong to another order, or were never
@@ -65,7 +69,8 @@ issued: look for the order that used them.
 A posted issue or return is not edited any more. A stock manager opens it and presses **Reverse**. That is for a document that should never have been posted. Materials that
 were issued and really came back are a **Return**.
 
-An issue can be reversed only as long as nothing of it has come back. Reverse the return first, then the issue.
+An issue can be reversed only as long as nothing of it has come back. Reverse the return first, then the issue. A return that brought goods back to held goods is reversed only
+as long as they are still there and nobody has decided about them.
 
 Issues, returns and their reversals are posted for a released order only. Reopen a finished order and release it again before you correct something.
 
@@ -90,6 +95,10 @@ a scanner that types.
 | **… cannot come back, because … has used …** | Less was used than you want to bring back. Correct the quantity or the batch. |
 | **… cannot be reversed, because some of its … has been brought back already** | Reverse the return first. |
 | **… are left on …** or **Nothing is left on …** | The line takes held goods, and the quality manager has decided about them otherwise. Lower the quantity, or delete the line. |
+| **… came from … and are held again when they come back** | Your line names no held goods. Lower it to the number in the message or delete it, then press **Return** on the work order for the rest. |
+| **… cannot come back to …** | Less of these held goods is still with the order. Somebody else brought some back, or an issue was reversed. Lower the line. |
+| **… cannot be reversed: … are still out with it** | The order would have used less than it still has from held goods. Bring those back first, with **Return** on the order. |
+| **… cannot be reversed, because … brought some of its goods back** | Reverse the return that is named, then the issue. |
 | **… is being changed** | Production has reopened the order. Post once it is released again. |
 | **Line …: the material of … is … and not …** | The material was changed after the draft was saved. Choose it again, or leave it empty. |
 
