@@ -156,7 +156,8 @@ export const returnMaterials = async (_input: unknown, ctx: ActionContext<'erp_w
           made.set(warehouse, [...(made.get(warehouse) || []), { material: material.id, item: material.item, batch, unit: base_unit, base_unit, quantity, base_units_per_unit: 1, base_quantity: quantity, ...more }]);
         };
         const out = book.outOf(material, batch);
-        if (count > 0 || sumOut(out) > 0) for (const line of held) holding.add(line.document);
+        const others = count - sumOut(out);
+        for (const line of held) if (line.hold ? sumOut(out.filter(({ hold }) => hold === line.hold)) > 0 : others > 0) holding.add(line.document);
         // Goods that came back before a return could name a hold are used no more, although nothing says that they are back on it.
         let used = book.usedOf(material, batch) - out.reduce((sum, { hold }) => sum + onDrafts(hold), 0);
         for (const { hold, warehouse, count: some } of out) {
@@ -164,7 +165,7 @@ export const returnMaterials = async (_input: unknown, ctx: ActionContext<'erp_w
           add(warehouse, left, { hold, taken_off: [] });
           used -= Math.max(0, left);
         }
-        add(order.material_warehouse || material.warehouse, count - sumOut(out) - onDrafts(null));
+        add(order.material_warehouse || material.warehouse, others - onDrafts(null));
       }
     }
     if (!made.size)

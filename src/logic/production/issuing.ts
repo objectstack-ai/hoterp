@@ -207,8 +207,8 @@ export const draftsOf = async (ctx: Ctx, work_order: string, kind: 'issue' | 're
     const { issue_number, warehouse } = documents.get(line.material_issue)!;
     const [item, batch, quantity] = [line.item!, line.batch || null, baseOfDraft(line, items, units)] as const;
     let material = line.material ? book.materials.find((one) => one.id === line.material && one.item === item) : undefined;
-    // As posting does it, but that a line which posting would refuse is for no material.
-    if (!line.material) material = kind === 'issue' ? book.toIssue(item) || book.add(item, warehouse, book.materials.length + 1) : book.toReturn(item, batch, quantity, line.hold);
+    // As posting does it, but that a line which posting would refuse is for no material. One that brings back too much of what holds have out is lowered before it is posted, so it counts.
+    if (!line.material) material = kind === 'issue' ? book.toIssue(item) || book.add(item, warehouse, book.materials.length + 1) : book.toReturn(item, batch, quantity, line.hold) || book.materials.find((one) => one.item === item && book.usedOf(one, batch) >= quantity);
     if (material && quantity) book.move(material, batch, kind === 'issue' ? { issued: quantity } : { returned: quantity, hold: line.hold });
     return { document: issue_number!, warehouse, item, batch, quantity, material: material ? material.id : undefined, hold: line.hold || null };
   });

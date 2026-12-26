@@ -203,6 +203,16 @@ describe('Goods of a rework that come back', () => {
     expect([await stock('LEG'), await stock('LEG', 'SHOP')]).toEqual([[7, 2, 5], [5, 2, 3]]);
   });
 
+  it('a draft that somebody wrote counts for what is offered without a hold, also when it has too much', async () => {
+    const hold = await aside('LEG', 10, 4);
+    const order = await room.work(1, [['LEG', 6]]);
+    await reworked(hold.id, order.id);
+    await room.issues.issued(order.id, [{ item: 'LEG', quantity: 2 }]);
+    await room.issues.draftIssue(order.id, { kind: 'return', lines: [{ item: 'LEG', quantity: 3 }] });
+    const [draft] = await returned(order.id);
+    expect(await linesOf(draft)).toEqual([[hold.id, 4]]);
+  });
+
   it('by batch: a hold of one batch says nothing about another', async () => {
     for (const batch of ['L1', 'L2']) await room.batch('GLUE', batch);
     const hold = await aside('GLUE', 5, 2, { batch: 'L1' });
