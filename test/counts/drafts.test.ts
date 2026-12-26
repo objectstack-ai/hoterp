@@ -74,8 +74,8 @@ describe('A draft count', () => {
       expect(await room.load(none.id)).toMatchObject({
         code: 'NOTHING_TO_LOAD', message: 'Nothing is on hand in MAIN, or nothing of this item group.',
       });
-      // Groups in a circle, which two people can make at the same moment, do not make it run for ever. Here without the hook that refuses it.
-      await room.stack.kernel.getService<any>('objectql').update('erp_item_group', { id: furniture, parent_group: tables }, { context: { isSystem: true, skipAutomations: true } });
+      // Groups in a circle, which two people can make at the same moment, do not make it run for ever. Here past the platform, which refuses one alone.
+      await room.stack.kernel.getService<any>('objectql').getDriverForObject('erp_item_group').update('erp_item_group', furniture, { parent_group: tables });
       await room.receive('SHOP', [{ item: 'SCREW', quantity: 1 }, { item: 'DESK', quantity: 1 }]);
       expect(await loadedInto((await room.loaded('SHOP', { item_group: tables })).id)).toEqual([[1, 'DESK'], [2, 'SCREW']]);
       await put('DESK', null);

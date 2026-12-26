@@ -86,7 +86,7 @@ The page of an item shows its **Bills of Materials**, and under **Used In** thos
 Bills of materials come in three files, one after the other: the bills of materials, their operations, their materials. Work centers come before them. How an import works is
 described in [Importing From a Spreadsheet](./erp_setup_import.md): name the columns exactly as here.
 
-⚠ **Write decimals with a point: `0.755`, not `0,755`.** In an import `0,755` is saved as 755, without a warning.
+⚠ **Write decimals with a point: `1.250`, not `1,250`.** In an import `1,250` is saved as 1250, without a warning.
 
 **1. Work centers**, in the list **Work Centers**. A code that is there already is changed. Leave out **Hourly Rate** if you do not see costs. **Supplier** is the
 code of the supplier who does the work there, and stays empty where you do it yourself.
