@@ -130,8 +130,8 @@ the way.
 
 **Result: passed on `bb2f178`, with two findings.** Every example of the part gives the calculated answer. A year by the meter gives the 14 jobs of
 the calendar worked out before. None of the two findings makes a wrong number: one list shows too many machines
-([#AAA](https://github.com/objectstack-ai/AREPO/issues/AAA)), and the owner of the installation can change a reading
-([#BBB](https://github.com/objectstack-ai/hoterp/issues/BBB)). It is not to be released before the platform's next official version, for the
+(the platform's), and the owner of the installation can change a reading
+([#441](https://github.com/objectstack-ai/hoterp/issues/441)). It is not to be released before the platform's next official version, for the
 reason given for 6E-1.
 
 - **Commit:** `bb2f178389fc33122ac17865fd2afd84481d9295`, on ObjectStack `0.0.0-next-20261225025254`, PostgreSQL 17.12.
@@ -178,8 +178,8 @@ the readings copied into the database had places that the machines did not know,
 
 | Issue | What is left | Waits for |
 |---|---|---|
-| [#AAA](https://github.com/objectstack-ai/AREPO/issues/AAA) | The list behind *Meters Not Read for 30 Days* leaves out the condition of the 30 days | platform |
-| [#BBB](https://github.com/objectstack-ai/hoterp/issues/BBB) | The owner can change a reading | HotERP |
+| under [objectstack#44151](https://github.com/objectstack-ai/objectstack/issues/44151) | The list behind *Meters Not Read for 30 Days* leaves out the condition of the 30 days | platform |
+| [#441](https://github.com/objectstack-ai/hoterp/issues/441) | The owner can change a reading | HotERP |
 
 **Not verified:** the examples one by one on the screens, where only the walk of check 5 was done; Docker, which has no image of a `next` version; an official version of the
 platform; a real phone; the import of readings from a file; a time zone other than UTC.
