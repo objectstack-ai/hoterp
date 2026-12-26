@@ -2097,3 +2097,109 @@ hold* as editable. NORTH is on hold. For each attempt a separate user holds only
 **Answer.** As in the table.
 
 *Who may do what*.
+
+### EX-03-210 Billed for what will not come
+
+DESK is ordered from MILL, 100 at 11.80, and 60 are received. The order is closed. MILL bills 100 at 11.80; in a second case 60. In a third
+the order is not closed, and MILL bills 100. In a fourth the bill for 100 was posted before the order is closed.
+
+**Answer.** 60 came and nothing is still to come: the bill for 100 needs *Accept difference*, 40 too many. Accepted and posted, MILL is owed
+1,180.00, and 40 are *billed, not here*, 472.00. The bill for 60 needs nobody: 708.00. In the third case 60 came and 40 are still to come:
+it needs nobody. In the fourth the order is closed, the bill stays, and 40 are *billed, not here*.
+
+Rules 70, 71.
+
+### EX-03-211 Billed for what went back
+
+DESK is ordered from MILL, 100 at 11.80, and received. 2 are sent back without a replacement. A bill for 98 is posted, then one for 1. In a
+second case a replacement is wanted, nothing is billed yet, and MILL bills 100. In a third 100 were billed before the 2 went back. In a
+fourth DESK may exceed its order by 10 percent, nothing has come yet and MILL bills 105; then 105 are received, and the bill is posted after
+them.
+
+**Answer.** The bill for 98 needs nobody: 1,156.40. The one for 1 needs *Accept difference*: 99 against 98. In the second case 98 are here
+and 2 are still to come: nobody is needed. In the third the bill stays, and 2 are *billed, not here*. In the fourth the bill needs *Accept
+difference* while nothing has come, 105 against 100, and nobody once 105 are here.
+
+Rules 35, 70, 71.
+
+### EX-03-212 How far an order is billed
+
+DESK is ordered from MILL, 100 at 11.80, and 60 are received. They are billed, the order is closed, and it is reopened. In a second case
+NORTH orders 10 DESK at 180.00; 10 are delivered and billed, 2 come back without a replacement, and they are credited.
+
+**Answer.** *Nothing*; after the bill, with 40 still to come, *partly*; closed: *all*; reopened: *partly*. In the second case *all* after
+the bill and ever after: 10 against 8, then 8 against 8.
+
+*Documents*.
+
+### EX-03-213 A number that is alike
+
+FR-9001 of MILL is posted, 590.00. A second bill of MILL for 590.00 has the number FR9001, a third FR-9010. PAINTCO has an FR 9001. In
+another case FR-9001 was reversed.
+
+**Answer.** Post refuses the second and names FR-9001 with its date and 590.00. *Another paper* is ticked and the number changed to FR/9001:
+the tick is gone, and Post refuses again. Ticked once more it is posted. The third and PAINTCO's are posted. In the other case the second is
+posted.
+
+Rule 69.
+
+### EX-03-214 An approval that is used up
+
+NORTH has the limit 100.00. An order for 5 DESK at 100.00 is approved, confirmed, delivered and billed. It is reopened, the price of the
+line is set to 0.01, and a line of 4 more DESK at 120.00 is added. Confirm. *Approve credit*, Confirm. In a second case only the price is
+changed, to 90.00. In a third 2 of the 5 were delivered and billed, and only a date is changed.
+
+**Answer.** The order's total is 0.05 + 480.00 = 480.05. For the approval the 5 billed desks count at 100.00: 500.00 + 480.00 = 980.00,
+above the 500.00 that were approved. Refused: NORTH owes 500.00, and 480.00 are open. Approved for 980.00, it is confirmed. In the second
+case 500.00 count and it is confirmed. In the third 500.00 as before: confirmed.
+
+Rule 85.
+
+### EX-03-215 An approval taken back
+
+NORTH has the limit 100.00 and is on hold. An order for 5 DESK at 100.00 is refused. It is approved and confirmed, and 2 are delivered.
+*Take Approval Back*. The other 3 are to be delivered. The hold is taken off, and they are delivered. The order is reopened and confirmed.
+
+**Answer.** The first refusal names NORTH and the hold, and neither 500.00 nor the limit. After *Take Approval Back* the delivery of 3 is
+refused for the hold. Without the hold it is posted, because a delivery asks nothing about the limit. The last Confirm is refused for the
+limit: 500.00 are *to bill*, and nobody approves them any more.
+
+Rule 85.
+
+### EX-03-216 Paid on the day of the bill
+
+NORTH is billed 300.00 on T−3 and pays 300.00 the same day. On T−2 it is billed 200.00, is given a credit of 50.00, and pays 400.00. NORTH
+has the limit 1,000.00. A statement from T−3 to T, and *Credit Limits*.
+
+**Answer.** Balance after each: bill 300.00, payment 0.00; bill 200.00, credit 150.00, payment −250.00. *Credit Limits* shows −250.00 of
+1,000.00, *used* 0 %.
+
+Rules 84, 85, *Screens*.
+
+### EX-03-217 The role table, fifth part
+
+A statement of NORTH was stored by Accounts. Stock is reserved for NORTH, who is on hold. A set of the customer's own, *Orders*, reads
+orders and customers and sees neither credit nor what customers owe.
+
+**Answer.** As in the table.
+
+| Who | Attempt | Answer |
+|---|---|---|
+| Another person of Accounts | open the stored statement | no |
+| Whoever administers the installation, with no position | open it; press *Statement* | yes; no |
+| Sales; Accounts | *Take Approval Back* on an approved order | no; no |
+| Accounts manager | the same | yes |
+| Employee, with *Orders* | open the Sales overview | yes, without the list of stock reserved for customers on hold and without an error |
+
+*Who may do what*, *Screens*.
+
+### EX-03-218 The currency comes from the server
+
+`OS_LOCALIZATION_CURRENCY` is USD and nothing is chosen in the settings. 10 DESK are received from MILL without an order at 14.00, and the
+costing job runs. In another case the server is started without the variable after the first start, then the receipt is posted, and the job
+runs.
+
+**Answer.** DESK costs 14.00. In the other case the job values nothing and DESK has no average, until the variable is back; then the next
+run gives 14.00.
+
+Rule 93.

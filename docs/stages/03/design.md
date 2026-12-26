@@ -42,7 +42,6 @@ start at 51. Changes to the earlier stages are listed under *What changes in sta
 | `erp_customer`, new fields | payment terms, tax rate (optional), credit limit (optional, company currency), on hold |
 | `erp_supplier`, new fields | payment terms, tax rate (optional) |
 | Settings, new fields | accounts in the accounting software for stock, *received, not billed*, *billed, not here*, cost of goods, own use, samples, scrap, count differences, brought back (that of own use when empty), opening stock, production. Of the positions of HotERP only the accounts manager writes them |
-
 | `erp_item`, `erp_item_group`, new fields | item: tax rate (optional). Group: account for sales and, for services, account for purchases in the accounting software; stock items are bought to *cost of goods*. Both are taken from the nearest group above when empty. Of the positions of HotERP only the accounts manager writes the accounts of a group; every member reads them |
 
 Exchange rates are the platform's (`sys_exchange_rate`): how much of the other currency one unit of the company currency buys,
@@ -55,7 +54,7 @@ from a day on. The accounts manager keeps them and Accounts reads them.
 | `erp_sales_bill` | number, kind (bill, credit, opening, settled outside), customer, bill date, payment terms, due date, currency, billing address (text, filled from the customer when it is empty, and again when the customer changes and no new text is entered with it, also over a text that was typed), reference (the customer's order number, for example; on an *opening* bill the number it had before), *use deposits* (on unless switched off), note, attachments, status, net, tax, total, company amount and rate, the document it reverses, the export it is in |
 | `erp_sales_bill_line` | goods line (optional), bill line it credits (credits only), *price only* (credits only), its tax (credits only, written by Post), category (without goods), item, description, quantity, unit, base units per unit, base quantity, price, discount, amount, tax rate, the bill date once more (the platform converts with a date on the same object) |
 | `erp_sales_bill_tax` | tax rate, percentage as it was, amount taxed, tax. One row per rate on the bill |
-| `erp_purchase_bill`, `_line`, `_tax` | as on the sales side, without the billing address and without the reference: the supplier's bill number takes its place. With the supplier, the total as it stands on the supplier's paper, and *difference accepted by*; on a line what was accepted (rule 71); on a credit's line *for goods sent back* |
+| `erp_purchase_bill`, `_line`, `_tax` | as on the sales side, without the billing address and without the reference: the supplier's bill number takes its place. With the supplier, the total as it stands on the supplier's paper, *another paper* yes/no (rule 69), and *difference accepted by*; on a line what was accepted (rule 71); on a credit's line *for goods sent back* |
 | `erp_customer_payment` | number, kind (received, paid back), customer, date, money account, method (transfer, cash, cheque, card, other), reference, currency, amount, amount in the money account's currency if that is another, note, status, the document it reverses, the export it is in |
 | `erp_customer_payment_line` | an open item, or an order the money is for; amount; written off, and why |
 | `erp_supplier_payment`, `_line` | the same for suppliers, kind paid or received back |
@@ -65,6 +64,11 @@ from a day on. The accounts manager keeps them and Accounts reads them.
 | `erp_accounting_export` | number, through (a date), note, status (being made, made, being taken back, taken back), which closings its cost journals took |
 | `erp_export_file`, `erp_export_row` | the files of an export and their rows, stored when it is made, so that a file says the same whenever it is downloaded |
 | the stored statement | what the button **Statement** worked out for one person, to print: party, currency, period, its rows, and when it was worked out. Deleted after 30 days. No figure is worked out from it |
+
+An order of either kind says how far it is **billed**: *nothing* while nothing is billed on any line; *all* when on every line
+*billed* is at least *net delivered* + *open*, what was kept and what is still to come; otherwise *partly*. So an order that was
+closed short, or of which goods came back for good, is *all* billed once what was kept is. It is written whenever one of the
+three changes, by Close and Reopen too.
 
 Every document has at most 500 lines, payments and cost entries too; posting refuses more. Every document number has six digits,
 as in stage 1. Orders of both kinds get payment terms, a tax rate per line, tax and a total with tax, and the sales order a
@@ -298,21 +302,29 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     rule 51. It has the total on the paper and the supplier's number, saved as codes are in stage
     1, without spaces around it and in capitals. The number is unique per supplier among the bills, and among the credits, in
     force, *opening* documents counted with them (rule 60): Post checks it, and a draft, a reversed document and a reversal do
-    not count. It is posted only if the computed total equals the paper's. To match the paper, the amount of a line may be typed
+    not count. Post also looks for a number that is **alike**: the same once everything but letters and digits is left out, as
+    FR-9001 and FR9001 are. It refuses then and names the other document with its date and total. Whoever sees that they are two
+    papers ticks *Another paper* on the draft and posts. The tick goes when the number or the supplier is changed. A bill or
+    credit is posted only if the computed total equals the paper's. To match the paper, the amount of a line may be typed
     over by up to five of the currency's smallest units, and the tax of each rate by up to that or 1 percent of the computed
     tax, whichever is more. On a credit with quantity the amount may be anything up to what is left.
 70. It may bill goods that have not come yet: *billed* may be above *net received*. The difference is the quantity *billed, not
     here* of the order line or the plain line, with a list of its own, to which the list of payables due points (*Screens*).
     *Pay* names in its answer the bills whose goods are not all here, with item and quantity; which bill of a line that is
     follows rule 74: what came is laid on the bills posted first.
-71. **Accept difference**, by Purchasing or the accounts manager, is needed when a goods line's *billed* would be above what rule
-    35 allows to be received as the item stands now, when the price after discount is above the order's as last confirmed
-    (compared per base unit), when the order line has no price, or when an amount or the tax was typed over by more than rule 69
-    allows. For a plain line the price *Bill* gives it stands for the order's, and its base quantity for what may be received.
-    It keeps on each line what it accepted: by how much too many, by how much too dear for a base unit, without a price, typed
-    over. Changing the bill afterwards takes the acceptance away. Post compares again: a line that differs by no more needs
-    nobody, and one that differs by more or in another way, for example because another bill was posted meanwhile, is refused
-    and named, and needs *Accept difference* once more. A lower price on the line needs nobody.
+71. **Accept difference**, by Purchasing or the accounts manager, is needed when a goods line's *billed* would be above *net
+    received* + *open*, which is what came and was kept and what is still to come, when the price after discount is above the
+    order's as last confirmed (compared per base unit), when the order line has no price, or when an amount or the tax was typed
+    over by more than rule 69 allows. So a bill for goods that are on their way needs nobody (rule 70), one for goods of an
+    order that was closed without them does, and so does one for goods that went back for good. What an item may exceed its
+    order by (rule 35) counts once it has come. Only the bill being posted is asked about: one that was posted before the order
+    was closed, or before the goods went back, stays as it is, and its goods show as *billed, not here*. For a plain line the
+    price *Bill* gives it stands for the order's, and its base quantity for what came: a return without an order names no
+    receipt, so nothing can be taken off, and the bookkeeper enters a credit (rule 72). It keeps on each line what it accepted:
+    by how much too many, by how much too dear for a base unit, without a price, typed over. Changing the bill afterwards takes
+    the acceptance away. Post compares again: a line that differs by no more needs nobody, and one that differs by more or in
+    another way, for example because another bill was posted meanwhile, is refused and named, and needs *Accept difference* once
+    more. A lower price on the line needs nobody.
 72. A supplier's credit follows rule 57. Tax typed over to match the paper (rule 69) changes what is owed, not what is left of the
     bill line's tax; when the credit names several bills, the typed tax is shared over the lines of its rate as in rule 53. Its
     date is the paper's and need not wait for the goods to go back. With quantity it is at most billed − net received. Goods of
@@ -447,9 +459,10 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     sum; currencies are never added up. A day after today can be chosen: that shows what will be overdue if nothing is paid, and
     the window says so. Ageing for a past day puts each item by the due date it has now.
 84. A **statement** for one party, currency and period shows the balance before it, every bill, credit, payment, write-off and
-    Undo of a write-off in it by date and number with the balance after each, the balance at the end, and what is open. Matching
-    does not appear: it changes no balance. Each document is shown with its reference beside its number: of a supplier's bill the
-    supplier's number, of an *opening* item the number it had before, of a payment what the bank says.
+    Undo of a write-off in it by date with the balance after each, on one day first what raises the balance and then what lowers
+    it, each by number, so that a bill paid on its day stands before its payment, the balance at the end, and what is open.
+    Matching does not appear: it changes no balance. Each document is shown with its reference beside its number: of a
+    supplier's bill the supplier's number, of an *opening* item the number it had before, of a payment what the bank says.
 85. **Credit limit.** Confirm of a sales order is refused when the customer is on hold, or has a limit and the following is above
     it: all open receivables, those below zero as minus, + what is to bill + what is open on the customer's confirmed orders, this
     one included, less the goods that are billed above *net delivered* on them, for each line no more than is open on it, at the
@@ -461,12 +474,17 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     reopened order counts with what is *to bill* only. A plain line counts at the price *Bill* would give it, and with nothing
     if there is none. An empty limit is none; zero means no credit. The accounts manager's **Approve credit** on the order lets
     it be confirmed. It approves the total that Confirm would give the order, tax included, for an order from before the tax
-    too, and holds until a later Confirm has a higher total or the customer or the currency of the draft is changed. For a
+    too, and holds until a later Confirm has a higher total or the customer or the currency of the draft is changed. For both
+    totals, what is billed on a line whose price after discount or tax rate is lower now than on its bill counts with those of
+    the bill. So new goods do not take the place of goods that are billed already. **Take Approval Back**, on an order that is
+    approved, is the accounts manager's too: from then on the order is one that nobody approved, for its next Confirm and, if
+    the customer is on hold, for its next delivery. What was confirmed and delivered stays. For a
     customer on hold no delivery is posted either, except on an approved order, and no issue with the reason sale; returns stay
     possible. Whoever is refused for a hold is told so: the message names the customer and says that the accounts manager takes
-    the hold off or approves the order. It names no amount. A payment or a new limit needs nothing else. The job of rule 43
-    passes over the orders of a customer on hold that are not approved; *Reserve* by hand and goods bought for the order (rule
-    45) still reserve. What they hold already stays until it is released, and the overviews of Accounts and of Sales list it.
+    the hold off or approves the order. It names no amount, and it says nothing of the limit, which is asked about when the hold
+    is gone. A payment or a new limit needs nothing else. The job of rule 43 passes over the orders of a customer on hold that
+    are not approved; *Reserve* by hand and goods bought for the order (rule 45) still reserve. What they hold already stays
+    until it is released, and the overviews of Accounts and of Sales list it.
 
 **Closing**
 
@@ -555,12 +573,16 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
 
 **Currencies**
 
-93. The company currency is chosen once, in the platform's settings (*Setup › Company Settings › Language & Region*), before
-    anything is posted: unit costs, credit limits and all company amounts are in it. From part 3A on it cannot be changed, whether
-    there are bills or not; a company that chose the wrong one starts again with an empty installation. The installation guide and
-    the first page of the manual ask for it in the step that sets the time zone, and say that it is final. While none is chosen,
-    no bill and no payment is saved, and the message says where to choose it; goods can be posted, no value row is written for
-    them, and once it is chosen the costing job values what was posted before as the first valuation does (*Upgrading*).
+93. The company currency is chosen once, in the platform's settings (*Setup › Company Settings › Language & Region*) or by the
+    environment variable `OS_LOCALIZATION_CURRENCY` of the server, before anything is posted: unit costs, credit limits and all
+    company amounts are in it. From part 3A on it cannot be changed, whether there are bills or not; a company that chose the
+    wrong one starts again with an empty installation. The installation guide and the first page of the manual ask for it in the
+    step that sets the time zone, and say that it is final. While none is chosen, no bill and no payment is saved, and the
+    message says where to choose it; goods can be posted, no value row is written for them, and once it is chosen the costing
+    job values what was posted before as the first valuation does (*Upgrading*). A currency that comes from the variable needs
+    it for as long as the installation lives: without it the costing job has no currency and values nothing, until the platform
+    keeps it for jobs too. A server for several organizations has the currency of each in its settings and not in the variable:
+    the job takes each organization's own setting, and would not see that the variable names another.
 94. The currency of a bill, a payment or an order is that of its customer or supplier, and the company's when they have none. On
     the form it is filled in when the customer or supplier is chosen, also over what stood there, so that the person sees it
     before saving; it can be changed until a line has been saved on the document. On a bill it cannot be changed after that,
@@ -570,11 +592,12 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     replaces it, also not another customer or supplier set by an import or the API. On a document that has had a line the
     currency stays when its customer or supplier is changed, as prices stay (rule 30). The currency of its own customer or
     supplier, sent for such a document through the API or an import, is answered as saved and is not taken, because it cannot be
-    told from what a form fills in; the answer shows the currency that was kept. Any other currency is refused. Until the
-    platform can fill in a field on a condition ([#45719](https://github.com/objectstack-ai/objectstack/issues/45719)), the form
-    shows the new one's currency, the save keeps the old one, and the saved document shows it. A document saved for the first
-    time takes the currency the form shows, that of the customer or supplier chosen last. Copy, Credit and Reverse take the
-    currency of the document they start from. A bill for order lines has the currency of its orders (rules 52 and 69).
+    told from what a form fills in; the answer shows the currency that was kept. Any other currency is refused while it cannot
+    be changed. Until the platform can fill in a field on a condition
+    ([#45719](https://github.com/objectstack-ai/objectstack/issues/45719)), the form shows the new one's currency, the save
+    keeps the old one, and the saved document shows it. A document saved for the first time takes the currency the form shows,
+    that of the customer or supplier chosen last. Copy, Credit and Reverse take the currency of the document they start from. A
+    bill for order lines has the currency of its orders (rules 52 and 69).
 
 ## Who may do what
 
@@ -591,9 +614,9 @@ without them for everybody else.
 | Suppliers' payments | | read | | the same | the same, reverse | |
 | Write-off | | | | discount, bank charge, withheld tax, and Undo of these | every reason, and Undo of each | |
 | Receivables, statements, ageing | read | | | read | read | |
-| A stored statement: whoever asked for it, of those who may ask, and nobody else | read | | | read | read | |
+| A stored statement: whoever asked for it, of those who may ask, and no other position; whoever administers the installation can read it, as below | read | | | read | read | |
 | Payables, *billed, not here* | | read | | read | read | |
-| Credit limit, credit approved on an order | read | | | read | read, write, approve credit | |
+| Credit limit, credit approved on an order | read | | | read | read, write, approve credit, take the approval back | |
 | On hold | read | read | read | read | read, write | read |
 | Cost entries | | | read, create, post *set cost* | read, create, post *added cost* | everything, reverse | |
 | Value ledger, item costs, *Costs missing* with the goods behind it | | | read | read | read | |
@@ -646,7 +669,8 @@ without them for everybody else.
   button on the item cost and not on the item, shows what came in at which cost and the value by warehouse. A warehouse's value
   is its share of the item's value by quantity, by *Sharing an amount* in order of warehouse code.
 - **Credit Limits**, a button, shows in a window what counts for each customer with a limit (rule 85) and *used*, a percentage
-  that is rounded down, so that 100 % stands there only when the limit is reached.
+  that is rounded down, so that 100 % stands there only when the limit is reached. It is 0 % when what counts is below zero, as
+  with money that is not used yet; the amount beside it says how much.
 - **Ageing** is a window with one table for all currencies. **Statement** stores what it works out and opens it to print; the
   page says when that was, because a payment posted afterwards is not on it.
 - **Reports**, each for a chosen day or period, so that they add up to the figures a closing stored: stock value on a day,
@@ -656,7 +680,8 @@ without them for everybody else.
 - **Accounts Overview**, first under its menu group and what the people of Accounts see first after sign-in: to bill, overdue on
   both sides, drafts waiting, deposits to give back, costs missing, costs added to goods that are gone, bill lines credited
   short, stock reserved for customers on hold. What is overdue from customers is on this overview only: that of Sales is also
-  for people who may not read what customers owe.
+  for people who may not read what customers owe. Such people do not see the list of stock reserved for customers on hold there
+  either, and get no error in its place.
 - Entering a payment, looking up a customer's balance and photographing a supplier's bill work on a phone.
 - **To print:** bill, credit, deposit request, statement (with the overdue ones marked, as a reminder), receipt for a payment. A
   bill says that it is not a tax invoice where the administrator turns that line on in the print's header.

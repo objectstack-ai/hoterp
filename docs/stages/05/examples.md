@@ -1229,3 +1229,31 @@ Work* on *Coat*.
 **Answer.** 20 − 2.5 = 17.5: a draft for 18, because a FRAME has no decimals.
 
 Rules 271, 273.
+
+### EX-05-120 Half a piece is not confirmed
+
+As EX-05-119. The first draft is confirmed as it is, then put right to 2 and confirmed, and the draft of 18 is confirmed.
+
+**Answer.** Refused: a FRAME has no decimals, and the line has 2.5. With 2 it is confirmed: on order 2 + 18 = 20, to order 0.
+
+Rules 272, 273.
+
+### EX-05-121 One more from the first supplier
+
+The usual order, and COATING may exceed its order by 20 percent. Bright Coating has 10 COATING confirmed, 10 sent, and 10 received. The work
+order is reopened, the service of *Coat* is emptied, and it is released. *Weld* reports 8 more. A receipt of 1 more is posted for the old
+line, and then *Coat* reports 9.
+
+**Answer.** The receipt is posted, with a report of *Coat*: 11 good. On the line 11 are delivered of 10, within 12. With the 9 that are done
+in the house *Coat* has 20 good.
+
+Rules 35, 115, 271, 276.
+
+### EX-05-122 More decimals than anybody reads
+
+PIN has a unit *pack* of 2.5 pieces. 10 are needed on T+10. A draft request asks for 1.00001 pack, needed by T+1. A run.
+
+**Answer.** 10 − 2.500025 = 7.499975: order 8 on T+5. The draft gets *too early* where the number of days in Settings is below 9, and its
+quantity is shown as 2.50003.
+
+Rules 255, 258, 261.
