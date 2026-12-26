@@ -42,20 +42,20 @@ const listed = ({ data, filter = [] }: Row): Promise<Row[]> =>
   shop.rows(data.object, Object.fromEntries(filter.map(({ field, operator, value }: Row) => [field, MEANS[operator](value)])));
 
 describe('The workshop of the demo company', () => {
-  it('has bills for six products, the desk in two versions and one desk with a tabletop that has a bill of its own', async () => {
+  it('has bills for eight products, the desk in two versions and one desk with a tabletop that has a bill of its own', async () => {
     const bills = await shop.rows('erp_bill_of_materials');
-    expect(new Set(bills.map(({ item }) => shop.codeOf(item))).size).toBe(6);
+    expect(new Set(bills.map(({ item }) => shop.codeOf(item))).size).toBe(8);
     expect(bills.filter(({ item }) => shop.codeOf(item) === 'DSK-120').map(({ version }) => Number(version)).sort()).toEqual([1, 2]);
-    expect(bills).toHaveLength(7);
+    expect(bills).toHaveLength(9);
     const parts = await shop.rows('erp_bill_of_materials_line', { bill: bills.find(({ item }) => shop.codeOf(item) === 'DSK-180')!.id });
     expect(parts.map(({ item }) => shop.codeOf(item))).toContain('TOP-180');
-    expect(await shop.rows('erp_work_center')).toHaveLength(4);
+    expect(await shop.rows('erp_work_center')).toHaveLength(7); // welding, and the two firms outside with it
   });
 
-  it('has 15 work orders in every state, whose numbers agree with their documents, the stock and the ledger', async () => {
+  it('has 19 work orders in every state, whose numbers agree with their documents, the stock and the ledger', async () => {
     const orders = await shop.rows('erp_work_order');
     const states = orders.map(({ status, reopened_at }) => (reopened_at ? 'being changed' : status));
-    expect(['draft', 'being changed', 'released', 'finished', 'cancelled'].map((state) => states.filter((found) => found === state).length)).toEqual([3, 1, 6, 4, 1]);
+    expect(['draft', 'being changed', 'released', 'finished', 'cancelled'].map((state) => states.filter((found) => found === state).length)).toEqual([3, 1, 10, 4, 1]);
     await shop.addsUp();
     await shop.workAddsUp();
   });
@@ -67,26 +67,22 @@ describe('The workshop of the demo company', () => {
     expect(await tile('orders_due')).toBeGreaterThan(0);
     const others = ['orders_late', 'orders_reopened', 'orders_ready_to_finish', 'orders_resting', 'orders_owing', 'pieces_to_inspect', 'pieces_held'];
     expect(await Promise.all(others.map(tile))).toEqual([1, 1, 1, 1, 1, 1, 1]);
-    // A desk that the machine spoilt and a chair with a crack in the wood. The chair that was made again is longer ago.
+    // A desk that the machine spoilt, a chair with a crack in the wood, and a frame that came back scratched. The chair that was made again is longer ago.
     const scrap = await asked(widget('scrap_by_reason'));
-    expect(scrap.map(({ scrap_reason, scrapped }) => [scrap_reason, Number(scrapped)]).sort()).toEqual([['Machine', 1], ['Material', 1]]);
+    expect(scrap.map(({ scrap_reason, scrapped }) => [scrap_reason, Number(scrapped)]).sort()).toEqual([['Machine', 1], ['Material', 1], ['Work', 1]]);
     // And a top that was too short.
     const decided = await asked(widget('scrap_decided'));
     expect(decided.map((row) => [row.reason, Number(row[widget('scrap_decided').values[0]])])).toEqual([['Work', 1]]);
-    // It does not plan yet and gives no work outside: src/data/planning/ and src/data/outside/ are empty.
-    const nothingYet = ['outside_work_late', 'suggestions_to_make_today', 'suggestions_to_make_late', 'plan_old', 'planning_failed'];
-    expect(await Promise.all(nothingYet.map(tile))).toEqual([0, 0, 0, 0, 0]);
-    expect(ProductionHome.widgets).toHaveLength(others.length + 4 + nothingYet.length);
+    // Ten frames should have been back yesterday, and three big desks cannot be ready in time. The first of them starts tomorrow, and the plan is of this night.
+    const planned = ['outside_work_late', 'suggestions_to_make_late', 'suggestions_to_make_today', 'plan_old', 'planning_failed'];
+    expect(await Promise.all(planned.map(tile))).toEqual([1, 1, 0, 0, 0]);
+    expect(ProductionHome.widgets).toHaveLength(others.length + 4 + planned.length);
   });
 
   it('has a row on every list', async () => {
     const lists = [WorkOrderViews, WorkOrderOperationViews, WorkOrderMaterialViews, MaterialIssueViews, ProductionReportViews].flatMap(({ list, listViews }) => [list, ...Object.values(listViews ?? {})]) as Row[];
     expect(lists.length).toBeGreaterThan(12);
-    // Outside work comes to the demo company with card 11 of stage 5. When a list of it has a row, this exception goes.
-    const outside = Object.entries(WorkOrderOperationViews.listViews ?? {}).filter(([name]) => name.startsWith('outside_')).map(([, list]) => list as Row);
-    expect(outside).toHaveLength(4);
-    for (const list of outside) expect((await listed(list)).length, `${list.label}`).toBe(0);
-    for (const list of lists.filter((one) => !outside.includes(one))) expect((await listed(list)).length, `${list.data.object} ${list.label}`).toBeGreaterThan(0);
+    for (const list of lists) expect((await listed(list)).length, `${list.data.object} ${list.label}`).toBeGreaterThan(0);
   });
 
   it('holds the materials of the tops as Reserve does, for the one that has to be sawn again', async () => {

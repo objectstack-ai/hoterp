@@ -68,7 +68,7 @@ curl -s "$HOTERP/batch" -H "x-api-key: $KEY" -H 'content-type: application/json'
 }'
 ```
 
-按批次管理的物料，明细里还要写 `batch`。一个请求最多 200 个操作，也就是一张单据加 199 行明细。
+按批次管理的物料，明细里还要写 `batch`。一个请求最多 501 个操作，也就是一张单据加 500 行明细。
 
 请把你的订单号写进 `party_document_number`。同一个号码出现两次，HotERP 不会拒绝。所以连接中断时，请先查一下这个号码，再决定要不要重新发送：
 

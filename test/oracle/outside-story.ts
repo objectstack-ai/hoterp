@@ -2,7 +2,8 @@
  * Random stories of work done outside, the same for the same seed, and what must hold after every step: rules 271 to 279 of
  * docs/stages/05/design.md. A step is plain data, so a test of the app can play it on the app too: `playOutside` does it on the model.
  * The items, bills, suppliers and work centers are those of `outside-bench.ts`. With `inspections` what the suppliers bring is inspected
- * by the plans of `OUTSIDE_PLANS`: rules 202, 211 and 213 of docs/stages/06-quality/design.md.
+ * by the plans of `OUTSIDE_PLANS`: rules 202, 211 and 213 of docs/stages/06-quality/design.md. With `halves` somebody asks for a part of a piece
+ * on a draft before *Order Outside Work* is pressed (rule 273).
  */
 import { formatDecimal, parseDecimal } from './decimal';
 import type { Answer, Decision, Model } from './model';
@@ -33,7 +34,7 @@ const LAST = 999;
 export const OUTSIDE_ORDERS = [{ id: 'W1', product: 'FRAME', quantity: 20 }, { id: 'W2', product: 'FRAME', quantity: 12 }, { id: 'D1', product: 'DRAWER', quantity: 8 }] as const;
 export const OUTSIDE_STOCK = [['TUBE', 150], ['HANGER', 90], ['BOARD', 12]] as const;
 
-export function outsideStory({ seed, inspections = false, length = inspections ? 200 : 120 }: { seed: number; length?: number; inspections?: boolean }): OutsideStep[] {
+export function outsideStory({ seed, inspections = false, halves = false, length = inspections ? 200 : 120 }: { seed: number; length?: number; inspections?: boolean; halves?: boolean }): OutsideStep[] {
   const { between, chance, pick } = dice(seed);
   const frames = ['W1', 'W1', 'W2'];
   /** Names that earlier steps may have given to something. Many a step is refused, and then its name stands for nothing. */
@@ -57,6 +58,18 @@ export function outsideStory({ seed, inspections = false, length = inspections ?
       ...(chance(0.7) ? [receive(bad)] : []),
       ...(chance(0.3) ? [{ do: 'reopen purchase order', purchase } as const] : []),
       { do: 'take back', nth: LAST },
+    ];
+  };
+  /** A draft for some pieces and a half, which Confirm would refuse, then the button for the same work. The draft goes in the end. */
+  const half = (): OutsideStep[] => {
+    const purchase = noted(purchases, name('order'));
+    const as = name('order');
+    purchases.push(`${as}-1`);
+    const what = work();
+    return [
+      { do: 'write purchase order', id: purchase, ...what, quantity: between(0, 5) + 0.5, paysScrap: false, supplier: what.order === 'D1' ? 'OAK WORKS' : 'BRIGHT COATING' },
+      { do: 'order outside work', as, ticked: [what] },
+      ...(chance(0.4) ? [{ do: 'confirm', purchase } as const] : []), { do: 'delete purchase order', purchase },
     ];
   };
   const makers: [number, () => OutsideStep | OutsideStep[]][] = [
@@ -90,6 +103,7 @@ export function outsideStory({ seed, inspections = false, length = inspections ?
     [5, () => ({ do: 'release', order: pick(['W1', 'W2', 'D1']) })],
     [1, () => ({ do: 'finish', order: pick(['W1', 'W2', 'D1']) })],
     [3, () => ({ do: 'change work order', order: pick(['W1', 'W2', 'D1']), ...(chance(0.6) ? { quantity: between(4, 25) } : { supplier: pick(['BRIGHT COATING', 'OAK WORKS']) }) })],
+    ...(halves ? [[8, half]] satisfies [number, () => OutsideStep[]][] : []),
     // Orders are closed and reopened more often here, so that decisions meet every state of theirs.
     ...(inspections ? [
       [20, () => ({ do: 'finish inspection', nth: between(1, 3), rejected: chance(0.7) ? between(1, 4) : 0 })],

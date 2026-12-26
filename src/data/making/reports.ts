@@ -4,7 +4,7 @@ import { ProductionReport } from '../../objects/production-report.object.js';
 
 // Two drafts at the orders of work-orders.ts: one to try Post on, which takes the panels and the edging of four desks, and one of somebody who has just started.
 // Nothing here has been posted: what was made in the past is in company.ts, which the real actions wrote.
-const by = { person: 'Marcus Reyes', created_by: 'Marcus Reyes', report_date: cel`today()` };
+const by = { person: 'Tom Alder', created_by: 'Marcus Reyes', report_date: cel`today()` };
 const at = (order: string, operation: number) => ({ work_order: `demo-work-order-${order}`, operation: `demo-work-order-${order}-op-${operation}` });
 
 export const productionReports: Seed[] = [
