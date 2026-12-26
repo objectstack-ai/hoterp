@@ -242,7 +242,9 @@ the list *To Order*, which is the ordinary way, does not need it.
 - **Requests for work orders** (**Request What Is Missing** on a work order) and those that the plan writes. They belong to stages 4 and 5.
 - **An AI agent** that writes a request, an approval step added by the customer, and files attached to a request.
 - **The whole manual page, sentence by sentence.** Its buttons were pressed by their names in English and Chinese, and what its tables say was tried in checks 1, 2 and 5.
-- **The repository's own tests** were not run by this session. They run on the pull request of this record.
+- **The repository's own tests** were not run by this session, and are skipped on the pull request of this record, which changes only
+  documents. The run on `c27fb49` itself was cancelled by the next merge. On `b544774`, a later commit of `main` that contains it, all of them passed
+  ([run](https://github.com/objectstack-ai/hoterp/actions/runs/51971542716)).
 
 ### About the outputs of 2B
 
