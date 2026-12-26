@@ -8,10 +8,10 @@ import { chineseSource, isInChinese, source } from '@/lib/source';
 
 type Props = { params: Promise<{ slug?: string[] }> };
 
-/** The routes of the documentation in one language: `app/docs` and `app/zh/docs`. */
+/** The routes of the documentation in one language: `app/docs` and `app/zh-Hans/docs`. */
 export function documentation(language: 'en' | 'zh') {
   const pages = language === 'zh' ? chineseSource : source;
-  const home = language === 'zh' ? '/zh' : '/';
+  const home = language === 'zh' ? '/zh-Hans' : '/';
 
   function Layout({ children }: { children: React.ReactNode }) {
     return (

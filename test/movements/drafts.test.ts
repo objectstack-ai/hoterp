@@ -65,6 +65,28 @@ describe('A draft movement', () => {
       expect(await numbers()).toEqual({ 10: 1, 20: 2, 30: 3, 40: 4, 50: 5, 70: 7, 1: 8 });
     });
 
+    it('and 500 of its lines are changed in one Update, or none of them', { timeout: 300_000 }, async () => {
+      const { id } = await receipt();
+      const add = (quantity: number) => ({ object: 'erp_stock_movement_line', action: 'create', data: { stock_movement: id, item: room.idOf('DESK'), quantity } });
+      const save = (note: string, lines: object[]) =>
+        room.call('clerk', 'POST', '/batch', { operations: [{ object: 'erp_stock_movement', action: 'update', id, data: { note } }, ...lines], atomic: true });
+      const saved = async () => {
+        const lines = await room.rows('erp_stock_movement_line', { stock_movement: id });
+        return { note: (await room.rows('erp_stock_movement', { id }))[0].note, lines: lines.length, pieces: lines.reduce((sum, { quantity }) => sum + Number(quantity), 0) };
+      };
+      // The window sends the movement and every line that was added or changed in one request.
+      expect(await save('added', Array.from({ length: 500 }, () => add(1)))).toMatchObject({ ok: true });
+      expect(await saved()).toEqual({ note: 'added', lines: 500, pieces: 500 });
+      const lines = await room.rows('erp_stock_movement_line', { stock_movement: id });
+      const change = (quantity: number, ofTheLast = {}) =>
+        lines.map(({ id: line }, i) => ({ object: 'erp_stock_movement_line', action: 'update', id: line, data: { quantity, ...(i === 499 ? ofTheLast : {}) } }));
+      expect(await save('changed', change(2))).toMatchObject({ ok: true });
+      expect(await saved()).toEqual({ note: 'changed', lines: 500, pieces: 1000 });
+      // A desk is not counted in boxes.
+      expect(await save('refused', change(3, { unit: UNITS.box }))).toMatchObject({ ok: false, message: expect.stringContaining('Line 500: XBX is not a unit of DESK.') });
+      expect(await saved()).toEqual({ note: 'changed', lines: 500, pieces: 1000 });
+    });
+
     it('on a movement: a line without one says so, and that an import needs its columns assigned, before anything else that is missing', async () => {
       const message = 'This line has no movement. If you import a file, its column Movement is empty in this row, or the columns were not matched: assign them before you start the import.';
       for (const line of [{ item: room.idOf('DESK'), quantity: 1 }, { quantity: 1 }, { scanned_barcode: 'nobody', quantity: 1 }])

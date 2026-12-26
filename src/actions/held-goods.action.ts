@@ -1,6 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { goodAfterAll, holdGoods, inspectAgain, returnToSupplier, scrapHeld, useAsIs } from '../logic/quality/held-goods.js';
+import { SCRAPPED_LATER_REFUSALS } from '../outside/receiving.js';
 import { POSTING_REFUSALS } from '../posting/posting.js';
 import { refusals, type RefusalCode } from '../posting/refusals.js';
 import { WORK_ORDER_REFUSALS } from '../production/work-orders.js';
@@ -41,7 +42,7 @@ export const HoldGoods = defineAction({
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,
 });
-const DECIDE_REFUSALS = ['DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'QUANTITY_NOT_POSSIBLE', 'HOLD_CLOSED', 'HOLD_HAS_LESS', ...POSTING_REFUSALS] satisfies RefusalCode[];
+export const DECIDE_REFUSALS = ['DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'QUANTITY_NOT_POSSIBLE', 'HOLD_CLOSED', 'HOLD_HAS_LESS', ...POSTING_REFUSALS] satisfies RefusalCode[];
 /** The four that are for pieces at an operation too, whose order has to be released (rule 211). */
 const DECIDE_PIECES_REFUSALS = [...DECIDE_REFUSALS, ...WORK_ORDER_REFUSALS] satisfies RefusalCode[];
 
@@ -113,7 +114,7 @@ export const HeldGoodsScrap = defineAction({
   params: [quantity, note],
   successMessage: 'The goods of {{ record.hold_number }} are scrapped with {{ result.movement_number }}.',
   outcomeMessages: { pieces: 'The pieces of {{ record.hold_number }} are scrapped, and can be made again.' },
-  refusals: refusals(...DECIDE_PIECES_REFUSALS),
+  refusals: refusals(...DECIDE_PIECES_REFUSALS, ...SCRAPPED_LATER_REFUSALS),
   handler: scrapHeld,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,

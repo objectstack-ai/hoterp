@@ -15,7 +15,7 @@ import { billsThen as billsOfMaterials } from './bills-then';
 import { prices } from '../../src/data/orders/prices';
 import { createModel, type Answer as InModel, type Movement } from '../oracle/model';
 import { playTrade, type TradeStep } from '../oracle/trade-story';
-import { billActs, billsToCustomers } from '../money/storyteller';
+import { billActs, billsOfBothSides, paymentActs } from '../money/storyteller';
 import { playMoney, type MoneyStep } from '../oracle/money-story';
 import { goodsActs } from '../orders/goods/story-acts';
 import { shareOut } from '../orders/reserving/share-out';
@@ -50,7 +50,7 @@ describe('The story of Maple Lane Furniture', () => {
   beforeAll(async () => {
     room = await open({ ...config, data: [staff, ...masterData, ...moneyMasterData, ...batches, ...prices, ...billsOfMaterials] } as typeof config);
     for (const [object, code] of Object.entries({
-      erp_item: 'code', erp_warehouse: 'code', erp_supplier: 'code', erp_customer: 'code', erp_batch: 'batch_number', erp_item_group: 'name', erp_customer_address: 'name', erp_tax_rate: 'id', erp_payment_terms: 'id', erp_bill_category: 'name',
+      erp_item: 'code', erp_warehouse: 'code', erp_supplier: 'code', erp_customer: 'code', erp_batch: 'batch_number', erp_item_group: 'name', erp_customer_address: 'name', erp_tax_rate: 'id', erp_payment_terms: 'id', erp_bill_category: 'name', erp_money_account: 'name',
     })) for (const row of await room.rows(object)) room.know(row[code], row.id);
     const localization = await room.stack.raw('/api/settings/localization', {
       method: 'PUT', headers: { authorization: `Bearer ${await room.stack.signIn()}`, 'content-type': 'application/json' }, body: JSON.stringify({ currency: 'USD' }),
@@ -85,6 +85,7 @@ describe('The story of Maple Lane Furniture', () => {
     for (const { id, percentage, counts_as_cost } of recordsOf('erp_tax_rate')) model.money.saveTaxRate({ code: id, percent: String(percentage), isCost: counts_as_cost });
     for (const { id, days, from_end_of_month } of recordsOf('erp_payment_terms')) model.money.saveTerms({ code: id, days, fromMonthEnd: from_end_of_month });
     for (const { name } of recordsOf('erp_bill_category')) model.money.saveCategory({ code: name });
+    for (const { name, kind, currency } of recordsOf('erp_money_account')) model.money.saveMoneyAccount({ code: name, kind, currency });
     for (const { currency, rate, effective_date } of recordsOf('sys_exchange_rate')) model.money.saveExchangeRate({ currency, from: effective_date, buys: String(rate) });
     for (const { code } of recordsOf('erp_item')) modelItem(code);
     for (const { item, unit, base_units_per_unit } of recordsOf('erp_item_unit')) model.saveUnit(item, unit, String(base_units_per_unit));
@@ -164,7 +165,7 @@ describe('The story of Maple Lane Furniture', () => {
     };
 
     const money = async (what: MoneyStep) => {
-      both(await (billActs as Record<string, (step: MoneyStep, stage: Stage) => Promise<Answer>>)[what.do](what, stage), playMoney(model, what));
+      both(await ({ ...billActs, ...paymentActs } as Record<string, (step: MoneyStep, stage: Stage) => Promise<Answer>>)[what.do](what, stage), playMoney(model, what));
       later(2);
     };
     const withMoney = async (event: MoneyEvent) => {
@@ -174,24 +175,57 @@ describe('The story of Maple Lane Furniture', () => {
         const { name, customer, amount, due, reference } = event.opening;
         await money({ do: 'save money bill', by, bill: { id: name, side: 'sales', kind: 'opening', partner: customer, date, due: dated(due), amount: String(amount), reference } });
         await money({ do: 'post money bill', bill: name, by });
+      } else if ('owed' in event) {
+        const { name, supplier, amount, due, number } = event.owed;
+        await money({ do: 'save money bill', by, bill: { id: name, side: 'purchase', kind: 'opening', partner: supplier, date, due: dated(due), amount: String(amount), number } });
+        await money({ do: 'post money bill', bill: name, by });
+      } else if ('paper' in event) {
+        const { order, supplier, number, ahead, prices = {}, freight } = event.paper;
+        const name = ahead ? number : `${number}-1`;
+        if (!ahead) {
+          await money({ do: 'bill', side: 'purchase', what: [order], as: number, by });
+          await billsOfBothSides().same(stage, model);
+        }
+        const lines = ahead
+          ? model.order(order).lines.map(({ line, quantity, unit }) => ({ goods: { order, line }, quantity: String(quantity), unit: unit! }))
+          : model.money.showBill(name).lines.map(({ line, goods, quantity, unit, price }) => ({ line, goods: goods!, quantity: quantity!, unit: unit!, price: prices[line] === undefined ? price! : String(prices[line]) }));
+        const currency = (await room.rows('erp_purchase_order', { id: orderOf(order).id }))[0].currency;
+        const bill = {
+          id: name, side: 'purchase' as const, kind: 'bill' as const, partner: supplier, currency, date, number, lines: [...lines, ...(freight ? [{ category: 'Freight', quantity: '1', price: String(freight), taxRate: null }] : [])],
+        };
+        await money({ do: 'save money bill', by, bill });
+        // The paper agrees with it.
+        const [{ total }] = await room.rows('erp_purchase_bill', { status: 'draft' });
+        await money({ do: 'save money bill', by, bill: { ...bill, lines: bill.lines.map((line, i) => ({ line: i + 1, ...line })), paper: String(total) } });
+        if (Object.keys(prices).length) await money({ do: 'accept difference', bill: name, by: 'purchasing' });
+        await money({ do: 'post money bill', bill: name, by });
       } else if ('credits' in event) {
         const { name, orders } = event.credits;
         await money({ do: 'credit', orders, as: name, by });
-        await billsToCustomers().same(stage, model);
+        await billsOfBothSides().same(stage, model);
         await money({ do: 'post money bill', bill: `${name}-1`, by });
+      } else if ('payment' in event) {
+        const { name, customer, amount, account = 'Checking Account', method, reference, note, lines } = event.payment;
+        await money({ do: 'save payment', by, payment: {
+          id: name, kind: 'received', partner: customer, date, account, amount: String(amount),
+          lines: lines.map(({ bill, order, amount: paid, writtenOff, reason }) => ({ item: bill, order, amount: String(paid), ...(writtenOff ? { writeOff: String(writtenOff), reason } : {}) })),
+        } });
+        expect(await room.call('accountsManager', 'PATCH', `/data/erp_customer_payment/${(await room.rows('erp_customer_payment', { status: 'draft' }))[0].id}`, { method, reference, note })).toMatchObject({ ok: true });
+        await money({ do: 'post payment', payment: name, by });
       } else {
-        const { name, orders, freight, due } = event.bills;
+        const { name, orders, freight, due, without = [] } = event.bills;
         await money({ do: 'bill', side: 'sales', what: orders, as: name, by });
-        await billsToCustomers().same(stage, model);
-        const { partner, lines } = model.money.showBill(`${name}-1`);
-        if (freight)
+        await billsOfBothSides().same(stage, model);
+        const { partner, lines: goods } = model.money.showBill(`${name}-1`);
+        const lines = goods.filter(({ line }) => !without.includes(line));
+        if (freight || without.length)
           await money({ do: 'save money bill', by, bill: {
             id: `${name}-1`, side: 'sales', kind: 'bill', partner, date, ...(due === undefined ? {} : { due: dated(due) }),
-            lines: [...lines.map(({ line, goods, quantity }) => ({ line, goods: goods!, quantity: quantity! })), { category: 'Freight', quantity: '1', price: String(freight) }],
+            lines: [...lines.map(({ line, goods, quantity }) => ({ line, goods: goods!, quantity: quantity! })), ...(freight ? [{ category: 'Freight', quantity: '1', price: String(freight) }] : [])],
           } });
         await money({ do: 'post money bill', bill: `${name}-1`, by });
       }
-      await billsToCustomers().same(stage, model);
+      await billsOfBothSides().same(stage, model);
     };
 
     const workshop = await workshopStory(room.floor, room.issues, model, stage, later);
@@ -202,7 +236,7 @@ describe('The story of Maple Lane Furniture', () => {
       expect(moment, `${event.ago} days ago at ${event.at} comes after what stands before it`).toBeGreaterThan(Date.now());
       vi.setSystemTime(moment);
       if ('order' in event || 'goods' in event || 'back' in event || 'closes' in event) await withOrders(event);
-      else if ('bills' in event || 'opening' in event || 'credits' in event) await withMoney(event);
+      else if ('bills' in event || 'opening' in event || 'credits' in event || 'paper' in event || 'owed' in event || 'payment' in event) await withMoney(event);
       else if ('plans' in event || 'hands' in event || 'reports' in event || 'takesBack' in event || 'finishes' in event) await workshop.tells(event, dated);
       else if ('type' in event) {
         const moved = await move(event);
@@ -253,7 +287,7 @@ describe('The story of Maple Lane Furniture', () => {
     }
     expect(Date.now(), 'the story ends the day before yesterday').toBeLessThan(midnight - DAY);
     await expectSameStock(room, model, documents);
-    await billsToCustomers().same(stage, model);
+    await billsOfBothSides().same(stage, model);
     const [stock, bills] = await saved(room, midnight);
     await expect(stock).toMatchFileSnapshot(SAVED);
     await expect(bills).toMatchFileSnapshot(SAVED_MONEY);
@@ -316,9 +350,19 @@ const saved = async (room: Stage['room'], midnight: number) => {
 
   const [salesBills, salesBillLines] = await documentsOf('erp_sales_bill', 'bill_number');
   const salesBillTaxes = await whole('erp_sales_bill_tax', (row) => [idOf(row.sales_bill)!, row.percentage], (row) => `${idOf(row.sales_bill)!.slice(11)}_tax_${row.percentage}`);
-  const receivables = await whole('erp_receivable', (row) => [row.source_document_number], (row) => `receivable_${numberAsId(row.source_document_number)}`);
-  const receivableEntries = await whole('erp_receivable_entry', (row) => [Date.parse(row.posted_at), row.source_document_number], (_, i) => `receivable_entry_${padded(i)}`);
-  const money = { salesBills, salesBillLines, salesBillTaxes, receivables, receivableEntries };
+  const customerPayments = await whole('erp_customer_payment', (row) => [row.payment_number], (row) => numberAsId(row.payment_number), true);
+  const receivables = await whole('erp_receivable', (row) => [row.source_document_number, row.source_line_number ?? 0], (row) => `receivable_${numberAsId(row.source_document_number)}${row.source_line_number ? `_${row.source_line_number}` : ''}`);
+  // The lines name the open items.
+  const customerPaymentLines = await whole('erp_customer_payment_line', lineOrder('customer_payment'), (row) => `${idOf(row.customer_payment)!.slice(11)}_${row.line_number}`);
+  const receivableEntries = await whole('erp_receivable_entry', (row) => [Date.parse(row.posted_at), row.source_document_number, idOf(row.receivable)!], (_, i) => `receivable_entry_${padded(i)}`);
+  const [purchaseBills, purchaseBillLines] = await documentsOf('erp_purchase_bill', 'bill_number');
+  const purchaseBillTaxes = await whole('erp_purchase_bill_tax', (row) => [idOf(row.purchase_bill)!, row.percentage], (row) => `${idOf(row.purchase_bill)!.slice(11)}_tax_${row.percentage}`);
+  const payables = await whole('erp_payable', (row) => [row.source_document_number], (row) => `payable_${numberAsId(row.source_document_number)}`);
+  const payableEntries = await whole('erp_payable_entry', (row) => [Date.parse(row.posted_at), row.source_document_number], (_, i) => `payable_entry_${padded(i)}`);
+  const money = {
+    salesBills, salesBillLines, salesBillTaxes, receivables, receivableEntries, customerPayments, customerPaymentLines,
+    purchaseBills, purchaseBillLines, purchaseBillTaxes, payables, payableEntries,
+  };
 
   // The workshop. A bill and its operations have ids of their own already: src/data/making/bills.ts.
   const workOrders = await whole('erp_work_order', (row) => [row.order_number], (row) => numberAsId(row.order_number), true);

@@ -43,7 +43,7 @@ tracking issue, which lists its cards and shows which are open; today those are 
 | 3 Receivables and payables | being built | design agreed by the product owner on 2026-12-24 ([design](stages/03/design.md)). The second calculations are done. Its ground, tax on orders and bills to customers are written and about to be merged; payments, credits, bills from suppliers and the ground of costs are being written. Missing: costs and margin, statements, the export |
 | 4 Production | being built | design agreed by the product owner on 2026-12-24 ([design](stages/04/design.md)). On `main`: bills of materials, work orders, issue and return of materials, reports. Following a batch and what is short are there too. The demo company makes its furniture. Materials are reserved for work orders. About to be merged: *Make* for what is missing. Missing: the cost of what is made, and the acceptance |
 | 5 Planning and subcontracting | being built | design agreed by the product owner on 2026-12-24 ([design](stages/05/design.md)). On `main`: the calculation of a plan and the job that runs it, not yet joined. Being written: joining them, reserving by date, the ground of work done outside |
-| 6 Quality and equipment | being built | both designs agreed by the product owner on 2026-12-24. [Equipment](stages/06-equipment/design.md): on `main` are machines, plans by date and by meter, jobs, standstills, spare parts and notices, and all of it is [accepted](stages/06-equipment/acceptance.md). Before a release Fable reads that record against the design. Of its three findings one is repaired ([#441](https://github.com/objectstack-ai/hoterp/issues/441)), one waits for the design ([#443](https://github.com/objectstack-ai/hoterp/issues/443)), and one is closed in the platform and is looked at again on the next `next` ([objectstack#45832](https://github.com/objectstack-ai/objectstack/issues/45832)). [Quality](stages/06-quality/design.md): on `main` are plans, inspections of what comes in and is made, goods that are held until it is decided about them, and blocked batches. Being written: how good a supplier is, notices, prints, and the ground of inspections in the workshop |
+| 6 Quality and equipment | being built | both designs agreed by the product owner on 2026-12-24. [Equipment](stages/06-equipment/design.md): on `main` are machines, plans by date, jobs, standstills, spare parts and notices; that part is [accepted](stages/06-equipment/acceptance.md), except for one check that is repeated on `next`; maintenance by meter is on `main` too and not accepted yet. [Quality](stages/06-quality/design.md): on `main` are plans, inspections of what comes in and is made, goods that are held until it is decided about them, and blocked batches. Being written: how good a supplier is, notices, prints, and the ground of inspections in the workshop |
 
 The website shows the column *In short*.
 
@@ -63,11 +63,11 @@ What has to pass on `next` before the first version is the building session's li
 1. `main` runs on it, and every check of CI is green.
 2. 1.05, 0.05, 10.005 and 100.007, typed key by key into the lines of a movement, a count and an order, are read back unchanged.
 3. An update from 19.0.0 changes no row.
-4. When very many people post at once, all are answered. The version of `next` in use now can stand still for up to a minute then, and
-   refuses some actions after 30 seconds; no number was wrong afterwards. The platform has repaired both
-   ([objectstack#45454](https://github.com/objectstack-ai/objectstack/issues/45454),
-   [objectstack#45653](https://github.com/objectstack-ai/objectstack/issues/45653)); it is measured again on a `next` that has the repairs.
-5. Purchasing and sales are accepted on a clean installation. What was left of the acceptance of equipment is done.
+4. When very many people post at once, all are answered. The version of `next` in use has the platform's repairs of the standstills
+   ([objectstack#45454](https://github.com/objectstack-ai/objectstack/issues/45454)) and of the refusals after 30 seconds
+   ([objectstack#45653](https://github.com/objectstack-ai/objectstack/issues/45653)). Forty people without a pause were all answered, and nothing stood
+   still ([output](stages/02/acceptance/output/21-forty-people-next-20261226.txt)). Still to come is the heaviest load, four scripts at once.
+5. Purchasing and sales are accepted on a clean installation, and what is left of the acceptance of equipment is done.
 6. After the conversion the full run, 4 and the acceptances are repeated, because the code that answers is another one.
 7. All checks of HotERP pass on the very commit of the platform that is to be published, because it holds changes that `next` does not.
 

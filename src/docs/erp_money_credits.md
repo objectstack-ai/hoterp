@@ -68,6 +68,7 @@ The credit is taken off its bill, as far as that is still open. If the bill is p
 
 - **Print**: for the customer, on paper or as a PDF. Each line names the bill it is for.
 - **Reverse**: for a credit that was a mistake. Then the goods are billed as before. If they were billed once more meanwhile, reverse that bill first.
+  The reversal prints as a bill, with its amounts above zero.
 
 A bill that has a credit is reversed only after its credit is.
 

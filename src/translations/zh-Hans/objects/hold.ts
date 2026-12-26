@@ -89,7 +89,7 @@ export const erp_hold: ObjectTranslationData = {
       successMessage: '草稿 {{ result.issue_number }} 已生成。',
       params: {
         quantity: { ...quantity, helpText: '按基本单位填写。留空表示剩余且还没有在草稿中的全部数量。' },
-        work_order: { label: '生产工单', helpText: '一张已下达的工单，用来重新生产或修理这些货物。' },
+        work_order: { helpText: '一张已下达的工单，用来重新生产或修理这些货物。' },
         note,
       },
       refusals: refusalsOf(HeldGoodsRework),

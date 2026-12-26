@@ -59,6 +59,7 @@ export const WorkOrderOperationDataset = defineDataset({
     { name: 'work_center', field: 'work_center', type: 'lookup', label: 'Work Center', description: 'Where it is done.', synonyms: ['machine', 'department'] },
   ],
   measures: [
+    { name: 'operations', aggregate: 'count', label: 'Operations', description: 'How many operations of work orders.', synonyms: ['steps'] },
     { name: 'planned_minutes', aggregate: 'sum', field: 'planned_minutes', format: '0,0', label: 'Planned Minutes', description: 'Setup and work for the quantity of the order.', synonyms: ['planned time'] },
     { name: 'reported_minutes', aggregate: 'sum', field: 'minutes_reported', format: '0,0', label: 'Reported Minutes', description: 'The minutes on the reports that are in force.', synonyms: ['actual time'] },
     { name: 'more', label: 'Difference', description: 'Reported less planned.', synonyms: ['overrun'], format: '0,0', derived: { op: 'difference', of: ['reported_minutes', 'planned_minutes'] } },

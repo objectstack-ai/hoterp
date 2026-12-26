@@ -7,18 +7,18 @@ import type { OrderOf, Orderroom } from '../../orders/orderroom';
 import { returning } from '../../orders/returns/acts';
 import { openAccountsOffice, runAccountsOffice, type AccountsOffice } from '../accounts-office';
 
-interface Saved { id: string; number: string; lines: string[] }
+export interface Saved { id: string; number: string; lines: string[] }
 /** A line of a bill as the examples say it: quantity, unit, price, amount. */
 export type Said = [quantity: number, unit: string, price: number | null, amount: number];
 
-const well = (answer: Answer, what: string) => {
+export const well = (answer: Answer, what: string) => {
   if (!answer.ok) assert.fail(`${what}: ${answer.status} ${answer.code} ${answer.message}`);
   return answer;
 };
 // The sum of decimals can end just below zero, and −0 is another number to a comparison.
-const cents = (amounts: number[]) => Math.round(amounts.reduce((sum, amount) => sum + amount, 0) * 100) / 100 + 0;
+export const cents = (amounts: number[]) => Math.round(amounts.reduce((sum, amount) => sum + amount, 0) * 100) / 100 + 0;
 
-type Rows = Record<string, any>[];
+export type Rows = Record<string, any>[];
 /** An order, ticked orders, or ticked lines of orders. */
 type On = { id: string } | { id: string }[] | string[];
 
@@ -88,17 +88,19 @@ export const billing = (office: Orderroom & Pick<AccountsOffice, 'draftSalesBill
     owes: async (party = 'NORTH'): Promise<number> => cents((await acts.openItems(party)).map((item) => Number(item.open_amount))),
     /** What is true after every example: an open item is what its entries add up to, and *billed* is what the posted bills say. */
     async billsAddUp() {
-      const entries = await office.rows('erp_receivable_entry');
-      const items = await office.rows('erp_receivable');
-      for (const { id, open_amount } of items) assert.equal(cents(entries.filter((entry) => entry.receivable === id).map((entry) => Number(entry.amount))), Number(open_amount));
-      const bills = new Map((await office.rows('erp_sales_bill')).map((bill) => [bill.id, bill]));
-      const lines = await office.rows('erp_sales_bill_line');
-      for (const [field, object] of [['order_line', 'erp_sales_order_line'], ['movement_line', 'erp_stock_movement_line']]) {
+      const all: Rows = [];
+      for (const side of ['sales', 'purchase'] as const) {
+        const item = side === 'sales' ? 'erp_receivable' : 'erp_payable';
+        const entries = await office.rows(`${item}_entry`);
+        for (const { id, open_amount } of await office.rows(item)) assert.equal(cents(entries.filter((entry) => entry[item.slice(4)] === id).map((entry) => Number(entry.amount))), Number(open_amount));
+        const bills = new Map((await office.rows(`erp_${side}_bill`)).map((bill) => [bill.id, bill]));
+        all.push(...(await office.rows(`erp_${side}_bill_line`)).map((line) => ({ ...line, order_side: side, bill: bills.get(line[`${side}_bill`]) })));
+      }
+      for (const [side, field, object] of [['sales', 'order_line', 'erp_sales_order_line'], ['purchase', 'order_line', 'erp_purchase_order_line'], ['', 'movement_line', 'erp_stock_movement_line']]) {
         for (const goodsLine of await office.rows(object)) {
-          const billed = lines.filter((line) => line[field] === goodsLine.id && !line.price_only).reduce((sum, line) => {
-            const { status, kind, reverses } = bills.get(line.sales_bill)!;
+          const billed = all.filter((line) => line[field] === goodsLine.id && !line.price_only && (!side || line.order_side === side)).reduce((sum, { bill: { status, kind, reverses }, base_quantity }) => {
             if (status === 'draft') return sum;
-            return sum + (kind === 'credit' ? -1 : 1) * (reverses ? -1 : 1) * Number(line.base_quantity);
+            return sum + (kind === 'credit' ? -1 : 1) * (reverses ? -1 : 1) * Number(base_quantity);
           }, 0);
           assert.equal(Math.round(billed * 1e5), Math.round(Number(goodsLine.billed_quantity ?? 0) * 1e5), `billed of ${object} ${goodsLine.id}`);
         }

@@ -6,7 +6,7 @@ import { takeOrders } from '../goods/orders.js';
 import { takeInspectionPlan } from '../locks.js';
 import { outsideFindings, suppliersNamed } from '../outside/operations.js';
 import { openOutsideOrders, refuseNamedOperations } from '../outside/ordering.js';
-import { sentFindings } from '../outside/sending.js';
+import { outChanges, sentFindings } from '../outside/sending.js';
 import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
 import { piecesNotPassedOn } from '../quality/workshop/pieces-not-passed-on.js';
 import { inactivePlansOf } from '../quality/workshop/plan-of-operation.js';
@@ -128,6 +128,8 @@ export const releaseWorkOrder = async (_input: unknown, ctx: ActionContext<'erp_
       const center = !operation.released && centers.get(operation.work_center!);
       if (center && center.active === false) find('work_center_inactive', { operation: titleOf(operation), work_center: center.code });
     }
+    // What was sent follows the reports from before a supplier had the work, too.
+    const sent = order.first_released_at ? await outChanges(ctx, now) : [];
     for (const { reason, params } of [...(await outsideFindings(ctx, operations, product)), ...sentFindings(operations, product)]) find(reason, params);
     for (const { operation, plan } of await inactivePlansOf(operations, planBy)) find('plan_inactive', { operation: titleOf(operation), plan });
 
@@ -186,15 +188,14 @@ export const releaseWorkOrder = async (_input: unknown, ctx: ActionContext<'erp_
       Object.assign(material, change);
       return change.reserved_quantity === undefined ? [] : [{ item: material.item, warehouse: material.warehouse, quantity: held - whole(change.reserved_quantity) }];
     });
-    return { today, items, warehouses, materials, changes: [released, { operations: await suppliersNamed(ctx, operations) }, follows], given };
+    return { today, items, warehouses, materials, changes: [released, { operations: await suppliersNamed(ctx, operations) }, { operations: sent }, follows], given };
   };
   if (ctx.record.status === 'draft' && reservesWhenReleased(ctx.record as Reserving)) {
     // An order that is refused gets no rows for its stock, or its materials could not be deleted any more.
     const planSeen = (plan: string) => ctx.api.object('erp_inspection_plan').findOne({ where: { id: plan } });
-    const draft = await planOf((await ctx.api.object('erp_work_order').findOne({ where: { id } })) as Reserving, async (operation) => ({ ...operation, id: 'first', good_quantity: 0, scrapped_quantity: 0 }), planSeen).catch((refusal: { code?: string } | null) => {
-      if (refusal && refusal.code) return null;
-      throw refusal;
-    });
+    // ⛔ Whatever goes wrong here is left to the same look below: nothing is held yet, so the order, or a part of it, can be deleted between any two reads.
+    const look = async () => planOf((await ctx.api.object('erp_work_order').findOne({ where: { id } })) as Reserving, async (operation) => ({ ...operation, id: 'first', good_quantity: 0, scrapped_quantity: 0 }), planSeen);
+    const draft = await look().catch(() => null);
     if (draft) await createMissingBalances(ctx, [], placesOf(draft.materials));
   }
   return ctx.api.transaction(async () => {

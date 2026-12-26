@@ -23,7 +23,7 @@ export const erp_equipment: ObjectTranslationData = {
     note: { label: '备注' },
     active: { label: '启用', help: '停用的设备不能报障，也不再有工单，它的计划暂停。' },
     standing_still_since: { label: '停机开始时间' },
-    meter_unit: { label: '表计单位', help: '表计所用单位的代码：HUR 为小时，KMT 为千米，H87 为件。设备没有表计时留空。有了读数或按运行量的计划后不能更改。' },
+    meter_unit: { label: '表计单位', help: '表计所用的单位，例如小时、千米或件。设备没有表计时留空。有了读数或按运行量的计划后不能更改。' },
     meter_value: { label: METER_SHOWS },
     meter_read_on: { label: '最近读表日期' },
     meter_run: RUN_IN_ALL,
@@ -45,7 +45,8 @@ export const erp_equipment: ObjectTranslationData = {
       description: '{{ record.name }} 今天换上新表计。累计运行量会继续计算，维护计划不受影响。',
       submitText: '更换表计',
       successMessage: '{{ record.name }} 的表计已更换。',
-      params: { last_value: { label: '旧表计读数' }, first_value: { label: '新表计读数' } },
+      preflight: { fields: { records: '上次更换' }, columns: { records: { created_at: '更换时间', 'created_by.name': '更换人' } } },
+      params: { last_value: { label: '旧表计读数', helpText: "最新读数：{{ record.meter_value | default:'无' }}（{{ record.meter_read_on | default:'从未读过' }}）" }, first_value: { label: '新表计读数' } },
       refusals: refusalsOf(ReplaceMaintenanceMeter),
     },
     erp_report_maintenance_fault: {

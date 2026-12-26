@@ -5,6 +5,12 @@ import * as objects from './zh-Hans/objects/index.js';
 
 /** The title of the lines on a print. */
 const LINES = { title: '明细' };
+const RESERVED_ON_HOLD = {
+  title: '为冻结客户预留的货物', description: '一直保留到有人释放为止。财务主管也可以批准该订单。', emptyState: { title: '没有为冻结客户预留的货物' },
+};
+
+/** The same tiles stand on the overviews of Purchasing and of Production. */
+const PLAN_TILES = { outside_work_late: { title: '逾期未回的外协' }, plan_old: { title: '计划已超过两天未更新' }, planning_failed: { title: '近两天失败的计划计算' } };
 
 /** What the notice of held goods says. */
 const HELD_TITLE = '{{ record.hold_number }}：{{ the_item.name }} 已扣留';
@@ -96,13 +102,15 @@ export const zhHans: TranslationData = {
         nav_receivables: { label: '应收款' },
         nav_receivable_entries: { label: '应收款明细账' },
         nav_purchases_to_bill: { label: '已收货未开账单' },
-        nav_purchases_to_credit: { label: '已开账单未收货' },
+        nav_purchases_to_credit: { label: '供应商待退账' },
+        nav_purchases_not_here: { label: '已开账单未收货' },
         nav_purchase_bills: { label: '供应商账单' },
         nav_supplier_payments: { label: '付款单' },
         nav_payables: { label: '应付款' },
         nav_payable_entries: { label: '应付款明细账' },
         nav_sold_to_bill: { label: '无订单的销售' },
         nav_bought_to_bill: { label: '无订单的采购' },
+        nav_bought_not_here: { label: '无订单的采购，已开账单未收货' },
         nav_payment_terms: { label: '付款条件' },
         nav_tax_rates: { label: '税率' },
         nav_bill_categories: { label: '费用类别' },
@@ -146,6 +154,9 @@ export const zhHans: TranslationData = {
         late_to_receive: { title: '逾期未收货的订单行' },
         purchase_orders_reopened: { title: '待重新确认的订单' },
         requested_to_order: { title: '待订购的申请行' },
+        ...PLAN_TILES,
+        suggestions_to_order_today: { title: '截至今天应订购的建议' },
+        suggestions_to_order_late: { title: '会延误的订购建议' },
       },
     },
     erp_sales_home: {
@@ -161,6 +172,7 @@ export const zhHans: TranslationData = {
           description: '每小时检查发现的预留数量超过可用数量的物料和仓库。',
           emptyState: { title: '库存足够满足所有预留' },
         },
+        reserved_on_hold: RESERVED_ON_HOLD,
       },
     },
     erp_accounts_home: {
@@ -175,6 +187,7 @@ export const zhHans: TranslationData = {
         payables_overdue: { title: '逾期未付供应商' },
         purchase_bills_drafts: { title: '供应商账单草稿' },
         supplier_payments_drafts: { title: '付款单草稿' },
+        reserved_on_hold: RESERVED_ON_HOLD,
       },
     },
     erp_maintenance_home: {
@@ -223,6 +236,9 @@ export const zhHans: TranslationData = {
         orders_ready_to_finish: { title: '可以完工的工单' },
         orders_resting: { title: '14 天没有过账的工单' },
         orders_owing: { title: '用料欠扣的工单' },
+        ...PLAN_TILES,
+        suggestions_to_make_today: { title: '截至今天应开工的建议' },
+        suggestions_to_make_late: { title: '会延误的生产建议' },
         pieces_to_inspect: { title: '车间待检验' },
         pieces_held: { title: '车间已扣留' },
         scrap_by_reason: { title: '近 30 天报工的报废', emptyState: { title: '近 30 天没有报工报废' } },
@@ -297,6 +313,7 @@ export const zhHans: TranslationData = {
     erp_item_inspection_spreadsheet: { label: '从表格导入物料的检验方案' },
     erp_customer_address_spreadsheet: { label: '从表格导入客户地址' },
     erp_sales_bill_spreadsheet: { label: '从表格导入客户的期初账单' },
+    erp_purchase_bill_spreadsheet: { label: '从表格导入供应商的期初账单' },
     erp_work_center_spreadsheet: { label: '从表格导入工作中心' },
     erp_bill_of_materials_spreadsheet: { label: '从表格导入物料清单' },
     erp_bill_of_materials_operation_spreadsheet: { label: '从表格导入物料清单的工序' },
@@ -349,12 +366,15 @@ export const zhHans: TranslationData = {
     erp_sales_bill: { label: '客户账单' },
     erp_sales_bill_print: { label: '账单', components: { erp_reversed_by: { title: '冲销单' }, erp_lines: LINES, erp_credit_lines: LINES, erp_taxes: { title: '各税率的税额' } } },
     erp_purchase_bill: { label: '供应商账单' },
+    erp_statement: { label: '对账单' },
+    erp_statement_print: { label: '对账单', components: { erp_moved: { title: '期间发生' }, erp_open: { title: '期末未结' } } },
     erp_customer_payment: { label: '收款单' },
     erp_supplier_payment: { label: '付款单' },
     erp_material_issue: { label: '领料单或退料单' },
     erp_bill_of_materials: { label: '物料清单' },
     erp_work_order: { label: '生产工单' },
     erp_job_sheet: { label: '派工单', components: { erp_operations: { title: '工序' }, erp_materials: { title: '用料' } } },
+    erp_shipping_note: { label: '外协发料单', components: { erp_operations: { title: '要做的工序' }, erp_materials: { title: '用料' } } },
     erp_material_list: { label: '领料清单', components: { erp_materials: { title: '用料' } } },
   },
   flows: {

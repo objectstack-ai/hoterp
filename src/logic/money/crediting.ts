@@ -11,11 +11,11 @@ import { sumOf } from './amounts.js';
 import { goodsKey, lastDayOn } from './goods-days.js';
 import { billLinesLeft, creditAmounts, FIGURES } from './left-to-credit.js';
 import { orderState, POSTED, refuseUneven, takeGoods, type CreditSteps, type Goods, type TakenBill } from './posting-bills.js';
-import { creditTaxesOn } from './tax-rows.js';
+import { creditTaxesOf, type Taxes } from './tax-rows.js';
 
 /**
- * Credits on both sides: rule 57 of docs/stages/03/design.md, and what rules 56, 59 and 72 say alike of both, for Post and Reverse. What only one side has is in its `CreditRules`: sales-credits.ts,
- * and card 6 brings those of a supplier. What **Credit** does is in credit-drafts.ts, and what is written as a line is saved in credits-as-saved.ts.
+ * Credits on both sides: rule 57 of docs/stages/03/design.md, and what rules 56, 59 and 72 say alike of both, for Post and Reverse. What only one side has is in its `CreditRules`: sales-credits.ts
+ * and supplier-credits.ts. What **Credit** does is in credit-drafts.ts, and what is written as a line is saved in credits-as-saved.ts.
  */
 
 type CreditedItem = Pick<AppRecord<'erp_item'>, 'code' | 'decimals' | 'kind'>;
@@ -28,6 +28,8 @@ export interface CreditRules {
    * `goods.order_line` has the lines as they were before it.
    */
   goodsGivenBack(ctx: Ctx, given: { lines: Row[]; goods: Goods; items: Map<string, CreditedItem>; date: string; today: string }): Promise<Finding[]>;
+  /** What is wrong with the paper of a supplier, and what was typed over by too much, once it is known what the credit comes to. It refuses by itself. */
+  onPaper?(ctx: Ctx, bill: Row, credit: { lines: Row[]; amounts: (number | null)[]; taxes: Taxes; items: Map<string, CreditedItem> }): Promise<void>;
   /** For Reverse of a credit, when its bills and orders are held: what is wrong with billing the goods once more. */
   goodsBilledAgain?(ctx: Ctx, given: { lines: Row[]; goods: Goods; date: string; today: string }): Promise<Finding[]>;
 }
@@ -48,7 +50,7 @@ const postCredit = async (ctx: Ctx, side: Side, { bill, lines, date, today, refu
   const { currency } = bill;
   const inMoney = (amount: number) => amount.toFixed(decimalsOf(currency));
   // 2. The bills that the lines name, and the orders behind them. Then everything is checked.
-  const goods = await takeGoods(ctx, of, lines);
+  const goods = await takeGoods(ctx, of, lines, bill.supplier);
   const left = await billLinesLeft(ctx, side, lines.map((line) => line.credited_line), bill.id);
   const items = await byId(ctx, 'erp_item', lines.map((line) => line.item), ['code', 'decimals', 'kind']);
   refuseUneven(lines, items);
@@ -58,7 +60,7 @@ const postCredit = async (ctx: Ctx, side: Side, { bill, lines, date, today, refu
   refuse(lines.flatMap((line) => {
     const found: Finding[] = [];
     const say = (reason: string, params: Record<string, string> = {}) => found.push({ reason, params: { line: String(line.line_number), ...params } });
-    if (line.price == null) say('price_missing');
+    if (line.price == null && !line.amount_typed) say('price_missing');
     if (!line.credited_line) {
       if (goodsKey(line) || line.item) say('credits_no_line');
       else if (!line.category) say('names_nothing');
@@ -90,6 +92,8 @@ const postCredit = async (ctx: Ctx, side: Side, { bill, lines, date, today, refu
   const worked = creditAmounts(lines, left, currency);
   refuse([
     ...lines.flatMap((line, i) => (worked[i].amount === 0 && (line.price_only || !line.credited_line) ? [{ reason: 'line_is_nothing', params: { line: String(line.line_number) } }] : [])),
+    // It would leave more to credit than was billed.
+    ...lines.flatMap((line, i) => (line.credited_line && worked[i].amount! < 0 ? [{ reason: 'credited_below_zero', params: { line: String(line.line_number), amount: inMoney(worked[i].amount!) } }] : [])),
     ...[...left].flatMap(([credited_line, now]): Finding[] => {
       const params = { line: lineNumbers(lines.filter((line) => line.credited_line === credited_line)), bill: now.bill.bill_number, bill_line: String(now.line.line_number) };
       const before = had.get(credited_line)!;
@@ -115,15 +119,17 @@ const postCredit = async (ctx: Ctx, side: Side, { bill, lines, date, today, refu
   ]);
   refuse(await rules.goodsGivenBack(ctx, { lines, goods, items, date, today }));
 
-  const taxes = await creditTaxesOn(ctx, lines.map((line, i) => ({ ...line, ...worked[i] })), currency);
+  const amounts = worked.map(({ amount }) => amount);
+  const taxes = await creditTaxesOf(ctx, POSTED[side], bill, lines.map((line, i) => ({ ...line, ...worked[i] })));
   if (taxes.totals.total < 0) refuse([{ reason: 'total_below_zero', params: { total: inMoney(taxes.totals.total) } }]);
+  await rules.onPaper?.(ctx, bill, { lines, amounts, taxes, items });
   // Each bill is matched with its lines and their tax, in line order.
   const credited = new Map<string, number>();
   for (const [i, line] of lines.entries()) {
     const theirs = left.get(line.credited_line)?.bill.id;
-    if (theirs) credited.set(theirs, sumOf([credited.get(theirs), worked[i].amount, taxes.ofLines[i]], currency));
+    if (theirs) credited.set(theirs, sumOf([credited.get(theirs), amounts[i], taxes.owed[i]], currency));
   }
-  return { goods, amounts: worked.map(({ amount }) => amount), taxes, credited };
+  return { goods, amounts, taxes, credited };
 };
 
 /** For `postBill` and `reverseBill`. */

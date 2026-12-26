@@ -9,7 +9,7 @@ const description = '库存有多少，一查就清楚；没有的货，发不�
 export const metadata: Metadata = {
   title: { absolute: title },
   description,
-  alternates: { canonical: '/zh', languages },
+  alternates: { canonical: '/zh-Hans', languages },
   openGraph: { siteName: site.name, type: 'website', locale: 'zh_CN', title, description, images: ['/og-zh.png'] },
 };
 

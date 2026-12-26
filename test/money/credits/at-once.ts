@@ -9,7 +9,7 @@ const later = (milliseconds: number) => new Promise((done) => setTimeout(done, m
 export const codes = (answers: Answer[]) => answers.map(({ ok, code }) => (ok ? 'ok' : code!)).join(' ');
 
 /** Two things at once. The first two rounds leave no doubt which comes first, also on a busy machine; in the others it is close. */
-const beside = async (round: number, one: () => Promise<Answer>, other: () => Promise<Answer>) => {
+export const beside = async (round: number, one: () => Promise<Answer>, other: () => Promise<Answer>) => {
   const [first, second] = round < 2 ? [round * 1500, (1 - round) * 1500] : [(round % 3) * 15, (round % 4) * 10];
   return Promise.all([later(first).then(one), later(second).then(other)]);
 };

@@ -76,8 +76,3 @@ the platform and **a copy of HotERP of its own**. ⛔ Neither its `package.json`
      packages into `package.json` for every `@objectstack/*`, delete `pnpm-lock.yaml` and `node_modules`, and give the
      install a store of its own: `pnpm install --registry http://localhost:4873 --store-dir /tmp/platform-store`.
 3. Before you believe a result, look for the repair itself in `node_modules/@objectstack/` of the copy.
-
-## Ready for the next version
-
-What HotERP needs on a `next` after `0.0.0-next-20261225025254` is on the branch `claude/project-thread-obi2yu`. The pull request that takes in the next version
-starts from it, and takes this section out.

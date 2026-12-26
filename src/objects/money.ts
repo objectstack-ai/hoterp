@@ -1,6 +1,7 @@
 import { F, P, cel } from '@objectstack/spec';
 import { POSTED_CLOSED_STATES, forBodies, postedAt, postedStatus } from './order-lines.js';
 import { PRICE, QUANTITY, atMostFiveDecimals } from './quantity.js';
+import { WRITE_OFF_REASONS } from './write-off-reasons.js';
 
 /**
  * Bills, payments and what is owed, which customers and suppliers have in common. The words are those of docs/stages/03/design.md, *Words used here*, and a
@@ -32,6 +33,19 @@ const NOT_LATER = 'It may be earlier than today, not later.';
 /** An amount in the currency that `currencyField` of the same record names. */
 export const amountIn = (currencyField: string, label: string, more: Record<string, unknown> = {}) =>
   ({ type: 'currency' as const, label, currencyConfig: { currencyMode: 'record' as const, currencyField }, ...more });
+/**
+ * An amount as it stands on the customer's paper: the reversal of a bill prints as a credit and that of a credit as a bill (rule 59), and on either the amounts are written
+ * above zero (rule 56). So a print turns the sign of a reversal, and every other document has the stored amount. Only prints name these fields; records and screens
+ * keep the stored ones.
+ */
+export const onPaperOf = (amount: string, label: string, document?: string) => {
+  const its = document ? `record.${document}` : 'record';
+  return {
+    type: 'formula' as const, label, returnType: 'currency' as const, hidden: true,
+    currencyConfig: { currencyMode: 'record' as const, currencyField: document ? `${document}.currency` : 'currency' },
+    expression: { dialect: 'cel' as const, source: `record.${amount} == null ? null : (${its}.status == 'reversal' ? 0.0 - record.${amount} : record.${amount})` },
+  };
+};
 export const currencyOf = (inlineHelpText?: string) => ({ type: 'text' as const, label: 'Currency', valueDomain: 'iso_4217_currency' as const, inlineHelpText });
 
 /**
@@ -62,6 +76,20 @@ const KINDS = [
 /** An empty form has no kind yet. */
 const isKind = (kind: string) => cond(`has(record.kind) && record.kind == '${kind}'`);
 
+/**
+ * Only the mappings of src/mappings/money.mapping.ts set these two, for the validation below and for the hook: a mapping by itself refuses no row, and an empty bill date is filled in before a
+ * hook could see that.
+ */
+export const fromSpreadsheet = {
+  from_spreadsheet: { type: 'boolean' as const, label: 'From a Spreadsheet', hidden: true },
+  spreadsheet_date: { type: 'date' as const, label: 'Bill Date in the Spreadsheet', hidden: true },
+};
+export const billValidations = [{
+  name: 'erp_only_openings_from_spreadsheet',
+  type: 'script' as const,
+  condition: P`record.from_spreadsheet == true && record.kind != 'opening'`,
+  message: 'Only opening bills are imported. Write Opening as the Kind of every row.',
+}];
 /** What a bill to a customer and one of a supplier have in common. */
 export const billFields = (side: Side) => {
   const { bill, party, Party } = SIDES[side];
@@ -267,12 +295,14 @@ export const paymentFields = (side: Side) => {
         ? [{ value: 'received', label: 'Received', color: 'green' }, { value: 'paid_back', label: 'Paid Back', color: 'orange' }]
         : [{ value: 'paid', label: 'Paid', color: 'blue' }, { value: 'received_back', label: 'Received Back', color: 'orange' }],
     },
-    [party]: { ...lookup(Party, `erp_${party}`), required: true, descriptionField: 'code' },
+    // Rule 94: chosen on the form, they bring their currency, also over what stood there.
+    [party]: { ...lookup(Party, `erp_${party}`), required: true, descriptionField: 'code', lookupAutofill: [{ target: 'currency', source: 'currency', overwrite: true }] },
     payment_date: { type: 'date' as const, label: 'Date', required: true, defaultValue: cel`today()`, inlineHelpText: `The day the money moved. ${NOT_LATER}` },
     money_account: { ...lookup('Money Account', 'erp_money_account'), required: true, descriptionField: 'currency', lookupFilters: ACTIVE },
     method: { type: 'select' as const, label: 'Method', required: true, defaultValue: 'transfer', options: METHODS },
     reference: { type: 'text' as const, label: 'Reference', maxLength: 100, inlineHelpText: 'What the bank statement or the cheque says.' },
-    currency: currencyOf(`Leave empty for the ${party}'s currency. It cannot change once the payment has lines.`),
+    // Without a default the form begins with the company's currency, and New on the page of a customer keeps that. The hook fills in what stays empty.
+    currency: { ...currencyOf(`Leave empty for the ${party}'s currency. It cannot change once the payment has lines.`), defaultValue: cel`null` },
     amount: amountIn('currency', 'Amount', { required: true, min: 0 }),
     // Rule 63: when the account is in another currency than the payment.
     account_currency: { type: 'text' as const, label: 'Currency of the Account', valueDomain: 'iso_4217_currency' as const, readonly: true, hidden: true },
@@ -308,16 +338,6 @@ export const paymentGroups = (side: Side) => [
   },
   { key: 'more', label: 'More', fields: ['note', 'posted_at', 'accounting_export'] },
 ];
-
-/** Why less was paid than was open. The last two are for the accounts manager only (rule 64). */
-export const WRITE_OFF_REASONS = [
-  { value: 'early_payment_discount', label: 'Early Payment Discount' },
-  { value: 'bank_charge', label: 'Bank Charge' },
-  { value: 'withheld_tax', label: 'Withheld Tax' },
-  { value: 'small_difference', label: 'Small Difference' },
-  { value: 'will_not_be_paid', label: 'Will Not Be Paid' },
-];
-export const MANAGERS_REASONS = ['small_difference', 'will_not_be_paid'];
 
 /** The tab of an order line or a movement line with what billed it, and that of a bill's line with what credits it. */
 export const billedBy = (side: Side, label: string) => ({ list: `${SIDES[side].bill}_line`, label });
@@ -374,6 +394,7 @@ export const openItemFields = (side: Side) => {
     source_object: { type: 'text' as const, label: 'Source Object', required: true, maxLength: 100 },
     source_record: { type: 'text' as const, label: 'Source Record', required: true, maxLength: 100, referenceVia: 'source_object' },
     source_document_number: { type: 'text' as const, label: 'Document', required: true, maxLength: 100 },
+    reference: { type: 'text' as const, label: 'Reference', maxLength: 100, inlineHelpText: `The number that the ${party} knows it by, or what the bank says.` },
     // Of a payment, the line whose deposit it is. The deposits of one payment are used in this order (rule 65).
     source_line_number: { type: 'number' as const, label: 'Line', scale: 0 },
     kind: {

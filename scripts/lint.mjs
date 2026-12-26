@@ -10,24 +10,26 @@ import { spawnSync } from 'node:child_process';
 
 const LARGE = {
   erp_delivery_line_of_draft: 10,
-  erp_material_issue_line_of_draft: 10,
+  erp_material_issue_line_of_draft: 11,
   erp_movement_line_of_draft: 9,
   erp_movement_valued: 12,
   erp_order_cost_kept: 21,
-  erp_purchase_bill_line_of_draft: 12,
-  erp_purchase_bill_of_draft: 12,
+  erp_purchase_bill_line_of_draft: 27,
+  erp_purchase_bill_of_draft: 19,
+  erp_purchase_credit_line_amounts: 17,
   erp_purchase_order_line_not_outside: 11,
-  erp_purchase_order_line_of_draft: 28,
+  erp_purchase_order_line_of_draft: 29,
   erp_purchase_order_of_draft: 12,
   erp_purchase_receipt_line_of_draft: 13,
   erp_receipt_valued: 20,
-  erp_sales_bill_line_of_draft: 31,
-  erp_sales_bill_of_draft: 17,
+  erp_sales_bill_line_of_draft: 26,
+  erp_sales_bill_of_draft: 19,
+  erp_sales_credit_line_amounts: 16,
   erp_sales_order_line_of_draft: 20,
   erp_sales_order_of_draft: 14,
   erp_work_order_material_of_draft: 17,
   erp_work_order_of_draft: 17,
-  erp_work_order_operation_of_draft: 20,
+  erp_work_order_operation_of_draft: 22,
 };
 
 const { status, stdout, stderr } = spawnSync('objectstack', ['lint', '--json', ...process.argv.slice(2)], { encoding: 'utf8', maxBuffer: 1 << 28 });

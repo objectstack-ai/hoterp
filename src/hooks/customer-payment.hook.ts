@@ -10,7 +10,7 @@ export const KeepCustomerPaymentWithDraft = defineHook({
   object: 'erp_customer_payment',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: P`previous == null || record.last_line_number == previous.last_line_number`,
-  refusals: refusals('JUST_POSTED', 'COMPANY_CURRENCY_MISSING'),
+  refusals: refusals('JUST_POSTED', 'COMPANY_CURRENCY_MISSING', 'AMOUNT_DECIMALS'),
   runAs: 'system', // the status is read-only for a person
   handler: customerPaymentSaved,
   capabilities: ['api.read', 'api.write'],
@@ -23,7 +23,7 @@ export const KeepCustomerPaymentLineWithDraft = defineHook({
   object: 'erp_customer_payment_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: P`previous != null || record.line_number == null`,
-  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY'),
+  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'AMOUNT_DECIMALS'),
   runAs: 'system',
   handler: customerPaymentLineSaved,
   capabilities: ['api.read', 'api.write'],

@@ -97,7 +97,7 @@ NORTH,5,2026-12-01,,,ELSEWHERE
 it('a line that was imported is found by its order and its item from the first Confirm on, and is of no reopened order', async () => {
   const desk = room.idOf('DESK');
   const [{ code, name }] = await room.rows('erp_item', { id: desk });
-  for (const [side, by, party] of [['sales', 'sales', 'Customer,Order Date\nNORTH'], ['purchase', 'purchasing', 'Supplier,Order Date\nMILL']] as const) {
+  for (const [side, by, party] of [['sales', 'sales', 'Customer,Their Order Number,Order Date\nNORTH,'], ['purchase', 'purchasing', 'Supplier,Order Date\nMILL']] as const) {
     const object = `erp_${side}_order`;
     await load(by, object, `${party},2026-12-01\n`);
     const [{ id, order_number }] = await room.rows(object);
@@ -116,7 +116,7 @@ it('the file of the orders again, after they are confirmed, changes none', async
   const [{ id }] = await room.rows('erp_sales_order');
   await room.create('sales', 'erp_sales_order_line', { sales_order: id, item: room.idOf('DESK'), quantity: 1, price: 5 });
   expect(await confirmTicked('sales', [id])).toMatchObject({ data: { succeeded: [id] } });
-  expect(await load('sales', 'erp_sales_order', file.replace('MAIN,', 'MAIN,Later'))).toEqual({ created: 0, updated: 0, refused: [[1, expect.stringMatching(/^RECORD_LOCKED: Sales Order 'SO-\d+' cannot be changed or deleted in its current status/)]] });
+  expect(await load('sales', 'erp_sales_order', file.replace('MAIN,', 'MAIN,Later'))).toEqual({ created: 0, updated: 0, refused: [[1, expect.stringMatching(/^Sales Order 'SO-\d+' cannot be changed or deleted in its current status/)]] });
   // A row without their number is a new order each time.
   const unnumbered = file.replace('NORTH,77', 'NORTH,');
   for (const times of [2, 3]) {

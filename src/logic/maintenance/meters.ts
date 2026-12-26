@@ -28,6 +28,10 @@ export const newestReading = async (ctx: Ctx, equipment: string, until?: string)
     where: { equipment, ...(until ? { read_on: { $lte: until } } : {}) }, orderBy: [{ field: 'read_on', order: 'desc' }, { field: 'entry', order: 'desc' }], limit: 1,
   }))[0];
 
+/** Of the two readings of a replacement the other one, which has the place beside it. Of any other reading nothing. */
+export const otherOfReplacement = (ctx: Ctx, { equipment, entry, new_meter }: Reading) =>
+  ctx.api.object('erp_meter_reading').findOne({ where: { equipment, ...(new_meter ? { entry: entry! - 1 } : { entry: entry! + 1, new_meter: true }) } });
+
 /**
  * For the hook of a reading, before insert, update and delete.
  *
@@ -41,12 +45,10 @@ export const readingEntered = async (ctx: HookContext<'erp_meter_reading', 'befo
   const { previous } = ctx;
   const Readings = ctx.api.object('erp_meter_reading');
   const numberOf = async (job: string) => (await ctx.api.object('erp_maintenance_job').findOne({ where: { id: job }, fields: ['id', 'job_number'] }))!.job_number;
-  const otherOfReplacement = ({ equipment, entry, new_meter }: Reading) =>
-    Readings.findOne({ where: { equipment, ...(new_meter ? { entry: entry! - 1 } : { entry: entry! + 1, new_meter: true }) } });
   if (ctx.event === 'beforeUpdate' && isByPerson(ctx)) {
     const job = previous?.maintenance_job;
     if (job) throw { code: 'READING_STAYS', reason: 'job', params: { job: await numberOf(job) } };
-    throw { code: 'READING_STAYS', ...(previous && (await otherOfReplacement(previous)) ? { reason: 'replacement' } : {}), params: { job: '' } };
+    throw { code: 'READING_STAYS', ...(previous && (await otherOfReplacement(ctx, previous)) ? { reason: 'replacement' } : {}), params: { job: '' } };
   }
   const machine = await takeMachine(ctx, ((previous || ctx.input).equipment ?? null)!); // without one the platform refuses the reading
   if (ctx.event === 'beforeInsert' && machine) {
@@ -67,7 +69,7 @@ export const readingEntered = async (ctx: HookContext<'erp_meter_reading', 'befo
   if (ctx.event === 'beforeDelete' && isByPerson(ctx)) {
     const { equipment, new_meter, maintenance_job } = previous!;
     if (maintenance_job) throw { code: 'READING_OF_JOB', params: { job: await numberOf(maintenance_job) } };
-    const other = await otherOfReplacement(previous!);
+    const other = await otherOfReplacement(ctx, previous!);
     if (other) {
       const { read_on, entry: last } = new_meter ? previous! : other;
       const later = await Readings.findOne({ where: { equipment, $or: [{ read_on: { $gt: dayText(read_on) } }, { read_on: dayText(read_on), entry: { $gt: last! } }] }, fields: ['id'] });

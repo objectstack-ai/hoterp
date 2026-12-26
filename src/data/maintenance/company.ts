@@ -73,7 +73,7 @@ const lines = defineSeed(StockMovementLine, {
   externalId: 'id',
   records: MOVED.flatMap(({ id, ago, movement, lines }) => lines.map(([item, quantity, unit_cost], i) => ({
     id: `${id}_${i + 1}`, stock_movement: id, line_number: i + 1, item, quantity, unit: PIECE, base_units_per_unit: 1, base_quantity: quantity,
-    ...(unit_cost ? { unit_cost } : {}), ...(movement.supplier ? { supplier: String(movement.supplier), to_bill_quantity: quantity } : {}),
+    ...(unit_cost ? { unit_cost } : {}), ...(movement.supplier ? { supplier: String(movement.supplier), to_bill_quantity: quantity, not_here_quantity: 0 } : {}),
     ...(movement.equipment ? { machine_date: cel`daysAgo(${ago})` } : {}),
   }))),
 });

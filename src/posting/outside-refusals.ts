@@ -24,7 +24,7 @@ export const SUPPLIER_REASONS = {
 };
 /** 274: Release of an order that was released before. */
 export const SENT_REASONS = {
-  more_sent_than_given: { message: '{{operation}}: {{sent}} pieces went to the supplier, and {{before}} before it has passed on {{given}}.' },
+  more_sent_than_given: { message: '{{operation}}: {{sent}} pieces went to the supplier, and {{before}} before it has passed on {{given}}. Put the operations back as they were and release the order. Change them once the pieces are back.' },
 };
 
 export const OUTSIDE_REFUSALS = {
@@ -92,7 +92,7 @@ export const OUTSIDE_REFUSALS = {
   NOTHING_TO_SEND: {
     message: 'Nothing can be sent for {{operation}} of {{document}}.',
     status: 409,
-    params: ['document', 'operation', 'before', 'drafts', 'items', 'count'],
+    params: ['document', 'operation', 'before', 'drafts', 'items', 'inspections', 'holds', 'batches', 'count'],
     reasons: {
       in_the_house: { message: '{{operation}} of {{document}} names no service, so it is done in the house.' },
       nothing_ready: { message: 'No pieces are ready for {{operation}}: {{before}} has passed on none that are not sent yet.' },
@@ -100,6 +100,10 @@ export const OUTSIDE_REFUSALS = {
       // items: 'HANGER, GLUE'
       missing: { message: 'These materials are not in the stock, or are reserved: {{items}}.' },
       drafts: { message: 'These drafts already hold what can go: {{drafts}}.' },
+      // Rule 218 of docs/stages/06-quality/design.md, as in NOTHING_TO_ISSUE
+      waiting: { message: 'These materials wait for inspection: {{items}} ({{inspections}}).' },
+      held: { message: 'These materials are held: {{items}} ({{holds}}).' },
+      blocked: { message: 'These materials are of a blocked batch: {{items}} ({{batches}}).' },
       more: MORE,
     },
   },
@@ -107,8 +111,10 @@ export const OUTSIDE_REFUSALS = {
   PIECES_NOT_POSSIBLE: {
     message: 'Pieces go with an issue only for an operation that a supplier does. Choose the operation, or leave the pieces empty.',
     status: 400,
-    params: ['operation', 'order', 'other_order', 'item', 'quantity', 'decimals'],
+    params: ['document', 'operation', 'order', 'other_order', 'item', 'quantity', 'decimals'],
     reasons: {
+      // The reversal of a return: its pieces go out again
+      return: { message: '{{document}} cannot be reversed: its pieces would be sent again, and {{operation}} of {{order}} names no service any more. Reopen {{order}} and name the service again first.' },
       in_the_house: { message: '{{operation}} of {{order}} names no service, so nothing is sent for it. Choose another operation, or none.' },
       other_order: { message: '{{operation}} belongs to {{other_order}}, and this document is for {{order}}. Choose the operation again.' },
       first: { message: '{{operation}} is the first operation of {{order}} that is reported, so there are no pieces to send yet. Leave the pieces empty.' },
@@ -122,7 +128,7 @@ export const OUTSIDE_REFUSALS = {
     params: ['document', 'operation', 'before', 'pieces', 'given', 'sent'],
     reasons: {
       // The reversal of a return, and that of a report of the operation before
-      return: { message: '{{document}} cannot be reversed: {{sent}} pieces would have been sent for {{operation}}, and {{before}} has passed on {{given}}.' },
+      return: { message: '{{document}} cannot be reversed: {{sent}} pieces would have been sent for {{operation}}, and {{before}} has passed on {{given}}. Report {{before}} first, or reverse the issue that took them along again.' },
       report: { message: '{{document}} cannot be reversed: {{before}} would have passed on {{given}} pieces, and {{sent}} have been sent for {{operation}}. Bring them back first.' },
     },
   },
@@ -130,7 +136,11 @@ export const OUTSIDE_REFUSALS = {
     message: '{{pieces}} pieces cannot come back, because {{there}} are at {{supplier}} for {{operation}}.',
     status: 409,
     params: ['document', 'operation', 'supplier', 'pieces', 'there'],
-    reasons: { reversing: { message: '{{document}} cannot be reversed: it took {{pieces}} pieces along, and only {{there}} are still at {{supplier}} for {{operation}}.' } },
+    reasons: {
+      reversing: { message: '{{document}} cannot be reversed: it took {{pieces}} pieces along, and only {{there}} are still at {{supplier}} for {{operation}}. Reverse first what brought them back.' },
+      // The operation has no service any more
+      in_house: { message: '{{document}} cannot be reversed: it took {{pieces}} pieces along for {{operation}}, which is done in the house now, and they are back. Reverse first what brought them back; to reverse a return, name the service of the operation again before.' },
+    },
   },
 
   // 276: the line of a receipt

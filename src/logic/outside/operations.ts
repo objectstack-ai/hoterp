@@ -25,7 +25,7 @@ export const outsideOnBill = (ctx: LineHook, line: Row) => {
  * the work center when service or work center are chosen, unless another one is entered in the same save. Without a service there is none.
  *
  * Service and supplier stay while a purchase order line for the operation has something open or stands on a draft, a reopened order included, and while pieces are at
- * the supplier. Once card 7 has written `takeOutside`, Confirm takes the work order that a line names, so what is confirmed in the same instant is seen here, or sees this.
+ * the supplier. Confirm takes the work order that a line names (`takeOutside`), so what is confirmed in the same instant is seen here, or sees this.
  */
 export const outsideOnOrder = async (ctx: LineHook, { line, before }: LineOfDraft, order: Pick<AppRecord<'erp_work_order'>, 'order_number' | 'product'>) => {
   if (ctx.event === 'beforeDelete') return;
