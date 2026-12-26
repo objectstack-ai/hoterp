@@ -9,7 +9,7 @@ export interface Billed extends When { bills: { name: string; orders: string[]; 
  * A paper from a supplier. *Enter Supplier's Bill* or *Bill* is pressed on their order, or, with `ahead`, everything that was ordered is entered, because nothing has come. `prices` are those of the paper by the number
  * of the line, where they are not the order's. What is dearer is accepted by Purchasing. The paper says what the bill comes to.
  */
-export interface Paper extends When { paper: { order: string; supplier: string; number: string; ahead?: boolean; prices?: Record<number, number>; freight?: number } }
+export interface Paper extends When { paper: { order: string; supplier: string; number: string; ahead?: boolean; prices?: Record<number, number>; freight?: number; due?: number } }
 /** What a customer owed on the day of the change-over, with the number it has in the old system. */
 export interface Opening extends When { opening: { name: string; customer: string; amount: number; due: number; reference: string } }
 /** What was owed to a supplier on that day, with the number on their paper. */
@@ -55,8 +55,8 @@ export const MONEY: MoneyEvent[] = [
   { ago: 20, at: '17:20', paper: { order: 'S-1001 32', supplier: 'S-1001', number: 'NW-20758' } },
   { ago: 17, at: '16:10', bills: { name: 'school', orders: ['RSD-2217'] } },
   { ago: 9, at: '16:10', bills: { name: 'interiors', orders: ['BB-0087'] } },
-  // This supplier bills when an order comes in. The runners are still on their way.
-  { ago: 7, at: '17:20', paper: { order: 'S-1004 8', supplier: 'S-1004', number: 'AF-9311', ahead: true } },
+  // This supplier bills when an order comes in. The runners are still on their way. It is due 10 days from the end of the month too, so the due date is entered as for the hotel.
+  { ago: 7, at: '17:20', paper: { order: 'S-1004 8', supplier: 'S-1004', number: 'AF-9311', ahead: true, due: -15 } },
 
   { ago: 46, at: '10:20', payment: { name: 'old bill', customer: 'C-2007', amount: 640, method: 'transfer', reference: 'INV-0931', lines: [{ bill: 'opening', amount: 640 }] } },
   // The whole order in advance.

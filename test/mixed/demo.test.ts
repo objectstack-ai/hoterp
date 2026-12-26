@@ -180,7 +180,7 @@ describe('The story of Maple Lane Furniture', () => {
         await money({ do: 'save money bill', by, bill: { id: name, side: 'purchase', kind: 'opening', partner: supplier, date, due: dated(due), amount: String(amount), number } });
         await money({ do: 'post money bill', bill: name, by });
       } else if ('paper' in event) {
-        const { order, supplier, number, ahead, prices = {}, freight } = event.paper;
+        const { order, supplier, number, ahead, prices = {}, freight, due } = event.paper;
         const name = ahead ? number : `${number}-1`;
         if (!ahead) {
           await money({ do: 'bill', side: 'purchase', what: [order], as: number, by });
@@ -191,7 +191,7 @@ describe('The story of Maple Lane Furniture', () => {
           : model.money.showBill(name).lines.map(({ line, goods, quantity, unit, price }) => ({ line, goods: goods!, quantity: quantity!, unit: unit!, price: prices[line] === undefined ? price! : String(prices[line]) }));
         const currency = (await room.rows('erp_purchase_order', { id: orderOf(order).id }))[0].currency;
         const bill = {
-          id: name, side: 'purchase' as const, kind: 'bill' as const, partner: supplier, currency, date, number, lines: [...lines, ...(freight ? [{ category: 'Freight', quantity: '1', price: String(freight), taxRate: null }] : [])],
+          id: name, side: 'purchase' as const, kind: 'bill' as const, partner: supplier, currency, date, number, ...(due === undefined ? {} : { due: dated(due) }), lines: [...lines, ...(freight ? [{ category: 'Freight', quantity: '1', price: String(freight), taxRate: null }] : [])],
         };
         await money({ do: 'save money bill', by, bill });
         // The paper agrees with it.

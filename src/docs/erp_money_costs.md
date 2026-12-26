@@ -6,6 +6,9 @@ order: 9
 
 # What Goods Cost
 
+> **Not in the menu yet.** HotERP already works out the costs, but this version shows nobody the menu **Costs**. Wherever this page says **Costs ›**, it describes the next version. What was
+> worked out by then will be there.
+
 Every item has one cost for the whole company: the **average** of what its goods cost when they came in. Whatever leaves takes that average with it. Nobody has to do
 anything for it: HotERP works it out every ten minutes. What was earned on a sale follows, and is not here yet.
 

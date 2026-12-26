@@ -25,6 +25,7 @@ describe('The costs of the demo company', () => {
         "CHR-OAK",
         "CHR-UPH",
         "DSK-120",
+        "DSK-140",
         "DSK-160",
         "DSK-180",
         "OIL-MPL",
