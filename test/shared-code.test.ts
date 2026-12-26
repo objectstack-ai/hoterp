@@ -1,6 +1,7 @@
 import { CURRENCY_FRACTION_DIGITS } from '@objectstack/spec/data';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { decimalsOf } from '../src/logic/currencies';
+import { dayOf } from '../src/logic/days';
 import * as orderNumbers from '../src/logic/production/order-numbers';
 import * as quantities from '../src/logic/quantities';
 import { DAYS } from '../src/posting/days';
@@ -25,12 +26,10 @@ const picking = (seed: number) => {
   return <T>(...some: T[]) => some[Math.floor(random() * some.length)];
 };
 
-it('names the same day', async () => {
+it('names the same day', () => {
   for (const timezone of ['Europe/Berlin', 'Asia/Shanghai', 'America/Los_Angeles', 'UTC', '']) {
     const theirs = inText<{ dayOf: (moment: string) => string }>(DAYS, '{ dayOf }', { ctx: { timezone } });
     const random = numbers(7);
-    vi.resetModules(); // it keeps the calendar of its first call, and a script runs once
-    const { dayOf } = await import('../src/logic/days');
     for (let i = 0; i < 300; i++) {
       const moment = new Date(Date.UTC(2020, 0, 1) + Math.floor(random() * 4e11)).toISOString();
       expect(dayOf({ timezone }, moment), `${moment} in ${timezone}`).toBe(theirs.dayOf(moment));
