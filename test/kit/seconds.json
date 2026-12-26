@@ -221,7 +221,7 @@
   "test/outside/numbers.test.ts": 1,
   "test/outside/operations.test.ts": 180,
   "test/outside/sending/examples.test.ts": 70,
-  "test/outside/sending/rules.test.ts": 45,
+  "test/outside/sending/rules.test.ts": 56,
   "test/outside/skeleton.test.ts": 62,
   "test/outside/zero-lines.test.ts": 1,
   "test/planning/answered.test.ts": 1,

@@ -33,17 +33,15 @@ export const workOrdersOutOfBalance = async (rows: Rows) => {
   /** Piece by piece, as the documents were posted: *sent*, and the day of the earliest issue of which some are still there. */
   const sentFor = (operation: string) => {
     const moves = [
-      ...sentWith(operation).map((issue) => ({ at: issue.posted_at, takes: whole(issue.pieces_quantity) * (issue.kind === 'issue' ? 1 : -1), issue })),
-      ...reports(operation).map((report) => ({ at: report.posted_at, uses: whole(report.good_quantity) + whole(report.scrapped_quantity) })),
+      ...sentWith(operation).map((issue) => ({ at: issue.posted_at, takes: whole(issue.pieces_quantity) * (issue.kind === 'issue' ? 1 : -1), uses: 0 })),
+      ...reports(operation).map((report) => ({ at: report.posted_at, takes: 0, uses: whole(report.good_quantity) + whole(report.scrapped_quantity) })),
     ].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
     let [sent, there] = [0, 0];
-    for (const move of moves)
-      if ('takes' in move) [sent, there] = [sent + move.takes, there + move.takes];
-      else {
-        there -= move.uses;
-        if (there < 0) [sent, there] = [sent - there, 0]; // so many went without an issue
-      }
-    let gone = sum(moves.flatMap((move) => ('takes' in move && move.takes > 0 ? [move.issue] : [])), 'pieces_quantity') - there;
+    for (const { takes, uses } of moves) {
+      [sent, there] = [sent + takes, there + takes - uses];
+      if (there < 0) [sent, there] = [sent - there, 0]; // more came back, as they were or processed, than were there: so many went without an issue
+    }
+    let gone = moves.reduce((total, { takes }) => total + Math.max(0, takes), 0) - there;
     const first = sentWith(operation).filter(({ kind }) => kind === 'issue')
       .sort((a, b) => String(a.issue_date).slice(0, 10).localeCompare(String(b.issue_date).slice(0, 10)) || a.issue_number.localeCompare(b.issue_number))
       .find((issue) => (gone -= whole(issue.pieces_quantity)) < 0);

@@ -14,7 +14,7 @@ export const SUPPLIER_REASONS = {
   supplier_inactive: { message: '{{operation}}：{{supplier}} 已停用，请选择其他供应商。' },
 } satisfies Record<keyof typeof SUPPLIER, { message: string }>;
 export const SENT_REASONS = {
-  more_sent_than_given: { message: '{{operation}}：已发给供应商 {{sent}} 件，而前一道工序 {{before}} 只转出了 {{given}} 件。' },
+  more_sent_than_given: { message: '{{operation}}：已发给供应商 {{sent}} 件，而前一道工序 {{before}} 只转出了 {{given}} 件。请先把工序改回原样并下达工单，等工件退回后再修改工序。' },
 } satisfies Record<keyof typeof SENT, { message: string }>;
 
 /** The refusals of `src/posting/outside-refusals.ts` in Simplified Chinese. `refusals.ts` beside it puts them together with those of the stages before. */
@@ -82,13 +82,16 @@ export const OUTSIDE_REFUSALS = {
   MORE_SENT_THAN_GIVEN: {
     message: '{{operation}} 发出 {{pieces}} 件太多。{{before}} 转出了 {{given}} 件，其中 {{sent}} 件已经发出。',
     reasons: {
-      return: { message: '{{document}} 不能冲销：冲销后 {{operation}} 会有 {{sent}} 件已发出，而 {{before}} 只转出了 {{given}} 件。' },
+      return: { message: '{{document}} 不能冲销：冲销后 {{operation}} 会有 {{sent}} 件已发出，而 {{before}} 只转出了 {{given}} 件。请先为 {{before}} 报工，或冲销再次带走它们的领料单。' },
       report: { message: '{{document}} 不能冲销：冲销后 {{before}} 只转出 {{given}} 件，而 {{operation}} 已经发出 {{sent}} 件。请先退回。' },
     },
   },
   MORE_THAN_AT_SUPPLIER: {
     message: '不能退回 {{pieces}} 件，因为 {{operation}} 只有 {{there}} 件在 {{supplier}} 处。',
-    reasons: { reversing: { message: '{{document}} 不能冲销：它带走了 {{pieces}} 件，而 {{operation}} 只剩 {{there}} 件在 {{supplier}} 处。' } },
+    reasons: {
+      reversing: { message: '{{document}} 不能冲销：它带走了 {{pieces}} 件，而 {{operation}} 只剩 {{there}} 件在 {{supplier}} 处。请先冲销把它们收回来的单据。' },
+      in_house: { message: '{{document}} 不能冲销：它为 {{operation}} 带走了 {{pieces}} 件，这道工序现在已改为自己做，这些工件也已收回。请先冲销把它们收回来的单据。' },
+    },
   },
 
   OUTSIDE_LINE_EMPTY: { message: '第 {{line}} 行：请填写 {{item}} 的合格件数或报废件数。' },

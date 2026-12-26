@@ -19,7 +19,7 @@ export const erp_material_issue: ObjectTranslationData = {
     work_order_operation: { label: '对应工序', help: '只用于外协：由供应商完成的工序。' },
     pieces_quantity: { label: '件数', help: '随这张领料单发给供应商，或随这张退料单退回的工单件数。' },
     supplier_name: { label: '供应商' },
-    supplier_address: { label: '送往', help: '供应商的收货地址；没有时用账单地址。' },
+    supplier_address: { label: '送往', help: '供应商的收货地址；没有时用开票地址。' },
     purchase_orders: { label: '采购订单' },
     base_unit: BASE_UNIT,
     note: NOTE,

@@ -239,7 +239,7 @@ const outsideOf = async (ctx: Ctx, issue: Issue, { order, operations }: Now) => 
   const given = before ? passedOn(before) : 0;
   const params = { document: issue.issue_number, operation: titleOf(operation), pieces: inWords(pieces) };
   return {
-    pieces, given, documents: (await documentsOf(ctx, operation)).filter(({ id }) => id !== issue.id),
+    operation, pieces, given, documents: (await documentsOf(ctx, operation)).filter(({ id }) => id !== issue.id),
     refuseSent: (sent: number, reason?: string) => {
       throw { code: 'MORE_SENT_THAN_GIVEN', ...(reason ? { reason } : {}), params: { ...params, before: before ? titleOf(before) : '-', given: inWords(given), sent: inWords(sent) } };
     },
@@ -272,10 +272,10 @@ export const piecesToMove = async (ctx: Ctx, issue: Issue, now: Now): Promise<nu
 export const refusePiecesBack = async (ctx: Ctx, issue: Issue, now: Now): Promise<void> => {
   if (!whole(issue.pieces_quantity || 0)) return;
   if (issue.kind === 'return') await refuseImpossible(ctx, issue, now); // the pieces go out again
-  const { pieces, documents, given, refuseSent, refuseThere } = await outsideOf(ctx, issue, now);
+  const { operation, pieces, documents, given, refuseSent, refuseThere } = await outsideOf(ctx, issue, now);
   if (issue.kind === 'issue') {
     const { there } = sentOf([...documents, movedBy(issue)]);
-    if (pieces > there) refuseThere(there, 'reversing');
+    if (pieces > there) refuseThere(there, operation.service ? 'reversing' : 'in_house');
   } else {
     const { sent } = sentOf(documents);
     if (sent > given) refuseSent(sent, 'return');
