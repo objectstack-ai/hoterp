@@ -4,7 +4,7 @@ import type { Role } from '../fixtures/stock-company';
 import { openPlanner, type Planner } from './planner';
 import { PLANNING_BUTTONS } from './who-may-press';
 
-/** Who may press what: the role table of docs/stages/05/design.md, part 5A. What a later card builds answers whoever may that it is not built yet. */
+/** Who may press what: the role table of docs/stages/05/design.md, part 5A. The plan here is that of one-piece-each.ts, so nothing of it is needed when it is looked at again. */
 describe('The buttons of planning', () => {
   let room: Planner;
   const ids: Record<string, string> = {};
@@ -29,8 +29,7 @@ describe('The buttons of planning', () => {
   it.each(Object.entries(accepting))('%s', async (action, may) => {
     for (const role of ROLES) {
       const [, answer] = await outcome(role, room.pressTicked('erp_suggestion', action, [ids.erp_suggestion], role));
-      if (may.includes(role)) expect([role, answer]).toEqual([role, 'NOT_BUILT_YET']);
-      else expect([role, answer]).not.toEqual([role, 'NOT_BUILT_YET']);
+      expect([role, answer]).toEqual([role, may.includes(role) ? 'SUGGESTIONS_NOT_ACCEPTED' : expect.stringMatching(/NOT_ALLOWED|FORBIDDEN|PERMISSION|DOCUMENT_NOT_FOUND/)]);
     }
     expect((await room.rows('erp_suggestion', { id: ids.erp_suggestion }))[0]).toMatchObject({ status: 'open' });
   });
@@ -59,7 +58,7 @@ describe('The buttons of planning', () => {
 
   it('Plan on the page of an item is for whoever sees the plan', async () => {
     for (const role of ROLES)
-      expect(await outcome(role, room.press('erp_item', 'erp_plan_of_item', room.idOf('PIN'), role))).toEqual([role, PLANNING_BUTTONS.erp_plan_of_item.includes(role) ? 'NOT_BUILT_YET' : expect.stringMatching(/NOT_ALLOWED|FORBIDDEN|PERMISSION/)]);
+      expect(await outcome(role, room.press('erp_item', 'erp_plan_of_item', room.idOf('PIN'), role))).toEqual([role, PLANNING_BUTTONS.erp_plan_of_item.includes(role) ? 'ok' : expect.stringMatching(/NOT_ALLOWED|FORBIDDEN|PERMISSION/)]);
   });
 
   it('Calculate is for whoever buys or makes', async () => {

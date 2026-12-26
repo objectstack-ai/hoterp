@@ -74,8 +74,8 @@ describe('A draft bill', () => {
     };
     expect([await of(day(-1)), await of(day())]).toEqual([125, 111.11]);
     const early = await office.call('accounts', 'POST', '/data/erp_sales_bill', { customer: office.idOf('NORTH'), currency: 'EUR', bill_date: day(-11) });
-    expect(early).toMatchObject({ ok: false, status: 400 });
-    expect(early.message).toMatch(/EUR/);
+    expect(early.ok).toBe(false);
+    expect(early.message).toBe(`There is no exchange rate for EUR on ${day(-11)}. Ask the accounts manager to enter one.`);
   });
 
   it('EX-03-11: the due date comes from the terms', async () => {
@@ -166,6 +166,17 @@ describe('A draft bill', () => {
     expect(await office.amounts('erp_purchase_bill', id)).toMatchObject({ net: 100, tax: 20.01, total: 120.01 });
     expect(await save('erp_purchase_bill_line', line, { price: 30 })).toMatchObject({ ok: true });
     expect(await office.amounts('erp_purchase_bill', id)).toMatchObject({ net: 90, tax: 18, total: 108 });
+  });
+
+  it("has Credited Line and Price Only on a credit alone, on a supplier's bill too", async () => {
+    for (const [object, draft] of [['erp_sales_bill_line', office.draftSalesBill], ['erp_purchase_bill_line', office.draftPurchaseBill]] as const) {
+      const [bill, credit] = [await draft({ lines: [{ price: 100 }] }), await draft({ kind: 'credit', note: 'Given away.', lines: [{ price: 10 }] })];
+      for (const [{ lines: [line] }, stays] of [[bill, false], [credit, true]] as const) {
+        const answer = await office.call('accounts', 'PATCH', `/data/${object}/${line}`, { price_only: true, credited_line: bill.lines[0] });
+        expect(answer).toMatchObject(stays ? { ok: true } : { ok: false, status: 409, message: expect.stringContaining('for the lines of a credit') });
+        expect((await office.rows(object, { id: line }))[0]).toMatchObject({ price_only: stays, credited_line: stays ? bill.lines[0] : null });
+      }
+    }
   });
 
   it("the tax of a supplier's bill does not go to another bill", async () => {

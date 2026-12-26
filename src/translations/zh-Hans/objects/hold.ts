@@ -37,7 +37,7 @@ export const erp_hold: ObjectTranslationData = {
   _actions: {
     erp_held_goods_good_after_all: {
       label: '复判合格',
-      description: '货物本来就合格。从现在起可以使用，也不计入供应商的不合格数量。',
+      description: '货物本来就合格。从现在起可以使用，也不计入供应商的不合格数量。工序中的产品转到下一道工序，或者入库。',
       submitText,
       successMessage: DECIDED,
       params: { quantity, note },
@@ -45,7 +45,7 @@ export const erp_hold: ObjectTranslationData = {
     },
     erp_held_goods_use_as_is: {
       label: '让步接收',
-      description: '货物不合格，但仍然接收。从现在起可以使用。',
+      description: '货物不合格，但仍然接收。从现在起可以使用。工序中的产品转到下一道工序，或者入库。',
       submitText,
       successMessage: DECIDED,
       params: { quantity, note: { label: '原因' } },
@@ -61,9 +61,10 @@ export const erp_hold: ObjectTranslationData = {
     },
     erp_held_goods_scrap: {
       label: '报废',
-      description: '立即过账一张原因为报废的出库单，日期为今天。',
+      description: '立即过账一张原因为报废的出库单，日期为今天。工序中的产品不在库存中：它们计入该工序的报废数量，可以重新生产。',
       submitText,
       successMessage: '{{ record.hold_number }} 的货物已由 {{ result.movement_number }} 报废。',
+      outcomeMessages: { pieces: '{{ record.hold_number }} 的产品已报废，可以重新生产。' },
       params: { quantity, note },
       refusals: refusalsOf(HeldGoodsScrap),
     },
