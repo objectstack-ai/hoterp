@@ -1,6 +1,7 @@
 import type { AppRecord, AppRecordWrite } from '@objectstack/spec/data';
 import type { Ctx, LineHook, Row } from '../context.js';
 import type { LineOfDraft } from '../drafts.js';
+import { searchTextOf } from '../orders/search-text.js';
 import { baseQuantity, fromWhole, whole } from '../quantities.js';
 import { byId, inChunks, rowsById } from '../records.js';
 
@@ -139,9 +140,9 @@ export const move = async (ctx: Ctx, id: string, from: Status, to: Status, value
 /** A line as Submit and *Set Item* look at it. The item of one that is `settled` stays, and so does all that was worked out for it. */
 type LineToWorkOut = Pick<AppRecord<'erp_purchase_request_line'>, 'id' | 'line_number' | 'quantity'> &
   Partial<Pick<AppRecord<'erp_purchase_request_line'>, 'item' | 'warehouse' | 'unit' | 'base_unit' | 'sales_order_line' | 'work_order_material'>> & { settled?: boolean };
-/** What Submit asks of a line, and *Set Item*. Answers for each line what is kept on it: rule 46. Of a line that is `settled` that is what it has. */
+/** What Submit asks of a line, and *Set Item*. Answers for each line what is kept on it: rule 46. Of a line that is `settled` that is what it has, and only what it is found by is written anew. */
 export const workOut = async (
-  ctx: Ctx, lines: LineToWorkOut[], refuseUnit?: (params: Record<string, string>, unit: string, units: string[]) => void,
+  ctx: Ctx, request_number: string, lines: LineToWorkOut[], refuseUnit?: (params: Record<string, string>, unit: string, units: string[]) => void,
 ): Promise<({ id: string } & AppRecordWrite<'erp_purchase_request_line'>)[]> => {
   const items = await byId(ctx, 'erp_item', lines.map((line) => line.item));
   const warehouses = await byId(ctx, 'erp_warehouse', lines.map((line) => line.warehouse));
@@ -171,7 +172,7 @@ export const workOut = async (
       throw { code: 'REQUESTED_FOR_ANOTHER_ITEM', params: { ...params, order: order.order_number, order_line: String(isFor.line_number), other_item: other.code } };
     }
     if (line.settled) {
-      worked.push({ id: line.id });
+      worked.push({ id: line.id, search_text: searchTextOf(request_number, item) });
       continue;
     }
     if (line.base_unit && line.base_unit !== item.base_unit) throw { code: 'BASE_UNIT_CHANGED', params };
@@ -180,7 +181,7 @@ export const workOut = async (
       refuseUnit(params, unit, [item.base_unit, ...[...units.values()].filter((one) => one.item === item.id).map((one) => one.unit).sort()]);
     const { refusal, base_units_per_unit, base_quantity } = baseQuantity({ ...line, unit }, item, units.get(item.id + '|' + unit));
     if (refusal) throw refusal;
-    worked.push({ id: line.id, unit, base_unit: item.base_unit, base_units_per_unit, base_quantity, ordered_quantity: 0, open_quantity: base_quantity });
+    worked.push({ id: line.id, unit, base_unit: item.base_unit, base_units_per_unit, base_quantity, ordered_quantity: 0, open_quantity: base_quantity, search_text: searchTextOf(request_number, item) });
   }
   return worked;
 };
