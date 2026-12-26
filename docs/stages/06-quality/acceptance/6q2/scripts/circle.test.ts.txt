@@ -1,0 +1,17 @@
+import { defineStack } from '@objectstack/spec';
+import { ObjectSchema, Field } from '@objectstack/spec/data';
+import { expect, it } from 'vitest';
+import { bootStack } from '../kit/boot';
+const obj = (name: string, label: string, to: string, extra = {}) => ObjectSchema.create({ name, label, pluralLabel: label + 's', nameField: 'code', sharingModel: 'public_read_write', fields: { code: Field.text({ label: 'Code', required: true, unique: true }), other: Field.lookup(to, { label: 'Other', ...extra }) } } as never);
+it.each([[false], [true]])('two records that name each other, readonly %s', async (readonly) => {
+  const stack = await bootStack(defineStack({
+    manifest: { id: 'test.circle', name: 'circle', namespace: 'cir', version: '1.0.0', type: 'app' },
+    objects: [obj('cir_a', 'A', 'cir_b', { readonly }), obj('cir_b', 'B', 'cir_c', { readonly }), obj('cir_c', 'C', 'cir_a', { readonly })],
+    data: [{ object: 'cir_a', externalId: 'code', records: [{ code: 'a1', other: 'b1' }] }, { object: 'cir_b', externalId: 'code', records: [{ code: 'b1', other: 'c1' }] }, { object: 'cir_c', externalId: 'code', records: [{ code: 'c1', other: 'a1' }] }],
+  } as never) as never);
+  const engine = stack.kernel.getService<any>('objectql');
+  const [a, b, c] = await Promise.all(['cir_a', 'cir_b', 'cir_c'].map((o) => engine.find(o, { context: { isSystem: true } })));
+  await stack.stop();
+  expect([a, b, c].map((r) => r.map((x: any) => x.code))).toEqual([['a1'], ['b1'], ['c1']]);
+  expect([a[0].other === b[0].id, b[0].other === c[0].id, c[0].other === a[0].id]).toEqual([true, true, true]);
+}, 60_000);

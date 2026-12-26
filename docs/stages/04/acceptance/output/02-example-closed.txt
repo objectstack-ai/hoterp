@@ -1,0 +1,7 @@
+
+EX-04-90
+  ok   closed through T-5 true
+  ok   T-6 refused [true,true]
+      "Stock is closed through 2026-12-21, so nothing dated 2026-12-20 is posted. Use a later date, or ask a stock manager to reopen the period."
+  ok   T+1 refused [true]
+      "The date 2026-12-27 is later than today, 2026-12-26."

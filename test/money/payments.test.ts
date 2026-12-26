@@ -36,6 +36,19 @@ describe('Payments', () => {
       expect([await desk.open(bill), await desk.open(second.id)]).toEqual([0, -10]);
     });
 
+    // Added up by hand: 300 - 30 - 50 + 100 + 12 = 332, so 18 of the 350 are left.
+    it('the receipt has what was used below zero, and its lines add up to what the payment settled (rule 68)', async () => {
+      const [bill, credit] = [await desk.owes({ amount: 300 }), await desk.owes({ amount: -30 })];
+      const [before, back] = [await desk.paid({ amount: 50 }), await desk.paid({ amount: 12, kind: 'paid_back' })];
+      const order = await billing(office).ordered({ lines: [{ item: 'DESK', quantity: 10, price: 180 }] });
+      const { id } = await desk.paid({
+        amount: 350, lines: [{ for: bill, amount: 300 }, { for: credit, amount: 30 }, { for: before.id, amount: 50 }, { order: order.id, amount: 100 }, { for: back.id, amount: 12 }],
+      });
+      const lines = (await office.rows('erp_customer_payment_line', { customer_payment: id })).sort((a, b) => a.line_number - b.line_number);
+      expect(lines.map(({ paper_amount }) => Number(paper_amount))).toEqual([300, -30, -50, 100, 12]);
+      expect(await desk.open(id)).toEqual([-18, -100]);
+    });
+
     it('EX-03-25: a credit used while paying', async () => {
       const [first, second, credit] = [await desk.owes({ amount: 500 }), await desk.owes({ amount: 300 }), await desk.owes({ amount: -120 })];
       const { id } = await desk.paid({ amount: 680, lines: [{ for: first, amount: 500 }, { for: second, amount: 300 }, { for: credit, amount: 120 }] });

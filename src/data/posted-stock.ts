@@ -35,9 +35,9 @@ const moment = (text: string) => {
 const DAYS = [
   'order_date', 'promised_on', 'expected_on', 'receipt_date', 'delivery_date', 'made_on', 'expires_on', 'start_on', 'due_on', 'finished_on', 'last_posted_on', 'issue_date', 'report_date',
   'bill_date', 'due_date', 'payment_date', 'rate_date', 'item_date', 'entry_date',
-  'movement_date', 'ledger_date', 'at_supplier_since', 'needed_on', 'ready_on', 'day', 'wanted_on', 'possible_on', 'rests_on_day', 'rests_on_wanted',
+  'movement_date', 'ledger_date', 'at_supplier_since', 'needed_on', 'ready_on', 'day', 'wanted_on', 'possible_on', 'rests_on_day', 'rests_on_wanted', 'decided_on',
 ];
-const MOMENTS = ['first_confirmed_at', 'first_released_at', 'difference_accepted_at', 'posted_at', 'created_at', 'asked_at', 'started_at', 'ended_at', 'sign_of_life', 'calculated_at'];
+const MOMENTS = ['first_confirmed_at', 'first_released_at', 'difference_accepted_at', 'posted_at', 'created_at', 'asked_at', 'started_at', 'ended_at', 'sign_of_life', 'calculated_at', 'finished_at', 'blocked_since'];
 /** A text that names days, as what a suggestion is for does: `{{-6}}` is the day in six days, written 2026-12-24. */
 const DAY_IN_TEXT = /\{\{(-?\d+)\}\}/;
 const text = (written: string) => {

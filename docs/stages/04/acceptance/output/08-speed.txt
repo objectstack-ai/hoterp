@@ -1,0 +1,40 @@
+  ok   ledger rows of the report 21
+  ok   ledger rows of the report 101
+  ok   ledger rows of the report 201
+  ok   lines of the draft 200
+  ok   lines of the draft 200
+  ok   lines of the draft 200
+      it lists 2993 rows of orders and 1291 sales
+  Release, 20 materials: 426, 394, 355 ms
+  Report that takes 20 materials: 511, 464, 427 ms   target 1000 ms: kept every time
+  Reverse the report, 20 materials: 444, 410, 419 ms
+  Check Materials, 20: 133, 117, 128 ms
+  Release, 100 materials: 1208, 1089, 1048 ms
+  Report that takes 100 materials: 1404, 1293, 1337 ms   target 3000 ms: kept every time
+  Reverse the report, 100 materials: 1274, 1320, 1286 ms
+  Check Materials, 100: 138, 159, 149 ms
+  Release, 200 materials: 2196, 2258, 2253 ms
+  Report that takes 200 materials: 2523, 2658, 2779 ms   target 6000 ms: kept every time
+  Reverse the report, 200 materials: 2284, 2475, 2442 ms
+  Check Materials, 200: 164, 171, 179 ms
+  Issue makes a draft of 200 lines: 487, 604, 503 ms
+  Post an issue of 200 lines: 2353, 3486, 3218 ms   target 6000 ms: kept every time
+  Return makes a draft of 200 lines: 429, 465, 503 ms
+  Post a return of 200 lines: 2363, 3443, 3289 ms
+  Reverse a return of 200 lines: 5504, 3477, 3427 ms
+  Finish the order: 4854, 4864, 4616 ms
+  Where Did It Go over 1,000 batches: 820, 781, 763 ms   target 3000 ms: kept every time
+  What Is in It, the last of 1,000 batches: 206, 215, 213 ms   target 3000 ms: kept every time
+  To Do, the first 50 with the count: 68, 39, 41 ms   target 2000 ms: kept every time
+  Work Orders, the first 50 with the count: 30, 33, 32 ms
+  Short Materials: 562, 563, 560 ms
+differences 0
+== the screens in the browser, from opening the address to the first rows
+  To Do: 2090, 1757, 1821 ms
+  Work Orders: 1420, 1504, 1420 ms
+  Overview: 1309, 1329, 1174 ms
+  a work order of 5 materials: 1169, 1141, 1113 ms
+  a work order of 200 materials: 826, 1420, 1173 ms
+  Issues and Returns: 647, 661, 691 ms
+  Production Reports: 1609, 1837, 1518 ms
+  Reserved Materials: 1244, 1494, 1242 ms

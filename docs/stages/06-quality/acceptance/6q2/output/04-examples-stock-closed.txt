@@ -1,0 +1,60 @@
+AT THE END ok   rows that do not agree, ledger: 0
+AT THE END ok   rows that do not agree, stock: 0
+AT THE END ok   rows that do not agree, operations: 0
+AT THE END ok   rows that do not agree, made: 0
+AT THE END ok   rows that do not agree, decided: 0
+EX-06-174 ok   Assemble 10: done
+EX-06-174 ok   Pack 10: done
+EX-06-174 ok   stock closed through T: done
+EX-06-174 ok   Finish: refused, "Stock is closed through 2026-12-26, so nothing dated 2026-12-26 is posted. Use a later date, or ask a stock manager to reopen the period."
+EX-06-174 ok   waiting, DESK: [10,0]
+EX-06-174 ok   stock closed through T-30: done
+EX-06-188 ok   Order Outside Work: done
+EX-06-188 ok   Confirm: done
+EX-06-188 ok   Receive: done
+EX-06-188 ok   the draft: 100
+EX-06-188 ok   Post: done
+EX-06-188 ok   good, scrapped, waiting, in stock, delivered, open: [100,0,100,0,100,0]
+EX-06-188 ok   Finish, 8 rejected: done
+EX-06-188 ok   state: [100,0,8,92,100,0]
+EX-06-188 ok   stock closed through T: done
+EX-06-188 ok   paid: Scrap: done
+EX-06-188 ok   good, scrapped: [97,3]
+EX-06-188 ok   the purchase order is reopened: done
+EX-06-188 ok   stock closed through T-30: done
+EX-06-188 ok   Take Back: refused, "The pieces were received for PO-000001, which is being changed. Confirm or close it first."
+EX-06-188 ok   confirmed again: done
+EX-06-188 ok   Take Back: done
+EX-06-188 ok   Order Outside Work: done
+EX-06-188 ok   Confirm: done
+EX-06-188 ok   Receive: done
+EX-06-188 ok   the draft: 100
+EX-06-188 ok   Post: done
+EX-06-188 ok   good, scrapped, waiting, in stock, delivered, open: [100,0,100,0,100,0]
+EX-06-188 ok   Finish, 8 rejected: done
+EX-06-188 ok   state: [100,0,8,92,100,0]
+EX-06-188 ok   stock closed through T: done
+EX-06-188 ok   not paid: Scrap: refused, "Stock is closed through 2026-12-26, so nothing dated 2026-12-26 is posted. Use a later date, or ask a stock manager to reopen the period."
+EX-06-188 ok   good, scrapped: [100,0]
+EX-06-188 ok   the purchase order is reopened: done
+EX-06-188 ok   stock closed through T-30: done
+EX-06-188 ok   Scrap: refused, "The pieces were received for PO-000002, which is being changed. Confirm or close it first."
+EX-06-188 ok   confirmed again: done
+EX-06-188 ok   Scrap: done
+EX-06-191 ok   Assemble 10: done
+EX-06-191 ok   Finish, 3 rejected: done
+EX-06-191 ok   stock closed through T: done
+EX-06-191 ok   Scrap 1: done
+EX-06-191 ok   good, scrapped, to inspect, held: [9,1,0,2]
+EX-06-191 ok   Take Back: done
+EX-06-191 ok   state: [10,0,0,3]
+EX-06-191 ok   Inspect Again 1: done
+EX-06-191 ok   state: [10,0,1,2]
+EX-06-191 ok   stock closed through T-30: done
+EX-06-191 ok   the other case: Pack 10: done
+EX-06-191 ok   Finish, 3 rejected: done
+EX-06-191 ok   stock closed through T: done
+EX-06-191 ok   Scrap 1: done
+EX-06-191 ok   Good after All 1: refused, "Stock is closed through 2026-12-26, so nothing dated 2026-12-26 is posted. Use a later date, or ask a stock manager to reopen the period."
+EX-06-191 ok   stock closed through T-30: done
+59 answers as calculated, 0 not

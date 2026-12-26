@@ -1,0 +1,6 @@
+// speed2.mjs : an ordinary day on the volume, then 100 suggestions accepted at once
+import * as k from './kit.mjs'; const {U,D,q,ticked}=k; const ids=(await q(`select g.id from erp_suggestion g join erp_item i on i.id=g.item where g.status='open' and i.get_it_by='buying' and i.code like 'V%' and g.id in (select distinct on (item) id from erp_suggestion where status='open' order by item,needed_on) order by g.needed_on,i.code limit 200`)).map(r=>r.id);
+const mk=(await q(`select g.id from erp_suggestion g join erp_item i on i.id=g.item where g.status='open' and i.get_it_by='making' and i.code like 'V%' and g.id in (select distinct on (item) id from erp_suggestion where status='open' order by item,needed_on) order by g.needed_on,i.code limit 200`)).map(r=>r.id);
+const t=async(w,f)=>{const a=Date.now(); const r=await f(); console.log(w,((Date.now()-a)/1000).toFixed(2)+' s',r.ok?'done':'refused '+r.message,(k.msg(r)||'').slice(0,200)); return r;};
+await t('100 suggestions to purchase orders',()=>ticked(U.greta,'erp_order_suggestions',ids.slice(0,100))); await t('100 suggestions to work orders',()=>ticked(U.hanna,'erp_make_suggestions',mk.slice(0,100))); await t('100 suggestions to a request',()=>ticked(U.greta,'erp_request_suggestions',ids.slice(100,200)));
+process.exit(0);
