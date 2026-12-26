@@ -1,0 +1,210 @@
+
+NEW-A
+  ok   11 by version 1 [27,96,1.42,75]
+  ok   3 by version 1 [8,26,0.39,29]
+  ok   the box holds 200 true
+  ok   Activate true
+  ok   11 by version 2 [27,77,1.42,75]
+  ok   Activate version 1 again true
+  ok   11 [27,96,1.42,75]
+
+differences 0
+
+NEW-B
+  ok   required [60,20,103]
+  ok   1 Cut 22 refused [true,true]
+      "22 good at 10 Cut are too many, because WO-000387 still wants 21. Ask Production to raise the quantity of the order."
+  ok   2 Cut 21 + 1 true
+  ok     it took 66
+  ok   3 Glue 15 + 2 true
+  ok     it took 17
+  ok   4 Check 9 + 1 true
+  ok     it took 52
+  ok   ready, left at Cut, Glue, Check [[2,2],[4,6],[5,11]]
+  ok   made, open [9,11]
+  ok   still needed [6,6,57]
+  ok   5 Glue 5 refused [true,true]
+      "5 at 20 Glue are too many, because 4 are ready there."
+  ok   6 Glue 4 true
+  ok     it took 4
+  ok   7 Cut 4 refused [true,true]
+      "4 good at 10 Cut are too many, because WO-000387 still wants 3. Ask Production to raise the quantity of the order."
+  ok   8 Cut 3 true
+  ok     it took 9
+  ok   9 Glue 3 true
+  ok     it took 3
+  ok   10 Check 12 true
+  ok     it took 62
+  ok   made, open [21,0]
+  ok   more than planned [15,4,11]
+  ok   11 reverse 3 refused [true,true]
+      "RP-000466 cannot be reversed, because 30 Check has already processed what 20 Glue passed on. Reverse its reports first."
+  ok   12 reverse 10 true
+  ok   made, STOOL, SCREW taken [9,9,52]
+  ok   13 Check 10 + 2 true
+  ok     it took 62
+  ok   made, open [19,1]
+  DIFF ready, left at Cut, Glue got [[1,1],[0,1]] want [[1,1],[2,1]]
+  ok   still needed [3,1,5]
+
+differences 1
+
+NEW-C
+  ok   required [12,51]
+  ok   1 refused [true,true,true]
+      "Not enough RIVET-OCAOVR in MAIN-OCAOVO: 34 needed, 23 can be taken.
+Nothing was reported. With what is there, 5 can be reported, good and scrapped together. If the pieces are there all the same, tick Report Anyway."
+  ok   taken, owed, on hand [0,0,23]
+  ok   2 anyway true
+  ok   then [23,11,0]
+  ok   3 status "released"
+  ok   Finish names RIVET [true]
+      says "10 Make: 11 RIVET-OCAOVR have been used but not yet taken from the stock. A report for this operation takes them, also one without pieces."
+  ok   4 empty true
+  ok   then [32,2,0]
+  ok   5 empty refused [true]
+      "Enter good pieces, scrapped pieces or minutes."
+  ok   6 five minutes true
+  ok   then [32,2,0]
+  ok   7 report 4 true
+  ok   then, made [51,0,11,12]
+  ok   8 reverse 2 true
+  ok   then, BIN, LID [28,0,34,4,8]
+  ok   more than planned [11]
+  ok   9 report 6 true
+  ok   then, LID taken, made, open, more [43,0,19,10,10,2,0]
+
+differences 0
+
+NEW-D
+  ok   required [1.56,20]
+  ok   1 Issue names CLOTH, 6 [true,true]
+      says "{"id":"cXjMmAjZ85UCkqVa","issues":"MI-000128","outcome":"partly","missing":"CLOTH-PDD82Z 6 (MAIN-PDD82W)"}"
+  ok   draft [[["RESIN",null,1.56],["CLOTH",null,14]]]
+  ok   2 Fill in Batches true
+  ok   draft [["RESIN","R1",1],["RESIN","R2",0.56]]
+  ok   3 R2 0.80 true
+  ok   Post true
+  ok   RESIN issued, needed, more; CLOTH [1.8,0,0.24,14,6]
+  ok   4 Issue names CLOTH [true]
+      says "These materials are not in the stock, or are reserved for other orders: CLOTH-PDD82Z."
+  ok   drafts 0
+  ok   5 Issue names 2 [true]
+      says "{"id":"worJN9ERlkA3PbwT","issues":"MI-000129","outcome":"partly","missing":"CLOTH-PDD82Z 2 (MAIN-PDD82W)"}"
+  ok   draft [[["CLOTH",null,4]]]
+  ok   6 Issue names MI-000129 [true]
+      says "These drafts already hold what is there: MI-000129."
+  ok   drafts 1
+  ok   7 Post true
+  ok   Return [[["CLOTH",null,18],["RESIN","R1",1],["RESIN","R2",0.8]]]
+  ok   8 Post true
+  ok   used, still needed, R2 [1.5,0.06,4.5]
+  ok   9 0.51 of R2 refused [true,true,true]
+      "Line 1: 0.51 RESIN-PDD82Y of batch R2 cannot come back, because WO-000385 has used 0.50 of it."
+  ok   that draft is deleted true
+  ok   10 a draft of 0.20 true
+  ok   drafts [[["RESIN","R2",0.2]],[["CLOTH",null,18],["RESIN","R1",1],["RESIN","R2",0.3]]]
+  ok   11 the first issue refused [true]
+      "MI-000128 cannot be reversed, because some of its RESIN-PDD82Y of batch R2 has been brought back already. Reverse the return first."
+
+differences 0
+
+NEW-E
+  ok   Confirm true
+  ok   Confirm true
+  ok   1 reserved [12,10,8]
+  ok   Release of W2 names TOP, 2 [true,true]
+      says "{"outcome":"reserved","short":[{"line":1,"item":"TOP-OEAORW","warehouse":"MAIN-OEAORV","quantity":2}],"reserved":"TOP-OEAORW 2 (MAIN-OEAORV)"}"
+  ok   2 refused [true,true]
+      "Not enough TOP-OEAORW in MAIN-OEAORV: 10 needed, 8 can be taken.
+Nothing was reported. With what is there, 8 can be reported, good and scrapped together. If the pieces are there all the same, tick Report Anyway."
+  ok   3 anyway true
+  ok   taken, owed, TOP, reserved, DESK, for the customer [8,2,22,[12,10,0],10,6]
+  ok   4 reserved, free [[12,10,2],3]
+  ok   5 empty true
+  ok   taken, TOP [10,0,25]
+  ok   6 reverse true
+  ok   DESK, for the customer, TOP, taken, still needed, more [0,0,33,2,8,2]
+  ok   7 reserved, free [[12,10,8],3]
+
+differences 0
+
+NEW-F
+  ok   Confirm true
+  ok   reserved 4
+  ok   1 [[11,"2027-01-15",null,true]]
+  ok   2 names WO-000373 [true]
+      says "These drafts already cover what is missing for SO-000028: WO-000373. Release, submit or confirm them."
+  ok   drafts 1
+  ok   5 true
+  ok   3 [5,6]
+  ok   4 start T+9 true
+  ok   Release true
+  ok   BRACKET reserved [3]
+  ok   Make What Is Missing names PLANK [true]
+      says "{"made":[{"order":"WO-000379","item":"BRACKET-OFAOS5","quantity":7}],"bought":"PLANK-OFAOS6 5"}"
+  ok   draft [[7,"2027-01-04"]]
+      5 Request "{"id":"qyHzUX7KQbIC119i","request":"RQ-000004","lines":"1","outcome":"drafts","can_be_made":"","planned":"","drafts":"WO-000379","partly":""}"
+  ok   requests [[5],0]
+  ok   6 Release true
+  ok   7 reported true
+  ok   BRACKET reserved [10]
+  ok   PLANK reserved [5]
+  ok   7 the 5 SHELF true
+  ok   for the customer 9
+
+differences 0
+
+NEW-G
+      create erp_work_order_material {"work_order":"CfEOuxxxYVNT-7CZ","item":"V7d0D3-oM_bPM9-w","base_quantity":0.5,"how_taken":"by_hand"}: 400 VALIDATION_ERROR Line 1: PASTE-PGD83G is kept in whole numbers, so 0.5 is not possible.
+  ok   W1 issue true
+  ok   5 true
+  ok   3 SPECIAL true
+  ok   W2 issue true
+  ok   4 true
+  ok   W3 issue true
+  ok   1 comes back true
+  ok   3 true
+  ok   sale true
+  ok   sample true
+      Where Did It Go, P2: {"sold":[{"date":"2026-12-26","document":"SM-000604","party":"Hall & Sons","item":"LAMP-PGD83I","batch":"WO-000388","quantity":"3"},{"date":"2026-12-26","document":"SM-000604","party":"Hall & Sons","item":"LAMP-PGD83I","batch":"WO-000389","quantity":"1"}],"samples":[{"date":"2026-12-26","document":"SM-000605","party":"Hall & Sons","item":"CORE-PGD83H","batch":"SPECIAL","quantity":"1"}],"orders":[{"level":"1","order":"WO-000386","item":"CORE-PGD83H","batch":"SPECIAL","used":null,"made":"3","waiting":null,"held":null},{"level":"1","order":"WO-000386","item":"CORE-PGD83H","batch":"WO-000386","used":null,"made":"5","waiting":null,"held":null},{"level":"1","order":"WO-000386","item":"PASTE-PGD83G","batch":"P2","used":"1","made":null,"waiting":null,"held":null},{"level":"2","order":"WO-000388","item":"CORE-PGD83H","batch":"WO-000386","used":"4","made":null,"waiting":null,"held":null},{"level":"2","order":"WO-000388","item":"LAMP-PGD83I","batch":"WO-000388","used":null,"made":"4","waiting":null,"held":null},{"level":"2","order":"WO-000389","item":"CORE-PGD83H","batch":"SPECIAL","used":"2","made":null,"waiting":null,"held":null},{"level":"2","order":"WO-000389","item":"LAMP-PGD83I","batch":"WO-000389","used":null,"made":"3","waiting":null,"held":null}]}
+      What Is in It, W3: {"orders":[{"level":"1","order":"WO-000389","item":"CORE-PGD83H","batch":"SPECIAL","used":"2","made":null,"waiting":null,"held":null},{"level":"1","order":"WO-000389","item":"LAMP-PGD83I","batch":"WO-000389","used":null,"made":"3","waiting":null,"held":null},{"level":"2","order":"WO-000386","item":"CORE-PGD83H","batch":"SPECIAL","used":null,"made":"3","waiting":null,"held":null},{"level":"2","order":"WO-000386","item":"CORE-PGD83H","batch":"WO-000386","used":null,"made":"5","waiting":null,"held":null},{"level":"2","order":"WO-000386","item":"PASTE-PGD83G","batch":"P1","used":"3","made":null,"waiting":null,"held":null},{"level":"2","order":"WO-000386","item":"PASTE-PGD83G","batch":"P2","used":"1","made":null,"waiting":null,"held":null}],"received":{"purchase":[],"opening_stock":[{"date":"2026-12-26","document":"SM-000602","party":null,"item":"PASTE-PGD83G","batch":"P1","quantity":"10"},{"date":"2026-12-26","document":"SM-000602","party":null,"item":"PASTE-PGD83G","batch":"P2","quantity":"10"}]}}
+      W1 WO-000386, W2 WO-000388, W3 WO-000389
+  ok   Where Did It Go [[1,"W1","CORE","SPECIAL",null,3],[1,"W1","CORE","W1",null,5],[1,"W1","PASTE","P2",1,null],[2,"W2","CORE","W1",4,null],[2,"W2","LAMP","W2",null,4],[2,"W3","CORE","SPECIAL",2,null],[2,"W3","LAMP","W3",null,3]]
+  ok   sold, samples [[["W2",3,"Hall & Sons"],["W3",1,"Hall & Sons"]],[["SPECIAL",1]]]
+  DIFF What Is in It got [[1,"W3","CORE","SPECIAL",2,null],[1,"W3","LAMP","W3",null,3],[2,"W1","CORE","SPECIAL",null,3],[2,"W1","CORE","W1",null,5],[2,"W1","PASTE","P1",3,null],[2,"W1","PASTE","P2",1,null]] want [[1,"W3","CORE","SPECIAL",2,null],[1,"W3","LAMP","W3",null,3],[2,"W1","CORE","SPECIAL",null,3],[2,"W1","PASTE","P1",3,null],[2,"W1","PASTE","P2",1,null]]
+  ok   opening stock [["P1",10],["P2",10]]
+
+differences 1
+
+NEW-H
+  ok   4, T-5 true
+  ok   then ["2026-12-21","2027-03-21",4]
+  ok   3, T true
+  ok   then ["2026-12-21","2027-03-21",7]
+  ok   reverse the first true
+  ok   then ["2026-12-21","2027-03-21",3]
+  ok   reverse the second true
+  ok   then ["2026-12-21","2027-03-21",0]
+  ok   2, T-2 true
+  ok   answer names 2027-03-21 [true]
+      says "{"id":"TrOH-SfWI1OhWXAc","report_number":"RP-000438","batch":"WO-000361","was":"2027-03-21","made_on":"2026-12-24","expires_on":"2027-03-24","outcome":"expiry"}"
+  ok   then ["2026-12-24","2027-03-24",2]
+
+differences 0
+
+NEW-I
+  ok   1 six refused [true,true]
+      "10 Weld has already passed on 8, and with this quantity at most 7 are wanted."
+  ok   2 seven true
+  ok   Release true
+  ok   required taken owed needed [21,24,0,0]
+  ok   3 Release true
+  ok   required owed needed [52,8,32]
+  ok   ready, left [[6,6],[2,8]]
+  ok   4 Weld 2 true
+  ok   taken, owed [40,0]
+  ok   5 Weld 5 refused [true,true]
+      "5 good at 10 Weld are too many, because WO-000365 still wants 4. Ask Production to raise the quantity of the order."
+
+differences 0

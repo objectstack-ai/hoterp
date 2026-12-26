@@ -1,0 +1,32 @@
+2026-12-26 petra.lang: plan
+  asks: Change Dates | Sets the dates and the note of WO-000267 without reopening it. | Start On | Materials that come in go to the order that starts first. | Due On | Not before the start. | Note | 0/2000 | Character count: 0 of 2000 | Cancel | Save | Close
+  dates: {"s":null,"d":null}
+  asks: Materials | In the base unit of each material. What is reserved for other orders is not there for this one. Waiting is what waits for inspection in that warehouse, and Held what is not OK there: neither is there for the order yet. For an order that was never released, it is what the order would need. | Material	Still Needed	There for It	Short	Waiting	Held	Warehouse | TOP-AWXV	20	0	20	0	0	MAIN-AWXT | LEG-AWXW	80	0	80	0	0	MAIN-AWXT | SCREW-AWXY	84	84	0	0	0	MAIN-AWXT | GLUE-AWY0	1.500	1.500	0.000	0.000	0.000	MAIN-AWXT | Print | Export | Close | Close
+  materials: ["TOP-AWXV req 30 taken 10 iss 0 ret 0 need 20 res 0","LEG-AWXW req 120 taken 40 iss 0 ret 0 need 80 res 0","SCREW-AWXY req 504 taken 420 iss 0 ret 0 need 84 res 84","GLUE-AWY0 req 1.5 taken 0 iss 0 ret 0 need 1.5 res 1.5"]
+  asks: Free Materials | Give back everything that is reserved for WO-000268? It takes nothing by itself any more. | Cancel | Free Materials
+  Free Materials says: Nothing is reserved for WO-000268 any more.
+  materials: ["TOP-AWXV req 30 taken 10 iss 0 ret 0 need 20 res 0","LEG-AWXW req 120 taken 40 iss 0 ret 0 need 80 res 0","SCREW-AWXY req 504 taken 420 iss 0 ret 0 need 84 res 0","GLUE-AWY0 req 1.5 taken 0 iss 0 ret 0 need 1.5 res 0"]
+  Reserve says: WO-000268 has what was free.
+  materials: ["TOP-AWXV req 30 taken 10 iss 0 ret 0 need 20 res 0","LEG-AWXW req 120 taken 40 iss 0 ret 0 need 80 res 0","SCREW-AWXY req 504 taken 420 iss 0 ret 0 need 84 res 84","GLUE-AWY0 req 1.5 taken 0 iss 0 ret 0 need 1.5 res 1.5"]
+  asks: Load Bill of Materials | Replace the materials and operations of WO-000269 by those of its bill of materials? | Cancel | Load Bill of Materials
+  Load Bill of Materials says: The materials and operations are those of the bill of materials.
+  materials: ["TOP-AWXV req 0 taken 0 iss 0 ret 0 need 0 res 0","LEG-AWXW req 0 taken 0 iss 0 ret 0 need 0 res 0","SCREW-AWXY req 0 taken 0 iss 0 ret 0 need 0 res 0","GLUE-AWY0 req 0 taken 0 iss 0 ret 0 need 0 res 0"]
+  asks: Stop | Stop without a report? What was started is forgotten. | Cancel | Stop
+  Stop says: Stopped.
+  the started report: "gone"
+  Short Materials: Short Materials | What all released work orders together still need beyond what is there, in the base unit of each material. Waiting is what waits for inspection in that warehouse, and Held what is not OK there. The work order that is due first comes first. When nothing is listed, there is enough for all of them. | Material	Still Needed	There for It	Short	Waiting	Held	Warehouse	Work Orders | FLOUR-TA	1000.000	0.000	1000.000	0.000	0.000	HALL-TA | WO-000255 | GLUE-41X2	1.500	0.300	1.200	0.000	0.000	MAIN-41WV | WO-000263 | GLUE-4H0K	1.500	0.300	1.200	0.000	0.000	MAIN-4H0D | WO-000265 | LEG-AWXW	120	40	80	0	0	MAIN-AWXT | WO-000267 | WO-000268 | LEG-HWIX	1124	972	152	0	0	MAIN-HWIU | WO-000231 | WO-000232 | WO-000233 | WO-000234 | WO-000235 | … | LEG-J7OA	692	480	212	0	0	MAIN-J7O7 | WO-000239 | WO-000240 | WO-000241 | WO-000242 | WO-000243 | … | LEG-L4QY	1068	944	124	0	0	MAIN-L4QV | WO-000247 | WO-000248 | WO-000249 | WO-000250 | WO-000251 | … | RICE-TA	1000.000	0.000	1000.000	0.000	0.000	HALL-TA | WO-000255 | SALT-TA	1000.000	0.000	1000.000	0.000	0.000	HALL-TA | WO-000255 | SCREW-HWIZ	471
+  asks: Finish | What is still open on WO-000267 will not be made. | Finish Anyway | Also when materials are still owed, or when none of a material was issued. | Cancel | Finish | Close
+  Finish says: WO-000267 is finished.
+2026-12-26 fay.summer, phone, Chinese: report
+  refused: 报工 | Assemble：请填写做了多少。提交后立即过账，日期为今天。 | 合格 | 报废 | 报废原因 | 请选择报废原因 | 有报废时才填写。 | 分钟数 | 留空时使用开工以来的时间。 | 批次号 | 用于按批次管理的产品的最后一道工序。留空时使用工单号。 | 操作人 | 由其他人完成时填写。 | 仍然报工 | 即使库存中的用料不够。不够的部分在下次报工时扣减。 | MAIN-AWXT 中的 TOP-AWXV 不足：需要 25，只能扣减 10。 | MAIN-AWXT 中的 LEG-AWXW 不足：需要 100，只能扣减 40。 | 没有报工。按现有用料，合格和报废合计最多可报 10。如果产品确实已经做好，请勾选“仍然报工”。 | 取消 | 报工 | 关闭
+  says: RP-000228 已过账。
+  operations: ["Assemble good 25 scrap 0 ready 5 left 5 min 60","Check good 0 scrap 0 ready 25 left 30 min 0"]
+  materials: ["TOP-AWXV req 30 taken 10 iss 0 ret 0 need 20 res 0","LEG-AWXW req 120 taken 40 iss 0 ret 0 need 80 res 0","SCREW-AWXY req 504 taken 420 iss 0 ret 0 need 84 res 84","GLUE-AWY0 req 1.5 taken 0 iss 0 ret 0 need 1.5 res 1.5"]
+2026-12-26 martin.voss: back
+  asks: Reverse | For an issue or a return that should never have been posted. Materials that really came back are a return. | Date | Leave empty for today. Not earlier than the document and not later than today. | Cancel | Reverse | Close
+  Reverse says: MI-000215 is reversed by MI-000216.
+  materials: ["TOP-AWXV req 10 taken 0 iss 0 ret 0 need 10 res 10","LEG-AWXW req 40 taken 0 iss 0 ret 0 need 40 res 40","SCREW-AWXY req 168 taken 0 iss 0 ret 0 need 168 res 168","GLUE-AWY0 req 0.5 taken 0 iss 0 ret 0 need 0.5 res 0.3"]
+2026-12-26 petra.lang: dates
+  asks: Change Dates | Sets the dates and the note of WO-000268 without reopening it. | Start On | Materials that come in go to the order that starts first. | Due On | Not before the start. | Note | 0/2000 | Character count: 0 of 2000 | Cancel | Save | Close
+  Change Dates says: The dates of WO-000268 are changed.
+  dates: {"s":"2026-12-28","d":"2027-01-04","status":"released"}

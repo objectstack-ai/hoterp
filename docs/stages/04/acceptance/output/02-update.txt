@@ -1,0 +1,76 @@
+
+EX-04-111
+  DIFF after the update got [0,null] want [0,"by_hand"]
+  ok   after the job 0
+  ok   5 sold true
+  ok   reopened, released true
+  ok   after the job 0
+  ok   Reserve true
+  ok   reserved 25
+  ok   reserved, free, missing [35,0,5]
+erp_batch                         1 the same | only before: - | new: -
+erp_bill_of_materials             1 the same | only before: - | new: -
+erp_bill_of_materials_line        4 the same | only before: - | new: -
+erp_bill_of_materials_operation        2 the same | only before: - | new: plan,service
+erp_customer                      0 the same | only before: - | new: credit_limit,on_hold,payment_terms,tax_rate
+erp_customer_address              0 the same | only before: - | new: -
+erp_delivery                      0 the same | only before: - | new: -
+erp_delivery_line                 0 the same | only before: - | new: -
+erp_equipment                     0 the same | only before: - | new: -
+erp_equipment_group               0 the same | only before: - | new: -
+erp_equipment_standstill          0 the same | only before: - | new: -
+erp_hold                          0 the same | only before: - | new: -
+erp_hold_decision                 0 the same | only before: - | new: ledger_row
+erp_inspection                    0 the same | only before: - | new: ledger_row
+erp_inspection_check              0 the same | only before: - | new: -
+erp_inspection_plan               0 the same | only before: - | new: -
+erp_inspection_plan_check         0 the same | only before: - | new: -
+erp_item                          9 the same | only before: - | new: inspect_when_made,tax_rate
+erp_item_group                    0 the same | only before: - | new: purchase_account,sales_account
+erp_item_unit                     2 the same | only before: - | new: -
+erp_low_stock_notice              0 the same | only before: - | new: -
+erp_maintenance_job               0 the same | only before: - | new: -
+erp_maintenance_job_part          0 the same | only before: - | new: -
+erp_maintenance_job_step          0 the same | only before: - | new: -
+erp_maintenance_notice            0 the same | only before: - | new: -
+erp_maintenance_plan              0 the same | only before: - | new: -
+erp_maintenance_plan_part         0 the same | only before: - | new: -
+erp_maintenance_plan_step         0 the same | only before: - | new: -
+erp_material_issue                0 the same | only before: - | new: base_unit,pieces_quantity,purchase_orders,supplier_address,supplier_name,work_order_operation
+erp_material_issue_line           0 the same | only before: - | new: taken_off
+erp_meter_reading                 0 the same | only before: - | new: -
+erp_plan                          1 the same | only before: - | new: -
+erp_plan_item                     0 the same | only before: - | new: -
+erp_plan_late_line                0 the same | only before: - | new: -
+erp_plan_message                  0 the same | only before: - | new: -
+erp_planning_run                  0 the same | only before: - | new: -
+erp_production_report             0 the same | only before: - | new: product_warehouse,receipt_line
+erp_production_report_cost        0 the same | only before: - | new: -
+erp_purchase_order                0 the same | only before: - | new: billed,has_outside_work,payment_terms,tax,taxed_by_rate,total_with_tax
+erp_purchase_order_line           0 the same | only before: - | new: confirmed_discount,confirmed_price,confirmed_quantity,confirmed_tax_rate,confirmed_unit,not_here_quantity,rate_found,reopened,scrapped_is_paid,search_text,tax_rate,to_bill_quantity,to_credit_quantity,work_order_material,work_order_operation,work_to_do
+erp_purchase_receipt              0 the same | only before: - | new: -
+erp_purchase_receipt_line         0 the same | only before: - | new: batch_number,production_report,report_anyway,scrap_reason,scrapped_quantity
+erp_purchase_request              0 the same | only before: - | new: -
+erp_purchase_request_line         0 the same | only before: - | new: work_order_material
+erp_reorder_level                 0 the same | only before: - | new: -
+erp_reserved_beyond_notice        0 the same | only before: - | new: -
+erp_sales_order                   0 the same | only before: - | new: billed,confirmed_total_with_tax,credit_approved_at,credit_approved_by,credit_approved_total,deposit_amount,deposit_percent,payment_terms,reserve_days_ahead,tax,taxed_by_rate,total_with_tax
+erp_sales_order_line              0 the same | only before: - | new: confirmed_discount,confirmed_price,confirmed_quantity,confirmed_tax_rate,confirmed_unit,rate_found,reopened,search_text,tax_rate,to_bill_quantity,to_credit_quantity
+erp_sales_price                   0 the same | only before: - | new: -
+erp_settings                      1 the same | only before: - | new: billed_not_here_account,brought_back_account,cost_of_goods_account,count_differences_account,opening_stock_account,own_use_account,production_account,received_not_billed_account,samples_account,scrap_account,stock_account
+erp_stock_balance                 5 the same | only before: - | new: -
+erp_stock_closing                 0 the same | only before: - | new: -
+erp_stock_count                   0 the same | only before: - | new: -
+erp_stock_count_line              0 the same | only before: - | new: -
+erp_stock_ledger                  4 the same | only before: - | new: -
+erp_stock_movement                4 the same | only before: - | new: posted_at
+erp_stock_movement_line           4 the same | only before: - | new: billed_quantity,customer,not_here_quantity,supplier,to_bill_quantity
+erp_suggestion                    0 the same | only before: - | new: -
+erp_supplier                      0 the same | only before: - | new: payment_terms,tax_rate
+erp_supplier_item                 0 the same | only before: - | new: -
+erp_warehouse                     2 the same | only before: - | new: -
+erp_work_center                   2 the same | only before: - | new: supplier
+erp_work_order                    1 the same | only before: - | new: reserve_days_ahead,reserve_stock,sales_order_line,work_order_material
+erp_work_order_material           4 the same | only before: - | new: reserved_quantity
+erp_work_order_operation          2 the same | only before: - | new: at_supplier_quantity,at_supplier_since,expected_on,held_quantity,materials_out,not_needed_quantity,on_order_quantity,plan,sent_quantity,service,something_to_send,supplier,supplier_name,to_inspect_quantity,to_order_quantity,to_send_quantity
+different tables: 0

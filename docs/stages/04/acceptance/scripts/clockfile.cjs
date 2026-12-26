@@ -1,0 +1,2 @@
+// Moves the clock of the process by the milliseconds that stand in a file, so that a script can set it while the server runs.
+const fs=require('fs'),f=process.env.CLOCK_FILE; if(f){ const R=Date; let off=0,at=0; const o=()=>{const n=R.now(); if(n-at>20){at=n; try{off=Number(fs.readFileSync(f,'utf8'))||0}catch{}} return off;}; class D extends R{ constructor(...a){ a.length?super(...a):super(R.now()+o()); } static now(){ return R.now()+o(); } } globalThis.Date=D; }

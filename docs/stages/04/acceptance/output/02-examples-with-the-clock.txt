@@ -1,0 +1,26 @@
+
+EX-04-36
+  ok   Ann: Start true
+  ok   Cid: Start true
+  ok   Ann: 5 true
+  ok   Ben: 2 with 40 true
+  ok   Cid: 1 after 13 hours refused [true,true]
+      "It is 780 minutes since Start. Enter the minutes yourself."
+  ok   Dee: 30 minutes true
+  ok   Eve: nothing refused [true]
+      "Enter good pieces, scrapped pieces or minutes."
+  ok   good and minutes [[5,95],[2,40],[0,30]]
+  ok   Assemble [7,165]
+
+EX-04-79
+  ok   Report true
+      started 2026-12-26T08:00:00.229Z, posted 2026-12-26T08:10:29.121Z
+  ok   minutes 10
+  ok   Report true
+      started 2026-12-26T08:00:00.216Z, posted 2026-12-26T08:10:30.616Z
+  ok   minutes 11
+  ok   Start true
+      again "{"outcome":"started_before","report_number":"RP-000007"}"
+  ok   drafts 1
+  ok   Stop true
+  ok   drafts 0

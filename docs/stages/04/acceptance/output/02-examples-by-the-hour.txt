@@ -1,0 +1,30 @@
+
+EX-04-55
+  ok   Confirm true
+  ok   Confirm true
+  ok   NORTH, the work order, SOUTH [10,20,0]
+
+EX-04-57
+      the check of 16:00 has run
+  ok   LEG [10,true,90]
+  ok   DESK [10,false]
+
+EX-04-95
+      the check of 16:00 has run
+  ok   low, suggestion [true,10]
+  ok   Make true
+  ok   draft [10]
+      Make again "These drafts already ask for DESK-T95DN2L @ MAIN-T95DN2K: WO-000393. / No work order was made."
+  ok   drafts 1
+      Order "These drafts already ask for DESK-T95DN2L @ MAIN-T95DN2K: WO-000393. / Nothing was ordered."
+  ok   purchase orders 0
+  ok   Release true
+
+EX-04-106
+      the check of 16:00 has run
+  ok   projected, low, suggestion [6,true,4]
+  ok   Make true
+  ok   draft [4]
+  ok   deleted true
+  ok   Order true
+  ok   purchase order [4]

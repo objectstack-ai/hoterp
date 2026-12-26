@@ -1,0 +1,313 @@
+
+EX-04-53
+  ok   reserved, free [40,10]
+  ok   sale of 11 refused [true,true,true]
+      "11 LEG-G3376 cannot leave MAIN-G3373: 50 can be used there, and 40 are reserved for WO-000486."
+  ok   sale of 10 true
+  ok   on hand, reserved, free [16,16,0]
+
+EX-04-59
+      says "{"made":[{"order":"WO-000495","item":"TOP-G337H","quantity":6}]}"
+  ok   draft [[6,"2026-12-31",true]]
+  ok   Release true
+  ok   6 true
+  ok   TOP on hand, reserved, BOARD [10,10,0]
+
+EX-04-69
+  ok   GLUE deleted refused [true]
+      "Line 4 of WO-000499 is not deleted, because GLUE-G337Y has been issued, brought back or taken for it. Set its quantity to zero instead."
+  ok   Assemble deleted refused [true]
+      "10 Assemble of WO-000500 has reports, so it is not deleted."
+
+EX-04-73
+  ok   Release true
+  ok   required, owed [50,6]
+  ok   taken [35]
+
+EX-04-103
+  ok   9 + 1 reversed true
+  ok   unchanged true
+  ok   9 refused [true,true]
+      "10 Assemble has already passed on 11, and with this quantity at most 9 are wanted."
+
+EX-04-84
+  ok   due T+9 true
+  ok   due "2027-01-04"
+  ok   due T-1 refused [true]
+      "The order cannot be due on 2026-12-25, because it starts on 2026-12-26."
+  ok   Assemble 6 true
+  ok   revision, due [1,"2027-01-04"]
+
+EX-04-88
+  ok   0.335 true
+      base quantity on the draft: null
+  ok   0.3333 refused [true,true]
+      "Line 2: SCREW-G3398 is kept in whole numbers, so 66.66 is not possible. Write the bill of materials for more pieces, such as for 2 if one of them needs half."
+  ok   0.001 refused [true]
+      "Line 2: SCREW-G3398 is kept in whole numbers, so 0.2 is not possible. Write the bill of materials for more pieces, such as for 2 if one of them needs half."
+  ok   makes 0.5 refused [true]
+      "DESK-G3394 is kept in whole numbers, so 0.5 is not possible."
+  ok   after Activate 67
+
+EX-04-93
+  ok   Confirm SOUTH true
+  ok   Check 8 true
+  ok   SHOP: reserved 0
+  ok   Confirm SOUTH true
+  ok   Reopen the sales order true
+  ok   Check 8 true
+  ok   reopened: reserved 0
+  ok   Confirm SOUTH true
+  ok   Check 8 true
+  ok   MAIN: reserved 6
+  ok   free 2
+  ok   Reverse true
+  ok   DESK, reserved [0,0]
+  ok   Confirm SOUTH true
+  ok   Check 8 true
+  ok   2 sold true
+  ok   Reverse refused [true]
+      "Not enough DESK-G33AJ in MAIN-G33AI: 8 asked, 7 on hand."
+
+EX-04-105
+  ok   LEG from SHOP refused [true]
+      "Line 2 of WO-000535 has been released, so its item and its warehouse stay. Lower its quantity instead, and add a line for the other one."
+  ok   5 true
+  ok   reserved, free [20,20]
+
+differences 0
+
+EX-04-54
+  ok   1 broken true
+  ok   on hand, reserved, still needed [39,39,40]
+  ok   sale of 1 refused [true]
+      "1 LEG-H3379 cannot leave MAIN-H3376: 39 can be used there, and 39 are reserved for WO-000487."
+
+EX-04-66
+  ok   Employee opens the order false
+  ok   Shop Floor opens the order, the bill [true,false]
+  ok   Shop Floor: Assemble 2 true
+  ok   Shop Floor reverses it refused [true]
+      "Action 'erp_reverse_production_report' on 'erp_production_report' requires capability [erp_manage_production_reports] — caller is missing [erp_manage_production_reports]"
+  ok   Shop Floor releases refused [true]
+      "Action 'erp_release_work_order' on 'erp_work_order' requires capability [erp_keep_work_orders] — caller is missing [erp_keep_work_orders]"
+  ok   Shop Floor posts an issue refused [true]
+      "Action 'erp_post_material_issue' on 'erp_material_issue' requires capability [erp_post_issues] — caller is missing [erp_post_issues]"
+  ok   Rita, Production who sees costs, enters the rate true
+      {"id":"4di9HZp0N8lzJ0nN","created_at":"2026-12-26T16:22:35.965Z","updated_at":"2026-12-26T16:22:45.562Z","organization_id":"org_my4kerz7r0uppxxu","created_by":"L87al0SwGQIQJ0dvDzOoGPqQQTEWn7MQ","updated_by":"Efl5ILkA0eDo0Ahv3XHwlmCU2oOfrD0r","code":"BENCH-H337S","name":"Bench","supplier":null,"note":null,"active":true}
+  ok   Shop Floor reads the rate false
+  ok   Rita reads it true
+  ok   Shop Floor: Start true
+  ok   Stop true
+  ok   Shop Floor deletes a posted report refused [true]
+      "Production Report 'RP-000585' cannot be changed or deleted in its current status, and neither can its lines"
+  ok   Fetches: issue true
+  ok   Fetches: return true
+  ok   Fetches: stock movement refused [true]
+      "create erp_stock_movement {"movement_type":"issue","reason":"own_use","from_warehouse":"QNDJOmC_QJdep705","movement_date":"2026-12-26"}: 403 PERMISSION_DENIED You do not have permission to perform this action. Contact your administrator if you need access."
+  ok   Fetches: reverse the issue refused [true]
+      "Action 'erp_reverse_material_issue' on 'erp_material_issue' requires capability [erp_reverse_movement] — caller is missing [erp_reverse_movement]"
+  ok   Production: make and release true
+  ok   Production: reverse the report true
+  ok   Production: draft issue true
+  ok   Production: post it refused [true]
+      "Action 'erp_post_material_issue' on 'erp_material_issue' requires capability [erp_post_issues] — caller is missing [erp_post_issues]"
+  ok   Clerk: issue true
+  ok   Clerk: reverse refused [true]
+      "Action 'erp_reverse_material_issue' on 'erp_material_issue' requires capability [erp_reverse_movement] — caller is missing [erp_reverse_movement]"
+  ok   Clerk: activate a bill refused [true]
+      "Action 'erp_activate_bill' on 'erp_bill_of_materials' requires capability [erp_keep_bills] — caller is missing [erp_keep_bills]"
+  ok   Manager: reverse that true
+  ok   Manager: Assemble 1 refused [true]
+      "Action 'erp_report_operation' on 'erp_work_order_operation' requires capability [erp_report_production] — caller is missing [erp_report_production]"
+  ok   and the one of Fetches true
+  ok   Purchasing opens the order true
+  ok   Sales opens the order true
+  ok   Purchasing opens the bill false
+  ok   Sales changes the quantity refused [true]
+      "You do not have permission to perform this action. Contact your administrator if you need access."
+      Administrator: Work Order 'WO-000491' cannot be changed or deleted in its current status, and neither can its lines / This Work Order cannot be changed or deleted in its current status, and neither can its lines
+  ok   Administrator sets made, good: still [0,0]
+      owner: Work Order 'WO-000491' cannot be changed or deleted in its current status, and neither can its lines / This Work Order cannot be changed or deleted in its current status, and neither can its lines
+  ok   owner sets made, good: still [0,0]
+  ok   LEG, GLUE [1000,100]
+
+EX-04-70
+  ok   Assemble 6, Report Anyway true
+  ok   TOP SCREW LEG taken owed [4,899,0,20,4]
+  ok   Assemble 4 true
+  ok   TOP LEG SCREW owed [0,20,832,0]
+
+EX-04-75
+  ok   issued on lines 1, 2 [[0.4,0],[0.4,0.1],[0.4,0.4],[0.5,0.4]]
+  ok   0.45 back true
+  ok   returned [0.45,0]
+
+EX-04-78
+  ok   reserved [5,1]
+  ok   drafts [[["GLUE",null,5]],[["GLUE",null,1]]]
+  ok   Post A true
+  ok   Issue on B names GLUE [true]
+      says "These materials are not in the stock, or are reserved for other orders: GLUE-H338Q. / These drafts already hold what is there: MI-000191. / Nothing was issued for WO-000511."
+  ok   drafts of B 1
+
+EX-04-85
+  ok   DESK inactive true
+  ok   GLUE inactive true
+  ok   Assemble 10 true
+  ok   Check 10 true
+  ok   0.1 back true
+  ok   released again true
+  ok   the new order refused [true,true]
+      "Line 4: GLUE-H339E is inactive."
+
+EX-04-89
+  ok   5 back true
+  ok   the report refused [true,true]
+      "RP-000629 cannot be reversed, because some of its LEG-H339M has been brought back already. Reverse the return first."
+  ok   the return true
+  ok   the report true
+  ok   LEG 1000
+
+EX-04-94
+  ok   Confirm NORTH true
+  ok   drafts [7]
+      Request What Is Missing "These drafts already cover what is missing for SO-000041: WO-000532. Release, submit or confirm them."
+  ok   requests 0
+
+differences 0
+
+EX-04-56
+  ok   Confirm NORTH true
+  ok   Check 8 true
+  ok   on hand, reserved, free [8,5,3]
+
+EX-04-67
+  ok   refused at the latest by Release false
+      says "Pieces of WO-000492 have been reported, so no operation comes after its last one, 20 Check."
+  ok   DESK 4
+  ok   refused at the latest by Release false
+      says "Pieces of WO-000498 have been reported, so its last operation, 20 Check, is not deleted and keeps its number."
+  ok   DESK 0
+
+EX-04-101
+  ok   Assemble 6, Report Anyway true
+  ok   Reverse the first true
+  ok   LEG on hand, taken; SCREW taken, owed [40,20,67,1]
+  ok   Assemble 6 true
+  ok   TOP LEG SCREW owed [0,20,832,0,0]
+
+EX-04-76
+  ok   left, ready [[1,1,10],[1,0,9]]
+  ok   Cut 2 refused [true]
+      "2 good at 5 Cut are too many, because WO-000507 still wants 1. Ask Production to raise the quantity of the order."
+  ok   Cut 1 true
+  ok   Assemble 1 true
+  ok   Check 10 true
+  ok   DESK, LEG used [10,44]
+
+EX-04-82
+  ok   Load Bill true
+  ok   materials [[1,"TOP",10],[2,"LEG",40],[3,"SCREW",168],[4,"GLUE",0.5]]
+  ok   Load Bill true
+  ok   LEG [2,"LEG",50]
+  ok   Load Bill refused [true]
+      "WO-000512 has been released before, so its materials and operations are not replaced. Change them on the order."
+
+EX-04-86
+  ok   due before start refused [true,true]
+      "It is due before it starts."
+  ok   inactive work center refused [true,true]
+      "10 Assemble: OLD-I339R is inactive. Choose another work center."
+  ok   operation not reported refused [true,true]
+      "Line 2: 5 Draw, which uses LEG-I339I, is not reported. Mark it as reported, or choose another operation."
+  ok   2.5 refused [true,true]
+      "2.5 of DESK-I339G has more decimals than the 0 this item is kept in."
+  ok   a service refused [true,true]
+      "Line 5: WORK-I339S is a service, and a service is never in stock."
+
+EX-04-91
+  ok   Confirm NORTH true
+  ok   Release names LEG, 35 [true,true]
+      says "{"outcome":"reserved","short":[{"line":2,"item":"LEG-I339W","warehouse":"MAIN-I339T","quantity":35}],"reserved":"LEG-I339W 35 (MAIN-I339T)"}"
+  ok   Assemble 2 refused [true,true,true]
+      "Not enough LEG-I339W in MAIN-I339T: 8 needed, 5 can be taken.
+Nothing was reported. With what is there, 1 can be reported, good and scrapped together. If the pieces are there all the same, tick Report Anyway."
+  ok   Assemble 1 true
+  ok   LEG, reserved for NORTH, the rest (which the order has reserved, as part 4B is installed) [46,45,1,1]
+
+EX-04-96
+  ok   Confirm true
+  ok   Production opens it, sees the price [true,false]
+  ok   Production: Make What Is Missing true
+  ok   Sales: Make What Is Missing refused [true]
+      "Action 'erp_make_missing' on 'erp_sales_order' requires capability [erp_keep_work_orders] — caller is missing [erp_keep_work_orders]"
+  ok   Shop Floor opens it false
+  ok   Shop Floor: Reserve refused [true]
+      "Action 'erp_reserve_materials' on 'erp_work_order' requires capability [erp_reserve_materials] — caller is missing [erp_reserve_materials]"
+  ok   Manager: Free Materials true
+  ok   reserved [0]
+
+differences 0
+
+EX-04-58
+  ok   Confirm NORTH true
+      says "{"made":[{"order":"WO-000485","item":"DESK-J3378","quantity":7}]}"
+  ok   draft [[7,"2027-01-04",true]]
+      again "These drafts already cover what is missing for SO-000035: WO-000485. Release, submit or confirm them."
+  ok   Release true
+      once more "Nothing is missing for SO-000035: stock and what is on its way cover it."
+  ok   drafts 0
+
+EX-04-68
+  ok   refused false
+      says "Line 4: GLUE-J337R is kept in batches, so it is issued by hand."
+  ok   LEG refused false
+      says "Line 2 of WO-000490: LEG-J337N has been issued, brought back or taken already, so how it is taken stays."
+
+EX-04-71
+  ok   status, owed ["released",4]
+  ok   Finish names LEG [true]
+      says "10 Assemble: 4 LEG-J337Z have been used but not yet taken from the stock. A report for this operation takes them, also one without pieces."
+  ok   15 minutes true
+  ok   owed [1]
+  ok   status "released"
+  ok   Finish Anyway true
+  ok   owed used on hand [0,39,0]
+
+EX-04-77
+  ok   9 + 1 reversed true
+  ok   Check 11 refused [true]
+      "11 good at 20 Check are too many, because WO-000503 still wants 10. Ask Production to raise the quantity of the order."
+  ok   Check 10 true
+  ok   DESK, ready, left [10,1,0]
+
+EX-04-83
+  ok   Finish true
+  ok   status "finished"
+  ok   Finish true
+  ok   status "finished"
+
+EX-04-87
+  ok   10 into X true
+      {"sold":[],"orders":[{"level":"1","order":"WO-000513","item":"PAINT-J3395","batch":"X","used":"10","made":"10","waiting":null,"held":null}]}
+  ok   X names WO-000513 [true]
+      says "{"sold":[],"orders":[{"level":"1","order":"WO-000513","item":"PAINT-J3395","batch":"X","used":"10","made":"10","waiting":null,"held":null}]}"
+  ok   levels 0
+
+EX-04-92
+  ok   reserved A, B, free [0.5,2,0.5]
+  ok   2.5 refused [true,true]
+      "2.500 GLUE-J339F cannot leave MAIN-J3398: 3.000 can be used there, and 2.000 are reserved for WO-000520."
+  ok   1 true
+  ok   on hand, A, B, free [2,0,2,0]
+
+EX-04-100
+  ok   10 refused [true,true]
+      "Not enough LEG-J339N in MAIN-J339K: 50 needed, 30 can be taken.
+Nothing was reported. With what is there, 6 can be reported, good and scrapped together. If the pieces are there all the same, tick Report Anyway."
+  ok   anyway true
+  ok   taken [30,0]
+  ok   owed [10,10]
+
+differences 0
