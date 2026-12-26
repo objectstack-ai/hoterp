@@ -24,7 +24,7 @@ export const SUPPLIER_REASONS = {
 };
 /** 274: Release of an order that was released before. */
 export const SENT_REASONS = {
-  more_sent_than_given: { message: '{{operation}}: {{sent}} pieces went to the supplier, and {{before}} before it has passed on {{given}}.' },
+  more_sent_than_given: { message: '{{operation}}: {{sent}} pieces went to the supplier, and {{before}} before it has passed on {{given}}. Put the operations back as they were and release the order. Change them once the pieces are back.' },
 };
 
 export const OUTSIDE_REFUSALS = {
@@ -126,7 +126,7 @@ export const OUTSIDE_REFUSALS = {
     params: ['document', 'operation', 'before', 'pieces', 'given', 'sent'],
     reasons: {
       // The reversal of a return, and that of a report of the operation before
-      return: { message: '{{document}} cannot be reversed: {{sent}} pieces would have been sent for {{operation}}, and {{before}} has passed on {{given}}.' },
+      return: { message: '{{document}} cannot be reversed: {{sent}} pieces would have been sent for {{operation}}, and {{before}} has passed on {{given}}. Report {{before}} first, or reverse the issue that took them along again.' },
       report: { message: '{{document}} cannot be reversed: {{before}} would have passed on {{given}} pieces, and {{sent}} have been sent for {{operation}}. Bring them back first.' },
     },
   },
@@ -134,7 +134,11 @@ export const OUTSIDE_REFUSALS = {
     message: '{{pieces}} pieces cannot come back, because {{there}} are at {{supplier}} for {{operation}}.',
     status: 409,
     params: ['document', 'operation', 'supplier', 'pieces', 'there'],
-    reasons: { reversing: { message: '{{document}} cannot be reversed: it took {{pieces}} pieces along, and only {{there}} are still at {{supplier}} for {{operation}}.' } },
+    reasons: {
+      reversing: { message: '{{document}} cannot be reversed: it took {{pieces}} pieces along, and only {{there}} are still at {{supplier}} for {{operation}}. Reverse first what brought them back.' },
+      // The operation has no service any more
+      in_house: { message: '{{document}} cannot be reversed: it took {{pieces}} pieces along for {{operation}}, which is done in the house now, and they are back. Reverse first what brought them back.' },
+    },
   },
 
   // 276: the line of a receipt

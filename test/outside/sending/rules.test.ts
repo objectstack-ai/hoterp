@@ -114,7 +114,7 @@ describe('Sending', () => {
       const { document } = await shop.move(id, { pieces: 12 });
       const report = await shop.received(id, 5);
       expect(await shop.issues.reverse(document)).toMatchObject({
-        code: 'MORE_THAN_AT_SUPPLIER', message: expect.stringMatching(/cannot be reversed: it took 12 pieces along, and only 7 are still at Bright Coating for 20 Coat\.$/),
+        code: 'MORE_THAN_AT_SUPPLIER', message: expect.stringMatching(/cannot be reversed: it took 12 pieces along, and only 7 are still at Bright Coating for 20 Coat\. Reverse first what brought them back\.$/),
       });
       await shop.good(shop.reverseReport(report));
       const { id: reversal } = await shop.issues.reverse(document);
@@ -128,6 +128,50 @@ describe('Sending', () => {
       await shop.received(id, 5);
       expect(await shop.issues.post(late)).not.toHaveProperty('code');
       expect(await shop.numbers(id)).toEqual([10, 5, 7, 15, 2]);
+    });
+
+    it('its materials still leave the stock when the pieces are taken off it', async () => {
+      const { id } = await shop.usualOrder();
+      const { id: late } = await shop.send(id);
+      await shop.received(id, 12);
+      expect(await shop.issues.post(late)).toMatchObject({ code: 'MORE_SENT_THAN_GIVEN' });
+      await shop.good(patch('erp_material_issue', late, { pieces_quantity: null }, 'clerk'));
+      expect(await shop.issues.post(late)).not.toHaveProperty('code');
+      expect([(await shop.onHand())['HANGER MAIN'], await shop.numbers(id)]).toEqual([10, [12, 0, 0, 8, 0]]);
+    });
+
+    it('pieces that came back as they were, and more than were there, went without an issue', async () => {
+      const { id } = await shop.usualOrder();
+      const { document } = await shop.move(id, { pieces: 5 });
+      await shop.move(id, { kind: 'return', pieces: 4 });
+      await shop.move(id, { pieces: 7 });
+      expect(await shop.issues.reverse(document)).not.toHaveProperty('code');
+      expect(await shop.numbers(id)).toEqual([7, 7, 12, 20, 5]);
+    });
+
+    it('an issue is reversed also when the operation is done in the house by now, once its pieces are not counted as back', async () => {
+      const { id } = await shop.usualOrder();
+      const { document } = await shop.move(id, { pieces: 12 });
+      const report = await shop.received(id, 12);
+      await shop.good(shop.reopen(id));
+      await shop.good(shop.change(id, 20, { service: null }));
+      await shop.good(shop.release(id));
+      expect(await shop.issues.reverse(document)).toMatchObject({
+        code: 'MORE_THAN_AT_SUPPLIER',
+        message: expect.stringMatching(/cannot be reversed: it took 12 pieces along for 20 Coat, which is done in the house now, and they are back\. Reverse first what brought them back\.$/),
+      });
+      await shop.good(shop.reverseReport(report));
+      expect(await shop.issues.reverse(document)).not.toHaveProperty('code');
+    });
+
+    // Rule 112: drafts for others take what is reserved for those first, so only what they take beyond that is gone for this order.
+    it('on two orders at once, each gets what is reserved for it and what the other leaves', async () => {
+      const [first, second] = [await shop.usualOrder(), await shop.usualOrder()];
+      const taken = async (order: string) => (await shop.issues.linesOf((await shop.send(order)).id)).map(([, item, , quantity]) => [item, quantity]);
+      expect([await taken(first.id), await taken(second.id)]).toEqual([[['HANGER', 40]], [['HANGER', 10]]]);
+      // The draft of the first takes what is reserved for it, and nothing of what comes in now.
+      await shop.receiveGoods('MAIN', [{ item: 'HANGER', quantity: 30 }]);
+      expect(await taken(second.id)).toEqual([['HANGER', 30]]);
     });
 
     // *Objects*: by date and then by number, and what came back or was processed is taken off the earliest first.

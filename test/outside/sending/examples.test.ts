@@ -143,7 +143,7 @@ describe('What goes to a supplier, and comes back as it went', () => {
     await shop.move(id, { pieces: 12 });
     await shop.good(shop.reopen(id));
     await shop.create('production', 'erp_work_order_operation', { work_order: id, operation_number: 15, name: 'Clean', reported: true });
-    expect(await shop.release(id)).toMatchObject({ ...refused('WORK_ORDER_NOT_READY'), message: '20 Coat: 12 pieces went to the supplier, and 15 Clean before it has passed on 0.' });
+    expect(await shop.release(id)).toMatchObject({ ...refused('WORK_ORDER_NOT_READY'), message: '20 Coat: 12 pieces went to the supplier, and 15 Clean before it has passed on 0. Put the operations back as they were and release the order. Change them once the pieces are back.' });
   });
 
   it('EX-05-91 a return that is taken back', async () => {
@@ -152,7 +152,7 @@ describe('What goes to a supplier, and comes back as it went', () => {
     const { document } = await shop.move(id, { kind: 'return', pieces: 7 });
     await shop.move(id, { pieces: 7 });
     expect(await shop.issues.reverse(document)).toMatchObject({
-      code: 'MORE_SENT_THAN_GIVEN', message: expect.stringMatching(/cannot be reversed: 19 pieces would have been sent for 20 Coat, and 10 Weld has passed on 12\./),
+      code: 'MORE_SENT_THAN_GIVEN', message: expect.stringMatching(/cannot be reversed: 19 pieces would have been sent for 20 Coat, and 10 Weld has passed on 12\. Report 10 Weld first, or reverse the issue that took them along again\.$/),
     });
   });
 
