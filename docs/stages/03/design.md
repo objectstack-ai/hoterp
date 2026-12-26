@@ -52,7 +52,7 @@ from a day on. The accounts manager keeps them and Accounts reads them.
 
 | Object | What it holds |
 |---|---|
-| `erp_sales_bill` | number, kind (bill, credit, opening, settled outside), customer, bill date, payment terms, due date, currency, billing address (text, filled from the customer), reference (the customer's order number, for example; on an *opening* bill the number it had before), *use deposits* (on unless switched off), note, attachments, status, net, tax, total, company amount and rate, the document it reverses, the export it is in |
+| `erp_sales_bill` | number, kind (bill, credit, opening, settled outside), customer, bill date, payment terms, due date, currency, billing address (text, filled from the customer when it is empty, and again when the customer changes and no new text is entered with it, also over a text that was typed), reference (the customer's order number, for example; on an *opening* bill the number it had before), *use deposits* (on unless switched off), note, attachments, status, net, tax, total, company amount and rate, the document it reverses, the export it is in |
 | `erp_sales_bill_line` | goods line (optional), bill line it credits (credits only), *price only* (credits only), its tax (credits only, written by Post), category (without goods), item, description, quantity, unit, base units per unit, base quantity, price, discount, amount, tax rate, the bill date once more (the platform converts with a date on the same object) |
 | `erp_sales_bill_tax` | tax rate, percentage as it was, amount taxed, tax. One row per rate on the bill |
 | `erp_purchase_bill`, `_line`, `_tax` | as on the sales side, without the billing address and without the reference: the supplier's bill number takes its place. With the supplier, the total as it stands on the supplier's paper, and *difference accepted by*; on a line what was accepted (rule 71); on a credit's line *for goods sent back* |
@@ -216,7 +216,8 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     change-over, and, when above zero, a due date that may lie before it; without one it is due on its date. The amount is its
     total; its net and its tax are zero, because they are in the books of the old system. It writes an open
     item and nothing else. It gets a number of ours, as every bill does, and it carries the number it had before: in *Reference*
-    on the sales side, in *Their Bill Number* on the purchase side. Post refuses an opening document without that number; one sum
+    on the sales side, in *Their Bill Number* on the purchase side. A draft can be saved without that number, and the form says
+    beside the field that Post asks for it. Post refuses an opening document without it; one sum
     for all that a customer owed gets a word in its place, such as BALANCE. A customer or supplier has it only once, whether the
     amounts are above zero or below, compared without spaces around it and in capitals. Post checks it against the opening
     documents in force: a draft, a reversed document and a reversal do not count. On the purchase side it is also checked as
@@ -562,10 +563,13 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     them, and once it is chosen the costing job values what was posted before as the first valuation does (*Upgrading*).
 94. The currency of a bill, a payment or an order is that of its customer or supplier, and the company's when they have none. On
     the form it is filled in when the customer or supplier is chosen, also over what stood there, so that the person sees it
-    before saving; it can be changed until the document has lines. A document saved without a currency, by an action, an import or
+    before saving; it can be changed until a line has been saved on the document, and not after that, also when the line is
+    deleted again: whoever chose wrongly makes a new document. A document saved without a currency, by an action, an import or
     the API, takes it in the same way. A currency that comes with a document is kept: nothing replaces it, also not another
-    customer or supplier set by an import or the API. On a document that has saved lines the currency stays when its customer or
-    supplier is changed, as prices stay (rule 30). Until the platform can fill in a field on a condition
+    customer or supplier set by an import or the API. On such a document the currency stays when its customer or supplier is
+    changed, as prices stay (rule 30). The currency of its own customer or supplier, sent for it through the API, is answered as
+    saved and is not taken, because it cannot be told from what a form fills in; the answer shows the currency that was kept.
+    Any other currency is refused. Until the platform can fill in a field on a condition
     ([#45719](https://github.com/objectstack-ai/objectstack/issues/45719)), the form shows the new one's currency, the save
     keeps the old one, and the saved document shows it. A document saved for the first time takes the currency the form shows,
     that of the customer or supplier chosen last. Copy, Credit and Reverse take the currency of the document they start from. A
@@ -597,7 +601,7 @@ without them for everybody else.
 | Exports, with their files and rows | | | | read, make, download | the same, take back | |
 | Payment terms, tax rates | read | read | read | read | everything | read |
 | Categories, money accounts | read | read | | read | everything | read |
-| Accounts in the accounting software, in Settings and on item groups | read | read | read | read | read, write | read |
+| Accounts in the accounting software, in Settings and on item groups; those of item groups every member reads | read | read | read | read | read, write | read |
 | Exchange rates | | | | read | read, create, edit, delete | |
 | Orders of both kinds, deliveries, receipts | as in stage 2 | as in stage 2 | as in stage 2 | read, with prices | read, with prices | |
 | Customers, suppliers | as in stage 2 | as in stage 2 | as in stage 1 | read, with the customer's other addresses | the same, and write credit limit and hold | as in stage 1 |
@@ -610,7 +614,13 @@ without them for everybody else.
   Whoever reads customers reads *on hold*, a stock clerk too, and nobody but the accounts manager writes it. Employee and Stock
   clerk get nothing else new. *HotERP Administrator* holds the new sets too. A small company gives one person several.
 - Master data keeps the rest of Settings and of an item group, as before, and creates the groups. An account left empty on a group is
-  taken from the group above, so a new group does not wait for the accounts manager.
+  taken from the group above, so a new group does not wait for the accounts manager. Every member reads the accounts of item
+  groups, because every member reads item groups: they are names of accounts, not amounts.
+- The table says what the positions of HotERP may do. The accounts can also be written by whoever administers the installation,
+  and by a set of the customer's own that opens Settings or item groups for editing: that is the customer's own grant, and a
+  wrong account can be seen in the export. *On hold* and the credit limit stop a sale, so whoever administers the installation
+  writes neither. That nobody but the accounts manager writes *on hold* is said of the positions of HotERP too: a set of the
+  customer's own that names it as editable works beside any position that reads customers.
 - Whoever administers the installation holds none of these sets. The platform lets that person read every record, so they read
   bills, payments and what is open, with the amounts: a bill has no reading without them, and every set that reads one sees the
   prices of its side. They press no button of this stage and write nothing that posting writes, until they give themselves a
@@ -781,7 +791,7 @@ worked out when the page is opened; those of a statement are worked out when **S
 | Missing in the platform | In stage 3 |
 |---|---|
 | A report "as of" a day ([topic #44151](https://github.com/objectstack-ai/objectstack/issues/44151)) | ageing is a table in a window that asks for the day, and stock value on a day is a page that asks for it |
-| A report of what is worked out by comparing documents; a table in a window that formats amounts and can be exported | *received, not billed* and *billed, not here* on a day are windows with the 200 oldest lines; ageing and *Credit Limits* are tables in a window. Amounts stand there as plain numbers, and none of it can be exported |
+| A report of what is worked out by comparing documents; a table in a window that formats amounts and can be exported | *received, not billed* and *billed, not here* on a day are windows with the 200 oldest lines, or with all lines of one supplier; ageing and *Credit Limits* are tables in a window. Amounts stand there as plain numbers, and none of it can be exported |
 | A print of what is worked out when it is asked for ([topic #44151](https://github.com/objectstack-ai/objectstack/issues/44151)) | a statement is stored for whoever asked, for 30 days |
 | A tile that counts what is not stored | customers near their limit are shown by *Credit Limits* only |
 | The company amount of a reversal at the original's rate: the platform takes the rate of the reversal's own day | every figure takes a reversal at the opposite of its original (rule 59), and the page of a reversal shows that amount. Reverse converts with a day that has the original's rate. Where none has it any more, it is refused, names the rate and the bill's date, and says how to go on: the accounts manager enters the old rate from that date on, reverses the bill, and corrects the rate again; what is posted in that currency in between takes the old rate. When the platform can do it ([#45512](https://github.com/objectstack-ai/objectstack/issues/45512)), this falls away |

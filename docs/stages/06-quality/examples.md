@@ -981,3 +981,24 @@ DESK has an active bill. A stock manager, Production, the quality manager, the i
 **Answer.** The first three: yes. The inspector and Sales: no.
 
 *Who may do what*.
+
+### EX-06-193 Back from the workshop (part 6Q-2)
+
+MAIN holds 10 LEG, 4 of them held. A released work order needs 6 LEG, by hand. *Rework* 4 on the hold for it, and the draft is posted.
+*Issue*, posted. Then a stock clerk presses *Return*, lowers the line of the hold to 3 and the other to 1, and posts it. After that the clerk
+writes a return by hand: 2 LEG, without a hold. In a second case *Good after All* 3 follows on the return, and then the return is reversed. In a
+third all 4 of the hold are brought back, and nothing else.
+
+**Answer.** *Issue* makes a draft for 2. *Return* offers 4 from the hold and 2 without.
+
+| After | On hand | Held | Usable | Issued | Still needed | *Rework* on the hold | Left on the hold |
+|---|---|---|---|---|---|---|---|
+| *Rework* is posted | 6 | 0 | 6 | 4 | 2 | 4 | 0 |
+| the issue | 4 | 0 | 4 | 6 | 0 | 4 | 0 |
+| the return | 8 | 3 | 5 | 2 | 4 | 1 | 3 |
+
+The return by hand is refused: 2 were given without a hold and 1 of them is back, so 1 is the most. In the second case 8 are usable after *Good
+after All*, and the reversal is refused: nothing is left on the hold. In the third 8 are on hand, 4 held and 4 usable, the hold is open with 4
+left, and the decision *Rework* is marked as taken back.
+
+Rules 113, 213, 214.
