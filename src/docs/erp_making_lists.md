@@ -11,7 +11,7 @@ has reopened, except under **Being Changed**.
 
 ## Production Overview
 
-**Overview**, first under **Production**, shows what needs attention. Whoever has the position *Production* sees it first after signing in. Click a number to see the records behind it.
+**Overview**, first under **Production**, shows what needs attention. On a computer HotERP opens on it for whoever holds the position *Production*. On a phone it opens with the menu. Click a number to see the records behind it.
 
 | Number | What it counts | What to do |
 |---|---|---|

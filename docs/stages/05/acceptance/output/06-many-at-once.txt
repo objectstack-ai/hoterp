@@ -1,0 +1,42 @@
+EX-05-23 409 The plan is waiting to be calculated already. It begins within a minute, or when the one that is being calculated has ended.
+EX-05-23 409 The plan is waiting to be calculated already. It begins within a minute, or when the one that is being calculated has ended.
+EX-05-23 409 The plan is waiting to be calculated already. It begins within a minute, or when the one that is being calculated has ended.
+EX-05-23 {"run":"PLAN-000001"}
+EX-05-23 409 The plan is waiting to be calculated already. It begins within a minute, or when the one that is being calculated has ended.
+EX-05-23 ok   one is noted, four are told: [1,4]
+EX-05-23 ok   runs waiting or taken: 1
+--- run PLAN-000002 on T: done, 25 items, 26 suggestions, 0 messages, 0 not planned
+EX-05-27 ok   suggestions to order: 4
+EX-05-27 1 × {"made":[{"order":"PO-000078","supplier":"Timber Yard","lines":"2","warehouse":"MAIN-358GK"},{"order":"PO-000079","supplier":"Fix Shop","lines":"2","warehouse":"MAIN-358GK"}]}
+EX-05-27 19 × refused: BOARD for 2027-01-10: this has been accepted already, see PO-000078.
+GLUE for 2027-01-13: this has been accepted already, see PO-000079.
+LEG for 2027-01-13: this has been accepted already, see PO-000078.
+SCREW for 2027-01
+EX-05-27 ok   draft lines of each item: [["BOARD",1],["GLUE",1],["LEG",1],["SCREW",1]]
+EX-05-41, 60 ordered: all forty answered in 13.5 s
+EX-05-41, 60 ordered {"done":16,"3 at 20 Coat are too many, because 2 are ready there.":24}
+EX-05-41, 60 ordered ok   posted, refused, errors: [16,24,""]
+EX-05-41, 60 ordered ok   good: 48
+EX-05-41, 60 ordered ok   numbers and documents: ""
+EX-05-41, 50 ordered: all forty answered in 11.8 s
+EX-05-41, 50 ordered {"done":16,"Line 1: 3 COATING-WD8CU are too many for …. 50 are ordered, 48 have be":24}
+EX-05-41, 50 ordered ok   posted, refused, errors: [16,24,""]
+EX-05-41, 50 ordered ok   good: 48
+EX-05-41, 50 ordered ok   numbers and documents: ""
+Order Outside Work beside the report before it 20 rounds: {"report done, order done, drafts for 20":20}
+Order Outside Work beside the report before it ok   rounds in which something is wrong: []
+Close of the purchase order beside a receipt 20 rounds: {"receipt Line 1: … is closed. Reopen and confirm it, then post …., close done":15,"receipt done, close done":5}
+Close of the purchase order beside a receipt ok   rounds in which something is wrong: []
+Close of the purchase order beside Release of the work order 20 rounds: {"release done, close done":20}
+Close of the purchase order beside Release of the work order ok   rounds in which something is wrong: []
+Reversal of a report while its pieces are sent 20 rounds: {"reversal … cannot be reversed: 10 Weld would have passed on 0 pieces, and 12 ha, issue done":11,"reversal done, issue 12 pieces are too many for 20 Coat. 10 Weld has passed on 0, and 0 of ":9}
+Reversal of a report while its pieces are sent ok   rounds in which something is wrong: []
+Two receipts at once, each for two operations of one work order 20 rounds: {"one done, other done":20}
+Two receipts at once, each for two operations of one work order ok   rounds in which something is wrong: []
+Reopen of a closed purchase order beside another supplier for the operation 20 rounds: {"reopen done, order is draft, other supplier 20 Coat of … keeps its service and its supplier, because these purchas":9,"reopen done, order is draft, other supplier done":11}
+Reopen of a closed purchase order beside another supplier for the operation ok   rounds in which something is wrong: []
+Change dates of one purchase order beside a receipt for another of the same operation 20 rounds: {"receipt done, dates done":20}
+Change dates of one purchase order beside a receipt for another of the same operation ok   rounds in which something is wrong: []
+Two servers: pressed on both: noted | The plan is waiting to be calculated already.
+Two servers: pressed on both: noted | The plan is waiting to be calculated already.
+Two servers ok   runs, each done at the first try: [{"status":"done","tries":1,"attempt":1},{"status":"done","tries":1,"attempt":1}]

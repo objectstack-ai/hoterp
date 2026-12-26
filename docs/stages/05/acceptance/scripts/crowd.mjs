@@ -1,0 +1,3 @@
+// crowd.mjs <port> <db> : forty more people: buyer.1-20 (Purchasing), clerk.1-20 (Stock Clerk)
+import {site,PASS} from './lib.mjs'; const [,,port,db]=process.argv; const s=site(port,db); const o=await s.as('olive.grant'); const todo=[]; for(let i=1;i<=20;i++) todo.push(['buyer.n'+i,'erp_purchasing'],['clerk.n'+i,'erp_stock_clerk']);
+await Promise.all([0,1,2,3].map(async()=>{ while(todo.length){ const [n,p]=todo.shift(); const c=await o.call('POST','/auth/admin/create-user',{email:n+'@example.com',name:n,password:PASS,mustChangePassword:false}); if(!c.ok) console.log(n,c.raw); const [{id}]=await s.sql(`select id from sys_user where email='${n}@example.com'`); await o.call('POST','/data/sys_user_position',{user_id:id,position:p}); await s.as(n); } })); process.exit(0);

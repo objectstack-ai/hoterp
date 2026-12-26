@@ -1,0 +1,22 @@
+OWNER      inspection of 4 in stock: true 
+OWNER      none
+OWNER      on hand, waiting, held, usable [10,0,0,10]
+OWNER      hold of 3: true 
+OWNER      none
+OWNER      hold of 2 pieces: true 
+OWNER      rows that do not agree: {"ledger":0,"stock":2,"operations":4,"made":0,"decided":0}
+OWNER      deletes an open inspection of 5 pieces: 200 done
+OWNER      good, scrapped, to inspect, held, ready, left; still there [5,0,5,0,0,0] 0
+OWNER      Finish of the order: 409 10 Assemble: 5 wait to be inspected (). Finish the inspections first.
+WO-000012 is not finished.
+OWNER      a started one: 200 done
+OWNER      an open hold of 2 pieces: 200 done
+OWNER      a done inspection: 409 Inspection 'IN-000017' cannot be changed or deleted in its current status, and neither can its lines
+OWNER      an open hold of 3 goods: 200 done [10,0,3,7]
+OWNER      rows that do not agree: {"ledger":0,"stock":3,"operations":7,"made":0,"decided":0}
+OWNER      after deleting the open inspection the report is reversed: 409 RP-000019 cannot be reversed, because 20 Pack has already processed what 10 Assemble passed on. Reverse its reports first. [5,0,5,0,0,0]
+OWNER      after deleting the hold of 3 of 10, an issue of 8: 409 Not enough PANEL-32LLTV in MAIN-32LLTT: 8 asked, 10 on hand, and 3 of them are held (, ask Martin Voss).
+OWNER      [{"table_name":"sys_recycle_bin"}]
+
+erp_inspection IN-000901 Refresh | Share | Delete
+erp_hold HG-000554 Refresh | Share | Delete

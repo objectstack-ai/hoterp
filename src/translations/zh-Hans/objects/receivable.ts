@@ -15,7 +15,7 @@ export const erp_receivable: ObjectTranslationData = {
     erp_match_receivables: { ...match('客户'), refusals: refusalsOf(MatchReceivables) },
     erp_write_off_receivables: { ...WRITE_OFF, refusals: refusalsOf(WriteOffReceivables) },
   },
-  _views: { default: { label: '全部应收款' }, open: { label: '未结', bulkActions }, overdue: { label: '逾期', bulkActions }, deposits: { label: '定金' } },
+  _views: { default: { label: '全部应收款' }, open: { label: '未结', bulkActions }, overdue: { label: '逾期', bulkActions }, deposits_left: { label: '应退还的定金', bulkActions }, deposits: { label: '定金' } },
   _validations: { erp_open_within_amount: { message: '{{ record.source_document_number }}：核销的金额不能超过未结金额。' } },
   _relatedLists: openItemLists('sales'),
 };
