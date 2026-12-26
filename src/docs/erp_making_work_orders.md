@@ -172,13 +172,17 @@ and press **Load Bill of Materials**.
 | On the order | |
 |---|---|
 | **To Make** | The quantity when it was last released |
-| **Made** | Good pieces that the last operation has reported |
+| **Made** | Good pieces of the last operation that came into stock. Those that wait for their inspection or are held are not counted yet |
 | **Open** | What is still to be made. Zero once the order is finished or cancelled |
 
 | Of an operation | |
 |---|---|
 | **Ready** | Pieces that lie in front of it and can be worked on now |
 | **Left to Do** | What it still has to pass on. Scrap of later operations is made again and counts here |
+| **To Inspect** | Pieces it has made that wait for [their inspection](./erp_quality_inspections.md#what-the-workshop-made). The next operation does not have them yet |
+| **Held** | Pieces that were rejected, until a quality manager has [decided about them](./erp_quality_held_goods.md#pieces-at-an-operation) |
+
+The tabs **Inspections** and **Held Goods** of the order lead to them. The page of an operation has the same two tabs, for its own pieces.
 
 | Of a material | |
 |---|---|

@@ -35,7 +35,11 @@ export const countsAsDelivered = (_line: GoodsLine, _order_line: OrderLine, quan
  * The work orders of the order lines for outside work, and the orders that those are made for (rule 126 of stage 4), as `takeOrders` wants
  * them. They are held together with the orders that the goods of the receipt are for, because work orders are taken by id.
  */
-export const ordersOfReports = async (_ctx: Ctx, _named: Map<string, OrderLine>): Promise<{ object: OrderObject; ids: string[] }[]> => [];
+export const ordersOfReports = async (_ctx: Ctx, named: Map<string, OrderLine>): Promise<{ object: OrderObject; ids: string[] }[]> => {
+  // A receipt of outside work is its report: until that is written, none is posted.
+  if ([...named.values()].some((line) => line.work_order_operation)) throw { code: 'NOT_BUILT_YET' };
+  return [];
+};
 
 /** Rule 277, for Return on a receipt and for Post of the return: a line for outside work is not sent back. Asked before what stage 2 says of a service. */
 export const refusePiecesReturned = (_line: GoodsLine, _order_line: OrderLine | undefined, _item: Pick<AppRecord<'erp_item'>, 'code' | 'kind'>): void => {};
