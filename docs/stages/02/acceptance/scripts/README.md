@@ -107,8 +107,11 @@ pkill -f 'start --port 8133$'
 
 **Every refused document is looked up.** A draft with nothing written is right, and so is a reopened order that still has its reservations: `refused.mjs` counts it under *a draft with something written*. A posted one is right only when somebody pressed again and it went through; otherwise a person was told
 something false, and that is a finding even when all numbers are right. `inv.mjs` shows one difference that is meant to be there when example 118 has run
-([`acceptance.md`](../../acceptance.md), *About the outputs*). Its line *more reserved than can be used* is no difference: goods can go out that an order had reserved, and the app
-lists them under *Reserved beyond Stock* for a person to decide.
+([`acceptance.md`](../../acceptance.md), *About the outputs*).
+
+**Its line *more reserved than can be used* is not counted among the differences, so read it.** After the four scripts it names four entries that examples leave on purpose, by a count, a scrapping or
+a batch that expired: 3 of 0, 8 of 7, 10 of 7 and 7 of 0. An example that was stopped halfway may show an earlier state, such as 4 of 1 in place of 3 of 0, or none. After the forty people it says `nowhere`.
+Any other entry is a finding: unless a count, a scrapping or an expired batch explains it, reserved stock went to somebody else, which rule 42 of the [design](../../design.md) forbids.
 
 `DIFF` in the outputs of the four scripts says little here: after a refused step, what the example expects next cannot come true. `inv.mjs` decides about the numbers.
 
@@ -120,11 +123,13 @@ On the version before, fill a database: the forty people for a minute, or the ex
 
 ```bash
 ./fresh-old.sh before 8133 && node setup-s2.mjs http://localhost:8133 before     # then fill it
-pkill -f 'start --port 8133$'
+pkill -f 'start --port 8133$'; while pgrep -f 'start --port 8133$' >/dev/null; do sleep 1; done
 psql -h localhost -p 5433 -U postgres -c 'create database after template before owner objectstack'
 (setsid ./serve-fin.sh after 8134 > out/serve-8134.log 2>&1 &)                   # wait until localhost:8134/api/v1/health answers
 node same.mjs before after                                                      # every erp_ table: "the same", and its new columns
 ```
+
+PostgreSQL copies only a database that nobody is connected to. For a second try, `drop database after` first.
 
 Compare before anybody works in the copy, and soon: the jobs of the app run there too. `fresh.sh` with a third name makes such a copy as well, but with `pg_dump`, which has to be as
 new as the server. An older one refuses, `fresh.sh` goes on with an empty database, and `same.mjs` then calls nearly every table different.

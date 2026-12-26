@@ -3,6 +3,9 @@
 `main` takes a pull request as one new commit. A branch that was begun on top of it still has the old commits, so git finds the same change twice and
 reports conflicts that are none. This page says how the upper branch takes in `main` after the lower pull request was merged, without a force push.
 
+Open the upper pull request against `main` too, as a draft, and name the lower one in it. The fleet, which writes our pull requests, cannot change later what one is opened against. Until the lower
+one is merged, the upper one shows the changes of both. One that was opened against the lower branch is changed to `main` by a person on its page at GitHub, or replaced by a new one.
+
 ## The steps
 
 On the upper branch, with `LOWER` as the number of the pull request that was merged:
@@ -27,8 +30,7 @@ squash=$(gh api "repos/objectstack-ai/hoterp/pulls/$LOWER" --jq .merge_commit_sh
 5. **Merge the rest of `main`** as usual: `git merge origin/main`.
 6. **Look at what is left:** `git diff --stat origin/main` names only the files of the upper pull request. A file of somebody else in that list was lost or
    brought back on the way.
-7. **Point the pull request at `main`** if it was opened against the lower branch.
-8. **Name in the message of the merge commit what was decided by hand**, file by file, for the reviewer.
+7. **Name in the message of the merge commit what was decided by hand**, file by file, for the reviewer.
 
 ⛔ Do not leave out step 2. `-s ours` counts everything before the commit as taken in, also what others merged into `main` in the meantime. Without
 step 2 their changes are missing on your branch, mostly without a conflict, and your pull request takes them out of `main` again.
