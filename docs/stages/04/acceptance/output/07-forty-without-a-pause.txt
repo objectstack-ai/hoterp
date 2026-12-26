@@ -1,0 +1,32 @@
+      392 requests: middle 5524 ms, 95 of 100 within 8349 ms, longest 10365 ms, nobody waited between two things
+      reserve: {"ok":5}, middle 5475 ms, longest 8784 ms
+      report: {"MORE_THAN_GIVEN":14,"ok":90,"WORK_ORDER_NOT_RELEASED":6}, middle 6150 ms, longest 9723 ms
+      reopen: {"ok":4}, middle 6904 ms, longest 6953 ms
+      free: {"ok":4}, middle 4839 ms, longest 5684 ms
+      return: {"LESS_USED_THAN_ZERO":3,"ok":5}, middle 17104 ms, longest 17463 ms
+      issue: {"WORK_ORDER_NOT_RELEASED":2,"ok":33}, middle 17575 ms, longest 27110 ms
+      release: {"ok":4}, middle 6283 ms, longest 8326 ms
+      deliver: {"ok":30,"NOT_ENOUGH_STOCK":6}, middle 6786 ms, longest 8015 ms
+      reverse issue: {"ok":8,"ALREADY_REVERSED":1}, middle 5873 ms, longest 8050 ms
+      reverse report: {"ok":2}, middle 8699 ms, longest 8699 ms
+      reverse delivery: {"ok":3}, middle 5249 ms, longest 7153 ms
+  ok   answers with a server error []
+      stock left: {"DESK":11,"TOP":260,"LEG":694,"SCREW":2645}
+differences 0
+
+== ex2: 1090 ledger rows, 274 work orders, 312 reports, 257 issues and returns
+  ok   on hand = the sum of its ledger rows
+  ok   nothing below zero in stock
+  ok   nothing reserved beyond what is there
+  ok   good, scrapped and minutes of an operation = its posted reports
+  ok   made = good of the last reported operation
+  ok   made = what the reports brought into the stock
+  ok   issued and returned of a material = its posted lines
+  ok   taken = what its reports took out of the stock
+  ok   used = issued + taken - returned
+  ok   still needed = needed less what it had, never below zero, zero unless released
+  ok   reserved never more than still needed
+  ok   delivered of a sales line = its posted deliveries
+  ok   numbers of documents only once
+
+differences 0

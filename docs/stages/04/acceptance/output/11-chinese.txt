@@ -1,0 +1,29 @@
+   report on a draft: WO-000266 还没有下达，请先下达。
+   more than the materials allow: MAIN-4H0D 中的 TOP-4H0F 不足：需要 25，只能扣减 20。 / 没有报工。按现有用料，合格和报废合计最多可报 20。如果产品确实已经做好，请勾选“仍然报工”。
+   nothing entered: 请填写合格数量、报废数量或分钟数。
+   scrap without a reason: 请选择报废原因。
+!! the second before the first: 20 Check 报工 3 太多，因为那里只有 0 可以加工。
+!! more than ordered: 10 Assemble 报工合格 40 太多，因为 WO-000265 还只需要 30。请找生产计划人员增加工单数量。
+   half a desk: DESK-4H0E 只能按整数记数，不能填写 1.5。
+   more glue than there is: MAIN-4H0D 的 GLUE-4H0K 批次 L1 库存不足：需要 5.000，现有 0.300。
+   glue without a batch: 第 1 行：GLUE-4H0K 按批次管理，请选择批次。
+   nobody asked for paint: 第 1 行：PAINT-4H0M 按批次管理，请选择批次。
+   return of what was not issued: 第 1 行：不能退回批次 L1 的 0.100 GLUE-4H0K，因为 WO-000265 只用了其中的 0.000。
+   made: (done) {"id":"r0CfJEglrwkVHwxk","report_number":"RP-000225"}
+!! reverse what the next step has used: RP-000225 不能冲销，因为 20 Check 已经加工了 10 Assemble 转来的部分。请先冲销它的报工单。
+   cancel with work done: WO-000265 不能取消，因为已为它过账以下单据：RP-000225, RP-000226。请先冲销它们，或将工单完工。
+   finish too early: 已生产 3 DESK-4H0E，但从未领用 GLUE-4H0K。
+!! shop floor finishes: Action 'erp_finish_work_order' on 'erp_work_order' requires capability [erp_keep_work_orders] — caller is missing [erp_keep_work_orders]
+!! below what is made: 10 Assemble 已转出 4，按现在的数量最多只需要 2。 / 20 Check 已转出 3，按现在的数量最多只需要 2。 / WO-000265 没有下达。
+   release twice: WO-000265 已经下达。
+   change a released one: 生产工单「WO-000265」在当前状态下不能修改或删除，其明细行也不能
+   due before start: 工单的计划完工日期不能是 2026-12-27，因为计划开工日期是 2026-12-31。
+   an issue dated tomorrow: 日期 2026-12-28 晚于今天（2026-12-26）。
+   a bill in a circle: TOP-4H0F 会用自己来生产自己：TOP-4H0F, DESK-4H0E, TOP-4H0F。
+   an empty bill: 还没有用料，请至少添加一行。
+   change an active bill: 物料清单「DESK-4H0E · 1」在当前状态下不能修改或删除，其明细行也不能
+   delete a bill in use: 物料清单「DESK-4H0E · 1」在当前状态下不能修改或删除，其明细行也不能
+   request what is missing: (done) {"id":"qIOJeJcp5euTtoeO","request":"RQ-000003","lines":"2"}
+   make what is missing: 这些草稿已经覆盖 WO-000265 缺少的货物：RQ-000003。请下达、提交或确认它们。
+   stop work that is over: RP-000225 已经过账。
+28 answers, 5 with English words

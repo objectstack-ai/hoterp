@@ -1,0 +1,2 @@
+import * as K from './pk.mjs'; const {U,D,say,refused,done,run,world,repDoc}=K;
+await run([['EX-04-90',async()=>{const x=await world({full:true}); done('closed through T-5',await U.man.call('POST','/data/erp_stock_closing',{closed_through:D(-5)})); const o=await x.order(10); refused('T-6',await repDoc(o,10,{min:30},D(-6)),'closed'); refused('T+1',await repDoc(o,10,{min:30},D(1)));}]]); process.exit(0);

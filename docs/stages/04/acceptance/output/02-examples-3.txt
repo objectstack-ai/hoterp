@@ -1,0 +1,207 @@
+
+EX-04-104
+  ok   reserved [5,1]
+  ok   drafts [[["GLUE",null,5]],[["GLUE",null,1]]]
+  ok   Issue on B again names GLUE [true]
+      says "These materials are not in the stock, or are reserved for other orders: GLUE-G5N02. / These drafts already hold what is there: MI-000201. / Nothing was issued for WO-000542."
+
+EX-04-114
+  ok   draft [[[1,3],[2,2]]]
+  ok   draft of 2 from SHOP true
+  ok   draft from MAIN [[3]]
+
+EX-04-118
+  ok   Assemble 5 with D-1 refused [true]
+      "Only the last operation brings pieces into stock, and 10 Assemble is not that. Remove the batch number."
+  ok   Assemble 5 true
+  ok   Check 5 with D-1 refused [true]
+      "DESK-G5N0Y is not kept in batches. Remove the batch number."
+  ok   Check 5 true
+  ok   Mix 10 with P-9 refused [true]
+      "Only the last operation brings pieces into stock, and 10 Mix is not that. Remove the batch number."
+  ok   Mix 10 true
+  ok   Fill 0 + 1 with P-9 true
+  ok   P-9 null
+
+EX-04-123
+  ok   reserved [5,3]
+  ok   draft of B [["GLUE",null,3]]
+  ok   raised to 5 true
+  ok   draft of A [["GLUE",null,5]]
+
+EX-04-127
+  ok   reserved [3,2]
+  ok   free 1
+  ok   4 for the second refused [true,true]
+      "4.000 GLUE-G5N1S cannot leave MAIN-G5N1L: 6.000 can be used there, and 3.000 are reserved for WO-000564."
+  ok   1 and 4 true
+  ok   on hand, reserved, free, still needed [1,[1,0],0,[2,0]]
+
+EX-04-132
+      Make "{"made":[{"order":"WO-000570","item":"DESK-G5N1Z","quantity":8}],"partly":"RQ-000010"}"
+  ok   draft [8]
+
+differences 0
+
+EX-04-110
+  ok   Fetches Materials refused [true,true]
+      "Line 1: batch L0 of GLUE-H5N03 expired on 2026-12-25. Only a stock manager still posts an issue of it that is dated back."
+  ok   Stock clerk refused [true,true]
+      "Line 1: batch L0 of GLUE-H5N03 expired on 2026-12-25. Only a stock manager still posts an issue of it that is dated back."
+  ok   Stock manager true
+  ok   L0 0.5
+
+EX-04-115
+  ok   draft [[["GLUE","L1",0.5]]]
+  ok   again names MI-000204 [true]
+      says "These draft returns already hold what can come back: MI-000204."
+  ok   drafts 1
+  ok   0.2 true
+  ok   drafts [[["GLUE","L1",0.2]],[["GLUE","L1",0.3]]]
+  ok   Post true
+  ok   Post true
+  ok   used, on hand [0,100]
+      last time "Nothing that was issued for WO-000546 is left to bring back."
+  ok   drafts 0
+
+EX-04-119
+  ok   TOP refused [true]
+      "The product of WO-000551 does not change any more. Delete this draft and make a new order for the other product."
+  ok   bill emptied true
+  ok   materials, operations [4,2]
+  ok   Load Bill refused [true]
+      "WO-000551 names no bill of materials. Choose one first."
+  ok   deleted true
+  ok   gone null
+
+EX-04-124
+  ok   LEG by hand true
+  ok   draft true
+  ok   Release true
+  ok   Post true
+  ok   Assemble 10 true
+  ok   taken TOP SCREW LEG, LEG on hand, still needed [10,168,0,960,0]
+  ok   LEG by hand refused [true]
+      "Line 2 of WO-000562: LEG-H5N1B has been issued, brought back or taken already, so how it is taken stays."
+  ok   how "when_reported"
+
+EX-04-128
+  ok   the line is 10 LEG now true
+  ok   Confirm true
+      Make What Is Missing "{"made":[{"order":"WO-000567","item":"LEG-H5N1N","quantity":10}]}"
+  ok   drafts [10]
+  ok   the line is 10 LEG now true
+  ok   Confirm true
+  ok   8 reported true
+  ok   DESK on hand, reserved for the line [8,0]
+  ok   free DESK 8
+      Make What Is Missing "{"made":[{"order":"WO-000571","item":"LEG-H5N21","quantity":10}]}"
+  ok   drafts [10]
+
+differences 0
+
+EX-04-112
+  ok   A for B refused [true,true]
+      "WO-000537 is not made for this material, because the orders would then wait for each other: WO-000537, WO-000540."
+  ok   C for B true
+
+EX-04-116
+  ok   the box is gone true
+  ok   note true
+  ok   waste true
+  ok   Activate refused [true,true]
+      "Line 1: SCREW-I5N0G no longer has the unit XBX. Choose another unit."
+  ok   2 boxes refused [true]
+      "Line 2: XBX is not a unit of SCREW-I5N0G. Under Unit, choose one of these: H87. If the unit is missing, ask whoever keeps the items to add it."
+  ok   200 pieces true
+  ok   Activate true
+
+EX-04-120
+  ok   work center inactive true
+  ok   SHOP inactive true
+  ok   SHOP refused [true]
+      "SHOP-I5N0N is inactive. Choose another warehouse."
+  ok   work center refused [true]
+      "TEST-I5N0Y is inactive. Choose another work center."
+  ok   Release true
+
+EX-04-125
+  ok   Release true
+  ok   Issue [["MAIN",[["GLUE",null,0.5]]]]
+  ok   Post true
+  ok   5 LEG from SHOP true
+  ok   SHOP 95
+  ok   Return [["MAIN",[["GLUE","L1",0.5]]],["SHOP",[["LEG",null,5]]]]
+  ok   Release true
+  ok   Issue [["MAIN",[["GLUE",null,0.5]]]]
+  ok   Post true
+  ok   5 LEG from SHOP true
+  ok   SHOP 95
+  ok   Return [["MAIN",[["GLUE","L1",0.5],["LEG",null,5]]]]
+
+EX-04-129
+  ok   purchase order true
+  ok   the line is 10 LEG now true
+  ok   Confirm true
+      Request What Is Missing "{"id":"Ntb4VO5FwRRBWJiP","request":"RQ-000009","lines":"1"}"
+  ok   requests [10]
+  ok   received true
+  ok   DESK, reserved [8,0]
+  ok   Submit true
+  ok   the line is 10 LEG now true
+  ok   Confirm true
+      Request What Is Missing "{"id":"wBN7aQaUIjs6ytkQ","request":"RQ-000012","lines":"1"}"
+  ok   requests [10]
+
+differences 0
+
+EX-04-113
+  ok   Release true
+  ok   reported [false,true,true]
+  ok   Sand 5 refused [true]
+      "5 at 30 Sand are too many, because 0 are ready there."
+  ok   Saw 5 true
+  ok   Sand 5 true
+  ok   TOP BOARD [5,10]
+  ok   mark of Saw off true
+  ok   Release true
+  ok   reported [false,false,true]
+  ok   Sand 5 true
+  ok   TOP BOARD [5,10]
+
+EX-04-117
+  ok   PANEL true
+  ok   PAINT names 2027-02-24 [true]
+      says "{"id":"aKgpRKfIJKkPJ_sf","report_number":"RP-000642","batch":"P-2","was":"2027-02-24","made_on":"2026-12-26","expires_on":"2027-03-26","outcome":"expiry"}"
+  ok   P-1, P-2 ["2026-12-26","2027-02-24","2026-12-26","2027-03-26"]
+
+EX-04-121
+  ok   a draft issue refused [true]
+      "WO-000554 has not been released yet. Release it first."
+  ok   a draft report refused [true]
+      "WO-000554 has not been released yet. Release it first."
+  ok   deleted true
+  ok   a draft issue true
+  ok   delete refused [true]
+      "WO-000555 has been released before, so it is not deleted. Cancel it, or finish it if something has been posted for it."
+
+EX-04-126
+  ok   reserved [8,2]
+  ok   on hand, reserved, still needed [9,[7,2],[8,2]]
+  ok   2 refused [true,true,true]
+      "Not enough LEG-J5N1A in MAIN-J5N17: 10 needed, 9 can be taken.
+Nothing was reported. With what is there, 1 can be reported, good and scrapped together. If the pieces are there all the same, tick Report Anyway."
+  ok   anyway true
+  ok   taken, owed, on hand, reserved [[7,2],[1,0],0,[0,0]]
+  ok   5 minutes true
+  ok   on hand, owed [0,[0,0]]
+
+EX-04-130
+  ok   Make names WO-000563 [true]
+      says "{"made":[{"order":"WO-000565","item":"DESK-J5N1L","quantity":8}],"partly":"WO-000563"}"
+  ok   draft [2.5,8]
+  ok   Request names WO-000568 [true]
+      says "{"id":"G5CPHWx8SsjdIvce","request":"RQ-000008","lines":"1","outcome":"partly","can_be_made":"","planned":"","drafts":"","partly":"WO-000568"}"
+  ok   draft [8]
+
+differences 0

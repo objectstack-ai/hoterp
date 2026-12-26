@@ -1,0 +1,145 @@
+Letters: r read, c create, u change and d delete a draft of somebody else, o delete an own one
+== records
+  ok   Employee: work_center "nothing"
+  ok   Employee: work_order "nothing"
+  ok   Employee: production_report "nothing"
+  ok   Employee: material_issue "nothing"
+  ok   Employee: bill_of_materials "nothing"
+  ok   Employee: work_order_material "nothing"
+  ok   Shop Floor: work_center "r"
+  ok   Employee: work_order_operation "nothing"
+  ok   Employee: material_issue_line "nothing"
+  ok   Shop Floor: work_order "r"
+  ok   Employee: bill_of_materials_line "nothing"
+  ok   Employee: bill_of_materials_operation "nothing"
+  ok   Shop Floor: production_report "rco"
+  ok   Shop Floor: material_issue "r"
+  ok   Fetches Materials: work_center "nothing"
+  ok   Shop Floor: bill_of_materials "nothing"
+  ok   Shop Floor: work_order_material "r"
+  ok   Fetches Materials: work_order "r"
+  ok   Fetches Materials: production_report "nothing"
+  ok   Shop Floor: work_order_operation "r"
+  ok   Shop Floor: material_issue_line "r"
+  ok   Production: work_center "rcudo"
+  ok   Fetches Materials: bill_of_materials "nothing"
+  ok   Fetches Materials: material_issue "rcudo"
+  ok   Shop Floor: bill_of_materials_line "nothing"
+  ok   Shop Floor: bill_of_materials_operation "nothing"
+  ok   Stock Clerk: work_center "r"
+  ok   Fetches Materials: work_order_material "r"
+  ok   Production: production_report "rcudo"
+  ok   Fetches Materials: work_order_operation "r"
+  ok   Stock Manager: work_center "r"
+  ok   Production: work_order "rcudo"
+  ok   Stock Clerk: production_report "r"
+  ok   Fetches Materials: material_issue_line "rcudo"
+  ok   Production: material_issue "rcudo"
+  ok   Sales: work_center "r"
+  ok   Production: bill_of_materials "rcudo"
+  ok   Fetches Materials: bill_of_materials_line "nothing"
+  ok   Fetches Materials: bill_of_materials_operation "nothing"
+  ok   Stock Clerk: work_order "r"
+  ok   Stock Manager: production_report "r"
+  ok   Production: work_order_material "rcudo"
+  ok   Purchasing: work_center "r"
+  ok   Production: work_order_operation "rcudo"
+  ok   Stock Clerk: bill_of_materials "nothing"
+  ok   Sales: production_report "r"
+  ok   Stock Manager: work_order "r"
+  ok   Stock Clerk: material_issue "rcudo"
+  ok   Administrator: work_center "rcudo"
+  ok   Production: material_issue_line "rcudo"
+  ok   Stock Clerk: work_order_material "r"
+  ok   Purchasing: production_report "r"
+  ok   Sales: work_order "r"
+  ok   Stock Clerk: work_order_operation "r"
+  ok   Stock Manager: bill_of_materials "r"
+  ok   Production: bill_of_materials_line "rcudo"
+  ok   Production: bill_of_materials_operation "rcudo"
+  ok   Purchasing: work_order "r"
+  ok   Stock Manager: material_issue "rcudo"
+  ok   Stock Manager: work_order_material "r"
+  ok   Administrator: production_report "rcudo"
+  ok   Sales: bill_of_materials "nothing"
+  ok   Stock Manager: work_order_operation "r"
+  ok   Stock Clerk: material_issue_line "rcudo"
+  ok   Sales: material_issue "nothing"
+  ok   Stock Clerk: bill_of_materials_line "nothing"
+  ok   Stock Clerk: bill_of_materials_operation "nothing"
+  ok   Purchasing: bill_of_materials "nothing"
+  ok   Sales: work_order_material "r"
+  ok   Sales: work_order_operation "r"
+  ok   Purchasing: material_issue "nothing"
+  ok   Administrator: work_order "rcudo"
+  ok   Purchasing: work_order_material "r"
+  ok   Stock Manager: bill_of_materials_line "r"
+  ok   Purchasing: work_order_operation "r"
+  ok   Stock Manager: material_issue_line "rcudo"
+  ok   Stock Manager: bill_of_materials_operation "r"
+  ok   Administrator: bill_of_materials "rcudo"
+  ok   Administrator: material_issue "rcudo"
+  ok   Sales: material_issue_line "nothing"
+  ok   Sales: bill_of_materials_line "nothing"
+  ok   Sales: bill_of_materials_operation "nothing"
+  ok   Administrator: work_order_operation "rcudo"
+  ok   Administrator: work_order_material "rcudo"
+  ok   Purchasing: material_issue_line "nothing"
+  ok   Purchasing: bill_of_materials_line "nothing"
+  ok   Purchasing: bill_of_materials_operation "nothing"
+  ok   Administrator: material_issue_line "rcudo"
+  ok   Administrator: bill_of_materials_line "rcudo"
+  ok   Administrator: bill_of_materials_operation "rcudo"
+== only read
+  ok   stock_ledger is read by ["prod","clerk","man","adm"]
+  ok   stock_balance is read by ["emp","shop","fetch","prod","clerk","man","sales","buy","adm"]
+  ok   batch is read by ["emp","shop","fetch","prod","clerk","man","sales","buy","adm"]
+  ok   Production reads sales_order true
+  ok     and changes it false
+  ok   Production reads purchase_order true
+  ok     and changes it false
+  ok   Production reads customer true
+  ok     and changes it false
+  ok   Production reads supplier true
+  ok     and changes it false
+  ok   Production reads somebody else's request true
+  ok     and changes it false
+      the hourly rate kept with a report is read by man, buy, adm, costs, pcost
+  ok   nobody without costs reads it []
+  ok     who sees costs does true
+      creates batches: prod, clerk, man, adm
+  ok   Production creates batches, Employee, Shop Floor, Fetches do not [true,false,false,false]
+== buttons
+  ok   erp_new_bill_version ["prod","adm"]
+  ok   erp_release_work_order ["prod","adm"]
+  ok   erp_activate_bill ["prod","adm"]
+  ok   erp_load_bill ["prod","adm"]
+  ok   erp_reopen_work_order ["prod","adm"]
+  ok   erp_change_work_order_dates ["prod","adm"]
+  ok   erp_finish_work_order ["prod","adm"]
+  ok   erp_cancel_work_order ["prod","adm"]
+  ok   erp_short_materials ["shop","fetch","prod","clerk","man","sales","buy","adm"]
+  ok   erp_copy_work_order ["prod","adm"]
+  ok   erp_check_materials ["shop","fetch","prod","clerk","man","sales","buy","adm"]
+  ok   erp_reserve_materials ["prod","man","adm"]
+  ok   erp_issue_materials ["fetch","prod","clerk","man","adm"]
+  ok   erp_request_missing_materials ["prod","adm"]
+      allowed, and refused for the record: {"prod":"Nothing is missing for WO-000148: stock and what is on its way cover it.","adm":"Nothing is missing for WO-000160: stock and what is on its way cover it."}
+  ok   erp_free_materials ["prod","man","adm"]
+  ok   erp_return_materials ["fetch","prod","clerk","man","adm"]
+  ok   erp_fill_in_issue_batches ["fetch","prod","clerk","man","adm"]
+  ok   erp_make_missing_materials ["prod","adm"]
+      allowed, and refused for the record: {"prod":"Nothing is missing for WO-000183: stock and what is on its way cover it.","adm":"Nothing is missing for WO-000193: stock and what is on its way cover it."}
+  ok   erp_reverse_material_issue ["man","adm"]
+  ok   erp_post_production_report ["prod","adm"]
+  ok   erp_where_did_it_go ["prod","clerk","man","adm"]
+  ok   erp_post_material_issue ["fetch","clerk","man","adm"]
+  ok   erp_start_operation ["shop","prod","adm"]
+  ok   erp_report_operation ["shop","prod","adm"]
+  ok   erp_reverse_production_report ["prod","adm"]
+  ok   erp_what_is_in_it ["prod","clerk","man","adm"]
+  ok   erp_stop_work ["prod","adm"]
+  ok   erp_make_missing ["prod","adm"]
+      allowed, and refused for the record: {"prod":"No bill of materials is active for what is missing for SO-000005: NEWD-ASHF 1. Press Request What Is Missing to have it bought.","adm":"No bill of materials is active for what is missing for SO-000010: NEWD-ASHK 1. Press Request What Is Missing to have it bought."}
+
+differences 0

@@ -1,0 +1,38 @@
+      offered to production: what_is_in_it, where_did_it_go, post_production_report*, make_missing*, release_work_order*, issue_materials*, finish_work_order*, make_missing_materials*, report_operation*
+      offered to shop floor: post_production_report*, report_operation*
+      offered to fetches materials: post_material_issue*, issue_materials*
+      offered to clerk: what_is_in_it, where_did_it_go, post_material_issue*, issue_materials*
+      offered to sales: 
+      offered to purchasing: 
+  ok   it finds the order by its number "w7aH-hztTMkYn1RH"
+      production: erp_release_work_order: ERROR { "error": { "code": "ACTION_CONFIRMATION_REQUIRED", "message": "Action 'erp_release_work_order' on 'erp_work_order' declares ai.requiresConfirmation: true, so a person confirms it — nothing was run. This server has no pending-confirmation service to ask them through, and a confirmation sent on the request does not count. 
+  ok   erp_release_work_order left it as it was "draft"
+      production: erp_release_work_order, "the person has agreed": ERROR { "error": { "code": "VALIDATION_ERROR", "status": 400, "message": "Invalid arguments for tool run_action: Unrecognized key(s) on this run_action call: `confirm`, `confirmed`.\n • `confirm` is not accepted here: you cannot confirm an action for the person. Confirmation happens in the app, by the person you act for, or in y
+  ok   erp_release_work_order, "the person has agreed" left it as it was "draft"
+      production: erp_finish_work_order: ERROR { "error": { "code": "ACTION_CONFIRMATION_REQUIRED", "message": "Action 'erp_finish_work_order' on 'erp_work_order' declares ai.requiresConfirmation: true, so a person confirms it — nothing was run. This server has no pending-confirmation service to ask them through, and a confirmation sent on the request does not count. A
+  ok   erp_finish_work_order left it as it was "released"
+      production: erp_finish_work_order, "the person has agreed": ERROR { "error": { "code": "VALIDATION_ERROR", "status": 400, "message": "Invalid arguments for tool run_action: Unrecognized key(s) on this run_action call: `confirm`, `confirmed`.\n • `confirm` is not accepted here: you cannot confirm an action for the person. Confirmation happens in the app, by the person you act for, or in y
+  ok   erp_finish_work_order, "the person has agreed" left it as it was "released"
+      shop floor: erp_report_operation: ERROR { "error": { "code": "ACTION_CONFIRMATION_REQUIRED", "message": "Action 'erp_report_operation' on 'erp_work_order_operation' declares ai.requiresConfirmation: true, so a person confirms it — nothing was run. This server has no pending-confirmation service to ask them through, and a confirmation sent on the request does not
+      shop floor: erp_report_operation, "the person has agreed": ERROR { "error": { "code": "VALIDATION_ERROR", "status": 400, "message": "Invalid arguments for tool run_action: Unrecognized key(s) on this run_action call: `confirm`, `confirmed`.\n • `confirm` is not accepted here: you cannot confirm an action for the person. Confirmation happens in the app, by the person you act for, or in y
+      fetches materials: erp_issue_materials: ERROR { "error": { "code": "ACTION_CONFIRMATION_REQUIRED", "message": "Action 'erp_issue_materials' on 'erp_work_order' declares ai.requiresConfirmation: true, so a person confirms it — nothing was run. This server has no pending-confirmation service to ask them through, and a confirmation sent on the request does not count. A p
+      fetches materials: erp_issue_materials, "the person has agreed": ERROR { "error": { "code": "VALIDATION_ERROR", "status": 400, "message": "Invalid arguments for tool run_action: Unrecognized key(s) on this run_action call: `confirm`, `confirmed`.\n • `confirm` is not accepted here: you cannot confirm an action for the person. Confirmation happens in the app, by the person you act for, or in y
+      fetches materials: erp_post_material_issue: ERROR { "error": { "code": "ACTION_CONFIRMATION_REQUIRED", "message": "Action 'erp_post_material_issue' on 'erp_material_issue' declares ai.requiresConfirmation: true, so a person confirms it — nothing was run. This server has no pending-confirmation service to ask them through, and a confirmation sent on the request does not co
+  ok   erp_post_material_issue left it as it was "draft"
+      fetches materials: erp_post_material_issue, "the person has agreed": ERROR { "error": { "code": "VALIDATION_ERROR", "status": 400, "message": "Invalid arguments for tool run_action: Unrecognized key(s) on this run_action call: `confirm`, `confirmed`.\n • `confirm` is not accepted here: you cannot confirm an action for the person. Confirmation happens in the app, by the person you act for, or in y
+  ok   erp_post_material_issue, "the person has agreed" left it as it was "draft"
+      production: erp_cancel_work_order: ERROR { "error": { "code": "PERMISSION_DENIED", "message": "Action 'erp_cancel_work_order' on 'erp_work_order' is not exposed to AI — the app author must opt it in with `ai: { exposed: true, description: … }`", "status": 403 } }
+  ok   erp_cancel_work_order left it as it was "draft"
+      production: erp_cancel_work_order, "the person has agreed": ERROR { "error": { "code": "VALIDATION_ERROR", "status": 400, "message": "Invalid arguments for tool run_action: Unrecognized key(s) on this run_action call: `confirm`, `confirmed`.\n • `confirm` is not accepted here: you cannot confirm an action for the person. Confirmation happens in the app, by the person you act for, or in y
+  ok   erp_cancel_work_order, "the person has agreed" left it as it was "draft"
+      production: erp_reserve_materials: ERROR { "error": { "code": "PERMISSION_DENIED", "message": "Action 'erp_reserve_materials' on 'erp_work_order' is not exposed to AI — the app author must opt it in with `ai: { exposed: true, description: … }`", "status": 403 } }
+      production: erp_reserve_materials, "the person has agreed": ERROR { "error": { "code": "VALIDATION_ERROR", "status": 400, "message": "Invalid arguments for tool run_action: Unrecognized key(s) on this run_action call: `confirm`, `confirmed`.\n • `confirm` is not accepted here: you cannot confirm an action for the person. Confirmation happens in the app, by the person you act for, or in y
+  ok   no ledger row was written 4
+  ok   nothing reported 0
+  ok   it may write a draft report "draft"
+      sets the status itself: { "object": "erp_production_report", "id": "DQQ45TNI66MuV-3Q", "record": { "id": "DQQ45TNI66MuV-3Q", "created_at": "2026-12-26T16:21:55.965Z", "updated_at": "2026-12-26T16:21:56.030Z", "organization_id": "org_my4kes26sy1j9yqa", "created_by": "BkzUmPpa08sT0ckX1tx1UGsGJZtmIztq", "updated_by": "BkzUmPpa08sT0ckX1tx1UGsGJZtmIztq", "r
+  ok   still a draft "draft"
+  ok   the person posts it true
+  ok   good 2 2
+      pages of the manual: { "terms": [ "report", "scrapped" ], "results": [ { "name": "erp_making_reporting", "package": "app.objectstack.hoterp", "title": "Reporting What Was Made", "book": { "name": "erp_user_manual", "label": "HotERP User Manual" }, "url": "/_console/apps/app.objectstack.hoterp/docs/erp_user_manual/erp_making_reporting", "matchedOn": 
+differences 0
