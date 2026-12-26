@@ -47,6 +47,6 @@ tellStories('Random credit limits, customers on hold and approvals agree with th
   kinds: { reversal: true },
   acts: { reverse, ...orderActs, ...goodsActs, ...returnActs, ...billActs, ...paymentActs, ...creditActs },
   trade: { ...trade, same },
-  seeds: [22, 72], // in 22 a customer on hold is refused orders, a delivery and an issue, in 72 one is over the limit; in most others neither is ever asked
+  seeds: [72, 114], // in 72 a customer is over the limit; in 114 one on hold is refused orders, deliveries and an issue, and an order is approved; in most others neither is ever asked
   length: 140,
 });
