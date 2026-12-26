@@ -35,7 +35,7 @@ the same place. More about it: [Pictures and Attachments](./erp_basics_files.md)
 | **Freight and other charges** | Add a line, choose a category and enter the price. |
 | **A lower price or quantity** | Enter it. Nobody has to agree. |
 | **A higher price, or more than was ordered** | Enter it, then ask Purchasing or an accounts manager to press **Accept Difference** on the draft. |
-| **Goods that have not come yet** | Enter the quantity on the paper. When nothing of the order has come yet, **Bill** makes no draft: enter a new bill, add a line and choose the **Order Line**. See *Billed, Not Here* below. |
+| **Goods that have not come yet** | Enter the quantity on the paper. For goods that are not on the draft, add a line and choose the **Order Line**. When nothing of the order has come yet, **Bill** makes no draft: enter a new bill and do the same there. See *Billed, Not Here* below. |
 | **A cent more or less** | Type the amount of the line, or the tax under **Tax by Rate**, as it stands on the paper. An amount may be off by five of the smallest unit of the currency, such as five cents or five yen, a tax by 1 percent if that is more. Beyond that, somebody has to accept it. |
 | **Another tax rate** | Choose it on the line. |
 
