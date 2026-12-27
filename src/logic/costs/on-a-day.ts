@@ -119,6 +119,10 @@ export const billedNotHere = async (ctx: Ctx, day: string, organization: Organiz
   await inPages(ctx, 'erp_purchase_receipt', { receipt_date: later, status: { $ne: 'draft' }, ...own }, [], async (rows) => {
     for (const { order_line } of await rowsBy(ctx, 'erp_purchase_receipt_line', 'purchase_receipt', rows.map(({ id }) => id), ['order_line'])) if (order_line) orderLines.add(order_line);
   });
+  // Goods without an order that came later than their bill.
+  await inPages(ctx, 'erp_stock_movement', { movement_date: later, reason: 'purchase', status: { $in: ['posted', 'reversed'] }, ...own }, [], async (rows) => {
+    for (const { id } of await rowsBy(ctx, 'erp_stock_movement_line', 'stock_movement', rows.map((row) => row.id), [], { billed_quantity: { $gt: 0 } })) movementLines.add(id);
+  });
   await inPages(ctx, 'erp_purchase_bill', { bill_date: later, $or: [{ kind: 'credit', status: { $ne: 'draft' } }, { status: 'reversal' }], ...own }, ['reverses'], async (rows) => {
     for (const line of await rowsBy(ctx, 'erp_purchase_bill_line', 'purchase_bill', rows.map(({ id, reverses }) => reverses ?? id), ['order_line', 'movement_line'])) {
       if (line.order_line) orderLines.add(line.order_line);

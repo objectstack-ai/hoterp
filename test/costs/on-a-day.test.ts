@@ -138,6 +138,14 @@ describe('What a day looked like', () => {
     expect(await notHere(-3)).toEqual(['0.00 USD']);
   });
 
+  it('what was billed without an order before it came', async () => {
+    const movement = await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 8 }], { reason: 'purchase', supplier: room.idOf('MILL'), date: day(-5) });
+    const [{ id: movement_line }] = await room.rows('erp_stock_movement_line', { stock_movement: movement.id });
+    await bills.billed(-9, [{ movement_line, quantity: 10, price: 8 }]);
+    expect(await notBilled(-7, 'erp_billed_not_here_on')).toEqual(['80.00 USD', [day(-5), 'DESK', 10, '80.00']]);
+    expect(await notBilled(-5, 'erp_billed_not_here_on')).toEqual(['0.00 USD']);
+  });
+
   it('of one supplier every line, and of all of them the 200 oldest', async () => {
     const { id: other } = await room.create('masterData', 'erp_supplier', { code: 'QUARRY', name: 'Quarry' });
     const lines = (quantity: number) => Array.from({ length: 100 }, () => ({ item: 'SCREW', quantity, unit_cost: 2 }));
