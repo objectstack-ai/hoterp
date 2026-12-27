@@ -88,7 +88,8 @@ What has to pass before the first version is the building session's list, not pa
    ([objectstack#45454](https://github.com/objectstack-ai/objectstack/issues/45454)) and of the refusals after 30 seconds
    ([objectstack#45653](https://github.com/objectstack-ai/objectstack/issues/45653)). Forty people without a pause were all answered, and nothing stood
    still, and in the heaviest load, four scripts at once, none of 3,980 buttons was refused ([record](stages/02/acceptance.md#the-heavy-round-on-31ac0885)).
-5. Every part that 0.3.0 holds is accepted on a clean installation. The installation with Docker is no part of these acceptances.
+5. Every part that 0.3.0 holds is accepted on a clean installation, but for targets of speed that step 7 of [`AGENTS.md`](../AGENTS.md) lets
+   0.3.0 miss. The installation with Docker is no part of these acceptances.
 6. After the conversion the full run and 4 are repeated, because the code that answers is another one. Stock and equipment were accepted before it
    and get a short round.
 7. All checks of HotERP pass on the frozen commit, with the version of `next` that its `package.json` names.
