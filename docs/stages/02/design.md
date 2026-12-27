@@ -367,8 +367,8 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
 ## Screens
 
 - **Menu:** Sales (overview, customers, orders, to deliver, deliveries, prices), Purchasing (overview, suppliers, requests,
-  to order, orders, to receive, receipts, supplier items). *Reserved* is a view beside *To deliver*. How the menu of every
-  stage is built is said in stage 1.
+  to order, orders, to receive, receipts, supplier items). *Reserved* is a view beside *To deliver*. How the menu is
+  divided into modules is said in stage 1.
 - Prices and supplier items are sorted by item code. *To deliver* and *To receive* stay sorted by date and store no item code; a
   person narrows them with the filter *Item*.
 - **To deliver** and **To receive** list open order lines with customer or supplier, warehouse and *promised on* or *expected
