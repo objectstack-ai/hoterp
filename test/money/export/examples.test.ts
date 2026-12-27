@@ -111,6 +111,16 @@ describe('What goes to the accounting software', () => {
     expect(await office.column(id, 'sales_bill_taxes', 'tax', 'amount')).toEqual([[7.25, 100]]);
   });
 
+  it('EX-03-202 a credit and a reversal in the spreadsheets', async () => {
+    const [a, b] = [await office.received.owes({ amount: 100, date: '2026-01-10' }), await office.received.owes({ amount: 90, date: '2026-01-12' })];
+    const first = await office.exported('2026-01-31');
+    expect(await office.column(first, 'sales_bills', 'document', 'kind', 'total')).toEqual([[await billNumber(a), 'bill', 100], [await billNumber(b), 'bill', 90]]);
+    const { id: reversal } = await office.reversed({ id: a }, '2026-02-03');
+    const { id: credit } = await office.posted(await office.draftCredit({ id: b } as Parameters<typeof office.draftCredit>[0], [{ price: 30 }], { bill_date: '2026-02-04' }));
+    const second = await office.exported('2026-02-28');
+    expect(await office.column(second, 'sales_bills', 'document', 'kind', 'reverses', 'amount')).toEqual([[await billNumber(reversal), 'bill', await billNumber(a), -100], [await billNumber(credit), 'credit', null, 30]]);
+  });
+
   it('EX-03-156 the list beside the file', async () => {
     const bills = [await office.received.owes({ amount: 100 }), await office.received.owes({ amount: 200 })];
     const below = await office.posted(await office.draftSalesBill({ lines: [{ price: 100 }, { quantity: -1, price: 10 }] }));
