@@ -170,7 +170,7 @@ their own words, quoted in the PR.
   `src/logic/costs/`, `src/logic/stock/`, `src/logic/goods/` or `src/logic/accounts/`, or `amounts.ts`, `quantities.ts`, `currencies.ts`,
   `exchange-rates.ts` or `units-entered.ts` in `src/logic/`, or `pricing.ts` or `price-on-line.ts` in `src/logic/orders/`: there an amount
   of money or stock can come out wrong. Any other PR, also one that changes no code or only `test/oracle/`, is reviewed by a fresh session
-  of Opus 5.6; a design goes to Fable alone. Who reviews a PR that changes `test/oracle/` and nothing in `src/` opens no file of `src/` in
+  of Opus 5.6; a PR that changes only a design goes to Fable alone. Who reviews a PR that changes `test/oracle/` and nothing in `src/` opens no file of `src/` in
   that session. (Decided on 2026-12-26 by the maintainer of the seat repo:hoterp@os-wangyibo, for that seat: 「只审关键的」, and on
   2026-12-27 these folders and files, that Opus 5.6 reads first, and that words a verdict gave are not read again: 「三条都采用」. The 50
   lines below are this file's number. What holds between the seats stands in #423.)
