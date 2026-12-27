@@ -1,3 +1,5 @@
+Run on 401e89c19d4cf3cbf3f118d7afc24ab75569785c, platform 0.0.0-next-20261227041111, Node 22.24.0, PostgreSQL 16.16
+
 ######## conc.mjs
 EX-06-36 round 1 {"ok":20} 7018 ms
 EX-06-36 ok   repairs, standstills: [20,1]

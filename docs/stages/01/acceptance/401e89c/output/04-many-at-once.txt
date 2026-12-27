@@ -1,3 +1,5 @@
+Run on 401e89c19d4cf3cbf3f118d7afc24ab75569785c, platform 0.0.0-next-20261227041111, Node 22.24.0, PostgreSQL 16.16
+
 ######## conc.mjs
 40 issues of 3 from 100 at once {"ok":33,"NOT_ENOUGH_STOCK":7} left 1 11184 ms
   ok   33 fit, 1 left [33,1]

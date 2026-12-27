@@ -1,3 +1,5 @@
+Run on 401e89c19d4cf3cbf3f118d7afc24ab75569785c, platform 0.0.0-next-20261227041111, Node 22.24.0, PostgreSQL 16.16
+
 ######## run2.mjs: the examples of 6E-2
 EX-06-44 ok   employee enters: done
 EX-06-17 ok   neither: refused, "Say how often: enter a time under Every, a run under Or Every Run Of, or both."

@@ -103,10 +103,10 @@ On `401e89c`, the commit that is frozen for 0.3.0, with ObjectStack `0.0.0-next-
 
 **Speed** was measured with the orders of [stage 2](../02/acceptance.md#on-the-commit-that-is-frozen-for-the-release): an issue, a receipt and a transfer of 500 lines and its reversal are within their targets.
 
-Not done again: Docker, the imports of master data and of opening stock, a new item code, reports and counts of 500 lines on the volume, a customer's own field, and the manual beside the screens.
+Not done again: Docker, the imports of master data and of opening stock, the screens of checks 3 and 11 but for the typed numbers and [every menu](../02/acceptance.md#every-menu), a movement of 20 lines and a first receipt of 500 new items on the volume, a new item code, reports and counts of 500 lines on the volume, a customer's own field, and the manual beside the screens.
 
 *edit no(0 none)* in the table of rights means that the database held no such row to try it on. In the first lines of the notices of low stock it is that; they were tried apart, at the end of the first part.
-Two *RESOURCE_CONFLICT* on lines of a count are the script, which counts the same item twice when it runs a second time in one database.
+Two *RESOURCE_CONFLICT* on lines of a count are the script, which counts the same item twice when it runs a second time in one database. *ERROR column "barcode" does not exist* is the last query of a script, which asks for the old name of the field.
 What was changed in the scripts is in [the scripts of this round](../02/acceptance/scripts/frozen/README.md).
 
 # The first pass, on fa64f5f6

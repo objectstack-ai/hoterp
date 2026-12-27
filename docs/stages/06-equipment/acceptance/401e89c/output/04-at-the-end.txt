@@ -1,3 +1,5 @@
+Run on 401e89c19d4cf3cbf3f118d7afc24ab75569785c, platform 0.0.0-next-20261227041111, Node 22.24.0, PostgreSQL 16.16
+
 ######## end.sh and end2.sh
 eq1: 16 balances and ledger sums, 0 differ
 eq1: 206 jobs; plans with two unfinished jobs: 0; machines with two standstills going on: 0; overlapping standstills: 0 among 35

@@ -1,4 +1,4 @@
-######## walk.js, step by step. The server was stopped while the last people read their lists
+######## walk.js, step by step. The server was stopped while the last people read their lists, so Martin read them again later. By then a return of 200 bolts to the supplier had been reversed there, so it ends with 3,000 bolts and not with 2,800
 opening stock true 
 === sell  (sara)
   unit cell: piece

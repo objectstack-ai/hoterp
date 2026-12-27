@@ -1,3 +1,5 @@
+Run on 401e89c19d4cf3cbf3f118d7afc24ab75569785c, platform 0.0.0-next-20261227041111, Node 22.24.0, PostgreSQL 16.16
+
 ######## roles.mjs
 item                 employee        list yes(3)  create -  edit -  delete ?
 item                 clerk           list yes(3)  create -  edit -  delete ?
