@@ -101,8 +101,9 @@ and is repaired in a later version.
 
 On the frozen commit, before the release: the update of condition 3 is repeated; what a record promises for the commit that is released is run, and
 its output is linked there (stage 2: what a customer meets in the first weeks; quality: checks 1 to 4 and the scripts of outputs 14 to 21); stock and
-equipment get the short round of condition 6. The frozen commit is the commit of `main` that the release PR stands on. That PR changes only the version
-and the changelog.
+equipment get the short round of condition 6. The frozen commit is `401e89c`, the last commit of `main` that changed
+what the app is built from. The release PR stands on a later commit of `main` that differs from it only in documents and the platform's skills for agents (`docs/`, `AGENTS.md`, `.changeset/`,
+`.claude/`, `skills-lock.json`), and itself changes only the version and the changelog.
 
 **The installation with Docker is no part of 0.3.0** and no condition of its release (Yibo Wang, 2026-12-27: 「docker 也不考虑」). It is tried once in a
 later version. **Before the last acceptance**, and not before 0.3.0, a way to install HotERP for a company, to back it up and to update it is written

@@ -150,14 +150,14 @@ Up to there every step agreed. No test tells these stories: those of the app lea
 
 Two findings are left in part. The first waits for the platform, and the design names it among what the platform lacks since [#595](https://github.com/objectstack-ai/hoterp/pull/595). The second is speed. The design has two exceptions for a receipt of 20 inspected lines,
 both agreed by Yibo Wang: 1.3 s while the audit log is sealed, since [#595](https://github.com/objectstack-ai/hoterp/pull/595), and in the first two minutes after a start 3 s for the first and 1.5 s for each later one, since [#634](https://github.com/objectstack-ai/hoterp/pull/634).
-A missed target of speed does not hold up the release of 0.3.0. That is so for this version alone: `AGENTS.md`, step 7 (Yibo Wang, 2026-12-27: 「同意,只限 0.3.0」). It is no change of the design. Each of them has to be met before the last acceptance.
+A missed target of speed does not hold up the release of 0.3.0. That is so for this version alone: `AGENTS.md`, step 7 (Yibo Wang, 2026-12-27: 「同意,只限 0.3.0」). It is no change of the design. Each of them has to be met, and #561 and #650 closed, before the last acceptance.
 
-Closing these issues is not enough for a release: what the lists *Not verified* name is tried before it as well, unless the design does not promise it.
+0.3.0 is released with these issues open. For the last acceptance closing them is not enough: what the lists *Not verified* and *Not run on this commit* name is tried before it as well, unless the design does not promise it.
 
 | Issue | What is left | Waits for |
 |---|---|---|
 | [#559](https://github.com/objectstack-ai/hoterp/issues/559) | *Sales* and *Fetches Materials* see *Restricted record* as the plan of an operation and of an inspection, and *Shop Floor* sees it as the supplier of an inspection. They get its id and cannot open it. A list of all such fields is still to be made, on [#598](https://github.com/objectstack-ai/hoterp/issues/598). | [objectstack#46075](https://github.com/objectstack-ai/objectstack/issues/46075) |
-| [#561](https://github.com/objectstack-ai/hoterp/issues/561) | **The exception after a start is kept**: the first receipt took up to 2.35 s, later ones up to 1.46 s. **The other is not kept once an hour**, when the platform seals the hour before: [below](#speed-after-a-start-and-while-an-hour-is-sealed) a receipt of 20 inspected lines took up to 3.58 s, and one of 500 took 21.13 s of 18. **It counts as not met** | A repair of [objectstack#46043](https://github.com/objectstack-ai/objectstack/issues/46043), on [#650](https://github.com/objectstack-ai/hoterp/issues/650) |
+| [#561](https://github.com/objectstack-ai/hoterp/issues/561) | **The exception after a start was kept in every start that was tried**, none of them with a whole hour still to be sealed: the first receipt took up to 2.35 s, later ones up to 1.46 s. **The other is not kept once an hour**, when the platform seals the hour before: [below](#speed-after-a-start-and-while-an-hour-is-sealed) a receipt of 20 inspected lines took up to 3.58 s, and one of 500 took 21.13 s of 18. **It counts as not met** | A repair of [objectstack#46043](https://github.com/objectstack-ai/objectstack/issues/46043), on [#650](https://github.com/objectstack-ai/hoterp/issues/650) |
 | [#650](https://github.com/objectstack-ai/hoterp/issues/650), found with it | In the first two minutes after a start two targets without an exception are missed: 20 lines without inspection take up to 2.02 s of 1, and the first receipt of 500 inspected lines up to 22.45 s of 18. While an hour is sealed, 20 lines without inspection take up to 2.73 s of 1. After two quiet minutes the first receipt of 20 inspected lines takes 1.07 to 1.37 s of 1. **They count as not met** | The same |
 
 **Repaired and tried again**, each on the commit of `main` that had the repair, by the same session. The databases were made by earlier builds, so the upgrade was tried with them.
@@ -225,9 +225,9 @@ As in the earlier checks, the target of 2 s is held against the slowest request 
 ### On the commit that is frozen for the release
 
 `401e89c` is the frozen commit of 0.3.0, on the platform of 27 December that its `package.json` names, `0.0.0-next-20261227041111`. Checks 1 to 4 of 6Q-1 and the examples of 6Q-2 were run on it once more, on databases
-made new for that. The scripts of outputs 14 to 21 were run once more too, on databases that earlier builds had made, but for what is named below as not run.
+made new for that. The scripts of outputs 14 to 21 were run once more too, on databases that earlier builds had made. The demo company was made new.
 
-**Every number is as calculated, and nothing that waits, is held or is blocked could leave. Speed misses some of the targets that it missed before, and no other.**
+**Every number is as calculated, and nothing that waits, is held or is blocked could leave.** **Of the targets of speed that were measured on this commit, some of those that were missed before are missed, and no other.** The speed of the workshop was last measured on `2fe0237`, on the platform of 26 December. A receipt and a delivery of 500 lines without inspection, which have stage 2's target of 15 s, took up to 17.3 and 17.5 s on this commit ([#655](https://github.com/objectstack-ai/hoterp/issues/655)). That target is stage 2's, and stage 2's record names it.
 
 | What | Result | What was seen |
 |---|---|---|
@@ -237,11 +237,12 @@ made new for that. The scripts of outputs 14 to 21 were run once more too, on da
 | Check 4, who may do what | passed | 63 answers, as the tables of the design say today |
 | The examples of 6Q-2 | passed | 300 answers, and on top of them 163 for its new examples, 47 for work done outside and 59 for a closed day |
 | Outputs 14 to 19 and 21, what was repaired | passed | [Every answer](acceptance/6q1/output/24-frozen-commit-tried-again.txt) about #535, #536, #537, #559, #560, #570, #590, EX-06-213, EX-06-214 and EX-06-215 is as calculated, and the screens say what they said, in both languages. A database that `42ab671` had made was opened with `401e89c`, with outside work for half a piece confirmed before. *Restricted record* is still there, as #559 says above |
+| Output 15, the reports in the demo company and with the volume | passed | In the demo company the three reports show [the same rows](acceptance/6q1/output/24-frozen-commit-tried-again.txt) as in output 15, in both languages, and *Workshop Quality* agrees with the database. With the volume *Workshop Quality* took at most 0.35 s and *Supplier Quality* 1.63 s of 2, ten times each |
 | Output 20, a receipt of 20 inspected lines | passed | [50 receipts](acceptance/6q1/output/25-frozen-commit-speed.txt): 0.82 s in the middle, the slowest 0.91 s of 1. The next rows are in the same file |
 | After a start | the exception is kept, **one target is missed** | 20 inspected lines: the first up to 2.16 s of 3, later ones up to 1.46 s of 1.5. The first of 500 inspected lines 17.97 s of 18, tried once. 20 lines without inspection: **1.92 s of 1 for the first, later ones up to 1.21 s, 6 of 11 above the target** |
 | While an hour of 63,334 rows is sealed | **missed** | 20 inspected lines, 9 times, in the first 6 to 9 s of the sealing: 1.58 s in the middle, **the slowest 3.58 s of 1.3**, 6 above the target. Just before it 2 of 15 took more than 1 s, the slowest 1.07 s: both were the first after two quiet minutes |
 
-Not run on this commit: checks 5 to 11 of 6Q-1; checks 3 to 9 of 6Q-2, among them the random stories, the forty people at once and the speed of the workshop; the reports of output 15 in the demo company and their speed with the volume; the lists, *Start* and *Finish* with the volume; 20 lines without inspection while an hour is sealed; and 500 lines while an hour is still to be sealed or is being sealed.
+Not run on this commit: checks 5 to 11 of 6Q-1; checks 3 to 9 of 6Q-2, among them the random stories, the forty people at once and the speed of the workshop; the lists, *Start* and *Finish* with the volume; 20 lines without inspection while an hour is sealed; and 500 lines while an hour is still to be sealed or is being sealed.
 
 Quality stays *being accepted* in the roadmap until the last acceptance, because the targets of [#650](https://github.com/objectstack-ai/hoterp/issues/650) count as not met.
 
@@ -259,7 +260,7 @@ The two things about the platform that the card asked to try again need no card 
 (*Where a sign-in lands*). The loader of demo data now loads records that name each other in a circle; it was tried with [three](acceptance/6q2/scripts/circle.test.ts.txt).
 
 **Not verified:** Docker, which is no part of 0.3.0 and is tried in a later version; a real phone and a printer; the examples one by one on the screens, where only the walk of check 6 was done; an official
-version of the platform; what `main` got after `401e89c`. The release is made from `401e89c`, so what came later is not in it. What was run on `401e89c`, and what was not, is [above](#on-the-commit-that-is-frozen-for-the-release).
+version of the platform; what `main` got after `401e89c`. Nothing that the app is built from has changed since: `main` got documents and the platform's skills for agents only, and the release PR changes the version and the changelog. Among those documents are additions to the design ([#654](https://github.com/objectstack-ai/hoterp/pull/654)) that `401e89c` does not have: the refusal of a customer's return that can no longer be reversed names no way out (rule 216, EX-06-216, on [#660](https://github.com/objectstack-ai/hoterp/issues/660)), and the menu of Quality still has *To Inspect* and *Blocked Batches* as entries of their own. Both are for the version after 0.3.0. What was run on `401e89c`, and what was not, is [above](#on-the-commit-that-is-frozen-for-the-release).
 
 ### How it was done
 

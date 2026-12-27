@@ -153,6 +153,68 @@ errors []
 volume, 10 times, erp_workshop_quality 9 rows, middle 32 ms, slowest 69 ms
 volume, 10 times, erp_supplier_quality 359 rows, middle 40 ms, slowest 45 ms
 
+===== Output 15, the demo company, made new with 401e89c1 on PostgreSQL: scr535.cjs =====
+
+en-US from the menu: /report/erp_workshop_quality
+en-US erp_workshop_quality 4 rows; head: Item Number Operation Unit Month Inspected Not OK Not OK in Percent
+    Oak Desk Top 180 cm 10 Cut and edge piece 2026-12 3 2 66.7%
+    Walnut Desk 140 cm 10 Take apart and assemble piece 2026-12 1 0 0.0%
+    Walnut Desk 140 cm 20 Assemble piece 2026-11 14 3 21.4%
+    Walnut Desk 140 cm 20 Assemble piece 2026-12 6 0 0.0%
+en-US erp_supplier_quality 6 rows; head: Supplier Item Unit Month Inspected Not OK Not OK in Percent
+    Alder & Finch Fittings Black Handle 160 mm piece 2026-11 90 6 6.7%
+    Alder & Finch Fittings Black Handle 160 mm piece 2026-12 60 0 0.0%
+    Northwood Panel Mill Walnut Panel 18 mm piece 2026-11 38 5 13.2%
+    Northwood Panel Mill Walnut Panel 18 mm piece 2026-12 34 5 14.7%
+    Ostwick Adhesives Contact Adhesive kilogram 2026-11 17.55 1.3 7.4%
+    Ostwick Adhesives Contact Adhesive kilogram 2026-12 11.7 0 0.0%
+en-US erp_hold_reasons 9 rows; head: Reason Kind Unit Month Quantity Held Goods
+    Damaged on the Way Goods in Stock piece 2026-11 3 1
+    Material Goods in Stock piece 2026-11 2 1
+    Material Goods in Stock kilogram 2026-11 1.3 1
+    Work Pieces at an Operation piece 2026-11 3 2
+    Wrong Goods Goods in Stock piece 2026-11 6 1
+    Damaged on the Way Goods in Stock piece 2026-12 1 1
+    Material Goods in Stock piece 2026-12 5 2
+    Other Goods in Stock piece 2026-12 2 2
+    Work Pieces at an Operation piece 2026-12 2 1
+errors []
+zh-CN from the menu: /report/erp_workshop_quality
+zh-CN erp_workshop_quality 4 rows; head: 物料 序号 工序 单位 月份 已检验数量 不合格数量 不合格率
+    Oak Desk Top 180 cm 10 Cut and edge 件 2026-12 3 2 66.7%
+    Walnut Desk 140 cm 10 Take apart and assemble 件 2026-12 1 0 0.0%
+    Walnut Desk 140 cm 20 Assemble 件 2026-11 14 3 21.4%
+    Walnut Desk 140 cm 20 Assemble 件 2026-12 6 0 0.0%
+zh-CN erp_supplier_quality 6 rows; head: 供应商 物料 单位 月份 已检验数量 不合格数量 不合格率
+    Alder & Finch Fittings Black Handle 160 mm 件 2026-11 90 6 6.7%
+    Alder & Finch Fittings Black Handle 160 mm 件 2026-12 60 0 0.0%
+    Northwood Panel Mill Walnut Panel 18 mm 件 2026-11 38 5 13.2%
+    Northwood Panel Mill Walnut Panel 18 mm 件 2026-12 34 5 14.7%
+    Ostwick Adhesives Contact Adhesive 千克 2026-11 17.55 1.3 7.4%
+    Ostwick Adhesives Contact Adhesive 千克 2026-12 11.7 0 0.0%
+zh-CN erp_hold_reasons 9 rows; head: 原因 类型 单位 月份 数量 扣留次数
+    操作 工序中的产品 件 2026-11 3 2
+    用料 库存货物 件 2026-11 2 1
+    用料 库存货物 千克 2026-11 1.3 1
+    货物不符 库存货物 件 2026-11 6 1
+    运输损坏 库存货物 件 2026-11 3 1
+    其他 库存货物 件 2026-12 2 2
+    操作 工序中的产品 件 2026-12 2 1
+    用料 库存货物 件 2026-12 5 2
+    运输损坏 库存货物 件 2026-12 1 1
+errors []
+what its database says for Workshop Quality, finished inspections of what was made:
+DSK-140 10 Take apart and assemble 2026-12 1 0
+DSK-140 20 Assemble 2026-11 15 3
+DSK-140 20 Assemble 2026-12 6 0
+TOP-180 10 Cut and edge 2026-12 3 2
+One of the 15 pieces of 2026-11 is IN-000009, the second inspection of a held piece. Rule 219 leaves it out, so the report says 14 and 3.
+
+===== Output 15, the speed with the volume: sp535.mjs, from more than a minute after the start =====
+
+volume, 10 times, erp_workshop_quality 25 rows, middle 61 ms, slowest 353 ms
+volume, 10 times, erp_supplier_quality 70040 rows, middle 1474 ms, slowest 1629 ms
+
 ===== Outputs 16 and 21, #537 and #559: rep559.mjs, shared =====
 
 559 ok   fay: reads the item; gets its plans just as they read plans (no): [true,[false]]
