@@ -17,9 +17,9 @@ Every way out that was found was tried, one by one and with forty people at once
 - [#561](https://github.com/objectstack-ai/hoterp/issues/561): 3 of 50 receipts of 20 inspected lines took more than the second the design allows.
 - [#570](https://github.com/objectstack-ai/hoterp/issues/570): *Bill* on a purchase order does not name the lines of which something waits or is held.
 - [#571](https://github.com/objectstack-ai/hoterp/issues/571): nobody can add a line to the return that *Return to Supplier* drafts, which rule 214 allows.
-  Rule 214 allowed it on the commit that was tried. The rule has changed since, with the product owner's agreement ([#595](https://github.com/objectstack-ai/hoterp/pull/595)): the rest goes back on a return of its own, and EX-06-215 takes the place of EX-06-186.
+  Rule 214 allowed it on the commit that was tried. The rule has changed since, with Yibo Wang's agreement ([#595](https://github.com/objectstack-ai/hoterp/pull/595)): the rest goes back on a return of its own, and EX-06-215 takes the place of EX-06-186.
 
-All of them were repaired or decided about since, but for what waits for the platform. [What is still open](#what-is-still-open) says so for both parts, and what it means for the release.
+All of them were repaired or decided about since, but for two that are left in part. Both wait for the platform, and the target shortly after a start waits for a decision. [What is still open](#what-is-still-open) says so for both parts, and what it means for the release.
 
 - **Commit:** `b8cdd539905508e1c6d7b3c3380ccee205e8ff1c`, on ObjectStack `0.0.0-next-20261226081131`, PostgreSQL 17.12, 4 CPUs, 15 GB.
 - **Day:** 2026-12-26, UTC.
@@ -88,9 +88,9 @@ do nine new ones. Random stories agree with the second calculation. With forty p
 There are three findings:
 
 - **[#535](https://github.com/objectstack-ai/hoterp/issues/535): no report says at which operation the workshop makes bad pieces.** Rule 219 and EX-06-183 promise it. The part is not
-  complete without it, unless the design says that it comes later. The other two count as well: see [what is still open](#what-is-still-open).
+  complete without it, unless the design says that it comes later. Repaired since, and tried again. The other two count as well: see [what is still open](#what-is-still-open).
 - [#536](https://github.com/objectstack-ai/hoterp/issues/536): the owner of the installation can delete an inspection or held goods. The pieces then stay blocked and nobody can let them go. Repaired since, and tried again.
-- [#537](https://github.com/objectstack-ai/hoterp/issues/537): two small things on the screens.
+- [#537](https://github.com/objectstack-ai/hoterp/issues/537): two small things on the screens. Repaired since, and tried again.
 
 HotERP is not to be released before the platform's next official version, for the reason given in the [acceptance of equipment](../06-equipment/acceptance.md).
 
@@ -148,51 +148,53 @@ Up to there every step agreed. No test tells these stories: those of the app lea
 
 ### What is still open
 
-Nothing waits for HotERP any more. Two findings are left in part, and both wait for the platform. The design, agreed by the product owner, names both
-([#595](https://github.com/objectstack-ai/hoterp/pull/595)): the first among what the platform lacks, the second as an exception to the target.
-Closing these issues is not enough for a release: what the lists *Not verified* name is tried before it as well, or the product owner decides that it can wait.
+Two findings are left in part. Both wait for the platform, and the target shortly after a start waits for a decision. The design names both since
+[#595](https://github.com/objectstack-ai/hoterp/pull/595), agreed by Yibo Wang: the first among what the platform lacks, the second as an exception to the target.
+Closing these issues is not enough for a release: what the lists *Not verified* name is tried before it as well, unless the design does not promise it.
 
 | Issue | What is left | Waits for |
 |---|---|---|
-| [#559](https://github.com/objectstack-ai/hoterp/issues/559) | *Sales* and *Fetches Materials* see *Restricted record* as the plan of an operation and of an inspection, and get its id. They cannot open it | [objectstack#46075](https://github.com/objectstack-ai/objectstack/issues/46075) |
-| [#561](https://github.com/objectstack-ai/hoterp/issues/561) | While the platform seals its audit log, a receipt of 20 inspected lines may take 1.3 s, not 1. Shortly after a start of the server it is missed by up to a tenth of a second more, [below](#speed-of-20-inspected-lines-again). The design does not speak of that, and nobody has decided about it yet | [objectstack#46043](https://github.com/objectstack-ai/objectstack/issues/46043) |
+| [#559](https://github.com/objectstack-ai/hoterp/issues/559) | *Sales* and *Fetches Materials* see *Restricted record* as the plan of an operation and of an inspection, and *Shop Floor* sees it as the supplier of an inspection. They get its id and cannot open it. [#598](https://github.com/objectstack-ai/hoterp/issues/598) lists all such fields | [objectstack#46075](https://github.com/objectstack-ai/objectstack/issues/46075) |
+| [#561](https://github.com/objectstack-ai/hoterp/issues/561) | While the platform seals its audit log, a receipt of 20 inspected lines may take 1.3 s, not 1. Shortly after a start of the server it is missed by up to a tenth of a second, and the very first receipt takes about 2 s, at most 2.35 s, [below](#speed-of-20-inspected-lines-again). The design does not speak of that, and nobody has decided about it yet | [objectstack#46043](https://github.com/objectstack-ai/objectstack/issues/46043) |
 
 **Repaired and tried again**, each on the commit of `main` that had the repair, by the same session. The databases were made by earlier builds, so the upgrade was tried with them.
 
 | Issue | On | What was seen |
 |---|---|---|
 | [#536](https://github.com/objectstack-ai/hoterp/issues/536) | `9e5b997` | Nobody deletes, makes or restores an inspection, a check or held goods any more, in any status, one by one or many at once: twelve positions and the owner over REST, and the owner on the screens in both languages. [Output](acceptance/6q1/output/14-after-the-repair-of-536.txt) |
-| [#535](https://github.com/objectstack-ai/hoterp/issues/535) | `bedf25f` | The report of what is made, by item and operation: [40 answers](acceptance/6q1/output/15-after-the-repair-of-535.txt) as calculated, the example of the card among them. In the demo company it is equal to the database. With the volume it opens in 0.09 s, the slowest 0.25 s, but the volume has only 25 inspections of what is made |
+| [#535](https://github.com/objectstack-ai/hoterp/issues/535) | `bedf25f` | The report of what is made, by item and operation: [40 answers](acceptance/6q1/output/15-after-the-repair-of-535.txt) as calculated, the example of the card among them. In the demo company it is equal to the database. With the volume it opens in 0.09 s, the slowest 0.25 s, but the report has only 25 rows there |
 | [#537](https://github.com/objectstack-ai/hoterp/issues/537) | `93179db` | *To Inspect* on a phone [says where the pieces are](acceptance/6q1/pictures/to-inspect-on-a-phone.jpg), the operation and its work order or the warehouse, and *Copied From* is there only for who reads bills of materials. [Output](acceptance/6q1/output/16-after-the-repair-of-537-559-560.txt), for the next two as well |
-| [#559](https://github.com/objectstack-ai/hoterp/issues/559) | `93179db`, `2ff9c53` | Who does not read plans does not get the plans of an item any more, neither in the record nor in the list, cannot filter by them, and sees no such field. *Purchasing* reads a plan without its checks, and the table says so now. The whole role table was tried again on `93179db`: 62 answers as before. The one row of stock that differs at the end of that output is of an inspection that was deleted on purpose for #536, on the build before its repair. [Output](acceptance/6q1/output/21-before-the-release.txt), for `2ff9c53` |
+| [#559](https://github.com/objectstack-ai/hoterp/issues/559) | `93179db`, `2ff9c53` | Who does not read plans does not get the plans of an item any more, neither in the record nor in the list, cannot filter by them, and sees no such field. *Purchasing* reads a plan without its checks, and the table says so now. The whole role table was tried again on `93179db`: all 58 answers about roles agree. The one row of stock that differs at the end of that output is of an inspection that was deleted on purpose for #536, on the build before its repair. [Output](acceptance/6q1/output/21-before-the-release.txt), for `2ff9c53` |
 | [#560](https://github.com/objectstack-ai/hoterp/issues/560) | `93179db` | The manual and the message have the same words |
-| [#570](https://github.com/objectstack-ai/hoterp/issues/570) | `42ab671`, `2ff9c53` | *Bill* on an order, its lines and a receipt, *Enter Supplier's Bill* and *Settled Outside* name what waits or is held, with the inspection or the hold, also to a bookkeeper, who may not open an inspection. The draft stays as it was. [33 answers](acceptance/6q1/output/18-after-the-repair-of-570.txt), and the screens in both languages. Goods that somebody holds from *On Hand* name no receipt, so *Bill* does not name them. That is on purpose and was not tried |
+| [#570](https://github.com/objectstack-ai/hoterp/issues/570) | `42ab671`, `2ff9c53` | *Bill* on an order, its lines and a receipt, *Enter Supplier's Bill* and *Settled Outside* name what waits or is held, with the inspection or the hold, also to a bookkeeper, who may not open an inspection. The draft stays as it was. A stock clerk, who has no *Bill*, is refused over REST, with a technical text. [33 answers](acceptance/6q1/output/18-after-the-repair-of-570.txt), and the screens in both languages. Goods that somebody holds from *On Hand* name no receipt, so *Bill* does not name them. That is on purpose and was not tried |
 
 **Decided by the design:** [#571](https://github.com/objectstack-ai/hoterp/issues/571). Since [#595](https://github.com/objectstack-ai/hoterp/pull/595) rule 214 says that the rest goes back on a return of its own, and EX-06-215 is in place of EX-06-186. On `2ff9c53` EX-06-215 gives
 [every answer](acceptance/6q1/output/21-before-the-release.txt) of the page. The refusal of the added line names the receipt and *Return*, in both languages, at the size of a phone too (that in Chinese).
 
 ### Speed of 20 inspected lines, again
 
-Against the target as it is since #595, on `2ff9c53` with the volume. [Every receipt](acceptance/6q1/output/20-speed-of-20-lines.txt).
+Against the target as it is since #595, on `2ff9c53` with the volume. [The figures, and every receipt but the 50 of the first row](acceptance/6q1/output/20-speed-of-20-lines.txt).
 
 | | Target | Seen |
 |---|---|---|
 | Nothing to seal, 50 times | 1 s | 0.77 s in the middle, the slowest 0.85 s |
 | While a pass of the audit log ran, 23 times | 1.3 s | 1.01 s, the slowest 1.20 s |
 | Between such passes, 105 times | 1 s | 0.84 s, **the slowest 1.10 s**, 3 above the target |
-| The first receipt after a start of the server, 5 times | | 2.14 s, the slowest 2.35 s |
+| The first receipt after a start of the server, in a pass, 5 times | 1.3 s | 2.14 s, **the slowest 2.35 s**, all 5 above the target |
 | The eight after it, in a pass, 20 times | 1.3 s | 1.20 s, **the slowest 1.34 s**, 3 above the target |
-| The eight after it, no pass, 20 times | 1 s | 0.98 s, **the slowest 1.07 s**, 7 above the target |
+| The eight after it, no pass, 20 times | 1 s | 0.97 s, **the slowest 1.07 s**, 7 above the target |
 
-So the target is met once the server has been running for some minutes. Before that it is missed now and then by up to a tenth of a second, and the very first receipt takes more than twice as
-long. For all but the first row the last full hour held 42,410 rows of the audit log and a pass took about 2 seconds. The server was started six times, because the passes come more often
+So the target is met once the server has been running for some minutes. Before that it is missed now and then by up to a tenth of a second, and the very first receipt takes about
+2 seconds. For all but the first row the last full hour held 42,410 rows of the audit log and a pass took about 2 seconds. The server was started six times, because the passes come more often
 after a start. Its clock was 75 minutes ahead, so that this hour was sealed.
 
 ### Examples that came later
 
-[EX-06-213 and EX-06-214](acceptance/6q1/output/17-examples-213-and-214.txt) were tried on `93179db` and give the calculated stock. Three things around them were repaired with
+[EX-06-213](acceptance/6q1/output/17-examples-213-and-214.txt) was tried on `93179db` and gives the calculated stock. EX-06-214 stopped there on a mistake of the script. It was tried on `c62a7af` and gives
+[every answer](acceptance/6q1/output/19-after-the-repair-of-590.txt). Three things around them were repaired with
 [#590](https://github.com/objectstack-ai/hoterp/issues/590) and [tried again](acceptance/6q1/output/19-after-the-repair-of-590.txt) on `c62a7af`: a receipt that can never be reversed says so and names the return to the supplier, *Return* is not misled by a draft
-that has too much, and outside work is not confirmed for half a piece (EX-05-127), also when such a line was confirmed before the update.
+that has too much, and outside work is not confirmed for half a piece (EX-05-127), also when such a line was confirmed before the update. The three
+DIFF in the first run of that output are wrong names of fields in the script; the two blocks were put right and run again.
 
 ### Two things about the platform, and what is not verified
 

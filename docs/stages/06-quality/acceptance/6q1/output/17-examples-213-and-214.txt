@@ -1,4 +1,4 @@
-EX-06-213 and EX-06-214, which joined the examples after the acceptance: on 93179db, 2026-12-27. Script: ex213.mjs. In 214 the refusal of the receipt does not name the return to the supplier yet: #590
+EX-06-213 and EX-06-214, which joined the examples after the acceptance: on 93179db, 2026-12-27. Script: ex213.mjs. EX-06-214 stopped on a mistake of the script, a field that does not exist. It was tried on c62a7af, output 19
 
 EX-06-213      fields of a line ["hold","material","material_issue"]
 EX-06-213      materials [[1,1,2,2],[2,2,2,2]]
