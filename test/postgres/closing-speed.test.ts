@@ -3,8 +3,9 @@ import { day } from '../fixtures/stock-company';
 import { loadMoney, loadOrders, loadVolume } from '../fixtures/volume';
 import { onThisMachine } from '../kit/in-time';
 import { runAccountsOffice } from '../money/accounts-office';
+import { exporting } from '../money/export/acts';
 
-/** docs/stages/03/design.md, *Speed*: with 1,000,000 ledger rows, 100,000 bills and 200,000 entries the running month in figures is there within 10 seconds, and a closing stays within the 30 that a button has. */
+/** docs/stages/03/design.md, *Speed*: with 1,000,000 ledger rows, 100,000 bills and 200,000 entries the running month in figures is there within 10 seconds, and a closing, or an export that has only its cost journals to make, stays within the 30 that a button has. */
 describe('The month in figures, beside 100,000 bills', () => {
   let office: Awaited<ReturnType<typeof runAccountsOffice>>;
   beforeAll(async () => {
@@ -23,18 +24,29 @@ describe('The month in figures, beside 100,000 bills', () => {
     return { took, data: answer.data };
   };
 
-  it('is there in time, and a month is closed in time', async () => {
+  it('is there in time, a month is closed in time, and so are its cost journals made', async () => {
     await office.closeThrough(day(-1));
     const took: Record<string, number> = {};
     took['the first closing, of all but the last 35 days'] = (await press('erp_close_accounts', { closed_through: day(-35) })).took;
     const running = await press('erp_running_month');
     took['the running month'] = running.took;
     took['the closing of that month'] = (await press('erp_close_accounts', { closed_through: day(-5) })).took;
-    console.log(`in milliseconds: ${JSON.stringify(took)}`);
     const [{ worth, owed, to_bill }] = await office.app.database.query<Record<'worth' | 'owed' | 'to_bill', string>>(`select (select sum(amount) from erp_value_ledger) as worth, (select sum(amount) from erp_receivable_entry where currency = 'USD') as owed,
       (select sum(to_bill_quantity * 10) from erp_sales_order_line) as to_bill`);
     const { stock, customers, delivered_not_billed } = running.data.figures;
     expect([stock.end, customers.open.find(({ currency }: { currency: string }) => currency === 'USD').owed, delivered_not_billed.at_cost, delivered_not_billed.at_price].map(Number)).toEqual([worth, owed, to_bill, to_bill].map(Number));
+
+    // The bills and payments have gone out before, so that the button comes to the cost journals at once.
+    await office.app.database.query(`insert into erp_accounting_export (id, organization_id, export_number, through, status, created_at) select 'volume-e', organization_id, 'AE-000000', '${day(-1)}', 'made', now() from erp_warehouse where id = 'volume-w1'`);
+    await Promise.all(['sales_bill', 'purchase_bill', 'customer_payment', 'supplier_payment'].map((table) => office.app.database.query(`update erp_${table} set accounting_export = 'volume-e'`)));
+    const begun = performance.now();
+    const made = await exporting(office).make(day(-1));
+    took['an export with the cost journals of both closings'] = Math.round(performance.now() - begun);
+    console.log(`in milliseconds: ${JSON.stringify(took)}`);
+    expect(made, made.message).toMatchObject({ ok: true, data: { status: 'made' } });
+    const [{ booked, closed }] = await office.app.database.query<Record<'booked' | 'closed', string>>(`select (select sum(coalesce(debit, 0) - coalesce(credit, 0)) from erp_export_row where booked_for = 'stock') as booked,
+      (select sum(amount) from erp_value_ledger where value_date <= '${day(-5)}') as closed`);
+    expect(Number(booked)).toBe(Number(closed));
     expect(took['the running month']).toBeLessThan(onThisMachine(10_000));
     expect(Math.max(...Object.values(took))).toBeLessThan(onThisMachine(30_000));
   }, 200_000);
