@@ -17,6 +17,7 @@ the design says who is right, and where the design is silent, the question goes 
 | `requests.ts` | purchase requests: `saveRequest`, `submit`, `withdraw`, `reject`, `closeRequest`, `setRequestLine`, `orderRequested`, `requestLow`, `request` |
 | `bills.ts` | bills and credits on both sides, credit limit: `saveBill`, `postBill`, `reverseBill`, `bill`, `credit`, `acceptDifference`, `showBill` and the rest, all in `model.money` |
 | `money.ts` | who owes what: payments, `match`, `undo`, `writeOff`, `items`, `entries`, `balance`, `ageing`, `statement` |
+| `approvals.ts` | money that goes out (rule 95): which payments and suppliers' bills need an approval, and when one still holds. The calls are in `model.money` |
 | `export.ts`, `month.ts` | what an export holds (rules 90 to 92 without the cost journal), and bills and money of the *month in figures* (rule 89) |
 | `money-data.ts`, `sharing.ts` | exchange and tax rates, terms, categories and accounts; *Sharing an amount* |
 | `making.ts` | bills of materials, work orders, issues, returns, reports and the trail of a batch: everything under `model.making` |
@@ -56,7 +57,8 @@ and those of part 4B in `examples-04-orders.test.ts`, with `rules-04-orders.test
 missing. The examples of
 stage 2 about screens, notices, imports, paper and speed are not here; `requests.test.ts` has those about requests, and points of their rules. `examples-03-approvals.test.ts` has the examples of 27 December about approvals of credit. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `examples-03-answers.test.ts` and
 `examples-03-additions.test.ts` to those that were added on 24 and 25 December, `rules-03.test.ts` to
-points of its rules; `money-bench.ts` is what these two share. `examples-03-suppliers-paper.test.ts` has those of 27 December about rules 69 to 71. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
+points of its rules; `money-bench.ts` is what these two share. `examples-03-suppliers-paper.test.ts` has those of 27 December about rules 69 to 71, `examples-03-large-payments.test.ts` those
+of the same day about approvals of payments and bills (rule 95), and EX-03-235 and 236. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
 `cost-bench.ts` are the same for costs, `examples-06-quality.test.ts`, `rules-06-quality.test.ts`,
 `rules-06-quality-outside.test.ts` and `quality-bench.ts` for inspection.
 `examples-05-planning.test.ts`, `examples-05-outside.test.ts` and `examples-05-cost.test.ts` hold it to every example of stage 5,
@@ -216,6 +218,15 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
 - **The total for an approval** counts goods that are billed at the price of their bill where the order has a lower one by now. The bill's price is compared for
   what its unit held when it was posted. A line with goods at two tax rates is rounded once, and the cent that this changes is on the rate of the rest.
   *Settled outside* counts like a bill, at its price and not at the amount that was typed.
+- **Approvals of money that goes out** (rule 95). `setApprovalAmounts({ payments, bills })` writes the two amounts in Settings, `null` for an empty one; both are
+  empty in a new model. `approvePayment`, `takePaymentApprovalBack`, `approveBill` and `takeBillApprovalBack` are the buttons. On a draft that needs none *Approve*
+  answers `needsNone`, also where the app refuses, and writes nothing. `payment(id)` and `showBill(id)` have `approval`, with the amount and what was left over in the currency
+  of the document, and on a draft `approvalState`, as of its last save. `by` is the set of whoever approved: compare the person with who pressed the button in the app.
+- **A line of a payment has a number**, `line`, as a line of a bill has. Give each line that stays its number when a draft is saved again: one without is new, and a new
+  line for an order takes the approval off. Rows of the app that are saved one by one are one save each.
+- `story({ …, money: { approvals: true } })` fills in, empties and sets to zero the two amounts, and approves, changes and posts payments and bills, some in dinars on a day without a
+  rate. `APPROVAL_STEPS` are its steps. Without the switch a story is as before, and no amount is set. Compare `approvalState` only after a save or a button on that draft.
+- *Accept difference* keeps by how much a price is above the one that *Bill* would give, in the unit of the line (rule 71).
 - `today` counts: Undo, a write-off of ticked items and a document without a date are dated by the clock of the model.
 
 It leaves out what is only shown or printed, *Propose*, *inactive* of terms, categories and accounts, an installation without a company

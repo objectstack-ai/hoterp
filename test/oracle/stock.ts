@@ -136,6 +136,8 @@ export type Answer =
       receiptsPassedOver?: string[];
       /** What *Pay* says of bills whose goods are not all here, in the base unit (rule 70). */
       notHere?: { bill: string; item: string; quantity: string }[];
+      /** *Approve* on a draft that needs no approval: nothing is written (rule 95). */
+      needsNone?: true;
       /** Bills with a line below zero of which *Credit* takes goods: it does not give that line back (rule 58). */
       deductions?: string[];
     }

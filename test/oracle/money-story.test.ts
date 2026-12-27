@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { Bill } from './bills';
 import { booksOf, broken } from './holds';
 import { createModel, type Answer, type Model } from './model';
+import { parseDecimal } from './decimal';
 import { brokenMoney, moneyBooksOf, writtenIntoClosed, type MoneyBooks } from './money-holds';
-import { MONEY_KINDS, MONEY_STEPS } from './money-story';
+import { APPROVAL_STEPS, MONEY_KINDS, MONEY_STEPS } from './money-story';
 import { KINDS, play, settle, story, world, type AnyStep, type Kind, type StoryOptions } from './story';
 
 const TODAY = '2026-12-23';
@@ -142,7 +143,7 @@ describe('random stories with bills and payments', () => {
     expect(rules.filter((rule) => !met.has(`money ${rule}`))).toEqual([]);
     expect(['confirm 85', 'post document 85', 'reverse document 40', 'reverse 59', 'cancel 32'].filter((one) => !met.has(one))).toEqual([]);
     const all = [
-      ...MONEY_STEPS, 'sales bill', 'sales credit', 'sales opening', 'sales settled outside', 'purchase bill', 'purchase credit', 'purchase opening', 'purchase settled outside',
+      ...[...MONEY_STEPS].filter((step) => !(APPROVAL_STEPS as readonly string[]).includes(step)), 'sales bill', 'sales credit', 'sales opening', 'sales settled outside', 'purchase bill', 'purchase credit', 'purchase opening', 'purchase settled outside',
       'USD', 'JPY', 'KWD', 'a total of zero', 'a difference accepted', 'one bill for several orders', 'for goods sent back', 'a plain line', 'sales credit price only',
       'sales credit with quantity', 'purchase credit price only', 'purchase credit with quantity', 'received', 'paid back', 'paid', 'received back', 'a deposit', 'a deposit used',
       'paid and written off', 'an order passed over', 'a reversal exported', 'an Undo exported',
@@ -175,6 +176,80 @@ describe('random stories with bills and payments', () => {
       expect(brokenMoney(moneyBooksOf(model))).toEqual([]);
     }
     expect(Object.values(met).every((times) => times > 0), JSON.stringify(met)).toBe(true);
+  });
+
+  /** Rule 95, looked at from outside: what was posted, with the amounts in Settings and the rates as they were then. */
+  it('let no large payment or bill through without an approval where that is asked for, and stop nothing while the amounts are empty', () => {
+    const met: Record<string, number> = {};
+    const meet = (what: string) => (met[what] = (met[what] ?? 0) + 1);
+    for (const seed of SEEDS) {
+      let amounts: { payments: string | null; bills: string | null } = { payments: null, bills: null };
+      let books = '[]';
+      let approved = new Set<string>();
+      const { model } = retell({ seed, money: { approvals: true } }, ({ money }, step, answer) => {
+        const title = `seed ${seed}: ${JSON.stringify(step)}`;
+        const most = step.do === 'post payment' ? amounts.payments : amounts.bills;
+        const drafts = [...money.payments().map((id) => money.payment(id)), ...money.bills().map((id) => money.showBill(id))];
+        const [before, now] = [{ books, approved }, JSON.stringify(drafts)];
+        [books, approved] = [now, new Set(drafts.filter(({ status, approval }) => status === 'draft' && approval).map(({ id }) => id))];
+        if (answer.ok && (APPROVAL_STEPS as readonly string[]).includes(step.do)) meet(step.do);
+        if (!answer.ok) {
+          expect(now, `${title} was refused`).toBe(before.books);
+          if (answer.rule === 95 && (step.do === 'post payment' || step.do === 'post money bill')) {
+            expect(most, title).not.toBeNull();
+            for (const why of ['above', 'no exchange rate', 'in advance on', 'are left over']) if (answer.says.includes(why)) meet(`${step.do}: ${why}`);
+            if (answer.says.includes('were approved')) meet('refused with an approval');
+          }
+        } else if (step.do === 'set approval amounts') {
+          amounts = { payments: step.payments, bills: step.bills };
+          for (const [name, value] of Object.entries(amounts)) meet(`${name} ${value === null ? 'empty' : value === '0' ? 'zero' : 'filled in'}`);
+        } else if (answer.needsNone) {
+          meet('needs none');
+          expect(now, title).toBe(before.books);
+        } else if (step.do === 'save payment' || step.do === 'save money bill') {
+          const [id, state] = step.do === 'save payment' ? [step.payment.id, money.payment(step.payment.id)] : [step.bill.id, money.showBill(step.bill.id)];
+          if (before.approved.has(id)) meet(state.approval ? 'an approval stays with a save' : 'an approval goes with a save');
+        } else if (most !== null && (step.do === 'post payment' || step.do === 'post money bill')) {
+          const inCompany = (value: string, currency: string, date: string) => {
+            const rate = currency === 'USD' ? { buys: 1 } : money.exchangeRates().filter((one) => one.currency === currency && one.from <= date).at(-1);
+            return rate && Number(value) / Number(rate.buys);
+          };
+          // A cent and a half for what is rounded.
+          const isLarge = (value: string, currency: string, date: string) => (inCompany(value, currency, date) ?? Infinity) > Number(most) + 0.015;
+          if (step.do === 'post payment') {
+            const { kind, currency, date, amount, approval } = money.payment(step.payment);
+            if (kind === 'received' || kind === 'received back') return void meet('money that comes in');
+            // What is left over is the payment's own item, less what its lines took of it.
+            const own = parseDecimal(amount)! - money.matches().filter(({ by, items }) => by === step.payment && items.includes(step.payment)).reduce((sum, one) => sum + parseDecimal(one.amount)!, 0n)
+              - money.items(kind === 'paid' ? 'purchase' : 'sales').filter((item) => item.document === step.payment && item.kind === 'deposit').reduce((sum, item) => sum + parseDecimal(item.amount.replace('-', ''))!, 0n);
+            if (!isLarge(amount, currency, date) && own === 0n) return;
+            meet('a payment with an approval');
+            expect(Number(approval?.amount ?? -1), title).toBeGreaterThanOrEqual(Number(amount));
+            expect(parseDecimal(approval!.leftOver)! >= own, title).toBe(true);
+          } else if (step.do === 'post money bill') {
+            const { side, kind, currency, date, lines, approval } = money.showBill(step.bill);
+            const without = lines.filter(({ goods }) => goods === null).reduce((sum, line) => sum + Number(line.amount) + Number(line.tax), 0);
+            if (side === 'sales' || kind !== 'bill' || !isLarge(String(without), currency, date)) return;
+            meet('a bill with an approval');
+            expect(Number(approval?.amount ?? -1), title).toBeGreaterThanOrEqual(without - 0.000001);
+          }
+        }
+      });
+      expect(brokenMoney(moneyBooksOf(model))).toEqual([]);
+    }
+    const all = [
+      ...APPROVAL_STEPS, 'payments empty', 'payments zero', 'payments filled in', 'bills empty', 'bills zero', 'bills filled in', 'needs none', 'money that comes in',
+      'post payment: above', 'post payment: no exchange rate', 'post payment: in advance on', 'post payment: are left over', 'post money bill: above', 'refused with an approval',
+      'an approval stays with a save', 'an approval goes with a save', 'a payment with an approval', 'a bill with an approval',
+    ];
+    expect(all.filter((what) => (met[what] ?? 0) < 5), JSON.stringify(met)).toEqual([]);
+  });
+
+  it('hold nothing that is refused with approvals either, when refusals are off', () => {
+    for (const seed of SEEDS.slice(0, 10)) {
+      const { answers } = retell({ seed, kinds: { refusals: false }, money: { approvals: true } });
+      expect(answers.filter((answer) => !answer.ok)).toEqual([]);
+    }
   });
 
   it('hold only the kinds that are switched on, and dates in the past only when asked for', () => {

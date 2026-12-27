@@ -61,6 +61,8 @@ const TABLE = {
   'set a credit limit': ['accounts manager'],
   'approve credit': ['accounts manager'],
   'take an approval back': ['accounts manager'],
+  'approve a payment or bill': ['accounts manager'],
+  'set the amounts for approvals': ['accounts manager'],
   'close the accounts': ['accounts manager'],
   'make an export': ['accounts', 'accounts manager'],
   'take back an export': ['accounts manager'],

@@ -1,0 +1,95 @@
+/**
+ * Money that goes out: rule 95 of docs/stages/03/design.md, written from the design alone. Which payments and which suppliers' bills wait for
+ * the accounts manager, and when an approval still holds. What it is worked out from is in `money.ts` and `bills.ts`. ⛔ A card that writes
+ * posting code does not edit it.
+ */
+import { formatDecimal } from './decimal';
+import type { MoneyData } from './money-data';
+import { ADMINISTRATOR, type PermissionSet } from './roles';
+import { refuse, type Day, type Decimal, type Done, type Stock } from './stock';
+import type { Undo } from './undo';
+
+/** The two amounts in Settings, in the company currency. `null` is empty: nobody has to approve. */
+export interface ApprovalAmounts { payments: Decimal | null; bills: Decimal | null }
+/** What a draft says of it, as of its last save. */
+export type ApprovalState = 'not needed' | 'needed' | 'given';
+
+/** `amount` and `leftOver` are in the currency of the document. On a bill nothing is left over. */
+export interface Approval { by: PermissionSet[]; at: number; amount: bigint; leftOver: bigint }
+/** What a document asks to be let through. */
+export interface Asked {
+  id: string;
+  /** Which of the two amounts it is held against. */
+  against: keyof ApprovalAmounts;
+  currency: string;
+  date: Day;
+  /** Of a payment; or of the lines without goods of a bill, with their tax. */
+  amount: bigint;
+  leftOver: bigint;
+  /** The lines for purchase orders, with what is left to pay in advance on each order. */
+  advances: { order: string; amount: bigint; left: bigint }[];
+}
+
+export type Approvals = ReturnType<typeof createApprovals>;
+
+export function createApprovals({ allow, now }: Stock['inside'], data: MoneyData['inside'], { set, act }: Undo, homeCurrency: string) {
+  const amounts: Record<keyof ApprovalAmounts, bigint | null> = { payments: null, bills: null };
+
+  /** Why somebody has to approve, or `null` when nobody has to. */
+  const reasonFor = ({ against, currency, date, amount, leftOver, advances }: Asked): string | null => {
+    const most = amounts[against];
+    if (most === null || amount <= 0n) return null;
+    const exchange = data.exchangeOn(currency, date);
+    if (!exchange) return `there is no exchange rate for ${currency} on ${date}`;
+    // Zero means everything, also what is worth less than half a cent.
+    if (most === 0n || data.toCompany(amount, exchange) > most) return `it is above ${formatDecimal(most)} ${homeCurrency}`;
+    const beyond = advances.find((one) => one.amount > one.left);
+    if (beyond) return `${formatDecimal(beyond.left)} are left to pay in advance on ${beyond.order}`;
+    return leftOver > 0n ? `${formatDecimal(leftOver)} are left over` : null;
+  };
+  const holds = (approval: Approval | null, { amount, leftOver }: Asked) => approval !== null && amount <= approval.amount && leftOver <= approval.leftOver;
+
+  const inside = {
+    amounts,
+    /** `asked` is `null` for what nobody ever has to approve. */
+    stateOf: (approval: Approval | null, asked: Asked | null): ApprovalState =>
+      asked === null || reasonFor(asked) === null ? 'not needed' : holds(approval, asked) ? 'given' : 'needed',
+    /** For Post: works it out anew. */
+    check: (approval: Approval | null, asked: Asked | null) => {
+      const reason = asked && reasonFor(asked);
+      if (!asked || reason === null || holds(approval, asked)) return;
+      const before = approval === null ? '' : `, and ${formatDecimal(approval.amount)} with ${formatDecimal(approval.leftOver)} left over were approved`;
+      refuse(95, `${asked.id} needs an approval by the accounts manager: ${reason}${before}`);
+    },
+    /** *Approve*: a new approval, or `null` on a draft that needs none. */
+    approve: (asked: Asked | null, by: PermissionSet[]): Approval | null =>
+      (asked === null || reasonFor(asked) === null ? null : { by: [...by], at: now(), amount: asked.amount, leftOver: asked.leftOver }),
+    show: (approval: Approval | null) => approval && { ...approval, amount: formatDecimal(approval.amount), leftOver: formatDecimal(approval.leftOver) },
+  };
+
+  /** The buttons *Approve* and *Take Approval Back* on one kind of draft. */
+  const buttons = <D extends { id: string; status: string; approval: Approval | null; approvalState: ApprovalState }>(find: (id: string) => D, askedOf: (draft: D) => Asked | null) => {
+    const draftOf = (id: string): D => {
+      const draft = find(id);
+      return draft.status === 'draft' ? draft : refuse(8, `${id} is already ${draft.status}`);
+    };
+    const write = (draft: D, approval: Approval | null) => set(draft as Pick<D, 'approval' | 'approvalState'>, { approval, approvalState: inside.stateOf(approval, askedOf(draft)) });
+    return {
+      approve: (id: string, by: PermissionSet[] = ADMINISTRATOR) => act((): Done | void => {
+        allow(by, 'approve a payment or bill');
+        const draft = draftOf(id);
+        const approval = inside.approve(askedOf(draft), by);
+        if (approval === null) return { needsNone: true };
+        write(draft, approval);
+      }),
+      takeBack: (id: string, by: PermissionSet[] = ADMINISTRATOR) => act(() => {
+        allow(by, 'take an approval back');
+        const draft = draftOf(id);
+        if (draft.approval === null) refuse(95, `${id} has no approval to take back`);
+        write(draft, null);
+      }),
+    };
+  };
+
+  return { inside: { ...inside, buttons } };
+}
