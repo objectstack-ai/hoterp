@@ -1579,3 +1579,17 @@ Rules 26, 29, 31, 46.
 503 items run low, 7 pieces each. Request on all of them: two draft requests, **500** and **3** lines. Both are submitted; Order on their 503 lines from one supplier: two draft orders, **500** and **3** lines. Order again: nothing.
 
 Rules 46, 47, 49.
+
+## Added after the acceptance
+
+### EX-02-146 What drafts ask for already
+
+On a submitted request stand 10 DESK. A draft purchase order has a line of 2.5 DESK for that line, which Confirm would refuse. *Order* is
+pressed on the line of the request. In a second case the draft has 4 DESK. In a third there is no request: the level of DESK at MAIN has the
+minimum 5 and the target 10, there is none, DESK has a unit *pack* of 2.5 pieces, and two draft requests ask for 1.00001 and for 0.99999
+pack. *Request* on the level.
+
+**Answer.** 10 − 2.5 = 7.5: a draft for 8, and the answer names the first draft. In the second case a draft for 6, and the answer names the
+first draft too. In the third 2.500025 + 2.499975 = 5: a draft for 5, and the answer names both.
+
+Rules 2, 47, 49.
