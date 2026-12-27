@@ -171,7 +171,8 @@ their own words, quoted in the PR.
   `units-entered.ts` in `src/logic/`: there an amount of money or stock can come out wrong. Any other PR, also one that changes no code or
   only `test/oracle/`, is reviewed by a fresh session of Opus 5.6. Who reviews a PR of `test/oracle/` reviews no code of the app in that
   session. (Decided on 2026-12-26 by the maintainer of the seat
-  repo:hoterp@os-wangyibo, for that seat: 「只审关键的」. What holds between the seats stands in #423.)
+  repo:hoterp@os-wangyibo, for that seat: 「只审关键的」, and on 2026-12-27 these folders and files, with the two rules below on who reads
+  first and what is read again: 「三条都采用」. What holds between the seats stands in #423.)
 - **Where Fable reviews code of the app or an acceptance record, Opus 5.6 reviews the whole PR first**, and Fable reads the commit that
   passed. Fable asks only this: can a ledger row, a balance, an amount, a cost or a credit limit come out wrong, for one person, for two at
   once and at the stage's volume; can anybody see or do what the role table refuses; and does an acceptance record show what the agreed
