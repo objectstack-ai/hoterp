@@ -86,7 +86,7 @@ has to name the fields, otherwise they stay hidden:
 | Stock movements | On the lines of bills: **Movement Line**. For editing if the set enters bills |
 | Stock counts | On the line of a cost entry: **Count Line**. For editing if the set enters costs |
 
-This matters only for somebody who also holds a position that hides the field. The machines and maintenance jobs are the exception: everybody sees them by the set *Employee*, which hides their supplier.
+This matters for somebody who also holds a position that hides the field, or that shows it without letting it be changed: then they cannot enter it. The inspection plans of items, the supplier of a machine and the outside firm of a maintenance job concern everybody, because the set *Employee* hides them.
 
 A set that opens customers shows **On Hold** only with the capability **See which customers are on hold**.
 
