@@ -122,10 +122,10 @@ test.describe('on a phone', () => {
 });
 
 const REPORT = {
-  English: { locale: 'en-US', menu: 'Workshop Quality', heads: ['Item', 'Number', 'Operation', 'Inspected', 'Not OK in Percent'] },
-  Chinese: { locale: 'zh-CN', menu: '车间质量', heads: ['物料', '序号', '工序', '已检验数量', '不合格率'] },
+  English: { locale: 'en-US', reports: 'Reports', menu: 'Workshop Quality', heads: ['Item', 'Number', 'Operation', 'Inspected', 'Not OK in Percent'] },
+  Chinese: { locale: 'zh-CN', reports: '报表', menu: '车间质量', heads: ['物料', '序号', '工序', '已检验数量', '不合格率'] },
 };
-for (const [language, { locale, menu, heads }] of Object.entries(REPORT)) {
+for (const [language, { locale, reports, menu, heads }] of Object.entries(REPORT)) {
   test.describe(`in ${language}`, () => {
     test.use({ locale });
 
@@ -140,6 +140,7 @@ for (const [language, { locale, menu, heads }] of Object.entries(REPORT)) {
       const [inspected, notOk] = [assembled.length * 10, assembled.reduce((sum, { not_ok_quantity }) => sum + Number(not_ok_quantity), 0)];
 
       await openInItsLanguage(page, room.app, room.users.qualityManager, 'erp_inspection');
+      await page.getByRole('button', { name: reports }).last().click(); // the group inside Quality
       await page.getByRole('link', { name: menu }).click();
       const report = page.getByRole('main');
       const row = report.getByRole('row').filter({ hasText: 'Assemble' });
@@ -167,6 +168,7 @@ test('the report has no row for a month in which nothing of an operation was ins
   await finished('Assemble', 1);
   await finished('Pack', 1);
   await openAs(page, room.app, room.users.qualityManager, 'erp_inspection');
+  await page.getByRole('button', { name: 'Reports' }).last().click(); // the group inside Quality
   await page.getByRole('link', { name: 'Workshop Quality' }).click();
   const row = (name: string) => page.getByRole('main').getByRole('row').filter({ hasText: name });
   await expect(row('Pack')).toHaveCount(1);

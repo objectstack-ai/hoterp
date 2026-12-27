@@ -193,6 +193,7 @@ for (const [screen, use, language, locale, said, code] of [
 
 test('the menu of the accounts manager has nothing of costs, closing and the export, which come with a later version', async ({ page }) => {
   await openInItsLanguage(page, office.app, office.users.accountsManager, 'dashboard/erp_accounts_home');
+  await page.getByRole('button', { name: 'Settings', exact: true }).last().click(); // the group inside Money
   for (const name of ['Receivables', 'Payables', 'Exchange Rates']) await expect(page.getByRole('link', { name, exact: true })).toHaveCount(1);
   for (const name of ['Closings', 'Exports', 'Item Costs', 'Costs Missing', 'Cost Entries', 'Margins', 'Value Ledger']) await expect(page.getByRole('link', { name, exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Costs', exact: true })).toHaveCount(0);
