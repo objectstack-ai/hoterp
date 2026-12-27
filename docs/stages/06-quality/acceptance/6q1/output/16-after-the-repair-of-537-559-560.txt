@@ -1,0 +1,187 @@
+#537, #559 (its first point) and #560, repaired by #578: tried on 93179db, on 2026-12-27, on databases made by earlier builds. Scripts: rep559.mjs, scr559.cjs, rep560.mjs; the whole role table again with roles1.mjs
+
+559 ok   fay: reads the item; gets its plans just as they read plans (no): [true,[false]]
+559        filter by the plan: 403 PERMISSION_DENIED
+559 ok   fay: the id of the plan is anywhere in the answers: false
+559 ok   quinn: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   quinn: the id of the plan is anywhere in the answers: true
+559 ok   ines: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   ines: the id of the plan is anywhere in the answers: true
+559 ok   ivo: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   ivo: the id of the plan is anywhere in the answers: true
+559 ok   keira: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   keira: the id of the plan is anywhere in the answers: true
+559 ok   cody: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   cody: the id of the plan is anywhere in the answers: true
+559 ok   martin: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   martin: the id of the plan is anywhere in the answers: true
+559 ok   petra: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   petra: the id of the plan is anywhere in the answers: true
+559 ok   shane: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   shane: the id of the plan is anywhere in the answers: true
+559 ok   paul: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   paul: the id of the plan is anywhere in the answers: true
+559 ok   sara: reads the item; gets its plans just as they read plans (no): [true,[false]]
+559        filter by the plan: 403 PERMISSION_DENIED
+559 ok   sara: the id of the plan is anywhere in the answers: false
+559 ok   finn: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   finn: the id of the plan is anywhere in the answers: true
+559 ok   evan: reads the item; gets its plans just as they read plans (no): [true,[false]]
+559        filter by the plan: 403 PERMISSION_DENIED
+559 ok   evan: the id of the plan is anywhere in the answers: false
+559 ok   ada: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   ada: the id of the plan is anywhere in the answers: true
+559 ok   olive: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   olive: the id of the plan is anywhere in the answers: true
+559 ok   quality manager changes a plan of the item: done
+559 ok   master data renames the item: done
+559 ok   the plans are as they were: [true,true,null]
+559 ok   sales writes a plan: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+559 ok   it stays: "W2_T-U52zuhLs6i0"
+559      operations [[10,"Assemble",true],[20,"Pack",true]]
+559 ok   the receipt by a clerk, who may read plans or not, makes its inspection: [true,true]
+559 ok   Place of pieces: "10 · Assemble · WO-000109"
+559 ok   Place of goods: "MAIN-VZEJ1F"
+559 ok   Place of goods, and where they stand: "Shelf 3 at goods in · MAIN-VZEJ1F"
+559 ok   fay: Copied From just as they read bills (no): false
+559 ok   quinn: Copied From just as they read bills (yes): true
+559 ok   ines: Copied From just as they read bills (no): false
+559 ok   ivo: Copied From just as they read bills (no): false
+559      keira: does not read operations
+559 ok   cody: Copied From just as they read bills (no): false
+559 ok   martin: Copied From just as they read bills (yes): true
+559 ok   petra: Copied From just as they read bills (yes): true
+559 ok   shane: Copied From just as they read bills (no): false
+559 ok   paul: Copied From just as they read bills (no): false
+559 ok   sara: Copied From just as they read bills (no): false
+559 ok   finn: Copied From just as they read bills (no): false
+559      evan: does not read operations
+559 ok   ada: Copied From just as they read bills (yes): true
+559 ok   olive: Copied From just as they read bills (yes): true
+559      52 answers as calculated, 0 not
+
+On the screens: items and operations
+en-US sara.lane item: restricted 0 plan fields 
+en-US evan.park item: restricted 0 plan fields 
+en-US fay.holt item: restricted 0 plan fields 
+en-US quinn.ross item: restricted 0 plan fields Inspect When Received,Inspect When Made
+en-US shane.cole operation: Copied From false restricted: []
+en-US petra.lind operation: Copied From true restricted: []
+en-US sara.lane operation: Copied From false restricted: [ ' Reported Yes Inspection Plan Restricted record' ]
+en-US fay.holt operation: Copied From false restricted: [ ' Reported Yes Inspection Plan Restricted record' ]
+zh-CN sara.lane item: restricted 0 plan fields 
+zh-CN evan.park item: restricted 0 plan fields 
+zh-CN fay.holt item: restricted 0 plan fields 
+zh-CN quinn.ross item: restricted 0 plan fields 收货时检验,生产完成时检验
+zh-CN shane.cole operation: Copied From false restricted: []
+zh-CN petra.lind operation: Copied From true restricted: []
+zh-CN sara.lane operation: Copied From false restricted: [ '数 0 加工分钟数 0 计划分钟数 0 报工 是 检验方案 受限记录' ]
+zh-CN fay.holt operation: Copied From false restricted: [ '数 0 加工分钟数 0 计划分钟数 0 报工 是 检验方案 受限记录' ]
+
+On the screens: cards of a phone, and the list on a computer
+en-US card IN-000126: IN-000126 Desk DESK-WE4WQ8 · 10 · Assemble · WO-000002 · Open
+en-US card IN-000127: IN-000127 Desk DESK-WE4WQ8 · MAIN-WE4WQ6 · Open
+en-US card IN-000128: IN-000128 Desk DESK-WE4WQ8 · Shelf 3 at goods in · MAIN-WE4WQ6 · Open
+errors []
+en-US computer:  Number Item Quantity Place Status Kind Warehouse Work Order Operation Batch Supplier Plan To Look At Inspector | [
+  ' IN-000126 Desk DESK-WE4WQ8 5 piece 10 · Assemble · WO-000002 Open Made — WO-000002 10 · Assemble — — Plan WE4WQ7 — —',
+  ' IN-000127 Desk DESK-WE4WQ8 6 piece MAIN-WE4WQ6 Open Received MAIN-WE4WQ6 — — — MILL-WE4WQA Plan WE4WQ7 — —',
+  ' IN-000128 Desk DESK-WE4WQ8 2 piece Shelf 3 at goods in · MAIN-WE4WQ6 Open Received MAIN-WE4WQ6 — — — MILL-WE4WQB Plan WE4WQ7 — —'
+]
+zh-CN card IN-000126: IN-000126 Desk DESK-WE4WQ8 · 10 · Assemble · WO-000002 · 待检验
+zh-CN card IN-000127: IN-000127 Desk DESK-WE4WQ8 · MAIN-WE4WQ6 · 待检验
+zh-CN card IN-000128: IN-000128 Desk DESK-WE4WQ8 · Shelf 3 at goods in · MAIN-WE4WQ6 · 待检验
+errors []
+zh-CN computer:  单号 物料 数量 地点 状态 类型 仓库 生产工单 工序 批次 供应商 检验方案 抽检数量 检验员 | [
+  ' IN-000126 Desk DESK-WE4WQ8 5 件 10 · Assemble · WO-000002 待检验 生产 — WO-000002 10 · Assemble — — Plan WE4WQ7 — —',
+  ' IN-000127 Desk DESK-WE4WQ8 6 件 MAIN-WE4WQ6 待检验 收货 MAIN-WE4WQ6 — — — MILL-WE4WQA Plan WE4WQ7 — —',
+  ' IN-000128 Desk DESK-WE4WQ8 2 件 Shelf 3 at goods in · MAIN-WE4WQ6 待检验 收货 MAIN-WE4WQ6 — — — MILL-WE4WQB Plan WE4WQ7 — —'
+]
+
+#560
+Rework for a draft work order: false WO-000003 has not been released yet. Release it first.
+the manual has it: true
+
+The role table again. The one row of stock that does not agree is the goods whose inspection and hold were deleted on purpose on the old build, for #536
+1 plans ok   read a plan (the table has no Purchasing here): ["inspector","quality manager","stock clerk","stock manager","shop floor","production","purchasing","master data","administrator"]
+2 plan of an item ok   read the plan of an item: ["inspector","quality manager","stock clerk","stock manager","shop floor","production","purchasing","master data","administrator"]
+2 plan of an item      refused otherwise: employee 200 undefined; fetches materials 200 undefined; sales 200 undefined
+3 received without inspection ok   read it: ["inspector","quality manager","stock clerk","stock manager","purchasing","master data","administrator"]
+3 received without inspection ok   read the price beside it (stock manager and purchasing by stage 2): ["stock manager","purchasing","administrator"]
+3 received without inspection      refused otherwise: inspector 200 undefined; quality manager 200 undefined; stock clerk 200 undefined; master data 200 undefined
+1 plans ok   read its checks: ["inspector","quality manager","stock clerk","stock manager","shop floor","production","administrator"]
+1 plans ok   make a plan: ["quality manager","administrator"]
+3 received without inspection ok   set it: ["quality manager","administrator"]
+3 received without inspection ok   the quality manager changes the price: refused, "[Security] Field write denied: not permitted to edit [price] on 'erp_supplier_item'"
+2 plan of an item ok   set the plan of an item: ["quality manager","administrator"]
+2 plan of an item ok   the quality manager changes the name of an item: refused, "[Security] Field write denied: not permitted to edit [name] on 'erp_item'"
+2 plan of an item ok   makes an item: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+2 plan of an item ok   master data changes the name and keeps the plan: done
+2 plan of an item ok   the plan: "ii28HSZZtacxO_Vl"
+1 plans ok   change a plan: ["quality manager","administrator"]
+1 plans ok   add a check: ["quality manager","administrator"]
+4 inspections ok   read an inspection: ["inspector","quality manager","stock clerk","stock manager","shop floor","fetches materials","production","purchasing","sales","administrator"]
+5 holds and decisions ok   read a hold: ["inspector","quality manager","stock clerk","stock manager","shop floor","fetches materials","production","purchasing","sales","administrator"]
+1 plans ok   delete a plan: ["quality manager","administrator"]
+5 holds and decisions ok   read a decision: ["inspector","quality manager","stock clerk","stock manager","shop floor","fetches materials","production","purchasing","sales","administrator"]
+6 blocked batches ok   Block Batch: ["quality manager","administrator"]
+5 holds and decisions ok   Hold Goods: ["inspector","quality manager","stock clerk","stock manager","fetches materials","administrator"]
+4 inspections ok   Start: ["inspector","quality manager","administrator"]
+6 blocked batches ok   Unblock Batch: ["quality manager","administrator"]
+6 blocked batches ok   Where Did It Go: ["quality manager","stock clerk","stock manager","production","administrator"]
+6 blocked batches ok   What Is in It: ["quality manager","stock clerk","stock manager","production","administrator"]
+4 inspections ok   Finish: ["inspector","quality manager","administrator"]
+5 holds and decisions ok   Good after All: ["quality manager","administrator"]
+7 what a decision made, and other papers ok   read the return it drafted (others as stages 2 and 4 have it): ["inspector","quality manager","stock clerk","stock manager","production","purchasing","sales","administrator"]
+4 inspections ok   Accept: ["inspector","quality manager","administrator"]
+5 holds and decisions ok   Use as Is: ["quality manager","administrator"]
+7 what a decision made, and other papers ok   post it: ["stock clerk","stock manager","administrator"]
+7 what a decision made, and other papers ok   read the receipt (others as stages 2 and 4 have it): ["inspector","quality manager","stock clerk","stock manager","production","purchasing","sales","administrator"]
+7 what a decision made, and other papers ok   open the purchase order (prices): ["stock clerk","stock manager","production","purchasing","sales","administrator"]
+7 what a decision made, and other papers ok   inspector reads erp_batch: done
+7 what a decision made, and other papers ok   inspector reads erp_supplier: done
+7 what a decision made, and other papers ok   inspector reads erp_stock_balance: done
+7 what a decision made, and other papers ok   inspector reads erp_stock_movement: done
+4 inspections ok   Split: ["inspector","quality manager","administrator"]
+7 what a decision made, and other papers ok   quality manager reads erp_batch: done
+7 what a decision made, and other papers ok   quality manager reads erp_supplier: done
+7 what a decision made, and other papers ok   quality manager reads erp_stock_balance: done
+7 what a decision made, and other papers ok   quality manager reads erp_stock_movement: done
+7 what a decision made, and other papers ok   inspector reads a delivery: done
+7 what a decision made, and other papers ok   inspector reads a customer: done
+7 what a decision made, and other papers      inspector opens a line of a sales order: no, 403
+7 what a decision made, and other papers      inspector opens a line of a purchase order: no, 403
+7 what a decision made, and other papers ok   quality manager reads a delivery: done
+7 what a decision made, and other papers ok   quality manager reads a customer: done
+7 what a decision made, and other papers      quality manager opens a line of a sales order: no, 403
+7 what a decision made, and other papers      quality manager opens a line of a purchase order: no, 403
+8 export ok   export erp_inspection_plan: ["quality manager","stock manager","administrator"]
+8 export ok   export erp_inspection: ["quality manager","stock manager","administrator"]
+8 export ok   export erp_hold: ["quality manager","stock manager","administrator"]
+5 holds and decisions ok   Inspect Again: ["quality manager","administrator"]
+4 inspections ok   Choose Another Plan: ["quality manager","administrator"]
+5 holds and decisions ok   Scrap: ["quality manager","administrator"]
+4 inspections ok   fill in a row: ["inspector","quality manager","administrator"]
+4 inspections ok   Inspect Goods: ["inspector","quality manager","administrator"]
+5 holds and decisions ok   Return to Supplier: ["quality manager","administrator"]
+5 holds and decisions ok   Rework: ["quality manager","administrator"]
+5 holds and decisions ok   write cause and what we change: ["quality manager","administrator"]
+5 holds and decisions ok   a quality manager posts scrap of own accord: refused, "create erp_stock_movement {"movement_date":"2026-12-27","movement_type":"issue","reason":"scrap","from_warehouse":"a3dAcwiP8h35f9eV"}: 403 PERMISSION_DENIED You do not have permission to perform this action. Contact your administrator if you need access."
+AT THE END ok   rows that do not agree, ledger: 0
+AT THE END DIFF rows that do not agree, stock: 1 but calculated 0
+AT THE END ok   rows that do not agree, operations: 0
+AT THE END ok   rows that do not agree, made: 0
+AT THE END ok   rows that do not agree, decided: 0
+62 answers as calculated, 1 not

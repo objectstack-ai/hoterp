@@ -467,6 +467,16 @@ describe('Bills from suppliers, refused and allowed', () => {
     expect(await bill(cheaper, 0.52835)).toMatchObject(NEEDS_ACCEPTANCE);
   });
 
+  it('a refused price is shown with as many decimals as tell it from that of the order', async () => {
+    const order = await office.bought({ lines: [{ item: 'OIL', quantity: 10, unit: UNITS.usGallon, price: 2 }] });
+    const said = async (price: number, discount: number) =>
+      (await office.postBill(await office.withPaper(await office.draftPurchaseBill({ lines: [{ order_line: order.lines[0], quantity: 1, unit: UNITS.litre, price, discount }] })))).message;
+    // 0.53036 less 0.38 % is 0.528344632, and Bill gives 0.52834. In five decimals they are the same.
+    expect(await said(0.53036, 0.38)).toContain('0.528345 for OIL is more than the 0.52834 it was ordered at');
+    expect(await said(0.6, 0)).toContain('0.6 for OIL is more than the 0.52834 it was ordered at');
+    expect(await said(10, 0)).toContain('10 for OIL is more than the 0.52834 it was ordered at');
+  });
+
   describe('What is brought over from a spreadsheet', () => {
     const COLUMNS = 'Supplier,Their Bill Number,Kind,Bill Date,Due Date,Currency,Opening Amount,Note';
     const load = async (csv: string, matchFields?: string[]) => {
