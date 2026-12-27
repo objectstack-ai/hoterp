@@ -1,0 +1,131 @@
+#590, repaired by #602: tried on c62a7af, on 2026-12-27, on the database of the week, made by an earlier build. Scripts: half1.mjs (run on 42ab671, before the update), rep590.mjs, ex213.mjs, scr590d.mjs, scr590.cjs.
+Three DIFF of the first run were mistakes of the script (two names of fields that do not exist); those two blocks were put right and run again, below
+
+First run
+EX-05-127 ok   Order Outside Work again: done
+EX-05-127 ok   the second draft (EX-05-119): 18
+EX-05-127 ok   2.5 confirmed: refused, "Line 1: 2.5 for 20 Coat of WO-000012 is not possible, because FRAME-9IA456 is counted in whole numbers. Correct the quantity, or set it to what has been received."
+EX-05-127 ok   still a draft: "draft"
+EX-05-127 ok   2 confirmed: done
+EX-05-127 ok   18 confirmed: done
+EX-05-127      operation ["on_order_quantity=20.000000000000000000000000000000","to_order_quantity=0.000000000000000000000000000000"]
+EX-05-127 ok   nothing left to order: refused, "These purchase orders already have all of WO-000012 · 20 Coat: PO-000015, PO-000016."
+EX-05-127 ok   on order: [2,18]
+a product with 1 decimal ok   2.25 confirmed: refused, "Line 1: 2.25 for 20 Coat of WO-000013 has too many decimals, because FRAME-9IA45B has 1 at most. Correct the quantity, or set it to what has been received."
+a product with 1 decimal ok   nor from the list: "draft"
+a product with 1 decimal      it says {"succeeded":[],"failed":[{"id":"wSMA_kAiB6aFdqQs","message":"Not confirmed. Open the order and press Confirm there: it says what to correct."}]}
+a product with 1 decimal ok   2.5 confirmed: done
+2.5 confirmed before the update ok   both stay confirmed: ["confirmed","confirmed"]
+2.5 confirmed before the update ok   one with 2 received: Reopen: done
+2.5 confirmed before the update ok   Confirm as it is: refused, "Line 1: 2.5 for 20 Coat of WO-000010 is not possible, because FRAME-WODZB6 is counted in whole numbers. Correct the quantity, or set it to what has been received."
+2.5 confirmed before the update ok   set to 2: Confirm: done
+2.5 confirmed before the update ok   open: 0
+2.5 confirmed before the update ok   Order Outside Work: done
+2.5 confirmed before the update ok   the rest: [2,18]
+2.5 confirmed before the update ok   one with nothing received: Close: done
+2.5 confirmed before the update ok   Order Outside Work: done
+2.5 confirmed before the update ok   all 20 again: [2.5,20]
+EX-06-214, by a receipt ok   nobody decided since: reverse the issue first: refused, "MI-000015 has taken goods from HG-000017. Reverse it first."
+EX-06-214, by a receipt ok     it does not say never: false
+EX-06-214, by a receipt ok   1 of 4 used as is: no longer: refused, "PR-000019 can no longer be reversed: goods that MI-000015 took from HG-000017 came back, and somebody has decided about them since. To send the goods back to the supplier, press Return on PR-000019."
+EX-06-214, by a receipt      Take Back of it Only a decision to scrap pieces at an operation is taken back. What was decided otherwise stays.
+EX-06-214, by a receipt ok   the return: refused, "MI-000016 brought 4 LEG-9IA45H back to HG-000017, and only 3 are left on it, so it cannot be reversed."
+EX-06-214, by a receipt ok   the issue: refused, "MI-000015 cannot be reversed, because MI-000016 brought some of its goods back. Reverse MI-000016 first."
+EX-06-214, by a receipt ok   Return on the receipt: done
+EX-06-214, by a receipt ok   offers: 4
+EX-06-214, by a receipt ok   posted: done
+EX-06-214, by a receipt ok   on hand, waiting, held, usable: [0,0,0,0]
+EX-06-214, by a movement ok   nobody decided since: reverse the issue first: refused, "MI-000017 has taken goods from HG-000018. Reverse it first."
+EX-06-214, by a movement ok     it does not say never: false
+EX-06-214, by a movement ok   1 of 4 used as is: no longer: refused, "SM-000034 can no longer be reversed: goods that MI-000017 took from HG-000018 came back, and somebody has decided about them since. To send the goods back to the supplier, issue them with the reason Returned to Supplier."
+EX-06-214, by a movement      Take Back of it Only a decision to scrap pieces at an operation is taken back. What was decided otherwise stays.
+EX-06-214, by a movement ok   the return: refused, "MI-000018 brought 4 LEG-9IA45M back to HG-000018, and only 3 are left on it, so it cannot be reversed."
+EX-06-214, by a movement ok   the issue: refused, "MI-000017 cannot be reversed, because MI-000018 brought some of its goods back. Reverse MI-000018 first."
+EX-06-214, by a movement ok   issued, Returned to Supplier: done
+EX-06-214, by a movement ok   on hand, waiting, held, usable: [0,0,0,0]
+a customer's return DIFF STOPPED plan: 400 INVALID_FIELD Unknown field 'returned_plan' on object 'erp_item': 1 but calculated 0
+Return beside a draft by hand (rules 112, 113, 214) ok   item only, 5 of 4 used: Return offers: 4
+Return beside a draft by hand (rules 112, 113, 214) ok     the draft by hand posted: refused, "Line 1: 5 LEG-9IA45U cannot come back, because WO-000016 has used 4."
+Return beside a draft by hand (rules 112, 113, 214) ok   item only, 3 of 4: Return offers: 1
+Return beside a draft by hand (rules 112, 113, 214)      line create erp_material_issue_line {"material_issue":"0ILpG6QLYJ63entb","item":"--vM5hG0dHOYBEvd","quantity":3,"work_order_material":"uMrqJQDjKgrhTJKm"}: 400 INVALID_FIELD Unknown field 'work_order_materi
+Return beside a draft by hand (rules 112, 113, 214) DIFF names the material, 3 of 4: Return offers: 4 but calculated 1
+Return beside a draft by hand (rules 112, 113, 214)      line create erp_material_issue_line {"material_issue":"-vLjHzjwjlm52fRv","item":"f5VIpYyfz1-TtkLA","quantity":5,"work_order_material":"2o1lx5uYDFd1XunU"}: 400 INVALID_FIELD Unknown field 'work_order_materi
+Return beside a draft by hand (rules 112, 113, 214) DIFF names the material, 5 of 4: Return offers: 4 but calculated 0
+Return beside a draft by hand (rules 112, 113, 214) ok     the draft by hand posted: refused, "MI-000029 has no lines yet. Add at least one, then post it."
+AT THE END ok   rows that do not agree, ledger: 0
+AT THE END ok   rows that do not agree, stock: 0
+AT THE END ok   rows that do not agree, operations: 0
+AT THE END ok   rows that do not agree, made: 0
+AT THE END ok   rows that do not agree, decided: 0
+AT THE END      46 answers as calculated, 3 not
+
+The two blocks again
+a customer's return ok   nobody decided: reverse the issue first: refused, "MI-000038 has taken goods from HG-000021. Reverse it first."
+a customer's return ok   decided: no longer: refused, "DL-000003 can no longer be reversed: goods that MI-000038 took from HG-000021 came back, and somebody has decided about them since."
+Return beside a draft by hand (rules 112, 113, 214) ok   item only, 5 of 4 used: Return offers: 4
+Return beside a draft by hand (rules 112, 113, 214) ok     the draft by hand posted: refused, "Line 1: 5 LEG-8XKFEB cannot come back, because WO-000023 has used 4."
+Return beside a draft by hand (rules 112, 113, 214) ok   item only, 3 of 4: Return offers: 1
+Return beside a draft by hand (rules 112, 113, 214) ok   names the material, 3 of 4: Return offers: 1
+Return beside a draft by hand (rules 112, 113, 214) ok   names the material, 5 of 4: Return offers: 0
+Return beside a draft by hand (rules 112, 113, 214)        it says These draft returns already hold what can come back: MI-000050.
+Return beside a draft by hand (rules 112, 113, 214) ok     the draft by hand posted: refused, "Line 1: 5 LEG-8XKFEK cannot come back, because WO-000026 has used 4."
+AT THE END ok   rows that do not agree, ledger: 0
+AT THE END ok   rows that do not agree, stock: 0
+AT THE END ok   rows that do not agree, operations: 0
+AT THE END ok   rows that do not agree, made: 0
+AT THE END ok   rows that do not agree, decided: 0
+AT THE END      13 answers as calculated, 0 not
+
+EX-06-213 and EX-06-214 again
+EX-06-213      fields of a line ["hold","material","material_issue"]
+EX-06-213      materials [[1,1,2,2],[2,2,2,2]]
+EX-06-213 ok   Rework 2: done
+EX-06-213 ok   its issue posted: done
+EX-06-213 ok   goes on material: [1]
+EX-06-213 ok   Rework 2: done
+EX-06-213 ok   its issue posted: done
+EX-06-213 ok   goes on material: [2]
+EX-06-213 ok   Return: done
+EX-06-213 ok   its lines: material, quantity, of the hold: [[1,2,true],[2,2,true]]
+EX-06-213 ok   the first line posted: done
+EX-06-213 ok   on hand, waiting, held, usable: [2,0,2,0]
+EX-06-213 ok   used: [0,2]
+EX-06-213      decisions [["rework",0,["taken_back=true"]],["rework",2,["taken_back=false"]]]
+EX-06-213 ok   the issue of the first Rework reversed: refused, "MI-000051 cannot be reversed, because MI-000053 brought some of its goods back. Reverse MI-000053 first."
+EX-06-213 ok   the issue of the second reversed: done
+EX-06-213 ok   on hand, waiting, held, usable: [4,0,4,0]
+EX-06-213 ok   Rework 4: done
+EX-06-213 ok   posted: done
+EX-06-213 ok   on material, quantity: [[1,4]]
+EX-06-213 ok   Issue 3 posted: done
+EX-06-213 ok   on material: [[2,3]]
+EX-06-213 ok   a return of 1 by hand posted: done
+EX-06-213 ok   used: [4,2]
+EX-06-214 ok   receipt of 4: done
+EX-06-214 ok   all rejected: done
+EX-06-214 ok   Rework 4: done
+EX-06-214 ok   posted: done
+EX-06-214 ok   Return: done
+EX-06-214 ok   posted: done
+EX-06-214 ok   Use as Is 4: done
+EX-06-214 ok   the return reversed: refused, "MI-000059 brought 4 LEG-414L68 back to HG-000024, and nothing is left on it, so it cannot be reversed."
+EX-06-214 ok   the issue reversed: refused, "MI-000058 cannot be reversed, because MI-000059 brought some of its goods back. Reverse MI-000059 first."
+EX-06-214 ok   the receipt reversed: refused, "PR-000021 can no longer be reversed: goods that MI-000058 took from HG-000024 came back, and somebody has decided about them since. To send the goods back to the supplier, press Return on PR-000021."
+EX-06-214 ok   Return on the receipt: done
+EX-06-214 ok   it offers: 4
+EX-06-214 ok   posted: done
+EX-06-214 ok   on hand, waiting, held, usable: [0,0,0,0]
+AT THE END ok   rows that do not agree, ledger: 0
+AT THE END ok   rows that do not agree, stock: 0
+AT THE END ok   rows that do not agree, operations: 0
+AT THE END ok   rows that do not agree, made: 0
+AT THE END ok   rows that do not agree, decided: 0
+AT THE END      40 answers as calculated, 0 not
+
+On the screens
+en-US  Confirm | dialog: Confirm Confirm PO-000023? To change it afterwards, reopen it. Cancel Confirm | answer: Line 1: 2.5 for 20 Coat of WO-000030 is not possible, because FRAME-C6TP1P is counted in whole numbers. Correct the quantity, or set it to what has been received.
+en-US  Reverse | dialog: Reverse For a receipt or a return that should never have been posted. Goods that really went back are a return. Date Lea | answer: Reverse For a receipt or a return that should never have been posted. Goods that really went back are a return. Date Leave empty for today. Not earlier than the receipt and not later than today. PR-000023 can no longer be reversed: goods that MI-000060 took from HG-000025 came back, and somebody has decided about them since. To send the goods back to the supplier, press Return on PR-000023. Cancel Reverse Close
+zh-CN  确认 | dialog: 确认 要确认 PO-000023 吗？确认后如需修改，要先重新打开。 取消 确认 | answer: 第 1 行：WO-000030 的 20 Coat 不能订购 2.5，因为 FRAME-C6TP1P 只能按整数记数。请改正数量，或改为已收数量。
+zh-CN  冲销 | dialog: 冲销 用于本来就不该过账的收货单或退货单。货物确实退回供应商的，请用“退货”。 日期 留空表示今天。不能早于收货日期，也不能晚于今天。 取消 冲销 关闭 | answer: 冲销 用于本来就不该过账的收货单或退货单。货物确实退回供应商的，请用“退货”。 日期 留空表示今天。不能早于收货日期，也不能晚于今天。 PR-000023 不能再冲销：MI-000060 从 HG-000025 取走的货物已经退回，之后又有人作出了处理决定。要把货物退给供应商，请在 PR-000023 上点“退货”。 取消 冲销 关闭
+zh-CN phone 确认 | dialog: 确认 要确认 PO-000023 吗？确认后如需修改，要先重新打开。 取消 确认 | answer: 第 1 行：WO-000030 的 20 Coat 不能订购 2.5，因为 FRAME-C6TP1P 只能按整数记数。请改正数量，或改为已收数量。
+zh-CN phone 冲销 | dialog: 冲销 用于本来就不该过账的收货单或退货单。货物确实退回供应商的，请用“退货”。 日期 留空表示今天。不能早于收货日期，也不能晚于今天。 取消 冲销 关闭 | answer: 冲销 用于本来就不该过账的收货单或退货单。货物确实退回供应商的，请用“退货”。 日期 留空表示今天。不能早于收货日期，也不能晚于今天。 PR-000023 不能再冲销：MI-000060 从 HG-000025 取走的货物已经退回，之后又有人作出了处理决定。要把货物退给供应商，请在 PR-000023 上点“退货”。 取消 冲销 关闭
