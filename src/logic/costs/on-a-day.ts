@@ -97,13 +97,15 @@ export const billedNotHere = async (ctx: Ctx, day: string, organization: Organiz
     for (const { id } of await rowsBy(ctx, 'erp_stock_movement_line', 'stock_movement', rows.map((row) => row.id), [], { billed_quantity: { $gt: 0 } })) movementLines.add(id);
   });
   const later = { $gt: day };
-  await inPages(ctx, 'erp_purchase_receipt', { receipt_date: later, status: { $ne: 'draft' }, ...own }, [], async (rows) => {
-    for (const { order_line } of await rowsBy(ctx, 'erp_purchase_receipt_line', 'purchase_receipt', rows.map(({ id }) => id), ['order_line'])) if (order_line) orderLines.add(order_line);
+  // What came later than its bill. ⛔ Only what was billed by then: nearly everything that came later was billed later too, and that is far too much to be worked out.
+  const billedByThen = { credited_line: null, purchase_bill: { bill_date: { $lte: day }, status: { $in: ['posted' as const, 'reversed' as const] } } };
+  await inPages(ctx, 'erp_purchase_receipt_line', { purchase_receipt: { receipt_date: later, status: { $ne: 'draft' } }, order_line: { billed_quantity: { $gt: 0 } }, ...own }, ['order_line'], async (rows) => {
+    for (const { order_line } of await rowsBy(ctx, 'erp_purchase_bill_line', 'order_line', rows.map((row) => row.order_line!), ['order_line'], billedByThen)) orderLines.add(order_line!);
   });
-  // Goods without an order that came later than their bill.
-  await inPages(ctx, 'erp_stock_movement', { movement_date: later, reason: 'purchase', status: { $in: ['posted', 'reversed'] }, ...own }, [], async (rows) => {
-    for (const { id } of await rowsBy(ctx, 'erp_stock_movement_line', 'stock_movement', rows.map((row) => row.id), [], { billed_quantity: { $gt: 0 } })) movementLines.add(id);
-  });
+  // The same of goods without an order, found from the bill.
+  await inPages(ctx, 'erp_purchase_bill_line', {
+    ...billedByThen, movement_line: { stock_movement: { movement_date: later, reason: 'purchase', status: { $in: ['posted', 'reversed'] } } }, ...own,
+  }, ['movement_line'], async (rows) => rows.forEach(({ movement_line }) => { if (movement_line) movementLines.add(movement_line); }));
   await inPages(ctx, 'erp_stock_movement', { movement_date: later, reason: 'purchase', status: 'reversal', ...own }, ['reverses'], async (rows) => {
     for (const { id } of await rowsBy(ctx, 'erp_stock_movement_line', 'stock_movement', rows.flatMap(({ reverses }) => (reverses ? [reverses] : [])), [])) movementLines.add(id);
   });
