@@ -1,6 +1,9 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { MonthInFigures } from '../../src/logic/accounts/month-in-figures';
+import { deliveredNotBilled } from '../../src/logic/accounts/not-billed';
+import type { Ctx } from '../../src/logic/context';
 import { day } from '../fixtures/stock-company';
+import { issueRoom } from '../making/issues/issues';
 import { openClosing, type Closingroom } from './closing-room';
 
 /** Rules 86 to 89 of docs/stages/03/design.md. The random stories hold every figure of stock against the second calculation: stories.test.ts. */
@@ -216,6 +219,54 @@ describe('Closing the accounts', () => {
     expect(await room.rows('erp_customer_payment')).toHaveLength(2);
     expect(await reversePayment(posted.id, { payment_date: day(-4) })).toMatchObject({ ok: true });
     expect(await room.reverseBill(bill, day(-4))).toMatchObject({ ok: true });
+  });
+
+  it('counts what a work order gave back with what it used, and not with what stock movements brought back', async () => {
+    const [MAIN, making] = [room.idOf('MAIN'), issueRoom(room)];
+    try {
+      await room.receive('MAIN', [{ item: 'SCREW', quantity: 100, unit_cost: 2 }], { date: day(-20) });
+      const order = await room.create('production', 'erp_work_order', { product: room.idOf('DESK'), quantity: 10, material_warehouse: MAIN, product_warehouse: MAIN });
+      await room.create('production', 'erp_work_order_operation', { work_order: order.id, operation_number: 10, name: 'Assemble' });
+      await room.create('production', 'erp_work_order_material', { work_order: order.id, item: room.idOf('SCREW'), base_quantity: 4 });
+      expect(await room.press('erp_work_order', 'erp_release_work_order', order.id, 'production')).toMatchObject({ ok: true });
+      await making.issued(order.id, [{ item: 'SCREW', quantity: 30 }], { date: day(-9) });
+      const back = await making.returned(order.id, [{ item: 'SCREW', quantity: 5 }], { date: day(-8) });
+      await room.receive('MAIN', [{ item: 'SCREW', quantity: 3 }], { reason: 'brought_back', date: day(-8) });
+      await room.closedThrough(day(-6));
+      const expected = { start: 0, bought: 200, brought_back: 6, production: -50, end: 156 };
+      expect((await room.months()).map(stock)).toEqual([expected]);
+      expect(await making.reverse(back, 'manager', { issue_date: day(-4) })).not.toHaveProperty('code');
+      await room.valued();
+      expect(stock(await room.running())).toEqual({ start: 156, production: -10, end: 146 });
+    } finally {
+      for (const object of ['erp_material_issue_line', 'erp_material_issue', 'erp_work_order_material', 'erp_work_order_operation', 'erp_work_order']) await room.remove(object);
+    }
+  });
+
+  it('counts goods that are billed with a later day while it reads', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 20, unit_cost: 10 }], { date: day(-20) });
+    const sale = await room.sold(10, { lines: [{ item: 'DESK', quantity: 10, price: 30 }] });
+    await room.delivered({ with: 'NORTH', date: day(-9), lines: [{ for: sale.line, quantity: 10 }] });
+    const issue = await room.issue('MAIN', [{ item: 'DESK', quantity: 4 }], { reason: 'sale', customer: room.idOf('NORTH'), date: day(-9) });
+    await room.create('masterData', 'erp_sales_price', { item: room.idOf('DESK'), currency: 'USD', unit: 'H87', valid_from: day(-30), price: 30 });
+    await room.valued();
+    const bills = { erp_sales_order_line: (await room.made(room.bill(sale)))[0], erp_stock_movement_line: (await room.made(room.billGoods(issue)))[0] };
+    const [{ organization_id }] = await room.rows('erp_sales_order', { id: sale.id });
+    const api = room.stack.kernel.getService<any>('objectql').createContext({ isSystem: true, tenantId: organization_id });
+    // Each bill is posted just before the lines that are to bill are looked for: after what changed since the day was read.
+    const left = new Map(Object.entries(bills));
+    const beside = { object: (name: string) => {
+      const real = api.object(name);
+      return new Proxy(real, { get: (of, method) => (method !== 'find' ? (typeof of[method] === 'function' ? of[method].bind(of) : of[method]) : async (asked: any) => {
+        const bill = JSON.stringify(asked.where).includes('to_bill_quantity') && left.get(name);
+        if (bill && left.delete(name)) await room.posted(bill);
+        return of.find(asked);
+      }) });
+    } };
+    const on = { day: day(-6), today: T, currency: 'USD', organization: organization_id };
+    expect(await deliveredNotBilled({ api: beside } as unknown as Ctx, on)).toEqual({ at_cost: 14_000n, at_price: 42_000n });
+    expect(left.size).toBe(0);
+    expect((await room.running()).delivered_not_billed.at_cost).toBe('0.00');
   });
 
   it('counts goods once that were billed in part since its end', async () => {

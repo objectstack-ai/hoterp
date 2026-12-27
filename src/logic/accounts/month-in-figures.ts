@@ -89,6 +89,10 @@ export const monthInFigures = async (ctx: Ctx, from: string | null, on: OnDay): 
   const all = await worth({ value_date: during });
   const changes: Partial<Record<Cause, bigint>> = {};
   for (const [cause, reasons] of Object.entries(CAUSES)) changes[cause as Cause] = await worth({ value_date: during, kind: { $ne: 'added' }, stock_ledger: { reason: { $in: reasons } } });
+  // What came back from a work order has the reason of what stock movements brought back, and lowers what was used in making.
+  const fromWorkOrders = await worth({ value_date: during, kind: { $ne: 'added' }, stock_ledger: { reason: 'brought_back', source_object: 'erp_material_issue' } });
+  changes.brought_back = changes.brought_back! - fromWorkOrders;
+  changes.production = changes.production! + fromWorkOrders;
   changes.added_cost = await worth({ value_date: during, kind: 'added' });
   // Whatever has no place of its own is here, so start and changes always come to the end.
   changes.other = all - sum(Object.values(changes));
