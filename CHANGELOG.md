@@ -153,6 +153,7 @@ with a very large database, a million rows in the ledger, in seconds:
 | *Confirm* of a sales order of 20 lines | the first after a start | 1 | up to 1.28 |
 | *Confirm* of a purchase order of 20 lines | while the platform signs its log | 1 | up to 1.9 |
 | A receipt of 500 inspected lines | the first after a start | 18 | up to 21.7 |
+| | later, with nothing in the background | 18 | up to 23.2 |
 | | while the job of every ten minutes runs | 18 | up to 29.0 |
 | | the first after a start, while the platform signs its log | 18 | up to 29.98 |
 | | on a server that has run for longer, while the platform signs its log | 18 | up to 30.3, or stopped after 30 |
@@ -167,7 +168,7 @@ Documents of 20 lines without inspection were tried with Node 24 after two start
 two, so did four of the seven receipts after it, up to 1.20.
 While the platform signs its log, receipts are slow with Node 24 too: the 5.03, 4.57 and 30.3 seconds were measured with it.
 
-The platform signs its log about ten minutes past every hour, for some 4 to 13 seconds. What is left to do is on [#650](https://github.com/objectstack-ai/hoterp/issues/650) and [#655](https://github.com/objectstack-ai/hoterp/issues/655).
+The platform signs its log about ten minutes past every hour, for some 4 to 13 seconds. In most of these measurements the job of every ten minutes ran then too. What is left to do is on [#650](https://github.com/objectstack-ai/hoterp/issues/650) and [#655](https://github.com/objectstack-ai/hoterp/issues/655).
 
 ### If you tried HotERP before this version
 
