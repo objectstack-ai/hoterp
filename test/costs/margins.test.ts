@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as reports from '../../src/reports/margins.report';
 import { day, type Role } from '../fixtures/stock-company';
 import { MONEY_RECORDS } from '../money/accounts-office';
@@ -179,6 +179,46 @@ describe('What a bill to a customer earns', () => {
     await receive(-2, 1, 115);
     await run();
     expect(await margins()).toEqual([[bill.number, day(-8), 4, 720, 460, 260]]);
+  });
+
+  it('goods that are entered later and came earlier change the cost of what left long ago, and its margin', async () => {
+    await receive(-9, 10, 100);
+    const order_line = await sold(4);
+    await delivered(order_line, -5, 4);
+    const bill = await bills.billed(-5, [{ order_line, quantity: 4, price: 180 }]);
+    await run();
+    expect(await margins()).toEqual([[bill.number, day(-5), 4, 720, 400, 320]]);
+    await room.earlier(60);
+    await receive(-1, 1, 100); // something else, so that the item is valued once more
+    await run();
+    await room.earlier(60);
+    await receive(-7, 10, 130);
+    await run();
+    // (10 × 100.00 + 10 × 130.00) / 20 = 115.00.
+    expect(await margins()).toEqual([[bill.number, day(-5), 4, 720, 460, 260]]);
+  });
+
+  it('a run that is cut off between two parts of the bills leaves no line of an older one behind', async () => {
+    // More than the 500 lines that are added at once.
+    for (const ago of [9, 6, 3]) {
+      const { id } = await bills.billed(-ago, Array.from({ length: 170 }, () => ({ price: 1 })));
+      await room.write('erp_sales_bill', { id, posted_at: new Date(Date.now() - ago * 86_400_000).toISOString() });
+    }
+    const engine = room.stack.kernel.getService<any>('objectql');
+    const insert = engine.insert;
+    let parts = 0;
+    const cut = vi.spyOn(engine, 'insert').mockImplementation(async function (this: unknown, ...given: any[]) {
+      if (given[0] === 'erp_sales_margin' && ++parts === 2) throw new Error('the server stops');
+      return insert.apply(engine, given);
+    });
+    try {
+      expect(await room.run()).toContain('the server stops');
+    } finally {
+      cut.mockRestore();
+    }
+    expect(await room.rows('erp_sales_margin')).toHaveLength(500);
+    await run();
+    expect(await room.rows('erp_sales_margin')).toHaveLength(510);
   });
 
   it('EX-03-129: a bill that is reversed keeps its margin, and its reversal has the opposite', async () => {
