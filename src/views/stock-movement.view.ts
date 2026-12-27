@@ -4,11 +4,10 @@ const data = { provider: 'object' as const, object: 'erp_stock_movement' };
 const columns = [
   { field: 'movement_number', link: true },
   { field: 'movement_type' },
+  { field: 'status' },
+  { field: 'reverses' }, // which movement a reversal takes back. The last one that a phone shows
   { field: 'from_warehouse' },
   { field: 'to_warehouse' },
-  { field: 'status' },
-  // Which movement a reversal takes back. A screen of 1280 shows the columns up to this one in full.
-  { field: 'reverses' },
   { field: 'movement_date' },
   { field: 'reason' },
 ];
