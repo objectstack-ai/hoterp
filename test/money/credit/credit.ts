@@ -19,6 +19,7 @@ export const credit = (office: Office) => {
       well(await office.call('accountsManager', 'PATCH', `/data/erp_customer/${office.idOf(customer)}`, values), 'credit');
     },
     approve: ({ id }: { id: string }, by: Role | User = 'accountsManager') => office.press('erp_sales_order', 'erp_approve_credit', id, by),
+    takeBack: ({ id }: { id: string }, by: Role | User = 'accountsManager') => office.press('erp_sales_order', 'erp_take_approval_back', id, by),
     /** The rows of *Credit Limits* by the code of the customer. */
     async limits(by: Role | User = 'accounts'): Promise<Record<string, Record<string, string | null>>> {
       const { data } = well(await office.call(by, 'POST', '/actions/erp_customer/erp_credit_limits', { params: {} }), 'Credit Limits');

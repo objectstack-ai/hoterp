@@ -207,9 +207,14 @@ export const refuseUneven = (lines: Row[], items: Map<string, Pick<AppRecord<'er
   }
 };
 
+/** A number without what people write in different ways: only its letters and digits, of any script (rule 69). */
+const lettersAndDigits = (number: string) => number.replace(/[^\p{L}\p{Nd}]/gu, '');
+
 /**
  * The number that an opening item had before, and that of a supplier's bill or credit: it is there, and on no other document in force of this customer or supplier (rules 60 and 69). A bill and a credit
  * may have the same, two opening items may not. They are held, so nobody posts another one meanwhile.
+ *
+ * On a supplier's document a number that is alike is refused too, until somebody ticks *Another Paper*.
  */
 const numberWrong = async (ctx: Ctx, side: Side, bill: Row): Promise<Finding[]> => {
   const { object, party: whose, number: field, number_missing } = POSTED[side];
@@ -217,11 +222,19 @@ const numberWrong = async (ctx: Ctx, side: Side, bill: Row): Promise<Finding[]> 
   if (!number) return [{ reason: number_missing, params: {} }];
   const party = bill[whose];
   const isCredit = ({ kind, opening_amount }: Row) => kind === 'credit' || (kind === 'opening' && Number(opening_amount) < 0);
-  const all = await rowsNaming(ctx, object, whose, [party], ['bill_number', 'status', 'kind', 'opening_amount', field]);
+  const all = await rowsNaming(ctx, object, whose, [party], ['bill_number', 'status', 'kind', 'opening_amount', 'bill_date', 'total', 'currency', 'posted_at', field]);
   const inForce = all.filter(({ id, status, kind }) => id !== bill.id && status === 'posted' && (side === 'sales' ? kind === 'opening' : kind !== 'settled_outside'));
-  const other = inForce.find((one) => asNumber(one[field]) === number && (isCredit(one) === isCredit(bill) || (one.kind === 'opening' && bill.kind === 'opening')));
-  if (!other) return [];
-  return [{ reason: 'number_taken', params: { party: (await rowsById(ctx, `erp_${whose}`, [party], ['name'])).get(party)?.name ?? '', number, other: other.bill_number } }];
+  const compared = inForce.filter((one) => isCredit(one) === isCredit(bill) || (one.kind === 'opening' && bill.kind === 'opening'));
+  const nameOfParty = async () => (await rowsById(ctx, `erp_${whose}`, [party], ['name'])).get(party)?.name ?? '';
+  const same = compared.find((one) => asNumber(one[field]) === number);
+  if (same) return [{ reason: 'number_taken', params: { party: await nameOfParty(), number, other: same.bill_number } }];
+  const plain = lettersAndDigits(number);
+  if (side === 'sales' || bill.another_paper || !plain) return [];
+  const postedAt = ({ posted_at }: Row) => (posted_at ? new Date(posted_at).getTime() : 0);
+  const [alike] = compared.filter((one) => lettersAndDigits(asNumber(one[field])) === plain).sort((a, b) => postedAt(b) - postedAt(a) || (a.bill_number < b.bill_number ? 1 : -1));
+  if (!alike) return [];
+  const params = { party: await nameOfParty(), number: asNumber(alike[field]), other: alike.bill_number, date: dayText(alike.bill_date), total: Number(alike.total).toFixed(decimalsOf(alike.currency)), currency: alike.currency };
+  return [{ reason: 'number_alike', params }];
 };
 
 /** Rule 69: what is on the paper of a supplier. `total` is what the lines and the tax come to. */
@@ -282,7 +295,7 @@ export const postBill = (ctx: Ctx, side: Side, id: string, credit: CreditSteps):
   } else {
     // 2. The documents behind it, then everything is checked.
     goods = await takeGoods(ctx, of, lines, bill.supplier);
-    const items = await byId(ctx, 'erp_item', lines.map((line) => line.item), ['code', 'decimals', 'may_exceed_percent']);
+    const items = await byId(ctx, 'erp_item', lines.map((line) => line.item), ['code', 'decimals']);
     refuseUneven(lines, items);
     const categories = await byId(ctx, 'erp_bill_category', lines.map((line) => line.category), ['active']);
     const parties = await rowsById(ctx, `erp_${of.party}`, [bill[of.party], ...[...goods.orders.values(), ...goods.movements.values()].map((one) => (one as Row)[of.party])], ['name']);

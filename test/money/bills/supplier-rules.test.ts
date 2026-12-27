@@ -14,7 +14,10 @@ describe('Bills from suppliers, refused and allowed', () => {
   afterEach(async () => {
     await office.billsAddUp();
     await office.ordersAddUp();
+    await mayExceed(0);
   });
+  const mayExceed = async (may_exceed_percent: number) =>
+    expect(await office.call('masterData', 'PATCH', `/data/erp_item/${office.idOf('DESK')}`, { may_exceed_percent })).toMatchObject({ ok: true });
 
   const desks = async (quantity: number, came = quantity, { price = 100, ...others }: { price?: number | null; [field: string]: unknown } = {}) => {
     const order = await office.bought({ lines: [{ item: 'DESK', quantity, price }], ...others });
@@ -146,14 +149,13 @@ describe('Bills from suppliers, refused and allowed', () => {
       expect(await office.progress(order.line)).toEqual({ billed: 0, to_bill: 5, not_here: 0 });
     });
 
-    it('takes the price, the tax rate and the discount of the paper, and what another item may exceed its order by', async () => {
-      await office.call('masterData', 'PATCH', `/data/erp_item/${office.idOf('DESK')}`, { may_exceed_percent: 10 });
+    it('takes the price, the tax rate and the discount of the paper, and what came beyond the order', async () => {
+      await mayExceed(10);
       const tax = await office.rate(20);
-      const order = await desks(10);
+      const order = await desks(10, 11);
       const draft = await office.draftPurchaseBill({ lines: [{ order_line: order.line, quantity: 11, price: 110, discount: 10, tax }] });
       await office.posted(draft);
       expect(await office.sums(draft)).toEqual([1089, 217.8, 1306.8]);
-      await office.call('masterData', 'PATCH', `/data/erp_item/${office.idOf('DESK')}`, { may_exceed_percent: 0 });
     });
 
     it('counts all lines of a bill, and what is billed already, against the order', async () => {
@@ -349,7 +351,7 @@ describe('Bills from suppliers, refused and allowed', () => {
     const [line] = await office.billLines(draft);
     expect(await office.editBillLine(line.id, { quantity: 6 })).toMatchObject({ ok: true });
     await office.withPaper(draft);
-    expect(await office.postBill(draft)).toMatchObject({ ...NEEDS_ACCEPTANCE, message: expect.stringMatching(/6 DESK would be billed, and at most 5 may be received/) });
+    expect(await office.postBill(draft)).toMatchObject({ ...NEEDS_ACCEPTANCE, message: expect.stringMatching(/6 DESK would be billed, and at most 5 are here or still to come/) });
     expect(await office.accept(draft)).toMatchObject({ ok: true });
     expect(await office.postBill(draft)).toMatchObject({ ok: true });
   });

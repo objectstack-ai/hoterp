@@ -4,7 +4,7 @@ import { day } from '../fixtures/stock-company';
 import { createModel, type Again, type Model } from '../oracle/model';
 import { play, settle, story, world, type Kind, type Step, type World } from '../oracle/story';
 import type { RequestStep } from '../oracle/request-story';
-import type { MoneyKind, MoneyStep } from '../oracle/money-story';
+import type { MoneyExtra, MoneyKind, MoneyStep } from '../oracle/money-story';
 import type { TradeKind, TradeStep } from '../oracle/trade-story';
 import type { QualityKind, QualityStep } from '../oracle/quality-story';
 import type { CostKind, CostStep } from '../oracle/cost-story';
@@ -43,7 +43,7 @@ export interface Trade {
   /** With requests: drafts for a part of a piece before the buttons that ask for goods again. */
   halfPieces?: boolean;
   /** Bills and payments too: `test/money/storyteller.ts`. */
-  money?: Partial<Record<MoneyKind, boolean>>;
+  money?: Partial<Record<MoneyKind | MoneyExtra, boolean>>;
   /** Before every story, before the stockroom is emptied. */
   empty?: (room: Stage['room']) => Promise<void>;
   /** Before every story, on the empty stockroom. */
