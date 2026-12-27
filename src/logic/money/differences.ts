@@ -84,7 +84,7 @@ export const differencesOn = async (ctx: Ctx, bill: Row, lines: Row[], worked: W
     const { code, decimals } = items.get(item)!;
     const named = (order_line ? goods.order_line.get(order_line) : goods.movement_line.get(movement_line))!;
     const billed = whole(named.billed_quantity ?? 0) + quantity;
-    // What came and was kept, and what is still to come. Goods without an order are all here, until their movement is reversed.
+    // What came and was kept, and what is still to come. Goods without an order are all here, until their movement is reversed: Post refuses that by itself, Accept Difference comes this far.
     const most = order_line ? whole(named.delivered_quantity ?? 0) - whole(named.returned_quantity ?? 0) + whole(named.open_quantity ?? 0)
       : goods.movements.get(named.stock_movement)?.status === 'posted' ? whole(named.base_quantity) : 0;
     const inWords = (count: number) => inDecimals(count, Number(decimals));
@@ -100,11 +100,13 @@ export const differencesOn = async (ctx: Ctx, bill: Row, lines: Row[], worked: W
   // A price after its discount, in nine decimals.
   const net = (price: unknown, discount: unknown) => BigInt(whole(price)) * BigInt(10000 - Math.round(Number(discount ?? 0) * 100));
   const shown = (product: bigint) => String(fromWhole(Number(divided(product, 10000n))));
-  // Compared as Bill has it, so rounded to five decimals for the unit of this line.
+  // What Bill gives, so rounded to five decimals for the unit of this line, and whether the line is above the order's exact price of a base unit.
   const agreedOn = (line: Row) => {
-    if (!line.order_line) return { price: proposed.get(line.id), discount: 0 };
+    if (!line.order_line) return { price: proposed.get(line.id), discount: 0, isAbove: true };
     const { price, discount, holds } = lastConfirmed(goods.order_line.get(line.order_line)!);
-    return { price: price == null || holds == null ? null : priceInUnit(Number(price), holds, Number(line.base_units_per_unit)), discount };
+    if (price == null || holds == null) return { price: null, discount, isAbove: true };
+    const isAbove = net(line.price, line.discount) * BigInt(whole(holds)) > net(price, discount) * BigInt(whole(line.base_units_per_unit));
+    return { price: priceInUnit(Number(price), holds, Number(line.base_units_per_unit)), discount, isAbove };
   };
   for (const line of lines.filter(goodsKey)) {
     const params = { line: String(line.line_number), goods: items.get(line.item)?.code ?? '' };
@@ -113,8 +115,9 @@ export const differencesOn = async (ctx: Ctx, bill: Row, lines: Row[], worked: W
       found.push({ reason: 'no_price', params, on: 'no price ' + params.line, over: 0n });
       continue;
     }
+    // Dearer is what is above both. Bill rounds up or down, so either of them alone would ask for somebody because of the rounding.
     const over = net(line.price, line.discount) - net(agreed.price, agreed.discount);
-    if (over > 0n)
+    if (over > 0n && agreed.isAbove)
       found.push({ reason: 'higher_price', params: { ...params, price: shown(net(line.price, line.discount)), order_price: shown(net(agreed.price, agreed.discount)) }, on: 'price ' + params.line, over });
   }
   return [...found, ...typedOver(bill, lines, worked, items)];
