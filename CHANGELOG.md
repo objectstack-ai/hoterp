@@ -2,10 +2,127 @@
 
 What each version of HotERP brings, and what it asks of whoever runs the server. Read it before every update.
 
+## 0.3.0
+
+**A preview, for trying only.** ⚠️ Do not run your business on it, and do not put real business data into it. It is the first version that is published,
+and it shows how a company that makes or trades goods works with HotERP, from the purchase request to the paid bill.
+
+It is built on ObjectStack `0.0.0-next-20261227041111`. That is itself a preview of the platform and not one of its official versions, so it may have
+faults that nobody has met yet.
+
+### How to try it
+
+You need [Node.js](https://nodejs.org) 22 and [pnpm](https://pnpm.io) 10.15 or later.
+
+```bash
+git clone --branch v0.3.0 https://github.com/objectstack-ai/hoterp.git
+cd hoterp
+pnpm install
+pnpm dev
+```
+
+Open <http://localhost:4002/_console/>. A demo company is loaded, *Maple Lane Furniture*. The [README](https://github.com/objectstack-ai/hoterp#try-it)
+says as whom to sign in and what to try. The passwords are public, so keep this server to yourself.
+
+HotERP makes the plan, looks for what runs low, shares out free stock and makes maintenance jobs in the background. On this server that happens only when you
+start it with `OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true pnpm dev`, once the demo company has been loaded.
+
+**There is no way yet to install this version for a company.** The installation with Docker does not work with it. How to install HotERP, back it up and update it
+comes with a later version, and until then nobody promises that your data survives an update.
+
+### Stock
+
+- **Receipts, issues, transfers and counts**, by hand, by barcode or from a spreadsheet, with batches and expiry dates. HotERP refuses to post more than
+  is there, also when many people post at the same moment.
+- **Nothing posted is changed.** A mistake is taken back with *Reverse*.
+- **Running Low** counts what is on order, what is sold and what production needs. It orders, asks for or has made what is missing with one button.
+- **Every number is explained**: the ledger behind it, what was there on any past date, and where a batch came from and went.
+
+### Purchasing and sales
+
+- **Purchase requests** from everybody. Purchasing turns them into orders with one button.
+- **Orders** with prices for everybody or for one customer, discounts, tax, payment terms and deposits.
+- **Reserved stock.** A confirmed sales order holds what is free, and nobody else can take it. What becomes free is shared out every ten minutes.
+- **Receipts and deliveries** in as many parts as you need and for several orders at once, never more than was ordered unless you allow it for an
+  item. **Returns**, with or without a replacement.
+- **On paper:** offer, order confirmation, deposit request, purchase order, picking slip and delivery note.
+
+### Bills and payments
+
+- **Bills to customers** for what was delivered, and **bills from suppliers** compared with the order and the receipt. Nothing is billed twice. What is
+  dearer than ordered waits until somebody accepts it.
+- **Credits** for goods that came back or for a price that was too high.
+- **Payments**, for many bills or a part of one, in advance, and in other currencies. *Match* sets them against what is open.
+- **Who owes what:** ageing on any day, statements, credit limits, and customers on hold.
+
+These are business documents and not tax invoices. HotERP keeps no general ledger.
+
+### Production
+
+- **Bills of materials** with versions, and **work orders** made from them, which reserve their materials.
+- **Issue, return and report**, on a phone too: good and scrapped pieces, minutes, and materials that are taken when somebody reports.
+- **What is short**, for one order or for all of them, before the work stops.
+
+### Planning and outside work
+
+- **The plan.** Every night HotERP works out what to order, what to make and by which day, through all levels of the bills of materials. You tick
+  suggestions, and they become drafts. *Late for Customers* tells Sales what will not be ready.
+- **Work that a supplier does for you**, such as coating, is ordered, sent out with a shipping note, received and inspected.
+
+### Quality
+
+- **Inspections** of what comes in, what customers send back and what the workshop makes. Until an inspector has finished, nobody can use the goods.
+- **Held goods.** What is not OK stays blocked until a quality manager decides: good after all, use as is, rework, scrap or return.
+- **Blocked batches**, in every warehouse at once, and who has bought some of it.
+- **Supplier Quality** and **Workshop Quality** say where bad goods come from.
+
+### Equipment and maintenance
+
+- **Machines and their plans**, by date, by meter or by both, which make their own jobs.
+- **Faults** that everybody can report from a phone, spare parts out of the stock, and how long each machine stood still, and why.
+
+### For everybody
+
+- **Positions** from the stock clerk to the accounts manager. Nobody sees a price or a cost without a position for it.
+- **English and Simplified Chinese**, on the screens, on paper and in the manual. The demo company is in English.
+- **Your own fields.** A field that you add to a document is on its page, and an update leaves it there.
+- **The AI assistant you already use** can be connected. It looks things up and prepares drafts, and you post them.
+
+How each part was tried, and what was not tried, stands in its acceptance record: [stock](docs/stages/01/acceptance.md),
+[purchasing and sales](docs/stages/02/acceptance.md), [bills and payments](docs/stages/03/acceptance.md), [production](docs/stages/04/acceptance.md),
+[planning and outside work](docs/stages/05/acceptance.md), [quality](docs/stages/06-quality/acceptance.md) and
+[equipment](docs/stages/06-equipment/acceptance.md). No part was tried with a real phone, barcode scanner or printer: the phone was a browser of that size.
+
+### Not in this version
+
+**What goods cost, margins, closing the accounts and the export for accounting software** come in the next one. HotERP already works out the average cost
+of your goods in the background, so that the next version can show it, but no menu leads there. Some pages of the manual describe these parts already.
+
+### Good to know
+
+This takes the place of *Good to know* under 0.2.0.
+
+- **The currency of the company** is final once it is chosen, under **Setup › Company Settings › Language & Region**.
+- **Buying in another currency** needs its exchange rate first, under **Money › Exchange Rates**. Without a rate for that day or an earlier one, *Confirm*
+  refuses the purchase order.
+- **A comma in an import.** `1,250` in a file is read as 1250, without a warning. Write decimals with a point: `0.755`.
+- **500 lines** are the most for one document. To save that many changed lines at once can take the better part of a minute.
+- **After a start of the server** the first minute or so is slower than the rest of the day.
+- **Restricted record** in a field means that it names something your position may not open, such as the bill of materials of a work order. Nothing is
+  wrong, and nothing is missing for your work.
+- **Codes of units.** A refusal can name a unit by its international code: `H87` is a piece, `XBX` a box.
+- **A meter reading that is restored** from the recycle bin is not checked again. Only the owner of the installation can restore one: enter it anew instead.
+- **An AI assistant that signs in as you cannot post.** Whoever holds an API key can, so [connect it by signing in](src/docs/erp_basics_agents.md). What the
+  assistant reads goes to the company that runs it.
+
+### If you tried HotERP before this version
+
+Start anew: stop the server, delete the folder `.objectstack` and start it again, or give it an empty database. ⚠️ This deletes what you entered.
+
 ## 0.2.0
 
-**Never published.** A number such as 1.05, typed into a table of lines, is stored as 15 on ObjectStack 19.0.0, without an error. The first
-version that is published brings what stands here, on a platform that repairs it.
+**Never published.** A number such as 1.05, typed into a table of lines, is stored as 15 on ObjectStack 19.0.0, without an error. 0.3.0,
+the first version that is published, brings what stands here, on a platform that repairs it.
 
 It covers **stock**, for one company on its own server, and runs on ObjectStack 19.0.0 and PostgreSQL 17.
 
@@ -39,29 +156,3 @@ the commit `049286f`. After it came only the mark in the menu, one sentence in C
   the lines.
 - **A new code** for an item with many batches takes a moment, up to 10 seconds with 1,000 of them.
 - **On a Chinese screen** the goods inside a message that names several are listed in English, and the low stock notices are in English.
-
-### If you installed HotERP before the first release
-
-What ran until then were commits for evaluation. These steps are for commits from `fa64f5f` (2026-12-24) on, and keep your data. With an older
-one, start anew: enter what is on hand as opening stock. Reversals and returns from before that commit would not be right any more.
-
-In the directory of HotERP, in this order:
-
-1. **Save the attached files while the old version still runs.** Until 2026-12-24 they were kept inside the container, and an update deletes
-   them: `docker compose exec -T app tar -cC .objectstack/data uploads > backup-files.tar`. If it answers `No such file or directory`,
-   nobody has attached any, and step 4 falls away. Check that `tar -tf backup-files.tar` lists your files.
-2. **[Back up](https://hoterp.ai/docs/run/backup) the database.**
-3. If people open HotERP at another address than `http://localhost:8080`, set `OS_BASE_URL` in `.env`. Then `git fetch --tags`,
-   `git checkout` with the tag of the first release, and `docker compose up -d --build`.
-4. `docker compose exec -T app tar -xC .objectstack/data < backup-files.tar`
-
-Afterwards:
-
-- If `OS_LOCALIZATION_TIMEZONE` is set on the server, remove it and choose the time zone in **Setup**, under **Company Settings › Language &
-  Region**.
-- **On Hand** and **Reorder Levels** are now in the order of the item codes. The hourly check fills the code in, on 500 rows of On Hand each
-  hour; until then those rows stand together at one end of the list, and the first posting that moves them takes longer: up to 10 seconds
-  for a receipt of 500 lines, and 16 for a transfer.
-- Whoever may post counts now enters quantities with **Edit** on the count.
-- A batch that was created for an item that is not kept in batches stays, and no movement and no count takes it.
-- Programs that write lines through the API send a barcode as `scanned_barcode`.
