@@ -6,6 +6,7 @@
  * 15 digits, which is all a quantity field holds. Only the product of two of them needs more, so it is a BigInt.
  *
  * - `whole(1.5)` is 150000 and `fromWhole(150000)` is 1.5. Add and compare quantities as whole numbers only.
+ * - `rounded(250002, 50000)` is 250003: 2.500025 as a plan shows it, half away from zero.
  * - `inDecimals(150000, 3)` is '1.500', to show to a person.
  * - `baseQuantity(line, item, unit)` answers `{ base_units_per_unit, base_quantity }`, or `{ refusal }` for a line that breaks rule 1 or
  *   2, to be thrown or not. `unit` is the `erp_item_unit` of the line, and undefined when the item has none like it.
@@ -16,6 +17,7 @@
 export const QUANTITIES = `
 const whole = (quantity) => Math.round(Number(quantity) * 1e5);
 const fromWhole = (count) => count / 1e5;
+const rounded = (count, below) => count + (below > 50_000 || (below === 50_000 && count >= 0) ? 1 : 0);
 const inDecimals = (count, decimals) => fromWhole(count).toFixed(decimals);
 const baseQuantity = (line, item, unit) => {
   const refuse = (code, params, reason) => ({ refusal: { code, reason, params: { line: String(line.line_number), item: item.code, ...params } } });

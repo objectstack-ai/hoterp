@@ -56,9 +56,9 @@ describe('random books', () => {
 
   it('come out the same for one item alone (rule 264)', () => {
     each((_seed, books, plan) => {
-      for (const { item, place, cover } of plan.cover) {
+      for (const { item, place, exact } of plan.cover) {
         const { cover: found, plan: again } = createPlan(books).alone(item, place, plan.suggestions);
-        expect(found).toBe(parseDecimal(cover, EXACT_PLACES));
+        expect(found).toBe(parseDecimal(exact, EXACT_PLACES));
         expect(core({ ...plan, suggestions: again() })).toEqual(core({ ...plan, suggestions: plan.suggestions.filter((one) => one.item === item && one.place === place) }));
       }
     });
