@@ -56,7 +56,7 @@ is merged once that one is released, so that no full version holds half of the n
 The first version is 0.3.0. Decided on 2026-12-26 for repo:hoterp@os-wangyibo:
 
 - **In 0.3.0:** stock, purchasing and sales, bills and payments, production, planning and outside work, quality, and equipment. Each part is accepted
-  before the release, but for targets of speed that step 7 of [`AGENTS.md`](../AGENTS.md) lets 0.3.0 miss. Quality has such targets, and is
+  before the release, but for targets of speed that step 7 of [`AGENTS.md`](../AGENTS.md) lets 0.3.0 miss. Quality, and purchasing and sales, have such targets, and are
   called *being accepted* until they are met.
 - **In the version after it:** costs, margins, closing accounts and the export to accounting software. They follow one another in this order, and each
   waits for the one before. Without them a company can take orders, buy, make, deliver, bill and be paid. It does not see in HotERP what its goods
@@ -101,7 +101,9 @@ and is repaired in a later version.
 
 On the frozen commit, before the release: the update of condition 3 is repeated; what a record promises for the commit that is released is run, and
 its output is linked there (stage 2: what a customer meets in the first weeks; quality: checks 1 to 4 and the scripts of outputs 14 to 21); stock and
-equipment get the short round of condition 6. The frozen commit is `401e89c`, the last commit of `main` that changed
+equipment get the short round of condition 6. All of this is done: [stage 2](stages/02/acceptance.md#on-the-commit-that-is-frozen-for-the-release), where conditions 2, 3 and 8 are too,
+[quality](stages/06-quality/acceptance.md#on-the-commit-that-is-frozen-for-the-release), [stock](stages/01/acceptance.md#the-short-round-on-the-frozen-commit) and
+[equipment](stages/06-equipment/acceptance.md#the-short-round-on-the-frozen-commit). The frozen commit is `401e89c`, the last commit of `main` that changed
 what the app is built from. The release PR stands on a later commit of `main` that differs from it only in documents and the platform's skills for agents (`docs/`, `AGENTS.md`, `.changeset/`,
 `.claude/`, `skills-lock.json`), and itself changes only the version and the changelog.
 
