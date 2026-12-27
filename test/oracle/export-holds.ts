@@ -40,13 +40,18 @@ export function brokenExports(sheets: Sheets[], { items, bills }: Pick<MoneyBook
       if (reverses !== null) isKnown(id, reverses, false);
       for (const { item, opening } of settled) isKnown(id, documentOf.get(item), opening !== undefined);
       const mine = matches.filter(({ isUndo, reason, items: both }) => !isUndo && reason === null && both.some((item) => documentOf.get(item) === id));
-      say(sum(mine.map(({ amount }) => amount)) === sum(settled.map(({ amount }) => amount)) && mine.length === settled.length, `${id}: what it settled is not what the matches say`);
+      const pairs = (all: { item: string; amount: string }[]) => all.map(({ item, amount }) => `${item} ${number(amount)}`).sort().join();
+      say(pairs(settled) === pairs(mine.map(({ items: both, amount }) => ({ item: both.find((item) => documentOf.get(item) !== id)!, amount }))), `${id}: what it settled is not what the matches say`);
     }
     for (const { match, isUndo, items: both, opening } of matches) {
       const name = `${isUndo ? 'the Undo of match' : 'match'} ${match}`;
       say(!rows.has(name), `${name} is exported twice`);
       rows.add(name);
       for (const item of both) isKnown(name, documentOf.get(item), opening.some((one) => one.item === item));
+    }
+    for (const { match, date } of matches.filter(({ isUndo }) => isUndo)) {
+      say(rows.has(`match ${match}`), `the Undo of match ${match} is exported without the match`);
+      say(!matches.some((one) => one.match === match && !one.isUndo && one.date.slice(0, 7) === date.slice(0, 7)), `match ${match} and its Undo are of one month and in the same export`);
     }
     for (const journal of journals) say(outOfBalance(journal) === '0', `the journal of ${journal.through} is out of balance by ${outOfBalance(journal)}`);
     closed.push(...journals.map(({ through }) => through));

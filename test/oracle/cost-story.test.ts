@@ -84,7 +84,8 @@ describe('random stories with costs', () => {
     for (const month of model.costs.closings()) expect(brokenMonth(month)).toEqual([]);
   });
 
-  it.each(SEEDS)('seed %i gives journals that balance and, with the bills, come to the cost of what was sold', (seed) => {
+  // In the last three another export would take some of the journals before.
+  it.each([...SEEDS, 188, 268, 536])('seed %i gives journals that balance and, with the bills, come to the cost of what was sold', (seed) => {
     // No export before this one: it has every journal.
     const { model } = retell({ seed, costs: { exports: false }, money: { exports: false } });
     expect(brokenMoney(moneyBooksOf(model))).toEqual([]);

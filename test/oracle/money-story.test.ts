@@ -338,6 +338,21 @@ describe('the checks', () => {
         row.opening = [{ item: row.items[0], reference: 'old' }];
       }],
       ['what a payment settled', /what it settled is not/, (sheets) => having(sheets, 'payments', ({ settled }) => settled.length > 0).row.settled.pop()],
+      ['a payment that settled another item', /what it settled is not/, (sheets) => {
+        const { row } = having(sheets, 'payments', ({ settled }) => settled.length > 0);
+        row.settled[0].item = now.items.find(({ id, document }) => id !== row.settled[0].item && document !== row.id && now.exports.flat().includes(document))!.id;
+      }],
+      ['a settled item that is not opening', /^\S+ names .* in no export/, (sheets) => (having(sheets, 'payments', ({ settled }) => settled.some(({ opening }) => opening === undefined)).row.settled.find(({ opening }) => opening === undefined)!.opening = 'old')],
+      ["a payment's reversal of what is not known", /names nothing, which is in no export/, (sheets) => (having(sheets, 'payments', ({ reverses }) => reverses !== null).row.reverses = 'nothing')],
+      ['a credit of what is not known', /names nothing, which is in no export/, (sheets) => (having(sheets, 'lines', ({ credits }) => credits !== null && credits !== 'settled outside').row.credits = { bill: 'nothing', line: 1 })],
+      ['an Undo without its match', /the Undo of match \d+ is exported without/, (sheets) => {
+        const { row } = having(sheets, 'matches', ({ isUndo }) => isUndo);
+        for (const sheet of sheets) sheet.matches = sheet.matches.filter(({ match, isUndo }) => isUndo || match !== row.match);
+      }],
+      ['a match and its Undo of one month', /and its Undo are of one month/, (sheets) => {
+        const { sheet, row } = having(sheets, 'matches', ({ isUndo }) => !isUndo);
+        sheet.matches.push({ ...row, isUndo: true });
+      }],
       ['a journal out of balance', /out of balance by 1$/, (sheets) => sheets[0].journals.push({ through: '2026-12-01', lines: { stock: '1' } })],
       ['journals out of order', /are not in order/, (sheets) => sheets[0].journals.push({ through: '2026-12-02', lines: balanced }, { through: '2026-12-01', lines: balanced })],
     ];
@@ -360,6 +375,11 @@ describe('the checks', () => {
       // Exported before it was reversed, so the reversal has to follow.
       const { gone, found } = without('bills', ({ id, reverses }) => reverses !== null && now.bills.some((one) => one.id === reverses && one.date.slice(0, 7) === now.bills.find((other) => other.id === id)!.date.slice(0, 7)));
       expect(found).toContain(gone.id);
+    });
+    it('a document and its reversal of another month, but not one of the same month', () => {
+      const paid = (id: string, date: string, reverses: string | null = null) => ({ id, kind: 'received' as const, status: reverses ? 'reversal' as const : 'reversed' as const, date, amount: '1', reverses });
+      const reversedOn = (date: string) => inNoExport({ items: [], bills: [], payments: [paid('M', '2026-12-30'), paid('R', date, 'M')] }, [], [], '2027-01-31');
+      expect([reversedOn('2026-12-31'), reversedOn('2027-01-01')]).toEqual([[], ['M', 'R']]);
     });
     it('a match, and an Undo, that is missing', () => {
       for (const isUndo of [false, true]) {
