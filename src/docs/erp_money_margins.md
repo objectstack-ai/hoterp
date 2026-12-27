@@ -6,7 +6,7 @@ order: 10
 
 # Margins, and What a Day Looked Like
 
-This page says how to read what [goods cost](./erp_money_costs.md). Margins are for the accounts manager alone. The other figures are for everybody who sees costs, and those of a day for Accounts.
+This page says how to read what [goods cost](./erp_money_costs.md). Margins are for the accounts manager alone. The other figures are for everybody who sees costs. Of those of a day, **Stock Value on a Day** is for them too, and the other two are for Accounts alone.
 
 ## What Was Earned
 
@@ -61,4 +61,4 @@ These figures are for the end of a day that is over, such as the last one of a m
   they came in, and are marked.
 - **Costs › Billed, Not Here on a Day:** what suppliers had billed for goods that were still to come, or that had gone back.
 
-The last two show the total, every supplier, and the 200 oldest lines.
+The last two show the total, every supplier, and the 200 oldest lines. Choose a **Supplier** beside the day, and they show all lines of that one.

@@ -139,7 +139,7 @@ const expectSameDays = async (stage: Stage, model: Model, dates: string[]) => {
 /** The lines of suppliers' bills of which all goods were credited, and not all of the cost. */
 const expectSameCreditedShort = async ({ room }: Stage, model: Model) => {
   const names = namesOfBills();
-  const inApp = (await room.rows('erp_purchase_bill_line')).filter(({ credited_short }) => credited_short != null).map((line) => `${names.get(line.purchase_bill)} ${line.line_number}: ${Number(line.credited_short)}`);
+  const inApp = (await room.rows('erp_purchase_bill_line')).filter(({ credited_short }) => Number(credited_short ?? 0) !== 0).map((line) => `${names.get(line.purchase_bill)} ${line.line_number}: ${Number(line.credited_short)}`);
   expect(inApp.sort()).toEqual(model.costs.creditedShort().map(({ bill, line, amount }) => `${bill} ${line}: ${Number(amount)}`).sort());
 };
 /** What was earned on each line that customers were billed. A line of goods whose cost is missing has none in either. */
@@ -189,12 +189,10 @@ export const costs = (switches: Partial<Record<CostKind, boolean>> = {}, billed 
     before = undefined;
     if (billed) return;
     const costing = room as unknown as Costingroom;
-    if (!billed) {
-      for (const row of await room.rows('erp_item')) if (row.tax_rate) await costing.write('erp_item', { id: row.id, tax_rate: null });
-      for (const object of ['sys_exchange_rate', 'erp_tax_rate']) await costing.remove(object);
-      for (const { currency, from, buys } of rates!.exchange) await costing.exchange(currency, Number(buys), from);
-      for (const { code, percent, isCost = false } of rates!.tax) room.know(code, (await room.create('accountsManager', 'erp_tax_rate', { name: code, percentage: Number(percent), counts_as_cost: isCost })).id);
-    }
+    for (const row of await room.rows('erp_item')) if (row.tax_rate) await costing.write('erp_item', { id: row.id, tax_rate: null });
+    for (const object of ['sys_exchange_rate', 'erp_tax_rate']) await costing.remove(object);
+    for (const { currency, from, buys } of rates!.exchange) await costing.exchange(currency, Number(buys), from);
+    for (const { code, percent, isCost = false } of rates!.tax) room.know(code, (await room.create('accountsManager', 'erp_tax_rate', { name: code, percentage: Number(percent), counts_as_cost: isCost })).id);
     const taxed = async (object: string, all: { code: string; taxRate?: string }[]) => {
       for (const { code, taxRate } of all) if (taxRate) expect(await room.call('masterData', 'PATCH', `/data/${object}/${room.idOf(code)}`, { tax_rate: room.idOf(taxRate) })).toMatchObject({ ok: true });
     };
