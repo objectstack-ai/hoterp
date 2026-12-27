@@ -20,3 +20,18 @@ Changed because the app has moved on, and not because an answer was wrong. No ca
 - `stage-1/clk.mjs`: one count enters one less than what is on hand, and no longer a fixed 20.
 - `../s2/transfers.mjs`: new, transfers of 500 lines and their reversals, one after another. `probe.cjs`: new, a fixed piece of work every second, to see whether the machine itself is slower. `poll.mjs`: new, when the platform's sealing of the audit log reads. `../s2/vdocs.sql`: new, writes the stock movements that the script of the volume leaves out. `vdocs-rounds.sh`: new, the rounds of 500 lines on such a database, after the costs of every item are worked out.
 - `stage-1/rules.mjs`: one field of a movement line has another name now.
+
+## The limit of 30 seconds
+
+In [`limit/`](limit), made for the question why a document of 500 lines is stopped at times. They expect the volume with `../s2/vdocs.sql` and `kit.mjs` and `k1.mjs` of [quality](../../../../06-quality/acceptance/6q1/scripts).
+
+| File | What it is for |
+|---|---|
+| `ab.sh` | rounds of 500 lines on a server that runs |
+| `prep24.mjs`, `prep24b.mjs`, `mkvn3.sh`, `mkvn3-end.sh` | the drafts, and the databases with them |
+| `press24.mjs` | posts drafts at given moments, also at the moment in which the hour is signed |
+| `n24.sh`, `n24-500.sh`, `n24-small.sh`, `n24-cause.sh` | starts, hours with many and few rows, and the jobs and the signature apart |
+| `matrix.sh`, `matrix-all.sh` | other documents, smaller ones, a small company, and the higher limit |
+| `stop.mjs`, `stop-del.mjs`, `stoppar.sh`, `stoppar-del.sh` | stop a document on purpose, by giving the server a part of its time, and look at what is in the database |
+| `func24.sh` | the examples on Node 24 |
+| `serve-clk*.sh` | servers whose clock can be moved, on Node 22 and 24, and without jobs |

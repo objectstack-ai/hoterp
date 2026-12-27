@@ -241,7 +241,7 @@ kind of machine named [above](#installations): the checks below again, what a cu
 | Update from 0.2.0 (check 7) | passed | All rows of its sixteen tables are what they were. [Output](acceptance/output/30-frozen-commit-update-import-restore.txt), as for the next two rows |
 | Open orders from a spreadsheet (check 8) | passed | 201 lines in, 20 of the 21 wrong rows refused by name and the last, a quantity of zero, allowed, 28 of 30 sales orders confirmed in one go and the other two named, and 121 of 121 lines hold the stock that they should |
 | Backup and restore (check 10) | passed | The company of the two weeks, restored into an empty database: no table differs. The old password opens it, and an order, a receipt, a count and a reversal were done in the copy |
-| Speed (check 6), 500 lines, ten rounds in a row and five more later | **two targets missed at times** | **A receipt 11.9 to 18.0 seconds of 15, over it in five of the fifteen rounds. A delivery 10.6 to 17.5 of 15, over it in two.** Confirm took 6.4 to 11.0. The times go up and down and do not grow. The server's memory was 1,474 MB after the first round and at most 1,678 MB later. After a new start: receipts 15.3 and 14.8, deliveries 11.0 and 11.5. Counting those after the start, eight postings took more than 15 seconds, and seven of them fell while the job that works out costs was running. On this database that job never gets done and begins anew every ten minutes: the script that writes the million ledger rows leaves out the 10,100 stock movements that they name, and the job fails for one item after another, for up to seven minutes a run. That is a fault of the test data. In the fifteen databases of this round that have all their movements and in which the job ran, it succeeded every time. How long a posting takes where the movements are there is being measured ([#655](https://github.com/objectstack-ai/hoterp/issues/655)). [Output](acceptance/output/31-frozen-commit-speed.txt), as for the next three rows |
+| Speed (check 6), 500 lines, ten rounds in a row and five more later | **two targets missed at times** | **A receipt 11.9 to 18.0 seconds of 15, over it in five of the fifteen rounds. A delivery 10.6 to 17.5 of 15, over it in two.** Confirm took 6.4 to 11.0. The times go up and down and do not grow. The server's memory was 1,474 MB after the first round and at most 1,678 MB later. After a new start: receipts 15.3 and 14.8, deliveries 11.0 and 11.5. Counting those after the start, eight postings took more than 15 seconds, and seven of them fell while the job that works out costs was running. On this database that job never gets done and begins anew every ten minutes: the script that writes the million ledger rows leaves out the 10,100 stock movements that they name, and the job fails for one item after another, for up to seven minutes a run. That is a fault of the test data. In the fifteen databases of this round that have all their movements and in which the job ran, it succeeded every time. With the movements there, see [the next section](#500-lines-once-more-and-the-limit-of-30-seconds). [Output](acceptance/output/31-frozen-commit-speed.txt), as for the next three rows |
 | Speed, 20 lines | **missed just after a start** | Twelve rounds with no other measurement beside them, and no pass of the platform over its audit log seen: every posting within its second, a receipt 0.73 to 0.82, a delivery 0.58 to 0.67. **The three rounds before them began a minute after a start: a receipt took 3.9 and 1.1 seconds, a delivery 1.1 and Confirm of a purchase order 1.9.** [Quality](../06-quality/acceptance.md) saw the same after a start and once an hour, while the platform seals its audit log ([#650](https://github.com/objectstack-ai/hoterp/issues/650)). Whether this was the cause here was not measured |
 | Speed, movements of stage 1, 500 lines | passed | An issue 2.7 to 3.5 seconds of 6, a receipt 2.7 to 3.9 of 5. A transfer 4.8 to 6.8 of 10 and its reversal 5.1 to 8.0 of 10, nineteen times. The output also has slower ones, marked as not counted: two measurements ran at the same time there by my mistake |
 | Speed, 100 lines and lists | passed | 1.3 to 3.0 seconds of 4, three rounds. Lists 0.03 to 0.25 of 2 |
@@ -274,6 +274,32 @@ manager, the maintenance manager and the person who sees costs were walked again
 - *Cost of Outside Work*, under *Maintenance*, adds up what other companies were paid for repairs. It is in [equipment](../06-equipment/acceptance.md) and only the maintenance manager and the administrator have it.
 - *Export* in the bar above a list saves that list as a file. It is the platform's.
 
+### 500 lines once more, and the limit of 30 seconds
+
+Measured on the evening of 2026-12-27 on the same commit, with the stock movements that the volume leaves out put in and the cost of every item worked out, on Node 22.24, which the
+README names, and on Node 24.24. One person posts, all jobs are on. The whole of it is on [#655](https://github.com/objectstack-ai/hoterp/issues/655#issuecomment-8127455185).
+
+| 500 lines without inspection, target 15 seconds | Node 22.24 | Node 24.24 |
+|---|---|---|
+| A receipt, rounds in a row | **12.7 to 21.9, over it in five of twelve** | 9.3 to 13.2, seven rounds |
+| A delivery | **11.4 to 19.0, over it in six of twelve** | 8.1 to 12.5 |
+
+**A large document can be stopped after 30 seconds.** Two things slow a posting: the job that works out costs, every ten minutes, and the platform's signature of the last hour's audit log, once an hour.
+Where they met on a running server, 500 inspected lines were stopped three times of three on Node 22.24, and never of three on Node 24.24, where they took 27.8 to 30.3 seconds.
+A delivery of 500 lines was stopped once on Node 22.24. 300 inspected lines took 25.3 seconds there and 200 took 19.3. [Output](acceptance/output/35-frozen-commit-limit-of-30-seconds.txt), and that of the
+[rounds in a row](acceptance/output/34-frozen-commit-500-lines-two-nodes.txt).
+
+**Nothing is posted then, and nothing twice.** Eighteen documents were stopped on purpose, twelve receipts and six deliveries, on both versions of Node. Each was still a draft, at once and 20 seconds later, with nothing in the ledger and
+nothing changed on the order lines, and the second press posted it once. [Output](acceptance/output/36-frozen-commit-stopped-documents.txt)
+
+**The limit can be raised without a change of the app:** with `OS_SANDBOX_WALL_CEILING_MS=120000` in the server's environment the same receipt was posted in each of three rounds, after 33.4 to 35.0 seconds. Whoever waits for a record that somebody else holds then waits up to two minutes for the answer.
+
+**Not measured:** movements, counts, returns and work orders at that moment, two large documents at once, a stop in the very moment of the commit, and a proxy that ends a request after 60 seconds.
+
+**The examples on Node 24.24.** The existing examples and the new ones of this stage, the rights, the prices, the races of ten rounds and the examples and rules of stage 1 were run once more on three new installations. Every answer is the calculated one, and at the end on hand is the sum of the
+ledger. [Output](acceptance/output/37-frozen-commit-examples-node-24.txt). Its four `DIFF` that say *not a function* are examples that stand inside another one, and the one in the ledger check is EX-02-118, as [below](#about-the-outputs). On Node 24.24 nobody has tried the screens, an update, backup and restore, equipment, quality, production, bills, or
+the examples that wait for the hourly check (EX-02-75, 82, 90, 94 and G of the new ones).
+
 ### Not done again on this commit
 
 - The examples were run over the API, as before, and not on the screens.
@@ -285,7 +311,7 @@ manager, the maintenance manager and the person who sees costs were walked again
 
 | Issue | What is left | Holds the release |
 |---|---|---|
-| [#655](https://github.com/objectstack-ai/hoterp/issues/655) | On the frozen commit a receipt of 500 lines took over 15 seconds in five of fifteen rounds, and a delivery in two. **Not met.** Most of these fell together with a job that fails on the test data and begins again and again. It is measured once more with complete test data, on the card | no, by the exception for 0.3.0 in step 7 of [`AGENTS.md`](../../../AGENTS.md) |
+| [#655](https://github.com/objectstack-ai/hoterp/issues/655) | On Node 22.24 receipts and deliveries of 500 lines take over 15 seconds at times. **Not met.** On Node 24.24 they are within it. A document of 500 lines can also be [stopped after 30 seconds](#500-lines-once-more-and-the-limit-of-30-seconds) | no, by the exception for 0.3.0 in step 7 of [`AGENTS.md`](../../../AGENTS.md) |
 | [#650](https://github.com/objectstack-ai/hoterp/issues/650) | On the frozen commit 20 lines take more than their second just after a start, a receipt up to 3.9. **Not met** | no, by the same exception |
 | [#529](https://github.com/objectstack-ai/hoterp/issues/529) | Forty people do a tenth fewer steps than on 19.0.0, because every button became about 50 ms slower as the app grew. Waits for the platform | no, [decided on the card](https://github.com/objectstack-ai/hoterp/issues/529#issuecomment-8100437202). For it: everybody is answered, as the roadmap asks, nothing stands still, and with the same app the platform is faster than 19.0.0. But it grows with every module, and the three rows are measured again when the platform's repair is in |
 | [#326](https://github.com/objectstack-ai/hoterp/issues/326) | A field that a customer adds to an order is asked for in *New* and never shown on the page of the order | no |

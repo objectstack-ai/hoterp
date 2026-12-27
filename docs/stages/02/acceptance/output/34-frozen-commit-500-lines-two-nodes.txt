@@ -1,0 +1,127 @@
+######## the costs of every item worked out for the first time
+every item is valued at 13:39:06
+2026-12-27 13:30:00|success|480221
+2026-12-27 13:20:00|success|480341
+2026-12-27 13:10:00|success|480461
+2026-12-27 13:00:00|failed|104735
+2026-12-27 12:50:00|failed|213471
+== round 1 from 13:39:17
+Confirm a sales order, 500 lines                                   7221                           ms | target 15000 | within
+Post a delivery, 500 lines                                         11766                          ms | target 15000 | within
+Post a return from a customer, 500 lines                           9594                           ms | target 15000 | within
+Confirm again, 500 lines                                           9108                           ms | target 15000 | within
+Confirm a purchase order, 500 lines                                6711                           ms | target 15000 | within
+Post a receipt, half of it bought for orders, 500 lines            15393                          ms | target 15000 | OVER
+to 13:41:48
+== round 2 from 13:41:48
+Confirm a sales order, 500 lines                                   10565                          ms | target 15000 | within
+Post a delivery, 500 lines                                         15346                          ms | target 15000 | OVER
+Post a return from a customer, 500 lines                           10387                          ms | target 15000 | within
+Confirm again, 500 lines                                           7713                           ms | target 15000 | within
+Confirm a purchase order, 500 lines                                6877                           ms | target 15000 | within
+Post a receipt, half of it bought for orders, 500 lines            15346                          ms | target 15000 | OVER
+to 13:44:22
+== round 3 from 13:44:22
+Confirm a sales order, 500 lines                                   8798                           ms | target 15000 | within
+Post a delivery, 500 lines                                         14608                          ms | target 15000 | within
+Post a return from a customer, 500 lines                           10517                          ms | target 15000 | within
+Confirm again, 500 lines                                           8416                           ms | target 15000 | within
+Confirm a purchase order, 500 lines                                6685                           ms | target 15000 | within
+Post a receipt, half of it bought for orders, 500 lines            16717                          ms | target 15000 | OVER
+to 13:47:04
+== round 4 from 13:47:04
+
+######## ab.sh: Node 22.24, all jobs on, rounds of 500 lines
+== serve-fin.sh on vdocs from 14:30:42
+14:33:33 round 1 | confirm 7239 | delivery 12079 | return 9383 | confirm again 7680 | purchase order 5803 | receipt 14049
+14:35:46 round 2 | confirm 6967 | delivery 12291 | return 7999 | confirm again 7376 | purchase order 5689 | receipt 13994
+14:37:57 round 3 | confirm 7712 | delivery 11633 | return 8286 | confirm again 6193 | purchase order 5496 | receipt 12737
+
+######## the next three
+== serve-fin.sh on vdocs from 14:40:08
+14:43:42 round 1 | confirm 10925 | delivery 18273 | return 12266 | confirm again 10374 | purchase order 10111 | receipt 21880
+14:46:46 round 2 | confirm 12511 | delivery 18983 | return 14477 | confirm again 9435 | purchase order 6515 | receipt 15189
+14:49:04 round 3 | confirm 8457 | delivery 11371 | return 8405 | confirm again 6270 | purchase order 5636 | receipt 14046
+job 2026-12-27 14:40:00 success 317910 ms
+
+######## the next three
+== serve-fin.sh on vdocs from 14:49:26
+14:52:35 round 1 | confirm 8137 | delivery 16462 | return 11226 | confirm again 10142 | purchase order 7831 | receipt 18909
+14:55:16 round 2 | confirm 11333 | delivery 18046 | return 12077 | confirm again 7735 | purchase order 5975 | receipt 13229
+14:57:33 round 3 | confirm 7429 | delivery 11814 | return 8598 | confirm again 6937 | purchase order 5734 | receipt 14041
+job 2026-12-27 14:50:00 success 225642 ms
+
+######## Node 22.24, in turn with Node 24.24
+== Node 22, all jobs on vdocs from 15:48:01
+15:51:35 round 1 | confirm 10751 | delivery 18594 | return 13654 | confirm again 12634 | purchase order 8351 | receipt 20620
+15:54:41 round 2 | confirm 9729 | delivery 15751 | return 11372 | confirm again 10181 | purchase order 7960 | receipt 19597
+
+######## Node 22.24, one more
+== Node 22, all jobs on vdocs from 15:55:01
+15:57:35 round 1 | confirm 8219 | delivery 12164 | return 9036 | confirm again 7348 | purchase order 5541 | receipt 12920
+
+######## Node 24.24, all jobs on
+== Node 24, all jobs on vdocs from 15:30:04
+15:32:44 round 1 | confirm 11213 | delivery 12504 | return 9094 | confirm again 7254 | purchase order 5623 | receipt 11967
+15:34:37 round 2 | confirm 7014 | delivery 10793 | return 7630 | confirm again 6401 | purchase order 4081 | receipt 9253
+15:36:21 round 3 | confirm 5268 | delivery 8100 | return 6384 | confirm again 5297 | purchase order 4901 | receipt 12096
+job 2026-12-27 15:30:00 success 236612 ms
+
+######## Node 24.24, more rounds
+== Node 24, all jobs on vdocs from 15:36:22
+15:38:52 round 1 | confirm 6065 | delivery 9472 | return 6599 | confirm again 5199 | purchase order 5658 | receipt 11412
+15:40:50 round 2 | confirm 5725 | delivery 8954 | return 6457 | confirm again 5444 | purchase order 5466 | receipt 12451
+15:42:59 round 3 | confirm 7867 | delivery 11726 | return 8151 | confirm again 6738 | purchase order 5358 | receipt 13166
+15:44:52 round 4 | confirm 5888 | delivery 8670 | return 6286 | confirm again 6376 | purchase order 5101 | receipt 10779
+job 2026-12-27 15:40:00 success 177024 ms
+
+######## Node 22.24, jobs off
+== serve-fin-nojobs.sh on vdocs from 13:50:33
+13:52:59 round 1 | confirm 8073 | delivery 13597 | return 8712 | confirm again 6715 | purchase order 5038 | receipt 11781
+13:54:57 round 2 | confirm 6408 | delivery 9397 | return 7027 | confirm again 5889 | purchase order 5060 | receipt 12010
+13:56:58 round 3 | confirm 7234 | delivery 10723 | return 7499 | confirm again 6069 | purchase order 4718 | receipt 11731
+
+######## Node 22.24, jobs off, again
+== serve-fin-nojobs.sh on vdocs from 13:56:58
+13:59:05 round 1 | confirm 6644 | delivery 10753 | return 7258 | confirm again 5888 | purchase order 5110 | receipt 12066
+14:01:08 round 2 | confirm 7227 | delivery 11658 | return 8364 | confirm again 5660 | purchase order 5059 | receipt 12245
+14:03:14 round 3 | confirm 6923 | delivery 11489 | return 8667 | confirm again 5965 | purchase order 5340 | receipt 12615
+
+######## Node 22.24, jobs off, a busy hour waiting to be signed
+== as it is on vdocs from 15:15:56
+15:19:03 round 1 | confirm 12002 | delivery 17806 | return 11563 | confirm again 8658 | purchase order 6309 | receipt 15954
+15:21:42 round 2 | confirm 8723 | delivery 13355 | return 9614 | confirm again 7437 | purchase order 7132 | receipt 16838
+
+######## the same with --experimental-async-context-frame
+== context-frame on vdocs from 15:08:01
+15:10:03 round 1 | confirm 6049 | delivery 10811 | return 7540 | confirm again 4922 | purchase order 4288 | receipt 10102
+15:11:49 round 2 | confirm 5732 | delivery 9066 | return 6195 | confirm again 5815 | purchase order 4284 | receipt 9029
+15:13:47 round 3 | confirm 5612 | delivery 9266 | return 7776 | confirm again 6321 | purchase order 4843 | receipt 12285
+
+######## 0dd21cd
+== serve-r0.sh on vr0 from 14:13:20
+14:15:22 round 1 | confirm 5797 | delivery 8997 | return 5900 | confirm again 5602 | purchase order 4139 | receipt 9194
+14:17:13 round 2 | confirm 5425 | delivery 9002 | return 6283 | confirm again 5236 | purchase order 3966 | receipt 8856
+
+######## 64c02cf, jobs off
+== serve-mn-nojobs.sh on vmn from 14:04:56
+14:07:26 round 1 | confirm 7949 | delivery 12539 | return 9077 | confirm again 6940 | purchase order 5508 | receipt 13611
+14:09:45 round 2 | confirm 7270 | delivery 12387 | return 8961 | confirm again 7075 | purchase order 5878 | receipt 13418
+14:12:01 round 3 | confirm 7481 | delivery 11866 | return 8611 | confirm again 6629 | purchase order 5993 | receipt 14150
+
+######## 20 lines after a start, both
+== Node 24, 20 lines at once after a start, six rounds, 16:00:46
+Confirm a sales order, 20 lines                                    1070, 629, 522, 488, 443, 457  ms | target 1000 | median within
+Post a delivery, 20 lines                                          1343, 740, 762, 666, 633, 611  ms | target 1000 | median within
+Post a return from a customer, 20 lines                            1123, 834, 634, 541, 516, 534  ms | target 1000 | median within
+Confirm again, 20 lines                                            817, 475, 452, 431, 403, 400   ms | target 1000 | within
+Confirm a purchase order, 20 lines                                 582, 441, 497, 419, 380, 365   ms | target 1000 | within
+Post a receipt, half of it bought for orders, 20 lines             1434, 951, 895, 726, 764, 702  ms | target 1000 | median within
+== Node 22, 20 lines at once after a start, six rounds, 16:02:13
+Confirm a sales order, 20 lines                                    1275, 606, 573, 579, 557, 731  ms | target 1000 | median within
+Post a delivery, 20 lines                                          1675, 844, 749, 779, 796, 1027 ms | target 1000 | median within
+Post a return from a customer, 20 lines                            1037, 666, 632, 626, 688, 883  ms | target 1000 | median within
+Confirm again, 20 lines                                            602, 521, 511, 475, 675, 677   ms | target 1000 | within
+Confirm a purchase order, 20 lines                                 578, 486, 493, 452, 636, 619   ms | target 1000 | within
+Post a receipt, half of it bought for orders, 20 lines             1159, 932, 938, 966, 1298, 942 ms | target 1000 | median within
+
