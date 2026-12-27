@@ -288,7 +288,7 @@ describe('A draft payment', () => {
     expect(await save({ note: 'The same account' })).toEqual([37, 'EUR']);
     // Another account, also when a form sends the old amount along.
     expect(await save({ money_account: pounds, account_amount: 37 })).toEqual([null, 'GBP']);
-    expect(await save({ money_account: euros, account_amount: 38 })).toEqual([38, 'EUR']);
+    expect(await save({ money_account: euros, account_amount: 38.5 })).toEqual([38.5, 'EUR']);
     // The same account, which has another currency by now.
     expect(await office.call('accountsManager', 'PATCH', `/data/erp_money_account/${euros}`, { currency: 'JPY' })).toMatchObject({ ok: true });
     expect(await save({ note: 'Yen by now' })).toEqual([null, 'JPY']);
