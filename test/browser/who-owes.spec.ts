@@ -97,6 +97,15 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: /^(Confirm|Continue|Approve|Run)/ }).last().click();
       await expect(page.getByText(`The credit of ${order.number} is approved.`)).toBeVisible();
       await shoot(page, 'approved');
+      await press(page, 'Take Approval Back');
+      const asks = page.getByRole('alertdialog').or(page.getByRole('dialog'));
+      await expect(asks.getByText(`Take back the approval of credit for ${order.number}?`)).toBeVisible();
+      await shoot(page, 'take-back-asks');
+      await asks.getByRole('button', { name: /^(Confirm|Continue|Take|Run)/ }).last().click();
+      await expect(page.getByText(`The approval of credit for ${order.number} is taken back.`)).toBeVisible();
+      await shoot(page, 'taken-back');
+      expect(await office.press('erp_sales_order', 'erp_confirm_sales_order', order.id, 'sales')).toMatchObject({ code: 'CREDIT_NOT_ENOUGH' });
+      expect(await credit(office).approve(order)).toMatchObject({ ok: true });
       expect(await office.press('erp_sales_order', 'erp_confirm_sales_order', order.id, 'sales')).toMatchObject({ ok: true });
       // So that the next screen starts from the same 1510.50 of 1600.
       expect(await office.press('erp_sales_order', 'erp_cancel_sales_order', order.id, 'sales')).toMatchObject({ ok: true });

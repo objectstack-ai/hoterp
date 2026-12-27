@@ -88,6 +88,37 @@ describe('Ordering outside work', () => {
       expect((await room.rows('erp_purchase_order_line', { purchase_order: second.id })).map(({ item, quantity }) => [item, Number(quantity)])).toEqual([[service, 18]]);
     });
 
+    it('EX-05-127 half a piece is not confirmed, also when the service has more decimals', async () => {
+      const { id: service } = await room.create('masterData', 'erp_item', { code: 'HALF COATING', name: 'Half Coating', kind: 'service', base_unit: 'H87', decimals: 1 });
+      room.know('HALF COATING', service);
+      await room.good(room.activate((await room.frameBill({ service })).id));
+      const { id: fine } = await room.usualOrder();
+      const first = await room.purchase('Bright Coating', [{ for: [fine], quantity: 2.5 }]);
+      const { drafts: [second] } = await room.orderOutside([fine]);
+      expect(await room.confirmOrder(first.id)).toMatchObject({ ok: false, status: 409, code: 'LINE_NOT_FOR_OPERATION', message: expect.stringMatching(/^Line 1: 2\.5 for 20 Coat of WO-\d+ is not possible, because FRAME is counted in whole numbers\./) });
+      await room.good(room.editLine(first.lines[0], { quantity: 2 }));
+      for (const { id } of [first, second]) await room.good(room.confirmOrder(id));
+      expect(await room.numbers(fine)).toEqual([20, 20, 0, 0]);
+    });
+
+    it('a line that was confirmed with half a piece before is lowered to what was received', async () => {
+      const { id: service } = await room.create('masterData', 'erp_item', { code: 'OLD COATING', name: 'Old Coating', kind: 'service', base_unit: 'H87', decimals: 1 });
+      room.know('OLD COATING', service);
+      await room.good(room.activate((await room.frameBill({ service })).id));
+      const { id: fine } = await room.usualOrder();
+      const order = await room.purchase('Bright Coating', [{ for: [fine], quantity: 3 }]);
+      await room.good(room.confirmOrder(order.id));
+      await room.sent(fine, 3);
+      await room.received(order.lines[0], 2);
+      // As a version before this rule let it be confirmed.
+      await room.write('erp_purchase_order_line', { id: order.lines[0], quantity: 2.5, base_quantity: 2.5, open_quantity: 0.5 });
+      await room.good(room.reopenOrder(order.id));
+      expect(await room.confirmOrder(order.id)).toMatchObject({ ok: false, code: 'LINE_NOT_FOR_OPERATION' });
+      await room.good(room.editLine(order.lines[0], { quantity: 2 }));
+      await room.good(room.confirmOrder(order.id));
+      expect(await room.line(order.lines[0])).toMatchObject({ open_quantity: 0 });
+    });
+
     // Rule 53 of docs/stages/03/design.md: as an order that a person enters.
     it('its drafts have the tax of the supplier, and the same as a line by hand', async () => {
       const { id: tax_rate } = await room.create('accountsManager', 'erp_tax_rate', { name: 'Coated', percentage: 20 });

@@ -157,6 +157,8 @@ export type Answer =
       billLine?: number;
       asked?: string;
       toBill?: string;
+      /** Rule 69: the document in force whose number is alike, the one posted last. */
+      alike?: string;
     };
 export type Done = Omit<Extract<Answer, { ok: true }>, 'ok'>;
 /** What an action does. It gives what its answer says besides yes, or the goods to count again. */
@@ -273,8 +275,8 @@ export interface BillingSide {
   /** After every Confirm, when nothing refuses it any more. */
   confirmed: (order: string) => void;
   onHold: (customer: string) => boolean;
-  /** Of an order as it stands. */
-  totalWithTax: (order: string) => bigint;
+  /** Of an order as it stands, goods that are billed at the price of their bill (rule 85). */
+  totalToApprove: (order: string) => bigint;
 }
 
 /** And what the costs of part 3C say. */
@@ -330,7 +332,7 @@ export interface OutsideSide {
   /** What the documents of a work order keep of a supplier, as it is today. */
   supplier: (code: string) => { name: string; address: string | null };
   /** The operation of a work order with this number, or this `line`. */
-  operation: (order: string, by: { number: number } | { line: number }) => { line: number; number: number; service: string | null; supplier: string | null; status: string; to: string };
+  operation: (order: string, by: { number: number } | { line: number }) => { line: number; number: number; service: string | null; supplier: string | null; status: string; to: string; product: string };
   /** Its number, or `null` when it was deleted, as rule 279 allows once only cancelled orders name it. */
   numberOf: (operation: { order: string; line: number }) => number | null;
   report: (work: ReceivedWork) => Pick<Done, 'again' | 'inspections'>;
@@ -437,7 +439,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   };
   /** And `bills.ts` here. */
   const billing: BillingSide = {
-    installed: false, billed: () => 0n, toCredit: () => 0n, moreToCredit: () => undefined, billedFrom: () => undefined, names: () => false, checkTaxRate: () => {}, isTaxRateActive: () => true, checkCredit: () => {}, confirmed: () => {}, onHold: () => false, totalWithTax: () => 0n,
+    installed: false, billed: () => 0n, toCredit: () => 0n, moreToCredit: () => undefined, billedFrom: () => undefined, names: () => false, checkTaxRate: () => {}, isTaxRateActive: () => true, checkCredit: () => {}, confirmed: () => {}, onHold: () => false, totalToApprove: () => 0n,
   };
   const accountsClosings: Day[] = [];
   const accountsClosedThrough = () => accountsClosings.at(-1) ?? '';
@@ -807,9 +809,9 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   };
 
   /** A line of a draft in the base unit, or `null` for a quantity that posting will refuse. */
-  const baseOf = (line: Pick<MovementLine, 'item' | 'quantity' | 'unit'>): bigint | null => {
+  const baseOf = (line: Pick<MovementLine, 'item' | 'quantity' | 'unit'>, held?: bigint): bigint | null => {
     try {
-      return convert(line).base;
+      return convert(line, held).base;
     } catch (error) {
       if (error instanceof Refusal) return null;
       throw error;

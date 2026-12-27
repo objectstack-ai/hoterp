@@ -625,6 +625,7 @@ The two batch lists and Check Materials show their answer in the platform's resu
 | Missing in the platform | In stage 4 |
 |---|---|
 | Many rows written in one call, each with its own values ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)) | one call for each material; the limit of 200 comes from that |
+| Hiding a field without taking the buttons whose handler reads it ([#46075](https://github.com/objectstack-ai/objectstack/issues/46075)) | whoever may open a record, but not the one that a field of it names, sees *Restricted record* in that field, gets its id and cannot open it. *Shop Floor*, *Stock Clerk*, *Sales* and *Inspector* see it as the bill of materials of a work order |
 
 **To try in the skeleton PR, before a card relies on it:** an action with a dialog on a row of the *To do* list on a phone; a table of 800
 rows in the result dialog; the job sheet with 200 materials; a report while stage
