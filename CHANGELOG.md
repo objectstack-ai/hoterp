@@ -121,7 +121,7 @@ This takes the place of *Good to know* under 0.2.0.
 
 ### Slower than it should be
 
-Some receipts and deliveries take longer to post than the design asks for. **Every number is right all the same**, and everybody gets an answer. All of these were
+Some documents take longer to post or confirm than the design asks for. **Every number is right all the same**, and everybody gets an answer. All of these were
 measured on test machines with a very large database, a million rows in the ledger, in seconds:
 
 | Document | When | Target | Measured |
@@ -132,6 +132,8 @@ measured on test machines with a very large database, a million rows in the ledg
 | | soon after a start, while the platform signs its log | 1 | up to 3.9 |
 | A receipt of 20 inspected lines | while the platform signs its log | 1.3 | up to 3.58 |
 | | the first after two minutes in which nobody did anything | 1 | 1.07 to 1.37 |
+| A delivery of 20 lines | soon after a start | 1 | up to 1.1 |
+| *Confirm* of a purchase order of 20 lines | soon after a start | 1 | up to 1.9 |
 | A receipt of 500 inspected lines | the first after a start | 18 | up to 18.46 |
 | | the first after a start, while the platform signs its log | 18 | up to 22.45 |
 | | on a server that has run for longer, while the platform signs its log | 18 | 21.13 |
