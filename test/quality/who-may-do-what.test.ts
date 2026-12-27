@@ -5,9 +5,12 @@ import { openHeldRoom, type HeldRoom } from './held-room';
 import { PRESSED } from './who-may-press';
 
 /** `administrator` holds the position HotERP Administrator. `installer` administers the installation and holds nothing of ours: no button, but the platform lets them write what anybody may. */
+type Row = Record<string, any>;
 type Person = Role | 'administrator' | 'installer';
 const PEOPLE = [...Object.keys(PERMISSION_SETS), 'administrator', 'installer'] as Person[];
 const INSPECTS: Person[] = ['inspector', 'qualityManager', 'administrator', 'installer'];
+/** *Purchasing* too: a name can only be shown to who may read the plan. */
+const READS_PLANS: Person[] = ['clerk', 'manager', 'purchasing', 'production', 'shopFloor', 'masterData', ...INSPECTS];
 const DECIDES: Person[] = ['qualityManager', 'administrator', 'installer'];
 
 /**
@@ -197,4 +200,35 @@ describe('Who may do what with quality, field by field and button by button', ()
       for (const object of ['erp_purchase_order', 'erp_purchase_order_line', 'erp_sales_order', 'erp_sales_price', 'erp_stock_ledger']) expect([object, (await room.call(person, 'GET', `/data/${object}`)).status]).toEqual([object, 403]);
     }
   });
+
+  it('the row *Plan of an item*: who may not read plans gets no id of one either', async () => {
+    const plan = room.idOf('LOOK');
+    const { id } = await room.asSystem('erp_item', { id: room.idOf('LEG'), inspect_when_received: plan, inspect_when_returned: plan, inspect_when_made: plan });
+    const reads: Person[] = [];
+    for (const person of PEOPLE) {
+      const { record } = (await ask(person, 'GET', `/data/erp_item/${id}`)).data;
+      const seen = ['inspect_when_received', 'inspect_when_returned', 'inspect_when_made'].filter((field) => record[field] === plan);
+      if (seen.length) reads.push(person);
+      expect([person, seen.length]).toEqual([person, (await ask(person, 'GET', `/data/erp_inspection_plan/${plan}`)).ok ? 3 : 0]);
+      if (!seen.length) expect(JSON.stringify(record), person).not.toContain(plan);
+    }
+    expect(reads.sort()).toEqual([...READS_PLANS].sort());
+  });
+});
+
+/** Somebody may hold several sets, and one that says nothing of a field gives nothing of it. So each says it: whoever reads bills reads which operation one was copied from. */
+it('which operation of a bill an operation was copied from is for who reads bills', () => {
+  const reads = (set: Row, object: string) => set.objects?.[object]?.allowRead === true;
+  const sets = (config.permissions as Row[]).filter((set) => reads(set, 'erp_work_order_operation'));
+  expect(sets.length).toBeGreaterThan(6);
+  expect(Object.fromEntries(sets.map((set) => [set.name, set.fields?.['erp_work_order_operation.bill_operation']?.readable]))).toEqual(
+    Object.fromEntries(sets.map((set) => [set.name, reads(set, 'erp_bill_of_materials_operation')])),
+  );
+});
+
+it('the plans of an item are for who reads inspection plans, and every set that reads items says so', () => {
+  const reads = (set: Row, object: string) => set.objects?.[object]?.allowRead === true;
+  for (const field of ['inspect_when_received', 'inspect_when_returned', 'inspect_when_made'])
+    for (const set of (config.permissions as Row[]).filter((set) => reads(set, 'erp_item')))
+      expect({ [`${set.name} ${field}`]: set.fields?.[`erp_item.${field}`]?.readable }).toEqual({ [`${set.name} ${field}`]: reads(set, 'erp_inspection_plan') });
 });

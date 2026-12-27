@@ -101,13 +101,15 @@ describe('Ageing and statements', () => {
       await desk.owes({ amount: -50, date: day(-10) });
       // A write-off is dated as the payment that brings it, or today.
       await desk.paid({ amount: 0.01, date: day(-5), lines: [{ for: second, amount: 0.01, written_off: 9.99, write_off_reason: 'bank_charge' }] });
-      const { before, after, moved, lines, open, overdue } = await office.statement('NORTH', { from_date: day(-30), to_date: day() });
+      const { before, after, moved, lines, openLines, open, overdue } = await office.statement('NORTH', { from_date: day(-30), to_date: day() });
       expect([before, after]).toEqual([500, 540]);
       expect(moved).toEqual([['payment', -200, 300], ['bill', 300, 600], ['credit', -50, 550], ['payment', -0.01, 549.99], ['written_off', -9.99, 540]]);
       expect(lines.slice(0, 2).map(({ reference }) => reference)).toEqual(['Transfer 9', null]);
       expect(open).toEqual([['bill', 300, 11], ['credit', -50, 0], ['bill', 290, 0]]);
       expect(overdue).toBe(300);
-      expect(lines.filter(({ part }) => part === 'open').map(({ reference }) => reference)).toContain('PO 77');
+      // To store a line takes a thousandth of a second, so what stands in both parts is stored once.
+      expect(lines.map(({ part }) => part)).toEqual(['moved', 'both', 'both', 'moved', 'moved', 'open']);
+      expect(openLines.map(({ reference }) => reference)).toContain('PO 77');
 
       // One statement ends at the balance that the next begins with.
       const until = await office.statement('NORTH', { from_date: day(-60), to_date: day(-15) });
@@ -126,7 +128,7 @@ describe('Ageing and statements', () => {
       ok(await desk.match([bill, one.id]));
       ok(await desk.undo((await desk.settledOn(bill))[0].id));
       ok(await desk.match([bill, two.id]));
-      const open = async (to_date: string) => (await office.statement('NORTH', { from_date: day(-30), to_date })).lines.filter(({ part }) => part === 'open').map(({ document_number, open_amount }) => [document_number, Number(open_amount)]);
+      const open = async (to_date: string) => (await office.statement('NORTH', { from_date: day(-30), to_date })).openLines.map(({ document_number, open_amount }) => [document_number, Number(open_amount)]);
       expect(await open(day(-15))).toEqual([[two.number, -100]]);
       expect(await open(day())).toEqual([[one.number, -100]]);
     });
@@ -137,9 +139,23 @@ describe('Ageing and statements', () => {
       const bill = await desk.owes({ amount: 10 });
       ok(await desk.writeOff([bill], 'bank_charge'));
       ok(await desk.undo((await desk.settledOn(bill))[0].id));
-      const { moved, open } = await office.statement('NORTH');
+      const { moved, movedLines, open, openLines } = await office.statement('NORTH');
       expect(moved.map(([kind, changed]) => `${kind} ${changed}`).sort()).toEqual(['bill 10', 'payment -300', 'write_off_undone 10', 'written_off -10']);
       expect(open.map(([kind, amount]) => [kind, amount]).sort()).toEqual([['bill', 10], ['payment', -100], ['payment', -200]]);
+      // Only the bill is one line for both parts. Each order has its own amount in what is open.
+      const amounts = (lines: Record<string, any>[]) => lines.map(({ part, kind, amount }) => `${part}: ${kind} ${Number(amount)}`).sort();
+      expect(amounts(movedLines)).toEqual(['both: bill 10', 'moved: payment -300', 'moved: write_off_undone 10', 'moved: written_off -10']);
+      expect(amounts(openLines)).toEqual(['both: bill 10', 'open: payment -100', 'open: payment -200']);
+    });
+
+    it('what is open stands by its due date, also a bill from before the period and one of the period', async () => {
+      await desk.owes({ amount: 100, date: day(-30), due: day(5) });
+      await desk.owes({ amount: 200, date: day(-5), due: day(20) });
+      await desk.owes({ amount: 300, date: day(-4), due: day(10) });
+      const { moved, open, lines } = await office.statement('NORTH', { from_date: day(-10) });
+      expect(moved).toEqual([['bill', 200, 300], ['bill', 300, 600]]);
+      expect(open.map(([, amount]) => amount)).toEqual([100, 300, 200]);
+      expect(lines.map(({ part, amount }) => [part, Number(amount)])).toEqual([['both', 200], ['both', 300], ['open', 100]]);
     });
 
     it('is for one currency, that of the customer unless another is asked for, and names the others', async () => {

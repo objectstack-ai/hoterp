@@ -48,7 +48,7 @@ const withHolds = <Room extends Pick<Running, keyof Running & keyof Inspectingro
   },
 });
 /** In this process, on an empty database, with orders. */
-export const openHeldRoom = async () => withHolds(await openInspecting());
+export const openHeldRoom = async (...app: Parameters<typeof openInspecting>) => withHolds(await openInspecting(...app));
 export type HeldRoom = Awaited<ReturnType<typeof openHeldRoom>>;
 /** In the built app on PostgreSQL, for what several people do at once. */
 export const runHeldRoom = async (...app: Parameters<typeof runInspecting>) => withHolds(await runInspecting(...app));

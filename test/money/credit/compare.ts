@@ -41,13 +41,13 @@ export const compareWhoOwes = async (office: Pick<AccountsOffice, 'call' | 'idOf
             const own = rows.filter((row) => row.date === date);
             return { date, balance: own.at(-1)!.balance, rows: own.map(({ document, written, amount }) => `${document} ${written ? 'written off ' : ''}${amount}`).sort() };
           });
-        const moved = own.lines.filter(({ part }) => part === 'moved');
+        const moved = own.movedLines;
         expect({ before: own.before, after: own.after, rows: byDay(moved.map((line) => ({
           date: String(line.line_date).slice(0, 10), document: numbers.get(line.document_number), written: /^writ/.test(line.kind), amount: Number(line.amount), balance: Number(line.balance),
         }))) }, title).toEqual({ before: Number(other.before), after: Number(other.end), rows: byDay(other.rows.map((row) => ({
           date: row.date, document: row.document, written: row.kind === 'write-off', amount: Number(row.amount), balance: Number(row.balance),
         }))) });
-        const open = own.lines.filter(({ part }) => part === 'open').map((line) => `${numbers.get(line.document_number)} ${Number(line.open_amount)}`);
+        const open = own.openLines.map((line) => `${numbers.get(line.document_number)} ${Number(line.open_amount)}`);
         // An item of a payment for an order is named after both.
         expect(open.sort(), `open in the ${title}`).toEqual(other.open.map((one) => `${one.item.split('/')[0]} ${Number(one.open)}`).sort());
         expect(cents(own.open.map(([, amount]) => amount as number)), `what is open and the balance, ${title}`).toBe(own.after);

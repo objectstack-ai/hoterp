@@ -14,6 +14,7 @@ When a receipt is posted for an item that [is to be inspected](./erp_quality_pla
 
 **Quality › To Inspect** lists the inspections that are not done, the oldest first. It is made for a phone. The inspector
 can write on the inspection **Where They Stand**, such as *Goods In, rack 3*. Whoever puts the goods aside tells them.
+**Place** says it in the list, with the warehouse. On a phone it stands on the card.
 
 **On Hand** shows for each item and warehouse how much is **Waiting**, how much is **Held** and how much is **Usable Here**. On a phone, tap the row to see
 them.
@@ -70,8 +71,8 @@ writes why. It is kept in the inspection's note. An inspection that was in progr
 ## What the Workshop Made
 
 When an operation of a work order has an [inspection plan](./erp_quality_plans.md#which-goods-are-inspected), each report of it makes an inspection of its good pieces.
-It is in the same list **To Inspect**, with its **Work Order** and **Operation**, and you inspect it in the same steps. **Accept** takes such inspections too. To see only these,
-choose **Made** under **Kind** above the list.
+It is in the same list **To Inspect**. **Place** names the operation and the work order there, such as *20 · Pack · WO-000012*, and you inspect it in the
+same steps. **Accept** takes such inspections too. To see only these, choose **Made** under **Kind** above the list.
 
 - **The pieces stay where they were made.** They are not in stock, so they are not under **On Hand**. The operation counts them under **To Inspect**,
   and the pages of the operation, the work order and the report list its inspections and what is held of it. **Print Label** on the inspection prints a label for the pieces, so that
