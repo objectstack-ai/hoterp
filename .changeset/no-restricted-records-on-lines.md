@@ -8,7 +8,7 @@ delivery, nor Accounts as the held goods of a receipt, nor the shop floor as the
 **If your company has permission sets of its own**, change them before the upgrade. A set that opens one of these records names the fields, for reading, or for editing if it also enters them. Otherwise somebody who
 also holds a position that hides a field no longer sees it, and cannot enter it:
 
-- orders: **Order** and **Order Line** on the lines of receipts and deliveries. Without **Order Line** as a field to edit they can enter no line there
+- orders: **Order** and **Order Line** on the lines of receipts and deliveries. Without them as fields to edit, no line can be entered there
 - suppliers: **Supplier** on a machine and a work center, **Outside Firm** on a maintenance job. These two on a machine and a job concern everybody, because the set *Employee* hides them
 - held goods: **Held Goods** on the lines of receipts and stock movements
 - production reports: **Production Report** on the line of a receipt

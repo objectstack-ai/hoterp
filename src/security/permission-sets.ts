@@ -210,31 +210,32 @@ const READS_NO_PLANS = plansOfItems(false);
  * Fields that name a record of another object, which not everybody who reads the first may read: they would be shown *Restricted record* there, and get its id. No button reads them, so they can be hidden.
  * test/roles/restricted-records.test.ts goes through all others and says why they stay.
  */
-const NAMES_A_RECORD: Record<string, Record<string, { of: string; entered?: boolean }>> = {
-  erp_delivery_line: { order_line: { of: 'erp_sales_order_line', entered: true }, sales_order: { of: 'erp_sales_order' } },
+const NAMES_A_RECORD: Record<string, Record<string, string>> = {
+  erp_delivery_line: { order_line: 'erp_sales_order_line', sales_order: 'erp_sales_order' },
   erp_purchase_receipt_line: {
-    order_line: { of: 'erp_purchase_order_line', entered: true }, purchase_order: { of: 'erp_purchase_order' }, hold: { of: 'erp_hold' }, production_report: { of: 'erp_production_report' },
+    order_line: 'erp_purchase_order_line', purchase_order: 'erp_purchase_order', hold: 'erp_hold', production_report: 'erp_production_report',
   },
-  erp_stock_movement_line: { hold: { of: 'erp_hold' } },
-  erp_purchase_order_line: { work_order_material: { of: 'erp_work_order_material', entered: true } },
-  erp_work_center: { supplier: { of: 'erp_supplier', entered: true } },
-  erp_equipment: { supplier: { of: 'erp_supplier', entered: true } },
-  erp_maintenance_job: { supplier: { of: 'erp_supplier', entered: true } },
-  erp_sales_bill_line: { movement_line: { of: 'erp_stock_movement_line', entered: true } },
-  erp_purchase_bill_line: { movement_line: { of: 'erp_stock_movement_line', entered: true } },
-  erp_cost_entry_line: { count_line: { of: 'erp_stock_count_line', entered: true } },
+  erp_stock_movement_line: { hold: 'erp_hold' },
+  erp_purchase_order_line: { work_order_material: 'erp_work_order_material' },
+  erp_work_center: { supplier: 'erp_supplier' },
+  erp_equipment: { supplier: 'erp_supplier' },
+  erp_maintenance_job: { supplier: 'erp_supplier' },
+  erp_sales_bill_line: { movement_line: 'erp_stock_movement_line' },
+  erp_purchase_bill_line: { movement_line: 'erp_stock_movement_line' },
+  erp_cost_entry_line: { count_line: 'erp_stock_count_line' },
 };
 type Rights = Record<string, { allowRead?: boolean; allowCreate?: boolean; allowEdit?: boolean }>;
 /**
  * What a set says of these fields: readable for who reads the record that is named. ⛔ A set that reads only one of the two says so as well, because one that says nothing gives nothing to somebody
- * who holds a second set that hides the field.
+ * who holds a second set that hides the field. Whoever enters the object gets all of them as editable, also those that the object keeps for the system (`readonly`): what is sent for these is left out as
+ * before, and not refused.
  */
 const recordsNamed = (objects: Rights) =>
-  Object.fromEntries(Object.entries(NAMES_A_RECORD).flatMap(([object, fields]) => Object.entries(fields).flatMap(([field, { of, entered }]) => {
+  Object.fromEntries(Object.entries(NAMES_A_RECORD).flatMap(([object, fields]) => Object.entries(fields).flatMap(([field, of]) => {
     const [own, named] = [objects[object], objects[of]];
     if (!own?.allowRead && !named?.allowRead) return [];
     const readable = Boolean(named?.allowRead);
-    return [[`${object}.${field}`, { readable, editable: readable && Boolean(entered && (own?.allowEdit || own?.allowCreate)) }]];
+    return [[`${object}.${field}`, { readable, editable: readable && Boolean(own?.allowEdit || own?.allowCreate) }]];
   })));
 const defineSet = (set: Parameters<typeof definePermissionSet>[0]) => definePermissionSet({ ...set, fields: { ...recordsNamed(set.objects as Rights), ...set.fields } });
 
