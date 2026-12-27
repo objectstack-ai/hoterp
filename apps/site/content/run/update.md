@@ -3,6 +3,9 @@ title: Update
 description: Move HotERP to a newer version without losing anything.
 ---
 
+⚠️ **Not for the preview version.** It is for trying only, and is started with `pnpm dev`, as under [Try the Demo Company](/docs/try). The steps on this page belong
+to an installation with Docker, which comes in a later version.
+
 From the first version on, your data stays. Until then nobody promises it.
 
 **To the version with bills and payments.** Look at the currency under **Setup › Company Settings › Language & Region** before you update. From that

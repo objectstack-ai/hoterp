@@ -3,6 +3,9 @@ title: Address and HTTPS
 description: Give HotERP a name in your network or on the internet, and encrypt the connection.
 ---
 
+⚠️ **Not for the preview version.** It is for trying only, and is started with `pnpm dev`, as under [Try the Demo Company](/docs/try). The steps on this page belong
+to an installation with Docker, which comes in a later version.
+
 After the installation HotERP answers at `http://localhost:8080`, on the server itself. Two things decide whether others can use it: the address
 it knows, and the connection.
 
