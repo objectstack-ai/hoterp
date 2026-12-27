@@ -143,6 +143,10 @@ const listMissing = async (ctx: Ctx, { id: item_cost, organization_id }: AppReco
   for (const some of inParts(added, 100)) await Goods.insert(some);
 };
 
+/** For the month in figures: by row of the ledger, what of this item came in without a cost of its own, was dated on `from` or later, and stayed, as it stood on `through`. */
+export const keptWithoutCost = async (ctx: Ctx, item: string, from: string, through: string, currency: string) =>
+  (await workOutItem(ctx, item, from, { currency, open: '' }, through)).valued.kept;
+
 /** Those of these rows that are not read yet. */
 const rowsOfLedger = async (ctx: Ctx, ids: (string | null | undefined)[], ledger: Map<string, LedgerRow>) => {
   const rows = await rowsBy(ctx, 'erp_stock_ledger', 'id', ids.filter((id): id is string => id != null && !ledger.has(id)), [...LEDGER]);
