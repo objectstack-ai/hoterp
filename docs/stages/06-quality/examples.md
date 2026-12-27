@@ -893,6 +893,9 @@ Rules 207, 219.
 
 ### EX-06-186 A return of more than what is good
 
+**Withdrawn on 27 December 2026.** Nobody can add the line of 92 to the draft of 8: a return of a receipt has only the lines that a button
+made (rule 214). EX-06-215 takes its place.
+
 A receipt for a purchase order brings 100 PANEL into MAIN, where 20 others lie; Finish with 8 rejected. *Return* is pressed on the receipt.
 Somebody changes the draft to 100 and posts it. *Return to Supplier* 8 is pressed on the hold, a line of 92 of the same receipt line is added to
 its draft, and it is posted.
@@ -1335,3 +1338,22 @@ reversed, one after the other as far as they can be, and then *Return* is presse
 issue; its refusal says that the goods were decided since and names a return to the supplier. That return of 4 is posted: none on hand.
 
 Rules 38, 214, 216.
+
+### EX-06-215 The rest goes back on a return of its own
+
+In place of EX-06-186. A receipt for a purchase order brings 100 PANEL into MAIN, where 20 others lie; Finish with 8 rejected. *Return* is
+pressed on the receipt. Somebody changes the draft to 100 and posts it. They set it back to 92 and leave it. *Return to Supplier* 8 is pressed
+on the hold, a line of 92 PANEL for the same order line is added to its draft by hand, and it is posted. The line is deleted, and both drafts
+are posted.
+
+In another case 100 PANEL come from Board Mill without an order, 8 are rejected, and *Return to Supplier* 8 is pressed. A line of 92 PANEL
+without a hold is added to its draft, and it is posted.
+
+**Answer.** *Return* offers 92. The return of 100 is refused, though 112 are usable: 8 of that receipt line are held. The message names the
+hold. The draft with the added line is refused: Post names line 2 and says that a return only has lines of the document it returns. After both
+drafts are posted the receipt line has *returned* 100, 20 are on hand and usable, and nothing is held.
+
+In the other case the draft is an issue with the reason *returned to supplier*, and the line can be added: posted, 20 on hand and usable,
+nothing is held.
+
+Rules 38, 204, 213, 214.
