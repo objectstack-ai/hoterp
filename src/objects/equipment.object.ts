@@ -18,7 +18,7 @@ export const Equipment = ObjectSchema.create({
   ownership: 'none',
   nameField: 'name',
   imageField: 'picture',
-  // A phone shows the first three after the name.
+  // A phone shows the first three after the name, but only where a list declares no columns: a card follows the columns of its list.
   highlightFields: ['code', 'name', 'standing_still_since', 'warranty_until', 'place', 'meter_value', 'responsible', 'active'],
   searchableFields: ['code', 'name', 'serial_number'],
   relatedLists: [

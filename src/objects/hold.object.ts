@@ -17,7 +17,7 @@ export const Hold = ObjectSchema.create({
   ownership: 'none',
   nameField: 'hold_number',
   stageField: false,
-  // A phone shows the first three after the number.
+  // A phone shows the first three after the number, but only where a list declares no columns: a card follows the columns of its list.
   highlightFields: ['hold_number', 'item', 'left_quantity', 'what_is_wrong', 'where_they_stand', 'warehouse', 'batch', 'status'],
   searchableFields: ['hold_number', 'what_is_wrong', 'source_document_number'],
   relatedLists: [
