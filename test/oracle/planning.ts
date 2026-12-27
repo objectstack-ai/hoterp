@@ -111,8 +111,8 @@ export interface Plan {
   suggestions: Suggestion[];
   messages: PlanMessage[];
   late: LateLine[];
-  /** Of every planned item in every place where there is something of it. */
-  cover: { item: string; place: string; cover: string }[];
+  /** Of every planned item in every place where there is something of it: as the plan shows it, and `exact`, which rule 264 compares with. */
+  cover: { item: string; place: string; cover: string; exact: string }[];
   couldNot: { item: string; why: NoPlan }[];
   /**
    * Work orders that take their own product from themselves, as in rework, and of a ring that waits for itself those that make its first item
@@ -594,7 +594,7 @@ export function createPlan(books: PlanBooks) {
       suggestions: everything.flatMap(({ suggested }) => suggested.map(({ suggestion }) => suggestion!)),
       messages: everything.flatMap((one) => one.supplies.flatMap((supply) => messagesFor(one, supply))),
       late,
-      cover: everything.map((one) => ({ item: one.item.code, place: one.place, cover: shown(coverOf(one)) })),
+      cover: everything.map((one) => ({ item: one.item.code, place: one.place, cover: shown(coverOf(one)), exact: formatDecimal(coverOf(one), EXACT_PLACES) })),
       couldNot,
       stuck: stuck.sort((a, b) => compare(a.item, b.item) || compare(a.order ?? '', b.order ?? '')),
       misses: couldNot.flatMap(({ item: of }) => [...new Set((bills.get(of)?.lines ?? []).map(({ item }) => item).filter(isPlanned))].sort(compare).map((item) => ({ item, of }))),
