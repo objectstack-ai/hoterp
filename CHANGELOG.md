@@ -126,10 +126,12 @@ This takes the place of *Good to know* under 0.2.0.
   ([#681](https://github.com/objectstack-ai/hoterp/issues/681)). The platform has repaired this, but not yet in the version that 0.3.0 uses.
 - **A receipt or delivery of about 500 lines can be stopped after 30 seconds** with an error, on a server whose background work is switched on. Two things slow it, and
   they meet once an hour, about ten minutes past: a job of HotERP that runs every ten minutes, and the platform, which signs its log of the last hour. After a busy
-  hour every such receipt with inspection was stopped then with Node.js 22, four of four, and a delivery too. With Node.js 24 none of three was, but they took up to 30.3
-  seconds; one was stopped once, on a database with a log of unusual size.
+  hour, in a very large database, a receipt with inspection was stopped then with Node.js 22 in all four tries, and a delivery in its only one. After a calm hour, and in a
+  small company, receipts took 23 to 29 seconds and were posted. With Node.js 24 none of three was stopped, but they took up to 30.3 seconds; one was stopped once, on a
+  database with a log of unusual size.
   **Nothing of a stopped document is posted.** Open it again: it is still a draft, and you can press *Post* again. This was tried with twelve receipts and six deliveries,
-  stopped on purpose. More time helps: the server that was started with `OS_SANDBOX_WALL_CEILING_MS=120000` posted such a receipt after 35 seconds. This was tried once.
+  stopped on purpose. More time helps: the server that was started with `OS_SANDBOX_WALL_CEILING_MS=120000` posted such a receipt after 33.4 to 35.0 seconds, in three
+  tries of three.
 - **Make Job Now** can end with *timed out* while the server is very busy. Look among the maintenance jobs before you press it again.
 - **A meter reading that is restored** from the recycle bin is not checked again. Only the owner of the installation can restore one: enter it anew instead.
 - **An AI assistant that signs in as you cannot post.** Whoever holds an API key can, so [connect it by signing in](src/docs/erp_basics_agents.md). What the
