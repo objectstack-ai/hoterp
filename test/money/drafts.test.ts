@@ -275,6 +275,25 @@ describe('A draft payment', () => {
     await office.call('accounts', 'PATCH', `/data/erp_supplier_payment/${id}`, { money_account: office.idOf('Bank') });
     expect(await now()).toMatchObject({ account_currency: null, account_amount: null });
   });
+
+  it.each([['erp_customer_payment', 'customer', 'NORTH'], ['erp_supplier_payment', 'supplier', 'MILL']])('%s: no amount is carried over into another currency of the account', async (payment, party, code) => {
+    const account = async (currency: string) => (await office.stack.seed('erp_money_account', [{ name: `${currency}, ${payment}`, kind: 'bank', currency }]))[0].id as string;
+    const [euros, pounds] = [await account('EUR'), await account('GBP')];
+    const { id } = await office.create('accounts', payment, { [party]: office.idOf(code), money_account: euros, amount: 30, account_amount: 37 });
+    const save = async (values: Record<string, unknown>) => {
+      expect(await office.call('accounts', 'PATCH', `/data/${payment}/${id}`, values)).toMatchObject({ ok: true });
+      const [{ account_amount, account_currency }] = await office.rows(payment, { id });
+      return [account_amount == null ? null : Number(account_amount), account_currency];
+    };
+    expect(await save({ note: 'The same account' })).toEqual([37, 'EUR']);
+    // Another account, also when a form sends the old amount along.
+    expect(await save({ money_account: pounds, account_amount: 37 })).toEqual([null, 'GBP']);
+    expect(await save({ money_account: euros, account_amount: 38 })).toEqual([38, 'EUR']);
+    // The same account, which has another currency by now.
+    expect(await office.call('accountsManager', 'PATCH', `/data/erp_money_account/${euros}`, { currency: 'JPY' })).toMatchObject({ ok: true });
+    expect(await save({ note: 'Yen by now' })).toEqual([null, 'JPY']);
+    expect(await save({ account_amount: 5500 })).toEqual([5500, 'JPY']);
+  });
 });
 
 describe('What nobody writes by hand', () => {
