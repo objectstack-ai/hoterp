@@ -139,8 +139,8 @@ for (const [language, { locale, reports, menu, heads }] of Object.entries(REPORT
       const assembled = counted.filter(({ operation }) => names.get(operation) === 'Assemble');
       const [inspected, notOk] = [assembled.length * 10, assembled.reduce((sum, { not_ok_quantity }) => sum + Number(not_ok_quantity), 0)];
 
-      await openInItsLanguage(page, room.app, room.users.qualityManager, 'erp_inspection');
-      await page.getByRole('button', { name: reports }).last().click(); // the group inside Quality
+      await openInItsLanguage(page, room.app, room.users.qualityManager, 'erp_hold/view/open'); // its module opens by itself
+      await page.getByRole('button', { name: reports }).last().click();
       await page.getByRole('link', { name: menu }).click();
       const report = page.getByRole('main');
       const row = report.getByRole('row').filter({ hasText: 'Assemble' });
@@ -167,8 +167,8 @@ test('the report has no row for a month in which nothing of an operation was ins
   await room.app.database.query(`update erp_inspection set finished_at = finished_at - interval '3 months' where id = '${old}'`);
   await finished('Assemble', 1);
   await finished('Pack', 1);
-  await openAs(page, room.app, room.users.qualityManager, 'erp_inspection');
-  await page.getByRole('button', { name: 'Reports' }).last().click(); // the group inside Quality
+  await openAs(page, room.app, room.users.qualityManager, 'erp_hold/view/open'); // its module opens by itself
+  await page.getByRole('button', { name: 'Reports' }).last().click();
   await page.getByRole('link', { name: 'Workshop Quality' }).click();
   const row = (name: string) => page.getByRole('main').getByRole('row').filter({ hasText: name });
   await expect(row('Pack')).toHaveCount(1);
