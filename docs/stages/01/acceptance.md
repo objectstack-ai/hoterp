@@ -94,7 +94,7 @@ On `401e89c`, the commit that is frozen for 0.3.0, with ObjectStack `0.0.0-next-
 | What | Result | What was seen |
 |---|---|---|
 | Examples and rules | passed | 324 answers, all as calculated. [Output](acceptance/401e89c/output/01-examples-and-rules.txt) |
-| What needs a full hour, a next day, a night or another time zone | passed | With the server's clock set, as in the last pass. [Output](acceptance/401e89c/output/02-by-the-clock.txt) |
+| What needs a full hour, a next day, a night or another time zone | passed | With the server's clock set, as in the last pass. The first run was broken off in the part *day3*, because the server had been stopped from outside; the whole was run again on a new installation, without a difference. [Output](acceptance/401e89c/output/02-by-the-clock.txt) |
 | Who may do what | passed | The table of the last pass again: every cell that could be tried is the same. The exports of items, customers and lines have new columns of the later stages; *Unit Cost* is in the export of the same people as before. [Output](acceptance/401e89c/output/03-rights.txt) |
 | Many at once | passed | [Output](acceptance/401e89c/output/04-many-at-once.txt) |
 | 1.05, 0.05, 10.005 and 100.007 typed key by key into a movement and a count | passed | On a computer and on a phone, in *New* and in *Edit*: the database and the API hold what was typed. [Output](../02/acceptance/output/27-frozen-commit-checks.txt), first part |

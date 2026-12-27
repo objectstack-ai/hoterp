@@ -274,7 +274,7 @@ st items 924 | on hand rows 951 | ledger rows 3149 | sales orders 0 lines 0 | pu
 0 differences
 
 ######## inv.mjs_fclock
-fclock items 15 | on hand rows 20 | ledger rows 31 | sales orders 0 lines 0 | purchase orders 0 lines 0 | posted deliveries and returns 0 receipts 0
+fclock items 10 | on hand rows 15 | ledger rows 26 | sales orders 0 lines 0 | purchase orders 0 lines 0 | posted deliveries and returns 0 receipts 0
   ok   on hand = sum of the ledger, for each item, warehouse and batch 
   ok   nothing on hand below zero 
   ok   of an item with batches the row without batch is zero 

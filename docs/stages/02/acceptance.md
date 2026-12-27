@@ -254,7 +254,7 @@ Done on the screens of a new installation after two weeks of trade, but for the 
 
 | What | Result | What was seen |
 |---|---|---|
-| A new colleague | passed | The owner makes Vera Stone in Setup and gives her the position *Sales* in the same window. She signs in and can write orders. She begins on the platform's home page and not in HotERP |
+| A new colleague | passed | The owner makes Vera Stone in Setup and gives her the position *Sales* in the same window. She signs in and has **New Sales Order**. She begins on the platform's home page and not in HotERP |
 | The company's name on the papers | passed | Written into the order confirmation and the purchase order in App Studio, as the manual says, and published. The papers print it ([picture](acceptance/pictures/29-name-on-the-paper.jpg)) |
 | Prices and supplier items | passed | A sales price and a supplier's price with the supplier's own code. An order line without a price takes 255.5, and one of a purchase order 128.4. The purchase order prints the code JU-771. *Currency* has to be chosen, and the window says so |
 | Reversing | passed | A movement, a return to a supplier and a return from a customer, each with **Reverse** on its page: on hand goes back by what was in it. A delivery whose goods came back, and a receipt whose goods are gone, are refused in plain words, and the window stays open |
