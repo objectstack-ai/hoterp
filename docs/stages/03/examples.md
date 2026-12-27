@@ -2098,7 +2098,6 @@ hold* as editable. NORTH is on hold. For each attempt a separate user holds only
 
 *Who may do what*.
 
-<<<<<<< HEAD
 ### EX-03-210 Billed for what will not come
 
 DESK is ordered from MILL, 100 at 11.80, and 60 are received. The order is closed. MILL bills 100 at 11.80; in a second case 60. In a third
@@ -2233,7 +2232,7 @@ price is set to 0.115, and it is confirmed.
 rounded once 0.23, not above what was approved: confirmed.
 
 Rule 85.
-=======
+
 ## From the acceptance
 
 Worked out for the acceptance of parts 3A and 3B before a test, the code or these examples were read, see [acceptance.md](acceptance.md). They stand here with one
@@ -2377,4 +2376,3 @@ A bill of 1,000.00. Seventeen people each have a draft payment of 75.00 for it a
 **Answer.** Thirteen are posted, four refused. 25.00 are open. The payments posted have nothing left over.
 
 Rule 63, *How it is posted*.
->>>>>>> origin/main
