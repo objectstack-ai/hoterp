@@ -15,7 +15,7 @@ const calculate = async ({ today, settings, items }, pause) => {
     messages: [],
     lateLines: [],
     items: inOrder.map((item) => ({
-      item: item.id, place, cover: 0, cover_without_suggestions: 0, problems: item.active ? [] : [{ reason: 'inactive', items: [], work_orders: [] }],
+      item: item.id, place, cover: 0, cover_counted: 0, cover_without_suggestions: 0, problems: item.active ? [] : [{ reason: 'inactive', items: [], work_orders: [] }],
     })),
   };
 };

@@ -40,9 +40,9 @@ describe('Who may do what in production', () => {
       yes(await shop.tryRelease(other.id, 'shopFloor')), yes(await issues.post(await issues.draftIssue(id, { lines: legs }), 'shopFloor')),
     ]).toEqual(['yes', 'no', 'yes', 'no', 'no', 'no']);
 
-    const center = await shop.seed('erp_work_center', { code: 'SAW', name: 'Saw', hourly_rate: 36.5 });
+    const center = await shop.seed('erp_work_center', { code: 'SAW', name: 'Saw', hourly_rate: 86.5 }); // No number that the seconds of a time can have, as in 09:23:36.512.
     const seen = await shop.words('shopFloor', 'GET', `/data/erp_work_center/${center.id}`);
-    expect([seen.status, seen.text.includes('Saw'), seen.text.includes('36.5'), seen.text.includes('hourly_rate')]).toEqual([200, true, false, false]);
+    expect([seen.status, seen.text.includes('Saw'), seen.text.includes('86.5'), seen.text.includes('hourly_rate')]).toEqual([200, true, false, false]);
 
     const copied = async (by: Person) => (await shop.words(by, 'GET', `/data/erp_work_order_operation/${assemble}`)).text.includes('"bill_operation"');
     expect([await copied('shopFloor'), await copied('production')]).toEqual([false, true]);

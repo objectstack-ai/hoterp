@@ -21,7 +21,7 @@ const say = (run, key, params = {}) => {
 };
 const dayText = (day) => (day === null || day === undefined ? null : (day instanceof Date ? day.toISOString() : String(day)).slice(0, 10));
 const DAY_FIELDS = new Set(['needed_on', 'start_on', 'ready_on', 'day', 'wanted_on', 'rests_on_day', 'rests_on_wanted', 'possible_on']);
-const COUNT_FIELDS = new Set(['quantity', 'wanted_quantity', 'cover', 'late_by', 'urgency']);
+const COUNT_FIELDS = new Set(['quantity', 'wanted_quantity', 'cover', 'cover_counted', 'late_by', 'urgency']);
 /** A value as it is compared: the database gives back a number as a text and a day with a time. */
 const plain = (field, value) =>
   value === null || value === undefined || value === '' ? null : DAY_FIELDS.has(field) ? dayText(value) : COUNT_FIELDS.has(field) ? whole(value) : value;
@@ -123,7 +123,7 @@ const writePlan = async (run, input, plan) => {
     };
   });
   const planned = plan.items.map((item) => ({
-    ...about(item), cover: fromWhole(item.cover),
+    ...about(item), cover: fromWhole(item.cover), cover_counted: fromWhole(item.cover_counted),
     problem: item.problems.map(({ reason, items: named, work_orders }) => say(run, reason, { items: codes(named) ?? '', work_orders: work_orders.map((id) => workOrders.get(id).order_number).join(', ') })).join('\\n') || null,
   }));
 
