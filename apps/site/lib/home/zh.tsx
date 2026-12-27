@@ -8,8 +8,8 @@ import { notice, stages } from '@/.collected/home.json';
 
 /** What this page takes from the README and the roadmap, by its English. */
 const COLLECTED: Record<string, string> = {
-  "No version is released yet. Stock is finished and accepted. The first version waits for the platform's next official version, because on the current one a number such as 1.05 that is typed into a table of lines can be stored as 15. Until the first version HotERP is for trying, not for running your business on it. Purchasing and sales, production, quality and maintenance can be tried too, but are not accepted yet.":
-    '尚未发布任何版本。库存已经完成并通过验收。第一个版本要等平台的下一个正式版，因为目前的正式版有个问题：在明细表里输入 1.05 这样的数字，可能会存成 15。第一个版本发布之前，HotERP 只供试用，请不要用它管理实际业务。采购和销售、生产、质量、设备维护也可以试用，但尚未验收。',
+  "No version is released yet. Stock, purchasing and sales, bills and payments, production, planning, quality and maintenance are built and accepted. The first version waits for the platform's next official version, because on the current one a number such as 1.05 that is typed into a table of lines can be stored as 15. Until the first version HotERP is for trying, not for running your business on it.":
+    '尚未发布任何版本。库存、采购和销售、账单和收付款、生产、计划、质量和设备维护都已完成并通过验收。第一个版本要等平台的下一个正式版，因为目前的正式版有个问题：在明细表里输入 1.05 这样的数字，可能会存成 15。第一个版本发布之前，HotERP 只供试用，请不要用它管理实际业务。',
 
   Stock: '库存',
   'Purchasing and sales': '采购和销售',
@@ -51,7 +51,7 @@ export const zh: HomeText = {
   run: '在你的电脑上试用',
   manual: '阅读用户手册',
   languages: '界面和文档都有简体中文。演示公司的数据只有英文。本页截图里的物料、客户、仓库和人名是为展示而翻译的。',
-  hero: '桦木花坊室内设计的销售订单 SO-000027：12 张橡木办公桌，4,908.00 美元，已确认，全部发货，账单全部已开。',
+  hero: '桦木花坊室内设计的销售订单 SO-000029：12 张橡木办公桌，4,908.00 美元，已确认，全部发货，账单全部已开。',
   phoneHero: '手机上的同一张订单：已确认，全部发货，账单全部已开。',
 
   story: {
@@ -60,14 +60,14 @@ export const zh: HomeText = {
     steps: [
       ['接单', '销售录入订单，价格来自价格表，然后确认。HotERP 显示：没有现货可以预留。'],
       ['安排生产', '按一下按钮，就有了生产 12 张办公桌的工单。需要 48 条钢制桌腿，库里有 16 条。'],
-      ['采购缺少的料', '缺的 32 条桌腿生成采购申请，交给采购。到货后，自动预留给这批办公桌。'],
+      ['采购缺少的料', '夜里 HotERP 算出还缺 32 条桌腿，最晚哪天要订。按一下按钮，就有了采购订单。'],
       ['生产', '车间报工：合格 12 张。用掉的料从库存里扣减，做好的办公桌预留给这个客户。'],
       ['发货', '仓管员给发货单过账，订单上显示“全部发货”。'],
       ['开账单，收款', '账单直接从订单生成。收到 4,908.00 美元，这张账单就结清了。'],
     ],
     materials: '工单的用料：桌腿还需 48 件，已预留 16 件；其他用料都已足额预留。',
     materialsCaption: '12 张办公桌的用料。只缺桌腿：还需 48 件，已预留 16 件。',
-    paid: '收款单 CP-000007，4,908.00 美元，已过账，明细里是账单 SB-000012。',
+    paid: '收款单 CP-000013，4,908.00 美元，已过账，明细里是账单 SB-000013。',
     paidCaption: '收款单上写明，这笔钱付的是哪张账单。',
     all: '查看完整的业务流程',
   },
@@ -146,6 +146,7 @@ export const zh: HomeText = {
       'Planning and subcontracting': ['每天夜里算出该订什么、该做什么、最晚哪一天。交给供应商做的工序，也用采购订单来订。', '/planning/start'],
       'Quality and equipment': ['检验不合格的货，有人作出决定之前谁也不能动用。设备到期自动生成维护工单，谁都可以报故障。', '/quality/start'],
     }, zhOf),
+    later: '货物的成本和毛利、关账，以及导出到财务软件，放在第一个版本之后的那一版。',
     leftOut: '总账、报税和工资是有意不做的，继续用你现在的软件处理。',
     full: '完整路线图',
   },

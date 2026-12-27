@@ -17,24 +17,24 @@ export const en = {
   run: 'Run it on your computer',
   manual: 'Read the manual',
   languages: '',
-  hero: 'The sales order SO-000027 of Birch & Bloom Interiors for 12 oak desks at 4,908.00 USD: confirmed, all of it delivered and all of it billed.',
+  hero: 'The sales order SO-000029 of Birch & Bloom Interiors for 12 oak desks at 4,908.00 USD: confirmed, all of it delivered and all of it billed.',
   phoneHero: 'The same order on a phone: confirmed, all delivered, all billed.',
 
-  // Walked through the demo company on 2026-12-26: SO-000027, WO-000016, PO-000016, DL-000018, SB-000012, CP-000007.
+  // Walked through the demo company on 2026-12-27: SO-000029, WO-000024, PO-000026, DL-000019, SB-000013, CP-000013.
   story: {
     title: 'Follow one order: 12 oak desks',
     text: 'A furniture maker gets an order, and none of the desks is free in the warehouse. This is how it goes through HotERP.',
     steps: [
       ['Take the order', 'Sales enters it with the price from the price list and confirms it. HotERP shows that no desk can be reserved.'],
       ['Plan the work', 'One button makes a work order for the 12 desks. They need 48 steel legs, and 16 are there.'],
-      ['Buy what is missing', 'A request for the other 32 legs goes to purchasing. When they arrive, they are reserved for these desks.'],
+      ['Buy what is missing', 'Overnight HotERP works out what is missing: 32 legs, and by which day to order them. One button makes the purchase order.'],
       ['Make them', 'The workshop reports 12 good desks. The materials leave the stock, and the desks are reserved for this customer.'],
       ['Deliver', 'The clerk posts the delivery, and the order says: all delivered.'],
       ['Bill, and get paid', 'The bill comes from the order. The payment of 4,908.00 closes it.'],
     ],
     materials: 'The materials of the work order: 48 table legs are still needed and 16 are reserved. Everything else is reserved in full.',
     materialsCaption: 'What 12 desks need. Only the legs are short: 48 needed, 16 reserved.',
-    paid: 'The payment CP-000007 of 4,908.00 USD, posted, with the bill SB-000012 on its line.',
+    paid: 'The payment CP-000013 of 4,908.00 USD, posted, with the bill SB-000013 on its line.',
     paidCaption: 'The payment names the bill it settles.',
     all: 'How the work runs, step by step',
   },
@@ -115,6 +115,7 @@ export const en = {
       'Planning and subcontracting': ['Every night: what to order, what to make, and by which day. Work that a supplier does for you is ordered like anything else.', '/planning/start'],
       'Quality and equipment': ['Goods that failed inspection stay where they are until somebody decides. Machines get their maintenance when it is due, and everybody can report a fault.', '/quality/start'],
     }),
+    later: 'What goods cost, what a sale earns, closing a month and the export to accounting software come in the version after the first.',
     leftOut: 'General ledger, tax filing and payroll are left out on purpose. They stay in the software you already use for them.',
     full: 'The full roadmap',
   },

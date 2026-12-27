@@ -168,7 +168,7 @@ export function Home({ text }: { text: HomeText }) {
           </ul>
           {text.notice && <p className="mt-6 max-w-3xl border-l-2 border-hot pl-4 text-fd-muted-foreground">{text.notice.full}</p>}
           <p className="mt-6 text-fd-muted-foreground">
-            {parts.leftOut}{' '}
+            {parts.later} {parts.leftOut}{' '}
             <a className={more} href={`${site.github}/blob/main/docs/ROADMAP.md`}>{parts.full}</a>
           </p>
         </Section>
