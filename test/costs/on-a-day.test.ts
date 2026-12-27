@@ -111,6 +111,14 @@ describe('What a day looked like', () => {
     expect(await notHere(0)).toEqual(['12.00 USD', [day(-6), 'SCREW', 6, '12.00']]);
   });
 
+  it('more billed than came, without an order', async () => {
+    const movement = await room.receive('MAIN', [{ item: 'SCREW', quantity: 10, unit_cost: 2 }], { reason: 'purchase', supplier: room.idOf('MILL'), date: day(-8) });
+    const [{ id: movement_line }] = await room.rows('erp_stock_movement_line', { stock_movement: movement.id });
+    await bills.billed(-5, [{ movement_line, quantity: 35, price: 2 }]);
+    expect(await notBilled(-6, 'erp_billed_not_here_on')).toEqual(['0.00 USD']);
+    for (const on of [-5, 0]) expect(await notBilled(on, 'erp_billed_not_here_on')).toEqual(['50.00 USD', [day(-8), 'SCREW', 25, '50.00']]);
+  });
+
   it('goods without a cost that all went back later were here until then', async () => {
     await room.receive('MAIN', [{ item: 'DESK', quantity: 2, unit_cost: 3 }], { date: day(-9) });
     const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 10, price: null }] });

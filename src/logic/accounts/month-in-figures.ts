@@ -82,6 +82,10 @@ export const changesOfStock = async (ctx: Ctx, on: OnDay, during: Days) => {
   const all = await worth(ctx, on, { value_date: during });
   const changes = {} as Record<Cause, bigint>;
   for (const [cause, reasons] of Object.entries(CAUSES)) changes[cause as Cause] = await worth(ctx, on, { value_date: during, kind: { $ne: 'added' }, stock_ledger: { reason: { $in: reasons } } });
+  // What came back from a work order has the reason of what stock movements brought back, and lowers what was used in making.
+  const fromWorkOrders = await worth(ctx, on, { value_date: during, kind: { $ne: 'added' }, stock_ledger: { reason: 'brought_back', source_object: 'erp_material_issue' } });
+  changes.brought_back -= fromWorkOrders;
+  changes.production += fromWorkOrders;
   changes.added_cost = await worth(ctx, on, { value_date: during, kind: 'added' });
   // Whatever has no place of its own is here, so start and changes always come to the end.
   changes.other = all - sum(Object.values(changes));
