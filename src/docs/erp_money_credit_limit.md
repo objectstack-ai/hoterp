@@ -56,7 +56,7 @@ Goods that came back count until you have credited them. When the customer wants
 
 Other currencies are converted at the exchange rate of today.
 
-To see who is near the limit, open **Customers** and press **Credit Limits**. Those who are nearest stand first.
+To see who is near the limit, open **Customers** and press **Credit Limits**. Those who are nearest stand first. Whoever has paid more than they owe has used 0 %.
 
 ## Stop Deliveries to a Customer
 
@@ -78,10 +78,18 @@ customer is on hold. Other orders are not affected.
 
 The approval is for the total that the order has now. If the order is changed later and confirmed with a higher total, it needs a new approval.
 
+Goods that are billed already count at the price of their bill, also when the order has a lower price for them now. So an approval for 500.00 of goods that are billed leaves no room for other goods. **Credit Approved For** on
+the order can therefore be more than the total of the order.
+
+To change your mind, open the order and press **Take Approval Back**. The button is there while the order is approved, and only for an accounts manager. What is confirmed and delivered stays. From then on the order is like
+one that nobody approved: the next time it is confirmed, the hold and the limit are asked about again, and while the customer is on hold nothing more is delivered. A delivery asks about the hold only. So for a customer who is
+over the limit and not on hold, what is confirmed already can still be delivered.
+
 ## When It Is Refused
 
 | Message | What to do |
 |---|---|
 | **With this order … would owe …** | Wait for a payment, or ask an accounts manager to press **Approve Credit** on the order or to raise the limit. |
-| **… is on hold** | Ask an accounts manager to take the customer off hold, or to approve the order. For a delivery, the message names the order. |
+| **… is on hold** | Ask an accounts manager to take the customer off hold, or to approve the order. For a delivery, the message names the order. The limit is asked about once the hold is gone. |
+| **Nobody has approved the credit of …** | There is no approval to take back: somebody else has done it, or the order was confirmed for more within the limit. |
 | **… no exchange rate …** | The customer owes something in a currency that has no exchange rate for today. An accounts manager enters one under **Money › Exchange Rates**. |

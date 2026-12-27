@@ -277,6 +277,19 @@ describe('The credit limit, and customers on hold', () => {
       expect(await office.counts('NORTH')).toBe(60);
     });
 
+    it('EX-03-216: whoever has paid too much has used 0 %', async () => {
+      await office.setCredit('NORTH', { credit_limit: 1000 });
+      await office.desk.owes({ amount: 450 });
+      await office.desk.paid({ amount: 700 });
+      expect(await office.limits()).toMatchObject({ NORTH: { owed: '-250.00', limit: '1000.00', left: '1250.00', used: '0 %' } });
+    });
+
+    it('for a customer on hold a missing exchange rate is no matter', async () => {
+      await office.confirmed('sales', { ...desks(1, 5000), currency: 'JPY' });
+      await office.setCredit('NORTH', { credit_limit: 1000, on_hold: true });
+      expect(await confirm(await office.draftOrder('sales', desks(1, 1)))).toMatchObject({ code: 'CREDIT_NOT_ENOUGH', message: expect.stringContaining('is on hold') });
+    });
+
     it('zero is no credit, and an empty limit is none', async () => {
       await office.setCredit('NORTH', { credit_limit: 0 });
       const order = await office.draftOrder('sales', desks(1, 0.01));
@@ -349,6 +362,175 @@ describe('The credit limit, and customers on hold', () => {
         const order = await before();
         expect(await office.call('sales', 'PATCH', `/data/erp_sales_order/${order.id}`, { customer: office.idOf('SOUTH') })).toMatchObject({ ok: true });
         expect(await confirm(order)).toMatchObject({ code: 'CREDIT_NOT_ENOUGH', message: expect.stringContaining('South') });
+      });
+    });
+
+    describe('goods that are billed count at the price of their bill', () => {
+      const line = (order: { id: string }, item: string, quantity: number, price: number, others: Record<string, unknown> = {}) =>
+        office.create('sales', 'erp_sales_order_line', { sales_order: order.id, item: office.idOf(item), warehouse: office.idOf('MAIN'), quantity, price, ...others });
+      /** Approved, confirmed, and so much of its first line delivered and billed. */
+      const billed = async (lines: { item: string; quantity: number; price: number; [more: string]: unknown }[], delivered: number) => {
+        const order = await office.draftOrder('sales', { with: 'NORTH', lines });
+        expect(await office.approve(order)).toMatchObject({ ok: true });
+        await office.did('sales', 'confirm', order);
+        const delivery = await office.delivered(order.lines[0], delivered);
+        const bill = await office.billed(order);
+        return { ...order, delivery, bill };
+      };
+      const reopen = (order: { id: string }) => office.did('sales', 'reopen', order);
+      const approved = async (order: { id: string }) => {
+        expect(await office.approve(order)).toMatchObject({ ok: true });
+        return (await stateOf(order)).approved;
+      };
+
+      it('EX-03-214: an approval that is used up is not there for new goods', async () => {
+        const order = await billed([{ item: 'DESK', quantity: 5, price: 100 }], 5);
+        expect(await stateOf(order)).toMatchObject({ approved: 500 });
+        await reopen(order);
+        await office.edit('sales', order.lines[0], { price: 0.01 });
+        await line(order, 'DESK', 4, 120);
+        expect(Number((await office.head('sales', order)).total_with_tax)).toBe(480.05);
+        expect(await confirm(order)).toMatchObject({ code: 'CREDIT_NOT_ENOUGH', message: expect.stringContaining('would owe 980.00 USD') });
+        expect(await approved(order)).toBe(980);
+        expect(await confirm(order)).toMatchObject({ ok: true });
+        // It is for the same total once the order is confirmed.
+        expect(await approved(order)).toBe(980);
+      });
+
+      it('EX-03-214: only the price is changed, and confirmed', async () => {
+        const order = await billed([{ item: 'DESK', quantity: 5, price: 100 }], 5);
+        await reopen(order);
+        await office.edit('sales', order.lines[0], { price: 90 });
+        expect(await confirm(order)).toMatchObject({ ok: true });
+        expect(await approved(order)).toBe(500);
+      });
+
+      it('EX-03-214: 2 of 5 are billed and only a date is changed, and it is confirmed', async () => {
+        const order = await billed([{ item: 'DESK', quantity: 5, price: 100 }], 2);
+        await reopen(order);
+        await office.edit('sales', order.lines[0], { promised_on: day(9) });
+        expect(await confirm(order)).toMatchObject({ ok: true });
+        expect(await approved(order)).toBe(500);
+      });
+
+      const gallons = () => billed([{ item: 'OIL', quantity: 1000, unit: 'GLL', price: 7 }], 2000);
+      it('EX-03-219: ordered in gallons and billed in litres, for less a gallon and with new goods', async () => {
+        const order = await gallons();
+        expect(await office.lines(order.bill)).toEqual([[2000, 'LTR', 1.84921, 3698.42]]);
+        await reopen(order);
+        await office.edit('sales', order.lines[0], { price: 2 });
+        await line(order, 'DESK', 50, 100);
+        expect(await confirm(order)).toMatchObject({ code: 'CREDIT_NOT_ENOUGH' });
+        expect(await approved(order)).toBe(9641.73);
+      });
+
+      it('EX-03-219: only a date is changed, and Bill would give the same price as before', async () => {
+        const order = await gallons();
+        await reopen(order);
+        await office.edit('sales', order.lines[0], { promised_on: day(9) });
+        expect(await confirm(order)).toMatchObject({ ok: true });
+        expect(await approved(order)).toBe(7000);
+      });
+
+      it('EX-03-220: half a cent is rounded once for the line', async () => {
+        await office.setCredit('NORTH', { credit_limit: 0.1 });
+        const order = await billed([{ item: 'SCREW', quantity: 2, price: 0.117 }], 1);
+        expect(await stateOf(order)).toMatchObject({ approved: 0.23 });
+        await reopen(order);
+        await office.edit('sales', order.lines[0], { price: 0.115 });
+        expect(await confirm(order)).toMatchObject({ ok: true });
+        expect(await approved(order)).toBe(0.23);
+      });
+
+      it('with the discount of the bill too', async () => {
+        const order = await billed([{ item: 'DESK', quantity: 5, price: 100 }], 5);
+        await reopen(order);
+        await office.edit('sales', order.lines[0], { discount: 50 });
+        await line(order, 'DESK', 2, 100);
+        // The order says 250.00 and 200.00.
+        expect(await confirm(order)).toMatchObject({ code: 'CREDIT_NOT_ENOUGH' });
+        expect(await approved(order)).toBe(700);
+      });
+
+      // A rate that is in use keeps its percentage. Only an order from before there was tax gets another one than what was billed for it, which was settled outside.
+      it.each([[5, 600], [2, 570]])('and the percentage of its tax, also when that is on a part of the line only: %d of 5', async (delivered, counts) => {
+        const taxed = async (percentage: number) => office.write('erp_customer', { id: office.idOf('NORTH'), tax_rate: office.idOf(await office.rate(percentage)) });
+        const order = await office.confirmed('sales', { ...desks(5, 20), with: 'NORTH' });
+        await office.write('erp_sales_order', { id: order.id, tax: null, total_with_tax: null, taxed_by_rate: null });
+        await office.write('erp_sales_order_line', { id: order.lines[0], price: 100, confirmed_price: 100 });
+        await office.delivered(order.lines[0], delivered);
+        await taxed(20);
+        const [settled] = await office.made(office.settle(order.lines));
+        await office.posted(settled, 'accountsManager');
+        await taxed(10);
+        await reopen(order);
+        await office.edit('sales', order.lines[0], { price: 100 });
+        // Those that are settled at 100.00 with 20.00 each, and the rest with 10.00.
+        expect(await approved(order)).toBe(counts);
+        expect(await confirm(order)).toMatchObject({ ok: true });
+        expect(Number((await office.head('sales', order)).total_with_tax)).toBe(550);
+      });
+
+      it('what was credited is billed no more, and is worth what the order says', async () => {
+        const order = await billed([{ item: 'DESK', quantity: 5, price: 100 }], 5);
+        await office.back(order.delivery, 2, { replacement: false });
+        await office.credited(order);
+        await reopen(order);
+        await office.edit('sales', order.lines[0], { price: 1 });
+        const added = await line(order, 'DESK', 1, 199);
+        // Three at 100.00, two at 1.00, and 199.00.
+        expect(await confirm(order)).toMatchObject({ code: 'CREDIT_NOT_ENOUGH' });
+        await office.edit('sales', added.id, { price: 198 });
+        expect(await confirm(order)).toMatchObject({ ok: true });
+      });
+
+      it('a dearer price counts as the order has it', async () => {
+        const order = await billed([{ item: 'DESK', quantity: 5, price: 100 }], 5);
+        await reopen(order);
+        await office.edit('sales', order.lines[0], { price: 110 });
+        expect(await confirm(order)).toMatchObject({ code: 'CREDIT_NOT_ENOUGH' });
+        expect(await approved(order)).toBe(550);
+      });
+    });
+
+    describe('Take Approval Back', () => {
+      it('EX-03-215: from then on nobody approved the order', async () => {
+        await office.setCredit('NORTH', { credit_limit: 100, on_hold: true });
+        const order = await office.draftOrder('sales', desks(5, 100));
+        const refused = await confirm(order);
+        expect(refused).toMatchObject({ code: 'CREDIT_NOT_ENOUGH', message: expect.stringContaining('North is on hold') });
+        expect(refused.message).not.toMatch(/500|limit/);
+        expect(await office.approve(order)).toMatchObject({ ok: true });
+        await office.did('sales', 'confirm', order);
+        await office.delivered(order.lines[0], 2);
+        const rest = await office.draftGoods('sales', { with: 'NORTH', lines: [{ for: order.lines[0], quantity: 3 }] });
+        await office.desks(3);
+
+        expect(await office.takeBack(order)).toMatchObject({ ok: true });
+        expect(await stateOf(order)).toEqual({ status: 'confirmed', ...NOT_APPROVED });
+        expect((await office.line('sales', order.lines[0])).delivered).toBe(2);
+        expect(await office.postGoods('sales', rest)).toMatchObject({ code: 'CUSTOMER_ON_HOLD' });
+        await office.setCredit('NORTH', { on_hold: false });
+        expect(await office.postGoods('sales', rest)).toMatchObject({ ok: true });
+        await office.did('sales', 'reopen', order);
+        expect(await confirm(order)).toMatchObject({ code: 'CREDIT_NOT_ENOUGH', message: expect.stringContaining('500.00 USD') });
+      });
+
+      it('EX-03-217: is for the accounts manager alone', async () => {
+        const order = await office.draftOrder('sales', desks(5, 100));
+        await office.approve(order);
+        for (const role of ['sales', 'accounts'] as const) expect(await office.takeBack(order, role), role).toMatchObject({ ok: false, status: 403 });
+        expect(await stateOf(order)).toMatchObject({ approved: 500 });
+        expect(await office.takeBack(order)).toMatchObject({ ok: true });
+        expect(await confirm(order)).toMatchObject({ code: 'CREDIT_NOT_ENOUGH' });
+      });
+
+      it('says so when there is nothing to take back, and when the order is over', async () => {
+        const order = await office.confirmed('sales', { ...desks(1, 1), with: 'SOUTH' });
+        expect(await office.takeBack(order)).toMatchObject({ ok: false, status: 409, code: 'CREDIT_NOT_APPROVED', message: expect.stringContaining(order.number) });
+        expect(await office.approve(order)).toMatchObject({ ok: true });
+        await office.did('sales', 'cancel', order);
+        expect(await office.takeBack(order)).toMatchObject({ code: 'ORDER_IS_CANCELLED' });
       });
     });
 

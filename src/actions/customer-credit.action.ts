@@ -1,7 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { ageingOfPayables, ageingOfReceivables } from '../logic/money/ageing.js';
-import { approveCredit } from '../logic/money/approve-credit.js';
+import { approveCredit, takeApprovalBack } from '../logic/money/approve-credit.js';
 import { creditLimits } from '../logic/money/credit-list.js';
 import { MAY_ASK } from '../logic/money/open-items.js';
 import { statementOfCustomer, statementOfSupplier } from '../logic/money/make-statement.js';
@@ -23,6 +23,25 @@ export const ApproveCredit = defineAction({
   refreshAfter: true,
   refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'ORDER_IS_CLOSED', 'ORDER_IS_CANCELLED', 'ORDER_JUST_CHANGED'),
   handler: approveCredit,
+  capabilities: ['api.read', 'api.write', 'api.transaction'],
+  timeoutMs: 30_000,
+});
+
+export const TakeApprovalBack = defineAction({
+  name: 'erp_take_approval_back',
+  label: 'Take Approval Back',
+  objectName: 'erp_sales_order',
+  icon: 'badge-x',
+  type: 'script',
+  order: 9,
+  locations: ['record'],
+  requiredPermissions: ['erp_manage_money'],
+  visible: P`record.status in ['draft', 'confirmed'] && has(record.credit_approved_total) && record.credit_approved_total != null`,
+  confirmText: 'Take back the approval of credit for {{ record.order_number }}? What is confirmed and delivered stays. From now on it is confirmed and delivered only as an order that nobody approved.',
+  successMessage: 'The approval of credit for {{ record.order_number }} is taken back.',
+  refreshAfter: true,
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'ORDER_IS_CLOSED', 'ORDER_IS_CANCELLED', 'ORDER_JUST_CHANGED', 'CREDIT_NOT_APPROVED'),
+  handler: takeApprovalBack,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,
 });
