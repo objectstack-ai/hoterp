@@ -160,6 +160,43 @@ describe('the worked examples', () => {
     }
     // The third case is the next test.
   });
+  it.each(['MAIN', 'OLD', undefined])('EX-02-147 a warehouse for the lines without one: %s', (warehouse) => {
+    for (const code of ['CHAIR', 'TRANSPORT']) expect(model.saveItem({ code, unit: 'piece', decimals: 0, ...(code === 'TRANSPORT' ? { kind: 'service' as const } : {}) })).toEqual(OK);
+    model.saveWarehouse('STORE');
+    model.saveWarehouse('OLD', false);
+    const none = { warehouse: undefined };
+    requested('R', [['DESK', 10, none], ['SCREW', 500, { warehouse: 'STORE' }], ['TRANSPORT', 1, none], ['CHAIR', 6, none]]);
+    buy('P', [['CHAIR', 6, named('R', 4)]]);
+    const places = () => model.request('R').lines.map((one) => one.warehouse);
+    const onDraft = (id: string) => model.order(id).lines.map((one) => [one.item, one.quantity, one.warehouse]);
+    const answer = model.orderRequested(lines('R', 1, 2, 3, 4), 'Q', { supplier: 'MILL', warehouse });
+    // The example says that CHAIR is left alone, and not for which of its two reasons.
+    const chair = { request: 'R', line: 4, why: 'nothing left to order' };
+    if (warehouse === 'OLD') {
+      expect(answer).toEqual(refusedBy(29));
+      expect([model.orders(), places()]).toEqual([['P'], [null, 'STORE', null, null]]);
+    } else if (warehouse === undefined) {
+      expect(answer).toEqual({ ok: true, made: ['Q-1'], drafts: ['P'], leftLines: [{ request: 'R', line: 1, why: 'no warehouse' }, chair] });
+      expect([onDraft('Q-1'), places()]).toEqual([[['SCREW', '500', 'STORE'], ['TRANSPORT', '1', null]], [null, 'STORE', null, null]]);
+    } else {
+      expect(answer).toEqual({ ok: true, made: ['Q-1'], drafts: ['P'], leftLines: [chair] });
+      expect([onDraft('Q-1'), places()]).toEqual([[['DESK', '10', 'MAIN'], ['SCREW', '500', 'STORE'], ['TRANSPORT', '1', null]], ['MAIN', 'STORE', null, null]]);
+      expect(setLine('Q-1', 1, { quantity: 6 })).toEqual(OK);
+      confirm('Q-1');
+      expect(stillAsked('R')).toEqual(['6', '4']);
+      expect(model.available('DESK', 'MAIN').projected).toBe('10');
+    }
+  });
+  it('EX-02-148 left alone, and asked for already', () => {
+    expect(model.saveItem({ code: 'BOLT', unit: 'piece', decimals: 0 })).toEqual(OK);
+    expect(model.saveSupplier({ code: 'BOARD MILL' })).toEqual(OK);
+    const bolt = { item: 'BOLT', warehouse: 'MAIN' };
+    expect(model.saveLevel({ ...bolt, minimum: 5, target: 10 })).toEqual(OK);
+    buy('P', [['BOLT', 4]], { partner: 'BOARD MILL' });
+    expect(model.orderLow([bolt], 'Q')).toEqual({ ok: true, made: [], partly: ['P'], left: [{ ...bolt, why: 'no supplier' }] });
+    expect(model.orderLow([bolt], 'Q', { supplier: 'BOARD MILL' })).toEqual({ ok: true, made: ['Q-1'], partly: ['P'] });
+    expect([model.order('Q-1').partner, quantitiesOf('Q-1')]).toEqual(['BOARD MILL', [['BOLT', '6', 'piece']]]);
+  });
   it('names the drafts also where nobody could order the rest', () => {
     expect(model.saveItem({ code: 'BENCH', unit: 'piece', decimals: 0 })).toEqual(OK);
     const bench = { item: 'BENCH', warehouse: 'MAIN' };
@@ -476,6 +513,87 @@ describe('rule 47: Order on request lines', () => {
     expect(model.order('P-1').lines.map(({ quantity, request }) => [quantity, request!.request])).toEqual([['5', 'A'], ['7', 'B']]);
     // Whoever chooses one that is inactive hears it, whatever is ticked: C is not submitted.
     for (const ticked of [lines('A', 3), lines('C', 1)]) expect(model.orderRequested(ticked, 'Q', { supplier: 'PAINTCO' })).toEqual(refusedBy(29));
+  });
+
+  describe('with a warehouse for the lines without one', () => {
+    const BLANK = { warehouse: undefined };
+    const press = (as: string, more: { supplier?: string; warehouse?: string } = {}) => model.orderRequested(lines('R', 1), as, { supplier: 'MILL', warehouse: 'SHOP', ...more });
+    const noWarehouse = { leftLines: [{ request: 'R', line: 1, why: 'no warehouse' }] };
+
+    it('gives none to a line that an order names, also when something is open on it', () => {
+      requested('R', [['DESK', 10, BLANK]]);
+      buy('P', [['DESK', 4, named('R')]]);
+      expect(press('Q')).toEqual({ ok: true, made: [], partly: ['P'], ...noWarehouse });
+      confirm('P');
+      // An order that is confirmed is no draft, so it is not named.
+      const nothing = { ok: true, made: [], ...noWarehouse };
+      expect(stillAsked('R')).toEqual(['4', '6']);
+      expect(press('Q')).toEqual(nothing);
+      reopen('P');
+      expect(press('Q')).toEqual(nothing);
+      confirm('P');
+      expect(model.closeOrder('P')).toEqual(OK);
+      expect(stillAsked('R')).toEqual(['0', '10']);
+      expect(press('Q')).toEqual(nothing);
+      expect(asked('R').warehouse).toBeNull();
+    });
+
+    it('gives it to a line that only a cancelled order names', () => {
+      requested('R', [['DESK', 10, BLANK]]);
+      bought('P', [['DESK', 4, named('R')]]);
+      expect(model.cancel('P')).toEqual(OK);
+      expect(press('Q')).toEqual({ ok: true, made: ['Q-1'] });
+      expect([asked('R').warehouse, line('Q-1').warehouse, line('Q-1').quantity]).toEqual(['SHOP', 'SHOP', '10']);
+      // From then on it is the line's own, also when that draft is gone.
+      expect(model.deleteOrder('Q-1')).toEqual(OK);
+      expect(press('X', { warehouse: 'MAIN' })).toEqual({ ok: true, made: ['X-1'] });
+      expect([asked('R').warehouse, line('X-1').warehouse]).toEqual(['SHOP', 'SHOP']);
+    });
+
+    it('gives none to a service, and writes none on a line that gets onto no draft', () => {
+      requested('R', [['DESK', 10, BLANK], ['ASSEMBLY', 2], [null, 1, { description: 'a lamp', ...BLANK }]]);
+      ask('D', [['DESK', 3, BLANK]]);
+      expect(model.orderRequested([...lines('R', 1, 2, 3), ...lines('D', 1)], 'Q', { warehouse: 'SHOP' })).toEqual({
+        ok: true, made: [],
+        leftLines: [
+          { request: 'R', line: 1, why: 'no supplier' }, { request: 'R', line: 2, why: 'no supplier' }, { request: 'R', line: 3, why: 'no item' },
+          { request: 'D', line: 1, why: 'not submitted' },
+        ],
+      });
+      expect(model.orderRequested(lines('R', 2), 'Q', { supplier: 'MILL', warehouse: 'SHOP' })).toEqual({ ok: true, made: ['Q-1'] });
+      expect(line('Q-1').warehouse).toBeNull();
+      expect([...model.request('R').lines, ...model.request('D').lines].map((one) => one.warehouse)).toEqual([null, null, null, null]);
+    });
+
+    it('refuses an inactive one, whatever is ticked, and writes nothing', () => {
+      model.saveWarehouse('OLD', false);
+      requested('R', [['DESK', 10, BLANK], ['SCREW', 5]]);
+      const before = model.request('R');
+      for (const ticked of [lines('R', 1, 2), lines('R', 2)]) expect(model.orderRequested(ticked, 'Q', { supplier: 'MILL', warehouse: 'OLD' })).toEqual(refusedBy(29));
+      expect([model.orders(), model.request('R')]).toEqual([[], before]);
+      // An inactive supplier refuses the warehouse too.
+      model.saveSupplier({ code: 'PAINTCO', active: false });
+      expect(press('Q', { supplier: 'PAINTCO' })).toEqual(refusedBy(29));
+      expect([model.orders(), model.request('R')]).toEqual([[], before]);
+    });
+
+    it('from then on is where the goods are expected, and Purchasing can set another once the order is gone', () => {
+      requested('R', [['DESK', 10, BLANK]]);
+      const projected = (warehouse: string) => model.available('DESK', warehouse).projected;
+      expect([projected('MAIN'), projected('SHOP')]).toEqual(['0', '0']);
+      expect(press('Q')).toEqual({ ok: true, made: ['Q-1'] });
+      expect([projected('MAIN'), projected('SHOP')]).toEqual(['0', '10']);
+      expect(model.setRequestLine(lines('R', 1)[0], { warehouse: 'MAIN' })).toEqual(refusedBy(46));
+      expect(model.deleteOrder('Q-1')).toEqual(OK);
+      expect(model.setRequestLine(lines('R', 1)[0], { warehouse: 'MAIN' })).toEqual(OK);
+      expect([projected('MAIN'), projected('SHOP')]).toEqual(['10', '0']);
+    });
+  });
+
+  it('names the draft that asks for a part of a line without an item', () => {
+    requested('R', [[null, 3, { description: 'a lamp' }]]);
+    buy('P', [['DESK', 2, named('R')]]);
+    expect(model.orderRequested(lines('R', 1), 'Q', { supplier: 'MILL' })).toEqual({ ok: true, made: [], partly: ['P'], leftLines: [{ request: 'R', line: 1, why: 'no item' }] });
   });
 
   it('takes off what lines never confirmed hold, with what their unit holds now', () => {
