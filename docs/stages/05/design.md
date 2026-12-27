@@ -474,7 +474,7 @@ No set is added.
 - **Suggestions to order** by supplier and *order on*, **to make** by *start on*, what waits and what is late first, with *ready on*; what
   is for the minimum only is marked; filters by item, place and date. Each says what it is for: up to five needs with document, quantity and
   day, and how many more. Above the list: when it was calculated, and *Calculate*.
-- **Late for customers**, for the people of Sales under Sales: which order lines will not be served on their day, and when they can be or what
+- **Late for customers**, under Sales for the people of Sales who may not open the plan (stage 1): which order lines will not be served on their day, and when they can be or what
   they wait for, as of the last run. Whoever talks to the customer changes *promised on*, or asks for something to come earlier.
 - **Messages** open the document they are about, and have the button *Seen*.
 - **Item page:** the button *Plan* answers with a table by date: stock, needs, supplies and suggestions with their document and the

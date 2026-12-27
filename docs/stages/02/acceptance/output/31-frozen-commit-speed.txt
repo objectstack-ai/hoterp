@@ -1,0 +1,417 @@
+######## rounds.sh: ten rounds of 500 lines. Milliseconds. The column server is the small process that starts the server
+== serve-fin.sh on v401
+after the start and 20 lines: server 427 MB
+10:55:39 round 1 | confirm 7235 | delivery 14736 | return 8249 | receipt 12941 | server 427 MB | database 1095 MB
+10:57:49 round 2 | confirm 7435 | delivery 11693 | return 8593 | receipt 12310 | server 427 MB | database 1137 MB
+10:59:52 round 3 | confirm 6712 | delivery 10718 | return 7788 | receipt 12359 | server 427 MB | database 1182 MB
+11:02:28 round 4 | confirm 8562 | delivery 13733 | return 10002 | receipt 15930 | server 427 MB | database 1232 MB
+11:05:10 round 5 | confirm 9235 | delivery 15771 | return 10675 | receipt 17332 | server 427 MB | database 1282 MB
+11:07:48 round 6 | confirm 9392 | delivery 14687 | return 10482 | receipt 13525 | server 427 MB | database 1330 MB
+11:10:09 round 7 | confirm 7931 | delivery 12318 | return 8942 | receipt 13940 | server 427 MB | database 1373 MB
+11:13:08 round 8 | confirm 10954 | delivery 17464 | return 10315 | receipt 15542 | server 427 MB | database 1430 MB
+11:15:30 round 9 | confirm 8679 | delivery 13471 | return 10136 | receipt 15087 | server 427 MB | database 1473 MB
+11:17:43 round 10 | confirm 8019 | delivery 12196 | return 8541 | receipt 12890 | server 427 MB | database 1518 MB
+== started again: server 430 MB
+11:20:47 round 1 | confirm 8209 | delivery 10982 | return 7546 | receipt 15301 | server 430 MB | database 1565 MB
+11:23:04 round 2 | confirm 7446 | delivery 11526 | return 8565 | receipt 14821 | server 430 MB | database 1609 MB
+
+######## speed.mjs and transfers.mjs: every size, movements and lists
+Confirm a sales order, 20 lines                                    543, 520, 936                  ms | target 1000 | within
+Deliver (makes the draft), 20 lines                                246, 212, 268                  ms | no target
+Post a delivery, 20 lines                                          757, 727, 1112                 ms | target 1000 | median within
+Return (makes the draft), 20 lines                                 203, 192, 225                  ms | no target
+Post a return from a customer, 20 lines                            656, 591, 849                  ms | target 1000 | within
+Reverse that return, 20 lines                                      651, 591, 816                  ms | no target
+Reverse the delivery, 20 lines                                     639, 585, 778                  ms | no target
+Reopen, 20 lines                                                   388, 325, 414                  ms | no target
+Confirm again, 20 lines                                            500, 475, 621                  ms | target 1000 | within
+Close, 20 lines                                                    336, 343, 411                  ms | no target
+Copy, 20 lines                                                     208, 214, 241                  ms | no target
+Confirm a purchase order, 20 lines                                 436, 1928, 562                 ms | target 1000 | median within
+Receive (makes the draft), 20 lines                                196, 254, 219                  ms | no target
+Post a receipt, half of it bought for orders, 20 lines             836, 3907, 1096                ms | target 1000 | OVER
+Reverse the receipt, 20 lines                                      687, 2807, 883                 ms | no target
+3 over their target
+Confirm a sales order, 100 lines                                   1643, 1688, 1580               ms | target 4000 | within
+Deliver (makes the draft), 100 lines                               331, 345, 324                  ms | no target
+Post a delivery, 100 lines                                         2486, 2501, 2351               ms | target 4000 | within
+Return (makes the draft), 100 lines                                288, 322, 272                  ms | no target
+Post a return from a customer, 100 lines                           2323, 1937, 1823               ms | target 4000 | within
+Reverse that return, 100 lines                                     2056, 1840, 2330               ms | no target
+Reverse the delivery, 100 lines                                    1899, 1865, 1985               ms | no target
+Reopen, 100 lines                                                  989, 928, 992                  ms | no target
+Confirm again, 100 lines                                           1501, 1420, 1484               ms | target 4000 | within
+Close, 100 lines                                                   958, 946, 995                  ms | no target
+Copy, 100 lines                                                    334, 324, 384                  ms | no target
+Confirm a purchase order, 100 lines                                1308, 1416, 1338               ms | target 4000 | within
+Receive (makes the draft), 100 lines                               327, 318, 318                  ms | no target
+Post a receipt, half of it bought for orders, 100 lines            2960, 3024, 2945               ms | target 4000 | within
+Reverse the receipt, 100 lines                                     2349, 2130, 2295               ms | no target
+0 over their target
+issue of 500 lines                                                 3507, 2785, 2665               ms | target 6000 | within
+receipt of 500 lines                                               2820, 3853, 2728               ms | target 5000 | within
+== NOT COUNTED from here to the lists: from 12:26:20 the transfers and eight more rounds of 20 lines ran at the same time by mistake and slowed each other. Measured again below, one after the other. The lists were read while both ran, which can only have made them slower, and are counted
+== 12:26:20: 20 lines again, eight rounds
+transfer of 500 lines                                              4837, 11521, 12036             ms | target 10000 | OVER
+reversal of a transfer of 500 lines                                5108, 11689, 12546             ms | target 10000 | OVER
+list To Deliver                                                    80, 62, 64, 65, 60             ms | target 2000 | within
+list To Deliver, one warehouse                                     64, 65, 66, 65, 82             ms | target 2000 | within
+list To Deliver, one item                                          62, 55, 46, 49, 49             ms | target 2000 | within
+list Reserved                                                      161, 252, 109, 117, 105        ms | target 2000 | within
+list To Receive                                                    76, 72, 72, 69, 104            ms | target 2000 | within
+list Sales Orders                                                  58, 101, 59, 40, 54            ms | target 2000 | within
+list Deliveries                                                    36, 34, 37, 34, 43             ms | target 2000 | within
+list On Hand                                                       75, 60, 71, 54, 60             ms | target 2000 | within
+Reserved beyond Stock, all items                                   584, 564, 737                  ms | no target
+Stock by Warehouse                                                 183, 179, 185                  ms | no target
+2 over their target
+Confirm a sales order, 20 lines                                    678, 625, 1520, 655, 672, 1475, 506, 496 ms | target 1000 | median within
+Deliver (makes the draft), 20 lines                                226, 214, 352, 231, 230, 257, 203, 206 ms | no target
+Post a delivery, 20 lines                                          882, 889, 2129, 995, 950, 892, 702, 679 ms | target 1000 | median within
+Return (makes the draft), 20 lines                                 204, 193, 295, 208, 223, 202, 179, 184 ms | no target
+Post a return from a customer, 20 lines                            760, 729, 1721, 824, 879, 691, 591, 566 ms | target 1000 | median within
+Reverse that return, 20 lines                                      710, 720, 783, 873, 754, 668, 597, 567 ms | no target
+Reverse the delivery, 20 lines                                     718, 796, 1191, 758, 760, 633, 611, 540 ms | no target
+Reopen, 20 lines                                                   525, 386, 927, 435, 422, 363, 319, 304 ms | no target
+Confirm again, 20 lines                                            595, 577, 1376, 587, 615, 496, 470, 413 ms | target 1000 | median within
+Close, 20 lines                                                    431, 405, 913, 432, 440, 343, 321, 297 ms | no target
+Copy, 20 lines                                                     223, 216, 366, 226, 233, 214, 209, 199 ms | no target
+Confirm a purchase order, 20 lines                                 526, 526, 686, 574, 1250, 450, 445, 403 ms | target 1000 | median within
+Receive (makes the draft), 20 lines                                237, 207, 328, 223, 505, 208, 201, 186 ms | no target
+Post a receipt, half of it bought for orders, 20 lines             1076, 1494, 2577, 2187, 1738, 885, 820, 770 ms | target 1000 | OVER
+Reverse the receipt, 20 lines                                      1820, 1666, 1261, 891, 1058, 815, 676, 636 ms | no target
+6 over their target
+== transfers.mjs, alone: transfers of 500 lines and their reversal, milliseconds, target 10000
+12:30:36 transfer 5786 reversal 6081
+12:31:01 transfer 6145 reversal 6665
+12:31:28 transfer 6423 reversal 6688
+12:41:45 transfer 6798 reversal 8014
+12:42:13 transfer 6677 reversal 7030
+12:42:41 transfer 6793 reversal 6606
+12:43:08 transfer 6023 reversal 6312
+12:43:36 transfer 6601 reversal 6461
+12:44:00 transfer 5405 reversal 5799
+12:44:24 transfer 5145 reversal 5562
+12:44:49 transfer 5520 reversal 5366
+12:45:12 transfer 4871 reversal 5545
+12:45:34 transfer 4979 reversal 5510
+12:46:00 transfer 5676 reversal 5917
+12:46:24 transfer 5373 reversal 5623
+12:46:51 transfer 6214 reversal 6036
+12:47:14 transfer 5017 reversal 5426
+12:47:37 transfer 4874 reversal 5404
+12:47:59 transfer 4798 reversal 5057
+== when the audit log was being sealed or read again beside these transfers (poll.mjs)
+sealer 12:41:12 12:43:09 116.8 s
+sealer 12:43:20 12:43:41 20.9 s
+sealer 12:44:24 12:44:43 19.8 s
+sealer 12:46:32 12:46:53 21.6 s
+polls with it 3812
+== 12:48:21 speed.mjs, alone: 20 lines, twelve rounds
+Confirm a sales order, 20 lines                                    455, 419, 434, 432, 434, 451, 448, 445, 494, 473, 453, 460 ms | target 1000 | within
+Deliver (makes the draft), 20 lines                                211, 186, 194, 189, 194, 191, 199, 196, 205, 200, 190, 192 ms | no target
+Post a delivery, 20 lines                                          634, 584, 623, 601, 619, 644, 621, 633, 665, 657, 634, 640 ms | target 1000 | within
+Return (makes the draft), 20 lines                                 181, 172, 172, 170, 175, 178, 173, 172, 176, 178, 173, 172 ms | no target
+Post a return from a customer, 20 lines                            546, 520, 535, 504, 539, 550, 538, 549, 580, 556, 548, 537 ms | target 1000 | within
+Reverse that return, 20 lines                                      556, 542, 555, 505, 554, 551, 549, 521, 579, 530, 519, 542 ms | no target
+Reverse the delivery, 20 lines                                     539, 518, 548, 499, 559, 542, 526, 529, 537, 541, 598, 544 ms | no target
+Reopen, 20 lines                                                   296, 292, 309, 289, 317, 302, 306, 301, 298, 297, 315, 308 ms | no target
+Confirm again, 20 lines                                            412, 402, 412, 410, 435, 419, 473, 427, 440, 422, 450, 427 ms | target 1000 | within
+Close, 20 lines                                                    297, 302, 294, 290, 310, 308, 312, 304, 331, 301, 329, 312 ms | no target
+Copy, 20 lines                                                     194, 191, 190, 188, 194, 194, 208, 191, 210, 190, 207, 194 ms | no target
+Confirm a purchase order, 20 lines                                 391, 385, 390, 379, 393, 398, 405, 388, 412, 393, 403, 389 ms | target 1000 | within
+Receive (makes the draft), 20 lines                                183, 184, 184, 176, 183, 187, 189, 189, 194, 186, 185, 192 ms | no target
+Post a receipt, half of it bought for orders, 20 lines             750, 759, 731, 732, 773, 808, 786, 817, 813, 736, 792, 763 ms | target 1000 | within
+Reverse the receipt, 20 lines                                      628, 633, 603, 596, 649, 648, 648, 747, 688, 624, 640, 627 ms | no target
+0 over their target
+== 12:50:23 speed.mjs, alone: 500 lines, five rounds. The last receipt fell on 13:00, with the jobs of the full hour and a pass of the sealer
+Confirm a sales order, 500 lines                                   7413, 8756, 7792, 6365, 7116   ms | target 15000 | within
+Deliver (makes the draft), 500 lines                               919, 1017, 985, 923, 954       ms | no target
+Post a delivery, 500 lines                                         12723, 12978, 11531, 10735, 10641 ms | target 15000 | within
+Return (makes the draft), 500 lines                                858, 869, 835, 808, 796        ms | no target
+Post a return from a customer, 500 lines                           9766, 9425, 7873, 8038, 7976   ms | target 15000 | within
+Reverse that return, 500 lines                                     9691, 9840, 8052, 8059, 7837   ms | no target
+Reverse the delivery, 500 lines                                    8941, 8422, 10043, 8454, 8865  ms | no target
+Reopen, 500 lines                                                  4261, 4045, 4612, 3930, 4697   ms | no target
+Confirm again, 500 lines                                           7344, 6901, 6769, 6153, 7352   ms | target 15000 | within
+Close, 500 lines                                                   4708, 4588, 3825, 3931, 4960   ms | no target
+Copy, 500 lines                                                    965, 1066, 914, 935, 1005      ms | no target
+Confirm a purchase order, 500 lines                                6100, 6093, 5173, 5215, 8383   ms | target 15000 | within
+Receive (makes the draft), 500 lines                               913, 1034, 905, 905, 1075      ms | no target
+Post a receipt, half of it bought for orders, 500 lines            14311, 13699, 11884, 12085, 18017 ms | target 15000 | median within
+Reverse the receipt, 500 lines                                     10017, 10162, 8512, 8762, 11934 ms | no target
+1 over their target
+== the audit log beside these (poll.mjs)
+sealer 12:50:48 12:51:14 26.2 s
+sealer 12:55:48 12:56:08 20.3 s
+sealer 13:00:48 13:01:09 21.8 s
+polls with it 1430
+
+######## when the job that works out costs ran on that database, and when the receipts and deliveries of 500 lines were made: of each two, the second is its reversal
+erp_work_out_costs 2026-12-27 11:00:00 2026-12-27 11:07:02 failed job 'erp_work_out_costs' threw: Error: update('erp_stock_mov
+erp_work_out_costs 2026-12-27 11:10:00 2026-12-27 11:14:30 failed job 'erp_work_out_costs' threw: Error: update('erp_stock_mov
+erp_work_out_costs 2026-12-27 11:20:00 2026-12-27 11:23:15 failed interrupted by shutdown: the job service shut down while thi
+erp_work_out_costs 2026-12-27 12:30:00 2026-12-27 12:32:36 failed job 'erp_work_out_costs' threw: Error: update('erp_stock_mov
+erp_work_out_costs 2026-12-27 12:50:00 2026-12-27 12:53:33 failed job 'erp_work_out_costs' threw: Error: update('erp_stock_mov
+erp_work_out_costs 2026-12-27 13:00:00 2026-12-27 13:01:45 failed interrupted by shutdown: the job service shut down while thi
+posting made 2026-12-27 10:55:16 receipt PR-000021
+posting made 2026-12-27 10:55:37 receipt PR-000022
+posting made 2026-12-27 10:57:27 receipt PR-000023
+posting made 2026-12-27 10:57:47 receipt PR-000024
+posting made 2026-12-27 10:59:31 receipt PR-000025
+posting made 2026-12-27 10:59:51 receipt PR-000026
+posting made 2026-12-27 11:02:01 receipt PR-000027
+posting made 2026-12-27 11:02:26 receipt PR-000028
+posting made 2026-12-27 11:04:41 receipt PR-000029
+posting made 2026-12-27 11:05:08 receipt PR-000030
+posting made 2026-12-27 11:07:25 receipt PR-000031
+posting made 2026-12-27 11:07:46 receipt PR-000032
+posting made 2026-12-27 11:09:42 receipt PR-000033
+posting made 2026-12-27 11:10:07 receipt PR-000034
+posting made 2026-12-27 11:12:39 receipt PR-000035
+posting made 2026-12-27 11:13:06 receipt PR-000036
+posting made 2026-12-27 11:15:06 receipt PR-000037
+posting made 2026-12-27 11:15:28 receipt PR-000038
+posting made 2026-12-27 11:17:20 receipt PR-000039
+posting made 2026-12-27 11:17:41 receipt PR-000040
+posting made 2026-12-27 11:20:21 receipt PR-000043
+posting made 2026-12-27 11:20:45 receipt PR-000044
+posting made 2026-12-27 11:22:40 receipt PR-000045
+posting made 2026-12-27 11:23:03 receipt PR-000046
+posting made 2026-12-27 12:52:07 receipt PR-000101
+posting made 2026-12-27 12:52:30 receipt PR-000102
+posting made 2026-12-27 12:54:28 receipt PR-000103
+posting made 2026-12-27 12:54:51 receipt PR-000104
+posting made 2026-12-27 12:56:40 receipt PR-000105
+posting made 2026-12-27 12:56:59 receipt PR-000106
+posting made 2026-12-27 12:58:42 receipt PR-000107
+posting made 2026-12-27 12:59:01 receipt PR-000108
+posting made 2026-12-27 13:00:56 receipt PR-000109
+posting made 2026-12-27 13:01:24 receipt PR-000110
+posting made 2026-12-27 10:53:51 delivery DL-000041
+posting made 2026-12-27 10:54:30 delivery DL-000044
+posting made 2026-12-27 10:56:05 delivery DL-000045
+posting made 2026-12-27 10:56:42 delivery DL-000048
+posting made 2026-12-27 10:58:13 delivery DL-000049
+posting made 2026-12-27 10:58:47 delivery DL-000052
+posting made 2026-12-27 11:00:20 delivery DL-000053
+posting made 2026-12-27 11:01:05 delivery DL-000056
+posting made 2026-12-27 11:02:58 delivery DL-000057
+posting made 2026-12-27 11:03:46 delivery DL-000060
+posting made 2026-12-27 11:05:41 delivery DL-000061
+posting made 2026-12-27 11:06:30 delivery DL-000064
+posting made 2026-12-27 11:08:15 delivery DL-000065
+posting made 2026-12-27 11:08:53 delivery DL-000068
+posting made 2026-12-27 11:10:54 delivery DL-000069
+posting made 2026-12-27 11:11:45 delivery DL-000072
+posting made 2026-12-27 11:13:37 delivery DL-000073
+posting made 2026-12-27 11:14:20 delivery DL-000076
+posting made 2026-12-27 11:15:56 delivery DL-000077
+posting made 2026-12-27 11:16:34 delivery DL-000080
+posting made 2026-12-27 11:19:01 delivery DL-000085
+posting made 2026-12-27 11:19:37 delivery DL-000088
+posting made 2026-12-27 11:21:13 delivery DL-000089
+posting made 2026-12-27 11:21:51 delivery DL-000092
+posting made 2026-12-27 12:50:37 delivery DL-000201
+posting made 2026-12-27 12:51:18 delivery DL-000204
+posting made 2026-12-27 12:52:58 delivery DL-000205
+posting made 2026-12-27 12:53:39 delivery DL-000208
+posting made 2026-12-27 12:55:19 delivery DL-000209
+posting made 2026-12-27 12:55:57 delivery DL-000212
+posting made 2026-12-27 12:57:23 delivery DL-000213
+posting made 2026-12-27 12:57:58 delivery DL-000216
+posting made 2026-12-27 12:59:27 delivery DL-000217
+posting made 2026-12-27 13:00:03 delivery DL-000220
+
+######## runs of the job that works out costs in sys_job_run, database by database. after is the company updated from 0.2.0; vol and v401 hold the volume
+c1: success 9 | ledger rows without their movement: 0
+c2: success 3 | ledger rows without their movement: 0
+c3: success 5 | ledger rows without their movement: 0
+cj: success 5 | ledger rows without their movement: 0
+ch: success 15 | ledger rows without their movement: 0
+c6: success 1 | ledger rows without their movement: 0
+fww: success 2 | ledger rows without their movement: 0
+after: success 1 | ledger rows without their movement: 0
+c3back: success 4 | ledger rows without their movement: 0
+st: success 3 | ledger rows without their movement: 0
+fclock: success 5 | ledger rows without their movement: 0
+eq1: success 10 | ledger rows without their movement: 0
+eq2: success 5 | ledger rows without their movement: 0
+eqa: success 10 | ledger rows without their movement: 0
+eqb: success 8 | ledger rows without their movement: 0
+vol: failed 3, success 1 | ledger rows without their movement: 1000000
+v401: failed 7 | ledger rows without their movement: 1000000
+
+######## memlog.sh: the memory of the server itself
+10:56:03 1474 427 
+10:56:13 1476 427 
+10:56:23 1476 427 
+10:56:33 1477 427 
+10:56:43 1478 427 
+10:56:53 1478 427 
+10:57:03 1487 427 
+10:57:13 1492 427 
+10:57:23 1483 427 
+10:57:33 1485 427 
+10:57:43 1485 427 
+10:57:53 1485 427 
+10:58:03 1487 427 
+10:58:13 1491 427 
+10:58:23 1486 427 
+10:58:33 1476 427 
+10:58:43 1476 427 
+10:58:53 1476 427 
+10:59:03 1476 427 
+10:59:13 1478 427 
+10:59:23 1475 427 
+10:59:33 1479 427 
+10:59:43 1477 427 
+10:59:53 1478 427 
+11:00:03 1511 427 
+11:00:13 1532 427 
+11:00:23 1549 427 
+11:00:34 1567 427 
+11:00:44 1567 427 
+11:00:54 1562 427 
+11:01:04 1558 427 
+11:01:14 1559 427 
+11:01:24 1561 427 
+11:01:34 1573 427 
+11:01:44 1563 427 
+11:01:54 1567 427 
+11:02:04 1570 427 
+11:02:14 1571 427 
+11:02:24 1573 427 
+11:02:34 1573 427 
+11:02:44 1572 427 
+11:02:54 1576 427 
+11:03:04 1577 427 
+11:03:14 1579 427 
+11:03:24 1580 427 
+11:03:34 1581 427 
+11:03:44 1582 427 
+11:03:54 1582 427 
+11:04:04 1584 427 
+11:04:14 1586 427 
+11:04:24 1591 427 
+11:04:34 1597 427 
+11:04:44 1600 427 
+11:04:54 1601 427 
+11:05:04 1596 427 
+11:05:14 1598 427 
+11:05:24 1600 427 
+11:05:34 1605 427 
+11:05:44 1607 427 
+11:05:54 1609 427 
+11:06:04 1610 427 
+11:06:14 1614 427 
+11:06:24 1622 427 
+11:06:34 1608 427 
+11:06:44 1608 427 
+11:06:54 1609 427 
+11:07:04 1509 427 
+11:07:14 1511 427 
+11:07:24 1515 427 
+11:07:34 1517 427 
+11:07:44 1517 427 
+11:07:54 1511 427 
+11:08:04 1512 427 
+11:08:14 1511 427 
+11:08:24 1505 427 
+11:08:34 1506 427 
+11:08:44 1507 427 
+11:08:54 1507 427 
+11:09:04 1507 427 
+11:09:14 1508 427 
+11:09:24 1510 427 
+11:09:34 1513 427 
+11:09:44 1518 427 
+11:09:54 1510 427 
+11:10:04 1545 427 
+11:10:14 1567 427 
+11:10:24 1601 427 
+11:10:34 1678 427 
+11:10:44 1629 427 
+11:10:54 1662 427 
+11:11:04 1663 427 
+11:11:14 1626 427 
+11:11:24 1661 427 
+11:11:34 1663 427 
+11:11:44 1665 427 
+11:11:54 1667 427 
+11:12:04 1622 427 
+11:12:14 1626 427 
+11:12:24 1629 427 
+11:12:34 1636 427 
+11:12:44 1640 427 
+11:12:54 1646 427 
+11:13:04 1643 427 
+11:13:14 1643 427 
+11:13:24 1645 427 
+11:13:34 1649 427 
+11:13:44 1653 427 
+11:13:54 1655 427 
+11:14:04 1623 427 
+11:14:14 1618 427 
+11:14:24 1621 427 
+11:14:34 1529 427 
+11:14:44 1531 427 
+11:14:55 1534 427 
+11:15:05 1538 427 
+11:15:15 1572 427 
+11:15:25 1546 427 
+11:15:35 1546 427 
+11:15:45 1549 427 
+11:15:55 1553 427 
+11:16:05 1554 427 
+11:16:15 1532 427 
+11:16:25 1528 427 
+11:16:35 1529 427 
+11:16:45 1529 427 
+11:16:55 1529 427 
+11:17:05 1532 427 
+11:17:15 1537 427 
+11:17:25 1539 427 
+11:17:35 1539 427 
+11:17:45 116 
+11:17:55 662 498 
+11:18:05 1071 430 
+11:18:15 1101 430 
+11:18:25 985 430 
+11:18:35 992 430 
+11:18:45 1030 430 
+11:18:55 1000 430 
+11:19:05 1007 430 
+11:19:15 1015 430 
+11:19:25 1064 430 
+11:19:35 1182 430 
+11:19:45 1318 430 
+11:19:55 1432 430 
+11:20:05 1470 430 
+11:20:15 1481 430 
+11:20:25 1502 430 
+11:20:35 1531 430 
+11:20:45 1509 430 
+11:20:55 1518 430 
+11:21:05 1504 430 
+11:21:15 1510 430 
+11:21:25 1513 430 
+11:21:35 1511 430 
+11:21:45 1514 430 
+11:21:55 1517 430 
+11:22:05 1520 430 
+11:22:15 1522 430 
+11:22:25 1526 430 
+11:22:35 1532 430 
+11:22:45 1562 430 
+11:22:55 1564 430 
+11:23:05 1567 430 
+11:23:15 
+11:23:25 
+11:23:35 
+11:23:45 
+11:23:55 
+11:24:05 
+11:24:15 
+11:24:25 
+
