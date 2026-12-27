@@ -31,6 +31,11 @@ export const draftBills = (side: Side) => ({
         { path: 'number', label: 'Bill' }, { path: 'party', label: WORDS[side].Party }, { path: 'lines', label: 'Lines' }, { path: 'total', label: 'Total' }, { path: 'currency', label: 'Currency' },
       ],
     },
+    // Rule 218 of docs/stages/06-quality/design.md
+    ...(side === 'purchase' ? [{
+      path: 'not_settled', label: 'On These Drafts, but Waiting for Inspection or Held', format: 'table' as const,
+      columns: [{ path: 'document', label: 'Order or Movement' }, { path: 'line', label: 'Line' }, { path: 'item', label: 'Item' }, { path: 'open', label: 'Inspection or Hold' }],
+    }] : []),
     { path: 'on_drafts', label: 'Left Out: Already on Drafts', format: 'text' as const },
     { path: 'not_confirmed', label: 'Left Out: Neither Confirmed nor Closed', format: 'text' as const },
     { path: 'before_tax', label: 'Left Out: Confirmed Before Orders Had Tax. Reopen and Confirm Once', format: 'text' as const },
