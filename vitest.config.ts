@@ -7,6 +7,8 @@ import { BySeconds } from './test/kit/by-seconds';
 export default defineConfig({
   test: {
     globalSetup: './test/kit/build-scripts.ts',
+    // A file begins only when enough of the day is left for it.
+    setupFiles: './test/kit/within-a-day.ts',
     // These need a PostgreSQL server and have commands of their own: `pnpm test:postgres`, `pnpm test:browser`, `pnpm test:trials`.
     // In docs/ there are none: a pull request that changes only documents runs no tests (.github/workflows/ci.yml).
     exclude: [...configDefaults.exclude, 'docs/**', 'test/postgres/**', 'test/browser/**', 'test/trials/**'],
