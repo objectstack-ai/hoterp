@@ -19,7 +19,7 @@ Every way out that was found was tried, one by one and with forty people at once
 - [#571](https://github.com/objectstack-ai/hoterp/issues/571): nobody can add a line to the return that *Return to Supplier* drafts, which rule 214 allows.
   Rule 214 allowed it on the commit that was tried. The rule has changed since, with Yibo Wang's agreement ([#595](https://github.com/objectstack-ai/hoterp/pull/595)): the rest goes back on a return of its own, and EX-06-215 takes the place of EX-06-186.
 
-All of them were repaired or decided about since, but for two that are left in part. One waits for the platform. The other is speed: some postings are too slow for a few seconds once an hour, while the platform seals its audit log, and nobody has decided about that yet. Two are too slow just after a start of the server, which does not hold 0.3.0 and is settled before the last acceptance. [What is still open](#what-is-still-open) says so for both parts, and what it means for the release.
+All of them were repaired or decided about since, but for two that are left in part. One waits for the platform. The other is speed: some postings miss their target for a few seconds once an hour, while the platform seals its audit log, just after a start of the server, and after a quiet time. They count as not met. The coordination of the project has put them off until the last acceptance ([#650](https://github.com/objectstack-ai/hoterp/issues/650)), so they do not hold 0.3.0. [What is still open](#what-is-still-open) says so for both parts, and what it means for the release.
 
 - **Commit:** `b8cdd539905508e1c6d7b3c3380ccee205e8ff1c`, on ObjectStack `0.0.0-next-20261226081131`, PostgreSQL 17.12, 4 CPUs, 15 GB.
 - **Day:** 2026-12-26, UTC.
@@ -150,13 +150,16 @@ Up to there every step agreed. No test tells these stories: those of the app lea
 
 Two findings are left in part. The first waits for the platform, and the design names it among what the platform lacks since [#595](https://github.com/objectstack-ai/hoterp/pull/595). The second is speed. The design has two exceptions for a receipt of 20 inspected lines,
 since [#634](https://github.com/objectstack-ai/hoterp/pull/634), agreed by Yibo Wang: 1.3 s while the audit log is sealed, and in the first two minutes after a start 3 s for the first and 1.5 s for each later one.
+What misses a target of speed is put off until the last acceptance and does not hold 0.3.0. The coordination of the project arranged that on 27 December; it is not a decision of Yibo Wang and no change of the design. Its ground
+is what Yibo Wang said that day: 「最终验收前，不会有客户用。」 (no customer uses it before the last acceptance).
+
 Closing these issues is not enough for a release: what the lists *Not verified* name is tried before it as well, unless the design does not promise it.
 
 | Issue | What is left | Waits for |
 |---|---|---|
 | [#559](https://github.com/objectstack-ai/hoterp/issues/559) | *Sales* and *Fetches Materials* see *Restricted record* as the plan of an operation and of an inspection, and *Shop Floor* sees it as the supplier of an inspection. They get its id and cannot open it. A list of all such fields is still to be made, on [#598](https://github.com/objectstack-ai/hoterp/issues/598). | [objectstack#46075](https://github.com/objectstack-ai/objectstack/issues/46075) |
-| [#561](https://github.com/objectstack-ai/hoterp/issues/561) | **The exception after a start is kept**: the first receipt took up to 2.35 s, later ones up to 1.36 s. **The other is not kept once an hour**, when the platform seals the hour before: [below](#speed-after-a-start-and-while-an-hour-is-sealed) a receipt of 20 inspected lines took up to 3.52 s, and one of 500 took 21.13 s of 18. Nobody has decided about that yet, so it counts as not met | A repair of [objectstack#46043](https://github.com/objectstack-ai/objectstack/issues/46043), or a decision |
-| Found with it | In the first two minutes after a start two targets without an exception are missed: 20 lines without inspection take up to 1.77 s of 1, and the first receipt of 500 inspected lines up to 22.45 s of 18. This does not hold 0.3.0, because no customer works with it before the last acceptance (Yibo Wang, 27 December), and is settled by then | The same |
+| [#561](https://github.com/objectstack-ai/hoterp/issues/561) | **The exception after a start is kept**: the first receipt took up to 2.35 s, later ones up to 1.36 s. **The other is not kept once an hour**, when the platform seals the hour before: [below](#speed-after-a-start-and-while-an-hour-is-sealed) a receipt of 20 inspected lines took up to 3.52 s, and one of 500 took 21.13 s of 18. **It counts as not met** | A repair of [objectstack#46043](https://github.com/objectstack-ai/objectstack/issues/46043), on [#650](https://github.com/objectstack-ai/hoterp/issues/650) |
+| [#650](https://github.com/objectstack-ai/hoterp/issues/650), found with it | In the first two minutes after a start two targets without an exception are missed: 20 lines without inspection take up to 1.77 s of 1, and the first receipt of 500 inspected lines up to 22.45 s of 18. After two quiet minutes the first receipt of 20 inspected lines takes 1.09 to 1.37 s of 1. **They count as not met** | The same |
 
 **Repaired and tried again**, each on the commit of `main` that had the repair, by the same session. The databases were made by earlier builds, so the upgrade was tried with them.
 
