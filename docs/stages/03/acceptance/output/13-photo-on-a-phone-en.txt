@@ -1,0 +1,8 @@
+phone en ok   Received, Not Billed shows the order: true
+phone en ok   and the item, the supplier: [true,true]
+phone en ok   Bill makes the draft of 3 at 60.00: 180
+phone en      the field takes: every kind of file | capture: left to the phone (camera or gallery)
+phone en ok   the photo is on the draft: ["photo.jpg"]
+phone en ok   answers with an error of the server: []
+phone en ok   pages wider than the screen: []
+6 answers as calculated, 0 not

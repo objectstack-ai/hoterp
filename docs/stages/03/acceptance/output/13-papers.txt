@@ -1,0 +1,17 @@
+computer en ok   order-with-tax says SO-000045 | 560.00 | 50.00 | 610.00 | 10: [true,true,true,true,true]
+computer en ok   bill says Bill SB-000102 | 560.00 | 50.00 | 610.00: [true,true,true,true]
+computer en ok   bill does not say This is not a tax invoice.: [false]
+computer en ok   credit says Credit SB-000103 | 125.00 | 12.50 | 137.50: [true,true,true,true]
+computer en ok   credit does not say -137.50 | This is not a tax invoice.: [false,false]
+computer en ok   reversed-bill says Bill SB-000104, Reversed | SB-000105 | 275.00: [true,true,true]
+computer en ok   reversal says Credit SB-000105 | SB-000104 | 275.00: [true,true,true]
+computer en ok   reversal does not say -275.00: [false]
+computer en ok   statement says PAPER-C2IWKO | SB-000102 | SB-000103 | 610.00 | 472.50 | 15 | Lines with days overdue should have been paid by now.: [true,true,true,true,true,true,true]
+computer en      the line as delivered: {"type":"element:text","id":"erp_not_a_tax_invoice","properties":{"content":{"en":"This is not a tax invoice.","zh-Hans":"本单据不是税务发票。"},"variant":"body"},"visibleWhen":{"dialect":"cel","source":"false"}}
+computer en ok   the line is in the page once: 1
+computer en ok   the owner saves the page as its own, with the line on: done
+computer en ok   and publishes it: done
+computer en ok   bill-not-a-tax-invoice says This is not a tax invoice. | Bill SB-000102 | 610.00: [true,true,true]
+computer en ok   answers with an error of the server: []
+computer en ok   pages wider than the screen: []
+15 answers as calculated, 0 not

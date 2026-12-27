@@ -1,0 +1,40 @@
+SPEED ok   a bill to a customer, 20 lines: net, tax, total: [494,35.82,529.82]
+SPEED ok   a bill to a customer, 100 lines: net, tax, total: [2470,179.08,2649.08]
+SPEED ok   open of the 100 bills: 0
+SPEED      rows of the ageing: 1012
+SPEED      lines of that statement: 3210
+SPEED      Post a delivery of 20 lines: 618, 644, 659 ms
+SPEED      Bill makes a bill to a customer, 20 lines: 228, 221, 224 ms
+SPEED      Post a bill to a customer, 20 lines: 414, 426, 435 ms, target 1000 ms: kept every time
+SPEED      Post a delivery of 100 lines: 2479, 2353, 2419 ms
+SPEED      Bill makes a bill to a customer, 100 lines: 373, 351, 371 ms
+SPEED      Post a bill to a customer, 100 lines: 1184, 1111, 1115 ms, target 4000 ms: kept every time
+SPEED      Reverse a bill to a customer, 100 lines: 1398, 1272, 1254 ms
+SPEED      Post a payment for 100 bills: 1407, 1377, 1383 ms, target 4000 ms: kept every time
+SPEED      Reverse a payment for 100 bills: 1446, 1438, 1457 ms
+SPEED      Ageing of all customers: 660, 561, 565 ms, target 2000 ms: kept every time
+SPEED      Ageing on a day a year ago: 570, 562, 573 ms, target 2000 ms: kept every time
+SPEED      Statement of the customer with 1,500 bills, two years: 3115, 3172, 3203 ms, target 2000 ms: NOT kept
+SPEED      Statement of that customer, one year: 2259, 2276, 2546 ms, target 2000 ms: NOT kept
+SPEED      Statement of that customer, the days it proposes: 1613, 1638, 1701 ms, target 2000 ms: kept every time
+SPEED      Statement of a customer with 98 bills, this year: 257, 254, 242 ms, target 2000 ms: kept every time
+SPEED      Credit Limits: 120, 123, 121 ms
+SPEED      The first 50 bills with the count: 70, 37, 38 ms
+SPEED      The first 50 open items with the count: 62, 55, 54 ms
+SPEED ok   a bill of a supplier, 20 lines: net, tax, total: [494,35.82,529.82]
+SPEED ok   a bill of a supplier, 100 lines: net, tax, total: [2470,179.08,2649.08]
+SPEED      Post a receipt of 20 lines: 771, 748, 733 ms
+SPEED      Bill makes a bill of a supplier, 20 lines: 232, 226, 221 ms
+SPEED      Post a bill of a supplier, 20 lines: 539, 518, 503 ms, target 1000 ms: kept every time
+SPEED      Post a receipt of 100 lines: 2696, 2563, 2509 ms
+SPEED      Bill makes a bill of a supplier, 100 lines: 361, 365, 361 ms
+SPEED      Post a bill of a supplier, 100 lines: 1459, 1381, 1408 ms, target 4000 ms: kept every time
+SPEED      Reverse a bill of a supplier, 100 lines: 1569, 1579, 1645 ms
+SPEED ok   a bill to a customer, 500 lines: net, tax, total: [12350,895.38,13245.38]
+SPEED      Post a delivery of 500 lines: 13353, 14376, 14333 ms
+SPEED      Bill makes a bill to a customer, 500 lines: 1154, 1182, 1277 ms
+SPEED      Post a bill to a customer, 500 lines: 5601, 5916, 6157 ms, target 15000 ms: kept every time
+SPEED ok   a bill of a supplier, 500 lines: net, tax, total: [12350,895.38,13245.38]
+SPEED      Post a receipt of 500 lines: 12201, 12137, 11668 ms
+SPEED      Bill makes a bill of a supplier, 500 lines: 1150, 1114, 1096 ms
+SPEED      Post a bill of a supplier, 500 lines: 6458, 6082, 5776 ms, target 15000 ms: kept every time
