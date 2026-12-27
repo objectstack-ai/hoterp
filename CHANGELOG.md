@@ -107,6 +107,8 @@ This takes the place of *Good to know* under 0.2.0.
 - **The currency of the company** is final once it is chosen, under **Setup › Company Settings › Language & Region**.
 - **Buying in another currency** needs its exchange rate first, under **Money › Exchange Rates**. Without a rate for that day or an earlier one, *Confirm*
   refuses the purchase order.
+- **The currency of a money account:** change it only while no draft payment uses the account. A payment that was saved before the change and is posted after it keeps
+  its amount in the old currency ([#684](https://github.com/objectstack-ai/hoterp/issues/684)). Delete such a draft and enter it anew.
 - **A comma in an import.** `1,250` in a file is read as 1250, without a warning. Write decimals with a point: `0.755`.
 - **500 lines** are the most for one document. To save that many changed lines at once can take the better part of a minute.
 - **Export** writes every record of a list into the file, up to 1,000,000. A file above 150 MB is refused: filter the list and export it in parts.
@@ -130,8 +132,8 @@ This takes the place of *Good to know* under 0.2.0.
 
 ### Slower than it should be
 
-Some documents take longer to post or confirm than the design asks for. **Every number is right all the same**, and nothing was posted in
-part. A receipt of 500 inspected lines can also be stopped after 30 seconds, see *Good to know*. All of these were measured on test machines
+Some documents take longer to post or confirm than the design asks for. **The numbers that these documents post are right all the same**, and
+nothing was posted in part. A receipt of 500 inspected lines can also be stopped after 30 seconds, see *Good to know*. All of these were measured on test machines
 with a very large database, a million rows in the ledger, in seconds:
 
 | Document | When | Target | Measured |
