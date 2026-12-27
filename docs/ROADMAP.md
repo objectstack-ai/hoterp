@@ -40,7 +40,7 @@ tracking issue, which lists them; today those are [stage 2's](https://github.com
 |---|---|---|
 | 0 Foundation | done | done |
 | 1 Stock | accepted | accepted on 2026-12-24 as 0.2.0, see its [acceptance](stages/01/acceptance.md); not published, for the reason above |
-| 2 Purchasing and sales | being accepted | design agreed by the product owner on 2026-12-23 ([design](stages/02/design.md)). All of it is on `main`: prices, orders, reservations, receipts, deliveries, returns, *Order* on what runs low, purchase requests, printed papers, the import of open orders, and a demo company that buys and sells. Orders have been [tried on a clean installation](stages/02/acceptance.md), and purchase requests are [accepted](stages/02/acceptance.md#part-2b-purchase-requests). The heavy round has been repeated: everybody was answered, every number is right and both speed targets are met, but forty people do a tenth fewer steps than on 19.0.0 ([#529](https://github.com/objectstack-ai/hoterp/issues/529)), which does not hold the release. Missing: the installation with Docker, which is tried once for all stages |
+| 2 Purchasing and sales | being accepted | design agreed by the product owner on 2026-12-23 ([design](stages/02/design.md)). All of it is on `main`: prices, orders, reservations, receipts, deliveries, returns, *Order* on what runs low, purchase requests, printed papers, the import of open orders, and a demo company that buys and sells. Orders have been [tried on a clean installation](stages/02/acceptance.md), and purchase requests are [accepted](stages/02/acceptance.md#part-2b-purchase-requests). The heavy round has been repeated: everybody was answered, every number is right and both speed targets are met, but forty people do a tenth fewer steps than on 19.0.0 ([#529](https://github.com/objectstack-ai/hoterp/issues/529)), which does not hold the release. The installation with Docker is no part of 0.3.0 |
 | 3 Receivables and payables | being accepted | design agreed by the product owner on 2026-12-24 ([design](stages/03/design.md)). On `main`: tax, terms and deposits on orders, bills and credits to customers and from suppliers, receipts and payments, matching, ageing, statements, credit limits and customers on hold, the overview of the accounts, and a demo company that bills and pays. All of it has been [tried on a clean installation](stages/03/acceptance.md): every number is right. Before the first version, four small faults: the statement of a very large customer ([#575](https://github.com/objectstack-ai/hoterp/issues/575)), *To Bill* on a phone ([#576](https://github.com/objectstack-ai/hoterp/issues/576)), the code of a unit on printed bills ([#524](https://github.com/objectstack-ai/hoterp/issues/524)) and a gap in the manual ([#583](https://github.com/objectstack-ai/hoterp/issues/583)). In the version after it: costs, margins, closing accounts and the export |
 | 4 Production | accepted | accepted on 2026-12-26, see its [acceptance](stages/04/acceptance.md); design agreed by the product owner on 2026-12-24 ([design](stages/04/design.md)). On `main`: bills of materials, work orders, issue and return of materials, reports, following a batch, materials reserved for work orders, *Make* for what is missing, and a demo company that makes its furniture. In the version after the first: the cost of what is made |
 | 5 Planning and subcontracting | accepted | accepted on 2026-12-26, see its [acceptance](stages/05/acceptance.md); design agreed by the product owner on 2026-12-24 ([design](stages/05/design.md)). On `main`: the plan from its calculation to the orders, requests and work orders made from it, reserving by date, and outside work: ordered, sent to the supplier and received, and a demo company that plans and sends work out. Still open: *Plan* on an item that goes into thousands of products is too slow and ends in an error ([#555](https://github.com/objectstack-ai/hoterp/issues/555)). In the version after the first: the cost of outside work |
@@ -79,7 +79,7 @@ product owner decided on 2026-12-25 to convert what is there now, area by area, 
 
 What has to pass before the first version is the building session's list, not part of these decisions:
 
-1. `main` runs on it, and every check of CI is green.
+1. `main` runs on `next`, and every check of CI is green.
 2. 1.05, 0.05, 10.005 and 100.007, typed key by key into the lines of a movement, a count and an order, are read back unchanged.
 3. An update from 19.0.0 changes no row.
 4. When very many people post at once, all are answered. The version of `next` in use has the platform's repairs of the standstills
@@ -96,8 +96,10 @@ What has to pass before the first version is the building session's list, not pa
 commit ([how](stages/05/acceptance.md#a-week-of-nights)). A script works through the seven nights in a few hours. (Yibo Wang, 2026-12-27:
 「先发布再补跑」) A plan found wrong by it is repaired in a new version at once.
 
-On the frozen commit the update and a short round of the rest are repeated before the release. **The installation with Docker is tried once, when
-everything is developed** (decided on 2026-12-26 for repo:hoterp@os-wangyibo).
+On the frozen commit the update and a short round of the rest are repeated before the release.
+
+**The installation with Docker is no part of 0.3.0** and no condition of its release (Yibo Wang, 2026-12-27: 「docker 也不考虑」). It is tried once in a
+later version.
 
 ## Whose design each stage follows
 
@@ -148,7 +150,7 @@ Odoo sets the bar for simplicity. What may be read, and by whom, is in [`AGENTS.
 - **Accounting software is fed by files first**: spreadsheets for any of them, and bills to customers in the layout of QuickBooks Online. A live
   connection to QuickBooks Online comes next, then Xero.
 - **The first version is self-hosted on PostgreSQL.**
-- **No Docker image of the platform's `next` is made**, so the installation with Docker is tried on the official version only. (Product owner,
+- **No Docker image of the platform's `next` is made**, so 0.3.0 is not installed with Docker. (Product owner,
   2026-12-25: 「为什么需要镜像？」, 「你只需要满足开发就可以」)
 - **HotERP does not wait for an official version of the platform.** None is published for now. (Yibo Wang, 2026-12-27:
   「暂时不发正式版，你就用 next 版开发」) A new `next` may be made when HotERP needs one. (「发版本我还没开始安排，你需要的话可以发next」)
