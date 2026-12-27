@@ -1,0 +1,17 @@
+
+## EX-05-112: Order Outside Work, and Work to Do on the draft
+[Draft Purchase Orders | Check them under Purchase Orders, then confirm them. | Order	Supplier	Lines | PO-000003	Bright Coating 7QBGW	1 | Print | Export | Close | Close] →
+1 of 3 | · | All Purchase Orders | Comments | PO-000003 | Confirm | Cancel Order | Copy | Edit | Details | Lines | 1 | Deposits | Payments in Advance | Attachments | Activity | 2 | Order | Revision | 0 | Status | Draft | Received | Nothing | Billed | Nothing | Supplier | Bright Coating 7QBGW | Order Date | Dec 26, 2026 | Currency | USD | Total | $120.00 | Tax | $0.00 | Total with Tax | $120.00 | Lines | 1 | Import | New | Line | Item | Quantity | Open | Price | Amount | Work to Do | 	Actions | 1 | COATING 7QBGW | 20 piece | 0 piece | 6 | $120.00 | WO-000001 · 20 Coat · FRAME-7QBGW FRAME 7QBGW Black, matt, 60 micrometres | View All | System information | Show 5 empty fields
+Purchase Order Lines | Comments | PO-000003 · 1 · COATING-7QBGW | Edit | Line | Order | PO-000003 | Line | 1 | Item | COATING 7QBGW | Item Code | COATING-7QBGW | Quantity | 20 piece | Unit | piece | Warehouse | Main 7qbgr | Confirmed | No | For Operation | 20 · Coat | Scrapped Pieces Are Paid | Work to Do | WO-000001 · 20 Coat · FRAME-7QBGW FRAME 7QBGW | Black, matt, 60 micrometres | Price | Price | 6 | Discount | 0.00% | Amount | $120.00 | In Base Units | Ordered | 0 piece | Received | 0 piece | Returned | 0 piece | To Be Replaced | 0 piece | Open | 0 piece | Billed | 0 piece | System information | Show 13 empty fields | Bills | Purchase Receipt Lines | Activity | 1 | Bills | Sort | Filter | No related records found
+Confirm [Confirm | Confirm PO-000003? To change it afterwards, reopen it. | Cancel | Confirm] → PO-000003 is confirmed.
+
+## EX-05-46: a screw that has nothing to do with it becomes inactive, by the one who keeps the items
+SCREW-7QBGV: no message; in the database, active: false
+
+## EX-05-116: the order is closed, Production takes the service away, Purchasing reopens the order
+Close [Close | Close PO-000003? What is still open on it will not come any more. | Cancel | Close] → PO-000003 is closed.
+Reopen [Reopen | Reopen WO-000001? Until it is released again, nothing can be issued or reported for it. | Cancel | Reopen] → WO-000001 can be changed. Release it afterwards.
+Update → Work Order Operation "20 · Coat" updated
+Release [Release Order | Release WO-000001? Materials can then be issued and pieces reported. To change it afterwards, reopen it. | Cancel | Release Order] → WO-000001 is released.
+Reopen [Reopen | Reopen PO-000003 to change it? Nothing is received for it until it is confirmed again. | Cancel | Reopen] → PO-000003 can be changed now. Confirm it when you are done.
+Work Order Operations | Comments | Outside: Not Needed Any More | 1 | View settings | Supplier | Work Center | Due On | Sorted by Supplier's Name | +1 | Not Needed: Greater than 0 | Filter | Operation | Product | Supplier's Name | 1 | Not Needed | On Order | Left to Do | Work Order | Service | 20 · Coat | FRAME 7QBGW | — | 20 piece | 20 piece | 20 piece | WO-000001 | — | 1 record

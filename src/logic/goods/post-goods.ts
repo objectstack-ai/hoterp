@@ -57,6 +57,15 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD, outs
       throw { code: 'NOT_THE_ORDERED_ITEM', params: { ...params, item: items.get(line.item)!.code, other_item: items.get(order_line.item)!.code } };
     }
   };
+  /** Rule 38. Beside goods from a hold (rule 214 of docs/stages/06-quality/design.md) the way on is another one: *Return* on the receipt they came with. */
+  const refuseAdded = async (added: GoodsLine, lines: GoodsLine[]) => {
+    const line = String(added.line_number);
+    const fromHold = lines.find(({ hold, returned_line }) => hold && returned_line);
+    if (!fromHold) throw { code: 'RETURN_NAMES_NO_LINE', params: { line } };
+    const sent = (await Line.findOne({ where: { id: fromHold.returned_line } }))!;
+    const original = (await Document.findOne({ where: { id: sent[DOC.field] } }))!;
+    throw { code: 'RETURN_NAMES_NO_LINE', reason: 'held', params: { line, original: original[DOC.number] } };
+  };
   /** Rule 38. `moved` are the document's lines with what they bring back. Who reverses the returned document waits for the same orders. */
   const refuseReturn = async (moved: CheckedLine<GoodsLine>[], orders: Map<string, TakenOrder>, named: Map<string, OrderLine>, date: string) => {
     const sent = await rowsById(ctx, DOC.object + '_line', moved.map(({ line }) => line.returned_line));
@@ -104,7 +113,8 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD, outs
     const [date, today, warehouse] = [dayText(document[DOC.date]), dayText(document.today), document.warehouse || null] as [string, string, string | null];
     refuseFuture(date, today);
     const lines = await linesToPost(ctx, `${DOC.object}_line`, { [DOC.field]: id }, document[DOC.number]) as Row[] as GoodsLine[];
-    for (const { returned_line, line_number } of lines) if (isReturn && !returned_line) throw { code: 'RETURN_NAMES_NO_LINE', params: { line: String(line_number) } };
+    const added = isReturn && lines.find((line) => !line.returned_line);
+    if (added) await refuseAdded(added, lines);
     for (const { order_line, line_number } of lines) if (!order_line) throw { code: 'ORDER_LINE_MISSING', params: { line: String(line_number) } };
 
     // Nobody makes a hold of these goods meanwhile, or decides about one: *Order of writes* of stage 6 begins with the receipt they came with.
@@ -209,6 +219,7 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD, outs
     for (const { line, base_units_per_unit, base_quantity } of checked)
       if (whole(line.base_units_per_unit) !== whole(base_units_per_unit) || whole(line.base_quantity) !== whole(base_quantity))
         await Line.update({ id: line.id, base_units_per_unit, base_quantity });
+    await Line.update({ document_status: 'posted' }, { multi: true, where: { [DOC.field]: id } }); // `ofDocument` in src/objects/order-lines.ts
     const answer = await postedAnswer(ctx, overtaken, inspections.length);
     return reports ? outside.withReports(reports, answer) : answer;
   });

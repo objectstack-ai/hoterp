@@ -1,0 +1,27 @@
+phone zh ok   owed before the day: 200.75
+phone zh ok   To Bill shows the order: true
+phone zh ok   draft of 7 at 129.90: net, tax, total: [909.3,65.92,975.22]
+phone zh ok   bill: "posted"
+phone zh ok   on the paper: 909.30, 65.92, 975.22: [true,true,true]
+phone zh ok   amount as typed: 1150
+phone zh ok   Propose, oldest first: [80.25,120.5,949.25]
+phone zh ok   payment: "posted"
+phone zh ok   open of the bill and the two old ones: [25.97,0,0]
+phone zh ok   on the receipt: 1,150.00 and 949.25: [true,true]
+phone zh ok   open after Write Off: [0]
+phone zh ok   credit of one desk: [129.9,9.42,139.32]
+phone zh ok   bill of the other order: [259.8,18.84,278.64]
+phone zh ok   open after Match: credit, bill: [0,139.32]
+phone zh ok   open after Undo: [-139.32,278.64]
+phone zh ok   supplier bill, net, tax, total: [184.5,0,184.5]
+phone zh      refusal on the screen: 第 1 行：DESK-KFI5LB 的价格 61.5 高于订购时的 60。 PB-000007 没有过账。“采购”或“财务主管”可以在该单据上点击“接受差异”。
+phone zh ok   still a draft: "draft"
+phone zh ok   supplier bill: "posted"
+phone zh ok   paid 184.50, open: [0]
+phone zh ok   What Is Open says 139.32 in all: true
+phone zh ok   statement ends with: 139.32
+phone zh ok   on the statement: 975.22, 1,150.00, 139.32: [true,true,true]
+phone zh ok   Ageing has the customer: true
+phone zh ok   answers with an error of the server: []
+phone zh ok   pages wider than the screen: []
+25 answers as calculated, 0 not

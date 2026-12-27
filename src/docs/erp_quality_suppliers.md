@@ -6,7 +6,7 @@ order: 5
 
 # Suppliers and Reasons
 
-Two reports say whose goods cause trouble, and which kind of trouble. Whoever can open inspections can open them, and they show no prices.
+Three reports say whose goods cause trouble, at which operation your own workshop makes bad pieces, and which kind of trouble it is. Whoever can open inspections can open them, and they show no prices.
 
 ## How Good a Supplier Is
 
@@ -27,6 +27,18 @@ Of 200 panels the inspector rejects 20. A quality manager looks again and finds 
 - **Pieces that a supplier has worked on for you** are in the report too, under the product, when they were inspected after their receipt.
 - Goods without a supplier have a row of their own, without a name. These are stock movements on which nobody entered one.
 - **Compare percentages, not quantities**, and look at how much was inspected: 1 of 2 is 50 % and says little.
+
+## How Good the Workshop Is
+
+**Workshop Quality** has a row for each item, operation and month, over the pieces that were inspected after they were reported. **Inspected**, **Not OK** and **Not OK in
+Percent** mean the same as above, and a second inspection or a report that was reversed does not count here either.
+
+Of 10 desks that were assembled, the inspector rejects 2. The row of *10 Assemble* says 10 inspected, 2 not OK, 20.0 %.
+
+- **The operations of all work orders are in one row** when they have the same number and the same name. Call an operation the same on every bill of materials of an item, or it has
+  several rows.
+- **Only an operation whose pieces are inspected is in the report.** What was reported as scrapped was not inspected: see **Production › Overview**.
+- **Pieces that a supplier has worked on for you** are here and in **Supplier Quality**. Do not add up the two reports.
 
 ## Why Goods Were Held
 

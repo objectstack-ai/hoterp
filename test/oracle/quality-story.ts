@@ -334,14 +334,15 @@ export function qualityTellers(tools: QualityTools): [weight: number, teller: ()
     const as = newId('D');
     const offered = tell({ do: 'propose return', of: receipt.id, as, by: pick(['clerk', 'manager']) });
     const isMade = offered.ok && offered.made!.length > 0;
-    if (left > 0 && (!isMade || chance(0.6))) {
+    const own = isMade ? model.document(as).lines.find(({ returns }) => returns === receipt.line)?.line : undefined;
+    if (left > 0 && (!isMade || (own !== undefined && chance(0.6)))) {
       const quantity = some(item, slip(0.5) ? left : between(1, left));
-      tell({ do: 'save return', back: { id: as, of: receipt.id, warehouse, date: today(), lines: [{ returns: receipt.line, quantity }] }, by: 'manager' });
+      tell({ do: 'save return', back: { id: as, of: receipt.id, warehouse, date: today(), lines: [{ line: own, returns: receipt.line, quantity }] }, by: 'manager' });
     }
     if (!model.documents().includes(as) || tell({ do: 'post document', document: as, by: 'manager' }).ok) return;
     tell({ do: 'delete document', document: as, by: 'manager' });
   };
-  /** What is held and good goods of the same receipt line, on one document. */
+  /** What is held and good goods of the same receipt line go back. Now and then somebody adds the good ones to the draft of the hold, which Post refuses. */
   const tellMixedReturn = (hold: Hold, receipt: { id: string; line: number }) => {
     const answer = tell({ do: 'decide', hold: hold.id, decision: 'Return to Supplier', how: { replacement: chance(0.3) }, by: manager() });
     if (!answer.ok || answer.made!.length === 0) return;
@@ -349,11 +350,18 @@ export function qualityTellers(tools: QualityTools): [weight: number, teller: ()
     const { item, left, kept } = stateOf(receipt);
     const { of, warehouse, lines } = model.document(draft);
     const good = left - kept + (slip(0.15) ? 1 : 0);
-    if (good > 0) {
+    const rest = good > 0 ? some(item, chance(0.5) ? good : between(1, good)) : undefined;
+    if (rest !== undefined && chance(0.4)) {
       const own = lines.map(({ line, returns, quantity, replacement }) => ({ line, returns: returns!, quantity, replacement }));
-      tell({ do: 'save return', back: { id: draft, of: of!, warehouse, date: today(), lines: [...own, { returns: receipt.line, quantity: some(item, chance(0.5) ? good : between(1, good)) }] }, by: 'manager' });
+      tell({ do: 'save return', back: { id: draft, of: of!, warehouse, date: today(), lines: [...own, { returns: receipt.line, quantity: rest }] }, by: 'manager' });
+      tell({ do: 'post document', document: draft, by: 'manager' });
+      tell({ do: 'save return', back: { id: draft, of: of!, warehouse, date: today(), lines: own }, by: 'manager' });
     }
     tell({ do: 'post document', document: draft, by: 'manager' });
+    if (rest === undefined) return;
+    const as = newId('D');
+    const back = { id: as, of: of!, warehouse, date: today(), lines: [{ returns: receipt.line, quantity: rest }] };
+    if (tell({ do: 'save return', back, by: 'manager' }).ok) tell({ do: 'post document', document: as, by: 'manager' });
   };
   /** A scrap that is taken back when all of the receipt line went back already: nothing of the hold can go there. */
   const tellTooLateReturn = (hold: Hold, receipt: { id: string; line: number }) => {

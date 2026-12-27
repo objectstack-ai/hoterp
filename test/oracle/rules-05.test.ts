@@ -854,6 +854,17 @@ describe('rules 271 to 279: work done outside', () => {
   beforeEach(() => beginOutside());
   const setCoat = (id: string, patch: object) => change(id, ({ operations }) => ({ operations: operations.map((one) => (one.number === COAT ? { ...one, ...patch } : one)) }));
 
+  it('42 and 124 an issue for one order does not take what is reserved for another', () => {
+    holds([['BOARD', 12], ['TUBE', 200]]);
+    toMake('D', 8, 'DRAWER');
+    toMake('W', 20, 'FRAME');
+    expect(did('W', WELD, 5)).toEqual(OK);
+    expect(model.making.order('D').materials).toMatchObject([{ item: 'BOARD', reserved: '8' }]);
+    expect(pieces('issue', 5, [['BOARD', 5]])).toEqual(refusedBy(42));
+    expect(pieces('issue', 5, [['BOARD', 4]])).toEqual(OK);
+    expect(model.making.order('D').materials).toMatchObject([{ item: 'BOARD', reserved: '8' }]);
+  });
+
   it('271 an outside operation is reported and has no time', () => {
     recipe('FRAME 2', 'FRAME', FRAME_LINES, { operations: FRAME_STEPS.map((one) => ({ ...one, setup: 5, minutes: 3, ...(one.number === COAT ? { reported: false } : {}) })) });
     plan('W', 'FRAME', 20);
@@ -898,7 +909,7 @@ describe('rules 271 to 279: work done outside', () => {
     toMake('D', 10, 'DRAWER');
     buy('mine', [workLine(4)], { partner: BRIGHT });
     const answer = model.outside.order([{ order: 'W', operation: COAT }, { order: 'D', operation: 10 }, { order: 'W', operation: PACK }], 'P');
-    expect(answer).toEqual({ ok: true, made: ['P-1', 'P-2'], notReleased: [{ order: 'W', operation: PACK }] });
+    expect(answer).toEqual({ ok: true, made: ['P-1', 'P-2'], partly: ['mine'], notReleased: [{ order: 'W', operation: PACK }] });
     expect(['P-1', 'P-2'].map((id) => [model.order(id).partner, model.order(id).lines[0].quantity])).toEqual([[BRIGHT, '16'], [OAK, '10']]);
     // A reopened one still holds its lines, a cancelled one does not.
     confirm('mine');
@@ -906,6 +917,13 @@ describe('rules 271 to 279: work done outside', () => {
     expect(model.outside.order([{ order: 'W', operation: COAT }], 'Q')).toEqual({ ok: true, made: [], drafts: ['mine', 'P-1'] });
     expect(model.cancel('P-1')).toEqual(OK);
     expect(orderOutside('W', COAT, 'Q')).toMatchObject([[BRIGHT, ['COATING', 16, '6', null]]]);
+  });
+
+  it('273 a confirmed order beside a new draft is on order, and is not named', () => {
+    usualOrder();
+    coating('P', 4);
+    expect(model.outside.order([{ order: 'W', operation: COAT }], 'Q')).toEqual({ ok: true, made: ['Q-1'] });
+    expect(model.order('Q-1').lines).toMatchObject([{ quantity: '16' }]);
   });
 
   it('273 a part of a piece counts, on a line that was added to a reopened order too', () => {

@@ -16,7 +16,7 @@ For goods without a purchase order use a [stock movement](./erp_stock_movements.
 
 ## Making the Draft
 
-*Purchasing*, stock clerks and stock managers can press **Receive**. The order has to be confirmed.
+*Purchasing*, stock clerks and stock managers can press **Receive**. The order has to be confirmed, and something has to be open on it: when everything has come, there is no such button.
 
 **One order.** Open the order and press **Receive**, on a phone too. You are then on the draft. If the goods come to several warehouses there is one draft for each. You see the first one, and the
 message names them all. It also names what is on no draft because another draft has it.

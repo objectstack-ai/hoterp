@@ -19,12 +19,12 @@ describe('Maple Lane Furniture inspects what it makes', () => {
   });
   afterAll(() => shop?.close());
 
-  /** What the rows of an order say, without who did it, when, and the numbers and ids of the documents. */
+  /** What the rows of an order say, without who did it, when, and the numbers and ids of the documents. The place of an inspection names its order by number too. */
   const NOT_COMPARED = /^(id|name|.*_at|.*_by|.*_on|.*_number|person|inspector|responsible|organization_id|owner_id|report_date|source_.*|notice_.*|started_key|note)$/;
   const isRecord = new Set(['work_order', 'operation', 'inspection', 'hold', 'report']);
   const kept = (row: Row) => Object.fromEntries(Object.entries(row)
     .filter(([field, value]) => value !== null && value !== undefined && value !== '' && !NOT_COMPARED.test(field))
-    .map(([field, value]) => [field, isRecord.has(field) ? 'one' : typeof value === 'boolean' ? Number(value) : typeof value === 'string' && /^-?[\d.]+$/.test(value) ? Number(value) : value]));
+    .map(([field, value]) => [field, isRecord.has(field) ? 'one' : typeof value === 'boolean' ? Number(value) : typeof value === 'string' && /^-?[\d.]+$/.test(value) ? Number(value) : typeof value === 'string' ? value.replace(/\bWO-\d+/, 'WO') : value]));
   const shown = async (order: string) => {
     const of = async (object: string, where: Row) => (await shop.rows(object, where));
     const inOrder = (rows: Row[], by: string) => [...rows].sort((a, b) => (a[by] < b[by] ? -1 : 1));

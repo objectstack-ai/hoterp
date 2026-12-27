@@ -20,6 +20,8 @@ accounts manager.
 4. Check the lines, and change or delete what the customer meant otherwise.
 5. Press **Post**. For a customer who wants it in writing, press **Print Receipt**.
 
+When the money is for **one bill**, open that bill and press **Receive Payment**. The draft payment opens, for what is still open on the bill.
+
 You can also enter the lines yourself: choose a bill and the amount that is for it. A part of a bill is fine; the rest stays open.
 
 | The customer | What you do |
@@ -39,7 +41,7 @@ A deposit is a payment for an order. On its line, choose the order instead of a 
 
 When you bill the order, the deposit is used by itself: the first bill takes what it needs, and the next bills take the rest. To leave the deposit alone, clear **Use Deposits** on the draft of the bill.
 
-What is left is on the order, under **Deposits**, and under **Money › Receivables › Deposits**. When the order is cancelled, pay it back, or match it with another bill. Deposits that nothing will use any more are counted on the
+The order says under **Deposits** what was paid, what of it is used and what is left. *Used* also counts what was paid back or reversed. A payment is there once it is posted. What is left is also under **Money › Receivables › Deposits**. When the order is cancelled, pay it back, or match it with another bill. Deposits that nothing will use any more are counted on the
 [overview](./erp_money_lists.md#the-overview).
 
 ## Matching Later

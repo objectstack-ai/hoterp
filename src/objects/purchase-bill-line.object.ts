@@ -30,5 +30,5 @@ export const PurchaseBillLine = ObjectSchema.create({
     amount_typed: { type: 'boolean', label: 'Amount Typed Over', defaultValue: false, readonly: true },
   },
   validations: billLineValidations,
-  indexes: [{ fields: ['purchase_bill', 'line_number'] }, { fields: ['order_line'] }, { fields: ['movement_line'] }, { fields: ['credited_line'] }, { fields: ['tax_rate'] }, { fields: ['credited_short'] }],
+  indexes: [{ fields: ['purchase_bill', 'line_number'] }, { fields: ['order_line'] }, { fields: ['purchase_order'] }, { fields: ['movement_line'] }, { fields: ['credited_line'] }, { fields: ['tax_rate'] }, { fields: ['credited_short'] }],
 });

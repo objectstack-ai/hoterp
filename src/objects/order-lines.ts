@@ -169,6 +169,9 @@ export const priceOfLine = (order: string, delivered: 'Delivered' | 'Received', 
   },
 });
 
+/** *Amount* in the table of lines of an order's form, worked out while the order is entered. Saving works it out again, with the price of the price list where none was typed. */
+export const amountWhileEntering = { name: 'amount', width: 110, computed: true, expr: 'quantity * price * (1 - discount / 100)' };
+
 /** Rule 53: the rate a line is taxed with. A new line takes that of the customer or supplier, else that of the item; one that a person empties stays empty. */
 export const taxRateOfLine = (capability: string) => ({
   tax_rate: {
@@ -236,7 +239,7 @@ export const orderTotal = (capability: string) => ({
 
 /**
  * How far an order is delivered. Confirm, Post and Reverse write it with `progressOf` (src/logic/goods/orders.ts) and nothing else does: a summary field is worked
- * out again on every write of a line (objectstack-ai/objectstack#44309). It does not follow the status. That for what is billed is written by posting a bill.
+ * out again on every write of a line (objectstack-ai/objectstack#44309). It does not follow the status. That for what is billed is `billedOf` there: Close and Reopen write it too.
  */
 export const orderProgress = (label: 'Delivered' | 'Received' | 'Billed') => ({
   type: 'select' as const,
@@ -248,7 +251,7 @@ export const orderProgress = (label: 'Delivered' | 'Received' | 'Billed') => ({
     { value: 'partly', label: 'Partly', color: 'yellow' },
     { value: 'all', label: 'All', color: 'green' },
   ],
-  inlineHelpText: label === 'Billed' ? 'How much of what was ordered is on posted bills, less what was credited.' : 'What is still to be replaced does not count.',
+  inlineHelpText: label === 'Billed' ? 'All once what was kept and what is still to come is on posted bills, less what was credited.' : 'What is still to be replaced does not count.',
 });
 
 /** What both orders keep about being confirmed, and what the bodies that work on any document read. */
@@ -318,6 +321,30 @@ export const reservesFrom = (label: string, { waits, day, ahead }: { waits: stri
   returnType: 'date' as const,
   expression: { dialect: 'cel' as const, source: `${waits} && ${ahead} != null && ${day} != null && daysBetween(today(), ${day}) > int(${ahead}) ? isoDate(addDays(${day}, -int(${ahead}))) : null` },
   inlineHelpText,
+});
+
+/**
+ * The order of the order line that a line of a receipt, a delivery or a bill names, for the tabs of the order: a tab finds only what names the record itself. Whatever writes
+ * `order_line` writes it too, and it never changes after that, because an order line stays on its order. A job fills it in on the lines from before there was one
+ * (src/logic/orders/fill-in-orders.ts).
+ */
+export const orderOfLine = (order: 'erp_purchase_order' | 'erp_sales_order') => ({
+  type: 'lookup' as const,
+  label: 'Order',
+  reference: order,
+  readonly: true,
+  deleteBehavior: 'restrict' as const,
+  fieldHistory: false as const,
+  inlineHelpText: 'From the order line.',
+});
+
+/**
+ * What the tabs of the order say of the document that a line is on, beside its number: a tab reaches no further than the line. The date is read from the document. ⛔ The status is a copy, because a formula can
+ * show the name of a choice only of its own record: Post and Reverse write it, with the document and in the same transaction. Nothing works by it.
+ */
+export const ofDocument = (document: string, date: string) => ({
+  document_date: { type: 'formula' as const, label: 'Date', returnType: 'date' as const, hidden: true, expression: { dialect: 'cel' as const, source: `record.${document}.${date}` } },
+  document_status: { ...postedStatus, hidden: true, fieldHistory: false as const },
 });
 
 /**
@@ -411,7 +438,7 @@ export const movedLineGroups = (document: string, more: string[] = []) => [
     key: 'line',
     label: 'Line',
     fields: [
-      document, 'line_number', 'scanned_barcode', 'order_line', 'item', 'item_code', 'batch', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit',
+      document, 'line_number', 'scanned_barcode', 'order_line', document === 'purchase_receipt' ? 'purchase_order' : 'sales_order', 'item', 'item_code', 'batch', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit',
       'returned_line', 'replacement_wanted', ...(document === 'purchase_receipt' ? ['hold'] : []), ...more,
     ],
   },

@@ -15,6 +15,7 @@ export const FRAME_LINES = [{ item: 'TUBE', quantity: 3, operation: WELD }, { it
 /** Adds them to the model that `begin` makes, `beginAt` when it is left out. `coatingDecimals`: those of the service COATING. */
 export const beginOutside = (begin: () => void = beginAt, coatingDecimals = 0) => {
   begin();
+  model.making.install(); // work orders reserve their materials (rule 124), as stage 5 comes after part 4B
   for (const code of ['FRAME', 'TUBE', 'HANGER', 'BOARD']) expect(model.saveItem({ code, unit: 'piece', decimals: 0 })).toEqual(OK);
   expect(model.saveItem({ code: 'DRAWER', unit: 'piece', decimals: 0, batches: true })).toEqual(OK);
   for (const [code, decimals] of [['COATING', coatingDecimals], ['DRAWER WORK', 0]] as const) expect(model.saveItem({ code, unit: 'piece', decimals, kind: 'service' })).toEqual(OK);

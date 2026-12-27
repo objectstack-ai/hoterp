@@ -16,7 +16,7 @@ For goods without a sales order use a [stock movement](./erp_stock_movements.md)
 
 ## Making the Draft
 
-*Sales*, stock clerks and stock managers can press **Deliver**. The order has to be confirmed.
+*Sales*, stock clerks and stock managers can press **Deliver**. The order has to be confirmed, and something has to be open on it: when everything has gone out, there is no such button.
 
 **One order.** Open the order and press **Deliver**, on a phone too. You are then on the draft. If the goods are in several warehouses there is
 one draft for each. You see the first one, and the message names them all. It also names what is on no draft, as item and warehouse: **DESK @ SHOP**.

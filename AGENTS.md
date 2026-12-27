@@ -16,8 +16,10 @@ planning, quality and equipment. What is built, in which order and what "done" m
 - **Out of scope:** general ledger, vouchers, financial statements, tax invoicing and filing, payroll, attendance, recruiting.
   Money that moves in the business (who owes what, what was received and paid, what goods cost) is in scope, and flows one way
   to the customer's accounting software.
-- **A platform defect is never worked around.** File it at objectstack with the smallest metadata that shows it, mark the card here
-  `pm:blocked` with a `Blocked-by:` line, and resume when the fix is in the installed version.
+- **A platform defect is never worked around.** File it at objectstack with the smallest metadata that shows it, one card for each gap,
+  under [objectstack#44151](https://github.com/objectstack-ai/objectstack/issues/44151) (product owner's decision, 2026-12-23:
+  「平台立一个专题卡吧，相关任务都挂在下面。」). Mark the card here `pm:blocked` with a `Blocked-by:` line, and resume when the fix is in the
+  installed version.
 - **The first version is for customers who host it themselves, on PostgreSQL.** The hosted cloud is not a target yet.
 - **Runs on the community edition.** Enterprise features may add to it, ⛔ never be required by it.
 
@@ -26,7 +28,8 @@ a test, opening a PR or bumping `@objectstack/*`. Its last section names the ski
 
 ## Reference products and their licences
 
-HotERP is Apache-2.0. Other products are studied for how the business works, under these limits:
+HotERP is Apache-2.0. Other products are studied for how the business works, and only those with many users all over the world (product
+owner's rule, 2026-12-23: 「只需要参考用户量大的全球产品」), under these limits:
 
 | Product | Licence | What an agent may do |
 |---|---|---|
@@ -71,10 +74,11 @@ a file in its layout or a connection to it (product owner's decision, 2026-12-24
    them import. The script runs in a sandbox, so a file in `src/logic/` imports only other files there, files of constants, and types.
    ⛔ No package and nothing of Node. `pnpm types` writes the types of our objects to `src/types/`, which git does not keep. With them a
    wrong field name is a type error; `pnpm typecheck` and `pnpm build` write them first.
-   Bodies that are still source texts are converted one area after the other (#338). A body that is still a text runs in a sandbox with no
-   module scope: declare every constant and helper inside it. ⛔ Never write a new one, except for a job that needs more memory (rule 8) and
-   for what only a test has (`test/kit/README.md`). Until the last is done, a few shared functions are there as a text too, and
-   `test/shared-code.test.ts` holds each pair together.
+   Only planning is still written as source texts (#338): the run, the job that asks for it, *Calculate*, and the hooks in
+   `src/hooks/planning-run.hook.ts`, `planned-item.hook.ts` and `planning-places.hook.ts`. So is the placeholder of a button that a later card
+   builds, `src/actions/not-built-yet.ts`. A text runs in a sandbox with no module scope: declare every constant and helper inside it.
+   `test/shared-code.test.ts` holds the three texts that are in `src/logic/` as functions too together with those. ⛔ Never write a new text,
+   except for a job that needs more memory (rule 8) and for what only a test has (`test/kit/README.md`).
 10. **The default record page and form first.** An authored one states in the file which business need the default cannot meet.
 11. **Every change ships complete**: English labels and help text with their Simplified Chinese (see *Language*), permissions, a
     phone-usable screen, demo data, and the user docs it affects, in the same PR.
@@ -96,6 +100,8 @@ pnpm test:browser    # walks through screens, on the running app and PostgreSQL;
 - **Posting is checked against a second implementation.** `test/oracle/` holds a plain model of each ledger, written from the design by
   a session that writes no posting code. It must reproduce every worked example first. A seeded test then posts random documents to
   both and compares every balance and ledger row; a failure prints its seed. ⛔ A posting card does not edit the model.
+  Who writes the app's code reads only the README and the exported types there, and who writes the model does not read the app's code of
+  that rule.
 - After every test that posts, on-hand still equals the sum of the ledger, and no posted row has changed.
 - Whether metadata is self-consistent is the platform's to check. ⛔ Do not write such a check here.
 - Anything two people can do at once is tested that way against the running app on PostgreSQL, with
@@ -109,13 +115,19 @@ pnpm test:browser    # walks through screens, on the running app and PostgreSQL;
 
 1. **Design**, in `docs/stages/<nn>/`: objects, document states, posting rules, a table of what each role may and may not do, what the
    stage leaves out, and `examples.md`: worked examples numbered `EX-<stage>-<nn>` in their headings, with inputs, expected
-   numbers and where the rule comes from.
-   **Fable analyses every design** before the owner sees it, and a choice the designing session is unsure of goes to Fable first (product
-   owner's rule, 2026-12-23). A claim it makes about behaviour is measured, not taken over.
+   numbers and where the rule comes from. Numbers of rules never repeat over the stages: 1 to 25 are stage 1, 26 to 50 stage 2, 51 to 100
+   stage 3, 101 to 150 stage 4, 151 to 200 equipment, 201 to 250 quality, 251 to 300 stage 5. The next stage begins at 301.
+   **Fable analyses every design** before the owner sees it, and whatever a session is unsure of, designing or not, goes to Fable first
+   (product owner's rule, 2026-12-23: 「所有的设计都要用fable 分析，所有你拿不定主意的都去问fable」). A claim it makes about behaviour is
+   measured, not taken over.
    Fable analyses a design at effort `xhigh` (product owner's rule, 2026-12-24): a mistake here is paid for again in code, data and tests.
 2. **Second calculation.** Another session works out the examples from the questions alone. A difference is settled before any code.
 3. **The product owner agrees to the design** once, for the whole stage. That settles every choice the design lists, and opens the
-   stage's epic. Only a later change that is hard to undo and that no agreed design settles is asked again, as a design.
+   stage's epic.
+   **An addition to an agreed design is a design too** (product owner's rule, 2026-12-26: 「你的补充设计更需要fable 审核啊」). Answers that a
+   card or a review needs are collected in one list. Fable reads them at `xhigh`, a second calculation works out their examples, and the
+   product owner agrees to the whole batch at once, from a page in Chinese. Code that rests on one may be written before, and is merged
+   after.
 4. **A skeleton PR** creates every file, export line, menu entry and permission set of the stage, so that the shared files are written
    once. ⛔ Later cards do not touch them.
 5. **Vertical cards**, a few in parallel: one document type each, complete with screens, demo data, manual and tests.
@@ -135,29 +147,57 @@ pnpm test:browser    # walks through screens, on the running app and PostgreSQL;
 its own PR, with the reason. An example is never removed or renumbered, only marked withdrawn. CI holds both
 (`scripts/check-examples.sh`).
 
-The product owner is asked for designs only: once per stage, and again for a later change that is hard to undo and that no agreed
-design settles, such as deleting or renaming a released field (product owner's decision, 2026-12-23). ⛔ Nothing else waits for them:
-no merge, acceptance or release. ⛔ A sentence marked as the product owner's decision or rule changes only on their own words, quoted
-in the PR.
+The product owner is asked for designs only: once per stage, for each batch of additions, and for a later change that is hard to undo and
+that no agreed design settles, such as deleting or renaming a released field (product owner's decision, 2026-12-23: 「我只确认设计文档」).
+⛔ Nothing else waits for them: no merge, acceptance or release. ⛔ A sentence marked as the product owner's decision or rule changes only on
+their own words, quoted in the PR.
 
 ## Changes and review
 
-- One card, one PR. The PR body follows the template.
+- One card, one PR. Up to five small repairs that change only tests, or only labels, messages and manual pages, may share one card and one PR. The PR body follows the
+  template.
 - **Every PR adds a changeset** (`pnpm changeset`), written for the customer's administrator. A PR that ships nothing to users adds
-  an empty one (`pnpm changeset --empty`).
-- **The author does not review their own work.** A fresh session reviews it, without reading the author's conclusion first. It lists every
-  assertion the PR removed or loosened.
+  an empty one (`pnpm changeset --empty`). A figure in a changeset, on a manual page or in an acceptance record stands in a test or an
+  output that the PR names.
+- **The author does not review their own work.** A session started for this PR and this reading alone reviews it, without reading the
+  author's conclusion first. It lists every assertion the PR removed or loosened.
+- **A review is asked for once, on a commit whose required checks are green.** Until the verdict the author pushes nothing but a merge of `main`. A
+  verdict that asks only for other words gives the words.
 - **A fresh Fable session that wrote none of it reviews these before they land**: a PR that touches `AGENTS.md`, `CLAUDE.md`,
   `.claude/**` or `.github/workflows/**`, and one that changes who can see or change what in a released object, deletes or renames
   an existing object or field, or crosses a platform major version. New objects' permissions follow the stage's agreed role table
-  and are reviewed the ordinary way.
+  and are reviewed the ordinary way. It also reviews a PR that changes a file under `src/posting/`, `src/money/`, `src/logic/money/`,
+  `src/logic/costs/`, `src/logic/stock/`, `src/logic/goods/` or `src/logic/accounts/`, or `amounts.ts`, `quantities.ts`, `currencies.ts`,
+  `exchange-rates.ts` or `units-entered.ts` in `src/logic/`, or `pricing.ts` or `price-on-line.ts` in `src/logic/orders/`: there an amount
+  of money or stock can come out wrong. Any other PR, also one that changes no code or only `test/oracle/`, is reviewed by a fresh session
+  of Opus 5.6; a PR that changes only a design goes to Fable alone. Who reviews a PR that changes `test/oracle/` and nothing in `src/` opens no file of `src/` in
+  that session. (Decided on 2026-12-26 by the maintainer of the seat repo:hoterp@os-wangyibo, for that seat: 「只审关键的」, and on
+  2026-12-27 these folders and files, that Opus 5.6 reads first, and that words a verdict gave are not read again: 「三条都采用」. The 50
+  lines below are this file's number. What holds between the seats stands in #423.)
+- **Where Fable reviews a file of `src/` or an acceptance record, Opus 5.6 reviews the whole PR first**, and Fable reads the commit that
+  passed. Fable asks only this: can a ledger row, a balance, an amount, a cost or a credit limit come out wrong, for one person, for two at
+  once and at the stage's volume; can anybody see or do what the role table refuses; does an acceptance record show what the agreed design
+  asks; and is whatever else brought the PR to Fable right: working rules, a workflow, a deleted or renamed object or field, a new major
+  version of the platform. It reads whatever file that takes, and its verdict names what it read. Texts, screens and mistakes put in on
+  purpose are the first reviewer's.
+- **When a seat has no Fable, what needs Fable waits**, or a Fable session of another seat reads it, and the seat of the PR merges it
+  (product owner's decision, 2026-12-26: 「让他用fable 审核，你应该就可以合并吧？」). The first line of a verdict names the model, the effort and
+  the full commit.
+- **A later commit is read again**, unless it only takes in `main` and no conflict in `src` was settled by hand, or only puts the words that
+  the verdict gave into the lines it named; the session that marks the PR ready compares the two. After a verdict by Fable a fresh session of
+  Opus 5.6 reads what changed since. Fable reads it instead when more than 50 lines were added or removed in the files named above for money
+  and stock, when it changes something in the list above that the PR had not changed at the verdict, when it changes rights by more than the
+  verdict asked, and always for a design and for the working rules (`AGENTS.md`, `CLAUDE.md`, `.claude/**`).
+- **A reviewer puts mistakes into the code on purpose** and looks whether a test notices. What no test notices goes on a card.
+- **A PR that stands on another** says so in its first lines, with a link to the comparison that shows only its own commits. It is
+  reviewed there at once, and merged after the other: [how](docs/stacked-pull-requests.md).
 - **Effort of a code review:** the reviewer's default, and `high` for a PR that touches permissions or changes the structure of released
   data (product owner's rule, 2026-12-24).
-- **A PR stays a draft until its review has passed on its last commit.** The session that runs the stage then marks it ready and
-  arms auto-merge, both in one file (`pr_ready`, `automerge_enable`); GitHub merges it, squashed, when the required checks of
-  `main` are green. One of them, *Marked ready*, exists only on the commit that was marked ready, so a later push cannot be
-  merged. ⛔ Before a later push the session turns auto-merge off and makes the PR a draft again (`automerge_disable`, `pr_draft`);
-  it is then reviewed again. ⛔ A PR that waits for anything but its checks, such as the owner's agreement to a design, stays a
+- **A PR stays a draft until its review has passed on its last commit**, or on one after which nothing has to be read again, as above.
+  The session that runs the stage then marks it ready and arms auto-merge, both in one file (`pr_ready`, `automerge_enable`); GitHub merges it, squashed, when the required checks of
+  `main` are green: *Changeset*, *Worked examples*, *Verify*, *On PostgreSQL* and *In a browser*. None of them stops a push that came
+  after the review. ⛔ Before a later push the session turns auto-merge off and makes the PR a draft again (`automerge_disable`, `pr_draft`);
+  it is then reviewed again, with the same exceptions. ⛔ A PR that waits for anything but its checks, such as the owner's agreement to a design, stays a
   draft.
 - **Issues, comments, pull requests and merges are written as the fleet, `objectstack-fleet[bot]`**, never with a person's account
   (product owner's decision, 2026-12-24: 「应该要用车队技能吧」). From a clone of objectstack at its latest main, first with `--dry-run`:
@@ -181,6 +221,10 @@ The product is written in English, and its screens are kept in Simplified Chines
 `src/translations/zh-Hans/` with the terms of `words.ts` there, or, for a text written in a page, beside its English. `pnpm i18n:check`
 fails for a missing label and `pnpm typecheck` for a missing refusal; nothing checks a page text. The README itself and the demo
 data are in English only for now.
+
+**A fresh session of Opus 5.6 reviews every change of the manual and the website, in both languages, before it is published**, unless
+Fable reviews the PR it is in (decided on 2026-12-26 by the maintainer of the seat repo:hoterp@os-wangyibo, for that seat: 「可以」).
+Who publishes, and when: [`apps/site/README.md`](apps/site/README.md), *Publishing*.
 
 The manual and the documentation on the website are in both languages. `src/docs/<page>.zh-Hans.md` stands beside `<page>.md` with the
 same front matter keys and sections, names every button as the Chinese screen does and takes its terms from `words.ts`. ⛔ A PR that adds

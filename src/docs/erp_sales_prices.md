@@ -56,7 +56,8 @@ What you change counts from the next **Confirm** on. An order that is closed wit
 
 **Amount** is quantity times price, less the **Discount** in percent, rounded once to the decimals of the currency: 7 × 12.345 less 2.5 %
 is 84.25 dollars. **Total** is the sum of the amounts, so it always agrees with what is printed on the lines. **Tax** and **Total with Tax** follow from it: see
-[How the Tax Is Worked Out](./erp_money_tax.md#how-the-tax-is-worked-out). All of them are worked out when you save; nobody types them.
+[How the Tax Is Worked Out](./erp_money_tax.md#how-the-tax-is-worked-out). Nobody types them. While you
+enter an order, each line already shows its **Amount**, and below the lines is their sum. A line without a price has none yet. Saving fills in the price and works everything out again.
 
 ## Importing Prices
 

@@ -1,0 +1,8 @@
+IMPORT ok   two plans: [2,0,[]]
+IMPORT ok   three checks, the third has its limits the wrong way round: [2,0,1]
+IMPORT      ["The lowest value of Width is above its highest value."]
+IMPORT ok   the plan of an item: [0,1,[]]
+IMPORT ok   it is: ["Bolts IBYWXC"]
+IMPORT ok   a clerk imports nothing: 0
+IMPORT ok   a receipt of 40: to look at, rows: [5,5]
+6 answers as calculated, 0 not

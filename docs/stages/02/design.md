@@ -58,7 +58,7 @@ All quantities below are in the item's base unit and are kept on the order line.
 | `erp_purchase_order` | number, revision, first confirmed at, supplier, order date, currency, warehouse (default for its lines), note, deliver to (text), status, progress, total |
 | `erp_purchase_order_line` | supplier (a copy, see below), item, description, quantity, unit, base units per unit, base quantity, warehouse, price, discount, amount, the supplier's own code for the item, confirmed yes/no, expected on, the request line and the sales order line it is for (both optional), and the quantities of the table above |
 | `erp_purchase_receipt` | number, kind (receipt, return), supplier, date, warehouse, the supplier's document number, note, attachments, status, posted at, the document it reverses |
-| `erp_purchase_receipt_line` | the order line, item, `scanned_barcode` (as in stage 1), batch, quantity, unit, base units per unit, base quantity; on a return the receipt line that is sent back and *replacement wanted* |
+| `erp_purchase_receipt_line` | the order line, its order and the status of the receipt (copies, so that the page of the order lists it), item, `scanned_barcode` (as in stage 1), batch, quantity, unit, base units per unit, base quantity; on a return the receipt line that is sent back and *replacement wanted* |
 | `erp_sales_order` | number, revision, first confirmed at, customer, their order number, order date, deliver to (one of the customer's addresses, optional), delivery address (text), currency, warehouse (default for its lines), reserve stock (*when confirmed* or *by hand*), note, status, progress, total |
 | `erp_sales_order_line` | customer (a copy, see below), item, description, quantity, unit, base units per unit, base quantity, warehouse, price, discount, amount, confirmed yes/no, wanted on, promised on, and the quantities of the table above |
 | `erp_delivery` | number, kind (delivery, return), customer, delivery address, date, warehouse, note, attachments, status, posted at, the document it reverses |
@@ -297,12 +297,13 @@ a line that breaks rule 1 or 2 counts for nothing.
     rounded up to the item's decimals. Drafts are here draft requests, and purchase order lines never confirmed that name no
     request line, because what is requested is in *projected* already. A new line on a reopened order was never confirmed, the
     lines beside it were. A line that Submit or Confirm would refuse for its quantity, such as 2.5 pieces, counts with that
-    quantity: somebody is asking for the goods already, and the answer names the draft. From a request line it is what is open,
-    less what purchase order lines never confirmed hold for it, in the unit rule 36 would use, with Submit in place of Confirm
-    and the line's base quantity in place of *ordered*. Lines with nothing left are not on the draft, and the answer names the
-    drafts that already ask for them; of drafts that the caller may not read it gives only the number. Lines without an item,
-    without an active supplier, or of a stock item without a warehouse are left alone and named in the answer. A supplier that
-    was chosen for all of them and is inactive is refused, and nothing is made.
+    quantity: somebody is asking for the goods already. From a request line it is what is open, less what purchase order lines
+    never confirmed hold for it, rounded up to the item's decimals as on a reorder level, in the unit rule 36 would use, with
+    Submit in place of Confirm and the line's base quantity in place of *ordered*. Lines with nothing left are not on the draft.
+    The answer names every draft that asks for a part of what was ticked, whatever its quantity, also when something was made
+    beside it; of drafts that the caller may not read it gives only the number. Lines without an item, without an active
+    supplier, or of a stock item without a warehouse are left alone and named in the answer. A supplier that was chosen for all
+    of them and is inactive is refused, and nothing is made.
 48. In rule 24 *usable* gives way to **projected**, for what is low and what is suggested: **projected** = usable + open on live
     purchase orders into the warehouse + open on submitted requests for it − open on live sales orders from it. A level is low
     when projected is below the minimum, and the suggestion is target − projected. A level that is not low has no suggestion, and
@@ -574,8 +575,8 @@ The whole stage is agreed once and built and accepted in two parts, each of whic
 - **2B Requests:** purchase requests with their actions, *Request*, and *Request what is missing*. Until it is there, open requests
   count as zero, and a purchase order line is linked to a sales order line by hand.
 
-2B is accepted with examples EX-02-01, 44 to 48, 73, 74, 76, 78, the first case of 79, 80, 84, 95, 136 and the request rows of
-53; 2A with all others.
+2B is accepted with examples EX-02-01, 44 to 48, 73, 74, 76, 78, the first case of 79, 80, 84, 95, 136, 146 and the request rows
+of 53; 2A with all others.
 
 ## Speed the stage is held to
 

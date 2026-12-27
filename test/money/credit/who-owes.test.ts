@@ -101,13 +101,15 @@ describe('Ageing and statements', () => {
       await desk.owes({ amount: -50, date: day(-10) });
       // A write-off is dated as the payment that brings it, or today.
       await desk.paid({ amount: 0.01, date: day(-5), lines: [{ for: second, amount: 0.01, written_off: 9.99, write_off_reason: 'bank_charge' }] });
-      const { before, after, moved, lines, open, overdue } = await office.statement('NORTH', { from_date: day(-30), to_date: day() });
+      const { before, after, moved, lines, openLines, open, overdue } = await office.statement('NORTH', { from_date: day(-30), to_date: day() });
       expect([before, after]).toEqual([500, 540]);
       expect(moved).toEqual([['payment', -200, 300], ['bill', 300, 600], ['credit', -50, 550], ['payment', -0.01, 549.99], ['written_off', -9.99, 540]]);
       expect(lines.slice(0, 2).map(({ reference }) => reference)).toEqual(['Transfer 9', null]);
       expect(open).toEqual([['bill', 300, 11], ['credit', -50, 0], ['bill', 290, 0]]);
       expect(overdue).toBe(300);
-      expect(lines.filter(({ part }) => part === 'open').map(({ reference }) => reference)).toContain('PO 77');
+      // To store a line takes a thousandth of a second, so what stands in both parts is stored once.
+      expect(lines.map(({ part }) => part)).toEqual(['moved', 'both', 'both', 'moved', 'moved', 'open']);
+      expect(openLines.map(({ reference }) => reference)).toContain('PO 77');
 
       // One statement ends at the balance that the next begins with.
       const until = await office.statement('NORTH', { from_date: day(-60), to_date: day(-15) });
@@ -120,13 +122,117 @@ describe('Ageing and statements', () => {
       expect([oneDay.before, oneDay.moved, oneDay.after]).toEqual([300, [['bill', 300, 600]], 600]);
     });
 
+    describe('EX-03-216: on one day', () => {
+      const today = async (from = 0) => (await office.statement('NORTH', { from_date: day(from) })).moved;
+      /** *Write Off* is of today. Only a payment brings one of an earlier day, and the example has none. */
+      const writtenOff = async (bill: string, date?: string) => {
+        ok(await desk.writeOff([bill], 'bank_charge', 'accountsManager', 10));
+        const { id } = (await desk.settledOn(bill)).at(-1)!;
+        if (date) await office.stack.kernel.getService<any>('objectql').update('erp_receivable_entry', { entry_date: date }, { where: { id }, context: { isSystem: true } });
+        return id as string;
+      };
+
+      it('a bill stands before its payment, and a credit between the two', async () => {
+        // The payment is entered first, so that nothing stands right by the order in which it was written.
+        await desk.paid({ amount: 300, date: day(-3) });
+        await desk.owes({ amount: 300, date: day(-3) });
+        await desk.paid({ amount: 400, date: day(-2) });
+        await desk.owes({ amount: -50, date: day(-2) });
+        await desk.owes({ amount: 200, date: day(-2) });
+        expect(await today(-3)).toEqual([['bill', 300, 300], ['payment', -300, 0], ['bill', 200, 200], ['credit', -50, 150], ['payment', -400, -250]]);
+      });
+
+      it('an Undo stands after its write-off', async () => {
+        const bill = await desk.owes({ amount: 300, date: day(-1) });
+        ok(await desk.undo(await writtenOff(bill)));
+        expect(await today()).toEqual([['written_off', -10, 290], ['write_off_undone', 10, 300]]);
+      });
+
+      it('an opening item stands with the bills, by its number', async () => {
+        await desk.paid({ amount: 20 });
+        await desk.owes({ amount: -5 });
+        const { id } = await office.draftSalesBill({ kind: 'opening', opening_amount: 100 }, 'accountsManager');
+        ok(await office.press('erp_sales_bill', 'erp_post_sales_bill', id, 'accountsManager'));
+        await desk.owes({ amount: 200 });
+        expect(await today()).toEqual([['opening', 100, 100], ['bill', 200, 300], ['credit', -5, 295], ['payment', -20, 275]]);
+      });
+
+      it('an Undo of an earlier write-off stands after what was written off before it', async () => {
+        const bill = await desk.owes({ amount: 300, date: day(-5) });
+        const earlier = await writtenOff(bill, day(-2));
+        await writtenOff(bill);
+        ok(await desk.undo(earlier));
+        expect(await today(-2)).toEqual([['written_off', -10, 290], ['written_off', -10, 280], ['write_off_undone', 10, 290]]);
+      });
+
+      it('the reversal of a payment stands last', async () => {
+        await desk.owes({ amount: 300, date: day(-1) });
+        const first = await desk.paid({ amount: 100 });
+        ok(await desk.reversePayment(first.id));
+        await desk.paid({ amount: 50 });
+        expect(await today()).toEqual([['payment', -100, 200], ['payment', -50, 150], ['reversal', 100, 250]]);
+      });
+
+      it('the Undo that a reversal makes stands before it, whether the write-off is of the day or not', async () => {
+        const earlier = await desk.owes({ amount: 300, date: day(-5) });
+        await writtenOff(earlier, day(-2));
+        await desk.reverseBill(earlier);
+        expect(await today(-4)).toEqual([['written_off', -10, 290], ['write_off_undone', 10, 300], ['reversal', -300, 0]]);
+      });
+
+      it('and so when all is of one day', async () => {
+        const bill = await desk.owes({ amount: 300, date: day(-5) });
+        await writtenOff(bill);
+        await desk.reverseBill(bill);
+        expect(await today(-4)).toEqual([['written_off', -10, 290], ['write_off_undone', 10, 300], ['reversal', -300, 0]]);
+      });
+
+      it('a credit is reversed before its bill', async () => {
+        const bill = await desk.owes({ amount: 300, date: day(-5) });
+        const credit = await desk.owes({ amount: -50, date: day(-3) });
+        ok(await desk.match([bill, credit]));
+        await desk.reverseBill(credit);
+        await desk.reverseBill(bill);
+        expect(await today(-4)).toEqual([['credit', -50, 250], ['reversal', 50, 300], ['reversal', -300, 0]]);
+      });
+
+      it('several of a kind stand by their numbers, each reversal with what it undoes, and those of payments after those of bills', async () => {
+        const [one, two] = [await desk.owes({ amount: 100, date: day(-5) }), await desk.owes({ amount: 200, date: day(-5) })];
+        // The write-off of the second is undone by the reversal of the payment that brought it, and that of the first by hand.
+        const paid = await desk.paid({ amount: 50, date: day(-4), lines: [{ for: two, amount: 50, written_off: 5, write_off_reason: 'bank_charge' }] });
+        await writtenOff(two);
+        const undone = await writtenOff(one);
+        ok(await desk.reversePayment(paid.id));
+        await writtenOff(one);
+        ok(await desk.undo(undone));
+        await desk.reverseBill(two);
+        await desk.reverseBill(one);
+        expect(await today()).toEqual([
+          ['written_off', -10, 235], ['write_off_undone', 10, 245], ['written_off', -10, 235], ['written_off', -10, 225],
+          ['write_off_undone', 10, 235], ['reversal', -200, 35], ['write_off_undone', 10, 45], ['reversal', -100, -55], ['write_off_undone', 5, -50], ['reversal', 50, 0],
+        ]);
+      });
+
+      it('an Undo of another day than its write-off or its reversal stands with the write-offs', async () => {
+        const reversed = await desk.owes({ amount: 40, date: day(-5) });
+        const [first, second] = [await desk.owes({ amount: 100, date: day(-5) }), await desk.owes({ amount: 200, date: day(-5) })];
+        const undone = await writtenOff(second, day(-2));
+        await writtenOff(first);
+        ok(await desk.undo(undone));
+        await writtenOff(reversed, day(-3));
+        ok(await office.press('erp_sales_bill', 'erp_reverse_sales_bill', reversed, 'accountsManager', { bill_date: day(-1) }));
+        await desk.paid({ amount: 1 });
+        expect(await today(-1)).toEqual([['reversal', -40, 280], ['payment', -1, 279], ['write_off_undone', 10, 289], ['written_off', -10, 279], ['write_off_undone', 10, 289]]);
+      });
+    });
+
     it('EX-03-82: what is open on a day follows the matches as they are now', async () => {
       const bill = await desk.owes({ amount: 100, date: day(-20) });
       const [one, two] = [await desk.paid({ amount: 100, date: day(-17) }), await desk.paid({ amount: 100, date: day(-16) })];
       ok(await desk.match([bill, one.id]));
       ok(await desk.undo((await desk.settledOn(bill))[0].id));
       ok(await desk.match([bill, two.id]));
-      const open = async (to_date: string) => (await office.statement('NORTH', { from_date: day(-30), to_date })).lines.filter(({ part }) => part === 'open').map(({ document_number, open_amount }) => [document_number, Number(open_amount)]);
+      const open = async (to_date: string) => (await office.statement('NORTH', { from_date: day(-30), to_date })).openLines.map(({ document_number, open_amount }) => [document_number, Number(open_amount)]);
       expect(await open(day(-15))).toEqual([[two.number, -100]]);
       expect(await open(day())).toEqual([[one.number, -100]]);
     });
@@ -137,9 +243,23 @@ describe('Ageing and statements', () => {
       const bill = await desk.owes({ amount: 10 });
       ok(await desk.writeOff([bill], 'bank_charge'));
       ok(await desk.undo((await desk.settledOn(bill))[0].id));
-      const { moved, open } = await office.statement('NORTH');
+      const { moved, movedLines, open, openLines } = await office.statement('NORTH');
       expect(moved.map(([kind, changed]) => `${kind} ${changed}`).sort()).toEqual(['bill 10', 'payment -300', 'write_off_undone 10', 'written_off -10']);
       expect(open.map(([kind, amount]) => [kind, amount]).sort()).toEqual([['bill', 10], ['payment', -100], ['payment', -200]]);
+      // Only the bill is one line for both parts. Each order has its own amount in what is open.
+      const amounts = (lines: Record<string, any>[]) => lines.map(({ part, kind, amount }) => `${part}: ${kind} ${Number(amount)}`).sort();
+      expect(amounts(movedLines)).toEqual(['both: bill 10', 'moved: payment -300', 'moved: write_off_undone 10', 'moved: written_off -10']);
+      expect(amounts(openLines)).toEqual(['both: bill 10', 'open: payment -100', 'open: payment -200']);
+    });
+
+    it('what is open stands by its due date, also a bill from before the period and one of the period', async () => {
+      await desk.owes({ amount: 100, date: day(-30), due: day(5) });
+      await desk.owes({ amount: 200, date: day(-5), due: day(20) });
+      await desk.owes({ amount: 300, date: day(-4), due: day(10) });
+      const { moved, open, lines } = await office.statement('NORTH', { from_date: day(-10) });
+      expect(moved).toEqual([['bill', 200, 300], ['bill', 300, 600]]);
+      expect(open.map(([, amount]) => amount)).toEqual([100, 300, 200]);
+      expect(lines.map(({ part, amount }) => [part, Number(amount)])).toEqual([['both', 200], ['both', 300], ['open', 100]]);
     });
 
     it('is for one currency, that of the customer unless another is asked for, and names the others', async () => {
