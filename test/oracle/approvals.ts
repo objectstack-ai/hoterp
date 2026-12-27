@@ -58,7 +58,7 @@ export function createApprovals({ allow, now }: Stock['inside'], data: MoneyData
     check: (approval: Approval | null, asked: Asked | null) => {
       const reason = asked && reasonFor(asked);
       if (!asked || reason === null || holds(approval, asked)) return;
-      const before = approval === null ? '' : `, and ${formatDecimal(approval.amount)} with ${formatDecimal(approval.leftOver)} left over were approved`;
+      const before = approval === null ? '' : `, with ${formatDecimal(asked.leftOver)} left over, and ${formatDecimal(approval.amount)} with ${formatDecimal(approval.leftOver)} left over were approved`;
       refuse(95, `${asked.id} needs an approval by the accounts manager: ${reason}${before}`);
     },
     /** *Approve*: a new approval, or `null` on a draft that needs none. */

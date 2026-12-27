@@ -67,6 +67,7 @@ describe('EX-03-231 a payment above the amount', () => {
   it('to a customer, and from one', () => {
     expect(back('P5', 5, 'GBP')).toEqual(waits('GBP', T()));
     expect(back('P6', 12_000)).toEqual(waits('above 10000 USD'));
+    expect(back('P10', 60)).toEqual(OK);
     expect(pays('P7', 50_000, [], { kind: 'received', partner: 'NORTH' })).toEqual(OK);
   });
   it('two on one day', () => {
@@ -301,7 +302,7 @@ describe('EX-03-234 what an approval is for', () => {
     const [line] = model.money.payment('P').lines;
     changed('P', { lines: [{ ...line, amount: 11_000 }] });
     expect(state('P')).toBe('needed');
-    expect(posts('P')).toEqual(waits('12000 with 0 left over'));
+    expect(posts('P')).toEqual(waits('with 1000 left over', '12000 with 0 left over'));
     both('P', 11_000);
     expect(state('P')).toBe('given');
     expect(posts('P')).toEqual(OK);

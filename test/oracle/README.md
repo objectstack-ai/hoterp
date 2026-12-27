@@ -220,7 +220,8 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   *Settled outside* counts like a bill, at its price and not at the amount that was typed.
 - **Approvals of money that goes out** (rule 95). `setApprovalAmounts({ payments, bills })` writes the two amounts in Settings, `null` for an empty one; both are
   empty in a new model. `approvePayment`, `takePaymentApprovalBack`, `approveBill` and `takeBillApprovalBack` are the buttons. On a draft that needs none *Approve*
-  answers `needsNone`, also where the app refuses, and writes nothing. `payment(id)` and `showBill(id)` have `approval`, with the amount and what was left over in the currency
+  answers `needsNone`, also where the app refuses, and writes nothing. On a draft whose approval holds, *Approve* writes a new one with the amount of now.
+  A line of an order of which everything is left counts with its quantity × price as on the order, a part of it with its base quantity. `payment(id)` and `showBill(id)` have `approval`, with the amount and what was left over in the currency
   of the document, and on a draft `approvalState`, as of its last save. `by` is the set of whoever approved: compare the person with who pressed the button in the app.
 - **A line of a payment has a number**, `line`, as a line of a bill has. Give each line that stays its number when a draft is saved again: one without is new, and a new
   line for an order takes the approval off. Rows of the app that are saved one by one are one save each.
