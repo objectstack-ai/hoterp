@@ -147,7 +147,8 @@ levels and *Request what is missing*. A story with `trade` alone is the same as 
   drafts so that nothing is asked for twice (rules 47, 49, 128, 255 and 273). Drafts are added
   up exactly, with ten decimals (`exact`, `EXACT_PLACES`), and only what remains is rounded up. `partly` in an answer names every
   draft that asks for a part of what was ticked or missing where something was left beside it, whatever its quantity, and also where nobody could make that
-  rest. A line on order that was confirmed is no draft, so its order is not in it (rule 273).
+  rest. A line on order that was confirmed is no draft, so its order is not in it (rule 273). A quantity of a message and
+  the cover of an item are rounded to five decimals (rule 255).
 - `story({ …, trade: true, requests: true, halfPieces: true })` writes such a draft before *Order*, *Request* and *Request What Is Missing*, and with
   `makeMissing` before *Make* and *Make What Is Missing*; after the button it is put right or deleted. Without the switch a story is as before.
 
