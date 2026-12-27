@@ -148,11 +148,11 @@ export function saidByTheOther(plan: OraclePlan, books: PlanBooks): Said {
         minimum_only: one.minimumOnly, opened: one.openedByMinimum, waits_for: one.waitsFor, needs: one.for.slice(0, 5), more: Math.max(0, one.for.length - 5),
       })),
       plan.messages.map(({ kind, document, line, item, place, quantity, day, would, restsOn }) => (
-        { kind, id: line === null ? document : lineId({ document, line }), item, place, quantity: inTwo(quantity).quantity, day, would: would === null || would.includes('-') ? would : whole(would), rests_on: [restsOn.day, restsOn.would?.includes('-') ? restsOn.would : null] }
+        { kind, id: line === null ? document : lineId({ document, line }), item, place, quantity: whole(quantity), day, would: would === null || would.includes('-') ? would : whole(would), rests_on: [restsOn.day, restsOn.would?.includes('-') ? restsOn.would : null] }
       )),
       plan.late.map(({ order, line, item, quantity, day, possible, waitsFor }) => ({ line: lineId({ document: order, line }), item, quantity: whole(quantity), day, possible_on: possible, waits_for: waitsFor })),
     ),
-    cover: sorted(plan.cover.filter(({ cover }) => Number(cover)).map(({ item, place, cover }) => ({ item, place, cover: inTwo(cover).quantity }))),
+    cover: sorted(plan.cover.filter(({ cover }) => Number(cover)).map(({ item, place, cover }) => ({ item, place, cover: whole(cover) }))),
     could_not: sorted(plan.couldNot.map(({ item, why }) => `${item} ${REASONS[why]}`)),
     // Without an order: suggestions make it, each with a row. That matters once, and where no work order does.
     stuck: sorted([...new Set(plan.stuck.filter((one) => one.order !== null || !plan.stuck.some(({ item, order }) => item === one.item && order !== null)).map(({ item, order }) => `${item} ${order}`))]),
