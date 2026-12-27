@@ -14,7 +14,7 @@ faults that nobody has met yet.
 
 ### How to try it
 
-You need [Node.js](https://nodejs.org) 22 and [pnpm](https://pnpm.io) 10.15 or later.
+You need [Node.js](https://nodejs.org) 22 or 24 and [pnpm](https://pnpm.io) 10.15 or later.
 
 ```bash
 git clone --branch v0.3.0 https://github.com/objectstack-ai/hoterp.git
@@ -150,7 +150,7 @@ with a very large database, a million rows in the ledger, in seconds:
 | A receipt of 500 inspected lines | the first after a start | 18 | up to 21.7 |
 | | later, soon after a start | 18 | up to 19.0 |
 | | the first after a start, while the platform signs its log | 18 | up to 29.98 |
-| | on a server that has run for longer, while the platform signs its log | 18 | up to 30.3, or stopped after 30 |
+| | on a server that has run for longer, while the platform signs its log | 18 | up to 30.3; with Node 22 three of three were stopped after 30 |
 | A receipt of 500 lines without inspection | now and then | 15 | up to 21.9 |
 | A delivery of 500 lines | now and then | 15 | up to 19.0 |
 
