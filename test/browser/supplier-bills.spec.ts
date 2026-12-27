@@ -85,6 +85,34 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await expect(main.getByText('paper.png').first()).toBeVisible();
     });
 
+    test('a number that is alike is refused, and posted once *Another Paper* is ticked', async ({ page }, info) => {
+      const freight = () => office.draftPurchaseBill({ lines: [{ category: office.idOf('Freight'), quantity: 1, price: 590 }] });
+      const number = `FR-${info.workerIndex}${screen.length}`;
+      await office.posted(await freight(), { number });
+      const second = await office.withPaper(await freight(), { number: number.replace('-', ' ') });
+      await openAs(page, office.app, office.users.accounts, `erp_purchase_bill/record/${second.id}`);
+      await press(page, 'Post');
+      await answer(page, /^(Confirm|Continue|Post|Run)/);
+      await expect(page.getByText(/Only spaces, hyphens or other signs differ/).first()).toBeVisible();
+      await withinTheScreen(page);
+      await info.attach('alike', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
+
+      await goTo(page, `erp_purchase_bill/record/${second.id}`);
+      await press(page, 'Edit');
+      const form = page.getByRole('dialog');
+      const box = form.getByRole('checkbox', { name: /Another Paper/ }).or(form.getByRole('switch', { name: /Another Paper/ })).first();
+      await box.scrollIntoViewIfNeeded();
+      await box.click();
+      await withinTheScreen(page);
+      await info.attach('another-paper', { body: await page.screenshot(), contentType: 'image/png' });
+      await form.getByRole('button', { name: /^(Save|Update)/ }).last().click();
+      await expect(form).toBeHidden();
+      await press(page, 'Post');
+      await answer(page, /^(Confirm|Continue|Post|Run)/);
+      await expect(page.getByRole('main').getByText('Posted', { exact: true }).first()).toBeVisible();
+      await withinTheScreen(page);
+    });
+
     test('Bill names what still waits for inspection', async ({ page }, info) => {
       const { id, lines } = await office.bought({ lines: [{ item: 'DESK', quantity: 2, price: 100 }, { item: 'LEG', quantity: 5, price: 10 }] });
       for (const [i, quantity] of [2, 5].entries()) await office.came(lines[i], quantity);
