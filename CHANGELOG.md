@@ -2,6 +2,8 @@
 
 What each version of HotERP brings, and what it asks of whoever runs the server. Read it before every update.
 
+<!-- The section of a preview begins with the words "**A preview": .github/workflows/release.yml marks it as a pre-release by them. -->
+
 ## 0.3.0
 
 **A preview, for trying only.** ⚠️ Do not run your business on it, and do not put real business data into it. It is the first version that is published,
@@ -21,7 +23,7 @@ pnpm install
 pnpm dev
 ```
 
-Open <http://localhost:4002/_console/>. A demo company is loaded, *Maple Lane Furniture*. The [README](https://github.com/objectstack-ai/hoterp#try-it)
+Open <http://localhost:4002/_console/>. A demo company is loaded, *Maple Lane Furniture*. The [README](https://github.com/objectstack-ai/hoterp/blob/v0.3.0/README.md#try-it)
 says as whom to sign in and what to try. The passwords are public, so keep this server to yourself.
 
 HotERP makes the plan, looks for what runs low, shares out free stock and makes maintenance jobs in the background. On this server that happens only when you
@@ -65,8 +67,8 @@ These are business documents and not tax invoices. HotERP keeps no general ledge
 
 ### Planning and outside work
 
-- **The plan.** Every night HotERP works out what to order, what to make and by which day, through all levels of the bills of materials. You tick
-  suggestions, and they become drafts. *Late for Customers* tells Sales what will not be ready.
+- **The plan.** Every night HotERP works out, for the items that you plan by need, what to order, what to make and by which day, through all levels of
+  the bills of materials. You tick suggestions, and they become drafts. *Late for Customers* tells Sales what will not be ready.
 - **Work that a supplier does for you**, such as coating, is ordered, sent out with a shipping note, received and inspected.
 
 ### Quality
@@ -110,6 +112,8 @@ This takes the place of *Good to know* under 0.2.0.
 - **After a start of the server** the first minute or so is slower than the rest of the day.
 - **Restricted record** in a field means that it names something your position may not open, such as the bill of materials of a work order. Nothing is
   wrong, and nothing is missing for your work.
+- **An item that goes into thousands of products**, such as a common screw: **Plan** on its page can end in *Internal server error*. So can **Order** on
+  its suggestions, although the draft was made. Look among the draft purchase orders before you go on.
 - **Codes of units.** A refusal can name a unit by its international code: `H87` is a piece, `XBX` a box.
 - **A meter reading that is restored** from the recycle bin is not checked again. Only the owner of the installation can restore one: enter it anew instead.
 - **An AI assistant that signs in as you cannot post.** Whoever holds an API key can, so [connect it by signing in](src/docs/erp_basics_agents.md). What the

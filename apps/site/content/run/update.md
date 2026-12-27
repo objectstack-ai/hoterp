@@ -3,8 +3,8 @@ title: Update
 description: Move HotERP to a newer version without losing anything.
 ---
 
-⚠️ **0.3.0 is a preview, for trying only.** It cannot be installed with Docker, so the commands on this page do not work with it, and nobody promises
-yet that your data survives an update.
+⚠️ **0.3.0 is a preview, for trying only.** There is no supported way yet to install it for a company, also not with Docker, so the commands on this page
+do not work with it, and nobody promises yet that your data survives an update.
 
 **To the version with bills and payments.** Look at the currency under **Setup › Company Settings › Language & Region** before you update. From that
 version on it stays once it is chosen, because what you bill is kept in it. If another currency than your company's stands there, correct it in the
