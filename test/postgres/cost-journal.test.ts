@@ -57,12 +57,14 @@ describe('Cost journals while others close and reopen the accounts', () => {
       await used(through, 1 + (round % 3));
       await room.closeThrough(through);
       // The closing is refused until the job has seen the goods, so both are pressed again until it is not. The closing begins a little later in each round: before the export comes to its journals, while it makes them and after it.
+      const answers: Answer[] = [];
       const made = await vi.waitFor(async () => {
         const [closing, answer] = await Promise.all([new Promise((done) => setTimeout(done, 30 * round)).then(() => close(through)), room.make()]);
-        expect(answer, `round ${round} ${said(answer)}`).toMatchObject({ ok: true, data: { status: 'made' } });
+        answers.push(answer);
         expect(closing).toMatchObject({ ok: true });
         return answer;
       }, { timeout: 40_000, interval: 300 });
+      for (const answer of answers) expect(answer, `round ${round} ${said(answer)}`).toMatchObject({ ok: true, data: { status: 'made' } });
       seen[(await room.sheet(made.data.id, 'cost_journal')).length ? 'in this one' : 'in the next one']++;
       await allIsIn();
     }

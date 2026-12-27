@@ -3,13 +3,14 @@ import type { Side } from '../../objects/money.js';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { dayText } from '../days.js';
 import type { Organization } from '../exchange-rates.js';
-import { inChunks, rowsById } from '../records.js';
+import { allOf, inChunks, rowsById } from '../records.js';
 
 /**
  * What an export collects: rule 90 of docs/stages/03/design.md. A document says itself in which export it is (`accounting_export`), and `erp_export_match` says it for a match or a write-off.
  *
  * It goes in small steps, each in a transaction of its own, because one that held thousands of documents would keep everybody who posts waiting. So somebody may post in between. That does no harm: whatever is in no
- * export when it is looked at is collected by this export or by the next one, and what is in one is not looked at again. A step that is done twice changes nothing.
+ * export when it is looked at is collected by this export or by the next one. A step that is done twice changes nothing. Whoever goes on after a stop begins again at the documents, and whatever was reversed or undone
+ * since then in the same month is taken out again.
  */
 export interface Export {
   id: string;
@@ -38,9 +39,24 @@ const rowsWith = async (ctx: Ctx, object: string, field: string, values: (string
   return found;
 };
 
+/** The name of an entry in `erp_export_match`. */
+const linkOf = (side: Side) => SIDES[side].entry.slice('erp_'.length) as 'receivable_entry' | 'payable_entry';
+/** Takes these matches and write-offs out of the export again. */
+const leaveOut = async (ctx: Ctx, made: Export, side: Side, entries: Iterable<string>) => {
+  for (const some of inChunks([...new Set(entries)], SIZE)) await rowsOf(ctx, 'erp_export_match').delete({ multi: true, where: { accounting_export: made.id, [linkOf(side)]: { $in: some } } });
+};
+/** Every match and write-off of these documents that the export has already, on both sides, with what undoes it. */
+const matchesOf = async (ctx: Ctx, made: Export, side: Side, object: string, documents: string[]) => {
+  const { entry, item } = SIDES[side];
+  const items = await allOf(ctx, `erp_${item}` as AppObjectName, { source_object: object, source_record: { $in: documents } } as never, ['id'] as never);
+  const own: Row[] = [];
+  for (const some of inChunks(items.map(({ id }) => id as string), SIZE)) own.push(...((await allOf(ctx, entry as AppObjectName, { [item]: { $in: some }, kind: { $in: ['matched', 'written_off'] } } as never, ['match_number'] as never)) as Row[]));
+  return [...own, ...(await rowsWith(ctx, entry, 'match_number', own.map(({ match_number }) => match_number), ['match_number'], ofCompany(made)))].map(({ id }) => id);
+};
+
 /** Every bill, credit and payment that was posted, dated through the day, and is in no export. Answers false when the time is over before it is done. */
 export const collectDocuments = async (ctx: Ctx, made: Export, step: Step, isTime: () => boolean): Promise<boolean> => {
-  for (const { object, date, kinds } of DOCUMENTS) {
+  for (const { side, object, date, kinds } of DOCUMENTS) {
     const Documents = rowsOf(ctx, object);
     const fields = ['id', 'status', 'reverses', 'accounting_export', date];
     for (let last = ''; ;) {
@@ -67,6 +83,8 @@ export const collectDocuments = async (ctx: Ctx, made: Export, step: Step, isTim
           // It was reversed after it was collected a moment ago.
           else if (other.accounting_export) freed.push(other.id);
         }
+        // Its matches may be in the export already, and they stay out with it.
+        if (freed.length) await leaveOut(ctx, made, side, await matchesOf(ctx, made, side, object, freed));
         // One by one in the order of the ids, as whoever posts takes them.
         for (const [some, before, after] of [[ids, null, made.id], [freed, made.id, null]] as const)
           for (const id of [...some].sort()) await Documents.update({ accounting_export: after }, { multi: true, where: { id, accounting_export: before } });
@@ -108,7 +126,7 @@ export const collectMatches = async (ctx: Ctx, made: Export, step: Step, isTime:
   const since = await lookedAt(ctx, made);
   for (const side of ['sales', 'purchase'] as Side[]) {
     const { entry, item } = SIDES[side];
-    const link = entry.slice('erp_'.length) as 'receivable_entry' | 'payable_entry';
+    const link = linkOf(side);
     const Entries = rowsOf(ctx, entry);
     const Exported = ctx.api.object('erp_export_match');
     const exportsOf = async (entries: Row[]) => new Map((await rowsWith(ctx, 'erp_export_match', link, entries.map(({ id }) => id), [link, 'accounting_export'])).map((row) => [row[link] as string, row.accounting_export as string]));
@@ -144,14 +162,18 @@ export const collectMatches = async (ctx: Ctx, made: Export, step: Step, isTime:
           if (named.every(isOpening) && named.some(({ document }) => document.reverses)) return false;
           return named.every((name) => isOpening(name) || name.document.accounting_export);
         };
-        const goes = new Set(own.filter((one) => {
-          if (inExport.has(one.id) || !goesOut(one)) return false;
+        // Neither a match nor its Undo when both would go out, in this export and with dates in the same month.
+        const isPair = (one: Row) => {
           const other = undone.get(one.id);
-          // Neither a match nor its Undo when both would go out, in this export and with dates in the same month.
-          return !(other && inOneMonth(one.entry_date, other.entry_date) && dayText(other.entry_date) <= made.through && [undefined, made.id].includes(inExport.get(other.id)));
-        }).map(({ id }) => id));
+          return Boolean(other && inOneMonth(one.entry_date, other.entry_date) && dayText(other.entry_date) <= made.through && [undefined, made.id].includes(inExport.get(other.id)));
+        };
+        const free = own.filter((one) => !inExport.has(one.id) && goesOut(one));
+        const [goes, pairs] = [new Set(free.filter((one) => !isPair(one)).map(({ id }) => id)), new Set(free.filter(isPair).map(({ id }) => id))];
         // Whole matches only: an Undo that is written meanwhile may be seen for the one side and not for the other.
-        const rows = own.filter((one) => sidesOf(one).every(({ id }) => goes.has(id)));
+        const wholeOf = (ids: Set<string>) => own.filter((one) => sidesOf(one).every(({ id }) => ids.has(id)));
+        const rows = wholeOf(goes);
+        // It was undone after it was collected a moment ago.
+        await leaveOut(ctx, made, side, wholeOf(pairs).map(({ id }) => undone.get(id)!.id));
         if (rows.length) await Exported.insert(rows.map(({ id, match_number }) => ({ ...ofCompany(made), accounting_export: made.id, [link]: id, match_number })) as never);
       });
       if (!goesOn) return false;

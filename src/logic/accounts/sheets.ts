@@ -68,8 +68,8 @@ const inOneCell = (texts: string[]) => {
   const those = texts.filter((text) => (length += text.length + 2) < 32000);
   return [...those, ...(those.length < texts.length ? ['…'] : [])].join('; ') || null;
 };
-/** So much of a text as its column holds, with dots where something is left out. */
-const cut = (text: string | null | undefined, most: number) => (text && text.length > most ? `${text.slice(0, most - 1)}…` : text || null);
+/** So much of a text as its column holds, with dots where something is left out, and no half of a character that takes two places. */
+const cut = (text: string | null | undefined, most: number) => (text && text.length > most ? `${text.slice(0, most - 1).replace(/[\uD800-\uDBFF]$/, '')}…` : text || null);
 /** The opposite amount on the reversal of a payment, whose own amount is that of the payment (rule 68). */
 const signed = (document: Row, amount: unknown) => (amount == null ? null : document.reverses ? minus(amount) : Number(amount));
 

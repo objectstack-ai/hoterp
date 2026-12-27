@@ -44,10 +44,10 @@ describe('The month in figures, beside 100,000 bills and 10,000 lines of issues 
     const begun = performance.now();
     const made = await exporting(office).make(day(-1));
     took['an export with the cost journals of both closings'] = Math.round(performance.now() - begun);
-    console.log(`in milliseconds: ${JSON.stringify(took)}`);
     expect(made, made.message).toMatchObject({ ok: true });
     // The button works for eight seconds. On a slow machine the job does the rest.
     await vi.waitFor(async () => expect(await office.rows('erp_accounting_export', { id: made.data.id })).toMatchObject([{ status: 'made' }]), { timeout: 150_000, interval: 500 });
+    console.log(`in milliseconds: ${JSON.stringify({ ...took, 'until that export is made': Math.round(performance.now() - begun) })}`);
     const [{ booked, closed }] = await office.app.database.query<Record<'booked' | 'closed', string>>(`select (select sum(coalesce(debit, 0) - coalesce(credit, 0)) from erp_export_row where booked_for = 'stock') as booked,
       (select sum(amount) from erp_value_ledger where value_date <= '${day(-5)}') as closed`);
     expect(Number(booked)).toBe(Number(closed));

@@ -121,14 +121,15 @@ describe('Exports for the accounting software, refused and allowed', () => {
     });
 
     it('what is too long for a column of customers or suppliers is cut', async () => {
-      const long = { phone: '1'.repeat(300), email: `${'a'.repeat(300)}@example.com`, billing_address: { street: 's'.repeat(5000), city: 'Portland' } };
+      const long = { phone: '1'.repeat(300), email: `${'a'.repeat(300)}@example.com`, billing_address: { street: `${'s'.repeat(3998)}😀${'s'.repeat(1000)}`, city: 'Portland' } };
       const engine = office.stack.kernel.getService<any>('objectql');
       const was = (await office.rows('erp_customer', { id: office.idOf('NORTH') }))[0];
       await engine.update('erp_customer', { id: was.id, ...long }, { context: { isSystem: true } });
       try {
         await office.received.owes({ amount: 10 });
         const [row] = await office.sheet(await office.exported(), 'customers');
-        expect([row.phone, row.email, row.address].map((text) => [text.length, text.at(-1)])).toEqual([[255, '…'], [255, '…'], [4000, '…']]);
+        expect([row.phone, row.email, row.address].map((text) => [text.length, text.at(-1)])).toEqual([[255, '…'], [255, '…'], [3999, '…']]);
+        expect(row.address.isWellFormed()).toBe(true);
         await office.empty();
         // What the review of the first version could not export.
         await engine.update('erp_customer', { id: was.id, phone: '1'.repeat(119), email: `${'a'.repeat(240)}@example.com`, billing_address: { street: 's'.repeat(1143) } }, { context: { isSystem: true } });
