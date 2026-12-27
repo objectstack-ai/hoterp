@@ -1,5 +1,6 @@
 import { definePermissionSet } from '@objectstack/spec/security';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { SalesHome } from '../../src/dashboards/sales-home.dashboard';
 import { Customer } from '../../src/objects/customer.object';
 import { ItemGroup } from '../../src/objects/item-group.object';
 import { Settings } from '../../src/objects/settings.object';
@@ -10,7 +11,9 @@ import { EVERYBODY, withAdministrators, type Person } from './orders-people';
 
 /** What a customer's own administrator could make: it edits customers and names no field. The second one knows *On Hold* too. */
 const ownSet = (name: string, systemPermissions: string[] = []) => definePermissionSet({ name, label: name, objects: { erp_customer: { allowRead: true, allowCreate: true, allowEdit: true } }, systemPermissions });
-const OWN = [ownSet('test_edits_customers'), ownSet('test_edits_customers_and_holds', ['erp_see_customer_hold'])];
+/** *Orders* of EX-03-217: reads orders and customers, and sees neither credit nor what customers owe. */
+const ORDERS = definePermissionSet({ name: 'test_reads_orders', label: 'Orders', objects: Object.fromEntries(['erp_customer', 'erp_sales_order', 'erp_sales_order_line'].map((object) => [object, { allowRead: true, viewAllRecords: true }])) });
+const OWN = [ownSet('test_edits_customers'), ownSet('test_edits_customers_and_holds', ['erp_see_customer_hold']), ORDERS];
 
 /** The fields of the three records that master data and the accounts manager share. A new one is added here, to whoever writes it. */
 const WRITTEN_BY = {
@@ -200,6 +203,29 @@ describe('EX-03-165 The role table, second part, but for the delivery to a custo
     expect(await make({ code: 'EAST', name: 'East' })).toMatchObject({ ok: true });
     expect((await office.rows('erp_customer', { code: 'EAST' }))[0].on_hold).toBeFalsy();
     expect(await make({ code: 'WEST', name: 'West', on_hold: true })).toMatchObject({ ok: false });
+  });
+
+  describe('EX-03-217 The role table, fifth part, but for Take Approval Back (test/money/credit/limit.test.ts)', () => {
+    it('a stored statement is for whoever asked for it, and whoever administers the installation reads it and makes none', async () => {
+      const ask = (person: Person) => office.press('erp_customer', 'erp_customer_statement', office.idOf('NORTH'), office.as(person));
+      const { ok, data } = await ask('accounts');
+      expect(ok).toBe(true);
+      const statement = `erp_statement/${data.id}`;
+      const other = await newcomer('erp_accounts');
+      for (const [person, may] of [['accounts', true], [other, false], ['installer', true]] as const) expect([person, (await office.ask(person, 'GET', statement)).ok]).toEqual([person, may]);
+      expect(await ask('installer')).toMatchObject({ ok: false, status: 403 });
+    });
+
+    // The console leaves a widget out whose question is refused so (`DashboardWidgetSchema` of the platform), and shows every other refusal as an error.
+    it('the Sales overview has no list of what is reserved for customers on hold for whoever sees no credit, and no error', async () => {
+      const seen = async (person: Person) => Object.fromEntries(await Promise.all(SalesHome.widgets!.map(async ({ id, dataset, dimensions = [], values, filter }) => {
+        const { ok, status, code } = await office.call(office.as(person), 'POST', '/analytics/dataset/query', { datasetName: dataset, selection: { dimensions, measures: values, runtimeFilter: filter } });
+        return [id, ok ? 'there' : `${status} ${code}`];
+      })));
+      const all = Object.fromEntries(SalesHome.widgets!.map(({ id }) => [id, 'there']));
+      expect(await seen('sales')).toEqual(all);
+      expect(await seen(await newcomer('test_reads_orders'))).toMatchObject({ reserved_on_hold: '403 PERMISSION_DENIED', late_to_deliver: 'there', sales_orders_reopened: 'there' });
+    });
   });
 
   it('whoever administers the installation reads an order, and no price on it', async () => {

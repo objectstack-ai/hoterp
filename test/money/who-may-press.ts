@@ -56,6 +56,7 @@ export const PRESSED: Record<string, { on: string; status?: 'draft' | 'posted' |
   erp_pay_payables: { on: 'erp_payable', may: ACCOUNTS },
   // Card 7
   erp_approve_credit: { on: 'erp_sales_order', status: 'draft', may: MANAGER },
+  erp_take_approval_back: { on: 'erp_sales_order', status: 'draft', may: MANAGER },
   erp_customer_statement: { on: 'erp_customer', may: ['sales', ...ACCOUNTS] },
   erp_supplier_statement: { on: 'erp_supplier', may: ACCOUNTS },
   erp_print_statement: { on: 'erp_statement', may: ['sales', ...ACCOUNTS] },

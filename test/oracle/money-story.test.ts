@@ -82,7 +82,8 @@ describe('random stories with bills and payments', () => {
     const accepted = new Set<string>();
     const postings = { all: 0, accepted: 0 };
     const times = { 'two terms, two bills': 0, 'billed, and taken back': 0 };
-    for (const seed of SEEDS) {
+    // More stories than the other tests have, for what is rare.
+    for (let seed = 1; seed <= 80; seed++) {
       const saved = new Map<string, Bill>();
       const steps: AnyStep[] = [];
       const told = retell({ seed, today: seed % 2 === 0 ? EARLY : TODAY }, (now, step, answer) => {

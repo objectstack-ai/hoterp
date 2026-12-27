@@ -355,6 +355,7 @@ export const MONEY_REFUSALS = {
       more: MORE,
     },
   },
+  CREDIT_NOT_APPROVED: { message: 'Nobody has approved the credit of {{document}}, so there is nothing to take back.', status: 409, params: ['document'] },
   // 85: goods for a customer on hold
   CUSTOMER_ON_HOLD: {
     message: '{{document}} was not posted, because {{customer}} is on hold. The accounts manager can take the hold off, or press Approve Credit on {{orders}}.',
