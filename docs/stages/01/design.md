@@ -282,30 +282,32 @@ Four permission sets, assigned through positions. "Read" of an object includes i
 - **Menu:** Stock (on hand, movements, counts, reorder levels, batches; closing; *Reports*: ledger, stock on a past date,
   batches expiring), Master data (items, groups, warehouses, HotERP settings). *Running low* is a view beside the reorder
   levels.
-- **HotERP is one app, and its menu is divided into modules**, which are the platform's *areas*: Home, Sales, Purchasing, Stock,
-  Production, Planning, Maintenance, Money, Costs, Quality, Master Data. The app menu at the top left names the module that is
-  open and changes it; the menu on the left has the entries of that module and of no other. *Home* has the page of that name,
-  tasks, notes and the user manual. A module in which a person has no entry is not offered to them. A page that has an
-  entry brings its module with it when it is opened from a link or by the search. A view without an entry should bring the
-  module in which its object has one; until the platform does that, the module that was open stays.
-- **Every module is built the same way.** It shows, in this order: its overview, whom it deals with (customers, suppliers), its
-  documents in the order of the work, and then *Reports*, *Ledgers* and *Settings*, each a group. A group is closed until a
-  person opens it, or until one of its pages is open, and has no group in it: the menu has two levels. **An object has one
-  entry in a module, apart from the lists named below.** Its other lists are views, in the list of views that stands above
-  every list, and a view is offered to those who had its entry. Lists of the daily work whose rows are lines or operations and
-  not documents keep an entry, because there a person ticks what belongs to several documents: *To Deliver*, *To Receive*, *To
-  Order*, *To Do*, *Outside Work* and the lists of what is to bill.
-- **An entry that would stand in two modules** stands for each person in one of them: *Outside Work* is under Purchasing, where
-  it opens at *to order*, for whoever holds *Purchasing* and not *Production*, and otherwise under Production, where it opens at
-  *to send*; *Late for Customers* under Planning for whoever may open the plan and otherwise under Sales. For *Shop Floor* *To
-  Do* is in *Home*, directly below the page *Home*, and not under Production; for inspectors *Inspections*, which opens at *to
-  inspect*, is there and not under Quality.
-- **On a phone** HotERP opens with the menu of the module that this person used last on it, and the first time with that of the
-  page they see first on a computer. So the daily work is one tap away.
+- **HotERP is one app, and its menu is divided into modules**, which are the platform's *areas*: Home, Sales, Purchasing,
+  Stock, Production, Planning, Maintenance, Money, Costs, Quality, Master Data. The app menu at the top left names the module
+  that is open and is where a person changes it; the menu on the left has the entries of that module and of no other. *Home*
+  has the page of that name, tasks, notes and the user manual. A module in which a person has no entry is not offered to them.
+  A page opened from a link or by the search brings the module of its entry with it, unless the module that is open has an
+  entry that counts for it. An entry that opens an object counts for all the pages of that object: its views without an entry
+  and each single record. An entry that opens one view, as *To Deliver* does, counts for that view alone; where an object has
+  only such entries, its other views and its records should bring the first module in which this person has one. Until the
+  platform does that, the module that was open stays, and if none was, the first that this person has.
+- **Every module but *Home* is built the same way.** It shows, in this order: its overview, whom it deals with (customers,
+  suppliers), its documents in the order of the work, and then *Reports*, *Ledgers* and *Settings*, each a group. A group is
+  closed until a person opens it, or until one of its pages is open, and has no group in it: the menu has two levels. **An
+  object has one entry in a module, apart from the lists named below.** Its other lists are views, in the list of views that
+  stands above every list, and a view is offered to those who had its entry. Lists of the daily work whose rows are lines or
+  operations and not documents keep an entry, because there a person ticks what belongs to several documents: *To Deliver*,
+  *To Receive*, *To Order*, *To Do*, *Outside Work* and the lists of what is to bill.
+- **An entry that would stand in two modules** stands for each person in one of them: *Outside Work* is under Purchasing,
+  where it opens at *to order*, for whoever holds *Purchasing* and not *Production*, and otherwise under Production, where it
+  opens at *to send*; *Late for Customers* under Planning for whoever may open the plan and otherwise under Sales. *To Do* is
+  under Production and *Inspections*, which opens at *to inspect*, under Quality for everybody.
+- **On a phone** HotERP opens with the menu of the module that this person used last on it, and the first time with that of
+  the page they see first on a computer. So whoever keeps to one module has the daily work one tap away.
 - **This menu waits for the platform.** HotERP moves to modules once the platform has what *Missing in the platform* calls
-  needed before that. Until then the menu stays as it is in 0.3.0, and none is built in between. A customer whose administrator has
-  changed the menu keeps the menu they made, without modules, until the administrator restores HotERP's own; the release note
-  says so.
+  needed before the move. Until then the menu stays arranged as in 0.3.0, a later version adds its entries in the same way,
+  and no other arrangement is built in between. A customer whose administrator has changed the menu keeps the menu they made,
+  without modules, until the administrator restores HotERP's own; the release note says so.
 - **On hand** hides combinations at zero, shows item, its code, warehouse, quantity with its unit, batch and expiry, and is
   sorted by item code. **Reorder levels** are sorted by item code, *Running low* by the suggested quantity, largest first. On
   the page of a warehouse a person sorts the stock by the column *Item Code*.
@@ -447,11 +449,13 @@ barcode field are validations or short hooks. The notice of rule 25 is a flow th
 | Many balance rows written in one call, each with its own quantity and condition ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)) | one call for each row; a large transfer has a target of its own |
 | A person's yes to an agent's Post over MCP: no agent can ask for it on 19.0.0 ([#34321](https://github.com/objectstack-ai/objectstack/issues/34321)) | the agent prepares the draft, and the person opens it in HotERP and presses Post; an agent's Post is refused |
 | A refusal in words for people when an import has a column the person may not write ([#44692](https://github.com/objectstack-ai/objectstack/issues/44692)) | the manual says who may import a unit cost |
-| Modules in the app menu, and on a phone the module used last ([#46242](https://github.com/objectstack-ai/objectstack/issues/46242)) | needed before HotERP moves to modules |
-| Translations of the names of modules and of the entries in them ([#46245](https://github.com/objectstack-ai/objectstack/issues/46245)) | needed before HotERP moves to modules |
-| The design mode edits the menu inside a module | needed before HotERP moves to modules, because administrators can change the menu today. Adding, renaming, sorting and deleting modules there may come later |
-| A view without an entry, opened from a link, opens the module in which its object has an entry | the module that was open stays; HotERP moves to modules without waiting for this |
-| Entries that another package adds to a menu with modules are shown | needed before a customer adds a package of their own |
+| Modules in the app menu ([#46242](https://github.com/objectstack-ai/objectstack/issues/46242)) | needed before the move to modules |
+| On a phone, where an app opens with its menu and not with a page: the menu of the module that this person used last on that phone, and the first time that of the page the app opens with for them on a computer ([#46242](https://github.com/objectstack-ai/objectstack/issues/46242)) | needed before the move to modules |
+| The module of a page is found among the entries that this person is shown. Today an entry that is hidden from them counts too, so a list that stands in two modules can open with the wrong one ([#46242](https://github.com/objectstack-ai/objectstack/issues/46242)) | needed before the move to modules |
+| Translations of the names of modules and of the entries in them ([#46245](https://github.com/objectstack-ai/objectstack/issues/46245)) | needed before the move to modules |
+| The design mode edits the menu inside a module ([#46246](https://github.com/objectstack-ai/objectstack/issues/46246)) | needed before the move to modules, because administrators can change the menu today. Adding, renaming, sorting and deleting modules there may come later |
+| A view or a single record of an object whose entries each open one view, opened from a link or by the search, opens the first module in which this person has one of those entries ([#46253](https://github.com/objectstack-ai/objectstack/issues/46253)) | the module that was open stays, and if none was, the first that this person has; HotERP moves to modules without waiting for this |
+| Entries that another package adds to a menu with modules are shown | needed before a customer adds a package of their own; until then such an entry is found by the search and stands in no menu, and the release note says so |
 
 **To try in the skeleton PR, before a card relies on it:** the hourly check's write starts the notice flow; the import finds a
 line's document and item by number and code; Copy resets status and number and brings the lines along; a stock list for a chosen
