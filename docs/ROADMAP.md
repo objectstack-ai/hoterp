@@ -100,7 +100,8 @@ commit ([how](stages/05/acceptance.md#a-week-of-nights)). A script works through
 On the frozen commit the update and a short round of the rest are repeated before the release.
 
 **The installation with Docker is no part of 0.3.0** and no condition of its release (Yibo Wang, 2026-12-27: 「docker 也不考虑」). It is tried once in a
-later version.
+later version. **Before the last acceptance**, and not before 0.3.0, a way to install HotERP for a company, to back it up and to update it is written
+down and followed once from beginning to end. Until then no customer works with it (Yibo Wang, 2026-12-27: 「最终验收前，不会有客户用。」).
 
 ## Whose design each stage follows
 
