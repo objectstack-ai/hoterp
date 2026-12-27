@@ -116,6 +116,21 @@ describe('Money in the month in figures', () => {
     ]);
   });
 
+  it('a payment that is reversed after its account got another currency leaves the row of its own', async () => {
+    await room.exchange('EUR', 0.8, day(-60));
+    const { paid, reversePayment } = room.customersTill;
+    const inDollars = await paid({ with: 'NORTH', date: day(-9), amount: 100 });
+    const inEuros = await paid({ with: 'NORTH', date: day(-8), amount: 50, currency: 'EUR', account_amount: 62 });
+    expect((await room.running()).money).toMatchObject([{ currency: 'USD', received: '162.00' }]);
+    expect(await room.call('accountsManager', 'PATCH', `/data/erp_money_account/${room.idOf('Bank')}`, { currency: 'EUR' })).toMatchObject({ ok: true });
+    expect(await reversePayment(inDollars.id, { payment_date: day(-3) })).toMatchObject({ ok: true });
+    expect((await room.running()).money).toMatchObject([{ currency: 'USD', received: '62.00', paid: '0.00' }]);
+    expect(await reversePayment(inEuros.id, { payment_date: day(-3) })).toMatchObject({ ok: true });
+    expect((await room.running()).money).toMatchObject([{ currency: 'USD', received: '0.00', paid: '0.00' }]);
+    const reversals = await room.rows('erp_customer_payment', { status: 'reversal' });
+    expect(reversals.map(({ currency, account_currency, account_amount }) => [currency, account_currency ?? null, account_amount == null ? null : Number(account_amount)]).sort()).toEqual([['EUR', 'USD', 62], ['USD', null, null]]);
+  });
+
   it('what was billed before HotERP came is apart, and so is the cost of goods that were settled outside', async () => {
     const order = await room.bought(10, 100, -20);
     const settled = await room.draftPurchaseBill({ kind: 'settled_outside', note: 'Billed in the old system.', bill_date: day(-10), lines: [{ order_line: order.line, quantity: 4 }] }, 'accountsManager');

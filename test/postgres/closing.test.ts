@@ -176,7 +176,7 @@ describe('Closing the accounts at the same moment', () => {
     const { owed } = await inLedger(before);
     const seen = { closed: 0, refused: 0 };
     for (let round = 0; round < 20; round++) {
-      const bills = await Promise.all(Array.from({ length: 12 }, () => room.draftSalesBill({ bill_date: through, lines: [{ quantity: 1, price: 10 }] })));
+      const bills = await Promise.all(Array.from({ length: round % 2 ? 1 : 12 }, () => room.draftSalesBill({ bill_date: through, lines: [{ quantity: 1, price: 10 }] })));
       let answered = false;
       const [answer] = await Promise.all([close(through).finally(() => { answered = true; }), (async () => { for (const bill of bills) if (!answered) await room.postBill(bill); })()]);
       if (answer.ok) {
@@ -188,7 +188,8 @@ describe('Closing the accounts at the same moment', () => {
       seen[answer.ok ? 'closed' : 'refused']++;
     }
     console.log('Bills without a pause beside a closing:', JSON.stringify(seen));
-    expect(seen.refused).toBeGreaterThan(0);
+    // Beside one bill it is worked out once more, and beside twelve something comes in between again.
+    expect(Math.min(seen.refused, seen.closed)).toBeGreaterThan(0);
   });
 
   it('and stock is not reopened beside a closing to a day before it', async () => {

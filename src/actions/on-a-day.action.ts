@@ -50,7 +50,7 @@ export const BilledNotHereOnADay = defineAction({
   resultDialog: {
     title: 'Billed, Not Here',
     description:
-      "In the company's own currency, worked out from what is dated through that day. The document is the purchase order. Every supplier is listed, and the 200 oldest lines. Choose a supplier to see all of its lines.",
+      "In the company's own currency, worked out from what is dated through that day. The document is the purchase order, or the stock movement of goods without an order. Every supplier is listed, and the 200 oldest lines. Choose a supplier to see all of its lines.",
     acknowledge: 'Close',
     fields: fields(COLUMNS),
   },

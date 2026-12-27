@@ -133,6 +133,32 @@ describe('The costing job', () => {
     expect(await listed()).toEqual([...all, [third.id, 'DESK', 1]].sort());
   });
 
+  it('after an update: what is new counts from its own day, also when that is before the first goods without a cost', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 4, unit_cost: 25 }], { date: day(-14) });
+    await room.issue('MAIN', [{ item: 'DESK', quantity: 2 }], { date: day(-11) });
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 10 }], { date: day(-9) });
+    await run();
+    await room.remove('erp_goods_without_cost');
+    await room.earlier(60);
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 4, unit_cost: 40 }], { date: day(-12) });
+    await run();
+    // (4 × 25.00 + 4 × 40.00) / 8 = 32.50, at which 2 left and 10 came in: 16 × 32.50.
+    expect((await room.itemCosts()).get('DESK')).toMatchObject({ quantity: 16, value: 520, cost_missing: true });
+    expect(await room.rows('erp_goods_without_cost')).toHaveLength(1);
+  });
+
+  it('after an update: goods that wait for an exchange rate are listed too', async () => {
+    await waiting();
+    const listed = async () => (await room.rows('erp_goods_without_cost')).map((row) => [row.source_record, room.codeOf(row.item), Number(row.quantity)]).sort();
+    const all = await listed();
+    expect(all.map(([, item]) => item).sort()).toEqual(['DESK', 'SCREW']);
+    await room.remove('erp_goods_without_cost');
+    await room.earlier(60);
+    await run();
+    expect(await listed()).toEqual(all);
+    expect((await room.itemCosts()).get('DESK')).toMatchObject({ value: 800, cost_missing: true, valued_through: null });
+  });
+
   it('EX-03-113: every night an item under Costs missing is tried again, whatever the time of its exchange rate says', async () => {
     await waiting();
     await room.earlier(3 * 24 * 60);
