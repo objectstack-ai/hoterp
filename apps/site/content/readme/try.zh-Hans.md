@@ -3,7 +3,7 @@ title: 试用演示公司
 description: 在你自己的电脑上启动 HotERP，里面已经有一家家具厂的库存。
 ---
 
-你需要 [Node.js](https://nodejs.org)，建议用 24 版，以及 [pnpm](https://pnpm.io) 10.15 或更高版本。Node.js 22 也能用，但处理大单据会更慢。
+你需要 [Node.js](https://nodejs.org) 22，以及 [pnpm](https://pnpm.io) 10.15 或更高版本。
 
 ```bash
 git clone https://github.com/objectstack-ai/hoterp.git

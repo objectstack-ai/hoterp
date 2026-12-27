@@ -14,7 +14,7 @@ faults that nobody has met yet.
 
 ### How to try it
 
-You need [Node.js](https://nodejs.org), best version 24, and [pnpm](https://pnpm.io) 10.15 or later. Node.js 22 works too, but large documents take longer with it.
+You need [Node.js](https://nodejs.org) 22 and [pnpm](https://pnpm.io) 10.15 or later.
 
 ```bash
 git clone --branch v0.3.0 https://github.com/objectstack-ai/hoterp.git
@@ -119,8 +119,8 @@ This takes the place of *Good to know* under 0.2.0.
 - **A button that takes longer than 30 seconds** is stopped. Now and then the whole server stops with it, and you have to start it again
   ([#681](https://github.com/objectstack-ai/hoterp/issues/681)). The platform has repaired this, but not yet in the version that 0.3.0 uses.
 - **A document of 500 lines** posted just after a start, or while the platform signs its log, can take longer than 30 seconds and is then stopped with an error.
-  With Node.js 22 this happened with ordinary data too. With Node.js 24 the same receipt took up to 27.8 seconds, so use that. Look whether the document is posted
-  before you press again.
+  It was seen once with Node.js 22 and ordinary data, and once with Node.js 24 and a log of unusual size. Open the document again: if it is still a draft, nothing of
+  it was posted, and you can press *Post* again. This was tried with twelve receipts, stopped on purpose: none was posted in part, and none twice.
 - **Make Job Now** can end with *timed out* while the server is very busy. Look among the maintenance jobs before you press it again.
 - **A meter reading that is restored** from the recycle bin is not checked again. Only the owner of the installation can restore one: enter it anew instead.
 - **An AI assistant that signs in as you cannot post.** Whoever holds an API key can, so [connect it by signing in](src/docs/erp_basics_agents.md). What the
@@ -136,15 +136,15 @@ with a very large database, a million rows in the ledger, in seconds:
 |---|---|---|---|
 | A receipt of 20 lines without inspection | the first after a start of the server | 1 | up to 2.02 |
 | | later, in the first two minutes after a start | 1 | up to 1.30 |
-| | while the platform signs its log | 1 | up to 5.0 |
-| A receipt of 20 inspected lines | while the platform signs its log | 1.3 | up to 4.6 |
+| | while the platform signs its log | 1 | up to 5.03 |
+| A receipt of 20 inspected lines | while the platform signs its log | 1.3 | up to 4.57 |
 | | the first after two minutes in which nobody did anything | 1 | 1.07 to 1.37 |
 | A delivery of 20 lines | soon after a start | 1 | up to 1.68 |
 | A return of 20 lines from a customer | the first after a start | 1 | up to 1.12 |
 | *Confirm* of a sales order of 20 lines | the first after a start | 1 | up to 1.28 |
 | *Confirm* of a purchase order of 20 lines | while the platform signs its log | 1 | up to 1.9 |
 | A receipt of 500 inspected lines | the first after a start | 18 | up to 18.46 |
-| | the first after a start, while the platform signs its log | 18 | up to 22.45 |
+| | the first after a start, while the platform signs its log | 18 | up to 29.98 |
 | | on a server that has run for longer, while the platform signs its log | 18 | up to 27.8 |
 | A receipt of 500 lines without inspection | now and then | 15 | up to 21.9 |
 | A delivery of 500 lines | now and then | 15 | up to 19.0 |
@@ -152,7 +152,7 @@ with a very large database, a million rows in the ledger, in seconds:
 The last two rows were measured with Node 22, where they are slow mostly while HotERP is also busy in the background. With Node 24, which the platform's
 image uses, 500 lines without inspection stayed within 15 seconds in seven rounds, with the same work in the background.
 Documents of 20 lines without inspection were tried with Node 24 after one start: only the first of each kind took more than its second, up to 1.43.
-While the platform signs its log, receipts are slow with Node 24 too: the 5.0, 4.6 and 27.8 seconds were measured with it.
+While the platform signs its log, receipts are slow with Node 24 too: the 5.03, 4.57 and 27.8 seconds were measured with it.
 
 The platform signs its log about ten minutes past every hour, for some 4 to 13 seconds. What is left to do is on [#650](https://github.com/objectstack-ai/hoterp/issues/650) and [#655](https://github.com/objectstack-ai/hoterp/issues/655).
 
