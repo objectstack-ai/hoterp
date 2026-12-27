@@ -6,7 +6,7 @@ import { change, did, material, plan, recipe, release, reopen, toMake, undo } fr
 import { buys } from './money-bench';
 import { beginOutside, BRIGHT, COAT, coat, coating, FRAME_LINES, FRAME_STEPS, OAK, orderOutside, PACK, pieces, receiveWork, returned, send, sent, usualOrder, WELD, workLine } from './outside-bench';
 import { workOut, type Plan, type PlanBill, type PlanBooks, type PlanItem, type PlanWorkOrder } from './planning';
-import { beginPlanning, everything, needs, of, pin, planItem, run, suggested } from './planning-bench';
+import { beginPlanning, cover, everything, needs, of, pin, planItem, run, suggested } from './planning-bench';
 import type { BillLine, Operation } from './model';
 import type { PermissionSet } from './roles';
 
@@ -692,6 +692,18 @@ describe('rules 263 to 266: accepting and reserving', () => {
     expect(model.cancel('N1')).toEqual(OK);
     sold('N3', [['PIN', 5, { due: T(40) }]]);
     expect(model.planning.accept('order', of('PIN').slice(0, 1), 'Q')).toEqual({ ok: true, made: ['Q-1'], left: [] });
+  });
+
+  it('264 what the plan left is compared as it is, not as it is shown', () => {
+    pin({ together: 1 });
+    expect(model.saveUnit('PIN', 'pack', '2.4')).toEqual(OK);
+    expect(model.planning.saveRequest('R', [{ item: 'PIN', warehouse: 'MAIN', quantity: '1.00001', unit: 'pack', neededBy: T(1) }])).toEqual(OK);
+    needs([10, 5], [10, 7]);
+    run();
+    expect(suggested('PIN').map(([, quantity]) => quantity)).toEqual([8, 10]);
+    // 2.400024 + 18 - 20 = 0.400024. Nothing has changed a day later.
+    expect(cover()).toBe(0.40002);
+    expect(onDay(1, () => model.planning.accept('order', of('PIN'), 'Q'))).toMatchObject({ ok: true, left: [] });
   });
 
   it('264 when planned again, an earlier one comes first', () => {

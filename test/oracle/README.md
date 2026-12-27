@@ -338,7 +338,8 @@ expect(brokenInPlan(books, plan)).toEqual([]);            // it can be given the
   work orders it names those that make its first item by code; `order` is `null` when only a suggestion makes that.
 - `would` and `day` of a message are the days of the documents, also when they have passed; `would` of *still a draft* counts back from
   there. `restsOn` is what its *seen* holds for: the same two, but `null` for a day that is only counted from today.
-- `cover` counts the suggestions for the item. Without them it is `cover` less their quantities.
+- `cover` counts the suggestions for the item. Without them it is `cover` less their quantities. It is rounded as the plan shows it; *Accept*
+  compares with `exact`, which is not.
 - `model.planning.run()` presses *Calculate* and does the job. `begin`, `readAndCalculate`, `take` and `write` are its steps, for what
   happens beside them, and `fail` ends one with an error; `accept('order' | 'request' | 'make', ids, as)` names what it left alone and why.
 - `saveRequest`, `submitRequest`, `closeRequest`, `ordersFrom` and `madeFor` are only as much of requests and links as the plan reads. What a work

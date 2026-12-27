@@ -273,7 +273,7 @@ export function createPlanner(stock: Stock['inside'], trade: ReturnType<typeof c
 
   const ACTS = { order: 'order suggestions', request: 'request suggestions', make: 'make suggestions' } as const satisfies Record<string, Act>;
   const openRows = () => rows.filter(({ status }) => status === 'open');
-  const coverLeft = ({ item, place }: Row) => parseDecimal(stands!.plan.cover.find((one) => one.item === item && one.place === place)?.cover ?? 0, EXACT_PLACES)!;
+  const coverLeft = ({ item, place }: Row) => parseDecimal(stands!.plan.cover.find((one) => one.item === item && one.place === place)?.exact ?? 0, EXACT_PLACES)!;
 
   const accept = (way: keyof typeof ACTS, ids: number[], as: string, chosen: string | undefined, by: PermissionSet[]) => {
     allow(by, ACTS[way]);
