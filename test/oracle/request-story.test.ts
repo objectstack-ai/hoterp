@@ -78,7 +78,9 @@ describe('random stories with purchase requests', () => {
     const found = new Set<string>();
     for (const seed of SEEDS) {
       retell({ seed, halfPieces: true }, (model, step, answer) => {
-        if (answer.ok && 'partly' in answer) found.add(step.do);
+        const isPart = (id: string) => (model.orders().includes(id) ? model.order(id) : model.request(id)).lines
+          .some(({ item, quantity, unit }) => item !== null && model.item(item).decimals === 0 && (unit ?? model.item(item).unit) === model.item(item).unit && Number(quantity) % 1 !== 0);
+        if (answer.ok && answer.partly?.some(isPart)) found.add(step.do);
         expect(broken(booksOf(model)), JSON.stringify(step)).toEqual([]);
       });
     }

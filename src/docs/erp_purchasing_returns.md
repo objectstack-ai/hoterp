@@ -59,7 +59,7 @@ Example: 10 desks came in and 2 go back. Without a replacement the order is done
 | **… are too many. … have not gone back, but … wait for inspection** or **are held** | Lower the quantity by what waits or is held. That goes back from the [held goods](./erp_quality_held_goods.md#returning-goods-to-the-supplier). |
 | **… has only services** | Services are not returned. |
 | **Only a posted receipt or delivery is returned** | It was reversed, or it is itself a return. Open the receipt that the goods came with. |
-| **a return only has lines of the document it returns** | The line was added by hand, or its order line was changed. Delete it, or make the return again. |
+| **a return only has lines of the document it returns** | The line was added by hand, or its order line was changed. Delete it, or make the return again. On a draft that came from [held goods](./erp_quality_held_goods.md#returning-goods-to-the-supplier), delete it and press **Return** on the receipt for the other goods. |
 | **the item and the batch of a return line are those of the line it returns** | The batch was changed. Make the return again. |
 | **… is dated … Its return cannot be dated earlier** | Enter a later date. |
 | **… is closed, so nothing is sent for it any more** | Take **Replacement Wanted** off the line, or reopen and confirm the order. |

@@ -310,8 +310,10 @@ export const ORDER_REFUSALS = {
   RETURN_NAMES_NO_LINE: {
     message: 'Line {{line}}: a return only has lines of the document it returns. Delete the line, or make the return again with Return.',
     status: 409,
-    params: ['line'],
+    params: ['line', 'original'],
     reasons: {
+      // Rule 214 of docs/stages/06-quality/design.md: the draft that Return to Supplier made
+      held: { message: 'Line {{line}}: a return only has lines of the document it returns. Delete the line. What else goes back of {{original}} needs a return of its own: press Return on {{original}}.' },
       item: { message: 'Line {{line}}: the item and the batch of a return line are those of the line it returns. Make the return again with Return.' },
     },
   },

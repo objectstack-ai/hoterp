@@ -67,6 +67,12 @@ export const refuseOutsideLine = async (
   if (!operation.supplier) throw refusal('no_supplier');
   if (operation.supplier !== order.supplier) throw refusal('other_supplier', { supplier: (await byId(ctx, 'erp_supplier', [operation.supplier], ['name'])).get(operation.supplier)!.name });
   if (line.unit !== item.base_unit) throw refusal('other_unit');
+  // Half a piece could never be received, also where the service has more decimals than what is made. A whole number always fits, and most lines have one.
+  if (whole(line.quantity) % 1e5) {
+    const { code, decimals } = (await byId(ctx, 'erp_item', [work.product], ['code', 'decimals'])).get(work.product)!;
+    if (whole(line.quantity) % 10 ** (5 - Number(decimals)))
+      throw refusal(Number(decimals) ? 'decimals' : 'whole', { product: code, quantity: String(Number(line.quantity)), decimals: String(decimals) });
+  }
   if (!line.warehouse) throw { code: 'LINE_WAREHOUSE_MISSING', params: { line: params.line, item: item.code } };
 };
 

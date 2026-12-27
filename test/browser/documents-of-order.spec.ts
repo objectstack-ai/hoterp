@@ -4,6 +4,7 @@ import { billing } from '../money/bills/acts';
 import { billingFromSuppliers } from '../money/bills/supplier-acts';
 import { goods } from '../orders/goods/acts';
 import { returning } from '../orders/returns/acts';
+import { openTab } from './open-tab';
 import { openInItsLanguage } from './sign-in';
 
 /** The page of an order leads to its receipts or deliveries and its bills: hoterp#523. What the tabs hold is in test/money/bills/documents-of-order.test.ts. */
@@ -42,15 +43,6 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
 
         await openInItsLanguage(page, office.app, office.users.accountsManager, `erp_${side}_order/record/${order.id}`);
         const [moved, billed, posted, piece] = WORDS[side][locale];
-        /** Opens a tab, which is behind the last one where the screen has no room for all. */
-        const openTab = async (name: string) => {
-          const tab = page.getByRole('tab', { name });
-          await expect(page.getByRole('tab').first()).toBeVisible();
-          if (!(await tab.isVisible())) {
-            await page.getByRole('tablist').locator('xpath=..').getByRole('button').last().click();
-            await page.getByRole('menuitem', { name }).or(page.getByRole('menuitemradio', { name })).first().click();
-          } else await tab.click();
-        };
         const shoot = async (page: Page, name: string) => {
           expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
           const path = test.info().outputPath(`${name}.png`);
@@ -60,11 +52,11 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
         const main = page.getByRole('main');
         /** The row of a document, or its card on a phone. The return names what came back too, so its own is the one that begins with the number. */
         const rows = (number: string) => main.getByRole('row').or(main.getByTestId('grid-mobile-card')).filter({ hasText: new RegExp(`^\\s*${number}`) });
-        await openTab(moved);
+        await openTab(page, moved);
         for (const [{ number }, quantity] of [[first, 6], [second, 3], [back, 1]] as const) await expect(rows(number).first()).toContainText(new RegExp(`(^|\\D)${quantity}\\s*${piece}`));
         await expect(main.getByText(posted, { exact: true })).toHaveCount(3);
         await shoot(page, 'moved');
-        await openTab(billed);
+        await openTab(page, billed);
         await expect(main.getByText('800.00').first()).toBeVisible();
         await expect(main.getByText(posted, { exact: true })).toHaveCount(1);
         await shoot(page, 'billed');

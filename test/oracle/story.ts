@@ -15,7 +15,7 @@ import { COST_STEPS, costTellers, playCosts, type CostKind, type CostStep } from
 import { CORRECTIONS, createModel, type Again, type Answer, type Day, type Item, type Model, type Movement, type MovementLine, type ReorderLevel } from './model';
 import { halfTellers } from './half-story';
 import { madeBatches, madeItems, makingTellers, playMaking, workshop, type MakingKind, type MakingStep, type Workshop } from './making-story';
-import { books, MONEY_STEPS, moneyTellers, office, playMoney, type MoneyKind, type MoneyStep, type Office, type Rates } from './money-story';
+import { books, MONEY_STEPS, moneyTellers, office, playMoney, type MoneyExtra, type MoneyKind, type MoneyStep, type Office, type Rates } from './money-story';
 import { isOn, laboratory, playQuality, QUALITY_STEPS, qualityTellers, type Laboratory, type QualityStep, type QualitySwitches } from './quality-story';
 import { isRequest, playRequest, requestTellers, type RequestStep } from './request-story';
 import { market, playTrade, tradeTellers, type Market, type TradeKind, type TradeStep } from './trade-story';
@@ -235,7 +235,7 @@ export interface StoryOptions {
   /** Drafts for a part of a piece before the buttons that ask for goods again (`half-story.ts`), left out unless asked for. It needs `requests`. */
   halfPieces?: boolean;
   /** Stage 3, parts 3A and 3B: bills and payments, left out unless asked for, with switches as `trade` has them. It needs `trade`. */
-  money?: boolean | Partial<Record<MoneyKind, boolean>>;
+  money?: boolean | Partial<Record<MoneyKind | MoneyExtra, boolean>>;
   /** Stage 3, part 3C: what goods cost, in the same way. It needs `trade`; with `money` too, an added cost may come from a supplier's bill. */
   costs?: boolean | Partial<Record<CostKind, boolean>>;
   /** Stage 4, part 4A, in the same way. */
@@ -713,7 +713,7 @@ export function story(options: StoryOptions): AnyStep[] {
     const switches = money === true ? {} : money;
     // With costs a closing waits for the costing job, and `costTellers` tells both.
     tellers.push(...moneyTellers({
-      model, tell, between, chance, pick, slip, on, does: (kind) => switches[kind] !== false && (kind !== 'closed accounts' || !costs), newId, today: () => day, addDays, decimal,
+      model, tell, between, chance, pick, slip, on, does: (kind) => switches[kind] !== false && (kind !== 'closed accounts' || !costs), isAskedFor: (kind) => switches[kind] === true, newId, today: () => day, addDays, decimal,
       comesOut: (item, unit, quantity) => {
         const { unit: base, decimals, units } = places.items.find(({ code }) => code === item)!;
         return decimals > 0 || Number.isInteger(quantity * (unit === base ? 1 : Number(units?.[unit])));

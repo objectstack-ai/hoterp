@@ -892,6 +892,8 @@ names 35 LEG as short. Assemble 2, then Assemble 1.
 
 **Answer.** Assemble 2 is refused, names LEG and says that the stock allows 1. Assemble 1 is posted: LEG 46, reserved 45, free 1.
 
+EX-04-142 has the answer with part 4B, where Release reserves for the work order too.
+
 Rules 42, 116.
 
 ### EX-04-92 A pail for one job (4B)

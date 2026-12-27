@@ -1,7 +1,7 @@
 import type { ActionContext } from '@objectstack/spec/ui';
 import { rowsOf } from '../context.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
-import { openOn, type OrderLine } from '../goods/orders.js';
+import { openOn, writeHowFarBilled, type OrderLine } from '../goods/orders.js';
 import { billedAtCancel } from '../money/supplier-bills.js';
 import { toBillOn } from '../money/to-bill.js';
 import { refuseReceived } from '../outside/ordering.js';
@@ -65,8 +65,9 @@ const reopen = async (ctx: OrderButton, side: OrderSide, capability: string) => 
         await Line.update({ id: line.id, reopened: true, ...(open ? { ...toBillOn({ ...line, open_quantity: fromWhole(open) }), open_quantity: fromWhole(open) } : {}) });
       }
     };
-    if (order.was !== 'closed') return writeLines();
-    await countingRequests(ctx, side, id, writeLines);
+    await (order.was === 'closed' ? countingRequests(ctx, side, id, writeLines) : writeLines());
+    // Of an order that was confirmed nothing changes by it, but one from before an update can still have the old value.
+    await writeHowFarBilled(ctx, side.object, id);
   }, { require: true });
 };
 export const reopenSalesOrder = (_input: unknown, ctx: SalesButton) => reopen(ctx, SALES_ORDER, SALES);

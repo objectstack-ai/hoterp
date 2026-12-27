@@ -77,6 +77,7 @@ export TEST_POSTGRES_URL=postgres://postgres@localhost:5433/postgres
 
 ## Which tests to run, and what a failure says
 
+- **Shortly before midnight UTC a file of `pnpm test` waits for the next day**, up to four minutes, and says so (`within-a-day.ts`). Otherwise the test and the app would work out dates of two days.
 - **Run what the change touches and leave the whole to CI.** There a full run takes dozens of machines (`.github/workflows/ci.yml`) about a quarter of an hour. One file: `pnpm vitest run <file>`,
   `pnpm test:postgres <file>`, `pnpm test:browser <file>`.
 - **A test that fails once and passes again is a finding, not noise.** Note the seed or the round, and the commit, on a card before you run it again.

@@ -2,6 +2,7 @@ import { devices, expect, test, type Page, type TestInfo } from '@playwright/tes
 import { extractText, getDocumentProxy } from 'unpdf';
 import type { User } from '../kit/app';
 import { runOrderroom } from '../orders/orderroom';
+import { customize } from './customize';
 import { press } from './press';
 import { openAs } from './sign-in';
 
@@ -322,22 +323,12 @@ test.describe('on a phone', () => {
 
 test.describe('with the header of the company, on Letter', () => {
   const COMPANY = 'Maple Lane Furniture, 12 Maple Lane, Leeds LS1 4AB';
-  /** What an administrator changes in App Studio, as the manual says. */
-  const change = async (name: string, to: (page: string) => string) => {
-    const { owner, origin } = room.app;
-    const pair = await owner.call('POST', `/packages/${APP}/ensure-customization`, {});
-    expect(pair.ok, pair.message).toBe(true);
-    const answer = await (await fetch(`${origin}/api/v1/meta/page/${name}`, { headers: { authorization: `Bearer ${(owner as unknown as { token: string }).token}` } })).json();
-    const page = (answer.data ?? answer).item ?? answer.data ?? answer;
-    const saved = await owner.call('PUT', `/meta/page/${name}?package=${APP}.custom`, { ...JSON.parse(to(JSON.stringify(page))), overrides: { package: APP, basedOn: '0.1.0' } });
-    expect(saved.ok, `${saved.status} ${saved.code} ${saved.message}`).toBe(true);
-  };
   test.beforeAll(async () => {
     for (const name of ['erp_sales_order_print', 'erp_purchase_order_print']) {
-      await change(name, (page) => page.replace('Your company, street, postcode and city', `**${COMPANY.split(',')[0]}**${COMPANY.slice(COMPANY.indexOf(','))}`).replace('"paperSize":"A4"', '"paperSize":"Letter"'));
+      await customize(room.app, name, (page) => page.replace('Your company, street, postcode and city', `**${COMPANY.split(',')[0]}**${COMPANY.slice(COMPANY.indexOf(','))}`).replace('"paperSize":"A4"', '"paperSize":"Letter"'));
     }
     // On a letterhead that names the company.
-    await change('erp_delivery_note', (page) => page.replace('Your company, street, postcode and city', ' ').replace('"top":15', '"top":45'));
+    await customize(room.app, 'erp_delivery_note', (page) => page.replace('Your company, street, postcode and city', ' ').replace('"top":15', '"top":45'));
   });
 
   for (const long of LONG) {

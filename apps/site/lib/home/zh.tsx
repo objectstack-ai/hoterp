@@ -47,7 +47,8 @@ export const zh: HomeText = {
     </>
   ),
   intro: 'HotERP 是面向小型制造企业和贸易商的开源 ERP。采购、库存、生产、质量、发货和账单都在一起，部署在你自己的服务器上。',
-  notice: notice && { short: '尚未发布任何版本。现在可以试用，请不要用它管理实际业务。', more: '哪些已经完成，哪些还没有', full: zhOf(notice) },
+  preview: { label: '当前为预览版', text: '可以试用，请先不要用它管理实际业务。', more: '哪些已经完成，哪些还没有' },
+  notice: notice && zhOf(notice),
   run: '在你的电脑上试用',
   manual: '阅读用户手册',
   languages: '界面和文档都有简体中文。演示公司的数据只有英文。本页截图里的物料、客户、仓库和人名是为展示而翻译的。',
@@ -154,7 +155,7 @@ export const zh: HomeText = {
   yours: {
     title: '自己部署，也可以自己改',
     parts: [
-      ['在你自己的服务器上', '用 Docker 和 PostgreSQL 运行。数据留在你手里，Apache-2.0 许可证允许你使用和修改全部代码。', '安装', '/install'],
+      ['在你自己的服务器上', '数据存放在你自己的 PostgreSQL 里。Apache-2.0 许可证允许你使用和修改全部代码。Docker 安装还没有准备好，放在第一个版本之后。', '怎么运行', '/install'],
       [
         '一句话就能改',
         '“我们想在每个物料上看到它放在哪个货架。”AI 根据这句话，给运行中的 HotERP 加上了这个字段，下一次更新之后它还在。你也可以自己改：定义写在文件里，看得懂。',

@@ -1,7 +1,7 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import {
   ApproveCredit, BillSalesOrders, CancelSalesOrder, CloseSalesOrder, ConfirmSalesOrder, ConfirmSalesOrders, CopySalesOrder, CreditSalesOrders,
-  Deliver, MakeMissing, ReleaseStock, ReopenSalesOrder, RequestMissing, ReserveStock,
+  Deliver, MakeMissing, ReleaseStock, ReopenSalesOrder, RequestMissing, ReserveStock, TakeApprovalBack,
 } from '../../../actions/index.js';
 import { requestOutcomes } from '../../../actions/make-request.action.js';
 import { CONFIRM, CONFIRM_TICKED, COPY, orderFields, RESERVE_DAYS_AHEAD } from '../order-words.js';
@@ -36,7 +36,7 @@ export const erp_sales_order: ObjectTranslationData = {
     deposit_percent: { label: '定金', help: '客户预先支付的款项，按含税合计的百分比填写。' },
     deposit_amount: { label: '定金金额', help: '按含税合计计算。订单重新打开后，按上次确认时的含税合计计算。' },
     confirmed_total_with_tax: { label: '已确认含税合计' },
-    credit_approved_total: { label: '信用批准金额', help: '财务主管允许这张订单在此含税合计以内确认，不管客户欠多少。' },
+    credit_approved_total: { label: '信用批准金额', help: '财务主管允许这张订单在此含税合计以内确认，不管客户欠多少。已开账单的货物按账单的价格计算。' },
     credit_approved_by: { label: '信用批准人' },
     credit_approved_at: { label: '信用批准时间' },
   },
@@ -126,6 +126,12 @@ export const erp_sales_order: ObjectTranslationData = {
       confirmText: '客户已被冻结或超过信用额度，仍允许确认 {{ record.order_number }} 并发货？以更高的合计再次确认后，需要重新批准。',
       successMessage: '已批准 {{ record.order_number }} 的信用。',
       refusals: refusalsOf(ApproveCredit),
+    },
+    erp_take_approval_back: {
+      label: '撤回批准',
+      confirmText: '撤回 {{ record.order_number }} 的信用批准？已确认和已发货的内容保持不变。以后再确认和发货时，按没有批准过的订单处理。',
+      successMessage: '已撤回 {{ record.order_number }} 的信用批准。',
+      refusals: refusalsOf(TakeApprovalBack),
     },
     erp_print_deposit_request: { label: '打印定金请求', description: '请客户支付定金。打印它不会产生应收款。' },
     erp_print_sales_order: { label: '打印订单确认书', description: '给客户的订单确认书。订单从未确认过时打印为报价单。' },

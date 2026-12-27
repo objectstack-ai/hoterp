@@ -544,8 +544,13 @@ describe('a line that names a hold, rules 214 and 216', () => {
     const own1 = { line: 1, returns: 1, quantity: 4 };
     for (const answer of [save([{ ...own1, returns: 2 }]), save([{ ...own1, quantity: 5 }]), save([own1], { warehouse: 'SHOP' })]) expect(answer).toEqual(refusedBy(214));
     ok(save([{ ...own1, quantity: 3 }, { returns: 2, quantity: 3 }]));
-    // The other line finds 2 that neither wait nor are held.
-    expect(model.postDocument(draft)).toEqual(refusedBy(204));
+    // A line that somebody adds names no line of the receipt, also when it is saved again with its number, or left alone.
+    expect(model.postDocument(draft)).toEqual(refusedBy(214));
+    ok(save([{ ...own1, quantity: 3 }, { line: 2, returns: 2, quantity: 2 }]));
+    expect(model.postDocument(draft)).toEqual(refusedBy(214));
+    ok(save([{ ...own1, quantity: 3 }, { ...own1, quantity: 1 }]));
+    expect(model.document(draft).lines.map(({ hold: its }) => its)).toEqual([hold, undefined]);
+    expect(model.postDocument(draft)).toEqual(refusedBy(214));
     ok(save([{ ...own1, quantity: 3 }]));
     expect(save([own1])).toEqual(refusedBy(214));
     expect(model.postDocument(draft)).toEqual(OK);
@@ -763,8 +768,8 @@ describe('what waits or is held goes back only from its hold, rule 213', () => {
     };
     const { draft } = nothingLeft();
     expect(takeBack('B')).toEqual(OK);
-    ok(model.saveReturn({ id: draft, of: 'R', lines: [{ line: 1, returns: 1, quantity: 8 }, { returns: 1, quantity: 2 }] }));
     expect(model.postDocument(draft)).toEqual(OK);
+    expect(sendBack('R', [[1, 2]])).toEqual(OK);
     expect(now()).toEqual(['30', '0', '0', '30']);
     for (const decision of ['Use as Is', 'Scrap'] as const) {
       const { hold } = nothingLeft();
@@ -818,15 +823,18 @@ describe('what waits or is held goes back only from its hold, rule 213', () => {
     expect(decide(byHand!, 'Return to Supplier', 1, { replacement: true, supplier: 'MILL' })).toEqual(refusedBy(213));
   });
 
-  it('held and good goods on one return: only the good ones release what is reserved, and its reversal reserves only those (rules 40, 42 and 214)', () => {
+  it('held and good goods that go back: only the good ones release what is reserved, and its reversal reserves only those (rules 40, 42 and 214)', () => {
     sold('A', [['PANEL', 10]]);
     const hold = reject(beside(0, { for: { order: 'A', line: 1 } }), 4);
     expect(reserved('A')).toEqual(['6']);
     const { made: [draft] = [] } = ok(decide(hold, 'Return to Supplier', undefined, { replacement: true }));
-    ok(model.saveReturn({ id: draft, of: 'R', lines: [{ line: 1, returns: 1, quantity: 4, replacement: true }, { returns: 1, quantity: 5 }] }));
     expect(model.postDocument(draft)).toEqual(OK);
+    expect(reserved('A')).toEqual(['6']);
+    expect(sendBack('R', [[1, 5]], { id: 'B' })).toEqual(OK);
     expect([reserved('A'), line('P').returned, line('P').open]).toEqual([['1'], '9', '4']);
     expect(takeBack(draft)).toEqual(OK);
+    expect(reserved('A')).toEqual(['1']);
+    expect(takeBack('B')).toEqual(OK);
     expect([reserved('A'), left(hold), line('P').open, ...now()]).toEqual([['6'], '4', '0', '10', '0', '4', '6']);
   });
 
@@ -1342,13 +1350,40 @@ describe('back from the workshop, rule 214', () => {
     without('A', 'DESK', 1, [LEGS(2), LEGS(2)]);
     const [first, second] = [rework(hold, 2), rework(hold, 2)];
     expect(offers('B')).toEqual([['B', 'MAIN', [[1, '2', undefined, hold], [2, '2', undefined, hold]]]]);
-    // What the first line was given comes back, and the newest decision goes down.
+    // What the first line was given comes back, and the decision whose issue stands on it goes down, not the newest one.
     ok(lower('B', 2, 0));
     expect(model.making.postIssue('B')).toEqual(OK);
-    expect(decisions(hold)).toEqual([['2', false], ['0', true]]);
-    expect(undo(second)).toMatchObject({ rule: 214, returnedBy: ['B'] });
-    // The first line has nothing of it any more.
-    expect(undo(first)).toEqual(refusedBy(113));
+    expect(decisions(hold)).toEqual([['0', true], ['2', false]]);
+    expect(undo(first)).toMatchObject({ rule: 214, returnedBy: ['B'] });
+    expect(undo(second)).toEqual(OK);
+  });
+
+  it('of several decisions on one material the one whose issue was posted last goes down first', () => {
+    has([['LEG', 6]]);
+    const hold = aside(6);
+    without('A', 'DESK', 1, [LEGS(4), LEGS(2)]);
+    // On the first material twice, then on the second.
+    for (const quantity of [2, 2, 2]) rework(hold, quantity);
+    offers('B');
+    ok(lower('B', 3, 0));
+    expect(model.making.postIssue('B')).toEqual(OK);
+    expect(decisions(hold)).toEqual([['1', false], ['0', true], ['2', false]]);
+  });
+
+  it('a line that names an item only and finds no line with so much beside the holds is refused, and they are named', () => {
+    has([['LEG', 6]]);
+    const hold = aside(4);
+    without('A', 'DESK', 1, [LEGS(4), LEGS(2)]);
+    rework(hold, 4);
+    ok(model.making.saveIssue({ id: 'I', kind: 'issue', order: 'A', warehouse: 'MAIN', lines: [{ item: 'LEG', quantity: 2 }] }));
+    ok(model.making.postIssue('I'));
+    const back = (id: string, quantity: number) => {
+      ok(model.making.saveIssue({ id, kind: 'return', order: 'A', warehouse: 'MAIN', lines: [{ item: 'LEG', quantity }] }));
+      return model.making.postIssue(id);
+    };
+    expect(back('B', 3)).toMatchObject({ rule: 214, outFrom: [hold] });
+    expect(back('C', 2)).toEqual(OK);
+    expect(model.making.issue('C').lines).toMatchObject([{ material: 2 }]);
   });
 
   it('a draft return holds what is on it, of its hold or of the others', () => {

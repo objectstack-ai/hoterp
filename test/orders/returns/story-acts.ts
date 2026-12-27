@@ -51,16 +51,17 @@ export const returnActs: Acts = {
     const sent = await room.rows(`${object}_line`, { [field]: original });
     const drafted = await room.rows(`${object}_line`, { [field]: id });
     const last = old ? Math.max(0, ...drafted.map(({ line_number }) => line_number)) : 0;
-    const wanted = lines.map((line) => ({ ...line, from: sent.find(({ line_number }) => line_number === line.returns)! }));
+    let next = last;
+    const wanted = lines.map((line) => ({ ...line, number: line.line ?? ++next, from: sent.find(({ line_number }) => line_number === line.returns)! }));
     for (const row of drafted) if (!wanted.some(({ from }) => from.id === row.returned_line)) await call('DELETE', `${object}_line/${row.id}`);
-    for (const [i, { from, quantity, unit, replacement = false }] of wanted.entries()) {
+    for (const { from, number, quantity, unit, replacement = false } of wanted) {
       const values = { quantity: Number(quantity), unit: unit ? unitOf(unit) : from.base_unit, replacement_wanted: replacement };
       const row = drafted.find(({ returned_line }) => returned_line === from.id);
       if (row) await call('PATCH', `${object}_line/${row.id}`, values);
-      // The second calculation counts the lines from one, and on after those of a draft that it had. Here those that were deleted leave their numbers empty.
-      if (row) await engine.update(`${object}_line`, { id: row.id, line_number: last + i + 1 }, system);
+      // A line that is changed keeps its number. The second calculation counts the others from one, and on after those of a draft that it had. Here those that were deleted leave their numbers empty.
+      if (row) await engine.update(`${object}_line`, { id: row.id, line_number: number }, system);
       else await room.stack.seed(`${object}_line`, [{
-        [field]: id, line_number: last + i + 1, order_line: from.order_line, ...(from.sales_order ? { sales_order: from.sales_order } : { purchase_order: from.purchase_order }), document_status: 'draft', item: from.item, batch: from.batch, base_unit: from.base_unit, returned_line: from.id, ...values,
+        [field]: id, line_number: number, order_line: from.order_line, ...(from.sales_order ? { sales_order: from.sales_order } : { purchase_order: from.purchase_order }), document_status: 'draft', item: from.item, batch: from.batch, base_unit: from.base_unit, returned_line: from.id, ...values,
       }]);
     }
     know(stage, name, side, id);

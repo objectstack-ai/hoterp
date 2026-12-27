@@ -141,7 +141,7 @@ describe('the worked examples', () => {
     for (const id of ['R', 'Q']) submit(id);
     expect(runsLow()).toEqual({ projected: '11', low: false, suggested: null });
   });
-  it('takes off the exact quantities of several drafts, and rounds only what remains', () => {
+  it('EX-02-146 takes off the exact quantities of several drafts, and rounds only what remains', () => {
     model.saveUnit('DESK', 'pack', '2.5');
     expect(model.saveLevel({ item: 'DESK', warehouse: 'MAIN', minimum: 5, target: 10 })).toEqual(OK);
     // 2.500025 and 2.499975 desks: 5 together.
@@ -150,13 +150,33 @@ describe('the worked examples', () => {
     expect(model.requestLow([{ item: 'DESK', warehouse: 'MAIN' }], 'Q')).toEqual({ ok: true, made: ['Q'], partly: ['A', 'B'] });
     expect(askedFor('Q')).toEqual([['DESK', '5', 'piece']]);
   });
-  it('rounds up a remainder below a half, and names a whole draft not as one for a part of a piece', () => {
+  it('EX-02-146 what drafts ask for already', () => {
+    for (const [draft, rest] of [[2.5, '8'], [4, '6']] as const) {
+      begin();
+      requested('R', [['DESK', 10]]);
+      buy('P', [['DESK', draft, named('R')]]);
+      expect(model.orderRequested(lines('R', 1), 'Q', { supplier: 'MILL' })).toEqual({ ok: true, made: ['Q-1'], partly: ['P'] });
+      expect(quantitiesOf('Q-1')).toEqual([['DESK', rest, 'piece']]);
+    }
+    // The third case is the next test.
+  });
+  it('names the drafts also where nobody could order the rest', () => {
+    expect(model.saveItem({ code: 'BENCH', unit: 'piece', decimals: 0 })).toEqual(OK);
+    const bench = { item: 'BENCH', warehouse: 'MAIN' };
+    expect(model.saveLevel({ ...bench, minimum: 5, target: 10 })).toEqual(OK);
+    ask('R', [['BENCH', 4]]);
+    expect(model.orderLow([bench], 'P')).toEqual({ ok: true, made: [], partly: ['R'], left: [{ ...bench, why: 'no supplier' }] });
+    requested('S', [['BENCH', 6]]);
+    buy('B', [['BENCH', 2, named('S')]]);
+    expect(model.orderRequested(lines('S', 1), 'P')).toEqual({ ok: true, made: [], partly: ['B'], leftLines: [{ request: 'S', line: 1, why: 'no supplier' }] });
+  });
+  it('rounds up a remainder below a half, and names whole drafts too', () => {
     holds([['SCREW', 90]]);
     level(100, 400);
     ask('A', [['SCREW', '0.333', { unit: 'box' }]]);
     ask('B', [['SCREW', 10]]);
     // 310 − 66.6 − 10 = 233.4.
-    expect(model.requestLow(SCREW_IN_MAIN, 'Q')).toEqual({ ok: true, made: ['Q'], partly: ['A'] });
+    expect(model.requestLow(SCREW_IN_MAIN, 'Q')).toEqual({ ok: true, made: ['Q'], partly: ['A', 'B'] });
     expect(askedFor('Q')).toEqual([['SCREW', '234', 'piece']]);
     expect(model.requestLow(SCREW_IN_MAIN, 'X')).toMatchObject({ made: [], drafts: ['A', 'B', 'Q'] });
   });

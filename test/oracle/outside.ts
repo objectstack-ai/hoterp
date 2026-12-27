@@ -89,7 +89,7 @@ export function createOutside(stock: Stock['inside'], trade: Trade['inside'], ma
         for (const line of lines) if (line.open > 0n || line.waiting.exact > 0n) drafts.add(line.order);
         continue;
       }
-      for (const line of lines) if (line.waiting.isPart) partly.add(line.order);
+      for (const line of lines) if (line.waiting.exact > 0n) partly.add(line.order);
       const isLast = progress(order).at(-1)!.operation === operation;
       const today = stock.dayOf(stock.now());
       const due = isLast && order.due !== null ? (order.due > today ? order.due : today) : undefined;

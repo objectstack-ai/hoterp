@@ -555,10 +555,12 @@ describe("rules 69 to 72: suppliers' bills", () => {
     expect(fromMill('B1', [{ goods: P1, quantity: 1, price: 10, discount: 9.99 }], '9')).toEqual(refusedBy(71));
     expect(fromMill('B2', [{ goods: P1, quantity: 1, price: 9, discount: 0 }], '9')).toEqual(OK);
   });
-  it('looks at how much the item may exceed an order by now', () => {
+  it('what the item may exceed an order by counts once it has come', () => {
     received(100);
     expect(fromMill('B', [{ goods: P1, quantity: 105 }], 1050)).toEqual(refusedBy(71));
     model.saveItem({ ...model.item('DESK'), mayExceed: 5 });
+    expect(model.money.postBill('B')).toEqual(refusedBy(71));
+    expect(receive([['P', 1, 5]])).toEqual(OK);
     expect(model.money.postBill('B')).toEqual(OK);
   });
   it('a credit with quantity may have any amount that is left', () => {
@@ -1275,6 +1277,34 @@ describe('what else the design says since 25 December', () => {
     expect(sendBack(model.documents()[0], [[1, 400]])).toEqual(OK);
     expect(credit('B', { quantity: 2 }, { id: 'C' })).toEqual(OK);
     expect([unitOf('C'), figuresOf('C').total]).toEqual(['box', '80']);
+  });
+  it('rule 71: a price that *Bill* gives in another unit needs nobody, though rounding made it higher', () => {
+    model.saveUnit('OIL', 'can', '1.0005');
+    // 123.34613 ÷ 1.0005 = 123.284487…, and *Bill* writes 123.28449.
+    bought('P', [['OIL', 10, { unit: 'can', price: '123.34613' }]]);
+    const bill = (id: string, price: string) =>
+      write({ id, side: 'purchase', kind: 'bill', partner: 'MILL', number: id, paper: '123.28', lines: [{ goods: { order: 'P', line: 1 }, quantity: 1, unit: 'litre', price }] });
+    expect(bill('A', '123.28449')).toEqual(OK);
+    expect(bill('B', '123.2845')).toEqual(refusedBy(71));
+  });
+  it('rule 71: a price below the order needs nobody, though it is above what *Bill* rounded down', () => {
+    // 2 ÷ 3.78541 = 0.528344…, and *Bill* writes 0.52834. 0.55615 less 5 % is 0.5283425, 0.55616 less 5 % is 0.528352.
+    bought('P', [['OIL', 1000, { unit: 'US gallon', price: 2 }]]);
+    const bill = (id: string, price: string, paper: string) =>
+      write({ id, side: 'purchase', kind: 'bill', partner: 'MILL', number: id, paper, lines: [{ goods: { order: 'P', line: 1 }, quantity: 100, unit: 'litre', price, discount: 5 }] });
+    expect(bill('A', '0.55615', '52.83')).toEqual(OK);
+    expect(bill('B', '0.55616', '52.84')).toEqual(refusedBy(71));
+  });
+  it('rule 65: an item that is settled is no open item, so a match with it ticked is refused and changes nothing', () => {
+    owes('A', 100);
+    owes('B', 200);
+    paid('M', 100, [{ item: 'A', amount: 100 }]);
+    paid('N', 150);
+    expect(open('A', 'B', 'N')).toEqual(['0', '200', '-150']);
+    expect(model.money.match(['A', 'B', 'N'])).toEqual(refusedBy(65));
+    expect(open('B', 'N')).toEqual(['200', '-150']);
+    expect(model.money.match(['B', 'N'])).toEqual(OK);
+    expect(open('B', 'N')).toEqual(['50', '0']);
   });
   describe('rule 71: an acceptance holds for the differences it was given for', () => {
     const draft = (id: string, quantity: number, price: number) =>

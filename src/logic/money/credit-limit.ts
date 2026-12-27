@@ -4,10 +4,12 @@ import { dayText } from '../days.js';
 import type { GoodsLine } from '../goods/documents.js';
 import type { AnyOrder, OrderLine, TakenOrder } from '../goods/orders.js';
 import type { Confirmed } from '../orders/confirm-order.js';
+import { totalOf } from '../orders/pricing.js';
 import { byId } from '../records.js';
-import { refuseAll, type Finding } from '../refusals.js';
+import { refuseAll } from '../refusals.js';
 import type { CheckedLine } from '../stock/lines.js';
 import { inWords } from './amounts.js';
+import { approvedTotal, type LineAsConfirmed } from './approved-total.js';
 import { companyCurrency } from './currency.js';
 import { exposureOf, inCompany, type OrderToBe } from './exposure.js';
 import type { OnOrder } from './tax-on-orders.js';
@@ -27,25 +29,32 @@ const onHold = async (ctx: Ctx, customers: (string | null | undefined)[]) =>
   new Map([...(await byId(ctx, 'erp_customer', customers, ['name', 'on_hold']))].filter(([, customer]) => customer.on_hold).map(([id, { name }]) => [id, name]));
 
 /**
- * For Confirm of a sales order, after `taxAtConfirm`, so that the total with tax is there. An approval holds for a total that is as high as this one. It goes when the order is confirmed for more
- * without it: that is written to the order.
+ * For Confirm of a sales order, after `taxAtConfirm`, so that the total with tax is there. An approval holds for a total that is as high as this one, see `approvedTotal`. It goes when the order is
+ * confirmed for more without it: that is written to the order. For a customer on hold nothing is said of the limit, which is asked about when the hold is gone.
  */
 export const creditAtConfirm = async (ctx: Ctx, { order, confirmed, onOrder }: { order: AnyOrder; confirmed: Confirmed[]; onOrder: OnOrder }) => {
   const of = order as AnyOrder & SalesOrder;
-  if (of.credit_approved_total != null && Number(onOrder.confirmed_total_with_tax) <= Number(of.credit_approved_total)) return;
+  // As the lines will be.
+  const lines = confirmed.map(({ line, next }) => ({ ...line, ...next, id: line.id }));
+  if (of.credit_approved_total != null) {
+    const counts = await approvedTotal(ctx, {
+      currency: of.currency!, total: totalOf(lines.map(({ amount }) => amount), of.currency), taxed: onOrder.taxed_by_rate as Record<string, number>, lines: lines as unknown as LineAsConfirmed[],
+    });
+    if (counts <= Number(of.credit_approved_total)) return;
+  }
   const customer = (await byId(ctx, 'erp_customer', [of.customer], ['name', 'credit_limit', 'on_hold'])).get(of.customer)!;
-  const found: Finding[] = customer.on_hold ? [{ reason: 'on_hold' }] : [];
-  let currency = '';
+  const names = { document: of.order_number, customer: customer.name };
+  if (customer.on_hold) refuseAll('CREDIT_NOT_ENOUGH', [{ reason: 'on_hold' }], names, null);
   if (customer.credit_limit != null) {
     const today = dayText(of.today);
-    // As the lines will be: from now on they count with what they say.
-    const lines = confirmed.map(({ line, next }) => ({ ...line, ...next, id: line.id, confirmed_quantity: null })) as unknown as OrderToBe['lines'];
-    currency = await companyCurrency(ctx);
-    const [{ owed, missing }] = await inCompany(ctx, [...(await exposureOf(ctx, [of.customer], { order: of, lines })).values()], currency, today);
+    // From now on they count with what they say.
+    const toBe = { order: of, lines: lines.map((line) => ({ ...line, confirmed_quantity: null })) as unknown as OrderToBe['lines'] };
+    const currency = await companyCurrency(ctx);
+    const [{ owed, missing }] = await inCompany(ctx, [...(await exposureOf(ctx, [of.customer], toBe)).values()], currency, today);
     if (missing) throw { code: 'EXCHANGE_RATE_MISSING', params: { currency: missing, date: today } };
-    if (owed > Number(customer.credit_limit)) found.push({ reason: 'over_limit', params: { owed: inWords(owed, currency), limit: inWords(Number(customer.credit_limit), currency) } });
+    const limit = Number(customer.credit_limit);
+    if (owed > limit) refuseAll('CREDIT_NOT_ENOUGH', [{ reason: 'over_limit', params: { owed: inWords(owed, currency), limit: inWords(limit, currency) } }], { ...names, currency }, null);
   }
-  if (found.length) refuseAll('CREDIT_NOT_ENOUGH', found, { document: of.order_number, customer: customer.name, currency }, null);
   if (of.credit_approved_total != null) Object.assign(onOrder, { credit_approved_total: null, credit_approved_by: null, credit_approved_at: null });
 };
 

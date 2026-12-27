@@ -40,11 +40,10 @@ export function Home({ text }: { text: HomeText }) {
         <header className="pt-16 pb-14 md:pt-24">
           <h1 className="display max-w-4xl text-[2.6rem] md:text-7xl">{text.title}</h1>
           <p className="mt-7 max-w-2xl text-lg text-fd-muted-foreground md:text-xl">{text.intro}</p>
-          {text.notice && (
-            <p className="mt-6 max-w-2xl border-l-2 border-hot pl-4 text-fd-muted-foreground">
-              {text.notice.short} <a className={more} href="#roadmap">{text.notice.more}</a>
-            </p>
-          )}
+          <p className="mt-6 max-w-2xl border-l-2 border-hot pl-4 text-fd-muted-foreground">
+            <strong className="block text-lg text-fd-foreground">{text.preview.label}</strong>
+            {text.preview.text} <a className={more} href="#roadmap">{text.preview.more}</a>
+          </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href={`${docs}/try`} className="rounded-md bg-fd-foreground px-5 py-3 font-semibold text-fd-background hover:opacity-90">
               {text.run}
@@ -166,7 +165,7 @@ export function Home({ text }: { text: HomeText }) {
               </li>
             ))}
           </ul>
-          {text.notice && <p className="mt-6 max-w-3xl border-l-2 border-hot pl-4 text-fd-muted-foreground">{text.notice.full}</p>}
+          {text.notice && <p className="mt-6 max-w-3xl border-l-2 border-hot pl-4 text-fd-muted-foreground">{text.notice}</p>}
           <p className="mt-6 text-fd-muted-foreground">
             {parts.later} {parts.leftOut}{' '}
             <a className={more} href={`${site.github}/blob/main/docs/ROADMAP.md`}>{parts.full}</a>
