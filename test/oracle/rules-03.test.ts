@@ -1276,6 +1276,15 @@ describe('what else the design says since 25 December', () => {
     expect(credit('B', { quantity: 2 }, { id: 'C' })).toEqual(OK);
     expect([unitOf('C'), figuresOf('C').total]).toEqual(['box', '80']);
   });
+  it('rule 71: a price that *Bill* gives in another unit needs nobody, though rounding made it higher', () => {
+    model.saveUnit('OIL', 'can', '1.0005');
+    // 123.34613 ÷ 1.0005 = 123.284487…, and *Bill* writes 123.28449.
+    bought('P', [['OIL', 10, { unit: 'can', price: '123.34613' }]]);
+    const bill = (id: string, price: string) =>
+      write({ id, side: 'purchase', kind: 'bill', partner: 'MILL', number: id, paper: '123.28', lines: [{ goods: { order: 'P', line: 1 }, quantity: 1, unit: 'litre', price }] });
+    expect(bill('A', '123.28449')).toEqual(OK);
+    expect(bill('B', '123.2845')).toEqual(refusedBy(71));
+  });
   describe('rule 71: an acceptance holds for the differences it was given for', () => {
     const draft = (id: string, quantity: number, price: number) =>
       model.money.saveBill({ side: 'purchase', kind: 'bill', partner: 'MILL', ...paper(id, quantity * price), id, lines: [{ goods: P1, quantity, price }] });

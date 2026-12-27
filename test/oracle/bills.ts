@@ -487,13 +487,12 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       }
       if (side === 'purchase' && kind === 'bill') {
         differs.push(...typedOver(line, amount, worked, currency));
-        // After discount and per base unit, without rounding. For a plain line the price that *Bill* gives it stands for the order's.
-        const expected = 'order' in goods ? { ...agreedOn(goods), holds: holdsOn(agreedOn(goods)) }
-          : { price: priceFrom(goods, unit!, { side, partner, currency }), discount: 0n, holds: perUnit };
+        // After discount. The price that *Bill* gives stands for the order's, so one that only its rounding to the bill's unit made higher needs nobody.
+        const expected = { price: priceFrom(goods, unit!, { side, partner, currency }), discount: discountFrom(goods) };
         if (line.price === null || expected.price === null) differs.push({ what: `line ${line.line} without a price`, over: [0n, 1n] });
         else {
-          const over = line.price * (HUNDRED - line.discount) * expected.holds - expected.price * (HUNDRED - expected.discount) * perUnit;
-          if (over > 0n) differs.push({ what: `the price of line ${line.line}`, over: [over, perUnit * expected.holds] });
+          const over = line.price * (HUNDRED - line.discount) - expected.price * (HUNDRED - expected.discount);
+          if (over > 0n) differs.push({ what: `the price of line ${line.line}`, over: [over, perUnit] });
         }
       }
       return { ...line, base, perUnit, amount };
