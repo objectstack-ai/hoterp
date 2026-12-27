@@ -141,7 +141,7 @@ export interface StoredOrder extends Required<Omit<Order, 'lines' | 'address' | 
   terms: string | null;
   /** Not confirmed since stage 3 was installed, so that it has no tax and no terms yet (*Upgrading*). */
   isBeforeTax: boolean;
-  /** Rule 85: the total with tax at which the accounts manager approved the credit, for this customer and in this currency. */
+  /** Rule 85: the total with tax, goods that are billed at the price of their bill, at which the accounts manager approved the credit, for this customer and in this currency. */
   approved: bigint | null;
 }
 interface StoredDocumentLine extends DocumentLine { line: number; item: string; returns?: number; replacement?: boolean; hold?: string }
@@ -523,7 +523,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     set(order, { status: 'confirmed', revision: order.revision + 1, firstConfirmedAt: order.firstConfirmedAt ?? now() });
     if (order.kind === 'sales') {
       // Rule 85: an approval holds until a Confirm has a higher total.
-      if (order.approved !== null && billing.totalWithTax(id) > order.approved) set(order, { approved: null });
+      if (order.approved !== null && billing.totalToApprove(id) > order.approved) set(order, { approved: null });
       if (order.approved === null) billing.checkCredit(id);
     }
     for (const line of order.lines) cutToOpen(order, line);
