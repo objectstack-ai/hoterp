@@ -227,7 +227,7 @@ const day = (value: unknown) => (value == null ? null : String(value).slice(0, 1
 const number = (value: unknown) => (value == null ? null : Number(value));
 const sorted = <Row>(rows: Row[], key: (row: Row) => unknown) => [...rows].sort((a, b) => (JSON.stringify(key(a)) < JSON.stringify(key(b)) ? -1 : 1));
 
-/** Every bill of this side, every open item with its entries, and what each goods line has billed, to bill and, of what was bought, billed and not here. */
+/** Every bill of this side, every open item with its entries, what each goods line has billed, to bill and, of what was bought, billed and not here, and how far each order is billed. */
 const sameBills = async (side: Side, stage: Stage, model: Model) => {
   const { room, unitOf, documents } = stage;
   const { bill: object, field, party, item, orderLine: lineObject, type, reason } = SIDES[side];
@@ -301,6 +301,9 @@ const sameBills = async (side: Side, stage: Stage, model: Model) => {
     billed.push({ goods: goodsOf.get(line), billed: Number(row.billed_quantity ?? 0), to_bill: Number(row.to_bill_quantity ?? 0), to_credit: Number(row.to_credit_quantity ?? 0), ...(bought ? { not_here: Number(row.not_here_quantity ?? 0) } : {}) });
   }
   expect(billed).toEqual(goods.map(({ name }) => ({ goods: JSON.stringify(name), billed: Number(money.billed(name)), to_bill: Number(money.toBill(name)), to_credit: 'order' in name ? Number(money.toCredit(name)) : 0, ...(bought ? { not_here: Number(money.billedNotHere(name)) } : {}) })));
+  const orders = model.orders().filter((order) => model.order(order).kind === side);
+  const saysOf = new Map((await room.rows(`erp_${side}_order`)).map(({ id, billed: says }) => [id as string, says]));
+  expect(orders.map((order) => [order, saysOf.get(orderIdOf(order))])).toEqual(orders.map((order) => [order, money.howFarBilled(order)]));
 };
 const same = (sides: Side[]): Trade['same'] => async (stage, model) => {
   await trade().same(stage, model);

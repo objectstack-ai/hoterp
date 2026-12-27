@@ -87,7 +87,9 @@ export const billing = (office: Orderroom & Pick<AccountsOffice, 'draftSalesBill
     openItems: async (party = 'NORTH'): Promise<Rows> =>
       (await office.rows('erp_receivable', { customer: office.idOf(party) })).sort((a, b) => (a.source_document_number < b.source_document_number ? -1 : 1)),
     owes: async (party = 'NORTH'): Promise<number> => cents((await acts.openItems(party)).map((item) => Number(item.open_amount))),
-    /** What is true after every example: an open item is what its entries add up to, *billed* is what the posted bills say, and the bills are on the tabs of their orders. */
+    /** How far the order says that it is billed. */
+    howFar: async ({ id }: { id: string }, object = 'erp_sales_order'): Promise<string> => (await office.rows(object, { id }))[0].billed,
+    /** What is true after every example: an open item is what its entries add up to, *billed* is what the posted bills say, on the lines and on their orders, and the bills are on the tabs of their orders. */
     async billsAddUp() {
       assert.deepEqual(await wrongOnTabsOfOrders(office.rows, ['erp_sales_bill', 'erp_purchase_bill']), []);
       const all: Rows = [];
@@ -105,6 +107,16 @@ export const billing = (office: Orderroom & Pick<AccountsOffice, 'draftSalesBill
             return sum + (kind === 'credit' ? -1 : 1) * (reverses ? -1 : 1) * Number(base_quantity);
           }, 0);
           assert.equal(Math.round(billed * 1e5), Math.round(Number(goodsLine.billed_quantity ?? 0) * 1e5), `billed of ${object} ${goodsLine.id}`);
+        }
+      }
+      // *Documents* in docs/stages/03/design.md. What is still missing on a line is what was kept, and what is to come, without a bill.
+      for (const side of ['sales', 'purchase']) {
+        const lines = await office.rows(`erp_${side}_order_line`);
+        for (const { id, order_number, billed } of await office.rows(`erp_${side}_order`)) {
+          const own = lines.filter((line) => line[`${side}_order`] === id);
+          const units = (line: Rows[number], field: string) => Math.round(Number(line[field] ?? 0) * 1e5);
+          const missing = own.some((line) => units(line, 'delivered_quantity') + units(line, 'open_quantity') > units(line, 'billed_quantity') + units(line, 'returned_quantity'));
+          assert.equal(billed, !own.some((line) => units(line, 'billed_quantity')) ? 'nothing' : missing ? 'partly' : 'all', `billed of ${order_number}`);
         }
       }
     },

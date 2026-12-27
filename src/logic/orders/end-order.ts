@@ -1,7 +1,7 @@
 import type { ActionContext } from '@objectstack/spec/ui';
 import { rowsOf } from '../context.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
-import { openOn, type OrderLine } from '../goods/orders.js';
+import { openOn, writeHowFarBilled, type OrderLine } from '../goods/orders.js';
 import { billedAtCancel } from '../money/supplier-bills.js';
 import { toBillOn } from '../money/to-bill.js';
 import { refuseReceived } from '../outside/ordering.js';
@@ -67,6 +67,7 @@ const reopen = async (ctx: OrderButton, side: OrderSide, capability: string) => 
     };
     if (order.was !== 'closed') return writeLines();
     await countingRequests(ctx, side, id, writeLines);
+    await writeHowFarBilled(ctx, side.object, id);
   }, { require: true });
 };
 export const reopenSalesOrder = (_input: unknown, ctx: SalesButton) => reopen(ctx, SALES_ORDER, SALES);
