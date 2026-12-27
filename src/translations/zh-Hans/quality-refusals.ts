@@ -158,6 +158,9 @@ export const QUALITY_REFUSALS = {
     message: '{{document}} 现在还不能冲销。',
     reasons: {
       taken: { message: '{{other}} 已从 {{hold}} 取走货物。请先冲销它。' },
+      decided_receipt: { message: '{{document}} 不能再冲销：{{other}} 从 {{hold}} 取走的货物已经退回，之后又有人作出了处理决定。要把货物退给供应商，请在 {{document}} 上点“退货”。' },
+      decided_movement: { message: '{{document}} 不能再冲销：{{other}} 从 {{hold}} 取走的货物已经退回，之后又有人作出了处理决定。要把货物退给供应商，请用原因“退回供应商”出库。' },
+      decided_customer: { message: '{{document}} 不能再冲销：{{other}} 从 {{hold}} 取走的货物已经退回，之后又有人作出了处理决定。' },
       more: MORE,
     },
   },

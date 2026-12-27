@@ -32,6 +32,8 @@ export const OUTSIDE_REFUSALS = {
       other_supplier: { message: '第 {{line}} 行：{{order}} 的 {{operation}} 由 {{supplier}} 完成，而 {{document}} 发给了另一家供应商。请删除这一行，或把数量改为已收数量；也可以在工单上修改供应商。' },
       no_supplier: { message: '第 {{line}} 行：{{order}} 的 {{operation}} 没有供应商。请在工单上填写由谁完成，或把数量改为已收数量。' },
       other_unit: { message: '第 {{line}} 行：为 {{order}} 的 {{operation}} 订购 {{item}} 时，要使用它的基本单位，每个工件订一个。' },
+      whole: { message: '第 {{line}} 行：{{order}} 的 {{operation}} 不能订购 {{quantity}}，因为 {{product}} 只能按整数记数。请改正数量，或改为已收数量。' },
+      decimals: { message: '第 {{line}} 行：{{order}} 的 {{operation}} 订购 {{quantity}}，小数位太多，因为 {{product}} 最多保留 {{decimals}} 位小数。请改正数量，或改为已收数量。' },
       finished: { message: '第 {{line}} 行：{{order}} 已完工。请把数量改为已收数量，或重新打开工单。' },
       cancelled: { message: '第 {{line}} 行：{{order}} 已取消。请把数量改为已收数量，或删除这一行。' },
       gone: { message: '第 {{line}} 行：对应的工序已被删除。请删除这一行。' },

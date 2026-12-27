@@ -79,7 +79,7 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
 
     // Rules 214 and 216. Only goods that came in were inspected, and only a return to a supplier takes goods from a hold.
     const again = kind === 'receipt' && isReturn ? await giveBack(ctx, 'erp_purchase_receipt_line', { [DOC.field]: id }, id) : new Set<string>();
-    const endedOf = comesIn ? await endAllOf(ctx, id, document) : () => ({});
+    const endedOf = comesIn ? await endAllOf(ctx, id, document, kind === 'receipt' ? 'receipt' : 'customer') : () => ({});
     const went = await Ledger.find({ where: taken, orderBy: [{ field: 'source_line_number', order: 'asc' }], limit: 500 });
     if (went.length) refuseInactive(await byId(ctx, 'erp_warehouse', [warehouse]), 'reversing');
     const rows = went.map((row) => ({
