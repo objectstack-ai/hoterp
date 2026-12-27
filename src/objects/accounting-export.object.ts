@@ -30,11 +30,13 @@ export const AccountingExport = ObjectSchema.create({
     },
     // True while it is made or taken back, else empty. The index lets one export at a time be so (src/logic/accounts/export.ts).
     busy: { type: 'boolean', label: 'Busy', readonly: true, hidden: true },
+    // True after it was taken back, while its files are still being deleted.
+    clearing: { type: 'boolean', label: 'Files Being Deleted', readonly: true, hidden: true },
     // When everything that belongs in it was found. From then on its files are written, and nothing more comes in.
     collected_at: { type: 'datetime', label: 'Collected At', readonly: true, hidden: true },
     // The closings whose cost journals it holds, so that no other export makes them again (rule 91).
     closings: { type: 'lookup', label: 'Closings', reference: 'erp_accounts_closing', multiple: true, deleteBehavior: 'restrict' },
     note: { type: 'text', label: 'Note', maxLength: 500 },
   },
-  indexes: [{ fields: ['status', 'through'] }, { fields: ['busy'], unique: 'organization' }],
+  indexes: [{ fields: ['status', 'through'] }, { fields: ['busy'], unique: 'organization' }, { fields: ['clearing'] }],
 });

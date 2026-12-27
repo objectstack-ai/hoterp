@@ -81,7 +81,7 @@ describe('What goes to the accounting software', () => {
       expect(await office.documentsIn(first)).toEqual([payment]);
       expect(await office.sheet(first, 'matches')).toMatchObject([{ document: await billNumber(opening), document_is: 'opening', document_before: 'OLD-7', other_document: await numberOf('erp_customer_payment', payment, 'payment_number') }]);
       expect(await office.column(first, 'matches', 'amount')).toEqual([100]);
-      expect(await office.column(first, 'customer_payments', 'settled')).toEqual([`${await billNumber(opening)} (OLD-7) 100.00`]);
+      expect(await office.column(first, 'customer_payments', 'settled', 'settled_opening')).toEqual([[null, `${await billNumber(opening)} (OLD-7) 100.00`]]);
     });
   });
 

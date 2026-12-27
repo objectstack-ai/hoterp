@@ -28,8 +28,12 @@ describe('Exports for the accounting software, refused and allowed', () => {
 
     it('is not made for a day to come, and may have nothing in it', async () => {
       expect(await office.make(day(2))).toMatchObject({ code: 'DATE_IN_FUTURE' });
-      const id = await office.exported();
-      expect([await office.documentsIn(id), await office.filesOf(id)]).toEqual([[], []]);
+      // What is settled outside goes into none (rule 90), so there is nothing in it, and the answer says so.
+      const answer = await office.make();
+      expect(answer).toMatchObject({ ok: true, data: { status: 'made', outcome: 'empty' } });
+      expect([await office.documentsIn(answer.data.id), await office.filesOf(answer.data.id)]).toEqual([[], []]);
+      await office.received.owes({ amount: 10 });
+      expect((await office.make()).data).not.toHaveProperty('outcome');
     });
 
     it('only the newest is taken back, and only once', async () => {
@@ -114,8 +118,9 @@ describe('Exports for the accounting software, refused and allowed', () => {
 
   describe('The accounts of lines', () => {
     it('are those of the group, of the nearest one above, and for goods that are bought cost of goods', async () => {
-      const { id: above } = await office.create('masterData', 'erp_item_group', { name: 'Everything', sales_account: '4000', purchase_account: '6200' });
+      const { id: above } = await office.create('masterData', 'erp_item_group', { name: 'Everything' });
       const { id: group } = await office.create('masterData', 'erp_item_group', { name: 'Furniture', parent_group: above });
+      await change('accountsManager', 'erp_item_group', above, { sales_account: '4000', purchase_account: '6200' });
       for (const item of ['DESK', 'ASSEMBLY']) await change('masterData', 'erp_item', office.idOf(item), { item_group: group });
       const [settings] = await office.stack.seed('erp_settings', [{ key: 'settings', cost_of_goods_account: '5000' }]);
       await office.sold(2, { price: 50 });
@@ -163,6 +168,18 @@ describe('Exports for the accounting software, refused and allowed', () => {
     };
     const fileOf = async (id: string, sheet: string) => (await office.filesOf(id)).find((file) => file.sheet === sheet)!;
     const text = ({ body }: { body: Buffer }) => body.toString('utf8').replace(/^\uFEFF/, '').trimEnd().split(/\r?\n/);
+
+    it('are offered only of an export that is made', async () => {
+      await office.received.owes({ amount: 100 });
+      const id = await office.exported();
+      const status = async () => [...new Set((await office.filesOf(id)).map((file) => file.export_status))];
+      expect(await status()).toEqual(['made']);
+      for (const action of [DownloadCsv, DownloadExcel, DownloadInvoices]) expect(JSON.stringify(action.visible)).toContain(`record.export_status == 'made'`);
+      for (const one of ['making', 'taking_back', 'taken_back']) {
+        await office.write('erp_accounting_export', { id, status: one });
+        expect(await status()).toEqual([one]);
+      }
+    });
 
     it('have the columns of their spreadsheet, with headings in the language of the reader', async () => {
       const bill = await office.received.owes({ amount: 100 });

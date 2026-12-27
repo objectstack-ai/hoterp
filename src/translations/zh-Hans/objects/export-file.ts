@@ -15,6 +15,7 @@ export const erp_export_file: ObjectTranslationData = {
     },
     part: { label: '分册', help: '较长的表格分成几个文件。' },
     rows: { label: '行数' },
+    export_status: { label: '导出状态' },
     position: { label: '顺序' },
     next: { label: '下一段' },
     columns: { label: '列' },

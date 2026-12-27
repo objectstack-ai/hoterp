@@ -1,3 +1,4 @@
+import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { EXPORT_SHEETS } from '../logic/accounts/sheet-names.js';
 import { WRITTEN_BY_POSTING } from './costs.js';
@@ -22,6 +23,8 @@ export const ExportFile = ObjectSchema.create({
     sheet: { type: 'select', label: 'File', required: true, options: [...EXPORT_SHEETS] },
     part: { type: 'number', label: 'Part', scale: 0, required: true, inlineHelpText: 'A long spreadsheet comes in several files.' },
     rows: { type: 'number', label: 'Rows', scale: 0, required: true },
+    // For the buttons, which download only what is finished.
+    export_status: { type: 'formula', label: 'Export Status', returnType: 'text', expression: F`record.accounting_export.status`, hidden: true },
     // For the order of the list.
     position: { type: 'number', label: 'Position', scale: 0, required: true, hidden: true },
     // Where the next part goes on, and empty on the last one: src/logic/accounts/files.ts.

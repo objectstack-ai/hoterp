@@ -1,7 +1,8 @@
 import { ObjectSchema } from '@objectstack/spec/data';
 import { WRITTEN_BY_POSTING } from './costs.js';
-import { WRITE_OFF_REASONS, amountIn } from './money.js';
+import { amountIn } from './money.js';
 import { PRICE, QUANTITY } from './quantity.js';
+import { WRITE_OFF_REASONS } from './write-off-reasons.js';
 
 const text = (label: string, maxLength: number) => ({ type: 'text' as const, label, maxLength });
 const long = (label: string, maxLength: number) => ({ type: 'textarea' as const, label, maxLength });
@@ -95,7 +96,9 @@ export const ExportRow = ObjectSchema.create({
     exchange_rate: { type: 'number', label: 'Exchange Rate', precision: 24, scale: 12 },
     account_amount: amountIn('account_currency', 'Amount on the Account'),
     account_currency: { type: 'text', label: 'Currency of the Account', valueDomain: 'iso_4217_currency' },
+    // What a payment settled: the numbers and the amounts, and apart from them the *opening* items, which the accounting software has from the change-over (rule 90).
     settled: long('Settled', 32000),
+    settled_opening: long('Settled Opening Items', 32000),
   },
   indexes: [{ fields: ['export_file', 'row_number'], unique: 'organization' }],
 });

@@ -29,10 +29,10 @@ const READS_SUPPLIERS_BILLS = "current_user.can('erp_purchase_bill', 'read')";
 
 type Entry = NonNullable<UI.App['navigation']>[number];
 /**
- * What goods cost, closing the accounts and the export are not in 0.3.0 (hoterp#411): their pages, objects and rights are there, and the menu shows none of them to anybody. The next version empties this
+ * What goods cost and closing the accounts are not in 0.3.0 (hoterp#411): their pages, objects and rights are there, and the menu shows none of them to anybody. The next version empties this
  * list. They stay entries of the menu, because the build refuses the Chinese of one that is not there.
  */
-const NOT_IN_THIS_VERSION = ['nav_costs', 'nav_accounts_closings', 'nav_accounting_exports'];
+const NOT_IN_THIS_VERSION = ['nav_costs', 'nav_accounts_closings'];
 const inThisVersion = (entries: Entry[]): Entry[] =>
   entries.map((entry) => {
     if (NOT_IN_THIS_VERSION.includes(entry.id!)) return { ...entry, visible: P`false` };

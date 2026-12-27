@@ -37,7 +37,7 @@ const PARTY = ['party_code', 'party_name'];
 const BILL = ['document', 'kind', 'reverses', 'reference', 'date', 'due_date', 'terms', ...PARTY, 'currency', 'amount', 'tax', 'total', 'exchange_rate', 'company_amount'];
 const LINE = ['document', 'line_number', 'kind', 'date', ...PARTY, 'credited_document', 'credited_is', 'item', 'category', 'description', 'quantity', 'unit', 'price', 'discount', 'account', 'currency', 'amount', 'tax_rate', 'tax_code'];
 const TAX = ['document', 'kind', 'date', ...PARTY, 'tax_rate', 'tax_code', 'percentage', 'currency', 'amount', 'tax'];
-const PAYMENT = ['document', 'kind', 'reverses', 'date', ...PARTY, 'money_account', 'account', 'method', 'reference', 'currency', 'amount', 'account_currency', 'account_amount', 'settled'];
+const PAYMENT = ['document', 'kind', 'reverses', 'date', ...PARTY, 'money_account', 'account', 'method', 'reference', 'currency', 'amount', 'account_currency', 'account_amount', 'settled', 'settled_opening'];
 const MATCH = ['date', 'kind', 'undo', 'side', ...PARTY, 'document', 'document_is', 'document_before', 'other_document', 'other_is', 'other_before', 'currency', 'amount', 'reason'];
 const PARTIES = [...PARTY, 'tax_number', 'contact_person', 'phone', 'email', 'address', 'currency', 'terms'];
 
@@ -61,6 +61,12 @@ const parties = async (ctx: Ctx, side: Side, ids: (string | null | undefined)[])
 const named = async (ctx: Ctx, object: string, ids: (string | null | undefined)[], name: string) => {
   const found = await rowsById(ctx, object, ids, [name]);
   return (id: string | null | undefined): string | null => (id && found.get(id)?.[name]) || null;
+};
+/** As many of them as a cell of a spreadsheet holds, and dots where some are left out: the sheet of matches has all. */
+const inOneCell = (texts: string[]) => {
+  let length = 0;
+  const those = texts.filter((text) => (length += text.length + 2) < 32000);
+  return [...those, ...(those.length < texts.length ? ['…'] : [])].join('; ') || null;
 };
 /** The opposite amount on the reversal of a payment, whose own amount is that of the payment (rule 68). */
 const signed = (document: Row, amount: unknown) => (amount == null ? null : document.reverses ? minus(amount) : Number(amount));
@@ -166,13 +172,13 @@ export const sheetsOf = (ctx: Ctx, made: Export, accounts: AccountsOf): Record<E
     const settled = await inThis(side, ((await naming(ctx, entry, item, items.keys())) as Row[]).filter(({ kind }) => kind === 'matched'));
     const otherOf = await otherSides(side, settled);
     const others = await documentsOf(ctx, side, settled.map((one) => otherOf(one)![item]), NUMBERS);
-    const texts = new Map<string, string[]>();
+    const texts = new Map<string, { settled: string[]; settled_opening: string[] }>(documents.map(({ id }) => [id, { settled: [], settled_opening: [] }]));
     for (const one of settled.sort((a, b) => compare(dayText(a.entry_date), dayText(b.entry_date)) || compare(a.match_number, b.match_number))) {
       const other = others.get(otherOf(one)![item])!;
       const earlier = before(other);
       const amount = (one.reverses ? -1 : 1) * Math.abs(Number(one.amount));
-      const id = items.get(one[item])!.source_record as string;
-      texts.set(id, [...(texts.get(id) ?? []), `${other.item.source_document_number}${earlier ? ` (${earlier})` : ''} ${amount.toFixed(decimalsOf(one.currency))}`]);
+      const text = `${other.item.source_document_number}${earlier ? ` (${earlier})` : ''} ${amount.toFixed(decimalsOf(one.currency))}`;
+      texts.get(items.get(one[item])!.source_record)![other.document.kind === 'opening' ? 'settled_opening' : 'settled'].push(text);
     }
     return documents.map((one) => {
       const money = moneyAccounts.get(one.money_account);
@@ -180,7 +186,7 @@ export const sheetsOf = (ctx: Ctx, made: Export, accounts: AccountsOf): Record<E
       return {
         document: one.payment_number, kind: one.kind, reverses: reversed(one.reverses), date: day(one.payment_date), ...partner(one[partyOf(side)]), money_account: money?.name ?? null, account: money?.account ?? null, method: one.method,
         reference: one.reference ?? null, currency: one.currency, amount: signed(one, one.amount), account_currency: isOther ? money.currency : null, account_amount: isOther ? signed(one, one.account_amount) : null,
-        settled: (texts.get(one.id) ?? []).join('; ').slice(0, 32000) || null,
+        ...Object.fromEntries(Object.entries(texts.get(one.id)!).map(([column, those]) => [column, inOneCell(those)])),
       };
     });
   };

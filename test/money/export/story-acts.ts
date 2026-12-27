@@ -52,15 +52,13 @@ const sameExport = async (name: string, stage: Stage, model: Model) => {
   const documentOf = (item: string) => item.split('/')[0];
   const isBill = new Set(money.bills());
   const kindOf = (document: string) => (isBill.has(document) ? money.showBill(document).kind : 'payment');
-  // In the files a credit has its amounts above zero.
-  const sign = (kind: string, amount: unknown) => number(kind === 'credit' ? -Number(amount) : amount);
 
   expect((await column(id, 'customers', 'party_code')).sort()).toEqual([...there.customers].sort());
   expect((await column(id, 'suppliers', 'party_code')).sort()).toEqual([...there.suppliers].sort());
 
   const bills = [...(await sheet(id, 'sales_bills')), ...(await sheet(id, 'purchase_bills'))];
   expect(sorted(bills.map((row) => ({
-    id: told(row.document), kind: row.kind, partner: row.party_code, date: day(row.date), due: day(row.due_date), currency: row.currency, total: sign(row.kind, row.total), company: sign(row.kind, row.company_amount), reverses: told(row.reverses),
+    id: told(row.document), kind: row.kind, partner: row.party_code, date: day(row.date), due: day(row.due_date), currency: row.currency, total: number(row.total), company: number(row.company_amount), reverses: told(row.reverses),
   })))).toEqual(sorted(there.bills.map((bill) => ({
     id: bill.id, kind: bill.kind, partner: bill.partner, date: bill.date, due: bill.due, currency: bill.currency, total: number(bill.total), company: number(bill.company), reverses: bill.reverses,
   }))));
@@ -68,13 +66,13 @@ const sameExport = async (name: string, stage: Stage, model: Model) => {
 
   const lines = [...(await sheet(id, 'sales_bill_lines')), ...(await sheet(id, 'purchase_bill_lines'))];
   expect(sorted(lines.map((row) => ({
-    bill: told(row.document), line: number(row.line_number), account: row.account ?? null, amount: sign(row.kind, row.amount), credits: row.credited_is === 'settled_outside' ? 'settled outside' : told(row.credited_document),
+    bill: told(row.document), line: number(row.line_number), account: row.account ?? null, amount: number(row.amount), credits: row.credited_is === 'settled_outside' ? 'settled outside' : told(row.credited_document),
   })))).toEqual(sorted(there.lines.map((line) => ({
     bill: line.bill, line: line.line, account: line.account, amount: number(line.amount), credits: typeof line.credits === 'object' ? (line.credits?.bill ?? null) : line.credits,
   }))));
 
   const taxes = [...(await sheet(id, 'sales_bill_taxes')), ...(await sheet(id, 'purchase_bill_taxes'))];
-  expect(sorted(taxes.map((row) => ({ bill: told(row.document), rate: row.tax_rate, taxed: sign(row.kind, row.amount), tax: sign(row.kind, row.tax) }))))
+  expect(sorted(taxes.map((row) => ({ bill: told(row.document), rate: row.tax_rate, taxed: number(row.amount), tax: number(row.tax) }))))
     .toEqual(sorted(there.taxes.map(({ bill, rate, taxed, tax }) => ({ bill, rate, taxed: number(taxed), tax: number(tax) }))));
 
   const payments = [...(await sheet(id, 'customer_payments')), ...(await sheet(id, 'supplier_payments'))];
@@ -84,7 +82,7 @@ const sameExport = async (name: string, stage: Stage, model: Model) => {
   }));
   expect(sorted(payments.map((row) => ({
     id: told(row.document), kind: String(row.kind).replace('_', ' '), partner: row.party_code, date: day(row.date), account: row.money_account, currency: row.currency, amount: number(row.amount),
-    inAccount: row.account_amount == null ? null : number(row.account_amount), reverses: told(row.reverses), settled: settledIn(row.settled as string),
+    inAccount: row.account_amount == null ? null : number(row.account_amount), reverses: told(row.reverses), settled: settledIn([row.settled, row.settled_opening].filter(Boolean).join('; ')),
   })))).toEqual(sorted(there.payments.map((one) => ({
     id: one.id, kind: one.kind, partner: one.partner, date: one.date, account: one.account, currency: one.currency, amount: number(one.amount), inAccount: one.inAccount === null ? null : number(one.inAccount), reverses: one.reverses,
     settled: sorted(one.settled.map(({ item, amount }) => ({ document: documentOf(item), amount: number(amount) }))),

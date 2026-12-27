@@ -82,7 +82,13 @@ describe('An export of a large month, on PostgreSQL', () => {
       expect(performance.now() - from).toBeLessThan(onThisMachine(600_000));
     }
     measured['Take Back'] = performance.now() - from;
-    expect(await office.app.database.query('select 1 from erp_export_row limit 1')).toEqual([]);
+    // Its files are deleted after that, and nobody waits for it.
+    while ((await exportOf()).clearing) {
+      await new Promise((done) => setTimeout(done, 1_000));
+      expect(performance.now() - from).toBeLessThan(onThisMachine(900_000));
+    }
+    measured['until its files are gone'] = performance.now() - from;
+    for (const table of ['erp_export_file', 'erp_export_row', 'erp_export_invoice_row', 'erp_export_match']) expect(await office.app.database.query(`select 1 from ${table} limit 1`), table).toEqual([]);
     console.log(`${COUNT} bills, ${files.length} files, ${files.reduce((sum, file) => sum + Number(file.rows), 0)} rows\n${Object.entries(measured).map(([what, ms]) => `${what}: ${Math.round(ms)} ms`).join('\n')}`);
   }, 1_500_000);
 });

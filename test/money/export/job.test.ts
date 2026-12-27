@@ -54,6 +54,27 @@ it('finishes an export that a button left, and one that was being taken back', a
 
   await left(id as string, { status: 'taking_back' });
   await work();
-  expect(await exportOf(id as string)).toMatchObject({ status: 'taken_back', busy: null });
+  expect(await exportOf(id as string)).toMatchObject({ status: 'taken_back', busy: null, clearing: null });
   expect([await office.documentsIn(id as string), await office.filesOf(id as string), await office.rows('erp_export_row')]).toEqual([[], [], []]);
+});
+
+it('deletes the files of an export that was taken back, which another one does not wait for', async () => {
+  const { data: { id } } = await office.make();
+  const [file] = await office.filesOf(id);
+  expect(file).toBeTruthy();
+  // As a button leaves it that had no time for the files: what was in it is free.
+  for (const object of ['erp_sales_bill', 'erp_export_match']) for (const row of await office.rows(object, { accounting_export: id })) {
+    const engine = office.stack.kernel.getService<any>('objectql');
+    if (object === 'erp_sales_bill') await engine.update(object, { id: row.id, accounting_export: null }, { context: { isSystem: true } });
+    else await engine.delete(object, { where: { id: row.id }, context: { isSystem: true } });
+  }
+  await left(id, { status: 'taken_back', busy: null, clearing: true });
+  const next = await office.make();
+  expect(next).toMatchObject({ ok: true, data: { status: 'made' } });
+  const files = await office.filesOf(next.data.id);
+  await work();
+  expect(await exportOf(id)).toMatchObject({ status: 'taken_back', busy: null, clearing: null });
+  expect(await office.filesOf(id)).toEqual([]);
+  // Those of the other one stay.
+  expect(await office.filesOf(next.data.id)).toEqual(files);
 });

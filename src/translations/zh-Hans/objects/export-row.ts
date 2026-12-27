@@ -60,7 +60,8 @@ export const erp_export_row: ObjectTranslationData = {
     exchange_rate: { label: '汇率' },
     account_amount: { label: '入账金额' },
     account_currency: { label: '账户币种' },
-    settled: { label: '已结清' },
+    settled: { label: '核销的单据' },
+    settled_opening: { label: '核销的期初款项' },
   },
   _views: { default: { label: '全部内容' } },
 };
