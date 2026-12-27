@@ -24,7 +24,7 @@ export const acceptDifference = async (_input: unknown, ctx: ActionContext<'erp_
     // Post says what else is wrong. What has no price yet is no difference, and an entered one takes the acceptance back.
     const known = lines.filter((line) =>
       (line.price != null || line.amount_typed) && (!line.order_line || goods.order_line.has(line.order_line)) && (!line.movement_line || goods.movement_line.has(line.movement_line)));
-    const items = await byId(ctx, 'erp_item', known.map((line) => line.item), ['code', 'decimals', 'may_exceed_percent']);
+    const items = await byId(ctx, 'erp_item', known.map((line) => line.item), ['code', 'decimals']);
     const differences = async () => {
       if (bill.kind === 'bill') return differencesOn(ctx, bill, known, await amountsOf(ctx, POSTED.purchase, bill, known), goods, items);
       if (bill.kind !== 'credit') return [];

@@ -6,7 +6,7 @@ import { AcceptDifference, PostPurchaseBill, ReversePurchaseBill } from '../../s
 import { refusedWith, type Acts, type Stage, type Trade } from '../movements/storyteller';
 import type { Answer } from '../kit/app';
 import type { Model } from '../oracle/model';
-import type { MoneyKind, MoneyStep, MoneyWho } from '../oracle/money-story';
+import type { MoneyStep, MoneyWho } from '../oracle/money-story';
 import { NOT_THEIRS, orderIdOf, orderOf, orderLine, ordersTold, saveLines, trade } from '../orders/storyteller';
 import { MONEY_RECORDS } from './accounts-office';
 import { paying } from './payment-steps';
@@ -117,9 +117,11 @@ export const billActs: Acts = {
       kind: bill.kind.replace(' ', '_'), [party]: room.idOf(bill.partner), bill_date: bill.date, ...(bill.currency ? { currency: bill.currency } : {}),
       ...(bill.terms === undefined ? {} : { payment_terms: named(bill.terms) }), ...(bill.due ? { due_date: bill.due } : {}), ...(bill.useDeposits === undefined ? {} : { use_deposits: bill.useDeposits }),
       ...(bill.amount === undefined ? {} : { opening_amount: Number(bill.amount), ...(side === 'sales' ? { reference: bill.reference ?? null } : {}) }), ...(bill.kind === 'settled outside' ? { note: 'Billed in the old system.' } : {}),
-      ...(side === 'purchase' ? { supplier_bill_number: bill.number ?? null, total_on_paper: bill.paper === undefined ? null : Number(bill.paper) } : {}),
+      ...(side === 'purchase' ? { supplier_bill_number: bill.number ?? null, total_on_paper: bill.paper === undefined ? null : Number(bill.paper), another_paper: false } : {}),
     };
-    const taxes = (id: string) => (side === 'purchase' ? typeTaxes(id, bill.taxes ?? {}, by, stage) : undefined);
+    // *Another Paper* is ticked last: what is ticked together with a new number says nothing about it.
+    const taxes = async (id: string) =>
+      (side === 'purchase' ? await typeTaxes(id, bill.taxes ?? {}, by, stage) : undefined) ?? (bill.anotherPaper ? await room.call(AS[by], 'PATCH', `/data/${object}/${id}`, { another_paper: true }) : undefined);
     if (old) {
       let changed = await saveLines(stage, AS[by], `${object}_line`, field, old, head, lines);
       // Another bill date moves the due date, unless another one is entered with it (rule 54). Whoever wants the one that was there enters it once more.
@@ -313,7 +315,8 @@ const same = (sides: Side[]): Trade['same'] => async (stage, model) => {
 
 const LATER = { credits: false, payments: false, matching: false, 'credit limits': false, 'closed accounts': false, exports: false };
 /** For `tellStories`: a story of stage 2 with bills and what is brought over. What the later cards of stage 3 build is left out. */
-const withBills = (sides: Side[], more: Partial<Record<MoneyKind, boolean>>): Trade => ({
+type More = NonNullable<Trade['money']>;
+const withBills = (sides: Side[], more: More): Trade => ({
   ...trade(),
   money: { ...LATER, "suppliers' bills": sides.includes('purchase'), ...more },
   empty: async (room) => {
@@ -335,6 +338,6 @@ const withBills = (sides: Side[], more: Partial<Record<MoneyKind, boolean>>): Tr
     return 'bill' in step && typeof step.bill === 'string' && !model.money.bills().includes(step.bill) && !bills.has(step.bill);
   },
 });
-export const billsToCustomers = (more: Partial<Record<MoneyKind, boolean>> = {}) => withBills(['sales'], more);
+export const billsToCustomers = (more: More = {}) => withBills(['sales'], more);
 /** Of both sides, because suppliers bill what customers ordered. */
-export const billsOfBothSides = (more: Partial<Record<MoneyKind, boolean>> = {}) => withBills(['sales', 'purchase'], more);
+export const billsOfBothSides = (more: More = {}) => withBills(['sales', 'purchase'], more);

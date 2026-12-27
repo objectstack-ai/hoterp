@@ -60,6 +60,7 @@ const TABLE = {
   'write off for any reason': ['accounts manager'],
   'set a credit limit': ['accounts manager'],
   'approve credit': ['accounts manager'],
+  'take an approval back': ['accounts manager'],
   'close the accounts': ['accounts manager'],
   'make an export': ['accounts', 'accounts manager'],
   'take back an export': ['accounts manager'],

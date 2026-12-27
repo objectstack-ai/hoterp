@@ -21,10 +21,13 @@ Accounts can press **Bill**, **Credit**, **Post** and **Pay**. What goes beyond 
 
 From a receipt, the draft has what that receipt brought and what is still here. From an order, it has everything that came for it. What another draft holds already is left out.
 
-Goods that still wait for inspection, or are held because they are not OK, are on the draft too, because the supplier bills what they sent. The answer of **Bill** names those lines, with the inspection or the
+Goods that still wait for inspection, or are held because their inspection found them not OK, are on the draft too, because the supplier bills what they sent. The answer of **Bill** names those lines, with the inspection or the
 hold of each, and you decide whether to pay before that is settled. More about them: [Held Goods](./erp_quality_held_goods.md).
 
 The same number is posted only once for a supplier, so a paper that arrives twice, by mail and by e-mail, is not paid twice. A credit may have the number of a bill.
+
+A number that differs only in spaces, hyphens or other signs, such as *INV 1001* beside *INV-1001*, is asked about too: **Post** names the bill that has the other one, with its date and its total. If it is the same
+paper, delete the draft. If it is not, tick **Another Paper** on the draft and post it. When you change the number or the supplier afterwards, HotERP asks again.
 
 ## Taking a Photo of the Paper
 
@@ -37,7 +40,7 @@ the same place. More about it: [Pictures and Attachments](./erp_basics_files.md)
 |---|---|
 | **Freight and other charges** | Add a line, choose a category and enter the price. |
 | **A lower price or quantity** | Enter it. Nobody has to agree. |
-| **A higher price, or more than was ordered** | Enter it, then ask Purchasing or an accounts manager to press **Accept Difference** on the draft. |
+| **A higher price, or more than came and is still to come** | Goods of an order that was closed without them count as more, and so do goods that you sent back. Enter it, then ask Purchasing or an accounts manager to press **Accept Difference** on the draft. |
 | **Goods that have not come yet** | Enter the quantity on the paper. For goods that are not on the draft, add a line and choose the **Order Line**. When nothing of the order has come yet, **Bill** makes no draft: enter a new bill and do the same there. See *Billed, Not Here* below. |
 | **A cent more or less** | Type the amount of the line, or the tax under **Tax by Rate**, as it stands on the paper. An amount may be off by five of the smallest unit of the currency, such as five cents or five yen, a tax by 1 percent if that is more. Beyond that, somebody has to accept it. |
 | **Another tax rate** | Choose it on the line. |
@@ -47,7 +50,7 @@ has come up before it is posted: another bill has taken the quantity meanwhile, 
 
 ## Billed, Not Here
 
-Some suppliers bill before they deliver. That is no difference as long as the quantity was ordered: post the bill. **Money › Billed, Not Here** lists what you were billed for and have not received, with what is
+Some suppliers bill before they deliver. That is no difference as long as the goods are still to come: post the bill. **Money › Billed, Not Here** lists what you were billed for and have not received, with what is
 still to come and when. Look there before you pay. What was bought without an order is listed apart, under **Money › Bought Without an Order, Not Here**.
 
 A purchase order says under **Billed** whether **Nothing**, a part (**Partly**) or **All** of it is billed: see [How Far an Order Is Billed](./erp_money_billing.md#how-far-an-order-is-billed).
@@ -134,8 +137,9 @@ The message names the line and what to do. The most frequent ones:
 |---|---|
 | **The total on the paper is …, and here it is …** | Look for the line that differs, or for freight that is missing. |
 | **… already has …** | This paper has been posted before. Delete the draft. |
+| **… Only spaces, hyphens or other signs differ** | A bill with almost the same number is posted. If it is this paper, delete the draft. If not, tick **Another Paper** and post it. |
 | **… on a draft that is not an opening bill** | Comes from an import. Somebody has entered this paper by hand, as a bill or a credit. Keep one of the two: delete that draft, or leave the row out. |
-| **… can press Accept Difference** | The bill asks for more than the order. Purchasing or an accounts manager looks at it and accepts it. |
+| **… can press Accept Difference** | The bill asks for a higher price than the order, or for more than came and is still to come. Purchasing or an accounts manager looks at it and accepts it. |
 | **… is being changed** | Somebody has reopened the order. Ask Purchasing to confirm it. |
 | **At most … can be credited** | The others are here, and have to go back first: with **Return** on the receipt of an order. Goods bought without an order have no **Return**: they go back with a stock movement, and are credited with **Price Only**. |
 | **No exchange rate** | Ask an accounts manager to enter the rate of the currency for the day of the bill. |
