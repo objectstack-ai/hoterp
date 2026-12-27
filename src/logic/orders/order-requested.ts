@@ -80,7 +80,8 @@ export const orderRequested = async (input: Chosen, ctx: ActionContext<'erp_purc
     const left = { not_open: [] as Left[], no_item: [] as Left[], drafts: [] as Left[], no_warehouse: [] as Left[], named: [] as Left[], no_supplier: [] as Left[] };
     const partly: Left[] = [];
     const bySupplier = new Map<string, LineToOrder[]>();
-    const placed: string[] = [];
+    /** Lines that get the warehouse, by their units. */
+    const placed = new Map<string, string[]>();
     for (const line of picked) {
       const item = items.get(line.item!);
       const { request_number, status } = requestOf(line);
@@ -98,7 +99,7 @@ export const orderRequested = async (input: Chosen, ctx: ActionContext<'erp_purc
       const supplier = chosen ? chosen.id : item.preferred_supplier;
       if (!supplier || !isActive(suppliers.get(supplier))) { leave('no_supplier'); continue; }
       if (one.drafts.length) partly.push(one);
-      if (without) placed.push(line.id);
+      if (without) placed.set(line.base_unit + '|' + line.unit, [...(placed.get(line.base_unit + '|' + line.unit) ?? []), line.id]);
       bySupplier.set(supplier, [...(bySupplier.get(supplier) ?? []), {
         item: item.id, warehouse: without ? place!.id : line.warehouse || null, base_unit: item.base_unit, purchase_request_line: line.id, sales_order_line: line.sales_order_line || null,
         work_order_material: line.work_order_material || null,
@@ -112,10 +113,11 @@ export const orderRequested = async (input: Chosen, ctx: ActionContext<'erp_purc
       const found = (Object.keys(left) as (keyof typeof left)[]).filter((why) => left[why].length)
         .map((why): Finding => ({ reason: why, params: { items: lineNames(left[why])!, ...(why === 'drafts' ? { drafts: allDrafts(left.drafts) } : {}) } }));
       if (besides.length) found.push({ reason: 'part_on_drafts', params: { items: lineNames(besides)!, drafts: allDrafts(besides) } });
-      refuseAll('NOTHING_TO_ORDER', found, {}, null);
+      refuseAll('NOTHING_TO_ORDER', found, {}, null, 7); // all there are: each of them names lines or drafts that the reader has to know
     }
-    // ⛔ One by one: the hook of the line writes its unit into what is saved, and a write of several lines at once would give all of them the unit of one.
-    for (const id of placed) await ctx.api.object('erp_purchase_request_line').update({ id, warehouse: place!.id });
+    // ⛔ Only lines with the same units at once: the hook of the line writes its units into what is saved, and all lines of one write get those of one of them.
+    for (const ids of placed.values())
+      for (const some of inChunks(ids, 100)) await ctx.api.object('erp_purchase_request_line').update({ warehouse: place!.id }, { multi: true, where: { id: { $in: some } } });
     return makeOrders(ctx, bySupplier, suppliers, {
       on_drafts: withDrafts(left.drafts),
       partly: withDrafts(partly),

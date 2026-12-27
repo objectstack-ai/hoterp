@@ -332,6 +332,7 @@ describe('Purchase requests, the worked examples', () => {
     await prefers('OIL', 'PAINTCO');
     const other = await room.orderLow([level, await room.level('OIL', 5, 10)]);
     expect(other.data).toMatchObject({ no_supplier: 'SCREW @ MAIN', part_on_drafts: [{ item: 'SCREW', warehouse: 'MAIN', drafts: number }] });
+    expect(other.data).not.toHaveProperty('redirectUrl'); // the dialog has to be read
     const chosen = await room.orderLow([level], 'PAINTCO');
     expect((await room.purchaseOrders()).at(-1)!.lines).toEqual([['SCREW', 'MAIN', 6, piece]]);
     expect(chosen.data).toMatchObject({ partly: [{ item: 'SCREW', drafts: number }] });

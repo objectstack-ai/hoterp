@@ -254,6 +254,37 @@ describe('Purchase requests, the rules', () => {
       expect((await room.order(open.lines, 'MILL')).data).toMatchObject({ no_warehouse: `${open.number} · 2 DESK` });
     });
 
+    it('Order says every reason why nothing was ordered, also when all seven come together', async () => {
+      const { number, lines } = await room.requested([[null, 1, { description: 'office chair, blue' }], ['DESK', 1], ['DESK', 2, { warehouse: null }], ['DESK', 10, { warehouse: null }], ['DESK', 4]]);
+      const closed = await room.requested([['DESK', 3]]);
+      await room.asks('close', closed.id);
+      await bought([{ quantity: 1, request: lines[1] }]);
+      await bought([{ quantity: 4, request: lines[3] }]);
+      await bought([{ quantity: 3, request: lines[4] }]);
+      const [all, part, other] = (await room.purchaseOrders()).map((order) => order.number);
+      const answer = await room.order([...lines, ...closed.lines]);
+      expect(answer).toMatchObject({ ok: false, status: 409, code: 'NOTHING_TO_ORDER' });
+      expect(answer.message!.split('\n').sort()).toEqual([
+        `Nothing is open any more: ${closed.number} · 1 DESK.`,
+        `These lines have no item yet: ${number} · 1. Press Set Item on each of them.`,
+        `These drafts already ask for ${number} · 2 DESK: ${all}.`,
+        `These lines have no warehouse yet: ${number} · 3 DESK. Choose one when you press Order, or press Set Item on each of them.`,
+        `These lines have no warehouse, and an order names them already, so they get none: ${number} · 4 DESK. Order the rest by hand, with the line under For Request Line.`,
+        `No active supplier is preferred for ${number} · 5 DESK. Choose one on the item, or name a supplier when you press Order.`,
+        `These drafts already ask for a part of ${number} · 4 DESK, ${number} · 5 DESK: ${part}, ${other}.`,
+        'Nothing was ordered.',
+      ].sort());
+      // Beside something that is ordered, the window names the drafts too.
+      const { lines: [screws] } = await room.requested([['SCREW', 5]]);
+      await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('SCREW')}`, { preferred_supplier: room.idOf('MILL') });
+      try {
+        const { data } = await room.order([lines[4], screws]);
+        expect(data).toMatchObject({ made: [{ lines: '1' }], no_supplier: `${number} · 5 DESK`, part_on_drafts: [{ line: `${number} · 5 DESK`, drafts: other }] });
+      } finally {
+        await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('SCREW')}`, { preferred_supplier: null });
+      }
+    });
+
     describe('a warehouse for the lines without one', () => {
       const without = async (quantity = 10) => (await room.requested([['DESK', quantity, { warehouse: null }]])).lines[0];
       const order = (line: string, supplier: string | undefined = 'MILL') => room.order([line], supplier, 'purchasing', 'SHOP');

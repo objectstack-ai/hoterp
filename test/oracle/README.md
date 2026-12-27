@@ -142,7 +142,7 @@ levels and *Request what is missing*. A story with `trade` alone is the same as 
   when `Books` has `requests`, and the request line that each purchase order line names.
 - *Order* answers `made`, `drafts` and `leftLines` with a reason for each line that it left; *Request* on levels `left`, as *Order* does.
 - `orderRequested(lines, as, { supplier, warehouse, by })`: `warehouse` is the *warehouse for lines without one* (rule 47). A line that got it is not
-  named in the answer: `request(id)` shows it on the line, and the draft has it too. A line without a warehouse that an order names keeps none, and is left with *no
+  named in the answer: `request(id)` shows it on the line, and the draft has it too. A line without a warehouse that an order names, cancelled ones not counted, keeps none, and is left with *no
   warehouse*, or with *nothing left to order* where drafts ask for all of it. An inactive one refuses everything, with rule 29 as an inactive supplier.
 - `story({ …, trade: true, requests: true, warehouseForLines: true })` presses *Order* with such a warehouse now and then: the step `order requested` has a `warehouse`,
   sometimes the inactive one of the world. It also submits requests with stock items that name no warehouse, some of them named by an order that is a draft,
