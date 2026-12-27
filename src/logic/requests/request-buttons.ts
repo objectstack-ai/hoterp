@@ -113,7 +113,7 @@ export const setRequestedItem = async (input: { item?: string; warehouse?: strin
     if (order) throw { code: 'REQUEST_IS_ORDERED', reason: 'item', params: { document, order, line: String(line.line_number) } };
     const warehouse = input.warehouse || (item.kind === 'service' ? null : line.warehouse) || null;
     const refuseUnit = (params: Record<string, string>, unit: string, units: string[]) => {
-      throw { code: 'UNIT_NOT_OF_REQUESTED', params: { ...params, document: document!, unit, units: units.join(', ') } };
+      throw { code: 'UNIT_NOT_OF_REQUESTED', params: { ...params, document: document!, unit, units } };
     };
     const [next] = await workOut(ctx, document!, [{ ...line, item: item.id, warehouse, base_unit: null, settled: item.id === line.item }], refuseUnit);
     await Line.update({ ...next, item: item.id, warehouse });
