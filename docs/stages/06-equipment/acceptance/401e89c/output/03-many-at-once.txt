@@ -1,0 +1,149 @@
+Run on 401e89c19d4cf3cbf3f118d7afc24ab75569785c, platform 0.0.0-next-20261227041111, Node 22.24.0, PostgreSQL 16.16
+
+######## conc.mjs
+EX-06-36 round 1 {"ok":20} 7018 ms
+EX-06-36 ok   repairs, standstills: [20,1]
+EX-06-36 round 2 {"ok":20} 5786 ms
+EX-06-36 ok   repairs, standstills: [20,1]
+EX-06-36 round 3 {"ok":20} 6403 ms
+EX-06-36 ok   repairs, standstills: [20,1]
+EX-06-36 round 4 {"ok":20} 6262 ms
+EX-06-36 ok   repairs, standstills: [20,1]
+EX-06-36 round 5 {"ok":20} 5889 ms
+EX-06-36 ok   repairs, standstills: [20,1]
+EX-06-28 round 1 {"ok":1,"JOB_ALREADY_DONE \"MJ-… is already done.\"":19}
+EX-06-28 ok   one succeeds, next: [1,"2027-02-12",1]
+EX-06-28 round 2 {"ok":1,"JOB_ALREADY_DONE \"MJ-… is already done.\"":19}
+EX-06-28 ok   one succeeds, next: [1,"2027-02-12",1]
+EX-06-28 round 3 {"ok":1,"JOB_ALREADY_DONE \"MJ-… is already done.\"":19}
+EX-06-28 ok   one succeeds, next: [1,"2027-02-12",1]
+EX-06-28 round 4 {"ok":1,"JOB_ALREADY_DONE \"MJ-… is already done.\"":19}
+EX-06-28 ok   one succeeds, next: [1,"2027-02-12",1]
+EX-06-28 round 5 {"ok":1,"JOB_ALREADY_DONE \"MJ-… is already done.\"":19}
+EX-06-28 ok   one succeeds, next: [1,"2027-02-12",1]
+EX-06-54 {"ok":1,"NOTHING_TO_ASK_FOR \"Every part of MJ-… has already been asked for.\"":1}
+EX-06-54 ok   drafts: [[["BELT",1]]]
+EX-06-54 ok   drafts: [[["BELT",1]]]
+EX-06-54 ok   drafts: [[["BELT",1]]]
+EX-06-54 ok   drafts: [[["BELT",1]]]
+EX-06-54 ok   drafts: [[["BELT",1]]]
+EX-06-54 ok   drafts: [[["BELT",1]]]
+EX-06-54 ok   drafts: [[["BELT",1]]]
+EX-06-54 ok   drafts: [[["BELT",1]]]
+EX-06-54 ok   drafts: [[["BELT",1]]]
+EX-06-54 ok   drafts: [[["BELT",1]]]
+EX-06-54 ok   Marcus is told: 1
+EX-06-55 true  false Lift (LIFT-4JRHR) is inactive, so no fault is reported on it.
+EX-06-55 ok   inactive with an unfinished job: 0
+EX-06-55 ok   exactly one of the two went through: 20
+EX-06-55 false Enter a result for 1. A.
+MJ-000322 is not finished yet. true 
+EX-06-55 ok   done with a step without a result: 0
+EX-06-55 ok   one of the two refused: 20
+EX-06-53 plan 1 {"ok":1,"PLAN_HAS_JOB \"Service 4JRIW on Lift (LIFT-4JRIV) already has a job that is not finished: MJ-…, due on 20\"":19}
+EX-06-53 ok   jobs, steps: [1,["A","B"]]
+EX-06-53 ok   all others are told the number: true
+EX-06-53 plan 2 {"ok":1,"PLAN_HAS_JOB \"Service 4JRIY on Lift (LIFT-4JRIX) already has a job that is not finished: MJ-…, due on 20\"":19}
+EX-06-53 ok   jobs, steps: [1,["A","B"]]
+EX-06-53 ok   all others are told the number: true
+EX-06-53 plan 3 {"ok":1,"PLAN_HAS_JOB \"Service 4JRJ0 on Lift (LIFT-4JRIZ) already has a job that is not finished: MJ-…, due on 20\"":19}
+EX-06-53 ok   jobs, steps: [1,["A","B"]]
+EX-06-53 ok   all others are told the number: true
+EX-06-53 plan 4 {"ok":1,"PLAN_HAS_JOB \"Service 4JRJ2 on Lift (LIFT-4JRJ1) already has a job that is not finished: MJ-…, due on 20\"":19}
+EX-06-53 ok   jobs, steps: [1,["A","B"]]
+EX-06-53 ok   all others are told the number: true
+EX-06-53 plan 5 {"ok":1,"PLAN_HAS_JOB \"Service 4JRJ4 on Lift (LIFT-4JRJ3) already has a job that is not finished: MJ-…, due on 20\"":19}
+EX-06-53 ok   jobs, steps: [1,["A","B"]]
+EX-06-53 ok   all others are told the number: true
+EX-06-10 ok   one server: jobs, plans, steps, parts: [200,200,1600,400]
+EX-06-10 runs ["success 57818 ms"]
+EX-06-10 ok   one notice for each: [200,200]
+
+######## conc.mjs: three servers
+EX-06-10 ok   three servers: jobs, plans, steps, parts: [200,200,1600,400]
+EX-06-10 runs ["success 31391 ms","success 31199 ms","success 30343 ms"]
+EX-06-10 ok   one notice for each: [200,200]
+total {"good":2,"bad":0}
+
+######## conc2.mjs, while other tests ran on the machine
+many ok   round 1: 20 readings of one machine: shows the highest saved; in order; saved = done: [true,true,true]
+many    {"done":12,"409 The meter of Van …) showed 1056 on 2027-01-13 already, so 1014 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1042 on 2027-01-13 already, so 1021 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1056 on 2027-01-13 already, so 1049 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1133 on 2027-01-13 already, so 1063 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1084 on 2027-01-13 already, so 1070 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1105 on 2027-01-13 already, so 1091 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1105 on 2027-01-13 already, so 1098 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1133 on 2027-01-13 already, so 1126 on 2027-01-13 is ":1}
+many ok   round 2: 20 readings of one machine: shows the highest saved; in order; saved = done: [true,true,true]
+many    {"409 The meter of Van …) showed 1119 on 2027-01-13 already, so 1000 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1126 on 2027-01-13 already, so 1007 on 2027-01-13 is ":1,"done":9,"409 The meter of Van …) showed 1133 on 2027-01-13 already, so 1028 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1126 on 2027-01-13 already, so 1035 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1133 on 2027-01-13 already, so 1042 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1077 on 2027-01-13 already, so 1056 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1077 on 2027-01-13 already, so 1063 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1091 on 2027-01-13 already, so 1070 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1119 on 2027-01-13 already, so 1084 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1112 on 2027-01-13 already, so 1098 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1112 on 2027-01-13 already, so 1105 on 2027-01-13 is ":1}
+many ok   round 3: 20 readings of one machine: shows the highest saved; in order; saved = done: [true,true,true]
+many    {"409 The meter of Van …) showed 1007 on 2027-01-13 already, so 1000 on 2027-01-13 is ":1,"done":12,"409 The meter of Van …) showed 1126 on 2027-01-13 already, so 1014 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1028 on 2027-01-13 already, so 1021 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1042 on 2027-01-13 already, so 1035 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1056 on 2027-01-13 already, so 1049 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1077 on 2027-01-13 already, so 1063 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1091 on 2027-01-13 already, so 1070 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1091 on 2027-01-13 already, so 1084 on 2027-01-13 is ":1}
+many ok   round 4: 20 readings of one machine: shows the highest saved; in order; saved = done: [true,true,true]
+many    {"409 The meter of Van …) showed 1133 on 2027-01-13 already, so 1000 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1133 on 2027-01-13 already, so 1007 on 2027-01-13 is ":1,"done":8,"409 The meter of Van …) showed 1133 on 2027-01-13 already, so 1021 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1133 on 2027-01-13 already, so 1028 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1070 on 2027-01-13 already, so 1042 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1063 on 2027-01-13 already, so 1049 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1091 on 2027-01-13 already, so 1056 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1133 on 2027-01-13 already, so 1077 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1091 on 2027-01-13 already, so 1084 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1105 on 2027-01-13 already, so 1098 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1133 on 2027-01-13 already, so 1112 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1126 on 2027-01-13 already, so 1119 on 2027-01-13 is ":1}
+many ok   round 5: 20 readings of one machine: shows the highest saved; in order; saved = done: [true,true,true]
+many    {"done":12,"409 The meter of Van …) showed 1028 on 2027-01-13 already, so 1007 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1133 on 2027-01-13 already, so 1014 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1126 on 2027-01-13 already, so 1035 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1091 on 2027-01-13 already, so 1042 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1126 on 2027-01-13 already, so 1063 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1091 on 2027-01-13 already, so 1077 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1126 on 2027-01-13 already, so 1105 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1126 on 2027-01-13 already, so 1119 on 2027-01-13 is ":1}
+many ok   round 1: 10 press Replace Meter with 101 and 0: [true,true]
+many    {"done":1,"409 Dana Whitfield replaced the meter of Saw …) with the same two numbers at 2027-01":9} shows [0,101]
+many ok   round 2: 10 press Replace Meter with 101 and 0: [true,true]
+many    {"done":1,"409 Dana Whitfield replaced the meter of Saw …) with the same two numbers at 2027-01":9} shows [0,101]
+many ok   round 3: 10 press Replace Meter with 101 and 0: [true,true]
+many    {"done":1,"409 Dana Whitfield replaced the meter of Saw …) with the same two numbers at 2027-01":9} shows [0,101]
+many ok   round 4: 10 press Replace Meter with 101 and 0: [true,true]
+many    {"done":1,"409 Dana Whitfield replaced the meter of Saw …) with the same two numbers at 2027-01":9} shows [0,101]
+many ok   round 5: 10 press Replace Meter with 101 and 0: [true,true]
+many    {"done":1,"409 Dana Whitfield replaced the meter of Saw …) with the same two numbers at 2027-01":9} shows [0,101]
+many ok   round 1: Correct Reading twice, Finish of the next job and a reading at once: next due follows, the job shows its reading: [1800,660]
+many    done | done | done | done
+many ok   round 2: Correct Reading twice, Finish of the next job and a reading at once: next due follows, the job shows its reading: [1800,660]
+many    done | done | done | done
+many ok   round 3: Correct Reading twice, Finish of the next job and a reading at once: next due follows, the job shows its reading: [1800,660]
+many    done | done | done | done
+many ok   round 4: Correct Reading twice, Finish of the next job and a reading at once: next due follows, the job shows its reading: [1800,660]
+many    done | done | done | done
+many ok   round 5: Correct Reading twice, Finish of the next job and a reading at once: next due follows, the job shows its reading: [1800,660]
+many    done | done | done | done
+many ok   round 1: 10 copy one plan to one machine: one plan: 1
+many    {"done":10} {"1 copies":1,"0 copies":9}
+many ok   round 2: 10 copy one plan to one machine: one plan: 1
+many    {"done":10} {"1 copies":1,"0 copies":9}
+many ok   round 3: 10 copy one plan to one machine: one plan: 1
+many    {"done":10} {"1 copies":1,"0 copies":9}
+many beside the check: {"409 The meter of Van …) showed 602 on 2027-01-13 already, so 601 on 2027-01-13 is to":2,"done":117,"500 Action 'erp_make_maintenance_job_now' timed out: it exceeded its 30000 ms time l":1}
+many ok   40 plans, readings and Make Job Now beside the check: one job each, due at 600, run 602: 40
+total {"good":19,"bad":0}
+
+######## conc2.mjs again, with nothing else running
+many ok   round 1: 20 readings of one machine: shows the highest saved; in order; saved = done: [true,true,true]
+many    {"done":11,"409 The meter of Van …) showed 1021 on 2027-01-13 already, so 1014 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1035 on 2027-01-13 already, so 1028 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1063 on 2027-01-13 already, so 1042 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1063 on 2027-01-13 already, so 1056 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1084 on 2027-01-13 already, so 1070 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1084 on 2027-01-13 already, so 1077 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1126 on 2027-01-13 already, so 1091 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1105 on 2027-01-13 already, so 1098 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1133 on 2027-01-13 already, so 1119 on 2027-01-13 is ":1}
+many ok   round 2: 20 readings of one machine: shows the highest saved; in order; saved = done: [true,true,true]
+many    {"done":14,"409 The meter of Van …) showed 1021 on 2027-01-13 already, so 1014 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1056 on 2027-01-13 already, so 1028 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1049 on 2027-01-13 already, so 1042 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1098 on 2027-01-13 already, so 1063 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1112 on 2027-01-13 already, so 1077 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1133 on 2027-01-13 already, so 1119 on 2027-01-13 is ":1}
+many ok   round 3: 20 readings of one machine: shows the highest saved; in order; saved = done: [true,true,true]
+many    {"done":14,"409 The meter of Van …) showed 1035 on 2027-01-13 already, so 1014 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1077 on 2027-01-13 already, so 1049 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1063 on 2027-01-13 already, so 1056 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1098 on 2027-01-13 already, so 1084 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1119 on 2027-01-13 already, so 1091 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1119 on 2027-01-13 already, so 1105 on 2027-01-13 is ":1}
+many ok   round 4: 20 readings of one machine: shows the highest saved; in order; saved = done: [true,true,true]
+many    {"done":13,"409 The meter of Van …) showed 1028 on 2027-01-13 already, so 1021 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1056 on 2027-01-13 already, so 1035 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1056 on 2027-01-13 already, so 1049 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1133 on 2027-01-13 already, so 1084 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1098 on 2027-01-13 already, so 1091 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1119 on 2027-01-13 already, so 1105 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1133 on 2027-01-13 already, so 1126 on 2027-01-13 is ":1}
+many ok   round 5: 20 readings of one machine: shows the highest saved; in order; saved = done: [true,true,true]
+many    {"409 The meter of Van …) showed 1007 on 2027-01-13 already, so 1000 on 2027-01-13 is ":1,"done":13,"409 The meter of Van …) showed 1042 on 2027-01-13 already, so 1028 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1042 on 2027-01-13 already, so 1035 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1105 on 2027-01-13 already, so 1056 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1133 on 2027-01-13 already, so 1077 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1098 on 2027-01-13 already, so 1091 on 2027-01-13 is ":1,"409 The meter of Van …) showed 1133 on 2027-01-13 already, so 1119 on 2027-01-13 is ":1}
+many ok   round 1: 10 press Replace Meter with 101 and 0: [true,true]
+many    {"done":1,"409 Dana Whitfield replaced the meter of Saw …) with the same two numbers at 2027-01":9} shows [0,101]
+many ok   round 2: 10 press Replace Meter with 101 and 0: [true,true]
+many    {"done":1,"409 Dana Whitfield replaced the meter of Saw …) with the same two numbers at 2027-01":9} shows [0,101]
+many ok   round 3: 10 press Replace Meter with 101 and 0: [true,true]
+many    {"done":1,"409 Dana Whitfield replaced the meter of Saw …) with the same two numbers at 2027-01":9} shows [0,101]
+many ok   round 4: 10 press Replace Meter with 101 and 0: [true,true]
+many    {"done":1,"409 Dana Whitfield replaced the meter of Saw …) with the same two numbers at 2027-01":9} shows [0,101]
+many ok   round 5: 10 press Replace Meter with 101 and 0: [true,true]
+many    {"done":1,"409 Dana Whitfield replaced the meter of Saw …) with the same two numbers at 2027-01":9} shows [0,101]
+many ok   round 1: Correct Reading twice, Finish of the next job and a reading at once: next due follows, the job shows its reading: [1800,660]
+many    done | done | done | done
+many ok   round 2: Correct Reading twice, Finish of the next job and a reading at once: next due follows, the job shows its reading: [1800,660]
+many    done | done | done | done
+many ok   round 3: Correct Reading twice, Finish of the next job and a reading at once: next due follows, the job shows its reading: [1800,660]
+many    done | done | done | done
+many ok   round 4: Correct Reading twice, Finish of the next job and a reading at once: next due follows, the job shows its reading: [1800,660]
+many    done | done | done | done
+many ok   round 5: Correct Reading twice, Finish of the next job and a reading at once: next due follows, the job shows its reading: [1800,660]
+many    done | done | done | done
+many ok   round 1: 10 copy one plan to one machine: one plan: 1
+many    {"done":10} {"1 copies":1,"0 copies":9}
+many ok   round 2: 10 copy one plan to one machine: one plan: 1
+many    {"done":10} {"1 copies":1,"0 copies":9}
+many ok   round 3: 10 copy one plan to one machine: one plan: 1
+many    {"done":10} {"0 copies":9,"1 copies":1}
+many beside the check: {"done":118,"409 The meter of Van …) showed 602 on 2027-01-13 already, so 601 on 2027-01-13 is to":2}
+many ok   40 plans, readings and Make Job Now beside the check: one job each, due at 600, run 602: 40
+total {"good":19,"bad":0}
+
