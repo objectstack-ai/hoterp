@@ -1,0 +1,8 @@
+phone en ok   on the paper: 1,199.40 and 299.85: [true,true]
+phone en ok   Deposits to Give Back shows it: true
+phone en ok   confirmed above the limit after Approve Credit: done
+phone en ok   Credit Limits names the customer and 419.79: [true,true]
+phone en ok   due date: "2027-01-09"
+phone en ok   answers with an error of the server: []
+phone en ok   pages wider than the screen: []
+7 answers as calculated, 0 not

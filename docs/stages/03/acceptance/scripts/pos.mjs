@@ -1,0 +1,1 @@
+import {site} from './lib.mjs'; const [,,port,db,...prs]=process.argv; const s=site(port,db), o=await s.as('olive.grant'); for(const x of prs){const [n,p]=x.split('='); const [{id}]=await s.sql(`select id from sys_user where email='${n}@example.com'`); const a=await o.call('POST','/data/sys_user_position',{user_id:id,position:p}); console.log(x,a.ok,a.raw??'');} process.exit(0);

@@ -1,0 +1,5 @@
+// The company currency on an installation without any record: chosen once, then it stays (rule 93). node cur0.mjs <port> <db>, before setup.mjs
+import fs from 'node:fs'; import {site,PASS} from './lib.mjs'; const [,,port,db]=process.argv; const s=site(port,db); const L=[]; const say=(...a)=>{const x='AN EMPTY INSTALLATION '+a.join(' '); L.push(x); console.log(x);};
+await s.raw(null,'POST','/auth/sign-up/email',{email:'olive.grant@example.com',password:PASS,name:'Olive Grant'}); const o=await s.as('olive.grant');
+const set=async(v)=>{const r=await o.call('PUT','/../settings/localization',{currency:v}); say('the owner chooses',v+':',r.ok?'done':`refused, "${r.message}"`); return r.ok;}; const bills=(await s.sql('select count(*)::int n from erp_sales_bill'))[0].n; say('bills there:',bills);
+const a=await set('EUR'),b=await set('USD'); say(a&&!b?'ok  ':'DIFF','the first choice is taken and the second refused'); fs.writeFileSync('/home/claude/acc/out/12-an-empty-installation.txt',L.join('\n')+'\n'); process.exit(0);
