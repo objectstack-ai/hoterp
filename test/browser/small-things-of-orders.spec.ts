@@ -74,8 +74,13 @@ for (const [screen, use] of [['a computer', { viewport: { width: 1440, height: 9
         const lines = [{ item: 'DESK', quantity: 4, price: 98.75, discount: 5 }];
         const order = side === 'purchase' ? await suppliers.bought({ lines }) : await customers.ordered({ lines });
         await openAs(page, office.app, office.users[side === 'purchase' ? 'purchasing' : 'sales'], recordOf(`${side}_order`, order.id));
-        await openTab(page, 'Lines');
         const main = page.getByRole('main');
+        // First as the page opens, under Details, then in the tab of the lines.
+        await expect(main.getByRole('tab', { name: 'Details' })).toHaveAttribute('aria-selected', 'true');
+        await expect(main.getByText('375.25').first()).toBeVisible();
+        if (screen === 'a computer') await expect(main.getByRole('row', { name: /98\.75 5\.00% .*375\.25/ })).toBeVisible();
+        await shoot(page, 'details');
+        await openTab(page, 'Lines');
         await expect(main.getByText('375.25').first()).toBeVisible();
         if (screen === 'a computer') await expect(main.getByRole('row', { name: /98\.75 5\.00% 375\.25/ })).toBeVisible();
         await shoot(page, 'lines');
