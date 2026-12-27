@@ -1,10 +1,6 @@
 import { divided, inCoins, scaled, sum } from '../amounts.js';
 import type { Ctx, Row } from '../context.js';
-import { keptWithoutCost } from '../costs/average.js';
-import { billedLines, layBills } from '../costs/billed.js';
 import { grouped, rowsBy } from '../costs/reading.js';
-import { keeps } from '../costs/receipt-costs.js';
-import { cameWith, receivedFor } from '../costs/value-rows.js';
 import { decimalsOf } from '../currencies.js';
 import { dayOf, dayText } from '../days.js';
 import { companyCurrency, rateOn, type Organization } from '../exchange-rates.js';
@@ -17,7 +13,8 @@ import { allOf, byId, inChunks, pagesOf } from '../records.js';
 import { unitsOf } from '../requests/requests.js';
 
 /**
- * What moved and is on no bill, and what is billed and did not come, at the end of a day: rules 74 and 89 of docs/stages/03/design.md, for the month in figures.
+ * What customers were delivered and is on no bill, at the end of a day: rule 89 of docs/stages/03/design.md, for the month in figures. What came from suppliers and is not billed, and the other way round, is in
+ * ../costs/on-a-day.ts.
  *
  * A line of an order knows only how much of it is to bill now. So the lines to look at are those with something to bill now, and those that something happened to after the day. ⛔ Never all lines there are: that grows
  * from year to year.
@@ -39,12 +36,11 @@ export const onDay = async (ctx: Ctx, day: string, organization: Organization): 
 const ofCompany = ({ organization }: OnDay) => (organization ? { organization_id: organization } : {});
 type Lines = { orderLines: string[]; movementLines: string[] };
 
-/** The goods lines that were billed after the day, or whose goods moved after it. */
-const changedSince = async (ctx: Ctx, side: 'sales' | 'purchase', on: OnDay): Promise<Lines> => {
+/** The goods lines of customers that were billed after the day, or whose goods moved after it. */
+const changedSince = async (ctx: Ctx, on: OnDay): Promise<Lines> => {
   const [orderLines, movementLines] = [new Set<string>(), new Set<string>()];
   if (on.day < on.today) {
     const [own, since] = [ofCompany(on), { $gt: on.day }];
-    const { bill, goods, date } = SINCE[side];
     // Of the lines only the goods that they name are kept: after a long time without a closing there are many.
     const keep = async (document: string, dated: string, fields: string[]) => {
       for await (const some of pagesOf(ctx, document as 'erp_sales_bill', { ...own, status: { $ne: 'draft' }, [dated]: since } as never, []))
@@ -53,23 +49,17 @@ const changedSince = async (ctx: Ctx, side: 'sales' | 'purchase', on: OnDay): Pr
           if (movement_line) movementLines.add(movement_line);
         }
     };
-    await keep(bill, 'bill_date', ['order_line', 'movement_line']);
-    await keep(goods, date, ['order_line']);
-    const undone = await allOf(ctx, 'erp_stock_movement', { ...own, status: 'reversal', reason: side === 'sales' ? 'sale' : 'purchase', movement_date: since }, ['reverses']);
+    await keep('erp_sales_bill', 'bill_date', ['order_line', 'movement_line']);
+    await keep('erp_delivery', 'delivery_date', ['order_line']);
+    const undone = await allOf(ctx, 'erp_stock_movement', { ...own, status: 'reversal', reason: 'sale', movement_date: since }, ['reverses']);
     for (const { id } of await rowsBy(ctx, 'erp_stock_movement_line', 'stock_movement', undone.map(({ reverses }) => reverses!), [])) movementLines.add(id);
   }
   return { orderLines: [...orderLines], movementLines: [...movementLines] };
 };
-const SINCE = {
-  sales: { bill: 'erp_sales_bill', goods: 'erp_delivery', date: 'delivery_date' },
-  purchase: { bill: 'erp_purchase_bill', goods: 'erp_purchase_receipt', date: 'receipt_date' },
-} as const;
 const together = (...some: Lines[]): Lines => ({
   orderLines: [...new Set(some.flatMap(({ orderLines }) => orderLines))].sort(), movementLines: [...new Set(some.flatMap(({ movementLines }) => movementLines))].sort(),
 });
 const idsOf = (rows: { id: string }[]) => rows.map(({ id }) => id);
-
-// ---- Delivered, not billed ----
 
 /** What is delivered on a goods line and on no bill, in whole hundred-thousandths, by the key of `goodsKey`. */
 const openOn = (days: Map<string, GoodsDay[]>, line: { order_line?: string; movement_line?: string }, day: string) => {
@@ -83,7 +73,7 @@ const openOn = (days: Map<string, GoodsDay[]>, line: { order_line?: string; move
  */
 export const deliveredNotBilled = async (ctx: Ctx, on: OnDay) => {
   const own = ofCompany(on);
-  const changed = await changedSince(ctx, 'sales', on);
+  const changed = await changedSince(ctx, on);
   const total = { at_cost: 0n, at_price: 0n };
   const add = async (orderLines: string[], movementLines: string[] = []) => {
     const part = await deliveredOn(ctx, on, { orderLines, movementLines });
@@ -165,89 +155,4 @@ const atPrice = async (ctx: Ctx, on: OnDay, ordered: { line: Row & { holds: numb
     rates.set(currency, rate);
   }
   return sum(amounts.map(({ currency, amount }) => (amount ? converted(amount, currency, rates.get(currency), on.currency) : 0n)));
-};
-
-// ---- Received, not billed, and billed, not here ----
-
-/** What came in from suppliers and is on no bill, in coins. */
-export const receivedNotBilled = async (ctx: Ctx, on: OnDay) => {
-  const own = ofCompany(on);
-  const through = { value_date: { $lte: on.day } };
-  const [expected] = await ctx.api.object('erp_value_ledger').aggregate({ where: { ...own, ...through, kind: 'price', expected: true }, aggregations: [{ function: 'sum', field: 'amount', alias: 'total' }] });
-
-  // Goods without a cost of their own came in at the average. Those that went back, or whose receipt was reversed, did so too: they are not kept.
-  const averaged = await ctx.api.object('erp_value_ledger').aggregate({
-    where: { ...own, ...through, kind: 'average', stock_ledger: { reason: 'purchase', reverses: null, quantity: { $gt: 0 } } }, groupBy: ['stock_ledger'], aggregations: [{ function: 'sum', field: 'amount', alias: 'total' }],
-  });
-  const at = new Map(averaged.flatMap(({ stock_ledger, total }) => (inCoins(total ?? 0, on.currency) ? [[stock_ledger as string, inCoins(total, on.currency)] as const] : [])));
-  const rows = await byId(ctx, 'erp_stock_ledger', [...at.keys()], ['item', 'ledger_date', 'quantity', 'source_object', 'source_line']);
-  const linesOf = (object: string) => [...rows.values()].filter((row) => row.source_object === object).map((row) => row.source_line);
-  const came = new Map([
-    ...(await cameWith(ctx, 'erp_purchase_receipt_line', linesOf('erp_purchase_receipt'), on.currency)), ...(await cameWith(ctx, 'erp_stock_movement_line', linesOf('erp_stock_movement'), on.currency)),
-  ].map(([, some]) => [some.ledger, some]));
-  const fromNobody = await withoutSupplier(ctx, linesOf('erp_stock_movement'));
-  let without = 0n;
-  const partly = new Map<string, { item: string; from: string; ledgers: string[] }>();
-  for (const [ledger, row] of rows) {
-    const some = came.get(ledger);
-    if (!some || fromNobody.has(row.source_line)) continue;
-    const kept = keeps(some, on.day);
-    if (kept === 0n) continue;
-    if (kept === some.quantity) {
-      without += at.get(ledger)!;
-      continue;
-    }
-    // What it keeps and what went back came in at averages of their own (rule 78), and the ledger has both as one.
-    const day = dayText(row.ledger_date);
-    const of = partly.get(row.item);
-    if (!of) partly.set(row.item, { item: row.item, from: day, ledgers: [ledger] });
-    else Object.assign(of, { from: day < of.from ? day : of.from, ledgers: [...of.ledgers, ledger] });
-  }
-  for (const { item, from, ledgers } of partly.values()) {
-    const kept = await keptWithoutCost(ctx, item, from, on.day, on.currency);
-    without += sum(ledgers.map((ledger) => kept.get(ledger) ?? 0n));
-  }
-  return inCoins(expected?.total ?? 0, on.currency) + without;
-};
-/** Those of these lines that name no supplier: nobody will ever bill them. */
-const withoutSupplier = async (ctx: Ctx, movementLines: string[]) => {
-  const lines = await byId(ctx, 'erp_stock_movement_line', movementLines, ['stock_movement']);
-  const movements = await byId(ctx, 'erp_stock_movement', [...lines.values()].map((line) => line.stock_movement), ['supplier']);
-  return new Set([...lines.values()].filter((line) => !movements.get(line.stock_movement)!.supplier).map(({ id }) => id));
-};
-
-/** What suppliers billed and did not come, or went back and is not credited, in coins (rule 74). Services are no goods. */
-export const billedNotHere = async (ctx: Ctx, on: OnDay) => {
-  const own = ofCompany(on);
-  // More of the line is billed than came, or something went back: a condition compares two fields, and does not subtract one from another.
-  const [ahead, wentBack] = [{ billed_quantity: { $gt: { $field: 'delivered_quantity' } } }, { billed_quantity: { $gt: 0 }, returned_quantity: { $gt: 0 } }];
-  const now = {
-    orderLines: idsOf([...(await allOf(ctx, 'erp_purchase_order_line', { ...own, ...ahead } as never, [])), ...(await allOf(ctx, 'erp_purchase_order_line', { ...own, ...wentBack }, []))]),
-    movementLines: idsOf([
-      ...(await allOf(ctx, 'erp_stock_movement_line', { ...own, billed_quantity: { $gt: { $field: 'base_quantity' } }, stock_movement: { reason: 'purchase' } } as never, [])),
-      ...(await allOf(ctx, 'erp_stock_movement_line', { ...own, billed_quantity: { $gt: 0 }, stock_movement: { reason: 'purchase', status: 'reversed' } }, [])),
-    ]),
-  };
-  const lines = together(now, await changedSince(ctx, 'purchase', on));
-  let total = 0n;
-  // A part at a time, like what was delivered.
-  for (const some of [{ orderLines: [], movementLines: lines.movementLines }, ...inChunks(lines.orderLines, 2000).map((part) => ({ orderLines: part, movementLines: [] }))]) total += await awayOn(ctx, on, await withoutServices(ctx, some));
-  return total;
-};
-const awayOn = async (ctx: Ctx, on: OnDay, goods: Lines) => {
-  const away = (bills: Awaited<ReturnType<typeof billedLines>>, line: string, kept: bigint[]) => layBills(bills.get(line) ?? [], kept, on.day).away.amount;
-  const received = grouped((await receivedFor(ctx, goods.orderLines, on.currency)).receipts, (some) => some.goods);
-  const ofOrders = await billedLines(ctx, 'order_line', goods.orderLines, on.currency);
-  const came = await cameWith(ctx, 'erp_stock_movement_line', goods.movementLines, on.currency);
-  const ofMovements = await billedLines(ctx, 'movement_line', goods.movementLines, on.currency);
-  return sum([
-    ...goods.orderLines.map((line) => away(ofOrders, line, (received.get(line) ?? []).map((some) => keeps(some, on.day)))),
-    ...goods.movementLines.map((line) => away(ofMovements, line, came.has(line) ? [keeps(came.get(line)!, on.day)] : [])),
-  ]);
-};
-const withoutServices = async (ctx: Ctx, { orderLines, movementLines }: Lines): Promise<Lines> => {
-  const [ordered, moved] = [await byId(ctx, 'erp_purchase_order_line', orderLines, ['item']), await byId(ctx, 'erp_stock_movement_line', movementLines, ['item'])];
-  const items = await byId(ctx, 'erp_item', [...ordered.values(), ...moved.values()].map(({ item }) => item), ['kind']);
-  const isGoods = ({ item }: { item?: string | null }) => items.get(item!)?.kind !== 'service';
-  return { orderLines: idsOf([...ordered.values()].filter(isGoods)), movementLines: idsOf([...moved.values()].filter(isGoods)) };
 };

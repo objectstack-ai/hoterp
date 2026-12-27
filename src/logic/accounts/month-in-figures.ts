@@ -2,9 +2,10 @@ import type { Side } from '../../objects/money.js';
 import { fromCoins, inCoins, sum } from '../amounts.js';
 import { rowsOf, type Ctx } from '../context.js';
 import { billedLines } from '../costs/billed.js';
+import { billedNotHere, receivedNotBilledInAll } from '../costs/on-a-day.js';
 import { decimalsOf } from '../currencies.js';
 import { allOf, byId, compare, pagesOf } from '../records.js';
-import { billedNotHere, converted, deliveredNotBilled, receivedNotBilled, type OnDay } from './not-billed.js';
+import { converted, deliveredNotBilled, type OnDay } from './not-billed.js';
 
 /**
  * The month in figures: rule 89 of docs/stages/03/design.md. It reads what the ledgers and the documents say through a day and writes nothing, so it is the same for a closing and for the time since the last one.
@@ -179,8 +180,8 @@ export const monthInFigures = async (ctx: Ctx, from: string | null, on: OnDay): 
   return {
     currency, from, through,
     stock: { start: say(start), changes: Object.fromEntries(Object.entries(changes).filter(([, coins]) => coins).map(([cause, coins]) => [cause, say(coins)])), end: say(start + all) },
-    received_not_billed: say(await receivedNotBilled(ctx, on)),
-    billed_not_here: say(await billedNotHere(ctx, on)),
+    received_not_billed: say(await receivedNotBilledInAll(ctx, through, organization)),
+    billed_not_here: say(sum((await billedNotHere(ctx, through, organization)).map(({ amount }) => amount))),
     delivered_not_billed: { at_cost: say(delivered.at_cost), at_price: say(delivered.at_price) },
     customers: await billsOf('sales'),
     suppliers: { ...(await billsOf('purchase')), credited_for_goods: say(await creditedForGoods()), settled_outside: say(await settledOutside()) },
