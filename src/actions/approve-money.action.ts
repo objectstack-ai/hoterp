@@ -17,7 +17,7 @@ const takeBack = {
 };
 const ofPayment = {
   approve: {
-    ...approve, successMessage: '{{ record.payment_number }} is approved. Accounts can post it now.',
+    ...approve, successMessage: '{{ record.payment_number }} is approved.',
     confirmText: 'Approve {{ record.payment_number }}? The approval holds for its amount as it is now, and goes when somebody makes it higher.',
   },
   takeBack: {
@@ -36,8 +36,8 @@ export const ApproveSupplierPayment = defineAction({
 export const ApprovePurchaseBill = defineAction({
   ...approve, name: 'erp_approve_purchase_bill', objectName: 'erp_purchase_bill', handler: approvePurchaseBill,
   visible: P`record.status == 'draft' && record.kind == 'bill' && has(record.approval) && record.approval in ['needed', 'not_needed']`,
-  confirmText: 'Approve what {{ record.bill_number }} asks for beside goods? The approval holds for that amount as it is now, and goes when somebody makes it higher.',
-  successMessage: '{{ record.bill_number }} is approved. Accounts can post it now.',
+  confirmText: 'Approve the lines without goods of {{ record.bill_number }}? The approval holds for what they come to now with tax, and goes when somebody makes it higher.',
+  successMessage: '{{ record.bill_number }} is approved.',
 });
 export const TakeCustomerPaymentBack = defineAction({ ...ofPayment.takeBack, name: 'erp_take_customer_payment_approval_back', objectName: 'erp_customer_payment', handler: takeCustomerPaymentBack });
 export const TakeSupplierPaymentBack = defineAction({ ...ofPayment.takeBack, name: 'erp_take_supplier_payment_approval_back', objectName: 'erp_supplier_payment', handler: takeSupplierPaymentBack });

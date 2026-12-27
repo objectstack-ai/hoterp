@@ -354,7 +354,7 @@ export const MONEY_REFUSALS = {
     params: ['document', 'line', 'order', 'amount', 'limit', 'left', 'left_over', 'approved', 'currency', 'date', 'count'],
     reasons: {
       payment_above: { message: 'It comes to {{amount}} {{currency}}. A payment above {{limit}} {{currency}} needs an approval.' },
-      bill_above: { message: 'What is no goods comes to {{amount}} {{currency}} with tax. Above {{limit}} {{currency}} that needs an approval.' },
+      bill_above: { message: 'The lines without goods come to {{amount}} {{currency}} with tax. Above {{limit}} {{currency}} that needs an approval.' },
       no_rate: { message: 'There is no exchange rate for {{currency}} on {{date}}, so nobody can tell how large the payment is.' },
       in_advance: { message: 'Line {{line}}: {{amount}} {{currency}} is more than the {{left}} that is left to pay in advance on {{order}}.' },
       left_over: { message: 'Its lines leave {{left_over}} {{currency}} over, for no bill and no order.' },
@@ -363,7 +363,7 @@ export const MONEY_REFUSALS = {
       more: MORE,
     },
   },
-  NO_APPROVAL_NEEDED: { message: '{{document}} needs no approval. It can be posted as it is.', status: 409, params: ['document'] },
+  NO_APPROVAL_NEEDED: { message: '{{document}} needs no approval.', status: 409, params: ['document'] },
   NOT_APPROVED: { message: 'Nobody has approved {{document}}, so there is nothing to take back.', status: 409, params: ['document'] },
   DRAFT_JUST_CHANGED: { message: 'Somebody has just changed {{document}}. Look at it again, and then press the button once more.', status: 409, params: ['document'] },
   // 85: the credit of a customer. What is wrong stands above the message, also when it is one thing: refuseAll(…, null)

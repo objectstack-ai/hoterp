@@ -89,8 +89,8 @@ const read = async (ctx: Ctx, side: Side, object: Approved['object'], document: 
 };
 // Written out, because a spread or a call here would put this file into every script that imports from the one that posts.
 export const APPROVED_CUSTOMER_PAYMENT: Approved = {
-  object: 'erp_customer_payment', field: 'customer_payment', number: 'payment_number', read: (ctx, document) => read(ctx, 'sales', 'erp_customer_payment', document),
+  object: 'erp_customer_payment', field: 'customer_payment', number: 'payment_number', asks: 'payments', read: (ctx, document) => read(ctx, 'sales', 'erp_customer_payment', document),
 };
 export const APPROVED_SUPPLIER_PAYMENT: Approved = {
-  object: 'erp_supplier_payment', field: 'supplier_payment', number: 'payment_number', read: (ctx, document) => read(ctx, 'purchase', 'erp_supplier_payment', document),
+  object: 'erp_supplier_payment', field: 'supplier_payment', number: 'payment_number', asks: 'payments', read: (ctx, document) => read(ctx, 'purchase', 'erp_supplier_payment', document),
 };

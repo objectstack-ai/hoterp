@@ -19,7 +19,7 @@ export const askedOfBill = async (ctx: Ctx, bill: Row, lines: Row[], amounts: (n
 };
 
 export const APPROVED_PURCHASE_BILL: Approved = {
-  object: 'erp_purchase_bill', field: 'purchase_bill', number: 'bill_number',
+  object: 'erp_purchase_bill', field: 'purchase_bill', number: 'bill_number', asks: 'bills',
   async read(ctx, document) {
     const lines = await linesOf(ctx, 'erp_purchase_bill', document.id);
     // The amounts are those of the last save. A credit has none that would count.

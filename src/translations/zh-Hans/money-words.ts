@@ -37,7 +37,7 @@ export const approvalFields = (help: string) => ({
 export const TO_APPROVE = { label: '待批准' };
 /** The two buttons, on a document that is called `document`. */
 export const approve = (number: string, document: string) => ({
-  label: '批准', confirmText: `确定批准 {{ record.${number} }}？批准只对现在的金额有效，${document}改成更高的金额后需要重新批准。`, successMessage: `{{ record.${number} }} 已批准，财务现在可以过账。`,
+  label: '批准', confirmText: `确定批准 {{ record.${number} }}？批准对不超过现在的金额有效，${document}改成更高的金额后需要重新批准。`, successMessage: `{{ record.${number} }} 已批准。`,
 });
 export const takeApprovalBack = (number: string) => ({
   label: '撤回批准', confirmText: `确定撤回 {{ record.${number} }} 的批准？重新批准后才能过账。`, successMessage: `{{ record.${number} }} 的批准已撤回。`,

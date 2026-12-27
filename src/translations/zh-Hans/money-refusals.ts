@@ -263,7 +263,7 @@ export const MONEY_REFUSALS = {
       more: MORE,
     },
   },
-  NO_APPROVAL_NEEDED: { message: '{{document}} 不需要批准，可以直接过账。' },
+  NO_APPROVAL_NEEDED: { message: '{{document}} 不需要批准。' },
   NOT_APPROVED: { message: '{{document}} 没有被批准过，没有可以撤回的批准。' },
   DRAFT_JUST_CHANGED: { message: '刚刚有人修改了 {{document}}。请重新查看，然后再点击一次。' },
   CREDIT_NOT_ENOUGH: {

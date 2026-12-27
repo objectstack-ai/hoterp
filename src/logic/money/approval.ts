@@ -55,6 +55,8 @@ export interface Approved {
   object: 'erp_customer_payment' | 'erp_supplier_payment' | 'erp_purchase_bill';
   field: string;
   number: string;
+  /** The amount in Settings that asks. */
+  asks: keyof typeof LIMITS;
   read(ctx: Ctx, document: Row): Promise<{ lines: Row[]; asked: Asked }>;
 }
 export const linesOf = async (ctx: Ctx, object: Approved['object'], id: string) =>

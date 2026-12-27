@@ -88,7 +88,7 @@ The draft says under **Approval** whether one is *Not Needed*, *Needed* or *Give
 - **Lowering a line** leaves more over than was approved. Lower the amount of the payment too, and the approval holds again.
 - **Take Approval Back** on the draft makes it wait again. A posted payment keeps its approval: if it was wrong, reverse it.
 - An accounts manager may approve what they entered themselves. If a second person is to look at every large payment, let somebody with the position **Accounts** enter it.
-- After a change in **HotERP Settings**, a draft shows the old state until somebody saves it. **Post** always goes by the settings as they are now.
+- After a change in **HotERP Settings**, a draft shows the old state until somebody saves it. A draft from before the first amount was entered says nothing of an approval and has no **Approve** until somebody saves it or presses **Post**. **Post** always goes by the settings as they are now.
 
 ## When Something Was Wrong
 

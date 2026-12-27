@@ -2,7 +2,7 @@ import type { HookContext } from '@objectstack/spec/data';
 import { isByPerson, rowsOf, type Ctx, type Row } from '../context.js';
 import { APPROVED_PURCHASE_BILL } from './approval-of-bills.js';
 import { APPROVED_CUSTOMER_PAYMENT, APPROVED_SUPPLIER_PAYMENT } from './approval-of-payments.js';
-import { stateOf, type Approved } from './approval.js';
+import { limitOf, stateOf, type Approved } from './approval.js';
 import { isApproved, nothingApproved } from './approved.js';
 
 /**
@@ -15,6 +15,8 @@ export const sayApproval = async (ctx: Ctx, of: Approved, id: string) => {
   const Document = rowsOf(ctx, of.object);
   const document = (await Document.findOne({ where: { id } })) as Row | null;
   if (!document || document.status !== 'draft') return;
+  // Nobody asks and the draft says nothing: its lines are not read, because somebody may be saving hundreds of them.
+  if (document.approval == null && !isApproved(document) && (await limitOf(ctx, of.asks)) === null) return;
   const { asked } = await of.read(ctx, document);
   const goes = isApproved(document) && asked.amount > Number(document.approved_amount) ? nothingApproved(of.object) : {};
   const approval = stateOf({ ...document, ...goes }, asked);
