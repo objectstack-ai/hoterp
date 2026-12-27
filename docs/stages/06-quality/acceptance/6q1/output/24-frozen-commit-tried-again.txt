@@ -1,0 +1,624 @@
+The scripts of outputs 14 to 19 and 21 once more, on 401e89c1, the commit frozen for 0.3.0, on the platform 0.0.0-next-20261227041111, PostgreSQL 17.12, 4 CPUs, 2026-12-27. Each title names the database: 'updated' is one that 42ab671 made and 401e89c1 opened; the shared ones are older, made by earlier builds and opened by several since.
+
+===== Output 14, #536: re536.mjs, shared =====
+
+536 ok   the document reversed, which cancels its inspection: done
+536      inspections by status [["cancelled",1],["done",2],["in_progress",1],["open",1]] stock [40,20,4,16]
+536 ok   petra: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   petra: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   petra: erp_hold, delete in each status, make: [403,403,403]
+536 ok   shane: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   shane: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   shane: erp_hold, delete in each status, make: [403,403,403]
+536 ok   finn: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   finn: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   finn: erp_hold, delete in each status, make: [403,403,403]
+536 ok   ines: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   ines: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   ines: erp_hold, delete in each status, make: [403,403,403]
+536 ok   ivo: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   ivo: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   ivo: erp_hold, delete in each status, make: [403,403,403]
+536 ok   quinn: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   quinn: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   quinn: erp_hold, delete in each status, make: [403,403,403]
+536 ok   cody: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   cody: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   cody: erp_hold, delete in each status, make: [403,403,403]
+536 ok   martin: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   martin: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   martin: erp_hold, delete in each status, make: [403,403,403]
+536 ok   keira: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   keira: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   keira: erp_hold, delete in each status, make: [403,403,403]
+536 ok   sara: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   sara: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   sara: erp_hold, delete in each status, make: [403,403,403]
+536 ok   paul: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   paul: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   paul: erp_hold, delete in each status, make: [403,403,403]
+536 ok   ada: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   ada: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   ada: erp_hold, delete in each status, make: [403,403,403]
+536 ok   evan: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   evan: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   evan: erp_hold, delete in each status, make: [403,403,403]
+536 ok   olive: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   olive: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   olive: erp_hold, delete in each status, make: [403,403,403]
+536      owner, erp_inspection, deleteMany [false,207,"","{\"success\":false,\"operation\":\"delete\",\"total\":4,\"succeeded\":0,\"failed\":4,\"results\":[{\"id\":\"_Y51G3G1AOMOMByF\",\"success\":false,\"index\":0,\"errors\":[{\"code\":\"PERMISSION_DENIED\",\"message\":\"[Security] Acces"]
+536      owner, erp_inspection, createMany [false,403,"PERMISSION_DENIED","[Security] Access denied: 'erp_inspection' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead."]
+536      owner, erp_inspection, batch [false,403,"PERMISSION_DENIED","[Security] Access denied: 'erp_inspection' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct delete via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead."]
+536      owner, erp_inspection_check, deleteMany [false,207,"","{\"success\":false,\"operation\":\"delete\",\"total\":1,\"succeeded\":0,\"failed\":1,\"results\":[{\"id\":\"UNS_ng6in2nEGhCH\",\"success\":false,\"index\":0,\"errors\":[{\"code\":\"PERMISSION_DENIED\",\"message\":\"[Security] Acces"]
+536      owner, erp_inspection_check, createMany [false,403,"PERMISSION_DENIED","[Security] Access denied: 'erp_inspection_check' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead."]
+536      owner, erp_inspection_check, batch [false,403,"PERMISSION_DENIED","[Security] Access denied: 'erp_inspection_check' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct delete via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead."]
+536      owner, erp_hold, deleteMany [false,207,"","{\"success\":false,\"operation\":\"delete\",\"total\":2,\"succeeded\":0,\"failed\":2,\"results\":[{\"id\":\"M5TqIh4AvDpZuE96\",\"success\":false,\"index\":0,\"errors\":[{\"code\":\"PERMISSION_DENIED\",\"message\":\"[Security] Acces"]
+536      owner, erp_hold, createMany [false,403,"PERMISSION_DENIED","[Security] Access denied: 'erp_hold' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead."]
+536      owner, erp_hold, batch [false,403,"PERMISSION_DENIED","[Security] Access denied: 'erp_hold' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct delete via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead."]
+536 ok   owner restores erp_inspection deleted before the upgrade: [false,403]
+536 ok   owner restores erp_hold deleted before the upgrade: [false,403]
+536 ok   nothing is gone, nothing is new: [[["cancelled",1],["done",2],["in_progress",1],["open",1]],5,2,1]
+536 ok   stock: [40,20,4,16]
+536 ok   inspector fills in a check: done
+536 ok   owner writes a note: done
+536 ok   quality manager writes a reason: done
+536 ok   Finish: done
+536 ok   Good after All: done
+536 ok   on hand, waiting, held, usable: [40,10,2,28]
+536      53 answers as calculated, 0 not
+
+===== Output 14, screens: re536.cjs =====
+
+en-US  erp_inspection buttons ["Assign","Don’t show again","Comments","Print Inspection Sheet","Edit","Inspection","Origin","System information","Show 10 empty fields","Upload","choose a file"] menu ["Refresh","Share"]
+   list buttons [] rows 52
+   one ticked ["Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Print Inspection Sheet","Edit"]
+en-US  erp_hold buttons ["Assign","Don’t show again","Comments","Print Label","Print Complaint","Edit","Held Goods","Origin","System information","Show 7 empty fields","Sort","Filter","Upload","choose a file"] menu ["Refresh","Share"]
+   list buttons [] rows 52
+   one ticked ["Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Print Label","Print Complaint","Edit"]
+errors []
+zh-CN  erp_inspection buttons ["去指派","不再提示","评论","打印检验单","编辑","检验单","来源","系统信息","显示 10 个空字段","上传","选择文件"] menu ["刷新","分享"]
+   list buttons [] rows 52
+   one ticked ["添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","打印检验单","编辑"]
+zh-CN  erp_hold buttons ["去指派","不再提示","评论","打印标签","打印质量投诉","编辑","扣留的货物","来源","系统信息","显示 7 个空字段","排序","筛选","上传","选择文件"] menu ["刷新","分享"]
+   list buttons [] rows 52
+   one ticked ["添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","打印标签","打印质量投诉","编辑"]
+errors []
+en-US phone erp_inspection buttons ["Assign","Don’t show again","Comments","Inspection","Origin","System information","Show 10 empty fields","Upload","Print Inspection Sheet"] menu ["Refresh","Edit","Share"]
+   list buttons [] rows 0
+en-US phone erp_hold buttons ["Assign","Don’t show again","Comments","Held Goods","Origin","System information","Show 7 empty fields","Upload","Print Label","Print Complaint"] menu ["Refresh","Edit","Share"]
+   list buttons [] rows 0
+errors []
+
+===== Output 15, #535: rep535.mjs, shared =====
+
+535 ok   before: []
+535 ok   10 assembled, 2 rejected (the example of the card): [[10,"Assemble",10,2,0.2]]
+535 ok   Good after All 1: done
+535 ok   6 more, 3 rejected, 1 good after all: 16, 2 + 2: [[10,"Assemble",16,4,0.25]]
+535 ok   Inspect Again 1: done
+535 ok   the second inspection, all rejected: done
+535 ok   another order, same number and name: 20, 5; the second inspection is not added: [[10,"Assemble",20,5,0.25]]
+535 ok   5 more, all rejected: [[10,"Assemble",25,10,0.4]]
+535 ok   that report reversed: done
+535 ok   it counts no more: [[10,"Assemble",20,5,0.25]]
+535 ok   3 that wait are not in it: [[10,"Assemble",20,5,0.25]]
+535 ok   Use as Is 2: done
+535 ok   Scrap 1: done
+535 ok   Fit has the same number and a row of its own; Paint 7, 3; Pack is not inspected: [[10,"Assemble",20,5,0.25],[10,"Fit",5,0,0],[20,"Paint",7,3,0.4286]]
+535 ok   Order Outside Work: done
+535 ok   Confirm: done
+535 ok   Receive: done
+535 ok   the draft: 100
+535 ok   Post: done
+535 ok   good, scrapped, waiting, in stock, delivered, open: [100,0,100,0,100,0]
+535 ok   Finish, 8 rejected: done
+535 ok   state: [100,0,8,92,100,0]
+535 ok   Inspect Again 5: done
+535 ok   EX-06-183: the row of Coat: [[20,"Coat",100,8,0.08]]
+535 ok   Supplier Quality says the same: [[100,8,0.08]]
+535 ok   what was bought is not in it: []
+535 ok   petra: sees rows as they read inspections: true
+535 ok   shane: sees rows as they read inspections: true
+535 ok   finn: sees rows as they read inspections: true
+535 ok   ines: sees rows as they read inspections: true
+535 ok   ivo: sees rows as they read inspections: true
+535 ok   quinn: sees rows as they read inspections: true
+535 ok   cody: sees rows as they read inspections: true
+535 ok   martin: sees rows as they read inspections: true
+535 ok   keira: sees rows as they read inspections: false
+535 ok   sara: sees rows as they read inspections: true
+535 ok   paul: sees rows as they read inspections: true
+535 ok   ada: sees rows as they read inspections: true
+535 ok   evan: sees rows as they read inspections: false
+535 ok   olive: sees rows as they read inspections: true
+535      40 answers as calculated, 0 not
+
+===== Output 15, screens: scr535.cjs =====
+
+en-US from the menu: /report/erp_workshop_quality
+en-US erp_workshop_quality 9 rows; head: Item Number Operation Unit Month Inspected Not OK Not OK in Percent
+    DESK-UT4986 10 Assemble piece 2026-12 20 5 25.0%
+    DESK-UT4986 10 Fit piece 2026-12 5 0 0.0%
+    DESK-UT4986 20 Paint piece 2026-12 7 3 42.9%
+errors []
+zh-CN from the menu: /report/erp_workshop_quality
+zh-CN erp_workshop_quality 9 rows; head: 物料 序号 工序 单位 月份 已检验数量 不合格数量 不合格率
+    DESK-UT4986 10 Assemble 件 2026-12 20 5 25.0%
+    DESK-UT4986 10 Fit 件 2026-12 5 0 0.0%
+    DESK-UT4986 20 Paint 件 2026-12 7 3 42.9%
+errors []
+
+===== Output 15, speed of the two reports: sp535.mjs, on the database of the examples, not on the volume =====
+
+volume, 10 times, erp_workshop_quality 9 rows, middle 32 ms, slowest 69 ms
+volume, 10 times, erp_supplier_quality 359 rows, middle 40 ms, slowest 45 ms
+
+===== Outputs 16 and 21, #537 and #559: rep559.mjs, shared =====
+
+559 ok   fay: reads the item; gets its plans just as they read plans (no): [true,[false]]
+559        filter by the plan: 403 PERMISSION_DENIED
+559 ok   fay: the id of the plan is anywhere in the answers: false
+559 ok   quinn: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   quinn: the id of the plan is anywhere in the answers: true
+559 ok   ines: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   ines: the id of the plan is anywhere in the answers: true
+559 ok   ivo: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   ivo: the id of the plan is anywhere in the answers: true
+559 ok   keira: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   keira: the id of the plan is anywhere in the answers: true
+559 ok   cody: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   cody: the id of the plan is anywhere in the answers: true
+559 ok   martin: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   martin: the id of the plan is anywhere in the answers: true
+559 ok   petra: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   petra: the id of the plan is anywhere in the answers: true
+559 ok   shane: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   shane: the id of the plan is anywhere in the answers: true
+559 ok   paul: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   paul: the id of the plan is anywhere in the answers: true
+559 ok   sara: reads the item; gets its plans just as they read plans (no): [true,[false]]
+559        filter by the plan: 403 PERMISSION_DENIED
+559 ok   sara: the id of the plan is anywhere in the answers: false
+559 ok   finn: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   finn: the id of the plan is anywhere in the answers: true
+559 ok   evan: reads the item; gets its plans just as they read plans (no): [true,[false]]
+559        filter by the plan: 403 PERMISSION_DENIED
+559 ok   evan: the id of the plan is anywhere in the answers: false
+559 ok   ada: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   ada: the id of the plan is anywhere in the answers: true
+559 ok   olive: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   olive: the id of the plan is anywhere in the answers: true
+559 ok   quality manager changes a plan of the item: done
+559 ok   master data renames the item: done
+559 ok   the plans are as they were: [true,true,null]
+559 ok   sales writes a plan: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+559 ok   it stays: "qu83ze2Dr63FN2AC"
+559      operations [[10,"Assemble",true],[20,"Pack",true]]
+559 ok   the receipt by a clerk, who may read plans or not, makes its inspection: [true,true]
+559 ok   Place of pieces: "10 · Assemble · WO-000128"
+559 ok   Place of goods: "MAIN-AO5KDG"
+559 ok   Place of goods, and where they stand: "Shelf 3 at goods in · MAIN-AO5KDG"
+559 ok   fay: Copied From just as they read bills (no): false
+559 ok   quinn: Copied From just as they read bills (yes): true
+559 ok   ines: Copied From just as they read bills (no): false
+559 ok   ivo: Copied From just as they read bills (no): false
+559      keira: does not read operations
+559 ok   cody: Copied From just as they read bills (no): false
+559 ok   martin: Copied From just as they read bills (yes): true
+559 ok   petra: Copied From just as they read bills (yes): true
+559 ok   shane: Copied From just as they read bills (no): false
+559 ok   paul: Copied From just as they read bills (no): false
+559 ok   sara: Copied From just as they read bills (no): false
+559 ok   finn: Copied From just as they read bills (no): false
+559      evan: does not read operations
+559 ok   ada: Copied From just as they read bills (yes): true
+559 ok   olive: Copied From just as they read bills (yes): true
+559      52 answers as calculated, 0 not
+
+===== The same on the database of the week =====
+
+559 ok   fay: reads the item; gets its plans just as they read plans (no): [true,[false]]
+559        filter by the plan: 403 PERMISSION_DENIED
+559 ok   fay: the id of the plan is anywhere in the answers: false
+559 ok   quinn: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   quinn: the id of the plan is anywhere in the answers: true
+559 ok   ines: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   ines: the id of the plan is anywhere in the answers: true
+559 ok   ivo: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   ivo: the id of the plan is anywhere in the answers: true
+559 ok   keira: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   keira: the id of the plan is anywhere in the answers: true
+559 ok   cody: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   cody: the id of the plan is anywhere in the answers: true
+559 ok   martin: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   martin: the id of the plan is anywhere in the answers: true
+559 ok   petra: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   petra: the id of the plan is anywhere in the answers: true
+559 ok   shane: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   shane: the id of the plan is anywhere in the answers: true
+559 ok   paul: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   paul: the id of the plan is anywhere in the answers: true
+559 ok   sara: reads the item; gets its plans just as they read plans (no): [true,[false]]
+559        filter by the plan: 403 PERMISSION_DENIED
+559 ok   sara: the id of the plan is anywhere in the answers: false
+559 ok   finn: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   finn: the id of the plan is anywhere in the answers: true
+559 ok   evan: reads the item; gets its plans just as they read plans (no): [true,[false]]
+559        filter by the plan: 403 PERMISSION_DENIED
+559 ok   evan: the id of the plan is anywhere in the answers: false
+559 ok   ada: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   ada: the id of the plan is anywhere in the answers: true
+559 ok   olive: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   olive: the id of the plan is anywhere in the answers: true
+559 ok   quality manager changes a plan of the item: done
+559 ok   master data renames the item: done
+559 ok   the plans are as they were: [true,true,null]
+559 ok   sales writes a plan: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+559 ok   it stays: "15wd3JbhVnQJYAsN"
+559      operations [[10,"Assemble",true],[20,"Pack",true]]
+559 ok   the receipt by a clerk, who may read plans or not, makes its inspection: [true,true]
+559 ok   Place of pieces: "10 · Assemble · WO-000036"
+559 ok   Place of goods: "MAIN-3JGTWG"
+559 ok   Place of goods, and where they stand: "Shelf 3 at goods in · MAIN-3JGTWG"
+559 ok   fay: Copied From just as they read bills (no): false
+559 ok   quinn: Copied From just as they read bills (yes): true
+559 ok   ines: Copied From just as they read bills (no): false
+559 ok   ivo: Copied From just as they read bills (no): false
+559      keira: does not read operations
+559 ok   cody: Copied From just as they read bills (no): false
+559 ok   martin: Copied From just as they read bills (yes): true
+559 ok   petra: Copied From just as they read bills (yes): true
+559 ok   shane: Copied From just as they read bills (no): false
+559 ok   paul: Copied From just as they read bills (no): false
+559 ok   sara: Copied From just as they read bills (no): false
+559 ok   finn: Copied From just as they read bills (no): false
+559      evan: does not read operations
+559 ok   ada: Copied From just as they read bills (yes): true
+559 ok   olive: Copied From just as they read bills (yes): true
+559      52 answers as calculated, 0 not
+
+===== Outputs 16 and 21, screens: scr559.cjs, database of the week =====
+
+en-US card IN-000168: IN-000168 Desk DESK-3JGTWI · 10 · Assemble · WO-000036 · Open
+en-US card IN-000169: IN-000169 Desk DESK-3JGTWI · MAIN-3JGTWG · Open
+en-US card IN-000170: IN-000170 Desk DESK-3JGTWI · Shelf 3 at goods in · MAIN-3JGTWG · Open
+errors []
+en-US computer:  Number Item Place Status Quantity Kind Warehouse Work Order Operation Batch Supplier Plan To Look At Inspector | [
+  ' IN-000168 Desk DESK-3JGTWI 10 · Assemble · WO-000036 Open 5 piece Made — WO-000036 10 · Assemble — — Plan 3JGTWH — —',
+  ' IN-000169 Desk DESK-3JGTWI MAIN-3JGTWG Open 6 piece Received MAIN-3JGTWG — — — MILL-3JGTWK Plan 3JGTWH — —',
+  ' IN-000170 Desk DESK-3JGTWI Shelf 3 at goods in · MAIN-3JGTWG Open 2 piece Received MAIN-3JGTWG — — — MILL-3JGTWL Plan 3JGTWH — —'
+]
+en-US sara.lane item: restricted 0 plan fields 
+en-US evan.park item: restricted 0 plan fields 
+en-US fay.holt item: restricted 0 plan fields 
+en-US quinn.ross item: restricted 0 plan fields Inspect When Received,Inspect When Made
+en-US shane.cole operation: Copied From false restricted: []
+en-US petra.lind operation: Copied From true restricted: []
+en-US sara.lane operation: Copied From false restricted: [ ' Reported Yes Inspection Plan Restricted record' ]
+en-US fay.holt operation: Copied From false restricted: [ ' Reported Yes Inspection Plan Restricted record' ]
+zh-CN card IN-000168: IN-000168 Desk DESK-3JGTWI · 10 · Assemble · WO-000036 · 待检验
+zh-CN card IN-000169: IN-000169 Desk DESK-3JGTWI · MAIN-3JGTWG · 待检验
+zh-CN card IN-000170: IN-000170 Desk DESK-3JGTWI · Shelf 3 at goods in · MAIN-3JGTWG · 待检验
+errors []
+zh-CN computer:  单号 物料 地点 状态 数量 类型 仓库 生产工单 工序 批次 供应商 检验方案 抽检数量 检验员 | [
+  ' IN-000168 Desk DESK-3JGTWI 10 · Assemble · WO-000036 待检验 5 件 生产 — WO-000036 10 · Assemble — — Plan 3JGTWH — —',
+  ' IN-000169 Desk DESK-3JGTWI MAIN-3JGTWG 待检验 6 件 收货 MAIN-3JGTWG — — — MILL-3JGTWK Plan 3JGTWH — —',
+  ' IN-000170 Desk DESK-3JGTWI Shelf 3 at goods in · MAIN-3JGTWG 待检验 2 件 收货 MAIN-3JGTWG — — — MILL-3JGTWL Plan 3JGTWH — —'
+]
+zh-CN sara.lane item: restricted 0 plan fields 
+zh-CN evan.park item: restricted 0 plan fields 
+zh-CN fay.holt item: restricted 0 plan fields 
+zh-CN quinn.ross item: restricted 0 plan fields 收货时检验,生产完成时检验
+zh-CN shane.cole operation: Copied From false restricted: []
+zh-CN petra.lind operation: Copied From true restricted: []
+zh-CN sara.lane operation: Copied From false restricted: [ '数 0 加工分钟数 0 计划分钟数 0 报工 是 检验方案 受限记录' ]
+zh-CN fay.holt operation: Copied From false restricted: [ '数 0 加工分钟数 0 计划分钟数 0 报工 是 检验方案 受限记录' ]
+
+===== Output 21: rep559b.mjs, shared =====
+
+559, the table ok   paul reads the plan, and its checks: [true,false]
+559, the table ok   sara reads the plan, and its checks: [false,false]
+559, the table ok   fay reads the plan, and its checks: [false,false]
+559, the table ok   ines reads the plan, and its checks: [true,true]
+559, the table ok   quinn reads the plan, and its checks: [true,true]
+559, the table ok   paul changes the plan: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+559, the table      sara {"operation":["plan"],"inspection":["plan","supplier"],"opensPlan":false}
+559, the table      finn {"operation":["plan"],"inspection":["plan","supplier"],"opensPlan":true}
+559, the table      shane {"operation":["plan"],"inspection":["plan","supplier"],"opensPlan":true}
+559, the table      fay {"operation":["plan"],"inspection":["plan","supplier"],"opensPlan":false}
+559, the table      6 answers as calculated, 0 not
+
+===== Output 16, #560: rep560.mjs, shared =====
+
+Rework for a draft work order: false WO-000127 has not been released yet. Release it first.
+the manual has it: true
+
+===== Outputs 17 and 19, EX-06-213: ex213.mjs, updated =====
+
+EX-06-213      fields of a line ["hold","material","material_issue"]
+EX-06-213      materials [[1,1,2,2],[2,2,2,2]]
+EX-06-213 ok   Rework 2: done
+EX-06-213 ok   its issue posted: done
+EX-06-213 ok   goes on material: [1]
+EX-06-213 ok   Rework 2: done
+EX-06-213 ok   its issue posted: done
+EX-06-213 ok   goes on material: [2]
+EX-06-213 ok   Return: done
+EX-06-213 ok   its lines: material, quantity, of the hold: [[1,2,true],[2,2,true]]
+EX-06-213 ok   the first line posted: done
+EX-06-213 ok   on hand, waiting, held, usable: [2,0,2,0]
+EX-06-213 ok   used: [0,2]
+EX-06-213      decisions [["rework",0,["taken_back=true"]],["rework",2,["taken_back=false"]]]
+EX-06-213 ok   the issue of the first Rework reversed: refused, "MI-000018 cannot be reversed, because MI-000020 brought some of its goods back. Reverse MI-000020 first."
+EX-06-213 ok   the issue of the second reversed: done
+EX-06-213 ok   on hand, waiting, held, usable: [4,0,4,0]
+EX-06-213 ok   Rework 4: done
+EX-06-213 ok   posted: done
+EX-06-213 ok   on material, quantity: [[1,4]]
+EX-06-213 ok   Issue 3 posted: done
+EX-06-213 ok   on material: [[2,3]]
+EX-06-213 ok   a return of 1 by hand posted: done
+EX-06-213 ok   used: [4,2]
+EX-06-214 ok   receipt of 4: done
+EX-06-214 ok   all rejected: done
+EX-06-214 ok   Rework 4: done
+EX-06-214 ok   posted: done
+EX-06-214 ok   Return: done
+EX-06-214 ok   posted: done
+EX-06-214 ok   Use as Is 4: done
+EX-06-214 ok   the return reversed: refused, "MI-000026 brought 4 LEG-G3O76P back to HG-000006, and nothing is left on it, so it cannot be reversed."
+EX-06-214 ok   the issue reversed: refused, "MI-000025 cannot be reversed, because MI-000026 brought some of its goods back. Reverse MI-000026 first."
+EX-06-214 ok   the receipt reversed: refused, "PR-000004 can no longer be reversed: goods that MI-000025 took from HG-000006 came back, and somebody has decided about them since. To send the goods back to the supplier, press Return on PR-000004."
+EX-06-214 ok   Return on the receipt: done
+EX-06-214 ok   it offers: 4
+EX-06-214 ok   posted: done
+EX-06-214 ok   on hand, waiting, held, usable: [0,0,0,0]
+AT THE END ok   rows that do not agree, ledger: 0
+AT THE END ok   rows that do not agree, stock: 0
+AT THE END ok   rows that do not agree, operations: 0
+AT THE END ok   rows that do not agree, made: 0
+AT THE END ok   rows that do not agree, decided: 0
+AT THE END      40 answers as calculated, 0 not
+
+===== Output 19, #590, with a line of half a piece that was confirmed before the update (half1.mjs on 42ab671): rep590.mjs, updated =====
+
+EX-05-127 ok   Order Outside Work again: done
+EX-05-127 ok   the second draft (EX-05-119): 18
+EX-05-127 ok   2.5 confirmed: refused, "Line 1: 2.5 for 20 Coat of WO-000003 is not possible, because FRAME-LSWNKJ is counted in whole numbers. Correct the quantity, or set it to what has been received."
+EX-05-127 ok   still a draft: "draft"
+EX-05-127 ok   2 confirmed: done
+EX-05-127 ok   18 confirmed: done
+EX-05-127      operation ["on_order_quantity=20.000000000000000000000000000000","to_order_quantity=0.000000000000000000000000000000"]
+EX-05-127 ok   nothing left to order: refused, "These purchase orders already have all of WO-000003 · 20 Coat: PO-000003, PO-000004."
+EX-05-127 ok   on order: [2,18]
+a product with 1 decimal ok   2.25 confirmed: refused, "Line 1: 2.25 for 20 Coat of WO-000004 has too many decimals, because FRAME-LSWNKO has 1 at most. Correct the quantity, or set it to what has been received."
+a product with 1 decimal ok   nor from the list: "draft"
+a product with 1 decimal      it says {"succeeded":[],"failed":[{"id":"lRxk_H7RyaeAEwvU","message":"Not confirmed. Open the order and press Confirm there: it says what to correct."}]}
+a product with 1 decimal ok   2.5 confirmed: done
+2.5 confirmed before the update ok   both stay confirmed: ["confirmed","confirmed"]
+2.5 confirmed before the update ok   one with 2 received: Reopen: done
+2.5 confirmed before the update ok   Confirm as it is: refused, "Line 1: 2.5 for 20 Coat of WO-000001 is not possible, because FRAME-NZLKNB is counted in whole numbers. Correct the quantity, or set it to what has been received."
+2.5 confirmed before the update ok   set to 2: Confirm: done
+2.5 confirmed before the update ok   open: 0
+2.5 confirmed before the update ok   Order Outside Work: done
+2.5 confirmed before the update ok   the rest: [2,18]
+2.5 confirmed before the update ok   one with nothing received: Close: done
+2.5 confirmed before the update ok   Order Outside Work: done
+2.5 confirmed before the update ok   all 20 again: [2.5,20]
+EX-06-214, by a receipt ok   nobody decided since: reverse the issue first: refused, "MI-000001 has taken goods from HG-000001. Reverse it first."
+EX-06-214, by a receipt ok     it does not say never: false
+EX-06-214, by a receipt ok   1 of 4 used as is: no longer: refused, "PR-000002 can no longer be reversed: goods that MI-000001 took from HG-000001 came back, and somebody has decided about them since. To send the goods back to the supplier, press Return on PR-000002."
+EX-06-214, by a receipt      Take Back of it Only a decision to scrap pieces at an operation is taken back. What was decided otherwise stays.
+EX-06-214, by a receipt ok   the return: refused, "MI-000002 brought 4 LEG-LSWNKU back to HG-000001, and only 3 are left on it, so it cannot be reversed."
+EX-06-214, by a receipt ok   the issue: refused, "MI-000001 cannot be reversed, because MI-000002 brought some of its goods back. Reverse MI-000002 first."
+EX-06-214, by a receipt ok   Return on the receipt: done
+EX-06-214, by a receipt ok   offers: 4
+EX-06-214, by a receipt ok   posted: done
+EX-06-214, by a receipt ok   on hand, waiting, held, usable: [0,0,0,0]
+EX-06-214, by a movement ok   nobody decided since: reverse the issue first: refused, "MI-000003 has taken goods from HG-000002. Reverse it first."
+EX-06-214, by a movement ok     it does not say never: false
+EX-06-214, by a movement ok   1 of 4 used as is: no longer: refused, "SM-000001 can no longer be reversed: goods that MI-000003 took from HG-000002 came back, and somebody has decided about them since. To send the goods back to the supplier, issue them with the reason Returned to Supplier."
+EX-06-214, by a movement      Take Back of it Only a decision to scrap pieces at an operation is taken back. What was decided otherwise stays.
+EX-06-214, by a movement ok   the return: refused, "MI-000004 brought 4 LEG-LSWNKZ back to HG-000002, and only 3 are left on it, so it cannot be reversed."
+EX-06-214, by a movement ok   the issue: refused, "MI-000003 cannot be reversed, because MI-000004 brought some of its goods back. Reverse MI-000004 first."
+EX-06-214, by a movement ok   issued, Returned to Supplier: done
+EX-06-214, by a movement ok   on hand, waiting, held, usable: [0,0,0,0]
+a customer's return ok   nobody decided: reverse the issue first: refused, "MI-000005 has taken goods from HG-000003. Reverse it first."
+a customer's return ok   decided: no longer: refused, "DL-000002 can no longer be reversed: goods that MI-000005 took from HG-000003 came back, and somebody has decided about them since."
+Return beside a draft by hand (rules 112, 113, 214) ok   item only, 5 of 4 used: Return offers: 4
+Return beside a draft by hand (rules 112, 113, 214) ok     the draft by hand posted: refused, "Line 1: 5 LEG-LSWNL8 cannot come back, because WO-000008 has used 4."
+Return beside a draft by hand (rules 112, 113, 214) ok   item only, 3 of 4: Return offers: 1
+Return beside a draft by hand (rules 112, 113, 214) ok   names the material, 3 of 4: Return offers: 1
+Return beside a draft by hand (rules 112, 113, 214) ok   names the material, 5 of 4: Return offers: 0
+Return beside a draft by hand (rules 112, 113, 214)        it says These draft returns already hold what can come back: MI-000017.
+Return beside a draft by hand (rules 112, 113, 214) ok     the draft by hand posted: refused, "Line 1: 5 LEG-LSWNLH cannot come back, because WO-000011 has used 4."
+AT THE END ok   rows that do not agree, ledger: 0
+AT THE END ok   rows that do not agree, stock: 0
+AT THE END ok   rows that do not agree, operations: 0
+AT THE END ok   rows that do not agree, made: 0
+AT THE END ok   rows that do not agree, decided: 0
+AT THE END      50 answers as calculated, 0 not
+
+===== Output 19, screens: scr590.cjs, database of the week =====
+
+en-US  Confirm | dialog: Confirm Confirm PO-000043? To change it afterwards, reopen it. Cancel Confirm | answer: Line 1: 2.5 for 20 Coat of WO-000034 is not possible, because FRAME-6PXPHV is counted in whole numbers. Correct the quantity, or set it to what has been received.
+en-US  Reverse | dialog: Reverse For a receipt or a return that should never have been posted. Goods that really went back are a return. Date Lea | answer: Reverse For a receipt or a return that should never have been posted. Goods that really went back are a return. Date Leave empty for today. Not earlier than the receipt and not later than today. PR-000055 can no longer be reversed: goods that MI-000062 took from HG-000040 came back, and somebody has decided about them since. To send the goods back to the supplier, press Return on PR-000055. Cancel Reverse Close
+zh-CN  确认 | dialog: 确认 要确认 PO-000043 吗？确认后如需修改，要先重新打开。 取消 确认 | answer: 第 1 行：WO-000034 的 20 Coat 不能订购 2.5，因为 FRAME-6PXPHV 只能按整数记数。请改正数量，或改为已收数量。
+zh-CN  冲销 | dialog: 冲销 用于本来就不该过账的收货单或退货单。货物确实退回供应商的，请用“退货”。 日期 留空表示今天。不能早于收货日期，也不能晚于今天。 取消 冲销 关闭 | answer: 冲销 用于本来就不该过账的收货单或退货单。货物确实退回供应商的，请用“退货”。 日期 留空表示今天。不能早于收货日期，也不能晚于今天。 PR-000055 不能再冲销：MI-000062 从 HG-000040 取走的货物已经退回，之后又有人作出了处理决定。要把货物退给供应商，请在 PR-000055 上点“退货”。 取消 冲销 关闭
+zh-CN phone 确认 | dialog: 确认 要确认 PO-000043 吗？确认后如需修改，要先重新打开。 取消 确认 | answer: 第 1 行：WO-000034 的 20 Coat 不能订购 2.5，因为 FRAME-6PXPHV 只能按整数记数。请改正数量，或改为已收数量。
+zh-CN phone 冲销 | dialog: 冲销 用于本来就不该过账的收货单或退货单。货物确实退回供应商的，请用“退货”。 日期 留空表示今天。不能早于收货日期，也不能晚于今天。 取消 冲销 关闭 | answer: 冲销 用于本来就不该过账的收货单或退货单。货物确实退回供应商的，请用“退货”。 日期 留空表示今天。不能早于收货日期，也不能晚于今天。 PR-000055 不能再冲销：MI-000062 从 HG-000040 取走的货物已经退回，之后又有人作出了处理决定。要把货物退给供应商，请在 PR-000055 上点“退货”。 取消 冲销 关闭
+
+===== Outputs 18 and 21, #570: rep570.mjs, updated =====
+
+570 ok   may the bookkeeper open the inspection?: false
+570 ok   Bill, both wait, by a bookkeeper: done
+570 ok   the draft: [5,5,5]
+570 ok   named: [["PO-000012",1,"PANEL-B0B5BW","IN-000007"],["PO-000012",2,"LEG-B0B5BX","IN-000008"]]
+570 ok   whoever may not bill, the stock clerk: refused, "Action 'erp_bill_purchase_orders' on 'erp_purchase_order' has no declaration — add `defineAction({ name: 'erp_bill_purchase_orders', … })`, or register the handler under a declared action's `target`. Undeclared handlers cannot be permission-gated (ADR-0110 D3); startup logs every one of them under [action-governance]."
+570 ok   Bill again, all on a draft: done
+570 ok   nothing named twice: []
+570 ok   Split 2 of the panels: done
+570 ok   both inspections of the line: ["IN-000007","IN-000009"]
+570 ok   a line with one that waits and one that is held; one held: [[1,["HG-000010","IN-000009"]],[2,["HG-000009"]]]
+570 ok   decided one is gone, one with 1 left stays: [[2,"HG-000009"]]
+570 ok   all settled: nothing named: [[5,5,5],null]
+570 ok   Bill on the receipt: done
+570 ok     named: [["PO-000013",1,"PANEL-B0B5BW","IN-000010"]]
+570 ok   Bill on the line: done
+570 ok     named: [["PO-000013",1,"PANEL-B0B5BW","IN-000010"]]
+570 ok   Bill on the other line: done
+570 ok     named: []
+570 ok   Settled Outside: done
+570 ok     named: [["PO-000013",1,"PANEL-B0B5BW","IN-000010"]]
+570 ok   Enter Supplier's Bill: done
+570 ok     named: [["SM-000016",1,"PANEL-B0B5BW","IN-000011"]]
+570 ok   two orders at once: [["PO-000013","IN-000010"],["PO-000014","IN-000012"]]
+570 ok   Order Outside Work: done
+570 ok   Confirm: done
+570 ok   Receive: done
+570 ok   the draft: 100
+570 ok   Post: done
+570 ok   good, scrapped, waiting, in stock, delivered, open: [100,0,100,0,100,0]
+570 ok   Finish, 8 rejected: done
+570 ok   state: [100,0,8,92,100,0]
+570 ok   Bill for outside work, 8 held: done
+570 ok     named: [["PO-000015",1,"HG-000011"]]
+570      33 answers as calculated, 0 not
+
+===== The same on the database of the week =====
+
+570 ok   may the bookkeeper open the inspection?: false
+570 ok   Bill, both wait, by a bookkeeper: done
+570 ok   the draft: [5,5,5]
+570 ok   named: [["PO-000036",1,"PANEL-OMW841","IN-000157"],["PO-000036",2,"LEG-OMW842","IN-000158"]]
+570 ok   whoever may not bill, the stock clerk: refused, "Action 'erp_bill_purchase_orders' on 'erp_purchase_order' has no declaration — add `defineAction({ name: 'erp_bill_purchase_orders', … })`, or register the handler under a declared action's `target`. Undeclared handlers cannot be permission-gated (ADR-0110 D3); startup logs every one of them under [action-governance]."
+570 ok   Bill again, all on a draft: done
+570 ok   nothing named twice: []
+570 ok   Split 2 of the panels: done
+570 ok   both inspections of the line: ["IN-000157","IN-000159"]
+570 ok   a line with one that waits and one that is held; one held: [[1,["HG-000036","IN-000159"]],[2,["HG-000035"]]]
+570 ok   decided one is gone, one with 1 left stays: [[2,"HG-000035"]]
+570 ok   all settled: nothing named: [[5,5,5],null]
+570 ok   Bill on the receipt: done
+570 ok     named: [["PO-000037",1,"PANEL-OMW841","IN-000160"]]
+570 ok   Bill on the line: done
+570 ok     named: [["PO-000037",1,"PANEL-OMW841","IN-000160"]]
+570 ok   Bill on the other line: done
+570 ok     named: []
+570 ok   Settled Outside: done
+570 ok     named: [["PO-000037",1,"PANEL-OMW841","IN-000160"]]
+570 ok   Enter Supplier's Bill: done
+570 ok     named: [["SM-000065",1,"PANEL-OMW841","IN-000161"]]
+570 ok   two orders at once: [["PO-000037","IN-000160"],["PO-000038","IN-000162"]]
+570 ok   Order Outside Work: done
+570 ok   Confirm: done
+570 ok   Receive: done
+570 ok   the draft: 100
+570 ok   Post: done
+570 ok   good, scrapped, waiting, in stock, delivered, open: [100,0,100,0,100,0]
+570 ok   Finish, 8 rejected: done
+570 ok   state: [100,0,8,92,100,0]
+570 ok   Bill for outside work, 8 held: done
+570 ok     named: [["PO-000039",1,"HG-000037"]]
+570      33 answers as calculated, 0 not
+
+===== Output 18, screens: scr570.cjs =====
+
+en-US  Draft Bills Compare each with the supplier's paper, enter its number and its total, then post it. Bill Supplier Lines Total Currency PB-000041 MILL-OMW844 1 12.00 USD On These Drafts, but Waiting for Inspection or Held Order or Movement Line Item Inspection or Hold PO-000040 1 PANEL-OMW841 IN-000164 Print Export Close Close
+errors []
+zh-CN  账单草稿 请把草稿与纸质单据核对，填写对方账单号和单据上的合计，然后过账。 账单 供应商 行数 合计 币种 PB-000042 MILL-OMW844 1 12.00 USD 已包含在草稿中，但仍待检或被扣留 采购订单或出入库单 行号 物料 检验单或扣留单 PO-000040 1 PANEL-OMW841 IN-000164 打印 导出 关闭 关闭
+errors []
+zh-CN phone 账单草稿 请把草稿与纸质单据核对，填写对方账单号和单据上的合计，然后过账。 账单 供应商 行数 合计 币种 PB-000043 MILL-OMW844 1 12.00 USD 已包含在草稿中，但仍待检或被扣留 采购订单或出入库单 行号 物料 检验单或扣留单 PO-000040 1 PANEL-OMW841 IN-000164 打印 导出 关闭 关闭
+errors []
+
+===== Output 21, EX-06-215: rep215.mjs, updated =====
+
+EX-06-215 ok   Finish, 8 rejected: done
+EX-06-215 ok   on hand, waiting, held, usable: [120,0,8,112]
+EX-06-215 ok   Return on the receipt: done
+EX-06-215 ok   offers: 92
+EX-06-215      saving 100 saved
+EX-06-215 ok   100 posted: refused, "Line 1: 100 PANEL-69RB37 are too many. 100 of PR-000006 have not gone back, but 8 are held (HG-000007, ask Quinn Ross). They go back only with Return to Supplier on the hold."
+EX-06-215 ok   Return to Supplier 8: done
+EX-06-215 ok   its draft: 8
+EX-06-215 ok   the line added by hand is line: 2
+EX-06-215 ok   posted with it: refused, "Line 2: a return only has lines of the document it returns. Delete the line. What else goes back of PR-000006 needs a return of its own: press Return on PR-000006."
+EX-06-215 ok   on hand, waiting, held, usable: [120,0,8,112]
+EX-06-215 ok   the 8 posted: done
+EX-06-215 ok   the 92 posted: done
+EX-06-215 ok   returned of the receipt line, posted: 100
+EX-06-215 ok   returned on the order line: 100
+EX-06-215 ok   on hand, waiting, held, usable: [20,0,0,20]
+EX-06-215 ok   left on the hold: 0
+215, without an order ok   Return to Supplier 8: done
+215, without an order ok   an issue, returned to supplier: ["issue","returned_to_supplier"]
+215, without an order ok   posted with a line of 92: done
+215, without an order ok   on hand, waiting, held, usable: [20,0,0,20]
+beside it ok   a line added to an ordinary return: refused, "Line 2: a return only has lines of the document it returns. Delete the line, or make the return again with Return."
+AT THE END ok   rows that do not agree, ledger: 0
+AT THE END ok   rows that do not agree, stock: 0
+AT THE END ok   rows that do not agree, operations: 0
+AT THE END ok   rows that do not agree, made: 0
+AT THE END ok   rows that do not agree, decided: 0
+AT THE END      26 answers as calculated, 0 not
+
+===== The same on the database of the week =====
+
+EX-06-215 ok   Finish, 8 rejected: done
+EX-06-215 ok   on hand, waiting, held, usable: [120,0,8,112]
+EX-06-215 ok   Return on the receipt: done
+EX-06-215 ok   offers: 92
+EX-06-215      saving 100 saved
+EX-06-215 ok   100 posted: refused, "Line 1: 100 PANEL-8ZXMLD are too many. 100 of PR-000050 have not gone back, but 8 are held (HG-000038, ask Quinn Ross). They go back only with Return to Supplier on the hold."
+EX-06-215 ok   Return to Supplier 8: done
+EX-06-215 ok   its draft: 8
+EX-06-215 ok   the line added by hand is line: 2
+EX-06-215 ok   posted with it: refused, "Line 2: a return only has lines of the document it returns. Delete the line. What else goes back of PR-000050 needs a return of its own: press Return on PR-000050."
+EX-06-215 ok   on hand, waiting, held, usable: [120,0,8,112]
+EX-06-215 ok   the 8 posted: done
+EX-06-215 ok   the 92 posted: done
+EX-06-215 ok   returned of the receipt line, posted: 100
+EX-06-215 ok   returned on the order line: 100
+EX-06-215 ok   on hand, waiting, held, usable: [20,0,0,20]
+EX-06-215 ok   left on the hold: 0
+215, without an order ok   Return to Supplier 8: done
+215, without an order ok   an issue, returned to supplier: ["issue","returned_to_supplier"]
+215, without an order ok   posted with a line of 92: done
+215, without an order ok   on hand, waiting, held, usable: [20,0,0,20]
+beside it ok   a line added to an ordinary return: refused, "Line 2: a return only has lines of the document it returns. Delete the line, or make the return again with Return."
+AT THE END ok   rows that do not agree, ledger: 0
+AT THE END ok   rows that do not agree, stock: 0
+AT THE END ok   rows that do not agree, operations: 0
+AT THE END ok   rows that do not agree, made: 0
+AT THE END ok   rows that do not agree, decided: 0
+AT THE END      26 answers as calculated, 0 not
+
+===== Output 21, screens: scr215.cjs =====
+
+en-US  Post | dialog: Post Post PR-000034? It can no longer be changed then, only reversed. Cancel Post | answer: Line 2: a return only has lines of the document it returns. Delete the line. What else goes back of PR-000032 needs a return of its own: press Return on PR-000032.
+zh-CN  过账 | dialog: 过账 确定过账 PR-000034？过账后不能再修改，只能冲销。 取消 过账 | answer: 第 2 行：退货单只能包含原单据上的行。请删除这一行。PR-000032 的其他货物要用单独的退货单退回：请在 PR-000032 上点“退货”。
+zh-CN phone 过账 | dialog: 过账 确定过账 PR-000034？过账后不能再修改，只能冲销。 取消 过账 | answer: 第 2 行：退货单只能包含原单据上的行。请删除这一行。PR-000032 的其他货物要用单独的退货单退回：请在 PR-000032 上点“退货”。

@@ -31,6 +31,8 @@ Open the person under **Users** and press **Ban User**. They are signed out, can
 
 ## You Locked Yourself Out
 
+⚠️ **Not for the preview version**, which is started with `pnpm dev`. This command belongs to an installation with Docker, which comes in a later version.
+
 On the server, in the directory of HotERP:
 
 ```bash

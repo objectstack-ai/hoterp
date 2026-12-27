@@ -15,6 +15,8 @@ export const PlanItem = ObjectSchema.create({
   fields: {
     ...plannedItem,
     cover: plannedQuantity('Cover', 'What is there, on order and suggested, less everything that is needed and the minimum.'),
+    // Rule 264 compares this one: the cover is rounded to be shown, and two that differ can look the same then.
+    cover_counted: { ...plannedQuantity('Cover, Cut Off'), hidden: true },
     problem: { type: 'textarea', label: 'What Is Wrong', readonly: true },
   },
   indexes: [{ fields: ['item', 'warehouse'], unique: 'organization' }, { fields: ['item_code'] }, { fields: ['warehouse'] }],

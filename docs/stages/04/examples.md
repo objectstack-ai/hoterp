@@ -1486,3 +1486,26 @@ As EX-04-91, with part 4B, where Release reserves for the work order what is fre
 Assemble 1 is posted and takes 4 of the order's 5: LEG 46, reserved 45 for NORTH and 1 for the order, free 0. Still needed 36, short 35.
 
 Rules 42, 116, 124.
+
+### EX-04-143 No bill any more, and a draft already
+
+A sales order has 10 TABLE, and none are on hand. A draft work order for its line has 4 and was never released. The bill of TABLE is made
+inactive. *Make What Is Missing* is pressed on the sales order, then *Request What Is Missing*.
+
+**Answer.** The first makes nothing. It names TABLE, which has no active bill, and the draft work order. The second makes a request for 6 and
+names the draft work order too.
+
+Rules 47, 49, 128.
+
+### EX-04-144 Drafts that cannot be posted as they are
+
+A released order needs LEG on two lines, 10 and 6. All are issued, without a batch. A draft return written by hand has 12 LEG and names no
+material. *Return* is pressed. The draft that it makes is deleted, the first one is lowered to 6, and *Return* is pressed again.
+
+Another released order needs 10 PLATE, and 10 are on hand and reserved for it. A draft issue written by hand has 12 PLATE and names the
+material. *Issue* is pressed.
+
+**Answer.** The first time a draft with 10 and 6: on no line are 12 out, so the draft by hand can be posted nowhere and holds nothing. The
+second time a draft with 4 and 6. For the other order nothing is made, and the answer names the draft of 12, though Post would refuse it.
+
+Rules 110, 112, 113.

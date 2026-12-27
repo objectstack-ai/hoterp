@@ -279,8 +279,21 @@ Four permission sets, assigned through positions. "Read" of an object includes i
 
 ## Screens
 
-- **Menu:** Stock (on hand, movements, counts, ledger, running low, closing), Master data (items, groups, warehouses, batches,
-  reorder levels, customers, suppliers).
+- **Menu:** Stock (on hand, movements, counts, reorder levels, batches; closing; *Reports*: ledger, stock on a past date,
+  batches expiring), Master data (items, groups, warehouses, HotERP settings). *Running low* is a view beside the reorder
+  levels.
+- **The menu of every stage** is built the same way. A group shows, in this order: its overview, whom the area deals with
+  (customers, suppliers), its documents in the order of the work, and then *Reports*, *Ledgers* and *Settings*, each a
+  closed group of its own. **An object has one entry in a group, apart from the lists named below.** Its other lists are
+  views, in the list of views that stands above every list, and a view is offered to those who had its entry. Lists of the
+  daily work whose rows are lines or operations and not documents keep an entry, because there a person ticks what belongs
+  to several documents: *To Deliver*, *To Receive*, *To Order*, *To Do*, *Outside Work* and the lists of what is to bill.
+- **Every group is closed** until a person opens it; the group of the page that is open opens by itself. An entry that would
+  stand in two groups stands for each person in one of them: *Outside Work* is under Purchasing, where it opens at *to
+  order*, for whoever holds *Purchasing* and not *Production*, and otherwise under Production, where it opens at *to send*;
+  *Late for Customers* under Planning for whoever may open the plan and otherwise under Sales. For *Shop Floor* *To Do*
+  stands directly below *Home*, outside every group, and not under Production; for inspectors *Inspections*, which opens at
+  *to inspect*, stands there and not under Quality: on a phone they are one tap away.
 - **On hand** hides combinations at zero, shows item, its code, warehouse, quantity with its unit, batch and expiry, and is
   sorted by item code. **Reorder levels** are sorted by item code, *Running low* by the suggested quantity, largest first. On
   the page of a warehouse a person sorts the stock by the column *Item Code*.

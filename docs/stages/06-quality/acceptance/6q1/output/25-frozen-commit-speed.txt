@@ -1,0 +1,137 @@
+Speed once more, on 401e89c1, the commit frozen for 0.3.0, on the platform 0.0.0-next-20261227041111, PostgreSQL 17.12, 4 CPUs, 2026-12-27. The volume of outputs 20 and 22; nothing else at work. The clock runs from the press until the answer is there.
+
+The clock as it is, from a minute after the start (speed561.mjs)
+Post a receipt of 20 inspected lines                                        50 times   middle 0.82 s   slowest 0.91 s
+   above 1 s: 0, above 1.3 s: 0 of 50
+
+After a start (start634.sh, after634.mjs). H: the last hour sealed held 63,334 rows of the audit log; Q: one row
+20 inspected, the first after a start, H                                        3 times   middle 1.95   slowest 2.01   target 3   above it: 0
+20 inspected, later within two minutes, H                                      33 times   middle 1.12   slowest 1.46   target 1.5   above it: 0
+20 inspected, the first after a start, Q                                        1 times   middle 1.57   slowest 1.57   target 3   above it: 0
+20 inspected, later within two minutes, Q                                      11 times   middle 1.02   slowest 1.11   target 1.5   above it: 0
+20 not inspected, the first after a start, H                                    1 times   middle 1.92   slowest 1.92   target 1   above it: 1
+20 not inspected, later within two minutes, H                                  11 times   middle 1.05   slowest 1.21   target 1   above it: 6
+500 inspected, the first after a start, H                                       1 times   middle 17.97   slowest 17.97   target 18   above it: 0
+500 inspected, the second, H                                                    1 times   middle 14.41   slowest 14.41   target 18   above it: 0
+stock movement of 500 inspected, H                                              1 times   middle 6.42   slowest 6.42   target 18   above it: 0
+
+The server has run for more than two minutes; the hour of 63,334 rows is sealed. Two starts
+20 inspected, while the hour is sealed                                          9 times   middle 1.58   slowest 3.58   target 1.3   above it: 6
+20 inspected, just before that                                                 15 times   middle 0.88   slowest 1.07   target 1   above it: 2
+
+Every press: seconds after the first answer of the server, what, how long
+
+i-h1
+passes: 10:58:54.7 11.8 s
+   0.1 s  receipt of 20 inspected lines               2006 ms in a pass
+   2.1 s  receipt of 20 inspected lines               1294 ms in a pass
+   3.4 s  receipt of 20 inspected lines               1435 ms in a pass
+   4.9 s  receipt of 20 inspected lines               1262 ms in a pass
+   6.1 s  receipt of 20 inspected lines               1139 ms in a pass
+   7.3 s  receipt of 20 inspected lines               1277 ms in a pass
+   8.5 s  receipt of 20 inspected lines               1214 ms in a pass
+   9.8 s  receipt of 20 inspected lines               1122 ms in a pass
+  10.9 s  receipt of 20 inspected lines                946 ms
+  11.8 s  receipt of 20 inspected lines                911 ms
+  12.7 s  receipt of 20 inspected lines                889 ms
+  13.6 s  receipt of 20 inspected lines                937 ms
+
+i-h2
+passes: 10:59:35.0 11.5 s
+   0.1 s  receipt of 20 inspected lines               1709 ms in a pass
+   1.8 s  receipt of 20 inspected lines               1464 ms in a pass
+   3.2 s  receipt of 20 inspected lines               1234 ms in a pass
+   4.5 s  receipt of 20 inspected lines               1173 ms in a pass
+   5.7 s  receipt of 20 inspected lines               1042 ms in a pass
+   6.7 s  receipt of 20 inspected lines               1300 ms in a pass
+   8.0 s  receipt of 20 inspected lines               1289 ms in a pass
+   9.3 s  receipt of 20 inspected lines               1074 ms in a pass
+  10.4 s  receipt of 20 inspected lines                974 ms
+  11.3 s  receipt of 20 inspected lines                940 ms
+  12.3 s  receipt of 20 inspected lines                893 ms
+  13.2 s  receipt of 20 inspected lines                971 ms
+
+i-h3
+passes: 11:00:15.1 11.5 s
+   0.1 s  receipt of 20 inspected lines               1953 ms in a pass
+   2.0 s  receipt of 20 inspected lines               1272 ms in a pass
+   3.3 s  receipt of 20 inspected lines               1389 ms in a pass
+   4.7 s  receipt of 20 inspected lines               1230 ms in a pass
+   5.9 s  receipt of 20 inspected lines               1097 ms in a pass
+   7.0 s  receipt of 20 inspected lines               1264 ms in a pass
+   8.3 s  receipt of 20 inspected lines               1126 ms in a pass
+   9.4 s  receipt of 20 inspected lines               1054 ms in a pass
+  10.5 s  receipt of 20 inspected lines                886 ms in a pass
+  11.3 s  receipt of 20 inspected lines                870 ms
+  12.2 s  receipt of 20 inspected lines                874 ms
+  13.1 s  receipt of 20 inspected lines                874 ms
+
+i-q1
+passes: 11:01:02.5 1.0 s, 11:01:04.8 0.6 s, 11:01:08.9 0.6 s
+   0.1 s  receipt of 20 inspected lines               1568 ms in a pass
+   1.6 s  receipt of 20 inspected lines               1113 ms in a pass
+   2.8 s  receipt of 20 inspected lines               1045 ms
+   3.8 s  receipt of 20 inspected lines               1021 ms
+   4.8 s  receipt of 20 inspected lines               1112 ms in a pass
+   5.9 s  receipt of 20 inspected lines               1016 ms in a pass
+   6.9 s  receipt of 20 inspected lines                998 ms
+   7.9 s  receipt of 20 inspected lines                991 ms
+   8.9 s  receipt of 20 inspected lines               1037 ms
+  10.0 s  receipt of 20 inspected lines                920 ms
+  10.9 s  receipt of 20 inspected lines                882 ms
+  11.8 s  receipt of 20 inspected lines                961 ms
+
+p-h1
+passes: 11:01:40.5 11.9 s
+   0.1 s  receipt of 20 lines without inspection      1923 ms in a pass
+   2.0 s  receipt of 20 lines without inspection      1168 ms in a pass
+   3.2 s  receipt of 20 lines without inspection      1213 ms in a pass
+   4.4 s  receipt of 20 lines without inspection      1145 ms in a pass
+   5.5 s  receipt of 20 lines without inspection      1095 ms in a pass
+   6.6 s  receipt of 20 lines without inspection       913 ms in a pass
+   7.5 s  receipt of 20 lines without inspection      1120 ms in a pass
+   8.7 s  receipt of 20 lines without inspection      1047 ms in a pass
+   9.7 s  receipt of 20 lines without inspection       946 ms in a pass
+  10.7 s  receipt of 20 lines without inspection       835 ms in a pass
+  11.5 s  receipt of 20 lines without inspection       772 ms
+  12.3 s  receipt of 20 lines without inspection       787 ms
+
+big-h1
+passes: 11:02:18.6 6.9 s, 11:02:26.6 2.9 s, 11:02:34.6 3.0 s, 11:02:50.6 3.4 s
+   0.1 s  receipt of 500 inspected lines             17969 ms in a pass
+  18.1 s  receipt of 500 inspected lines             14410 ms in a pass
+  32.5 s  movement of 500 inspected lines             6419 ms in a pass
+
+hour1
+passes: 11:03:32.9 5.2 s, 11:03:39.9 1.5 s, 11:03:47.9 1.5 s, 11:04:03.9 1.5 s, 11:04:35.9 1.5 s, 11:05:39.9 1.6 s, 11:06:06.0 9.1 s
+   0.1 s  receipt of 20 inspected lines               2086 ms in a pass
+   2.2 s  receipt of 20 inspected lines               1340 ms in a pass
+ 145.1 s  receipt of 20 inspected lines               1069 ms
+ 146.2 s  receipt of 20 inspected lines                932 ms
+ 147.1 s  receipt of 20 inspected lines                900 ms
+ 148.0 s  receipt of 20 inspected lines                886 ms
+ 148.9 s  receipt of 20 inspected lines                871 ms
+ 149.8 s  receipt of 20 inspected lines                884 ms
+ 150.6 s  receipt of 20 inspected lines                884 ms
+ 151.5 s  receipt of 20 inspected lines               1863 ms in a pass
+ 153.4 s  receipt of 20 inspected lines               1585 ms in a pass
+ 155.0 s  receipt of 20 inspected lines               1241 ms in a pass
+ 156.2 s  receipt of 20 inspected lines               1121 ms in a pass
+ 157.3 s  receipt of 20 inspected lines               3581 ms in a pass
+
+hour2
+passes: 11:06:39.6 5.2 s, 11:06:46.7 1.6 s, 11:06:54.7 1.5 s, 11:07:10.7 1.5 s, 11:07:42.7 1.5 s, 11:08:46.7 1.5 s, 11:09:13.0 6.0 s
+   0.1 s  receipt of 20 inspected lines               2164 ms in a pass
+   2.2 s  receipt of 20 inspected lines               1365 ms in a pass
+ 145.1 s  receipt of 20 inspected lines               1072 ms
+ 146.1 s  receipt of 20 inspected lines                908 ms
+ 147.0 s  receipt of 20 inspected lines                874 ms
+ 147.9 s  receipt of 20 inspected lines                877 ms
+ 148.8 s  receipt of 20 inspected lines                864 ms
+ 149.7 s  receipt of 20 inspected lines                853 ms
+ 150.5 s  receipt of 20 inspected lines                865 ms
+ 151.4 s  receipt of 20 inspected lines                862 ms
+ 152.2 s  receipt of 20 inspected lines               1980 ms in a pass
+ 154.2 s  receipt of 20 inspected lines               1483 ms in a pass
+ 155.7 s  receipt of 20 inspected lines               1189 ms in a pass
+ 156.9 s  receipt of 20 inspected lines               1617 ms in a pass

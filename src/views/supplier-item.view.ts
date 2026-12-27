@@ -3,12 +3,12 @@ import { defineView } from '@objectstack/spec';
 const data = { provider: 'object' as const, object: 'erp_supplier_item' };
 const columns = [
   { field: 'item', link: true },
-  { field: 'item_code' },
   { field: 'supplier' },
   { field: 'supplier_code' },
   { field: 'unit' },
-  { field: 'price' },
+  { field: 'price' }, // the last one that a phone shows
   { field: 'currency' },
+  { field: 'item_code' },
   { field: 'received_without_inspection' },
 ];
 const sort = [{ field: 'item_code', order: 'asc' as const }];
