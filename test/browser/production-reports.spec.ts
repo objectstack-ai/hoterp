@@ -46,8 +46,8 @@ test.describe('on a phone', () => {
     await dialog.getByRole('spinbutton', { name: 'Good' }).fill('6');
     await button(dialog, 'Report').click();
     // What is missing, and for how many it is enough. What was entered stays in the window.
-    await expect(page.getByText(/LEG/).first()).toBeVisible();
-    await expect(page.getByText(/\b5\b/).first()).toBeVisible();
+    await expect(dialog.getByText(/Not enough LEG in MAIN/)).toBeVisible();
+    await expect(dialog.getByText(/\b5 can be reported/)).toBeVisible();
     expect(await reports(order.id)).toEqual([['draft', 0, 0]]);
     await expect(dialog.getByRole('spinbutton', { name: 'Good' })).toHaveValue('6');
     await dialog.getByRole('spinbutton', { name: 'Good' }).fill('4');

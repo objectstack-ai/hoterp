@@ -56,6 +56,7 @@ describe('the inspection plan of an operation on PostgreSQL', () => {
       const id = await draftWith(plan);
       const answers = await Promise.all([jitter(LATER).then(() => inactive(plan)), jitter().then(() => release(id, planners[0]))]);
       expect(answers.filter(({ ok }) => ok), says(answers)).toHaveLength(1);
+      expect(answers.find(({ ok }) => !ok)).toMatchObject({ code: answers[0].ok ? 'WORK_ORDER_NOT_READY' : 'INSPECTION_PLAN_OF_OPERATIONS' });
       expect([await isActive(plan), await statusOf(id)]).toEqual(answers[0].ok ? [false, 'draft'] : [true, 'released']);
     }
   }, 180_000);

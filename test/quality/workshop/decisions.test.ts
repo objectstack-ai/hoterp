@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { WorkshopQuality } from '../../../src/reports/quality.report';
 import { day } from '../../fixtures/stock-company';
 import { refused } from '../../making/reports/floor';
 import { openShop, type Shop } from './shop';
@@ -189,6 +190,25 @@ describe('Decisions about pieces that are held at an operation', () => {
     expect(await shop.inspections.one(inspection)).toMatchObject({ rejected_quantity: 5, not_ok_quantity: 3 });
     expect([await at(id, 20), await desks()]).toEqual([[8, 2, 0, 0, 2], 8]);
     expect(await decide(hold, 'good')).toMatchObject(refused('HOLD_CLOSED'));
+  });
+
+  it('rule 219: Workshop Quality has one row for an operation of all orders, without second inspections, reversed reports and goods that were received', async () => {
+    const { id, hold } = await twoRejected(0);
+    expect(await decide(hold, 'good', 1)).toMatchObject(done);
+    expect(await decide(hold, 'again', 1)).toMatchObject(done);
+    await finish(id, 10, 1);
+    // Another order, and one more whose report was a mistake.
+    await packed(5);
+    await twoRejected(0);
+    const wrong = await twoRejected(0);
+    expect(await shop.reverse(wrong.report.id)).toMatchObject(done);
+    await shop.inspections.finished((await shop.inspections.inspections({ source_record: (await shop.inspections.receipt('PANEL', 30, { supplier: null })).id }))[0].id, 3);
+    const { dataset, rows, values, runtimeFilter } = WorkshopQuality;
+    const answer = await shop.call('inspector', 'POST', '/analytics/dataset/query', { datasetName: dataset, selection: { dimensions: rows, measures: values, runtimeFilter } });
+    expect(answer).toMatchObject(done);
+    const shown = answer.data.rows.map((row: Record<string, any>) => [row.item, row.operation_number, row.operation, row.month, Number(row.inspected), Number(row.not_ok), Number(row.not_ok_share)].join(' | ')).sort();
+    const month = new Date().toISOString().slice(0, 7);
+    expect(shown).toEqual([`Desk | 10 | Assemble | ${month} | 20 | 3 | 0.15`, `Desk | 20 | Pack | ${month} | 10 | 5 | 0.5`]);
   });
 
   it('rule 211: nothing is decided or taken back while the order is changed or when it is finished', async () => {

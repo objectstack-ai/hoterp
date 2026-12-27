@@ -1,0 +1,172 @@
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+EX-03-100 ok   dated T-3: refused, "Line 1: on 2026-12-23, more DESK-PVP3E3 would be billed than had been delivered. Use a later bill date."
+EX-03-100 ok   dated T-2: done
+EX-03-106 ok   total; open: bill, deposit: [70,0,-230]
+EX-03-110 ok   after the job: SOUTH, NORTH: [15,10]
+EX-03-110 ok   after Approve Credit and the next run: [15,15]
+EX-03-132 ok   dated T-5: refused, "A return of DL-000216 was reversed on 2026-12-24. DL-000216 cannot be reversed as of an earlier day."
+EX-03-132 ok   dated T-2: done
+EX-03-133 ok   bill: [2.97,0.22,3.19]
+EX-03-133 ok   credits: [[0.99,0.07,1.06],[0.99,0.08,1.07],[0.99,0.07,1.06]]
+EX-03-133 ok   billed, owed: [0,0]
+EX-03-133 ok   the other case: [[1800,360,2160],[50,10,60],[1750,350,2100]]
+EX-03-133 ok   billed, owed: [0,0]
+EX-03-134 ok   the bill for 2: 360
+EX-03-134 ok   reverse the credit: refused, "Line 1: DESK-PVP3EN has been billed again since, with SB-000535. Reverse that first."
+EX-03-134 ok   the second bill: done
+EX-03-134 ok   the credit: done
+EX-03-134 ok   billed, to bill, owed: [10,0,1800]
+EX-03-134 ok   other case: done
+EX-03-134 ok   billed, to credit: [10,2]
+EX-03-136 ok   6 dated T: done
+EX-03-136 ok   4 dated T-10: done
+EX-03-136 ok   7 dated T-6: done
+EX-03-136 ok   3 dated T-10: refused, "Line 1: on 2026-12-20, more DESK-PVP3EU would be billed than had been delivered. Use a later bill date."
+EX-03-136 ok   3 dated T: done
+EX-03-137 ok   total: [50,10,60]
+EX-03-137 ok   credit: [100,20,120]
+EX-03-137 ok   the other case: [0,0,0]
+EX-03-137 ok   open items: []
+EX-03-138 ok   A is paid: drafts, credit; open: A, B, credit: [1,360,0,480,-240]
+EX-03-138 ok   owes: 240
+EX-03-138 ok   nothing is paid: drafts, credit; open: A, B, credit: [1,360,960,480,0]
+EX-03-138 ok   owes: 1440
+EX-03-139 ok   bill, open items: [0,0]
+EX-03-139 ok   credit, open items, billed, to credit: [0,0,8,0]
+EX-03-139 ok   price only of 0.00: refused, "Line 1: it comes to nothing. Enter an amount, or delete the line."
+EX-03-139 ok   the other case: credit, billed: [0,8]
+EX-03-141 ok   dated T-5: refused, "Line 1: on 2026-12-23, fewer DESK-PVP3F6 would be billed than had been delivered. Use the day they came back, or a later one."
+EX-03-141 ok   dated T-2: done
+EX-03-141 ok   total: 360
+EX-03-145 ok   NORTH: 2160
+EX-03-145 ok   SOUTH: [1800,130.5,1930.5]
+EX-03-145 ok   emptied: 1800
+EX-03-146 ok   to 19: done
+EX-03-146 ok   order: [1800,342,2142]
+EX-03-146 ok   back to 20: refused, "20 % PVP3FE is on a posted bill or a confirmed order, so its percentage and Counts as Cost cannot change any more. Make a new tax rate."
+EX-03-146 ok   the rate of a reversed bill: refused, "20 % PVP3FK is on a posted bill or a confirmed order, so its percentage and Counts as Cost cannot change any more. Make a new tax rate."
+EX-03-148 ok   open: bill; what is left of the payment and for the order: [0,[-500,0]]
+EX-03-148 ok   what is left is for the order: [["deposit",true]]
+EX-03-148 ok   two lines for one order: refused, "Line 2: SO-000228 is on another line already."
+EX-03-149 ok   total; open: bill, A's deposit, B's: [70,0,-10,-300]
+EX-03-150 ok   Undo of 500.00: refused, "Only the accounts manager undoes a write-off with the reason Small Difference or Will Not Be Paid."
+EX-03-150 ok   Undo of 10.00: done
+EX-03-150 ok   open: [0,300]
+EX-03-157 ok   dated 20 January: refused, "A credit of SB-000570 was reversed on 2026-02-01. The bill cannot be reversed as of an earlier day."
+EX-03-157 ok   dated 1 February: done
+EX-03-157 ok   billed, owed: [0,0]
+EX-03-161 ok   drafts: [[180,"2027-02-24"],[360,"2027-01-25"]]
+EX-03-162 ok   made inactive: refused, "19 % PVP3FT stays active while master data names it, inactive records included. Customers with it: 1. Suppliers: 0. Items: 1. Give them another tax rate first."
+EX-03-162 ok   once more: done
+EX-03-162 ok   bill: [1800,342,2142]
+EX-03-162 ok   copy: [1800,288,2088]
+EX-03-167 ok   T-5: "2027-01-20"
+EX-03-167 ok   T-3: "2027-01-22"
+EX-03-167 ok   typed: "2027-02-04"
+EX-03-167 ok   T-2: "2027-01-23"
+EX-03-167 ok   both in one save: "2027-01-05"
+EX-03-167 ok   the opening item, saved again: [true,"2026-12-14"]
+EX-03-168 ok   open: bill, payment: [0,[-200,-10]]
+EX-03-168 ok   open: bill, payment, reversal: [300,[0,0],[0,0]]
+EX-03-168 ok   items of the reversal: [200,300]
+EX-03-168 ok   the reversal: ["reversal",500,"2026-12-26"]
+EX-03-168 ok   owes: 300
+EX-03-169 ok   with the rate: [3600,684,4284]
+EX-03-169 ok   emptied: [3600,0,3600]
+EX-03-170 ok   the order while 200.00 is typed: total, deposit: [2000,540]
+EX-03-170 ok   the draft: [[10,180,1800]]
+EX-03-170 ok   deposit after Confirm: 600
+EX-03-170 ok   post the draft: refused, "Line 1: the price, the discount or the tax rate of DESK-PVP3G7 has changed on SO-000238. Delete the line, then press Bill on the order again."
+EX-03-170 ok   made again: [[200,2000]]
+EX-03-170 ok   posted while the order is closed: done
+EX-03-170 ok   owes: 1800
+EX-03-171 ok   first bill: [400,80,480]
+EX-03-171 ok   Confirm: refused, "SO-000239 was not confirmed. Line 1 is on a posted bill with the tax rate 20 % PVP3G8: choose that rate again, or credit the bill first."
+EX-03-171 ok   with 20 percent: done
+EX-03-171 ok   second bill: [600,120,720]
+EX-03-171 ok   owes: 1200
+EX-03-172 ok   bill: 900
+EX-03-172 ok   reverse the movement: refused, "Line 1: DESK-PVP3GD is billed with SB-000584. Reverse that first."
+EX-03-172 ok   after the credit: refused, "Line 1: DESK-PVP3GD is billed with SB-000584. Reverse that first."
+EX-03-172 ok   as of T-3: refused, "Line 1: on 2026-12-23, more DESK-PVP3GD would be billed than had been delivered. Use a later date."
+EX-03-172 ok   as of T-2: done
+EX-03-172 ok   owes: 0
+EX-03-175 ok   Credit on the order: [[1.2,"XBX",30],[3,"LTR",15.85]]
+EX-03-175 ok   on the bill: [[1.2,"XBX",30],[3,"LTR",15.85]]
+EX-03-175 ok   Price Only: price only, amount: [[true,null],[true,null]]
+EX-03-178 ok   while reopened: drafts, names the order: [0,true]
+EX-03-178 ok   after Close: [180,1800,"2027-02-24"]
+EX-03-180 ok   typed by hand: "2027-01-25"
+EX-03-180 ok   for the order, for the movement: ["2027-02-24","2027-01-25"]
+EX-03-185 ok   back to the rate of the last Confirm: done
+EX-03-185 ok   after a Confirm with the other: refused, "20 % PVP3GY is inactive. Choose another tax rate."
+EX-03-186 ok   on the older bill: [[3,180,540]]
+EX-03-186 ok   then on the order: drafts, names the draft: [0,true]
+EX-03-186 ok   on the newer bill: [[4,170,680]]
+EX-03-186 ok   then on the order: [[4,180,720]]
+EX-03-187 ok   bill: [[5,"XBX",12.5,125]]
+EX-03-187 ok   credit: [[2,"XBX",5,50]]
+EX-03-187 ok   posted: done
+EX-03-194 ok   a 500.00: done
+EX-03-194 ok   a 500.01: refused, "With this order NORTH-PVP3HF would owe 1500.01 USD, and the credit limit is 1500.00.
+SO-000255 is not confirmed. The accounts manager can press Approve Credit on it."
+EX-03-194 ok   b 500.00: done
+EX-03-194 ok   b 500.01: refused, "With this order NORTH-PVP3HQ would owe 1500.01 USD, and the credit limit is 1500.00.
+SO-000259 is not confirmed. The accounts manager can press Approve Credit on it."
+EX-03-194 ok   b, closed 500.00: done
+EX-03-194 ok   b, closed 500.01: refused, "With this order NORTH-PVP3HU would owe 1500.01 USD, and the credit limit is 1500.00.
+SO-000263 is not confirmed. The accounts manager can press Approve Credit on it."
+EX-03-194 ok   after the credit, 900.00: done
+EX-03-195 ok   two issues: 2.14
+EX-03-195 ok   one bill: 2.15
+EX-03-195 ok   one to be replaced: 10.72
+EX-03-195 ok   one delivered, one open: 2.14
+EX-03-197 ok   the first says: 500
+EX-03-197 ok   the accounts manager sees it: false
+EX-03-197 ok   the accounts manager's own: 300
+EX-03-197      gone after 31 days: not waited for
+EX-03-199 ok   T-5 before the change: [200,300]
+EX-03-199 ok   Change Due Date: done
+EX-03-199 ok   T-5: [500,0]
+EX-03-199 ok   T: [500,0]
+EX-03-199 ok   T15: [0,500]
+EX-03-199 ok   the window says: true
+EX-03-199      without a closing: closing accounts is part 3C
+EX-03-206 ok   SOUTH, in: [true,"USD",30]
+EX-03-206 ok   JPY is sent: saved, the answer shows, and it is: [true,"USD","USD"]
+EX-03-206 ok   EUR: refused, "This bill has lines in USD, so its currency stays. Make a new bill for another currency."
+EX-03-206 ok   EUR after the line is deleted: refused, "This bill has lines in USD, so its currency stays. Make a new bill for another currency."
+EX-03-207 ok   Post: refused, "Enter the number that it had before as the reference. For one sum of all that was owed, a word such as BALANCE."
+EX-03-207 ok   with the number: done
+EX-03-207 ok   owes: 700
+EX-03-207 ok   a row without a number: [0,1]
+EX-03-207      Reference is missing. It is needed in every row.
+EX-03-208 ok   at first: true
+EX-03-208 ok   after the note: "Gate 4"
+EX-03-208 ok   SOUTH: true
+EX-03-208 ok   in one save: "Gate 9"
+EX-03-81 ok   open: bill, reversal, payment: [0,0,-980]
+EX-03-81 ok   balance: -980
+EX-03-82 ok   on T-15: [0,0,-100]
+EX-03-82 ok   on T: [0,-100,0]
+EX-03-82 ok   Undo of the match of a bill with its reversal: refused, "SB-000513 and its reversal stay matched."
+EX-03-83 ok   open: [0,0,0]
+EX-03-83 ok   received 10: refused, "The credits and earlier payments on it come to 150.00, and what they pay to only 100.00. Lower them."
+EX-03-94 ok   total, open, left of the deposit: [2470,2250,-780]
+EX-03-95 ok   round 1: reversed true, payment posted; open: bill, reversal, payment: [true,0,0,-100]
+EX-03-95 ok   round 2: reversed true, payment posted; open: bill, reversal, payment: [true,0,0,-100]
+EX-03-95 ok   round 3: reversed true, payment posted; open: bill, reversal, payment: [true,0,0,-100]
+EX-03-95 ok   round 4: reversed true, payment posted; open: bill, reversal, payment: [true,0,0,-100]
+EX-03-95 ok   round 5: reversed true, payment posted; open: bill, reversal, payment: [true,0,0,-100]
+EX-03-95 ok   round 6: reversed true, payment posted; open: bill, reversal, payment: [true,0,0,-100]
+165 answers as calculated, 0 not

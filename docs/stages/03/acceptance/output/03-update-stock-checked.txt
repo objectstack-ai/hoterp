@@ -1,0 +1,18 @@
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+UPDATED ok   an old sale without an order, posted: done
+UPDATED ok   an old purchase without an order or a price: refused, "Line 1: DESK-PCKTM was ordered without a price.
+PB-000001 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+UPDATED ok   after Accept Difference: done
+UPDATED ok   an old purchase without an order: net: 90
+UPDATED ok   open after a payment of 50.00: [20]
+16 answers as calculated, 0 not

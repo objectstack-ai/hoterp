@@ -6,7 +6,7 @@ import { takeOrders } from '../goods/orders.js';
 import { takeInspectionPlan } from '../locks.js';
 import { outsideFindings, suppliersNamed } from '../outside/operations.js';
 import { openOutsideOrders, refuseNamedOperations } from '../outside/ordering.js';
-import { sentChanges, sentFindings } from '../outside/sending.js';
+import { outChanges, sentFindings } from '../outside/sending.js';
 import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
 import { piecesNotPassedOn } from '../quality/workshop/pieces-not-passed-on.js';
 import { inactivePlansOf } from '../quality/workshop/plan-of-operation.js';
@@ -129,7 +129,7 @@ export const releaseWorkOrder = async (_input: unknown, ctx: ActionContext<'erp_
       if (center && center.active === false) find('work_center_inactive', { operation: titleOf(operation), work_center: center.code });
     }
     // What was sent follows the reports from before a supplier had the work, too.
-    const sent = order.first_released_at ? await sentChanges(ctx, now) : [];
+    const sent = order.first_released_at ? await outChanges(ctx, now) : [];
     for (const { reason, params } of [...(await outsideFindings(ctx, operations, product)), ...sentFindings(operations, product)]) find(reason, params);
     for (const { operation, plan } of await inactivePlansOf(operations, planBy)) find('plan_inactive', { operation: titleOf(operation), plan });
 

@@ -3,6 +3,9 @@ import { ObjectSchema } from '@objectstack/spec/data';
 import { countedQuantity, finishedOn, operationFields, storedBaseUnit, operationValidations } from './making.js';
 import { PIECES_LISTS } from './quality-fields.js';
 
+/** Also of one that is done in the house by now, while a purchase order from before has something open for it: rule 278 of docs/stages/05/design.md. */
+const OUTSIDE_OR_ON_ORDER = P`(has(record.service) && record.service != null) || (has(record.on_order_quantity) && record.on_order_quantity != null && record.on_order_quantity > 0)`;
+
 /** *Ready* and *left to do* are stored, and so are the order's product and due date, because a list filters and sorts by its own fields only: *To Do* is a list of these. */
 export const WorkOrderOperation = ObjectSchema.create({
   name: 'erp_work_order_operation',
@@ -39,7 +42,7 @@ export const WorkOrderOperation = ObjectSchema.create({
     },
     // Stage 5B: src/outside/.
     { key: 'outside', label: 'Outside Work', fields: [
-        'service', 'supplier', 'supplier_name', 'on_order_quantity', 'expected_on', 'to_order_quantity', 'not_needed_quantity', 'sent_quantity', 'at_supplier_quantity', 'at_supplier_since', 'to_send_quantity', 'something_to_send',
+        'service', 'supplier', 'supplier_name', 'on_order_quantity', 'expected_on', 'to_order_quantity', 'not_needed_quantity', 'sent_quantity', 'at_supplier_quantity', 'at_supplier_since', 'materials_out', 'to_send_quantity', 'something_to_send',
       ] },
   ],
   fields: {
@@ -99,7 +102,7 @@ export const WorkOrderOperation = ObjectSchema.create({
       visibleWhen: P`has(record.service) && record.service != null`,
       inlineHelpText: 'For those who read work orders and not suppliers. Lists sort by it.',
     },
-    on_order_quantity: { ...countedQuantity('On Order', 'What is still open for it on purchase orders.'), visibleWhen: P`has(record.service) && record.service != null` },
+    on_order_quantity: { ...countedQuantity('On Order', 'What is still open for it on purchase orders.'), visibleWhen: OUTSIDE_OR_ON_ORDER },
     sent_quantity: {
       ...countedQuantity('Sent', 'The pieces that went to the supplier, less those that came back as they were.'), visibleWhen: P`has(record.service) && record.service != null`,
     },
@@ -107,14 +110,18 @@ export const WorkOrderOperation = ObjectSchema.create({
     at_supplier_since: {
       type: 'date', label: 'At the Supplier Since', readonly: true, inlineHelpText: 'The day of the earliest issue of which pieces are still there.', visibleWhen: P`has(record.service) && record.service != null`,
     },
+    materials_out: {
+      type: 'text', label: 'Materials Out', readonly: true, maxLength: 1000, inlineHelpText: 'Materials that were handed out for it, less what was brought back.',
+      visibleWhen: P`has(record.service) && record.service != null`,
+    },
     to_order_quantity: { ...countedQuantity('To Order', 'What is left to do and not on order yet.'), visibleWhen: P`has(record.service) && record.service != null` },
     to_send_quantity: { ...countedQuantity('To Send', 'What is ready and not at the supplier yet.'), visibleWhen: P`has(record.service) && record.service != null` },
     something_to_send: {
       type: 'boolean', label: 'Something to Send', readonly: true, defaultValue: false, inlineHelpText: 'Pieces or materials can go to the supplier.', visibleWhen: P`has(record.service) && record.service != null`,
     },
-    not_needed_quantity: { ...countedQuantity('Not Needed', 'What is on order beyond what is left to do.'), visibleWhen: P`has(record.service) && record.service != null` },
+    not_needed_quantity: { ...countedQuantity('Not Needed', 'What is on order beyond what is left to do.'), visibleWhen: OUTSIDE_OR_ON_ORDER },
     expected_on: {
-      type: 'date', label: 'Expected On', readonly: true, inlineHelpText: 'The earliest date on the purchase orders that have something open for it.', visibleWhen: P`has(record.service) && record.service != null`,
+      type: 'date', label: 'Expected On', readonly: true, inlineHelpText: 'The earliest date on the purchase orders that have something open for it.', visibleWhen: OUTSIDE_OR_ON_ORDER,
     },
     released: { type: 'boolean', label: 'Released', readonly: true, defaultValue: false, inlineHelpText: 'Was part of the order when that was released.' },
     finished_on: finishedOn,

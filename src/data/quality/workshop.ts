@@ -21,7 +21,7 @@ const [SAWN, SAWN_LATER] = ['00000000-0000-4000-8000-000000000101', '00000000-00
 const [LOOKED_AT, WAITS] = ['demo-inspection-tops-1', 'demo-inspection-tops-2'];
 const HELD = 'demo-hold-tops';
 const yesterday = (time: string) => cel`daysAgo(1) + duration(${time})`;
-const reportedBy = 'Marcus Reyes';
+const reportedBy = 'Tom Alder';
 const inspector = 'Ingrid Solberg';
 
 const report = (id: string, good_quantity: number, minutes: number, posted_at: ReturnType<typeof yesterday>) => ({

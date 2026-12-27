@@ -17,13 +17,14 @@ const quantity = (label: string, inlineHelpText?: string) => ({
 });
 
 /**
- * What *Bill* and *Credit* would take, for the lists *To Bill* and *To Credit*: a list compares no two columns. Whatever writes one of the quantities behind them writes these too, with
- * `toBillOn` of src/logic/money/to-bill.ts.
+ * What *Bill* and *Credit* would take, for the lists *To Bill* and *To Credit*, and on the purchase side what was billed ahead of its goods (rule 70): a list compares no two columns. Whatever writes
+ * one of the quantities behind them writes these too, with `toBillOn` of src/logic/money/to-bill.ts.
  */
 export const toBill = {
   to_bill_quantity: { ...quantity('To Bill', 'What has moved, less what came back, and is not billed yet.'), defaultValue: undefined },
   to_credit_quantity: { ...quantity('To Credit', 'What is billed, but came back or is no longer to come.'), defaultValue: undefined },
 };
+export const notHere = { ...quantity('Billed, Not Here', 'What the supplier billed and has not come, or was sent back.'), defaultValue: undefined };
 /** The quantities of an order line, in the item's base unit. Only actions write them, never a person. */
 export const orderQuantities = (delivered: 'Delivered' | 'Received') => ({
   ordered_quantity: quantity('Ordered', 'What the line asked for when the order was last confirmed.'),
@@ -33,6 +34,7 @@ export const orderQuantities = (delivered: 'Delivered' | 'Received') => ({
   open_quantity: quantity('Open', `What is still to be ${delivered.toLowerCase()}. Zero while the order is closed or cancelled.`),
   billed_quantity: quantity('Billed', `The part that is on posted bills, less what was credited. Those bills keep their price.${delivered === 'Received' ? ' A supplier may bill ahead, so it can be more than what came.' : ''}`),
   ...toBill,
+  ...(delivered === 'Received' ? { not_here_quantity: notHere } : {}),
 });
 /** Those of a request line. Submit writes them, and whatever changes what a purchase order line orders for it: rule 46. They are empty before, and while the
  * line has no item, because it has no base unit then. */
@@ -47,6 +49,9 @@ export const reservedQuantity = quantity('Reserved', 'The part of what is open f
 /** For the lines of all documents here, in the words of a movement's line. */
 export const lineValidations = [atMostFiveDecimals('quantity', 'Line {{ record.line_number }}: the quantity')];
 export const pricedLineValidations = [...lineValidations, atMostFiveDecimals('price', 'Line {{ record.line_number }}: the price')];
+
+/** What a line is found by where somebody picks it: src/logic/orders/search-text.ts. */
+export const searchText = { type: 'text' as const, label: 'Search Text', maxLength: 300, readonly: true, hidden: true };
 
 /** The item of an order line and how much of it. */
 export const orderedItem = () => ({
@@ -97,7 +102,7 @@ export const orderedItem = () => ({
   // again the unit the line had, and sets this back (rule 26).
   unit_changed: { type: 'boolean' as const, label: 'Unit Changed', readonly: true, hidden: true, defaultValue: false },
   // For who picks the line somewhere else. Confirm writes both, and Reopen the second: what is open stays on the line then, although nothing can be delivered or received.
-  search_text: { type: 'text' as const, label: 'Search Text', maxLength: 300, readonly: true, hidden: true },
+  search_text: searchText,
   reopened: { type: 'boolean' as const, label: 'Reopened', readonly: true, hidden: true, defaultValue: false },
 });
 
@@ -163,6 +168,9 @@ export const priceOfLine = (order: string, delivered: 'Delivered' | 'Received', 
     requiredPermissions: [capability],
   },
 });
+
+/** *Amount* in the table of lines of an order's form, worked out while the order is entered. Saving works it out again, with the price of the price list where none was typed. */
+export const amountWhileEntering = { name: 'amount', width: 110, computed: true, expr: 'quantity * price * (1 - discount / 100)' };
 
 /** Rule 53: the rate a line is taxed with. A new line takes that of the customer or supplier, else that of the item; one that a person empties stays empty. */
 export const taxRateOfLine = (capability: string) => ({
@@ -316,10 +324,32 @@ export const reservesFrom = (label: string, { waits, day, ahead }: { waits: stri
 });
 
 /**
+ * The order of the order line that a line of a receipt, a delivery or a bill names, for the tabs of the order: a tab finds only what names the record itself. Whatever writes
+ * `order_line` writes it too, and it never changes after that, because an order line stays on its order. A job fills it in on the lines from before there was one
+ * (src/logic/orders/fill-in-orders.ts).
+ */
+export const orderOfLine = (order: 'erp_purchase_order' | 'erp_sales_order') => ({
+  type: 'lookup' as const,
+  label: 'Order',
+  reference: order,
+  readonly: true,
+  deleteBehavior: 'restrict' as const,
+  fieldHistory: false as const,
+  inlineHelpText: 'From the order line.',
+});
+
+/**
+ * What the tabs of the order say of the document that a line is on, beside its number: a tab reaches no further than the line. The date is read from the document. ⛔ The status is a copy, because a formula can
+ * show the name of a choice only of its own record: Post and Reverse write it, with the document and in the same transaction. Nothing works by it.
+ */
+export const ofDocument = (document: string, date: string) => ({
+  document_date: { type: 'formula' as const, label: 'Date', returnType: 'date' as const, hidden: true, expression: { dialect: 'cel' as const, source: `record.${document}.${date}` } },
+  document_status: { ...postedStatus, hidden: true, fieldHistory: false as const },
+});
+
+/**
  * The lines of receipts and deliveries. `order_line` names the object of the order lines, `own` that of these lines, and `party` the customer or the supplier: as a field of
  * the order line, and where it is on the document.
- *
- * PLATFORM-CANDIDATE: in the line grid of a document the picker leaves the party out and offers the lines of everybody, objectstack-ai/objectstack#45389.
  */
 export const movedLine = (orderLine: string, own: string, party: { field: 'customer' | 'supplier'; from: string }) => ({
   line_number: { type: 'number' as const, label: 'Line', scale: 0, readonly: true },
@@ -399,7 +429,7 @@ export const orderLineGroups = (order: string, party: string, more: string[], qu
   {
     key: 'quantities',
     label: 'In Base Units',
-    fields: ['ordered_quantity', 'delivered_quantity', 'returned_quantity', 'to_replace_quantity', 'open_quantity', ...quantities, 'billed_quantity', 'to_bill_quantity', 'to_credit_quantity'],
+    fields: ['ordered_quantity', 'delivered_quantity', 'returned_quantity', 'to_replace_quantity', 'open_quantity', ...quantities, 'billed_quantity', 'to_bill_quantity', 'to_credit_quantity', ...(party === 'supplier' ? ['not_here_quantity'] : [])],
   },
 ];
 /** The group on the page of a receipt or delivery line. */
@@ -408,7 +438,7 @@ export const movedLineGroups = (document: string, more: string[] = []) => [
     key: 'line',
     label: 'Line',
     fields: [
-      document, 'line_number', 'scanned_barcode', 'order_line', 'item', 'item_code', 'batch', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit',
+      document, 'line_number', 'scanned_barcode', 'order_line', document === 'purchase_receipt' ? 'purchase_order' : 'sales_order', 'item', 'item_code', 'batch', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit',
       'returned_line', 'replacement_wanted', ...(document === 'purchase_receipt' ? ['hold'] : []), ...more,
     ],
   },

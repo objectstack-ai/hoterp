@@ -9,6 +9,8 @@ export const SalesBillTax = ObjectSchema.create({
   icon: 'percent',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
+  // Everything but `delete`: the rows go with their bill, for which whoever deletes it needs the right to delete them too, and otherwise the hooks of its lines keep them.
+  enable: { apiMethods: ['get', 'list', 'create', 'update', 'bulk'] },
   nameField: 'name',
   highlightFields: ['tax_rate', 'percentage', 'taxed_amount', 'tax'],
   fields: {

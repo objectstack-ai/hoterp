@@ -7,8 +7,8 @@ import { NOT_SERVED } from './not-served';
 
 /** One row for the company: settings.test.ts and planning.test.ts. */
 const ONE_ROW = ['erp_settings', 'erp_plan'];
-/** Everybody sees and writes their own: requests.test.ts. */
-const PRIVATE = ['erp_purchase_request', 'erp_purchase_request_line'];
+/** Everybody sees and writes their own: requests.test.ts, and for statements, which nobody writes, test/money/credit/who-owes.test.ts. */
+const PRIVATE = ['erp_purchase_request', 'erp_purchase_request_line', 'erp_statement', 'erp_statement_line'];
 
 // The role table of docs/stages/01/design.md, and of stages 2, 3, 4, 5 and 6 below, as far as nothing has to be posted for it. Posting: roles.test.ts.
 // r read, c create, e edit, d delete any, o delete only what one created. Movements and counts are drafts here.
@@ -34,8 +34,8 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_stock_ledger: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: '', purchasing: '', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: 'r', accountsManager: 'r' },
   erp_stock_movement: { employee: '', clerk: 'rceo', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
   erp_stock_movement_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r', accounts: 'r', accountsManager: 'r' },
-  erp_stock_count: { employee: '', clerk: 'rce', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: '' },
-  erp_stock_count_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: '' },
+  erp_stock_count: { employee: '', clerk: 'rce', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: 'r' },
+  erp_stock_count_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: 'r' },
   erp_stock_closing: { employee: '', clerk: 'r', manager: 'rc', masterData: '', seesCosts: '', sales: '', purchasing: '', production: '', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: '', accountsManager: '' },
   // The role table of docs/stages/02/design.md
   erp_customer_address: { employee: '', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: '', sales: 'rce', purchasing: 'r', production: 'r', shopFloor: '', fetchesMaterials: '', technician: '', maintenanceManager: '', inspector: '', qualityManager: '', accounts: 'r', accountsManager: 'r' },
@@ -119,6 +119,8 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_export_match: { ...NOBODY, accounts: 'r', accountsManager: 'r' },
   erp_export_invoice_row: { ...NOBODY, accounts: 'r', accountsManager: 'r' },
 };
+/** Whoever deletes a bill has the right to delete its tax rows, which go with it. By themselves nobody deletes them: the API has no such operation. */
+const WITH_THEIR_BILL = ['erp_sales_bill_tax', 'erp_purchase_bill_tax'];
 const MONEY = Object.keys(TABLE).slice(Object.keys(TABLE).indexOf('erp_payment_terms'));
 const MAINTENANCE = Object.keys(TABLE).filter((object) => /^erp_(equipment|maintenance|meter)/.test(object));
 const PLAN = ['erp_planning_run', 'erp_suggestion', 'erp_plan_message', 'erp_plan_late_line', 'erp_plan_item'];
@@ -167,10 +169,10 @@ describe('Who may do what, before posting is built', () => {
   };
 
   /** Values of a new record that nothing but a missing right refuses, and an edit of it. */
-  const sample = async (object: string): Promise<[Record<string, unknown>, Record<string, unknown>]> => {
+  const sample = async (object: string, role?: Role): Promise<[Record<string, unknown>, Record<string, unknown>]> => {
     const n = ++next;
     const { items, warehouses, customers, suppliers } = company;
-    const parent = async (master: string) => seed(master, (await sample(master))[0]);
+    const parent = async (master: string) => seed(master, (await sample(master, role))[0]);
     const released = () => seed('erp_work_order', { product: items.DESK, quantity: 10, status: 'released', first_released_at: new Date().toISOString() });
     const newItem = () => seed('erp_item', { code: `P${n}`, name: `Part ${n}`, base_unit: 'H87', decimals: 0 });
     const named = [{ code: `C${n}`, name: `Name ${n}` }, { name: `Renamed ${n}` }] as const;
@@ -376,7 +378,8 @@ describe('Who may do what, before posting is built', () => {
           { amount: 6 },
         ];
       case 'erp_cost_entry':
-        return [{ amount: 5 }, { note: 'Ring twice' }];
+        // The stock manager writes one kind, and Accounts the other: test/costs/drafts.test.ts.
+        return [{ kind: role === 'manager' ? 'set_cost' : 'added_cost' }, { note: 'Ring twice' }];
       case 'erp_cost_entry_line':
         return [{ cost_entry: await parent('erp_cost_entry') }, { unit_cost: 6 }];
       case 'erp_sales_margin':
@@ -401,6 +404,13 @@ describe('Who may do what, before posting is built', () => {
     expect([...Object.keys(TABLE), ...PRIVATE, ...ONE_ROW, ...Object.keys(NOT_SERVED)].sort()).toEqual(config.objects!.map((object) => object.name).sort());
   });
 
+  // The answers below are the same with this right and without it.
+  it.each(WITH_THEIR_BILL)('the right to delete %s is with the two sets that delete its bill, and with nobody else', (object) => {
+    const may = (name: string) => config.permissions!.filter(({ objects }) => objects?.[name]?.allowDelete).map(({ name: set }) => set).sort();
+    expect(may(object)).toEqual(['erp_accounts', 'erp_accounts_manager']);
+    expect(may(object.replace('_tax', ''))).toEqual(may(object));
+  });
+
   it.each(Object.keys(NOT_SERVED))('%s does not exist for anyone', async (object) => {
     for (const role of ROLES) {
       expect([role, (await call(role, 'GET', object)).status, (await call(role, 'POST', object, {})).status]).toEqual([role, 404, 404]);
@@ -409,9 +419,9 @@ describe('Who may do what, before posting is built', () => {
 
   describe.each(Object.keys(TABLE))('%s', (object) => {
     it.each(ROLES)('for %s', async (role) => {
-      const [values, change] = await sample(object);
+      const [values, change] = await sample(object, role);
       const someoneElses = await seed(object, values);
-      const [mine, myChange] = await sample(object);
+      const [mine, myChange] = await sample(object, role);
       const answers = {
         list: await call(role, 'GET', object),
         open: await call(role, 'GET', `${object}/${someoneElses}`),
@@ -428,7 +438,7 @@ describe('Who may do what, before posting is built', () => {
         list: rights.includes('r') ? 200 : 403,
         open: rights.includes('r') ? 200 : 403,
         edit: rights.includes('e') ? 200 : 403,
-        delete: rights.includes('d') ? 200 : 403,
+        delete: WITH_THEIR_BILL.includes(object) ? 405 : rights.includes('d') ? 200 : 403,
         create: rights.includes('c') ? 201 : 403,
         editsOwn: rights.includes('c') && /[ew]/.test(rights),
         deletesOwn: /[do]/.test(rights),

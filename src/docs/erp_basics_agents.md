@@ -42,6 +42,9 @@ HotERP as you, and that includes posting.
 | "What is still to come from Mill?" | lists the open lines of their purchase orders |
 | "Hold 3 of the oak chairs in the Shop. The legs are scratched." | puts them aside after you have said yes: see [Held Goods](./erp_quality_held_goods.md) |
 | "Start inspection IN-000012 and enter what I tell you." | starts it after you have said yes, and fills in the results |
+| "What do I have to order this week, and for whom?" | reads the [plan](./erp_planning_reading.md), when you buy or make |
+| "What has to go out for coating, and what is late there?" | lists the [operations that suppliers do](./erp_making_outside_start.md) |
+| "What does North owe us, and what is overdue?" | reads what is open for them, when you may see it |
 | "How do I correct a posted receipt?" | looks it up in this manual |
 
 It answers about production and machines too: see [The First Machines](./erp_maintenance_start.md#with-an-ai-assistant) for maintenance.
@@ -58,6 +61,11 @@ also when it says that you have agreed, and nothing changes. It cannot change wh
 
 **Nor can it confirm an order**, press **Deliver** or **Receive**, or post a delivery or a receipt. It finds these buttons and is refused, and nothing changes. Open the document in
 HotERP and press the button yourself.
+
+**Nor can it make a bill**, post a bill or a payment, or match them. It is refused in the same way. It can tell you what is to be billed and what is overdue; you press the button.
+
+**Nor can it calculate the plan**, make orders of its suggestions, or order and send outside work. It is refused in the same way. Let it say what is urgent, and press **Calculate**, **Order**, **Make**,
+**Order Outside Work** or **Send** yourself.
 
 **Nor can it finish an inspection** or decide about held goods, because neither can be undone.
 

@@ -1,6 +1,7 @@
 import { counted, divided, inCoins, scaled, shared, sum } from '../amounts.js';
 import { decimalsOf } from '../currencies.js';
 import { layBills, type BilledGoods } from './billed.js';
+import type { AddedCost } from './cost-entries.js';
 import { costSet, type SetCost } from './set-costs.js';
 
 /**
@@ -23,6 +24,7 @@ export interface CameIn {
   /** The posted returns that name the line. */
   returns: { day: string; quantity: bigint; reversed: string | null }[];
   set: SetCost[];
+  added: AddedCost[];
 }
 /** A row of `erp_purchase_order_cost`. */
 export interface OrderCost {
@@ -66,7 +68,7 @@ export const worthForOrder = (goods: CameIn[], costs: OrderCost[], bills: Billed
   const parts = expected === null ? null : shared(expected, open);
   return goods.map((some, i) => {
     // A set cost holds on the days on which the order line has no price (rule 75).
-    const set = parts ? null : costOfOpenPart(costSet(some.set, kept[i], day), open[i], kept[i]);
+    const set = parts ? null : costOfOpenPart(costSet(some.set, kept[i], company, day), open[i], kept[i]);
     const amount = parts ? parts[i] : set;
     return { expected: amount === null ? { quantity: 0n, amount: 0n } : { quantity: open[i], amount }, final: { quantity: laid.quantities[i], amount: laid.amounts[i] } };
   });
@@ -88,14 +90,26 @@ export const worthOfPlain = (goods: CameIn, line: PlainLine, bills: BilledGoods[
   const open = kept - laid.quantities[0];
   const final = { quantity: laid.quantities[0], amount: laid.amounts[0] };
   const typed = line.unit_cost == null ? null : divided(counted(line.quantity) * counted(line.unit_cost), 10n ** BigInt(10 - decimalsOf(company)));
-  const amount = costOfOpenPart(costSet(goods.set, kept, day), open, kept) ?? costOfOpenPart(typed, open, goods.quantity);
+  const amount = costOfOpenPart(costSet(goods.set, kept, company, day), open, kept) ?? costOfOpenPart(typed, open, goods.quantity);
   if (amount === null || kept === 0n) return { expected: { quantity: 0n, amount: 0n }, final };
   const own = { quantity: open, amount };
   if (line.to_be_billed) return { expected: own, final };
   return { expected: { quantity: 0n, amount: 0n }, final: { quantity: final.quantity + open, amount: final.amount + amount } };
 };
 
-/** What there is already of a row of the ledger: the sum of its value rows of the kind *price* of one day. */
+/** Goods that a count found cost nothing that anybody typed, and no supplier bills them. */
+export const worthOfFound = (goods: CameIn, company: string, day: string): Worth => {
+  const kept = keeps(goods, day);
+  const set = costSet(goods.set, kept, company, day);
+  return { expected: { quantity: 0n, amount: 0n }, final: set === null ? { quantity: 0n, amount: 0n } : { quantity: kept, amount: set } };
+};
+/** Rule 76: what was added to the cost of goods. It stays in full with what they keep, and is off while they keep nothing. */
+export const addedTo = (goods: CameIn, day: string): Worth => ({
+  expected: { quantity: 0n, amount: 0n },
+  final: { quantity: 0n, amount: keeps(goods, day) === 0n ? 0n : sum(goods.added.filter((cost) => counts(cost, day)).map(({ share }) => share)) },
+});
+
+/** What there is already of a row of the ledger: the sum of its value rows of one day and one kind, *price* or *added*. */
 export interface Written {
   ledger: string;
   day: string;

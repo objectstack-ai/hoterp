@@ -28,7 +28,7 @@ export type MakingStep =
   | { do: 'request materials'; order: string; as: string; by: MakingWho }
   | { do: 'submit materials request' | 'withdraw materials request' | 'delete materials request'; request: string; by: MakingWho }
   | { do: 'change work dates'; order: string; start?: Day | null; due?: Day | null; by: MakingWho }
-  /** The buttons *Issue* and *Return*. The drafts are known as `as-1`, `as-2` and so on, that of *Return* as `as`. */
+  /** The buttons *Issue* and *Return*. The drafts are known as `as-1`, `as-2` and so on, a single one of *Return* for an order with a warehouse as `as`. */
   | { do: 'issue materials' | 'return materials'; order: string; as: string; by: MakingWho }
   | { do: 'save material issue'; issue: MaterialIssue & { date: Day }; by: MakingWho }
   | { do: 'fill material issue' | 'post material issue' | 'delete material issue'; issue: string; by: MakingWho }

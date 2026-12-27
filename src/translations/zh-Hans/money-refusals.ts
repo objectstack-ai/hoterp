@@ -31,6 +31,7 @@ export const MONEY_REFUSALS = {
       nothing_open: { message: '{{documents}} 没有待退账的内容。' },
       no_bill: { message: '只有账单可以退账，{{documents}} 不是账单。' },
       nothing_back: { message: '{{documents}} 上的货物没有退回，或已没有可退账的部分。只退价款时，请勾选“仅退价款”。' },
+      nothing_missing: { message: '{{documents}} 上的货物都已收到、仍会到货，或已经退账。如果是价格开高了，或货物是用出库单退回的，请勾选“仅退价款”。' },
       drafts: { message: '已在这些草稿上：{{drafts}}。' },
       not_confirmed: { message: '既未确认也未关闭：{{documents}}。' },
       more: MORE,
@@ -58,6 +59,7 @@ export const MONEY_REFUSALS = {
       order_changed: { message: '第 {{line}} 行：{{goods}} 在 {{order}} 上的价格、折扣或税率已改变。请删除这一行，再在订单上重新开账单。' },
       total_below_zero: { message: '合计为 {{total}}，而账单和贷项单的合计不能小于零。' },
       line_is_nothing: { message: '第 {{line}} 行：金额为零。请填写金额，或删除这一行。' },
+      credited_below_zero: { message: '第 {{line}} 行：{{amount}} 小于零。请填写供应商退还的金额，不要带负号。' },
       credits_no_line: { message: '第 {{line}} 行：贷项单上的货物必须对应账单上的明细行。请删除这一行，再在那张账单上点“退账”。' },
       credit_too_early: { message: '第 {{line}} 行：{{bill}} 的日期是 {{bill_date}}，贷项单的日期不能更早。' },
       bill_not_in_force: { message: '第 {{line}} 行：{{bill}} 未过账或已冲销，请删除这一行。' },
@@ -65,7 +67,11 @@ export const MONEY_REFUSALS = {
       credit_amount: { message: '第 {{line}} 行：{{amount}} 过多。{{bill}} 第 {{bill_line}} 行还剩 {{left}}。' },
       credit_quantity: { message: '第 {{line}} 行：{{goods}} 的数量 {{quantity}} 过多。{{bill}} 第 {{bill_line}} 行仍开账单的数量为 {{left}}。' },
       credit_then: { message: '第 {{line}} 行：在 {{date}}，退账会超过 {{bill}} 第 {{bill_line}} 行当时剩余的部分。请使用更晚的账单日期。' },
+      cost_entry: { message: '第 {{line}} 行：{{entries}} 已把 {{bill}} 第 {{bill_line}} 行计入货物成本，请先冲销它。' },
+      cost_entry_then: { message: '第 {{line}} 行：把 {{bill}} 第 {{bill_line}} 行计入货物成本的 {{entries}} 在 {{date}} 冲销。请使用这一天或之后的日期。' },
       not_to_credit: { message: '第 {{line}} 行：{{goods}} 的数量 {{quantity}} 过多，最多可以退账 {{rest}}：其余的在客户处，或将会补货。' },
+      still_here: { message: '第 {{line}} 行：{{goods}} 的数量 {{quantity}} 过多，最多可以退账 {{rest}}：其余的已收到。请先用“退货”把货物退回。' },
+      bought_and_here: { message: '第 {{line}} 行：{{goods}} 的数量 {{quantity}} 过多，最多可以退账 {{rest}}：其余的是没有订单的采购，已收到。请先用出库单退回，再用“仅退价款”退账，并勾选“对应退回的货物”。' },
       not_back_then: { message: '第 {{line}} 行：在 {{date}}，{{goods}} 已开账单的数量会少于已发数量。请使用货物退回当天或更晚的日期。' },
       price_only: { message: '第 {{line}} 行：{{goods}} 是服务，或没有订单而直接销售，只能勾选“仅退价款”来退账。' },
       received: { message: '第 {{line}} 行：{{goods}} 的数量 {{quantity}} 过多。已开账单而未收到的最多为 {{rest}}。' },
@@ -82,7 +88,7 @@ export const MONEY_REFUSALS = {
     },
   },
   DIFFERENCE_NOT_ACCEPTED: {
-    message: '{{document}} 没有过账。采购员或财务主管可以在该单据上点击“接受差异”。',
+    message: '{{document}} 没有过账。“采购”或“财务主管”可以在该单据上点击“接受差异”。',
     reasons: {
       more_than_ordered: { message: '第 {{line}} 行：{{goods}} 将开账单 {{quantity}}，而最多允许收货 {{rest}}。' },
       higher_price: { message: '第 {{line}} 行：{{goods}} 的价格 {{price}} 高于订购时的 {{order_price}}。' },
@@ -104,6 +110,8 @@ export const MONEY_REFUSALS = {
   EXCHANGE_RATE_MISSING: {
     message: '{{currency}} 在 {{date}} 没有汇率，请找财务主管录入。',
   },
+  PERIOD_BACKWARDS: { message: '这段时间从 {{from}} 开始，到 {{to}} 结束。请录入不晚于最后一天的第一天。' },
+  STATEMENT_TOO_LONG: { message: '对账单上的单据超过 {{lines}} 张，请选择更短的时间。' },
   COMPANY_CURRENCY_MISSING: {
     message: '还没有选定公司的币种。请管理员在“系统设置”的“公司设置 › 语言与区域”中选定，选定后不能再修改。',
   },
@@ -128,6 +136,8 @@ export const MONEY_REFUSALS = {
     reasons: {
       has_credit: { message: '{{credits}} 对 {{document}} 退过账，请先冲销它。' },
       too_early: { message: '{{document}} 的贷项单在 {{date}} 冲销，账单的冲销日期不能更早。' },
+      cost_entry: { message: '第 {{line}} 行：{{entries}} 已把 {{bill}} 第 {{bill_line}} 行计入货物成本，请先冲销它。' },
+      cost_entry_then: { message: '第 {{line}} 行：把 {{bill}} 第 {{bill_line}} 行计入货物成本的 {{entries}} 在 {{date}} 冲销。请使用这一天或之后的日期。' },
       billed_again: { message: '第 {{line}} 行：{{goods}} 后来又开了账单 {{bills}}，请先冲销它。' },
       billed_then: { message: '第 {{line}} 行：在 {{date}}，{{goods}} 已开账单的数量会超过已发数量。请使用更晚的日期。' },
       order_reopened: { message: '第 {{line}} 行：{{order}} 正在修改，请先确认。' },
@@ -165,6 +175,15 @@ export const MONEY_REFUSALS = {
       reversed: { message: '第 {{line}} 行：{{item}} 已冲销，或本身是冲销单据，请删除这一行。' },
       used_too_much: { message: '所用的贷项和以往付款共 {{used}}，而它们结清的只有 {{paying}}。请调低。' },
       lines_too_much: { message: '明细行合计 {{lines}}，而付款金额只有 {{amount}}。请调低明细行，或更正付款金额。' },
+      more: MORE,
+    },
+  },
+  NO_PAYMENT_MADE: {
+    message: '本次没有生成付款单。',
+    reasons: {
+      nothing_open: { message: '{{documents}} 没有未结金额。' },
+      drafts: { message: '已在这些草稿上：{{drafts}}。' },
+      covered: { message: '{{documents}} 合起来没有要付的金额。请按“核销”，用贷项单抵销账单。' },
       more: MORE,
     },
   },
@@ -218,6 +237,9 @@ export const MONEY_REFUSALS = {
   ONLY_ON_A_CREDIT: {
     message: '“退账的明细行”和“仅退价款”只用于贷项单的明细行，在这里请留空。',
   },
+  CREDITED_BELOW_ZERO: {
+    message: '第 {{line}} 行：{{amount}} 小于零。请填写供应商退还的金额，不要带负号。',
+  },
   LINE_KEEPS_TAX_RATE: {
     message: '{{document}} 第 {{line}} 行已在过账的账单上，不能修改税率。请先退账。',
     reasons: {
@@ -228,15 +250,15 @@ export const MONEY_REFUSALS = {
   CREDIT_NOT_ENOUGH: {
     message: '{{document}} 没有确认。财务主管可以在该订单上点击“批准信用”。',
     reasons: {
-      on_hold: { message: '{{customer}} 已被冻结。' },
+      on_hold: { message: '{{customer}} 已被冻结，需要财务主管解除冻结。' },
       over_limit: { message: '加上这张订单，{{customer}} 将欠 {{owed}} {{currency}}，而信用额度是 {{limit}}。' },
       more: MORE,
     },
   },
   CUSTOMER_ON_HOLD: {
-    message: '{{document}} 没有过账，因为 {{customer}} 已被冻结。财务主管可以在 {{orders}} 上点击“批准信用”。',
+    message: '{{document}} 没有过账，因为 {{customer}} 已被冻结。财务主管可以解除冻结，或在 {{orders}} 上点击“批准信用”。',
     reasons: {
-      no_order: { message: '{{document}} 没有过账，因为 {{customer}} 已被冻结。请联系财务主管。' },
+      no_order: { message: '{{document}} 没有过账，因为 {{customer}} 已被冻结。财务主管可以解除冻结。' },
     },
   },
   ACCOUNTS_CLOSED: {

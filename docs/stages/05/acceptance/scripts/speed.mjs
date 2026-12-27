@@ -1,0 +1,4 @@
+// speed.mjs : the speeds of the design, on the volume of vol.mjs. The clock of this server runs at its ordinary pace.
+import * as k from './kit.mjs'; const {U,D,q,calculate,ticked}=k; import fs from 'node:fs'; const out=[]; const say=(x)=>{console.log(x);out.push(x);};
+const wait=async(what)=>{ const c=await calculate(); if(!c.ok) throw new Error(c.message); for(;;){ const [r]=await q('select run_number no,status,items::int,suggestions::int s,messages::int m,not_planned::int np,extract(epoch from ended_at-started_at)::float sec from erp_planning_run order by run_number desc limit 1'); if(['done','failed'].includes(r.status)){ say(`${what}: ${r.no} ${r.status}, ${r.items} items, ${r.s} suggestions, ${r.m} messages, ${r.np} not planned: ${r.sec.toFixed(1)} s`); return r; } await new Promise(r=>setTimeout(r,500)); } };
+await wait(process.argv[2]??'first run'); fs.appendFileSync(k.A+'out/ex/04-speed.txt',out.join('\n')+'\n'); process.exit(0);

@@ -9,7 +9,7 @@
  * - `inDecimals(150000, 3)` is '1.500', to show to a person.
  * - `baseQuantity(line, item, unit)` answers `{ base_units_per_unit, base_quantity }`, or `{ refusal }` for a line that breaks rule 1 or
  *   2, to be thrown or not. `unit` is the `erp_item_unit` of the line, and undefined when the item has none like it.
- * - `askedQuantity(line, item, unit)` is how much the line of a draft asks for, as a whole number, where a draft is counted so that nothing is asked for twice.
+ * - `askedQuantity(line, item, unit)` is how much the line of a draft asks for, in ten decimals, where a draft is counted so that nothing is asked for twice.
  *
  * PLATFORM-CANDIDATE: conversion between units at write is asked of the platform in objectstack-ai/objectstack#44152.
  */
@@ -44,9 +44,9 @@ const baseQuantity = (line, item, unit) => {
 };
 const askedQuantity = (line, item, unit) => {
   const { refusal, base_quantity } = baseQuantity(line, item, unit);
-  if (!refusal) return whole(base_quantity);
-  if (refusal.code === 'QUANTITY_NOT_ABOVE_ZERO' || refusal.code === 'UNIT_NOT_OF_ITEM') return 0;
+  if (!refusal) return BigInt(whole(base_quantity)) * 100000n;
+  if (refusal.code === 'QUANTITY_NOT_ABOVE_ZERO' || refusal.code === 'UNIT_NOT_OF_ITEM') return 0n;
   const each = !line.unit || line.unit === item.base_unit ? 1 : unit.base_units_per_unit;
-  return Number((BigInt(whole(line.quantity)) * BigInt(whole(each))) / 100000n);
+  return BigInt(whole(line.quantity)) * BigInt(whole(each));
 };
 `;

@@ -139,6 +139,9 @@ describe('random stories with inspections', () => {
           if (answer.broughtBack) met.add(`nothing is left to return: ${step.do}`);
           if (answer.rule === 204 && step.do === 'post document' && model.document(step.document).kind === 'return') met.add('good goods in the place of others');
           if (step.do === 'finish inspection' && answer.rule === 207 && step.rejected === undefined && (step.reason ?? step.what ?? step.pictures)) met.add('what is wrong, and nothing is rejected');
+          if (answer.outFrom) met.add(`less would be used than is out from a hold: ${step.do}`);
+          if (answer.returnedBy) met.add('a rework whose goods are back is not reversed');
+          if (answer.rule === 214 && step.do === 'reverse made' && making.issue(step.document).kind === 'return') met.add('what came back was decided');
           if (answer.rule === 211 && step.do === 'finish') met.add('finish while pieces wait');
           return;
         }
@@ -148,6 +151,11 @@ describe('random stories with inspections', () => {
           accepted.add(`${step.decision} of ${isGoods ? 'goods' : 'pieces'}`);
           if (step.decision === 'Return to Supplier') accepted.add(`back to the supplier, ${step.how.replacement ? 'replaced' : 'not replaced'}`);
           if (inspection !== null && quality.inspection(inspection).hold !== null) accepted.add('a decision after a second inspection');
+        }
+        if (step.do === 'post material issue' || step.do === 'reverse made') {
+          const { kind = 'report', lines = [] } = making.issues().includes(step.do === 'reverse made' ? step.document : step.issue) ? making.issue(step.do === 'reverse made' ? step.document : step.issue) : {};
+          const held = lines.filter(({ hold }) => hold !== undefined).length;
+          if (kind === 'return' && held > 0) accepted.add(step.do === 'reverse made' ? 'what came back from the workshop goes there again' : held === lines.length ? 'back from the workshop' : 'back from the workshop, with others');
         }
         if (step.do === 'post document') {
           const { kind, side, lines } = model.document(step.document);
@@ -165,7 +173,11 @@ describe('random stories with inspections', () => {
           const taken = inspection === null ? 0 : quality.inspection(inspection).rows.filter(({ result, picture }) => result === 'not OK' && picture !== null).length;
           if (taken > 0) accepted.add('a picture of a row goes to the hold');
           if (pictures.length > taken) accepted.add(inspection === null ? 'a picture of goods put aside' : 'a picture given to Finish');
-          for (const { decision, takenBack } of decisions) if (takenBack) accepted.add(`${decision} of ${isGoods ? 'goods' : 'pieces'} taken back`);
+          for (const { decision, takenBack, broughtBack } of decisions) {
+            if (takenBack && !broughtBack) accepted.add(`${decision} of ${isGoods ? 'goods' : 'pieces'} taken back`);
+            if (broughtBack) accepted.add(takenBack ? 'a rework that is back' : 'a rework of which some is back');
+            if (broughtBack && broughtBack.length > 1) accepted.add('a rework that came back in parts');
+          }
         }
         for (const id of making.orders()) {
           if (making.order(id).operations.some(({ toInspect = '0', leftToDo, number }, index, all) => toInspect !== '0' && leftToDo !== '0' && number === all.at(-1)!.number)) accepted.add('pieces wait at the last operation');
@@ -175,6 +187,7 @@ describe('random stories with inspections', () => {
     for (const rule of [
       201, 204, 205, 206, 207, 208, 209, 211, 212, 213, 214, 215, 216, 217, 'role', 'finish while pieces wait', 'good goods in the place of others',
       'nothing is left to return: decide', 'nothing is left to return: post document', 'what is wrong, and nothing is rejected',
+      'less would be used than is out from a hold: post material issue', 'less would be used than is out from a hold: reverse made', 'a rework whose goods are back is not reversed', 'what came back was decided',
     ]) expect([...met]).toContain(rule);
     const all = [
       ...QUALITY_STEPS, 'Good after All of goods', 'Use as Is of goods', 'Inspect Again of goods', 'Scrap of goods', 'Return to Supplier of goods', 'Rework of goods',
@@ -184,6 +197,8 @@ describe('random stories with inspections', () => {
       'Return to Supplier of goods taken back', 'Rework of goods taken back', 'pieces wait at the last operation',
       'a return of good goods', 'a return from a hold', 'a return of both', 'back to the supplier, replaced', 'back to the supplier, not replaced',
       'a picture of a row goes to the hold', 'a picture given to Finish', 'a picture of goods put aside',
+      'back from the workshop', 'back from the workshop, with others', 'what came back from the workshop goes there again', 'a rework that is back', 'a rework of which some is back',
+      'a rework that came back in parts',
     ];
     expect(all.filter((name) => !accepted.has(name))).toEqual([]);
   });
@@ -208,8 +223,21 @@ describe('random stories with inspections', () => {
     expect([...said].sort()).toEqual(['true: 204', 'true: 213', 'true: propose return']);
   });
 
+  it('tell of what comes back from the workshop only when they are asked to', () => {
+    const said = new Set<string>();
+    for (const seed of SEEDS.slice(0, 20)) {
+      for (const asked of [false, true]) {
+        const { answers, model } = retell({ seed, trade: true, making: true, length: 260, quality: { plans: false, 'back from a hold': true, 'back from the workshop': asked } });
+        const lines = (kind: string) => model.making.issues().map(model.making.issue).filter((issue) => issue.kind === kind).flatMap((issue) => issue.lines);
+        for (const kind of ['issue', 'return']) if (lines(kind).some(({ hold }) => hold !== undefined)) said.add(`${asked}: ${kind}`);
+        for (const answer of answers) if (!answer.ok && answer.outFrom) said.add(`${asked}: refused`);
+      }
+    }
+    expect([...said].sort()).toEqual(['false: issue', 'true: issue', 'true: refused', 'true: return']);
+  });
+
   it('tell of pictures and of what is missing while it waits only when they are asked to', () => {
-    const newer = ONLY_WHEN_ASKED.filter((kind) => kind !== 'back from a hold');
+    const newer = ONLY_WHEN_ASKED.filter((kind) => !kind.startsWith('back from'));
     const told = (quality: StoryOptions['quality']) => SEEDS.slice(0, 10).flatMap((seed) => story({ seed, today: TODAY, trade: true, requests: true, length: 200, quality }));
     const hasPictures = (steps: AnyStep[]) => steps.some((step) => 'picture' in step || 'pictures' in step || 'what' in step);
     const blocksWhatWaits = (steps: AnyStep[]) => steps.some((step, index) => step.do === 'block batch' && ['post document', 'request missing'].includes(steps[index - 1].do) && steps[index + 1]?.do === 'request missing');

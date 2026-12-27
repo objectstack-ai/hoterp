@@ -1,6 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { BillBoughtLines, BillSoldLines, SettleSoldLines } from '../../../actions/index.js';
-import { ENTER_BILL, MAKE_BILLS, SETTLE } from '../money-words.js';
+import { BillBoughtLines, BillSoldLines, CreditBoughtLines, SettleBoughtLines, SettleSoldLines } from '../../../actions/index.js';
+import { ENTER_BILLS, ENTER_CREDITS, MAKE_BILLS, NOT_HERE, notHere, SETTLE, SETTLE_BOUGHT } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 import { holdOfLine } from '../quality-words.js';
 import { atMostFiveDecimals } from '../words.js';
@@ -29,19 +29,23 @@ export const erp_stock_movement_line: ObjectTranslationData = {
     unit_cost: { label: '单位成本', help: '本行一个单位的成本，按公司本币填写。只用于入库。' },
     billed_quantity: { label: '已开账单数量', help: '已在过账的账单上的部分，已扣除退账的数量。' },
     to_bill_quantity: { label: '待开账单数量', help: '没有订单而销售或采购，且还没有开账单的货物。' },
+    ...notHere('供应商已开账单，而这张出入库单后来冲销了的数量。'),
     customer: { label: '客户' },
     supplier: { label: '供应商' },
   },
   _actions: {
-    erp_bill_bought_lines: { ...enterBill, ...ENTER_BILL, refusals: refusalsOf(BillBoughtLines) },
+    erp_bill_bought_lines: { ...ENTER_BILLS, ...enterBill, refusals: refusalsOf(BillBoughtLines) },
     erp_bill_sold_lines: { ...MAKE_BILLS, ...billCustomer, description: '为没有订单而销售的货物生成账单草稿。', refusals: refusalsOf(BillSoldLines) },
+    erp_credit_bought_lines: { ...ENTER_CREDITS, refusals: refusalsOf(CreditBoughtLines) },
+    erp_settle_bought_lines: { ...SETTLE_BOUGHT, refusals: refusalsOf(SettleBoughtLines) },
     erp_settle_sold_lines: { ...SETTLE, refusals: refusalsOf(SettleSoldLines) },
   },
   _validations: { erp_quantity_decimals: atMostFiveDecimals('第 {{ record.line_number }} 行：数量'), erp_unit_cost_decimals: atMostFiveDecimals('第 {{ record.line_number }} 行：单位成本') },
   _views: {
     default: { label: '全部明细' },
     sold_to_bill: { label: '无订单的销售', bulkActions: { erp_bill_sold_lines: billCustomer, erp_settle_sold_lines: { label: SETTLE.label } } },
-    bought_to_bill: { label: '无订单的采购', bulkActions: { erp_bill_bought_lines: enterBill } },
+    bought_to_bill: { label: '无订单的采购', bulkActions: { erp_bill_bought_lines: enterBill, erp_settle_bought_lines: { label: SETTLE.label } } },
+    bought_not_here: { ...NOT_HERE, bulkActions: { erp_credit_bought_lines: { label: ENTER_CREDITS.label } } },
   },
   _relatedLists: { erp_sales_bill_line: { label: '客户账单' }, erp_purchase_bill_line: { label: '供应商账单' } },
 };

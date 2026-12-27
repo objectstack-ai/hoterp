@@ -117,6 +117,9 @@ export const QUALITY_REFUSALS = {
       raised: { message: '第 {{line}} 行从 {{hold}} 取 {{quantity}} {{item}}，数量只能减少。如需退回更多，请删除这一行，再到 {{hold}} 上点“退回供应商”。' },
       document: { message: '第 {{line}} 行的货物来自 {{hold}}，单据的类型、原因和仓库不能修改。' },
       supplier: { message: '第 {{line}} 行把 {{hold}} 的货物退给供应商，可以换成另一个供应商，但不能留空。' },
+      back: { message: '第 {{line}} 行把货物退回 {{hold}}，物料、批次和单据不能修改。如果有误，请删除这一行。' },
+      back_document: { message: '第 {{line}} 行把货物退回 {{hold}}，单据的类型、工单和仓库不能修改。' },
+      raised_return: { message: '第 {{line}} 行把 {{quantity}} {{item}} 退回 {{hold}}，数量只能减少。如需更多，请删除这一行，再到工单上点“退料”。' },
     },
   },
   HELD_GOODS_GONE: {
@@ -125,7 +128,18 @@ export const QUALITY_REFUSALS = {
       less: { message: '第 {{line}} 行：{{hold}} 只剩 {{left}} {{item}}。' },
       decided: { message: '第 {{line}} 行：{{hold}} 已没有剩余货物，全部都已处理。' },
       cancelled: { message: '第 {{line}} 行：{{hold}} 已取消，因为货物的来源单据已冲销。请删除这一行。' },
+      reversing: { message: '{{document}} 把 {{quantity}} {{item}} 退回了 {{hold}}，现在扣留单上已没有剩余，所以不能冲销。' },
+      reversing_less: { message: '{{document}} 把 {{quantity}} {{item}} 退回了 {{hold}}，现在扣留单上只剩 {{left}}，所以不能冲销。' },
       more: MORE,
+    },
+  },
+  OUT_FROM_HOLD: {
+    message: '第 {{line}} 行：{{item}} 的数量 {{quantity}} 太多。{{order}} 用了 {{used}}，其中 {{out}} 来自 {{holds}}，退回后要重新扣留。请把这一行改为 {{most}}，再到 {{order}} 上点“退料”，系统会为扣留的货物生成明细行。',
+    reasons: {
+      none: { message: '第 {{line}} 行：{{item}} 的数量 {{quantity}} 太多。{{order}} 用了 {{used}}，来自 {{holds}} 的有 {{out}}，退回后要重新扣留。请删除这一行，再到 {{order}} 上点“退料”，系统会为扣留的货物生成明细行。' },
+      back: { message: '第 {{line}} 行：不能把 {{quantity}} {{item}} 退回 {{holds}}，因为 {{order}} 只从那里领了 {{out}} 还没有退回。请减少数量，或删除这一行。' },
+      reversing: { message: '{{document}} 不能冲销：冲销后 {{order}} 只用了 {{used}} {{item}}，但来自 {{holds}} 的 {{out}} 还没有退回。请先在 {{order}} 上点“退料”把它们退回。' },
+      returned: { message: '{{document}} 不能冲销，因为 {{returns}} 已退回其中一部分货物。请先冲销 {{returns}}。' },
     },
   },
 

@@ -46,6 +46,9 @@ describe('Outside work before its later cards', () => {
     for (const [view, shown] of [['outside_to_order', []], ['outside_to_send', []], ['outside_at_supplier', [20]], ['outside_not_needed', []]] as const) expect(await shows(view, 'purchasing'), view).toEqual(shown);
     await write('erp_work_order_operation', { id: coat, not_needed_quantity: 20 });
     expect(await shows('outside_not_needed', 'purchasing')).toEqual([20]);
+    // EX-05-116: done in the house by now, and still on order. That list alone shows it.
+    await write('erp_work_order_operation', { id: coat, service: null });
+    for (const [view, shown] of [['outside_to_order', []], ['outside_to_send', []], ['outside_at_supplier', []], ['outside_not_needed', [20]]] as const) expect(await shows(view, 'purchasing'), view).toEqual(shown);
   });
 
   // docs/stages/05/design.md, *Objects*: they are written by everything that writes *ready*, *left to do* or *still needed*, and nobody touches the operation itself.

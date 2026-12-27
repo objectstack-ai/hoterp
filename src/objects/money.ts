@@ -1,5 +1,5 @@
 import { F, P, cel } from '@objectstack/spec';
-import { POSTED_CLOSED_STATES, forBodies, postedAt, postedStatus } from './order-lines.js';
+import { POSTED_CLOSED_STATES, forBodies, ofDocument, orderOfLine, postedAt, postedStatus } from './order-lines.js';
 import { PRICE, QUANTITY, atMostFiveDecimals } from './quantity.js';
 import { WRITE_OFF_REASONS } from './write-off-reasons.js';
 
@@ -76,6 +76,40 @@ const KINDS = [
 /** An empty form has no kind yet. */
 const isKind = (kind: string) => cond(`has(record.kind) && record.kind == '${kind}'`);
 
+/**
+ * Only the mappings of src/mappings/money.mapping.ts set these two, for the validation below and for the hook: a mapping by itself refuses no row, and an empty bill date is filled in before a
+ * hook could see that.
+ */
+export const fromSpreadsheet = {
+  from_spreadsheet: { type: 'boolean' as const, label: 'From a Spreadsheet', hidden: true },
+  spreadsheet_date: { type: 'date' as const, label: 'Bill Date in the Spreadsheet', hidden: true },
+};
+export const billValidations = [{
+  name: 'erp_only_openings_from_spreadsheet',
+  type: 'script' as const,
+  condition: P`record.from_spreadsheet == true && record.kind != 'opening'`,
+  message: 'Only opening bills are imported. Write Opening as the Kind of every row.',
+}];
+/** How far a bill is paid. Posting works it out from what settled it: `stateOf` in src/logic/money/matching.ts. */
+const PAYMENT_STATES = [
+  { value: 'open', label: 'Open', color: 'orange' },
+  { value: 'partly_paid', label: 'Partly Paid', color: 'yellow' },
+  { value: 'paid', label: 'Paid', color: 'green' },
+  { value: 'credited', label: 'Credited', color: 'blue' },
+  { value: 'written_off', label: 'Written Off', color: 'gray' },
+];
+/** What the page of a bill says about its open item. They are read there and not kept twice. Empty on a draft, on what was settled outside and on a bill of zero: nobody owes those. */
+const ofOpenItem = (side: Side) => {
+  const { item } = SIDES[side];
+  const open = `(record.status == 'posted' && has(record.${item}) && record.${item} != null)`;
+  return {
+    [item]: { ...lookup(side === 'sales' ? 'Receivable' : 'Payable', `erp_${item}`), readonly: true, hidden: true, relatedList: false as const },
+    open_amount: {
+      type: 'formula' as const, label: 'Open', returnType: 'currency' as const, inlineHelpText: 'What is left of it.', currencyConfig: { currencyMode: 'record' as const, currencyField: 'currency' },
+      expression: cond(`record.status == 'posted' ? record.?${item}.?open_amount.orValue(null) : null`), visibleWhen: cond(open),
+    },
+  };
+};
 /** What a bill to a customer and one of a supplier have in common. */
 export const billFields = (side: Side) => {
   const { bill, party, Party } = SIDES[side];
@@ -119,6 +153,7 @@ export const billFields = (side: Side) => {
       type: 'currency' as const, label: 'Total', readonly: true, inlineHelpText: 'With tax.', currencyConfig: { currencyMode: 'record' as const, currencyField: 'currency', homeAmount },
     },
     ...companyAmount("The total in the company's own currency, at the exchange rate of the bill date."),
+    ...ofOpenItem(side),
     reverses: reversal(bill),
     ...accountingExport,
     ...forBodies,
@@ -137,7 +172,7 @@ export const billLists = (side: Side) => {
 export const billGroups = (side: Side, more: string[], paper: string[] = []) => {
   const { bill, party } = SIDES[side];
   return [
-    { key: 'bill', label: side === 'sales' ? 'Bill' : "Supplier's Bill", fields: ['bill_number', 'status', 'kind', party, ...more, 'bill_date', 'payment_terms', 'due_date', 'currency', 'use_deposits', 'opening_amount', 'reverses'] },
+    { key: 'bill', label: side === 'sales' ? 'Bill' : "Supplier's Bill", fields: ['bill_number', 'status', 'kind', party, ...more, 'bill_date', 'payment_terms', 'due_date', 'open_amount', 'currency', 'use_deposits', 'opening_amount', 'reverses'] },
     {
       key: 'lines', label: 'Lines', relatedList: `${bill}_line`,
       // What a line without goods needs comes first: goods are put on the bill by the button. Narrow enough for a phone.
@@ -185,6 +220,8 @@ export const billLineFields = (side: Side) => {
     // The line hook writes it: nobody sets a number, so none is there twice.
     line_number: { type: 'number' as const, label: 'Line', scale: 0, readonly: true },
     order_line: { ...lookup('Order Line', `${order}_line`), descriptionField: 'description' },
+    [own(order)]: orderOfLine(order),
+    ...ofDocument(document, 'bill_date'),
     // A *plain line*: goods that moved without an order.
     movement_line: { ...lookup('Movement Line', 'erp_stock_movement_line'), inlineHelpText: 'Goods that moved without an order.' },
     credited_line: {
@@ -203,9 +240,9 @@ export const billLineFields = (side: Side) => {
     item_code: { type: 'formula' as const, label: 'Item Code', returnType: 'text' as const, expression: F`record.item.?code.orValue('')` },
     description: { type: 'textarea' as const, label: 'Description', maxLength: 4000, inlineHelpText: 'Printed on the line.' },
     // A line without goods may go below zero (rule 51), so there is no lowest quantity here.
-    // And no `unitConfig`: with one, the platform refuses a quantity without a unit, and freight has none.
+    // And its unit is not declared here: with one, the platform refuses a quantity without a unit, and freight has none.
     quantity: { ...QUANTITY, label: 'Quantity', required: true, defaultValue: 1 },
-    unit: { type: 'text' as const, label: 'Unit', inlineHelpText: "The item's base unit or one of its other units." },
+    unit: { type: 'text' as const, label: 'Unit', unitConfig: { unitMode: 'code' as const }, inlineHelpText: "The item's base unit or one of its other units." },
     base_units_per_unit: { ...QUANTITY, label: 'Base Units per Unit', readonly: true, inlineHelpText: 'What the unit held when the order line was confirmed.' },
     base_quantity: { ...QUANTITY, label: 'In Base Units', readonly: true, unitConfig: { unitMode: 'record' as const, unitField: 'base_unit' } },
     base_unit: { type: 'text' as const, label: 'Base Unit', readonly: true, hidden: true },
@@ -230,7 +267,7 @@ export const billLineGroups = (side: Side, more: string[] = []) => [
   {
     key: 'line', label: 'Line',
     fields: [
-      own(SIDES[side].bill), 'line_number', 'order_line', 'movement_line', 'credited_line', 'price_only', ...more, 'category', 'item', 'item_code', 'description',
+      own(SIDES[side].bill), 'line_number', 'order_line', own(SIDES[side].order), 'movement_line', 'credited_line', 'price_only', ...more, 'category', 'item', 'item_code', 'description',
       'quantity', 'unit', 'base_quantity', 'base_units_per_unit',
     ],
   },
@@ -327,15 +364,23 @@ export const paymentGroups = (side: Side) => [
 
 /** The tab of an order line or a movement line with what billed it, and that of a bill's line with what credits it. */
 export const billedBy = (side: Side, label: string) => ({ list: `${SIDES[side].bill}_line`, label });
-/** The tabs of an order with the money that was paid before its bill. */
+/** The tab of an order with the money that was paid before its bill. A payment that is not posted is not there yet. */
 export const paidInAdvance = (side: Side) => [
-  { list: `erp_${SIDES[side].item}`, label: 'Deposits' },
-  { list: `${SIDES[side].payment}_line`, label: 'Payments in Advance' },
+  { list: `erp_${SIDES[side].item}`, label: 'Deposits', columns: ['source_document_number', 'deposit_paid', 'deposit_used', 'deposit_left', 'item_date', 'kind'] },
 ];
+/** The tabs of an order with what moved the goods of its lines, and with what billed or credited them: src/objects/order-lines.ts, `orderOfLine`. A phone shows the first three columns after the number. */
+export const documentsOfOrder = (side: Side) => {
+  const goods = side === 'sales' ? 'delivery' : 'purchase_receipt';
+  const bill = own(SIDES[side].bill);
+  return [
+    { list: `erp_${goods}_line`, label: side === 'sales' ? 'Deliveries and Returns' : 'Receipts and Returns', columns: [goods, 'document_date', 'document_status', 'quantity', 'item', 'returned_line'] },
+    { list: `erp_${bill}_line`, label: 'Bills and Credits', columns: [bill, 'document_date', 'document_status', 'amount', 'item', 'quantity', 'credited_line'] },
+  ];
+};
 /** On a customer or a supplier: what is still open. */
 export const openItems = (side: Side) => ({ list: `erp_${SIDES[side].item}`, columns: ['source_document_number', 'kind', 'item_date', 'due_date', 'amount', 'open_amount'] });
 export const openItemLists = (side: Side) => [
-  { list: SIDES[side].entry, label: 'Entries', columns: ['entry_date', 'kind', 'amount', 'match_number', 'reason', 'source_document_number'] },
+  { list: SIDES[side].entry, label: 'Entries', columns: ['entry_date', 'kind', 'amount', 'settled_with', 'reason', 'source_document_number'] },
   { list: `${SIDES[side].payment}_line`, label: 'Payments' },
 ];
 
@@ -358,7 +403,8 @@ export const paymentLineFields = (side: Side) => {
       ...lookup(Item, `erp_${item}`), descriptionField: 'open_amount', lookupFilters: [{ field: 'open_amount', operator: 'ne' as const, value: 0 }],
       inlineHelpText: 'The bill that is paid, or a credit or earlier payment that is used. Leave it empty for money paid in advance.',
     },
-    order: { ...lookup(orders, order), inlineHelpText: `The order this ${side === 'sales' ? 'customer' : 'company'} pays for before its bill.` },
+    // No tab: *Deposits* of the order has what was paid, used and is left.
+    order: { ...lookup(orders, order), relatedList: false as const, inlineHelpText: `The order this ${side === 'sales' ? 'customer' : 'company'} pays for before its bill.` },
     amount: amountIn(`${document}.currency`, 'Amount', { required: true, min: 0 }),
     written_off: amountIn(`${document}.currency`, 'Written Off', { min: 0, inlineHelpText: 'What of the rest will not be paid.' }),
     write_off_reason: {
@@ -368,6 +414,12 @@ export const paymentLineFields = (side: Side) => {
     [party]: { ...lookup(SIDES[side].Party, `erp_${party}`), readonly: true, hidden: true, relatedList: false as const },
   };
 };
+
+const ofDeposit = (label: string, source: string) => ({
+  type: 'formula' as const, label, returnType: 'currency' as const, hidden: true,
+  currencyConfig: { currencyMode: 'record' as const, currencyField: 'currency' },
+  expression: { dialect: 'cel' as const, source: `0.0 - ${source}` },
+});
 
 /** One amount that a customer owes or is owed, or a supplier: the sum of its entries, kept so that a check is one read, as on hand is. */
 export const openItemFields = (side: Side) => {
@@ -380,6 +432,7 @@ export const openItemFields = (side: Side) => {
     source_object: { type: 'text' as const, label: 'Source Object', required: true, maxLength: 100 },
     source_record: { type: 'text' as const, label: 'Source Record', required: true, maxLength: 100, referenceVia: 'source_object' },
     source_document_number: { type: 'text' as const, label: 'Document', required: true, maxLength: 100 },
+    reference: { type: 'text' as const, label: 'Reference', maxLength: 100, inlineHelpText: `The number that the ${party} knows it by, or what the bank says.` },
     // Of a payment, the line whose deposit it is. The deposits of one payment are used in this order (rule 65).
     source_line_number: { type: 'number' as const, label: 'Line', scale: 0 },
     kind: {
@@ -400,7 +453,16 @@ export const openItemFields = (side: Side) => {
     currency: { ...currencyOf(), required: true },
     amount: amountIn('currency', 'Amount', { required: true }),
     open_amount: amountIn('currency', 'Open', { required: true, inlineHelpText: 'What is left of it.' }),
+    // What the rest was settled with. They and what is open come to the amount, but for a document that was reversed.
+    paid_amount: amountIn('currency', 'Paid', { inlineHelpText: 'With payments and deposits.' }),
+    credited_amount: amountIn('currency', 'Credited', { inlineHelpText: 'Set off between bills and credits.' }),
+    written_off_amount: amountIn('currency', 'Written Off'),
+    payment_state: { type: 'select' as const, label: 'Payment Status', options: PAYMENT_STATES },
     order: { ...lookup(orders, order), inlineHelpText: 'The order that was paid for in advance.' },
+    // Only for *Deposits* of an order, above zero: a deposit itself is below zero, on both sides.
+    deposit_paid: ofDeposit('Paid', 'record.amount'),
+    deposit_used: ofDeposit('Used', '(record.amount - record.open_amount)'),
+    deposit_left: ofDeposit('Left', 'record.open_amount'),
   };
 };
 
@@ -433,6 +495,7 @@ export const entryFields = (side: Side) => {
     },
     // The same on both entries of a match, and on those that undo it.
     match_number: { type: 'text' as const, label: 'Match', maxLength: 100 },
+    settled_with: { ...lookup('Settled With', `erp_${item}`), relatedList: false as const, inlineHelpText: 'The payment, deposit or credit that it was matched with, or the bill.' },
     reason: { type: 'select' as const, label: 'Reason', options: WRITE_OFF_REASONS },
     source_object: { type: 'text' as const, label: 'Source Object', required: true, maxLength: 100 },
     source_record: { type: 'text' as const, label: 'Source Record', required: true, maxLength: 100, referenceVia: 'source_object' },

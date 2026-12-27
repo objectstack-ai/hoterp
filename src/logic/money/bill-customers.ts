@@ -34,8 +34,8 @@ export const billSoldLines = async (input: Ticked, ctx: ActionContext<'erp_stock
 };
 
 /** Drafts that nobody will owe. The note says why. */
-type Outside = Ticked & { note?: string };
-const noteOf = ({ note }: Outside) => {
+export type Outside = Ticked & { note?: string };
+export const noteOf = ({ note }: Outside) => {
   const said = String(note ?? '').trim();
   if (!said) throw { code: 'BILL_NOT_POSTED', reason: 'settled_note', params: {} };
   return { kind: 'settled_outside' as const, note: said };

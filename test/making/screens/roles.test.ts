@@ -44,6 +44,9 @@ describe('Who may do what in production', () => {
     const seen = await shop.words('shopFloor', 'GET', `/data/erp_work_center/${center.id}`);
     expect([seen.status, seen.text.includes('Saw'), seen.text.includes('36.5'), seen.text.includes('hourly_rate')]).toEqual([200, true, false, false]);
 
+    const copied = async (by: Person) => (await shop.words(by, 'GET', `/data/erp_work_order_operation/${assemble}`)).text.includes('"bill_operation"');
+    expect([await copied('shopFloor'), await copied('production')]).toEqual([false, true]);
+
     const started = await press('erp_work_order_operation', 'erp_start_operation', assemble, 'shopFloor');
     expect([yes(started), yes(await shop.stop(started.data.id)), yes(await shop.ask('shopFloor', 'DELETE', `erp_production_report/${report.data.id}`))]).toEqual(['yes', 'yes', 'no']);
 
@@ -90,7 +93,7 @@ describe('Who may do what in production', () => {
       erp_work_order_operation: {
         planned_minutes: 9, good_quantity: 9, scrapped_quantity: 9, minutes_reported: 9, ready_quantity: 9, left_to_do_quantity: 9, to_inspect_quantity: 9, held_quantity: 9, released: true, due_on: '2026-01-01', finished_on: '2026-01-01',
         // Of an outside one, which *Assemble* is not (docs/stages/05/design.md, *Words used here*).
-        supplier_name: 'x', on_order_quantity: 9, sent_quantity: 9, at_supplier_quantity: 9, at_supplier_since: '2026-01-01', to_order_quantity: 9, to_send_quantity: 9, something_to_send: true,
+        supplier_name: 'x', on_order_quantity: 9, sent_quantity: 9, at_supplier_quantity: 9, at_supplier_since: '2026-01-01', materials_out: 'x', to_order_quantity: 9, to_send_quantity: 9, something_to_send: true,
         not_needed_quantity: 9, expected_on: '2026-01-01',
       },
       erp_material_issue: { status: 'posted', posted_at: '2026-01-01T00:00:00.000Z', last_line_number: 9, supplier_name: 'x', supplier_address: 'x', purchase_orders: 'x' },

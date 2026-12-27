@@ -119,6 +119,8 @@ export interface PlanPurchaseOrderLine extends PlanFor {
   confirmed: boolean;
   /** What is open, or the base quantity on an order that was never confirmed. */
   quantity: number;
+  /** What a draft asks for beyond that, below the smallest quantity: in hundred-thousandths of it, 0 to 99,999. */
+  below?: number;
   expected_on: Day | null;
   order_date: Day;
   /** The day it was entered, where the company is. */
@@ -136,6 +138,8 @@ export interface PlanRequestLine extends PlanFor {
   submitted: boolean;
   /** What is open, or the base quantity on a draft. */
   quantity: number;
+  /** What a draft asks for beyond that, below the smallest quantity: in hundred-thousandths of it, 0 to 99,999. */
+  below?: number;
   needed_by: Day | null;
   entered_on: Day;
 }

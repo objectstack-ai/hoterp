@@ -1,4 +1,5 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { QuickJSScriptRunner } from '@objectstack/runtime';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { day, UNITS } from '../../fixtures/stock-company';
 import { goods } from '../../orders/goods/acts';
 import { openCrediting, type CreditOffice } from './acts';
@@ -379,6 +380,25 @@ describe('Credits to customers, refused and allowed', () => {
     expect(await drafted('SCREW', UNITS.box, 20, 3, 600, 50)).toEqual([0.25, UNITS.box, 20, 5]);
     expect(await drafted('OIL', UNITS.usGallon, 30, 2, 7.571, 7.571)).toEqual([2, UNITS.usGallon, 30, 60]);
     expect(await drafted('OIL', UNITS.usGallon, 30, 2, 7.571, 1)).toEqual([1, UNITS.litre, 7.92517, 7.92]);
+  });
+
+  it('a bill that takes a corrected rate runs no hook for each of its lines', async () => {
+    const { id: rate } = await office.exchange('EUR', 0.8, day(-9));
+    const draft = await office.draftSalesBill({ currency: 'EUR', lines: [{ price: 200 }, { price: 60 }] });
+    expect(await office.call('accountsManager', 'PATCH', `/data/sys_exchange_rate/${rate}`, { rate: 0.5 })).toMatchObject({ ok: true });
+    const scripts = vi.spyOn(QuickJSScriptRunner.prototype, 'run');
+    try {
+      const ran = () => scripts.mock.calls.map(([, , { origin }]) => origin.name);
+      expect(await office.editBill(draft, { note: 'Saved once more' })).toMatchObject({ ok: true });
+      expect(new Set(ran())).toEqual(new Set(['erp_sales_bill_of_draft']));
+      const lines = await office.billLines(draft);
+      expect(lines.map((line) => Number(line.company_amount))).toEqual([400, 120]);
+      // What a person writes on a line does need them.
+      expect(await office.editBillLine(lines[1].id, { price: 50 })).toMatchObject({ ok: true });
+      expect(ran()).toContain('erp_sales_credit_line_amounts');
+    } finally {
+      scripts.mockRestore();
+    }
   });
 
   it('rule 38: a return brings back no more than its line has left on every later day', async () => {

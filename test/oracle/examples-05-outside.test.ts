@@ -597,6 +597,20 @@ describe('ordering, sending, receiving', () => {
     expect(shown()).toEqual(['0', null]);
   });
 
+  it.each([['EX-05-118 half a piece of outside work', 0], ['EX-05-119 a service with more decimals than its product', 1]])('%s', (_, decimals) => {
+    beginOutside(undefined, decimals);
+    usualOrder();
+    buy('P', [workLine(2.5)], { partner: BRIGHT });
+    expect(model.outside.order([{ order: 'W', operation: COAT }], 'Q')).toEqual({ ok: true, made: ['Q-1'], ...(decimals === 0 ? { partly: ['P'] } : {}) });
+    expect(model.order('Q-1').lines).toMatchObject([{ item: 'COATING', quantity: '18' }]);
+    if (decimals > 0) return;
+    expect(model.confirm('P')).toEqual(refusedBy(2));
+    expect(setLine('P', 1, { quantity: 2, operation: { order: 'W', number: COAT } })).toEqual(OK);
+    for (const id of ['P', 'Q-1']) confirm(id);
+    expect([coat()[0], coat()[6], notNeeded()]).toEqual([20, 20, []]);
+    expect(orderOutside('W', COAT, 'none')).toEqual([]);
+  });
+
   it('EX-05-105 who reads the supplier', () => {
     // The model has no rights on suppliers. What a print shows is on the issue.
     expect(model.saveSupplier({ code: BRIGHT, name: 'Bright Coating', address: 'Mill Lane 4' })).toEqual(OK);

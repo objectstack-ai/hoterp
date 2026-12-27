@@ -1,7 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { billSalesLines, billSalesOrders, billSoldGoods, billSoldLines, settleSalesLines, settleSoldLines } from '../logic/money/bill-customers.js';
-import { BILLING_REFUSALS, DRAFT_BILLS, NOT_BILLED } from '../money/billing.js';
+import { BILLING_REFUSALS, draftBills, notBilled } from '../money/billing.js';
 import { refusals } from '../posting/refusals.js';
 import { TICKED_ROWS } from './ticked.js';
 
@@ -16,8 +16,8 @@ const bill = {
   requiredPermissions: ['erp_enter_money'],
   refreshAfter: true,
   // A dialog and no message, as after Order: several drafts can come out, and what was left out is said beside them.
-  resultDialog: DRAFT_BILLS,
-  texts: NOT_BILLED,
+  resultDialog: draftBills('sales'),
+  texts: notBilled('sales'),
   refusals: refusals(...BILLING_REFUSALS),
   capabilities: ['api.read' as const, 'api.write' as const, 'api.transaction' as const],
   timeoutMs: 30_000,

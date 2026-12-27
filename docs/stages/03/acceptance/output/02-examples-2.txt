@@ -1,0 +1,130 @@
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+EX-03-101 ok   33.29: done
+EX-03-101 ok   33.28: refused, "Line 1: the amount 33.28 is too far from 33.34, which quantity and price come to.
+PB-000021 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+EX-03-104 ok   50 dated T-5: refused, "Line 1: on 2026-12-23, more would be credited than line 1 of PB-000025 had left. Use a later bill date."
+EX-03-104 ok   dated T-2: done
+EX-03-105 ok   credit price only, for goods sent back: done
+EX-03-105 ok   we owe: 100
+EX-03-111 ok   to bill: receipt, issue: [0,0]
+EX-03-140 ok   reverse the bill of a reopened order: refused, "Line 1: PO-000009 is being changed. Confirm it first."
+EX-03-140 ok   after Confirm: done
+EX-03-140 ok   billed: [0]
+EX-03-140 ok   delete the line: refused, "Line 1 of PO-000009 is not deleted, because PB-000027 names it. Set its quantity to what has been received, or to zero."
+EX-03-140 ok   cancel: done
+EX-03-140 ok   reverse the credit of a cancelled order: refused, "Line 1: PO-000011 is cancelled, so nothing on it is reversed."
+EX-03-140 ok   billed: [0]
+EX-03-142 ok   Credit makes: 0
+EX-03-142 ok   after Close: [[2,200]]
+EX-03-142 ok   the second press makes: 0
+EX-03-142 ok   three for replacement: Credit makes: 0
+EX-03-143 ok   net, tax: [1800,360]
+EX-03-143 ok   owes: 0
+EX-03-143 ok   credit: [360,72,432]
+EX-03-143 ok   owes, billed: [-432,8]
+EX-03-143 ok   posted without a supplier's number: done
+EX-03-143 ok   billed, we owe: [10,0]
+EX-03-144 ok   the draft: [10,20]
+EX-03-144 ok   with 21.00: 210
+EX-03-144 ok   21.00 without acceptance: refused, "Line 1: 21 for DESK-SR6420 is more than the 20 it was ordered at.
+PB-000039 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+EX-03-144 ok   21.00: Purchasing accepts: done
+EX-03-144 ok   19.50 needs nobody: done
+EX-03-144 ok   total: 195
+EX-03-144 ok   with tax that is a cost: done
+EX-03-144 ok   total: [200,14.5,214.5]
+EX-03-164 ok   without a number: refused, "Enter the number that stands on the supplier's paper."
+EX-03-164 ok   with INV-778: done
+EX-03-164 ok   we owe, due: [1200,"2026-12-14"]
+EX-03-164 ok   the paper once more: refused, "MILL-SR6432 already has INV-778, on PB-000053."
+EX-03-164 ok   the statement names it: true
+EX-03-164      the import once more: {"object":"erp_sales_bill","dryRun":false,"writeMode":"upsert","total":1,"ok":0,"errors":1,"created":0,"updated":0,"skipped":0,"results":[{"row":1,"ok":false,"action":"failed","error":"Bill to Customer 'SB-000079' cannot be changed or deleted in its current status, and neither can its lines","code":"RECORD_LOCKED"}]} draft false
+EX-03-164 ok   NORTH owes: 0
+EX-03-172b ok   the receipt is reversed: done
+EX-03-172b ok   billed, not here: [5]
+EX-03-176 ok   on the first receipt: [[4,400]]
+EX-03-176 ok   on the order: [[6,600]]
+EX-03-176 ok   both ticked: [[10,1000]]
+EX-03-176 ok   without a price: [5,null]
+EX-03-176 ok   95.00 without acceptance: refused, "Line 1: DESK-SR642S was ordered without a price.
+PB-000062 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+EX-03-176 ok   95.00: Purchasing accepts: done
+EX-03-177 ok   billed, not here: [5]
+EX-03-177 ok   the draft pays: 1000
+EX-03-177 ok   the answer names the second bill, the desk and 5, not the first: [true,true,true,false]
+EX-03-177      {"drafts":[{"id":"Rfz-FUTOsFqqJv-y","number":"SP-000001","party":"MILL-SR642F","lines":2,"amount":"1000.00","currency":"USD"}],"not_here":"PB-000046: 5 DESK-SR642G","succeeded":["iLMii-PX5jFvBSGN","UTlblJ1Vzr633yU5"],"failed":[]}
+EX-03-179 ok   A after B: refused, "Line 1: 20 DESK-SR642U would be billed, and at most 10 may be received.
+PB-000054 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+EX-03-179 ok   we owe: 1000
+EX-03-179 ok   accepted once more: done
+EX-03-179 ok   billed, we owe: [20,2020]
+EX-03-179 ok   second case: refused, "Line 1: 21 DESK-SR643G would be billed, and at most 10 may be received.
+PB-000067 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+EX-03-181 ok   2.5 desks: refused, "Line 1: DESK-SR642X is kept in whole numbers, so 2.5 is not possible."
+EX-03-181 ok   2 US gallons: done
+EX-03-181 ok   in the base unit: [7.571]
+EX-03-181 ok   1.2345 litres: refused, "Line 2: 1.2345 of OIL-SR642Z has more decimals than the 3 this item is kept in."
+EX-03-182      {"object":"erp_purchase_bill","dryRun":false,"writeMode":"upsert","total":7,"ok":3,"errors":4,"created":2,"updated":1,"skipped":0,"results":[{"row":1,"ok":true,"action":"updated","id":"fTLysyqLkujjn7ap"},{"row":2,"ok":false,"action":"failed","error":"MILL-SR6436 has INV-7 on a draft that is not an opening bill. Delete that draft, or leave out the row.","code":"OPENING_NUMBER_ON_DRAFT"},{"row":3,"ok":true,"action":"created","id":"7b71e412-0b33-45d5-bad4-64a713767bf3"},{"row":4,"ok":false,"action":"failed","code":"DUPLICATE_MATCH_KEY","error":"Rows 4, 5 of this import have the same match key (Supplier + Their Bill Number + Kind), so none of them was written: keep one row per key and import again"},{"row":5,"ok":false,"action":"failed","code":"DUPLICATE_MATCH_KEY","error":"Rows 4, 5 of this import have the same match key (Supplier + Their Bill Number + Kind), so none of them was written: keep one row per key and import again"},{"row":6,"ok":true,"action":"created","id":"a190fd0c-be9d-4b8f-b0e2-cf6786d21ec4"},{"row":7,"ok":false,"action":"failed","error":"The row has no bill date. Enter the day you start with HotERP.","code":"OPENING_DATE_MISSING"}]}
+EX-03-182 ok   MILL's: [["INV-1","opening",120],["INV-7","bill",7],["INV-8","opening",60]]
+EX-03-182 ok   PAINTCO's: [["INV-8","bill",8],["INV-9","opening",55]]
+EX-03-182 ok   NORTH's: [["bill",5],["opening",40]]
+EX-03-183 ok   billed, not here: [5]
+EX-03-183 ok   credit for 2: 184
+EX-03-183 ok   billed: [3]
+EX-03-183 ok   we owe: 276
+EX-03-183 ok   Credit drafts: [[5,460]]
+EX-03-40 ok   post: done
+EX-03-40 ok   we owe: 1200
+EX-03-41 ok   1,200.01 as it is: refused, "The total on the paper is 1200.01, and here it is 1200.00."
+EX-03-41 ok   with the tax typed: done
+EX-03-41 ok   we owe: 1200.01
+EX-03-41 ok   computed tax: 0.22
+EX-03-41 ok   0.27: done
+EX-03-41 ok   computed tax: 0.22
+EX-03-41 ok   0.28: refused, "The tax 0.28 is too far from 0.22, which the lines come to.
+PB-000014 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+EX-03-41 ok   0.28 after Accept Difference: done
+EX-03-42 ok   the second of MILL: refused, "MILL-SR63ZY already has INV-7, on PB-000001."
+EX-03-42 ok   PAINTCO's: done
+EX-03-43 ok   the bill for 10: done
+EX-03-43 ok   total: 1000
+EX-03-43 ok   billed, not here: [2]
+EX-03-43 ok   credit for 3: refused, "Line 1: 3 DESK-SR6403 are too many. At most 2 can be credited: the others were received. Send them back with Return first."
+EX-03-43 ok   credit for 2: done
+EX-03-43 ok   we owe: 800
+EX-03-44 ok   11 at 100.00 without acceptance: refused, "Line 1: 11 DESK-SR6405 would be billed, and at most 10 may be received.
+PB-000006 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+EX-03-44 ok   11 at 100.00: Purchasing accepts: done
+EX-03-44 ok   10 at 102.00 without acceptance: refused, "Line 1: 102 for DESK-SR6405 is more than the 100 it was ordered at.
+PB-000009 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+EX-03-44 ok   10 at 102.00: Purchasing accepts: done
+EX-03-44 ok   changed to 101.00: refused, "Line 1: 101 for DESK-SR6405 is more than the 100 it was ordered at.
+PB-000009 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+EX-03-44 ok   10 at 98.00 needs nobody: done
+EX-03-45 ok   400 at 0.041 without acceptance: refused, "Line 1: 0.041 for SCREW-SR640C is more than the 0.04 it was ordered at.
+PB-000012 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+EX-03-45 ok   400 at 0.041: Purchasing accepts: done
+EX-03-46 ok   posted: 10
+EX-03-46 ok   we owe: 1000
+EX-03-46 ok   billed, to bill: [10,0]
+EX-03-76 ok   lines saved: 501
+EX-03-76 ok   501 lines: refused, "SB-000081 has 501 lines, and at most 500 are posted at once. Split it into several documents."
+EX-03-76 ok   500 lines: done
+EX-03-76 ok   owes: 500
+EX-03-96 ok   delete the line: refused, "Line 1 of PO-000007 is not deleted, because PB-000019 names it. Set its quantity to what has been received, or to zero."
+EX-03-96 ok   confirm with 4: refused, "Line 1: 4 DESK-SR640U is less than the 10 that are billed."
+EX-03-96 ok   cancel: refused, "PO-000007 is not cancelled, because 10 DESK-SR640U of line 1 are billed. Reverse or credit the bill first."
+EX-03-96 ok   close: done
+EX-03-96 ok   billed, not here: [10]
+EX-03-96 ok   after the credit: [0]
+116 answers as calculated, 0 not

@@ -16,7 +16,7 @@ For goods without a sales order use a [stock movement](./erp_stock_movements.md)
 
 ## Making the Draft
 
-*Sales*, stock clerks and stock managers can press **Deliver**. The order has to be confirmed.
+*Sales*, stock clerks and stock managers can press **Deliver**. The order has to be confirmed, and something has to be open on it: when everything has gone out, there is no such button.
 
 **One order.** Open the order and press **Deliver**, on a phone too. You are then on the draft. If the goods are in several warehouses there is
 one draft for each. You see the first one, and the message names them all. It also names what is on no draft, as item and warehouse: **DESK @ SHOP**.
@@ -72,7 +72,7 @@ A delivery takes the address of the order on its first line. You can change it w
 item, such as *SO-000206 · 2 · OAK-ARM-BLK*, and beside it, as far as there is room, the name of the item and the customer. It has the lines of confirmed orders that something is still open on.
 Once you have chosen one, **Item** shows its item.
 
-- **The list has lines of other customers too.** They cannot be posted on this delivery. **Browse all records** shows whose each line is, and how much is open.
+- **The list has the lines of the customer you chose**, also before you save. Without a customer it has everyone's, so choose the customer first. **Browse all records** shows how much is open.
 - **A line is missing.** Its order may have been reopened: it has to be confirmed again first. Or everything has been delivered.
 - **An item got another code or name.** Its lines are still found by the old one, until their order is reopened and confirmed again.
 

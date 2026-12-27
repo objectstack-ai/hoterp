@@ -908,6 +908,17 @@ describe('rules 271 to 279: work done outside', () => {
     expect(orderOutside('W', COAT, 'Q')).toMatchObject([[BRIGHT, ['COATING', 16, '6', null]]]);
   });
 
+  it('273 a part of a piece counts, on a line that was added to a reopened order too', () => {
+    usualOrder();
+    coating('P', 4);
+    reopenPurchase('P');
+    // The 4 are on order still, and 2.5 more are held.
+    expect(model.saveOrder({ id: 'P', kind: 'purchase', partner: BRIGHT, lines: [4, 2.5].map((quantity, index) => ({ ...(index === 0 ? { line: 1 } : {}), item: 'COATING', quantity, operation: { order: 'W', number: COAT } })) })).toEqual(OK);
+    expect(model.outside.order([{ order: 'W', operation: COAT }], 'Q')).toEqual({ ok: true, made: ['Q-1'], partly: ['P'] });
+    expect(model.order('Q-1').lines).toMatchObject([{ quantity: '14' }]);
+    expect(model.outside.order([{ order: 'W', operation: COAT }], 'none')).toEqual({ ok: true, made: [], drafts: ['P', 'Q-1'] });
+  });
+
   it('273 expected when the work order is due, but only for its last operation and not before today', () => {
     for (const [due, expected] of [[T(9), T(9)], [T(-3), T()], [undefined, null]] as const) {
       beginOutside();

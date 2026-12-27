@@ -48,8 +48,8 @@ describe('What waits or is held of a receipt goes back only from its hold', () =
     const back = await room.decide(hold, 'back', 8);
     // Nobody can name the returned line on a screen: only Return and Return to Supplier write it. So the line of the example is written here.
     const { id: _, ...first } = (await room.rows('erp_purchase_receipt_line', { purchase_receipt: back.data.id }))[0];
-    const { purchase_receipt, order_line, item, unit, base_unit, returned_line } = first;
-    await room.asSystem('erp_purchase_receipt_line', { purchase_receipt, order_line, item, unit, base_unit, returned_line, line_number: 2, quantity: 92 });
+    const { purchase_receipt, order_line, purchase_order, document_status, item, unit, base_unit, returned_line } = first;
+    await room.asSystem('erp_purchase_receipt_line', { purchase_receipt, order_line, purchase_order, document_status, item, unit, base_unit, returned_line, line_number: 2, quantity: 92 });
     expect(await room.postGoods('purchase', back.data)).toMatchObject({ ok: true });
     expect(await room.line('purchase', line)).toMatchObject({ delivered: 100, returned: 100 });
     expect(await room.at('PANEL')).toMatchObject({ on_hand: 20, waiting: 0, held: 0, usable: 20 });
@@ -60,8 +60,8 @@ describe('What waits or is held of a receipt goes back only from its hold', () =
     await others();
     const { hold } = await ordered(100, 8);
     const back = await room.decide(hold, 'back');
-    const [{ purchase_receipt, order_line, item, unit, base_unit, returned_line }] = await room.rows('erp_purchase_receipt_line', { purchase_receipt: back.data.id });
-    await room.asSystem('erp_purchase_receipt_line', { purchase_receipt, order_line, item, unit, base_unit, returned_line, line_number: 2, quantity: 93 });
+    const [{ purchase_receipt, order_line, purchase_order, document_status, item, unit, base_unit, returned_line }] = await room.rows('erp_purchase_receipt_line', { purchase_receipt: back.data.id });
+    await room.asSystem('erp_purchase_receipt_line', { purchase_receipt, order_line, purchase_order, document_status, item, unit, base_unit, returned_line, line_number: 2, quantity: 93 });
     expect(await room.postGoods('purchase', back.data)).toMatchObject(refused('GOES_BACK_FROM_HOLD', 'Line 2: 93 PANEL-18', '8 are held'));
     expect(await room.heldAs(hold)).toMatchObject({ status: 'open', left: 8 });
   });

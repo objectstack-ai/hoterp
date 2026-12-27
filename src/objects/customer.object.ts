@@ -17,6 +17,7 @@ export const Customer = ObjectSchema.create({
     'erp_sales_order', 'erp_delivery', openItems('sales'), 'erp_sales_bill', 'erp_customer_payment',
     { list: 'erp_customer_address', columns: ['name', 'address', 'contact_person', 'phone', 'active'], label: 'Other Addresses' },
     { list: 'erp_sales_price', columns: ['item', 'unit', 'price', 'currency', 'valid_from'] },
+    { list: 'erp_statement', columns: ['from_date', 'to_date', 'balance_after', 'overdue', 'currency', 'created_at'], label: 'My Statements' },
   ],
   fieldGroups: [
     { key: 'company', label: 'Company', fields: ['code', 'name', 'tax_number', 'currency', 'active'] },

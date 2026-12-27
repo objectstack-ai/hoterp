@@ -22,7 +22,7 @@ export const MaterialIssue = ObjectSchema.create({
   searchableFields: ['issue_number', 'note'],
   enable: { files: true, clone: false },
   relatedLists: [
-    { list: 'erp_material_issue_line', label: 'Lines', columns: ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'material'] },
+    { list: 'erp_material_issue_line', label: 'Lines', columns: ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'material', 'hold'] },
     { list: 'erp_material_issue', label: 'Reversed By' },
     '*',
   ],

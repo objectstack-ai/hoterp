@@ -1,0 +1,5 @@
+EX-06-197 ok   Reasons, pieces: [["Work","Pieces at an Operation",1]]
+SEED-41      Return on a receipt that is a draft: refused, 409 "Only a posted receipt or delivery is returned. PR-000076 is not one."
+SEED-41      Return on a receipt that is a draft: refused, 409 "只有已过账的收货单或发货单才能退货，PR-000076 不是。"
+SEED-41 ok   returns made: 0
+2 answers as calculated, 0 not

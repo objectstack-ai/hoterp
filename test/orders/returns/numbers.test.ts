@@ -22,8 +22,6 @@ afterAll(() => room?.close());
 /** A released work order of the demo company. */
 const LIBRARY = 'demo-work-order-library';
 let BANK: string;
-/** What the demo company has none of until card 9 of stage 3. ⛔ That card empties this list. */
-const NONE_YET = ['erp_purchase_bill', 'erp_supplier_payment', 'erp_cost_entry']; // the last one is card 12's
 /** What each kind of document asks for, and who writes it. */
 const NEW = {
   erp_stock_movement: ['clerk', () => ({ movement_type: 'receipt', reason: 'purchase', movement_date: day(0), to_warehouse: room.idOf('WORKSHOP') })],
@@ -55,7 +53,7 @@ const MADE_BY_A_BUTTON = {
   },
 };
 // A planning run is no document: the demo company has none, and nobody enters one.
-const numbered = config.objects!.filter(({ managedBy }) => managedBy !== 'engine-owned').flatMap(({ name, fields }) =>
+const numbered = config.objects!.filter(({ name, managedBy }) => managedBy !== 'engine-owned' || name in MADE_BY_A_BUTTON).flatMap(({ name, fields }) =>
   Object.entries(fields).filter(([, { type }]) => type === 'autonumber').map(([field]) => ({ object: name, field })));
 
 it('every kind of document is tried', () => {
@@ -76,10 +74,10 @@ it.each(numbered.filter(({ object }) => object in MADE_BY_A_BUTTON))('the first 
 it.each(numbered.filter(({ object }) => object in NEW))('the first new $object of the demo company gets the number after the last one', async ({ object, field }) => {
   const [by, values] = NEW[object as keyof typeof NEW];
   const there = await numbersOf(object, field);
-  if (NONE_YET.includes(object)) expect(there).toEqual([]);
+  expect(there).not.toEqual([]);
   const answer = await room.call(by, 'POST', '/batch', { operations: [{ object, action: 'create', data: values() }], atomic: true });
   expect(answer).toMatchObject({ ok: true });
   const [added, ...others] = (await numbersOf(object, field)).filter((number) => !there.includes(number));
   expect(others).toEqual([]);
-  expect(countOf(added)).toBe((NONE_YET.includes(object) ? 0 : countOf(there.at(-1)!)) + 1);
+  expect(countOf(added)).toBe(countOf(there.at(-1)!) + 1);
 });

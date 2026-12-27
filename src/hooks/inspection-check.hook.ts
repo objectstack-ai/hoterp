@@ -3,7 +3,7 @@ import { checkFilledIn } from '../logic/quality/rows.js';
 import { refusals } from '../posting/refusals.js';
 
 /**
- * Rule 206. The rows are the program's: Start makes them, and no permission set lets a person add or delete one. What a row
+ * Rule 206. The rows are the program's: Start makes them, and nobody adds or deletes one (`KEPT_BY_THE_SYSTEM`). What a row
  * may say is in `rowFilledIn`.
  */
 export const FillInInspectionCheck = defineHook({

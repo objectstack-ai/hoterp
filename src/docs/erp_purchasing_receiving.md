@@ -16,7 +16,7 @@ For goods without a purchase order use a [stock movement](./erp_stock_movements.
 
 ## Making the Draft
 
-*Purchasing*, stock clerks and stock managers can press **Receive**. The order has to be confirmed.
+*Purchasing*, stock clerks and stock managers can press **Receive**. The order has to be confirmed, and something has to be open on it: when everything has come, there is no such button.
 
 **One order.** Open the order and press **Receive**, on a phone too. You are then on the draft. If the goods come to several warehouses there is one draft for each. You see the first one, and the
 message names them all. It also names what is on no draft because another draft has it.
@@ -55,7 +55,7 @@ Open **Receipts** and press **New**, on a phone the round **+**:
 item, such as *PO-000045 · 2 · OAK-ARM-BLK*, and beside it, as far as there is room, the name of the item and the supplier. It has the lines of confirmed orders that something is still open on.
 Once you have chosen one, **Item** shows its item.
 
-- **The list has lines of other suppliers too.** They cannot be posted on this receipt. **Browse all records** shows whose each line is, and how much is open.
+- **The list has the lines of the supplier you chose**, also before you save. Without a supplier it has everyone's, so choose the supplier first. **Browse all records** shows how much is open.
 - **A line is missing.** Its order may have been reopened: it has to be confirmed again first. Or everything has been received.
 - **An item got another code or name.** Its lines are still found by the old one, until their order is reopened and confirmed again.
 

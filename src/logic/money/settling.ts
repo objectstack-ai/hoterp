@@ -2,11 +2,10 @@ import type { ActionContext } from '@objectstack/spec/ui';
 import type { Side } from '../../objects/money.js';
 import { MANAGERS_REASONS } from '../../objects/write-off-reasons.js';
 import { callerMay, rowsOf, type Ctx, type Row } from '../context.js';
-import { decimalsOf } from '../currencies.js';
 import { dayOf, dayText } from '../days.js';
 import { mayPressOn, pressedBy, tickedOf, type Ticked } from '../pressed.js';
 import { refuseAll, type Finding } from '../refusals.js';
-import { refuseDecimals } from './amounts.js';
+import { inWords, refuseDecimals } from './amounts.js';
 import { entriesOfMatches, itemsReversed, openBooks, type Books, type Item } from './matching.js';
 
 /**
@@ -22,7 +21,7 @@ const SIDES = {
 /** Whether only the accounts manager writes off for this reason (rule 64). */
 export const isForManager = (reason: string | null | undefined) => MANAGERS_REASONS.includes(reason!);
 /** To show to a person: in the decimals of the currency, and without the sign. */
-export const asText = (amount: unknown, currency: string) => Math.abs(Number(amount)).toFixed(decimalsOf(currency));
+export const asText = (amount: unknown, currency: string) => inWords(Math.abs(Number(amount)), currency);
 /** Rule 65: by due date, without one by date, then by number; deposits after everything else, those of one payment in line order. */
 export const inTurnToPay = <One extends Item>(items: One[]): One[] => {
   const key = (item: One) => [item.kind === 'deposit' ? 1 : 0, dayText(item.due_date ?? item.item_date), item.source_document_number, item.source_line_number ?? 0];

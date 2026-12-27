@@ -37,6 +37,27 @@ const reworking = <Room extends HeldRoom | Awaited<ReturnType<typeof runHeldRoom
       const materials = (await room.rows('erp_work_order_material', { work_order: order })).sort((a, b) => a.line_number - b.line_number);
       return materials.map((line) => [room.codeOf(line.item), ...['issued', 'still_needed', 'reserved'].map((field) => Number(line[`${field}_quantity`] ?? 0))]);
     },
+    /**
+     * The end of rule 214: the decisions *Rework* in force on a hold come to what its issues took less what returns brought back, for each material of an order, none of that is below zero, and the
+     * order has used as much. By the records alone, and not by what the app reads.
+     */
+    async reworkAddsUp() {
+      const documents = new Map((await room.rows('erp_material_issue', { status: 'posted' })).map((one) => [one.id, one]));
+      const out = new Map<string, number>();
+      const add = (key: string, quantity: number) => out.set(key, (out.get(key) || 0) + quantity);
+      const lines = (await room.rows('erp_material_issue_line')).filter(({ material_issue, hold }) => hold && documents.has(material_issue));
+      for (const { material_issue, material, hold, base_quantity } of lines) {
+        const quantity = Number(base_quantity) * (documents.get(material_issue)!.kind === 'issue' ? 1 : -1);
+        for (const key of ['hold ' + hold, `line ${material} ${hold}`, 'material ' + material]) add(key, quantity);
+      }
+      for (const { decision, taken_back, hold, quantity } of await room.rows('erp_hold_decision')) if (decision === 'rework' && !taken_back) add('hold ' + hold, -Number(quantity));
+      const used = new Map((await room.rows('erp_work_order_material')).map(({ id, used_quantity }) => [id, Number(used_quantity)]));
+      for (const [key, quantity] of out) {
+        const [what, id] = key.split(' ');
+        const wrong = what === 'hold' ? Math.abs(quantity) > 1e-6 : what === 'line' ? quantity < -1e-6 : quantity > used.get(id)! + 1e-6;
+        assert.ok(!wrong, `${key}: ${quantity} are out${what === 'material' ? `, and ${used.get(id)} are used` : ''}`);
+      }
+    },
   };
 };
 /** In this process, on an empty database. */

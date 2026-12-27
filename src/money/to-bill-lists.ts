@@ -29,8 +29,9 @@ export const orderLineLists = (side: 'sales' | 'purchase') => {
     ? ['erp_sales_order_line' as const, 'sales_order', 'customer'] : ['erp_purchase_order_line' as const, 'purchase_order', 'supplier'];
   const columns = (quantity: string) => [order, party, 'item', quantity, 'unit', 'delivered_quantity', 'returned_quantity', 'billed_quantity', 'price'];
   return {
-    to_bill: list(object, 'To Bill', columns('to_bill_quantity'), [party, 'item'], 'to_bill_quantity', [bill(`erp_bill_${side}_lines`), ...(side === 'sales' ? [outside('erp_settle_sales_lines')] : [])]),
+    to_bill: list(object, 'To Bill', columns('to_bill_quantity'), [party, 'item'], 'to_bill_quantity', [bill(`erp_bill_${side}_lines`), outside(`erp_settle_${side}_lines`)]),
     to_credit: list(object, 'To Credit', columns('to_credit_quantity'), [party, 'item'], 'to_credit_quantity', [credit(`erp_credit_${side}_lines`)]),
+    ...(side === 'purchase' ? { not_here: list(object, 'Billed, Not Here', [...columns('not_here_quantity'), 'open_quantity', 'expected_on'], [party, 'item'], 'not_here_quantity', []) } : {}),
   };
 };
 
@@ -42,6 +43,8 @@ export const movementLineLists = {
   ),
   bought_to_bill: list(
     'erp_stock_movement_line', 'Bought Without an Order', ['stock_movement', 'supplier', 'item', 'to_bill_quantity', 'base_quantity', 'billed_quantity', 'unit_cost'], ['supplier', 'item'],
-    'to_bill_quantity', [bill('erp_bill_bought_lines', "Enter Supplier's Bill")], [{ field: 'supplier' }],
+    'to_bill_quantity', [bill('erp_bill_bought_lines', "Enter Supplier's Bill"), outside('erp_settle_bought_lines')], [{ field: 'supplier' }],
   ),
+  // Rule 70. An order says the same of its lines.
+  bought_not_here: list('erp_stock_movement_line', 'Billed, Not Here', ['stock_movement', 'supplier', 'item', 'not_here_quantity', 'base_quantity', 'billed_quantity'], ['supplier', 'item'], 'not_here_quantity', [credit('erp_credit_bought_lines')]),
 };

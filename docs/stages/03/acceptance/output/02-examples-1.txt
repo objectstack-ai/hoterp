@@ -1,0 +1,120 @@
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+EX-03-01 ok   one draft: 1
+EX-03-01 ok   lines: [[10,1800]]
+EX-03-01 ok   post: done
+EX-03-01 ok   billed, to bill: [10,0]
+EX-03-01 ok   owes: 1800
+EX-03-02 ok   bills: [720,1080]
+EX-03-02 ok   open items: [720,1080]
+EX-03-03 ok   one draft: 1
+EX-03-03 ok   lines: [[4,180,720],[3,175,525]]
+EX-03-03 ok   total: 1245
+EX-03-04 ok   the draft has: 6
+EX-03-04 ok   with 7: refused, "Line 1: 7 DESK-VYH9LP are too many. 6 have been delivered, and 0 of them are billed already."
+EX-03-05 ok   the second press makes: 0
+EX-03-05      ""
+EX-03-05 ok   of two posted at the same moment: 1
+EX-03-05 ok   the other: refused, "Line 1: 6 DESK-VYH9LS are too many. 6 have been delivered, and 6 of them are billed already."
+EX-03-05 ok   billed: [6]
+EX-03-06 ok   posted, refused: [3,7]
+EX-03-06 ok   refused with an error of the server: 0
+EX-03-06      Line 1: 3 DESK-VYH9LU are too many. 10 have been delivered, and 9 of them are billed already.
+EX-03-06 ok   billed, to bill: [9,1]
+EX-03-07 ok   net, tax, total: [12.97,2.22,15.19]
+EX-03-07 ok   by rate: [[2.97,0.22],[10,2]]
+EX-03-08 ok   net, tax, total: [90,18,108]
+EX-03-11 ok   30 days: ["2026-03-02","2026-02-14"]
+EX-03-11 ok   10 days from the end of the month: ["2026-02-10","2026-02-10"]
+EX-03-12 ok   total: [425,0,425]
+EX-03-12 ok   reverse the movement: refused, "Line 1: DESK-VYH9M7 is billed with SB-000019. Reverse that first."
+EX-03-12 ok   reverse the bill: done
+EX-03-12 ok   reverse the movement: done
+EX-03-12 ok   owes: 0
+EX-03-13 ok   line: [[3.785,"LTR",7.92517,30]]
+EX-03-14 ok   lines: [360,140]
+EX-03-14 ok   total: 500
+EX-03-15 ok   Accounts presses Settled Outside: refused, "Action 'erp_settle_sales_lines' on 'erp_sales_order_line' requires capability [erp_manage_money] — caller is missing [erp_manage_money]"
+EX-03-15 ok   kind: "settled_outside"
+EX-03-15 ok   Accounts posts it: refused, "Only the accounts manager posts an opening item, or what was settled outside."
+EX-03-15 ok   the accounts manager posts it: done
+EX-03-15 ok   billed, to bill: [10,0]
+EX-03-15 ok   open items: 0
+EX-03-16 ok   owes: 850
+EX-03-16 ok   open items: [700,250,-100]
+EX-03-17 ok   to credit: [2]
+EX-03-17 ok   credit: 360
+EX-03-17 ok   billed, delivered, returned: [8,10,2]
+EX-03-17 ok   owes: 1440
+EX-03-18 ok   Credit makes: 0
+EX-03-18 ok   case 1: to credit, to bill: [0,0]
+EX-03-18 ok   case 2: to credit: [2]
+EX-03-18 ok   case 2: Credit makes: [[2,360]]
+EX-03-19 ok   credit 50: done
+EX-03-19 ok   owes, billed: [1750,10]
+EX-03-19 ok   credit 1,760: refused, "Line 1: 1760.00 is too much. 1750.00 is left of line 1 of SB-000035."
+EX-03-20 ok   credit with quantity 1: refused, "Line 1: 1 DESK-VYH9MM are too many. At most 0 can be credited: the others are with the customer, or will be replaced."
+EX-03-21 ok   owes: 0
+EX-03-21 ok   reverse: done
+EX-03-21 ok   billed, to bill: [0,10]
+EX-03-21 ok   open: bill, reversal, payment: [0,0,-1800]
+EX-03-21 ok   balance: -1800
+EX-03-22 ok   reverse the bill: refused, "SB-000052 credits SB-000050. Reverse that first."
+EX-03-22 ok   reverse the credit: done
+EX-03-22 ok   reverse the bill: done
+EX-03-22 ok   owes: 0
+EX-03-23 ok   open: [0,0,0,0]
+EX-03-24 ok   open: [40]
+EX-03-24 ok   open, left of the second payment: [0,-10]
+EX-03-25 ok   open: [0,0,0,0]
+EX-03-25 ok   the first bill is matched with: [-120,-380]
+EX-03-25 ok   the second with: [-300]
+EX-03-26 ok   200 with a line of 101: refused, "Line 1: 101.00 is more than the 100.00 that is open on SB-000051."
+EX-03-26 ok   90 with a line of 100: refused, "The lines come to 100.00, and the payment to only 90.00. Lower them, or correct the amount."
+EX-03-27 ok   open: [0]
+EX-03-27 ok   Accounts writes 80 off: refused, "Only the accounts manager writes off with the reason Small Difference or Will Not Be Paid."
+EX-03-27 ok   the accounts manager does: done
+EX-03-27 ok   open: [0]
+EX-03-28 ok   posted, refused, errors of the server: [16,24,0]
+EX-03-28 ok   open: [2]
+EX-03-28 ok   its entries add up to: 2
+EX-03-28      Line 1: 3.00 is more than the 2.00 that is open on SB-000055.
+EX-03-29 ok   total with tax, deposit: [2160,648]
+EX-03-29 ok   bills: [864,1296]
+EX-03-29 ok   open: [216,1296]
+EX-03-29 ok   owes: 1512
+EX-03-30 ok   first bill, left of the deposit: [0,-136]
+EX-03-30 ok   second bill: [1160]
+EX-03-31 ok   status of the order, open: ["cancelled",-648]
+EX-03-31 ok   open: [0,0]
+EX-03-32 ok   Match: done
+EX-03-32 ok   open: [0,150,0]
+EX-03-34 ok   dated: ["2026-12-14","2026-12-14"]
+EX-03-34 ok   open on T-13, T-12: [100,0]
+EX-03-35 ok   open: [200]
+EX-03-35 ok   Accounts reverses it: refused, "Action 'erp_reverse_customer_payment' on 'erp_customer_payment' requires capability [erp_manage_money] — caller is missing [erp_manage_money]"
+EX-03-35 ok   reverse: done
+EX-03-35 ok   open: bill, payment, reversal: [300,0,0]
+EX-03-36 ok   T: not due, 1-30, 31-60, not used, total: [300,200,0,-50,450]
+EX-03-36 ok   T-4: not due, 1-30, 31-60, not used, total: [300,200,100,0,600]
+EX-03-37 ok   before, after each, at the end: [500,[300,600,550,549.99,540],540]
+EX-03-37      the write-off of T-5 came with a payment of one cent, because Write Off dates today [{"part":"moved","d":"2026-12-01","no":"CP-000034","ref":null,"kind":"payment","a":-200,"b":300},{"part":"moved","d":"2026-12-06","no":"SB-000072","ref":null,"kind":"bill","a":300,"b":600},{"part":"moved","d":"2026-12-16","no":"SB-000074","ref":null,"kind":"credit","a":-50,"b":550},{"part":"moved","d":"2026-12-21","no":"CP-000043","ref":null,"kind":"payment","a":-0.01,"b":549.99},{"part":"moved","d":"2026-12-21","no":"SB-000068","ref":null,"kind":"written_off","a":-9.99,"b":540}]
+EX-03-38 ok   600 is confirmed: refused, "With this order NORTH-VYH9ND would owe 5100.00 USD, and the credit limit is 5000.00.
+SO-000027 is not confirmed. The accounts manager can press Approve Credit on it."
+EX-03-38 ok   Accounts approves: refused, "Action 'erp_approve_credit' on 'erp_sales_order' requires capability [erp_manage_money] — caller is missing [erp_manage_money]"
+EX-03-38 ok   after Approve Credit: done
+EX-03-38 ok   500 is confirmed: done
+EX-03-39 ok   a delivery: refused, "DL-000031 was not posted, because NORTH-VYH9NF is on hold. The accounts manager can take the hold off, or press Approve Credit on SO-000024."
+EX-03-39 ok   a new order: refused, "NORTH-VYH9NF is on hold until the accounts manager takes the hold off.
+SO-000025 is not confirmed. The accounts manager can press Approve Credit on it."
+EX-03-39 ok   a delivery after Approve Credit: done
+113 answers as calculated, 0 not

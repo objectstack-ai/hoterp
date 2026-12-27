@@ -51,7 +51,8 @@ export const PurchaseOrderLine = ObjectSchema.create({
       label: 'For Request Line',
       reference: 'erp_purchase_request_line',
       deleteBehavior: 'set_null',
-      descriptionField: 'description',
+      // Only a line with an item on a submitted request has something open. ⛔ No `descriptionField`: see `orderLinesToPick`.
+      lookupFilters: [{ field: 'open_quantity', operator: 'gt', value: 0 }],
       inlineHelpText: 'The purchase request this is ordered for.',
     },
     // Rule 45: what is received for it is reserved for that line at once.
@@ -88,7 +89,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
       readonly: true,
       maxLength: 12000, // the instructions of an operation have 10000
       visibleWhen: P`has(record.work_order_operation) && record.work_order_operation != null`,
-      inlineHelpText: 'The work order, the operation and the product. Confirm adds the instructions, as they are then. Printed for the supplier.',
+      inlineHelpText: 'The work order, the operation, the product and the instructions. Confirm takes them as they are then. Printed for the supplier.',
     },
     ...orderQuantities('Received'),
   },
@@ -103,5 +104,6 @@ export const PurchaseOrderLine = ObjectSchema.create({
     { fields: ['to_bill_quantity'] },
     { fields: ['to_credit_quantity'] },
     { fields: ['work_order_operation'] }, // what is on order for an outside operation
+    { fields: ['not_here_quantity'] },
   ],
 });

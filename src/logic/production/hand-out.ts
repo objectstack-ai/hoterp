@@ -36,7 +36,7 @@ export const handOut = async (ctx: Ctx, { order, materials, operations }: Awaite
   const units = await unitsOf(ctx, theirs, items);
   for (const line of theirs) {
     const { issue_number, warehouse } = live.get(line.material_issue)!;
-    drafts.push({ document: issue_number!, warehouse, item: line.item, batch: line.batch, quantity: baseOfDraft(line, items, units), material: line.material || undefined, held: false });
+    drafts.push({ document: issue_number!, warehouse, item: line.item, batch: line.batch, quantity: baseOfDraft(line, items, units), material: line.material || undefined, hold: null });
   }
   const named = new Map<string, Place & { reserved_quantity?: number | null }>([...(await rowsById(ctx, 'erp_work_order_material', theirs.map(({ material }) => material), ['item', 'warehouse', 'reserved_quantity']) as Map<string, Row & Place>), ...materials.map((material) => [material.id, material] as const)]);
   /** What is reserved in this place for the material that a line is for. In a draft for another order, a line that names none counts in full. */
@@ -62,7 +62,7 @@ export const handOut = async (ctx: Ctx, { order, materials, operations }: Awaite
     const want = Math.max(0, whole(material.still_needed_quantity) - sum(mine));
     const freeHere = Math.max(0, free.get(placeOf(material))!);
     const reserved = whole(material.reserved_quantity || 0);
-    const here = drafts.filter((line) => !line.held && placeOf(line) === placeOf(material));
+    const here = drafts.filter((line) => !line.hold && placeOf(line) === placeOf(material));
     const own = sum(here.filter((line) => line.material === material.id));
     /** What these lines for other materials take beyond what is reserved for those, by material. */
     const beyond = (lines: typeof given) => {

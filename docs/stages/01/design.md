@@ -421,7 +421,6 @@ barcode field are validations or short hooks. The notice of rule 25 is a flow th
 | An action that starts a job and shows its result ([#44154](https://github.com/objectstack-ai/objectstack/issues/44154)) | not needed before stage 3 |
 | Many balance rows written in one call, each with its own quantity and condition ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)) | one call for each row; a large transfer has a target of its own |
 | A person's yes to an agent's Post over MCP: no agent can ask for it on 19.0.0 ([#34321](https://github.com/objectstack-ai/objectstack/issues/34321)) | the agent prepares the draft, and the person opens it in HotERP and presses Post; an agent's Post is refused |
-| A number such as `0,755` refused in an import, not read as 755 ([#44691](https://github.com/objectstack-ai/objectstack/issues/44691)) | the manual says to write decimals with a point |
 | A refusal in words for people when an import has a column the person may not write ([#44692](https://github.com/objectstack-ai/objectstack/issues/44692)) | the manual says who may import a unit cost |
 
 **To try in the skeleton PR, before a card relies on it:** the hourly check's write starts the notice flow; the import finds a

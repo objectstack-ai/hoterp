@@ -17,3 +17,8 @@ export const codeInCapitals = (ctx: HookContext<Coded, Events>) => {
 export const batchNumberInCapitals = (ctx: HookContext<'erp_batch', Events>) => {
   if (typeof ctx.input.batch_number === 'string') ctx.input.batch_number = ctx.input.batch_number.trim().toUpperCase();
 };
+
+/** So is the number on a supplier's paper compared (rule 69 of docs/stages/03/design.md). */
+export const billNumberInCapitals = (ctx: HookContext<'erp_purchase_bill', Events>) => {
+  if (typeof ctx.input.supplier_bill_number === 'string') ctx.input.supplier_bill_number = ctx.input.supplier_bill_number.trim().toUpperCase();
+};

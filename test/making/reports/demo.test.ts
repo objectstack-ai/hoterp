@@ -28,7 +28,7 @@ describe('The reports of the demo company', () => {
     const { started_key, person, operation, started_at } = await shop.reportOf('demo-report-chairs');
     expect(started_key).toBe(`${operation}|${person}`);
     expect(Date.now() - Date.parse(started_at)).toBeGreaterThan(20 * 60_000);
-    expect(await shop.stop('demo-report-chairs')).toMatchObject(refused('STARTED_BY_ANOTHER', expect.stringContaining('Marcus Reyes')));
+    expect(await shop.stop('demo-report-chairs')).toMatchObject(refused('STARTED_BY_ANOTHER', expect.stringContaining('Tom Alder')));
     await shop.good(shop.stop('demo-report-chairs', 'production'));
   });
 });

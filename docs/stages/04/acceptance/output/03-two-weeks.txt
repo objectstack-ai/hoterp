@@ -1,0 +1,350 @@
+2026-12-13 petra.lang: bills
+  save: Bill of Materials "BASE · 1" created
+  Create: Bill of Materials "BASE · 1" created
+  asks: Activate | Activate this version? New work orders take it from then on, and it can no longer be changed. The version that is active now is retired. | Cancel | Activate
+  Activate says: Activated: BASE · 1.
+  lines: [{"code":"BOARD","q":1,"b":1,"w":0,"h":"when_reported"}]
+  save: Bill of Materials "TRAY · 1" created
+  Create: Bill of Materials "TRAY · 1" created
+  asks: Activate | Activate this version? New work orders take it from then on, and it can no longer be changed. The version that is active now is retired. | Cancel | Activate
+  Activate says: Activated: TRAY · 1.
+  lines: [{"code":"BASE","q":1,"b":1,"w":0,"h":"when_reported"},{"code":"HANDLE","q":2,"b":2,"w":0,"h":"when_reported"},{"code":"SCREW-4","q":8,"b":8,"w":5,"h":"when_reported"},{"code":"GLUE","q":0.04,"b":0.04,"w":0,"h":"by_hand"}]
+  on hand: BOARD 30, GLUE 0, GLUE/G-101 0.5, GLUE/G-102 2, HANDLE 24, LINSEED 0, LINSEED/L-3 20, SCREW-4 1000, TRAY 0, WAX 0, WAX/W-7 3
+2026-12-13 petra.lang: plan
+  asks: Draft Work Orders | Each one names the line it is for, and what it makes is reserved for that line. Check them under Work Orders, then release them. | Work Order	Item	Quantity | WO-000001	TRAY	20 | Print | Export | Close | Close
+ERR locator.click: Timeout 10000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('alertdialog').or(getByRole('dialog')).last().getByRole('button', { name: /^(Make What Is Missing|Confirm|Continue|确定|确认)$/ }).last()[22m
+
+http://localhost:8136/_console/apps/app.objectstack.hoterp/erp_sales_order/record/5aDt0Gx5Qv12yyLQ
+2026-12-13 petra.lang: plan
+  Make What Is Missing says: These drafts already cover what is missing for SO-000001: WO-000001. Release, submit or confirm them.
+  save: Work Order "WO-000001" updated
+  Save: Work Order "WO-000001" updated
+  asks: Materials | In the base unit of each material. What is reserved for other orders is not there for this one. Waiting is what waits for inspection in that warehouse, and Held what is not OK there: neither is there for the order yet. For an order that was never released, it is what the order would need. | Material	Still Needed	There for It	Short	Waiting	Held	Warehouse | BASE	20	0	20	0	0	HALL | HANDLE	40	24	16	0	0	HALL | SCREW-4	168	168	0	0	0	HALL | GLUE	0.800	0.800	0.000	0.000	0.000	HALL | Print | Export | Close | Close
+  asks: Release Order | Release WO-000001? Materials can then be issued and pieces reported. To change it afterwards, reopen it. | Cancel | Release Order
+  Release Order says: WO-000001 is released. This much is not in the stock: BASE 20 (HALL), HANDLE 16 (HALL).
+  materials: ["BASE req 20 taken 0 iss 0 ret 0 need 20 res 0","HANDLE req 40 taken 0 iss 0 ret 0 need 40 res 24","SCREW-4 req 168 taken 0 iss 0 ret 0 need 168 res 168","GLUE req 0.8 taken 0 iss 0 ret 0 need 0.8 res 0.8"]
+  asks: Draft Work Orders | Each one names the line it is for, and what it makes is reserved for that line. Check them under Work Orders, then release them. | Work Order	Item	Quantity | WO-000002	BASE	20 | Missing Too, but Without an Active Bill of Materials | HANDLE 16 | Print | Export | Close | Close
+  Request What Is Missing says: RQ-000001 is a draft with what is missing. Check it, then submit it. What these drafts already cover is not in it: WO-000002.
+  asks: Release Order | Release WO-000002? Materials can then be issued and pieces reported. To change it afterwards, reopen it. | Cancel | Release Order
+  Release Order says: WO-000002 is released.
+  materials: ["BOARD req 10 taken 0 iss 0 ret 0 need 10 res 10"]
+  orders: [["WO-000001","TRAY","released",20,0,20,1],["WO-000002","BASE","released",20,0,20,1]]
+  on hand: BASE 0, BOARD 30, GLUE 0, GLUE/G-101 0.5, GLUE/G-102 2, HANDLE 24, LINSEED 0, LINSEED/L-3 20, SCREW-4 1000, TRAY 0, WAX 0, WAX/W-7 3
+2026-12-14 finn.weber, phone, Chinese: start
+  To Do: 待办工序 | 2 | 1 | 工作中心 | 计划完工日期 | 10 · Saw | WO-000002 | · | Tray Base | · | 可做数量 20 件 | 更多操作 | 10 · Assemble | WO-000001 | · | Oak Tray | · | 可做数量 20 件 | 更多操作 | 2 条记录
+  Start says: 你已在 Saw 开工。
+  on hand: BASE 0, BOARD 30, GLUE 0, GLUE/G-101 0.5, GLUE/G-102 2, HANDLE 24, LINSEED 0, LINSEED/L-3 20, SCREW-4 1000, TRAY 0, WAX 0, WAX/W-7 3
+2026-12-14 finn.weber, phone, Chinese: report
+  asks: 报工 | Saw：请填写做了多少。提交后立即过账，日期为今天。 | 合格 | 报废 | 报废原因 | 请选择报废原因 | 有报废时才填写。 | 分钟数 | 留空时使用开工以来的时间。 | 批次号 | 用于按批次管理的产品的最后一道工序。留空时使用工单号。 | 操作人 | 由其他人完成时填写。 | 仍然报工 | 即使库存中的用料不够。不够的部分在下次报工时扣减。 | 取消 | 报工 | 关闭
+ERR locator.fill: Timeout 10000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('alertdialog').or(getByRole('dialog')).last().getByLabel(/^(合格数量)\s*\*?$/).first()[22m
+
+http://localhost:8136/_console/apps/app.objectstack.hoterp/erp_work_order_operation/record/1hCjWJ4CT5UWzE-D
+  2026-12-15 16 HANDLE come in: The date 2026-12-15 is later than today, 2026-12-14.
+2026-12-15 carl.brook, phone, Chinese: issue
+  Issue says: 已生成领料单草稿：MI-000001。
+  Fill in Batches says: 批次已分配。
+  lines: GLUE G-101 0.5, GLUE G-102 0.3
+  asks: 过账 | 确定过账 MI-000001？过账后不能再修改，只能冲销。 | 取消 | 过账
+  Post says: MI-000001 已过账。
+  materials: ["BASE req 20 taken 0 iss 0 ret 0 need 20 res 0","HANDLE req 40 taken 0 iss 0 ret 0 need 40 res 24","SCREW-4 req 168 taken 0 iss 0 ret 0 need 168 res 168","GLUE req 0.8 taken 0 iss 0.8 ret 0 need 0 res 0"]
+  on hand: BASE 0, BOARD 30, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.7, HANDLE 24, LINSEED 0, LINSEED/L-3 20, SCREW-4 1000, TRAY 0, WAX 0, WAX/W-7 3
+2026-12-15 fay.summer: report
+  asks: Report | Saw: enter what you made. It is posted at once, with the date of today. | Good | Scrapped | Reason for the Scrap | Select Reason for the Scrap | Only when pieces were scrapped. | Minutes | Leave empty to take the time since Start. | Batch Number | For the last operation of a product kept in batches. Leave empty for the work order's number. | Done By | If somebody else did the work. | Report Anyway | Although the stock does not have all the materials. The next report takes the rest. | Cancel | Report | Close
+  Report says: RP-000002 is posted.
+  operations: ["Saw good 8 scrap 0 ready 12 left 12 min 60"]
+  materials: ["BOARD req 10 taken 4 iss 0 ret 0 need 6 res 6"]
+  on hand: BASE 8, BOARD 26, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.7, HANDLE 24, LINSEED 0, LINSEED/L-3 20, SCREW-4 1000, TRAY 0, WAX 0, WAX/W-7 3
+2026-12-17 fay.summer: report
+  asks: Report | Assemble: enter what you made. It is posted at once, with the date of today. | Good | Scrapped | Reason for the Scrap | Select Reason for the Scrap | Only when pieces were scrapped. | Minutes | Leave empty to take the time since Start. | Batch Number | For the last operation of a product kept in batches. Leave empty for the work order's number. | Done By | If somebody else did the work. | Report Anyway | Although the stock does not have all the materials. The next report takes the rest. | Cancel | Report | Close
+  Report says: (no message)
+  window: Report | Assemble: enter what you made. It is posted at once, with the date of today. | Good | Scrapped | Reason for the Scrap | Select Reason for the Scrap | Only when pieces were scrapped. | Minutes | Leave empty to take the time since Start. | Batch Number | For the last operation of a product kept in batches. Leave empty for the work order's number. | Done By | If somebody else did the work. | Report Anyway | Although the stock does not have all the materials. The next report takes the rest. | Not enough BASE in HALL: 12 needed, 8 can be taken. | Nothing was reported. With what is there, 8 can be reported, good and scrapped together. If the pieces are there all the same, tick Report Anyway. | Cancel | Report | Close
+  operations: ["Assemble good 0 scrap 0 ready 20 left 20 min 0","Check good 0 scrap 0 ready 0 left 20 min 0"]
+  materials: ["BASE req 20 taken 0 iss 0 ret 0 need 20 res 8","HANDLE req 40 taken 0 iss 0 ret 0 need 40 res 24","SCREW-4 req 168 taken 0 iss 0 ret 0 need 168 res 168","GLUE req 0.8 taken 0 iss 0.8 ret 0 need 0 res 0"]
+  on hand: BASE 8, BOARD 26, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.7, HANDLE 24, LINSEED 0, LINSEED/L-3 20, SCREW-4 1000, TRAY 0, WAX 0, WAX/W-7 3
+  2026-12-17 16 HANDLE come in: posted
+2026-12-17 finn.weber, phone, Chinese: report
+  asks: 报工 | Saw：请填写做了多少。提交后立即过账，日期为今天。 | 合格 | 报废 | 报废原因 | 请选择报废原因 | 有报废时才填写。 | 分钟数 | 留空时使用开工以来的时间。 | 批次号 | 用于按批次管理的产品的最后一道工序。留空时使用工单号。 | 操作人 | 由其他人完成时填写。 | 仍然报工 | 即使库存中的用料不够。不够的部分在下次报工时扣减。 | 取消 | 报工 | 关闭
+ERR locator.click: Timeout 10000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('option').filter({ hasText: '加工' }).first()[22m
+
+http://localhost:8136/_console/apps/app.objectstack.hoterp/erp_work_order_operation/record/1hCjWJ4CT5UWzE-D
+2026-12-17 finn.weber, phone, Chinese: report
+  asks: 报工 | Saw：请填写做了多少。提交后立即过账，日期为今天。 | 合格 | 报废 | 报废原因 | 请选择报废原因 | 有报废时才填写。 | 分钟数 | 留空时使用开工以来的时间。 | 批次号 | 用于按批次管理的产品的最后一道工序。留空时使用工单号。 | 操作人 | 由其他人完成时填写。 | 仍然报工 | 即使库存中的用料不够。不够的部分在下次报工时扣减。 | 取消 | 报工 | 关闭
+ERR locator.click: Timeout 10000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('option').filter({ hasText: '加工' }).first()[22m
+
+http://localhost:8136/_console/apps/app.objectstack.hoterp/erp_work_order_operation/record/1hCjWJ4CT5UWzE-D
+2026-12-17 fay.summer: report
+  asks: Report | Assemble: enter what you made. It is posted at once, with the date of today. | Good | Scrapped | Reason for the Scrap | Select Reason for the Scrap | Only when pieces were scrapped. | Minutes | Leave empty to take the time since Start. | Batch Number | For the last operation of a product kept in batches. Leave empty for the work order's number. | Done By | If somebody else did the work. | Report Anyway | Although the stock does not have all the materials. The next report takes the rest. | Cancel | Report | Close
+  Report says: (no message)
+  window: Report | Assemble: enter what you made. It is posted at once, with the date of today. | Good | Scrapped | Reason for the Scrap | Select Reason for the Scrap | Only when pieces were scrapped. | Minutes | Leave empty to take the time since Start. | Batch Number | For the last operation of a product kept in batches. Leave empty for the work order's number. | Done By | If somebody else did the work. | Report Anyway | Although the stock does not have all the materials. The next report takes the rest. | Not enough BASE in HALL: 12 needed, 8 can be taken. | Nothing was reported. With what is there, 8 can be reported, good and scrapped together. If the pieces are there all the same, tick Report Anyway. | Cancel | Report | Close
+  operations: ["Assemble good 0 scrap 0 ready 20 left 20 min 0","Check good 0 scrap 0 ready 0 left 20 min 0"]
+  materials: ["BASE req 20 taken 0 iss 0 ret 0 need 20 res 8","HANDLE req 40 taken 0 iss 0 ret 0 need 40 res 24","SCREW-4 req 168 taken 0 iss 0 ret 0 need 168 res 168","GLUE req 0.8 taken 0 iss 0.8 ret 0 need 0 res 0"]
+  on hand: BASE 8, BOARD 26, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.7, HANDLE 40, LINSEED 0, LINSEED/L-3 20, SCREW-4 1000, TRAY 0, WAX 0, WAX/W-7 3
+2026-12-18 finn.weber, phone, Chinese: start
+  To Do: 待办工序 | 2 | 1 | 工作中心 | 计划完工日期 | 10 · Saw | WO-000002 | · | Tray Base | · | 可做数量 12 件 | 更多操作 | 10 · Assemble | WO-000001 | · | Oak Tray | · | 可做数量 20 件 | 更多操作 | 2 条记录
+  Start says: 你已在 Assemble 开工。
+  on hand: BASE 8, BOARD 26, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.7, HANDLE 40, LINSEED 0, LINSEED/L-3 20, SCREW-4 1000, TRAY 0, WAX 0, WAX/W-7 3
+2026-12-18 finn.weber, phone, Chinese: report
+  asks: 报工 | Check：请填写做了多少。提交后立即过账，日期为今天。 | 合格 | 报废 | 报废原因 | 请选择报废原因 | 有报废时才填写。 | 分钟数 | 留空时使用开工以来的时间。 | 批次号 | 用于按批次管理的产品的最后一道工序。留空时使用工单号。 | 操作人 | 由其他人完成时填写。 | 仍然报工 | 即使库存中的用料不够。不够的部分在下次报工时扣减。 | 取消 | 报工 | 关闭
+ERR locator.click: Timeout 10000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('option').filter({ hasText: '材料' }).first()[22m
+
+http://localhost:8136/_console/apps/app.objectstack.hoterp/erp_work_order_operation/record/65cEgxNzQrseacZ3
+2026-12-17 finn.weber, phone, Chinese: report
+  asks: 报工 | Saw：请填写做了多少。提交后立即过账，日期为今天。 | 合格 | 报废 | 报废原因 | 请选择报废原因 | 有报废时才填写。 | 分钟数 | 留空时使用开工以来的时间。 | 批次号 | 用于按批次管理的产品的最后一道工序。留空时使用工单号。 | 操作人 | 由其他人完成时填写。 | 仍然报工 | 即使库存中的用料不够。不够的部分在下次报工时扣减。 | 取消 | 报工 | 关闭
+  Report says: (no message)
+  window: 报工 | Saw：请填写做了多少。提交后立即过账，日期为今天。 | 合格 | 报废 | 报废原因 | 用料 | 有报废时才填写。 | 分钟数 | 留空时使用开工以来的时间。 | 批次号 | 用于按批次管理的产品的最后一道工序。留空时使用工单号。 | 操作人 | 由其他人完成时填写。 | 仍然报工 | 即使库存中的用料不够。不够的部分在下次报工时扣减。 | 从开工到现在已有 4323 分钟，请自己填写分钟数。 | 取消 | 报工 | 关闭
+  operations: ["Saw good 8 scrap 0 ready 12 left 12 min 60"]
+  materials: ["BOARD req 10 taken 4 iss 0 ret 0 need 6 res 6"]
+  on hand: BASE 8, BOARD 26, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.7, HANDLE 40, LINSEED 0, LINSEED/L-3 20, SCREW-4 1000, TRAY 0, WAX 0, WAX/W-7 3
+2026-12-17 finn.weber, phone, Chinese: report
+  asks: 报工 | Saw：请填写做了多少。提交后立即过账，日期为今天。 | 合格 | 报废 | 报废原因 | 请选择报废原因 | 有报废时才填写。 | 分钟数 | 留空时使用开工以来的时间。 | 批次号 | 用于按批次管理的产品的最后一道工序。留空时使用工单号。 | 操作人 | 由其他人完成时填写。 | 仍然报工 | 即使库存中的用料不够。不够的部分在下次报工时扣减。 | 取消 | 报工 | 关闭
+  Report says: RP-000001 已过账。
+  operations: ["Saw good 20 scrap 1 ready 0 left 0 min 155"]
+  materials: ["BOARD req 10 taken 11 iss 0 ret 0 need 0 res 0"]
+  on hand: BASE 20, BOARD 19, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.7, HANDLE 40, LINSEED 0, LINSEED/L-3 20, SCREW-4 1000, TRAY 0, WAX 0, WAX/W-7 3
+2026-12-17 fay.summer: report
+  asks: Report | Assemble: enter what you made. It is posted at once, with the date of today. | Good | Scrapped | Reason for the Scrap | Select Reason for the Scrap | Only when pieces were scrapped. | Minutes | Leave empty to take the time since Start. | Batch Number | For the last operation of a product kept in batches. Leave empty for the work order's number. | Done By | If somebody else did the work. | Report Anyway | Although the stock does not have all the materials. The next report takes the rest. | Cancel | Report | Close
+  Report says: RP-000004 is posted.
+  operations: ["Assemble good 12 scrap 0 ready 8 left 8 min 130","Check good 0 scrap 0 ready 12 left 20 min 0"]
+  materials: ["BASE req 20 taken 12 iss 0 ret 0 need 8 res 8","HANDLE req 40 taken 24 iss 0 ret 0 need 16 res 16","SCREW-4 req 168 taken 101 iss 0 ret 0 need 67 res 67","GLUE req 0.8 taken 0 iss 0.8 ret 0 need 0 res 0"]
+  on hand: BASE 8, BOARD 19, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.7, HANDLE 16, LINSEED 0, LINSEED/L-3 20, SCREW-4 899, TRAY 0, WAX 0, WAX/W-7 3
+2026-12-18 finn.weber, phone, Chinese: report
+  asks: 报工 | Check：请填写做了多少。提交后立即过账，日期为今天。 | 合格 | 报废 | 报废原因 | 请选择报废原因 | 有报废时才填写。 | 分钟数 | 留空时使用开工以来的时间。 | 批次号 | 用于按批次管理的产品的最后一道工序。留空时使用工单号。 | 操作人 | 由其他人完成时填写。 | 仍然报工 | 即使库存中的用料不够。不够的部分在下次报工时扣减。 | 取消 | 报工 | 关闭
+  Report says: RP-000005 已过账。
+  operations: ["Assemble good 12 scrap 0 ready 9 left 9 min 130","Check good 11 scrap 1 ready 0 left 9 min 36"]
+  materials: ["BASE req 20 taken 12 iss 0 ret 0 need 9 res 8","HANDLE req 40 taken 24 iss 0 ret 0 need 18 res 16","SCREW-4 req 168 taken 101 iss 0 ret 0 need 76 res 67","GLUE req 0.8 taken 0 iss 0.8 ret 0 need 0.04 res 0"]
+  on hand: BASE 8, BOARD 19, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.7, HANDLE 16, LINSEED 0, LINSEED/L-3 20, SCREW-4 899, TRAY 11, WAX 0, WAX/W-7 3
+2026-12-19 fay.summer: report
+  asks: Report | Assemble: enter what you made. It is posted at once, with the date of today. | Good | Scrapped | Reason for the Scrap | Select Reason for the Scrap | Only when pieces were scrapped. | Minutes | Leave empty to take the time since Start. | Batch Number | For the last operation of a product kept in batches. Leave empty for the work order's number. | Done By | If somebody else did the work. | Report Anyway | Although the stock does not have all the materials. The next report takes the rest. | Cancel | Report | Close
+  Report says: RP-000006 is posted.
+  operations: ["Assemble good 15 scrap 0 ready 6 left 6 min 140","Check good 11 scrap 1 ready 3 left 9 min 36"]
+  materials: ["BASE req 20 taken 15 iss 0 ret 0 need 6 res 5","HANDLE req 40 taken 30 iss 0 ret 0 need 12 res 10","SCREW-4 req 168 taken 126 iss 0 ret 0 need 51 res 42","GLUE req 0.8 taken 0 iss 0.8 ret 0 need 0.04 res 0"]
+  on hand: BASE 5, BOARD 19, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.7, HANDLE 10, LINSEED 0, LINSEED/L-3 20, SCREW-4 874, TRAY 11, WAX 0, WAX/W-7 3
+2026-12-19 petra.lang: reverse
+  asks: Reverse | Takes the pieces off the order again, and brings back the materials that the report took. | Date | Leave empty for today. Not earlier than the report and not later than today. | Cancel | Reverse | Close
+  Reverse says: RP-000006 is reversed by RP-000007.
+  operations: ["Assemble good 12 scrap 0 ready 9 left 9 min 130","Check good 11 scrap 1 ready 0 left 9 min 36"]
+  materials: ["BASE req 20 taken 12 iss 0 ret 0 need 9 res 5","HANDLE req 40 taken 24 iss 0 ret 0 need 18 res 10","SCREW-4 req 168 taken 101 iss 0 ret 0 need 76 res 51","GLUE req 0.8 taken 0 iss 0.8 ret 0 need 0.04 res 0.04"]
+  on hand: BASE 8, BOARD 19, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.7, HANDLE 16, LINSEED 0, LINSEED/L-3 20, SCREW-4 899, TRAY 11, WAX 0, WAX/W-7 3
+2026-12-19 fay.summer: report
+  asks: Report | Assemble: enter what you made. It is posted at once, with the date of today. | Good | Scrapped | Reason for the Scrap | Select Reason for the Scrap | Only when pieces were scrapped. | Minutes | Leave empty to take the time since Start. | Batch Number | For the last operation of a product kept in batches. Leave empty for the work order's number. | Done By | If somebody else did the work. | Report Anyway | Although the stock does not have all the materials. The next report takes the rest. | Cancel | Report | Close
+  Report says: RP-000008 is posted.
+  operations: ["Assemble good 20 scrap 0 ready 1 left 1 min 220","Check good 11 scrap 1 ready 8 left 9 min 36"]
+  materials: ["BASE req 20 taken 20 iss 0 ret 0 need 1 res 0","HANDLE req 40 taken 40 iss 0 ret 0 need 2 res 0","SCREW-4 req 168 taken 168 iss 0 ret 0 need 9 res 0","GLUE req 0.8 taken 0 iss 0.8 ret 0 need 0.04 res 0.04"]
+  on hand: BASE 0, BOARD 19, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.7, HANDLE 0, LINSEED 0, LINSEED/L-3 20, SCREW-4 832, TRAY 11, WAX 0, WAX/W-7 3
+2026-12-20 carl.brook, phone, Chinese: back
+  Return says: 已生成退料单草稿：MI-000002。请减少或删除已经用掉的部分。
+  columns: #|条码|物料|数量|单位|批次|工单用料|
+  Save: 领料单或退料单“MI-000002”已更新
+  asks: 过账 | 确定过账 MI-000002？过账后不能再修改，只能冲销。 | 取消 | 过账
+  Post says: MI-000002 已过账。
+  materials: ["BASE req 20 taken 20 iss 0 ret 0 need 1 res 0","HANDLE req 40 taken 40 iss 0 ret 0 need 2 res 0","SCREW-4 req 168 taken 168 iss 0 ret 0 need 9 res 9","GLUE req 0.8 taken 0 iss 0.8 ret 0.1 need 0.14 res 0.04"]
+  on hand: BASE 0, BOARD 19, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.8, HANDLE 0, LINSEED 0, LINSEED/L-3 20, SCREW-4 832, TRAY 11, WAX 0, WAX/W-7 3
+2026-12-20 petra.lang: more
+  asks: Draft Work Orders | Each one names the line it is for, and what it makes is reserved for that line. Check them under Work Orders, then release them. | Work Order	Item	Quantity | WO-000003	BASE	1 | Not Made Again: These Drafts Already Cover the Rest | RQ-000001 | Print | Export | Close | Close
+  asks: Release Order | Release WO-000003? Materials can then be issued and pieces reported. To change it afterwards, reopen it. | Cancel | Release Order
+  Release Order says: WO-000003 is released.
+  orders: [["WO-000001","TRAY","released",20,11,9,1],["WO-000002","BASE","released",20,20,0,1],["WO-000003","BASE","released",1,0,1,1]]
+  on hand: BASE 0, BOARD 19, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.8, HANDLE 0, LINSEED 0, LINSEED/L-3 20, SCREW-4 832, TRAY 11, WAX 0, WAX/W-7 3
+2026-12-21 fay.summer: report
+  asks: Report | Saw: enter what you made. It is posted at once, with the date of today. | Good | Scrapped | Reason for the Scrap | Select Reason for the Scrap | Only when pieces were scrapped. | Minutes | Leave empty to take the time since Start. | Batch Number | For the last operation of a product kept in batches. Leave empty for the work order's number. | Done By | If somebody else did the work. | Report Anyway | Although the stock does not have all the materials. The next report takes the rest. | Cancel | Report | Close
+  Report says: RP-000009 is posted.
+  operations: ["Saw good 1 scrap 0 ready 0 left 0 min 12"]
+  materials: ["BOARD req 1 taken 1 iss 0 ret 0 need 0 res 0"]
+  on hand: BASE 1, BOARD 18, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.8, HANDLE 0, LINSEED 0, LINSEED/L-3 20, SCREW-4 832, TRAY 11, WAX 0, WAX/W-7 3
+  2026-12-21 40 HANDLE come in: posted
+2026-12-21 fay.summer: report
+  asks: Report | Assemble: enter what you made. It is posted at once, with the date of today. | Good | Scrapped | Reason for the Scrap | Select Reason for the Scrap | Only when pieces were scrapped. | Minutes | Leave empty to take the time since Start. | Batch Number | For the last operation of a product kept in batches. Leave empty for the work order's number. | Done By | If somebody else did the work. | Report Anyway | Although the stock does not have all the materials. The next report takes the rest. | Cancel | Report | Close
+  Report says: RP-000010 is posted.
+  operations: ["Assemble good 21 scrap 0 ready 0 left 0 min 232","Check good 11 scrap 1 ready 9 left 9 min 36"]
+  materials: ["BASE req 20 taken 21 iss 0 ret 0 need 0 res 0","HANDLE req 40 taken 42 iss 0 ret 0 need 0 res 0","SCREW-4 req 168 taken 177 iss 0 ret 0 need 0 res 0","GLUE req 0.8 taken 0 iss 0.8 ret 0.1 need 0.14 res 0.14"]
+  on hand: BASE 0, BOARD 18, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.8, HANDLE 38, LINSEED 0, LINSEED/L-3 20, SCREW-4 823, TRAY 11, WAX 0, WAX/W-7 3
+2026-12-21 finn.weber, phone, Chinese: report
+  asks: 报工 | Check：请填写做了多少。提交后立即过账，日期为今天。 | 合格 | 报废 | 报废原因 | 请选择报废原因 | 有报废时才填写。 | 分钟数 | 留空时使用开工以来的时间。 | 批次号 | 用于按批次管理的产品的最后一道工序。留空时使用工单号。 | 操作人 | 由其他人完成时填写。 | 仍然报工 | 即使库存中的用料不够。不够的部分在下次报工时扣减。 | 取消 | 报工 | 关闭
+  Report says: RP-000011 已过账。
+  operations: ["Assemble good 21 scrap 0 ready 0 left 0 min 232","Check good 20 scrap 1 ready 0 left 0 min 66"]
+  materials: ["BASE req 20 taken 21 iss 0 ret 0 need 0 res 0","HANDLE req 40 taken 42 iss 0 ret 0 need 0 res 0","SCREW-4 req 168 taken 177 iss 0 ret 0 need 0 res 0","GLUE req 0.8 taken 0 iss 0.8 ret 0.1 need 0.14 res 0.14"]
+  on hand: BASE 0, BOARD 18, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.8, HANDLE 38, LINSEED 0, LINSEED/L-3 20, SCREW-4 823, TRAY 20, WAX 0, WAX/W-7 3
+2026-12-21 petra.lang: neworder
+  save: Work Order "WO-000004" created
+  Create: Work Order "WO-000004" created
+  columns: #|Item|Quantity|Waste|How It Is Taken|Operation|Warehouse|
+  save: Work Order "WO-000004" updated
+  Save: Work Order "WO-000004" updated
+  asks: Release Order | Release WO-000004? Materials can then be issued and pieces reported. To change it afterwards, reopen it. | Cancel | Release Order
+  Release Order says: WO-000004 is released.
+  materials: ["WAX req 1.2 taken 0 iss 0 ret 0 need 1.2 res 1.2","LINSEED req 9 taken 0 iss 0 ret 0 need 9 res 9"]
+  operations: ["Make good 0 scrap 0 ready 10 left 10 min 0"]
+  on hand: BASE 0, BOARD 18, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.8, HANDLE 38, LINSEED 0, LINSEED/L-3 20, SCREW-4 823, TRAY 20, WAX 0, WAX/W-7 3
+2026-12-22 petra.lang: version
+  New Version says: Version 2 is a new draft with the same materials and operations.
+  save: Bill of Materials "TRAY · 2" updated
+  Save: Bill of Materials "TRAY · 2" updated
+  asks: Activate | Activate this version? New work orders take it from then on, and it can no longer be changed. The version that is active now is retired. | Cancel | Activate
+  Activate says: Activated: TRAY · 2.
+  versions: [{"name":"BASE · 1","status":"active"},{"name":"TRAY · 1","status":"retired"},{"name":"TRAY · 2","status":"active"}]
+  materials: ["BASE req 20 taken 21 iss 0 ret 0 need 0 res 0","HANDLE req 40 taken 42 iss 0 ret 0 need 0 res 0","SCREW-4 req 168 taken 177 iss 0 ret 0 need 0 res 0","GLUE req 0.8 taken 0 iss 0.8 ret 0.1 need 0.14 res 0.14"]
+  on hand: BASE 0, BOARD 18, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.8, HANDLE 38, LINSEED 0, LINSEED/L-3 20, SCREW-4 823, TRAY 20, WAX 0, WAX/W-7 3
+2026-12-22 carl.brook, phone: issue
+  Issue says: Draft issues are made: MI-000003.
+  Fill in Batches says: Batches are filled in.
+  lines: WAX W-7 1.2, LINSEED L-3 9
+  asks: Post | Post MI-000003? It can no longer be changed then, only reversed. | Cancel | Post
+  Post says: MI-000003 is posted.
+  materials: ["WAX req 1.2 taken 0 iss 1.2 ret 0 need 0 res 0","LINSEED req 9 taken 0 iss 9 ret 0 need 0 res 0"]
+  on hand: BASE 0, BOARD 18, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.8, HANDLE 38, LINSEED 0, LINSEED/L-3 11, SCREW-4 823, TRAY 20, WAX 0, WAX/W-7 1.8
+2026-12-22 fay.summer: report
+  asks: Report | Make: enter what you made. It is posted at once, with the date of today. | Good | Scrapped | Reason for the Scrap | Select Reason for the Scrap | Only when pieces were scrapped. | Minutes | Leave empty to take the time since Start. | Batch Number | For the last operation of a product kept in batches. Leave empty for the work order's number. | Done By | If somebody else did the work. | Report Anyway | Although the stock does not have all the materials. The next report takes the rest. | Cancel | Report | Close
+  Report says: RP-000012 is posted.
+  operations: ["Make good 6 scrap 0 ready 4 left 4 min 45"]
+  materials: ["WAX req 1.2 taken 0 iss 1.2 ret 0 need 0 res 0","LINSEED req 9 taken 0 iss 9 ret 0 need 0 res 0"]
+  on hand: BALM 0, BALM/B-1 6, BASE 0, BOARD 18, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.8, HANDLE 38, LINSEED 0, LINSEED/L-3 11, SCREW-4 823, TRAY 20, WAX 0, WAX/W-7 1.8
+2026-12-22 petra.lang: neworder
+  save: Work Order "WO-000005" created
+  Create: Work Order "WO-000005" created
+  asks: Release Order | Release WO-000005? Materials can then be issued and pieces reported. To change it afterwards, reopen it. | Cancel | Release Order
+  Release Order says: WO-000005 is released. This much is not in the stock: BASE 10 (HALL).
+  materials: ["BASE req 10 taken 0 iss 0 ret 0 need 10 res 0","HANDLE req 20 taken 0 iss 0 ret 0 need 20 res 20","SCREW-4 req 63 taken 0 iss 0 ret 0 need 63 res 63","GLUE req 0.4 taken 0 iss 0 ret 0 need 0.4 res 0.4"]
+  operations: ["Assemble good 0 scrap 0 ready 10 left 10 min 0","Check good 0 scrap 0 ready 0 left 10 min 0"]
+  on hand: BALM 0, BALM/B-1 6, BASE 0, BOARD 18, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.8, HANDLE 38, LINSEED 0, LINSEED/L-3 11, SCREW-4 823, TRAY 20, WAX 0, WAX/W-7 1.8
+2026-12-23 fay.summer: report
+  asks: Report | Assemble: enter what you made. It is posted at once, with the date of today. | Good | Scrapped | Reason for the Scrap | Select Reason for the Scrap | Only when pieces were scrapped. | Minutes | Leave empty to take the time since Start. | Batch Number | For the last operation of a product kept in batches. Leave empty for the work order's number. | Done By | If somebody else did the work. | Report Anyway | Although the stock does not have all the materials. The next report takes the rest. | Cancel | Report | Close
+  Report says: (no message)
+  window: Report | Assemble: enter what you made. It is posted at once, with the date of today. | Good | Scrapped | Reason for the Scrap | Select Reason for the Scrap | Only when pieces were scrapped. | Minutes | Leave empty to take the time since Start. | Batch Number | For the last operation of a product kept in batches. Leave empty for the work order's number. | Done By | If somebody else did the work. | Report Anyway | Although the stock does not have all the materials. The next report takes the rest. | Not enough BASE in HALL: 5 needed, 0 can be taken. | Nothing was reported. With what is there, 0 can be reported, good and scrapped together. If the pieces are there all the same, tick Report Anyway. | Cancel | Report | Close
+  operations: ["Assemble good 0 scrap 0 ready 10 left 10 min 0","Check good 0 scrap 0 ready 0 left 10 min 0"]
+  materials: ["BASE req 10 taken 0 iss 0 ret 0 need 10 res 0","HANDLE req 20 taken 0 iss 0 ret 0 need 20 res 20","SCREW-4 req 63 taken 0 iss 0 ret 0 need 63 res 63","GLUE req 0.4 taken 0 iss 0 ret 0 need 0.4 res 0.4"]
+  on hand: BALM 0, BALM/B-1 6, BASE 0, BOARD 18, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.8, HANDLE 38, LINSEED 0, LINSEED/L-3 11, SCREW-4 823, TRAY 20, WAX 0, WAX/W-7 1.8
+2026-12-23 petra.lang: change
+  asks: Reopen | Reopen WO-000005? Until it is released again, nothing can be issued or reported for it. | Cancel | Reopen
+  Reopen says: WO-000005 can be changed. Release it afterwards.
+  save: Work Order "WO-000005" updated
+  Save: Work Order "WO-000005" updated
+  Overview: Production | Refresh All | Work Orders to Start This Week | 0 | Work Orders | Work Orders Due This Week | 1 | Work Orders | Late Work Orders | 0 | Work Orders | Work Orders Being Changed | 1 | Work Orders | Work Orders Ready to Finish | 3 | Work Orders | Nothing Posted for 14 Days | 0 | Work Orders | Work Orders That Owe Materials | 0 | Work Orders | Waiting for Inspection in the Workshop | 0 | Inspections | Held in the Workshop | 0 | Held Goods | Late Outside Work | 0 | Operations | Suggestions to Start by Today | 0 | Suggestions | Late Suggestions to Make | 0 | Suggestions | Plan Older Than Two Days | 0 | Plans | Failed Planning Runs, Last Two Days | 0 | Runs | Scrap Reported in the Last 30 Days | Reason | Product | Unit | Scrapped | Material	Oak Tray	piece	1 | Material	Tray Base	piece	1 | Scrapped after an Inspection in the Last 30 Days | Nothing was scrapped after an inspection in the last 30 days
+  asks: Release Order | Release WO-000005? Materials can then be issued and pieces reported. To change it afterwards, reopen it. | Cancel | Release Order
+  Release Order says: WO-000005 is released. This much is not in the stock: BASE 12 (HALL).
+  orders: [["WO-000001","TRAY","released",20,20,0,1],["WO-000002","BASE","released",20,20,0,1],["WO-000003","BASE","released",1,1,0,1],["WO-000004","BALM","released",10,6,4,1],["WO-000005","TRAY","released",12,0,12,2]]
+  materials: ["BASE req 12 taken 0 iss 0 ret 0 need 12 res 0","HANDLE req 24 taken 0 iss 0 ret 0 need 24 res 24","SCREW-4 req 76 taken 0 iss 0 ret 0 need 76 res 76","GLUE req 0.48 taken 0 iss 0 ret 0 need 0.48 res 0.48"]
+  on hand: BALM 0, BALM/B-1 6, BASE 0, BOARD 18, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.8, HANDLE 38, LINSEED 0, LINSEED/L-3 11, SCREW-4 823, TRAY 20, WAX 0, WAX/W-7 1.8
+2026-12-23 finn.weber, phone, Chinese: report
+  asks: 报工 | Make：请填写做了多少。提交后立即过账，日期为今天。 | 合格 | 报废 | 报废原因 | 请选择报废原因 | 有报废时才填写。 | 分钟数 | 留空时使用开工以来的时间。 | 批次号 | 用于按批次管理的产品的最后一道工序。留空时使用工单号。 | 操作人 | 由其他人完成时填写。 | 仍然报工 | 即使库存中的用料不够。不够的部分在下次报工时扣减。 | 取消 | 报工 | 关闭
+  Report says: RP-000013 已过账。
+  operations: ["Make good 10 scrap 0 ready 0 left 0 min 75"]
+  materials: ["WAX req 1.2 taken 0 iss 1.2 ret 0 need 0 res 0","LINSEED req 9 taken 0 iss 9 ret 0 need 0 res 0"]
+  on hand: BALM 0, BALM/B-1 6, BALM/WO-000004 4, BASE 0, BOARD 18, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.8, HANDLE 38, LINSEED 0, LINSEED/L-3 11, SCREW-4 823, TRAY 20, WAX 0, WAX/W-7 1.8
+  2026-12-23 2 BALM B-1 sold to Harbour Inn: posted
+2026-12-24 petra.lang: trail
+  window: Where Did It Go | Level 1 used this batch, level 2 used what level 1 made, and so on. Quantities are in the base unit of the item. What came back or was reversed is not counted. Made is what came into stock: pieces that wait for inspection or are held stand beside it. | Sold | Date	Customer	Item	Batch	Quantity	Document | 2026-12-23	Harbour Inn	BALM	B-1	2	SM-000005 | Work Orders | Level	Work Order	Item	Batch	Used	Made	Waiting	Held | 1	WO-000004	BALM	B-1		6 | 1	WO-000004	BALM	WO-000004		4 | 1	WO-000004	LINSEED	L-3	9 | Print | Export | Close | Close
+  on hand: BALM 0, BALM/B-1 4, BALM/WO-000004 4, BASE 0, BOARD 18, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.8, HANDLE 38, LINSEED 0, LINSEED/L-3 11, SCREW-4 823, TRAY 20, WAX 0, WAX/W-7 1.8
+2026-12-24 cody.marsh, Chinese: trail
+  window: 批次来源 | 第 1 级生产了这个批次，第 2 级生产了第 1 级用的物料，依此类推。数量按物料的基本单位。生产退料和已冲销的不计。“产量”是已经入库的数量，待检和已扣留的产品另列。 | 工单 | 级别	工单	物料	批次	用量	产量	待检	已扣留 | 1	WO-000004	BALM	B-1		6 | 1	WO-000004	BALM	WO-000004		4 | 1	WO-000004	LINSEED	L-3	9 | 1	WO-000004	WAX	W-7	1.2 | 采购入库 | 日期	供应商	物料	批次	数量	单据 | 暂无数据 | 期初库存 | 日期	供应商	物料	批次	数量	单据 | 2026-12-13		LINSEED	L-3	20	SM-000001 | 2026-12-13		WAX	W-7	3	SM-000001 | 打印 | 导出 | 关闭 | 关闭
+  on hand: BALM 0, BALM/B-1 4, BALM/WO-000004 4, BASE 0, BOARD 18, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.8, HANDLE 38, LINSEED 0, LINSEED/L-3 11, SCREW-4 823, TRAY 20, WAX 0, WAX/W-7 1.8
+2026-12-24 petra.lang: finish
+  asks: Finish | What is still open on WO-000001 will not be made. | Finish Anyway | Also when materials are still owed, or when none of a material was issued. | Cancel | Finish | Close
+  Finish says: WO-000001 is finished.
+  orders: [["WO-000001","TRAY","finished",20,20,0,1],["WO-000002","BASE","released",20,20,0,1],["WO-000003","BASE","released",1,1,0,1],["WO-000004","BALM","released",10,10,0,1],["WO-000005","TRAY","released",12,0,12,2]]
+  materials: ["BASE req 20 taken 21 iss 0 ret 0 need 0 res 0","HANDLE req 40 taken 42 iss 0 ret 0 need 0 res 0","SCREW-4 req 168 taken 177 iss 0 ret 0 need 0 res 0","GLUE req 0.8 taken 0 iss 0.8 ret 0.1 need 0 res 0"]
+  on hand: BALM 0, BALM/B-1 4, BALM/WO-000004 4, BASE 0, BOARD 18, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.8, HANDLE 38, LINSEED 0, LINSEED/L-3 11, SCREW-4 823, TRAY 20, WAX 0, WAX/W-7 1.8
+2026-12-24 petra.lang: finish
+  asks: Finish | What is still open on WO-000004 will not be made. | Finish Anyway | Also when materials are still owed, or when none of a material was issued. | Cancel | Finish | Close
+  Finish says: WO-000004 is finished.
+  orders: [["WO-000001","TRAY","finished",20,20,0,1],["WO-000002","BASE","released",20,20,0,1],["WO-000003","BASE","released",1,1,0,1],["WO-000004","BALM","finished",10,10,0,1],["WO-000005","TRAY","released",12,0,12,2]]
+  materials: ["WAX req 1.2 taken 0 iss 1.2 ret 0 need 0 res 0","LINSEED req 9 taken 0 iss 9 ret 0 need 0 res 0"]
+  on hand: BALM 0, BALM/B-1 4, BALM/WO-000004 4, BASE 0, BOARD 18, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.8, HANDLE 38, LINSEED 0, LINSEED/L-3 11, SCREW-4 823, TRAY 20, WAX 0, WAX/W-7 1.8
+2026-12-25 petra.lang: print
+  PAPER Print Job Sheet: Skip to content | HotERP | Collapse sidebar | Search… | ⌘ | K | Home | Sales | Overview | Sales Orders | To Deliver | Reserved | Late for Customers | Deliveries | Purchasing | Overview | Purchase Requests | Purchase Orders | To Receive | Outside Work | Receipts | Stock | On Hand | Ledger | Running Low | Batches Expiring Soon | Production | Overview | To Do | Outside Work | Being Worked On | Work Orders | Short Materials | Reserved Materials | Issues and Returns | Production Reports | Bills of Materials | Work Centers | Materials Used | Minutes Used | Planning | The Plan | Suggestions to Order | Suggestions to Make | Late for Customers | Messages | Could Not Be Planned | Runs | Maintenance | Overview | My Maintenance Jobs | All Maintenance Jobs | Calendar | Coming Up | Equipment | Plans | Standstills | Equipment Groups | Standstills by Month | Work Done by Machine | Quality | Overview | To Inspect | Inspections | Held Goods | Blocked Batches | Inspection Plans | Supplier Quality | Reasons | Master Data | Items | Item Groups | Warehouses | Batches | Reorder Levels | Customers | Supplie
+ERR no button Print Picking List,打印领料清单; there are Comments/Reopen/Copy/Print Job Sheet/Edit/Details/Issues and Returns
+2/Production Reports
+7/Inspections/Held Goods/Activity
+13/Order/Progress/View All/View All/More/System information/Show 2 empty fields/Upload/choose a file
+http://localhost:8136/_console/apps/app.objectstack.hoterp/erp_work_order/record/TO6NPPjG7jyL9ieL
+2026-12-25 petra.lang, Chinese: print
+  PAPER Print Job Sheet: 跳到主要内容 | HotERP | 收起侧边栏 | 搜索… | ⌘ | K | 首页 | 销售 | 概览 | 销售订单 | 待发货 | 已预留 | 将延迟的客户订单 | 发货单 | 采购 | 概览 | 采购申请 | 采购订单 | 待收货 | 外协 | 收货单 | 库存 | 现有库存 | 库存台账 | 低库存 | 即将到期的批次 | 生产 | 概览 | 待办工序 | 外协 | 进行中 | 生产工单 | 缺料 | 已预留用料 | 领料与退料 | 报工单 | 物料清单 | 工作中心 | 用料对比 | 工时对比 | 计划 | 现有计划 | 采购建议 | 生产建议 | 将延迟的客户订单 | 计划提醒 | 无法计划 | 计算记录 | 设备维护 | 概览 | 我的维护工单 | 全部维护工单 | 日历 | 近期维护 | 设备 | 维护计划 | 停机记录 | 设备组 | 每月停机 | 各设备的维护工作 | 质量 | 概览 | 待检验 | 检验单 | 扣留货物 | 已冻结的批次 | 检验方案 | 供应商质量 | 扣留原因 | 基础资料 | 物料 | 物料组 | 仓库 | 批次 | 补货设置 | 客户 | 供应商 | HotERP 设置 | 任务 | 备忘 | 用户手册 | 最近使用 | PL | Petra Lang | 生产工单 | WO-000001 | 重新打开 | 复制 | 打印派工单 | 编辑 | 此记录在当前状态下不能修改或删除。 | 打印 | Your company, street, postcode and city | 派工单 | 单号 | WO-000001 | 产品 | Oak Tray | 应产数量 | 20 件 | 计划开工日期 | 2026年12月16日 | 计划完工日期 | 2026年12月23日 | 成品仓库 | Main Hall | 备注 | — | 工序 | #	序号 | 名称	工作中心	计划分钟数 | 作业说明 | 1	10	Assemble	—	250	— | 2	20	Check	—	60	— | 用料 | #	物料编码	物料	应耗数量 | 基本单位	用料方式 | 工序 | 仓库 | 1	BASE	Tray Base	20	件	报工时扣减	—	Main Hall | 2	HANDLE	Brass Handle	40	件	报工时扣减	—	Main Hall | 3	SCREW-4	Screw 4 mm	168	件	报工时扣减	—	Main Hall | 4	GLUE	Wood Glue	0.8	千克	手动领料	—	Main Hall | 
+ERR no button Print Picking List,打印领料清单; there are 评论/重新打开/复制/打印派工单/编辑/详情/领料与退料
+2/报工单
+7/检验单/扣留单/动态
+13/工单/进度/查看全部/查看全部/其他/系统信息/显示 2 个空字段/上传
+http://localhost:8136/_console/apps/app.objectstack.hoterp/erp_work_order/record/TO6NPPjG7jyL9ieL
+2026-12-25 petra.lang: copy
+  Copy says: WO-000006 is a new draft with the same materials and operations.
+  orders: [["WO-000001","TRAY","finished",20,20,0,1],["WO-000002","BASE","released",20,20,0,1],["WO-000003","BASE","released",1,1,0,1],["WO-000004","BALM","finished",10,10,0,1],["WO-000005","TRAY","released",12,0,12,2],["WO-000006","TRAY","draft",20,0,0,0]]
+  asks: Cancel Order | Cancel WO-000006? That is for good. | Cancel | Cancel Order
+  Cancel Order says: WO-000006 is cancelled.
+  orders: [["WO-000001","TRAY","finished",20,20,0,1],["WO-000002","BASE","released",20,20,0,1],["WO-000003","BASE","released",1,1,0,1],["WO-000004","BALM","finished",10,10,0,1],["WO-000005","TRAY","released",12,0,12,2],["WO-000006","TRAY","cancelled",20,0,0,0]]
+  on hand: BALM 0, BALM/B-1 4, BALM/WO-000004 4, BASE 0, BOARD 18, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.8, HANDLE 38, LINSEED 0, LINSEED/L-3 11, SCREW-4 823, TRAY 20, WAX 0, WAX/W-7 1.8
+2026-12-25 petra.lang: print
+  PAPER Print Job Sheet: Skip to content | HotERP | Collapse sidebar | Search… | ⌘ | K | Home | Sales | Overview | Sales Orders | To Deliver | Reserved | Late for Customers | Deliveries | Purchasing | Overview | Purchase Requests | Purchase Orders | To Receive | Outside Work | Receipts | Stock | On Hand | Ledger | Running Low | Batches Expiring Soon | Production | Overview | To Do | Outside Work | Being Worked On | Work Orders | Short Materials | Reserved Materials | Issues and Returns | Production Reports | Bills of Materials | Work Centers | Materials Used | Minutes Used | Planning | The Plan | Suggestions to Order | Suggestions to Make | Late for Customers | Messages | Could Not Be Planned | Runs | Maintenance | Overview | My Maintenance Jobs | All Maintenance Jobs | Calendar | Coming Up | Equipment | Plans | Standstills | Equipment Groups | Standstills by Month | Work Done by Machine | Quality | Overview | To Inspect | Inspections | Held Goods | Blocked Batches | Inspection Plans | Supplier Quality | Reasons | Master Data | Items | Item Groups | Warehouses | Batches | Reorder Levels | Customers | Supplie
+  PAPER Print Picking List: Skip to content | HotERP | Collapse sidebar | Search… | ⌘ | K | Home | Sales | Overview | Sales Orders | To Deliver | Reserved | Late for Customers | Deliveries | Purchasing | Overview | Purchase Requests | Purchase Orders | To Receive | Outside Work | Receipts | Stock | On Hand | Ledger | Running Low | Batches Expiring Soon | Production | Overview | To Do | Outside Work | Being Worked On | Work Orders | Short Materials | Reserved Materials | Issues and Returns | Production Reports | Bills of Materials | Work Centers | Materials Used | Minutes Used | Planning | The Plan | Suggestions to Order | Suggestions to Make | Late for Customers | Messages | Could Not Be Planned | Runs | Maintenance | Overview | My Maintenance Jobs | All Maintenance Jobs | Calendar | Coming Up | Equipment | Plans | Standstills | Equipment Groups | Standstills by Month | Work Done by Machine | Quality | Overview | To Inspect | Inspections | Held Goods | Blocked Batches | Inspection Plans | Supplier Quality | Reasons | Master Data | Items | Item Groups | Warehouses | Batches | Reorder Levels | Customers | Supplie
+  on hand: BALM 0, BALM/B-1 4, BALM/WO-000004 4, BASE 0, BOARD 18, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.8, HANDLE 38, LINSEED 0, LINSEED/L-3 11, SCREW-4 823, TRAY 20, WAX 0, WAX/W-7 1.8
+2026-12-25 petra.lang, Chinese: print
+  PAPER Print Job Sheet: 跳到主要内容 | HotERP | 收起侧边栏 | 搜索… | ⌘ | K | 首页 | 销售 | 概览 | 销售订单 | 待发货 | 已预留 | 将延迟的客户订单 | 发货单 | 采购 | 概览 | 采购申请 | 采购订单 | 待收货 | 外协 | 收货单 | 库存 | 现有库存 | 库存台账 | 低库存 | 即将到期的批次 | 生产 | 概览 | 待办工序 | 外协 | 进行中 | 生产工单 | 缺料 | 已预留用料 | 领料与退料 | 报工单 | 物料清单 | 工作中心 | 用料对比 | 工时对比 | 计划 | 现有计划 | 采购建议 | 生产建议 | 将延迟的客户订单 | 计划提醒 | 无法计划 | 计算记录 | 设备维护 | 概览 | 我的维护工单 | 全部维护工单 | 日历 | 近期维护 | 设备 | 维护计划 | 停机记录 | 设备组 | 每月停机 | 各设备的维护工作 | 质量 | 概览 | 待检验 | 检验单 | 扣留货物 | 已冻结的批次 | 检验方案 | 供应商质量 | 扣留原因 | 基础资料 | 物料 | 物料组 | 仓库 | 批次 | 补货设置 | 客户 | 供应商 | HotERP 设置 | 任务 | 备忘 | 用户手册 | 最近使用 | PL | Petra Lang | 生产工单 | WO-000005 | 领料 | 退料 | 完工 | 编辑 | 此记录在当前状态下不能修改或删除。 | 打印 | Your company, street, postcode and city | 派工单 | 单号 | WO-000005 | 产品 | Oak Tray | 应产数量 | 12 件 | 计划开工日期 | — | 计划完工日期 | — | 成品仓库 | Main Hall | 备注 | — | 版次 | 2 | 工序 | #	序号 | 名称	工作中心	计划分钟数 | 作业说明 | 1	10	Assemble	—	154	— | 2	20	Check	—	36	— | 用料 | #	物料编码	物料	应耗数量 | 基本单位	用料方式 | 工序 | 仓库 | 1	BASE	Tray Base	12	件	报工时扣减	—	Main Hall | 2	HANDLE	Brass Handle	24	件	报工时扣减	—	Main Hall | 3	SCREW-4	Screw 4 mm	76	件	报工时扣减	—	Main Hall | 4	GLUE	Wood Glue	0.48	千克	手动领料	—	Main Hall | 附件 | 上传 | 正在加载附件
+  PAPER Print Picking List: 跳到主要内容 | HotERP | 收起侧边栏 | 搜索… | ⌘ | K | 首页 | 销售 | 概览 | 销售订单 | 待发货 | 已预留 | 将延迟的客户订单 | 发货单 | 采购 | 概览 | 采购申请 | 采购订单 | 待收货 | 外协 | 收货单 | 库存 | 现有库存 | 库存台账 | 低库存 | 即将到期的批次 | 生产 | 概览 | 待办工序 | 外协 | 进行中 | 生产工单 | 缺料 | 已预留用料 | 领料与退料 | 报工单 | 物料清单 | 工作中心 | 用料对比 | 工时对比 | 计划 | 现有计划 | 采购建议 | 生产建议 | 将延迟的客户订单 | 计划提醒 | 无法计划 | 计算记录 | 设备维护 | 概览 | 我的维护工单 | 全部维护工单 | 日历 | 近期维护 | 设备 | 维护计划 | 停机记录 | 设备组 | 每月停机 | 各设备的维护工作 | 质量 | 概览 | 待检验 | 检验单 | 扣留货物 | 已冻结的批次 | 检验方案 | 供应商质量 | 扣留原因 | 基础资料 | 物料 | 物料组 | 仓库 | 批次 | 补货设置 | 客户 | 供应商 | HotERP 设置 | 任务 | 备忘 | 用户手册 | 最近使用 | PL | Petra Lang | 生产工单 | WO-000005 | 领料 | 退料 | 完工 | 编辑 | 此记录在当前状态下不能修改或删除。 | 打印 | Your company, street, postcode and city | 领料清单 | 单号 | WO-000005 | 产品 | Oak Tray | 应产数量 | 12 件 | 计划开工日期 | — | 用料仓库 | Main Hall | 用料 | #	物料编码	物料	还需数量 | 基本单位	用料方式 | 仓库 | 1	BASE	Tray Base	12	件	报工时扣减	Main Hall | 2	HANDLE	Brass Handle	24	件	报工时扣减	Main Hall | 3	SCREW-4	Screw 4 mm	76	件	报工时扣减	Main Hall | 4	GLUE	Wood Glue	0.48	千克	手动领料	Main Hall | 附件 | 上传 | 正在加载附件… | 创建人 | Petra Lang | · | 3天前 | 更新人 | Petra Lang | · | 刚刚
+  on hand: BALM 0, BALM/B-1 4, BALM/WO-000004 4, BASE 0, BOARD 18, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.8, HANDLE 38, LINSEED 0, LINSEED/L-3 11, SCREW-4 823, TRAY 20, WAX 0, WAX/W-7 1.8
+2026-12-26 petra.lang, phone: lists
+  erp_work_order_operation/view/to_do: To Do | 1 | 1 | Work Center | Due On | 10 · Assemble | WO-000005 | · | Oak Tray | · | Ready 12 piece | Open menu | 1 record
+  wider than the screen: 0
+  erp_production_report/view/being_worked_on: Being Worked On | 0 | 1 | No matching records | No records match this view’s filter. | Add record
+  wider than the screen: 0
+  erp_work_order: All Work Orders | 6 | 1 | WO-000006 | Oak Tray | · | Cancelled | · | Open 0 piece | Open menu | WO-000005 | Oak Tray | · | Released | · | Open 12 piece | Open menu | WO-000004 | Wood Balm | · | Finished | · | Open 0 litre | Open menu | WO-000003 | Tray Base | · | Released | · | Open 0 piece | Open menu | WO-000002 | Tray Base | · | Released | · | Open 0 piece | Open menu | WO-000001 | Oak Tray | · | Finished | · | Open 0 piece | Open menu | 6 records
+  wider than the screen: 0
+  erp_work_order_material/view/reserved: Reserved | 3 | 1 | Item | Warehouse | Screw 4 mm · 3 · WO-000005 | Still Needed 76 piece | · | Reserved 76 piece | · | Required 76 piece | Open menu | Brass Handle · 2 · WO-000005 | Still Needed 24 piece | · | Reserved 24 piece | · | Required 24 piece | Open menu | Wood Glue · 4 · WO-000005 | Still Needed 0.48 kilogram | · | Reserved 0.48 kilogram | · | Required 0.48 kilogram | Open menu | 3 records
+  wider than the screen: 0
+  report/erp_materials_used_against_planned: Materials: Used against Planned | What finished work orders have used of each material, and what was planned. | Last 30 days | Work Order | · | Item | · | Item Code | · | Unit | WO-000004 | Linseed Oil | · | LINSEED | · | litre | Planned | 9 | Used | 9 | Difference | 0 | WO-000004 | Bees Wax | · | WAX | · | kilogram | Planned | 1.2 | Used | 1.2 | Difference | 0 | WO-000001 | Tray Base | · | BASE | · | piece | Planned | 20 | Used | 21 | Difference | 1 | WO-000001 | Wood Glue | · | GLUE | · | kilogram | Planned | 0.8 | Used | 0.7 | Difference | -0.1 | WO-000001 | Brass Handle | · | HANDLE | · | piece | Planned | 40 | Used | 42 | Difference | 2 | WO-000001 | Screw 4 mm | · | SCREW-4 | · | piece | Planned | 168 | Used | 177 | Difference | 9
+  wider than the screen: 0
+  report/erp_minutes_used_against_planned: Minutes: Reported against Planned | The minutes that finished work orders took at each operation, and what was planned. | Last 30 days | Work Order | · | Number | · | Operation | · | Work Center | WO-000004 | 10 | · | Make | · | — | Planned Minutes | 0 | Reported Minutes | 75 | Difference | 75 | WO-000001 | 10 | · | Assemble | · | — | Planned Minutes | 250 | Reported Minutes | 232 | Difference | -18 | WO-000001 | 20 | · | Check | · | — | Planned Minutes | 60 | Reported Minutes | 66 | Difference | 6
+  wider than the screen: 0
+ERR page.waitForURL: Timeout 30000ms exceeded.
+=========================== logs ===========================
+waiting for navigation until "load"
+============================================================
+http://localhost:8136/_console/login
+  erp_material_issue: All Issues and Returns | 3 | 1 | MI-000003 | Issue | · | Posted | · | WO-000004 | Open menu | MI-000002 | Return | · | Posted | · | WO-000001 | Open menu | MI-000001 | Issue | · | Posted | · | WO-000001 | Open menu | 3 records
+  wider than the screen: 0
+  erp_production_report: All Production Reports | 12 | 1 | RP-000013 | WO-000004 | · | 10 · Make | · | Good 4 litre | Open menu | RP-000012 | WO-000004 | · | 10 · Make | · | Good 6 litre | Open menu | RP-000011 | WO-000001 | · | 20 · Check | · | Good 9 piece | Open menu | RP-000010 | WO-000001 | · | 10 · Assemble | · | Good 1 piece | Open menu | RP-000009 | WO-000003 | · | 10 · Saw | · | Good 1 piece | Open menu | RP-000008 | WO-000001 | · | 10 · Assemble | · | Good 8 piece | Open menu | RP-000007 | WO-000001 | · | 10 · Assemble | · | Good 3 piece | Open menu | RP-000006 | WO-000001 | · | 10 · Assemble | · | Good 3 piece | Open menu | RP-000005 | WO-000001 | · | 20 · Check | · | Good 11 piece | Open menu | RP-000004 | WO-000001 | · | 10 · Assemble | · | Good 12 piece | Open menu | RP-000002 | WO-000002 | · | 10 · Saw | · | Good 8 piece | Open menu | RP-000001 | WO-000002 | · | 10 · Saw | · | Good 12 piece | Open menu | 12 records
+  wider than the screen: 0
+  erp_bill_of_materials: Active Bills of Materials | 2 | 2 | BASE · 1 | Tray Base | · | Version 1 | · | Active | Open menu | TRAY · 2 | Oak Tray | · | Version 2 | · | Active | Open menu | 2 records
+  wider than the screen: 0
+  dashboard/erp_production_home: Production | Refresh All | What needs attention in production today. | Work Orders to Start This Week | 0 | Work Orders Due This Week | 0 | Late Work Orders | 0 | Work Orders Being Changed | 0 | Work Orders Ready to Finish | 2 | Nothing Posted for 14 Days | 0 | Work Orders That Owe Materials | 0 | Waiting for Inspection in the Workshop | 0 | Held in the Workshop | 0 | Late Outside Work | 0 | Suggestions to Start by Today | 0 | Late Suggestions to Make | 0 | Plan Older Than Two Days | 0 | Failed Planning Runs, Last Two Days | 0 | Scrap Reported in the Last 30 Days | Reason | Product | Unit | Scrapped | Material	Oak Tray	piece	1 | Material	Tray Base	piece	1 | Scrapped after an Inspection in the Last 30 Days | Nothing was scrapped after an inspection in the last 30 days
+  wider than the screen: 0
+  on hand: BALM 0, BALM/B-1 4, BALM/WO-000004 4, BASE 0, BOARD 18, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.8, HANDLE 38, LINSEED 0, LINSEED/L-3 11, SCREW-4 823, TRAY 20, WAX 0, WAX/W-7 1.8
+2026-12-26 petra.lang, phone, Chinese: lists
+2026-12-26 fay.summer, phone: lists
+  erp_work_order_operation/view/to_do: 待办工序 | 1 | 1 | 工作中心 | 计划完工日期 | 10 · Assemble | WO-000005 | · | Oak Tray | · | 可做数量 12 件 | 更多操作 | 1 条记录
+  wider than the screen: 0
+  erp_work_order_operation/view/to_do: To Do | 1 | 1 | Work Center | Due On | 10 · Assemble | WO-000005 | · | Oak Tray | · | Ready 12 piece | Open menu | 1 record
+  wider than the screen: 0
+  on hand: BALM 0, BALM/B-1 4, BALM/WO-000004 4, BASE 0, BOARD 18, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.8, HANDLE 38, LINSEED 0, LINSEED/L-3 11, SCREW-4 823, TRAY 20, WAX 0, WAX/W-7 1.8
+  erp_production_report/view/being_worked_on: 进行中 | 0 | 1 | 没有匹配的记录 | 没有符合该视图筛选条件的记录。 | 添加记录
+  wider than the screen: 0
+  erp_work_order: 全部工单 | 6 | 1 | WO-000006 | Oak Tray | · | 已取消 | · | 未完成数量 0 件 | 更多操作 | WO-000005 | Oak Tray | · | 已下达 | · | 未完成数量 12 件 | 更多操作 | WO-000004 | Wood Balm | · | 已完工 | · | 未完成数量 0 升 | 更多操作 | WO-000003 | Tray Base | · | 已下达 | · | 未完成数量 0 件 | 更多操作 | WO-000002 | Tray Base | · | 已下达 | · | 未完成数量 0 件 | 更多操作 | WO-000001 | Oak Tray | · | 已完工 | · | 未完成数量 0 件 | 更多操作 | 6 条记录
+  wider than the screen: 0
+  erp_work_order_material/view/reserved: 已预留 | 3 | 1 | 物料 | 仓库 | Screw 4 mm · 3 · WO-000005 | 还需数量 76 件 | · | 已预留数量 76 件 | · | 应耗数量 76 件 | 更多操作 | Brass Handle · 2 · WO-000005 | 还需数量 24 件 | · | 已预留数量 24 件 | · | 应耗数量 24 件 | 更多操作 | Wood Glue · 4 · WO-000005 | 还需数量 0.48 千克 | · | 已预留数量 0.48 千克 | · | 应耗数量 0.48 千克 | 更多操作 | 3 条记录
+  wider than the screen: 0
+  report/erp_materials_used_against_planned: 用料：实际与计划对比 | 已完工的工单中，每种用料实际用了多少、计划是多少。 | 近 30 天 | 生产工单 | · | 物料 | · | 物料编码 | · | 单位 | WO-000004 | Linseed Oil | · | LINSEED | · | 升 | 计划用量 | 9 | 已用数量 | 9 | 差异 | 0 | WO-000004 | Bees Wax | · | WAX | · | 千克 | 计划用量 | 1.2 | 已用数量 | 1.2 | 差异 | 0 | WO-000001 | Tray Base | · | BASE | · | 件 | 计划用量 | 20 | 已用数量 | 21 | 差异 | 1 | WO-000001 | Wood Glue | · | GLUE | · | 千克 | 计划用量 | 0.8 | 已用数量 | 0.7 | 差异 | -0.1 | WO-000001 | Brass Handle | · | HANDLE | · | 件 | 计划用量 | 40 | 已用数量 | 42 | 差异 | 2 | WO-000001 | Screw 4 mm | · | SCREW-4 | · | 件 | 计划用量 | 168 | 已用数量 | 177 | 差异 | 9
+  wider than the screen: 0
+  on hand: BALM 0, BALM/B-1 4, BALM/WO-000004 4, BASE 0, BOARD 18, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.8, HANDLE 38, LINSEED 0, LINSEED/L-3 11, SCREW-4 823, TRAY 20, WAX 0, WAX/W-7 1.8
+ERR page.waitForURL: Timeout 30000ms exceeded.
+=========================== logs ===========================
+waiting for navigation until "load"
+============================================================
+http://localhost:8136/_console/login
+2026-12-26 petra.lang, phone, Chinese: lists
+  report/erp_minutes_used_against_planned: 工时：实际与计划对比 | 已完工的工单中，每道工序实际用了多少分钟、计划是多少。 | 近 30 天 | 生产工单 | · | 序号 | · | 工序 | · | 工作中心 | WO-000004 | 10 | · | Make | · | — | 计划分钟数 | 0 | 已报分钟数 | 75 | 差异 | 75 | WO-000001 | 10 | · | Assemble | · | — | 计划分钟数 | 250 | 已报分钟数 | 232 | 差异 | -18 | WO-000001 | 20 | · | Check | · | — | 计划分钟数 | 60 | 已报分钟数 | 66 | 差异 | 6
+  wider than the screen: 0
+  erp_material_issue: 全部领料与退料 | 3 | 1 | MI-000003 | 领料 | · | 已过账 | · | WO-000004 | 更多操作 | MI-000002 | 退料 | · | 已过账 | · | WO-000001 | 更多操作 | MI-000001 | 领料 | · | 已过账 | · | WO-000001 | 更多操作 | 3 条记录
+  wider than the screen: 0
+  erp_production_report: 全部报工单 | 12 | 1 | RP-000013 | WO-000004 | · | 10 · Make | · | 合格数量 4 升 | 更多操作 | RP-000012 | WO-000004 | · | 10 · Make | · | 合格数量 6 升 | 更多操作 | RP-000011 | WO-000001 | · | 20 · Check | · | 合格数量 9 件 | 更多操作 | RP-000010 | WO-000001 | · | 10 · Assemble | · | 合格数量 1 件 | 更多操作 | RP-000009 | WO-000003 | · | 10 · Saw | · | 合格数量 1 件 | 更多操作 | RP-000008 | WO-000001 | · | 10 · Assemble | · | 合格数量 8 件 | 更多操作 | RP-000007 | WO-000001 | · | 10 · Assemble | · | 合格数量 3 件 | 更多操作 | RP-000006 | WO-000001 | · | 10 · Assemble | · | 合格数量 3 件 | 更多操作 | RP-000005 | WO-000001 | · | 20 · Check | · | 合格数量 11 件 | 更多操作 | RP-000004 | WO-000001 | · | 10 · Assemble | · | 合格数量 12 件 | 更多操作 | RP-000002 | WO-000002 | · | 10 · Saw | · | 合格数量 8 件 | 更多操作 | RP-000001 | WO-000002 | · | 10 · Saw | · | 合格数量 12 件 | 更多操作 | 12 条记录
+  wider than the screen: 0
+  erp_bill_of_materials: 使用中的物料清单 | 2 | 2 | BASE · 1 | Tray Base | · | 版本 1 | · | 使用中 | 更多操作 | TRAY · 2 | Oak Tray | · | 版本 2 | · | 使用中 | 更多操作 | 2 条记录
+  wider than the screen: 0
+  dashboard/erp_production_home: 生产 | 全部刷新 | 今天生产中需要处理的事项。 | 本周计划开工的工单 | 0 | 本周计划完工的工单 | 0 | 逾期的工单 | 0 | 修改中的工单 | 0 | 可以完工的工单 | 2 | 14 天没有过账的工单 | 0 | 用料欠扣的工单 | 0 | 车间待检验 | 0 | 车间已扣留 | 0 | 逾期未回的外协 | 0 | 截至今天应开工的建议 | 0 | 会延误的生产建议 | 0 | 计划已超过两天未更新 | 0 | 近两天失败的计划计算 | 0 | 近 30 天报工的报废 | 报废原因 | 产品 | 单位 | 报废数量 | 用料	Oak Tray	件	1 | 用料	Tray Base	件	1 | 近 30 天检验后的报废 | 近 30 天检验后没有报废
+  wider than the screen: 0
+  on hand: BALM 0, BALM/B-1 4, BALM/WO-000004 4, BASE 0, BOARD 18, GLUE 0, GLUE/G-101 0, GLUE/G-102 1.8, HANDLE 38, LINSEED 0, LINSEED/L-3 11, SCREW-4 823, TRAY 20, WAX 0, WAX/W-7 1.8

@@ -1,4 +1,5 @@
 import type { Dashboard } from '@objectstack/spec/ui';
+import { reservedOnHold } from './reserved-on-hold.js';
 
 /**
  * Where Sales begins: what customers wait for. A click on a number lists exactly the records it counted. So what has a date or a reservation counts lines,
@@ -66,5 +67,6 @@ export const SalesHome: Dashboard = {
       options: { sortBy: 'found_at', sortOrder: 'desc', limit: 500 },
       layout: { x: 0, y: 2, w: 12, h: 4 },
     },
+    reservedOnHold(6),
   ],
 };

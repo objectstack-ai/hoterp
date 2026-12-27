@@ -17,6 +17,9 @@ Goods are held in two ways:
 Pieces that were rejected at an operation of a work order are listed here too, with their **Work Order** and **Operation**: see
 [Pieces at an Operation](#pieces-at-an-operation).
 
+Nobody can delete held goods, not even the owner of the installation: the goods would stay blocked with nothing to decide about. If they are right after all, a
+quality manager presses **Good after All**.
+
 ## Putting Goods Aside
 
 Stock clerks, stock managers, inspectors, quality managers and whoever fetches materials can do this, also on a phone in the warehouse.
@@ -112,12 +115,19 @@ What is reserved for the order stays reserved, as far as it still needs it.
 
 As with a return, the line belongs to the held goods. Its item and batch stay, its quantity can only be lowered, and the issue keeps its order and its warehouse.
 
+**The workshop brings some of it back?** Nobody has said that it is good, so it is held again. Press **Return** on the work order: what came from held goods has a line of its own
+there, on which **Held Goods** is filled in. Lower it to what is really there and post the draft. The goods are on the same held goods as before, also when everything on them was decided already.
+**Left** goes up, and the decision **Rework** goes down. When all of it is back, that decision is marked **Taken Back**. Then decide again. See
+[Bringing Something Back](./erp_making_materials.md#bringing-something-back).
+
 What does not need a work order, such as sorting the goods or tightening a screw, needs no **Rework** either: do it, then press **Inspect Again**.
 
 ## When Something Was Wrong
 
 - **A return, a scrapping or a rework that did not happen.** A stock manager presses **Reverse** on the document that the tab **Decisions** names. The goods are held
   again, and the decision is marked **Taken Back**.
+- **Goods of a rework came back, and that was wrong.** A stock manager presses **Reverse** on the return. The goods leave the held goods again, and the decision is what it was before. HotERP
+  refuses it when less is left there than the return brought back, because you have decided about the rest. The issue of a rework is reversed only after the returns that brought its goods back.
 - **Pieces at an operation that were scrapped by mistake.** A quality manager presses **Take Back** on the decision: see [Pieces at an Operation](#pieces-at-an-operation).
 - **The whole receipt was wrong.** Reverse the receipt. Its inspections and held goods are cancelled with it. If some of the held goods were scrapped,
   returned or issued already, HotERP names that document: reverse it first.
@@ -135,10 +145,11 @@ What does not need a work order, such as sorting the goods or tightening a screw
 | **… was made by hand. Choose the plan …** | Goods that somebody put aside have no plan yet. Choose one under **Inspect Again**. |
 | **Choose the supplier who gets the goods back** | HotERP does not know where the goods came from. Choose a supplier. |
 | **… so it can only be less** | The quantity of a line for held goods cannot go up again. Delete the line and press the button that the message names on the held goods once more. |
-| **… is not released yet**, **… is being changed** | A rework is for a released work order. Have production release it, or choose another one. |
+| **… has not been released yet. Release it first.**, **… is being changed** | A rework is for a released work order. Have production release it, or choose another one. |
 | **… good at … are too many** | After **Take Back** the operation would have more good pieces than the order wants, because others were made in their place. Ask Production to raise the quantity of the order. |
 | **The pieces were received for …, which is being changed** | Ask Purchasing to confirm the purchase order again. Then press **Scrap** or **Take Back** once more. |
 | **With these pieces … would have … received** | The purchase order is for less since the pieces were scrapped. Ask Purchasing to raise its quantity, or leave them scrapped. |
 | **Only a decision to scrap pieces … is taken back** | Goods in stock that were scrapped come back when a stock manager reverses the document that the decision names. |
 | **Not enough … of them are held** | The goods are there, but held. Ask the person the message names. |
-| **… has taken goods from … Reverse it first** | Reverse the document that is named, then the receipt. |
+| **… has taken goods from … Reverse it first** | Reverse the document that is named, then the receipt. If some goods of a rework came back, reverse that return before the issue. |
+| **… brought … back to …, so it cannot be reversed** | You have decided about these goods since they came back. The return stays. If you scrapped them, reverse the scrapping first. |

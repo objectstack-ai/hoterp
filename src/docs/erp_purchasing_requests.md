@@ -73,6 +73,8 @@ What is left out is listed with the reason:
 | **Nothing open** | Somebody has ordered it, or the request is closed. |
 
 To order by hand, choose the line of the request on a line of the purchase order, under **For Request Line**.
+The list has the lines of submitted requests that still have something open, each with the number of its request and the code of its item. Type a part of
+that number, or of the code or name of the item, to find one. A line without an item is not there: press **Set Item** on it first.
 
 **Set Item** says which item was meant and where it goes. It works while no purchase order names the line. If the item does not have the unit of the
 line, the button says which units it has: reject or close the request, and ask for a new one.

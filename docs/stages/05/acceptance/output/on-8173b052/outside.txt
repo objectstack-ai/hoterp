@@ -1,0 +1,263 @@
+EX-05-31 ok   Order Outside Work: done "{"made":[{"order":"PO-000002","supplier":"Bright Coating 78NH9","lines":"1"}]}"
+EX-05-31 ok   draft: ["draft","Bright Coating",20,6]
+EX-05-37 ok   reverse Weld: refused 409, "RP-000002 cannot be reversed: 10 Weld would have passed on 0 pieces, and 12 have been sent for 20 Coat. Bring them back first."
+EX-05-31 ok   after Confirm: [20,0,0,0,0,12,20]
+EX-05-31 ok   Send: done "{"id":"Y4inDzUpPUkdQocu","issues":"MI-000004"}"
+EX-05-31 ok   issue: "12 pieces, 40 HANGER"
+EX-05-37 ok   return 12: done "{}"
+EX-05-37 ok   sent: 0
+EX-05-31 ok   after the issue: [20,12,0,0,12,12,20]
+EX-05-37 ok   reverse Weld: done "{"id":"qQYlLWvqqCEVxwY8","report_number":"RP-000007"}"
+EX-05-36 ok   13 + 0: refused 409, "13 at 20 Coat are too many, because 12 are ready there."
+EX-05-34 ok   Receive 10 + 0, nothing sent: done "{"reports":"RP-000008","outcome":"reported"}"
+EX-05-34 ok   Coat: {"sent":10,"at":0}
+EX-05-34 ok   issue of 12: refused 409, "12 pieces are too many for 20 Coat. 10 Weld has passed on 12, and 10 of them have been sent already."
+EX-05-32 ok   delivered, open: [11,9]
+EX-05-32 ok   Coat: {"on":9,"left":10}
+EX-05-36 ok   12 + 1: refused 409, "13 at 20 Coat are too many, because 12 are ready there."
+EX-05-36 ok   nothing changed: [{"on":20,"sent":12,"good":0,"scr":0,"at":12,"ready":12,"left":20,"toOrder":0,"toSend":0,"notNeeded":0,"some":true,"expected":null,"name":"Bright Coating 78NHF","supplier":"HMo3lus_LfPmzb5d","since":"T"},[0,20]]
+EX-05-32 ok   Order Outside Work: done "{"made":[{"order":"PO-000006","supplier":"Bright Coating 78NHB","lines":"1"}]}"
+EX-05-32 ok   draft: 1
+EX-05-31 ok   Receive 10 + 1: done "{"reports":"RP-000010","outcome":"reported"}"
+EX-05-31 ok   after the receipt: [10,12,10,1,1,1,10]
+EX-05-31 ok   HANGER: 10
+EX-05-31 ok   order line: [10,10]
+EX-05-31 ok   Pack ready, Weld left: [10,9]
+EX-05-34 ok   issue of 2: done "{}"
+EX-05-34 ok   Coat: {"sent":12,"at":2}
+EX-05-31 ok   Order Outside Work again: refused 409, "These purchase orders already have all of WO-000003 · 20 Coat: PO-000002."
+EX-05-31 ok   one report naming the line: [1,true,10,1]
+EX-05-31 ok   EX-05-33: Weld 9: done "{"id":"GvHOt_6t0cMULW-2","report_number":"RP-000012"}"
+EX-05-38 ok   return 8: refused 409, "8 pieces cannot come back, because 7 are at Bright Coating 78NHJ for 20 Coat."
+EX-05-31 ok   EX-05-33: Send: done "{"id":"G8fO2W7tBx-q4SA1","issues":"MI-000010"}"
+EX-05-31 ok   EX-05-33: issue: "9 pieces, 2 HANGER"
+EX-05-34 ok   EX-05-35: reversed: done "{"id":"WgAtp7gyLLFRLKuH","receipt_number":"PR-000009"}"
+EX-05-34 ok   EX-05-35: [[0,20],{"good":0,"sent":0},["reversed","reversal"]]
+EX-05-38 ok   return 7: done "{}"
+EX-05-38 ok   Coat: {"sent":5,"at":0,"ready":7}
+EX-05-38 ok   HANGER: 20
+EX-05-34 ok   EX-05-35: 5 sent before: [10,5]
+EX-05-39 ok   Order Outside Work: done "{"made":[{"order":"PO-000010","supplier":"Oak Works 78NI0","lines":"1"}]}"
+EX-05-39 ok   draft: ["Oak Works",10,9,"T+9"]
+EX-05-39 ok   Send: done "{"id":"9-6-wNwpccd1LuW2","issues":"MI-000014"}"
+EX-05-39 ok   issue: "0 pieces, 10 BOARD"
+EX-05-42 ok   21 + 0: refused 409, "Line 1: 21 COATING-78NI4 are too many for PO-000011. 20 are ordered, 0 have been received, and at most 20 more can be. Receive the others as a stock movement, or ask Purchasing to change the order."
+EX-05-39 ok   Receive 10 for SHOP: done "{"reports":"RP-000026","outcome":"reported"}"
+EX-05-39 ok   SHOP: [[true,10,true]]
+EX-05-39 ok   made, open, BOARD: [10,0,20]
+EX-05-40 ok   purchase order reopened: refused 409, "Line 1: PO-000012 is being changed. PR-000014 can be posted once the order is confirmed again."
+EX-05-45 ok   Send: done "{"id":"kFdjb0MLiBEcxlhk","issues":"MI-000017"}"
+EX-05-45 ok   issue: "12 pieces"
+EX-05-40 ok   work order reopened: refused 409, "Line 1: WO-000012 is being changed. PR-000014 can be posted once the work order is released again."
+EX-05-42 ok   with 5 %: done "{"reports":"RP-000027","outcome":"reported"}"
+EX-05-43 ok   Start: refused 409, "20 Coat of WO-000013 is done by Bright Coating 78NI6, so it is reported when their work is received. Receive the purchase order instead."
+EX-05-45 ok   COATER 21: 10 + 1: refused 409, "Not enough HANGER-78NIA in COATER-78NII: 22 needed, 21 can be taken.
+Nothing was reported. With what is there, 10 can be reported, good and scrapped together. If the pieces are there all the same, tick Report Anyway."
+EX-05-43 ok   Report: refused 409, "20 Coat of WO-000013 is done by Bright Coating 78NI6, so it is reported when their work is received. Receive the purchase order instead."
+EX-05-43 ok   report by hand: refused 409, "20 Coat of WO-000013 is done by Bright Coating 78NI6, so it is reported when their work is received. Receive the purchase order instead."
+EX-05-43 ok   Reverse the report: refused 409, "RP-000028 was made by PR-000016. Reverse that receipt instead."
+EX-05-43 ok   Return on the receipt: refused 409, "Line 1: COATING-78NI6 is outside work, and that is not sent back. If pieces have to be done again, make a work order for them. If they should not have been received, reverse the receipt."
+EX-05-40 ok   posted: done "{"reports":"RP-000030","outcome":"reported"}"
+EX-05-44 ok   Finish: done "{"outcome":"waiting_purchase_orders","waiting":"20 Coat: 1","purchase_orders":"PO-000014"}"
+EX-05-44 ok   names order and Coat: [true,true]
+EX-05-44 ok   not needed: 10
+EX-05-44 ok   EX-05-96 c, closed: {"on":0,"notNeeded":0,"at":1}
+EX-05-45 ok   report anyway: done "{"reports":"RP-000032","outcome":"reported"}"
+EX-05-45 ok   taken, owed: [21,1]
+EX-05-45 ok   Send: done "{"id":"cZ1zpb1lU8h75PeB","issues":"MI-000018"}"
+EX-05-45 ok   issue: "12 pieces"
+EX-05-45 ok   COATER 20: 10 + 1: refused 409, "Not enough HANGER-78NIK in COATER-78NIN: 22 needed, 20 can be taken.
+Nothing was reported. With what is there, 10 can be reported, good and scrapped together. If the pieces are there all the same, tick Report Anyway."
+EX-05-45 ok   report anyway: done "{"reports":"RP-000034","outcome":"reported"}"
+EX-05-45 ok   taken, owed: [20,2]
+EX-05-46 ok   kilogram: refused 409, "It has no materials yet. Add at least one.
+10 Coat: KGCOAT-78NIO has another base unit than FRAME-78NIO. One of the service is bought for each piece, so both need the same.
+Version 1 of FRAME-78NIO is not activated."
+EX-05-46 ok   inactive: refused 409, "It has no materials yet. Add at least one.
+10 Coat: OLDCOAT-78NIO is inactive. Choose another service.
+Version 2 of FRAME-78NIO is not activated."
+EX-05-47 ok   keeps Bright Coating: true
+EX-05-47 ok   Oak Works by hand: done "{"object":"erp_work_order_operation","id":"7rKug4IavKWwcVmV","record":{"id":"7rKug4IavKWwcVmV","created_at":"2026-12-26T19:10:30.803Z","updated_at":"2026-12-26T19:10:34.983Z","organization_id":"org_my4smfoq78cgiina","created_by":"AROQYOasS5889QD7pmNL4VeypxxONtuM","updated_by":"AROQYOasS5889QD7pmNL4VeypxxONtuM","work_order":"cHwQH14PWn28e2JN","operation_number":20,"name":"Coat","setup_minutes":0,"minutes":0,"reported":true,"plan":null,"instructions":null,"service":"2A4FSJYQ1BbVUKz7","work_center":"pigRZ9R0fDa0nL2E","planned_minutes":0,"product":"DTU_TrvzJBjup0na","due_on":null,"good_quantity":0"
+EX-05-47 ok   Release: done "{}"
+EX-05-82 ok   on order: 20
+EX-05-49 ok   Shop Floor posts: refused 403, "Action 'erp_post_receipt' on 'erp_purchase_receipt' requires capability [erp_post_movement] — caller is missing [erp_post_movement]"
+EX-05-82 ok   line deleted: done "{"object":"erp_purchase_order_line","id":"foLf9Lx-ZSqoQiDp","success":true,"recycleBinEntryId":"Uo9vrlLh2cfxn4NV"}"
+EX-05-82 ok   on order: 0
+EX-05-46 ok   Release without supplier: refused 409, "20 Coat is done outside. Choose its supplier."
+EX-05-82 ok   on order: 0
+EX-05-82 ok   Order Outside Work: done "{"made":[{"order":"PO-000021","supplier":"Bright Coating 78NIY","lines":"1"}]}"
+EX-05-82 ok   draft: 20
+EX-05-49 ok   stock clerk posts: done "{"reports":"RP-000041","outcome":"reported"}"
+EX-05-49 ok   stock clerk reverses: refused 403, "Action 'erp_reverse_receipt' on 'erp_purchase_receipt' requires capability [erp_reverse_movement] — caller is missing [erp_reverse_movement]"
+EX-05-49 ok   stock clerk, Order Outside Work: refused 403, "Action 'erp_order_outside_work' on 'erp_work_order_operation' requires capability [erp_keep_purchase_orders] — caller is missing [erp_keep_purchase_orders]"
+EX-05-81 ok   20 + 0 anyway: done "{"reports":"RP-000042","outcome":"reported"}"
+EX-05-81 ok   taken, owed: [30,10]
+EX-05-48 ok   5 and 13: refused 409, "13 at 20 Coat are too many, because 12 are ready there."
+EX-05-48 ok   nothing posted: [0,0]
+EX-05-48 ok   5 and 4: done "{"reports":"RP-000043, RP-000044","outcome":"reported"}"
+EX-05-48 ok   two reports: [1,1,5,4]
+EX-05-81 ok   0 + 0: done "{"reports":"RP-000045","outcome":"reported"}"
+EX-05-81 ok   taken, owed, line: [40,0,[20,0]]
+EX-05-81 ok   once more: refused 400, "Line 1: enter good or scrapped pieces of COATING-78NIW."
+EX-05-47 ok   with a draft order: refused 409, "20 Coat of WO-000024 keeps its service and its supplier, because these purchase orders are for it: PO-000022. Confirm or close them, or delete the drafts, first."
+EX-05-46 ok   Oak Works with a line for Coat: refused 409, "Line 1: 20 Coat of WO-000025 is done by Bright Coating 78NJD, and PO-000023 goes to somebody else. Delete the line, or set it to what was received. Or change the supplier on the work order."
+EX-05-47 ok   after it is deleted: done "{"object":"erp_work_order_operation","id":"bZeK_7WGEAy4yctW","record":{"id":"bZeK_7WGEAy4yctW","created_at":"2026-12-26T19:10:44.939Z","updated_at":"2026-12-26T19:10:47.965Z","organization_id":"org_my4smfoq78cgiina","created_by":"AROQYOasS5889QD7pmNL4VeypxxONtuM","updated_by":"AROQYOasS5889QD7pmNL4VeypxxONtuM","work_order":"h-djcUj-dlu5XL9o","operation_number":20,"name":"Coat","setup_minutes":0,"minutes":0,"reported":true,"plan":null,"instructions":null,"service":"zwIrorPFU4ujRbkl","work_center":"GXJVQwXNgzK6pH3D","planned_minutes":0,"product":"gSiTiscZ-_VKEHHN","due_on":null,"good_quantity":0"
+EX-05-85 ok   service emptied: done "{"object":"erp_work_order_operation","id":"b54TysW2e1lhqGiD","record":{"id":"b54TysW2e1lhqGiD","created_at":"2026-12-26T19:10:55.629Z","updated_at":"2026-12-26T19:10:55.784Z","organization_id":"org_my4smfoq78cgiina","created_by":"AROQYOasS5889QD7pmNL4VeypxxONtuM","updated_by":"AROQYOasS5889QD7pmNL4VeypxxONtuM","work_order":"zQdzELAftgOScyyy","operation_number":20,"name":"Coat","setup_minutes":0,"minutes":0,"reported":true,"plan":null,"instructions":null,"service":null,"work_center":"7LkhtQJAOzJQuBFt","planned_minutes":0,"product":"lMnD1S5yMZBgsw6K","due_on":null,"good_quantity":0,"scrapped_qua"
+EX-05-86 ok   Coat: {"on":20,"notNeeded":0}
+EX-05-86 ok   receipt: refused 409, "Line 1: WO-000026 has not been released yet. Release it, then post PR-000028."
+EX-05-85 ok   Coat 12: done "{"id":"czyRC1aFCviZcAzJ","report_number":"RP-000053"}"
+EX-05-85 ok   next order: true
+EX-05-86 ok   EX-05-96 b: [5,0]
+EX-05-87 ok   Release: refused 409, "20 Coat: 12 pieces went to the supplier, and 15 Clean before it has passed on 0. Put the operations back as they were and release the order. Change them once the pieces are back."
+EX-05-88 ok   0 + 1: done "{"reports":"RP-000054","outcome":"reported"}"
+EX-05-88 ok   scrapped, delivered: [1,0]
+EX-05-88 ok   batch number for Coat: refused 400, "Only the last operation brings pieces into stock, and 20 Coat is not that. Remove the batch number."
+EX-05-83 ok   sent: 5
+EX-05-84 ok   Oak Works: done "{"object":"erp_work_order_operation","id":"kK2tBsx1poZ349WN","record":{"id":"kK2tBsx1poZ349WN","created_at":"2026-12-26T19:10:55.776Z","updated_at":"2026-12-26T19:11:05.957Z","organization_id":"org_my4smfoq78cgiina","created_by":"AROQYOasS5889QD7pmNL4VeypxxONtuM","updated_by":"AROQYOasS5889QD7pmNL4VeypxxONtuM","work_order":"qbhhj-OE0l8DeYkf","operation_number":20,"name":"Coat","setup_minutes":0,"minutes":0,"reported":true,"plan":null,"instructions":null,"service":"Z24AVgAw1VnGG-Se","work_center":"kR65ZBO0eXsCou37","planned_minutes":0,"product":"eBIcIXdz9T_ZYaTp","due_on":null,"good_quantity":5"
+EX-05-83 ok   sent: 8
+EX-05-84 ok   Order Outside Work: done "{"made":[{"order":"PO-000029","supplier":"Oak Works 78NJI","lines":"1"}]}"
+EX-05-84 ok   draft: ["Oak Works",15]
+EX-05-84 EX-05-97, the other case
+EX-05-84 ok   EX-05-97: reopened: {"on":30,"left":15,"notNeeded":15}
+EX-05-83 ok   first reversed: done "{"id":"7KQOMKvBgnqjygDc","receipt_number":"PR-000034"}"
+EX-05-83 ok   Coat: {"sent":5,"good":3,"at":2}
+EX-05-84 ok   EX-05-97: Confirm: refused 409, "Line 1: 20 Coat of WO-000028 is done by Oak Works 78NJI, and PO-000025 goes to somebody else. Delete the line, or set it to what was received. Or change the supplier on the work order."
+EX-05-83 ok   Send offers: 7
+EX-05-84 ok   EX-05-97: with 5: done "{"success":true}"
+EX-05-84 ok   EX-05-97: {"on":15,"notNeeded":0}
+EX-05-88 ok   10 + 0, D-7: done "{"reports":"RP-000059","outcome":"reported"}"
+EX-05-88 ok   batch: [["D-7",10]]
+EX-05-84 ok   7 not returned: refused 409, "20 Coat of WO-000034 keeps its service and its supplier, because 7 pieces are at S78NK2. Receive them or bring them back first."
+EX-05-89 ok   EX-05-96 a: {"notNeeded":0,"some":false}
+EX-05-89 ok   Coat: {"left":15,"on":20,"notNeeded":5}
+EX-05-91 ok   reverse the return: refused 409, "MI-000028 cannot be reversed: 19 pieces would have been sent for 20 Coat, and 10 Weld has passed on 12. Report 10 Weld first, or reverse the issue that took them along again."
+EX-05-92 ok   cancel: refused 409, "PO-000034 is not cancelled, because PR-000037 has brought outside work for it. Close it instead, or reverse the receipt first."
+EX-05-93 ok   40 HANGER and 10 + 0: done "{"reports":"RP-000071","outcome":"reported"}"
+EX-05-93 ok   COATER: 20
+EX-05-95 ok   Coat: {"left":11,"on":10,"toOrder":1,"notNeeded":0,"ready":1,"at":1,"toSend":0,"some":true}
+EX-05-95 ok   HANGER still needed: 4
+EX-05-92 ok   cancel: done "{"success":true}"
+EX-05-95 ok   Order Outside Work: done "{"made":[{"order":"PO-000038","supplier":"Bright Coating 78NKE","lines":"1"}]}"
+EX-05-95 ok   draft: 1
+EX-05-95 ok   order as it was: [20,10,10]
+EX-05-90 ok   reverse the receipt: refused 409, "PR-000038 cannot be reversed, because 30 Pack has already processed what 20 Coat passed on. Reverse its reports first."
+EX-05-93 ok   reversed: done "{"id":"mBHNCOMsLhTTQ842","receipt_number":"PR-000042"}"
+EX-05-93 ok   COATER, Coat: [0,0]
+EX-05-90 ok   after the report: done "{"id":"mayb4m3fPHhjO_fT","receipt_number":"PR-000043"}"
+EX-05-100 ok   base unit: refused 409, "COATING-78NKT is on a bill of materials or a work order, so its base unit, its decimals and whether it is kept in batches cannot change any more."
+EX-05-101 ok   after the first save: ["by_hand","when_reported"]
+EX-05-100 ok   decimals: refused 409, "COATING-78NKT is on a bill of materials or a work order, so its base unit, its decimals and whether it is kept in batches cannot change any more."
+EX-05-100 ok   kind: refused 409, "COATING-78NKT is on a bill of materials or a work order, so it cannot change between stock and service any more."
+EX-05-101 ok   stays: "when_reported"
+EX-05-101 ok   on the order: "when_reported"
+EX-05-100 ok   draft bill, base unit: done "{"object":"erp_item","id":"OEIKpLjeA_xxy16F","record":{"id":"OEIKpLjeA_xxy16F","created_at":"2026-12-26T19:11:41.359Z","updated_at":"2026-12-26T19:11:42.918Z","organization_id":"org_my4smfoq78cgiina","created_by":"7DB3IOrrHXKUgbSF8mgxolKHk1lz5Ft4","updated_by":"7DB3IOrrHXKUgbSF8mgxolKHk1lz5Ft4","code":"ONLYDRAFT-78NKT","name":"ONLYDRAFT 78NKT","item_group":null,"kind":"service","base_unit":"KGM","decimals":0,"tax_rate":null,"batch_tracked":false,"shelf_life_days":null,"preferred_supplier":"EUmaMNNev6704Md4","may_exceed_percent":0,"planned_by":"level","get_it_by":null,"days_to_get_it":0,"smalle"
+EX-05-100 ok   Activate: refused 409, "10 Make: ONLYDRAFT-78NKT has another base unit than DRAWER-78NKT. One of the service is bought for each piece, so both need the same."
+EX-05-98 ok   a: "OW"
+EX-05-98 ok   b: null
+EX-05-98 ok   c Release: refused 409, "20 Coat is done outside. Choose its supplier."
+EX-05-98 ok   d: "OW"
+EX-05-98 ok   e: "BC"
+EX-05-98 ok   one save: "OW"
+EX-05-102 ok   Issue: done "{"id":"1Bjmf-XPxW2ZtAma","issues":"MI-000036","outcome":"sent","sent":"HANGER-78NKX (20 Coat)"}"
+EX-05-102 ok   names Send, HANGER, Coat: [true,true,true]
+EX-05-102 ok   draft: [["BOARD",20]]
+EX-05-99 ok   Coat: [0,{"on":0,"left":8,"toOrder":8,"at":0}]
+EX-05-97 ok   receipt: [15,15,15,0,7]
+EX-05-99 ok   Oak Works: refused 409, "20 Coat of WO-000042 keeps its service and its supplier, because these purchase orders are for it: PO-000039. Confirm or close them, or delete the drafts, first."
+EX-05-97 ok   closed: [0,0,15,15,7]
+EX-05-97 ok   reopened: [15,15,15,0,7]
+EX-05-101 ok   HANGER taken: 10
+EX-05-97 ok   Order Outside Work: refused 409, "These purchase orders already have all of WO-000043 · 20 Coat: PO-000040."
+EX-05-99 ok   Oak Works: done "{"object":"erp_work_order_operation","id":"3JzKLfdtk9ioOUp7","record":{"id":"3JzKLfdtk9ioOUp7","created_at":"2026-12-26T19:11:42.988Z","updated_at":"2026-12-26T19:11:52.342Z","organization_id":"org_my4smfoq78cgiina","created_by":"AROQYOasS5889QD7pmNL4VeypxxONtuM","updated_by":"AROQYOasS5889QD7pmNL4VeypxxONtuM","work_order":"MH_QCLBLYW3MgHyz","operation_number":20,"name":"Coat","setup_minutes":0,"minutes":0,"reported":true,"plan":null,"instructions":null,"service":"BFMbfaLhGYzFj3jP","work_center":"lWOk7QitpOtgyCln","planned_minutes":0,"product":"iclvQ8rl7bhu5UmN","due_on":null,"good_quantity":1"
+EX-05-97 ok   closed again: [0,0,15,15,7]
+EX-05-101 ok   stays: "when_reported"
+EX-05-102 ok   Issue on DRAWER: refused 409, "These materials go to a supplier, so use Send on the operation: BOARD-78NL8 (10 Make)."
+EX-05-99 ok   Order Outside Work: done "{"made":[{"order":"PO-000041","supplier":"Oak Works 78NKR","lines":"1"}]}"
+EX-05-99 ok   draft: ["Oak Works",8]
+EX-05-101 ok   Coat: {"sent":5,"at":0,"toSend":7}
+EX-05-112 ok   from the draft on: [true,true,true,true]
+EX-05-112 WO-000055 · 20 Coat · FRAME-78NLH FRAME 78NLH
+RAL 9005
+EX-05-105 ok   Shop Floor reads the name: "Bright Coating 78NLF"
+EX-05-105 ok   Shop Floor opens the supplier: refused 403, "You do not have permission to perform this action. Contact your administrator if you need access."
+EX-05-112 ok   outside work, revision: [true,1]
+EX-05-105 ok   Fetches Materials: Send: done "{"id":"lnpNKhFTOu3sLspL","issues":"MI-000037"}"
+EX-05-103 ok   Copy: done "{"id":"rlTNS2fSQZVveq6A","order_number":"PO-000052","outcome":"without_outside_work","left_out":"1"}"
+EX-05-103 ok   copy: ["draft",[["HANGER",100,0.4]]]
+EX-05-103 ok   on order: 20
+EX-05-105 ok   posts: done "{}"
+EX-05-105 ok   texts: ["Bright Coating 78NLF",true,"PO-000046"]
+EX-05-105 ok   EX-05-115: Shop Floor reads the texts: ["Bright Coating 78NLF","PO-000046"]
+EX-05-112 ok   still 9005: true
+EX-05-104 ok   both: {"on":20,"expected":"T+5"}
+EX-05-105 ok   EX-05-115: Shop Floor, supplier: refused 403, "You do not have permission to perform this action. Contact your administrator if you need access."
+EX-05-105 ok   EX-05-115: Shop Floor, purchase order: refused 403, "You do not have permission to perform this action. Contact your administrator if you need access."
+EX-05-105 ok   EX-05-115: Fetches Materials reads the texts: ["Bright Coating 78NLF","PO-000046"]
+EX-05-105 ok   EX-05-115: Fetches Materials, supplier: refused 403, "You do not have permission to perform this action. Contact your administrator if you need access."
+EX-05-112 ok   9016, revision 2: [true,2]
+EX-05-105 ok   EX-05-115: Fetches Materials, purchase order: refused 403, "You do not have permission to perform this action. Contact your administrator if you need access."
+EX-05-105 ok   EX-05-115: Production reads the texts: ["Bright Coating 78NLF","PO-000046"]
+EX-05-105 ok   issue keeps, Coat keeps: ["Bright Coating 78NLF","Bright Coating 78NLF"]
+EX-05-112 ok   nobody types: [true,true]
+EX-05-104 ok   receipt: {"on":8,"expected":"T+9"}
+EX-05-104 ok   Change dates: done "{"success":true}"
+EX-05-104 ok   Change dates: {"on":8,"expected":"T+3"}
+EX-05-104 ok   closed: {"on":0,"expected":null}
+EX-05-105 ok   after Release: "Brighter 78NLF"
+EX-05-104 ok   Production reads both numbers: [true,true,true]
+EX-05-104 Production opens the purchase order (part 4B is installed, so its table lets them): 200
+EX-05-116 ok   released: [0,15,0,0,0]
+EX-05-116 ok   reopened: [15,15,15,0,0]
+EX-05-116 ok   Confirm: refused 409, "Line 1: 20 Coat of WO-000056 names no service any more, so it is done in the house. Set the quantity to what has been received, or delete the line."
+EX-05-116 ok   with 5: done "{"success":true}"
+EX-05-116 ok   confirmed: [0,15,0,0,0]
+EX-05-103 ok   second Copy: refused 409, "PO-000061 orders outside work only, and that is not copied. Use Order Outside Work on the work orders."
+EX-05-114 20 rounds {"both":0,"refused":20,"neither":0}
+EX-05-114 ok   Confirm accepted a line without its operation, or neither done: [0,0]
+NEW-F ok   required: [22,53]
+NEW-F ok   Cut 25: done "{"id":"uC_tKmKF4i7cIbBp","report_number":"RP-000095"}"
+NEW-F ok   Order Outside Work: done "{"made":[{"order":"PO-000072","supplier":"Zinc Works 78NNL","lines":"1"},{"order":"PO-000073","supplier":"Colour Shop 78NNL","lines":"1"}]}"
+NEW-F ok   drafts: [["Zinc",36,2.4,null],["Colour",36,3.15,"T+20"]]
+EX-05-119 ok   Order Outside Work: done "{"made":[{"order":"PO-000075","supplier":"Bright Coating 78NNJ","lines":"1"}],"partly":[{"operation":"WO-000074 · 20 Coat","drafts":"PO-000070"}]}"
+EX-05-119 ok   draft: 18
+EX-05-118 ok   Order Outside Work: done "{"made":[{"order":"PO-000076","supplier":"Bright Coating 78NNH","lines":"1"}],"partly":[{"operation":"WO-000077 · 20 Coat","drafts":"PO-000074"}]}"
+EX-05-118 ok   names the first draft: true
+EX-05-118 ok   draft: 18
+EX-05-118 ok   Confirm of 2.5: refused 400, "Line 1: COATING-78NNH is kept in whole numbers, so 2.5 is not possible."
+NEW-F ok   totals: [86.4,113.4]
+NEW-F ok   2 issue: ["25 pieces, 53 PLUG"]
+NEW-F ok   2: [36,25,25,0,0,25,36,0,0]
+EX-05-118 ok   Coat: {"on":20,"toOrder":0,"notNeeded":0}
+NEW-G ok   Release with 19: refused 409, "10 Cut has already passed on 20, and with this quantity at most 19 are wanted."
+NEW-F ok   Receive 17 + 2: done "{"reports":"RP-000098","outcome":"reported"}"
+NEW-F ok   3: [19,25,6,17,2,6,19,0,0]
+NEW-F ok   Deburr 14 + 3: done "{"id":"OfdPfrizEnIi7rKb","report_number":"RP-000099"}"
+NEW-F ok   4: [19,25,6,17,2,6,22,3,0]
+NEW-F ok   PLUG still needed: 8
+NEW-G ok   Release with 20: done "{}"
+NEW-G ok   released: [13,9,4,0,20,9,0]
+NEW-F ok   Cut 16: done "{"id":"hyouDpbgGylzf_sa","report_number":"RP-000100"}"
+NEW-F ok   Send: done "{"id":"r42WhvXkg2pmm6GE","issues":"MI-000041","outcome":"partly","missing":"PLUG-78NNL 1 (MAIN-78NH5)"}"
+NEW-F ok   names PLUG: true
+NEW-F ok   5 issue: ["16 pieces, 7 PLUG"]
+NEW-G ok   confirmed: [9,9,0,0,20,9,0]
+NEW-G ok   closed: [0,9,0,9,20,9,0]
+NEW-F ok   5: [19,41,22,17,2,22,22,3,0]
+NEW-G ok   return 10: refused 409, "10 pieces cannot come back, because 9 are at Zinc Works 78NNN for 20 Plate."
+NEW-F ok   Order Outside Work: done "{"made":[{"order":"PO-000077","supplier":"Zinc Works 78NNL","lines":"1"}]}"
+NEW-F ok   6 draft: 3
+NEW-F ok   6: [22,41,22,17,2,22,22,0,0]
+NEW-G ok   return 9: done "{}"
+NEW-G ok   returned: [0,9,0,9,11,0,9]
+NEW-F ok   7 issue: ["14 pieces"]
+NEW-F ok   Paint 9 + 1 into SHOP: done "{"reports":"RP-000101","outcome":"reported"}"
+NEW-F ok   7: [22,41,22,17,2,22,23,1,0]
+NEW-F ok   Paint: [[10,26],{"on":26,"sent":14,"at":4,"left":27,"toOrder":1}]
+NEW-F ok   Cut, Deburr left: [1,23]
+NEW-F ok   on hand, made, open: [14,0,9,9,27]
+total {"good":246,"bad":0}
+Rule 279 ok   its service: refused 409, "COATING-80YYR cannot be made inactive, because outside operations of WO-000078 name it."
+Rule 279 ok   its supplier: refused 409, "Bright Coating 80YYR cannot be made inactive, because outside operations of WO-000078 name it."
+Rule 279 ok   its work center: refused 409, "CO80YYR cannot be made inactive, because outside operations of WO-000078 name it."
+Rule 279 ok   a screw: done
+Rule 279 ok   a service that nothing names: done

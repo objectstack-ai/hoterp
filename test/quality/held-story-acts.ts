@@ -4,7 +4,7 @@ import {
 } from '../../src/actions/held-goods.action';
 import { HeldGoodsRework, HeldGoodsTakeBack } from '../../src/actions/held-pieces.action';
 import { Hold } from '../../src/objects/hold.object';
-import { HoldReasons, SupplierQuality } from '../../src/reports/quality.report';
+import { HoldReasons, SupplierQuality, WorkshopQuality } from '../../src/reports/quality.report';
 import { ACTS, refusedWith, type Acts, type Quality, type Stage } from '../movements/storyteller';
 import { returnActs } from '../orders/returns/story-acts';
 import { documentOf, know, NOT_THEIRS, saveLines, workOrders } from '../orders/storyteller';
@@ -82,7 +82,7 @@ export const holdActs: Acts = {
     const others = lines.filter(({ line }) => line === undefined).map(({ returns, quantity, unit }, i) => {
       const from = original.find(({ line_number }) => line_number === returns)!;
       return {
-        purchase_receipt: documents.get(id)!.id, line_number: Math.max(...there.map(({ line_number }) => line_number)) + i + 1, order_line: from.order_line, item: from.item,
+        purchase_receipt: documents.get(id)!.id, line_number: Math.max(...there.map(({ line_number }) => line_number)) + i + 1, order_line: from.order_line, purchase_order: from.purchase_order, document_status: 'draft', item: from.item,
         batch: from.batch, base_unit: from.base_unit, returned_line: from.id, quantity: Number(quantity), unit: unit ? unitOf(unit) : from.base_unit, replacement_wanted: false,
       };
     });
@@ -108,7 +108,22 @@ const tellings = async ({ rows }: Stage['room']) =>
   sorted((await rows('sys_inbox_message')).filter(({ action_url }) => action_url?.startsWith('/erp_hold/')).map(({ user_id, action_url }) => [nameOfPerson(user_id), holdNameOf(action_url.split('/').at(-1))]));
 /** SQLite adds binary fractions. The reports show five decimals. */
 const exact = (sum: unknown) => Math.round(Number(sum) * 1e5) / 1e5;
-/** The two reports of rule 219 as their pages ask for them, a month as 2026-12 and the share as the percentage it is shown as. */
+const percent = (share: number) => Math.round(share * 1000 + 1e-9) / 10;
+/**
+ * The rows of Workshop Quality by item, number and month. The app has one for each name of an operation, and a story gives an operation of an order that it writes 100 more than its number
+ * (test/making/issues/storyteller.ts), so what the second calculation has in one row is added up here. The operation that Release gives an order without any has its own number, 10.
+ */
+const byOperation = (rows: Record<string, any>[]) => {
+  const found = new Map<string, [item: string, operation: number, month: string, inspected: number, notOk: number]>();
+  for (const { item, operation_number, month, inspected, not_ok, not_ok_share } of rows) {
+    expect(percent(not_ok_share)).toBe(percent(exact(not_ok) / exact(inspected)));
+    const number = Number(operation_number) > 50 ? Number(operation_number) - 100 : Number(operation_number);
+    const [, , , before, notOkBefore] = found.get([item, number, month].join()) ?? [item, number, month, 0, 0];
+    found.set([item, number, month].join(), [item, number, month, exact(before + Number(inspected)), exact(notOkBefore + Number(not_ok))]);
+  }
+  return [...found.values()].map((row) => [...row, percent(row[4] / row[3])]);
+};
+/** The three reports of rule 219 as their pages ask for them, a month as 2026-12 and the share as the percentage it is shown as. */
 const reported = async ({ call }: Stage['room']) => {
   const rowsOf = async ({ dataset, rows, values, runtimeFilter }: any) => {
     const answer = await call('qualityManager', 'POST', '/analytics/dataset/query', { datasetName: dataset, selection: { dimensions: rows, measures: values, runtimeFilter } });
@@ -116,7 +131,8 @@ const reported = async ({ call }: Stage['room']) => {
     return answer.data.rows as Record<string, any>[];
   };
   return {
-    suppliers: sorted((await rowsOf(SupplierQuality)).map((row) => [row.supplier, row.item, row.month, exact(row.inspected), exact(row.not_ok), Math.round(row.not_ok_share * 1000 + 1e-9) / 10])),
+    suppliers: sorted((await rowsOf(SupplierQuality)).map((row) => [row.supplier, row.item, row.month, exact(row.inspected), exact(row.not_ok), percent(row.not_ok_share)])),
+    operations: sorted(byOperation(await rowsOf(WorkshopQuality))),
     reasons: sorted((await rowsOf(HoldReasons)).map((row) => [row.reason, row.kind, row.unit, row.month, exact(row.held)])),
   };
 };
@@ -145,11 +161,18 @@ export const heldQuality = (switches: Quality['switches'] = {}): Quality => {
           decision: decision.toLowerCase(), quantity: Number(quantity), document, takenBack,
         }))));
       }
+      // Rule 214: which lines of issues and returns name a hold. *Return* makes one for each.
+      const issueLines = await stage.room.rows('erp_material_issue_line');
+      for (const id of model.making.issues()) {
+        const named = issueLines.filter(({ material_issue }) => material_issue === stage.documents.get(id)?.id).sort((a, b) => a.line_number - b.line_number);
+        expect(named.map(({ hold }) => holdNameOf(hold) ?? null), `the holds on ${id}`).toEqual(model.making.issue(id).lines.map(({ hold }) => hold ?? null));
+      }
       const told = sorted(model.quality.notices().map(({ to, hold }) => [to, hold]));
       // The flow runs beside the request that made the hold. One notice too many is seen after the next step at the latest.
       await vi.waitFor(async () => expect(await tellings(stage.room)).toEqual(told), { timeout: 10_000 });
       expect(await reported(stage.room)).toEqual({
         suppliers: sorted(model.quality.bySupplier().map(({ supplier, item, month, inspected, notOk, percent }) => [supplier, item, month, Number(inspected), Number(notOk), Number(percent)])),
+        operations: sorted(model.quality.byOperation().map(({ item, operation, month, inspected, notOk, percent }) => [item, operation, month, Number(inspected), Number(notOk), Number(percent)])),
         reasons: sorted(model.quality.reasons().map(({ reason, kind, unit, month, quantity }) => [labelIn('reason', reason), labelIn('kind', kind), `${unit} (${stage.unitOf(unit)})`, month, Number(quantity)])),
       });
     },

@@ -16,7 +16,7 @@ export const Supplier = ObjectSchema.create({
     list: 'erp_supplier_item',
     columns: ['item', 'supplier_code', 'unit', 'price', 'currency'],
     label: 'Items',
-  }, 'erp_purchase_order', 'erp_purchase_receipt', openItems('purchase'), 'erp_purchase_bill', 'erp_supplier_payment'],
+  }, 'erp_purchase_order', 'erp_purchase_receipt', openItems('purchase'), 'erp_purchase_bill', 'erp_supplier_payment', { list: 'erp_statement', columns: ['from_date', 'to_date', 'balance_after', 'overdue', 'currency', 'created_at'], label: 'My Statements' }],
   fieldGroups: [
     { key: 'company', label: 'Company', fields: ['code', 'name', 'tax_number', 'currency', 'active'] },
     { key: 'money', label: 'Bills and Payments', fields: ['payment_terms', 'tax_rate'] },

@@ -5,7 +5,7 @@ import type { LineOfDraft } from '../drafts.js';
 import { addressLines } from '../orders/addresses.js';
 import { isNamed } from '../production/material-named.js';
 import { numbersOf, passedOn, processedAt, reportedOf, usedAt, type OrderChanges } from '../production/order-numbers.js';
-import { titleOf, type Item, type Material, type Operation, type WorkOrder } from '../production/work-orders.js';
+import { materialsOf, titleOf, type Item, type Material, type Operation, type WorkOrder } from '../production/work-orders.js';
 import { fromWhole, inDecimals, whole } from '../quantities.js';
 import { allOf, byId, compare } from '../records.js';
 import type { Finding } from '../refusals.js';
@@ -200,6 +200,34 @@ export const sentChanges = async (ctx: Ctx, { operations }: Now): Promise<OrderC
     changes.push({ id: operation.id, ...now });
   }
   return changes;
+};
+
+/** At most this many materials are named on an operation. */
+const NAMED = 10;
+/**
+ * The same with the materials that are out, as a text like 'HANGER × 20, HOOK × 4': what was issued for each less what was brought back, as *Return* counts it (rule 113). For
+ * whatever changes that or says which operation a material belongs to: issues, returns and Release.
+ */
+export const outChanges = async (ctx: Ctx, now: Now): Promise<OrderChanges['operations']> => {
+  const changes = new Map((await sentChanges(ctx, now)).map((change) => [change.id, change]));
+  const outside = now.operations.filter(({ service, materials_out }) => service || materials_out);
+  if (!outside.length) return [...changes.values()];
+  const reported = reportedOf(now.operations);
+  const out = (await materialsOf(ctx, now.order.id)).flatMap((material) => {
+    const quantity = whole(material.issued_quantity || 0) - whole(material.returned_quantity || 0);
+    return quantity > 0 ? [{ item: material.item, operation: usedAt(material, reported)?.id, quantity }] : [];
+  });
+  const items = await byId(ctx, 'erp_item', out.map(({ item }) => item), ['code', 'decimals']);
+  for (const operation of outside) {
+    const quantities = new Map<string, number>();
+    for (const { item, quantity } of operation.service ? out.filter((one) => one.operation === operation.id) : []) quantities.set(item, (quantities.get(item) ?? 0) + quantity);
+    const names = [...quantities].map(([item, quantity]) => { const { code, decimals } = items.get(item)!; return code + ' × ' + inDecimals(quantity, Number(decimals)); });
+    const materials_out = names.length ? names.slice(0, NAMED).join(', ') + (names.length > NAMED ? ', …' : '') : null;
+    if ((operation.materials_out || null) === materials_out) continue;
+    operation.materials_out = materials_out;
+    changes.set(operation.id, { ...changes.get(operation.id), id: operation.id, materials_out });
+  }
+  return [...changes.values()];
 };
 
 /** What the pieces of an issue or a return are held against: the other documents, and what the operation before has passed on. */

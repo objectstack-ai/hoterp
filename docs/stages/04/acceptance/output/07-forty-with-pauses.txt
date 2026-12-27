@@ -1,0 +1,32 @@
+      284 requests: middle 160 ms, 95 of 100 within 802 ms, longest 1352 ms, each person waited about 20 s between two things
+      report: {"ok":33,"MORE_THAN_GIVEN":5}, middle 476 ms, longest 1263 ms
+      issue: {"ok":34}, middle 690 ms, longest 1482 ms
+      deliver: {"RESERVED_FOR_OTHERS":6,"NOT_ENOUGH_STOCK":11,"ok":16}, middle 325 ms, longest 931 ms
+      reopen: {"ok":2}, middle 150 ms, longest 150 ms
+      release: {"ok":2}, middle 180 ms, longest 180 ms
+      return: {"LESS_USED_THAN_ZERO":3,"ok":2}, middle 589 ms, longest 774 ms
+      reverse issue: {"ok":3}, middle 763 ms, longest 1353 ms
+      free: {"ok":2}, middle 170 ms, longest 170 ms
+      reverse delivery: {"ok":2}, middle 446 ms, longest 446 ms
+      reserve: {"ok":2}, middle 158 ms, longest 158 ms
+      reverse report: {"ok":1}, middle 757 ms, longest 757 ms
+  ok   answers with a server error []
+      stock left: {"DESK":4,"TOP":342,"LEG":1032,"SCREW":4023}
+differences 0
+
+== ex2: 707 ledger rows, 250 work orders, 208 reports, 189 issues and returns
+  ok   on hand = the sum of its ledger rows
+  ok   nothing below zero in stock
+  ok   nothing reserved beyond what is there
+  ok   good, scrapped and minutes of an operation = its posted reports
+  ok   made = good of the last reported operation
+  ok   made = what the reports brought into the stock
+  ok   issued and returned of a material = its posted lines
+  ok   taken = what its reports took out of the stock
+  ok   used = issued + taken - returned
+  ok   still needed = needed less what it had, never below zero, zero unless released
+  ok   reserved never more than still needed
+  ok   delivered of a sales line = its posted deliveries
+  ok   numbers of documents only once
+
+differences 0

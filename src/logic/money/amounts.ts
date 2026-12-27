@@ -62,6 +62,9 @@ export const taxOf = (lines: Taxed[], percentages: Map<string, number>, currency
   return { rows, ofLines: ofLines.map((tax) => fromCoins(tax, currency)) };
 };
 
+/** To show to a person, in the decimals of the currency: '1200.00', and in yen '1200'. */
+export const inWords = (amount: number, currency: Currency) => amount.toFixed(decimalsOf(currency));
+
 /** The sum of amounts, exactly. Empty ones are left out. */
 export const sumOf = (amounts: (number | null | undefined)[], currency: Currency) =>
   fromCoins(amounts.reduce<bigint>((sum, amount) => sum + (amount == null ? 0n : inCoins(amount, currency)), 0n), currency);

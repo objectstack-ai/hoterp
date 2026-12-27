@@ -23,7 +23,7 @@ export const erp_equipment: ObjectTranslationData = {
     note: { label: '备注' },
     active: { label: '启用', help: '停用的设备不能报障，也不再有工单，它的计划暂停。' },
     standing_still_since: { label: '停机开始时间' },
-    meter_unit: { label: '表计单位', help: '表计所用单位的代码：HUR 为小时，KMT 为千米，H87 为件。设备没有表计时留空。有了读数或按运行量的计划后不能更改。' },
+    meter_unit: { label: '表计单位', help: '表计所用的单位，例如小时、千米或件。设备没有表计时留空。有了读数或按运行量的计划后不能更改。' },
     meter_value: { label: METER_SHOWS },
     meter_read_on: { label: '最近读表日期' },
     meter_run: RUN_IN_ALL,

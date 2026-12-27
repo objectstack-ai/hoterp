@@ -1,7 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { creditSalesBill, creditSalesLines, creditSalesOrders } from '../logic/money/credit-customers.js';
-import { CREDITING_REFUSALS, DRAFT_CREDITS, NOT_CREDITED } from '../money/crediting.js';
+import { CREDITING_REFUSALS, draftCredits, NOT_CREDITED } from '../money/crediting.js';
 import { refusals } from '../posting/refusals.js';
 import { TICKED_ROWS } from './ticked.js';
 
@@ -15,7 +15,7 @@ const credit = {
   type: 'script' as const,
   requiredPermissions: ['erp_enter_money'],
   refreshAfter: true,
-  resultDialog: DRAFT_CREDITS,
+  resultDialog: draftCredits('sales'),
   texts: NOT_CREDITED,
   refusals: refusals(...CREDITING_REFUSALS),
   capabilities: ['api.read' as const, 'api.write' as const, 'api.transaction' as const],

@@ -94,7 +94,7 @@ PO-000002,GLUE-PVA,,25,,3.10,,2027-01-20,
 ```
 
 - ⚠ **Quantity**, **Price** and **Discount** have a decimal point and nothing between the thousands: `1050` or `12.5`. `1,050` is
-  saved as 1050, and `0,755` as 755, without a warning.
+  saved as 1050, without a warning.
 - **Unit** may stay empty: then the quantity is in the base unit of the item.
 - **Price** is what one of that unit costs, without tax. Left empty, HotERP looks it up as on an order you type: see
   [Sales Prices](./erp_sales_prices.md) and [What Suppliers Ask](./erp_purchasing_prices.md). **Discount** is a percentage without the sign.
@@ -130,9 +130,9 @@ The result of an import names each refused row with its reason. Press **Download
 | **Order: No matching record for "…"** | There is no order with this number. If the message names `#N/A`, the old number was not found among the exported orders: the order may have been refused, or the number is mistyped. |
 | **This line has no order** | The column **Order** is empty in this row. |
 | **Rows … of this import have the same match key** | Two orders of a customer have the same **Their Order Number**. Give each its own, and import both rows again. |
-| **RECORD_LOCKED: … cannot be changed or deleted in its current status, …** | This order is confirmed already, or closed or cancelled, so the import leaves it as it is. To change it, reopen it first. |
+| **… cannot be changed or deleted in its current status, …** | This order is confirmed already, or closed or cancelled, so the import leaves it as it is. To change it, reopen it first. |
 | **… is not a unit of …** | The message names the units the item has, by their codes. If the unit is missing, whoever keeps the items adds it under **Other Units**. |
-| **Quantity: "1,05" is not a valid number** | It has a decimal comma. Do not correct this row alone: see [Decimal Commas](./erp_setup_import.md#decimal-commas). |
+| **Quantity: "1,05" is not a number** | It has a decimal comma. Do not correct this row alone: see [Decimal Commas](./erp_setup_import.md#decimal-commas). |
 | **… is not a valid date** | Write the date as year-month-day, such as `2027-01-15`. |
 | **Currency must be a valid ISO 4217 currency code** | Write the three letters in capitals, such as `USD`. |
 

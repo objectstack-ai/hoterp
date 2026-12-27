@@ -92,3 +92,5 @@ export { erp_work_center } from './work-center.js';
 export { erp_work_order } from './work-order.js';
 export { erp_work_order_material } from './work-order-material.js';
 export { erp_work_order_operation } from './work-order-operation.js';
+export { erp_statement } from './statement.js';
+export { erp_statement_line } from './statement-line.js';

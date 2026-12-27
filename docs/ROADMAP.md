@@ -27,10 +27,11 @@ stage 6 does not depend on production and may run beside stage 4.
 
 ## Where it stands
 
-As of 2026-12-25. **No version is released yet.** Stock is finished and accepted. On ObjectStack 19.0.0
+As of 2026-12-26. **No version is released yet.** Stock, production, planning with outside work, and equipment are finished and accepted; what their
+goods and their work cost comes in the version after the first. On ObjectStack 19.0.0
 a typed 1.05 is stored as 15 in a table of lines ([objectstack#45072](https://github.com/objectstack-ai/objectstack/pull/45072)), so the first
-version waits for the platform's next official one. A stage that is being built has a
-tracking issue, which lists its cards and shows which are open; today those are [stage 2's](https://github.com/objectstack-ai/hoterp/issues/62),
+version waits for the platform's next official one. A stage with open cards has a
+tracking issue, which lists them; today those are [stage 2's](https://github.com/objectstack-ai/hoterp/issues/62),
 [equipment's](https://github.com/objectstack-ai/hoterp/issues/87), [production's](https://github.com/objectstack-ai/hoterp/issues/86),
 [quality's](https://github.com/objectstack-ai/hoterp/issues/236), [stage 3's](https://github.com/objectstack-ai/hoterp/issues/108) and
 [stage 5's](https://github.com/objectstack-ai/hoterp/issues/283).
@@ -39,16 +40,30 @@ tracking issue, which lists its cards and shows which are open; today those are 
 |---|---|---|
 | 0 Foundation | done | done |
 | 1 Stock | accepted | accepted on 2026-12-24 as 0.2.0, see its [acceptance](stages/01/acceptance.md); not published, for the reason above |
-| 2 Purchasing and sales | being built | design agreed by the product owner on 2026-12-23 ([design](stages/02/design.md)). On `main`: prices, orders, reservations, receipts, deliveries, returns, *Order* on what runs low, purchase requests, printed papers, the import of open orders, and a demo company that buys and sells. Missing: the acceptance |
-| 3 Receivables and payables | being built | design agreed by the product owner on 2026-12-24 ([design](stages/03/design.md)). The second calculations are done. Its ground, tax on orders and bills to customers are written and about to be merged; payments, credits, bills from suppliers and the ground of costs are being written. Missing: costs and margin, statements, the export |
-| 4 Production | being built | design agreed by the product owner on 2026-12-24 ([design](stages/04/design.md)). On `main`: bills of materials, work orders, issue and return of materials, reports. Following a batch and what is short are there too. The demo company makes its furniture. Materials are reserved for work orders. About to be merged: *Make* for what is missing. Missing: the cost of what is made, and the acceptance |
-| 5 Planning and subcontracting | being built | design agreed by the product owner on 2026-12-24 ([design](stages/05/design.md)). On `main`: the calculation of a plan and the job that runs it, not yet joined. Being written: joining them, reserving by date, the ground of work done outside |
-| 6 Quality and equipment | being built | both designs agreed by the product owner on 2026-12-24. [Equipment](stages/06-equipment/design.md): on `main` are machines, plans by date, jobs, standstills, spare parts and notices; that part is [accepted](stages/06-equipment/acceptance.md), except for one check that is repeated on `next`; maintenance by meter is on `main` too and not accepted yet. [Quality](stages/06-quality/design.md): on `main` are plans, inspections of what comes in and is made, goods that are held until it is decided about them, and blocked batches. Being written: how good a supplier is, notices, prints, and the ground of inspections in the workshop |
+| 2 Purchasing and sales | being accepted | design agreed by the product owner on 2026-12-23 ([design](stages/02/design.md)). All of it is on `main`: prices, orders, reservations, receipts, deliveries, returns, *Order* on what runs low, purchase requests, printed papers, the import of open orders, and a demo company that buys and sells. Orders have been [tried on a clean installation](stages/02/acceptance.md), and purchase requests are [accepted](stages/02/acceptance.md#part-2b-purchase-requests). The heavy round has been repeated: everybody was answered, every number is right and both speed targets are met, but forty people do a tenth fewer steps than on 19.0.0 ([#529](https://github.com/objectstack-ai/hoterp/issues/529)), which does not hold the release. Missing: the installation with Docker, which is tried once for all stages |
+| 3 Receivables and payables | being accepted | design agreed by the product owner on 2026-12-24 ([design](stages/03/design.md)). On `main`: tax, terms and deposits on orders, bills and credits to customers and from suppliers, receipts and payments, matching, ageing, statements, credit limits and customers on hold, the overview of the accounts, and a demo company that bills and pays. All of it has been [tried on a clean installation](stages/03/acceptance.md): every number is right. Before the first version, four small faults: the statement of a very large customer ([#575](https://github.com/objectstack-ai/hoterp/issues/575)), *To Bill* on a phone ([#576](https://github.com/objectstack-ai/hoterp/issues/576)), the code of a unit on printed bills ([#524](https://github.com/objectstack-ai/hoterp/issues/524)) and a gap in the manual ([#583](https://github.com/objectstack-ai/hoterp/issues/583)). In the version after it: costs, margins, closing accounts and the export |
+| 4 Production | accepted | accepted on 2026-12-26, see its [acceptance](stages/04/acceptance.md); design agreed by the product owner on 2026-12-24 ([design](stages/04/design.md)). On `main`: bills of materials, work orders, issue and return of materials, reports, following a batch, materials reserved for work orders, *Make* for what is missing, and a demo company that makes its furniture. In the version after the first: the cost of what is made |
+| 5 Planning and subcontracting | accepted | accepted on 2026-12-26, see its [acceptance](stages/05/acceptance.md); design agreed by the product owner on 2026-12-24 ([design](stages/05/design.md)). On `main`: the plan from its calculation to the orders, requests and work orders made from it, reserving by date, and outside work: ordered, sent to the supplier and received, and a demo company that plans and sends work out. Still open: *Plan* on an item that goes into thousands of products is too slow and ends in an error ([#555](https://github.com/objectstack-ai/hoterp/issues/555)). In the version after the first: the cost of outside work |
+| 6 Quality and equipment | being built | both designs agreed by the product owner on 2026-12-24. [Equipment](stages/06-equipment/design.md): on `main` are machines, plans by date and by meter, jobs, standstills, spare parts and notices, and all of it is [accepted](stages/06-equipment/acceptance.md). [Quality](stages/06-quality/design.md): on `main` are plans, inspections of what comes in and is made, inspections in the workshop, goods that are held until it is decided about them, rework, blocked batches, how good a supplier is, notices and prints. All of it has been [tried on a clean installation](stages/06-quality/acceptance.md), and the demo company inspects. Before the first version: a report of what is made, by item and operation ([#535](https://github.com/objectstack-ai/hoterp/issues/535)), and [six smaller findings](stages/06-quality/acceptance.md#what-is-still-open) |
 
 The website shows the column *In short*.
 
 A stage may be designed while an earlier one is still being built. Its code may be written while the stage before it is being accepted, and
-is merged once that one is released, so that no full version holds half of the next stage.
+is merged once that one is released, so that no full version holds half of the next stage. The first version departs from this, see below.
+
+### What the first version holds
+
+The first version is 0.3.0. Decided on 2026-12-26 for repo:hoterp@os-wangyibo:
+
+- **In 0.3.0:** stock, purchasing and sales, bills and payments, production, planning and outside work, quality, and equipment. Each part is accepted
+  before the release.
+- **In the version after it:** costs, margins, closing accounts and the export to accounting software. They follow one another in this order, and each
+  waits for the one before. Without them a company can take orders, buy, make, deliver, bill and be paid. It does not see in HotERP what its goods
+  cost and what it earned.
+
+The parts for the version after it may be built meanwhile. No menu of 0.3.0 shows a page of them that is not finished.
+
+### What has to pass before it
 
 **HotERP is tested on the platform's preview version, `next`, and its first version is built on the platform's next official one** (product
 owner's decision, 2026-12-25). That one has no date yet, so no work waits for it: every stage is built and accepted on `next`. There is no
@@ -63,15 +78,19 @@ What has to pass on `next` before the first version is the building session's li
 1. `main` runs on it, and every check of CI is green.
 2. 1.05, 0.05, 10.005 and 100.007, typed key by key into the lines of a movement, a count and an order, are read back unchanged.
 3. An update from 19.0.0 changes no row.
-4. When very many people post at once, all are answered. The version of `next` in use now can stand still for up to a minute then; no number
-   was wrong afterwards. The platform has repaired it ([objectstack#45454](https://github.com/objectstack-ai/objectstack/issues/45454)); it is
-   measured again on a `next` that has the repair.
-5. Purchasing and sales are accepted on a clean installation, and what is left of the acceptance of equipment is done.
-6. After the conversion the full run, 4 and the acceptances are repeated, because the code that answers is another one.
+4. When very many people post at once, all are answered. The version of `next` in use has the platform's repairs of the standstills
+   ([objectstack#45454](https://github.com/objectstack-ai/objectstack/issues/45454)) and of the refusals after 30 seconds
+   ([objectstack#45653](https://github.com/objectstack-ai/objectstack/issues/45653)). Forty people without a pause were all answered, and nothing stood
+   still, and in the heaviest load, four scripts at once, none of 3,980 buttons was refused ([record](stages/02/acceptance.md#the-heavy-round-on-31ac0885)).
+5. Every part that 0.3.0 holds is accepted on a clean installation. The installation with Docker is no part of these acceptances.
+6. After the conversion the full run and 4 are repeated, because the code that answers is another one. Stock and equipment were accepted before it
+   and get a short round.
 7. All checks of HotERP pass on the very commit of the platform that is to be published, because it holds changes that `next` does not.
+8. Every menu has been looked through, and none shows a page of costs, margins, closing or the export that is not finished.
+9. One more week of nights of the plan agrees with the second calculation, on the commit that is released ([how](stages/05/acceptance.md#a-week-of-nights)).
 
-The first version is 0.3.0. It holds at least stock and the orders, and every later part that is accepted by then. On the official version the
-installation with Docker, the update and a short round of the rest are repeated before it.
+On the official version the update and a short round of the rest are repeated before the release. **The installation with Docker is tried once, when
+everything is developed** (decided on 2026-12-26 for repo:hoterp@os-wangyibo).
 
 ## Whose design each stage follows
 
@@ -81,6 +100,14 @@ metadata-driven like ObjectStack, so a specification maps to objects almost one 
 **Business Central is the reference for ledgers, costing and planning**: append-only ledgers that work without a general ledger, with
 documentation that explains each rule and tests that describe scenarios. Its setup burden (posting groups, journals, dimensions,
 multi-level warehousing) is left out. ERPNext's habit of storing running balances on ledger rows is not taken.
+
+**A question that no design answers yet starts from the reference:** for documents and their flow from what ERPNext does, for ledgers,
+costing and planning from what Business Central does. That is where the proposal starts and not a rule by itself: it is written into the
+design with an example, and read and agreed like any other. HotERP stays stricter where it is stricter already: a bill proposes what was
+received less what went back, Purchasing does not post receipts, the total on the supplier's paper is compared, and a higher price needs
+somebody who accepts it. It is stricter again where the reference would let money or stock go wrong and a simple check stops it. A design
+session looks the reference up, within the limits of [`AGENTS.md`](../AGENTS.md); a session that writes code and meets such a question
+files it and does not open the reference.
 
 Odoo sets the bar for simplicity. What may be read, and by whom, is in [`AGENTS.md`](../AGENTS.md).
 

@@ -1,0 +1,409 @@
+
+EX-04-01
+  ok   required TOP LEG SCREW GLUE [10,40,168,0.5]
+  ok   after Release [0,12,50,200,2,0,10]
+  ok   issue true
+  ok   after the issue [0,12,50,200,1.5,0,10]
+  ok   Assemble 6 true
+  ok   then [0,6,26,99,1.5,0,10]
+  ok   Assemble 4 true
+  ok   then [0,2,10,32,1.5,0,10]
+  ok   Check 10 true
+  ok   then [10,2,10,32,1.5,10,0]
+  ok   rows of the ledger 8
+  ok   planned minutes [125,30]
+  ok   Finish true
+  ok   status "finished"
+
+EX-04-05
+  ok   SCREW LEG GLUE [118,28,0.35]
+
+EX-04-74
+  ok   a box holds 250 true
+  ok   SCREW [200]
+  ok   Activate true
+  ok   SCREW by version 2 [250]
+  ok   Activate version 1 again true
+  ok   SCREW [200]
+  ok   states ["active","retired"]
+
+EX-04-12
+  ok   Activate refused [true,true]
+      "Line 1: GLUE-GIQJT is kept in batches, so it is issued by hand."
+
+EX-04-16
+  ok   Finish true
+      says "{}"
+  ok   made, open, LEG still needed [7,0,0]
+  ok   Check 1 refused [true,true]
+      "WO-000413 is finished. Reopen it and release it again first."
+  ok   Release true
+  ok   open, LEG still needed [3,12]
+
+EX-04-20
+  ok   round 1 [[["GLUE",null,5]]]
+      one "{"id":"Y_etXCgPRbU-Lf3_","issues":"MI-000141"}"
+      the other "These drafts already hold what is there: MI-000141."
+  ok   round 2 [[["GLUE",null,5]]]
+  ok   round 3 [[["GLUE",null,5]]]
+  ok   round 4 [[["GLUE",null,5]]]
+  ok   round 5 [[["GLUE",null,5]]]
+
+EX-04-24
+  ok   taken issued used on hand [40,2,42,958]
+  ok   1 back true
+  ok   used, still needed, on hand [41,0,959]
+
+EX-04-27
+  ok   an issue of old glue refused [true,true,true]
+      "Line 1: batch L0 of GLUE-GIQMH expired on 2026-12-25. After that day it can only be scrapped or returned to the supplier."
+
+EX-04-31
+  ok   32 refused [true,true]
+      "32 good at 10 Make are too many, because WO-000437 still wants 31. Ask Production to raise the quantity of the order."
+  ok   31 true
+  ok   TOP BOARD open [31,38,0]
+
+EX-04-38
+  ok   40, T-1 true
+  ok   60, T true
+  ok   batch [1,"2026-12-25","2027-03-25",100,40]
+
+EX-04-80
+  ok   10 into the same batch true
+  ok   batch [1,50,"2026-12-25","2027-03-25"]
+      {"orders":[{"level":"1","order":"WO-000445","item":"OIL-GIQNG","batch":null,"used":"24","made":null,"waiting":null,"held":null},{"level":"1","order":"WO-000445","item":"PAINT-GIQNJ","batch":"WO-000445","used":null,"made":"40","waiting":null,"held":null},{"level":"1","order":"WO-000446","item":"OIL-GIQNG","batch":null,"used":"6","made":null,"waiting":null,"held":null},{"level":"1","order":"WO-000446","item":"PAINT-GIQNJ","batch":"WO-000445","used":null,"made":"10","waiting":null,"held":null}],"received":{"purchase":[]}}
+  ok   What Is in It names WO-000445, WO-000446, 24, 6 [true,true,true,true]
+      says "{"orders":[{"level":"1","order":"WO-000445","item":"OIL-GIQNG","batch":null,"used":"24","made":null,"waiting":null,"held":null},{"level":"1","order":"WO-000445","item":"PAINT-GIQNJ","batch":"WO-000445","used":null,"made":"40","waiting":null,"held":null},{"level":"1","order":"WO-000446","item":"OIL-GIQNG","batch":null,"used":"6","made":null,"waiting":null,"held":null},{"level":"1","order":"WO-000446","item":"PAINT-GIQNJ","batch":"WO-000445","used":null,"made":"10","waiting":null,"held":null}],"received":{"purchase":[]}}"
+
+EX-04-44
+  ok   second Assemble refused [true]
+      "RP-000534 cannot be reversed, because 20 Check has already processed what 10 Assemble passed on. Reverse its reports first."
+  ok   Check true
+  ok   second Assemble true
+  ok   DESK LEG SCREW TOP [0,976,899,994]
+  ok   good, good, open [6,0,10]
+
+EX-04-47
+  ok   the issue refused [true]
+      "MI-000165 cannot be reversed, because some of its GLUE-GIQO5 of batch L1 has been brought back already. Reverse the return first."
+  ok   the return true
+  ok   the issue true
+  ok   GLUE 100
+
+EX-04-51
+  ok   2 true
+  ok   DESK OIL [3,4.6]
+  ok   Release refused [true]
+      "Line 1: DESK4-GIQOM is the product itself, so it is issued by hand."
+
+differences 0
+
+EX-04-02
+  ok   Check 3 true
+  ok   then [3,3,7,7]
+  ok   Check 5 true
+  ok   then [8,8,2,2]
+
+EX-04-06
+  ok   SCREW [542]
+  ok   OIL [0.219]
+
+EX-04-09
+  ok   5 LEG true
+  ok   Activate true
+  ok   states ["retired","active",2]
+  ok   LEG of A, B, C [40,50,40]
+
+EX-04-13
+  ok   taken LEG, SCREW [24,101]
+  ok   12 true
+  ok   required [48,202]
+  ok   taken [48,202]
+  ok   revision 2
+
+EX-04-17
+  ok   still released "released"
+  ok   Finish names GLUE [true]
+      says "10 DESK-HIQK1 have been made, but no GLUE-HIQK7 was issued."
+  ok   Finish Anyway true
+  ok   status "finished"
+
+EX-04-21
+  ok   1 pail true
+  ok   used, still needed [2.5,0]
+  ok   1.9 back true
+  ok   used, more, on hand [0.6,0.1,9.4]
+  ok   0.7 back refused [true]
+      "Line 1: 0.700 GLUE-HIQKJ of batch L1 cannot come back, because WO-000418 has used 0.600 of it."
+
+EX-04-25
+  ok   Release names LEG, 20, GLUE, 0.5 [true,true,true,true]
+      says "{"outcome":"short","short":[{"line":2,"item":"LEG-HIQKR","warehouse":"MAIN-HIQKO","quantity":20},{"line":4,"item":"GLUE-HIQKV","warehouse":"MAIN-HIQKO","quantity":0.5}],"missing":"LEG-HIQKR 20 (MAIN-HIQKO), GLUE-HIQKV 0.5 (MAIN-HIQKO)"}"
+  ok   Assemble 6 refused [true,true,true]
+      "Not enough LEG-HIQKR in MAIN-HIQKO: 24 needed, 20 can be taken.
+Nothing was reported. With what is there, 5 can be reported, good and scrapped together. If the pieces are there all the same, tick Report Anyway."
+  ok   nothing changed [20,10,1000]
+  ok   Assemble 5 true
+  ok   LEG TOP SCREW [0,5,916]
+
+EX-04-28
+  ok   Check 6 refused [true,true]
+      "6 at 20 Check are too many, because 5 are ready there."
+  ok   4 + 1 true
+  ok   Check 1 refused [true]
+      "1 at 20 Check are too many, because 0 are ready there."
+  ok   DESK 4
+
+EX-04-34
+  ok   reported [false,true]
+  ok   a report of 10 refused [true]
+      "10 Read the drawing of WO-000432 is not one that is reported."
+  ok   Saw 5 true
+  ok   TOP BOARD [5,0]
+
+EX-04-39
+  ok   60 into P-7 true
+  ok   batches [40,60,"2026-12-26","2027-03-26"]
+
+EX-04-41
+  ok   issue for 3 true
+  ok   NORTH true
+  ok   SOUTH true
+      {"sold":[{"date":"2026-12-26","document":"SM-000723","party":"SOUTH","item":"PANEL-HIQMK","batch":"B","quantity":"1"}],"orders":[{"level":"1","order":"WO-000443","item":"GLUE-HIQMJ","batch":"L1","used":"1","made":null,"waiting":null,"held":null},{"level":"1","order":"WO-000443","item":"PANEL-HIQMK","batch":"A","used":null,"made":"10","waiting":null,"held":null},{"level":"1","order":"WO-000444","item":"GLUE-HIQMJ","batch":"L1","used":"0.4","made":null,"waiting":null,"held":null},{"level":"1","order":"WO-000444","item":"PANEL-HIQMK","batch":"B","used":null,"made":"10","waiting":null,"held":null},{"level":"2","order":"WO-000448","item":"DESK3-HIQMO","batch":null,"used":null,"made":"4","waiting":null,"held":null},{"level":"2","order":"WO-000448","item":"PANEL-HIQMK","batch":"A","used":"5","made":null,"waiting":null,"held":null},{"level":"2","order":"WO-000448","item":"PANEL-HIQMK","batch":"B","used":"3","made":null,"waiting":null,"held":null}]}
+  ok   L1 names WO-000443, WO-000444, WO-000448, SOUTH [true,true,true,true]
+      says "{"sold":[{"date":"2026-12-26","document":"SM-000723","party":"SOUTH","item":"PANEL-HIQMK","batch":"B","quantity":"1"}],"orders":[{"level":"1","order":"WO-000443","item":"GLUE-HIQMJ","batch":"L1","used":"1","made":null,"waiting":null,"held":null},{"level":"1","order":"WO-000443","item":"PANEL-HIQMK","batch":"A","used":null,"made":"10","waiting":null,"held":null},{"level":"1","order":"WO-000444","item":"GLUE-HIQMJ","batch":"L1","used":"0.4","made":null,"waiting":null,"held":null},{"level":"1","order":"WO-000444","item":"PANEL-HIQMK","batch":"B","used":null,"made":"10","waiting":null,"held":null},{"level":"2","order":"WO-000448","item":"DESK3-HIQMO","batch":null,"used":null,"made":"4","waiting":null,"held":null},{"level":"2","order":"WO-000448","item":"PANEL-HIQMK","batch":"A","used":"5","made":null,"waiting":null,"held":null},{"level":"2","order":"WO-000448","item":"PANEL-HIQMK","batch":"B"
+  ok   NORTH is not there false
+      {"sold":[{"date":"2026-12-26","document":"SM-000723","party":"SOUTH","item":"PANEL-HIQMK","batch":"B","quantity":"1"}],"orders":[{"level":"1","order":"WO-000444","item":"GLUE-HIQMJ","batch":"L2","used":"0.6","made":null,"waiting":null,"held":null},{"level":"1","order":"WO-000444","item":"PANEL-HIQMK","batch":"B","used":null,"made":"10","waiting":null,"held":null},{"level":"2","order":"WO-000448","item":"DESK3-HIQMO","batch":null,"used":null,"made":"4","waiting":null,"held":null},{"level":"2","order":"WO-000448","item":"PANEL-HIQMK","batch":"B","used":"3","made":null,"waiting":null,"held":null}]}
+  ok   L2 has no order 1 false
+  ok   L2 names WO-000444, WO-000448, SOUTH [true,true,true]
+      says "{"sold":[{"date":"2026-12-26","document":"SM-000723","party":"SOUTH","item":"PANEL-HIQMK","batch":"B","quantity":"1"}],"orders":[{"level":"1","order":"WO-000444","item":"GLUE-HIQMJ","batch":"L2","used":"0.6","made":null,"waiting":null,"held":null},{"level":"1","order":"WO-000444","item":"PANEL-HIQMK","batch":"B","used":null,"made":"10","waiting":null,"held":null},{"level":"2","order":"WO-000448","item":"DESK3-HIQMO","batch":null,"used":null,"made":"4","waiting":null,"held":null},{"level":"2","order":"WO-000448","item":"PANEL-HIQMK","batch":"B","used":"3","made":null,"waiting":null,"held":null}]}"
+
+EX-04-45
+  ok   Reverse true
+  ok   taken [51,101,168,117]
+  ok   then [135,168]
+
+EX-04-48
+  ok   Reverse true
+  ok   the count refused [true,true]
+      "Count again in MAIN-HIQN3, because its stock was counted or corrected, or a late movement was entered, since: LEG-HIQN6."
+  ok   Assemble 1 for another order true
+  ok   the count true
+  ok   on hand, difference [956,0]
+
+EX-04-52
+      200 lines, refused 0
+  ok   Release with 200 true
+      201 lines, refused 0
+  ok   201 refused, when saved or by Release true
+      Release "It has 201 materials, and at most 200 are possible."
+
+differences 0
+
+EX-04-03
+  ok   operation [[10,"Make"]]
+  ok   report 8 true
+  ok   TOP, BOARD [8,4]
+
+EX-04-07
+  ok   OIL [7]
+
+EX-04-10
+  ok   Activate refused [true,true,true]
+      "PANEL-IIQJI would be made of itself: PANEL-IIQJI, TOP-IIQJC, PANEL-IIQJI."
+  ok   a line with the product itself refused [true]
+      "Line 1: PANEL-IIQJI is what this bill of materials makes, so it cannot be one of its materials."
+  ok   a bill of PANEL with GLUE true
+
+EX-04-14
+  ok   5 refused [true,true]
+      "10 Assemble has already passed on 6, and with this quantity at most 5 are wanted."
+  ok   6 true
+  ok   left to do [0,6]
+
+EX-04-18
+  ok   Cancel refused [true]
+      "WO-000412 is not cancelled, because these have been posted for it: RP-000491. Reverse them first, or finish the order."
+  ok   Reverse true
+  ok   Cancel true
+  ok   status, LEG ["cancelled",1000]
+
+EX-04-22
+  ok   0.1 of L2 back refused [true,true]
+      "Line 1: 0.100 GLUE-IIQKH of batch L2 cannot come back, because WO-000415 has used 0.000 of it."
+
+EX-04-26
+  ok   T-2 refused [true,true]
+      "Not enough LEG-IIQKP in MAIN-IIQKM: 40 needed, 0 can be taken.
+Nothing was reported. With what is there, 0 can be reported, good and scrapped together. If the pieces are there all the same, tick Report Anyway."
+  ok   T-1 true
+
+EX-04-29
+  ok   Check 9 + 1 true
+  ok   left, ready at Assemble and Check [1,1,1,0]
+  ok   Assemble 2 refused [true]
+      "2 good at 10 Assemble are too many, because WO-000424 still wants 1. Ask Production to raise the quantity of the order."
+  ok   Assemble 1 true
+  ok   Check 1 true
+  ok   DESK, taken [10,11,44,185]
+
+EX-04-35
+  ok   OIL 5
+  ok   OIL 4.5
+
+EX-04-81
+  ok   T-100 refused [true,true]
+      "Not enough OIL-IIQLS in MAIN-IIQLM: 24.000 needed, 0.000 can be taken.
+Nothing was reported. With what is there, 0.000 can be reported, good and scrapped together. If the pieces are there all the same, tick Report Anyway."
+  ok   T true
+  ok   batch PAINT OIL ["2026-12-26","2027-03-26",40,76]
+
+EX-04-42
+  ok   issue for 3 true
+  ok   NORTH true
+  ok   SOUTH true
+      {"orders":[{"level":"1","order":"WO-000442","item":"BOARD-IIQME","batch":null,"used":"10","made":null,"waiting":null,"held":null},{"level":"1","order":"WO-000442","item":"GLUE-IIQMH","batch":"L1","used":"0.4","made":null,"waiting":null,"held":null},{"level":"1","order":"WO-000442","item":"GLUE-IIQMH","batch":"L2","used":"0.6","made":null,"waiting":null,"held":null},{"level":"1","order":"WO-000442","item":"PANEL-IIQMI","batch":"B","used":null,"made":"10","waiting":null,"held":null}],"received":{"purchase":[{"date":"2026-12-26","document":"SM-000703","party":null,"item":"GLUE-IIQMH","batch":"L1","quantity":"10"},{"date":"2026-12-26","document":"SM-000709","party":null,"item":"GLUE-IIQMH","batch":"L2","quantity":"10"}]}}
+  ok   B names WO-000442, BOARD, L1, L2 [true,true,true,true]
+      says "{"orders":[{"level":"1","order":"WO-000442","item":"BOARD-IIQME","batch":null,"used":"10","made":null,"waiting":null,"held":null},{"level":"1","order":"WO-000442","item":"GLUE-IIQMH","batch":"L1","used":"0.4","made":null,"waiting":null,"held":null},{"level":"1","order":"WO-000442","item":"GLUE-IIQMH","batch":"L2","used":"0.6","made":null,"waiting":null,"held":null},{"level":"1","order":"WO-000442","item":"PANEL-IIQMI","batch":"B","used":null,"made":"10","waiting":null,"held":null}],"received":{"purchase":[{"date":"2026-12-26","document":"SM-000703","party":null,"item":"GLUE-IIQMH","batch":"L1","quantity":"10"},{"date":"2026-12-26","document":"SM-000709","party":null,"item":"GLUE-IIQMH","batch":"L2","quantity":"10"}]}}"
+
+EX-04-72
+  ok   Reverse true
+  ok   owed [1]
+  ok   30 minutes true
+  ok   taken [118,135,168]
+
+EX-04-49
+  ok   round 1 true
+      reopened, the report refused
+  ok   round 2 true
+      reopened, the report refused
+  ok   round 3 true
+      reopened, the report refused
+  ok   round 4 true
+      reopened, the report refused
+  ok   round 5 true
+      reopened, the report refused
+  ok   round 6 true
+      reopened, the report refused
+  ok   round 7 true
+      reopened, the report refused
+  ok   round 8 true
+      reopened, the report refused
+  ok   round 9 true
+      reopened, the report refused
+  ok   round 10 true
+      reopened, the report refused
+
+differences 0
+
+EX-04-04
+  ok   planned, required BOARD [6,6]
+  ok   LEG [8,8]
+
+EX-04-08
+  ok   a box holds 250 true
+  ok   SCREW [200]
+  ok   Activate true
+  ok   SCREW by version 2 [250]
+
+EX-04-11
+  ok   round 1 [5,[["active",1],["retired",4]]]
+  ok   round 2 [5,[["active",1],["retired",4]]]
+  ok   round 3 [5,[["active",1],["retired",4]]]
+  ok   round 4 [5,[["active",1],["retired",4]]]
+  ok   round 5 [5,[["active",1],["retired",4]]]
+
+EX-04-15
+  ok   Reopen true
+  ok   Assemble 1 refused [true,true]
+      "WO-000417 is being changed. This can be done once the order is released again."
+  ok   an issue refused [true,true]
+      "WO-000417 is being changed. This can be done once the order is released again."
+  ok   Reverse refused [true,true]
+      "WO-000417 is being changed. This can be done once the order is released again."
+  ok   Release true
+  ok   Assemble 1 true
+
+EX-04-19
+  ok   old glue came in earlier true
+  ok   required [5]
+      Issue says "{"id":"XenfAmc0JIxzOwPC","issues":"MI-000148","outcome":"partly","missing":"GLUE-JIQLY 1 (MAIN-JIQLR)"}"
+  ok   draft [[["GLUE",null,4]]]
+  ok   Fill in Batches true
+  ok   draft [[["GLUE","A5",2],["GLUE","L2",2]]]
+  ok   Post true
+  ok   still needed [1]
+  ok   the second Issue names GLUE [true]
+      says "These materials are not in the stock, or are reserved for other orders: GLUE-JIQLY."
+  ok   no draft 0
+
+EX-04-23
+  ok   0.2 OIL true
+  ok   materials 5
+  ok   OIL required, issued [0,0.2]
+  ok   how "by_hand"
+  ok   on hand 4.8
+
+EX-04-102
+  ok   T-2, Report Anyway true
+  ok   taken TOP SCREW LEG [10,168,0,40]
+  ok   10 minutes true
+  ok   LEG on hand, owed [0,0]
+
+EX-04-30
+  ok   5 + 1 true
+  ok   taken [6,24,101]
+  ok   ready at Check, left at Assemble [5,5]
+  ok   still needed [5,20,84]
+
+EX-04-37
+  ok   no reason refused [true,true]
+      "Choose the reason for the scrap."
+
+EX-04-122
+  ok   T-100 true
+  ok   batch ["2026-09-17","2026-12-16"]
+  ok   Reverse true
+  ok   T true
+      says "{"id":"lrs54Krcavh4cM7u","report_number":"RP-000524","batch":"WO-000441","was":"2026-12-16","made_on":"2026-12-26","expires_on":"2027-03-26","outcome":"expiry"}"
+  ok   batch PAINT OIL ["2026-12-26","2027-03-26",40,76]
+
+EX-04-43
+  ok   0.4 come back true
+  ok   issue for 3 true
+  ok   NORTH true
+  ok   SOUTH true
+      {"sold":[],"orders":[{"level":"1","order":"WO-000450","item":"GLUE-JIQOA","batch":"L1","used":"1","made":null,"waiting":null,"held":null},{"level":"1","order":"WO-000450","item":"PANEL-JIQOB","batch":"A","used":null,"made":"10","waiting":null,"held":null},{"level":"2","order":"WO-000454","item":"DESK3-JIQOF","batch":null,"used":null,"made":"4","waiting":null,"held":null},{"level":"2","order":"WO-000454","item":"PANEL-JIQOB","batch":"A","used":"5","made":null,"waiting":null,"held":null}]}
+  ok   order 2, SOUTH [false,false]
+  ok   L1 names WO-000450, WO-000454 [true,true]
+      says "{"sold":[],"orders":[{"level":"1","order":"WO-000450","item":"GLUE-JIQOA","batch":"L1","used":"1","made":null,"waiting":null,"held":null},{"level":"1","order":"WO-000450","item":"PANEL-JIQOB","batch":"A","used":null,"made":"10","waiting":null,"held":null},{"level":"2","order":"WO-000454","item":"DESK3-JIQOF","batch":null,"used":null,"made":"4","waiting":null,"held":null},{"level":"2","order":"WO-000454","item":"PANEL-JIQOB","batch":"A","used":"5","made":null,"waiting":null,"held":null}]}"
+
+EX-04-46
+  ok   Reverse refused [true,true]
+      "Not enough DESK-JIQOJ in MAIN-JIQOI: 10 asked, 5 on hand."
+  ok   DESK 5
+
+EX-04-50
+  ok   round 1 1
+      reversed
+  ok   round 2 1
+      reversed
+  ok   round 3 1
+      reversed
+  ok   round 4 1
+      reversed
+  ok   round 5 1
+      reversed
+  ok   round 6 1
+      reversed
+  ok   round 7 1
+      reversed
+  ok   round 8 1
+      reversed
+  ok   round 9 1
+      reversed
+  ok   round 10 1
+      reversed
+
+differences 0

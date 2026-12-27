@@ -6,6 +6,12 @@ import { atMostFiveDecimals, QUANTITY } from './quantity.js';
 /** A finished or cancelled inspection is closed together with its rows. The actions still write to it. */
 export const INSPECTION_CLOSED_STATES = { status: ['done', 'cancelled'] };
 
+/**
+ * Inspections, their rows and holds are made by postings and actions, and never deleted: without one, what waits or is held would stay so for good. No permission set stops
+ * the owner of the installation, so the object itself does, over every way in. A person still writes the fields that are not `readonly`.
+ */
+export const KEPT_BY_THE_SYSTEM = { managedBy: 'engine-owned' as const, userActions: { edit: true } };
+
 /** A quantity of the goods or pieces that an inspection or a hold is about, in the item's base unit. Only actions write one. */
 export const goodsQuantity = (label: string, inlineHelpText?: string) => ({
   ...QUANTITY,
@@ -112,7 +118,9 @@ export const activePlan = {
   deleteBehavior: 'restrict' as const,
   lookupFilters: [{ field: 'active', operator: 'eq' as const, value: true }],
 };
-/** The hold whose goods a line takes (rule 214). *Scrap*, *Return to Supplier* and *Rework* write it, and never a person. */
+/**
+ * The hold whose goods a line takes, or brings back from the workshop (rule 214). *Scrap*, *Return to Supplier*, *Rework* and *Return* of materials write it, and never a person.
+ */
 export const holdOfLine = {
   type: 'lookup' as const,
   label: 'Held Goods',

@@ -2097,3 +2097,284 @@ hold* as editable. NORTH is on hold. For each attempt a separate user holds only
 **Answer.** As in the table.
 
 *Who may do what*.
+
+<<<<<<< HEAD
+### EX-03-210 Billed for what will not come
+
+DESK is ordered from MILL, 100 at 11.80, and 60 are received. The order is closed. MILL bills 100 at 11.80; in a second case 60. In a third
+the order is not closed, and MILL bills 100. In a fourth the bill for 100 was posted before the order is closed.
+
+**Answer.** 60 came and nothing is still to come: the bill for 100 needs *Accept difference*, 40 too many. Accepted and posted, MILL is owed
+1,180.00, and 40 are *billed, not here*, 472.00. The bill for 60 needs nobody: 708.00. In the third case 60 came and 40 are still to come:
+it needs nobody. In the fourth the order is closed, the bill stays, and 40 are *billed, not here*.
+
+Rules 70, 71.
+
+### EX-03-211 Billed for what went back
+
+DESK is ordered from MILL, 100 at 11.80, and received. 2 are sent back without a replacement. A bill for 98 is posted, then one for 1. In a
+second case a replacement is wanted, nothing is billed yet, and MILL bills 100. In a third 100 were billed before the 2 went back. In a
+fourth DESK may exceed its order by 10 percent, nothing has come yet and MILL bills 105; then 105 are received, and the bill is posted after
+them.
+
+**Answer.** The bill for 98 needs nobody: 1,156.40. The one for 1 needs *Accept difference*: 99 against 98. In the second case 98 are here
+and 2 are still to come: nobody is needed. In the third the bill stays, and 2 are *billed, not here*. In the fourth the bill needs *Accept
+difference* while nothing has come, 105 against 100, and nobody once 105 are here.
+
+Rules 35, 70, 71.
+
+### EX-03-212 How far an order is billed
+
+DESK is ordered from MILL, 100 at 11.80, and 60 are received. They are billed, the order is closed, and it is reopened. In a second case
+NORTH orders 10 DESK at 180.00; 10 are delivered and billed, 2 come back without a replacement, and they are credited. In a third 100 DESK
+are ordered from MILL, and the order is closed with nothing received and nothing billed.
+
+**Answer.** *Nothing*; after the bill, with 40 still to come, *partly*; closed: *all*; reopened: *partly*. In the second case *all* after
+the bill and ever after: 10 against 8, then 8 against 8. In the third *nothing*, because nothing is billed.
+
+*Documents*.
+
+### EX-03-213 A number that is alike
+
+FR-9001 of MILL is posted, 590.00. A second bill of MILL for 590.00 has the number FR9001, a third FR-9010. PAINTCO has an FR 9001. A credit
+of MILL has the number FR9001. In another case FR-9001 was reversed. In one more the second bill has the number FR-9001 itself, and *Another
+paper* is ticked.
+
+**Answer.** Post refuses the second and names FR-9001 with its date and 590.00. *Another paper* is ticked and the number changed to FR/9001:
+the tick is gone, and Post refuses again. Ticked once more it is posted. The third, PAINTCO's and the credit are posted: a credit is
+compared with credits. In the other case the second is posted. In the last it is refused: the tick does not let the same number through.
+
+Rule 69.
+
+### EX-03-214 An approval that is used up
+
+NORTH has the limit 100.00. An order for 5 DESK at 100.00 is approved, confirmed, delivered and billed. It is reopened, the price of the
+line is set to 0.01, and a line of 4 more DESK at 120.00 is added. Confirm. *Approve credit*, Confirm. In a second case only the price is
+changed, to 90.00. In a third 2 of the 5 were delivered and billed, and only a date is changed.
+
+**Answer.** The order's total is 0.05 + 480.00 = 480.05. For the approval the 5 billed desks count at 100.00: 500.00 + 480.00 = 980.00,
+above the 500.00 that were approved. Refused: NORTH owes 500.00, and 480.00 are open. Approved for 980.00, it is confirmed. In the second
+case 500.00 count and it is confirmed. In the third 500.00 as before: confirmed.
+
+Rule 85.
+
+### EX-03-215 An approval taken back
+
+NORTH has the limit 100.00 and is on hold. An order for 5 DESK at 100.00 is refused. It is approved and confirmed, and 2 are delivered.
+*Take Approval Back*. The other 3 are to be delivered. The hold is taken off, and they are delivered. The order is reopened and confirmed.
+
+**Answer.** The first refusal names NORTH and the hold, and neither 500.00 nor the limit. After *Take Approval Back* the delivery of 3 is
+refused for the hold. Without the hold it is posted, because a delivery asks nothing about the limit. The last Confirm is refused for the
+limit: 500.00 are *to bill*, and nobody approves them any more.
+
+Rule 85.
+
+### EX-03-216 Paid on the day of the bill
+
+NORTH is billed 300.00 on T−3 and pays 300.00 the same day. On T−2 it is billed 200.00, is given a credit of 50.00, and pays 400.00. NORTH
+has the limit 1,000.00. A statement from T−3 to T, and *Credit Limits*. In a second case NORTH owes 300.00 on one bill; on T 10.00 of it are
+written off, and the write-off is undone. In a third NORTH owes 300.00 and pays 100.00 and then 50.00 on T, and the payment of 100.00 is
+reversed on T. In a fourth a bill of 300.00 is of T−5, 10.00 of it were written off on T−2, and the bill is reversed on T. In a fifth it is
+as in the fourth, but the 10.00 are written off on T as well, before the reversal. In a sixth a bill of 300.00 is of T−5 and a credit of
+50.00 on it of T−3; on T the credit is reversed and then the bill.
+
+**Answer.** Balance after each: bill 300.00, payment 0.00; bill 200.00, credit 150.00, payment −250.00. *Credit Limits* shows −250.00 of
+1,000.00, *used* 0 %. In the second case 290.00 after the write-off, 300.00 after the Undo. In the third 200.00, 150.00, and 250.00 after
+the reversal, which stands last. In the fourth 290.00 on T−2; on T 300.00 after the Undo, which the reversal makes, and 0.00 after the
+reversal. In the fifth, all on T, 290.00, 300.00, 0.00. In the sixth 250.00 on T−3; on T 300.00 and then 0.00.
+
+Rules 84, 85, *Screens*.
+
+### EX-03-217 The role table, fifth part
+
+A statement of NORTH was stored by Accounts. Stock is reserved for NORTH, who is on hold. A set of the customer's own, *Orders*, reads
+orders and customers and sees neither credit nor what customers owe.
+
+**Answer.** As in the table.
+
+| Who | Attempt | Answer |
+|---|---|---|
+| Another person of Accounts | open the stored statement | no |
+| Whoever administers the installation, with no position | open it; press *Statement* | yes; no |
+| Sales; Accounts | *Take Approval Back* on an approved order | no; no |
+| Accounts manager | the same | yes |
+| Employee, with *Orders* | open the Sales overview | yes, without the list of stock reserved for customers on hold and without an error |
+
+*Who may do what*, *Screens*.
+
+### EX-03-218 The currency comes from the server
+
+`OS_LOCALIZATION_CURRENCY` is USD and nothing is chosen in the settings. 10 DESK are received from MILL without an order at 14.00, and the
+costing job runs.
+
+**Answer.** DESK costs 14.00.
+
+Rule 93.
+
+### EX-03-219 Ordered in gallons, billed in litres
+
+NORTH has the limit 100.00. An order for 1,000 US gallons of OIL at 7.00 is approved and confirmed. 2,000 litres are delivered, and a bill is
+posted for them in litres, at the price that *Bill* gives. The order is reopened, the price of the line is set to 2.00, and a line of 50 DESK
+at 100.00 is added. Confirm. In a second case only a date is changed.
+
+**Answer.** Billed at 7.00 ÷ 3.78541 = 1.84921 a litre: 3,698.42. At 2.00 a gallon *Bill* would give 0.52834, which is lower, so the 2,000
+litres count at 1.84921. The rest is 3,785.41 − 2,000 = 1,785.41 litres, 471.65565 gallons at 2.00, 943.31129. The line counts as
+3,698.42 + 943.31129 = 4,641.73, and with the desks 9,641.73, above the 7,000.00 that were approved: refused. In the second case *Bill* would
+give 1.84921 as before, so the line counts as the order has it, 7,000.00: confirmed.
+
+Rules 51, 85.
+
+### EX-03-220 Half a cent is rounded once
+
+NORTH has the limit 0.10. An order for 2 SCREW at 0.117 is approved and confirmed, and 1 is delivered and billed. The order is reopened, the
+price is set to 0.115, and it is confirmed.
+
+**Answer.** Approved: 0.234, 0.23. Billed: 0.12. For the approval the billed one counts at 0.117 and the other at 0.115, together 0.232,
+rounded once 0.23, not above what was approved: confirmed.
+
+Rule 85.
+=======
+## From the acceptance
+
+Worked out for the acceptance of parts 3A and 3B before a test, the code or these examples were read, see [acceptance.md](acceptance.md). They stand here with one
+step put right: in the second step of EX-03-222 the cent too much stands on the other bill, because the second bill has no room for it beside what is written off.
+[What was written first](acceptance/new-examples.md) is kept. Dates in EX-03-226 are those of 2026, seen from the end of that December.
+
+### EX-03-221 A bill with two rates is credited until nothing is left of one line
+
+7 DESK at 213.45 less 3.5 % and 11 STOOL at 37.77, both with 8.875 % tax, and 3 LAMP at 59.99 with 4 %. All delivered, *Bill*, posted.
+
+| | What | Answer |
+|---|---|---|
+| 1 | The bill | 1,441.85 + 415.47 + 179.97 = 2,037.29. Tax 164.84 (of 1,857.32) and 7.20. Total 2,209.33 |
+| 2 | 2 DESK come back, not to be replaced. *Credit*, posted | 411.96, tax 36.56 (of the 127.97 that belong to the desks), together 448.52. Open 1,760.81 |
+| 3 | *Credit* on the bill with *Price Only*, 100.00 for the desks | tax 8.88, together 108.88. Open 1,651.93 |
+| 4 | the other 5 come back. *Credit*, posted | 929.89, tax 82.53, together 1,012.42. Open 639.51 = 415.47 + 36.87 + 179.97 + 7.20 |
+| 5 | *Credit* once more on the order | nothing to credit |
+
+Rules 53, 57, 58.
+
+### EX-03-222 A payment with a credit and a discount comes back
+
+A customer owes 412.35 (due T − 20), 1,268.90 (due T − 5) and 77.77 (due T + 10), and has a goodwill credit of 93.15. They pay 1,500.00. Lines in this order: 1,250.00 for the
+second bill and 18.90 written off as *early payment discount*; 343.15 for the first bill; 93.15 of the credit.
+
+| | What | Answer |
+|---|---|---|
+| 1 | Post | second bill 0.00, first 69.20, third 77.77, credit 0.00, nothing left of the payment. The credit went to the second bill: 93.15 of it, and 1,156.85 of the payment. Owed 146.97 |
+| 2 | The same with 343.16 for the first bill | refused, the lines come to 1,500.01 |
+| 3 | Reverse the payment | 412.35, 1,268.90, 77.77 and −93.15 are open again. Owed 1,665.87 |
+| 4 | Statement | bills 1,759.02, credit −93.15, payment −1,500.00, written off −18.90, the last two once more with the other sign. End 1,665.87 |
+
+(2 is tried before 1.)
+
+Rules 57, 62 to 64, 68, 84.
+
+### EX-03-223 A deposit for a bill, a part of a bill, and back
+
+9 DESK at 155.55 with 7 % tax: 1,399.95 + 98.00 = 1,497.95. Deposit 40 %: 599.18. The customer pays 700.00: 599.18 for the order, the rest without a word.
+
+| | What | Answer |
+|---|---|---|
+| 1 | 3 are delivered and billed | 466.65 + 32.67 = 499.32, open 0.00. Deposit left 99.86. The 100.82 without a word are not touched |
+| 2 | 4 are delivered and billed, with freight 35.00 without tax | 622.20 + 43.55 + 35.00 = 700.75. The deposit goes in, open 600.89 |
+| 3 | the order is closed, the second bill reversed | deposit −99.86 is open again and stands under *Deposits to Give Back* |
+| 4 | 200.68 are paid back, for the deposit and for the 100.82 | nothing is open |
+
+Rules 53, 59, 61 to 63, 67.
+
+### EX-03-224 A paper in euros, three cents off, and too many
+
+One USD buys 0.92 EUR. A supplier who bills in EUR: 40 PANEL at 12.345 less 2 %, tax 19 %. 25 are received.
+
+| | What | Answer |
+|---|---|---|
+| 1 | *Bill* | 25, 302.45 + 57.47 = 359.92 |
+| 2 | The paper has 30 and 431.93. The quantity is changed | 362.94 + 68.96 = 431.90. Post is refused, the paper has 431.93 |
+| 3 | The amount of the line is typed as 362.97 | tax 68.96, together 431.93. Posted, nobody has to accept. 469.49 USD. 5 *billed, not here* |
+| 4 | A second paper: 12, 145.18 + 27.58 = 172.76 | refused, 42 of 40. After *Accept Difference* by Purchasing it is posted. 17 *billed, not here* |
+| 5 | 3 go back, no replacement. The order is closed. *Credit* | 20: 12 from the second bill, 145.18, and 8 from the first, 96.79. Tax 27.58 and 18.39. Together 287.94 |
+| 6 | Posted | owed 316.75 EUR = 431.93 + 172.76 − 287.94. Billed 22, nothing *billed, not here* |
+
+Rules 55, 57, 69 to 72.
+
+### EX-03-225 To the cent of the limit
+
+A customer has a limit of 5,000.00. One USD buys 0.92 EUR. They have an *opening* bill of 1,234.56 and one of 500.00 EUR (543.48), a confirmed order of 8 DESK at 210.00 with 7 % tax, of which 3 are
+delivered and not billed (674.10) and 5 are open (1,123.50), and a deposit of 300.00 for it. Together 3,275.64.
+
+| | What | Answer |
+|---|---|---|
+| 1 | Confirm a second order of 1 CABINET at 1,724.37 | refused: 5,000.01 |
+| 2 | The price is lowered to 1,724.36 | confirmed: 5,000.00 is not above |
+| 3 | *Credit Limits* | used 5,000.00, 100 % |
+| 4 | The 3 are billed | still 5,000.00; the deposit is used by the bill |
+
+Rule 85.
+
+### EX-03-226 What was open at the end of November
+
+Terms: 45 days from the end of the month. Bills without goods: F1 of 14 October 2026, 318.42; F2 of 31 August, 904.10; F3 of 1 September, 65.05, with 3 September typed as its due date. On 20 November the customer
+pays 500.00 for F2.
+
+| | What | Answer |
+|---|---|---|
+| 1 | Due | F1 15 December, F2 15 October, F3 3 September |
+| 2 | *Ageing* on 30 November | not due 318.42; 31 to 60 days 404.10 (46 days); 61 to 90 days 65.05 (88 days). Together 787.57 |
+| 3 | The match is undone today. *Ageing* on 30 November | as before |
+| 4 | *Ageing* today (26 or 27 December) | 1 to 30: 318.42. 61 to 90: 904.10. More: 65.05. Not used yet −500.00. Together 787.57 |
+
+Rules 54, 65, 66, 83.
+
+### EX-03-227 What is set off first
+
+Open: bills 250.50 (due T + 5) and 130.25 (due T − 3); a credit 61.10 of T − 1; 90.00 of T − 2 paid without a word; a deposit of 200.00, paid T − 4 for a confirmed order. All five are ticked, *Match*.
+
+| | What | Answer |
+|---|---|---|
+| 1 | *Match* | 130.25 takes 90.00 and 40.25 of the credit. 250.50 takes 20.85 of the credit and 200.00 of the deposit: 29.65 stay open |
+| 2 | Accounts writes off 4.65 of it as *small difference* | refused |
+| 3 | the accounts manager does | 25.00 open |
+| 4 | Accounts undoes the match with the deposit | 225.00 and −200.00 open |
+| 5 | Accounts undoes the write-off | refused |
+
+Rules 64 to 66.
+
+### EX-03-228 Two bills and a credit in one payment, from a euro account
+
+A supplier has bills of 640.20 and 215.15 and gave a credit of 96.35. Of the second bill nothing has come yet. All three are ticked, *Pay* from an account in EUR.
+
+| | What | Answer |
+|---|---|---|
+| 1 | *Pay* | one draft of 759.00 USD with three lines. The answer names the goods of the second bill as not here |
+| 2 | Post | refused, the amount in EUR is missing |
+| 3 | with 698.28 EUR | posted, nothing is owed |
+| 4 | A customer billed in JPY (one USD buys 151.37): 3 VASE at 1,234.5 less 7.5 %, tax 8 % | 3,426 + 274 = 3,700 JPY, 24.44 USD |
+| 5 | An *opening* bill of 100.5 JPY for them | refused |
+
+Rules 27, 55, 60, 62, 63, 70.
+
+### EX-03-229 Two deliveries, a promise withdrawn
+
+12 DESK at 48.25. 5 are delivered on T − 6 and 7 on T − 2.
+
+| | What | Answer |
+|---|---|---|
+| 1 | *Bill*, 12, dated T − 4 | refused: 5 had been delivered by then |
+| 2 | the same with 5, dated T − 4; then *Bill* again, dated T − 2 | 241.25, and 7 for 337.75 |
+| 3 | 4 come back on T − 1, to be replaced. *Credit* | nothing to credit |
+| 4 | The order is closed. *Credit* | 4 from the second bill, 193.00 |
+| 5 | dated T − 2 | refused, they came back on T − 1. Dated T − 1 it is posted. Owed 386.00 |
+| 6 | Reverse the second bill | refused, it has a credit |
+| 7 | Reverse the credit, then the second bill | both possible. Billed 5, owed 241.25 |
+
+Rules 52, 58, 59.
+
+### EX-03-230 Seventeen people take the last of one bill
+
+A bill of 1,000.00. Seventeen people each have a draft payment of 75.00 for it and post at the same moment.
+
+**Answer.** Thirteen are posted, four refused. 25.00 are open. The payments posted have nothing left over.
+
+Rule 63, *How it is posted*.
+>>>>>>> origin/main

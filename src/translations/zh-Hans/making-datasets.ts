@@ -50,6 +50,7 @@ export const makingDatasets: TranslationData['datasets'] = {
       work_center: { label: '工作中心', description: '在哪里做。' },
     },
     measures: {
+      operations: { label: '工序数', description: '工单工序的数量。' },
       planned_minutes: { label: '计划分钟数', description: '按工单数量计算的准备和加工时间。' },
       reported_minutes: { label: '已报分钟数', description: '有效报工单上的分钟数。' },
       more: { label: '差异', description: '已报分钟数减去计划分钟数。' },

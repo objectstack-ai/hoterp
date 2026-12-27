@@ -32,6 +32,7 @@ describe('What goes to a supplier, and comes back as it went', () => {
     expect(await shop.issues.post(draft)).not.toHaveProperty('code');
     expect(await shop.numbers(id)).toEqual([12, 12, 12, 20, 0]);
     expect(await shop.since(id)).toBe(day(0));
+    expect(await shop.materialsOut(id)).toBe('HANGER × 40');
 
     await shop.received(id, 10, 1);
     expect(await shop.numbers(id)).toEqual([12, 1, 1, 10, 0]);
@@ -85,6 +86,7 @@ describe('What goes to a supplier, and comes back as it went', () => {
     expect(await shop.move(id, { ...back, pieces: 8 })).toMatchObject({ code: 'MORE_THAN_AT_SUPPLIER', message: '8 pieces cannot come back, because 7 are at Bright Coating for 20 Coat.' });
     expect(await shop.move(id, { ...back, pieces: 7 })).not.toHaveProperty('code');
     expect(await shop.numbers(id)).toEqual([5, 0, 7, 15, 7]);
+    expect(await shop.materialsOut(id)).toBe('HANGER × 30');
     expect((await shop.onHand())['HANGER MAIN']).toBe(20);
   });
 
@@ -105,6 +107,7 @@ describe('What goes to a supplier, and comes back as it went', () => {
     expect(await shop.issues.post(draft)).not.toHaveProperty('code');
     expect((await shop.onHand())['BOARD MAIN']).toBe(20);
     expect(await shop.numbers(id, 10)).toEqual([0, 0, 10, 10, 0]);
+    expect(await shop.materialsOut(id, 10)).toBe('BOARD × 10');
     // There is nothing yet that could be sent.
     expect(await shop.saved(id, { at: 10, pieces: 5 })).toMatchObject({ ok: false, status: 400, message: expect.stringMatching(/^10 Make is the first operation/) });
   });
