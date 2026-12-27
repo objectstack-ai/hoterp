@@ -1,7 +1,7 @@
 import type { AppRecord, AppRecordWrite } from '@objectstack/spec/data';
 import { rowsOf, type Ctx } from '../context.js';
 import { fromWhole, inDecimals, whole } from '../quantities.js';
-import { byId, inChunks } from '../records.js';
+import { allOf, byId, inChunks } from '../records.js';
 import { refuseAll, type Finding } from '../refusals.js';
 import { takeHold } from './locks.js';
 
@@ -95,6 +95,47 @@ export const giveBack = async (ctx: Ctx, object: LinesOfHolds, where: Record<str
   return new Set(lines.map(({ id }) => id));
 };
 
+type Taken = Pick<AppRecord<'erp_hold_decision'>, 'id' | 'hold' | 'quantity' | 'document_number' | 'taken_back'>;
+/**
+ * Of the documents that took goods from holds, those that nobody can reverse any more, whatever is reversed before them. A rework waits for every return that lowered its decision, and
+ * a return is reversed as a whole, only while all that it brought is still left on the hold (rule 214). What is reversed puts goods back on the hold, which may free another one: that is
+ * reckoned as high as it can be, so that nothing is called lost that somebody could still reverse.
+ */
+const neverReversed = async (ctx: Ctx, taken: Taken[]): Promise<Taken[]> => {
+  const holds = [...new Set(taken.map(({ hold }) => hold))];
+  /** What each return brought back to each hold, and which returns lowered a decision, and by how much. */
+  const brought = new Map<string, Map<string, number>>();
+  const lowered = new Map<string, { returns: Set<string>; quantity: number }>();
+  for (const some of inChunks(holds, 100))
+    for (const { material_issue, hold, base_quantity, taken_off } of await allOf(
+      ctx, 'erp_material_issue_line', { hold: { $in: some }, material_issue: { kind: 'return', status: 'posted' } }, ['material_issue', 'hold', 'base_quantity', 'taken_off'],
+    )) {
+      const back = brought.get(material_issue) || new Map<string, number>();
+      brought.set(material_issue, back.set(hold!, (back.get(hold!) || 0) + whole(base_quantity)));
+      for (const { decision, quantity } of (taken_off || []) as { decision: string; quantity: number }[]) {
+        const by = lowered.get(decision) || { returns: new Set<string>(), quantity: 0 };
+        lowered.set(decision, { returns: by.returns.add(material_issue), quantity: by.quantity + whole(quantity) });
+      }
+    }
+  if (!lowered.size) return [];
+  const left = new Map([...(await byId(ctx, 'erp_hold', holds, ['left_quantity']))].map(([id, { left_quantity }]) => [id, whole(left_quantity)]));
+  const done = new Set<string>();
+  let rest = taken;
+  for (let before = 0; before !== rest.length; ) {
+    before = rest.length;
+    rest = rest.filter(({ id, hold, quantity, taken_back }) => {
+      const { returns = new Set<string>(), quantity: back = 0 } = lowered.get(id) || {};
+      const needed = new Map<string, number>();
+      for (const one of returns) if (!done.has(one)) for (const [from, some] of brought.get(one)!) needed.set(from, (needed.get(from) || 0) + some);
+      if ([...needed].some(([from, some]) => some > left.get(from)!)) return true;
+      for (const one of returns) done.add(one);
+      left.set(hold, left.get(hold)! + (taken_back ? 0 : whole(quantity)) + back);
+      return false;
+    });
+  }
+  return rest;
+};
+
 /**
  * One write takes all inspections of the source and one all its holds, in whatever order the database has them, so that a receipt of 500 inspected lines is reversed in few queries.
  * Nobody can meet it halfway: who decides, splits or finishes takes the source first, which the caller has reversed, and Start, a row that is filled in and a line that is posted hold no
@@ -104,8 +145,9 @@ export const giveBack = async (ctx: Ctx, object: LinesOfHolds, where: Record<str
 /**
  * Rule 216, for Reverse of a receipt or a customer's return: cancels what is not done of its inspections, and its holds. Refuses with HELD_GOODS_TAKEN while a posted document
  * has goods from one of these holds. Answers what to add to a row of the reversal for `postRows`, by the line of the source: what waited and what was held of it.
+ * `from` says what came in, for the way that is left where a document that took goods can never be reversed.
  */
-export const endAllOf = async (ctx: Ctx, source_record: string, document: string): Promise<(source_line: string) => { waiting: number; held: number }> => {
+export const endAllOf = async (ctx: Ctx, source_record: string, document: string, from: 'receipt' | 'movement' | 'customer'): Promise<(source_line: string) => { waiting: number; held: number }> => {
   type Rows = 'erp_inspection' | 'erp_hold';
   const Holds = ctx.api.object('erp_hold');
   const all = (object: Rows, values: Record<string, unknown>, where: Record<string, unknown>) => rowsOf(ctx, object).update(values, { multi: true, where: { source_record, ...where } });
@@ -119,15 +161,20 @@ export const endAllOf = async (ctx: Ctx, source_record: string, document: string
     if (await all('erp_hold', { status: 'cancelled' }, {})) {
       const numbers = new Map((await Holds.find({ where: { source_record }, fields: ['id', 'hold_number'], orderBy: [{ field: 'hold_number', order: 'asc' }], limit: 5000 }))
         .map(({ id, hold_number }) => [id, hold_number]));
-      const found: Pick<AppRecord<'erp_hold_decision'>, 'hold' | 'document_number' | 'document_record' | 'decision' | 'taken_back'>[] = [];
+      const found: Pick<AppRecord<'erp_hold_decision'>, 'id' | 'hold' | 'quantity' | 'document_number' | 'document_record' | 'decision' | 'taken_back'>[] = [];
       for (const some of inChunks([...numbers.keys()], 100))
         found.push(...(await ctx.api.object('erp_hold_decision').find({
           where: { hold: { $in: some }, document_record: { $ne: null }, $or: [{ taken_back: false }, { decision: 'rework' }] },
-          fields: ['id', 'hold', 'document_number', 'document_record', 'decision', 'taken_back'], orderBy: [{ field: 'document_number', order: 'asc' }], limit: 5000,
+          fields: ['id', 'hold', 'quantity', 'document_number', 'document_record', 'decision', 'taken_back'], orderBy: [{ field: 'document_number', order: 'asc' }], limit: 5000,
         })));
       // The goods of a rework can all be back while its issue is still posted (rule 214). That one is reversed first too.
       const issues = await byId(ctx, 'erp_material_issue', found.filter(({ taken_back }) => taken_back).map(({ document_record }) => document_record), ['status']);
       const taken = found.filter(({ taken_back, document_record }) => !taken_back || issues.get(document_record!)?.status === 'posted');
+      const stuck = await neverReversed(ctx, taken);
+      if (stuck.length) {
+        const listed = (all: (string | null)[]) => [...new Set(all)].join(', ');
+        throw { code: 'HELD_GOODS_TAKEN', reason: 'decided_' + from, params: { document, other: listed(stuck.map(({ document_number }) => document_number)), hold: listed(stuck.map(({ hold }) => numbers.get(hold)!)) } };
+      }
       if (taken.length) refuseAll('HELD_GOODS_TAKEN', taken.map(({ hold, document_number }) => ({ reason: 'taken', params: { other: document_number!, hold: numbers.get(hold)! } })), { document });
       holds = await sums('erp_hold', 'left_quantity');
       await all('erp_hold', { left_quantity: 0 }, {});
