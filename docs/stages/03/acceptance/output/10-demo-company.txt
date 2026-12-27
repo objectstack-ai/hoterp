@@ -1,0 +1,36 @@
+DEMO ok   as loaded, rows that do not agree, open amounts and their entries: 0
+DEMO ok   as loaded, rows that do not agree, open for more than the amount or with the other sign: 0
+DEMO ok   as loaded, rows that do not agree, matches that do not cancel out: 0
+DEMO ok   as loaded, rows that do not agree, open on some day for more than the amount: 0
+DEMO ok   as loaded, rows that do not agree, bills posted without the open item of their total: 0
+DEMO ok   as loaded, rows that do not agree, payments whose items are not their amount: 0
+DEMO ok   as loaded, rows that do not agree, billed on lines of sales orders: 0
+DEMO ok   as loaded, rows that do not agree, billed on lines of purchase orders: 0
+DEMO ok   as loaded, rows that do not agree, more billed to a customer than was delivered: 0
+DEMO ok   as loaded, rows that do not agree, totals that are not net and tax: 0
+DEMO ok   as loaded, rows that do not agree, stock and its ledger: 0
+DEMO      bills to customers [{"status":"draft","kind":"bill","n":1,"total":3279.64},{"status":"posted","kind":"bill","n":9,"total":19790.34},{"status":"posted","kind":"credit","n":1,"total":98},{"status":"posted","kind":"opening","n":1,"total":640}]
+DEMO      bills of suppliers [{"status":"draft","kind":"bill","n":1,"total":72.9},{"status":"posted","kind":"bill","n":9,"total":13149.56},{"status":"posted","kind":"opening","n":1,"total":318.4}]
+DEMO      payments [{"w":"in","status":"draft","n":2,"a":4475},{"w":"in","status":"posted","n":7,"a":12597.16},{"w":"in","status":"reversal","n":1,"a":3726},{"w":"in","status":"reversed","n":1,"a":3726},{"w":"out","status":"draft","n":1,"a":3918},{"w":"out","status":"posted","n":5,"a":6565.75}]
+DEMO      draft payments [{"id":"maple_lane_cp_000010","n":"CP-000010","name":"Riverside School District","method":"transfer","a":3726},{"id":"maple_lane_cp_000011","n":"CP-000011","name":"Birch & Bloom Interiors","method":"transfer","a":749}]
+DEMO ok   post the transfer of the school: done
+DEMO ok   customers owe less by: 3726
+DEMO      draft bills of suppliers [{"id":"maple_lane_pb_000011","n":"PB-000011","name":"Fernhill Fasteners","a":72.9}]
+DEMO ok   the bill of the screws: refused, "Line 1: 54.9 for SCR-4X40 is more than the 50.4 it was ordered at.
+PB-000011 was not posted. Purchasing or the accounts manager can press Accept Difference on it."
+DEMO ok   Purchasing presses Accept Difference: done
+DEMO ok   then it is posted: done
+DEMO      ageing, last lines [["EUR","1624.00"],["USD","2370.18"]]
+DEMO      open by SQL [{"currency":"EUR","x":1624},{"currency":"USD","x":2370.18}]
+DEMO ok   after it, rows that do not agree, open amounts and their entries: 0
+DEMO ok   after it, rows that do not agree, open for more than the amount or with the other sign: 0
+DEMO ok   after it, rows that do not agree, matches that do not cancel out: 0
+DEMO ok   after it, rows that do not agree, open on some day for more than the amount: 0
+DEMO ok   after it, rows that do not agree, bills posted without the open item of their total: 0
+DEMO ok   after it, rows that do not agree, payments whose items are not their amount: 0
+DEMO ok   after it, rows that do not agree, billed on lines of sales orders: 0
+DEMO ok   after it, rows that do not agree, billed on lines of purchase orders: 0
+DEMO ok   after it, rows that do not agree, more billed to a customer than was delivered: 0
+DEMO ok   after it, rows that do not agree, totals that are not net and tax: 0
+DEMO ok   after it, rows that do not agree, stock and its ledger: 0
+27 answers as calculated, 0 not

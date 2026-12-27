@@ -1,0 +1,89 @@
+Asked by the review of this record, and tried after it on b8cdd539, on the database of the week. Scripts: more.mjs, line186.mjs, count-page.cjs, more.cjs
+
+A second Start, Accept above 100, Bill, Check Materials, an AI agent
+The two DIFF: the agent was expected to hold 4. It asks for a person's yes, which no agent can bring yet (stage 1, design), and nothing is held.
+MORE ok   Start: done
+MORE ok   Start again, by another inspector: refused, "IN-000017 is already in progress. Ines Hart started it."
+MORE ok   checks stay: 2
+MORE ok   inspections of 101 lines: 101
+MORE ok   Accept 101 ticked: done
+MORE      answer {"accepted":100,"left":1,"left_alone":"","outcome":"more"}
+MORE ok   done: 100
+MORE ok   Accept the one that is left: done
+MORE ok   done: 101
+MORE ok   Bill while both lines wait: done
+MORE      answer {"drafts":[{"id":"lQDtyfhzAtUHUf4K","number":"PB-000001","party":"MILL-DU4VJ0","currency":"USD","total":"20.00","lines":2}]}
+MORE ok   Check Materials, 15 on hand, all of them wait: done
+MORE      answer {"materials":[{"item":"PANEL-DU4VIY","needed":"16","there":"0","short":"16","waiting":"15","held":"0","warehouse":"MAIN-DU4VIV"}]}
+MORE      the inspector's agent, Hold Goods 4 refused { "error": { "code": "ACTION_CONFIRMATION_REQUIRED", "message": "Action 'erp_hold_goods' on 'erp_stock_balance' declares ai.requiresConfirmation: true, so a person confirms it — nothing was run. This server has no pending-confirmation service to ask them through, and a confirmation sent on the request does not count. A person performs it in the app: do not make the same change with another tool.", "status": 428, "det
+MORE DIFF on hand, waiting, held, usable: [20,0,0,20] but calculated [20,0,4,16]
+MORE      the inspector's agent, Hold Goods 17 refused { "error": { "code": "ACTION_CONFIRMATION_REQUIRED", "message": "Action 'erp_hold_goods' on 'erp_stock_balance' declares ai.requiresConfirmation: true, so a person confirms it — nothing was run. This server has no pending-confirmation service to ask them through, and a confirmation sent on the request does not count. A person performs it in the app: do not make the same change with another tool.", "status": 428, "det
+MORE      the sales clerk's agent, Hold Goods 1 refused { "error": { "code": "PERMISSION_DENIED", "message": "Action 'erp_hold_goods' on 'erp_stock_balance' requires capability [erp_hold_goods] — caller is missing [erp_hold_goods]", "status": 403 } }
+MORE DIFF stock: [20,0,0,20] but calculated [20,0,4,16]
+MORE      the inspector's agent fills in Thick 18.3 done { "object": "erp_inspection_check", "id": "brRb6BY5xrFRmhwk", "record": { "id": "brRb6BY5xrFRmhwk", "created_at": "2026-12-26T19:53:13.017Z", "updated_at": "2026-12-26T19:53:29.349Z", "organization_id": "org_my4rouubtw2fal3s", "created_by": "4vV5VZDgNBpUwzaGzptQkSir9YGuFUJt", "updated_by": "4vV5VZDgNBpUwzaGzptQkSir9YGuFUJt", "inspection": "nZnmZn-kkUSORsdT", "position": 1, "what": "Thick", "kind": "measured", "unit":
+MORE      the inspector's agent fills in Clean done { "object": "erp_inspection_check", "id": "bfkUAWp08Aj_WI4-", "record": { "id": "bfkUAWp08Aj_WI4-", "created_at": "2026-12-26T19:53:13.017Z", "updated_at": "2026-12-26T19:53:29.404Z", "organization_id": "org_my4rouubtw2fal3s", "created_by": "4vV5VZDgNBpUwzaGzptQkSir9YGuFUJt", "updated_by": "4vV5VZDgNBpUwzaGzptQkSir9YGuFUJt", "inspection": "nZnmZn-kkUSORsdT", "position": 0, "what": "Clean", "kind": "yes_or_no", "unit"
+MORE      the sales clerk's agent fills in Clean refused { "error": { "code": "PERMISSION_DENIED", "message": "You do not have permission to perform this action. Contact your administrator if you need access.", "status": 403 } }
+MORE ok   the checks are: ["not_ok","ok"]
+MORE      11 answers as calculated, 2 not
+
+Lines on the draft of Return to Supplier (EX-06-186, #571)
+186 ok   Return to Supplier 8: done
+186      add 92, naming the line of the receipt refused Insert on 'erp_purchase_receipt_line' was REFUSED: 'scrapped_quantity' holds a quantity in the unit its record names (unitMode: 'record'), and its unit code field 'base_unit' is blank. The row was not written. Write the record's unit code (for example 'KGM') into 'base_unit' in the same write, or leave 'scrapped_quantity' empty. The server never fills a unit in.
+186      add 92, naming the order line saved
+186      add 92 of the item refused Insert on 'erp_purchase_receipt_line' was REFUSED: 'scrapped_quantity' holds a quantity in the unit its record names (unitMode: 'record'), and its unit code field 'base_unit' is blank. The row was not written. Write the record's unit code (for example 'KGM') into 'base_unit' in the same write, or leave 'scrapped_quantity' empty. The server never fills a unit in.
+186 ok   Post: refused, "Line 2: a return only has lines of the document it returns. Delete the line, or make the return again with Return."
+186      lines of the draft [{"q":8,"h":true,"rl":true},{"q":92,"h":false,"rl":false}]
+
+The count page and the slip
+== en
+count page: Stock Counts Comments SC-000003 Post Work Out Differences Load Stock Edit Post the drafts of this warehouse first Goods that have already come in or gone out must be posted before you count. Otherwise the count takes them for a difference. Count goods that wait for inspection or are held as well. Do not count pieces that an operation still has. Waiting for Inspection 5 Number Item Quantity Status Actions IN-000009 Oak panel 18 mm 30 piece Open IN-000010 橡木板 18 毫米 30 piece Open IN-000012 Oak panel 18 mm 7 piece Open IN-000014 橡木板 18 毫米 7 piece Open IN-000015 Oak panel 18 mm 30 piece Open View All Held Goods 2 Number Item Left What Is Wrong Actions HG-000002 桌腿 6 piece 六条桌腿断了 HG-000004 Table leg 6 piece Six legs are broken View All No related records found Outgoing Drafts New Incoming Drafts New Details Lines 1 Activity 2 Count Status Draft Warehouse Main Warehouse Lines 1 Import New Item 
+tab Details
+tab Lines 1
+tab Activity 2
+Post: The count would leave 3 PANEL, but 67 wait for inspection (IN-000009, IN-000012, IN-000015). Finish these inspections with the missing goods rejected, and scrap them from the held goods. Then count again.
+slip: Stock Movements SM-000015 Print Slip Reverse Copy Edit This record can't be changed or deleted in its current status. Print Receipt Number SM-000015 Date Dec 26, 2026 Reason Purchase To Warehouse Main Warehouse Supplier Board Mill Their Document Number — Note — Line Items # Line Item Code Item Batch Quantity Unit 1 1 PANEL Oak panel 18 mm — 30 piece Lines That Wait for Inspection # Line of the Source Number Item Batch Quantity Where They Stand 1 1 IN-000015 Oak panel 18 mm — 30 — Attachments Upload Loading attachments… Created by Cody Marsh · just now
+sales on the item: Quality Inspect When Received Restricted record Item Units 0 Unit Holds (Base Units) Barcode No related records found System in
+== zh
+count page: 盘点单 评论 SC-000004 过账 计算差异 载入库存 编辑 请先过账该仓库的草稿 已经入库或出库的货物，要先过账再盘点，否则盘点会把它们算成差异。待检和已扣留的货物也要盘点，还在工序上的在制品不要盘点。 待检的货物 6 单号 物料 数量 状态 操作 IN-000009 Oak panel 18 mm 30 件 待检验 IN-000010 橡木板 18 毫米 30 件 待检验 IN-000012 Oak panel 18 mm 7 件 待检验 IN-000014 橡木板 18 毫米 7 件 待检验 IN-000015 Oak panel 18 mm 30 件 待检验 IN-000016 橡木板 18 毫米 30 件 待检验 查看全部 已扣留的货物 2 单号 物料 剩余 问题说明 操作 HG-000002 桌腿 6 件 六条桌腿断了 HG-000004 Table leg 6 件 Six legs are broken 查看全部 暂无相关记录 出库草稿 新建 入库草稿 新建 详情 明细 1 动态 2 盘点 状态 草稿 仓库 Main Warehouse 明细 1 导入 新建 物料 盘点数量 盘点时间 行号 操作 橡木板 18 毫米 3 2026年12月26日 下午7:52 1 查看全部 系统信息 显示 3 个空字段
+tab 详情
+tab 明细 1
+tab 动态 2
+Post: PANEL-Z 盘点后只剩 3，但有 67 待检（IN-000010, IN-000014, IN-000016）。 请先完成这些检验，把缺少的货物判定为不合格，并在扣留单上报废，然后重新盘点。
+slip: 出入库单 SM-000016 打印单据 冲销 复制 编辑 此记录在当前状态下不能修改或删除。 打印 入库单 单号 SM-000016 日期 2026年12月26日 原因 采购 入库仓库 Main Warehouse 供应商 板材厂 对方单号 — 备注 — 明细行 # 行号 物料编码 物料 批次 数量 单位 1 1 PANEL-Z 橡木板 18 毫米 — 30 件 等待检验的明细 # 来源行号 单号 物料 批次 数量 存放位置 1 1 IN-000016 橡木板 18 毫米 — 30 — 附件 上传 正在加载附件… 创建人 Cody Marsh · 刚刚
+sales on the item: 质量 收货时检验 受限记录 物料单位 0 单位 折合基本单位 条码 暂无相关记录 系统信息 显示 8 个空字段
+
+After signing in, Supplier Quality with 1 of 16, On Hand, the label HELD, a picture at a check. In English
+after signing in, quinn.ross computer /dashboard/erp_quality_home | Skip to content HotERP Collapse sidebar Search… ⌘ K 5 Home S … Quality Overview Refresh All Inspections Open for More Than 
+after signing in, ines.hart computer /erp_inspection/view/to_inspect | Skip to content HotERP Collapse sidebar Search… ⌘ K Home Sal … Inspections Comments To Inspect 10 View settings Kind Wareho
+after signing in, quinn.ross phone  | Skip to content HotERP QR Home Sales Deliveries Purchasing P … Home Sales Deliveries Purchasing Purchase Requests Outside W
+after signing in, ines.hart phone  | Skip to content HotERP IH Home Sales Deliveries Purchasing P … Home Sales Deliveries Purchasing Purchase Requests Outside W
+Supplier Quality: ["Sixteenth & Co SIXTEEN-DU4VJ2 piece 2026-12 16 1 6.3%"]
+On Hand, head:  Item Item Code Warehouse On Hand Usable Here Waiting Held Batch Batch Blocked Expires On
+the balance of the blocked batch: On Hand GLUE-DU4VJ4 · MAIN-DU4VIV · GLUE-DU4VJ4 Hold Goods Inspect Goods Item GLUE-DU4VJ4 Item Code GLUE-DU4VJ4 Warehouse MAIN-DU4VIV Batch B-9 On Hand 5 kilogram Waiting 0 kilogram Held 0 kilogram Usable Here 5 kilogram Unit kilogram Batch Blocked Yes System information Show 4 empty fields
+label:  Items Item Groups Warehouses Batches Reorder Levels Customers Suppliers Tasks Notes User Manual Recent QR Quinn Ross Held Goods HG-000005 Good after All Use as Is Inspect Again Edit Print HELD HG-000005 SIXTEEN-DU4VJ2 SIXTEEN-DU4VJ2 Left 1 piece Batch — Reason Material Warehouse MAIN-DU4VIV Where They Stand — Responsible QR Quinn Ross Attachments Upload Drop files here, or choose a file Created by Ines Hart · 1m ago
+page of a check, phone Checks Comments Clean Check Details Activity 1 Check Inspection IN-000123 Line 1 Kind Yes or No Calibrated Device No System information Show 7 empty fields
+file inputs 1
+toast Check "Clean" updated
+images on the page after it: 1 in the database: {"picture":"23b92faf-98ca-48c8-a2d6-71bfdb2535ed","result":null}
+page of a check, computer Checks Comments Thick Edit Check Inspection IN-000123 Line 2 Kind Measured Piece 1 Lowest 17.8 Highest 18.2 Measured In MMT Calibrated Device No System information Show 7 empty fields Activity 1 Activity (1) Today Ines Hart Created Check "Thick" 2m ago
+file inputs 1
+toast Check "Thick" updated
+images on the page after it: 1 in the database: {"picture":"f95755ad-f6f6-40ee-9548-6c3b42f4f3aa","result":null}
+
+In Chinese
+after signing in, quinn.ross computer /dashboard/erp_quality_home | 跳到主要内容 HotERP 收起侧边栏 搜索… ⌘ K 5 首页 销售 发货单 采购 采购申请 外协 收货单 供应商物料 … 质量概览 全部刷新 超过 2 天未完成的检验单 0 检验单数 超过 7 天未决定的扣留单 0 扣留次数 有库存的已冻结批
+after signing in, ines.hart computer /erp_inspection/view/to_inspect | 跳到主要内容 HotERP 收起侧边栏 搜索… ⌘ K 首页 销售 发货单 采购 采购申请 外协 收货单 供应商物料 库 … 检验单 评论 待检验 10 视图设置 类型 仓库 供应商 按单号排序 状态：待检验、检验中 筛选 单号 物料 数量 存放
+after signing in, quinn.ross phone  | 跳到主要内容 HotERP QR 首页 销售 发货单 采购 采购申请 外协 收货单 供应商物料 库存 现有库存 出入库单 … 首页 销售 发货单 采购 采购申请 外协 收货单 供应商物料 库存 现有库存 出入库单 低库存 即将到期的批次 生产 待
+after signing in, ines.hart phone  | 跳到主要内容 HotERP IH 首页 销售 发货单 采购 采购申请 外协 收货单 供应商物料 库存 现有库存 出入库单 … 首页 销售 发货单 采购 采购申请 外协 收货单 供应商物料 库存 现有库存 出入库单 低库存 即将到期的批次 生产 待
+Supplier Quality: ["Sixteenth & Co SIXTEEN-DU4VJ2 件 2026-12 16 1 6.3%"]
+On Hand, head:  物料 物料编码 仓库 现有库存 此处可用 待检 已扣留 批次 批次已冻结 到期日
+the balance of the blocked batch: 现有库存 GLUE-DU4VJ4 · MAIN-DU4VIV · GLUE-DU4VJ4 扣留货物 检验库存 物料 GLUE-DU4VJ4 物料编码 GLUE-DU4VJ4 仓库 MAIN-DU4VIV 批次 B-9 现有库存 5 千克 待检 0 千克 已扣留 0 千克 此处可用 5 千克 单位 千克 批次已冻结 是 系统信息 显示 4 个空字段
+label: 到期的批次 生产 待办工序 外协 进行中 生产工单 已预留用料 领料与退料 报工单 物料清单 工作中心 设备维护 概览 我的维护工单 全部维护工单 日历 近期维护 设备 维护计划 停机记录 设备组 每月停机 各设备的维护工作 领用的备件 退回的备件 各工单领用的备件 各工单退回的备件 质量 概览 待检验 检验单 扣留货物 已冻结的批次 检验方案 供应商质量 扣留原因 基础资料 物料 物料组 仓库 批次 补货设置 客户 供应商 任务 备忘 用户手册 最近使用 QR Quinn Ross 扣留单 HG-000005 复判合格 让步接收 重新检验 编辑 打印 已扣留 HG-000005 SIXTEEN-DU4VJ2 SIXTEEN-DU4VJ2 剩余 1 件 批次 — 原因 用料 仓库 MAIN-DU4VIV 存放位置 — 负责人 QR Quinn Ross 附件 上传 拖入文件，或 选择文件 创建人 Ines Hart · 3分钟前
+page of a check, phone 检验项目 评论 Clean 检验项目 详情 动态 2 检验项目 检验单 IN-000123 行号 1 类型 是非判断 需要校准量具 否 填写 照片 系统信息 显示 6 个空字段
+file inputs 1
+toast 检验项目“Clean”已更新
+images on the page after it: 1 in the database: {"picture":"5f3107c9-8d17-4dc7-a0a1-6d13ec41da79","result":null}
+page of a check, computer 检验项目 评论 Thick 编辑 检验项目 检验单 IN-000123 行号 2 类型 测量 第几件 1 下限 17.8 上限 18.2 测量单位 MMT 需要校准量具 否 填写 照片 系统信息 显示 6 个空字段 动态 2 动态 (2) 今天 Ines Hart 更新了 检验项目 "Thick"：照片 1分钟前 Ines Hart 创建了 检验项目 "Thick" 4分钟前
+file inputs 1
+toast 检验项目“Thick”已更新
+images on the page after it: 1 in the database: {"picture":"fde05dd3-1c76-4685-b246-b4ba33020d86","result":null}

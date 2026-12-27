@@ -1,0 +1,231 @@
+AT THE END ok   rows that do not agree, ledger: 0
+AT THE END ok   rows that do not agree, stock: 0
+AT THE END ok   rows that do not agree, operations: 0
+AT THE END ok   rows that do not agree, made: 0
+AT THE END ok   rows that do not agree, decided: 0
+EX-06-212 ok   33 holds, 0 issues: at most 100, more than 97 or all taken: [true,true]
+EX-06-212 ok   on hand, waiting, held, usable: [100,0,99,1]
+EX-06-212 ok   answers of 500: 0
+EX-06-212 ok   holds with 3 each: {"n":33,"q":99}
+EX-06-212 ok   30 holds, 5 issues: at most 100, more than 97 or all taken: [true,true]
+EX-06-212 ok   on hand, waiting, held, usable: [90,0,90,0]
+EX-06-212 ok   answers of 500: 0
+EX-06-212 ok   holds with 3 each: {"n":30,"q":90}
+EX-06-212 ok   30 holds, 5 issues: at most 100, more than 97 or all taken: [true,true]
+EX-06-212 ok   on hand, waiting, held, usable: [90,0,90,0]
+EX-06-212 ok   answers of 500: 0
+EX-06-212 ok   holds with 3 each: {"n":30,"q":90}
+Report Anyway      waiting: reported: {"id":"tQNOiVPVBrT5iZ4Q","report_number":"RP-000003"}
+Report Anyway ok   waiting: on hand, waiting, held, usable: [10,10,0,0]
+Report Anyway      material of the order: {"issued":0,"returned":0,"taken":0,"used":0,"required":100,"still":100,"reserved":0}
+Report Anyway      held: reported: {"id":"0qVh1eFrWN1-7T0C","report_number":"RP-000004"}
+Report Anyway ok   held: on hand, waiting, held, usable: [10,0,10,0]
+Report Anyway      material of the order: {"issued":0,"returned":0,"taken":0,"used":0,"required":100,"still":100,"reserved":0}
+blocked ok   on hand, waiting, held, usable: [10,0,0,10]
+blocked ok   stock movement: own_use: refused, "Line 1: batch B1 of GOODS-DEUMIK is blocked: smells wrong. Until Quinn Ross unblocks it, it can only be scrapped or returned to the supplier."
+blocked ok     still there: [10,0,0,10]
+blocked ok   stock movement: sample: refused, "Line 1: batch B1 of GOODS-DEUMIK is blocked: smells wrong. Until Quinn Ross unblocks it, it can only be scrapped or returned to the supplier."
+blocked ok     still there: [10,0,0,10]
+blocked ok   stock movement: other: refused, "Line 1: batch B1 of GOODS-DEUMIK is blocked: smells wrong. Until Quinn Ross unblocks it, it can only be scrapped or returned to the supplier."
+blocked ok     still there: [10,0,0,10]
+blocked ok   stock movement: sale: refused, "Line 1: batch B1 of GOODS-DEUMIK is blocked: smells wrong. Until Quinn Ross unblocks it, it can only be scrapped or returned to the supplier."
+blocked ok     still there: [10,0,0,10]
+blocked ok   stock movement: used_in_making: refused, "Line 1: batch B1 of GOODS-DEUMIK is blocked: smells wrong. Until Quinn Ross unblocks it, it can only be scrapped or returned to the supplier."
+blocked ok     still there: [10,0,0,10]
+blocked ok   delivery for the order: refused, "Line 1: batch B1 of GOODS-DEUMIK is blocked: smells wrong. Until Quinn Ross unblocks it, it can only be scrapped or returned to the supplier."
+blocked ok     still there: [10,0,0,10]
+blocked ok   delivery without an order: refused, "Order Line is required"
+blocked ok     still there: [10,0,0,10]
+blocked ok   Deliver on the order, then Post: refused, "Line 1: batch B1 of GOODS-DEUMIK is blocked: smells wrong. Until Quinn Ross unblocks it, it can only be scrapped or returned to the supplier."
+blocked ok     still there: [10,0,0,10]
+blocked ok   Deliver Lines, ticked: refused, "Line 1: batch B1 of GOODS-DEUMIK is blocked: smells wrong. Until Quinn Ross unblocks it, it can only be scrapped or returned to the supplier."
+blocked ok     still there: [10,0,0,10]
+blocked ok   issue of material for a work order: refused, "Line 1: batch B1 of GOODS-DEUMIK is blocked: smells wrong. Until Quinn Ross unblocks it, it can only be scrapped or returned to the supplier."
+blocked ok     still there: [10,0,0,10]
+blocked ok   Issue Materials on the work order, then Post: refused, "Line 1: batch B1 of GOODS-DEUMIK is blocked: smells wrong. Until Quinn Ross unblocks it, it can only be scrapped or returned to the supplier."
+blocked ok     still there: [10,0,0,10]
+blocked ok   a second time for: a report that takes batches by itself: none is made, an item in batches is issued by hand: refused, "release: 409 WORK_ORDER_NOT_READY Line 1: GOODS-DEUMIK is kept in batches, so it is issued by hand."
+blocked      waiting and held set to 0 on the balance: refused, 403 [Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via t
+blocked ok     still there, and what it says stands: [[10,0,0,10],"done",null,true,"draft"]
+blocked      on hand set to 0: refused, 403 [Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via t
+blocked ok     still there, and what it says stands: [[10,0,0,10],"done",null,true,"draft"]
+blocked      the balance deleted: refused, 403 [Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct delete via t
+blocked ok     still there, and what it says stands: [[10,0,0,10],"done",null,true,"draft"]
+blocked      a row of the ledger written: refused, 403 [Security] Access denied: 'erp_stock_ledger' is engine-owned (managedBy:'append-only', ADR-0103) — direct insert via the
+blocked ok     still there, and what it says stands: [[10,0,0,10],"done",null,true,"draft"]
+blocked      the inspection set to done: refused, 409 Inspection 'IN-000135' cannot be changed or deleted in its current status, and neither can its lines
+blocked ok     still there, and what it says stands: [[10,0,0,10],"done",null,true,"draft"]
+blocked      the inspection deleted: refused, 403 You do not have permission to perform this action. Contact your administrator if you need access.
+blocked ok     still there, and what it says stands: [[10,0,0,10],"done",null,true,"draft"]
+blocked      blocked since emptied: refused, 403 You do not have permission to perform this action. Contact your administrator if you need access.
+blocked ok     still there, and what it says stands: [[10,0,0,10],"done",null,true,"draft"]
+blocked      the batch deleted: refused, 403 You do not have permission to perform this action. Contact your administrator if you need access.
+blocked ok     still there, and what it says stands: [[10,0,0,10],"done",null,true,"draft"]
+blocked      unblocked by a stock manager: refused, 403 Action 'erp_unblock_batch' on 'erp_batch' requires capability [erp_decide_on_held_goods] — caller is missing [erp_decide
+blocked ok     still there, and what it says stands: [[10,0,0,10],"done",null,true,"draft"]
+blocked      a draft issue set to posted: answered ok
+blocked ok     still there, and what it says stands: [[10,0,0,10],"done",null,true,"draft"]
+blocked ok   allowed by rule 215, transfer to another warehouse: done
+blocked ok   allowed by rule 215, stock movement: scrap: done
+blocked ok   allowed by rule 215, stock movement: returned_to_supplier: done
+blocked ok   on hand: 7
+blocked ok   own use of what went to the other warehouse: refused, "Line 1: batch B1 of GOODS-DEUMIK is blocked: smells wrong. Until Quinn Ross unblocks it, it can only be scrapped or returned to the supplier."
+forty, all ways ok   at the start: [100,40,30,30]
+forty, all ways ok   15 of 40 got theirs; on hand, waiting, held, usable: [70,40,30,0]
+forty, all ways ok   not more than there was, none a 500: [true,0]
+forty, all ways      by way: {"stock movement: own_use":3,"stock movement: scrap":2,"stock movement: sample":2,"transfer to another warehouse":1,"delivery for the order":2,"issue of material for a work order":2,"stock movement: sale":2,"stock movement: other":1}
+forty, all ways      refused with: NOT_ENOUGH_STOCK
+forty, all ways ok   at the start: [100,40,30,30]
+forty, all ways ok   15 of 40 got theirs; on hand, waiting, held, usable: [70,40,30,0]
+forty, all ways ok   not more than there was, none a 500: [true,0]
+forty, all ways      by way: {"stock movement: own_use":1,"stock movement: scrap":3,"stock movement: sample":3,"transfer to another warehouse":2,"delivery for the order":2,"issue of material for a work order":2,"stock movement: sale":2,"stock movement: other":0}
+forty, all ways      refused with: NOT_ENOUGH_STOCK
+forty, all ways ok   at the start: [100,40,30,30]
+forty, all ways ok   15 of 40 got theirs; on hand, waiting, held, usable: [70,40,30,0]
+forty, all ways ok   not more than there was, none a 500: [true,0]
+forty, all ways      by way: {"stock movement: own_use":1,"stock movement: scrap":1,"stock movement: sample":3,"transfer to another warehouse":1,"delivery for the order":3,"issue of material for a work order":2,"stock movement: sale":2,"stock movement: other":2}
+forty, all ways      refused with: NOT_ENOUGH_STOCK
+forty, all ways ok   at the start: [100,40,30,30]
+forty, all ways ok   15 of 40 got theirs; on hand, waiting, held, usable: [70,40,30,0]
+forty, all ways ok   not more than there was, none a 500: [true,0]
+forty, all ways      by way: {"stock movement: own_use":3,"stock movement: scrap":1,"stock movement: sample":1,"transfer to another warehouse":1,"delivery for the order":3,"issue of material for a work order":3,"stock movement: sale":1,"stock movement: other":2}
+forty, all ways      refused with: NOT_ENOUGH_STOCK
+forty, waiting ok   forty try: done, answers of 500: [0,0]
+forty, waiting ok   on hand: 40
+forty, waiting      refused with: NOT_ENOUGH_STOCK × 35, VALIDATION_FAILED × 5
+forty, held ok   forty try: done, answers of 500: [0,0]
+forty, held ok   on hand: 40
+forty, held      refused with: NOT_ENOUGH_STOCK × 35, VALIDATION_FAILED × 5
+forty, blocked ok   forty try: done, answers of 500: [0,0]
+forty, blocked ok   on hand: 40
+forty, blocked      refused with: BATCH_BLOCKED × 35, VALIDATION_FAILED × 5
+held ok   on hand, waiting, held, usable: [10,0,10,0]
+held ok   stock movement: own_use: refused, "Not enough GOODS-DEUMID in MAIN-DEUMIA: 1 asked, 10 on hand, and 10 of them are held (HG-000277, ask Quinn Ross)."
+held ok     still there: [10,0,10,0]
+held ok   stock movement: sample: refused, "Not enough GOODS-DEUMID in MAIN-DEUMIA: 1 asked, 10 on hand, and 10 of them are held (HG-000277, ask Quinn Ross)."
+held ok     still there: [10,0,10,0]
+held ok   stock movement: scrap: refused, "Not enough GOODS-DEUMID in MAIN-DEUMIA: 1 asked, 10 on hand, and 10 of them are held (HG-000277, ask Quinn Ross)."
+held ok     still there: [10,0,10,0]
+held ok   stock movement: other: refused, "Not enough GOODS-DEUMID in MAIN-DEUMIA: 1 asked, 10 on hand, and 10 of them are held (HG-000277, ask Quinn Ross)."
+held ok     still there: [10,0,10,0]
+held ok   stock movement: sale: refused, "Not enough GOODS-DEUMID in MAIN-DEUMIA: 1 asked, 10 on hand, and 10 of them are held (HG-000277, ask Quinn Ross)."
+held ok     still there: [10,0,10,0]
+held ok   stock movement: returned_to_supplier: refused, "Not enough GOODS-DEUMID in MAIN-DEUMIA: 1 asked, 10 on hand, and 10 of them are held (HG-000277, ask Quinn Ross)."
+held ok     still there: [10,0,10,0]
+held ok   stock movement: used_in_making: refused, "Not enough GOODS-DEUMID in MAIN-DEUMIA: 1 asked, 10 on hand, and 10 of them are held (HG-000277, ask Quinn Ross)."
+held ok     still there: [10,0,10,0]
+held ok   transfer to another warehouse: refused, "Not enough GOODS-DEUMID in MAIN-DEUMIA: 1 asked, 10 on hand, and 10 of them are held (HG-000277, ask Quinn Ross)."
+held ok     still there: [10,0,10,0]
+held ok   delivery for the order: refused, "Not enough GOODS-DEUMID in MAIN-DEUMIA: 1 asked, 10 on hand, and 10 of them are held (HG-000277, ask Quinn Ross)."
+held ok     still there: [10,0,10,0]
+held ok   delivery without an order: refused, "Order Line is required"
+held ok     still there: [10,0,10,0]
+held ok   Deliver on the order, then Post: refused, "Not enough GOODS-DEUMID in MAIN-DEUMIA: 1 asked, 10 on hand, and 10 of them are held (HG-000277, ask Quinn Ross)."
+held ok     still there: [10,0,10,0]
+held ok   Deliver Lines, ticked: refused, "Not enough GOODS-DEUMID in MAIN-DEUMIA: 1 asked, 10 on hand, and 10 of them are held (HG-000277, ask Quinn Ross)."
+held ok     still there: [10,0,10,0]
+held ok   Return on the receipt, then Post: refused, "no draft: All that is left of PR-000058 is held (HG-000277, ask Quinn Ross). It goes back with Return to Supplier on the hold."
+held ok     still there: [10,0,10,0]
+held ok   issue of material for a work order: refused, "Not enough GOODS-DEUMID in MAIN-DEUMIA: 1 asked, 10 on hand, and 10 of them are held (HG-000277, ask Quinn Ross)."
+held ok     still there: [10,0,10,0]
+held ok   Issue Materials on the work order, then Post: refused, "Not enough GOODS-DEUMID in MAIN-DEUMIA: 1 asked, 10 on hand, and 10 of them are held (HG-000277, ask Quinn Ross)."
+held ok     still there: [10,0,10,0]
+held ok   a report that takes the material by itself: refused, "Not enough GOODS-DEUMID in MAIN-DEUMIA: 10 needed, 0 can be taken.
+Nothing was reported. With what is there, 0 can be reported, good and scrapped together. If the pieces are there all the same, tick Report Anyway."
+held ok     still there: [10,0,10,0]
+held ok   a count that leaves fewer: refused, "The count would leave 0 GOODS-DEUMID, but 10 are held (HG-000277).
+Finish these inspections with the missing goods rejected, and scrap them from the held goods. Then count again."
+held ok     still there: [10,0,10,0]
+held      waiting and held set to 0 on the balance: refused, 403 [Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via t
+held ok     still there, and what it says stands: [[10,0,10,0],"done","open",null,"draft"]
+held      on hand set to 0: refused, 403 [Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via t
+held ok     still there, and what it says stands: [[10,0,10,0],"done","open",null,"draft"]
+held      the balance deleted: refused, 403 [Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct delete via t
+held ok     still there, and what it says stands: [[10,0,10,0],"done","open",null,"draft"]
+held      a row of the ledger written: refused, 403 [Security] Access denied: 'erp_stock_ledger' is engine-owned (managedBy:'append-only', ADR-0103) — direct insert via the
+held ok     still there, and what it says stands: [[10,0,10,0],"done","open",null,"draft"]
+held      the inspection set to done: refused, 409 Inspection 'IN-000134' cannot be changed or deleted in its current status, and neither can its lines
+held ok     still there, and what it says stands: [[10,0,10,0],"done","open",null,"draft"]
+held      the inspection deleted: refused, 403 You do not have permission to perform this action. Contact your administrator if you need access.
+held ok     still there, and what it says stands: [[10,0,10,0],"done","open",null,"draft"]
+held      the hold set to decided: answered ok
+held ok     still there, and what it says stands: [[10,0,10,0],"done","open",null,"draft"]
+held      the hold deleted: refused, 403 You do not have permission to perform this action. Contact your administrator if you need access.
+held ok     still there, and what it says stands: [[10,0,10,0],"done","open",null,"draft"]
+held      a draft issue set to posted: answered ok
+held ok     still there, and what it says stands: [[10,0,10,0],"done","open",null,"draft"]
+parts for maintenance      Ask for Parts: draft made
+parts for maintenance ok   waiting: Post: refused, "Not enough GOODS-DEUMJI in MAIN-DEUMJF: 1 asked, 10 on hand, and 10 of them wait for inspection (IN-000141, ask Quinn Ross)."
+parts for maintenance ok     on hand: 10
+parts for maintenance      Ask for Parts: draft made
+parts for maintenance ok   held: Post: refused, "Not enough GOODS-DEUMJQ in MAIN-DEUMJN: 1 asked, 10 on hand, and 10 of them are held (HG-000283, ask Quinn Ross)."
+parts for maintenance ok     on hand: 10
+parts for maintenance      Ask for Parts: draft made
+parts for maintenance ok   blocked: Post: refused, "Line 1: batch B1 of GOODS-DEUMJY is blocked: smells wrong. Until Quinn Ross unblocks it, it can only be scrapped or returned to the supplier."
+parts for maintenance ok     on hand: 10
+taken back ok   a transfer, then Inspect Goods: Reverse: refused, "Not enough GOODS-DEUMIT in MAIN-DEUMIP: 10 asked, 10 on hand, and 10 of them wait for inspection (IN-000136, ask Quinn Ross)."
+taken back ok     on hand: 10
+taken back ok   a transfer, then Hold Goods: Reverse: refused, "Not enough GOODS-DEUMIU in MAIN-DEUMIP: 10 asked, 10 on hand, and 10 of them are held (HG-000278, ask Martin Voss)."
+taken back ok     on hand: 10
+taken back ok   opening stock, then Inspect Goods: Reverse: refused, "Not enough GOODS-DEUMIV in MAIN-DEUMIP: 10 asked, 10 on hand, and 10 of them wait for inspection (IN-000137, ask Quinn Ross)."
+taken back ok     on hand: 10
+taken back ok   opening stock, then Hold Goods: Reverse: refused, "Not enough GOODS-DEUMIW in MAIN-DEUMIP: 10 asked, 10 on hand, and 10 of them are held (HG-000279, ask Martin Voss)."
+taken back ok     on hand: 10
+taken back ok   a purchase that is not inspected, then Inspect Goods: Reverse: refused, "Not enough GOODS-DEUMIX in MAIN-DEUMIP: 10 asked, 10 on hand, and 10 of them wait for inspection (IN-000138, ask Quinn Ross)."
+taken back ok     on hand: 10
+taken back ok   a purchase that is not inspected, then Hold Goods: Reverse: refused, "Not enough GOODS-DEUMIY in MAIN-DEUMIP: 10 asked, 10 on hand, and 10 of them are held (HG-000280, ask Martin Voss)."
+taken back ok     on hand: 10
+taken back ok   a delivery is reversed: goods only come in: done
+taken back ok     on hand, waiting, held, usable: [10,0,6,4]
+waiting ok   on hand, waiting, held, usable: [10,10,0,0]
+waiting ok   stock movement: own_use: refused, "Not enough GOODS-DEUMI6 in MAIN-DEUMI3: 1 asked, 10 on hand, and 10 of them wait for inspection (IN-000133, ask Quinn Ross)."
+waiting ok     still there: [10,10,0,0]
+waiting ok   stock movement: sample: refused, "Not enough GOODS-DEUMI6 in MAIN-DEUMI3: 1 asked, 10 on hand, and 10 of them wait for inspection (IN-000133, ask Quinn Ross)."
+waiting ok     still there: [10,10,0,0]
+waiting ok   stock movement: scrap: refused, "Not enough GOODS-DEUMI6 in MAIN-DEUMI3: 1 asked, 10 on hand, and 10 of them wait for inspection (IN-000133, ask Quinn Ross)."
+waiting ok     still there: [10,10,0,0]
+waiting ok   stock movement: other: refused, "Not enough GOODS-DEUMI6 in MAIN-DEUMI3: 1 asked, 10 on hand, and 10 of them wait for inspection (IN-000133, ask Quinn Ross)."
+waiting ok     still there: [10,10,0,0]
+waiting ok   stock movement: sale: refused, "Not enough GOODS-DEUMI6 in MAIN-DEUMI3: 1 asked, 10 on hand, and 10 of them wait for inspection (IN-000133, ask Quinn Ross)."
+waiting ok     still there: [10,10,0,0]
+waiting ok   stock movement: returned_to_supplier: refused, "Not enough GOODS-DEUMI6 in MAIN-DEUMI3: 1 asked, 10 on hand, and 10 of them wait for inspection (IN-000133, ask Quinn Ross)."
+waiting ok     still there: [10,10,0,0]
+waiting ok   stock movement: used_in_making: refused, "Not enough GOODS-DEUMI6 in MAIN-DEUMI3: 1 asked, 10 on hand, and 10 of them wait for inspection (IN-000133, ask Quinn Ross)."
+waiting ok     still there: [10,10,0,0]
+waiting ok   transfer to another warehouse: refused, "Not enough GOODS-DEUMI6 in MAIN-DEUMI3: 1 asked, 10 on hand, and 10 of them wait for inspection (IN-000133, ask Quinn Ross)."
+waiting ok     still there: [10,10,0,0]
+waiting ok   delivery for the order: refused, "Not enough GOODS-DEUMI6 in MAIN-DEUMI3: 1 asked, 10 on hand, and 10 of them wait for inspection (IN-000133, ask Quinn Ross)."
+waiting ok     still there: [10,10,0,0]
+waiting ok   delivery without an order: refused, "Order Line is required"
+waiting ok     still there: [10,10,0,0]
+waiting ok   Deliver on the order, then Post: refused, "Not enough GOODS-DEUMI6 in MAIN-DEUMI3: 1 asked, 10 on hand, and 10 of them wait for inspection (IN-000133, ask Quinn Ross)."
+waiting ok     still there: [10,10,0,0]
+waiting ok   Deliver Lines, ticked: refused, "Not enough GOODS-DEUMI6 in MAIN-DEUMI3: 1 asked, 10 on hand, and 10 of them wait for inspection (IN-000133, ask Quinn Ross)."
+waiting ok     still there: [10,10,0,0]
+waiting ok   Return on the receipt, then Post: refused, "no draft: All that is left of PR-000057 waits for inspection (IN-000133, ask Quinn Ross). What is good can go back after it, and what is not OK from its hold."
+waiting ok     still there: [10,10,0,0]
+waiting ok   issue of material for a work order: refused, "Not enough GOODS-DEUMI6 in MAIN-DEUMI3: 1 asked, 10 on hand, and 10 of them wait for inspection (IN-000133, ask Quinn Ross)."
+waiting ok     still there: [10,10,0,0]
+waiting ok   Issue Materials on the work order, then Post: refused, "Not enough GOODS-DEUMI6 in MAIN-DEUMI3: 1 asked, 10 on hand, and 10 of them wait for inspection (IN-000133, ask Quinn Ross)."
+waiting ok     still there: [10,10,0,0]
+waiting ok   a report that takes the material by itself: refused, "Not enough GOODS-DEUMI6 in MAIN-DEUMI3: 10 needed, 0 can be taken.
+Nothing was reported. With what is there, 0 can be reported, good and scrapped together. If the pieces are there all the same, tick Report Anyway."
+waiting ok     still there: [10,10,0,0]
+waiting ok   a count that leaves fewer: refused, "The count would leave 0 GOODS-DEUMI6, but 10 wait for inspection (IN-000133).
+Finish these inspections with the missing goods rejected, and scrap them from the held goods. Then count again."
+waiting ok     still there: [10,10,0,0]
+waiting      waiting and held set to 0 on the balance: refused, 403 [Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via t
+waiting ok     still there, and what it says stands: [[10,10,0,0],"open",null,null,"draft"]
+waiting      on hand set to 0: refused, 403 [Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via t
+waiting ok     still there, and what it says stands: [[10,10,0,0],"open",null,null,"draft"]
+waiting      the balance deleted: refused, 403 [Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct delete via t
+waiting ok     still there, and what it says stands: [[10,10,0,0],"open",null,null,"draft"]
+waiting      a row of the ledger written: refused, 403 [Security] Access denied: 'erp_stock_ledger' is engine-owned (managedBy:'append-only', ADR-0103) — direct insert via the
+waiting ok     still there, and what it says stands: [[10,10,0,0],"open",null,null,"draft"]
+waiting      the inspection set to done: answered ok
+waiting ok     still there, and what it says stands: [[10,10,0,0],"open",null,null,"draft"]
+waiting      the inspection deleted: refused, 403 You do not have permission to perform this action. Contact your administrator if you need access.
+waiting ok     still there, and what it says stands: [[10,10,0,0],"open",null,null,"draft"]
+waiting      a draft issue set to posted: answered ok
+waiting ok     still there, and what it says stands: [[10,10,0,0],"open",null,null,"draft"]
+182 answers as calculated, 0 not

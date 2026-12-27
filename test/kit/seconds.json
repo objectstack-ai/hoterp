@@ -197,6 +197,7 @@
   "test/money/credits/stories.test.ts": 124,
   "test/money/credits/supplier-examples.test.ts": 138,
   "test/money/credits/supplier-rules.test.ts": 137,
+  "test/money/demo.test.ts": 60,
   "test/money/drafts.test.ts": 82,
   "test/money/matching.test.ts": 64,
   "test/money/orders-against-the-model.test.ts": 44,

@@ -1,0 +1,29 @@
+CROWD      for example post a payment refused: Line 2: 26.49 is more than the 26.48 that is open on SB-000085.
+CROWD      for example post a payment refused: Line 1: 26.49 is more than the 13.24 that is open on SB-000093.
+CROWD      for example Bill refused: Already on these drafts: SB-000097.
+CROWD      for example Undo refused: This entry undoes another one. Match or write off again instead.
+CROWD      for example Bill refused: Already on these drafts: SB-000097.
+CROWD      for example Match refused: Nothing is open on SB-000098 any more. / Nothing is open on SB-000102 any more. / Nothing was matched.
+CROWD      about 20 s between two things, 60 s: done 98, refused in words 7, middle 283 ms, 95 of 100 within 724 ms, longest 855 ms
+CROWD      post a bill: {"ok":37} middle 256 ms, longest 724 ms
+CROWD      deliver: {"ok":10} middle 426 ms, longest 855 ms
+CROWD      Bill: {"ok":5,"NOTHING_TO_BILL":3} middle 206 ms, longest 468 ms
+CROWD      Write Off: {"ok":7} middle 236 ms, longest 380 ms
+CROWD      post a credit: {"ok":5} middle 268 ms, longest 385 ms
+CROWD      post a payment: {"ok":25,"PAYMENT_NOT_POSTED":2} middle 297 ms, longest 747 ms
+CROWD      Undo: {"ok":3,"NOT_UNDONE":1} middle 154 ms, longest 302 ms
+CROWD      reverse a payment: {"ok":2} middle 752 ms, longest 752 ms
+CROWD      Match: {"ok":3,"NOT_MATCHED":1} middle 456 ms, longest 463 ms
+CROWD      reverse a bill: {"ok":1} middle 284 ms, longest 284 ms
+CROWD ok   answers with an error of the server: 0
+CROWD ok   rows that do not agree, open amounts and their entries: 0
+CROWD ok   rows that do not agree, open for more than the amount or with the other sign: 0
+CROWD ok   rows that do not agree, matches that do not cancel out: 0
+CROWD ok   rows that do not agree, open on some day for more than the amount: 0
+CROWD ok   rows that do not agree, bills posted without the open item of their total: 0
+CROWD ok   rows that do not agree, payments whose items are not their amount: 0
+CROWD ok   rows that do not agree, billed on lines of sales orders: 0
+CROWD ok   rows that do not agree, billed on lines of purchase orders: 0
+CROWD ok   rows that do not agree, more billed to a customer than was delivered: 0
+CROWD ok   rows that do not agree, totals that are not net and tax: 0
+CROWD ok   rows that do not agree, stock and its ledger: 0

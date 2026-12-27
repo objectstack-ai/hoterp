@@ -209,6 +209,7 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD, outs
     for (const { line, base_units_per_unit, base_quantity } of checked)
       if (whole(line.base_units_per_unit) !== whole(base_units_per_unit) || whole(line.base_quantity) !== whole(base_quantity))
         await Line.update({ id: line.id, base_units_per_unit, base_quantity });
+    await Line.update({ document_status: 'posted' }, { multi: true, where: { [DOC.field]: id } }); // `ofDocument` in src/objects/order-lines.ts
     const answer = await postedAnswer(ctx, overtaken, inspections.length);
     return reports ? outside.withReports(reports, answer) : answer;
   });

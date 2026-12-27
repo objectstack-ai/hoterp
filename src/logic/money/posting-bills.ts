@@ -14,7 +14,7 @@ import { amountOnBill, asNumber, priceInUnit, refuseDecimals, sumOf } from './am
 import { takeBehind, takeOpenItems, writeBilled } from './behind.js';
 import { daysFrom, goodsByDay, goodsKey, rowsNaming } from './goods-days.js';
 import { differencesOn, notAccepted } from './differences.js';
-import { booksOfDocument, depositsFor, openBooks, refuseClosedAccounts, settle, type Books } from './matching.js';
+import { booksOfDocument, depositsFor, openBooks, refuseClosedAccounts, settle, type Books, type Item } from './matching.js';
 import { taxesOn, typedTaxes, writeTaxRows, type Taxes } from './tax-rows.js';
 import { lastConfirmed } from './to-bill.js';
 
@@ -302,10 +302,12 @@ export const postBill = (ctx: Ctx, side: Side, id: string, credit: CreditSteps):
   // 3. The open items. What was settled outside, and what comes to nothing, is owed by nobody.
   const source = { source_object: of.object, source_record: id, source_document_number: document, reference: bill[of.number] };
   let books: Books | undefined;
+  let owed: Item | undefined;
   if (kind !== 'settled_outside' && taxes.totals.total) {
     const parts = kind === 'bill' && bill.use_deposits ? partsOfOrders(lines, amounts, taxes.ofLines, goods!, currency) : [];
     books = await openBooks(ctx, of.item, parts.length ? await depositsFor(ctx, of.item, parts.map(({ order }) => order)) : await itemsOfBills(ctx, of, credited.keys()));
     const item = books.add({ kind, party: bill[of.party], currency, date, due_date: dayOnly(bill.due_date), amount: kind === 'credit' ? -taxes.totals.total : taxes.totals.total });
+    owed = item;
     if (parts.length) books.useDeposits(item, parts);
     for (const [credits, amount] of credited)
       for (const theirs of [...books.items.values()].filter(({ source_record }) => source_record === credits)) books.match(item, theirs, amount);
@@ -315,13 +317,14 @@ export const postBill = (ctx: Ctx, side: Side, id: string, credit: CreditSteps):
   if (goods) await writeAllBilled(ctx, of, lines, kind === 'credit' ? -1 : 1);
   if (kind !== 'opening') await writeTaxRows(ctx, of, id, taxes.rows);
   // The total is written also when it is as it was: with that the platform converts it at the rate that is in force now (rule 55).
-  await converted(() => Bill.update({ id, ...taxes.totals, ...(kind === 'opening' ? { due_date: dayOnly(bill.due_date) } : {}) }), { currency, rate_date: bill.rate_date, bill_date: bill.bill_date });
+  await converted(() => Bill.update({ id, ...taxes.totals, [of.item.slice('erp_'.length)]: owed?.id ?? null, ...(kind === 'opening' ? { due_date: dayOnly(bill.due_date) } : {}) }), { currency, rate_date: bill.rate_date, bill_date: bill.bill_date });
   const { exchange_rate } = (await Bill.findOne({ where: { id }, fields: ['id', 'exchange_rate'] }))!;
   for (const [i, line] of lines.entries()) {
     const written = { amount: amounts[i], ...(kind === 'credit' ? { tax: taxes.ofLines[i] } : {}) };
     if (Object.entries(written).some(([field, value]) => Number(line[field] ?? NaN) !== value) || Number(line.exchange_rate ?? 0) !== Number(exchange_rate ?? 0))
       await BillLine.update({ id: line.id, ...written });
   }
+  await BillLine.update({ document_status: 'posted' }, { multi: true, where: { [of.field]: id } }); // `ofDocument` in src/objects/order-lines.ts
   if (books) await books.writeEntries(source);
   // ⛔ The last write: with it the hooks of src/hooks/costs.hook.ts work out what the goods cost, from the lines as they are now.
   await Bill.update({ id, posted_at: new Date().toISOString() });
@@ -400,8 +403,9 @@ export const reverseBill = (ctx: Ctx, side: Side, { id, number }: { id: string; 
     ...taken(original, [...COPIED, of.party, ...of.kept]), rate_date, status: 'reversal', reverses: id, bill_date: date, due_date: null, posted_at: new Date().toISOString(),
     ...Object.fromEntries(of.amounts.map((field) => [field, minus(original[field])])),
   }), rate)) as Row;
+  await BillLine.update({ document_status: 'reversed' }, { multi: true, where: { [of.field]: id } });
   for (const some of inChunks(lines, 100))
-    await converted(() => BillLine.insert(some.map((line) => ({ ...taken(line, [...COPIED_ON_LINE, ...of.kept_on_line]), [of.field]: reversal.id, rate_date, amount: minus(line.amount), tax: minus(line.tax) }))), rate);
+    await converted(() => BillLine.insert(some.map((line) => ({ ...taken(line, [...COPIED_ON_LINE, of.order_field, ...of.kept_on_line]), [of.field]: reversal.id, document_status: 'reversal', rate_date, amount: minus(line.amount), tax: minus(line.tax) }))), rate);
   for (const row of (await Tax.find({ where: { [of.field]: id }, orderBy: [{ field: 'id', order: 'asc' }], limit: 1000 })) as Row[])
     await Tax.insert({ ...taken(row, ['tax_rate', 'percentage', ...of.kept_on_tax]), [of.field]: reversal.id, taxed_amount: minus(row.taxed_amount), tax: minus(row.tax) });
 

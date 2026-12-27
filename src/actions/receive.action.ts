@@ -16,7 +16,7 @@ export const Receive = defineAction({
   order: 2,
   locations: ['record'],
   requiredPermissions: ['erp_enter_receipts'],
-  visible: P`record.status == 'confirmed'`,
+  visible: P`record.status == 'confirmed' && record.delivered != 'all'`,
   description: 'Makes a draft receipt of what is still open, one for each warehouse.',
   successMessage: '{{ result.drafts }} is a draft with what is open.',
   outcomeMessages: {

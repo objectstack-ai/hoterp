@@ -1,0 +1,50 @@
+// What the examples of 6Q-1 share beside kit.mjs: receipts for orders, sales orders, deliveries, counts, reorder levels, files and reports
+import * as k from './kit.mjs'; const {U,uid,D,uq,s,one,wh,plan,item,move,insp,must}=k; export * from './kit.mjs';
+export const PANELPLAN=[{what:'Surface',kind:'yes_or_no'},{what:'Thickness',kind:'measured',unit:'MMT',lowest:17.8,highest:18.2,pieces:3}];
+export const planPanel=(o={},checks=PANELPLAN)=>plan({look_at_percent:10,look_at_least:5,...o},checks);
+export const supplier=async(n='MILL',o={})=>{const c=n+'-'+uq(); return {id:(await U.keira.create('erp_supplier',{code:c,name:c,active:true,...o})).id,code:c};};
+export const customer=async(n='CUST')=>{const c=n+'-'+uq(); return {id:(await U.keira.create('erp_customer',{code:c,name:c,active:true})).id,code:c};};
+export const batch=async(it,no,o={})=>({id:(await U.cody.create('erp_batch',{batch_number:no,item:it.id,...o})).id,no});
+// a posted stock movement with the reason purchase: "a receipt of 100 PANEL"
+export const buy=async(w,ls,sup,o={},by=U.cody)=>must(await move({movement_type:'receipt',reason:'purchase',to_warehouse:w.id,...(sup&&{supplier:sup.id}),...o},ls,by),'receipt');
+export const base=async(o={})=>{const w=await wh(),L=await planPanel(o),x=await item('PANEL',{received:L}),sup=await supplier(); return {w,L,x,sup};};
+export const recd=async(q,rej,o={})=>{const b=await base(o); const r=await buy(b.w,[[b.x,q]],b.sup); const [i]=await insp(r.id); const d={...b,r,i}; if(rej!==undefined) await done(d,rej); return d;};
+// "Finish with 8 rejected": every row has a result, one of them is not OK with a note
+export const done=async(d,rej=0,reason='material',by=U.ines)=>{must(await k.start(d.i.id,by),'Start'); await k.fill(d.i.id,rej?1:0,by); const r=must(await k.finish(d.i.id,rej,reason,by),'Finish'); if(rej) d.h=await k.holdOf(d.i.id); return r;};
+export const stp=async(d)=>k.st(d.w,d.x);
+// purchase orders: lines [item, quantity, {sales_order_line,…}]
+export const po=async(sup,w,ls)=>{const o=await U.paul.create('erp_purchase_order',{supplier:sup.id,order_date:D(0),warehouse:w.id,currency:'USD'}); const L=[]; for(const [x,q,v={}] of ls) L.push((await U.paul.create('erp_purchase_order_line',{purchase_order:o.id,item:x.id,quantity:q,price:2,...v})).id); must(await U.paul.act('erp_purchase_order','erp_confirm_purchase_order',o.id),'confirm'); return {id:o.id,no:o.order_number,l:L};};
+export const receive=async(o,qs,by=U.cody,v=[])=>{const head=await one('select supplier,warehouse from erp_purchase_order where id=$1',[o.id]); const r=await by.create('erp_purchase_receipt',{supplier:head.supplier,warehouse:head.warehouse,receipt_date:D(0)}); for(const [n,q] of qs.entries()) if(q) await by.create('erp_purchase_receipt_line',{purchase_receipt:r.id,order_line:o.l[n],quantity:q,...v[n]}); return {...await by.act('erp_purchase_receipt','erp_post_receipt',r.id),id:r.id,no:r.receipt_number};};
+export const poOpen=async(l)=>Number((await one('select open_quantity q from erp_purchase_order_line where id=$1',[l])).q);
+export const postReceipt=(id,by=U.cody)=>by.act('erp_purchase_receipt','erp_post_receipt',id), reverseReceipt=(id)=>U.martin.act('erp_purchase_receipt','erp_reverse_receipt',id);
+export const postMove=(id,by=U.cody)=>by.act('erp_stock_movement','erp_post_movement',id), reverseMovement=(id)=>U.martin.act('erp_stock_movement','erp_reverse_movement',id);
+// sales orders
+export const so=async(w,ls,cu)=>{cu??=await customer(); const o=await U.sara.create('erp_sales_order',{customer:cu.id,order_date:D(0),warehouse:w.id,currency:'USD',reserve_stock:'when_confirmed'}); const L=[]; for(const [x,q] of ls) L.push((await U.sara.create('erp_sales_order_line',{sales_order:o.id,item:x.id,quantity:q,price:5})).id); must(await U.sara.act('erp_sales_order','erp_confirm_sales_order',o.id),'confirm'); return {id:o.id,no:o.order_number,l:L,cu};};
+export const resv=async(l)=>Number((await one('select reserved_quantity q from erp_sales_order_line where id=$1',[l])).q);
+export const deliver=(o,by=U.cody)=>by.act('erp_sales_order','erp_deliver',o.id), postDelivery=(id,by=U.cody)=>by.act('erp_delivery','erp_post_delivery',id);
+export const delLines=async(o)=>s.sql(`select l.id,l.delivery dl,l.quantity::float q,d.status from erp_delivery_line l join erp_delivery d on d.id=l.delivery where l.order_line=any($1) and d.kind='delivery' order by d.created_at`,[o.l]);
+export const deliverBy=async(w,o,l,q,by=U.cody)=>{const d=await by.create('erp_delivery',{customer:o.cu.id,delivery_date:D(0),warehouse:w.id}); await by.create('erp_delivery_line',{delivery:d.id,order_line:l,quantity:q}); return {...await postDelivery(d.id,by),id:d.id};};
+export const hold2=async(w,x,q,by=U.cody,b,o={})=>{const r=await by.act('erp_stock_balance','erp_hold_goods',await bal(w,x,b),{quantity:q,reason:'damaged_on_the_way',what_is_wrong:'broken',...o}); const h=await one('select id,hold_number no,responsible from erp_hold where item=$1 order by created_at desc,hold_number desc limit 1',[x.id]); return r.ok?{...r,...h}:r;};
+export const bal=async(w,x,b)=>(await one(`select id from erp_stock_balance where warehouse=$1 and item=$2 and ($3::text is null or batch=$3) order by on_hand desc`,[w.id,x.id,b?.id??null]))?.id;
+export const stb=async(w,x,b)=>{const r=await one(`select on_hand::float h,waiting::float w,held::float d,usable_here::float u from erp_stock_balance where warehouse=$1 and item=$2 and batch=$3`,[w.id,x.id,b.id]); return r?[r.h,r.w,r.d,r.u]:[0,0,0,0];};
+export const inspectGoods=async(w,x,q,p,by=U.ines,b)=>{const r=await by.act('erp_stock_balance','erp_inspect_goods',await bal(w,x,b),{quantity:q,plan:p}); const i=r.ok&&await one(`select id,inspection_number no,quantity::float q from erp_inspection where item=$1 and kind='in_stock' order by created_at desc,inspection_number desc limit 1`,[x.id]); return {...r,...i};};
+export const block=(b,why='smells wrong',by=U.quinn)=>by.act('erp_batch','erp_block_batch',b.id,{why}), unblock=(b,by=U.quinn)=>by.act('erp_batch','erp_unblock_batch',b.id);
+export const fillBatches=(m,by=U.cody)=>by.act('erp_stock_movement','erp_fill_in_batches',m), mlines=(m)=>s.sql(`select l.id,b.batch_number b,l.quantity::float q,l.hold from erp_stock_movement_line l left join erp_batch b on b.id=l.batch where stock_movement=$1 order by line_number`,[m]);
+export const draftMove=async(h,ls,by=U.cody)=>{const m=await by.create('erp_stock_movement',{movement_date:D(0),...h}); for(const [x,q,b] of ls) await by.create('erp_stock_movement_line',{stock_movement:m.id,item:x.id,quantity:q,...(b&&{batch:b})}); return m.id;};
+// counts
+export const count=async(w,ls,by=U.cody)=>{const c=await by.create('erp_stock_count',{warehouse:w.id}); const L=[]; for(const [x,q,b] of ls) L.push((await by.create('erp_stock_count_line',{stocktake:c.id,item:x.id,counted_quantity:q,...(b&&{batch:b.id})})).id); return {id:c.id,l:L};};
+export const postCount=(c,by=U.martin)=>by.act('erp_stock_count','erp_post_count',c.id);
+// Counting again (rule 20): the quantity is emptied and saved, then entered anew
+export const recount=async(c,n,q,by=U.cody)=>{const r=await by.patch('erp_stock_count_line',c.l[n],{counted_quantity:null}); return r.ok?by.patch('erp_stock_count_line',c.l[n],{counted_quantity:q}):r;};
+// the draft a decision made
+export const lastDoc=async(h,decision)=>(await one(`select stock_movement m from erp_stock_movement_line where hold=$1 order by id desc limit 1`,[h]))?.m;
+export const rdrafts=(h)=>s.sql(`select l.id,l.purchase_receipt doc,l.quantity::float q,r.status,r.receipt_number no from erp_purchase_receipt_line l join erp_purchase_receipt r on r.id=l.purchase_receipt where l.hold=$1 and r.status<>'reversal' order by r.receipt_number`,[h]);
+export const mdrafts=(h)=>s.sql(`select l.id,l.stock_movement doc,l.quantity::float q,m.status,m.reason,m.movement_number no from erp_stock_movement_line l join erp_stock_movement m on m.id=l.stock_movement where l.hold=$1 and m.status<>'reversal' order by m.movement_number`,[h]);
+// reports as the screens ask for them
+const ask=async(by,dataset,dimensions,measures,runtimeFilter)=>{const r=must(await by.call('POST','/analytics/dataset/query',{datasetName:dataset,selection:{dimensions,measures,runtimeFilter}}),'report'); return r.data.rows??r.data.data;};
+export const quality=async(x,by=U.quinn)=>(await ask(by,'erp_inspection',['supplier','item','unit','month'],['inspected','not_ok','not_ok_share'],{status:'done',kind:'received',hold:null,source_reversed:{$ne:true}})).filter(y=>{const z=JSON.stringify(y);return z.includes(x.code)||z.includes(x.id);}).map(y=>[Number(y.inspected),Number(y.not_ok),Number(y.not_ok_share)]);
+export const reasons=async(x)=>ask(U.quinn,'erp_hold',['reason','kind','unit','month'],['held','holds'],{status:{$ne:'cancelled'},item:x.id,$or:[{inspection:null},{'inspection.hold':null}]});
+export const file=async(u,name='note.png',type='image/png')=>{const b=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64'); const p=must(await u.call('POST','/storage/upload/presigned',{filename:name,mimeType:type,size:b.length}),'upload'); const r=await fetch(p.data.uploadUrl.startsWith('http')?p.data.uploadUrl:s.origin+p.data.uploadUrl,{method:'PUT',headers:p.data.headers,body:b}); must(await u.call('POST','/storage/upload/complete',{fileId:p.data.fileId}),'upload'); if(!r.ok) throw new Error('upload '+r.status); return p.data.fileId;};
+export const checks=(i)=>s.sql(`select id,what,kind,piece,value::float v,result,note,picture from erp_inspection_check where inspection=$1 order by position,piece`,[i]);
+export const I=(i)=>one(`select status,quantity::float q,look_at_quantity::float look,accepted_quantity::float acc,rejected_quantity::float rej,not_ok_quantity::float notok,plan,note from erp_inspection where id=$1`,[i]);
+export const glueBatch=async(w)=>{const x=await item('GLUE',{decimals:3,base_unit:'KGM',batch_tracked:true}),b=await batch(x,'L1'); must(await move({movement_type:'receipt',reason:'opening_stock',to_warehouse:w.id},[[x,10,b.id]]),'glue'); return b;};

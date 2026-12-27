@@ -27,7 +27,7 @@ export type ReadInput = (today: string, alive: () => Promise<unknown>, only?: st
  * - ⛔ **No condition on another record**, such as the status of the order of a line: for a job the platform may look for those records first, and that ends at a thousand. What has to be asked
  *   of the head is asked with the heads, 500 at a time.
  * - Rows about items that are planned by level are read, let go at once, and not counted.
- * - **For some items alone** (`only`) it reads the rows about these, the open suggestions to make that need them, and of the other items those that the bills reach from there down.
+ * - **For some items alone** (`only`) it reads the rows about these, the open suggestions to make that need them with the lines that say how much, and the items that the bills reach from these down.
  */
 export function reading({ api, whole, askedQuantity, dayOf }: ReadingUses): ReadInput {
   const MOST_ITEMS = 30_000;
@@ -99,26 +99,60 @@ export function reading({ api, whole, askedQuantity, dayOf }: ReadingUses): Read
     });
 
     /**
-     * Rule 264: "with what the active bills say of the suggestions to make that are still open". Those of what is made from these items, and every item that the bills reach from these and from
-     * them down: the days through all levels ask for them, and whether something is made from itself.
+     * Rule 264: "with what the active bills say of the suggestions to make that are still open". Those of what is made from these items, and every item that the bills reach from these down: the days
+     * through all levels ask for them.
+     *
+     * A screw can go into thousands of products, so of what is made from these items only the lines about these are read. The rest of those bills matters for one thing only: what is made from
+     * itself is not planned. Whether anything there can be is told by the different materials of each level alone, and only then are those bills read whole as well.
      */
     const readAround = async (ids: string[]) => {
-      const usedOn = await readAll('erp_bill_of_materials_line', { item: { $in: ids } }, ['bill']);
-      const usedBy = [...(await byId('erp_bill_of_materials', usedOn.map(({ bill }) => bill!), ['item', 'status'])).values()].filter(({ status }) => status === 'active');
+      const usedOn = await readAll('erp_bill_of_materials_line', { item: { $in: ids } }, [...BILL_LINE]);
+      const usedBy = [...(await byId('erp_bill_of_materials', usedOn.map(({ bill }) => bill!), [...BILL, 'status'])).values()].filter(({ status }) => status === 'active');
       const standing = (await readOf('erp_suggestion', 'item', usedBy.map(({ item }) => item!), { status: 'open', kind: 'make' }, ['item', 'warehouse', 'quantity', 'start_on', 'minimum_only']))
         .map(({ item, warehouse, quantity, start_on, minimum_only }) => ({ item: item!, place: warehouse!, quantity: whole(quantity), start_on: dayText(start_on)!, minimum_only: Boolean(minimum_only) }));
+      const planned = async (some: Iterable<string>) => [...(await byId('erp_item', some, [...ITEM, 'planned_by'])).values()].filter(({ planned_by }) => planned_by === 'need');
+      const made = (some: AppRecord<'erp_item'>[]) => some.filter(({ get_it_by }) => get_it_by === 'making').map(({ id }) => id);
+
+      const makers = await planned(standing.map(({ item }) => item));
+      const madeOf = new Set(makers.map(({ id }) => id));
+      const billsOfMakers = usedBy.filter(({ item }) => madeOf.has(item!));
+      /** Whether the bills come to an end below them. In a ring they never do, and nobody makes anything on more levels than this. */
+      const comesToAnEnd = async () => {
+        const MOST_LEVELS = 20;
+        let bills = billsOfMakers.map(({ id }) => id);
+        for (let level = 0; bills.length; level++) {
+          if (level === MOST_LEVELS) return false;
+          const materials = new Set<string>();
+          for (let i = 0; i < bills.length; i += 500) {
+            const each = { where: { bill: { $in: bills.slice(i, i + 500) } }, groupBy: ['item' as const], aggregations: [{ function: 'count' as const, alias: 'lines' }] };
+            for (const { item } of await api.object('erp_bill_of_materials_line').aggregate(each)) materials.add(item!);
+          }
+          bills = (await readOf('erp_bill_of_materials', 'item', made(await planned(materials)), { status: 'active' }, [])).map(({ id }) => id);
+        }
+        return true;
+      };
+      const linesAreEnough = await comesToAnEnd();
+
       const around = { standing, items: [] as AppRecord<'erp_item'>[], bills: [] as AppRecord<'erp_bill_of_materials'>[], lines: [] as AppRecord<'erp_bill_of_materials_line'>[] };
-      const seen = new Set<string>();
-      for (let next = [...ids, ...standing.map(({ item }) => item)]; next.length;) {
-        const level = [...(await byId('erp_item', next, [...ITEM, 'planned_by'])).values()].filter(({ planned_by }) => planned_by === 'need');
-        for (const id of next) seen.add(id);
-        const bills = await readOf('erp_bill_of_materials', 'item', level.filter(({ get_it_by }) => get_it_by === 'making').map(({ id }) => id), { status: 'active' }, [...BILL]);
-        const lines = await readOf('erp_bill_of_materials_line', 'bill', bills.map(({ id }) => id), {}, [...BILL_LINE]);
-        // One by one: a call takes 65,534 arguments at most in the sandbox, and there can be more lines than that.
-        for (const item of level) around.items.push(item);
+      // One by one: a call takes 65,534 arguments at most in the sandbox, and there can be more lines than that.
+      const add = (items: typeof around.items, bills: typeof around.bills, lines: typeof around.lines) => {
+        for (const item of items) around.items.push(item);
         for (const bill of bills) around.bills.push(bill);
         for (const line of lines) around.lines.push(line);
+      };
+      const seen = new Set<string>();
+      for (let next = linesAreEnough ? ids : [...ids, ...madeOf]; next.length;) {
+        const level = await planned(next);
+        for (const id of next) seen.add(id);
+        const bills = await readOf('erp_bill_of_materials', 'item', made(level), { status: 'active' }, [...BILL]);
+        const lines = await readOf('erp_bill_of_materials_line', 'bill', bills.map(({ id }) => id), {}, [...BILL_LINE]);
+        add(level, bills, lines);
         next = [...new Set(lines.map(({ item }) => item!))].filter((id) => !seen.has(id));
+      }
+      if (linesAreEnough) {
+        const others = billsOfMakers.filter(({ item }) => !seen.has(item!));
+        const theirs = new Set(others.map(({ id }) => id));
+        add(makers.filter(({ id }) => !seen.has(id)), others, usedOn.filter(({ bill }) => theirs.has(bill!)));
       }
       return around;
     };

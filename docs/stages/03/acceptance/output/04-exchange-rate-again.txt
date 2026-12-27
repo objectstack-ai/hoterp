@@ -1,0 +1,23 @@
+On ead3aecc, with #569 in it
+sys_exchange_rate entered by the administrator, corrected by another accounts manager: done
+   and one deleted: done
+sys_exchange_rate entered by an accounts manager, corrected by another accounts manager: done
+   and one deleted: done
+sys_exchange_rate entered by an accounts manager, corrected by the administrator: done
+   and one deleted: done
+erp_tax_rate entered by the administrator, corrected by another accounts manager: done
+   and one deleted: done
+erp_tax_rate entered by an accounts manager, corrected by another accounts manager: done
+   and one deleted: done
+erp_tax_rate entered by an accounts manager, corrected by the administrator: done
+   and one deleted: done
+erp_money_account entered by the administrator, corrected by another accounts manager: done
+   and one deleted: done
+erp_money_account entered by an accounts manager, corrected by another accounts manager: done
+   and one deleted: done
+erp_money_account entered by an accounts manager, corrected by the administrator: done
+   and one deleted: done
+WRITE ok   sys_exchange_rate: create: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   sys_exchange_rate: change: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+WRITE ok   sys_exchange_rate: delete: ["Accounts manager","HotERP Administrator","administers the installation, no position"]
+44 answers as calculated, 0 not

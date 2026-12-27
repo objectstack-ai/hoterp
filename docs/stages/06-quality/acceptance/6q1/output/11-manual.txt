@@ -1,0 +1,21 @@
+erp_making_lists.md 56 names, not found: ['On a phone,', '⋯', 'An operation where all is reported is not in this list any more']
+erp_making_lists.zh-Hans.md 58 names, not found: ['已经全部报工的工序不再出现在这个列表里', '⋯', '在手机上']
+erp_making_reporting.md 46 names, not found: ['Tick Report Anyway', 'More than 12 hours since Start', 'Report fewer pieces', 'Only minutes']
+erp_making_reporting.zh-Hans.md 46 names, not found: ['只报分钟数', '开工到现在超过 12 小时', '少报几件']
+erp_making_work_orders.md 90 names, not found: ['An inspection plan on an operation that is not a reported one', '… operations with number …', 'For Work Order Material', 'Deleting an operation that has reports', 'Deleting a material that was issued, brought back or taken', 'At most 200 materials']
+erp_making_work_orders.zh-Hans.md 89 names, not found: ['删除已经领用、退回或扣减过的用料', '编辑', '删除已有报工的工序', '给不报工的工序设置检验方案']
+erp_quality_blocked_batches.md 20 names, not found: ['Still possible']
+erp_quality_blocked_batches.zh-Hans.md 20 names, not found: ['不能做', '不再计入', '仍然可以做']
+erp_quality_held_goods.md 68 names, not found: ['Goods bought for a sales order or a work order', '… is not released yet']
+erp_quality_held_goods.zh-Hans.md 66 names, not found: ['编辑', '为销售订单或生产工单采购的货物']
+erp_quality_inspections.md 64 names, not found: ['If a check is not OK', 'After the last operation', 'What is rejected is held', 'What is OK goes on']
+erp_quality_inspections.zh-Hans.md 66 names, not found: ['不合格的扣留', '编辑', '合格的转到下一步', '如果有项目不合格']
+erp_quality_plans.md 45 names, not found: ['New Inspection Plan', 'A plan without checks']
+erp_quality_plans.zh-Hans.md 42 names, not found: ['没有检验项目的方案', '编辑', '新建检验方案']
+erp_quality_start.md 25 names, not found: ['Write one plan', 'A stock movement']
+erp_quality_start.zh-Hans.md 25 names, not found: ['先写一个检验方案', '入库的出入库单']
+erp_quality_suppliers.md 44 names, not found: ['A second inspection is not counted again', 'When that person has left', 'What came without inspection is not in the report', 'Compare percentages, not quantities', 'Pieces that a supplier has worked on for you']
+erp_quality_suppliers.zh-Hans.md 39 names, not found: ['第二次检验不再计算', '供应商为你加工的工件', '请比较百分比，不要比较数量', '免检收货的货物不在报表里', '如果这个人已经离开']
+
+What is left over in these lists was looked at one by one. It is the first words of a paragraph, the buttons Edit and New of the platform, and one message:
+"… is not released yet" on erp_quality_held_goods.md. HotERP says "WO-000102 has not been released yet. Release it first." (issue 560)

@@ -502,6 +502,9 @@ export const AccountsManagerPermissions = definePermissionSet({
   systemPermissions: ['erp_enter_money', 'erp_manage_money', 'erp_accept_differences', 'erp_see_costs', 'erp_set_costs', 'erp_see_sales_prices', 'erp_see_credit', 'erp_see_margins', 'erp_see_customer_hold'],
   rowLevelSecurity: [
     ...deletesAll('erp_sales_bill', 'erp_purchase_bill', 'erp_customer_payment', 'erp_supplier_payment', 'erp_payment_terms', 'erp_tax_rate', 'erp_bill_category', 'erp_money_account'),
+    // The platform's own object, and not open as ours are: without these, a rate is changed and deleted by the one who entered it only.
+    { name: 'sys_exchange_rate_edit_all', object: 'sys_exchange_rate', operation: 'update', using: 'id != null' },
+    ...deletesAll('sys_exchange_rate'),
     ...costEntriesOf('all', 'kind != null'),
   ],
 });

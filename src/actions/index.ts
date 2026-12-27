@@ -65,10 +65,10 @@ export {
 export { PrintDepositRequest } from './print-deposit-request.action.js';
 export { PrintPaymentReceipt, PrintSalesBill } from './print-money.action.js';
 export { CustomerMoney, CustomerToMatch, SupplierMoney, SupplierToMatch } from './party-money.action.js';
-export { ChangeSalesBillDueDate, PostSalesBill, ReverseSalesBill } from './sales-bills.action.js';
+export { ChangeSalesBillDueDate, PostSalesBill, ReceiveForSalesBill, ReverseSalesBill } from './sales-bills.action.js';
 export {
   AcceptDifference, BillBoughtGoods, BillBoughtLines, BillPurchaseLines, BillPurchaseOrders, BillReceipts, ChangePurchaseBillDueDate, CreditBoughtLines, CreditPurchaseBill,
-  CreditPurchaseLines, CreditPurchaseOrders, PayPayables, PostPurchaseBill, ReversePurchaseBill, SettleBoughtLines, SettlePurchaseLines,
+  CreditPurchaseLines, CreditPurchaseOrders, PayPayables, PayPurchaseBill, PostPurchaseBill, ReversePurchaseBill, SettleBoughtLines, SettlePurchaseLines,
 } from './supplier-bills.action.js';
 export { OrderOutsideWork } from './order-outside-work.action.js';
 export { PrintShippingNote } from './print-shipping-note.action.js';

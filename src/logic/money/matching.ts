@@ -2,7 +2,7 @@ import { fromCoins, inCoins } from '../amounts.js';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { dayText } from '../days.js';
 import { inChunks, rowsById } from '../records.js';
-import { takeOpenItems, writeOpen, type OpenItemObject } from './behind.js';
+import { takeOpenItems, writeOpen, type OpenItemObject, type Settled } from './behind.js';
 
 /**
  * What is owed and how it is settled: open items, their entries, matches, write-offs and their undoing, by rules 56, 59 and 63 to 68 of docs/stages/03/design.md. Everything that writes
@@ -52,6 +52,8 @@ interface Entry {
   kind: 'posted' | 'matched' | 'written_off';
   entry_date: string;
   matched?: Matched;
+  /** The other item of a match. */
+  other?: Item;
   match_number?: string | null;
   reason?: string | null;
   reverses?: string;
@@ -168,26 +170,55 @@ export const booksOfDocument = async (ctx: Ctx, object: OpenItemObject, document
   };
 };
 
+const PARTS = ['paid_amount', 'credited_amount', 'written_off_amount'] as const;
+type Part = (typeof PARTS)[number];
+const isMoney = (item: Item) => item.kind === 'payment' || item.kind === 'deposit';
+/** What a settled part counts as. A document and its reversal settle each other with nothing: the bill is *Reversed*, and not paid or credited. */
+const partOf = (item: Item, { kind, other }: Entry): Part | undefined => {
+  if (kind === 'written_off') return 'written_off_amount';
+  if (!other || item.kind === 'reversal' || other.kind === 'reversal') return undefined;
+  return isMoney(item) || isMoney(other) ? 'paid_amount' : 'credited_amount';
+};
+/** Whether a bill is paid, in one word. Nothing for a credit or a payment, and nothing for a bill that was reversed. What is paid in part and credited for the rest is paid. */
+const stateOf = (item: Item, left: bigint, parts: Record<Part, bigint>) => {
+  if (!['bill', 'opening'].includes(item.kind) || Number(item.amount) <= 0) return null;
+  if (left > 0n) return parts.paid_amount ? 'partly_paid' : 'open';
+  return parts.paid_amount ? 'paid' : parts.credited_amount ? 'credited' : parts.written_off_amount ? 'written_off' : null;
+};
+
 const booksOf = (ctx: Ctx, object: OpenItemObject, items: Map<string, Item>, entries: Row[], closed_through: string | null) => {
   const [field, party] = [ownField(object), partyField(object)];
   const left = new Map<Item, bigint>(); // in the smallest coin
+  const settled = new Map<Item, Record<Part, bigint>>();
   const latest = new Map<Item, string>();
   const added: Item[] = [];
   const written: ({ item: Item; amount: number; currency: string } & Entry)[] = [];
   const later = (item: Item, date: string) => { if (!latest.has(item) || latest.get(item)! < date) latest.set(item, date); };
-  for (const item of items.values()) left.set(item, inCoins(item.open_amount, item.currency));
+  const begin = (item: Item, open: unknown) => {
+    left.set(item, inCoins(open, item.currency));
+    settled.set(item, Object.fromEntries(PARTS.map((part) => [part, inCoins(item[part] ?? 0, item.currency)])) as Record<Part, bigint>);
+  };
+  for (const item of items.values()) begin(item, item.open_amount);
   for (const entry of entries) later(items.get(entry[field])!, dayText(entry.entry_date));
   const enter = (item: Item, coins: bigint, entry: Entry) => {
-    if (entry.kind !== 'posted') left.set(item, left.get(item)! + coins);
+    if (entry.kind !== 'posted') {
+      left.set(item, left.get(item)! + coins);
+      const part = partOf(item, entry);
+      if (part) settled.get(item)![part] -= coins;
+    }
     later(item, entry.entry_date);
     written.push({ item, amount: fromCoins(coins, item.currency), currency: item.currency, ...entry });
   };
   const openOn = (item: Item) => fromCoins(left.get(item)!, item.currency);
+  const settledOn = (item: Item): Settled => {
+    const parts = settled.get(item)!;
+    return { ...(Object.fromEntries(PARTS.map((part) => [part, fromCoins(parts[part], item.currency)])) as Record<Part, number>), payment_state: stateOf(item, left.get(item)!, parts) };
+  };
 
   /** A new open item, and its entry *posted*. ⛔ Not for an amount of zero (rule 56). */
   const add = ({ kind, party: whose, currency, date, due_date, amount, order, source_line_number }: NewItem): Item => {
     const item: Item = { [party]: whose, kind, currency, item_date: date, due_date: due_date ?? null, amount, order: order ?? null, source_line_number: source_line_number ?? null };
-    left.set(item, inCoins(amount, currency));
+    begin(item, amount);
     added.push(item);
     enter(item, left.get(item)!, { kind: 'posted', entry_date: date });
     return item;
@@ -205,8 +236,8 @@ const booksOf = (ctx: Ctx, object: OpenItemObject, items: Map<string, Item>, ent
     let entry_date = latest.get(above)! > latest.get(below)! ? latest.get(above)! : latest.get(below)!;
     if (closed_through && entry_date <= closed_through) entry_date = new Date(Date.parse(closed_through) + 86_400_000).toISOString().slice(0, 10);
     const matched = { above, below };
-    enter(above, -coins, { kind: 'matched', entry_date, matched });
-    enter(below, coins, { kind: 'matched', entry_date, matched });
+    enter(above, -coins, { kind: 'matched', entry_date, matched, other: below });
+    enter(below, coins, { kind: 'matched', entry_date, matched, other: above });
     return entry_date;
   };
 
@@ -237,17 +268,21 @@ const booksOf = (ctx: Ctx, object: OpenItemObject, items: Map<string, Item>, ent
 
   /** Rule 66: the opposite of these entries, dated `today`. For a match, both of its entries are given. */
   const undo = (undone: Row[], today: string) => {
-    for (const { id, kind, amount, match_number, reason, source_object, source_record, source_document_number, [field]: whose } of undone) {
+    // Both entries of a match have its number.
+    const items_of = new Map<string, string[]>();
+    for (const { kind, match_number, [field]: whose } of undone) if (kind === 'matched') items_of.set(match_number, [...(items_of.get(match_number) ?? []), whose]);
+    for (const entry of undone) {
+      const { id, kind, amount, match_number, reason, source_object, source_record, source_document_number, [field]: whose } = entry;
       const item = items.get(whose)!;
-      enter(item, -inCoins(amount, item.currency), { kind, entry_date: today, match_number, reason, reverses: id, source: { source_object, source_record, source_document_number } });
+      enter(item, -inCoins(amount, item.currency), { kind, entry_date: today, match_number, reason, reverses: id, other: items.get(items_of.get(match_number)?.find((one) => one !== whose) ?? ''), source: { source_object, source_record, source_document_number } });
     }
   };
 
   /** Step 3: writes what is left of the items, by id, and inserts the new ones, whose document `source` is. */
   const writeItems = async (source?: Source) => {
-    for (const item of items.values()) await writeOpen(ctx, object, item as Row, openOn(item));
+    for (const item of items.values()) await writeOpen(ctx, object, item as Row, openOn(item), settledOn(item));
     for (const some of inChunks(added, 100)) {
-      const saved = (await rowsOf(ctx, object).insert(some.map((item) => ({ ...item, ...source, open_amount: openOn(item) })))) as Row[];
+      const saved = (await rowsOf(ctx, object).insert(some.map((item) => ({ ...item, ...source, open_amount: openOn(item), ...settledOn(item) })))) as Row[];
       // By the line of the payment, since nobody says in which order they are answered. A document has one item without a line at most.
       for (const item of some) Object.assign(item, saved.find((one) => (one.source_line_number ?? null) === item.source_line_number));
     }
@@ -272,10 +307,10 @@ const booksOf = (ctx: Ctx, object: OpenItemObject, items: Map<string, Item>, ent
       }
       return numbers.get(matched)!;
     };
-    const rows = written.map(({ item, matched, source: undone, ...entry }) => {
+    const rows = written.map(({ item, matched, other, source: undone, ...entry }) => {
       const { source_object, source_record, source_document_number } = source ?? undone ?? (item as unknown as Source);
       return {
-        match_number: matched ? numberOfMatch(matched) : null, ...entry, [field]: item.id, source_object, source_record, source_document_number, posted_by: ctx.user!.id, posted_at: now,
+        match_number: matched ? numberOfMatch(matched) : null, ...entry, [field]: item.id, settled_with: other?.id ?? null, source_object, source_record, source_document_number, posted_by: ctx.user!.id, posted_at: now,
       };
     });
     for (const some of inChunks(rows, 100)) await rowsOf(ctx, `${object}_entry`).insert(some);

@@ -1,0 +1,21 @@
+STATES ok   one bill for two deliveries is there: true
+STATES         [{"bill_number":"SB-000006","deliveries":["DL-000005","DL-000006"]}]
+STATES ok   a part payment is there: true
+STATES         [{"no":"SB-000002","amount":2896.98,"open":1396.98},{"no":"SB-000004","amount":2328.2,"open":2230.2}]
+STATES ok   an overpayment is there: true
+STATES         [{"name":"Quillwater Home Stores","no":"CP-000001","kind":"payment","amount":-640,"open":0},{"name":"Hollis Dental Practice","no":"CP-000002","kind":"deposit","amount":-1814.72,"open":0},{"name":"Summit Coworking","no":"CP-000003","kind":"payment","amount":-1500,"open":0},{"name":"Millbrook Public Library","no":"CP-000004","kind":"payment","amount":-1560,"open":-8},{"name":"Lantern House Hotel","no":"CP-000005","kind
+STATES ok   a deposit used by two bills is there: true
+STATES         [{"deposit":"CP-000002","kind":"deposit","bills":["SB-000007","SB-000008"]}]
+STATES ok   a credit for returned goods is there: true
+STATES         [{"bill_number":"SB-000005","total":98,"items":["Oak Chair"]}]
+STATES ok   a supplier in EUR is there: true
+STATES         [{"name":"Hartmann Holzöle","bill_number":"PB-000008","total":809.45,"company":899.39}]
+STATES ok   goods received and not billed is there: true
+STATES         [{"order_number":"PO-000015","code":"HDL-128","received":50,"billed":0},{"order_number":"PO-000017","code":"SRV-PWD","received":8,"billed":0},{"order_number":"PO-000024","code":"BRD-WAL-18","received":14,"billed":0},{"order_number":"PO-000023","code":"BRD-WAL-18","received":12,"billed":0}]
+STATES ok   a bill ahead of its goods is there: true
+STATES         [{"order_number":"PO-000009","code":"RUN-450","received":0,"billed":20}]
+STATES ok   a customer with a credit limit is there: true
+STATES         [{"code":"C-2002","name":"Summit Coworking","credit_limit":4500,"on_hold":false},{"code":"C-2006","name":"Lantern House Hotel","credit_limit":5000,"on_hold":false},{"code":"C-2007","name":"Quillwater Home Stores","credit_limit":10000,"on_hold":false},{"code":"C-2009","name":"Riverside School District","credit_limit":8000,"on_hold":false}]
+STATES ok   a customer over the limit is there: true
+STATES      Credit Limits: {"currency":"USD","customers":[{"code":"C-2002","customer":"Summit Coworking","on_hold":null,"missing":null,"owed":"4960.70","limit":"4500.00","left":"-460.70","used":"110 %"},{"code":"C-2007","customer":"Quillwater Home Stores","on_hold":null,"missing":null,"owed":"6917.30","limit":"10000.00","left":"3082.70","used":"69 %"},{"code":"C-2006","customer":"Lantern House Hotel","on_hold":null,"missing":null,"owed":"2390.94","limit":"5000.00","left":"2609.06","used":"47 %"},{"code":"C-2009","customer":"Riverside School District","on_hold":null,"missing":null,"owed":"3699.60","limit":"8000.00","left":"4300.40","used":"46 %"},{"code":"C-2008","customer":"Atelier Corvane","on_hold":"On Hold","missing":null,"owed":"2597.78","limit":null,"left":null,"used":null}]}
+10 answers as calculated, 0 not
