@@ -301,8 +301,10 @@ Four permission sets, assigned through positions. "Read" of an object includes i
   inspect*, is there and not under Quality.
 - **On a phone** HotERP opens with the menu of the module that this person used last on it, and the first time with that of the
   page they see first on a computer. So the daily work is one tap away.
-- **This menu waits for the platform** ([#46242](https://github.com/objectstack-ai/objectstack/issues/46242)). Until HotERP runs
-  on a version that has it, the menu stays as it is in 0.3.0, and none is built in between.
+- **This menu waits for the platform.** HotERP moves to modules once the platform has what *Missing in the platform* calls
+  needed before that. Until then the menu stays as it is in 0.3.0, and none is built in between. A customer whose administrator has
+  changed the menu keeps the menu they made, without modules, until the administrator restores HotERP's own; the release note
+  says so.
 - **On hand** hides combinations at zero, shows item, its code, warehouse, quantity with its unit, batch and expiry, and is
   sorted by item code. **Reorder levels** are sorted by item code, *Running low* by the suggested quantity, largest first. On
   the page of a warehouse a person sorts the stock by the column *Item Code*.
@@ -444,9 +446,10 @@ barcode field are validations or short hooks. The notice of rule 25 is a flow th
 | Many balance rows written in one call, each with its own quantity and condition ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)) | one call for each row; a large transfer has a target of its own |
 | A person's yes to an agent's Post over MCP: no agent can ask for it on 19.0.0 ([#34321](https://github.com/objectstack-ai/objectstack/issues/34321)) | the agent prepares the draft, and the person opens it in HotERP and presses Post; an agent's Post is refused |
 | A refusal in words for people when an import has a column the person may not write ([#44692](https://github.com/objectstack-ai/objectstack/issues/44692)) | the manual says who may import a unit cost |
-| Modules in the app menu, and on a phone the module used last ([#46242](https://github.com/objectstack-ai/objectstack/issues/46242)) | the menu of 0.3.0 stays until then |
-| A menu that is divided into areas can be changed by a customer: in the design mode, which today edits only a menu without areas, and by another package, whose entries are not shown in one | the customer's administrator cannot rename, hide, move or add an entry; what a person sees still follows from their positions. Needed before customers use the menu |
-| Labels in areas read from the translation files | the menu holds its English and its Chinese itself; a further language needs the platform |
+| Modules in the app menu, and on a phone the module used last ([#46242](https://github.com/objectstack-ai/objectstack/issues/46242)) | needed before HotERP moves to modules |
+| Translations of the names of modules and of the entries in them ([#46245](https://github.com/objectstack-ai/objectstack/issues/46245)) | needed before HotERP moves to modules |
+| The design mode edits the menu inside a module | needed before HotERP moves to modules, because administrators can change the menu today. Adding, renaming, sorting and deleting modules there may come later |
+| Entries that another package adds to a menu with modules are shown | needed before a customer adds a package of their own |
 
 **To try in the skeleton PR, before a card relies on it:** the hourly check's write starts the notice flow; the import finds a
 line's document and item by number and code; Copy resets status and number and brings the lines along; a stock list for a chosen
