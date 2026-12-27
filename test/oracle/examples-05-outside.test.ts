@@ -611,6 +611,34 @@ describe('ordering, sending, receiving', () => {
     expect(orderOutside('W', COAT, 'none')).toEqual([]);
   });
 
+  it('EX-05-127 half a piece is not confirmed', () => {
+    beginOutside(undefined, 1);
+    usualOrder();
+    buy('P', [workLine(2.5)], { partner: BRIGHT });
+    expect(model.outside.order([{ order: 'W', operation: COAT }], 'Q')).toMatchObject({ ok: true, made: ['Q-1'] });
+    expect(model.confirm('P')).toEqual(refusedBy(272));
+    expect(setLine('P', 1, { quantity: 2, operation: { order: 'W', number: COAT } })).toEqual(OK);
+    for (const id of ['P', 'Q-1']) confirm(id);
+    expect([coat()[0], coat()[6], notNeeded()]).toEqual([20, 20, []]);
+    expect(orderOutside('W', COAT, 'none')).toEqual([]);
+  });
+
+  it('EX-05-128 one more from the first supplier', () => {
+    model.saveItem({ ...model.item('COATING'), mayExceed: 20 });
+    usualOrder();
+    coating('P', 10);
+    sent(10);
+    expect(receiveWork('P', 10)).toEqual(OK);
+    reopen('W');
+    expect(setOperation('W', COAT, { service: undefined })).toEqual(OK);
+    release('W');
+    expect(did('W', WELD, 8)).toEqual(OK);
+    expect(receiveWork('P', 1)).toEqual(OK);
+    expect([model.order('P').lines[0].ordered, model.order('P').lines[0].delivered]).toEqual(['10', '11']);
+    expect(did('W', COAT, 9)).toEqual(OK);
+    expect(model.making.order('W').operations.find(({ number }) => number === COAT)!.good).toBe('20');
+  });
+
   it('EX-05-105 who reads the supplier', () => {
     // The model has no rights on suppliers. What a print shows is on the issue.
     expect(model.saveSupplier({ code: BRIGHT, name: 'Bright Coating', address: 'Mill Lane 4' })).toEqual(OK);
