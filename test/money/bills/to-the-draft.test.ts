@@ -42,12 +42,16 @@ describe('A draft that is alone opens', () => {
     expect(after(credited)).toEqual(to('erp_purchase_bill', credited.data.drafts[0].id));
   });
 
-  it('after Bill for a customer', async () => {
+  it('after Bill and Credit for a customer', async () => {
     const { sold } = both;
     const order = await sold.ordered({ lines: DESK });
-    await sold.delivered(order.lines[0], 4);
+    const delivery = await sold.delivered(order.lines[0], 4);
     const billed = await sold.bill(order);
     expect(after(billed)).toEqual(to('erp_sales_bill', billed.data.drafts[0].id));
+    await sold.posted(billed.data.drafts[0]);
+    await sold.back(delivery, 1);
+    const credited = await sold.credit(order);
+    expect(after(credited)).toEqual(to('erp_sales_bill', credited.data.drafts[0].id));
   });
 
   it('after Pay on ticked payables', async () => {
