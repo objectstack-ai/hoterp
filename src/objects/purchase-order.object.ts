@@ -16,7 +16,7 @@ export const PurchaseOrder = ObjectSchema.create({
   stageField: false,
   pinOverview: false, // see src/pages/lines.ts
   closedStates: ORDER_CLOSED_STATES,
-  // A phone shows the first three after the number.
+  // A phone shows the first three after the number, but only where a list declares no columns: a card follows the columns of its list.
   highlightFields: ['order_number', 'supplier', 'status', 'order_date', 'total', 'revision'],
   searchableFields: ['order_number', 'note'],
   enable: { files: true, clone: false }, // our own Copy brings the lines along

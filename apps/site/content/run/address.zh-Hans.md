@@ -3,6 +3,8 @@ title: 网址和 HTTPS
 description: 给 HotERP 一个在公司网络或互联网上使用的网址，并加密连接。
 ---
 
+⚠️ **预览版不适用。** 预览版只供试用，用 `pnpm dev` 启动，做法见[试用演示公司](/zh-Hans/docs/try)。本页的步骤用于 Docker 安装，以后的版本才会提供。
+
 安装之后，HotERP 的网址是 `http://localhost:8080`，只能在服务器本机上使用。别人能不能用，取决于两件事：HotERP 知道的网址，以及连接方式。
 
 ## 网址

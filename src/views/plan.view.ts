@@ -55,7 +55,7 @@ export const PlanLateLineViews = defineView({
     ...grid('erp_plan_late_line'),
     label: 'Late for Customers',
     columns: [
-      { field: 'document', link: true }, { field: 'customer' }, { field: 'day' }, { field: 'possible_on' }, { field: 'item' }, { field: 'quantity' }, { field: 'waits_for' }, { field: 'warehouse' },
+      { field: 'document', link: true }, { field: 'customer' }, { field: 'item' }, { field: 'day' }, { field: 'possible_on' }, { field: 'quantity' }, { field: 'waits_for' }, { field: 'warehouse' },
     ],
     userFilters: filters('customer', 'item', 'warehouse'),
     sort: [{ field: 'day', order: 'asc' }, { field: 'document', order: 'asc' }],

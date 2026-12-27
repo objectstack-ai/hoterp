@@ -36,8 +36,8 @@ export const MaintenanceJobViews = defineView({
       label: 'My Maintenance Jobs',
       type: 'grid',
       data,
-      // On a phone: what, on which machine, and what makes it urgent.
-      columns: ['subject', 'equipment', 'machine_stands_still', 'overdue', 'planned_for', 'status', 'waiting_for', 'job_number'].map((field) => ({ field, link: field === 'subject' })),
+      // On a phone: what, on which machine, and whether it has begun. The heading below says what makes it urgent.
+      columns: ['subject', 'equipment', 'status', 'machine_stands_still', 'overdue', 'planned_for', 'waiting_for', 'job_number'].map((field) => ({ field, link: field === 'subject' })),
       filter: [unfinished, { field: 'assigned_to', operator: 'equals', value: '{current_user_id}' }],
       sort: mostUrgent, conditionalFormatting,
       // The heading says on a phone what the colour says on a computer: cards have none (objectstack-ai/objectstack#44867).

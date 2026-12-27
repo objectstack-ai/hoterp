@@ -12,10 +12,8 @@ export const en = {
 
   title: <>From the order to the payment, in one system.</>,
   intro: 'HotERP is an open-source ERP for small manufacturers and traders: buying, stock, production, quality, delivery and bills, all in one place, on your own server.',
-  /** Asked for on 2026-12-27 by repo:hoterp@os-wangyibo. It stays when a version is released, until somebody decides otherwise. */
-  preview: { label: 'Preview version', text: 'You can try it, but do not run your business on it yet.', more: 'What is finished, and what is not' },
-  /** The notice of the README. It stands with the state of each part. */
-  notice,
+  /** While the README has its notice. The banner on every page says that this is a preview version, so this line only adds what that means and leads to the state of each part. */
+  notice: notice && { short: 'Until its final acceptance nobody promises that your data survives an update.', more: 'What is finished, and what is not', full: notice },
   run: 'Run it on your computer',
   manual: 'Read the manual',
   languages: '',
@@ -125,7 +123,7 @@ export const en = {
   yours: {
     title: 'Yours to run, and yours to change',
     parts: [
-      ['On your own server', 'It keeps its data in your own PostgreSQL. The Apache-2.0 licence lets you use and change all of it. An installation with Docker is not ready yet, and comes after the first version.', 'How to run it', '/install'],
+      ['On your own server', 'It keeps its data in your own PostgreSQL. The data stays with you, and Apache-2.0 lets you use and change all of it.', 'Try it on your computer', '/try'],
       [
         'Changed in a sentence',
         '“We want to see on every item on which shelf it lies.” From that sentence an AI agent added the field to a running HotERP, and it was still there after the next update. You can also add it yourself, in a file you can read.',

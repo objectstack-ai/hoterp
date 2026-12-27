@@ -45,8 +45,8 @@ for (const [screen, use, item] of [['a desktop', {}, 'Desk'], ['a phone', iPhone
       await expect(page.getByText('To order: 60, up to the target of 60.').first()).toBeVisible();
 
       await page.goto(`${HOTERP()}/erp_reorder_level/view/running_low`);
-      // Usable and projected, then on the desktop the minimum, and suggested.
-      const quantities = [0, 0, ...(screen === 'a desktop' ? [20] : []), 60].map((quantity) => String.raw`(?<!\d)${quantity}\s*piece`).join('.*');
+      // Usable, projected and suggested, and on the desktop the minimum.
+      const quantities = [0, 0, 60, ...(screen === 'a desktop' ? [20] : [])].map((quantity) => String.raw`(?<!\d)${quantity}\s*piece`).join('.*');
       await expect(page.locator('main')).toContainText(new RegExp(`${item}.*Main Warehouse.*${quantities}`));
     });
   });

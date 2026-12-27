@@ -37,8 +37,8 @@ Tick both. On a phone, accept the earlier one first.
 Before a suggestion is accepted, HotERP looks at stock, orders and needs again. So nothing is ordered twice, also when two people press at the same moment or somebody has ordered by
 hand. What was left alone is named after you press, and the others go on. If none can be accepted, nothing is made, and a message says why.
 
-One case is different: if a new plan has taken away one of the ticked suggestions since you opened the list, nothing is made of the others either. So refresh a list that has been open for a
-while before you tick.
+One case is different: if a new plan has taken away one of the ticked suggestions since you opened the list, nothing is made of the others either. The message says how many
+are gone, and the others stay ticked. Press the button again to accept those.
 
 | Reason | What to do |
 |---|---|
@@ -60,7 +60,8 @@ If more is needed than the plan knew, the suggestion is accepted, and the next p
 | **… is inactive. Choose another supplier** | The supplier that you chose in the dialog is inactive. Nothing was made. Choose another one |
 | **Nothing is planned, because no active main warehouse for planning is chosen** | Choose one in **HotERP Settings** and press **Calculate** |
 | **The plan is being written just now** | A new plan is being written, or others are accepting many suggestions at the same moment. Nothing was made. Try again in a minute |
-| **This record does not exist, or you do not have access to it** | A new plan was calculated since you opened the list, and one of the ticked suggestions is not in it any more. Nothing was made. Refresh the list and tick again |
+| **1 of the 50 selected records no longer exists, or you do not have access to it** | A new plan was calculated since you opened the list, and one of the ticked suggestions is not in it any more. Nothing was made. Close the message and press the button again: the others are still ticked |
+| **This record does not exist, or you do not have access to it** | The same, for a single suggestion. The list shows what the new plan suggests |
 
 ## Afterwards
 

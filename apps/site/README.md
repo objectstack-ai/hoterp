@@ -45,9 +45,9 @@ the browser set to Chinese. Its data is English, so the names of the items, ware
 page says so.
 
 The home page follows one order from the customer to the payment. It was walked through the demo company; the numbers of its documents stand in
-`lib/home/en.tsx`. ⛔ The page goes live only with a release that has every step of it. Above its buttons it says that this is a preview version
-(asked for on 2026-12-27 by repo:hoterp@os-wangyibo). That is written in `lib/home` and does not go away with a release. As long as the README says at
-its top that there is no release yet, the same words stand under *What it covers, and how far each part is*.
+`lib/home/en.tsx`. ⛔ The page goes live only with a release that has every step of it. As long as the README says at its top that
+HotERP is a preview version, a banner on every page says so, one line above the buttons says what that means for your data, and the words of the
+README stand under *What it covers, and how far each part is*.
 There each stage has its state from the roadmap. What each stage does is written in `lib/home`, and the build stops when a stage has no text there.
 
 **What is said about AI is only what was tried on the demo company**, together with what a person has to confirm. HotERP brings no chat of its

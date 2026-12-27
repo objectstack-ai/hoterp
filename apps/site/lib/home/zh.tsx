@@ -8,8 +8,8 @@ import { notice, stages } from '@/.collected/home.json';
 
 /** What this page takes from the README and the roadmap, by its English. */
 const COLLECTED: Record<string, string> = {
-  "No version is released yet. Stock, purchasing and sales, bills and payments, production, planning, quality and maintenance are built and accepted. The first version waits for the platform's next official version, because on the current one a number such as 1.05 that is typed into a table of lines can be stored as 15. Until the first version HotERP is for trying, not for running your business on it.":
-    '尚未发布任何版本。库存、采购和销售、账单和收付款、生产、计划、质量和设备维护都已完成并通过验收。第一个版本要等平台的下一个正式版，因为目前的正式版有个问题：在明细表里输入 1.05 这样的数字，可能会存成 15。第一个版本发布之前，HotERP 只供试用，请不要用它管理实际业务。',
+  "This is a preview version. HotERP is still being developed, and no version is released yet. Try it, but do not run your business on it before it has passed its final acceptance: nobody promises until then that your data survives an update.":
+    '当前为预览版。HotERP 仍在开发，还没有发布任何版本。可以试用，但在通过最终验收之前，请不要用它管理实际业务：在那之前，没有人保证更新后你的数据还在。',
 
   Stock: '库存',
   'Purchasing and sales': '采购和销售',
@@ -47,8 +47,7 @@ export const zh: HomeText = {
     </>
   ),
   intro: 'HotERP 是面向小型制造企业和贸易商的开源 ERP。采购、库存、生产、质量、发货和账单都在一起，部署在你自己的服务器上。',
-  preview: { label: '当前为预览版', text: '可以试用，请先不要用它管理实际业务。', more: '哪些已经完成，哪些还没有' },
-  notice: notice && zhOf(notice),
+  notice: notice && { short: '通过最终验收之前，不保证更新后你的数据还在。', more: '哪些已经完成，哪些还没有', full: zhOf(notice) },
   run: '在你的电脑上试用',
   manual: '阅读用户手册',
   languages: '界面和文档都有简体中文。演示公司的数据只有英文。本页截图里的物料、客户、仓库和人名是为展示而翻译的。',
@@ -155,7 +154,7 @@ export const zh: HomeText = {
   yours: {
     title: '自己部署，也可以自己改',
     parts: [
-      ['在你自己的服务器上', '数据存放在你自己的 PostgreSQL 里。Apache-2.0 许可证允许你使用和修改全部代码。Docker 安装还没有准备好，放在第一个版本之后。', '怎么运行', '/install'],
+      ['在你自己的服务器上', '数据存放在你自己的 PostgreSQL 里，留在你手里。Apache-2.0 许可证允许你使用和修改全部代码。', '在自己的电脑上试用', '/try'],
       [
         '一句话就能改',
         '“我们想在每个物料上看到它放在哪个货架。”AI 根据这句话，给运行中的 HotERP 加上了这个字段，下一次更新之后它还在。你也可以自己改：定义写在文件里，看得懂。',
