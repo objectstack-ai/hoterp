@@ -286,6 +286,7 @@ Four permission sets, assigned through positions. "Read" of an object includes i
   Stock, Production, Planning, Maintenance, Money, Costs, Quality, Master Data. The app menu at the top left names the module
   that is open and is where a person changes it; the menu on the left has the entries of that module and of no other. *Home*
   has the page of that name, tasks, notes and the user manual. A module in which a person has no entry is not offered to them.
+  HotERP opens in the module of the page a person sees first.
   A page opened from a link or by the search brings the module of its entry with it, unless the module that is open has an
   entry that counts for it. An entry that opens an object counts for all the pages of that object: its views without an entry
   and each single record. An entry that opens one view, as *To Deliver* does, counts for that view alone; where an object has
@@ -300,8 +301,9 @@ Four permission sets, assigned through positions. "Read" of an object includes i
   *To Receive*, *To Order*, *To Do*, *Outside Work* and the lists of what is to bill.
 - **An entry that would stand in two modules** stands for each person in one of them: *Outside Work* is under Purchasing,
   where it opens at *to order*, for whoever holds *Purchasing* and not *Production*, and otherwise under Production, where it
-  opens at *to send*; *Late for Customers* under Planning for whoever may open the plan and otherwise under Sales. *To Do* is
-  under Production and *Inspections*, which opens at *to inspect*, under Quality for everybody.
+  opens at *to send*; *Late for Customers* under Planning for whoever may open the plan and otherwise under Sales. A list
+  that some people see first stays in its module too: *To Do* is under Production and *Inspections*, which opens at *to
+  inspect*, under Quality, for everybody who has them.
 - **On a phone** HotERP opens with the menu of the module that this person used last on it, and the first time with that of
   the page they see first on a computer. So whoever keeps to one module has the daily work one tap away.
 - **This menu waits for the platform.** HotERP moves to modules once the platform has what *Missing in the platform* calls
