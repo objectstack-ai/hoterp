@@ -138,8 +138,8 @@ measured on test machines with a very large database, a million rows in the ledg
 | A receipt of 500 inspected lines | the first after a start | 18 | up to 18.46 |
 | | the first after a start, while the platform signs its log | 18 | up to 22.45 |
 | | on a server that has run for longer, while the platform signs its log | 18 | 21.13 |
-| A receipt of 500 lines without inspection | now and then | 15 | up to 18.0 |
-| A delivery of 500 lines | now and then | 15 | up to 17.5 |
+| A receipt of 500 lines without inspection | now and then | 15 | up to 21.9 |
+| A delivery of 500 lines | now and then | 15 | up to 19.0 |
 
 The platform signs its log about ten minutes past every hour, for some 4 to 13 seconds. Receipts and deliveries of 500 lines are slow mostly while HotERP is
 also busy in the background. What is left to do is on [#650](https://github.com/objectstack-ai/hoterp/issues/650) and [#655](https://github.com/objectstack-ai/hoterp/issues/655).
