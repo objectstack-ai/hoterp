@@ -305,7 +305,7 @@ describe('part 4B: running low and making what is missing', () => {
     seven();
     expect(model.making.makeMissing('N', 'W')).toEqual({ ok: true, made: ['W-1'] });
     expect(made('W-1')).toMatchObject({ product: 'DESK', quantity: '7' });
-    expect(model.requestMissing('N', 'R')).toEqual({ ok: true, made: [] });
+    expect(model.requestMissing('N', 'R')).toEqual({ ok: true, made: [], drafts: ['W-1'] });
   });
 
   it('EX-04-95 from running low to projected', () => {

@@ -102,7 +102,7 @@ describe('the worked examples', () => {
     bought('P', [['DESK', 3, { for: { order: 'S', line: 1 } }]]);
     expect(model.requestMissing('S', 'R')).toEqual({ ok: true, made: ['R'] });
     expect(askedFor('R')).toEqual([['DESK', '3', 'piece']]);
-    expect(model.requestMissing('S', 'Q')).toEqual({ ok: true, made: [] });
+    expect(model.requestMissing('S', 'Q')).toEqual({ ok: true, made: [], drafts: ['R'] });
   });
 
   it.each([[200, '1', 'box'], [100, '200', 'piece']])('EX-02-73 a request in boxes, of %i at the end', (size, quantity, unit) => {
@@ -722,7 +722,7 @@ describe('rule 49: Request', () => {
     model.requestMissing('S', 'X');
     expect(asked('X').quantity).toBe('5');
     confirm('Q');
-    expect(model.requestMissing('S', 'Y')).toEqual({ ok: true, made: [] });
+    expect(model.requestMissing('S', 'Y')).toEqual({ ok: true, made: [], drafts: ['P', 'X'] });
     model.deleteRequest('X');
     model.requestMissing('S', 'X');
     expect(asked('X').quantity).toBe('5');
@@ -796,7 +796,7 @@ describe('rule 49: Request', () => {
     model.requestMissing('S', 'R');
     expect(model.request('R').lines.map(({ quantity, for: link }) => [quantity, link!.line])).toEqual([['3', 1]]);
     expect(deliver([['S', 1, 2]])).toEqual(OK);
-    expect(model.requestMissing('S', 'Q')).toEqual({ ok: true, made: [] });
+    expect(model.requestMissing('S', 'Q')).toEqual({ ok: true, made: [], drafts: ['R'] });
     expect(draftOf(draftDocument('receipt', [['P', 1, 1]])).partner).toBe('MILL');
   });
 });

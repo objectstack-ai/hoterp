@@ -115,7 +115,7 @@ export type Answer =
       again?: Again[];
       /** The drafts that Deliver, Receive or Order made. Empty when nothing was left. */
       made?: string[];
-      /** The drafts that hold some of what Deliver or Receive was asked for, or ask for all that Order or Make was. */
+      /** The drafts that hold some of what Deliver or Receive was asked for, or ask for all that Order, Request or Make was. */
       drafts?: string[];
       /**
        * Rules 47, 49, 128 and 273: the drafts that ask for a part of what was ticked or missing, whatever their quantity, where something was
