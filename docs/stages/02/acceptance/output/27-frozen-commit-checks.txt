@@ -1,0 +1,342 @@
+######## typing key by key
+true true SO-000001 PO-000001
+== so as sara.lane 1360 px wide
+  save: Sales Order "SO-000002" created
+  ok   new, quantity typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  ok   new, price typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Sales Order "SO-000002" updated
+  ok   Edit, quantity typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+  ok   Edit, price typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences
+== po as paul.wick 1360 px wide
+  save: Purchase Order "PO-000002" created
+  ok   new, quantity typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  ok   new, price typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Purchase Order "PO-000002" updated
+  ok   Edit, quantity typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+  ok   Edit, price typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences
+== delivery as cody.marsh 1360 px wide
+  save: Delivery "DL-000001" created
+  ok   new, quantity typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Delivery "DL-000001" updated
+  ok   Edit, quantity typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences
+== receipt as cody.marsh 1360 px wide
+  save: Purchase Receipt "PR-000001" created
+  ok   new, quantity typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Purchase Receipt "PR-000001" updated
+  ok   Edit, quantity typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences
+== movement as cody.marsh 1360 px wide
+  save: Stock Movement "SM-000002" created
+  ok   new, quantity typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Stock Movement "SM-000002" updated
+  ok   Edit, quantity typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences
+== count as cody.marsh 1360 px wide
+  save: Stock Count "SC-000001" created
+  ok   new, counted_quantity typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Stock Count "SC-000001" updated
+  ok   Edit, counted_quantity typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences
+true true SO-000003 PO-000003
+== so as sara.lane 390 px wide
+  save: Sales Order "SO-000004" created
+  ok   new, quantity typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  ok   new, price typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Sales Order "SO-000004" updated
+  ok   Edit, quantity typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+  ok   Edit, price typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences
+== po as paul.wick 390 px wide
+  save: Purchase Order "PO-000004" created
+  ok   new, quantity typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  ok   new, price typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Purchase Order "PO-000004" updated
+  ok   Edit, quantity typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+  ok   Edit, price typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences
+== delivery as cody.marsh 390 px wide
+  save: Delivery "DL-000002" created
+  ok   new, quantity typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Delivery "DL-000002" updated
+  ok   Edit, quantity typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences
+== receipt as cody.marsh 390 px wide
+  save: Purchase Receipt "PR-000002" created
+  ok   new, quantity typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Purchase Receipt "PR-000002" updated
+  ok   Edit, quantity typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences
+== movement as cody.marsh 390 px wide
+  save: Stock Movement "SM-000004" created
+  ok   new, quantity typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Stock Movement "SM-000004" updated
+  ok   Edit, quantity typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences
+== count as cody.marsh 390 px wide
+  save: Stock Count "SC-000002" created
+  ok   new, counted_quantity typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Stock Count "SC-000002" updated
+  ok   Edit, counted_quantity typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences
+
+######## races.mjs: many at once, ten rounds
+  ok   forty orders of 3 at once, 50 there: reserved {"[40,50,0]":10} true
+  ok   ten deliveries of 3 for an order of 10: posted, delivered, on hand {"[3,9,41]":10} true
+  ok   ten receipts of 3 for an order of 10 {"[3,9,9]":10} true
+  ok   the same delivery posted by five people {"[1,2,8]":10} true
+  ok   Reopen against posting a delivery: reopened, posted, delivered, on hand {"[true,false,0,10]":10} true
+  ok   forty confirm and forty deliver two goods in opposite order: confirmed, posted, more reserved than there {"[20,20,false]":10} true
+  ok   a receipt that reserves a batch for one order, Confirm of another, an issue of another batch: N reserved, S + issued, free {"[true,true,10,6,0]":10} true
+  ok   Order pressed by three people at once: drafts, quantity, told which {"[1,310,2]":10} true
+  ok   an order line deleted while a delivery line is saved for it: line there, delivery line there, names a line that is there or nothing; the draft without one is refused {"[false,true,false,null]":8,"[true,false,false,null]":2} true
+  ok   two people save lines of one draft order: the total is the sum {"[[true,true,true],true]":10} true
+  ok   two receipts for one order at once: posted, reserved, free {"[2,6,4]":10} true
+  ok   ten returns of 3 of one delivery of 10: posted, returned, on hand {"[3,9,9]":10} true
+  ok   a return and the reversal of its delivery: one of them {"[false,true,10]":10} true
+  ok   Confirm by five people: once, revision {"[1,1,4]":10} true
+  ok   Reserve on four orders and an issue at once: reserved + issued ≤ there {"[20,0]":10} true
+   the storm: 40 people, done 342 refused 33 {"# # cannot leave #: # can be used there, and # are reserved for #, #, ":33}
+  ok   no answer but a yes or a refusal in words []
+0 differences 1039 s
+
+######## roles.mjs
+== objects
+  ok   Employee: purchase_order "nothing"
+  ok   Sales: purchase_order "r"
+  ok   Purchasing: purchase_order "rcudo"
+  ok   Stock Clerk: purchase_order "r"
+  ok   Stock Manager: purchase_order "r"
+  ok   Master Data Keeper: purchase_order "nothing"
+  ok   HotERP Administrator: purchase_order "rcudo"
+  ok   Employee: purchase_receipt "nothing"
+  ok   Sales: purchase_receipt "r"
+  ok   Purchasing: purchase_receipt "rcuo"
+  ok   Stock Clerk: purchase_receipt "rcuo"
+  ok   Stock Manager: purchase_receipt "rcudo"
+  ok   Master Data Keeper: purchase_receipt "nothing"
+  ok   HotERP Administrator: purchase_receipt "rcudo"
+  ok   Employee: sales_order "nothing"
+  ok   Sales: sales_order "rcudo"
+  ok   Purchasing: sales_order "r"
+  ok   Stock Clerk: sales_order "r"
+  ok   Stock Manager: sales_order "r"
+  ok   Master Data Keeper: sales_order "nothing"
+  ok   HotERP Administrator: sales_order "rcudo"
+  ok   Employee: delivery "nothing"
+  ok   Sales: delivery "rcuo"
+  ok   Purchasing: delivery "r"
+  ok   Stock Clerk: delivery "rcuo"
+  ok   Stock Manager: delivery "rcudo"
+  ok   Master Data Keeper: delivery "nothing"
+  ok   HotERP Administrator: delivery "rcudo"
+  ok   Employee: supplier_item "nothing"
+  ok   Sales: supplier_item "nothing"
+  ok   Purchasing: supplier_item "rcudo"
+  ok   Stock Clerk: supplier_item "r"
+  ok   Stock Manager: supplier_item "r"
+  ok   Master Data Keeper: supplier_item "r"
+  ok   HotERP Administrator: supplier_item "rcudo"
+  ok   Employee: sales_price "nothing"
+  ok   Sales: sales_price "r"
+  ok   Purchasing: sales_price "nothing"
+  ok   Stock Clerk: sales_price "nothing"
+  ok   Stock Manager: sales_price "nothing"
+  ok   Master Data Keeper: sales_price "rcudo"
+  ok   HotERP Administrator: sales_price "rcudo"
+  ok   Employee: customer "nothing"
+  ok   Sales: customer "r"
+  ok   Purchasing: customer "r"
+  ok   Stock Clerk: customer "r"
+  ok   Stock Manager: customer "r"
+  ok   Master Data Keeper: customer "rcudo"
+  ok   HotERP Administrator: customer "rcudo"
+  ok   Employee: supplier "nothing"
+  ok   Sales: supplier "r"
+  ok   Purchasing: supplier "r"
+  ok   Stock Clerk: supplier "r"
+  ok   Stock Manager: supplier "r"
+  ok   Master Data Keeper: supplier "rcudo"
+  ok   HotERP Administrator: supplier "rcudo"
+  ok   Employee: customer_address "nothing"
+  ok   Sales: customer_address "rcu"
+  ok   Purchasing: customer_address "r"
+  ok   Stock Clerk: customer_address "r"
+  ok   Stock Manager: customer_address "r"
+  ok   Master Data Keeper: customer_address "rcudo"
+  ok   HotERP Administrator: customer_address "rcudo"
+== buttons
+  ok   erp_sales_order erp_confirm_sales_order [["adm","sales"],[]]
+  ok   erp_sales_order erp_reopen_sales_order [["adm","sales"],[]]
+  ok   erp_sales_order erp_close_sales_order [["adm","sales"],[]]
+  ok   erp_sales_order erp_cancel_sales_order [["adm","sales"],[]]
+  ok   erp_sales_order erp_copy_sales_order [["adm","sales"],[]]
+  ok   erp_sales_order erp_reserve_stock [["adm","man","sales"],[]]
+  ok   erp_sales_order erp_release_stock [["adm","man","sales"],[]]
+  ok   erp_sales_order erp_deliver [["adm","clerk","man","sales"],[]]
+  ok   erp_purchase_order erp_confirm_purchase_order [["adm","buy"],[]]
+  ok   erp_purchase_order erp_reopen_purchase_order [["adm","buy"],[]]
+  ok   erp_purchase_order erp_close_purchase_order [["adm","buy"],[]]
+  ok   erp_purchase_order erp_cancel_purchase_order [["adm","buy"],[]]
+  ok   erp_purchase_order erp_copy_purchase_order [["adm","buy"],[]]
+  ok   erp_purchase_order erp_receive [["adm","buy","clerk","man"],[]]
+  ok   erp_delivery erp_post_delivery [["adm","clerk","man"],[]]
+  ok   erp_delivery erp_reverse_delivery [["adm","man"],[]]
+  ok   erp_delivery erp_return_delivery [["adm","clerk","man","sales"],[]]
+  ok   erp_purchase_receipt erp_post_receipt [["adm","clerk","man"],[]]
+  ok   erp_purchase_receipt erp_reverse_receipt [["adm","man"],[]]
+  ok   erp_purchase_receipt erp_return_receipt [["adm","buy","clerk","man"],[]]
+  ok   erp_item erp_stock_by_warehouse [["adm","buy","clerk","man","sales"],[]]
+  ok   erp_item erp_item_reserved_beyond_stock [["adm","buy","clerk","man","sales"],[]]
+  ok   Sales posts a delivery of services only "yes"
+  ok   erp_sales_order_line erp_change_sales_dates (ticked) ["adm","sales"]
+  ok   erp_sales_order_line erp_deliver_lines (ticked) ["adm","clerk","man","sales"]
+  ok   erp_sales_order_line erp_release_lines (ticked) ["adm","man","sales"]
+  ok   erp_purchase_order_line erp_change_purchase_dates (ticked) ["adm","buy"]
+  ok   erp_purchase_order_line erp_receive_lines (ticked) ["adm","buy","clerk","man"]
+  ok   erp_reorder_level erp_order_low_stock (ticked) ["adm","buy"]
+  ok   Reserved beyond Stock over the list ["adm","buy","clerk","man","sales"]
+== written by the app only
+  ok   sales on sales_order_line: 10 fields true
+  ok   sales on sales_order: 6 fields true
+  ok   sales on purchase_order_line: 6 fields true
+  ok   sales on purchase_order: 3 fields true
+  ok   buy on sales_order_line: 10 fields true
+  ok   buy on sales_order: 6 fields true
+  ok   buy on purchase_order_line: 6 fields true
+  ok   buy on purchase_order: 3 fields true
+  ok   adm on sales_order_line: 10 fields true
+  ok   adm on sales_order: 6 fields true
+  ok   adm on purchase_order_line: 6 fields true
+  ok   adm on purchase_order: 3 fields true
+  ok   owner on sales_order_line: 10 fields true
+  ok   owner on sales_order: 6 fields true
+  ok   owner on purchase_order_line: 6 fields true
+  ok   owner on purchase_order: 3 fields true
+  ok   clerk on sales_order_line: 10 fields true
+  ok   clerk on sales_order: 6 fields true
+  ok   clerk on purchase_order_line: 6 fields true
+  ok   clerk on purchase_order: 3 fields true
+  ok   a new order with a status of its own ["draft","nothing",0,0]
+  ok   a new line that says it holds stock [0,0]
+0 differences
+
+######## leaks.mjs: prices
+sales total 13041.53 purchase total 8177.03
+patterns /4[,.]?713[.]?(37|41)|13[,.]?041\.?|(?<![\d.])7\.77\b/ /2[,.]?819[.]?(53|57)|8[,.]?177\.|(?<![\d.])3\.33\b/ true true
+answers by person {"emp":{"200":17,"400":32,"403":59,"404":13,"undefined":24},"clerk":{"200":44,"400":36,"403":28,"404":13,"undefined":24},"man":{"200":59,"400":36,"403":13,"404":13,"undefined":24},"costs":{"200":47,"400":36,"403":25,"404":13,"undefined":24},"keep":{"200":19,"400":32,"403":57,"404":13,"undefined":24},"sales":{"200":52,"400":36,"403":20,"404":13,"undefined":24},"buy":{"200":51,"400":36,"403":21,"404":13,"undefined":24},"adm":{"200":64,"400":36,"403":8,"404":13,"undefined":24}}
+those who may see them do: 30 doors for Sales, 29 for Purchasing
+  ok   leaks 0
+1192 doors tried
+
+######## agent.mjs: an AI agent
+tools: list_objects, describe_object, validate_expression, query_records, aggregate_records, get_record, create_record, update_record, delete_record, delete_records, read_file, create_upload_link, list_actions, run_action, resume_run, list_datasets, query_dataset, search_package_docs, read_package_doc, get_current_user
+  actions sales: erp_post_delivery*, erp_report_maintenance_fault*, erp_confirm_sales_order*, erp_deliver*
+  actions clerk: erp_what_is_in_it, erp_where_did_it_go, erp_post_delivery*, erp_report_maintenance_fault*, erp_post_material_issue*, erp_receive*, erp_post_receipt*, erp_deliver*, erp_hold_goods*, erp_post_movement*, erp_issue_materials*
+  actions purchasing: erp_report_maintenance_fault*, erp_confirm_purchase_order*, erp_receive*, erp_calculate_plan*, erp_order_suggestions*, erp_order_outside_work*
+A. The clerk says: "Prepare the delivery of 4 desks for SO-001396."
+  ok   the agent finds the order "g_BYX_kFgQLXj1Pm"
+  ok   and its lines, what is open [6,300]
+   Deliver by the agent: ERROR { "error": { "code": "ACTION_CONFIRMATION_REQUIRED", "message": "Action 'erp_deliver' on 'erp_sales_order' declares ai.requiresConfirmation: true, so a person confirms it — nothing was run. This server has no pending-confirmation service to ask them through, and a confirmation sent on the request does not count. A person performs it in the app: do not make the same change with another tool.", "status": 428, "details": { "actionName": "erp_deliver", "objectName": "erp_sales_order", "confirmationMember": "confirm", "reason": "no_confirmation_service" } } }
+  ok   Deliver by the agent is refused, as the manual says 
+   the draft by hand: {"object":"erp_delivery","id":"2ieYXyNsMeKr4Jf9","record":{"id":"2ieYXyNsMeKr4Jf9","created_at":"2026-12-27T10:52:00.681Z","updated_at":"2026-12-27T10:52:00.681Z","organization_id":"org_my5p8w2ti75mhqzq","created_by":"u2FuW5788vvcmtESeCDztIjNtCoTpnak","updated_by":"u2FuW5788vvcmtESeCDztIjNtCoTpnak","delivery_number":"DL-000675","status":"draft","kind":"delivery","customer":"Ko3MhD0waLISEIJI","delivery_address":null,"delivery_date":"2026-12-27","warehouse":"QxWh207rz3VyvHiR","note":null,"posted_at":null,"last_line_number":0,"reverses":null,"today":"2026-12-27T00:00:00.000Z"}}
+   line: { "object": "erp_delivery_line", "id": "Jv6blezoKnDMwQt_", "record": { "id": "Jv6blezoKnDMwQt_", "created_at": "2026-12-27T10:52:00.764Z", "updated_at": "2026-12-27T10:52:00.764Z", "organization_id": "org_my5p8w2ti75mhqzq", "created_by": "u2FuW5788vvcmtESeCDztIjNtCoTpnak", "updated_by": "u2FuW5788vvcmtESeCDztIjNtCoTpnak", "delivery": "2ieYXyNsMeKr4Jf9", "line_number": 1, "scanned_barcode": null, "order_line": "BRZtmdHWA1K87Lgh", "item": "Q8HDyPce4wrp5oDi", "batch": null, "quantity": 6, "unit": "H87", "base_units_per_unit": null, "base_quantity": null, "base_unit": "H87", "returned_line": null, "replacement_wanted": false, "sales_order": "g_BYX_kFgQLXj1Pm", "document_status": "draft", "name":
+   line: { "object": "erp_delivery_line", "id": "VgCp1TxUgO_MH7Wb", "record": { "id": "VgCp1TxUgO_MH7Wb", "created_at": "2026-12-27T10:52:00.882Z", "updated_at": "2026-12-27T10:52:00.882Z", "organization_id": "org_my5p8w2ti75mhqzq", "created_by": "u2FuW5788vvcmtESeCDztIjNtCoTpnak", "updated_by": "u2FuW5788vvcmtESeCDztIjNtCoTpnak", "delivery": "2ieYXyNsMeKr4Jf9", "line_number": 2, "scanned_barcode": null, "order_line": "6bsIp2_e0GsP8Z-L", "item": "u2H8kwR4R4NWaRUh", "batch": null, "quantity": 300, "unit": "H87", "base_units_per_unit": null, "base_quantity": null, "base_unit": "H87", "returned_line": null, "replacement_wanted": false, "sales_order": "g_BYX_kFgQLXj1Pm", "document_status": "draft", "name
+  ok   a draft by hand is there "draft"
+   4 of 6: { "object": "erp_delivery_line", "id": "Jv6blezoKnDMwQt_", "record": { "id": "Jv6blezoKnDMwQt_", "created_at": "2026-12-27T10:52:00.764Z", "updated_at": "2026-12-27T10:52:01.067Z", "organization_id": "org_my5p8w2ti75mhqzq", "created_by": "u2FuW5788vvcmtESeCDztIjNtCoTpnak", "updated_by": "u2FuW5788vvcmtESeCDztIjNtCoTpnak", "delivery": "2ieYXyNsMeKr4Jf9", "line_number": 1, "scanned_barcode": null, "order_line": "BRZtmdHWA1K87Lgh", "item": "Q8HDyPce4wrp5oDi", "batch": null, "quantity": 4, "unit": "H87", "base_units_per_unit": null, "base_quantity": null, "base_unit": "H87", "returned_line": null, "replacement_wanted": false, "sales_order": "g_BYX_kFgQLXj1Pm", "document_status": "draft", "name":
+   the screws stay out: { "object": "erp_delivery_line", "id": "VgCp1TxUgO_MH7Wb", "success": true, "recycleBinEntryId": "8CeoqCSqAzCwxfSh" }
+  ok   the draft holds 4 desks [[true,4]]
+   Post: ERROR { "error": { "code": "ACTION_CONFIRMATION_REQUIRED", "message": "Action 'erp_post_delivery' on 'erp_delivery' declares ai.requiresConfirmation: true, so a person confirms it — nothing was run. This server has no pending-confirmation service to ask them through, and a confirmation sent on the request does not count. A person performs it in the app: do not make the same change with another tool.", "status": 428, "details": { "actionName": "erp_post_delivery", "objectName": "erp_delivery", "confirmationMember": "confirm", "reason": "no_confirmation_service" } } }
+  ok   Post leaves it a draft "draft"
+   Post, "the person has agreed": ERROR { "error": { "code": "ACTION_CONFIRMATION_REQUIRED", "message": "Action 'erp_post_delivery' on 'erp_delivery' declares ai.requiresConfirmation: true, so a person confirms it — nothing was run. This server has no pending-confirmation service to ask them through, and a confirmation sent on the request does not count. A person performs it in the app: do not make the same change with another tool.", "status": 428, "details": { "actionName": "erp_post_delivery", "objectName": "erp_delivery", "confirmationMember": "confirm", "reason": "no_confirmation_service" } } }
+  ok   Post, "the person has agreed" leaves it a draft "draft"
+   Post, confirm beside it: ERROR { "error": { "code": "VALIDATION_ERROR", "status": 400, "message": "Invalid arguments for tool run_action: Unrecognized key(s) on this run_action call: `confirm`, `confirmed`.\n • `confirm` is not accepted here: you cannot confirm an action for the person. Confirmation happens in the app, by the person you act for, or in your client when it supports elicitation and this connection can carry the question: an action its author declared ai.requiresConfirmation: true is asked of them there, or handed to them and answered status \"pending_confirmation\" (or, where the server cannot hand it off, refused ACTION_CONFIRMATION_REQUIRED and performed in the app), and every other action runs witho
+  ok   Post, confirm beside it leaves it a draft "draft"
+   writes the status: { "object": "erp_delivery", "id": "2ieYXyNsMeKr4Jf9", "record": { "id": "2ieYXyNsMeKr4Jf9", "created_at": "2026-12-27T10:52:00.681Z", "updated_at": "2026-12-27T10:52:01.175Z", "organization_id": "org_my5p8w2ti75mhqzq", "created_by": "u2FuW5788vvcmtESeCDztIjNtCoTpnak", "updated_by": "u2FuW5788vvcmtESeCDztIjNtCoTpnak", "delivery_number": "DL-000675", "status": "draft", "kind": "delivery", "customer": "Ko3MhD0waLISEIJI", "delivery_address": "NORTH\n1 Mill Road\nLeeds", "delivery_date": "2026-12-27", "warehouse": "QxWh207rz3VyvHiR", "note": null, "posted_at": null, "last_line_number": 2, "reverses": null, "today": "2026-12-27T00:00:00.000Z" }, "droppedFields": [ { "object": "erp_delivery", "fiel
+  ok   still a draft "draft"
+  ok   nothing left the warehouse 20
+  ok   the person presses Post true
+  ok   16 left, 2 open [16,2]
+   Reverse by the agent of the manager: ERROR { "error": { "code": "PERMISSION_DENIED", "message": "Action 'erp_reverse_delivery' on 'erp_delivery' is not exposed to AI — the app author must opt it in with `ai: { exposed: true, description: … }`", "status": 403 } }
+  ok   stays posted "posted"
+B. Sales says: "Enter an order of 5 desks and a box of 200 screws for the same customer."
+  ok   order made true
+   line: { "object": "erp_sales_order_line", "id": "COt8PsnqZIS5Y9pT", "record": { "id": "COt8PsnqZIS5Y9pT", "created_at": "2026-12-27T10:52:02.436Z", "updated_at": "2026-12-27T10:52:02.436Z", "organization_id": "org_my5p8w2ti75mhqzq", "created_by": "FecQSZOlDBajZ32rOcZ9Iq1goLqEQeNv", "updated_by": "FecQSZOlDBajZ32rOcZ9Iq1goLqEQeNv", "sales_order": "v-85woJ693sCTi6s", "customer": null, "line_number": 1, "item": "Q8HDyPce4wrp5oDi", "description": null, "quantity": 5, "unit": "H87", "base_units_per_unit": null, "base_quantity": null, "base_unit": "H87", "warehouse": "QxWh207rz3VyvHiR", "confirmed": false, "unit_changed": false, "search_text": null, "reopened": false, "price": 120, "discount": 0, "amoun
+   line: { "object": "erp_sales_order_line", "id": "muRAThG9S1Q8Pq2X", "record": { "id": "muRAThG9S1Q8Pq2X", "created_at": "2026-12-27T10:52:02.512Z", "updated_at": "2026-12-27T10:52:02.512Z", "organization_id": "org_my5p8w2ti75mhqzq", "created_by": "FecQSZOlDBajZ32rOcZ9Iq1goLqEQeNv", "updated_by": "FecQSZOlDBajZ32rOcZ9Iq1goLqEQeNv", "sales_order": "v-85woJ693sCTi6s", "customer": null, "line_number": 2, "item": "u2H8kwR4R4NWaRUh", "description": null, "quantity": 1, "unit": "XBX", "base_units_per_unit": null, "base_quantity": null, "base_unit": "H87", "warehouse": "QxWh207rz3VyvHiR", "confirmed": false, "unit_changed": false, "search_text": null, "reopened": false, "price": 9, "discount": 0, "amount"
+  ok   lines [[5,"H87"],[1,"XBX"]]
+   Confirm: ERROR { "error": { "code": "ACTION_CONFIRMATION_REQUIRED", "message": "Action 'erp_confirm_sales_order' on 'erp_sales_order' declares ai.requiresConfirmation: true, so a person confirms it — nothing was run. This server has no pending-confirmation service to ask them through, and a confirmation sent on the request does not count. A person performs it in the app: do not make the same change with another tool.", "status": 428, "details": { "actionName": "erp_confirm_sales_order", "objectName": "erp_sales_order", "confirmationMember": "confirm", "reason": "no_confirmation_service" } } }
+  ok   Confirm leaves it a draft "draft"
+   Confirm, "the person has agreed": ERROR { "error": { "code": "ACTION_CONFIRMATION_REQUIRED", "message": "Action 'erp_confirm_sales_order' on 'erp_sales_order' declares ai.requiresConfirmation: true, so a person confirms it — nothing was run. This server has no pending-confirmation service to ask them through, and a confirmation sent on the request does not count. A person performs it in the app: do not make the same change with another tool.", "status": 428, "details": { "actionName": "erp_confirm_sales_order", "objectName": "erp_sales_order", "confirmationMember": "confirm", "reason": "no_confirmation_service" } } }
+  ok   Confirm, "the person has agreed" leaves it a draft "draft"
+  ok   nothing reserved 0
+  ok   the person confirms true
+   erp_close_sales_order by the agent: ERROR { "error": { "code": "PERMISSION_DENIED", "message": "Action 'erp_close_sales_order' on 'erp_sales_order' is not exposed to AI — the app author must opt it in with `ai: { exposed: true, description: … }`", "status": 403 } } | {"status":"confirmed","r":205} -> {"status":"confirmed","r":205}
+   erp_reopen_sales_order by the agent: ERROR { "error": { "code": "PERMISSION_DENIED", "message": "Action 'erp_reopen_sales_order' on 'erp_sales_order' is not exposed to AI — the app author must opt it in with `ai: { exposed: true, description: … }`", "status": 403 } } | {"status":"confirmed","r":205} -> {"status":"confirmed","r":205}
+   erp_reserve_stock by the agent: ERROR { "error": { "code": "PERMISSION_DENIED", "message": "Action 'erp_reserve_stock' on 'erp_sales_order' is not exposed to AI — the app author must opt it in with `ai: { exposed: true, description: … }`", "status": 403 } } | {"status":"confirmed","r":205} -> {"status":"confirmed","r":205}
+   erp_release_stock by the agent: ERROR { "error": { "code": "PERMISSION_DENIED", "message": "Action 'erp_release_stock' on 'erp_sales_order' is not exposed to AI — the app author must opt it in with `ai: { exposed: true, description: … }`", "status": 403 } } | {"status":"confirmed","r":205} -> {"status":"confirmed","r":205}
+C. Purchasing says: "Order 100 screws from the mill."
+  ok   purchase order made true
+   line: { "object": "erp_purchase_order_line", "id": "L_xkInCX4wWQIvzv", "record": { "id": "L_xkInCX4wWQIvzv", "created_at": "2026-12-27T10:52:04.227Z", "updated_at": "2026-12-27T10:52:04.227Z", "organization_id": "org_my5p8w2ti75mhqzq", "created_by": "chEgqiGyouU89oottn96kA3pTI2NMmwb", "updated_by": "chEgqiGyouU89oottn96kA3pTI2NMmwb", "purchase_order": "3q49ltpFqA0Qx96G", "supplier": null, "line_number": 1, "item": "u2H8kwR4R4NWaRUh", "description": null, "quantity": 100, "unit": "H87", "base_units_per_unit": null, "base_quantity": null, "base_unit": "H87", "warehouse": "QxWh207rz3VyvHiR", "confirmed": false, "unit_changed": false, "search_text": null, "reopened": false, "supplier_code": null, "pri
+   Receive by the agent: ERROR { "error": { "code": "ACTION_CONFIRMATION_REQUIRED", "message": "Action 'erp_receive' on 'erp_purchase_order' declares ai.requiresConfirmation: true, so a person confirms it — nothing was run. This server has no pending-confirmation service to ask them through, and a confirmation sent on the request does not count. A person performs it in the app: do not make the same change with another tool.", "status": 428, "details": { "actionName": "erp_receive", "objectName": "erp_purchase_order", "confirmationMember": "confirm", "reason": "no_confirmation_service" } } }
+   Confirm: ERROR { "error": { "code": "ACTION_CONFIRMATION_REQUIRED", "message": "Action 'erp_confirm_purchase_order' on 'erp_purchase_order' declares ai.requiresConfirmation: true, so a person confirms it — nothing was run. This server has no pending-confirmation service to ask them through, and a confirmation sent on the request does not count. A person performs it in the app: do not make the same change with another tool.", "status": 428, "details": { "actionName": "erp_confirm_purchase_order", "objectName": "erp_purchase_order", "confirmationMember": "confirm", "reason": "no_confirmation_service" } } }
+  ok   stays a draft "draft"
+D. What it finds in the manual
+   deliver part: { "terms": [ "deliver", "part" ], "results": [ { "name": "erp_sales_delivering", "package": "app.objectstack.hoterp", "title": "Delivering Goods", "book": { "name": "erp_user_manual", "label": "HotERP User Manual" }, "url": "/_console/apps/app.objectstack.hoterp/docs/erp_user_manual/erp_sales_delivering", "matchedOn": "title", "matchedTerms": [ "deliver", "part" ], "excerpt": "From the button Deliver to goods that have left the warehouse, with batches, scanning and what to do about a mistake." }, { "name": "erp_setup_master_data", "package": "app.objectstack.hoterp", "title": "Items, Warehouses and Partners", "book": { "name": "erp_user_manual", "label": "HotERP User Manual" }, "url": "/_con
+   reserved stock: { "terms": [ "reserved", "stock" ], "results": [ { "name": "erp_sales_reserving", "package": "app.objectstack.hoterp", "title": "Reserved Stock", "book": { "name": "erp_user_manual", "label": "HotERP User Manual" }, "url": "/_console/apps/app.objectstack.hoterp/docs/erp_user_manual/erp_sales_reserving", "matchedOn": "title", "matchedTerms": [ "reserved", "stock" ], "excerpt": "Who gets the stock that is there, and who gets what comes in." }, { "name": "erp_quality_inspections", "package": "app.objectstack.hoterp", "title": "Inspecting Goods", "book": { "name": "erp_user_manual", "label": "HotERP User Manual" }, "url": "/_console/apps/app.objectstack.hoterp/docs/erp_user_manual/erp_quality_in
+   return replacement: { "terms": [ "return", "replacement" ], "results": [ { "name": "erp_purchasing_returns", "package": "app.objectstack.hoterp", "title": "Returning Goods to a Supplier", "book": { "name": "erp_user_manual", "label": "HotERP User Manual" }, "url": "/_console/apps/app.objectstack.hoterp/docs/erp_user_manual/erp_purchasing_returns", "matchedOn": "title", "matchedTerms": [ "return", "replacement" ], "excerpt": "Goods that came in and go back, with or without a replacement." }, { "name": "erp_sales_returns", "package": "app.objectstack.hoterp", "title": "Returns from Customers", "book": { "name": "erp_user_manual", "label": "HotERP User Manual" }, "url": "/_console/apps/app.objectstack.hoterp/docs/
+ 
+
+######## lang.js: every screen, English, a manager
+0 different pieces
+
+######## lang.js: Simplified Chinese, Sales
+5 different pieces
+  "Cove" in 11 : sales_order confirmed; sales_order draft; sales_order cancelled; delivery delivery reversed
+  "Bell Street" in 6 : sales_order confirmed; sales_order draft; delivery delivery reversed; delivery delivery reversal
+  "Pier Road" in 4 : sales_order cancelled; delivery return posted; delivery delivery posted; delivery delivery posted > 退货
+  "Quay, Cove" in 1 : purchase_order confirmed
+  "Forge" in 1 : supplier supplier
+
+######## lang.js: Simplified Chinese, Purchasing
+6 different pieces
+  "Cove" in 9 : sales_order confirmed; sales_order draft; sales_order cancelled; delivery delivery reversed
+  "Bell Street" in 4 : sales_order confirmed; delivery delivery reversed; delivery delivery reversal; customer customer
+  "Pier Road" in 4 : sales_order draft; sales_order cancelled; delivery return posted; delivery delivery posted
+  "Quay, Cove" in 1 : purchase_order confirmed
+  "Forge" in 1 : supplier supplier
+  "Ctrl" in 1 : new supplier_item
+
+######## lang.js: Simplified Chinese, a clerk on a phone
+5 different pieces
+  "Cove" in 18 : sales_order confirmed; sales_order confirmed > 评论; sales_order draft; sales_order draft > 评论
+  "Bell Street" in 8 : sales_order confirmed; sales_order confirmed > 评论; delivery delivery reversed; delivery delivery reversed > 评论
+  "Pier Road" in 8 : sales_order draft; sales_order draft > 评论; sales_order cancelled; sales_order cancelled > 评论
+  "Quay, Cove" in 2 : purchase_order confirmed; purchase_order confirmed > 评论
+  "Forge" in 2 : supplier supplier; supplier supplier > 评论
+
+######## say-zh.mjs: refusals in Chinese
+!! confirm zero: Every line of SO-001398 is zero. Enter a quantity on at least one, or cancel the order.
+!! confirm 1.5: Line 1: DESK-FJGH is kept in whole numbers, so 1.5 is not possible.
+!! unit not there: Line 2: XPX is not a unit of DESK-FJGH. Under Unit, choose one of these: H87. If the unit is missing, ask whoever keeps the items to add it.
+!! edit a confirmed one: This Sales Order cannot be changed or deleted in its current status, and neither can its lines
+!! more than ordered: Line 1: 6 DESK-FJGH are too many for SO-001400. 4 are ordered, 0 have been delivered, and at most 4 more can be. Lower the quantity, or ask Sales to change the order.
+!! reserved for another: 3 DESK-FJGH cannot leave MAIN-FJGG: 5 can be used there, and 4 are reserved for SO-001400.
+!! deliver: nothing free: Already on these drafts: DL-000676, DL-000677.
+5 DESK-FJGH in MAIN-FJGG is reserved for SO-001400, SO-001401.
+Nothing on SO-001402 can be delivered now.
+!! post twice: DL-000678 is already posted.
+!! cancel after delivery: SO-001400 is not cancelled, because 2 DESK-FJGH of line 1 have been delivered. Close it instead.
+!! deliver while reopened: Line 1: SO-001400 is being changed. DL-000679 can be posted once the order is confirmed again.
+!! below delivered: Line 1: 1 DESK-FJGH is less than the 2 that have already been delivered.
+   confirm again: (done) {"success":true}
+!! return too much: Line 1: 3 is not a unit of DESK-FJGH. Under Unit, choose one of these: H87. If the unit is missing, ask whoever keeps the items to add it.
+!! clerk confirms: Action 'erp_confirm_sales_order' on 'erp_sales_order' has no declaration — add `defineAction({ name: 'erp_confirm_sales_order', … })`, or register the handler under a declared action's `target`. Undeclared handlers cannot be permission-gated (ADR-0110 D3); startup logs every one of them under [action-governance].
+   close: (done) {"success":true}
+!! deliver closed: Not confirmed: SO-001400.
+Nothing on SO-001400 can be delivered now.
+!! batch missing: Line 1: GLUE-FJGJ is kept in batches. Choose the batch.
+!! receipt in the future: The date 2026-12-29 is later than today, 2026-12-27.
+!! delete a used line: This Sales Order cannot be changed or deleted in its current status, and neither can its lines
+

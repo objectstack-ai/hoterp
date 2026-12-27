@@ -1,0 +1,642 @@
+######## walk.js, step by step. The server was stopped while the last people read their lists
+opening stock true 
+=== sell  (sara)
+  unit cell: piece
+  save: Sales Order "SO-000001" created
+  Create: Sales Order "SO-000001" created
+  asks: Confirm | Confirm SO-000001? To change it afterwards, reopen it. | Cancel | Confirm
+  Confirm says: SO-000001 is confirmed.
+  lines: [["BENCH",12,"H87",0,12,5],["BOLT-8",2,"XBX",0,400,400],["TEAK-OIL",4,"LTR",0,4,4],["SETUP",3,"HUR",0,3,0]]
+  PAPER confirmation-sales: Sales Orders | SO-000001 | Deliver | Reserve | Reopen | Edit | This record can't be changed or deleted in its current status. | Print | Your company, street, postcode and city | Order Confirmation SO-000001 | Order Date | Dec 14, 2026 | Customer | Pier Hotel | Their Order Number | — | Delivery Address | Pier Hotel | 1 Pier Road | Cove | Currency | USD | Lines | #	Line	Item Code	Item	Description | Quantity	Unit | Price | Discount	Tax Rate | Amount	Promised On | 1	1	BENCH	Bench, oak	—	12	piece	240	0.00%	—	$2,880.00	— | 2	2	BOLT-8	Bolt 8 mm	—	2	box	9.5	0.00%	—	$19.00	— | 3	3	TEAK-OIL	Teak oil	—	4	litre	18.75	0.00%	—	$75.00	— | 4	4	SETUP	Setting up	—	3	hour	45	0.00%	—	$135.00	— | Total | $3,109.00 | Tax | $0.00 | Total with Tax | $3,109.00 | Lines without a price, not in the total: | 0 | Prices are without tax. | Attachments | Upload | Loading attachments… | Created by | Sara Lane | · | just
+  on hand: ["BENCH@YARD 5","BOLT-8@YARD 400","TEAK-OIL@YARD 16"]
+=== low  (paul)
+  asks: Order | Makes draft purchase orders for what is low now, one for each supplier. What drafts already ask for is not ordered again. | Supplier | Leave empty to order each item from its preferred supplier. | Cancel | Order | Close
+  Order says: (no toast)
+  window: Draft Purchase Orders | Check them under Purchase Orders, then confirm them. | Order	Supplier	Lines | PO-000001	Iron & Sons	1 | Print | Export | Close | Close
+  draft: [["BOLT-8",3000,"H87",null,0,0]]
+  on hand: ["BENCH@YARD 5","BOLT-8@YARD 400","TEAK-OIL@YARD 16"]
+=== low2  (paul)
+  save: Purchase Order "PO-000001" updated
+  Save: Purchase Order "PO-000001" updated
+  asks: Confirm | Confirm PO-000001? To change it afterwards, reopen it. | Cancel | Confirm
+  Confirm says: PO-000001 is confirmed.
+  lines: [["BOLT-8",15,"XBX",5.4,0,3000]]
+  PAPER order: Purchase Orders | PO-000001 | Receive | Reopen | Close | Edit | This record can't be changed or deleted in its current status. | Print | Your company, street, postcode and city | Purchase Order PO-000001 | Order Date | Dec 15, 2026 | Supplier | Iron & Sons | Currency | USD | Deliver To | Yard, 4 Quay, Cove | Lines | #	Line	Item Code	Supplier's Code | Item	Description | Quantity	Unit | Warehouse | Price | Discount	Tax Rate | Amount	Expected On | 1	1	BOLT-8	—	Bolt 8 mm	—	15	box	Yard	5.4	0.00%	—	$81.00	— | Total | $81.00 | Tax | $0.00 | Total with Tax | $81.00 | Lines without a price, not in the total: | 0 | Prices are without tax. | Attachments | Upload | Loading attachments… | Created by | Paul Wick | · | just now | Updated by | Paul Wick | · | just now
+  on hand: ["BENCH@YARD 5","BOLT-8@YARD 400","TEAK-OIL@YARD 16"]
+=== buyfor  (paul)
+  columns: #|Item|Quantity|Unit|Price|Discount|Amount|Received|Expected On|Warehouse|For Sales Order Line|For Material of Work Order|For Request Line|For Operation|Scrapped Pieces Are Paid|Description|Supplier's Code|Tax Rate|
+  for whom: For Sales Order Line
+  offers: SO-000001 · 1 · BENCH
+  save: Purchase Order "PO-000002" created
+  Create: Purchase Order "PO-000002" created
+  asks: Confirm | Confirm PO-000002? To change it afterwards, reopen it. | Cancel | Confirm
+  Confirm says: PO-000002 is confirmed.
+  lines: [["BENCH",7,"H87",131,0,7]]
+  on hand: ["BENCH@YARD 5","BOLT-8@YARD 400","TEAK-OIL@YARD 16"]
+=== deliver DAY=-11 QTY={"0":"4","1":"1","2":"1.5"} (cody)
+  Deliver says: DL-000001 is a draft with what can leave now.
+  address: http://localhost:8142/_console/apps/app.objectstack.hoterp/erp_delivery/record/GaKET_EyWDkt4Vab
+  draft: [["BENCH",5,"H87"],["BOLT-8",2,"XBX"],["TEAK-OIL",4,"LTR"],["SETUP",3,"HUR"]]
+  save: Delivery "DL-000001" updated
+  Save: Delivery "DL-000001" updated
+  Fill in Batches says: Batches are filled in.
+  asks: Post | Post DL-000001? It can no longer be changed then, only reversed. | Cancel | Post
+  Post says: DL-000001 is posted.
+  order now: [["BENCH",12,"H87",4,8,1],["BOLT-8",2,"XBX",200,200,200],["TEAK-OIL",4,"LTR",1.5,2.5,2.5],["SETUP",3,"HUR",3,0,0]]
+  PAPER note-11: Deliveries | DL-000001 | Return | Print Delivery Note | Edit | This record can't be changed or deleted in its current status. | Print | Your company, street, postcode and city | Delivery Note DL-000001 | Date | Dec 16, 2026 | Customer | Pier Hotel | Delivery Address | Pier Hotel | 1 Pier Road | Cove | Note | — | Lines | #	Order Line	Item	Batch	Quantity	Unit | 1	SO-000001 · 1 · BENCH	Bench, oak	—	4	piece | 2	SO-000001 · 2 · BOLT-8	Bolt 8 mm	—	1	box | 3	SO-000001 · 3 · TEAK-OIL	Teak oil	T-1	1.5	litre | 4	SO-000001 · 4 · SETUP	Setting up	—	3	hour | Still to Come | #	Order	Line	Item Code	Item	Open | Base Unit	Promised On | 1	SO-000001	1	BENCH	Bench, oak	8	piece	— | 2	SO-000001	2	BOLT-8	Bolt 8 mm	200	piece	— | 3	SO-000001	3	TEAK-OIL	Teak oil	2.5	litre	— | Attachments | Upload | Loading attachments… | Created by | Cody Marsh | · | just now | Updated by | Cody Marsh | · | just now
+  on hand: ["BENCH@YARD 1","BOLT-8@YARD 200","TEAK-OIL@YARD 14.5"]
+=== receive FROM=IRON DAY=-9 (cody)
+  Receive says: PR-000001 is a draft with what is open.
+  save: Purchase Receipt "PR-000001" updated
+  Save: Purchase Receipt "PR-000001" updated
+  asks: Post | Post PR-000001? It can no longer be changed then, only reversed. | Cancel | Post
+  Post says: PR-000001 is posted.
+  order now: [["BOLT-8",15,"XBX",5.4,3000,0]]
+  on hand: ["BENCH@YARD 1","BOLT-8@YARD 3200","TEAK-OIL@YARD 14.5"]
+=== receive FROM=JOIN DAY=-9 (cody)
+  Receive says: PR-000002 is a draft with what is open.
+  save: Purchase Receipt "PR-000002" updated
+  Save: Purchase Receipt "PR-000002" updated
+  asks: Post | Post PR-000002? It can no longer be changed then, only reversed. | Cancel | Post
+  Post says: PR-000002 is posted.
+  order now: [["BENCH",7,"H87",131,7,0]]
+  on hand: ["BENCH@YARD 8","BOLT-8@YARD 3200","TEAK-OIL@YARD 14.5"]
+=== deliver DAY=-8 QTY={"0":"6"} (cody-phone)
+  Deliver says: DL-000002 is a draft with what can leave now.
+  address: http://localhost:8142/_console/apps/app.objectstack.hoterp/erp_delivery/record/_-IoW2EYetw2ixUg
+  draft: [["BENCH",8,"H87"],["BOLT-8",1,"XBX"],["TEAK-OIL",2.5,"LTR"]]
+  save: Delivery "DL-000002" updated
+  Save: Delivery "DL-000002" updated
+  PAPER picking--8: Deliveries | Post | Your company, street, postcode and city | Picking Slip DL-000002 | Date | Dec 19, 2026 | Warehouse | Yard | Customer | Pier Hotel | Delivery Address | Pier Hotel | 1 Pier Road | Cove | Note | — | Lines | #	Item Code	Item	Batch	Quantity	Unit | Order Line | 1	BENCH	Bench, oak	—	6	piece	SO-000001 · 1 · BENCH | 2	BOLT-8	Bolt 8 mm	—	1	box	SO-000001 · 2 · BOLT-8 | 3	TEAK-OIL	Teak oil	—	2.5	litre	SO-000001 · 3 · TEAK-OIL | Attachments | Upload | Loading attachments… | Created by | Cody Marsh | · | just now | Updated by | Cody Marsh | · | just now
+  Fill in Batches says: Batches are filled in.
+  asks: Post | Post DL-000002? It can no longer be changed then, only reversed. | Cancel | Post
+  Post says: DL-000002 is posted.
+  order now: [["BENCH",12,"H87",10,2,2],["BOLT-8",2,"XBX",400,0,0],["TEAK-OIL",4,"LTR",4,0,0],["SETUP",3,"HUR",3,0,0]]
+  PAPER note-8: Deliveries | Locked | Return | Your company, street, postcode and city | Delivery Note DL-000002 | Date | Dec 19, 2026 | Customer | Pier Hotel | Delivery Address | Pier Hotel | 1 Pier Road | Cove | Note | — | Lines | #	Order Line	Item	Batch	Quantity	Unit | 1	SO-000001 · 1 · BENCH	Bench, oak	—	6	piece | 2	SO-000001 · 2 · BOLT-8	Bolt 8 mm	—	1	box | 3	SO-000001 · 3 · TEAK-OIL	Teak oil	T-1	2.5	litre | Still to Come | #	Order	Line	Item Code	Item	Open | Base Unit	Promised On | 1	SO-000001	1	BENCH	Bench, oak	2	piece	— | Attachments | Upload | Loading attachments… | Created by | Cody Marsh | · | just now | Updated by | Cody Marsh | · | just now
+  on hand: ["BENCH@YARD 2","BOLT-8@YARD 3000","TEAK-OIL@YARD 12"]
+=== deliver DAY=-5 (cody)
+  Deliver says: DL-000003 is a draft with what can leave now.
+  address: http://localhost:8142/_console/apps/app.objectstack.hoterp/erp_delivery/record/BPcjGW7rnlK4f2r7
+  draft: [["BENCH",2,"H87"]]
+  save: Delivery "DL-000003" updated
+  Save: Delivery "DL-000003" updated
+  Fill in Batches says: No line needs a batch.
+  asks: Post | Post DL-000003? It can no longer be changed then, only reversed. | Cancel | Post
+  Post says: DL-000003 is posted.
+  order now: [["BENCH",12,"H87",12,0,0],["BOLT-8",2,"XBX",400,0,0],["TEAK-OIL",4,"LTR",4,0,0],["SETUP",3,"HUR",3,0,0]]
+  PAPER note-5: Deliveries | DL-000003 | Return | Print Delivery Note | Edit | This record can't be changed or deleted in its current status. | Print | Your company, street, postcode and city | Delivery Note DL-000003 | Date | Dec 22, 2026 | Customer | Pier Hotel | Delivery Address | Pier Hotel | 1 Pier Road | Cove | Note | — | Lines | #	Order Line	Item	Batch	Quantity	Unit | 1	SO-000001 · 1 · BENCH	Bench, oak	—	2	piece | Still to Come | #	Order	Line	Item Code	Item	Open | Base Unit	Promised On | No items | Attachments | Upload | Loading attachments… | Created by | Cody Marsh | · | just now | Updated by | Cody Marsh | · | just now
+  on hand: ["BENCH@YARD 0","BOLT-8@YARD 3000","TEAK-OIL@YARD 12"]
+=== back  (sara)
+  asks: Return | Makes a draft return with everything that has not come back yet. | Replacement Wanted | The goods are open on the order again. This is for all lines. To change a single line, open it. | Cancel | Return | Close
+  Return says: DL-000004 is a draft return.
+  draft: [["BENCH",2,"H87"]]
+  save: Delivery "DL-000004" updated
+  Save: Delivery "DL-000004" updated
+  Sales has Post: ?
+  on hand: ["BENCH@YARD 0","BOLT-8@YARD 3000","TEAK-OIL@YARD 12"]
+=== postback  (cody)
+  asks: Post | Post DL-000004? It can no longer be changed then, only reversed. | Cancel | Post
+  Post says: DL-000004 is posted.
+  order: [["BENCH",12,"H87",12,1,0],["BOLT-8",2,"XBX",400,0,0],["TEAK-OIL",4,"LTR",4,0,0],["SETUP",3,"HUR",3,0,0]]
+  PAPER return: Deliveries | DL-000004 | Print Delivery Note | Edit | This record can't be changed or deleted in its current status. | Print | Your company, street, postcode and city | Return DL-000004 | Date | Dec 24, 2026 | Customer | Pier Hotel | Delivery Address | Pier Hotel | 1 Pier Road | Cove | Note | — | Lines | #	Order Line	Item	Batch	Quantity	Unit | 1	SO-000001 · 1 · BENCH	Bench, oak	—	1	piece | Attachments | Upload | Loading attachments… | Created by | Sara Lane | · | just now | Updated by | Cody Marsh | · | just now
+  on hand: ["BENCH@BACK 1","BENCH@YARD 0","BOLT-8@YARD 3000","TEAK-OIL@YARD 12"]
+=== tosupplier  (paul)
+  asks: Return | Makes a draft return with everything that has not gone back yet, but for what waits for inspection or is held. | Replacement Wanted | The goods are open on the order again. This is for all lines. To change a single line, open it. | Cancel | Return | Close
+  Return says: PR-000003 is a draft return.
+  save: Purchase Receipt "PR-000003" updated
+  Save: Purchase Receipt "PR-000003" updated
+  on hand: ["BENCH@BACK 1","BENCH@YARD 0","BOLT-8@YARD 3000","TEAK-OIL@YARD 12"]
+=== postsupplier  (martin)
+  asks: Post | Post PR-000003? It can no longer be changed then, only reversed. | Cancel | Post
+  Post says: PR-000003 is posted.
+  bolts order: [["BOLT-8",15,"XBX",5.4,3000,0]]
+  on hand: ["BENCH@BACK 1","BENCH@YARD 0","BOLT-8@YARD 2800","TEAK-OIL@YARD 12"]
+=== end  (sara)
+  Copy says: SO-000002 is a new draft with the same lines.
+  copy is another: true
+  copy: [["BENCH",12,"H87",0,0,0],["BOLT-8",2,"XBX",0,0,0],["TEAK-OIL",4,"LTR",0,0,0],["SETUP",3,"HUR",0,0,0]]
+  PAPER offer: Sales Orders | SO-000002 | Confirm | Cancel Order | Copy | Edit | Print | Your company, street, postcode and city | Offer SO-000002 | Order Date | Dec 27, 2026 | Customer | Pier Hotel | Their Order Number | — | Delivery Address | Pier Hotel | 1 Pier Road | Cove | Currency | USD | Lines | #	Line	Item Code	Item	Description | Quantity	Unit | Price | Discount	Tax Rate | Amount	Promised On | 1	1	BENCH	Bench, oak	—	12	piece	240	0.00%	—	$2,880.00	— | 2	2	BOLT-8	Bolt 8 mm	—	2	box	9.5	0.00%	—	$19.00	— | 3	3	TEAK-OIL	Teak oil	—	4	litre	18.75	0.00%	—	$75.00	— | 4	4	SETUP	Setting up	—	3	hour	45	0.00%	—	$135.00	— | Total | $3,109.00 | Tax | $0.00 | Total with Tax | $3,109.00 | Lines without a price, not in the total: | 0 | Prices are without tax. | Attachments | Upload | Loading attachments… | Created by | Sara Lane | · | just now
+  asks: Confirm | Confirm SO-000002? To change it afterwards, reopen it. | Cancel | Confirm
+  Confirm says: SO-000002 is confirmed.
+  copy confirmed: [["BENCH",12,"H87",0,12,0],["BOLT-8",2,"XBX",0,400,400],["TEAK-OIL",4,"LTR",0,4,4],["SETUP",3,"HUR",0,3,0]]
+  asks: Cancel Order | Cancel SO-000002 for good? An order of which something has been delivered is closed instead. | Cancel | Cancel Order
+  Cancel Order says: SO-000002 is cancelled.
+  cancelled: [["BENCH",12,"H87",0,0,0],["BOLT-8",2,"XBX",0,0,0],["TEAK-OIL",4,"LTR",0,0,0],["SETUP",3,"HUR",0,0,0]]
+  asks: Close | Close SO-000001? What is still open on it will not be delivered any more. | Cancel | Close
+  Close says: SO-000001 is closed.
+  closed: [["BENCH",12,"H87",12,0,0],["BOLT-8",2,"XBX",400,0,0],["TEAK-OIL",4,"LTR",4,0,0],["SETUP",3,"HUR",3,0,0]]
+  asks: Reopen | Reopen SO-000001 to change it? Nothing is delivered for it until it is confirmed again. | Cancel | Reopen
+  Reopen says: SO-000001 can be changed now. Confirm it when you are done.
+  asks: Confirm | Confirm SO-000001? To change it afterwards, reopen it. | Cancel | Confirm
+  Confirm says: SO-000001 is confirmed.
+  goes on: [["BENCH",12,"H87",12,1,0],["BOLT-8",2,"XBX",400,0,0],["TEAK-OIL",4,"LTR",4,0,0],["SETUP",3,"HUR",3,0,0]]
+  on hand: ["BENCH@BACK 1","BENCH@YARD 0","BOLT-8@YARD 2800","TEAK-OIL@YARD 12"]
+=== clerkprints  (cody)
+  sees a price: false
+  PAPER confirmation-clerk: Sales Orders | SO-000001 | Deliver | Print Confirmation | Print | Your company, street, postcode and city | Order Confirmation SO-000001, Revision 2 | Order Date | Dec 14, 2026 | Customer | Pier Hotel | Their Order Number | — | Delivery Address | Pier Hotel | 1 Pier Road | Cove | Currency | USD | Lines | #	Line	Item Code	Item	Description | Quantity	Unit | Promised On | 1	1	BENCH	Bench, oak	—	12	piece	— | 2	2	BOLT-8	Bolt 8 mm	—	2	box	— | 3	3	TEAK-OIL	Teak oil	—	4	litre	— | 4	4	SETUP	Setting up	—	3	hour	— | Attachments | Upload | Loading attachments… | Created by | Sara Lane | · | 7m ago | Updated by | Sara Lane | · | just now
+  PAPER order-clerk: Purchase Orders | PO-000002 | Print Order | Print | Your company, street, postcode and city | Purchase Order PO-000002 | Order Date | Dec 15, 2026 | Supplier | Joiners United | Currency | USD | Deliver To | Yard, 4 Quay, Cove | Lines | #	Line	Item Code	Supplier's Code | Item	Description | Quantity	Unit | Warehouse | Expected On | 1	1	BENCH	—	Bench, oak	—	7	piece	Yard	— | Attachments | Upload | Loading attachments… | Created by | Paul Wick | · | 6m ago | Updated by | Cody Marsh | · | 4m ago
+  on hand: ["BENCH@BACK 1","BENCH@YARD 0","BOLT-8@YARD 2800","TEAK-OIL@YARD 12"]
+=== lists  (sara)
+  Home: Home | Refresh All | Running Low | 0 | Levels | Batches Expiring Within 30 Days | 0 | Batches
+  Overview: Sales Overview | Refresh All | Lines to Deliver This Week | 0 | Lines | Late Lines to Deliver | 0 | Lines | Lines to Reserve by Hand | 0 | Lines | Orders to Confirm Again | 0 | Sales Orders | Reserved beyond Stock | Where more is reserved than can be used, as the hourly check found it. | There is enough for every reservation | Reserved for Customers on Hold | It stays reserved unt
+  Sales Orders: Sales Orders | Comments | All Sales Orders | 2 | View settings | Import / Export | New Sales Order | Sorted by Number | Filter | Number | Customer | Status | Delivered | Order Date | Their Order Number | Warehouse | Reserve Stock | Total | SO-000002 | Pier Hotel | Cancelled | Nothing | Dec 27 | — | Yard | When Confirmed | $3,109.00 | SO-000001 | Pier Hotel | C
+  !! Sales Orders: Failed to load resource: the server responded with a status of 404 (Not Found)
+  To Deliver: Sales Order Lines | Comments | To Deliver | 1 | View settings | Customer | Item | Warehouse | More | 1 | New Sales Order Line | Sorted by Promised On | Open: Greater than 0 | Filter | Order | Customer | Item | Open | Reserved | Promised On | Reserves From | Warehouse | SO-000001 | Pier Hotel | Bench, oak | 1 piece | 0 piece | — | — | Yard | 1 record | Add calculation | Add 
+  !! To Deliver: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Reserved: Sales Order Lines | Comments | Reserved | 0 | View settings | Item | Warehouse | Reserved beyond Stock | New Sales Order Line | Sorted by Promised On | Reserved: Greater than 0 | Filter | No matching records | No records match this view’s filter.
+  !! Reserved: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Late for Customers: Late for Customers | Late for Customers | 0 | View settings | Customer | Item | Planned For | Export | Sorted by Its Day | +1 | Filter | Nothing is late | A line of a sales order is here when the plan cannot have it ready on its day.
+  !! Late for Customers: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Deliveries: Deliveries | Comments | All Deliveries | 4 | View settings | Import | New Delivery | Sorted by Number | Filter | Number | Customer | Kind | Status | Date | Warehouse | Reverses | DL-000004 | Pier Hotel | Return | Posted | Dec 24 | Goods That Came Back | — | DL-000003 | Pier Hotel | Delivery | Posted | Dec 22 | Yard | — | DL-000002 | Pier Hotel | Delivery | P
+  !! Deliveries: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Prices: Sales Prices | Comments | All Prices | 0 | View settings | Sorted by Item Code | +1 | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Prices: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Overview: Purchasing Overview | Refresh All | Late Lines to Receive | 0 | Lines | Orders to Confirm Again | 0 | Purchase Orders | Requested Lines to Order | 0 | Lines | Late Outside Work | 0 | Operations
+  Purchase Requests: Purchase Requests | Comments | All Purchase Requests | 0 | View settings | Import | New Purchase Request | Sorted by Number | Filter | Nothing here yet | Create your first record to get started. | Add record
+  !! Purchase Requests: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Purchase Orders: Purchase Orders | Comments | All Purchase Orders | 2 | View settings | Sorted by Number | Filter | Number | Supplier | Status | Received | Order Date | Warehouse | Total | PO-000002 | Joiners United | Confirmed | All | Dec 15 | Yard | — | PO-000001 | Iron & Sons | Confirmed | All | Dec 15 | — | — | 2 records | Add calculation | Add calculation | Add calculat
+  !! Purchase Orders: Failed to load resource: the server responded with a status of 404 (Not Found)
+  To Receive: Purchase Order Lines | Comments | To Receive | 0 | View settings | Supplier | Item | Warehouse | More | 1 | Sorted by Expected On | Open: Greater than 0 | Filter | No matching records | No records match this view’s filter.
+  !! To Receive: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Outside Work: Work Order Operations | Comments | Outside: To Order | 0 | View settings | Supplier | Work Center | Due On | Sorted by Supplier's Name | +1 | Service: Is not null | To Order: Greater than 0 | Filter | No matching records | No records match this view’s filter.
+  !! Outside Work: null ; Failed to load resource: the server responded with a status of 404 (Not Found)
+  Receipts: Purchase Receipts | Comments | All Receipts | 3 | View settings | Sorted by Number | Filter | Number | Supplier | Kind | Status | Date | Warehouse | Their Document Number | Reverses | PR-000003 | Iron & Sons | Return | Posted | Dec 27 | Yard | — | — | PR-000002 | Joiners United | Receipt | Posted | Dec 18 | Yard | — | — | PR-000001 | Iron & Sons | Receip
+  !! Receipts: Failed to load resource: the server responded with a status of 404 (Not Found)
+  On Hand: On Hand | On Hand | 4 | View settings | Item | Warehouse | Sorted by Item Code | On Hand: Does not equal 0 | Filter | Item | Warehouse | Batch | Expires On | On Hand | Item Code | Usable Here | Waiting | Held | Batch Blocked | Bench, oak | Goods That Came Back | — | — | 1 piece | BENCH | 1 piece | 0 piece | 0 piece | No | Bolt 8 mm | Yard | — | — | 2,800 piece | BOL
+  !! On Hand: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Running Low: Reorder Levels | Comments | Running Low | 0 | View settings | Sorted by Suggested | Low: Yes | Filter | No matching records | No records match this view’s filter.
+  !! Running Low: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Batches Expiring Soon: Batches Expiring Soon | No data
+  Overview: Production | Refresh All | Work Orders to Start This Week | 0 | Work Orders | Work Orders Due This Week | 0 | Work Orders | Late Work Orders | 0 | Work Orders | Work Orders Being Changed | 0 | Work Orders | Work Orders Ready to Finish | 0 | Work Orders | Nothing Posted for 14 Days | 0 | Work Orders | Work Orders That Owe Materials | 0 | Work Orders | Waiting for Inspection in the Workshop | 0 | In
+  To Do: Work Order Operations | Comments | To Do | 0 | View settings | Work Center | Due On | Sorted by Due On | Service: Is null | Reported: Yes | Ready: Greater than 0 | Left to Do: Greater than 0 | Filter | No matching records | No records match this view’s filter.
+  !! To Do: null ; Failed to load resource: the server responded with a status of 404 (Not Found)
+  Outside Work: Work Order Operations | Comments | Outside: To Send | 0 | View settings | Supplier | Work Center | Due On | Sorted by Supplier's Name | +1 | Service: Is not null | Something to Send: Yes | Filter | No matching records | No records match this view’s filter.
+  !! Outside Work: null ; Failed to load resource: the server responded with a status of 404 (Not Found)
+  Being Worked On: Production Reports | Comments | Being Worked On | 0 | View settings | Sorted by Started | Status: Draft | Started: Is not null | Filter | No matching records | No records match this view’s filter.
+  !! Being Worked On: null ; Failed to load resource: the server responded with a status of 404 (Not Found)
+  Work Orders: Work Orders | Comments | All Work Orders | 0 | View settings | Short Materials | Sorted by Number | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Work Orders: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Reserved Materials: Work Order Materials | Comments | Reserved | 0 | View settings | Item | Warehouse | Sorted by Reserved | Reserved: Greater than 0 | Filter | No matching records | No records match this view’s filter.
+  !! Reserved Materials: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Production Reports: Production Reports | Comments | All Production Reports | 0 | View settings | Sorted by Number | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Production Reports: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Work Centers: Work Centers | Comments | All Work Centers | 0 | View settings | Sorted by Code | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Work Centers: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Materials Used: Materials: Used against Planned | Last 30 days | No data
+  Minutes Used: Minutes: Reported against Planned | Last 30 days | Loading…
+  Overview: Equipment Overview | Refresh All | Machines Standing Still | 0 | Open Repairs | 0 | Jobs | Overdue Maintenance | 0 | Jobs | Meters Not Read for 30 Days | 0 | Meters
+  My Maintenance Jobs: Maintenance Jobs | Comments | My Maintenance Jobs | View settings | Sorted by Machine Stands Still | +2 | Status: Open, In Progress | Assigned To: equals Sara Lane | Filter | Nothing of yours yet | This view lists only records that are yours, and you don’t have any yet.
+  !! My Maintenance Jobs: Failed to load resource: the server responded with a status of 404 (Not Found)
+  All Maintenance Jobs: Maintenance Jobs | Comments | All Maintenance Jobs | 0 | View settings | Status | Kind | Machine | More | 2 | Sorted by Number | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! All Maintenance Jobs: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Calendar: Maintenance Jobs | Calendar | View settings | Assigned To | Machine | Subscribe to calendar | Sort | Status: Does not equal Cancelled | Filter | Today | December 2026 | Month | Sun | Mon | Tue | Wed | Thu | Fri | Sat | 29 | 30 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+  !! Calendar: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Coming Up: Maintenance Plans | Comments | Coming Up | 0 | View settings | Machine | Technician | Sorted by Next Due On | Active: Yes | Filter | No matching records | No records match this view’s filter.
+  !! Coming Up: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Equipment: Equipment | Comments | Active Equipment | 0 | View settings | Group | Maintained By | Sorted by Code | Active: Yes | Filter | No matching records | No records match this view’s filter.
+  !! Equipment: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Plans: Maintenance Plans | Comments | All Plans | 0 | View settings | Machine | Technician | Sorted by Name | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Plans: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Standstills: Standstills | Comments | All Standstills | 0 | View settings | Machine | Cause | From | Sorted by From | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Standstills: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Equipment Groups: Equipment Groups | Comments | All Groups | 0 | View settings | Sorted by Name | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Equipment Groups: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Standstills by Month: Standstills by Month | No data
+  Work Done by Machine: Work Done by Machine | Custom… | No data
+  Bills to Customers: Bills to Customers | Comments | All Bills to Customers | 0 | View settings | Sorted by Number | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Bills to Customers: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Payments Received: Payments Received | Comments | All Payments Received | 0 | View settings | Sorted by Number | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Payments Received: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Receivables: Receivables | Open | 0 | View settings | Customer | Kind | Due Date | Ageing | Sorted by Due Date | Open: Does not equal 0 | Filter | Nothing here yet | Entries appear automatically when their source action runs (e.g. Submit for Approval, Share, Invite). Trigger one of those on a source record to create a row.
+  !! Receivables: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Receivable Entries: Receivable Entries | All Entries | 0 | View settings | Sorted by Posted At | Filter | No events recorded | This is an immutable audit log. Rows are written by the platform when events occur — you can export the history but cannot create entries from here.
+  !! Receivable Entries: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Payment Terms: Payment Terms | Comments | All Payment Terms | 0 | View settings | Sorted by Name | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Payment Terms: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Tax Rates: Tax Rates | Comments | All Tax Rates | 0 | View settings | Sorted by Name | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Tax Rates: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Bill Categories: Categories | Comments | All Bill Categories | 0 | View settings | Sorted by Name | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Bill Categories: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Money Accounts: Money Accounts | Comments | All Money Accounts | 0 | View settings | Sorted by Name | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Money Accounts: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Overview: Quality Overview | Refresh All | Inspections Open for More Than 2 Days | 0 | Inspections | Not Decided for More Than 7 Days | 0 | Held Goods | Blocked Batches in Stock | 0 | Batches | Held in the Last 30 Days | Nothing to show | There is nothing here at the moment. | Source: Held Goods
+  To Inspect: Inspections | Comments | To Inspect | 0 | View settings | Kind | Warehouse | Supplier | Sorted by Number | Status: Open, In Progress | Filter | Nothing here yet | Entries appear automatically when their source action runs (e.g. Submit for Approval, Share, Invite). Trigger one of those on a source record to create a row.
+  !! To Inspect: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Inspections: Inspections | Comments | All Inspections | 0 | View settings | Status | Kind | Item | More | 2 | Sorted by Number | Filter | Nothing here yet | Entries appear automatically when their source action runs (e.g. Submit for Approval, Share, Invite). Trigger one of those on a source record to create a row.
+  !! Inspections: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Held Goods: Held Goods | Comments | Not Decided | 0 | View settings | Reason | Item | Warehouse | More | 1 | Sorted by Number | Status: Open | Filter | Nothing here yet | Entries appear automatically when their source action runs (e.g. Submit for Approval, Share, Invite). Trigger one of those on a source record to create a row.
+  !! Held Goods: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Blocked Batches: Batches | Comments | Blocked Batches | 0 | View settings | Sorted by Blocked Since | Blocked Since: Is not null | Filter | No matching records | No records match this view’s filter.
+  !! Blocked Batches: null ; Failed to load resource: the server responded with a status of 404 (Not Found)
+  Supplier Quality: Supplier Quality | No data
+  Workshop Quality: Workshop Quality | No data
+  Reasons: Reasons | No data
+  Items: Items | Comments | Active Items | 4 | View settings | Sorted by Code | Active: Yes | Filter | Code | Name | Group | Base Unit | Kept in Batches | Barcode | BENCH | Bench, oak | — | piece | — | BOLT-8 | Bolt 8 mm | — | piece | — | SETUP | Setting up | — | hour | — | TEAK-OIL | Teak oil | — | litre | — | 4 records | Add calculation | Add calculation | 
+  !! Items: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Item Groups: Item Groups | Comments | All Groups | 0 | View settings | Sorted by Name | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Item Groups: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Warehouses: Warehouses | Comments | All Warehouses | 2 | View settings | Sorted by Code | Filter | Code | Name | Keeper | Active | BACK | Goods That Came Back | MV | Martin Voss | YARD | Yard | MV | Martin Voss | 2 records | Add calculation | Add calculation | Add calculation | Add calculation
+  !! Warehouses: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Batches: Batches | Comments | All Batches | 2 | View settings | Sorted by Expires On | Filter | Batch Number | Item | Expires On | Blocked Since | Made On | Supplier's Batch Number | T-1 | Teak oil | Feb 25, 2027 | — | — | — | T-2 | Teak oil | Jan 31, 2028 | — | — | — | 2 records | Add calculation | Add calculation | Add calculation | Add calculation | Add calculation | Ad
+  !! Batches: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Reorder Levels: Reorder Levels | Comments | All Levels | 1 | View settings | Sorted by Item Code | Filter | Item | Item Code | Warehouse | Usable | Projected | Suggested | Held | Minimum | Target | Unchanged Since | Bolt 8 mm | BOLT-8 | Yard | — | — | — | — | 500 piece | 3,000 piece | — | 1 record | Add calculation | Add calculation | Add calculation | Add calculation | Add c
+  !! Reorder Levels: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Customers: Customers | Comments | Active Customers | 2 | View settings | Credit Limits | Sorted by Code | Active: Yes | Filter | Code | Name | Contact Person | Phone | Email | Currency | PIER | Pier Hotel | — | — | — | USD | SCHOOL | Cove School | — | — | — | USD | 2 records | Add calculation | Add calculation | Add calculation | Add calculation | Add calculation | Add cal
+  !! Customers: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Suppliers: Suppliers | Comments | Active Suppliers | 2 | View settings | Sorted by Code | Active: Yes | Filter | Code | Name | Contact Person | Phone | Email | Currency | IRON | Iron & Sons | — | — | — | USD | JOIN | Joiners United | — | — | — | USD | 2 records | Add calculation | Add calculation | Add calculation | Add calculation | Add calculation | Add calculation
+  !! Suppliers: Failed to load resource: the server responded with a status of 404 (Not Found)
+  HotERP Settings: HotERP Settings | Comments | Settings | 1 | View settings | Sort | Filter | Settings | Main Warehouse for Planning | Too Early by More Than (Days) | Less Needed by More Than | Reserve at Most Ahead (Days) | Settings of the Company | — | 7 | 5.00% | — | 1 record | Add calculation | Add calculation | Add calculation | Add calculation | Add calculation
+  !! HotERP Settings: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Tasks: Tasks | Comments | By Due Date | 0 | View settings | Import | New Task | Sorted by Due | Filter | No tasks yet | Tasks you can see appear here, the soonest due first. | Add record
+  !! Tasks: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Notes: Notes | Comments | My Notes | 0 | View settings | Import | New Note | Sorted by Last Modified At | Owner: equals Sara Lane | Filter | No notes yet | Notes you write appear here. | Add record
+  !! Notes: Failed to load resource: the server responded with a status of 404 (Not Found)
+  User Manual: Documentation | HotERP User Manual | How the Work Runs# | HotERP follows goods from the supplier to the customer. This page shows the whole way once, so that you can see where your own work belongs. The link in each step leads to the page that explains it. | Three things hold for all of it: | A draft changes nothing. Stock moves when a document is posted.
+  on hand: ["BENCH@BACK 1","BENCH@YARD 0","BOLT-8@YARD 2800","TEAK-OIL@YARD 12"]
+=== lists WHO=paul.wick (paul)
+  Home: Home | Refresh All | Running Low | 0 | Levels | Batches Expiring Within 30 Days | 0 | Batches
+  Overview: Sales Overview | Refresh All | Lines to Deliver This Week | 0 | Lines | Late Lines to Deliver | 0 | Lines | Lines to Reserve by Hand | 0 | Lines | Orders to Confirm Again | 0 | Sales Orders | Reserved beyond Stock | Where more is reserved than can be used, as the hourly check found it. | There is enough for every reservation
+  Sales Orders: Sales Orders | Comments | All Sales Orders | 2 | View settings | Sorted by Number | Filter | Number | Customer | Status | Delivered | Order Date | Their Order Number | Warehouse | Reserve Stock | Total | SO-000002 | Pier Hotel | Cancelled | Nothing | Dec 27 | — | Yard | When Confirmed | — | SO-000001 | Pier Hotel | Confirmed | Partly | Dec 14 | — | Yard | 
+  !! Sales Orders: Failed to load resource: the server responded with a status of 404 (Not Found)
+  To Deliver: Sales Order Lines | Comments | To Deliver | 1 | View settings | Customer | Item | Warehouse | More | 1 | Reserved beyond Stock | Sorted by Promised On | Open: Greater than 0 | Filter | Order | Customer | Item | Open | Reserved | Promised On | Reserves From | Warehouse | SO-000001 | Pier Hotel | Bench, oak | 1 piece | 0 piece | — | — | Yard | 1 record | Add calculation | Add
+  !! To Deliver: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Reserved: Sales Order Lines | Comments | Reserved | 0 | View settings | Item | Warehouse | Reserved beyond Stock | Sorted by Promised On | Reserved: Greater than 0 | Filter | No matching records | No records match this view’s filter.
+  !! Reserved: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Late for Customers: Late for Customers | Late for Customers | 0 | View settings | Customer | Item | Planned For | Export | Sorted by Its Day | +1 | Filter | Nothing is late | A line of a sales order is here when the plan cannot have it ready on its day.
+  !! Late for Customers: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Deliveries: Deliveries | Comments | All Deliveries | 4 | View settings | Sorted by Number | Filter | Number | Customer | Kind | Status | Date | Warehouse | Reverses | DL-000004 | Pier Hotel | Return | Posted | Dec 24 | Goods That Came Back | — | DL-000003 | Pier Hotel | Delivery | Posted | Dec 22 | Yard | — | DL-000002 | Pier Hotel | Delivery | Posted | Dec 19 | Yar
+  !! Deliveries: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Overview: Purchasing Overview | Refresh All | Late Lines to Receive | 0 | Lines | Orders to Confirm Again | 0 | Purchase Orders | Requested Lines to Order | 0 | Lines | Late Outside Work | 0 | Operations | Suggestions to Order by Today | 0 | Suggestions | Late Suggestions to Order | 0 | Suggestions | Plan Older Than Two Days | 0 | Plans | Failed Planning Runs, Last Two Days | 0 | Runs
+  Purchase Requests: Purchase Requests | Comments | All Purchase Requests | 0 | View settings | Import | New Purchase Request | Sorted by Number | Filter | Nothing here yet | Create your first record to get started. | Add record
+  !! Purchase Requests: Failed to load resource: the server responded with a status of 404 (Not Found)
+  To Order: Purchase Request Lines | Comments | To Order | 0 | View settings | Item | Warehouse | Needed By | Import | New Purchase Request Line | Sorted by Needed By | Open: Greater than 0 | Filter | No matching records | No records match this view’s filter.
+  !! To Order: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Purchase Orders: Purchase Orders | Comments | All Purchase Orders | 2 | View settings | Import / Export | New Purchase Order | Sorted by Number | Filter | Number | Supplier | Status | Received | Order Date | Warehouse | Total | PO-000002 | Joiners United | Confirmed | All | Dec 15 | Yard | $917.00 | PO-000001 | Iron & Sons | Confirmed | All | Dec 15 | — | $81.00 | 2 records | Ad
+  !! Purchase Orders: Failed to load resource: the server responded with a status of 404 (Not Found)
+  To Receive: Purchase Order Lines | Comments | To Receive | 0 | View settings | Supplier | Item | Warehouse | More | 1 | Import / Export | New Purchase Order Line | Sorted by Expected On | Open: Greater than 0 | Filter | No matching records | No records match this view’s filter.
+  !! To Receive: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Outside Work: Work Order Operations | Comments | Outside: To Order | 0 | View settings | Supplier | Work Center | Due On | Sorted by Supplier's Name | +1 | Service: Is not null | To Order: Greater than 0 | Filter | No matching records | No records match this view’s filter.
+  !! Outside Work: null ; Failed to load resource: the server responded with a status of 404 (Not Found)
+  Receipts: Purchase Receipts | Comments | All Receipts | 3 | View settings | Import | New Purchase Receipt | Sorted by Number | Filter | Number | Supplier | Kind | Status | Date | Warehouse | Their Document Number | Reverses | PR-000003 | Iron & Sons | Return | Posted | Dec 27 | Yard | — | — | PR-000002 | Joiners United | Receipt | Posted | Dec 18 | Yard | — | — | PR-0
+  !! Receipts: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Supplier Items: Supplier Items | Comments | All Supplier Items | 0 | View settings | Import | New Supplier Item | Sorted by Item Code | Filter | Nothing here yet | Create your first record to get started. | Add record
+  !! Supplier Items: Failed to load resource: the server responded with a status of 404 (Not Found)
+  On Hand: On Hand | On Hand | 4 | View settings | Item | Warehouse | Sorted by Item Code | On Hand: Does not equal 0 | Filter | Item | Warehouse | Batch | Expires On | On Hand | Item Code | Usable Here | Waiting | Held | Batch Blocked | Bench, oak | Goods That Came Back | — | — | 1 piece | BENCH | 1 piece | 0 piece | 0 piece | No | Bolt 8 mm | Yard | — | — | 2,800 piece | BOL
+  !! On Hand: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Running Low: Reorder Levels | Comments | Running Low | 0 | View settings | Sorted by Suggested | Low: Yes | Filter | No matching records | No records match this view’s filter.
+  !! Running Low: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Batches Expiring Soon: Batches Expiring Soon | No data
+  Overview: Production | Refresh All | Work Orders to Start This Week | 0 | Work Orders | Work Orders Due This Week | 0 | Work Orders | Late Work Orders | 0 | Work Orders | Work Orders Being Changed | 0 | Work Orders | Work Orders Ready to Finish | 0 | Work Orders | Nothing Posted for 14 Days | 0 | Work Orders | Work Orders That Owe Materials | 0 | Work Orders | Waiting for Inspection in the Workshop | 0 | In
+  To Do: Work Order Operations | Comments | To Do | 0 | View settings | Work Center | Due On | Sorted by Due On | Service: Is null | Reported: Yes | Ready: Greater than 0 | Left to Do: Greater than 0 | Filter | No matching records | No records match this view’s filter.
+  !! To Do: null ; Failed to load resource: the server responded with a status of 404 (Not Found)
+  Outside Work: Work Order Operations | Comments | Outside: To Send | 0 | View settings | Supplier | Work Center | Due On | Sorted by Supplier's Name | +1 | Service: Is not null | Something to Send: Yes | Filter | No matching records | No records match this view’s filter.
+  !! Outside Work: null ; Failed to load resource: the server responded with a status of 404 (Not Found)
+  Being Worked On: Production Reports | Comments | Being Worked On | 0 | View settings | Sorted by Started | Status: Draft | Started: Is not null | Filter | No matching records | No records match this view’s filter.
+  !! Being Worked On: null ; Failed to load resource: the server responded with a status of 404 (Not Found)
+  Work Orders: Work Orders | Comments | All Work Orders | 0 | View settings | Short Materials | Sorted by Number | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Work Orders: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Reserved Materials: Work Order Materials | Comments | Reserved | 0 | View settings | Item | Warehouse | Sorted by Reserved | Reserved: Greater than 0 | Filter | No matching records | No records match this view’s filter.
+  !! Reserved Materials: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Production Reports: Production Reports | Comments | All Production Reports | 0 | View settings | Sorted by Number | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Production Reports: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Work Centers: Work Centers | Comments | All Work Centers | 0 | View settings | Sorted by Code | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Work Centers: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Materials Used: Materials: Used against Planned | Last 30 days | No data
+  Minutes Used: Minutes: Reported against Planned | Last 30 days | No data
+  The Plan: Plan | The Plan | 1 | View settings | Export | Sort | Filter | Plan | Calculated | Planned Together | Left Out | The Plan | — | — | — | 1 record | Add calculation | Add calculation | Add calculation | Add calculation
+  !! The Plan: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Suggestions to Order: Suggestions | To Order | 0 | View settings | Supplier | Item | Planned For | More | 1 | Export | Calculate | Sorted by Urgency | +3 | Status: Open | Kind: Order | Filter | Nothing suggested | What an item needs is here when it is planned by need and the plan has been calculated.
+  !! Suggestions to Order: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Suggestions to Make: Suggestions | To Make | 0 | View settings | Item | Planned For | Order or Start On | Export | Calculate | Sorted by Urgency | +2 | Status: Open | Kind: Make | Filter | Nothing suggested | What an item needs is here when it is planned by need and the plan has been calculated.
+  !! Suggestions to Make: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Messages: Plan Messages | Messages | 0 | View settings | Message | Item | Planned For | Export | Sorted by Comes On | +1 | Seen: Is null | Filter | No messages | One is here when something on order or being made no longer fits what is needed.
+  !! Messages: null ; Failed to load resource: the server responded with a status of 404 (Not Found)
+  Could Not Be Planned: Planned Items | Could Not Be Planned | 0 | View settings | Item | Planned For | Export | Sorted by Item Code | What Is Wrong: Is not null | Filter | No items here | An item is here when it could not be planned, with the reason.
+  !! Could Not Be Planned: null ; Failed to load resource: the server responded with a status of 404 (Not Found)
+  Runs: Planning Runs | All Runs | 0 | View settings | Export | Calculate | Sorted by Asked For | Filter | No runs yet | The plan is calculated every night, and when Calculate is pressed.
+  !! Runs: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Overview: Equipment Overview | Refresh All | Machines Standing Still | 0 | Open Repairs | 0 | Jobs | Overdue Maintenance | 0 | Jobs | Meters Not Read for 30 Days | 0 | Meters
+  My Maintenance Jobs: Maintenance Jobs | Comments | My Maintenance Jobs | View settings | Sorted by Machine Stands Still | +2 | Status: Open, In Progress | Assigned To: equals Paul Wick | Filter | Nothing of yours yet | This view lists only records that are yours, and you don’t have any yet.
+  !! My Maintenance Jobs: Failed to load resource: the server responded with a status of 404 (Not Found)
+  All Maintenance Jobs: Maintenance Jobs | Comments | All Maintenance Jobs | View settings | Status | Kind | Machine | More | 2 | Sorted by Number | Filter | Loading records…
+  !! All Maintenance Jobs: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Calendar: Maintenance Jobs | Calendar | View settings | Assigned To | Machine | Subscribe to calendar | Sort | Status: Does not equal Cancelled | Filter | Today | December 2026 | Month | Sun | Mon | Tue | Wed | Thu | Fri | Sat | 29 | 30 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+  !! Calendar: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Coming Up: Maintenance Plans | Comments | Coming Up | 0 | View settings | Machine | Technician | Sorted by Next Due On | Active: Yes | Filter | No matching records | No records match this view’s filter.
+  !! Coming Up: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Equipment: Equipment | Comments | Active Equipment | 0 | View settings | Group | Maintained By | Sorted by Code | Active: Yes | Filter | No matching records | No records match this view’s filter.
+  !! Equipment: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Plans: Maintenance Plans | Comments | All Plans | 0 | View settings | Machine | Technician | Sorted by Name | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Plans: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Standstills: Standstills | Comments | All Standstills | 0 | View settings | Machine | Cause | From | Sorted by From | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Standstills: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Equipment Groups: Equipment Groups | Comments | All Groups | 0 | View settings | Sorted by Name | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Equipment Groups: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Standstills by Month: Standstills by Month | No data
+  Work Done by Machine: Work Done by Machine | Custom… | No data
+  Billed, Not Here: Purchase Order Lines | Comments | Billed, Not Here | 0 | View settings | Supplier | Item | Import / Export | New Purchase Order Line | Sorted by Created At | +1 | Billed, Not Here: Greater than 0 | Filter | No matching records | No records match this view’s filter.
+  !! Billed, Not Here: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Bills from Suppliers: Suppliers' Bills | Comments | All Suppliers' Bills | 0 | View settings | Sorted by Number | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Bills from Suppliers: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Payments Made: Payments Made | Comments | All Payments Made | 0 | View settings | Sorted by Number | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Payments Made: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Payables: Payables | Open | 0 | View settings | Supplier | Kind | Due Date | Sorted by Due Date | Open: Does not equal 0 | Filter | Nothing here yet | Entries appear automatically when their source action runs (e.g. Submit for Approval, Share, Invite). Trigger one of those on a source record to create a row.
+  !! Payables: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Payable Entries: Payable Entries | All Entries | 0 | View settings | Sorted by Posted At | Filter | No events recorded | This is an immutable audit log. Rows are written by the platform when events occur — you can export the history but cannot create entries from here.
+  !! Payable Entries: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Payment Terms: Payment Terms | Comments | All Payment Terms | 0 | View settings | Sorted by Name | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Payment Terms: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Tax Rates: Tax Rates | Comments | All Tax Rates | 0 | View settings | Sorted by Name | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Tax Rates: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Bill Categories: Categories | Comments | All Bill Categories | 0 | View settings | Sorted by Name | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Bill Categories: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Money Accounts: Money Accounts | Comments | All Money Accounts | 0 | View settings | Sorted by Name | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Money Accounts: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Overview: Quality Overview | Refresh All | Inspections Open for More Than 2 Days | 0 | Inspections | Not Decided for More Than 7 Days | 0 | Held Goods | Blocked Batches in Stock | 0 | Batches | Held in the Last 30 Days | Nothing to show | There is nothing here at the moment. | Source: Held Goods
+  To Inspect: Inspections | Comments | To Inspect | 0 | View settings | Kind | Warehouse | Supplier | Sorted by Number | Status: Open, In Progress | Filter | Nothing here yet | Entries appear automatically when their source action runs (e.g. Submit for Approval, Share, Invite). Trigger one of those on a source record to create a row.
+  !! To Inspect: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Inspections: Inspections | Comments | All Inspections | 0 | View settings | Status | Kind | Item | More | 2 | Sorted by Number | Filter | Nothing here yet | Entries appear automatically when their source action runs (e.g. Submit for Approval, Share, Invite). Trigger one of those on a source record to create a row.
+  !! Inspections: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Held Goods: Held Goods | Comments | Not Decided | 0 | View settings | Reason | Item | Warehouse | More | 1 | Sorted by Number | Status: Open | Filter | Nothing here yet | Entries appear automatically when their source action runs (e.g. Submit for Approval, Share, Invite). Trigger one of those on a source record to create a row.
+  !! Held Goods: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Blocked Batches: Batches | Comments | Blocked Batches | 0 | View settings | Sorted by Blocked Since | Blocked Since: Is not null | Filter | No matching records | No records match this view’s filter.
+  !! Blocked Batches: null ; Failed to load resource: the server responded with a status of 404 (Not Found)
+  Inspection Plans: Inspection Plans | Comments | Active Inspection Plans | 0 | View settings | Sorted by Name | Active: Yes | Filter | No matching records | No records match this view’s filter.
+  !! Inspection Plans: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Supplier Quality: Supplier Quality | No data
+  Workshop Quality: Workshop Quality | No data
+  Reasons: Reasons | No data
+  Items: Items | Comments | Active Items | 4 | View settings | Sorted by Code | Active: Yes | Filter | Code | Name | Group | Base Unit | Kept in Batches | Barcode | BENCH | Bench, oak | — | piece | — | BOLT-8 | Bolt 8 mm | — | piece | — | SETUP | Setting up | — | hour | — | TEAK-OIL | Teak oil | — | litre | — | 4 records | Add calculation | Add calculation | 
+  !! Items: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Item Groups: Item Groups | Comments | All Groups | 0 | View settings | Sorted by Name | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Item Groups: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Warehouses: Warehouses | Comments | All Warehouses | 2 | View settings | Sorted by Code | Filter | Code | Name | Keeper | Active | BACK | Goods That Came Back | MV | Martin Voss | YARD | Yard | MV | Martin Voss | 2 records | Add calculation | Add calculation | Add calculation | Add calculation
+  !! Warehouses: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Batches: Batches | Comments | All Batches | 2 | View settings | Sorted by Expires On | Filter | Batch Number | Item | Expires On | Blocked Since | Made On | Supplier's Batch Number | T-1 | Teak oil | Feb 25, 2027 | — | — | — | T-2 | Teak oil | Jan 31, 2028 | — | — | — | 2 records | Add calculation | Add calculation | Add calculation | Add calculation | Add calculation | Ad
+  !! Batches: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Reorder Levels: Reorder Levels | Comments | All Levels | 1 | View settings | Sorted by Item Code | Filter | Item | Item Code | Warehouse | Usable | Projected | Suggested | Held | Minimum | Target | Unchanged Since | Bolt 8 mm | BOLT-8 | Yard | — | — | — | — | 500 piece | 3,000 piece | — | 1 record | Add calculation | Add calculation | Add calculation | Add calculation | Add c
+  !! Reorder Levels: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Customers: Customers | Comments | Active Customers | 2 | View settings | Sorted by Code | Active: Yes | Filter | Code | Name | Contact Person | Phone | Email | Currency | PIER | Pier Hotel | — | — | — | USD | SCHOOL | Cove School | — | — | — | USD | 2 records | Add calculation | Add calculation | Add calculation | Add calculation | Add calculation | Add calculation
+  !! Customers: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Suppliers: Suppliers | Comments | Active Suppliers | 2 | View settings | Sorted by Code | Active: Yes | Filter | Code | Name | Contact Person | Phone | Email | Currency | IRON | Iron & Sons | — | — | — | USD | JOIN | Joiners United | — | — | — | USD | 2 records | Add calculation | Add calculation | Add calculation | Add calculation | Add calculation | Add calculation
+  !! Suppliers: Failed to load resource: the server responded with a status of 404 (Not Found)
+  HotERP Settings: HotERP Settings | Comments | Settings | 1 | View settings | Sort | Filter | Settings | Main Warehouse for Planning | Too Early by More Than (Days) | Less Needed by More Than | Reserve at Most Ahead (Days) | Settings of the Company | — | 7 | 5.00% | — | 1 record | Add calculation | Add calculation | Add calculation | Add calculation | Add calculation
+  !! HotERP Settings: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Tasks: Tasks | Comments | By Due Date | 0 | View settings | Import | New Task | Sorted by Due | Filter | No tasks yet | Tasks you can see appear here, the soonest due first. | Add record
+  !! Tasks: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Notes: Notes | Comments | My Notes | 0 | View settings | Import | New Note | Sorted by Last Modified At | Owner: equals Paul Wick | Filter | No notes yet | Notes you write appear here. | Add record
+  !! Notes: Failed to load resource: the server responded with a status of 404 (Not Found)
+  User Manual: Documentation | HotERP User Manual | How the Work Runs# | HotERP follows goods from the supplier to the customer. This page shows the whole way once, so that you can see where your own work belongs. The link in each step leads to the page that explains it. | Three things hold for all of it: | A draft changes nothing. Stock moves when a document is posted.
+  on hand: ["BENCH@BACK 1","BENCH@YARD 0","BOLT-8@YARD 2800","TEAK-OIL@YARD 12"]
+=== lists WHO=cody.marsh (cody-phone)
+  Home: Home | Refresh All | What needs attention in stock today. | Running Low | 0 | Draft Movements | 0 | Batches Expiring Within 30 Days | 0 | Counts Waiting to Be Posted | 0 | To Be Counted Again | Goods that a movement or a reversal has changed since they were counted. | Nothing has to be counted again
+  Overview: Sales Overview | Refresh All | What customers wait for, and which sales orders need somebody. | Lines to Deliver This Week | 0 | Late Lines to Deliver | 0 | Lines to Reserve by Hand | 0 | Orders to Confirm Again | 0 | Reserved beyond Stock | Where more is reserved than can be used, as the hourly check found it. | There is enough for every reservation
+  Sales Orders: All Sales Orders | 2 | 1 | SO-000002 | Pier Hotel | · | Cancelled | · | Nothing | SO-000001 | Pier Hotel | · | Confirmed | · | Partly | Open menu | 2 records
+  !! Sales Orders: Failed to load resource: the server responded with a status of 404 (Not Found)
+  To Deliver: To Deliver | 1 | 1 | Customer | Item | Warehouse | More | 1 | SO-000001 · 1 · BENCH | Pier Hotel | · | Open 1 piece | · | Reserved 0 piece | Open menu | 1 record
+  !! To Deliver: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Reserved: Reserved | 0 | 1 | Item | Warehouse | No matching records | No records match this view’s filter.
+  !! Reserved: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Deliveries: All Deliveries | 4 | 1 | DL-000004 | Pier Hotel | · | Return | · | Posted | Open menu | DL-000003 | Pier Hotel | · | Delivery | · | Posted | Open menu | DL-000002 | Pier Hotel | · | Delivery | · | Posted | Open menu | DL-000001 | Pier Hotel | · | Delivery | · | Posted | Open menu | 4 records
+  !! Deliveries: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Overview: Purchasing Overview | Refresh All | What is requested, what suppliers are late with, and which purchase orders need somebody. | Late Lines to Receive | 0 | Orders to Confirm Again | 0 | Requested Lines to Order | 0 | Late Outside Work | 0
+  Purchase Requests: All Purchase Requests | 0 | 1 | Nothing here yet | Create your first record to get started. | Add record
+  !! Purchase Requests: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Purchase Orders: All Purchase Orders | 2 | 1 | PO-000002 | Joiners United | · | Confirmed | · | All | Open menu | PO-000001 | Iron & Sons | · | Confirmed | · | All | Open menu | 2 records
+  !! Purchase Orders: Failed to load resource: the server responded with a status of 404 (Not Found)
+  To Receive: To Receive | 0 | 1 | Supplier | Item | Warehouse | More | 1 | No matching records | No records match this view’s filter.
+  !! To Receive: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Outside Work: Outside: To Order | 0 | 2 | Supplier | Work Center | Due On | No matching records | No records match this view’s filter.
+  !! Outside Work: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Receipts: All Receipts | 3 | 1 | PR-000003 | Iron & Sons | · | Return | · | Posted | Open menu | PR-000002 | Joiners United | · | Receipt | · | Posted | Open menu | PR-000001 | Iron & Sons | · | Receipt | · | Posted | Open menu | 3 records
+  !! Receipts: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Supplier Items: All Supplier Items | 0 | 1 | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Supplier Items: Failed to load resource: the server responded with a status of 404 (Not Found)
+  On Hand: On Hand | 4 | 1 | Item | Warehouse | BENCH · Goods That Came Back · Bench, oak | · | On Hand 1 piece | Open menu | BOLT-8 · Yard · Bolt 8 mm | · | On Hand 2,800 piece | Open menu | TEAK-OIL · Yard · Teak oil | T-2 | · | Jan 31, 2028 | · | On Hand 10 litre | Open menu | TEAK-OIL · Yard · Teak oil | T-1 | · | Feb 25, 2027 | · | On Hand 2 litre | Open menu | 4 records
+  !! On Hand: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Movements: All Movements | 1 | 1 | SM-000001 | Receipt | · | Posted | Open menu | 1 record
+  !! Movements: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Counts: All Counts | 1 | Loading records…
+  !! Counts: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Ledger: All Rows | 15 | 1 | Item | Warehouse | Reason | PR-000003 | Dec 27, 2026 5:37 am | · | Bolt 8 mm | · | Yard | DL-000004 | Dec 27, 2026 5:36 am | · | Bench, oak | · | Goods That Came Back | DL-000003 | Dec 27, 2026 5:35 am | · | Bench, oak | · | Yard | DL-000002 | Dec 27, 2026 5:35 am | · | Bench, oak | · | Yard | DL-000002 | Dec 27, 2026 5:35 am | · | Teak oil | · | Yard | DL-000002 | Dec 27, 2026 5:3
+  !! Ledger: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Stock on a Past Date: Stock on a Past Date | Enter both dates: a day before your first movement, and the day you want. Otherwise it shows today. | Custom… | Item | · | Item Code | · | Warehouse | · | Unit | Quantity | Bench, oak | BENCH | · | Goods That Came Back | · | piece | Quantity | 1 | Bolt 8 mm | BOLT-8 | · | Yard | · | piece | Quantity | 2,800 | Teak oil | TEAK-OIL | · | Yard | · | litre | Quantity | 12
+  Running Low: Running Low | 0 | 1 | No matching records | No records match this view’s filter.
+  !! Running Low: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Batches Expiring Soon: Batches Expiring Soon | Batches on hand that expire within 30 days, by warehouse. The one that expires first is at the top. | No data
+  Closing: All Closings | 0 | 1 | No closings | Add a closing, and nothing more is posted through its day.
+  !! Closing: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Overview: Production | Refresh All | What needs attention in production today. | Work Orders to Start This Week | 0 | Work Orders Due This Week | 0 | Late Work Orders | 0 | Work Orders Being Changed | 0 | Work Orders Ready to Finish | 0 | Nothing Posted for 14 Days | 0 | Work Orders That Owe Materials | 0 | Waiting for Inspection in the Workshop | 0 | Held in the Workshop | 0 | Late Outside Work | 0
+  To Do: To Do | 0 | 1 | Work Center | Due On | No matching records | No records match this view’s filter.
+  !! To Do: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Outside Work: Outside: To Send | 0 | 2 | Supplier | Work Center | Due On | No matching records | No records match this view’s filter.
+  !! Outside Work: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Being Worked On: Being Worked On | 0 | 1 | No matching records | No records match this view’s filter.
+  !! Being Worked On: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Work Orders: All Work Orders | 0 | 1 | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Work Orders: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Reserved Materials: Reserved | 0 | 1 | Item | Warehouse | No matching records | No records match this view’s filter.
+  !! Reserved Materials: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Issues and Returns: All Issues and Returns | 0 | 1 | Nothing here yet | Create your first record to get started. | Add record
+  !! Issues and Returns: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Production Reports: All Production Reports | 0 | 1 | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Production Reports: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Work Centers: All Work Centers | 0 | 1 | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Work Centers: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Materials Used: Materials: Used against Planned | What finished work orders have used of each material, and what was planned. | Last 30 days | No data
+  Minutes Used: Minutes: Reported against Planned | The minutes that finished work orders took at each operation, and what was planned. | Last 30 days | No data
+  Overview: Equipment Overview | Refresh All | Machines that stand still, the repairs and the maintenance that wait, and meters that nobody reads. | Machines Standing Still | 0 | Open Repairs | 0 | Overdue Maintenance | 0 | Meters Not Read for 30 Days | 0
+  My Maintenance Jobs: My Maintenance Jobs | 3 | Nothing of yours yet | This view lists only records that are yours, and you don’t have any yet.
+  !! My Maintenance Jobs: Failed to load resource: the server responded with a status of 404 (Not Found)
+  All Maintenance Jobs: All Maintenance Jobs | 0 | 1 | Status | Kind | Machine | More | 2 | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! All Maintenance Jobs: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Calendar: Calendar | Assigned To | Machine | Today | Sun, Dec 27 | Day | Sun | 27 | 1 AM | 2 AM | 3 AM | 4 AM | 5 AM | 6 AM | 7 AM | 8 AM | 9 AM | 10 AM | 11 AM | 12 PM | 1 PM | 2 PM | 3 PM | 4 PM | 5 PM | 6 PM | 7 PM | 8 PM | 9 PM | 10 PM | 11 PM
+  !! Calendar: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Coming Up: Coming Up | 0 | 1 | Machine | Technician | No matching records | No records match this view’s filter.
+  !! Coming Up: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Equipment: Active Equipment | 0 | 1 | Group | Maintained By | No matching records | No records match this view’s filter.
+  !! Equipment: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Plans: All Plans | 0 | 1 | Machine | Technician | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Plans: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Standstills: All Standstills | 0 | 1 | Machine | Cause | From | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Standstills: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Equipment Groups: All Groups | 1 | Loading records…
+  !! Equipment Groups: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Standstills by Month: Standstills by Month | How long and how often each machine stood still. All hours count in the month in which a standstill began. | No data
+  !! Standstills by Month: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Work Done by Machine: Work Done by Machine | The done jobs of each machine and the hours worked on them. | Custom… | No data
+  Parts Taken: Parts Taken by Machine | What was taken out of stock for each machine. Some of it may have been brought back. | No data
+  Parts Brought Back: Parts Brought Back by Machine | What was taken for each machine and came back unused. | No data
+  Parts Taken by Job: Parts Taken by Job | What was taken out of stock for each maintenance job. Some of it may have been brought back. | Custom… | No data
+  Parts Brought Back by Job: Parts Brought Back by Job | What was taken for each maintenance job and came back unused. | Custom… | No data
+  Overview: Quality Overview | Refresh All | Goods that wait for somebody, and why goods were held. | Inspections Open for More Than 2 Days | 0 | Not Decided for More Than 7 Days | 0 | Blocked Batches in Stock | 0 | Held in the Last 30 Days | Nothing to show | There is nothing here at the moment. | Source: Held Goods
+  To Inspect: To Inspect | 0 | 1 | Kind | Warehouse | Supplier | Nothing here yet | Entries appear automatically when their source action runs (e.g. Submit for Approval, Share, Invite). Trigger one of those on a source record to create a row.
+  !! To Inspect: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Inspections: All Inspections | 0 | 1 | Status | Kind | Item | More | 2 | Nothing here yet | Entries appear automatically when their source action runs (e.g. Submit for Approval, Share, Invite). Trigger one of those on a source record to create a row.
+  !! Inspections: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Held Goods: Not Decided | 0 | 1 | Reason | Item | Warehouse | More | 1 | Nothing here yet | Entries appear automatically when their source action runs (e.g. Submit for Approval, Share, Invite). Trigger one of those on a source record to create a row.
+  !! Held Goods: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Blocked Batches: Blocked Batches | 0 | 1 | No matching records | No records match this view’s filter.
+  !! Blocked Batches: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Inspection Plans: Active Inspection Plans | 0 | 1 | No matching records | No records match this view’s filter.
+  !! Inspection Plans: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Supplier Quality: Supplier Quality | How much of what each supplier delivered was inspected, and how much of it was not OK in the end. | No data
+  Workshop Quality: Workshop Quality | How much of what was made at each operation was inspected, and how much of it was not OK in the end. | No data
+  Reasons: Reasons | Why goods were held, without what turned out to be good after all. | No data
+  Items: Active Items | 4 | 1 | Bench, oak | BENCH | · | piece | Open menu | Bolt 8 mm | BOLT-8 | · | piece | Open menu | Setting up | SETUP | · | hour | Open menu | Teak oil | TEAK-OIL | · | litre | Open menu | 4 records
+  !! Items: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Item Groups: All Groups | 0 | 1 | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Item Groups: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Warehouses: All Warehouses | 2 | 1 | Goods That Came Back | BACK | · | MV | Martin Voss | · | Active | Yard | YARD | · | MV | Martin Voss | · | Active | 2 records
+  !! Warehouses: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Batches: All Batches | 2 | 1 | T-1 | Teak oil | · | Feb 25, 2027 | Open menu | T-2 | Teak oil | · | Jan 31, 2028 | Open menu | 2 records
+  !! Batches: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Reorder Levels: All Levels | 1 | 1 | Bolt 8 mm · Yard | BOLT-8 | Open menu | 1 record
+  !! Reorder Levels: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Customers: Active Customers | 2 | 1 | Pier Hotel | PIER | Cove School | SCHOOL | 2 records
+  !! Customers: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Suppliers: Active Suppliers | 2 | 1 | Iron & Sons | IRON | Joiners United | JOIN | 2 records
+  !! Suppliers: Failed to load resource: the server responded with a status of 404 (Not Found)
+  HotERP Settings: Settings | 1 | Settings of the Company | · | Too Early by More Than (Days) 7 | · | Less Needed by More Than 5.00% | 1 record
+  !! HotERP Settings: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Tasks: By Due Date | 0 | 1 | No tasks yet | Tasks you can see appear here, the soonest due first. | Add record
+  !! Tasks: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Notes: My Notes | 0 | 1 | No notes yet | Notes you write appear here. | Add record
+  !! Notes: Failed to load resource: the server responded with a status of 404 (Not Found)
+  User Manual: HotERP User Manual | Documentation | HotERP User Manual | How the Work Runs# | HotERP follows goods from the supplier to the customer. This page shows the whole way once, so that you can see where your own work belongs. The link in each step leads to the page that explains it. | Three things hold for all of it: | A draft changes nothing. Stock moves when a 
+  Home: Home | Sales | Overview | Sales Orders | To Deliver | Reserved | Deliveries | Purchasing | Overview | Purchase Requests | Purchase Orders | To Receive | Outside Work | Receipts | Supplier Items | Stock | On Hand | Movements | Counts | Ledger | Stock on a Past Date | Running Low | Batches Expiring Soon | Closing | Production | Overview | To Do | Outside Work | Being Worked On | Work Orders | Short Materials | 
+  Notifications: Inbox | Notifications | Approvals | Activity feed | Unread only | Mark all read | You're all caught up | Home | Notifications | Approvals
+  Approvals: Approvals Inbox | Review and act on approval requests. | My Pending | Submitted by me | All | No requests | You're all caught up — nothing is waiting on you. | Browse all requests | Home | Notifications | Approvals
+  on hand: ["BENCH@BACK 1","BENCH@YARD 0","BOLT-8@YARD 2800","TEAK-OIL@YARD 12"]
+=== lists WHO=martin.voss (martin)
+  Home: Home | Refresh All | Running Low | Loading… | Draft Movements | Loading… | Batches Expiring Within 30 Days | Loading… | Counts Waiting to Be Posted | Loading… | To Be Counted Again | Goods that a movement or a reversal has changed since they were counted. | Loading…
+  Overview: Sales Overview | Refresh All | Lines to Deliver This Week | 0 | Lines | Late Lines to Deliver | 0 | Lines | Lines to Reserve by Hand | 0 | Lines | Orders to Confirm Again | 0 | Sales Orders | Reserved beyond Stock | Where more is reserved than can be used, as the hourly check found it. | There is enough for every reservation
+  Sales Orders: Sales Orders | Comments | All Sales Orders | 3 | View settings | Export | Sorted by Number | Filter | Number | Customer | Status | Delivered | Order Date | Their Order Number | Warehouse | Reserve Stock | Total | SO-000003 | Cove School | Draft | Nothing | Dec 27 | — | Yard | When Confirmed | — | SO-000002 | Pier Hotel | Cancelled | Nothing | Dec 27 | — | Ya
+  !! Sales Orders: Failed to load resource: the server responded with a status of 404 (Not Found)
+  To Deliver: Sales Order Lines | Comments | To Deliver | 1 | View settings | Customer | Item | Warehouse | More | 1 | Export | Reserved beyond Stock | Sorted by Promised On | Open: Greater than 0 | Filter | Order | Customer | Item | Open | Reserved | Promised On | Reserves From | Warehouse | SO-000001 | Pier Hotel | Bench, oak | 1 piece | 0 piece | — | — | Yard | 1 record | Add calculatio
+  !! To Deliver: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Reserved: Sales Order Lines | Comments | Reserved | 0 | View settings | Item | Warehouse | Export | Reserved beyond Stock | Sorted by Promised On | Reserved: Greater than 0 | Filter | No matching records | No records match this view’s filter.
+  !! Reserved: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Late for Customers: Late for Customers | Late for Customers | 0 | View settings | Customer | Item | Planned For | Export | Sorted by Its Day | +1 | Filter | Nothing is late | A line of a sales order is here when the plan cannot have it ready on its day.
+  !! Late for Customers: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Deliveries: Deliveries | Comments | All Deliveries | 4 | View settings | Import / Export | New Delivery | Sorted by Number | Filter | Number | Customer | Kind | Status | Date | Warehouse | Reverses | DL-000004 | Pier Hotel | Return | Posted | Dec 24 | Goods That Came Back | — | DL-000003 | Pier Hotel | Delivery | Posted | Dec 22 | Yard | — | DL-000002 | Pier Hotel | Del
+  !! Deliveries: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Overview: Purchasing Overview | Refresh All | Late Lines to Receive | 0 | Lines | Orders to Confirm Again | 0 | Purchase Orders | Requested Lines to Order | 0 | Lines | Late Outside Work | 0 | Operations | Suggestions to Order by Today | 0 | Suggestions | Late Suggestions to Order | 0 | Suggestions | Plan Older Than Two Days | 0 | Plans | Failed Planning Runs, Last Two Days | 0 | Runs
+  Purchase Requests: Purchase Requests | Comments | All Purchase Requests | 0 | View settings | Import | New Purchase Request | Sorted by Number | Filter | Nothing here yet | Create your first record to get started. | Add record
+  !! Purchase Requests: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Purchase Orders: Purchase Orders | Comments | All Purchase Orders | 3 | View settings | Export | Sorted by Number | Filter | Number | Supplier | Status | Received | Order Date | Warehouse | Total | PO-000003 | Joiners United | Confirmed | Nothing | Dec 27 | Yard | $385.20 | PO-000002 | Joiners United | Confirmed | All | Dec 15 | Yard | $917.00 | PO-000001 | Iron & Sons | C
+  !! Purchase Orders: Failed to load resource: the server responded with a status of 404 (Not Found)
+  To Receive: Purchase Order Lines | Comments | To Receive | 1 | View settings | Supplier | Item | Warehouse | More | 1 | Export | Sorted by Expected On | Open: Greater than 0 | Filter | Order | Supplier | Item | Open | Expected On | Warehouse | PO-000003 | Joiners United | Bench, oak | 3 piece | — | Yard | 1 record | Add calculation | Add calculation | Add calculation | Add calculation | 
+  !! To Receive: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Outside Work: Work Order Operations | Comments | Outside: To Order | 0 | View settings | Supplier | Work Center | Due On | Export | Sorted by Supplier's Name | +1 | Service: Is not null | To Order: Greater than 0 | Filter | No matching records | No records match this view’s filter.
+  !! Outside Work: null ; Failed to load resource: the server responded with a status of 404 (Not Found)
+  Receipts: Purchase Receipts | Comments | All Receipts | 3 | View settings | Import / Export | New Purchase Receipt | Sorted by Number | Filter | Number | Supplier | Kind | Status | Date | Warehouse | Their Document Number | Reverses | PR-000003 | Iron & Sons | Return | Posted | Dec 27 | Yard | — | — | PR-000002 | Joiners United | Receipt | Posted | Dec 18 | Yard | — | —
+  !! Receipts: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Supplier Items: Supplier Items | Comments | All Supplier Items | 1 | View settings | Export | Sorted by Item Code | Filter | Item | Supplier | Their Code | Unit | Price Today | Currency | Item Code | Received Without Inspection | Bench, oak | Joiners United | JU-771 | piece | 128.4 | USD | BENCH | 1 record | Add calculation | Add calculation | Add calculation | Add calculation | 
+  !! Supplier Items: Failed to load resource: the server responded with a status of 404 (Not Found)
+  erp_stock_balance: On Hand | On Hand | 4 | View settings | Item | Warehouse | Export | Sorted by Item Code | On Hand: Does not equal 0 | Filter | Item | Warehouse | Batch | Expires On | On Hand | Item Code | Usable Here | Waiting | Held | Batch Blocked | Bench, oak | Goods That Came Back | — | — | 1 piece | BENCH | 1 piece | 0 piece | 0 piece | No | Bolt 8 mm | Yard | — | — | 2,80
+  !! erp_stock_balance: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Movements: Stock Movements | Comments | All Movements | 1 | View settings | Import / Export | New Stock Movement | Sorted by Number | Filter | Number | Type | Status | Reverses | From Warehouse | To Warehouse | Date | Reason | SM-000001 | Receipt | Posted | — | — | Yard | Dec 13 | Opening Stock | 1 record | Add calculation | Add calculation | Add calculation | Add calculatio
+  !! Movements: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Counts: Stock Counts | Comments | All Counts | 0 | View settings | Import / Export | New Stock Count | Sorted by Number | Filter | Nothing here yet | Create your first record to get started. | Add record
+  !! Counts: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Ledger: Stock Ledger | All Rows | 15 | View settings | Item | Warehouse | Reason | Export | Sorted by Posted At | Filter | Posted At | Document | Item | Warehouse | Quantity | Item Code | Date | Batch | Reason | Dec 27, 2026 5:37 am | PR-000003 | Bolt 8 mm | Yard | -200 piece | BOLT-8 | Dec 27 | — | Returned to Supplier | Dec 27, 2026 5:36 am | DL-000004 | Bench, oak | Goods 
+  !! Ledger: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Stock on a Past Date: Stock on a Past Date | Custom… | Export | Item	Item Code	Warehouse	Unit	Quantity | Bench, oak	BENCH	Goods That Came Back	piece	1 | Bolt 8 mm	BOLT-8	Yard	piece	2,800 | Teak oil	TEAK-OIL	Yard	litre	12
+  Running Low: Reorder Levels | Comments | Running Low | 0 | View settings | Import / Export | New Reorder Level | Sorted by Suggested | Low: Yes | Filter | No matching records | No records match this view’s filter.
+  !! Running Low: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Batches Expiring Soon: Batches Expiring Soon | No data
+  Closing: Closings | Comments | All Closings | 0 | View settings | Export | New Closing | Sorted by Created At | Filter | No closings | Add a closing, and nothing more is posted through its day. | Add record
+  !! Closing: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Overview: Production | Refresh All | Work Orders to Start This Week | 0 | Work Orders | Work Orders Due This Week | 0 | Work Orders | Late Work Orders | 0 | Work Orders | Work Orders Being Changed | 0 | Work Orders | Work Orders Ready to Finish | 0 | Work Orders | Nothing Posted for 14 Days | 0 | Work Orders | Work Orders That Owe Materials | 0 | Work Orders | Waiting for Inspection in the Workshop | 0 | In
+  To Do: Work Order Operations | Comments | To Do | View settings | Work Center | Due On | Export | Sorted by Due On | Service: Is null | Reported: Yes | Ready: Greater than 0 | Left to Do: Greater than 0 | Filter | Loading records…
+  !! To Do: null
+  Outside Work: Work Order Operations | Comments | Outside: To Send | 0 | View settings | Supplier | Work Center | Due On | Export | Sorted by Supplier's Name | +1 | Service: Is not null | Something to Send: Yes | Filter | No matching records | No records match this view’s filter.
+  !! Outside Work: null ; Failed to load resource: the server responded with a status of 404 (Not Found)
+  Being Worked On: Production Reports | Comments | Being Worked On | 0 | View settings | Export | Sorted by Started | Status: Draft | Started: Is not null | Filter | No matching records | No records match this view’s filter.
+  !! Being Worked On: null ; Failed to load resource: the server responded with a status of 404 (Not Found)
+  Work Orders: Work Orders | Comments | All Work Orders | 0 | View settings | Export | Short Materials | Sorted by Number | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Work Orders: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Reserved Materials: Work Order Materials | Comments | Reserved | 0 | View settings | Item | Warehouse | Export | Sorted by Reserved | Reserved: Greater than 0 | Filter | No matching records | No records match this view’s filter.
+  !! Reserved Materials: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Issues and Returns: Issues and Returns | Comments | All Issues and Returns | 0 | View settings | Import / Export | New Issue or Return | Sorted by Number | Filter | Nothing here yet | Create your first record to get started. | Add record
+  !! Issues and Returns: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Production Reports: Production Reports | Comments | All Production Reports | 0 | View settings | Export | Sorted by Number | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Production Reports: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Bills of Materials: Bills of Materials | Comments | Active Bills of Materials | View settings | Export | Sorted by Item Code | +1 | Status: Active | Filter | Loading records…
+  Work Centers: Work Centers | Comments | All Work Centers | 0 | View settings | Export | Sorted by Code | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Work Centers: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Materials Used: Materials: Used against Planned | Last 30 days | No data
+  Minutes Used: Minutes: Reported against Planned | Last 30 days | No data
+  The Plan: Plan | The Plan | 1 | View settings | Export | Sort | Filter | Plan | Calculated | Planned Together | Left Out | The Plan | — | — | — | 1 record | Add calculation | Add calculation | Add calculation | Add calculation
+  !! The Plan: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Suggestions to Order: Suggestions | To Order | 0 | View settings | Supplier | Item | Planned For | More | 1 | Export | Sorted by Urgency | +3 | Status: Open | Kind: Order | Filter | Nothing suggested | What an item needs is here when it is planned by need and the plan has been calculated.
+  !! Suggestions to Order: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Suggestions to Make: Suggestions | To Make | 0 | View settings | Item | Planned For | Order or Start On | Export | Sorted by Urgency | +2 | Status: Open | Kind: Make | Filter | Nothing suggested | What an item needs is here when it is planned by need and the plan has been calculated.
+  Messages: Plan Messages | Messages | 0 | View settings | Message | Item | Planned For | Export | Sorted by Comes On | +1 | Seen: Is null | Filter | No messages | One is here when something on order or being made no longer fits what is needed.
+  !! Messages: null ; Failed to load resource: the server responded with a status of 404 (Not Found)
+  Could Not Be Planned: Planned Items | Could Not Be Planned | 0 | View settings | Item | Planned For | Export | Sorted by Item Code | What Is Wrong: Is not null | Filter | No items here | An item is here when it could not be planned, with the reason.
+  !! Could Not Be Planned: null ; Failed to load resource: the server responded with a status of 404 (Not Found)
+  Runs: Planning Runs | All Runs | 0 | View settings | Export | Sorted by Asked For | Filter | No runs yet | The plan is calculated every night, and when Calculate is pressed.
+  !! Runs: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Overview: Equipment Overview | Refresh All | Machines Standing Still | 0 | Open Repairs | 0 | Jobs | Overdue Maintenance | 0 | Jobs | Meters Not Read for 30 Days | 0 | Meters
+  My Maintenance Jobs: Maintenance Jobs | Comments | My Maintenance Jobs | View settings | Sorted by Machine Stands Still | +2 | Status: Open, In Progress | Assigned To: equals Martin Voss | Filter | Nothing of yours yet | This view lists only records that are yours, and you don’t have any yet.
+  !! My Maintenance Jobs: Failed to load resource: the server responded with a status of 404 (Not Found)
+  All Maintenance Jobs: Maintenance Jobs | Comments | All Maintenance Jobs | 0 | View settings | Status | Kind | Machine | More | 2 | Sorted by Number | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! All Maintenance Jobs: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Calendar: Maintenance Jobs | Calendar | View settings | Assigned To | Machine | Subscribe to calendar | Sort | Status: Does not equal Cancelled | Filter | Today | December 2026 | Month | Sun | Mon | Tue | Wed | Thu | Fri | Sat | 29 | 30 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+  !! Calendar: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Coming Up: Maintenance Plans | Comments | Coming Up | 0 | View settings | Machine | Technician | Sorted by Next Due On | Active: Yes | Filter | No matching records | No records match this view’s filter.
+  !! Coming Up: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Equipment: Equipment | Comments | Active Equipment | 0 | View settings | Group | Maintained By | Sorted by Code | Active: Yes | Filter | No matching records | No records match this view’s filter.
+  !! Equipment: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Plans: Maintenance Plans | Comments | All Plans | 0 | View settings | Machine | Technician | Sorted by Name | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Plans: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Standstills: Standstills | Comments | All Standstills | 0 | View settings | Machine | Cause | From | Sorted by From | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Standstills: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Equipment Groups: Equipment Groups | Comments | All Groups | 0 | View settings | Sorted by Name | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Equipment Groups: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Standstills by Month: Standstills by Month | No data
+  Work Done by Machine: Work Done by Machine | Custom… | No data
+  Parts Taken: Parts Taken by Machine | No data
+  Parts Brought Back: Parts Brought Back by Machine | No data
+  Parts Taken by Job: Parts Taken by Job | Custom… | No data
+  Parts Brought Back by Job: Parts Brought Back by Job | Custom… | No data
+  Overview: Quality Overview | Refresh All | Inspections Open for More Than 2 Days | 0 | Inspections | Not Decided for More Than 7 Days | 0 | Held Goods | Blocked Batches in Stock | 0 | Batches | Held in the Last 30 Days | Nothing to show | There is nothing here at the moment. | Source: Held Goods
+  To Inspect: Inspections | Comments | To Inspect | 0 | View settings | Kind | Warehouse | Supplier | Export | Sorted by Number | Status: Open, In Progress | Filter | Nothing here yet | Entries appear automatically when their source action runs (e.g. Submit for Approval, Share, Invite). Trigger one of those on a source record to create a row.
+  !! To Inspect: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Inspections: Inspections | Comments | All Inspections | 0 | View settings | Status | Kind | Item | More | 2 | Export | Sorted by Number | Filter | Nothing here yet | Entries appear automatically when their source action runs (e.g. Submit for Approval, Share, Invite). Trigger one of those on a source record to create a row.
+  !! Inspections: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Held Goods: Held Goods | Comments | Not Decided | 0 | View settings | Reason | Item | Warehouse | More | 1 | Export | Sorted by Number | Status: Open | Filter | Nothing here yet | Entries appear automatically when their source action runs (e.g. Submit for Approval, Share, Invite). Trigger one of those on a source record to create a row.
+  !! Held Goods: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Blocked Batches: Batches | Comments | Blocked Batches | 0 | View settings | Import / Export | New Batch | Sorted by Blocked Since | Blocked Since: Is not null | Filter | No matching records | No records match this view’s filter.
+  !! Blocked Batches: null ; Failed to load resource: the server responded with a status of 404 (Not Found)
+  Inspection Plans: Inspection Plans | Comments | Active Inspection Plans | 0 | View settings | Export | Sorted by Name | Active: Yes | Filter | No matching records | No records match this view’s filter.
+  !! Inspection Plans: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Supplier Quality: Supplier Quality | No data
+  Workshop Quality: Workshop Quality | No data
+  Reasons: Reasons | No data
+  Items: Items | Comments | Active Items | 4 | View settings | Export | Sorted by Code | Active: Yes | Filter | Code | Name | Group | Base Unit | Kept in Batches | Barcode | BENCH | Bench, oak | — | piece | — | BOLT-8 | Bolt 8 mm | — | piece | — | SETUP | Setting up | — | hour | — | TEAK-OIL | Teak oil | — | litre | — | 4 records | Add calculation | Add calcu
+  !! Items: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Item Groups: Item Groups | Comments | All Groups | 0 | View settings | Export | Sorted by Name | Filter | No records you can see | There are no records here that you have access to. If you expected to see some, ask your administrator for access.
+  !! Item Groups: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Warehouses: Warehouses | Comments | All Warehouses | 2 | View settings | Export | Sorted by Code | Filter | Code | Name | Keeper | Active | BACK | Goods That Came Back | MV | Martin Voss | YARD | Yard | MV | Martin Voss | 2 records | Add calculation | Add calculation | Add calculation | Add calculation
+  !! Warehouses: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Batches: Batches | Comments | All Batches | 2 | View settings | Import / Export | New Batch | Sorted by Expires On | Filter | Batch Number | Item | Expires On | Blocked Since | Made On | Supplier's Batch Number | T-1 | Teak oil | Feb 25, 2027 | — | — | — | T-2 | Teak oil | Jan 31, 2028 | — | — | — | 2 records | Add calculation | Add calculation | Add calculation | Add ca
+  !! Batches: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Reorder Levels: Reorder Levels | Comments | All Levels | 1 | View settings | Import / Export | New Reorder Level | Sorted by Item Code | Filter | Item | Item Code | Warehouse | Usable | Projected | Suggested | Held | Minimum | Target | Unchanged Since | Bolt 8 mm | BOLT-8 | Yard | — | — | — | — | 500 piece | 3,000 piece | — | 1 record | Add calculation | Add calculation | Add cal
+  !! Reorder Levels: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Customers: Customers | Comments | Active Customers | 2 | View settings | Export | Sorted by Code | Active: Yes | Filter | Code | Name | Contact Person | Phone | Email | Currency | PIER | Pier Hotel | — | — | — | USD | SCHOOL | Cove School | — | — | — | USD | 2 records | Add calculation | Add calculation | Add calculation | Add calculation | Add calculation | Add calculation
+  !! Customers: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Suppliers: Suppliers | Comments | Active Suppliers | 2 | View settings | Export | Sorted by Code | Active: Yes | Filter | Code | Name | Contact Person | Phone | Email | Currency | IRON | Iron & Sons | — | — | — | USD | JOIN | Joiners United | — | — | — | USD | 2 records | Add calculation | Add calculation | Add calculation | Add calculation | Add calculation | Add calculation
+  !! Suppliers: Failed to load resource: the server responded with a status of 404 (Not Found)
+  HotERP Settings: HotERP Settings | Comments | Settings | 1 | View settings | Export | Sort | Filter | Settings | Main Warehouse for Planning | Too Early by More Than (Days) | Less Needed by More Than | Reserve at Most Ahead (Days) | Settings of the Company | — | 7 | 5.00% | — | 1 record | Add calculation | Add calculation | Add calculation | Add calculation | Add calculation
+  !! HotERP Settings: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Tasks: Tasks | Comments | By Due Date | 0 | View settings | Import | New Task | Sorted by Due | Filter | No tasks yet | Tasks you can see appear here, the soonest due first. | Add record
+  !! Tasks: Failed to load resource: the server responded with a status of 404 (Not Found)
+  Notes: Notes | Comments | My Notes | 0 | View settings | Import | New Note | Sorted by Last Modified At | Owner: equals Martin Voss | Filter | No notes yet | Notes you write appear here. | Add record
+  !! Notes: Failed to load resource: the server responded with a status of 404 (Not Found)
+  User Manual: Connection Error | Something went wrong | Failed to fetch dynamically imported module: http://localhost:8142/_console/assets/DocsLayout-BkgfJxBl.js | Refresh | Go Home
+  !! User Manual: Failed to load resource: net::ERR_CONNECTION_REFUSED ; [Console] Connection error: ConnectionError: Connection error: Failed to fetch | at e.noteServerUnanswered (http://localhost:8142/_console/assets/data-adapter ; Failed to load resource: net::ERR_FAILED ; TypeError: Failed to fetch dynamically imported module: http://localhost:8142/_console/assets/DocsLayout-BkgfJxBl.js ; [ErrorBoundary] Caught error: TypeError: Failed to fetch dynamically imported module: http://localhost:8142/_console/assets/DocsLayout-BkgfJxBl.js {componentSta
+  on hand: ["BENCH@BACK 1","BENCH@YARD 0","BOLT-8@YARD 3000","TEAK-OIL@YARD 12"]
+

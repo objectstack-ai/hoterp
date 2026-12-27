@@ -1,0 +1,17 @@
+######## end.sh and end2.sh
+eq1: 16 balances and ledger sums, 0 differ
+eq1: 206 jobs; plans with two unfinished jobs: 0; machines with two standstills going on: 0; overlapping standstills: 0 among 35
+eq2: 0 balances and ledger sums, 0 differ
+eq2: 67 jobs; plans with two unfinished jobs: 0; machines with two standstills going on: 0; overlapping standstills: 0 among 0
+eq3: 0 balances and ledger sums, 0 differ
+eq3: 55 jobs; plans with two unfinished jobs: 0; machines with two standstills going on: 0; overlapping standstills: 0 among 0
+eqa: 16 balances and ledger sums, 0 differ
+eqa: 875 jobs; plans with two unfinished jobs: 0; machines with two standstills going on: 0; overlapping standstills: 0 among 40
+eqb: 0 balances and ledger sums, 0 differ
+eqb: 121 jobs; plans with two unfinished jobs: 0; machines with two standstills going on: 0; overlapping standstills: 0 among 0
+eq1: 206 jobs, plans with two unfinished: 0; 0 readings, run other than value plus carried over: 0, run below the reading before: 0, machines that do not show their newest reading: 0
+eq2: 67 jobs, plans with two unfinished: 0; 175 readings, run other than value plus carried over: 0, run below the reading before: 0, machines that do not show their newest reading: 0
+eq3: 55 jobs, plans with two unfinished: 0; 184 readings, run other than value plus carried over: 0, run below the reading before: 0, machines that do not show their newest reading: 0
+eqa: 875 jobs, plans with two unfinished: 0; 0 readings, run other than value plus carried over: 0, run below the reading before: 0, machines that do not show their newest reading: 0
+eqb: 121 jobs, plans with two unfinished: 0; 416 readings, run other than value plus carried over: 0, run below the reading before: 0, machines that do not show their newest reading: 0
+

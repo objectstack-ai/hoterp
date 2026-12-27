@@ -17,6 +17,10 @@ number is right. The platform is faster than 19.0.0 with the same app; what the 
 [#529](https://github.com/objectstack-ai/hoterp/issues/529) carries and which does not hold the release. The first **Confirm** after a start is within its target now. The hourly check of 10,000 reorder
 levels missed its 4 seconds in that round and [keeps them since](#the-hourly-check-again).
 
+**The commit that is frozen for 0.3.0 has been tried too**: [the round on 401e89c](#on-the-commit-that-is-frozen-for-the-release). Every number is right. **Targets of speed are missed there at times:** a receipt and a delivery of 500
+lines take up to 17.3 and 17.5 seconds, where the design asks for 15, a transfer of 500 up to 12.0 of 10 ([#655](https://github.com/objectstack-ai/hoterp/issues/655)), and 20 lines more than their second ([#650](https://github.com/objectstack-ai/hoterp/issues/650)). That does not hold 0.3.0, because step 7 of [`AGENTS.md`](../../../AGENTS.md) lets this version alone miss a target of speed.
+Orders count as *being accepted* until they are met.
+
 The two speed targets of [#331](https://github.com/objectstack-ai/hoterp/issues/331) no longer stand between this record and *accepted*. The installation in Docker does not either: it is no part of 0.3.0 and is tried once in a later version ([roadmap](../../ROADMAP.md)).
 
 - **Commit:** `e4ec3917325b0737c073f0b2ff5f0cd6f11e9393` for the twelve checks, unless a line names another. The short round is on `0dd21cdc24b0133b5628da2d2d932bb607a084b3`,
@@ -217,10 +221,71 @@ Since then the check reads only the fields it uses, and no longer whole levels a
 The machine was quicker than in the afternoon, when the same check took up to 5.0 s, so the difference counts and not the seconds alone: about a fifth. A fifth less than those 5.0 s would be 4.0 s, so on
 a slow or busy server a single run can still come close to the target. Every level and every notice came out the same with and without the change.
 
+## On the commit that is frozen for the release
+
+`401e89c` is the frozen commit of 0.3.0, on `0.0.0-next-20261227041111`, the platform that its `package.json` names. This round was made on 2026-12-27 by a session that wrote none of the code, on new installations and on the
+kind of machine named [above](#installations): the checks below again, what a customer meets in the first weeks, the update from 0.2.0, and every menu. Stock and equipment had their short round at the same time:
+[stage 1](../01/acceptance.md#the-short-round-on-the-frozen-commit), [equipment](../06-equipment/acceptance.md#the-short-round-on-the-frozen-commit).
+
+**Every number is as calculated. Some targets of speed are missed.**
+
+| What | Result | What was seen |
+|---|---|---|
+| Examples (check 3) | passed | The same existing examples as in the first round and the twelve new ones. [Output](acceptance/output/26-frozen-commit-examples.txt) |
+| Numbers typed key by key (check 2) | passed | 1.05, 0.05, 10.005 and 100.007 in the lines of a sales order, a purchase order, a receipt, a delivery, a movement and a count, on a computer and on a phone, in *New* and in *Edit*. The database and the API hold what was typed. [Output](acceptance/output/27-frozen-commit-checks.txt), as for the next four rows |
+| Who may do what, and prices (check 4) | passed | 115 answers as the design's tables say today. Through 1,192 doors no price reached somebody who may not see it |
+| Many at once (check 5) | passed | The fifteen situations, ten rounds each, with the same answer every time. Then forty people at once: 342 done, 33 refused in words |
+| AI agent (check 9) | passed | It finds and drafts. *Deliver*, *Confirm* and *Post* are refused to it, and a person then does them |
+| Language (check 11) | passed | Every screen of buying and selling in English and Chinese. In Chinese only addresses, which the customer writes, and the name of a key, *Ctrl*, are in Latin letters. The sentence of the platform under empty reports is Chinese now |
+| Two weeks of trade (check 1) | passed | The end is as added up by hand: no bench in the yard, one in the warehouse for returns, 2,800 bolts, 12 litres of oil. [Output](acceptance/output/28-frozen-commit-two-weeks.txt) |
+| Update from 0.2.0 (check 7) | passed | All rows of its sixteen tables are what they were. [Output](acceptance/output/30-frozen-commit-update-import-restore.txt), as for the next two rows |
+| Open orders from a spreadsheet (check 8) | passed | 201 lines in, the wrong rows refused by name, 28 of 30 sales orders confirmed in one go and the other two named, and 121 of 121 lines hold the stock that they should |
+| Backup and restore (check 10) | passed | The company of the two weeks, restored into an empty database: no table differs. The old password opens it, and an order, a receipt, a count and a reversal were done in the copy |
+| Speed (check 6), 500 lines, ten rounds in a row | **two targets missed** | **A receipt 12.3 to 17.3 seconds of 15, over it in four rounds. A delivery 10.7 to 17.5 of 15, over it in two.** Confirm took 6.7 to 11.0. The times go up and down and do not grow. The server's memory was 1,474 MB after the first round and at most 1,678 MB later. After a new start: receipts 15.3 and 14.8, deliveries 11.0 and 11.5. On the same machine `0dd21cd` takes 7.1 to 8.1 for a receipt and 7.7 to 7.8 for a delivery, so it is the software and not the machine ([#655](https://github.com/objectstack-ai/hoterp/issues/655)). [Output](acceptance/output/31-frozen-commit-speed.txt), as for the next three rows |
+| Speed, 20 lines, eleven rounds, the first a minute after a start | **missed at times** | The middle one of the times is within 1 second for everything but a receipt, whose middle is 1.1. **Over 1 second: a receipt seven times, up to 3.9; a delivery twice, up to 2.1; Confirm of a sales order twice, up to 1.5, and once when it was confirmed again, 1.4; Confirm of a purchase order twice, up to 1.9; a return once, 1.7.** In the last three rounds everything took 0.4 to 0.9, but for one Confirm. [Quality](../06-quality/acceptance.md) saw the same just after a start and while the platform seals its audit log ([#650](https://github.com/objectstack-ai/hoterp/issues/650)); that it is the cause here was not shown |
+| Speed, movements of stage 1, 500 lines | **a transfer missed at times** | An issue 2.7 to 3.5 of 6, a receipt 2.7 to 3.9 of 5. **A transfer took 4.8, 11.5 and 12.0 of 10, its reversal 5.1, 11.7 and 12.5 of 10.** Three more, a few minutes later: 5.8 to 6.4, and 6.1 to 6.7 ([#655](https://github.com/objectstack-ai/hoterp/issues/655)) |
+| Speed, 100 lines and lists | passed | 1.3 to 3.0 seconds of 4, three rounds. Lists 0.03 to 0.25 of 2 |
+| At the end (check 12) | passed | In nineteen databases, those of stock and equipment among them: on hand is the sum of the ledger, and orders follow from their documents. The one `DIFF` is EX-02-118, as [before](#about-the-outputs). [Output](acceptance/output/32-frozen-commit-ledger-and-orders.txt) |
+| Every menu | passed | See [below](#every-menu) |
+
+### A customer's first weeks
+
+Done on the screens of a new installation after two weeks of trade, but for the last two rows, which were done over the API. [Output](acceptance/output/29-frozen-commit-first-weeks.txt)
+
+| What | Result | What was seen |
+|---|---|---|
+| A new colleague | passed | The owner makes Vera Stone in Setup and gives her the position *Sales* in the same window. She signs in and can write orders. She begins on the platform's home page and not in HotERP |
+| The company's name on the papers | passed | Written into the order confirmation and the purchase order in App Studio, as the manual says, and published. The papers print it ([picture](acceptance/pictures/29-name-on-the-paper.jpg)) |
+| Prices and supplier items | passed | A sales price and a supplier's price with the supplier's own code. An order line without a price takes 255.5, and one of a purchase order 128.4. The purchase order prints the code JU-771. *Currency* has to be chosen, and the window says so |
+| Reversing | passed | A movement, a return to a supplier and a return from a customer, each with **Reverse** on its page: on hand goes back by what was in it. A delivery whose goods came back, and a receipt whose goods are gone, are refused in plain words, and the window stays open |
+| Papers in Chinese | passed | Order confirmation ([picture](acceptance/pictures/29-order-confirmation-in-chinese.jpg)), delivery note, picking slip and purchase order. The line with the company's name is the sample in English until the customer writes their own |
+| Work in the updated company | passed | In the company that came from 0.2.0 the new positions were given out. Goods it had before were sold, delivered, bought, received, counted, issued and reversed: 15 answers as calculated |
+| A company east of UTC | passed | At UTC+14, while it was still the day before in UTC. Orders, receipts, deliveries and counts take the company's day, and so does *New* on the screen. An issue dated the day before the goods came in is refused |
+
+### Every menu
+
+Eighteen people signed in on the database of the examples: the owner, an employee without a position, and one person for each of the sixteen positions. A script opened every entry of each one's menu, 1,023 in all, and
+looked at the name of the entry and at what the page says for the words cost, margin, closing and export, and for errors. It read some lists while their rows were still loading, so the menus of the owner, the accounts
+manager, the maintenance manager and the person who sees costs were walked again, and then each page was read when it had loaded, but for nine lists of master data and tasks, which needed more than six seconds beside five other browsers. The owner's was walked in Chinese too, and every page of it had loaded. [Output](acceptance/output/33-frozen-commit-menus.txt)
+
+**No menu has an entry for costs, margins, the closing of accounts or the export for accounting software, and no page that a menu opens is one of them.** Every page opened, without an error of the server. Three things carry one of the words and belong to finished parts:
+
+- *Closing*, under *Stock*, closes the stock up to a day. It is in stage 1 and was in 0.2.0. It has nothing to do with accounts.
+- *Cost of Outside Work*, under *Maintenance*, adds up what other companies were paid for repairs. It is in [equipment](../06-equipment/acceptance.md) and only the maintenance manager and the administrator have it.
+- *Export* in the bar above a list saves that list as a file. It is the platform's.
+
+### Not done again on this commit
+
+- The examples were run over the API, as before, and not on the screens.
+- More than 1,000 confirmed orders, 10,000 reorder levels, the sharing out for 5,000 lines, the very busy hours, a customer's own field and the demo company. They were last tried on the commits that their parts of this record name.
+- Purchase requests, part 2B, beyond what the rights, the menus and the languages touch.
+
 ## What is still open
 
 | Issue | What is left | Holds the release |
 |---|---|---|
+| [#655](https://github.com/objectstack-ai/hoterp/issues/655) | On the frozen commit a receipt of 500 lines took over 15 seconds in four of ten rounds, a delivery in two of ten, and a transfer of 500 lines and its reversal over 10 in two of six. **Not met.** Which change made it slower is looked for on the card | no, by the exception for 0.3.0 in step 7 of [`AGENTS.md`](../../../AGENTS.md) |
+| [#650](https://github.com/objectstack-ai/hoterp/issues/650) | On the frozen commit 20 lines take more than their second at times, a receipt up to 3.9. **Not met** | no, by the same exception |
 | [#529](https://github.com/objectstack-ai/hoterp/issues/529) | Forty people do a tenth fewer steps than on 19.0.0, because every button became about 50 ms slower as the app grew. Waits for the platform | no, [decided on the card](https://github.com/objectstack-ai/hoterp/issues/529#issuecomment-8100437202). For it: everybody is answered, as the roadmap asks, nothing stands still, and with the same app the platform is faster than 19.0.0. But it grows with every module, and the three rows are measured again when the platform's repair is in |
 | [#326](https://github.com/objectstack-ai/hoterp/issues/326) | A field that a customer adds to an order is asked for in *New* and never shown on the page of the order | no |
 | [#310](https://github.com/objectstack-ai/hoterp/issues/310) | A refusal names a unit by its code, `H87`, where the screen says *piece* | no |
@@ -236,8 +301,6 @@ Repaired since, and not tried again here: [#363](https://github.com/objectstack-
 - **Attached files** in backup and restore. Not tried for 0.3.0: they are tried when a way to install, back up and update is followed from beginning to end, before the last
   acceptance ([roadmap](../../ROADMAP.md#what-has-to-pass-before-it)).
 - **A real phone, scanner or printer.** Papers were looked at as PDF, the phone was a browser.
-- **What a customer meets in the first weeks**, beyond the checks above: writing the company's own name on the papers, price lists and supplier items on the screens, adding
-  people in Setup, reversing on the screens, papers in Chinese, work in the updated company, and a time zone east of UTC. They are tried before the release, on the frozen commit ([roadmap](../../ROADMAP.md#what-has-to-pass-before-it)), and their output is linked here.
 - **Three people of the README's table** in the demo company: Dana's count, Priya's import and the administrator.
 - **PostgreSQL 17**, which the compose file starts; here it was 16, and 17.12 in the heavy round on `31ac0885`. The compose file itself is started with Docker, in a later version.
 - **The manual, sentence by sentence.** Its labels were checked, and what it tells people to do was done in checks 1, 3 and 8.
@@ -271,6 +334,10 @@ with their answers, before the app was started and before any test or existing e
 - In that of check 1, lines with `!!` and 404 are what the browser's console says on lists. Nothing on the screen is missing.
 - In the refusals in Chinese, *return too much* is a mistake of my script, which gave the quantity as the unit. *clerk confirms* is
   the platform's answer to a clerk who calls **Confirm** through the API; there is no such button on the clerk's screen.
+
+- In those of the round on the frozen commit: the server was stopped too early three times: once before the second sharing out of example B, once before the sharing out after the import, and once while the last people read their lists.
+  The first two were run again and stand behind the broken ones. EX-02-106 stands inside another example, and the script says *not a function* when it is asked for by itself. In the first weeks the script failed to write the company's name and to sign in on a Chinese screen;
+  both were repaired in the script and run again. Two of its orders of steps are its own: it asks the delivery to be reversed before its return, to see the refusal.
 
 ## Part 2B: purchase requests
 
@@ -316,6 +383,8 @@ the list *To Order*, which is the ordinary way, does not need it.
 - **Requests for work orders** (**Request What Is Missing** on a work order) and those that the plan writes. They belong to stages 4 and 5.
 - **An AI agent** that writes a request, an approval step added by the customer, and files attached to a request.
 - **The whole manual page, sentence by sentence.** Its buttons were pressed by their names in English and Chinese, and what its tables say was tried in checks 1, 2 and 5.
+- **What changed after these tests**: [#507](https://github.com/objectstack-ai/hoterp/pull/507) and [#508](https://github.com/objectstack-ai/hoterp/pull/508) changed the demo company's data and the default currency of an order.
+- **The speed of purchase requests** on the volume that the design names.
 - **The repository's own tests** were not run by this session, and are skipped on the pull request of this record, which changes only
   documents. The run on `c27fb49` itself was cancelled by the next merge. On `b544774`, a later commit of `main` that contains it, all of them passed
   ([run](https://github.com/objectstack-ai/hoterp/actions/runs/51971542716)).

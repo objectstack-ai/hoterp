@@ -1,6 +1,6 @@
 # Stage 6, equipment: acceptance
 
-In two parts, as it was built: [6E-1, by time](#part-6e-1-by-time) and [6E-2, by meter](#part-6e-2-by-meter).
+In two parts, as it was built: [6E-1, by time](#part-6e-1-by-time) and [6E-2, by meter](#part-6e-2-by-meter). Both had a [short round on the commit that is frozen for 0.3.0](#the-short-round-on-the-frozen-commit).
 
 ## Part 6E-1, by time
 
@@ -195,3 +195,26 @@ volume and the runs after the review. The demo company ran with `pnpm dev`. Hour
 The answers were read from the database, the messages from the answers and the screen. The first run of the examples ended at once, because the script left out the
 code of a machine. The overview is walked through in `walk2.cjs`; the last step of `walk.cjs` looks for it under a wrong name and fails. The
 [scripts](acceptance/6e2/scripts/) are kept as they were used. The new examples join `examples.md` in a pull request of their own.
+
+## The short round on the frozen commit
+
+On `401e89c`, the commit that is frozen for 0.3.0, with ObjectStack `0.0.0-next-20261227041111`, on 2026-12-27, by a session that wrote none of the code. The short round that the
+[roadmap](../../ROADMAP.md#what-has-to-pass-before-it) asks for, over the API, on new databases without Docker. The clock of the server was set, and the hourly checks ran by themselves.
+**Every number is as calculated.**
+
+| What | Result | What was seen |
+|---|---|---|
+| The examples of 6E-1 | passed | 384 answers, as calculated. [Output](acceptance/401e89c/output/01-by-time.txt), as for the next row |
+| More of its rules, and who may do what | passed | 76 answers and 16 about the rights |
+| The examples of 6E-2 | passed | 398 answers. [Output](acceptance/401e89c/output/02-by-meter.txt), as for the next row |
+| What the review of 6E-2 had asked for | passed | 16 and 9 answers. The owner is refused now when they change a reading ([#441](https://github.com/objectstack-ai/hoterp/issues/441)) |
+| Many at once | passed | 39 answers of 6E-1 and @@EQ2@@ of 6E-2. The 200 jobs of one check are made once each, on one server and on three. The check took 58 seconds on one server and 30 to 31 on three; the target is 60. That is one run, on another machine than that of [#264](https://github.com/objectstack-ai/hoterp/issues/264). [Output](acceptance/401e89c/output/03-many-at-once.txt) |
+| At the end | passed | In five databases with 1,324 jobs and 775 readings: no plan with two unfinished jobs, no two standstills that overlap, no run that falls, and every machine shows its newest reading. [Output](acceptance/401e89c/output/04-at-the-end.txt) |
+
+Four lines of the outputs say *DIFF*. None is a new fault:
+
+- EX-06-74 and one line of rule 163: *Cancelled when due* is *no* where the script wants it empty, as [check 6](#checks) says.
+- A part of 1.5 pieces may be written on a job, and **Post** refuses it. Check 6 says that too.
+- **Replace Meter** on a meter that was never read is done, as [6E-2](#still-open-after-6e-2) says.
+
+Not done again: the screens, but for [every menu](../02/acceptance.md#every-menu); a year of plans; the speed with the volume; the import of plans.

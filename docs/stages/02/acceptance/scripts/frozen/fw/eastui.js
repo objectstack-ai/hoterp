@@ -1,0 +1,1 @@
+await login('cody.marsh'); console.log('the browser says it is',await page.evaluate(()=>new Date().toString())); await go('erp_stock_movement'); console.log((await page.locator('main').innerText()).replace(/\s*\n+\s*/g,' | ').slice(0,700));
