@@ -77,9 +77,10 @@ describe('Stories of bills and payments come out as the second calculation has t
           const opening = kind === 'opening';
           if (kind === 'credit') {
             // What it gives back of each line, with the tax, as *price only*: goods and tax are for the stories of credits.
+            // Goods that were billed at nothing may come back at nothing, but not as *price only* (rule 56).
             const { id } = await office[side === 'sales' ? 'draftSalesBill' : 'draftPurchaseBill']({
               with: partner, currency, bill_date: date, kind,
-              lines: lines.map(({ credits, amount, tax }) => ({ quantity: 1, price: Math.round((Number(amount) + Number(tax)) * 1000) / 1000, price_only: true, ...(credits ? { credited_line: billLines.get(`${credits.bill}/${credits.line}`)! } : {}) })),
+              lines: lines.filter(({ amount, tax }) => Number(amount) + Number(tax) !== 0).map(({ credits, amount, tax }) => ({ quantity: 1, price: Math.round((Number(amount) + Number(tax)) * 1000) / 1000, price_only: true, ...(credits ? { credited_line: billLines.get(`${credits.bill}/${credits.line}`)! } : {}) })),
             });
             await write(bill, { id, bill_number: step.bill, ...(side === 'sales' ? {} : { supplier_bill_number: step.bill, total_on_paper: Math.abs(Number(item.amount)) }) });
             bills.set(step.bill, { id, side, kind });
