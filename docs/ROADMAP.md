@@ -91,7 +91,10 @@ What has to pass before the first version is the building session's list, not pa
    and get a short round.
 7. All checks of HotERP pass on the frozen commit, with the version of `next` that its `package.json` names.
 8. Every menu has been looked through, and none shows a page of costs, margins, closing or the export that is not finished.
-9. One more week of nights of the plan agrees with the second calculation, on the commit that is released ([how](stages/05/acceptance.md#a-week-of-nights)).
+
+**Right after the release**, and no condition of it: one more week of nights of the plan is held against the second calculation, on the released
+commit ([how](stages/05/acceptance.md#a-week-of-nights)). A script works through the seven nights in a few hours. (Yibo Wang, 2026-12-27:
+「先发布再补跑」) A plan found wrong by it is repaired in a new version at once.
 
 On the frozen commit the update and a short round of the rest are repeated before the release. **The installation with Docker is tried once, when
 everything is developed** (decided on 2026-12-26 for repo:hoterp@os-wangyibo).
