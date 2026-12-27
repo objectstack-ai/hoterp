@@ -11,6 +11,8 @@ import { spawnSync } from 'node:child_process';
 const LARGE = {
   erp_bill_reversal_valued: 28,
   erp_bill_valued: 28,
+  erp_credited_short: 28,
+  erp_credited_short_after_reversal: 28,
   erp_delivery_line_of_draft: 10,
   erp_material_issue_line_of_draft: 11,
   erp_movement_line_of_draft: 9,

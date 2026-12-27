@@ -23,3 +23,5 @@ export { CustomerPaymentDataset, PayableDataset, PurchaseBillDataset, Receivable
 export { HoldDataset, HoldDecisionDataset, InspectionDataset } from './quality.dataset.js';
 export { ReservedOnHoldDataset } from './reserved-on-hold.dataset.js';
 export { GoodsWithoutOrderDataset } from './goods-without-order.dataset.js';
+export { SalesMarginDataset } from './sales-margin.dataset.js';
+export { ValueLedgerDataset } from './value-ledger.dataset.js';

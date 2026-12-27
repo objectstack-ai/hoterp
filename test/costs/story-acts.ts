@@ -1,12 +1,15 @@
-import { expect } from 'vitest';
+import { expect, vi } from 'vitest';
+import { CloseAccounts } from '../../src/actions/close-accounts.action';
 import { PostCostEntry, ReverseCostEntry } from '../../src/actions/cost-entries.action';
+import type { MonthInFigures } from '../../src/logic/accounts/month-in-figures';
 import type { Role } from '../fixtures/stock-company';
 import type { CostKind, CostWho } from '../oracle/cost-story';
 import { brokenCosts, changedWhenClosed, summed, type CostBooks } from '../oracle/cost-holds';
 import type { Model, ValueRow } from '../oracle/model';
-import { billLine } from '../money/storyteller';
-import { ACTS, refusedWith, type Acts, type Costs, type Stage, type Trade } from '../movements/storyteller';
+import { billLine, namesOfBills } from '../money/storyteller';
+import { refusedWith, type Acts, type Costs, type Stage, type Trade } from '../movements/storyteller';
 import { openCosting, type Costingroom } from './costing-room';
+import { inApp, inModel } from './months';
 
 const roomOf = ({ room }: Stage) => room as unknown as Costingroom;
 const day = (value: unknown) => (value instanceof Date ? value.toISOString() : String(value)).slice(0, 10);
@@ -19,15 +22,11 @@ const entries = new Map<string, string>();
 /** What costs were when they were last looked at. */
 let before: CostBooks | undefined;
 
-/** Rule 87 of a closing of the stock: with *Close Accounts* it is card 14. Until then the story asks here. */
-const close: Acts['close'] = async (step, stage) => {
-  const [closing] = (await stage.room.rows('erp_accounts_closing')).sort((a, b) => Number(new Date(b.created_at)) - Number(new Date(a.created_at)));
-  return closing && step.through < day(closing.closed_through) ? { ok: false } : ACTS.close!(step, stage);
-};
-
 /** The steps of a random story that are about what goods cost. */
 export const costActs: Acts = {
-  close,
+  async 'close accounts'({ through, by }, stage) {
+    return refusedWith(await stage.room.call(ROLES[by as CostWho], 'POST', '/actions/erp_accounts_closing/erp_close_accounts', { params: { closed_through: through } }), codes(CloseAccounts));
+  },
   async 'save exchange rate'({ rate: { currency, from, buys }, by }, stage) {
     const [old] = (await stage.room.rows('sys_exchange_rate', { currency })).filter((row) => day(row.effective_date) === from);
     return old
@@ -71,7 +70,9 @@ export const costActs: Acts = {
     if (!id) return { ok: false, message: `${entry} was not posted` };
     return refusedWith(await room.call(ROLES[by], 'POST', `/actions/erp_cost_entry/erp_reverse_cost_entry/${id}`, { params: { entry_date: date } }), codes(ReverseCostEntry));
   },
+  /** Three minutes after the step before it, because what was posted in the last two still counts as new, and accounts are not closed over it. The second calculation has no such minutes. */
   async value(_step, stage) {
+    vi.setSystemTime(Date.now() + 3 * 60_000);
     expect(await roomOf(stage).run()).toBeUndefined();
     return { ok: true };
   },
@@ -99,9 +100,13 @@ const booksOf = async (stage: Stage, model: Model): Promise<CostBooks> => {
 };
 
 /** What Accounts sees of the items: which of them have a cost missing, and the average of each; and the entries that added to goods that are gone. */
-const expectSameLists = async ({ room }: Stage, model: Model) => {
+const expectSameLists = async ({ room, documents }: Stage, model: Model) => {
   const items = (await room.rows('erp_item_cost')).map(({ item, ...cost }) => ({ ...cost, item: room.codeOf(item)! }) as Record<string, any> & { item: string });
   expect(items.filter(({ cost_missing }) => cost_missing).map(({ item }) => item).sort()).toEqual([...new Set(model.costs.missing().map(({ item }) => item))].sort());
+  // On the page of such an item: the goods that a cost is missing of.
+  const ofDocument = new Map([...documents].map(([name, { id }]) => [id, name]));
+  const goods = (list: { item: string; document: string; line: number }[]) => list.map(({ item, document, line }) => `${item} ${document} ${line}`).sort();
+  expect(goods((await room.rows('erp_goods_without_cost')).map((row) => ({ item: room.codeOf(row.item)!, document: ofDocument.get(row.source_record)!, line: row.source_line_number })))).toEqual([...new Set(goods(model.costs.missing()))]);
   const names = new Map([...entries].map(([name, id]) => [id, name]));
   const gone = (await room.rows('erp_cost_entry_line', { goods_gone: true })).map(({ cost_entry }) => names.get(cost_entry));
   expect([...new Set(gone)].sort()).toEqual([...new Set(model.costs.addedToGone())].sort());
@@ -110,6 +115,49 @@ const expectSameLists = async ({ room }: Stage, model: Model) => {
     expect([item, Number(value), Number(quantity)]).toEqual([item, Number(left.value), Number(left.quantity)]);
     expect([item, average && [Number(average.value), Number(average.quantity)]]).toEqual([item, last_quantity == null ? null : [Number(last_value), Number(last_quantity)]]);
   }
+};
+/** *Received, not billed* and *billed, not here* on the first and the last day on which something counts, and on some in between, and the value of each item in each warehouse. */
+const expectSameDays = async (stage: Stage, model: Model, dates: string[]) => {
+  const { room } = stage;
+  const days = [...new Set(dates)].sort();
+  for (const on of new Set([0, 0.4, 0.7, 1].map((part) => days[Math.round(part * (days.length - 1))]).filter(Boolean))) {
+    const { receivedNotBilled, billedNotHere } = model.costs.figures(null, on);
+    const total = async (action: string) => {
+      const answer = await room.call('accounts', 'POST', `/actions/erp_value_ledger/${action}`, { params: { day: on } });
+      expect(answer.ok, answer.message).toBe(true);
+      return Number.parseFloat(answer.data.total);
+    };
+    expect([on, await total('erp_received_not_billed_on'), await total('erp_billed_not_here_on')]).toEqual([on, Number(receivedNotBilled), Number(billedNotHere)]);
+  }
+  for (const { id, item } of await room.rows('erp_item_cost')) {
+    const code = room.codeOf(item)!;
+    const answer = await roomOf(stage).press('erp_item_cost', 'erp_what_it_costs', id, 'accounts');
+    expect(answer.ok, answer.message).toBe(true);
+    const inWords = (list: { warehouse: string; quantity: unknown; value: unknown }[]) => list.map(({ warehouse, quantity, value }) => [warehouse, Number(quantity), Number(value)]).filter(([, quantity]) => quantity);
+    expect([code, inWords(answer.data.warehouses)]).toEqual([code, inWords(model.costs.byWarehouse(code))]);
+  }
+};
+/** The lines of suppliers' bills of which all goods were credited, and not all of the cost. */
+const expectSameCreditedShort = async ({ room }: Stage, model: Model) => {
+  const names = namesOfBills();
+  const inApp = (await room.rows('erp_purchase_bill_line')).filter(({ credited_short }) => credited_short != null).map((line) => `${names.get(line.purchase_bill)} ${line.line_number}: ${Number(line.credited_short)}`);
+  expect(inApp.sort()).toEqual(model.costs.creditedShort().map(({ bill, line, amount }) => `${bill} ${line}: ${Number(amount)}`).sort());
+};
+/** What was earned on each line that customers were billed. A line of goods whose cost is missing has none in either. */
+const expectSameMargins = async ({ room }: Stage, model: Model) => {
+  const [lines, bills, names] = [new Map((await room.rows('erp_sales_bill_line')).map((line) => [line.id, line])), new Map((await room.rows('erp_sales_bill')).map((bill) => [bill.id, bill])), namesOfBills()];
+  const amount = (value: unknown) => (value == null ? null : Number(value));
+  const inOrder = (rows: Record<string, unknown>[]) => rows.map((row) => JSON.stringify(row)).sort();
+  const inApp = (await room.rows('erp_sales_margin')).map((row) => {
+    const { sales_bill, line_number } = lines.get(row.sales_bill_line)!;
+    // One that is missing says so, and one that is there does not.
+    expect(row.cost == null, `${names.get(sales_bill)} ${line_number}`).toBe(Boolean(row.cost_missing));
+    expect(day(row.margin_date)).toBe(day(bills.get(sales_bill)!.bill_date));
+    return { bill: names.get(sales_bill), line: line_number, date: day(row.margin_date), customer: room.codeOf(row.customer), item: room.codeOf(row.item), quantity: Number(row.quantity ?? 0), amount: Number(row.amount), cost: amount(row.cost), margin: amount(row.margin) };
+  });
+  expect(inOrder(inApp)).toEqual(inOrder(model.costs.margins()!.map(({ bill, line, date, customer, item, quantity, amount: net, cost, margin }) => ({
+    bill, line, date, customer, item, quantity: Number(quantity), amount: Number(net), cost: amount(cost), margin: amount(margin),
+  }))));
 };
 /** Every value row is the same in both, by ledger row, day, kind and whether it is expected: so is what everything is worth at the end of every day. And so are the lists for Accounts and the average of every item. */
 export const expectSameCosts = async (stage: Stage, model: Model) => {
@@ -125,6 +173,26 @@ export const expectSameCosts = async (stage: Stage, model: Model) => {
   if (before) expect(changedWhenClosed(before, books)).toEqual([]);
   before = books;
   await expectSameLists(stage, model);
+  await expectSameDays(stage, model, books.values.map(({ date }) => date));
+  await expectSameMonths(stage, model);
+};
+
+/** The figures of every closing are the same in both, and those since the last one through today. */
+const expectSameMonths = async ({ room }: Stage, model: Model) => {
+  const name = (id: string) => room.codeOf(id)!;
+  const kept = (await room.rows('erp_accounts_closing', { reopens: false })).sort((a, b) => Number(new Date(a.created_at)) - Number(new Date(b.created_at)));
+  const months = model.costs.closings();
+  expect(kept.map(({ closed_through }) => day(closed_through))).toEqual(months.map(({ through }) => through));
+  for (const [i, { figures }] of kept.entries()) {
+    const stored = inApp(figures, name);
+    // At price it is worked out with what orders are confirmed with now, so only the closing itself knows what it was.
+    const { deliveredNotBilled: { atCost }, ...month } = inModel(model, months[i].from, months[i].through, months[i]);
+    expect(stored).toEqual({ ...month, deliveredNotBilled: { atCost, atPrice: stored.deliveredNotBilled.atPrice } });
+  }
+  const running = await room.call('accounts', 'POST', '/actions/erp_accounts_closing/erp_running_month', { params: {} });
+  expect(running).toMatchObject({ ok: true });
+  const { figures } = running.data as { figures: MonthInFigures };
+  expect(inApp(figures, name)).toEqual(inModel(model, figures.from, figures.through));
 };
 
 const KINDS = { 'closed accounts': true, exports: false };
@@ -141,10 +209,12 @@ export const costs = (switches: Partial<Record<CostKind, boolean>> = {}, billed 
     before = undefined;
     if (billed) return;
     const costing = room as unknown as Costingroom;
-    for (const row of await room.rows('erp_item')) if (row.tax_rate) await costing.write('erp_item', { id: row.id, tax_rate: null });
-    for (const object of ['sys_exchange_rate', 'erp_tax_rate']) await costing.remove(object);
-    for (const { currency, from, buys } of rates!.exchange) await costing.exchange(currency, Number(buys), from);
-    for (const { code, percent, isCost = false } of rates!.tax) room.know(code, (await room.create('accountsManager', 'erp_tax_rate', { name: code, percentage: Number(percent), counts_as_cost: isCost })).id);
+    if (!billed) {
+      for (const row of await room.rows('erp_item')) if (row.tax_rate) await costing.write('erp_item', { id: row.id, tax_rate: null });
+      for (const object of ['sys_exchange_rate', 'erp_tax_rate']) await costing.remove(object);
+      for (const { currency, from, buys } of rates!.exchange) await costing.exchange(currency, Number(buys), from);
+      for (const { code, percent, isCost = false } of rates!.tax) room.know(code, (await room.create('accountsManager', 'erp_tax_rate', { name: code, percentage: Number(percent), counts_as_cost: isCost })).id);
+    }
     const taxed = async (object: string, all: { code: string; taxRate?: string }[]) => {
       for (const { code, taxRate } of all) if (taxRate) expect(await room.call('masterData', 'PATCH', `/data/${object}/${room.idOf(code)}`, { tax_rate: room.idOf(taxRate) })).toMatchObject({ ok: true });
     };
@@ -152,7 +222,12 @@ export const costs = (switches: Partial<Record<CostKind, boolean>> = {}, billed 
     await taxed('erp_customer', market!.customers);
     await taxed('erp_supplier', market!.suppliers);
   },
-  valued: async (stage, model) => void (await expectSameCosts(stage, model)),
+  async valued(stage, model) {
+    await expectSameCosts(stage, model);
+    if (!billed) return;
+    await expectSameMargins(stage, model);
+    await expectSameCreditedShort(stage, model);
+  },
 });
 
 /**
@@ -166,9 +241,11 @@ export const upgraded = (billed = false): Costs => ({
   },
 });
 
-/** *Close Accounts* is card 14. Where the second calculation closes them, the app is told so. */
-export const closing: Trade['follow'] = {
-  async 'close accounts'({ through }, { room }) {
-    await room.stack.seed('erp_accounts_closing', [{ closed_through: through }]);
+/** A story of bills in the room of costs: what is worked out from bills, and what names their lines, goes before the bills do. */
+export const inCosts = (bills: Trade): Trade => ({
+  ...bills,
+  async empty(room) {
+    for (const object of ['erp_sales_margin', 'erp_cost_entry_line', 'erp_cost_entry']) await (room as unknown as Costingroom).remove(object);
+    await bills.empty!(room);
   },
-};
+});

@@ -28,6 +28,33 @@ export const moneyDatasets: TranslationData['datasets'] = {
     dimensions: { ...SUPPLIER, ...payment('付款，或供应商退款。') },
     measures: { supplier_payments: { label: '付款单', description: '付给供应商和供应商退回的款项，包括所有状态。' } },
   },
+  erp_value_ledger: {
+    label: '成本台账',
+    dimensions: {
+      item: { label: '物料', description: '价值所属的物料。' },
+      item_code: { label: '物料编码', description: '物料的编码。' },
+      value_date: { label: '日期', description: '金额从哪一天起计入。' },
+      kind: { label: '类型', description: '价格、附加成本或平均成本。' },
+    },
+    measures: { value: { label: '价值', description: '按成本计算，入库减去出库。截至某一天的合计，就是当天结束时库存的价值。' } },
+  },
+  erp_sales_margin: {
+    label: '毛利',
+    dimensions: {
+      customer: { label: '客户', description: '账单开给哪个客户。' },
+      item: { label: '物料', description: '开票的物料。没有物料的费用（如运费）为空。' },
+      item_code: { label: '物料编码', description: '开票物料的编码。' },
+      item_group: { label: '物料组', description: '物料所属的物料组。' },
+      month: { label: '月份', description: '账单、贷项单或冲销单日期所在的月份。' },
+      margin_date: { label: '日期', description: '账单、贷项单或冲销单的日期。' },
+    },
+    measures: {
+      amount: { label: '金额', description: '开票金额减去贷记金额，不含税，按公司本位币。' },
+      cost: { label: '成本', description: '货物的成本。' },
+      margin: { label: '毛利', description: '金额减去成本。' },
+      left_out: { label: '未计入行数', description: '缺少成本的明细，不计入各项金额。' },
+    },
+  },
   erp_receivable: {
     label: '应收款',
     dimensions: { ...CUSTOMER, ...OPEN },

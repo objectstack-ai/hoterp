@@ -1,4 +1,5 @@
 import type { AppRecord } from '@objectstack/spec/data';
+import { accountsClosedThrough, dayAfter } from '../accounts/closed.js';
 import { counted, fromCoins, fromCounted, inCoins } from '../amounts.js';
 import type { Ctx } from '../context.js';
 import { dayOf, dayText } from '../days.js';
@@ -36,21 +37,13 @@ const cameIn = (row: LedgerRow, reversed: string | undefined, entries?: OfEntrie
 const daysOf = (goods: CameIn[]) =>
   goods.flatMap((some) => [some, ...some.returns, ...some.set, ...some.added].flatMap(({ day, reversed }) => [day, ...(reversed ? [reversed] : [])]));
 
-/** The day through which accounts are closed, or null. */
-export const closedThrough = async (ctx: Ctx, organization: Organization) => {
-  const [closing] = await ctx.api.object('erp_accounts_closing').find({
-    where: organization ? { organization_id: organization } : {}, orderBy: [{ field: 'created_at', order: 'desc' }], fields: ['closed_through'], limit: 1,
-  });
-  return closing ? dayText(closing.closed_through) : null;
-};
 /** The company's currency and the first day that is not closed for accounts. Null while no currency is chosen: then nothing has a cost. */
 export const inForce = async (ctx: Ctx, organization: Organization) => {
   const currency = await companyCurrency(ctx, organization);
   if (!currency) return null;
-  const closed = await closedThrough(ctx, organization);
+  const closed = await accountsClosedThrough(ctx, organization);
   return { currency, open: closed ? dayAfter(closed) : '' };
 };
-const dayAfter = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 
 type Kind = 'price' | 'added';
 /** The rows of a kind that these ledger rows have already, by ledger row. */
@@ -90,7 +83,7 @@ const writeAdded = async (ctx: Ctx, goods: (CameIn & { goods: string })[], ledge
 };
 
 /** What came in for these lines of purchase orders, by the line of its receipt and in the order in which it was posted. */
-const receivedFor = async (ctx: Ctx, orderLines: string[], currency: string) => {
+export const receivedFor = async (ctx: Ctx, orderLines: string[], currency: string) => {
   const lines = await rowsBy(ctx, 'erp_purchase_receipt_line', 'order_line', orderLines, ['order_line', 'returned_line']);
   const byId = new Map(lines.map((line) => [line.id, line]));
   // The lines of a return and of a reversal name the order line too, so their rows are here as well.

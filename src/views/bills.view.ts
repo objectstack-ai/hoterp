@@ -43,5 +43,17 @@ export const SalesBillViews = bills('erp_sales_bill', 'customer', 'All Bills to 
 export const SalesBillLineViews = linesOf('erp_sales_bill');
 export const SalesBillTaxViews = taxesOf('erp_sales_bill');
 export const PurchaseBillViews = bills('erp_purchase_bill', 'supplier', "All Suppliers' Bills", 'erp_post_purchase_bill');
-export const PurchaseBillLineViews = linesOf('erp_purchase_bill');
+const billLines = linesOf('erp_purchase_bill');
+export const PurchaseBillLineViews = defineView({
+  ...billLines,
+  listViews: {
+    // Rule 74. Card 13 owns this list: Accounts ask the supplier for a credit of the price only.
+    credited_short: {
+      label: 'Credited Short', type: 'grid', data: { provider: 'object', object: 'erp_purchase_bill_line' }, sort: [{ field: 'updated_at', order: 'desc' }],
+      filter: [{ field: 'credited_short', operator: 'greater_than', value: 0 }],
+      columns: [{ field: 'purchase_bill', link: true }, { field: 'item' }, { field: 'credited_short' }, { field: 'line_number' }, { field: 'quantity' }, { field: 'amount' }],
+      emptyState: { title: 'Nothing is credited short', message: 'Lines of suppliers\' bills are listed here when all goods were credited, but not all of what they cost.' },
+    },
+  },
+});
 export const PurchaseBillTaxViews = taxesOf('erp_purchase_bill');

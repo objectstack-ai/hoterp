@@ -1,5 +1,6 @@
 import type { ActionContext } from '@objectstack/spec/ui';
 import type { Side } from '../../objects/money.js';
+import { refuseClosedAccounts } from '../accounts/closed.js';
 import { fromCoins, inCoins } from '../amounts.js';
 import { callerMay, rowsOf, type Ctx, type Row } from '../context.js';
 import { dayText } from '../days.js';
@@ -9,7 +10,7 @@ import { byId, inChunks, rowsById } from '../records.js';
 import { refuseAll, type Finding } from '../refusals.js';
 import { refuseFuture } from '../stock/posting.js';
 import { takeBehind } from './behind.js';
-import { booksOfDocument, itemsReversed, openBooks, refuseClosedAccounts, settle, type Item } from './matching.js';
+import { booksOfDocument, itemsReversed, openBooks, settle, type Item } from './matching.js';
 import { asText, inTurnToPay, isForManager } from './settling.js';
 
 /** Post, Reverse and Propose of a payment: rules 61 to 63 and 68 of docs/stages/03/design.md, in the order of *How it is posted*. One function for both sides. */

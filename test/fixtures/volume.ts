@@ -27,14 +27,14 @@ export const loadVolume = async ({ database }: RunningApp) => {
     insert into erp_stock_balance (id, organization_id, created_by, updated_by, item, item_code, warehouse, batch_key, on_hand, usable_here, unit)
     select 'volume-b' || i || '-' || w, ${stamp}, 'volume-i' || i, 'V' || lpad(i::text, 5, '0'), 'volume-w' || w, '-', 100, 100, 'H87'
     from generate_series(1, ${ITEMS}) i, generate_series(1, ${WAREHOUSES}) w`);
-  // Per balance, one day in ten: 20 in, then 10 out, which leaves 100 after 20 rows.
+  // Per balance, one day in ten: 20 in, then 10 out, which leaves 100 after 20 rows. ⛔ With `__search`: a server that starts reads every new row without it, and would be busy with that while a test measures.
   await database.query(`
     insert into erp_stock_ledger (id, organization_id, created_by, updated_by, ledger_date, item, warehouse, quantity, unit, reason,
-      source_object, source_record, source_line, source_line_number, source_document_number, posted_by, posted_at, created_at)
+      source_object, source_record, source_line, source_line_number, source_document_number, posted_by, posted_at, created_at, __search)
     select 'volume-l' || i || '-' || w || '-' || n, ${stamp}, day, 'volume-i' || i, 'volume-w' || w,
       case when n % 2 = 1 then 20 else -10 end, 'H87', case when n % 2 = 1 then 'purchase' else 'sale' end,
       'erp_stock_movement', 'volume-m' || n || '-' || w || '-' || i / 100, 'volume-ml' || i || '-' || w || '-' || n, i % 100 + 1,
-      'V' || n || '-' || w || '-' || i / 100, '${person}', day, day
+      'V' || n || '-' || w || '-' || i / 100, '${person}', day, day, ''
     from generate_series(1, ${ITEMS}) i, generate_series(1, ${WAREHOUSES}) w, generate_series(1, ${ROWS_PER_BALANCE}) n,
       lateral (select current_date - 10 * (${ROWS_PER_BALANCE} - n) - 1 as day) d`);
   await database.query('analyze');
@@ -294,5 +294,82 @@ export const loadInspections = async ({ database }: RunningApp) => {
         select item, warehouse, quantity as waiting, 0 as held from erp_inspection where status = 'open' and id like 'volume-%'
         union all select item, warehouse, 0, left_quantity from erp_hold where status = 'open' and id like 'volume-%') what group by item, warehouse) w
     where b.item = w.item and b.warehouse = w.warehouse and b.id like 'volume-%'`);
+  await database.query('analyze');
+};
+
+const BILLS = 100_000;
+const LINES_PER_BILL = 5;
+/** So many lines of sales orders were delivered and are to bill, and so many the bills of the last four days name. */
+const TO_BILL = 3_000;
+const LATELY_BILLED = 8_000;
+/**
+ * On top of `loadOrders`, the money the speed of stage 3 is measured with: what every ledger row is worth and an average for each item, 80,000 bills to customers and 20,000 from suppliers of five lines over the last 200 days,
+ * one of a hundred in euros, each with its open item and two entries, 20,000 payments, and 3,000 lines of orders that were delivered in the last days and are to bill. The bills to customers of the last four days name 8,000 other lines, delivered before. Everything was posted and valued before. Written past
+ * the app, like the volume.
+ */
+export const loadMoney = async ({ database }: RunningApp) => {
+  const [{ stamp, person }] = await database.query<{ stamp: string; person: string }>(
+    `select concat_ws(', ', quote_literal(organization_id), quote_literal(keeper), quote_literal(keeper)) as stamp, quote_literal(keeper) as person from erp_warehouse where id = 'volume-w1'`,
+  );
+  const by = 'id, organization_id, created_by, updated_by';
+  await database.query(`
+    insert into sys_exchange_rate (${by}, currency, effective_date, rate) values ('volume-x', ${stamp}, 'EUR', current_date - 300, 0.8);
+    insert into erp_tax_rate (${by}, name, percentage, active) values ('volume-t', ${stamp}, 'Volume', 20, true);
+    insert into erp_supplier (${by}, code, name, active) values ('volume-s', ${stamp}, 'VOLUMES', 'Volume', true);
+    insert into erp_money_account (${by}, name, kind, currency, active) values ('volume-a', ${stamp}, 'Volume', 'bank', 'USD', true)`);
+  await database.query(`
+    insert into erp_value_ledger (${by}, value_date, item, stock_ledger, ledger_date, quantity, unit, amount, kind, expected, source_object, source_record, source_line, source_line_number, source_document_number, posted_at)
+    select 'volume-v' || id, ${stamp}, ledger_date, item, id, ledger_date, quantity, 'H87', quantity * 10, case when quantity > 0 then 'price' else 'average' end, false, source_object, source_record, source_line, source_line_number, source_document_number, posted_at
+    from erp_stock_ledger where id like 'volume-l%'`);
+  await database.query(`
+    insert into erp_item_cost (${by}, item, unit, quantity, value, last_quantity, last_value, cost_missing, valued_through)
+    select 'volume-k' || id, ${stamp}, id, 'H87', 500, 5000, 500, 5000, false, now() from erp_item where id like 'volume-i%'`);
+
+  const bills = `generate_series(1, ${BILLS}) b, lateral (select current_date - 1 - (b % 200) as day, case when b % 100 = 7 then 'EUR' else 'USD' end as currency, case when b % 100 = 7 then 125 else 100 end as company) d`;
+  for (const [side, party, owner, item, entry, share] of [['sales', 'customer', 'volume-c', 'receivable', 'receivable', 'b % 5 <> 0'], ['purchase', 'supplier', 'volume-s', 'payable', 'payable', 'b % 5 = 0']]) {
+    const bill = `erp_${side}_bill`;
+    await database.query(`
+      insert into ${bill} (${by}, bill_number, kind, status, ${party}, bill_date, due_date, currency, net, tax, total, company_amount, exchange_rate, posted_at, last_line_number)
+      select 'volume-${side}' || b, ${stamp}, 'V' || b, 'bill', 'posted', '${owner}', day, day + 30, currency, 100, 20, 120, company * 1.2, case when currency = 'EUR' then 0.8 else 1 end, day, ${LINES_PER_BILL} from ${bills} where ${share}`);
+    await database.query(`
+      insert into ${bill}_line (${by}, ${side}_bill, line_number, item, quantity, unit, price, amount, tax_rate, company_amount, exchange_rate, base_quantity, base_unit)
+      select 'volume-${side}' || b || '-' || n, ${stamp}, 'volume-${side}' || b, n, 'volume-i' || (b * ${LINES_PER_BILL} + n) % ${ITEMS} + 1, 2, 'H87', 10, 20, 'volume-t', company / ${LINES_PER_BILL}, case when currency = 'EUR' then 0.8 else 1 end, 2, 'H87'
+      from ${bills}, generate_series(1, ${LINES_PER_BILL}) n where ${share}`);
+    await database.query(`
+      insert into ${bill}_tax (${by}, ${side}_bill, tax_rate, percentage, taxed_amount, tax) select 'volume-${side}t' || b, ${stamp}, 'volume-${side}' || b, 'volume-t', 20, 100, 20 from ${bills} where ${share}`);
+    await database.query(`
+      insert into erp_${item} (${by}, ${party}, source_object, source_record, source_document_number, kind, item_date, due_date, currency, amount, open_amount)
+      select 'volume-${item}' || b, ${stamp}, '${owner}', '${bill}', 'volume-${side}' || b, 'V' || b, 'bill', day, day + 30, currency, 120, 20 from ${bills} where ${share}`);
+    await database.query(`
+      insert into erp_${entry}_entry (${by}, entry_date, ${item}, amount, currency, kind, source_object, source_record, source_document_number, posted_by, posted_at)
+      select 'volume-${entry}' || b || '-' || n, ${stamp}, day, 'volume-${item}' || b, case n when 1 then 120 else -100 end, currency, case n when 1 then 'posted' else 'matched' end, '${bill}', 'volume-${side}' || b, 'V' || b, ${person}, day
+      from ${bills}, generate_series(1, 2) n where ${share}`);
+    await database.query(`
+      insert into erp_${party}_payment (${by}, payment_number, kind, status, ${party}, payment_date, money_account, currency, amount, posted_at)
+      select 'volume-${party}p' || b, ${stamp}, 'V' || b, '${side === 'sales' ? 'received' : 'paid'}', 'posted', '${owner}', day, 'volume-a', 'USD', 100, day from ${bills} where ${share} and b % 5 in (0, 1) and b % 10 < 5`);
+  }
+
+  // Three lines on each delivery: the first are to bill, the others were billed a week later or more.
+  const lines = `(select line.*, (row_number() over (order by line.id))::int as n from erp_sales_order_line line where line.id like 'volume-ol%' and delivered_quantity > 0 order by line.id limit ${TO_BILL + LATELY_BILLED}) line,
+    lateral (select n / 3 as delivery, current_date - 1 - case when n / 3 <= ${TO_BILL / 3} then (n / 3) % 30 else 7 + (n / 3) % 20 end as day) d`;
+  await database.query(`
+    insert into erp_delivery (${by}, delivery_number, customer, warehouse, delivery_date, status, last_line_number)
+    select distinct 'volume-d' || delivery, ${stamp}, 'VD' || delivery, 'volume-c', 'volume-w1', day, 'posted', 3 from ${lines}`);
+  await database.query(`
+    insert into erp_delivery_line (${by}, delivery, line_number, order_line, item, quantity, unit, base_quantity, base_units_per_unit, base_unit)
+    select 'volume-dl' || n, ${stamp}, 'volume-d' || delivery, n % 3 + 1, line.id, item, base_quantity, 'H87', base_quantity, 1, 'H87' from ${lines}`);
+  await database.query(`
+    insert into erp_stock_ledger (${by}, ledger_date, item, warehouse, quantity, unit, reason, source_object, source_record, source_line, source_line_number, source_document_number, posted_by, posted_at)
+    select 'volume-dr' || n, ${stamp}, day, item, warehouse, -base_quantity, 'H87', 'sale', 'erp_delivery', 'volume-d' || delivery, 'volume-dl' || n, n % 3 + 1, 'VD' || delivery, ${person}, day from ${lines}`);
+  await database.query(`
+    insert into erp_value_ledger (${by}, value_date, item, stock_ledger, ledger_date, quantity, unit, amount, kind, expected, source_object, source_record, source_line, source_line_number, source_document_number, posted_at)
+    select 'volume-v' || id, ${stamp}, ledger_date, item, id, ledger_date, quantity, 'H87', quantity * 10, 'average', false, source_object, source_record, source_line, source_line_number, source_document_number, posted_at
+    from erp_stock_ledger where id like 'volume-dr%'`);
+  await database.query(`update erp_sales_order_line set to_bill_quantity = 0, billed_quantity = delivered_quantity where id like 'volume-ol%' and delivered_quantity > 0`);
+  await database.query(`update erp_sales_order_line set to_bill_quantity = delivered_quantity, billed_quantity = 0 where id in (select order_line from erp_delivery_line where substr(id, 10)::int <= ${TO_BILL} and id like 'volume-dl%')`);
+  await database.query(`
+    update erp_sales_bill_line line set order_line = delivered.order_line, base_quantity = delivered.base_quantity
+    from (select line.id, (row_number() over (order by line.id))::int + ${TO_BILL} as n from erp_sales_bill_line line join erp_sales_bill bill on bill.id = line.sales_bill where bill.bill_date >= current_date - 4) late
+    join erp_delivery_line delivered on delivered.id = 'volume-dl' || late.n where late.id = line.id`);
   await database.query('analyze');
 };

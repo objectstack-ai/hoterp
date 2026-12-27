@@ -1,0 +1,64 @@
+---
+title: Margins, and What a Day Looked Like
+description: What was earned on every bill, by customer, item and month, what an item costs in each warehouse, and what the stock was worth on a day.
+order: 10
+---
+
+# Margins, and What a Day Looked Like
+
+This page says how to read what [goods cost](./erp_money_costs.md). Margins are for the accounts manager alone. The other figures are for everybody who sees costs, and those of a day for Accounts.
+
+## What Was Earned
+
+Every line of a bill to a customer has a **margin**: what was billed without tax, less what the goods cost when they left. HotERP works it out within ten minutes after the bill is posted. **Costs › Margins**
+lists every line.
+
+| | What counts |
+|---|---|
+| A bill | its amount, less the cost of the goods that were delivered for that order line, in the proportion that is billed |
+| A credit with a quantity | both as minus: what came back takes its margin with it |
+| A credit of the price only | its amount as minus. It costs nothing |
+| A service or freight | its whole amount, because it has no cost |
+| A bill that is reversed | stays in its month. The reversal counts as minus on its own date |
+
+An example: 10 desks that cost 115.00 each are billed at 180.00. The margin is 650.00. Two come back and are credited: −130.00. Then 50.00 are credited for a scratch, price only. The margin is 470.00.
+
+**A margin can change later.** When a supplier bills another price, or a document is entered with an earlier date, the cost of goods that left changes, and their margin does too, also in a month that is over. When 4
+of 10 desks are billed first and the other 6 were bought dearer, both bills get the average of all that was delivered for that order line.
+
+**Without a cost there is no margin.** As long as an item is under **Costs › Costs Missing**, its lines say **Cost Missing**, and no total holds them.
+
+## By Customer, by Item and by Month
+
+**Costs › Margins by Customer**, **Margins by Item** and **Margins by Month** add them up. They open with everything there is. For a period choose both dates at the top. **Export** saves them for Excel or as
+CSV.
+
+**Lines Left Out** says how many lines are not in the amounts because their cost is missing. When it is not zero, look at **Costs Missing** first: the margin is not complete.
+
+## What an Item Costs, and Where It Is
+
+Open the item. Whoever sees costs finds **Item Costs** there: the average, the value, the quantity, and until when they were worked out. Open that line and press **Where and at Which Cost**:
+
+- **Warehouses:** how much is in each, and its share of the value. An item has one cost for the whole company, so a warehouse has no average of its own.
+- **Came In:** the last 50 receipts and what each cost. **Expected** means that the supplier has not billed them yet.
+
+⛔ When it says **Scheduled Work Is Off**, no cost was worked out for an hour or longer, and what you see is not up to date. Tell your administrator.
+
+## Three Lists to Look At
+
+| Under **Costs** | What is there | What to do |
+|---|---|---|
+| **Costs Missing** | items of which something came in without a cost. Open one: **Goods Without a Cost** names the documents | enter the price on the order, or [set the cost](./erp_money_costs.md) |
+| **Credited Short** | lines of suppliers' bills of which all goods are credited, but not all of the money | ask the supplier for the rest, and enter it as a credit of the price only. Then the line leaves the list |
+| **Added to Goods That Are Gone** | freight and duty of goods that all went back | ask for the money, or have it posted as an expense |
+
+## What a Day Looked Like
+
+These figures are for the end of a day that is over, such as the last one of a month. Each is worked out from everything dated through that day, also from what was entered later.
+
+- **Costs › Stock Value on a Day:** what each item was worth, and all of them together. Choose both dates: one before your first movement, and the day you want.
+- **Costs › Received, Not Billed on a Day:** goods that were here and that their suppliers had not billed, at what is expected for them. Enter the day and press **Show**. Goods without a cost count at the average at which
+  they came in, and are marked.
+- **Costs › Billed, Not Here on a Day:** what suppliers had billed for goods that were still to come, or that had gone back.
+
+The last two show the total, every supplier, and the 200 oldest lines.
