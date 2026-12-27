@@ -203,14 +203,31 @@ describe('Goods of a rework that come back', () => {
     expect([await stock('LEG'), await stock('LEG', 'SHOP')]).toEqual([[7, 2, 5], [5, 2, 3]]);
   });
 
-  it('a draft that somebody wrote counts for what is offered without a hold, also when it has too much', async () => {
+  it('a draft with too much counts for the material that it names, and for none when it names the item only', async () => {
     const hold = await aside('LEG', 10, 4);
     const order = await room.work(1, [['LEG', 6]]);
     await reworked(hold.id, order.id);
     await room.issues.issued(order.id, [{ item: 'LEG', quantity: 2 }]);
-    await room.issues.draftIssue(order.id, { kind: 'return', lines: [{ item: 'LEG', quantity: 3 }] });
+    const offered = async (line: { item: string; quantity: number; material?: number }) => {
+      const written = await room.issues.draftIssue(order.id, { kind: 'return', lines: [line] });
+      const [draft] = await returned(order.id);
+      const lines = await linesOf(draft);
+      for (const id of [written, draft]) await room.call('clerk', 'DELETE', `/data/erp_material_issue/${id}`);
+      return lines;
+    };
+    expect(await offered({ item: 'LEG', quantity: 3, material: 1 })).toEqual([[hold.id, 4]]);
+    // Rules 112 and 214: it could be posted on no material, because 2 were used beyond what is out from the hold.
+    expect(await offered({ item: 'LEG', quantity: 3 })).toEqual([[hold.id, 4], [null, 2]]);
+    expect(await offered({ item: 'LEG', quantity: 2 })).toEqual([[hold.id, 4]]);
+  });
+
+  it('without a hold too, a draft that could be posted on no material counts for none', async () => {
+    await room.holds('LEG', 6);
+    const order = await room.work(1, [['LEG', 6]]);
+    await room.issues.issued(order.id, [{ item: 'LEG', quantity: 6 }]);
+    await room.issues.draftIssue(order.id, { kind: 'return', lines: [{ item: 'LEG', quantity: 7 }] });
     const [draft] = await returned(order.id);
-    expect(await linesOf(draft)).toEqual([[hold.id, 4]]);
+    expect(await linesOf(draft)).toEqual([[null, 6]]);
   });
 
   it('by batch: a hold of one batch says nothing about another', async () => {
@@ -364,6 +381,137 @@ describe('Goods of a rework that come back', () => {
     await reversed(back);
     await reversed(issue);
     expect(await reverse()).toMatchObject({ ok: true });
+  });
+
+  it('EX-06-213 the same item on two materials', async () => {
+    const hold = await aside('LEG', 4, 4);
+    const order = await room.work(2, [['LEG', 1], ['LEG', 1]], { reserve_stock: 'by_hand' });
+    const [first, second] = [await reworked(hold.id, order.id, 2), await reworked(hold.id, order.id, 2)];
+    const materials = (await room.rows('erp_work_order_material', { work_order: order.id })).sort((a, b) => a.line_number - b.line_number).map(({ id }) => id);
+    const at = async (issue: string) => (await room.issues.lines(issue)).map(({ material, hold: from, quantity }) => [materials.indexOf(material), from, Number(quantity)]);
+    expect([await at(first), await at(second)]).toEqual([[[0, hold.id, 2]], [[1, hold.id, 2]]]);
+
+    const [draft] = await returned(order.id);
+    expect(await at(draft)).toEqual([[0, hold.id, 2], [1, hold.id, 2]]);
+    await posted(await lowered(draft, 2, 0));
+    expect(await stock('LEG')).toEqual([2, 2, 0]);
+    expect([(await used(order.id, 1))[0], (await used(order.id, 2))[0]]).toEqual([0, 2]);
+    expect(await decisions(hold.id)).toEqual(['taken back', 2]);
+    expect(await room.issues.reverse(first)).toMatchObject(refused('OUT_FROM_HOLD', await number(draft)));
+    await reversed(second);
+    expect(await stock('LEG')).toEqual([4, 4, 0]);
+  });
+
+  it('EX-06-213 in another case, a line written by hand goes on the material that has used some without a hold', async () => {
+    const hold = await aside('LEG', 7, 4);
+    const order = await room.work(1, [['LEG', 2], ['LEG', 3]], { reserve_stock: 'by_hand' });
+    await reworked(hold.id, order.id, 4);
+    await room.issues.issued(order.id, [{ item: 'LEG', quantity: 3 }]);
+    expect(await room.issues.tryReturn(order.id, [{ item: 'LEG', quantity: 1 }])).toEqual({});
+    expect([(await used(order.id, 1))[0], (await used(order.id, 2))[0]]).toEqual([4, 2]);
+  });
+
+  /** 4 PANEL, which stand for the LEG of the example because they are inspected when received here, from a supplier: all rejected, given to an order by *Rework* and brought back. */
+  const cameBack = async () => {
+    const { lines: [line] } = await room.confirmed('purchase', { with: 'BOARDMILL', lines: [{ item: 'PANEL', quantity: 4 }] });
+    const receipt = await room.received({ with: 'BOARDMILL', lines: [{ for: line, quantity: 4 }] });
+    const { hold } = await room.finishedOf(receipt.lines[0], 4);
+    const order = await room.work(4, [['PANEL', 1]], { reserve_stock: 'by_hand' });
+    const issue = await reworked(hold, order.id, 4);
+    const [back] = await returned(order.id);
+    await posted(back);
+    return { receipt, hold, issue, back };
+  };
+
+  it('EX-06-214 a receipt that cannot be taken back: the way left is a return to the supplier', async () => {
+    const { receipt, hold, issue, back } = await cameBack();
+    expect(await room.decide(hold, 'use', 4, { note: 'Good enough' })).toMatchObject({ ok: true });
+    expect(await room.issues.reverse(back)).toMatchObject({ code: 'HELD_GOODS_GONE' });
+    expect(await room.issues.reverse(issue)).toMatchObject(refused('OUT_FROM_HOLD', await number(back)));
+    expect(await room.reverseGoods('purchase', receipt)).toMatchObject(
+      { ok: false, status: 409, ...refused('HELD_GOODS_TAKEN', 'can no longer be reversed', await number(issue), 'decided about them since', 'press Return on PR-') },
+    );
+    const answer = await room.pressReturn('purchase', receipt);
+    expect(answer.ok, answer.message).toBe(true);
+    expect(await room.postGoods('purchase', answer.data)).toMatchObject({ ok: true });
+    expect(await stock('PANEL')).toEqual([0, 0, 0]);
+  });
+
+  it('a receipt is only behind the others while each of them can still be reversed', async () => {
+    const { receipt, hold, issue, back } = await cameBack();
+    const { data } = await room.decide(hold, 'scrap', 4, { note: 'Broken' });
+    const reverse = () => room.reverseGoods('purchase', receipt);
+    expect(await reverse()).toMatchObject(refused('HELD_GOODS_TAKEN', 'cannot be reversed yet'));
+    expect(await room.press('erp_stock_movement', 'erp_reverse_movement', data.id, 'manager')).toMatchObject({ ok: true });
+    await reversed(back);
+    await reversed(issue);
+    expect(await reverse()).toMatchObject({ ok: true });
+  });
+
+  it('one return for two reworks is reversed as a whole, so a decision about a part of it is enough', async () => {
+    const { lines: [line] } = await room.confirmed('purchase', { with: 'BOARDMILL', lines: [{ item: 'PANEL', quantity: 4 }] });
+    const receipt = await room.received({ with: 'BOARDMILL', lines: [{ for: line, quantity: 4 }] });
+    const { hold } = await room.finishedOf(receipt.lines[0], 4);
+    const order = await room.work(4, [['PANEL', 1]], { reserve_stock: 'by_hand' });
+    const issues = [await reworked(hold, order.id, 2), await reworked(hold, order.id, 2)];
+    const [back] = await returned(order.id);
+    await posted(back);
+    const reverse = () => room.reverseGoods('purchase', receipt);
+    expect(await reverse()).toMatchObject(refused('HELD_GOODS_TAKEN', 'cannot be reversed yet'));
+    expect(await room.decide(hold, 'use', 1, { note: 'Good enough' })).toMatchObject({ ok: true });
+    expect(await reverse()).toMatchObject(refused('HELD_GOODS_TAKEN', 'can no longer be reversed', await number(issues[0]), await number(issues[1])));
+  });
+
+  describe('a receipt with several reworks', () => {
+    const allHeld = async (quantity: number) => {
+      const { lines: [line] } = await room.confirmed('purchase', { with: 'BOARDMILL', lines: [{ item: 'PANEL', quantity }] });
+      const receipt = await room.received({ with: 'BOARDMILL', lines: [{ for: line, quantity }] });
+      const { hold } = await room.finishedOf(receipt.lines[0], quantity);
+      return { hold, reverse: () => room.reverseGoods('purchase', receipt) };
+    };
+    const orderFor = (quantity: number) => room.work(quantity, [['PANEL', 1]], { reserve_stock: 'by_hand' });
+    const back = async (order: string, quantity: number) => {
+      const [draft] = await returned(order);
+      await posted(await lowered(draft, quantity));
+      return draft;
+    };
+    const use = async (hold: string, quantity: number) => expect(await room.decide(hold, 'use', quantity, { note: 'Good enough' })).toMatchObject({ ok: true });
+
+    it('names the one that is lost, although another could be reversed', async () => {
+      const { hold, reverse } = await allHeld(14);
+      const [a, b] = [await orderFor(4), await orderFor(8)];
+      await reworked(hold, a.id, 4);
+      const lost = await reworked(hold, b.id, 8);
+      await back(a.id, 4);
+      await back(b.id, 6);
+      await use(hold, 8);
+      // 4 are left. Reversing all of the first brings and takes 4, and the return of the second needs 6.
+      expect(await reverse()).toMatchObject(refused('HELD_GOODS_TAKEN', 'can no longer be reversed', await number(lost)));
+    });
+
+    it('calls none lost that is free once another is reversed', async () => {
+      const { hold, reverse } = await allHeld(14);
+      const [a, b] = [await orderFor(4), await orderFor(8)];
+      const [first, second] = [await reworked(hold, a.id, 4), await reworked(hold, b.id, 8)];
+      const [firstBack, secondBack] = [await back(a.id, 2), await back(b.id, 5)];
+      await use(hold, 6);
+      expect(await reverse()).toMatchObject(refused('HELD_GOODS_TAKEN', 'cannot be reversed yet'));
+      for (const document of [firstBack, first, secondBack, second]) await reversed(document);
+    });
+
+    it('calls none lost where only one order of reversing is possible', async () => {
+      const { hold, reverse } = await allHeld(21);
+      const [a, b] = [await orderFor(7), await orderFor(14)];
+      const [first, second] = [await reworked(hold, a.id, 2), await reworked(hold, a.id, 5)];
+      const third = await reworked(hold, b.id, 14);
+      const ofSecond = await back(a.id, 3);
+      const ofBoth = await back(a.id, 4);
+      const ofThird = await back(b.id, 4);
+      await use(hold, 7);
+      // 4 are left, enough for the return that lowered the first two. After it nothing would be left for the others, but the third can go first.
+      expect(await reverse()).toMatchObject(refused('HELD_GOODS_TAKEN', 'cannot be reversed yet'));
+      for (const document of [ofThird, third, ofBoth, ofSecond, second, first]) await reversed(document);
+    });
   });
 
   it('a return that was posted before it could name a hold stays as it is', async () => {

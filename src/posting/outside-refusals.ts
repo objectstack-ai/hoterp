@@ -42,7 +42,7 @@ export const OUTSIDE_REFUSALS = {
   LINE_NOT_FOR_OPERATION: {
     message: 'Line {{line}}: {{operation}} of {{order}} needs {{other_item}}, and the line orders {{item}}. Set the quantity to what has been received, or delete the line, and add a line for the operation.',
     status: 409,
-    params: ['line', 'item', 'other_item', 'operation', 'order', 'supplier', 'document'],
+    params: ['line', 'item', 'other_item', 'operation', 'order', 'supplier', 'document', 'product', 'quantity', 'decimals'],
     reasons: {
       // The first when somebody chooses it on a line, the second at Confirm: a line that was confirmed keeps its operation.
       in_the_house: { message: 'Line {{line}}: {{operation}} of {{order}} names no service, so it is done in the house. Delete the line, or choose another operation.' },
@@ -53,6 +53,8 @@ export const OUTSIDE_REFUSALS = {
       },
       no_supplier: { message: 'Line {{line}}: {{operation}} of {{order}} has no supplier. Enter who does it on the work order, or set the quantity to what has been received.' },
       other_unit: { message: 'Line {{line}}: {{item}} for {{operation}} of {{order}} is ordered in its base unit, one for each piece.' },
+      whole: { message: 'Line {{line}}: {{quantity}} for {{operation}} of {{order}} is not possible, because {{product}} is counted in whole numbers. Correct the quantity, or set it to what has been received.' },
+      decimals: { message: 'Line {{line}}: {{quantity}} for {{operation}} of {{order}} has too many decimals, because {{product}} has {{decimals}} at most. Correct the quantity, or set it to what has been received.' },
       finished: { message: 'Line {{line}}: {{order}} is finished. Set the quantity to what has been received, or reopen the work order.' },
       cancelled: { message: 'Line {{line}}: {{order}} is cancelled. Set the quantity to what has been received, or delete the line.' },
       gone: { message: 'Line {{line}}: the operation it was for has been deleted. Delete the line.' },
