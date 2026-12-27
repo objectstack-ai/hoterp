@@ -601,7 +601,7 @@ describe('ordering, sending, receiving', () => {
     beginOutside(undefined, decimals);
     usualOrder();
     buy('P', [workLine(2.5)], { partner: BRIGHT });
-    expect(model.outside.order([{ order: 'W', operation: COAT }], 'Q')).toEqual({ ok: true, made: ['Q-1'], ...(decimals === 0 ? { partly: ['P'] } : {}) });
+    expect(model.outside.order([{ order: 'W', operation: COAT }], 'Q')).toEqual({ ok: true, made: ['Q-1'], partly: ['P'] });
     expect(model.order('Q-1').lines).toMatchObject([{ item: 'COATING', quantity: '18' }]);
     if (decimals > 0) return;
     expect(model.confirm('P')).toEqual(refusedBy(2));
