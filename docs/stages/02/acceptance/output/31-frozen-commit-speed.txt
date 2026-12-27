@@ -48,9 +48,9 @@ Receive (makes the draft), 100 lines                               327, 318, 318
 Post a receipt, half of it bought for orders, 100 lines            2960, 3024, 2945               ms | target 4000 | within
 Reverse the receipt, 100 lines                                     2349, 2130, 2295               ms | no target
 0 over their target
-== NOT COUNTED from here to the lists: the movements and eight more rounds of 20 lines were started by mistake at the same time and slowed each other. Measured again below, one after the other
 issue of 500 lines                                                 3507, 2785, 2665               ms | target 6000 | within
 receipt of 500 lines                                               2820, 3853, 2728               ms | target 5000 | within
+== NOT COUNTED from here to the lists: from 12:26:20 the transfers and eight more rounds of 20 lines ran at the same time by mistake and slowed each other. Measured again below, one after the other. The lists were read while both ran, which can only have made them slower, and are counted
 == 12:26:20: 20 lines again, eight rounds
 transfer of 500 lines                                              4837, 11521, 12036             ms | target 10000 | OVER
 reversal of a transfer of 500 lines                                5108, 11689, 12546             ms | target 10000 | OVER
@@ -222,6 +222,25 @@ posting made 2026-12-27 12:57:23 delivery DL-000213
 posting made 2026-12-27 12:57:58 delivery DL-000216
 posting made 2026-12-27 12:59:27 delivery DL-000217
 posting made 2026-12-27 13:00:03 delivery DL-000220
+
+######## runs of the job that works out costs in sys_job_run, database by database. after is the company updated from 0.2.0; vol and v401 hold the volume
+c1: success 9 | ledger rows without their movement: 0
+c2: success 3 | ledger rows without their movement: 0
+c3: success 5 | ledger rows without their movement: 0
+cj: success 5 | ledger rows without their movement: 0
+ch: success 15 | ledger rows without their movement: 0
+c6: success 1 | ledger rows without their movement: 0
+fww: success 2 | ledger rows without their movement: 0
+after: success 1 | ledger rows without their movement: 0
+c3back: success 4 | ledger rows without their movement: 0
+st: success 3 | ledger rows without their movement: 0
+fclock: success 5 | ledger rows without their movement: 0
+eq1: success 10 | ledger rows without their movement: 0
+eq2: success 5 | ledger rows without their movement: 0
+eqa: success 10 | ledger rows without their movement: 0
+eqb: success 8 | ledger rows without their movement: 0
+vol: failed 3, success 1 | ledger rows without their movement: 1000000
+v401: failed 7 | ledger rows without their movement: 1000000
 
 ######## memlog.sh: the memory of the server itself
 10:56:03 1474 427 
