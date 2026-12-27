@@ -1285,6 +1285,14 @@ describe('what else the design says since 25 December', () => {
     expect(bill('A', '123.28449')).toEqual(OK);
     expect(bill('B', '123.2845')).toEqual(refusedBy(71));
   });
+  it('rule 71: a price below the order needs nobody, though it is above what *Bill* rounded down', () => {
+    // 2 ÷ 3.78541 = 0.528344…, and *Bill* writes 0.52834. 0.55615 less 5 % is 0.5283425, 0.55616 less 5 % is 0.528352.
+    bought('P', [['OIL', 1000, { unit: 'US gallon', price: 2 }]]);
+    const bill = (id: string, price: string) =>
+      write({ id, side: 'purchase', kind: 'bill', partner: 'MILL', number: id, paper: '52.83', lines: [{ goods: { order: 'P', line: 1 }, quantity: 100, unit: 'litre', price, discount: 5 }] });
+    expect(bill('A', '0.55615')).toEqual(OK);
+    expect(bill('B', '0.55616')).toEqual(refusedBy(71));
+  });
   describe('rule 71: an acceptance holds for the differences it was given for', () => {
     const draft = (id: string, quantity: number, price: number) =>
       model.money.saveBill({ side: 'purchase', kind: 'bill', partner: 'MILL', ...paper(id, quantity * price), id, lines: [{ goods: P1, quantity, price }] });

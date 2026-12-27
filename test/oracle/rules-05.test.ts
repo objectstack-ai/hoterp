@@ -908,6 +908,13 @@ describe('rules 271 to 279: work done outside', () => {
     expect(orderOutside('W', COAT, 'Q')).toMatchObject([[BRIGHT, ['COATING', 16, '6', null]]]);
   });
 
+  it('273 a confirmed order beside a new draft is on order, and is not named', () => {
+    usualOrder();
+    coating('P', 4);
+    expect(model.outside.order([{ order: 'W', operation: COAT }], 'Q')).toEqual({ ok: true, made: ['Q-1'] });
+    expect(model.order('Q-1').lines).toMatchObject([{ quantity: '16' }]);
+  });
+
   it('273 a part of a piece counts, on a line that was added to a reopened order too', () => {
     usualOrder();
     coating('P', 4);

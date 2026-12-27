@@ -170,6 +170,16 @@ describe('Make on reorder levels, rule 128', () => {
     expect(['W-1', 'W-2'].map((id) => model.making.order(id)).map(({ product, quantity }) => [product, quantity])).toEqual(WANTED);
   });
 
+  it('Make names the drafts also where the item has no active bill', () => {
+    setLevel('BOARD', 5, 10);
+    ask('R', [['BOARD', 4]]);
+    const boards = { item: 'BOARD', warehouse: 'MAIN' };
+    expect(model.making.makeLow([boards], 'W')).toEqual({ ok: true, made: [], partly: ['R'], left: [{ ...boards, why: 'no active bill' }] });
+    sold('N', [['BOARD', 10]]);
+    ask('S', [['BOARD', 3, { for: { order: 'N', line: 1 } }]]);
+    expect(model.making.makeMissing('N', 'W')).toEqual({ ok: true, made: [], partly: ['S'], left: [{ ...boards, line: 1, why: 'no active bill' }] });
+  });
+
   it('makes one order for each level, up to the decimals of the item, and names those that it leaves alone', () => {
     recipe('OIL 1', 'OIL', [{ item: 'BOARD', quantity: 1 }]);
     recipe('LEG 1', 'LEG', [{ item: 'BOARD', quantity: 1 }]);
