@@ -169,7 +169,7 @@ export const sheetsOf = (ctx: Ctx, made: Export, accounts: AccountsOf): Record<E
     const { payment, item, entry } = SIDES[side];
     const partner = await parties(ctx, side, documents.map((one) => one[partyOf(side)]));
     const reversed = await named(ctx, payment, documents.map(({ reverses }) => reverses), 'payment_number');
-    const moneyAccounts = await byId(ctx, 'erp_money_account', documents.map(({ money_account }) => money_account), ['name', 'account', 'currency']);
+    const moneyAccounts = await byId(ctx, 'erp_money_account', documents.map(({ money_account }) => money_account), ['name', 'account']);
     const items = new Map((await naming(ctx, `erp_${item}`, 'source_record', documents.map(({ id }) => id), ['source_object', 'source_record'])).filter(({ source_object }) => source_object === payment).map((one) => [one.id, one]));
     const settled = await inThis(side, ((await naming(ctx, entry, item, items.keys())) as Row[]).filter(({ kind }) => kind === 'matched'));
     const otherOf = await otherSides(side, settled);
@@ -184,10 +184,11 @@ export const sheetsOf = (ctx: Ctx, made: Export, accounts: AccountsOf): Record<E
     }
     return documents.map((one) => {
       const money = moneyAccounts.get(one.money_account);
-      const isOther = money?.currency && money.currency !== one.currency;
+      // As it was when the payment was posted: the account may have another currency since.
+      const isOther = one.account_currency && one.account_currency !== one.currency;
       return {
         document: one.payment_number, kind: one.kind, reverses: reversed(one.reverses), date: day(one.payment_date), ...partner(one[partyOf(side)]), money_account: money?.name ?? null, account: money?.account ?? null, method: one.method,
-        reference: one.reference ?? null, currency: one.currency, amount: signed(one, one.amount), account_currency: isOther ? money.currency : null, account_amount: isOther ? signed(one, one.account_amount) : null,
+        reference: one.reference ?? null, currency: one.currency, amount: signed(one, one.amount), account_currency: isOther ? one.account_currency : null, account_amount: isOther ? signed(one, one.account_amount) : null,
         ...Object.fromEntries(Object.entries(texts.get(one.id)!).map(([column, those]) => [column, inOneCell(those)])),
       };
     });

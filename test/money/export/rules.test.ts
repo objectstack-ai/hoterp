@@ -113,11 +113,39 @@ describe('Exports for the accounting software, refused and allowed', () => {
       expect(await office.column(await office.exported('2026-05-31'), 'matches', 'amount')).toEqual([60]);
     });
 
-    it('a payment that is reversed on an account in another currency has a minus in both', async () => {
-      const { id: account } = await office.create('accountsManager', 'erp_money_account', { name: 'Euros', kind: 'bank', currency: 'EUR' });
+    it.each([null, 'JPY', 'USD'])('a payment that is reversed on an account in another currency has a minus in both, also when the account has %s since', async (since) => {
+      const { id: account } = await office.create('accountsManager', 'erp_money_account', { name: `Euros ${since}`, kind: 'bank', currency: 'EUR' });
       const { id: payment } = await office.received.paid({ amount: 1000, money_account: account, account_amount: 1262.5, date: '2026-03-31' });
       expect(await office.received.reversePayment(payment, { payment_date: APRIL(1) })).toMatchObject({ ok: true });
+      if (since) await office.write('erp_money_account', { id: account, currency: since });
       expect(await office.column(await office.exported(APRIL(30)), 'customer_payments', 'currency', 'amount', 'account_currency', 'account_amount')).toEqual([['USD', 1000, 'EUR', 1262.5], ['USD', -1000, 'EUR', -1262.5]]);
+    });
+
+    it('a bill goes out when its reversal has a later day than the export', async () => {
+      const bill = await office.received.owes({ amount: 100, date: APRIL(10) });
+      const { id: reversal } = await office.reversed({ id: bill }, APRIL(20));
+      expect(await office.documentsIn(await office.exported(APRIL(15)))).toEqual([bill]);
+      expect(await office.documentsIn(await office.exported(APRIL(30)))).toEqual([reversal]);
+    });
+
+    it('the match of an opening item with its reversal goes into none', async () => {
+      const opening = await office.posted(await office.draftSalesBill({ kind: 'opening', opening_amount: 100, bill_date: '2026-03-05', reference: 'OLD-7' }), 'accountsManager');
+      await office.reversed(opening, APRIL(1));
+      const id = await office.exported(APRIL(30));
+      expect([await office.documentsIn(id), await office.matchesIn(id)]).toEqual([[], 0]);
+    });
+
+    it('a line says its discount in the rate of an invoice, which is due on its day when it has no other', async () => {
+      const bill = await office.posted(await office.draftSalesBill({ bill_date: APRIL(10), lines: [{ quantity: 2, price: 50, discount: 10 }] }));
+      await office.write('erp_sales_bill', { id: bill.id, due_date: null });
+      const [row] = await office.sheet(await office.exported(), 'quickbooks_invoices');
+      expect([row.item_quantity, row.item_rate, row.item_amount, String(row.due_date).slice(0, 10)].map((value, i) => (i < 3 ? Number(value) : value))).toEqual([2, 45, 90, APRIL(10)]);
+    });
+
+    it('the line of a credit names what it credits', async () => {
+      const bill = await office.received.owes({ amount: 90 });
+      await office.posted(await office.draftCredit({ id: bill } as Parameters<typeof office.draftCredit>[0], [{ price: 30 }]));
+      expect(await office.column(await office.exported(), 'sales_bill_lines', 'kind', 'credited_document', 'credited_is')).toEqual([['bill', null, null], ['credit', await billNumber(bill), 'bill']]);
     });
 
     it('what is too long for a column of customers or suppliers is cut', async () => {
@@ -196,6 +224,18 @@ describe('Exports for the accounting software, refused and allowed', () => {
       expect(await office.column(id, 'sales_bill_lines', 'item', 'account')).toEqual([['DESK', 4000]]);
       expect(await office.column(id, 'purchase_bill_lines', 'item', 'account')).toEqual([['DESK', 5000], ['ASSEMBLY', 6200]]);
       await office.write('erp_settings', { id: settings.id as string, cost_of_goods_account: null });
+    });
+
+    it('tax that is a cost and was typed over on a credit is that of the credit', async () => {
+      const cost = await office.rate(10, 'Typed over');
+      await change('accountsManager', 'erp_tax_rate', office.idOf(cost), { counts_as_cost: true });
+      const bill = await office.from.posted(await office.draftPurchaseBill({ lines: [{ price: 10, tax: cost }] }));
+      const credit = await office.from.draftCredit(bill, [{ line: 1, price: 10 }]);
+      expect(await office.from.typeTax(credit, 0.99)).toMatchObject({ ok: true });
+      await office.from.posted(credit);
+      const id = await office.exported();
+      expect(await office.column(id, 'purchase_bill_lines', 'amount')).toEqual([11, 10.99]);
+      expect(await office.column(id, 'purchase_bills', 'amount', 'total')).toEqual([[11, 11], [10.99, 10.99]]);
     });
 
     it('tax that is a cost is shared as it was posted, on a credit and on a reversal too', async () => {

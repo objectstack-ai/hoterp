@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { day } from '../../fixtures/stock-company';
 import { costsOffice } from '../../costs/costs-office';
+import { issueRoom } from '../../making/issues/issues';
 import { openJournals, type JournalOffice } from './journal-acts';
 
 /** The cost journal: rule 91 of docs/stages/03/design.md. The random stories hold it against the second calculation. */
@@ -260,6 +261,47 @@ describe('The cost journal', () => {
     const id = await room.exported();
     expect(await linesOf(id)).toEqual([{ stock: 2700, 'received, not billed': -2000, sent_back: 100, 'cost of goods': -800 }]);
     expect((await booked(id))['cost of goods']).toBe(0);
+  });
+
+  it('counts a bill that was reversed on the last day as not billed', async () => {
+    const order = await room.bought(10, 100, -10);
+    const bill = await room.billed(-9, [{ order_line: order.line, item: room.idOf('DESK'), quantity: 10, price: 100 }]);
+    await room.billReversed(bill, -4);
+    await room.closedThrough(day(-4));
+    const id = await room.exported();
+    expect(await linesOf(id)).toEqual([{ stock: 1000, 'received, not billed': -1000 }]);
+  });
+
+  it('has what a work order gave back with what it used', async () => {
+    const [MAIN, making] = [room.idOf('MAIN'), issueRoom(room)];
+    try {
+      await room.receive('MAIN', [{ item: 'SCREW', quantity: 100, unit_cost: 2 }], { reason: 'opening_stock', date: day(-20) });
+      const order = await room.create('production', 'erp_work_order', { product: room.idOf('DESK'), quantity: 10, material_warehouse: MAIN, product_warehouse: MAIN });
+      await room.create('production', 'erp_work_order_operation', { work_order: order.id, operation_number: 10, name: 'Assemble' });
+      await room.create('production', 'erp_work_order_material', { work_order: order.id, item: room.idOf('SCREW'), base_quantity: 4 });
+      expect(await room.press('erp_work_order', 'erp_release_work_order', order.id, 'production')).toMatchObject({ ok: true });
+      await making.issued(order.id, [{ item: 'SCREW', quantity: 30 }], { date: day(-9) });
+      await making.returned(order.id, [{ item: 'SCREW', quantity: 5 }], { date: day(-8) });
+      await room.receive('MAIN', [{ item: 'SCREW', quantity: 3 }], { reason: 'brought_back', date: day(-8) });
+      await room.closedThrough(day(-6));
+      // 25 were used, and the 3 lower what the company used itself.
+      expect(await linesOf(await room.exported())).toEqual([{ stock: 156, production: 50, 'own use': -6, 'opening stock': -200 }]);
+    } finally {
+      for (const object of ['erp_material_issue_line', 'erp_material_issue', 'erp_work_order_material', 'erp_work_order_operation', 'erp_work_order']) await room.remove(object);
+    }
+  });
+
+  it('does not count what an export had that was taken back, while its files are still being deleted', async () => {
+    await month();
+    await room.closedThrough(day(-4));
+    const first = await room.exported();
+    const made = await room.journals(first);
+    const engine = room.stack.kernel.getService<any>('objectql');
+    const system = { context: { isSystem: true } };
+    for (const object of ['erp_sales_bill', 'erp_purchase_bill']) for (const { id } of await room.rows(object, { accounting_export: first })) await engine.update(object, { id, accounting_export: null }, system);
+    await engine.update('erp_accounting_export', { id: first, status: 'taken_back', clearing: true, closings: null }, system);
+    expect(await room.journals(first)).toEqual(made);
+    expect(await room.journals(await room.exported())).toEqual(made);
   });
 
   it('is made again after Take Back, and belongs to one export', async () => {

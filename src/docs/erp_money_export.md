@@ -88,7 +88,7 @@ goods what the sold goods cost.
 | **Exchange Rates of Suppliers' Credits** | a credit has another exchange rate than its bill |
 | **Credited Short** | everything on a line was sent back, and the supplier did not credit all of it |
 
-**A month that was opened again.** When you reopen a month that was exported, change something and close it again, the next export has a journal with only the difference. Nothing has to be taken back.
+**A month that was opened again.** When you reopen a month that was exported, change something and close it again, the next export has a journal with only the difference. Nothing has to be taken back. Close it again through the same day as before, or a later one, before you make the export. A closing through an earlier day gets a whole journal of its own, and the books count those days twice until the later day is closed and exported again.
 
 ## QuickBooks Online
 
