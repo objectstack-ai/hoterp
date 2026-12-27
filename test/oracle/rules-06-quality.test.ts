@@ -544,8 +544,8 @@ describe('a line that names a hold, rules 214 and 216', () => {
     const own1 = { line: 1, returns: 1, quantity: 4 };
     for (const answer of [save([{ ...own1, returns: 2 }]), save([{ ...own1, quantity: 5 }]), save([own1], { warehouse: 'SHOP' })]) expect(answer).toEqual(refusedBy(214));
     ok(save([{ ...own1, quantity: 3 }, { returns: 2, quantity: 3 }]));
-    // The other line finds 2 that neither wait nor are held.
-    expect(model.postDocument(draft)).toEqual(refusedBy(204));
+    // A line that somebody adds names no line of the receipt.
+    expect(model.postDocument(draft)).toEqual(refusedBy(214));
     ok(save([{ ...own1, quantity: 3 }]));
     expect(save([own1])).toEqual(refusedBy(214));
     expect(model.postDocument(draft)).toEqual(OK);
@@ -763,8 +763,8 @@ describe('what waits or is held goes back only from its hold, rule 213', () => {
     };
     const { draft } = nothingLeft();
     expect(takeBack('B')).toEqual(OK);
-    ok(model.saveReturn({ id: draft, of: 'R', lines: [{ line: 1, returns: 1, quantity: 8 }, { returns: 1, quantity: 2 }] }));
     expect(model.postDocument(draft)).toEqual(OK);
+    expect(sendBack('R', [[1, 2]])).toEqual(OK);
     expect(now()).toEqual(['30', '0', '0', '30']);
     for (const decision of ['Use as Is', 'Scrap'] as const) {
       const { hold } = nothingLeft();
@@ -818,15 +818,18 @@ describe('what waits or is held goes back only from its hold, rule 213', () => {
     expect(decide(byHand!, 'Return to Supplier', 1, { replacement: true, supplier: 'MILL' })).toEqual(refusedBy(213));
   });
 
-  it('held and good goods on one return: only the good ones release what is reserved, and its reversal reserves only those (rules 40, 42 and 214)', () => {
+  it('held and good goods that go back: only the good ones release what is reserved, and its reversal reserves only those (rules 40, 42 and 214)', () => {
     sold('A', [['PANEL', 10]]);
     const hold = reject(beside(0, { for: { order: 'A', line: 1 } }), 4);
     expect(reserved('A')).toEqual(['6']);
     const { made: [draft] = [] } = ok(decide(hold, 'Return to Supplier', undefined, { replacement: true }));
-    ok(model.saveReturn({ id: draft, of: 'R', lines: [{ line: 1, returns: 1, quantity: 4, replacement: true }, { returns: 1, quantity: 5 }] }));
     expect(model.postDocument(draft)).toEqual(OK);
+    expect(reserved('A')).toEqual(['6']);
+    expect(sendBack('R', [[1, 5]], { id: 'B' })).toEqual(OK);
     expect([reserved('A'), line('P').returned, line('P').open]).toEqual([['1'], '9', '4']);
     expect(takeBack(draft)).toEqual(OK);
+    expect(reserved('A')).toEqual(['1']);
+    expect(takeBack('B')).toEqual(OK);
     expect([reserved('A'), left(hold), line('P').open, ...now()]).toEqual([['6'], '4', '0', '10', '0', '4', '6']);
   });
 

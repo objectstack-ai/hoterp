@@ -76,22 +76,15 @@ export const holdActs: Acts = {
     const { id, of, warehouse, date, lines } = step.back;
     if (!documents.has(id) || !isDecided(id)) return returnActs['save return']!(step, stage);
     const original = await room.rows('erp_purchase_receipt_line', { purchase_receipt: documentOf(of).id });
-    const there = await room.rows('erp_purchase_receipt_line', { purchase_receipt: documents.get(id)!.id });
     const head = { ...(date ? { receipt_date: date } : {}), ...(warehouse ? { warehouse: room.idOf(warehouse) } : {}) };
-    // Good goods besides those of the hold: no screen of the app adds a line that names a receipt line, so it is put on the draft past the app.
-    const others = lines.filter(({ line }) => line === undefined).map(({ returns, quantity, unit }, i) => {
-      const from = original.find(({ line_number }) => line_number === returns)!;
+    return saveLines(stage, step.by, 'erp_purchase_receipt_line', 'purchase_receipt', documents.get(id)!.id, head, lines.map(({ line, returns, quantity, unit, replacement = false }) => {
+      const { order_line, batch } = original.find(({ line_number }) => line_number === returns)!;
       return {
-        purchase_receipt: documents.get(id)!.id, line_number: Math.max(...there.map(({ line_number }) => line_number)) + i + 1, order_line: from.order_line, purchase_order: from.purchase_order, document_status: 'draft', item: from.item,
-        batch: from.batch, base_unit: from.base_unit, returned_line: from.id, quantity: Number(quantity), unit: unit ? unitOf(unit) : from.base_unit, replacement_wanted: false,
+        line,
+        // Somebody who adds a line can name the order line and the batch it is of, and not the line of the receipt.
+        values: { ...(line === undefined ? { order_line, batch } : {}), quantity: Number(quantity), ...(unit ? { unit: unitOf(unit) } : {}), replacement_wanted: replacement },
       };
-    });
-    const saved = await saveLines(stage, step.by, 'erp_purchase_receipt_line', 'purchase_receipt', documents.get(id)!.id, head, lines.filter(({ line }) => line !== undefined).map(({ line, quantity, unit, replacement = false }) => ({
-      line,
-      values: { quantity: Number(quantity), ...(unit ? { unit: unitOf(unit) } : {}), replacement_wanted: replacement },
-    })));
-    if (saved.ok) for (const values of others) await room.stack.seed('erp_purchase_receipt_line', [values]);
-    return saved;
+    }));
   },
   /** Pieces at an operation only: goods come back with the reversal of their issue, and the button refuses them. */
   async 'take back'({ hold, decision, by }, { room }) {

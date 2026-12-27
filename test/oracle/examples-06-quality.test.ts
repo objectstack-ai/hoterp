@@ -1184,7 +1184,7 @@ describe('found by the second calculation', () => {
 });
 
 describe('back to the supplier', () => {
-  it('EX-06-186 a return of more than what is good', () => {
+  it('EX-06-215 the rest goes back on a return of its own', () => {
     has([['PANEL', 20]]);
     bought('P', [['PANEL', 100]], MILL);
     const hold = reject(ok(receive([['P', 1, 100]], { ...MILL, id: 'R' })).inspections![0], 8);
@@ -1193,11 +1193,25 @@ describe('back to the supplier', () => {
     ok(model.saveReturn({ id: 'B', of: 'R', lines: [{ line: 1, returns: 1, quantity: 100 }] }));
     expect(now()).toEqual(['120', '0', '8', '112']);
     expect(model.postDocument('B')).toMatchObject({ ok: false, rule: 204, keptBy: [hold], ask: ['Ana'] });
+    ok(model.saveReturn({ id: 'B', of: 'R', lines: [{ line: 1, returns: 1, quantity: 92 }] }));
     const { made: [draft] = [] } = ok(decide(hold, 'Return to Supplier', 8));
     ok(model.saveReturn({ id: draft, of: 'R', lines: [{ line: 1, returns: 1, quantity: 8 }, { returns: 1, quantity: 92 }] }));
-    expect(model.postDocument(draft)).toEqual(OK);
+    expect(model.postDocument(draft)).toMatchObject({ ok: false, rule: 214, says: expect.stringMatching(/^Line 2 .*only has lines of the document it returns/) });
+    ok(model.saveReturn({ id: draft, of: 'R', lines: [{ line: 1, returns: 1, quantity: 8 }] }));
+    expect([model.postDocument(draft), model.postDocument('B')]).toEqual([OK, OK]);
     expect(line('P')).toMatchObject({ returned: '100' });
     expect([...now(), statusOf(hold)]).toEqual(['20', '0', '0', '20', 'decided']);
+
+    // Without an order it is an issue, and that takes a line without a hold.
+    beginQuality();
+    has([['PANEL', 20]]);
+    const plain = reject(arrives('PANEL', 100), 8);
+    const { made: [issue] = [] } = ok(decide(plain, 'Return to Supplier', 8));
+    const { status: _, ...given } = model.movement(issue);
+    expect(given).toMatchObject({ type: 'issue', reason: 'returned to supplier' });
+    ok(model.save({ ...given, lines: [...given.lines, { item: 'PANEL', quantity: 92 }] }));
+    expect(model.post(issue)).toEqual(OK);
+    expect([...now(), statusOf(plain)]).toEqual(['20', '0', '0', '20', 'decided']);
   });
 
   it('EX-06-187 the same hold sent back twice', () => {
