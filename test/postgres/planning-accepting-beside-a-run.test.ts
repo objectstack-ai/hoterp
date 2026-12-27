@@ -16,8 +16,13 @@ describe('accepting what the plan suggests while a run writes', () => {
     for (let round = 1; round <= ROUNDS; round++) {
       const ids = await suggested(round);
       await daysLater(round);
-      const presses: { ids: string[]; answer: Answer }[] = [];
-      const press = async (buyer: (typeof buyers)[number], ticked: string[]) => void presses.push({ ids: ticked, answer: await order(buyer, ticked) });
+      const presses: { ids: string[]; answer: Answer; there: unknown[] }[] = [];
+      const press = async (buyer: (typeof buyers)[number], ticked: string[]) => {
+        const answer = await order(buyer, ticked);
+        // Looked up at once: later the new plan may have taken away what was still there when somebody was told that it is not.
+        const there = answer.code === 'RECORD_NOT_FOUND' ? await room.app.database.query(`select id, status from erp_suggestion where id in (${ticked.map((id) => `'${id}'`).join(', ')})`) : [];
+        presses.push({ ids: ticked, answer, there });
+      };
       await Promise.all([
         run(),
         // Two have the same ten each.
@@ -32,9 +37,9 @@ describe('accepting what the plan suggests while a run writes', () => {
       const answers = presses.map(({ answer }) => answer);
       // The platform misses a ticked suggestion that is gone before the button runs, and refuses the whole press (src/docs/erp_planning_accepting.md). That is right only for ten that
       // somebody else has ordered in this round and that the new plan has taken away, all of them. ⛔ Otherwise it is a fault.
-      for (const { ids: ticked } of presses.filter(({ answer }) => answer.code === 'RECORD_NOT_FOUND')) {
+      for (const { ids: ticked, there } of presses.filter(({ answer }) => answer.code === 'RECORD_NOT_FOUND')) {
         expect(presses.filter(({ ids: others, answer }) => answer.ok && String(others) === String(ticked)), 'ordered by somebody else, once').toHaveLength(1);
-        expect(await room.app.database.query(`select id from erp_suggestion where id in (${ticked.map((id) => `'${id}'`).join(', ')})`), 'still there').toEqual([]);
+        expect(there, 'still there').toEqual([]);
       }
       const { ok = 0, RECORD_NOT_FOUND = 0, PLAN_IS_BEING_WRITTEN = 0, SUGGESTIONS_NOT_ACCEPTED = 0, ...others } = outcomes(answers);
       expect(others).toEqual({});
