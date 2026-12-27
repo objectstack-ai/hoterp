@@ -203,14 +203,31 @@ describe('Goods of a rework that come back', () => {
     expect([await stock('LEG'), await stock('LEG', 'SHOP')]).toEqual([[7, 2, 5], [5, 2, 3]]);
   });
 
-  it('a draft that somebody wrote counts for what is offered without a hold, also when it has too much', async () => {
+  it('a draft with too much counts for the material that it names, and for none when it names the item only', async () => {
     const hold = await aside('LEG', 10, 4);
     const order = await room.work(1, [['LEG', 6]]);
     await reworked(hold.id, order.id);
     await room.issues.issued(order.id, [{ item: 'LEG', quantity: 2 }]);
-    await room.issues.draftIssue(order.id, { kind: 'return', lines: [{ item: 'LEG', quantity: 3 }] });
+    const offered = async (line: { item: string; quantity: number; material?: number }) => {
+      const written = await room.issues.draftIssue(order.id, { kind: 'return', lines: [line] });
+      const [draft] = await returned(order.id);
+      const lines = await linesOf(draft);
+      for (const id of [written, draft]) await room.call('clerk', 'DELETE', `/data/erp_material_issue/${id}`);
+      return lines;
+    };
+    expect(await offered({ item: 'LEG', quantity: 3, material: 1 })).toEqual([[hold.id, 4]]);
+    // Rules 112 and 214: it could be posted on no material, because 2 were used beyond what is out from the hold.
+    expect(await offered({ item: 'LEG', quantity: 3 })).toEqual([[hold.id, 4], [null, 2]]);
+    expect(await offered({ item: 'LEG', quantity: 2 })).toEqual([[hold.id, 4]]);
+  });
+
+  it('without a hold too, a draft that could be posted on no material counts for none', async () => {
+    await room.holds('LEG', 6);
+    const order = await room.work(1, [['LEG', 6]]);
+    await room.issues.issued(order.id, [{ item: 'LEG', quantity: 6 }]);
+    await room.issues.draftIssue(order.id, { kind: 'return', lines: [{ item: 'LEG', quantity: 7 }] });
     const [draft] = await returned(order.id);
-    expect(await linesOf(draft)).toEqual([[hold.id, 4]]);
+    expect(await linesOf(draft)).toEqual([[null, 6]]);
   });
 
   it('by batch: a hold of one batch says nothing about another', async () => {
