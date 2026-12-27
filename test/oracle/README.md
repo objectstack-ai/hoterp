@@ -56,7 +56,7 @@ and those of part 4B in `examples-04-orders.test.ts`, with `rules-04-orders.test
 missing. The examples of
 stage 2 about screens, notices, imports, paper and speed are not here; `requests.test.ts` has those about requests, and points of their rules. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `examples-03-answers.test.ts` and
 `examples-03-additions.test.ts` to those that were added on 24 and 25 December, `rules-03.test.ts` to
-points of its rules; `money-bench.ts` is what these two share. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
+points of its rules; `money-bench.ts` is what these two share. `examples-03-suppliers-paper.test.ts` has those of 27 December about rules 69 to 71. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
 `cost-bench.ts` are the same for costs, `examples-06-quality.test.ts`, `rules-06-quality.test.ts`,
 `rules-06-quality-outside.test.ts` and `quality-bench.ts` for inspection.
 `examples-05-planning.test.ts`, `examples-05-outside.test.ts` and `examples-05-cost.test.ts` hold it to every example of stage 5,
@@ -198,6 +198,9 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   old rate, reverses, and corrects it again. When the platform takes over the rate of the original (objectstack issue 45512), this refusal goes.
 - A receipt without an order can be reversed while it is billed, an issue cannot. The story does both.
 - To pass on a draft as it is, use `savedAgain(model, id)`. A line keeps its number, and saving takes *Accept difference* away.
+- **`anotherPaper`** is the tick *Another paper* (rule 69). It stays when it is left out, and a save that changes the number or the supplier takes it away, also
+  one that sets it. A refusal for a number that is alike has `alike`, the document it names. `money: { 'alike numbers': true }` has a story enter such numbers and
+  tick it; without the switch no story does.
 - **An acceptance holds for the differences it was given for:** Post compares each line and tax rate again, and asks for what
   differs by more than it did then or in another way. *Without a price* is another way than *too dear*.
 - `showBill` of a reversal has the opposite amounts and base quantities. A credit has positive ones. `exported(id)` has the same signs.
