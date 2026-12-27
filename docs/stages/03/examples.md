@@ -2580,3 +2580,54 @@ All in USD, each written off as *bank charge* and exported.
 | 5 | The write-off of row 4 is undone in the next month | 40.00, marked as an Undo |
 
 Rules 64, 66, 91.
+
+### EX-03-242 Opened after it was closed
+
+NORTH is billed 100.00 without tax, dated 8 January. There are no other documents.
+
+| | What | Answer |
+|---|---|---|
+| 1 | Accounts are closed through 10 January and opened again to 5 January. The bill is posted. Closed through 30 January, opened again to 10 January, and closed through 30 January once more | the last closing runs from the beginning through 30 January, with 100.00 billed: accounts were opened to 5 January after the first one |
+| 2 | *Close Accounts* through 30 January again | nothing is stored, and the answer says that they are closed through that day already |
+| 3 | In another case the bill is posted in the same way, and accounts are closed through 10 January again, then through 30 January | the second closing has the 100.00. The last one runs from 11 January, with 0.00 billed |
+
+Rule 89.
+
+### EX-03-243 What is left to pay in advance, and an approval over another
+
+*Approve payments above* is 10,000.00. All in USD, no tax, one supplier. Every order is confirmed, and nothing of it has come or is billed.
+
+| | What | Answer |
+|---|---|---|
+| 1 | Order H is 5,000.00. Accounts pays 3,000.00 for it and matches the deposit with a bill of 3,000.00 for something else. Then Accounts pays 5,000.00 for order H | all posted: 5,000.00 were left on order H |
+| 2 | Order K has two lines, 3,000.00 and 2,000.00. It is reopened, the second line is deleted, and nobody confirms. Accounts posts 5,000.00 for order K | refused: 3,000.00 are left on it |
+| 3 | A draft of 12,000.00 for a bill of 12,000.00 is approved. The line and then the amount are lowered to 11,000.00, and another accounts manager presses *Approve* | approved, with their name and 11,000.00 |
+| 4 | The amount and the line of that draft are raised to 11,500.00 | needs an approval: it was for 11,000.00 |
+
+Rules 62, 65, 95.
+
+### EX-03-244 Two ticked, and one of them refused
+
+*Approve payments above* is 10,000.00. A supplier's bill of 500.00 is matched with a credit of 120.00 and with 380.00 of a payment. Accounts ticks both matches
+and presses *Undo*.
+
+**Answer.** Refused: the accounts manager undoes the match with the payment. Neither is undone, and nothing is open on the bill.
+
+Rule 66.
+
+### EX-03-245 The account was changed after the export
+
+The category *freight* has the account 6000. MILL's bill of 50.00 for freight is posted and exported. The account becomes 6100. The 50.00 are added to 10 DESK
+that are in stock, the month is closed and exported.
+
+**Answer.** Debit stock 50.00, credit 6000 50.00. With the bill, 6000 stands at 0.00, and nothing is on 6100. MILL's next bill for freight is exported on 6100.
+
+Rules 76, 91.
+
+### EX-03-246 The bill's own row
+
+MILL's bill is the one of EX-03-147, 100.00 of freight with a rate of 7.25 percent that counts as cost. NORTH's is the one of 100.00 of delivery.
+
+**Answer.** On the row of MILL's bill the amount is 107.25 and the tax 0.00; on that of NORTH's 100.00 and 7.25.
+
+Rule 91.

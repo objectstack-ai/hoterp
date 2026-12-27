@@ -1412,3 +1412,12 @@ PIN has no decimals and a unit *pack* of 2.5 pieces. 10 are needed on T+10. A dr
 quantity is shown as 2.50003.
 
 Rules 255, 258, 261.
+
+### EX-05-130 The product was given up after the run
+
+The plan suggests to make 30 FRAM, and to order 120 BOLT for them, which nothing else needs. FRAM is made inactive. Nobody presses *Calculate*. BOLT is ticked,
+*Request*.
+
+**Answer.** Refused, and nothing is requested: FRAM asks for nothing any more. After *Calculate* neither is suggested.
+
+Rules 260, 263, 264.

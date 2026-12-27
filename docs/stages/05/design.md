@@ -278,12 +278,13 @@ receipt makes is posted and reversed with the receipt and never alone.
      drafts. Nothing is confirmed or released by itself. A draft that is deleted or cancelled makes the next run suggest again.
 264. **Never twice.** A suggestion is accepted once; of two people one gets the draft and the other is told. While a run writes, nothing is
      accepted, and the answer says to try again. And before a suggestion is accepted, the cover of its item is worked out as it is now, the
-     suggestion included, with what the active bills say of the suggestions to make that are still open. One that was accepted in the same
-     press counts once, as its draft, and one that was refused there is still open. If that is not above what the run left, it is accepted;
-     if it is below, more is needed, and the next run suggests the rest. If it is above, somebody has ordered or made meanwhile, or less is
-     needed: then the item is planned once more, alone and as things are now. A ticked suggestion is accepted if one with the same quantity
-     and the same *needed on* comes out that answers for no other ticked one, and if every earlier one that comes out answers for a ticked
-     one too. A *needed on* that has passed counts as today. For a suggestion opened by a minimum, the item's own or one passed down from a
+     suggestion included, with what the active bills say of the suggestions to make that are still open; one whose item is inactive by now
+     asks for nothing, because nobody can accept it (rule 263) and the next run drops it. One that was accepted in the same press counts
+     once, as its draft, and one that was refused there is still open. If that is not above what the run left, it is accepted; if it is
+     below, more is needed, and the next run suggests the rest. If it is above, somebody has ordered or made meanwhile, or less is needed:
+     then the item is planned once more, alone and as things are now. A ticked suggestion is accepted if one with the same quantity and the
+     same *needed on* comes out that answers for no other ticked one, and if every earlier one that comes out answers for a ticked one too.
+     A *needed on* that has passed counts as today. For a suggestion opened by a minimum, the item's own or one passed down from a
      suggestion, the *needed on* of another one opened so counts as the same, because it moves on with today; the quantity has to be the
      same in every case. Otherwise it is refused, and *Calculate* puts it right. At most 50 items are planned again in one press, the first
      by item code of those whose cover is above; the others of those are refused. The others of the same press go on.
