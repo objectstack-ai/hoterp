@@ -3,6 +3,7 @@ import type { Side } from '../../objects/money.js';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { decimalsOf } from '../currencies.js';
 import { dayText } from '../days.js';
+import { openTheOnly } from '../only-draft.js';
 import { fromWhole, whole } from '../quantities.js';
 import { byId, compare, inChunks, rowsById } from '../records.js';
 import { unitsOf } from '../requests/requests.js';
@@ -143,7 +144,8 @@ export const proposePriceOnly = async (ctx: Ctx, side: Side, bill: string): Prom
 export const answerCredits = async (ctx: Pick<ActionContext, 'text'>, side: Side, { deductions, ...proposed }: CreditDrafts, ticked: string[], rowOf: (line: Row) => string, bill?: Row) => {
   // Said of the bill, because that is what was pressed.
   if (bill && !proposed.drafts.length && !proposed.lines.some(({ why }) => why !== 'nothing_open')) throw { code: 'NOTHING_TO_CREDIT', reason: side === 'sales' ? 'nothing_back' : 'nothing_missing', params: { documents: bill.bill_number } };
-  return { ...(await answerBills(ctx, proposed, ticked, rowOf, { code: 'NOTHING_TO_CREDIT', reasons: ['not_confirmed'] })), deductions: listed(deductions) || undefined };
+  const answer = await answerBills(ctx, proposed, ticked, rowOf, { code: 'NOTHING_TO_CREDIT', reasons: ['not_confirmed'] });
+  return openTheOnly(BILLS[side].object, proposed.drafts, { ...answer, deductions: listed(deductions) || undefined }, 'drafts');
 };
 
 /** From a posted bill: for goods that came back or are not here, and, *price only*, for a price that was too high. */

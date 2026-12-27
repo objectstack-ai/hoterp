@@ -94,10 +94,11 @@ for (const [screen, use] of [['desktop', {}], ['phone', phoneOf('iPhone 13')]] a
       }
       await expect(page.getByRole('dialog').getByText('Supplier', { exact: true })).toBeVisible();
       await page.getByRole('dialog').getByRole('button', { name: 'Order' }).click();
-      await expect(page.getByText('Draft Purchase Orders')).toBeVisible();
-      await expect(page.getByRole('dialog').or(page.getByRole('alertdialog')).getByText(/^PO-\d+$/)).toBeVisible();
+      await expect(page).toHaveURL(/erp_purchase_order\/record\//); // the draft, because it is the only one
+      await expect(page.getByRole('heading', { name: /^PO-\d+$/ }).first()).toBeVisible();
       await shot(page, 'ordered');
       const [{ purchase_order }] = await room.rows('erp_purchase_order_line', { purchase_request_line: lines[0] });
+      expect(page.url()).toContain(`/record/${purchase_order}`);
       await room.did('purchase', 'confirm', { id: purchase_order });
       expect(await room.stillAsked(lines[0])).toEqual([5, 0]);
 

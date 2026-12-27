@@ -44,7 +44,7 @@ describe('Ordering outside work', () => {
       const { drafts, made, ...rest } = await room.orderOutside([work]);
       expect(drafts).toHaveLength(1);
       expect(made).toEqual([{ order: drafts[0].order_number, supplier: 'Bright Coating', lines: '1' }]);
-      expect(rest).toEqual({});
+      expect(rest).toEqual({ redirectUrl: `/apps/app.objectstack.hoterp/erp_purchase_order/record/${drafts[0].id}`, openIn: 'self' }); // nothing was left out, so the page opens it
       expect(drafts[0]).toMatchObject({ status: 'draft', supplier: room.idOf('Bright Coating'), currency: 'USD' });
       const lines = await room.rows('erp_purchase_order_line', { purchase_order: drafts[0].id });
       expect(lines).toHaveLength(1);

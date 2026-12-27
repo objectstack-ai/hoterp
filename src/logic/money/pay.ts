@@ -6,6 +6,7 @@ import { decimalsOf } from '../currencies.js';
 import { mayPressOn, pressedBy, tickedOf, type Ticked } from '../pressed.js';
 import { inDecimals, whole } from '../quantities.js';
 import { byId, compare, inChunks, rowsById } from '../records.js';
+import { openTheOnly } from '../only-draft.js';
 import { refuseAll, type Finding } from '../refusals.js';
 import { rowsNaming } from './goods-days.js';
 import type { Side } from '../../objects/money.js';
@@ -129,13 +130,13 @@ const payOpenItems = async (ctx: Ctx & Pick<ActionContext<AppObjectName>, 'text'
     return goods ? [source_document_number + ': ' + goods.slice(0, 20).join(', ')] : [];
   }).slice(0, 20).join('; ');
   const answer = { drafts: made, not_here: not_here || undefined, on_drafts: onDrafts || undefined, covered: documents('covered') || undefined, nothing_open: documents('nothing_open') || undefined };
-  if (ticked.length < 2) return answer;
+  if (ticked.length < 2) return openTheOnly(of.payment, made, answer, 'drafts');
   const failed: { id: string; message: string }[] = [];
   for (const { id } of items) {
     const reason = why.get(id);
     if (reason) failed.push({ id, message: await ctx.text(reason, reason === 'drafts' ? { drafts: listed(drafts.get(id)!) } : {}) });
   }
-  return { ...answer, succeeded: paid.map(({ id }) => id), failed };
+  return openTheOnly(of.payment, made, { ...answer, succeeded: paid.map(({ id }) => id), failed }, 'drafts');
 };
 
 const needAccount = async (ctx: Ctx, id: string) => {
