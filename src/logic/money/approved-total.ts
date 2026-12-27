@@ -1,5 +1,5 @@
 import type { AppRecord } from '@objectstack/spec/data';
-import { divided, fromCoins, shared } from '../amounts.js';
+import { divided, fromCoins } from '../amounts.js';
 import type { Ctx } from '../context.js';
 import { decimalsOf } from '../currencies.js';
 import { whole } from '../quantities.js';
@@ -62,10 +62,16 @@ export const approvedTotal = async (ctx: Ctx, { currency, total, taxed, lines }:
     if (rest > 0n) add(line.tax_rate ?? '', partOf(big(line.quantity) * each(line), rest, big(line.base_quantity)));
     const exact = [...parts.values()].reduce(plus);
     const amount = divided(exact.count, exact.of * coin);
-    // Rounded once for the whole line. Only a line with two percentages is shared over them.
-    const weights = [...parts.values()].map(({ count, of }) => (count * exact.of) / of);
-    const shares = shared(amount, weights);
-    [...parts.keys()].forEach((tax_rate, i) => amounts.push({ tax_rate, amount: fromCoins(shares[i], currency) }));
+    // Rounded once for the whole line. Of a line with goods at two percentages, the cent that this changes is on that of the rest.
+    const last = parts.has(line.tax_rate ?? '') ? line.tax_rate ?? '' : [...parts.keys()].pop()!;
+    let left = amount;
+    for (const [tax_rate, part] of parts) {
+      if (tax_rate === last) continue;
+      const own = divided(part.count, part.of * coin);
+      left -= own;
+      amounts.push({ tax_rate, amount: fromCoins(own, currency) });
+    }
+    amounts.push({ tax_rate: last, amount: fromCoins(left, currency) });
     // In place of what the order has for the line.
     amounts.push({ tax_rate: line.tax_rate, amount: -(line.amount ?? 0) });
     totals.push(fromCoins(amount, currency), -(line.amount ?? 0));

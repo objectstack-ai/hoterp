@@ -1,5 +1,6 @@
 import { afterAll, expect } from 'vitest';
-import { ApproveCredit } from '../../../src/actions/customer-credit.action';
+import { ApproveCredit, TakeApprovalBack } from '../../../src/actions/customer-credit.action';
+import type { Answer } from '../../kit/app';
 import { refusedWith, tellStories, type Acts, type Trade } from '../../movements/storyteller';
 import { goodsActs } from '../../orders/goods/story-acts';
 import { returnActs } from '../../orders/returns/story-acts';
@@ -10,6 +11,8 @@ import { billActs, billsToCustomers, paymentActs } from '../storyteller';
 const ROLES = { clerk: 'clerk', manager: 'manager', sales: 'sales', purchasing: 'purchasing', accounts: 'accounts', 'accounts manager': 'accountsManager' } as const;
 
 const refused = { over: 0, onHold: 0 };
+let takenBack = 0;
+const pressed = (answer: Answer, { refusals }: { refusals?: object }) => refusedWith(answer, [...Object.keys(refusals!), ...NOT_THEIRS]);
 const creditActs: Acts = {
   confirm: async (step, stage) => {
     const answer = await orderActs.confirm!(step, stage);
@@ -19,8 +22,12 @@ const creditActs: Acts = {
   },
   'set credit': async ({ customer, limit, onHold, by }, { room }) =>
     room.call(ROLES[by], 'PATCH', `/data/erp_customer/${room.idOf(customer)}`, { credit_limit: limit === null ? null : Number(limit), on_hold: onHold }),
-  'approve credit': async ({ order, by }, { room }) =>
-    refusedWith(await room.call(ROLES[by], 'POST', `/actions/erp_sales_order/erp_approve_credit/${orderIdOf(order)}`, { params: {} }), [...Object.keys(ApproveCredit.refusals!), ...NOT_THEIRS]),
+  'approve credit': async ({ order, by }, { room }) => pressed(await room.call(ROLES[by], 'POST', `/actions/erp_sales_order/erp_approve_credit/${orderIdOf(order)}`, { params: {} }), ApproveCredit),
+  'take approval back': async ({ order, by }, { room }) => {
+    const answer = pressed(await room.call(ROLES[by], 'POST', `/actions/erp_sales_order/erp_take_approval_back/${orderIdOf(order)}`, { params: {} }), TakeApprovalBack);
+    if (answer.ok) takenBack++;
+    return answer;
+  },
 };
 
 const trade = billsToCustomers({ credits: true, payments: true, matching: true, 'credit limits': true });
@@ -33,13 +40,13 @@ const same: Trade['same'] = async (stage, model) => {
 };
 
 // The stories meet what they were chosen for.
-afterAll(() => process.env.STORIES || expect([refused.over > 0, refused.onHold > 0], JSON.stringify(refused)).toEqual([true, true]));
+afterAll(() => process.env.STORIES || expect([refused.over > 0, refused.onHold > 0, takenBack > 0], JSON.stringify({ ...refused, takenBack })).toEqual([true, true, true]));
 
 // Who is refused by the limit, and for whom goods still leave, is what every step compares.
 tellStories('Random credit limits, customers on hold and approvals agree with the second calculation', {
   kinds: { reversal: true },
   acts: { reverse, ...orderActs, ...goodsActs, ...returnActs, ...billActs, ...paymentActs, ...creditActs },
   trade: { ...trade, same },
-  seeds: [17, 24, 116], // in 24 a cent depends on what is taxed apart; in 116 a customer is over the limit; in 17 one on hold is refused orders, deliveries and issues; in both an order is approved; in most others neither is ever asked
+  seeds: [17, 24, 116, 437], // in 437 two approvals are taken back; in 24 a cent depends on what is taxed apart; in 116 a customer is over the limit; in 17 one on hold is refused orders, deliveries and issues; in 17 and 116 an order is approved; in most others neither is ever asked
   length: 140,
 });
