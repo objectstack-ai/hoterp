@@ -2554,7 +2554,7 @@ each closing below, stock is closed through the same day, and each export is mad
 | 3 | Closed through 31 January and exported | no rows |
 | 4 | Closed through 10 February and exported | 10 February: credit stock 100.00, debit cost of goods 100.00. 28 February: debit stock 100.00, credit cost of goods 100.00 |
 | 5 | Closed through 28 February and exported | no rows |
-| 6 | Opened again to 15 January, 1 DESK is scrapped on 18 January. Closed through 20 January and exported | 20 January: credit stock 100.00, debit scrap 100.00, and nothing for a later day: 20 January had a journal |
+| 6 | Accounts and stock are opened again to 15 January, 1 DESK is scrapped on 18 January. Closed through 20 January and exported | 20 January: credit stock 100.00, debit scrap 100.00, and nothing for a later day: 20 January had a journal |
 | 7 | Closed through 31 January, 10 February and 28 February, each exported before the next | no rows |
 
 After each of rows 2 to 5, the journals exported so far come to stock of 600.00 on 20 January, 400.00 on 31 January and 300.00 on 28 February, and from row 4
@@ -2635,7 +2635,7 @@ Rules 53, 62, 65, 95.
 
 ### EX-03-244 Two ticked, and one of them refused
 
-*Approve payments above* is 10,000.00. A supplier's bill of 500.00 is matched with a credit of 120.00 and with 380.00 of a payment. Accounts ticks both matches
+*Approve payments above* is 10,000.00. A supplier's bill of 500.00 is matched with a credit of 120.00 and with a payment of 380.00. Accounts ticks both matches
 and presses *Undo*. Then the accounts manager ticks both and presses *Undo*. In another case Accounts ticks the two entries of the match with the credit.
 
 **Answer.** Refused: the accounts manager undoes the match with the payment. Neither is undone, and nothing is open on the bill. For the accounts manager both
@@ -2650,14 +2650,19 @@ Rules 65, 66.
 bill of 50.00 for freight, dated 10 January, is posted and exported through 10 January. The account becomes 6100. On 12 January the 50.00 are added to the 10
 DESK. January is closed and exported.
 
-In another case nothing is added to the DESK, and that bill is reversed in February. In a third case MILL credits 20.00 of it *price only* in February, and the
-credit names its line. Both are exported.
+In another case nothing is added to the DESK, and that bill is reversed in February. In a third case nothing is added either, MILL credits 20.00 of it *price
+only* in February, and the credit names its line. Both are exported. In a fourth case nothing is added either; *cost of goods* has the account 5000 until
+December is exported and 5100 after that, the bill for the 10 DESK is reversed, dated 15 January, and January is closed and exported. In a fifth case, after the
+first one, the cost entry is reversed on 5 February, MILL's next bill for freight, 20.00 and dated 5 February, is added to the 10 DESK on 6 February, and
+February is closed and exported.
 
 **Answer.** The journal of 31 January: debit stock 50.00, credit 6000 50.00. With the bill, 6000 stands at 0.00, and nothing is on 6100. MILL's next bill for
 freight is exported on 6100. In the other case the reversal stands with −50.00 on 6000, which is at 0.00 again. In the third case the credit stands with 20.00
-on 6000, which is left with 30.00, and nothing is on 6100.
+on 6000, which is left with 30.00, and nothing is on 6100. In the fourth case the reversal stands with −1,000.00 on 5100. The journal of 31 January: credit
+*received, not billed* 1,000.00, debit 5100 1,000.00; 5000 and 5100 both stand at 0.00. In the fifth case the journal of 28 February: debit 6000 50.00, credit
+6100 20.00 and stock 30.00; 6000 stands at 50.00 again, and 6100 at 0.00.
 
-Rules 76, 90, 91.
+Rules 75, 76, 90, 91.
 
 ### EX-03-246 The bill's own row
 

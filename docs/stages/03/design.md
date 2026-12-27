@@ -340,32 +340,32 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     *Accounts*. It keeps on the document who approved, when, and the amount in the document's own currency: that of the
     payment, or that of the lines without goods with their tax. *Approve* answers what it has approved: the amount, what is
     left over, and for each line that names an order what is left to pay in advance on it and by how much the line is above
-    that. The approval is taken off by the save that makes that amount higher, however little, also when only the tax of these
-    lines moved by the smallest unit of the currency because another line of the same rate was saved or deleted, or the tax of
-    the rate was typed over; that makes the customer, the supplier, the currency or the kind another, or on a payment gives a
-    line an order that it did not name before, on a new line too, or gives a line that names an order a higher amount. It does
-    not come back when the change is undone. Post compares the amount once more with the one the approval keeps, so a change
-    saved beside *Approve* is caught. For a payment that takes money out the approval keeps what was left over after its lines
-    as well. No save takes the approval off for that, because a line is lowered before the amount is. While more is left over
-    than the approval keeps, the draft says *needed*, Post refuses it and names both amounts, and *Approve* writes a new
-    approval over the old one; once no more is left over than it keeps, it holds as before. For a payment to a supplier the
-    approval keeps in the same way, on each line that names a purchase order, by how much that line was above what was left to
-    pay in advance on its order when the approval was given, zero when it was not above it; a line on which an approval keeps
-    nothing counts as zero. While a line is above what is left to pay in advance on its order by more than the approval keeps
-    on that line, the approval does not hold, whatever made it so: another payment in advance that was posted, a bill, an
-    order that was made smaller or closed, goods that went back, a deposit that is open again. Each line is compared by
-    itself: what one order has to spare covers no other. Post then refuses the draft and names the order, what is left on it,
-    by how much the line is above that now and by how much it was when it was approved, and *Approve* writes a new approval
-    over the old one; once no line is above by more than is kept on it, the approval holds as before. On one bill *Approve*
-    and *Accept difference* do not take each other away. Copy does not take it. On a draft that needs none *Approve* says so
-    and writes nothing. On every other draft it writes a new approval, also over one that still holds, for what the draft says
-    now and with the name of whoever pressed. **Take Approval Back** takes it off a draft; a posted document keeps it, and is
-    reversed when it was wrong. A draft says whether an approval is *not needed*, *needed* or *given*, as of the last save of
-    it or the last change of one of its lines, a deletion too, or as of the last Post of it that was refused for want of an
-    approval: that leaves the draft saying *needed*, so that it is listed for the accounts manager and *Approve* is on it. So
-    lists show the old state until then when an amount in Settings was changed, the app was updated, or another document
-    changed what is left to pay in advance on an order that the draft names; Post works it out anew, with the settings and the
-    orders as they are then.
+    that. The approval is taken off by the save that brings the amount above the one the approval keeps, however little, also
+    when only the tax of these lines moved by the smallest unit of the currency because another line of the same rate was
+    saved or deleted, or the tax of the rate was typed over; that makes the customer, the supplier, the currency or the kind
+    another, or on a payment gives a line an order that it did not name before, on a new line too, or gives a line that names
+    an order a higher amount. It does not come back when the change is undone. Post compares the amount once more with the one
+    the approval keeps, so a change saved beside *Approve* is caught. For a payment that takes money out the approval keeps
+    what was left over after its lines as well. No save takes the approval off for that, because a line is lowered before the
+    amount is. While more is left over than the approval keeps, the draft says *needed*, Post refuses it and names both
+    amounts, and *Approve* writes a new approval over the old one; once no more is left over than it keeps, it holds as
+    before. For a payment to a supplier the approval keeps in the same way, on each line that names a purchase order, by how
+    much that line was above what was left to pay in advance on its order when the approval was given, zero when it was not
+    above it; a line on which an approval keeps nothing counts as zero. While a line is above what is left to pay in advance
+    on its order by more than the approval keeps on that line, the approval does not hold, whatever made it so: another
+    payment in advance that was posted, a bill, an order that was made smaller or closed, goods that went back, a deposit that
+    is open again. Each line is compared by itself: what one order has to spare covers no other. Post then refuses the draft
+    and names the order, what is left on it, by how much the line is above that now and by how much it was when it was
+    approved, and *Approve* writes a new approval over the old one; once no line is above by more than is kept on it, the
+    approval holds as before. On one bill *Approve* and *Accept difference* do not take each other away. Copy does not take
+    it. On a draft that needs none *Approve* says so and writes nothing. On every other draft it writes a new approval, also
+    over one that still holds, for what the draft says now and with the name of whoever pressed. **Take Approval Back** takes
+    it off a draft; a posted document keeps it, and is reversed when it was wrong. A draft says whether an approval is *not
+    needed*, *needed* or *given*, as of the last save of it or the last change of one of its lines, a deletion too, or as of
+    the last Post of it that was refused for want of an approval: that leaves the draft saying *needed*, so that it is listed
+    for the accounts manager and *Approve* is on it. So lists show the old state until then when an amount in Settings was
+    changed, the app was updated, or another document changed what is left to pay in advance on an order that the draft names;
+    Post works it out anew, with the settings and the orders as they are then.
 
 **Suppliers' bills**
 
@@ -607,7 +607,8 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     Accounts* through the day that accounts are closed through already is not refused: it stores nothing, and the answer says
     that they are closed through that day already. The month in figures has:
     - stock value at the start and at the end, and every change between by what caused it, as in the table below. Start + changes
-      = end. The start is worked out, and the page says so where it differs from what that closing before stored;
+      = end. The start is worked out, and the page says so where it differs from what the closing before it
+      that still counts stored;
     - received, not billed: the *expected* amounts of kind *price* at the end, and, for receipts for orders or with the reason
       purchase that have no cost of their own, what the goods they keep came in at, those that are never *to bill* left out; and
       billed, not here (rule 74);
@@ -640,20 +641,21 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
 
 90. **Export** collects every bill, credit and payment that was posted, also one reversed since, dated through a chosen day,
     and every match and write-off through it, that is in no export yet. The day may lie in an open period, but not after
-    today; what is entered later goes into a later export. An export with nothing in it is allowed, and its answer says that
-    it is empty. Each goes into one export only. A document and its reversal, or a match and its Undo, that would be in the
-    same export and are dated in the same calendar month are both left out; with the two documents go the match between them
-    and every other match and write-off of either, with its Undo, whatever its date. The match of an *opening* item with its
-    reversal is left out too. Otherwise the reversal goes out as the opposite document, in the same export or a later one.
-    *Opening* and *settled outside* are never exported. A match or write-off of an *opening* item is exported: it names the
-    item by the number it had before (rule 60) and by ours, and says *opening*, because the accounting software has that item
-    from the change-over. So an export names no document that neither it nor an export before it holds, except those it marks
-    *opening* or *settled outside*. The files of an export that is made can be downloaded again at any time. One export at a
-    time is *being made* or *being taken back*. Meanwhile no other is started and no other is taken back, and its own files
-    are not offered. One that stops with an error keeps its state and says what stopped it, and the app goes on with it by
-    itself, every minute, until it is done. One that stopped while it was *being made* can be given up: *Take Back* takes it
-    back as it takes a made one, and it ends as *taken back*; nothing of it was offered. One that is being made and has not
-    stopped is not taken back. Taking back the newest export frees what is in it, and the closings whose journals it had.
+    today; what is entered later goes into a later export, and so does a closing that is made later. An export with nothing in
+    it is allowed, and its answer says that it is empty. Each goes into one export only. A document and its reversal, or a
+    match and its Undo, that would be in the same export and are dated in the same calendar month are both left out; with the
+    two documents go the match between them and every other match and write-off of either, with its Undo, whatever its date.
+    The match of an *opening* item with its reversal is left out too. Otherwise the reversal goes out as the opposite
+    document, in the same export or a later one. *Opening* and *settled outside* are never exported. A match or write-off of
+    an *opening* item is exported: it names the item by the number it had before (rule 60) and by ours, and says *opening*,
+    because the accounting software has that item from the change-over. So an export names no document that neither it nor an
+    export before it holds, except those it marks *opening* or *settled outside*. The files of an export that is made can be
+    downloaded again at any time. One export at a time is *being made* or *being taken back*. Meanwhile no other is started
+    and no other is taken back, and its own files are not offered. One that stops with an error keeps its state and says what
+    stopped it, and the app goes on with it by itself, every minute, until it is done. One that stopped while it was *being
+    made* can be given up: *Take Back* takes it back as it takes a made one, and it ends as *taken back*; nothing of it was
+    offered. One that is being made and has not stopped is not taken back. Taking back the newest export frees what is in it,
+    and the closings whose journals it had.
 91. An export offers standard spreadsheets: the customers and suppliers its documents name, bills and credits with their lines
     and accounts, tax, payments with what they settled by the matches in the same export, and matches and write-offs. A credit
     has its amounts above zero and says that it is a credit; a reversal has a minus. A write-off has the sign of its open
@@ -682,8 +684,14 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     to another group, holds for what is exported from then on. What was exported is not moved, and what takes back something
     exported goes where that stands: the line of a reversal takes the account that the line it reverses was exported with, the
     reversal of a payment the account of its payment, and a credit line that names a bill line the account of that bill line,
-    each in the export that holds it now; where it is in no export, the account of now, and an empty account stays empty. A
-    journal takes the journals before it off by what a row is for, whatever account that row named.
+    each in the export that holds it now, which may be this one; where it is in no export, the account of now, and an account
+    that was empty there stays empty. A line for a stock item on a supplier's bill or credit is left out of this: it stands on
+    *cost of goods* as that account is now, also on a reversal and on a credit, because what stands against it is the
+    journal's row for cost of goods, and that row is on the account of now. A journal takes the journals before it off by what
+    a row is for, whatever account that row named. Only added costs are taken off account by account: what the journals before
+    it booked as added cost on an account is taken off what the bill lines of that account add now, so an added cost that is
+    taken off again (rule 76) goes back to the account it was booked on. The code of a tax rate is always that of now; whoever
+    needs another code makes a new rate.
 
     A journal is dated the day of its closing, and holds the figures from the beginning through that day, less everything that
     the journals made before it, in this export or an earlier one, book on that day or an earlier one. The journals of one
@@ -695,9 +703,9 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     nothing is booked twice, and from that later day on the books stand as they did, until that day is closed again, which
     rule 87 asks for before any later day is closed, and its journal adds what changed. In this rule and in rule 87 a journal
     is one also when it had no change and no rows, also when its closing counts no more since (rule 89), and from the moment
-    it is made, also while its export is still *being made* (rule 90); one whose export was taken back is none. The export
-    keeps which closings its journals took, also when a journal has no change and so no rows. The accounts are fields in
-    Settings.
+    it is made, also while its export is still *being made* (rule 90); one whose export is *taken back* is none; while it is
+    *being taken back* it still is one. The export keeps which closings its journals took, also when a journal has no change
+    and so no rows. The accounts are fields in Settings.
 92. For **QuickBooks Online** it also offers bills to customers in the layout that product imports, at most 100 bills and fewer
     than 1,000 rows in a file. Everything else in the export is listed to be entered by hand or taken from the bank: customers'
     credits, reversals, bills with a line below zero, payments, and matches and write-offs, because its import does not take them,
