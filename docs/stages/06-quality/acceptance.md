@@ -17,6 +17,7 @@ Every way out that was found was tried, one by one and with forty people at once
 - [#561](https://github.com/objectstack-ai/hoterp/issues/561): 3 of 50 receipts of 20 inspected lines took more than the second the design allows.
 - [#570](https://github.com/objectstack-ai/hoterp/issues/570): *Bill* on a purchase order does not name the lines of which something waits or is held.
 - [#571](https://github.com/objectstack-ai/hoterp/issues/571): nobody can add a line to the return that *Return to Supplier* drafts, which rule 214 allows.
+  Rule 214 allowed it on the commit that was tried. The product owner has changed the rule since ([#595](https://github.com/objectstack-ai/hoterp/pull/595)): the rest goes back on a return of its own, and EX-06-215 takes the place of EX-06-186.
 
 [What is still open](#what-is-still-open) says what they and the findings of the other part mean for the release.
 
