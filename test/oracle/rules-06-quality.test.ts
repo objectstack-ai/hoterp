@@ -544,7 +544,12 @@ describe('a line that names a hold, rules 214 and 216', () => {
     const own1 = { line: 1, returns: 1, quantity: 4 };
     for (const answer of [save([{ ...own1, returns: 2 }]), save([{ ...own1, quantity: 5 }]), save([own1], { warehouse: 'SHOP' })]) expect(answer).toEqual(refusedBy(214));
     ok(save([{ ...own1, quantity: 3 }, { returns: 2, quantity: 3 }]));
-    // A line that somebody adds names no line of the receipt.
+    // A line that somebody adds names no line of the receipt, also when it is saved again with its number, or left alone.
+    expect(model.postDocument(draft)).toEqual(refusedBy(214));
+    ok(save([{ ...own1, quantity: 3 }, { line: 2, returns: 2, quantity: 2 }]));
+    expect(model.postDocument(draft)).toEqual(refusedBy(214));
+    ok(save([{ ...own1, quantity: 3 }, { ...own1, quantity: 1 }]));
+    expect(model.document(draft).lines.map(({ hold: its }) => its)).toEqual([hold, undefined]);
     expect(model.postDocument(draft)).toEqual(refusedBy(214));
     ok(save([{ ...own1, quantity: 3 }]));
     expect(save([own1])).toEqual(refusedBy(214));

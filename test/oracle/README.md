@@ -411,8 +411,8 @@ expect(takenFromReserved(before, books)).toEqual([]);     // also not after hold
   is held (rule 213), or none. Post refuses more with rule 204 and names them. For goods of a receipt, *Return to Supplier* offers no more than
   its line has left; when that is nothing, it and Post of its draft are refused with rule 213, and `broughtBack` names the returns. The books
   want `of` and `returns` of a return for this.
-- A line without `line` that `saveReturn` adds to a draft return of a receipt is one that somebody added by hand. It is saved, and Post refuses
-  it with rule 214. In the app such a line names the order line, because only *Return* and *Return to Supplier* write which line of the receipt goes back.
+- A line without `line` that `saveReturn` adds to a draft return is one that somebody added by hand. It is saved, and Post refuses
+  it, for a receipt with rule 214 and for a delivery with rule 38. In the app such a line names the order line, because only *Return* and *Return to Supplier* write which line of the receipt goes back.
 - **What comes back from *Rework*:** a line of a return names its `hold`, which *Return* writes and nobody else. *Return* makes such a line for each hold
   and each material line of the order, so an order with the same item on two lines gets two. For each material and
   batch the lines of the holds come first, by their numbers. `quantity` of a decision is what is left of it, `0` when all
