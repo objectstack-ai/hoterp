@@ -21,29 +21,29 @@ You host it yourself, on PostgreSQL. The whole application is readable definitio
 
 ## What works today
 
-- **Receipts, issues and transfers**, by hand, by barcode or from a spreadsheet, in any unit you buy or sell in: a box of 200 screws or a
-  drum of oil.
-- **Batches and expiry dates.** *Fill in Batches* picks what expires first, and expired goods cannot be sold.
-- **Counting**, on screen or on paper, while others go on working.
-- **Reorder levels.** An hourly check tells the keeper of a warehouse what runs low and how much to order.
-- **Answers.** What is on hand now, what was on hand on any past date, and every row that explains the number.
-- **Printed slips** for receipts, issues and transfers, and a counting sheet.
-- **Your lists, imported.** Items, units, warehouses, customers, suppliers, batches and opening stock from Excel or CSV.
-- **Positions** for stock clerks, stock managers and whoever keeps the master data. Only those you choose see costs.
-- **A user manual** inside the app. It begins with how the work runs, and leads you out of your spreadsheet step by step.
+Begin with stock alone, and add the rest when you need it.
 
-## What you can already try
-
-This is in `main` and has its tests, but we have not accepted it on a clean installation yet, and parts of it are still being built.
-
+- **Stock.** Receipts, issues and transfers, by hand, by barcode or from a spreadsheet, in any unit you buy or sell in: a box of 200 screws or a
+  drum of oil. *Fill in Batches* picks what expires first, and expired goods cannot be sold. You count on screen or on paper, while others go on
+  working. An hourly check tells the keeper of a warehouse what runs low and how much to order.
 - **Purchasing and sales.** Requests that everybody can write, orders, receipts and deliveries in as many parts as you need, returns. A sales
   order reserves its goods, and nobody else can take them. What runs low is ordered from its supplier with one button. Order confirmation, purchase
   order, picking slip and delivery note are printed with your company's header.
-- **Production.** Bills of materials with versions, work orders, materials issued by hand or taken when somebody reports, scrap, and batches.
+- **Bills and payments.** Bill a part of an order or several deliveries at once, check the bills of your suppliers, take deposits, and match each
+  payment with what it is for. You see who owes what and since when, print statements, and set a credit limit. These are business documents, not
+  tax invoices.
+- **Production.** Bills of materials with versions, work orders, materials issued by hand or taken when somebody reports, scrap, and batches that
+  you can follow from the material to the customer.
+- **Planning and outside work.** Every night HotERP works out what to order, what to make and by which day. An operation that a supplier does for
+  you is ordered, sent out and received like goods.
 - **Quality.** What comes in or is made is inspected by a plan. Goods that are not OK are held, and nobody can issue or deliver them, until
   somebody decides about them. A bad batch is blocked everywhere at once.
 - **Equipment and maintenance.** Plans that make their own jobs when they are due, faults that anybody reports, spare parts out of the stock, and how
   long each machine stood still, and why.
+- **Answers.** What is on hand now, what was on hand on any past date, and every row that explains the number.
+- **Your lists, imported.** Items, units, warehouses, customers, suppliers, batches, opening stock and open orders from Excel or CSV.
+- **Positions** for everybody from the stock clerk to the accounts manager. Only those you choose see costs.
+- **A user manual** inside the app. It begins with how the work runs, and leads you out of your spreadsheet step by step.
 
 ## What sets it apart
 
@@ -163,15 +163,11 @@ claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the
 
 ## What comes next
 
-| Stage | State |
+| Part | When |
 |---|---|
-| Stock | finished and accepted, comes with the first version |
-| Purchasing and sales | built, being accepted, can be tried |
-| Receivables and payables, costs and margin | being built |
-| Production | main part built, can be tried |
-| Planning and subcontracting | being built |
-| Quality | main part built, can be tried |
-| Equipment and maintenance | main part built, can be tried |
+| Stock, bills and payments, production, planning and outside work, equipment and maintenance | accepted, in 0.3.0 |
+| Purchasing and sales, quality | being accepted, in 0.3.0 |
+| What goods cost, what a sale earns, closing a month, and the export to accounting software | in the version after it |
 
 The [roadmap](docs/ROADMAP.md) says what each stage contains and when it counts as done. General ledger, tax and payroll are left out
 on purpose: they stay in the software you already use for them, and HotERP will export to it. The screens and

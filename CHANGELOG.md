@@ -125,7 +125,7 @@ This takes the place of *Good to know* under 0.2.0.
 
 ### Slower than it should be
 
-Some documents take longer to post or confirm than the design asks for. **Every number is right all the same**, and everybody gets an answer. All of these were
+Some documents take longer to post or confirm than the design asks for. **Every number is right all the same**, and each of these postings was answered. All of these were
 measured on test machines with a very large database, a million rows in the ledger, in seconds:
 
 | Document | When | Target | Measured |
