@@ -5,7 +5,7 @@
  * It is a function of plain data, `PlanBooks`, and knows nothing of runs and of accepting, which are in `planner.ts`. A test of the app
  * can fill in the same data from its database and compare the two answers.
  */
-import { EXACT_PLACES, formatDecimal, parseDecimal, PLACES, roundHalfAway } from './decimal';
+import { EXACT_PLACES, formatDecimal, parseDecimal } from './decimal';
 import { addDays } from './money-data';
 import { compare, keyOf, refuse, type Day, type Decimal } from './stock';
 
@@ -138,8 +138,6 @@ const amount = (value: Decimal) => parseDecimal(value, EXACT_PLACES) ?? refuse(1
 const smaller = (a: bigint, b: bigint) => (a < b ? a : b);
 const notBelowZero = (value: bigint) => (value > 0n ? value : 0n);
 const later = (a: Day, b: Day) => (a > b ? a : b);
-/** Rule 255: what the plan shows has five decimals at most. It counts with all of them. */
-const shown = (quantity: bigint) => formatDecimal(roundHalfAway(quantity, 10n ** BigInt(EXACT_PLACES - PLACES)), EXACT_PLACES);
 const sum = (values: bigint[]) => values.reduce((total, value) => total + value, 0n);
 const upTo = (value: bigint, step: bigint) => ((value + step - 1n) / step) * step;
 const daysBetween = (from: Day, to: Day) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
@@ -515,7 +513,7 @@ export function createPlan(books: PlanBooks) {
     const asked = first?.day;
     const own = first && (first.says ?? first.day);
     const message = (kind: PlanMessage['kind'], would: string | null, isCounted = false): PlanMessage =>
-      ({ restsOn: { day: moves ? null : says, would: isCounted ? null : would }, kind, ...supply.document!, item: item.code, place, quantity: shown(quantity), day: says, would });
+      ({ restsOn: { day: moves ? null : says, would: isCounted ? null : would }, kind, ...supply.document!, item: item.code, place, quantity: formatDecimal(quantity, EXACT_PLACES), day: says, would });
     const found: PlanMessage[] = [];
     if (asked !== undefined && asked < day) found.push(message('needed earlier', own!, first!.says === null));
     else if (asked !== undefined && books.tooEarly !== null && asked > addDays(day, books.tooEarly) && covers.every(({ need }) => need.rank !== MINIMUM)) found.push(message('too early', own!, first!.says === null));

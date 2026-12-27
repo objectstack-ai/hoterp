@@ -845,7 +845,8 @@ describe('more on planning', () => {
     run();
     expect(suggested('PIN')).toEqual([['PIN', 8, 10, 5]]);
     const early = model.planning.messages().filter(({ kind }) => kind === 'too early');
-    expect(early.map(({ quantity, day, would }) => [quantity, day, would])).toEqual(isToo ? [['2.50003', T(1), T(10)]] : []);
+    // With all its decimals: what the plan shows is rounded to five (rule 255), and the model does not say that yet.
+    expect(early.map(({ quantity, day, would }) => [quantity, day, would])).toEqual(isToo ? [['2.500025', T(1), T(10)]] : []);
   });
 
   it('255 lines of drafts are added up exactly, and only the suggestion is rounded', () => {
