@@ -35,18 +35,24 @@ export const compareWhoOwes = async (office: Pick<AccountsOffice, 'call' | 'idOf
       for (const [from, to] of [[plus(today, -90), plus(today, -12)], [plus(today, -11), plus(today, -3)], [plus(today, -2), today]]) {
         const [own, other] = [await statement(partner, { currency, from_date: from, to_date: to }, side), model.money.statement(side, partner, { currency, from, to })];
         const title = `statement of ${who} from ${from} to ${to}`;
-        // Documents of one day stand in the order of their numbers, which are others here. So what is compared is each day, with the balance at its end.
+        // Those of a kind stand in the order of their numbers, which are others here. So what is compared is each day with the balance at its end, and then the order of the kinds.
         const byDay = (rows: { date: string; document: string | undefined; written: boolean; amount: number; balance: number }[]) =>
           [...new Set(rows.map(({ date }) => date))].map((date) => {
             const own = rows.filter((row) => row.date === date);
             return { date, balance: own.at(-1)!.balance, rows: own.map(({ document, written, amount }) => `${document} ${written ? 'written off ' : ''}${amount}`).sort() };
           });
-        const moved = own.movedLines;
-        expect({ before: own.before, after: own.after, rows: byDay(moved.map((line) => ({
+        const moved = own.movedLines.map((line) => ({
           date: String(line.line_date).slice(0, 10), document: numbers.get(line.document_number), written: /^writ/.test(line.kind), amount: Number(line.amount), balance: Number(line.balance),
-        }))) }, title).toEqual({ before: Number(other.before), after: Number(other.end), rows: byDay(other.rows.map((row) => ({
-          date: row.date, document: row.document, written: row.kind === 'write-off', amount: Number(row.amount), balance: Number(row.balance),
-        }))) });
+        }));
+        const movedThere = other.rows.map((row) => ({ date: row.date, document: row.document, written: row.kind === 'write-off', amount: Number(row.amount), balance: Number(row.balance), place: row.place }));
+        expect({ before: own.before, after: own.after, rows: byDay(moved) }, title).toEqual({ before: Number(other.before), after: Number(other.end), rows: byDay(movedThere) });
+        // Each line here takes the place that the same line has there. Of two that are alike the first takes the first.
+        const free = [...movedThere];
+        const places = moved.map((line) => {
+          const [there] = free.splice(free.findIndex((row) => row.date === line.date && row.document === line.document && row.written === line.written && row.amount === line.amount), 1);
+          return `${line.date} ${there.place}`;
+        });
+        expect(places, `the order of the ${title}`).toEqual(movedThere.map(({ date, place }) => `${date} ${place}`));
         const open = own.openLines.map((line) => `${numbers.get(line.document_number)} ${Number(line.open_amount)}`);
         // An item of a payment for an order is named after both.
         expect(open.sort(), `open in the ${title}`).toEqual(other.open.map((one) => `${one.item.split('/')[0]} ${Number(one.open)}`).sort());
