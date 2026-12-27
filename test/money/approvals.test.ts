@@ -251,18 +251,20 @@ describe('Approvals', () => {
   };
   let rates = 0;
 
-  it('EX-03-238 who writes off money that was paid in advance', async () => {
+  it('EX-03-238 who writes off money that a payment took out', async () => {
     await above({ payments: 10000 });
     const NOT_THEIRS = { ok: false, status: 403, code: 'MONEY_FOR_MANAGER', message: expect.stringMatching(/^Only the accounts manager writes off money that was paid out/) };
     const { bill, deposit } = await inAdvance({ use_deposits: false });
     await out.paid({ amount: 649, lines: [{ for: bill.id, amount: 649 }] });
     expect([await out.open(bill.id), await out.open(deposit.id)]).toEqual([0, -649]);
     expect(await out.writeOff([deposit.id], 'bank_charge')).toMatchObject(NOT_THEIRS);
+    // Another reason would not help, so this is what is said with it too.
+    expect(await out.writeOff([deposit.id], 'small_difference')).toMatchObject(NOT_THEIRS);
     expect(await out.open(deposit.id)).toBe(-649);
 
     const next = await owed(700);
-    // Nothing happens to what is ticked beside it either.
     expect(await out.writeOff([next.id, deposit.id], 'bank_charge')).toMatchObject(NOT_THEIRS);
+    expect([await out.open(next.id), await out.open(deposit.id)]).toEqual([700, -649]);
     const uses = await out.draftPayment({ amount: 100, lines: [{ for: next.id, amount: 700 }, { for: deposit.id, amount: 600, written_off: 49, write_off_reason: 'bank_charge' }] });
     expect(await out.postPayment(uses.id)).toMatchObject(NOT_THEIRS);
     expect([await out.open(next.id), await out.open(deposit.id)]).toEqual([700, -649]);
@@ -272,18 +274,39 @@ describe('Approvals', () => {
     expect(await out.undo((await out.settledOn(deposit.id)).find(({ kind }) => kind === 'written_off')!.id as string)).toMatchObject(POSTED);
     expect(await out.open(deposit.id)).toBe(-649);
 
+    const returned = await out.draftPayment({ kind: 'received_back', amount: 634, lines: [{ for: deposit.id, amount: 634, written_off: 15, write_off_reason: 'bank_charge' }] });
+    expect(await out.postPayment(returned.id)).toMatchObject(NOT_THEIRS);
+    expect(await out.open(deposit.id)).toBe(-649);
+    expect(await out.postPayment(returned.id, 'accountsManager')).toMatchObject(POSTED);
+    expect([await out.open(deposit.id), await out.open(returned.id)]).toEqual([0, 0]);
+
     const short = await owed(1000);
     await out.paid({ amount: 995, lines: [{ for: short.id, amount: 995, written_off: 5, write_off_reason: 'bank_charge' }] });
     expect(await out.open(short.id)).toBe(0);
+
+    const loose = await out.draftPayment({ amount: 500 });
+    expect(await approve(loose)).toMatchObject(POSTED);
+    expect(await out.postPayment(loose.id)).toMatchObject(POSTED);
+    expect(await out.writeOff([loose.id], 'bank_charge')).toMatchObject(NOT_THEIRS);
+    expect(await out.open(loose.id)).toBe(-500);
+
+    const credit = await back.owes({ amount: -100 });
+    const paidBack = await back.draftPayment({ kind: 'paid_back', amount: 105, lines: [{ for: credit, amount: 100 }] });
+    expect(await approve(paidBack, 'accountsManager', 'erp_customer_payment')).toMatchObject(POSTED);
+    expect(await back.postPayment(paidBack.id)).toMatchObject(POSTED);
+    expect([await back.open(credit), await back.open(paidBack.id)]).toEqual([0, 5]);
+    expect(await back.writeOff([paidBack.id], 'bank_charge')).toMatchObject(NOT_THEIRS);
 
     const sold = await back.owes({ amount: 100 });
     const received = await back.paid({ amount: 105, lines: [{ for: sold, amount: 100 }] });
     expect(await back.writeOff([received.id], 'bank_charge')).toMatchObject(POSTED);
     expect(await back.open(received.id)).toBe(0);
 
+    await above({ payments: 0 });
+    expect(await out.writeOff([loose.id], 'bank_charge')).toMatchObject(NOT_THEIRS);
     await above({ payments: null });
-    expect(await out.writeOff([deposit.id], 'bank_charge')).toMatchObject(POSTED);
-    expect(await out.open(deposit.id)).toBe(0);
+    expect(await out.writeOff([loose.id], 'bank_charge')).toMatchObject(POSTED);
+    expect(await out.open(loose.id)).toBe(0);
   });
 
   it('a bill and a credit without money are for Accounts to undo, and money that a supplier paid back too', async () => {

@@ -164,13 +164,13 @@ export const ManageMaintenance = defineCapability({
 export const EnterMoney = defineCapability({
   name: 'erp_enter_money',
   label: 'Post bills and payments',
-  description: 'Make and post bills, credits and payments, match what is open, undo that, and write off discounts, bank charges and withheld tax.',
+  description: 'Make and post bills, credits and payments, match what is open, undo that, and write off discounts, bank charges and withheld tax. While large payments need an approval, not for money that was paid out.',
   scope: 'org',
 });
 export const ManageMoney = defineCapability({
   name: 'erp_manage_money',
   label: 'Manage bills and payments',
-  description: 'Reverse bills, credits and payments, post opening items and what was settled outside, write off for every reason, and approve credit and large payments and bills.',
+  description: 'Reverse bills, credits and payments, post opening items and what was settled outside, write off for every reason, and approve credit and large payments and bills. While large payments need an approval, also undo the match of money that was paid out, and write it off.',
   scope: 'org',
 });
 export const AcceptDifferences = defineCapability({

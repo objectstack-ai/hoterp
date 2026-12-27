@@ -80,13 +80,14 @@ interface WriteOff extends Ticked {
 }
 /** Rule 64: all that is still open on each of the ticked ones, or of a single one the amount that is typed. */
 const writeOff = async (ctx: Ctx, side: Side, ticked: string[], { reason, amount }: WriteOff) => {
-  if (isForManager(reason) && !callerMay(ctx, 'erp_manage_money')) throw { code: 'MONEY_FOR_MANAGER', reason: 'writing_off' };
   const today = dayOf(ctx, new Date());
   return inOwnTransaction(ctx, async () => {
     const books = await openBooks(ctx, SIDES[side].item, ticked);
-    await refuseSettled(ctx, 'NOT_WRITTEN_OFF', books);
     const items = [...books.items.values()];
+    // Before the reason: another one would not help.
     await leaveToManager(ctx, side, items, 'writing_off_payment');
+    if (isForManager(reason) && !callerMay(ctx, 'erp_manage_money')) throw { code: 'MONEY_FOR_MANAGER', reason: 'writing_off' };
+    await refuseSettled(ctx, 'NOT_WRITTEN_OFF', books);
     const typed = amount === '' ? null : amount ?? null;
     if (typed !== null) {
       if (items.length > 1) throw { code: 'NOT_WRITTEN_OFF', reason: 'one_amount' };

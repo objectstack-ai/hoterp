@@ -53,12 +53,13 @@ const postPayment = (ctx: Ctx, side: Side, { id, number }: { id: string; number:
   await refuseClosedAccounts(ctx, date);
   const lines = await linesOf(ctx, of, id);
   if (lines.length > 500) throw { code: 'TOO_MANY_LINES', params: { document, lines: String(lines.length) } };
-  if (lines.some((line) => Number(line.written_off) > 0 && line[of.open_item] && isForManager(line.write_off_reason)) && !callerMay(ctx, 'erp_manage_money'))
-    throw { code: 'MONEY_FOR_MANAGER', reason: 'writing_off' };
 
   // 2. and 3. The orders, then the open items.
   const { orders } = await takeBehind(ctx, { orders: [{ object: of.order, ids: lines.map((line) => line.order).filter(Boolean) }] });
   const books = await openBooks(ctx, of.item, lines.map((line) => line[of.open_item]));
+  const writing_off = lines.filter((line) => Number(line.written_off) > 0 && line[of.open_item]);
+  await leaveToManager(ctx, side, writing_off.flatMap((line) => books.items.get(line[of.open_item]) ?? []), 'writing_off_payment');
+  if (writing_off.some((line) => isForManager(line.write_off_reason)) && !callerMay(ctx, 'erp_manage_money')) throw { code: 'MONEY_FOR_MANAGER', reason: 'writing_off' };
   const reversed = await itemsReversed(ctx, books.items.values());
   const parties = await rowsById(ctx, `erp_${of.party}`, [party, ...[...books.items.values(), ...orders.values()].map((one) => (one as Item)[of.party])], ['name']);
   const account = await ctx.api.object('erp_money_account').findOne({ where: { id: payment.money_account } });
@@ -111,8 +112,6 @@ const postPayment = (ctx: Ctx, side: Side, { id, number }: { id: string; number:
     else if (net > amount) found.push({ reason: 'lines_too_much', params: { lines: text(net), amount: text(amount) } });
   }
   if (found.length) refuseAll('PAYMENT_NOT_POSTED', found, { document });
-
-  await leaveToManager(ctx, side, [...paying, ...used].filter(({ line }) => Number(line.written_off) > 0).map(({ item }) => item), 'writing_off_payment');
 
   // Rule 95, with Settings and the orders as they are now.
   const approval = approvalAtPost(payment, document, await askedOfPayment(ctx, side, payment, lines));

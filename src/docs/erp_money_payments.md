@@ -62,7 +62,7 @@ What will not be paid any more is written off with a reason. Then the bill is cl
 - **Later:** tick it under **Receivables** and press **Write Off**. This writes off all that is open on it, or the **Amount** that you type. With several ticked, leave the amount
   empty: all that is open on each is written off.
 
-*Small Difference* and *Will Not Be Paid* are for an accounts manager. While [large payments wait for an approval](#large-payments-wait-for-an-approval), so is every write-off of money that was paid out and is not matched yet, a deposit to a supplier for example.
+*Small Difference* and *Will Not Be Paid* are for an accounts manager. While [large payments wait for an approval](#large-payments-wait-for-an-approval), so is money that was paid out and is still open, a deposit to a supplier for example, whatever the reason.
 
 ## Large Payments Wait for an Approval
 
