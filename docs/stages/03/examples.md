@@ -2516,3 +2516,20 @@ Rules 62 to 67, 95.
 | 15 | The amount in Settings is emptied. Accounts writes off the 500.00 of row 11 | nothing is open on that payment |
 
 Rules 62 to 64, 66, 67, 95.
+
+### EX-03-239 An approval, and another payment for the same order after it
+
+*Approve payments above* is 10,000.00. All in USD, no tax, one supplier. Order A is 12,000.00 and order B 5,000.00, both confirmed, and nothing of
+them has come or is billed. Every payment is a draft of its own, with one line for its whole amount.
+
+| | What | Answer |
+|---|---|---|
+| 1 | The accounts manager approves 12,000.00 for order A | approved: the line is above what is left by 0.00 |
+| 2 | Accounts posts 9,000.00 for order A | posted, no approval needed |
+| 3 | Accounts posts the draft of row 1 | refused: 3,000.00 are left on order A, so the line is above by 9,000.00, and by 0.00 when it was approved |
+| 4 | The accounts manager reverses the payment of row 2. Accounts posts the draft of row 1 | posted, with the approval of row 1 |
+| 5 | The accounts manager approves 5,500.00 for order B | approved: above by 500.00 |
+| 6 | Accounts posts 1,000.00 for order B, then the draft of row 5 | posted, then refused: above by 1,500.00 now, and by 500.00 when it was approved |
+| 7 | The accounts manager presses *Approve* on the draft of row 5 again, and Accounts posts it | posted: 6,500.00 are paid on order B |
+
+Rules 63, 68, 95.

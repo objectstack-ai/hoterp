@@ -57,7 +57,7 @@ from a day on. The accounts manager keeps them and Accounts reads them.
 | `erp_purchase_bill`, `_line`, `_tax` | as on the sales side, without the billing address and without the reference: the supplier's bill number takes its place. With the supplier, the total as it stands on the supplier's paper, *another paper* yes/no (rule 69), *difference accepted by*, and the approval of rule 95: its state, who approved, when, and the amount; on a line what was accepted (rule 71); on a credit's line *for goods sent back* |
 | `erp_customer_payment` | number, kind (received, paid back), customer, date, money account, method (transfer, cash, cheque, card, other), reference, currency, amount, amount in the money account's currency if that is another, note, status, the document it reverses, the export it is in, and the approval of rule 95: its state, who approved, when, the amount and what was left over after the lines |
 | `erp_customer_payment_line` | an open item, or an order the money is for; amount; written off, and why |
-| `erp_supplier_payment`, `_line` | the same for suppliers, kind paid or received back; the approval also keeps what was left over after the lines |
+| `erp_supplier_payment`, `_line` | the same for suppliers, kind paid or received back; the approval also keeps what was left over after the lines, and on each line for an order by how much it was above what was left to pay in advance |
 | `erp_cost_entry` | number, kind (added cost, set cost; none is preset, whoever makes the entry chooses), date, the supplier bill line it comes from (optional), amount, how it is spread (by value, by quantity), note, status, the document it reverses |
 | `erp_cost_entry_line` | a line of a posted receipt of stage 1 or 2; for *set cost* also of a count, and its new cost per base unit; for *added cost* its share, written by Post |
 | `erp_accounts_closing` | closed through (a date), note, and the *month in figures* as they were at that moment (rule 89). Only added to; the newest row is in force |
@@ -339,8 +339,13 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     *Approve* is caught. For a payment that takes money out the approval keeps what was left over after its lines as well.
     No save takes the approval off for that, because a line is lowered before the amount is. While more is left over than
     the approval keeps, the draft says *needed*, Post refuses it and names both amounts, and *Approve* writes a new approval
-    over the old one; once no more is left over than it keeps, it holds as before. On one bill *Approve* and *Accept
-    difference* do not take each other away. Copy does not take it. On a draft that needs none it says so and writes
+    over the old one; once no more is left over than it keeps, it holds as before. For a payment to a supplier the approval
+    keeps in the same way, for each line that names a purchase order, by how much the line was above what was left to pay in
+    advance on that order, zero when it was not above it. While a line is above it by more than the approval keeps for that
+    order, because another payment in advance was posted, the order was billed or it was made smaller, the draft says
+    *needed*, Post refuses it and names the order and both amounts, and *Approve* writes a new approval over the old one;
+    once it is above by no more than that, the approval holds as before. On one bill *Approve* and *Accept difference* do
+    not take each other away. Copy does not take it. On a draft that needs none it says so and writes
     nothing. **Take Approval Back** takes it off a draft; a posted document keeps it, and is reversed when it was wrong. A
     draft says whether an approval is *not needed*, *needed* or *given*, as of the last save of it or the last change of one
     of its lines, a deletion too, so lists show the old state until then when an amount in Settings was changed or the app
@@ -994,6 +999,8 @@ targets, not measurements.
     such a write-off, because the money then shows as owed again. Accepted and not stopped: a credit from a supplier is not
     money that a payment took out, so Accounts can still write it off, with one of its three reasons, and pay the supplier's
     bills in full. The company has then paid more than it owed, by the amount of the credit, and nobody was asked.
+    Accepted too: money that is entered as received and never came can be paid out again below the amount, and nobody is
+    asked. The entry is false, and shows when the bank is compared.
 13. No instalments, interest, bank statements or tax returns yet.
 14. The company currency is chosen once and is final (rule 93). The accounts in the accounting software and the exchange rates are the
     accounts manager's. Whoever reads customers sees who is on hold. Whoever administers the installation reads every bill.
