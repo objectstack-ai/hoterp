@@ -31,6 +31,19 @@ export interface Statement {
   after: number;
   open: (Line & { item: string; due: string | null; amount: number; open: number; overdue: number })[];
 }
+/**
+ * How the lines of one day stand. A bill that is paid on its day stands before its payment, and a reversal after all that had to be taken back before it. `number` is that of the document by which a line
+ * stands: an Undo that a reversal makes stands by the number of the reversal, directly before it. `written` is when the write-off was written that a line is or directly follows.
+ */
+interface Place {
+  rank: 'documents' | 'credits' | 'payments' | 'write_offs' | 'reversed_bills' | 'reversed_payments';
+  number: string;
+  written: number;
+  follows: boolean;
+}
+const RANKS: Place['rank'][] = ['documents', 'credits', 'payments', 'write_offs', 'reversed_bills', 'reversed_payments'];
+const RANK_OF: Record<string, Place['rank']> = { bill: 'documents', opening: 'documents', credit: 'credits', payment: 'payments', deposit: 'payments' };
+const byPlace = (a: Place, b: Place) => RANKS.indexOf(a.rank) - RANKS.indexOf(b.rank) || compare(a.number, b.number) || a.written - b.written || Number(a.follows) - Number(b.follows);
 /** More than anybody reads, and about what one press can store. */
 export const LONGEST = 2000;
 
@@ -40,7 +53,7 @@ export const statementOf = async (ctx: Ctx, { side, party, currency, from, to }:
   const { before, entries, open } = await steady(ctx, side, { [link]: whose }, async () => {
     const [sum] = await rowsOf(ctx, entry).aggregate({ where: { [link]: whose, entry_date: { $lt: from } }, groupBy: ['currency'], aggregations: [{ function: 'sum', field: 'amount', alias: 'amount' }] });
     const entries = await rowsOf(ctx, entry).find({
-      where: { [link]: whose, kind: { $in: ['posted', 'written_off'] }, entry_date: { $gte: from, $lte: to } }, fields: ['id', link, 'kind', 'amount', 'entry_date', 'reverses'], orderBy: [{ field: 'id', order: 'asc' }], limit: LONGEST + 1,
+      where: { [link]: whose, kind: { $in: ['posted', 'written_off'] }, entry_date: { $gte: from, $lte: to } }, fields: ['id', link, 'kind', 'amount', 'entry_date', 'reverses', 'source_record', 'posted_at'], orderBy: [{ field: 'id', order: 'asc' }], limit: LONGEST + 1,
     }) as Row[];
     if (entries.length > LONGEST) throw { code: 'STATEMENT_TOO_LONG', params: { lines: String(LONGEST) } };
     const open: Open[] = [];
@@ -51,12 +64,28 @@ export const statementOf = async (ctx: Ctx, { side, party, currency, from, to }:
     return { before: inCoins(sum?.amount ?? 0, currency), entries, open };
   });
 
-  const items = await rowsById(ctx, object, entries.map((one) => one[link]), ['kind', 'item_date', 'source_record', 'source_document_number', 'reference']);
+  const items = await rowsById(ctx, object, entries.map((one) => one[link]), ['kind', 'item_date', 'source_object', 'source_record', 'source_document_number', 'reference']);
   const lineOf = (item: Row): Line => ({
     date: dayText(item.item_date), document: item.source_document_number, kind: item.kind === 'deposit' ? 'payment' : item.kind, reference: item.reference || null,
   });
   // A payment that is for orders has an open item for each of them, and is one payment all the same.
-  const documents = new Map<string, Line & { item?: string; coins: bigint }>();
+  const documents = new Map<string, Line & { item?: string; coins: bigint; place: Place }>();
+  const own = new Map(entries.map((one) => [one.id, one]));
+  const reversals = new Map([...items.values()].filter(({ kind }) => kind === 'reversal').map((item) => [item.source_record as string, item]));
+  const placeOf = (one: Row, item: Row): Place => {
+    const written = new Date(one.posted_at).getTime();
+    const ofReversal = (reversal: Row, follows: boolean): Place => ({
+      rank: reversal.source_object.endsWith('_payment') ? 'reversed_payments' : 'reversed_bills', number: reversal.source_document_number, written, follows,
+    });
+    if (one.kind === 'posted') return item.kind === 'reversal' ? ofReversal(item, true) : { rank: RANK_OF[item.kind], number: item.source_document_number, written, follows: false };
+    const day = dayText(one.entry_date);
+    // What a reversal undoes is undone today, and the reversal itself can have an earlier date. Then it is an Undo like any other.
+    const reversal = one.reverses ? reversals.get(one.source_record) : undefined;
+    if (reversal && dayText(reversal.item_date) === day) return ofReversal(reversal, false);
+    const undone = one.reverses ? own.get(one.reverses) : undefined;
+    const follows = Boolean(undone && dayText(undone.entry_date) === day);
+    return { rank: 'write_offs', number: item.source_document_number, written: follows ? new Date(undone!.posted_at).getTime() : written, follows };
+  };
   for (const one of entries) {
     const item = items.get(one[link])!;
     const posted = one.kind === 'posted';
@@ -64,10 +93,10 @@ export const statementOf = async (ctx: Ctx, { side, party, currency, from, to }:
     const coins = inCoins(one.amount, currency);
     const known = documents.get(key);
     if (known) Object.assign(known, { coins: known.coins + coins, item: undefined });
-    else documents.set(key, { ...lineOf(item), coins, ...(posted ? { item: item.id } : { date: dayText(one.entry_date), kind: one.reverses ? 'write_off_undone' : 'written_off' }) });
+    else documents.set(key, { ...lineOf(item), coins, place: placeOf(one, item), ...(posted ? { item: item.id } : { date: dayText(one.entry_date), kind: one.reverses ? 'write_off_undone' : 'written_off' }) });
   }
   let balance = before;
-  const moved = [...documents.values()].sort((a, b) => compare(a.date, b.date) || compare(a.document, b.document)).map(({ coins, ...line }) => {
+  const moved = [...documents.values()].sort((a, b) => compare(a.date, b.date) || byPlace(a.place, b.place) || compare(a.document, b.document)).map(({ coins, place: _, ...line }) => {
     balance += coins;
     return { ...line, amount: fromCoins(coins, currency), balance: fromCoins(balance, currency) };
   });
