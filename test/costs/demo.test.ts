@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import config from '../../objectstack.config';
+import { AccountsHome } from '../../src/dashboards/accounts-home.dashboard';
 import { openCosting, type Costingroom } from './costing-room';
 
 /** The cost entries of Maple Lane Furniture are data. Here it is seen that they are what the buttons write, and that its costs are worked out from them. */
@@ -31,6 +32,10 @@ describe('The costs of the demo company', () => {
         "TOP-180",
       ]
     `);
+    // The overview of Accounts counts them.
+    const { dataset, values, filter } = AccountsHome.widgets.find(({ id }) => id === 'costs_missing')!;
+    const counted = await room.call('accounts', 'POST', '/analytics/dataset/query', { datasetName: dataset, selection: { dimensions: [], measures: values, runtimeFilter: filter } });
+    expect(Number(counted.data.rows[0][values![0]])).toBe(8);
     // What the bills earned, by item. The lines without a figure are left out of the reports.
     const earned = new Map<string, unknown[]>();
     for (const { item, margin } of await room.rows('erp_sales_margin')) earned.set(room.codeOf(item) ?? '-', [...(earned.get(room.codeOf(item) ?? '-') ?? []), margin == null ? null : Number(margin)]);
