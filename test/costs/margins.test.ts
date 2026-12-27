@@ -199,12 +199,16 @@ describe('What a bill to a customer earns', () => {
   });
 
   it('a run that is cut off between two parts of the bills leaves no line of an older one behind', async () => {
-    // More than the 500 lines that are added at once.
-    for (const ago of [9, 6, 3]) {
-      const { id } = await bills.billed(-ago, Array.from({ length: 170 }, () => ({ price: 1 })));
-      await room.write('erp_sales_bill', { id, posted_at: new Date(Date.now() - ago * 86_400_000).toISOString() });
-    }
     const engine = room.stack.kernel.getService<any>('objectql');
+    // More than the 500 lines that are added at once: 170 on each bill. All but the first are copies, written past the app, because posting that many takes a minute.
+    for (const ago of [9, 6, 3]) {
+      const { id, lines: [first] } = await bills.billed(-ago, [{ price: 1 }]);
+      await room.write('erp_sales_bill', { id, posted_at: new Date(Date.now() - ago * 86_400_000).toISOString() });
+      const driver = engine.getDriver('erp_sales_bill_line');
+      const line = await driver.findOne('erp_sales_bill_line', { object: 'erp_sales_bill_line', where: { id: first } });
+      // Ids in turns, so that every part has lines of all three bills.
+      await driver.bulkCreate('erp_sales_bill_line', Array.from({ length: 169 }, (_, i) => ({ ...line, id: `copy-${String(i).padStart(3, '0')}-${ago}`, line_number: i + 2 })));
+    }
     const insert = engine.insert;
     let parts = 0;
     const cut = vi.spyOn(engine, 'insert').mockImplementation(async function (this: unknown, ...given: any[]) {
