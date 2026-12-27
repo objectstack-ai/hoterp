@@ -98,8 +98,9 @@ export const giveBack = async (ctx: Ctx, object: LinesOfHolds, where: Record<str
 type Taken = Pick<AppRecord<'erp_hold_decision'>, 'id' | 'hold' | 'quantity' | 'document_number' | 'taken_back'>;
 /**
  * Of the documents that took goods from holds, those that nobody can reverse any more, whatever is reversed before them. A rework waits for every return that lowered its decision, and
- * a return is reversed as a whole, only while all that it brought is still left on the hold (rule 214). What is reversed puts goods back on the hold, which may free another one: that is
- * reckoned as high as it can be, so that nothing is called lost that somebody could still reverse.
+ * a return is reversed as a whole, only while all that it brought is still left on the hold (rule 214). Together they put back on the hold what the rework took, less what its returns
+ * brought, and that may free another one. Where the hold loses by it, because a return brought back goods of another rework too, it counts as nothing: somebody could reverse others
+ * first, and nothing is called lost that can still be reversed.
  */
 const neverReversed = async (ctx: Ctx, taken: Taken[]): Promise<Taken[]> => {
   const holds = [...new Set(taken.map(({ hold }) => hold))];
@@ -129,7 +130,7 @@ const neverReversed = async (ctx: Ctx, taken: Taken[]): Promise<Taken[]> => {
       for (const one of returns) if (!done.has(one)) for (const [from, some] of brought.get(one)!) needed.set(from, (needed.get(from) || 0) + some);
       if ([...needed].some(([from, some]) => some > left.get(from)!)) return true;
       for (const one of returns) done.add(one);
-      left.set(hold, left.get(hold)! + (taken_back ? 0 : whole(quantity)) + back);
+      left.set(hold, left.get(hold)! + Math.max(0, (taken_back ? 0 : whole(quantity)) + back - (needed.get(hold) || 0)));
       return false;
     });
   }

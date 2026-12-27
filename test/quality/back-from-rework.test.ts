@@ -404,7 +404,7 @@ describe('Goods of a rework that come back', () => {
 
   it('EX-06-213 in another case, a line written by hand goes on the material that has used some without a hold', async () => {
     const hold = await aside('LEG', 7, 4);
-    const order = await room.work(1, [['LEG', 4], ['LEG', 3]], { reserve_stock: 'by_hand' });
+    const order = await room.work(1, [['LEG', 2], ['LEG', 3]], { reserve_stock: 'by_hand' });
     await reworked(hold.id, order.id, 4);
     await room.issues.issued(order.id, [{ item: 'LEG', quantity: 3 }]);
     expect(await room.issues.tryReturn(order.id, [{ item: 'LEG', quantity: 1 }])).toEqual({});
@@ -460,6 +460,58 @@ describe('Goods of a rework that come back', () => {
     expect(await reverse()).toMatchObject(refused('HELD_GOODS_TAKEN', 'cannot be reversed yet'));
     expect(await room.decide(hold, 'use', 1, { note: 'Good enough' })).toMatchObject({ ok: true });
     expect(await reverse()).toMatchObject(refused('HELD_GOODS_TAKEN', 'can no longer be reversed', await number(issues[0]), await number(issues[1])));
+  });
+
+  describe('a receipt with several reworks', () => {
+    const allHeld = async (quantity: number) => {
+      const { lines: [line] } = await room.confirmed('purchase', { with: 'BOARDMILL', lines: [{ item: 'PANEL', quantity }] });
+      const receipt = await room.received({ with: 'BOARDMILL', lines: [{ for: line, quantity }] });
+      const { hold } = await room.finishedOf(receipt.lines[0], quantity);
+      return { hold, reverse: () => room.reverseGoods('purchase', receipt) };
+    };
+    const orderFor = (quantity: number) => room.work(quantity, [['PANEL', 1]], { reserve_stock: 'by_hand' });
+    const back = async (order: string, quantity: number) => {
+      const [draft] = await returned(order);
+      await posted(await lowered(draft, quantity));
+      return draft;
+    };
+    const use = async (hold: string, quantity: number) => expect(await room.decide(hold, 'use', quantity, { note: 'Good enough' })).toMatchObject({ ok: true });
+
+    it('names the one that is lost, although another could be reversed', async () => {
+      const { hold, reverse } = await allHeld(14);
+      const [a, b] = [await orderFor(4), await orderFor(8)];
+      await reworked(hold, a.id, 4);
+      const lost = await reworked(hold, b.id, 8);
+      await back(a.id, 4);
+      await back(b.id, 6);
+      await use(hold, 8);
+      // 4 are left. Reversing all of the first brings and takes 4, and the return of the second needs 6.
+      expect(await reverse()).toMatchObject(refused('HELD_GOODS_TAKEN', 'can no longer be reversed', await number(lost)));
+    });
+
+    it('calls none lost that is free once another is reversed', async () => {
+      const { hold, reverse } = await allHeld(14);
+      const [a, b] = [await orderFor(4), await orderFor(8)];
+      const [first, second] = [await reworked(hold, a.id, 4), await reworked(hold, b.id, 8)];
+      const [firstBack, secondBack] = [await back(a.id, 2), await back(b.id, 5)];
+      await use(hold, 6);
+      expect(await reverse()).toMatchObject(refused('HELD_GOODS_TAKEN', 'cannot be reversed yet'));
+      for (const document of [firstBack, first, secondBack, second]) await reversed(document);
+    });
+
+    it('calls none lost where only one order of reversing is possible', async () => {
+      const { hold, reverse } = await allHeld(21);
+      const [a, b] = [await orderFor(7), await orderFor(14)];
+      const [first, second] = [await reworked(hold, a.id, 2), await reworked(hold, a.id, 5)];
+      const third = await reworked(hold, b.id, 14);
+      const ofSecond = await back(a.id, 3);
+      const ofBoth = await back(a.id, 4);
+      const ofThird = await back(b.id, 4);
+      await use(hold, 7);
+      // 4 are left, enough for the return that lowered the first two. After it nothing would be left for the others, but the third can go first.
+      expect(await reverse()).toMatchObject(refused('HELD_GOODS_TAKEN', 'cannot be reversed yet'));
+      for (const document of [ofThird, third, ofBoth, ofSecond, second, first]) await reversed(document);
+    });
   });
 
   it('a return that was posted before it could name a hold stays as it is', async () => {
