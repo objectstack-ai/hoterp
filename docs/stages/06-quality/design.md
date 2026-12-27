@@ -62,7 +62,7 @@ Every quantity that an action of this half asks for is above zero and has no mor
 | `erp_bill_of_materials_operation`, `erp_work_order_operation` | plan (optional); on the work order's also *to inspect* and *held* |
 | `erp_batch` | blocked since, why, by whom |
 | `erp_stock_balance` | waiting, held, and *usable here* (on hand − waiting − held, stored with every write of the row, for lists to show, filter and sort by) |
-| `erp_stock_movement_line`, `erp_purchase_receipt_line`, `erp_material_issue_line` | the hold whose goods the line takes or, on a return of materials, brings back (rule 214) |
+| `erp_stock_movement_line`, `erp_purchase_receipt_line`, `erp_material_issue_line` | the hold whose goods the line takes or, on a return of materials, brings back (rule 214); on such a return also what it took off each decision, written by Post |
 
 ### Documents
 
@@ -246,28 +246,36 @@ a hold can be written at any time, also after it is decided.
      gives goods back: the end of this rule says how that one is posted and reversed, and everything else here holds for it as well. Its
      item, batch and hold do not change, and its document keeps the type, the reason, the warehouse and, for an issue of materials, the work
      order that the decision gave it; the line does not move to another document or name another receipt line, and Copy leaves the hold out.
-     Its base quantity can be lowered; date, note, unit, the supplier of an issue (to another one) and whether a replacement is wanted can
-     change, lines without a hold can be added, and the line or the whole draft can be deleted: the goods are held all the while. A change
-     that is not allowed is refused when it is saved, or at the latest when the document is posted. When it is posted, the document must
-     still be so, the hold must be open and of the line's item and batch in the document's warehouse, and the line's base quantity must
-     still be left on it; on hand, *held* and *left* go down by it, and the decision is written. It takes nothing usable, so rule 42 does
-     not concern it, and it uses up no reservation, not even the material's own (rules 44 and 124): what is reserved stays, and is only cut
-     to what is still needed or open afterwards. On a draft it counts for what its material still needs, and takes nothing from what is
-     reserved, free or usable (rule 112). Rule 16 and rule 215 concern it as any line of its reason. When its document is reversed, the
-     goods are held again on the same hold, *left* goes up, and the decision is marked as taken back. Such a reversal reserves nothing for
-     such a line, whatever rule 40 says of a return to a supplier: the goods are held, and are reserved when they are decided to be good.
+     A return of a receipt has only lines that *Return* or *Return to Supplier* made, because each of them names the line of the receipt
+     that it returns (rule 38): what else goes back of that receipt goes on a return of its own, which *Return* makes, and Post refuses a
+     line that was added by hand. The base quantity of a line that names a hold can be lowered; date, note, unit, the supplier of an issue
+     (to another one) and whether a replacement is wanted can change, lines without a hold can be added, but not to a return of a receipt,
+     and the line or the whole draft can be deleted: the goods are held all the while. A change that is not allowed is refused when it is
+     saved, or at the latest when the document is posted. When it is posted, the document must still be so, the hold must be open and of the
+     line's item and batch in the document's warehouse, and the line's base quantity must still be left on it; on hand, *held* and *left* go
+     down by it, and the decision is written. It takes nothing usable, so rule 42 does not concern it, and it uses up no reservation, not
+     even the material's own (rules 44 and 124): what is reserved stays, and is only cut to what is still needed or open afterwards. On a
+     draft it counts for what its material still needs, and takes nothing from what is reserved, free or usable (rule 112). Rule 16 and rule
+     215 concern it as any line of its reason. When its document is reversed, the goods are held again on the same hold, *left* goes up, and
+     the decision is marked as taken back. Such a reversal reserves nothing for such a line, whatever rule 40 says of a return to a
+     supplier: the goods are held, and are reserved when they are decided to be good.
 
      **What *Rework* gave out and the workshop brings back is held again.** Nobody has said that it is good: only *Good after All* and *Use
-     as Is* do that, and they need the right to decide. *Out* is here what was issued to the order from a hold less what the order brought
-     back to it. *Return* (rule 113) makes a line of its own for each hold that has something out with the order, with that quantity less
-     what other draft returns for the order hold of it, on a draft for the hold's warehouse; what did not come from a hold stands on other
-     lines. So the person who brings the goods back sees both and lowers each to what is really there. When it is posted, on hand, *held*
-     and *left* go up by the line, on the same hold, also when that was decided. The decisions *Rework* of the hold for this order go down
-     by it, the newest first; one of which nothing is left is marked as taken back. The line reserves nothing.
+     as Is* do that, and they need the right to decide. *Out* is here what was issued from a hold for one line of the order's materials less
+     what that line brought back to it; an item that stands on two lines is counted on each by itself. *Return* (rule 113) makes a line of
+     its own for each material and hold with something out, with that quantity less what other draft returns for the order hold of it, on a
+     draft for the hold's warehouse; what did not come from a hold stands on other lines. The lines follow the order's materials and then
+     the batch; for each, those of the holds come first, by the number of the hold, and the one without a hold last. Where that makes
+     several drafts, they are numbered in the order in which these lines name their warehouses. So the person who brings the goods back sees
+     both and lowers each to what is really there. When it is posted, on hand, *held* and *left* go up by the line, on the same hold, also
+     when that was decided. The decisions *Rework* of the hold whose issues stand on the same material go down by it, the one whose issue
+     was posted last first; one of which nothing is left is marked as taken back. The line reserves nothing.
 
-     After every posting, a reversal too, no hold has less than nothing out with an order, and an order has used at least as much of a
-     material and batch as holds have out with it. So a line that names no hold brings back at most what is used beyond that, what reports
-     took included: Post refuses more, names the holds, and says that *Return* makes the line for them.
+     After every posting, a reversal too, no hold has less than nothing out with a material, and a material has used at least as much of a
+     batch as holds have out with it. So a line that names no hold brings back at most what is used beyond that, what reports
+     took included: Post refuses more, names the holds, and says that *Return* makes the line for them. A line that names an item only (rule
+     110) goes on the first material of that item from which so much may come back: without a hold beyond what holds have out with it, with
+     a hold of what that one has out.
 
      When such a return is reversed, on hand, *held* and *left* go down again, and the same decisions go up by what the return took off them
      and are in force again. That is refused when less than that is left on the hold. The issue of a decision that a return has lowered is
@@ -282,7 +290,9 @@ a hold can be written at any time, also after it is decided.
 216. **Reversing a receipt or a customer's return** also ends what came of its goods: inspections of them that are not done, second ones
      included, are cancelled and the goods no longer wait; holds of them are cancelled and what was left is no longer held. It is refused,
      naming the document, while a posted document has taken goods from one of these holds, an issue of *Rework* also when its goods are
-     back: that one is reversed first, and before it the return (rule 214). Goods that were accepted are ordinary stock, so rules 6, 14, 42
+     back: that one is reversed first, and before it the return (rule 214). Where neither can be reversed, because the goods that came back
+     were decided since, the refusal of a receipt says so and names the way that is left: a return to the supplier (rule 38), which takes
+     the goods out and leaves the papers as they are. Goods that were accepted are ordinary stock, so rules 6, 14, 42
      and 204 decide whether they are still there. A draft that names a cancelled hold cannot be posted any more.
 217. **Counting.** What waits or is held is on hand and is counted with the rest. A count that would leave less on hand than waits and is
      held is refused and names the lines with their inspections and holds. When such goods really are gone, the inspection is finished with
@@ -332,7 +342,7 @@ Clerk*, *Stock Manager* and stage 4's *Fetches Materials*) and *Decide on held g
 
 | | Employee | Inspector | Quality manager | Stock clerk, stock manager | Shop floor | Production | Purchasing | Sales |
 |---|---|---|---|---|---|---|---|---|
-| Plans | | read | everything | read | read | read | | |
+| Plans | | read | everything | read | read | read | read, without its checks | |
 | Plan of an item, plan of an operation | | read | set | read | read | set on operations | read | |
 | *Received without inspection* | | read | set | read | | | read | |
 | Inspections | | read, Start, fill in, Finish, Accept, Split, Inspect Goods | the same, choose another plan | read | read | read | read | read |
@@ -351,6 +361,9 @@ Clerk*, *Stock Manager* and stage 4's *Fetches Materials*) and *Decide on held g
   manager read the supplier's items, without the price.
 - *Fetches Materials* reads inspections and holds, with their checks and decisions, as *Shop Floor* does, but no plans: whoever puts goods aside can open what
   they put aside, and whoever is refused goods can open what the refusal names.
+- Whoever reads which plan an item or an operation has reads the plan too, because the platform shows a name only to who may read what it
+  names. So Purchasing and Master Data read the plan with its instructions, but not its checks. What was checked on an inspection, with its
+  limits, is read by whoever reads inspections.
 - An inspector may inspect what they made themselves. A company that does not want that gives the two positions to different people.
 - Whoever keeps master data (stage 1) edits items as before and reads their plans; the quality manager sets the plans without editing the
   rest of an item. A set can be given single fields of an item. Whoever holds it together with a set of the customer's own that names no
@@ -402,7 +415,7 @@ as is, one desk reworked and passed, two pieces scrapped and made again, and one
 | Rules 18, 40 | reversing a receipt or a customer's return also ends its inspections and holds (rule 216); a line that names a hold gives its goods back to it, and reserves nothing (rule 214) |
 | Rule 38 | a return to the supplier with lines that name no hold leaves behind what waits or is held of its receipt line, see rule 213 |
 | Rules 20 to 23, the count page | a count is refused when it leaves less than waits and is held; what the page lists (rule 217) |
-| Rules 113, 120 | *Return* makes a line of its own for what came from a hold, and its goods are held again; an order has never used less than what holds have out with it (rule 214) |
+| Rules 110, 113, 120 | a line of a return that names an item only goes on the first material from which so much may come back; *Return* makes a line of its own for what came from a hold, and its goods are held again; a material has never used less than what holds have out with it (rule 214) |
 | Rules 24, 41 to 43 and 47 to 49 | *usable*, and what waits, see rule 218 |
 | Rules 36, 45, 112 | *Deliver* and *Issue* put no more on a draft than is usable (rule 218); nothing of a blocked batch is reserved; goods that wait are reserved when they are accepted (rule 207) |
 | Movement lines, receipt lines, issue lines for work orders | the hold a line takes goods from, or gives them back to |
@@ -498,6 +511,7 @@ changes above.
 | Many rows written in one call, each with its own values ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)) | nothing new: *waiting* goes with the balance's own write |
 | A picture in the grid of lines: once it is sent, the grid puts every line back as it was when the picture was chosen, and a save while it is being sent loses it ([#45351](https://github.com/objectstack-ai/objectstack/issues/45351), [#45230](https://github.com/objectstack-ai/objectstack/issues/45230)) | the table of rows has no picture; it is taken on the page of a row |
 | One list on a dashboard over two objects | scrap of the last 30 days on *Production Overview* is two lists: what reports scrapped, and what decisions scrapped |
+| Hiding a field without taking the buttons whose handler reads it ([#46075](https://github.com/objectstack-ai/objectstack/issues/46075)) | whoever may open a record, but not the one that a field of it names, sees *Restricted record* in that field, gets its id and cannot open it. *Sales* and *Fetches Materials* see it as the plan of an operation and of an inspection, *Shop Floor* as the supplier of an inspection |
 | A size for the pictures that `record:details` prints: they come out 9 mm wide | card 6 waits for it, or says how the complaint prints them large |
 
 **Tried in the skeleton PR** ([#253](https://github.com/objectstack-ai/hoterp/pull/253)), which brings its answers into
@@ -527,10 +541,22 @@ after that of 4A, wherever stage 3's stands then, and 6Q-2 has one of its own fo
 
 ## Speed the stage is held to
 
-On the acceptance machine with stage 1's volume and 100,000 inspections: a receipt of 20 inspected lines posts within 1 second and one of 500
-within 18; Start and Finish within 1; the lists open within 2. Every other target stays as it is. These are targets, not measurements. For 20
-lines it is stage 2's own target for Post: for lines bought for sales orders the skeleton PR measured 0.9 to 1.3 s with inspections and 1.0
-to 1.2 s without, so what is missing there is missing in stage 2.
+On the acceptance machine with stage 1's volume and 100,000 inspections: a receipt of 20 inspected lines posts within 1 second, and one of
+500 within 18; Start and Finish within 1; the lists open within 2. Every other target stays as it is. These are targets, not measurements.
+
+The receipt of 20 inspected lines has two exceptions, and no other target has them. Both hold until the platform is repaired
+([#46043](https://github.com/objectstack-ai/objectstack/issues/46043)):
+
+- **While the platform seals its audit log**, which it does every few minutes, the receipt may take 1.3 seconds.
+- **In the first two minutes after a start of the server**, counted from the server's first answer to any request: the first receipt of
+  this kind that anybody posts may take 3 seconds and each later one 1.5, whether the log is being sealed or not, and whatever was pressed
+  before. What counts is the moment Post is pressed.
+
+When the platform is repaired, the receipts after a start are measured again. If they still need more than the target, that is a new
+exception for the product owner to agree to.
+
+For the rest, 20 lines have stage 2's own target for Post: for lines bought for sales orders the skeleton PR measured 0.9 to 1.3 s with
+inspections and 1.0 to 1.2 s without, so what is missing there is missing in stage 2.
 
 ## Choices this design makes
 

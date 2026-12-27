@@ -34,24 +34,41 @@ describe('What waits or is held of a receipt goes back only from its hold', () =
   /** Others of the same item are in stock, so the stock itself would allow more. */
   const others = (quantity = 20) => room.receive('MAIN', [{ item: 'PANEL', quantity }], { reason: 'opening_stock' });
 
-  it('a return of more than what is good (EX-06-186)', async () => {
+  it('the rest goes back on a return of its own (EX-06-215)', async () => {
     await others();
     const { hold, line, receipt } = await ordered(100, 8);
     const { hold_number } = await room.heldAs(hold);
-    const draft = await drafted(receipt);
-    expect(draft.quantities).toEqual([92]);
-    await change(draft, 100);
+    const rest = await drafted(receipt);
+    expect(rest.quantities).toEqual([92]);
+    await change(rest, 100);
     expect(await room.at('PANEL')).toMatchObject({ on_hand: 120, usable: 112 });
-    expect(await room.postGoods('purchase', draft)).toMatchObject(refused('GOES_BACK_FROM_HOLD', 'Line 1: 100 PANEL-18 are too many', '100 of PR-', '8 are held', hold_number, 'ask qualitymanager'));
+    expect(await room.postGoods('purchase', rest)).toMatchObject(refused('GOES_BACK_FROM_HOLD', 'Line 1: 100 PANEL-18 are too many', '100 of PR-', '8 are held', hold_number, 'ask qualitymanager'));
     expect(await room.at('PANEL')).toMatchObject({ on_hand: 120, held: 8 });
+    await change(rest, 92);
 
-    const back = await room.decide(hold, 'back', 8);
-    // Nobody can name the returned line on a screen: only Return and Return to Supplier write it. So the line of the example is written here.
-    const { id: _, ...first } = (await room.rows('erp_purchase_receipt_line', { purchase_receipt: back.data.id }))[0];
-    const { purchase_receipt, order_line, item, unit, base_unit, returned_line } = first;
-    await room.asSystem('erp_purchase_receipt_line', { purchase_receipt, order_line, item, unit, base_unit, returned_line, line_number: 2, quantity: 92 });
-    expect(await room.postGoods('purchase', back.data)).toMatchObject({ ok: true });
+    const { data: back } = await room.decide(hold, 'back', 8);
+    const added = await room.create('clerk', 'erp_purchase_receipt_line', { purchase_receipt: back.id, order_line: line, quantity: 92 });
+    expect(await room.postGoods('purchase', back)).toMatchObject({
+      ...refused('RETURN_NAMES_NO_LINE'),
+      message: `Line 2: a return only has lines of the document it returns. Delete the line. What else goes back of ${receipt.number} needs a return of its own: press Return on ${receipt.number}.`,
+    });
+    expect(await room.at('PANEL')).toMatchObject({ on_hand: 120, held: 8 });
+    expect(await room.call('clerk', 'DELETE', `/data/erp_purchase_receipt_line/${added.id}`)).toMatchObject({ ok: true });
+    expect(await room.postGoods('purchase', back)).toMatchObject({ ok: true });
+    expect(await room.postGoods('purchase', rest)).toMatchObject({ ok: true });
     expect(await room.line('purchase', line)).toMatchObject({ delivered: 100, returned: 100 });
+    expect(await room.at('PANEL')).toMatchObject({ on_hand: 20, waiting: 0, held: 0, usable: 20 });
+    expect(await room.heldAs(hold)).toMatchObject({ status: 'decided', left: 0 });
+  });
+
+  it('goods that came without an order go back with others on one issue (EX-06-215)', async () => {
+    await others();
+    const receipt = await room.receive('MAIN', [{ item: 'PANEL', quantity: 100 }], { supplier: room.idOf('BOARDMILL') });
+    const { hold } = await room.finishedOf(receipt.lines[0], 8);
+    const { data: back } = await room.decide(hold, 'back', 8);
+    expect(await room.rows('erp_stock_movement', { id: back.id })).toMatchObject([{ movement_type: 'issue', reason: 'returned_to_supplier', status: 'draft' }]);
+    await room.create('clerk', 'erp_stock_movement_line', { stock_movement: back.id, item: room.idOf('PANEL'), quantity: 92 });
+    expect(await room.post(back.id)).toMatchObject({ ok: true });
     expect(await room.at('PANEL')).toMatchObject({ on_hand: 20, waiting: 0, held: 0, usable: 20 });
     expect(await room.heldAs(hold)).toMatchObject({ status: 'decided', left: 0 });
   });
@@ -60,8 +77,8 @@ describe('What waits or is held of a receipt goes back only from its hold', () =
     await others();
     const { hold } = await ordered(100, 8);
     const back = await room.decide(hold, 'back');
-    const [{ purchase_receipt, order_line, item, unit, base_unit, returned_line }] = await room.rows('erp_purchase_receipt_line', { purchase_receipt: back.data.id });
-    await room.asSystem('erp_purchase_receipt_line', { purchase_receipt, order_line, item, unit, base_unit, returned_line, line_number: 2, quantity: 93 });
+    const [{ purchase_receipt, order_line, purchase_order, document_status, item, unit, base_unit, returned_line }] = await room.rows('erp_purchase_receipt_line', { purchase_receipt: back.data.id });
+    await room.asSystem('erp_purchase_receipt_line', { purchase_receipt, order_line, purchase_order, document_status, item, unit, base_unit, returned_line, line_number: 2, quantity: 93 });
     expect(await room.postGoods('purchase', back.data)).toMatchObject(refused('GOES_BACK_FROM_HOLD', 'Line 2: 93 PANEL-18', '8 are held'));
     expect(await room.heldAs(hold)).toMatchObject({ status: 'open', left: 8 });
   });

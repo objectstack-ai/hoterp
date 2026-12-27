@@ -1,0 +1,173 @@
+EX-06-215, and #559 and #570 again: tried on 2ff9c53, on 2026-12-27. Scripts: rep215.mjs, scr215.cjs, rep570.mjs, rep559.mjs, rep559b.mjs, scr559.cjs
+
+EX-06-215 ok   Finish, 8 rejected: done
+EX-06-215 ok   on hand, waiting, held, usable: [120,0,8,112]
+EX-06-215 ok   Return on the receipt: done
+EX-06-215 ok   offers: 92
+EX-06-215      saving 100 saved
+EX-06-215 ok   100 posted: refused, "Line 1: 100 PANEL-FC50J are too many. 100 of PR-000040 have not gone back, but 8 are held (HG-000033, ask Quinn Ross). They go back only with Return to Supplier on the hold."
+EX-06-215 ok   Return to Supplier 8: done
+EX-06-215 ok   its draft: 8
+EX-06-215 ok   the line added by hand is line: 2
+EX-06-215 ok   posted with it: refused, "Line 2: a return only has lines of the document it returns. Delete the line. What else goes back of PR-000040 needs a return of its own: press Return on PR-000040."
+EX-06-215 ok   on hand, waiting, held, usable: [120,0,8,112]
+EX-06-215 ok   the 8 posted: done
+EX-06-215 ok   the 92 posted: done
+EX-06-215 ok   returned of the receipt line, posted: 100
+EX-06-215 ok   returned on the order line: 100
+EX-06-215 ok   on hand, waiting, held, usable: [20,0,0,20]
+EX-06-215 ok   left on the hold: 0
+215, without an order ok   Return to Supplier 8: done
+215, without an order ok   an issue, returned to supplier: ["issue","returned_to_supplier"]
+215, without an order ok   posted with a line of 92: done
+215, without an order ok   on hand, waiting, held, usable: [20,0,0,20]
+beside it ok   a line added to an ordinary return: refused, "Line 2: a return only has lines of the document it returns. Delete the line, or make the return again with Return."
+AT THE END ok   rows that do not agree, ledger: 0
+AT THE END ok   rows that do not agree, stock: 0
+AT THE END ok   rows that do not agree, operations: 0
+AT THE END ok   rows that do not agree, made: 0
+AT THE END ok   rows that do not agree, decided: 0
+AT THE END      26 answers as calculated, 0 not
+
+On the screens, a stock clerk
+en-US  Post | dialog: Post Post PR-000034? It can no longer be changed then, only reversed. Cancel Post | answer: Line 2: a return only has lines of the document it returns. Delete the line. What else goes back of PR-000032 needs a return of its own: press Return on PR-000032.
+zh-CN  过账 | dialog: 过账 确定过账 PR-000034？过账后不能再修改，只能冲销。 取消 过账 | answer: 第 2 行：退货单只能包含原单据上的行。请删除这一行。PR-000032 的其他货物要用单独的退货单退回：请在 PR-000032 上点“退货”。
+zh-CN phone 过账 | dialog: 过账 确定过账 PR-000034？过账后不能再修改，只能冲销。 取消 过账 | answer: 第 2 行：退货单只能包含原单据上的行。请删除这一行。PR-000032 的其他货物要用单独的退货单退回：请在 PR-000032 上点“退货”。
+
+#570
+570 ok   may the bookkeeper open the inspection?: false
+570 ok   Bill, both wait, by a bookkeeper: done
+570 ok   the draft: [5,5,5]
+570 ok   named: [["PO-000029",1,"PANEL-B2IXZH","IN-000147"],["PO-000029",2,"LEG-B2IXZI","IN-000148"]]
+570 ok   whoever may not bill, the stock clerk: refused, "Action 'erp_bill_purchase_orders' on 'erp_purchase_order' has no declaration — add `defineAction({ name: 'erp_bill_purchase_orders', … })`, or register the handler under a declared action's `target`. Undeclared handlers cannot be permission-gated (ADR-0110 D3); startup logs every one of them under [action-governance]."
+570 ok   Bill again, all on a draft: done
+570 ok   nothing named twice: []
+570 ok   Split 2 of the panels: done
+570 ok   both inspections of the line: ["IN-000147","IN-000149"]
+570 ok   a line with one that waits and one that is held; one held: [[1,["HG-000031","IN-000149"]],[2,["HG-000030"]]]
+570 ok   decided one is gone, one with 1 left stays: [[2,"HG-000030"]]
+570 ok   all settled: nothing named: [[5,5,5],null]
+570 ok   Bill on the receipt: done
+570 ok     named: [["PO-000030",1,"PANEL-B2IXZH","IN-000150"]]
+570 ok   Bill on the line: done
+570 ok     named: [["PO-000030",1,"PANEL-B2IXZH","IN-000150"]]
+570 ok   Bill on the other line: done
+570 ok     named: []
+570 ok   Settled Outside: done
+570 ok     named: [["PO-000030",1,"PANEL-B2IXZH","IN-000150"]]
+570 ok   Enter Supplier's Bill: done
+570 ok     named: [["SM-000058",1,"PANEL-B2IXZH","IN-000151"]]
+570 ok   two orders at once: [["PO-000030","IN-000150"],["PO-000031","IN-000152"]]
+570 ok   Order Outside Work: done
+570 ok   Confirm: done
+570 ok   Receive: done
+570 ok   the draft: 100
+570 ok   Post: done
+570 ok   good, scrapped, waiting, in stock, delivered, open: [100,0,100,0,100,0]
+570 ok   Finish, 8 rejected: done
+570 ok   state: [100,0,8,92,100,0]
+570 ok   Bill for outside work, 8 held: done
+570 ok     named: [["PO-000032",1,"HG-000032"]]
+570      33 answers as calculated, 0 not
+
+#559
+559 ok   fay: reads the item; gets its plans just as they read plans (no): [true,[false]]
+559        filter by the plan: 403 PERMISSION_DENIED
+559 ok   fay: the id of the plan is anywhere in the answers: false
+559 ok   quinn: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   quinn: the id of the plan is anywhere in the answers: true
+559 ok   ines: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   ines: the id of the plan is anywhere in the answers: true
+559 ok   ivo: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   ivo: the id of the plan is anywhere in the answers: true
+559 ok   keira: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   keira: the id of the plan is anywhere in the answers: true
+559 ok   cody: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   cody: the id of the plan is anywhere in the answers: true
+559 ok   martin: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   martin: the id of the plan is anywhere in the answers: true
+559 ok   petra: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   petra: the id of the plan is anywhere in the answers: true
+559 ok   shane: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   shane: the id of the plan is anywhere in the answers: true
+559 ok   paul: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   paul: the id of the plan is anywhere in the answers: true
+559 ok   sara: reads the item; gets its plans just as they read plans (no): [true,[false]]
+559        filter by the plan: 403 PERMISSION_DENIED
+559 ok   sara: the id of the plan is anywhere in the answers: false
+559 ok   finn: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   finn: the id of the plan is anywhere in the answers: true
+559 ok   evan: reads the item; gets its plans just as they read plans (no): [true,[false]]
+559        filter by the plan: 403 PERMISSION_DENIED
+559 ok   evan: the id of the plan is anywhere in the answers: false
+559 ok   ada: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   ada: the id of the plan is anywhere in the answers: true
+559 ok   olive: reads the item; gets its plans just as they read plans (yes): [true,[true]]
+559        filter by the plan: 1
+559 ok   olive: the id of the plan is anywhere in the answers: true
+559 ok   quality manager changes a plan of the item: done
+559 ok   master data renames the item: done
+559 ok   the plans are as they were: [true,true,null]
+559 ok   sales writes a plan: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+559 ok   it stays: "EJOuFM-12_eBzTjB"
+559      operations [[10,"Assemble",true],[20,"Pack",true]]
+559 ok   the receipt by a clerk, who may read plans or not, makes its inspection: [true,true]
+559 ok   Place of pieces: "10 · Assemble · WO-000122"
+559 ok   Place of goods: "MAIN-9RWSTE"
+559 ok   Place of goods, and where they stand: "Shelf 3 at goods in · MAIN-9RWSTE"
+559 ok   fay: Copied From just as they read bills (no): false
+559 ok   quinn: Copied From just as they read bills (yes): true
+559 ok   ines: Copied From just as they read bills (no): false
+559 ok   ivo: Copied From just as they read bills (no): false
+559      keira: does not read operations
+559 ok   cody: Copied From just as they read bills (no): false
+559 ok   martin: Copied From just as they read bills (yes): true
+559 ok   petra: Copied From just as they read bills (yes): true
+559 ok   shane: Copied From just as they read bills (no): false
+559 ok   paul: Copied From just as they read bills (no): false
+559 ok   sara: Copied From just as they read bills (no): false
+559 ok   finn: Copied From just as they read bills (no): false
+559      evan: does not read operations
+559 ok   ada: Copied From just as they read bills (yes): true
+559 ok   olive: Copied From just as they read bills (yes): true
+559      52 answers as calculated, 0 not
+559, the table ok   paul reads the plan, and its checks: [true,false]
+559, the table ok   sara reads the plan, and its checks: [false,false]
+559, the table ok   fay reads the plan, and its checks: [false,false]
+559, the table ok   ines reads the plan, and its checks: [true,true]
+559, the table ok   quinn reads the plan, and its checks: [true,true]
+559, the table ok   paul changes the plan: refused, "You do not have permission to perform this action. Contact your administrator if you need access."
+559, the table      sara {"operation":["plan"],"inspection":["plan","supplier"],"opensPlan":false}
+559, the table      finn {"operation":["plan"],"inspection":["plan","supplier"],"opensPlan":true}
+559, the table      shane {"operation":["plan"],"inspection":["plan","supplier"],"opensPlan":true}
+559, the table      fay {"operation":["plan"],"inspection":["plan","supplier"],"opensPlan":false}
+559, the table      6 answers as calculated, 0 not
+
+On the screens. The inspections on a phone are in output 16; the Chinese half was run by itself
+en-US sara.lane item: restricted 0 plan fields 
+en-US evan.park item: restricted 0 plan fields 
+en-US fay.holt item: restricted 0 plan fields 
+en-US quinn.ross item: restricted 0 plan fields Inspect When Received,Inspect When Made
+en-US shane.cole operation: Copied From false restricted: []
+en-US petra.lind operation: Copied From true restricted: []
+en-US sara.lane operation: Copied From false restricted: [ ' Reported Yes Inspection Plan Restricted record' ]
+en-US fay.holt operation: Copied From false restricted: [ ' Reported Yes Inspection Plan Restricted record' ]
+zh-CN sara.lane item: restricted 0 plan fields 
+zh-CN evan.park item: restricted 0 plan fields 
+zh-CN fay.holt item: restricted 0 plan fields 
+zh-CN quinn.ross item: restricted 0 plan fields 收货时检验,生产完成时检验
+zh-CN shane.cole operation: Copied From false restricted: []
+zh-CN petra.lind operation: Copied From true restricted: []
+zh-CN sara.lane operation: Copied From false restricted: [ '数 0 加工分钟数 0 计划分钟数 0 报工 是 检验方案 受限记录' ]
+zh-CN fay.holt operation: Copied From false restricted: [ '数 0 加工分钟数 0 计划分钟数 0 报工 是 检验方案 受限记录' ]

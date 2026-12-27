@@ -1,6 +1,6 @@
 import { defineHook } from '@objectstack/spec/data';
 import { deliveryLineSaved } from '../logic/goods/deliveries-as-saved.js';
-import { MOVED_LINE_WRITTEN_BY_HAND } from '../posting/drafts.js';
+import { GOODS_LINE_WRITTEN_BY_HAND } from '../posting/drafts.js';
 import { refusals } from '../posting/refusals.js';
 
 export const KeepDeliveryLineWithDraft = defineHook({
@@ -8,7 +8,7 @@ export const KeepDeliveryLineWithDraft = defineHook({
   label: 'A line changes only while its delivery is a draft',
   object: 'erp_delivery_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
-  condition: MOVED_LINE_WRITTEN_BY_HAND,
+  condition: GOODS_LINE_WRITTEN_BY_HAND,
   refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'BARCODE_UNKNOWN', 'BARCODE_NOT_ORDERED', 'BARCODE_OF_ANOTHER_ITEM', 'BARCODE_OF_ANOTHER_UNIT'),
   runAs: 'system', // the status of the delivery is read-only for a person
   handler: deliveryLineSaved,

@@ -536,9 +536,11 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       usedFor.set(source.item.id, used);
       for (const { item } of source.materials) used.push(item);
     }
-    const order = (await bottomUp(items, (item) => [...madeFrom(item).map((material) => material.item), ...(usedFor.get(item.id) ?? [])])).flatMap(({ members }) =>
-      members.sort((a, b) => byBills.get(a)! - byBills.get(b)!),
-    );
+    const order = !usedFor.size
+      ? levels.flatMap(({ members }) => members)
+      : (await bottomUp(items, (item) => [...madeFrom(item).map((material) => material.item), ...(usedFor.get(item.id) ?? [])])).flatMap(({ members }) =>
+          members.sort((a, b) => byBills.get(a)! - byBills.get(b)!),
+        );
     for (const item of order.reverse()) {
       if (only && !only.has(item.id)) continue;
       const waiting = new Map<string, Set<Source>>();

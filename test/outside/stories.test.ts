@@ -112,9 +112,10 @@ describe('Stories of ordering, sending and receiving outside work', () => {
           if (answer.code === 'NO_OUTSIDE_WORK_TO_ORDER') { expect(made).toEqual([]); return { ok: true }; }
           const drafts = ((answer.data?.result ?? answer.data)?.made ?? []) as { order: string; supplier: string }[];
           expect(drafts.map(({ supplier }) => supplier).sort()).toEqual(made.map((id) => SUPPLIERS[model.order(id).partner]).sort());
-          // Rule 273 wants the orders named that hold a part of a piece.
-          const partly = 'partly' in expected ? expected.partly ?? [] : [];
-          for (const id of partly) expect(JSON.stringify((answer.data?.result ?? answer.data)?.partly)).toContain((await room.rows('erp_purchase_order', { id: purchases.get(id) }))[0]!.order_number);
+          // Rule 273: every order whose lines hold a part, and no other.
+          const partly = await Promise.all(('partly' in expected ? expected.partly ?? [] : []).map(async (id) => (await room.rows('erp_purchase_order', { id: purchases.get(id) }))[0]!.order_number as string));
+          const named = (JSON.stringify((answer.data?.result ?? answer.data)?.partly) ?? '').match(/\bPO-\d+/g);
+          expect([...new Set(named)].sort()).toEqual(partly.sort());
           for (const id of made) {
             const { order } = drafts.find(({ supplier }) => supplier === SUPPLIERS[model.order(id).partner])!;
             purchases.set(id, (await room.rows('erp_purchase_order', { order_number: order }))[0]!.id);
@@ -179,6 +180,7 @@ describe('Stories of ordering, sending and receiving outside work', () => {
     const books = async (what: string) => {
       expect(brokenOutside(await outsideBooks(room)), what).toEqual([]);
       await room.workAddsUp();
+      for (const { id, batch_number } of await room.rows('erp_batch')) room.know(batch_number, id); // a received DRAWER brings its own
       await room.addsUp();
       expect(await ordersOutOfBalance(room.rows), what).toEqual([]);
     };
@@ -202,6 +204,11 @@ describe('Stories of ordering, sending and receiving outside work', () => {
             `${what}\n${name} ${operation.name}`,
           ).toEqual([room.idOf(SUPPLIERS[should.supplier!]), should.somethingToSend, ...[should.onOrder, should.sent, should.good, should.scrapped, should.atSupplier, should.ready, should.leftToDo, should.toSend, should.notNeeded].map(n)]);
         }
+      // Rule 124: what each order has reserved.
+      for (const [name, id] of works) {
+        const reserved = (await room.rows('erp_work_order_material', { work_order: id })).map(({ item, reserved_quantity }) => [room.codeOf(item), n(reserved_quantity)] as [string, number]);
+        expect(added(reserved), `${what}\n${name}`).toEqual(added(model.making.order(name).materials.map(({ item, reserved: own }) => [item, n(own)])));
+      }
       for (const [name, id] of purchases) {
         const [order] = await room.rows('erp_purchase_order', { id });
         if (!order) continue;

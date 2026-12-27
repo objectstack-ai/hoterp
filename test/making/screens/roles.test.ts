@@ -44,6 +44,9 @@ describe('Who may do what in production', () => {
     const seen = await shop.words('shopFloor', 'GET', `/data/erp_work_center/${center.id}`);
     expect([seen.status, seen.text.includes('Saw'), seen.text.includes('36.5'), seen.text.includes('hourly_rate')]).toEqual([200, true, false, false]);
 
+    const copied = async (by: Person) => (await shop.words(by, 'GET', `/data/erp_work_order_operation/${assemble}`)).text.includes('"bill_operation"');
+    expect([await copied('shopFloor'), await copied('production')]).toEqual([false, true]);
+
     const started = await press('erp_work_order_operation', 'erp_start_operation', assemble, 'shopFloor');
     expect([yes(started), yes(await shop.stop(started.data.id)), yes(await shop.ask('shopFloor', 'DELETE', `erp_production_report/${report.data.id}`))]).toEqual(['yes', 'yes', 'no']);
 

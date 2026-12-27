@@ -1,0 +1,57 @@
+
+== Monday: the quality manager makes a plan and gives it to an item
+saved: 检验方案“板材：表面和厚度”已创建
+the plan: 板材：表面和厚度 with 2 checks
+saved: 
+the item inspects by: 板材：表面和厚度
+
+== Tuesday: a hundred panels come, and the inspector looks at them on a phone
+Receive: 已生成收货单草稿 PR-000002，包含未收的货物。
+Post: PR-000002 已过账。其中 1 行的货物要先检验，检验完成前谁都不能使用。
+   after the receipt: on hand, waiting, held, usable: [100,100,0,0]
+the phone opens at /
+Start: IN-000005 已开始检验。
+rows to fill in: 4
+Save: 检验单“IN-000005”已更新
+results: not_ok, ok 18.05, ok 17.8, ok 18.2
+Finish with nothing rejected: 
+   the form says: 能撤销。 不合格数量 按基本单位填写。这些货物会被扣留，直到质量主管作出决定。 原因 请选择原因 仅在有不合格品时填写。 问题说明 0/5000 已输入 0 个字符，最多 5000 个 照片 上传图片 不合格品的照片，需要时添加。不合格检验项目的照片会自动带上。 表面 不合格，请填写不合格数量。如果仍要使用这些货物，也请先判定不合格，再由质量主管决定让步接收。 取消 完成 关闭
+a picture is attached: true
+Finish, 8 rejected: IN-000005 已完成。不合格品已扣留：HG-000001。
+   after it: on hand, waiting, held, usable: [100,0,8,92]
+
+== Wednesday: the quality manager decides
+复判合格 {"quantity":"1"}: 决定已记录在 HG-000001。
+让步接收 {"quantity":"1"}: 
+   the form says: 让步接收 货物不合格，但仍然接收。从现在起可以使用。工序中的产品转到下一道工序，或者入库。 数量 按基本单位填写。留空表示全部剩余数量。 原因* 0/2000 已输入 0 个字符，最多 2000 个 原因为必填项 取消 确定 关闭
+让步接收 {"quantity":"1","note":"背面，看不见"}: 决定已记录在 HG-000001。
+报废 {"quantity":"1"}: HG-000001 的货物已由 SM-000007 报废。
+重新检验 {"quantity":"1"}: HG-000001 的货物等待重新检验。
+退回供应商 {"quantity":"4","replacement":true}: 草稿 PR-000003 已生成。
+   after five decisions: on hand, waiting, held, usable: [99,1,4,94]
+decisions: good_after_all 1 , use_as_is 1 , scrap 1 SM-000007, inspect_again 1 
+the clerk posts the return: PR-000003 已过账。
+   after it: on hand, waiting, held, usable: [95,1,0,94]
+   open on the order: 4
+the second inspection: IN-000006 已完成。
+   after it: on hand, waiting, held, usable: [95,0,0,95]
+
+== Thursday: a bad batch of glue
+   it asks: 验收 确定验收 2 张检验单，没有不合格品？此操作不能撤销。有检验项目要填写的检验单会保持不变。 受影响的记录（2）： • IN-000003 • IN-000004 取消 执行 关闭
+Accept, two ticked: 
+   glue on hand, waiting, held, usable: [32.5,0,0,32.5]
+Block Batch: 批次 B-77 已冻结。现有库存：20.000 @ MAIN。已经用掉或卖出的，请看“批次去向”。
+Where Did It Go opens /erp_batch/record/De20UXbjf0DYHpmp
+Unblock Batch: 批次 B-77 可以再次使用。
+
+== Friday: goods put aside by hand, papers, and what the week says
+Hold Goods: 货物已扣留，单号 HG-000002。
+   legs on hand, waiting, held, usable: [50,0,6,44]
+打印标签: 跳到主要内容 HotERP 收起侧边栏 搜索… ⌘ K 1 首页 销售 发货单 采购 采购申请 外协 收货单 供应商物料 库存 现有库存 出入库单 低库存 即将到期的批次 生产 待办工序 外协 进行中 生产工单 已预留用料 领料与退料 报工单 物料清单 工作中心 设备维护 概览 我的维护工单 全部维护工单 日历 近期维护 设备 维护计划 停机记录 设备组 每月停机 各设备的维护工作 领用的备件 退回的备件 各工单领用的备件 各工单退回的备件 质量 概览 待检验 检验单 扣留货物 已冻结的批次 检验方案 供应商质量 扣留原因 基础资料 物料 物料组 仓库 批次 补货设置 客户 供应商 任务 备忘 用户手册 最近使用 QR Quinn Ross 扣留单 HG-000001 打印标签 打印质量投诉 编辑 打印 已解除扣留 HG-000001 PANEL-Z 橡木板 18 毫米 剩余 0 件 批次 — 原因 用料 仓库 Main Warehouse 存放位置 — 负责人 QR Quinn Ross 附件 上传 拖入文件，或 选择文件 创建人 Ines Hart · 3分钟前 更新人 Cody Marsh · 1分钟前
+打印质量投诉: 跳到主要内容 HotERP 收起侧边栏 搜索… ⌘ K 1 首页 销售 发货单 采购 采购申请 外协 收货单 供应商物料 库存 现有库存 出入库单 低库存 即将到期的批次 生产 待办工序 外协 进行中 生产工单 已预留用料 领料与退料 报工单 物料清单 工作中心 设备维护 概览 我的维护工单 全部维护工单 日历 近期维护 设备 维护计划 停机记录 设备组 每月停机 各设备的维护工作 领用的备件 退回的备件 各工单领用的备件 各工单退回的备件 质量 概览 待检验 检验单 扣留货物 已冻结的批次 检验方案 供应商质量 扣留原因 基础资料 物料 物料组 仓库 批次 补货设置 客户 供应商 任务 备忘 用户手册 最近使用 QR Quinn Ross 扣留单 HG-000001 打印标签 打印质量投诉 编辑 打印 Your company, street, postcode and city 质量投诉 HG-000001 供应商 板材厂 物料 橡木板 18 毫米 批次 — 最终不合格数量 7 件 原因 用料 来源单据 PR-000002 问题说明 有划痕，在光下能看到。 附件 上传 拖入文件，或 选择文件 创建人 Ines Hart · 3分钟前 更新人 Cody Marsh · 1分钟前
+打印检验单: 跳到主要内容 HotERP 收起侧边栏 搜索… ⌘ K 1 首页 销售 发货单 采购 采购申请 外协 收货单 供应商物料 库存 现有库存 出入库单 低库存 即将到期的批次 生产 待办工序 外协 进行中 生产工单 已预留用料 领料与退料 报工单 物料清单 工作中心 设备维护 概览 我的维护工单 全部维护工单 日历 近期维护 设备 维护计划 停机记录 设备组 每月停机 各设备的维护工作 领用的备件 退回的备件 各工单领用的备件 各工单退回的备件 质量 概览 待检验 检验单 扣留货物 已冻结的批次 检验方案 供应商质量 扣留原因 基础资料 物料 物料组 仓库 批次 补货设置 客户 供应商 任务 备忘 用户手册 最近使用 QR Quinn Ross 检验单 IN-000005 打印检验单 编辑 此记录在当前状态下不能修改或删除。 打印 Your company, street, postcode and city 检验单 IN-000005 物料 橡木板 18 毫米 数量 100 件 抽检数量 10 件 仓库 Main Warehouse 批次 — 存放位置 — 供应商 板材厂 来源单据 PR-000002 检验方案 板材：表面和厚度 检验项目 # 检验内容 检验方法 第几件 下限 上限 测量单位 测量值 结果 备注 1 表面 对着光看，有没有划痕。 — — — — — 不合格 八块有划痕 2 厚度 — 1 17.8 18.2 mm 18.05 合格 — 3 厚度 — 2 17.8 18.2 mm 17.8 合格 — 4 厚度 — 3 17.8 18.2 mm 18.2 合格 — 合格数量 92 件 不合格数量 8 件 检验员 IH Ines Hart 完成时间 2026年12月26日 下午7:03 备注 — 附件 上传 正在加载附件… 创建人 Cody Marsh · 4分钟前 更新人 Quinn Ross · 3分钟前
+report/erp_supplier_quality: 供应商质量 导出 供应商 物料 单位 月份 已检验数量 不合格数量 不合格率 板材厂 橡木板 18 毫米 件 2026-12 100 7 7.0% 胶业公司 木工胶 千克 2026-12 32.5 0 0.0%
+report/erp_hold_reasons: 扣留原因 导出 原因 类型 单位 月份 数量 扣留次数 用料 库存货物 件 2026-12 7 1 运输损坏 库存货物 件 2026-12 6 1
+dashboard/erp_quality_home: 质量概览 全部刷新 超过 2 天未完成的检验单 0 检验单数 超过 7 天未决定的扣留单 0 扣留次数 有库存的已冻结批次 0 批次数 近 30 天的扣留 原因 类型 单位 数量 扣留次数 用料 库存货物 件 7 1 运输损坏 库存货物 件 6 1
+
+errors of the pages: []

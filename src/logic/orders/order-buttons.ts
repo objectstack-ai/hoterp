@@ -1,7 +1,7 @@
 import type { ActionContext } from '@objectstack/spec/ui';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import type { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
-import { orderLines, takeDocument, takeOrders, type AnyOrder, type OrderLine, type OrderStatus, type TakenOrder } from '../goods/orders.js';
+import { orderLines, takeDocument, takeOrders, writeHowFarBilled, type AnyOrder, type OrderLine, type OrderStatus, type TakenOrder } from '../goods/orders.js';
 import { toBillOn } from '../money/to-bill.js';
 import { takeOutside, writeOnOrder } from '../outside/ordering.js';
 import { pressedBy } from '../pressed.js';
@@ -40,11 +40,12 @@ export const takeOwn = async (ctx: Ctx, object: OrderSide['object'], id: string,
   return { ...order, was };
 };
 
-/** Rule 32, step 5: nothing on the lines of this order is open any more, nor reserved, because no more is reserved than is open. */
+/** Rule 32, step 5: nothing on the lines of this order is open any more, nor reserved, because no more is reserved than is open. So what was kept is all there is to bill. */
 export const endLines = async (ctx: Ctx, { object, field }: OrderSide, id: string) => {
   const Line = rowsOf(ctx, `${object}_line`);
   for (const line of await Line.find({ where: { [field]: id, open_quantity: { $gt: 0 } }, limit: 1000 }))
     await Line.update({ id: line.id, ...toBillOn({ ...line, open_quantity: 0 } as Row), open_quantity: 0, ...(object === 'erp_sales_order' ? { reserved_quantity: 0 } : {}) });
+  await writeHowFarBilled(ctx, object, id);
 };
 
 /** The ticked lines, whose orders are taken in one of these states, each with its `order`. A line that somebody has just deleted is refused. */

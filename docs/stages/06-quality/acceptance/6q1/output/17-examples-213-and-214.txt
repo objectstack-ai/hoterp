@@ -1,0 +1,33 @@
+EX-06-213 and EX-06-214, which joined the examples after the acceptance: on 93179db, 2026-12-27. Script: ex213.mjs. EX-06-214 stopped on a mistake of the script, a field that does not exist. It was tried on c62a7af, output 19
+
+EX-06-213      fields of a line ["hold","material","material_issue"]
+EX-06-213      materials [[1,1,2,2],[2,2,2,2]]
+EX-06-213 ok   Rework 2: done
+EX-06-213 ok   its issue posted: done
+EX-06-213 ok   goes on material: [1]
+EX-06-213 ok   Rework 2: done
+EX-06-213 ok   its issue posted: done
+EX-06-213 ok   goes on material: [2]
+EX-06-213 ok   Return: done
+EX-06-213 ok   its lines: material, quantity, of the hold: [[1,2,true],[2,2,true]]
+EX-06-213 ok   the first line posted: done
+EX-06-213 ok   on hand, waiting, held, usable: [2,0,2,0]
+EX-06-213 ok   used: [0,2]
+EX-06-213      decisions [["rework",0,["taken_back=true"]],["rework",2,["taken_back=false"]]]
+EX-06-213 ok   the issue of the first Rework reversed: refused, "MI-000006 cannot be reversed, because MI-000008 brought some of its goods back. Reverse MI-000008 first."
+EX-06-213 ok   the issue of the second reversed: done
+EX-06-213 ok   on hand, waiting, held, usable: [4,0,4,0]
+EX-06-213 ok   Rework 4: done
+EX-06-213 ok   posted: done
+EX-06-213 ok   on material, quantity: [[1,4]]
+EX-06-213 ok   Issue 3 posted: done
+EX-06-213 ok   on material: [[2,3]]
+EX-06-213 ok   a return of 1 by hand posted: done
+EX-06-213 ok   used: [4,2]
+EX-06-214      STOPPED create erp_purchase_order_line {"purchase_order":"X5PuJlvdwHeae-DY","item":"jEUXmrLiady9oxCx","quantity":4,"price":2,"how_taken":"by_hand"}: 400 INVALID_FIELD Unknown field 'how_taken' on object 'erp_purchase_order_line'
+AT THE END ok   rows that do not agree, ledger: 0
+AT THE END ok   rows that do not agree, stock: 0
+AT THE END ok   rows that do not agree, operations: 0
+AT THE END ok   rows that do not agree, made: 0
+AT THE END ok   rows that do not agree, decided: 0
+AT THE END      26 answers as calculated, 0 not

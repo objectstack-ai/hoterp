@@ -4,7 +4,7 @@ import {
   Receive, ReopenPurchaseOrder,
 } from '../../../actions/index.js';
 import { CONFIRM, CONFIRM_TICKED, COPY, orderFields } from '../order-words.js';
-import { ENTER_BILLS, ENTER_CREDITS, orderMoney, paidInAdvance } from '../money-words.js';
+import { ENTER_BILLS, ENTER_CREDITS, orderMoney, documentsOfOrder, paidInAdvance } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
 const BILL = { erp_bill_purchase_orders: { label: '开账单' }, erp_credit_purchase_orders: { label: ENTER_CREDITS.label } };
@@ -71,5 +71,5 @@ export const erp_purchase_order: ObjectTranslationData = {
   },
   _views: { default: { label: '全部采购订单', bulkActions: { ...bulkActions, ...BILL } }, confirmed: { label: '已确认', bulkActions: BILL }, drafts: { label: '草稿', bulkActions } },
   _sections: { order: { label: '订单' }, lines: { label: '明细' }, more: { label: '其他' } },
-  _relatedLists: { erp_purchase_order_line: { label: '明细' }, ...paidInAdvance('purchase') },
+  _relatedLists: { erp_purchase_order_line: { label: '明细' }, ...documentsOfOrder('purchase'), ...paidInAdvance('purchase') },
 };

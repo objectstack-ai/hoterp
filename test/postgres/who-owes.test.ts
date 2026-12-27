@@ -80,6 +80,30 @@ describe('The credit limit while others work, on PostgreSQL', () => {
     }
   });
 
+  it('Take Approval Back beside Confirm, a delivery and another one who takes it back: each is before it, or refused', async () => {
+    await office.setCredit('NORTH', { credit_limit: 0, on_hold: true });
+    const state = async ({ id }: { id: string }) => (await office.rows('erp_sales_order', { id }))[0];
+    for (let round = 1; round <= 10; round++) {
+      const sold = await order(10);
+      expect(await office.approve(sold)).toMatchObject({ ok: true });
+      const [taken, confirmed] = await Promise.all([office.takeBack(sold), confirm(sold)]);
+      fits(confirmed);
+      // Whoever comes when the order has just been confirmed is told so, and presses again.
+      if (!taken.ok) expect([taken.code, confirmed.ok], taken.message).toEqual(['ORDER_JUST_CHANGED', true]);
+      expect([(await state(sold)).credit_approved_total == null, (await state(sold)).status], `round ${round}`).toEqual([taken.ok, confirmed.ok ? 'confirmed' : 'draft']);
+
+      expect(await office.approve(sold)).toMatchObject({ ok: true });
+      if (!confirmed.ok) expect(await confirm(sold)).toMatchObject({ ok: true });
+      const goodsOut = await office.draftGoods('sales', { with: 'NORTH', warehouse: null, lines: [{ for: sold.lines[0], quantity: 1 }] });
+      const [posted, ...both] = await Promise.all([office.postGoods('sales', goodsOut), office.takeBack(sold), office.takeBack(sold)]);
+      if (!posted.ok) expect(posted, posted.message).toMatchObject({ code: 'CUSTOMER_ON_HOLD' });
+      expect((await office.goodsHead('sales', goodsOut)).status).toBe(posted.ok ? 'posted' : 'draft');
+      expect(both.map(({ ok, code }) => (ok ? 'taken back' : code)).sort(), `round ${round}`).toEqual(['CREDIT_NOT_APPROVED', 'taken back']);
+      expect((await state(sold)).credit_approved_total).toBeNull();
+    }
+    await office.setCredit('NORTH', { credit_limit: null, on_hold: false });
+  });
+
   it('a delivery beside On Hold is posted before it, or refused', async () => {
     await office.setCredit('NORTH', { credit_limit: null });
     for (let round = 1; round <= 10; round++) {

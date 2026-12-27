@@ -31,7 +31,7 @@ interface CreditDrafts extends Proposed<Left> {
 
 /** One draft for each customer or supplier and currency, of 500 lines at most. */
 const insertCredits = async (ctx: Ctx, side: Side, goes: Going[], left: Map<string, LeftOfLine>) => {
-  const { object, field, party: whose } = BILLS[side];
+  const { object, field, party: whose, order_field } = BILLS[side];
   const groups = new Map<string, Going[]>();
   for (const one of goes) {
     const key = JSON.stringify([one.of.bill[whose], one.of.bill.currency]);
@@ -46,7 +46,7 @@ const insertCredits = async (ctx: Ctx, side: Side, goes: Going[], left: Map<stri
       for (const { group, party, currency } of sorted)
         for (const some of inChunks(group, MOST_LINES)) {
           const lines = some.map(({ of: { line }, values }): Omit<Row, 'id'> => ({
-            ...Object.fromEntries(['order_line', 'movement_line', 'item', 'category', 'description', 'tax_rate'].map((name) => [name, line[name] ?? null])), credited_line: line.id, ...values,
+            ...Object.fromEntries(['order_line', order_field, 'movement_line', 'item', 'category', 'description', 'tax_rate'].map((name) => [name, line[name] ?? null])), credited_line: line.id, ...values,
           }));
           const worked = creditAmounts(lines, left, currency).map((amounts, i) => ({ ...lines[i], ...amounts }));
           const { rows, totals } = await creditTaxesOn(ctx, worked, currency);

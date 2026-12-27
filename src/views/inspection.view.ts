@@ -1,12 +1,12 @@
 import { defineView } from '@objectstack/spec';
 
 const data = { provider: 'object' as const, object: 'erp_inspection' };
-/** On a phone: which goods, how much, where they are, and whether somebody has begun. */
+/** On a computer. What a card on a phone shows is `highlightFields` of the object. */
 const columns = [
   { field: 'inspection_number', link: true },
   { field: 'item' },
   { field: 'quantity' },
-  { field: 'where_they_stand' },
+  { field: 'place' },
   { field: 'status' },
   { field: 'kind' },
   { field: 'warehouse' },

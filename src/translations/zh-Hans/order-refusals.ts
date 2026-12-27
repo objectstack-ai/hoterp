@@ -167,7 +167,10 @@ export const ORDER_REFUSALS = {
   },
   RETURN_NAMES_NO_LINE: {
     message: '第 {{line}} 行：退货单只能包含原单据上的行。请删除这一行，或用“退货”重新生成退货单。',
-    reasons: { item: { message: '第 {{line}} 行：退货行的物料和批次必须与原来的行相同。请用“退货”重新生成退货单。' } },
+    reasons: {
+      held: { message: '第 {{line}} 行：退货单只能包含原单据上的行。请删除这一行。{{original}} 的其他货物要用单独的退货单退回：请在 {{original}} 上点“退货”。' },
+      item: { message: '第 {{line}} 行：退货行的物料和批次必须与原来的行相同。请用“退货”重新生成退货单。' },
+    },
   },
   MORE_THAN_MOVED: {
     message: '第 {{line}} 行：{{item}} 的数量 {{quantity}} 太多。{{original}} 收发了 {{moved}}，其中 {{returned}} 已经退回。',

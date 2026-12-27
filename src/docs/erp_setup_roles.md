@@ -71,6 +71,14 @@ If your company adds a permission set that opens items, the items of suppliers, 
 bills of materials and work orders for editing, let it name the fields it is for. A set that names none gives nothing on the fields of these to somebody who also holds a position that keeps them,
 or a part of them.
 
+Some fields name a record that not everybody may open. The sets of HotERP hide these from whoever may not, and everybody has at least one of those sets. A set of your own that opens such records
+has to name the fields, otherwise they stay hidden:
+
+| Your set opens | Name these fields |
+|---|---|
+| Inspection plans | On the item: **Inspect When Received**, **Inspect When a Customer Returns It** and **Inspect When Made**. For reading. If the set is also for choosing the plans of items, for editing: without that, saving a plan on an item is refused |
+| Bills of materials | On the operation of a work order: **Copied From**. For reading |
+
 A set that opens customers shows **On Hold** only with the capability **See which customers are on hold**.
 
 ⚠️ A set that opens these for editing and names no field lets its holders write what is the accounts manager's: the accounts of item groups and

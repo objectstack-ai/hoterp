@@ -19,20 +19,22 @@ with goods for outside work, the bill, which is also the credit, the receipt for
 2. Press **Customize**, and choose **Source**.
 3. Find *Your company, street, postcode and city*. Write your company between the same quotation marks, in one line. Two stars on either side
    make a part bold: `**Maple Lane Furniture**, 12 Maple Lane, Leeds LS1 4AB`.
-4. Change nothing else there, unless you need one of these, near the end:
-   - **Letter paper:** write `"Letter"` for `"A4"`.
-   - **Printed letterhead:** `"top": 15` is the margin at the top in millimetres. Write 45, for example, to leave room for it. If the
+4. Change nothing else there, unless you need one of these:
+   - **Bills that are not tax invoices:** if you write your tax invoices with other software, every bill and credit can say *This is not a tax invoice.* under your
+     company. On the page **Bill**, find that sentence, near the top. The first `"source": "false"` below it keeps the line off. Write `"true"` for `"false"`.
+   - **Letter paper:** near the end, write `"Letter"` for `"A4"`.
+   - **Printed letterhead:** near the end, `"top": 15` is the margin at the top in millimetres. Write 45, for example, to leave room for it. If the
      letterhead names your company, write a single space for the company in step 3.
 5. What you change is kept as a draft. Choose **Overview**, then **Pending**, and press **Publish all**. Print one order to check it.
 
 ## After an Update
 
-The papers you changed are your own from then on. An update of HotERP leaves them as they are, so your header stays. It also means that an
+The papers you changed are your own from then on. An update of HotERP leaves them as they are, so your header stays, and so does *This is not a tax invoice.* It also means that an
 improvement to that paper does not reach you. The notes of a version say when it changes a paper. To have the new one:
 
-1. Open the page in App Studio as above, and copy your header.
+1. Open the page in App Studio as above, and copy your header. Note what else you changed.
 2. Press **Overrides HotERP**, then **Restore package original**.
-3. Write your header again.
+3. Write your header again, and make the other changes again.
 
 A paper that you never changed is always the newest.
 

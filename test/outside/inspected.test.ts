@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { day } from '../fixtures/stock-company';
-import { SupplierQuality } from '../../src/reports/quality.report';
+import { SupplierQuality, WorkshopQuality } from '../../src/reports/quality.report';
+import { chooseDollars } from '../money/accounts-office';
 import { ordersOutOfBalance } from '../orders/balance-of-orders';
 import { holding } from '../quality/held-room';
 import { refused } from './shop';
@@ -13,6 +14,7 @@ describe('Outside work that is inspected', () => {
   let held: ReturnType<typeof holding>;
   beforeAll(async () => {
     room = await openThereAndBack();
+    await chooseDollars(room);
     held = holding(room as unknown as Parameters<typeof holding>[0]);
     const [{ id: responsible }] = await room.rows('sys_user', { email: 'qualitymanager@example.com' }) as [{ id: string }];
     plan = (await room.create('qualityManager', 'erp_inspection_plan', { name: 'Coating', responsible })).id;
@@ -62,7 +64,18 @@ describe('Outside work that is inspected', () => {
     const inspection = await inspectionOf(order, 20);
     expect(inspection).toMatchObject({ kind: 'made', plan, quantity: 10, supplier: room.idOf('Bright Coating'), warehouse: null });
 
+    // Whoever enters the supplier's bill is told of them too (rule 218). The other order has nothing to inspect.
+    const billed = async () => {
+      const { data } = await room.call('accounts', 'POST', '/actions/erp_purchase_order_line/erp_bill_purchase_lines', { params: { _selectedIds: [line, other] } });
+      const { id: draft, lines } = data.drafts[0];
+      expect(lines).toBe(2);
+      await room.good(room.call('accounts', 'DELETE', `/data/erp_purchase_bill/${draft}`));
+      return data.not_settled;
+    };
+    expect(await billed()).toEqual([expect.objectContaining({ line: 1, open: inspection.inspection_number })]);
+
     await finish(inspection.id);
+    expect(await billed()).toBeUndefined();
     expect([await pieces(order, 20), await readyToPack()]).toEqual([[10, 0, 0], 10]);
 
     // The receipt was a mistake: the pieces do not go on, and the inspection says so.
@@ -130,12 +143,15 @@ describe('Outside work that is inspected', () => {
     expect(await takeBack(hold)).toMatchObject(refused('MORE_THAN_WANTED'));
 
     // Rule 219: the second inspection is not counted again.
-    const { data, message } = await room.call('qualityManager', 'POST', '/analytics/dataset/query', {
-      datasetName: SupplierQuality.dataset, selection: { dimensions: SupplierQuality.rows, measures: SupplierQuality.values, runtimeFilter: SupplierQuality.runtimeFilter },
-    });
-    expect(message).toBeUndefined();
-    expect(data.rows.map(({ supplier, item, inspected, not_ok, not_ok_share }: Record<string, unknown>) => [supplier, item, Number(inspected), Number(not_ok), Number(not_ok_share)]))
-      .toEqual([['Oak Works', 'Drawer', 100, 8, 0.08]]);
+    const shown = async ({ dataset, rows, values, runtimeFilter }: typeof SupplierQuality | typeof WorkshopQuality) => {
+      const { data, message } = await room.call('qualityManager', 'POST', '/analytics/dataset/query', { datasetName: dataset, selection: { dimensions: rows, measures: values, runtimeFilter } });
+      expect(message).toBeUndefined();
+      return data.rows.map(({ inspected, not_ok, not_ok_share, ...row }: Record<string, unknown>) => ({ ...row, numbers: [inspected, not_ok, not_ok_share].map(Number) }));
+    };
+    expect(await shown(SupplierQuality)).toMatchObject([{ supplier: 'Oak Works', item: 'Drawer', numbers: [100, 8, 0.08] }]);
+    // The row of the operation says the same.
+    const { name } = await room.operation(order, 10);
+    expect(await shown(WorkshopQuality)).toMatchObject([{ item: 'Drawer', operation_number: 10, operation: name, numbers: [100, 8, 0.08] }]);
 
     const paid = await coated({ scrapped_is_paid: true });
     await room.good(decide(paid.hold, 'scrap', 3));

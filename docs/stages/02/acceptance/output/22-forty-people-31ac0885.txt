@@ -1,0 +1,331 @@
+# Forty people, one step after another (../scripts/README.md), 4 processors, 15 GB, Node 22.24.0, PostgreSQL 17.12, nothing else on the machine, 2026-12-26
+# n1 to n6: HotERP 31ac0885 on 0.0.0-next-20261226081131
+# o1 to o4: HotERP 9d8814e1 on 19.0.0
+# m1 to m3: HotERP e27f6c35, the business code of 9d8814e1, on 0.0.0-next-20261226081131
+# The order was n1 o1 n2 o2 n3 o3 n4 n5, and from 16:00 m1 n6 o4 m2 m3
+
+== n1 on fin, 13:59:11
+n1 on 8133 answers after 15 s, en_US.utf8
+n1 40 people, 135 s: 1680 steps, longest 11.6 s, stood still 0 times; refused: {}
+n1 steady: 1102 steps between 15 and 135 s, 9.2 a second; a step takes 4.3 s in the middle, 95 of 100 within 8.4; all 1680 steps took 184 s
+-- inv
+n1 items 120 | on hand rows 120 | ledger rows 360 | sales orders 120 lines 240 | purchase orders 120 lines 120 | posted deliveries and returns 120 receipts 0
+  more reserved than can be used: nowhere
+0 differences
+-- refused2
+n1: 720 presses, 0 answered with 500 {}, 0 of them done all the same
+
+== o1 on old, 14:02:42
+o1 on 8133 answers after 15 s, en_US.utf8
+o1 nothing answered for 5.4 s, until 14:03:19.607
+o1 nothing answered for 3.4 s, until 14:03:23.737
+o1 nothing answered for 5.5 s, until 14:03:30.799
+o1 nothing answered for 4.8 s, until 14:03:36.749
+o1 nothing answered for 7.1 s, until 14:03:46.313
+o1 nothing answered for 5.0 s, until 14:03:55.688
+o1 nothing answered for 4.5 s, until 14:04:00.780
+o1 nothing answered for 4.4 s, until 14:04:27.617
+o1 nothing answered for 6.1 s, until 14:04:36.624
+o1 nothing answered for 3.6 s, until 14:04:44.876
+o1 nothing answered for 3.1 s, until 14:04:51.361
+o1 nothing answered for 3.4 s, until 14:05:01.411
+o1 nothing answered for 3.0 s, until 14:05:06.963
+o1 nothing answered for 3.3 s, until 14:05:11.781
+o1 nothing answered for 3.6 s, until 14:05:42.616
+o1 40 people, 135 s: 1680 steps, longest 8.8 s, stood still 15 times; refused: {}
+o1 steady: 1277 steps between 15 and 135 s, 10.6 a second; a step takes 4.1 s in the middle, 95 of 100 within 7.7; all 1680 steps took 157 s
+-- inv
+o1 items 120 | on hand rows 120 | ledger rows 360 | sales orders 120 lines 240 | purchase orders 120 lines 120 | posted deliveries and returns 120 receipts 0
+  more reserved than can be used: nowhere
+0 differences
+-- refused2
+o1: 720 presses, 0 answered with 500 {}, 0 of them done all the same
+
+== n2 on fin, 14:05:45
+n2 on 8133 answers after 16 s, en_US.utf8
+n2 40 people, 135 s: 1680 steps, longest 11.7 s, stood still 0 times; refused: {}
+n2 steady: 1120 steps between 15 and 135 s, 9.3 a second; a step takes 4.4 s in the middle, 95 of 100 within 8.3; all 1680 steps took 180 s
+-- inv
+n2 items 120 | on hand rows 120 | ledger rows 360 | sales orders 120 lines 240 | purchase orders 120 lines 120 | posted deliveries and returns 120 receipts 0
+  more reserved than can be used: nowhere
+0 differences
+-- refused2
+n2: 720 presses, 0 answered with 500 {}, 0 of them done all the same
+
+== o2 on old, 14:09:13
+o2 on 8133 answers after 16 s, en_US.utf8
+o2 nothing answered for 5.6 s, until 14:09:51.767
+o2 nothing answered for 3.4 s, until 14:09:55.631
+o2 nothing answered for 5.3 s, until 14:10:02.536
+o2 nothing answered for 4.8 s, until 14:10:08.406
+o2 nothing answered for 7.0 s, until 14:10:17.846
+o2 nothing answered for 5.4 s, until 14:10:27.655
+o2 nothing answered for 4.8 s, until 14:10:32.891
+o2 nothing answered for 5.0 s, until 14:10:43.506
+o2 40 people, 135 s: 1680 steps, longest 9.4 s, stood still 8 times; refused: {}
+o2 steady: 1198 steps between 15 and 135 s, 10.0 a second; a step takes 4.4 s in the middle, 95 of 100 within 7.3; all 1680 steps took 163 s
+-- inv
+o2 items 120 | on hand rows 120 | ledger rows 360 | sales orders 120 lines 240 | purchase orders 120 lines 120 | posted deliveries and returns 120 receipts 0
+  more reserved than can be used: nowhere
+0 differences
+-- refused2
+o2: 720 presses, 0 answered with 500 {}, 0 of them done all the same
+
+== n3 on fin, 14:12:23
+n3 on 8133 answers after 15 s, en_US.utf8
+n3 40 people, 135 s: 1680 steps, longest 10.8 s, stood still 0 times; refused: {}
+n3 steady: 1153 steps between 15 and 135 s, 9.6 a second; a step takes 4.2 s in the middle, 95 of 100 within 7.9; all 1680 steps took 174 s
+-- inv
+n3 items 120 | on hand rows 120 | ledger rows 360 | sales orders 120 lines 240 | purchase orders 120 lines 120 | posted deliveries and returns 120 receipts 0
+  more reserved than can be used: nowhere
+0 differences
+-- refused2
+n3: 720 presses, 0 answered with 500 {}, 0 of them done all the same
+
+== o3 on old, 14:15:44
+o3 on 8133 answers after 16 s, en_US.utf8
+o3 nothing answered for 5.3 s, until 14:16:22.526
+o3 nothing answered for 3.4 s, until 14:16:26.784
+o3 nothing answered for 5.7 s, until 14:16:34.138
+o3 nothing answered for 3.2 s, until 14:16:56.773
+o3 nothing answered for 3.8 s, until 14:17:02.717
+o3 nothing answered for 3.7 s, until 14:17:30.365
+o3 40 people, 135 s: 1680 steps, longest 8.8 s, stood still 6 times; refused: {}
+o3 steady: 1231 steps between 15 and 135 s, 10.3 a second; a step takes 4.4 s in the middle, 95 of 100 within 7.1; all 1680 steps took 159 s
+-- inv
+o3 items 120 | on hand rows 120 | ledger rows 360 | sales orders 120 lines 240 | purchase orders 120 lines 120 | posted deliveries and returns 120 receipts 0
+  more reserved than can be used: nowhere
+0 differences
+-- refused2
+o3: 720 presses, 0 answered with 500 {}, 0 of them done all the same
+
+== n4 on fin, 14:18:51
+n4 on 8133 answers after 15 s, en_US.utf8
+n4 40 people, 135 s: 1680 steps, longest 12.6 s, stood still 0 times; refused: {}
+n4 steady: 1105 steps between 15 and 135 s, 9.2 a second; a step takes 4.4 s in the middle, 95 of 100 within 8.0; all 1680 steps took 186 s
+-- inv
+n4 items 120 | on hand rows 120 | ledger rows 360 | sales orders 120 lines 240 | purchase orders 120 lines 120 | posted deliveries and returns 120 receipts 0
+  more reserved than can be used: nowhere
+0 differences
+-- refused2
+n4: 720 presses, 0 answered with 500 {}, 0 of them done all the same
+
+== n5 on fin, 14:22:23
+n5 on 8133 answers after 16 s, en_US.utf8
+n5 40 people, 135 s: 1680 steps, longest 11.0 s, stood still 0 times; refused: {}
+n5 steady: 1107 steps between 15 and 135 s, 9.2 a second; a step takes 4.4 s in the middle, 95 of 100 within 8.0; all 1680 steps took 184 s
+-- inv
+n5 items 120 | on hand rows 120 | ledger rows 360 | sales orders 120 lines 240 | purchase orders 120 lines 120 | posted deliveries and returns 120 receipts 0
+  more reserved than can be used: nowhere
+0 differences
+-- refused2
+n5: 720 presses, 0 answered with 500 {}, 0 of them done all the same
+
+== m1 on mix, 16:00:32
+m1 on 8133 answers after 13 s, en_US.utf8
+m1 40 people, 135 s: 2240 steps, longest 8.4 s, stood still 0 times; refused: {}
+m1 steady: 1569 steps between 15 and 135 s, 13.1 a second; a step takes 3.1 s in the middle, 95 of 100 within 6.3; all 2240 steps took 175 s
+-- inv
+m1 items 160 | on hand rows 160 | ledger rows 480 | sales orders 160 lines 320 | purchase orders 160 lines 160 | posted deliveries and returns 160 receipts 0
+  more reserved than can be used: nowhere
+0 differences
+-- refused2
+m1: 960 presses, 0 answered with 500 {}, 0 of them done all the same
+
+== n6 on fin, 16:03:52
+n6 on 8133 answers after 16 s, en_US.utf8
+n6 40 people, 135 s: 1680 steps, longest 11.5 s, stood still 0 times; refused: {}
+n6 steady: 1174 steps between 15 and 135 s, 9.8 a second; a step takes 4.1 s in the middle, 95 of 100 within 8.1; all 1680 steps took 171 s
+-- inv
+n6 items 120 | on hand rows 120 | ledger rows 360 | sales orders 120 lines 240 | purchase orders 120 lines 120 | posted deliveries and returns 120 receipts 0
+  more reserved than can be used: nowhere
+0 differences
+-- refused2
+n6: 720 presses, 0 answered with 500 {}, 0 of them done all the same
+
+== o4 on old, 16:07:11
+o4 on 8133 answers after 15 s, en_US.utf8
+o4 nothing answered for 4.6 s, until 16:07:48.554
+o4 nothing answered for 3.2 s, until 16:07:52.193
+o4 nothing answered for 5.5 s, until 16:07:59.323
+o4 nothing answered for 4.5 s, until 16:08:04.921
+o4 nothing answered for 6.0 s, until 16:08:13.454
+o4 nothing answered for 5.0 s, until 16:08:23.603
+o4 nothing answered for 4.2 s, until 16:08:28.288
+o4 nothing answered for 3.1 s, until 16:08:38.850
+o4 nothing answered for 4.4 s, until 16:08:55.388
+o4 nothing answered for 6.6 s, until 16:09:04.472
+o4 nothing answered for 5.0 s, until 16:09:13.807
+o4 nothing answered for 4.5 s, until 16:09:18.808
+o4 nothing answered for 4.4 s, until 16:09:28.806
+o4 nothing answered for 3.1 s, until 16:09:32.427
+o4 nothing answered for 5.1 s, until 16:09:39.063
+o4 nothing answered for 4.3 s, until 16:09:44.363
+o4 nothing answered for 4.7 s, until 16:09:52.530
+o4 nothing answered for 3.3 s, until 16:10:01.692
+o4 nothing answered for 4.0 s, until 16:10:07.855
+o4 40 people, 135 s: 1680 steps, longest 8.3 s, stood still 19 times; refused: {}
+o4 steady: 1280 steps between 15 and 135 s, 10.7 a second; a step takes 4.0 s in the middle, 95 of 100 within 7.4; all 1680 steps took 152 s
+-- inv
+o4 items 120 | on hand rows 120 | ledger rows 360 | sales orders 120 lines 240 | purchase orders 120 lines 120 | posted deliveries and returns 120 receipts 0
+  more reserved than can be used: nowhere
+0 differences
+-- refused2
+o4: 720 presses, 0 answered with 500 {}, 0 of them done all the same
+
+== m2 on mix, 16:10:10
+m2 on 8133 answers after 12 s, en_US.utf8
+m2 40 people, 135 s: 2240 steps, longest 9.1 s, stood still 0 times; refused: {}
+m2 steady: 1635 steps between 15 and 135 s, 13.6 a second; a step takes 3.0 s in the middle, 95 of 100 within 5.9; all 2240 steps took 172 s
+-- inv
+m2 items 160 | on hand rows 160 | ledger rows 480 | sales orders 160 lines 320 | purchase orders 160 lines 160 | posted deliveries and returns 160 receipts 0
+  more reserved than can be used: nowhere
+0 differences
+-- refused2
+m2: 960 presses, 0 answered with 500 {}, 0 of them done all the same
+
+== m3 on mix, 16:13:25
+m3 on 8133 answers after 13 s, en_US.utf8
+m3 40 people, 135 s: 2240 steps, longest 8.1 s, stood still 0 times; refused: {}
+m3 steady: 1654 steps between 15 and 135 s, 13.8 a second; a step takes 2.9 s in the middle, 95 of 100 within 5.6; all 2240 steps took 164 s
+-- inv
+m3 items 160 | on hand rows 160 | ledger rows 480 | sales orders 160 lines 320 | purchase orders 160 lines 160 | posted deliveries and returns 160 receipts 0
+  more reserved than can be used: nowhere
+0 differences
+-- refused2
+m3: 960 presses, 0 answered with 500 {}, 0 of them done all the same
+
+# One person alone, the same steps, each done 25 times: middle and slowest, in ms (overload/steps.mjs). mix is e27f6c35 on next, fin 31ac0885 on next, old 9d8814e1 on 19.0.0. A second go of each on the same database
+mix | item                     |    17 |    21
+mix | movement                 |    26 |    29
+mix | movement line            |    45 |    49
+mix | change movement line     |    47 |    52
+mix | post movement            |   105 |   112
+mix | sales order, 2 lines     |   137 |   148
+mix | confirm sales order      |   126 |   140
+mix | deliver                  |    92 |    99
+mix | change delivery line     |    50 |    56
+mix | post delivery            |   154 |   200
+mix | customer                 |    17 |    20
+mix | purchase order, 1 line   |    86 |    92
+mix | confirm purchase order   |   103 |   111
+mix | receive                  |    90 |    96
+mix | all fourteen             |  1094 |
+fin | item                     |    18 |    21
+fin | movement                 |    27 |    32
+fin | movement line            |    49 |    58
+fin | change movement line     |    57 |   101
+fin | post movement            |   192 |   212
+fin | sales order, 2 lines     |   157 |   176
+fin | confirm sales order      |   188 |   205
+fin | deliver                  |   143 |   153
+fin | change delivery line     |    63 |    69
+fin | post delivery            |   222 |   237
+fin | customer                 |    19 |    26
+fin | purchase order, 1 line   |   102 |   115
+fin | confirm purchase order   |   177 |   190
+fin | receive                  |   134 |   145
+fin | all fourteen             |  1547 |
+old | item                     |    15 |    16
+old | movement                 |    24 |   101
+old | movement line            |    56 |   132
+old | change movement line     |   100 |   134
+old | post movement            |   169 |   248
+old | sales order, 2 lines     |   201 |   223
+old | confirm sales order      |   239 |   251
+old | deliver                  |   145 |   213
+old | change delivery line     |   101 |   138
+old | post delivery            |   301 |   378
+old | customer                 |    15 |    17
+old | purchase order, 1 line   |    91 |   171
+old | confirm purchase order   |   211 |   245
+old | receive                  |   141 |   226
+old | all fourteen             |  1807 |
+
+# An import of 5,000 items beside other people (overload/impbeside.sh with crowd2.mjs), one run each. fin: 31ac0885 on next, old: 9d8814e1 on 19.0.0. With 40 people and 90 s each paused about ten seconds before every step, with 240 s nobody paused
+fin, 0 people beside it, import on the screen: 8 s, requests 1 200 | Import Item | 1. Upload | 2. Mapping | 3. Preview | Import Complete | 5000 created | Close | Close
+  in the database 5000
+im_ib on 8134 answers after 17 s, en_US.utf8
+pressed 16:32:56
+old, 0 people beside it, import on the screen: 22 s, requests 1 200 | Import Item | 1. Upload | 2. Mapping | 3. Preview | Import Complete | 5000 created | Close | Close
+  in the database 5000
+im_ic on 8134 answers after 17 s, en_US.utf8
+pressed 16:34:20
+fin, 40 people beside it, import on the screen: 7 s, requests 1 200 | Import Item | 1. Upload | 2. Mapping | 3. Preview | Import Complete | 5000 created | Close | Close
+  in the database 5000
+fin 40 people, 90 s: 560 steps, longest 1.9 s, stood still 2 times; refused: {}
+fin steady: 287 steps between 15 and 90 s, 3.8 a second; a step takes 0.3 s in the middle, 95 of 100 within 1.4; all 560 steps took 169 s
+im_id on 8134 answers after 17 s, en_US.utf8
+pressed 16:37:49
+old, 40 people beside it, import on the screen: 37 s, requests 1 200 | Import Item | 1. Upload | 2. Mapping | 3. Preview | Import Complete | 5000 created | Close | Close
+  in the database 5000
+old 40 people, 90 s: 560 steps, longest 2.2 s, stood still 2 times; refused: {}
+old steady: 289 steps between 15 and 90 s, 3.9 a second; a step takes 0.3 s in the middle, 95 of 100 within 1.1; all 560 steps took 164 s
+im_ie on 8134 answers after 18 s, en_US.utf8
+pressed 16:41:16
+fin, 40 people beside it, import on the screen: 54 s, requests 1 200 | Import Item | 1. Upload | 2. Mapping | 3. Preview | Import Complete | 5000 created | Close | Close
+  in the database 5000
+fin 40 people, 240 s: 2240 steps, longest 13.4 s, stood still 0 times; refused: {}
+fin steady: 1776 steps between 15 and 240 s, 7.9 a second; a step takes 5.0 s in the middle, 95 of 100 within 9.9; all 2240 steps took 279 s
+im_if on 8134 answers after 19 s, en_US.utf8
+pressed 16:46:38
+old, 40 people beside it, import on the screen: 290 s, requests 1 200 | Import Item | 1. Upload | 2. Mapping | 3. Preview | Import Complete | 5000 created | Close | Close
+  in the database 5000
+old 40 people, 240 s: 2758 steps, longest 11.3 s, stood still 5 times; refused: {}
+old steady: 2150 steps between 15 and 240 s, 9.6 a second; a step takes 4.5 s in the middle, 95 of 100 within 7.8; all 2758 steps took 291 s
+CHAIN3
+
+# The steps of one person alone, the go before the one above the imports (added afterwards)
+mix | item                     |    17 |    19
+mix | movement                 |    26 |    36
+mix | movement line            |    45 |    52
+mix | change movement line     |    49 |    54
+mix | post movement            |   107 |   121
+mix | sales order, 2 lines     |   138 |   168
+mix | confirm sales order      |   123 |   155
+mix | deliver                  |    91 |   104
+mix | change delivery line     |    51 |    74
+mix | post delivery            |   158 |   182
+mix | customer                 |    17 |    20
+mix | purchase order, 1 line   |    88 |   140
+mix | confirm purchase order   |   102 |   117
+mix | receive                  |    88 |    99
+mix | all fourteen             |  1099 |
+fin | item                     |    18 |    23
+fin | movement                 |    25 |    33
+fin | movement line            |    46 |    63
+fin | change movement line     |    54 |    61
+fin | post movement            |   183 |   200
+fin | sales order, 2 lines     |   149 |   180
+fin | confirm sales order      |   178 |   208
+fin | deliver                  |   136 |   143
+fin | change delivery line     |    59 |    65
+fin | post delivery            |   211 |   235
+fin | customer                 |    17 |    22
+fin | purchase order, 1 line   |    96 |   103
+fin | confirm purchase order   |   166 |   200
+fin | receive                  |   128 |   135
+fin | all fourteen             |  1466 |
+old | item                     |    16 |    21
+old | movement                 |    24 |   111
+old | movement line            |    61 |   136
+old | change movement line     |   102 |   140
+old | post movement            |   174 |   241
+old | sales order, 2 lines     |   208 |   222
+old | confirm sales order      |   242 |   261
+old | deliver                  |   149 |   228
+old | change delivery line     |   106 |   139
+old | post delivery            |   300 |   409
+old | customer                 |    15 |    44
+old | purchase order, 1 line   |   100 |   175
+old | confirm purchase order   |   215 |   244
+old | receive                  |   145 |   220
+old | all fourteen             |  1857 |
+
+# One person alone, a button that is refused at once, pressed 25 times: the middle one (overload/early.mjs)
+mix | confirm sales order again      | 79 ms | 409
+mix | confirm purchase order again   | 78 ms | 409
+mix | post movement again            | 75 ms | 409
+fin | confirm sales order again      | 136 ms | 409
+fin | confirm purchase order again   | 129 ms | 409
+fin | post movement again            | 128 ms | 409

@@ -67,11 +67,17 @@ export const refuseOutsideLine = async (
   if (!operation.supplier) throw refusal('no_supplier');
   if (operation.supplier !== order.supplier) throw refusal('other_supplier', { supplier: (await byId(ctx, 'erp_supplier', [operation.supplier], ['name'])).get(operation.supplier)!.name });
   if (line.unit !== item.base_unit) throw refusal('other_unit');
+  // Half a piece could never be received, also where the service has more decimals than what is made. A whole number always fits, and most lines have one.
+  if (whole(line.quantity) % 1e5) {
+    const { code, decimals } = (await byId(ctx, 'erp_item', [work.product], ['code', 'decimals'])).get(work.product)!;
+    if (whole(line.quantity) % 10 ** (5 - Number(decimals)))
+      throw refusal(Number(decimals) ? 'decimals' : 'whole', { product: code, quantity: String(Number(line.quantity)), decimals: String(decimals) });
+  }
   if (!line.warehouse) throw { code: 'LINE_WAREHOUSE_MISSING', params: { line: params.line, item: item.code } };
 };
 
 /**
- * What is printed for the supplier, by the id of the line: 'WO-000012 · 20 Coat · FRAME Frame' and the instructions. Confirm keeps it, as it keeps where to deliver, so that a
+ * What is printed for the supplier, by the id of the line. Confirm keeps it, as it keeps where to deliver, so that a
  * paper that was sent out can be printed again. Only of lines that order something.
  */
 export const worksToDo = async (ctx: Ctx, lines: Row[], { orders, operations }: TakenOutside): Promise<Map<string, string>> => {
@@ -80,14 +86,12 @@ export const worksToDo = async (ctx: Ctx, lines: Row[], { orders, operations }: 
     return operation ? [{ line, operation, work: orders.get(operation.work_order)! }] : [];
   });
   const products = await byId(ctx, 'erp_item', works.map(({ work }) => work.product), ['code', 'name']);
-  return new Map(works.map(({ line, operation, work }) => {
-    const title = workTitle(work, operation, products.get(work.product)!);
-    return [line.id, operation.instructions ? title + '\n' + operation.instructions : title];
-  }));
+  return new Map(works.map(({ line, operation, work }) => [line.id, workToDo(work, operation, products.get(work.product)!)]));
 };
-/** Which work a line buys, 'WO-000012 · 20 Coat · FRAME Frame'. */
-export const workTitle = (work: Pick<WorkOrder, 'order_number'>, operation: Pick<Operation, 'operation_number' | 'name'>, { code, name }: Pick<AppRecord<'erp_item'>, 'code' | 'name'>): string =>
-  [work.order_number, titleOf(operation), code + ' ' + name].join(' · ');
+/** What a line buys, from the draft on: 'WO-000012 · 20 Coat · FRAME Frame', and the instructions of the operation as they are now. */
+export const workToDo = (
+  work: Pick<WorkOrder, 'order_number'>, operation: Pick<Operation, 'operation_number' | 'name'> & { instructions?: string | null }, { code, name }: Pick<AppRecord<'erp_item'>, 'code' | 'name'>,
+): string => [work.order_number, titleOf(operation), code + ' ' + name].join(' · ') + (operation.instructions ? '\n' + operation.instructions : '');
 
 /** Cancel, while a receipt in force names a line for outside work. */
 export const refuseReceived = async (ctx: Ctx, purchase_order: string): Promise<void> => {
@@ -168,7 +172,7 @@ export const outsideOnOrderLine = async (ctx: LineHook, taken: LineOfDraft): Pro
   const service = (await ctx.api.object('erp_item').findOne({ where: { id: step.service } }))!;
   if (typed('unit') && line.item === service.id && line.unit !== service.base_unit) throw { code: 'LINE_NOT_FOR_OPERATION', reason: 'other_unit', params: { ...params, item: service.code } };
   keep({ item: service.id, unit: service.base_unit });
-  if (chosen) keep({ work_to_do: workTitle(work, step, (await ctx.api.object('erp_item').findOne({ where: { id: work.product } }))!) });
+  if (chosen) keep({ work_to_do: workToDo(work, step, (await ctx.api.object('erp_item').findOne({ where: { id: work.product } }))!) });
   if (!line.warehouse || (chosen && !typed('warehouse')))
     keep({ warehouse: work.product_warehouse || line.warehouse || (await ctx.api.object('erp_purchase_order').findOne({ where: { id } }))?.warehouse || null });
 };
@@ -245,7 +249,8 @@ const LIVE = [{ status: 'released' }, { status: 'draft', first_released_at: { $n
  * says what does not fit. The refusal names five orders at most.
  */
 const refuseUsedOutside = async (ctx: Ctx, field: 'supplier' | 'work_center' | 'service', id: string, name: string): Promise<void> => {
-  const naming = { [field]: id, service: { $ne: null }, $or: LIVE.map((state) => ({ work_order: state })) } as AppWhere<'erp_work_order_operation'>;
+  const names = field === 'service' ? { service: id } : { [field]: id, service: { $ne: null } };
+  const naming = { ...names, $or: LIVE.map((state) => ({ work_order: state })) } as AppWhere<'erp_work_order_operation'>;
   const operations = await allOf(ctx, 'erp_work_order_operation', naming, ['work_order'] satisfies AppFieldName<'erp_work_order_operation'>[]);
   const works = await byId(ctx, 'erp_work_order', operations.map(({ work_order }) => work_order), ['order_number']);
   const orders = [...works.values()].map(({ order_number }) => order_number!).sort(compare);

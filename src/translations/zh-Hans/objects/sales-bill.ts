@@ -1,5 +1,5 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { ChangeSalesBillDueDate, CreditSalesBill, PostSalesBill, PrintSalesBill, ReverseSalesBill } from '../../../actions/index.js';
+import { ChangeSalesBillDueDate, CreditSalesBill, PostSalesBill, PrintSalesBill, ReceiveForSalesBill, ReverseSalesBill } from '../../../actions/index.js';
 import { billFields, billLists, billSections, CHANGE_DUE_DATE, MAKE_CREDITS, NOT_POSTED, post, POST_TICKED, reverse, REVERSE_BILL } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
@@ -25,6 +25,14 @@ export const erp_sales_bill: ObjectTranslationData = {
   _actions: {
     erp_post_sales_bill: { ...post('bill_number', '账单'), successMessage: '{{ record.bill_number }} 已过账。', texts: NOT_POSTED, refusals: refusalsOf(PostSalesBill) },
     erp_reverse_sales_bill: { ...reverse('bill_date', REVERSE_BILL, '账单'), successMessage: '{{ record.bill_number }} 已由 {{ result.bill_number }} 冲销。', refusals: refusalsOf(ReverseSalesBill) },
+    erp_receive_for_sales_bill: {
+      label: '收款',
+      description: '为 {{ record.bill_number }} 的未结金额生成收款单草稿。实际收到的金额不同时，请在草稿上修改，然后过账。',
+      submitText: '生成草稿',
+      params: { money_account: { label: '资金账户', helpText: '款项进入哪个账户。可以在草稿上修改。' } },
+      successMessage: '已生成草稿 {{ result.number }}，请核对后过账。',
+      refusals: refusalsOf(ReceiveForSalesBill),
+    },
     erp_change_sales_bill_due_date: { ...CHANGE_DUE_DATE, successMessage: '{{ record.bill_number }} 的到期日已修改。', refusals: refusalsOf(ChangeSalesBillDueDate) },
     erp_credit_sales_bill: {
       ...MAKE_CREDITS,

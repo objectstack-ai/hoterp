@@ -893,6 +893,9 @@ Rules 207, 219.
 
 ### EX-06-186 A return of more than what is good
 
+**Withdrawn on 27 December 2026.** Nobody can add the line of 92 to the draft of 8: a return of a receipt has only the lines that a button
+made (rule 214). EX-06-215 takes its place.
+
 A receipt for a purchase order brings 100 PANEL into MAIN, where 20 others lie; Finish with 8 rejected. *Return* is pressed on the receipt.
 Somebody changes the draft to 100 and posts it. *Return to Supplier* 8 is pressed on the hold, a line of 92 of the same receipt line is added to
 its draft, and it is posted.
@@ -1186,3 +1189,171 @@ finished, five each with 0, 1, 2 and 3 rejected, while 20 clerks each post an is
 **Answer.** 30 pieces come into stock, 60 wait and 30 are held. On hand is never below zero. 15 issues are posted in all, and 5 are refused.
 
 Rules 204, 210, 211.
+
+## Goods that are inspected, held or blocked: found by the acceptance of part 6Q-1
+
+In these the numbers stand beside the steps. *Usable* is on hand less waiting less held.
+
+### EX-06-204 How much to look at, and values at the limit
+
+OIL in litres with 3 decimals. Plan: 7.5 %, at least 2; *Temperature*, measured, −2.5 to −0.5, on 3 pieces; *Clean*, yes or no.
+
+- Receipts of 33.6, 12 and 1.5: to look at 3 (2.52), 2 (0.9, so *at least*) and 1.5 (never more than there is). Each has 4 rows.
+- LAMP with 0 decimals and the same plan, a receipt of 2: 2 rows of *Temperature* and 1 of *Clean*, to look at 2.
+- On the 33.6: −2.5 is OK, −0.5 is OK, −0.49999 is not OK. −2.500001 is refused, six decimals.
+- Finish is refused: while *Clean* has no result; while −0.49999 has no note; then with nothing rejected; with 1.2345 rejected; with 33.7 rejected; with 1.234 rejected and no reason.
+- Finish with 1.234 rejected for *material*: on hand 33.6, held 1.234, usable 32.366.
+
+Rules 201, 205, 206, 207.
+
+### EX-06-205 One batch in two warehouses, blocked
+
+GLUE in kg, in batches, inspected when received by a plan without checks. Everything is batch B1.
+
+| Step | MAIN on hand | waiting | held | usable here | SHOP on hand | held | usable here |
+|---|---|---|---|---|---|---|---|
+| Receipt of 40 | 40 | 40 | 0 | 0 | 0 | 0 | 0 |
+| *Split* 15 off, Finish it with 5 rejected | 40 | 25 | 5 | 10 | 0 | 0 | 0 |
+| Transfer 11 to SHOP | refused | | | | | | |
+| Transfer 10 to SHOP | 30 | 25 | 5 | 0 | 10 | 0 | 10 |
+| Issue 1 from MAIN | refused | | | | | | |
+| *Block Batch*; issue 1 from SHOP | refused | | | | 10 | 0 | 10 |
+| *Hold Goods* 4 in SHOP | 30 | 25 | 5 | 0 | 10 | 4 | 6 |
+| Receipt of 8 more | 38 | 33 | 5 | 0 | 10 | 4 | 6 |
+| *Scrap* 5 on the first hold | 33 | 33 | 0 | 0 | 10 | 4 | 6 |
+| Transfer 6 from SHOP to MAIN | 39 | 33 | 0 | 6 | 4 | 4 | 0 |
+| Issue 6 from MAIN | refused | | | | | | |
+| *Unblock Batch*, issue 6 from MAIN | 33 | 33 | 0 | 0 | 4 | 4 | 0 |
+
+Rules 204, 208, 212, 213, 215.
+
+### EX-06-206 Back to the supplier, a replacement, and everything reversed
+
+An order for 60 PANEL, one receipt of 60, inspected. No other receipt of this supplier.
+
+| Step | On hand | Held | Usable | Left on the hold | Open on the order |
+|---|---|---|---|---|---|
+| Finish, 9 rejected | 60 | 9 | 51 | 9 | 0 |
+| *Good after All* 2 | 60 | 7 | 53 | 7 | 0 |
+| *Return to Supplier* 4, replacement wanted; the draft | 60 | 7 | 53 | 7 | 0 |
+| *Return to Supplier* 4 more | | | | refused: 3 can be offered | |
+| The draft is posted | 56 | 3 | 53 | 3 | 4 |
+| *Return* on the receipt offers 53; 54 without the hold | | | | refused | |
+| Reverse the receipt | | | | refused, names the return | |
+| *Use as Is* 3 | 56 | 0 | 56 | 0, decided | 4 |
+| Reverse the return | 60 | 4 | 56 | 4, open | 0 |
+| Supplier quality: 60 inspected, 7 not OK, 11.7 % | | | | | |
+| Reverse the receipt | 0 | 0 | 0 | cancelled | 60 |
+
+Afterwards the supplier has no row.
+
+Rules 38, 213, 214, 216, 219.
+
+### EX-06-207 Bought for a customer
+
+A sales order line for 20 CHAIR, nothing in stock. A purchase order line for 30 names it.
+
+| Step | On hand | Waiting | Held | Reserved for the line | Free |
+|---|---|---|---|---|---|
+| Receipt of 30 | 30 | 30 | 0 | 0 | 0 |
+| Finish, 12 rejected | 30 | 0 | 12 | 18 | 0 |
+| *Good after All* 3 | 30 | 0 | 9 | 20 | 1 |
+| *Use as Is* 9 | 30 | 0 | 0 | 20 | 10 |
+
+Rules 45, 207, 213.
+
+### EX-06-208 Counting what waits and is held
+
+50 BOLT in MAIN from opening stock. *Inspect Goods* 20, *Hold Goods* 6: usable 24.
+
+- A count that finds 25 is refused and names the inspection and the hold. With 26 it is posted: on hand 26, usable 0.
+- *Hold Goods* 1 is refused then.
+- A second count finds 26. Before it is posted *Scrap* 6 is pressed: the line has to be counted again. It finds 20 and is posted without a difference. On hand 20, all waiting.
+
+Rules 212, 217.
+
+### EX-06-209 What waits is on its way
+
+SCREW has a reorder level of 40 in MAIN. On hand 30: 25 wait and 5 are held. An order for 10 more is open. *Projected* is 0 + 25 + 10 = 35, so SCREW is low. After the 25 are accepted it is still 35. After *Use as Is*
+5 it is 40. GLUE, in batches, with a level of 5: 8 wait. *Projected* is 8. The batch is blocked: *Projected* is 0. Unblocked: 8.
+
+Rule 218.
+
+### EX-06-210 Percentages that end in a half
+
+One supplier, item PLATE, this month: two receipts of 10 and 6; of the 10, 1 is rejected. 16 inspected, 1 not OK: 6.25 %, shown 6.3 %. A stock movement with the reason *purchase* and without a supplier, 8, all rejected and 3 *good after
+all*: a row of its own, 8, 5, 62.5 %. Then *received without inspection* is set for the supplier: a receipt of 4 makes no inspection and is usable at once, and the row stays.
+
+Rules 202, 219.
+
+### EX-06-211 What is inspected and what is not
+
+GEAR has plan P *when received* and plan R *when a customer returns it*. Each of these is 3 pieces:
+
+| Posted | Inspections |
+|---|---|
+| opening stock; found; made; a transfer | none |
+| a stock movement with the reason *purchase* | one by P, 3 |
+| a stock movement with the reason *returned by customer* | one by R, 3 |
+| a receipt for an order with two lines of GEAR, 1 and 2 | two by P, 1 and 2 |
+| a return of 2 from a customer's delivery | one by R, 2 |
+| the reversal of an issue | none |
+
+Rules 202, 203.
+
+### EX-06-212 Forty people put aside the same goods
+
+100 NUT in MAIN. Forty people press *Hold Goods* 3 at once, and twenty of them issue 2 at the same time. If h holds and i issues are taken: 3h + 2i is at most 100, more than 97 or everything was taken, and on hand is 100 − 2i, held 3h.
+
+Rules 204, 212.
+
+## Added after the acceptance
+
+### EX-06-213 The same item on two materials (part 6Q-2)
+
+MAIN holds 4 LEG, all held on one hold. A released work order has two materials LEG, of 2 and 2, by hand. *Rework* 2 for it, posted, and
+again *Rework* 2, posted. *Return*, and only its first line is kept and posted. Then the issue of the first *Rework* is reversed, and then
+that of the second.
+
+In another case MAIN holds 7 LEG, 4 of them held, and the materials are of 2 and 3. *Rework* 4, posted, then *Issue* 3, posted. A return
+written by hand has 1 LEG and names the item only.
+
+**Answer.** The first *Rework* goes on the first material and the second on the second (rule 110). *Return* makes a draft with two lines of
+2, both of the hold: the first for the first material, the second for the second. After Post 2 are on hand and held, the first material has
+used 0 and the second 2, and the first *Rework* is marked as taken back. The reversal of its issue is refused and names the return. That of
+the second is posted: 4 on hand, 4 held.
+
+In the other case the 4 go on the first material and the 3 on the second. All that the first has used is out from the hold, so the line goes
+on the second: posted, and it has used 2.
+
+Rules 110, 113, 214.
+
+### EX-06-214 A receipt that cannot be taken back (part 6Q-2)
+
+LEG has the plan LOOK for what is received here. 4 LEG are ordered from Board Mill and received, and all 4 are rejected. *Rework* 4 for a
+released work order that needs 4, posted. *Return* 4, posted. *Use as Is* 4 with a note. Then the return, the issue and the receipt are
+reversed, one after the other as far as they can be, and then *Return* is pressed on the receipt.
+
+**Answer.** The return is not reversed: nothing is left on the hold. The issue is not reversed before the return, nor the receipt before the
+issue; its refusal says that the goods were decided since and names a return to the supplier. That return of 4 is posted: none on hand.
+
+Rules 38, 214, 216.
+
+### EX-06-215 The rest goes back on a return of its own
+
+In place of EX-06-186. A receipt for a purchase order brings 100 PANEL into MAIN, where 20 others lie; Finish with 8 rejected. *Return* is
+pressed on the receipt. Somebody changes the draft to 100 and posts it. They set it back to 92 and leave it. *Return to Supplier* 8 is pressed
+on the hold, a line of 92 PANEL for the same order line is added to its draft by hand, and it is posted. The line is deleted, and both drafts
+are posted.
+
+In another case 100 PANEL come from Board Mill without an order into MAIN, where 20 others lie as well, 8 are rejected, and *Return to
+Supplier* 8 is pressed. A line of 92 PANEL without a hold is added to its draft, and it is posted.
+
+**Answer.** *Return* offers 92. The return of 100 is refused, though 112 are usable: 8 of that receipt line are held. The message names the
+hold. The draft with the added line is refused: Post names line 2 and says that a return only has lines of the document it returns. After both
+drafts are posted the receipt line has *returned* 100, 20 are on hand and usable, and nothing is held.
+
+In the other case the draft is an issue with the reason *returned to supplier*, and the line can be added: posted, 20 on hand and usable,
+nothing is held.
+
+Rules 38, 204, 213, 214.

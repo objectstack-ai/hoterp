@@ -14,7 +14,10 @@ describe('Bills from suppliers, refused and allowed', () => {
   afterEach(async () => {
     await office.billsAddUp();
     await office.ordersAddUp();
+    await mayExceed(0);
   });
+  const mayExceed = async (may_exceed_percent: number) =>
+    expect(await office.call('masterData', 'PATCH', `/data/erp_item/${office.idOf('DESK')}`, { may_exceed_percent })).toMatchObject({ ok: true });
 
   const desks = async (quantity: number, came = quantity, { price = 100, ...others }: { price?: number | null; [field: string]: unknown } = {}) => {
     const order = await office.bought({ lines: [{ item: 'DESK', quantity, price }], ...others });
@@ -146,14 +149,13 @@ describe('Bills from suppliers, refused and allowed', () => {
       expect(await office.progress(order.line)).toEqual({ billed: 0, to_bill: 5, not_here: 0 });
     });
 
-    it('takes the price, the tax rate and the discount of the paper, and what another item may exceed its order by', async () => {
-      await office.call('masterData', 'PATCH', `/data/erp_item/${office.idOf('DESK')}`, { may_exceed_percent: 10 });
+    it('takes the price, the tax rate and the discount of the paper, and what came beyond the order', async () => {
+      await mayExceed(10);
       const tax = await office.rate(20);
-      const order = await desks(10);
+      const order = await desks(10, 11);
       const draft = await office.draftPurchaseBill({ lines: [{ order_line: order.line, quantity: 11, price: 110, discount: 10, tax }] });
       await office.posted(draft);
       expect(await office.sums(draft)).toEqual([1089, 217.8, 1306.8]);
-      await office.call('masterData', 'PATCH', `/data/erp_item/${office.idOf('DESK')}`, { may_exceed_percent: 0 });
     });
 
     it('counts all lines of a bill, and what is billed already, against the order', async () => {
@@ -349,7 +351,7 @@ describe('Bills from suppliers, refused and allowed', () => {
     const [line] = await office.billLines(draft);
     expect(await office.editBillLine(line.id, { quantity: 6 })).toMatchObject({ ok: true });
     await office.withPaper(draft);
-    expect(await office.postBill(draft)).toMatchObject({ ...NEEDS_ACCEPTANCE, message: expect.stringMatching(/6 DESK would be billed, and at most 5 may be received/) });
+    expect(await office.postBill(draft)).toMatchObject({ ...NEEDS_ACCEPTANCE, message: expect.stringMatching(/6 DESK would be billed, and at most 5 are here or still to come/) });
     expect(await office.accept(draft)).toMatchObject({ ok: true });
     expect(await office.postBill(draft)).toMatchObject({ ok: true });
   });
@@ -442,6 +444,37 @@ describe('Bills from suppliers, refused and allowed', () => {
     expect(await office.lines(draft)).toEqual([[2, UNITS.box, 8, 16]]);
     await office.posted(draft);
     expect(await office.progress(order.lines[0])).toEqual({ billed: 400, to_bill: 0, not_here: 0 });
+  });
+
+  it('a price in another unit is dearer only when it is above the exact price of the order and above what Bill gives', async () => {
+    const bill = async (line: string, price: number, discount = 0) => office.postBill(await office.withPaper(await office.draftPurchaseBill({ lines: [{ order_line: line, quantity: 1, unit: UNITS.litre, price, discount }] })));
+    const ordered = async (values: { unit: string; price: number; discount?: number }) => (await office.bought({ lines: [{ item: 'OIL', quantity: 10, ...values }] })).lines[0];
+    // 2.00 ÷ 3.78541 is 0.5283444 a litre, and Bill gives 0.52834. 0.55615 less 5 % is 0.5283425, and 0.55616 less 5 % is 0.528352.
+    const gallons = await ordered({ unit: UNITS.usGallon, price: 2 });
+    expect(await bill(gallons, 0.55615, 5)).toMatchObject({ ok: true });
+    expect(await bill(gallons, 0.52834)).toMatchObject({ ok: true });
+    expect(await bill(gallons, 0.55616, 5)).toMatchObject(NEEDS_ACCEPTANCE);
+    expect(await bill(gallons, 0.52835)).toMatchObject(NEEDS_ACCEPTANCE);
+    // 123.34613 ÷ 1.0005 is 123.2844878 a litre, and Bill gives 123.28449, which is above it by its rounding only.
+    const cans = await ordered({ unit: UNITS.can, price: 123.34613 });
+    expect(await bill(cans, 123.28449)).toMatchObject({ ok: true });
+    expect(await bill(cans, 123.2845)).toMatchObject(NEEDS_ACCEPTANCE);
+    // 2.00 less 10 % is 0.4755099 a litre, and what Bill gives less 10 % is 0.475506.
+    const cheaper = await ordered({ unit: UNITS.usGallon, price: 2, discount: 10 });
+    // 0.5005 less 5 % is 0.475475. A new line without a discount takes the 10 % of the order: 0.52834 is what Bill gives, and 0.52835 less 10 % is 0.475515.
+    expect(await bill(cheaper, 0.5005, 5)).toMatchObject({ ok: true });
+    expect(await bill(cheaper, 0.52834)).toMatchObject({ ok: true });
+    expect(await bill(cheaper, 0.52835)).toMatchObject(NEEDS_ACCEPTANCE);
+  });
+
+  it('a refused price is shown with as many decimals as tell it from that of the order', async () => {
+    const order = await office.bought({ lines: [{ item: 'OIL', quantity: 10, unit: UNITS.usGallon, price: 2 }] });
+    const said = async (price: number, discount: number) =>
+      (await office.postBill(await office.withPaper(await office.draftPurchaseBill({ lines: [{ order_line: order.lines[0], quantity: 1, unit: UNITS.litre, price, discount }] })))).message;
+    // 0.53036 less 0.38 % is 0.528344632, and Bill gives 0.52834. In five decimals they are the same.
+    expect(await said(0.53036, 0.38)).toContain('0.528345 for OIL is more than the 0.52834 it was ordered at');
+    expect(await said(0.6, 0)).toContain('0.6 for OIL is more than the 0.52834 it was ordered at');
+    expect(await said(10, 0)).toContain('10 for OIL is more than the 0.52834 it was ordered at');
   });
 
   describe('What is brought over from a spreadsheet', () => {

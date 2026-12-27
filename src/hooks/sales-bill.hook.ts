@@ -11,12 +11,12 @@ export const BILL_WRITTEN_BY_HAND = P`previous == null || (record.net == previou
  * command of the platform that works out company amounts again needs it, and always writes a rate. A person can write none of these fields.
  */
 export const BILL_LINE_WRITTEN_BY_HAND =
-  'previous == null ? record.line_number == null : (record.rate_date == previous.rate_date && (record.exchange_rate != null || previous.exchange_rate == null) && record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity)';
+  'previous == null ? record.line_number == null : (record.rate_date == previous.rate_date && (record.exchange_rate != null || previous.exchange_rate == null) && record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity && record.document_status == previous.document_status)';
 
 /** As above, for the hook after that one, by which time a new line has its number. A new line of an ordinary bill has its `rate_date` too by then, so there is nothing left to do for it.
  * There is nothing to do either when the hook of the bill writes the date of a corrected rate to every line. */
 export const CREDIT_LINE_WRITTEN_BY_HAND =
-  P`previous == null ? record.rate_date == null : (record.rate_date == previous.rate_date && (record.exchange_rate != null || previous.exchange_rate == null) && record.tax == previous.tax)`;
+  P`previous == null ? record.rate_date == null : (record.rate_date == previous.rate_date && (record.exchange_rate != null || previous.exchange_rate == null) && record.tax == previous.tax && record.document_status == previous.document_status)`;
 
 /** Rule 8 for bills and credits to customers, and what is written as they are saved. ⛔ Cards write in src/logic/money/ and not here. A new refusal is the one thing to add to this file. */
 export const KeepSalesBillWithDraft = defineHook({

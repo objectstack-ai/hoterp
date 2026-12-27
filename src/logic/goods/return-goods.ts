@@ -83,7 +83,7 @@ const makeReturn = async (input: Replaced | null | undefined, ctx: GoodsContext,
     const kept = Object.fromEntries([DOC.party, 'warehouse', ...(kind === 'delivery' ? ['delivery_address'] : [])].map((field) => [field, original[field]]));
     const made = await Document.insert({ ...kept, kind: 'return', last_line_number: left.length }) as Row;
     const drafts = left.map(({ line, quantity }, i) => ({
-      [DOC.field]: made.id, line_number: i + 1, order_line: line.order_line, item: line.item, batch: line.batch, base_unit: line.base_unit,
+      [DOC.field]: made.id, line_number: i + 1, order_line: line.order_line, [DOC.order_field]: line[DOC.order_field] ?? null, item: line.item, batch: line.batch, base_unit: line.base_unit,
       ...written(line, quantity), base_quantity: fromWhole(quantity), returned_line: line.id, replacement_wanted: mayReplace(line),
     }));
     for (const some of inChunks(drafts, 100)) await Line.insert(some);

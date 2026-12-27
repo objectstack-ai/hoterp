@@ -892,6 +892,8 @@ names 35 LEG as short. Assemble 2, then Assemble 1.
 
 **Answer.** Assemble 2 is refused, names LEG and says that the stock allows 1. Assemble 1 is posted: LEG 46, reserved 45, free 1.
 
+EX-04-142 has the answer with part 4B, where Release reserves for the work order too.
+
 Rules 42, 116.
 
 ### EX-04-92 A pail for one job (4B)
@@ -1473,3 +1475,14 @@ Rules 118, 120.
 | 5 | *Weld* 5 good | refused, 4 are wanted |
 
 Rules 107, 115, 116.
+
+## Added after the acceptance
+
+### EX-04-142 A customer's legs, and the order's own (4B)
+
+As EX-04-91, with part 4B, where Release reserves for the work order what is free (rule 124). EX-04-91 has the answer without it.
+
+**Answer.** Release reserves 5 LEG for the order and names 35 as short. Assemble 2 is refused, names LEG and says that the stock allows 1.
+Assemble 1 is posted and takes 4 of the order's 5: LEG 46, reserved 45 for NORTH and 1 for the order, free 0. Still needed 36, short 35.
+
+Rules 42, 116, 124.

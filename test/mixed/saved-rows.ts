@@ -11,8 +11,8 @@ const OBJECTS = config.objects!.map(({ name, fields }) => ({ name, fields: Objec
 const NUMBERS = ['movement_number', 'order_number', 'issue_number', 'report_number', 'receipt_number', 'run_number', 'inspection_number', 'hold_number'];
 /** They name what they came from, and have a number of their own all the same. */
 const OF_QUALITY = ['erp_inspection', 'erp_hold'];
-/** A row belongs to the first of these that it has, and is named after it. */
-const PARENTS = ['bill', 'work_order', 'stock_movement', 'sales_order', 'purchase_order', 'purchase_receipt', 'material_issue', 'report', 'hold', 'inspection'];
+/** A row belongs to the first of these that it has, and is named after it. The receipt comes before the order: a line of it names both. */
+const PARENTS = ['bill', 'work_order', 'stock_movement', 'purchase_receipt', 'sales_order', 'purchase_order', 'material_issue', 'report', 'hold', 'inspection'];
 /** What ../../src/data/ does not hold: what a hook writes anew, and who is asked last. */
 const LEFT_OUT = new Set(['words', 'slot', 'attempt', 'notice_title', 'notice_message']);
 

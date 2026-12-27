@@ -1,0 +1,36 @@
+CROWD      for example Write Off refused: SB-000133 has been reversed, or reverses another document, so nothing of it is written off.
+CROWD      for example Write Off refused: SB-000133 has been reversed, or reverses another document, so nothing of it is written off.
+CROWD      for example reverse a bill refused: SB-000133 has already been reversed.
+CROWD      for example Bill refused: Already on these drafts: SB-000138.
+CROWD      for example Undo refused: SB-000133 and its reversal stay matched.
+CROWD      for example Undo refused: SB-000133 and its reversal stay matched.
+CROWD      for example Bill refused: Already on these drafts: SB-000162.
+CROWD      for example post a payment refused: Line 1: SB-000133 has been reversed, or reverses another document. Delete the line.
+CROWD      for example post a payment refused: Line 1: SB-000133 has been reversed, or reverses another document. Delete the line.
+CROWD      for example Match refused: SB-000136 has been reversed, or reverses another document, so it is matched with nothing else.
+CROWD      for example Match refused: SB-000136 has been reversed, or reverses another document, so it is matched with nothing else.
+CROWD      for example reverse a bill refused: SB-000134 has already been reversed.
+CROWD      for example reverse a payment refused: CP-000078 has already been reversed.
+CROWD      without a pause, 45 s: done 132, refused in words 79, middle 5037 ms, 95 of 100 within 13734 ms, longest 15492 ms
+CROWD      Bill: {"ok":10,"NOTHING_TO_BILL":12} middle 4118 ms, longest 6880 ms
+CROWD      post a bill: {"ok":52} middle 5754 ms, longest 7781 ms
+CROWD      deliver: {"ok":16} middle 13943 ms, longest 15492 ms
+CROWD      Write Off: {"ok":22,"NOT_WRITTEN_OFF":7} middle 4211 ms, longest 6938 ms
+CROWD      reverse a bill: {"ok":12,"ALREADY_REVERSED":2} middle 5638 ms, longest 7371 ms
+CROWD      post a credit: {"ok":8} middle 5219 ms, longest 6904 ms
+CROWD      Undo: {"NOT_UNDONE":15,"ok":1} middle 4496 ms, longest 7469 ms
+CROWD      post a payment: {"PAYMENT_NOT_POSTED":32,"ok":4} middle 4465 ms, longest 7306 ms
+CROWD      Match: {"ok":6,"NOT_MATCHED":10} middle 5026 ms, longest 7568 ms
+CROWD      reverse a payment: {"ok":1,"ALREADY_REVERSED":1} middle 5450 ms, longest 5450 ms
+CROWD ok   answers with an error of the server: 0
+CROWD ok   rows that do not agree, open amounts and their entries: 0
+CROWD ok   rows that do not agree, open for more than the amount or with the other sign: 0
+CROWD ok   rows that do not agree, matches that do not cancel out: 0
+CROWD ok   rows that do not agree, open on some day for more than the amount: 0
+CROWD ok   rows that do not agree, bills posted without the open item of their total: 0
+CROWD ok   rows that do not agree, payments whose items are not their amount: 0
+CROWD ok   rows that do not agree, billed on lines of sales orders: 0
+CROWD ok   rows that do not agree, billed on lines of purchase orders: 0
+CROWD ok   rows that do not agree, more billed to a customer than was delivered: 0
+CROWD ok   rows that do not agree, totals that are not net and tax: 0
+CROWD ok   rows that do not agree, stock and its ledger: 0

@@ -1,12 +1,14 @@
 interface LinesToRead {
   objectName: string;
   relationshipField: string;
+  /** The field of this record that `relationshipField` has, where it is not the id. */
+  relationshipValueField?: string;
   columns: string[];
   /** Where a document has several tables, each says how it is called and what orders it. */
   title?: { en: string; 'zh-Hans': string };
-  sortBy?: string;
+  sortBy?: string | string[];
   /** Which of the lines, where two tables show some each. */
-  filter?: { field: string; operator: 'equals'; value: string }[];
+  filter?: ({ field: string; operator: 'not_equals'; value: string } | { field: string; operator: 'in'; value: string[] })[];
 }
 
 /**
@@ -33,7 +35,7 @@ export const linesToRead = (
     children: [
       {
         type: 'record:related_list' as const,
-        properties: { ...list, sort: [{ field: sortBy, order: 'asc' as const }], limit: 50, title },
+        properties: { ...list, sort: [sortBy].flat().map((field) => ({ field, order: 'asc' as const })), limit: 50, title },
       },
     ],
   },

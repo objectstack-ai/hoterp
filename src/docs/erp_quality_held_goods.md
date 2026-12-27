@@ -17,6 +17,9 @@ Goods are held in two ways:
 Pieces that were rejected at an operation of a work order are listed here too, with their **Work Order** and **Operation**: see
 [Pieces at an Operation](#pieces-at-an-operation).
 
+Nobody can delete held goods, not even the owner of the installation: the goods would stay blocked with nothing to decide about. If they are right after all, a
+quality manager presses **Good after All**.
+
 ## Putting Goods Aside
 
 Stock clerks, stock managers, inspectors, quality managers and whoever fetches materials can do this, also on a phone in the warehouse.
@@ -95,7 +98,12 @@ what is left of the receipt line. If nothing is left, HotERP names the returns o
 - The goods stay with you: press **Use as Is** and say why, or **Scrap**.
 
 The line on the draft belongs to the held goods. So its item and batch stay, its quantity can only be lowered, and the document keeps its type, its reason
-and its warehouse. The date, the note and lines for other goods can be changed as usual.
+and its warehouse. The date and the note can be changed as usual.
+
+**Can other goods go on the same draft?** That depends on what the draft is:
+
+- **A return of a receipt** takes no other lines. What else goes back of that receipt goes on a return of its own: press **Return** on the receipt.
+- **A stock movement** does. Add a line for the other goods. It takes them from what is usable, not from what is held.
 
 ## Reworking Goods
 
@@ -142,11 +150,12 @@ What does not need a work order, such as sorting the goods or tightening a screw
 | **… was made by hand. Choose the plan …** | Goods that somebody put aside have no plan yet. Choose one under **Inspect Again**. |
 | **Choose the supplier who gets the goods back** | HotERP does not know where the goods came from. Choose a supplier. |
 | **… so it can only be less** | The quantity of a line for held goods cannot go up again. Delete the line and press the button that the message names on the held goods once more. |
-| **… is not released yet**, **… is being changed** | A rework is for a released work order. Have production release it, or choose another one. |
+| **… has not been released yet. Release it first.**, **… is being changed** | A rework is for a released work order. Have production release it, or choose another one. |
 | **… good at … are too many** | After **Take Back** the operation would have more good pieces than the order wants, because others were made in their place. Ask Production to raise the quantity of the order. |
 | **The pieces were received for …, which is being changed** | Ask Purchasing to confirm the purchase order again. Then press **Scrap** or **Take Back** once more. |
 | **With these pieces … would have … received** | The purchase order is for less since the pieces were scrapped. Ask Purchasing to raise its quantity, or leave them scrapped. |
 | **Only a decision to scrap pieces … is taken back** | Goods in stock that were scrapped come back when a stock manager reverses the document that the decision names. |
 | **Not enough … of them are held** | The goods are there, but held. Ask the person the message names. |
 | **… has taken goods from … Reverse it first** | Reverse the document that is named, then the receipt. If some goods of a rework came back, reverse that return before the issue. |
+| **… can no longer be reversed: goods that … took from … came back, and somebody has decided about them since** | The receipt stays as it is. To send the goods back to the supplier, press **Return** on the receipt. Goods that came in with a stock movement are issued with the reason **Returned to Supplier**. |
 | **… brought … back to …, so it cannot be reversed** | You have decided about these goods since they came back. The return stays. If you scrapped them, reverse the scrapping first. |

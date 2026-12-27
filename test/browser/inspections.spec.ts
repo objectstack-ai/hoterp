@@ -87,6 +87,23 @@ test('an inspector accepts what only needs a look, several at a time, and splits
   expect((await room.inspections({ source_record: third.source_record })).map(({ quantity }) => quantity)).toEqual([15, 5]);
 });
 
+// Goods whose inspection or hold is gone would wait or be held for good, and no permission set stops whoever registered first.
+test('the owner of the installation has no button that makes or deletes an inspection or held goods', async ({ page }) => {
+  const { id } = await waiting('PANEL', 10);
+  const hold = (await room.finished((await waiting('PANEL', 10)).id, 4)).hold_id as string;
+  await openAs(page, room.app, room.app.owner, 'erp_inspection/view/to_inspect');
+  for (const [object, record, view] of [['erp_inspection', id, 'to_inspect'], ['erp_hold', hold, 'open']]) {
+    await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/${object}/record/${record}`);
+    const main = page.getByRole('main');
+    await main.getByRole('button', { name: /^More/ }).first().click();
+    await expect(page.getByRole('menuitem', { name: /^Edit|^Print|^Share/ }).first()).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: /^Delete/ })).toHaveCount(0);
+    await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/${object}/view/${view}`);
+    await expect(main.getByRole('row').nth(1)).toBeVisible();
+    await expect(page.getByRole('button', { name: /^New/ })).toHaveCount(0);
+  }
+});
+
 test('a quality manager writes a plan with its checks and gives it to an item', async ({ page }) => {
   await openAs(page, room.app, room.users.qualityManager, 'erp_inspection_plan');
   await button(page, 'New Inspection Plan').or(button(page, 'New')).first().click();
@@ -118,6 +135,18 @@ test('a quality manager writes a plan with its checks and gives it to an item', 
   await expect.poll(async () => (await room.rows('erp_item', { id: room.idOf('LEG') }))[0].inspect_when_received).toBe(plan.id);
   const leg = await waiting('LEG', 40);
   expect(leg.plan).toBe(plan.id);
+});
+
+test('somebody of Sales is shown nothing restricted on an item that has an inspection plan', async ({ page, browser }) => {
+  expect(await room.call('qualityManager', 'PATCH', `/data/erp_item/${room.idOf('OIL')}`, { inspect_when_received: room.idOf('LOOK') })).toMatchObject({ ok: true });
+  const record = `erp_item/record/${room.idOf('OIL')}`;
+  const manager = await browser.newPage();
+  await openAs(manager, room.app, room.users.qualityManager, record);
+  await expect(manager.getByText('Inspect When Received').first()).toBeVisible();
+  await manager.close();
+  await openAs(page, room.app, room.users.sales, record);
+  await expect(page.getByText('Planning', { exact: true }).first()).toBeVisible();
+  for (const what of ['Inspect When Received', 'Restricted record']) await expect(page.getByText(what)).toHaveCount(0);
 });
 
 test.describe('in Chinese', () => {

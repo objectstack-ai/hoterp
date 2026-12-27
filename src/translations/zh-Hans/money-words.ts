@@ -1,4 +1,5 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { orderOfLine } from './order-words.js';
 import { atMostFiveDecimals } from './words.js';
 
 /** What bills, payments and open items of both sides have in common: the Chinese of `src/objects/money.ts`. */
@@ -46,6 +47,8 @@ export const billFields = (side: Side) => ({
   net: { label: '不含税金额' },
   tax: { label: '税额' },
   total: { label: '合计', help: '含税。' },
+  [side === 'sales' ? 'receivable' : 'payable']: { label: ITEM[side] },
+  open_amount: { label: '未结金额', help: '还没有结清的部分。' },
   company_amount: { label: '本币金额', help: '按账单日期的汇率，把合计折算成公司本币。' },
   exchange_rate: EXCHANGE_RATE,
   accounting_export: ACCOUNTING_EXPORT,
@@ -67,6 +70,7 @@ export const billLineFields = (side: Side) => ({
   name: { label: '名称' },
   line_number: { label: '行号' },
   order_line: { label: '订单行' },
+  ...orderOfLine(side === 'sales' ? 'sales_order' : 'purchase_order'),
   movement_line: { label: '出入库明细', help: '没有订单的收发货物。' },
   credited_line: { label: '退账的明细行', help: '用于贷项单：它更正的已过账账单上的明细行。' },
   price_only: { label: '仅退价款', help: '只退钱，不退货：已开账单的数量不变。' },
@@ -160,7 +164,19 @@ export const openItemFields = (side: Side) => ({
   currency: { label: '币种' },
   amount: { label: '金额' },
   open_amount: { label: '未结金额', help: '还没有结清的部分。' },
+  paid_amount: { label: side === 'sales' ? '已收金额' : '已付金额', help: `${PAID[side]}和定金结清的部分。` },
+  credited_amount: { label: '贷项单抵销金额', help: '账单和贷项单互相抵销的部分。' },
+  written_off_amount: { label: '冲减金额' },
+  payment_state: {
+    label: `${PAID[side]}状态`,
+    options: side === 'sales'
+      ? { open: '未收', partly_paid: '部分收款', paid: '已收清', credited: '已用贷项单抵销', written_off: '已冲减' }
+      : { open: '未付', partly_paid: '部分付款', paid: '已付清', credited: '已用贷项单抵销', written_off: '已冲减' },
+  },
   order: { label: ORDER[side], help: '预先付款的订单。' },
+  deposit_paid: { label: side === 'sales' ? '已收' : '已付' },
+  deposit_used: { label: '已使用' },
+  deposit_left: { label: '剩余' },
 }) satisfies Fields;
 
 type Lists = NonNullable<ObjectTranslationData['_relatedLists']>;
@@ -169,10 +185,14 @@ export const openItemLists = (side: Side): Lists =>
     ? { erp_receivable_entry: { label: '明细账' }, erp_customer_payment_line: { label: '收付款' } }
     : { erp_payable_entry: { label: '明细账' }, erp_supplier_payment_line: { label: '收付款' } });
 /** On an order: the money that was paid before its bill. */
+export const documentsOfOrder = (side: Side): Lists =>
+  (side === 'sales'
+    ? { erp_delivery_line: { label: '发货和退货' }, erp_sales_bill_line: { label: '账单和贷项单' } }
+    : { erp_purchase_receipt_line: { label: '收货和退货' }, erp_purchase_bill_line: { label: '账单和贷项单' } });
 export const paidInAdvance = (side: Side): Lists =>
   (side === 'sales'
-    ? { erp_receivable: { label: '定金' }, erp_customer_payment_line: { label: '预收款' } }
-    : { erp_payable: { label: '定金' }, erp_supplier_payment_line: { label: '预付款' } });
+    ? { erp_receivable: { label: '定金' } }
+    : { erp_payable: { label: '定金' } });
 
 export const entryFields = (side: Side) => ({
   entry_date: { label: '日期' },
@@ -181,6 +201,7 @@ export const entryFields = (side: Side) => ({
   currency: { label: '币种' },
   kind: { label: '类型', options: { posted: '过账', matched: '核销', written_off: '冲减' } },
   match_number: { label: '核销号' },
+  settled_with: { label: '核销对象', help: '与它核销的付款、定金或贷项单，或者账单。' },
   reason: { label: '原因', options: WRITE_OFF_REASONS },
   ...source,
   reverses: { label: '撤销的记录' },
@@ -197,7 +218,7 @@ export const PARTY_MONEY_SECTION = { money: { label: '账单与收付款' } };
 
 /** On both orders. */
 export const orderMoney = {
-  billed: { label: '开账单进度', help: '订购的数量中，有多少在已过账的账单上，已扣除退账的数量。', options: { nothing: '未开', partly: '部分已开', all: '全部已开' } },
+  billed: { label: '开账单进度', help: '留下的和还要收发的数量全部在已过账的账单上时，就是“全部”。退账的数量已扣除。', options: { nothing: '未开', partly: '部分已开', all: '全部已开' } },
   tax: { label: '税额' },
   total_with_tax: { label: '含税合计' },
   taxed_by_rate: { label: '各税率的计税金额' },
@@ -246,8 +267,8 @@ export const ENTER_BILLS = {
   resultDialog: {
     ...MAKE_BILLS.resultDialog,
     description: '请把草稿与纸质单据核对，填写对方账单号和单据上的合计，然后过账。',
-    fields: { ...MAKE_BILLS.resultDialog.fields, not_traded: '未包含：不是已过账的收货或采购', no_party: '未包含：没有填写供应商，视为已结清' },
-    columns: { drafts: { ...MAKE_BILLS.resultDialog.columns.drafts, party: '供应商' } },
+    fields: { ...MAKE_BILLS.resultDialog.fields, not_settled: '已包含在草稿中，但仍待检或被扣留', not_traded: '未包含：不是已过账的收货或采购', no_party: '未包含：没有填写供应商，视为已结清' },
+    columns: { drafts: { ...MAKE_BILLS.resultDialog.columns.drafts, party: '供应商' }, not_settled: { document: '采购订单或出入库单', line: '行号', item: '物料', open: '检验单或扣留单' } },
   },
   texts: { ...MAKE_BILLS.texts, not_traded: { message: '不是已过账的收货或采购。' }, no_party: { message: '没有填写供应商，视为已结清。' } },
 };

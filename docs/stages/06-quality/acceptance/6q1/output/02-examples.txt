@@ -1,0 +1,347 @@
+EX-06-101 ok   on hand, waiting, held, usable: [100,100,0,0]
+EX-06-101 ok   Start: done
+EX-06-101 ok   to look at, rows: [10,4]
+EX-06-103 ok   receipt: done
+EX-06-103 ok   inspections: [40,10]
+EX-06-103 ok   PANEL: [50,50,0,0]
+EX-06-103 ok   LEG: [60,0,0,60]
+EX-06-103 ok   the answer says 2: 2
+EX-06-104 ok   LEG: [50,20,0,30]
+EX-06-101 ok   Finish, 8 rejected: done
+EX-06-101 ok   on hand, waiting, held, usable: [100,0,8,92]
+EX-06-101 ok   issue of 93: refused, "Not enough PANEL-O1JK6Q in MAIN-O1JK6H: 93 asked, 100 on hand, and 8 of them are held (HG-000009, ask Quinn Ross)."
+EX-06-101 ok   issue of 92: done
+EX-06-101 ok   on hand, waiting, held, usable: [8,0,8,0]
+EX-06-101 ok   ledger: [100,-92]
+EX-06-106 ok   issue of 31: refused, "Not enough PANEL-O1JK75 in MAIN-O1JK72: 31 asked, 130 on hand, and 100 of them wait for inspection (IN-000025, ask Quinn Ross)."
+EX-06-105 ok   own use: refused, "Not enough PANEL-O1JK74 in MAIN-O1JK70: 1 asked, 100 on hand, and 100 of them wait for inspection (IN-000026, ask Quinn Ross)."
+EX-06-106 ok   issue of 30: done
+EX-06-106 ok   on hand, waiting, held, usable: [100,100,0,0]
+EX-06-102 ok   inspections of each: [0,1,0,1,0,0]
+EX-06-102 ok   PANEL on hand, waiting: [25,10]
+EX-06-102 ok   LEG usable: 5
+EX-06-105 ok   scrap by a manager: refused, "Not enough PANEL-O1JK74 in MAIN-O1JK70: 1 asked, 100 on hand, and 100 of them wait for inspection (IN-000026, ask Quinn Ross)."
+EX-06-105 ok   transfer: refused, "Not enough PANEL-O1JK74 in MAIN-O1JK70: 1 asked, 100 on hand, and 100 of them wait for inspection (IN-000026, ask Quinn Ross)."
+EX-06-107 ok   Fill in Batches: done
+EX-06-107 ok   lines: [["L1",10],[null,2]]
+EX-06-105 ok   delivery: refused, "Not enough PANEL-O1JK74 in MAIN-O1JK70: 1 asked, 100 on hand, and 100 of them wait for inspection (IN-000026, ask Quinn Ross)."
+EX-06-111 ok   value 17.8: done
+EX-06-111 ok   value 18.2: done
+EX-06-111 ok   value 18.201: done
+EX-06-111 ok   value 17.79: done
+EX-06-111 ok   results: ["ok","ok","not_ok","not_ok"]
+EX-06-112 ok   Start: done
+EX-06-112 ok   rows: ["Surface","Thickness 1","Thickness 2"]
+EX-06-112 ok   to look at: 2
+EX-06-113 ok   Finish: refused, "Enter a result for Thickness 3."
+EX-06-114 ok   Finish, nothing rejected: refused, "Enter how much is rejected, because Surface is not OK. To use the goods all the same, reject them: a quality manager can decide Use as Is."
+EX-06-115 ok   2 rejected without a reason: refused, "Choose the reason why goods are rejected."
+EX-06-114 ok   Finish, 100 rejected: done
+EX-06-114 ok   on hand, waiting, held, usable: [100,0,100,0]
+EX-06-115 ok   damaged on the way: done
+EX-06-115 ok   on hand, waiting, held, usable: [100,0,2,98]
+EX-06-114 ok   Use as Is without a note: refused, "Invalid action params: Action param "note" is required"
+EX-06-117 ok   Split 20: done
+EX-06-117 ok   two of: [20,80]
+EX-06-114 ok   Use as Is with one: done
+EX-06-114 ok   on hand, waiting, held, usable: [100,0,0,100]
+EX-06-114 ok   Supplier Quality: [[100,100,1]]
+EX-06-110 ok   to look at: [10,7,5,3,5]
+EX-06-117 ok   on hand, waiting, held, usable: [100,80,0,20]
+EX-06-117 ok   Split 80: refused, "Enter less than 80 PANEL-O1JK84: that is all of IN-000037, and a part is to stay on it."
+EX-06-117 ok   Start: done
+EX-06-117 ok   Split 10: refused, "IN-000037 is already in progress, so it is not split any more."
+EX-06-121 ok   Inspect Goods 4: done
+EX-06-118 ok   Start: done
+EX-06-121 ok   Inspect Goods 7: refused, "Not enough DESK-O1JK8E in MAIN-O1JK8C: 7 asked, 10 on hand, and 4 of them wait for inspection (IN-000041, ask Quinn Ross)."
+EX-06-118 ok   value 18.25: done
+EX-06-118 ok   is: "ok"
+EX-06-121 ok   Finish, 1 rejected: done
+EX-06-121 ok   DESK: [10,0,1,9]
+EX-06-122 ok   Finish: [100,0,20,80,20]
+EX-06-122 ok   Good after All 5: done
+EX-06-122 ok   after it: [100,0,15,85,15]
+EX-06-120 ok   Accept: done
+EX-06-120 ok   states: ["done","done","open"]
+EX-06-120 ok   PANEL named: true
+EX-06-120 ok   usable: [5,5,0]
+EX-06-158 ok   Finish: [100,0,20,80,20]
+EX-06-122 ok   Use as Is 4: done
+EX-06-122 ok   after it: [100,0,11,89,11]
+EX-06-158 ok   Good after All 5: done
+EX-06-158 ok   after it: [100,0,15,85,15]
+EX-06-122 ok   Scrap 3: done
+EX-06-122 ok   after it: [97,0,8,89,8]
+EX-06-158 ok   Use as Is 4: done
+EX-06-158 ok   after it: [100,0,11,89,11]
+EX-06-122 ok   Inspect Again 6: done
+EX-06-122 ok   after it: [97,6,2,89,2]
+EX-06-158 ok   Scrap 3: done
+EX-06-158 ok   after it: [97,0,8,89,8]
+EX-06-122 ok   Scrap 3 more: refused, "Only 2 PANEL-O1JK8M are left on HG-000013."
+EX-06-122 ok   after it: [97,6,2,89,2]
+EX-06-124 ok   Finish: on hand, waiting, held, usable, open: [100,0,8,92,0]
+EX-06-158 ok   Inspect Again 6: done
+EX-06-158 ok   after it: [97,6,2,89,2]
+EX-06-158 ok   Scrap 3 more: refused, "Only 2 PANEL-O1JK8S are left on HG-000014."
+EX-06-158 ok   after it: [97,6,2,89,2]
+EX-06-124 ok   Return to Supplier: done
+EX-06-124 ok   the draft: on hand, waiting, held, usable, open: [100,0,8,92,0]
+EX-06-124 ok   draft of: 8
+EX-06-122 ok   the second Finish: [97,0,3,94,2]
+EX-06-122 ok   two holds: [2,1]
+EX-06-122 ok   ledger: [100,-3]
+EX-06-122 ok   EX-06-123: Supplier Quality: [[100,15,0.15]]
+EX-06-124 ok   Post: done
+EX-06-124 ok   the return: on hand, waiting, held, usable, open: [92,0,0,92,8]
+EX-06-122 ok   EX-06-168: Good after All 1 on the second hold: done
+EX-06-122 ok   Supplier Quality: [[100,15,0.15]]
+EX-06-122 ok   Reasons: [["Material",15]]
+EX-06-158 ok   the second Finish: [97,0,3,94,2]
+EX-06-158 ok   Inspect Again 1 on the second hold: done
+EX-06-158 ok   on hand, waiting, held, usable: [97,1,2,94]
+EX-06-124 ok   receipt of 8: done
+EX-06-158 ok   reverse the receipt: refused, "SM-000071 has taken goods from HG-000014. Reverse it first."
+EX-06-124 ok   the second receipt: on hand, waiting, held, usable, open: [100,8,0,92,0]
+EX-06-158 ok   reverse the issue: done
+EX-06-158 ok   on hand, waiting, held, usable: [100,1,5,94]
+EX-06-125 ok   lowered to 5: done
+EX-06-158 ok   reverse the receipt: done
+EX-06-158 ok   on hand, waiting, held, usable: [0,0,0,0]
+EX-06-158 ok   holds, third inspection: ["cancelled","cancelled","cancelled"]
+EX-06-125 ok   Post: done
+EX-06-125 ok   held, left: [3,3]
+EX-06-125 ok   Return to Supplier: done
+EX-06-125 ok   draft of: 3
+EX-06-125 ok   again: refused, "3 PANEL-O1JK8Y are left on HG-000018, and 3 are on these drafts already: PR-000014."
+EX-06-129 ok   Hold Goods 6: done
+EX-06-129 ok   held, usable: [6,44]
+EX-06-125 ok   with 3 typed in: refused, "3 PANEL-O1JK8Y are left on HG-000018, and 3 are on these drafts already: PR-000014."
+EX-06-129 ok   Hold Goods 45: refused, "Not enough LEG-O1JK99 in MAIN-O1JK98: 45 asked, 50 on hand, and 6 of them are held (HG-000019, ask Martin Voss)."
+EX-06-129 ok   a clerk decides: refused, "Action 'erp_held_goods_good_after_all' on 'erp_hold' requires capability [erp_decide_on_held_goods] — caller is missing [erp_decide_on_held_goods]"
+EX-06-128 ok   Return to Supplier: done
+EX-06-128 ok   draft: [8,"returned_to_supplier"]
+EX-06-128 ok   Scrap 3: done
+EX-06-128 ok   Post: refused, "Line 1: only 5 PANEL-O1JK96 are left on HG-000021."
+EX-06-130 ok   Hold Goods 3: done
+EX-06-130 ok   usable, reserved: [7,9]
+EX-06-130 ok   the answer says so: "reserved_beyond_stock"
+EX-06-128 ok   lowered to 5, Post: done
+EX-06-128 ok   on hand, held, hold: [92,0,"decided"]
+EX-06-126 ok   reverse the return: done
+EX-06-126 ok   after it: on hand, waiting, held, usable, open: [100,0,8,92,0]
+EX-06-126 ok   hold: ["open",8]
+EX-06-126 ok   taken back: [true]
+EX-06-130 ok   delivery of 8: refused, "Not enough DESK-O1JK9B in MAIN-O1JK9A: 8 asked, 10 on hand, and 3 of them are held (HG-000022, ask Martin Voss)."
+EX-06-130 ok   delivery of 7: done
+EX-06-130 ok   on hand, held, reserved: [3,3,2]
+EX-06-133 ok   Block Batch: done
+EX-06-133      the answer: 
+EX-06-133 ok   own use, T: refused, "Line 1: batch L1 of GLUE-O1JK9O is blocked: smells wrong. Until Quinn Ross unblocks it, it can only be scrapped or returned to the supplier."
+EX-06-131 ok   Good after All 2: done
+EX-06-131 ok   reserved: [0,8,10]
+EX-06-134 ok   Fill in Batches: done
+EX-06-134 ok   lines: [["L2",5],[null,2]]
+EX-06-133 ok   own use, T-1: refused, "Line 1: batch L1 of GLUE-O1JK9O is blocked: smells wrong. Until Quinn Ross unblocks it, it can only be scrapped or returned to the supplier."
+EX-06-132 ok   return posted: done
+EX-06-132 ok   DESK: [3,3,0,0]
+EX-06-132 ok   Finish, 1 rejected: done
+EX-06-132 ok   DESK: [3,0,1,2]
+EX-06-133 ok   transfer 2: done
+EX-06-133 ok   scrap 3: done
+EX-06-136 ok   reverse: done
+EX-06-136 ok   on hand, waiting, held, usable: [0,0,0,0]
+EX-06-136 ok   inspection: "cancelled"
+EX-06-133 ok   receipt of 5: done
+EX-06-133 ok   Unblock Batch: done
+EX-06-133 ok   MAIN: [10,5,0,5]
+EX-06-133 ok   SHOP: [6,0,0,6]
+EX-06-137 ok   reverse: done
+EX-06-137 ok   on hand, waiting, held, usable: [0,0,0,0]
+EX-06-137 ok   hold: "cancelled"
+EX-06-138 ok   reverse the receipt: refused, "SM-000095 has taken goods from HG-000026. Reverse it first."
+EX-06-138 ok   reverse the issue: done
+EX-06-138 ok   on hand, held, left: [100,8,8]
+EX-06-138 ok   reverse the receipt: done
+EX-06-138 ok   on hand, waiting, held, usable: [0,0,0,0]
+EX-06-140 ok   count of 85: done
+EX-06-140 ok   on hand, waiting, held, usable: [85,0,20,65]
+EX-06-142      Request What Is Missing: Nothing is missing for SO-000007: stock and what is on its way cover it.
+EX-06-142 ok   requested: []
+EX-06-137 ok   after an issue of 1: refused, "Not enough PANEL-O1JKAG in MAIN-O1JKAE: 100 asked, 99 on hand."
+EX-06-142      again: 
+EX-06-142 ok   after Finish with 4 rejected: [4]
+EX-06-140 ok   count of 15: refused, "The count would leave 15 PANEL-O1JKAO, but 20 are held (HG-000031).
+Finish these inspections with the missing goods rejected, and scrap them from the held goods. Then count again."
+EX-06-140 ok   Scrap 5: done
+EX-06-140 ok   on hand, waiting, held, usable: [95,0,15,80]
+EX-06-140 ok   Post: refused, "Count again in MAIN-O1JKAM, because its stock was counted or corrected, or a late movement was entered, since: PANEL-O1JKAO."
+EX-06-140 ok   counted again: done
+EX-06-140 ok   on hand, waiting, held, usable: [15,0,15,0]
+EX-06-142      Request What Is Missing: Nothing is missing for SO-000008: stock and what is on its way cover it.
+EX-06-142 ok   requested: []
+EX-06-156 ok   sale with a customer, refused when saved: refused, "Line 1 takes its goods from HG-000032, so the type, the reason and the warehouse of the document stay."
+EX-06-156 ok   on hand, held: [100,8]
+EX-06-143 ok   reverse the third: done
+EX-06-143 ok   Supplier Quality: [[160,15,0.09375]]
+EX-06-142      again: Nothing is missing for SO-000008: stock and what is on its way cover it.
+EX-06-142 ok   after the return with a replacement: []
+EX-06-157 ok   Finish: on hand, held, usable, reserved: [6,2,4,4]
+EX-06-160 ok   Split 0.5: refused, "PANEL-O1JKBH is counted in whole numbers, so 0.5 is not possible."
+EX-06-159 ok   Scrap 3: done
+EX-06-160 ok   Split 20: done
+EX-06-159 ok   Good after All 5: done
+EX-06-159 ok   hold: "decided"
+EX-06-157 ok   post: done
+EX-06-157 ok   the return: on hand, held, usable, reserved: [4,0,4,4]
+EX-06-159 ok   reverse the issue: done
+EX-06-159 ok   hold: ["open",3]
+EX-06-159 ok   on hand, waiting, held, usable: [100,0,3,97]
+EX-06-156 ok   warehouse SHOP, refused when saved: refused, "Line 1 takes its goods from HG-000035, so the type, the reason and the warehouse of the document stay."
+EX-06-156 ok   on hand, held: [100,8]
+EX-06-157 ok   reverse: done
+EX-06-157 ok   its reversal: on hand, held, usable, reserved: [6,2,4,4]
+EX-06-160 ok   on hand, waiting, held, usable: [100,80,5,15]
+EX-06-157 ok   Good after All 2: done
+EX-06-157 ok   after it: on hand, held, usable, reserved: [6,0,6,6]
+EX-06-160 ok   reverse: done
+EX-06-160 ok   on hand, waiting, held, usable: [0,0,0,0]
+EX-06-160 ok   inspection of 80, hold: ["cancelled","cancelled"]
+EX-06-162 ok   count of 90: refused, "The count would leave 90 PANEL-O1JKBN, but 100 wait for inspection (IN-000075).
+Finish these inspections with the missing goods rejected, and scrap them from the held goods. Then count again."
+EX-06-164 ok   Hold Goods 4: done
+EX-06-164 ok   Inspect Goods 3: done
+EX-06-164 ok   Hold Goods 4: refused, "Not enough GLUE-O1JKBV of batch L1 in MAIN-O1JKBT: 4.000 asked, 10.000 on hand. 3.000 of them wait for inspection (IN-000077) and 4.000 are held (HG-000039). Ask Quinn Ross."
+EX-06-162 ok   Scrap 10: done
+EX-06-165 ok   Deliver: done
+EX-06-165 ok   a draft of: [7]
+EX-06-164 ok   issue 1: refused, "Line 1: batch L1 of GLUE-O1JKBV is blocked: smells wrong. Until Quinn Ross unblocks it, it can only be scrapped or returned to the supplier."
+EX-06-164 ok   Unblock: done
+EX-06-164 ok   held, waiting, usable: [4,3,3]
+EX-06-165 ok   Post: done
+EX-06-162 ok   counted again: done
+EX-06-162 ok   on hand, waiting, held, usable: [90,0,0,90]
+EX-06-162 ok   difference: 0
+EX-06-165 ok   the answer names the hold: true
+EX-06-165      it says: 3 DESK-O1JKBX in MAIN-O1JKBW are held: HG-000042.
+Nothing on SO-000010 can be delivered now.
+EX-06-165 ok   drafts: 0
+EX-06-156 ok   item LEG, refused when saved: refused, "Line 1 takes its goods from HG-000041, so its item, batch and document stay. Delete it if it is wrong."
+EX-06-156 ok   on hand, held: [100,8]
+EX-06-166 ok   99 rejected: refused, "Enter a result for Thickness 1, Thickness 2, Thickness 3."
+EX-06-166 ok   100 rejected: done
+EX-06-166 ok   held: 100
+EX-06-177      Make What Is Missing: Nothing is missing for SO-000011: stock and what is on its way cover it.
+EX-06-177 ok   drafts: 0
+EX-06-179 ok   Deliver: done
+EX-06-179 ok   counted: a draft of: [5]
+EX-06-179 ok   Post: refused, "Not enough DESK-O1JKCH in MAIN-O1JKCG: 5 asked, 3 on hand."
+EX-06-180 ok   not OK without a note: done
+EX-06-180 ok   Finish: refused, "Write a note on Surface: what is not OK."
+EX-06-180 ok   note: done
+EX-06-156 ok   quantity 9, refused when saved: refused, "Line 1 takes 8 PANEL-O1JKCE from HG-000044, so it can only be less. For more, delete the line and press Return to Supplier on HG-000044 again."
+EX-06-156 ok   on hand, held: [100,8]
+EX-06-180 ok   Finish: done
+EX-06-156      the API sends the hold: saved
+EX-06-156 ok   holds of the other draft: [null,null]
+EX-06-156 ok   after a change: [null]
+EX-06-169 ok   51 checks, the 51th: refused, "P O1JKC4 already has 50 checks, and a plan has no more than that."
+EX-06-169 ok   at: 51
+EX-06-179 ok   Deliver: done
+EX-06-179 ok   held: a draft of: [3]
+EX-06-179 ok   the answer names the hold: true
+EX-06-185 ok   A: done
+EX-06-185 ok   B: done
+EX-06-169 ok   200 rows and one, the 11th: refused, "With "Look", an inspection by P O1JKCZ would have 201 rows to fill in. It has 200 at most: one for each yes or no, and one for each piece that is measured."
+EX-06-169 ok   at: 11
+EX-06-169 ok   18.3 to 18.2: refused, "The lowest value of Width is above its highest value."
+EX-06-169 ok   without a limit: refused, "W is measured, so it needs a lowest value, a highest value or both."
+EX-06-185 ok   Finish, picture C: done
+EX-06-185 ok   pictures of the hold: ["a.png","c.png"]
+EX-06-185 ok   rows with a picture: [true,true,false,false]
+EX-06-169 ok   200 rows: done
+EX-06-185 ok   OIL: Finish, picture D: done
+EX-06-186 ok   Return offers: 92
+EX-06-169 ok   inactive while an item names it: refused, "Plan O1JKDB stays active, because these items are inspected by it: PANEL-O1JKDC. Take it off them first."
+EX-06-185 ok   Good after All 1: done
+EX-06-187 ok   Return to Supplier 5: done
+EX-06-185 ok   pictures of OIL: ["d.png"]
+EX-06-185 ok   not OK in the end: [8,0]
+EX-06-186 ok   return of 100: refused, "Line 1: 100 PANEL-O1JKCY are too many. 100 of PR-000025 have not gone back, but 8 are held (HG-000048, ask Quinn Ross). They go back only with Return to Supplier on the hold."
+EX-06-187 ok   with what is offered: done
+EX-06-187 ok   drafts: [5,3]
+EX-06-187 ok   a third time: refused, "8 PANEL-O1JKD3 are left on HG-000050, and 8 are on these drafts already: PR-000028, PR-000029."
+EX-06-192 ok   who opens it: {"martin":true,"petra":true,"quinn":true,"ines":false,"sara":false}
+EX-06-186 ok   a person adds a line of 92 that names the receipt line: refused, "Line 2: a return only has lines of the document it returns. Delete the line, or make the return again with Return."
+EX-06-186      only the program names it: the line is written into the database here, as its own test does
+EX-06-186 ok   Post 8 and 92: done
+EX-06-186 ok   PANEL: [20,0,0,20]
+EX-06-186 ok   returned: 100
+EX-06-189 ok   before: on hand, held, work order, sales order, free, still needed: [10,2,4,4,0,6]
+EX-06-189 ok   Rework 2: done
+EX-06-187 ok   without an order, replacement: refused, "The goods on HG-000052 did not come with a receipt for an order, so no replacement can be asked for."
+EX-06-187 ok   without the replacement: done
+EX-06-187 ok   it makes: [["returned_to_supplier",8]]
+EX-06-189 ok   the draft is posted: done
+EX-06-189 ok   the issue: on hand, held, work order, sales order, free, still needed: [8,0,4,4,0,4]
+EX-06-189 ok   reversed: done
+EX-06-189 ok   its reversal: on hand, held, work order, sales order, free, still needed: [10,2,4,4,0,6]
+EX-06-186 ok   Return offers: 92
+EX-06-186 ok   return of 100: refused, "Line 1: 100 PANEL-O1JKDV are too many. 100 of PR-000031 have not gone back, but 8 are held (HG-000054, ask Quinn Ross). They go back only with Return to Supplier on the hold."
+EX-06-116 ok   succeed, refused: [1,19]
+EX-06-116      the others are told: IN-000090 is already done.
+EX-06-116 ok   on hand, waiting, held, usable: [50,0,2,48]
+EX-06-186 ok   92 on their own: done
+EX-06-186 ok   8 from the hold: done
+EX-06-186 ok   PANEL: [20,0,0,20]
+EX-06-186 ok   returned: 100
+EX-06-127 ok   succeed, refused, 500: [6,14,0]
+EX-06-127 ok   on hand, waiting, held, usable: [2,0,2,0]
+EX-06-127 ok   left: 2
+EX-06-139 ok   reversal, Finish came before it: done
+EX-06-139 ok   Finish is no 500: true
+EX-06-139 ok   on hand, waiting, held, usable: [0,0,0,0]
+EX-06-135 ok   Block Batch, 0 issues posted: done
+EX-06-135 ok   a 500: false
+EX-06-135 ok   posted after its answer: 0
+EX-06-108 ok   posted, refused, 500: [10,30,0]
+EX-06-108 ok   on hand, waiting, held, usable: [20,0,20,0]
+EX-06-139 ok   reversal, Finish came before it: done
+EX-06-139 ok   Finish is no 500: true
+EX-06-139 ok   on hand, waiting, held, usable: [0,0,0,0]
+EX-06-135 ok   Block Batch, 3 issues posted: done
+EX-06-135 ok   a 500: false
+EX-06-135 ok   posted after its answer: 0
+EX-06-109 ok   Finish, with 11 issues posted: done
+EX-06-109 ok   at most 11, none a 500: [true,false]
+EX-06-109 ok   on hand, waiting, held, usable: [17,0,15,2]
+EX-06-139 ok   reversal, Finish came before it: done
+EX-06-139 ok   Finish is no 500: true
+EX-06-139 ok   on hand, waiting, held, usable: [0,0,0,0]
+EX-06-139 ok   reversal, Finish came before it: done
+EX-06-139 ok   Finish is no 500: true
+EX-06-139 ok   on hand, waiting, held, usable: [0,0,0,0]
+EX-06-135 ok   Block Batch, 6 issues posted: done
+EX-06-135 ok   a 500: false
+EX-06-135 ok   posted after its answer: 0
+EX-06-139 ok   reversal, Finish came before it: done
+EX-06-139 ok   Finish is no 500: true
+EX-06-139 ok   on hand, waiting, held, usable: [0,0,0,0]
+EX-06-135 ok   Block Batch, 5 issues posted: done
+EX-06-135 ok   a 500: false
+EX-06-135 ok   posted after its answer: 0
+EX-06-135 ok   Block Batch, 0 issues posted: done
+EX-06-135 ok   a 500: false
+EX-06-135 ok   posted after its answer: 0
+EX-06-109 ok   Finish, with 11 issues posted: done
+EX-06-109 ok   at most 11, none a 500: [true,false]
+EX-06-109 ok   on hand, waiting, held, usable: [17,0,15,2]
+EX-06-109 ok   Finish, with 11 issues posted: done
+EX-06-109 ok   at most 11, none a 500: [true,false]
+EX-06-109 ok   on hand, waiting, held, usable: [17,0,15,2]
+AT THE END ok   rows that do not agree, ledger: 0
+AT THE END ok   rows that do not agree, stock: 0
+AT THE END ok   rows that do not agree, operations: 0
+AT THE END ok   rows that do not agree, made: 0
+AT THE END ok   rows that do not agree, decided: 0
+333 answers as calculated, 0 not

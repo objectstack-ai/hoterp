@@ -235,7 +235,7 @@ export const returnToSupplier = async (input: Return, ctx: OnHold<Return>) => {
       kind: 'return', supplier: receipt.supplier, warehouse: hold.warehouse!, receipt_date: today, note, last_line_number: 1,
     });
     await ctx.api.object('erp_purchase_receipt_line').insert({
-      ...line, purchase_receipt: back.id, order_line: received.order_line, base_unit: hold.unit, returned_line: received.id, replacement_wanted: replaced,
+      ...line, purchase_receipt: back.id, order_line: received.order_line, purchase_order: received.purchase_order, base_unit: hold.unit, returned_line: received.id, replacement_wanted: replaced,
     });
     return {
       object: 'erp_purchase_receipt', id: back.id, document_number: back.receipt_number,

@@ -5,7 +5,7 @@ import { fromWhole, inDecimals, mostFor, whole } from '../quantities.js';
 import { inChunks } from '../records.js';
 import { refuseAll, type Finding } from '../refusals.js';
 import type { Release } from '../stock/reserved.js';
-import { openOn, progressOf, type AnyOrder, type OrderLine, type OrderObject, type TakenOrder } from './orders.js';
+import { billedOf, openOn, progressOf, type AnyOrder, type OrderLine, type OrderObject, type TakenOrder } from './orders.js';
 
 /**
  * What a receipt, a delivery, a return and their reversals change on the orders: rules 33, 35, 40, 42, 44 and 45 of
@@ -53,7 +53,7 @@ export const writeOrderLines = async (ctx: Ctx, object: `${OrderObject}_line`, m
   for (const { order_line, change } of moved) await rowsOf(ctx, object).update({ id: order_line.id, ...change });
 };
 
-/** How far these orders are delivered or received, for their field `delivered`. Reads all their lines, so call it when those are written. */
+/** How far these orders are delivered or received and billed, for their fields `delivered` and `billed`. Reads all their lines, so call it when those are written. */
 export const writeProgress = async (ctx: Ctx, object: OrderObject, orders: Iterable<AnyOrder>): Promise<void> => {
   const field = object.slice(4);
   for (const some of inChunks([...orders], 10)) {
@@ -63,13 +63,13 @@ export const writeProgress = async (ctx: Ctx, object: OrderObject, orders: Itera
     do {
       page = await rowsOf(ctx, object + '_line').find({
         where: { [field]: { $in: some.map(({ id }) => id) }, ...(page ? { id: { $gt: page[page.length - 1].id } } : {}) },
-        fields: ['id', field, 'ordered_quantity', 'delivered_quantity', 'to_replace_quantity'], orderBy: [{ field: 'id', order: 'asc' }], limit: 5000,
+        fields: ['id', field, 'ordered_quantity', 'delivered_quantity', 'to_replace_quantity', 'returned_quantity', 'open_quantity', 'billed_quantity'], orderBy: [{ field: 'id', order: 'asc' }], limit: 5000,
       });
       for (const line of page as OrderLine[]) lines.get(line[field])!.push(line);
     } while (page!.length === 5000);
-    for (const { id, delivered } of some) {
-      const progress = progressOf(lines.get(id)!);
-      if (progress !== delivered) await rowsOf(ctx, object).update({ id, delivered: progress });
+    for (const { id, delivered, billed } of some) {
+      const progress = { delivered: progressOf(lines.get(id)!), billed: billedOf(lines.get(id)!) };
+      if (progress.delivered !== delivered || progress.billed !== billed) await rowsOf(ctx, object).update({ id, ...progress });
     }
   }
 };
