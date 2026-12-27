@@ -19,7 +19,7 @@ Every way out that was found was tried, one by one and with forty people at once
 - [#571](https://github.com/objectstack-ai/hoterp/issues/571): nobody can add a line to the return that *Return to Supplier* drafts, which rule 214 allows.
   Rule 214 allowed it on the commit that was tried. The rule has changed since, with Yibo Wang's agreement ([#595](https://github.com/objectstack-ai/hoterp/pull/595)): the rest goes back on a return of its own, and EX-06-215 takes the place of EX-06-186.
 
-All of them were repaired or decided about since, but for two that are left in part. Both wait for the platform, and the target shortly after a start waits for a decision. [What is still open](#what-is-still-open) says so for both parts, and what it means for the release.
+All of them were repaired or decided about since, but for two that are left in part. One waits for the platform. The other is a target of speed that is not met in about the first minute after a start of the server. The design has no exception for that, and quality is not released until one is agreed or it is repaired. [What is still open](#what-is-still-open) says so for both parts, and what it means for the release.
 
 - **Commit:** `b8cdd539905508e1c6d7b3c3380ccee205e8ff1c`, on ObjectStack `0.0.0-next-20261226081131`, PostgreSQL 17.12, 4 CPUs, 15 GB.
 - **Day:** 2026-12-26, UTC.
@@ -148,14 +148,14 @@ Up to there every step agreed. No test tells these stories: those of the app lea
 
 ### What is still open
 
-Two findings are left in part. Both wait for the platform, and the target shortly after a start waits for a decision. The design names both since
-[#595](https://github.com/objectstack-ai/hoterp/pull/595), agreed by Yibo Wang: the first among what the platform lacks, the second as an exception to the target.
+Two findings are left in part. The first waits for the platform. Of the second the design allows 1.3 s while the audit log is sealed. What was seen in about the first minute after a start is not covered by that and counts as not met.
+The design names both since [#595](https://github.com/objectstack-ai/hoterp/pull/595), agreed by Yibo Wang: the first among what the platform lacks, the second as an exception while the audit log is sealed.
 Closing these issues is not enough for a release: what the lists *Not verified* name is tried before it as well, unless the design does not promise it.
 
 | Issue | What is left | Waits for |
 |---|---|---|
-| [#559](https://github.com/objectstack-ai/hoterp/issues/559) | *Sales* and *Fetches Materials* see *Restricted record* as the plan of an operation and of an inspection, and *Shop Floor* sees it as the supplier of an inspection. They get its id and cannot open it. [#598](https://github.com/objectstack-ai/hoterp/issues/598) lists all such fields | [objectstack#46075](https://github.com/objectstack-ai/objectstack/issues/46075) |
-| [#561](https://github.com/objectstack-ai/hoterp/issues/561) | While the platform seals its audit log, a receipt of 20 inspected lines may take 1.3 s, not 1. Shortly after a start of the server it is missed by up to a tenth of a second, and the very first receipt takes about 2 s, at most 2.35 s, [below](#speed-of-20-inspected-lines-again). The design does not speak of that, and nobody has decided about it yet | [objectstack#46043](https://github.com/objectstack-ai/objectstack/issues/46043) |
+| [#559](https://github.com/objectstack-ai/hoterp/issues/559) | *Sales* and *Fetches Materials* see *Restricted record* as the plan of an operation and of an inspection, and *Shop Floor* sees it as the supplier of an inspection. They get its id and cannot open it. A list of all such fields is still to be made, on [#598](https://github.com/objectstack-ai/hoterp/issues/598). | [objectstack#46075](https://github.com/objectstack-ai/objectstack/issues/46075) |
+| [#561](https://github.com/objectstack-ai/hoterp/issues/561) | While the platform seals its audit log, a receipt of 20 inspected lines may take 1.3 s, not 1: the design says so since #595. In about the first minute after a start of the server the target is not met, [below](#speed-of-20-inspected-lines-again): 18 receipts were above it. The very first took 1.82 to 2.35 s, each in a pass. 3 more in a pass took up to 1.34 s. 10 took up to 1.10 s while no pass ran, so a repair of the platform is not shown to end those. The design has no exception for this. **Until one is agreed as an addition to the design, or it is repaired and measured again, this target counts as not met, and quality is not released on this record.** | An addition to the design (`AGENTS.md`, step 3), or a repair; [objectstack#46043](https://github.com/objectstack-ai/objectstack/issues/46043) for what happens in a pass |
 
 **Repaired and tried again**, each on the commit of `main` that had the repair, by the same session. The databases were made by earlier builds, so the upgrade was tried with them.
 
@@ -202,7 +202,7 @@ The two things about the platform that the card asked to try again need no card 
 (*Where a sign-in lands*). The loader of demo data now loads records that name each other in a circle; it was tried with [three](acceptance/6q2/scripts/circle.test.ts.txt).
 
 **Not verified:** Docker, which is tried once when the version is complete; a real phone and a printer; the examples one by one on the screens, where only the walk of check 6 was done; an official
-version of the platform; what `main` got after the commits named here, beyond what the tables above say was tried again.
+version of the platform; what `main` got after the commits named here, beyond what the tables above say was tried again. The design promises the last of these. Before the release, checks 1 to 4 and the scripts of outputs 14 to 21 are run once more on the commit that is released, on the official version of the platform, and their output is linked here.
 
 ### How it was done
 
