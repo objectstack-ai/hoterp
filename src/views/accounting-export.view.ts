@@ -9,10 +9,10 @@ export const AccountingExportViews = defineView({
     emptyState: { title: 'No exports', message: 'Press Make Export to collect what was posted for the accounting software.' },
   },
 });
-/** The files in the order in which an accountant takes them up. */
+/** The files of all exports, the newest first. An export lists its own on its page. */
 export const ExportFileViews = defineView({
   list: {
-    label: 'All Files', type: 'grid', data: { provider: 'object', object: 'erp_export_file' }, sort: [{ field: 'accounting_export', order: 'desc' }, { field: 'position', order: 'asc' }],
+    label: 'All Files', type: 'grid', data: { provider: 'object', object: 'erp_export_file' }, sort: [{ field: 'created_at', order: 'desc' }],
     columns: [{ field: 'sheet', link: true }, { field: 'part' }, { field: 'rows' }, { field: 'accounting_export' }],
   },
 });
