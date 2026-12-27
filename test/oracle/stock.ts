@@ -330,7 +330,7 @@ export interface OutsideSide {
   /** What the documents of a work order keep of a supplier, as it is today. */
   supplier: (code: string) => { name: string; address: string | null };
   /** The operation of a work order with this number, or this `line`. */
-  operation: (order: string, by: { number: number } | { line: number }) => { line: number; number: number; service: string | null; supplier: string | null; status: string; to: string };
+  operation: (order: string, by: { number: number } | { line: number }) => { line: number; number: number; service: string | null; supplier: string | null; status: string; to: string; product: string };
   /** Its number, or `null` when it was deleted, as rule 279 allows once only cancelled orders name it. */
   numberOf: (operation: { order: string; line: number }) => number | null;
   report: (work: ReceivedWork) => Pick<Done, 'again' | 'inspections'>;

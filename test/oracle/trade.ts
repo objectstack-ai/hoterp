@@ -505,9 +505,11 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       if (order.kind === 'purchase' && base < line.ordered && base < billed) refuse(31, `More of line ${line.line} is billed`);
       if (line.agreed && !order.isBeforeTax && line.taxRate !== line.agreed.taxRate && billed > 0n) refuse(31, `Line ${line.line} is billed: its tax rate stays ${line.agreed.taxRate ?? 'empty'}`);
       if (line.operation && base > moved({ order: id, line: line.line }).delivered) {
-        const { service, supplier, status } = stock.outside.operation(line.operation.order, line.operation);
+        const { service, supplier, status, product } = stock.outside.operation(line.operation.order, line.operation);
         if (service !== line.item || supplier !== order.partner) refuse(272, `${line.operation.order} has it done by ${supplier}, as ${service}`);
         if (status === 'finished' || status === 'cancelled') refuse(272, `${line.operation.order} is ${status}`);
+        // Half a piece could never be received, whatever decimals the service has.
+        if (base % stepOf(itemOf(product)) !== 0n) refuse(272, `${formatDecimal(base)} has more decimals than ${product}: a line that was confirmed so is set to what was received`);
       }
       return { line, perUnit, base };
     });

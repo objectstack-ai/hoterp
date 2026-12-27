@@ -405,6 +405,8 @@ expect(takenFromReserved(before, books)).toEqual([]);     // also not after hold
   batch the lines of the holds come first, by their numbers. `quantity` of a decision is what is left of it, `0` when all
   is back, and `broughtBack` names the returns and what each took off it: the issue of such a decision stays posted although it is *taken back*.
   Refusals by rule 214 name in `outFrom` the holds of which too much would come back as other goods, and in `returnedBy` the returns to reverse first.
+  A return takes what it brings off the decisions whose issues stand on the same material, the one posted last first. A line that names an item only goes on
+  a material that used so much beyond what holds have out with it. A refusal by rule 216 has `onlyReturn` where the goods came back and were decided since.
 - Pieces of outside work that a decision scrapped are off *delivered*, unless they are paid, from the day of the decision to that of *Take Back*.
   `document(receipt).lines[].work` shows the good and the scrapped pieces of a receipt line as they are by now, and what it *keeps*, and
   `costs.outside.received(order, line, day)` the same by day.
