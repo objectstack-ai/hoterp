@@ -181,7 +181,7 @@ the readings copied into the database had places that the machines did not know,
 | Issue | What is left | Waits for |
 |---|---|---|
 | [objectstack#45832](https://github.com/objectstack-ai/objectstack/issues/45832) | The list behind *Meters Not Read for 30 Days* does not apply the condition of the 30 days: 108 machines where the number is 6, so 102 too many | platform |
-| [#441](https://github.com/objectstack-ai/hoterp/issues/441) | The owner can change a reading, and the job and *next due* do not follow | HotERP |
+| [#441](https://github.com/objectstack-ai/hoterp/issues/441) | The owner could change a reading, and the job and *next due* did not follow | nothing more: it is refused now, [tried on the frozen commit](#the-short-round-on-the-frozen-commit) |
 | [#443](https://github.com/objectstack-ai/hoterp/issues/443) | **Replace Meter** pressed twice with the same numbers counts the old meter twice, unless the meter counts hours. Whether a second one is refused, or asked about, is for the design | the design |
 | [#443](https://github.com/objectstack-ai/hoterp/issues/443) | Rule 153 does not say what **Replace Meter** does on a meter that was never read. HotERP writes both readings | the design |
 

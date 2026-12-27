@@ -1,1 +1,2 @@
-await login('cody.marsh'); console.log('the browser says it is',await page.evaluate(()=>new Date().toString())); await go('erp_stock_movement'); console.log((await page.locator('main').innerText()).replace(/\s*\n+\s*/g,' | ').slice(0,700));
+// what New proposes as the day, on a browser and a company at UTC+14
+await login('sara.lane'); console.log('the browser says it is',await page.evaluate(()=>new Date().toString()),'| UTC',new Date().toISOString()); await go('erp_sales_order'); await page.locator('button:visible').filter({hasText:/^New /}).first().click(); await wait(3000); const d=page.getByRole('dialog').last(); console.log('Order Date in New Sales Order:',await d.getByLabel('Order Date').first().inputValue());

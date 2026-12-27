@@ -317,26 +317,26 @@ D. What it finds in the manual
   "Forge" in 2 : supplier supplier; supplier supplier > 评论
 
 ######## say-zh.mjs: refusals in Chinese
-!! confirm zero: Every line of SO-001398 is zero. Enter a quantity on at least one, or cancel the order.
-!! confirm 1.5: Line 1: DESK-FJGH is kept in whole numbers, so 1.5 is not possible.
-!! unit not there: Line 2: XPX is not a unit of DESK-FJGH. Under Unit, choose one of these: H87. If the unit is missing, ask whoever keeps the items to add it.
-!! edit a confirmed one: This Sales Order cannot be changed or deleted in its current status, and neither can its lines
-!! more than ordered: Line 1: 6 DESK-FJGH are too many for SO-001400. 4 are ordered, 0 have been delivered, and at most 4 more can be. Lower the quantity, or ask Sales to change the order.
-!! reserved for another: 3 DESK-FJGH cannot leave MAIN-FJGG: 5 can be used there, and 4 are reserved for SO-001400.
-!! deliver: nothing free: Already on these drafts: DL-000676, DL-000677.
-5 DESK-FJGH in MAIN-FJGG is reserved for SO-001400, SO-001401.
-Nothing on SO-001402 can be delivered now.
-!! post twice: DL-000678 is already posted.
-!! cancel after delivery: SO-001400 is not cancelled, because 2 DESK-FJGH of line 1 have been delivered. Close it instead.
-!! deliver while reopened: Line 1: SO-001400 is being changed. DL-000679 can be posted once the order is confirmed again.
-!! below delivered: Line 1: 1 DESK-FJGH is less than the 2 that have already been delivered.
+   confirm zero: SO-001404 每一行的数量都是零。请至少填写一行的数量，或取消订单。
+   confirm 1.5: 第 1 行：DESK-B0OG 只能按整数记数，不能填写 1.5。
+   unit not there: 第 2 行：XPX 不是 DESK-B0OG 的单位。请在“单位”中选择以下单位之一：H87。如果没有需要的单位，请找基础资料管理员添加。
+   edit a confirmed one: 该销售订单在当前状态下不能修改或删除，其明细行也不能
+   more than ordered: 第 1 行：DESK-B0OG 的数量 6 超出了 SO-001406。已订 4，已发 0，最多还能发 4。请减少数量，或请销售修改订单。
+   reserved for another: DESK-B0OG 不能从 MAIN-B0OF 出库 3：那里的可用数量是 5，其中 4 已为 SO-001406 预留。
+   deliver: nothing free: 已在这些草稿中：DL-000682, DL-000683。
+MAIN-B0OF 的 DESK-B0OG 有 5 已为 SO-001406, SO-001407 预留。
+SO-001408 现在没有可以发的货。
+   post twice: DL-000684 已经过账。
+   cancel after delivery: SO-001406 没有取消，因为第 1 行的 DESK-B0OG 已发 2。请改为关闭订单。
+   deliver while reopened: 第 1 行：SO-001406 正在修改。订单重新确认后，才能过账 DL-000685。
+   below delivered: 第 1 行：DESK-B0OG 的数量 1 少于已发数量 2。
    confirm again: (done) {"success":true}
-!! return too much: Line 1: 3 is not a unit of DESK-FJGH. Under Unit, choose one of these: H87. If the unit is missing, ask whoever keeps the items to add it.
+   return too much: 第 1 行：3 不是 DESK-B0OG 的单位。请在“单位”中选择以下单位之一：H87。如果没有需要的单位，请找基础资料管理员添加。
 !! clerk confirms: Action 'erp_confirm_sales_order' on 'erp_sales_order' has no declaration — add `defineAction({ name: 'erp_confirm_sales_order', … })`, or register the handler under a declared action's `target`. Undeclared handlers cannot be permission-gated (ADR-0110 D3); startup logs every one of them under [action-governance].
    close: (done) {"success":true}
-!! deliver closed: Not confirmed: SO-001400.
-Nothing on SO-001400 can be delivered now.
-!! batch missing: Line 1: GLUE-FJGJ is kept in batches. Choose the batch.
-!! receipt in the future: The date 2026-12-29 is later than today, 2026-12-27.
-!! delete a used line: This Sales Order cannot be changed or deleted in its current status, and neither can its lines
+   deliver closed: 尚未确认：SO-001406。
+SO-001406 现在没有可以发的货。
+   batch missing: 第 1 行：GLUE-B0OI 按批次管理，请选择批次。
+   receipt in the future: 日期 2026-12-29 晚于今天（2026-12-27）。
+   delete a used line: 该销售订单在当前状态下不能修改或删除，其明细行也不能
 

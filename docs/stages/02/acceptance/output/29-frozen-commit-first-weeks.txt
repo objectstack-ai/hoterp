@@ -339,3 +339,7 @@ the day by UTC 2026-12-27 | the day of the company 2026-12-28
   ok   a price from today is taken today 9
 0 differences
 
+######## eastui.js: the day that New proposes there
+the browser says it is Mon Dec 28 2026 03:02:13 GMT+1400 (Line Islands Time) | UTC 2026-12-27T13:02:13.627Z
+Order Date in New Sales Order: 12/28/2026
+

@@ -1167,6 +1167,116 @@
   Billed, Not Here -> /erp_purchase_order_line/view/not_here : Purchase Order Lines Comments Billed, Not Here 0 View settings Supplier Item Sorted by Cre
   Open -> /erp_receivable/view/open : Receivables Open 0 View settings Customer Kind Due Date Export Ageing Sorted by Due Date O ## WORDS ["s Customer Kind Due Date Export Ageing Sorted by Due Dat"]
 
+######## menus.cjs_menus-loaded/m_administrator.txt
+=== m_administrator: begins at /_console/apps/app.objectstack.hoterp/dashboard/erp_stock_home; 106 links; groups and buttons: HotERP | Collapse sidebar | Search… ⌘ K | Sales | Purchasing | Stock | Production | Short Materials | Planning | Maintenance | Money | Quality | Master Data | Recent | MA Menu administrator
+  entries whose name has one of the words: [["Closing","/_console/apps/app.objectstack.hoterp/erp_stock_closing"],["Cost of Outside Work","/_console/apps/app.objectstack.hoterp/report/erp_maintenance_cost_by_machine"]]
+  Home -> /dashboard/erp_stock_home : Home Refresh All Running Low 19 Levels Draft Movements 56 Movements Batches Expiring Withi
+  Overview -> /dashboard/erp_sales_home : Sales Overview Refresh All Lines to Deliver This Week 0 Lines Late Lines to Deliver 0 Line
+  Sales Orders -> /erp_sales_order : Sales Orders Comments All Sales Orders 1,404 View settings Import / Export New Sales Order ## WORDS ["4 View settings Import / Export New Sales Order Sorted b"]
+  To Deliver -> /erp_sales_order_line/view/to_deliver : Sales Order Lines Comments To Deliver 1,534 View settings Customer Item Warehouse More 1 N
+  Reserved -> /erp_sales_order_line/view/reserved : Sales Order Lines Comments Reserved 1,069 View settings Item Warehouse Import / Export Res ## WORDS [" Item Warehouse Import / Export Reserved beyond Stock Ne"]
+  Late for Customers -> /erp_plan_late_line : Late for Customers Late for Customers 0 View settings Customer Item Planned For Export Sor ## WORDS ["ustomer Item Planned For Export Sorted by Its Day +1 Fil"]
+  Deliveries -> /erp_delivery : Deliveries Comments All Deliveries 676 View settings Import / Export New Delivery Sorted b ## WORDS ["6 View settings Import / Export New Delivery Sorted by N"]
+  Prices -> /erp_sales_price : Sales Prices Comments All Prices 17 View settings Import New Sales Price Sorted by Item Co
+  Overview -> /dashboard/erp_purchasing_home : Purchasing Overview Refresh All Late Lines to Receive 0 Lines Orders to Confirm Again 2 Pu
+  Purchase Requests -> /erp_purchase_request : Purchase Requests Comments All Purchase Requests 0 View settings Import New Purchase Reque
+  To Order -> /erp_purchase_request_line/view/to_order : Purchase Request Lines Comments To Order 0 View settings Item Warehouse Needed By Import N
+  Purchase Orders -> /erp_purchase_order : Purchase Orders Comments All Purchase Orders 218 View settings Import / Export New Purchas ## WORDS ["8 View settings Import / Export New Purchase Order Sorte"]
+  To Receive -> /erp_purchase_order_line/view/to_receive : Purchase Order Lines Comments To Receive 613 View settings Supplier Item Warehouse More 1  ## WORDS ["arehouse More 1 Import / Export New Purchase Order Line "]
+  Outside Work -> /erp_work_order_operation/view/outside_to_order : Work Order Operations Comments Outside: To Order 0 View settings Supplier Work Center Due  ## WORDS ["k Center Due On Import / Export New Work Order Operation"]
+  Receipts -> /erp_purchase_receipt : Purchase Receipts Comments All Receipts 280 View settings Import / Export New Purchase Rec ## WORDS ["0 View settings Import / Export New Purchase Receipt Sor"]
+  Supplier Items -> /erp_supplier_item : Supplier Items Comments All Supplier Items 10 View settings Import / Export New Supplier I ## WORDS ["0 View settings Import / Export New Supplier Item Sorted"]
+  On Hand -> /erp_stock_balance : On Hand On Hand 268 View settings Item Warehouse Export Sorted by Item Code On Hand: Does  ## WORDS [" settings Item Warehouse Export Sorted by Item Code On H"]
+  Movements -> /erp_stock_movement : Stock Movements Comments All Movements 310 View settings Import / Export New Stock Movemen ## WORDS ["0 View settings Import / Export New Stock Movement Sorte"]
+  Counts -> /erp_stock_count : Stock Counts Comments All Counts 7 View settings Import / Export New Stock Count Sorted by ## WORDS ["7 View settings Import / Export New Stock Count Sorted b"]
+  Ledger -> /erp_stock_ledger : Stock Ledger All Rows 1,090 View settings Item Warehouse Reason Export Sorted by Posted At ## WORDS ["gs Item Warehouse Reason Export Sorted by Posted At Filt"]
+  Stock on a Past Date -> /report/erp_stock_on_a_past_date : Stock on a Past Date Custom… Export Item Item Code Warehouse Unit Quantity DESK DESK-8T8W  ## WORDS ["k on a Past Date Custom… Export Item Item Code Warehouse"]
+  Running Low -> /erp_reorder_level/view/running_low : Reorder Levels Comments Running Low 19 View settings Import / Export New Reorder Level Sor ## WORDS ["9 View settings Import / Export New Reorder Level Sorted"]
+  Batches Expiring Soon -> /report/erp_expiring_batches : Batches Expiring Soon Export Expires On Item Batch Warehouse Unit On Hand 2027-01-26 GLUE  ## WORDS ["Batches Expiring Soon Export Expires On Item Batch Wa"]
+  Closing -> /erp_stock_closing : Closings Comments All Closings 0 View settings Export New Closing Sorted by Created At Fil ## WORDS ["Closings Comments All Closings 0 View settings Export N","ew Closing Sorted by Created At Fil","ter No closings Add a closing, and nothing more is pos"]
+  Overview -> /dashboard/erp_production_home : Production Refresh All Work Orders to Start This Week 0 Work Orders Work Orders Due This W
+  To Do -> /erp_work_order_operation/view/to_do : Work Order Operations Comments To Do 0 View settings Work Center Due On Import / Export Ne ## WORDS ["k Center Due On Import / Export New Work Order Operation"]
+  Outside Work -> /erp_work_order_operation/view/outside_to_send : Work Order Operations Comments Outside: To Send 0 View settings Supplier Work Center Due O ## WORDS ["k Center Due On Import / Export New Work Order Operation"]
+  Being Worked On -> /erp_production_report/view/being_worked_on : Production Reports Comments Being Worked On 0 View settings Import / Export New Production ## WORDS ["0 View settings Import / Export New Production Report So"]
+  Work Orders -> /erp_work_order : Work Orders Comments All Work Orders 0 View settings Import / Export Short Materials New W ## WORDS ["0 View settings Import / Export Short Materials New Work"]
+  Reserved Materials -> /erp_work_order_material/view/reserved : Work Order Materials Comments Reserved 0 View settings Item Warehouse Import / Export New  ## WORDS [" Item Warehouse Import / Export New Work Order Material "]
+  Issues and Returns -> /erp_material_issue : Issues and Returns Comments All Issues and Returns 0 View settings Import / Export New Iss ## WORDS ["0 View settings Import / Export New Issue or Return Sort"]
+  Production Reports -> /erp_production_report : Production Reports Comments All Production Reports 0 View settings Import / Export New Pro ## WORDS ["0 View settings Import / Export New Production Report So"]
+  Bills of Materials -> /erp_bill_of_materials : Bills of Materials Comments Active Bills of Materials 0 View settings Import / Export New  ## WORDS ["0 View settings Import / Export New Bill of Materials So"]
+  Work Centers -> /erp_work_center : Work Centers Comments All Work Centers 0 View settings Import / Export New Work Center Sor ## WORDS ["0 View settings Import / Export New Work Center Sorted b"]
+  Materials Used -> /report/erp_materials_used_against_planned : Materials: Used against Planned Last 30 days No data
+  Minutes Used -> /report/erp_minutes_used_against_planned : Minutes: Reported against Planned Last 30 days No data
+  The Plan -> /erp_plan : Plan The Plan 1 View settings Export Sort Filter Plan Calculated Planned Together Left Out ## WORDS ["The Plan 1 View settings Export Sort Filter Plan Calcula"]
+  Suggestions to Order -> /erp_suggestion/view/to_order : Suggestions To Order 0 View settings Supplier Item Planned For More 1 Export Calculate Sor ## WORDS [" Item Planned For More 1 Export Calculate Sorted by Urge"]
+  Suggestions to Make -> /erp_suggestion/view/to_make : Suggestions To Make 0 View settings Item Planned For Order or Start On Export Calculate So ## WORDS ["ed For Order or Start On Export Calculate Sorted by Urge"]
+  Late for Customers -> /erp_plan_late_line : Late for Customers Late for Customers 0 View settings Customer Item Planned For Export Sor ## WORDS ["ustomer Item Planned For Export Sorted by Its Day +1 Fil"]
+  Messages -> /erp_plan_message/view/to_see : Plan Messages Messages 0 View settings Message Item Planned For Export Sorted by Comes On  ## WORDS ["Message Item Planned For Export Sorted by Comes On +1 Se"]
+  Could Not Be Planned -> /erp_plan_item/view/could_not_be_planned : Planned Items Could Not Be Planned 0 View settings Item Planned For Export Sorted by Item  ## WORDS ["ettings Item Planned For Export Sorted by Item Code What"]
+  Runs -> /erp_planning_run : Planning Runs All Runs 0 View settings Export Calculate Sorted by Asked For Filter No runs ## WORDS ["All Runs 0 View settings Export Calculate Sorted by Aske"]
+  Overview -> /dashboard/erp_maintenance_home : Equipment Overview Refresh All Machines Standing Still 0 Open Repairs 0 Jobs Overdue Maint
+  My Maintenance Jobs -> /erp_maintenance_job/view/mine : Maintenance Jobs Comments My Maintenance Jobs View settings Import / Export New Maintenanc ## WORDS ["s View settings Import / Export New Maintenance Job Sort"]
+  All Maintenance Jobs -> /erp_maintenance_job : Maintenance Jobs Comments All Maintenance Jobs 0 View settings Status Kind Machine More 2  ## WORDS [" Machine More 2 Import / Export New Maintenance Job Sort"]
+  Calendar -> /erp_maintenance_job/view/calendar : Maintenance Jobs Calendar View settings Assigned To Machine Subscribe to calendar Import / ## WORDS ["ibe to calendar Import / Export New Maintenance Job Sort"]
+  Coming Up -> /erp_maintenance_plan/view/coming_up : Maintenance Plans Comments Coming Up 0 View settings Machine Technician Import / Export Ne ## WORDS ["hine Technician Import / Export New Maintenance Plan Sor"]
+  Equipment -> /erp_equipment : Equipment Comments Active Equipment 0 View settings Group Maintained By Import / Export Ne ## WORDS ["p Maintained By Import / Export New Machine Sorted by Co"]
+  Plans -> /erp_maintenance_plan : Maintenance Plans Comments All Plans 0 View settings Machine Technician Import / Export Ne ## WORDS ["hine Technician Import / Export New Maintenance Plan Sor"]
+  Standstills -> /erp_equipment_standstill : Standstills Comments All Standstills 0 View settings Machine Cause From Import / Export Ne ## WORDS ["hine Cause From Import / Export New Standstill Sorted by"]
+  Equipment Groups -> /erp_equipment_group : Equipment Groups Comments All Groups 0 View settings Import / Export New Equipment Group S ## WORDS ["0 View settings Import / Export New Equipment Group Sort"]
+  Standstills by Month -> /report/erp_standstills_by_month : Standstills by Month No data
+  Work Done by Machine -> /report/erp_maintenance_by_machine : Work Done by Machine Custom… No data
+  Cost of Outside Work -> /report/erp_maintenance_cost_by_machine : Cost of Outside Work by Machine Custom… No data ## WORDS ["Cost of Outside Work by Machi"]
+  Parts Taken -> /report/erp_parts_taken_by_machine : Parts Taken by Machine No data
+  Parts Brought Back -> /report/erp_parts_brought_back_by_machine : Parts Brought Back by Machine No data
+  Parts Taken by Job -> /report/erp_parts_taken_by_job : Parts Taken by Job Custom… No data
+  Parts Brought Back by Job -> /report/erp_parts_brought_back_by_job : Parts Brought Back by Job Custom… No data
+  Overview -> /dashboard/erp_accounts_home : Accounts Overview Refresh All Delivered Lines to Bill 535 Lines Overdue from Customers 0 R
+  To Bill -> /erp_sales_order_line/view/to_bill : Sales Order Lines Comments To Bill 535 View settings Customer Item Import / Export Reserve ## WORDS ["s Customer Item Import / Export Reserved beyond Stock Ne"]
+  To Credit -> /erp_sales_order_line/view/to_credit : Sales Order Lines Comments To Credit 0 View settings Customer Item Import / Export Reserve ## WORDS ["s Customer Item Import / Export Reserved beyond Stock Ne"]
+  Sold Without an Order -> /erp_stock_movement_line/view/sold_to_bill : Movement Lines Comments Sold Without an Order 0 View settings Customer Item Import / Expor ## WORDS ["s Customer Item Import / Export New Movement Line Sorted"]
+  Bills to Customers -> /erp_sales_bill : Bills to Customers Comments All Bills to Customers 0 View settings Import / Export New Bil ## WORDS ["0 View settings Import / Export New Bill to Customer Sor"]
+  Payments Received -> /erp_customer_payment : Payments Received Comments All Payments Received 0 View settings Import / Export New Payme ## WORDS ["0 View settings Import / Export New Payment Received Sor"]
+  Receivables -> /erp_receivable/view/open : Receivables Open 0 View settings Customer Kind Due Date Export Ageing Sorted by Due Date O ## WORDS ["s Customer Kind Due Date Export Ageing Sorted by Due Dat"]
+  Receivable Entries -> /erp_receivable_entry : Receivable Entries All Entries 0 View settings Export Sorted by Posted At Filter No events ## WORDS [" Entries 0 View settings Export Sorted by Posted At Filt","n events occur — you can export the history but cannot c"]
+  Received, Not Billed -> /erp_purchase_order_line/view/to_bill : Purchase Order Lines Comments To Bill 115 View settings Supplier Item Import / Export New  ## WORDS ["s Supplier Item Import / Export New Purchase Order Line "]
+  Bought Without an Order -> /erp_stock_movement_line/view/bought_to_bill : Movement Lines Comments Bought Without an Order 0 View settings Supplier Item Import / Exp ## WORDS ["s Supplier Item Import / Export New Movement Line Sorted"]
+  To Be Credited by Suppliers -> /erp_purchase_order_line/view/to_credit : Purchase Order Lines Comments To Credit 0 View settings Supplier Item Import / Export New  ## WORDS ["s Supplier Item Import / Export New Purchase Order Line "]
+  Billed, Not Here -> /erp_purchase_order_line/view/not_here : Purchase Order Lines Comments Billed, Not Here 0 View settings Supplier Item Import / Expo ## WORDS ["s Supplier Item Import / Export New Purchase Order Line "]
+  Bought Without an Order, Not Here -> /erp_stock_movement_line/view/bought_not_here : Movement Lines Comments Billed, Not Here 0 View settings Supplier Item Import / Export New ## WORDS ["s Supplier Item Import / Export New Movement Line Sorted"]
+  Bills from Suppliers -> /erp_purchase_bill : Suppliers' Bills Comments All Suppliers' Bills 0 View settings Import / Export New Supplie ## WORDS ["0 View settings Import / Export New Supplier's Bill Sort"]
+  Payments Made -> /erp_supplier_payment : Payments Made Comments All Payments Made 0 View settings Import / Export New Payment Made  ## WORDS ["0 View settings Import / Export New Payment Made Sorted "]
+  Payables -> /erp_payable/view/open : Payables Open 0 View settings Supplier Kind Due Date Export Ageing Sorted by Due Date Open ## WORDS ["s Supplier Kind Due Date Export Ageing Sorted by Due Dat"]
+  Payable Entries -> /erp_payable_entry : Payable Entries All Entries 0 View settings Export Sorted by Posted At Filter No events re ## WORDS [" Entries 0 View settings Export Sorted by Posted At Filt","n events occur — you can export the history but cannot c"]
+  Payment Terms -> /erp_payment_terms : Payment Terms Comments All Payment Terms 0 View settings Import / Export New Payment Terms ## WORDS ["0 View settings Import / Export New Payment Terms Sorted"]
+  Tax Rates -> /erp_tax_rate : Tax Rates Comments All Tax Rates 0 View settings Import / Export New Tax Rate Sorted by Na ## WORDS ["0 View settings Import / Export New Tax Rate Sorted by N"]
+  Bill Categories -> /erp_bill_category : Categories Comments All Bill Categories 0 View settings Import / Export New Category Sorte ## WORDS ["0 View settings Import / Export New Category Sorted by N"]
+  Money Accounts -> /erp_money_account : Money Accounts Comments All Money Accounts 0 View settings Import / Export New Money Accou ## WORDS ["0 View settings Import / Export New Money Account Sorted"]
+  Exchange Rates -> /sys_exchange_rate : Exchange Rates All 0 View settings Import New Exchange Rate Sorted by Effective Date +1 Fi
+  Overview -> /dashboard/erp_quality_home : Quality Overview Refresh All Inspections Open for More Than 2 Days 0 Inspections Not Decid
+  To Inspect -> /erp_inspection/view/to_inspect : Inspections Comments To Inspect 0 View settings Kind Warehouse Supplier Export Sorted by N ## WORDS [" Kind Warehouse Supplier Export Sorted by Number Status:"]
+  Inspections -> /erp_inspection : Inspections Comments All Inspections 0 View settings Status Kind Item More 2 Export Sorted ## WORDS [" Status Kind Item More 2 Export Sorted by Number Filter "]
+  Held Goods -> /erp_hold/view/open : Held Goods Comments Not Decided 0 View settings Reason Item Warehouse More 1 Export Sorted ## WORDS ["on Item Warehouse More 1 Export Sorted by Number Status:"]
+  Blocked Batches -> /erp_batch/view/blocked : Batches Comments Blocked Batches 0 View settings Import / Export New Batch Sorted by Block ## WORDS ["0 View settings Import / Export New Batch Sorted by Bloc"]
+  Inspection Plans -> /erp_inspection_plan : Inspection Plans Comments Active Inspection Plans 0 View settings Import / Export New Insp ## WORDS ["0 View settings Import / Export New Inspection Plan Sort"]
+  Supplier Quality -> /report/erp_supplier_quality : Supplier Quality No data
+  Workshop Quality -> /report/erp_workshop_quality : Workshop Quality No data
+  Reasons -> /report/erp_hold_reasons : Reasons No data
+  Items -> /erp_item : Items Comments Active Items 336 View settings Import / Export New Item Sorted by Code Acti ## WORDS ["6 View settings Import / Export New Item Sorted by Code "]
+  Item Groups -> /erp_item_group : Item Groups Comments All Groups 0 View settings Import / Export New Item Group Sorted by N ## WORDS ["0 View settings Import / Export New Item Group Sorted by"]
+  Warehouses -> /erp_warehouse : Warehouses Comments All Warehouses 534 View settings Import / Export New Warehouse Sorted  ## WORDS ["4 View settings Import / Export New Warehouse Sorted by "]
+  Batches -> /erp_batch : Batches Comments All Batches 51 View settings Import / Export New Batch Sorted by Expires  ## WORDS ["1 View settings Import / Export New Batch Sorted by Expi"]
+  Reorder Levels -> /erp_reorder_level : Reorder Levels Comments All Levels 19 View settings Import / Export New Reorder Level Sort ## WORDS ["9 View settings Import / Export New Reorder Level Sorted"]
+  Customers -> /erp_customer : Customers Comments Active Customers 539 View settings Import / Export Credit Limits New Cu ## WORDS ["9 View settings Import / Export Credit Limits New Custom"]
+  Suppliers -> /erp_supplier : Suppliers Comments Active Suppliers 539 View settings Import / Export New Supplier Sorted  ## WORDS ["9 View settings Import / Export New Supplier Sorted by C"]
+  HotERP Settings -> /erp_settings : HotERP Settings Comments Settings 1 View settings Export Sort Filter Settings Main Warehou ## WORDS ["Settings 1 View settings Export Sort Filter Settings Mai"]
+  Tasks -> /sys_task : Tasks Comments By Due Date 0 View settings Import New Task Sorted by Due Filter No tasks y
+  Notes -> /sys_note : Notes Comments My Notes 0 View settings Import New Note Sorted by Last Modified At Owner: 
+  User Manual -> /docs/erp_user_manual : Documentation HotERP User Manual How the Work Runs# HotERP follows goods from the supplier
+  Home -> /dashboard/erp_stock_home : Home Refresh All Running Low 19 Levels Draft Movements 56 Movements Batches Expiring Withi
+  Stock Ledger -> /erp_stock_ledger : Stock Ledger All Rows 1,090 View settings Item Warehouse Reason Export Sorted by Posted At ## WORDS ["gs Item Warehouse Reason Export Sorted by Posted At Filt"]
+  Notes -> /sys_note : Notes Comments My Notes 0 View settings Import New Note Sorted by Last Modified At Owner: 
+  Reasons -> /report/erp_hold_reasons : Reasons No data
+  Inspection Plans -> /erp_inspection_plan : Inspection Plans Comments Active Inspection Plans 0 View settings Import / Export New Insp ## WORDS ["0 View settings Import / Export New Inspection Plan Sort"]
+
 ######## menus.cjs_menus-loaded/m_maintenance_manager.txt
 === m_maintenance_manager: begins at /_console/apps/app.objectstack.hoterp/dashboard/erp_maintenance_home; 33 links; groups and buttons: HotERP | Collapse sidebar | Search… ⌘ K | Purchasing | Stock | Maintenance | Master Data | Recent | MM Menu maintenance_manager
   entries whose name has one of the words: [["Cost of Outside Work","/_console/apps/app.objectstack.hoterp/report/erp_maintenance_cost_by_machine"]]
