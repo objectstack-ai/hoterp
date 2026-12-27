@@ -15,6 +15,8 @@ faults that nobody has met yet.
 ### How to try it
 
 You need [Node.js](https://nodejs.org) 22 or 24 and [pnpm](https://pnpm.io) 10.15 or later.
+All parts were accepted with Node.js 22. With 24, large documents are faster. Stock, purchasing, sales, rights and many people at once were tried with it again, but not
+the screens, updating, backup, equipment, quality, production, and bills and payments.
 
 ```bash
 git clone --branch v0.3.0 https://github.com/objectstack-ai/hoterp.git
