@@ -123,10 +123,11 @@ const page = (area, name, title, description, body) =>
   pair(`(${area})/${name}.md`, `---\ntitle: ${title}\ndescription: ${description}\n---\n\n${body.trim()}\n`, `content/readme/${name}.zh-Hans.md`, body.startsWith('> '));
 
 // ── Before the first release ────────────────────────────────────────────────
-// The README says at its top that there is no release yet. While it does, the site says the same words.
+// The README says at its top that HotERP is a preview version, until its final acceptance. While it does, the site says the same words, and a banner on every page.
+// While no version is released, both the quotation and the roadmap say that too.
 const notice = readme.split('\n## ')[0].split('\n').filter((line) => line.startsWith('> ')).map((line) => line.slice(2)).join(' ');
 const roadmap = read('docs/ROADMAP.md');
-if (Boolean(notice) !== roadmap.includes('No version is released yet'))
+if (/no version is released yet/i.test(notice) !== roadmap.includes('No version is released yet'))
   fail('README.md (the quotation at its top) and docs/ROADMAP.md ("Where it stands") disagree about whether a version is released');
 const quoted = notice && `> ${notice}\n\n`;
 // The Chinese pages take it from the Chinese home page, which stops the build when the English has changed.
@@ -146,7 +147,7 @@ const pair = (path, english, beside, noticed = false) => {
 
 // ⚠️ The sections named here stand in scripts/check-chinese-pages.sh too, which asks for the Chinese of a changed one.
 page('start', 'try', 'Try the Demo Company', 'Start HotERP on your own computer, with a furniture maker’s stock in it.', section('Try it'));
-page('run', 'install', 'Install', 'Run HotERP for your company with Docker and PostgreSQL.', quoted + section('Install it for your company'));
+page('run', 'install', 'Install', 'The preview version is not installed with Docker. This is how a later version will be.', quoted + section('Install it for your company'));
 if (/<(p|img)[ >]/.test(pictures(section('What works today')))) fail('README.md, "What works today": HTML that the site would leave out');
 page('start', 'what', 'What HotERP Does', 'What it does today, why you can trust its numbers, and what comes next.',
   quoted + pictures(section('What works today')) + '\n\n## Numbers You Can Trust\n' + section('Numbers you can trust') + '\n\n## What Comes Next\n' + section('What comes next'));

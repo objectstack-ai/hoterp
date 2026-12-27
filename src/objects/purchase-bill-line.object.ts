@@ -21,9 +21,9 @@ export const PurchaseBillLine = ObjectSchema.create({
       type: 'boolean', label: 'For Goods Sent Back', defaultValue: false,
       inlineHelpText: 'On a credit for goods that a stock movement sent back, and not a return of their receipt. Such a credit changes no cost.',
     },
-    // Rule 74. Whoever posts a credit of this line, or reverses it, writes it.
+    // Rule 74. Whoever posts a credit of this line, or reverses it, writes it: 0 when nothing is left.
     credited_short: companyAmount('Credited Short', {
-      readonly: true, visibleWhen: P`has(record.credited_short) && record.credited_short != null`,
+      readonly: true, visibleWhen: P`has(record.credited_short) && record.credited_short != null && double(record.credited_short) != 0.0`,
       inlineHelpText: 'All goods of this line were credited, and this part of what they cost was not. A credit of the price only takes it away.',
     }),
     // Rule 69: the amount was typed over to match the paper, and stays.

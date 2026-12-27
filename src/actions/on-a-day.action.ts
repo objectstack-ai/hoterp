@@ -10,7 +10,10 @@ const onADay = {
   locations: ['list' as const],
   requiredPermissions: ['erp_enter_money'],
   submitText: 'Show',
-  params: [{ name: 'day', label: 'Day', type: 'date' as const, required: true }],
+  params: [
+    { name: 'day', label: 'Day', type: 'date' as const, required: true },
+    { name: 'supplier', label: 'Supplier', type: 'lookup' as const, reference: 'erp_supplier', helpText: 'Shows every line of this supplier. Empty shows all suppliers, and the 200 oldest lines.' },
+  ],
   refusals: refusals('NOT_ALLOWED', 'DATE_IN_FUTURE'),
 };
 const COLUMNS = { date: 'Date', document: 'Document', item: 'Item', amount: 'Amount', quantity: 'Quantity', supplier: 'Supplier', line: 'Line' };
@@ -30,7 +33,7 @@ export const ReceivedNotBilledOnADay = defineAction({
   resultDialog: {
     title: 'Received, Not Billed',
     description:
-      "In the company's own currency, worked out from what is dated through that day. At the average means that nobody knows a cost of these goods yet: the amount is what they came in at. Every supplier is listed, and the 200 oldest lines.",
+      "In the company's own currency, worked out from what is dated through that day. At the average means that nobody knows a cost of these goods yet: the amount is what they came in at. Every supplier is listed, and the 200 oldest lines. Choose a supplier to see all of its lines.",
     acknowledge: 'Close',
     fields: fields({ ...COLUMNS, no_cost: 'At the Average' }),
   },
@@ -47,7 +50,7 @@ export const BilledNotHereOnADay = defineAction({
   resultDialog: {
     title: 'Billed, Not Here',
     description:
-      "In the company's own currency, worked out from what is dated through that day. The document is the purchase order. Every supplier is listed, and the 200 oldest lines.",
+      "In the company's own currency, worked out from what is dated through that day. The document is the purchase order. Every supplier is listed, and the 200 oldest lines. Choose a supplier to see all of its lines.",
     acknowledge: 'Close',
     fields: fields(COLUMNS),
   },

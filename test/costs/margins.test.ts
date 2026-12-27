@@ -149,6 +149,38 @@ describe('What a bill to a customer earns', () => {
     expect(await margins()).toEqual([[bill.number, day(-8), 4, 720, 360, 360], [less.number, day(-7), null, -20, 0, -20]]);
   });
 
+  /** 10 desks at 115.00 of which 4 are billed at 180.00, all so long ago that nothing about them is new any more. Then each run looks only at what is posted after it. */
+  const billedLongAgo = async () => {
+    await receive(-9, 10, 115);
+    const order_line = await sold(4);
+    await delivered(order_line, -8, 4);
+    const bill = await bills.billed(-8, [{ order_line, quantity: 4, price: 180 }]);
+    await run();
+    await room.earlier(60);
+    await receive(-3, 1, 115);
+    await run();
+    await room.earlier(60);
+    expect(await margins()).toEqual([[bill.number, day(-8), 4, 720, 460, 260]]);
+    return bill;
+  };
+
+  it('goods that come in without a cost take the margin from the older bills of the item too', async () => {
+    const bill = await billedLongAgo();
+    await receive(-2, 5, null);
+    await run();
+    expect(await margins()).toEqual([[bill.number, day(-8), 4, 720, 'cost missing', null, null]]);
+  });
+
+  it('what a run before did not get to is worked out, also when the item was valued again since', async () => {
+    const bill = await billedLongAgo();
+    const [[row], [cost]] = [await room.rows('erp_sales_margin'), await room.rows('erp_item_cost')];
+    await room.write('erp_sales_margin', { id: row.id, cost: 400, margin: 320 });
+    await room.write('erp_item_cost', { id: cost.id, margins_from: new Date(Date.now() - 300 * 60_000).toISOString() });
+    await receive(-2, 1, 115);
+    await run();
+    expect(await margins()).toEqual([[bill.number, day(-8), 4, 720, 460, 260]]);
+  });
+
   it('EX-03-129: a bill that is reversed keeps its margin, and its reversal has the opposite', async () => {
     await receive(-40, 10, 115);
     const [order_line, hours] = [await sold(10), await sold(3.5, 40, 'ASSEMBLY')];
