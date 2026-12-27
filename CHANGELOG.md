@@ -134,8 +134,8 @@ measured on one machine with a very large database, a million rows in the ledger
 | A receipt of 500 inspected lines | the first after a start | 18 | up to 18.46 |
 | | the first after a start, while the platform signs its log | 18 | up to 22.45 |
 | | on a server that has run for longer, while the platform signs its log | 18 | 21.13 |
-| A receipt of 500 lines without inspection | at any time | 15 | up to 16.6 |
-| A delivery of 500 lines | at any time | 15 | up to 15.6 |
+| A receipt of 500 lines without inspection | at any time | 15 | up to 17.3 |
+| A delivery of 500 lines | at any time | 15 | up to 17.5 |
 
 The platform signs its log about ten minutes past every hour, for some 4 to 13 seconds. What is left to do about these is on
 [#650](https://github.com/objectstack-ai/hoterp/issues/650) and [#655](https://github.com/objectstack-ai/hoterp/issues/655).
