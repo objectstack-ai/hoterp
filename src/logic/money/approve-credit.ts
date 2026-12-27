@@ -36,13 +36,13 @@ const totalAtConfirm = async (ctx: Ctx, order: SalesOrder) => {
 };
 
 /** The order of the button, held, as whoever saves one of its lines, confirms or reopens it does. What they wrote is read after that. */
-const takeOrder = async (ctx: ActionContext<'erp_sales_order', unknown>) => {
+const takeOrder = async (ctx: ActionContext<'erp_sales_order', unknown>, states: SalesOrder['status'][]) => {
   const Order = ctx.api.object('erp_sales_order');
   const where = { id: ctx.recordId };
   const found = await Order.findOne({ where });
   if (!found) throw { code: 'DOCUMENT_NOT_FOUND' };
   const { status, order_number: document } = found;
-  if (status !== 'draft' && status !== 'confirmed') throw { code: status === 'cancelled' ? 'ORDER_IS_CANCELLED' : 'ORDER_IS_CLOSED', params: { document: document! } };
+  if (!states.includes(status)) throw { code: status === 'cancelled' ? 'ORDER_IS_CANCELLED' : 'ORDER_IS_CLOSED', params: { document: document! } };
   if ((await Order.update({ status }, { multi: true, where: { ...where, status } })) !== 1) throw { code: 'ORDER_JUST_CHANGED', params: { document: document! } };
   return (await Order.findOne({ where }))!;
 };
@@ -54,18 +54,21 @@ const takeOrder = async (ctx: ActionContext<'erp_sales_order', unknown>) => {
 export const approveCredit = async (_input: unknown, ctx: ActionContext<'erp_sales_order', unknown>) => {
   pressedBy(ctx, 'erp_manage_money');
   await ctx.api.transaction(async () => {
-    const order = await takeOrder(ctx);
+    const order = await takeOrder(ctx, ['draft', 'confirmed']);
     await ctx.api.object('erp_sales_order').update({
       id: order.id, credit_approved_total: await totalAtConfirm(ctx, order), credit_approved_by: ctx.user!.id, credit_approved_at: new Date().toISOString(),
     });
   }, { require: true });
 };
 
-/** *Take Approval Back*: from now on nobody approved the order, for its next Confirm and, while the customer is on hold, for its next delivery. What was confirmed and delivered stays. */
+/**
+ * *Take Approval Back*: from now on nobody approved the order, for its next Confirm and, while the customer is on hold, for its next delivery. What was confirmed and delivered stays.
+ * A closed order keeps its approval, because somebody may reopen it. So it can be taken back there too.
+ */
 export const takeApprovalBack = async (_input: unknown, ctx: ActionContext<'erp_sales_order', unknown>) => {
   pressedBy(ctx, 'erp_manage_money');
   await ctx.api.transaction(async () => {
-    const order = await takeOrder(ctx);
+    const order = await takeOrder(ctx, ['draft', 'confirmed', 'closed']);
     if (order.credit_approved_total == null) throw { code: 'CREDIT_NOT_APPROVED', params: { document: order.order_number! } };
     await ctx.api.object('erp_sales_order').update({ id: order.id, credit_approved_total: null, credit_approved_by: null, credit_approved_at: null });
   }, { require: true });

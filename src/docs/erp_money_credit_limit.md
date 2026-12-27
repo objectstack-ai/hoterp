@@ -76,12 +76,12 @@ Switch **On Hold** off, and everything works again.
 The customer is good for it, or has promised to pay tomorrow. An accounts manager opens the order and presses **Approve Credit**. The order can then be confirmed and delivered, whatever the customer owes and also when the
 customer is on hold. Other orders are not affected.
 
-The approval is for the total that the order has now. If the order is changed later and confirmed with a higher total, it needs a new approval.
+The approval is for the total that the order has now, with what is billed already at the price of its bill. If the order is changed later and confirmed with a higher total, it needs a new approval.
 
-Goods that are billed already count at the price of their bill, also when the order has a lower price for them now. So an approval for 500.00 of goods that are billed leaves no room for other goods. **Credit Approved For** on
+The price of the bill counts also when the order has a lower one now. So an approval for 500.00 of goods that are billed leaves no room for other goods. **Credit Approved For** on
 the order can therefore be more than the total of the order.
 
-To change your mind, open the order and press **Take Approval Back**. The button is there while the order is approved, and only for an accounts manager. What is confirmed and delivered stays. From then on the order is like
+To change your mind, open the order and press **Take Approval Back**. The button is there while an order is approved, also on a closed one, because somebody may reopen it. Only an accounts manager has it. What is confirmed and delivered stays. From then on the order is like
 one that nobody approved: the next time it is confirmed, the hold and the limit are asked about again, and while the customer is on hold nothing more is delivered. A delivery asks about the hold only. So for a customer who is
 over the limit and not on hold, what is confirmed already can still be delivered.
 
