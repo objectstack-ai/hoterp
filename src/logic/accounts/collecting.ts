@@ -45,7 +45,7 @@ const linkOf = (side: Side) => SIDES[side].entry.slice('erp_'.length) as 'receiv
 const leaveOut = async (ctx: Ctx, made: Export, side: Side, entries: Iterable<string>) => {
   for (const some of inChunks([...new Set(entries)], SIZE)) await rowsOf(ctx, 'erp_export_match').delete({ multi: true, where: { accounting_export: made.id, [linkOf(side)]: { $in: some } } });
 };
-/** Every match and write-off of these documents that the export has already, on both sides, with what undoes it. */
+/** Every match and write-off of these documents, on both sides, with what undoes it, in whatever export it is. */
 const matchesOf = async (ctx: Ctx, made: Export, side: Side, object: string, documents: string[]) => {
   const { entry, item } = SIDES[side];
   const items = await allOf(ctx, `erp_${item}` as AppObjectName, { source_object: object, source_record: { $in: documents } } as never, ['id'] as never);

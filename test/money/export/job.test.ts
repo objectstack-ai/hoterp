@@ -137,13 +137,14 @@ it.each(['erp_sales_bill', 'erp_receivable_entry'])('a server that is slow at %s
 
 describe('an export that stopped when all was collected, and goes on after something was taken back', () => {
   const engine = () => office.stack.kernel.getService<any>('objectql');
-  /** A bill, a payment of 40.00 matched with it, and an export that has both and the match, and has not said yet that this is all. */
-  const stoppedExport = async () => {
+  /** A bill, a payment of 40.00 matched with it or a write-off, and an export that has all of it, and has not said yet that this is all. */
+  const stoppedExport = async (isWrittenOff = false) => {
     const received = till(office);
     await office.exported();
     const { id: bill } = await office.draftSalesBill({ lines: [{ price: 100 }] });
     expect(await office.press('erp_sales_bill', 'erp_post_sales_bill', bill, 'accounts')).toMatchObject({ ok: true });
-    const { id: payment } = await received.paid({ amount: 40, lines: [{ for: bill, amount: 40 }] });
+    const payment = isWrittenOff ? null : (await received.paid({ amount: 40, lines: [{ for: bill, amount: 40 }] })).id;
+    if (isWrittenOff) expect(await received.writeOff([bill], 'will_not_be_paid', 'accountsManager')).toMatchObject({ ok: true });
     const [{ id }] = (await office.stack.seed('erp_accounting_export', [{ through: day(), status: 'making', busy: true }])) as { id: string }[];
     await left(id, {});
     const update = engine().update;
@@ -153,8 +154,8 @@ describe('an export that stopped when all was collected, and goes on after somet
     });
     await work().catch(() => {});
     stopped.mockRestore();
-    expect([(await exportOf(id)).collected_at ?? null, (await office.rows('erp_export_match', { accounting_export: id })).length]).toEqual([null, 2]);
-    const [match] = (await received.settledOn(bill)).filter(({ kind }) => kind === 'matched');
+    expect([(await exportOf(id)).collected_at ?? null, (await office.rows('erp_export_match', { accounting_export: id })).length]).toEqual([null, isWrittenOff ? 1 : 2]);
+    const [match] = (await received.settledOn(bill)).filter(({ kind }) => kind === 'matched' || kind === 'written_off');
     return { received, id, bill, payment, match };
   };
   const goesOn = async (id: string) => {
@@ -170,6 +171,16 @@ describe('an export that stopped when all was collected, and goes on after somet
     await goesOn(id);
     expect(await office.documentsIn(id)).toEqual([payment]);
     expect([await office.matchesIn(id), await office.column(id, 'customer_payments', 'amount', 'settled')]).toEqual([0, [[40, null]]]);
+    const next = await office.exported();
+    expect([await office.documentsIn(next), await office.matchesIn(next)]).toEqual([[], 0]);
+  }, 60_000);
+
+  it('has no write-off of a bill that was reversed', async () => {
+    const { received, id, bill, match } = await stoppedExport(true);
+    expect(await received.undo(match.id, 'accountsManager')).toMatchObject({ ok: true });
+    await received.reverseBill(bill);
+    await goesOn(id);
+    expect([await office.documentsIn(id), await office.matchesIn(id)]).toEqual([[], 0]);
     const next = await office.exported();
     expect([await office.documentsIn(next), await office.matchesIn(next)]).toEqual([[], 0]);
   }, 60_000);
