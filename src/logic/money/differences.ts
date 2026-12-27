@@ -2,7 +2,7 @@ import type { AppRecord } from '@objectstack/spec/data';
 import { divided, inCoins } from '../amounts.js';
 import type { Ctx, Row } from '../context.js';
 import { decimalsOf } from '../currencies.js';
-import { fromWhole, inDecimals, whole } from '../quantities.js';
+import { inDecimals, whole } from '../quantities.js';
 import type { Finding } from '../refusals.js';
 import { amountOnBill, priceInUnit } from './amounts.js';
 import { goodsKey } from './goods-days.js';
@@ -99,7 +99,13 @@ export const differencesOn = async (ctx: Ctx, bill: Row, lines: Row[], worked: W
   const proposed = new Map(plain.map((line, i) => [line.id, prices[i]]));
   // A price after its discount, in nine decimals.
   const net = (price: unknown, discount: unknown) => BigInt(whole(price)) * BigInt(10000 - Math.round(Number(discount ?? 0) * 100));
-  const shown = (product: bigint) => String(fromWhole(Number(divided(product, 10000n))));
+  // Two of them that differ, in five decimals or in as many as it takes to tell them apart.
+  const apart = (...products: [bigint, bigint]): string[] => {
+    for (let decimals = 5; ; decimals++) {
+      const texts = products.map((product) => (Number(divided(product, 10n ** BigInt(9 - decimals))) / 10 ** decimals).toFixed(decimals).replace(/\.?0+$/, ''));
+      if (texts[0] !== texts[1] || decimals === 9) return texts;
+    }
+  };
   // What Bill gives, so rounded to five decimals for the unit of this line, and whether the line is above the order's exact price of a base unit.
   const agreedOn = (line: Row) => {
     if (!line.order_line) return { price: proposed.get(line.id), discount: 0, isAbove: true };
@@ -117,8 +123,10 @@ export const differencesOn = async (ctx: Ctx, bill: Row, lines: Row[], worked: W
     }
     // Dearer is what is above both. Bill rounds up or down, so either of them alone would ask for somebody because of the rounding.
     const over = net(line.price, line.discount) - net(agreed.price, agreed.discount);
-    if (over > 0n && agreed.isAbove)
-      found.push({ reason: 'higher_price', params: { ...params, price: shown(net(line.price, line.discount)), order_price: shown(net(agreed.price, agreed.discount)) }, on: 'price ' + params.line, over });
+    if (over > 0n && agreed.isAbove) {
+      const [price, order_price] = apart(net(line.price, line.discount), net(agreed.price, agreed.discount));
+      found.push({ reason: 'higher_price', params: { ...params, price, order_price }, on: 'price ' + params.line, over });
+    }
   }
   return [...found, ...typedOver(bill, lines, worked, items)];
 };
