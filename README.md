@@ -14,9 +14,10 @@ You host it yourself, on PostgreSQL. The whole application is readable definitio
 
 [What works today](#what-works-today) · [Try it](#try-it) · [Install it](#install-it-for-your-company) · [Roadmap](docs/ROADMAP.md) · [Contribute](#contribute)
 
-> **No version is released yet.** Stock is finished and accepted. The first version is built on a preview version of the platform, and comes when all of
-> it is accepted and has been tried once more on the commit that is released. Until then HotERP is for trying, not for running your business
-> on it. The other parts can be tried too, and the roadmap says which of them are accepted.
+> **No version is released yet.** Stock is finished and accepted. The first version waits for the platform's next official version, because on the
+> current one a number such as 1.05 that is typed into a table of lines can be stored as 15. Until the first version
+> HotERP is for trying, not for running your business on it. Purchasing and sales, production, quality and maintenance can be tried too,
+> but are not accepted yet.
 
 ![The On Hand list of a furniture maker: each item with its code, warehouse, quantity and unit, and the batch and expiry date where the item has them.](docs/images/on-hand.png)
 
@@ -111,7 +112,7 @@ HotERP looks for what runs low at every full hour. The development server does s
 from one commit to the next.
 
 ⚠️ **Do not install it today: these commands stop at `docker compose up`.** At the moment `main` runs on a development version of the platform, of
-which there is no Docker image. Installing with Docker is no part of the first version and comes back in a later one. Until then HotERP is started from
+which there is no Docker image. Installing with Docker comes back with the platform's next official version. Until then HotERP is started from
 its source, as under [Try it](https://hoterp.ai/docs/try). With `OS_DATABASE_URL=postgres://… pnpm dev` it keeps its data in your PostgreSQL.
 
 You need Docker. Get HotERP, create the secrets, then start it with its own PostgreSQL.

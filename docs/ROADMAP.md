@@ -68,7 +68,8 @@ The parts for the version after it may be built meanwhile. No menu of 0.3.0 show
 **HotERP is built, tested and released on the platform's preview version, `next`** (Yibo Wang, 2026-12-27: 「暂时不发正式版，你就用 next 版开发」,
 and to the question whether 0.3.0 may be released on it: 「可以,用 next 版发布」). This takes the place of the decision of 2026-12-25 that
 the first version waits for the platform's next official one. `next` may have faults that the platform has not found yet, so the release notes
-name the exact version that is used. There is no preview of HotERP.
+name the exact version that is used. Until the last acceptance is passed HotERP itself is a preview, for trying only (Yibo Wang, 2026-12-27:
+「README 和官网你可以写清楚，当前为预览版」).
 
 **The code of 0.3.0 is frozen before it is released**, once [#636](https://github.com/objectstack-ai/hoterp/pull/636) and
 [#611](https://github.com/objectstack-ai/hoterp/pull/611) are merged. Other changes wait for the version after it.
