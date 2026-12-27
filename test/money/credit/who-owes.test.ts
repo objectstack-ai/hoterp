@@ -148,6 +148,23 @@ describe('Ageing and statements', () => {
         expect(await today()).toEqual([['written_off', -10, 290], ['write_off_undone', 10, 300]]);
       });
 
+      it('an opening item stands with the bills, by its number', async () => {
+        await desk.paid({ amount: 20 });
+        await desk.owes({ amount: -5 });
+        const { id } = await office.draftSalesBill({ kind: 'opening', opening_amount: 100 }, 'accountsManager');
+        ok(await office.press('erp_sales_bill', 'erp_post_sales_bill', id, 'accountsManager'));
+        await desk.owes({ amount: 200 });
+        expect(await today()).toEqual([['opening', 100, 100], ['bill', 200, 300], ['credit', -5, 295], ['payment', -20, 275]]);
+      });
+
+      it('an Undo of an earlier write-off stands after what was written off before it', async () => {
+        const bill = await desk.owes({ amount: 300, date: day(-5) });
+        const earlier = await writtenOff(bill, day(-2));
+        await writtenOff(bill);
+        ok(await desk.undo(earlier));
+        expect(await today(-2)).toEqual([['written_off', -10, 290], ['written_off', -10, 280], ['write_off_undone', 10, 290]]);
+      });
+
       it('the reversal of a payment stands last', async () => {
         await desk.owes({ amount: 300, date: day(-1) });
         const first = await desk.paid({ amount: 100 });
