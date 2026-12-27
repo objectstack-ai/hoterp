@@ -52,7 +52,7 @@ for (const [screen, use] of [['desktop', { viewport: { width: 1280, height: 900 
         await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_work_order_operation/view/outside_at_supplier`);
         await expect(page.getByText(work).filter({ visible: true }).first()).toBeVisible();
         await shot(page, 'at-supplier');
-        // The card on a phone shows the same three fields in every list, so there the operation is opened.
+        // The card on a phone shows only the first columns, so there the operation is opened.
         if (screen === 'desktop') await expect(page.getByRole('columnheader', { name: words.out })).toBeVisible();
         else await page.getByText('20 · Coat').first().click();
         await expect(page.getByText('HANGER × 40').first()).toBeVisible();

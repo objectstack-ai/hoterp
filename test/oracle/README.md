@@ -147,7 +147,8 @@ levels and *Request what is missing*. A story with `trade` alone is the same as 
   drafts so that nothing is asked for twice (rules 47, 49, 128, 255 and 273). Drafts are added
   up exactly, with ten decimals (`exact`, `EXACT_PLACES`), and only what remains is rounded up. `partly` in an answer names every
   draft that asks for a part of what was ticked or missing where something was left beside it, whatever its quantity, and also where nobody could make that
-  rest. A line on order that was confirmed is no draft, so its order is not in it (rule 273).
+  rest. A line on order that was confirmed is no draft, so its order is not in it (rule 273). A quantity of a message and
+  the cover of an item are rounded to five decimals (rule 255).
 - `story({ …, trade: true, requests: true, halfPieces: true })` writes such a draft before *Order*, *Request* and *Request What Is Missing*, and with
   `makeMissing` before *Make* and *Make What Is Missing*; after the button it is put right or deleted. Without the switch a story is as before.
 
@@ -337,7 +338,8 @@ expect(brokenInPlan(books, plan)).toEqual([]);            // it can be given the
   work orders it names those that make its first item by code; `order` is `null` when only a suggestion makes that.
 - `would` and `day` of a message are the days of the documents, also when they have passed; `would` of *still a draft* counts back from
   there. `restsOn` is what its *seen* holds for: the same two, but `null` for a day that is only counted from today.
-- `cover` counts the suggestions for the item. Without them it is `cover` less their quantities.
+- `cover` counts the suggestions for the item. Without them it is `cover` less their quantities. It is rounded as the plan shows it; *Accept*
+  compares with `exact`, which is not.
 - `model.planning.run()` presses *Calculate* and does the job. `begin`, `readAndCalculate`, `take` and `write` are its steps, for what
   happens beside them, and `fail` ends one with an error; `accept('order' | 'request' | 'make', ids, as)` names what it left alone and why.
 - `saveRequest`, `submitRequest`, `closeRequest`, `ordersFrom` and `madeFor` are only as much of requests and links as the plan reads. What a work

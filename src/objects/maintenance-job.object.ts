@@ -22,7 +22,7 @@ export const MaintenanceJob = ObjectSchema.create({
   nameField: 'job_number',
   stageField: false,
   closedStates: JOB_CLOSED_STATES,
-  // A phone shows the first three after the number.
+  // A phone shows the first three after the number, but only where a list declares no columns: a card follows the columns of its list.
   highlightFields: ['job_number', 'subject', 'equipment', 'status', 'due_on', 'assigned_to', 'waiting_for'],
   searchableFields: ['job_number', 'subject', 'work_done'],
   relatedLists: [

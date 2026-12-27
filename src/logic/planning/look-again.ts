@@ -2,11 +2,11 @@ import type { Plan, PlanInput } from '../../planning/calculate.js';
 import type { Ctx } from '../context.js';
 import { dayOf } from '../days.js';
 import { plannedOf } from '../production/order-numbers.js';
-import { askedQuantity, fromWhole, whole } from '../quantities.js';
+import { askedQuantity, fromWhole, rounded, whole } from '../quantities.js';
 import { calculation } from './calculation.js';
 import { reading } from './reading.js';
 
-const calculate = calculation({ whole, fromWhole, plannedOf });
+const calculate = calculation({ whole, fromWhole, rounded, plannedOf });
 
 /**
  * These items as they are now, at most 500, each planned alone with the calculation of the run: the open suggestions to make of other items need what they need, and nothing that is open for

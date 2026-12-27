@@ -11,9 +11,9 @@ export const BatchViews = defineView({
       { field: 'batch_number', link: true },
       { field: 'item' },
       { field: 'expires_on' },
+      { field: 'blocked_since' }, // so a phone says it of a blocked batch
       { field: 'made_on' },
       { field: 'supplier_batch_number' },
-      { field: 'blocked_since' },
     ],
     sort: [{ field: 'expires_on', order: 'asc' }],
   },

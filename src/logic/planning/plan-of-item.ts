@@ -2,7 +2,7 @@ import type { ActionContext } from '@objectstack/spec/ui';
 import type { PlanRow } from '../../planning/calculate.js';
 import { dayOf, dayText, later } from '../days.js';
 import { pressedBy } from '../pressed.js';
-import { fromWhole, whole } from '../quantities.js';
+import { fromWhole, rounded, whole } from '../quantities.js';
 import { allOf, byId, compare } from '../records.js';
 import { holes, filled } from '../texts.js';
 import { lookAgain } from './look-again.js';
@@ -54,23 +54,25 @@ export const planOfItem = async (_input: unknown, ctx: ActionContext<'erp_item',
   const open = await allOf(ctx, 'erp_suggestion', { item: item.id, status: 'open' }, ['warehouse', 'quantity', 'start_on']);
   const suggestions = open.map(({ warehouse, quantity, start_on }) => {
     const start = dayText(start_on);
-    return { place: warehouse!, name: () => text.suggested, quantity: whole(quantity), day: later(start < today ? today : start, Number(item.days_to_get_it ?? 0)) };
+    return { place: warehouse!, name: () => text.suggested, quantity: whole(quantity), day: later(start < today ? today : start, Number(item.days_to_get_it ?? 0)), below: 0 };
   });
   const places = await byId(ctx, 'erp_warehouse', [...plan.items.map(({ place }) => place), ...suggestions.map(({ place }) => place)], ['code']);
   // Of a screw that goes into thousands of products only the rows that are shown get their words.
   let count = 0;
   const rows: { day: string; document: string; comes: number | null; needed: number | null; balance: number; warehouse: string }[] = [];
   for (const place of [...places.keys()].sort((a, b) => Number(b === input.settings.main_warehouse) - Number(a === input.settings.main_warehouse) || compare(places.get(a)!.code!, places.get(b)!.code!))) {
-    const known = plan.items.find((one) => one.place === place)?.rows ?? [{ kind: 'stock', id: null, quantity: 0, day: today }];
-    const named = known.filter(({ kind, quantity }) => quantity !== 0 || kind === 'stock').map(({ kind, id, quantity, day }) => ({ name: () => nameOf[kind](id!), quantity, day }));
+    const known = plan.items.find((one) => one.place === place)?.rows ?? [{ kind: 'stock', id: null, quantity: 0, day: today } as PlanRow];
+    const named = known.filter(({ kind, quantity, below }) => quantity !== 0 || below || kind === 'stock').map(({ kind, id, quantity, below, day }) => ({ name: () => nameOf[kind](id!), quantity, below, day }));
     const isNeed = ({ quantity }: { quantity: number }) => quantity < 0;
     // On one day what comes stands before what is needed.
     const byDay = [...named.filter((row) => !isNeed(row)), ...suggestions.filter((one) => one.place === place), ...named.filter(isNeed)].sort((a, b) => compare(a.day, b.day));
-    let balance = 0;
-    for (const { day, name, quantity } of byDay) {
+    // Rule 255: what is shown is rounded, and the balance counts with all decimals.
+    let [balance, parts] = [0, 0];
+    for (const { day, name, quantity, below = 0 } of byDay) {
       balance += quantity;
+      parts += below;
       if (++count > MOST_ROWS) continue;
-      rows.push({ day, document: name(), comes: quantity < 0 ? null : fromWhole(quantity), needed: quantity < 0 ? fromWhole(-quantity) : null, balance: fromWhole(balance), warehouse: places.get(place)!.code! });
+      rows.push({ day, document: name(), comes: quantity < 0 ? null : fromWhole(rounded(quantity, below)), needed: quantity < 0 ? fromWhole(-quantity) : null, balance: fromWhole(rounded(balance + Math.floor(parts / 1e5), parts % 1e5)), warehouse: places.get(place)!.code! });
     }
   }
   return { rows, more: count > MOST_ROWS ? String(count - MOST_ROWS) : undefined };
