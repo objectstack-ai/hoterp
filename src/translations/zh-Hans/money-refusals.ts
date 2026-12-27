@@ -8,6 +8,7 @@ export const MONEY_REFUSALS = {
     reasons: {
       writing_off: { message: '冲减原因为“小额差异”或“不再收付”时，只有财务主管可以冲减。' },
       undoing: { message: '冲减原因为“小额差异”或“不再收付”时，只有财务主管可以撤销冲减。' },
+      undoing_payment: { message: '公司规定大额付款要先批准，所以付出去的款项只有财务主管可以撤销核销，否则同一张账单可能再付一次。' },
     },
   },
   MONEY_BUSY: {

@@ -181,6 +181,67 @@ describe('Approvals', () => {
     expect(await bills.postBill(await office.draftPurchaseBill({ kind: 'opening', opening_amount: 8000, supplier_bill_number: 'OLD-1' }), 'accountsManager')).toMatchObject(POSTED);
   });
 
+  it('EX-03-237 who undoes the match of a payment', async () => {
+    await above({ payments: 10000 });
+    const NOT_THEIRS = { ok: false, status: 403, code: 'MONEY_FOR_MANAGER', message: expect.stringMatching(/^Only the accounts manager undoes the match of money that was paid out/) };
+    /** The latest match of a document that nobody has undone. */
+    const matchOf = async (desk: typeof out, document: string, kind = 'matched') => {
+      const entries = await desk.settledOn(document);
+      return entries.filter((entry) => entry.kind === kind && !entry.reverses && !entries.some(({ reverses }) => reverses === entry.id)).at(-1)!.id as string;
+    };
+
+    const bill = await owed(9000);
+    const paid = await out.paid({ amount: 9000, lines: [{ for: bill.id, amount: 9000 }] });
+    const both = async () => [await out.open(bill.id), await out.open(paid.id)];
+    expect(await out.undo(await matchOf(out, bill.id))).toMatchObject(NOT_THEIRS);
+    // From the entry of the payment it is the same match.
+    expect(await out.undo(await matchOf(out, paid.id))).toMatchObject(NOT_THEIRS);
+    expect(await both()).toEqual([0, 0]);
+    expect(await out.undo(await matchOf(out, bill.id), 'accountsManager')).toMatchObject(POSTED);
+    expect(await both()).toEqual([9000, -9000]);
+    expect(await out.match([bill.id, paid.id])).toMatchObject(POSTED);
+    expect(await both()).toEqual([0, 0]);
+
+    const credit = await back.owes({ amount: -9000 });
+    await back.paid({ kind: 'paid_back', amount: 9000, lines: [{ for: credit, amount: 9000 }] });
+    expect(await back.undo(await matchOf(back, credit))).toMatchObject(NOT_THEIRS);
+    expect(await back.open(credit)).toBe(0);
+
+    const sold = await back.owes({ amount: 9000 });
+    const received = await back.paid({ amount: 9000, lines: [{ for: sold, amount: 9000 }] });
+    expect(await back.undo(await matchOf(back, sold))).toMatchObject(POSTED);
+    expect([await back.open(sold), await back.open(received.id)]).toEqual([9000, -9000]);
+
+    const order = await bills.bought({ lines: [{ item: 'DESK', quantity: 1, price: 649 }] });
+    const deposit = await out.paid({ amount: 649, lines: [{ order: order.id, amount: 649 }] });
+    await bills.came(order.lines[0], 1);
+    const [withDeposit] = await bills.made(bills.bill(order));
+    await bills.posted(withDeposit);
+    expect([await out.open(withDeposit.id), await out.open(deposit.id)]).toEqual([0, 0]);
+    expect(await out.undo(await matchOf(out, withDeposit.id))).toMatchObject(NOT_THEIRS);
+    expect(await out.open(withDeposit.id)).toBe(0);
+
+    const short = await owed(1000);
+    await out.paid({ amount: 995, lines: [{ for: short.id, amount: 995, written_off: 5, write_off_reason: 'bank_charge' }] });
+    expect(await out.undo(await matchOf(out, short.id, 'written_off'))).toMatchObject(POSTED);
+    expect(await out.open(short.id)).toBe(5);
+
+    await above({ payments: null });
+    expect(await out.undo(await matchOf(out, bill.id))).toMatchObject(POSTED);
+    expect(await both()).toEqual([9000, -9000]);
+  });
+
+  it('a bill and a credit without money are for Accounts to undo, and money that a supplier paid back too', async () => {
+    await above({ payments: 0 });
+    const [bill, credit] = [await owed(400), await bills.posted(await office.draftPurchaseBill({ kind: 'credit', lines: [{ price: 400 }] }))];
+    expect(await out.match([bill.id, credit.id])).toMatchObject(POSTED);
+    const undo = async (document: string) => out.undo((await out.settledOn(document)).at(-1)!.id as string);
+    expect(await undo(bill.id)).toMatchObject(POSTED);
+    const money = await out.paid({ kind: 'received_back', amount: 400, lines: [{ for: credit.id, amount: 400 }] });
+    expect(await undo(credit.id)).toMatchObject(POSTED);
+    expect([await out.open(bill.id), await out.open(credit.id), await out.open(money.id)]).toEqual([400, -400, 400]);
+  });
+
   describe('EX-03-234 what an approval is for', () => {
     beforeEach(() => above({ payments: 10000 }));
     const large = (by?: Role) => paying(12000, {}, by);

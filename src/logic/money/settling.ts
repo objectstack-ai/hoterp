@@ -6,6 +6,7 @@ import { dayOf, dayText } from '../days.js';
 import { mayPressOn, pressedBy, tickedOf, type Ticked } from '../pressed.js';
 import { refuseAll, type Finding } from '../refusals.js';
 import { inWords, refuseDecimals } from './amounts.js';
+import { limitOf } from './approval.js';
 import { entriesOfMatches, itemsReversed, openBooks, type Books, type Item } from './matching.js';
 
 /**
@@ -92,6 +93,8 @@ const writeOff = async (ctx: Ctx, side: Side, ticked: string[], { reason, amount
   });
 };
 
+/** Money that a payment took out: to a supplier, in advance too, or back to a customer. What came in has the other sign. */
+const tookMoneyOut = (side: Side, { kind, amount }: Item) => (kind === 'payment' || kind === 'deposit') && (side === 'purchase' ? Number(amount) < 0 : Number(amount) > 0);
 /** Rule 66. The two entries of a match never change, so what has to be held is known from the start. */
 const undo = (ctx: Ctx, side: Side, id: string) => inOwnTransaction(ctx, async () => {
   const { item: object, entry: entries, open_item } = SIDES[side];
@@ -109,6 +112,9 @@ const undo = (ctx: Ctx, side: Side, id: string) => inOwnTransaction(ctx, async (
     const original = [...books.items.values()].find((item) => item !== reversal);
     throw { code: 'NOT_UNDONE', reason: 'reversal', params: { document: (original ?? reversal).source_document_number } };
   }
+  // Whoever has to ask before paying does not open a paid bill to pay it again (rule 95).
+  if (entry.kind === 'matched' && !callerMay(ctx, 'erp_manage_money') && [...books.items.values()].some((item) => tookMoneyOut(side, item)) && (await limitOf(ctx, 'payments')) !== null)
+    throw { code: 'MONEY_FOR_MANAGER', reason: 'undoing_payment' };
   books.undo(both, dayOf(ctx, new Date()));
   await books.writeItems();
   await books.writeEntries();
