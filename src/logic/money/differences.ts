@@ -2,7 +2,7 @@ import type { AppRecord } from '@objectstack/spec/data';
 import { divided, inCoins } from '../amounts.js';
 import type { Ctx, Row } from '../context.js';
 import { decimalsOf } from '../currencies.js';
-import { fromWhole, inDecimals, mostFor, whole } from '../quantities.js';
+import { fromWhole, inDecimals, whole } from '../quantities.js';
 import type { Finding } from '../refusals.js';
 import { amountOnBill, priceInUnit } from './amounts.js';
 import { goodsKey } from './goods-days.js';
@@ -20,7 +20,7 @@ export interface Difference extends Finding {
   on: string;
   over: bigint;
 }
-type Items = Map<string, Pick<AppRecord<'erp_item'>, 'code' | 'decimals'> & { may_exceed_percent?: unknown }>;
+type Items = Map<string, Pick<AppRecord<'erp_item'>, 'code' | 'decimals'>>;
 interface Worked {
   amounts: (number | null)[];
   taxes: Pick<Taxes, 'rows'>;
@@ -81,13 +81,15 @@ export const differencesOn = async (ctx: Ctx, bill: Row, lines: Row[], worked: W
     sums.set(key, { line, numbers: [...numbers, line.line_number], quantity: quantity + whole(line.base_quantity) });
   }
   for (const { line: { order_line, movement_line, item }, numbers, quantity } of sums.values()) {
-    const { code, decimals, may_exceed_percent } = items.get(item)!;
+    const { code, decimals } = items.get(item)!;
     const named = (order_line ? goods.order_line.get(order_line) : goods.movement_line.get(movement_line))!;
     const billed = whole(named.billed_quantity ?? 0) + quantity;
-    const most = order_line ? mostFor(whole(named.ordered_quantity), { decimals, may_exceed_percent }) : whole(named.base_quantity);
+    // What came and was kept, and what is still to come. Goods without an order are all here, until their movement is reversed.
+    const most = order_line ? whole(named.delivered_quantity ?? 0) - whole(named.returned_quantity ?? 0) + whole(named.open_quantity ?? 0)
+      : goods.movements.get(named.stock_movement)?.status === 'posted' ? whole(named.base_quantity) : 0;
     const inWords = (count: number) => inDecimals(count, Number(decimals));
     if (billed > most)
-      found.push({ reason: 'more_than_ordered', params: { line: numbers.join(', '), goods: code!, quantity: inWords(billed), rest: inWords(most) }, on: 'quantity ' + numbers.join(', '), over: BigInt(billed - most) });
+      found.push({ reason: 'more_than_comes', params: { line: numbers.join(', '), goods: code!, quantity: inWords(billed), rest: inWords(most) }, on: 'quantity ' + numbers.join(', '), over: BigInt(billed - most) });
   }
   const plain = lines.filter((line) => line.movement_line);
   const prices = await pricesOfPlain(ctx, 'purchase', { party: bill.supplier, currency: bill.currency }, plain.map((line) => {

@@ -12,6 +12,7 @@ export const erp_purchase_bill: ObjectTranslationData = {
     supplier: { label: '供应商' },
     supplier_bill_number: { label: '对方账单号', help: '供应商单据上的号码。同一供应商的同一号码只能过账一次。' },
     total_on_paper: { label: '纸质单据合计', help: '含税。只有与这张账单的合计一致时才能过账。' },
+    another_paper: { label: '另一张单据', help: '过账时提示已有号码几乎相同的单据，而这一张不是同一张时，请勾选。修改号码或供应商后，需要重新勾选。' },
     from_spreadsheet: { label: '来自电子表格' },
     spreadsheet_date: { label: '电子表格中的账单日期' },
     difference_accepted_by: { label: '接受差异的人' },

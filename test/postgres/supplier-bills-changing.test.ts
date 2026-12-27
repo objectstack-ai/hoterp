@@ -9,14 +9,24 @@ describe('Bills from suppliers beside a return, a change and Reverse, on Postgre
   beforeAll(async () => { at = await runSuppliersAtOnce(); }, 300_000);
   afterAll(() => at?.close());
 
-  it('beside a return, and beside Reverse of the receipt: both are there, and the goods are billed and not here', async () => {
+  it('beside a return: the bill is first and what went back is not here, or somebody has to accept it', async () => {
     const { office, accounts, managers, drafted } = at;
+    const seen = new Set<string>();
     for (let round = 0; round < ROUNDS; round++) {
       const one = await drafted();
       const back = await office.draftReturn('purchase', one.receipt, { lines: [{ of: one.receipt.lines[0], quantity: 2 }] });
-      expect(codes(await beside(round, () => office.postBill(one.bill, accounts[0]), () => office.postGoods('purchase', back, managers[0]))), `round ${round}`).toBe('ok ok');
-      expect(await office.progress(one.line)).toEqual({ billed: 5, to_bill: 0, not_here: 2 });
+      const answers = codes(await beside(round, () => office.postBill(one.bill, accounts[0]), () => office.postGoods('purchase', back, managers[0])));
+      // What went back for good is neither here nor still to come (rule 71).
+      expect(['ok ok', 'DIFFERENCE_NOT_ACCEPTED ok'], `round ${round}: ${answers}`).toContain(answers);
+      expect(await office.progress(one.line)).toEqual(answers === 'ok ok' ? { billed: 5, to_bill: 0, not_here: 2 } : { billed: 0, to_bill: 3, not_here: 0 });
+      seen.add(answers);
+    }
+    expect(seen.size, 'both came first now and then').toBe(2);
+  }, TIMEOUT);
 
+  it('beside Reverse of the receipt: both are there, because the goods are still to come, and they are billed and not here', async () => {
+    const { office, accounts, managers, drafted } = at;
+    for (let round = 0; round < ROUNDS; round++) {
       const other = await drafted();
       expect(codes(await beside(round, () => office.postBill(other.bill, accounts[0]), () => office.reverseGoods('purchase', other.receipt, {}, managers[0]))), `round ${round}`).toBe('ok ok');
       expect(await office.progress(other.line)).toEqual({ billed: 5, to_bill: 0, not_here: 5 });
