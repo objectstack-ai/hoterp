@@ -2492,3 +2492,21 @@ Rules 51, 71.
 | 11 | The amount in Settings is 0.00. Accounts undoes the match of row 5 | refused: zero is filled in too |
 
 Rules 62 to 67, 95.
+
+### EX-03-238 Who writes off money that was paid in advance
+
+*Approve payments above* is 10,000.00. All in USD. Every write-off has the reason *bank charge*.
+
+| | What | Answer |
+|---|---|---|
+| 1 | A purchase order of 10 CHAIR at 59.00 with 10 % tax, 649.00, is confirmed, and Accounts pays 649.00 for it | posted: −649.00 are open on the deposit |
+| 2 | All 10 are received and billed, 649.00, with *use deposits* switched off, and Accounts pays the bill in full | posted: nothing is open on the bill, −649.00 on the deposit |
+| 3 | Accounts writes off the 649.00 with *Write off* | refused: the accounts manager does that. −649.00 stay open |
+| 4 | A bill of 700.00 from the same supplier. Accounts pays 100.00, with a line for the bill and a line that uses 600.00 of the deposit and writes off its other 49.00 | Post is refused for the same reason: 700.00 stay open on the bill, −649.00 on the deposit |
+| 5 | The accounts manager writes off the 649.00 | nothing is open on the deposit |
+| 6 | Accounts undoes that write-off | −649.00 are open on the deposit |
+| 7 | Accounts pays a supplier's bill of 1,000.00 with 995.00 and writes off 5.00 on its line | posted, nothing is open: the write-off is on the bill |
+| 8 | A customer pays 5.00 too much for a bill. Accounts writes off the 5.00 on the payment | written off, nothing is open: the money came in |
+| 9 | The amount in Settings is emptied. Accounts writes off the 649.00 | nothing is open on the deposit |
+
+Rules 62 to 64, 66, 67, 95.

@@ -262,7 +262,11 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     *withheld tax*, *small difference*, *will not be paid*. It is dated as the last of the line's matches. **Write off** does the
     same for ticked open items, dated today: for all that is open on each, and when one item is ticked for the amount that is
     typed, above zero whatever the sign of the item, by default all of it. The last two reasons are for the accounts manager only.
-    Amount and write-off together are at most what is open.
+    Amount and write-off together are at most what is open. While *approve payments above* is filled in, with zero too, only
+    the accounts manager writes off, with any reason, on an open item of a payment that took money out (rule 95), on a line
+    or with **Write off**. Otherwise money paid in advance could be written off after its bill was paid in full, and money
+    that went out twice would show nowhere as owed. Anybody else is refused: the message says that the accounts manager
+    writes this off, and nothing changes, also for what was ticked beside it.
 65. **Match** on ticked open items of one party and currency sets what is above zero against what is below, both sides in order of
     due date (without one, date), then number, until one side is used up. An item with nothing open is refused and named,
     and nothing is matched. Below zero, deposits are taken after everything else, those of one payment in line order.
@@ -681,7 +685,7 @@ without them for everybody else.
 | Customers' payments | read | | | read, create, edit and delete drafts, post, match, change a due date, undo, except the matches that rule 66 leaves to the accounts manager | the same, undo every match, reverse | |
 | Suppliers' payments | | read | | the same | the same, reverse | |
 | Approval of a payment or of a bill without goods (rule 95) | read, of customers' payments | read, of suppliers' payments and bills | | read | read, approve, take the approval back; the two amounts in Settings | |
-| Write-off | | | | discount, bank charge, withheld tax, and Undo of these | every reason, and Undo of each | |
+| Write-off | | | | discount, bank charge, withheld tax, except on the open items that rule 64 leaves to the accounts manager, and Undo of these | every reason, and Undo of each | |
 | Receivables, statements, ageing | read | | | read | read | |
 | A stored statement: whoever asked for it, of those who may ask, and no other position; whoever administers the installation can read it, as below | read | | | read | read | |
 | Payables, *billed, not here* | | read | | read | read | |
@@ -723,8 +727,10 @@ without them for everybody else.
 - *Billed*, open amounts, statuses, totals and everything under *Written by posting and by the costing job only* are written by
   the actions and the job only, never by a person, an administrator included.
 - Every action checks the role, the organization and each record a parameter names, as in stage 1.
-- A payment and a bill without goods need an approval only while the amounts in Settings are filled in (rule 95). The
-  accounts manager alone writes these two amounts, and every position that reads Settings reads them. Whoever administers
+- A payment and a bill without goods need an approval only while the amounts in Settings are filled in (rule 95),
+  and while *approve payments above* is filled in, some matches are undone, and some open items written off, by the
+  accounts manager alone (rules 64 and 66). The accounts manager alone writes these two amounts, and every position that
+  reads Settings reads them. Whoever administers
   the installation neither reads nor writes them, as with *on hold* and the credit limit: who cannot approve does not switch
   the approval off.
 
@@ -974,6 +980,8 @@ targets, not measurements.
     is ordered, ask nobody. While that amount is set, only the accounts manager undoes a match with money that a payment
     took out, a deposit to a supplier included (rule 66): otherwise a bill that is paid could be opened and paid once
     more, and nobody would be asked. The match of a bill with a credit is undone as before.
+    For the same reason only the accounts manager writes off on such money (rule 64). A supplier's credit that a bill did
+    not use can still be written off by whoever writes off, and the bill paid in full: this is accepted.
 13. No instalments, interest, bank statements or tax returns yet.
 14. The company currency is chosen once and is final (rule 93). The accounts in the accounting software and the exchange rates are the
     accounts manager's. Whoever reads customers sees who is on hold. Whoever administers the installation reads every bill.
