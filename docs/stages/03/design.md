@@ -270,7 +270,10 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     entries, equal and opposite, dated the latest date among all entries the two items already have; if that day is closed,
     the first open day.
 66. **Undo** a match or a write-off writes the opposite entries, dated today, and both amounts are open again. A write-off is
-    undone by those who may write off with its reason (rule 64). The match of a document with its reversal cannot be undone, and
+    undone by those who may write off with its reason (rule 64). While *approve payments above* is filled in, only the
+    accounts manager undoes a match in which money takes part that a payment took out, a deposit to a supplier too: who is to
+    ask before paying does not open a paid bill to pay it again (rule 95). For anybody else Undo is refused, says why, and
+    changes nothing. The match of a document with its reversal cannot be undone, and
     an open item of a reversed document takes no other match, payment line or write-off. So on no day is an item open for more
     than its amount, or with the other sign.
 67. When a bill with *use deposits* is posted, the open deposits of each order on it are matched with it, oldest first by date and
@@ -670,7 +673,7 @@ without them for everybody else.
 |---|---|---|---|---|---|---|
 | Sales bills, credits | read | | | read, create, edit and delete drafts, post, except *opening* and *settled outside* | the same, post every kind, reverse | |
 | Suppliers' bills, credits | | read, accept difference | | the same | the same, accept difference | |
-| Customers' payments | read | | | read, create, edit and delete drafts, post, match, undo, change a due date | the same, reverse | |
+| Customers' payments | read | | | read, create, edit and delete drafts, post, match, undo, except what rule 66 leaves to the accounts manager, change a due date | the same, reverse | |
 | Suppliers' payments | | read | | the same | the same, reverse | |
 | Approval of a payment or of a bill without goods (rule 95) | read, of customers' payments | read, of suppliers' payments and bills | | read | read, approve, take the approval back; the two amounts in Settings | |
 | Write-off | | | | discount, bank charge, withheld tax, and Undo of these | every reason, and Undo of each | |
@@ -963,7 +966,8 @@ targets, not measurements.
     bill without goods wait in the same way when they are above an amount that the company sets; while that amount is set, a
     payment that is more than its bills and than what is left on its orders waits too, however little that is. That stops
     one large document and money that no bill and no order asks for: several documents below the amount, and a service that
-    is ordered, ask nobody. Nor does *Undo* of a match on a posted payment: its money then shows as owed to the company.
+    is ordered, ask nobody. While that amount is set, the match of a payment that took money out is undone by
+    the accounts manager only, because the bill could be paid once more after it.
 13. No instalments, interest, bank statements or tax returns yet.
 14. The company currency is chosen once and is final (rule 93). The accounts in the accounting software and the exchange rates are the
     accounts manager's. Whoever reads customers sees who is on hold. Whoever administers the installation reads every bill.

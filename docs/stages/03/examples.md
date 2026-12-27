@@ -2472,3 +2472,21 @@ bills 1,000,000 litres.
 | 2 | at 0.00002 a litre | refused, needs *Accept difference*: 0.00001 more than *Bill* would give |
 
 Rules 51, 71.
+
+### EX-03-237 Who undoes the match of a payment
+
+*Approve payments above* is 10,000.00. All in USD. Every bill and credit is posted and open for its whole amount before it is paid.
+
+| | What | Answer |
+|---|---|---|
+| 1 | Accounts pays a supplier's bill of 9,000.00 | posted, nothing is open |
+| 2 | Accounts undoes the match | refused: the accounts manager does that. The bill stays paid |
+| 3 | The accounts manager undoes it | the bill is open for 9,000.00, and so is the money of the payment |
+| 4 | Accounts matches the two | nothing is open |
+| 5 | Accounts pays back a customer's credit of 9,000.00 and undoes the match | posted, then refused |
+| 6 | Accounts enters 9,000.00 received for a bill to a customer and undoes the match | posted, then undone: both are open for 9,000.00 |
+| 7 | A deposit of 649.00 for a purchase order was used by its bill (rule 67). Accounts undoes that match | refused |
+| 8 | A supplier's bill of 1,000.00 is paid with 995.00, and 5.00 are written off as *bank charge*. Accounts undoes the write-off | 5.00 are open on the bill |
+| 9 | The amount in Settings is emptied. Accounts undoes the match of row 1 again | the bill and the money of the payment are open for 9,000.00 |
+
+Rules 64, 66, 67, 95.
