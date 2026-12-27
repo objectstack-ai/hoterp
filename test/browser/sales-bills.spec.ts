@@ -135,7 +135,7 @@ test.describe('a bill that was reversed, on paper', () => {
 
   // objectstack-ai/hoterp#488. 1001 and 10 percent of tax, on both papers and in the table that names the reversal.
   test('every amount of a bill in yen is in yen', async ({ page }, info) => {
-    await office.exchange('JPY', 150, day(-1));
+    await office.exchange('JPY', 150, day(-2)); // another test enters one of yesterday
     const bill = await office.posted(await office.draftSalesBill({ with: 'SOUTH', currency: 'JPY', lines: [{ quantity: 3, price: 333.5, tax: '10 percent' }] }));
     const reversal = await office.reversed(bill);
     const { bill_number } = await office.head(reversal);
