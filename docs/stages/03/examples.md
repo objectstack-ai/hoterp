@@ -2380,7 +2380,8 @@ Rule 63, *How it is posted*.
 ### EX-03-231 A payment above the amount
 
 *Approve payments above* is 10,000.00 USD. One USD buys 0.92 EUR, and there is no rate for GBP. Accounts enters and posts, each as a draft of
-its own. Every payment to a supplier settles bills of its whole amount.
+its own. Every payment that takes money out settles what is open, for
+its whole amount.
 
 | | What | Answer |
 |---|---|---|
@@ -2407,7 +2408,7 @@ received and billed, 259.60, and the bill is open.
 | 2 | 0.01 more for the first order | refused, nothing is left to pay in advance |
 | 3 | 389.41 for the second order | refused: 6 × 59.00 with tax are 389.40 |
 | 4 | 649.00: the bill 259.60, the second order 389.40 | posted |
-| 5 | 200.00 to the supplier, without a line | refused, it is money in advance that names no order |
+| 5 | 200.00 to the supplier, without a line | refused, it is money in advance that names no bill and no order |
 | 6 | A third order like the first is billed in full, nothing has come. 0.01 for it | refused: 649.00 are open, and as much is billed and not here |
 | 7 | The amount in Settings is emptied. The drafts of 2, 5 and 6 | posted |
 
@@ -2446,6 +2447,8 @@ Rules 51, 60, 69, 95.
 | 8 | Approved again, Post by Accounts | posted, and says who approved |
 | 9 | *Approve* on a draft of 100.00 for a bill of 100.00 | it needs none, nothing is written |
 | 10 | A draft of 12,000.00 for the same kind of bill is approved. The amount of its line is lowered to 11,000.00 | Post is refused: 1,000.00 are left over now, and none were when it was approved |
+| 11 | Its amount is lowered to 11,000.00 too | posted, with the approval of row 10: nothing is left over |
+| 12 | A draft of 100.00 for a bill of 100.00, with a credit of 50.00 used on it | needs an approval: 50.00 are left over |
 
 Rule 95.
 

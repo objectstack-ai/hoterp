@@ -55,9 +55,9 @@ from a day on. The accounts manager keeps them and Accounts reads them.
 | `erp_sales_bill_line` | goods line (optional), the order of its goods and the status of the bill (copies, so that the page of the order lists it), bill line it credits (credits only), *price only* (credits only), its tax (credits only, written by Post), category (without goods), item, description, quantity, unit, base units per unit, base quantity, price, discount, amount, tax rate, the bill date once more (the platform converts with a date on the same object) |
 | `erp_sales_bill_tax` | tax rate, percentage as it was, amount taxed, tax. One row per rate on the bill |
 | `erp_purchase_bill`, `_line`, `_tax` | as on the sales side, without the billing address and without the reference: the supplier's bill number takes its place. With the supplier, the total as it stands on the supplier's paper, *another paper* yes/no (rule 69), *difference accepted by*, and the approval of rule 95: its state, who approved, when, and the amount; on a line what was accepted (rule 71); on a credit's line *for goods sent back* |
-| `erp_customer_payment` | number, kind (received, paid back), customer, date, money account, method (transfer, cash, cheque, card, other), reference, currency, amount, amount in the money account's currency if that is another, note, status, the document it reverses, the export it is in, and the approval of rule 95: its state, who approved, when, and the amount |
+| `erp_customer_payment` | number, kind (received, paid back), customer, date, money account, method (transfer, cash, cheque, card, other), reference, currency, amount, amount in the money account's currency if that is another, note, status, the document it reverses, the export it is in, and the approval of rule 95: its state, who approved, when, the amount and what was left over after the lines |
 | `erp_customer_payment_line` | an open item, or an order the money is for; amount; written off, and why |
-| `erp_supplier_payment`, `_line` | the same for suppliers, kind paid or received back |
+| `erp_supplier_payment`, `_line` | the same for suppliers, kind paid or received back; the approval also keeps what was left over after the lines |
 | `erp_cost_entry` | number, kind (added cost, set cost; none is preset, whoever makes the entry chooses), date, the supplier bill line it comes from (optional), amount, how it is spread (by value, by quantity), note, status, the document it reverses |
 | `erp_cost_entry_line` | a line of a posted receipt of stage 1 or 2; for *set cost* also of a count, and its new cost per base unit; for *added cost* its share, written by Post |
 | `erp_accounts_closing` | closed through (a date), note, and the *month in figures* as they were at that moment (rule 89). Only added to; the newest row is in force |
@@ -301,8 +301,10 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
       order is above what is left to pay in advance on that order: what is *to bill* and what is open on it, as last
       confirmed, less the goods that are billed above *net received* on it, for each line no more than is open on it, all at
       the order's price and with the tax worked out as for the order (rule 53), less the deposits of the order that are
-      still open, and never below zero. And what a payment to a supplier leaves over after its lines needs it too, whatever
-      the amount: it is money in advance that names no order.
+      still open, and never below zero. While it is filled in, what a payment that takes money out leaves over after its
+      lines needs it too, however little: it is money in advance that names no bill and no order. What is left over is the
+      payment's amount less its paying items and its orders, plus its used items (rule 62), and never below zero; what a
+      line writes off is not paid and counts for nothing here.
     - **A supplier's bill** needs it when its lines without goods, with their tax, are above the setting's, converted at the
       rate of the bill (rule 55). Lines below zero are taken off. Its goods lines are for rule 71.
     - Nobody has to approve a credit, an *opening* or *settled outside* document, money that comes in, or a reversal.
@@ -311,16 +313,19 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     **Approve** on the draft is for the accounts manager only, who may approve what they entered themselves: that keeps a
     company with one accounts manager working, and what is meant to be checked by a second person is entered by somebody
     with *Accounts*. It keeps on the document who approved, when, and the amount in the document's own currency: that of the
-    payment, or that of the lines without goods. The approval is taken off by the save that makes that amount higher, makes
-    the customer, the supplier, the currency or the kind another, or on a payment adds a line that names an order or gives
-    such a line a higher amount or another order. It does not come back when the change is undone. Post compares the amount
-    once more with the one the approval keeps, so a change saved beside *Approve* is caught. For a payment to a supplier the
-    approval keeps what was left over after its lines as well, and Post refuses it when more is left over now. On one bill
-    *Approve* and *Accept difference* do not take each other away. Copy does not take it. On a draft that needs none it says
-    so and writes nothing. **Take Approval Back** takes it off a draft; a posted document keeps it, and is reversed when it
-    was wrong. A draft says whether an approval is *not needed*, *needed* or *given*, as of the last save of it or of one of
-    its lines, so lists show the old state until then when an amount in Settings was changed or the app was updated; Post
-    works it out anew, with the settings and the orders as they are then.
+    payment, or that of the lines without goods with their tax. The approval is taken off by the save that makes that amount
+    higher, makes the customer, the supplier, the currency or the kind another, or on a payment gives a line an order that
+    it did not name before, on a new line too, or gives a line that names an order a higher amount. It does not come back
+    when the change is undone. Post compares the amount once more with the one the approval keeps, so a change saved beside
+    *Approve* is caught. For a payment that takes money out the approval keeps what was left over after its lines as well.
+    No save takes the approval off for that, because a line is lowered before the amount is. While more is left over than
+    the approval keeps, the draft says *needed*, Post refuses it and names both amounts, and *Approve* writes a new approval
+    over the old one; once no more is left over than it keeps, it holds as before. On one bill *Approve* and *Accept
+    difference* do not take each other away. Copy does not take it. On a draft that needs none it says so and writes
+    nothing. **Take Approval Back** takes it off a draft; a posted document keeps it, and is reversed when it was wrong. A
+    draft says whether an approval is *not needed*, *needed* or *given*, as of the last save of it or the last change of one
+    of its lines, a deletion too, so lists show the old state until then when an amount in Settings was changed or the app
+    was updated; Post works it out anew, with the settings and the orders as they are then.
 
 **Suppliers' bills**
 
@@ -710,9 +715,10 @@ without them for everybody else.
 - *Billed*, open amounts, statuses, totals and everything under *Written by posting and by the costing job only* are written by
   the actions and the job only, never by a person, an administrator included.
 - Every action checks the role, the organization and each record a parameter names, as in stage 1.
-- A payment and a bill without goods need an approval only above the amounts in Settings (rule 95). The accounts manager
-  alone writes these two amounts, and whoever reads Settings reads them. Whoever administers the installation writes
-  neither, as with *on hold* and the credit limit: who cannot approve does not switch the approval off.
+- A payment and a bill without goods need an approval only while the amounts in Settings are filled in (rule 95). The
+  accounts manager alone writes these two amounts, and every position that reads Settings reads them. Whoever administers
+  the installation neither reads nor writes them, as with *on hold* and the credit limit: who cannot approve does not switch
+  the approval off.
 
 ## Screens
 
@@ -954,8 +960,10 @@ targets, not measurements.
     [`AGENTS.md`](../../../AGENTS.md) allows for a file layout or a connection and for nothing else.
 11. Closing a month stores the figures the accountant needs, and the export turns them into one journal entry for stock and cost.
 12. A credit limit stops the confirmation of an order until the accounts manager approves it. A payment and a supplier's
-    bill without goods wait in the same way when they are above an amount that the company sets. That stops one large
-    document: several below the amount, and a service that is ordered, ask nobody.
+    bill without goods wait in the same way when they are above an amount that the company sets; while that amount is set, a
+    payment that is more than its bills and than what is left on its orders waits too, however little that is. That stops
+    one large document and money that no bill and no order asks for: several documents below the amount, and a service that
+    is ordered, ask nobody. Nor does *Undo* of a match on a posted payment: its money then shows as owed to the company.
 13. No instalments, interest, bank statements or tax returns yet.
 14. The company currency is chosen once and is final (rule 93). The accounts in the accounting software and the exchange rates are the
     accounts manager's. Whoever reads customers sees who is on hold. Whoever administers the installation reads every bill.
