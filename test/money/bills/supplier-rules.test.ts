@@ -446,6 +446,27 @@ describe('Bills from suppliers, refused and allowed', () => {
     expect(await office.progress(order.lines[0])).toEqual({ billed: 400, to_bill: 0, not_here: 0 });
   });
 
+  it('a price in another unit is dearer only when it is above the exact price of the order and above what Bill gives', async () => {
+    const bill = async (line: string, price: number, discount = 0) => office.postBill(await office.withPaper(await office.draftPurchaseBill({ lines: [{ order_line: line, quantity: 1, unit: UNITS.litre, price, discount }] })));
+    const ordered = async (values: { unit: string; price: number; discount?: number }) => (await office.bought({ lines: [{ item: 'OIL', quantity: 10, ...values }] })).lines[0];
+    // 2.00 ÷ 3.78541 is 0.5283444 a litre, and Bill gives 0.52834. 0.55615 less 5 % is 0.5283425, and 0.55616 less 5 % is 0.528352.
+    const gallons = await ordered({ unit: UNITS.usGallon, price: 2 });
+    expect(await bill(gallons, 0.55615, 5)).toMatchObject({ ok: true });
+    expect(await bill(gallons, 0.52834)).toMatchObject({ ok: true });
+    expect(await bill(gallons, 0.55616, 5)).toMatchObject(NEEDS_ACCEPTANCE);
+    expect(await bill(gallons, 0.52835)).toMatchObject(NEEDS_ACCEPTANCE);
+    // 123.34613 ÷ 1.0005 is 123.2844878 a litre, and Bill gives 123.28449, which is above it by its rounding only.
+    const cans = await ordered({ unit: UNITS.can, price: 123.34613 });
+    expect(await bill(cans, 123.28449)).toMatchObject({ ok: true });
+    expect(await bill(cans, 123.2845)).toMatchObject(NEEDS_ACCEPTANCE);
+    // 2.00 less 10 % is 0.4755099 a litre, and what Bill gives less 10 % is 0.475506.
+    const cheaper = await ordered({ unit: UNITS.usGallon, price: 2, discount: 10 });
+    // 0.5005 less 5 % is 0.475475. A new line without a discount takes the 10 % of the order: 0.52834 is what Bill gives, and 0.52835 less 10 % is 0.475515.
+    expect(await bill(cheaper, 0.5005, 5)).toMatchObject({ ok: true });
+    expect(await bill(cheaper, 0.52834)).toMatchObject({ ok: true });
+    expect(await bill(cheaper, 0.52835)).toMatchObject(NEEDS_ACCEPTANCE);
+  });
+
   describe('What is brought over from a spreadsheet', () => {
     const COLUMNS = 'Supplier,Their Bill Number,Kind,Bill Date,Due Date,Currency,Opening Amount,Note';
     const load = async (csv: string, matchFields?: string[]) => {

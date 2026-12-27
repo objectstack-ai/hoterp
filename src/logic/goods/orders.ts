@@ -111,9 +111,21 @@ export const progressOf = (lines: Progress[]): 'nothing' | 'partly' | 'all' => {
   return lines.every((line) => gone(line) >= whole(line.ordered_quantity)) ? 'all' : 'partly';
 };
 
-/** How far it is billed, for its field `billed`, in the same way. Confirm, and whatever changes *billed* on a line, write it. */
-export const billedOf = (lines: { ordered_quantity?: number | null; billed_quantity?: number | null }[]) =>
-  progressOf(lines.map(({ ordered_quantity, billed_quantity }) => ({ ordered_quantity: ordered_quantity ?? 0, delivered_quantity: billed_quantity ?? 0, to_replace_quantity: 0 })));
+/**
+ * How far it is billed, for its field `billed`: *Documents* in docs/stages/03/design.md. All of it is when each line has billed what was kept and what is still to come. So whatever changes one of
+ * the three on a line writes it: a bill, goods that move, Confirm, Close, Cancel and Reopen.
+ */
+const BILLED_BY = ['delivered_quantity', 'returned_quantity', 'open_quantity', 'billed_quantity'] as const;
+export const billedOf = (lines: { [field in (typeof BILLED_BY)[number]]?: number | null }[]): 'nothing' | 'partly' | 'all' => {
+  const of = (quantity?: number | null) => whole(quantity ?? 0);
+  if (!lines.some((line) => of(line.billed_quantity) > 0)) return 'nothing';
+  return lines.every((line) => of(line.billed_quantity) >= of(line.delivered_quantity) - of(line.returned_quantity) + of(line.open_quantity)) ? 'all' : 'partly';
+};
+/** Writes it. The order is held, and its lines are written. */
+export const writeHowFarBilled = async (ctx: Ctx, object: 'erp_sales_order' | 'erp_purchase_order', id: string) => {
+  const lines = await rowsOf(ctx, `${object}_line`).find({ where: { [object.slice('erp_'.length)]: id }, fields: ['id', ...BILLED_BY], limit: 5000 });
+  await rowsOf(ctx, object).update({ billed: billedOf(lines) }, { multi: true, where: { id } });
+};
 
 /** What is open on a line, as a whole number, while its order has this status: *Words used here*. */
 export const openOn = (line: Pick<OrderLine, 'ordered_quantity' | 'delivered_quantity' | 'to_replace_quantity'>, { status, first_confirmed_at }: Pick<AnyOrder, 'status' | 'first_confirmed_at'>): number => {

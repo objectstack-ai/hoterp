@@ -218,7 +218,7 @@ export const PARTY_MONEY_SECTION = { money: { label: '账单与收付款' } };
 
 /** On both orders. */
 export const orderMoney = {
-  billed: { label: '开账单进度', help: '订购的数量中，有多少在已过账的账单上，已扣除退账的数量。', options: { nothing: '未开', partly: '部分已开', all: '全部已开' } },
+  billed: { label: '开账单进度', help: '留下的和还要收发的数量全部在已过账的账单上时，就是“全部”。退账的数量已扣除。', options: { nothing: '未开', partly: '部分已开', all: '全部已开' } },
   tax: { label: '税额' },
   total_with_tax: { label: '含税合计' },
   taxed_by_rate: { label: '各税率的计税金额' },

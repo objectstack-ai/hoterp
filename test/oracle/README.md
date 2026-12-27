@@ -206,6 +206,7 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   tick it; without the switch no story does.
 - **An acceptance holds for the differences it was given for:** Post compares each line and tax rate again, and asks for what
   differs by more than it did then or in another way. *Without a price* is another way than *too dear*.
+- `howFarBilled(order)` is *nothing*, *partly* or *all*, for orders of both kinds. A goods line that is *settled outside* is billed.
 - `showBill` of a reversal has the opposite amounts and base quantities. A credit has positive ones. `exported(id)` has the same signs.
 - `exposure(customer)` is what counts against the limit (rule 85). What is to bill on an order and what is open on it are taxed apart, and
   what is billed above *net delivered* is taken off for each line up to what is open on it.
@@ -347,7 +348,7 @@ It leaves out the table *Plan* on the item page and notices.
 ## Checking work done outside
 
 `outsideStory({ seed })`, with `halves: true` also with drafts for a part of a piece, orders, sends, receives and takes back on three work orders; `OUTSIDE_ORDERS`, `OUTSIDE_STOCK` and
-`beginOutside` in `outside-bench.ts` say what is there before. `playOutside` does a step on the model and answers `null` for one that
+`beginOutside` in `outside-bench.ts` say what is there before; work orders reserve their materials in it. `playOutside` does a step on the model and answers `null` for one that
 names something an earlier refusal has left out: skip it in the app as well.
 
 ```ts
@@ -516,3 +517,9 @@ The model has one time zone, so it cannot say what rule 22 says about a platform
 the warehouse of a count (rule 19) and answers a low level at once, without the notice rows of rule 25. It also leaves out what
 changes no quantity: names, how codes are written, barcodes, suppliers and customers, document numbers, printing, and who may delete
 whose draft.
+
+## When a test is one too many
+
+Two tests that hold the same rule against the same worked example are one. Before they are joined, small mistakes are put into the model one
+by one, and the same ones have to be found afterwards. (Product owner, 2026-12-25: 「元数据应用为什么这么多单元测试」.
+[#391](https://github.com/objectstack-ai/hoterp/pull/391): 2,449 tests became 2,433; of 7,530 mistakes the same 6,710 were found.)
