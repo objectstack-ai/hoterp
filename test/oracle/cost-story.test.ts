@@ -85,7 +85,8 @@ describe('random stories with costs', () => {
   });
 
   it.each(SEEDS)('seed %i gives journals that balance and, with the bills, come to the cost of what was sold', (seed) => {
-    const { model } = retell({ seed, costs: { exports: false } });
+    // No export before this one: it has every journal.
+    const { model } = retell({ seed, costs: { exports: false }, money: { exports: false } });
     expect(brokenMoney(moneyBooksOf(model))).toEqual([]);
     const journals = model.costs.export();
     if (!Array.isArray(journals)) throw new Error('refused');
@@ -115,7 +116,7 @@ describe('random stories with costs', () => {
         const books = moneyBooksOf(model);
         const sheets = sheetsOf(model);
         expect(brokenExports(sheets, books), `seed ${seed}`).toEqual([]);
-        expect(inNoExport(books, model.money.exports().at(-1)!.through), `seed ${seed}`).toEqual([]);
+        expect(inNoExport(books, model.money.matches(), sheets, model.money.exports().at(-1)!.through), `seed ${seed}`).toEqual([]);
         const journals = sheets.flatMap((one) => one.journals).filter(({ through }) => through <= day);
         const account = (name: string) => sum(journals.map(({ lines }) => lines[name] ?? '0'));
         const { end, receivedNotBilled, billedNotHere } = model.costs.figures(null, day);

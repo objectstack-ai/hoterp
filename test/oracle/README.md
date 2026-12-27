@@ -220,7 +220,7 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
 - `today` counts: Undo, a write-off of ticked items and a document without a date are dated by the clock of the model.
 
 It leaves out what is only shown or printed, *Propose*, *inactive* of terms, categories and accounts, an installation without a company
-currency (rule 93), what a form fills in before anything is saved (rule 94), a bill's address and note, what
+currency (rule 93), what a form fills in before anything is saved (rule 94), a bill's address and note, and what
 `make export` writes into files. `quickBooks` names what is entered by hand in two lists: `byHand` has the documents,
 `matches` the matches, write-offs and their Undo. The cost journal is on neither: it has its own file.
 
@@ -228,7 +228,7 @@ An export has the documents, the matches and the cost journals (`exported(id).jo
 which closings the journals took and whether the export is empty. `makeExport` and `takeBackExport` do their work at once. `beginExport`,
 `beginToTakeBackExport` and `finishExport` are for what happens beside them: an export holds what there was when it was begun.
 `downloadExport` answers whether the files can be had. Call `brokenExports` and `inNoExport` of `export-holds.ts` with the app's rows: the
-second one right after an export.
+second one right after an export, or after the next one for what was posted while it was being made.
 
 ## Checking costs
 

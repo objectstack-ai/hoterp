@@ -79,8 +79,7 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
       },
       outside: outsideCosts.calls,
       /** Makes an export as `money.makeExport` does, and shows its journals. */
-      export: (by?: PermissionSet[], last: Day = stock.inside.dayOf(stock.inside.now())) => {
-        const id = `export ${exports.calls.exports().length + 1}`;
+      export: (by?: PermissionSet[], last: Day = stock.inside.dayOf(stock.inside.now()), id = `export ${exports.calls.exports().length + 1}`) => {
         const made = exports.calls.makeExport(id, last, by);
         return made.ok ? exports.calls.exported(id).journals : made;
       },

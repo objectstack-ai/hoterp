@@ -44,7 +44,7 @@ interface ExportedPayment {
 const nothing = () => ({
   customers: [] as string[],
   suppliers: [] as string[],
-  /** Of both sides. A reversal has the opposite amounts. A credit has them above zero, and says what it is (rule 91). */
+  /** Of both sides. A reversal has the opposite amounts. A credit has them above zero, and says what it is (rule 91). `net` and `tax` are what its lines and its taxes here come to. */
   bills: [] as ExportedBill[],
   /** `amount` with the line's tax where that counts as cost. */
   lines: [] as { bill: string; line: number; account: string | null; amount: string; credits: { bill: string; line: number } | 'settled outside' | null }[],
@@ -109,16 +109,17 @@ export function createExports(stock: Stock['inside'], data: MoneyData['inside'],
     for (const id of [...documents].sort(compare)) {
       const bill = bills.books.bills.get(id);
       if (bill) {
-        const { side, kind, partner, date, due, currency, net, total, company, reverses, posted, taxes } = bill;
+        const { side, kind, partner, date, due, currency, total, company, reverses, posted, taxes } = bill;
         const show = (value: bigint) => formatDecimal(reverses === null ? value : -value);
+        const taxed = taxes.reduce((sum, { rate, tax }) => (countsAsCost(side, rate) ? sum : sum + tax), 0n);
         parties[side].add(partner);
-        sheets.bills.push({ id, side, kind: kind as 'bill' | 'credit', partner, date, due, currency, net: show(net), tax: show(total - net), total: show(total), company: show(company), reverses });
+        sheets.bills.push({ id, side, kind: kind as 'bill' | 'credit', partner, date, due, currency, net: show(total - taxed), tax: show(taxed), total: show(total), company: show(company), reverses });
         for (const { line, amount, tax, taxRate, category, item, credits } of posted) {
           const isCost = countsAsCost(side, taxRate);
           const account = category !== null ? data.categoryOf(category).account ?? null : data.accountOf(side, item!);
           sheets.lines.push({ bill: id, line, account, amount: show(isCost ? amount + tax : amount), credits: credits && (bills.billOf(credits.bill).kind === 'settled outside' ? 'settled outside' : { ...credits }) });
         }
-        for (const { rate, taxed, tax } of taxes) if (!countsAsCost(side, rate)) sheets.taxes.push({ bill: id, rate, taxed: show(taxed), tax: show(tax) });
+        for (const one of taxes) if (!countsAsCost(side, one.rate)) sheets.taxes.push({ bill: id, rate: one.rate, taxed: show(one.taxed), tax: show(one.tax) });
         continue;
       }
       const { kind, partner, date, account, currency, amount, inAccount, reverses } = known(owed.books.payments.get(id), id);
