@@ -749,7 +749,7 @@ without them for everybody else.
   margins by customer, item and month. *Received, not billed* and *billed, not here* on a day are windows: the total, every
   supplier, and the 200 oldest lines. Such a window takes a supplier too, and then shows all lines of that supplier, not only
   the 200 oldest.
-- **Accounts Overview**, first under its menu group and what the people of Accounts see first when they open HotERP: to
+- **Accounts Overview**, first under Money and what the people of Accounts see first when they open HotERP: to
   bill, overdue on both sides, drafts waiting, drafts that need an approval, deposits to give back, costs missing, costs
   added to goods that are gone, bill lines credited short, stock reserved for customers on hold. What is overdue from
   customers is on this overview only: that of Sales is also for people who may not read what customers owe. Whoever lacks
