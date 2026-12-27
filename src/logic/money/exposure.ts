@@ -7,6 +7,7 @@ import { fromWhole, whole } from '../quantities.js';
 import { allOf, byId, compare, inChunks } from '../records.js';
 import { unitsOf } from '../requests/requests.js';
 import { amountOnBill, priceInUnit, sumOf, taxOf, type Taxed } from './amounts.js';
+import { billedLines } from './billed-lines.js';
 import { inUnitOf } from './billing.js';
 import { companyCurrency, inCompanyCurrency, ratesOn } from './currency.js';
 import { steady } from './open-items.js';
@@ -35,7 +36,6 @@ interface Group {
   amounts: Taxed[];
 }
 
-type BillLine = AppRecord<'erp_sales_bill_line'>;
 const coins = (amount: number | null | undefined, currency: string) => inCoins(amount ?? 0, currency);
 const count = (line: { base_quantity: number | null }) => BigInt(whole(line.base_quantity ?? 0));
 
@@ -48,17 +48,7 @@ const count = (line: { base_quantity: number | null }) => BigInt(whole(line.base
 const billedAbove = async (ctx: Ctx, above: Map<string, number>) => {
   const back = new Map<string, number>();
   if (!above.size) return back;
-  const naming: BillLine[] = [];
-  for (const some of inChunks([...above.keys()], 100))
-    naming.push(...(await allOf(ctx, 'erp_sales_bill_line', { order_line: { $in: some } }, ['sales_bill', 'order_line', 'credited_line', 'line_number', 'base_quantity', 'amount', 'tax', 'price_only'])));
-  const bills = await byId(ctx, 'erp_sales_bill', naming.map((line) => line.sales_bill), ['status', 'kind', 'bill_number', 'currency']);
-  const posted = naming.filter((line) => bills.get(line.sales_bill)!.status === 'posted');
-  const billed: BillLine[] = [];
-  const credits = new Map<string, BillLine[]>();
-  for (const line of posted) {
-    if (bills.get(line.sales_bill)!.kind !== 'credit') billed.push(line);
-    else if (line.credited_line) credits.set(line.credited_line, [...(credits.get(line.credited_line) ?? []), line]);
-  }
+  const { bills, billed, credits } = await billedLines(ctx, [...above.keys()]);
 
   // The tax of a line is its share of the tax on its bill, so that takes all lines of the bill. Ten bills have 5,000 lines at most.
   const taxes = new Map<string, number>(billed.map((line) => [line.id, 0]));
