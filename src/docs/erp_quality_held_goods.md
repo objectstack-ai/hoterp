@@ -98,7 +98,12 @@ what is left of the receipt line. If nothing is left, HotERP names the returns o
 - The goods stay with you: press **Use as Is** and say why, or **Scrap**.
 
 The line on the draft belongs to the held goods. So its item and batch stay, its quantity can only be lowered, and the document keeps its type, its reason
-and its warehouse. The date, the note and lines for other goods can be changed as usual.
+and its warehouse. The date and the note can be changed as usual.
+
+**Can other goods go on the same draft?** That depends on what the draft is:
+
+- **A return of a receipt** takes no other lines. What else goes back of that receipt goes on a return of its own: press **Return** on the receipt.
+- **A stock movement** does. Add a line for the other goods. It takes them from what is usable, not from what is held.
 
 ## Reworking Goods
 
