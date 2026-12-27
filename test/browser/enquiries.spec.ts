@@ -36,7 +36,10 @@ test.describe('on a phone', () => {
 
   test('an employee looks up what is on hand', async ({ page }) => {
     await open(page, room.users.employee, '');
-    // The menu has only what an employee may see.
+    // The menu has only what an employee may see. Its groups are closed at first.
+    await page.getByRole('button', { name: /^Stock/ }).click();
+    await page.getByRole('button', { name: /^Reports/ }).click();
+    await expect(page.getByText('Batches Expiring Soon', { exact: true })).toBeVisible();
     await expect(page.getByText('On Hand', { exact: true })).toBeVisible();
     for (const hidden of ['Movements', 'Counts', 'Ledger', 'Stock on a Past Date', 'Closing']) await expect(page.getByText(hidden, { exact: true })).toBeHidden();
     await page.getByRole('link', { name: 'Home' }).first().click();

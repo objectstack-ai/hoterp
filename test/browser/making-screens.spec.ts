@@ -168,7 +168,10 @@ for (const [screen, use] of [['desktop', {}], ['phone', phone()]] as const) {
           await open('erp_work_order', jobs.short.number, 'orders');
 
           // The buttons above a list are not on a phone; the menu of the app has this one on both.
-          if (!desktop) await page.goto(ERP());
+          if (!desktop) {
+            await page.goto(ERP());
+            await page.getByRole('button', { name: new RegExp(`^${words.production}`) }).click();
+          }
           await page.getByText(words.short, { exact: true }).filter({ visible: true }).last().click();
           // Of the 120 legs 24 are held for the order that is late, as many for the reopened one, and the other 72 for NORTH. None wait for inspection and none are held as
           // not OK. The order that is late comes first.
