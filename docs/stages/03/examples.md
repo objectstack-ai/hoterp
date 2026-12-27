@@ -2519,8 +2519,9 @@ Rules 62 to 64, 66, 67, 95.
 
 ### EX-03-239 An approval, and another payment for the same order after it
 
-*Approve payments above* is 10,000.00. All in USD, no tax, one supplier. Order A is 12,000.00 and order B 5,000.00, both confirmed, and nothing of
-them has come or is billed. Every payment is a draft of its own, with one line for its whole amount.
+*Approve payments above* is 10,000.00. All in USD, no tax, one supplier. Every order is confirmed, and nothing of it
+has come, is billed or is paid before the row that says so: A is 12,000.00, B 5,000.00, C 11,000.00, D 8,000.00, E 2,000.00, F 11,000.00 and
+G 12,000.00. Every payment is a draft of its own, with one line for its whole amount where the row names no other.
 
 | | What | Answer |
 |---|---|---|
@@ -2531,5 +2532,11 @@ them has come or is billed. Every payment is a draft of its own, with one line f
 | 5 | The accounts manager approves 5,500.00 for order B | approved: above by 500.00 |
 | 6 | Accounts posts 1,000.00 for order B, then the draft of row 5 | posted, then refused: above by 1,500.00 now, and by 500.00 when it was approved |
 | 7 | The accounts manager presses *Approve* on the draft of row 5 again, and Accounts posts it | posted: 6,500.00 are paid on order B |
+| 8 | The accounts manager approves 11,000.00 for order C. Half of C comes and is billed, 5,500.00. Accounts posts the draft | refused: 5,500.00 are left on order C, so the line is above by 5,500.00, and by 0.00 when it was approved |
+| 9 | Accounts lowers the line for order C to 5,500.00, adds a line of 5,500.00 for the bill, and posts | posted, with the approval of row 8 |
+| 10 | The accounts manager approves 6,500.00 with two lines, 4,000.00 for order D and 2,500.00 for order E | approved: above by 0.00 on D and by 500.00 on E |
+| 11 | Accounts lowers the line for order E to 2,000.00 and the amount to 6,000.00, posts another 4,300.00 for order D, then the draft of row 10 | posted, then refused: 3,700.00 are left on order D, so its line is above by 300.00. The 500.00 of E do not cover it |
+| 12 | The accounts manager approves 11,000.00 for order F. Purchasing closes the order. Accounts posts the draft | refused: nothing is left on order F, so the line is above by 11,000.00, and by 0.00 when it was approved |
+| 13 | A draft of 12,000.00 for order G waits. Accounts posts another 9,000.00 for G, then the accounts manager presses *Approve* on the draft | posted, then approved: the answer says 12,000.00, that 3,000.00 are left on order G, and that the line is above by 9,000.00 |
 
-Rules 63, 68, 95.
+Rules 62, 63, 68, 69, 95.

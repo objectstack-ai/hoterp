@@ -332,24 +332,31 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     **Approve** on the draft is for the accounts manager only, who may approve what they entered themselves: that keeps a
     company with one accounts manager working, and what is meant to be checked by a second person is entered by somebody
     with *Accounts*. It keeps on the document who approved, when, and the amount in the document's own currency: that of the
-    payment, or that of the lines without goods with their tax. The approval is taken off by the save that makes that amount
-    higher, makes the customer, the supplier, the currency or the kind another, or on a payment gives a line an order that
-    it did not name before, on a new line too, or gives a line that names an order a higher amount. It does not come back
-    when the change is undone. Post compares the amount once more with the one the approval keeps, so a change saved beside
-    *Approve* is caught. For a payment that takes money out the approval keeps what was left over after its lines as well.
-    No save takes the approval off for that, because a line is lowered before the amount is. While more is left over than
-    the approval keeps, the draft says *needed*, Post refuses it and names both amounts, and *Approve* writes a new approval
-    over the old one; once no more is left over than it keeps, it holds as before. For a payment to a supplier the approval
-    keeps in the same way, for each line that names a purchase order, by how much the line was above what was left to pay in
-    advance on that order, zero when it was not above it. While a line is above it by more than the approval keeps for that
-    order, because another payment in advance was posted, the order was billed or it was made smaller, the draft says
-    *needed*, Post refuses it and names the order and both amounts, and *Approve* writes a new approval over the old one;
-    once it is above by no more than that, the approval holds as before. On one bill *Approve* and *Accept difference* do
-    not take each other away. Copy does not take it. On a draft that needs none it says so and writes
-    nothing. **Take Approval Back** takes it off a draft; a posted document keeps it, and is reversed when it was wrong. A
-    draft says whether an approval is *not needed*, *needed* or *given*, as of the last save of it or the last change of one
-    of its lines, a deletion too, so lists show the old state until then when an amount in Settings was changed or the app
-    was updated; Post works it out anew, with the settings and the orders as they are then.
+    payment, or that of the lines without goods with their tax. *Approve* answers what it has approved: the amount, what is
+    left over, and for each line that names an order what is left to pay in advance on it and by how much the line is above
+    that. The approval is taken off by the save that makes that amount higher, makes the customer, the supplier, the
+    currency or the kind another, or on a payment gives a line an order that it did not name before, on a new line too, or
+    gives a line that names an order a higher amount. It does not come back when the change is undone. Post compares the
+    amount once more with the one the approval keeps, so a change saved beside *Approve* is caught. For a payment that takes
+    money out the approval keeps what was left over after its lines as well. No save takes the approval off for that,
+    because a line is lowered before the amount is. While more is left over than the approval keeps, the draft says
+    *needed*, Post refuses it and names both amounts, and *Approve* writes a new approval over the old one; once no more is
+    left over than it keeps, it holds as before. For a payment to a supplier the approval keeps in the same way, on each
+    line that names a purchase order, by how much that line was above what was left to pay in advance on its order when the
+    approval was given, zero when it was not above it; a line on which an approval keeps nothing counts as zero. While a
+    line is above what is left to pay in advance on its order by more than the approval keeps on that line, the approval
+    does not hold, whatever made it so: another payment in advance that was posted, a bill, an order that was made smaller
+    or closed, goods that went back, a deposit that is open again. Each line is compared by itself: what one order has to
+    spare covers no other. Post then refuses the draft and names the order, what is left on it, by how much the line is
+    above that now and by how much it was when it was approved, and *Approve* writes a new approval over the old one; once
+    no line is above by more than is kept on it, the approval holds as before. On one bill *Approve* and *Accept difference*
+    do not take each other away. Copy does not take it. On a draft that needs none *Approve* says so and writes nothing.
+    **Take Approval Back** takes it off a draft; a posted document keeps it, and is reversed when it was wrong. A draft says
+    whether an approval is *not needed*, *needed* or *given*, as of the last save of it or the last change of one of its
+    lines, a deletion too, or as of the last Post of it that was refused for want of an approval: that leaves the draft
+    saying *needed*, so that it is listed for the accounts manager and *Approve* is on it. So lists show the old state until
+    then when an amount in Settings was changed, the app was updated, or another document changed what is left to pay in
+    advance on an order that the draft names; Post works it out anew, with the settings and the orders as they are then.
 
 **Suppliers' bills**
 
@@ -736,8 +743,8 @@ without them for everybody else.
   bills, payments and what is open, with the amounts: a bill has no reading without them, and every set that reads one sees the
   prices of its side. They press no button of this stage and write nothing that posting writes, until they give themselves a
   position. The manual says so where it explains the positions: this person can read everything and give out every position.
-- *Billed*, open amounts, statuses, totals and everything under *Written by posting and by the costing job only* are written by
-  the actions and the job only, never by a person, an administrator included.
+- *Billed*, open amounts, statuses, totals and everything under *Written by posting and by the costing job only*, and what
+  an approval keeps (rule 95), are written by the actions and the job only, never by a person, an administrator included.
 - Every action checks the role, the organization and each record a parameter names, as in stage 1.
 - A payment and a bill without goods need an approval only while the amounts in Settings are filled in (rule 95),
   and while *approve payments above* is filled in, some matches are undone, and some open items written off, by the
@@ -989,7 +996,9 @@ targets, not measurements.
     bill without goods wait in the same way when they are above an amount that the company sets; while that amount is set, a
     payment that is more than its bills and than what is left on its orders waits too, however little that is. That stops
     one large document and money that no bill and no order asks for: several documents below the amount, and a service that
-    is ordered, ask nobody. While that amount is set, only the accounts manager undoes a match with money that a payment
+    is ordered, ask nobody. An approval of money in advance holds for what the payment was above its orders when it was
+    given: once more is paid on an order, or less is left on it for another reason, it is asked for again.
+    While that amount is set, only the accounts manager undoes a match with money that a payment
     took out, a deposit to a supplier included (rule 66): otherwise a bill that is paid could be opened and paid once
     more, and nobody would be asked. The match of a bill with a credit is undone as before.
     While that amount is set, only the accounts manager writes off on such money either (rule 64). This does not stop an advance
@@ -999,8 +1008,10 @@ targets, not measurements.
     such a write-off, because the money then shows as owed again. Accepted and not stopped: a credit from a supplier is not
     money that a payment took out, so Accounts can still write it off, with one of its three reasons, and pay the supplier's
     bills in full. The company has then paid more than it owed, by the amount of the credit, and nobody was asked.
-    Accepted too: money that is entered as received and never came can be paid out again below the amount, and nobody is
-    asked. The entry is false, and shows when the bank is compared.
+    Accepted too: money that is entered as received, from a customer or back from a supplier, and never came can be paid out
+    again, and nobody is asked: below the amount, and also by a draft that was approved before, because a deposit that is
+    entered as received back leaves its order with as much to pay in advance as before. The entry is false, and shows when
+    the bank is compared.
 13. No instalments, interest, bank statements or tax returns yet.
 14. The company currency is chosen once and is final (rule 93). The accounts in the accounting software and the exchange rates are the
     accounts manager's. Whoever reads customers sees who is on hold. Whoever administers the installation reads every bill.
