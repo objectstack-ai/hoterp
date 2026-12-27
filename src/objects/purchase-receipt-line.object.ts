@@ -14,6 +14,7 @@ export const PurchaseReceiptLine = ObjectSchema.create({
   pluralLabel: 'Purchase Receipt Lines',
   description: 'One order line, and one batch of its item, that comes from a supplier, or goes back to them.',
   icon: 'list',
+  color: 'green',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'name',

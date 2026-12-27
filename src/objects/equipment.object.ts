@@ -14,6 +14,7 @@ export const Equipment = ObjectSchema.create({
   pluralLabel: 'Equipment',
   description: 'A machine, a vehicle, a tool or a measuring device that has to be kept in order.',
   icon: 'cog',
+  color: 'teal',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'name',

@@ -7,6 +7,7 @@ export const Customer = ObjectSchema.create({
   pluralLabel: 'Customers',
   description: 'A company or person that goods are sold to.',
   icon: 'handshake',
+  color: 'green',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'name',

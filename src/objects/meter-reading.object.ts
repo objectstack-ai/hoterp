@@ -13,6 +13,7 @@ export const MeterReading = ObjectSchema.create({
   pluralLabel: 'Meter Readings',
   description: 'What the meter of a machine showed on a day, in hours, pieces or kilometres.',
   icon: 'gauge',
+  color: 'purple',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'name',

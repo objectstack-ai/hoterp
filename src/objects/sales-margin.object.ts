@@ -12,6 +12,7 @@ export const SalesMargin = ObjectSchema.create({
   pluralLabel: 'Margins',
   description: 'What was earned on every line that customers were billed.',
   icon: 'trending-up',
+  color: 'green',
   managedBy: 'engine-owned',
   ...WRITTEN_BY_POSTING,
   nameField: 'margin_date',

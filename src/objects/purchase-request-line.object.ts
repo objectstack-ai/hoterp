@@ -13,6 +13,7 @@ export const PurchaseRequestLine = ObjectSchema.create({
   pluralLabel: 'Purchase Request Lines',
   description: 'One item on a purchase request, with what has been ordered for it and what is still open.',
   icon: 'list',
+  color: 'amber',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'name',
