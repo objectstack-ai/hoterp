@@ -449,6 +449,29 @@ describe('Approvals', () => {
       expect(await head(draft)).toMatchObject({ approval: 'needed', approved_by: null });
     });
 
+    it('another order on the same line takes it off, for the same amount too', async () => {
+      await above({ payments: 100 });
+      const order = () => bills.bought({ lines: [{ item: 'DESK', quantity: 10, price: 100 }] });
+      const [first, second] = [await order(), await order()];
+      const draft = await out.draftPayment({ amount: 600, lines: [{ order: first.id, amount: 600 }] });
+      expect(await approve(draft)).toMatchObject(POSTED);
+      await change(`${PAYMENT}_line`, draft.lines[0], { order: second.id });
+      expect(await head(draft)).toMatchObject({ approval: 'needed', approved_by: null, approved_amount: null });
+    });
+
+    it('goods that are billed before they come are not to pay in advance as well', async () => {
+      const order = await bills.bought({ lines: [{ item: 'DESK', quantity: 10, price: 59, tax: await office.rate(10) }] });
+      await bills.came(order.lines[0], 2);
+      const [bill] = await bills.made(bills.bill(order));
+      const [line] = await bills.billLines(bill);
+      expect(await bills.editBillLine(line.id, { quantity: 5 })).toMatchObject(POSTED);
+      await bills.posted(bill);
+      await above({ payments: 10000 });
+      const pays = async (amount: number) => out.postPayment((await out.draftPayment({ amount, lines: [{ order: order.id, amount }] })).id);
+      expect(await pays(324.51)).toMatchObject(REFUSED);
+      expect(await pays(324.5)).toMatchObject(POSTED);
+    });
+
     it('a deleted line changes what the draft says', async () => {
       await above({ payments: 1000, bills: 1000 });
       const draft = await paying(100);
@@ -558,7 +581,7 @@ describe('Approvals', () => {
       await above({ payments: 0 });
       const draft = await paying(1, { currency: 'KRW', account_amount: 0.01 });
       expect(await says(draft)).toBe('needed');
-      expect(await out.postPayment(draft.id)).toMatchObject(REFUSED);
+      expect(await out.postPayment(draft.id)).toMatchObject({ ...REFUSED, message: expect.stringMatching(/^Every payment that takes money out needs an approval, whatever its amount\./) });
     });
 
     it('goods without an order are goods too', async () => {

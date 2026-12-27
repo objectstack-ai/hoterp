@@ -34,6 +34,7 @@ export const above = async (ctx: Ctx, limit: number, { amount, currency, date }:
   if (rate == null) return [{ reason: 'no_rate', params: { currency, date } }];
   const comes_to = inCompanyCurrency(amount, currency, rate, company);
   if (comes_to <= limit && !(limit === 0 && amount > 0)) return [];
+  if (limit === 0 && reason === 'payment_above') return [{ reason: 'every_payment' }];
   return [{ reason, params: { amount: inWords(comes_to, company), limit: inWords(limit, company), currency: company } }];
 };
 

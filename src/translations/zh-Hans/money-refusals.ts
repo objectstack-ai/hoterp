@@ -254,6 +254,7 @@ export const MONEY_REFUSALS = {
     message: '{{document}} 没有过账。财务主管可以在该单据上点击“批准”。',
     reasons: {
       payment_above: { message: '金额为 {{amount}} {{currency}}。超过 {{limit}} {{currency}} 的付款需要批准。' },
+      every_payment: { message: '所有付出去的款项都需要批准，不论金额大小。' },
       bill_above: { message: '不含货物的部分含税共 {{amount}} {{currency}}，超过 {{limit}} {{currency}} 时需要批准。' },
       no_rate: { message: '{{currency}} 在 {{date}} 没有汇率，无法判断这笔付款的大小。' },
       in_advance: { message: '第 {{line}} 行：{{amount}} {{currency}} 超过了 {{order}} 还可以预付的 {{left}}。' },

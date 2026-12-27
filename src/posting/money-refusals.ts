@@ -354,6 +354,7 @@ export const MONEY_REFUSALS = {
     params: ['document', 'line', 'order', 'amount', 'limit', 'left', 'left_over', 'approved', 'currency', 'date', 'count'],
     reasons: {
       payment_above: { message: 'It comes to {{amount}} {{currency}}. A payment above {{limit}} {{currency}} needs an approval.' },
+      every_payment: { message: 'Every payment that takes money out needs an approval, whatever its amount.' },
       bill_above: { message: 'The lines without goods come to {{amount}} {{currency}} with tax. Above {{limit}} {{currency}} that needs an approval.' },
       no_rate: { message: 'There is no exchange rate for {{currency}} on {{date}}, so nobody can tell how large the payment is.' },
       in_advance: { message: 'Line {{line}}: {{amount}} {{currency}} is more than the {{left}} that is left to pay in advance on {{order}}.' },
