@@ -275,6 +275,18 @@ describe('Purchase requests, the rules', () => {
         expect(await room.stillAsked(line)).toEqual([10, 0]);
       });
 
+      it('several lines get it at once, and each keeps its unit and all else', async () => {
+        const { lines } = await room.requested([['SCREW', 2, { unit: box, warehouse: null }], ['DESK', 3, { warehouse: null }], ['SCREW', 50, { warehouse: null }]]);
+        const rows = async () => (await room.rows('erp_purchase_request_line')).sort((a, b) => a.line_number - b.line_number)
+          .map(({ warehouse: _, warehouse_code: __, updated_at: ___, updated_by: ____, ...others }) => others);
+        const before = await rows();
+        expect(before.map(({ unit }) => unit)).toEqual([box, piece, piece]);
+        expect(await room.order(lines, 'MILL', 'purchasing', 'SHOP')).toMatchObject({ ok: true });
+        expect(await rows()).toEqual(before);
+        expect(await room.placesOf(lines)).toEqual(['SHOP', 'SHOP', 'SHOP']);
+        expect((await room.purchaseOrders())[0].lines).toEqual([['SCREW', 'SHOP', 2, box], ['DESK', 'SHOP', 3, piece], ['SCREW', 'SHOP', 50, piece]]);
+      });
+
       it('one that only a cancelled order names gets it', async () => {
         const line = await without();
         await room.did('purchase', 'cancel', await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 4, warehouse: 'MAIN', purchase_request_line: line }] } as never));

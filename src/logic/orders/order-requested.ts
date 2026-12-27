@@ -114,7 +114,8 @@ export const orderRequested = async (input: Chosen, ctx: ActionContext<'erp_purc
       if (besides.length) found.push({ reason: 'part_on_drafts', params: { items: lineNames(besides)!, drafts: allDrafts(besides) } });
       refuseAll('NOTHING_TO_ORDER', found, {}, null);
     }
-    for (const some of inChunks(placed, 100)) await ctx.api.object('erp_purchase_request_line').update({ warehouse: place!.id }, { multi: true, where: { id: { $in: some } } });
+    // ⛔ One by one: the hook of the line writes its unit into what is saved, and a write of several lines at once would give all of them the unit of one.
+    for (const id of placed) await ctx.api.object('erp_purchase_request_line').update({ id, warehouse: place!.id });
     return makeOrders(ctx, bySupplier, suppliers, {
       on_drafts: withDrafts(left.drafts),
       partly: withDrafts(partly),
