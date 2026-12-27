@@ -45,10 +45,11 @@ describe('Money at Maple Lane Furniture', () => {
     return answer.data.records.length as number;
   };
 
-  it('shows something on every page of the menu', async () => {
+  // A new company has closed no month: the job works its costs out after the start, and would date them after a month that is closed already. Asked on hoterp#422.
+  it('shows something on every page of the menu but the closings', async () => {
     const empty = [];
     for (const { id, objectName, viewName } of pages) if (objectName && !(await listed(objectName, viewName))) empty.push(id);
-    expect(empty).toEqual([]);
+    expect(empty).toEqual(['nav_accounts_closings']);
     expect(pages.length).toBeGreaterThan(20);
   });
 
