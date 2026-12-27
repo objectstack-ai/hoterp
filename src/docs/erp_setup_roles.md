@@ -78,6 +78,15 @@ has to name the fields, otherwise they stay hidden:
 |---|---|
 | Inspection plans | On the item: **Inspect When Received**, **Inspect When a Customer Returns It** and **Inspect When Made**. For reading. If the set is also for choosing the plans of items, for editing: without that, saving a plan on an item is refused |
 | Bills of materials | On the operation of a work order: **Copied From**. For reading |
+| Orders | On the lines of receipts and deliveries: **Order** for reading, and **Order Line**, for editing if the set enters receipts or deliveries: without that, a line of theirs cannot be entered |
+| Suppliers | On a machine and a work center: **Supplier**. On a maintenance job: **Outside Firm**. For editing if the set keeps these |
+| Held goods | On the lines of receipts and stock movements: **Held Goods**. For reading |
+| Production reports | On the line of a receipt: **Production Report**. For reading |
+| Work orders | On the line of a purchase order: **For Material of Work Order**. For editing if the set enters purchase orders |
+| Stock movements | On the lines of bills: **Movement Line**. For editing if the set enters bills |
+| Stock counts | On the line of a cost entry: **Count Line**. For editing if the set enters costs |
+
+This matters only for somebody who also holds a position that hides the field. The machines and maintenance jobs are the exception: everybody sees them by the set *Employee*, which hides their supplier.
 
 A set that opens customers shows **On Hold** only with the capability **See which customers are on hold**.
 
