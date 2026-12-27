@@ -2,7 +2,7 @@ import { ObjectSchema } from '@objectstack/spec/data';
 import { amountIn, currencyOf } from './money.js';
 import { KEPT } from './statement.object.js';
 
-/** One line of a statement: something that changed the balance, or something that is open at the end. The amounts of the two are fields of their own. */
+/** One line of a statement: something that changed the balance, something that is open at the end, or both in one. The amounts of the two are fields of their own. */
 export const StatementLine = ObjectSchema.create({
   name: 'erp_statement_line',
   label: 'Statement Line',
@@ -19,7 +19,9 @@ export const StatementLine = ObjectSchema.create({
   fields: {
     statement: { type: 'master_detail', label: 'Statement', reference: 'erp_statement', relatedList: false, required: true, deleteBehavior: 'cascade' },
     line_number: { type: 'number', label: 'Line', scale: 0, required: true },
-    part: { type: 'select', label: 'Part', required: true, options: [{ value: 'moved', label: 'In the Period' }, { value: 'open', label: 'Open at the End' }] },
+    part: { type: 'select', label: 'Part', required: true, options: [{ value: 'moved', label: 'In the Period' }, { value: 'open', label: 'Open at the End' }, { value: 'both', label: 'In the Period and Open at the End' }] },
+    // A statement that was made before there was this number has none, and its lines stand in the order of `line_number`.
+    open_number: { type: 'number', label: 'Line Among What Is Open', scale: 0, hidden: true },
     line_date: { type: 'date', label: 'Date', required: true },
     document_number: { type: 'text', label: 'Document', required: true, maxLength: 100 },
     reference: { type: 'text', label: 'Reference', maxLength: 100 },
