@@ -118,8 +118,8 @@ export type Answer =
       /** The drafts that hold some of what Deliver or Receive was asked for, or ask for all that Order or Make was. */
       drafts?: string[];
       /**
-       * Rule 47: drafts with a quantity that Submit or Confirm would refuse, such as 2.5 pieces, which ask for a part of what was made. The design names
-       * these; an app that names every draft that asks for a part says no less.
+       * Rules 47, 49, 128 and 273: the drafts that ask for a part of what was ticked or missing, whatever their quantity, where something was
+       * left beside them. Also where nobody could make that rest, for want of a supplier, a warehouse or a bill.
        */
       partly?: string[];
       /** What *Issue* leaves to **Send**: the numbers of the outside operations whose materials are still needed (rule 274). */
@@ -198,9 +198,9 @@ interface StoredMovement extends Movement {
 /** `system` is what the last Work Out Differences or Post found. */
 interface CountLine { item: string; batch: string | null; counted: bigint | null; countedOn: number | null; system?: bigint }
 interface StoredCount { id: string; warehouse: string; group?: string; countedAt: number | null; status: 'draft' | 'posted'; lines: CountLine[] }
-/** What a line of a draft asks for, in base units with `EXACT_PLACES` decimals. `isPart`: a quantity that Submit, Confirm or Release would refuse, such as 2.5 pieces. */
-export interface Asked { exact: bigint; isPart: boolean }
-export const NOTHING_ASKED: Asked = { exact: 0n, isPart: false };
+/** What a line of a draft asks for, in base units with `EXACT_PLACES` decimals. */
+export interface Asked { exact: bigint }
+export const NOTHING_ASKED: Asked = { exact: 0n };
 interface StoredLevel { item: string; warehouse: string; minimum: bigint; target: bigint; usable: bigint | null; projected: bigint | null; low: boolean; suggested: bigint | null }
 
 /** A line of an order: the order's id and the line's number. */
@@ -332,7 +332,7 @@ export interface OutsideSide {
   /** What the documents of a work order keep of a supplier, as it is today. */
   supplier: (code: string) => { name: string; address: string | null };
   /** The operation of a work order with this number, or this `line`. */
-  operation: (order: string, by: { number: number } | { line: number }) => { line: number; number: number; service: string | null; supplier: string | null; status: string; to: string };
+  operation: (order: string, by: { number: number } | { line: number }) => { line: number; number: number; service: string | null; supplier: string | null; status: string; to: string; product: string };
   /** Its number, or `null` when it was deleted, as rule 279 allows once only cancelled orders name it. */
   numberOf: (operation: { order: string; line: number }) => number | null;
   report: (work: ReceivedWork) => Pick<Done, 'again' | 'inspections'>;
@@ -825,11 +825,11 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
    */
   const asks = (line: Pick<MovementLine, 'item' | 'quantity' | 'unit'>): Asked => {
     const base = baseOf(line);
-    if (base !== null) return { exact: exactly(base), isPart: false };
+    if (base !== null) return { exact: exactly(base) };
     const { unit, units } = itemOf(line.item);
     const perUnit = line.unit === undefined || line.unit === unit ? 10n ** BigInt(PLACES) : units.get(line.unit) ?? 0n;
     const exact = (parseDecimal(line.quantity) ?? 0n) * perUnit;
-    return exact > 0n ? { exact, isPart: true } : NOTHING_ASKED;
+    return exact > 0n ? { exact } : NOTHING_ASKED;
   };
   /** What is left of `needed` after what drafts ask for, up to the decimals of the item, because nobody could order or make the other half. Zero when they ask for all of it. */
   const leftAfter = (item: string, needed: bigint, asked: Asked[]): bigint => {

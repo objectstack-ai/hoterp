@@ -21,7 +21,7 @@ Accounts can press **Bill**, **Credit**, **Post** and **Pay**. What goes beyond 
 
 From a receipt, the draft has what that receipt brought and what is still here. From an order, it has everything that came for it. What another draft holds already is left out.
 
-Goods that still wait for inspection, or are held because they are not OK, are on the draft too, because the supplier bills what they sent. The answer of **Bill** names those lines, with the inspection or the
+Goods that still wait for inspection, or are held because their inspection found them not OK, are on the draft too, because the supplier bills what they sent. The answer of **Bill** names those lines, with the inspection or the
 hold of each, and you decide whether to pay before that is settled. More about them: [Held Goods](./erp_quality_held_goods.md).
 
 The same number is posted only once for a supplier, so a paper that arrives twice, by mail and by e-mail, is not paid twice. A credit may have the number of a bill.
@@ -52,6 +52,8 @@ has come up before it is posted: another bill has taken the quantity meanwhile, 
 
 Some suppliers bill before they deliver. That is no difference as long as the goods are still to come: post the bill. **Money › Billed, Not Here** lists what you were billed for and have not received, with what is
 still to come and when. Look there before you pay. What was bought without an order is listed apart, under **Money › Bought Without an Order, Not Here**.
+
+A purchase order says under **Billed** whether **Nothing**, a part (**Partly**) or **All** of it is billed: see [How Far an Order Is Billed](./erp_money_billing.md#how-far-an-order-is-billed).
 
 ## Goods Bought Without an Order
 

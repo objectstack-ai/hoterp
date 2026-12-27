@@ -239,7 +239,7 @@ export const orderTotal = (capability: string) => ({
 
 /**
  * How far an order is delivered. Confirm, Post and Reverse write it with `progressOf` (src/logic/goods/orders.ts) and nothing else does: a summary field is worked
- * out again on every write of a line (objectstack-ai/objectstack#44309). It does not follow the status. That for what is billed is written by posting a bill.
+ * out again on every write of a line (objectstack-ai/objectstack#44309). It does not follow the status. That for what is billed is `billedOf` there: Close and Reopen write it too.
  */
 export const orderProgress = (label: 'Delivered' | 'Received' | 'Billed') => ({
   type: 'select' as const,
@@ -251,7 +251,7 @@ export const orderProgress = (label: 'Delivered' | 'Received' | 'Billed') => ({
     { value: 'partly', label: 'Partly', color: 'yellow' },
     { value: 'all', label: 'All', color: 'green' },
   ],
-  inlineHelpText: label === 'Billed' ? 'How much of what was ordered is on posted bills, less what was credited.' : 'What is still to be replaced does not count.',
+  inlineHelpText: label === 'Billed' ? 'All once what was kept and what is still to come is on posted bills, less what was credited.' : 'What is still to be replaced does not count.',
 });
 
 /** What both orders keep about being confirmed, and what the bodies that work on any document read. */

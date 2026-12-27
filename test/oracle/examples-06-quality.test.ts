@@ -1277,3 +1277,66 @@ describe('done outside', () => {
     expect(model.quality.byOperation()).toEqual([{ operation: 10, month: T().slice(0, 7), ...coated }]);
   });
 });
+
+describe('added after the acceptance', () => {
+  const LEGS = (quantity: number) => ({ item: 'LEG', quantity, how: 'by hand' as const });
+  const rework = (hold: string, quantity: number) => {
+    const { made: [draft] = [] } = ok(decide(hold, 'Rework', quantity, { order: 'A' }));
+    ok(model.making.postIssue(draft));
+    return draft;
+  };
+  const used = () => model.making.order('A').materials.map((one) => Number(one.used));
+
+  it('EX-06-213 the same item on two materials', () => {
+    has([['LEG', 4]]);
+    const hold = ok(putAside('LEG', 4)).hold!;
+    without('A', 'DESK', 1, [LEGS(2), LEGS(2)]);
+    const first = rework(hold, 2);
+    expect(used()).toEqual([2, 0]);
+    const second = rework(hold, 2);
+    expect(used()).toEqual([2, 2]);
+    expect(ok(model.making.proposeReturn('A', 'B')).made).toEqual(['B']);
+    const { kind, order, warehouse, lines } = model.making.issue('B');
+    expect(lines).toMatchObject([{ material: 1, quantity: '2', hold }, { material: 2, quantity: '2', hold }]);
+    ok(model.making.saveIssue({ id: 'B', kind, order, warehouse, lines: lines.slice(0, 1) }));
+    ok(model.making.postIssue('B'));
+    expect([onHand('LEG'), left(hold), used()]).toEqual(['2', '2', [0, 2]]);
+    expect(model.quality.hold(hold).decisions.map(({ takenBack }) => takenBack)).toEqual([true, false]);
+    expect(undo(first)).toMatchObject({ rule: 214, returnedBy: ['B'] });
+    expect(undo(second)).toEqual(OK);
+    expect([onHand('LEG'), left(hold)]).toEqual(['4', '4']);
+  });
+
+  it('EX-06-213 a return written by hand goes on the material that used goods of no hold', () => {
+    has([['LEG', 7]]);
+    const hold = ok(putAside('LEG', 4)).hold!;
+    without('A', 'DESK', 1, [LEGS(2), LEGS(3)]);
+    rework(hold, 4);
+    const byHand = (kind: 'issue' | 'return', quantity: number) => {
+      ok(model.making.saveIssue({ id: kind, kind, order: 'A', warehouse: 'MAIN', lines: [{ item: 'LEG', quantity }] }));
+      ok(model.making.postIssue(kind));
+    };
+    byHand('issue', 3);
+    expect(used()).toEqual([4, 3]);
+    byHand('return', 1);
+    expect(used()).toEqual([4, 2]);
+  });
+
+  it('EX-06-214 a receipt that cannot be taken back', () => {
+    ok(model.quality.savePlan({ id: 'LOOK', responsible: 'Ana' }));
+    ok(model.quality.setItemPlans('LEG', { received: 'LOOK' }));
+    bought('P', [['LEG', 4]], { partner: 'MILL' });
+    const [inspection] = ok(receive([['P', 1, 4]], { id: 'R' })).inspections!;
+    const hold = reject(inspection, 4);
+    without('A', 'DESK', 1, [LEGS(4)]);
+    const taken = rework(hold, 4);
+    ok(model.making.proposeReturn('A', 'B'));
+    ok(model.making.postIssue('B'));
+    ok(decide(hold, 'Use as Is', 4));
+    expect(undo('B')).toEqual(refusedBy(214));
+    expect(undo(taken)).toMatchObject({ rule: 214, returnedBy: ['B'] });
+    expect(takeBack('R')).toMatchObject({ rule: 216, tookFromHold: taken, onlyReturn: true });
+    ok(sendBack('R', [[1, 4]]));
+    expect(onHand('LEG')).toBe('0');
+  });
+});

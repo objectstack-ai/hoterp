@@ -145,8 +145,9 @@ levels and *Request what is missing*. A story with `trade` alone is the same as 
 - It leaves out the notice of a rejection, who may see which draft in an answer, and the text of a note.
 - **A draft for 2.5 pieces**, or any other quantity that Submit or Confirm would refuse, counts with that quantity wherever a button looks at
   drafts so that nothing is asked for twice (rules 47, 49, 128, 255 and 273). Drafts are added
-  up exactly, with ten decimals (`exact`, `EXACT_PLACES`), and only what remains is rounded up. `partly` in an answer names the
-  drafts of this kind that ask for a part of what was made. The app may name others that ask for a part there, so compare that it names these.
+  up exactly, with ten decimals (`exact`, `EXACT_PLACES`), and only what remains is rounded up. `partly` in an answer names every
+  draft that asks for a part of what was ticked or missing where something was left beside it, whatever its quantity, and also where nobody could make that
+  rest. A line on order that was confirmed is no draft, so its order is not in it (rule 273).
 - `story({ …, trade: true, requests: true, halfPieces: true })` writes such a draft before *Order*, *Request* and *Request What Is Missing*, and with
   `makeMissing` before *Make* and *Make What Is Missing*; after the button it is put right or deleted. Without the switch a story is as before.
 
@@ -205,6 +206,7 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   tick it; without the switch no story does.
 - **An acceptance holds for the differences it was given for:** Post compares each line and tax rate again, and asks for what
   differs by more than it did then or in another way. *Without a price* is another way than *too dear*.
+- `howFarBilled(order)` is *nothing*, *partly* or *all*, for orders of both kinds. A goods line that is *settled outside* is billed.
 - `showBill` of a reversal has the opposite amounts and base quantities. A credit has positive ones. `exported(id)` has the same signs.
 - `exposure(customer)` is what counts against the limit (rule 85). What is to bill on an order and what is open on it are taxed apart, and
   what is billed above *net delivered* is taken off for each line up to what is open on it.
@@ -346,7 +348,7 @@ It leaves out the table *Plan* on the item page and notices.
 ## Checking work done outside
 
 `outsideStory({ seed })`, with `halves: true` also with drafts for a part of a piece, orders, sends, receives and takes back on three work orders; `OUTSIDE_ORDERS`, `OUTSIDE_STOCK` and
-`beginOutside` in `outside-bench.ts` say what is there before. `playOutside` does a step on the model and answers `null` for one that
+`beginOutside` in `outside-bench.ts` say what is there before; work orders reserve their materials in it. `playOutside` does a step on the model and answers `null` for one that
 names something an earlier refusal has left out: skip it in the app as well.
 
 ```ts
@@ -416,6 +418,8 @@ expect(takenFromReserved(before, books)).toEqual([]);     // also not after hold
   batch the lines of the holds come first, by their numbers. `quantity` of a decision is what is left of it, `0` when all
   is back, and `broughtBack` names the returns and what each took off it: the issue of such a decision stays posted although it is *taken back*.
   Refusals by rule 214 name in `outFrom` the holds of which too much would come back as other goods, and in `returnedBy` the returns to reverse first.
+  A return takes what it brings off the decisions whose issues stand on the same material, the one posted last first. A line that names an item only goes on
+  a material that used so much beyond what holds have out with it. A refusal by rule 216 has `onlyReturn` where the goods came back and were decided since.
 - Pieces of outside work that a decision scrapped are off *delivered*, unless they are paid, from the day of the decision to that of *Take Back*.
   `document(receipt).lines[].work` shows the good and the scrapped pieces of a receipt line as they are by now, and what it *keeps*, and
   `costs.outside.received(order, line, day)` the same by day.

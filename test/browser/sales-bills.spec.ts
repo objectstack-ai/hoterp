@@ -86,6 +86,22 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await expect(main.getByRole('heading', { name: `Credit ${reversal.bill_number}` })).toBeVisible();
       await expect(main).toContainText(draft.bill_number);
     });
+
+    test('an order that is closed short says that all of it is billed, and partly when it is reopened', async ({ page }) => {
+      const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 10, price: 180, tax: '20 percent' }] });
+      await office.delivered(order.lines[0], 6);
+      await office.billed(order);
+      const says = page.getByRole('main').getByText('Billed', { exact: true }).locator('xpath=../..');
+      await openAs(page, office.app, office.users.sales, `erp_sales_order/record/${order.id}`);
+      await expect(says).toContainText('Partly');
+      await pressRecord(page, 'Close');
+      await answer(page, /^(Confirm|Continue|Close|Run|Submit)/);
+      await expect(says).toContainText('All');
+      await pressRecord(page, 'Reopen');
+      await answer(page, /^(Confirm|Continue|Reopen|Run|Submit)/);
+      await expect(says).toContainText('Partly');
+      await withinTheScreen(page);
+    });
   });
 
 test.describe('a bill that was reversed, on paper', () => {

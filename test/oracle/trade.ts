@@ -506,9 +506,11 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       if (order.kind === 'purchase' && base < line.ordered && base < billed) refuse(31, `More of line ${line.line} is billed`);
       if (line.agreed && !order.isBeforeTax && line.taxRate !== line.agreed.taxRate && billed > 0n) refuse(31, `Line ${line.line} is billed: its tax rate stays ${line.agreed.taxRate ?? 'empty'}`);
       if (line.operation && base > moved({ order: id, line: line.line }).delivered) {
-        const { service, supplier, status } = stock.outside.operation(line.operation.order, line.operation);
+        const { service, supplier, status, product } = stock.outside.operation(line.operation.order, line.operation);
         if (service !== line.item || supplier !== order.partner) refuse(272, `${line.operation.order} has it done by ${supplier}, as ${service}`);
         if (status === 'finished' || status === 'cancelled') refuse(272, `${line.operation.order} is ${status}`);
+        // Half a piece could never be received, whatever decimals the service has.
+        if (base % stepOf(itemOf(product)) !== 0n) refuse(272, `${formatDecimal(base)} has more decimals than ${product}: a line that was confirmed so is set to what was received`);
       }
       return { line, perUnit, base };
     });
@@ -1066,9 +1068,9 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     ].filter(({ exact }) => exact > 0n);
     const suggested = stock.lookAt(level)?.suggested ?? null;
     // A level that is not low asks for nothing, so there is nothing that a draft asks for already.
-    if (suggested === null) return { quantity: 0n, asking: [], partly: [] };
+    if (suggested === null) return { quantity: 0n, asking: [] };
     // What remains is rounded up, not the suggestion before: a draft may ask for a part of a piece.
-    return { quantity: stock.leftAfter(item, suggested, drafts), asking: drafts.map(({ id }) => id), partly: drafts.filter(({ isPart }) => isPart).map(({ id }) => id) };
+    return { quantity: stock.leftAfter(item, suggested, drafts), asking: drafts.map(({ id }) => id) };
   };
   /** Rule 47: whoever chooses an inactive supplier for all lines hears it before anything is made. */
   const checkChosen = (chosen: string | undefined) => {
@@ -1103,16 +1105,16 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
         left.push({ item, warehouse, why: 'planned by need' });
         continue;
       }
-      const { quantity, asking, partly: parts } = lowQuantity({ item, warehouse });
+      const { quantity, asking } = lowQuantity({ item, warehouse });
       const supplier = supplierFor(item, chosen);
       if (quantity <= 0n) {
         left.push({ item, warehouse, why: 'nothing left to order' });
         for (const id of asking) drafts.add(id);
-      } else if (supplier === undefined) left.push({ item, warehouse, why: 'no supplier' });
-      else {
-        wanted.push({ supplier, line: { item, warehouse, quantity: formatDecimal(quantity) } });
-        for (const id of parts) partly.add(id);
+        continue;
       }
+      for (const id of asking) partly.add(id);
+      if (supplier === undefined) left.push({ item, warehouse, why: 'no supplier' });
+      else wanted.push({ supplier, line: { item, warehouse, quantity: formatDecimal(quantity) } });
     }
     const made = saveDrafts(wanted, as, by);
     return { made, ...named({ drafts, partly }), ...(left.length > 0 ? { left } : {}) };

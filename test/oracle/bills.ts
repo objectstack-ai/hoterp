@@ -492,12 +492,14 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       if (side === 'purchase' && kind === 'bill') {
         differs.push(...typedOver(line, amount, worked, currency));
         // After discount and per base unit, without rounding. For a plain line the price that *Bill* gives it stands for the order's.
-        const expected = 'order' in goods ? { ...agreedOn(goods), holds: holdsOn(agreedOn(goods)) }
-          : { price: priceFrom(goods, unit!, { side, partner, currency }), discount: 0n, holds: perUnit };
+        const byBill = { price: priceFrom(goods, unit!, { side, partner, currency }), discount: discountFrom(goods), holds: perUnit };
+        const expected = 'order' in goods ? { ...agreedOn(goods), holds: holdsOn(agreedOn(goods)) } : byBill;
         if (line.price === null || expected.price === null) differs.push({ what: `line ${line.line} without a price`, over: [0n, 1n] });
         else {
           const over = line.price * (HUNDRED - line.discount) * expected.holds - expected.price * (HUNDRED - expected.discount) * perUnit;
-          if (over > 0n) differs.push({ what: `the price of line ${line.line}`, over: [over, perUnit * expected.holds] });
+          // One that only the rounding of *Bill* to the bill's unit made higher needs nobody.
+          const isAboveBill = line.price * (HUNDRED - line.discount) > byBill.price! * (HUNDRED - byBill.discount);
+          if (over > 0n && isAboveBill) differs.push({ what: `the price of line ${line.line}`, over: [over, perUnit * expected.holds] });
         }
       }
       return { ...line, base, perUnit, amount };
@@ -1211,6 +1213,13 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     toCredit: (goods: Goods) => formatDecimal(toCredit(goods)),
     /** What is billed and has not come (rule 70). */
     billedNotHere: (goods: Goods) => formatDecimal(notBelowZero(billed(goods) - net(goods))),
+    /** How far an order of either kind is billed: *all* once what was kept and what is still to come is (*Documents*). */
+    howFarBilled: (id: string): 'nothing' | 'partly' | 'all' => {
+      const order = orderOf(id);
+      const goods = order.lines.map((line) => ({ line, of: { order: id, line: line.line } }));
+      if (goods.every(({ of }) => billed(of) === 0n)) return 'nothing';
+      return goods.every(({ line, of }) => billed(of) >= net(of) + trade.openOf(order, line)) ? 'all' : 'partly';
+    },
     /** Tax and total with tax of an order as it stands, and its deposit (rules 53 and 61). */
     orderTotals: (id: string) => {
       const order = orderOf(id);
