@@ -118,8 +118,8 @@ const accept = async <Result>(
       });
 
     // Rule 263: what is left alone and named.
-    // One that was gone before the button was pressed does not come here: the platform refuses the whole press then, and never drops an id. The list is to help the person on.
-    // PLATFORM-GAP objectstack-ai/objectstack#45728; the manual says until then what to do (src/docs/erp_planning_accepting.md).
+    // One that was gone before the button was pressed does not come here: the platform refuses the whole press then, and never drops an id. It says how many are gone, and the others
+    // stay ticked.
     if (rows.length < ticked.length) left.add('gone', String(ticked.length - rows.length));
     const documents = await documentsOf(ctx, rows);
     const main = (await ctx.api.object('erp_settings').findOne({ where: { key: 'settings' } }))?.main_warehouse;
