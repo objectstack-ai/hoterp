@@ -218,6 +218,26 @@ describe('Closing the accounts', () => {
     expect(await room.reverseBill(bill, day(-4))).toMatchObject({ ok: true });
   });
 
+  it('counts goods once that were billed in part since its end', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 20, unit_cost: 10 }], { date: day(-20) });
+    const sale = await room.sold(10, { lines: [{ item: 'DESK', quantity: 10, price: 30 }] });
+    await room.delivered({ with: 'NORTH', date: day(-9), lines: [{ for: sale.line, quantity: 10 }] });
+    const [draft] = await room.made(room.bill(sale));
+    expect(await room.editBill(draft, { bill_date: day(-3) })).toMatchObject({ ok: true });
+    await room.editBillLine((await room.billLines(draft))[0].id, { quantity: 4 });
+    await room.posted(draft);
+    // And without an order.
+    await room.create('masterData', 'erp_sales_price', { item: room.idOf('DESK'), currency: 'USD', unit: 'H87', valid_from: day(-30), price: 30 });
+    const issue = await room.issue('MAIN', [{ item: 'DESK', quantity: 10 }], { reason: 'sale', customer: room.idOf('NORTH'), date: day(-9) });
+    const [other] = await room.made(room.billGoods(issue));
+    expect(await room.editBill(other, { bill_date: day(-3) })).toMatchObject({ ok: true });
+    await room.editBillLine((await room.billLines(other))[0].id, { quantity: 4 });
+    await room.posted(other);
+    await room.closedThrough(day(-6));
+    expect((await room.months())[0].delivered_not_billed).toEqual({ at_cost: '200.00', at_price: '600.00' });
+    expect((await room.running()).delivered_not_billed).toEqual({ at_cost: '120.00', at_price: '360.00' });
+  });
+
   it('knows what was billed and not here at its end, though it has come by now', async () => {
     const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 10, price: 12 }] });
     await room.billed(-9, [{ order_line: order.lines[0], quantity: 10, price: 12 }]);

@@ -153,7 +153,7 @@ const reversePayment = (ctx: Ctx, side: Side, { id, number }: { id: string; numb
   const taken = await takeDocument(ctx, of.payment, id, 'posted', 'reversed');
   const original = (await Payment.findOne({ where: { id } })) as Row | null;
   if (!original) throw { code: 'DOCUMENT_NOT_FOUND' };
-  const { payment_number: document, status, kind, money_account, method, reference, currency, amount, account_amount, note, [of.party]: party } = original;
+  const { payment_number: document, status, kind, money_account, method, reference, currency, amount, account_currency, account_amount, note, [of.party]: party } = original;
   if (!taken) {
     if (status === 'reversal') throw { code: 'IS_A_REVERSAL', reason: 'money', params: { document } };
     throw { code: status === 'draft' ? 'NOT_POSTED' : 'ALREADY_REVERSED', params: { document } };
@@ -167,7 +167,7 @@ const reversePayment = (ctx: Ctx, side: Side, { id, number }: { id: string; numb
   const books = await booksOfDocument(ctx, of.item, { source_object: of.payment, source_record: id }, startAgain);
   // After what it waits for: from its number on nobody else can save a new payment until this is done.
   const reversal = (await Payment.insert({
-    status: 'reversal', reverses: id, kind, [of.party]: party, payment_date: date, money_account, method, reference, currency, amount, account_amount, note, posted_at: new Date().toISOString(),
+    status: 'reversal', reverses: id, kind, [of.party]: party, payment_date: date, money_account, method, reference, currency, amount, account_currency, account_amount, note, posted_at: new Date().toISOString(),
   })) as Row;
   books.reverse({ date, today });
   const source = { source_object: of.payment, source_record: reversal.id, source_document_number: reversal.payment_number, reference };

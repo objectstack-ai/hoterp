@@ -90,12 +90,16 @@ const postedThrough = async (ctx: Ctx, day: string, organization: Organization) 
   ] as const) counts.push(await rowsOf(ctx, object).count({ where: { ...own, ...where } }));
   return counts.join();
 };
-/** Works it out once more when something was posted meanwhile, and then refuses: these figures are kept for good. ⛔ Not a third time, which the 30 seconds of a button may not hold. */
+/** What a closing may take, less some seconds for the rest: a button has 30. */
+const IN_TIME = 26_000;
+/** Works it out once more when something was posted meanwhile, and then refuses: these figures are kept for good. ⛔ Not when there is no time for it: whoever closes would be cut off, and not be told why. */
 const whileNothingIsPosted = async <T>(ctx: Ctx, day: string, organization: Organization, work: () => Promise<T>): Promise<T> => {
-  for (const _try of [1, 2]) {
+  const begun = Date.now();
+  for (const tried of [1, 2]) {
     const before = await postedThrough(ctx, day, organization);
     const done = await work();
     if (before === (await postedThrough(ctx, day, organization))) return done;
+    if (Date.now() - begun > IN_TIME / (tried + 1)) break;
   }
   throw { code: 'ACCOUNTS_NOT_CLOSED', reason: 'meanwhile', params: { closed_through: day } };
 };

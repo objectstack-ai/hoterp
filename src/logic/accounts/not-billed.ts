@@ -77,13 +77,23 @@ export const deliveredNotBilled = async (ctx: Ctx, on: OnDay) => {
     total.at_cost += part.at_cost;
     total.at_price += part.at_price;
   };
-  // ⛔ A part at a time, and not even the ids of all lines: whoever bills once a month has very many.
+  // ⛔ A part at a time: whoever bills once a month has very many.
   const seen = new Set([...changed.orderLines, ...changed.movementLines]);
-  const notSeen = (some: { id: string }[]) => idsOf(some).filter((id) => !seen.has(id));
+  // Those of a page as one text: as many in a Set take more than the memory of a function.
+  const pages: string[] = [];
+  const notSeen = (some: { id: string }[]) => {
+    const ids = idsOf(some).filter((id) => !seen.has(id));
+    pages.push(` ${ids.join(' ')} `);
+    return ids;
+  };
   for (const orderLines of inChunks(changed.orderLines, 2000)) await add({ orderLines });
   for (const movementLines of inChunks(changed.movementLines, 2000)) await add({ movementLines });
   for await (const some of pagesOf(ctx, 'erp_sales_order_line', { ...own, to_bill_quantity: { $gt: 0 } }, [])) await add({ orderLines: notSeen(some) });
   for await (const some of pagesOf(ctx, 'erp_stock_movement_line', { ...own, to_bill_quantity: { $gt: 0 }, customer: { $ne: null } }, [])) await add({ movementLines: notSeen(some) });
+  // What was billed with a later day while this read is not to bill any more, and was not changed yet when it began. Whoever closes would not notice: only what is dated through the day counts there.
+  const late = await changedSince(ctx, on);
+  const missed = (ids: string[]) => ids.filter((id) => !seen.has(id) && !pages.some((page) => page.includes(` ${id} `)));
+  await add({ orderLines: missed(late.orderLines), movementLines: missed(late.movementLines) });
   return total;
 };
 /** What `lastConfirmed` and `inUnitOf` ask of a line of an order. */
