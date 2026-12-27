@@ -282,18 +282,27 @@ Four permission sets, assigned through positions. "Read" of an object includes i
 - **Menu:** Stock (on hand, movements, counts, reorder levels, batches; closing; *Reports*: ledger, stock on a past date,
   batches expiring), Master data (items, groups, warehouses, HotERP settings). *Running low* is a view beside the reorder
   levels.
-- **The menu of every stage** is built the same way. A group shows, in this order: its overview, whom the area deals with
-  (customers, suppliers), its documents in the order of the work, and then *Reports*, *Ledgers* and *Settings*, each a
-  closed group of its own. **An object has one entry in a group, apart from the lists named below.** Its other lists are
-  views, in the list of views that stands above every list, and a view is offered to those who had its entry. Lists of the
-  daily work whose rows are lines or operations and not documents keep an entry, because there a person ticks what belongs
-  to several documents: *To Deliver*, *To Receive*, *To Order*, *To Do*, *Outside Work* and the lists of what is to bill.
-- **Every group is closed** until a person opens it; the group of the page that is open opens by itself. An entry that would
-  stand in two groups stands for each person in one of them: *Outside Work* is under Purchasing, where it opens at *to
-  order*, for whoever holds *Purchasing* and not *Production*, and otherwise under Production, where it opens at *to send*;
-  *Late for Customers* under Planning for whoever may open the plan and otherwise under Sales. For *Shop Floor* *To Do*
-  stands directly below *Home*, outside every group, and not under Production; for inspectors *Inspections*, which opens at
-  *to inspect*, stands there and not under Quality: on a phone they are one tap away.
+- **HotERP is one app, and its menu is divided into modules**, which are the platform's *areas*: Home, Sales, Purchasing, Stock,
+  Production, Planning, Maintenance, Money, Costs, Quality, Master Data. The app menu at the top left names the module that is
+  open and changes it; the menu on the left has the entries of that module and of no other. *Home* has the page of that name,
+  tasks, notes and the user manual. A module in which a person has no entry is not offered to them. A page that is opened from
+  a link or by the search brings its module with it.
+- **Every module is built the same way.** It shows, in this order: its overview, whom it deals with (customers, suppliers), its
+  documents in the order of the work, and then *Reports*, *Ledgers* and *Settings*, each a group. A group is closed until a
+  person opens it, or until one of its pages is open, and has no group in it: the menu has two levels. **An object has one
+  entry in a module, apart from the lists named below.** Its other lists are views, in the list of views that stands above
+  every list, and a view is offered to those who had its entry. Lists of the daily work whose rows are lines or operations and
+  not documents keep an entry, because there a person ticks what belongs to several documents: *To Deliver*, *To Receive*, *To
+  Order*, *To Do*, *Outside Work* and the lists of what is to bill.
+- **An entry that would stand in two modules** stands for each person in one of them: *Outside Work* is under Purchasing, where
+  it opens at *to order*, for whoever holds *Purchasing* and not *Production*, and otherwise under Production, where it opens at
+  *to send*; *Late for Customers* under Planning for whoever may open the plan and otherwise under Sales. For *Shop Floor* *To
+  Do* is in *Home*, directly below the page *Home*, and not under Production; for inspectors *Inspections*, which opens at *to
+  inspect*, is there and not under Quality.
+- **On a phone** HotERP opens with the menu of the module that this person used last on it, and the first time with that of the
+  page they see first on a computer. So the daily work is one tap away.
+- **This menu waits for the platform** ([#46242](https://github.com/objectstack-ai/objectstack/issues/46242)). Until HotERP runs
+  on a version that has it, the menu stays as it is in 0.3.0, and none is built in between.
 - **On hand** hides combinations at zero, shows item, its code, warehouse, quantity with its unit, batch and expiry, and is
   sorted by item code. **Reorder levels** are sorted by item code, *Running low* by the suggested quantity, largest first. On
   the page of a warehouse a person sorts the stock by the column *Item Code*.
@@ -435,6 +444,9 @@ barcode field are validations or short hooks. The notice of rule 25 is a flow th
 | Many balance rows written in one call, each with its own quantity and condition ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)) | one call for each row; a large transfer has a target of its own |
 | A person's yes to an agent's Post over MCP: no agent can ask for it on 19.0.0 ([#34321](https://github.com/objectstack-ai/objectstack/issues/34321)) | the agent prepares the draft, and the person opens it in HotERP and presses Post; an agent's Post is refused |
 | A refusal in words for people when an import has a column the person may not write ([#44692](https://github.com/objectstack-ai/objectstack/issues/44692)) | the manual says who may import a unit cost |
+| Modules in the app menu, and on a phone the module used last ([#46242](https://github.com/objectstack-ai/objectstack/issues/46242)) | the menu of 0.3.0 stays until then |
+| A menu that is divided into areas can be changed by a customer: in the design mode, which today edits only a menu without areas, and by another package, whose entries are not shown in one | the customer's administrator cannot rename, hide, move or add an entry; what a person sees still follows from their positions. Needed before customers use the menu |
+| Labels in areas read from the translation files | the menu holds its English and its Chinese itself; a further language needs the platform |
 
 **To try in the skeleton PR, before a card relies on it:** the hourly check's write starts the notice flow; the import finds a
 line's document and item by number and code; Copy resets status and number and brings the lines along; a stock list for a chosen
