@@ -161,6 +161,22 @@ describe('random stories with bills and payments', () => {
     }
   });
 
+  it('enter numbers that are alike where that is asked for, and say that it is another paper', () => {
+    const met = { named: 0, 'let through': 0, 'typed once more': 0 };
+    for (const seed of SEEDS.slice(0, 10)) {
+      let named = '';
+      const { model } = retell({ seed, money: { 'alike numbers': true } }, (_, step, answer) => {
+        if (!answer.ok && answer.alike !== undefined && step.do === 'post money bill') {
+          if (named === step.bill) met['typed once more']++;
+          named = step.bill;
+          met.named++;
+        } else if (answer.ok && step.do === 'post money bill' && step.bill === named) met['let through']++;
+      });
+      expect(brokenMoney(moneyBooksOf(model))).toEqual([]);
+    }
+    expect(Object.values(met).every((times) => times > 0), JSON.stringify(met)).toBe(true);
+  });
+
   it('hold only the kinds that are switched on, and dates in the past only when asked for', () => {
     const off = Object.fromEntries(KINDS.map((kind) => [kind, false])) as Record<Kind, boolean>;
     const none = Object.fromEntries(MONEY_KINDS.map((kind) => [kind, false]));
