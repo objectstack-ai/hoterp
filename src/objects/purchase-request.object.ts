@@ -17,7 +17,7 @@ export const PurchaseRequest = ObjectSchema.create({
   stageField: false,
   pinOverview: false, // see src/pages/lines.ts
   closedStates: { status: ['submitted', 'rejected', 'closed'] },
-  // A phone shows the first three after the number.
+  // A phone shows the first three after the number, but only where a list declares no columns: a card follows the columns of its list.
   highlightFields: ['request_number', 'status', 'owner_id', 'note', 'created_at'],
   searchableFields: ['request_number', 'note'],
   enable: { files: true, clone: false },

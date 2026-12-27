@@ -102,6 +102,7 @@ of production, the overview and a work order of 200 materials open in the browse
 ## Not verified
 
 - **The installation in Docker, by the README.** The product owner decided on 2026-12-26 that it is tried once, when all of the version is built.
+  Since 2026-12-27 it is no part of 0.3.0 and is tried in a later version ([roadmap](../../ROADMAP.md#what-has-to-pass-before-it)).
 - **The examples on the screen one by one.** They ran over REST. On the screen were the two weeks, and every button of production at least once. The browser was asked to print a result
   window; the paper of it was not looked at.
 - **Importing bills from a spreadsheet.**

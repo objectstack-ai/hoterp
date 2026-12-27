@@ -109,7 +109,9 @@ This takes the place of *Good to know* under 0.2.0.
   refuses the purchase order.
 - **A comma in an import.** `1,250` in a file is read as 1250, without a warning. Write decimals with a point: `0.755`.
 - **500 lines** are the most for one document. To save that many changed lines at once can take the better part of a minute.
-- **After a start of the server** the first minute or so is slower than the rest of the day.
+- **Posting takes longer at times:** in the first minutes after a start of the server, and for some seconds about ten minutes past every hour, when the platform
+  signs its log. With a very large database, a million rows in the ledger, a receipt or delivery of 500 lines can take more than 15 seconds. The numbers are right all the same.
+- **Export** writes every record of a list into the file, up to 1,000,000. A file above 150 MB is refused: filter the list and export it in parts.
 - **Restricted record** in a field means that it names something your position may not open, such as the bill of materials of a work order. Nothing is
   wrong, and nothing is missing for your work.
 - **An item that goes into thousands of products**, such as a common screw: **Plan** on its page can end in *Internal server error*. So can **Order** on

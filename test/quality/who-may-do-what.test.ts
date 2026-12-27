@@ -183,19 +183,19 @@ describe('Who may do what with quality, field by field and button by button', ()
   }, 120_000);
 
   it('whoever inspects reads no price and no cost', async () => {
-    const order = await room.confirmed('purchase', { with: 'BOARDMILL', lines: [{ item: 'PANEL', quantity: 10, price: 12.34 }] });
+    const order = await room.confirmed('purchase', { with: 'BOARDMILL', lines: [{ item: 'PANEL', quantity: 10, price: 72.34 }] });
     const receipt = await room.received({ with: 'BOARDMILL', lines: [{ for: order.lines[0], quantity: 10 }] });
     const movement = await room.receive('MAIN', [{ item: 'PANEL', quantity: 10 }], { supplier: room.idOf('BOARDMILL') });
-    await room.asSystem('erp_stock_movement_line', { id: movement.lines[0], unit_cost: 12.34 });
+    await room.asSystem('erp_stock_movement_line', { id: movement.lines[0], unit_cost: 72.34 }); // Not a number that the seconds of a time can have.
     const [{ id: offer }] = await room.rows('erp_supplier_item', { item: room.idOf('PANEL'), supplier: room.idOf('BOARDMILL') });
-    await room.asSystem('erp_supplier_item', { id: offer, price: 12.34, currency: 'USD' });
+    await room.asSystem('erp_supplier_item', { id: offer, price: 72.34, currency: 'USD' });
     const opened = [`erp_purchase_receipt_line/${receipt.lines[0]}`, `erp_stock_movement_line/${movement.lines[0]}`, `erp_supplier_item/${offer}`, `erp_item/${room.idOf('PANEL')}`];
     for (const person of ['inspector', 'qualityManager'] as const) {
       for (const path of opened) {
         const answer = await room.call(person, 'GET', `/data/${path}`);
         expect([path, answer.ok]).toEqual([path, true]);
         expect(Object.keys(answer.data.record).filter((field) => /price|cost|amount|total|discount/.test(field)), path).toEqual([]);
-        expect(JSON.stringify(answer.data.record)).not.toContain('12.34');
+        expect(JSON.stringify(answer.data.record)).not.toContain('72.34');
       }
       for (const object of ['erp_purchase_order', 'erp_purchase_order_line', 'erp_sales_order', 'erp_sales_price', 'erp_stock_ledger']) expect([object, (await room.call(person, 'GET', `/data/${object}`)).status]).toEqual([object, 403]);
     }
