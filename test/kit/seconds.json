@@ -441,7 +441,7 @@
   "test/quality/examples.test.ts": 69,
   "test/quality/held-goods-reversed.test.ts": 69,
   "test/quality/held-goods.test.ts": 91,
-  "test/quality/held-order-stories-1.test.ts": 144,
+  "test/quality/held-order-stories-1.test.ts": 180,
   "test/quality/held-order-stories-7.test.ts": 205,
   "test/quality/held-order-stories.test.ts": 223,
   "test/quality/held-stories.test.ts": 365,

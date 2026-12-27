@@ -138,6 +138,7 @@ describe('random stories with inspections', () => {
           met.add(answer.rule);
           if (answer.broughtBack) met.add(`nothing is left to return: ${step.do}`);
           if (answer.rule === 204 && step.do === 'post document' && model.document(step.document).kind === 'return') met.add('good goods in the place of others');
+          if (answer.rule === 214 && step.do === 'post document') met.add('a line that somebody added to a return');
           if (step.do === 'finish inspection' && answer.rule === 207 && step.rejected === undefined && (step.reason ?? step.what ?? step.pictures)) met.add('what is wrong, and nothing is rejected');
           if (answer.outFrom) met.add(`less would be used than is out from a hold: ${step.do}`);
           if (answer.returnedBy) met.add('a rework whose goods are back is not reversed');
@@ -160,7 +161,8 @@ describe('random stories with inspections', () => {
         if (step.do === 'post document') {
           const { kind, side, lines } = model.document(step.document);
           const held = lines.filter(({ hold }) => hold !== undefined).length;
-          if (kind === 'return' && side === 'purchase') accepted.add(held === 0 ? 'a return of good goods' : held === lines.length ? 'a return from a hold' : 'a return of both');
+          if (kind === 'return' && side === 'purchase') accepted.add(held === 0 ? 'a return of good goods' : 'a return from a hold');
+          if (kind === 'return') expect([0, lines.length], 'what Post took').toContain(held);
         }
         if ((step.do === 'deliver' || step.do === 'issue materials') && answer.keptBy) accepted.add(`${step.do}, kept back`);
         if (answer.reservedBeyond) accepted.add('less is there than is reserved');
@@ -185,7 +187,7 @@ describe('random stories with inspections', () => {
       });
     }
     for (const rule of [
-      201, 204, 205, 206, 207, 208, 209, 211, 212, 213, 214, 215, 216, 217, 'role', 'finish while pieces wait', 'good goods in the place of others',
+      201, 204, 205, 206, 207, 208, 209, 211, 212, 213, 214, 215, 216, 217, 'role', 'finish while pieces wait', 'good goods in the place of others', 'a line that somebody added to a return',
       'nothing is left to return: decide', 'nothing is left to return: post document', 'what is wrong, and nothing is rejected',
       'less would be used than is out from a hold: post material issue', 'less would be used than is out from a hold: reverse made', 'a rework whose goods are back is not reversed', 'what came back was decided',
     ]) expect([...met]).toContain(rule);
@@ -195,7 +197,7 @@ describe('random stories with inspections', () => {
       'issue materials, kept back', 'less is there than is reserved', 'received', 'returned by a customer', 'made', 'in stock', 'inspected again', 'cancelled, and its goods taken back',
       'done, and its goods taken back', 'cancelled, and its report taken back', 'done, and its report taken back', 'Scrap of goods taken back', 'Scrap of pieces taken back',
       'Return to Supplier of goods taken back', 'Rework of goods taken back', 'pieces wait at the last operation',
-      'a return of good goods', 'a return from a hold', 'a return of both', 'back to the supplier, replaced', 'back to the supplier, not replaced',
+      'a return of good goods', 'a return from a hold', 'back to the supplier, replaced', 'back to the supplier, not replaced',
       'a picture of a row goes to the hold', 'a picture given to Finish', 'a picture of goods put aside',
       'back from the workshop', 'back from the workshop, with others', 'what came back from the workshop goes there again', 'a rework that is back', 'a rework of which some is back',
       'a rework that came back in parts',

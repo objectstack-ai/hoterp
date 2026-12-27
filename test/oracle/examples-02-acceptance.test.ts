@@ -182,7 +182,7 @@ describe('from the acceptance of sales and purchasing', () => {
     expect(sendBack('D', [[1, 3, REPLACED], [1, 2]], { id: 'B', warehouse: 'RETURNS' })).toEqual(OK);
     expect(stands()).toEqual([12, 5, 3, 11, 0, 0, 5]);
     expect(sendBack('D', [[1, 8]], { id: 'C' })).toEqual(refusedBy(38));
-    expect(sendBack('D', [[1, 7]], { id: 'C' })).toEqual(OK);
+    expect(sendBack('D', [[1, 7, { line: 1 }]], { id: 'C' })).toEqual(OK);
     expect(takeBack('C')).toEqual(OK);
     expect(stands()).toEqual([12, 5, 3, 11, 0, 0, 5]);
     expect(takeBack('D')).toEqual(refusedBy(40));
