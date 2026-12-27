@@ -1,8 +1,9 @@
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { WorkOnExports } from '../../../src/jobs/work-on-exports.job';
 import config from '../../fixtures/config';
 import { day } from '../../fixtures/stock-company';
 import { openAccountsOffice, type AccountsOffice } from '../accounts-office';
+import { till } from '../till';
 import { exporting } from './acts';
 
 let office: AccountsOffice & ReturnType<typeof exporting>;
@@ -35,6 +36,7 @@ it('finishes an export that a button left, and one that was being taken back', a
   const answer = await office.make();
   expect(answer).toMatchObject({ status: 409, code: 'EXPORT_BUSY' });
   expect(answer.message).toBe(`${(await exportOf(id as string)).export_number} is still being made. Try again when it is done.`);
+  expect(await office.takeBack(id as string)).toMatchObject({ status: 409, code: 'EXPORT_BUSY', message: answer.message });
 
   // Someone may be at it: the job waits for half a minute.
   await work();
@@ -78,3 +80,57 @@ it('deletes the files of an export that was taken back, which another one does n
   // Those of the other one stay.
   expect(await office.filesOf(next.data.id)).toEqual(files);
 });
+
+it.each(['erp_sales_bill', 'erp_receivable_entry'])('a server that is slow at %s brings nothing any more when another one writes the files', async (object) => {
+  const engine = office.stack.kernel.getService<any>('objectql');
+  const received = till(office);
+  const owes = async () => {
+    const { id } = await office.draftSalesBill({ lines: [{ price: 100 }] });
+    expect(await office.press('erp_sales_bill', 'erp_post_sales_bill', id, 'accounts')).toMatchObject({ ok: true });
+    return id;
+  };
+  await office.exported();
+  const [bill, other] = [await owes(), await owes()];
+  await received.paid({ amount: 40, lines: [{ for: bill, amount: 40 }] });
+  const { id: payment } = await received.paid({ amount: 60 });
+  const [{ id }] = await office.stack.seed('erp_accounting_export', [{ through: day(), status: 'making', busy: true }]) as { id: string }[];
+  await left(id, {});
+
+  const [find, insert] = [engine.find, engine.insert];
+  let late: string | undefined;
+  let isSlow = false;
+  let there: unknown;
+  // The other server stops when it has written almost all files.
+  const stopped = vi.spyOn(engine, 'insert').mockImplementation(function (this: unknown, ...given: any[]) {
+    if (isSlow && given[0] === 'erp_export_file' && given[1].sheet === 'quickbooks_invoices') throw new Error('the server stops');
+    return insert.apply(engine, given);
+  });
+  const slow = vi.spyOn(engine, 'find').mockImplementation(async function (this: unknown, ...given: any[]) {
+    if (given[0] === object && !isSlow && JSON.stringify(given[1]).includes('$lte')) {
+      isSlow = true;
+      await left(id, {});
+      await work().catch(() => {});
+      there = [Boolean((await exportOf(id)).collected_at), (await office.filesOf(id)).map(({ sheet }) => sheet).includes('matches')];
+      if (object === 'erp_sales_bill') late = await owes();
+      else await received.match([other, payment]);
+    }
+    return find.apply(engine, given);
+  });
+  try {
+    await work();
+  } finally {
+    slow.mockRestore();
+    stopped.mockRestore();
+  }
+  expect(there).toEqual([true, true]);
+  await left(id, {});
+  await work();
+  expect(await exportOf(id)).toMatchObject({ status: 'made' });
+  // What is in it is in its files, and what came meanwhile is in the next one.
+  const documents = (await office.documentsIn(id)).length;
+  expect([(await office.sheet(id, 'sales_bills')).length + (await office.sheet(id, 'customer_payments')).length, await office.matchesIn(id)]).toEqual([documents, 1]);
+  expect((await office.rows('erp_export_match', { accounting_export: id })).length).toBe(2);
+  const next = await office.exported();
+  if (late) expect(await office.documentsIn(next)).toEqual([late]);
+  else expect(await office.column(next, 'matches', 'amount')).toEqual([60]);
+}, 60_000);

@@ -24,6 +24,10 @@ describe('Cost journals while others close and reopen the accounts', () => {
   /** Somebody takes a few for themselves, long enough ago for the closing, and the job has seen it. */
   const used = async (on: string, quantity: number) => {
     await room.issue('MAIN', [{ item: 'DESK', quantity }], { reason: 'own_use', date: on });
+    // ⛔ Not after they are moved back: the job would take them for goods that it has seen.
+    await vi.waitFor(async () => {
+      expect(await room.app.database.query('select l.id from erp_stock_ledger l where not exists (select 1 from erp_value_ledger v where v.stock_ledger = l.id)')).toEqual([]);
+    }, { timeout: 40_000, interval: 100 });
     await room.app.database.query(`update erp_stock_ledger set posted_at = posted_at - interval '10 minutes' where posted_at > now() - interval '5 minutes';
       update erp_value_ledger set posted_at = posted_at - interval '10 minutes' where posted_at > now() - interval '5 minutes' and kind <> 'average'`);
   };
@@ -52,12 +56,18 @@ describe('Cost journals while others close and reopen the accounts', () => {
       const through = day(round - 90);
       await used(through, 1 + (round % 3));
       await room.closeThrough(through);
-      const [, made] = await Promise.all([soon().then(() => closed(through)), soon().then(() => room.make())]);
-      expect(made, `round ${round} ${said(made)}`).toMatchObject({ ok: true, data: { status: 'made' } });
+      // The closing is refused until the job has seen the goods, so both are pressed again until it is not. The closing begins a little later in each round: before the export comes to its journals, while it makes them and after it.
+      const made = await vi.waitFor(async () => {
+        const [closing, answer] = await Promise.all([new Promise((done) => setTimeout(done, 30 * round)).then(() => close(through)), room.make()]);
+        expect(answer, `round ${round} ${said(answer)}`).toMatchObject({ ok: true, data: { status: 'made' } });
+        expect(closing).toMatchObject({ ok: true });
+        return answer;
+      }, { timeout: 40_000, interval: 300 });
       seen[(await room.sheet(made.data.id, 'cost_journal')).length ? 'in this one' : 'in the next one']++;
       await allIsIn();
     }
     console.log('A journal beside a closing:', JSON.stringify(seen));
+    expect(Math.min(...Object.values(seen))).toBeGreaterThan(0);
   }, 300_000);
 
   it('beside a reopening, and closed again with a change', async () => {

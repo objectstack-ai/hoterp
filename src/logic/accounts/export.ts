@@ -15,7 +15,7 @@ import { makeJournals } from './journal.js';
  *
  * Making an export collects its documents, then their matches and write-offs, then makes its cost journals and writes its files. Taking it back frees them, and then it is taken back; its files are deleted after that, because it takes the
  * database longer than everything else and nobody waits for it. A month of a large company takes longer than an action may run. So the work goes in steps, each in a transaction of its own that holds the export
- * (collecting.ts, journal.ts, files.ts). A button works for some seconds, which is enough for most exports, and the job that looks every minute does the rest, as it does after a server was stopped half way. A step that is done already is found done, so it does no harm when two servers work on one export.
+ * (collecting.ts, journal.ts, files.ts). A button works for some seconds, which is enough for most exports, and the job that looks every minute does the rest, as it does after a server was stopped half way. A step that is done already is found done, and a step that belongs to an earlier part of the work is refused (`stepWhile`), so it does no harm when two servers work on one export.
  *
  * One export at a time is made or taken back: `busy` is true on it, and a unique index lets no second one be so. `clearing` is true on one that is taken back while it still has files.
  */
@@ -31,11 +31,12 @@ const workOn = async (ctx: Ctx, id: string, until: number): Promise<boolean> => 
   const made: Export = { id, through: dayText(found.through), organization_id: found.organization_id, created_at: String(found.created_at) };
   const isTime = () => Date.now() < until;
   /** Holds the export, so that nobody else works on it meanwhile. */
-  const step: Step = (work) => ctx.api.transaction(async () => {
-    if ((await Exports.update({ status }, { multi: true, where: { id, status } })) !== 1) return false;
+  const stepWhile = (isStill: { collected_at?: null }): Step => (work) => ctx.api.transaction(async () => {
+    if ((await Exports.update({ status }, { multi: true, where: { id, status, ...isStill } })) !== 1) return false;
     await work();
     return true;
   }, { require: true });
+  const step = stepWhile({});
   const finish = (values: { status: 'made' } | { status: 'taken_back'; clearing: true; closings: null } | { clearing: null }) => step(() => Exports.update({ ...values, busy: null }, { multi: true, where: { id, status } }));
 
   if (status === 'taking_back') {
@@ -48,8 +49,10 @@ const workOn = async (ctx: Ctx, id: string, until: number): Promise<boolean> => 
   }
   if (!BUSY.includes(status!)) return true;
   if (!found.collected_at) {
-    if (!(await collectDocuments(ctx, made, step, isTime)) || !(await collectMatches(ctx, made, step, isTime))) return false;
-    await step(() => Exports.update({ collected_at: new Date().toISOString() }, { multi: true, where: { id, status } }));
+    // Once another server has found everything and writes the files, what a slower one still brings would be in the export and in no file.
+    const collecting = stepWhile({ collected_at: null });
+    if (!(await collectDocuments(ctx, made, collecting, isTime)) || !(await collectMatches(ctx, made, collecting, isTime))) return false;
+    await collecting(() => Exports.update({ collected_at: new Date().toISOString() }, { multi: true, where: { id, status } }));
   }
   const accounts = await accountsOf(ctx, made);
   return (await makeJournals(ctx, made, accounts, step, isTime)) && (await writeFiles(ctx, made, accounts, step, isTime)) && finish({ status: 'made' });
@@ -91,7 +94,11 @@ export const takeExportBack = async (_input: unknown, ctx: ActionContext<'erp_ac
   const params = { export: pressed.export_number! };
   try {
     await ctx.api.transaction(async () => {
-      if ((await Exports.update({ status: 'taking_back', busy: true }, { multi: true, where: { id, status: 'made' } })) !== 1) throw { code: 'EXPORT_NOT_MADE', params };
+      if ((await Exports.update({ status: 'taking_back', busy: true }, { multi: true, where: { id, status: 'made' } })) !== 1) {
+        // It is still being made or taken back itself.
+        if ((await Exports.findOne({ where: { id } }))?.busy) await refuseBusy(ctx, pressed);
+        throw { code: 'EXPORT_NOT_MADE', params };
+      }
       // Nobody makes another one from here on.
       const [newer] = await Exports.find({
         where: { ...ofCompany(pressed), status: { $ne: 'taken_back' }, export_number: { $gt: pressed.export_number! } }, orderBy: [{ field: 'export_number', order: 'desc' }], fields: ['export_number'], limit: 1,

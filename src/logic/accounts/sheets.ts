@@ -6,8 +6,8 @@ import { dayText } from '../days.js';
 import { taxOf } from '../money/amounts.js';
 import { allOf, byId, compare, inChunks, rowsById } from '../records.js';
 import type { AccountsOf } from './account-names.js';
-import { SIDES, documentsOf, type Export, type Named } from './collecting.js';
-import type { ExportSheet } from './sheet-names.js';
+import { SIDES, documentsOf, ofCompany, type Export, type Named } from './collecting.js';
+import { LONGEST, type ExportSheet } from './sheet-names.js';
 
 /**
  * What the spreadsheets of an export say: rules 91 and 92 of docs/stages/03/design.md. Each is read in pieces, from a position on, because an export may hold thousands of documents. Everything that is read was posted and
@@ -68,6 +68,8 @@ const inOneCell = (texts: string[]) => {
   const those = texts.filter((text) => (length += text.length + 2) < 32000);
   return [...those, ...(those.length < texts.length ? ['…'] : [])].join('; ') || null;
 };
+/** So much of a text as its column holds, with dots where something is left out. */
+const cut = (text: string | null | undefined, most: number) => (text && text.length > most ? `${text.slice(0, most - 1)}…` : text || null);
 /** The opposite amount on the reversal of a payment, whose own amount is that of the payment (rule 68). */
 const signed = (document: Row, amount: unknown) => (amount == null ? null : document.reverses ? minus(amount) : Number(amount));
 
@@ -154,9 +156,9 @@ export const sheetsOf = (ctx: Ctx, made: Export, accounts: AccountsOf): Record<E
     const ids = new Set(exported.filter(({ accounting_export }) => accounting_export === made.id).map((row) => row[link(side)]));
     return entries.filter(({ id }) => ids.has(id));
   };
-  /** For matched entries: the other one of each. */
+  /** For matched entries: the other one of each. Another organization has the same numbers. */
   const otherSides = async (side: Side, entries: Row[]) => {
-    const all = await naming(ctx, SIDES[side].entry, 'match_number', entries.map(({ match_number }) => match_number).filter(Boolean));
+    const all = await naming(ctx, SIDES[side].entry, 'match_number', entries.map(({ match_number }) => match_number).filter(Boolean), undefined, ofCompany(made));
     return (entry: Row) => all.find((one) => one.match_number === entry.match_number && one.id !== entry.id && Boolean(one.reverses) === Boolean(entry.reverses));
   };
   const NUMBERS = ['kind', 'reference', 'supplier_bill_number'];
@@ -224,7 +226,8 @@ export const sheetsOf = (ctx: Ctx, made: Export, accounts: AccountsOf): Record<E
       const found = [...(await rowsById(ctx, `erp_${party}`, [...ids], ['code', 'name', 'tax_number', 'contact_person', 'phone', 'email', 'billing_address', 'currency', 'payment_terms'])).values()];
       const terms = await named(ctx, 'erp_payment_terms', found.map(({ payment_terms }) => payment_terms), 'name');
       const rows = found.sort((a, b) => compare(a.code, b.code)).map(({ code, name, tax_number, contact_person, phone, email, billing_address, currency, payment_terms }) => ({
-        party_code: code, party_name: name, tax_number, contact_person, phone, email, address: addressLines(billing_address).join('\n') || null, currency, terms: terms(payment_terms),
+        party_code: code, party_name: name, tax_number, contact_person,
+        phone: cut(phone, LONGEST.phone), email: cut(email, LONGEST.email), address: cut(addressLines(billing_address).join('\n'), LONGEST.address), currency, terms: terms(payment_terms),
       }));
       return { rows, next: null };
     },

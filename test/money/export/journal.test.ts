@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { day } from '../../fixtures/stock-company';
+import { costsOffice } from '../../costs/costs-office';
 import { openJournals, type JournalOffice } from './journal-acts';
 
 /** The cost journal: rule 91 of docs/stages/03/design.md. The random stories hold it against the second calculation. */
@@ -174,6 +175,66 @@ describe('The cost journal', () => {
     // They left at 220.00, and 200.00 and 20.00 were credited.
     expect(await linesOf(id)).toEqual([{ stock: 880, 'cost of goods': -880 }]);
     expect((await booked(id))['cost of goods']).toBe(0);
+  });
+
+  it('says what the exchange rate made of a credit for goods sent back, and takes it back with its reversal', async () => {
+    const { id: tax_rate } = await room.create('accountsManager', 'erp_tax_rate', { name: 'Duty abroad', percentage: 10, counts_as_cost: true });
+    await room.exchange('EUR', 0.8, day(-30));
+    await room.exchange('EUR', 0.9, day(-7));
+    const abroad = { with: 'HOLZ', currency: 'EUR' };
+    const order = await room.confirmed('purchase', { ...abroad, lines: [{ item: 'DESK', quantity: 10, price: 50, tax_rate }] });
+    const receipt = await room.received({ with: 'HOLZ', date: day(-10), lines: [{ for: order.lines[0], quantity: 10 }] });
+    const bill = await room.billed(-9, [{ order_line: order.lines[0], item: room.idOf('DESK'), quantity: 10, price: 50, tax_rate }], abroad);
+    await room.cameBack('purchase', receipt, { ...room.some(receipt, 4), date: day(-8) });
+    const credit = await room.credited(-7, [{ credited_line: bill.lines[0], order_line: order.lines[0], item: room.idOf('DESK'), quantity: 4, price: 50, tax_rate }], abroad);
+    await room.closedThrough(day(-5));
+    // 550.00 EUR were 687.50, of which 275.00 left again, and 220.00 EUR at 0.9 are 244.44.
+    expect(await linesOf(await room.exported())).toEqual([{ stock: 412.5, exchange_rates: 30.56, 'cost of goods': -443.06 }]);
+    await room.billReversed(credit, -4);
+    await room.closedThrough(day(-2));
+    expect(await linesOf(await room.exported())).toEqual([{ 'billed, not here': 275, exchange_rates: -30.56, 'cost of goods': -244.44 }]);
+  });
+
+  it('EX-03-130 found without a count', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 10 }], { reason: 'opening_stock', date: day(-20) });
+    await room.closedThrough(day(-15));
+    await room.exported();
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 2 }], { reason: 'found', date: day(-10) });
+    await room.closedThrough(day(-5));
+    expect(await linesOf(await room.exported())).toEqual([{ stock: 20, 'count differences': -20 }]);
+  });
+
+  /** 10 DESK without an order at 100.00, received and billed. */
+  const unordered = async (on: number) => {
+    const receipt = await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 100 }], { reason: 'purchase', supplier: room.idOf('MILL'), date: day(on) });
+    const [line] = await room.rows('erp_stock_movement_line', { stock_movement: receipt.id });
+    await room.billed(on, [{ movement_line: line.id, item: room.idOf('DESK'), quantity: 10, price: 100 }]);
+    return line.id as string;
+  };
+
+  it('EX-03-190 freight taken back in the next month', async () => {
+    const movement_line = await unordered(-20);
+    const freight = await room.billed(-19, [{ price: 50 }]);
+    const entry = await room.costEntry({ kind: 'added_cost', entry_date: day(-18), spread: 'by_value', purchase_bill_line: freight.lines[0], amount: 50 }, [{ movement_line }]);
+    await room.closedThrough(day(-15));
+    expect(await costsOffice(room).reverseEntry({ id: entry }, day(-10))).toMatchObject({ ok: true });
+    await room.closedThrough(day(-5));
+    expect(await room.journals(await room.exported())).toEqual([
+      { day: day(-15), lines: { stock: 1050, freight: -50, 'cost of goods': -1000 } }, { day: day(-5), lines: { stock: -50, freight: 50 } },
+    ]);
+  });
+
+  it('EX-03-192 freight that is billed before the goods are here', async () => {
+    const freight = await room.billed(-20, [{ price: 50 }]);
+    const movement_line = await unordered(-10);
+    await room.costEntry({ kind: 'added_cost', entry_date: day(-20), spread: 'by_value', purchase_bill_line: freight.lines[0], amount: 50 }, [{ movement_line }]);
+    await room.closedThrough(day(-15));
+    const first = await room.exported(day(-15));
+    expect([await room.journals(first), await booked(first)]).toEqual([[], { freight: 50 }]);
+    await room.closedThrough(day(-5));
+    const second = await room.exported();
+    expect(await linesOf(second)).toEqual([{ stock: 1050, freight: -50, 'cost of goods': -1000 }]);
+    expect((await booked(first, second)).freight).toBe(0);
   });
 
   it('says what a credit left on a line with nothing billed any more', async () => {

@@ -16,3 +16,6 @@ export const EXPORT_SHEETS = [
   { value: 'quickbooks_by_hand', label: 'By Hand in QuickBooks Online' },
 ] as const;
 export type ExportSheet = (typeof EXPORT_SHEETS)[number]['value'];
+
+/** How long these may be in a row. On a customer or a supplier they have no limit, so what is longer is cut. */
+export const LONGEST = { phone: 255, email: 255, address: 4000 };

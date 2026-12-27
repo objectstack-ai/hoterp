@@ -160,6 +160,10 @@ describe('What goes to the accounting software', () => {
       await office.manyBills(205, 1);
       expect(await billsIn(await office.exported())).toEqual([[100, 100], [100, 100], [5, 5]]);
     });
+    it('100 bills of 10 lines', async () => {
+      await office.manyBills(100, 10);
+      expect(await billsIn(await office.exported())).toEqual([[99, 990], [1, 10]]);
+    });
     it('90 bills of 12 lines', async () => {
       await office.manyBills(90, 12);
       expect(await billsIn(await office.exported())).toEqual([[83, 996], [7, 84]]);

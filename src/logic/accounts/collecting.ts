@@ -30,11 +30,11 @@ const DOCUMENTS = (['sales', 'purchase'] as Side[]).flatMap((side) => [
 export const ofCompany = ({ organization_id }: { organization_id: Organization }) => (organization_id ? { organization_id } : {});
 const SIZE = 100;
 const inOneMonth = (one: unknown, other: unknown) => dayText(one).slice(0, 7) === dayText(other).slice(0, 7);
-const rowsWith = async (ctx: Ctx, object: string, field: string, values: (string | null | undefined)[], fields?: string[]) => {
+const rowsWith = async (ctx: Ctx, object: string, field: string, values: (string | null | undefined)[], fields?: string[], where: Record<string, unknown> = {}) => {
   const found: Row[] = [];
   // At most four rows for one value: both entries of a match, and those that undo it.
   for (const some of inChunks([...new Set(values.filter((value): value is string => Boolean(value)))], SIZE))
-    found.push(...((await rowsOf(ctx, object).find({ where: { [field]: { $in: some } }, ...(fields ? { fields: ['id', ...fields] } : {}), limit: 5 * SIZE })) as Row[]));
+    found.push(...((await rowsOf(ctx, object).find({ where: { ...where, [field]: { $in: some } }, ...(fields ? { fields: ['id', ...fields] } : {}), limit: 5 * SIZE })) as Row[]));
   return found;
 };
 
@@ -125,8 +125,8 @@ export const collectMatches = async (ctx: Ctx, made: Export, step: Step, isTime:
       last = page[page.length - 1].id;
       const goesOn = await step(async () => {
         const found = page.filter(({ kind }) => kind === 'matched' || kind === 'written_off');
-        // Both sides of a match and those of its Undo have its number. The Undo of a write-off names it.
-        const matched = await rowsWith(ctx, entry, 'match_number', found.map(({ match_number }) => match_number));
+        // Both sides of a match and those of its Undo have its number, and another organization has the same numbers. The Undo of a write-off names it.
+        const matched = await rowsWith(ctx, entry, 'match_number', found.map(({ match_number }) => match_number), undefined, ofCompany(made));
         // Both sides at once: of a match written meanwhile the one side may be among those looked at already.
         const isSide = (one: Row) => found.some((other) => other.match_number === one.match_number && Boolean(other.reverses) === Boolean(one.reverses));
         const own = [...new Map([...found, ...matched.filter(isSide)].map((one) => [one.id, one])).values()];

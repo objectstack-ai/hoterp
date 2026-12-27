@@ -91,7 +91,6 @@ export const demoCompany: Seed[] = [
   ...blockedBatches,
   ...qualityOfTheCompany,
   ...planningOfTheCompany,
-  // An export comes after everything that it counts.
 ];
 
 /** What every installation has, a customer's too. */

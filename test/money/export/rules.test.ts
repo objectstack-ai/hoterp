@@ -104,6 +104,68 @@ describe('Exports for the accounting software, refused and allowed', () => {
       expect(await office.matchesIn(await office.exported())).toBe(0);
     });
 
+    it('a match goes into the export of its day, however long before it was entered', async () => {
+      const bill = await office.received.owes({ amount: 100, date: APRIL(10) });
+      const { id: payment } = await office.received.paid({ amount: 60, date: '2026-05-02', lines: [{ for: bill, amount: 60 }] });
+      for (const { id } of (await office.received.settledOn(bill))) await office.write('erp_receivable_entry', { id, posted_at: new Date(Date.now() - 86_400_000).toISOString() });
+      for (const { id } of (await office.received.settledOn(payment))) await office.write('erp_receivable_entry', { id, posted_at: new Date(Date.now() - 86_400_000).toISOString() });
+      expect(await office.matchesIn(await office.exported(APRIL(30)))).toBe(0);
+      expect(await office.column(await office.exported('2026-05-31'), 'matches', 'amount')).toEqual([60]);
+    });
+
+    it('a payment that is reversed on an account in another currency has a minus in both', async () => {
+      const { id: account } = await office.create('accountsManager', 'erp_money_account', { name: 'Euros', kind: 'bank', currency: 'EUR' });
+      const { id: payment } = await office.received.paid({ amount: 1000, money_account: account, account_amount: 1262.5, date: '2026-03-31' });
+      expect(await office.received.reversePayment(payment, { payment_date: APRIL(1) })).toMatchObject({ ok: true });
+      expect(await office.column(await office.exported(APRIL(30)), 'customer_payments', 'currency', 'amount', 'account_currency', 'account_amount')).toEqual([['USD', 1000, 'EUR', 1262.5], ['USD', -1000, 'EUR', -1262.5]]);
+    });
+
+    it('what is too long for a column of customers or suppliers is cut', async () => {
+      const long = { phone: '1'.repeat(300), email: `${'a'.repeat(300)}@example.com`, billing_address: { street: 's'.repeat(5000), city: 'Portland' } };
+      const engine = office.stack.kernel.getService<any>('objectql');
+      const was = (await office.rows('erp_customer', { id: office.idOf('NORTH') }))[0];
+      await engine.update('erp_customer', { id: was.id, ...long }, { context: { isSystem: true } });
+      try {
+        await office.received.owes({ amount: 10 });
+        const [row] = await office.sheet(await office.exported(), 'customers');
+        expect([row.phone, row.email, row.address].map((text) => [text.length, text.at(-1)])).toEqual([[255, '…'], [255, '…'], [4000, '…']]);
+        await office.empty();
+        // What the review of the first version could not export.
+        await engine.update('erp_customer', { id: was.id, phone: '1'.repeat(119), email: `${'a'.repeat(240)}@example.com`, billing_address: { street: 's'.repeat(1143) } }, { context: { isSystem: true } });
+        await office.received.owes({ amount: 10 });
+        const [fits] = await office.sheet(await office.exported(), 'customers');
+        expect([fits.phone, fits.email, fits.address].map((text) => text.length)).toEqual([119, 252, 1143]);
+      } finally {
+        await engine.update('erp_customer', { id: was.id, phone: was.phone ?? null, email: was.email ?? null, billing_address: was.billing_address ?? null }, { context: { isSystem: true } });
+      }
+    });
+
+    // Every organization counts its documents from 1, so the number of a match is there once in each.
+    it('a match does not wait for one of another organization that has its number, and does not name it', async () => {
+      const engine = office.stack.kernel.getService<any>('objectql');
+      const system = { context: { isSystem: true } };
+      const { id: payment } = await office.received.paid({ amount: 50 });
+      const bill = await office.received.owes({ amount: 50 });
+      expect(await office.received.match([bill, payment])).toMatchObject({ ok: true });
+      const [{ match_number, posted_by }] = (await office.received.settledOn(bill)).filter(({ kind }) => kind === 'matched');
+      const theirs: [string, string][] = [];
+      for (const amount of [70, -70]) {
+        const own = { organization_id: 'another', currency: 'USD', source_object: 'erp_sales_bill', source_record: `theirs-${amount}`, source_document_number: 'SB-000001' };
+        const item = await engine.insert('erp_receivable', { ...own, customer: office.idOf('NORTH'), kind: amount > 0 ? 'bill' : 'payment', amount, open_amount: 0, item_date: day() }, system);
+        // Before ours in the order of the ids, so that whoever looks for the other side finds it first.
+        const entry = await engine.insert('erp_receivable_entry', { ...own, id: `0000-${amount}`, receivable: item.id, kind: 'matched', amount: -amount, entry_date: day(), posted_by, posted_at: new Date().toISOString(), match_number }, system);
+        theirs.push(['erp_receivable_entry', entry.id], ['erp_receivable', item.id]);
+      }
+      try {
+        const id = await office.exported();
+        const number = (await office.rows('erp_customer_payment', { id: payment }))[0].payment_number;
+        expect(await office.column(id, 'matches', 'document', 'other_document', 'amount')).toEqual([[await billNumber(bill), number, 50]]);
+        expect(await office.column(id, 'customer_payments', 'settled')).toEqual([`${await billNumber(bill)} 50.00`]);
+      } finally {
+        for (const [object, id] of theirs.sort(([one], [other]) => (one < other ? 1 : -1))) await engine.delete(object, { where: { id }, ...system });
+      }
+    });
+
     it('a write-off says its reason, and its Undo has the opposite amount', async () => {
       const bill = await office.received.owes({ amount: 100 });
       expect(await office.received.writeOff([bill], 'will_not_be_paid', 'accountsManager')).toMatchObject({ ok: true });

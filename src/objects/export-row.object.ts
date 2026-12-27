@@ -1,5 +1,6 @@
 import { ObjectSchema } from '@objectstack/spec/data';
 import { JOURNAL_LINES } from '../logic/accounts/journal-names.js';
+import { LONGEST } from '../logic/accounts/sheet-names.js';
 import { WRITTEN_BY_POSTING, companyAmount } from './costs.js';
 import { amountIn } from './money.js';
 import { PRICE, QUANTITY } from './quantity.js';
@@ -54,9 +55,9 @@ export const ExportRow = ObjectSchema.create({
     party_name: text('Name', 200),
     tax_number: text('Tax Number', 50),
     contact_person: text('Contact Person', 100),
-    phone: text('Phone', 100),
-    email: text('Email', 200),
-    address: long('Address', 1000),
+    phone: text('Phone', LONGEST.phone),
+    email: text('Email', LONGEST.email),
+    address: long('Address', LONGEST.address),
 
     // What a credit corrects.
     credited_document: text('Credits', 100),
