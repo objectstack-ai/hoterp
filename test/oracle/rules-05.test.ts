@@ -898,7 +898,7 @@ describe('rules 271 to 279: work done outside', () => {
     toMake('D', 10, 'DRAWER');
     buy('mine', [workLine(4)], { partner: BRIGHT });
     const answer = model.outside.order([{ order: 'W', operation: COAT }, { order: 'D', operation: 10 }, { order: 'W', operation: PACK }], 'P');
-    expect(answer).toEqual({ ok: true, made: ['P-1', 'P-2'], notReleased: [{ order: 'W', operation: PACK }] });
+    expect(answer).toEqual({ ok: true, made: ['P-1', 'P-2'], partly: ['mine'], notReleased: [{ order: 'W', operation: PACK }] });
     expect(['P-1', 'P-2'].map((id) => [model.order(id).partner, model.order(id).lines[0].quantity])).toEqual([[BRIGHT, '16'], [OAK, '10']]);
     // A reopened one still holds its lines, a cancelled one does not.
     confirm('mine');

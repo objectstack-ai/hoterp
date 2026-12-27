@@ -72,8 +72,8 @@ const sameAnswer = async (step: MakingStep, { room }: Stage, { answer }: Did, ex
   const own = step.do === 'make missing' ? numbers.get(workOrders.get(step.order) ?? '') : undefined;
   const text = ok ? JSON.stringify([data.drafts, data.on_drafts]) : message;
   expect([...new Set(text.match(/\b(WO|RQ|PO)-\d+/g))].filter((number) => number !== own).sort(), message).toEqual((expected.drafts ?? []).map((name) => numbers.get(idOf(name))).sort());
-  // Rule 47 wants the drafts named that ask for a part of a piece. The app names every draft that asks for a part of what it made.
-  for (const name of expected.partly ?? []) expect(JSON.stringify(data.partly)).toMatch(new RegExp(`\\b${numbers.get(idOf(name))}\\b`));
+  // Rule 47: every draft that asks for a part of what was missing.
+  if (ok) expect([...new Set((JSON.stringify(data.partly) ?? '').match(/\b(WO|RQ|PO)-\d+/g))].filter((number) => number !== own).sort()).toEqual((expected.partly ?? []).map((name) => numbers.get(idOf(name))).sort());
   const bought = (expected.left ?? []).filter(({ why }) => why === 'no active bill').map(({ item }) => item);
   const said = ok ? `${data.bought ?? ''} ${data.no_bill ?? ''}` : message.split('\n').find((line) => line.startsWith('No bill of materials')) ?? '';
   for (const { code } of await room.rows('erp_item')) expect(new RegExp(`\\b${code}\\b`).test(said), `${code}: ${said}`).toBe(bought.includes(code));

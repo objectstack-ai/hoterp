@@ -837,6 +837,17 @@ describe('more on planning', () => {
     expect([suggested('PIN'), messages()]).toEqual([[['PIN', 8, 10, 5]], []]);
   });
 
+  it.each([[8, true], [9, false]])('EX-05-129 more decimals than anybody reads, too early after %d days: %s', (tooEarly, isToo) => {
+    expect(model.saveUnit('PIN', 'pack', '2.5')).toEqual(OK);
+    expect(model.planning.saveSettings({ main: 'MAIN', tooEarly })).toEqual(OK);
+    needs([10, 10]);
+    expect(model.planning.saveRequest('R', [{ item: 'PIN', warehouse: 'MAIN', quantity: '1.00001', unit: 'pack', neededBy: T(1) }])).toEqual(OK);
+    run();
+    expect(suggested('PIN')).toEqual([['PIN', 8, 10, 5]]);
+    const early = model.planning.messages().filter(({ kind }) => kind === 'too early');
+    expect(early.map(({ quantity, day, would }) => [quantity, day, would])).toEqual(isToo ? [['2.50003', T(1), T(10)]] : []);
+  });
+
   it('255 lines of drafts are added up exactly, and only the suggestion is rounded', () => {
     expect(model.saveUnit('PIN', 'pack', '2.5')).toEqual(OK);
     needs([10, 10]);

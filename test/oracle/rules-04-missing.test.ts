@@ -112,7 +112,7 @@ describe('Make on reorder levels, rule 128', () => {
     plan('D', 'TOP', 32);
     expect(projected('DESK')).toBe('16');
     const answer = model.making.makeLow(DESKS, 'W');
-    expect(answer).toEqual({ ok: true, made: ['W-1'] });
+    expect(answer).toEqual({ ok: true, made: ['W-1'], partly: ['P', 'R', 'B'] });
     expect(model.making.order('W-1')).toMatchObject({ quantity: '77', bill: 'DESK 1', for: null, start: null, due: null, status: 'draft' });
     const left = { drafts: ['P', 'R', 'B', 'W-1'].sort(), left: [{ ...DESKS[0], why: 'nothing left to make' }] };
     const again = model.making.makeLow(DESKS, 'X');
@@ -402,7 +402,7 @@ describe('Make What Is Missing and Request What Is Missing, rules 49 and 128', (
     lacks('A', '5');
   });
 
-  it('Make names the drafts that already cover a line, of each kind, and not those of a line that has enough or lacks more', () => {
+  it('Make names the drafts that already cover a line, of each kind, and apart from them those of a line that lacks more', () => {
     sold('N', [['LEG', 6], ['BOARD', 2], ['LEG', 5]]);
     const line = (number: number) => ({ for: { order: 'N', line: number } });
     plan('W', 'LEG', 2, line(1));
@@ -410,12 +410,12 @@ describe('Make What Is Missing and Request What Is Missing, rules 49 and 128', (
     buy('P', [['LEG', 1, line(1)], ['BOARD', 2, line(2)]]);
     plan('X', 'LEG', 4, line(3));
     const press = () => {
-      const answer = model.making.makeMissing('N', 'try') as { made: string[]; drafts?: string[] };
+      const answer = model.making.makeMissing('N', 'try') as { made: string[]; drafts?: string[]; partly?: string[] };
       for (const id of answer.made) ok(model.making.delete(id));
-      return [answer.made.length, [...answer.drafts ?? []].sort()];
+      return [answer.made.length, [...answer.drafts ?? []].sort(), ...(answer.partly ? [answer.partly] : [])];
     };
-    expect(press()).toEqual([1, ['P', 'R', 'W']]);
-    expect(model.requestMissing('N', 'S')).toEqual({ ok: true, made: ['S'] });
+    expect(press()).toEqual([1, ['P', 'R', 'W'], ['X']]);
+    expect(model.requestMissing('N', 'S')).toEqual({ ok: true, made: ['S'], partly: ['X'] });
     // What is confirmed, submitted or released is no draft any more.
     confirm('P');
     submit('R');
