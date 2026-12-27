@@ -26,7 +26,8 @@ type Hook = Pick<HookContext, 'event' | 'result' | 'previous' | 'user' | 'sessio
 const recordOf = ({ result, previous }: Hook) => ({ ...(previous as object), ...(result as object) }) as Row;
 /** After the document itself is saved. What an action writes into one that is there says it by itself. */
 const saved = async (ctx: Ctx & Hook, of: Approved) => {
-  if (ctx.event === 'afterInsert' || isByPerson(ctx)) await sayApproval(ctx, of, recordOf(ctx).id);
+  // A new one that says it already comes from the demo company, before its lines. Nobody else can write that.
+  if (ctx.event === 'afterInsert' ? recordOf(ctx).approval == null : isByPerson(ctx)) await sayApproval(ctx, of, recordOf(ctx).id);
 };
 /** After a person saves or deletes a line or a tax. Of several new lines that come at once, the last says it. */
 const lineSaved = async (ctx: Ctx & Hook, of: Approved) => {

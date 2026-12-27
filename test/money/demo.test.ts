@@ -91,11 +91,19 @@ describe('Money at Maple Lane Furniture', () => {
     expect(await post('erp_customer_payment', await draft('erp_customer_payment', { customer: school.id }))).toMatchObject({ ok: true });
     // 3,726.00 for what was delivered, and the cheque for it was taken back.
     expect((await office.rows('erp_receivable', { customer: school.id })).map(({ open_amount }) => Number(open_amount)).filter(Boolean)).toEqual([]);
-    const screws = await draft('erp_purchase_bill');
+    const screws = await draft('erp_purchase_bill', { supplier_bill_number: 'FF-47855' });
     // 54.90 on the paper and 50.40 on the order.
     expect(await post('erp_purchase_bill', screws)).toMatchObject({ ok: false, status: 409 });
     expect(await office.press('erp_purchase_bill', 'erp_accept_difference', screws, 'purchasing')).toMatchObject({ ok: true });
     expect(await post('erp_purchase_bill', screws)).toMatchObject({ ok: true });
-    for (const object of ['erp_sales_bill', 'erp_customer_payment', 'erp_supplier_payment']) expect(await post(object, await draft(object)), object).toMatchObject({ ok: true });
+    expect(await post('erp_sales_bill', await draft('erp_sales_bill'))).toMatchObject({ ok: true });
+    // Maple Lane asks for an approval of payments above 500.00 and of bills without goods above 1,000.00: 3,918.00, 749.00, and 1,120.00 with 6 percent tax. The drafts say so before anybody saves them.
+    for (const object of ['erp_supplier_payment', 'erp_customer_payment', 'erp_purchase_bill']) {
+      const id = await draft(object);
+      expect([object, (await office.rows(object, { id }))[0].approval]).toEqual([object, 'needed']);
+      expect(await post(object, id), object).toMatchObject({ ok: false, status: 409, code: 'APPROVAL_NEEDED' });
+      expect(await office.press(object, `erp_approve_${object.slice(4)}`, id, 'accountsManager'), object).toMatchObject({ ok: true });
+      expect(await post(object, id), object).toMatchObject({ ok: true });
+    }
   });
 });
