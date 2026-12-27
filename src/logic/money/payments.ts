@@ -13,7 +13,7 @@ import { APPROVED_CUSTOMER_PAYMENT, APPROVED_SUPPLIER_PAYMENT, askedOfPayment } 
 import { approvalAtPost, sayNeeded } from './approval-at-post.js';
 import { takeBehind } from './behind.js';
 import { booksOfDocument, itemsReversed, openBooks, refuseClosedAccounts, settle, type Item } from './matching.js';
-import { asText, inTurnToPay, isForManager } from './settling.js';
+import { asText, inTurnToPay, isForManager, leaveToManager } from './settling.js';
 
 /** Post, Reverse and Propose of a payment: rules 61 to 63 and 68 of docs/stages/03/design.md, in the order of *How it is posted*. One function for both sides. */
 const SIDES = {
@@ -111,6 +111,8 @@ const postPayment = (ctx: Ctx, side: Side, { id, number }: { id: string; number:
     else if (net > amount) found.push({ reason: 'lines_too_much', params: { lines: text(net), amount: text(amount) } });
   }
   if (found.length) refuseAll('PAYMENT_NOT_POSTED', found, { document });
+
+  await leaveToManager(ctx, side, [...paying, ...used].filter(({ line }) => Number(line.written_off) > 0).map(({ item }) => item), 'writing_off_payment');
 
   // Rule 95, with Settings and the orders as they are now.
   const approval = approvalAtPost(payment, document, await askedOfPayment(ctx, side, payment, lines));

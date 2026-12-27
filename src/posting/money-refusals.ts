@@ -19,6 +19,7 @@ export const MONEY_REFUSALS = {
     reasons: {
       writing_off: { message: 'Only the accounts manager writes off with the reason Small Difference or Will Not Be Paid.' },
       undoing: { message: 'Only the accounts manager undoes a write-off with the reason Small Difference or Will Not Be Paid.' },
+      writing_off_payment: { message: 'Only the accounts manager writes off money that was paid out, because the company has large payments approved. Otherwise money that went out twice would show nowhere as owed.' },
       undoing_payment: { message: 'Only the accounts manager undoes the match of money that was paid out, because the company has large payments approved. Otherwise the same bill could be paid again.' },
     },
   },

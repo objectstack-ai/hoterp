@@ -200,6 +200,7 @@ describe('Approvals', () => {
     expect(await out.undo(await matchOf(out, bill.id), 'accountsManager')).toMatchObject(POSTED);
     expect(await both()).toEqual([9000, -9000]);
     expect(await out.match([bill.id, paid.id])).toMatchObject(POSTED);
+    expect(await out.undo(await matchOf(out, bill.id))).toMatchObject(NOT_THEIRS);
     expect(await both()).toEqual([0, 0]);
 
     const credit = await back.owes({ amount: -9000 });
@@ -212,11 +213,8 @@ describe('Approvals', () => {
     expect(await back.undo(await matchOf(back, sold))).toMatchObject(POSTED);
     expect([await back.open(sold), await back.open(received.id)]).toEqual([9000, -9000]);
 
-    const order = await bills.bought({ lines: [{ item: 'DESK', quantity: 1, price: 649 }] });
-    const deposit = await out.paid({ amount: 649, lines: [{ order: order.id, amount: 649 }] });
-    await bills.came(order.lines[0], 1);
-    const [withDeposit] = await bills.made(bills.bill(order));
-    await bills.posted(withDeposit);
+    // The desks of the test company stand for the chairs of the example.
+    const { bill: withDeposit, deposit } = await inAdvance();
     expect([await out.open(withDeposit.id), await out.open(deposit.id)]).toEqual([0, 0]);
     expect(await out.undo(await matchOf(out, withDeposit.id))).toMatchObject(NOT_THEIRS);
     expect(await out.open(withDeposit.id)).toBe(0);
@@ -226,9 +224,66 @@ describe('Approvals', () => {
     expect(await out.undo(await matchOf(out, short.id, 'written_off'))).toMatchObject(POSTED);
     expect(await out.open(short.id)).toBe(5);
 
+    const larger = await owed(500);
+    const theirs = await bills.posted(await office.draftPurchaseBill({ kind: 'credit', lines: [{ price: 120 }] }));
+    const less = await out.paid({ amount: 380, lines: [{ for: larger.id, amount: 500 }, { for: theirs.id, amount: 120 }] });
+    expect([await out.open(larger.id), await out.open(theirs.id), await out.open(less.id)]).toEqual([0, 0, 0]);
+    expect(await out.undo(await matchOf(out, theirs.id))).toMatchObject(POSTED);
+    expect([await out.open(larger.id), await out.open(theirs.id)]).toEqual([120, -120]);
+    expect(await out.undo(await matchOf(out, less.id))).toMatchObject(NOT_THEIRS);
+
     await above({ payments: null });
     expect(await out.undo(await matchOf(out, bill.id))).toMatchObject(POSTED);
     expect(await both()).toEqual([9000, -9000]);
+    await above({ payments: 0 });
+    expect(await back.undo(await matchOf(back, credit))).toMatchObject(NOT_THEIRS);
+  });
+
+  /** An order over 649.00 that is paid in advance, received and billed. */
+  const inAdvance = async (values: Record<string, unknown> = {}) => {
+    const order = await bills.bought({ lines: [{ item: 'DESK', quantity: 10, price: 59, tax: await office.rate(10, `10 percent ${++rates}`) }] });
+    const deposit = await out.paid({ amount: 649, lines: [{ order: order.id, amount: 649 }] });
+    await bills.came(order.lines[0], 10);
+    const [bill] = await bills.made(bills.bill(order));
+    if (Object.keys(values).length) await change(BILL, bill.id, values);
+    await bills.posted(bill);
+    return { bill, deposit };
+  };
+  let rates = 0;
+
+  it('EX-03-238 who writes off money that was paid in advance', async () => {
+    await above({ payments: 10000 });
+    const NOT_THEIRS = { ok: false, status: 403, code: 'MONEY_FOR_MANAGER', message: expect.stringMatching(/^Only the accounts manager writes off money that was paid out/) };
+    const { bill, deposit } = await inAdvance({ use_deposits: false });
+    await out.paid({ amount: 649, lines: [{ for: bill.id, amount: 649 }] });
+    expect([await out.open(bill.id), await out.open(deposit.id)]).toEqual([0, -649]);
+    expect(await out.writeOff([deposit.id], 'bank_charge')).toMatchObject(NOT_THEIRS);
+    expect(await out.open(deposit.id)).toBe(-649);
+
+    const next = await owed(700);
+    // Nothing happens to what is ticked beside it either.
+    expect(await out.writeOff([next.id, deposit.id], 'bank_charge')).toMatchObject(NOT_THEIRS);
+    const uses = await out.draftPayment({ amount: 100, lines: [{ for: next.id, amount: 700 }, { for: deposit.id, amount: 600, written_off: 49, write_off_reason: 'bank_charge' }] });
+    expect(await out.postPayment(uses.id)).toMatchObject(NOT_THEIRS);
+    expect([await out.open(next.id), await out.open(deposit.id)]).toEqual([700, -649]);
+
+    expect(await out.writeOff([deposit.id], 'bank_charge', 'accountsManager')).toMatchObject(POSTED);
+    expect(await out.open(deposit.id)).toBe(0);
+    expect(await out.undo((await out.settledOn(deposit.id)).find(({ kind }) => kind === 'written_off')!.id as string)).toMatchObject(POSTED);
+    expect(await out.open(deposit.id)).toBe(-649);
+
+    const short = await owed(1000);
+    await out.paid({ amount: 995, lines: [{ for: short.id, amount: 995, written_off: 5, write_off_reason: 'bank_charge' }] });
+    expect(await out.open(short.id)).toBe(0);
+
+    const sold = await back.owes({ amount: 100 });
+    const received = await back.paid({ amount: 105, lines: [{ for: sold, amount: 100 }] });
+    expect(await back.writeOff([received.id], 'bank_charge')).toMatchObject(POSTED);
+    expect(await back.open(received.id)).toBe(0);
+
+    await above({ payments: null });
+    expect(await out.writeOff([deposit.id], 'bank_charge')).toMatchObject(POSTED);
+    expect(await out.open(deposit.id)).toBe(0);
   });
 
   it('a bill and a credit without money are for Accounts to undo, and money that a supplier paid back too', async () => {

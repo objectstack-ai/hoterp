@@ -21,6 +21,15 @@ const SIDES = {
 
 /** Whether only the accounts manager writes off for this reason (rule 64). */
 export const isForManager = (reason: string | null | undefined) => MANAGERS_REASONS.includes(reason!);
+/** Money that a payment took out: to a supplier, in advance too, or back to a customer. What came in has the other sign. */
+const tookMoneyOut = (side: Side, { kind, amount }: Item) => (kind === 'payment' || kind === 'deposit') && (side === 'purchase' ? Number(amount) < 0 : Number(amount) > 0);
+/**
+ * Rules 64 and 66: while large payments need an approval, with zero too, only the accounts manager opens such money again or writes it off. Otherwise a bill could be paid twice and nobody would be asked, or
+ * what went out twice would show nowhere as owed.
+ */
+export const leaveToManager = async (ctx: Ctx, side: Side, items: Item[], reason: 'undoing_payment' | 'writing_off_payment') => {
+  if (items.some((item) => tookMoneyOut(side, item)) && !callerMay(ctx, 'erp_manage_money') && (await limitOf(ctx, 'payments')) !== null) throw { code: 'MONEY_FOR_MANAGER', reason };
+};
 /** To show to a person: in the decimals of the currency, and without the sign. */
 export const asText = (amount: unknown, currency: string) => inWords(Math.abs(Number(amount)), currency);
 /** Rule 65: by due date, without one by date, then by number; deposits after everything else, those of one payment in line order. */
@@ -77,6 +86,7 @@ const writeOff = async (ctx: Ctx, side: Side, ticked: string[], { reason, amount
     const books = await openBooks(ctx, SIDES[side].item, ticked);
     await refuseSettled(ctx, 'NOT_WRITTEN_OFF', books);
     const items = [...books.items.values()];
+    await leaveToManager(ctx, side, items, 'writing_off_payment');
     const typed = amount === '' ? null : amount ?? null;
     if (typed !== null) {
       if (items.length > 1) throw { code: 'NOT_WRITTEN_OFF', reason: 'one_amount' };
@@ -93,8 +103,6 @@ const writeOff = async (ctx: Ctx, side: Side, ticked: string[], { reason, amount
   });
 };
 
-/** Money that a payment took out: to a supplier, in advance too, or back to a customer. What came in has the other sign. */
-const tookMoneyOut = (side: Side, { kind, amount }: Item) => (kind === 'payment' || kind === 'deposit') && (side === 'purchase' ? Number(amount) < 0 : Number(amount) > 0);
 /** Rule 66. The two entries of a match never change, so what has to be held is known from the start. */
 const undo = (ctx: Ctx, side: Side, id: string) => inOwnTransaction(ctx, async () => {
   const { item: object, entry: entries, open_item } = SIDES[side];
@@ -112,9 +120,7 @@ const undo = (ctx: Ctx, side: Side, id: string) => inOwnTransaction(ctx, async (
     const original = [...books.items.values()].find((item) => item !== reversal);
     throw { code: 'NOT_UNDONE', reason: 'reversal', params: { document: (original ?? reversal).source_document_number } };
   }
-  // Whoever has to ask before paying does not open a paid bill to pay it again (rule 95).
-  if (entry.kind === 'matched' && !callerMay(ctx, 'erp_manage_money') && [...books.items.values()].some((item) => tookMoneyOut(side, item)) && (await limitOf(ctx, 'payments')) !== null)
-    throw { code: 'MONEY_FOR_MANAGER', reason: 'undoing_payment' };
+  if (entry.kind === 'matched') await leaveToManager(ctx, side, [...books.items.values()], 'undoing_payment');
   books.undo(both, dayOf(ctx, new Date()));
   await books.writeItems();
   await books.writeEntries();
