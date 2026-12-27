@@ -145,7 +145,7 @@ What does not need a work order, such as sorting the goods or tightening a screw
 | **… was made by hand. Choose the plan …** | Goods that somebody put aside have no plan yet. Choose one under **Inspect Again**. |
 | **Choose the supplier who gets the goods back** | HotERP does not know where the goods came from. Choose a supplier. |
 | **… so it can only be less** | The quantity of a line for held goods cannot go up again. Delete the line and press the button that the message names on the held goods once more. |
-| **… is not released yet**, **… is being changed** | A rework is for a released work order. Have production release it, or choose another one. |
+| **… has not been released yet. Release it first.**, **… is being changed** | A rework is for a released work order. Have production release it, or choose another one. |
 | **… good at … are too many** | After **Take Back** the operation would have more good pieces than the order wants, because others were made in their place. Ask Production to raise the quantity of the order. |
 | **The pieces were received for …, which is being changed** | Ask Purchasing to confirm the purchase order again. Then press **Scrap** or **Take Back** once more. |
 | **With these pieces … would have … received** | The purchase order is for less since the pieces were scrapped. Ask Purchasing to raise its quantity, or leave them scrapped. |

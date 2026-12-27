@@ -1,4 +1,4 @@
-import { P } from '@objectstack/spec';
+import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { activePlan, cameInWith, goods, goodsQuantity, INSPECTION_CLOSED_STATES, KEPT_BY_THE_SYSTEM, madeAt, source, whereTheyStand } from './quality-fields.js';
 
@@ -20,8 +20,8 @@ export const Inspection = ObjectSchema.create({
   nameField: 'inspection_number',
   stageField: false,
   closedStates: INSPECTION_CLOSED_STATES,
-  // A phone shows the first three after the number.
-  highlightFields: ['inspection_number', 'item', 'quantity', 'status', 'where_they_stand', 'warehouse', 'batch', 'inspector'],
+  // A phone shows the first three after the number: which goods, where to go, and whether somebody has begun. A platform with objectstack#45792 shows the columns of the list there.
+  highlightFields: ['inspection_number', 'item', 'place', 'status', 'quantity', 'batch', 'inspector'],
   searchableFields: ['inspection_number', 'source_document_number'],
   relatedLists: ['erp_hold'],
   pinOverview: false, // see src/pages/lines.ts
@@ -30,7 +30,7 @@ export const Inspection = ObjectSchema.create({
     {
       key: 'inspection',
       label: 'Inspection',
-      fields: ['inspection_number', 'status', 'kind', 'item', 'quantity', 'warehouse', 'batch', 'plan', 'look_at_quantity', 'where_they_stand', 'inspector', 'note'],
+      fields: ['inspection_number', 'status', 'kind', 'item', 'quantity', 'place', 'warehouse', 'batch', 'plan', 'look_at_quantity', 'where_they_stand', 'inspector', 'note'],
     },
     {
       key: 'checks',
@@ -91,6 +91,13 @@ export const Inspection = ObjectSchema.create({
     plan: { ...activePlan, label: 'Plan', required: true, readonly: true },
     look_at_quantity: goodsQuantity('To Look At', 'How much to take out and look at. It decides nothing.'),
     where_they_stand: whereTheyStand,
+    place: {
+      type: 'formula',
+      label: 'Place',
+      returnType: 'text',
+      // The nearest first, because a phone cuts it off at the end: where they stand, the operation and its order, or the warehouse.
+      expression: F`(record.where_they_stand == null ? '' : record.where_they_stand) + (record.where_they_stand != null && record.where_they_stand != '' && (record.operation.?name.orValue('') != '' || record.warehouse.?name.orValue('') != '') ? ' · ' : '') + (record.operation.?name.orValue('') != '' ? string(record.operation.operation_number) + ' · ' + record.operation.name + ' · ' + record.work_order.?order_number.orValue('') : record.warehouse.?name.orValue(''))`,
+    },
     inspector: { type: 'user', label: 'Inspector', reference: 'sys_user', readonly: true, deleteBehavior: 'set_null' },
     started_at: { type: 'datetime', label: 'Started', readonly: true },
     finished_at: { type: 'datetime', label: 'Finished', readonly: true },
