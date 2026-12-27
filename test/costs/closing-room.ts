@@ -24,7 +24,7 @@ export const openClosing = async () => {
     customersTill: till(office),
     suppliersTill: till(office, 'purchase'),
     async start() {
-      for (const object of [...MONEY_RECORDS, 'erp_bill_category', 'erp_money_account']) await room.remove(object);
+      for (const object of ['erp_sales_margin', ...MONEY_RECORDS, 'erp_bill_category', 'erp_money_account']) await room.remove(object);
       await room.start();
       room.know('Freight', (await room.create('accountsManager', 'erp_bill_category', { name: 'Freight' })).id);
       room.know('Bank', (await room.create('accountsManager', 'erp_money_account', { name: 'Bank', kind: 'bank', currency: 'USD' })).id);

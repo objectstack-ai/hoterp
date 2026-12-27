@@ -68,6 +68,23 @@ describe('What a day looked like', () => {
     expect(reason).toBe('purchase');
   });
 
+  it('goods without a cost that are billed since are not received and not billed, before the job has been at them too', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 2, unit_cost: 3 }], { date: day(-9) });
+    const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 10, price: null }] });
+    await room.received({ with: 'MILL', date: day(-8), lines: [{ for: order.lines[0], quantity: 10 }] });
+    await run();
+    expect(await notBilled(0)).toEqual(['30.00 USD', [day(-8), 'DESK', 10, '30.00', 'average']]);
+    await bills.billed(-1, [{ order_line: order.lines[0], quantity: 4, price: 6 }]);
+    // Of the twelve that are here on the day they came, two are at 3 and four at 6 now: the other six come in at 30 / 6.
+    const left = ['30.00 USD', [day(-8), 'DESK', 6, '30.00', 'average']];
+    expect(await notBilled(0)).toEqual(left);
+    expect(await notBilled(-2)).toEqual(['30.00 USD', [day(-8), 'DESK', 10, '30.00', 'average']]);
+    await run();
+    expect(await notBilled(0)).toEqual(left);
+    await bills.billed(0, [{ order_line: order.lines[0], quantity: 6, price: 6 }]);
+    expect(await notBilled(0)).toEqual(['0.00 USD']);
+  });
+
   it('what is billed and not here, before the goods come and after they went back', async () => {
     const notHere = (on: number) => notBilled(on, 'erp_billed_not_here_on');
     const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 10, price: 10 }, { item: 'ASSEMBLY', quantity: 2, price: 30 }] });
