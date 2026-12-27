@@ -2,7 +2,7 @@ import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { BilledNotHereOnADay, ReceivedNotBilledOnADay } from '../../../actions/index.js';
 import { refusalsOf } from '../refusals.js';
 
-const ASKED = { submitText: '查看', params: { day: { label: '日期' } } };
+const ASKED = { submitText: '查看', params: { day: { label: '日期' }, supplier: { label: '供应商', helpText: '选择后列出这家供应商的全部明细。留空则包括全部供应商，并列出最早的 200 行。' } } };
 const SHOWN = {
   acknowledge: '关闭',
   fields: { day: '日期', total: '合计', suppliers: '按供应商', goods: '货物', not_shown: '未列出的较新行数' },
@@ -42,7 +42,7 @@ export const erp_value_ledger: ObjectTranslationData = {
       ...ASKED,
       resultDialog: {
         title: '已收未开票',
-        description: '金额按公司本位币，按截至当天的单据算出。「按平均成本」表示还不知道这些货物的成本，金额是它们入库时的成本。列出全部供应商，以及最早的 200 行。',
+        description: '金额按公司本位币，按截至当天的单据算出。「按平均成本」表示还不知道这些货物的成本，金额是它们入库时的成本。列出全部供应商，以及最早的 200 行。选择一家供应商，就能看到它的全部明细。',
         ...SHOWN,
         columns: { ...SHOWN.columns, goods: { ...SHOWN.columns.goods, no_cost: '按平均成本' } },
       },
@@ -52,7 +52,7 @@ export const erp_value_ledger: ObjectTranslationData = {
       label: '某日已开票未到货',
       description: '列出某一天结束时供应商已经开票、而货物不在的金额：货物还没有到，或者已经退回。',
       ...ASKED,
-      resultDialog: { title: '已开票未到货', description: '金额按公司本位币，按截至当天的单据算出。单据是采购订单。列出全部供应商，以及最早的 200 行。', ...SHOWN },
+      resultDialog: { title: '已开票未到货', description: '金额按公司本位币，按截至当天的单据算出。单据是采购订单。列出全部供应商，以及最早的 200 行。选择一家供应商，就能看到它的全部明细。', ...SHOWN },
       refusals: refusalsOf(BilledNotHereOnADay),
     },
   },

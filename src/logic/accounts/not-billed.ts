@@ -30,7 +30,7 @@ export interface OnDay {
 }
 export const onDay = async (ctx: Ctx, day: string, organization: Organization): Promise<OnDay> => {
   const currency = await companyCurrency(ctx, organization);
-  if (!currency) throw { code: 'COMPANY_WITHOUT_CURRENCY' };
+  if (!currency) throw { code: 'COMPANY_CURRENCY_MISSING' };
   return { day, today: dayOf(ctx, Date.now()), currency, organization };
 };
 const ofCompany = ({ organization }: OnDay) => (organization ? { organization_id: organization } : {});
@@ -56,9 +56,6 @@ const changedSince = async (ctx: Ctx, on: OnDay): Promise<Lines> => {
   }
   return { orderLines: [...orderLines], movementLines: [...movementLines] };
 };
-const together = (...some: Lines[]): Lines => ({
-  orderLines: [...new Set(some.flatMap(({ orderLines }) => orderLines))].sort(), movementLines: [...new Set(some.flatMap(({ movementLines }) => movementLines))].sort(),
-});
 const idsOf = (rows: { id: string }[]) => rows.map(({ id }) => id);
 
 /** What is delivered on a goods line and on no bill, in whole hundred-thousandths, by the key of `goodsKey`. */
@@ -75,27 +72,33 @@ export const deliveredNotBilled = async (ctx: Ctx, on: OnDay) => {
   const own = ofCompany(on);
   const changed = await changedSince(ctx, on);
   const total = { at_cost: 0n, at_price: 0n };
-  const add = async (orderLines: string[], movementLines: string[] = []) => {
-    const part = await deliveredOn(ctx, on, { orderLines, movementLines });
+  const add = async (lines: Partial<Lines>) => {
+    const part = await deliveredOn(ctx, on, { orderLines: [], movementLines: [], ...lines });
     total.at_cost += part.at_cost;
     total.at_price += part.at_price;
   };
-  // Those of movements together: their prices are searched for by customer and day.
-  const movementLines = idsOf(await allOf(ctx, 'erp_stock_movement_line', { ...own, to_bill_quantity: { $gt: 0 }, customer: { $ne: null } }, []));
-  await add([], together({ orderLines: [], movementLines }, changed).movementLines);
-  // ⛔ Lines of orders a part at a time, and not even the ids of all of them: whoever bills once a month has very many.
-  const seen = new Set(changed.orderLines);
-  for (const part of inChunks(changed.orderLines, 2000)) await add(part);
-  for await (const some of pagesOf(ctx, 'erp_sales_order_line', { ...own, to_bill_quantity: { $gt: 0 } }, [])) await add(idsOf(some).filter((id) => !seen.has(id)));
+  // ⛔ A part at a time, and not even the ids of all lines: whoever bills once a month has very many.
+  const seen = new Set([...changed.orderLines, ...changed.movementLines]);
+  const notSeen = (some: { id: string }[]) => idsOf(some).filter((id) => !seen.has(id));
+  for (const orderLines of inChunks(changed.orderLines, 2000)) await add({ orderLines });
+  for (const movementLines of inChunks(changed.movementLines, 2000)) await add({ movementLines });
+  for await (const some of pagesOf(ctx, 'erp_sales_order_line', { ...own, to_bill_quantity: { $gt: 0 } }, [])) await add({ orderLines: notSeen(some) });
+  for await (const some of pagesOf(ctx, 'erp_stock_movement_line', { ...own, to_bill_quantity: { $gt: 0 }, customer: { $ne: null } }, [])) await add({ movementLines: notSeen(some) });
   return total;
 };
+/** What `lastConfirmed` and `inUnitOf` ask of a line of an order. */
+const OF_ORDER = [
+  'sales_order', 'line_number', 'item', 'quantity', 'unit', 'base_unit', 'base_units_per_unit', 'unit_changed', 'price', 'discount', 'tax_rate',
+  'confirmed_quantity', 'confirmed_unit', 'confirmed_price', 'confirmed_discount', 'confirmed_tax_rate',
+] as const;
 const deliveredOn = async (ctx: Ctx, on: OnDay, lines: Lines) => {
   const days = await goodsByDay(ctx, 'sales', lines);
   const open = lines.orderLines.filter((line) => openOn(days, { order_line: line }, on.day).open > 0);
-  const ordered = [...(await byId(ctx, 'erp_sales_order_line', open)).values()].map((line) => ({ line: lastConfirmed(line as Row), ...openOn(days, { order_line: line.id }, on.day) }));
-  const movements = await byId(ctx, 'erp_stock_movement', [...(await byId(ctx, 'erp_stock_movement_line', lines.movementLines, ['stock_movement'])).values()].map((line) => line.stock_movement), ['customer', 'reason', 'movement_date']);
+  const ordered = [...(await byId(ctx, 'erp_sales_order_line', open, OF_ORDER)).values()].map((line) => ({ line: lastConfirmed(line as Row), ...openOn(days, { order_line: line.id }, on.day) }));
+  const moved = [...(await byId(ctx, 'erp_stock_movement_line', lines.movementLines, ['stock_movement', 'line_number', 'item', 'quantity', 'unit', 'base_units_per_unit'])).values()];
+  const movements = await byId(ctx, 'erp_stock_movement', moved.map((line) => line.stock_movement), ['customer', 'reason', 'movement_date']);
   // What nobody is named for is never billed.
-  const plain = [...(await byId(ctx, 'erp_stock_movement_line', lines.movementLines)).values()]
+  const plain = moved
     .map((line) => ({ line: line as Row, movement: movements.get(line.stock_movement)!, ...openOn(days, { movement_line: line.id }, on.day) }))
     .filter(({ open, movement }) => open > 0 && movement.customer && movement.reason === 'sale');
   return {
@@ -127,7 +130,7 @@ export const converted = (amount: number, currency: string, rate: unknown, compa
   divided(inCoins(amount, currency) * 10n ** BigInt(decimalsOf(company) + 12), scaled(rate, 12) * 10n ** BigInt(decimalsOf(currency)));
 
 const atPrice = async (ctx: Ctx, on: OnDay, ordered: { line: Row & { holds: number | null }; open: number }[], plain: { line: Row; movement: { customer?: string | null; movement_date?: unknown }; open: number }[]) => {
-  const items = await byId(ctx, 'erp_item', [...ordered, ...plain].map(({ line }) => line.item));
+  const items = await byId(ctx, 'erp_item', [...ordered, ...plain].map(({ line }) => line.item), ['code', 'base_unit', 'decimals']);
   const units = await unitsOf(ctx, [...items.keys()]);
   const orders = await byId(ctx, 'erp_sales_order', ordered.map(({ line }) => line.sales_order), ['currency']);
   const customers = await byId(ctx, 'erp_customer', plain.map(({ movement }) => movement.customer), ['currency']);
@@ -138,12 +141,11 @@ const atPrice = async (ctx: Ctx, on: OnDay, ordered: { line: Row & { holds: numb
     const currency = orders.get(line.sales_order)!.currency || on.currency;
     return [{ currency, amount: amountOnBill({ quantity: said.quantity, price: priceInUnit(Number(line.price), line.holds, said.base_units_per_unit), discount: Number(line.discount ?? 0) }, currency) }];
   });
-  // Rule 28 for goods without an order, with the date of their movement: one search for each customer and day.
-  for (const some of grouped(plain, ({ movement }) => `${movement.customer} ${dayText(movement.movement_date)}`).values()) {
-    const { customer, movement_date } = some[0].movement;
-    const currency = customers.get(customer!)?.currency || on.currency;
-    const said = some.map(({ line, open }) => ({ item: line.item as string, base_unit: items.get(line.item)!.base_unit!, ...inUnitOf(line, open, items.get(line.item)!, units, line.base_units_per_unit) }));
-    const prices = await findPrices(ctx, 'erp_sales_order', { customer, currency, order_date: dayText(movement_date) }, said);
+  // Rule 28 for goods without an order, with the date of their movement: one search for each customer.
+  for (const [customer, some] of grouped(plain, ({ movement }) => movement.customer!)) {
+    const currency = customers.get(customer)?.currency || on.currency;
+    const said = some.map(({ line, movement, open }) => ({ on: dayText(movement.movement_date), item: line.item as string, base_unit: items.get(line.item)!.base_unit!, ...inUnitOf(line, open, items.get(line.item)!, units, line.base_units_per_unit) }));
+    const prices = await findPrices(ctx, 'erp_sales_order', { customer, currency, order_date: on.day }, said);
     amounts.push(...said.map(({ quantity }, i) => ({ currency, amount: amountOnBill({ quantity, price: prices[i] }, currency) })));
   }
 

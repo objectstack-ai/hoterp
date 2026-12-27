@@ -35,6 +35,12 @@ describe('Closing the accounts at the same moment', () => {
   const closed = async (through: string) => {
     await vi.waitFor(async () => expect(await close(through)).toMatchObject({ ok: true }), { timeout: 40_000, interval: 500 });
   };
+  /** A closing, and beside it something else that is posted. `late` says that it was begun when the closing had been answered: then it has to be refused. */
+  const beside = async <T>(through: string, post: () => Promise<T>) => {
+    let [answered, late] = [false, false];
+    const [answer, posted] = await Promise.all([soon().then(() => close(through)).finally(() => { answered = true; }), soon(1_000).then(() => { late = answered; return post(); })]);
+    return { answer, posted, late };
+  };
   const soon = (within = 120) => new Promise((resolve) => setTimeout(resolve, Math.random() * within));
   /** Every month begins where the one before has ended, and what changed is the difference. */
   const goOn = (all: MonthInFigures[]) => {
@@ -61,8 +67,9 @@ describe('Closing the accounts at the same moment', () => {
     for (let round = 0; round < 20; round++) {
       const through = day(round - 105);
       const bill = await room.draftSalesBill({ bill_date: through, lines: [{ quantity: 1, price: 100 + round }] });
-      const [answer, posted] = await Promise.all([soon().then(() => close(through)), soon(1_000).then(() => room.postBill(bill))]);
+      const { answer, posted, late } = await beside(through, () => room.postBill(bill));
       expect(answer, JSON.stringify(answer)).toMatchObject({ ok: true });
+      if (late) expect(posted, JSON.stringify(posted)).toMatchObject({ code: 'ACCOUNTS_CLOSED' });
       const month = (await months()).at(-1)!;
       expect(month.through).toBe(through);
       // What is billed and what is owed for it are of the same moment.
@@ -95,8 +102,9 @@ describe('Closing the accounts at the same moment', () => {
       const [through, amount] = [day(round - 80), 10 + round];
       const bill = await room.desk.owes({ amount: 100, date: through });
       const { id } = await room.desk.draftPayment({ amount, date: through, lines: [{ for: bill, amount }] });
-      const [answer, posted] = await Promise.all([soon().then(() => close(through)), soon(1_000).then(() => room.desk.postPayment(id))]);
+      const { answer, posted, late } = await beside(through, () => room.desk.postPayment(id));
       expect(answer, JSON.stringify(answer)).toMatchObject({ ok: true });
+      if (late) expect(posted, JSON.stringify(posted)).toMatchObject({ code: 'ACCOUNTS_CLOSED' });
       const month = (await months()).at(-1)!;
       expect(month.through).toBe(through);
       const received = month.money.reduce((sum, money) => sum + Number(money.received), 0);
@@ -159,6 +167,28 @@ describe('Closing the accounts at the same moment', () => {
     }
     expect(refused).toBeGreaterThan(0);
     goOn((await months()).slice(1));
+  });
+
+  it('beside bills that are posted without a pause: whole figures, or a refusal that asks to try again', async () => {
+    const [before, through] = [day(-10), day(-9)];
+    await room.closeThrough(day(-1));
+    await closed(before);
+    const { owed } = await inLedger(before);
+    const seen = { closed: 0, refused: 0 };
+    for (let round = 0; round < 20; round++) {
+      const bills = await Promise.all(Array.from({ length: 12 }, () => room.draftSalesBill({ bill_date: through, lines: [{ quantity: 1, price: 10 }] })));
+      let answered = false;
+      const [answer] = await Promise.all([close(through).finally(() => { answered = true; }), (async () => { for (const bill of bills) if (!answered) await room.postBill(bill); })()]);
+      if (answer.ok) {
+        const month = (await months()).at(-1)!;
+        expect(month.through).toBe(through);
+        expect(Number(openOf(month).owed) - owed, 'what is owed and what is billed are of the same moment').toBe(Number(month.customers.billed));
+        expect(await close(before)).toMatchObject({ ok: true, data: { reopened: before } });
+      } else expect(answer).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED', message: `Something with a date through ${through} was posted while the figures were worked out. Try again.` });
+      seen[answer.ok ? 'closed' : 'refused']++;
+    }
+    console.log('Bills without a pause beside a closing:', JSON.stringify(seen));
+    expect(seen.refused).toBeGreaterThan(0);
   });
 
   it('and stock is not reopened beside a closing to a day before it', async () => {

@@ -15,7 +15,7 @@ import { onDay } from './not-billed.js';
  * Closing the accounts: rules 86 to 89 of docs/stages/03/design.md. Card 14 of stage 3 owns this file.
  *
  * Whoever closes the accounts, or closes and reopens stock, first takes the settings of the company, `takeTurn`: so the second of two waits, and finds what the first has done. What is posted does not take them. A
- * posting in the same instant is let through, as the design has it, and the figures are read again until nothing came in between.
+ * posting in the same instant is let through, as the design has it, and the figures are worked out once more when something came in between, and refused when it did again.
  */
 type Closing = { id: string; closed_through: string; figures: MonthInFigures };
 
@@ -90,13 +90,14 @@ const postedThrough = async (ctx: Ctx, day: string, organization: Organization) 
   ] as const) counts.push(await rowsOf(ctx, object).count({ where: { ...own, ...where } }));
   return counts.join();
 };
-/** Works it out again when something was posted meanwhile, three times at most. */
-export const whileNothingIsPosted = async <T>(ctx: Ctx, day: string, organization: Organization, work: () => Promise<T>): Promise<T> => {
-  for (let tries = 1; ; tries++) {
+/** Works it out once more when something was posted meanwhile, and then refuses: these figures are kept for good. ⛔ Not a third time, which the 30 seconds of a button may not hold. */
+const whileNothingIsPosted = async <T>(ctx: Ctx, day: string, organization: Organization, work: () => Promise<T>): Promise<T> => {
+  for (const _try of [1, 2]) {
     const before = await postedThrough(ctx, day, organization);
     const done = await work();
-    if (tries === 3 || before === (await postedThrough(ctx, day, organization))) return done;
+    if (before === (await postedThrough(ctx, day, organization))) return done;
   }
+  throw { code: 'ACCOUNTS_NOT_CLOSED', reason: 'meanwhile', params: { closed_through: day } };
 };
 
 /** *Close Accounts* and *Reopen* are one button: an earlier day than the one in force opens the days after it again. */

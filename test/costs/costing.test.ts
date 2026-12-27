@@ -106,6 +106,33 @@ describe('The costing job', () => {
   const touched = (object: string, updated_at: string, where: object) =>
     room.stack.kernel.getService<any>('objectql').update(object, { updated_at }, { multi: true, where, context: { isSystem: true, preserveAudit: true } });
 
+  it('after an update: of an item that already said *Cost Missing* the next run lists the goods, once', async () => {
+    const [first, second] = [await room.receive('MAIN', [{ item: 'DESK', quantity: 10 }], { date: day(-9) }), await room.receive('MAIN', [{ item: 'DESK', quantity: 4 }, { item: 'SCREW', quantity: 5 }], { date: day(-5) })];
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 2, unit_cost: 7 }], { date: day(-4) });
+    expect(await room.run()).toBeUndefined();
+    const listed = async () => (await room.rows('erp_goods_without_cost')).map((row) => [row.source_record, room.codeOf(row.item), Number(row.quantity)]).sort();
+    const all = [[first.id, 'DESK', 10], [second.id, 'DESK', 4], [second.id, 'SCREW', 5]].sort();
+    expect(await listed()).toEqual(all);
+    const figures = async () => [...(await room.itemCosts())].map(([code, { quantity, value, missing_since, cost_missing }]) => [code, quantity, value, missing_since, cost_missing]).sort();
+    const known = await figures();
+
+    // As it was before there was a list, and nothing is posted since.
+    await room.remove('erp_goods_without_cost');
+    await room.earlier(60);
+    expect(await room.run()).toBeUndefined();
+    expect([await listed(), await figures()]).toEqual([all, known]);
+    await room.earlier(60);
+    const { valued_through } = (await room.itemCosts()).get('DESK')!;
+    expect(await room.run()).toBeUndefined();
+    expect((await room.itemCosts()).get('DESK')!.valued_through).toEqual(valued_through);
+
+    // And when something newer came in without a cost: then only that would be on it.
+    await room.remove('erp_goods_without_cost');
+    const third = await room.receive('MAIN', [{ item: 'DESK', quantity: 1 }], { date: day(-2) });
+    expect(await room.run()).toBeUndefined();
+    expect(await listed()).toEqual([...all, [third.id, 'DESK', 1]].sort());
+  });
+
   it('EX-03-113: every night an item under Costs missing is tried again, whatever the time of its exchange rate says', async () => {
     await waiting();
     await room.earlier(3 * 24 * 60);

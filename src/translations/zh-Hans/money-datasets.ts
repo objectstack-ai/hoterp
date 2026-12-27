@@ -28,6 +28,9 @@ export const moneyDatasets: TranslationData['datasets'] = {
     dimensions: { ...SUPPLIER, ...payment('付款，或供应商退款。') },
     measures: { supplier_payments: { label: '付款单', description: '付给供应商和供应商退回的款项，包括所有状态。' } },
   },
+  erp_item_cost: { label: '物料成本', dimensions: { item: { label: '物料', description: '成本所属的物料。' } }, measures: { item_costs: { label: '物料数', description: '有过出入库的物料。' } } },
+  erp_cost_entry_line: { label: '成本单明细', dimensions: { item: { label: '物料', description: '附加了成本的货物。' } }, measures: { cost_lines: { label: '行数', description: '成本单的明细行，包括所有状态。' } } },
+  erp_purchase_bill_line: { label: '供应商账单明细', dimensions: { item: { label: '物料', description: '开票的物料。没有物料的费用（如运费）为空。' } }, measures: { purchase_bill_lines: { label: '行数', description: '账单和贷项单的明细行，包括所有状态。' } } },
   erp_value_ledger: {
     label: '成本台账',
     dimensions: {

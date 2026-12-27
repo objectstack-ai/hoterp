@@ -43,7 +43,7 @@ describe('Accounts Overview', () => {
 
   it('every number is about something else', () => {
     expect(new Set(TILES.map(({ dataset, filter }) => JSON.stringify([dataset, filter]))).size).toBe(TILES.length);
-    expect(Object.keys(NOTHING)).toHaveLength(12);
+    expect(Object.keys(NOTHING)).toHaveLength(15);
   });
 
   it('goods that were sold: to bill, a draft, and overdue once it is posted', async () => {

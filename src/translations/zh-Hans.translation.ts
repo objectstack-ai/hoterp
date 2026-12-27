@@ -186,7 +186,7 @@ export const zhHans: TranslationData = {
     },
     erp_accounts_home: {
       label: '财务概览',
-      description: '需要开账单的内容、逾期的款项、等待处理的草稿，以及剩余的定金。',
+      description: '需要开账单的内容、逾期的款项、等待处理的草稿、剩余的定金，以及需要留意的成本。',
       widgets: {
         sales_lines_to_bill: { title: '已发货待开账单的订单行' },
         receivables_overdue: { title: '客户逾期未付' },
@@ -199,6 +199,9 @@ export const zhHans: TranslationData = {
         sold_lines_to_bill: { title: '无订单销售，待开账单' },
         bought_lines_to_bill: { title: '无订单采购，未开账单' },
         deposits_to_give_back: { title: '应退还客户的定金' },
+        costs_missing: { title: '缺少成本的物料' },
+        added_to_gone: { title: '附加到已不在货物的成本' },
+        credited_short: { title: '供应商贷记不足' },
         deposits_to_get_back: { title: '应向供应商收回的定金' },
         reserved_on_hold: RESERVED_ON_HOLD,
       },

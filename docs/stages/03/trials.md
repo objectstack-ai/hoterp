@@ -206,15 +206,16 @@ Read on 2026-12-25: the [guide to importing invoices](https://digitalasset.intui
 
 ## Closing the accounts
 
-On 4 processors with PostgreSQL 16, not on the acceptance machine: 1,000,000 ledger rows with their values, 100,000 bills, 200,000 entries, and 3,000 delivered lines to bill. `test/postgres/closing-speed.test.ts` measures it again.
+On 4 processors with PostgreSQL 16, not on the acceptance machine: 1,000,000 ledger rows with their values, 100,000 bills, 200,000 entries, 3,000 delivered lines to bill, 10,000 lines of issues to bill that name a customer and no order, and 7,000 lines of purchase orders: 2,000 came and are not billed, 4,000 were billed before they came or have not come, and 1,000 came without a price. `test/postgres/closing-speed.test.ts` measures it again.
 
 | Tried | Answer |
 |---|---|
-| *Close Accounts* for the first time, all but the last 35 days | 7.3 s. The 30 seconds an action may take are enough, and no job is needed |
-| The running month in figures, 35 days | 4.4 s; 10 are the target |
-| *Close Accounts* for 30 of these days | 8.2 s |
-| The running month, when 92,000 more lines say that something is to bill | 7.9 s |
-| Reading all of these lines at once | the function fails at its 32 MB. It reads 2,000 at a time |
+| *Close Accounts* for the first time, all but the last 35 days | 10.2 s. The 30 seconds an action may take are enough, and no job is needed. When something is posted meanwhile it works the figures out once more, and a third time would not fit |
+| The running month in figures, 35 days | 7.4 s; 10 are the target |
+| *Close Accounts* for 30 of these days | 12.3 s |
+| Reading all lines to bill at once | the function fails at its 32 MB. It reads 2,000 at a time, those of orders and those of movements |
+| Prices of the 10,000 lines of issues, searched for by customer and day | 2.9 s. By customer, with the day of each line: 1.3 s |
+| *Close Accounts* while the costing job works out the margins of 80,000 older bills, as after an upgrade | stopped at 30 s, three times of three. The job is then busy for eight of every ten minutes until all have theirs |
 
 ## Files
 

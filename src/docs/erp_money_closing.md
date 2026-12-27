@@ -25,6 +25,7 @@ The dialog then says through which day the accounts are closed, and lists the bi
 | Accounts are closed through yesterday at the latest | Choose an earlier day |
 | Stock is closed only through an earlier day, or not at all | Ask the stock manager to close it |
 | The cost of these items is still being worked out | Something that is dated on or before that day was posted a moment ago. Try again in as many minutes as the message says. What is dated later does not hold up the closing |
+| Something was posted while the figures were worked out | It has a date on or before that day, so the figures would not be whole. Press **Close Accounts** again |
 | Scheduled work is off | Nobody works out costs while it is. An administrator turns it on |
 | There is no exchange rate for these items, or for a currency | Enter the rate under **Money › Exchange Rates**. The cost of the items is worked out within ten minutes |
 
@@ -53,7 +54,7 @@ A month begins on the day after the closing before it. The first one begins with
 | **Goods without a Bill, and Bills without Goods** | At the end of the last day: what came in and no supplier has billed; what suppliers billed and has not come, or went back without a credit; and what was delivered and is not billed, at cost and at price |
 | **Billed, without Tax** | What customers were billed and what suppliers billed, less credits. Below it the credits, of those what was for goods, what was open at the change to HotERP, and what the goods cost whose bills you entered as **Settled Outside** |
 | **Tax** | For each tax rate, less credits |
-| **Money** | What each money account received and paid, in its own currency |
+| **Money** | What each money account received and paid, in its own currency. An account whose currency was changed has a row for each |
 | **Written Off** | For each reason and currency |
 | **Open at the End** | In each currency what customers owe and what you owe suppliers. Deposits stand beside it and are not taken off |
 

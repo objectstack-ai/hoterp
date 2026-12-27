@@ -17,7 +17,7 @@ export const PRESSED: { action: string; object: string; on?: 'added' | 'set' | '
   { action: 'erp_billed_not_here_on', object: 'erp_value_ledger', asks: { day: day(-1) }, may: ACCOUNTS, says: { ok: true } },
   // Card 14
   { action: 'erp_close_accounts', object: 'erp_accounts_closing', asks: { closed_through: day(-1) }, may: MANAGER, says: { code: 'ACCOUNTS_NOT_CLOSED' } },
-  { action: 'erp_running_month', object: 'erp_accounts_closing', may: ACCOUNTS, says: { code: 'COMPANY_WITHOUT_CURRENCY' } },
+  { action: 'erp_running_month', object: 'erp_accounts_closing', may: ACCOUNTS, says: { code: 'COMPANY_CURRENCY_MISSING' } },
   { action: 'erp_month_of_closing', object: 'erp_accounts_closing', on: 'reopening', may: ACCOUNTS, says: { code: 'REOPENING_WITHOUT_FIGURES' } },
   // Card 15
   { action: 'erp_make_accounting_export', object: 'erp_accounting_export', asks: { through: day(-1) }, may: ACCOUNTS, says: { ok: true } },

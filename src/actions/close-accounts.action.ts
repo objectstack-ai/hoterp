@@ -21,7 +21,7 @@ export const CloseAccounts = defineAction({
   ],
   refreshAfter: true,
   resultDialog: { title: 'Accounts', description: 'A draft that is dated in a closed period can be posted only with a later date.', acknowledge: 'Close', fields: CLOSED_FIELDS },
-  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'ACCOUNTS_NOT_CLOSED', 'EXCHANGE_RATE_MISSING', 'COMPANY_WITHOUT_CURRENCY'),
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'ACCOUNTS_NOT_CLOSED', 'EXCHANGE_RATE_MISSING', 'COMPANY_CURRENCY_MISSING'),
   handler: closeAccounts,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,

@@ -20,7 +20,8 @@ describe('What a day looked like', () => {
     await room.start();
   });
   const run = async () => expect(await room.run()).toBeUndefined();
-  const asked = (on: string, by: Role = 'accounts', action = 'erp_received_not_billed_on') => room.call(by, 'POST', `/actions/erp_value_ledger/${action}`, { params: { day: on } });
+  const asked = (on: string, by: Role = 'accounts', action = 'erp_received_not_billed_on', supplier?: string) =>
+    room.call(by, 'POST', `/actions/erp_value_ledger/${action}`, { params: { day: on, ...(supplier && { supplier }) } });
   /** The total, and `[date, item, quantity, amount, at the average]` of every line. */
   const notBilled = async (on: number, action?: string) => {
     const answer = await asked(day(on), 'accounts', action);
@@ -108,6 +109,59 @@ describe('What a day looked like', () => {
     expect(await notHere(-3)).toEqual(['0.00 USD']);
     expect(await notHere(-2)).toEqual(['12.00 USD', [day(-6), 'SCREW', 6, '12.00']]);
     expect(await notHere(0)).toEqual(['12.00 USD', [day(-6), 'SCREW', 6, '12.00']]);
+  });
+
+  it('goods without a cost that all went back later were here until then', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 2, unit_cost: 3 }], { date: day(-9) });
+    const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 10, price: null }] });
+    const receipt = await room.received({ with: 'MILL', date: day(-8), lines: [{ for: order.lines[0], quantity: 10 }] });
+    await room.cameBack('purchase', receipt, { ...room.some(receipt, 10, true), date: day(-5) });
+    await run();
+    expect(await notBilled(-6)).toEqual(['30.00 USD', [day(-8), 'DESK', 10, '30.00', 'average']]);
+    expect(await notBilled(-5)).toEqual(['0.00 USD']);
+  });
+
+  it('what was billed and not here on a day is still said when all of it came later, or was credited later', async () => {
+    const notHere = (on: number) => notBilled(on, 'erp_billed_not_here_on');
+    const billed = async (quantity: number) => {
+      const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity, price: 12 }] });
+      const [{ order_date }] = await room.rows('erp_purchase_order', { id: order.id });
+      return { ...order, bill: await bills.billed(-9, [{ order_line: order.lines[0], quantity, price: 12 }]), date: String(order_date).slice(0, 10) };
+    };
+    const came = await billed(10);
+    await room.received({ with: 'MILL', date: day(-7), lines: [{ for: came.lines[0], quantity: 10 }] });
+    expect(await notHere(-8)).toEqual(['120.00 USD', [came.date, 'DESK', 10, '120.00']]);
+    expect(await notHere(-7)).toEqual(['0.00 USD']);
+    const credited = await billed(5);
+    await bills.credited(-3, [{ credited_line: credited.bill.lines[0], quantity: 5 }]);
+    expect(await notHere(-4)).toEqual(['60.00 USD', [credited.date, 'DESK', 5, '60.00']]);
+    expect(await notHere(-3)).toEqual(['0.00 USD']);
+  });
+
+  it('what was billed without an order before it came', async () => {
+    const movement = await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 8 }], { reason: 'purchase', supplier: room.idOf('MILL'), date: day(-5) });
+    const [{ id: movement_line }] = await room.rows('erp_stock_movement_line', { stock_movement: movement.id });
+    await bills.billed(-9, [{ movement_line, quantity: 10, price: 8 }]);
+    expect(await notBilled(-7, 'erp_billed_not_here_on')).toEqual(['80.00 USD', [day(-5), 'DESK', 10, '80.00']]);
+    expect(await notBilled(-5, 'erp_billed_not_here_on')).toEqual(['0.00 USD']);
+  });
+
+  it('of one supplier every line, and of all of them the 200 oldest', async () => {
+    const { id: other } = await room.create('masterData', 'erp_supplier', { code: 'QUARRY', name: 'Quarry' });
+    const lines = (quantity: number) => Array.from({ length: 100 }, () => ({ item: 'SCREW', quantity, unit_cost: 2 }));
+    for (const on of [-8, -7]) await room.receive('MAIN', lines(1), { reason: 'purchase', supplier: room.idOf('MILL'), date: day(on) });
+    await room.receive('MAIN', lines(1).slice(0, 5), { reason: 'purchase', supplier: room.idOf('MILL'), date: day(-6) });
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 3, unit_cost: 10 }], { reason: 'purchase', supplier: other, date: day(-5) });
+    await run();
+    const told = async (supplier?: string) => {
+      const { ok, message, data } = await asked(day(0), 'accounts', undefined, supplier);
+      expect(ok, message).toBe(true);
+      return [data.total, data.suppliers, data.goods.length, data.not_shown];
+    };
+    const [mill, quarry] = [{ supplier: 'MILL', amount: '410.00', lines: 205 }, { supplier: 'QUARRY', amount: '30.00', lines: 1 }];
+    expect(await told()).toEqual(['440.00 USD', [mill, quarry], 200, 6]);
+    expect(await told(room.idOf('MILL'))).toEqual(['410.00 USD', [mill], 205, undefined]);
+    expect(await told(other)).toEqual(['30.00 USD', [quarry], 1, undefined]);
   });
 
   /** What the report *Stock Value on a Past Date* says, by item. */

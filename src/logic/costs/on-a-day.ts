@@ -119,6 +119,10 @@ export const billedNotHere = async (ctx: Ctx, day: string, organization: Organiz
   await inPages(ctx, 'erp_purchase_receipt', { receipt_date: later, status: { $ne: 'draft' }, ...own }, [], async (rows) => {
     for (const { order_line } of await rowsBy(ctx, 'erp_purchase_receipt_line', 'purchase_receipt', rows.map(({ id }) => id), ['order_line'])) if (order_line) orderLines.add(order_line);
   });
+  // Goods without an order that came later than their bill.
+  await inPages(ctx, 'erp_stock_movement', { movement_date: later, reason: 'purchase', status: { $in: ['posted', 'reversed'] }, ...own }, [], async (rows) => {
+    for (const { id } of await rowsBy(ctx, 'erp_stock_movement_line', 'stock_movement', rows.map((row) => row.id), [], { billed_quantity: { $gt: 0 } })) movementLines.add(id);
+  });
   await inPages(ctx, 'erp_purchase_bill', { bill_date: later, $or: [{ kind: 'credit', status: { $ne: 'draft' } }, { status: 'reversal' }], ...own }, ['reverses'], async (rows) => {
     for (const line of await rowsBy(ctx, 'erp_purchase_bill_line', 'purchase_bill', rows.map(({ id, reverses }) => reverses ?? id), ['order_line', 'movement_line'])) {
       if (line.order_line) orderLines.add(line.order_line);
@@ -149,11 +153,11 @@ export const billedNotHere = async (ctx: Ctx, day: string, organization: Organiz
 };
 
 const SHOWN = 200;
-interface Asked { day?: string }
+interface Asked { day?: string; supplier?: string }
 /** A line of either list, with the names that people know. */
 interface Shown { date: string; document: string; line: number; item: string; supplier: string | null | undefined; quantity: bigint; amount: bigint; no_cost?: boolean }
 
-/** What both menu entries do: who may ask, for which day, and how the answer is shown. */
+/** What both menu entries do: who may ask, for which day, and how the answer is shown: with a supplier all lines of that one, and otherwise the oldest of all. */
 const onADay = async (input: Asked, ctx: ActionContext<'erp_value_ledger', Asked>, find: (day: string, organization: Organization) => Promise<Shown[]>) => {
   if (!ctx.user || !callerMay(ctx, 'erp_enter_money')) throw { code: 'NOT_ALLOWED' };
   const day = dayText(input.day);
@@ -161,7 +165,9 @@ const onADay = async (input: Asked, ctx: ActionContext<'erp_value_ledger', Asked
   if (day > today) throw { code: 'DATE_IN_FUTURE', params: { date: day, today } };
   const organization = ctx.user.organizationId ?? ctx.session?.organizationId;
   const currency = await companyCurrency(ctx, organization);
-  const all = await find(day, organization);
+  const every = await find(day, organization);
+  const all = input.supplier ? every.filter(({ supplier }) => supplier === input.supplier) : every;
+  const shown = input.supplier ? all.length : SHOWN;
   const items = await codesOf(ctx, 'erp_item', all.map(({ item }) => item));
   const suppliers = await codesOf(ctx, 'erp_supplier', all.flatMap(({ supplier }) => (supplier ? [supplier] : [])));
   const lines = sortedBy(all.map((some) => ({ ...some, item: items.get(some.item)!, supplier: suppliers.get(some.supplier ?? '') ?? '' })), ({ date }) => date, ({ document }) => document, ({ line }) => line);
@@ -170,8 +176,8 @@ const onADay = async (input: Asked, ctx: ActionContext<'erp_value_ledger', Asked
     day,
     total: `${totalOf(lines)} ${currency ?? ''}`.trim(),
     suppliers: sortedBy([...grouped(lines, ({ supplier }) => supplier)], ([supplier]) => supplier).map(([supplier, own]) => ({ supplier, amount: totalOf(own), lines: own.length })),
-    goods: lines.slice(0, SHOWN).map(({ date, document, line, item, supplier, quantity, amount, no_cost }) => ({ date, document, item, amount: inWords(amount, currency), quantity: fromCounted(quantity), supplier, line, ...(no_cost && { no_cost: '✓' }) })),
-    ...(lines.length > SHOWN && { not_shown: lines.length - SHOWN }),
+    goods: lines.slice(0, shown).map(({ date, document, line, item, supplier, quantity, amount, no_cost }) => ({ date, document, item, amount: inWords(amount, currency), quantity: fromCounted(quantity), supplier, line, ...(no_cost && { no_cost: '✓' }) })),
+    ...(lines.length > shown && { not_shown: lines.length - shown }),
   };
 };
 const codesOf = async (ctx: Ctx, object: 'erp_item' | 'erp_supplier', ids: string[]) => new Map((await rowsBy(ctx, object, 'id', ids, ['code'])).map(({ id, code }) => [id, code]));

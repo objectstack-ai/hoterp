@@ -9,5 +9,5 @@
 - **Running Month** shows the same figures from the last closing through today, at any time.
 - After a closing no bill, payment, match or cost entry is posted or reversed with a date in it. A bill that still changes what goods cost does so on the first open day.
 - Stock has to be closed as far as the accounts, and is not reopened to an earlier day than they are.
-- A closing waits until the costs of what is dated through its day are worked out, and says when to try again. ⛔ It cannot be done while scheduled work is off.
+- A closing waits until the costs of what is dated through its day are worked out, and says when to try again. While scheduled work is off no costs are worked out, so a closing is refused as soon as an item waits for its cost.
 - The demo company has no closed month yet. When its costs have appeared, about ten minutes after the start, close one yourself.

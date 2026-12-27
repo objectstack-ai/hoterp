@@ -304,7 +304,7 @@ const TO_BILL = 3_000;
 const LATELY_BILLED = 8_000;
 /**
  * On top of `loadOrders`, the money the speed of stage 3 is measured with: what every ledger row is worth and an average for each item, 80,000 bills to customers and 20,000 from suppliers of five lines over the last 200 days,
- * one of a hundred in euros, each with its open item and two entries, 20,000 payments, and 3,000 lines of orders that were delivered in the last days and are to bill. The bills to customers of the last four days name 8,000 other lines, delivered before. Everything was posted and valued before. Written past
+ * one of a hundred in euros, each with its open item and two entries, what was earned on each line, 20,000 payments, and 3,000 lines of orders that were delivered in the last days and are to bill. The bills to customers of the last four days name 8,000 other lines, delivered before. Everything was posted and valued before. Written past
  * the app, like the volume.
  */
 export const loadMoney = async ({ database }: RunningApp) => {
@@ -349,6 +349,12 @@ export const loadMoney = async ({ database }: RunningApp) => {
       select 'volume-${party}p' || b, ${stamp}, 'V' || b, '${side === 'sales' ? 'received' : 'paid'}', 'posted', '${owner}', day, 'volume-a', 'USD', 100, day from ${bills} where ${share} and b % 5 in (0, 1) and b % 10 < 5`);
   }
 
+  // ⛔ What was earned on each of these lines too: the job would add 400,000 rows in the middle of a test, every ten minutes.
+  await database.query(`
+    insert into erp_sales_margin (${by}, sales_bill_line, margin_date, posted_at, customer, item, quantity, unit, amount, cost, margin, cost_missing)
+    select 'volume-e' || line.id, ${stamp}, line.id, bill_date, posted_at, customer, item, line.quantity, 'H87', line.company_amount, 20, line.company_amount - 20, false
+    from erp_sales_bill_line line join erp_sales_bill bill on bill.id = line.sales_bill where line.id like 'volume-sales%'`);
+
   // Three lines on each delivery: the first are to bill, the others were billed a week later or more.
   const lines = `(select line.*, (row_number() over (order by line.id))::int as n from erp_sales_order_line line where line.id like 'volume-ol%' and delivered_quantity > 0 order by line.id limit ${TO_BILL + LATELY_BILLED}) line,
     lateral (select n / 3 as delivery, current_date - 1 - case when n / 3 <= ${TO_BILL / 3} then (n / 3) % 30 else 7 + (n / 3) % 20 end as day) d`;
@@ -371,5 +377,71 @@ export const loadMoney = async ({ database }: RunningApp) => {
     update erp_sales_bill_line line set order_line = delivered.order_line, base_quantity = delivered.base_quantity
     from (select line.id, (row_number() over (order by line.id))::int + ${TO_BILL} as n from erp_sales_bill_line line join erp_sales_bill bill on bill.id = line.sales_bill where bill.bill_date >= current_date - 4) late
     join erp_delivery_line delivered on delivered.id = 'volume-dl' || late.n where late.id = line.id`);
+  await database.query('analyze');
+};
+
+/** So many issues of twenty lines name a customer and no order. */
+const ISSUES = 500;
+/** By the number of a purchase order of twenty lines, up to which of them: came and is not billed; was billed and came in the last four days; is billed and not here; came without a price, so nobody knows its cost. */
+const PURCHASES = { not_billed: 100, came_late: 200, not_here: 300, no_cost: 350 };
+/** What `loadGoodsToBill` makes of the month in figures. */
+export const GOODS_TO_BILL = { delivered: 100_000, received: 300_000, not_here: 200_000 };
+/**
+ * On top of `loadMoney`, what else a closing has to look at line by line: 10,000 lines of issues with the reason sale that are to bill, one piece each at a price of 10, and 7,000 lines of purchase orders of ten pieces at 10.
+ * Everything was posted and valued before. Written past the app, like the volume.
+ */
+export const loadGoodsToBill = async ({ database }: RunningApp) => {
+  const [{ stamp, person }] = await database.query<{ stamp: string; person: string }>(
+    `select concat_ws(', ', quote_literal(organization_id), quote_literal(keeper), quote_literal(keeper)) as stamp, quote_literal(keeper) as person from erp_warehouse where id = 'volume-w1'`,
+  );
+  const by = 'id, organization_id, created_by, updated_by';
+  const ledger = (id: string, day: string, item: string, quantity: string, reason: string, object: string, document: string, line: string, number: string, from: string) => database.query(`
+    insert into erp_stock_ledger (${by}, ledger_date, item, warehouse, quantity, unit, reason, source_object, source_record, source_line, source_line_number, source_document_number, posted_by, posted_at)
+    select ${id}, ${stamp}, ${day}, ${item}, 'volume-w1', ${quantity}, 'H87', '${reason}', '${object}', ${document}, ${line}, n, ${number}, ${person}, ${day} from ${from}`);
+  const worth = (rows: string, kind: string) => database.query(`
+    insert into erp_value_ledger (${by}, value_date, item, stock_ledger, ledger_date, quantity, unit, amount, kind, expected, source_object, source_record, source_line, source_line_number, source_document_number, posted_at)
+    select 'volume-v' || id, ${stamp}, ledger_date, item, id, ledger_date, quantity, 'H87', quantity * 10, ${kind}, false, source_object, source_record, source_line, source_line_number, source_document_number, posted_at
+    from erp_stock_ledger where id like '${rows}'`);
+
+  await database.query(`
+    insert into erp_sales_price (${by}, item, unit, currency, customer_key, valid_from, price) select 'volume-sp' || i, ${stamp}, 'volume-i' || i, 'H87', 'USD', '-', current_date - 300, 10 from generate_series(1, ${ITEMS}) i`);
+  const issues = `generate_series(1, ${ISSUES}) g, lateral (select current_date - 1 - g % 30 as day) d`;
+  await database.query(`
+    insert into erp_stock_movement (${by}, movement_number, status, movement_type, reason, movement_date, from_warehouse, customer, posted_at, last_line_number)
+    select 'volume-g' || g, ${stamp}, 'VG' || g, 'posted', 'issue', 'sale', day, 'volume-w1', 'volume-c', day, 20 from ${issues}`);
+  const issued = `${issues}, generate_series(1, 20) n, lateral (select 'volume-i' || (g - 1) * 20 + n as item) i`;
+  await database.query(`
+    insert into erp_stock_movement_line (${by}, stock_movement, line_number, item, quantity, unit, base_units_per_unit, base_quantity, billed_quantity, to_bill_quantity, not_here_quantity, customer)
+    select 'volume-gl' || g || '-' || n, ${stamp}, 'volume-g' || g, n, item, 1, 'H87', 1, 1, 0, 1, 0, 'volume-c' from ${issued}`);
+  await ledger(`'volume-gr' || g || '-' || n`, 'day', 'item', '-1', 'sale', 'erp_stock_movement', `'volume-g' || g`, `'volume-gl' || g || '-' || n`, `'VG' || g`, issued);
+  await worth('volume-gr%', `'average'`);
+
+  const { not_billed, came_late, not_here, no_cost } = PURCHASES;
+  const orders = `generate_series(1, ${no_cost}) p, lateral (select p <= ${came_late} or p > ${not_here} as came, p > ${not_billed} and p <= ${not_here} as billed, p > ${not_here} as no_price,
+    current_date - 1 - case when p <= ${not_billed} then p % 30 when p <= ${came_late} then p % 4 else 10 + p % 20 end as day) d`;
+  const bought = `${orders}, generate_series(1, 20) n, lateral (select 'volume-i' || p * 20 + n as item) i`;
+  await database.query(`
+    insert into erp_purchase_order (${by}, order_number, supplier, order_date, currency, warehouse, status, revision, first_confirmed_at, last_line_number)
+    select 'volume-po' || p, ${stamp}, 'VP' || p, 'volume-s', current_date - 40, 'USD', 'volume-w1', 'confirmed', 1, current_date - 40, 20 from ${orders}`);
+  await database.query(`
+    insert into erp_purchase_order_line (${by}, purchase_order, supplier, line_number, item, warehouse, quantity, unit, base_unit, base_units_per_unit, base_quantity, price, discount, amount, confirmed,
+      ordered_quantity, delivered_quantity, returned_quantity, to_replace_quantity, open_quantity, billed_quantity, to_bill_quantity, to_credit_quantity, not_here_quantity)
+    select 'volume-pl' || p || '-' || n, ${stamp}, 'volume-po' || p, 'volume-s', n, item, 'volume-w1', 10, 'H87', 'H87', 1, 10, case when no_price then null else 10 end, 0, case when no_price then null else 100 end, true,
+      10, case when came then 10 else 0 end, 0, 0, case when came then 0 else 10 end, case when billed then 10 else 0 end, case when billed then 0 else 10 end, 0, case when came then 0 else 10 end from ${bought}`);
+  await database.query(`
+    insert into erp_purchase_receipt (${by}, receipt_number, kind, supplier, warehouse, receipt_date, status, posted_at, last_line_number)
+    select 'volume-pr' || p, ${stamp}, 'VR' || p, 'receipt', 'volume-s', 'volume-w1', day, 'posted', day, 20 from ${orders} where came`);
+  await database.query(`
+    insert into erp_purchase_receipt_line (${by}, purchase_receipt, line_number, order_line, item, quantity, unit, base_quantity, base_units_per_unit, base_unit)
+    select 'volume-pc' || p || '-' || n, ${stamp}, 'volume-pr' || p, n, 'volume-pl' || p || '-' || n, item, 10, 'H87', 10, 1, 'H87' from ${bought} where came`);
+  await ledger(`'volume-pg' || case when no_price then 'n' when billed then 'b' else 'e' end || p || '-' || n`, 'day', 'item', '10', 'purchase', 'erp_purchase_receipt', `'volume-pr' || p`, `'volume-pc' || p || '-' || n`, `'VR' || p`, `${bought} where came`);
+  await worth('volume-pg%', `case when id like 'volume-pgn%' then 'average' else 'price' end`);
+  await database.query(`update erp_value_ledger set expected = true where id like 'volume-vvolume-pge%'`);
+  await database.query(`
+    insert into erp_purchase_bill (${by}, bill_number, kind, status, supplier, bill_date, due_date, currency, net, tax, total, company_amount, exchange_rate, posted_at, last_line_number)
+    select 'volume-pb' || p, ${stamp}, 'VPB' || p, 'bill', 'posted', 'volume-s', current_date - 38, current_date - 8, 'USD', 2000, 0, 2000, 2000, 1, current_date - 38, 20 from ${orders} where billed`);
+  await database.query(`
+    insert into erp_purchase_bill_line (${by}, purchase_bill, line_number, order_line, item, quantity, unit, price, amount, company_amount, exchange_rate, base_quantity, base_unit)
+    select 'volume-pb' || p || '-' || n, ${stamp}, 'volume-pb' || p, n, 'volume-pl' || p || '-' || n, item, 10, 'H87', 10, 100, 100, 1, 10, 'H87' from ${bought} where billed`);
   await database.query('analyze');
 };
