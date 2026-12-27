@@ -134,6 +134,7 @@ describe('Purchase requests, the rules', () => {
         ok: false, status: 409,
         message: `Line 1 asks for a quantity in box, and DESK has only these units: piece. Set another item, or reject or close ${number} and ask for a new request with the right unit.`,
       });
+      expect(await room.ask('set item', chair, { item: room.idOf('OIL') })).toMatchObject({ ok: false, message: expect.stringContaining('OIL has only these units: litre, Can, US gallon.') });
       await room.asks('set item', chair, { item: room.idOf('SCREW'), warehouse: room.idOf('SHOP') });
       expect(await room.stillAsked(chair)).toEqual([0, 600]);
       // Another warehouse alone changes nothing else, whatever a box holds by then.

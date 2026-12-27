@@ -60,4 +60,4 @@ Importing again changes the row of the same item and supplier.
 
 | Message | What to do |
 |---|---|
-| **… is not a unit of …** | The message names the units the item has. In a file, a unit of your own is written with its code: see [Codes of Units](./erp_setup_master_data.md#codes-of-units). If the unit is missing, whoever keeps the items adds it under **Other Units**. |
+| **… is not a unit of …** | The message names the units the item has. In a file, write one of these names, or the code of the unit: see [Codes of Units](./erp_setup_master_data.md#codes-of-units). If the unit is missing, whoever keeps the items adds it under **Other Units**. |
