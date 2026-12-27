@@ -57,13 +57,18 @@ export const accountsOffice = ({ create, idOf, know, rows }: Room) => {
   };
 };
 
+/** Without a currency of the company nothing can be billed. */
+export const chooseDollars = async ({ stack }: Pick<Awaited<ReturnType<typeof openOrderroom>>, 'stack'>) => {
+  const set = await stack.raw('/api/settings/localization', {
+    method: 'PUT', headers: { authorization: `Bearer ${await stack.signIn()}`, 'content-type': 'application/json' }, body: JSON.stringify({ currency: 'USD' }),
+  });
+  assert.ok(set.ok, await set.text());
+};
+
 /** The company of stages 1 and 2, whose currency is USD, with what Accounts needs. */
 export const openAccountsOffice = async (...app: Parameters<typeof openOrderroom>) => {
   const room = await openOrderroom(...app);
-  const set = await room.stack.raw('/api/settings/localization', {
-    method: 'PUT', headers: { authorization: `Bearer ${await room.stack.signIn()}`, 'content-type': 'application/json' }, body: JSON.stringify({ currency: 'USD' }),
-  });
-  assert.ok(set.ok, await set.text());
+  await chooseDollars(room);
   const { idOf, know } = room;
   const engine = room.stack.kernel.getService<any>('objectql');
 

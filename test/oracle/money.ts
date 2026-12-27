@@ -322,7 +322,10 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
       refuse(65, 'Only items of one party and one currency are matched');
     }
     ticked.forEach(checkUsable);
-    const [above, below] = [true, false].map((wanted) => ticked.filter(({ id }) => open(id) !== 0n && open(id) > 0n === wanted).sort(byDue));
+    // The rule is about open items: one that is settled is refused as *Write off* refuses it, and not passed over.
+    const settled = ticked.find(({ id }) => open(id) === 0n);
+    if (settled) refuse(65, `Nothing is open on ${settled.id}`);
+    const [above, below] = [true, false].map((wanted) => ticked.filter(({ id }) => open(id) > 0n === wanted).sort(byDue));
     // Deposits after everything else below zero.
     below.sort((a, b) => Number(a.kind === 'deposit') - Number(b.kind === 'deposit'));
     if (above.length === 0 || below.length === 0) refuse(65, 'There is nothing to set against each other');
