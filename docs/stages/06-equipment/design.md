@@ -339,8 +339,9 @@ capability adds no right of its own: the table says what the two sets may do. *S
 
 ## Screens
 
-- **Menu:** Maintenance (my maintenance jobs, all, calendar, coming up, equipment, plans, standstills, equipment groups, and
-  the reports).
+- **Menu:** Maintenance (overview, maintenance jobs, plans, equipment, equipment groups, standstills, and *Reports*). The
+  jobs open at *my maintenance jobs*; all jobs and the calendar are views beside it. The plans open at *coming up*; all
+  plans are a view beside it.
 - **Machine page:** runs or stands still since when, under warranty until when and by whom, unfinished jobs, plans with what
   is due next, the stock movements that name it, readings, past jobs. The page of a job lists its movements the same way. The
   buttons *Report a Fault* and *Enter Reading* are the first two on a phone.
@@ -350,7 +351,7 @@ capability adds no right of its own: the table says what the two sets may do. *S
 - Next to a *due at* stands what the meter will show then, after a replacement too.
 - **Equipment Overview**, first in its menu group: machines standing still, open repairs, overdue maintenance, and meters not
   read for 30 days on active machines that have an active plan with a run. Home stays as stage 1 made it, for the reason stage
-  2 gives. After sign-in technicians and whoever plans maintenance see this page first.
+  2 gives. When HotERP is opened, technicians and whoever plans maintenance see this page first.
 - **Reports:** standstill hours and number of breakdowns by machine and month; parts taken, and parts brought back, by machine
   and item; done jobs by machine with hours worked; and, for those who see it, the cost of outside work by machine, as a
   report of its own, because a report that names the cost is refused whole to who may not see it.

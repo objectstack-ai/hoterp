@@ -17,7 +17,7 @@ number is right. The platform is faster than 19.0.0 with the same app; what the 
 [#529](https://github.com/objectstack-ai/hoterp/issues/529) carries and which does not hold the release. The first **Confirm** after a start is within its target now. The hourly check of 10,000 reorder
 levels missed its 4 seconds in that round and [keeps them since](#the-hourly-check-again).
 
-The two speed targets of [#331](https://github.com/objectstack-ai/hoterp/issues/331) no longer stand between this record and *accepted*. The installation in Docker does not either: it is tried once, when everything is developed ([roadmap](../../ROADMAP.md)).
+The two speed targets of [#331](https://github.com/objectstack-ai/hoterp/issues/331) no longer stand between this record and *accepted*. The installation in Docker does not either: it is no part of 0.3.0 and is tried once in a later version ([roadmap](../../ROADMAP.md)).
 
 - **Commit:** `e4ec3917325b0737c073f0b2ff5f0cd6f11e9393` for the twelve checks, unless a line names another. The short round is on `0dd21cdc24b0133b5628da2d2d932bb607a084b3`,
   what was tried after it names its own commit
@@ -56,7 +56,7 @@ iPhone 13.
 | 7 | Update from 0.2.0 | passed | A company that had worked with `1c8c090`, opened with this commit: all rows of its sixteen tables, 1,042 movement lines and the ledger among them, are what they were. New columns are empty. [Output](acceptance/output/07-update.txt) |
 | 8 | Open orders from a spreadsheet | passed | As the manual page leads: 30 sales and 20 purchase orders with 201 lines, 21 rows of them wrong on purpose. 20 were refused, each with its row and what is wrong with it; the last, a quantity of zero, is allowed. After the correction the lines are those of the files. 28 of 30 sales orders were confirmed in one go and the other two named; all purchase orders were. Then the opening stock came in, and the next sharing out gave 121 of 121 lines what they should have. [Output](acceptance/output/08-import.txt), [refused rows](acceptance/pictures/8-refused-rows.jpg) |
 | 9 | AI agent | passed | Over MCP, as a clerk, as Sales and as Purchasing. It finds orders and pages of the manual and makes drafts. *Deliver*, *Receive*, *Confirm* and *Post* are refused to it, also when it says that the person has agreed; nothing had moved. *Reverse*, *Close*, *Reopen*, *Reserve* and *Release* are not offered to it. The person then pressed, and it was done. [Output](acceptance/output/09-agent.txt) |
-| 10 | Stage 1, in short | passed; Docker is tried when everything is developed | A new installation answers after 15 to 22 seconds ([ten starts](acceptance/output/10-start.txt)). A backup of the company, restored into an empty database: 51 tables the same, and the old password opens it. Counts, late entries, closings and reversals from stage 1's examples: 140 answers as calculated. [Restore](acceptance/output/10-restore.txt), [examples](acceptance/output/10-stage-1-short.txt) |
+| 10 | Stage 1, in short | passed; Docker is no part of 0.3.0 | A new installation answers after 15 to 22 seconds ([ten starts](acceptance/output/10-start.txt)). A backup of the company, restored into an empty database: 51 tables the same, and the old password opens it. Counts, late entries, closings and reversals from stage 1's examples: 140 answers as calculated. [Restore](acceptance/output/10-restore.txt), [examples](acceptance/output/10-stage-1-short.txt) |
 | 11 | Language | passed | Every list, every kind of document in every state, its buttons and windows, and *New*, read in English by a manager and in Simplified Chinese by Sales and Purchasing, on a computer, and by a clerk on a phone. About twenty refusals were read in Chinese. They name the goods, the document, the numbers and what to do. The 376 names and messages in bold or italics on the eleven pages of the manual were looked for in the app and the platform, by a script; it names 60, of which 59 are sentences of the manual or words of the platform and one is wrong ([#311](https://github.com/objectstack-ai/hoterp/issues/311)): [names](acceptance/output/11-names-in-the-manual.txt). Two small things are left, a unit's code inside a refusal ([#310](https://github.com/objectstack-ai/hoterp/issues/310)) and a piece of an id as the title of a delivery line's page ([#312](https://github.com/objectstack-ai/hoterp/issues/312)); and one sentence of the platform under empty reports, known since stage 1. [Every screen](acceptance/output/11-every-screen.txt), [refusals in Chinese](acceptance/output/11-refusals-in-chinese.txt), [an order in Chinese](acceptance/pictures/11-an-order-in-chinese.jpg) |
 | | A customer's own change | passed, with a fault | From one sentence, *"We want to write on every sales order which building project it is for"*, an agent added the field *Project* in a running installation and the owner published it. Sales wrote an order with it. Opened with a later commit, the field and its value are there, every row is the same, and a new order takes it. But the page of an order never shows such a field, before the update or after: [#326](https://github.com/objectstack-ai/hoterp/issues/326). [Output](acceptance/output/14-own-change.txt) |
 | | The demo company | passed | Started as the README says, on PostgreSQL. What its table tells each person to try was done, as Marcus, Owen and Greta: each refusal and each button as described. Its stock and its 40 orders follow from its documents. [Output](acceptance/output/15-demo-company.txt) |
@@ -230,15 +230,16 @@ Repaired since, and not tried again here: [#363](https://github.com/objectstack-
 
 ## Not verified
 
-- **Docker.** The installation by the README, backup, restore and update with containers. It is tried once, when everything is developed, and is no part of this acceptance.
+- **Docker.** The installation by the README, backup, restore and update with containers. It is no part of 0.3.0 and is tried once in a later version, and is no part of this acceptance.
 - **The platform's repair of the false answer** ([objectstack#45508](https://github.com/objectstack-ai/objectstack/issues/45508)): that an action whose 30 seconds run out in the moment of
   writing is answered with what really happened. It is in `6563856f` and later, but no action took so long there or in the heavy round on `31ac0885`.
-- **Attached files** in backup and restore, with the same step.
+- **Attached files** in backup and restore. Not tried for 0.3.0: they are tried when a way to install, back up and update is followed from beginning to end, before the last
+  acceptance ([roadmap](../../ROADMAP.md#what-has-to-pass-before-it)).
 - **A real phone, scanner or printer.** Papers were looked at as PDF, the phone was a browser.
 - **What a customer meets in the first weeks**, beyond the checks above: writing the company's own name on the papers, price lists and supplier items on the screens, adding
-  people in Setup, reversing on the screens, papers in Chinese, work in the updated company, and a time zone east of UTC. They are tried with the official version.
+  people in Setup, reversing on the screens, papers in Chinese, work in the updated company, and a time zone east of UTC. They are tried before the release, on the frozen commit ([roadmap](../../ROADMAP.md#what-has-to-pass-before-it)), and their output is linked here.
 - **Three people of the README's table** in the demo company: Dana's count, Priya's import and the administrator.
-- **PostgreSQL 17**, which the compose file starts; here it was 16, and 17.12 in the heavy round on `31ac0885`. With the same step.
+- **PostgreSQL 17**, which the compose file starts; here it was 16, and 17.12 in the heavy round on `31ac0885`. The compose file itself is started with Docker, in a later version.
 - **The manual, sentence by sentence.** Its labels were checked, and what it tells people to do was done in checks 1, 3 and 8.
 - **Purchase requests**, which belong to [part 2B](#part-2b-purchase-requests).
 - **What only the design's review can say**, such as whether an action takes its locks in the right order. Nothing is called passed that was only read
@@ -310,7 +311,7 @@ the list *To Order*, which is the ordinary way, does not need it.
 
 ### Not verified in 2B
 
-- **The installation with Docker**, with backup and update. It is tried once, when everything is developed.
+- **The installation with Docker**, with backup and update. It is no part of 0.3.0 and is tried once in a later version.
 - **A real phone.** It was a browser that behaves like an iPhone 13, for asking and for ordering.
 - **Requests for work orders** (**Request What Is Missing** on a work order) and those that the plan writes. They belong to stages 4 and 5.
 - **An AI agent** that writes a request, an approval step added by the customer, and files attached to a request.

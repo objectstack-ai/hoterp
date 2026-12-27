@@ -38,7 +38,7 @@ it('names the same day', () => {
 });
 
 describe('Quantities', () => {
-  const texts = inText<Pick<typeof quantities, 'whole' | 'fromWhole' | 'inDecimals' | 'baseQuantity' | 'askedQuantity'>>(QUANTITIES, '{ whole, fromWhole, inDecimals, baseQuantity, askedQuantity }');
+  const texts = inText<Pick<typeof quantities, 'whole' | 'fromWhole' | 'rounded' | 'inDecimals' | 'baseQuantity' | 'askedQuantity'>>(QUANTITIES, '{ whole, fromWhole, rounded, inDecimals, baseQuantity, askedQuantity }');
 
   it('are counted and shown the same', () => {
     for (const quantity of [0, 1.5, '2.25', 0.00001, 1234567890.12345, -3, '', null, 'x']) {
@@ -46,6 +46,7 @@ describe('Quantities', () => {
       expect(quantities.fromWhole(texts.whole(quantity))).toBe(texts.fromWhole(texts.whole(quantity)));
       for (const decimals of [0, 3, 5]) expect(quantities.inDecimals(texts.whole(quantity), decimals)).toBe(texts.inDecimals(texts.whole(quantity), decimals));
     }
+    for (const count of [-750_000, -1, 0, 250_002]) for (const below of [0, 49_999, 50_000, 99_999]) expect(quantities.rounded(count, below)).toBe(texts.rounded(count, below));
   });
 
   it('have the same base quantity, or the same refusal, and a line of a draft asks for the same', () => {
