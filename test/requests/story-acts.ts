@@ -7,7 +7,7 @@ import * as submit from '../../src/actions/submit-request.action';
 import type { Answer } from '../kit/app';
 import { refusedWith, type Acts, type Stage, type Trade } from '../movements/storyteller';
 import type { Asker } from '../oracle/request-story';
-import { nameLater, NOT_THEIRS, orderActs, orderIdOf, orderLine, requestLine, requests, saveLines, SUPPLIER_INACTIVE, trade, writers } from '../orders/storyteller';
+import { nameLater, NOT_THEIRS, orderActs, orderIdOf, orderLine, requestLine, requests, saveLines, trade, workOrders, writers } from '../orders/storyteller';
 
 /** Who the people of the story are in the app. The second employee signs up in `prepare`. */
 const TOKENS: Record<Asker, string> = { 'employee 1': 'employee', 'employee 2': 'employee 2', sales: 'sales', clerk: 'clerk', buyer: 'purchasing' };
@@ -18,8 +18,26 @@ const press = (stage: Stage, by: Asker, object: string, action: string, id: stri
   stage.room.call(TOKENS[by] as 'employee', 'POST', `/actions/${object}/${action}${id ? `/${id}` : ''}`, { params });
 const button = ({ name, objectName, refusals }: { name: string; objectName?: string; refusals?: object }) =>
   async ({ request, by }: { request: string; by: Asker }, stage: Stage) => refusedWith(await press(stage, by, objectName!, name, requests.get(request)!), codesOf({ refusals }));
-/** The second calculation has then made none, and answers why. A supplier who is inactive both refuse. */
-const nothing = ({ code, message }: Answer) => (code === 'NOTHING_TO_ORDER' && !message?.includes(SUPPLIER_INACTIVE)) || code === 'NOTHING_TO_REQUEST';
+/** The second calculation has then made none, and answers why. A supplier or a warehouse that is inactive both refuse. */
+const nothing = ({ code, message }: Answer) => (code === 'NOTHING_TO_ORDER' && !/ is inactive\. Choose another/.test(message ?? '')) || code === 'NOTHING_TO_REQUEST';
+
+/** What the button of the last step said. */
+let last: Answer | undefined;
+/** The drafts that the button of this step named, but for those that it made, are those of the second calculation (rules 47 and 49). */
+const said: Trade['said'] = async (step, { room }, expected) => {
+  const answer = last;
+  last = undefined;
+  if (!answer || answer.code?.startsWith('ORDER_IS_')) return;
+  const { drafts = [], partly = [] } = expected as { drafts?: string[]; partly?: string[] };
+  const { made: _, request: __, id: ___, ...rest } = (answer.data ?? {}) as Record<string, unknown>;
+  // A line of a request is named with the number of the request, which is no draft.
+  const named = (answer.ok ? JSON.stringify(rest) : (answer.message ?? '')).replace(/\bRQ-\d+ · /g, '').match(/\b(WO|RQ|PO)-\d+/g) ?? [];
+  const numbers = new Map<string, string>();
+  for (const [object, field] of [['erp_work_order', 'order_number'], [REQUEST, 'request_number'], ['erp_purchase_order', 'order_number']] as const)
+    for (const row of await room.rows(object)) numbers.set(row.id, row[field]);
+  const wanted = [...new Set([...drafts, ...partly])].map((name) => numbers.get(workOrders.get(name) ?? requests.get(name) ?? orderIdOf(name)));
+  expect([...new Set(named)].sort(), `${step.do}: ${answer.message ?? named.join()}`).toEqual(wanted.sort());
+};
 
 /** Requests, their buttons, and what is ordered from them, as the steps of a random story. */
 export const requestActs: Acts = {
@@ -73,9 +91,12 @@ export const requestActs: Acts = {
     const params = { item: item ? room.idOf(item) : now.item, warehouse: warehouse ? room.idOf(warehouse) : now.warehouse };
     return refusedWith(await press(stage, by, LINE, decide.SetRequestedItem.name, id, params), codesOf(decide.SetRequestedItem));
   },
-  async 'order requested'({ lines, as, supplier, by }, stage) {
+  async 'order requested'({ lines, as, supplier, warehouse, by }, stage) {
     const ids = await Promise.all(lines.map((line) => requestLine(stage, line)));
-    const answer = await press(stage, by, LINE, OrderRequested.name, null, { _selectedIds: ids, ...(supplier ? { supplier: stage.room.idOf(supplier) } : {}) });
+    const answer = await press(stage, by, LINE, OrderRequested.name, null, {
+      _selectedIds: ids, ...(supplier ? { supplier: stage.room.idOf(supplier) } : {}), ...(warehouse ? { warehouse: stage.room.idOf(warehouse) } : {}),
+    });
+    last = answer;
     if (answer.ok) nameLater(as, answer.data.made);
     return nothing(answer) ? { ok: true } : refusedWith(answer, codesOf(OrderRequested));
   },
@@ -84,11 +105,13 @@ export const requestActs: Acts = {
     const rows = await room.rows('erp_reorder_level');
     const ids = levels.map(({ item, warehouse }) => rows.find((row) => row.item === room.idOf(item) && row.warehouse === room.idOf(warehouse))!.id);
     const answer = await press(stage, by, 'erp_reorder_level', make.RequestLowStock.name, null, { _selectedIds: ids });
+    last = answer;
     if (answer.ok) requests.set(as, (await room.rows(REQUEST, { request_number: answer.data.made[0].request }))[0].id);
     return nothing(answer) ? { ok: true } : refusedWith(answer, codesOf(make.RequestLowStock));
   },
   async 'request missing'({ order, as, by }, stage) {
     const answer = await press(stage, by, 'erp_sales_order', make.RequestMissing.name, orderIdOf(order));
+    last = answer;
     if (answer.ok) requests.set(as, answer.data.id);
     // Of an order that is not live the app says why nothing is missing.
     return nothing(answer) || answer.code?.startsWith('ORDER_IS_') ? { ok: true } : refusedWith(answer, codesOf(make.RequestMissing));
@@ -109,7 +132,7 @@ const signUp = async (room: Stage['room']) => {
 export const requesting = (switches: Trade['switches'] = {}): Trade => {
   const orders = trade(switches);
   return {
-    ...orders, requests: true,
+    ...orders, requests: true, said,
     prepare: async (room, places, unitOf) => {
       await signUp(room);
       await orders.prepare(room, places, unitOf);

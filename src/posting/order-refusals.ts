@@ -374,7 +374,7 @@ export const ORDER_REFUSALS = {
   NOTHING_TO_ORDER: {
     message: 'Nothing was ordered.',
     status: 409,
-    params: ['items', 'drafts', 'supplier'],
+    params: ['items', 'drafts', 'supplier', 'warehouse'],
     reasons: {
       // All that was found, each once: refuseAll('NOTHING_TO_ORDER', found, {}, null). items: 'DESK @ MAIN, OIL @ SHOP'
       planned: { message: 'Planned by need, so the plan says what to order: {{items}}. See Suggestions to Order.' },
@@ -383,10 +383,14 @@ export const ORDER_REFUSALS = {
       // On lines of requests. items: 'RQ-000012 · 1 DESK, RQ-000012 · 3'
       not_open: { message: 'Nothing is open any more: {{items}}.' },
       no_item: { message: 'These lines have no item yet: {{items}}. Press Set Item on each of them.' },
-      no_warehouse: { message: 'These lines have no warehouse yet: {{items}}. Press Set Item on each of them.' },
+      no_warehouse: { message: 'These lines have no warehouse yet: {{items}}. Choose one when you press Order, or press Set Item on each of them.' },
+      named: { message: 'These lines have no warehouse, and an order names them already, so they get none: {{items}}. Order the rest by hand, with the line under For Request Line.' },
       no_supplier: { message: 'No active supplier is preferred for {{items}}. Choose one on the item, or name a supplier when you press Order.' },
-      // Says it all.
+      // Of what was left alone for one of the other reasons
+      part_on_drafts: { message: 'These drafts already ask for a part of {{items}}: {{drafts}}.' },
+      // Each says it all.
       supplier_inactive: { message: 'Nothing was ordered, because {{supplier}} is inactive. Choose another supplier.' },
+      warehouse_inactive: { message: 'Nothing was ordered, because {{warehouse}} is inactive. Choose another warehouse.' },
     },
   },
 

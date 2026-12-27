@@ -78,4 +78,6 @@ Of many items it names the first twenty and how many more there are, for example
 | **Planned by need** | The plan says what to order or make of it: see [How an Item Is Planned](./erp_planning_items.md). |
 | **Not low** | Enough is there, being made or on order by now. An inactive item or warehouse is never low. |
 
+Where an item is left out because it has no supplier or no bill of materials, and drafts already ask for a part of it, they are named too, under *Not Ordered, but Drafts Already Ask for a Part*.
+
 When two people press **Order**, **Make** or **Request** for the same items at the same moment, one draft is made, and the other person is told its number.

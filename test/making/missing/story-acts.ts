@@ -70,14 +70,13 @@ const sameAnswer = async (step: MakingStep, { room }: Stage, { answer }: Did, ex
   for (const [object, field] of [['erp_work_order', 'order_number'], ['erp_purchase_request', 'request_number'], ['erp_purchase_order', 'order_number']] as const)
     for (const row of await room.rows(object)) numbers.set(row.id, row[field]);
   const own = step.do === 'make missing' ? numbers.get(workOrders.get(step.order) ?? '') : undefined;
-  const text = ok ? JSON.stringify([data.drafts, data.on_drafts]) : message;
-  expect([...new Set(text.match(/\b(WO|RQ|PO)-\d+/g))].filter((number) => number !== own).sort(), message).toEqual((expected.drafts ?? []).map((name) => numbers.get(idOf(name))).sort());
-  // Rule 47: every draft that asks for a part of what was missing.
-  if (ok) expect([...new Set((JSON.stringify(data.partly) ?? '').match(/\b(WO|RQ|PO)-\d+/g))].filter((number) => number !== own).sort()).toEqual((expected.partly ?? []).map((name) => numbers.get(idOf(name))).sort());
+  const [ofPart, others] = [true, false].map((part) => message.split('\n').filter((line) => line.startsWith('These drafts already ask for a part of') === part).join('\n'));
+  const namedIn = (text = '') => [...new Set(text.match(/\b(WO|RQ|PO)-\d+/g))].filter((number) => number !== own).sort();
+  expect(namedIn(ok ? JSON.stringify([data.drafts, data.on_drafts]) : others), message).toEqual((expected.drafts ?? []).map((name) => numbers.get(idOf(name))).sort());
+  // Rules 47 and 128: every draft that asks for a part of what was missing, also of what has no active bill.
+  expect(namedIn(ok ? JSON.stringify([data.partly, data.part_on_drafts, data.bought_in_part]) : ofPart), message).toEqual((expected.partly ?? []).map((name) => numbers.get(idOf(name))).sort());
   const bought = (expected.left ?? []).filter(({ why }) => why === 'no active bill').map(({ item }) => item);
   const said = ok ? `${data.bought ?? ''} ${data.no_bill ?? ''}` : message.split('\n').find((line) => line.startsWith('No bill of materials')) ?? '';
-  // Where nothing was made because no bill is active, the app does not say which drafts ask for a part, and the second calculation does.
-  if (!ok && bought.length === 0) expect(expected.partly ?? [], message).toEqual([]);
   for (const { code } of await room.rows('erp_item')) expect(new RegExp(`\\b${code}\\b`).test(said), `${code}: ${said}`).toBe(bought.includes(code));
 };
 /** The hourly check finds the same usable and projected quantities, and suggests the same. */

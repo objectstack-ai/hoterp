@@ -274,4 +274,66 @@ describe('Purchase requests, the worked examples', () => {
       await active(true);
     }
   });
+
+  describe('EX-02-147 a warehouse for the lines without one', () => {
+    let lines: string[];
+    let number: string;
+    let draft: string;
+    /** DESK, SCREW for SHOP which stands for STORE, ASSEMBLY for TRANSPORT and OIL for CHAIR. */
+    beforeEach(async () => {
+      ({ lines, number } = await room.requested([['DESK', 10, { warehouse: null }], ['SCREW', 500, { warehouse: 'SHOP' }], ['ASSEMBLY', 1], ['OIL', 6, { warehouse: null }]]));
+      await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'OIL', quantity: 6, warehouse: 'MAIN', purchase_request_line: lines[3] }] } as never);
+      [{ number: draft }] = await room.purchaseOrders();
+    });
+
+    it('is written on the draft and on the request', async () => {
+      const answer = await room.order(lines, 'MILL', 'purchasing', 'MAIN');
+      const [, made, ...others] = await room.purchaseOrders();
+      expect(others).toEqual([]);
+      expect(made).toMatchObject({ supplier: 'MILL', lines: [['DESK', 'MAIN', 10, piece], ['SCREW', 'SHOP', 500, piece], ['ASSEMBLY', null, 1, UNITS.hour]] });
+      expect(await room.placesOf(lines)).toEqual(['MAIN', 'SHOP', null, null]);
+      expect(answer.data).toEqual({ made: [{ order: made.number, supplier: expect.any(String), lines: '3' }], on_drafts: [{ line: `${number} · 4 OIL`, drafts: draft }] });
+
+      expect(await room.call('purchasing', 'PATCH', `/data/erp_purchase_order_line/${made.links[0].id}`, { quantity: 6 })).toMatchObject({ ok: true });
+      await room.did('purchase', 'confirm', made);
+      expect(await room.stillAsked(lines[0])).toEqual([6, 4]);
+      // *Projected* is 10 at MAIN: to 100, 90 are suggested.
+      await room.requestLow([await room.level('DESK', 50, 100)]);
+      expect((await room.requests())[1].lines).toEqual([['DESK', 'MAIN', 90, piece]]);
+    });
+
+    it('an inactive one is refused, and nothing is made or written', async () => {
+      room.know('CLOSED', (await room.create('masterData', 'erp_warehouse', { code: 'CLOSED', name: 'Closed', keeper: (await room.rows('erp_warehouse', { code: 'MAIN' }))[0].keeper, active: false })).id);
+      expect(await room.order(lines, 'MILL', 'purchasing', 'CLOSED')).toMatchObject({
+        ok: false, status: 409, code: 'NOTHING_TO_ORDER', message: 'Nothing was ordered, because CLOSED is inactive. Choose another warehouse.',
+      });
+      expect([(await room.purchaseOrders()).length, await room.placesOf(lines)]).toEqual([1, [null, 'SHOP', null, null]]);
+    });
+
+    it('when the field stays empty, the lines without one are left alone', async () => {
+      const answer = await room.order(lines, 'MILL');
+      expect((await room.purchaseOrders())[1].lines).toEqual([['SCREW', 'SHOP', 500, piece], ['ASSEMBLY', null, 1, UNITS.hour]]);
+      expect(answer.data).toMatchObject({ no_warehouse: `${number} · 1 DESK`, on_drafts: [{ line: `${number} · 4 OIL`, drafts: draft }] });
+      expect(await room.placesOf(lines)).toEqual([null, 'SHOP', null, null]);
+    });
+  });
+
+  it('EX-02-148 left alone, and asked for already', async () => {
+    await prefers('SCREW', null);
+    const level = await room.level('SCREW', 5, 10);
+    await room.draftOrder('purchase', { with: 'PAINTCO', lines: [{ item: 'SCREW', quantity: 4 }] });
+    const [{ number }] = await room.purchaseOrders();
+    const without = await room.orderLow([level]);
+    expect(without).toMatchObject({ ok: false, code: 'NOTHING_TO_ORDER' });
+    expect(without.message).toContain('No active supplier is preferred for SCREW @ MAIN.');
+    expect(without.message).toContain(`These drafts already ask for a part of SCREW @ MAIN: ${number}.`);
+    expect(await room.purchaseOrders()).toHaveLength(1);
+    // With a supplier for something else, the window says it.
+    await prefers('OIL', 'PAINTCO');
+    const other = await room.orderLow([level, await room.level('OIL', 5, 10)]);
+    expect(other.data).toMatchObject({ no_supplier: 'SCREW @ MAIN', part_on_drafts: [{ item: 'SCREW', warehouse: 'MAIN', drafts: number }] });
+    const chosen = await room.orderLow([level], 'PAINTCO');
+    expect((await room.purchaseOrders()).at(-1)!.lines).toEqual([['SCREW', 'MAIN', 6, piece]]);
+    expect(chosen.data).toMatchObject({ partly: [{ item: 'SCREW', drafts: number }] });
+  });
 });

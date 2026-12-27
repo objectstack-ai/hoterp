@@ -47,13 +47,18 @@ export const requesting = (room: Orderroom) => {
       return request;
     },
     /** *Order* on ticked lines of requests, and *Order* and *Request* on ticked levels. */
-    order: (lines: string[], supplier?: string, by: Role | User = 'purchasing') =>
-      room.pressTicked('erp_purchase_request_line', 'erp_order_requested', lines, by, supplier ? { supplier: room.idOf(supplier) } : {}),
+    order: (lines: string[], supplier?: string, by: Role | User = 'purchasing', warehouse?: string) =>
+      room.pressTicked('erp_purchase_request_line', 'erp_order_requested', lines, by, { ...(supplier ? { supplier: room.idOf(supplier) } : {}), ...(warehouse ? { warehouse: room.idOf(warehouse) } : {}) }),
     orderLow: (levels: string[], supplier?: string) =>
       room.pressTicked('erp_reorder_level', 'erp_order_low_stock', levels, 'purchasing', supplier ? { supplier: room.idOf(supplier) } : {}),
     requestLow: (levels: string[], by: Role | User = 'employee') => room.pressTicked('erp_reorder_level', 'erp_request_low_stock', levels, by),
     level: async (item: string, minimum: number, target: number, warehouse = 'MAIN'): Promise<string> =>
       (await room.create('manager', 'erp_reorder_level', { item: room.idOf(item), warehouse: room.idOf(warehouse), minimum, target })).id,
+    /** Where the lines of requests go, by the codes of the warehouses. */
+    async placesOf(lines: string[]) {
+      const rows = new Map((await room.rows('erp_purchase_request_line')).map((line) => [line.id, line.warehouse]));
+      return lines.map((id) => code(rows.get(id) ?? null));
+    },
     status: async (id: string) => (await room.rows('erp_purchase_request', { id }))[0]?.status,
     /** Ordered and open of a line. Null while it is on a draft. */
     async stillAsked(id: string) {
