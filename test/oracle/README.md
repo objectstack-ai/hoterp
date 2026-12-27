@@ -194,6 +194,8 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   anew when one of them changes. An *opening* document shows none until Post, which takes its date.
 - **The number from before** of an *opening* document is `reference` on the sales side and `number` on the purchase side. `importOpening(rows, as)`
   answers for each row of a file; a row needs its date, and two rows with the same number are both refused. `items`, `statement` and the matches of an export carry it too.
+- A row of `statement` has its `place`, in the order in which rows stand on one day (rule 84): *bill*, *credit*, *payment*, *write-off*, and the two kinds of
+  reversal. An Undo that a reversal makes has that of the reversal, any other that of the write-offs. The numbers in the app are others, so compare the places.
 - **A corrected rate:** `saveExchangeRate` for a currency and a day that are there overwrites the rate. `reverseBill` is refused with rule 59
   while no day has the rate of the original; `rate` of `showBill` is that rate. The story corrects rates, meets the refusal, enters the
   old rate, reverses, and corrects it again. When the platform takes over the rate of the original (objectstack issue 45512), this refusal goes.
