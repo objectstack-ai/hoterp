@@ -1153,6 +1153,13 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     toCredit: (goods: Goods) => formatDecimal(toCredit(goods)),
     /** What is billed and has not come (rule 70). */
     billedNotHere: (goods: Goods) => formatDecimal(notBelowZero(billed(goods) - net(goods))),
+    /** How far an order of either kind is billed: *all* once what was kept and what is still to come is (*Documents*). */
+    howFarBilled: (id: string): 'nothing' | 'partly' | 'all' => {
+      const order = orderOf(id);
+      const goods = order.lines.map((line) => ({ line, of: { order: id, line: line.line } }));
+      if (goods.every(({ of }) => billed(of) === 0n)) return 'nothing';
+      return goods.every(({ line, of }) => billed(of) >= net(of) + trade.openOf(order, line)) ? 'all' : 'partly';
+    },
     /** Tax and total with tax of an order as it stands, and its deposit (rules 53 and 61). */
     orderTotals: (id: string) => {
       const order = orderOf(id);
