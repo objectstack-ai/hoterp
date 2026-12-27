@@ -27,10 +27,10 @@ stage 6 does not depend on production and may run beside stage 4.
 
 ## Where it stands
 
-As of 2026-12-26. **No version is released yet.** Stock, production, planning with outside work, and equipment are finished and accepted; what their
+As of 2026-12-27. **No version is released yet.** Stock, production, planning with outside work, and equipment are finished and accepted; what their
 goods and their work cost comes in the version after the first. On ObjectStack 19.0.0
 a typed 1.05 is stored as 15 in a table of lines ([objectstack#45072](https://github.com/objectstack-ai/objectstack/pull/45072)), so the first
-version waits for the platform's next official one. A stage with open cards has a
+version is built on the platform's preview version, `next`, which has the repair. A stage with open cards has a
 tracking issue, which lists them; today those are [stage 2's](https://github.com/objectstack-ai/hoterp/issues/62),
 [equipment's](https://github.com/objectstack-ai/hoterp/issues/87), [production's](https://github.com/objectstack-ai/hoterp/issues/86),
 [quality's](https://github.com/objectstack-ai/hoterp/issues/236), [stage 3's](https://github.com/objectstack-ai/hoterp/issues/108) and
@@ -65,15 +65,19 @@ The parts for the version after it may be built meanwhile. No menu of 0.3.0 show
 
 ### What has to pass before it
 
-**HotERP is tested on the platform's preview version, `next`, and its first version is built on the platform's next official one** (product
-owner's decision, 2026-12-25). That one has no date yet, so no work waits for it: every stage is built and accepted on `next`. There is no
-preview of HotERP.
+**HotERP is built, tested and released on the platform's preview version, `next`** (Yibo Wang, 2026-12-27: 「暂时不发正式版，你就用 next 版开发」,
+and to the question whether 0.3.0 may be released on it: 「可以,用 next 版发布」). This takes the place of the decision of 2026-12-25 that
+the first version waits for the platform's next official one. `next` may have faults that the platform has not found yet, so the release notes
+name the exact version that is used. There is no preview of HotERP.
+
+**The code of 0.3.0 is frozen before it is released**, once [#636](https://github.com/objectstack-ai/hoterp/pull/636) and
+[#611](https://github.com/objectstack-ai/hoterp/pull/611) are merged. Other changes wait for the version after it.
 
 **The code moves to TypeScript functions first** ([#338](https://github.com/objectstack-ai/hoterp/issues/338)). On 19.0.0 the text of an
 action or a hook had to be written as a string; `next` takes exported functions, which are checked, shared and tested like any other code. The
 product owner decided on 2026-12-25 to convert what is there now, area by area, and not after the release. No rule and no result changes.
 
-What has to pass on `next` before the first version is the building session's list, not part of these decisions:
+What has to pass before the first version is the building session's list, not part of these decisions:
 
 1. `main` runs on it, and every check of CI is green.
 2. 1.05, 0.05, 10.005 and 100.007, typed key by key into the lines of a movement, a count and an order, are read back unchanged.
@@ -85,11 +89,11 @@ What has to pass on `next` before the first version is the building session's li
 5. Every part that 0.3.0 holds is accepted on a clean installation. The installation with Docker is no part of these acceptances.
 6. After the conversion the full run and 4 are repeated, because the code that answers is another one. Stock and equipment were accepted before it
    and get a short round.
-7. All checks of HotERP pass on the very commit of the platform that is to be published, because it holds changes that `next` does not.
+7. All checks of HotERP pass on the frozen commit, with the version of `next` that its `package.json` names.
 8. Every menu has been looked through, and none shows a page of costs, margins, closing or the export that is not finished.
 9. One more week of nights of the plan agrees with the second calculation, on the commit that is released ([how](stages/05/acceptance.md#a-week-of-nights)).
 
-On the official version the update and a short round of the rest are repeated before the release. **The installation with Docker is tried once, when
+On the frozen commit the update and a short round of the rest are repeated before the release. **The installation with Docker is tried once, when
 everything is developed** (decided on 2026-12-26 for repo:hoterp@os-wangyibo).
 
 ## Whose design each stage follows
@@ -143,8 +147,8 @@ Odoo sets the bar for simplicity. What may be read, and by whom, is in [`AGENTS.
 - **The first version is self-hosted on PostgreSQL.**
 - **No Docker image of the platform's `next` is made**, so the installation with Docker is tried on the official version only. (Product owner,
   2026-12-25: 「为什么需要镜像？」, 「你只需要满足开发就可以」)
-- **The product owner publishes the platform's official version**, once everything of HotERP passes on `next`. (2026-12-25:
-  「你都测试通过我会发正式版」) A new `next` may be made when HotERP needs one. (「发版本我还没开始安排，你需要的话可以发next」)
+- **HotERP does not wait for an official version of the platform.** None is published for now. (Yibo Wang, 2026-12-27:
+  「暂时不发正式版，你就用 next 版开发」) A new `next` may be made when HotERP needs one. (「发版本我还没开始安排，你需要的话可以发next」)
 - **One app package** for all stages. The platform does not let independent packages relate their data, and customers install one thing.
 - **Document numbers are unique and increasing, not gapless.** That is what the platform's auto-number promises.
 

@@ -92,7 +92,7 @@ There are three findings:
 - [#536](https://github.com/objectstack-ai/hoterp/issues/536): the owner of the installation can delete an inspection or held goods. The pieces then stay blocked and nobody can let them go. Repaired since, and tried again.
 - [#537](https://github.com/objectstack-ai/hoterp/issues/537): two small things on the screens. Repaired since, and tried again.
 
-HotERP is not to be released before the platform's next official version, for the reason given in the [acceptance of equipment](../06-equipment/acceptance.md).
+HotERP is not to be released on ObjectStack 19.0.0, for the reason given in the [acceptance of equipment](../06-equipment/acceptance.md). Yibo Wang decided on 2026-12-27 that the first version is released on the platform's `next` ([roadmap](../../ROADMAP.md#what-has-to-pass-before-it)).
 
 - **Commit:** `2fe02376d912ef5986e4616018e8062ef499d93f`, on ObjectStack `0.0.0-next-20261226081131`, PostgreSQL 17.12, 4 CPUs, 15 GB.
 - **Day:** 2026-12-26, UTC.
@@ -202,7 +202,7 @@ The two things about the platform that the card asked to try again need no card 
 (*Where a sign-in lands*). The loader of demo data now loads records that name each other in a circle; it was tried with [three](acceptance/6q2/scripts/circle.test.ts.txt).
 
 **Not verified:** Docker, which is tried once when the version is complete; a real phone and a printer; the examples one by one on the screens, where only the walk of check 6 was done; an official
-version of the platform; what `main` got after the commits named here, beyond what the tables above say was tried again. The design promises the last of these. Before the release, checks 1 to 4 and the scripts of outputs 14 to 21 are run once more on the commit that is released, on the official version of the platform, and their output is linked here.
+version of the platform; what `main` got after the commits named here, beyond what the tables above say was tried again. The design promises the last of these. Before the release, checks 1 to 4 and the scripts of outputs 14 to 21 are run once more on the commit that is released, and their output is linked here.
 
 ### How it was done
 

@@ -14,10 +14,9 @@ You host it yourself, on PostgreSQL. The whole application is readable definitio
 
 [What works today](#what-works-today) · [Try it](#try-it) · [Install it](#install-it-for-your-company) · [Roadmap](docs/ROADMAP.md) · [Contribute](#contribute)
 
-> **No version is released yet.** Stock is finished and accepted. The first version waits for the platform's next official version, because on the
-> current one a number such as 1.05 that is typed into a table of lines can be stored as 15. Until the first version
-> HotERP is for trying, not for running your business on it. Purchasing and sales, production, quality and maintenance can be tried too,
-> but are not accepted yet.
+> **No version is released yet.** Stock is finished and accepted. The first version is built on a preview version of the platform, and comes when all of
+> it is accepted and has been tried once more on the commit that is released. Until then HotERP is for trying, not for running your business
+> on it. The other parts can be tried too, and the roadmap says which of them are accepted.
 
 ![The On Hand list of a furniture maker: each item with its code, warehouse, quantity and unit, and the batch and expiry date where the item has them.](docs/images/on-hand.png)
 

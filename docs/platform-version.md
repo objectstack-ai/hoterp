@@ -1,6 +1,7 @@
 # Taking another version of the platform
 
-HotERP names one exact version of ObjectStack, and everything in the repository belongs to that version. This page says what changes with it, what is
+HotERP names one exact version of ObjectStack, and everything in the repository belongs to that version. It may be a `next`, for a release too
+([roadmap](ROADMAP.md#what-has-to-pass-before-it)). This page says what changes with it, what is
 checked before it is merged, and how a commit of the platform is tried that is not published. [#275](https://github.com/objectstack-ai/hoterp/pull/275)
 did it once and is the example.
 

@@ -236,7 +236,7 @@ Repaired since, and not tried again here: [#363](https://github.com/objectstack-
 - **Attached files** in backup and restore, with the same step.
 - **A real phone, scanner or printer.** Papers were looked at as PDF, the phone was a browser.
 - **What a customer meets in the first weeks**, beyond the checks above: writing the company's own name on the papers, price lists and supplier items on the screens, adding
-  people in Setup, reversing on the screens, papers in Chinese, work in the updated company, and a time zone east of UTC. They are tried with the official version.
+  people in Setup, reversing on the screens, papers in Chinese, work in the updated company, and a time zone east of UTC. They are tried on the commit that is released.
 - **Three people of the README's table** in the demo company: Dana's count, Priya's import and the administrator.
 - **PostgreSQL 17**, which the compose file starts; here it was 16, and 17.12 in the heavy round on `31ac0885`. With the same step.
 - **The manual, sentence by sentence.** Its labels were checked, and what it tells people to do was done in checks 1, 3 and 8.
