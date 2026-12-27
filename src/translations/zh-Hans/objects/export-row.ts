@@ -52,7 +52,7 @@ export const erp_export_row: ObjectTranslationData = {
       label: '用途',
       options: {
         stock: '库存', received_not_billed: '已收货未开账单', billed_not_here: '已开账单未到货', own_use: '自用', samples: '样品', scrap: '报废', count_differences: '盘点差异', brought_back: '自用退回', opening_stock: '期初库存和外部已结',
-        production: '生产', added_cost: '附加成本', cost_of_goods: '销售成本', other: '其他原因，以及没有账单的附加成本', sent_back: '退给供应商的货物：与原成本的差额', exchange_rates: '供应商贷项单的汇率差额', credited_short: '贷项不足',
+        production: '生产', added_cost: '附加成本', cost_of_goods: '销售成本', other: '其他原因，以及没有账单的附加成本', sent_back: '退给供应商的货物：与原成本的差额', exchange_rates: '供应商贷项单的汇率差额', credited_short: '贷记不足',
       },
     },
     debit: { label: '借方' },

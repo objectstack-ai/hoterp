@@ -1,6 +1,6 @@
 ---
 title: To Your Accounting Software
-description: Files with bills, credits, payments and what they settled, for the software your bookkeeper uses.
+description: Files with bills, payments, what they settled and what goods cost, for the software your bookkeeper uses.
 order: 12
 ---
 
@@ -20,6 +20,7 @@ Ask your accountant for the names or numbers of their accounts, and enter them. 
 | Sales | **Account for Sales** of the item group | Accounts manager |
 | Services that you buy | **Account for Purchases** of the item group | Accounts manager |
 | Goods for stock that you buy | **Account for Cost of Goods** in **HotERP Settings** | Accounts manager |
+| What goods cost | the other accounts in **HotERP Settings**: stock, scrap, own use and so on | Accounts manager |
 | Freight, rent and the like | the bill category | Accounts manager |
 | Bank and till | the money account | Accounts manager |
 | Tax | **Code in the Accounting Software** of the tax rate | Accounts manager |
@@ -59,6 +60,7 @@ There is a file only where there is something to say. A very long spreadsheet co
 | **Tax on …** | the tax of each bill by rate | For the tax return |
 | **Payments Received**, **Payments Made** | each payment with its money account, and what it settled | Compares them with the bank statement |
 | **Matches and Write-Offs** | which credit or payment closed which bill, and what was given up and why | Closes the same items there |
+| **Cost Journal** | what goods cost, for each month that was closed: see [below](#the-cost-journal) | Books it as one entry a month |
 | **Invoices for QuickBooks Online**, **By Hand in QuickBooks Online** | see [below](#quickbooks-online) | |
 
 **Credits and reversals.** A credit has its amounts above zero, as on paper, and its **Kind** says *Credit*. The reversal of a document has a minus, and **Reverses** names the document. An **Undo** in the
@@ -68,7 +70,25 @@ matches has a minus too.
 
 **Items from before.** Where a payment settled an *opening* item, that stands under **Settled Opening Items**, with the number it had in the old system in brackets.
 
-What goods cost is not in the files yet.
+## The Cost Journal
+
+Bills say what you bought and sold. They do not say what is still on the shelf, or what was scrapped. The cost journal does: one entry for each month, with debit and credit, that comes to zero.
+
+It is made only of months that are [closed](./erp_money_closing.md). So close the month first, and then make an export through its last day. A month that is not closed gets its journal in a later export.
+
+The bills book all goods for stock to **cost of goods** when they are bought. The journal moves what is still there from cost of goods to **stock**, and the rest to where it went. Together they leave in cost of
+goods what the sold goods cost.
+
+**For** says what a line is about. Most lines have the account that you entered in the settings. These have none, and your accountant decides where they go. Most leave them in cost of goods:
+
+| For | What it is |
+|---|---|
+| **Reason Other, and Added Cost without a Bill** | goods that left or came with the reason *other*, and costs that you added without naming a bill |
+| **Goods Sent Back: Difference from What They Cost** | goods went back to a supplier at the average, and the supplier credited another amount |
+| **Exchange Rates of Suppliers' Credits** | a credit has another exchange rate than its bill |
+| **Credited Short** | everything on a line was sent back, and the supplier did not credit all of it |
+
+**A month that was opened again.** When you reopen a month that was exported, change something and close it again, the next export has a journal with only the difference. Nothing has to be taken back.
 
 ## QuickBooks Online
 
@@ -78,6 +98,7 @@ there. So begin with one file, and look at the result.
 1. In QuickBooks Online, switch on custom transaction numbers. Otherwise it gives the bills numbers of its own.
 2. Import one file after the other. Say which column is which where it asks, and that dates are written year, month, day.
 3. Then take **By Hand in QuickBooks Online** and enter what stands there. Its import does not take credits, reversals, bills with a line below zero, payments or matches, and there is no file for suppliers' bills yet.
+   The **Cost Journal** is entered by hand too, as a journal entry.
    Payments often come from the bank connection already: do not enter those twice.
 
 **In the United States**, QuickBooks Online does not import invoices once sales tax is set up there. Use the other spreadsheets instead.
