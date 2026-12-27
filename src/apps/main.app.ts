@@ -28,9 +28,7 @@ const READS_MONEY = "current_user.can('erp_money_account', 'read')";
 /** Accounts, its manager and Purchasing: what a supplier billed and has not sent is for them. Others read the lines of orders and movements too. */
 const READS_SUPPLIERS_BILLS = "current_user.can('erp_purchase_bill', 'read')";
 
-/** An entry that would stand in two places stands for each person in one of them (docs/stages/01/design.md, *Screens*). These say in which. They place an entry and protect nothing. */
-const ON_THE_SHOP_FLOOR = "'erp_shop_floor' in current_user.positions";
-const INSPECTS = "'erp_inspector' in current_user.positions";
+/** An entry that would stand in two places stands for each person in one of them (docs/stages/01/design.md, *Screens*). This says in which. It places an entry and protects nothing. */
 const ORDERS_OUTSIDE_WORK = "'erp_purchasing' in current_user.positions && !('erp_production' in current_user.positions)";
 
 type Entry = NonNullable<UI.App['navigation']>[number];
@@ -112,7 +110,7 @@ const PRODUCTION: Entry[] = [
     icon: 'layout-dashboard',
     requiredPermissions: ['erp_see_short_materials'],
   },
-  { id: 'nav_to_do_production', type: 'object', objectName: 'erp_work_order_operation', viewName: 'to_do', label: 'To Do', icon: 'list-checks', visible: `!(${ON_THE_SHOP_FLOOR})` },
+  { id: 'nav_to_do', type: 'object', objectName: 'erp_work_order_operation', viewName: 'to_do', label: 'To Do', icon: 'list-checks' },
   { id: 'nav_work_orders', type: 'object', objectName: 'erp_work_order', label: 'Work Orders', icon: 'factory' },
   {
     id: 'nav_short_materials',
@@ -271,7 +269,7 @@ const COSTS: Entry[] = [
 const QUALITY: Entry[] = [
   // A dashboard and a report are not hidden by themselves from who may not read what they show.
   { id: 'nav_quality_home', type: 'dashboard', dashboardName: 'erp_quality_home', label: 'Overview', icon: 'layout-dashboard', visible: readsInspections },
-  { id: 'nav_inspections', type: 'object', objectName: 'erp_inspection', viewName: 'to_inspect', label: 'Inspections', icon: 'search-check', visible: `!(${INSPECTS})` },
+  { id: 'nav_to_inspect', type: 'object', objectName: 'erp_inspection', viewName: 'to_inspect', label: 'Inspections', icon: 'search-check' },
   { id: 'nav_held_goods', type: 'object', objectName: 'erp_hold', viewName: 'open', label: 'Held Goods', icon: 'octagon-pause' },
   { id: 'nav_inspection_plans', type: 'object', objectName: 'erp_inspection_plan', label: 'Inspection Plans', icon: 'clipboard-list' },
   {
@@ -317,9 +315,6 @@ const mainApp: UI.App = {
   ],
   navigation: inThisVersion([
     { id: 'nav_home', type: 'dashboard', dashboardName: 'erp_stock_home', label: 'Home', icon: 'house' },
-    // On a phone these two are one tap away for whoever has nothing else to do all day. The others find them in their groups.
-    { id: 'nav_to_do', type: 'object', objectName: 'erp_work_order_operation', viewName: 'to_do', label: 'To Do', icon: 'list-checks', visible: ON_THE_SHOP_FLOOR },
-    { id: 'nav_to_inspect', type: 'object', objectName: 'erp_inspection', viewName: 'to_inspect', label: 'Inspections', icon: 'search-check', visible: INSPECTS },
     module('nav_sales', 'Sales', 'shopping-cart', SALES),
     module('nav_purchasing', 'Purchasing', 'clipboard-list', PURCHASING),
     module('nav_stock', 'Stock', 'boxes', STOCK),

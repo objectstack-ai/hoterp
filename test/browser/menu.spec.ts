@@ -7,8 +7,8 @@ const REPORTS = {
   stock: ['Ledger', 'Stock on a Past Date', 'Batches Expiring Soon'],
   maintenance: ['Standstills by Month', 'Work Done by Machine', 'Cost of Outside Work', 'Parts Taken', 'Parts Brought Back', 'Parts Taken by Job', 'Parts Brought Back by Job'],
 };
-/** What stands outside every group before the first one, the groups that are named here with all their entries in order, and entries that this person has elsewhere or not at all. */
-const MENUS: { who: string; positions: string[]; first?: string[]; groups: Record<string, string[]>; without?: string[] }[] = [
+/** The groups that are named here with all their entries in order, and entries that this person has elsewhere or not at all. */
+const MENUS: { who: string; positions: string[]; groups: Record<string, string[]>; without?: string[] }[] = [
   {
     who: 'Sales', positions: ['erp_sales'], without: ['Planning'],
     groups: { Sales: ['Overview', 'Customers', 'Sales Orders', 'To Deliver', 'Deliveries', 'Prices', 'Late for Customers'] },
@@ -34,16 +34,16 @@ const MENUS: { who: string; positions: string[]; first?: string[]; groups: Recor
     },
   },
   {
-    who: 'somebody who buys, plans the workshop and stands in it', positions: ['erp_purchasing', 'erp_production', 'erp_shop_floor'], first: ['To Do'],
+    who: 'somebody who buys, plans the workshop and stands in it', positions: ['erp_purchasing', 'erp_production', 'erp_shop_floor'],
     groups: {
       Purchasing: ['Overview', 'Suppliers', 'Purchase Requests', 'To Order', 'Purchase Orders', 'To Receive', 'Receipts', 'Supplier Items'],
       Production: [
-        'Overview', 'Work Orders', 'Short Materials', 'Reserved Materials', 'Issues and Returns', 'Production Reports', 'Outside Work', 'Bills of Materials', 'Work Centers',
+        'Overview', 'To Do', 'Work Orders', 'Short Materials', 'Reserved Materials', 'Issues and Returns', 'Production Reports', 'Outside Work', 'Bills of Materials', 'Work Centers',
         'Reports: Materials Used, Minutes Used',
       ],
     },
   },
-  { who: 'an inspector', positions: ['erp_inspector'], first: ['Inspections'], groups: { Quality: ['Overview', 'Held Goods', 'Inspection Plans', 'Reports: Supplier Quality, Workshop Quality, Reasons'] } },
+  { who: 'an inspector', positions: ['erp_inspector'], groups: { Quality: ['Overview', 'Inspections', 'Held Goods', 'Inspection Plans', 'Reports: Supplier Quality, Workshop Quality, Reasons'] } },
   {
     who: 'a quality manager', positions: ['erp_quality_manager'],
     groups: { Quality: ['Overview', 'Inspections', 'Held Goods', 'Inspection Plans', 'Reports: Supplier Quality, Workshop Quality, Reasons'] },
@@ -113,7 +113,7 @@ const byGroup = (entries: string[]) => {
   return groups;
 };
 
-for (const { who, positions, first = [], groups, without = [] } of MENUS)
+for (const { who, positions, groups, without = [] } of MENUS)
   test(`the menu of ${who}`, async ({ page }) => {
     await openAs(page, app, people[who], positions.length ? 'dashboard/erp_stock_home' : '');
     await expect(menuOf(page).getByRole('link', { name: 'User Manual' })).toBeVisible();
@@ -122,7 +122,7 @@ for (const { who, positions, first = [], groups, without = [] } of MENUS)
     await expect(groupsOf(page, { expanded: true })).toHaveCount(0);
     const entries = await readAll(page);
     const menu = byGroup(entries);
-    expect(menu['']).toEqual(['Home', ...first]);
+    expect(menu['']).toEqual(['Home']);
     for (const [group, itsEntries] of Object.entries(groups)) {
       const mine = group === 'Master Data' ? menu[group].slice(0, itsEntries.length) : menu[group]; // what follows the last group stands outside it
       expect({ [group]: mine }).toEqual({ [group]: itsEntries });
@@ -144,12 +144,14 @@ test('the group of the page that is open opens by itself, one inside a group too
 const { defaultBrowserType: _, ...phone } = devices['iPhone 13'];
 test.describe('on a phone', () => {
   test.use(phone);
-  for (const [who, name, view] of [['the shop floor', 'To Do', 'erp_work_order_operation/view/to_do'], ['an inspector', 'Inspections', 'erp_inspection/view/to_inspect']] as const)
-    test(`${name} is one tap away for ${who}`, async ({ page }) => {
+  for (const [who, group, name, view] of [['the shop floor', 'Production', 'To Do', 'erp_work_order_operation/view/to_do'], ['an inspector', 'Quality', 'Inspections', 'erp_inspection/view/to_inspect']] as const)
+    test(`${who} finds ${name} under ${group}`, async ({ page }) => {
       await openAs(page, app, people[who], '');
       const entry = page.getByRole('link', { name, exact: true }).filter({ visible: true });
-      await expect(entry).toHaveCount(1);
-      await entry.tap();
+      await expect(async () => {
+        if (!(await entry.isVisible())) await page.getByRole('button', { name: new RegExp(`^${group}`) }).tap({ timeout: 2000 });
+        await entry.tap({ timeout: 2000 });
+      }).toPass();
       await expect(page).toHaveURL(new RegExp(view));
     });
 });
