@@ -7,8 +7,8 @@ import { notice, stages } from '@/.collected/home.json';
 
 /** What this page takes from the README and the roadmap, by its English. */
 const COLLECTED: Record<string, string> = {
-  "No version is released yet. Stock is finished and accepted. The first version waits for the platform's next official version, because on the current one a number such as 1.05 that is typed into a table of lines can be stored as 15. Until the first version HotERP is for trying, not for running your business on it. Purchasing and sales, production, quality and maintenance can be tried too, but are not accepted yet.":
-    '尚未发布任何版本。库存已经完成并通过验收。第一个版本要等平台的下一个正式版，因为目前的正式版有个问题：在明细表里输入 1.05 这样的数字，可能会存成 15。第一个版本发布之前，HotERP 只供试用，请不要用它管理实际业务。采购和销售、生产、质量、设备维护也可以试用，但尚未验收。',
+  "This is a preview version. HotERP is still being developed, and no version is released yet. Try it, but do not run your business on it before it has passed its final acceptance: nobody promises until then that your data survives an update.":
+    '当前为预览版。HotERP 仍在开发，还没有发布任何版本。可以试用，但在通过最终验收之前，请不要用它管理实际业务：在那之前，没有人保证更新后你的数据还在。',
 
   Stock: '库存',
   'items, units, warehouses, customers, suppliers; spreadsheet import; receipts, issues, transfers, counts, batches, low-stock reminders':
@@ -147,7 +147,7 @@ export const zh: HomeText = {
   yours: {
     title: '自己部署，也可以自己改',
     parts: [
-      ['在你自己的服务器上', '用 Docker 和 PostgreSQL 运行。数据留在你手里，Apache-2.0 许可证允许你使用和修改全部代码。', '安装', '/zh-Hans/docs/install'],
+      ['在你自己的服务器上', '用 PostgreSQL 保存数据。数据留在你手里，Apache-2.0 许可证允许你使用和修改全部代码。', '在自己的电脑上试用', '/zh-Hans/docs/try'],
       ['定义写在文件里，看得懂', '在文件里加一个字段，数据库、API 和界面上就都有了。你可以自己加，也可以让 AI 编程助手来加。', '动手修改', '/zh-Hans/docs/change'],
       [
         '也可以交给 AI 来改',

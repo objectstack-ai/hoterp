@@ -1,6 +1,6 @@
 ---
 title: HotERP Documentation
-description: Try it, install it, and keep your stock with it.
+description: Try it, and see how your company would work with it.
 ---
 
 **New here?** See [what HotERP does](/docs/what), or [try the demo company](/docs/try) on your own computer. It takes four commands.

@@ -3,6 +3,9 @@ title: When Something Is Wrong
 description: What to look at first when HotERP does not start, nobody can sign in, or nothing is checked.
 ---
 
+⚠️ **Not for the preview version.** It is for trying only, and is started with `pnpm dev`, as under [Try the Demo Company](/docs/try). The steps on this page belong
+to an installation with Docker, which comes in a later version.
+
 Start with these commands, in the directory of HotERP:
 
 ```bash
