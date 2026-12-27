@@ -685,6 +685,19 @@ describe('returns and reversals', () => {
     expect(model.ledger().at(-1)).toMatchObject({ batch: 'L1', quantity: '3', reason: 'returned by customer' });
   });
 
+  it('rule 38: a line that somebody adds to a return from a customer names no line of the delivery', () => {
+    bought('P', [['DESK', 10]]);
+    sold('A', [['DESK', 10]]);
+    receive([['P', 1, 10]]);
+    deliver([['A', 1, 10]], { id: 'D' });
+    const save = (more: { returns: number; quantity: number }[]) => model.saveReturn({ id: 'back', of: 'D', lines: [{ line: 1, returns: 1, quantity: 2 }, ...more] });
+    expect(model.proposeReturn('D', 'back')).toEqual({ ok: true, made: ['back'] });
+    expect(save([{ returns: 1, quantity: 1 }])).toEqual(OK);
+    expect(model.postDocument('back')).toEqual(refusedBy(38));
+    expect(save([])).toEqual(OK);
+    expect(model.postDocument('back')).toEqual(OK);
+  });
+
   it('rule 38: a return that was reversed no longer counts', () => {
     holds([['DESK', 5]]);
     sold('A', [['DESK', 5]]);
