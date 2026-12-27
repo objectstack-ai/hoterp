@@ -15,7 +15,7 @@ Accounts can press **Bill**, **Credit**, **Post** and **Pay**. What goes beyond 
 
 1. Find what the paper is for: open the purchase order or the receipt and press **Bill**. For several orders or receipts on one paper, tick them in their list and press **Bill** there. All that came and is
    not billed yet stands under **Money › Received, Not Billed**.
-2. Open the new draft. Enter **Their Bill Number**, the **Bill Date** and the **Total on the Paper**, with tax.
+2. The new draft opens by itself. When there are several, or HotERP has something to tell you about them, a window lists them instead: open each under **Suppliers' Bills**. Enter **Their Bill Number**, the **Bill Date** and the **Total on the Paper**, with tax.
 3. Compare the lines with the paper and change what is different.
 4. Press **Post**. From then on you owe the total.
 
@@ -91,7 +91,10 @@ What was paid in advance for an order is taken off its bill when the bill is pos
 
 ## Is It Paid?
 
-Open the bill. Below its head, **What Is Open** says how much is still open and whether the bill is *Open*, *Partly Paid* or *Paid*. What a credit took off is under **Credited**, not under **Paid**, and a bill
+The list **Suppliers' Bills** says it in the column **Payment**, beside the status: a bill that is paid stays *Posted*. The column is empty on a draft and on what nobody owes. On a phone, it stands on
+the card. The list of bills to customers has the same column.
+
+For more, open the bill. Below its head, **What Is Open** says how much is still open and whether the bill is *Open*, *Partly Paid* or *Paid*. What a credit took off is under **Credited**, not under **Paid**, and a bill
 that only credits settled says *Credited*. The table below names each payment, credit and deposit that was set against the bill, with its date and amount. A bill to a customer says the same.
 
 ## After Posting
