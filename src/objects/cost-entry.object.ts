@@ -18,7 +18,7 @@ export const CostEntry = ObjectSchema.create({
   stageField: false,
   pinOverview: false, // see src/pages/lines.ts
   closedStates: POSTED_CLOSED_STATES,
-  // A phone shows the first three after the number.
+  // A phone shows the first three after the number, but only where a list declares no columns: a card follows the columns of its list.
   highlightFields: ['entry_number', 'kind', 'status', 'amount', 'entry_date', 'reverses'],
   searchableFields: ['entry_number', 'note'],
   enable: { files: true, clone: false },

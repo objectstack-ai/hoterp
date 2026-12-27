@@ -15,7 +15,7 @@ export const CustomerPayment = ObjectSchema.create({
   stageField: false,
   pinOverview: false, // see src/pages/lines.ts
   closedStates: POSTED_CLOSED_STATES,
-  // A phone shows the first three after the number.
+  // A phone shows the first three after the number, but only where a list declares no columns: a card follows the columns of its list.
   highlightFields: ['payment_number', 'customer', 'status', 'amount', 'kind', 'payment_date', 'money_account'],
   searchableFields: ['payment_number', 'reference', 'note'],
   enable: { files: true, clone: false },

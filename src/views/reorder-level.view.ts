@@ -6,11 +6,11 @@ const columns = [
   { field: 'item_code' },
   { field: 'warehouse' },
   { field: 'usable_quantity' },
-  { field: 'held_quantity' },
   { field: 'projected_quantity' },
+  { field: 'suggested_quantity' }, // the last one that a phone shows
+  { field: 'held_quantity' },
   { field: 'minimum' },
   { field: 'target' },
-  { field: 'suggested_quantity' },
   { field: 'checked_at' },
 ];
 

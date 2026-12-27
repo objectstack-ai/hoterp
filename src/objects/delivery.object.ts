@@ -16,7 +16,7 @@ export const Delivery = ObjectSchema.create({
   stageField: false,
   pinOverview: false, // see src/pages/lines.ts
   closedStates: POSTED_CLOSED_STATES,
-  // A phone shows the first three after the number.
+  // A phone shows the first three after the number, but only where a list declares no columns: a card follows the columns of its list.
   highlightFields: ['delivery_number', 'customer', 'status', 'delivery_date', 'warehouse', 'kind', 'reverses'],
   searchableFields: ['delivery_number', 'note'],
   enable: { files: true, clone: false },
