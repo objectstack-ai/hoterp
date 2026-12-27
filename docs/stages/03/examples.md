@@ -2376,3 +2376,93 @@ A bill of 1,000.00. Seventeen people each have a draft payment of 75.00 for it a
 **Answer.** Thirteen are posted, four refused. 25.00 are open. The payments posted have nothing left over.
 
 Rule 63, *How it is posted*.
+
+### EX-03-231 A payment above the amount
+
+*Approve payments above* is 10,000.00 USD. One USD buys 0.92 EUR, and there is no rate for GBP. Accounts enters and posts, each as a draft of
+its own.
+
+| | What | Answer |
+|---|---|---|
+| 1 | 10,000.00 USD to a supplier | posted |
+| 2 | 10,000.01 USD to a supplier | refused: above 10,000.00, the accounts manager approves |
+| 3 | 9,200.00 EUR to a supplier | posted, it is 10,000.00 |
+| 4 | 9,200.01 EUR to a supplier | refused, it is 10,000.01 |
+| 5 | 5.00 GBP to a supplier | refused |
+| 6 | 12,000.00 USD paid back to a customer | refused |
+| 7 | 50,000.00 USD received from a customer | posted |
+| 8 | twice 6,000.00 USD to one supplier on one day | both posted |
+| 9 | The amount in Settings is emptied. The drafts of 2, 4, 5 and 6 | all posted |
+
+Rule 294.
+
+### EX-03-232 In advance, and more than the order
+
+*Approve payments above* is 10,000.00. Two purchase orders of 10 CHAIR at 59.00 with 10 % tax are confirmed, 649.00 each. Of the second, 4 are
+received and billed, 259.60, and the bill is open.
+
+| | What | Answer |
+|---|---|---|
+| 1 | 649.00 for the first order | posted |
+| 2 | 0.01 more for the first order | refused, nothing is left to pay in advance |
+| 3 | 389.41 for the second order | refused: 6 × 59.00 with tax are 389.40 |
+| 4 | 649.00: the bill 259.60, the second order 389.40 | posted |
+| 5 | The amount in Settings is emptied. The draft of 2 | posted |
+
+Rules 62, 63, 294.
+
+### EX-03-233 A bill for something else than goods
+
+*Approve bills without goods above* is 1,000.00. All in USD, and on each the total of the paper agrees.
+
+| | What | Answer |
+|---|---|---|
+| 1 | Freight 909.09, tax 10 % | posted, 1,000.00 |
+| 2 | Freight 910.00, tax 10 % | refused, 1,001.00 |
+| 3 | The accounts manager approves it. It is changed to 920.00 | refused, 1,012.00 |
+| 4 | It is changed to 909.50 | posted, 1,000.45: the approval was for 1,001.00 |
+| 5 | Goods of an order 5,000.00 as ordered, freight 100.00, no tax | posted |
+| 6 | Rent 2,000.00, and −1,200.00 for a month that was paid twice, no tax | posted, 800.00 |
+| 7 | A supplier's credit for rent, 2,000.00 | posted |
+| 8 | *Opening*, 8,000.00, by the accounts manager | posted |
+
+Rules 51, 60, 69, 294.
+
+### EX-03-234 What an approval is for
+
+*Approve payments above* is 10,000.00. A draft of 12,000.00 to Board Mill for a bill of 12,000.00.
+
+| | What | Answer |
+|---|---|---|
+| 1 | Accounts presses *Approve* | refused, and nobody has approved |
+| 2 | The accounts manager, who entered the draft, presses *Approve* | approved, with their name and 12,000.00 |
+| 3 | Copy | the copy needs an approval |
+| 4 | The amount is 11,000.00, that of the line too | still approved |
+| 5 | The amount is 12,000.01 | needs an approval. Back to 12,000.00 it still needs one |
+| 6 | Approved again. A line of 500.00 for an order of Board Mill is added, that of the bill is 11,500.00 | needs an approval |
+| 7 | Approved again, *Take Approval Back*, Post | refused |
+| 8 | Approved again, Post by Accounts | posted, and says who approved |
+| 9 | *Approve* on a draft of 100.00 | it needs none, nothing is written |
+
+Rule 294.
+
+### EX-03-235 One of the ticked has nothing open
+
+A customer has a bill of 50.00 and a credit of 30.00, both open, and a bill of 100.00 that is paid. All three are ticked, *Match*. Then the
+first two only.
+
+**Answer.** The first time it is refused and names the paid bill, and nothing is matched. The second time 20.00 stay open on the bill.
+
+Rule 65.
+
+### EX-03-236 A price smaller than five decimals can say
+
+300,000 gallons of INK, whose base unit is the litre, are ordered at 0.00002 a gallon and received. One gallon is 3.78541 litres. The supplier
+bills 1,000,000 litres.
+
+| | What | Answer |
+|---|---|---|
+| 1 | at 0.00001 a litre | posted, 10.00. The order's price is 0.0000053 a litre, *Bill* would give 0.00001 |
+| 2 | at 0.00002 a litre | refused, needs *Accept difference*: 0.00001 more than *Bill* would give |
+
+Rules 51, 71.

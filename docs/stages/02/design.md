@@ -302,8 +302,12 @@ a line that breaks rule 1 or 2 counts for nothing.
     Submit in place of Confirm and the line's base quantity in place of *ordered*. Lines with nothing left are not on the draft.
     The answer names every draft that asks for a part of what was ticked, whatever its quantity, also when something was made
     beside it; of drafts that the caller may not read it gives only the number. Lines without an item, without an active
-    supplier, or of a stock item without a warehouse are left alone and named in the answer. A supplier that was chosen for all
-    of them and is inactive is refused, and nothing is made.
+    supplier, or of a stock item without a warehouse are left alone and named in the answer, and so is every draft that asks
+    for a part of them already. On lines of requests the dialog also asks for a *warehouse for lines without one*, which may
+    stay empty. A chosen one counts only for ticked lines of stock items that have no warehouse and that no purchase order
+    line names (rule 46): it is written on the line of the request, as *Set Item* writes it, and then on the draft. A line
+    that has a warehouse keeps it, and a line of a service gets none. A supplier or a warehouse that was chosen for all of
+    them and is inactive is refused, and nothing is made or written.
 48. In rule 24 *usable* gives way to **projected**, for what is low and what is suggested: **projected** = usable + open on live
     purchase orders into the warehouse + open on submitted requests for it − open on live sales orders from it. A level is low
     when projected is below the minimum, and the suggestion is target − projected. A level that is not low has no suggestion, and
@@ -362,8 +366,9 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
 
 ## Screens
 
-- **Menu:** Sales (orders, to deliver, reserved, deliveries, prices), Purchasing (requests, orders, to receive, receipts,
-  supplier items).
+- **Menu:** Sales (overview, customers, orders, to deliver, deliveries, prices), Purchasing (overview, suppliers, requests,
+  to order, orders, to receive, receipts, supplier items). *Reserved* is a view beside *To deliver*. How the menu of every
+  stage is built is said in stage 1.
 - Prices and supplier items are sorted by item code. *To deliver* and *To receive* stay sorted by date and store no item code; a
   person narrows them with the filter *Item*.
 - **To deliver** and **To receive** list open order lines with customer or supplier, warehouse and *promised on* or *expected
@@ -376,10 +381,10 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
   **Purchasing Overview**, first under Purchasing: late order lines, submitted requests with something open, live orders left in
   draft. *This week* is from today to Sunday; what was promised before today is late, and in no other tile. **Home stays as
   stage 1 made it:** on a phone a page shows all its numbers before its first list, and those of other areas would push what a
-  stock clerk has to count again out of sight. After sign-in the people of Sales and of Purchasing see their own Overview first,
-  and those of a position of another stage the page that its design names (Production, Shop Floor, Accounts, Equipment); everybody else
-  Home. Who holds several of these positions sees the first of Production, Shop Floor, Accounts, Sales, Purchasing, Equipment that they
-  hold.
+  stock clerk has to count again out of sight. After sign-in the platform's start page comes first. When **HotERP** is
+  opened there, the people of Sales and of Purchasing see their own Overview first, and those of a position of another stage
+  the page that its design names (Production, Shop Floor, Accounts, Equipment); everybody else Home. Who holds several of
+  these positions sees the first of Production, Shop Floor, Accounts, Sales, Purchasing, Equipment that they hold.
 - Receiving and delivering work on a phone. There Deliver and Receive are pressed on the order, on one line, or on several ticked lines. A barcode picks the order
   line of a line that names none: that of the first line of the document with that item, or else the first open line with that
   item on the confirmed orders of that supplier or customer, those for the document's warehouse first, then by order number and

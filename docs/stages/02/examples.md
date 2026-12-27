@@ -1593,3 +1593,28 @@ pack. *Request* on the level.
 first draft too. In the third 2.500025 + 2.499975 = 5: a draft for 5, and the answer names both.
 
 Rules 2, 47, 49.
+
+### EX-02-147 A warehouse for the lines without one
+
+A submitted request has four lines: 10 DESK without a warehouse; 500 SCREW for STORE; one TRANSPORT, a service, without a warehouse; 6 CHAIR
+without a warehouse, which a draft purchase order for MAIN, written by hand, names already. All four are ticked, *Order*, with a supplier and
+the warehouse MAIN for lines without one. In a second case the warehouse chosen is inactive. In a third the field stays empty.
+
+**Answer.** One draft: 10 DESK for MAIN, 500 SCREW for STORE, TRANSPORT without a warehouse. On the request DESK has MAIN now, and SCREW,
+TRANSPORT and CHAIR are as before. CHAIR is left alone; the answer names it and the draft that asks for it. The line of DESK is lowered to 6 and
+the order confirmed: 4 are open on the request. With none on hand and nothing else on order, *projected* of DESK at MAIN is 10.
+
+In the second case it is refused; no draft is made and DESK has no warehouse still. In the third the draft has SCREW and TRANSPORT, and the
+answer names DESK and CHAIR, with the draft for CHAIR.
+
+Rules 46, 47, 48.
+
+### EX-02-148 Left alone, and asked for already
+
+BOLT has no preferred supplier. Its level at MAIN has the minimum 5 and the target 10, and there is none. A draft purchase order to Board Mill
+has 4 BOLT for MAIN. *Order* on the level, first without a supplier, then with Board Mill chosen.
+
+**Answer.** Without a supplier nothing is made; the answer names BOLT, and the draft that asks for 4. With Board Mill a draft for 6, and the
+answer names the first draft too.
+
+Rule 47.

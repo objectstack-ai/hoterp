@@ -41,7 +41,7 @@ start at 51. Changes to the earlier stages are listed under *What changes in sta
 | `erp_money_account` | name, kind (bank, cash, card, other), currency, account in the accounting software, active |
 | `erp_customer`, new fields | payment terms, tax rate (optional), credit limit (optional, company currency), on hold |
 | `erp_supplier`, new fields | payment terms, tax rate (optional) |
-| Settings, new fields | accounts in the accounting software for stock, *received, not billed*, *billed, not here*, cost of goods, own use, samples, scrap, count differences, brought back (that of own use when empty), opening stock, production. Of the positions of HotERP only the accounts manager writes them |
+| Settings, new fields | accounts in the accounting software for stock, *received, not billed*, *billed, not here*, cost of goods, own use, samples, scrap, count differences, brought back (that of own use when empty), opening stock, production. Of the positions of HotERP only the accounts manager writes them. And *approve payments above* and *approve bills without goods above* (rule 294) |
 | `erp_item`, `erp_item_group`, new fields | item: tax rate (optional). Group: account for sales and, for services, account for purchases in the accounting software; stock items are bought to *cost of goods*. Both are taken from the nearest group above when empty. Of the positions of HotERP only the accounts manager writes the accounts of a group; every member reads them |
 
 Exchange rates are the platform's (`sys_exchange_rate`): how much of the other currency one unit of the company currency buys,
@@ -68,7 +68,7 @@ from a day on. The accounts manager keeps them and Accounts reads them.
 An order of either kind says how far it is **billed**: *nothing* while nothing is billed on any line; otherwise *all* when on
 every line *billed* is at least *net delivered* + *open*, what was kept and what is still to come, and *partly* when not. So
 an order that was closed short, or of which goods came back for good, is *all* billed once what was kept is. It is written
-whenever one of the three changes, by Close and Reopen too.
+whenever one of the three changes, by Close, by Reopen of any order and by Confirm.
 
 Every document has at most 500 lines, payments and cost entries too; posting refuses more. Every document number has six digits,
 as in stage 1. Orders of both kinds get payment terms, a tax rate per line, tax and a total with tax, and the sales order a
@@ -264,10 +264,11 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     typed, above zero whatever the sign of the item, by default all of it. The last two reasons are for the accounts manager only.
     Amount and write-off together are at most what is open.
 65. **Match** on ticked open items of one party and currency sets what is above zero against what is below, both sides in order of
-    due date (without one, date), then number, until one side is used up. Below zero, deposits are taken after everything else,
-    those of one payment in line order. Credits, reversals of bills, payments, deposits and *opening* items below zero have
-    no due date. A match writes two entries, equal and opposite, dated the latest date among all entries the two items already
-    have; if that day is closed, the first open day.
+    due date (without one, date), then number, until one side is used up. An item with nothing open is refused and named,
+    and nothing is matched. Below zero, deposits are taken after everything else, those of one payment in line order.
+    Credits, reversals of bills, payments, deposits and *opening* items below zero have no due date. A match writes two
+    entries, equal and opposite, dated the latest date among all entries the two items already have; if that day is closed,
+    the first open day.
 66. **Undo** a match or a write-off writes the opposite entries, dated today, and both amounts are open again. A write-off is
     undone by those who may write off with its reason (rule 64). The match of a document with its reversal cannot be undone, and
     an open item of a reversed document takes no other match, payment line or write-off. So on no day is an item open for more
@@ -285,6 +286,33 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     counts with the opposite sign under the payment's own kind: a returned cheque of 100.00 lowers *money received* by 100.00 on
     the day of the reversal, and is exported with −100.00. *Receipt for a payment* is refused for a reversal, and for a payment
     that is reversed.
+
+**Money that goes out**
+
+294. **A large payment, and a large bill without goods, wait for the accounts manager.** Settings has two amounts in the
+    company currency, both empty at first: *approve payments above* and *approve bills without goods above*. Empty means
+    that nobody has to approve, zero that everything of the kind needs it. Post of a draft that needs an approval and has
+    none is refused; the message names the amount of the setting and says that the accounts manager approves.
+    - **A payment** needs it when it takes money out, so when it is paid to a supplier or paid back to a customer, and its
+      amount is above the setting's, converted at the exchange rate in force on its date and rounded. In a currency without
+      a rate for that day it needs it whatever the amount. While *approve payments above* is filled in, a payment to a
+      supplier also needs it, whatever its amount, when a line that names a purchase order is above what is left to pay in
+      advance on that order: what is *to bill* and what is open on it, as last confirmed, with tax, less the deposits of the
+      order that are still open.
+    - **A supplier's bill** needs it when its lines without goods, with their tax, are above the setting's, converted at the
+      rate of the bill (rule 55). Lines below zero are taken off. Its goods lines are for rule 71.
+    - Nobody has to approve a credit, an *opening* or *settled outside* document, money that comes in, or a reversal.
+    - Each payment is looked at by itself, also when several go to one supplier on one day.
+
+    **Approve** on the draft is for the accounts manager only, who may approve what they entered themselves: that keeps a
+    company with one accounts manager working, and what is meant to be checked by a second person is entered by somebody
+    with *Accounts*. It keeps on the document who approved, when, and the amount in the document's own currency: that of the
+    payment, or that of the lines without goods. The approval holds until that amount is higher, until the customer, the
+    supplier, the currency or the kind is another, and on a payment until a line that names an order is added or gets a
+    higher amount. Copy does not take it. On a draft that needs none it says so and writes nothing. **Take Approval Back**
+    takes it off a draft; a posted document keeps it, and is reversed when it was wrong. A draft says whether an approval is
+    *not needed*, *needed* or *given*, as of the last save of it or of one of its lines; Post works it out anew, with the
+    settings and the orders as they are then.
 
 **Suppliers' bills**
 
@@ -316,18 +344,22 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     *Pay* names in its answer the bills whose goods are not all here, with item and quantity; which bill of a line that is
     follows rule 74: what came is laid on the bills posted first.
 71. **Accept difference**, by Purchasing or the accounts manager, is needed when a goods line's *billed* would be above *net
-    received* + *open*, which is what came and was kept and what is still to come, when the price after discount is above the
-    order's as last confirmed (compared per base unit), when the order line has no price, or when an amount or the tax was typed
-    over by more than rule 69 allows. So a bill for goods that are on their way needs nobody (rule 70), one for goods of an
+    received* + *open*, which is what came and was kept and what is still to come, when the price after discount is above
+    the order's as last confirmed, compared per base unit, and above what *Bill* would give the line today, when the order
+    line has no price, or when an amount or the tax was typed over by more than rule 69 allows. What *Bill* would give is
+    the order's price in the unit of the line, rounded to 5 decimals, less the order line's discount. So a price that is
+    higher only because *Bill* rounded it up needs nobody. For a very small price that is a large part of it; whoever has
+    such prices orders in a larger unit. A bill for goods that are on their way needs nobody (rule 70), one for goods of an
     order that was closed without them does, and so does one for goods that went back for good. What an item may exceed its
-    order by (rule 35) counts once it has come. Only the bill being posted is asked about: one that was posted before the order
-    was closed, or before the goods went back, stays as it is, and its goods show as *billed, not here*. For a plain line the
-    price *Bill* gives it stands for the order's, and its *net received*, which is zero once the movement is reversed, for
-    what came: a return without an order names no receipt, so nothing can be taken off, and the bookkeeper enters a credit
-    (rule 72). It keeps on each line what it accepted: by how much too many, by how much too dear for a base unit, without a
-    price, typed over. Changing the bill afterwards takes the acceptance away. Post compares again: a line that differs by no
-    more needs nobody, and one that differs by more or in another way, for example because another bill was posted meanwhile,
-    is refused and named, and needs *Accept difference* once more. A lower price on the line needs nobody.
+    order by (rule 35) counts once it has come. Only the bill being posted is asked about: one that was posted before the
+    order was closed, or before the goods went back, stays as it is, and its goods show as *billed, not here*. For a plain
+    line the price *Bill* gives it stands for the order's, and its *net received*, which is zero once the movement is
+    reversed, for what came: a return without an order names no receipt, so nothing can be taken off, and the bookkeeper
+    enters a credit (rule 72). It keeps on each line what it accepted: by how much too many, by how much above the price
+    *Bill* would give, in the unit of the line, without a price, typed over. Changing the bill afterwards takes the
+    acceptance away. Post compares again: a line that differs by no more needs nobody, and one that differs by more or in
+    another way, for example because another bill was posted meanwhile, is refused and named, and needs *Accept difference*
+    once more. A lower price on the line needs nobody.
 72. A supplier's credit follows rule 57. Tax typed over to match the paper (rule 69) changes what is owed, not what is left of the
     bill line's tax; when the credit names several bills, the typed tax is shared over the lines of its rate as in rule 53. Its
     date is the paper's and need not wait for the goods to go back. With quantity it is at most billed − net received. Goods of
@@ -467,10 +499,10 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     number of the document it is on. So a bill paid on its day stands before its payment. An *opening* item stands with the
     bills. A reversal stands after everything else of its day, those of bills and credits by their number and then those of
     payments, each with the Undos it makes directly before it. Any other Undo stands directly after its write-off if that is
-    of the same day, and otherwise with the write-offs. What this leaves open goes in the order in which it was written. So a
-    reversal never stands before what had to be taken back first. Matching does not appear: it changes no balance. Each
-    document is shown with its reference beside its number: of a supplier's bill the supplier's number, of an *opening* item
-    the number it had before, of a payment what the bank says.
+    of the same day, and otherwise with the write-offs. What this leaves open goes in the order in which it was written. So
+    of one day a reversal never stands before what had to be taken back first. Matching does not appear: it changes no
+    balance. Each document is shown with its reference beside its number: of a supplier's bill the supplier's number, of an
+    *opening* item the number it had before, of a payment what the bank says.
 85. **Credit limit.** Confirm of a sales order is refused when the customer is on hold, or has a limit and the following is above
     it: all open receivables, those below zero as minus, + what is to bill + what is open on the customer's confirmed orders, this
     one included, less the goods that are billed above *net delivered* on them, for each line no more than is open on it, at the
@@ -492,7 +524,8 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     goods that are billed already. **Take Approval Back**, on an order that is approved, is the accounts manager's too: from
     then on the order is one that nobody approved, for its next Confirm and, if the customer is on hold, for its next
     delivery. It takes the order by a conditional write as *Approve credit* does, and says so when there is no approval to
-    take back. What was confirmed and delivered stays, and so do drafts of deliveries, which Post refuses during a hold. For
+    take back. A closed order keeps its approval, for when it is reopened, until it is taken back; that is possible while it
+    is closed. What was confirmed and delivered stays, and so do drafts of deliveries, which Post refuses during a hold. For
     a customer on hold no delivery is posted either, except on an approved order, and no issue with the reason sale; returns
     stay possible. Whoever is refused for a hold is told so: the message names the customer and says that the accounts
     manager takes the hold off or approves the order. It names no amount, and it says nothing of the limit, which is asked
@@ -626,6 +659,7 @@ without them for everybody else.
 | Suppliers' bills, credits | | read, accept difference | | the same | the same, accept difference | |
 | Customers' payments | read | | | read, create, edit and delete drafts, post, match, undo, change a due date | the same, reverse | |
 | Suppliers' payments | | read | | the same | the same, reverse | |
+| Approval of a payment or of a bill without goods (rule 294) | read, of customers' payments | read, of suppliers' payments and bills | | read | read, approve, take the approval back; the two amounts in Settings | |
 | Write-off | | | | discount, bank charge, withheld tax, and Undo of these | every reason, and Undo of each | |
 | Receivables, statements, ageing | read | | | read | read | |
 | A stored statement: whoever asked for it, of those who may ask, and no other position; whoever administers the installation can read it, as below | read | | | read | read | |
@@ -667,12 +701,18 @@ without them for everybody else.
 - *Billed*, open amounts, statuses, totals and everything under *Written by posting and by the costing job only* are written by
   the actions and the job only, never by a person, an administrator included.
 - Every action checks the role, the organization and each record a parameter names, as in stage 1.
-- Nobody needs to approve a payment. A customer that wants that adds the platform's approval to Post; the manual shows how.
+- A payment and a bill without goods need an approval only above the amounts in Settings (rule 294). The accounts manager
+  writes these two amounts, whoever reads Settings reads them, and whoever administers the installation can write them as
+  they can the accounts there.
 
 ## Screens
 
-- **Menu:** Money (to bill, bills to customers, payments received, receivables; bills from suppliers, payments made, payables;
-  closing, export), Costs (item costs, costs missing, cost entries, margins).
+- **Menu:** Money (overview; to bill, bills to customers, payments received, receivables; received and not billed, bills
+  from suppliers, payments made, payables; goods without an order; closing, export; *Ledgers*: receivable entries, payable
+  entries; *Settings*: payment terms, tax rates, categories, money accounts, exchange rates), Costs (item costs, cost
+  entries, margins). *To credit* is a view beside *To bill*, *To be credited by suppliers* and *Billed, not here* are views
+  beside *Received, not billed*, and *Costs missing* is one of the item costs. *Goods without an order* has what was sold
+  so, what was bought so and what is billed and not here, as views.
 - **To bill** and **To credit** list goods lines of orders and plain lines; tick and press Bill or Credit.
 - **Payables due:** tick what is to be paid and press **Pay**: one draft payment per supplier and currency.
 - **A posted bill** says what is open on it, whether it is paid, and with which payments, credits and deposits. While something is
@@ -693,11 +733,12 @@ without them for everybody else.
   margins by customer, item and month. *Received, not billed* and *billed, not here* on a day are windows: the total, every
   supplier, and the 200 oldest lines. Such a window takes a supplier too, and then shows all lines of that supplier, not only
   the 200 oldest.
-- **Accounts Overview**, first under its menu group and what the people of Accounts see first after sign-in: to bill, overdue on
-  both sides, drafts waiting, deposits to give back, costs missing, costs added to goods that are gone, bill lines credited
-  short, stock reserved for customers on hold. What is overdue from customers is on this overview only: that of Sales is also
-  for people who may not read what customers owe. Whoever lacks the right `erp_see_credit` does not see the list of stock
-  reserved for customers on hold there either, and gets no error in its place.
+- **Accounts Overview**, first under its menu group and what the people of Accounts see first when they open HotERP: to
+  bill, overdue on both sides, drafts waiting, drafts that need an approval, deposits to give back, costs missing, costs
+  added to goods that are gone, bill lines credited short, stock reserved for customers on hold. What is overdue from
+  customers is on this overview only: that of Sales is also for people who may not read what customers owe. Whoever lacks
+  the right `erp_see_credit` does not see the list of stock reserved for customers on hold there either, and gets no error
+  in its place.
 - Entering a payment, looking up a customer's balance and photographing a supplier's bill work on a phone.
 - **To print:** bill, credit, deposit request, statement (with the overdue ones marked, as a reminder), receipt for a payment. A
   bill says that it is not a tax invoice where the administrator turns that line on in the print's header.
@@ -752,7 +793,9 @@ the rows again and adds only what is missing, for all its lines at once. An item
 then its *valued through* is empty, and rule 88 refuses a closing. What has no cost is listed under *Costs missing* as in rule
 78. Old orders appear in *To bill* until they are billed or *settled outside*, for which all can be ticked at once. How far
     an order is *billed* is put right on orders that are there already the next time what is billed, delivered or open on
-    them changes, by Close and Reopen too; one that never had it shows it empty until then.
+    them changes, by Close, Reopen and Confirm too; one that never had it shows it empty until then. While an older order
+    says *all* although something of it is to bill, its page does not offer *Bill*, and it is billed from the list *To
+    bill*.
 
 An order line from before 3A has no tax rate. *Bill* on an order that was last confirmed before 3A, and Post of a bill that names
 a line of one, are refused and say so, until the order has been reopened and confirmed once; an order that was closed is closed
@@ -827,11 +870,11 @@ Rules 1 to 50 keep their order of writes. Inside one transaction a posting of th
 ## Built from metadata
 
 Objects, views, permissions, validations, reports and prints are declared. Company amounts are the platform's home amounts. Action
-bodies: Bill, Settled Outside, Credit, Post, Reverse, Accept difference, Pay, Propose, Match, Undo, Write off, Approve
-credit, Take Approval Back, Close accounts, Export and Take back. One job body: rule 80 and the margins. Hooks: the draft
-guard, line amounts, the document's tax and total. The parts they share (rounding, sharing, laying bills on receipts,
-matching) are functions in `src/logic/money`, which the build puts into every body that calls them. The figures of ageing and
-of the running month are worked out when the page is opened; those of a statement are worked out when **Statement** is
+bodies: Bill, Settled Outside, Credit, Post, Reverse, Accept difference, Pay, Propose, Match, Undo, Write off, Approve,
+Approve credit, Take Approval Back, Close accounts, Export and Take back. One job body: rule 80 and the margins. Hooks: the
+draft guard, line amounts, the document's tax and total. The parts they share (rounding, sharing, laying bills on receipts,
+matching) are functions in `src/logic/money`, which the build puts into every body that calls them. The figures of ageing
+and of the running month are worked out when the page is opened; those of a statement are worked out when **Statement** is
 pressed, and kept.
 
 | Missing in the platform | In stage 3 |
@@ -897,7 +940,8 @@ targets, not measurements.
     connection to QuickBooks Online follows, then Xero. The app then names these products on a button and in the manual, which
     [`AGENTS.md`](../../../AGENTS.md) allows for a file layout or a connection and for nothing else.
 11. Closing a month stores the figures the accountant needs, and the export turns them into one journal entry for stock and cost.
-12. A credit limit stops the confirmation of an order until the accounts manager approves it.
+12. A credit limit stops the confirmation of an order until the accounts manager approves it. A payment and a supplier's
+    bill without goods wait in the same way when they are above an amount that the company sets.
 13. No instalments, interest, bank statements or tax returns yet.
 14. The company currency is chosen once and is final (rule 93). The accounts in the accounting software and the exchange rates are the
     accounts manager's. Whoever reads customers sees who is on hold. Whoever administers the installation reads every bill.

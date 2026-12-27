@@ -247,17 +247,19 @@ stage 1. A reversal cannot be reversed.
      Free for it is what is free, less what drafts for other materials, of this order or of others, take there beyond what those materials
      have reserved there, and never less than zero. The lines that this *Issue* has just made count as such drafts, so two materials of
      one item and warehouse share what is free in the order of their lines. A draft line without a material counts for the one it would be
-     posted on, with the drafts of the order taken by their numbers; in a draft for another order it counts in full. Drafts for a finished
-     or cancelled order count nowhere. Lines are in the base unit. Nothing left, no draft: the user is told which materials are missing,
-     or which drafts hold them. What a draft could not cover is named too. Two people who press at once on one order are served one after
-     the other; on two orders both can be offered the same stock, and posting stops the second. **Fill in Batches** (rule 17) works on
-     such a draft.
+     posted on, with the drafts of the order taken by their numbers; in a draft for another order it counts in full. A line that names its
+     material counts with its whole quantity, also when Post would refuse it as it is: somebody is at work on it, and the answer names its
+     draft. Drafts for a finished or cancelled order count nowhere. Lines are in the base unit. Nothing left, no draft: the user is told which
+     materials are missing, or which drafts hold them. What a draft could not cover is named too. Two people who press at once on one order
+     are served one after the other; on two orders both can be offered the same stock, and posting stops the second. **Fill in Batches** (rule
+     17) works on such a draft.
 113. **Return** on a released order makes a draft return for the order's warehouse for materials, with a line for each material and batch
-     of which more was issued than returned, and that quantity in it, less what other draft returns for the order hold of it (a line
-     without a material counts as in rule 112), to be lowered or deleted. Nothing left, no draft: the user is told which drafts hold it,
-     or that nothing is out. An order that names no warehouse for materials gets one draft for each warehouse its materials name, as in
-     rule 112, in the order in which the materials first name them. Taken materials can be returned too, on lines added by hand. After every posting, no material and no batch of
-     it is ever used less than zero.
+     of which more was issued than returned, and that quantity in it, less what other draft returns for the order hold of it (a line without a
+     material counts as in rule 112, and for nothing where Post would find no material for it, because on none so much of that batch is out),
+     to be lowered or deleted. Nothing left, no draft: the user is told which drafts hold it, or that nothing is out. An order that names no
+     warehouse for materials gets one draft for each warehouse its materials name, as in rule 112, in the order in which the materials first
+     name them. Taken materials can be returned too, on lines added by hand. After every posting, no material and no batch of it is ever used
+     less than zero.
 
 ### Reporting
 
@@ -375,15 +377,17 @@ stage 1. A reversal cannot be reversed.
        otherwise empty; its start is empty.
 
      The materials of such a draft come from the warehouse its product goes to, until somebody changes that. A missing item without an active
-     bill is named in the answer: it is bought. So is a draft that already covers a line. *Request What Is Missing* (rule 49, part 2B) on a live
-     work order asks for every material that is missing, as it does on a sales order, so whoever wants to make a part presses *Make What Is
-     Missing* first; its answer names what it asked for that has an active bill. Whoever presses it is the writer of the request and can change,
-     submit, withdraw and delete it, with *Production* alone too. For both buttons, on both kinds of order, free stock is shared as in rule 36,
-     and draft issues hold it beside draft deliveries, counted as in rule 112. What a line keeps from the lines after it is what its own drafts
-     hold beyond its reservation or the free stock it was given here, whichever is more, and not both together. Both buttons are refused on a
-     work order that is not live. *Request What Is Missing* subtracts, for each line, open on live work orders for it and the quantity of those
-     never released. On a reorder level *Order* and *Request* subtract the quantity of work orders never released for that item and warehouse;
-     live ones are in *projected* already. So nothing is made and bought at once.
+     bill is named in the answer: it is bought. So is every draft that asks for a part of a line already, also when nothing is made for the
+     line because its item has no active bill. *Make*, *Make What Is Missing* and *Request What Is Missing* all do that, as rule 47 does.
+     *Request What Is Missing* (rule 49, part 2B) on a live work order asks for every material that is missing, as it does on a sales order,
+     so whoever wants to make a part presses *Make What Is Missing* first; its answer names what it asked for that has an active bill. Whoever
+     presses it is the writer of the request and can change, submit, withdraw and delete it, with *Production* alone too. For both buttons, on
+     both kinds of order, free stock is shared as in rule 36, and draft issues hold it beside draft deliveries, counted as in rule 112. What a
+     line keeps from the lines after it is what its own drafts hold beyond its reservation or the free stock it was given here, whichever is
+     more, and not both together. Both buttons are refused on a work order that is not live. *Request What Is Missing* subtracts, for each
+     line, open on live work orders for it and the quantity of those never released. On a reorder level *Order* and *Request* subtract the
+     quantity of work orders never released for that item and warehouse; live ones are in *projected* already. So nothing is made and bought
+     at once.
 
      A work order, a request line or a purchase order line can name a material of a work order instead of a sales order line. What it
      brings is reserved for that material as in rule 45, and it counts in the subtraction above. One for another item than the line or the material
@@ -465,8 +469,9 @@ the person has the set that sees them.
 - **Names on the screen:** a bill is always called *bill of materials*, because *bill* alone is stage 3's document, and the buttons read
   *Load Bill of Materials* and *Release Order*, because *Release* on a sales order gives a reservation back. Reports are called
   *production reports*.
-- **Menu:** Production (to do, work orders, short materials, issues and returns, production reports, bills of materials, work centers),
-  and with 4C loss in production and work in progress for *Sees costs*. Bills of materials are sorted by item code.
+- **Menu:** Production (overview, to do, work orders, short materials, reserved materials, issues and returns, production reports, bills of
+  materials, work centers; *Reports*: materials used, minutes used, and with 4C loss in production and work in progress for *Sees costs*).
+  *Being worked on* is a view of the production reports. Bills of materials are sorted by item code.
 - **To do**, made for a phone: reported operations of released orders with something ready and something left to do, by work center,
   earliest due date first, with the drawings. Buttons Start and Report. *Being worked on* lists the started drafts, with Stop; Production
   can stop another person's. Orders that somebody has reopened are listed apart, with who and since when, because nothing can be reported
@@ -478,8 +483,8 @@ the person has the set that sees them.
 - **Item page:** its bills, the bills it is used in, open work orders. **Batch page:** *Where did it go*, *What is in it*.
 - **Production Overview**, first under Production: work orders that start or are due this week, late ones, reopened ones, those
   ready to finish, those with nothing posted for 14 days, those that owe materials, scrap of the last 30 days by reason. Home
-  stays as stage 1 made it, for the reason stage 2 gives. After sign-in whoever plans production sees this page first, and the
-  people of *Shop Floor* see *To do*.
+  stays as stage 1 made it, for the reason stage 2 gives. When HotERP is opened, whoever plans production sees this page first, and the people
+  of *Shop Floor* see *To do*.
 - **Report:** used against planned, for finished work orders: materials and minutes.
 - **To print:** the job sheet (product, quantity, operations with instructions, materials) and a picking list for the materials.
 - Issuing works on a phone as in stage 1: a scanned barcode picks the material.
