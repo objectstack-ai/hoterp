@@ -1,0 +1,49 @@
+AT THE END ok   rows that do not agree, open amounts and their entries: 0
+AT THE END ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AT THE END ok   rows that do not agree, matches that do not cancel out: 0
+AT THE END ok   rows that do not agree, open on some day for more than the amount: 0
+AT THE END ok   rows that do not agree, bills posted without the open item of their total: 0
+AT THE END ok   rows that do not agree, payments whose items are not their amount: 0
+AT THE END ok   rows that do not agree, billed on lines of sales orders: 0
+AT THE END ok   rows that do not agree, billed on lines of purchase orders: 0
+AT THE END ok   rows that do not agree, more billed to a customer than was delivered: 0
+AT THE END ok   rows that do not agree, totals that are not net and tax: 0
+AT THE END ok   rows that do not agree, stock and its ledger: 0
+EX-03-09 ok   net, tax, total, company: [1001,100,1101,7.34]
+EX-03-10 ok   T-1: 125
+EX-03-10 ok   T: 111.11
+EX-03-10 ok   T-11: refused, "There is no exchange rate for EUR on 2026-12-15. Ask the accounts manager to enter one."
+EX-03-102 ok   without the amount in USD: refused, "Enter the amount in USD, as the bank shows it."
+EX-03-102 ok   open: [0,0]
+EX-03-151 ok   571.43: done
+EX-03-151 ok   571.44: refused, "With this order NORTH-KWNJI2 would owe 1000.01 USD, and the credit limit is 1000.00.
+SO-000024 is not confirmed. The accounts manager can press Approve Credit on it."
+EX-03-151 ok   with an order in JPY that has no rate: refused, "There is no exchange rate for JPY on 2026-12-26. Ask the accounts manager to enter one."
+EX-03-152 ok   the bill, its lines: [2,0.67,0.67,0.67]
+EX-03-163 ok   first case, saved without a currency: ["JPY",4500,30]
+EX-03-163 ok   second case: ["USD",4500,4500]
+EX-03-163 ok   third, fourth: import: [["JPY",4500],["USD",4500]]
+EX-03-163 ok   sixth: another customer after a line: ["JPY",4500]
+EX-03-163      the fifth and seventh case are about the form: on the screen
+EX-03-166 ok   keeps: 1111.11
+EX-03-166 ok   Reverse after the correction: refused, "It was posted at the exchange rate 0.09, which EUR had on 2026-12-21 and which has been changed since. The accounts manager can enter that rate for the day again, reverse the bill, and then correct the rate."
+EX-03-166 ok   bill, reversal, new bill: [1111.11,-1111.11,111.11]
+EX-03-166 ok   owes EUR: 100
+EX-03-173 ok   EUR 100.005: refused, "100.005 has more than the 2 decimals of EUR."
+EX-03-173 ok   JPY 100.50: refused, "100.5 has decimals, and JPY has none."
+EX-03-173 ok   EUR 100.50: [0,0,100.5]
+EX-03-173 ok   the file: in, refused: [1,3]
+EX-03-173      ["in","250.005 has more than the 2 decimals of EUR.","Reference is missing. It is needed in every row.","Only opening bills are imported. Write Opening as the Kind of every row."]
+EX-03-173 ok   owes EUR: 350.5
+EX-03-174 ok   Reverse: refused, "It was posted at the exchange rate 0.8, which EUR had on 2026-12-21 and which has been changed since. The accounts manager can enter that rate for the day again, reverse the bill, and then correct the rate."
+EX-03-174 ok   after 0.80 is entered again: done
+EX-03-174 ok   bill, reversal: [100,-100]
+EX-03-198 ok   used: "99 %"
+EX-03-198 ok   rows: NORTH, SOUTH: [[["USD",999.99]],[["EUR",400]]]
+EX-03-198      sums [{"code":"","party":"All Together","currency":"EUR","not_due":"2550.50","to_30":"100.00","to_60":"0.00","to_90":"0.00","more":"0.00","not_used":"-100.00","total":"2550.50"},{"code":"","party":"All Together","currency":"JPY","not_due":"7700","to_30":"0","to_60":"0","to_90":"0","more":"0","not_used":"0","total":"7700"},{"code":"","party":"All Together","currency":"USD","not_due":"5050.62","to_30":"7760.53","to_60":"0.00","to_90":"2712.30","more":"130.10","not_used":"-1879.45","total":"13774.10"}]
+EX-03-198 ok   after 0.01 more: "100 %"
+EX-03-33 ok   Match: refused, "Tick what is open in one currency only."
+EX-03-93 ok   500 plus tax: done
+EX-03-93 ok   510 plus tax: refused, "With this order SOUTH-KWNJHW would owe 1012.00 USD, and the credit limit is 1000.00.
+SO-000016 is not confirmed. The accounts manager can press Approve Credit on it."
+43 answers as calculated, 0 not

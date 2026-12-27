@@ -1,0 +1,17 @@
+erp_batch                         0 the same | only before: - | new: blocked_because,blocked_by,blocked_since
+erp_customer                      2 the same | only before: - | new: credit_limit,on_hold,payment_terms,tax_rate
+erp_item                          2 the same | only before: - | new: days_to_get_it,days_together,get_it_by,in_multiples_of,inspect_when_made,inspect_when_received,inspect_when_returned,kind,may_exceed_percent,planned_by,preferred_supplier,shelf_life_days,smallest_order,tax_rate
+erp_item_group                    0 the same | only before: - | new: purchase_account,sales_account
+erp_item_unit                     0 the same | only before: - | new: -
+erp_low_stock_notice              0 the same | only before: - | new: -
+erp_reorder_level                 0 the same | only before: - | new: held_quantity,projected_quantity
+erp_stock_balance                 3 the same | only before: - | new: held,usable_here,waiting
+erp_stock_closing                 0 the same | only before: - | new: -
+erp_stock_count                   0 the same | only before: - | new: -
+erp_stock_count_line              0 the same | only before: - | new: -
+erp_stock_ledger                 10 the same | only before: - | new: -
+erp_stock_movement                8 the same | only before: - | new: equipment,maintenance_job,posted_at
+erp_stock_movement_line           9 the same | only before: - | new: billed_quantity,customer,hold,machine_date,not_here_quantity,supplier,to_bill_quantity
+erp_supplier                      1 the same | only before: - | new: payment_terms,tax_rate
+erp_warehouse                     2 the same | only before: - | new: planned,planned_with
+different tables: 0
