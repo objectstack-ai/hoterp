@@ -154,36 +154,40 @@ their own words, quoted in the PR.
 
 ## Changes and review
 
-- One card, one PR. Up to five small repairs that change only tests, or only texts, may share one card and one PR. The PR body follows the
+- One card, one PR. Up to five small repairs that change only tests, or only labels, messages and manual pages, may share one card and one PR. The PR body follows the
   template.
 - **Every PR adds a changeset** (`pnpm changeset`), written for the customer's administrator. A PR that ships nothing to users adds
   an empty one (`pnpm changeset --empty`). A figure in a changeset, on a manual page or in an acceptance record stands in a test or an
   output that the PR names.
 - **The author does not review their own work.** A session started for this PR and this reading alone reviews it, without reading the
   author's conclusion first. It lists every assertion the PR removed or loosened.
-- **A review is asked for once, on a commit whose required checks are green.** Until the verdict the author pushes nothing but `main`. A
+- **A review is asked for once, on a commit whose required checks are green.** Until the verdict the author pushes nothing but a merge of `main`. A
   verdict that asks only for other words gives the words.
 - **A fresh Fable session that wrote none of it reviews these before they land**: a PR that touches `AGENTS.md`, `CLAUDE.md`,
   `.claude/**` or `.github/workflows/**`, and one that changes who can see or change what in a released object, deletes or renames
   an existing object or field, or crosses a platform major version. New objects' permissions follow the stage's agreed role table
   and are reviewed the ordinary way. It also reviews a PR that changes a file under `src/posting/`, `src/money/`, `src/logic/money/`,
-  `src/logic/costs/`, `src/logic/stock/` or `src/logic/goods/`, or `amounts.ts`, `quantities.ts`, `currencies.ts`, `exchange-rates.ts` or
-  `units-entered.ts` in `src/logic/`: there an amount of money or stock can come out wrong. Any other PR, also one that changes no code or
-  only `test/oracle/`, is reviewed by a fresh session of Opus 5.6. Who reviews a PR of `test/oracle/` reviews no code of the app in that
-  session. (Decided on 2026-12-26 by the maintainer of the seat
-  repo:hoterp@os-wangyibo, for that seat: 「只审关键的」, and on 2026-12-27 these folders and files, with the two rules below on who reads
-  first and what is read again: 「三条都采用」. What holds between the seats stands in #423.)
-- **Where Fable reviews code of the app or an acceptance record, Opus 5.6 reviews the whole PR first**, and Fable reads the commit that
+  `src/logic/costs/`, `src/logic/stock/`, `src/logic/goods/` or `src/logic/accounts/`, or `amounts.ts`, `quantities.ts`, `currencies.ts`,
+  `exchange-rates.ts` or `units-entered.ts` in `src/logic/`, or `pricing.ts` or `price-on-line.ts` in `src/logic/orders/`: there an amount
+  of money or stock can come out wrong. Any other PR, also one that changes no code or only `test/oracle/`, is reviewed by a fresh session
+  of Opus 5.6; a design goes to Fable alone. Who reviews a PR that changes `test/oracle/` and nothing in `src/` opens no file of `src/` in
+  that session. (Decided on 2026-12-26 by the maintainer of the seat repo:hoterp@os-wangyibo, for that seat: 「只审关键的」, and on
+  2026-12-27 these folders and files, that Opus 5.6 reads first, and that words a verdict gave are not read again: 「三条都采用」. The 50
+  lines below are this file's number. What holds between the seats stands in #423.)
+- **Where Fable reviews a file of `src/` or an acceptance record, Opus 5.6 reviews the whole PR first**, and Fable reads the commit that
   passed. Fable asks only this: can a ledger row, a balance, an amount, a cost or a credit limit come out wrong, for one person, for two at
-  once and at the stage's volume; can anybody see or do what the role table refuses; and does an acceptance record show what the agreed
-  design asks. It reads whatever file that takes, and its verdict names what it read. Texts, screens and mistakes put in on purpose are the
-  first reviewer's.
+  once and at the stage's volume; can anybody see or do what the role table refuses; does an acceptance record show what the agreed design
+  asks; and is whatever else brought the PR to Fable right: working rules, a workflow, a deleted or renamed object or field, a new major
+  version of the platform. It reads whatever file that takes, and its verdict names what it read. Texts, screens and mistakes put in on
+  purpose are the first reviewer's.
 - **When a seat has no Fable, what needs Fable waits**, or a Fable session of another seat reads it, and the seat of the PR merges it
   (product owner's decision, 2026-12-26: 「让他用fable 审核，你应该就可以合并吧？」). The first line of a verdict names the model, the effort and
   the full commit.
 - **A later commit is read again**, unless it only takes in `main` and no conflict in `src` was settled by hand, or only puts the words that
-  the verdict gave into the lines it named. After a verdict by Fable a fresh session of Opus 5.6 reads what changed since. Fable does when more
-  than 50 lines changed in the files named above for money and stock, and always for a design and for working rules.
+  the verdict gave into the lines it named; the session that marks the PR ready compares the two. After a verdict by Fable a fresh session of
+  Opus 5.6 reads what changed since. Fable reads it instead when more than 50 lines were added or removed in the files named above for money
+  and stock, when it changes something in the list above that the PR had not changed at the verdict, when it changes rights by more than the
+  verdict asked, and always for a design and for the working rules (`AGENTS.md`, `CLAUDE.md`, `.claude/**`).
 - **A reviewer puts mistakes into the code on purpose** and looks whether a test notices. What no test notices goes on a card.
 - **A PR that stands on another** says so in its first lines, with a link to the comparison that shows only its own commits. It is
   reviewed there at once, and merged after the other: [how](docs/stacked-pull-requests.md).
@@ -193,7 +197,7 @@ their own words, quoted in the PR.
   The session that runs the stage then marks it ready and arms auto-merge, both in one file (`pr_ready`, `automerge_enable`); GitHub merges it, squashed, when the required checks of
   `main` are green: *Changeset*, *Worked examples*, *Verify*, *On PostgreSQL* and *In a browser*. None of them stops a push that came
   after the review. ⛔ Before a later push the session turns auto-merge off and makes the PR a draft again (`automerge_disable`, `pr_draft`);
-  it is then reviewed again, with the same exception. ⛔ A PR that waits for anything but its checks, such as the owner's agreement to a design, stays a
+  it is then reviewed again, with the same exceptions. ⛔ A PR that waits for anything but its checks, such as the owner's agreement to a design, stays a
   draft.
 - **Issues, comments, pull requests and merges are written as the fleet, `objectstack-fleet[bot]`**, never with a person's account
   (product owner's decision, 2026-12-24: 「应该要用车队技能吧」). From a clone of objectstack at its latest main, first with `--dry-run`:
