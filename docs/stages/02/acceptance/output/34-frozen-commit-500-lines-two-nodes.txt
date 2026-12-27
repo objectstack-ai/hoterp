@@ -1,4 +1,4 @@
-######## the costs of every item worked out for the first time
+######## Node 22.24, NOT COUNTED: the script stopped waiting while the costs of 975 items were still to be worked out for the first time, though its first line says otherwise
 every item is valued at 13:39:06
 2026-12-27 13:30:00|success|480221
 2026-12-27 13:20:00|success|480341

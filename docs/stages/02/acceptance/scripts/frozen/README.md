@@ -35,3 +35,5 @@ In [`limit/`](limit), made for the question why a document of 500 lines is stopp
 | `stop.mjs`, `stop-del.mjs`, `stoppar.sh`, `stoppar-del.sh` | stop a document on purpose, by giving the server a part of its time, and look at what is in the database |
 | `func24.sh` | the examples on Node 24 |
 | `serve-clk*.sh` | servers whose clock can be moved, on Node 22 and 24, and without jobs |
+
+`serve-fin-24.sh`, `serve-fin-nojobs.sh` and `serve-fin-24-nojobs.sh` are not here. They are [`serve-fin.sh`](../serve-fin.sh) with Node 24.24 first in the `PATH`, with `OS_AUTOMATION_SCHEDULED_WORK_ENABLED=false`, and with both.

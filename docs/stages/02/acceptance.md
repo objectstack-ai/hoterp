@@ -284,17 +284,19 @@ README names, and on Node 24.24. One person posts, all jobs are on. The whole of
 | A receipt, rounds in a row | **12.7 to 21.9, over it in five of twelve** | 9.3 to 13.2, seven rounds |
 | A delivery | **11.4 to 19.0, over it in six of twelve** | 8.1 to 12.5 |
 
+Three earlier rounds on Node 22.24 are in the output and not in the table: they began while the costs of 975 items were still to be worked out for the first time, because my script had stopped waiting for them. Their receipts took 15.3 to 16.7 seconds, all over the target, and their deliveries 11.8 to 15.3, one over it.
+
 **A large document can be stopped after 30 seconds.** Two things slow a posting: the job that works out costs, every ten minutes, and the platform's signature of the last hour's audit log, once an hour.
-Where they met on a running server, 500 inspected lines were stopped three times of three on Node 22.24, and never of three on Node 24.24, where they took 27.8 to 30.3 seconds.
-A delivery of 500 lines was stopped once on Node 22.24. 300 inspected lines took 25.3 seconds there and 200 took 19.3. [Output](acceptance/output/35-frozen-commit-limit-of-30-seconds.txt), and that of the
+Where they met on a running server, after an hour with 58,679 rows to sign, 500 inspected lines were stopped three times of three on Node 22.24, and never of three on Node 24.24, where they took 27.8 to 30.3 seconds.
+On Node 22.24 the same receipt was also stopped after an hour with 20,000 rows, and took 28.9 seconds after one with 6,000. In a company with 1,000 items it took 27.4 and 23.2. Pressed once each on Node 22.24: a delivery of 500 lines was stopped, 300 inspected lines took 25.3 seconds and 200 took 19.3. [Output](acceptance/output/35-frozen-commit-limit-of-30-seconds.txt), and that of the
 [rounds in a row](acceptance/output/34-frozen-commit-500-lines-two-nodes.txt).
 
 **Nothing is posted then, and nothing twice.** Eighteen documents were stopped on purpose, twelve receipts and six deliveries, on both versions of Node. Each was still a draft, at once and 20 seconds later, with nothing in the ledger and
 nothing changed on the order lines, and the second press posted it once. [Output](acceptance/output/36-frozen-commit-stopped-documents.txt)
 
-**The limit can be raised without a change of the app:** with `OS_SANDBOX_WALL_CEILING_MS=120000` in the server's environment the same receipt was posted in each of three rounds, after 33.4 to 35.0 seconds. Whoever waits for a record that somebody else holds then waits up to two minutes for the answer.
+**The limit can be raised without a change of the app:** with `OS_SANDBOX_WALL_CEILING_MS=120000` in the server's environment the same receipt was posted in each of three rounds, after 33.4 to 35.0 seconds. Whoever waits for a record that somebody else holds then waits up to two minutes for the answer, by the platform's description; not tried here.
 
-**Not measured:** movements, counts, returns and work orders at that moment, two large documents at once, a stop in the very moment of the commit, and a proxy that ends a request after 60 seconds.
+**Not measured:** movements, counts, returns and work orders at that moment, a delivery of 500 lines at it on Node 24.24, two large documents at once, a stop in the very moment of the commit, and a proxy that ends a request after 60 seconds.
 
 **The examples on Node 24.24.** The existing examples and the new ones of this stage, the rights, the prices, the races of ten rounds and the examples and rules of stage 1 were run once more on three new installations. Every answer is the calculated one, and at the end on hand is the sum of the
 ledger. [Output](acceptance/output/37-frozen-commit-examples-node-24.txt). Its four `DIFF` that say *not a function* are examples that stand inside another one, and the one in the ledger check is EX-02-118, as [below](#about-the-outputs). On Node 24.24 nobody has tried the screens, an update, backup and restore, equipment, quality, production, bills, or
@@ -311,7 +313,7 @@ the examples that wait for the hourly check (EX-02-75, 82, 90, 94 and G of the n
 
 | Issue | What is left | Holds the release |
 |---|---|---|
-| [#655](https://github.com/objectstack-ai/hoterp/issues/655) | On Node 22.24 receipts and deliveries of 500 lines take over 15 seconds at times. **Not met.** On Node 24.24 they are within it. A document of 500 lines can also be [stopped after 30 seconds](#500-lines-once-more-and-the-limit-of-30-seconds) | no, by the exception for 0.3.0 in step 7 of [`AGENTS.md`](../../../AGENTS.md) |
+| [#655](https://github.com/objectstack-ai/hoterp/issues/655) | On Node 22.24 receipts and deliveries of 500 lines take over 15 seconds at times. **Not met.** On Node 24.24 seven rounds in a row were within it, but where the job and the signature met a receipt took 26.4 seconds, and the delivery after it 18.4. A document of 500 lines can also be [stopped after 30 seconds](#500-lines-once-more-and-the-limit-of-30-seconds) | no, by the exception for 0.3.0 in step 7 of [`AGENTS.md`](../../../AGENTS.md) |
 | [#650](https://github.com/objectstack-ai/hoterp/issues/650) | On the frozen commit 20 lines take more than their second just after a start, a receipt up to 3.9. **Not met** | no, by the same exception |
 | [#529](https://github.com/objectstack-ai/hoterp/issues/529) | Forty people do a tenth fewer steps than on 19.0.0, because every button became about 50 ms slower as the app grew. Waits for the platform | no, [decided on the card](https://github.com/objectstack-ai/hoterp/issues/529#issuecomment-8100437202). For it: everybody is answered, as the roadmap asks, nothing stands still, and with the same app the platform is faster than 19.0.0. But it grows with every module, and the three rows are measured again when the platform's repair is in |
 | [#326](https://github.com/objectstack-ai/hoterp/issues/326) | A field that a customer adds to an order is asked for in *New* and never shown on the page of the order | no |
