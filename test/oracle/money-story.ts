@@ -457,6 +457,8 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
     if (!tell({ do: 'save payment', payment: { ...payment, ...from }, by }).ok || chance(0.05)) return false;
     const answer = tell({ do: 'post payment', payment: payment.id, by });
     if (!answer.ok && answer.rule === 95 && chance(0.8)) return approveAndPost(payment.id);
+    // The accounts manager posts what only they may write off.
+    if (!answer.ok && answer.rule === 64 && isAskedFor('approvals') && chance(0.7)) return tell({ do: 'post payment', payment: payment.id, by: 'accounts manager' }).ok;
     if (!answer.ok && chance(0.7)) tell({ do: 'delete payment', payment: payment.id, by });
     return answer.ok;
   };
@@ -589,7 +591,28 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
     if (answer.ok) return;
     if (!(answer.rule === 95 && chance(0.7) && approveAndPost(id)) && chance(0.7)) tell({ do: 'delete payment', payment: id, by });
   };
-  /** The same for a supplier's bill for freight or repairs. */
+  /** Rules 64 and 66: Accounts and the accounts manager undo and write off, on money that a payment took out. */
+  const tellMoneyOut = () => {
+    const isOut = (id: string) => {
+      const { kind, document, reversed } = money.item(id);
+      return !reversed && (kind === 'payment' || kind === 'deposit') && ['paid', 'paid back'].includes(money.payment(document).kind);
+    };
+    const matches = money.matches().filter(({ undone, forGood, items }) => undone === null && !forGood && items.some(isOut));
+    const items = SIDES.flatMap((side) => money.items(side)).filter(({ id, open }) => open !== '0' && isOut(id));
+    if (matches.length > 0 && (items.length === 0 || chance(0.4))) return void tell({ do: 'undo', match: pick(matches).number, by: accountant() });
+    if (items.length === 0) return;
+    const { id, side, partner, currency, open } = pick(items);
+    const reason = pick(['bank charge', 'early payment discount'] as const);
+    const whole = inCents(size(open), currency);
+    if (whole < 2 || chance(0.6)) return void tell({ do: 'write off', items: [{ item: id }], reason, by: accountant() });
+    // It comes back, but for a part that the line writes off.
+    const back = amount(between(1, whole - 1), currency);
+    pays({
+      id: newId('Y'), kind: side === 'purchase' ? 'received back' : 'received', partner, currency, date: today(), amount: back,
+      lines: [{ item: id, amount: back, writeOff: formatDecimal(parseDecimal(size(open))! - parseDecimal(back)!), reason }],
+    });
+  };
+  /** A supplier's bill for freight or repairs, approved before it is posted, and changed in between. */
   const tellApprovedBill = () => {
     const id = newId('N');
     const by = accountant();
@@ -748,6 +771,6 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
     ...(does('brought over') ? [[2, tellBroughtOver]] satisfies [number, () => void][] : []),
     ...(does('closed accounts') ? [[1, tellClosing]] satisfies [number, () => void][] : []),
     ...(does('exports') ? [[3, tellExport]] satisfies [number, () => void][] : []),
-    ...(isAskedFor('approvals') ? [[3, () => tellAmounts()], [12, tellApprovedPayment], [6, tellApprovedBill]] satisfies [number, () => void][] : []),
+    ...(isAskedFor('approvals') ? [[3, () => tellAmounts()], [12, tellApprovedPayment], [6, tellApprovedBill], [4, tellMoneyOut]] satisfies [number, () => void][] : []),
   ];
 }

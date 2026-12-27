@@ -42,6 +42,8 @@ export interface Payment {
   lines?: PaymentLine[];
 }
 export const sideOf = (kind: Payment['kind']): Side => (kind === 'received' || kind === 'paid back' ? 'sales' : 'purchase');
+/** Money that a payment takes out: to a supplier, or back to a customer (rule 95). */
+export const takesOut = (kind: Payment['kind']) => kind === 'paid' || kind === 'paid back';
 /** Money that goes the usual way: from a customer, or to a supplier. */
 export const isUsual = (kind: Payment['kind']) => kind === 'received' || kind === 'paid';
 
@@ -212,6 +214,16 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     return reason;
   };
 
+  /**
+   * Rules 64 and 66: while *approve payments above* is filled in, an open item of a payment that took money out is written off, and a match
+   * with it undone, by the accounts manager alone. A write-off is undone by its reason, as ever.
+   */
+  const checkMoneyOut = (ids: string[], rule: 64 | 66, by: PermissionSet[]) => {
+    if (approvals.amounts.payments === null || may(by, 'undo and write off money that a payment took out')) return;
+    const out = ids.map((id) => ({ id, payment: books.payments.get(itemOf(id).document) })).find(({ payment }) => payment !== undefined && takesOut(payment.kind));
+    if (out) refuse(rule, `A payment took out the money of ${out.id}: the accounts manager ${rule === 64 ? 'writes this off' : 'undoes this match'}`);
+  };
+
   // ---- Payments ----
 
   /** Rule 95: what is left to pay in advance on a purchase order. `bills.ts` says it. */
@@ -222,7 +234,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
   /** Rule 95: what a payment asks to be let through. `null` for money that comes in. */
   const askedOf = (payment: StoredPayment): Asked | null => {
     const { id, kind, currency, date, amount, lines } = payment;
-    if (kind !== 'paid' && kind !== 'paid back') return null;
+    if (!takesOut(kind)) return null;
     // The sign of an open item never changes, so its amount says what it is for.
     const isPaying = ({ item }: PaymentLine) => item === undefined || itemOf(item).amount > 0n === isUsual(kind);
     const leftOver = amount - partsOf(payment, isPaying) + partsOf(payment, (line) => !isPaying(line));
@@ -296,6 +308,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
       const there = open(item.id);
       if (part > size(there)) refuse(62, `${formatDecimal(part)} asked of ${item.id}, ${formatDecimal(size(there))} open`);
       if (part + off > size(there)) refuse(64, `${item.id} has only ${formatDecimal(size(there))} open`);
+      if (off > 0n) checkMoneyOut([item.id], 64, by);
       return { order: null, item: item.id, part, off, reason: off > 0n ? checkReason(line.reason, by) : null, isPaying: there > 0n === isUsual(kind) };
     });
     const sum = (list: typeof worked) => list.reduce((all, { part }) => all + part, 0n);
@@ -373,6 +386,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     for (const { item: id, amount } of ticked) {
       const item = itemOf(id);
       checkUsable(item);
+      checkMoneyOut([id], 64, by);
       const there = size(open(id));
       const off = amount === undefined ? there : amountIn(item.currency, amount, 64);
       if (off <= 0n || off > there) refuse(64, `${formatDecimal(off)} asked of ${id}, ${formatDecimal(there)} open`);
@@ -383,6 +397,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     allow(by, 'match and undo');
     const one = matchOf(number);
     if (one.reason !== null) checkReason(one.reason, by);
+    else checkMoneyOut(one.items, 66, by);
     if (one.undone !== null) refuse(66, `The match ${number} is undone already`);
     if (one.forGood) refuse(66, 'A document stays matched with its reversal');
     undo(one);

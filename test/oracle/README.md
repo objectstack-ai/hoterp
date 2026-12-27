@@ -58,7 +58,7 @@ missing. The examples of
 stage 2 about screens, notices, imports, paper and speed are not here; `requests.test.ts` has those about requests, and points of their rules. `examples-03-approvals.test.ts` has the examples of 27 December about approvals of credit. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `examples-03-answers.test.ts` and
 `examples-03-additions.test.ts` to those that were added on 24 and 25 December, `rules-03.test.ts` to
 points of its rules; `money-bench.ts` is what these two share. `examples-03-suppliers-paper.test.ts` has those of 27 December about rules 69 to 71, `examples-03-large-payments.test.ts` those
-of the same day about approvals of payments and bills (rule 95), and EX-03-235 and 236. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
+of the same day about approvals of payments and bills (rule 95), EX-03-235 and 236, and `examples-03-money-out.test.ts` EX-03-237 and 238. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
 `cost-bench.ts` are the same for costs, `examples-06-quality.test.ts`, `rules-06-quality.test.ts`,
 `rules-06-quality-outside.test.ts` and `quality-bench.ts` for inspection.
 `examples-05-planning.test.ts`, `examples-05-outside.test.ts` and `examples-05-cost.test.ts` hold it to every example of stage 5,
@@ -223,6 +223,8 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   answers `needsNone`, also where the app refuses, and writes nothing. On a draft whose approval holds, *Approve* writes a new one with the amount of now.
   A line of an order of which everything is left counts with its quantity × price as on the order, a part of it with its base quantity. `payment(id)` and `showBill(id)` have `approval`, with the amount and what was left over in the currency
   of the document, and on a draft `approvalState`, as of its last save. `by` is the set of whoever approved: compare the person with who pressed the button in the app.
+- While the amount for payments is filled in, zero too, only the accounts manager undoes a match with an open item of a payment that took money out, and writes off on such an
+  item, on the line of any payment too (rules 64 and 66). A write-off is undone by its reason. The story does all of it with both roles.
 - **A line of a payment has a number**, `line`, as a line of a bill has. Give each line that stays its number when a draft is saved again: one without is new, and a new
   line for an order takes the approval off. Rows of the app that are saved one by one are one save each.
 - `story({ …, money: { approvals: true } })` fills in, empties and sets to zero the two amounts, and approves, changes and posts payments and bills, some in dinars on a day without a

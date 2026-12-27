@@ -193,6 +193,16 @@ describe('random stories with bills and payments', () => {
         const [before, now] = [{ books, approved }, JSON.stringify(drafts)];
         [books, approved] = [now, new Set(drafts.filter(({ status, approval }) => status === 'draft' && approval).map(({ id }) => id))];
         if (answer.ok && (APPROVAL_STEPS as readonly string[]).includes(step.do)) meet(step.do);
+        // Rules 64 and 66: what a payment took out is undone and written off by the accounts manager.
+        const touched = step.do === 'undo' ? money.matches().filter(({ number, reason }) => number === step.match && reason === null).flatMap(({ items }) => items)
+          : step.do === 'write off' ? step.items.map(({ item }) => item)
+          : step.do === 'post payment' ? money.payment(step.payment).lines.flatMap(({ item, writeOff }) => (item !== undefined && writeOff !== undefined ? [item] : [])) : [];
+        if (touched.some((id) => money.payments().includes(money.item(id).document) && ['paid', 'paid back'].includes(money.payment(money.item(id).document).kind))) {
+          const what = `${step.do} of money out by ${'by' in step ? step.by : ''}`;
+          if (answer.ok) meet(amounts.payments === null ? 'money out while the amount is empty' : what);
+          else if (answer.says.includes('took out the money')) meet(`${what} is refused`);
+          if (answer.ok && amounts.payments !== null) expect('by' in step && step.by, title).toBe('accounts manager');
+        }
         if (!answer.ok) {
           expect(now, `${title} was refused`).toBe(before.books);
           if (answer.rule === 95 && (step.do === 'post payment' || step.do === 'post money bill')) {
@@ -241,6 +251,7 @@ describe('random stories with bills and payments', () => {
       ...APPROVAL_STEPS, 'payments empty', 'payments zero', 'payments filled in', 'bills empty', 'bills zero', 'bills filled in', 'needs none', 'money that comes in',
       'post payment: above', 'post payment: no exchange rate', 'post payment: in advance on', 'post payment: are left over', 'post money bill: above', 'refused with an approval',
       'an approval stays with a save', 'an approval goes with a save', 'a payment with an approval', 'a bill with an approval',
+      ...['undo', 'write off', 'post payment'].flatMap((what) => [`${what} of money out by accounts is refused`, `${what} of money out by accounts manager`]), 'money out while the amount is empty',
     ];
     expect(all.filter((what) => (met[what] ?? 0) < 5), JSON.stringify(met)).toEqual([]);
   });
