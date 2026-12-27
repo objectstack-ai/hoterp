@@ -1,0 +1,345 @@
+######## runs/fw-screens.sh: two weeks of work, then a colleague, the name on the papers, prices, reversing. The name and the papers in Chinese failed in the script, see the next parts
+opening stock true 
+=== sell  (sara)
+  unit cell: piece
+  save: Sales Order "SO-000001" created
+  Create: Sales Order "SO-000001" created
+  asks: Confirm | Confirm SO-000001? To change it afterwards, reopen it. | Cancel | Confirm
+  Confirm says: SO-000001 is confirmed.
+  lines: [["BENCH",12,"H87",0,12,5],["BOLT-8",2,"XBX",0,400,400],["TEAK-OIL",4,"LTR",0,4,4],["SETUP",3,"HUR",0,3,0]]
+  PAPER confirmation-sales: Sales Orders | SO-000001 | Deliver | Reserve | Reopen | Edit | This record can't be changed or deleted in its current status. | Print | Your company, street, postcode and city | Order Confirmation SO-000001 | Order Date | Dec 14, 2026 | Customer | Pier Hotel | Their Order Number | — | Delivery Address | Pier Hotel | 1 Pier Road | Cove | Currency | USD | Lines | #	Line	Item Code	Item	Description | Quantity	Unit | Price | Discount	Tax Rate | Amount	Promised On | 1	1	BENCH	Bench, oak	—	12	piece	240	0.00%	—	$2,880.00	— | 2	2	BOLT-8	Bolt 8 mm	—	2	box	9.5	0.00%	—	$19.00	— | 3	3	TEAK-OIL	Teak oil	—	4	litre	18.75	0.00%	—	$75.00	— | 4	4	SETUP	Setting up	—	3	hour	45	0.00%	—	$135.00	— | Total | $3,109.00 | Tax | $0.00 | Total with Tax | $3,109.00 | Lines without a price, not in the total: | 0 | Prices are without tax. | Attachments | Upload | Loading attachments… | Created by | Sara Lane | · | just
+  on hand: ["BENCH@YARD 5","BOLT-8@YARD 400","TEAK-OIL@YARD 16"]
+=== low  (paul)
+  asks: Order | Makes draft purchase orders for what is low now, one for each supplier. What drafts already ask for is not ordered again. | Supplier | Select… | Leave empty to order each item from its preferred supplier. | Cancel | Order | Close
+  Order says: (no toast)
+  window: Draft Purchase Orders | Check them under Purchase Orders, then confirm them. | Order	Supplier	Lines | PO-000001	Iron & Sons	1 | Print | Export | Close | Close
+  draft: [["BOLT-8",3000,"H87",null,0,0]]
+  on hand: ["BENCH@YARD 5","BOLT-8@YARD 400","TEAK-OIL@YARD 16"]
+=== low2  (paul)
+  save: Purchase Order "PO-000001" updated
+  Save: Purchase Order "PO-000001" updated
+  asks: Confirm | Confirm PO-000001? To change it afterwards, reopen it. | Cancel | Confirm
+  Confirm says: PO-000001 is confirmed.
+  lines: [["BOLT-8",15,"XBX",5.4,0,3000]]
+  PAPER order: Purchase Orders | PO-000001 | Receive | Reopen | Close | Edit | This record can't be changed or deleted in its current status. | Print | Your company, street, postcode and city | Purchase Order PO-000001 | Order Date | Dec 15, 2026 | Supplier | Iron & Sons | Currency | USD | Deliver To | Yard, 4 Quay, Cove | Lines | #	Line	Item Code	Supplier's Code | Item	Description | Quantity	Unit | Warehouse | Price | Discount	Tax Rate | Amount	Expected On | 1	1	BOLT-8	—	Bolt 8 mm	—	15	box	Yard	5.4	0.00%	—	$81.00	— | Total | $81.00 | Tax | $0.00 | Total with Tax | $81.00 | Lines without a price, not in the total: | 0 | Prices are without tax. | Attachments | Upload | Loading attachments… | Created by | Paul Wick | · | just now | Updated by | Paul Wick | · | just now
+  on hand: ["BENCH@YARD 5","BOLT-8@YARD 400","TEAK-OIL@YARD 16"]
+=== buyfor  (paul)
+  columns: #|Item|Quantity|Unit|Price|Discount|Amount|Received|Expected On|Warehouse|For Sales Order Line|For Material of Work Order|For Request Line|For Operation|Scrapped Pieces Are Paid|Description|Supplier's Code|Tax Rate|
+  for whom: For Sales Order Line
+  offers: SO-000001 · 1 · BENCH
+  save: Purchase Order "PO-000002" created
+  Create: Purchase Order "PO-000002" created
+  asks: Confirm | Confirm PO-000002? To change it afterwards, reopen it. | Cancel | Confirm
+  Confirm says: PO-000002 is confirmed.
+  lines: [["BENCH",7,"H87",131,0,7]]
+  on hand: ["BENCH@YARD 5","BOLT-8@YARD 400","TEAK-OIL@YARD 16"]
+=== deliver DAY=-11 QTY={"0":"4","1":"1","2":"1.5"} (cody)
+  Deliver says: DL-000001 is a draft with what can leave now.
+  address: http://localhost:8150/_console/apps/app.objectstack.hoterp/erp_delivery/record/kyEzaj_nl4-CXF8y
+  draft: [["BENCH",5,"H87"],["BOLT-8",2,"XBX"],["TEAK-OIL",4,"LTR"],["SETUP",3,"HUR"]]
+  save: Delivery "DL-000001" updated
+  Save: Delivery "DL-000001" updated
+  Fill in Batches says: Batches are filled in.
+  asks: Post | Post DL-000001? It can no longer be changed then, only reversed. | Cancel | Post
+  Post says: DL-000001 is posted.
+  order now: [["BENCH",12,"H87",4,8,1],["BOLT-8",2,"XBX",200,200,200],["TEAK-OIL",4,"LTR",1.5,2.5,2.5],["SETUP",3,"HUR",3,0,0]]
+  PAPER note-11: Deliveries | DL-000001 | Return | Print Delivery Note | Edit | This record can't be changed or deleted in its current status. | Print | Your company, street, postcode and city | Delivery Note DL-000001 | Date | Dec 16, 2026 | Customer | Pier Hotel | Delivery Address | Pier Hotel | 1 Pier Road | Cove | Note | — | Lines | #	Order Line	Item	Batch	Quantity	Unit | 1	SO-000001 · 1 · BENCH	Bench, oak	—	4	piece | 2	SO-000001 · 2 · BOLT-8	Bolt 8 mm	—	1	box | 3	SO-000001 · 3 · TEAK-OIL	Teak oil	T-1	1.5	litre | 4	SO-000001 · 4 · SETUP	Setting up	—	3	hour | Still to Come | #	Order	Line	Item Code	Item	Open | Base Unit	Promised On | 1	SO-000001	1	BENCH	Bench, oak	8	piece	— | 2	SO-000001	2	BOLT-8	Bolt 8 mm	200	piece	— | 3	SO-000001	3	TEAK-OIL	Teak oil	2.5	litre	— | Attachments | Upload | Loading attachments… | Created by | Cody Marsh | · | 1m ago | Updated by | Cody Marsh | · | just now
+  on hand: ["BENCH@YARD 1","BOLT-8@YARD 200","TEAK-OIL@YARD 14.5"]
+=== receive FROM=IRON DAY=-9 (cody)
+  Receive says: PR-000001 is a draft with what is open.
+  save: Purchase Receipt "PR-000001" updated
+  Save: Purchase Receipt "PR-000001" updated
+  asks: Post | Post PR-000001? It can no longer be changed then, only reversed. | Cancel | Post
+  Post says: PR-000001 is posted.
+  order now: [["BOLT-8",15,"XBX",5.4,3000,0]]
+  on hand: ["BENCH@YARD 1","BOLT-8@YARD 3200","TEAK-OIL@YARD 14.5"]
+=== receive FROM=JOIN DAY=-9 (cody)
+  Receive says: PR-000002 is a draft with what is open.
+  save: Purchase Receipt "PR-000002" updated
+  Save: Purchase Receipt "PR-000002" updated
+  asks: Post | Post PR-000002? It can no longer be changed then, only reversed. | Cancel | Post
+  Post says: PR-000002 is posted.
+  order now: [["BENCH",7,"H87",131,7,0]]
+  on hand: ["BENCH@YARD 8","BOLT-8@YARD 3200","TEAK-OIL@YARD 14.5"]
+=== deliver DAY=-8 QTY={"0":"6"} (cody-phone)
+  Deliver says: DL-000002 is a draft with what can leave now.
+  address: http://localhost:8150/_console/apps/app.objectstack.hoterp/erp_delivery/record/nzCeMsvqg9tIBsq1
+  draft: [["BENCH",8,"H87"],["BOLT-8",1,"XBX"],["TEAK-OIL",2.5,"LTR"]]
+  save: Delivery "DL-000002" updated
+  Save: Delivery "DL-000002" updated
+  PAPER picking--8: Deliveries | Post | Your company, street, postcode and city | Picking Slip DL-000002 | Date | Dec 19, 2026 | Warehouse | Yard | Customer | Pier Hotel | Delivery Address | Pier Hotel | 1 Pier Road | Cove | Note | — | Lines | #	Item Code	Item	Batch	Quantity	Unit | Order Line | 1	BENCH	Bench, oak	—	6	piece	SO-000001 · 1 · BENCH | 2	BOLT-8	Bolt 8 mm	—	1	box	SO-000001 · 2 · BOLT-8 | 3	TEAK-OIL	Teak oil	—	2.5	litre	SO-000001 · 3 · TEAK-OIL | Attachments | Upload | Loading attachments… | Created by | Cody Marsh | · | just now | Updated by | Cody Marsh | · | just now
+  Fill in Batches says: Batches are filled in.
+  asks: Post | Post DL-000002? It can no longer be changed then, only reversed. | Cancel | Post
+  Post says: DL-000002 is posted.
+  order now: [["BENCH",12,"H87",10,2,2],["BOLT-8",2,"XBX",400,0,0],["TEAK-OIL",4,"LTR",4,0,0],["SETUP",3,"HUR",3,0,0]]
+  PAPER note-8: Deliveries | Locked | Return | Your company, street, postcode and city | Delivery Note DL-000002 | Date | Dec 19, 2026 | Customer | Pier Hotel | Delivery Address | Pier Hotel | 1 Pier Road | Cove | Note | — | Lines | #	Order Line	Item	Batch	Quantity	Unit | 1	SO-000001 · 1 · BENCH	Bench, oak	—	6	piece | 2	SO-000001 · 2 · BOLT-8	Bolt 8 mm	—	1	box | 3	SO-000001 · 3 · TEAK-OIL	Teak oil	T-1	2.5	litre | Still to Come | #	Order	Line	Item Code	Item	Open | Base Unit	Promised On | 1	SO-000001	1	BENCH	Bench, oak	2	piece	— | Attachments | Upload | Loading attachments… | Created by | Cody Marsh | · | just now | Updated by | Cody Marsh | · | just now
+  on hand: ["BENCH@YARD 2","BOLT-8@YARD 3000","TEAK-OIL@YARD 12"]
+=== deliver DAY=-5 (cody)
+  Deliver says: DL-000003 is a draft with what can leave now.
+  address: http://localhost:8150/_console/apps/app.objectstack.hoterp/erp_delivery/record/yyiAbdWAJDnft80S
+  draft: [["BENCH",2,"H87"]]
+  save: Delivery "DL-000003" updated
+  Save: Delivery "DL-000003" updated
+  Fill in Batches says: No line needs a batch.
+  asks: Post | Post DL-000003? It can no longer be changed then, only reversed. | Cancel | Post
+  Post says: DL-000003 is posted.
+  order now: [["BENCH",12,"H87",12,0,0],["BOLT-8",2,"XBX",400,0,0],["TEAK-OIL",4,"LTR",4,0,0],["SETUP",3,"HUR",3,0,0]]
+  PAPER note-5: Deliveries | DL-000003 | Return | Print Delivery Note | Edit | This record can't be changed or deleted in its current status. | Print | Your company, street, postcode and city | Delivery Note DL-000003 | Date | Dec 22, 2026 | Customer | Pier Hotel | Delivery Address | Pier Hotel | 1 Pier Road | Cove | Note | — | Lines | #	Order Line	Item	Batch	Quantity	Unit | 1	SO-000001 · 1 · BENCH	Bench, oak	—	2	piece | Still to Come | #	Order	Line	Item Code	Item	Open | Base Unit	Promised On | No items | Attachments | Upload | Loading attachments… | Created by | Cody Marsh | · | just now | Updated by | Cody Marsh | · | just now
+  on hand: ["BENCH@YARD 0","BOLT-8@YARD 3000","TEAK-OIL@YARD 12"]
+=== back  (sara)
+  asks: Return | Makes a draft return with everything that has not come back yet. | Replacement Wanted | The goods are open on the order again. This is for all lines. To change a single line, open it. | Cancel | Return | Close
+  Return says: DL-000004 is a draft return.
+  draft: [["BENCH",2,"H87"]]
+  save: Delivery "DL-000004" updated
+  Save: Delivery "DL-000004" updated
+  Sales has Post: ?
+  on hand: ["BENCH@YARD 0","BOLT-8@YARD 3000","TEAK-OIL@YARD 12"]
+=== postback  (cody)
+  asks: Post | Post DL-000004? It can no longer be changed then, only reversed. | Cancel | Post
+  Post says: DL-000004 is posted.
+  order: [["BENCH",12,"H87",12,1,0],["BOLT-8",2,"XBX",400,0,0],["TEAK-OIL",4,"LTR",4,0,0],["SETUP",3,"HUR",3,0,0]]
+  PAPER return: Deliveries | DL-000004 | Print Delivery Note | Edit | This record can't be changed or deleted in its current status. | Print | Your company, street, postcode and city | Return DL-000004 | Date | Dec 24, 2026 | Customer | Pier Hotel | Delivery Address | Pier Hotel | 1 Pier Road | Cove | Note | — | Lines | #	Order Line	Item	Batch	Quantity	Unit | 1	SO-000001 · 1 · BENCH	Bench, oak	—	1	piece | Attachments | Upload | Loading attachments… | Created by | Sara Lane | · | just now | Updated by | Cody Marsh | · | just now
+  on hand: ["BENCH@BACK 1","BENCH@YARD 0","BOLT-8@YARD 3000","TEAK-OIL@YARD 12"]
+=== tosupplier  (paul)
+  asks: Return | Makes a draft return with everything that has not gone back yet, but for what waits for inspection or is held. | Replacement Wanted | The goods are open on the order again. This is for all lines. To change a single line, open it. | Cancel | Return | Close
+  Return says: PR-000003 is a draft return.
+  save: Purchase Receipt "PR-000003" updated
+  Save: Purchase Receipt "PR-000003" updated
+  on hand: ["BENCH@BACK 1","BENCH@YARD 0","BOLT-8@YARD 3000","TEAK-OIL@YARD 12"]
+=== postsupplier  (martin)
+  asks: Post | Post PR-000003? It can no longer be changed then, only reversed. | Cancel | Post
+  Post says: PR-000003 is posted.
+  bolts order: [["BOLT-8",15,"XBX",5.4,3000,0]]
+  on hand: ["BENCH@BACK 1","BENCH@YARD 0","BOLT-8@YARD 2800","TEAK-OIL@YARD 12"]
+=== end  (sara)
+  Copy says: SO-000002 is a new draft with the same lines.
+  copy is another: true
+  copy: [["BENCH",12,"H87",0,0,0],["BOLT-8",2,"XBX",0,0,0],["TEAK-OIL",4,"LTR",0,0,0],["SETUP",3,"HUR",0,0,0]]
+  PAPER offer: Sales Orders | SO-000002 | Confirm | Cancel Order | Copy | Edit | Print | Your company, street, postcode and city | Offer SO-000002 | Order Date | Dec 27, 2026 | Customer | Pier Hotel | Their Order Number | — | Delivery Address | Pier Hotel | 1 Pier Road | Cove | Currency | USD | Lines | #	Line	Item Code	Item	Description | Quantity	Unit | Price | Discount	Tax Rate | Amount	Promised On | 1	1	BENCH	Bench, oak	—	12	piece	240	0.00%	—	$2,880.00	— | 2	2	BOLT-8	Bolt 8 mm	—	2	box	9.5	0.00%	—	$19.00	— | 3	3	TEAK-OIL	Teak oil	—	4	litre	18.75	0.00%	—	$75.00	— | 4	4	SETUP	Setting up	—	3	hour	45	0.00%	—	$135.00	— | Total | $3,109.00 | Tax | $0.00 | Total with Tax | $3,109.00 | Lines without a price, not in the total: | 0 | Prices are without tax. | Attachments | Upload | Loading attachments… | Created by | Sara Lane | · | just now
+  asks: Confirm | Confirm SO-000002? To change it afterwards, reopen it. | Cancel | Confirm
+  Confirm says: SO-000002 is confirmed.
+  copy confirmed: [["BENCH",12,"H87",0,12,0],["BOLT-8",2,"XBX",0,400,400],["TEAK-OIL",4,"LTR",0,4,4],["SETUP",3,"HUR",0,3,0]]
+  asks: Cancel Order | Cancel SO-000002 for good? An order of which something has been delivered is closed instead. | Cancel | Cancel Order
+  Cancel Order says: SO-000002 is cancelled.
+  cancelled: [["BENCH",12,"H87",0,0,0],["BOLT-8",2,"XBX",0,0,0],["TEAK-OIL",4,"LTR",0,0,0],["SETUP",3,"HUR",0,0,0]]
+  asks: Close | Close SO-000001? What is still open on it will not be delivered any more. | Cancel | Close
+  Close says: SO-000001 is closed.
+  closed: [["BENCH",12,"H87",12,0,0],["BOLT-8",2,"XBX",400,0,0],["TEAK-OIL",4,"LTR",4,0,0],["SETUP",3,"HUR",3,0,0]]
+  asks: Reopen | Reopen SO-000001 to change it? Nothing is delivered for it until it is confirmed again. | Cancel | Reopen
+  Reopen says: SO-000001 can be changed now. Confirm it when you are done.
+  asks: Confirm | Confirm SO-000001? To change it afterwards, reopen it. | Cancel | Confirm
+  Confirm says: SO-000001 is confirmed.
+  goes on: [["BENCH",12,"H87",12,1,0],["BOLT-8",2,"XBX",400,0,0],["TEAK-OIL",4,"LTR",4,0,0],["SETUP",3,"HUR",3,0,0]]
+  on hand: ["BENCH@BACK 1","BENCH@YARD 0","BOLT-8@YARD 2800","TEAK-OIL@YARD 12"]
+WEEKS DONE
+=== olive user.js
+positions offered: Accounts (erp_accounts) | Accounts Manager (erp_accounts_manager) | HotERP Administrator (erp_administrator) | Fetches Materials (erp_fetches_materials) | Inspector (erp_inspector) | Maintenance Manager (erp_maintenance_manager) | Master Data Keeper (erp_master_data) | Production (erp_production) | Purchasing (erp_purchasing) | Quality Manager (erp_quality_manager) | Sales (erp_sales) | Sees Costs (erp_sees_costs) | Shop Floor (erp_shop_floor) | Stock Clerk (erp_stock_clerk) | Stock Manager (erp_stock_manager) | Technician (erp_technician) | Organization Admin (org_admin) | Organization External Member (org_external) | Organization Member (org_member) | Organization Owner (org_owner) | Platform Admin (platform_admin)
+says: 
+window: User Created | Email | vera.stone@example.com | Position | Sales | Done | Close
+in the database: [{"name":"Vera Stone","email":"vera.stone@example.com","position":"erp_sales"}]
+=== vera vera.js
+begins at http://localhost:8150/_console/apps/com.objectstack.workbench/component/workbench/home
+Home | Approvals | Tasks | Notes | People
+main: Sales Orders | Comments | All Sales Orders | View settings | Import / Export | New Sales Order | Sorted by Number | Filter | Loading records…
+=== olive header1.js PAGE=Order Confirmation
+http://localhost:8150/_console/studio/app.objectstack.hoterp/metadata/page?package=app.objectstack.hoterp
+pages listed: [
+  'Order Confirmation\n' +
+    'erp_sales_order_print\n' +
+    '\t\n' +
+    'record\n' +
+    '\t\n' +
+    '—\n' +
+    '\n' +
+    '\n' +
+    'Shipping Note\n' +
+    'erp_ship'
+]
+http://localhost:8150/_console/studio/app.objectstack.hoterp/metadata/page/erp_sales_order_print?package=app.objectstack.hoterp
+buttons: Read-only package — your changes are saved as this environment’s customization of it, and the package itself stays as installed. HotERP / Data / UI / Automation / Access / Advanced / Customize / Details / Referenced by / History / Source / Select… / Record page / default / Sales Order erp_sales_order / Advanced Activation, audience, and accessibility. / ndIfz2Ip88uFuVk-
+after Customize: 
+http://localhost:8150/_console/studio/app.objectstack.hoterp/metadata/page/erp_sales_order_print?package=app.objectstack.hoterp&tab=source 2 [
+  'monaco-editor no-user-select  showUnused showDeprecated vs 963',
+  'ime-text-area 0'
+]
+=== olive header2.js PAGE=Order Confirmation HEAD=Cove Joinery, 4 Quay, Cove CV1 2AB
+buttons: Read-only package — your changes are saved as this environment’s customization of it, and the package itself stays as installed. HotERP / Data / UI / Automation / Access / Advanced / Details / Referenced by / History / Source / Source / Layers
+says 
+pending: Set | 16 | Position | 16 | Advanced | HotERP | Built-in | In use | Export | Info | Pending | Publish history | Changes here take effect only when you publish them: what the AI assistant drafted, and what you saved as a draft. Every other save takes effect at once. | Read-only package — your changes are saved as this environment’s customization of it, and the package itself stays as installed. | What publishing will change. New items are added; updates overwrite the live version. | Nothing pending — every draft has been published. | No results found for 'Your company, street, postcode and city'
+ERR locator.click: Timeout 10000ms exceeded.
+Call log:
+  - waiting for getByRole('button', { name: /Publish all/ }).first()
+
+http://localhost:8150/_console/studio/app.objectstack.hoterp/overview?tab=pending
+=== keira prices.js WHO=keira.lund
+Create Sales Price | Complete the form fields, then submit or cancel. | Item* | Select… | Unit* | Select… | The item's base unit or one of its other units. A price for the base unit also gives one for the others. | Currency* | Select currency | The three-letter code, such as USD. | Customer | Select… | Leave empty for a price for everybody. | Valid From | For orders dated that day or later, until a newer price begins. | Price* | For one of the unit, without tax. | Create more | Cancel | Create |
+before: r cancel. | Item* | Bench, oak | Unit* | piece | The item's base unit or one of its other units. A price for the base unit also gives one for the others. | Currency* | Select currency | The three-letter code, such as USD. | Customer | Select… | Leave empty for a price f
+  save: 
+still open, says: r cancel. | Item* | Bench, oak | Unit* | piece | The item's base unit or one of its other units. A price for the base unit also gives one for the others. | Currency* | Select currency | The three-letter code, such as USD. | Currency is required | Customer | Select… | Leave empty for a price for everybody. | Valid From | For orders dated that day or later, until a newer price begins. | Price* | For one of the unit, without tax. | Create 
+  save: Sales Price "Bench, oak · Everybody" created
+[{"code":"BENCH","unit":"H87","currency":"USD","price":255.5,"valid_from":"2026-12-27T00:00:00.000Z"}]
+=== paul prices.js WHO=paul.wick
+Create Supplier Item | Complete the form fields, then submit or cancel. | Item* | Select… | Supplier* | Select… | Their Code | What the supplier calls the item. Printed on the purchase order. | Unit* | Select… | The unit the price is for. | Currency | Select currency | The three-letter code, such as USD. A price needs one. | Price Today | For one of the unit, without tax. New lines of purchase orders start with it. | Received Without Inspection | This supplier is trusted with this item: what com
+  save: Supplier Item "Bench, oak · Joiners United" created
+Supplier Item "Bench, oak · Joiners United" created
+[{"code":"BENCH","s":"JOIN","supplier_code":"JU-771","unit":"H87","currency":"USD","price":128.4}]
+=== sara noprice.js WHO=sara.lane
+  save: Sales Order "SO-000003" created
+Sales Order "SO-000003" created
+{"id":"ZVg2ATTg-3XS-usg","order_number":"SO-000003","price":255.5,"amount":766.5,"total":766.5}
+  Confirm: SO-000003 is confirmed.
+=== paul noprice.js WHO=paul.wick
+  save: Purchase Order "PO-000003" created
+Purchase Order "PO-000003" created
+{"id":"jNL9IQ87YPfqgiM5","order_number":"PO-000003","price":128.4,"amount":385.2,"total":385.2}
+  Confirm: PO-000003 is confirmed.
+=== sara paper.js TAG=en-so WHO=sara.lane OBJ=erp_sales_order BTN=Print Confirmation WHERE=where status='confirmed'
+PAPER Print Confirmation by sara.lane : Sales Orders | SO-000001 | Deliver | Reserve | Reopen | Edit | This record can't be changed or deleted in its current status. | Print | Your company, street, postcode and city | Order Confirmation SO-000001, Revision 2 | Order Date | Dec 14, 2026 | Customer | Pier Hotel | Their Order Number | — | Delivery Address | Pier Hotel | 1 Pier Road | Cove | Currency | USD | Lines | #	Line	Item Code	Item	Description | Quantity	Unit | Price | Discount	Tax Rate | Amount	Promised On | 1	1	BENCH	Bench, oak	—	12	piece	240	0.00%	—	$2,880.00	— | 2	2	BOLT-8	Bolt 8 mm	—	2	box	9.5	0.00%	—	$19.00	— | 3	3	TEAK-OIL	Teak oil	—	4	litre	18.75	0.00%	—	$75.00	— | 4	4	SETUP	Setting up	—	3	hour	45	0.00%	—	$135.00	— | Total | $3,109.00 | Tax | $0.00 | Total with Tax | $3,109.00 | Lines without a price, not in the total: | 0 | Prices are without tax. | Attachments | Upload | Loading attachments… | Created by | Sara Lane | · | 12m ago | Updated by | Sara Lane | · | 3m ago
+=== zsara paper.js LOC=zh-CN TAG=zh-so WHO=sara.lane OBJ=erp_sales_order BTN=打印订单确认书 WHERE=where status in ('confirmed','closed')
+ERR locator.innerText: Timeout 10000ms exceeded.
+Call log:
+  - waiting for locator('main').last()
+
+http://localhost:8150/_console/login?redirect=%2Fapps%2Fapp.objectstack.hoterp%2Ferp_sales_order%2Frecord%2FndIfz2Ip88uFuVk-
+=== zcody paper.js LOC=zh-CN TAG=zh-dn WHO=cody.marsh OBJ=erp_delivery BTN=打印送货单 WHERE=where kind='delivery' and status='posted'
+ERR locator.innerText: Timeout 10000ms exceeded.
+Call log:
+  - waiting for locator('main').last()
+
+http://localhost:8150/_console/login?redirect=%2Fapps%2Fapp.objectstack.hoterp%2Ferp_delivery%2Frecord%2FkyEzaj_nl4-CXF8y
+=== zcody paper.js LOC=zh-CN TAG=zh-ps WHO=cody.marsh OBJ=erp_delivery BTN=打印拣货单 WHERE=where kind='delivery'
+ERR locator.innerText: Timeout 10000ms exceeded.
+Call log:
+  - waiting for locator('main').last()
+
+http://localhost:8150/_console/login?redirect=%2Fapps%2Fapp.objectstack.hoterp%2Ferp_delivery%2Frecord%2FkyEzaj_nl4-CXF8y
+=== zpaul paper.js LOC=zh-CN TAG=zh-po WHO=paul.wick OBJ=erp_purchase_order BTN=打印订单 WHERE=where status<>'draft'
+ERR locator.innerText: Timeout 10000ms exceeded.
+Call log:
+  - waiting for locator('main').last()
+
+http://localhost:8150/_console/login?redirect=%2Fapps%2Fapp.objectstack.hoterp%2Ferp_purchase_order%2Frecord%2FnVOcXPG5DDCcRD1S
+=== martin reverse.js
+-- erp_delivery DL-000003 before ["BENCH@BACK 1","BENCH@YARD 0","BOLT-8@YARD 2800","TEAK-OIL@YARD 12"]
+asks: Reverse | For a delivery or a return that should never have been posted. Goods that really came back are a return. | Date | Leave empty for today. Not earlier than the delivery and not later than today. | Cancel | Reverse | Close
+says: 
+window: Reverse | For a delivery or a return that should never have been posted. Goods that really came back are a return. | Date | Leave empty for today. Not earlier than the delivery and not later than today. | DL-000003 cannot be reversed, because goods of it were returned with DL-000004. Reverse the return first. | Cancel | Reverse | Close
+after ["BENCH@BACK 1","BENCH@YARD 0","BOLT-8@YARD 2800","TEAK-OIL@YARD 12"]
+-- erp_purchase_receipt PR-000002 before ["BENCH@BACK 1","BENCH@YARD 0","BOLT-8@YARD 2800","TEAK-OIL@YARD 12"]
+asks: Reverse | For a receipt or a return that should never have been posted. Goods that really went back are a return. | Date | Leave empty for today. Not earlier than the receipt and not later than today. | Cancel | Reverse | Close
+says: 
+window: Reverse | For a receipt or a return that should never have been posted. Goods that really went back are a return. | Date | Leave empty for today. Not earlier than the receipt and not later than today. | Not enough BENCH in YARD: 7 asked, 0 on hand. | Cancel | Reverse | Close
+after ["BENCH@BACK 1","BENCH@YARD 0","BOLT-8@YARD 2800","TEAK-OIL@YARD 12"]
+-- erp_delivery DL-000003 before ["BENCH@BACK 1","BENCH@YARD 0","BOLT-8@YARD 2800","TEAK-OIL@YARD 12"]
+asks: Reverse | For a delivery or a return that should never have been posted. Goods that really came back are a return. | Date | Leave empty for today. Not earlier than the delivery and not later than today. | Cancel | Reverse | Close
+says: 
+window: Reverse | For a delivery or a return that should never have been posted. Goods that really came back are a return. | Date | Leave empty for today. Not earlier than the delivery and not later than today. | DL-000003 cannot be reversed, because goods of it were returned with DL-000004. Reverse the return first. | Cancel | Reverse | Close
+after ["BENCH@BACK 1","BENCH@YARD 0","BOLT-8@YARD 2800","TEAK-OIL@YARD 12"]
+ALL DONE
+
+######## header2.js again, on the purchase order. The order confirmation was done the same way before it
+text shown: {
+  "name": "erp_purchase_order_print",
+  "label": "Purchase Order",
+  "type": "record",
+  "object": "erp_purchase_order",
+  "template": "default",
+  "regions": [
+    {
+      "name": "header",
+      "
+found: 1 of 1
+buttons: Read-only package — your changes are saved as this environment’s customization of it, and the package itself stays as installed. HotERP / Data / UI / Automation / Access / Advanced / Overrides HotERP / Details / Referenced by / History / Source / Discard draft / Publish / Source / Layers
+says 
+pending:  items are added; updates overwrite the live version. | Saved to HotERP’s customizations | These changes are kept in this environment’s database as items of app.objectstack.hoterp.custom, not in your project’s source. They reach another environment only through os package export. | 1 PAGE | Purchase Order | erp_purchase_order_print | Update | Publishing releases the 1 pending draft of this package: it goes live, or nothing changes. | Change note (optional) | Publish all | "content": "Your company, street, postcode and city",, 1 of 1 found for 'Your company, street, postcode and city', at 15:25
+says: Published 1 item in this package
+
+######## both papers after it
+PAPER Print Confirmation by sara.lane : Sales Orders | SO-000001 | Reserve | Reopen | Close | Edit | This record can't be changed or deleted in its current status. | Print | Cove Joinery, 4 Quay, Cove CV1 2AB | Order Confirmation SO-000001, Revision 2 | Order Date | Dec 14, 2026 | Customer | Pier Hotel | Their Order Number | — | Delivery Address | Pier Hotel | 1 Pier Road | Cove | Currency | USD | Lines | #	Line	Item Code	Item	Description | Quantity	Unit | Price | Discount	Tax Rate | Amount	Promised On | 1	1	BENCH	Bench, oak	—	12	piece	240	0.00%	—	$2,880.00	— | 2	2	BOLT-8	Bolt 8 mm	—	2	box	9.5	0.00%	—	$19.00	— | 3	3	TEAK-OIL	Teak oil	—	4	litre	18.75	0.00%	—	$75.00	— | 4	4	SETUP	Setting up	—	3	hour	45	0.00%	—	$135.00	— | Total | $3,109.00 | Tax | $0.00 | Total with Tax | $3,109.00 | Lines without a price, not in the total: | 0 | Prices are without tax. | Attachments | Upload | Loading attachments… | Created by | Sara Lane | · | 21m ago | Updated by | Martin Voss | · | just now
+PAPER Print Order by paul.wick : Purchase Orders | PO-000003 | Receive | Reopen | Close | Edit | This record can't be changed or deleted in its current status. | Print | Cove Joinery, 4 Quay, Cove CV1 2AB | Purchase Order PO-000003 | Order Date | Dec 27, 2026 | Supplier | Joiners United | Currency | USD | Deliver To | Yard, 4 Quay, Cove | Lines | #	Line	Item Code	Supplier's Code | Item	Description | Quantity	Unit | Warehouse | Price | Discount	Tax Rate | Amount	Expected On | 1	1	BENCH	JU-771	Bench, oak	—	3	piece	Yard	128.4	0.00%	—	$385.20	— | Total | $385.20 | Tax | $0.00 | Total with Tax | $385.20 | Lines without a price, not in the total: | 0 | Prices are without tax. | Attachments | Upload | Loading attachments… | Created by | Paul Wick | · | 16m ago | Updated by | Paul Wick | · | 15m ago
+
+######## reverse.js: a movement, a return to a supplier, a return from a customer
+-- erp_stock_movement SM-000002 before ["BENCH@BACK 1","BENCH@YARD 0","BOLT-8@YARD 2770","TEAK-OIL@YARD 12"]
+asks: Reverse | Posts a new movement with the opposite quantities. SM-000002 stays as it is and is marked reversed. | Date | Leave empty for today. Not earlier than the movement and not later than today. | Cancel | Reverse | Close
+says: SM-000002 is reversed by SM-000003.
+after ["BENCH@BACK 1","BENCH@YARD 0","BOLT-8@YARD 2800","TEAK-OIL@YARD 12"]
+-- erp_purchase_receipt PR-000003 before ["BENCH@BACK 1","BENCH@YARD 0","BOLT-8@YARD 2800","TEAK-OIL@YARD 12"]
+asks: Reverse | For a receipt or a return that should never have been posted. Goods that really went back are a return. | Date | Leave empty for today. Not earlier than the receipt and not later than today. | Cancel | Reverse | Close
+says: PR-000003 is reversed by PR-000004.
+after ["BENCH@BACK 1","BENCH@YARD 0","BOLT-8@YARD 3000","TEAK-OIL@YARD 12"]
+-- erp_delivery DL-000004 before ["BENCH@BACK 1","BENCH@YARD 0","BOLT-8@YARD 3000","TEAK-OIL@YARD 12"]
+asks: Reverse | For a delivery or a return that should never have been posted. Goods that really came back are a return. | Date | Leave empty for today. Not earlier than the delivery and not later than today. | Cancel | Reverse | Close
+says: DL-000004 is reversed by DL-000005.
+after ["BENCH@BACK 0","BENCH@YARD 0","BOLT-8@YARD 3000","TEAK-OIL@YARD 12"]
+
+######## paperzh.js: papers in Chinese
+=== zsara so sara.lane erp_sales_order 打印订单确认书 where status in ('confirmed','closed')
+PAPER 打印订单确认书 by sara.lane : 销售订单 | 评论 | SO-000001 | 已锁定 | 发货 | 预留 | 重新打开 | 编辑 | 此记录在当前状态下不能修改或删除。 | 详情 | 明细 | 4 | 发货和退货 | 9 | 账单和贷项单 | 定金 | 附件 | 动态 | 18 | 订单 | 版次 | 2 | 状态 | 已确认 | 发货进度 | 部分发货 | 开账单进度 | 未开 | 客户 | Pier Hotel | 订单日期 | 2026年12月14日 | 币种 | USD | 仓库 | Yard | 预留库存 | 确认时 | 合计 | US$3,109.00 | 税额 | US$0.00 | 含税合计 | US$3,109.00 | 明细 | 4 | 超额预留 | 行号 | 物料 | 数量 | 未发数量 | 已预留数量 | 价格 | 折扣 | 金额 | 操作 | 1 | Bench, oak | 12 件 | 1 件 | 0 件 | 240 | 0.00% | US$2,880.00 | 2 | Bolt 8 mm | 2 盒 | 0 件 | 0 件 | 9.5 | 0.00% | US$19.00 | 3 | Teak oil | 4 升 | 0 升 | 0 升 | 18.75 | 0.00% | US$75.00 | 4 | Setting up | 3 小时 | 0 小时 | 0 小时 | 45 | 0.00% | US$135.00 | 查看全部 | 发货 | 收货地址 | Pier Hotel | 1 Pier Road | Cove | 首次确认时间 | 2026年12月27日 上午6:33 | 系统信息 | 显示 9 个空字段
+=== zcody dn cody.marsh erp_delivery 打印送货单 where kind='delivery' and status='posted'
+PAPER 打印送货单 by cody.marsh : 发货单 | DL-000001 | 退货 | 打印送货单 | 编辑 | 此记录在当前状态下不能修改或删除。 | 打印 | Your company, street, postcode and city | 送货单 DL-000001 | 日期 | 2026年12月16日 | 客户 | Pier Hotel | 收货地址 | Pier Hotel | 1 Pier Road | Cove | 备注 | — | 明细 | #	订单行	物料	批次	数量	单位 | 1	SO-000001 · 1 · BENCH	Bench, oak	—	4	件 | 2	SO-000001 · 2 · BOLT-8	Bolt 8 mm	—	1	盒 | 3	SO-000001 · 3 · TEAK-OIL	Teak oil	T-1	1.5	升 | 4	SO-000001 · 4 · SETUP	Setting up	—	3	小时 | 尚未发货 | #	订单	行号	物料编码	物料	未发数量 | 基本单位	承诺日期 | 1	SO-000001	1	BENCH	Bench, oak	1	件	— | 附件 | 上传 | 正在加载附件… | 创建人 | Cody Marsh | · | 13分钟前 | 更新人 | Cody Marsh | · | 12分钟前
+=== zcody ps cody.marsh erp_delivery 打印拣货单 where kind='delivery'
+PAPER 打印拣货单 by cody.marsh : 发货单 | 评论 | DL-000001 | 已锁定 | 退货 | 打印送货单 | 编辑 | 此记录在当前状态下不能修改或删除。 | 详情 | 明细 | 4 | 检验单 | 扣留单 | 冲销单 | 附件 | 动态 | 4 | 发货 | 状态 | 已过账 | 类型 | 发货 | 客户 | Pier Hotel | 日期 | 2026年12月16日 | 仓库 | Yard | 过账时间 | 2026年12月27日 上午6:38 | 明细 | 4 | 行号 | 物料 | 批次 | 数量 | 基本单位数量 | 订单行 | 1 | Bench, oak | — | 4 件 | 4 件 | SO-000001 · 1 · BENCH | 2 | Bolt 8 mm | — | 1 盒 | 200 件 | SO-000001 · 2 · BOLT-8 | 3 | Teak oil | T-1 | 1.5 升 | 1.5 升 | SO-000001 · 3 · TEAK-OIL | 4 | Setting up | — | 3 小时 | 3 小时 | SO-000001 · 4 · SETUP | 查看全部 | 地址 | 收货地址 | Pier Hotel | 1 Pier Road | Cove | 系统信息 | 显示 1 个空字段
+=== zpaul po paul.wick erp_purchase_order 打印订单 where status<>'draft'
+PAPER 打印订单 by paul.wick : 采购订单 | PO-000001 | 重新打开 | 关闭 | 取消订单 | 编辑 | 此记录在当前状态下不能修改或删除。 | 打印 | Your company, street, postcode and city | 采购订单 PO-000001 | 订单日期 | 2026年12月15日 | 供应商 | Iron & Sons | 币种 | USD | 送货至 | Yard, 4 Quay, Cove | 明细 | #	行号	物料编码	供应商料号 | 物料	说明 | 数量	单位 | 仓库 | 价格 | 折扣	税率 | 金额	预计到货日期 | 1	1	BOLT-8	—	Bolt 8 mm	—	15	盒	Yard	5.4	0.00%	—	US$81.00	— | 合计 | US$81.00 | 税额 | US$0.00 | 含税合计 | US$81.00 | 没有价格的行数（未计入合计）： | 0 | 价格不含税。 | 附件 | 上传 | 正在加载附件… | 创建人 | Paul Wick | · | 17分钟前 | 更新人 | Martin Voss | · | 9分钟前
+
+######## paperzh.js: the order confirmation, from the menu
+=== zsara so sara.lane erp_sales_order 打印订单确认书 where status in ('confirmed','closed')
+menu: 本应用文档 | 全部文档 | 键盘快捷键 | 在线文档 | 关于
+menu: 刷新 | 关闭 | 取消订单 | 释放预留 | 申请缺少的货物 | 复制 | 打印订单确认书 | 分享
+PAPER 打印订单确认书 by sara.lane : 销售订单 | SO-000001 | 发货 | 预留 | 重新打开 | 编辑 | 此记录在当前状态下不能修改或删除。 | 打印 | Your company, street, postcode and city | 订单确认书 SO-000001（第 2 版） | 订单日期 | 2026年12月14日 | 客户 | Pier Hotel | 客户订单号 | — | 收货地址 | Pier Hotel | 1 Pier Road | Cove | 币种 | USD | 明细 | #	行号	物料编码	物料	说明 | 数量	单位 | 价格 | 折扣	税率 | 金额	承诺日期 | 1	1	BENCH	Bench, oak	—	12	件	240	0.00%	—	US$2,880.00	— | 2	2	BOLT-8	Bolt 8 mm	—	2	盒	9.5	0.00%	—	US$19.00	— | 3	3	TEAK-OIL	Teak oil	—	4	升	18.75	0.00%	—	US$75.00	— | 4	4	SETUP	Setting up	—	3	小时	45	0.00%	—	US$135.00	— | 合计 | US$3,109.00 | 税额 | US$0.00 | 含税合计 | US$3,109.00 | 没有价格的行数（未计入合计）： | 0 | 价格不含税。 | 附件 | 上传 | 正在加载附件… | 创建人 | Sara Lane | · | 18分钟前 | 更新人 | Sara Lane | · | 9分钟前
+=== zcody ps cody.marsh erp_delivery 打印拣货单 where status='draft'
+ERR Cannot read properties of undefined (reading 'id')
+http://localhost:8150/_console/apps/app.objectstack.hoterp/dashboard/erp_stock_home
+
+######## paperzh.js: the picking slip of a draft
+{"ok":true,"status":200,"data":{"success":true},"ms":656}
+{"ok":true,"status":200,"data":{"id":"upl3dwDe8p6fmhNG","drafts":"DL-000006"},"ms":212}
+PAPER 打印拣货单 by cody.marsh : 发货单 | DL-000006 | 过账 | 分配批次 | 打印拣货单 | 编辑 | 打印 | Your company, street, postcode and city | 拣货单 DL-000006 | 日期 | 2026年12月27日 | 仓库 | Yard | 客户 | Pier Hotel | 收货地址 | Pier Hotel | 1 Pier Road | Cove | 备注 | — | 明细 | #	物料编码	物料	批次	数量	单位 | 订单行 | 1	BOLT-8	Bolt 8 mm	—	100	件	SO-000005 · 1 · BOLT-8 | 附件 | 上传 | 正在加载附件… | 创建人 | Cody Marsh | · | 刚刚
+
+######## updated.mjs: work in the company that came from 0.2.0
+old goods DESK-2QMI on hand 38
+  ok   order of 12 confirmed true
+  ok   reserved [12,12]
+  ok   deliver true
+  ok   post true
+  ok   on hand 26
+  ok   40 ordered true
+  ok   receive true
+  ok   post true
+  ok   on hand 66
+  ok   order line [40,0]
+  ok   count, 3 fewer true
+  ok   on hand 63
+  ok   issue of 5 true
+  ok   on hand 58
+  ok   reversed true
+  ok   on hand 63
+0 differences
+
+######## east.mjs: a company at UTC+14
+the day by UTC 2026-12-27 | the day of the company 2026-12-28
+  ok   the two days differ, or this says nothing true
+  ok   receipt without a date true
+  ok   its day is the company's "2026-12-28"
+  ok   and so is the ledger's ["2026-12-28"]
+  ok   an issue dated the company's today true
+  ok   one dated the day after refused [true,true]
+      "The date 2026-12-29 is later than today, 2026-12-28."
+  ok   one dated yesterday, when nothing was there yet refused [true,true]
+      "Not enough DESK-FA5U in MAIN-FA5T on 2026-12-27: that day would end with -5."
+  ok   an order without a date "2026-12-28"
+  ok   confirm true
+  ok   deliver true
+  ok   post true
+  ok   the delivery's day "2026-12-28"
+  ok   a purchase order without a date "2026-12-28"
+  ok   count of 28 where 35 are true
+  ok   on hand 28
+  ok   the day of the difference "2026-12-28"
+  ok   a price from today is taken today 9
+0 differences
+
+######## eastui.js: the day that New proposes there
+the browser says it is Mon Dec 28 2026 03:02:13 GMT+1400 (Line Islands Time) | UTC 2026-12-27T13:02:13.627Z
+Order Date in New Sales Order: 12/28/2026
+
