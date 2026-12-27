@@ -164,6 +164,7 @@ export const paymentLineFields = (side: Side) => ({
   written_off: { label: '冲减金额', help: '剩余金额中不再收付的部分。' },
   write_off_reason: { label: '冲减原因', options: WRITE_OFF_REASONS },
   [side === 'sales' ? 'customer' : 'supplier']: { label: PARTY[side] },
+  ...(side === 'sales' ? {} : { approved_above_order: { label: '批准时超出订单的金额', help: '批准时，该行金额比订单还可以预付的金额多出的部分。' } }),
 }) satisfies Fields;
 
 const source = {

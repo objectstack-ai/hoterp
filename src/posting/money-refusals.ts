@@ -351,7 +351,7 @@ export const MONEY_REFUSALS = {
   APPROVAL_NEEDED: {
     message: '{{document}} was not posted. The accounts manager can press Approve on it.',
     status: 409,
-    params: ['document', 'line', 'order', 'amount', 'limit', 'left', 'left_over', 'approved', 'currency', 'date', 'count'],
+    params: ['document', 'line', 'order', 'amount', 'limit', 'left', 'left_over', 'above', 'approved', 'currency', 'date', 'count'],
     reasons: {
       payment_above: { message: 'It comes to {{amount}} {{currency}}. A payment above {{limit}} {{currency}} needs an approval.' },
       every_payment: { message: 'Every payment that takes money out needs an approval, whatever its amount.' },
@@ -361,6 +361,7 @@ export const MONEY_REFUSALS = {
       left_over: { message: 'Its lines leave {{left_over}} {{currency}} over, for no bill and no order.' },
       approved_for_less: { message: 'It comes to {{amount}} {{currency}} now, and was approved for {{approved}}.' },
       more_left_over: { message: 'Its lines leave {{left_over}} {{currency}} over now, and it was approved with {{approved}} left over.' },
+      more_in_advance: { message: 'Line {{line}}: {{left}} {{currency}} is left to pay in advance on {{order}} now, so the line is above it by {{above}}. It was above it by {{approved}} when it was approved.' },
       more: MORE,
     },
   },

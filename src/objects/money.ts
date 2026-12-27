@@ -432,6 +432,13 @@ export const paymentLineFields = (side: Side) => {
     },
     // For the lookups: only what this customer or supplier owes, or ordered.
     [party]: { ...lookup(SIDES[side].Party, `erp_${party}`), readonly: true, hidden: true, relatedList: false as const },
+    // Rule 95: written by Approve.
+    ...(side === 'sales' ? {} : {
+      approved_above_order: amountIn(`${document}.currency`, 'Above the Order When Approved', {
+        readonly: true, visibleWhen: P`has(record.approved_above_order) && record.approved_above_order != null && record.approved_above_order > 0`,
+        inlineHelpText: 'By how much the line was more than was left to pay in advance on its order then.',
+      }),
+    }),
   };
 };
 

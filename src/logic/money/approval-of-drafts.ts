@@ -2,7 +2,7 @@ import type { HookContext } from '@objectstack/spec/data';
 import { isByPerson, rowsOf, type Ctx, type Row } from '../context.js';
 import { APPROVED_PURCHASE_BILL } from './approval-of-bills.js';
 import { APPROVED_CUSTOMER_PAYMENT, APPROVED_SUPPLIER_PAYMENT } from './approval-of-payments.js';
-import { limitOf, stateOf, type Approved } from './approval.js';
+import { keepAboveOrders, limitOf, stateOf, type Approved } from './approval.js';
 import { isApproved, nothingApproved } from './approved.js';
 
 /**
@@ -17,10 +17,12 @@ export const sayApproval = async (ctx: Ctx, of: Approved, id: string) => {
   if (!document || document.status !== 'draft') return;
   // Nobody asks and the draft says nothing: its lines are not read, because somebody may be saving hundreds of them.
   if (document.approval == null && !isApproved(document) && (await limitOf(ctx, of.asks)) === null) return;
-  const { asked } = await of.read(ctx, document);
+  const { lines, asked } = await of.read(ctx, document);
   const goes = isApproved(document) && asked.amount > Number(document.approved_amount) ? nothingApproved(of.object) : {};
   const approval = stateOf({ ...document, ...goes }, asked);
   if (approval !== (document.approval ?? null) || Object.keys(goes).length) await Document.update({ id, approval, ...goes });
+  // The hooks that take an approval off run before a save and write the document only.
+  if (!isApproved({ ...document, ...goes })) await keepAboveOrders(ctx, of, lines);
 };
 
 type After = 'afterInsert' | 'afterUpdate' | 'afterDelete';

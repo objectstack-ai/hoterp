@@ -261,6 +261,7 @@ export const MONEY_REFUSALS = {
       left_over: { message: '明细之外还剩 {{left_over}} {{currency}}，没有对应的账单或订单。' },
       approved_for_less: { message: '现在金额为 {{amount}} {{currency}}，而批准的是 {{approved}}。' },
       more_left_over: { message: '明细之外现在还剩 {{left_over}} {{currency}}，而批准时剩余 {{approved}}。' },
+      more_in_advance: { message: '第 {{line}} 行：{{order}} 现在还可以预付 {{left}} {{currency}}，该行超出 {{above}}；批准时超出 {{approved}}。' },
       more: MORE,
     },
   },

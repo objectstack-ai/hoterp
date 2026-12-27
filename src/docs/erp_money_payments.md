@@ -81,14 +81,15 @@ Money that comes in needs none. Each payment is looked at by itself.
 The draft says under **Approval** whether one is *Not Needed*, *Needed* or *Given*. The view **To Approve** of **Payments Made** and **Payments Received** lists the drafts that wait, and the
 [overview](./erp_money_lists.md#the-overview) counts them.
 
-1. An accounts manager opens the draft, compares it with the bills or the order, and presses **Approve**. The draft keeps who approved, when, and for what amount.
+1. An accounts manager opens the draft, compares it with the bills or the order, and presses **Approve**. The draft keeps who approved, when, and for what amount, and each line for an order by how much it is more than was left to pay in advance.
 2. Accounts presses **Post**.
 
 - **A lower amount** is still approved. **A higher one**, another supplier or customer, currency or kind, a line for one more order, or more for an order needs a new approval, also when you change it back.
 - **Lowering a line** leaves more over than was approved. Lower the amount of the payment too, and the approval holds again.
+- **Something else happened to the order**: another payment in advance or a bill was posted for it, or it was made smaller or closed. If a line is now further above what is left to pay in advance than when it was approved, **Post** refuses the payment. The message gives three numbers: what is left on the order now, by how much the line is above that, and by how much it was when it was approved. Lower the line and the amount of the payment, or ask an accounts manager to press **Approve** again.
 - **Take Approval Back** on the draft makes it wait again. A posted payment keeps its approval: if it was wrong, reverse it.
 - An accounts manager may approve what they entered themselves. If a second person is to look at every large payment, let somebody with the position **Accounts** enter it.
-- After a change in **HotERP Settings**, a draft shows the old state until somebody saves it. A draft from before the first amount was entered says nothing of an approval and has no **Approve** until somebody saves it or presses **Post**. **Post** always goes by the settings as they are now.
+- After a change in **HotERP Settings**, or when something else happened to an order that it names, a draft shows the old state until somebody saves it or presses **Post**. A draft from before the first amount was entered says nothing of an approval and has no **Approve** until somebody saves it or presses **Post**. **Post** always goes by the settings and the orders as they are now.
 
 ## When Something Was Wrong
 
