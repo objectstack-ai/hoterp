@@ -126,10 +126,11 @@ measured on one machine with a very large database, a million rows in the ledger
 
 | Posting | When | Target | Measured |
 |---|---|---|---|
-| A receipt of 20 lines without inspection | the first after a start of the server | 1 | 1.29 to 1.77 |
+| A receipt of 20 lines without inspection | the first after a start of the server | 1 | 1.28 to 2.02 |
 | | later, in the first two minutes after a start | 1 | up to 1.30 |
-| A receipt of 20 inspected lines | while the platform signs its log | 1.3 | up to 3.52 |
-| | the first after two minutes in which nobody did anything | 1 | 1.09 to 1.37 |
+| | while the platform signs its log | 1 | up to 2.73 |
+| A receipt of 20 inspected lines | while the platform signs its log | 1.3 | up to 3.58 |
+| | the first after two minutes in which nobody did anything | 1 | 1.07 to 1.37 |
 | A receipt of 500 inspected lines | the first after a start | 18 | up to 18.46 |
 | | the first after a start, while the platform signs its log | 18 | up to 22.45 |
 | | on a server that has run for longer, while the platform signs its log | 18 | 21.13 |
