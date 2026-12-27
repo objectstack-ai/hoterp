@@ -212,7 +212,7 @@ export interface PlanNeed {
   kind: 'sales_order_line' | 'work_order_material' | 'suggestion' | 'minimum';
   /** Of the line or material, of the item that a suggestion makes, and null for the minimum. */
   id: string | null;
-  /** How much of it the suggestion covers. */
+  /** How much of it the suggestion covers, rounded as rule 255 says. */
   quantity: number;
   day: Day;
 }
@@ -224,7 +224,7 @@ export interface PlanMessage {
   id: string;
   item: string;
   place: string;
-  /** Its quantity as the plan counts it (rule 255), and its own day, also when that has passed. */
+  /** Its quantity as the plan shows it (rule 255), and its own day, also when that has passed. */
   quantity: number;
   day: Day;
   /** The day that would do, also when it has passed; for *still a draft* the day by which it should have been ordered or started. */
@@ -253,9 +253,14 @@ export interface PlanLateLine {
 export interface PlanItemResult {
   item: string;
   place: string;
-  /** *Words used here*: with the suggestions of this plan. */
+  /** *Words used here*: with the suggestions of this plan. Rounded as rule 255 says. */
   cover: number;
-  /** The same before anything new is suggested: what rule 264 begins with, once the open suggestions of the item are added. */
+  /**
+   * The same cut off after five decimals, for rule 264. What is missing is raised to the next such step, so the cover that is cut off changes whenever a suggestion can, and the rounded one does not:
+   * 2.999995 and 3 are shown alike. ⛔ Never compare `cover`.
+   */
+  cover_counted: number;
+  /** `cover_counted` before anything new is suggested: what rule 264 begins with, once the open suggestions of the item are added. */
   cover_without_suggestions: number;
   problems: PlanProblem[];
   /** For items planned alone (`only`): the stock and everything that the cover adds up, by day; on one day what comes before what is needed, each in the order of rule 257. */
@@ -269,6 +274,8 @@ export interface PlanRow {
   id: string | null;
   /** Below zero for what is needed. */
   quantity: number;
+  /** Only of a draft that asks for more, as `below` of its line. Not rounded, so that whoever shows a balance adds up all of it. */
+  below?: number;
   /** One that has passed counts as today. */
   day: Day;
 }
@@ -300,6 +307,6 @@ export type Calculate = (input: PlanInput, pause?: () => Promise<unknown>) => Pr
 export const CALCULATE = `
 const calculate = (() => {
 ${QUANTITIES}${ORDER_NUMBERS}
-return (${calculation})({ whole, fromWhole, plannedOf });
+return (${calculation})({ whole, fromWhole, rounded, plannedOf });
 })();
 `;

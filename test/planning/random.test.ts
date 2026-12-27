@@ -36,9 +36,9 @@ describe.each([{}, { circles: true }, { rework: true }, { places: true }, { halv
       if (!books) continue;
       const plan = await calculate(inputOf(books));
       expect(said(plan, books), `seed ${seed}`).toEqual(saidByTheOther(workOut(books), books));
-      for (const { item, place, cover, cover_without_suggestions } of plan.items) {
+      for (const { item, place, cover_counted, cover_without_suggestions } of plan.items) {
         const suggested = plan.suggestions.filter((one) => one.item === item && one.place === place).reduce((sum, one) => sum + one.quantity, 0);
-        expect(cover - cover_without_suggestions, `seed ${seed}, ${item} in ${place}`).toBe(suggested);
+        expect(cover_counted - cover_without_suggestions, `seed ${seed}, ${item} in ${place}`).toBe(suggested);
       }
     }
   });

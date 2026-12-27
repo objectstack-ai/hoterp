@@ -269,6 +269,22 @@ describe('What is made, and what is left alone', () => {
 });
 
 describe('What else may have changed', () => {
+  it('rule 264: a draft that was changed by less than the plan shows counts, and one that was not is no change', async () => {
+    await pin();
+    await app.create('masterData', 'erp_item_unit', { item: app.idOf('PIN'), unit: 'XPX', base_units_per_unit: 0.5 });
+    await app.sold('S1', [{ item: 'PIN', quantity: 10, promised_on: T(10) }]);
+    // 2.999995 pieces, so 7.000005 are missing.
+    await app.asked('R1', [['PIN', 5.99999, { unit: 'XPX', needed_by: T(1) }]], { submitted: false });
+    const { suggested, cover } = await app.plans();
+    expect([suggested, cover]).toEqual([['order 8 PIN for T+10 on T+5'], { PIN: 1 }]); // 0.999995
+    const change = async (quantity: number) => app.good(app.call('employee', 'PATCH', `/data/erp_purchase_request_line/${app.of('R1/1')}`, { quantity }));
+    await change(6);
+    // 3 pieces are shown alike, but 7 are enough now.
+    expect(await on.accept('request', ['PIN'])).toMatchObject({ yes: [], no: { SUGGESTIONS_NOT_ACCEPTED: expect.stringContaining('or less is needed. Press Calculate.') } });
+    await change(5.99999);
+    expect(await on.accept('request', ['PIN'])).toMatchObject({ yes: [expect.anything()] });
+  });
+
   it('rule 263: a warehouse that is no longer planned by itself, an inactive supplier that was chosen, and more than 500', async () => {
     await app.good(app.warehouse('SHOP', { planned: 'by_itself' }));
     await pin();

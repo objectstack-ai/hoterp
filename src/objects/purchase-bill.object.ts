@@ -10,7 +10,7 @@ export const PurchaseBill = ObjectSchema.create({
   description: 'What a supplier bills, and credits.',
   icon: 'receipt-text',
   ...billObject,
-  // A phone shows the first three after the number.
+  // A phone shows the first three after the number, but only where a list declares no columns: a card follows the columns of its list.
   highlightFields: ['bill_number', 'supplier', 'status', 'total', 'kind', 'bill_date', 'due_date'],
   searchableFields: ['bill_number', 'supplier_bill_number', 'note'],
   relatedLists: billLists('purchase'),

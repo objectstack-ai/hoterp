@@ -1,6 +1,6 @@
 ---
 title: HotERP 文档
-description: 先试用，再安装，然后用它管理库存。
+description: 先试用，看看你的公司怎样用它工作。
 ---
 
 **第一次来？** 先看[它能做什么](/zh-Hans/docs/what)，或者在自己的电脑上[试用演示公司](/zh-Hans/docs/try)，只要四条命令。

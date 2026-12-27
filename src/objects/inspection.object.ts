@@ -20,7 +20,7 @@ export const Inspection = ObjectSchema.create({
   nameField: 'inspection_number',
   stageField: false,
   closedStates: INSPECTION_CLOSED_STATES,
-  // A phone shows the first three after the number: which goods, where to go, and whether somebody has begun. A platform with objectstack#45792 shows the columns of the list there.
+  // A phone shows the first three after the number, but only where a list declares no columns: a card follows the columns of its list. Which goods, where to go, and whether somebody has begun.
   highlightFields: ['inspection_number', 'item', 'place', 'status', 'quantity', 'batch', 'inspector'],
   searchableFields: ['inspection_number', 'source_document_number'],
   relatedLists: ['erp_hold'],
