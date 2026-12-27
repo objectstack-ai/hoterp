@@ -42,8 +42,8 @@ the Last 30 Days** is what a quality manager decided to scrap, with the reason f
 - **An operation where all is reported is not in this list any more**, also while its pieces wait or are held. **Production › Overview** and the work order still show them.
 - **Work Center** and **Due On** above the list show only yours, or only what is due by a day.
 
-Open an operation to see its instructions, then press **Start** or **Report**: see [Reporting What Was Made](./erp_making_reporting.md). **Being Worked On** lists who
-has started and where.
+Open an operation to see its instructions, then press **Start** or **Report**: see [Reporting What Was Made](./erp_making_reporting.md). **Being Worked On**, a view of the
+**Production Reports**, lists who has started and where.
 
 ## Is Everything There for One Order?
 
@@ -72,7 +72,7 @@ Sales, purchasing and stock clerks can open both lists too, so nobody has to ask
 
 ## What a Finished Order Used
 
-**Materials Used** compares for finished orders what was planned and what was used of each material. **Minutes Used** does the same for the minutes of each operation. Choose the
+**Materials Used**, under **Production › Reports**, compares for finished orders what was planned and what was used of each material. **Minutes Used** does the same for the minutes of each operation. Choose the
 period in which the orders were finished. **Export** saves the list for a spreadsheet.
 
 A material that always takes more than planned has the wrong quantity or waste on its bill of materials: see [Bills of Materials](./erp_making_bills.md). When pieces were

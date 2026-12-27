@@ -33,7 +33,7 @@ What the workshop makes goes the same way, when an operation [has a plan](./erp_
 
 | | Looks after | Starts the day with |
 |---|---|---|
-| **Inspector** | what waits | **To Inspect**, which is made for a phone. On a computer HotERP opens on it. A phone shows the menu first: press **To Inspect** there, under **Quality** |
+| **Inspector** | what waits | **Inspections**, which opens at **To Inspect** and is made for a phone. On a computer HotERP opens on it. A phone shows the menu first: press **Inspections** there, directly below **Home** |
 | **Quality Manager** | plans, held goods and blocked batches | **Overview** under **Quality**. On a computer HotERP opens on it |
 | **Stock Clerk** | tells the inspector where the goods stand, puts broken ones aside, and posts what goes back to the supplier | their own page, as before |
 

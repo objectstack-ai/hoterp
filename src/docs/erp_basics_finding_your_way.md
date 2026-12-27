@@ -9,14 +9,17 @@ order: 3
 ## The Menu
 
 The menu is on the left. **Home** shows what needs attention today. Under it are the daily work, such as **Stock**, and the **Master Data**:
-items, warehouses, customers and suppliers. You see only what your position lets you open, so a colleague's menu may be longer.
+items, groups and warehouses. Customers are under **Sales**, suppliers under **Purchasing**. You see only what your position lets you open, so a colleague's menu may be longer.
 
 The name at the top of the menu leads to the other apps: the start page, and **Setup** for administrators. The button beside it folds the menu
 away when you need the room.
 
+**A kind of record has one entry, and its other lists are views.** Press the name of the view at the top left of a list to see them: above **To Deliver**, for example, there is **Reserved**. Where this manual says
+"the view", look there.
+
 ## Going Somewhere Quickly
 
-Press **Ctrl K**, or **⌘ K** on a Mac, and type a part of a name, such as *count*. It opens every list, report and page of the menu.
+Press **Ctrl K**, or **⌘ K** on a Mac, and type a part of a name, such as *count*. It opens every entry and report of the menu.
 
 ## The Page of a Record
 

@@ -40,7 +40,7 @@ The totals change as you save a line. Tax is worked out for each rate on the sum
 
 ## Goods Sold Without an Order
 
-An issue with the reason **Sale** that names a customer is to bill too. You find it under **Sold Without an Order**. Its price comes from your price list and can be changed. If there is none, enter it before
+An issue with the reason **Sale** that names a customer is to bill too. You find it under **Money › Goods Without an Order**, in the view **Sold Without an Order**. Its price comes from your price list and can be changed. If there is none, enter it before
 you post. An issue that names no customer counts as paid.
 
 ## How Far an Order Is Billed

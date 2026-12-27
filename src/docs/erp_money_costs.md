@@ -104,7 +104,7 @@ As long as a posted cost entry uses the line of a supplier's bill, that bill can
 ## An Order in Another Currency
 
 **Confirm** on a purchase order needs an exchange rate for that day or an earlier one. If there is none, the order stays a draft and the message names the
-currency. The accounts manager enters the rate under **Money › Exchange Rates**.
+currency. The accounts manager enters the rate under **Money › Settings › Exchange Rates**.
 
 ## What Was There Before
 

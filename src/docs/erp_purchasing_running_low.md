@@ -6,7 +6,7 @@ order: 3
 
 # Ordering What Runs Low
 
-**Running Low** lists what will fall below its minimum once every confirmed order has been received and delivered, every request ordered, and every released work order made. From
+**Running Low**, a view of **Stock › Reorder Levels**, lists what will fall below its minimum once every confirmed order has been received and delivered, every request ordered, and every released work order made. From
 there Purchasing makes the purchase orders with one button, and Production the work orders. Whoever does not order presses **Request** instead: [Purchase Requests](./erp_purchasing_requests.md). How the levels are set and who gets the notice is in [Reorder Levels](./erp_stock_low.md).
 
 ## What Counts

@@ -40,14 +40,13 @@ What concerns customers comes first, what concerns suppliers after it, and last 
 | List | What to do there |
 |---|---|
 | **To Bill** | Tick lines and press **Bill**. See [Billing Customers](./erp_money_billing.md). |
-| **To Credit** | What came back and was billed. Tick lines and press **Credit**. See [Credits to Customers](./erp_money_credits.md). |
-| **Sold Without an Order** | Bill the goods that went out without an order. |
+| **To Bill**, view **To Credit** | What came back and was billed. Tick lines and press **Credit**. See [Credits to Customers](./erp_money_credits.md). |
 | **Receivables** | What is open, for matching and writing off. Choose **Overdue** or **Deposits to Give Back** at the top to see only these. |
 | **Received, Not Billed** | Tick the lines that are on the supplier's paper and press **Bill**. See [Suppliers' Bills](./erp_money_suppliers.md). |
-| **Bought Without an Order** | The same for goods that came without an order. |
-| **To Be Credited by Suppliers** | What you sent back and were billed for. |
-| **Billed, Not Here** | Goods that a supplier has billed and you have not received. |
+| **Received, Not Billed**, view **To Credit** | What you sent back and were billed for. |
+| **Received, Not Billed**, view **Billed, Not Here** | Goods that a supplier has billed and you have not received. |
 | **Payables** | What you owe. Tick what is due and press **Pay**. |
+| **Goods Without an Order** | Goods that went out or came with a stock movement alone. The view **Sold Without an Order** is there to bill them, **Bought Without an Order** to enter the supplier's bill, and **Billed, Not Here** shows what was billed and has not come. |
 
 Sales sees the bills, payments and open amounts of customers, and Purchasing those of suppliers. Neither changes them. Nobody else sees an amount here.
 

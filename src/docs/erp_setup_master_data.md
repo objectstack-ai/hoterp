@@ -6,8 +6,8 @@ order: 3
 
 # Items, Warehouses and Partners
 
-Before goods can move, HotERP has to know them and the places they are kept in. Everything on this page is under **Master Data** in the
-menu. Whoever holds the position *Master Data Keeper* enters and changes it. Everyone sees items and warehouses; customers and suppliers are
+Before goods can move, HotERP has to know them and the places they are kept in. Items, groups and warehouses are under **Master Data** in the
+menu, customers under **Sales**, suppliers under **Purchasing**. Whoever holds the position *Master Data Keeper* enters and changes it. Everyone sees items and warehouses; customers and suppliers are
 seen by those who work with stock or orders. A new company starts empty. If you have your data in a spreadsheet already, see
 [Importing From a Spreadsheet](./erp_setup_import.md).
 
@@ -134,7 +134,7 @@ The lists open with what is active. Choose **All Items**, **All Customers** or *
 |---|---|
 | **… has already moved in stock, so its base unit …** | See [Items](#items) above. The name and everything else can still change. |
 | **… is on an order …** | An order or a purchase request names the item already. Its kind, base unit and decimals stay. See [Items](#items). |
-| **… has reorder levels, so it stays a stock item** | Delete them under **Master Data › Reorder Levels** first. A *Stock Manager* does that. |
+| **… has reorder levels, so it stays a stock item** | Delete them under **Stock › Reorder Levels** first. A *Stock Manager* does that. |
 | **… is a service, and a service is never in stock** | Leave the item out of the movement, count or reorder level. |
 | **… still holds stock, so it cannot be made inactive** | The message names one item that is there. **On Hand** shows them all. |
 | **The barcode … already belongs to …** | Correct the barcode, or remove it from the other item first. |
