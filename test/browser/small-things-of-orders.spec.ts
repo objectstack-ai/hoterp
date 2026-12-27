@@ -3,6 +3,7 @@ import { runAccountsOffice } from '../money/accounts-office';
 import { billing } from '../money/bills/acts';
 import { billingFromSuppliers } from '../money/bills/supplier-acts';
 import { till } from '../money/till';
+import { openTab } from './open-tab';
 import { press } from './press';
 import { openAs } from './sign-in';
 
@@ -30,13 +31,6 @@ for (const [screen, use] of [['a computer', { viewport: { width: 1440, height: 9
       const path = test.info().outputPath(`${name}.png`);
       await page.screenshot({ path, fullPage: true });
       await test.info().attach(name, { path });
-    };
-    const openTab = async (page: Page, name: string) => {
-      const tab = page.getByRole('tab', { name });
-      await expect(page.getByRole('tab').first()).toBeVisible();
-      if (await tab.isVisible()) return tab.click();
-      await page.getByRole('tablist').locator('xpath=..').getByRole('button').last().click();
-      await page.getByRole('menuitem', { name }).or(page.getByRole('menuitemradio', { name })).first().click();
     };
 
     test('an order that has come has no Receive, and one that has gone out no Deliver', async ({ page }) => {
