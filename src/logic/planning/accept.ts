@@ -155,7 +155,8 @@ const accept = async <Result>(
     if (again) {
       const left_by_run = new Map<string, number>();
       for (const some of inChunks(ids, 100))
-        for (const row of await allOf(ctx, 'erp_plan_item', { item: { $in: some } }, ['item', 'warehouse', 'cover'])) left_by_run.set(inPlace(row), whole(row.cover));
+        for (const row of await allOf(ctx, 'erp_plan_item', { item: { $in: some } }, ['item', 'warehouse', 'cover', 'cover_counted']))
+          left_by_run.set(inPlace(row), whole(row.cover_counted ?? row.cover)); // a plan of before 0.3.0 has only the cover, which was cut off then
       const cover = new Map(again.plan.items.map(({ item, place, cover_without_suggestions }) => [inPlace({ item, warehouse: place }), cover_without_suggestions]));
       const isAbove = ({ row }: Suggestion) => {
         const key = inPlace(row);

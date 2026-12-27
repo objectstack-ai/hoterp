@@ -12,6 +12,11 @@
 /** `whole(1.5)` is 150000 and `fromWhole(150000)` is 1.5. Add and compare quantities as whole numbers only. */
 export const whole = (quantity: unknown) => Math.round(Number(quantity) * 1e5);
 export const fromWhole = (count: number) => count / 1e5;
+/**
+ * Rule 255 of docs/stages/05/design.md: a quantity with more than five decimals as a plan shows it, rounded to five, half away from zero. It is `count` and `below` hundred-thousandths of one more,
+ * 0 to 99,999, also when `count` is below zero: 2.500025 is `rounded(250002, 50000)`, 250003. ⛔ Only to show it: go on counting with both.
+ */
+export const rounded = (count: number, below: number) => count + (below > 50_000 || (below === 50_000 && count >= 0) ? 1 : 0);
 /** `inDecimals(150000, 3)` is '1.500', to show to a person. */
 export const inDecimals = (count: number, decimals: number) => fromWhole(count).toFixed(decimals);
 

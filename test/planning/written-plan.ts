@@ -50,7 +50,7 @@ const written = async ({ rows, codeOf }: Room, names: Names): Promise<Plan> => {
       { ...about(row), sales_order_line: names.line(row.sales_order_line), quantity: count(row.quantity), day: dayOf(row.day)!, possible_on: dayOf(row.possible_on), waits_for: codes(row.waits_for) }
     )),
     items: (await rows('erp_plan_item')).map((row) => ({
-      ...about(row), cover: count(row.cover), cover_without_suggestions: 0,
+      ...about(row), cover: count(row.cover), cover_counted: count(row.cover_counted), cover_without_suggestions: 0,
       problems: (row.problem ? row.problem.split('\n') : []).map((sentence: string) => {
         const [pattern, reason] = REASONS.find(([one]) => one.test(sentence))!;
         const named = codes(pattern.exec(sentence)![1] ?? null);

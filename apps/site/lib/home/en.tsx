@@ -104,7 +104,7 @@ export const en = {
   yours: {
     title: 'Yours to run, and yours to change',
     parts: [
-      ['On your own server', 'Docker and PostgreSQL. Your data stays with you, and Apache-2.0 lets you use and change all of it.', 'Install it', '/docs/install'],
+      ['On your own server', 'On PostgreSQL. Your data stays with you, and Apache-2.0 lets you use and change all of it.', 'Try it on your computer', '/docs/try'],
       ['Readable definitions', 'Add a field to a file, and it is in the database, the API and on the screen. You can do that, or your AI coding agent.', 'Change it', '/docs/change'],
       [
         'Or let an AI agent change it',
