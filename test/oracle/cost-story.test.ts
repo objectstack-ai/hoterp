@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { brokenCosts, brokenMonth, changedWhenClosed, costBooksOf, outOfBalance, summed, type CostBooks } from './cost-holds';
 import { COST_KINDS } from './cost-story';
 import { formatDecimal, parseDecimal } from './decimal';
+import { brokenExports, inNoExport, sheetsOf } from './export-holds';
 import { createModel, type Answer, type Model } from './model';
 import { brokenMoney, moneyBooksOf } from './money-holds';
 import { divide } from './sharing';
@@ -99,6 +100,40 @@ describe('random stories with costs', () => {
     // The margins of a time add up to what was billed in it.
     const earned = model.costs.margins()!.filter(({ date }) => date <= through).map(({ amount }) => amount);
     expect(sum(['0', ...earned])).toBe(model.money.monthOfMoney('2026-01-01', through).sales.billed);
+  });
+
+  it('leave exports whose journals, added up, are the figures of each closing, also when accounts are reopened and closed again', () => {
+    let added = 0;
+    for (const seed of SEEDS) {
+      const { model } = retell({ seed, costs: { exports: false } });
+      const done = (answer: unknown) => expect(answer, `seed ${seed}`).toMatchObject({ ok: true });
+      const closeAndExport = (day: string) => {
+        done(model.close(day));
+        model.costs.run();
+        done(model.closeAccounts(day));
+        expect(Array.isArray(model.costs.export()), `seed ${seed}`).toBe(true);
+        const books = moneyBooksOf(model);
+        const sheets = sheetsOf(model);
+        expect(brokenExports(sheets, books), `seed ${seed}`).toEqual([]);
+        expect(inNoExport(books, model.money.exports().at(-1)!.through), `seed ${seed}`).toEqual([]);
+        const journals = sheets.flatMap((one) => one.journals).filter(({ through }) => through <= day);
+        const account = (name: string) => sum(journals.map(({ lines }) => lines[name] ?? '0'));
+        const { end, receivedNotBilled, billedNotHere } = model.costs.figures(null, day);
+        expect([account('stock'), account('received, not billed'), account('billed, not here')], `seed ${seed}, ${day}`).toEqual([end, minus(receivedNotBilled), billedNotHere]);
+        if (journals.length > 1) added++;
+      };
+      const days = [...new Set(model.ledger().map(({ date }) => date))].sort().filter((day) => day > model.accountsClosedThrough() && day < TODAY).slice(-3);
+      days.forEach(closeAndExport);
+      if (days.length < 3) continue;
+      const [first, second, third] = days;
+      done(model.closeAccounts(first));
+      done(model.close(first));
+      const { item, warehouse: to } = model.ledger().find(({ batch, item: code }) => batch === null && model.item(code).active !== false)!;
+      done(model.save({ id: 'late', type: 'receipt', reason: 'purchase', to, date: second, note: 'Found later', lines: [{ item, quantity: 3, unitCost: 7 }] }));
+      done(model.post('late'));
+      [second, third].forEach(closeAndExport);
+    }
+    expect(added).toBeGreaterThan(50);
   });
 
   it('between them do everything and meet every reason to refuse', () => {

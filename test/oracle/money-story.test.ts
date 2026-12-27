@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Bill } from './bills';
+import { brokenExports, inNoExport, sheetsOf } from './export-holds';
 import { booksOf, broken } from './holds';
 import { createModel, type Answer, type Model } from './model';
 import { brokenMoney, moneyBooksOf, writtenIntoClosed, type MoneyBooks } from './money-holds';
@@ -220,6 +221,9 @@ describe('random stories with bills and payments', () => {
       const { model } = told;
       const { money } = model;
       exportTheRest(told);
+      const books = moneyBooksOf(model);
+      expect(brokenExports(sheetsOf(model), books), `seed ${seed}`).toEqual([]);
+      expect(inNoExport(books, told.ends), `seed ${seed}`).toEqual([]);
       const items = new Map([...money.items('sales'), ...money.items('purchase')].map((item) => [item.id, item]));
       const documentOf = (item: string) => items.get(item)!.document;
       const isOpening = (id: string) => money.bills().includes(id) && money.showBill(id).kind === 'opening';
@@ -233,7 +237,7 @@ describe('random stories with bills and payments', () => {
           ...[...bills, ...payments].flatMap(({ reverses }) => reverses ?? []),
           ...lines.flatMap(({ credits }) => (credits === null || credits === 'settled outside' ? [] : credits.bill)),
           ...matches.flatMap((match) => match.items.filter((item) => !match.opening.some((one) => one.item === item)).map(documentOf)),
-          ...payments.flatMap(({ settled }) => settled.map(({ item }) => documentOf(item)).filter((document) => !isOpening(document))),
+          ...payments.flatMap(({ settled }) => settled.filter(({ opening }) => opening === undefined).map(({ item }) => documentOf(item))),
         ];
         expect(named.filter((document) => !there.has(document)), `seed ${seed}`).toEqual([]);
         for (const { items: both, amount } of matches) {
@@ -301,6 +305,24 @@ describe('the checks', () => {
   it('find a wrong billed quantity', () =>
     expect(wrong(({ billed }) => (billed.find((one) => one.billed !== '0')!.billed = '0.5'))).toContainEqual(expect.stringContaining('by the documents')));
   it('find a document that was exported twice', () => expect(wrong(({ exports, payments }) => exports.push([payments[0].id], [payments[0].id]))).not.toEqual([]));
+  it('find what is wrong in an export', () => {
+    const told = retell({ seed: 3 });
+    exportTheRest(told);
+    const now = moneyBooksOf(told.model);
+    const wrongIn = (spoil: (sheets: ReturnType<typeof sheetsOf>) => void) => {
+      const sheets = structuredClone(sheetsOf(told.model));
+      spoil(sheets);
+      return brokenExports(sheets, now);
+    };
+    const withMatches = (sheets: ReturnType<typeof sheetsOf>) => sheets.find(({ matches }) => matches.length > 0)!;
+    expect(wrongIn(() => {})).toEqual([]);
+    expect(wrongIn((sheets) => sheets.push(sheets.find(({ payments }) => payments.length > 0)!))).toContainEqual(expect.stringContaining('exported twice'));
+    expect(wrongIn((sheets) => (sheets.find(({ lines }) => lines.length > 0)!.lines[0].amount = '0.01'))).toContainEqual(expect.stringContaining('its lines and taxes are not'));
+    expect(wrongIn((sheets) => (withMatches(sheets).matches[0].opening = [{ item: withMatches(sheets).matches[0].items[0], reference: 'old' }]))).toContainEqual(expect.stringContaining('in no export'));
+    expect(wrongIn((sheets) => sheets[0].journals.push({ through: '2026-12-01', lines: { stock: '1' } }))).toContainEqual(expect.stringContaining('out of balance by 1'));
+    const [gone] = now.exports.flat().filter((id) => now.payments.some((one) => one.id === id && one.reverses === null && one.status === 'posted'));
+    expect(inNoExport({ ...now, exports: now.exports.map((ids) => ids.filter((id) => id !== gone)) }, told.ends)).toEqual([gone]);
+  });
   it('find what was written into a closed day', () => {
     const later = structuredClone(books());
     later.entries.push({ ...later.entries[0], amount: '1' });
