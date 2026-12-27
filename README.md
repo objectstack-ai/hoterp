@@ -165,8 +165,8 @@ claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the
 
 | Part | When |
 |---|---|
-| Stock, purchasing and sales, bills and payments, production, planning and outside work, equipment and maintenance | accepted, comes with the first version |
-| Quality | being accepted, comes with the first version |
+| Stock, bills and payments, production, planning and outside work, equipment and maintenance | accepted, comes with the first version |
+| Purchasing and sales, quality | being accepted, comes with the first version |
 | What goods cost, what a sale earns, closing a month, and the export to accounting software | in the version after it |
 
 The [roadmap](docs/ROADMAP.md) says what each stage contains and when it counts as done. General ledger, tax and payroll are left out
