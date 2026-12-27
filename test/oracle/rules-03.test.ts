@@ -1278,6 +1278,17 @@ describe('what else the design says since 25 December', () => {
     expect(credit('B', { quantity: 2 }, { id: 'C' })).toEqual(OK);
     expect([unitOf('C'), figuresOf('C').total]).toEqual(['box', '80']);
   });
+  it('rule 65: an item that is settled is no open item, so a match with it ticked is refused and changes nothing', () => {
+    owes('A', 100);
+    owes('B', 200);
+    paid('M', 100, [{ item: 'A', amount: 100 }]);
+    paid('N', 150);
+    expect(open('A', 'B', 'N')).toEqual(['0', '200', '-150']);
+    expect(model.money.match(['A', 'B', 'N'])).toEqual(refusedBy(65));
+    expect(open('B', 'N')).toEqual(['200', '-150']);
+    expect(model.money.match(['B', 'N'])).toEqual(OK);
+    expect(open('B', 'N')).toEqual(['50', '0']);
+  });
   describe('rule 71: an acceptance holds for the differences it was given for', () => {
     const draft = (id: string, quantity: number, price: number) =>
       model.money.saveBill({ side: 'purchase', kind: 'bill', partner: 'MILL', ...paper(id, quantity * price), id, lines: [{ goods: P1, quantity, price }] });

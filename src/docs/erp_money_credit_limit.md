@@ -30,6 +30,8 @@ A statement shows a customer what you have billed, credited and received in a pe
 2. Leave the dates empty for last month and this month until today, or enter others. Leave the currency empty for the one the customer usually has.
 3. Press **Print** on the statement. Print it, or save it as a PDF for your mail. What is overdue is marked, so it also serves as a reminder.
 
+What has the same date stands in this order: bills, credits, payments, write-offs, and last what was reversed. So a bill that is paid on its day stands before its payment.
+
 The balance at the end of one statement is the balance that the next one begins with. When something is open in another currency too, the statement says so: make one for that currency as well.
 
 A statement stays as it was, even when you post something later. **Worked Out** says when that was. For a new one, press the button again. HotERP keeps a statement for 30 days, and only you see it.
