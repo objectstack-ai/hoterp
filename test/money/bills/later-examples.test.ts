@@ -49,6 +49,18 @@ describe('Bills to customers, agreed later', () => {
       expect(await office.howFar(order)).toBe('all');
     });
 
+    it.each(['reopen', 'close'] as const)('on an order that has the value of before an update: %s puts it right', async (button) => {
+      const { order } = await sold(10);
+      await office.billed(order);
+      for (const billed of ['partly', null]) {
+        await office.write('erp_sales_order', { id: order.id, billed });
+        await office.did('sales', button, order);
+        expect(await office.howFar(order)).toBe('all');
+        if (button === 'close') await office.did('sales', 'reopen', order);
+        await office.did('sales', 'confirm', order);
+      }
+    });
+
     it('when goods move after the bill', async () => {
       const { order, delivery } = await sold(10);
       const [draft] = await office.made(office.bill(order));

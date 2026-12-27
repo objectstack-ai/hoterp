@@ -65,8 +65,8 @@ const reopen = async (ctx: OrderButton, side: OrderSide, capability: string) => 
         await Line.update({ id: line.id, reopened: true, ...(open ? { ...toBillOn({ ...line, open_quantity: fromWhole(open) }), open_quantity: fromWhole(open) } : {}) });
       }
     };
-    if (order.was !== 'closed') return writeLines();
-    await countingRequests(ctx, side, id, writeLines);
+    await (order.was === 'closed' ? countingRequests(ctx, side, id, writeLines) : writeLines());
+    // Of an order that was confirmed nothing changes by it, but one from before an update can still have the old value.
     await writeHowFarBilled(ctx, side.object, id);
   }, { require: true });
 };

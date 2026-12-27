@@ -55,7 +55,7 @@ So an order that you [close](./erp_sales_orders.md#closing-and-cancelling) befor
 back for good. What a customer is to get in their place counts as still to come. An order for a supplier says it in the same way.
 
 An order from before an update is worked out anew the next time something of it is delivered, comes back, is billed or credited, or when you confirm, close or reopen it. Until then it says what it said before, or
-nothing at all when it is from before HotERP had bills.
+the field is empty when it is from before HotERP had bills.
 
 ## After Posting
 
