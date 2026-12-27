@@ -5,7 +5,7 @@ import type { Ctx } from '../context.js';
 import { dayText } from '../days.js';
 import { companyCurrency, type Organization } from '../exchange-rates.js';
 import { inPages, mixed } from '../pages.js';
-import { grouped, inParts, moment, rowsBy } from './reading.js';
+import { grouped, inParts, moment, rowsBy, sortedBy } from './reading.js';
 
 /**
  * What was earned on each line that customers were billed: rule 82 of docs/stages/03/design.md. The costing job calls it when the items are valued, and it stops when the job does.
@@ -61,7 +61,10 @@ const addLines = async (ctx: Ctx, until: number, before: number, currencyOf: (or
 
 const addRows = async (ctx: Ctx, bills: AppRecord<'erp_sales_bill'>[], currencyOf: (organization: Organization) => Promise<string | null>) => {
   const of = new Map(bills.map((bill) => [bill.id, bill]));
-  const lines = await rowsBy(ctx, 'erp_sales_bill_line', 'sales_bill', of.keys(), ['sales_bill', 'item', 'base_quantity', 'base_unit', 'company_amount', 'order_line', 'movement_line', 'price_only']);
+  // ⛔ In the order in which the bills were posted: the newest row says how far this has come, so no part may hold a line of a bill that was posted after one whose lines are in a later part.
+  const place = new Map(bills.map(({ id }, at) => [id, at]));
+  const found = await rowsBy(ctx, 'erp_sales_bill_line', 'sales_bill', of.keys(), ['sales_bill', 'item', 'base_quantity', 'base_unit', 'company_amount', 'order_line', 'movement_line', 'price_only']);
+  const lines = sortedBy(found, (line) => place.get(line.sales_bill)!);
   const items = new Map((await rowsBy(ctx, 'erp_item', 'id', lines.flatMap(({ item }) => item ?? []), ['kind', 'item_group'])).map((item) => [item.id, item]));
   for (const some of inParts(lines, AT_ONCE)) {
     const add = async () => {
