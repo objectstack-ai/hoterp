@@ -109,8 +109,6 @@ This takes the place of *Good to know* under 0.2.0.
   refuses the purchase order.
 - **A comma in an import.** `1,250` in a file is read as 1250, without a warning. Write decimals with a point: `0.755`.
 - **500 lines** are the most for one document. To save that many changed lines at once can take the better part of a minute.
-- **Posting takes longer at times:** in the first minutes after a start of the server, and for some seconds about ten minutes past every hour, when the platform
-  signs its log. With a very large database, a million rows in the ledger, a receipt or delivery of 500 lines can take more than 15 seconds. The numbers are right all the same.
 - **Export** writes every record of a list into the file, up to 1,000,000. A file above 150 MB is refused: filter the list and export it in parts.
 - **Restricted record** in a field means that it names something your position may not open, such as the bill of materials of a work order. Nothing is
   wrong, and nothing is missing for your work.
@@ -120,6 +118,26 @@ This takes the place of *Good to know* under 0.2.0.
 - **A meter reading that is restored** from the recycle bin is not checked again. Only the owner of the installation can restore one: enter it anew instead.
 - **An AI assistant that signs in as you cannot post.** Whoever holds an API key can, so [connect it by signing in](src/docs/erp_basics_agents.md). What the
   assistant reads goes to the company that runs it.
+
+### Slower than it should be
+
+Some postings take longer than the target of their design. **Every number is right all the same**, and everybody gets an answer. All of these were
+measured on one machine with a very large database, a million rows in the ledger, in seconds:
+
+| Posting | When | Target | Measured |
+|---|---|---|---|
+| A receipt of 20 lines without inspection | the first after a start of the server | 1 | 1.29 to 1.77 |
+| | later, in the first two minutes after a start | 1 | up to 1.30 |
+| A receipt of 20 inspected lines | while the platform signs its log | 1.3 | up to 3.52 |
+| | the first after two minutes in which nobody did anything | 1 | 1.09 to 1.37 |
+| A receipt of 500 inspected lines | the first after a start | 18 | up to 18.46 |
+| | the first after a start, while the platform signs its log | 18 | up to 22.45 |
+| | on a server that has run for longer, while the platform signs its log | 18 | 21.13 |
+| A receipt of 500 lines without inspection | at any time | 15 | up to 16.6 |
+| A delivery of 500 lines | at any time | 15 | up to 15.6 |
+
+The platform signs its log about ten minutes past every hour, for some 4 to 13 seconds. What is left to do about these is on
+[#650](https://github.com/objectstack-ai/hoterp/issues/650) and [#655](https://github.com/objectstack-ai/hoterp/issues/655).
 
 ### If you tried HotERP before this version
 
