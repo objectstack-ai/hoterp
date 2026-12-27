@@ -206,6 +206,7 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   tick it; without the switch no story does.
 - **An acceptance holds for the differences it was given for:** Post compares each line and tax rate again, and asks for what
   differs by more than it did then or in another way. *Without a price* is another way than *too dear*.
+- `howFarBilled(order)` is *nothing*, *partly* or *all*, for orders of both kinds. A goods line that is *settled outside* is billed.
 - `showBill` of a reversal has the opposite amounts and base quantities. A credit has positive ones. `exported(id)` has the same signs.
 - `exposure(customer)` is what counts against the limit (rule 85). What is to bill on an order and what is open on it are taxed apart, and
   what is billed above *net delivered* is taken off for each line up to what is open on it.

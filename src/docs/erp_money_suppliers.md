@@ -53,6 +53,8 @@ has come up before it is posted: another bill has taken the quantity meanwhile, 
 Some suppliers bill before they deliver. That is no difference as long as the goods are still to come: post the bill. **Money › Billed, Not Here** lists what you were billed for and have not received, with what is
 still to come and when. Look there before you pay. What was bought without an order is listed apart, under **Money › Bought Without an Order, Not Here**.
 
+A purchase order says under **Billed** whether **Nothing**, a part (**Partly**) or **All** of it is billed: see [How Far an Order Is Billed](./erp_money_billing.md#how-far-an-order-is-billed).
+
 ## Goods Bought Without an Order
 
 A receipt with the reason **Purchase** that names a supplier is to bill too. You find it under **Bought Without an Order**, or press **Enter Supplier's Bill** on the receipt. The price on the draft is the
