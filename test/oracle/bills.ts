@@ -959,6 +959,48 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
   };
 
   /**
+   * Rule 85: the total of a sales order for an approval, as a Confirm now would leave the order. What a bill line in force still bills counts at
+   * its own price and tax where *Bill* would give it a lower price or percentage; the rest of the line counts as the order has it.
+   */
+  const worthToApprove = ({ id, lines, currency }: StoredOrder) => {
+    type Part = { over: bigint; by: bigint; taxRate: string | null };
+    const percentOf = (rate: string | null) => (rate === null ? 0n : data.taxRateOf(rate).percent);
+    const counted = lines.flatMap((line) => {
+      const goods = { order: id, line: line.line };
+      const usual = { amount: trade.amountOf(line, currency) ?? 0n, taxRate: line.taxRate };
+      const holds = line.perUnit ?? perUnitOf(line.item, line.unit) ?? ONE;
+      const dearer: (Part & { base: bigint })[] = [];
+      for (const { bill, line: billLine } of billLinesOf(goods)) {
+        const { base } = leftOf(bill, billLine);
+        if (base <= 0n || billLine.price === null) continue;
+        // In the unit of the bill line and with what that held when it was posted, because its price is for so much.
+        const perUnit = billLine.perUnit!;
+        const now = line.price === null ? 0n : billLine.unit === line.unit && perUnit === holds ? line.price : divide(line.price * perUnit, holds);
+        const own = billLine.price * (HUNDRED - billLine.discount);
+        if (now * (HUNDRED - line.discount) >= own && percentOf(line.taxRate) >= percentOf(billLine.taxRate)) continue;
+        // All of a bill line is its quantity, also where what its unit holds was rounded.
+        const [over, by] = base === billLine.base ? [parseDecimal(billLine.quantity!)! * own, ONE * HUNDRED] : [base * own, perUnit * HUNDRED];
+        dearer.push({ base, over, by, taxRate: billLine.taxRate });
+      }
+      if (dearer.length === 0) return [usual];
+      const rest = notBelowZero((stock.baseOf(line, line.perUnit ?? undefined) ?? 0n) - sum(dearer.map(({ base }) => base)));
+      const parts: Part[] = [...dearer, { over: rest * (line.price ?? 0n) * (HUNDRED - line.discount), by: holds * HUNDRED, taxRate: line.taxRate }];
+      const add = (some: Part[]) => some.reduce((all, { over, by }) => ({ over: all.over * by + over * all.by, by: all.by * by }), { over: 0n, by: 1n });
+      // The parts are added up exactly and the line is rounded once. Where it has two rates, what rounding changes is on the last one.
+      const rates = [...new Set(parts.filter(({ over }) => over > 0n).map(({ taxRate }) => taxRate))];
+      const whole = add(parts);
+      let left = divide(whole.over, whole.by, cent(currency));
+      return rates.map((taxRate, index) => {
+        const { over, by } = add(parts.filter((part) => part.taxRate === taxRate));
+        const amount = index === rates.length - 1 ? left : divide(over, by, cent(currency));
+        left -= amount;
+        return { amount, taxRate };
+      });
+    });
+    return taxed(counted, currency).total;
+  };
+
+  /**
    * What the bills ask, with tax, for goods of a line that are billed and not delivered (rule 85), newest bill line first. No more than is
    * open on the line: what came back for good is owed until it is credited.
    */
@@ -1011,7 +1053,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     billedFrom: (goods: Goods, date: Day) => daysOf(goods, date).find((day) => billedThrough(goods, day) > 0n),
     names: (goods: Goods) => allBills().some(({ lines }) => lines.some((line) => isSame(line.goods, goods))),
     onHold: (customer: string) => credits.get(customer)?.onHold ?? false,
-    totalWithTax: (order: string) => worth(orderOf(order)).total,
+    totalToApprove: (order: string) => worthToApprove(orderOf(order)),
     confirmed: (order: string) => {
       for (const { taxRate } of orderOf(order).lines) if (taxRate !== null) data.taxRateOf(taxRate).used = true;
     },
@@ -1136,7 +1178,15 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       if (order.kind !== 'sales') throw new Error(`${id} is not a sales order`);
       // *Upgrading*: Confirm gives an order from before the tax the rates of a new one.
       const lines = order.lines.map((line) => (order.isBeforeTax && line.taxRate === null ? { ...line, taxRate: trade.findTaxRate(order.kind, order.partner, line.item) } : line));
-      set(order, { approved: worth({ ...order, lines }).total });
+      set(order, { approved: worthToApprove({ ...order, lines }) });
+    }),
+    /** Rule 85: from then on nobody has approved the order. */
+    takeApprovalBack: (id: string, by = ADMINISTRATOR) => act(() => {
+      allow(by, 'take an approval back');
+      const order = orderOf(id);
+      if (order.kind !== 'sales') throw new Error(`${id} is not a sales order`);
+      if (order.approved === null) refuse(85, `${id} has no approval to take back`);
+      set(order, { approved: null });
     }),
 
     /**

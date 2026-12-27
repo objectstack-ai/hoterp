@@ -275,8 +275,8 @@ export interface BillingSide {
   /** After every Confirm, when nothing refuses it any more. */
   confirmed: (order: string) => void;
   onHold: (customer: string) => boolean;
-  /** Of an order as it stands. */
-  totalWithTax: (order: string) => bigint;
+  /** Of an order as it stands, goods that are billed at the price of their bill (rule 85). */
+  totalToApprove: (order: string) => bigint;
 }
 
 /** And what the costs of part 3C say. */
@@ -439,7 +439,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   };
   /** And `bills.ts` here. */
   const billing: BillingSide = {
-    installed: false, billed: () => 0n, toCredit: () => 0n, moreToCredit: () => undefined, billedFrom: () => undefined, names: () => false, checkTaxRate: () => {}, isTaxRateActive: () => true, checkCredit: () => {}, confirmed: () => {}, onHold: () => false, totalWithTax: () => 0n,
+    installed: false, billed: () => 0n, toCredit: () => 0n, moreToCredit: () => undefined, billedFrom: () => undefined, names: () => false, checkTaxRate: () => {}, isTaxRateActive: () => true, checkCredit: () => {}, confirmed: () => {}, onHold: () => false, totalToApprove: () => 0n,
   };
   const accountsClosings: Day[] = [];
   const accountsClosedThrough = () => accountsClosings.at(-1) ?? '';
@@ -809,9 +809,9 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   };
 
   /** A line of a draft in the base unit, or `null` for a quantity that posting will refuse. */
-  const baseOf = (line: Pick<MovementLine, 'item' | 'quantity' | 'unit'>): bigint | null => {
+  const baseOf = (line: Pick<MovementLine, 'item' | 'quantity' | 'unit'>, held?: bigint): bigint | null => {
     try {
-      return convert(line).base;
+      return convert(line, held).base;
     } catch (error) {
       if (error instanceof Refusal) return null;
       throw error;

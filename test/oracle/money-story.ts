@@ -26,7 +26,7 @@ export type MoneyStep =
   | { do: 'undo'; match: number; by: MoneyWho }
   | { do: 'write off'; items: { item: string; amount?: string }[]; reason: WriteOffReason; by: MoneyWho }
   | { do: 'set credit'; customer: string; limit: string | null; onHold: boolean; by: MoneyWho }
-  | { do: 'approve credit'; order: string; by: MoneyWho }
+  | { do: 'approve credit' | 'take approval back'; order: string; by: MoneyWho }
   | { do: 'close accounts'; through: Day; by: MoneyWho }
   | { do: 'make export'; as: string; through: Day; by: MoneyWho }
   | { do: 'take back money export'; export: string; by: MoneyWho };
@@ -95,6 +95,7 @@ export function playMoney(model: Model, step: MoneyStep): Answer {
     case 'write off': return money.writeOff(step.items, step.reason, by);
     case 'set credit': return money.setCredit(step.customer, step, by);
     case 'approve credit': return money.approveCredit(step.order, by);
+    case 'take approval back': return money.takeApprovalBack(step.order, by);
     case 'close accounts': return model.closeAccounts(step.through, by);
     case 'make export': return money.makeExport(step.as, step.through, by);
     case 'take back money export': return money.takeBackExport(step.export, by);
@@ -102,7 +103,7 @@ export function playMoney(model: Model, step: MoneyStep): Answer {
 }
 export const MONEY_STEPS = new Set<string>([
   'bill', 'credit', 'save money bill', 'post money bill', 'delete money bill', 'accept difference', 'reverse money bill', 'change due', 'save payment', 'post payment',
-  'delete payment', 'reverse payment', 'match', 'undo', 'write off', 'set credit', 'approve credit', 'close accounts', 'make export', 'take back money export',
+  'delete payment', 'reverse payment', 'match', 'undo', 'write off', 'set credit', 'approve credit', 'take approval back', 'close accounts', 'make export', 'take back money export',
 ] satisfies MoneyStep['do'][]);
 
 /** Each with a switch. *Brought over* is what is opening or settled outside, *matching* also Undo and write-offs. */
@@ -575,6 +576,9 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
       const limit = chance(0.4) ? null : slip(0.5) ? decimal(between(0, 10_000), 2) : decimal(Math.ceil(Math.max(0, owes) * 100) + between(0, 50_000_000), 2);
       tell({ do: 'set credit', customer, limit, onHold: slip(0.25), by: chief() });
     } else {
+      // Drawn only where there is one, so that other stories stay as they were.
+      const approved = orders('sales').filter((order) => order.approved === true);
+      if (approved.length > 0 && chance(0.8)) return void tell({ do: 'take approval back', order: pick(approved).id, by: chief() });
       const some = orders('sales').filter(({ status }) => status === 'draft' || status === 'confirmed');
       if (some.length > 0) tell({ do: 'approve credit', order: pick(some).id, by: chief() });
     }
