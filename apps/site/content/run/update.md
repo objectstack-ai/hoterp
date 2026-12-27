@@ -21,11 +21,11 @@ Do it when nobody works in HotERP: it is away for some minutes.
 1. Read in the [changelog](https://github.com/objectstack-ai/hoterp/blob/main/CHANGELOG.md) what the new version asks of you. Coming from a commit
    before the first version, follow the steps under 0.2.0 there: attached files need one more.
 2. Make a [backup](/docs/run/backup) and check it: `tar -tf backup-files.tar` must list your files, if you have any.
-3. In the directory of HotERP, with the new version from [Releases](https://github.com/objectstack-ai/hoterp/releases) in place of `v0.3.0`:
+3. In the directory of HotERP, with the new version from [Releases](https://github.com/objectstack-ai/hoterp/releases) in place of `vX.Y.Z`:
 
    ```bash
    git fetch --tags
-   git checkout v0.3.0
+   git checkout vX.Y.Z
    docker compose up -d --build
    ```
 

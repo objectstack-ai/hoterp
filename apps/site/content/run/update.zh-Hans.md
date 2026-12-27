@@ -15,11 +15,11 @@ description: 把 HotERP 换成新版本，不丢失任何数据。
 
 1. 在[更新日志](https://github.com/objectstack-ai/hoterp/blob/main/CHANGELOG.md)（英文）里查看新版本需要你做什么。如果你现在用的是第一个正式版之前的某次提交，请按其中 0.2.0 下面的步骤做：附件需要多做一步。
 2. 做一次[备份](/zh-Hans/docs/run/backup)并检查：如果你有附件，`tar -tf backup-files.tar` 必须列出它们。
-3. 在 HotERP 的目录里运行下面的命令，把 `v0.3.0` 换成[发布页](https://github.com/objectstack-ai/hoterp/releases)上的新版本：
+3. 在 HotERP 的目录里运行下面的命令，把 `vX.Y.Z` 换成[发布页](https://github.com/objectstack-ai/hoterp/releases)上的新版本：
 
    ```bash
    git fetch --tags
-   git checkout v0.3.0
+   git checkout vX.Y.Z
    docker compose up -d --build
    ```
 
