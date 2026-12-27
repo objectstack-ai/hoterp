@@ -2481,12 +2481,14 @@ Rules 51, 71.
 |---|---|---|
 | 1 | Accounts pays a supplier's bill of 9,000.00 | posted, nothing is open |
 | 2 | Accounts undoes the match | refused: the accounts manager does that. The bill stays paid |
-| 3 | The accounts manager undoes it | the bill is open for 9,000.00, and so is the money of the payment |
-| 4 | Accounts matches the two | nothing is open |
-| 5 | Accounts pays back a customer's credit of 9,000.00 and undoes the match | posted, then refused |
-| 6 | Accounts enters 9,000.00 received for a bill to a customer and undoes the match | posted, then undone: both are open for 9,000.00 |
-| 7 | A deposit of 649.00 for a purchase order was used by its bill (rule 67). Accounts undoes that match | refused |
-| 8 | A supplier's bill of 1,000.00 is paid with 995.00, and 5.00 are written off as *bank charge*. Accounts undoes the write-off | 5.00 are open on the bill |
-| 9 | The amount in Settings is emptied. Accounts undoes the match of row 1 again | the bill and the money of the payment are open for 9,000.00 |
+| 3 | The accounts manager undoes it | 9,000.00 are open on the bill and −9,000.00 on the payment |
+| 4 | Accounts matches the two with *Match*, and undoes that match | nothing is open; the Undo is refused |
+| 5 | Accounts pays back a customer's credit of 9,000.00 and undoes the match of the credit with the payment | posted, then refused. Nothing is open |
+| 6 | Accounts enters 9,000.00 received for a bill to a customer and undoes the match | posted, then undone: 9,000.00 are open on the bill and −9,000.00 on the payment |
+| 7 | A purchase order of 10 CHAIR at 59.00 with 10 % tax, 649.00, is confirmed, and Accounts pays 649.00 for it. All 10 are received and billed, 649.00, and the bill uses the deposit (rule 67). Accounts undoes that match | the payment is posted. The Undo is refused, and nothing is open |
+| 8 | A supplier's bill of 1,000.00 is paid with 995.00, and 5.00 are written off on the line as *bank charge*. Accounts undoes the write-off | 5.00 are open on the bill |
+| 9 | A supplier's bill of 500.00 and a credit of 120.00 from the same supplier. Accounts pays 380.00, with a line for each. Accounts undoes the match of the bill with the credit, then that of the bill with the payment | posted, nothing is open. The first is undone: 120.00 are open on the bill and −120.00 on the credit. The second is refused |
+| 10 | The amount in Settings is emptied. Accounts undoes the match of row 4 | undone: 9,000.00 are open on the bill and −9,000.00 on the payment |
+| 11 | The amount in Settings is 0.00. Accounts undoes the match of row 5 | refused: zero is filled in too |
 
-Rules 64, 66, 67, 95.
+Rules 62 to 67, 95.
