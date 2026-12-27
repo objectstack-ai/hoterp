@@ -262,11 +262,18 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     *withheld tax*, *small difference*, *will not be paid*. It is dated as the last of the line's matches. **Write off** does the
     same for ticked open items, dated today: for all that is open on each, and when one item is ticked for the amount that is
     typed, above zero whatever the sign of the item, by default all of it. The last two reasons are for the accounts manager only.
-    Amount and write-off together are at most what is open. While *approve payments above* is filled in, with zero too, only
-    the accounts manager writes off, with any reason, on an open item of a payment that took money out (rule 95), on a line
-    or with **Write off**. Otherwise money paid in advance could be written off after its bill was paid in full, and money
-    that went out twice would show nowhere as owed. Anybody else is refused: the message says that the accounts manager
-    writes this off, and nothing changes, also for what was ticked beside it.
+    Amount and write-off together are at most what is open. While *approve payments above* is filled in, with zero too, only the
+    accounts manager writes off, with any reason, on an open item of a payment that took money out (rule 95). These are the
+    open items that rule 66 names: of a payment that was paid to a supplier or paid back to a customer, its open item for an
+    order and its open item for everything else (rule 63), whatever the amount of that payment, approved or not. This holds
+    for **Write off**, and for a line of any payment that names such an open item, of one that brings money in too: on a line,
+    whoever posts the payment writes off, also when the draft was approved (rule 95). Every other write-off stays as it was:
+    on a bill, also on the line of a payment that takes money out, on a credit, and on money that came in. Otherwise money
+    paid in advance could be written off after its bill was paid in full, and money that went out twice would show nowhere as
+    owed. Anybody else is refused: the message says that the accounts manager writes this off, and nothing changes: the
+    payment is not posted, and nothing is written off of what was ticked beside it. Who may undo a write-off depends on its
+    reason alone (rule 66): Accounts undoes one that has any of the first three reasons on such an open item too, because the
+    amount is then open again and shows as owed.
 65. **Match** on ticked open items of one party and currency sets what is above zero against what is below, both sides in order of
     due date (without one, date), then number, until one side is used up. An item with nothing open is refused and named,
     and nothing is matched. Below zero, deposits are taken after everything else, those of one payment in line order.
@@ -685,7 +692,7 @@ without them for everybody else.
 | Customers' payments | read | | | read, create, edit and delete drafts, post, match, change a due date, undo, except the matches that rule 66 leaves to the accounts manager | the same, undo every match, reverse | |
 | Suppliers' payments | | read | | the same | the same, reverse | |
 | Approval of a payment or of a bill without goods (rule 95) | read, of customers' payments | read, of suppliers' payments and bills | | read | read, approve, take the approval back; the two amounts in Settings | |
-| Write-off | | | | discount, bank charge, withheld tax, except on the open items that rule 64 leaves to the accounts manager, and Undo of these | every reason, and Undo of each | |
+| Write-off | | | | with the reasons discount, bank charge and withheld tax, except on the open items that rule 64 leaves to the accounts manager; Undo of every write-off that has one of these three reasons, on those open items too | every reason, on every open item, and Undo of each | |
 | Receivables, statements, ageing | read | | | read | read | |
 | A stored statement: whoever asked for it, of those who may ask, and no other position; whoever administers the installation can read it, as below | read | | | read | read | |
 | Payables, *billed, not here* | | read | | read | read | |
@@ -897,8 +904,8 @@ Rules 1 to 50 keep their order of writes. Inside one transaction a posting of th
 - *Approve* and *Take Approval Back* write only when the draft is still as it was read; otherwise they say that it was changed.
 - In the same instant are let through, and accepted: a closing beside a posting; two orders of one customer confirmed beside each
   other, both within the limit; a tax rate changed beside the first order or bill that uses it; two payments in advance for
-  one order posted beside each other, each within what is left; a payment or a bill posted, or a match
-  undone, beside a change of the two amounts in Settings.
+  one order posted beside each other, each within what is left; a payment or a bill posted, a match undone,
+  or an open item written off, beside a change of the two amounts in Settings.
 
 ## Built from metadata
 
@@ -980,8 +987,13 @@ targets, not measurements.
     is ordered, ask nobody. While that amount is set, only the accounts manager undoes a match with money that a payment
     took out, a deposit to a supplier included (rule 66): otherwise a bill that is paid could be opened and paid once
     more, and nobody would be asked. The match of a bill with a credit is undone as before.
-    For the same reason only the accounts manager writes off on such money (rule 64). A supplier's credit that a bill did
-    not use can still be written off by whoever writes off, and the bill paid in full: this is accepted.
+    While that amount is set, only the accounts manager writes off on such money either (rule 64). This does not stop an advance
+    for an order and the bill of that order from both being paid: each has an order or a bill behind it, and nobody is asked.
+    It keeps the advance open, so that it shows as owed, and under *Deposits to give back* once its order has nothing left to
+    deliver or bill (rule 67), until a bill uses it, it comes back, or the accounts manager writes it off. Accounts may undo
+    such a write-off, because the money then shows as owed again. Accepted and not stopped: a credit from a supplier is not
+    money that a payment took out, so Accounts can still write it off, with one of its three reasons, and pay the supplier's
+    bills in full. The company has then paid more than it owed, by the amount of the credit, and nobody was asked.
 13. No instalments, interest, bank statements or tax returns yet.
 14. The company currency is chosen once and is final (rule 93). The accounts in the accounting software and the exchange rates are the
     accounts manager's. Whoever reads customers sees who is on hold. Whoever administers the installation reads every bill.
