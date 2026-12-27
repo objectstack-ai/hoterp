@@ -151,19 +151,38 @@ describe('Receipts, issues and transfers with several people at once', () => {
     expect(await inMain(item)).toBe(5);
   });
 
+  // By the sentence, because the data API gives the refusal of a hook no code of its own. The hook says the first, to a line that found a draft and waited for the movement. The platform says the
+  // second, to one that finds the movement posted (`closedStates`), before any hook runs.
+  const hasWaited = (number: string) => ({ message: `${number} has just been posted, so your change was not saved.` });
+  const CAME_AFTER = 'This Stock Movement cannot be changed or deleted in its current status, and neither can its lines';
+
+  it('a line that waits while someone posts is told that the movement has just been posted, and one that comes after it is refused for the status', async () => {
+    const item = await newDesk();
+    const draft = await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item, quantity: 1 }] });
+    const held = room.app.database.query(`begin; select 1 from erp_stock_movement where id = '${draft.id}' for update; select pg_sleep(3); commit`);
+    const add = () => room.addLine(draft.id, { item, quantity: 1 });
+    const [posted, waited] = await Promise.all([later(500).then(() => room.post(draft.id)), later(1500).then(add), held]);
+    expect(posted).toMatchObject({ ok: true });
+    expect(waited).toMatchObject({ ok: false, status: 409, ...hasWaited(draft.number) });
+    expect(await add()).toMatchObject({ ok: false, status: 409, message: CAME_AFTER });
+    expect(await room.rows('erp_stock_movement_line', { stock_movement: draft.id })).toHaveLength(1);
+    expect(await inMain(item)).toBe(1);
+  });
+
   it('lines that several people add at once each get a number of their own, also while someone posts', async () => {
     const item = await newDesk();
     const draft = await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item, quantity: 1 }] });
-    const added = await Promise.all([
-      ...clerks.slice(0, 20).map((clerk) => room.addLine(draft.id, { item, quantity: 1 }, clerk)),
+    const statusNow = async () => (await room.app.database.query<{ status: string }>(`select status from erp_stock_movement where id = '${draft.id}'`))[0].status;
+    const [added] = await Promise.all([
+      Promise.all(clerks.slice(0, 20).map(async (clerk) => ({ ...(await room.addLine(draft.id, { item, quantity: 1 }, clerk)), statusThen: await statusNow() }))),
       later(300).then(() => room.post(draft.id)),
     ]);
     const numbers = (await room.rows('erp_stock_movement_line', { stock_movement: draft.id })).map((line) => Number(line.line_number));
     expect(new Set(numbers).size).toBe(numbers.length);
-    expect(numbers.length).toBe(added.slice(0, 20).filter(({ ok }) => ok).length + 1);
-    // By the sentence, because the data API gives the refusal of a hook no code of its own.
-    const tooLate = { status: 409, message: `${draft.number} has just been posted, so your change was not saved.` };
-    for (const refused of added.filter(({ ok }) => !ok)) expect(refused).toMatchObject(tooLate);
+    expect(numbers.length).toBe(added.filter(({ ok }) => ok).length + 1);
+    // The second sentence is right only if the movement was posted by then.
+    for (const { statusThen, ...refused } of added.filter(({ ok }) => !ok))
+      expect(refused).toMatchObject({ status: 409, ...(refused.message === CAME_AFTER && statusThen === 'posted' ? {} : hasWaited(draft.number)) });
     const ledger = await room.rows('erp_stock_ledger', { source_record: draft.id });
     expect(ledger.map((row) => Number(row.source_line_number)).sort()).toEqual([...numbers].sort());
   });

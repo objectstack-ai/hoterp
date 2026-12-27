@@ -277,17 +277,49 @@ describe('Counting with several people at once', () => {
     }
   });
 
-  it('a line changed while its count is posted is posted as changed, or the change is refused', async () => {
-    for (let round = 0; round < 15; round++) {
+  describe('A line changed while its count is posted', () => {
+    const story = async () => {
       const desk = await newDesk(10);
       const count = await counted({ [desk]: 8 });
       const { id: line } = await room.lineOf(count, desk);
-      const [posted, changed] = await Promise.all([room.postCount(count), room.editLine(line, { counted_quantity: 7 })]);
-      expect(posted.ok).toBe(true);
-      if (!changed.ok) expect(changed.message).toMatch(/^SC-\d+ has just been posted, so your change was not saved\.$/);
-      expect(await inMain(desk)).toBe(changed.ok ? 7 : 8);
-      expect(Number((await room.lineOf(count, desk)).counted_quantity)).toBe(changed.ok ? 7 : 8);
-    }
+      return { desk, count, posts: () => room.postCount(count), changes: () => room.editLine(line, { counted_quantity: 7 }) };
+    };
+    /** On hand and the line say the same, and it is what was counted last before the count was posted. */
+    const check = async ({ desk, count }: Awaited<ReturnType<typeof story>>, quantity: number) =>
+      expect([await inMain(desk), Number((await room.lineOf(count, desk)).counted_quantity)]).toEqual([quantity, quantity]);
+    // The hook says the first, to a change that found a draft and waited for the count. The platform says the second, to one that finds the count posted (`closedStates`), before any hook runs.
+    const waited = /^SC-\d+ has just been posted, so your change was not saved\.$/;
+    const cameAfter = 'This Stock Count cannot be changed or deleted in its current status, and neither can its lines';
+
+    it('first is posted as changed', async () => {
+      const told = await story();
+      expect(await oneAfterTheOther({ count: told.count }, told.changes, told.posts)).toMatchObject([{ ok: true }, { ok: true }]);
+      await check(told, 7);
+    });
+    it('second is refused, and told that the count has just been posted', async () => {
+      const told = await story();
+      const [posted, changed] = await oneAfterTheOther({ count: told.count }, told.posts, told.changes);
+      expect([posted, changed]).toMatchObject([{ ok: true }, { ok: false, message: expect.stringMatching(waited) }]);
+      await check(told, 8);
+    });
+    it('after it was posted is refused for its status', async () => {
+      const told = await story();
+      expect(await told.posts()).toMatchObject({ ok: true });
+      expect(await told.changes()).toMatchObject({ ok: false, message: cameAfter });
+      await check(told, 8);
+    });
+    it('with chance deciding is one of the three', async () => {
+      for (let round = 0; round < 15; round++) {
+        const told = await story();
+        const statusNow = async () => (await room.app.database.query<{ status: string }>(`select status from erp_stock_count where id = '${told.count}'`))[0].status;
+        const [posted, [changed, status]] = await Promise.all([told.posts(), told.changes().then(async (answer) => [answer, await statusNow()] as const)]);
+        expect(posted.ok).toBe(true);
+        // The second sentence is right only if the count was posted by then.
+        if (!changed.ok && changed.message === cameAfter) expect(status).toBe('posted');
+        else if (!changed.ok) expect(changed.message).toMatch(waited);
+        await check(told, changed.ok ? 7 : 8);
+      }
+    });
   });
 
   it('the same item added to a count by several people is there once, and all lines have a number of their own', async () => {
