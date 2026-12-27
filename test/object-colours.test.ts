@@ -4,7 +4,7 @@ import { main } from '../src/apps';
 
 // The colour of an object is the colour of its icon in the menu, on its lists and records and in the search. The rules:
 // - Two objects that stand one below the other in the menu have different colours.
-// - Lines, taxes and other parts have the colour of the document they belong to, unless they have an entry of their own in the menu.
+// - Lines, taxes and other parts have the colour of the document they belong to, unless they have an entry of their own in the menu. The units of an item are the one exception.
 // - Red is not used, so that it stays free for alarms. Gray, which is also what an object without a colour gets, is for settings only.
 describe('the colours of the objects', () => {
   const colours = new Map(config.objects!.map(({ name, color }) => [name, color as string | undefined]));
