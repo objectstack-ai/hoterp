@@ -866,6 +866,17 @@ describe('rules 271 to 279: work done outside', () => {
   beforeEach(() => beginOutside());
   const setCoat = (id: string, patch: object) => change(id, ({ operations }) => ({ operations: operations.map((one) => (one.number === COAT ? { ...one, ...patch } : one)) }));
 
+  it('42 and 124 an issue for one order does not take what is reserved for another', () => {
+    holds([['BOARD', 12], ['TUBE', 200]]);
+    toMake('D', 8, 'DRAWER');
+    toMake('W', 20, 'FRAME');
+    expect(did('W', WELD, 5)).toEqual(OK);
+    expect(model.making.order('D').materials).toMatchObject([{ item: 'BOARD', reserved: '8' }]);
+    expect(pieces('issue', 5, [['BOARD', 5]])).toEqual(refusedBy(42));
+    expect(pieces('issue', 5, [['BOARD', 4]])).toEqual(OK);
+    expect(model.making.order('D').materials).toMatchObject([{ item: 'BOARD', reserved: '8' }]);
+  });
+
   it('271 an outside operation is reported and has no time', () => {
     recipe('FRAME 2', 'FRAME', FRAME_LINES, { operations: FRAME_STEPS.map((one) => ({ ...one, setup: 5, minutes: 3, ...(one.number === COAT ? { reported: false } : {}) })) });
     plan('W', 'FRAME', 20);
