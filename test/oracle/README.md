@@ -337,7 +337,7 @@ It leaves out the table *Plan* on the item page and notices.
 ## Checking work done outside
 
 `outsideStory({ seed })`, with `halves: true` also with drafts for a part of a piece, orders, sends, receives and takes back on three work orders; `OUTSIDE_ORDERS`, `OUTSIDE_STOCK` and
-`beginOutside` in `outside-bench.ts` say what is there before. `playOutside` does a step on the model and answers `null` for one that
+`beginOutside` in `outside-bench.ts` say what is there before; work orders reserve their materials in it. `playOutside` does a step on the model and answers `null` for one that
 names something an earlier refusal has left out: skip it in the app as well.
 
 ```ts

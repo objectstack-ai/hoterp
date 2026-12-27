@@ -202,6 +202,11 @@ describe('Stories of ordering, sending and receiving outside work', () => {
             `${what}\n${name} ${operation.name}`,
           ).toEqual([room.idOf(SUPPLIERS[should.supplier!]), should.somethingToSend, ...[should.onOrder, should.sent, should.good, should.scrapped, should.atSupplier, should.ready, should.leftToDo, should.toSend, should.notNeeded].map(n)]);
         }
+      // Rule 124: what each order has reserved.
+      for (const [name, id] of works) {
+        const reserved = (await room.rows('erp_work_order_material', { work_order: id })).map(({ item, reserved_quantity }) => [room.codeOf(item), n(reserved_quantity)] as [string, number]);
+        expect(added(reserved), `${what}\n${name}`).toEqual(added(model.making.order(name).materials.map(({ item, reserved: own }) => [item, n(own)])));
+      }
       for (const [name, id] of purchases) {
         const [order] = await room.rows('erp_purchase_order', { id });
         if (!order) continue;

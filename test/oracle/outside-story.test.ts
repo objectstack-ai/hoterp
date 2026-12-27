@@ -63,7 +63,7 @@ describe('random stories of work done outside', () => {
       'order outside work: notReleased', 'post issue', 'receive', 'release', 'reopen purchase order', 'reopen work order', 'report', 'reverse issue', 'reverse receipt', 'reverse report', 'send', 'send: drafts',
       'write issue', 'write purchase order',
     ]);
-    expect([...met].map(Number).sort((a, b) => a - b)).toEqual([8, 10, 18, 30, 32, 34, 35, 106, 107, 108, 110, 114, 115, 271, 272, 274, 277]);
+    expect([...met].map(Number).sort((a, b) => a - b)).toEqual([8, 10, 18, 30, 32, 34, 35, 42, 106, 107, 108, 110, 114, 115, 271, 272, 274, 277]);
   });
 
   it('with half pieces leave what the design promises, and find a draft for a part of a piece', () => {
