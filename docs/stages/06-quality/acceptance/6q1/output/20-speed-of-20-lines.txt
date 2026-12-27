@@ -1,0 +1,205 @@
+#561 against the target as it is since #595: tried on 2ff9c53, on 2026-12-27, on the volume (a million rows in the ledger, 100,000 inspections), nothing else at work.
+Post of a receipt of 20 inspected lines for a purchase order. The clock runs from the press until the answer is there.
+
+1. The clock as it is; the newest sealed hour held one row, so a pass had nothing to read
+50 receipts, from a minute after the start                          50 times   middle 0.77 s   slowest 0.85 s   above 1 s: 0   above 1.3 s: 0
+
+2. The newest sealed hour held 42,410 rows, so that each pass took about 2 s. The clock of the server was 75 minutes ahead, or that hour would not have been sealed yet.
+Six starts; the passes come more often after a start than later
+the first nine after a start, the very first left out, in a pass    20 times   middle 1.20 s   slowest 1.34 s   above 1 s: 18   above 1.3 s: 3
+the first nine after a start, the very first left out, no pass      20 times   middle 0.97 s   slowest 1.07 s   above 1 s: 7   above 1.3 s: 0
+the very first after a start (five starts), in a pass each time      5 times   middle 2.14 s   slowest 2.35 s   above 1 s: 5   above 1.3 s: 5
+later, in a pass                                                    23 times   middle 1.01 s   slowest 1.20 s   above 1 s: 14   above 1.3 s: 0
+later, no pass                                                     105 times   middle 0.84 s   slowest 1.10 s   above 1 s: 3   above 1.3 s: 0
+
+A receipt is counted as in a pass when a statement on the audit log ran in a row of them while it was posted. Every receipt of part 2, with its time:
+
+start 1
+passes: 06:15:47.0 4.8 s, 06:15:53.9 1.7 s, 06:16:01.9 1.9 s, 06:16:17.9 1.9 s
+06:15:48.5 1823 in a pass
+06:15:51.0 1204 in a pass
+06:15:52.9 1017
+06:15:54.6 1247 in a pass
+06:15:56.5 961
+06:15:58.2 987
+06:15:59.9 983
+06:16:01.6 1200 in a pass
+06:16:03.5 970 in a pass
+06:16:05.1 880
+06:16:06.7 885
+06:16:08.3 916
+06:16:09.9 888
+06:16:11.5 888
+06:16:13.1 969
+06:16:14.8 962
+06:16:16.4 889
+06:16:18.0 1131 in a pass
+06:16:19.9 867
+06:16:21.4 864
+06:16:23.0 818
+06:16:24.5 808
+06:16:26.0 831
+06:16:27.5 847
+
+start 2
+passes: 06:18:16.0 5.1 s, 06:18:23.3 1.8 s, 06:18:31.3 2.1 s, 06:18:47.3 1.8 s
+06:18:17.2 2142 in a pass
+06:18:20.0 1290 in a pass
+06:18:22.0 1072
+06:18:23.8 1342 in a pass
+06:18:25.8 1013
+06:18:27.5 1044
+06:18:29.3 1075
+06:18:31.0 1307 in a pass
+06:18:33.0 1009 in a pass
+06:18:34.8 891
+06:18:36.3 873
+06:18:37.9 866
+06:18:39.5 853
+06:18:41.0 825
+06:18:42.6 830
+06:18:44.1 841
+06:18:45.6 855
+06:18:47.2 1037 in a pass
+06:18:48.9 854 in a pass
+06:18:50.5 818
+06:18:52.0 818
+06:18:53.5 848
+06:18:55.1 835
+06:18:56.6 820
+
+start 3
+passes: 06:20:43.4 4.9 s, 06:20:50.3 2.0 s, 06:20:58.4 1.8 s, 06:21:14.4 1.7 s
+06:20:45.2 1954 in a pass
+06:20:47.8 1131 in a pass
+06:20:49.7 1064 in a pass
+06:20:51.4 1128 in a pass
+06:20:53.3 967
+06:20:54.9 1025
+06:20:56.7 904
+06:20:58.3 1145 in a pass
+06:21:00.1 906 in a pass
+06:21:01.7 864
+06:21:03.3 875
+06:21:04.9 870
+06:21:06.4 851
+06:21:08.0 857
+06:21:09.5 822
+06:21:11.1 834
+06:21:12.6 829
+06:21:14.1 1009 in a pass
+06:21:15.8 876 in a pass
+06:21:17.4 816
+06:21:18.9 813
+06:21:20.4 829
+06:21:22.0 845
+06:21:23.5 836
+
+start 4
+passes: 06:23:28.7 5.1 s, 06:23:35.5 1.9 s, 06:23:43.5 1.4 s, 06:23:59.5 2.0 s, 06:24:31.6 2.0 s, 06:25:35.6 2.1 s
+06:23:30.5 2355 in a pass
+06:23:32.8 1243 in a pass
+06:23:34.1 1001
+06:23:35.1 1253 in a pass
+06:23:36.3 1182 in a pass
+06:23:37.5 937
+06:23:38.5 944
+06:23:39.4 914
+06:23:40.3 876
+06:23:59.3 1200 in a pass
+06:24:00.5 1043 in a pass
+06:24:01.5 938 in a pass
+06:24:02.5 866
+06:24:03.3 915
+06:24:31.3 1130 in a pass
+06:24:32.4 1000 in a pass
+06:24:33.4 810 in a pass
+06:24:34.2 803
+06:24:35.0 793
+06:25:35.3 1189 in a pass
+06:25:36.5 1138 in a pass
+06:25:37.6 875 in a pass
+06:25:38.5 964
+06:25:39.4 901
+
+start 5
+passes: 06:27:23.7 5.3 s, 06:27:30.8 2.0 s, 06:27:38.7 1.4 s, 06:27:54.8 1.9 s, 06:28:26.8 2.0 s, 06:29:30.8 1.9 s
+06:27:24.8 2226 in a pass
+06:27:27.0 1328 in a pass
+06:27:28.3 1100 in a pass
+06:27:29.4 976
+06:27:30.4 1225 in a pass
+06:27:31.6 1215 in a pass
+06:27:32.8 943
+06:27:33.8 943
+06:27:34.7 865
+06:27:53.6 923
+06:27:54.5 1045 in a pass
+06:27:55.6 1067 in a pass
+06:27:56.6 806 in a pass
+06:27:57.4 798
+06:28:25.6 1027
+06:28:26.6 1155 in a pass
+06:28:27.8 1010 in a pass
+06:28:28.8 819
+06:28:29.6 819
+06:29:29.6 938
+06:29:30.6 1071 in a pass
+06:29:31.6 1002 in a pass
+06:29:32.6 801
+06:29:33.4 810
+
+start 6 (the first receipt was posted half a minute after the start)
+06:10:16.3 943
+06:10:20.9 976 in a pass
+06:10:25.0 859
+06:10:29.1 859
+06:10:33.0 834
+06:10:37.0 854
+06:10:41.5 1101
+06:10:46.4 1094
+06:10:51.1 878 in a pass
+06:10:55.3 841
+06:10:59.3 866
+06:11:03.4 837
+06:11:07.4 857
+06:11:11.6 925
+06:11:16.0 959
+06:11:20.3 868
+06:11:24.3 828
+06:11:28.3 832
+06:11:32.6 856
+06:11:36.6 829
+06:11:40.7 841
+06:11:44.8 977
+06:11:49.3 942
+06:11:53.6 844
+06:11:58.1 792
+06:12:02.0 796
+06:12:05.8 820
+06:12:09.9 885
+06:12:14.1 894
+06:12:18.3 793
+06:12:22.1 813
+06:12:25.9 839
+06:12:29.8 784
+06:12:33.4 790
+06:12:37.1 767
+06:12:40.8 779
+06:12:44.4 771
+06:12:48.1 785
+06:12:51.8 799
+06:12:55.6 800
+06:12:59.3 768
+06:13:03.1 826
+06:13:06.9 790
+06:13:10.7 783
+06:13:14.4 785
+06:13:18.2 818
+06:13:21.9 769
+06:13:25.6 767
+06:13:29.3 808
+06:13:33.1 786
+06:13:36.9 807
+06:13:40.6 791
+06:13:44.5 877

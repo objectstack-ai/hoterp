@@ -1,0 +1,44 @@
+#570, repaired by #587: tried on 42ab671, on 2026-12-27, on the database of the week, made by an earlier build. Scripts: rep570.mjs, scr570.cjs. Goods that somebody holds from On Hand name no receipt, so Bill does not name them; the author says that is on purpose, and it was not tried
+
+570 ok   may the bookkeeper open the inspection?: false
+570 ok   Bill, both wait, by a bookkeeper: done
+570 ok   the draft: [5,5,5]
+570 ok   named: [["PO-000008",1,"PANEL-6WYXLZ","IN-000130"],["PO-000008",2,"LEG-6WYXM0","IN-000131"]]
+570 ok   whoever may not bill, the stock clerk: refused, "Action 'erp_bill_purchase_orders' on 'erp_purchase_order' has no declaration — add `defineAction({ name: 'erp_bill_purchase_orders', … })`, or register the handler under a declared action's `target`. Undeclared handlers cannot be permission-gated (ADR-0110 D3); startup logs every one of them under [action-governance]."
+570 ok   Bill again, all on a draft: done
+570 ok   nothing named twice: []
+570 ok   Split 2 of the panels: done
+570 ok   both inspections of the line: ["IN-000130","IN-000132"]
+570 ok   a line with one that waits and one that is held; one held: [[1,["HG-000015","IN-000132"]],[2,["HG-000014"]]]
+570 ok   decided one is gone, one with 1 left stays: [[2,"HG-000014"]]
+570 ok   all settled: nothing named: [[5,5,5],null]
+570 ok   Bill on the receipt: done
+570 ok     named: [["PO-000009",1,"PANEL-6WYXLZ","IN-000133"]]
+570 ok   Bill on the line: done
+570 ok     named: [["PO-000009",1,"PANEL-6WYXLZ","IN-000133"]]
+570 ok   Bill on the other line: done
+570 ok     named: []
+570 ok   Settled Outside: done
+570 ok     named: [["PO-000009",1,"PANEL-6WYXLZ","IN-000133"]]
+570 ok   Enter Supplier's Bill: done
+570 ok     named: [["SM-000033",1,"PANEL-6WYXLZ","IN-000134"]]
+570 ok   two orders at once: [["PO-000009","IN-000133"],["PO-000010","IN-000135"]]
+570 ok   Order Outside Work: done
+570 ok   Confirm: done
+570 ok   Receive: done
+570 ok   the draft: 100
+570 ok   Post: done
+570 ok   good, scrapped, waiting, in stock, delivered, open: [100,0,100,0,100,0]
+570 ok   Finish, 8 rejected: done
+570 ok   state: [100,0,8,92,100,0]
+570 ok   Bill for outside work, 8 held: done
+570 ok     named: [["PO-000011",1,"HG-000016"]]
+570      33 answers as calculated, 0 not
+
+On the screens, a bookkeeper
+en-US  Draft Bills Compare each with the supplier's paper, enter its number and its total, then post it. Bill Supplier Lines Total Currency PB-000014 MILL-6WYXM2 1 12.00 USD On These Drafts, but Waiting for Inspection or Held Order or Movement Line Item Inspection or Hold PO-000012 1 PANEL-6WYXLZ IN-000137 Print Export Close Close
+errors []
+zh-CN  账单草稿 请把草稿与纸质单据核对，填写对方账单号和单据上的合计，然后过账。 账单 供应商 行数 合计 币种 PB-000015 MILL-6WYXM2 1 12.00 USD 已包含在草稿中，但仍待检或被扣留 采购订单或出入库单 行号 物料 检验单或扣留单 PO-000012 1 PANEL-6WYXLZ IN-000137 打印 导出 关闭 关闭
+errors []
+zh-CN phone 账单草稿 请把草稿与纸质单据核对，填写对方账单号和单据上的合计，然后过账。 账单 供应商 行数 合计 币种 PB-000016 MILL-6WYXM2 1 12.00 USD 已包含在草稿中，但仍待检或被扣留 采购订单或出入库单 行号 物料 检验单或扣留单 PO-000012 1 PANEL-6WYXLZ IN-000137 打印 导出 关闭 关闭
+errors []
