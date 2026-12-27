@@ -1,6 +1,6 @@
 import { rowsOf, type Ctx } from '../context.js';
 import { inChunks } from '../records.js';
-import { accountsOf } from './account-names.js';
+import type { AccountsOf } from './account-names.js';
 import { ofCompany, type Export, type Step } from './collecting.js';
 import { EXPORT_SHEETS } from './sheet-names.js';
 import { invoicesFrom, sheetsOf, type Piece } from './sheets.js';
@@ -13,10 +13,11 @@ const INVOICES = 'quickbooks_invoices';
  * Writes the files of an export: rules 91 and 92 of docs/stages/03/design.md. A long spreadsheet comes in parts, each written in a transaction of its own that says where the next one begins. So whoever goes on after a
  * stop writes no part a second time. A spreadsheet without a row makes no file. Answers false when the time is over before all are written.
  */
-export const writeFiles = async (ctx: Ctx, made: Export, step: Step, isTime: () => boolean): Promise<boolean> => {
-  const sheets = sheetsOf(ctx, made, await accountsOf(ctx, made));
+export const writeFiles = async (ctx: Ctx, made: Export, accounts: AccountsOf, step: Step, isTime: () => boolean): Promise<boolean> => {
+  const sheets = sheetsOf(ctx, made, accounts);
   const Files = ctx.api.object('erp_export_file');
   for (const [index, { value: sheet }] of EXPORT_SHEETS.entries()) {
+    if (sheet === 'cost_journal') continue; // journal.ts
     const { columns, read } = sheet === INVOICES ? { columns: INVOICE_COLUMNS, read: (position: number) => invoicesFrom(ctx, made, position) } : sheets[sheet];
     for (let isDone = false; !isDone;) {
       if (!isTime()) return false;

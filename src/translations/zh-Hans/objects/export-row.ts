@@ -48,6 +48,16 @@ export const erp_export_row: ObjectTranslationData = {
     other_is: { label: '对方单据类型', options: DOCUMENTS },
     other_before: { label: '对方原单号' },
     reason: { label: '原因', options: WRITE_OFF_REASONS },
+    booked_for: {
+      label: '用途',
+      options: {
+        stock: '库存', received_not_billed: '已收货未开账单', billed_not_here: '已开账单未到货', own_use: '自用', samples: '样品', scrap: '报废', count_differences: '盘点差异', brought_back: '自用退回', opening_stock: '期初库存和外部已结',
+        production: '生产', added_cost: '附加成本', cost_of_goods: '销售成本', other: '其他原因，以及没有账单的附加成本', sent_back: '退给供应商的货物：与原成本的差额', exchange_rates: '供应商贷项单的汇率差额', credited_short: '贷项不足',
+      },
+    },
+    debit: { label: '借方' },
+    credit: { label: '贷方' },
+    about: { label: '对应的类别或服务' },
     account: { label: '科目' },
     tax_rate: { label: '税率' },
     tax_code: { label: '税码' },

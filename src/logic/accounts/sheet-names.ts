@@ -11,6 +11,7 @@ export const EXPORT_SHEETS = [
   { value: 'customer_payments', label: 'Payments Received' },
   { value: 'supplier_payments', label: 'Payments Made' },
   { value: 'matches', label: 'Matches and Write-Offs' },
+  { value: 'cost_journal', label: 'Cost Journal' },
   { value: 'quickbooks_invoices', label: 'Invoices for QuickBooks Online' },
   { value: 'quickbooks_by_hand', label: 'By Hand in QuickBooks Online' },
 ] as const;
