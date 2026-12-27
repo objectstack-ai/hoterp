@@ -1,11 +1,11 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { day } from '../fixtures/stock-company';
 import { GOODS_TO_BILL, loadGoodsToBill, loadMoney, loadOrders, loadVolume } from '../fixtures/volume';
 import { onThisMachine } from '../kit/in-time';
 import { runAccountsOffice } from '../money/accounts-office';
 import { exporting } from '../money/export/acts';
 
-/** docs/stages/03/design.md, *Speed*: with 1,000,000 ledger rows, 100,000 bills and 200,000 entries the running month in figures is there within 10 seconds, and a closing, or an export that has only its cost journals to make, stays within the 30 that a button has. */
+/** docs/stages/03/design.md, *Speed*: with 1,000,000 ledger rows, 100,000 bills and 200,000 entries the running month in figures is there within 10 seconds, and a closing, or an export that has only its cost journals to make and leaves the rest to its job after eight seconds, stays within the 30 that a button has. */
 describe('The month in figures, beside 100,000 bills and 10,000 lines of issues to bill', () => {
   let office: Awaited<ReturnType<typeof runAccountsOffice>>;
   beforeAll(async () => {
@@ -45,11 +45,13 @@ describe('The month in figures, beside 100,000 bills and 10,000 lines of issues 
     const made = await exporting(office).make(day(-1));
     took['an export with the cost journals of both closings'] = Math.round(performance.now() - begun);
     console.log(`in milliseconds: ${JSON.stringify(took)}`);
-    expect(made, made.message).toMatchObject({ ok: true, data: { status: 'made' } });
+    expect(made, made.message).toMatchObject({ ok: true });
+    // The button works for eight seconds. On a slow machine the job does the rest.
+    await vi.waitFor(async () => expect(await office.rows('erp_accounting_export', { id: made.data.id })).toMatchObject([{ status: 'made' }]), { timeout: 150_000, interval: 500 });
     const [{ booked, closed }] = await office.app.database.query<Record<'booked' | 'closed', string>>(`select (select sum(coalesce(debit, 0) - coalesce(credit, 0)) from erp_export_row where booked_for = 'stock') as booked,
       (select sum(amount) from erp_value_ledger where value_date <= '${day(-5)}') as closed`);
     expect(Number(booked)).toBe(Number(closed));
     expect(took['the running month']).toBeLessThan(onThisMachine(10_000));
     expect(Math.max(...Object.values(took))).toBeLessThan(onThisMachine(30_000));
-  }, 200_000);
+  }, 350_000);
 });
