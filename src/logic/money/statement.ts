@@ -26,9 +26,10 @@ interface Line {
 }
 export interface Statement {
   before: number;
-  moved: (Line & { amount: number; balance: number })[];
+  /** `item` is the open item that the line is about, unless it is about several, or about a write-off. */
+  moved: (Line & { item?: string; amount: number; balance: number })[];
   after: number;
-  open: (Line & { due: string | null; amount: number; open: number; overdue: number })[];
+  open: (Line & { item: string; due: string | null; amount: number; open: number; overdue: number })[];
 }
 /** More than anybody reads, and about what one press can store. */
 export const LONGEST = 2000;
@@ -39,7 +40,7 @@ export const statementOf = async (ctx: Ctx, { side, party, currency, from, to }:
   const { before, entries, open } = await steady(ctx, side, { [link]: whose }, async () => {
     const [sum] = await rowsOf(ctx, entry).aggregate({ where: { [link]: whose, entry_date: { $lt: from } }, groupBy: ['currency'], aggregations: [{ function: 'sum', field: 'amount', alias: 'amount' }] });
     const entries = await rowsOf(ctx, entry).find({
-      where: { [link]: whose, kind: { $in: ['posted', 'written_off'] }, entry_date: { $gte: from, $lte: to } }, orderBy: [{ field: 'id', order: 'asc' }], limit: LONGEST + 1,
+      where: { [link]: whose, kind: { $in: ['posted', 'written_off'] }, entry_date: { $gte: from, $lte: to } }, fields: ['id', link, 'kind', 'amount', 'entry_date', 'reverses'], orderBy: [{ field: 'id', order: 'asc' }], limit: LONGEST + 1,
     }) as Row[];
     if (entries.length > LONGEST) throw { code: 'STATEMENT_TOO_LONG', params: { lines: String(LONGEST) } };
     const open: Open[] = [];
@@ -50,20 +51,20 @@ export const statementOf = async (ctx: Ctx, { side, party, currency, from, to }:
     return { before: inCoins(sum?.amount ?? 0, currency), entries, open };
   });
 
-  const items = await rowsById(ctx, object, entries.map((one) => one[link]));
+  const items = await rowsById(ctx, object, entries.map((one) => one[link]), ['kind', 'item_date', 'source_record', 'source_document_number', 'reference']);
   const lineOf = (item: Row): Line => ({
     date: dayText(item.item_date), document: item.source_document_number, kind: item.kind === 'deposit' ? 'payment' : item.kind, reference: item.reference || null,
   });
   // A payment that is for orders has an open item for each of them, and is one payment all the same.
-  const documents = new Map<string, Line & { coins: bigint }>();
+  const documents = new Map<string, Line & { item?: string; coins: bigint }>();
   for (const one of entries) {
     const item = items.get(one[link])!;
     const posted = one.kind === 'posted';
     const key = posted ? item.source_record : one.id;
     const coins = inCoins(one.amount, currency);
     const known = documents.get(key);
-    if (known) known.coins += coins;
-    else documents.set(key, { ...lineOf(item), coins, ...(posted ? {} : { date: dayText(one.entry_date), kind: one.reverses ? 'write_off_undone' : 'written_off' }) });
+    if (known) Object.assign(known, { coins: known.coins + coins, item: undefined });
+    else documents.set(key, { ...lineOf(item), coins, ...(posted ? { item: item.id } : { date: dayText(one.entry_date), kind: one.reverses ? 'write_off_undone' : 'written_off' }) });
   }
   let balance = before;
   const moved = [...documents.values()].sort((a, b) => compare(a.date, b.date) || compare(a.document, b.document)).map(({ coins, ...line }) => {
@@ -74,7 +75,7 @@ export const statementOf = async (ctx: Ctx, { side, party, currency, from, to }:
   return {
     before: fromCoins(before, currency), moved, after: fromCoins(balance, currency),
     open: open.map(({ item, coins }) => ({
-      ...lineOf(item), due: due(item), amount: Number(item.amount), open: fromCoins(coins, currency), overdue: coins > 0n ? Math.max(0, daysOverdue(due(item) ?? dayText(item.item_date), to)) : 0,
+      ...lineOf(item), item: item.id, due: due(item), amount: Number(item.amount), open: fromCoins(coins, currency), overdue: coins > 0n ? Math.max(0, daysOverdue(due(item) ?? dayText(item.item_date), to)) : 0,
     })).sort((a, b) => compare(a.due ?? a.date, b.due ?? b.date) || compare(a.document, b.document)),
   };
 };
