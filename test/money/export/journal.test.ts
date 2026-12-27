@@ -163,6 +163,19 @@ describe('The cost journal', () => {
     expect(await linesOf(await room.exported())).toEqual([{ inventory: 100, opening_stock: -100 }]);
   });
 
+  it('counts the tax that is a cost to what a supplier credited for goods sent back without their receipt', async () => {
+    const { id: tax_rate } = await room.create('accountsManager', 'erp_tax_rate', { name: 'Duty', percentage: 10, counts_as_cost: true });
+    const order = await room.bought(10, 100, -10);
+    const bill = await room.billed(-9, [{ order_line: order.line, item: room.idOf('DESK'), quantity: 10, price: 100, tax_rate }]);
+    await room.issue('MAIN', [{ item: 'DESK', quantity: 2 }], { reason: 'returned_to_supplier', supplier: room.idOf('MILL'), date: day(-8) });
+    await room.credited(-7, [{ credited_line: bill.lines[0], price: 200, price_only: true, for_goods_sent_back: true }]);
+    await room.closedThrough(day(-4));
+    const id = await room.exported();
+    // They left at 220.00, and 200.00 and 20.00 were credited.
+    expect(await linesOf(id)).toEqual([{ stock: 880, 'cost of goods': -880 }]);
+    expect((await booked(id))['cost of goods']).toBe(0);
+  });
+
   it('says what a credit left on a line with nothing billed any more', async () => {
     const first = await room.bought(10, 100, -10);
     const bill = await room.billed(-9, [{ order_line: first.line, item: room.idOf('DESK'), quantity: 10, price: 100 }]);

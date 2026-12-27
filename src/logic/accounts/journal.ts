@@ -98,13 +98,18 @@ const atTheirRate = async (ctx: Ctx, on: OnDay, lines: { purchase_bill: string; 
   return theirs;
 };
 
-/** What suppliers credited for goods that went back without naming their receipt (rule 72). */
+/** What suppliers credited for goods that went back without naming their receipt (rule 72), with the tax that counts as cost. */
 const creditedForSentBack = async (ctx: Ctx, on: OnDay) => {
-  const [row] = await ctx.api.object('erp_purchase_bill_line').aggregate({
-    where: { ...(on.organization ? { organization_id: on.organization } : {}), for_goods_sent_back: true, purchase_bill: { kind: 'credit', status: { $ne: 'draft' }, bill_date: { $lte: on.day } } } as never,
-    aggregations: [{ function: 'sum', field: 'company_amount', alias: 'total' }],
-  });
-  return inCoins(row?.total ?? 0, on.currency);
+  const where = { ...(on.organization ? { organization_id: on.organization } : {}), for_goods_sent_back: true, purchase_bill: { kind: 'credit', status: { $ne: 'draft' }, bill_date: { $lte: on.day } } };
+  const Lines = ctx.api.object('erp_purchase_bill_line');
+  const [row] = await Lines.aggregate({ where: where as never, aggregations: [{ function: 'sum', field: 'company_amount', alias: 'total' }] });
+  let credited = inCoins(row?.total ?? 0, on.currency);
+  const taxed = { ...where, tax: { $ne: 0 }, tax_rate: { counts_as_cost: true } };
+  for await (const page of pagesOf(ctx, 'erp_purchase_bill_line', taxed as never, ['purchase_bill', 'tax', 'exchange_rate'])) {
+    const documents = await byId(ctx, 'erp_purchase_bill', page.map((line) => line.purchase_bill), ['currency']);
+    credited += sum(page.map((line) => converted(Number(line.tax ?? 0), documents.get(line.purchase_bill)!.currency!, line.exchange_rate ?? 1, on.currency)));
+  }
+  return credited;
 };
 
 /** Those of these lines of movements whose movement names no supplier: nobody will ever bill them (rule 75). */

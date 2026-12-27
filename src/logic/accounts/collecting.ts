@@ -124,9 +124,12 @@ export const collectMatches = async (ctx: Ctx, made: Export, step: Step, isTime:
       if (!page.length) break;
       last = page[page.length - 1].id;
       const goesOn = await step(async () => {
-        const own = page.filter(({ kind }) => kind === 'matched' || kind === 'written_off');
+        const found = page.filter(({ kind }) => kind === 'matched' || kind === 'written_off');
         // Both sides of a match and those of its Undo have its number. The Undo of a write-off names it.
-        const matched = await rowsWith(ctx, entry, 'match_number', own.map(({ match_number }) => match_number));
+        const matched = await rowsWith(ctx, entry, 'match_number', found.map(({ match_number }) => match_number));
+        // Both sides at once: of a match written meanwhile the one side may be among those looked at already.
+        const isSide = (one: Row) => found.some((other) => other.match_number === one.match_number && Boolean(other.reverses) === Boolean(one.reverses));
+        const own = [...new Map([...found, ...matched.filter(isSide)].map((one) => [one.id, one])).values()];
         const undone = new Map((await rowsWith(ctx, entry, 'reverses', own.map(({ id }) => id))).map((undo) => [undo.reverses as string, undo]));
         for (const [id, original] of await rowsById(ctx, entry, own.map(({ reverses }) => reverses))) undone.set(own.find(({ reverses }) => reverses === id)!.id, original);
         const byNumber = new Map<string, Row[]>();
@@ -141,12 +144,14 @@ export const collectMatches = async (ctx: Ctx, made: Export, step: Step, isTime:
           if (named.every(isOpening) && named.some(({ document }) => document.reverses)) return false;
           return named.every((name) => isOpening(name) || name.document.accounting_export);
         };
-        const rows = own.filter((one) => {
+        const goes = new Set(own.filter((one) => {
           if (inExport.has(one.id) || !goesOut(one)) return false;
           const other = undone.get(one.id);
           // Neither a match nor its Undo when both would go out, in this export and with dates in the same month.
           return !(other && inOneMonth(one.entry_date, other.entry_date) && dayText(other.entry_date) <= made.through && [undefined, made.id].includes(inExport.get(other.id)));
-        });
+        }).map(({ id }) => id));
+        // Whole matches only: an Undo that is written meanwhile may be seen for the one side and not for the other.
+        const rows = own.filter((one) => sidesOf(one).every(({ id }) => goes.has(id)));
         if (rows.length) await Exported.insert(rows.map(({ id, match_number }) => ({ ...ofCompany(made), accounting_export: made.id, [link]: id, match_number })) as never);
       });
       if (!goesOn) return false;
