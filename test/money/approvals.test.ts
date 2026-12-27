@@ -366,8 +366,8 @@ describe('Approvals', () => {
       const draft = await out.draftPayment({ amount: 500 });
       for (const by of ['accounts', 'accountsManager'] as const) await ask(by, 'PATCH', `${PAYMENT}/${draft.id}`, { approval: 'given', approved_amount: 500, approved_left_over: 500, approved_at: new Date().toISOString() });
       expect(await head(draft)).toMatchObject({ approval: 'needed', approved_amount: null });
-      const own = await office.create('accounts', PAYMENT, { supplier: office.idOf('MILL'), money_account: office.idOf('Bank'), amount: 500, approved_amount: 500 }).catch(() => undefined);
-      if (own) expect(await head(own as Document)).toMatchObject({ approval: 'needed', approved_amount: null });
+      const own = await out.draftPayment({ amount: 500, approval: 'not_needed', approved_amount: 500 });
+      expect(await head(own)).toMatchObject({ approval: 'needed', approved_amount: null });
     });
 
     it('there is nothing to take back from what nobody approved', async () => {
