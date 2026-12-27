@@ -285,8 +285,9 @@ Four permission sets, assigned through positions. "Read" of an object includes i
 - **HotERP is one app, and its menu is divided into modules**, which are the platform's *areas*: Home, Sales, Purchasing, Stock,
   Production, Planning, Maintenance, Money, Costs, Quality, Master Data. The app menu at the top left names the module that is
   open and changes it; the menu on the left has the entries of that module and of no other. *Home* has the page of that name,
-  tasks, notes and the user manual. A module in which a person has no entry is not offered to them. A page that is opened from
-  a link or by the search brings its module with it.
+  tasks, notes and the user manual. A module in which a person has no entry is not offered to them. A page that has an
+  entry brings its module with it when it is opened from a link or by the search. A view without an entry should bring the
+  module in which its object has one; until the platform does that, the module that was open stays.
 - **Every module is built the same way.** It shows, in this order: its overview, whom it deals with (customers, suppliers), its
   documents in the order of the work, and then *Reports*, *Ledgers* and *Settings*, each a group. A group is closed until a
   person opens it, or until one of its pages is open, and has no group in it: the menu has two levels. **An object has one
@@ -449,6 +450,7 @@ barcode field are validations or short hooks. The notice of rule 25 is a flow th
 | Modules in the app menu, and on a phone the module used last ([#46242](https://github.com/objectstack-ai/objectstack/issues/46242)) | needed before HotERP moves to modules |
 | Translations of the names of modules and of the entries in them ([#46245](https://github.com/objectstack-ai/objectstack/issues/46245)) | needed before HotERP moves to modules |
 | The design mode edits the menu inside a module | needed before HotERP moves to modules, because administrators can change the menu today. Adding, renaming, sorting and deleting modules there may come later |
+| A view without an entry, opened from a link, opens the module in which its object has an entry | the module that was open stays; HotERP moves to modules without waiting for this |
 | Entries that another package adds to a menu with modules are shown | needed before a customer adds a package of their own |
 
 **To try in the skeleton PR, before a card relies on it:** the hourly check's write starts the notice flow; the import finds a
