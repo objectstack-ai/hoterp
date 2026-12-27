@@ -1,0 +1,115 @@
+#535, repaired by #566: tried on bedf25f, on 2026-12-26, on a database made by an earlier build. Scripts: rep535.mjs, scr535.cjs, sp535.mjs
+
+535 ok   before: []
+535 ok   10 assembled, 2 rejected (the example of the card): [[10,"Assemble",10,2,0.2]]
+535 ok   Good after All 1: done
+535 ok   6 more, 3 rejected, 1 good after all: 16, 2 + 2: [[10,"Assemble",16,4,0.25]]
+535 ok   Inspect Again 1: done
+535 ok   the second inspection, all rejected: done
+535 ok   another order, same number and name: 20, 5; the second inspection is not added: [[10,"Assemble",20,5,0.25]]
+535 ok   5 more, all rejected: [[10,"Assemble",25,10,0.4]]
+535 ok   that report reversed: done
+535 ok   it counts no more: [[10,"Assemble",20,5,0.25]]
+535 ok   3 that wait are not in it: [[10,"Assemble",20,5,0.25]]
+535 ok   Use as Is 2: done
+535 ok   Scrap 1: done
+535 ok   Fit has the same number and a row of its own; Paint 7, 3; Pack is not inspected: [[10,"Assemble",20,5,0.25],[10,"Fit",5,0,0],[20,"Paint",7,3,0.4286]]
+535 ok   Order Outside Work: done
+535 ok   Confirm: done
+535 ok   Receive: done
+535 ok   the draft: 100
+535 ok   Post: done
+535 ok   good, scrapped, waiting, in stock, delivered, open: [100,0,100,0,100,0]
+535 ok   Finish, 8 rejected: done
+535 ok   state: [100,0,8,92,100,0]
+535 ok   Inspect Again 5: done
+535 ok   EX-06-183: the row of Coat: [[20,"Coat",100,8,0.08]]
+535 ok   Supplier Quality says the same: [[100,8,0.08]]
+535 ok   what was bought is not in it: []
+535 ok   petra: sees rows as they read inspections: true
+535 ok   shane: sees rows as they read inspections: true
+535 ok   finn: sees rows as they read inspections: true
+535 ok   ines: sees rows as they read inspections: true
+535 ok   ivo: sees rows as they read inspections: true
+535 ok   quinn: sees rows as they read inspections: true
+535 ok   cody: sees rows as they read inspections: true
+535 ok   martin: sees rows as they read inspections: true
+535 ok   keira: sees rows as they read inspections: false
+535 ok   sara: sees rows as they read inspections: true
+535 ok   paul: sees rows as they read inspections: true
+535 ok   ada: sees rows as they read inspections: true
+535 ok   evan: sees rows as they read inspections: false
+535 ok   olive: sees rows as they read inspections: true
+535      40 answers as calculated, 0 not
+
+On the screens
+en-US from the menu: /report/erp_workshop_quality
+en-US erp_workshop_quality 5 rows; head: Item Number Operation Unit Month Inspected Not OK Not OK in Percent
+    DESK-QMG5I2 10 Assemble piece 2026-12 20 5 25.0%
+    DESK-QMG5I2 10 Fit piece 2026-12 5 0 0.0%
+    DESK-QMG5I2 20 Paint piece 2026-12 7 3 42.9%
+errors []
+zh-CN from the menu: /report/erp_workshop_quality
+zh-CN erp_workshop_quality 5 rows; head: 物料 序号 工序 单位 月份 已检验数量 不合格数量 不合格率
+    DESK-QMG5I2 10 Assemble 件 2026-12 20 5 25.0%
+    DESK-QMG5I2 10 Fit 件 2026-12 5 0 0.0%
+    DESK-QMG5I2 20 Paint 件 2026-12 7 3 42.9%
+errors []
+
+The demo company, the three reports, and what its database says for Workshop Quality
+en-US from the menu: /report/erp_workshop_quality
+en-US erp_workshop_quality 4 rows; head: Item Number Operation Unit Month Inspected Not OK Not OK in Percent
+    Oak Desk Top 180 cm 10 Cut and edge piece 2026-12 3 2 66.7%
+    Walnut Desk 140 cm 10 Take apart and assemble piece 2026-12 1 0 0.0%
+    Walnut Desk 140 cm 20 Assemble piece 2026-11 14 3 21.4%
+    Walnut Desk 140 cm 20 Assemble piece 2026-12 6 0 0.0%
+en-US erp_supplier_quality 6 rows; head: Supplier Item Unit Month Inspected Not OK Not OK in Percent
+    Alder & Finch Fittings Black Handle 160 mm piece 2026-11 90 6 6.7%
+    Alder & Finch Fittings Black Handle 160 mm piece 2026-12 60 0 0.0%
+    Northwood Panel Mill Walnut Panel 18 mm piece 2026-11 38 5 13.2%
+    Northwood Panel Mill Walnut Panel 18 mm piece 2026-12 34 5 14.7%
+    Ostwick Adhesives Contact Adhesive kilogram 2026-11 17.55 1.3 7.4%
+    Ostwick Adhesives Contact Adhesive kilogram 2026-12 11.7 0 0.0%
+en-US erp_hold_reasons 9 rows; head: Reason Kind Unit Month Quantity Held Goods
+    Damaged on the Way Goods in Stock piece 2026-11 3 1
+    Material Goods in Stock piece 2026-11 2 1
+    Material Goods in Stock kilogram 2026-11 1.3 1
+    Work Pieces at an Operation piece 2026-11 3 2
+    Wrong Goods Goods in Stock piece 2026-11 6 1
+    Damaged on the Way Goods in Stock piece 2026-12 1 1
+    Material Goods in Stock piece 2026-12 5 2
+    Other Goods in Stock piece 2026-12 2 2
+    Work Pieces at an Operation piece 2026-12 2 1
+errors []
+zh-CN from the menu: /report/erp_workshop_quality
+zh-CN erp_workshop_quality 4 rows; head: 物料 序号 工序 单位 月份 已检验数量 不合格数量 不合格率
+    Oak Desk Top 180 cm 10 Cut and edge 件 2026-12 3 2 66.7%
+    Walnut Desk 140 cm 10 Take apart and assemble 件 2026-12 1 0 0.0%
+    Walnut Desk 140 cm 20 Assemble 件 2026-11 14 3 21.4%
+    Walnut Desk 140 cm 20 Assemble 件 2026-12 6 0 0.0%
+zh-CN erp_supplier_quality 6 rows; head: 供应商 物料 单位 月份 已检验数量 不合格数量 不合格率
+    Alder & Finch Fittings Black Handle 160 mm 件 2026-11 90 6 6.7%
+    Alder & Finch Fittings Black Handle 160 mm 件 2026-12 60 0 0.0%
+    Northwood Panel Mill Walnut Panel 18 mm 件 2026-11 38 5 13.2%
+    Northwood Panel Mill Walnut Panel 18 mm 件 2026-12 34 5 14.7%
+    Ostwick Adhesives Contact Adhesive 千克 2026-11 17.55 1.3 7.4%
+    Ostwick Adhesives Contact Adhesive 千克 2026-12 11.7 0 0.0%
+zh-CN erp_hold_reasons 9 rows; head: 原因 类型 单位 月份 数量 扣留次数
+    操作 工序中的产品 件 2026-11 3 2
+    用料 库存货物 件 2026-11 2 1
+    用料 库存货物 千克 2026-11 1.3 1
+    货物不符 库存货物 件 2026-11 6 1
+    运输损坏 库存货物 件 2026-11 3 1
+    其他 库存货物 件 2026-12 2 2
+    操作 工序中的产品 件 2026-12 2 1
+    用料 库存货物 件 2026-12 5 2
+    运输损坏 库存货物 件 2026-12 1 1
+errors []
+DSK-140 10 Take apart and assemble 2026-12 1 0
+DSK-140 20 Assemble 2026-11 14 3
+DSK-140 20 Assemble 2026-12 6 0
+TOP-180 10 Cut and edge 2026-12 3 2
+
+With the volume of the acceptance (few inspections of what was made)
+volume, 10 times, erp_workshop_quality 25 rows, middle 86 ms, slowest 249 ms
+volume, 10 times, erp_supplier_quality 70040 rows, middle 1452 ms, slowest 1721 ms
