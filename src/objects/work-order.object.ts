@@ -18,7 +18,7 @@ export const WorkOrder = ObjectSchema.create({
   stageField: false,
   pinOverview: false, // see src/pages/lines.ts
   closedStates: { status: ['released', 'finished', 'cancelled'] },
-  // A phone shows the first three after the number.
+  // A phone shows the first three after the number, but only where a list declares no columns: a card follows the columns of its list.
   highlightFields: ['order_number', 'product', 'status', 'open_quantity', 'due_on', 'made_quantity', 'revision'],
   searchableFields: ['order_number', 'note'],
   enable: { files: true, clone: false }, // our own Copy brings materials and operations along

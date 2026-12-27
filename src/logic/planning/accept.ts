@@ -118,8 +118,8 @@ const accept = async <Result>(
       });
 
     // Rule 263: what is left alone and named.
-    // One that was gone before the button was pressed does not come here: the platform refuses the whole press then, and never drops an id. The list is to help the person on.
-    // PLATFORM-GAP objectstack-ai/objectstack#45728; the manual says until then what to do (src/docs/erp_planning_accepting.md).
+    // One that was gone before the button was pressed does not come here: the platform refuses the whole press then, and never drops an id. It says how many are gone, and the others
+    // stay ticked.
     if (rows.length < ticked.length) left.add('gone', String(ticked.length - rows.length));
     const documents = await documentsOf(ctx, rows);
     const main = (await ctx.api.object('erp_settings').findOne({ where: { key: 'settings' } }))?.main_warehouse;
@@ -155,7 +155,8 @@ const accept = async <Result>(
     if (again) {
       const left_by_run = new Map<string, number>();
       for (const some of inChunks(ids, 100))
-        for (const row of await allOf(ctx, 'erp_plan_item', { item: { $in: some } }, ['item', 'warehouse', 'cover'])) left_by_run.set(inPlace(row), whole(row.cover));
+        for (const row of await allOf(ctx, 'erp_plan_item', { item: { $in: some } }, ['item', 'warehouse', 'cover', 'cover_counted']))
+          left_by_run.set(inPlace(row), whole(row.cover_counted ?? row.cover)); // a plan of before 0.3.0 has only the cover, which was cut off then
       const cover = new Map(again.plan.items.map(({ item, place, cover_without_suggestions }) => [inPlace({ item, warehouse: place }), cover_without_suggestions]));
       const isAbove = ({ row }: Suggestion) => {
         const key = inPlace(row);

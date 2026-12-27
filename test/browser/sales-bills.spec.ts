@@ -18,6 +18,7 @@ test.beforeAll(async () => {
   test.setTimeout(180_000);
   office = await open();
   await office.rate(20);
+  await office.rate(10);
   const terms = office.idOf(await office.terms('30 days', 30));
   const address = { street: '12 Harbour Road', city: 'Bristol', postalCode: 'BS1 4XX' };
   expect(await office.call('masterData', 'PATCH', `/data/erp_customer/${office.idOf('NORTH')}`, { payment_terms: terms, billing_address: address })).toMatchObject({ ok: true });
@@ -130,6 +131,22 @@ test.describe('a bill that was reversed, on paper', () => {
     await goTo(page, `erp_sales_bill/record/${reversal.id}`);
     await expect(page.getByRole('main').getByText('-$84.00').first()).toBeVisible();
     await expect(page.getByRole('main').getByText('$84.00', { exact: true })).toHaveCount(0);
+  });
+
+  // objectstack-ai/hoterp#488. 1001 and 10 percent of tax, on both papers and in the table that names the reversal.
+  test('every amount of a bill in yen is in yen', async ({ page }, info) => {
+    await office.exchange('JPY', 150, day(-2)); // another test enters one of yesterday
+    const bill = await office.posted(await office.draftSalesBill({ with: 'SOUTH', currency: 'JPY', lines: [{ quantity: 3, price: 333.5, tax: '10 percent' }] }));
+    const reversal = await office.reversed(bill);
+    const { bill_number } = await office.head(reversal);
+    const main = page.getByRole('main');
+    await openAs(page, office.app, office.users.accounts, print(bill));
+    await expect(main.getByRole('row').filter({ hasText: bill_number })).toContainText('¥1,101');
+    await expect(main).not.toContainText('$');
+    await info.attach('reversed-yen.pdf', { body: await page.pdf({ preferCSSPageSize: true }), contentType: 'application/pdf' });
+    await goTo(page, print(reversal));
+    await expect(main).toContainText('¥1,101');
+    await expect(main).not.toContainText('$');
   });
 
   test.describe('in Chinese', () => {

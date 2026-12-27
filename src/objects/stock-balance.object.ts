@@ -22,7 +22,7 @@ export const StockBalance = ObjectSchema.create({
   // Posting writes many of these at once, and the ledger is itself the history: no activity stream and no comments.
   enable: { activities: false, feeds: false },
   nameField: 'name',
-  // A phone shows the first three after what is in the name: the quantity is one of them.
+  // A phone shows the first three after what is in the name, but only where a list declares no columns: a card follows the columns of its list. The quantity is one of them.
   highlightFields: ['item', 'warehouse', 'batch', 'expires_on', 'on_hand', 'usable_here', 'waiting', 'held', 'batch_blocked'],
   fields: {
     name: {

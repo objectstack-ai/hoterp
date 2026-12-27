@@ -75,8 +75,8 @@ Without a target, but slow: an import saves about five steps of plans a second.
 
 | Issue | What is left | Waits for |
 |---|---|---|
-| [objectstack#45072](https://github.com/objectstack-ai/objectstack/pull/45072) | `1.05` typed into a table of lines is stored as `15`. **Holds a release on 19.0.0.** Repaired in the next version: check 10 passed there | an official version of the platform |
-| [objectstack#44936](https://github.com/objectstack-ai/objectstack/issues/44936) | A line that is added in **Edit** before the saved lines have loaded disappears. Seen here on the steps of a plan ([output](acceptance/output/12-line-entered-early.txt)). Closed there, not in 19.0.0. In the next version **Add line** waits for the saved lines, and the new one stays | an official version of the platform |
+| [objectstack#45072](https://github.com/objectstack-ai/objectstack/pull/45072) | `1.05` typed into a table of lines is stored as `15`. **Holds a release on 19.0.0.** Repaired in the next version: check 10 passed there | nothing more: 0.3.0 is built on a `next` that has it |
+| [objectstack#44936](https://github.com/objectstack-ai/objectstack/issues/44936) | A line that is added in **Edit** before the saved lines have loaded disappears. Seen here on the steps of a plan ([output](acceptance/output/12-line-entered-early.txt)). Closed there, not in 19.0.0. In the next version **Add line** waits for the saved lines, and the new one stays | nothing more: 0.3.0 is built on a `next` that has it |
 | [#264](https://github.com/objectstack-ai/hoterp/issues/264) | 200 jobs in one check take 63 to 65 seconds on one server in Docker, and 78 to 85 when they are overdue at once | HotERP |
 | [#265](https://github.com/objectstack-ai/hoterp/issues/265) | Nobody in the demo company can do maintenance, and four of its reports are empty | HotERP |
 | [#266](https://github.com/objectstack-ai/hoterp/issues/266) | The owner can delete a job that is not finished | HotERP |
@@ -132,8 +132,8 @@ the way.
 year by the meter gives the 14 jobs of the calendar worked out before. One list shows too many machines
 ([objectstack#45832](https://github.com/objectstack-ai/objectstack/issues/45832)). Two findings can make a wrong number: when the owner of the installation changes
 the reading of a done job, the job and *next due* do not follow ([#441](https://github.com/objectstack-ai/hoterp/issues/441)); and when **Replace Meter** is pressed
-twice with the same numbers on a meter of kilometres, the run is counted twice, about which the design says nothing ([#443](https://github.com/objectstack-ai/hoterp/issues/443)). It is not to be released before the
-platform's next official version, for the reason given for 6E-1.
+twice with the same numbers on a meter of kilometres, the run is counted twice, about which the design says nothing ([#443](https://github.com/objectstack-ai/hoterp/issues/443)). It is not to be released on
+19.0.0, for the reason given for 6E-1. Yibo Wang decided on 2026-12-27 that the first version is released on the platform's `next` ([roadmap](../../ROADMAP.md#what-has-to-pass-before-it)).
 
 - **Commit:** `bb2f178389fc33122ac17865fd2afd84481d9295`, on ObjectStack `0.0.0-next-20261225025254`, PostgreSQL 17.12. [Output](acceptance/6e2/output/00-versions.txt)
 - **Day:** 2026-12-26, UTC. After the first review, on the same day and build and on a new database, what it found missing was tried: [output](acceptance/6e2/output/08-after-the-review.txt).
