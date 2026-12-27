@@ -73,7 +73,7 @@ volume. The demo company ran as `pnpm dev`, on SQLite. The answers were read fro
   role table were corrected from the tables of stages 2 and 4. No number of an example was changed.
 - `test/oracle/` was not read. The [scripts](acceptance/6q1/scripts/) are kept as they were used.
 
-**Not verified in this part:** Docker, which is tried once when the version is complete; a real phone and a printer; the examples one by one on the screens, where the week of check 5 was
+**Not verified in this part:** Docker, which is no part of 0.3.0 and is tried in a later version; a real phone and a printer; the examples one by one on the screens, where the week of check 5 was
 done instead; random stories, which part 6Q-2 told with both parts in them; an official
 version of the platform; what `main` got after `b8cdd53`.
 
@@ -201,7 +201,7 @@ DIFF in the first run of that output are wrong names of fields in the script; th
 The two things about the platform that the card asked to try again need no card there. On a phone an app opens with its menu, whoever signs in: the platform's documentation says so
 (*Where a sign-in lands*). The loader of demo data now loads records that name each other in a circle; it was tried with [three](acceptance/6q2/scripts/circle.test.ts.txt).
 
-**Not verified:** Docker, which is tried once when the version is complete; a real phone and a printer; the examples one by one on the screens, where only the walk of check 6 was done; an official
+**Not verified:** Docker, which is no part of 0.3.0 and is tried in a later version; a real phone and a printer; the examples one by one on the screens, where only the walk of check 6 was done; an official
 version of the platform; what `main` got after the commits named here, beyond what the tables above say was tried again. The design promises the last of these. Before the release, checks 1 to 4 and the scripts of outputs 14 to 21 are run once more on the commit that is released, and their output is linked here.
 
 ### How it was done
