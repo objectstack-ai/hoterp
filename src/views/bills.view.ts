@@ -8,7 +8,7 @@ const bills = (object: 'erp_sales_bill' | 'erp_purchase_bill', party: string, la
     { field: 'bill_number', link: true }, { field: party }, { field: 'total' }, { field: 'status' }, { field: 'kind' }, { field: 'bill_date' }, { field: 'due_date' },
     ...(object === 'erp_purchase_bill' ? [{ field: 'supplier_bill_number' }] : [{ field: 'reference' }]),
   ];
-  // Beside the status, because a bill that is paid stays *Posted*. It is that of its open item, so it is empty on a draft and on what nobody owes.
+  // Beside the status, because a bill that is paid stays *Posted*. It is that of its open item, so it is empty on a draft, on a credit and on what nobody owes.
   const paid = { field: `${object === 'erp_purchase_bill' ? 'payable' : 'receivable'}.payment_state`, label: { en: 'Payment', 'zh-Hans': object === 'erp_purchase_bill' ? '付款状态' : '收款状态' } };
   const all = columns.flatMap((column) => (column.field === 'status' ? [column, paid] : [column]));
   const sort = [{ field: 'bill_number', order: 'desc' as const }];
