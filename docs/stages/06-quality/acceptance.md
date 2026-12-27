@@ -19,7 +19,7 @@ Every way out that was found was tried, one by one and with forty people at once
 - [#571](https://github.com/objectstack-ai/hoterp/issues/571): nobody can add a line to the return that *Return to Supplier* drafts, which rule 214 allows.
   Rule 214 allowed it on the commit that was tried. The rule has changed since, with Yibo Wang's agreement ([#595](https://github.com/objectstack-ai/hoterp/pull/595)): the rest goes back on a return of its own, and EX-06-215 takes the place of EX-06-186.
 
-All of them were repaired or decided about since, but for two that are left in part. One waits for the platform. The other is a target of speed that is not met in about the first minute after a start of the server. The design has no exception for that, and quality is not released until one is agreed or it is repaired. [What is still open](#what-is-still-open) says so for both parts, and what it means for the release.
+All of them were repaired or decided about since, but for two that are left in part. One waits for the platform. The other is speed: some postings are too slow for a few seconds once an hour, while the platform seals its audit log, and nobody has decided about that yet. Two are too slow just after a start of the server, which does not hold 0.3.0 and is settled before the last acceptance. [What is still open](#what-is-still-open) says so for both parts, and what it means for the release.
 
 - **Commit:** `b8cdd539905508e1c6d7b3c3380ccee205e8ff1c`, on ObjectStack `0.0.0-next-20261226081131`, PostgreSQL 17.12, 4 CPUs, 15 GB.
 - **Day:** 2026-12-26, UTC.
@@ -148,14 +148,15 @@ Up to there every step agreed. No test tells these stories: those of the app lea
 
 ### What is still open
 
-Two findings are left in part. The first waits for the platform. Of the second the design allows 1.3 s while the audit log is sealed. What was seen in about the first minute after a start is not covered by that and counts as not met.
-The design names both since [#595](https://github.com/objectstack-ai/hoterp/pull/595), agreed by Yibo Wang: the first among what the platform lacks, the second as an exception while the audit log is sealed.
+Two findings are left in part. The first waits for the platform, and the design names it among what the platform lacks since [#595](https://github.com/objectstack-ai/hoterp/pull/595). The second is speed. The design has two exceptions for a receipt of 20 inspected lines,
+since [#634](https://github.com/objectstack-ai/hoterp/pull/634), agreed by Yibo Wang: 1.3 s while the audit log is sealed, and in the first two minutes after a start 3 s for the first and 1.5 s for each later one.
 Closing these issues is not enough for a release: what the lists *Not verified* name is tried before it as well, unless the design does not promise it.
 
 | Issue | What is left | Waits for |
 |---|---|---|
 | [#559](https://github.com/objectstack-ai/hoterp/issues/559) | *Sales* and *Fetches Materials* see *Restricted record* as the plan of an operation and of an inspection, and *Shop Floor* sees it as the supplier of an inspection. They get its id and cannot open it. A list of all such fields is still to be made, on [#598](https://github.com/objectstack-ai/hoterp/issues/598). | [objectstack#46075](https://github.com/objectstack-ai/objectstack/issues/46075) |
-| [#561](https://github.com/objectstack-ai/hoterp/issues/561) | While the platform seals its audit log, a receipt of 20 inspected lines may take 1.3 s, not 1: the design says so since #595. In about the first minute after a start of the server the target is not met, [below](#speed-of-20-inspected-lines-again): 18 receipts were above it. The very first took 1.82 to 2.35 s, each in a pass. 3 more in a pass took up to 1.34 s. 10 took up to 1.10 s while no pass ran, so a repair of the platform is not shown to end those. The design has no exception for this. **Until one is agreed as an addition to the design, or it is repaired and measured again, this target counts as not met, and quality is not released on this record.** | An addition to the design (`AGENTS.md`, step 3), or a repair; [objectstack#46043](https://github.com/objectstack-ai/objectstack/issues/46043) for what happens in a pass |
+| [#561](https://github.com/objectstack-ai/hoterp/issues/561) | **The exception after a start is kept**: the first receipt took up to 2.35 s, later ones up to 1.36 s. **The other is not kept once an hour**, when the platform seals the hour before: [below](#speed-after-a-start-and-while-an-hour-is-sealed) a receipt of 20 inspected lines took up to 3.52 s, and one of 500 took 21.13 s of 18. Nobody has decided about that yet, so it counts as not met | A repair of [objectstack#46043](https://github.com/objectstack-ai/objectstack/issues/46043), or a decision |
+| Found with it | In the first two minutes after a start two targets without an exception are missed: 20 lines without inspection take up to 1.77 s of 1, and the first receipt of 500 inspected lines up to 22.45 s of 18. This does not hold 0.3.0, because no customer works with it before the last acceptance (Yibo Wang, 27 December), and is settled by then | The same |
 
 **Repaired and tried again**, each on the commit of `main` that had the repair, by the same session. The databases were made by earlier builds, so the upgrade was tried with them.
 
@@ -184,9 +185,38 @@ Against the target as it is since #595, on `2ff9c53` with the volume. [The figur
 | The eight after it, in a pass, 20 times | 1.3 s | 1.20 s, **the slowest 1.34 s**, 3 above the target |
 | The eight after it, no pass, 20 times | 1 s | 0.97 s, **the slowest 1.07 s**, 7 above the target |
 
-So the target is met once the server has been running for some minutes. Before that it is missed now and then by up to a tenth of a second, and the very first receipt takes about
-2 seconds. For all but the first row the last full hour held 42,410 rows of the audit log and a pass took about 2 seconds. The server was started six times, because the passes come more often
+The targets in this table are those before #634. Against them the target is met from about the first minute after a start on. Before that it is missed now and then by up to a tenth of a second, and the very first receipt takes about
+2 seconds. All of these times are inside the exception that #634 made for the first two minutes. For all but the first row the last full hour held 42,410 rows of the audit log and a pass took about 2 seconds. The server was started six times, because the passes come more often
 after a start. Its clock was 75 minutes ahead, so that this hour was sealed.
+
+### Speed after a start, and while an hour is sealed
+
+Tried on `9cf2823`, which is [#636](https://github.com/objectstack-ai/hoterp/pull/636) before it was merged and brings the platform of 27 December, `0.0.0-next-20261227041111`, and on `9f487a4` with the platform before it. Both show the same, but that on `9f487a4` the first receipt of 500 lines took at most 17.93 s when nothing was left to be sealed. The figures are those of
+`9cf2823`; [the others, and every press](acceptance/6q1/output/22-speed-after-a-start.txt), are in the output. Each start had a fresh copy of the volume. The first press came 0.1 s after the server's first answer. In most starts the last hour that was sealed
+held 63,334 rows of the audit log, in the others one row. The later presses
+came within the first half minute, or the first minute for 500 lines; the rest of the two minutes was not tried.
+
+| In the first two minutes after a start | Target | Seen |
+|---|---|---|
+| Receipt of 20 inspected lines, the first, 5 starts | 3 s | the slowest 1.90 s |
+| Later ones, 47 times | 1.5 s | the slowest 1.36 s |
+| Receipt of 20 lines without inspection, the first, 5 starts | 1 s | **1.29 to 1.77 s**, all above the target |
+| Later ones, 47 times | 1 s | **the slowest 1.30 s**, 21 above the target, none of them where one row was sealed |
+| Receipt of 500 inspected lines, the first, 4 starts | 18 s | 16.26 to 18.46 s, **2 above the target** |
+| The same, when 63,334 rows were still to be sealed, 2 starts | 18 s | **22.01 and 22.45 s** |
+| Stock movement of 500 inspected lines, 3 times | 18 s | the slowest 6.78 s |
+| Start and Finish, 12 times each | 1 s | 0.49 s and 0.42 s, the slowest |
+| The lists | 2 s | the slowest request 1.64 s |
+
+| In a server that runs for longer | Target | Seen |
+|---|---|---|
+| 20 inspected lines while an hour of 63,334 rows is sealed, for 13 s, 16 times | 1.3 s | 1.42 s in the middle, **the slowest 3.52 s**, 9 above the target |
+| 20 inspected lines in a pass, around the sealing of an hour of 10,000 rows, which takes 4 s, 11 times | 1.3 s | 1.11 s in the middle, **the slowest 1.94 s**, 4 above the target |
+| 500 inspected lines while the 63,334 rows are sealed, once | 18 s | **21.13 s** |
+| 20 inspected lines, the first after the server had nothing to do for two minutes, 5 times | 1 s | **1.09 to 1.37 s** |
+
+The platform seals each hour ten minutes after it has ended. 10,000 rows are about 45 documents of 20 lines, so this is no rare case. From the menu the first list after signing in stands there after 2.5 s, just the same more
+than two minutes after a start; the others take 1.1 s at most.
 
 ### Examples that came later
 
@@ -202,7 +232,7 @@ The two things about the platform that the card asked to try again need no card 
 (*Where a sign-in lands*). The loader of demo data now loads records that name each other in a circle; it was tried with [three](acceptance/6q2/scripts/circle.test.ts.txt).
 
 **Not verified:** Docker, which is tried once when the version is complete; a real phone and a printer; the examples one by one on the screens, where only the walk of check 6 was done; an official
-version of the platform; what `main` got after the commits named here, beyond what the tables above say was tried again. The design promises the last of these. Before the release, checks 1 to 4 and the scripts of outputs 14 to 21 are run once more on the commit that is released, on the official version of the platform, and their output is linked here.
+version of the platform; what `main` got after the commits named here, beyond what the tables above say was tried again. The design promises the last of these. Before the release, checks 1 to 4 and the scripts of outputs 14 to 21 are run once more on the commit that is frozen for the release, with the version of the platform that its `package.json` names, and their output is linked here.
 
 ### How it was done
 
