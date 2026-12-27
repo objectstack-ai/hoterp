@@ -12,7 +12,7 @@ You buy the work of a supplier with a purchase order, like goods. Each line name
 
 1. Under **Purchasing**, open **Outside Work** and choose the list **Outside: To Order**. It shows operations of released work orders of which something is left to do and not on order.
 2. Tick the operations and press **Order Outside Work**. Each supplier gets one draft purchase order, with a line for each operation.
-3. When there is only one draft and nothing was left out, it opens by itself. Otherwise open the drafts under **Purchase Orders**. Check prices and dates, and press **Confirm**.
+3. When there is only one draft and HotERP has nothing to tell you about it, it opens by itself. Otherwise open the drafts under **Purchase Orders**. Check prices and dates, and press **Confirm**.
 
 The quantity is what is **Left to Do**, less what is **On Order**, less what other drafts already ask for. So pressing twice orders nothing twice: the second time the answer names the
 purchase orders that have it. A draft for a part counts with its quantity, also 2.5 pieces, which cannot be confirmed: of 20 pieces 18 are then ordered, and the answer names that draft. Put it
