@@ -30,6 +30,7 @@ the design says who is right, and where the design is silent, the question goes 
 | `story.ts` | `story()`: random documents from a seed, with a switch for each kind |
 | `trade-story.ts` | the orders, receipts, deliveries, returns and reservations of a story |
 | `request-story.ts` | its purchase requests and the orders made from them |
+| `half-story.ts` | its drafts for a part of a piece, just before a button that asks for goods again |
 | `money-story.ts` | its bills and payments |
 | `making-story.ts` | the bills of materials, work orders, issues, returns and reports of a story |
 | `quality-story.ts` | its inspections, holds, decisions and blocked batches |
@@ -53,9 +54,9 @@ the design says who is right, and where the design is silent, the question goes 
 `bench.ts` and `making-bench.ts` are what the tests of a stage share. Of stage 4 the examples that name no part are here,
 and those of part 4B in `examples-04-orders.test.ts`, with `rules-04-orders.test.ts` about reserving and `rules-04-missing.test.ts` about what is
 missing. The examples of
-stage 2 about screens, notices, imports, paper and speed are not here; `requests.test.ts` has those about requests, and points of their rules. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `examples-03-answers.test.ts` and
+stage 2 about screens, notices, imports, paper and speed are not here; `requests.test.ts` has those about requests, and points of their rules. `examples-03-approvals.test.ts` has the examples of 27 December about approvals of credit. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `examples-03-answers.test.ts` and
 `examples-03-additions.test.ts` to those that were added on 24 and 25 December, `rules-03.test.ts` to
-points of its rules; `money-bench.ts` is what these two share. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
+points of its rules; `money-bench.ts` is what these two share. `examples-03-suppliers-paper.test.ts` has those of 27 December about rules 69 to 71. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
 `cost-bench.ts` are the same for costs, `examples-06-quality.test.ts`, `rules-06-quality.test.ts`,
 `rules-06-quality-outside.test.ts` and `quality-bench.ts` for inspection.
 `examples-05-planning.test.ts`, `examples-05-outside.test.ts` and `examples-05-cost.test.ts` hold it to every example of stage 5,
@@ -142,6 +143,13 @@ levels and *Request what is missing*. A story with `trade` alone is the same as 
 - *Order* answers `made`, `drafts` and `leftLines` with a reason for each line that it left; *Request* on levels `left`, as *Order* does.
 - When nothing is left the model answers `ok` with an empty `made`, also where the app refuses.
 - It leaves out the notice of a rejection, who may see which draft in an answer, and the text of a note.
+- **A draft for 2.5 pieces**, or any other quantity that Submit or Confirm would refuse, counts with that quantity wherever a button looks at
+  drafts so that nothing is asked for twice (rules 47, 49, 128, 255 and 273). Drafts are added
+  up exactly, with ten decimals (`exact`, `EXACT_PLACES`), and only what remains is rounded up. `partly` in an answer names every
+  draft that asks for a part of what was ticked or missing where something was left beside it, whatever its quantity, and also where nobody could make that
+  rest. A line on order that was confirmed is no draft, so its order is not in it (rule 273).
+- `story({ …, trade: true, requests: true, halfPieces: true })` writes such a draft before *Order*, *Request* and *Request What Is Missing*, and with
+  `makeMissing` before *Make* and *Make What Is Missing*; after the button it is put right or deleted. Without the switch a story is as before.
 
 ## Checking bills and payments
 
@@ -186,17 +194,27 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   anew when one of them changes. An *opening* document shows none until Post, which takes its date.
 - **The number from before** of an *opening* document is `reference` on the sales side and `number` on the purchase side. `importOpening(rows, as)`
   answers for each row of a file; a row needs its date, and two rows with the same number are both refused. `items`, `statement` and the matches of an export carry it too.
+- A row of `statement` has its `place`, in the order in which rows stand on one day (rule 84): *bill*, *credit*, *payment*, *write-off*, and the two kinds of
+  reversal. An Undo that a reversal makes has that of the reversal, any other that of the write-offs. The numbers in the app are others, so compare the places.
 - **A corrected rate:** `saveExchangeRate` for a currency and a day that are there overwrites the rate. `reverseBill` is refused with rule 59
   while no day has the rate of the original; `rate` of `showBill` is that rate. The story corrects rates, meets the refusal, enters the
   old rate, reverses, and corrects it again. When the platform takes over the rate of the original (objectstack issue 45512), this refusal goes.
 - A receipt without an order can be reversed while it is billed, an issue cannot. The story does both.
 - To pass on a draft as it is, use `savedAgain(model, id)`. A line keeps its number, and saving takes *Accept difference* away.
+- **`anotherPaper`** is the tick *Another paper* (rule 69). It stays when it is left out, and a save that changes the number or the supplier takes it away, also
+  one that sets it. A refusal for a number that is alike has `alike`, the document it names. `money: { 'alike numbers': true }` has a story enter such numbers and
+  tick it; without the switch no story does.
 - **An acceptance holds for the differences it was given for:** Post compares each line and tax rate again, and asks for what
   differs by more than it did then or in another way. *Without a price* is another way than *too dear*.
+- `howFarBilled(order)` is *nothing*, *partly* or *all*, for orders of both kinds. A goods line that is *settled outside* is billed.
 - `showBill` of a reversal has the opposite amounts and base quantities. A credit has positive ones. `exported(id)` has the same signs.
 - `exposure(customer)` is what counts against the limit (rule 85). What is to bill on an order and what is open on it are taxed apart, and
   what is billed above *net delivered* is taken off for each line up to what is open on it.
-- An approval of the credit goes when an order is saved with another customer or in another currency.
+- An approval of the credit goes when an order is saved with another customer or in another currency, and with `takeApprovalBack(order)`. A story with `credit
+  limits` presses that too, as the step `take approval back`.
+- **The total for an approval** counts goods that are billed at the price of their bill where the order has a lower one by now. The bill's price is compared for
+  what its unit held when it was posted. A line with goods at two tax rates is rounded once, and the cent that this changes is on the rate of the rest.
+  *Settled outside* counts like a bill, at its price and not at the amount that was typed.
 - `today` counts: Undo, a write-off of ticked items and a document without a date are dated by the clock of the model.
 
 It leaves out what is only shown or printed, *Propose*, *inactive* of terms, categories and accounts, an installation without a company
@@ -302,7 +320,7 @@ const plan = workOut(books);                              // compare suggestions
 expect(brokenInPlan(books, plan)).toEqual([]);            // it can be given the app's plan too
 ```
 
-- `randomBooks({ seed, today, circles })` makes books of eight items on two levels in four warehouses, with drafts, requests, links,
+- `randomBooks({ seed, today, circles })` (with `halves: true` some drafts are for a part of a piece) makes books of eight items on two levels in four warehouses, with drafts, requests, links,
   reservations, minimums, missing and past dates. Create the same records in the app, run the job and compare.
 - With `rework` one or two work orders make an item out of itself, beside purchase orders for all of it, for a part or for none. About one
   in eight of these books has something in `stuck`.
@@ -329,8 +347,8 @@ It leaves out the table *Plan* on the item page and notices.
 
 ## Checking work done outside
 
-`outsideStory({ seed })` orders, sends, receives and takes back on three work orders; `OUTSIDE_ORDERS`, `OUTSIDE_STOCK` and
-`beginOutside` in `outside-bench.ts` say what is there before. `playOutside` does a step on the model and answers `null` for one that
+`outsideStory({ seed })`, with `halves: true` also with drafts for a part of a piece, orders, sends, receives and takes back on three work orders; `OUTSIDE_ORDERS`, `OUTSIDE_STOCK` and
+`beginOutside` in `outside-bench.ts` say what is there before; work orders reserve their materials in it. `playOutside` does a step on the model and answers `null` for one that
 names something an earlier refusal has left out: skip it in the app as well.
 
 ```ts
@@ -374,7 +392,8 @@ and some that have to be switched on, `ONLY_WHEN_ASKED`, so that a test of an ap
 - `'missing while it waits'`, which needs `requests`: *Request What Is Missing* is pressed while goods for the order wait, some of an expired or
   a blocked batch (rule 218).
 - `'back from the workshop'`, which needs `making`: goods of *Rework* come back and are held again (rule 214 as it is since 26 December 2026),
-  refusals included. Without it *Return* is not pressed on an order that has had goods of a hold.
+  refusals included. Without it *Return* is not pressed on an order that has had goods of a hold. The app
+  has it with issue #481, so its stories switch it on from then on.
 
 `quality: true` tells of all of them. `play` does the steps; `QualityStep` lists them, and `playQuality` says which person does what for each
 set.
@@ -397,6 +416,8 @@ expect(takenFromReserved(before, books)).toEqual([]);     // also not after hold
   batch the lines of the holds come first, by their numbers. `quantity` of a decision is what is left of it, `0` when all
   is back, and `broughtBack` names the returns and what each took off it: the issue of such a decision stays posted although it is *taken back*.
   Refusals by rule 214 name in `outFrom` the holds of which too much would come back as other goods, and in `returnedBy` the returns to reverse first.
+  A return takes what it brings off the decisions whose issues stand on the same material, the one posted last first. A line that names an item only goes on
+  a material that used so much beyond what holds have out with it. A refusal by rule 216 has `onlyReturn` where the goods came back and were decided since.
 - Pieces of outside work that a decision scrapped are off *delivered*, unless they are paid, from the day of the decision to that of *Take Back*.
   `document(receipt).lines[].work` shows the good and the scrapped pieces of a receipt line as they are by now, and what it *keeps*, and
   `costs.outside.received(order, line, day)` the same by day.

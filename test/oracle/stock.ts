@@ -6,7 +6,7 @@
  * It keeps the ledger and no quantity derived from it: each one is added up from the rows when it is asked for. One call runs after
  * the other, and a refused call changes nothing.
  */
-import { formatDecimal, parseDecimal, PLACES, roundHalfAway } from './decimal';
+import { exactly, formatDecimal, parseDecimal, PLACES, roundHalfAway } from './decimal';
 import type { MakingAnswer, MakingRefusal } from './making';
 import type { QualityAnswer, QualityRefusal } from './quality';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
@@ -117,6 +117,11 @@ export type Answer =
       made?: string[];
       /** The drafts that hold some of what Deliver or Receive was asked for, or ask for all that Order or Make was. */
       drafts?: string[];
+      /**
+       * Rules 47, 49, 128 and 273: the drafts that ask for a part of what was ticked or missing, whatever their quantity, where something was
+       * left beside them. Also where nobody could make that rest, for want of a supplier, a warehouse or a bill.
+       */
+      partly?: string[];
       /** What *Issue* leaves to **Send**: the numbers of the outside operations whose materials are still needed (rule 274). */
       send?: number[];
       /** How many lines for outside work **Copy** left out (rule 272). */
@@ -152,6 +157,8 @@ export type Answer =
       billLine?: number;
       asked?: string;
       toBill?: string;
+      /** Rule 69: the document in force whose number is alike, the one posted last. */
+      alike?: string;
     };
 export type Done = Omit<Extract<Answer, { ok: true }>, 'ok'>;
 /** What an action does. It gives what its answer says besides yes, or the goods to count again. */
@@ -191,6 +198,9 @@ interface StoredMovement extends Movement {
 /** `system` is what the last Work Out Differences or Post found. */
 interface CountLine { item: string; batch: string | null; counted: bigint | null; countedOn: number | null; system?: bigint }
 interface StoredCount { id: string; warehouse: string; group?: string; countedAt: number | null; status: 'draft' | 'posted'; lines: CountLine[] }
+/** What a line of a draft asks for, in base units with `EXACT_PLACES` decimals. */
+export interface Asked { exact: bigint }
+export const NOTHING_ASKED: Asked = { exact: 0n };
 interface StoredLevel { item: string; warehouse: string; minimum: bigint; target: bigint; usable: bigint | null; projected: bigint | null; low: boolean; suggested: bigint | null }
 
 /** A line of an order: the order's id and the line's number. */
@@ -265,8 +275,8 @@ export interface BillingSide {
   /** After every Confirm, when nothing refuses it any more. */
   confirmed: (order: string) => void;
   onHold: (customer: string) => boolean;
-  /** Of an order as it stands. */
-  totalWithTax: (order: string) => bigint;
+  /** Of an order as it stands, goods that are billed at the price of their bill (rule 85). */
+  totalToApprove: (order: string) => bigint;
 }
 
 /** And what the costs of part 3C say. */
@@ -302,7 +312,7 @@ export interface MakingSide {
   /** Rule 127: open on live work orders into the warehouse, less what is still needed on live ones from it. */
   coming: (item: string, warehouse: string) => bigint;
   /** Rule 128: the work orders never released for an item and warehouse. */
-  asking: (item: string, warehouse: string) => { id: string; base: bigint }[];
+  asking: (item: string, warehouse: string) => ({ id: string } & Asked)[];
   /** Rule 31: work orders that were for sales order lines that are gone go on without the link. */
   unlink: (isGone: (ref: ForRef) => boolean) => void;
 }
@@ -318,11 +328,11 @@ export interface ReceivedWork {
 /** Part 5B: what purchase orders and work orders say to each other about work done outside. An operation is known by its `line`. */
 export interface OutsideSide {
   /** The purchase order lines that name an operation, those of cancelled orders left out. `waiting`: on a line that was never confirmed, on an order that can still be. */
-  lines: (order: string, operation: number) => { order: string; number: number; line: number; due: Day | null; open: bigint; canBeConfirmed: boolean; waiting: bigint }[];
+  lines: (order: string, operation: number) => { order: string; number: number; line: number; due: Day | null; open: bigint; canBeConfirmed: boolean; /** What a line that was never confirmed asks for. */ waiting: Asked }[];
   /** What the documents of a work order keep of a supplier, as it is today. */
   supplier: (code: string) => { name: string; address: string | null };
   /** The operation of a work order with this number, or this `line`. */
-  operation: (order: string, by: { number: number } | { line: number }) => { line: number; number: number; service: string | null; supplier: string | null; status: string; to: string };
+  operation: (order: string, by: { number: number } | { line: number }) => { line: number; number: number; service: string | null; supplier: string | null; status: string; to: string; product: string };
   /** Its number, or `null` when it was deleted, as rule 279 allows once only cancelled orders name it. */
   numberOf: (operation: { order: string; line: number }) => number | null;
   report: (work: ReceivedWork) => Pick<Done, 'again' | 'inspections'>;
@@ -429,7 +439,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   };
   /** And `bills.ts` here. */
   const billing: BillingSide = {
-    installed: false, billed: () => 0n, toCredit: () => 0n, moreToCredit: () => undefined, billedFrom: () => undefined, names: () => false, checkTaxRate: () => {}, isTaxRateActive: () => true, checkCredit: () => {}, confirmed: () => {}, onHold: () => false, totalWithTax: () => 0n,
+    installed: false, billed: () => 0n, toCredit: () => 0n, moreToCredit: () => undefined, billedFrom: () => undefined, names: () => false, checkTaxRate: () => {}, isTaxRateActive: () => true, checkCredit: () => {}, confirmed: () => {}, onHold: () => false, totalToApprove: () => 0n,
   };
   const accountsClosings: Day[] = [];
   const accountsClosedThrough = () => accountsClosings.at(-1) ?? '';
@@ -799,13 +809,33 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   };
 
   /** A line of a draft in the base unit, or `null` for a quantity that posting will refuse. */
-  const baseOf = (line: Pick<MovementLine, 'item' | 'quantity' | 'unit'>): bigint | null => {
+  const baseOf = (line: Pick<MovementLine, 'item' | 'quantity' | 'unit'>, held?: bigint): bigint | null => {
     try {
-      return convert(line).base;
+      return convert(line, held).base;
     } catch (error) {
       if (error instanceof Refusal) return null;
       throw error;
     }
+  };
+
+  /**
+   * Rule 47: what a line of a draft asks for, where a button looks so that nothing is asked for twice. A quantity that Submit or Confirm would
+   * refuse counts as it is, not rounded. One that breaks rule 1, or is in a unit that the item no longer has, says no quantity, and counts for
+   * nothing.
+   */
+  const asks = (line: Pick<MovementLine, 'item' | 'quantity' | 'unit'>): Asked => {
+    const base = baseOf(line);
+    if (base !== null) return { exact: exactly(base) };
+    const { unit, units } = itemOf(line.item);
+    const perUnit = line.unit === undefined || line.unit === unit ? 10n ** BigInt(PLACES) : units.get(line.unit) ?? 0n;
+    const exact = (parseDecimal(line.quantity) ?? 0n) * perUnit;
+    return exact > 0n ? { exact } : NOTHING_ASKED;
+  };
+  /** What is left of `needed` after what drafts ask for, up to the decimals of the item, because nobody could order or make the other half. Zero when they ask for all of it. */
+  const leftAfter = (item: string, needed: bigint, asked: Asked[]): bigint => {
+    const left = asked.reduce((rest, { exact }) => rest - exact, exactly(needed));
+    const step = exactly(stepOf(itemOf(item)));
+    return left > 0n ? (left + step - 1n) / step * stepOf(itemOf(item)) : 0n;
   };
 
   /** Rules 17 and 215, for a draft that takes its stock from `from`. A line's further fields go on to its pieces. */
@@ -1217,7 +1247,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     /** For `trade.ts`, `bills.ts`, `money.ts`, `making.ts` and `quality.ts`. */
     inside: {
       now, dayOf, answer, allow, known, limitDecimals, stepOf, items, itemOf, warehouseOf, batches, levels, movements, counts, ledger, orders, billing, costs, making, planning, outside,
-      quality, undo, told, canLeave, accountsClosedThrough, checkDate, checkLineCount, checkWarehouse, checkBatchOn, checkUnits, convert, baseOf, write, mirror, markLate,
+      quality, undo, told, canLeave, accountsClosedThrough, checkDate, checkLineCount, checkWarehouse, checkBatchOn, checkUnits, convert, baseOf, asks, leftAfter, write, mirror, markLate,
       markTakenBack, numbered, keepHolds, fillIn, isGood, usable, usableHere, blockedIn, isKeptBack, expected, project, lookAt, parentGroups, warehouseCodes: () => [...warehouses.keys()], keptBy, post,
     },
   };

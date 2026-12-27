@@ -61,7 +61,7 @@ export const MONEY_REFUSALS = {
   BILL_NOT_POSTED: {
     message: '{{document}} was not posted.',
     status: 409,
-    params: ['document', 'line', 'goods', 'order', 'movement', 'party', 'other_party', 'currency', 'other_currency', 'quantity', 'delivered', 'billed', 'date', 'total', 'bill', 'bill_line', 'bill_date', 'amount', 'left', 'rest', 'number', 'other', 'on_paper', 'count'],
+    params: ['document', 'line', 'goods', 'order', 'movement', 'party', 'other_party', 'currency', 'other_currency', 'quantity', 'delivered', 'billed', 'date', 'total', 'bill', 'bill_line', 'entries', 'bill_date', 'amount', 'left', 'rest', 'number', 'other', 'on_paper', 'count'],
     reasons: {
       names_nothing: { message: 'Line {{line}}: choose a category, or bill goods with Bill on the order.' },
       names_two: { message: 'Line {{line}}: it names goods and a category. Remove the category.' },
@@ -90,6 +90,8 @@ export const MONEY_REFUSALS = {
       credit_amount: { message: 'Line {{line}}: {{amount}} is too much. {{left}} is left of line {{bill_line}} of {{bill}}.' },
       credit_quantity: { message: 'Line {{line}}: {{quantity}} {{goods}} are too many. {{left}} are still billed on line {{bill_line}} of {{bill}}.' },
       credit_then: { message: 'Line {{line}}: on {{date}}, more would be credited than line {{bill_line}} of {{bill}} had left. Use a later bill date.' },
+      cost_entry: { message: 'Line {{line}}: {{entries}} adds line {{bill_line}} of {{bill}} to what goods cost. Reverse that first.' },
+      cost_entry_then: { message: 'Line {{line}}: {{entries}}, which added line {{bill_line}} of {{bill}} to what goods cost, was reversed on {{date}}. Use that day or a later one.' },
       not_to_credit: { message: 'Line {{line}}: {{quantity}} {{goods}} are too many. At most {{rest}} can be credited: the others are with the customer, or will be replaced.' },
       still_here: { message: 'Line {{line}}: {{quantity}} {{goods}} are too many. At most {{rest}} can be credited: the others were received. Send them back with Return first.' },
       bought_and_here: {
@@ -105,6 +107,7 @@ export const MONEY_REFUSALS = {
       reference_missing: { message: 'Enter the number that it had before as the reference. For one sum of all that was owed, a word such as BALANCE.' },
       number_missing: { message: "Enter the number that stands on the supplier's paper." },
       number_taken: { message: '{{party}} already has {{number}}, on {{other}}.' },
+      number_alike: { message: '{{party}} already has {{number}} of {{date}}, {{total}} {{currency}}, on {{other}}. Only spaces, hyphens or other signs differ. If this is the same paper, delete the draft. If not, tick Another Paper and post it.' },
       paper_missing: { message: 'Enter the total that stands on the paper.' },
       paper_differs: { message: 'The total on the paper is {{on_paper}}, and here it is {{total}}.' },
       more: MORE,
@@ -116,7 +119,7 @@ export const MONEY_REFUSALS = {
     status: 409,
     params: ['document', 'line', 'goods', 'quantity', 'rest', 'price', 'order_price', 'amount', 'expected', 'count'],
     reasons: {
-      more_than_ordered: { message: 'Line {{line}}: {{quantity}} {{goods}} would be billed, and at most {{rest}} may be received.' },
+      more_than_comes: { message: 'Line {{line}}: {{quantity}} {{goods}} would be billed, and at most {{rest}} are here or still to come.' },
       higher_price: { message: 'Line {{line}}: {{price}} for {{goods}} is more than the {{order_price}} it was ordered at.' },
       no_price: { message: 'Line {{line}}: {{goods}} was ordered without a price.' },
       amount_typed: { message: 'Line {{line}}: the amount {{amount}} is too far from {{expected}}, which quantity and price come to.' },
@@ -189,10 +192,12 @@ export const MONEY_REFUSALS = {
   BILL_NOT_REVERSED: {
     message: '{{document}} was not reversed.',
     status: 409,
-    params: ['document', 'credits', 'date', 'line', 'goods', 'bills', 'order', 'currency', 'rate', 'count'],
+    params: ['document', 'credits', 'date', 'line', 'goods', 'bill', 'bill_line', 'bills', 'order', 'entries', 'currency', 'rate', 'count'],
     reasons: {
       has_credit: { message: '{{credits}} credits {{document}}. Reverse that first.' },
       too_early: { message: 'A credit of {{document}} was reversed on {{date}}. The bill cannot be reversed as of an earlier day.' },
+      cost_entry: { message: 'Line {{line}}: {{entries}} adds line {{bill_line}} of {{bill}} to what goods cost. Reverse that first.' },
+      cost_entry_then: { message: 'Line {{line}}: {{entries}}, which added line {{bill_line}} of {{bill}} to what goods cost, was reversed on {{date}}. Use that day or a later one.' },
       billed_again: { message: 'Line {{line}}: {{goods}} has been billed again since, with {{bills}}. Reverse that first.' },
       billed_then: { message: 'Line {{line}}: on {{date}}, more {{goods}} would be billed than had been delivered. Use a later date.' },
       order_reopened: { message: 'Line {{line}}: {{order}} is being changed. Confirm it first.' },
@@ -351,6 +356,7 @@ export const MONEY_REFUSALS = {
       more: MORE,
     },
   },
+  CREDIT_NOT_APPROVED: { message: 'Nobody has approved the credit of {{document}}, so there is nothing to take back.', status: 409, params: ['document'] },
   // 85: goods for a customer on hold
   CUSTOMER_ON_HOLD: {
     message: '{{document}} was not posted, because {{customer}} is on hold. The accounts manager can take the hold off, or press Approve Credit on {{orders}}.',

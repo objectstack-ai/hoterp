@@ -1,0 +1,27 @@
+phone en ok   owed before the day: 200.75
+phone en ok   To Bill shows the order: true
+phone en ok   draft of 7 at 129.90: net, tax, total: [909.3,65.92,975.22]
+phone en ok   bill: "posted"
+phone en ok   on the paper: 909.30, 65.92, 975.22: [true,true,true]
+phone en ok   amount as typed: 1150
+phone en ok   Propose, oldest first: [80.25,120.5,949.25]
+phone en ok   payment: "posted"
+phone en ok   open of the bill and the two old ones: [25.97,0,0]
+phone en ok   on the receipt: 1,150.00 and 949.25: [true,true]
+phone en ok   open after Write Off: [0]
+phone en ok   credit of one desk: [129.9,9.42,139.32]
+phone en ok   bill of the other order: [259.8,18.84,278.64]
+phone en ok   open after Match: credit, bill: [0,139.32]
+phone en ok   open after Undo: [-139.32,278.64]
+phone en ok   supplier bill, net, tax, total: [184.5,0,184.5]
+phone en      refusal on the screen: Line 1: 61.5 for DESK-VZOBTJ is more than the 60 it was ordered at. PB-000009 was not posted. Purchasing or the accounts manager can press Accept Difference on it.
+phone en ok   still a draft: "draft"
+phone en ok   supplier bill: "posted"
+phone en ok   paid 184.50, open: [0]
+phone en ok   What Is Open says 139.32 in all: true
+phone en ok   statement ends with: 139.32
+phone en ok   on the statement: 975.22, 1,150.00, 139.32: [true,true,true]
+phone en ok   Ageing has the customer: true
+phone en ok   answers with an error of the server: []
+phone en ok   pages wider than the screen: []
+25 answers as calculated, 0 not

@@ -1,0 +1,153 @@
+--- night of T+1: PLAN-000001 done, asked by nobody, 35 suggestions in 157 ms
+NEW-H company 21: 3 needs, 0 supplies, 8 suggestions, 0 messages, 0 late
+NEW-H ok   company 21, suggestions the same: true
+NEW-H ok   company 21, messages the same: true
+NEW-H ok   company 21, late the same: true
+NEW-H ok   company 21, cover the same: true
+NEW-H ok   company 21, cover below zero: 0
+NEW-H company 22: 3 needs, 0 supplies, 6 suggestions, 0 messages, 2 late
+NEW-H ok   company 22, suggestions the same: true
+NEW-H ok   company 22, messages the same: true
+NEW-H ok   company 22, late the same: true
+NEW-H ok   company 22, cover the same: true
+NEW-H ok   company 22, cover below zero: 0
+NEW-H company 23: 3 needs, 0 supplies, 10 suggestions, 0 messages, 1 late
+NEW-H ok   company 23, suggestions the same: true
+NEW-H ok   company 23, messages the same: true
+NEW-H ok   company 23, late the same: true
+NEW-H ok   company 23, cover the same: true
+NEW-H ok   company 23, cover below zero: 0
+NEW-H company 24: 3 needs, 0 supplies, 11 suggestions, 0 messages, 1 late
+NEW-H ok   company 24, suggestions the same: true
+NEW-H ok   company 24, messages the same: true
+NEW-H ok   company 24, late the same: true
+NEW-H ok   company 24, cover the same: true
+NEW-H ok   company 24, cover below zero: 0
+--- night of T+2: PLAN-000002 done, asked by nobody, 44 suggestions in 317 ms
+NEW-H company 21: 5 needs, 2 supplies, 12 suggestions, 2 messages, 2 late
+NEW-H ok   company 21, suggestions the same: true
+NEW-H ok   company 21, messages the same: true
+NEW-H ok   company 21, late the same: true
+NEW-H ok   company 21, cover the same: true
+NEW-H ok   company 21, cover below zero: 0
+NEW-H company 22: 4 needs, 4 supplies, 4 suggestions, 1 messages, 0 late
+NEW-H ok   company 22, suggestions the same: true
+NEW-H ok   company 22, messages the same: true
+NEW-H ok   company 22, late the same: true
+NEW-H ok   company 22, cover the same: true
+NEW-H ok   company 22, cover below zero: 0
+NEW-H company 23: 4 needs, 0 supplies, 13 suggestions, 0 messages, 0 late
+NEW-H ok   company 23, suggestions the same: true
+NEW-H ok   company 23, messages the same: true
+NEW-H ok   company 23, late the same: true
+NEW-H ok   company 23, cover the same: true
+NEW-H ok   company 23, cover below zero: 0
+NEW-H company 24: 9 needs, 3 supplies, 15 suggestions, 2 messages, 1 late
+NEW-H ok   company 24, suggestions the same: true
+NEW-H ok   company 24, messages the same: true
+NEW-H ok   company 24, late the same: true
+NEW-H ok   company 24, cover the same: true
+NEW-H ok   company 24, cover below zero: 0
+--- night of T+3: PLAN-000003 done, asked by nobody, 62 suggestions in 347 ms
+NEW-H company 21: 8 needs, 3 supplies, 11 suggestions, 1 messages, 0 late
+NEW-H ok   company 21, suggestions the same: true
+NEW-H ok   company 21, messages the same: true
+NEW-H ok   company 21, late the same: true
+NEW-H ok   company 21, cover the same: true
+NEW-H ok   company 21, cover below zero: 0
+NEW-H company 22: 4 needs, 1 supplies, 9 suggestions, 0 messages, 2 late
+NEW-H ok   company 22, suggestions the same: true
+NEW-H ok   company 22, messages the same: true
+NEW-H ok   company 22, late the same: true
+NEW-H ok   company 22, cover the same: true
+NEW-H ok   company 22, cover below zero: 0
+NEW-H company 23: 7 needs, 2 supplies, 21 suggestions, 1 messages, 1 late
+NEW-H ok   company 23, suggestions the same: true
+NEW-H ok   company 23, messages the same: true
+NEW-H ok   company 23, late the same: true
+NEW-H ok   company 23, cover the same: true
+NEW-H ok   company 23, cover below zero: 0
+NEW-H company 24: 12 needs, 3 supplies, 21 suggestions, 2 messages, 4 late
+NEW-H ok   company 24, suggestions the same: true
+NEW-H ok   company 24, messages the same: true
+NEW-H ok   company 24, late the same: true
+NEW-H ok   company 24, cover the same: true
+NEW-H ok   company 24, cover below zero: 0
+--- night of T+4: PLAN-000004 done, asked by nobody, 66 suggestions in 296 ms
+NEW-H company 21: 9 needs, 3 supplies, 14 suggestions, 1 messages, 1 late
+NEW-H ok   company 21, suggestions the same: true
+NEW-H ok   company 21, messages the same: true
+NEW-H ok   company 21, late the same: true
+NEW-H ok   company 21, cover the same: true
+NEW-H ok   company 21, cover below zero: 0
+NEW-H company 22: 4 needs, 3 supplies, 8 suggestions, 2 messages, 2 late
+NEW-H ok   company 22, suggestions the same: true
+NEW-H ok   company 22, messages the same: true
+NEW-H ok   company 22, late the same: true
+NEW-H ok   company 22, cover the same: true
+NEW-H ok   company 22, cover below zero: 0
+NEW-H company 23: 11 needs, 6 supplies, 23 suggestions, 3 messages, 2 late
+NEW-H ok   company 23, suggestions the same: true
+NEW-H ok   company 23, messages the same: true
+NEW-H ok   company 23, late the same: true
+NEW-H ok   company 23, cover the same: true
+NEW-H ok   company 23, cover below zero: 0
+NEW-H company 24: 14 needs, 5 supplies, 21 suggestions, 5 messages, 3 late
+NEW-H ok   company 24, suggestions the same: true
+NEW-H ok   company 24, messages the same: true
+NEW-H ok   company 24, late the same: true
+NEW-H ok   company 24, cover the same: true
+NEW-H ok   company 24, cover below zero: 0
+--- night of T+5: PLAN-000005 done, asked by nobody, 74 suggestions in 311 ms
+NEW-H company 21: 10 needs, 3 supplies, 13 suggestions, 0 messages, 0 late
+NEW-H ok   company 21, suggestions the same: true
+NEW-H ok   company 21, messages the same: true
+NEW-H ok   company 21, late the same: true
+NEW-H ok   company 21, cover the same: true
+NEW-H ok   company 21, cover below zero: 0
+NEW-H company 22: 12 needs, 4 supplies, 16 suggestions, 5 messages, 1 late
+NEW-H ok   company 22, suggestions the same: true
+NEW-H ok   company 22, messages the same: true
+NEW-H ok   company 22, late the same: true
+NEW-H ok   company 22, cover the same: true
+NEW-H ok   company 22, cover below zero: 0
+NEW-H company 23: 13 needs, 8 supplies, 23 suggestions, 1 messages, 2 late
+NEW-H ok   company 23, suggestions the same: true
+NEW-H ok   company 23, messages the same: true
+NEW-H ok   company 23, late the same: true
+NEW-H ok   company 23, cover the same: true
+NEW-H ok   company 23, cover below zero: 0
+NEW-H company 24: 19 needs, 9 supplies, 22 suggestions, 9 messages, 5 late
+NEW-H ok   company 24, suggestions the same: true
+NEW-H ok   company 24, messages the same: true
+NEW-H ok   company 24, late the same: true
+NEW-H ok   company 24, cover the same: true
+NEW-H ok   company 24, cover below zero: 0
+--- night of T+6: PLAN-000006 done, asked by nobody, 76 suggestions in 270 ms
+NEW-H company 21: 10 needs, 3 supplies, 17 suggestions, 1 messages, 5 late
+NEW-H ok   company 21, suggestions the same: true
+NEW-H ok   company 21, messages the same: true
+NEW-H ok   company 21, late the same: true
+NEW-H ok   company 21, cover the same: true
+NEW-H ok   company 21, cover below zero: 0
+NEW-H company 22: 13 needs, 5 supplies, 15 suggestions, 1 messages, 1 late
+NEW-H ok   company 22, suggestions the same: true
+NEW-H ok   company 22, messages the same: true
+NEW-H ok   company 22, late the same: true
+NEW-H ok   company 22, cover the same: true
+NEW-H ok   company 22, cover below zero: 0
+NEW-H company 23: 13 needs, 6 supplies, 25 suggestions, 1 messages, 3 late
+NEW-H ok   company 23, suggestions the same: true
+NEW-H ok   company 23, messages the same: true
+NEW-H ok   company 23, late the same: true
+NEW-H ok   company 23, cover the same: true
+NEW-H ok   company 23, cover below zero: 0
+NEW-H company 24: 20 needs, 15 supplies, 19 suggestions, 11 messages, 7 late
+NEW-H ok   company 24, suggestions the same: true
+NEW-H ok   company 24, messages the same: true
+NEW-H ok   company 24, late the same: true
+NEW-H ok   company 24, cover the same: true
+NEW-H ok   company 24, cover below zero: 0
+NEW-H ok   on hand is the sum of the ledger, rows that differ: 0
+what happened in the days {"sales order":38,"Make":11,"Order":10,"delivered":20,"Request":4,"Confirm":13,"promised on another day":15,"Release":15,"Report":14,"lost":7,"Finish":7,"part received":2,"rest closed":1,"Submit":3,"Order on a request":5,"received":9,"sales order cancelled or closed":4,"Report refused":11,"draft work order deleted":2,"lost refused":1}
+total {"good":121,"bad":0}

@@ -1,6 +1,6 @@
 /** The worked examples of docs/stages/04/examples.md about orders and production, part 4B, on the model. */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { bought, change as changeSales, confirm, free, holds, issue, line, model, move, OK, onHand, receive, refusedBy, reopen as reopenSales, requested, sell, sold, T } from './bench';
+import { ask, bought, change as changeSales, confirm, free, holds, issue, line, model, move, OK, onHand, receive, refusedBy, reopen as reopenSales, requested, sell, sold, T } from './bench';
 import { assemble, beginMaking, change, check, did, full, issueFor, material, plan, recipe, release, reopen, setMaterial, toMake, undo, without } from './making-bench';
 import { may, type PermissionSet } from './roles';
 
@@ -54,6 +54,19 @@ describe('part 4B: reserving for a work order', () => {
     expect(issueFor('A', [['GLUE', '2.5', 'L1']])).toMatchObject({ ok: false, rule: 42, reservedFor: ['B'] });
     expect(issueFor('A', [['GLUE', 1, 'L1']])).toEqual(OK);
     expect(now()).toEqual(['2', '0', '2', '0']);
+  });
+
+  it("EX-04-142 a customer's legs, and the order's own", () => {
+    full({ LEG: 50 });
+    sold('N', [['LEG', 45]]);
+    plan('A', 'DESK', 10);
+    expect(model.making.release('A')).toMatchObject({ missing: [{ item: 'LEG', quantity: '35' }] });
+    expect(held('LEG')).toBe('5');
+    expect(assemble(2)).toMatchObject({ ok: false, rule: 116, allows: '1', short: [{ item: 'LEG' }] });
+    expect(assemble(1)).toEqual(OK);
+    expect([onHand('LEG'), line('N').reserved, held('LEG'), free('LEG')]).toEqual(['46', '45', '1', '0']);
+    expect(material('LEG').stillNeeded).toBe('36');
+    expect(model.making.checkMaterials('A').find(({ item }) => item === 'LEG')).toMatchObject({ short: '35' });
   });
 
   it('EX-04-104 two issues, with reservations', () => {
@@ -324,12 +337,19 @@ describe('part 4B: running low and making what is missing', () => {
     sold('N', [['DESK', 10]]);
     plan('A', 'DESK', 2.5, { for: { order: 'N', line: 1 } });
     if (button === 'Make') {
-      expect(model.making.makeMissing('N', 'W')).toEqual({ ok: true, made: ['W-1'] });
+      expect(model.making.makeMissing('N', 'W')).toEqual({ ok: true, made: ['W-1'], partly: ['A'] });
       expect(model.making.order('W-1')).toMatchObject({ product: 'DESK', quantity: '8', status: 'draft' });
     } else {
       expect(model.requestMissing('N', 'R')).toMatchObject({ ok: true, made: ['R'] });
       expect(model.request('R').lines).toMatchObject([{ item: 'DESK', quantity: '8' }]);
     }
+  });
+
+  it('EX-04-132 half a desk on a request', () => {
+    sold('N', [['DESK', 10]]);
+    ask('R', [['DESK', 2.5, { for: { order: 'N', line: 1 } }]]);
+    expect(model.making.makeMissing('N', 'W')).toEqual({ ok: true, made: ['W-1'], partly: ['R'] });
+    expect(model.making.order('W-1')).toMatchObject({ product: 'DESK', quantity: '8', status: 'draft' });
   });
 
   it('EX-04-106 making six, wanting ten', () => {

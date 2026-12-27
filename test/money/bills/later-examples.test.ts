@@ -1,9 +1,9 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { day } from '../../fixtures/stock-company';
 import { openBilling, type Billing } from './acts';
 
 /**
- * The examples that docs/stages/03/examples.md got on 25 December, as far as they are about bills to customers: EX-03-161 to 174, 178, 180, 182 and 185. Those of payments and of suppliers' bills are tested where these are.
+ * The examples that docs/stages/03/examples.md got on 25 December, as far as they are about bills to customers: EX-03-161 to 174, 178, 180, 182, 185 and 212. Those of payments and of suppliers' bills are tested where these are.
  * EX-03-165 is in test/roles/bills.test.ts, and what the form shows by EX-03-163 is in test/browser/sales-bills.spec.ts.
  */
 describe('Bills to customers, agreed later', () => {
@@ -30,6 +30,56 @@ describe('Bills to customers, agreed later', () => {
   };
   const openings = (rows: string[], matchFields?: string[]) =>
     load(['Customer,Reference,Kind,Bill Date,Due Date,Currency,Opening Amount,Note', ...rows], 'erp_sales_bill_spreadsheet', matchFields);
+
+  describe('EX-03-212 how far an order is billed', () => {
+    const sold = async (quantity: number) => {
+      const order = await office.ordered({ lines: [{ item: 'DESK', quantity, price: 180 }] });
+      return { order, delivery: await office.delivered(order.lines[0], quantity) };
+    };
+
+    it('when goods come back for good and are credited', async () => {
+      const { order, delivery } = await sold(10);
+      await office.billed(order);
+      expect(await office.howFar(order)).toBe('all');
+      await office.cameBack('sales', delivery, office.some(delivery, 2));
+      expect(await office.howFar(order)).toBe('all');
+      const { data } = await office.press('erp_sales_order', 'erp_credit_sales_orders', order.id, 'accounts');
+      await office.posted(data.drafts[0]);
+      expect((await office.progress(order.lines[0])).billed).toBe(8);
+      expect(await office.howFar(order)).toBe('all');
+    });
+
+    it.each(['reopen', 'close'] as const)('on an order that has the value of before an update: %s puts it right', async (button) => {
+      const { order } = await sold(10);
+      await office.billed(order);
+      for (const billed of ['partly', null]) {
+        await office.write('erp_sales_order', { id: order.id, billed });
+        await office.did('sales', button, order);
+        expect(await office.howFar(order)).toBe('all');
+        if (button === 'close') await office.did('sales', 'reopen', order);
+        await office.did('sales', 'confirm', order);
+      }
+    });
+
+    it('when goods move after the bill', async () => {
+      const { order, delivery } = await sold(10);
+      const [draft] = await office.made(office.bill(order));
+      const [line] = await office.billLines(draft);
+      await well(office.editBillLine(line.id, { quantity: 8 }));
+      await office.posted(draft);
+      expect(await office.howFar(order)).toBe('partly');
+      // 8 are kept, and 8 are billed.
+      const back = await office.cameBack('sales', delivery, office.some(delivery, 2));
+      expect(await office.howFar(order)).toBe('all');
+      await well(office.press('erp_delivery', 'erp_reverse_delivery', back.id, 'manager'));
+      expect(await office.howFar(order)).toBe('partly');
+      // Two others are to come for these.
+      await office.cameBack('sales', delivery, office.some(delivery, 2, true));
+      expect(await office.howFar(order)).toBe('partly');
+      await office.did('sales', 'close', order);
+      expect(await office.howFar(order)).toBe('all');
+    });
+  });
 
   it('EX-03-161 one press of Bill, three terms', async () => {
     const [thirty, sixty] = [office.idOf(await office.terms('30 days', 30)), office.idOf(await office.terms('60 days', 60))];
@@ -344,6 +394,10 @@ describe('Bills to customers, agreed later', () => {
     const draft = await office.draftSalesBill({ lines: [{ price: 5 }] });
     const engine = office.stack.kernel.getService<any>('objectql');
     const [{ id, created_at, updated_at, ...setting }] = await office.rows('sys_setting', { namespace: 'localization', key: 'currency' });
+    // Since the first bill the platform remembers the currency, and as long as it runs nothing makes it forget. A company without one has not come so far.
+    const settings = office.stack.kernel.getService<any>('settings');
+    const answers = settings.getMany.bind(settings);
+    const forgets = vi.spyOn(settings, 'getMany').mockImplementation(async (...asked: unknown[]) => ({ ...(await answers(...asked)), currency: { value: null } }));
     await engine.delete('sys_setting', { where: { id }, context: { isSystem: true } });
     const message = 'The currency of your company is not chosen yet. An administrator chooses it in Setup, under Company Settings › Language & Region. It cannot be changed afterwards.';
     try {
@@ -357,6 +411,7 @@ describe('Bills to customers, agreed later', () => {
       expect(await office.bill(order)).toMatchObject({ status: 409, code: 'COMPANY_CURRENCY_MISSING', message });
       expect((await office.rows('erp_sales_bill')).map(({ status }) => status)).toEqual(['draft']);
     } finally {
+      forgets.mockRestore();
       await office.stack.seed('sys_setting', [setting]);
     }
     await office.posted(draft);

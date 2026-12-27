@@ -67,6 +67,8 @@ export const MONEY_REFUSALS = {
       credit_amount: { message: '第 {{line}} 行：{{amount}} 过多。{{bill}} 第 {{bill_line}} 行还剩 {{left}}。' },
       credit_quantity: { message: '第 {{line}} 行：{{goods}} 的数量 {{quantity}} 过多。{{bill}} 第 {{bill_line}} 行仍开账单的数量为 {{left}}。' },
       credit_then: { message: '第 {{line}} 行：在 {{date}}，退账会超过 {{bill}} 第 {{bill_line}} 行当时剩余的部分。请使用更晚的账单日期。' },
+      cost_entry: { message: '第 {{line}} 行：{{entries}} 已把 {{bill}} 第 {{bill_line}} 行计入货物成本，请先冲销它。' },
+      cost_entry_then: { message: '第 {{line}} 行：把 {{bill}} 第 {{bill_line}} 行计入货物成本的 {{entries}} 在 {{date}} 冲销。请使用这一天或之后的日期。' },
       not_to_credit: { message: '第 {{line}} 行：{{goods}} 的数量 {{quantity}} 过多，最多可以退账 {{rest}}：其余的在客户处，或将会补货。' },
       still_here: { message: '第 {{line}} 行：{{goods}} 的数量 {{quantity}} 过多，最多可以退账 {{rest}}：其余的已收到。请先用“退货”把货物退回。' },
       bought_and_here: { message: '第 {{line}} 行：{{goods}} 的数量 {{quantity}} 过多，最多可以退账 {{rest}}：其余的是没有订单的采购，已收到。请先用出库单退回，再用“仅退价款”退账，并勾选“对应退回的货物”。' },
@@ -80,6 +82,7 @@ export const MONEY_REFUSALS = {
       reference_missing: { message: '请在参考号中填写它原来的单号。如果是全部欠款的一个总数，请写一个词，例如 BALANCE。' },
       number_missing: { message: '请填写供应商单据上的号码。' },
       number_taken: { message: '{{party}} 的 {{number}} 已经录入在 {{other}} 上。' },
+      number_alike: { message: '{{party}} 已有 {{number}}（日期 {{date}}，合计 {{total}} {{currency}}），录入在 {{other}} 上，号码只差空格、连字符或其他符号。如果是同一张单据，请删除草稿；如果不是，请勾选“另一张单据”后过账。' },
       paper_missing: { message: '请填写纸质单据上的合计。' },
       paper_differs: { message: '纸质单据上的合计是 {{on_paper}}，而这里的合计是 {{total}}。' },
       more: MORE,
@@ -88,7 +91,7 @@ export const MONEY_REFUSALS = {
   DIFFERENCE_NOT_ACCEPTED: {
     message: '{{document}} 没有过账。“采购”或“财务主管”可以在该单据上点击“接受差异”。',
     reasons: {
-      more_than_ordered: { message: '第 {{line}} 行：{{goods}} 将开账单 {{quantity}}，而最多允许收货 {{rest}}。' },
+      more_than_comes: { message: '第 {{line}} 行：{{goods}} 将开账单 {{quantity}}，而已收下的和还会到的最多 {{rest}}。' },
       higher_price: { message: '第 {{line}} 行：{{goods}} 的价格 {{price}} 高于订购时的 {{order_price}}。' },
       no_price: { message: '第 {{line}} 行：{{goods}} 订购时没有价格。' },
       amount_typed: { message: '第 {{line}} 行：金额 {{amount}} 与按数量和价格算出的 {{expected}} 相差过大。' },
@@ -134,6 +137,8 @@ export const MONEY_REFUSALS = {
     reasons: {
       has_credit: { message: '{{credits}} 对 {{document}} 退过账，请先冲销它。' },
       too_early: { message: '{{document}} 的贷项单在 {{date}} 冲销，账单的冲销日期不能更早。' },
+      cost_entry: { message: '第 {{line}} 行：{{entries}} 已把 {{bill}} 第 {{bill_line}} 行计入货物成本，请先冲销它。' },
+      cost_entry_then: { message: '第 {{line}} 行：把 {{bill}} 第 {{bill_line}} 行计入货物成本的 {{entries}} 在 {{date}} 冲销。请使用这一天或之后的日期。' },
       billed_again: { message: '第 {{line}} 行：{{goods}} 后来又开了账单 {{bills}}，请先冲销它。' },
       billed_then: { message: '第 {{line}} 行：在 {{date}}，{{goods}} 已开账单的数量会超过已发数量。请使用更晚的日期。' },
       order_reopened: { message: '第 {{line}} 行：{{order}} 正在修改，请先确认。' },
@@ -251,6 +256,7 @@ export const MONEY_REFUSALS = {
       more: MORE,
     },
   },
+  CREDIT_NOT_APPROVED: { message: '{{document}} 的信用没有被批准过，没有可以撤回的批准。' },
   CUSTOMER_ON_HOLD: {
     message: '{{document}} 没有过账，因为 {{customer}} 已被冻结。财务主管可以解除冻结，或在 {{orders}} 上点击“批准信用”。',
     reasons: {

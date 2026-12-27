@@ -14,8 +14,11 @@ import { refuseInactiveRate } from './tax-rates.js';
 /**
  * For the hook of the bill, after the rest. `next` is undefined when the bill is deleted or an action changes it. Rule 60: a row of an import is refused when an ordinary draft of the supplier has its
  * number. That a number is not there twice is checked by Post, which holds the supplier for it.
+ *
+ * Rule 69: *Another Paper* was ticked for this number of this supplier. A save that changes one of them takes the tick away, also when it comes with one.
  */
-export const supplierBillSaved = async (ctx: LineHook, { next, party }: { next: Row | undefined; party?: Row | null }) => {
+export const supplierBillSaved = async (ctx: LineHook, { before, next, party }: { before?: Row; next: Row | undefined; party?: Row | null }) => {
+  if (next?.another_paper && (!before || before.supplier !== next.supplier || asNumber(before.supplier_bill_number) !== asNumber(next.supplier_bill_number))) ctx.input.another_paper = next.another_paper = false;
   if (next?.kind !== 'opening' || !ctx.input.from_spreadsheet) return;
   const number = asNumber(next.supplier_bill_number);
   const others = await ctx.api.object('erp_purchase_bill').find({ where: { supplier: next.supplier, status: 'draft', kind: { $ne: 'opening' } }, fields: ['id', 'supplier_bill_number'], limit: 5000 });

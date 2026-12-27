@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { EXACT_PLACES, parseDecimal } from './decimal';
 import { createPlan, workOut, type Plan, type PlanBooks, type Suggestion } from './planning';
 import { accepted, brokenInPlan, randomBooks } from './planning-story';
 import { dice } from './story';
 
 const TODAY = '2026-12-23';
 const SEEDS = Array.from({ length: 400 }, (_, index) => index + 1);
-const booksOf = (seed: number) => randomBooks({ seed, today: TODAY, circles: seed % 10 === 0, rework: seed % 4 === 1, places: seed % 4 === 3 });
+const booksOf = (seed: number) => randomBooks({ seed, today: TODAY, circles: seed % 10 === 0, rework: seed % 4 === 1, places: seed % 4 === 3, halves: seed % 5 === 2 });
 /** Rule 265: quantity and days of a suggestion, not when it is ready. */
 const core = ({ suggestions }: Plan, without?: Suggestion) => suggestions.filter((one) => one !== without)
   .map(({ item, place, kind, quantity, neededOn, on }) => [item, place, kind, quantity, neededOn, on].join(' ')).sort();
@@ -57,7 +58,7 @@ describe('random books', () => {
     each((_seed, books, plan) => {
       for (const { item, place, cover } of plan.cover) {
         const { cover: found, plan: again } = createPlan(books).alone(item, place, plan.suggestions);
-        expect(found).toBe(BigInt(Math.round(Number(cover) * 100_000)));
+        expect(found).toBe(parseDecimal(cover, EXACT_PLACES));
         expect(core({ ...plan, suggestions: again() })).toEqual(core({ ...plan, suggestions: plan.suggestions.filter((one) => one.item === item && one.place === place) }));
       }
     });

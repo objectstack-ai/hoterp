@@ -19,6 +19,7 @@ export const credit = (office: Office) => {
       well(await office.call('accountsManager', 'PATCH', `/data/erp_customer/${office.idOf(customer)}`, values), 'credit');
     },
     approve: ({ id }: { id: string }, by: Role | User = 'accountsManager') => office.press('erp_sales_order', 'erp_approve_credit', id, by),
+    takeBack: ({ id }: { id: string }, by: Role | User = 'accountsManager') => office.press('erp_sales_order', 'erp_take_approval_back', id, by),
     /** The rows of *Credit Limits* by the code of the customer. */
     async limits(by: Role | User = 'accounts'): Promise<Record<string, Record<string, string | null>>> {
       const { data } = well(await office.call(by, 'POST', '/actions/erp_customer/erp_credit_limits', { params: {} }), 'Credit Limits');
@@ -43,12 +44,14 @@ export const credit = (office: Office) => {
       const { id } = well(await acts.pressStatement(party, params, side), 'Statement').data;
       const [head] = await office.rows('erp_statement', { id });
       const lines = (await office.rows('erp_statement_line', { statement: id })).sort((a, b) => a.line_number - b.line_number);
-      const of = (part: string) => lines.filter((line) => line.part === part);
+      // A bill of the period that is still open is one line for both parts.
+      const of = (part: string, number: string) => lines.filter((line) => [part, 'both'].includes(line.part)).sort((a, b) => a[number] - b[number]);
+      const [movedLines, openLines] = [of('moved', 'line_number'), of('open', 'open_number')];
       return {
         id: id as string, head, before: Number(head.balance_before), after: Number(head.balance_after), overdue: Number(head.overdue),
-        moved: of('moved').map(({ kind, amount: changed, balance }) => [kind, Number(changed), Number(balance)]),
-        open: of('open').map(({ kind, open_amount, days_overdue }) => [kind, Number(open_amount), days_overdue == null ? 0 : Number(days_overdue)]),
-        lines,
+        moved: movedLines.map(({ kind, amount: changed, balance }) => [kind, Number(changed), Number(balance)]),
+        open: openLines.map(({ kind, open_amount, days_overdue }) => [kind, Number(open_amount), days_overdue == null ? 0 : Number(days_overdue)]),
+        lines, movedLines, openLines,
       };
     },
   };

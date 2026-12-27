@@ -1,0 +1,8 @@
+AGENT      ines is offered ["erp_hold_goods","erp_start_inspection"]
+AGENT      quinn is offered ["erp_hold_goods","erp_start_inspection"]
+AGENT      sara is offered []
+AGENT      ines' agent runs erp_finish_inspection: {"result":{"content":[{"type":"text","text":"{\n  \"error\": {\n    \"code\": \"PERMISSION_DENIED\",\n    \"message\": \"Action 'erp_finish_inspection' on 'erp_inspection' is not exposed to AI — the app author must opt it in with `ai: { exposed: true, description: … }`\",\n    \"status\": 403\n  }\n}"}],"isError":true},"jsonrpc"
+AGENT      the inspection is open
+AGENT      ines' agent runs erp_start_inspection: {"result":{"content":[{"type":"text","text":"{\n  \"error\": {\n    \"code\": \"ACTION_CONFIRMATION_REQUIRED\",\n    \"message\": \"Action 'erp_start_inspection' on 'erp_inspection' declares ai.requiresConfirmation: true, so a person confirms it — nothing was run. This server has no pending-confirmation service to ask them throu
+AGENT      the inspection is open
+0 answers as calculated, 0 not

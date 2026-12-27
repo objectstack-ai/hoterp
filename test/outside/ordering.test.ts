@@ -31,6 +31,8 @@ describe('Ordering outside work', () => {
     const box = { item: room.idOf('COATING'), unit: 'XBX' };
     if (!(await room.rows('erp_item_unit', box)).length) await room.create('masterData', 'erp_item_unit', { ...box, base_units_per_unit: 10 });
   };
+  /** Items stay from one test to the next. */
+  const inUse = async (code: string) => room.good(room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf(code)}`, { active: true }));
   /** Release, or what the example does with a work order in between. */
   const changed = async (id: string, values: Record<string, unknown>) => {
     await room.good(room.reopen(id));
@@ -84,6 +86,37 @@ describe('Ordering outside work', () => {
       await room.purchase('Bright Coating', [{ for: [fine], quantity: 2.5 }]);
       const { drafts: [second] } = await room.orderOutside([fine]);
       expect((await room.rows('erp_purchase_order_line', { purchase_order: second.id })).map(({ item, quantity }) => [item, Number(quantity)])).toEqual([[service, 18]]);
+    });
+
+    it('EX-05-127 half a piece is not confirmed, also when the service has more decimals', async () => {
+      const { id: service } = await room.create('masterData', 'erp_item', { code: 'HALF COATING', name: 'Half Coating', kind: 'service', base_unit: 'H87', decimals: 1 });
+      room.know('HALF COATING', service);
+      await room.good(room.activate((await room.frameBill({ service })).id));
+      const { id: fine } = await room.usualOrder();
+      const first = await room.purchase('Bright Coating', [{ for: [fine], quantity: 2.5 }]);
+      const { drafts: [second] } = await room.orderOutside([fine]);
+      expect(await room.confirmOrder(first.id)).toMatchObject({ ok: false, status: 409, code: 'LINE_NOT_FOR_OPERATION', message: expect.stringMatching(/^Line 1: 2\.5 for 20 Coat of WO-\d+ is not possible, because FRAME is counted in whole numbers\./) });
+      await room.good(room.editLine(first.lines[0], { quantity: 2 }));
+      for (const { id } of [first, second]) await room.good(room.confirmOrder(id));
+      expect(await room.numbers(fine)).toEqual([20, 20, 0, 0]);
+    });
+
+    it('a line that was confirmed with half a piece before is lowered to what was received', async () => {
+      const { id: service } = await room.create('masterData', 'erp_item', { code: 'OLD COATING', name: 'Old Coating', kind: 'service', base_unit: 'H87', decimals: 1 });
+      room.know('OLD COATING', service);
+      await room.good(room.activate((await room.frameBill({ service })).id));
+      const { id: fine } = await room.usualOrder();
+      const order = await room.purchase('Bright Coating', [{ for: [fine], quantity: 3 }]);
+      await room.good(room.confirmOrder(order.id));
+      await room.sent(fine, 3);
+      await room.received(order.lines[0], 2);
+      // As a version before this rule let it be confirmed.
+      await room.write('erp_purchase_order_line', { id: order.lines[0], quantity: 2.5, base_quantity: 2.5, open_quantity: 0.5 });
+      await room.good(room.reopenOrder(order.id));
+      expect(await room.confirmOrder(order.id)).toMatchObject({ ok: false, code: 'LINE_NOT_FOR_OPERATION' });
+      await room.good(room.editLine(order.lines[0], { quantity: 2 }));
+      await room.good(room.confirmOrder(order.id));
+      expect(await room.line(order.lines[0])).toMatchObject({ open_quantity: 0 });
     });
 
     // Rule 53 of docs/stages/03/design.md: as an order that a person enters.
@@ -195,8 +228,8 @@ describe('Ordering outside work', () => {
       const [early, keeps] = [await room.draftWorkOrder({ product: 'FRAME', quantity: 20 }), async (id: string) => (await room.line(id)).work_to_do];
       await room.good(room.change(early.id, 20, { instructions: 'Black, matt.\nHang by the upper tube.' }));
       const { id, lines } = await room.purchase('Bright Coating', [{ for: [early.id], quantity: 20 }, { for: [work], quantity: 5 }, { item: 'HANGER', quantity: 4, price: 1, warehouse: room.idOf('MAIN') }]);
-      // A draft says which work it is, so that lines for *Coat* of several work orders can be told apart.
-      expect(await keeps(lines[0])).toBe(`${early.number} · 20 Coat · FRAME Frame`);
+      // A draft says which work it is, so that lines for *Coat* of several work orders can be told apart, and what is to be done.
+      expect(await keeps(lines[0])).toBe(`${early.number} · 20 Coat · FRAME Frame\nBlack, matt.\nHang by the upper tube.`);
       const { drafts: [made] } = await room.orderOutside([work]);
       expect(await room.rows('erp_purchase_order_line', { purchase_order: made.id })).toMatchObject([{ work_to_do: `${await numberOf(work)} · 20 Coat · FRAME Frame` }]);
       await room.good(room.confirmOrder(id));
@@ -206,6 +239,36 @@ describe('Ordering outside work', () => {
       expect(await ofOrder(id)).toMatchObject({ has_outside_work: true });
       const goods = await room.confirmedPurchase('Bright Coating', [{ item: 'HANGER', quantity: 4, price: 1, warehouse: room.idOf('MAIN') }]);
       expect(await ofOrder(goods.id)).toMatchObject({ has_outside_work: false });
+    });
+
+    it('EX-05-112 what the paper says, from the draft on and as it was confirmed', async () => {
+      const says = async (colour: string) => `${await numberOf(work)} · 20 Coat · FRAME Frame\n${colour}`;
+      const instructed = async (instructions: string) => {
+        await room.good(room.reopen(work));
+        await room.good(room.change(work, 20, { instructions }));
+        await room.good(room.release(work));
+      };
+      await instructed('RAL 9005');
+      const { drafts: [{ id }] } = await room.orderOutside([work]);
+      const [{ id: line }] = await room.rows('erp_purchase_order_line', { purchase_order: id });
+      const byHand = await room.purchase('Bright Coating', [{ for: [work], quantity: 1 }]);
+      expect((await room.line(byHand.lines[0])).work_to_do).toBe(await says('RAL 9005'));
+      // What the print reads: the lines with *work to do*, the revision, and whether there is outside work at all.
+      const paper = async () => [(await ofOrder(id)).revision, (await ofOrder(id)).has_outside_work, (await room.line(line)).work_to_do];
+      expect((await room.line(line)).work_to_do).toBe(await says('RAL 9005'));
+      expect((await ofOrder(id)).has_outside_work).toBeFalsy();
+      await room.good(room.confirmOrder(id));
+      expect(await paper()).toEqual([1, true, await says('RAL 9005')]);
+      await instructed('RAL 9016');
+      expect(await paper()).toEqual([1, true, await says('RAL 9005')]);
+      await room.good(room.reopenOrder(id));
+      expect(await paper()).toEqual([1, true, await says('RAL 9005')]);
+      // Nobody types in either field.
+      await room.editLine(line, { work_to_do: 'RAL 1000' });
+      await room.call('purchasing', 'PATCH', `/data/erp_purchase_order/${id}`, { has_outside_work: false });
+      expect(await paper()).toEqual([1, true, await says('RAL 9005')]);
+      await room.good(room.confirmOrder(id));
+      expect(await paper()).toEqual([2, true, await says('RAL 9016')]);
     });
 
     it('an operation that is done in the house, and another unit than one for each piece', async () => {
@@ -369,6 +432,77 @@ describe('Ordering outside work', () => {
       expect(await room.good(room.tryFinish(work, true))).toMatchObject({ purchase_orders: number });
     });
 
+    it('EX-05-116 done in the house, and still on order', async () => {
+      const { id, number, lines: [line] } = await room.confirmedPurchase('Bright Coating', [{ for: [work], quantity: 20 }]);
+      await room.sent(work, 5);
+      await room.received(line, 5);
+      await room.good(room.closeOrder(id));
+      await room.good(room.reopen(work));
+      await room.good(room.change(work, 20, { service: null }));
+      await room.good(room.release(work));
+      /** The columns of the example: on order, left to do, not needed, to order, to send. And whether it stands on the list. */
+      const row = async () => {
+        const { on_order_quantity, left_to_do_quantity, not_needed_quantity, to_order_quantity, to_send_quantity } = await room.operation(work, 20);
+        return [...[on_order_quantity, left_to_do_quantity, not_needed_quantity, to_order_quantity, to_send_quantity].map((value) => Number(value ?? 0)), await room.stands(work, 'not needed')];
+      };
+      expect(await row()).toEqual([0, 15, 0, 0, 0, false]);
+      await room.good(room.reopenOrder(id));
+      expect(await row()).toEqual([15, 15, 15, 0, 0, true]);
+      expect(await room.confirmOrder(id)).toMatchObject(refused('LINE_NOT_FOR_OPERATION', text('Line 1: 20 Coat of', 'done in the house')));
+      expect(await row()).toEqual([15, 15, 15, 0, 0, true]);
+      expect(await room.good(room.tryFinish(work, true))).toMatchObject({ purchase_orders: number });
+      expect(await row()).toEqual([15, 0, 15, 0, 0, true]); // rule 278: whatever state the work order is in
+      await room.good(room.editLine(line, { quantity: 5 }));
+      await room.good(room.confirmOrder(id));
+      expect(await row()).toEqual([0, 0, 0, 0, 0, false]);
+    });
+
+    it('EX-05-116 confirmed with what was received while the work order is released, and a report in between', async () => {
+      const { id, lines: [line] } = await room.confirmedPurchase('Bright Coating', [{ for: [work], quantity: 20 }]);
+      await room.sent(work, 5);
+      await room.received(line, 5);
+      await room.good(room.closeOrder(id));
+      await room.good(room.reopen(work));
+      await room.good(room.change(work, 20, { service: null }));
+      // Reopened first this time, while the work order is a draft again.
+      await room.good(room.reopenOrder(id));
+      expect(await room.numbers(work)).toEqual([15, 0, 0, 15]);
+      await room.good(room.release(work));
+      expect(await room.numbers(work)).toEqual([15, 15, 0, 15]);
+      await room.good(room.report(work, 20, 3));
+      expect(await room.numbers(work)).toEqual([15, 12, 0, 15]);
+      await room.good(room.editLine(line, { quantity: 5 }));
+      await room.good(room.confirmOrder(id));
+      expect(await room.numbers(work)).toEqual([0, 12, 0, 0]);
+      expect(await room.stands(work, 'not needed')).toBe(false);
+    });
+
+    it('what is on order is needed again as soon as the operation names the service again', async () => {
+      const { id } = await room.confirmedPurchase('Bright Coating', [{ for: [work], quantity: 20 }]);
+      await room.good(room.closeOrder(id));
+      await changed(work, { quantity: 15 });
+      await room.good(room.change(work, 20, { service: null }));
+      await room.good(room.release(work));
+      await room.good(room.reopenOrder(id));
+      expect(await room.numbers(work)).toEqual([20, 15, 0, 20]);
+      await room.good(room.reopen(work));
+      await room.good(room.change(work, 20, { service: room.idOf('COATING') }));
+      expect(await room.numbers(work)).toEqual([20, 0, 0, 5]);
+      await room.good(room.release(work));
+      expect(await room.numbers(work)).toEqual([20, 15, 0, 5]);
+    });
+
+    it('of an order that was never released, too, whatever is typed as its quantity', async () => {
+      const { id: early } = await room.draftWorkOrder({ product: 'FRAME', quantity: 20 });
+      const { id } = await room.confirmedPurchase('Bright Coating', [{ for: [early], quantity: 20 }]);
+      await room.good(room.closeOrder(id));
+      await room.good(room.change(early, 20, { service: null }));
+      await room.good(room.reopenOrder(id));
+      expect(await room.numbers(early)).toEqual([20, 0, 0, 20]);
+      await room.good(room.call('production', 'PATCH', `/data/erp_work_order/${early}`, { quantity: 25 }));
+      expect(await room.numbers(early)).toEqual([20, 0, 0, 20]);
+    });
+
     it('Cancel of a work order names what is on order for it too', async () => {
       const other = await room.usualOrder(8, 0);
       const { id, number } = await room.confirmedPurchase('Bright Coating', [{ for: [other.id], quantity: 8 }]);
@@ -512,6 +646,27 @@ describe('Ordering outside work', () => {
       await room.good(room.tryFinish(work, true));
       await room.good(rests('erp_supplier', 'Bright Coating'));
       await room.good(rests('erp_work_center', 'COATER', 'production'));
+      await room.good(rests('erp_item', 'COATING'));
+      await inUse('COATING');
+    });
+
+    it('an item that no outside operation of a live work order names is made inactive while others have outside work', async () => {
+      const second = await room.usualOrder(8, 0);
+      const rests = (code: string) => room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf(code)}`, { active: false });
+      // One that is kept in stock, and a service.
+      for (const code of ['BOARD', 'DRAWER WORK']) {
+        await room.good(rests(code));
+        expect((await room.rows('erp_item', { id: room.idOf(code) }))[0]!.active, code).toBeFalsy();
+        await inUse(code);
+      }
+      expect(await rests('COATING')).toMatchObject(held(text(...[await numberOf(work), await numberOf(second.id)].sort())));
+      // The first is done here by now: only the second names the service.
+      await room.good(room.reopen(work));
+      await room.good(room.change(work, 20, { service: null }));
+      const { message, ...others } = await rests('COATING');
+      expect(others).toMatchObject({ ok: false, status: 409 });
+      expect(message).toContain(await numberOf(second.id));
+      expect(message).not.toContain(await numberOf(work));
     });
   });
 

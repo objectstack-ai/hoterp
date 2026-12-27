@@ -1,0 +1,17 @@
+NO CURRENCY ok   goods can be posted: on hand: 10000
+NO CURRENCY      a money account in USD: saved
+NO CURRENCY ok   a bill to a customer: refused, "The currency of your company is not chosen yet. An administrator chooses it in Setup, under Company Settings › Language & Region. It cannot be changed afterwards."
+NO CURRENCY ok   a bill to a customer, no currency given: refused, "The currency of your company is not chosen yet. An administrator chooses it in Setup, under Company Settings › Language & Region. It cannot be changed afterwards."
+NO CURRENCY ok   a bill of a supplier: refused, "The currency of your company is not chosen yet. An administrator chooses it in Setup, under Company Settings › Language & Region. It cannot be changed afterwards."
+NO CURRENCY ok   a payment of a customer: refused, "The currency of your company is not chosen yet. An administrator chooses it in Setup, under Company Settings › Language & Region. It cannot be changed afterwards."
+NO CURRENCY ok   a payment to a supplier: refused, "The currency of your company is not chosen yet. An administrator chooses it in Setup, under Company Settings › Language & Region. It cannot be changed afterwards."
+NO CURRENCY ok   saved of them: [0,0,0,0]
+NO CURRENCY ok   goods of an order are delivered: done
+NO CURRENCY ok   Bill on the order: refused, "The currency of your company is not chosen yet. An administrator chooses it in Setup, under Company Settings › Language & Region. It cannot be changed afterwards."
+NO CURRENCY ok   saved of them: [0,0,0,0]
+NO CURRENCY ok   once USD is chosen, a bill to a customer: done
+NO CURRENCY ok   once USD is chosen, a bill to a customer, no currency given: done
+NO CURRENCY ok   once USD is chosen, a bill of a supplier: done
+NO CURRENCY ok   once USD is chosen, a payment of a customer: done
+NO CURRENCY ok   once USD is chosen, a payment to a supplier: done
+15 answers as calculated, 0 not

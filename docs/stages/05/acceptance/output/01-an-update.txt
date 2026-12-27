@@ -1,0 +1,22 @@
+Update ok   as before the update, stock: [{"code":"BOARD-4EM6Y","warehouse":"eUKaJpqTlwiDwFxZ","h":30,"r":30},{"code":"LEG-4EM6Y","warehouse":"eUKaJpqTlwiDwFxZ","h":88,"r":88},{"code":"TABLE-4EM6Y","warehouse":"eUKaJpqTlwiDwFxZ","h":2,"r":2},{"code":"TOP-4EM6Y","warehouse":"eUKaJpqTlwiDwFxZ","h":9,"r":9}]
+Update ok   as before the update, ledger: {"n":6,"s":129}
+Update ok   as before the update, sales: [{"no":"SO-000001","status":"confirmed"}]
+Update ok   as before the update, lines: [{"id":"YTRQdaDnAtthIzgn","q":9,"o":9,"r":2},{"id":"cjIsOxV5xL4yIG6y","q":10,"o":10,"r":10}]
+Update ok   as before the update, buying: [{"no":"PO-000001","status":"confirmed","q":20,"o":20,"e":"2027-01-10"},{"no":"PO-000001","status":"confirmed","q":40,"o":40,"e":"2027-01-05"}]
+Update ok   as before the update, asked: [{"no":"RQ-000001","status":"submitted"}]
+Update ok   as before the update, work: [{"no":"WO-000001","status":"released","q":5,"s":"2026-12-29","d":"2027-01-04"}]
+Update ok   as before the update, operations: [{"work_order":"DnIRt73j5q64xrS2","operation_number":"10.000000000000000000000000000000","name":"Assemble","g":3,"s":0},{"work_order":"DnIRt73j5q64xrS2","operation_number":"20.000000000000000000000000000000","name":"Coat","g":0,"s":0}]
+Update ok   as before the update, reports: {"n":1}
+Update ok   Planned By Need on BOARD: done
+Update ok   Planned By Need on LEG: done
+Update ok   Planned By Need on TOP: done
+Update ok   Planned By Need on TABLE: done
+--- run PLAN-000001 on T: done, 4 items, 1 suggestions, 4 messages, 0 not planned
+Update suggestions ["make 2 TABLE for T+20 on T+17"]
+Update messages [{"kind":"not_needed","c":"BOARD","q":20,"d":"PO-000001 · 2","wq":null},{"kind":"not_needed","c":"LEG","q":40,"d":"PO-000001 · 1","wq":null},{"kind":"not_needed","c":"TOP","q":7,"d":"RQ-000001 · 1","wq":null},{"kind":"too_early","c":"TABLE","q":5,"d":"WO-000001","wq":null}]
+Update ok   suggestions: ["make 2 TABLE for T+20 on T+17"]
+Update ok   Make: done "{"made":[{"order":"WO-000002","item":"TABLE-4EM6Y","quantity":2,"start_on":"2027-01-12"}]}"
+Update ok   a service on the second operation of a new work order: done
+Update ok   Release: done "{}"
+Update ok   Order Outside Work: done "{"made":[{"order":"PO-000002","supplier":"Timber Yard","lines":"1"}]}"
+Update ok   on hand is the sum of the ledger, rows that differ: 0

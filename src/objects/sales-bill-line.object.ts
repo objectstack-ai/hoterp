@@ -18,5 +18,5 @@ export const SalesBillLine = ObjectSchema.create({
     paper_amount: onPaperOf('amount', 'Amount', 'sales_bill'),
   },
   validations: billLineValidations,
-  indexes: [{ fields: ['sales_bill', 'line_number'] }, { fields: ['order_line'] }, { fields: ['movement_line'] }, { fields: ['credited_line'] }, { fields: ['tax_rate'] }],
+  indexes: [{ fields: ['sales_bill', 'line_number'] }, { fields: ['order_line'] }, { fields: ['sales_order'] }, { fields: ['movement_line'] }, { fields: ['credited_line'] }, { fields: ['tax_rate'] }],
 });

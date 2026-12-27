@@ -980,8 +980,7 @@ describe('running low, services and warehouses', () => {
     buy('P', [['SCREW', 4], ['SCREW', 2, { warehouse: 'SHOP' }]]);
     model.cancel('P');
     buy('Q', [['SCREW', 2, { warehouse: 'SHOP' }], ['SCREW', 3]]);
-    // Drafts are named for what has nothing left only.
-    expect(model.orderLow(SCREW_IN_MAIN, 'R')).toEqual({ ok: true, made: ['R-1'] });
+    expect(model.orderLow(SCREW_IN_MAIN, 'R')).toEqual({ ok: true, made: ['R-1'], partly: ['Q'] });
     expect(line('R-1').quantity).toBe('6');
     expect(model.orderLow(SCREW_IN_MAIN, 'X')).toMatchObject({ made: [], drafts: ['Q', 'R-1'] });
   });

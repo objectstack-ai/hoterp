@@ -1,0 +1,91 @@
+#536, repaired by #548: tried on 9e5b997c, on a database made by b8cdd539, on 2026-12-26. Scripts: pre.mjs, pre2.mjs, re536.mjs, re536.cjs
+
+On the build before: the owner deletes an open inspection and a hold, and restores them; two more are deleted before the upgrade
+old build: owner deletes erp_inspection true, erp_hold true; restores both true; the restored inspection starts, the restored hold is decided
+
+On the repaired build, over REST
+536 ok   the document reversed, which cancels its inspection: done
+536      inspections by status [["cancelled",1],["done",2],["in_progress",1],["open",1]] stock [40,20,4,16]
+536 ok   petra: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   petra: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   petra: erp_hold, delete in each status, make: [403,403,403]
+536 ok   shane: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   shane: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   shane: erp_hold, delete in each status, make: [403,403,403]
+536 ok   finn: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   finn: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   finn: erp_hold, delete in each status, make: [403,403,403]
+536 ok   ines: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   ines: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   ines: erp_hold, delete in each status, make: [403,403,403]
+536 ok   ivo: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   ivo: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   ivo: erp_hold, delete in each status, make: [403,403,403]
+536 ok   quinn: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   quinn: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   quinn: erp_hold, delete in each status, make: [403,403,403]
+536 ok   cody: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   cody: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   cody: erp_hold, delete in each status, make: [403,403,403]
+536 ok   martin: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   martin: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   martin: erp_hold, delete in each status, make: [403,403,403]
+536 ok   keira: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   keira: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   keira: erp_hold, delete in each status, make: [403,403,403]
+536 ok   sara: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   sara: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   sara: erp_hold, delete in each status, make: [403,403,403]
+536 ok   paul: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   paul: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   paul: erp_hold, delete in each status, make: [403,403,403]
+536 ok   ada: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   ada: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   ada: erp_hold, delete in each status, make: [403,403,403]
+536 ok   evan: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   evan: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   evan: erp_hold, delete in each status, make: [403,403,403]
+536 ok   olive: erp_inspection, delete in each status, make: [403,403,403,403,403]
+536 ok   olive: erp_inspection_check, delete in each status, make: [403,403]
+536 ok   olive: erp_hold, delete in each status, make: [403,403,403]
+536      owner, erp_inspection, deleteMany [false,207,"","{\"success\":false,\"operation\":\"delete\",\"total\":4,\"succeeded\":0,\"failed\":4,\"results\":[{\"id\":\"4EktDqdmsIVcIOsS\",\"success\":false,\"index\":0,\"errors\":[{\"code\":\"PERMISSION_DENIED\",\"message\":\"[Security] Acces"]
+536      owner, erp_inspection, createMany [false,403,"PERMISSION_DENIED","[Security] Access denied: 'erp_inspection' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead."]
+536      owner, erp_inspection, batch [false,403,"PERMISSION_DENIED","[Security] Access denied: 'erp_inspection' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct delete via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead."]
+536      owner, erp_inspection_check, deleteMany [false,207,"","{\"success\":false,\"operation\":\"delete\",\"total\":1,\"succeeded\":0,\"failed\":1,\"results\":[{\"id\":\"HR15uVG1UYhf6fnN\",\"success\":false,\"index\":0,\"errors\":[{\"code\":\"PERMISSION_DENIED\",\"message\":\"[Security] Acces"]
+536      owner, erp_inspection_check, createMany [false,403,"PERMISSION_DENIED","[Security] Access denied: 'erp_inspection_check' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead."]
+536      owner, erp_inspection_check, batch [false,403,"PERMISSION_DENIED","[Security] Access denied: 'erp_inspection_check' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct delete via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead."]
+536      owner, erp_hold, deleteMany [false,207,"","{\"success\":false,\"operation\":\"delete\",\"total\":2,\"succeeded\":0,\"failed\":2,\"results\":[{\"id\":\"Y9CwMsgWcBfQb6md\",\"success\":false,\"index\":0,\"errors\":[{\"code\":\"PERMISSION_DENIED\",\"message\":\"[Security] Acces"]
+536      owner, erp_hold, createMany [false,403,"PERMISSION_DENIED","[Security] Access denied: 'erp_hold' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead."]
+536      owner, erp_hold, batch [false,403,"PERMISSION_DENIED","[Security] Access denied: 'erp_hold' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct delete via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead."]
+536 ok   owner restores erp_inspection deleted before the upgrade: [false,403]
+536 ok   owner restores erp_hold deleted before the upgrade: [false,403]
+536 ok   nothing is gone, nothing is new: [[["cancelled",1],["done",2],["in_progress",1],["open",1]],5,2,1]
+536 ok   stock: [40,20,4,16]
+536 ok   inspector fills in a check: done
+536 ok   owner writes a note: done
+536 ok   quality manager writes a reason: done
+536 ok   Finish: done
+536 ok   Good after All: done
+536 ok   on hand, waiting, held, usable: [40,10,2,28]
+536      53 answers as calculated, 0 not
+
+On the screens, as the owner
+en-US  erp_inspection buttons ["Assign","Don’t show again","Comments","Print Inspection Sheet","Edit","Inspection","Origin","System information","Show 10 empty fields","Upload","choose a file"] menu ["Refresh","Share"]
+   list buttons [] rows 52
+   one ticked ["Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Print Inspection Sheet","Edit"]
+en-US  erp_hold buttons ["Assign","Don’t show again","Comments","Print Label","Print Complaint","Edit","Held Goods","Origin","System information","Show 7 empty fields","Sort","Filter","Upload","choose a file"] menu ["Refresh","Share"]
+   list buttons [] rows 52
+   one ticked ["Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Add calculation","Print Label","Print Complaint","Edit"]
+errors []
+zh-CN  erp_inspection buttons ["去指派","不再提示","评论","打印检验单","编辑","检验单","来源","系统信息","显示 10 个空字段","上传","选择文件"] menu ["刷新","分享"]
+   list buttons [] rows 52
+   one ticked ["添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","打印检验单","编辑"]
+zh-CN  erp_hold buttons ["去指派","不再提示","评论","打印标签","打印质量投诉","编辑","扣留的货物","来源","系统信息","显示 7 个空字段","排序","筛选","上传","选择文件"] menu ["刷新","分享"]
+   list buttons [] rows 52
+   one ticked ["添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","添加统计","打印标签","打印质量投诉","编辑"]
+errors []
+en-US phone erp_inspection buttons ["Assign","Don’t show again","Comments","Inspection","Origin","System information","Show 10 empty fields","Upload","Print Inspection Sheet"] menu ["Refresh","Edit","Share"]
+   list buttons [] rows 0
+en-US phone erp_hold buttons ["Assign","Don’t show again","Comments","Held Goods","Origin","System information","Show 7 empty fields","Upload","Print Label","Print Complaint"] menu ["Refresh","Edit","Share"]
+   list buttons [] rows 0
+errors []

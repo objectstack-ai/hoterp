@@ -26,7 +26,7 @@ export type MoneyStep =
   | { do: 'undo'; match: number; by: MoneyWho }
   | { do: 'write off'; items: { item: string; amount?: string }[]; reason: WriteOffReason; by: MoneyWho }
   | { do: 'set credit'; customer: string; limit: string | null; onHold: boolean; by: MoneyWho }
-  | { do: 'approve credit'; order: string; by: MoneyWho }
+  | { do: 'approve credit' | 'take approval back'; order: string; by: MoneyWho }
   | { do: 'close accounts'; through: Day; by: MoneyWho }
   | { do: 'make export'; as: string; through: Day; by: MoneyWho }
   | { do: 'take back money export'; export: string; by: MoneyWho };
@@ -95,6 +95,7 @@ export function playMoney(model: Model, step: MoneyStep): Answer {
     case 'write off': return money.writeOff(step.items, step.reason, by);
     case 'set credit': return money.setCredit(step.customer, step, by);
     case 'approve credit': return money.approveCredit(step.order, by);
+    case 'take approval back': return money.takeApprovalBack(step.order, by);
     case 'close accounts': return model.closeAccounts(step.through, by);
     case 'make export': return money.makeExport(step.as, step.through, by);
     case 'take back money export': return money.takeBackExport(step.export, by);
@@ -102,7 +103,7 @@ export function playMoney(model: Model, step: MoneyStep): Answer {
 }
 export const MONEY_STEPS = new Set<string>([
   'bill', 'credit', 'save money bill', 'post money bill', 'delete money bill', 'accept difference', 'reverse money bill', 'change due', 'save payment', 'post payment',
-  'delete payment', 'reverse payment', 'match', 'undo', 'write off', 'set credit', 'approve credit', 'close accounts', 'make export', 'take back money export',
+  'delete payment', 'reverse payment', 'match', 'undo', 'write off', 'set credit', 'approve credit', 'take approval back', 'close accounts', 'make export', 'take back money export',
 ] satisfies MoneyStep['do'][]);
 
 /** Each with a switch. *Brought over* is what is opening or settled outside, *matching* also Undo and write-offs. */
@@ -110,6 +111,9 @@ export const MONEY_KINDS = [
   'bills to customers', "suppliers' bills", 'credits', 'payments', 'matching', 'brought over', 'credit limits', 'closed accounts', 'exports', 'corrected rates',
 ] as const;
 export type MoneyKind = (typeof MONEY_KINDS)[number];
+/** What a story tells only where it is asked for: without, a seed tells what it told before. */
+export const MONEY_EXTRAS = ['alike numbers'] as const;
+export type MoneyExtra = (typeof MONEY_EXTRAS)[number];
 
 /** What `story()` lends to the tellers below. */
 export interface MoneyTools {
@@ -121,6 +125,7 @@ export interface MoneyTools {
   slip: (share: number) => boolean;
   on: (kind: 'reversal' | 'dates in the past') => boolean;
   does: (kind: MoneyKind) => boolean;
+  isAskedFor: (kind: MoneyExtra) => boolean;
   newId: (letter: string) => string;
   today: () => Day;
   addDays: (day: Day, days: number) => Day;
@@ -136,7 +141,7 @@ const OFFICE = { sales: 'sales', purchase: 'purchasing' } as const;
 const isAbove = (value: string) => !value.startsWith('-') && value !== '0';
 const size = (value: string) => value.replace('-', '');
 
-export function moneyTellers({ model, tell, between, chance, pick, slip, on, does, newId, today, addDays, decimal, comesOut, stockClosedThrough }: MoneyTools): [weight: number, teller: () => void][] {
+export function moneyTellers({ model, tell, between, chance, pick, slip, on, does, isAskedFor, newId, today, addDays, decimal, comesOut, stockClosedThrough }: MoneyTools): [weight: number, teller: () => void][] {
   const { money } = model;
   const accountant = (): MoneyWho => (slip(0.03) ? pick(['clerk', 'sales', 'purchasing']) : pick(['accounts', 'accounts manager']));
   const chief = (): MoneyWho => (slip(0.05) ? 'accounts' : 'accounts manager');
@@ -179,7 +184,8 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
   /** Puts the supplier's number and total on a draft, as a bookkeeper copies them from the paper. */
   const copyPaper = (bill: Bill & { date: Day }): Bill & { date: Day } => {
     const known = billsNow().filter(({ side, status, partner, number }) => side === 'purchase' && status === 'posted' && partner === bill.partner && number !== null);
-    const number = slip(0.04) && known.length > 0 ? ` ${known[0].number!.toLowerCase()} ` : `inv-${bill.id}`;
+    const like = isAskedFor('alike numbers') && known.length > 0 && chance(0.15) ? pick(known).number! : undefined;
+    const number = like !== undefined ? pick([like.replace(/-/g, ''), like.replace(/-/g, ' / '), `${like}.`]) : slip(0.04) && known.length > 0 ? ` ${known[0].number!.toLowerCase()} ` : `inv-${bill.id}`;
     const total = money.showBill(bill.id).total;
     return { ...bill, number, paper: slip(0.05) ? amount(inCents(total, bill.currency!) + 1, bill.currency!) : total };
   };
@@ -193,6 +199,11 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
     if (answer.rule === 71 && chance(0.8)) {
       tell({ do: 'accept difference', bill: id, by: slip(0.1) ? 'accounts' : pick(['purchasing', 'accounts manager']) });
       if (chance(0.9)) tell({ do: 'post money bill', bill: id, by });
+    } else if (answer.alike !== undefined && chance(0.8)) {
+      // Now and then with the number typed once more, which takes the tick away.
+      const bill = { ...savedAgain(model, id), anotherPaper: true };
+      if (slip(0.1)) bill.number = `${bill.number}-`;
+      if (tell({ do: 'save money bill', bill, by }).ok) tell({ do: 'post money bill', bill: id, by });
     } else if (chance(0.7)) tell({ do: 'delete money bill', bill: id, by: accountant() });
   };
   /** Changes a draft that *Bill* or *Credit* made, copies the paper, and posts it. */
@@ -565,6 +576,9 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
       const limit = chance(0.4) ? null : slip(0.5) ? decimal(between(0, 10_000), 2) : decimal(Math.ceil(Math.max(0, owes) * 100) + between(0, 50_000_000), 2);
       tell({ do: 'set credit', customer, limit, onHold: slip(0.25), by: chief() });
     } else {
+      // Drawn only where there is one, so that other stories stay as they were.
+      const approved = orders('sales').filter((order) => order.approved === true);
+      if (approved.length > 0 && chance(0.8)) return void tell({ do: 'take approval back', order: pick(approved).id, by: chief() });
       const some = orders('sales').filter(({ status }) => status === 'draft' || status === 'confirmed');
       if (some.length > 0) tell({ do: 'approve credit', order: pick(some).id, by: chief() });
     }

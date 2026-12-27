@@ -7,7 +7,8 @@ export const erp_statement_line: ObjectTranslationData = {
   fields: {
     statement: { label: '对账单' },
     line_number: { label: '行号' },
-    part: { label: '部分', options: { moved: '期间发生', open: '期末未结' } },
+    part: { label: '部分', options: { moved: '期间发生', open: '期末未结', both: '期间发生且期末未结' } },
+    open_number: { label: '未结部分的行号' },
     line_date: { label: '日期' },
     document_number: { label: '单据' },
     reference: { label: '参考号' },

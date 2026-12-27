@@ -21,10 +21,12 @@ it('what is on order is not low, and Order buys the rest from the preferred supp
 
   const chairs = levelOf('CHR-UPH');
   const answer = await room.pressTicked('erp_reorder_level', 'erp_order_low_stock', levels.map(({ id }) => id), 'purchasing');
-  expect(answer).toMatchObject({ ok: true, data: { made: ['Northwood Panel Mill', 'Alder & Finch Fittings', 'Greenfold Packaging'].map((supplier) => ({ supplier, lines: '1' })), no_supplier: 'CHR-UPH @ WORKSHOP' } });
-  // 16 can be used and the work orders need 104. The target is 80.
-  const [line] = await room.rows('erp_purchase_order_line', { item: levelOf('LEG-710').item });
-  expect(line).toMatchObject({ quantity: 168 });
+  expect(answer).toMatchObject({ ok: true, data: { made: ['Northwood Panel Mill', 'Greenfold Packaging'].map((supplier) => ({ supplier, lines: '1' })), no_supplier: 'CHR-UPH @ WORKSHOP' } });
+  // 26 can be used and the work orders need them all. The target is 60.
+  const [line] = await room.rows('erp_purchase_order_line', { item: levelOf('PCK-DESK').item, quantity: 60 });
+  expect(line).toBeDefined();
+  // The legs are planned by need: the plan orders them, and this list leaves them alone.
+  expect(levelOf('LEG-710')).toMatchObject({ is_low: false, usable_quantity: 16, minimum: 24 });
   expect(await room.pressTicked('erp_reorder_level', 'erp_order_low_stock', [chairs.id], 'purchasing')).toMatchObject({ ok: false, code: 'NOTHING_TO_ORDER' });
 });
 

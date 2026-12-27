@@ -1,0 +1,217 @@
+a1 requests 130 lines 4485 order lines for them 3405 | closed 8, draft 49, rejected 3, submitted 70
+  ok   ordered of every request line follows from the order lines that name it 
+  ok   open = base quantity − ordered while submitted, else zero 
+  ok   a line of an order names a request line of the same item 
+  ok   no request that is a draft or rejected has a line that an order names (cancelled ones do not count) 
+  asked for more than was requested, drafts included: 0 
+0 differences
+a1 items 1067 | on hand rows 28 | ledger rows 30 | sales orders 27 lines 30 | purchase orders 59 lines 3414 | posted deliveries and returns 2 receipts 12
+  ok   on hand = sum of the ledger, for each item, warehouse and batch 
+  ok   nothing on hand below zero 
+  ok   of an item with batches the row without batch is zero 
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   sales: progress follows from the lines 
+  ok   sales: to be replaced ≤ returned ≤ delivered 
+  ok   sales: no document in force names an order that is cancelled or was never confirmed 
+  ok   sales: every posted line has its ledger rows, services have none 
+  ok   sales: total = sum of the amounts 
+  ok   sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   purchase: progress follows from the lines 
+  ok   purchase: to be replaced ≤ returned ≤ delivered 
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed 
+  ok   purchase: every posted line has its ledger rows, services have none 
+  ok   purchase: total = sum of the amounts 
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   reserved is between zero and open, and zero on an order that is not live 
+  more reserved than can be used: DESK-EICCA @ MAIN-EICC9 10 of 7
+0 differences
+
+a2 requests 338 lines 553 order lines for them 1076 | closed 15, draft 27, rejected 8, submitted 288
+  ok   ordered of every request line follows from the order lines that name it 
+  ok   open = base quantity − ordered while submitted, else zero 
+  ok   a line of an order names a request line of the same item 
+  ok   no request that is a draft or rejected has a line that an order names (cancelled ones do not count) 
+  asked for more than was requested, drafts included: 0 
+0 differences
+a2 items 142 | on hand rows 26 | ledger rows 26 | sales orders 10 lines 10 | purchase orders 561 lines 1082 | posted deliveries and returns 0 receipts 0
+  ok   on hand = sum of the ledger, for each item, warehouse and batch 
+  ok   nothing on hand below zero 
+  ok   of an item with batches the row without batch is zero 
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   sales: progress follows from the lines 
+  ok   sales: to be replaced ≤ returned ≤ delivered 
+  ok   sales: no document in force names an order that is cancelled or was never confirmed 
+  ok   sales: every posted line has its ledger rows, services have none 
+  ok   sales: total = sum of the amounts 
+  ok   sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   purchase: progress follows from the lines 
+  ok   purchase: to be replaced ≤ returned ≤ delivered 
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed 
+  ok   purchase: every posted line has its ledger rows, services have none 
+  ok   purchase: total = sum of the amounts 
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   reserved is between zero and open, and zero on an order that is not live 
+  more reserved than can be used: nowhere
+0 differences
+
+hr requests 208 lines 316 order lines for them 478 | closed 13, draft 24, rejected 7, submitted 164
+  ok   ordered of every request line follows from the order lines that name it 
+  ok   open = base quantity − ordered while submitted, else zero 
+  ok   a line of an order names a request line of the same item 
+  ok   no request that is a draft or rejected has a line that an order names (cancelled ones do not count) 
+  asked for more than was requested, drafts included: 0 
+0 differences
+hr items 107 | on hand rows 22 | ledger rows 22 | sales orders 11 lines 11 | purchase orders 254 lines 484 | posted deliveries and returns 0 receipts 0
+  ok   on hand = sum of the ledger, for each item, warehouse and batch 
+  ok   nothing on hand below zero 
+  ok   of an item with batches the row without batch is zero 
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   sales: progress follows from the lines 
+  ok   sales: to be replaced ≤ returned ≤ delivered 
+  ok   sales: no document in force names an order that is cancelled or was never confirmed 
+  ok   sales: every posted line has its ledger rows, services have none 
+  ok   sales: total = sum of the amounts 
+  ok   sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   purchase: progress follows from the lines 
+  ok   purchase: to be replaced ≤ returned ≤ delivered 
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed 
+  ok   purchase: every posted line has its ledger rows, services have none 
+  ok   purchase: total = sum of the amounts 
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   reserved is between zero and open, and zero on an order that is not live 
+  more reserved than can be used: nowhere
+0 differences
+
+ui requests 7 lines 13 order lines for them 7 | closed 1, draft 1, rejected 1, submitted 4
+  ok   ordered of every request line follows from the order lines that name it 
+  ok   open = base quantity − ordered while submitted, else zero 
+  ok   a line of an order names a request line of the same item 
+  ok   no request that is a draft or rejected has a line that an order names (cancelled ones do not count) 
+  asked for more than was requested, drafts included: 0 
+0 differences
+ui items 6 | on hand rows 2 | ledger rows 2 | sales orders 1 lines 1 | purchase orders 4 lines 7 | posted deliveries and returns 0 receipts 0
+  ok   on hand = sum of the ledger, for each item, warehouse and batch 
+  ok   nothing on hand below zero 
+  ok   of an item with batches the row without batch is zero 
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   sales: progress follows from the lines 
+  ok   sales: to be replaced ≤ returned ≤ delivered 
+  ok   sales: no document in force names an order that is cancelled or was never confirmed 
+  ok   sales: every posted line has its ledger rows, services have none 
+  ok   sales: total = sum of the amounts 
+  ok   sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   purchase: progress follows from the lines 
+  ok   purchase: to be replaced ≤ returned ≤ delivered 
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed 
+  ok   purchase: every posted line has its ledger rows, services have none 
+  ok   purchase: total = sum of the amounts 
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   reserved is between zero and open, and zero on an order that is not live 
+  more reserved than can be used: nowhere
+0 differences
+
+ex requests 116 lines 1122 order lines for them 543 | closed 8, draft 47, rejected 3, submitted 58
+  ok   ordered of every request line follows from the order lines that name it 
+  ok   open = base quantity − ordered while submitted, else zero 
+  ok   a line of an order names a request line of the same item 
+  ok   no request that is a draft or rejected has a line that an order names (cancelled ones do not count) 
+  asked for more than was requested, drafts included: 0 
+0 differences
+ex items 580 | on hand rows 29 | ledger rows 33 | sales orders 28 lines 31 | purchase orders 50 lines 554 | posted deliveries and returns 2 receipts 13
+  ok   on hand = sum of the ledger, for each item, warehouse and batch 
+  ok   nothing on hand below zero 
+  ok   of an item with batches the row without batch is zero 
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   sales: progress follows from the lines 
+  ok   sales: to be replaced ≤ returned ≤ delivered 
+  ok   sales: no document in force names an order that is cancelled or was never confirmed 
+  ok   sales: every posted line has its ledger rows, services have none 
+  ok   sales: total = sum of the amounts 
+  ok   sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   purchase: progress follows from the lines 
+  ok   purchase: to be replaced ≤ returned ≤ delivered 
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed 
+  ok   purchase: every posted line has its ledger rows, services have none 
+  ok   purchase: total = sum of the amounts 
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   reserved is between zero and open, and zero on an order that is not live 
+  more reserved than can be used: DESK-7NM8 @ MAIN-7NM7 10 of 7
+0 differences
+
+wk requests 8 lines 14 order lines for them 7 | closed 1, draft 1, rejected 1, submitted 5
+  ok   ordered of every request line follows from the order lines that name it 
+  ok   open = base quantity − ordered while submitted, else zero 
+  ok   a line of an order names a request line of the same item 
+  ok   no request that is a draft or rejected has a line that an order names (cancelled ones do not count) 
+  asked for more than was requested, drafts included: 0 
+0 differences
+wk items 6 | on hand rows 2 | ledger rows 2 | sales orders 1 lines 1 | purchase orders 4 lines 7 | posted deliveries and returns 0 receipts 0
+  ok   on hand = sum of the ledger, for each item, warehouse and batch 
+  ok   nothing on hand below zero 
+  ok   of an item with batches the row without batch is zero 
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   sales: progress follows from the lines 
+  ok   sales: to be replaced ≤ returned ≤ delivered 
+  ok   sales: no document in force names an order that is cancelled or was never confirmed 
+  ok   sales: every posted line has its ledger rows, services have none 
+  ok   sales: total = sum of the amounts 
+  ok   sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   purchase: progress follows from the lines 
+  ok   purchase: to be replaced ≤ returned ≤ delivered 
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed 
+  ok   purchase: every posted line has its ledger rows, services have none 
+  ok   purchase: total = sum of the amounts 
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   reserved is between zero and open, and zero on an order that is not live 
+  more reserved than can be used: nowhere
+0 differences
+
+demo requests 4 lines 7 order lines for them 2 | draft 1, rejected 1, submitted 2
+  ok   ordered of every request line follows from the order lines that name it 
+  ok   open = base quantity − ordered while submitted, else zero 
+  ok   a line of an order names a request line of the same item 
+  ok   no request that is a draft or rejected has a line that an order names (cancelled ones do not count) 
+  asked for more than was requested, drafts included: 0 
+0 differences
+demo items 37 | on hand rows 50 | ledger rows 394 | sales orders 26 lines 51 | purchase orders 17 lines 27 | posted deliveries and returns 15 receipts 10
+  ok   on hand = sum of the ledger, for each item, warehouse and batch 
+  ok   nothing on hand below zero 
+  ok   of an item with batches the row without batch is zero 
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   sales: progress follows from the lines 
+  ok   sales: to be replaced ≤ returned ≤ delivered 
+  ok   sales: no document in force names an order that is cancelled or was never confirmed 
+  ok   sales: every posted line has its ledger rows, services have none 
+  ok   sales: total = sum of the amounts 
+  ok   sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force 
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others 
+  ok   purchase: progress follows from the lines 
+  ok   purchase: to be replaced ≤ returned ≤ delivered 
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed 
+  ok   purchase: every posted line has its ledger rows, services have none 
+  ok   purchase: total = sum of the amounts 
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here) 
+  ok   reserved is between zero and open, and zero on an order that is not live 
+  more reserved than can be used: GLU-WOOD @ WORKSHOP 24.5 of 24
+0 differences
+

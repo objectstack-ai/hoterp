@@ -79,7 +79,7 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
 
     // Rules 214 and 216. Only goods that came in were inspected, and only a return to a supplier takes goods from a hold.
     const again = kind === 'receipt' && isReturn ? await giveBack(ctx, 'erp_purchase_receipt_line', { [DOC.field]: id }, id) : new Set<string>();
-    const endedOf = comesIn ? await endAllOf(ctx, id, document) : () => ({});
+    const endedOf = comesIn ? await endAllOf(ctx, id, document, kind === 'receipt' ? 'receipt' : 'customer') : () => ({});
     const went = await Ledger.find({ where: taken, orderBy: [{ field: 'source_line_number', order: 'asc' }], limit: 500 });
     if (went.length) refuseInactive(await byId(ctx, 'erp_warehouse', [warehouse]), 'reversing');
     const rows = went.map((row) => ({
@@ -114,10 +114,11 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
       const kept = Object.fromEntries(['kind', DOC.party, 'warehouse', 'note', 'last_line_number', kind === 'receipt' ? 'supplier_document_number' : 'delivery_address']
         .map((field) => [field, original[field]]));
       reversal = await Document.insert({ ...kept, status: 'reversal', reverses: id, [DOC.date]: date }) as Row;
+      await Line.update({ document_status: 'reversed' }, { multi: true, where: { [DOC.field]: id } }); // `ofDocument` in src/objects/order-lines.ts
       const lineIds = new Map<number, string>();
       for (const some of inChunks(lines, 100)) {
         const saved = await Line.insert(some.map(({ line_number, order_line, item, batch, base_quantity, base_unit, returned_line, replacement_wanted, scrapped_quantity, scrap_reason, batch_number }) => (
-          { [DOC.field]: reversal.id, line_number, order_line, item, batch, returned_line, replacement_wanted, base_unit, unit: base_unit, quantity: base_quantity, base_units_per_unit: 1, base_quantity,
+          { [DOC.field]: reversal.id, document_status: 'reversal', line_number, order_line, [DOC.order_field]: named.get(order_line)![DOC.order_field], item, batch, returned_line, replacement_wanted, base_unit, unit: base_unit, quantity: base_quantity, base_units_per_unit: 1, base_quantity,
             ...(outside ? { scrapped_quantity, scrap_reason, batch_number } : {}) })));
         for (const line of saved) lineIds.set(line.line_number, line.id);
       }

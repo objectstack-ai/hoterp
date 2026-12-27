@@ -1342,13 +1342,40 @@ describe('back from the workshop, rule 214', () => {
     without('A', 'DESK', 1, [LEGS(2), LEGS(2)]);
     const [first, second] = [rework(hold, 2), rework(hold, 2)];
     expect(offers('B')).toEqual([['B', 'MAIN', [[1, '2', undefined, hold], [2, '2', undefined, hold]]]]);
-    // What the first line was given comes back, and the newest decision goes down.
+    // What the first line was given comes back, and the decision whose issue stands on it goes down, not the newest one.
     ok(lower('B', 2, 0));
     expect(model.making.postIssue('B')).toEqual(OK);
-    expect(decisions(hold)).toEqual([['2', false], ['0', true]]);
-    expect(undo(second)).toMatchObject({ rule: 214, returnedBy: ['B'] });
-    // The first line has nothing of it any more.
-    expect(undo(first)).toEqual(refusedBy(113));
+    expect(decisions(hold)).toEqual([['0', true], ['2', false]]);
+    expect(undo(first)).toMatchObject({ rule: 214, returnedBy: ['B'] });
+    expect(undo(second)).toEqual(OK);
+  });
+
+  it('of several decisions on one material the one whose issue was posted last goes down first', () => {
+    has([['LEG', 6]]);
+    const hold = aside(6);
+    without('A', 'DESK', 1, [LEGS(4), LEGS(2)]);
+    // On the first material twice, then on the second.
+    for (const quantity of [2, 2, 2]) rework(hold, quantity);
+    offers('B');
+    ok(lower('B', 3, 0));
+    expect(model.making.postIssue('B')).toEqual(OK);
+    expect(decisions(hold)).toEqual([['1', false], ['0', true], ['2', false]]);
+  });
+
+  it('a line that names an item only and finds no line with so much beside the holds is refused, and they are named', () => {
+    has([['LEG', 6]]);
+    const hold = aside(4);
+    without('A', 'DESK', 1, [LEGS(4), LEGS(2)]);
+    rework(hold, 4);
+    ok(model.making.saveIssue({ id: 'I', kind: 'issue', order: 'A', warehouse: 'MAIN', lines: [{ item: 'LEG', quantity: 2 }] }));
+    ok(model.making.postIssue('I'));
+    const back = (id: string, quantity: number) => {
+      ok(model.making.saveIssue({ id, kind: 'return', order: 'A', warehouse: 'MAIN', lines: [{ item: 'LEG', quantity }] }));
+      return model.making.postIssue(id);
+    };
+    expect(back('B', 3)).toMatchObject({ rule: 214, outFrom: [hold] });
+    expect(back('C', 2)).toEqual(OK);
+    expect(model.making.issue('C').lines).toMatchObject([{ material: 2 }]);
   });
 
   it('a draft return holds what is on it, of its hold or of the others', () => {
@@ -1461,6 +1488,36 @@ describe('back from the workshop, rule 214', () => {
     expect(undo('C')).toEqual(OK);
     expect([decisions(hold), left(hold), statusOf(hold)]).toEqual([[['3', false], ['3', false]], '0', 'decided']);
     expect(undo(second)).toEqual(OK);
+  });
+
+  it('a draft for more than the hold still has out is refused, though the order has used as much', () => {
+    has([['LEG', 10]]);
+    const hold = aside(4);
+    without('A', 'DESK', 1, [LEGS(7)]);
+    const second = [rework(hold, 2), rework(hold, 2)][1];
+    ok(issueFor('A', [['LEG', 3]]));
+    expect(offers('B')).toEqual([['B', 'MAIN', [[1, '4', undefined, hold], [1, '3', undefined, undefined]]]]);
+    expect(undo(second)).toEqual(OK);
+    ok(lower('B', 4, 0));
+    expect(model.making.postIssue('B')).toEqual(refusedBy(214));
+    ok(lower('B', 2));
+    expect(model.making.postIssue('B')).toEqual(OK);
+    expect(left(hold)).toBe('4');
+  });
+
+  it('a line of a hold without a material goes on the one that has so much of it out', () => {
+    has([['LEG', 10]]);
+    const hold = aside(3);
+    without('A', 'DESK', 1, [LEGS(3), LEGS(3)]);
+    // The first material has used as much, but free legs.
+    ok(issueFor('A', [['LEG', 3]]));
+    rework(hold, 3);
+    offers('B');
+    const { material: _, ...line } = model.making.issue('B').lines.find((one) => one.hold === hold)!;
+    ok(model.making.saveIssue({ id: 'B', kind: 'return', order: 'A', warehouse: 'MAIN', lines: [line] }));
+    expect(model.making.postIssue('B')).toEqual(OK);
+    expect(left(hold)).toBe('3');
+    expect(offers('C')).toEqual([['C', 'MAIN', [[1, '3', undefined, undefined]]]]);
   });
 
   it('a return is reversed as long as so much is left on the hold', () => {

@@ -20,7 +20,7 @@ export const creditedOnLine = async (ctx: LineHook, side: Side, { line, before, 
   const credited = (await rowsOf(ctx, `${creditsOf(side).object}_line`).findOne({ where: { id: line.credited_line } })) as Row | null;
   const others = !before || (line.credited_line ?? null) !== (before.credited_line ?? null);
   if (!credited) return;
-  put(Object.fromEntries(['order_line', 'movement_line', 'item', 'category', 'tax_rate'].map((field) => [field, credited[field] ?? null])));
+  put(Object.fromEntries(['order_line', side === 'sales' ? 'sales_order' : 'purchase_order', 'movement_line', 'item', 'category', 'tax_rate'].map((field) => [field, credited[field] ?? null])));
   if (others && !String(line.description ?? '').trim()) put({ description: credited.description ?? null });
   if (line.price_only || !credited.item) {
     put({ unit: null, base_unit: null, base_units_per_unit: null, base_quantity: null });
@@ -66,7 +66,7 @@ const amountOnPaper = async (ctx: LineHook, { line, before, currency }: { line: 
  */
 const creditLineAmounts = async (ctx: LineHook, side: Side, paperSays?: typeof amountOnPaper) => {
   // An action writes the amounts of the lines that it changes by itself.
-  if (ctx.referentialFieldClear || (ctx.previous && !isByPerson(ctx))) return;
+  if (ctx.referentialFieldClear || ctx.referentialCascadeDelete || (ctx.previous && !isByPerson(ctx))) return;
   const { object, field } = creditsOf(side);
   const id: string = { ...ctx.previous, ...ctx.input }[field];
   const bill = (await rowsOf(ctx, object).findOne({ where: { id } })) as Row | null;

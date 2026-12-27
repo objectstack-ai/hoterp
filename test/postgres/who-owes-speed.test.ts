@@ -31,6 +31,11 @@ describe('Who owes what, with many open items, on PostgreSQL', () => {
     await copies('erp_receivable', item.id, OPEN + SETTLED, `'id', 'R' || lpad(n::text, 6, '0'), 'customer', 'C' || (case when n <= 1500 then 1 else n % ${CUSTOMERS} + 1 end), ${document('n')},
       'item_date', ${dated}, 'due_date', ${dated} + 30, 'amount', 10 + n % 7, 'open_amount', case when n <= ${OPEN} then 10 + n % 7 else 0 end`);
     await copies('erp_receivable_entry', entry.id, OPEN + SETTLED, `'id', 'P' || n, 'receivable', 'R' || lpad(n::text, 6, '0'), ${document('n')}, 'entry_date', ${dated}, 'amount', 10 + n % 7`);
+    // One more customer, of whom 1,500 bills are all open.
+    await copies('erp_customer', customer, 1, `'id', 'C-OPEN', 'code', 'OPEN', 'name', 'Open'`);
+    await copies('erp_receivable', item.id, 1500, `'id', 'Q' || n, 'customer', 'C-OPEN', 'source_record', 'QB' || n, 'source_document_number', 'QB' || n,
+      'item_date', current_date - n % 700, 'due_date', current_date - n % 700 + 30, 'amount', 10, 'open_amount', 10`);
+    await copies('erp_receivable_entry', entry.id, 1500, `'id', 'QE' || n, 'receivable', 'Q' || n, 'source_record', 'QB' || n, 'source_document_number', 'QB' || n, 'entry_date', current_date - n % 700, 'amount', 10`);
     // Settled ten days after their date, or today. Written off, because a match would need a payment on the other side.
     await copies('erp_receivable_entry', entry.id, SETTLED, `'id', 'M' || n, 'receivable', 'R' || lpad((n + ${OPEN})::text, 6, '0'), 'kind', 'written_off', ${document(`n + ${OPEN}`)},
       'entry_date', least(current_date, current_date - ((n + ${OPEN}) * 7919 % 730) + 10), 'amount', -(10 + (n + ${OPEN}) % 7)`);
@@ -79,6 +84,14 @@ describe('Who owes what, with many open items, on PostgreSQL', () => {
     await office.setCredit('MANY-1', { credit_limit: 5 });
     const { answer: counts } = await timed('Credit Limits', () => office.counts('MANY-1'));
     expect(counts).toBe(owed);
+  });
+
+  // The case of #575. Machines differ too much to hold it to its two seconds here, so what is held is the number of lines, which decides the time.
+  it('1,500 bills that are all open are 1,500 lines of a statement over two years, and not 3,000', async () => {
+    office.know('OPEN', 'C-OPEN');
+    await timed('statement of 1,500 bills that are all open, over two years', () => office.pressStatement('OPEN', { from_date: day(-730) }));
+    const { moved, open, lines, after } = await office.statement('OPEN', { from_date: day(-730) });
+    expect([moved.length, open.length, lines.length, after]).toEqual([1500, 1500, 1500, 15_000]);
   });
 
   // The volume of stage 2: 5,000 orders of 20 lines, all of one customer. A function has 32 MB, which 10,000 whole lines fill.

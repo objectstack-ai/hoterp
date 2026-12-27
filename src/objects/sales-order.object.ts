@@ -1,7 +1,7 @@
 import { cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { paidInAdvance } from './money.js';
-import { ORDER_CLOSED_STATES, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal, reserveDaysAhead, termsOfOrder } from './order-lines.js';
+import { documentsOfOrder, paidInAdvance } from './money.js';
+import { ORDER_CLOSED_STATES, amountWhileEntering, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal, reserveDaysAhead, termsOfOrder } from './order-lines.js';
 
 /**
  * What a customer wants. The status is written by the actions only, and `closedStates` closes an order that is not a draft together with
@@ -23,7 +23,7 @@ export const SalesOrder = ObjectSchema.create({
   highlightFields: ['order_number', 'customer', 'status', 'order_date', 'total', 'revision'],
   searchableFields: ['order_number', 'customer_order_number', 'note'],
   enable: { files: true, clone: false }, // our own Copy brings the lines along
-  relatedLists: [{ list: 'erp_sales_order_line', label: 'Lines', columns: ['line_number', 'item', 'quantity', 'open_quantity', 'reserved_quantity', 'promised_on', 'reserves_from', 'price', 'tax_rate', 'amount'] }, ...paidInAdvance('sales'), '*'],
+  relatedLists: [{ list: 'erp_sales_order_line', label: 'Lines', columns: ['line_number', 'item', 'quantity', 'open_quantity', 'reserved_quantity', 'promised_on', 'reserves_from', 'price', 'discount', 'amount', 'tax_rate'] }, ...documentsOfOrder('sales'), ...paidInAdvance('sales'), '*'],
   fieldGroups: [
     {
       key: 'order',
@@ -34,12 +34,14 @@ export const SalesOrder = ObjectSchema.create({
       key: 'lines',
       label: 'Lines',
       relatedList: 'erp_sales_order_line',
+      amountField: 'amount',
       formColumns: [
         { name: 'item', width: 140, autofill: false },
         { name: 'quantity', width: 90 },
         { name: 'unit', width: 110 },
         { name: 'price', width: 100 },
         { name: 'discount', width: 90 },
+        amountWhileEntering,
         { name: 'delivered_quantity', width: 110 },
         { name: 'wanted_on', width: 130 },
         { name: 'promised_on', width: 130 },
@@ -121,7 +123,7 @@ export const SalesOrder = ObjectSchema.create({
     // The deposit is a part of this. For the bodies.
     confirmed_total_with_tax: { ...orderTotal('erp_see_sales_prices'), label: 'Confirmed Total with Tax', inlineHelpText: undefined, hidden: true },
     // Rule 85. The approval holds up to this total with tax.
-    credit_approved_total: { ...orderTotal('erp_see_credit'), label: 'Credit Approved For', inlineHelpText: 'The accounts manager let this order be confirmed up to this total with tax, whatever the customer owes.' },
+    credit_approved_total: { ...orderTotal('erp_see_credit'), label: 'Credit Approved For', inlineHelpText: 'The accounts manager let this order be confirmed up to this total with tax, whatever the customer owes. Goods that are billed count at the price of their bill.' },
     credit_approved_by: { type: 'user', label: 'Credit Approved By', readonly: true, requiredPermissions: ['erp_see_credit'] },
     credit_approved_at: { type: 'datetime', label: 'Credit Approved At', readonly: true, requiredPermissions: ['erp_see_credit'] },
     ...forOrderBodies,

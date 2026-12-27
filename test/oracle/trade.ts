@@ -9,7 +9,7 @@
 import { formatDecimal, parseDecimal, PLACES, roundHalfAway } from './decimal';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
 import {
-  compare, keyOf, refuse, type Again, type Broken, type Change, type Day, type Decimal, type ForRef, type Kept, type Left, type LineRef, type Moved, type Releases,
+  compare, keyOf, NOTHING_ASKED, refuse, type Again, type Asked, type Broken, type Change, type Day, type Decimal, type ForRef, type Kept, type Left, type LineRef, type Moved, type Releases,
   type RequestRef, type Reserver, type Stock, type Waiting,
 } from './stock';
 
@@ -141,7 +141,7 @@ export interface StoredOrder extends Required<Omit<Order, 'lines' | 'address' | 
   terms: string | null;
   /** Not confirmed since stage 3 was installed, so that it has no tax and no terms yet (*Upgrading*). */
   isBeforeTax: boolean;
-  /** Rule 85: the total with tax at which the accounts manager approved the credit, for this customer and in this currency. */
+  /** Rule 85: the total with tax, goods that are billed at the price of their bill, at which the accounts manager approved the credit, for this customer and in this currency. */
   approved: bigint | null;
 }
 interface StoredDocumentLine extends DocumentLine { line: number; item: string; returns?: number; replacement?: boolean; hold?: string }
@@ -185,7 +185,7 @@ export interface RequestSide {
   /** Rule 48: open on submitted requests for the warehouse. */
   coming: (item: string, warehouse: string) => bigint;
   /** Rule 47: what draft requests ask for. */
-  asking: (item: string, warehouse: string) => { id: string; base: bigint }[];
+  asking: (item: string, warehouse: string) => ({ id: string } & Asked)[];
   names: (item: string) => boolean;
   hasOpenLines: (warehouse: string) => boolean;
   /** Rule 31: these lines of a sales order are gone. */
@@ -502,12 +502,14 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       const { perUnit, base } = isZero ? { perUnit: line.perUnit, base: 0n } : convert(line, line.perUnit ?? undefined);
       if (line.confirmed && base < line.ordered && !fits({ order: id, line: line.line }, base)) refuse(31, `More of line ${line.line} was delivered`);
       const billed = billing.billed({ order: id, line: line.line });
-      if (order.kind === 'purchase' && base < billed) refuse(31, `More of line ${line.line} is billed`);
+      if (order.kind === 'purchase' && base < line.ordered && base < billed) refuse(31, `More of line ${line.line} is billed`);
       if (line.agreed && !order.isBeforeTax && line.taxRate !== line.agreed.taxRate && billed > 0n) refuse(31, `Line ${line.line} is billed: its tax rate stays ${line.agreed.taxRate ?? 'empty'}`);
       if (line.operation && base > moved({ order: id, line: line.line }).delivered) {
-        const { service, supplier, status } = stock.outside.operation(line.operation.order, line.operation);
+        const { service, supplier, status, product } = stock.outside.operation(line.operation.order, line.operation);
         if (service !== line.item || supplier !== order.partner) refuse(272, `${line.operation.order} has it done by ${supplier}, as ${service}`);
         if (status === 'finished' || status === 'cancelled') refuse(272, `${line.operation.order} is ${status}`);
+        // Half a piece could never be received, whatever decimals the service has.
+        if (base % stepOf(itemOf(product)) !== 0n) refuse(272, `${formatDecimal(base)} has more decimals than ${product}: a line that was confirmed so is set to what was received`);
       }
       return { line, perUnit, base };
     });
@@ -523,7 +525,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     set(order, { status: 'confirmed', revision: order.revision + 1, firstConfirmedAt: order.firstConfirmedAt ?? now() });
     if (order.kind === 'sales') {
       // Rule 85: an approval holds until a Confirm has a higher total.
-      if (order.approved !== null && billing.totalWithTax(id) > order.approved) set(order, { approved: null });
+      if (order.approved !== null && billing.totalToApprove(id) > order.approved) set(order, { approved: null });
       if (order.approved === null) billing.checkCredit(id);
     }
     for (const line of order.lines) cutToOpen(order, line);
@@ -1051,21 +1053,19 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
    */
   const lowQuantity = ({ item, warehouse }: { item: string; warehouse: string }) => {
     const level = known(stock.levels.get(keyOf(item, warehouse)), `the reorder level of ${item} in ${warehouse}`);
-    const step = stepOf(itemOf(item));
     const drafts = [
       ...allLines('purchase')
         .filter(({ order, line }) => order.status === 'draft' && !line.confirmed && line.request === null)
         .filter(({ line }) => line.item === item && line.warehouse === warehouse)
-        .map(({ order, line }) => ({ id: order.id, base: baseOf(line) ?? 0n })),
+        .map(({ order, line }) => ({ id: order.id, ...stock.asks(line) })),
       ...requests.asking(item, warehouse),
       ...stock.making.asking(item, warehouse),
-    ];
+    ].filter(({ exact }) => exact > 0n);
     const suggested = stock.lookAt(level)?.suggested ?? null;
     // A level that is not low asks for nothing, so there is nothing that a draft asks for already.
     if (suggested === null) return { quantity: 0n, asking: [] };
     // What remains is rounded up, not the suggestion before: a draft may ask for a part of a piece.
-    const left = drafts.reduce((rest, { base }) => rest - base, suggested);
-    return { quantity: left > 0n ? (left + step - 1n) / step * step : 0n, asking: drafts.map(({ id }) => id) };
+    return { quantity: stock.leftAfter(item, suggested, drafts), asking: drafts.map(({ id }) => id) };
   };
   /** Rule 47: whoever chooses an inactive supplier for all lines hears it before anything is made. */
   const checkChosen = (chosen: string | undefined) => {
@@ -1084,12 +1084,16 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     return [...bySupplier].flatMap(([partner, lines]) => parts(lines).map((some) => ({ partner, lines: some })))
       .map(({ partner, lines }, index) => saveOrder({ id: `${as}-${index + 1}`, kind: 'purchase', partner, lines }, by).id);
   };
+  /** The drafts that an answer names, where there are any. */
+  const named = (names: Record<'drafts' | 'partly', Set<string>>): { drafts?: string[]; partly?: string[] } =>
+    Object.fromEntries(Object.entries(names).filter(([, some]) => some.size > 0).map(([name, some]) => [name, [...some]]));
   /** Rule 47: Order on ticked reorder levels. */
   const orderLow = (ticked: { item: string; warehouse: string }[], as: string, chosen: string | undefined, by: PermissionSet[]) => {
     allow(by, 'write a purchase order');
     checkChosen(chosen);
     const left: Left[] = [];
     const drafts = new Set<string>();
+    const partly = new Set<string>();
     const wanted: { supplier: string; line: OrderLine }[] = [];
     for (const { item, warehouse } of ticked) {
       if (stock.planning.isPlanned(item)) {
@@ -1101,11 +1105,14 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       if (quantity <= 0n) {
         left.push({ item, warehouse, why: 'nothing left to order' });
         for (const id of asking) drafts.add(id);
-      } else if (supplier === undefined) left.push({ item, warehouse, why: 'no supplier' });
+        continue;
+      }
+      for (const id of asking) partly.add(id);
+      if (supplier === undefined) left.push({ item, warehouse, why: 'no supplier' });
       else wanted.push({ supplier, line: { item, warehouse, quantity: formatDecimal(quantity) } });
     }
     const made = saveDrafts(wanted, as, by);
-    return { made, ...(drafts.size > 0 ? { drafts: [...drafts] } : {}), ...(left.length > 0 ? { left } : {}) };
+    return { made, ...named({ drafts, partly }), ...(left.length > 0 ? { left } : {}) };
   };
 
   // ---- What stage 1's rules ask ----
@@ -1129,7 +1136,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     .filter(({ order, line }) => order.status !== 'cancelled' && line.operation?.order === id && line.operation.line === operation)
     .map(({ order, line }) => ({
       order: order.id, number: order.number, line: line.line, due: line.due, open: openOf(order, line), canBeConfirmed: order.status === 'draft',
-      waiting: order.status === 'draft' && !line.confirmed ? baseOf(line) ?? 0n : 0n,
+      waiting: order.status === 'draft' && !line.confirmed ? stock.asks(line) : NOTHING_ASKED,
     }));
 
   stock.outside.supplier = (code: string) => {
@@ -1290,7 +1297,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     calls,
     /** For `requests.ts`, `missing.ts`, `bills.ts`, `money.ts` and `quality.ts`. */
     inside: {
-      requests, free, saveDrafts, checkChosen, supplierFor, lowQuantity,
+      requests, free, saveDrafts, checkChosen, supplierFor, lowQuantity, named,
       customers, suppliers, supplierItems, saveOrder, orders, documents, orderOf, lineOf, asConfirmed, partnerOf, notTaken, allLines, moved, movedOn, isLive, openOf, findPrice, findTaxRate, amountOf, written, fits,
       reserveReceived, saveReturn, leftToReturn, refuseNothingLeft, reserverOf, addedBy, paysScrapOn, checkFits,
     },

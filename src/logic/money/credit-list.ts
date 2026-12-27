@@ -7,8 +7,8 @@ import { inWords } from './amounts.js';
 import { companyCurrency, ownOrganization } from './currency.js';
 import { exposureOf, inCompany, type Exposure } from './exposure.js';
 
-/** Rounded down, so that 100 % is said only of a limit that is reached. Of whole coins: 0.29 times 100 is a little less than 29. */
-const percent = (sum: number, limit: number, currency: string) => (limit > 0 ? Math.floor((Number(inCoins(sum, currency)) * 100) / Number(inCoins(limit, currency))) : 0);
+/** Never below zero: whoever has paid too much uses nothing. Rounded down, so that 100 % is said only of a limit that is reached. Of whole coins: 0.29 times 100 is a little less than 29. */
+const percent = (sum: number, limit: number, currency: string) => (limit > 0 && sum > 0 ? Math.floor((Number(inCoins(sum, currency)) * 100) / Number(inCoins(limit, currency))) : 0);
 
 /**
  * *Credit Limits* on the list of customers: everybody who has a limit or is on hold, with what counts against the limit now (rule 85 of docs/stages/03/design.md). Those who are nearest to it stand first, and

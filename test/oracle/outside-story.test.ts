@@ -63,7 +63,23 @@ describe('random stories of work done outside', () => {
       'order outside work: notReleased', 'post issue', 'receive', 'release', 'reopen purchase order', 'reopen work order', 'report', 'reverse issue', 'reverse receipt', 'reverse report', 'send', 'send: drafts',
       'write issue', 'write purchase order',
     ]);
-    expect([...met].map(Number).sort((a, b) => a - b)).toEqual([8, 10, 18, 30, 32, 34, 35, 106, 107, 108, 110, 114, 115, 271, 272, 274, 277]);
+    expect([...met].map(Number).sort((a, b) => a - b)).toEqual([8, 10, 18, 30, 32, 34, 35, 42, 106, 107, 108, 110, 114, 115, 271, 272, 274, 277]);
+  });
+
+  it('with half pieces leave what the design promises, and find a draft for a part of a piece', () => {
+    let found = 0;
+    for (const seed of SEEDS) {
+      settle();
+      for (const step of outsideStory({ seed, halves: true })) {
+        const answer = playOutside(model, step);
+        if (answer?.ok && 'partly' in answer && answer.partly!.some((id) => model.order(id).lines.some(({ quantity }) => Number(quantity) % 1 !== 0))) {
+          found++;
+          for (const id of answer.made ?? []) for (const { quantity } of model.order(id).lines) expect(Number(quantity) % 1, JSON.stringify(step)).toBe(0);
+        }
+        expect([...brokenOutside(outsideBooksOf(model)), ...brokenInMaking(makingBooksOf(model))], JSON.stringify(step)).toEqual([]);
+      }
+    }
+    expect(found).toBeGreaterThan(SEEDS.length);
   });
 
   it('with inspections meet what follows for the purchase order', () => {

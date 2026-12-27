@@ -8,7 +8,7 @@
  * What an order has issued, taken, made and scrapped is added up from the documents in force when it is asked for. Only what the last
  * Release set is kept, *to make* and *required*, and *reserved*.
  */
-import { formatDecimal, parseDecimal, PLACES } from './decimal';
+import { exactly, formatDecimal, parseDecimal, PLACES } from './decimal';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
 import {
   compare, keyOf, refuse, type Again, type Batch, type Broken, type Change, type Day, type Decimal, type Done, type ForRef, type ReceivedBy, type ReceivedWork, type Releases, type Reserver,
@@ -1075,8 +1075,10 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     if (hold !== undefined) {
       return mine.find((material) => outOf(order, material, hold) - sum(placed.filter((one) => one.material === material.line && one.hold === hold).map((one) => one.base)) >= base);
     }
-    const already = ({ line }: StoredMaterial) => sum(placed.filter((one) => one.material === line && one.batch === batch).map((one) => one.base));
-    return mine.find((material) => (moved(order, material).byBatch.get(batch)?.used ?? 0n) - already(material) >= base);
+    const already = ({ line }: StoredMaterial) => sum(placed.filter((one) => one.material === line && one.batch === batch && one.hold === undefined).map((one) => one.base));
+    // Without a hold: beyond what holds have out with it (rule 214).
+    const outFromHolds = (material: StoredMaterial) => sum(outWith(order, material).filter((one) => one.batch === batch).map(({ out }) => out));
+    return mine.find((material) => (moved(order, material).byBatch.get(batch)?.used ?? 0n) - outFromHolds(material) - already(material) >= base);
   };
   /** Rule 113: no material, and no batch of it, is used less than zero, nor by rule 214 less than holds have out with it. */
   const checkUsed = (order: StoredOrder) => {
@@ -1131,7 +1133,11 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
       let material = line.material ?? placeFor(order, kind, goods, posted)?.line;
       if (material === undefined) {
         if (kind === 'return' && line.hold !== undefined) return refuse(214, `${line.hold} has less than that out with ${order.id}`);
-        if (kind === 'return') return refuse(110, `${order.id} has no line that used so much ${line.item}`);
+        if (kind === 'return') {
+          const outFrom = [...new Set(order.materials.filter(({ item }) => item === line.item).flatMap((one) => outWith(order, one)).filter((one) => one.batch === goods.batch && one.out > 0n).map(({ hold }) => hold))];
+          if (outFrom.length > 0) refuse(214, `No line of ${order.id} used so much ${line.item} beyond what is out from ${outFrom.join(', ')}: *Return* makes the line for them`, { outFrom });
+          return refuse(110, `${order.id} has no line that used so much ${line.item}`);
+        }
         if (order.materials.length >= MOST_MATERIALS) refuse(110, `${order.id} has ${MOST_MATERIALS} materials already`);
         material = order.lastLine + 1;
         const added: StoredMaterial = {
@@ -1602,7 +1608,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
       return all - sum(needed) + (order.product === item && order.to === warehouse ? openOf(order) : 0n);
     }, 0n)),
     asking: (item, warehouse) => (!countsInLevels() ? [] : [...orders.values()]
-      .filter((order) => isNeverReleased(order) && order.product === item && order.to === warehouse).map(({ id, quantity }) => ({ id, base: quantity }))),
+      .filter((order) => isNeverReleased(order) && order.product === item && order.to === warehouse).map(({ id, quantity }) => ({ id, exact: exactly(quantity) }))),
     waiting: () => (!connected ? [] : allMaterials()
       .filter(({ order }) => order.status === 'released' && order.reserve === 'when released' && isNear(order)).filter((one) => stillNeeded(one) > one.material.reserved).map(waitingOf)),
     material: ({ order: id, line: number }): Reserver => {
@@ -1620,7 +1626,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     operation: (id: string, by: { number: number } | { line: number }) => {
       const order = orderOf(id);
       const { line, number, service, supplier } = 'line' in by ? byLine(order, by.line) : operationOf(order, by.number);
-      return { line, number, service, supplier, status: order.status, to: order.to };
+      return { line, number, service, supplier, status: order.status, to: order.to, product: order.product };
     },
     numberOf: ({ order, line }: { order: string; line: number }) => orders.get(order)?.operations.find((one) => one.line === line)?.number ?? null,
     report: ({ id, order, operation, date, received, good, scrapped, reason, batch, anyway = false }: ReceivedWork) => {

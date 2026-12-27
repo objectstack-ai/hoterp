@@ -4,6 +4,8 @@ import type { AppObjectName, BodyApi, BodyObjectApi } from '@objectstack/spec/da
 export interface Ctx {
   api: BodyApi;
   timezone: string;
+  /** The currency of the organization that it runs for, when one is chosen. `companyCurrency` of exchange-rates.ts asks it. */
+  currency?: string;
   user?: { id?: string; systemPermissions?: string[]; organizationId?: string | null } | null;
   session?: { isSystem?: boolean; organizationId?: string | null } | null;
 }
@@ -18,6 +20,8 @@ export interface LineHook extends Ctx {
   previous: any;
   /** Set when the platform empties a link because the record it names is deleted. */
   referentialFieldClear?: unknown;
+  /** Set when the platform deletes a line because its document is deleted. A person who deletes the line itself cannot set it. */
+  referentialCascadeDelete?: unknown;
 }
 
 /** An object whose name is known only when the function runs. Its fields are not checked: write `ctx.api.object('erp_…')` wherever the name is known. */

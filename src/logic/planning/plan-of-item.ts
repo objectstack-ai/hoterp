@@ -36,7 +36,7 @@ export const planOfItem = async (_input: unknown, ctx: ActionContext<'erp_item',
   const [sales, purchases, requests, workOrders, materials] = [
     idMap(input.sales_order_lines), idMap(input.purchase_order_lines), idMap(input.purchase_request_lines), idMap(input.work_orders), idMap(input.work_order_materials),
   ];
-  const makers = await byId(ctx, 'erp_item', input.standing!.map((one) => one.item), ['code']);
+  const makers = idMap(input.items);
   const nameOf: Record<PlanRow['kind'], (id: string) => string> = {
     stock: () => text.stock,
     minimum: () => text.minimum,
@@ -54,21 +54,24 @@ export const planOfItem = async (_input: unknown, ctx: ActionContext<'erp_item',
   const open = await allOf(ctx, 'erp_suggestion', { item: item.id, status: 'open' }, ['warehouse', 'quantity', 'start_on']);
   const suggestions = open.map(({ warehouse, quantity, start_on }) => {
     const start = dayText(start_on);
-    return { place: warehouse!, name: text.suggested, quantity: whole(quantity), day: later(start < today ? today : start, Number(item.days_to_get_it ?? 0)) };
+    return { place: warehouse!, name: () => text.suggested, quantity: whole(quantity), day: later(start < today ? today : start, Number(item.days_to_get_it ?? 0)) };
   });
   const places = await byId(ctx, 'erp_warehouse', [...plan.items.map(({ place }) => place), ...suggestions.map(({ place }) => place)], ['code']);
+  // Of a screw that goes into thousands of products only the rows that are shown get their words.
+  let count = 0;
   const rows: { day: string; document: string; comes: number | null; needed: number | null; balance: number; warehouse: string }[] = [];
   for (const place of [...places.keys()].sort((a, b) => Number(b === input.settings.main_warehouse) - Number(a === input.settings.main_warehouse) || compare(places.get(a)!.code!, places.get(b)!.code!))) {
     const known = plan.items.find((one) => one.place === place)?.rows ?? [{ kind: 'stock', id: null, quantity: 0, day: today }];
-    const named = known.filter(({ kind, quantity }) => quantity !== 0 || kind === 'stock').map((row) => ({ ...row, name: nameOf[row.kind](row.id!) }));
+    const named = known.filter(({ kind, quantity }) => quantity !== 0 || kind === 'stock').map(({ kind, id, quantity, day }) => ({ name: () => nameOf[kind](id!), quantity, day }));
     const isNeed = ({ quantity }: { quantity: number }) => quantity < 0;
     // On one day what comes stands before what is needed.
     const byDay = [...named.filter((row) => !isNeed(row)), ...suggestions.filter((one) => one.place === place), ...named.filter(isNeed)].sort((a, b) => compare(a.day, b.day));
     let balance = 0;
     for (const { day, name, quantity } of byDay) {
       balance += quantity;
-      rows.push({ day, document: name, comes: quantity < 0 ? null : fromWhole(quantity), needed: quantity < 0 ? fromWhole(-quantity) : null, balance: fromWhole(balance), warehouse: places.get(place)!.code! });
+      if (++count > MOST_ROWS) continue;
+      rows.push({ day, document: name(), comes: quantity < 0 ? null : fromWhole(quantity), needed: quantity < 0 ? fromWhole(-quantity) : null, balance: fromWhole(balance), warehouse: places.get(place)!.code! });
     }
   }
-  return { rows: rows.slice(0, MOST_ROWS), more: rows.length > MOST_ROWS ? String(rows.length - MOST_ROWS) : undefined };
+  return { rows, more: count > MOST_ROWS ? String(count - MOST_ROWS) : undefined };
 };

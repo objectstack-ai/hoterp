@@ -821,6 +821,44 @@ describe('more on planning', () => {
     }
   });
 
+  it('EX-05-117 half a piece on a draft', () => {
+    const look = (quantity: number, unit?: string) => {
+      expect(model.planning.saveRequest('R', [{ item: 'PIN', warehouse: 'MAIN', quantity, unit, neededBy: T(10) }])).toEqual(OK);
+      run();
+      return [suggested('PIN'), messages()];
+    };
+    needs([10, 10]);
+    expect(look(2.5)).toEqual([[['PIN', 8, 10, 5]], []]);
+    expect(look(3)).toEqual([[['PIN', 7, 10, 5]], []]);
+    expect(look(1, 'box')).toEqual([[['PIN', 10, 10, 5]], []]);
+    model.planning.deleteRequest('R');
+    draftBrings('P', 2.5, 10);
+    run();
+    expect([suggested('PIN'), messages()]).toEqual([[['PIN', 8, 10, 5]], []]);
+  });
+
+  it.each([[8, true], [9, false]])('EX-05-129 more decimals than anybody reads, too early after %d days: %s', (tooEarly, isToo) => {
+    expect(model.saveUnit('PIN', 'pack', '2.5')).toEqual(OK);
+    expect(model.planning.saveSettings({ main: 'MAIN', tooEarly })).toEqual(OK);
+    needs([10, 10]);
+    expect(model.planning.saveRequest('R', [{ item: 'PIN', warehouse: 'MAIN', quantity: '1.00001', unit: 'pack', neededBy: T(1) }])).toEqual(OK);
+    run();
+    expect(suggested('PIN')).toEqual([['PIN', 8, 10, 5]]);
+    const early = model.planning.messages().filter(({ kind }) => kind === 'too early');
+    // With all its decimals: what the plan shows is rounded to five (rule 255), and the model does not say that yet.
+    expect(early.map(({ quantity, day, would }) => [quantity, day, would])).toEqual(isToo ? [['2.500025', T(1), T(10)]] : []);
+  });
+
+  it('255 lines of drafts are added up exactly, and only the suggestion is rounded', () => {
+    expect(model.saveUnit('PIN', 'pack', '2.5')).toEqual(OK);
+    needs([10, 10]);
+    // 2.500025 and 2.499975 pins: 5 together.
+    const lines = ['1.00001', '0.99999'].map((quantity) => ({ item: 'PIN', warehouse: 'MAIN', quantity, unit: 'pack', neededBy: T(10) }));
+    expect(model.planning.saveRequest('R', lines)).toEqual(OK);
+    run();
+    expect(suggested('PIN')).toEqual([['PIN', 5, 10, 5]]);
+  });
+
   it('EX-05-111 a request ordered to two places', () => {
     const look = (...drafts: [item: string, quantity: number, warehouse: string | undefined][]) => {
       beginPlanning();

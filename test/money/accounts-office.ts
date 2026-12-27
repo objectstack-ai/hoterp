@@ -14,14 +14,14 @@ export interface BillLineOf {
 
 /** Bills, payments and what they wrote, each before what it names. */
 export const MONEY_RECORDS = [
-  'erp_receivable_entry', 'erp_payable_entry', 'erp_customer_payment_line', 'erp_supplier_payment_line', 'erp_customer_payment', 'erp_supplier_payment', 'erp_receivable', 'erp_payable',
-  'erp_sales_bill_tax', 'erp_purchase_bill_tax', 'erp_sales_bill_line', 'erp_purchase_bill_line', 'erp_sales_bill', 'erp_purchase_bill',
+  'erp_receivable_entry', 'erp_payable_entry', 'erp_customer_payment_line', 'erp_supplier_payment_line', 'erp_customer_payment', 'erp_supplier_payment',
+  'erp_sales_bill_tax', 'erp_purchase_bill_tax', 'erp_sales_bill_line', 'erp_purchase_bill_line', 'erp_sales_bill', 'erp_purchase_bill', 'erp_receivable', 'erp_payable',
 ];
 const EMPTIED_LAST = ['erp_tax_rate', 'erp_payment_terms', 'erp_bill_category', 'erp_money_account', 'sys_exchange_rate'];
 
 type Room = Pick<Awaited<ReturnType<typeof openOrderroom>>, 'create' | 'idOf' | 'know' | 'rows'>;
 /** What every office does, whether the app runs in the test or on PostgreSQL: rates, terms, bills and payments by the names the examples use. */
-const accountsOffice = ({ create, idOf, know, rows }: Room) => {
+export const accountsOffice = ({ create, idOf, know, rows }: Room) => {
   let openings = 930;
   const drafts = (object: 'erp_sales_bill' | 'erp_purchase_bill', party: 'customer' | 'supplier') => async (
     { with: code = party === 'customer' ? 'NORTH' : 'MILL', lines = [], ...others }: { with?: string; lines?: BillLineOf[]; [field: string]: unknown }, by: Role | User = 'accounts',
@@ -57,13 +57,18 @@ const accountsOffice = ({ create, idOf, know, rows }: Room) => {
   };
 };
 
+/** Without a currency of the company nothing can be billed. */
+export const chooseDollars = async ({ stack }: Pick<Awaited<ReturnType<typeof openOrderroom>>, 'stack'>) => {
+  const set = await stack.raw('/api/settings/localization', {
+    method: 'PUT', headers: { authorization: `Bearer ${await stack.signIn()}`, 'content-type': 'application/json' }, body: JSON.stringify({ currency: 'USD' }),
+  });
+  assert.ok(set.ok, await set.text());
+};
+
 /** The company of stages 1 and 2, whose currency is USD, with what Accounts needs. */
 export const openAccountsOffice = async (...app: Parameters<typeof openOrderroom>) => {
   const room = await openOrderroom(...app);
-  const set = await room.stack.raw('/api/settings/localization', {
-    method: 'PUT', headers: { authorization: `Bearer ${await room.stack.signIn()}`, 'content-type': 'application/json' }, body: JSON.stringify({ currency: 'USD' }),
-  });
-  assert.ok(set.ok, await set.text());
+  await chooseDollars(room);
   const { idOf, know } = room;
   const engine = room.stack.kernel.getService<any>('objectql');
 

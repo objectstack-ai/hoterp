@@ -2,7 +2,7 @@ import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { forMaterial, namesOneOfThem } from './making.js';
 import { LONGEST_DESCRIPTION } from './longest-description.js';
-import { lineValidations, orderedItem, orderLinesToPick, requestQuantities } from './order-lines.js';
+import { lineValidations, orderedItem, orderLinesToPick, requestQuantities, searchText } from './order-lines.js';
 
 const { line_number, item, item_code, description, quantity, unit, base_units_per_unit, base_quantity, base_unit, warehouse } = orderedItem();
 
@@ -16,7 +16,9 @@ export const PurchaseRequestLine = ObjectSchema.create({
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'name',
+  searchableFields: ['search_text', 'description'],
   relatedLists: [{ list: 'erp_purchase_order_line', label: 'Ordered for It' }, '*'],
+  // A picker shows the first two after the name, as far as they fit beside it.
   highlightFields: ['item', 'open_quantity', 'needed_by', 'description', 'warehouse', 'sales_order_line'],
   fieldGroups: [
     {
@@ -30,8 +32,8 @@ export const PurchaseRequestLine = ObjectSchema.create({
     { key: 'quantities', label: 'In Base Units', fields: ['ordered_quantity', 'open_quantity'] },
   ],
   fields: {
-    // A purchase order line picks it by this.
-    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.purchase_request.request_number + ' · ' + string(record.line_number)` },
+    // A purchase order line picks it by this. A picker is narrow and keeps only the name whole, so the item is in it.
+    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.purchase_request.request_number + ' · ' + string(record.line_number) + ' · ' + record.item.?code.orValue(coalesce(record.description, ''))` },
     purchase_request: {
       type: 'master_detail',
       label: 'Request',
@@ -65,6 +67,8 @@ export const PurchaseRequestLine = ObjectSchema.create({
     // Rule 128: the same for a material of a work order.
     work_order_material: forMaterial('The material this is needed for. The purchase order gets the link too.'),
     ...requestQuantities,
+    // For who picks the line on a purchase order. Submit and *Set Item* write it.
+    search_text: searchText,
   },
   validations: [
     ...lineValidations,

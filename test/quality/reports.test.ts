@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { QualityHome } from '../../src/dashboards/quality-home.dashboard';
-import { HoldReasons, SupplierQuality } from '../../src/reports/quality.report';
+import { HoldReasons, SupplierQuality, WorkshopQuality } from '../../src/reports/quality.report';
 import type { Role } from '../fixtures/stock-company';
 import { openHeldRoom, type HeldRoom } from './held-room';
 
@@ -146,7 +146,7 @@ describe('What the reports and the overview of quality count', () => {
   });
 
   // Everybody who reads inspections and holds, by the role table of the design. An answer of the platform is the same for a report and for what an agent asks.
-  it.each([SupplierQuality, HoldReasons])('$label is for who reads inspections and holds', async (report) => {
+  it.each([SupplierQuality, WorkshopQuality, HoldReasons])('$label is for who reads inspections and holds', async (report) => {
     const answers = Object.fromEntries(await Promise.all((['employee', 'masterData', 'technician', 'clerk', 'inspector', 'qualityManager', 'production', 'purchasing', 'sales'] as const).map(
       async (role) => [role, (await query(role, report)).status])));
     expect(answers).toEqual({ employee: 403, masterData: 403, technician: 403, clerk: 200, inspector: 200, qualityManager: 200, production: 200, purchasing: 200, sales: 200 });

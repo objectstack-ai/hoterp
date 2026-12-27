@@ -16,7 +16,7 @@ export const Deliver = defineAction({
   order: 2,
   locations: ['record'],
   requiredPermissions: ['erp_enter_deliveries'],
-  visible: P`record.status == 'confirmed'`,
+  visible: P`record.status == 'confirmed' && record.delivered != 'all'`,
   description: 'Makes a draft delivery of what can leave now, one for each warehouse.',
   successMessage: '{{ result.drafts }} is a draft with what can leave now.',
   outcomeMessages: {

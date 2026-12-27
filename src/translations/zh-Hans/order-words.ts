@@ -52,6 +52,13 @@ export const movedLine: Fields = {
   replacement_wanted: { label: '要求补货', help: '退回的数量会重新计入订单，等待补货。' },
 };
 
+/** The order of a line, and what the tabs of the order say of the line's document. */
+export const orderOfLine = (order: 'purchase_order' | 'sales_order'): Fields => ({
+  [order]: { label: '订单', help: '取自订单行。' },
+  document_date: { label: '日期' },
+  document_status: { label: '状态', options: { draft: '草稿', posted: '已过账', reversed: '已冲销', reversal: '冲销单' } },
+});
+
 /** What both orders keep. */
 export const orderFields = {
   order_number: { label: '单号' },
