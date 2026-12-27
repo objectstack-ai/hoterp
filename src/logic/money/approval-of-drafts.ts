@@ -35,8 +35,9 @@ const lineSaved = async (ctx: Ctx & Hook, of: Approved) => {
   const line = ctx.event === 'afterDelete' ? (ctx.previous as Row) : recordOf(ctx);
   const id = line[of.field] as string;
   if (ctx.event === 'afterInsert') {
-    const document = await rowsOf(ctx, of.object).findOne({ where: { id }, fields: ['id', 'last_line_number'] });
-    if (Number(line.line_number) < Number(document?.last_line_number)) return;
+    // On a bill the hook runs only for new lines without goods (src/hooks/money-approval.hook.ts), so the last of those says it.
+    const without_goods = of.object === 'erp_purchase_bill' ? { order_line: null, movement_line: null } : {};
+    if (await rowsOf(ctx, `${of.object}_line`).findOne({ where: { [of.field]: id, line_number: { $gt: line.line_number }, ...without_goods }, fields: ['id'] })) return;
   }
   await sayApproval(ctx, of, id);
 };

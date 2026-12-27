@@ -324,6 +324,22 @@ describe('Approvals', () => {
       expect(await ask('accounts', 'DELETE', `${BILL}/${bill.id}`)).toMatchObject(POSTED);
     });
 
+    it('lines that come at once, the last of them for goods', async () => {
+      await above({ bills: 1000 });
+      const order = await bills.bought({ lines: [{ item: 'DESK', quantity: 5, price: 100 }] });
+      await bills.came(order.lines[0], 5);
+      const [bill] = await bills.made(bills.bill(order));
+      expect(await says(bill, BILL)).toBe('not_needed');
+      const [goodsLine] = await bills.billLines(bill);
+      await change(`${BILL}_line`, goodsLine.id, { quantity: 2 });
+      const freight = { purchase_bill: bill.id, category: office.idOf('Freight'), quantity: 1, price: 600 };
+      const more = { purchase_bill: bill.id, order_line: order.lines[0], quantity: 3, price: 100 };
+      const operations = [freight, freight, more].map((data) => ({ object: `${BILL}_line`, action: 'create', data }));
+      expect(await office.call('accounts', 'POST', '/batch', { operations, atomic: true })).toMatchObject({ ok: true });
+      expect(await bills.billLines(bill)).toHaveLength(4);
+      expect(await says(bill, BILL)).toBe('needed');
+    });
+
     it('Pay and Propose say it on what they made', async () => {
       const bill = await owed(1500);
       await above({ payments: 1000 });

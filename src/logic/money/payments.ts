@@ -231,15 +231,16 @@ const propose = (ctx: Ctx, side: Side, id: string): Promise<{ outcome?: 'used_up
     if (lines.length + added.length >= 500) { full = true; break; }
     const coins = free < left ? free : left;
     left -= coins;
-    added.push({ [of.field]: id, [of.party]: party, line_number: ++line_number, [of.open_item]: item.id, amount: fromCoins(coins, currency) });
+    added.push({ [of.field]: id, line_number: ++line_number, [of.open_item]: item.id, amount: fromCoins(coins, currency) });
   }
   if (!added.length && !full) {
     const params = { party: (await rowsById(ctx, `erp_${of.party}`, [party], ['name'])).get(party)?.name ?? '', currency };
     if (drafts.size) refuseAll('NOTHING_TO_PAY', [{ reason: 'drafts', params: { drafts: [...drafts].sort().join(', ') } }], params, null);
     throw { code: 'NOTHING_TO_PAY', params };
   }
-  // Numbered, so that the hook of the line has nothing to do for them.
+  // Numbered, and whose they are only afterwards, so that the hooks of the line have nothing to do for them.
   for (const some of inChunks(added, 100)) await Line.insert(some);
+  if (added.length) await Line.update({ [of.party]: party }, { multi: true, where: { [of.field]: id, [of.party]: null } });
   await Payment.update({ last_line_number: line_number }, { multi: true, where: { id } });
   await sayApproval(ctx, side === 'sales' ? APPROVED_CUSTOMER_PAYMENT : APPROVED_SUPPLIER_PAYMENT, id);
   return full ? { outcome: 'full' as const } : {};
