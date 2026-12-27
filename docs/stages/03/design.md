@@ -872,10 +872,11 @@ main in first. This one lands after that of production's main part (4A).
 
 On the acceptance machine with stage 2's volume, 100,000 bills and 200,000 entries: posting a bill of 20 lines within 1 second, of
 100 within 4, of 500 within 15; a payment for 100 bills within 4; a posted receipt of stage 2 keeps its limits; ageing within
-2; a statement of up to 2,000 rows within 2, where a row is a document of the period or one that is open from before it, and
-one that is both counts once; stock value on a day within 2; the running month in figures within 10. A run of the costing job
-values 500 items with 5,000 changed rows within 60 seconds, and the first valuation of 1,000,000 ledger rows is done within 2
-hours beside normal work. These are targets, not measurements.
+2; a statement of up to 1,500 rows within 2, where a row is a line of the period or one of what is open at its end, and a
+bill that is both counts once (one with more rows, up to 2,000 of each kind, is made too and takes longer); stock value on a
+day within 2; the running month in figures within 10. A run of the costing job values 500 items with 5,000 changed rows
+within 60 seconds, and the first valuation of 1,000,000 ledger rows is done within 2 hours beside normal work. These are
+targets, not measurements.
 
 ## Choices this design makes
 

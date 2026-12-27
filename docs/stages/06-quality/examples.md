@@ -1346,8 +1346,8 @@ pressed on the receipt. Somebody changes the draft to 100 and posts it. They set
 on the hold, a line of 92 PANEL for the same order line is added to its draft by hand, and it is posted. The line is deleted, and both drafts
 are posted.
 
-In another case 100 PANEL come from Board Mill without an order, 8 are rejected, and *Return to Supplier* 8 is pressed. A line of 92 PANEL
-without a hold is added to its draft, and it is posted.
+In another case 100 PANEL come from Board Mill without an order into MAIN, where 20 others lie as well, 8 are rejected, and *Return to
+Supplier* 8 is pressed. A line of 92 PANEL without a hold is added to its draft, and it is posted.
 
 **Answer.** *Return* offers 92. The return of 100 is refused, though 112 are usable: 8 of that receipt line are held. The message names the
 hold. The draft with the added line is refused: Post names line 2 and says that a return only has lines of the document it returns. After both

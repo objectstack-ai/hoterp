@@ -362,7 +362,8 @@ Clerk*, *Stock Manager* and stage 4's *Fetches Materials*) and *Decide on held g
 - *Fetches Materials* reads inspections and holds, with their checks and decisions, as *Shop Floor* does, but no plans: whoever puts goods aside can open what
   they put aside, and whoever is refused goods can open what the refusal names.
 - Whoever reads which plan an item or an operation has reads the plan too, because the platform shows a name only to who may read what it
-  names. So Purchasing reads the plan with its instructions, but not its checks.
+  names. So Purchasing and Master Data read the plan with its instructions, but not its checks. What was checked on an inspection, with its
+  limits, is read by whoever reads inspections.
 - An inspector may inspect what they made themselves. A company that does not want that gives the two positions to different people.
 - Whoever keeps master data (stage 1) edits items as before and reads their plans; the quality manager sets the plans without editing the
   rest of an item. A set can be given single fields of an item. Whoever holds it together with a set of the customer's own that names no
@@ -510,7 +511,7 @@ changes above.
 | Many rows written in one call, each with its own values ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)) | nothing new: *waiting* goes with the balance's own write |
 | A picture in the grid of lines: once it is sent, the grid puts every line back as it was when the picture was chosen, and a save while it is being sent loses it ([#45351](https://github.com/objectstack-ai/objectstack/issues/45351), [#45230](https://github.com/objectstack-ai/objectstack/issues/45230)) | the table of rows has no picture; it is taken on the page of a row |
 | One list on a dashboard over two objects | scrap of the last 30 days on *Production Overview* is two lists: what reports scrapped, and what decisions scrapped |
-| Hiding a field without taking the buttons whose handler reads it ([#46075](https://github.com/objectstack-ai/objectstack/issues/46075)) | *Sales* and *Fetches Materials*, who read no plans, see *Restricted record* as the plan of an operation and of an inspection. They get its id and nothing else of it |
+| Hiding a field without taking the buttons whose handler reads it ([#46075](https://github.com/objectstack-ai/objectstack/issues/46075)) | whoever may open a record, but not the one that a field of it names, sees *Restricted record* in that field, gets its id and cannot open it. *Sales* and *Fetches Materials* see it as the plan of an operation and of an inspection, *Shop Floor* as the supplier of an inspection |
 | A size for the pictures that `record:details` prints: they come out 9 mm wide | card 6 waits for it, or says how the complaint prints them large |
 
 **Tried in the skeleton PR** ([#253](https://github.com/objectstack-ai/hoterp/pull/253)), which brings its answers into
@@ -540,12 +541,12 @@ after that of 4A, wherever stage 3's stands then, and 6Q-2 has one of its own fo
 
 ## Speed the stage is held to
 
-On the acceptance machine with stage 1's volume and 100,000 inspections: a receipt of 20 inspected lines posts within 1 second, and within
-1.3 while the platform seals its audit log, until a pass with nothing to seal costs nothing there
-([#46043](https://github.com/objectstack-ai/objectstack/issues/46043)), and one of 500 within 18; Start and Finish within 1; the lists open
-within 2. Every other target stays as it is. These are targets, not measurements. For 20 lines it is stage 2's own target for Post: for
-lines bought for sales orders the skeleton PR measured 0.9 to 1.3 s with inspections and 1.0 to 1.2 s without, so what is missing there is
-missing in stage 2.
+On the acceptance machine with stage 1's volume and 100,000 inspections: a receipt of 20 inspected lines posts within 1 second, and one of
+500 within 18; Start and Finish within 1; the lists open within 2. Every other target stays as it is. These are targets, not measurements.
+One exception, until the platform is repaired ([#46043](https://github.com/objectstack-ai/objectstack/issues/46043)): while it seals its
+audit log, which it does every few minutes, 20 inspected lines may take 1.3 seconds. For the rest, 20 lines have stage 2's own target for
+Post: for lines bought for sales orders the skeleton PR measured 0.9 to 1.3 s with inspections and 1.0 to 1.2 s without, so what is missing
+there is missing in stage 2.
 
 ## Choices this design makes
 
