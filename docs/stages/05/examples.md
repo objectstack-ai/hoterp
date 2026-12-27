@@ -1415,9 +1415,9 @@ Rules 255, 258, 261.
 
 ### EX-05-130 The product was given up after the run
 
-The plan suggests to make 30 FRAM, and to order 120 BOLT for them, which nothing else needs. FRAM is made inactive. Nobody presses *Calculate*. BOLT is ticked,
-*Request*.
+FRAM is made from 4 BOLT, which are bought; neither has a minimum. A customer needs 30 FRAM on T+20. The plan suggests to make 30 FRAM, and to order 120 BOLT for
+them. FRAM is made inactive. Nobody presses *Calculate*. BOLT is ticked, *Request*. In another case FRAM stays active and is planned by level instead.
 
-**Answer.** Refused, and nothing is requested: FRAM asks for nothing any more. After *Calculate* neither is suggested.
+**Answer.** Refused, and nothing is requested: FRAM asks for nothing any more. After *Calculate* neither is suggested. In the other case the same.
 
-Rules 260, 263, 264.
+Rules 251, 260, 263, 264.
