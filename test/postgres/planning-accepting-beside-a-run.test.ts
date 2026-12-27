@@ -16,18 +16,29 @@ describe('accepting what the plan suggests while a run writes', () => {
     for (let round = 1; round <= ROUNDS; round++) {
       const ids = await suggested(round);
       await daysLater(round);
-      const answers: Answer[] = [];
+      const presses: { ids: string[]; answer: Answer }[] = [];
+      const press = async (buyer: (typeof buyers)[number], ticked: string[]) => void presses.push({ ids: ticked, answer: await order(buyer, ticked) });
       await Promise.all([
         run(),
         // Two have the same ten each.
         ...buyers.slice(0, 10).map(async (buyer, i) => {
           await later(Math.random() * 1_800);
-          answers.push(await order(buyer, ids.slice((i % 5) * 10, (i % 5) * 10 + 10)));
+          await press(buyer, ids.slice((i % 5) * 10, (i % 5) * 10 + 10));
         }),
       ]);
-      const { ok = 0, PLAN_IS_BEING_WRITTEN = 0, SUGGESTIONS_NOT_ACCEPTED = 0, ...others } = outcomes(answers);
+      // And somebody whose list is older than the new plan, which has no suggestion any more that was accepted before it.
+      const first = presses.find(({ answer }) => answer.ok);
+      if (first) await press(buyers[10], first.ids);
+      const answers = presses.map(({ answer }) => answer);
+      // The platform misses a ticked suggestion that is gone before the button runs, and refuses the whole press (src/docs/erp_planning_accepting.md). That is right only for ten that
+      // somebody else has ordered in this round and that the new plan has taken away, all of them. ⛔ Otherwise it is a fault.
+      for (const { ids: ticked } of presses.filter(({ answer }) => answer.code === 'RECORD_NOT_FOUND')) {
+        expect(presses.filter(({ ids: others, answer }) => answer.ok && String(others) === String(ticked)), 'ordered by somebody else, once').toHaveLength(1);
+        expect(await room.app.database.query(`select id from erp_suggestion where id in (${ticked.map((id) => `'${id}'`).join(', ')})`), 'still there').toEqual([]);
+      }
+      const { ok = 0, RECORD_NOT_FOUND = 0, PLAN_IS_BEING_WRITTEN = 0, SUGGESTIONS_NOT_ACCEPTED = 0, ...others } = outcomes(answers);
       expect(others).toEqual({});
-      for (const [what, times] of Object.entries({ ok, PLAN_IS_BEING_WRITTEN, SUGGESTIONS_NOT_ACCEPTED })) count[what] = (count[what] ?? 0) + times;
+      for (const [what, times] of Object.entries({ ok, PLAN_IS_BEING_WRITTEN, SUGGESTIONS_NOT_ACCEPTED, RECORD_NOT_FOUND })) count[what] = (count[what] ?? 0) + times;
       expect(linesOf(answers)).toEqual(Array(ok).fill(10));
       // The run has read again whatever was accepted while it read: so its plan and the drafts are what is needed, without another run.
       expect(await everything(), `round ${round}`).toEqual(asNeeded());
@@ -39,5 +50,6 @@ describe('accepting what the plan suggests while a run writes', () => {
     }
     console.log(`${ROUNDS} rounds of ten who order beside a run: ${JSON.stringify(count)}`);
     expect(count.ok).toBeGreaterThan(ROUNDS);
+    expect(count.RECORD_NOT_FOUND).toBeGreaterThan(0);
   }, 600_000);
 });
