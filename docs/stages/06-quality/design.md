@@ -293,9 +293,9 @@ a hold can be written at any time, also after it is decided.
      back: that one is reversed first, and before it the return (rule 214). Where neither can be reversed, because the goods that came back
      were decided since, the refusal of a receipt says so and names the way that is left: a return to the supplier (rule 38), which takes the
      goods out and leaves the papers as they are. The refusal of a customer's return says so too and names its way: the return stays, and the
-     goods go out again on a delivery for the order, whose line first gets that much more where no replacement was wanted. Goods that were
-     accepted are ordinary stock, so rules 6, 14, 42 and 204 decide whether they are still there. A draft that names a cancelled hold cannot
-     be posted any more.
+     goods go out again on a delivery for the order, whose line first gets that much more where no replacement was wanted. That is for Sales,
+     and rule 85 holds for it. Goods that were accepted are ordinary stock, so rules 6, 14, 42 and 204 decide whether they are still there. A
+     draft that names a cancelled hold cannot be posted any more.
 217. **Counting.** What waits or is held is on hand and is counted with the rest. A count that would leave less on hand than waits and is
      held is refused and names the lines with their inspections and holds. When such goods really are gone, the inspection is finished with
      them rejected, and the quality manager scraps them from the hold with a note that they were not there. That is a correction, so the

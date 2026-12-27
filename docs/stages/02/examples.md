@@ -1597,7 +1597,7 @@ Rules 2, 47, 49.
 ### EX-02-147 A warehouse for the lines without one
 
 A submitted request has four lines: 10 DESK without a warehouse; 500 SCREW for STORE; one TRANSPORT, a service, without a warehouse; 6 CHAIR
-without a warehouse, which a draft purchase order for MAIN, written by hand, names already. All four are ticked, *Order*, with a supplier and
+without a warehouse, which a draft purchase order for MAIN, written by hand, names already with 6. All four are ticked, *Order*, with a supplier and
 the warehouse MAIN for lines without one. In a second case the warehouse chosen is inactive. In a third the field stays empty.
 
 **Answer.** One draft: 10 DESK for MAIN, 500 SCREW for STORE, TRANSPORT without a warehouse. On the request DESK has MAIN now, and SCREW,

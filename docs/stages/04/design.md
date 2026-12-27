@@ -248,8 +248,9 @@ stage 1. A reversal cannot be reversed.
      have reserved there, and never less than zero. The lines that this *Issue* has just made count as such drafts, so two materials of
      one item and warehouse share what is free in the order of their lines. A draft line without a material counts for the one it would be
      posted on, with the drafts of the order taken by their numbers; in a draft for another order it counts in full. A line that names its
-     material counts with its whole quantity, also when Post would refuse it as it is: somebody is at work on it, and the answer names its
-     draft. Drafts for a finished or cancelled order count nowhere. Lines are in the base unit. Nothing left, no draft: the user is told which
+     material counts with its whole quantity, also when Post would refuse it because the stock is not there: somebody is at work on it, and
+     the answer names its draft. A line whose quantity rules 1 and 2 refuse, such as 2.5 pieces, has no base quantity and counts for nothing.
+     Drafts for a finished or cancelled order count nowhere. Lines are in the base unit. Nothing left, no draft: the user is told which
      materials are missing, or which drafts hold them. What a draft could not cover is named too. Two people who press at once on one order
      are served one after the other; on two orders both can be offered the same stock, and posting stops the second. **Fill in Batches** (rule
      17) works on such a draft.
@@ -378,16 +379,16 @@ stage 1. A reversal cannot be reversed.
 
      The materials of such a draft come from the warehouse its product goes to, until somebody changes that. A missing item without an active
      bill is named in the answer: it is bought. So is every draft that asks for a part of a line already, also when nothing is made for the
-     line because its item has no active bill. *Make*, *Make What Is Missing* and *Request What Is Missing* all do that, as rule 47 does.
-     *Request What Is Missing* (rule 49, part 2B) on a live work order asks for every material that is missing, as it does on a sales order,
-     so whoever wants to make a part presses *Make What Is Missing* first; its answer names what it asked for that has an active bill. Whoever
-     presses it is the writer of the request and can change, submit, withdraw and delete it, with *Production* alone too. For both buttons, on
-     both kinds of order, free stock is shared as in rule 36, and draft issues hold it beside draft deliveries, counted as in rule 112. What a
-     line keeps from the lines after it is what its own drafts hold beyond its reservation or the free stock it was given here, whichever is
-     more, and not both together. Both buttons are refused on a work order that is not live. *Request What Is Missing* subtracts, for each
-     line, open on live work orders for it and the quantity of those never released. On a reorder level *Order* and *Request* subtract the
-     quantity of work orders never released for that item and warehouse; live ones are in *projected* already. So nothing is made and bought
-     at once.
+     line because its item has no active bill. *Make*, *Make What Is Missing* and *Request What Is Missing* all do that, as rules 47 and 49
+     do. *Request What Is Missing* (rule 49, part 2B) on a live work order asks for every material that is missing, as it does on a sales
+     order, so whoever wants to make a part presses *Make What Is Missing* first; its answer names what it asked for that has an active bill.
+     Whoever presses it is the writer of the request and can change, submit, withdraw and delete it, with *Production* alone too. For both
+     buttons, on both kinds of order, free stock is shared as in rule 36, and draft issues hold it beside draft deliveries, counted as in rule
+     112. What a line keeps from the lines after it is what its own drafts hold beyond its reservation or the free stock it was given here,
+     whichever is more, and not both together. Both buttons are refused on a work order that is not live. *Request What Is Missing* subtracts,
+     for each line, open on live work orders for it and the quantity of those never released. On a reorder level *Order* and *Request*
+     subtract the quantity of work orders never released for that item and warehouse; live ones are in *projected* already. So nothing is made
+     and bought at once.
 
      A work order, a request line or a purchase order line can name a material of a work order instead of a sales order line. What it
      brings is reserved for that material as in rule 45, and it counts in the subtraction above. One for another item than the line or the material

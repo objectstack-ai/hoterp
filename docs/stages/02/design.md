@@ -305,9 +305,9 @@ a line that breaks rule 1 or 2 counts for nothing.
     supplier, or of a stock item without a warehouse are left alone and named in the answer, and so is every draft that asks
     for a part of them already. On lines of requests the dialog also asks for a *warehouse for lines without one*, which may
     stay empty. A chosen one counts only for ticked lines of stock items that have no warehouse and that no purchase order
-    line names (rule 46): it is written on the line of the request, as *Set Item* writes it, and then on the draft. A line
-    that has a warehouse keeps it, and a line of a service gets none. A supplier or a warehouse that was chosen for all of
-    them and is inactive is refused, and nothing is made or written.
+    line names (rule 46): it is written on the line of the request, as *Set Item* writes it, and on the draft, and only when
+    the line gets onto a draft. A line that has a warehouse keeps it, and a line of a service gets none. A supplier or a
+    warehouse that was chosen for all of them and is inactive is refused, and nothing is made or written.
 48. In rule 24 *usable* gives way to **projected**, for what is low and what is suggested: **projected** = usable + open on live
     purchase orders into the warehouse + open on submitted requests for it − open on live sales orders from it. A level is low
     when projected is below the minimum, and the suggestion is target − projected. A level that is not low has no suggestion, and
@@ -381,10 +381,11 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
   **Purchasing Overview**, first under Purchasing: late order lines, submitted requests with something open, live orders left in
   draft. *This week* is from today to Sunday; what was promised before today is late, and in no other tile. **Home stays as
   stage 1 made it:** on a phone a page shows all its numbers before its first list, and those of other areas would push what a
-  stock clerk has to count again out of sight. After sign-in the platform's start page comes first. When **HotERP** is
-  opened there, the people of Sales and of Purchasing see their own Overview first, and those of a position of another stage
-  the page that its design names (Production, Shop Floor, Accounts, Equipment); everybody else Home. Who holds several of
-  these positions sees the first of Production, Shop Floor, Accounts, Sales, Purchasing, Equipment that they hold.
+  stock clerk has to count again out of sight. After the first sign-in the platform's start page comes first; later the app
+  that was open last does. When **HotERP** is opened, the people of Sales and of Purchasing see their own Overview first,
+  and those of a position of another stage the page that its design names (Production, Shop Floor, Accounts, Equipment);
+  everybody else Home. Who holds several of these positions sees the first of Production, Shop Floor, Accounts, Sales,
+  Purchasing, Equipment that they hold.
 - Receiving and delivering work on a phone. There Deliver and Receive are pressed on the order, on one line, or on several ticked lines. A barcode picks the order
   line of a line that names none: that of the first line of the document with that item, or else the first open line with that
   item on the confirmed orders of that supplier or customer, those for the document's warehouse first, then by order number and

@@ -335,9 +335,11 @@ receipt makes is posted and reversed with the receipt and never alone.
      a line for each operation: *left to do* − *on order* − what lines that were never confirmed hold for it, on purchase orders that can
      still be confirmed, reopened ones too. A line that Confirm would refuse for its quantity, such as 2.5 pieces, holds that quantity, as
      in rule 47; what remains is rounded up to the product's decimals, because half a piece could never be
-     received. Nothing left, no line. The answer names every order whose lines hold a part, also when something was made beside it; a line
-     that was confirmed is in *on order* and holds nothing here, so its order is not named. *Expected on* is the work order's *due on* for its
-     last operation, not before today, and empty for others.
+     received. Nothing left, no line. For an operation that gets a line, the answer names every order whose lines that were never confirmed
+     hold a part of it, also when something was made beside it; a line that was confirmed is in *on order* and holds nothing here, so its
+     order is not named there. For an operation that gets no line because all of it is ordered or asked for, the answer names every order that
+     has some of it, the confirmed ones with something open too. *Expected on* is the work order's *due on* for its last operation, not before
+     today, and empty for others.
 274. **Sending.** What goes to the supplier goes on an *issue* of stage 4 that names the outside operation. **Send** makes it: the drafts of
      rule 112, for the materials of this operation only, the first of them also with the pieces that can go: *ready* − *at the supplier* −
      the pieces on other drafts, never below zero. For the first reported operation there are none, because there is nothing yet to send,
