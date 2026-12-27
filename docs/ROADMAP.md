@@ -44,7 +44,7 @@ tracking issue, which lists them; today those are [stage 2's](https://github.com
 | 3 Receivables and payables | being accepted | design agreed by the product owner on 2026-12-24 ([design](stages/03/design.md)). On `main`: tax, terms and deposits on orders, bills and credits to customers and from suppliers, receipts and payments, matching, ageing, statements, credit limits and customers on hold, the overview of the accounts, and a demo company that bills and pays. All of it has been [tried on a clean installation](stages/03/acceptance.md): every number is right. Before the first version, four small faults: the statement of a very large customer ([#575](https://github.com/objectstack-ai/hoterp/issues/575)), *To Bill* on a phone ([#576](https://github.com/objectstack-ai/hoterp/issues/576)), the code of a unit on printed bills ([#524](https://github.com/objectstack-ai/hoterp/issues/524)) and a gap in the manual ([#583](https://github.com/objectstack-ai/hoterp/issues/583)). In the version after it: costs, margins, closing accounts and the export |
 | 4 Production | accepted | accepted on 2026-12-26, see its [acceptance](stages/04/acceptance.md); design agreed by the product owner on 2026-12-24 ([design](stages/04/design.md)). On `main`: bills of materials, work orders, issue and return of materials, reports, following a batch, materials reserved for work orders, *Make* for what is missing, and a demo company that makes its furniture. In the version after the first: the cost of what is made |
 | 5 Planning and subcontracting | accepted | accepted on 2026-12-26, see its [acceptance](stages/05/acceptance.md); design agreed by the product owner on 2026-12-24 ([design](stages/05/design.md)). On `main`: the plan from its calculation to the orders, requests and work orders made from it, reserving by date, and outside work: ordered, sent to the supplier and received, and a demo company that plans and sends work out. Still open: *Plan* on an item that goes into thousands of products is too slow and ends in an error ([#555](https://github.com/objectstack-ai/hoterp/issues/555)). In the version after the first: the cost of outside work |
-| 6 Quality and equipment | being built | both designs agreed by the product owner on 2026-12-24. [Equipment](stages/06-equipment/design.md): on `main` are machines, plans by date and by meter, jobs, standstills, spare parts and notices, and all of it is [accepted](stages/06-equipment/acceptance.md). [Quality](stages/06-quality/design.md): on `main` are plans, inspections of what comes in and is made, inspections in the workshop, goods that are held until it is decided about them, rework, blocked batches, how good a supplier is, notices and prints. All of it has been [tried on a clean installation](stages/06-quality/acceptance.md), and the demo company inspects. What was found is repaired and tried again, but for [two findings that are left in part](stages/06-quality/acceptance.md#what-is-still-open). One waits for the platform. The other is a target of speed that is not met in about the first minute after a start of the server. The design has no exception for that, and quality is not released until one is agreed or it is repaired |
+| 6 Quality and equipment | being accepted | both designs agreed by the product owner on 2026-12-24. [Equipment](stages/06-equipment/design.md): on `main` are machines, plans by date and by meter, jobs, standstills, spare parts and notices, and all of it is [accepted](stages/06-equipment/acceptance.md). [Quality](stages/06-quality/design.md): on `main` are plans, inspections of what comes in and is made, inspections in the workshop, goods that are held until it is decided about them, rework, blocked batches, how good a supplier is, notices and prints. All of it has been [tried on a clean installation](stages/06-quality/acceptance.md), its numbers once more [on the frozen commit](stages/06-quality/acceptance.md#on-the-commit-that-is-frozen-for-the-release), and the demo company inspects. What was found is repaired and tried again, but for [two findings that are left in part](stages/06-quality/acceptance.md#what-is-still-open). One waits for the platform. The other is speed. Some postings miss their target at three times: for some seconds once an hour, while the platform seals its audit log; just after a start of the server; and when nobody has worked for two minutes. They count as not met ([#650](https://github.com/objectstack-ai/hoterp/issues/650)). They do not hold up the release of 0.3.0, because `AGENTS.md`, step 7, lets this version alone miss a target of speed. |
 
 The website shows the column *In short*.
 
@@ -56,7 +56,8 @@ is merged once that one is released, so that no full version holds half of the n
 The first version is 0.3.0. Decided on 2026-12-26 for repo:hoterp@os-wangyibo:
 
 - **In 0.3.0:** stock, purchasing and sales, bills and payments, production, planning and outside work, quality, and equipment. Each part is accepted
-  before the release.
+  before the release, but for targets of speed that step 7 of [`AGENTS.md`](../AGENTS.md) lets 0.3.0 miss. Quality has such targets, and is
+  called *being accepted* until they are met.
 - **In the version after it:** costs, margins, closing accounts and the export to accounting software. They follow one another in this order, and each
   waits for the one before. Without them a company can take orders, buy, make, deliver, bill and be paid. It does not see in HotERP what its goods
   cost and what it earned.
@@ -87,7 +88,8 @@ What has to pass before the first version is the building session's list, not pa
    ([objectstack#45454](https://github.com/objectstack-ai/objectstack/issues/45454)) and of the refusals after 30 seconds
    ([objectstack#45653](https://github.com/objectstack-ai/objectstack/issues/45653)). Forty people without a pause were all answered, and nothing stood
    still, and in the heaviest load, four scripts at once, none of 3,980 buttons was refused ([record](stages/02/acceptance.md#the-heavy-round-on-31ac0885)).
-5. Every part that 0.3.0 holds is accepted on a clean installation. The installation with Docker is no part of these acceptances.
+5. Every part that 0.3.0 holds is accepted on a clean installation, but for targets of speed that step 7 of [`AGENTS.md`](../AGENTS.md) lets
+   0.3.0 miss. The installation with Docker is no part of these acceptances.
 6. After the conversion the full run and 4 are repeated, because the code that answers is another one. Stock and equipment were accepted before it
    and get a short round.
 7. All checks of HotERP pass on the frozen commit, with the version of `next` that its `package.json` names.
@@ -99,8 +101,9 @@ and is repaired in a later version.
 
 On the frozen commit, before the release: the update of condition 3 is repeated; what a record promises for the commit that is released is run, and
 its output is linked there (stage 2: what a customer meets in the first weeks; quality: checks 1 to 4 and the scripts of outputs 14 to 21); stock and
-equipment get the short round of condition 6. The frozen commit is the commit of `main` that the release PR stands on. That PR changes only the version
-and the changelog.
+equipment get the short round of condition 6. The frozen commit is `401e89c`, the last commit of `main` that changed
+what the app is built from. The release PR stands on a later commit of `main` that differs from it only in documents and the platform's skills for agents (`docs/`, `AGENTS.md`, `.changeset/`,
+`.claude/`, `skills-lock.json`), and itself changes only the version and the changelog.
 
 **The installation with Docker is no part of 0.3.0** and no condition of its release (Yibo Wang, 2026-12-27: 「docker 也不考虑」). It is tried once in a
 later version. **Before the last acceptance**, and not before 0.3.0, a way to install HotERP for a company, to back it up and to update it is written
