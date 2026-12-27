@@ -18,6 +18,7 @@ export const erp_purchase_receipt_line: ObjectTranslationData = {
     batch_number: { label: '批次号', help: '用于外协：按批次管理的产品的最后一道工序。留空时使用工单号。' },
     report_anyway: { label: '仍然报工', help: '用于外协：库存中的用料不够时，有多少扣多少。不够的部分在下次收货时扣减。' },
     hold: holdOfLine,
+    outside_work: { label: '外协' },
     production_report: { label: '报工单', help: '收货单过账时，这一行生成的报工单。' },
   },
   _validations: { ...lineValidations, erp_scrapped_quantity_decimals: atMostFiveDecimals('第 {{ record.line_number }} 行：报废数量') },

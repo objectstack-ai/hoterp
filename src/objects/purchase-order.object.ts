@@ -1,7 +1,7 @@
 import { cel, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { documentsOfOrder, paidInAdvance } from './money.js';
-import { ORDER_CLOSED_STATES, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal, termsOfOrder } from './order-lines.js';
+import { ORDER_CLOSED_STATES, amountWhileEntering, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal, termsOfOrder } from './order-lines.js';
 
 /** What the company has ordered from a supplier. Closed as a sales order is; receiving it is the business of `erp_purchase_receipt`. */
 export const PurchaseOrder = ObjectSchema.create({
@@ -20,7 +20,7 @@ export const PurchaseOrder = ObjectSchema.create({
   highlightFields: ['order_number', 'supplier', 'status', 'order_date', 'total', 'revision'],
   searchableFields: ['order_number', 'note'],
   enable: { files: true, clone: false }, // our own Copy brings the lines along
-  relatedLists: [{ list: 'erp_purchase_order_line', label: 'Lines', columns: ['line_number', 'item', 'quantity', 'open_quantity', 'expected_on', 'price', 'tax_rate', 'amount', 'sales_order_line'] }, ...documentsOfOrder('purchase'), ...paidInAdvance('purchase'), '*'],
+  relatedLists: [{ list: 'erp_purchase_order_line', label: 'Lines', columns: ['line_number', 'item', 'quantity', 'open_quantity', 'expected_on', 'price', 'discount', 'amount', 'tax_rate', 'sales_order_line'] }, ...documentsOfOrder('purchase'), ...paidInAdvance('purchase'), '*'],
   fieldGroups: [
     {
       key: 'order',
@@ -31,12 +31,14 @@ export const PurchaseOrder = ObjectSchema.create({
       key: 'lines',
       label: 'Lines',
       relatedList: 'erp_purchase_order_line',
+      amountField: 'amount',
       formColumns: [
         { name: 'item', width: 140, autofill: false },
         { name: 'quantity', width: 90 },
         { name: 'unit', width: 110 },
         { name: 'price', width: 100 },
         { name: 'discount', width: 90 },
+        amountWhileEntering,
         { name: 'delivered_quantity', width: 110 },
         { name: 'expected_on', width: 130 },
         { name: 'warehouse', width: 140 },

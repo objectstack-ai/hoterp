@@ -169,6 +169,9 @@ export const priceOfLine = (order: string, delivered: 'Delivered' | 'Received', 
   },
 });
 
+/** *Amount* in the table of lines of an order's form, worked out while the order is entered. Saving works it out again, with the price of the price list where none was typed. */
+export const amountWhileEntering = { name: 'amount', width: 110, computed: true, expr: 'quantity * price * (1 - discount / 100)' };
+
 /** Rule 53: the rate a line is taxed with. A new line takes that of the customer or supplier, else that of the item; one that a person empties stays empty. */
 export const taxRateOfLine = (capability: string) => ({
   tax_rate: {

@@ -41,7 +41,7 @@ A deposit is a payment for an order. On its line, choose the order instead of a 
 
 When you bill the order, the deposit is used by itself: the first bill takes what it needs, and the next bills take the rest. To leave the deposit alone, clear **Use Deposits** on the draft of the bill.
 
-What is left is on the order, under **Deposits**, and under **Money › Receivables › Deposits**. When the order is cancelled, pay it back, or match it with another bill. Deposits that nothing will use any more are counted on the
+The order says under **Deposits** what was paid, what of it is used and what is left. A payment is there once it is posted. What is left is also under **Money › Receivables › Deposits**. When the order is cancelled, pay it back, or match it with another bill. Deposits that nothing will use any more are counted on the
 [overview](./erp_money_lists.md#the-overview).
 
 ## Matching Later
