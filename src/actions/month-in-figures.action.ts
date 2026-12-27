@@ -31,7 +31,7 @@ export const ShowRunningMonth = defineAction({
     acknowledge: 'Close',
     fields: MONTH_FIELDS,
   },
-  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'EXCHANGE_RATE_MISSING', 'COMPANY_WITHOUT_CURRENCY'),
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'EXCHANGE_RATE_MISSING', 'COMPANY_CURRENCY_MISSING'),
   handler: showRunningMonth,
 });
 

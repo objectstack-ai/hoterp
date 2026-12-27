@@ -5,7 +5,7 @@ import { organizationOf } from '../exchange-rates.js';
 import { mayPress } from '../not-built-yet.js';
 import { compare } from '../records.js';
 import { accountsClosedThrough } from './closed.js';
-import { closingBefore, figuresSince, whileNothingIsPosted } from './closing.js';
+import { closingBefore, figuresSince } from './closing.js';
 import { legible, type MonthInFigures, type Traded } from './month-in-figures.js';
 
 /** The month in figures on the screen: rule 89 of docs/stages/03/design.md. Each table has what it says in words first, then its amounts. */
@@ -62,13 +62,13 @@ const inTables = async (say: Say, { currency, from, through, stock, customers, s
   };
 };
 
-/** Since the last closing, or since a day before the days that were opened again. */
+/** Since the last closing, or since a day before the days that were opened again. Worked out once, whatever is posted meanwhile: it is of this moment and nobody keeps it, and all day long somebody posts something. */
 export const showRunningMonth = async (_input: unknown, ctx: ActionContext<undefined>) => {
   mayPress(ctx, ['erp_enter_money'], 'list');
   const organization = organizationOf(ctx as Parameters<typeof organizationOf>[0]);
   const through = dayOf(ctx, Date.now());
   const before = await closingBefore(ctx, await accountsClosedThrough(ctx, organization), organization);
-  const figures = await whileNothingIsPosted(ctx, through, organization, () => figuresSince(ctx, before, through, organization));
+  const figures = await figuresSince(ctx, before, through, organization);
   return { ...(await inTables(ctx.text as Say, figures)), figures };
 };
 

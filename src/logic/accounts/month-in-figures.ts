@@ -160,7 +160,8 @@ export const monthInFigures = async (ctx: Ctx, from: string | null, on: OnDay): 
   };
 
   // ---- Money ----
-  const accounts = new Map<string, { currency: string; received: bigint; paid: bigint }>();
+  // The currency of an account can be changed after it was used: then it has a row for each.
+  const accounts = new Map<string, { money_account: string; currency: string; received: bigint; paid: bigint }>();
   for (const [object, came] of [['erp_customer_payment', 'received'], ['erp_supplier_payment', 'received_back']] as const)
     for (const row of await rowsOf(ctx, object).aggregate({
       where: { ...own, status: { $ne: 'draft' }, payment_date: during }, groupBy: ['money_account', 'kind', 'status', 'currency', 'account_currency'],
@@ -169,12 +170,13 @@ export const monthInFigures = async (ctx: Ctx, from: string | null, on: OnDay): 
       // Rule 63: what the bank shows, when the account has another currency than the payment.
       const inOther = row.account_currency && row.account_currency !== row.currency;
       const theirs: string = inOther ? row.account_currency : row.currency;
-      const account = accounts.get(row.money_account) ?? { currency: theirs, received: 0n, paid: 0n };
+      const key = `${row.money_account} ${theirs}`;
+      const account = accounts.get(key) ?? { money_account: row.money_account, currency: theirs, received: 0n, paid: 0n };
       // A reversal has the amount of its original, and lowers what that raised (rule 68).
       account[row.kind === came ? 'received' : 'paid'] += (row.status === 'reversal' ? -1n : 1n) * inCoins((inOther ? row.account_amount : row.amount) ?? 0, theirs);
-      accounts.set(row.money_account, account);
+      accounts.set(key, account);
     }
-  const names = await byId(ctx, 'erp_money_account', [...accounts.keys()], ['name']);
+  const names = await byId(ctx, 'erp_money_account', [...accounts.values()].map(({ money_account }) => money_account), ['name']);
 
   const delivered = await deliveredNotBilled(ctx, on);
   return {
@@ -185,8 +187,8 @@ export const monthInFigures = async (ctx: Ctx, from: string | null, on: OnDay): 
     delivered_not_billed: { at_cost: say(delivered.at_cost), at_price: say(delivered.at_price) },
     customers: await billsOf('sales'),
     suppliers: { ...(await billsOf('purchase')), credited_for_goods: say(await creditedForGoods()), settled_outside: say(await settledOutside()) },
-    money: [...accounts].map(([money_account, { currency: theirs, received, paid }]) => (
+    money: [...accounts.values()].map(({ money_account, currency: theirs, received, paid }) => (
       { money_account, name: names.get(money_account)?.name ?? '', currency: theirs, received: inText(received, theirs), paid: inText(paid, theirs) }
-    )).sort((a, b) => compare(a.name, b.name)),
+    )).sort((a, b) => compare(a.name, b.name) || compare(a.currency, b.currency)),
   };
 };

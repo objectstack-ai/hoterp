@@ -66,6 +66,17 @@ describe('Money in the month in figures', () => {
     expect(await atPrice()).toEqual(['1125.00', '1000.00']);
   });
 
+  it('goods without an order count at the price of the day on which they left', async () => {
+    const price = (valid_from: string, amount: number) => room.create('masterData', 'erp_sales_price', { item: room.idOf('DESK'), currency: 'USD', unit: 'H87', valid_from, price: amount });
+    await price(day(-30), 100);
+    await price(day(-6), 120);
+    await price(day(-1), 150);
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 50 }], { date: day(-20) });
+    for (const [on, quantity] of [[-7, 1], [-6, 2], [-3, 1]]) await room.issue('MAIN', [{ item: 'DESK', quantity }], { reason: 'sale', customer: room.idOf('NORTH'), date: day(on) });
+    // 100, twice 120 and 120.
+    expect((await room.running()).delivered_not_billed.at_price).toBe('460.00');
+  });
+
   it('EX-03-155: credited for goods', async () => {
     const order = await room.bought(10, 100, -20);
     const bill = await room.billed(-19, [{ order_line: order.line, quantity: 10, price: 100 }]);
@@ -92,6 +103,17 @@ describe('Money in the month in figures', () => {
     expect((await room.running()).money).toMatchObject([{ received: '0.00', paid: '70.00' }]);
     expect(await reversePayment(id, { payment_date: day(-3) })).toMatchObject({ ok: true });
     expect((await room.running()).money).toMatchObject([{ received: '0.00', paid: '0.00' }]);
+  });
+
+  it('an account whose currency was changed has a row for each', async () => {
+    await room.exchange('EUR', 0.8, day(-60));
+    const bank = room.idOf('Bank');
+    await room.customersTill.paid({ with: 'NORTH', date: day(-9), amount: 100 });
+    expect(await room.call('accountsManager', 'PATCH', `/data/erp_money_account/${bank}`, { currency: 'EUR' })).toMatchObject({ ok: true });
+    await room.customersTill.paid({ with: 'NORTH', date: day(-8), amount: 50, currency: 'EUR' });
+    expect((await room.running()).money).toEqual([
+      { money_account: bank, name: 'Bank', currency: 'EUR', received: '50.00', paid: '0.00' }, { money_account: bank, name: 'Bank', currency: 'USD', received: '100.00', paid: '0.00' },
+    ]);
   });
 
   it('what was billed before HotERP came is apart, and so is the cost of goods that were settled outside', async () => {

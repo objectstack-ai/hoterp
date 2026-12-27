@@ -45,7 +45,7 @@ describe('Money at Maple Lane Furniture', () => {
     return answer.data.records.length as number;
   };
 
-  // A new company has closed no month: the job works its costs out after the start, and would date them after a month that is closed already. Asked on hoterp#422.
+  // A new company has closed no month: the job works its costs out after the start, and would date them after a month that is closed already. Asked: https://github.com/objectstack-ai/hoterp/issues/422#issuecomment-8117635374
   it('shows something on every page of the menu but the closings', async () => {
     const empty = [];
     for (const { id, objectName, viewName } of pages) if (objectName && !(await listed(objectName, viewName))) empty.push(id);

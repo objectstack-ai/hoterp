@@ -203,6 +203,43 @@ describe('Closing the accounts', () => {
     expect(await room.postBill(after)).toMatchObject({ ok: true });
   });
 
+  it('refuses a payment, and the reversal of a payment and of a bill, on a day that is closed', async () => {
+    const { draftPayment, paid, postPayment, reversePayment } = room.customersTill;
+    const bill = await room.posted(await room.draftSalesBill({ bill_date: day(-8), lines: [{ quantity: 1, price: 30 }] }));
+    const [draft, posted] = [await draftPayment({ date: day(-6), amount: 10 }), await paid({ date: day(-7), amount: 20 })];
+    await room.closedThrough(day(-5));
+    const refused = { ok: false, code: 'ACCOUNTS_CLOSED' };
+    expect(await postPayment(draft.id)).toMatchObject(refused);
+    expect(await reversePayment(posted.id, { payment_date: day(-5) })).toMatchObject(refused);
+    expect(await room.reverseBill(bill, day(-5))).toMatchObject(refused);
+    // Nothing of it was written, and the first open day is good for both reversals.
+    expect(await room.rows('erp_customer_payment')).toHaveLength(2);
+    expect(await reversePayment(posted.id, { payment_date: day(-4) })).toMatchObject({ ok: true });
+    expect(await room.reverseBill(bill, day(-4))).toMatchObject({ ok: true });
+  });
+
+  it('knows what was billed and not here at its end, though it has come by now', async () => {
+    const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 10, price: 12 }] });
+    await room.billed(-9, [{ order_line: order.lines[0], quantity: 10, price: 12 }]);
+    await room.received({ with: 'MILL', date: day(-5), lines: [{ for: order.lines[0], quantity: 10 }] });
+    // Without an order: the goods are entered with a later day than the bill that names them.
+    const movement = await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 8 }], { reason: 'purchase', supplier: room.idOf('MILL'), date: day(-5) });
+    const [{ id: movement_line }] = await room.rows('erp_stock_movement_line', { stock_movement: movement.id });
+    await room.billed(-9, [{ movement_line, quantity: 10, price: 8 }]);
+    await room.closedThrough(day(-7));
+    expect((await room.months())[0]).toMatchObject({ billed_not_here: '200.00', received_not_billed: '0.00', suppliers: { billed: '200.00' } });
+    expect(await room.running()).toMatchObject({ billed_not_here: '0.00', received_not_billed: '0.00' });
+  });
+
+  it('knows what had left without an order and was not billed at its end, though it was reversed since', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 10, unit_cost: 10 }], { date: day(-20) });
+    const issue = await room.issue('MAIN', [{ item: 'DESK', quantity: 4 }], { reason: 'sale', customer: room.idOf('NORTH'), date: day(-9) });
+    expect(await room.press('erp_stock_movement', 'erp_reverse_movement', issue.id, 'manager', { movement_date: day(-3) })).toMatchObject({ ok: true });
+    await room.closedThrough(day(-6));
+    expect((await room.months())[0].delivered_not_billed.at_cost).toBe('40.00');
+    expect((await room.running()).delivered_not_billed.at_cost).toBe('0.00');
+  });
+
   it('says so where the start is not what the closing before had at its end', async () => {
     await month();
     await room.closedThrough(day(-4));
