@@ -16,6 +16,8 @@ holds a position that hides a field no longer sees it, and somebody who also hol
 - stock movements: **Movement Line** on the lines of bills
 - stock counts: **Count Line** on the line of a cost entry
 
+A set of your own that hides one of these fields, or shows it without letting it be changed, no longer does so for somebody who also holds a position of HotERP that shows or enters it. Where several sets name a field, the one that allows the most decides, and until now no set of HotERP named these fields.
+
 Whoever installed HotERP and holds no position gives themselves *HotERP Administrator* before they enter the supplier of a machine or a job.
 
-Nothing is to do for the positions that HotERP brings. The page *Who May Do What* says it too.
+Nothing is to do for the positions that HotERP brings. The page *Who May Do What* says all of this too.

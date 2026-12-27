@@ -12,7 +12,7 @@ const READ_BY_ALL = ['sys_user'];
 
 /** `button`: a button reads the field, and the platform takes a button away from whoever may not read a field that it reads (objectstack#46075). It is hidden once that is repaired. */
 const button = 'button';
-/** `added`: *Sees Costs* is added to a position that reads the record. If it hid the field, it would hide it from whoever holds both. */
+/** `added`: the object is read through *Sees Costs*, and by sets that read the record as well. Whoever holds *Sees Costs* beside a position that does not read the record sees *Restricted record* here: Sales in the stock ledger row of a value row, Accounts in the report of an hour's cost, an inspector in the order line of an order's cost. No button reads these three, so the rule of `NAMES_A_RECORD` can hide them: that is still to do. */
 const added = 'added';
 /** Fields in which somebody with a position sees *Restricted record*, and why. ⛔ A new one is hidden (`NAMES_A_RECORD` of src/security/permission-sets.ts) unless one of these reasons holds. */
 const STAYS: Record<string, typeof button | typeof added> = {
