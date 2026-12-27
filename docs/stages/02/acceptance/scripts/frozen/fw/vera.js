@@ -1,0 +1,1 @@
+await login('vera.stone'); console.log('begins at',page.url()); console.log((await page.locator('nav[aria-label="App navigation"]').innerText()).replace(/\s*\n+\s*/g,' | ').slice(0,700)); await go('erp_sales_order'); console.log('main:',(await page.locator('main').innerText()).replace(/\s*\n+\s*/g,' | ').slice(0,300)); await shot('fw-vera');
