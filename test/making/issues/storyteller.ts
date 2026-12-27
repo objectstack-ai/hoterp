@@ -356,7 +356,7 @@ export const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, 
 
 /**
  * The batches are those that the story began with and those that a report posted into, also where nothing of one is in stock. `mayBeEmpty` are those of reports
- * that were refused for missing materials, which may leave an empty batch (EX-04-81).
+ * that were refused after their batch was made, for missing materials or a closed period, which may leave an empty batch (docs/stages/04/design.md, EX-04-81).
  */
 const expectSameBatches = async ({ room, batchInApp }: Shop, { making }: Model, places: ReturnType<typeof world>, mayBeEmpty: Set<string>) => {
   const reported = making.reports().map((name) => making.reportOf(name))
@@ -542,7 +542,7 @@ export const tellMakingStories = (
           throw new Error(`After ${name}: ${(error as Error).message}`, { cause: error });
         }
         if (did.ok) posted[step.do] = (posted[step.do] ?? 0) + 1;
-        if (did.answer?.code === 'MATERIALS_MISSING') {
+        if (did.answer?.code === 'MATERIALS_MISSING' || (did.answer?.code === 'PERIOD_CLOSED' && (step.do === 'post report' || step.do === 'report work'))) {
           const { order, batch } = 'work' in step ? step.work : model.making.reportOf((step as { report: string }).report);
           mayBeEmpty.add(`${model.making.order(order).product} ${batch === undefined ? numbers.get(order) : shop.batchInApp(batch)}`);
         }
