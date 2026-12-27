@@ -15,3 +15,13 @@ tellStories('Random decisions about what orders brought agree with the second ca
   seeds: [1],
   length: 200,
 });
+
+// Somebody changes a draft that *Return* made.
+tellStories('Random decisions about what orders brought, told for a shorter time, agree with the second calculation', {
+  kinds: { closing: false, reversal: true },
+  acts: { reverse, ...orderActs, ...goodsActs, ...returnActs, ...inspectionActs, ...holdActs },
+  trade: trade(),
+  quality: heldQuality({ 'blocked batches': false }),
+  seeds: [9],
+  length: 80,
+});
