@@ -180,6 +180,7 @@ describe('Stories of ordering, sending and receiving outside work', () => {
     const books = async (what: string) => {
       expect(brokenOutside(await outsideBooks(room)), what).toEqual([]);
       await room.workAddsUp();
+      for (const { id, batch_number } of await room.rows('erp_batch')) room.know(batch_number, id); // a received DRAWER brings its own
       await room.addsUp();
       expect(await ordersOutOfBalance(room.rows), what).toEqual([]);
     };
