@@ -32,10 +32,10 @@ const READS_SUPPLIERS_BILLS = "current_user.can('erp_purchase_bill', 'read')";
 
 type Entry = NonNullable<UI.App['navigation']>[number];
 /**
- * Closing the accounts and the export are not finished: their pages, objects and rights are there, and the menu shows none of them to anybody. Whoever finishes one takes it off this list. They stay entries
- * of the menu, because the build refuses the Chinese of one that is not there.
+ * The export is not finished: its pages, objects and rights are there, and the menu shows none of them to anybody. Whoever finishes it takes it off this list. It stays an entry of the menu, because the build
+ * refuses the Chinese of one that is not there.
  */
-const NOT_IN_THIS_VERSION = ['nav_accounts_closings', 'nav_accounting_exports'];
+const NOT_IN_THIS_VERSION = ['nav_accounting_exports'];
 const inThisVersion = (entries: Entry[]): Entry[] =>
   entries.map((entry) => {
     if (NOT_IN_THIS_VERSION.includes(entry.id!)) return { ...entry, visible: P`false` };

@@ -141,8 +141,8 @@ describe('Accounts Overview', () => {
   });
 });
 
-it('nothing in the menu and no number leads to closing or the export, which are not finished (hoterp#411)', () => {
-  const LATER = /erp_(accounts_closing|accounting_export|export_)/;
+it('nothing in the menu and no number leads to the export, which is not finished (hoterp#411)', () => {
+  const LATER = /erp_(accounting_export|export_)/;
   expect(config.objects!.filter(({ name }) => LATER.test(name)).length).toBeGreaterThan(1);
   type Entry = { visible?: string | { source: string }; children?: Entry[] };
   /** The entries that somebody can see. One in a hidden group is hidden with it. */
@@ -151,6 +151,6 @@ it('nothing in the menu and no number leads to closing or the export, which are 
   const menu = JSON.stringify(config.apps!.map(({ navigation }) => shown(navigation as Entry[])));
   expect(menu).toContain('erp_receivable');
   expect(menu).not.toMatch(LATER);
-  expect(menu).toContain('nav_costs');
+  for (const entry of ['nav_costs', 'nav_accounts_closings']) expect(menu).toContain(entry);
   expect(JSON.stringify(AccountsHome)).not.toMatch(LATER);
 });
