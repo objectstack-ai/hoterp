@@ -172,7 +172,7 @@ test('a manager exports quantities in full and with their unit', async ({ page }
     ['report/erp_stock_on_a_past_date', /^Glue,GLUE,Main Warehouse,kilogram,10\.785$/m],
     ['report/erp_expiring_batches', /,Glue,L1,Main Warehouse,kilogram,3\.785$/m],
     ['erp_stock_balance', /^Glue,Main Warehouse,L1,\d{4}-\d\d-\d\d,3\.785,GLUE,3\.785,0,0,false,KGM$/m],
-    ['erp_stock_ledger', /,Glue,GLUE,Main Warehouse,5\.785,.*,KGM,/m],
+    ['erp_stock_ledger', /,Glue,Main Warehouse,5\.785,GLUE,.*,KGM,/m],
   ] as const) {
     await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/${path}`);
     await page.getByRole('button', { name: 'Export' }).click();
