@@ -52,7 +52,7 @@ describe('margins and the figures of a day, with 100,000 bills', () => {
   });
 
   it('the figures of a day', async () => {
-    for (const ago of [0, 30]) {
+    for (const ago of [0, 30, 100]) {
       await timed(`stock value ${ago} days ago`, 2_000, () => report(StockValueOnADay, '2000-01-01', day(-ago)));
       for (const action of ['erp_received_not_billed_on', 'erp_billed_not_here_on']) {
         const answer = await timed(`${action}, ${ago} days ago`, 10_000, () => room.call('accountsManager', 'POST', `/actions/erp_value_ledger/${action}`, { params: { day: day(-ago) } }));

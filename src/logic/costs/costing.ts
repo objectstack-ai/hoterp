@@ -46,7 +46,8 @@ export const workOutCostsAgain = (ctx: JobContext) => workOutCostsWith(ctx, valu
 /** With a calculation of their own for the tests of this file. */
 export const workOutCostsWith = async (ctx: JobContext, value: ValueItem, { before = STILL_NEW, again = false } = {}) => {
   const until = Date.now() + 8 * MINUTE;
-  const filled = await fillInCreditedShort(ctx, until).then(() => undefined, (error) => {
+  // With very many credits it takes several runs, and leaves each of them time for the items.
+  const filled = await fillInCreditedShort(ctx, Date.now() + 2 * MINUTE).then(() => undefined, (error) => {
     ctx.log.error(`What was credited short before this version was not worked out: ${error?.message ?? error?.code ?? error}`);
     return error;
   });

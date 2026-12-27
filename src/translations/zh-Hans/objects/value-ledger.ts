@@ -52,7 +52,7 @@ export const erp_value_ledger: ObjectTranslationData = {
       label: '某日已开票未到货',
       description: '列出某一天结束时供应商已经开票、而货物不在的金额：货物还没有到，或者已经退回。',
       ...ASKED,
-      resultDialog: { title: '已开票未到货', description: '金额按公司本位币，按截至当天的单据算出。单据是采购订单。列出全部供应商，以及最早的 200 行。选择一家供应商，就能看到它的全部明细。', ...SHOWN },
+      resultDialog: { title: '已开票未到货', description: '金额按公司本位币，按截至当天的单据算出。单据是采购订单；没有订单的货物则是出入库单。列出全部供应商，以及最早的 200 行。选择一家供应商，就能看到它的全部明细。', ...SHOWN },
       refusals: refusalsOf(BilledNotHereOnADay),
     },
   },
