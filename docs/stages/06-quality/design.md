@@ -544,12 +544,16 @@ after that of 4A, wherever stage 3's stands then, and 6Q-2 has one of its own fo
 On the acceptance machine with stage 1's volume and 100,000 inspections: a receipt of 20 inspected lines posts within 1 second, and one of
 500 within 18; Start and Finish within 1; the lists open within 2. Every other target stays as it is. These are targets, not measurements.
 
-The receipt of 20 inspected lines has two exceptions, and no other target has them:
+The receipt of 20 inspected lines has two exceptions, and no other target has them. Both hold until the platform is repaired
+([#46043](https://github.com/objectstack-ai/objectstack/issues/46043)):
 
-- **While the platform seals its audit log**, which it does every few minutes, it may take 1.3 seconds, until the platform is repaired
-  ([#46043](https://github.com/objectstack-ai/objectstack/issues/46043)).
-- **In the first two minutes after a start**, counted from when the server answers, the first one may take 2.5 seconds and each later one
-  1.5, whether the log is being sealed or not. When the platform is repaired this is measured again, and the two limits come down if they can.
+- **While the platform seals its audit log**, which it does every few minutes, the receipt may take 1.3 seconds.
+- **In the first two minutes after a start of the server**, counted from the server's first answer to any request: the first receipt of
+  this kind that anybody posts may take 3 seconds and each later one 1.5, whether the log is being sealed or not, and whatever was pressed
+  before. What counts is the moment Post is pressed.
+
+When the platform is repaired, the receipts after a start are measured again. If they still need more than the target, that is a new
+exception for the product owner to agree to.
 
 For the rest, 20 lines have stage 2's own target for Post: for lines bought for sales orders the skeleton PR measured 0.9 to 1.3 s with
 inspections and 1.0 to 1.2 s without, so what is missing there is missing in stage 2.
