@@ -18,6 +18,20 @@ const ACCOUNTS = {
 };
 
 /**
+ * Rule 95 of docs/stages/03/design.md: above these the accounts manager approves. Nothing is said of the smallest amount but that it is not below zero: with zero, everything of the kind needs it. The right is
+ * held by every set of ours that reads Settings, so whoever administers the installation neither reads nor writes them.
+ */
+const approvedAbove = (label: string, inlineHelpText: string) => ({ type: 'currency' as const, label, min: 0, requiredPermissions: ['erp_see_approval_limits'], inlineHelpText });
+const APPROVALS = {
+  approve_payments_above: approvedAbove(
+    'Approve Payments Above', "In the company's own currency. A payment that takes out more is posted only when the accounts manager has approved it, and so is one in advance for more than an order has left, or for nothing named. Empty: nobody approves payments.",
+  ),
+  approve_bills_above: approvedAbove(
+    'Approve Bills Without Goods Above', "In the company's own currency. What the lines without goods of a supplier's bill come to with tax, such as rent or freight. Above this it is posted only when the accounts manager has approved it. Empty: nobody approves bills.",
+  ),
+};
+
+/**
  * What a company decides once for HotERP, in one row. Every stage that has something to ask adds a field group of its own here. A row that is missing means that
  * nothing is set, so whoever reads it goes on without. The seed in src/data/settings.ts makes the row on every installation, and `key` keeps it the only one.
  */
@@ -34,6 +48,7 @@ export const Settings = ObjectSchema.create({
   highlightFields: ['main_warehouse', 'reserve_days_ahead'],
   fieldGroups: [
     { key: 'planning', label: 'Planning', fields: ['main_warehouse', 'too_early_days', 'less_needed_percent', 'reserve_days_ahead'] },
+    { key: 'approvals', label: 'Approvals', fields: Object.keys(APPROVALS) },
     { key: 'accounts', label: 'Accounts in the Accounting Software', fields: Object.keys(ACCOUNTS) },
   ],
   fields: {
@@ -86,6 +101,7 @@ export const Settings = ObjectSchema.create({
       max: 999,
       inlineHelpText: 'Stock is held only for orders that are due within so many days, and for later ones when their day has come near. Reserve on an order takes stock whatever its day. Orders follow a change here within ten minutes. Empty: for all orders.',
     },
+    ...APPROVALS,
     ...ACCOUNTS,
   },
   indexes: [{ fields: ['key'], unique: 'organization' }],

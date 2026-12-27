@@ -170,7 +170,7 @@ export const EnterMoney = defineCapability({
 export const ManageMoney = defineCapability({
   name: 'erp_manage_money',
   label: 'Manage bills and payments',
-  description: 'Reverse bills, credits and payments, post opening items and what was settled outside, write off for every reason, and approve credit.',
+  description: 'Reverse bills, credits and payments, post opening items and what was settled outside, write off for every reason, and approve credit and large payments and bills.',
   scope: 'org',
 });
 export const AcceptDifferences = defineCapability({
@@ -189,6 +189,12 @@ export const SeeHoldOfCustomer = defineCapability({
   name: 'erp_see_customer_hold',
   label: 'See which customers are on hold',
   description: 'See On Hold on a customer. Whoever may also change every field of a customer can then set it.',
+  scope: 'org',
+});
+export const SeeApprovalLimits = defineCapability({
+  name: 'erp_see_approval_limits',
+  label: 'See from what amount an approval is needed',
+  description: "See above what amount the accounts manager approves payments and suppliers' bills. Whoever may also change every setting of HotERP can then set it.",
   scope: 'org',
 });
 export const SeeMargins = defineCapability({

@@ -62,6 +62,23 @@ const companyAmount = (inlineHelpText: string) => ({
   },
 });
 
+/**
+ * Rule 95: what the draft says of an approval, as of the last save of it or of its lines, and what an approval was given for. All empty while Settings asks for none, so nothing of it is shown then. Only the
+ * hooks of src/hooks/money-approval.hook.ts, Post and the two buttons write these.
+ */
+const seen = (field: string) => ({ dialect: 'cel' as const, source: `has(record.${field}) && record.${field} != null` });
+export const approval = (inlineHelpText: string, more: Record<string, unknown> = {}) => ({
+  approval: {
+    type: 'select' as const, label: 'Approval', readonly: true, visibleWhen: seen('approval'), inlineHelpText,
+    options: [{ value: 'not_needed', label: 'Not Needed', color: 'gray' }, { value: 'needed', label: 'Needed', color: 'orange' }, { value: 'given', label: 'Given', color: 'green' }],
+  },
+  approved_by: { type: 'user' as const, label: 'Approved By', readonly: true, visibleWhen: seen('approved_by') },
+  approved_at: { type: 'datetime' as const, label: 'Approved At', readonly: true, visibleWhen: seen('approved_at') },
+  approved_amount: amountIn('currency', 'Approved Amount', { readonly: true, visibleWhen: seen('approved_amount'), inlineHelpText: 'The approval holds up to this amount.' }),
+  ...more,
+});
+export const APPROVAL = ['approval', 'approved_by', 'approved_at', 'approved_amount'];
+
 const cond = (source: string) => ({ dialect: 'cel' as const, source });
 /** What a line is called where another record names it. */
 const numbered = (document: string, number: string) =>
@@ -334,6 +351,9 @@ export const paymentFields = (side: Side) => {
       inlineHelpText: 'As the bank shows it, in the currency of the money account.',
     }),
     note: { type: 'textarea' as const, label: 'Note', maxLength: 2000 },
+    ...approval('Whether the accounts manager has to approve it before it is posted.', {
+      approved_left_over: amountIn('currency', 'Left Over When Approved', { readonly: true, visibleWhen: P`has(record.approved_left_over) && record.approved_left_over != null && record.approved_left_over > 0`, inlineHelpText: 'What its lines left over then, for no bill and no order.' }),
+    }),
     reverses: reversal(payment),
     ...accountingExport,
     ...forBodies,
@@ -348,7 +368,7 @@ export const paymentLists = (side: Side) => {
   ];
 };
 export const paymentGroups = (side: Side) => [
-  { key: 'payment', label: 'Payment', fields: ['payment_number', 'status', 'kind', SIDES[side].party, 'payment_date', 'money_account', 'method', 'reference', 'currency', 'amount', 'account_amount', 'reverses'] },
+  { key: 'payment', label: 'Payment', fields: ['payment_number', 'status', 'kind', SIDES[side].party, 'payment_date', 'money_account', 'method', 'reference', 'currency', 'amount', 'account_amount', ...APPROVAL, 'approved_left_over', 'reverses'] },
   {
     key: 'lines', label: 'Lines', relatedList: `${SIDES[side].payment}_line`,
     formColumns: [

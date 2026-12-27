@@ -27,6 +27,22 @@ export const WRITE_OFF_REASONS = {
   early_payment_discount: '提前付款折扣', bank_charge: '银行手续费', withheld_tax: '代扣税款', small_difference: '小额差异', will_not_be_paid: '不再收付',
 };
 
+/** Rule 95 of docs/stages/03/design.md: on payments and on suppliers' bills. */
+export const approvalFields = (help: string) => ({
+  approval: { label: '审批', help, options: { not_needed: '不需要', needed: '待批准', given: '已批准' } },
+  approved_by: { label: '批准人' },
+  approved_at: { label: '批准时间' },
+  approved_amount: { label: '批准金额', help: '金额不超过它时，批准有效。' },
+}) satisfies Fields;
+export const TO_APPROVE = { label: '待批准' };
+/** The two buttons, on a document that is called `document`. */
+export const approve = (number: string, document: string) => ({
+  label: '批准', confirmText: `确定批准 {{ record.${number} }}？批准只对现在的金额有效，${document}改成更高的金额后需要重新批准。`, successMessage: `{{ record.${number} }} 已批准，财务现在可以过账。`,
+});
+export const takeApprovalBack = (number: string) => ({
+  label: '撤回批准', confirmText: `确定撤回 {{ record.${number} }} 的批准？重新批准后才能过账。`, successMessage: `{{ record.${number} }} 的批准已撤回。`,
+});
+
 export const billFields = (side: Side) => ({
   bill_number: { label: '单号' },
   status,
@@ -122,6 +138,8 @@ export const paymentFields = (side: Side) => ({
   amount: { label: '金额' },
   account_currency: { label: '账户币种' },
   account_amount: { label: '入账金额', help: '银行显示的金额，按资金账户的币种填写。' },
+  ...approvalFields('过账前是否需要财务主管批准。'),
+  approved_left_over: { label: '批准时的剩余金额', help: '批准时，明细之外没有对应账单或订单的金额。' },
   note: { label: '备注' },
   accounting_export: ACCOUNTING_EXPORT,
   reverses,

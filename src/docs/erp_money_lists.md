@@ -24,6 +24,7 @@ Each tile is a number of things to look at. Press it to see them.
 | **Received Lines Not Billed** | lines of purchase orders with goods that came and are on no posted bill |
 | **Overdue to Suppliers** | what you should have paid before today |
 | **Draft Suppliers' Bills**, **Draft Payments Made** | what is entered and not posted |
+| **Payments Made to Approve**, **Payments Back to Customers to Approve**, **Suppliers' Bills to Approve** | drafts that an accounts manager has to [approve](./erp_money_payments.md#large-payments-wait-for-an-approval) before they are posted, as of the last time each was saved. Zero while your company asks for no approval |
 | **Sold Without an Order, to Bill**, **Bought Without an Order, Not Billed** | goods that a customer took or a supplier brought with a stock movement alone |
 | **Deposits to Give Back** | deposits of customers with nothing left to use them: the order is closed or cancelled, or all of it is delivered and billed |
 | **Deposits to Get Back** | the same with suppliers |

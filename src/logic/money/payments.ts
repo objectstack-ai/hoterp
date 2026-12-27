@@ -8,6 +8,9 @@ import { pressedBy } from '../pressed.js';
 import { byId, inChunks, rowsById } from '../records.js';
 import { refuseAll, type Finding } from '../refusals.js';
 import { refuseFuture } from '../stock/posting.js';
+import { sayApproval } from './approval-of-drafts.js';
+import { APPROVED_CUSTOMER_PAYMENT, APPROVED_SUPPLIER_PAYMENT, askedOfPayment } from './approval-of-payments.js';
+import { approvalAtPost, sayNeeded } from './approval-at-post.js';
 import { takeBehind } from './behind.js';
 import { booksOfDocument, itemsReversed, openBooks, refuseClosedAccounts, settle, type Item } from './matching.js';
 import { asText, inTurnToPay, isForManager } from './settling.js';
@@ -36,7 +39,7 @@ interface Settling {
  *
  * What the payment settles comes in line order, each first from what is used, in line order too, and then from the payment itself.
  */
-const postPayment = (ctx: Ctx, side: Side, { id, number }: { id: string; number: string }) => settle(ctx, number, async () => {
+const postPayment = (ctx: Ctx, side: Side, { id, number }: { id: string; number: string }) => sayNeeded(ctx, SIDES[side].payment, id, () => settle(ctx, number, async () => {
   const of = SIDES[side];
   const Payment = rowsOf(ctx, of.payment);
   // 1. The document's own status.
@@ -109,6 +112,9 @@ const postPayment = (ctx: Ctx, side: Side, { id, number }: { id: string; number:
   }
   if (found.length) refuseAll('PAYMENT_NOT_POSTED', found, { document });
 
+  // Rule 95, with Settings and the orders as they are now.
+  const approval = approvalAtPost(payment, document, await askedOfPayment(ctx, side, payment, lines));
+
   // Rule 63: one open item for each order, and one for everything else.
   const rest = amount - inAdvance;
   const own = rest === 0n ? undefined : books.add({ kind: 'payment', party, currency, date, amount: -way * fromCoins(rest, currency) });
@@ -137,9 +143,9 @@ const postPayment = (ctx: Ctx, side: Side, { id, number }: { id: string; number:
   const source = { source_object: of.payment, source_record: id, source_document_number: document, reference: payment.reference };
   await books.writeItems(source);
   await books.writeEntries(source);
-  await Payment.update({ id, posted_at: new Date().toISOString() });
+  await Payment.update({ id, approval, posted_at: new Date().toISOString() });
   return {};
-});
+}));
 
 /**
  * Rule 68. The new payment has the amount and the kind of the original, and its status says that it takes it back, as the quantities of a movement that reverses another one.
@@ -235,6 +241,7 @@ const propose = (ctx: Ctx, side: Side, id: string): Promise<{ outcome?: 'used_up
   // Numbered, so that the hook of the line has nothing to do for them.
   for (const some of inChunks(added, 100)) await Line.insert(some);
   await Payment.update({ last_line_number: line_number }, { multi: true, where: { id } });
+  await sayApproval(ctx, side === 'sales' ? APPROVED_CUSTOMER_PAYMENT : APPROVED_SUPPLIER_PAYMENT, id);
   return full ? { outcome: 'full' as const } : {};
 }, { require: true });
 

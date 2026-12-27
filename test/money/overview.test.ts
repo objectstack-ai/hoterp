@@ -43,7 +43,7 @@ describe('Accounts Overview', () => {
 
   it('every number is about something else', () => {
     expect(new Set(TILES.map(({ dataset, filter }) => JSON.stringify([dataset, filter]))).size).toBe(TILES.length);
-    expect(Object.keys(NOTHING)).toHaveLength(12);
+    expect(Object.keys(NOTHING)).toHaveLength(15);
   });
 
   it('goods that were sold: to bill, a draft, and overdue once it is posted', async () => {
@@ -68,6 +68,23 @@ describe('Accounts Overview', () => {
     expect(await counted()).toMatchObject({ purchase_bills_drafts: 1 });
     await office.buying.posted(draft);
     expect(await counted()).toEqual({});
+  });
+
+  it('drafts that need an approval, once Settings asks for one (rule 95)', async () => {
+    const [{ id: settings }] = await office.stack.seed('erp_settings', [{ key: 'settings' }]);
+    const above = (amount: number | null) => office.write('erp_settings', { id: settings, approve_payments_above: amount, approve_bills_above: amount });
+    const drafts = async () => {
+      await office.payables.draftPayment({ amount: 500 });
+      await office.desk.draftPayment({ kind: 'paid_back', amount: 500 });
+      await office.draftPurchaseBill({ lines: [{ price: 500 }] });
+    };
+    await drafts();
+    const waiting = { supplier_payments_drafts: 1, customer_payments_drafts: 1, purchase_bills_drafts: 1 };
+    expect(await counted()).toEqual(waiting);
+    await above(499.99);
+    await drafts();
+    expect(await counted()).toEqual({ supplier_payments_drafts: 2, customer_payments_drafts: 2, purchase_bills_drafts: 2, supplier_payments_to_approve: 1, customer_payments_to_approve: 1, purchase_bills_to_approve: 1 });
+    await above(null);
   });
 
   it('EX-03-12: goods that were sold without an order', async () => {

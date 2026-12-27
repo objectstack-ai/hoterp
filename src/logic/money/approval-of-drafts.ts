@@ -1,0 +1,48 @@
+import type { HookContext } from '@objectstack/spec/data';
+import { isByPerson, rowsOf, type Ctx, type Row } from '../context.js';
+import { APPROVED_PURCHASE_BILL } from './approval-of-bills.js';
+import { APPROVED_CUSTOMER_PAYMENT, APPROVED_SUPPLIER_PAYMENT } from './approval-of-payments.js';
+import { stateOf, type Approved } from './approval.js';
+import { isApproved, nothingApproved } from './approved.js';
+
+/**
+ * What a draft says of its approval: rule 95 of docs/stages/03/design.md. The hooks of src/hooks/money-approval.hook.ts call it after a save, when all lines of it are there, and so do the buttons that
+ * make or fill in a draft.
+ */
+
+/** Works out anew what the draft says, and takes an approval off that was for less. Whoever calls it holds the draft. */
+export const sayApproval = async (ctx: Ctx, of: Approved, id: string) => {
+  const Document = rowsOf(ctx, of.object);
+  const document = (await Document.findOne({ where: { id } })) as Row | null;
+  if (!document || document.status !== 'draft') return;
+  const { asked } = await of.read(ctx, document);
+  const goes = isApproved(document) && asked.amount > Number(document.approved_amount) ? nothingApproved(of.object) : {};
+  const approval = stateOf({ ...document, ...goes }, asked);
+  if (approval !== (document.approval ?? null) || Object.keys(goes).length) await Document.update({ id, approval, ...goes });
+};
+
+type After = 'afterInsert' | 'afterUpdate' | 'afterDelete';
+type Hook = Pick<HookContext, 'event' | 'result' | 'previous' | 'user' | 'session'> & { referentialCascadeDelete?: unknown; referentialFieldClear?: unknown };
+const recordOf = ({ result, previous }: Hook) => ({ ...(previous as object), ...(result as object) }) as Row;
+/** After the document itself is saved. What an action writes into one that is there says it by itself. */
+const saved = async (ctx: Ctx & Hook, of: Approved) => {
+  if (ctx.event === 'afterInsert' || isByPerson(ctx)) await sayApproval(ctx, of, recordOf(ctx).id);
+};
+/** After a person saves or deletes a line or a tax. Of several new lines that come at once, the last says it. */
+const lineSaved = async (ctx: Ctx & Hook, of: Approved) => {
+  if (!isByPerson(ctx) || ctx.referentialCascadeDelete || ctx.referentialFieldClear) return;
+  const line = ctx.event === 'afterDelete' ? (ctx.previous as Row) : recordOf(ctx);
+  const id = line[of.field] as string;
+  if (ctx.event === 'afterInsert') {
+    const document = await rowsOf(ctx, of.object).findOne({ where: { id }, fields: ['id', 'last_line_number'] });
+    if (Number(line.line_number) < Number(document?.last_line_number)) return;
+  }
+  await sayApproval(ctx, of, id);
+};
+
+export const customerPaymentApproval = (ctx: HookContext<'erp_customer_payment', After>) => saved(ctx as unknown as Ctx & Hook, APPROVED_CUSTOMER_PAYMENT);
+export const supplierPaymentApproval = (ctx: HookContext<'erp_supplier_payment', After>) => saved(ctx as unknown as Ctx & Hook, APPROVED_SUPPLIER_PAYMENT);
+export const purchaseBillApproval = (ctx: HookContext<'erp_purchase_bill', After>) => saved(ctx as unknown as Ctx & Hook, APPROVED_PURCHASE_BILL);
+export const customerPaymentLineApproval = (ctx: HookContext<'erp_customer_payment_line', After>) => lineSaved(ctx as unknown as Ctx & Hook, APPROVED_CUSTOMER_PAYMENT);
+export const supplierPaymentLineApproval = (ctx: HookContext<'erp_supplier_payment_line', After>) => lineSaved(ctx as unknown as Ctx & Hook, APPROVED_SUPPLIER_PAYMENT);
+export const purchaseBillLineApproval = (ctx: HookContext<'erp_purchase_bill_line' | 'erp_purchase_bill_tax', After>) => lineSaved(ctx as unknown as Ctx & Hook, APPROVED_PURCHASE_BILL);

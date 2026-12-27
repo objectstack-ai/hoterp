@@ -1,7 +1,8 @@
 import type { HookContext } from '@objectstack/spec/data';
-import { rowsOf, type LineHook, type Saves } from '../context.js';
+import { rowsOf, type LineHook, type Row, type Saves } from '../context.js';
 import { CUSTOMER_PAYMENT, draftOnly, lineOfDraft, SUPPLIER_PAYMENT } from '../drafts.js';
 import { isEmpty } from '../orders/parties.js';
+import { approvalOfOrders, approvalOfOther } from './approved.js';
 import { moneyAndParty } from './party.js';
 import { paymentLineSaved, paymentSaved } from './paying.js';
 
@@ -19,6 +20,7 @@ const saved = async (ctx: LineHook, payment: Payment) => {
     Object.assign(ctx.input, { account_currency, ...(account_currency ? {} : { account_amount: null }) });
   }
   await paymentSaved(ctx, payment, { before, next });
+  approvalOfOther(ctx, payment.object, before, next as Row | undefined);
 };
 /** Whose the line is, by which its lookups offer what is open and what was ordered. */
 const lineSaved = async (ctx: LineHook, payment: Payment) => {
@@ -29,6 +31,7 @@ const lineSaved = async (ctx: LineHook, payment: Payment) => {
     if (paid) ctx.input[partyOf(payment)] = taken.line[partyOf(payment)] = paid[partyOf(payment)];
   }
   await paymentLineSaved(ctx, payment, taken);
+  await approvalOfOrders(ctx, payment.object, taken);
 };
 
 export const customerPaymentSaved = (ctx: HookContext<'erp_customer_payment', Saves>) => saved(ctx, CUSTOMER_PAYMENT);
