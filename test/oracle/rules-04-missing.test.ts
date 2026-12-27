@@ -112,7 +112,7 @@ describe('Make on reorder levels, rule 128', () => {
     plan('D', 'TOP', 32);
     expect(projected('DESK')).toBe('16');
     const answer = model.making.makeLow(DESKS, 'W');
-    expect(answer).toEqual({ ok: true, made: ['W-1'] });
+    expect(answer).toEqual({ ok: true, made: ['W-1'], partly: ['P', 'R', 'B'] });
     expect(model.making.order('W-1')).toMatchObject({ quantity: '77', bill: 'DESK 1', for: null, start: null, due: null, status: 'draft' });
     const left = { drafts: ['P', 'R', 'B', 'W-1'].sort(), left: [{ ...DESKS[0], why: 'nothing left to make' }] };
     const again = model.making.makeLow(DESKS, 'X');
@@ -168,6 +168,16 @@ describe('Make on reorder levels, rule 128', () => {
     expect(model.deleteRequest('Q')).toEqual(OK);
     expect(model.making.makeLow(ticked, 'W')).toEqual({ ok: true, made: ['W-1', 'W-2'], partly: ['A', 'B'] });
     expect(['W-1', 'W-2'].map((id) => model.making.order(id)).map(({ product, quantity }) => [product, quantity])).toEqual(WANTED);
+  });
+
+  it('Make names the drafts also where the item has no active bill', () => {
+    setLevel('BOARD', 5, 10);
+    ask('R', [['BOARD', 4]]);
+    const boards = { item: 'BOARD', warehouse: 'MAIN' };
+    expect(model.making.makeLow([boards], 'W')).toEqual({ ok: true, made: [], partly: ['R'], left: [{ ...boards, why: 'no active bill' }] });
+    sold('N', [['BOARD', 10]]);
+    ask('S', [['BOARD', 3, { for: { order: 'N', line: 1 } }]]);
+    expect(model.making.makeMissing('N', 'W')).toEqual({ ok: true, made: [], partly: ['S'], left: [{ ...boards, line: 1, why: 'no active bill' }] });
   });
 
   it('makes one order for each level, up to the decimals of the item, and names those that it leaves alone', () => {
@@ -402,7 +412,7 @@ describe('Make What Is Missing and Request What Is Missing, rules 49 and 128', (
     lacks('A', '5');
   });
 
-  it('Make names the drafts that already cover a line, of each kind, and not those of a line that has enough or lacks more', () => {
+  it('Make names the drafts that already cover a line, of each kind, and apart from them those of a line that lacks more', () => {
     sold('N', [['LEG', 6], ['BOARD', 2], ['LEG', 5]]);
     const line = (number: number) => ({ for: { order: 'N', line: number } });
     plan('W', 'LEG', 2, line(1));
@@ -410,12 +420,12 @@ describe('Make What Is Missing and Request What Is Missing, rules 49 and 128', (
     buy('P', [['LEG', 1, line(1)], ['BOARD', 2, line(2)]]);
     plan('X', 'LEG', 4, line(3));
     const press = () => {
-      const answer = model.making.makeMissing('N', 'try') as { made: string[]; drafts?: string[] };
+      const answer = model.making.makeMissing('N', 'try') as { made: string[]; drafts?: string[]; partly?: string[] };
       for (const id of answer.made) ok(model.making.delete(id));
-      return [answer.made.length, [...answer.drafts ?? []].sort()];
+      return [answer.made.length, [...answer.drafts ?? []].sort(), ...(answer.partly ? [answer.partly] : [])];
     };
-    expect(press()).toEqual([1, ['P', 'R', 'W']]);
-    expect(model.requestMissing('N', 'S')).toEqual({ ok: true, made: ['S'] });
+    expect(press()).toEqual([1, ['P', 'R', 'W'], ['X']]);
+    expect(model.requestMissing('N', 'S')).toEqual({ ok: true, made: ['S'], partly: ['X'] });
     // What is confirmed, submitted or released is no draft any more.
     confirm('P');
     submit('R');

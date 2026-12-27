@@ -20,7 +20,7 @@ interface Needed {
   /** The day it is needed on. */
   day: Day | null;
 }
-/** `partly`: rule 47, the drafts with a part of a piece that cover some of it, and not all. */
+/** `partly`: rule 47, the drafts that cover some of it, and not all. */
 type Missing = { ref: ForRef; item: string; warehouse: string; day: Day | null; quantity: bigint; partly: string[] };
 
 const notBelowZero = (value: bigint) => (value > 0n ? value : 0n);
@@ -44,12 +44,12 @@ export function createMissing(stock: Stock['inside'], trade: Trade['inside'], re
       ...allLines('purchase').filter(({ line }) => isFor(line) && line.item === item).map(({ order, line }) => {
         const isDraft = requests.isNeverConfirmed({ order, line });
         // A line that was never confirmed has nothing open. One that names a request line counts there.
-        return { id: order.id, isDraft, ...(isDraft && line.request === null ? asks(line) : { exact: exactly(openOf(order, line)), isPart: false }) };
+        return { id: order.id, isDraft, ...(isDraft && line.request === null ? asks(line) : { exact: exactly(openOf(order, line)) }) };
       }),
       ...requests.all().filter(({ line }) => isFor(line) && line.item === item).map((one) => ({ id: one.request.id, isDraft: one.request.status === 'draft', ...requests.comingOn(one) })),
       ...[...making.orders.values()].filter((order) => isFor(order) && order.product === item).map((order) => {
         const isDraft = making.isNeverReleased(order);
-        return { id: order.id, isDraft, exact: exactly(isDraft ? order.quantity : making.openOf(order)), isPart: isDraft && order.quantity % stepOf(itemOf(item)) !== 0n };
+        return { id: order.id, isDraft, exact: exactly(isDraft ? order.quantity : making.openOf(order)) };
       }),
     ].filter(({ exact }) => exact > 0n);
   };
@@ -121,13 +121,13 @@ export function createMissing(stock: Stock['inside'], trade: Trade['inside'], re
       }
       if (stock.planning.isPlanned(item)) left.push({ line: ref.line, item, warehouse, why: 'planned by need' });
       else {
-        missing.push({ ref, item, warehouse, day, quantity, partly: coming.filter(({ isPart }) => isPart).map(({ id: draft }) => draft) });
+        missing.push({ ref, item, warehouse, day, quantity, partly: coming.filter(({ isDraft }) => isDraft).map(({ id: draft }) => draft) });
       }
     }
     return { missing, left, drafts };
   };
-  const answered = (made: string[], left: Left[], drafts = new Set<string>(), done: Pick<Missing, 'partly'>[] = []) =>
-    ({ made, ...named({ drafts, partly: new Set(done.flatMap(({ partly }) => partly)) }), ...(left.length > 0 ? { left } : {}) });
+  const answered = (made: string[], left: Left[], drafts = new Set<string>(), beside: Pick<Missing, 'partly'>[] = []) =>
+    ({ made, ...named({ drafts, partly: new Set(beside.flatMap(({ partly }) => partly)) }), ...(left.length > 0 ? { left } : {}) });
 
   /** **Request What Is Missing** on a sales order or a live work order. */
   const requestMissing = (id: string, as: string, by: PermissionSet[], who: string) => {
@@ -156,7 +156,7 @@ export function createMissing(stock: Stock['inside'], trade: Trade['inside'], re
       left.push({ line: ref.line, item, warehouse, why: 'no active bill' });
       return false;
     });
-    return answered(makeDrafts(as, wanted, by, wanted.map(({ ref }) => ref)), left, drafts, wanted);
+    return answered(makeDrafts(as, wanted, by, wanted.map(({ ref }) => ref)), left, drafts, missing);
   };
   /** **Make** on ticked reorder levels. */
   const makeLow = (ticked: { item: string; warehouse: string }[], as: string, by: PermissionSet[]) => {
@@ -165,16 +165,21 @@ export function createMissing(stock: Stock['inside'], trade: Trade['inside'], re
     const left: Left[] = [];
     const drafts = new Set<string>();
     const wanted: Omit<Missing, 'ref'>[] = [];
+    const beside: Pick<Missing, 'partly'>[] = [];
     for (const { item, warehouse } of ticked) {
-      const { quantity, asking, partly } = lowQuantity({ item, warehouse });
+      const { quantity, asking } = lowQuantity({ item, warehouse });
       if (stock.planning.isPlanned(item)) left.push({ item, warehouse, why: 'planned by need' });
       else if (quantity <= 0n) {
         left.push({ item, warehouse, why: 'nothing left to make' });
         for (const draft of asking) drafts.add(draft);
-      } else if (!making.activeBill(item)) left.push({ item, warehouse, why: 'no active bill' });
-      else wanted.push({ item, warehouse, day: null, quantity, partly });
+      } else {
+        const one = { item, warehouse, day: null, quantity, partly: asking };
+        beside.push(one);
+        if (making.activeBill(item)) wanted.push(one);
+        else left.push({ item, warehouse, why: 'no active bill' });
+      }
     }
-    return answered(makeDrafts(as, wanted, by), left, drafts, wanted);
+    return answered(makeDrafts(as, wanted, by), left, drafts, beside);
   };
 
   return {

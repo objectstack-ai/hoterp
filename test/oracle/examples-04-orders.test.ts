@@ -56,6 +56,19 @@ describe('part 4B: reserving for a work order', () => {
     expect(now()).toEqual(['2', '0', '2', '0']);
   });
 
+  it("EX-04-142 a customer's legs, and the order's own", () => {
+    full({ LEG: 50 });
+    sold('N', [['LEG', 45]]);
+    plan('A', 'DESK', 10);
+    expect(model.making.release('A')).toMatchObject({ missing: [{ item: 'LEG', quantity: '35' }] });
+    expect(held('LEG')).toBe('5');
+    expect(assemble(2)).toMatchObject({ ok: false, rule: 116, allows: '1', short: [{ item: 'LEG' }] });
+    expect(assemble(1)).toEqual(OK);
+    expect([onHand('LEG'), line('N').reserved, held('LEG'), free('LEG')]).toEqual(['46', '45', '1', '0']);
+    expect(material('LEG').stillNeeded).toBe('36');
+    expect(model.making.checkMaterials('A').find(({ item }) => item === 'LEG')).toMatchObject({ short: '35' });
+  });
+
   it('EX-04-104 two issues, with reservations', () => {
     holds([['GLUE', 6, 'L1']]);
     toMake('A', 100);

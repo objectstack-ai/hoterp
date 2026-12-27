@@ -43,6 +43,20 @@ The totals change as you save a line. Tax is worked out for each rate on the sum
 An issue with the reason **Sale** that names a customer is to bill too. You find it under **Sold Without an Order**. Its price comes from your price list and can be changed. If there is none, enter it before
 you post. An issue that names no customer counts as paid.
 
+## How Far an Order Is Billed
+
+An order says under **Billed** how far you are:
+
+- **Nothing**: nothing of it is billed.
+- **Partly**: something is billed. Something that the customer kept, or that is still to come, is not.
+- **All**: everything that the customer kept is billed, and nothing more is to come without a bill.
+
+So an order that you [close](./erp_sales_orders.md#closing-and-cancelling) before all of it was delivered says **All** once what was delivered is billed. If you reopen it, it says **Partly** again. The same holds when goods come
+back for good. What a customer is to get in their place counts as still to come. An order for a supplier says it in the same way.
+
+An order from before an update is worked out anew the next time something of it is delivered, comes back, is billed or credited, or when you confirm, close or reopen it. Until then it says what it said before, or
+the field is empty when it is from before HotERP had bills.
+
 ## After Posting
 
 A posted bill does not change any more. These buttons are left:

@@ -123,7 +123,7 @@ export const SalesOrder = ObjectSchema.create({
     // The deposit is a part of this. For the bodies.
     confirmed_total_with_tax: { ...orderTotal('erp_see_sales_prices'), label: 'Confirmed Total with Tax', inlineHelpText: undefined, hidden: true },
     // Rule 85. The approval holds up to this total with tax.
-    credit_approved_total: { ...orderTotal('erp_see_credit'), label: 'Credit Approved For', inlineHelpText: 'The accounts manager let this order be confirmed up to this total with tax, whatever the customer owes.' },
+    credit_approved_total: { ...orderTotal('erp_see_credit'), label: 'Credit Approved For', inlineHelpText: 'The accounts manager let this order be confirmed up to this total with tax, whatever the customer owes. Goods that are billed count at the price of their bill.' },
     credit_approved_by: { type: 'user', label: 'Credit Approved By', readonly: true, requiredPermissions: ['erp_see_credit'] },
     credit_approved_at: { type: 'datetime', label: 'Credit Approved At', readonly: true, requiredPermissions: ['erp_see_credit'] },
     ...forOrderBodies,

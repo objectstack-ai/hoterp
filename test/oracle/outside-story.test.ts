@@ -72,7 +72,7 @@ describe('random stories of work done outside', () => {
       settle();
       for (const step of outsideStory({ seed, halves: true })) {
         const answer = playOutside(model, step);
-        if (answer?.ok && 'partly' in answer) {
+        if (answer?.ok && 'partly' in answer && answer.partly!.some((id) => model.order(id).lines.some(({ quantity }) => Number(quantity) % 1 !== 0))) {
           found++;
           for (const id of answer.made ?? []) for (const { quantity } of model.order(id).lines) expect(Number(quantity) % 1, JSON.stringify(step)).toBe(0);
         }

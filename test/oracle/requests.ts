@@ -235,10 +235,10 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
         for (const one of holding) drafts.add(one.id);
         continue;
       }
+      for (const one of holding) partly.add(one.id);
       if (!isService(item) && line.warehouse === null) { leave('no warehouse'); continue; }
       const supplier = supplierFor(item, chosen);
       if (supplier === undefined) { leave('no supplier'); continue; }
-      for (const one of holding) if (one.isPart) partly.add(one.id);
       wanted.push({
         supplier,
         line: {
@@ -265,13 +265,13 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
     const left = looked.filter(({ quantity }) => quantity <= 0n)
       .map(({ item, warehouse }) => ({ item, warehouse, why: stock.planning.isPlanned(item) ? 'planned by need' as const : 'nothing left to order' as const }));
     const drafts = new Set(looked.flatMap(({ quantity, asking }) => (quantity <= 0n ? asking : [])));
-    const partly = new Set(looked.flatMap((one) => (one.quantity > 0n ? one.partly : [])));
+    const partly = new Set(looked.flatMap(({ quantity, asking }) => (quantity > 0n ? asking : [])));
     const lines = looked.filter(({ quantity }) => quantity > 0n).map(({ item, warehouse, quantity }) => ({ item, warehouse, quantity: formatDecimal(quantity) }));
     return { made: ask(as, lines, by, who), ...named({ drafts, partly }), ...(left.length > 0 ? { left } : {}) };
   };
 
   /** Rule 49: what a request line will still bring: its *open*, or what a draft asks for. */
-  const comingOn = (one: InRequest): Asked => (one.request.status === 'draft' ? drafted(one.line) : { exact: exactly(openOn(one)), isPart: false });
+  const comingOn = (one: InRequest): Asked => (one.request.status === 'draft' ? drafted(one.line) : { exact: exactly(openOn(one)) });
 
   // ---- What orders and stage 1's rules ask ----
 

@@ -277,7 +277,7 @@ describe('from the acceptance of sales and purchasing', () => {
     expect(change('P1', ([first]) => [{ ...first, quantity: 90 }, ...orderLines([['PASTE', 10]])])).toEqual(OK);
     expect(runsLow()).toEqual(low);
     const ticked = [{ item: 'PASTE', warehouse: 'MAIN' }];
-    expect(model.orderLow(ticked, 'N')).toEqual({ ok: true, made: ['N-1'] });
+    expect(model.orderLow(ticked, 'N')).toEqual({ ok: true, made: ['N-1'], partly: ['P1', 'P2'] });
     expect(model.order('N-1')).toMatchObject({ partner: 'MILL', status: 'draft', lines: [{ item: 'PASTE', quantity: '75' }] });
     expect(model.orderLow(ticked, 'M')).toMatchObject({ ok: true, made: [], drafts: justThese('P1', 'P2', 'N-1') });
 
