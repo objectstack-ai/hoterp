@@ -122,7 +122,7 @@ describe('Rule 255: drafts with more decimals than a quantity has', () => {
   it('are rounded away from zero below it too, where nothing can be suggested', async () => {
     const plan = await pins({ active: false }).needs([10, 20]).purchase('P1', 'PIN', 2.50002, draft).plan();
     // 2.500025 less 10.
-    expect(plan.plan.items.map(({ cover, cover_without_suggestions }) => [cover, cover_without_suggestions])).toEqual([[-749_998, -749_998]]);
+    expect(plan.plan.items.map(({ cover, cover_counted, cover_without_suggestions }) => [cover, cover_counted, cover_without_suggestions])).toEqual([[-749_998, -749_998, -749_998]]);
   });
 
   it('show a balance that adds up all decimals, and each row by itself', async () => {
@@ -172,10 +172,10 @@ describe('Rule 255: drafts with more decimals than a quantity has', () => {
         suggestions: of.suggestions.map((one) => ({ ...one, quantity: down(one.quantity), needs: one.needs.map((need) => ({ ...need, quantity: shown(need.quantity) })) })),
         messages: of.messages.map((one) => ({ ...one, quantity: shown(one.quantity), wanted_quantity: one.wanted_quantity === null ? null : down(one.wanted_quantity) })),
         late: of.lateLines.map((one) => ({ ...one, quantity: down(one.quantity) })),
-        items: of.items.map((one) => ({ ...one, cover: shown(one.cover), cover_without_suggestions: shown(one.cover) - down(one.cover - one.cover_without_suggestions) })),
+        items: of.items.map((one) => ({ ...one, cover: shown(one.cover), cover_counted: down(one.cover_counted), cover_without_suggestions: down(one.cover_without_suggestions) })),
       });
       const same = (count: number) => count;
-      expect(said(plan, same, same), JSON.stringify(input)).toEqual(said(other, (count) => Math.sign(count) * Math.round(Math.abs(count) / 1e5) + 0, (count) => count / 1e5));
+      expect(said(plan, same, same), JSON.stringify(input)).toEqual(said(other, (count) => Math.sign(count) * Math.round(Math.abs(count) / 1e5) + 0, (count) => Math.floor(count / 1e5)));
       covered += plan.suggestions.length ? 0 : 1;
       beyond += plan.suggestions.length;
     }

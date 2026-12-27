@@ -688,14 +688,13 @@ export function calculation({ whole, fromWhole, rounded, plannedOf }: EarlierTex
         const rows = only && ([{ kind: 'stock', id: null, quantity: spot.usable, day: today }, ...comes, ...goes].sort((a, b) => a.day - b.day).map((row) => ({ ...row, day: dayOf(row.day) })) as PlanRow[]);
         const suggested = sum(suggestions, ({ quantity }) => quantity);
         const all = together({ left: spot.usable + suggested, below: 0 }, { left: sum(supplies, ({ quantity }) => quantity), below: sum(supplies, (one) => one.quantity_below) }, sum(needs, ({ quantity }) => quantity));
-        const covered = rounded(all.left, all.below);
         const waiting = stuck.sort((a, b) => byText(a.number, b.number)).map(({ id }) => id);
         answer.items.push({
           item: item.id,
           place,
-          cover: covered,
-          // Not rounded by itself: below zero a half would go the other way, and the two would not differ by what is suggested.
-          cover_without_suggestions: covered - suggested,
+          cover: rounded(all.left, all.below),
+          cover_counted: all.left,
+          cover_without_suggestions: all.left - suggested,
           problems: waiting.length ? [...problems, problem('waits_for_itself', [], waiting)] : problems,
           ...(rows && { rows }),
         });

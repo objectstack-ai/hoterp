@@ -255,7 +255,12 @@ export interface PlanItemResult {
   place: string;
   /** *Words used here*: with the suggestions of this plan. Rounded as rule 255 says. */
   cover: number;
-  /** The same before anything new is suggested: what rule 264 begins with, once the open suggestions of the item are added. */
+  /**
+   * The same cut off after five decimals, for rule 264. What is missing is raised to the next such step, so the cover that is cut off changes whenever a suggestion can, and the rounded one does not:
+   * 2.999995 and 3 are shown alike. ⛔ Never compare `cover`.
+   */
+  cover_counted: number;
+  /** `cover_counted` before anything new is suggested: what rule 264 begins with, once the open suggestions of the item are added. */
   cover_without_suggestions: number;
   problems: PlanProblem[];
   /** For items planned alone (`only`): the stock and everything that the cover adds up, by day; on one day what comes before what is needed, each in the order of rule 257. */
