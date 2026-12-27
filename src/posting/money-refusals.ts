@@ -107,6 +107,7 @@ export const MONEY_REFUSALS = {
       reference_missing: { message: 'Enter the number that it had before as the reference. For one sum of all that was owed, a word such as BALANCE.' },
       number_missing: { message: "Enter the number that stands on the supplier's paper." },
       number_taken: { message: '{{party}} already has {{number}}, on {{other}}.' },
+      number_alike: { message: '{{party}} already has {{number}} of {{date}}, {{total}} {{currency}}, on {{other}}. Only spaces, hyphens or other signs differ. If this is the same paper, delete the draft. If not, tick Another Paper and post it.' },
       paper_missing: { message: 'Enter the total that stands on the paper.' },
       paper_differs: { message: 'The total on the paper is {{on_paper}}, and here it is {{total}}.' },
       more: MORE,
@@ -118,7 +119,7 @@ export const MONEY_REFUSALS = {
     status: 409,
     params: ['document', 'line', 'goods', 'quantity', 'rest', 'price', 'order_price', 'amount', 'expected', 'count'],
     reasons: {
-      more_than_ordered: { message: 'Line {{line}}: {{quantity}} {{goods}} would be billed, and at most {{rest}} may be received.' },
+      more_than_comes: { message: 'Line {{line}}: {{quantity}} {{goods}} would be billed, and at most {{rest}} are here or still to come.' },
       higher_price: { message: 'Line {{line}}: {{price}} for {{goods}} is more than the {{order_price}} it was ordered at.' },
       no_price: { message: 'Line {{line}}: {{goods}} was ordered without a price.' },
       amount_typed: { message: 'Line {{line}}: the amount {{amount}} is too far from {{expected}}, which quantity and price come to.' },

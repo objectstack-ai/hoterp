@@ -82,6 +82,7 @@ export const MONEY_REFUSALS = {
       reference_missing: { message: '请在参考号中填写它原来的单号。如果是全部欠款的一个总数，请写一个词，例如 BALANCE。' },
       number_missing: { message: '请填写供应商单据上的号码。' },
       number_taken: { message: '{{party}} 的 {{number}} 已经录入在 {{other}} 上。' },
+      number_alike: { message: '{{party}} 已有 {{number}}（日期 {{date}}，合计 {{total}} {{currency}}），录入在 {{other}} 上，号码只差空格、连字符或其他符号。如果是同一张单据，请删除草稿；如果不是，请勾选“另一张单据”后过账。' },
       paper_missing: { message: '请填写纸质单据上的合计。' },
       paper_differs: { message: '纸质单据上的合计是 {{on_paper}}，而这里的合计是 {{total}}。' },
       more: MORE,
@@ -90,7 +91,7 @@ export const MONEY_REFUSALS = {
   DIFFERENCE_NOT_ACCEPTED: {
     message: '{{document}} 没有过账。“采购”或“财务主管”可以在该单据上点击“接受差异”。',
     reasons: {
-      more_than_ordered: { message: '第 {{line}} 行：{{goods}} 将开账单 {{quantity}}，而最多允许收货 {{rest}}。' },
+      more_than_comes: { message: '第 {{line}} 行：{{goods}} 将开账单 {{quantity}}，而已收下的和还会到的最多 {{rest}}。' },
       higher_price: { message: '第 {{line}} 行：{{goods}} 的价格 {{price}} 高于订购时的 {{order_price}}。' },
       no_price: { message: '第 {{line}} 行：{{goods}} 订购时没有价格。' },
       amount_typed: { message: '第 {{line}} 行：金额 {{amount}} 与按数量和价格算出的 {{expected}} 相差过大。' },
