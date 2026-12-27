@@ -1,0 +1,4 @@
+AN EMPTY INSTALLATION bills there: 0
+AN EMPTY INSTALLATION the owner chooses EUR: done
+AN EMPTY INSTALLATION the owner chooses USD: refused, "Settings for 'localization' are incomplete: currency — The default currency is locked at EUR because it is in use by 4 objects (Supplier's Bill, Line of a Supplier's Bill, Bill to Customer, Bill Line). Changing it would relabel every amount already converted into it. It can change again only once no exchange rate is recorded and no object declares a home-currency amount. An object's home-currency amount is declared by the app that defines the object. Once such amounts are stored, uninstall that app together with its data to free the currency."
+AN EMPTY INSTALLATION ok   the first choice is taken and the second refused

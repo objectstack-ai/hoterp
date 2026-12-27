@@ -1,0 +1,28 @@
+BEFORE      The customer says: "We want to write on every bill which building project it is for."
+BEFORE ok   the agent writes the field Project as a draft: done
+BEFORE ok   the owner publishes: done
+BEFORE ok   Accounts writes the project on a draft: done
+BEFORE ok   and posts it: done
+BEFORE ok   on the posted bill: "Harbour Hall, phase 2"
+BEFORE ok   its own print has the line "This is not a tax invoice." on: "true"
+6 answers as calculated, 0 not
+AFTER ok   bills there, and those that differ: [107,0]
+AFTER ok   Accounts still reads the project: "Harbour Hall, phase 2"
+AFTER ok   and changes it on the draft from before: done
+AFTER ok   and posts that draft: done
+AFTER ok   and writes it on a new bill: done
+AFTER ok   and posts it: done
+AFTER ok   in the database: ["Harbour Hall, phase 4","Second hall"]
+AFTER ok   its own print still has the line on: "true"
+AFTER ok   rows that do not agree, open amounts and their entries: 0
+AFTER ok   rows that do not agree, open for more than the amount or with the other sign: 0
+AFTER ok   rows that do not agree, matches that do not cancel out: 0
+AFTER ok   rows that do not agree, open on some day for more than the amount: 0
+AFTER ok   rows that do not agree, bills posted without the open item of their total: 0
+AFTER ok   rows that do not agree, payments whose items are not their amount: 0
+AFTER ok   rows that do not agree, billed on lines of sales orders: 0
+AFTER ok   rows that do not agree, billed on lines of purchase orders: 0
+AFTER ok   rows that do not agree, more billed to a customer than was delivered: 0
+AFTER ok   rows that do not agree, totals that are not net and tax: 0
+AFTER ok   rows that do not agree, stock and its ledger: 0
+19 answers as calculated, 0 not

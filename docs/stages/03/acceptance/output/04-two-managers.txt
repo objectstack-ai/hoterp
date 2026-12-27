@@ -1,0 +1,13 @@
+sys_exchange_rate entered by the administrator, corrected by another accounts manager: refused, "You do not have access to this record. Contact the person who owns it, or your administrator, if you need access."
+   entered once more for the same day: refused, "A record with the same “Currency”, “Effective Date” already exists"
+   sees it: true
+sys_exchange_rate entered by an accounts manager, corrected by another accounts manager: refused, "You do not have access to this record. Contact the person who owns it, or your administrator, if you need access."
+   entered once more for the same day: refused, "A record with the same “Currency”, “Effective Date” already exists"
+   sees it: true
+sys_exchange_rate entered by an accounts manager, corrected by the administrator: done
+erp_tax_rate entered by the administrator, corrected by another accounts manager: done
+erp_tax_rate entered by an accounts manager, corrected by another accounts manager: done
+erp_tax_rate entered by an accounts manager, corrected by the administrator: done
+erp_money_account entered by the administrator, corrected by another accounts manager: done
+erp_money_account entered by an accounts manager, corrected by another accounts manager: done
+erp_money_account entered by an accounts manager, corrected by the administrator: done
