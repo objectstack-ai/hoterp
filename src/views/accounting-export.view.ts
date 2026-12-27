@@ -6,7 +6,7 @@ export const AccountingExportViews = defineView({
   list: {
     label: 'All Exports', type: 'grid', data: { provider: 'object', object: 'erp_accounting_export' }, sort: [{ field: 'export_number', order: 'desc' }],
     columns: [{ field: 'export_number', link: true }, { field: 'through' }, { field: 'status' }, { field: 'note' }, { field: 'closings' }, { field: 'created_by' }, { field: 'created_at' }],
-    emptyState: { title: 'No exports', message: 'Press Export to collect what was posted for the accounting software.' },
+    emptyState: { title: 'No exports', message: 'Press Make Export to collect what was posted for the accounting software.' },
   },
 });
 /** The files in the order in which an accountant takes them up. */

@@ -162,7 +162,7 @@ describe('Exports for the accounting software, refused and allowed', () => {
   describe('The files that are downloaded', () => {
     /** What a button downloads, as the browser asks for it. */
     const download = async (action: { target?: string }, file: Record<string, any>, by: Role = 'accounts', language = 'en') => {
-      const path = action.target!.replace('${record.columns}', file.columns).replace('${ctx.recordId}', file.id);
+      const path = action.target!.replace('${record.columns}', file.columns).replace('${record.id}', file.id);
       const response = await office.stack.raw(path, { headers: { authorization: `Bearer ${office.tokens[by]}`, 'accept-language': language } });
       return { status: response.status, type: response.headers.get('content-type'), body: Buffer.from(await response.arrayBuffer()) };
     };

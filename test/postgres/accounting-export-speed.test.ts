@@ -69,7 +69,7 @@ describe('An export of a large month, on PostgreSQL', () => {
     const measured: Record<string, number> = { 'the button': pressed, 'the export': took, 'the longest posting beside it': longest };
     for (const action of [DownloadCsv, DownloadExcel]) {
       const from = performance.now();
-      const response = await office.users.accounts.download((action.target as string).replace('${record.columns}', long.columns).replace('${ctx.recordId}', long.id));
+      const response = await office.users.accounts.download((action.target as string).replace('${record.columns}', long.columns).replace('${record.id}', long.id));
       const body = Buffer.from(await response.arrayBuffer());
       expect(response.status).toBe(200);
       if (action === DownloadCsv) expect(body.toString('utf8').trimEnd().split('\n')).toHaveLength(Number(long.rows) + 1);

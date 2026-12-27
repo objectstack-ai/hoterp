@@ -9,7 +9,8 @@ const works = { capabilities: ['api.read' as const, 'api.write' as const, 'api.t
 
 export const MakeAccountingExport = defineAction({
   name: 'erp_make_accounting_export',
-  label: 'Export',
+  // Not *Export*: the button of the platform beside it, which saves the list itself, is called that.
+  label: 'Make Export',
   objectName: 'erp_accounting_export',
   icon: 'file-output',
   type: 'script',
@@ -17,7 +18,7 @@ export const MakeAccountingExport = defineAction({
   locations: ['list'],
   requiredPermissions: ['erp_enter_money'],
   description: 'Collects every posted bill, credit and payment that is in no export yet, with matches and write-offs.',
-  submitText: 'Export',
+  submitText: 'Make Export',
   params: [
     { name: 'through', label: 'Through', type: 'date', required: true, helpText: 'What is dated later waits for the next export.' },
     { name: 'note', label: 'Note', type: 'text' },
@@ -57,9 +58,9 @@ export const TakeExportBack = defineAction({
 
 /** Rule 90: only the files of an export that is made are downloaded. The platform writes a file from the rows of a list, with the headings in the language of the reader. The browser asks for it with the rights of whoever is signed in. */
 const download = (format: 'csv' | 'xlsx', rows: string) =>
-  `/api/v1/data/${rows}/export?format=${format}&fields=\${record.columns}&orderby=row_number:asc&limit=50000&filter={"export_file":"\${ctx.recordId}"}`;
+  `/api/v1/data/${rows}/export?format=${format}&fields=\${record.columns}&orderby=row_number:asc&limit=50000&filter={"export_file":"\${record.id}"}`;
 const file = {
-  objectName: 'erp_export_file', type: 'url' as const, icon: 'download', locations: ['record' as const], requiredPermissions: ['erp_enter_money'],
+  objectName: 'erp_export_file', type: 'url' as const, icon: 'download', locations: ['record' as const, 'record_row' as const], requiredPermissions: ['erp_enter_money'],
 };
 const spreadsheet = { ...file, visible: P`record.export_status == 'made' && record.sheet != 'quickbooks_invoices'` };
 const invoices = { ...file, visible: P`record.export_status == 'made' && record.sheet == 'quickbooks_invoices'` };

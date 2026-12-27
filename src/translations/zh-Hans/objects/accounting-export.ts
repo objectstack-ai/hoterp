@@ -18,9 +18,9 @@ export const erp_accounting_export: ObjectTranslationData = {
   },
   _actions: {
     erp_make_accounting_export: {
-      label: '导出',
+      label: '生成导出',
       description: '汇总还没有导出过的已过账账单、贷项单和收付款，以及核销和冲减。',
-      submitText: '导出',
+      submitText: '生成导出',
       successMessage: '{{ result.export_number }} 已生成。',
       outcomeMessages: {
         empty: '{{ result.export_number }} 是空的：截至这一天，没有还未导出的内容。',
@@ -37,7 +37,7 @@ export const erp_accounting_export: ObjectTranslationData = {
       refusals: refusalsOf(TakeExportBack),
     },
   },
-  _views: { default: { label: '全部导出', emptyState: { title: '没有导出记录', message: '点击“导出”，汇总要交给财务软件的已过账内容。' } } },
+  _views: { default: { label: '全部导出', emptyState: { title: '没有导出记录', message: '点击“生成导出”，汇总要交给财务软件的已过账内容。' } } },
   _relatedLists: {
     erp_sales_bill: { label: '客户账单' }, erp_purchase_bill: { label: '供应商账单' }, erp_customer_payment: { label: '收款单' }, erp_supplier_payment: { label: '付款单' },
     erp_export_match: { label: '核销和冲减' }, erp_export_file: { label: '文件' },
