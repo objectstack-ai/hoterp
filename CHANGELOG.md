@@ -116,6 +116,8 @@ This takes the place of *Good to know* under 0.2.0.
   its suggestions, although the draft was made. Look among the draft purchase orders before you go on.
 - **Codes of units.** A refusal can name a unit by its international code: `H87` is a piece, `XBX` a box.
 - **A purchase request for something that is no item yet** refuses a unit that you added yourself. Choose one of the units that HotERP brings.
+- **A button that takes longer than 30 seconds** is stopped. Now and then the whole server stops with it, and you have to start it again
+  ([#681](https://github.com/objectstack-ai/hoterp/issues/681)). The platform has repaired this, but not yet in the version that 0.3.0 uses.
 - **Make Job Now** can end with *timed out* while the server is very busy. Look among the maintenance jobs before you press it again.
 - **A meter reading that is restored** from the recycle bin is not checked again. Only the owner of the installation can restore one: enter it anew instead.
 - **An AI assistant that signs in as you cannot post.** Whoever holds an API key can, so [connect it by signing in](src/docs/erp_basics_agents.md). What the
