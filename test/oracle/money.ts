@@ -106,6 +106,8 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     entries: [] as Entry[],
     matches: [] as Match[],
     payments: new Map<string, StoredPayment>(),
+    /** Every document that reverses one, with the rows of the entries that it undid: a statement shows those directly before it (rule 84). */
+    reversals: new Map<string, number[]>(),
   };
 
   const itemOf = (id: string) => known(books.items.get(id), `the open item ${id}`);
@@ -177,7 +179,9 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
 
   /** Rules 59 and 68: undoes everything an item was matched with and sets it against its opposite, which belongs to the reversal `as`. */
   const takeBack = (ids: string[], document: string, as: string, date: Day) => {
+    const before = books.entries.length;
     undoAll(({ items, by }) => by === document || items.some((id) => ids.includes(id)));
+    set(books, { reversals: new Map(books.reversals).set(as, books.entries.slice(before).map((_, index) => before + index + 1)) });
     for (const id of ids) {
       const item = itemOf(id);
       set(item, { reversed: true });
@@ -380,23 +384,51 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     }));
   };
 
+  /** What a row of a statement is, in the order in which these stand on one day (rule 84). An Undo stands with what it belongs to. */
+  const PLACES = ['bill', 'credit', 'payment', 'write-off', 'reversal of a bill or credit', 'reversal of a payment'] as const;
+  type Place = (typeof PLACES)[number];
+  const placeOfDocument = ({ document, kind }: OpenItem): Place => {
+    const isPayment = kind === 'payment' || kind === 'deposit';
+    if (books.reversals.has(document)) return isPayment ? 'reversal of a payment' : 'reversal of a bill or credit';
+    return isPayment ? 'payment' : kind === 'credit' ? 'credit' : 'bill';
+  };
   /** Rule 84. An undone write-off is a row of its own, because it changes the balance. */
   const statement = (side: Side, partner: string, currency: string, from: Day, to: Day) => {
     const mine = [...books.items.values()].filter((item) => item.side === side && item.partner === partner && item.currency === currency);
-    const rows = new Map<string, { date: Day; document: string; reference: string | null; kind: 'document' | 'write-off'; amount: bigint }>();
+    const dayOfRow = (row: number) => books.entries[row - 1].date;
+    /** `at`: the number that a row goes by, then the entry that it stands directly after, or `last`; then the order in which rows were written. */
+    interface Row { date: Day; document: string; reference: string | null; kind: 'document' | 'write-off'; amount: bigint; place: Place; at: { number: string; after: number }; row: number }
+    const rows = new Map<string, Row>();
+    const last = Infinity;
     books.entries.forEach((entry, index) => {
       const item = mine.find(({ id }) => id === entry.item);
       if (!item || entry.kind === 'matched' || entry.date < from || entry.date > to) return;
-      // One row for a document, though a payment can have several open items.
-      const key = entry.kind === 'posted' ? item.document : `entry ${index}`;
-      const row = rows.get(key) ?? { date: entry.date, document: item.document, reference: item.reference, kind: entry.kind === 'posted' ? 'document' : 'write-off', amount: 0n };
-      row.amount += entry.amount;
-      rows.set(key, row);
+      const { document, reference } = item;
+      const row = index + 1;
+      const head = { date: entry.date, document, reference, row };
+      if (entry.kind === 'posted') {
+        // One row for a document, though a payment can have several open items.
+        const one = rows.get(document) ?? { ...head, kind: 'document', amount: 0n, place: placeOfDocument(item), at: { number: document, after: last } };
+        one.amount += entry.amount;
+        rows.set(document, one);
+        return;
+      }
+      // An Undo that a reversal of the same day made stands before it.
+      const by = [...books.reversals].find(([, undone]) => undone.includes(row))?.[0];
+      const reversal = by === undefined ? undefined : mine.find((one) => one.document === by && one.date === entry.date);
+      const isOfTheDay = entry.reverses !== null && dayOfRow(entry.reverses) === entry.date;
+      rows.set(`entry ${row}`, {
+        ...head, kind: 'write-off', amount: entry.amount,
+        ...(reversal
+          ? { place: placeOfDocument(reversal), at: { number: reversal.document, after: row } }
+          : { place: 'write-off', at: { number: document, after: isOfTheDay ? entry.reverses! : row } }),
+      });
     });
     const before = balance(side, partner, currency, addDays(from, -1));
     let sum = before;
-    const listed = [...rows.values()].sort((a, b) => compare(a.date, b.date) || compare(a.kind, b.kind) || compare(a.document, b.document))
-      .map((row) => ({ ...row, amount: formatDecimal(row.amount), balance: formatDecimal((sum += row.amount)) }));
+    const listed = [...rows.values()]
+      .sort((a, b) => compare(a.date, b.date) || PLACES.indexOf(a.place) - PLACES.indexOf(b.place) || compare(a.at.number, b.at.number) || (a.at.after === b.at.after ? 0 : a.at.after - b.at.after) || a.row - b.row)
+      .map(({ at: _, row: __, ...row }) => ({ ...row, amount: formatDecimal(row.amount), balance: formatDecimal((sum += row.amount)) }));
     return {
       before: formatDecimal(before), rows: listed, end: formatDecimal(sum),
       open: mine.filter(({ id }) => open(id, to) !== 0n).sort(byDue).map(({ id }) => ({ item: id, open: formatDecimal(open(id, to)) })),
