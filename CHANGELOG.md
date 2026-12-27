@@ -124,13 +124,15 @@ This takes the place of *Good to know* under 0.2.0.
 - **A purchase request for something that is no item yet** refuses a unit that you added yourself. Choose one of the units that HotERP brings.
 - **A button that takes longer than 30 seconds** is stopped. Now and then the whole server stops with it, and you have to start it again
   ([#681](https://github.com/objectstack-ai/hoterp/issues/681)). The platform has repaired this, but not yet in the version that 0.3.0 uses.
-- **A receipt or delivery of about 500 lines can be stopped after 30 seconds** with an error, on a server whose background work is switched on. Two things slow it, and
+- **A receipt or delivery of about 500 lines can be stopped after 30 seconds**, on a server whose background work is switched on. You then read, in English,
+  only that the action *timed out* and *was stopped*, not what to do ([#694](https://github.com/objectstack-ai/hoterp/issues/694)). Two things slow it, and
   they meet once an hour, about ten minutes past: a job of HotERP that runs every ten minutes, and the platform, which signs its log of the last hour. After a busy
   hour, in a very large database, a receipt with inspection was stopped then with Node.js 22 in all four tries, and a delivery in its only one. After a calm hour, and in a
   small company, receipts took 23 to 29 seconds and were posted. With Node.js 24 none of three was stopped, but they took up to 30.3 seconds; one was stopped once, on a
   database with a log of unusual size.
   **Nothing of a stopped document is posted.** Open it again: it is still a draft, and you can press *Post* again. This was tried with twelve receipts and six deliveries,
-  stopped on purpose. More time helps: the server that was started with `OS_SANDBOX_WALL_CEILING_MS=120000` posted such a receipt after 33.4 to 35.0 seconds, in three
+  stopped on purpose: each was posted once by the second press. The server went on running each time, but it can stop with the document, as the point above says; then
+  start it again first. More time helps: the server that was started with `OS_SANDBOX_WALL_CEILING_MS=120000` posted such a receipt after 33.4 to 35.0 seconds, in three
   tries of three.
 - **Make Job Now** can end with *timed out* while the server is very busy. Look among the maintenance jobs before you press it again.
 - **A meter reading that is restored** from the recycle bin is not checked again. Only the owner of the installation can restore one: enter it anew instead.
