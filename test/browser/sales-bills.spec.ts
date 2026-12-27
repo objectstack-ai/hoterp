@@ -1,7 +1,10 @@
 import { devices, expect, test, type Page } from '@playwright/test';
 import { day } from '../fixtures/stock-company';
 import { billing, runBilling } from '../money/bills/acts';
+import { goods } from '../orders/goods/acts';
+import { returning } from '../orders/returns/acts';
 import { showsAmounts } from './amounts-on-paper';
+import { customize } from './customize';
 import { press as pressRecord } from './press';
 import { openAs, openInItsLanguage } from './sign-in';
 
@@ -126,6 +129,40 @@ test.describe('a bill that was reversed, on paper', () => {
   });
 });
 
+// objectstack-ai/hoterp#584. The customer reads this paper, and H87 says nothing to them.
+test.describe('the unit of a line, on paper', () => {
+  /** A bill for pieces and boxes, a credit for both when they came back, and the reversal of that. */
+  const papers = async () => {
+    const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 3, price: 180, tax: '20 percent' }, { item: 'SCREW', quantity: 2, unit: 'XBX', price: 9, tax: '20 percent' }] });
+    await office.receive('MAIN', [{ item: 'SCREW', quantity: 400 }]);
+    const sent = [await office.delivered(order.lines[0], 3), await office.delivered(order.lines[1], 400)];
+    const bill = await office.billed(order);
+    const { cameBack } = returning({ ...office, ...goods(office) });
+    for (const delivery of sent) await cameBack('sales', delivery);
+    const [draft] = await office.made(office.press('erp_sales_order', 'erp_credit_sales_orders', order.id, 'accounts'));
+    const credit = await office.posted(draft);
+    expect((await office.head(credit)).kind).toBe('credit');
+    expect((await office.billLines(credit)).map(({ unit }) => unit)).toEqual(['H87', 'XBX']);
+    return [bill, credit, await office.reversed(credit)];
+  };
+  for (const [language, locale, units] of [['English', 'en-US', ['piece', 'box']], ['Chinese', 'zh-CN', ['件', '盒']]] as const)
+    test.describe(`in ${language}`, () => {
+      test.use({ locale });
+      test('is named on a bill, a credit and a reversal', async ({ page }, info) => {
+        const all = await papers();
+        const main = page.getByRole('main');
+        for (const [at, { id }] of all.entries()) {
+          const path = `erp_sales_bill/record/${id}/page/erp_sales_bill_print`;
+          await (at ? goTo(page, path) : openInItsLanguage(page, office.app, office.users.accounts, path));
+          await expect(main).toContainText('Screw');
+          await info.attach(`paper-${at}.pdf`, { body: await page.pdf({ preferCSSPageSize: true }), contentType: 'application/pdf' });
+          for (const unit of units) await expect(main.getByRole('cell', { name: unit, exact: true })).toHaveCount(1);
+          await expect(main).not.toContainText(/H87|XBX/);
+        }
+      });
+    });
+});
+
 test('lines of several orders are ticked and billed together, and a list says what is left out', async ({ page }) => {
   const orders = [await sold(2), await sold(3)];
   // All of the first is on a draft already.
@@ -210,4 +247,25 @@ test.describe('EX-03-163 the currency of a bill made by hand', () => {
     await page.getByRole('tabpanel').getByRole('button', { name: /New/ }).first().click();
     await expect(currency(page)).toContainText('JPY');
   });
+});
+
+// objectstack-ai/hoterp#583. It is the last, because it changes the print for everybody.
+test('says that it is not a tax invoice where an administrator turned that line on', async ({ page }) => {
+  const bill = await office.posted(await office.draftSalesBill({ lines: [{ price: 100, tax: '20 percent', description: 'Assembly' }] }));
+  const credit = await office.posted(await office.draftSalesBill({ kind: 'credit', note: 'Given away.', lines: [{ price: 10, tax: '20 percent', description: 'Assembly' }] }));
+  const main = page.getByRole('main');
+  const says = main.getByText('This is not a tax invoice.', { exact: true });
+  const print = ({ id }: { id: string }) => `erp_sales_bill/record/${id}/page/erp_sales_bill_print`;
+  await openAs(page, office.app, office.users.accounts, print(bill));
+  await expect(main.getByRole('heading', { name: /^Bill SB-/ })).toBeVisible();
+  await expect(says).toHaveCount(0);
+
+  await customize(office.app, 'erp_sales_bill_print', (source) => {
+    const [before, after] = source.split('This is not a tax invoice.');
+    return `${before}This is not a tax invoice.${after.replace('"source":"false"', '"source":"true"')}`;
+  });
+  for (const paper of [bill, credit]) {
+    await goTo(page, print(paper));
+    await expect(says).toBeVisible();
+  }
 });

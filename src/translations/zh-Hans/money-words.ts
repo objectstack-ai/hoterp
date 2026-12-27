@@ -267,8 +267,8 @@ export const ENTER_BILLS = {
   resultDialog: {
     ...MAKE_BILLS.resultDialog,
     description: '请把草稿与纸质单据核对，填写对方账单号和单据上的合计，然后过账。',
-    fields: { ...MAKE_BILLS.resultDialog.fields, not_traded: '未包含：不是已过账的收货或采购', no_party: '未包含：没有填写供应商，视为已结清' },
-    columns: { drafts: { ...MAKE_BILLS.resultDialog.columns.drafts, party: '供应商' } },
+    fields: { ...MAKE_BILLS.resultDialog.fields, not_settled: '已包含在草稿中，但仍待检或被扣留', not_traded: '未包含：不是已过账的收货或采购', no_party: '未包含：没有填写供应商，视为已结清' },
+    columns: { drafts: { ...MAKE_BILLS.resultDialog.columns.drafts, party: '供应商' }, not_settled: { document: '采购订单或出入库单', line: '行号', item: '物料', open: '检验单或扣留单' } },
   },
   texts: { ...MAKE_BILLS.texts, not_traded: { message: '不是已过账的收货或采购。' }, no_party: { message: '没有填写供应商，视为已结清。' } },
 };

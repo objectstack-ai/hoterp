@@ -37,7 +37,7 @@ const credit = {
 const forAgents = (what: string) => ({
   exposed: true,
   requiresConfirmation: true,
-  description: `Makes draft suppliers' bills for ${what}, with what was received and is not billed yet, at the prices of the orders. Somebody compares them with the paper before they are posted.`,
+  description: `Makes draft suppliers' bills for ${what}, with what was received and is not billed yet, at the prices of the orders. Somebody compares them with the paper before they are posted. The answer names in \`not_settled\` the lines of which something still waits for inspection or is held.`,
 });
 /** A record and a ticked one: with one row ticked, a list offers what is in the row's own menu. */
 const BOTH = { locations: ['record' as const, 'record_row' as const] };

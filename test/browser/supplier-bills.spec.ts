@@ -13,10 +13,15 @@ test.beforeAll(async () => {
   test.setTimeout(180_000);
   office = await open();
   await office.rate(20);
+  // LEG is looked at when it comes in.
+  const [{ id: responsible }] = await office.rows('sys_user', { email: office.users.qualityManager.email });
+  const { id: plan } = await office.create('qualityManager', 'erp_inspection_plan', { name: 'Look', responsible });
+  expect(await office.call('qualityManager', 'PATCH', `/data/erp_item/${office.idOf('LEG')}`, { inspect_when_received: plan })).toMatchObject({ ok: true });
 });
 test.afterAll(() => office?.close());
 test.use({ actionTimeout: 10_000 });
 
+const NOT_SETTLED = 'On These Drafts, but Waiting for Inspection or Held';
 const PICTURE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const received = async (quantity = 10) => {
   const order = await office.bought({ lines: [{ item: 'DESK', quantity, price: 100, tax: '20 percent' }] });
@@ -47,6 +52,7 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await openAs(page, office.app, office.users.accounts, `erp_purchase_order/record/${order.id}`);
       await press(page, 'Bill');
       await expect(page.getByRole('dialog').getByRole('row', { name: /^PB-\d+ .* 1 1200\.00 USD$/ })).toBeVisible();
+      await expect(page.getByText(NOT_SETTLED)).toHaveCount(0);
 
       const draft = await newestBill();
       await goTo(page, `erp_purchase_bill/record/${draft.id}`);
@@ -105,6 +111,23 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await answer(page, /^(Confirm|Continue|Post|Run)/);
       await expect(page.getByRole('main').getByText('Posted', { exact: true }).first()).toBeVisible();
       await withinTheScreen(page);
+    });
+
+    test('Bill names what still waits for inspection', async ({ page }, info) => {
+      const { id, lines } = await office.bought({ lines: [{ item: 'DESK', quantity: 2, price: 100 }, { item: 'LEG', quantity: 5, price: 10 }] });
+      for (const [i, quantity] of [2, 5].entries()) await office.came(lines[i], quantity);
+      const [{ order_number }] = await office.rows('erp_purchase_order', { id });
+      const [{ inspection_number }] = await office.rows('erp_inspection', { item: office.idOf('LEG'), status: 'open' });
+      await openAs(page, office.app, office.users.accounts, `erp_purchase_order/record/${id}`);
+      await press(page, 'Bill');
+      const said = page.getByRole('dialog');
+      await expect(said.getByText(NOT_SETTLED)).toBeVisible();
+      await expect(said.getByRole('row', { name: `${order_number} 2 LEG ${inspection_number}` })).toBeVisible();
+      await info.attach('waits', { body: await page.screenshot(), contentType: 'image/png' });
+      await withinTheScreen(page);
+      // So that the next one finds only its own.
+      await office.call('qualityManager', 'POST', '/actions/erp_inspection/erp_accept_inspections', { params: { _selectedIds: (await office.rows('erp_inspection', { status: 'open' })).map((one) => one.id) } });
+      expect(await office.rows('erp_inspection', { status: 'open' })).toEqual([]);
     });
 
     test('Purchasing accepts what is dearer', async ({ page }) => {
