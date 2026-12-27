@@ -127,9 +127,8 @@ measured on test machines with a very large database, a million rows in the ledg
 | Document | When | Target | Measured |
 |---|---|---|---|
 | A receipt of 20 lines without inspection | the first after a start of the server | 1 | 1.28 to 2.02 |
-| | later, in the first two minutes after a start | 1 | up to 1.30 |
+| | later, soon after a start | 1 | up to 3.9 |
 | | while the platform signs its log | 1 | up to 2.73 |
-| | soon after a start, while the platform signs its log | 1 | up to 3.9 |
 | A receipt of 20 inspected lines | while the platform signs its log | 1.3 | up to 3.58 |
 | | the first after two minutes in which nobody did anything | 1 | 1.07 to 1.37 |
 | A delivery of 20 lines | soon after a start | 1 | up to 1.1 |
@@ -140,8 +139,8 @@ measured on test machines with a very large database, a million rows in the ledg
 | A receipt of 500 lines without inspection | now and then | 15 | up to 18.0 |
 | A delivery of 500 lines | now and then | 15 | up to 17.5 |
 
-The platform signs its log about ten minutes past every hour, for some 4 to 13 seconds. What is left to do about these is on
-[#650](https://github.com/objectstack-ai/hoterp/issues/650) and [#655](https://github.com/objectstack-ai/hoterp/issues/655).
+The platform signs its log about ten minutes past every hour, for some 4 to 13 seconds. Why receipts and deliveries of 500 lines are slow now and then is still
+being looked into. What is left to do is on [#650](https://github.com/objectstack-ai/hoterp/issues/650) and [#655](https://github.com/objectstack-ai/hoterp/issues/655).
 
 ### If you tried HotERP before this version
 
