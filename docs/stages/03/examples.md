@@ -2540,3 +2540,43 @@ G 12,000.00. Every payment is a draft of its own, with one line for its whole am
 | 13 | A draft of 12,000.00 for order G waits. Accounts posts another 9,000.00 for G, then the accounts manager presses *Approve* on the draft | posted, then approved: the answer says 12,000.00, that 3,000.00 are left on order G, and that the line is above by 9,000.00 |
 
 Rules 62, 63, 68, 69, 95.
+
+### EX-03-240 Closed through a day in between
+
+All in company currency. 5 January: 10 DESK received for an order at 100.00. 9: MILL bills all 10 at 100.00. 12: 4 delivered. 25: 2 delivered. 9 February: 1
+delivered. January and February are closed and exported, each month before the next is closed. Then accounts and stock are opened again to 15 January. Each row
+goes on from the one before.
+
+| | What | The journals of the export |
+|---|---|---|
+| 1 | January, then February, as above | 31 January: debit stock 400.00, credit cost of goods 400.00. 28 February: credit stock 100.00, debit cost of goods 100.00 |
+| 2 | Nothing is changed. Closed through 20 January and exported | 20 January: debit stock 600.00, credit cost of goods 600.00. 31 January: credit stock 600.00, debit cost of goods 600.00 |
+| 3 | Closed through 31 January and exported | no rows |
+| 4 | Closed through 10 February and exported | 10 February: credit stock 100.00, debit cost of goods 100.00. 28 February: debit stock 100.00, credit cost of goods 100.00 |
+| 5 | Closed through 28 February and exported | no rows |
+
+After each row, the journals exported so far come to stock of 400.00 on 31 January and 300.00 on 28 February; after row 2 to 600.00 on 20 January.
+
+In another case rows 1 and 2 are the same, but 1 DESK is scrapped on 18 January before accounts are closed through 20 January:
+
+| | What | The journals of the export |
+|---|---|---|
+| 2 | Closed through 20 January and exported | 20 January: debit stock 500.00 and scrap 100.00, credit cost of goods 600.00. 31 January: credit stock 500.00 and scrap 100.00, debit cost of goods 600.00 |
+| 3 | Closed through 31 January and exported | 31 January: credit stock 100.00, debit scrap 100.00 |
+| 4 | Closed through 28 February and exported | no rows |
+
+Rules 73, 89, 91.
+
+### EX-03-241 Which way a write-off goes
+
+All in USD, each written off as *bank charge* and exported.
+
+| | What | The amount in the export |
+|---|---|---|
+| 1 | 5.00 that are open on a customer's bill | 5.00 |
+| 2 | 5.00 that a customer paid too much, open on the payment | −5.00 |
+| 3 | 60.00 of an *opening* item of +60.00 of a customer | 60.00 |
+| 4 | 40.00 of an *opening* item of −40.00 of the same customer | −40.00 |
+| 5 | The write-off of row 4 is undone in the next month | 40.00, marked as an Undo |
+
+Rules 64, 66, 91.

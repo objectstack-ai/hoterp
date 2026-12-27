@@ -635,26 +635,33 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     *settled outside*. The files of an export that is made can be downloaded again at any time. One export at a time is *being
     made* or *being taken back*: meanwhile no other is started, none is taken back, and its own files are not downloaded. Taking
     back the newest export frees what is in it.
-91. An export offers standard spreadsheets: the customers and suppliers its documents name, bills and credits with their lines and
-    accounts, tax, payments with what they settled by the matches in the same export, and matches and write-offs. A credit has
-    its amounts above zero and says that it is a credit; a reversal has a minus. For every closing that no export holds yet,
-    that is still closed, and whose day is on or before the day chosen for the export, it adds the **cost journal**, one entry
-    that balances and stands beside the bills, which book purchased goods to *cost of goods*: the change of stock value; the
-    change of *received, not billed*, on the other side; the change of *billed, not here*; own use, samples, scrap, count
-    differences and what was brought back to their accounts; opening stock and the cost of what was *settled outside*, before
-    credits that name it and with plain lines without a supplier left out, to the account of opening stock; what was made and
-    used in making to the account of production; an added cost to the account of the bill line it names, on the other side; and
-    *cost of goods* takes the rest. With the bills that is the cost of what was sold, and, each on a line of its own, four
-    things that have no account: goods with the reason *other* and added costs that name no bill; what goods sent back to
-    suppliers and reversed receipts left at, less what they had come in at or, where no receipt is named, less what the supplier
-    credited for them; the difference between a credit's exchange rate and its bill's on goods lines; and what is left on bill
-    lines with nothing billed (rule 74). On a supplier's bill or credit, tax of a rate that counts as cost stands on its line's
-    account in the spreadsheets, not under tax. On a bill or credit to a customer it stands under tax, whatever the rate says. A
-    journal holds the figures from the beginning through the day of its closing, less the journals made before it, in this
-    export or an earlier one, for closings through that day or an earlier one;
-    the journals of one export are made in order of the day they close, oldest first; so a month closed again after a reopening,
-    to its middle too, adds only what changed. The export keeps which closings its journals took, also when a journal has no
-    change and so no rows. The accounts are fields in Settings.
+91. An export offers standard spreadsheets: the customers and suppliers its documents name, bills and credits with their lines
+    and accounts, tax, payments with what they settled by the matches in the same export, and matches and write-offs. A credit
+    has its amounts above zero and says that it is a credit; a reversal has a minus. A write-off is above zero when its item
+    is, and has a minus when its item is below zero, as money paid in advance or a credit is; its Undo has the opposite sign.
+    For every closing that no export holds yet, that is still closed, and whose day is on or before the day chosen for the
+    export, it adds the **cost journal**, one entry that balances and stands beside the bills, which book purchased goods to
+    *cost of goods*: the change of stock value; the change of *received, not billed*, on the other side; the change of
+    *billed, not here*; own use, samples, scrap, count differences and what was brought back to their accounts; opening stock
+    and the cost of what was *settled outside*, before credits that name it and with plain lines without a supplier left out,
+    to the account of opening stock; what was made and used in making to the account of production; an added cost to the
+    account of the bill line it names, on the other side; and *cost of goods* takes the rest. With the bills that is the cost
+    of what was sold, and, each on a line of its own, four things that have no account: goods with the reason *other* and
+    added costs that name no bill; what goods sent back to suppliers and reversed receipts left at, less what they had come in
+    at or, where no receipt is named, less what the supplier credited for them; the difference between a credit's exchange
+    rate and its bill's on goods lines; and what is left on bill lines with nothing billed (rule 74). On a supplier's bill or
+    credit, tax of a rate that counts as cost stands on its line's account in the spreadsheets, not under tax. On a bill or
+    credit to a customer it stands under tax, whatever the rate says. A journal is dated the day of its closing, and holds the
+    figures from the beginning through that day, less everything that the journals made before it, in this export or an
+    earlier one, book on that day or an earlier one. The journals of one export are made in order of the day they close,
+    oldest first. So a month closed again after a reopening adds only what changed. **A closing through a day in between**
+    needs one entry more: when accounts were opened again and are then closed through a day that no journal was made for, and
+    there is a journal for a later day, the later journal has booked already what this one holds. The new journal therefore
+    has a second entry, the first with every amount on the other side, dated the next later day that a journal was made for.
+    So nothing is booked twice, and from that later day on the books stand as they did, until that day is closed again and its
+    journal adds what changed. A journal counts here also when it had no change and no rows, and one whose export was taken
+    back does not. The export keeps which closings its journals took, also when a journal has no change and so no rows. The
+    accounts are fields in Settings.
 92. For **QuickBooks Online** it also offers bills to customers in the layout that product imports, at most 100 bills and fewer
     than 1,000 rows in a file. Everything else in the export is listed to be entered by hand or taken from the bank: customers'
     credits, reversals, bills with a line below zero, payments, and matches and write-offs, because its import does not take them,
