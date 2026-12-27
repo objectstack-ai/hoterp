@@ -32,8 +32,8 @@ In [`limit/`](limit), made for the question why a document of 500 lines is stopp
 | `press24.mjs` | posts drafts at given moments, also at the moment in which the hour is signed |
 | `n24.sh`, `n24-500.sh`, `n24-small.sh`, `n24-cause.sh` | starts, hours with many and few rows, and the jobs and the signature apart |
 | `matrix.sh`, `matrix-all.sh` | other documents, smaller ones, a small company, and the higher limit |
-| `stop.mjs`, `stop-del.mjs`, `stoppar.sh`, `stoppar-del.sh` | stop a document on purpose, by giving the server a part of its time, and look at what is in the database |
+| `stop.mjs`, `stop-del.mjs`, `stoprun.sh`, `stoppar.sh`, `stoppar-del.sh` | stop a document on purpose, by giving the server a part of its time, and look at what is in the database |
 | `func24.sh` | the examples on Node 24 |
-| `serve-clk*.sh` | servers whose clock can be moved, on Node 22 and 24, and without jobs |
+| `serve-clk*.sh`, `clockfile.cjs` | servers whose clock can be moved, on Node 22 and 24, and without jobs |
 
 `serve-fin-24.sh`, `serve-fin-nojobs.sh` and `serve-fin-24-nojobs.sh` are not here. They are [`serve-fin.sh`](../serve-fin.sh) with Node 24.24 first in the `PATH`, with `OS_AUTOMATION_SCHEDULED_WORK_ENABLED=false`, and with both.
