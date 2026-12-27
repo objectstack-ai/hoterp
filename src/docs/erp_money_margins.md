@@ -10,7 +10,7 @@ This page says how to read what [goods cost](./erp_money_costs.md). Margins are 
 
 ## What Was Earned
 
-Every line of a bill to a customer has a **margin**: what was billed without tax, less what the goods cost when they left. HotERP works it out within ten minutes after the bill is posted. **Costs › Margins**
+Every line of a bill to a customer has a **margin**: what was billed without tax, less what the goods cost when they left. HotERP works it out by itself, usually within a quarter of an hour after the bill is posted. **Costs › Margins**
 lists every line.
 
 | | What counts |
