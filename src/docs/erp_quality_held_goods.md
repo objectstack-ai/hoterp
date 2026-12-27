@@ -157,4 +157,5 @@ What does not need a work order, such as sorting the goods or tightening a screw
 | **Only a decision to scrap pieces … is taken back** | Goods in stock that were scrapped come back when a stock manager reverses the document that the decision names. |
 | **Not enough … of them are held** | The goods are there, but held. Ask the person the message names. |
 | **… has taken goods from … Reverse it first** | Reverse the document that is named, then the receipt. If some goods of a rework came back, reverse that return before the issue. |
+| **… can no longer be reversed: goods that … took from … came back, and somebody has decided about them since** | The receipt stays as it is. To send the goods back to the supplier, press **Return** on the receipt. Goods that came in with a stock movement are issued with the reason **Returned to Supplier**. |
 | **… brought … back to …, so it cannot be reversed** | You have decided about these goods since they came back. The return stays. If you scrapped them, reverse the scrapping first. |

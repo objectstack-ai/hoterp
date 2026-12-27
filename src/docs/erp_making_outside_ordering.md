@@ -64,6 +64,7 @@ press **Reopen** and **Confirm**, and print the order again. It then has a new r
 | … has no supplier | Enter the **Supplier** on the operation of the work order. If nothing more is to come, set the line to what was received. |
 | … needs …, and the line orders … | The operation has another service by now. Set the line to what was received, or delete it, and add a line for the operation. |
 | … names no service any more, so it is done in the house | Set the quantity to what was received, or delete the line. |
+| … for … is not possible, because … is counted in whole numbers, or … has too many decimals | The pieces are counted as the product is, also when the service has more decimals. Enter a quantity that is possible. If the line was confirmed earlier with a part of a piece, set it to what was received. |
 | … is finished | Set the quantity to what was received. Or reopen the work order, if there is more to do. |
 | … is cancelled | Set the quantity to what was received, or delete the line. A cancelled work order cannot be reopened. |
 

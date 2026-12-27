@@ -239,6 +239,14 @@ export const QUALITY_REFUSALS = {
     params: ['document', 'hold', 'other', 'count'],
     reasons: {
       taken: { message: '{{other}} has taken goods from {{hold}}. Reverse it first.' },
+      // The goods of a rework came back and were decided since: 214.
+      decided_receipt: {
+        message: '{{document}} can no longer be reversed: goods that {{other}} took from {{hold}} came back, and somebody has decided about them since. To send the goods back to the supplier, press Return on {{document}}.',
+      },
+      decided_movement: {
+        message: '{{document}} can no longer be reversed: goods that {{other}} took from {{hold}} came back, and somebody has decided about them since. To send the goods back to the supplier, issue them with the reason Returned to Supplier.',
+      },
+      decided_customer: { message: '{{document}} can no longer be reversed: goods that {{other}} took from {{hold}} came back, and somebody has decided about them since.' },
       more: MORE,
     },
   },
