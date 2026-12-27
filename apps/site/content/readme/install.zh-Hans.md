@@ -1,13 +1,11 @@
 ---
 title: 安装
-description: 用 Docker 和 PostgreSQL，为你的公司运行 HotERP。
+description: 预览版不能用 Docker 安装。这里写的是以后的版本怎样安装。
 ---
 
-⚠️ 第一个版本发布之前，HotERP 只供评估：`main` 里是正在开发的内容，从一次提交更新到下一次提交，没有人保证你的数据还在。
+⚠️ **预览版不能用 Docker 安装，第一个版本 0.3.0 也不能。** 下面的命令会停在 `docker compose up` 这一步：HotERP 使用的是平台的预览版，它没有 Docker 镜像。想试用 HotERP，请从源码启动，做法见[试用演示公司](/zh-Hans/docs/try)。用 `OS_DATABASE_URL=postgres://… pnpm dev` 启动时，数据保存在你自己的 PostgreSQL 里。
 
-⚠️ **现在请不要安装：下面的命令会停在 `docker compose up` 这一步。** 目前 `main` 使用的是平台的开发版，它没有 Docker 镜像。等平台的下一个正式版发布后，就又能用 Docker 安装。在那之前，请从源码启动 HotERP，做法见[试用演示公司](/zh-Hans/docs/try)。用 `OS_DATABASE_URL=postgres://… pnpm dev` 启动时，数据保存在你自己的 PostgreSQL 里。
-
-你需要 Docker。先下载 HotERP，生成密钥，再连同它自带的 PostgreSQL 一起启动。
+以下内容适用于以后的版本。你需要 Docker：先下载 HotERP，生成密钥，再连同它自带的 PostgreSQL 一起启动。
 
 ```bash
 git clone https://github.com/objectstack-ai/hoterp.git

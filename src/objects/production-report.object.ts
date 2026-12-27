@@ -25,7 +25,7 @@ export const ProductionReport = ObjectSchema.create({
   nameField: 'report_number',
   stageField: false,
   closedStates: POSTED_CLOSED_STATES,
-  // A phone shows the first three after the number.
+  // A phone shows the first three after the number, but only where a list declares no columns: a card follows the columns of its list.
   highlightFields: ['report_number', 'work_order', 'operation', 'good_quantity', 'scrapped_quantity', 'status', 'report_date', 'reverses'],
   searchableFields: ['report_number', 'batch_number', 'done_by', 'note'],
   enable: { files: true, clone: false },

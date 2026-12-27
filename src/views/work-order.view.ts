@@ -5,8 +5,8 @@ const columns = [
   { field: 'order_number', link: true },
   { field: 'product' },
   { field: 'status' },
+  { field: 'open_quantity' }, // the last one that a phone shows
   { field: 'quantity' },
-  { field: 'open_quantity' },
   { field: 'start_on' },
   { field: 'due_on' },
 ];
