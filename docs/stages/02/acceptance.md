@@ -17,7 +17,7 @@ number is right. The platform is faster than 19.0.0 with the same app; what the 
 [#529](https://github.com/objectstack-ai/hoterp/issues/529) carries and which does not hold the release. The first **Confirm** after a start is within its target now. The hourly check of 10,000 reorder
 levels missed its 4 seconds in that round and [keeps them since](#the-hourly-check-again).
 
-The two speed targets of [#331](https://github.com/objectstack-ai/hoterp/issues/331) no longer stand between this record and *accepted*. The installation in Docker does not either: it is tried once, when everything is developed ([roadmap](../../ROADMAP.md)).
+The two speed targets of [#331](https://github.com/objectstack-ai/hoterp/issues/331) no longer stand between this record and *accepted*. The installation in Docker does not either: it is no part of 0.3.0 and is tried once in a later version ([roadmap](../../ROADMAP.md)).
 
 - **Commit:** `e4ec3917325b0737c073f0b2ff5f0cd6f11e9393` for the twelve checks, unless a line names another. The short round is on `0dd21cdc24b0133b5628da2d2d932bb607a084b3`,
   what was tried after it names its own commit

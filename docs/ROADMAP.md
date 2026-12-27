@@ -66,13 +66,13 @@ The parts for the version after it may be built meanwhile. No menu of 0.3.0 show
 ### What has to pass before it
 
 **HotERP is built, tested and released on the platform's preview version, `next`** (Yibo Wang, 2026-12-27: 「暂时不发正式版，你就用 next 版开发」,
-and to the question whether 0.3.0 may be released on it: 「可以,用 next 版发布」). This takes the place of the decision of 2026-12-25 that
-the first version waits for the platform's next official one. `next` may have faults that the platform has not found yet, so the release notes
+and to the question whether 0.3.0 may be released on it: 「可以,用 next 版发布」). This takes the place of the product owner's
+decision of 2026-12-25 that the first version waits for the platform's next official one. `next` may have faults that the platform has not found yet, so the release notes
 name the exact version that is used. Until the last acceptance is passed HotERP itself is a preview, for trying only (Yibo Wang, 2026-12-27:
 「README 和官网你可以写清楚，当前为预览版」).
 
 **The code of 0.3.0 is frozen before it is released**, once [#636](https://github.com/objectstack-ai/hoterp/pull/636) and
-[#611](https://github.com/objectstack-ai/hoterp/pull/611) are merged. Other changes wait for the version after it.
+[#611](https://github.com/objectstack-ai/hoterp/pull/611) are merged. [#576](https://github.com/objectstack-ai/hoterp/issues/576) comes with #636. Other changes wait for the version after it.
 
 **The code moves to TypeScript functions first** ([#338](https://github.com/objectstack-ai/hoterp/issues/338)). On 19.0.0 the text of an
 action or a hook had to be written as a string; `next` takes exported functions, which are checked, shared and tested like any other code. The
@@ -94,8 +94,8 @@ What has to pass before the first version is the building session's list, not pa
 8. Every menu has been looked through, and none shows a page of costs, margins, closing or the export that is not finished.
 
 **Right after the release**, and no condition of it: one more week of nights of the plan is held against the second calculation, on the released
-commit ([how](stages/05/acceptance.md#a-week-of-nights)). A script works through the seven nights in a few hours. (Yibo Wang, 2026-12-27:
-「先发布再补跑」) A plan found wrong by it is repaired in a new version at once.
+commit ([how](stages/05/acceptance.md#a-week-of-nights)). (Yibo Wang, 2026-12-27: 「先发布再补跑」) A plan found wrong by it gets a card
+and is repaired in a later version.
 
 On the frozen commit the update and a short round of the rest are repeated before the release.
 
@@ -152,10 +152,11 @@ Odoo sets the bar for simplicity. What may be read, and by whom, is in [`AGENTS.
 - **Accounting software is fed by files first**: spreadsheets for any of them, and bills to customers in the layout of QuickBooks Online. A live
   connection to QuickBooks Online comes next, then Xero.
 - **The first version is self-hosted on PostgreSQL.**
-- **No Docker image of the platform's `next` is made**, so 0.3.0 is not installed with Docker. (Product owner,
-  2026-12-25: 「为什么需要镜像？」, 「你只需要满足开发就可以」)
+- **No Docker image of the platform's `next` is made** (product owner, 2026-12-25: 「为什么需要镜像？」,
+  「你只需要满足开发就可以」). So 0.3.0 is not installed with Docker (Yibo Wang, 2026-12-27: 「docker 也不考虑」).
 - **HotERP does not wait for an official version of the platform.** None is published for now. (Yibo Wang, 2026-12-27:
-  「暂时不发正式版，你就用 next 版开发」) A new `next` may be made when HotERP needs one. (「发版本我还没开始安排，你需要的话可以发next」)
+  「暂时不发正式版，你就用 next 版开发」) A new `next` may be made when HotERP needs one. (Product owner, 2026-12-25:
+  「发版本我还没开始安排，你需要的话可以发next」)
 - **One app package** for all stages. The platform does not let independent packages relate their data, and customers install one thing.
 - **Document numbers are unique and increasing, not gapless.** That is what the platform's auto-number promises.
 
