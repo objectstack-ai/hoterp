@@ -129,12 +129,13 @@ measured on test machines with a very large database, a million rows in the ledg
 | A receipt of 20 lines without inspection | the first after a start of the server | 1 | 1.28 to 2.02 |
 | | later, in the first two minutes after a start | 1 | up to 1.30 |
 | | while the platform signs its log | 1 | up to 2.73 |
+| | soon after a start, while the platform signs its log | 1 | up to 3.9 |
 | A receipt of 20 inspected lines | while the platform signs its log | 1.3 | up to 3.58 |
 | | the first after two minutes in which nobody did anything | 1 | 1.07 to 1.37 |
 | A receipt of 500 inspected lines | the first after a start | 18 | up to 18.46 |
 | | the first after a start, while the platform signs its log | 18 | up to 22.45 |
 | | on a server that has run for longer, while the platform signs its log | 18 | 21.13 |
-| A receipt of 500 lines without inspection | now and then | 15 | up to 17.3 |
+| A receipt of 500 lines without inspection | now and then | 15 | up to 18.0 |
 | A delivery of 500 lines | now and then | 15 | up to 17.5 |
 
 The platform signs its log about ten minutes past every hour, for some 4 to 13 seconds. What is left to do about these is on
