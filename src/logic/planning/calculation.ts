@@ -4,6 +4,7 @@ import type { Calculate, Day, Plan, PlanItem, PlanLateLine, PlanMessage, PlanNee
 export interface EarlierTexts {
   whole(quantity: number): number;
   fromWhole(count: number): number;
+  rounded(count: number, below: number): number;
   /** Rule 105. */
   plannedOf(material: { base_quantity: number; waste_percent: number | null }, order: { quantity: number; bill_makes: number }, decimals: number): number;
 }
@@ -18,7 +19,7 @@ export interface EarlierTexts {
  * 3. when everything is ready, from the bottom up (rule 259);
  * 4. messages, late lines and what could not be planned (rules 259 to 261).
  */
-export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calculate {
+export function calculation({ whole, fromWhole, rounded, plannedOf }: EarlierTexts): Calculate {
   /**
    * A quantity that is used up: whole, and what is there below the smallest quantity, in hundred-thousandths of it. Only a draft with a quantity that nobody could submit has such a part, and
    * what covers a need together with it. It is not cut off, because several such drafts can make a whole piece together.
@@ -609,7 +610,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
           id,
           item: item.id,
           place,
-          quantity,
+          quantity: rounded(quantity, quantity_below),
           day: dayOf(own(supply)),
           wanted_on: wanted.on === undefined ? null : dayOf(wanted.on),
           wanted_quantity: wanted.quantity ?? null,
@@ -665,7 +666,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
             // What opened it is the first that it covers.
             opened_by_minimum: covers[0].need.minimum && covers[0].need.kind !== 'work_order_material',
             waits_for: idsOf(waitsFor),
-            needs: covers.slice(0, 5).map(({ need, quantity, below }) => ({ kind: need.kind, id: need.id, quantity: quantity + Math.ceil(below / PARTS), day: dayOf(need.day) })),
+            needs: covers.slice(0, 5).map(({ need, quantity, below }) => ({ kind: need.kind, id: need.id, quantity: rounded(quantity, below), day: dayOf(need.day) })),
             more_needs: Math.max(0, covers.length - 5),
           });
         }
@@ -682,22 +683,19 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
           const possible_on = waitsFor.length ? null : dayOf(on);
           late.push({ need, line: { sales_order_line: need.id!, item: item.id, place, quantity: need.quantity, day: dayOf(day), possible_on, waits_for: idsOf(firstFive(waitsFor)) } });
         }
-        // What lies below the smallest quantity goes to the row that makes it whole, so that the rows add up to the cover.
-        let parts = 0;
-        const comes = supplies.map(({ about: kind, id, quantity, quantity_below, day }) => {
-          const before = Math.floor(parts / PARTS);
-          parts += quantity_below;
-          return { kind, id, quantity: quantity + Math.floor(parts / PARTS) - before, day };
-        });
+        const comes = supplies.map(({ about: kind, id, quantity, quantity_below: below, day }) => ({ kind, id, quantity, ...(below && { below }), day }));
         const goes = needs.map(({ kind, id, quantity, day }) => ({ kind, id, quantity: -quantity, day }));
         const rows = only && ([{ kind: 'stock', id: null, quantity: spot.usable, day: today }, ...comes, ...goes].sort((a, b) => a.day - b.day).map((row) => ({ ...row, day: dayOf(row.day) })) as PlanRow[]);
-        const without = spot.usable + sum(comes, ({ quantity }) => quantity) - sum(needs, ({ quantity }) => quantity);
+        const suggested = sum(suggestions, ({ quantity }) => quantity);
+        const all = together({ left: spot.usable + suggested, below: 0 }, { left: sum(supplies, ({ quantity }) => quantity), below: sum(supplies, (one) => one.quantity_below) }, sum(needs, ({ quantity }) => quantity));
+        const covered = rounded(all.left, all.below);
         const waiting = stuck.sort((a, b) => byText(a.number, b.number)).map(({ id }) => id);
         answer.items.push({
           item: item.id,
           place,
-          cover: without + sum(suggestions, ({ quantity }) => quantity),
-          cover_without_suggestions: without,
+          cover: covered,
+          // Not rounded by itself: below zero a half would go the other way, and the two would not differ by what is suggested.
+          cover_without_suggestions: covered - suggested,
           problems: waiting.length ? [...problems, problem('waits_for_itself', [], waiting)] : problems,
           ...(rows && { rows }),
         });

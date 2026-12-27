@@ -308,4 +308,20 @@ describe('What is on order', () => {
     expect(await said()).toEqual([['order 5 PIN for T+10 on T+5'], []]);
     expect((await app.plans()).cover).toEqual({ PIN: 0 });
   });
+
+  it('EX-05-129: more decimals than anybody reads', async () => {
+    await app.pin();
+    await app.sold('S1', pin(10, { promised_on: T(10) }));
+    await app.create('masterData', 'erp_item_unit', { item: app.idOf('PIN'), unit: 'XPX', base_units_per_unit: 2.5 });
+    await app.asked('R1', [['PIN', 1.00001, { unit: 'XPX', needed_by: T(1) }]], { submitted: false });
+    const { suggested, messages, cover } = await app.plans();
+    expect([suggested, messages, cover]).toEqual([['order 8 PIN for T+10 on T+5'], ['R1/1 too_early T+10'], { PIN: 0.50003 }]);
+    const shown = await app.rows('erp_plan_message', {});
+    expect(shown.map(({ kind, quantity }) => [kind, Number(quantity)])).toEqual([['too_early', 2.50003]]);
+
+    // *Plan* on the page of the item shows each row rounded and adds up all decimals: two such drafts are 5.00005 together, not 5.00006.
+    await app.asked('R2', [['PIN', 1.00001, { unit: 'XPX', needed_by: T(2) }]], { submitted: false });
+    const { rows } = await app.good(app.press('erp_item', 'erp_plan_of_item', app.idOf('PIN'), 'purchasing'));
+    expect(rows.slice(0, 3).map(({ comes, balance }: { comes: number; balance: number }) => [comes, balance])).toEqual([[0, 0], [2.50003, 2.50003], [2.50003, 5.00005]]);
+  });
 });

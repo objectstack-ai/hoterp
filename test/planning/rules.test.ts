@@ -107,6 +107,30 @@ describe('Rule 255: drafts with more decimals than a quantity has', () => {
     expect([plan.suggested(), plan.messages(), plan.cover()]).toEqual([[], ['P2/1 not_needed'], { PIN: 5 }]);
   });
 
+  it('are shown rounded to five, half away from zero, and counted with all of them', async () => {
+    const shown = async (below: number, quantity = 2.50002) => {
+      const { plan } = await pins().needs([10, 20]).purchase('P1', 'PIN', quantity, { ...draft, below, expected_on: T(1) }).plan({ only: ['PIN'] });
+      const { messages } = (await pins().needs([10, 20]).purchase('P1', 'PIN', quantity, { ...draft, below, expected_on: T(1) }).plan()).plan;
+      return [messages.map((one) => one.quantity), plan.suggestions.map((one) => [one.quantity, one.needs[0].quantity]), plan.items[0].cover];
+    };
+    // 10 less 2.500025 are 7.499975, and 8 of them leave 0.500025.
+    expect(await shown(50_000)).toEqual([[250_003], [[800_000, 749_998]], 50_003]);
+    expect(await shown(49_999)).toEqual([[250_002], [[800_000, 749_998]], 50_002]);
+    expect(await shown(50_001)).toEqual([[250_003], [[800_000, 749_997]], 50_003]);
+  });
+
+  it('are rounded away from zero below it too, where nothing can be suggested', async () => {
+    const plan = await pins({ active: false }).needs([10, 20]).purchase('P1', 'PIN', 2.50002, draft).plan();
+    // 2.500025 less 10.
+    expect(plan.plan.items.map(({ cover, cover_without_suggestions }) => [cover, cover_without_suggestions])).toEqual([[-749_998, -749_998]]);
+  });
+
+  it('show a balance that adds up all decimals, and each row by itself', async () => {
+    const { plan } = await pins().needs([5, 20]).purchase('P1', 'PIN', 2.50002, { ...draft, expected_on: T(1) }).request('R1', 'PIN', 2.50002, { submitted: false, needed_by: T(2), ...half }).plan({ only: ['PIN'] });
+    expect(plan.items[0].rows!.filter(({ kind }) => kind.startsWith('purchase')).map(({ quantity, below }) => [quantity, below])).toEqual([[250_002, 50_000], [250_002, 50_000]]);
+    expect(plan.items[0].cover).toBe(5);
+  });
+
   /**
    * The same company twice: with `below`, and counted in hundred-thousandths of the smallest quantity, where nothing lies below and the calculation has always been exact. An item has five decimals
    * less then.
@@ -144,14 +168,14 @@ describe('Rule 255: drafts with more decimals than a quantity has', () => {
         work_order_materials: input.work_order_materials.map((one) => ({ ...one, quantity: finer(one.quantity), reserved: finer(one.reserved) })),
       });
       const plan = await calculate(input);
-      const said = (of: typeof plan, up: (count: number) => number, down: (count: number) => number) => ({
-        suggestions: of.suggestions.map((one) => ({ ...one, quantity: down(one.quantity), needs: one.needs.map((need) => ({ ...need, quantity: up(need.quantity) })) })),
-        messages: of.messages.map((one) => ({ ...one, quantity: down(one.quantity), wanted_quantity: one.wanted_quantity === null ? null : down(one.wanted_quantity) })),
+      const said = (of: typeof plan, shown: (count: number) => number, down: (count: number) => number) => ({
+        suggestions: of.suggestions.map((one) => ({ ...one, quantity: down(one.quantity), needs: one.needs.map((need) => ({ ...need, quantity: shown(need.quantity) })) })),
+        messages: of.messages.map((one) => ({ ...one, quantity: shown(one.quantity), wanted_quantity: one.wanted_quantity === null ? null : down(one.wanted_quantity) })),
         late: of.lateLines.map((one) => ({ ...one, quantity: down(one.quantity) })),
-        items: of.items.map((one) => ({ ...one, cover: down(one.cover), cover_without_suggestions: down(one.cover_without_suggestions) })),
+        items: of.items.map((one) => ({ ...one, cover: shown(one.cover), cover_without_suggestions: shown(one.cover) - down(one.cover - one.cover_without_suggestions) })),
       });
       const same = (count: number) => count;
-      expect(said(plan, same, same), JSON.stringify(input)).toEqual(said(other, (count) => Math.ceil(count / 1e5), (count) => Math.floor(count / 1e5)));
+      expect(said(plan, same, same), JSON.stringify(input)).toEqual(said(other, (count) => Math.sign(count) * Math.round(Math.abs(count) / 1e5) + 0, (count) => count / 1e5));
       covered += plan.suggestions.length ? 0 : 1;
       beyond += plan.suggestions.length;
     }
