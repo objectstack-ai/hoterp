@@ -14,7 +14,7 @@ faults that nobody has met yet.
 
 ### How to try it
 
-You need [Node.js](https://nodejs.org) 22 and [pnpm](https://pnpm.io) 10.15 or later.
+You need [Node.js](https://nodejs.org), best version 24, and [pnpm](https://pnpm.io) 10.15 or later. Node.js 22 works too, but large documents take longer with it.
 
 ```bash
 git clone --branch v0.3.0 https://github.com/objectstack-ai/hoterp.git
@@ -118,8 +118,9 @@ This takes the place of *Good to know* under 0.2.0.
 - **A purchase request for something that is no item yet** refuses a unit that you added yourself. Choose one of the units that HotERP brings.
 - **A button that takes longer than 30 seconds** is stopped. Now and then the whole server stops with it, and you have to start it again
   ([#681](https://github.com/objectstack-ai/hoterp/issues/681)). The platform has repaired this, but not yet in the version that 0.3.0 uses.
-- **A document of 500 lines** posted just after a start, or while the platform signs its log, can in rare cases be stopped after 30 seconds with an error.
-  Look whether it is posted before you press again.
+- **A document of 500 lines** posted just after a start, or while the platform signs its log, can take longer than 30 seconds and is then stopped with an error.
+  With Node.js 22 this happened with ordinary data too. With Node.js 24 the same receipt took up to 27.8 seconds, so use that. Look whether the document is posted
+  before you press again.
 - **Make Job Now** can end with *timed out* while the server is very busy. Look among the maintenance jobs before you press it again.
 - **A meter reading that is restored** from the recycle bin is not checked again. Only the owner of the installation can restore one: enter it anew instead.
 - **An AI assistant that signs in as you cannot post.** Whoever holds an API key can, so [connect it by signing in](src/docs/erp_basics_agents.md). What the
@@ -128,7 +129,7 @@ This takes the place of *Good to know* under 0.2.0.
 ### Slower than it should be
 
 Some documents take longer to post or confirm than the design asks for. **Every number is right all the same**, and each of the postings in this
-table was answered. In rare cases a document of 500 lines is not: it is stopped after 30 seconds, see *Good to know*. All of these were measured on test machines
+table was answered. A document of 500 lines can also take longer than 30 seconds and is then stopped with an error, see *Good to know*. All of these were measured on test machines
 with a very large database, a million rows in the ledger, in seconds:
 
 | Document | When | Target | Measured |
