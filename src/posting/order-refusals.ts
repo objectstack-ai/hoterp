@@ -383,7 +383,7 @@ export const ORDER_REFUSALS = {
       // On lines of requests. items: 'RQ-000012 · 1 DESK, RQ-000012 · 3'
       not_open: { message: 'Nothing is open any more: {{items}}.' },
       no_item: { message: 'These lines have no item yet: {{items}}. Press Set Item on each of them.' },
-      item_inactive: { message: 'The items of these lines are inactive, so an order for them could not be confirmed: {{items}}. Press Set Item to choose another one, or make the item active again.' },
+      item_inactive: { message: 'The items of these lines are inactive, so an order for them could not be confirmed: {{items}}. Press Set Item to choose another one if no order names the line yet. Or make the item active again, or close the request.' },
       no_warehouse: { message: 'These lines have no warehouse yet: {{items}}. Choose one when you press Order, or press Set Item on each of them.' },
       named: { message: 'These lines have no warehouse, and an order names them already, so they get none: {{items}}. Order the rest by hand, with the line under For Request Line.' },
       no_supplier: { message: 'No active supplier is preferred for {{items}}. Choose one on the item, or name a supplier when you press Order.' },

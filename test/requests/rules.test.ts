@@ -268,6 +268,12 @@ describe('Purchase requests, the rules', () => {
       expect((await room.order(open.lines, 'MILL')).data).toMatchObject({ no_warehouse: `${open.number} · 2 DESK` });
     });
 
+    it('Order leaves out an inactive service too', async () => {
+      const { number, lines } = await room.requested([['ASSEMBLY', 1], ['DESK', 2]]);
+      await during('ASSEMBLY', 'erp_item', { active: false }, { active: true }, async () =>
+        expect((await room.order(lines, 'MILL')).data).toMatchObject({ made: [{ lines: '1' }], item_inactive: `${number} · 1 ASSEMBLY` }));
+    });
+
     it('Order says every reason why nothing was ordered, also when all eight come together', async () => {
       const { number, lines } = await room.requested([[null, 1, { description: 'office chair, blue' }], ['DESK', 1], ['DESK', 2, { warehouse: null }], ['DESK', 10, { warehouse: null }], ['DESK', 4], ['SCREW', 6]]);
       const closed = await room.requested([['DESK', 3]]);
@@ -287,7 +293,7 @@ describe('Purchase requests, the rules', () => {
         `These lines have no warehouse yet: ${number} · 3 DESK. Choose one when you press Order, or press Set Item on each of them.`,
         `These lines have no warehouse, and an order names them already, so they get none: ${number} · 4 DESK. Order the rest by hand, with the line under For Request Line.`,
         `No active supplier is preferred for ${number} · 5 DESK. Choose one on the item, or name a supplier when you press Order.`,
-        `The items of these lines are inactive, so an order for them could not be confirmed: ${number} · 6 SCREW. Press Set Item to choose another one, or make the item active again.`,
+        `The items of these lines are inactive, so an order for them could not be confirmed: ${number} · 6 SCREW. Press Set Item to choose another one if no order names the line yet. Or make the item active again, or close the request.`,
         `These drafts already ask for a part of ${number} · 6 SCREW, ${number} · 4 DESK, ${number} · 5 DESK: ${part}, ${other}, ${screws}.`,
         'Nothing was ordered.',
       ].sort());

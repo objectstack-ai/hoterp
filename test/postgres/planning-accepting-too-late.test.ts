@@ -36,7 +36,7 @@ describe('accepting, when others were first for a long time', () => {
     await later(500);
     const answer = await order(buyers[0], ids);
     await run;
-    expect(answer).toMatchObject({ ok: false, code: 'SUGGESTIONS_NOT_ACCEPTED', message: expect.stringContaining('2 of the 50 suggestions that you ticked are not in it any more') });
+    expect(answer).toMatchObject({ ok: false, code: 'SUGGESTIONS_NOT_ACCEPTED', message: expect.stringContaining('Ticked, and not in it any more: 2 of 50.') });
     expect(await ordered()).toEqual(before);
     expect(linesOf([await order(buyers[0], ids.slice(2))])).toEqual([48]);
   }, 180_000);

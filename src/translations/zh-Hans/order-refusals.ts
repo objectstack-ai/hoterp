@@ -203,7 +203,7 @@ export const ORDER_REFUSALS = {
       drafts: { message: '以下草稿中已经有 {{items}}：{{drafts}}。' },
       not_open: { message: '已经没有未订数量：{{items}}。' },
       no_item: { message: '以下明细还没有物料：{{items}}。请逐行按“指定物料”。' },
-      item_inactive: { message: '以下明细的物料已停用，订单无法确认：{{items}}。请按“指定物料”换成其他物料，或重新启用原物料。' },
+      item_inactive: { message: '以下明细的物料已停用，订单无法确认：{{items}}。如果还没有订单对应该明细，请按“指定物料”换成其他物料；也可以重新启用原物料，或关闭申请。' },
       no_warehouse: { message: '以下明细还没有仓库：{{items}}。请在按“订购”时选择一个，或逐行按“指定物料”。' },
       named: { message: '以下明细没有仓库，而且已有订单对应它们，不能再填写仓库：{{items}}。其余的数量请手工订购，并在“对应采购申请行”中选择这一行。' },
       part_on_drafts: { message: '以下草稿中已经有 {{items}} 的一部分：{{drafts}}。' },
