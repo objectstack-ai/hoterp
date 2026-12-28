@@ -442,6 +442,7 @@ somebody switches it on. *Confirm*, *Submit* and *Post* stay the buttons they ar
 |---|---|
 | `erp_approval_rule` | kind of document, above (an amount in the company currency), approvers (one or more people), *their own documents too* (off at first), active |
 | `erp_sales_order`, `erp_purchase_order`, `erp_purchase_request`, `erp_stock_movement`, new fields | approval, asked by, asked at, asked of (people); *what is asked for*; *what was approved*, by whom and when; *what went on last*; *changed by* (people, rule 345). The three versions hold the document as rule 346 compares it |
+| `erp_purchase_request_line`, new field | that Purchasing set its item (rule 346) |
 
 *Approval* is the answer to the last request: empty, *pending*, *approved*, *rejected* or *withdrawn*. Whether an approval holds is read
 from *what was approved* and from who approved it, and never from this field. *Withdrawn* is stored as the platform's `recalled`. The
@@ -522,7 +523,7 @@ The states of the four documents stay. Beside them:
 348. **After the approval** the document does not go on by itself. Whoever asked gets the platform's notice, and somebody who may press the
      button presses it once more. It makes all its checks again: stock, credit or a closing date may have changed meanwhile. What a person
      has to tick to go on (*Confirm anyway*, rule 46) is ticked again then, if it still applies. When it was ticked before somebody was
-     asked, what is asked of the approver says so and names the other orders.
+     asked, the request says so to the approver and names the orders that the refusal of rule 46 names.
 349. **Several at once, and drafts made by the app.** Confirm on ticked orders asks for each order by itself, and the answer names those
      that went on and those that wait. *Order*, *Request*, *Request What Is Missing*, *Order Outside Work*, *Call Off*, *Ask for Parts* and
      Copy make drafts of these kinds, and a draft needs no approval; the button does later. An order for an approved request needs its own
@@ -596,16 +597,16 @@ is off. So the inbox, the notice, the lock for people, handing on and the record
 **Order of writes.** An asking button runs as today to the end of its checks. Then it looks whether a row counts and whether an approval
 holds. If somebody has to be asked, everything it wrote is undone: status, balance rows, reservations. In a second transaction it takes the
 document by one conditional write, still a draft or reopened and not *pending*, which sets *approval* to *pending* and writes what is asked
-for, of whom, by whom and when. A press that finds the condition false reads the document again: if it waits, the press is refused and told
-who is asked; if it has gone on, rule 8 answers. Still in that transaction it reads the document and its lines again; if they are not what
-it wrote as asked for, the transaction is undone and the press is refused as *just changed*, with the refusal that stage 2 has. The hooks
-that guard a draft take the document on condition that it does not wait, for every change by a person but deleting it. So a change made in
-the moment of the press is in what is asked for, or it is refused; the platform's lock comes only once the request is open. After the
-transaction the button reads the platform's request. If none is open for the document, it sets *approval* back to what it was, leaves *asked
-at* as it is so that no flow starts, and is refused with `APPROVAL_NOT_STARTED`: the person reads that nobody could be asked, that the
-document is as before, and to press again or tell the administrator. A press that finds the document *pending* and no open request for it
-sets *approval* back in the same way first, and then goes on as any press. So a server that stops between the write and the opening of the
-request leaves nothing that nobody can move.
+for, of whom, by whom and when, and what the request tells the approver (rule 348). A press that finds the condition false reads the
+document again: if it waits, the press is refused and told who is asked; if it has gone on, rule 8 answers. Still in that transaction it
+reads the document and its lines again; if they are not what it wrote as asked for, the transaction is undone and the press is refused as
+*just changed*, with the refusal that stage 2 has. The hooks that guard a draft take the document on condition that it does not wait, for
+every change by a person but deleting it. So a change made in the moment of the press is in what is asked for, or it is refused; the
+platform's lock comes only once the request is open. After the transaction the button reads the platform's request. If none is open for the
+document, it sets *approval* back to what it was, leaves *asked at* as it is so that no flow starts, and is refused with
+`APPROVAL_NOT_STARTED`: the person reads that nobody could be asked, that the document is as before, and to press again or tell the
+administrator. A press that finds the document *pending* and no open request for it sets *approval* back in the same way first, and then
+goes on as any press. So a server that stops between the write and the opening of the request leaves nothing that nobody can move.
 
 The lock of the platform holds for people, not for the app's own actions: Confirm of an order that waited went through in the trial. So
 every action body that changes one of the four documents refuses one that is *pending*, in the function they share for the document's state.
@@ -626,7 +627,7 @@ created a document cannot be set by an import, the API or a change of owner; how
 view *Approved, to Go On*, which has to compare two times; *Send back* in the inbox, which this part does not offer; the buttons on a phone;
 that an approver reads nothing beyond the table above over the API and MCP; a hook that asks for the position of a person who is chosen in a
 row; a delivery of another order that cuts the reservation of a reopened order that waits, and a bill that writes *billed* on its lines, in
-the moment after a decision; what the four flows add to every save.
+the moment after a decision; that a request shows the approver a sentence that the button wrote; what the four flows add to every save.
 
 **For the test kit.** After every test: no document with *pending* is confirmed, submitted or posted; every document that waits has exactly
 one open request, and every open request a document that waits; *what was approved* on a document is what its last approved request asked
@@ -639,7 +640,7 @@ the rows and the kept versions whether somebody has to be asked and who, and the
 |---|---|
 | Stage 1, posting; 29, 46 | Post of a movement, Confirm and Submit ask for an approval as their last check |
 | Stage 1, rule 8, and stage 2, *Order of writes* | a person's change of a document that waits, or of its lines, is refused by the hook that guards a draft, which also keeps *changed by* |
-| 46, *Set Item* | writes the item into *what went on last* of the request too, and keeps on the line that Purchasing set it, until somebody else changes the item. Whoever sets it is a writer of the request (rule 345) |
+| 46, *Set Item* | writes the item into *what went on last* of the request too, where the request has one, and keeps on the line that Purchasing set it, until the item is changed in any other way. Whoever sets it is a writer of the request (rule 345): *Set Item* adds them to *changed by* |
 | 30, 32 and the other actions that change these documents | refused while the document waits |
 | Stage 2, *There is no approval step* | the sentence goes; choice 8 of stage 2 reads "unless the company switches them on" |
 
@@ -683,8 +684,8 @@ takes when nobody is asked, for an order of 100 lines. These are targets, not me
 5. Purchase requests, issues and transfers are approved always or never, without an amount; SAP Business One has stock documents too, and a
    term *Always*. An issue needs it whatever its reason, a sale over the counter too. *Scrap* of goods on hold does not: whoever decides
    about the hold has decided about the goods.
-6. The approvers are people, chosen in Settings, as ERPNext allows beside roles: a small company thinks in names, and one position can hold
-   people who should not approve.
+6. The approvers are people, chosen in *Approvals*, as ERPNext allows beside roles: a small company thinks in names, and one position can
+   hold people who should not approve.
 7. Confirm itself asks, as in Odoo. There is no second button that somebody has to know of.
 8. Rule 95, large payments and large bills without goods, stays as it is and does not become a case of this part (Elon, 2026-12-28, with
    choices 1 to 7). It is built and tested, and it compares each payment with what is left to pay in advance on each order, which no amount
