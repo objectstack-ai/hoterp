@@ -6,6 +6,7 @@ import { bringBack, did, issueFor, without } from './making-bench';
 
 // The model against EX-04-108, 131 and 145 to 147 of docs/stages/04/examples.md, and rules 78, 79, 89 and 129 on what a return brings back from a work
 // order. Each number of an example is the example's. What work costs and what was made is worth is not in this model.
+// Returns dated before the goods had left stand for those posted before rule 113 refused them (#735).
 
 const done = (answer: unknown) => expect(answer).toMatchObject(OK);
 const day = (n: number) => ({ date: T(n) });
@@ -98,7 +99,7 @@ describe('EX-04-145 brought back, and then the issue was reversed', () => {
   });
 });
 
-it('EX-04-146 brought back before it was issued', () => {
+it('EX-04-146 in another case: the return was posted before rule 113 refused it', () => {
   received('R1', [['LEG', 10, 2]], day(-4));
   issue('I1', 4, -3);
   received('R2', [['LEG', 6, 4]], day(-2));
@@ -150,6 +151,7 @@ it('EX-04-147 in another case the 10 at 4.00 are received on the day of the retu
   expect(cost()).toBe('0');
   expect(left('LEG')).toEqual({ quantity: '20', value: '66.67' });
   expect(model.costs.outside.onNoOrder()).toBe('6.67');
+  expect(model.costs.outside.production().used).toBe('-6.67');
 });
 
 describe('rule 129, beside the examples', () => {
@@ -171,6 +173,24 @@ describe('rule 129, beside the examples', () => {
     back('B2', 20, -5);
     expect(Number(worth('B2')[0])).toBe(45 + third);
     expect(cost()).toBe('0');
+  });
+  it('what comes back on the day it left is worth the average with what has no cost of its own and with added costs', () => {
+    received('R1', [['LEG', 10, 2]], day(-9));
+    done(model.save({ id: 'R2', type: 'receipt', reason: 'purchase', to: 'MAIN', ...day(-8), lines: [{ item: 'LEG', quantity: 10 }] }));
+    done(model.post('R2'));
+    done(model.costs.post({ id: 'E', kind: 'added cost', date: T(-8), spread: 'by quantity', amount: 30, lines: [{ document: 'R2', line: 1 }] }));
+    issue('I', 5, -8);
+    back('B', 5, -8);
+    // 10 and 10 at 2.00, and 30.00 on top: 70.00 for 20.
+    expect([worth('B'), [cost()]]).toEqual([['17.5'], ['0']]);
+  });
+  it('a return is no receipt: no cost is set for it or added to it', () => {
+    received('R1', [['LEG', 10, 2]], day(-9));
+    issue('I', 10, -8);
+    back('B', 10, -7);
+    const line = { document: 'B', line: 1 };
+    expect(model.costs.post({ id: 'S', kind: 'set cost', date: T(), lines: [{ ...line, cost: 6 }] })).toMatchObject({ ok: false, rule: 75 });
+    expect(model.costs.post({ id: 'A', kind: 'added cost', date: T(), amount: '30', spread: 'by value', lines: [line] })).toMatchObject({ ok: false, rule: 76 });
   });
   it('what came back on the day it left is not there for a later day', () => {
     received('R1', [['LEG', 10, 2]], day(-9));

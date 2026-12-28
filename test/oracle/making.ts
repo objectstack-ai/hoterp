@@ -1085,7 +1085,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     const outFromHolds = (material: StoredMaterial) => sum(outWith(order, material).filter((one) => one.batch === batch).map(({ out }) => out));
     return mine.find((material) => (moved(order, material).byBatch.get(batch)?.used ?? 0n) - outFromHolds(material) - already(material) >= base);
   };
-  /** Rule 113: no material, and no batch of it, is used less than zero, nor by rule 214 less than holds have out with it. */
+  /** Rule 113, its totals only, not yet day by day: no material, and no batch of it, is used less than zero, nor by rule 214 less than holds have out with it. */
   const checkUsed = (order: StoredOrder) => {
     for (const material of order.materials) {
       const { byBatch } = moved(order, material);

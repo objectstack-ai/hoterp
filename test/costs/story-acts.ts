@@ -19,6 +19,8 @@ const codes = (action: { refusals?: object }) => [...Object.keys(action.refusals
 
 /** The cost entries of the story that is told now, in the app. */
 const entries = new Map<string, string>();
+/** *Delivered, not billed, at price* of every closing of that story in the second calculation, worked out when it was made: later, orders are confirmed with other prices. */
+const atPrices: number[] = [];
 /** What costs were when they were last looked at. */
 let before: CostBooks | undefined;
 
@@ -185,9 +187,8 @@ const expectSameMonths = async ({ room }: Stage, model: Model) => {
   expect(kept.map(({ closed_through }) => day(closed_through))).toEqual(months.map(({ through }) => through));
   for (const [i, { figures }] of kept.entries()) {
     const stored = inApp(figures, name);
-    // At price it is worked out with what orders are confirmed with now, so only the closing itself knows what it was.
     const { deliveredNotBilled: { atCost }, ...month } = inModel(model, months[i].from, months[i].through, months[i]);
-    expect(stored).toEqual({ ...month, deliveredNotBilled: { atCost, atPrice: stored.deliveredNotBilled.atPrice } });
+    expect(stored).toEqual({ ...month, deliveredNotBilled: { atCost, atPrice: atPrices[i] } });
   }
   const running = await room.call('accounts', 'POST', '/actions/erp_accounts_closing/erp_running_month', { params: {} });
   expect(running).toMatchObject({ ok: true });
@@ -206,6 +207,7 @@ export const costs = (switches: Partial<Record<CostKind, boolean>> = {}, billed 
   },
   async prepare(room, { rates, market, items }) {
     entries.clear();
+    atPrices.length = 0;
     before = undefined;
     if (billed) return;
     const costing = room as unknown as Costingroom;
@@ -219,6 +221,11 @@ export const costs = (switches: Partial<Record<CostKind, boolean>> = {}, billed 
     await taxed('erp_item', items);
     await taxed('erp_customer', market!.customers);
     await taxed('erp_supplier', market!.suppliers);
+  },
+  closed(_stage, model) {
+    const last = model.costs.closings().at(-1);
+    // A step that opens accounts again adds none.
+    if (last && model.costs.closings().length > atPrices.length) atPrices.push(inModel(model, last.from, last.through, last).deliveredNotBilled.atPrice);
   },
   async valued(stage, model) {
     await expectSameCosts(stage, model);

@@ -2,6 +2,7 @@ import type { AppRecord } from '@objectstack/spec/data';
 import { CORRECTIONS as CORRECTING } from '../../objects/stock-reasons.js';
 import type { Ctx, Row } from '../context.js';
 import { dayOf, dayText } from '../days.js';
+import { newestClosing } from '../newest-closing.js';
 import { fromWhole, inDecimals, whole } from '../quantities.js';
 import { byId, inChunks } from '../records.js';
 import { refuseAll } from '../refusals.js';
@@ -440,9 +441,7 @@ const refuseBlockedSince = async (ctx: Ctx, rows: PostingRow[], items: Map<strin
 /** Rule 13: the date in force, or undefined. */
 export const closedThrough = async (ctx: Ctx) => {
   const organization_id = ctx.user?.organizationId ?? ctx.session?.organizationId;
-  const [closing] = await ctx.api.object('erp_stock_closing').find({
-    where: organization_id ? { organization_id } : {}, orderBy: [{ field: 'created_at', order: 'desc' }], fields: ['closed_through'], limit: 1,
-  });
+  const closing = await newestClosing(ctx, 'erp_stock_closing', organization_id);
   return closing && dayText(closing.closed_through);
 };
 
