@@ -175,8 +175,8 @@ Role table of part 7A.
 DESK: 20 as opening stock at 100.00 on 10 October. 6 delivered to NORTH on 10 November. 5 moved from MAIN to SHOP on 20 November. The delivery is
 reversed on 2 December and the transfer on 3 December. *Stock Summary* and *at Cost* for December, and *by Warehouse* for December.
 
-**Answer.** At start 14, sold −6, at end 20. Value: at start 1,400.00, out −600.00, at end 2,000.00. MAIN: at start 9, sold −6, moved out −5,
-at end 20. SHOP: at start 5, moved in −5, at end 0.
+**Answer.** At start 14, sold −6, at end 20. Value: at start 1,400.00, out −600.00, at end 2,000.00. MAIN: at start 9, sold −6, moved out −5, at
+end 20. SHOP: at start 5, moved in −5, at end 0.
 
 Rules 302 to 304.
 
@@ -1305,7 +1305,8 @@ Rule 384.
 
 5 DESK on A1. Somebody enters a shelf A11 that stands in A1; makes A1 inactive; makes A inactive; makes A2 inactive.
 
-**Answer.** Three are refused, and the first two name the 5 DESK; A has active shelves in it. A2 becomes inactive.
+**Answer.** Three are refused: A11 because A1 is used, A1 with a message that names the 5 DESK, and A because it has active shelves in it. A2
+becomes inactive.
 
 Rule 381.
 
@@ -1346,7 +1347,7 @@ Rule 388.
 
 MAIN has no shelves yet and holds 10 DESK. The shelves are entered. A count of MAIN is loaded: DESK –. 0 are counted there, and lines are added
 by hand: A1 6, B1 4. In a second case 2 are issued without a shelf after the counting and before Post. **Answer.** A1 6, B1 4, – 0. MAIN has 10.
-In the second case the count is refused, because – would be −2, and names the line.
+In the second case the count is refused, because – would be −2, and names the three lines of DESK.
 
 Rules 388, 392.
 
@@ -1532,3 +1533,22 @@ A draft issue in MAIN has 3 DESK from A1. Its warehouse is changed to SHOP, whic
 **Answer.** The shelf is emptied. Posted: SHOP 2.
 
 Rule 381, and *Screens*.
+
+### EX-07-176 A late paper beside a count that is not posted
+
+As EX-07-169, but the count of 7 on T−1 is still a draft when the 7 are put on A1 and the paper is posted: an issue of 3 from A1, dated T−2. Then
+the count is posted; its line is counted again with 0, and it is posted.
+
+**Answer.** The transfer leaves – 3 and A1 7, and after the paper A1 has 4. A1 and – are marked to be counted again. The count is refused and
+names its line. After 0 is counted, – has 0 and its mark is gone; A1 keeps its mark. A count of A1 finds 7 and puts it right.
+
+Rule 388.
+
+### EX-07-177 A reversal after the goods were moved and counted
+
+10 DESK on A1. An issue of 3 from A1 is posted by mistake. The system's 7 are moved to B1, where 10 are then counted, and the count is posted.
+The issue is reversed.
+
+**Answer.** The reversal is posted: A1 3, B1 10. Both are marked to be counted again. A count of A1 finds 0, and MAIN has 10.
+
+Rules 388, 391.

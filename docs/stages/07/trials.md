@@ -46,7 +46,8 @@ Nothing has been measured yet. What the skeleton PR has to try is listed in the 
 
 ## Part 7C: approval of documents
 
-Tried on 2026-12-28 by the design session with the platform `0.0.0-next-20261227041111`, in one process, on the app of commit `773b150` with
+Tried on 2026-12-28 by the design session with the platform
+`0.0.0-next-20261227041111`, in one process, on the app of commit `773b150` with
 three fields more on the purchase order (*approval*, *asked at*, *asked of*) and one flow: started when *asked at* changes, one approval step
 whose approvers are the people in *asked of*. The flow was started by a save of Purchasing, not by an action.
 
@@ -92,7 +93,8 @@ and by hand.
 
 ## Part 7E: shelves in a warehouse
 
-Measured on 2026-12-28 by the design session on one machine of 4 processors, with HotERP as of `83cb5e9`, the platform `0.0.0-next-20261227041111` and PostgreSQL 17 on
+Measured on 2026-12-28 by the design session on one machine of 4 processors, with HotERP as of `83cb5e9`, the platform
+`0.0.0-next-20261227041111` and PostgreSQL 17 on
 the same machine. The app has no shelves yet, so batches stood in for them: an item with 40 batches, each posting writes the rows it takes from and the item's lock row.
 40 people press Post on 40 issues at the same moment, three rounds each. Milliseconds from the press to the answer:
 
