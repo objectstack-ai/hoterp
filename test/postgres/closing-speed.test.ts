@@ -11,10 +11,9 @@ describe('The month in figures, beside 100,000 bills and 10,000 lines of issues 
   let office: Awaited<ReturnType<typeof runAccountsOffice>>;
   beforeAll(async () => {
     office = await runAccountsOffice();
-    await loadVolume(office.app);
-    await loadOrders(office.app);
-    await loadMoney(office.app);
-    await loadGoodsToBill(office.app);
+    await office.app.database.atOnce(async (database) => {
+      for (const load of [loadVolume, loadOrders, loadMoney, loadGoodsToBill]) await load({ database });
+    });
   }, 600_000);
   afterAll(() => office?.close());
 
