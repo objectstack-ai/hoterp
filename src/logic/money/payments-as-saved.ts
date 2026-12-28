@@ -17,7 +17,10 @@ const saved = async (ctx: LineHook, payment: Payment) => {
   if (next && next.status !== 'reversal') {
     const account = isEmpty(next.money_account) ? null : await ctx.api.object('erp_money_account').findOne({ where: { id: next.money_account } });
     const account_currency = account && account.currency !== next.currency ? account.currency : null;
-    Object.assign(ctx.input, { account_currency, ...(account_currency ? {} : { account_amount: null }) });
+    // An amount that stays as it was is one in the currency that the account had. A form may send it along unchanged.
+    const other = before?.account_currency && before.account_currency !== account_currency && Number(next.account_amount) === Number(before.account_amount);
+    if (!account_currency || other) next.account_amount = ctx.input.account_amount = null;
+    ctx.input.account_currency = account_currency;
   }
   await paymentSaved(ctx, payment, { before, next });
 };
