@@ -12,6 +12,7 @@ const retell = (seed: number, look: (model: Model, step: ApprovalStep, answer: A
   }
   return model;
 };
+const kindsOf = (id: string) => ({ P: ['purchase order'], S: ['sales order'], R: ['purchase request'], M: ['issue', 'transfer'] })[id[0]]!;
 const isButton = (step: ApprovalStep) => step.do === 'confirm' || step.do === 'submit' || step.do === 'post';
 
 describe('random approvals', () => {
@@ -36,7 +37,7 @@ describe('random approvals', () => {
       if (!answer.ok || !answer.asked || !('id' in step)) return;
       expect(answer.asked).not.toContain(step.who);
       const { writers } = model.approval.of(step.id);
-      const rows = model.approval.rules().filter(({ active, ownToo }) => active && ownToo);
+      const rows = model.approval.rules().filter(({ active, ownToo, kind }) => active && ownToo && kindsOf(step.id).includes(kind));
       for (const who of answer.asked) if (writers.includes(who)) expect(rows.some(({ approvers }) => approvers.includes(who)), `${who} of ${step.id}`).toBe(true);
     });
   });

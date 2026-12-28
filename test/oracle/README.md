@@ -212,10 +212,14 @@ model.approval.as('ANNA', () => model.confirm('P'));       // { ok: true }
 - Without a row nobody is asked, and a model answers as before. With `documentApprovals: false` the part is not there until `approval.install()`: then rule 347 goes by the values
   that lines keep of their last Confirm, for the lines that the order still has.
 - `approvalStory({ seed })` gives steps for `playApproval(model, step)` on `approvalCompany()`; `brokenApprovals(approvalBooksOf(model))` is empty after each.
-- **Where the design does not say:** an approver who presses while an approval holds approves nothing new. *Release*, and the approval of a credit, make nobody a writer; *Fill in
+- **Where the design does not say:** an approver who presses while an approval holds approves nothing new. *Release*, *Change Dates* on a
+  confirmed order, and the approval of a credit, make nobody a writer; *Fill in
   Batches* does; a save that changes nothing does not. A line at 0 is compared by its price like any other. A stock movement is compared by its customer or supplier too.
+  *Their own documents too* is asked of the row that counts now, also when a rate has moved. A request line whose item Purchasing set is, against what went on, a line of that item
+  like any other.
 
-It leaves out *Confirm anyway* (rule 348), what happens when no request can be opened, notices, and the inbox of the platform.
+It leaves out *Confirm anyway* (rule 348), what happens when no request can be opened, notices, and the inbox of the platform. *Ask for Parts* is in `createWorkshop`,
+which has no approvals: EX-07-98 posts an ordinary draft in its place.
 
 ## Checking bills and payments
 

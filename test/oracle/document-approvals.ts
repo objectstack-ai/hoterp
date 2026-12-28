@@ -149,8 +149,8 @@ export function createDocumentApprovals(
   /** Rule 345: why the approval that a document has does not count, or `null`. */
   const whyNot = ({ by }: Approved, row: Row, state: State): NotCounted['why'] | null => {
     if (!isActive(by)) return 'inactive';
-    if (!isApprover(by) && !administers(by)) return 'no approver';
-    return isWriter(state, by) && !mayDecide(row, state, by) ? 'wrote it' : null;
+    if (isWriter(state, by) && !(row.ownToo && row.approvers.includes(by))) return 'wrote it';
+    return isApprover(by) || (administers(by) && !isWriter(state, by)) ? null : 'no approver';
   };
 
   const waitsFor = (id: string) => {
@@ -179,12 +179,13 @@ export function createDocumentApprovals(
     const canPress = mayDecide(row, state, who);
     const isAgent = stock.approval.actor.agent;
     if (canPress && !isAgent) return goesOn(state, version, { version, by: who, at: now(), byPressing: true });
+    const saysOf = why === null ? {} : { notCounted: { who: approved!.by, why } };
     const askedOf = row.approvers.filter((one) => one !== who && mayDecide(row, state, one));
-    if (askedOf.length === 0) refuse(345, canPress ? `${who} has to press it, and not an agent` : `The row of ${row.kind}s above ${formatDecimal(row.above)} needs another approver`);
+    if (askedOf.length === 0) refuse(345, canPress ? `${who} has to press it, and not an agent` : `The row of ${row.kind}s above ${formatDecimal(row.above)} needs another approver`, saysOf);
     throw new Waits(() => {
       const request: ApprovalRequest = { askedBy: who, askedOf, at: now(), outcome: 'pending', by: null, words: null, version };
       set(state, { answer: 'pending', requests: [...state.requests, request] });
-      return { asked: [...askedOf], ...(why === null ? {} : { notCounted: { who: approved!.by, why } }) };
+      return { asked: [...askedOf], ...saysOf };
     });
   };
 

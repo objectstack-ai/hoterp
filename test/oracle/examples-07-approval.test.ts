@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ask, batch, begin, beginOn, buy, change, countOf, deliver, holds, line, model, next, OK, onHand, receive, refusedBy, reopen, sell, setLine, start, T, type Goods, type Rest } from './bench';
+import { covers, type Version } from './document-approvals';
 import { may, type PermissionSet } from './roles';
 import type { Answer, ApprovalRule, Colleague } from './model';
 
@@ -148,6 +149,7 @@ describe('part 7C', () => {
       return press('ANNA', 'P');
     });
     expect(answers).toEqual([OK, OK, asks('BOSS')]);
+    expect(model.order('P').total).toBe('2200');
   });
 
   it.each([true, false])('EX-07-69 confirmed before it was switched on, installed: %s', (documentApprovals) => {
@@ -373,7 +375,7 @@ describe('part 7C', () => {
     expect(press('CARA', 'B')).toEqual(asks('BOSS', 'ANNA'));
     expect(model.approval.handOn('B', 'BOSS', 'BEN')).toEqual(OK);
     approve('B', 'BEN');
-    expect(press('CARA', 'B')).toEqual({ ...asks('BOSS', 'ANNA'), notCounted: { who: 'BEN', why: 'no approver' } });
+    expect(press('CARA', 'B')).toEqual({ ...asks('BOSS', 'ANNA'), notCounted: { who: 'BEN', why: 'wrote it' } });
   });
 
   it('EX-07-89 two small ones', () => {
@@ -536,7 +538,47 @@ describe('rules 341 to 351 beside the examples', () => {
     expect(state('P').requests).toHaveLength(1);
   });
 
-  it('347: what went on still counts when who approved it does not', () => {
+  it('345: a refusal says whose approval does not count', () => {
+    buys('ANNA', 'P', DESKS(20));
+    press('ANNA', 'P');
+    expect(model.approval.handOn('P', 'BOSS', 'CARL')).toEqual(OK);
+    approve('P', 'CARL');
+    colleague('BOSS', { approver: true, active: false });
+    expect(press('ANNA', 'P')).toEqual(expect.objectContaining({ ok: false, rule: 345, notCounted: { who: 'CARL', why: 'no approver' } }));
+  });
+
+  it('345: a draft that is saved as it is has no other writer, however it is typed', () => {
+    ISSUES();
+    holds([['DESK', 10]]);
+    draftIssue('A', [['DESK', 2]]);
+    as('BOSS', () => expect(model.save({ id: 'A', type: 'issue', reason: 'sample', from: 'MAIN', lines: [{ line: 1, item: 'DESK', quantity: '2.0', unit: 'piece' }] })).toEqual(OK));
+    expect(state('A').writers).toEqual(['CARL']);
+    expect(posts('A', 'BOSS')).toEqual(OK);
+    expect(state('A').approvedBy).toBe('BOSS');
+  });
+
+  it('346: an order for another supplier, or in another currency', () => {
+    approved('P', DESKS(20));
+    expect(as('ANNA', () => model.saveOrder({ ...headOf('P'), partner: 'PAINTCO' }))).toEqual(OK);
+    expect(line('P').price).toBe('100');
+    expect(press('ANNA', 'P')).toEqual(asks('BOSS'));
+    // An order with lines keeps its currency (stage 2), so no button comes to this.
+    const { version } = model.approval.kept('P').approved!;
+    expect([version, { ...version, currency: 'EUR' }].map((now) => covers(version, now as Version, () => 'piece'))).toEqual([true, false]);
+  });
+
+  it.each([['the customer', { partner: 'SOUTH' }], ['the warehouse', { from: 'SHOP' }]])('346: %s of an issue is another one', (_, rest) => {
+    ISSUES();
+    holds([['DESK', 10]]);
+    holds([['DESK', 10]], { to: 'SHOP' });
+    draftIssue('A', [['DESK', 2]], 'sale', { partner: 'NORTH' });
+    expect(posts('A')).toEqual(asks('BOSS'));
+    approve('A');
+    draftIssue('A', [['DESK', 2]], 'sale', { partner: 'NORTH', ...rest });
+    expect(posts('A')).toEqual(asks('BOSS'));
+  });
+
+  it('347: what went on still still counts when who approved it does not', () => {
     approved('P', DESKS(20));
     expect(press('ANNA', 'P')).toEqual(OK);
     colleague('BOSS', {});
@@ -599,6 +641,54 @@ describe('rules 341 to 351 beside the examples', () => {
     approve('T1');
     expect(posts('T1')).toEqual(OK);
     expect(model.reverse('T1', `back ${next()}`)).toEqual(OK);
+  });
+
+  const eve = { who: 'EVE' };
+  const asksFor = (lines: Parameters<typeof ask>[1]) => ask('R', lines, eve);
+  const submits = () => as('EVE', () => model.submit('R'));
+  const sets = (item: string, number = 1) => expect(as('ANNA', () => model.setRequestLine({ request: 'R', line: number }, { item }))).toEqual(OK);
+  const withdraws = () => expect(as('EVE', () => model.withdraw('R'))).toEqual(OK);
+  const REQUESTS = () => {
+    model.saveItem({ code: 'LAMP', unit: 'piece', decimals: 0 });
+    row('R', 'purchase request', 0, ['BOSS']);
+  };
+
+  it.each([['description', { description: 'a chandelier' }], ['unit', { unit: 'dozen' }]])('346: a line without an item has another %s', (_, more) => {
+    REQUESTS();
+    asksFor([[null, 2, { line: 1, description: 'lamp', unit: 'piece' }]]);
+    expect(submits()).toEqual(asks('BOSS'));
+    approve('R');
+    asksFor([[null, 2, { line: 1, description: 'lamp', unit: 'piece', ...more }]]);
+    expect(submits()).toEqual(asks('BOSS'));
+  });
+
+  it('346: what Purchasing set is not counted in the sum of that item', () => {
+    REQUESTS();
+    asksFor([[null, 2, { line: 1, description: 'lamp' }], ['LAMP', 3, { line: 2 }]]);
+    expect(submits()).toEqual(asks('BOSS'));
+    approve('R');
+    expect(submits()).toEqual(OK);
+    sets('LAMP');
+    // Only the approval is looked at: what went on has 5 LAMP by now and covers it too.
+    const { approved: was, wentOn } = model.approval.kept('R');
+    withdraws();
+    expect(submits()).toEqual(OK);
+    const now = model.approval.kept('R').wentOn!;
+    expect(covers(was!.version, now, () => 'piece')).toBe(true);
+    expect(covers(wentOn!, now, () => 'piece')).toBe(true);
+  });
+
+  it('347: the item that Purchasing set is in what went on last', () => {
+    // Submitted before the kind was switched on, so that there is no approval.
+    model.saveItem({ code: 'LAMP', unit: 'piece', decimals: 0 });
+    asksFor([[null, 2, { line: 1, description: 'lamp' }]]);
+    expect(submits()).toEqual(OK);
+    sets('LAMP');
+    withdraws();
+    row('R', 'purchase request', 0, ['BOSS']);
+    // On another line now, which only a sum of LAMP covers.
+    asksFor([['LAMP', 2]]);
+    expect(submits()).toEqual(OK);
   });
 
   it('346: Purchasing sets an item, and somebody changes it', () => {

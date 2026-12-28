@@ -6,7 +6,6 @@
  * It keeps the ledger and no quantity derived from it: each one is added up from the rows when it is asked for. One call runs after
  * the other, and a refused call changes nothing.
  */
-import { isDeepStrictEqual } from 'node:util';
 import { exactly, formatDecimal, parseDecimal, PLACES, roundHalfAway } from './decimal';
 import type { Version } from './document-approvals';
 import type { MakingAnswer, MakingRefusal } from './making';
@@ -179,6 +178,8 @@ export type Answer =
       blanket?: { blanket: string; line: number; item: string; agreed: string; left: string; more: string };
       /** Rule 344: who is asked about the document that waits. */
       askedOf?: string[];
+      /** Rule 345: whose approval would cover the document and does not count, where nobody else is left to ask. */
+      notCounted?: NotCounted;
       /** Rule 69: the document in force whose number is alike, the one posted last. */
       alike?: string;
       /** Rule 66, where several were ticked: each match or write-off that is refused. None of the others is undone either. */
@@ -773,6 +774,16 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     }
   };
 
+  /** What a draft says, however its numbers and its base unit were typed. */
+  const asWritten = ({ type, reason, date, from, to, note, partner, lines }: StoredMovement) => {
+    const exact = (value: Decimal) => {
+      const parsed = parseDecimal(value);
+      return parsed === null ? String(value) : formatDecimal(parsed);
+    };
+    const its = lines.map(({ line, item, batch, quantity, unit = itemOf(item).unit, unitCost, hold }) => [line, item, batch, exact(quantity), unit, unitCost === undefined ? null : exact(unitCost), hold]);
+    return JSON.stringify([type, reason, date, from, to, note || null, partner, its]);
+  };
+
   /** What a draft needs before it can be saved, and `before` is it as it was. Everything else is checked when it is posted. */
   const checkDraft = ({ type, reason, from, to, lines }: Movement, before?: StoredMovement) => {
     if (type === 'transfer' ? reason !== undefined : !REASONS[type].includes(reason ?? '')) refuse('document', `Not a reason for a ${type}: ${reason}`);
@@ -1214,7 +1225,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       if (before?.partner !== undefined && movement.partner === undefined && kept.some(({ hold }) => hold !== undefined)) refuse(214, 'What goes back needs a supplier');
       const saved: StoredMovement = { ...movement, lines: kept, lastLine, date: movement.date ?? dayOf(now()), status: 'draft' };
       movements.set(movement.id, saved);
-      approval.saved(movement.id, before === undefined, !isDeepStrictEqual(structuredClone(before), structuredClone(saved)));
+      approval.saved(movement.id, before === undefined, before !== undefined && asWritten(before) !== asWritten(saved));
     }),
     post: (id: string, by = ADMINISTRATOR) => answer(() => post(id, by, true)),
     /** Posts a new movement `as` that takes back `id`, dated today unless a date is given. */
