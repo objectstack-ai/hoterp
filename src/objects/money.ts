@@ -447,7 +447,7 @@ export const paymentLineFields = (side: Side) => {
     ...(side === 'sales' ? {} : {
       // From each of these three, with the amount of the line, somebody could tell what the order costs.
       approved_above_order: amountIn(`${document}.currency`, 'Above the Order When Approved', {
-        readonly: true, requiredPermissions: ['erp_see_costs'], visibleWhen: P`has(record.approved_above_order) && record.approved_above_order != null && record.approved_above_order > 0`,
+        readonly: true, requiredPermissions: ['erp_see_costs'], visibleWhen: P`has(record.order) && record.order != null && has(record.approved_above_order) && record.approved_above_order != null && record.approved_above_order > 0`,
         inlineHelpText: 'By how much the line was more than was left to pay in advance on its order then.',
       }),
       left_in_advance: { ...amountAsRead(`${document}.currency`, 'Left to Pay in Advance'), requiredPermissions: ['erp_see_costs'] },

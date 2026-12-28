@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { brokenCosts, costBooksOf } from './cost-holds';
 import { formatDecimal, parseDecimal } from './decimal';
 import { booksOf, broken, takenFromReserved, type Books } from './holds';
 import { brokenInMaking, makingBooksOf } from './making-holds';
@@ -252,6 +253,49 @@ describe('random stories with work orders', () => {
     ];
     expect(all.filter((name) => !accepted.has(name))).toEqual([]);
     expect(postings.accepted / postings.all).toBeGreaterThan(2 / 3);
+  });
+
+  it('leave work orders that cost nothing when everything they used came back', () => {
+    const met = { backLater: 0, backOnTheDay: 0, reversed: 0, orders: 0 };
+    for (const seed of SEEDS) {
+      let moment = Date.parse(TODAY);
+      const model = createModel({ now: () => moment, costs: true });
+      const places = world(TODAY, false, true);
+      settle(model, places);
+      const moments: number[] = [];
+      story({ seed, today: TODAY, making: true, length: 300 }).forEach((step, at) => {
+        moments.push((moment = step.do === 'next day' ? Date.parse(step.day) : moment + 60_000));
+        // What a story buys gets a cost, another one each time.
+        const isBought = step.do === 'save' && step.movement.type === 'receipt' && step.movement.reason === 'purchase';
+        play(model, isBought ? { ...step, by: 'manager', movement: { ...step.movement, lines: step.movement.lines.map((line) => ({ ...line, unitCost: 1 + ((at * 7) % 23) })) } } : step, moments, places);
+      });
+      expect(brokenCosts(costBooksOf(model)), `seed ${seed}`).toEqual([]);
+
+      const orderOf = new Map([...model.making.issues().map((id) => [id, model.making.issue(id).order] as const), ...model.making.reports().map((id) => [id, model.making.reportOf(id).order] as const)]);
+      const ledger = model.ledger();
+      const reversed = new Set(ledger.map(({ reverses }) => reverses));
+      const worth = new Map<number, bigint>();
+      for (const { row, amount } of model.costs.valueRows()) worth.set(row, (worth.get(row) ?? 0n) + parseDecimal(amount)!);
+      const uses = new Map<string, typeof ledger>();
+      for (const row of ledger) {
+        if (!orderOf.has(row.document) || row.reason === 'made') continue;
+        const key = JSON.stringify([orderOf.get(row.document), row.item, row.batch]);
+        uses.set(key, [...(uses.get(key) ?? []), row]);
+      }
+      for (const [key, rows] of uses) {
+        const through = (day: string) => rows.filter(({ date, row, reverses }) => date <= day && reverses === null && !reversed.has(row)).reduce((sum, { quantity }) => sum - parseDecimal(quantity)!, 0n);
+        const back = rows.filter(({ reason, reverses, row }) => reason === 'brought back' && reverses === null && !reversed.has(row));
+        for (const { date } of back) met[rows.some((one) => one.date === date && one.reason === 'used in making') ? 'backOnTheDay' : 'backLater']++;
+        if (rows.some(({ reverses }) => reverses !== null)) met.reversed++;
+        // Unless something was entered as back before it had left.
+        if (rows.some(({ date }) => through(date) < 0n) || through('9999') !== 0n) continue;
+        met.orders++;
+        const cost = rows.reduce((sum, { row }) => sum - (worth.get(row) ?? 0n), 0n);
+        const cents = cost < 0n ? -cost : cost;
+        expect(cents <= BigInt(rows.length) * parseDecimal('0.01')!, `seed ${seed}, ${key} has cost ${formatDecimal(cost)}`).toBe(true);
+      }
+    }
+    expect(Object.entries(met).filter(([, times]) => times < 10)).toEqual([]);
   });
 
   it('hold nothing that is refused when refusals are off', () => {

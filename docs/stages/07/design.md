@@ -83,8 +83,10 @@ two ledgers when it is opened, for any period, open or closed. Nothing is stored
 307. **At cost, quantities come from the value ledger too.** Its rows carry the quantity they value, so quantity and value of a line always
      speak of the same goods. Whatever the costing job values appears there once the job has valued the item again (rule 80; a run starts
      every ten minutes): everything that went out, and what came in at an average or at what it had left at (rules 78 and 79). Until then
-     *Stock Summary* is ahead of it, and the page says so. Goods whose cost is missing count with their quantity and with what they came in
-     at, which may be nothing (rule 78); *Costs missing* lists them as rule 78 says.
+     the two pages can differ, and the page says so. What went out is still there. Goods that came in without a cost of their own and have
+     got one since, by a set cost, a bill or a price on their order, stand there twice, in quantity and in value. Goods that have lost such
+     a cost are missing. Goods whose cost is missing count with their quantity and with what they came in at, which may be nothing (rule
+     78); *Costs missing* lists them as rule 78 says.
 308. **It agrees with the closing.** For the days of a month in figures that still counts (rule 89), with nothing narrowed, the totals of
      *Stock Summary at Cost* are its stock value at the start and at the end, and *in* − *out* is the sum of all its changes, added cost
      included. Both are sums of the same rows of the value ledger. *In* and *out* by themselves are not in that table: its *production* and
@@ -92,8 +94,8 @@ two ledgers when it is opened, for any period, open or closed. Nothing is stored
      others.
 309. **What rule 307 rests on.** For every row of the stock ledger that is no transfer, the quantities of its value rows dated through a day
      add up to its quantity, from the day of the movement on, once the item is valued through it. A row that only adds an amount carries 0.
-     It holds for what is built. The kinds *material*, *work* and *outside* (rules 130 and 292) do not say yet which of their rows carries
-     the quantity; one of them has to, and the others 0. That is written on
+     It holds for what is built. Value rows of the kinds *material*, *work* and *outside* (rules 130 and 292) do not say yet which of their
+     rows carries the quantity; one of them has to, and the others 0. That is written on
      [#422](https://github.com/objectstack-ai/hoterp/issues/422#issuecomment-8139564771), to be settled before parts 4C and 5C are built.
 
 ### Who may do what
@@ -136,16 +138,17 @@ three pages of quantities wait for the first three, *Stock Summary at Cost* for 
 ### Speed the part is held to
 
 On the acceptance machine with 1,000,000 rows in each ledger and 10,000 items: each of the four pages shows its lines for a month within 3
-seconds, *by Warehouse* and *by Batch* when they are narrowed to a warehouse or an item group. These are targets, not measurements. Only the
-database was [measured](trials.md#part-7a-stock-summary): eight queries one after the other, as the platform sends them, take 0.5 to 0.8
-seconds for *Stock Summary* and 0.8 to 1.0 for *at Cost*. So nothing has to be worked out beforehand and stored.
+seconds, *by Warehouse* when it is narrowed to a warehouse or an item group, and *by Batch* when it is narrowed to an item group. These are
+targets, not measurements. Only the database was [measured](trials.md#part-7a-stock-summary): eight queries one after the other, as the
+platform sends them, take 0.5 to 0.8 seconds for *Stock Summary* and 0.8 to 1.0 for *at Cost*. So nothing has to be worked out beforehand
+and stored.
 
 ### Left out of this part
 
 | Left out | Why |
 |---|---|
 | Value by warehouse or by batch | an item has one cost for the company. *Where and at Which Cost* shares the value of today by quantity |
-| Value by kind for each item | the month in figures has it for the company; 17 columns do not fit a screen. The stock manager can export both pages and lay them beside each other |
+| Value by kind for each item | the month in figures has it for the company; 17 columns do not fit a screen |
 | Quantities in another unit, such as boxes | an item can have several, and a remainder is left. The base unit alone |
 | Several periods side by side | if customers ask |
 
@@ -212,7 +215,7 @@ unit, and a text to search by, as an order line does.
 | draft | Confirm | confirmed | the same |
 | confirmed, closed | Reopen | draft, still a blanket order that was confirmed | the same |
 | confirmed | Call Off | stays; a draft order is made | the same |
-| draft (confirmed before), confirmed | Close: nothing more is taken from it | closed | the same |
+| draft (confirmed before), confirmed | Close: Confirm of an order takes no more of it | closed | the same |
 | draft, confirmed, with nothing taken | Cancel | cancelled, for good | the same |
 | draft that was never confirmed | delete | gone | the same |
 
@@ -227,14 +230,15 @@ The end of the period changes no status and no number. *Left* then says what was
      entered, *through* not before *from*; either may lie in the past. Customer or supplier and items are active; when it is confirmed
      again, only its new lines are checked for this. Confirm raises the revision by one. An agreement that began outside HotERP is entered
      with what has not been delivered of it: open orders that are brought over find it and take from it, so it is confirmed before they are.
-322. A confirmed, closed or cancelled blanket order is not edited, its note included; it is reopened. Contract files are records of their
-     own and can be added and removed in every state. On a line that has been confirmed the item and the unit do not change; customer,
-     supplier and currency do not change either. Confirm refuses a line whose base quantity is lowered to below what is taken of it; a line
-     that is not lowered is confirmed also when more is taken than agreed. A line that no order line names, whatever its state, can be
-     deleted. One that has been confirmed can be set to 0 when nothing is taken of it. A new price or discount holds for order lines made
-     from then on; those that are there keep theirs, also on drafts. While a blanket order is reopened nothing more can be taken from it,
-     and *agreed* and *taken* stay. Order lines made meanwhile find none and are priced by rule 28; nothing puts them right afterwards.
-     Reopen says so in its answer.
+322. A confirmed, closed or cancelled blanket order is not edited, its note included. A confirmed or closed one is reopened for that.
+     Contract files are records of their own and can be added and removed in every state. On a line that has been confirmed the item and the
+     unit do not change; customer, supplier and currency do not change either. Confirm refuses a line whose base quantity is lowered to
+     below what is taken of it; a line that is not lowered is confirmed also when more is taken than agreed. A line that no order line
+     names, whatever its state, can be deleted. One that has been confirmed can be set to 0 when nothing is taken of it. A new price or
+     discount holds for order lines made from then on; those that are there keep theirs, also on drafts. While a blanket order is reopened,
+     Confirm of an order takes no more of it (rule 326), and *agreed* stays as it was last confirmed. *Taken* goes on following its orders:
+     down when one is cancelled, closed or confirmed with less, up only by what rule 326 does not refuse. Order lines made meanwhile find
+     none and are priced by rule 28; nothing puts them right afterwards. Reopen says so in its answer.
 323. **It moves nothing and promises nothing by itself.** It reserves no stock and is neither demand nor supply: no rule of stages 2 and 5
      about reserving, running low or planning reads its quantities. It does not count towards the credit limit, and it can be confirmed for
      a customer on hold. The orders made from it do all of that as any order.
@@ -246,23 +250,29 @@ The end of the period changes no status and no number. *Left* then says what was
      a blanket order that runs on the order date, with something left after what the other lines of the same order that were never confirmed
      ask of it. Of several it takes the one whose period ends first, then the lower number. How much the line asks for does not matter. The
      app looks again only when the item is changed. A person can choose another one, or empty the field on a line that is saved; it then
-     stays empty. One that a person chooses is refused at the save unless it has the order's customer or supplier, its currency and the
-     line's item. When the customer or supplier of a draft changes, its lines name none any more. A new order date changes no link; Confirm
-     checks it. A line that has been confirmed goes on naming the blanket order line it names. One that names none can be given one on a
-     reopened order; the next Confirm then checks all that it takes.
+     stays empty. One that a person chooses is refused at the save unless its blanket order has been confirmed at some time and it has the
+     order's customer or supplier, its currency and the line's item. When the customer or supplier of a draft changes, its lines name none
+     any more, and the app looks again for each as for a new line. A new order date changes no link; Confirm checks it. A line that has been
+     confirmed goes on naming the blanket order line it names. One that names none can be given one on a reopened order; the next Confirm
+     then checks all that it takes.
 325. **What a line takes.** Confirm of the order sets it to *ordered* less what came back for good (*returned* − *to be replaced*), never
      below zero. Close sets it to *net delivered*, and so does whatever changes *delivered* or *returned* of a closed order afterwards: a
-     return, a reversal, and *Scrap* or *Take Back* of pieces from outside (rule 213). Cancel sets it to 0. Reopen changes nothing. A line
-     that was never confirmed takes nothing. Deliveries, returns and bills of an order that is not closed change nothing either. A line that
-     takes something is not deleted: it is set to 0 (rule 26), Confirm gives back what it took, and then it can be deleted.
+     return, a reversal, and *Scrap* or *Take Back* of pieces from outside (rule 213). The reversal of a return of a confirmed order raises
+     it to *ordered* less what has come back for good by then, where that is more. Cancel sets it to 0. Reopen changes nothing. A line that
+     was never confirmed takes nothing. Neither does a line that was given its blanket order line on a reopened order, until that order is
+     confirmed: the link is a change that nobody confirmed (rule 32). Close, and what is posted for the closed order, leave it at 0. Confirm
+     keeps on the line which blanket order line it named, as it keeps the price (rule 51). Deliveries, returns and bills of an order that is
+     not closed change nothing either. A line that takes something is not deleted: it is set to 0 (rule 26), Confirm gives back what it
+     took, and then it can be deleted.
 326. **Never more than agreed.** Confirm of an order checks each blanket order line of which the order's lines together would take more than
      they do so far. It refuses unless that blanket order runs on the order date, has the order's customer or supplier, its currency and the
-     line's item, and has as much left as the order would take more. The refusal says which it is: not enough left, with the item, what is
-     agreed, what is left and how much more the order would take; the blanket order is being changed, closed or cancelled; the order date is
-     outside its period; or another customer, supplier, currency or item. When not enough is left there are three ways on: a smaller
-     quantity, the rest on a line of its own, or a higher quantity on the blanket order. *May exceed the order by* does not count here. An
-     order that takes no more than before is confirmed whatever has become of the blanket order. What rule 35 lets through above the order,
-     and what is posted for a closed order, is not refused for this; *taken* can then be above *agreed*, and *left* is 0.
+     line's item, and has as much left as the order would take more. The refusal says which it is: not enough left, with the item, the
+     number of the blanket order, what is agreed, what is left and how much more the order would take; the blanket order is being changed,
+     closed or cancelled; the order date is outside its period; or another customer, supplier, currency or item. When not enough is left
+     there are three ways on: a smaller quantity, the rest on a line of its own, or a higher quantity on the blanket order. *May exceed the
+     order by* does not count here. An order that takes no more than before is confirmed whatever has become of the blanket order. What rule
+     35 lets through above the order, what is posted for a closed order, and the reversal of a return, is not refused for this; *taken* can
+     then be above *agreed*, and *left* is 0.
 327. **Price.** On a line that names a blanket order line which runs on the order date and fits by rule 326, its quantity aside, the app
      sets the agreed price and the agreed discount together, before any price of rule 28: when the line comes to name it, when its unit is
      changed, and when it is saved with an empty price. It sets neither when a price is entered in the same save: that price stays, with the
@@ -279,10 +289,10 @@ The end of the period changes no status and no number. *Left* then says what was
      the customer or supplier, the currency and the warehouse, and otherwise what an order typed today for them gets. Each line has the
      item, the description, the agreed price and discount, and the link. The quantity is what is left, less what lines that were never
      confirmed, on orders that are a draft or reopened, already ask of it, in the agreed unit or else the base unit, as rule 36 writes it.
-     When one line is ticked a quantity in the agreed unit can be typed; above that amount nothing is made. A blanket order that is not
-     confirmed, or whose period today is not in, is passed over and named in the answer, and the others go on. Lines with nothing left and
-     lines of inactive items are not on the draft and are named in the answer, and so is every draft that asks for a part of what was
-     ticked.
+     When one line is ticked a quantity in the agreed unit can be typed; more than that is refused, and nothing is made. A blanket order
+     that is not confirmed, or whose period today is not in, is passed over and named in the answer, and the others go on. A blanket order
+     whose customer, supplier or warehouse is inactive by now is left alone and named too (rule 47). Lines with nothing left and lines of
+     inactive items are not on the draft and are named in the answer, and so is every draft that asks for a part of what was ticked.
 329. **Order** of rules 47, 263 and 273 chooses the supplier as before and never because of a blanket order. Its lines find one by rule 324.
      Where a line asks for more than is left, it still names it, and the answer says so, because Confirm will refuse it.
 
@@ -339,9 +349,9 @@ its blanket orders in the same way, sorted by id, before it reads what is left a
 the first draft.
 
 **For the test kit.** After every test: *taken* of each blanket order line equals the sum of *takes* over the order lines that name it.
-*Takes* is 0 on a line never confirmed and on a cancelled order, *net delivered* on a closed one, and on a confirmed one *ordered* less what
-had come back for good at its last Confirm, never below zero; a reopened order keeps what it had. No confirmed order line names a line with
-another item.
+*Takes* is 0 on a line never confirmed and on a cancelled order, *net delivered* on a closed one, and 0 there on a line that was given its
+blanket order line after the last Confirm, and on a confirmed one *ordered* less what had come back for good at its last Confirm, never
+below zero; a reopened order keeps what it had. No confirmed order line names a line with another item.
 
 ### What changes in earlier stages
 
@@ -384,7 +394,8 @@ measurements.
 2. The agreed price goes before every other price, as in SAP Business One. When the blanket order changes or ends, orders that are there
    keep theirs. A copy, or a draft that is given to another customer, does not take it along.
 3. An order written by hand finds the blanket order by itself, as in SAP Business One. In Business Central somebody has to enter its number;
-   who forgets it pays the wrong price and *left* is wrong.
+   who forgets it pays the wrong price and *left* is wrong. The price is that a line which found the wrong one of two keeps it after
+   Confirm: what was delivered stays counted there, and only the rest can go on a new line.
 4. An amount instead of quantities is left out at first.
 5. It is neither demand nor supply, reserves nothing and does not count towards the credit limit. A customer with a contract for a year
    would otherwise be over the limit on the first day.

@@ -11,10 +11,9 @@ describe('The month in figures, beside 100,000 bills and 10,000 lines of issues 
   let office: Awaited<ReturnType<typeof runAccountsOffice>>;
   beforeAll(async () => {
     office = await runAccountsOffice();
-    await loadVolume(office.app);
-    await loadOrders(office.app);
-    await loadMoney(office.app);
-    await loadGoodsToBill(office.app);
+    await office.app.database.atOnce(async (database) => {
+      for (const load of [loadVolume, loadOrders, loadMoney, loadGoodsToBill]) await load({ database });
+    });
   }, 600_000);
   afterAll(() => office?.close());
 
@@ -84,4 +83,12 @@ describe('The month in figures, beside 100,000 bills and 10,000 lines of issues 
     expect(Number(booked)).toBe(Number(closed));
     expect(took).toBeLessThan(onThisMachine(30_000));
   }, 200_000);
+
+  it('and so does a company that begins late: its first closing is of a day 195 days back', async () => {
+    // After this no closing counts any more, so the next one is a first one again. Everything of 194 days is then dated after it.
+    expect((await press('erp_close_accounts', { closed_through: day(-196) })).data).toMatchObject({ reopened: day(-196) });
+    const { took } = await press('erp_close_accounts', { closed_through: day(-195) });
+    console.log(`in milliseconds: ${took}`);
+    expect(took).toBeLessThan(onThisMachine(30_000));
+  }, 100_000);
 });
