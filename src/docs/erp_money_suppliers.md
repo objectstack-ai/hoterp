@@ -62,14 +62,14 @@ goods, and a bill may need both.
 
 ## Billed, Not Here
 
-Some suppliers bill before they deliver. That is no difference as long as the goods are still to come: post the bill. **Money › Billed, Not Here** lists what you were billed for and have not received, with what is
-still to come and when. Look there before you pay. What was bought without an order is listed apart, under **Money › Bought Without an Order, Not Here**.
+Some suppliers bill before they deliver. That is no difference as long as the goods are still to come: post the bill. **Billed, Not Here**, a view of **Money › Received, Not Billed**, lists what you were billed for and have not received, with what is
+still to come and when. Look there before you pay. Purchasing finds the same view above **To Receive**. What was bought without an order is listed apart, in the view of the same name of **Money › Goods Without an Order**.
 
 A purchase order says under **Billed** whether **Nothing**, a part (**Partly**) or **All** of it is billed: see [How Far an Order Is Billed](./erp_money_billing.md#how-far-an-order-is-billed).
 
 ## Goods Bought Without an Order
 
-A receipt with the reason **Purchase** that names a supplier is to bill too. You find it under **Bought Without an Order**, or press **Enter Supplier's Bill** on the receipt. The price on the draft is the
+A receipt with the reason **Purchase** that names a supplier is to bill too. You find it under **Money › Goods Without an Order**, in the view **Bought Without an Order**, or press **Enter Supplier's Bill** on the receipt. The price on the draft is the
 cost that was entered with the goods, or the price that you have from this supplier. A receipt that names no supplier counts as paid.
 
 ## A Credit From a Supplier
@@ -77,7 +77,7 @@ cost that was entered with the goods, or the price that you have from this suppl
 When goods went back, or will not come any more, the supplier sends a credit.
 
 1. Send the goods back with **Return** on the receipt, or press **Close** on an order of which nothing more will come.
-2. Press **Credit** on the order, or tick lines under **Money › To Be Credited by Suppliers**. The draft has what was billed and is neither here nor still to come.
+2. Press **Credit** on the order, or tick lines under **Money › Received, Not Billed** in the view **To Credit**. The draft has what was billed and is neither here nor still to come.
 3. Enter their number, the date and the total on the paper, and press **Post**. You owe less by that.
 
 - **The supplier gives back less than was billed**, because the goods were used, for example: type the amount that stands on the paper.

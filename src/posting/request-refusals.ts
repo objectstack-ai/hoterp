@@ -83,11 +83,11 @@ export const REQUEST_REFUSALS = {
     params: ['items', 'drafts', 'document'],
     reasons: {
       // items: 'DESK @ MAIN, OIL @ SHOP'
-      planned: { message: 'Planned by need, so the plan says what to order: {{items}}. See Suggestions to Order.' },
+      planned: { message: 'Planned by need, so the plan says what to order: {{items}}. See Suggestions, view To Order.' },
       not_low: { message: 'Not low, so there is nothing to request: {{items}}.' },
       drafts: { message: 'These drafts already ask for {{items}}: {{drafts}}.' },
       // On a sales order. Each says it all. items: 'DESK, LAMP'
-      missing_planned: { message: 'Nothing was requested for {{document}}. The plan says what to order of {{items}}, because they are planned by need. See Suggestions to Order.' },
+      missing_planned: { message: 'Nothing was requested for {{document}}. The plan says what to order of {{items}}, because they are planned by need. See Suggestions, view To Order.' },
       covered: { message: 'These drafts already cover what is missing for {{document}}: {{drafts}}. Release, submit or confirm them.' },
       put_right: { message: 'Put the quantity right first, because it cannot be released, submitted or confirmed as it is: {{drafts}}.' },
       nothing_missing: { message: 'Nothing is missing for {{document}}: stock and what is on its way cover it.' },

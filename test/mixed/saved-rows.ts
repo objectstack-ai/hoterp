@@ -1,6 +1,7 @@
 import { expect } from 'vitest';
 import config from '../../objectstack.config';
 import { demoCompany } from '../../src/data';
+import { closedMonth } from '../../src/data/money/closed-month';
 import type { Shop } from '../outside/shop';
 import { STAFF } from './maple-lane-outside';
 
@@ -8,13 +9,21 @@ type Row = Record<string, any>;
 const DAY = 86_400_000;
 const OBJECTS = config.objects!.map(({ name, fields }) => ({ name, fields: Object.entries(fields as Record<string, Row>).filter(([, { type }]) => type !== 'formula') }));
 /** The number of a document, which names it in what is saved. */
-const NUMBERS = ['movement_number', 'order_number', 'issue_number', 'report_number', 'receipt_number', 'run_number', 'inspection_number', 'hold_number'];
+const NUMBERS = ['movement_number', 'order_number', 'issue_number', 'report_number', 'receipt_number', 'run_number', 'inspection_number', 'hold_number', 'export_number', 'bill_number', 'entry_number'];
 /** They name what they came from, and have a number of their own all the same. */
 const OF_QUALITY = ['erp_inspection', 'erp_hold'];
 /** A row belongs to the first of these that it has, and is named after it. The receipt comes before the order: a line of it names both. */
-const PARENTS = ['bill', 'work_order', 'stock_movement', 'purchase_receipt', 'sales_order', 'purchase_order', 'material_issue', 'report', 'hold', 'inspection'];
+const PARENTS = ['bill', 'purchase_bill', 'cost_entry', 'work_order', 'stock_movement', 'purchase_receipt', 'sales_order', 'purchase_order', 'material_issue', 'report', 'hold', 'inspection'];
 /** What ../../src/data/ does not hold: what a hook writes anew, and who is asked last. */
 const LEFT_OUT = new Set(['words', 'slot', 'attempt', 'notice_title', 'notice_message']);
+
+const LAST = new Set(closedMonth.map((seed) => JSON.stringify(seed)));
+/** The demo company before the last step of its story, which closes and exports the first month. What comes before it is played on this. The config holds copies of the lists, so they are compared by what they say. */
+export const beforeTheClosing = (seeds: typeof demoCompany) => {
+  const without = seeds.filter((seed) => !LAST.has(JSON.stringify(seed)));
+  expect(seeds.length - without.length).toBe(LAST.size);
+  return without.map((seed) => ({ ...seed, records: seed.records.map(({ accounting_export: _, ...row }) => row) }));
+};
 
 /** Every row of the app's own objects as it is now, by object and id. */
 export const allRows = async (shop: Pick<Shop, 'rows'>) => {
@@ -58,10 +67,12 @@ export const savedRows = async (shop: Pick<Shop, 'rows'>, before: AllRows, after
     if (object === 'erp_bill_of_materials') return `demo-bill-${codeOf(row.item)}-${row.version}`.toLowerCase();
     // Of the form that the loader takes as it is: src/data/posted-stock.ts.
     if (object === 'erp_production_report') return `00000000-0000-4000-8000-${row.report_number.slice(3).padStart(12, '0')}`;
+    if (object === 'erp_purchase_bill') return `00000000-0000-4000-8002-${row.bill_number.slice(3).padStart(12, '0')}`;
     if (byParent.has(row.id)) return `maple_lane_${number.toLowerCase().replace('-', '_')}`;
     const parent = PARENTS.map((field) => row[field]).find((id) => byParent.has(id));
     const short = object.slice(4);
     if (row.operation_number != null) return `${names.get(parent)}-op-${row.operation_number}`;
+    if (object === 'erp_purchase_bill_line') return `maple_lane_pb_${names.get(parent)!.slice(-6)}_${row.line_number}`;
     if (parent && row.line_number != null) return `${names.get(parent)}_${row.line_number}`;
     if (parent && object === 'erp_production_report_cost') return `${names.get(parent)}-cost`;
     counts.set(object, (counts.get(object) ?? 0) + 1);
@@ -74,6 +85,9 @@ export const savedRows = async (shop: Pick<Shop, 'rows'>, before: AllRows, after
       NUMBERS.map((field) => (row.source_object && !OF_QUALITY.includes(object) ? null : row[field])).find((value) => value != null) ?? '', object === 'erp_bill_of_materials' ? codeOf(row.item) : '',
       codeOf(PARENTS.map((field) => row[field]).find((id) => byParent.has(id)) ?? ''), String(row.posted_at ?? ''), String(row.operation_number ?? row.line_number ?? row.position ?? row.source_line_number ?? 0).padStart(5, '0'),
       String(row.kind ?? ''), String(row.item_code ?? (row.item ? codeOf(row.item) : '')), String(row.batch ? codeOf(row.batch) : ''), String(row.document ?? ''), String(row.needed_on ?? ''),
+      // What is written for many documents at the same moment.
+      ...['source_document_number', 'stock_ledger', 'value_date', 'sales_bill_line', 'purchase_order_line', 'receivable_entry', 'payable_entry', 'amount'].map((field) => String(row[field] ? codeOf(row[field]) : '')),
+      ...['export_file', 'row_number'].map((field) => (row[field] == null ? '' : typeof row[field] === 'number' ? String(row[field]).padStart(5, '0') : codeOf(row[field]))),
     ].join('|');
     return [...rows].sort((a, b) => (key(a) < key(b) ? -1 : 1));
   };
@@ -83,6 +97,7 @@ export const savedRows = async (shop: Pick<Shop, 'rows'>, before: AllRows, after
   const ago = (moment: unknown) => Math.ceil((midnight - Date.parse(String(moment))) / DAY) || 0;
   const daysAgo = (date: string) => Math.round((midnight - Date.parse(date.slice(0, 10))) / DAY) || 0;
   const at = (moment: unknown) => `${ago(moment)} ${new Date(String(moment)).toISOString().slice(11, 19)}`;
+  const inDays = (written: string) => written.replace(/\b\d{4}-\d\d-\d\d\b/g, (date) => `{{${daysAgo(date)}}}`);
   const value = (name: string, field: Row, stored: any): unknown => {
     if (stored == null || stored === '' || LEFT_OUT.has(name) || (field.defaultValue === stored && name !== 'key')) return undefined;
     if (field.type === 'boolean') return Boolean(stored) === Boolean(field.defaultValue) ? undefined : Boolean(stored);
@@ -90,8 +105,11 @@ export const savedRows = async (shop: Pick<Shop, 'rows'>, before: AllRows, after
     if (field.type === 'datetime') return at(stored);
     if (field.type === 'user') return people.get(stored) ?? expect.fail(`${stored} is nobody of the demo company`);
     if (names.has(stored)) return names.get(stored);
+    // Figures that are kept as they were: the days and the records in them too.
+    if (field.type === 'json') return JSON.parse(JSON.stringify(typeof stored === 'string' ? JSON.parse(stored) : stored), (_, one) => (typeof one !== 'string' ? one : names.get(one) ?? inDays(one)));
+    if (Array.isArray(stored)) return stored.map((one) => names.get(one) ?? one);
     if (['lookup', 'master_detail'].includes(field.type)) return stored;
-    return typeof stored === 'string' ? stored.replace(/\b\d{4}-\d\d-\d\d\b/g, (date) => `{{${daysAgo(date)}}}`) : stored;
+    return typeof stored === 'string' ? inDays(stored) : stored;
   };
   return Object.fromEntries(added.map(({ name, fields, rows }) => [name, sorted(name, rows).map((row) => ({
     ...(name === 'erp_plan' || name === 'erp_batch' ? {} : { id: names.get(row.id) }),

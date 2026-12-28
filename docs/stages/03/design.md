@@ -756,10 +756,9 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     wrong one starts again with an empty installation. The installation guide and the first page of the manual ask for it in the
     step that sets the time zone, and say that it is final. While none is chosen, no bill and no payment is saved, and the
     message says where to choose it; goods can be posted, no value row is written for them, and once it is chosen the costing
-    job values what was posted before as the first valuation does (*Upgrading*). A currency that comes from the variable needs
-    it for as long as the installation lives: without it the costing job has no currency (*Missing in the platform*). A
-    server for several organizations has the currency of each in its settings and not in the variable:
-    the job takes each organization's own setting, and would not see that the variable names another.
+    job values what was posted before as the first valuation does (*Upgrading*). A currency that comes from the variable needs it until the first
+    bill or exchange rate is saved: only then is it kept. A server for several organizations has the currency of each in its
+    settings and not in the variable: the job takes each organization's own setting, and would not see that the variable names another.
 94. The currency of a bill, a payment or an order is that of its customer or supplier, and the company's when they have none. On
     the form it is filled in when the customer or supplier is chosen, also over what stood there, so that the person sees it
     before saving; it can be changed until a line has been saved on the document. On a bill it cannot be changed after that,
@@ -1026,7 +1025,6 @@ pressed, and kept.
 | A tile that counts what is not stored | customers near their limit are shown by *Credit Limits* only |
 | The company amount of a reversal at the original's rate: the platform takes the rate of the reversal's own day | every figure takes a reversal at the opposite of its original (rule 59), and the page of a reversal shows that amount. Reverse converts with a day that has the original's rate. Where none has it any more, it is refused, names the rate and the bill's date, and says how to go on: the accounts manager enters the old rate from that date on, reverses the bill, and corrects the rate again; what is posted in that currency in between takes the old rate. When the platform can do it ([#45512](https://github.com/objectstack-ai/objectstack/issues/45512)), this falls away |
 | Filling in a field on a condition ([#45719](https://github.com/objectstack-ai/objectstack/issues/45719)) | when the customer or supplier of a document that has had a line is changed, the form shows the other currency until the save puts it back (rule 94) |
-| The company currency for a job, once the variable is taken away ([#45991](https://github.com/objectstack-ai/objectstack/issues/45991)) | the costing job values nothing until the variable is back, and then what was missed (rule 93). When the platform keeps the currency for jobs, this falls away |
 | Starting a job from a button ([#44154](https://github.com/objectstack-ai/objectstack/issues/44154)) | the job runs every ten minutes; closing says when to try again |
 
 **To try in the skeleton PR, before a card relies on it:** a permission set of the app lets the accounts manager enter exchange

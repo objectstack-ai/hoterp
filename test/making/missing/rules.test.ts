@@ -449,7 +449,7 @@ describe('Making what is missing', () => {
       await shop.activeBill(TOPS);
       await plan({ planned_by: 'need', get_it_by: 'making' }, 'DESK');
       const { id } = await sold([{ item: 'DESK', quantity: 26, promised_on: day(20) }]);
-      expect(await shop.makeFor(id)).toMatchObject(nothing(expect.stringContaining('Planned by need, so the plan says what to make: DESK. See Suggestions to Make.')));
+      expect(await shop.makeFor(id)).toMatchObject(nothing(expect.stringContaining('Planned by need, so the plan says what to make: DESK. See Suggestions, view To Make.')));
       expect(await shop.asking.ask('missing', id)).toMatchObject({ ok: false, code: 'NOTHING_TO_REQUEST', message: expect.stringContaining('because they are planned by need') });
       expect([await made(), await asked()]).toEqual([[], []]);
       // The other lines of the same order go on, and the answer names what was left out.
