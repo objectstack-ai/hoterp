@@ -6,13 +6,16 @@ import { openAs } from './sign-in';
 
 let room: Awaited<ReturnType<typeof runCosts>>;
 let user: User;
-/** Somebody with nothing but the position Accounts, as an administrator gives it. */
+let stockManager: User;
+/** People with nothing but the position Accounts or Stock Manager, as an administrator gives it. */
 test.beforeAll(async () => {
   test.setTimeout(180_000);
   room = await runCosts('test/costs/objectstack.config.ts');
-  [user] = await room.app.users(1);
-  const [{ id }] = await room.app.database.query<{ id: string }>(`select id from sys_user where email = '${user.email}'`);
-  expect(await room.app.owner.call('POST', '/data/sys_user_position', { user_id: id, position: 'erp_accounts' })).toMatchObject({ ok: true });
+  [user, stockManager] = await room.app.users(2);
+  for (const [{ email }, position] of [[user, 'erp_accounts'], [stockManager, 'erp_stock_manager']] as const) {
+    const [{ id }] = await room.app.database.query<{ id: string }>(`select id from sys_user where email = '${email}'`);
+    expect(await room.app.owner.call('POST', '/data/sys_user_position', { user_id: id, position })).toMatchObject({ ok: true });
+  }
 });
 test.afterAll(() => room?.close());
 
@@ -55,5 +58,33 @@ for (const [screen, use] of [['computer', {}], ['phone', phone]] as const)
       }).toPass({ timeout: 20_000 });
       await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_item_cost`);
       await expect(main.getByText('105').first()).toBeVisible();
+    });
+
+    test('the stock manager sets what goods cost that came in without a cost', async ({ page }) => {
+      const movement = await room.receive('MAIN', [{ item: 'SCREW', quantity: 10 }]);
+      const [{ movement_number }] = await room.rows('erp_stock_movement', { id: movement.id });
+      await openAs(page, room.app, stockManager, 'erp_cost_entry');
+      await page.getByRole('button', { name: /^(New|Create)/ }).first().click();
+      const form = page.getByRole('dialog', { name: 'Create Cost Entry' });
+      await form.getByRole('combobox', { name: 'Kind' }).click();
+      await page.getByRole('option', { name: 'Set Cost' }).click();
+      await form.getByRole('button', { name: 'Add line' }).click();
+      const line = form.getByRole('row').filter({ has: page.getByRole('spinbutton', { name: 'Cost per Base Unit' }) });
+      await line.getByRole('cell').filter({ has: page.getByRole('button', { name: 'Browse all records' }) }).nth(1).getByRole('button').first().click();
+      await page.getByRole('option', { name: movement_number }).click();
+      await line.getByRole('spinbutton', { name: 'Cost per Base Unit' }).fill('2.5');
+      await form.getByRole('button', { name: 'Create', exact: true }).click();
+      await expect(form).toBeHidden();
+
+      const [entry] = await room.rows('erp_cost_entry', { kind: 'set_cost', status: 'draft' });
+      await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_cost_entry/record/${entry.id}`);
+      await press(page, 'Post');
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Post', exact: true }).click();
+      await expect(page.getByRole('main').getByText('Posted', { exact: true }).first()).toBeVisible();
+      await expect(async () => {
+        const worth = await room.rows('erp_value_ledger', { source_record: entry.id });
+        expect(worth.map(({ kind, amount }) => [kind, Number(amount)])).toEqual([['price', 25]]);
+      }).toPass({ timeout: 20_000 });
+      await expect(page.getByRole('button', { name: 'Reverse' })).toHaveCount(0);
     });
   });

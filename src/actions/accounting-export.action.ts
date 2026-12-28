@@ -5,7 +5,7 @@ import { refusals } from '../posting/refusals.js';
 
 /** Rules 90 to 92 of docs/stages/03/design.md. Card 15 of stage 3 owns this file. */
 const what = 'every posted bill, credit and payment dated through a day, with matches and write-offs, that is in no export yet';
-const works = { capabilities: ['api.read' as const, 'api.write' as const, 'api.transaction' as const], timeoutMs: 30_000 };
+const works = { capabilities: ['api.read' as const, 'api.write' as const, 'api.transaction' as const, 'log' as const], timeoutMs: 30_000 };
 
 export const MakeAccountingExport = defineAction({
   name: 'erp_make_accounting_export',
@@ -27,6 +27,7 @@ export const MakeAccountingExport = defineAction({
   outcomeMessages: {
     empty: '{{ result.export_number }} is empty: nothing dated through that day was left to export.',
     goes_on: '{{ result.export_number }} has a lot in it and is being made in the background. Its files can be downloaded when its status is Made.',
+    stopped: '{{ result.export_number }} stopped with an error, and its page says which. HotERP tries again every minute. An accounts manager can take it back.',
   },
   onSuccess: { navigate: '/apps/app.objectstack.hoterp/erp_accounting_export/record/${result.id}' },
   ai: {
@@ -46,10 +47,13 @@ export const TakeExportBack = defineAction({
   type: 'script',
   locations: ['record'],
   requiredPermissions: ['erp_manage_money'],
-  visible: P`record.status == 'made'`,
+  visible: P`record.status == 'made' || (record.status == 'making' && has(record.failure) && record.failure != null)`,
   confirmText: 'Take {{ record.export_number }} back? Its files are deleted, and what is in it goes into the next export again. Only the newest export can be taken back.',
   successMessage: '{{ result.export_number }} is taken back.',
-  outcomeMessages: { goes_on: '{{ result.export_number }} is being taken back in the background. Its status says when it is done.' },
+  outcomeMessages: {
+    goes_on: '{{ result.export_number }} is being taken back in the background. Its status says when it is done.',
+    stopped: '{{ result.export_number }} is not taken back yet: it stopped with an error, and its page says which. HotERP tries again every minute.',
+  },
   refreshAfter: true,
   refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'EXPORT_BUSY', 'EXPORT_NOT_MADE', 'EXPORT_NOT_NEWEST'),
   handler: takeExportBack,
