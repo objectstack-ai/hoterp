@@ -362,8 +362,7 @@ describe('What comes back from a work order', () => {
     expect(back.map((row) => [b.worth(row, -4), b.worth(row)])).toEqual([[3.33, 6.67], [3.34, 6.67], [3.33, 6.66]]);
   });
 
-  // Proposed on objectstack-ai/hoterp#422, as EX-04-145.
-  it('counts an issue no more once it is reversed, so an order that used nothing cost nothing', () => {
+  it('EX-04-145: counts an issue no more once it is reversed, so an order that used nothing cost nothing', () => {
     const b = books();
     b.receive(-9, 10, 20);
     const wrong = b.issue(-9, 10, W);
@@ -394,8 +393,8 @@ describe('What comes back from a work order', () => {
     expect(never.run().missing).toEqual([]);
   });
 
-  // The case of EX-04-146 as it is proposed on objectstack-ai/hoterp#422. The 4 that come back at what they left at are in the average of the day, as in EX-04-131.
-  it('counts what came back beyond what had left as come back, with its value, for what comes back later', () => {
+  // The 4 that come back at what they left at are in the average of the day, as in EX-04-131.
+  it('EX-04-146: counts what came back beyond what had left as come back, with its value, for what comes back later', () => {
     const b = books();
     b.receive(-4, 10, 20);
     b.issue(-3, 4, W); // 8.00

@@ -107,19 +107,76 @@ describe('What material costs that comes back from a work order', () => {
     expect(await value('LEG')).toEqual([32, 88, false]); // all that was bought
   });
 
-  it('an issue that is reversed counts no more in what had come back from it', async () => {
-    const order = await released();
-    await receive(day(-9), 'LEG', 10, 2);
-    const wrong = await room.issued(order, [{ item: 'LEG', quantity: 10 }], { date: day(-9) });
-    await receive(day(-8), 'LEG', 10, 4);
-    await room.issued(order, [{ item: 'LEG', quantity: 10 }], { date: day(-8) });
-    const back = await room.returned(order, [{ item: 'LEG', quantity: 10 }], { date: day(-5) });
+  /** An order for which reports take the legs. */
+  const takenByReports = async () => {
+    const bill = await room.draftBill({ item: 'DESK', makes: 1, lines: [{ item: 'LEG', quantity: 5, how_taken: 'when_reported' }], operations: [{ operation_number: 10, name: 'Assemble', reported: true }] });
+    await good(room.press('erp_bill_of_materials', 'erp_activate_bill', bill.id, 'production'));
+    const order = await released({ bill: bill.id });
+    const [operation] = await room.rows('erp_work_order_operation', { work_order: order });
+    return { order, take: async (legs: number, date: string) => {
+      const report = await room.create('shopFloor', 'erp_production_report', { work_order: order, operation: operation.id, good_quantity: legs / 5, report_date: date });
+      await good(room.press('erp_production_report', 'erp_post_production_report', report.id, 'shopFloor'));
+      return report.id as string;
+    } };
+  };
+
+  it.each([
+    ['the issue of T−4', 'issue', 0, 20, 40],
+    ['the issue of T−3', 'issue', 1, 40, 20],
+    ['the report of T−4', 'report', 0, 20, 40],
+  ] as const)('EX-04-145: brought back, and then %s was reversed', async (_what, how, which, undone, then) => {
+    const { order, take } = how === 'report' ? await takenByReports() : { order: await released(), take: undefined };
+    const left = [];
+    for (const [ago, price] of [[-4, 2], [-3, 4]]) {
+      await receive(day(ago), 'LEG', 10, price);
+      left.push(take ? await take(10, day(ago)) : await room.issued(order, [{ item: 'LEG', quantity: 10 }], { date: day(ago) }));
+    }
+    const back = await room.returned(order, [{ item: 'LEG', quantity: 10 }], { date: day(-2) });
     await ran();
-    const reversal = await room.reverse(wrong, 'manager', { issue_date: day(-2) });
+    expect([await room.worth(back, T), await value('LEG')]).toEqual([30, [10, 30, false]]);
+    const reversal = take
+      ? await good(room.press('erp_production_report', 'erp_reverse_production_report', left[which], 'production', { report_date: T }))
+      : await room.reverse(left[which], 'manager', { issue_date: T });
     expect(reversal.code, reversal.message).toBeUndefined();
     await run();
-    expect([await room.worth(back, day(-3)), await room.worth(back, T), await room.worth(reversal.id, T)]).toEqual([30, 40, 20]);
+    expect([await room.worth(back, day(-1)), await room.worth(back, T)]).toEqual([30, then]);
+    const [{ id }] = await room.rows('erp_stock_ledger', { item: room.idOf('LEG'), ledger_date: T });
+    expect((await room.rows('erp_value_ledger', { stock_ledger: id })).reduce((sum, { amount }) => sum + Number(amount), 0)).toBe(undone);
     expect(await value('LEG')).toEqual([20, 60, false]);
+  });
+
+  it('EX-04-146: brought back before it was issued', async () => {
+    const order = await released();
+    await receive(day(-4), 'LEG', 10, 2);
+    await room.issued(order, [{ item: 'LEG', quantity: 4 }], { date: day(-3) });
+    await receive(day(-2), 'LEG', 6, 4);
+    const issue = await room.issued(order, [{ item: 'LEG', quantity: 9 }], { date: day(-1) });
+    await ran();
+    const early = await room.returned(order, [{ item: 'LEG', quantity: 6 }], { date: day(-2) });
+    await ran();
+    expect([await room.worth(early, T), await room.worth(issue, T), await value('LEG')]).toEqual([13.5, -24.75, [9, 24.75, false]]);
+    const rest = await room.returned(order, [{ item: 'LEG', quantity: 7 }], { date: T });
+    await run();
+    expect([await room.worth(rest, T), await value('LEG')]).toEqual([19.25, [16, 44, false]]);
+  });
+
+  it('EX-04-147: the return was a mistake too', async () => {
+    const order = await released();
+    await receive(day(-4), 'LEG', 10, 2);
+    const issue = await room.issued(order, [{ item: 'LEG', quantity: 10 }], { date: day(-4) });
+    const back = await room.returned(order, [{ item: 'LEG', quantity: 10 }], { date: day(-3) });
+    await receive(day(-2), 'LEG', 10, 4);
+    await ran();
+    expect(await room.worth(back, T)).toBe(20);
+    const undone = [];
+    for (const document of [back, issue]) {
+      const reversal = await room.reverse(document, 'manager', { issue_date: T });
+      expect(reversal.code, reversal.message).toBeUndefined();
+      undone.push(reversal.id);
+    }
+    await run();
+    expect([await room.worth(back, T), await room.worth(undone[0], T), await room.worth(undone[1], T)]).toEqual([20, -26.67, 20]);
+    expect(await value('LEG')).toEqual([20, 53.33, false]);
   });
 
   it('after an update: what an earlier version valued at the average of the day is put right by the next run, once', async () => {

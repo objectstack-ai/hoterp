@@ -10,7 +10,7 @@ import { ALL, workOutMargins } from './margins.js';
 import { holdBehind } from './holding.js';
 import { inParts, moment, rowsBy } from './reading.js';
 import { valueMovementLines, valueOrderLines } from './value-rows.js';
-import { isDue, lastPosted, lastRate, STILL_NEW } from './waiting.js';
+import { firstBack, isDue, lastPosted, lastRate, STILL_NEW } from './waiting.js';
 
 /**
  * The costing job: rule 80 and *How it is posted* of docs/stages/03/design.md.
@@ -73,10 +73,7 @@ const notListed = async (ctx: Ctx, costs: ItemCost[]) => {
 const cameBackBefore = async (ctx: Ctx, costs: ItemCost[]) => {
   const old = costs.filter((cost) => !cost.orders_counted);
   if (!old.length) return new Map<string, string>();
-  const rows = await ctx.api.object('erp_stock_ledger').aggregate({
-    where: { item: { $in: old.map(({ item }) => item) }, source_object: 'erp_material_issue', quantity: { $gt: 0 }, reverses: null }, groupBy: ['item'], aggregations: [{ function: 'min', field: 'ledger_date', alias: 'first' }],
-  });
-  const first = new Map(rows.map((row) => [row.item as string, dayText(row.first)]));
+  const first = await firstBack(ctx, { item: { $in: old.map(({ item }) => item) } });
   const others = old.filter(({ item }) => !first.has(item));
   for (const some of inParts(others, 200)) await ctx.api.object('erp_item_cost').update({ orders_counted: true }, { multi: true, where: { id: { $in: some.map(({ id }) => id) } } });
   return first;
