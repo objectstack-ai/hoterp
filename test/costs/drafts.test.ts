@@ -40,4 +40,27 @@ describe('A draft of a cost entry', () => {
     expect(await room.call(role, 'GET', `/data/erp_cost_entry/${theirs.id}`)).toMatchObject({ ok: true });
     expect([await call('PATCH', `erp_cost_entry/${theirs.id}`, { note: 'x' }, 'accountsManager'), await call('DELETE', `erp_cost_entry/${theirs.id}`, undefined, 'accountsManager')]).toEqual([true, true]);
   });
+
+  // Post writes the shares past the hook that keeps the lines of a posted entry.
+  it('nobody passes the hook of a line by sending a share', async () => {
+    await room.currency('USD');
+    const goods = [];
+    for (const item of ['DESK', 'SCREW']) {
+      const movement = await room.receive('MAIN', [{ item, quantity: 1 }], { date: day(0) });
+      goods.push((await room.rows('erp_stock_movement_line', { stock_movement: movement.id }))[0].id);
+    }
+    const [first, second] = goods;
+    const line = async () => (await room.rows('erp_cost_entry_line'))[0];
+    const send = async (values: Record<string, unknown>) => room.call('accountsManager', 'PATCH', `/data/erp_cost_entry_line/${(await line()).id}`, values);
+    const entry = await room.entered({ kind: 'added_cost', amount: 50 }, [{ movement_line: first }]);
+    await send({ movement_line: second, share: 7 });
+    const changed = await line();
+    // The item is that of the goods, which only the hook writes.
+    expect([changed.item, changed.share]).toEqual([room.idOf(changed.movement_line === second ? 'SCREW' : 'DESK'), null]);
+    expect(await room.postEntry(entry)).toMatchObject({ ok: true });
+    const posted = await line();
+    expect(Number(posted.share)).toBe(50);
+    for (const values of [{ share: 7 }, { unit_cost: 3, share: 7 }, { movement_line: first, share: 7 }, { cost_entry: entry.id, share: null, unit_cost: 3 }]) expect(await send(values), JSON.stringify(values)).toMatchObject({ ok: false });
+    expect(await line()).toEqual(posted);
+  });
 });
