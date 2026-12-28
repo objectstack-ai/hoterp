@@ -103,15 +103,79 @@ describe('Approvals beside a change, Post and Settings, on PostgreSQL', () => {
     }
   }, TIMEOUT);
 
-  it('two payments in advance for one order: at least one is posted, and nobody blocks the other', async () => {
+  it('two payments in advance for one order: one is posted, and the other needs an approval', async () => {
     const { bought } = billingFromSuppliers(office);
     for (let round = 0; round < ROUNDS; round++) {
       const order = await bought({ lines: [{ item: 'DESK', quantity: 1, price: 60 }] });
       const drafts = [await desk.draftPayment({ amount: 60, lines: [{ order: order.id, amount: 60 }] }), await desk.draftPayment({ amount: 60, lines: [{ order: order.id, amount: 60 }] })];
       const answers = await beside(round, () => desk.postPayment(drafts[0].id, accounts[0]), () => desk.postPayment(drafts[1].id, accounts[1]));
-      expect(answers.filter(({ ok }) => ok).length, `round ${round}: ${codes(answers)}`).toBeGreaterThan(0);
+      expect(answers.filter(({ ok }) => ok).length, `round ${round}: ${codes(answers)}`).toBe(1);
       expect(answers.filter(({ ok, code }) => !ok && code !== 'APPROVAL_NEEDED'), `round ${round}: ${codes(answers)}`).toEqual([]);
     }
     await desk.addsUp();
+  }, TIMEOUT);
+
+  /** A draft for the whole of an order of 600.00, approved unless it is told otherwise. */
+  const advance = async (order: string, approved = true) => {
+    const made = await desk.draftPayment({ amount: 600, lines: [{ order, amount: 600 }] });
+    if (approved) expect(await approve(made.id)).toMatchObject({ ok: true });
+    return made;
+  };
+  const order = async () => (await billingFromSuppliers(office).bought({ lines: [{ item: 'DESK', quantity: 1, price: 600 }] })).id;
+  const keeps = async (line: string) => (await office.rows(`${PAYMENT}_line`, { id: line }))[0].approved_above_order;
+
+  it('two approved payments for one order: the approval of the second does not hold after the first', async () => {
+    for (let round = 0; round < ROUNDS; round++) {
+      const id = await order();
+      const drafts = [await advance(id), await advance(id)];
+      const answers = codes(await beside(round, () => desk.postPayment(drafts[0].id, accounts[0]), () => desk.postPayment(drafts[1].id, accounts[1])));
+      expect(['ok APPROVAL_NEEDED', 'APPROVAL_NEEDED ok'], `round ${round}: ${answers}`).toContain(answers);
+    }
+    await desk.addsUp();
+  }, TIMEOUT);
+
+  it('Approve beside the Post of another payment for the order: Post goes by what the line keeps', async () => {
+    for (let round = 0; round < ROUNDS; round++) {
+      const id = await order();
+      const [first, second] = [await advance(id), await advance(id, false)];
+      const answers = codes(await beside(round, () => desk.postPayment(first.id, accounts[0]), () => approve(second.id)));
+      expect(answers, `round ${round}`).toBe('ok ok');
+      const kept = Number(await keeps(second.lines[0]));
+      expect([0, 600], `round ${round}`).toContain(kept);
+      expect(await desk.postPayment(second.id, accounts[1]), `round ${round}: keeps ${kept}`).toMatchObject(kept ? { ok: true } : { ok: false, code: 'APPROVAL_NEEDED' });
+    }
+    await desk.addsUp();
+  }, TIMEOUT);
+
+  it('Approve beside a line that gets another order: nothing is approved for an order that nobody looked at', async () => {
+    for (let round = 0; round < ROUNDS; round++) {
+      const { id, lines } = await advance(await order(), false);
+      const other = await order();
+      const answers = codes(await beside(round, () => approve(id), () => office.call(accounts[0], 'PATCH', `/data/${PAYMENT}_line/${lines[0]}`, { order: other })));
+      expect(['ok ok', 'DRAFT_JUST_CHANGED ok', 'ok DOCUMENT_BUSY'], `round ${round}: ${answers}`).toContain(answers);
+      const { approval, approved_amount } = await head(id);
+      expect([approval, approved_amount != null, (await keeps(lines[0])) != null], `round ${round}: ${answers}`).toEqual(approved_amount == null ? ['needed', false, false] : ['given', true, true]);
+    }
+  }, TIMEOUT);
+
+  it('two people undo ticked entries that overlap: every match is undone once', async () => {
+    expect(await asks(null)).toMatchObject({ ok: true });
+    const { posted } = billingFromSuppliers(office);
+    for (let round = 0; round < ROUNDS; round++) {
+      const paid = await desk.paid({ amount: 300 });
+      const owed = [];
+      for (let n = 0; n < 3; n++) {
+        const { id } = await posted(await office.draftPurchaseBill({ lines: [{ price: 100 }] }));
+        expect(await desk.match([id, paid.id])).toMatchObject({ ok: true });
+        owed.push({ id, entry: (await desk.settledOn(id)).at(-1)!.id as string });
+      }
+      const entries = owed.map(({ entry }) => entry);
+      const answers = codes(await beside(round, () => desk.undoTicked(entries.slice(0, 2), accounts[0]), () => desk.undoTicked(entries.slice(1).reverse(), accounts[1])));
+      expect(['ok NONE_UNDONE', 'NONE_UNDONE ok'], `round ${round}: ${answers}`).toContain(answers);
+      const open = await Promise.all(owed.map(({ id }) => desk.open(id)));
+      expect([...open, await desk.open(paid.id)], `round ${round}: ${answers}`).toEqual(answers.startsWith('ok') ? [100, 100, 0, -200] : [0, 100, 100, -200]);
+    }
+    await desk.addsUp();
+    expect(await asks(100)).toMatchObject({ ok: true });
   }, TIMEOUT);
 });
