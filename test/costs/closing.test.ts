@@ -235,6 +235,35 @@ describe('Closing the accounts', () => {
     }
   });
 
+  it('the one that was entered last is in force, whatever the clock of its server said, of stock too', async () => {
+    await room.closeThrough(day(-5));
+    expect(await room.closeAccounts(day(-9))).toMatchObject({ ok: true });
+    // The server that wrote these two was an hour ahead.
+    for (const object of ['erp_accounts_closing', 'erp_stock_closing'])
+      for (const { id } of await room.rows(object)) await room.write(object, { id, created_at: new Date(Date.now() + 3_600_000).toISOString() });
+    expect(await room.closeAccounts(day(-20))).toMatchObject({ ok: true, data: { reopened: day(-20) } });
+    const bill = await room.draftSalesBill({ bill_date: day(-12), lines: [{ quantity: 1, price: 30 }] });
+    expect(await room.postBill(bill)).toMatchObject({ ok: true });
+    expect((await room.running()).from).toBeNull();
+    await room.closeThrough(day(-15));
+    expect(await room.closeAccounts(day(-9))).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED', message: expect.stringContaining(`Stock is closed only through ${day(-15)}.`) });
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 1, unit_cost: 10 }], { date: day(-10) });
+  });
+
+  it('closings from a version that did not count them are older than those that are counted', async () => {
+    await room.stack.seed('erp_stock_closing', [{ closed_through: day(-3) }]);
+    await expect(room.receive('MAIN', [{ item: 'DESK', quantity: 1, unit_cost: 10 }], { date: day(-4) })).rejects.toThrow();
+    await room.closeThrough(day(-6));
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 1, unit_cost: 10 }], { date: day(-4) });
+  });
+
+  it('refuses what is no day', async () => {
+    await room.closeThrough(day(-1));
+    for (const no of ['2026-02-30', '2026-13-01'])
+      expect(await room.closeAccounts(no)).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED', message: `${no} is not a day in the calendar. Enter the day as year-month-day, such as 2027-01-31.` });
+    expect(await room.rows('erp_accounts_closing')).toEqual([]);
+  });
+
   it('refuses today, and a day that stock was never closed through', async () => {
     expect(await room.closeAccounts(T)).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED', message: 'Accounts are closed through yesterday at the latest.' });
     expect(await room.closeAccounts(day(-1))).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED', message: `Stock is not closed yet. Ask a stock manager to close it through ${day(-1)} first.` });

@@ -54,6 +54,7 @@ export const erp_accounts_closing: ObjectTranslationData = {
     closed_through: { label: '关账截止日', help: '日期在这一天及以前的单据不能过账。' },
     from_day: { label: '数字起始日', help: '月度数字的第一天。从第一张单据算起时为空；重新打开时没有月度数字，也为空。' },
     reopens: { label: '重新打开', help: '这条记录重新打开了之后的日期，没有月度数字。' },
+    turn: { label: '顺序' },
     note: { label: '备注' },
     figures: { label: '月度数字' },
   },
