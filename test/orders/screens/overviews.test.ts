@@ -11,6 +11,8 @@ const TILES = ['to_deliver_this_week', 'late_to_deliver', 'late_to_receive', 'to
 type Tile = (typeof TILES)[number];
 /** What is counted of the plan and of outside work: test/outside/overviews.test.ts. */
 const OF_THE_PLAN = ['outside_work_late', 'suggestions_to_order_today', 'suggestions_to_order_late', 'plan_old', 'planning_failed'];
+/** Counted in test/orders/blanket/buttons.test.ts. */
+const OF_BLANKET_ORDERS = ['blanket_sales_orders_reopened', 'blanket_purchase_orders_reopened'];
 const WIDGETS = [...SalesHome.widgets, ...PurchasingHome.widgets];
 
 /** The last day of this week, a Sunday, as `day` counts: 0 when today is one. */
@@ -130,8 +132,8 @@ describe('The overviews count what orders wait for', () => {
 
   // The table is filled by the hourly check: test/orders/reserving/notice.test.ts has who gets its rows, test/browser/orders-reserving.spec.ts how it looks.
   // What is reserved for customers on hold: test/money/credit/limit.test.ts, test/browser/who-owes.spec.ts.
-  it('are these seven, two tables and those of the plan, and none of them asks by a price', () => {
-    expect(WIDGETS.map(({ id }) => id).sort()).toEqual([...TILES, ...OF_THE_PLAN, 'reserved_beyond_stock', 'reserved_on_hold'].sort());
+  it('are these seven, two tables, those of the plan and those of blanket orders, and none of them asks by a price', () => {
+    expect(WIDGETS.map(({ id }) => id).sort()).toEqual([...TILES, ...OF_THE_PLAN, ...OF_BLANKET_ORDERS, 'reserved_beyond_stock', 'reserved_on_hold'].sort());
     for (const widget of WIDGETS) assert.doesNotMatch(JSON.stringify(widget), /price|discount|amount|total/);
   });
 });
