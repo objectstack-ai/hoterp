@@ -222,6 +222,7 @@ describe('random stories with work orders', () => {
             const { order, lines } = model.making.issue(step.issue);
             if (lines.some(({ material, item }) => model.making.order(order).materials.some((one) => one.line === material && one.item !== item))) met.add('a material that became another item');
           }
+          if (answer.cameBack) met.add(`${step.do}, and more is back than had left`);
           return void met.add(answer.rule);
         }
         accepted.add(step.do);
@@ -242,7 +243,7 @@ describe('random stories with work orders', () => {
         }
       });
     }
-    for (const rule of [6, 8, 12, 14, 16, 18, 101, 102, 103, 104, 106, 107, 108, 110, 113, 114, 115, 116, 'role', 'a report of what is no longer reported', 'a material that became another item']) expect([...met]).toContain(rule);
+    for (const rule of [6, 8, 12, 14, 16, 18, 101, 102, 103, 104, 106, 107, 108, 110, 113, 114, 115, 116, 'role', 'a report of what is no longer reported', 'a material that became another item', 'post material issue, and more is back than had left']) expect([...met]).toContain(rule);
     const all: string[] = [
       'save bill', 'activate', 'new version', 'save work order', 'load bill', 'release work order', 'reopen work order', 'cancel work order', 'delete work order', 'finish',
       'copy work order', 'change work dates', 'issue materials', 'return materials', 'save material issue', 'fill material issue', 'post material issue',
@@ -253,6 +254,17 @@ describe('random stories with work orders', () => {
     ];
     expect(all.filter((name) => !accepted.has(name))).toEqual([]);
     expect(postings.accepted / postings.all).toBeGreaterThan(2 / 3);
+  });
+
+  it('asked for goods that come back too early meet rule 113 on a reversal too', () => {
+    const met = { refused: 0, reversed: 0 };
+    for (const seed of SEEDS) {
+      retell({ seed, making: { 'back too early': true } }, (_, step, answer) => {
+        if (step.do === 'reverse made') met[!answer.ok && answer.cameBack ? 'refused' : 'reversed']++;
+      });
+    }
+    expect(met.refused).toBeGreaterThan(5);
+    expect(met.reversed).toBeGreaterThan(5);
   });
 
   it('leave work orders that cost nothing when everything they used came back', () => {

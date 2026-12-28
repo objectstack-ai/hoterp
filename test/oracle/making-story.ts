@@ -124,8 +124,8 @@ export function playMaking(model: Model, step: MakingStep): Answer {
   }
 }
 
-/** Each with a switch. Without `bills` there are only those of the beginning. `reversal` is a switch of the whole story. */
-export const MAKING_KINDS = ['bills', 'changed orders', 'issues', 'material returns', 'reports', 'report anyway'] as const;
+/** Each with a switch. `back too early` is there only when it is asked for by `true`. Without `bills` there are only those of the beginning. `reversal` is a switch of the whole story. */
+export const MAKING_KINDS = ['bills', 'changed orders', 'issues', 'material returns', 'reports', 'report anyway', 'back too early'] as const;
 export type MakingKind = (typeof MAKING_KINDS)[number];
 
 type Lent = Pick<Tools, 'model' | 'between' | 'chance' | 'pick' | 'slip' | 'on' | 'newId' | 'today' | 'someDate' | 'addDays' | 'items' | 'warehouses' | 'decimal' | 'inSteps' | 'room'>;
@@ -136,10 +136,11 @@ export interface MakingTools extends Lent {
   /** Rules 127 and 128: what is missing is made and requested, where there are orders and requests to look at. */
   makes?: { levels: { item: string; warehouse: string }[]; orders: boolean; requests: boolean };
   does: (kind: MakingKind) => boolean;
+  isAskedFor: (kind: MakingKind) => boolean;
 }
 
 export function makingTellers(tools: MakingTools): [weight: number, teller: () => void][] {
-  const { model, tell, between, chance, pick, slip, on, does, reserves, makes, newId, today, someDate, addDays, items, warehouses, decimal, inSteps, room } = tools;
+  const { model, tell, between, chance, pick, slip, on, does, isAskedFor, reserves, makes, newId, today, someDate, addDays, items, warehouses, decimal, inSteps, room } = tools;
   const { making } = model;
   type Shown = ReturnType<typeof making.order>;
   type ShownMaterial = Shown['materials'][number];
@@ -404,7 +405,7 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
     const ticked = all.filter((one, index) => wanted.some(({ item, warehouse }) => one.item === item && one.warehouse === warehouse) && all.findIndex(({ item, warehouse }) => one.item === item && one.warehouse === warehouse) === index)
       .sort((a, b) => (a.item + a.warehouse < b.item + b.warehouse ? -1 : 1));
     // Now and then one button after the other, while the drafts still ask for it.
-    for (let again = true; again; again = chance(0.4)) pressOnLevels(ticked);
+    for (let again = true; again; again = chance(0.6)) pressOnLevels(ticked);
   };
   const pressOnLevels = (ticked: { item: string; warehouse: string }[]) => {
     const way = between(1, 10);
@@ -609,6 +610,23 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
     const isReport = making.reports().includes(id);
     tell({ do: 'reverse made', document: id, as: newId('R'), date: slip(0.05) ? addDays(date, -1) : chance(0.3) ? date : today(), by: slip(0.05) ? 'clerk' : isReport ? 'production' : 'manager' });
   };
+  /** Rule 113: goods left, came back and leave again, and then the first issue is taken back, which leaves a return of nothing. */
+  const tellTooEarly = () => {
+    const issues = making.issues().map((id) => making.issue(id)).filter(({ status, order }) => status === 'posted' && making.order(order).status === 'released');
+    const pairs = issues.filter(({ kind }) => kind === 'return').flatMap((back) => back.lines.flatMap(({ item, batch }) => (
+      issues.filter(({ kind, order, date, lines }) => kind === 'issue' && order === back.order && date <= back.date && date < today() && lines.some((one) => one.item === item && one.batch === batch))
+        .map((first) => ({ first, back }))
+    )));
+    if (pairs.length === 0) return;
+    const { first } = pick(pairs);
+    const lines = first.lines.map(({ item, batch, baseQuantity }) => ({ item, batch, quantity: some(item, inSteps(item, baseQuantity!)) }));
+    if (lines.some(({ item, batch, quantity }) => room(item, first.warehouse, batch ?? null, today()) < inSteps(item, quantity))) return;
+    const again = newId('I');
+    if (!tell({ do: 'save material issue', issue: { id: again, kind: 'issue', order: first.order, warehouse: first.warehouse, date: today(), lines }, by: 'manager' }).ok) return;
+    postIssue(again);
+    if (!making.issues().includes(again) || making.issue(again).status !== 'posted') return;
+    tell({ do: 'reverse made', document: first.id, as: newId('R'), date: today(), by: 'manager' });
+  };
   const tellSwitch = () => void tell({ do: 'switch item', item: 'FRAM', active: chance(0.6) });
 
   return [
@@ -625,5 +643,6 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
     ...(does('material returns') ? [[6, tellReturn]] satisfies [number, () => void][] : []),
     ...(does('reports') ? [[35, tellReport], [3, tellStarted]] satisfies [number, () => void][] : []),
     ...(on('reversal') ? [[8, tellReversal]] satisfies [number, () => void][] : []),
+    ...(on('reversal') && isAskedFor('back too early') ? [[4, tellTooEarly]] satisfies [number, () => void][] : []),
   ];
 }
