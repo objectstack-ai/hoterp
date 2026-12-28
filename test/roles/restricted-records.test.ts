@@ -15,7 +15,7 @@ const READ_BY_ALL = ['sys_user'];
 /**
  * Fields in which somebody with a position sees *Restricted record*. A button reads each of them, and the platform takes a button away from whoever may not read a field that it reads (objectstack#46075): they are
  * hidden once that is repaired. ⛔ Any other field that names an object which somebody may not read is hidden: `NAMES_A_RECORD` of src/security/permission-sets.ts. Not looked at here: requests of others, which most
- * people may not open though they read their own, and the other ids that are kept as text (`source_record` of the stock ledger, open items, inspections and held goods): only those of `AS_TEXT` are looked at.
+ * people may not open though they read their own, and the other ids that are kept as text (`source_record` of the stock ledger, open items, inspections and held goods, `document_record` of the decisions on them): only those of `AS_TEXT` are looked at.
  */
 const STAYS = [
   'erp_cost_entry.purchase_bill_line',
@@ -77,9 +77,9 @@ const buttonsOf = (path: string) => {
   const [object, field] = path.split('.');
   return (config.actions as Row[]).filter((action) => action.objectName === object && new RegExp(`(?<![\\w$])${field}(?![\\w$])`).test(JSON.stringify(action)));
 };
-/** Whether hiding the field takes a button away from somebody who may press it: from anybody, unless every set that lets somebody press it shows the field. The widest set decides, so that is enough. */
+/** Whether hiding the field takes a button away from somebody who may press it: each capability can come from another set, and none of these sets shows the field. */
 const takesAway = (path: string) => buttonsOf(path).some(({ requiredPermissions: needs = [] }) =>
-  !needs.length || [...sets.values()].some((set) => needs.every((one: string) => set.systemPermissions?.includes(one)) && !set.fields?.[path]?.readable));
+  needs.every((one: string) => [...sets.values()].some((set) => set.systemPermissions?.includes(one) && !set.fields?.[path]?.readable)));
 
 describe('Fields that name a record which not everybody may open', () => {
   it('show Restricted record only where it is known', () => {

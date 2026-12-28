@@ -209,7 +209,8 @@ const READS_PLANS = plansOfItems(true);
 const READS_NO_PLANS = plansOfItems(false);
 
 /**
- * Fields that name a record of another object, which not everybody who reads the first may read: they would be shown *Restricted record* there, and get its id. No button reads them, so they can be hidden.
+ * Fields that name a record of another object, which not everybody who reads the first may read: they would be shown *Restricted record* there, and get its id. They can be hidden
+ * where no button reads them, or where every set of ours that lets somebody press the button shows them.
  * test/roles/restricted-records.test.ts goes through all others and says why they stay.
  */
 const NAMES_A_RECORD: Record<string, Record<string, string>> = {
@@ -228,7 +229,8 @@ const NAMES_A_RECORD: Record<string, Record<string, string>> = {
   erp_cost_entry_line: { count_line: 'erp_stock_count_line' },
   erp_production_report_cost: { report: 'erp_production_report' },
   erp_purchase_order_cost: { purchase_order_line: 'erp_purchase_order_line' },
-  // The source of a cost is a document of any kind, and its id is kept as text. The stock ledger names the documents of the movements in the same way, so whoever reads that sees them here.
+  // The source of a cost is a document of any kind, and its id is kept as text. Whoever reads the stock ledger sees the documents of the movements there too.
+  // A value row can also name an order, a bill or a cost entry, which the stock ledger does not: its id is told to them as well.
   erp_goods_without_cost: { stock_ledger: 'erp_stock_ledger', source_record: 'erp_stock_ledger' },
   erp_value_ledger: { source_record: 'erp_stock_ledger', source_line: 'erp_stock_ledger' },
 };

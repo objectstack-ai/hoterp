@@ -91,6 +91,8 @@ has to name the fields, otherwise they stay hidden:
 
 This matters for somebody who also holds a position that hides the field, or that shows it without letting it be changed: then they cannot enter it. The inspection plans of items, the supplier of a machine, the outside firm of a maintenance job and the **Line of the Movement** of a job part concern everybody, because the set *Employee* hides them.
 
+A set of your own with the capability **Post bills and payments** names **Source Record** and **Source Line** of the value ledger for reading too, also when it does not open the stock ledger. Otherwise somebody who also holds the position *Sees Costs*, and none that shows these fields, cannot open **Received, Not Billed on a Day** and **Billed, Not Here on a Day**.
+
 A set of your own cannot hide one of these fields from somebody who also holds a position that shows it, and cannot keep them from entering it if a position of theirs lets them: where several sets name a field, the one that allows the most decides.
 
 Whoever administers the installation and holds no position sees what *Employee* hides, but cannot enter it. The position *HotERP Administrator* is enough for that.
