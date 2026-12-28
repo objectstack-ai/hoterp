@@ -40,14 +40,15 @@ export const moneyMasterData: Seed[] = [
   // The company's currency, as Setup › Company Settings › Language & Region writes it. Without one no bill can be saved. ⛔ Only for the demo company: a real one chooses its own, once.
   { object: 'sys_setting', env, externalId: ['namespace', 'key', 'scope'], mode: 'ignore', records: [{ namespace: 'localization', key: 'currency', scope: 'tenant', value: 'USD' }] } as Seed,
   defineSeed(BillCategory, { env, externalId: 'name', records: ['Freight', 'Packaging', 'Repairs', 'Rent', 'Office'].map((name) => ({ name })) }),
+  // The figures of a closing keep the ids of the accounts.
   defineSeed(MoneyAccount, {
     env,
     externalId: 'name',
     records: [
-      { name: 'Checking Account', kind: 'bank', currency: 'USD' },
-      { name: 'Euro Account', kind: 'bank', currency: 'EUR' },
-      { name: 'Company Card', kind: 'card', currency: 'USD' },
-      { name: 'Cash in the Shop', kind: 'cash', currency: 'USD' },
+      { id: 'maple_lane_account_checking', name: 'Checking Account', kind: 'bank', currency: 'USD' },
+      { id: 'maple_lane_account_euro', name: 'Euro Account', kind: 'bank', currency: 'EUR' },
+      { id: 'maple_lane_account_card', name: 'Company Card', kind: 'card', currency: 'USD' },
+      { id: 'maple_lane_account_cash', name: 'Cash in the Shop', kind: 'cash', currency: 'USD' },
     ],
   }),
   // For Hartmann Holzöle and Atelier Corvane. The dates are fixed, because each boot looks for a rate by its date.
