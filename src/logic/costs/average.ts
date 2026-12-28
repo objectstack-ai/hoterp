@@ -77,6 +77,8 @@ const workOutItem = async (ctx: Ctx, item: string, from: string | null, force: {
     every(ctx, 'erp_stock_ledger', item, LEDGER, { ...NOT_MOVED_WITHIN, ...((since ?? before ?? through) && { ledger_date: { ...(since && { $gte: since }), ...(before ? { $lt: before } : through && { $lte: through }) } }) });
   /** By the id of a ledger row, the one with which its goods had come or gone, if a return says so. */
   const returns = new Map<string, string>();
+  /** By the id of a ledger row, the work order and the batch, for orders from which something came back. */
+  const made_for = new Map<string, string>();
 
   // What is new, and the days that it changes.
   const fresh = read(await between(from, null));
@@ -94,6 +96,12 @@ const workOutItem = async (ctx: Ctx, item: string, from: string | null, force: {
       where: { item, value_date: { $gte: from, ...(through && { $lte: through }) } }, aggregations: [{ function: 'min', field: 'ledger_date', alias: 'earliest' }],
     });
     if (priced?.earliest) reaches(priced.earliest);
+    // What had left for a work order and is reversed counts for nothing in what came back from the order since.
+    const taken = undone.filter((row) => Number(row.quantity) < 0 && isForOrder(row));
+    if (taken.length) {
+      const orders = await ordersOf(ctx, item, taken, 'all');
+      for (const row of taken) for (const other of orders.rows) if (orders.of.get(other.id) === orders.of.get(row.id) && cameBack(other) && dayText(other.ledger_date) >= dayText(row.ledger_date)) reaches(other.ledger_date);
+    }
     if (first !== from) await nameReturns(ctx, read(await between(first, from)), returns, ledger);
   }
 
@@ -102,6 +110,10 @@ const workOutItem = async (ctx: Ctx, item: string, from: string | null, force: {
   const left = [...ledger.values()].filter((row) => Number(row.quantity) > 0 && inside(row)).flatMap((row) => [...(row.reverses ? [row.reverses] : []), ...(returns.has(row.id) ? [returns.get(row.id)!] : [])]);
   const outside = (await rowsOfLedger(ctx, left, ledger)).concat([...ledger.values()].filter((row) => left.includes(row.id) && !inside(row)));
   await nameReturns(ctx, outside, returns, ledger);
+  // What came back from a work order takes its value from everything that had left for that order.
+  const orders = await ordersOf(ctx, item, [...ledger.values()].filter(inside), 'returned');
+  read(orders.rows);
+  for (const [row, order] of orders.of) made_for.set(row, order);
   await othersBack(ctx, [...new Set(outside)].filter((row) => Number(row.quantity) < 0), returns, ledger, read);
 
   // What came back later than the day asked for was read with what came back before.
@@ -112,7 +124,7 @@ const workOutItem = async (ctx: Ctx, item: string, from: string | null, force: {
   const { opening, last_known } = first === null ? { opening: { quantity: 0n, amount: 0n }, last_known: null } : await standing(ctx, item, first, from!, coins, through);
   const valued = valueDays({
     rows: rows.map((row): Moved => ({
-      id: row.id, day: dayText(row.ledger_date), quantity: counted(row.quantity), reverses: row.reverses ?? null, returns: returns.get(row.id) ?? null,
+      id: row.id, day: dayText(row.ledger_date), quantity: counted(row.quantity), reverses: row.reverses ?? null, returns: returns.get(row.id) ?? null, made_for: made_for.get(row.id),
       listed: TAKES_THE_AVERAGE.includes(row.reason) ? 'when_nothing_there' : 'always',
     })),
     written, first: first ?? '', opening, last_known, from: from ?? '', open: force.open,
@@ -165,6 +177,33 @@ const nameReturns = async (ctx: Ctx, rows: LedgerRow[], returns: Map<string, str
     }
   }
 };
+
+/** What leaves for a work order: what is issued, and what a report takes. */
+const LEAVES_FOR_ORDERS = ['erp_material_issue', 'erp_production_report'] as const;
+const isForOrder = (row: LedgerRow) => LEAVES_FOR_ORDERS.some((object) => object === row.source_object);
+/**
+ * Rule 129 of docs/stages/04/design.md: everything of the item that left for the work orders of these rows and came back from them, and by its id the order and the batch. A reversal is
+ * among the rows and has no order: it counts through what it reverses. `returned`: only of the orders to which a return among these rows belongs.
+ */
+const ordersOf = async (ctx: Ctx, item: string, rows: LedgerRow[], which: 'all' | 'returned') => {
+  const found = { rows: [] as LedgerRow[], of: new Map<string, string>() };
+  const some = rows.filter((row) => isForOrder(row) && (which === 'all' || cameBack(row)));
+  if (!some.length) return found;
+  const orders = new Set<string>();
+  for (const object of LEAVES_FOR_ORDERS)
+    for (const { work_order } of await rowsBy(ctx, object, 'id', some.filter((row) => row.source_object === object).map((row) => row.source_record), ['work_order'])) orders.add(work_order);
+  for (const object of LEAVES_FOR_ORDERS) {
+    const order = new Map((await rowsBy(ctx, object, 'work_order', orders, ['work_order'])).map((document) => [document.id, document.work_order]));
+    // ⛔ Not what a report made: that may be the same item, when pieces are worked on again.
+    for (const row of await rowsBy(ctx, 'erp_stock_ledger', 'source_record', order.keys(), [...LEDGER, 'batch'], { item, source_object: object })) {
+      if (!row.reverses && Number(row.quantity) > 0 && !cameBack(row)) continue;
+      found.rows.push(row);
+      if (!row.reverses) found.of.set(row.id, `${order.get(row.source_record)} ${row.batch ?? ''}`);
+    }
+  }
+  return found;
+};
+const cameBack = (row: LedgerRow) => row.source_object === 'erp_material_issue' && Number(row.quantity) > 0 && !row.reverses;
 
 /** Everything that brought these goods back, and whether that was taken back in turn. */
 const othersBack = async (ctx: Ctx, left: LedgerRow[], returns: Map<string, string>, ledger: Map<string, LedgerRow>, read: (rows: LedgerRow[]) => LedgerRow[]) => {
