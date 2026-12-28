@@ -402,6 +402,32 @@ describe('Closing the accounts', () => {
     }
   });
 
+  it('material that came back from a work order at what it left at costs the month nothing, and after an update nothing is closed before the job has seen to it', async () => {
+    const [MAIN, making] = [room.idOf('MAIN'), issueRoom(room)];
+    try {
+      const order = await room.create('production', 'erp_work_order', { product: room.idOf('DESK'), quantity: 10, material_warehouse: MAIN, product_warehouse: MAIN });
+      await room.create('production', 'erp_work_order_operation', { work_order: order.id, operation_number: 10, name: 'Assemble' });
+      await room.create('production', 'erp_work_order_material', { work_order: order.id, item: room.idOf('SCREW'), base_quantity: 4 });
+      expect(await room.press('erp_work_order', 'erp_release_work_order', order.id, 'production')).toMatchObject({ ok: true });
+      await room.receive('MAIN', [{ item: 'SCREW', quantity: 10, unit_cost: 2 }, { item: 'DESK', quantity: 1, unit_cost: 7 }], { date: day(-12) });
+      await making.issued(order.id, [{ item: 'SCREW', quantity: 10 }], { date: day(-11) });
+      await room.receive('MAIN', [{ item: 'SCREW', quantity: 10, unit_cost: 4 }], { date: day(-10) });
+      await making.returned(order.id, [{ item: 'SCREW', quantity: 10 }], { date: day(-9) });
+      await room.valued();
+      await room.closeThrough(day(-6));
+      // As an earlier version leaves its costs.
+      for (const [, { id }] of await room.itemCosts()) await room.write('erp_item_cost', { id, orders_counted: null });
+      expect(await room.closeAccounts(day(-6))).toMatchObject({ code: 'ACCOUNTS_NOT_CLOSED', message: expect.stringMatching(/^The cost of these items is still being worked out: SCREW\. Try again in \d+ minutes\.$/) });
+      // Before the material came back there was nothing to put right.
+      expect(await room.closeAccounts(day(-10))).toMatchObject({ ok: true });
+      await room.valued();
+      expect(await room.closeAccounts(day(-6))).toMatchObject({ ok: true });
+      expect((await room.months()).map(stock)).toEqual([{ start: 0, bought: 67, production: -20, end: 47 }, { start: 47, production: 20, end: 67 }]);
+    } finally {
+      for (const object of ['erp_material_issue_line', 'erp_material_issue', 'erp_work_order_material', 'erp_work_order_operation', 'erp_work_order']) await room.remove(object);
+    }
+  });
+
   it('counts goods that are billed with a later day while it reads', async () => {
     await room.receive('MAIN', [{ item: 'DESK', quantity: 20, unit_cost: 10 }], { date: day(-20) });
     const sale = await room.sold(10, { lines: [{ item: 'DESK', quantity: 10, price: 30 }] });
