@@ -4,7 +4,7 @@ import { countroom } from '../counts/countroom';
 import { day } from '../fixtures/stock-company';
 import { chooseItem, linesIn, openForm } from './line-grid';
 import { press } from './press';
-import { openAs } from './sign-in';
+import { openAs, openModule } from './sign-in';
 
 const BARCODE = '4006381333931';
 const open = async () => {
@@ -208,6 +208,7 @@ test('goods whose count a reversal has overtaken are named to the manager, and o
     await home.close();
   }
   await count(0);
+  await openModule(page, 'Home');
   await page.getByRole('link', { name: 'Home' }).first().click();
   await expect(page.getByText('To Be Counted Again', { exact: true })).toBeVisible();
   await expect(page.getByText('Nothing has to be counted again')).toBeVisible();

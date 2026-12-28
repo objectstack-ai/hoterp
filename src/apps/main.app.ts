@@ -41,9 +41,15 @@ type Entry = Module['navigation'][number];
  * of the menu, because the build refuses the Chinese of one that is not there.
  */
 const NOT_IN_THIS_VERSION = ['nav_accounts_closings', 'nav_accounting_exports'];
+/**
+ * Objects that the page of another record lists without being children of it: a stock count shows what is held in its warehouse, a bill what is open of it. The platform draws such a list only when it has
+ * read the object, and in a menu of modules it reads the objects of the open module and those that an entry of any module requires. test/menu-and-pages.test.ts finds one that is missing here.
+ */
+const LISTED_ON_OTHER_PAGES = ['erp_stock_movement', 'erp_inspection', 'erp_hold', 'erp_receivable', 'erp_receivable_entry', 'erp_payable', 'erp_payable_entry'];
 const inThisVersion = (entries: Entry[]): Entry[] =>
   entries.map((entry) => {
     if (NOT_IN_THIS_VERSION.includes(entry.id!)) return { ...entry, visible: P`false` };
+    if (entry.type === 'object' && LISTED_ON_OTHER_PAGES.includes(entry.objectName!)) return { ...entry, requiresObject: entry.objectName };
     return 'children' in entry && entry.children ? { ...entry, children: inThisVersion(entry.children) } : entry;
   });
 
