@@ -48,6 +48,7 @@ export const erp_purchase_request_line: ObjectTranslationData = {
           no_warehouse: '未订购：没有仓库，请在按“订购”时选择，或在明细上指定',
           named: '未订购：没有仓库，且已有订单对应。其余的请手工订购',
           no_item: '未订购：没有物料，请在明细上指定',
+          item_inactive: '未订购：物料已停用，请指定其他物料，或重新启用',
           not_open: '未订购：没有未订数量',
           part_on_drafts: '未订购，但草稿中已有一部分',
         },
