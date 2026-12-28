@@ -1147,7 +1147,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
   const calls = {
     /** Creates a draft or replaces it with all its lines. */
     saveBill: (bill: Bill, by = ADMINISTRATOR) => act(() => saveBill(bill, by)),
-    postBill: (id: string, by = ADMINISTRATOR) => act(() => post(id, by)),
+    postBill: (id: string, by = ADMINISTRATOR) => approvals.postingOf(() => billOf(id), () => act(() => post(id, by))),
     reverseBill: (id: string, as: string, { date, by = ADMINISTRATOR }: { date?: Day; by?: PermissionSet[] } = {}) => act(() => reverse(id, as, date ?? today(), by)),
     deleteBill: (id: string, by = ADMINISTRATOR) => act(() => {
       const { side, status } = billOf(id);

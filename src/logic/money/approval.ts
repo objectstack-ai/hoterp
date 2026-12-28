@@ -16,6 +16,8 @@ export interface Asked {
   why?: Finding[];
   amount: number;
   left_over: number;
+  /** The lines of a payment to a supplier that name an order: what is left to pay in advance on it, by how much the line is above that, and by how much it was when somebody approved it. */
+  in_advance?: { line: Row; order: string; left: number; above: number; approved: number }[];
 }
 const LIMITS = { payments: 'approve_payments_above', bills: 'approve_bills_above' } as const;
 /** The amount in Settings, in the currency of the company, or null while it is empty. */
@@ -38,14 +40,17 @@ export const above = async (ctx: Ctx, limit: number, { amount, currency, date }:
   return [{ reason, params: { amount: inWords(comes_to, company), limit: inWords(limit, company), currency: company } }];
 };
 
-/** Why Post refuses it, and nothing when it may go. An approval holds for the amount it was given for and for what was left over then, whatever else asks for one. */
-export const missing = (document: Row, { why = [], amount, left_over }: Asked): Finding[] => {
+/** Why Post refuses it, and nothing when it may go. An approval holds for the amount it was given for, for what was left over then and for what each line was above its order then, whatever else asks for one. */
+export const missing = (document: Row, { why = [], amount, left_over, in_advance = [] }: Asked): Finding[] => {
   if (!why.length || !isApproved(document)) return why;
   const { currency } = document;
   const found: Finding[] = [];
   const text = (value: unknown) => inWords(Number(value ?? 0), currency);
   if (amount > Number(document.approved_amount)) found.push({ reason: 'approved_for_less', params: { amount: text(amount), approved: text(document.approved_amount), currency } });
   if (left_over > Number(document.approved_left_over ?? 0)) found.push({ reason: 'more_left_over', params: { left_over: text(left_over), approved: text(document.approved_left_over), currency } });
+  // Each by itself: what one order has to spare covers no other.
+  for (const { line, order, left, above, approved } of in_advance)
+    if (above > approved) found.push({ reason: 'more_in_advance', params: { line: String(line.line_number), order, left: text(left), above: text(above), approved: text(approved), currency } });
   return found;
 };
 /** What the document says of it, and nothing while nobody asks. An approval that is not needed any more stays, and holds again when one is. */
@@ -62,3 +67,11 @@ export interface Approved {
 }
 export const linesOf = async (ctx: Ctx, object: Approved['object'], id: string) =>
   (await rowsOf(ctx, `${object}_line`).find({ where: { [object.slice(4)]: id }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 5000 })) as Row[];
+/** Writes on each line of a payment to a supplier by how much it is above its order as it is approved, and takes that off the others. Without any the approval is gone. */
+export const keepAboveOrders = async (ctx: Ctx, { object }: Approved, lines: Row[], above: Map<string, number> = new Map()) => {
+  if (object !== 'erp_supplier_payment') return;
+  for (const { id, approved_above_order = null } of lines) {
+    const now = above.get(id) ?? null;
+    if (now !== (approved_above_order === null ? null : Number(approved_above_order))) await rowsOf(ctx, `${object}_line`).update({ id, approved_above_order: now });
+  }
+};

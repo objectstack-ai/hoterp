@@ -2,14 +2,14 @@ import { defineReport } from '@objectstack/spec/ui';
 
 /**
  * The ledger summed up to a chosen day: what was in stock at the end of it. It opens without a period, which shows what is on hand now.
- * The date picker counts nothing out before both ends are entered (docs/stages/01/trials.md).
+ * An end without a beginning counts everything through that day.
  * A table without totals: a summary would add pieces and kilograms, which the platform refuses.
  */
 export const StockOnAPastDate = defineReport({
   name: 'erp_stock_on_a_past_date',
   label: 'Stock on a Past Date',
   // Short enough to be read in full on a screen of 1280, because it says what to do.
-  description: 'Enter both dates: a day before your first movement, and the day you want. Otherwise it shows today.',
+  description: 'Enter only the second date: the day you want. With the first one too, it shows the change between them.',
   type: 'tabular',
   dataset: 'erp_stock_ledger',
   rows: ['item', 'item_code', 'warehouse', 'unit'],

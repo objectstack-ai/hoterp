@@ -266,7 +266,7 @@ export const zhHans: TranslationData = {
     },
   },
   reports: {
-    erp_stock_value_on_a_day: { label: '某日库存价值', description: '两个日期都要填写：第一笔出入库之前的某一天，以及要查询的那一天。否则显示今天的价值。' },
+    erp_stock_value_on_a_day: { label: '某日库存价值', description: '只填第二个日期，也就是要查询的那一天。如果第一个日期也填了，显示的是两个日期之间的变化。' },
     erp_margins_by_customer: { label: '各客户毛利', description: '不含税。缺少成本的明细不计入金额，另外列出行数。' },
     erp_margins_by_item: { label: '各物料毛利', description: '不含税。缺少成本的明细不计入金额，另外列出行数。' },
     erp_margins_by_month: { label: '每月毛利', description: '不含税。缺少成本的明细不计入金额，另外列出行数。' },
@@ -285,7 +285,7 @@ export const zhHans: TranslationData = {
     erp_minutes_used_against_planned: { label: '工时：实际与计划对比', description: '已完工的工单中，每道工序实际用了多少分钟、计划是多少。' },
     erp_stock_on_a_past_date: {
       label: '历史库存',
-      description: '两个日期都要填写：第一笔出入库之前的某一天，以及要查询的那一天。否则显示今天的库存。',
+      description: '只填第二个日期，也就是要查询的那一天。如果第一个日期也填了，显示的是两个日期之间的变化。',
     },
   },
   positions: {
