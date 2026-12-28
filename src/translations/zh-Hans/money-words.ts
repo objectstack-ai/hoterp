@@ -149,6 +149,7 @@ export const paymentFields = (side: Side) => ({
   account_amount: { label: '入账金额', help: '银行显示的金额，按资金账户的币种填写。' },
   ...approvalFields('过账前是否需要财务主管批准。'),
   approved_left_over: { label: '批准时的剩余金额', help: '批准时，明细之外没有对应账单或订单的金额。' },
+  ...(side === 'sales' ? {} : { left_over_now: { label: '剩余金额', help: '明细之外没有对应账单或订单的金额。' } }),
   note: { label: '备注' },
   accounting_export: ACCOUNTING_EXPORT,
   reverses,
@@ -173,7 +174,7 @@ export const paymentLineFields = (side: Side) => ({
   written_off: { label: '冲减金额', help: '剩余金额中不再收付的部分。' },
   write_off_reason: { label: '冲减原因', options: WRITE_OFF_REASONS },
   [side === 'sales' ? 'customer' : 'supplier']: { label: PARTY[side] },
-  ...(side === 'sales' ? {} : { approved_above_order: { label: '批准时超出订单的金额', help: '批准时，该行金额比订单还可以预付的金额多出的部分。' } }),
+  ...(side === 'sales' ? {} : { approved_above_order: { label: '批准时超出订单的金额', help: '批准时，该行金额比订单还可以预付的金额多出的部分。' }, left_in_advance: { label: '还可以预付' }, above_order_now: { label: '超出' } }),
 }) satisfies Fields;
 
 const source = {

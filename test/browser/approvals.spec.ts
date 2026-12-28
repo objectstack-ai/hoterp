@@ -102,6 +102,28 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await other.close();
     });
 
+    test('EX-03-248 the page says what is to be approved before anything is pressed', async ({ page }) => {
+      await above({ approve_payments_above: 10000 });
+      const order = await bills.bought({ lines: [{ item: 'DESK', quantity: 1, price: 12000 }] });
+      const draft = await desk.draftPayment({ amount: 12000, lines: [{ order: order.id, amount: 12000 }] });
+      await openAs(page, office.app, office.users.accountsManager, `${PAYMENT}/record/${draft.id}`);
+      await expect(page.getByText('Paid in Advance', { exact: true })).toBeVisible();
+      expect(await desk.postPayment((await desk.draftPayment({ amount: 9000, lines: [{ order: order.id, amount: 9000 }] })).id)).toMatchObject({ ok: true });
+      await page.reload();
+      await expect(page.getByText('What Is to Be Approved', { exact: true })).toBeVisible();
+      await expect(page.getByText('Left Over', { exact: true }).first()).toBeVisible();
+      await expect(page.getByText('Left to Pay in Advance').first()).toBeVisible();
+      await expect(page.getByText(/3,000\.00/).first()).toBeVisible();
+      await expect(page.getByText(/9,000\.00/).first()).toBeVisible();
+      await shoot(page, 'before-approving');
+
+      const alone = await desk.draftPayment({ amount: 20000 });
+      await goTo(page, `${PAYMENT}/record/${alone.id}`);
+      await expect(page.getByText('What Is to Be Approved', { exact: true })).toBeVisible();
+      await expect(page.getByText('Paid in Advance', { exact: true })).toHaveCount(0);
+      await shoot(page, 'before-approving-without-a-line');
+    });
+
     test('a bill for rent', async ({ page }) => {
       await above({ approve_payments_above: null, approve_bills_above: 1000 });
       const bill = await bills.withPaper(await office.draftPurchaseBill({ lines: [{ price: 2000 }] }));

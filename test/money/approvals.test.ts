@@ -319,6 +319,37 @@ describe('Approvals', () => {
     expect(await head(bill, BILL)).toMatchObject({ approval: 'needed', approved_by: null });
   });
 
+  it('EX-03-248 what the draft says before it is approved', async () => {
+    await above({ payments: 10000 });
+    /** What the page of the draft reads: the payment, and its lines with the two numbers. */
+    const page = async ({ id }: Document, by: Role = 'accountsManager') => {
+      const read = (await ask(by, 'GET', `${PAYMENT}/${id}`)).data as { record: Record<string, unknown> };
+      const lines = (await ask(by, 'GET', `${PAYMENT}_line?filter=${encodeURIComponent(JSON.stringify({ supplier_payment: id }))}&select=line_number,left_in_advance,above_order_now`)).data as { records: Record<string, unknown>[] };
+      return { left_over: read.record.left_over_now ?? null, lines: lines.records.map(({ left_in_advance, above_order_now }) => [left_in_advance ?? null, above_order_now ?? null]) };
+    };
+    const order = async () => (await bills.bought({ lines: [{ item: 'DESK', quantity: 1, price: 12000 }] })).id;
+    const drafted = async (id: string, amount = 12000) => out.draftPayment({ amount, lines: [{ order: id, amount }] });
+    const posts = async (id: string, amount: number) => expect(await out.postPayment((await drafted(id, amount)).id)).toMatchObject(POSTED);
+    const answers = async (draft: Document) => JSON.stringify((await approve(draft)).data).replace(/(?<=\d),(?=\d)/g, '');
+
+    const n = await order();
+    const draft = await drafted(n);
+    expect(await says(draft)).toBe('needed');
+    expect(await page(draft, 'accounts')).toEqual({ left_over: 0, lines: [[12000, 0]] });
+    await posts(n, 9000);
+    expect(await page(draft)).toEqual({ left_over: 0, lines: [[3000, 9000]] });
+    expect(await answers(draft)).toMatch(/"amount":"12000.00 USD".*"left":"3000.00 USD","above":"9000.00 USD"/);
+
+    const other = await order();
+    const open = await drafted(other);
+    expect(await page(open)).toEqual({ left_over: 0, lines: [[12000, 0]] });
+    await posts(other, 9000);
+    expect(await answers(open)).toMatch(/"left":"3000.00 USD","above":"9000.00 USD"/);
+
+    await above({ payments: 100 });
+    expect(await page(await out.draftPayment({ amount: 500 }))).toEqual({ left_over: 500, lines: [] });
+  });
+
   it('EX-03-244 two ticked, and one of them refused', async () => {
     await above({ payments: 10000 });
     const bill = await owed(500);
@@ -829,6 +860,22 @@ describe('Approvals', () => {
       expect((await approve(paidBack, 'accountsManager', 'erp_customer_payment')).data).toEqual({ document: paidBack.number, amount: '500.00 USD', left_over: '500.00 USD' });
       const bill = await office.draftPurchaseBill({ lines: [{ price: 200, tax: await office.rate(10) }] });
       expect((await approve(bill, 'accountsManager', BILL)).data).toMatchObject({ amount: '220.00 USD' });
+    });
+
+    it('the page says what is to be approved only of a draft that needs it as things are now, and nothing of it is stored', async () => {
+      const shown = async ({ id }: Document, by: Role = 'accountsManager') => ((await ask(by, 'GET', `${PAYMENT}/${id}`)).data as { record: Record<string, unknown> }).record.left_over_now ?? null;
+      const draft = await out.draftPayment({ amount: 500 });
+      expect(await shown(draft)).toBeNull();
+      await above({ payments: 100 });
+      expect(await shown(draft)).toBe(500);
+      expect(await shown(draft, 'purchasing')).toBe(500);
+      await ask('accountsManager', 'PATCH', `${PAYMENT}/${draft.id}`, { left_over_now: 1, amount: 400 });
+      expect(await shown(draft)).toBe(400);
+      expect(await approve(draft)).toMatchObject(POSTED);
+      expect(await out.postPayment(draft.id)).toMatchObject(POSTED);
+      expect(await shown(draft)).toBeNull();
+      await above({ payments: 1000 });
+      expect(await shown(await paying(500))).toBeNull();
     });
 
     it('what an approval keeps on a line goes with the approval', async () => {
