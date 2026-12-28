@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { dueOf, numbersOf, plannedMinutesOf, plannedOf, reportedOf, usedAt } from '../../../src/logic/production/order-numbers';
 import { fromWhole, whole } from '../../../src/logic/quantities';
 import type { Role } from '../../fixtures/stock-company';
-import { BILL_OF_DESK, openWorkshop, type BillOf, type Workshop } from '../workshop';
+import { BILL_OF_DESK, openWorkshop, type BillOf } from '../workshop';
 
 export { BILL_OF_DESK };
 
@@ -19,7 +19,7 @@ export const FULL = { TOP: 1000, LEG: 1000, SCREW: 1000, GLUE: 100 };
  */
 export const openJobs = async (...app: Parameters<typeof openWorkshop>) => jobsIn(await openWorkshop(...app));
 /** The same in a room that is open already. */
-export const jobsIn = <R extends Workshop>(room: R) => {
+export const jobsIn = (room: Awaited<ReturnType<typeof openWorkshop>>) => {
   const { stack, idOf, codeOf, rows, press, call } = room;
   const engine = () => stack.kernel.getService<any>('objectql');
   const system = { context: { isSystem: true } };

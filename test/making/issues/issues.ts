@@ -84,5 +84,5 @@ export const issueRoom = (jobs: Pick<Jobs, 'rows' | 'create' | 'call' | 'press' 
 
 export const openIssues = async () => issuesIn(await openJobs());
 /** The same in a room that is open already. */
-export const issuesIn = <R extends Jobs>(jobs: R) => ({ ...jobs, tryPostMovement: jobs.post, ...issueRoom(jobs) });
+export const issuesIn = (jobs: Jobs) => ({ ...jobs, tryPostMovement: jobs.post, ...issueRoom(jobs) });
 export type Issues = Awaited<ReturnType<typeof openIssues>>;

@@ -5,7 +5,7 @@ import { fillBatches } from '../../batches/acts';
 import { countingActs } from '../../counts/acts';
 import { day, type Role } from '../../fixtures/stock-company';
 import type { Answer } from '../../kit/app';
-import { stockroom, type Stockroom } from '../../movements/stockroom';
+import { stockroom, type openStockroom, type Stockroom } from '../../movements/stockroom';
 import { ACTS, expectSameStock, refusedWith, type Acts, type Costs, type Meanwhile, type Quality, type Stage, type Trade } from '../../movements/storyteller';
 import { MAKING_KINDS, type MakingKind, type MakingStep } from '../../oracle/making-story';
 import { createModel, type Model, type Report } from '../../oracle/model';
@@ -425,8 +425,9 @@ export const tellMakingStories = (
 
   beforeAll(async () => {
     if (costs) {
-      store = (await costs.open()) as Stockroom;
-      room = issuesIn(jobsIn({ ...store, ...workshop(store) }));
+      const open = (await costs.open()) as Awaited<ReturnType<typeof openStockroom>>;
+      store = open;
+      room = issuesIn(jobsIn({ ...open, ...workshop(open) }));
     } else {
       room = await openIssues();
       store = { ...stockroom(room.company, room.call, room.rows), stack: room.stack, tokens: room.tokens } as unknown as Stockroom;
@@ -548,7 +549,7 @@ export const tellMakingStories = (
       const name = `step ${i}, ${JSON.stringify(step)}`;
       const act = (stock[step.do as Step['do']] ?? MAKING_ACTS[step.do as MakingStep['do']]) as ((step: AnyStep, shop: Shop | Stage) => Promise<Did>) | undefined;
       const follows = step.do === 'save work order' ? step.order.id : step.do === 'load bill' ? step.order : undefined;
-      if (trade?.skip?.(step, stage, model)) {
+      if (trade?.skip?.(step as Step, stage, model)) {
         moments.push(Date.now());
         vi.setSystemTime(Date.now() + 1000);
         continue;
