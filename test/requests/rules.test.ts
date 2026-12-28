@@ -127,6 +127,12 @@ describe('Purchase requests, the rules', () => {
       expect([await room.stillAsked(line), await room.stillAsked(over.lines[0])]).toEqual([[100, 0], [0, 0]]);
     });
 
+    it('Set Item takes a line in a unit that the company added itself', async () => {
+      const { lines: [varnish] } = await room.requested([[null, 3, { description: 'Varnish', unit: UNITS.can }]]);
+      await room.asks('set item', varnish, { item: room.idOf('OIL'), warehouse: room.idOf('MAIN') });
+      expect((await room.rows('erp_purchase_request_line', { id: varnish }))[0]).toMatchObject({ item: room.idOf('OIL'), unit: UNITS.can, base_unit: UNITS.litre, base_quantity: 3.002 });
+    });
+
     it('Set Item says which item a description means, and refuses a unit that the item does not have', async () => {
       const { number, lines: [chair, oil] } = await room.requested([[null, 3, { description: 'Something to sit on', unit: box }], ['OIL', 2]]);
       expect(await room.stillAsked(chair)).toEqual([null, null]);

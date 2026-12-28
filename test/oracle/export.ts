@@ -24,10 +24,13 @@ export interface ExportedMatch {
   match: number;
   isUndo: boolean;
 }
+interface LineOfBill { bill: string; line: number }
 interface StoredExport {
   id: string;
   through: Day;
   status: 'being made' | 'made' | 'being taken back' | 'taken back';
+  /** What stopped it. */
+  stopped: string | null;
   documents: Set<string>;
   matches: Set<string>;
   journals: StoredJournal[];
@@ -37,7 +40,7 @@ interface ExportedBill {
   id: string; side: Side; kind: 'bill' | 'credit'; partner: string; date: Day; due: Day | null; currency: string; net: string; tax: string; total: string; company: string; reverses: string | null;
 }
 interface ExportedPayment {
-  id: string; kind: string; partner: string; date: Day; account: string; currency: string; amount: string; inAccount: string | null; reverses: string | null;
+  id: string; kind: string; partner: string; date: Day; account: string; /** The account in the accounting software. */ bookedOn: string | null; currency: string; amount: string; inAccount: string | null; reverses: string | null;
   /** What it is matched with by the matches in the same export, by open item. `opening`: that it is one, with the number that it had before. */
   settled: { item: string; amount: string; opening?: string }[];
 }
@@ -52,7 +55,7 @@ const nothing = () => ({
   taxes: [] as { bill: string; rate: string; taxed: string; tax: string }[],
   payments: [] as ExportedPayment[],
   matches: [] as ExportedMatch[],
-  /** The cost journals, in order of the day that they close. One without lines says that nothing has changed. */
+  /** The cost journals, in order of the day that they close, a second entry after its first. One without lines says that nothing has changed. */
   journals: [] as Journal[],
 });
 
@@ -61,7 +64,7 @@ const MAX_BILLS = 100;
 const ROWS = 1000;
 
 export function createExports(stock: Stock['inside'], data: MoneyData['inside'], owed: Owed['inside'], bills: Bills['inside'],
-  journalsThrough: (last: Day, earlier: StoredJournal[]) => StoredJournal[], { set, act }: Undo) {
+  journalsThrough: (last: Day, earlier: StoredJournal[], exportedOn: (line: LineOfBill) => string | null | undefined) => StoredJournal[], { set, act }: Undo) {
   const { allow, known } = stock;
   const books = { exports: [] as StoredExport[] };
   const inForce = () => books.exports.filter(({ status }) => status !== 'taken back');
@@ -102,8 +105,26 @@ export function createExports(stock: Stock['inside'], data: MoneyData['inside'],
   /** Rule 60: what an *opening* item was called before, for the accounting software has it from the change-over. */
   const openingOf = (item: string) => (owed.itemOf(item).kind === 'opening' ? { opening: owed.itemOf(item).reference! } : {});
 
-  /** Rule 91. */
-  const write = ({ documents, rows }: ReturnType<typeof collect>, journals: StoredJournal[]) => {
+  const heldLine = (ref: LineOfBill) => inForce().flatMap(({ sheets }) => sheets.lines).find((one) => one.bill === ref.bill && one.line === ref.line);
+  /**
+   * Rule 91: what takes back something exported goes where that stands, in this export or in an earlier one, also when no account stands there.
+   * Only what is bought for stock is always on *cost of goods* as that is now.
+   */
+  const accountOfLine = ({ bill: id, line }: LineOfBill, documents: Set<string>): string | null => {
+    const { side, reverses, posted } = bills.billOf(id);
+    const { category, item, credits } = known(posted.find((one) => one.line === line), `line ${line} of ${id}`);
+    if (category === null && data.accountOf(side, item!) === 'cost of goods') return data.inSettings('cost of goods');
+    const origin = reverses !== null ? { bill: reverses, line } : credits;
+    const held = origin && heldLine(origin);
+    if (held) return held.account;
+    if (origin && documents.has(origin.bill)) return accountOfLine(origin, documents);
+    return category !== null ? data.categoryOf(category).account ?? null : data.accountOf(side, item!);
+  };
+  /** A write-off has the sign of its open item, and an Undo the opposite of what it undoes. */
+  const signed = ({ match: { amount, reason, items }, isUndo }: MatchRow) => ((reason !== null && owed.itemOf(items[0]).amount < 0n) === isUndo ? amount : -amount);
+
+  /** Rule 91, without the journals. */
+  const write = ({ documents, rows }: ReturnType<typeof collect>) => {
     const sheets = nothing();
     const parties = { sales: new Set<string>(), purchase: new Set<string>() };
     for (const id of [...documents].sort(compare)) {
@@ -114,10 +135,9 @@ export function createExports(stock: Stock['inside'], data: MoneyData['inside'],
         const taxed = taxes.reduce((sum, { rate, tax }) => (countsAsCost(side, rate) ? sum : sum + tax), 0n);
         parties[side].add(partner);
         sheets.bills.push({ id, side, kind: kind as 'bill' | 'credit', partner, date, due, currency, net: show(total - taxed), tax: show(taxed), total: show(total), company: show(company), reverses });
-        for (const { line, amount, tax, taxRate, category, item, credits } of posted) {
+        for (const { line, amount, tax, taxRate, credits } of posted) {
           const isCost = countsAsCost(side, taxRate);
-          const account = category !== null ? data.categoryOf(category).account ?? null : data.accountOf(side, item!);
-          sheets.lines.push({ bill: id, line, account, amount: show(isCost ? amount + tax : amount), credits: credits && (bills.billOf(credits.bill).kind === 'settled outside' ? 'settled outside' : { ...credits }) });
+          sheets.lines.push({ bill: id, line, account: accountOfLine({ bill: id, line }, documents), amount: show(isCost ? amount + tax : amount), credits: credits && (bills.billOf(credits.bill).kind === 'settled outside' ? 'settled outside' : { ...credits }) });
         }
         for (const one of taxes) if (!countsAsCost(side, one.rate)) sheets.taxes.push({ bill: id, rate: one.rate, taxed: show(one.taxed), tax: show(one.tax) });
         continue;
@@ -131,14 +151,16 @@ export function createExports(stock: Stock['inside'], data: MoneyData['inside'],
           const item = items.find((one) => !mine.includes(one))!;
           return { item, amount: formatDecimal(matched), ...openingOf(item) };
         });
-      sheets.payments.push({ id, kind, partner, date, account, currency, amount: show(amount), inAccount: inAccount === null ? null : show(inAccount), reverses, settled });
+      const original = reverses === null ? undefined : inForce().flatMap((one) => one.sheets.payments).find((one) => one.id === reverses);
+      const bookedOn = original ? original.bookedOn : data.moneyAccountOf(account).account ?? null;
+      sheets.payments.push({ id, kind, partner, date, account, bookedOn, currency, amount: show(amount), inAccount: inAccount === null ? null : show(inAccount), reverses, settled });
     }
     sheets.customers = [...parties.sales].sort(compare);
     sheets.suppliers = [...parties.purchase].sort(compare);
-    sheets.matches = rows.map(({ match: { items, amount, date, reason, number, undone }, isUndo }) => (
-      { items: [...items], opening: items.map(owed.itemOf).filter(({ kind }) => kind === 'opening').map(({ id, reference }) => ({ item: id, reference: reference! })), amount: formatDecimal(isUndo ? -amount : amount), date: isUndo ? undone! : date, reason, match: number, isUndo }
-    ));
-    sheets.journals = journals.map(({ through, lines }) => ({ through, lines }));
+    sheets.matches = rows.map(({ match, isUndo }) => {
+      const { items, date, reason, number, undone } = match;
+      return { items: [...items], opening: items.map(owed.itemOf).filter(({ kind }) => kind === 'opening').map(({ id, reference }) => ({ item: id, reference: reference! })), amount: formatDecimal(signed({ match, isUndo })), date: isUndo ? undone! : date, reason, match: number, isUndo };
+    });
     return sheets;
   };
 
@@ -157,21 +179,28 @@ export function createExports(stock: Stock['inside'], data: MoneyData['inside'],
     if (through > stock.dayOf(stock.now())) refuse(90, `${through} is later than today`);
     refuseWhileBusy();
     const found = collect(through);
-    const journals = journalsThrough(through, inForce().flatMap((one) => one.journals));
-    set(books, { exports: [...books.exports, { id, through, status: 'being made', documents: found.documents, matches: new Set(found.rows.map(keyOf)), journals, sheets: write(found, journals) }] });
+    const sheets = write(found);
+    // A bill that is in this export is on the accounts of now.
+    const journals = journalsThrough(through, inForce().flatMap((one) => one.journals), (line) => heldLine(line)?.account);
+    sheets.journals = journals.map(({ through: day, date, lines }) => ({ through: day, ...(date === day ? {} : { date }), lines }));
+    set(books, { exports: [...books.exports, { id, through, status: 'being made', stopped: null, documents: found.documents, matches: new Set(found.rows.map(keyOf)), journals, sheets }] });
   };
-  /** Only the newest one that is in force. */
+  /** Only the newest one that is in force. One that stopped while it was being made can be given up. */
   const beginToTakeBack = (id: string | null, by: PermissionSet[]) => {
     allow(by, 'take back an export');
-    refuseWhileBusy();
     const newest = inForce().at(-1);
+    if (newest?.status !== 'being made' || newest.stopped === null) refuseWhileBusy();
     if (!newest || (id !== null && exportOf(id) !== newest)) refuse(90, `${id ?? 'There'} is not the newest export`);
-    set(newest!, { status: 'being taken back' });
+    set(newest!, { status: 'being taken back', stopped: null });
   };
+  const workedOn = () => known(books.exports.find(({ status }) => status.startsWith('being')), 'an export that is worked on');
   const finish = () => {
-    const busy = known(books.exports.find(({ status }) => status.startsWith('being')), 'an export that is worked on');
-    set(busy, { status: busy.status === 'being made' ? 'made' : 'taken back' });
+    const busy = workedOn();
+    set(busy, { stopped: null, status: busy.status === 'being made' ? 'made' : 'taken back' });
   };
+
+  /** Rule 87: the days that a journal was made for, by an export that is not taken back. */
+  const journalDays = () => inForce().flatMap(({ journals }) => journals.map(({ through }) => through));
 
   const calls = {
     makeExport: (id: string, through: Day, by: PermissionSet[] = ADMINISTRATOR) => act(() => {
@@ -187,6 +216,8 @@ export function createExports(stock: Stock['inside'], data: MoneyData['inside'],
     beginExport: (id: string, through: Day, by: PermissionSet[] = ADMINISTRATOR) => act(() => begin(id, through, by)),
     beginToTakeBackExport: (id: string, by: PermissionSet[] = ADMINISTRATOR) => act(() => beginToTakeBack(id, by)),
     finishExport: () => act(finish),
+    /** An error stops the one that is worked on. It keeps its state, and `finishExport` is the app that goes on with it by itself. */
+    stopExport: (says: string) => act(() => set(workedOn(), { stopped: says })),
     /** Whether its files can be downloaded: only those of an export that is made. */
     downloadExport: (id: string, by: PermissionSet[] = ADMINISTRATOR) => act(() => {
       // Whoever makes an export downloads it.
@@ -194,7 +225,7 @@ export function createExports(stock: Stock['inside'], data: MoneyData['inside'],
       if (exportOf(id).status !== 'made') refuse(90, `${id} is ${exportOf(id).status}`);
     }),
     /** `closings`: the days closed that its journals took, also those without a change. */
-    exports: () => books.exports.map((one) => ({ id: one.id, through: one.through, status: one.status, isEmpty: isEmpty(one), closings: one.journals.map(({ through }) => through) })),
+    exports: () => books.exports.map((one) => ({ id: one.id, through: one.through, status: one.status, stopped: one.stopped, isEmpty: isEmpty(one), closings: [...new Set(one.journals.map(({ through }) => through))] })),
     /** The standard spreadsheets, as they were when the export was made. */
     exported: (id: string) => structuredClone(exportOf(id).sheets),
     /** Rule 92: the bills to customers of each file, in order of number, and what else is entered by hand: documents and `matches`. The cost journal has its own file. */
@@ -216,5 +247,5 @@ export function createExports(stock: Stock['inside'], data: MoneyData['inside'],
       return { files, byHand: [...byHand, ...sheets.payments.map((payment) => payment.id)], matches: sheets.matches.map(({ match, isUndo }) => ({ match, isUndo })) };
     },
   };
-  return { calls };
+  return { calls, journalDays };
 }
