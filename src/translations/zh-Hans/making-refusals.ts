@@ -175,6 +175,14 @@ export const MAKING_REFUSALS = {
       reversing_batch: { message: '{{document}} 不能冲销，因为其中批次 {{batch}} 的 {{item}} 已有一部分退回。请先冲销退料单。' },
     },
   },
+  CAME_BACK_TOO_EARLY: {
+    message: '{{item}} 不能这样退回：截至 {{day}}，{{order}} 只领用了 {{left}}，却会退回 {{back}}，最后一张退料单是 {{return}}。请改正日期或数量。',
+    reasons: {
+      batch: { message: '批次 {{batch}} 的 {{item}} 不能这样退回：截至 {{day}}，{{order}} 只领用了 {{left}}，却会退回 {{back}}，最后一张退料单是 {{return}}。请改正日期或数量。' },
+      reversing: { message: '{{document}} 不能冲销：没有它，截至 {{day}}，{{order}} 只领用了 {{left}} {{item}}，却已退回 {{back}}。请先冲销 {{return}}。' },
+      reversing_batch: { message: '{{document}} 不能冲销：没有它，截至 {{day}}，{{order}} 只领用了批次 {{batch}} 的 {{left}} {{item}}，却已退回 {{back}}。请先冲销 {{return}}。' },
+    },
+  },
 
   NOTHING_TO_ISSUE: {
     message: '没有为 {{document}} 领料。',
@@ -231,7 +239,7 @@ export const MAKING_REFUSALS = {
   NOTHING_TO_MAKE: {
     message: '没有生成生产工单。',
     reasons: {
-      planned: { message: '以下物料按需求计划，生产数量由计划给出：{{items}}。请查看“生产建议”。' },
+      planned: { message: '以下物料按需求计划，生产数量由计划给出：{{items}}。请查看“计划建议”的视图“生产建议”。' },
       not_low: { message: '库存不低，无需生产：{{items}}。' },
       drafts: { message: '这些草稿中已有 {{items}}：{{drafts}}。' },
       no_bill: { message: '{{items}} 没有使用中的物料清单。请启用一份，或者订购这些物料。' },

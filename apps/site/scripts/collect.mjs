@@ -1,9 +1,15 @@
 // Collects what the site shows from the files that own it, so that nothing is written twice:
 //
+//   node scripts/collect.mjs          the documentation of the released version, as its tag has it, with the corrections of corrections.json
+//   node scripts/collect.mjs --next   the documentation as it stands in this working tree
+//
+// The home page, the state of the stages and the release notes are those of this working tree either way.
+//
 //   src/docs/*.md     the manual inside the app   → /docs/stock/…, a chapter for each prefix (erp_stock_*, erp_trade_*)
 //                     the templates to import     → /templates/*.csv, /docs/templates
 //   README.md         trying, installing          → /docs/try, /docs/install, /docs/change, /docs/what
 //                     and "no release yet"        → the home page, /docs, /docs/install
+//   CHANGELOG.md      what each version brings    → /docs/release-notes
 //   docs/ROADMAP.md   the stages and their state  → the home page
 //   docs/images/      the screenshots             → /images
 //   src/books/        the names and the order of the chapters
@@ -16,17 +22,28 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { documented, sectionOf } from './released.mjs';
 
 const site = join(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = join(site, '../..');
 const out = join(site, '.collected');
-const github = 'https://github.com/objectstack-ai/hoterp/blob/main/';
-
-const read = (path) => readFileSync(join(repo, path), 'utf8');
 const fail = (message) => {
   console.error(`collect: ${message}`);
   process.exit(1);
 };
+const { version, tag, released, from: shown } = documented(repo, {
+  next: process.argv.includes('--next'),
+  corrections: JSON.parse(readFileSync(join(site, 'corrections.json'), 'utf8')),
+  fail,
+});
+const github = 'https://github.com/objectstack-ai/hoterp/';
+const blob = `${github}blob/${released ? tag : 'main'}/`;
+
+/** A file of the version that the documentation describes. */
+const read = (path) => readFileSync(join(shown, path), 'utf8');
+/** A file of this working tree. */
+const readNow = (path) => readFileSync(join(repo, path), 'utf8');
+const texts = join(shown, 'apps/site/content');
 const write = (path, text) => {
   mkdirSync(dirname(join(out, path)), { recursive: true });
   writeFileSync(join(out, path), text);
@@ -37,7 +54,15 @@ const front = (text, from) => /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text) ?? 
 // Every page is there in both, so that a reader stays in their language and the switch between them always leads somewhere.
 /** The path of a page → its English text, and its Chinese one if there is one. The Chinese tree is written at the end, when all pages are known. */
 const written = new Map();
-const publish = (path, english, chinese) => {
+/** Files on GitHub are those of the version described. The changelog has a page of its own here, and the newest roadmap is the one to read. */
+const pinned = (text, docs) =>
+  text
+    ?.replaceAll(`](${github}blob/main/CHANGELOG.md)`, `](${docs}/release-notes)`)
+    .replace(/(\]\(\/zh-Hans\/docs\/release-notes\)里?)（英文）/g, '$1')
+    .replace(/(https:\/\/github\.com\/objectstack-ai\/hoterp\/(?:blob|tree)\/)main\/(?!docs\/ROADMAP\.md)/g, (whole, start) => (released ? `${start}${tag}/` : whole));
+const publish = (path, inEnglish, inChinese) => {
+  const english = pinned(inEnglish, '/docs');
+  const chinese = pinned(inChinese, '/zh-Hans/docs');
   write(`docs/${path}`, english);
   written.set(path, { english, chinese });
 };
@@ -63,15 +88,15 @@ const relink = (text, from, docs = '/docs') =>
     const [path, anchor] = href.split('#');
     const hash = anchor ? `#${anchor}` : '';
     const file = new URL(path, `file:///${from}`).pathname.slice(1);
-    if (!existsSync(join(repo, file))) fail(`${from}: ${href} leads nowhere`);
-    if (!file.startsWith('src/docs/')) return `[${label}](${github}${file}${hash})`;
+    if (!existsSync(join(shown, file))) fail(`${from}: ${href} leads nowhere`);
+    if (!file.startsWith('src/docs/')) return `[${label}](${github}blob/main/${file}${hash})`;
     const { chapter, page } = pageOf(file.slice('src/docs/'.length));
     return `[${label}](${docs}/${chapter}/${page}${hash})`;
   });
 
 // The Chinese page stands beside the English one, as erp_basics_lists.zh-Hans.md. The app shows it as well.
 const chapters = new Map();
-for (const file of readdirSync(join(repo, 'src/docs')).filter((f) => /^[^.]+\.md$/.test(f))) {
+for (const file of readdirSync(join(shown, 'src/docs')).filter((f) => /^[^.]+\.md$/.test(f))) {
   const { chapter, page } = pageOf(file);
   // The site prints the title from the front matter.
   const manual = (path, docs) => {
@@ -82,7 +107,7 @@ for (const file of readdirSync(join(repo, 'src/docs')).filter((f) => /^[^.]+\.md
   const order = Number(/^order: (\d+)$/m.exec(head)?.[1] ?? fail(`src/docs/${file} has no order`));
   chapters.set(chapter, [...(chapters.get(chapter) ?? []), { page, order }]);
   const beside = `src/docs/${file.replace(/\.md$/, '.zh-Hans.md')}`;
-  publish(`(manual)/${chapter}/${page}.md`, text, existsSync(join(repo, beside)) ? manual(beside, '/zh-Hans/docs').text : undefined);
+  publish(`(manual)/${chapter}/${page}.md`, text, existsSync(join(shown, beside)) ? manual(beside, '/zh-Hans/docs').text : undefined);
 }
 const meta = (path, english, chinese = {}) => {
   write(`docs/${path}/meta.json`, JSON.stringify(english));
@@ -106,27 +131,19 @@ for (const [chapter, pages] of chapters) {
 // ── Sections of the README ──────────────────────────────────────────────────
 const readme = read('README.md');
 const section = (heading) => {
-  const start = readme.indexOf(`\n## ${heading}\n`);
-  if (start < 0) fail(`README.md has no section "${heading}"`);
-  const lines = readme.slice(start + heading.length + 5).split('\n');
-  // A line that starts with ## inside a code block is a comment of the shell, not the next section.
-  let code = false;
-  const end = lines.findIndex((line) => {
-    if (line.startsWith('```')) code = !code;
-    return !code && line.startsWith('## ');
-  });
-  return relink(lines.slice(0, end < 0 ? undefined : end).join('\n'), 'README.md');
+  const { start, end } = sectionOf(readme, heading) ?? fail(`README.md has no section "${heading}"`);
+  return relink(readme.slice(start, end), 'README.md');
 };
 // The README stands beside docs/images, the site serves them from /images. HTML would leave its pictures out here, so it goes, with the line that leads to it.
 const pictures = (text) => text.replace(/^[^\n]+:\n\n<p[ >][\s\S]*?<\/p>\n/gm, '').replaceAll('docs/images/', '/images/');
 const page = (area, name, title, description, body) =>
-  pair(`(${area})/${name}.md`, `---\ntitle: ${title}\ndescription: ${description}\n---\n\n${body.trim()}\n`, `content/readme/${name}.zh-Hans.md`, body.startsWith('> '));
+  pair(`(${area})/${name}.md`, `---\ntitle: ${title}\ndescription: ${description}\n---\n\n${body.trim()}\n`, `readme/${name}.zh-Hans.md`, body.startsWith('> '));
 
 // ── Before the first release ────────────────────────────────────────────────
 // The README says at its top that HotERP is a preview version, until its final acceptance. While it does, the site says the same words, and a banner on every page.
 // While no version is released, both the quotation and the roadmap say that too.
-const notice = readme.split('\n## ')[0].split('\n').filter((line) => line.startsWith('> ')).map((line) => line.slice(2)).join(' ');
-const roadmap = read('docs/ROADMAP.md');
+const notice = readNow('README.md').split('\n## ')[0].split('\n').filter((line) => line.startsWith('> ')).map((line) => line.slice(2)).join(' ');
+const roadmap = readNow('docs/ROADMAP.md');
 if (/no version is released yet/i.test(notice) !== roadmap.includes('No version is released yet'))
   fail('README.md (the quotation at its top) and docs/ROADMAP.md ("Where it stands") disagree about whether a version is released');
 const quoted = notice && `> ${notice}\n\n`;
@@ -136,13 +153,20 @@ const chineseNotice = readFileSync(join(site, 'lib/home/zh.tsx'), 'utf8').split(
 if (notice && !chineseNotice)
   fail(`apps/site/lib/home/zh.tsx, COLLECTED, has no words for the quotation at the top of README.md. Its key stands in double quotes:\n${plain}`);
 const warn = (text, words) => (words ? text.replace(/^---\n[\s\S]*?\n---\n\n/, (head) => `${head}> ${words}\n\n`) : text);
+/** Who tries HotERP gets the version that the page describes. The README has the command without a version, for whoever looks at the repository. */
+const tagged = (text, path) => {
+  if (!released || !/(^|\/)try\./.test(path)) return text;
+  const clone = `git clone ${github.slice(0, -1)}.git\n`;
+  if (!text.includes(clone)) fail(`${path} no longer has the line "${clone.trim()}"`);
+  return text.replace(clone, clone.replace('clone ', `clone --branch ${tag} `));
+};
 /** The Chinese pages that belong to a page of the site, whether they are there or not. */
 const besides = new Set();
 /** A page of the site beside its Chinese one, if there is one. */
 const pair = (path, english, beside, noticed = false) => {
   besides.add(beside);
-  const chinese = existsSync(join(site, beside)) ? readFileSync(join(site, beside), 'utf8') : undefined;
-  publish(path, english, chinese && warn(chinese, noticed && chineseNotice));
+  const chinese = existsSync(join(texts, beside)) ? readFileSync(join(texts, beside), 'utf8') : undefined;
+  publish(path, tagged(english, path), chinese && tagged(warn(chinese, noticed && chineseNotice), beside));
 };
 
 // ⚠️ The sections named here stand in scripts/check-chinese-pages.sh too, which asks for the Chinese of a changed one.
@@ -154,13 +178,14 @@ page('start', 'what', 'What HotERP Does', 'What it does today, why you can trust
 page('make', 'change', 'Change HotERP', 'Where the definitions of HotERP are, and how to check a change.', section('Change it'));
 
 // ── Pages of the site itself ────────────────────────────────────────────────
-pair('(start)/index.md', warn(readFileSync(join(site, 'content/index.md'), 'utf8'), notice), 'content/index.zh-Hans.md', true);
+pair('(start)/index.md', warn(readFileSync(join(texts, 'index.md'), 'utf8'), notice), 'index.zh-Hans.md', true);
 const menu = (folder, names) => {
-  for (const file of readdirSync(join(site, 'content', folder)).filter((name) => !name.endsWith('.zh-Hans.md'))) {
+  for (const file of readdirSync(join(texts, folder)).filter((name) => !name.endsWith('.zh-Hans.md'))) {
     if (!names.includes(file.replace(/\.md$/, ''))) fail(`content/${folder}/${file} is not in the menu`);
-    pair(`(${folder})/${folder}/${file}`, readFileSync(join(site, 'content', folder, file), 'utf8'), `content/${folder}/${file.replace(/\.md$/, '.zh-Hans.md')}`);
+    pair(`(${folder})/${folder}/${file}`, readFileSync(join(texts, folder, file), 'utf8'), `${folder}/${file.replace(/\.md$/, '.zh-Hans.md')}`);
   }
-  return names.map((name) => `${folder}/${name}`);
+  // A page that is new here is not in the released version yet.
+  return names.filter((name) => existsSync(join(texts, folder, `${name}.md`))).map((name) => `${folder}/${name}`);
 };
 const run = menu('run', ['people', 'address', 'mail', 'backup', 'update', 'trouble']);
 const make = menu('make', ['first-change', 'api']);
@@ -182,18 +207,37 @@ if (templates.length !== chineseTemplates.length || templates.some(({ csv }, i) 
 if (templates.length < 7) fail(`src/docs/erp_setup_import.md: ${templates.length} templates found, at least 7 expected`);
 for (const { heading, csv } of templates) writeFileSync(join(site, `public/templates/${slug(heading)}.csv`), `\ufeff${csv.replaceAll('\n', '\r\n')}`);
 const downloads = (file, header, how) =>
-  readFileSync(join(site, file), 'utf8').replace(
+  readFileSync(join(texts, file), 'utf8').replace(
     '<!-- templates -->',
     [header, '|---|---|', ...templates.map(({ heading }, i) => `| [${slug(heading)}.csv](https://hoterp.ai/templates/${slug(heading)}.csv) | ${how(heading, chineseTemplates[i].heading)} |`)].join('\n'),
   );
 publish(
   '(start)/templates.md',
-  downloads('content/templates.md', '| Download | How to fill it in |', (heading) => `[${heading}](/docs/setup/import#${slug(heading)})`),
-  downloads('content/templates.zh-Hans.md', '| 下载 | 怎样填写 |', (_, heading) => `[${heading}](/zh-Hans/docs/setup/import#${slug(heading)})`),
+  downloads('templates.md', '| Download | How to fill it in |', (heading) => `[${heading}](/docs/setup/import#${slug(heading)})`),
+  downloads('templates.zh-Hans.md', '| 下载 | 怎样填写 |', (_, heading) => `[${heading}](/zh-Hans/docs/setup/import#${slug(heading)})`),
 );
+// ── The release notes ───────────────────────────────────────────────────────
+// Every version up to the released one. A mistake in them is corrected in this working tree, so they are read from here.
+const notes = (file, docs) => {
+  const text = readNow(file);
+  const versions = [...text.matchAll(/^## (\d\S*)$/gm)];
+  const first = versions.find(([, number]) => number === version) ?? fail(`${file} has no section "## ${version}"`);
+  // Links start at the root of the repository, in the Chinese as in the English.
+  return { numbers: versions.map(([, number]) => number).join(', '), text: relink(text.slice(first.index), 'CHANGELOG.md', docs) };
+};
+const englishNotes = notes('CHANGELOG.md', '/docs');
+besides.add('release-notes.zh-Hans.md');
+const chineseNotes = notes('apps/site/content/release-notes.zh-Hans.md', '/zh-Hans/docs');
+if (englishNotes.numbers !== chineseNotes.numbers) fail(`CHANGELOG.md has the versions ${englishNotes.numbers}, and apps/site/content/release-notes.zh-Hans.md ${chineseNotes.numbers}`);
+publish(
+  '(start)/release-notes.md',
+  `---\ntitle: Release Notes\ndescription: What each version of HotERP brings, and what it asks of whoever runs the server. Read it before every update.\n---\n\n${englishNotes.text}`,
+  `---\ntitle: 版本说明\ndescription: HotERP 每个版本带来什么，需要管理服务器的人做什么。每次更新之前请先阅读。\n---\n\n${chineseNotes.text}`,
+);
+
 // The areas of the documentation. Each is a tab, and the menu at the left shows the pages of one area only. The name in brackets is not in the address.
 const areas = {
-  start: [['Start', 'What it does, and the demo company'], ['入门', '它能做什么，以及演示公司'], ['index', 'what', 'try', 'templates']],
+  start: [['Start', 'What it does, and the demo company'], ['入门', '它能做什么，以及演示公司'], ['index', 'what', 'try', 'templates', 'release-notes']],
   manual: [['User Manual', 'For everyone who works in HotERP'], ['用户手册', '给每一位使用 HotERP 的人'], groups.map((group) => group.chapter)],
   run: [['Install and Run', 'For the administrator of the server'], ['安装和运行', '给管理服务器的人'], ['install', ...run]],
   make: [['Make It Yours', 'Fields of your own, the API, the source'], ['二次开发', '自己的字段、API 和源代码'], [...make, 'change']],
@@ -206,10 +250,10 @@ for (const [area, [[title, description], [chineseTitle, chineseDescription], pag
 meta('.', { title: 'Docs', pages: Object.keys(areas).map((area) => `(${area})`) }, { title: '文档' });
 
 // ── Chinese pages without an English one ────────────────────────────────────
-for (const file of readdirSync(join(repo, 'src/docs')).filter((name) => name.endsWith('.zh-Hans.md')))
-  if (!existsSync(join(repo, 'src/docs', file.replace('.zh-Hans.md', '.md')))) fail(`src/docs/${file} has no English page beside it`);
-for (const file of readdirSync(join(site, 'content'), { recursive: true }).filter((name) => name.endsWith('.zh-Hans.md')))
-  if (!besides.has(`content/${file}`) && !existsSync(join(site, 'content', file.replace('.zh-Hans.md', '.md')))) fail(`content/${file} has no English page`);
+for (const file of readdirSync(join(shown, 'src/docs')).filter((name) => name.endsWith('.zh-Hans.md')))
+  if (!existsSync(join(shown, 'src/docs', file.replace('.zh-Hans.md', '.md')))) fail(`src/docs/${file} has no English page beside it`);
+for (const file of readdirSync(texts, { recursive: true }).filter((name) => name.endsWith('.zh-Hans.md')))
+  if (!besides.has(file) && !existsSync(join(texts, file.replace('.zh-Hans.md', '.md')))) fail(`content/${file} has no English page`);
 
 // ── The Chinese tree ────────────────────────────────────────────────────────
 const inChinese = new Set([...written].filter(([, { chinese }]) => chinese).map(([path]) => addressOf(path)));
@@ -238,6 +282,7 @@ const stages = [...content.values()]
     what,
     state: state.get(stage)?.[1] ?? fail(`docs/ROADMAP.md says nothing about "${stage}" under "Where it stands"`),
   }));
+write('version.json', JSON.stringify({ version, released }));
 write('home.json', JSON.stringify({ notice: plain, stages }, null, 2));
 
-console.log(`collect: ${[...chapters.values()].flat().length} pages of the manual, ${inChinese.size} of ${written.size} pages in Chinese, ${stages.length} stages`);
+console.log(`collect: the documentation of ${released ? tag : 'this working tree'}: ${[...chapters.values()].flat().length} pages of the manual, ${inChinese.size} of ${written.size} pages in Chinese, ${stages.length} stages`);

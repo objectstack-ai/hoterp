@@ -7,9 +7,9 @@ this order:
 | Part | What | Card | Rules | Examples |
 |---|---|---|---|---|
 | 7A | Stock summary by period | [#719](https://github.com/objectstack-ai/hoterp/issues/719) | 301 to 320 | EX-07-01 to 20 |
-| 7B | Blanket orders | [#717](https://github.com/objectstack-ai/hoterp/issues/717) | 321 to 340 | EX-07-21 to 60 |
+| 7B | Blanket orders | [#717](https://github.com/objectstack-ai/hoterp/issues/717) | 321 to 340 | EX-07-21 to 60, 181 to 200 |
 | 7C | Approval of documents | [#716](https://github.com/objectstack-ai/hoterp/issues/716) | 341 to 360 | EX-07-61 to 100 |
-| 7D | Converting an item | [#718](https://github.com/objectstack-ai/hoterp/issues/718) | 361 to 380 | EX-07-101 to 140 |
+| 7D | Converting an item | [#718](https://github.com/objectstack-ai/hoterp/issues/718) | 361 to 380 | EX-07-101 to 140, 221 to 240 |
 | 7E | Warehouses in several levels | [#720](https://github.com/objectstack-ai/hoterp/issues/720) | 381 to 400 | EX-07-141 to 180, 201 to 220 |
 
 The numbers these rules must produce are in [`examples.md`](examples.md); what was measured is in [`trials.md`](trials.md). Rules 1 to 300
@@ -202,7 +202,7 @@ agreement, gives its prices to the orders, and shows what has been taken of it a
 | `erp_blanket_sales_order_line` | item, description, quantity, unit, base units per unit, base quantity, price, discount, amount, *agreed*, *taken* and *left*; customer, currency, from, through and status (copies, to find it by) |
 | `erp_blanket_sales_order_contract` | the blanket order, file, note |
 | `erp_blanket_purchase_order`, its line and its contract | the same with a supplier |
-| `erp_sales_order_line`, `erp_purchase_order_line`, new fields | the blanket order line it is taken from (optional), its blanket order (a copy, so that the page of the blanket order lists the line), *takes* |
+| `erp_sales_order_line`, `erp_purchase_order_line`, new fields | the blanket order line it is taken from (optional), its blanket order (a copy, so that the page of the blanket order lists the line), the one it named at its last Confirm, *takes* |
 
 Numbers have six digits, as in stage 1. The currency is found as for an order (stage 2, *Documents*). The line also stores its item's base
 unit, and a text to search by, as an order line does.
@@ -247,14 +247,16 @@ The end of the period changes no status and no number. *Left* then says what was
 
 324. **Which line an order line is taken from.** When an order line gets its item, by a person, an import or an action such as Order or
      Copy, and names no blanket order line, the app looks for one: of the order's customer or supplier, in its currency, with that item, on
-     a blanket order that runs on the order date, with something left after what the other lines of the same order that were never confirmed
-     ask of it. Of several it takes the one whose period ends first, then the lower number. How much the line asks for does not matter. The
-     app looks again only when the item is changed. A person can choose another one, or empty the field on a line that is saved; it then
-     stays empty. One that a person chooses is refused at the save unless its blanket order has been confirmed at some time and it has the
-     order's customer or supplier, its currency and the line's item. When the customer or supplier of a draft changes, its lines name none
-     any more, and the app looks again for each as for a new line. A new order date changes no link; Confirm checks it. A line that has been
-     confirmed goes on naming the blanket order line it names. One that names none can be given one on a reopened order; the next Confirm
-     then checks all that it takes.
+     a blanket order that runs on the order date, with something left after what the other lines of the same order whose link was never
+     confirmed ask of it. Of several it takes the one whose period ends first, then the lower number. How much the line asks for does not
+     matter. Lines that one import brings do not count each other, because none of them is saved yet when the app looks; Confirm settles it
+     (rule 326). The app looks again only when the item is changed, and when the customer or supplier of a draft is (below). A person can
+     choose another one, or empty the field on a line that is saved; it then stays empty. One that a person chooses is refused at the save
+     unless its blanket order has been confirmed at some time and it has the order's customer or supplier, its currency and the line's item.
+     When the customer or supplier of a draft changes, its lines name none any more, and the app looks again for each, in the order of their
+     numbers, as for a new line. A new order date changes no link; Confirm checks it. A line that has been confirmed goes on naming the
+     blanket order line it named at its last Confirm. One that named none then can be given one on a reopened order, and that one can be
+     changed or emptied until the next Confirm, which checks all that it takes.
 325. **What a line takes.** Confirm of the order sets it to *ordered* less what came back for good (*returned* − *to be replaced*), never
      below zero. Close sets it to *net delivered*, and so does whatever changes *delivered* or *returned* of a closed order afterwards: a
      return, a reversal, and *Scrap* or *Take Back* of pieces from outside (rule 213). The reversal of a return of a confirmed order raises
@@ -266,13 +268,13 @@ The end of the period changes no status and no number. *Left* then says what was
      took, and then it can be deleted.
 326. **Never more than agreed.** Confirm of an order checks each blanket order line of which the order's lines together would take more than
      they do so far. It refuses unless that blanket order runs on the order date, has the order's customer or supplier, its currency and the
-     line's item, and has as much left as the order would take more. The refusal says which it is: not enough left, with the item, the
-     number of the blanket order, what is agreed, what is left and how much more the order would take; the blanket order is being changed,
-     closed or cancelled; the order date is outside its period; or another customer, supplier, currency or item. When not enough is left
-     there are three ways on: a smaller quantity, the rest on a line of its own, or a higher quantity on the blanket order. *May exceed the
-     order by* does not count here. An order that takes no more than before is confirmed whatever has become of the blanket order. What rule
-     35 lets through above the order, what is posted for a closed order, and the reversal of a return, is not refused for this; *taken* can
-     then be above *agreed*, and *left* is 0.
+     line's item, and has as much left as the order would take more. The refusal says which it is and names the number of the blanket order:
+     not enough left, with the item, what is agreed, what is left and how much more the order would take; the blanket order is being
+     changed, closed or cancelled; the order date is outside its period; or another customer, supplier, currency or item. When not enough is
+     left there are three ways on: a smaller quantity, the rest on a line of its own, or a higher quantity on the blanket order. *May exceed
+     the order by* does not count here. An order that takes no more than before is confirmed whatever has become of the blanket order. What
+     rule 35 lets through above the order, what is posted for a closed order, and the reversal of a return, is not refused for this; *taken*
+     can then be above *agreed*, and *left* is 0.
 327. **Price.** On a line that names a blanket order line which runs on the order date and fits by rule 326, its quantity aside, the app
      sets the agreed price and the agreed discount together, before any price of rule 28: when the line comes to name it, when its unit is
      changed, and when it is saved with an empty price. It sets neither when a price is entered in the same save: that price stays, with the
@@ -287,7 +289,7 @@ The end of the period changes no status and no number. *Left* then says what was
      then becomes 0 unless one is entered in the same save. A bill or a stock movement without an order never looks for a blanket order.
 328. **Call Off**, on a confirmed blanket order or on ticked lines, makes one draft order for each blanket order, dated today. The order has
      the customer or supplier, the currency and the warehouse, and otherwise what an order typed today for them gets. Each line has the
-     item, the description, the agreed price and discount, and the link. The quantity is what is left, less what lines that were never
+     item, the description, the agreed price and discount, and the link. The quantity is what is left, less what lines whose link was never
      confirmed, on orders that are a draft or reopened, already ask of it, in the agreed unit or else the base unit, as rule 36 writes it.
      When one line is ticked a quantity in the agreed unit can be typed; more than that is refused, and nothing is made. A blanket order
      that is not confirmed, or whose period today is not in, is passed over and named in the answer, and the others go on. A blanket order
@@ -309,7 +311,8 @@ The end of the period changes no status and no number. *Left* then says what was
 
 A contract has the prices in it. So its files are not in a field of the blanket order, which a stock clerk reads, but in records of their
 own that the clerk does not read, and a blanket order has no panel *Attachments*. Messages name quantities and no prices. *Agreed*, *taken*,
-*left*, *takes*, the copies, the status, the revision and the total are written by the app only.
+*left*, *takes*, the blanket order line named at the last Confirm, the copies, the status, the revision and the total are written by the app
+only.
 
 ### Screens
 
@@ -319,7 +322,8 @@ own that the clerk does not read, and a blanket order has no panel *Attachments*
   stands on the overviews of Sales and Purchasing, beside the live orders left in draft. *What Is Left* lists the lines of confirmed ones
   with agreed, taken and left.
 - The page of a blanket order has its lines with agreed, taken and left, and below them the order lines taken from it. The button *What Has
-  Come of It* opens a window: for each line agreed, taken, left, delivered (net), billed, and what draft orders ask for.
+  Come of It* opens a window: for each line agreed, taken, left, delivered (net), billed, and what lines whose link was never confirmed ask
+  for, on orders that are a draft or reopened.
 - On an order line the field *From Blanket Order* offers only lines that rule 324 could find. The help texts of an order line say that an
   entered price stays, and that the field is emptied after saving to take from none. The number of the blanket order line is all that the
   field brings along.
@@ -327,7 +331,9 @@ own that the clerk does not read, and a blanket order has no panel *Attachments*
   confirmed. It says that it is no order for goods.
 - Confirm and Call Off are offered to an AI agent as in stage 1.
 - **Demo data:** *Maple Lane Furniture* gets one with a customer, half taken, and one with a supplier that ends within 30 days.
-- **Manual:** a page *Blanket Orders*, with the three ways on of rule 326, and how a contract is ended early: Close.
+- **Manual:** a page *Blanket Orders*, with the three ways on of rule 326, with what to do when the rest of a line goes on a line of its own
+  (the new line can find the same blanket order again, and names the request only if the person sets it), with lines of one import that do
+  not see each other until Confirm, and how a contract is ended early: Close.
 
 ### Built from metadata
 
@@ -336,22 +342,23 @@ window. The hooks of order lines look for the blanket order line and the price i
 and nothing of it has been measured. To try in the skeleton PR: the field *From Blanket Order*, narrowed by customer, currency, date and
 what is left, in the table of an order and in a form of one line; that a stock clerk gets neither the row nor the file of a contract over
 the API, its download addresses, search, the audit log, an export and MCP; EX-07-43 and *Call Off* pressed twice, on PostgreSQL; an import
-of order lines that find a blanket order; Confirm of 500 lines that name one.
+of order lines that find a blanket order; Confirm of 500 lines that name one; another customer on a draft of 500 such lines.
 
 **Order of writes,** extending that of stages 2, 4, 5 and 6: blanket orders are the last documents of step 2, after the work orders and
 before the inspections and holds: blanket sales orders, then blanket purchase orders, each kind sorted by id. Each is taken by a write that
 changes nothing: on condition that it is confirmed where Confirm of an order takes more of it, and without a condition by everything else,
 also where Close or a posting takes more, which rule 326 does not refuse. Confirm of an order takes those of which its lines take more or
-less than before; so do Close, Cancel and whatever changes *net delivered* of a closed order (rule 325). Only then *left* is read. That
-makes two orders that want the last pieces wait for each other. *Taken* is written with the order lines in step 5. The hook of an order line
-takes no blanket order. Confirm, Reopen, Close and Cancel of a blanket order change its own status first and take no order. Call Off takes
-its blanket orders in the same way, sorted by id, before it reads what is left and what drafts ask for, so a second press waits and finds
-the first draft.
+less than before; so do Close, Cancel, whatever changes *net delivered* of a closed order, and the reversal of a return of a confirmed order
+(rule 325). Only then *left* is read. That makes two orders that want the last pieces wait for each other. *Taken* is written with the order
+lines in step 5. The hook of an order line takes no blanket order. Confirm, Reopen, Close and Cancel of a blanket order change its own
+status first and take no order. Call Off takes its blanket orders in the same way, sorted by id, before it reads what is left and what
+drafts ask for, so a second press waits and finds the first draft.
 
 **For the test kit.** After every test: *taken* of each blanket order line equals the sum of *takes* over the order lines that name it.
 *Takes* is 0 on a line never confirmed and on a cancelled order, *net delivered* on a closed one, and 0 there on a line that was given its
-blanket order line after the last Confirm, and on a confirmed one *ordered* less what had come back for good at its last Confirm, never
-below zero; a reopened order keeps what it had. No confirmed order line names a line with another item.
+blanket order line after the last Confirm, and on a confirmed one *ordered* less what had come back for good at its last Confirm, or right
+after a reversal of a return since then, whichever was least, never below zero; a reopened order keeps what it had. No confirmed order line
+names a line with another item.
 
 ### What changes in earlier stages
 
@@ -359,9 +366,9 @@ below zero; a reopened order keeps what it had. No confirmed order line names a 
 |---|---|
 | 28 | on an order line rule 327 comes first |
 | 29 | Confirm of an order also checks rule 326 |
-| 30 | lines made by Copy look for a blanket order line. A copied line that finds one, or whose original named one, does not keep its price (rule 327); neither does a line that named one when the customer changes |
+| 30 | lines made by Copy look for a blanket order line. A copied line that finds one, or whose original named one, does not keep its price (rule 327); neither does a line that named one, or that finds one of the new customer or supplier, when the customer or supplier of a draft changes; the help text of that field says so |
 | 31 | an order line that takes something of a blanket order is not deleted; it is set to 0 first |
-| 32, 38, 40, 213 | Close and Cancel, and whatever changes *net delivered* of a closed order, *Scrap* and *Take Back* of pieces from outside included, also set *takes* (rule 325) |
+| 32, 38, 40, 213 | Close and Cancel, whatever changes *net delivered* of a closed order, *Scrap* and *Take Back* of pieces from outside included, and the reversal of a return of a confirmed order also set *takes* (rule 325) |
 | 47, 263, 273 | the lines that Order makes look for a blanket order line |
 | 4 and 50 | base unit, decimals and kind of an item cannot change either once a blanket order line names it |
 
@@ -392,10 +399,11 @@ measurements.
    message. A warning is quicker for whoever types, but then the agreed price is given for goods that nobody agreed on, and that is what a
    blanket order is to prevent.
 2. The agreed price goes before every other price, as in SAP Business One. When the blanket order changes or ends, orders that are there
-   keep theirs. A copy, or a draft that is given to another customer, does not take it along.
+   keep theirs. A copy, or a draft that is given to another customer, does not take it along. It gets the agreed price of the new customer
+   where a blanket order of that customer runs.
 3. An order written by hand finds the blanket order by itself, as in SAP Business One. In Business Central somebody has to enter its number;
-   who forgets it pays the wrong price and *left* is wrong. The price is that a line which found the wrong one of two keeps it after
-   Confirm: what was delivered stays counted there, and only the rest can go on a new line.
+   who forgets it pays the wrong price and *left* is wrong. The drawback: a line which found the wrong one of two keeps it after Confirm;
+   what was delivered stays counted there, and only the rest can go on a new line.
 4. An amount instead of quantities is left out at first.
 5. It is neither demand nor supply, reserves nothing and does not count towards the credit limit. A customer with a contract for a year
    would otherwise be over the limit on the first day.
@@ -436,6 +444,7 @@ somebody switches it on. *Confirm*, *Submit* and *Post* stay the buttons they ar
 |---|---|
 | `erp_approval_rule` | kind of document, above (an amount in the company currency), approvers (one or more people), *their own documents too* (off at first), active |
 | `erp_sales_order`, `erp_purchase_order`, `erp_purchase_request`, `erp_stock_movement`, new fields | approval, asked by, asked at, asked of (people); *what is asked for*; *what was approved*, by whom and when; *what went on last*; *changed by* (people, rule 345). The three versions hold the document as rule 346 compares it |
+| `erp_purchase_request_line`, new field | that Purchasing set its item (rule 346) |
 
 *Approval* is the answer to the last request: empty, *pending*, *approved*, *rejected* or *withdrawn*. Whether an approval holds is read
 from *what was approved* and from who approved it, and never from this field. *Withdrawn* is stored as the platform's `recalled`. The
@@ -514,7 +523,9 @@ The states of the four documents stay. Beside them:
      change a date, and one that is made larger needs an approval if a row counts for its new total. For an order confirmed before this part
      was installed, the values that its lines keep of their last Confirm are used; a purchase request from before it asks again.
 348. **After the approval** the document does not go on by itself. Whoever asked gets the platform's notice, and somebody who may press the
-     button presses it once more. It makes all its checks again: stock, credit or a closing date may have changed meanwhile.
+     button presses it once more. It makes all its checks again: stock, credit or a closing date may have changed meanwhile. What a person
+     has to tick to go on (*Confirm anyway*, rule 46) is ticked again then, if it still applies. When it was ticked before somebody was
+     asked, the request says so to the approver and names the orders that the refusal of rule 46 names.
 349. **Several at once, and drafts made by the app.** Confirm on ticked orders asks for each order by itself, and the answer names those
      that went on and those that wait. *Order*, *Request*, *Request What Is Missing*, *Order Outside Work*, *Call Off*, *Ask for Parts* and
      Copy make drafts of these kinds, and a draft needs no approval; the button does later. An order for an approved request needs its own
@@ -545,8 +556,8 @@ The set *Approver* is new. It is held beside other positions, or alone by an own
 - *What is asked for*, *what was approved* and *what went on last* are hidden fields without history, like the values a line keeps of its
   last Confirm: on no page, list or export. Those of a purchase order are read over the API and MCP only by whoever sees purchase prices,
   those of a sales order by whoever sees sales prices. Those of a purchase request and a stock movement hold no price and are read by
-  whoever reads the document. Only the asking buttons name them, because the platform hides a button whose code names a field that its
-  caller may not read.
+  whoever reads the document. Only the asking buttons name them, and *Set Item* the one of a purchase request (rule 347), because the
+  platform hides a button whose code names a field that its caller may not read.
 - Messages name people and no amounts. Who is asked tells somebody who may not see prices roughly how large an order is; that is accepted.
   The words of a request are read by whoever reads the document, so the manual tells approvers to write no amounts there.
 - The new fields are written by the app and the platform only.
@@ -555,19 +566,20 @@ The set *Approver* is new. It is held beside other positions, or alone by an own
 
 ### Screens
 
-- **Menu:** *Settings* gets *Approvals*, the rows. What waits for somebody is in the platform's inbox of approvals; the Homes of HotERP get
-  no list of their own.
+- **Menu:** *Approvals*, the rows, stands beside *HotERP Settings* under *Master Data*. What waits for somebody is in the platform's inbox
+  of approvals; the Homes of HotERP get no list of their own.
 - The page of a document that waits says at its top who is asked and since when. *Approve*, *Reject* and *Stop Asking*, which the platform
   calls *Recall*, are in the inbox, where the notice leads. The requests of the document, with their words, are on its tab *Approvals*.
 - The lists of orders, requests and movements get two views, *Waiting for Approval* and *Approved, to Go On* (approved, and not gone on
   since). They are always there, and empty where nothing is switched on.
 - The new fields show on a document that has had a request. The page writes the values out, *Approval: refused* and *Approval: no longer
   asked*, so that nobody takes them for the status of a purchase request. Who never switches a kind on sees the two empty views and the
-  entry in Settings, and nothing else of this part.
+  entry in the menu, and nothing else of this part.
 - Print: an order that waits is printed as before it: a sales order as an offer, a purchase order not at all.
 - An AI agent that presses the button asks for the approval and never approves by pressing, also when it works for an approver: that person
-  is then whoever asks. If nobody else is in the row, the press is refused and says that the person has to press. One that works for
-  somebody who is asked can approve or reject with the platform's actions, and the platform asks that person to confirm each time.
+  is then whoever asks. If nobody else is left to ask, the press is refused; where that person's own press would approve, it says that the
+  person has to press. One that works for somebody who is asked can approve or reject with the platform's actions, and the platform asks
+  that person to confirm each time.
 - **Demo data:** none is switched on. **Manual:** a page *Approvals* with one example for each kind, how an owner approves on a phone, that
   open orders from another program are imported and confirmed before a kind is switched on, that a company switches on either requests or
   orders above an amount and seldom both, and that an approval of its own that it has built with the platform on one of these documents is
@@ -587,16 +599,16 @@ is off. So the inbox, the notice, the lock for people, handing on and the record
 **Order of writes.** An asking button runs as today to the end of its checks. Then it looks whether a row counts and whether an approval
 holds. If somebody has to be asked, everything it wrote is undone: status, balance rows, reservations. In a second transaction it takes the
 document by one conditional write, still a draft or reopened and not *pending*, which sets *approval* to *pending* and writes what is asked
-for, of whom, by whom and when. A press that finds the condition false reads the document again: if it waits, the press is refused and told
-who is asked; if it has gone on, rule 8 answers. Still in that transaction it reads the document and its lines again; if they are not what
-it wrote as asked for, the transaction is undone and the press is refused as *just changed*, with the refusal that stage 2 has. The hooks
-that guard a draft take the document on condition that it does not wait, for every change by a person but deleting it. So a change made in
-the moment of the press is in what is asked for, or it is refused; the platform's lock comes only once the request is open. After the
-transaction the button reads the platform's request. If none is open for the document, it sets *approval* back to what it was, leaves *asked
-at* as it is so that no flow starts, and is refused with `APPROVAL_NOT_STARTED`: the person reads that nobody could be asked, that the
-document is as before, and to press again or tell the administrator. A press that finds the document *pending* and no open request for it
-sets *approval* back in the same way first, and then goes on as any press. So a server that stops between the write and the opening of the
-request leaves nothing that nobody can move.
+for, of whom, by whom and when, and what the request tells the approver (rule 348). A press that finds the condition false reads the
+document again: if it waits, the press is refused and told who is asked; if it has gone on, rule 8 answers. Still in that transaction it
+reads the document and its lines again; if they are not what it wrote as asked for, the transaction is undone and the press is refused as
+*just changed*, with the refusal that stage 2 has. The hooks that guard a draft take the document on condition that it does not wait, for
+every change by a person but deleting it. So a change made in the moment of the press is in what is asked for, or it is refused; the
+platform's lock comes only once the request is open. After the transaction the button reads the platform's request. If none is open for the
+document, it sets *approval* back to what it was, leaves *asked at* as it is so that no flow starts, and is refused with
+`APPROVAL_NOT_STARTED`: the person reads that nobody could be asked, that the document is as before, and to press again or tell the
+administrator. A press that finds the document *pending* and no open request for it sets *approval* back in the same way first, and then
+goes on as any press. So a server that stops between the write and the opening of the request leaves nothing that nobody can move.
 
 The lock of the platform holds for people, not for the app's own actions: Confirm of an order that waited went through in the trial. So
 every action body that changes one of the four documents refuses one that is *pending*, in the function they share for the document's state.
@@ -609,13 +621,15 @@ written all the same; rule 346 compares nothing of it.
 | Nobody but whoever asked can be kept from deciding, also when a request is handed on or goes to a substitute ([#46497](https://github.com/objectstack-ai/objectstack/issues/46497)) | the button looks at who decided (rule 345) |
 
 To try in the skeleton PR: an approval of an order on PostgreSQL with two people pressing at once; a flow that fails to start; a server that
-stops between the write of *pending* and the opening of the request; that somebody who reads an order without prices finds no total and none
-of the three kept versions in its requests, on the tab *Approvals*, in an export and over MCP; what three kept copies of 500 lines add to a
-list of orders and to each request; that who created a document cannot be set by an import, the API or a change of owner; how the button
-knows an administrator of the organization; the view *Approved, to Go On*, which has to compare two times; *Send back* in the inbox, which
-this part does not offer; the buttons on a phone; that an approver reads nothing beyond the table above over the API and MCP; a hook that
-asks for the position of a person who is chosen in a row; a delivery of another order that cuts the reservation of a reopened order that
-waits, and a bill that writes *billed* on its lines, in the moment after a decision; what the four flows add to every save.
+stops between the write of *pending* and the opening of the request; a second press before the request of the first has opened, and one in
+the moment after a request is decided: neither takes the document for one that a server left behind; how the button knows that an agent
+pressed for a person; that somebody who reads an order without prices finds no total and none of the three kept versions in its requests, on
+the tab *Approvals*, in an export and over MCP; what three kept copies of 500 lines add to a list of orders and to each request; that who
+created a document cannot be set by an import, the API or a change of owner; how the button knows an administrator of the organization; the
+view *Approved, to Go On*, which has to compare two times; *Send back* in the inbox, which this part does not offer; the buttons on a phone;
+that an approver reads nothing beyond the table above over the API and MCP; a hook that asks for the position of a person who is chosen in a
+row; a delivery of another order that cuts the reservation of a reopened order that waits, and a bill that writes *billed* on its lines, in
+the moment after a decision; that a request shows the approver a sentence that the button wrote; what the four flows add to every save.
 
 **For the test kit.** After every test: no document with *pending* is confirmed, submitted or posted; every document that waits has exactly
 one open request, and every open request a document that waits; *what was approved* on a document is what its last approved request asked
@@ -628,6 +642,7 @@ the rows and the kept versions whether somebody has to be asked and who, and the
 |---|---|
 | Stage 1, posting; 29, 46 | Post of a movement, Confirm and Submit ask for an approval as their last check |
 | Stage 1, rule 8, and stage 2, *Order of writes* | a person's change of a document that waits, or of its lines, is refused by the hook that guards a draft, which also keeps *changed by* |
+| 46, *Set Item* | writes the item into *what went on last* of the request too, where the request has one, and keeps on the line that Purchasing set it, until the item is changed in any other way. Whoever sets it is a writer of the request (rule 345): *Set Item* adds them to *changed by* |
 | 30, 32 and the other actions that change these documents | refused while the document waits |
 | Stage 2, *There is no approval step* | the sentence goes; choice 8 of stage 2 reads "unless the company switches them on" |
 
@@ -671,15 +686,15 @@ takes when nobody is asked, for an order of 100 lines. These are targets, not me
 5. Purchase requests, issues and transfers are approved always or never, without an amount; SAP Business One has stock documents too, and a
    term *Always*. An issue needs it whatever its reason, a sale over the counter too. *Scrap* of goods on hold does not: whoever decides
    about the hold has decided about the goods.
-6. The approvers are people, chosen in Settings, as ERPNext allows beside roles: a small company thinks in names, and one position can hold
-   people who should not approve.
+6. The approvers are people, chosen in *Approvals*, as ERPNext allows beside roles: a small company thinks in names, and one position can
+   hold people who should not approve.
 7. Confirm itself asks, as in Odoo. There is no second button that somebody has to know of.
-8. Rule 95, large payments and large bills without goods, stays as it is and does not become a case of this part (Elon, 2026-12-28, with the
-   other choices). It is built and tested, and it compares each payment with what is left to pay in advance on each order, which no amount
+8. Rule 95, large payments and large bills without goods, stays as it is and does not become a case of this part (Elon, 2026-12-28, with
+   choices 1 to 7). It is built and tested, and it compares each payment with what is left to pay in advance on each order, which no amount
    in a row can say. Who approves both looks in two places: the list of Accounts and the inbox. Business Central and SAP Business One have
    payments in the same approvals as orders.
-9. An approval is judged again at every press. When whoever gave it has left, or has changed the document since, it no longer counts and
-   somebody else is asked.
+9. An approval is judged again at every press. When whoever gave it has left, or has become a writer of the document (rule 345), it no
+   longer counts and somebody else is asked. Where nobody else is left, the button is refused as for one's own document.
 
 ## Part 7D: converting an item
 
@@ -687,7 +702,7 @@ One document takes items out of a warehouse and brings others in: a drum becomes
 quality, an item is sold under a new code. Both sides are posted together or not at all. What comes in is worth what went out. Nobody types
 a cost.
 
-**Read for this part,** on 2026-12-28, public pages only, no source of any product:
+**Read for this part,** on 2026-12-28, public pages only, no source of any product but for rule 372, below:
 
 | Product | What its page says |
 |---|---|
@@ -696,6 +711,12 @@ a cost.
 | Business Central, [posting an assembly order](https://learn.microsoft.com/en-us/dynamics365/business-central/design-details-assembly-order-posting) and [undoing it](https://learn.microsoft.com/en-us/dynamics365/business-central/assembly-how-to-undo-assembly-posting) | several items make one. A job carries the cost of what was used to what was made, later corrections too. A posted order is undone by opposite entries; the order comes back only while the product is still in stock |
 | Dynamics 365, [co-products](https://learn.microsoft.com/en-us/training/modules/configure-formulas-process-manufacturing/06-co-products) | several items come out of one formula. The percentage of the cost is typed for each, or taken from their cost prices |
 | Oracle, [co-products and by-products](https://docs.oracle.com/en/cloud/saas/supply-chain-and-manufacturing/26b/fapma/co-products-and-by-products-in-discrete-manufacturing.html) | each further product takes a percentage of the cost or a fixed cost, the main product takes the rest |
+
+For rule 372, which came later: JD Edwards has a report, [Unit Cost
+Warnings](https://docs.oracle.com/en/applications/jd-edwards/supply-chain-manufacturing/9.2/eoaim/reviewing-the-unit-cost-warnings-report.html),
+of items whose cost on a transaction differs from their average cost, to be printed at least once a month. A file of Business Central's open
+source was opened too ([BCApps](https://github.com/microsoft/BCApps), MIT, `main` on 2026-12-28: `AssemblyOrderStatistics.Page.al`): its
+statistics of an assembly order show how far the cost is from the standard, in percent. Nothing was copied.
 
 ### Words used here
 
@@ -710,7 +731,7 @@ Names carry `erp_`. "Unique" means within one organization.
 
 | Object | What it holds |
 |---|---|
-| `erp_conversion` | number (`CV-000001`), date, warehouse, *share cost by* (*quantity* or *typed shares*), *compare in* (a unit, optional), note, attachments, status, the conversion it reverses. Written by the app: *out*, *in* and *loss* in the unit of *compare in* |
+| `erp_conversion` | number (`CV-000001`), date, warehouse, *share cost by* (*quantity* or *typed shares*), *compare in* (a unit, optional), note, attachments, status, the conversion it reverses. Written by the app: *out*, *in* and *loss* in the unit of *compare in*; the codes of the items that went out, and of those that came in: every code once, in line order, joined by `, `, not cut (499 codes of 50 characters); empty on a draft and a copy; on a reversal those of its conversion. Only Post writes them |
 | `erp_conversion_line` | conversion, line number, side (*out* or *in*), item, `scanned_barcode` as on a stock movement, batch, quantity, unit, base units per unit as they were at posting, base quantity. On an in line also: *new batch* (a number), *expires on*, *share* |
 
 Lines are numbered, saved and copied as those of a stock movement. The stock ledger gets the reason *converted*. A cost entry of the kind
@@ -748,15 +769,19 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      cost of its own (rule 78), brought it goods of that item, directly or over other conversions. Items do not keep each other listed: an
      item of a ring is off the list when no goods that miss a cost of their own lead to it. A cost is not set on the line of a conversion
      (rule 75), but where the goods came from. Goods that came in at a share of 0 are not listed.
-365. **Order of costing.** On a day an item is valued after the items it was converted from, as rule 133 has it for work orders. Items that
-     conversions in force converted into each other on one day, directly or over others, are a ring; an in line with a share of 0 joins
-     nothing to a ring. A conversion is *of the ring* when one of its out lines and one of its in lines with a share above 0 have items of
-     the ring. A ring is valued together, as the one set of averages that is right for all its items: for each of them the average of rule
-     77, where what came from the ring counts at the averages of the items it came from. For an item of a ring both steps of rule 78 work
-     out their average also without what the ring's conversions brought: goods found, received without a cost or brought back come into it
-     at the average of what else it had that day, at its last known cost when there was nothing else, else at zero, and are listed as rule
-     78 has it. These are as many equations as items. They are solved exactly, in fractions and without rounding, and have one answer with
-     nothing below zero, unless the ring is empty (see below).
+365. **Order of costing.** On a day an item is valued after the items it was converted from, as rule 133 has it for work orders; what came
+     in at a share of 0 waits for nothing. Items that conversions in force converted into each other on one day, directly or over others,
+     are a ring; an in line with a share of 0 joins nothing to a ring, and nothing to a circle with a work order. A conversion is *of the
+     ring* when one of its out lines and one of its in lines with a share above 0 have items of the ring. A ring is valued together, as the
+     one set of averages that is right for all its items: for each of them the average of rule 77, where what came from the ring counts at
+     the averages of the items it came from. For an item of a ring both steps of rule 78 work out their average also without what the ring's
+     conversions brought: goods found, received without a cost or brought back come into it at the average of what else it had that day, at
+     its last known cost when there was nothing else, else at zero, and are listed as rule 78 has it. But three things stay out of the
+     equations of a ring, quantity and value, because they have to cancel: what comes back to one of its items on the day it left; what a
+     receipt or a customer's return brought to one and a reversal or a return to the supplier took back the same day; and what a conversion
+     that was reversed on its own day brought to one (rule 370). Each is worth its quantity × the average that the ring gives its item,
+     rounded by itself. These are as many equations as items. They are solved exactly, in fractions and without rounding, and have one
+     answer with nothing below zero, unless the ring is empty (see below).
 
      For each item the lines that go into conversions of the ring are then worth their quantity × its average, rounded once for all of them
      and shared over them in posting order by *Sharing an amount*; everything else that leaves it that day shares the rest by rule 77. Where
@@ -767,12 +792,15 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      even then stays on the line that would have taken it, and what came in for that line does not change.
 
      **An empty ring:** every item of it is at zero at the end of the day, nothing of them left that day but into conversions of the ring or
-     into work orders of the circle (below), and those conversions give no cost to an item outside the ring. Then, and only then, the
+     into work orders of the circle (below), and those conversions give no cost to an item outside the ring. What stayed out of the
+     equations, and the line that it cancels, do not count as having left; in an empty ring both are worth nothing. Then, and only then, the
      equations have not one answer. That takes a document dated back to before the day, because rule 14 looks at the end of each day and not
-     at the order within it, or a work order of the circle that took the rest. Everything that the ring's conversions take out of its items
-     goes at zero, but for what the next sentence says, and the window *What it is worth* says *cost not known*. What an item had at the
-     start of the day or got from elsewhere leaves with its last line into the ring, and what came in for that line stays at zero. This and
-     the cents are the only cases besides a reversal (rule 370) in which the two sides of a conversion differ.
+     at the order within it, a reversal or a return to the supplier dated on the day, or a work order of the circle that took the rest.
+     Everything that the ring's conversions take out of its items goes at zero, but for what the next sentence says, and the window *What it
+     is worth* says *cost not known*. An out line for an item outside the ring leaves at its own average, and what it brings counts as got
+     from elsewhere. What an item had at the start of the day or got from elsewhere leaves with its last line into the ring, and what came
+     in for that line stays at zero. This and the cents are the only cases besides a reversal (rule 370) in which the two sides of a
+     conversion differ.
 
      **A work order in the circle.** Where work orders and conversions together take items round in a circle on one day, rule 133 holds:
      what the circle's work orders used of its items goes first, for no more of an item than it had at the end of the day before, and those
@@ -786,7 +814,7 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      item does not count: new bottles do not make old glue young. If no out batch expires, *expires on* can be any day or empty. A batch
      that is there already is taken as it is when it expires on that day or before; otherwise the conversion is refused and asks for another
      number. One without a ledger row is dated as a new one (rule 118). Who may change batches can correct the day afterwards, as for every
-     batch. *Expires on* typed for a batch that is there already is refused. When an item with an expiry becomes one without batches, the
+     batch. *Expires on* typed for a batch that has a ledger row is refused. When an item with an expiry becomes one without batches, the
      expiry is lost: the answer says so, and only who may post corrections posts such a conversion.
 367. **Where did it go.** For rules 122 and 123 a conversion counts like a work order: every batch that went out is in everything that came
      in. Both lists show it with its number, date, and what went out and came in. A batch that is blocked blocks none that came from it, as
@@ -804,13 +832,30 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      Inspections and holds of what came in are finished or decided first. What had gone out comes back at what it left at (rules 78 and 79).
      What had come in is worth, from the date of the reversal on, the average of its day without it, as rule 78 has it for a reversed
      receipt, so that a mistyped quantity does not stay in the average; if nothing else was there that day, it stays at what it was worth on
-     the day before the reversal, by the documents dated through that day, also when what went out changes its cost later, and, when it is
-     reversed on its own day, at what its out lines left at. The reversal takes it out at the average of its own day. From the date of its
-     reversal on, a reversed conversion and its reversal belong to no ring. An added cost is taken off and listed (rule 76).
+     the day before the reversal, by the documents dated through that day, also when what went out changes its cost later, and counts for
+     rule 78 as goods with a cost of their own (where several such conversions brought the item that day, each stays so); and, when it is
+     reversed on its own day, at its last known cost, else at zero, as rule 78 has it. In an item of a ring, what a conversion reversed on
+     its own day brought is worth what rule 365 says, whatever else was there that day. The reversal takes it out at the average of its own
+     day. From the date of its reversal on, a reversed conversion and its reversal belong to no ring. An added cost is taken off and listed
+     (rule 76).
 371. **In the figures.** The month in figures (rule 89) gets the cause *conversions*: what came in less what went out, reversals included.
      It is 0 but for reversals, the cents of rule 365 and an empty ring. In the cost journal it stays with *cost of goods*. In the stock
      summary (part 7A) *converted* is *other in* and *other out*, by its sign, that of a reversal the other way round. A conversion needs no
      approval of part 7C.
+372. **The report *Conversion Costs*.** For a period, the current month unless another is chosen, and an item that came in, if one is named,
+     it compares what goods came in at with what they were worth before. A conversion refuses nothing for its cost and carries no mark. The
+     report has a line for each in line of a conversion that is dated in the period and valued; those of a conversion that was reversed, and
+     of a reversal, are left out. *Came in at* is the sum of all value rows of the line's row in the stock ledger, of every kind and date,
+     so with added costs (rule 368) and later bills, ÷ its base quantity. *Worth before* is the item's value ÷ its quantity at the end of
+     the day before the conversion, by the value rows dated through that day, else its last known cost then (rule 78). Both are shown with 5
+     decimals, as an item's average is. *Times before* is the first ÷ the second, worked out before rounding and shown with 2 decimals.
+
+     It has two tables. The first has the lines whose item had a cost above zero before, the furthest off first: what came in at nothing,
+     then by *times before* or, where that is below 1, by 1 ÷ it, the largest first. Lines with a typed share of 0 stand after all these.
+     The second has those whose item had none, or one of zero, by what the line is worth, the largest first. The order goes by the figures
+     before rounding. Lines that are equal in this follow by conversion number and line number. Each table shows its first 200 lines and
+     says how many more there are; with an item named it shows all. The report says how many in lines of the period are not valued yet.
+     Nothing of it is stored: opened again after a bill or an added cost, it shows the new figures, for a closed month too.
 
 ### Who may do what
 
@@ -818,16 +863,22 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
 |---|---|---|---|---|
 | Conversions | | read, create, edit drafts, delete own drafts, post | the same, delete any draft, reverse | read |
 | Shares and percentages | | read, write | read, write | read |
-| What it is worth, by line | | | | read |
+| What it is worth, by line; the report *Conversion Costs* | | | read | read, but for Purchasing |
 | Add Cost | | | | as for cost entries (stage 3) |
 
 - An issue of a batch dated back before its expiry is for managers (rule 16), and so is a conversion of it.
 - The window *What it is worth* is worked out from the value ledger when it is asked for; nothing of it is stored on the conversion.
+  *Conversion Costs* is worked out in the same way. Both are for whoever may read the value ledger, and their actions ask for that right
+  themselves. That is the stock manager, Accounts, the accounts manager and the position *Sees Costs*, and not Purchasing, alone or with
+  Stock clerk. *Sees costs* in the table is the capability of stage 3, which a stock manager holds too.
 - Batches typed on in lines are made with the right to post; the clerk may make batches already.
 
 ### Screens
 
-- **Menu:** *Stock* gets *Conversions* after *Movements*. Views: *Drafts*, *Posted this month*, *All*, with the loss as a column.
+- **Menu:** *Stock* gets *Conversions* after *Movements*. Views: *Drafts*, *Posted this month*, *All*, with the loss as a column, and two
+  with the items that went out and that came in, as texts that Post writes. **Conversion Costs**, a button above the list for whoever may
+  read the value ledger, asks for the period and, if wanted, an item, and shows the report of rule 372 in a window, as *Ageing* does (stage
+  3). A line names the conversion, its date, the item, the quantity, *worth before*, *came in at* and *times before*.
 - The page shows the lines as two tables, *Out* and *In*, with *out*, *in*, *loss* and the choice how to share above them. They are entered
   in the form of the document, in one table with the column *Side*, because the platform's grid does not give a new row the values of its
   filter. Two tables to enter them are asked of the platform and not waited for.
@@ -843,9 +894,12 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
 ### Built from metadata
 
 Objects, views, permissions, validations and the print are declared. The posting routine of stage 1 posts it: it takes rows for one document
-and does not ask from which object they come. Action bodies: Post, Reverse, Fill in Batches, Copy, Convert, Add Cost and the window. Nothing
-of this part has been tried on the platform. The one gap known is the grid named under *Screens*. The field *compare in* offers every unit;
-whether it can be narrowed to those of the items on the lines is to be tried.
+and does not ask from which object they come. Action bodies: Post, Reverse, Fill in Batches, Copy, Convert, Add Cost, the window and the
+report of rule 372, because the platform has no report that compares a row with what was there the day before. But for the costs (below),
+nothing of this part has been tried on the platform. Two gaps are known: that report, and the grid named under *Screens*. The field *compare
+in* offers every unit, because the platform cannot narrow it to those of the items on the lines; one that no line has shows *not compared*.
+EX-07-132 and *A work order in the circle* wait for part 4C of production: until it is there, what is made comes in by rule 78, and no
+circle goes over a work order.
 
 **Order of writes,** as for a stock movement of stage 1: the status first, on condition that it is a draft; the batches in order of id;
 whether one is new is read after its row is taken, and only then it is dated or refused (rule 366); the balance rows of both sides in one
@@ -860,9 +914,9 @@ of the line (rule 309 of part 7A) and never *expected*; out lines have rows of t
 such a row for another item, that item is due by it (rule 80), and *Close Accounts* waits for it (rule 88). The equations use whole numbers
 and fractions (BigInt), never floating point.
 
-To measure in the skeleton PR, before any other code: whether 5 joined items with 1,000 conversions over 100 days are valued in one
-transaction within the memory of a job and well under the two minutes after which the job no longer looks back for what was posted. If not,
-the joined items are worked out in parts of days, which gives the same numbers.
+Measured with a trial version ([hoterp#764](https://github.com/objectstack-ai/hoterp/issues/764)): 5 joined items with 1,000 conversions
+over 100 days are valued in one transaction in 13.5 to 17.9 seconds, well under the two minutes after which the job no longer looks back for
+what was posted, so nothing is worked out in parts of days. It is measured again with the words of rules 365 and 370 as they stand now.
 
 **For the test kit.** After every test, once the job has run: for each conversion that is not reversed, and on every day, its in lines are
 worth what its out lines are, in a ring to within a cent for each item of its ring, and but for an empty ring; an item without stock has no
@@ -875,6 +929,7 @@ later than any that went into it, unless somebody changed it by hand.
 |---|---|
 | Stage 1, reasons of the ledger; 22, 22a | *converted*; a conversion is a movement |
 | 73, 77, 80 | conversions are among the documents that move and value stock |
+| 17 | *Fill in Batches* works on the out lines of a conversion too (rule 369) |
 | 76 | an added cost names receipt lines or a conversion (rule 368) |
 | 78, 79 | what a reversed conversion took out and brought in (rule 370); items converted from one under *Costs missing* are listed |
 | 89, 91 | the cause *conversions* (rule 371) |
@@ -887,7 +942,8 @@ No number in the examples of stages 1 to 6 changes.
 ### Speed the part is held to
 
 Post of 100 lines takes as long as Post of a stock movement of 100 lines, with 40 people at once too. A run of the costing job values 1,000
-conversions of one day, among them 10 rings of 5 items, in 2 minutes. These are targets, not measurements.
+conversions of one day, among them 10 rings of 5 items, in 2 minutes; the trial version took 90.5 seconds, with little else in the database.
+*Conversion Costs* for a month with 10,000 in lines shows within 5 seconds. The others are targets, not measurements.
 
 ### Left out of this part
 
@@ -915,12 +971,14 @@ conversions of one day, among them 10 rings of 5 items, in 2 minutes. These are 
    of the product counts.
 6. A ring is worked out exactly. The simpler ways are worse: at the average of the day before, goods bought and converted today go out at
    nothing; in the order of posting, a document entered late changes the result of others; refusing it keeps people from writing down what
-   they did.
+   they did. A work order in the circle is the exception: rule 133 stays, and what it cannot place is written off and listed (EX-07-132).
 7. A stock clerk may convert (Elon, 2026-12-28). With free quantities a conversion does what *scrap* and *found* do together, which stage 1
    keeps for managers: 100 DESK → 1 SCREW takes desks off the books, 1 SCREW → 100 DESK makes desks at no cost. The value of the stock as a
    whole stays; that of each item, and every margin after it, does not. Against it stand the loss and *not compared* in the manager's list,
-   and a role without conversions. **The other answer:** only a manager posts a conversion that compares nothing, or that loses or gains
-   more than a percentage in Settings.
+   and a role without conversions. The loss compares quantities, not values, and a conversion needs no approval (rule 371); so the list
+   names the items of both sides, and a report compares what came in with what the item cost before (rule 372; asked for by Yibo Wang, and
+   as a report and not as a mark by Elon, 2026-12-28). It finds slips; it is no control. **The other answer:** only a manager posts a
+   conversion that compares nothing, or that loses or gains more than a percentage in Settings.
 
 ## Part 7E: shelves in a warehouse
 

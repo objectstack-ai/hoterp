@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { UNITS } from '../../fixtures/stock-company';
 import { day } from '../../making/issues/issues';
 import { refused } from '../shop';
 import { openSender } from './sender';
@@ -88,6 +89,25 @@ describe('What goes to a supplier, and comes back as it went', () => {
     expect(await shop.numbers(id)).toEqual([5, 0, 7, 15, 7]);
     expect(await shop.materialsOut(id)).toBe('HANGER × 30');
     expect((await shop.onHand())['HANGER MAIN']).toBe(20);
+  });
+
+  it('names ten of the materials that are out, and none once all came back', async () => {
+    const codes = Array.from({ length: 11 }, (_, i) => `PART-${String(i + 1).padStart(2, '0')}`);
+    const there = new Set((await shop.rows('erp_item')).map(({ code }) => code));
+    for (const code of codes) if (!there.has(code)) shop.know(code, (await shop.create('masterData', 'erp_item', { code, name: code, base_unit: UNITS.piece, decimals: 0 })).id);
+    const bill = await shop.bill('FRAME', [
+      { operation_number: 10, name: 'Weld', reported: true }, { operation_number: 20, name: 'Coat', service: shop.idOf('COATING'), work_center: shop.idOf('COATER') },
+    ], codes.map((code) => [code, 1, 'by_hand', 20]));
+    await shop.good(shop.activate(bill.id));
+    await shop.receiveGoods('MAIN', codes.map((item) => ({ item, quantity: 20 })));
+    const { id } = await shop.usualOrder();
+    await shop.sent(id);
+    expect(await shop.materialsOut(id)).toBe(`${codes.slice(0, 10).map((code) => `${code} × 20`).join(', ')}, …`);
+    const back = (some: string[], pieces?: number) => shop.move(id, { kind: 'return', pieces, lines: some.map((item) => ({ item, quantity: 20 })) });
+    expect(await back(codes.slice(0, 1))).not.toHaveProperty('code');
+    expect(await shop.materialsOut(id)).toBe(codes.slice(1).map((code) => `${code} × 20`).join(', '));
+    expect(await back(codes.slice(1), 12)).not.toHaveProperty('code');
+    expect(await shop.materialsOut(id)).toBeNull();
   });
 
   /** The order of EX-05-39: 10 DRAWER, and MAIN holds 30 BOARD. */

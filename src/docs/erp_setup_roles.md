@@ -86,10 +86,14 @@ has to name the fields, otherwise they stay hidden:
 | Production reports | On the line of a receipt: **Production Report**. For editing if the set enters receipts. On the cost of a report: **Production Report**, for reading |
 | Work orders | On the line of a purchase order: **For Material of Work Order**. For editing if the set enters purchase orders |
 | Stock movements | On the lines of bills: **Movement Line**. For editing if the set enters bills. No screen shows **Line of the Movement** of a job part, but a program that reads it over the API needs it named too, for reading |
-| Stock ledger | On goods without a cost: **Ledger Row**. For reading |
+| Stock ledger | On goods without a cost: **Ledger Row** and **Source Record**. On a row of the value ledger: **Ledger Row**, **Source Record** and **Source Line**. For reading |
 | Stock counts | On the line of a cost entry: **Count Line**. For editing if the set enters costs |
 
 This matters for somebody who also holds a position that hides the field, or that shows it without letting it be changed: then they cannot enter it. The inspection plans of items, the supplier of a machine, the outside firm of a maintenance job and the **Line of the Movement** of a job part concern everybody, because the set *Employee* hides them.
+
+A set of your own with the capability **Post bills and payments** names **Ledger Row**, **Source Record** and **Source Line** of the value ledger for reading too, also when it does not open the stock ledger. Otherwise somebody who also holds the position *Sees Costs*, and none that shows these fields, cannot open **Received, Not Billed on a Day** and **Billed, Not Here on a Day**.
+
+*Employee* does not hide the fields of the value ledger and of goods without a cost. If a set of your own opens these two, but not the stock ledger, and does not have that capability, let it name the fields in the row *Stock ledger* of the table as not readable.
 
 A set of your own cannot hide one of these fields from somebody who also holds a position that shows it, and cannot keep them from entering it if a position of theirs lets them: where several sets name a field, the one that allows the most decides.
 

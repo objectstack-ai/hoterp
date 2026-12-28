@@ -121,6 +121,46 @@ describe('What goes to the accounting software', () => {
     expect(await office.column(second, 'sales_bills', 'document', 'kind', 'reverses', 'amount')).toEqual([[await billNumber(reversal), 'bill', await billNumber(a), -100], [await billNumber(credit), 'credit', null, 30]]);
   });
 
+  it('EX-03-241 which way a write-off goes', async () => {
+    const { received, paid, from } = office;
+    const opening = async (opening_amount: number) => (await office.posted(await office.draftSalesBill({ kind: 'opening', opening_amount }), 'accountsManager')).id;
+    const order = await from.bought({ lines: [{ item: 'DESK', quantity: 1, price: 49 }] });
+    const written: [typeof received, string, number?][] = [
+      [received, await received.owes({ amount: 5 })], [received, (await received.paid({ amount: 5 })).id], [received, await received.owes({ amount: -30 }), 5], [received, await opening(60)], [received, await opening(-40)],
+      [paid, (await from.posted(await office.draftPurchaseBill({ lines: [{ price: 5 }] }))).id], [paid, (await paid.paid({ amount: 49, lines: [{ order: order.id, amount: 49 }] })).id],
+    ];
+    for (const [desk, document, amount] of written) expect(await desk.writeOff([document], 'bank_charge', 'accountsManager', amount)).toMatchObject({ ok: true });
+    const first = await office.exported();
+    const numbers = await Promise.all(written.map(async ([desk, document]) => (await desk.itemsOf(document))[0].source_document_number));
+    const inOrder = async (id: string, sheet: string) => {
+      const rows = (await office.sheet(id, sheet)).filter(({ kind }) => kind === 'write_off');
+      return numbers.map((number) => Number(rows.find((row) => row.document === number)?.amount));
+    };
+    expect(await inOrder(first, 'matches')).toEqual([5, -5, -5, 60, -40, 5, -49]);
+    expect(await inOrder(first, 'quickbooks_by_hand')).toEqual([5, -5, -5, 60, -40, 5, -49]);
+    // The credit itself is above zero.
+    expect(await office.column(first, 'sales_bills', 'kind', 'total')).toEqual([['bill', 5], ['credit', 30]]);
+    for (const at of [0, 4]) {
+      const [entry] = await received.settledOn(written[at][1]);
+      expect(await received.undo(entry.id, 'accountsManager')).toMatchObject({ ok: true });
+    }
+    const second = await office.exported();
+    expect(await inOrder(second, 'matches')).toEqual([-5, NaN, NaN, NaN, 40, NaN, NaN]);
+    expect(await office.column(second, 'matches', 'undo')).toEqual([true, true]);
+  });
+
+  it("EX-03-246 the bill's own row", async () => {
+    const tax = await office.rate(7.25);
+    expect(await office.call('accountsManager', 'PATCH', `/data/erp_tax_rate/${office.idOf(tax)}`, { counts_as_cost: true })).toMatchObject({ ok: true });
+    const bill = await office.from.posted(await office.draftPurchaseBill({ lines: [{ price: 100, tax }], bill_date: '2026-01-10' }));
+    await office.posted(await office.draftSalesBill({ lines: [{ price: 100, tax }], bill_date: '2026-01-10' }));
+    const first = await office.exported('2026-01-31');
+    expect(await office.column(first, 'purchase_bills', 'amount', 'tax', 'total')).toEqual([[107.25, 0, 107.25]]);
+    expect(await office.column(first, 'sales_bills', 'amount', 'tax', 'total')).toEqual([[100, 7.25, 107.25]]);
+    await office.from.reversed(bill, '2026-02-03');
+    expect(await office.column(await office.exported('2026-02-28'), 'purchase_bills', 'amount', 'tax', 'total')).toEqual([[-107.25, 0, -107.25]]);
+  });
+
   it('EX-03-156 the list beside the file', async () => {
     const bills = [await office.received.owes({ amount: 100 }), await office.received.owes({ amount: 200 })];
     const below = await office.posted(await office.draftSalesBill({ lines: [{ price: 100 }, { quantity: -1, price: 10 }] }));

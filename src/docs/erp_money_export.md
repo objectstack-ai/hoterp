@@ -27,6 +27,10 @@ Ask your accountant for the names or numbers of their accounts, and enter them. 
 
 An item group without an account takes the one of the group above. An account that is missing does not stop an export: its cell is empty, and the accountant fills it in.
 
+**When you change an account**, the new one holds for what is exported from then on. What takes back something exported still goes where that stands: a reversal, and a credit that names a line of a bill, have the
+account of that bill. Goods for stock on suppliers' bills always go to **cost of goods** as it is now. The cost journal books only what changes to the new account, so ask your accountant to move the old balance of
+stock and of *received, not billed* once.
+
 ## Making an Export
 
 1. Open **Money › Exports** and press **Make Export**.
@@ -36,6 +40,9 @@ An item group without an account takes the one of the group above. An account th
 The name of a downloaded file does not say which spreadsheet it is. Rename it when you save it.
 
 A large month takes some minutes. The status is then **Being Made**, and you can leave the page. The files can be downloaded once it says **Made**, today or in a year: they always say the same.
+
+If an export stops with an error, for example because there is no space left for files, its page says so under **What Stopped It**. HotERP tries again every minute until it is made. Until then nobody can make another
+one. An accounts manager can also give it up with **Take Back**.
 
 **What goes into it.** Every bill, credit and payment that is posted, dated through that day and in no export yet, with what was matched and written off. So nothing goes out twice, and nothing is forgotten:
 what you post later with an earlier date is in the next export.
@@ -60,11 +67,11 @@ There is a file only where there is something to say. A very long spreadsheet co
 | **Tax on …** | the tax of each bill by rate | For the tax return |
 | **Payments Received**, **Payments Made** | each payment with its money account, and what it settled | Compares them with the bank statement |
 | **Matches and Write-Offs** | which credit or payment closed which bill, and what was given up and why | Closes the same items there |
-| **Cost Journal** | what goods cost, for each month that was closed: see [below](#the-cost-journal) | Books it as one entry a month |
+| **Cost Journal** | what goods cost, for each month that was closed: see [below](#the-cost-journal) | Books each entry on its date |
 | **Invoices for QuickBooks Online**, **By Hand in QuickBooks Online** | see [below](#quickbooks-online) | |
 
-**Credits and reversals.** A credit has its amounts above zero, as on paper, and its **Kind** says *Credit*. The reversal of a document has a minus, and **Reverses** names the document. An **Undo** in the
-matches has a minus too.
+**Credits and reversals.** A credit has its amounts above zero, as on paper, and its **Kind** says *Credit*. The reversal of a document has a minus, and **Reverses** names the document. A write-off is above zero
+on a bill, and has a minus on a credit, on a deposit and on money that was paid too much. An **Undo** has the opposite sign of what it undoes.
 
 **Tax that counts as cost.** On what you buy, such tax is part of the amount of its line, and does not stand under tax.
 
@@ -72,7 +79,8 @@ matches has a minus too.
 
 ## The Cost Journal
 
-Bills say what you bought and sold. They do not say what is still on the shelf, or what was scrapped. The cost journal does: one entry for each month, with debit and credit, that comes to zero.
+Bills say what you bought and sold. They do not say what is still on the shelf, or what was scrapped. The cost journal does: one entry for each month, with debit and credit, that comes to zero. **Closed Through** says of
+which closing it is.
 
 It is made only of months that are [closed](./erp_money_closing.md). So close the month first, and then make an export through its last day. A month that is not closed gets its journal in a later export.
 
@@ -88,7 +96,12 @@ goods what the sold goods cost.
 | **Exchange Rates of Suppliers' Credits** | a credit has another exchange rate than its bill |
 | **Credited Short** | everything on a line was sent back, and the supplier did not credit all of it |
 
-**A month that was opened again.** When you reopen a month that was exported, change something and close it again, the next export has a journal with only the difference. Nothing has to be taken back. Close it again through the same day as before, or a later one, before you make the export. A closing through an earlier day gets a whole journal of its own, and the books count those days twice until the later day is closed and exported again.
+**A month that was opened again.** When you reopen a month that was exported, change something and close it again, the next export has a journal with only the difference. Nothing has to be taken back. Close it again through the same day as before, and only then through a later one, before you make the export.
+
+Months that were exported are closed again one after the other: HotERP refuses a later month while an earlier one is still open.
+
+**A closing through a day in between**, for example through 20 January when 31 January was exported before, has two entries. The first is dated 20 January. The second is the opposite and is dated 31 January, because
+the journal of that day has booked it already. Book both. The second one may lie after the day through which you export, and in a month that your accountant has closed. They then decide how to book it.
 
 ## QuickBooks Online
 
@@ -114,5 +127,5 @@ A single wrong bill needs no Take Back. Reverse it: the reversal goes into the n
 
 | Message | What to do |
 |---|---|
-| **… is still being made** or **… is still being taken back** | One export at a time is worked on. Wait a minute or two. |
+| **… is still being made** or **… is still being taken back** | One export at a time is worked on. Wait a minute or two. When the message says that it stopped with an error, its page says which. |
 | **Only the newest export can be taken back** | Take back the one that the message names first. |

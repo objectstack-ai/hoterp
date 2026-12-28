@@ -8,12 +8,14 @@
   "packageManager": "pnpm@10.33.0",
   "scripts": {
     "collect": "node scripts/collect.mjs",
-    "dev": "pnpm collect && next dev -p 4003",
-    "build": "pnpm collect && fumadocs-mdx && next build",
-    "typecheck": "pnpm collect && fumadocs-mdx && next typegen && tsc --noEmit",
+    "dev": "pnpm collect --next && next dev -p 4003",
+    "build": "pnpm build:next && pnpm check && pnpm collect && pnpm pages",
+    "build:next": "pnpm collect --next && pnpm pages",
+    "pages": "fumadocs-mdx && next build && node scripts/redirects.mjs",
+    "typecheck": "pnpm collect --next && fumadocs-mdx && next typegen && tsc --noEmit",
     "check": "node scripts/check-links.mjs",
     "preview": "wrangler dev --port 4104",
-    "release": "wrangler deploy"
+    "release": "node scripts/check-released.mjs && wrangler deploy"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.2.8",

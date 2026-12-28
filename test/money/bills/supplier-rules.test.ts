@@ -447,6 +447,48 @@ describe('Bills from suppliers, refused and allowed', () => {
     expect(await office.progress(order.lines[0])).toEqual({ billed: 400, to_bill: 0, not_here: 0 });
   });
 
+  it('a draft may name a line in another unit that was added to a reopened order: it has no price before the order is confirmed again', async () => {
+    const order = await office.bought({ lines: [{ item: 'SCREW', quantity: 100, price: 1 }] });
+    expect(await office.press('erp_purchase_order', 'erp_reopen_purchase_order', order.id, 'purchasing')).toMatchObject({ ok: true });
+    const added = await office.create('purchasing', 'erp_purchase_order_line', { purchase_order: order.id, item: office.idOf('SCREW'), warehouse: office.idOf('MAIN'), quantity: 2, unit: 'XBX', price: 40 });
+    const bill = await office.draftPurchaseBill({ lines: [{ order_line: added.id, quantity: 1 }, { order_line: added.id, quantity: 1, unit: 'XBX' }, { order_line: added.id, quantity: 1, unit: 'H87' }] });
+    const lines = (await office.rows('erp_purchase_bill_line', { purchase_bill: bill.id })).sort((one, other) => Number(one.line_number) - Number(other.line_number));
+    expect(lines.map(({ unit, base_quantity, price }) => [unit, base_quantity, price ?? null])).toEqual([['XBX', 200, null], ['XBX', 200, null], ['H87', 1, null]]);
+  });
+
+  it('is not posted when the unit holds something else on the order line by now: the line is entered again (rule 51)', async () => {
+    const order = await office.bought({ lines: [{ item: 'SCREW', quantity: 100, price: 1 }] });
+    expect(await office.press('erp_purchase_order', 'erp_reopen_purchase_order', order.id, 'purchasing')).toMatchObject({ ok: true });
+    const added = await office.create('purchasing', 'erp_purchase_order_line', { purchase_order: order.id, item: office.idOf('SCREW'), warehouse: office.idOf('MAIN'), quantity: 2, unit: 'XBX', price: 40 });
+    const box = { order_line: added.id, quantity: 1, unit: 'XBX', price: 40 };
+    const bill = await office.withPaper(await office.draftPurchaseBill({ lines: [box] }));
+    await office.unitHolds('SCREW', 'XBX', 100);
+    expect(await office.press('erp_purchase_order', 'erp_confirm_purchase_order', order.id, 'purchasing')).toMatchObject({ ok: true });
+
+    const refused = await office.postBill(bill);
+    expect(refused).toMatchObject(NOT_POSTED);
+    expect(refused.message).toMatch(/Line 1: the unit of SCREW holds 200 on this line and 100 on PO-\d+\. Delete the line and enter it again\./);
+    expect(await office.progress(added.id)).toMatchObject({ billed: 0 });
+    // Entered now, it has what the order has. What the unit holds later changes nothing.
+    const again = await office.withPaper(await office.draftPurchaseBill({ lines: [box] }));
+    await office.unitHolds('SCREW', 'XBX', 250);
+    expect(await office.postBill(again)).toMatchObject({ ok: true });
+    expect(await office.progress(added.id)).toMatchObject({ billed: 100 });
+  });
+
+  it('is not posted either when its order was confirmed before with what the unit held then', async () => {
+    const order = await office.bought({ lines: [{ item: 'SCREW', quantity: 2, unit: 'XBX', price: 40 }] });
+    const bill = await office.withPaper(await office.draftPurchaseBill({ lines: [{ order_line: order.lines[0], quantity: 1, unit: 'XBX' }] }));
+    expect(await office.press('erp_purchase_order', 'erp_reopen_purchase_order', order.id, 'purchasing')).toMatchObject({ ok: true });
+    await office.unitHolds('SCREW', 'XBX', 100);
+    // Only a line that got another unit takes what a unit holds now, also when it is changed back (rule 26).
+    for (const values of [{ unit: 'H87' }, { unit: 'XBX', price: 40 }]) expect(await office.call('purchasing', 'PATCH', `/data/erp_purchase_order_line/${order.lines[0]}`, values)).toMatchObject({ ok: true });
+    expect(await office.press('erp_purchase_order', 'erp_confirm_purchase_order', order.id, 'purchasing')).toMatchObject({ ok: true });
+    const refused = await office.postBill(bill);
+    expect(refused).toMatchObject(NOT_POSTED);
+    expect(refused.message).toMatch(/holds 200 on this line and 100 on PO-/);
+  });
+
   it('a price in another unit is dearer only when it is above the exact price of the order and above what Bill gives', async () => {
     const bill = async (line: string, price: number, discount = 0) => office.postBill(await office.withPaper(await office.draftPurchaseBill({ lines: [{ order_line: line, quantity: 1, unit: UNITS.litre, price, discount }] })));
     const ordered = async (values: { unit: string; price: number; discount?: number }) => (await office.bought({ lines: [{ item: 'OIL', quantity: 10, ...values }] })).lines[0];

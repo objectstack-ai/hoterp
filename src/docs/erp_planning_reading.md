@@ -13,7 +13,7 @@ The lists are under **Planning**. They stay as they are until the next plan: **T
 
 ## Suggestions
 
-**Suggestions to Order** and **Suggestions to Make** list what is still missing. What waits and what is late comes first.
+**Suggestions** has two views, **To Order** and **To Make**. They list what is still missing. What waits and what is late comes first.
 
 | Field | What it says |
 |---|---|
@@ -31,8 +31,8 @@ five days to get them *Order or Start On* is March 15.
 
 Drafts count. As soon as you save a purchase order, a request or a work order for something, the next plan takes it off the suggestion. It counts with the quantity on it, also when that cannot be
 confirmed: beside a draft for 2.5 of 10 pieces, 8 are suggested. So **delete drafts that nobody
-wants**, or the plan waits for them. On an order that was reopened, a larger quantity or a new
-line counts only after **Confirm** or **Release**. Only a new line on a purchase order counts at once, like any draft.
+wants**, or the plan waits for them. On an order that was reopened, a new
+line counts at once if it is a purchase order, like any draft. A larger quantity, and a new line on any other order, count only after **Confirm** or **Release**.
 
 [Accepting Suggestions](./erp_planning_accepting.md) says how to turn suggestions into orders.
 
@@ -42,7 +42,7 @@ An item that stays on **Level** and goes into planned ones learns of them only w
 
 ## Late for Customers
 
-**Late for Customers** is under **Sales** and under **Planning**. It lists each line of a sales order that will not be complete on its day.
+**Late for Customers** is under **Planning** for whoever may open the plan, and otherwise under **Sales**. It lists each line of a sales order that will not be complete on its day.
 
 | Field | What it says |
 |---|---|

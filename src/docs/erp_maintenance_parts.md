@@ -54,7 +54,7 @@ the reason of a draft to another one, HotERP empties both fields when you save.
 ## What Was Used
 
 - **Parts Taken and Brought Back** on a job lists its movements, drafts too. A machine has the same list.
-- **Parts Taken** and **Parts Brought Back** in the menu show the quantities by machine and item, in the item's base unit. What was used
+- **Parts Taken** and **Parts Brought Back** under **Maintenance › Reports** show the quantities by machine and item, in the item's base unit. What was used
   is the first less the second.
 
 Only posted movements count in the two reports. A movement that was reversed counts in neither, and its reversal does not either. Whoever may

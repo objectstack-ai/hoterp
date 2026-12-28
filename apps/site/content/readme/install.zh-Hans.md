@@ -59,7 +59,7 @@ git clone --branch v0.3.0 https://github.com/objectstack-ai/hoterp.git app
 cd app
 ```
 
-生成设置和密钥。⚠️ **请先看币种**：公司的币种如果不是人民币，把 `OS_LOCALIZATION_CURRENCY` 这一行的 `CNY` 换成你的币种，例如 `EUR` 或 `USD`。只要有人注册过，它就不能再改：成本、信用额度和所有账单的合计都按它计。
+生成设置和密钥。⚠️ **请先看币种**：公司的币种如果不是人民币，把 `OS_LOCALIZATION_CURRENCY` 这一行的 `CNY` 换成你的币种，例如 `EUR` 或 `USD`。只要有人注册过，它就不能再改：成本、信用额度和所有账单的合计都按它计。之后也请保留这一行：HotERP 从这里读取币种。
 
 ```bash
 (umask 077; cat > .env <<END

@@ -96,7 +96,7 @@ The draft says under **Approval** whether one is *Not Needed*, *Needed* or *Give
 
 | | |
 |---|---|
-| **The money was for another bill** | Open **Money › Receivable Entries**, open the entry that says **Matched** for this bill, and press **Undo**. The bill and the payment are open again. Match the right ones. To undo several, tick them in the list and press **Undo**: if one of them cannot be undone, none is, and the message says which one and why. While [large payments wait for an approval](#large-payments-wait-for-an-approval), only an accounts manager can undo it for money that was paid out: to a supplier, a deposit too, or back to a customer. |
+| **The money was for another bill** | Open **Money › Ledgers › Receivable Entries**, open the entry that says **Matched** for this bill, and press **Undo**. The bill and the payment are open again. Match the right ones. To undo several, tick them in the list and press **Undo**: if one of them cannot be undone, none is, and the message says which one and why. While [large payments wait for an approval](#large-payments-wait-for-an-approval), only an accounts manager can undo it for money that was paid out: to a supplier, a deposit too, or back to a customer. |
 | **It should not have been written off** | The same, with the entry that says **Written Off**. With the reasons *Small Difference* and *Will Not Be Paid*, only an accounts manager can undo it. |
 | **A cheque came back, or the payment never arrived** | An accounts manager opens the payment and presses **Reverse**. All bills it paid are open again. |
 

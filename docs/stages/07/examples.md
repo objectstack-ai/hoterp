@@ -175,8 +175,8 @@ Role table of part 7A.
 DESK: 20 as opening stock at 100.00 on 10 October. 6 delivered to NORTH on 10 November. 5 moved from MAIN to SHOP on 20 November. The delivery is
 reversed on 2 December and the transfer on 3 December. *Stock Summary* and *at Cost* for December, and *by Warehouse* for December.
 
-**Answer.** At start 14, sold −6, at end 20. Value: at start 1,400.00, out −600.00, at end 2,000.00. MAIN: at start 9, sold −6, moved out −5, at
-end 20. SHOP: at start 5, moved in −5, at end 0.
+**Answer.** At start 14, sold −6, at end 20. Value: at start 1,400.00, out −600.00, at end 2,000.00. MAIN: at start 9, sold −6, moved out −5,
+at end 20. SHOP: at start 5, moved in −5, at end 0.
 
 Rules 302 to 304.
 
@@ -549,12 +549,38 @@ Rules 322, 325, 326.
 ### EX-07-60 Given a blanket order, and closed without Confirm
 
 As EX-07-53, but after BA's line is chosen the order is closed instead of confirmed. The 10 are billed. In a second case the order is reopened
-after that, and confirmed.
+after the bill, and confirmed.
 
 **Answer.** Taken 0, left 100: nobody confirmed the link. The bill has the 10 at 120.00. In the second case the price is 90.00 from Confirm on,
-taken 30, left 70.
+taken 30, left 70; the bill keeps 120.00.
 
 Rules 325, 32, 51.
+
+### EX-07-181 A return is reversed on a confirmed order
+
+An order for 100 DESK is confirmed and delivered. 20 come back without a replacement, and it is reopened and confirmed as it is. An order for 20
+is confirmed. The return is reversed. The first order is reopened and confirmed as it is.
+
+**Answer.** Taken 100, 80, 100, 120. Nothing is refused; left 0; the first order takes 100 as before.
+
+Rules 325, 326.
+
+### EX-07-182 A wrong link is taken back
+
+BA is not there yet. An order for 30 DESK is confirmed at 120.00 and 12 are delivered. BA is confirmed. The order is reopened, BA's line is
+chosen, the field is emptied again, and the order is confirmed.
+
+**Answer.** Accepted. The line names none and has 120.00 by rule 28. Taken 0, left 100.
+
+Rules 324, 325, 327.
+
+### EX-07-183 A draft is given to the customer with the contract
+
+SOUTH has no blanket order. A draft of SOUTH has 10 DESK at an entered price of 110.00. Its customer is changed to NORTH, and it is confirmed.
+
+**Answer.** The line names BA's line and its price is 90.00. Taken 10, left 90.
+
+Rules 324, 327.
 
 ## Part 7C: approval of documents
 
@@ -892,8 +918,9 @@ Rules 341, 349.
 
 ### EX-07-99 The item comes later
 
-A purchase request for 2 "desk lamp" without an item and 3 DESK is approved. (a) EVE gives the lamp line the item DESK and submits. (b) It is
-submitted as it is, Purchasing sets the item LAMP on the line, EVE withdraws it and submits it again.
+The kind *purchase request* has a row with BOSS. A purchase request for 2 pieces "desk lamp" without an item and 3 DESK is approved. LAMP is a
+stock item in pieces. (a) EVE gives the lamp line the item DESK and submits. (b) It is submitted as it is, Purchasing sets the item LAMP on the
+line, EVE withdraws it and submits it again.
 
 **Answer.** (a) It asks again: nobody approved a DESK on that line. (b) Submitted: the lamp line is compared by itself, 2 and 2, with the item
 that Purchasing set, and DESK 3 and 3.
@@ -1258,6 +1285,78 @@ Stock is closed through T−1. 10 DESK → 10 NEW is posted, dated T−1.
 **Answer.** Refused.
 
 Rule 361.
+
+### EX-07-221 Undone at once, in a ring
+
+10 DESK are received at 1,000.00. 10 DESK → 10 NEW. 10 NEW → 5 DESK, reversed at once. 10 NEW → 2 DESK.
+
+**Answer.** Both average 5,000.00. DESK 2 worth 10,000.00, NEW 0 worth nothing. The reversed conversion changes nothing: *conversions* is 0.
+
+Rules 365, 370.
+
+### EX-07-222 A receipt undone at once, in a ring
+
+10 DESK are received at 1,000.00, and 5 DESK at 2,000.00, of which the receipt is reversed at once. 10 DESK → 10 NEW. 10 NEW → 2 DESK.
+
+**Answer.** DESK 2 worth 10,000.00, NEW 0 worth nothing.
+
+Rule 365.
+
+### EX-07-223 A sale undone at once, in a ring
+
+On T−1 10 DESK are received at 130.00. On T 10 DESK → 2 NEW, and 2 NEW → 3 DESK. The 3 DESK are issued as a sale, and the issue is reversed on T.
+
+**Answer.** DESK 3 worth 1,300.00, NEW 0 worth nothing. Nothing counts as sold.
+
+Rule 365.
+
+### EX-07-224 Undone, and nothing else there but the ring
+
+10 DESK are received at 100.00. 2 DESK → 3 NEW, reversed on T. 5 DESK → 5 NEW. 2 NEW → 2 DESK.
+
+**Answer.** Both average 100.00. DESK 7 worth 700.00, NEW 3 worth 300.00, and nothing is lost.
+
+Rules 365, 370.
+
+### EX-07-225 A sale brought back, and the conversion reversed later
+
+On T−1 10 DESK are received at 100.00, and 10 DESK → 10 NEW. 2 NEW are issued as a sale, and the issue is reversed on T−1. On T the conversion is
+reversed.
+
+**Answer.** DESK 10 worth 1,000.00, NEW 0 worth nothing. Nothing counts as sold on either day, and *conversions* on T is 0.
+
+Rule 370.
+
+### EX-07-226 An offcut goes back into use
+
+10 BOARD are received at 30.00. 10 BOARD → 4 LARGE with the share 1 and 2 SMALL with the share 0. 2 SMALL → 1 BOARD.
+
+**Answer.** No ring: SMALL is worth nothing, whatever BOARD costs. BOARD averages 300.00 ÷ 11. LARGE 4 worth 272.73, BOARD 1 worth 27.27, SMALL
+0. None is under *Costs missing*.
+
+Rules 363 to 365.
+
+### EX-07-227 What conversions cost
+
+On T−1 10 DESK are received at 100.00 and 10 CHAIR at 40.00; NEW and OLD were never there. On T: 1 DESK → 1 CHAIR; 2 DESK → 4 CHAIR; 4 DESK → 5
+CHAIR; 1 DESK → 6 CHAIR; 1 DESK → 1 NEW; 1 DESK → 2 CHAIR with the share 0 and 1 OLD with the share 1. The report is opened for T. Then the
+supplier's bill for the DESK, dated T−1, says 130.00, and it is opened again. Then the first conversion is reversed on T+1.
+
+**Answer.** CHAIR was worth 40.00 before.
+
+| Conversion | Came in at | Times before | Place | After the bill | Times before | Place |
+|---|---|---|---|---|---|---|
+| 1 DESK → 1 CHAIR | 100.00000 | 2.50 | 1 | 130.00000 | 3.25 | 1 |
+| 1 DESK → 6 CHAIR | 16.66667 | 0.42 | 2 | 21.66667 | 0.54 | 3 |
+| 4 DESK → 5 CHAIR | 80.00000 | 2.00 | 3 | 104.00000 | 2.60 | 2 |
+| 2 DESK → 4 CHAIR | 50.00000 | 1.25 | 4 | 65.00000 | 1.63 | 4 |
+| 1 DESK → 2 CHAIR, share 0 | 0.00000 | 0.00 | 5 | 0.00000 | 0.00 | 5 |
+
+NEW and OLD stand in the second table, each at 100.00000, then at 130.00000. Before the costing job has run, both tables are empty and the
+report says that 7 in lines are not valued yet. After the reversal the line of 1 DESK → 1 CHAIR is gone, for T and for T+1. A stock clerk
+has no button and is refused when calling the action, also one who is Purchasing. A stock manager opens it.
+
+Rule 372.
 
 ## Part 7E: shelves in a warehouse
 

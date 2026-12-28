@@ -39,7 +39,7 @@ same.
 You are told once and not every hour. A job that is given a later **Due On** is no longer overdue after the next check. If it
 becomes overdue again, you are told again.
 
-**Overdue**, a view of **All Maintenance Jobs**, lists the jobs that are overdue now.
+**Overdue**, a view of **Maintenance Jobs**, lists the jobs that are overdue now.
 
 ## When Somebody Has Left
 
@@ -53,10 +53,10 @@ Notices from then on go to the new person. Those already sent stay where they ar
 
 ## The Calendar
 
-**Calendar** shows each job on the day in **Planned For**, in the color of its status. Cancelled jobs are left out. **Assigned
+**Calendar**, a view of **Maintenance Jobs**, shows each job on the day in **Planned For**, in the color of its status. Cancelled jobs are left out. **Assigned
 To** and **Machine** above it limit it to one person or one machine.
 
-A plan makes its job only a few days before it is due. **Coming Up** shows what is further ahead: all active plans, by the day
+A plan makes its job only a few days before it is due. **Plans** opens at **Coming Up** and shows what is further ahead: all active plans, by the day
 they are due next. Plans past their date come first.
 
 ## The Reports

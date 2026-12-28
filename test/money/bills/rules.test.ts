@@ -18,6 +18,15 @@ describe('Bills to customers, refused and allowed', () => {
 
   const { sold, given, at, refused } = stepsOf(() => office);
 
+  it('a draft may name a line in another unit that was added to a reopened order: it has no price before the order is confirmed again', async () => {
+    const order = await office.ordered({ lines: [{ item: 'SCREW', quantity: 100, price: 1 }] });
+    expect(await office.press('erp_sales_order', 'erp_reopen_sales_order', order.id, 'sales')).toMatchObject({ ok: true });
+    const added = await office.create('sales', 'erp_sales_order_line', { sales_order: order.id, item: office.idOf('SCREW'), warehouse: office.idOf('MAIN'), quantity: 2, unit: 'XBX', price: 40 });
+    const bill = await office.draftSalesBill({ lines: [{ order_line: added.id, quantity: 1 }, { order_line: added.id, quantity: 1, unit: 'XBX' }, { order_line: added.id, quantity: 1, unit: 'H87' }] });
+    const lines = (await office.rows('erp_sales_bill_line', { sales_bill: bill.id })).sort((one, other) => Number(one.line_number) - Number(other.line_number));
+    expect(lines.map(({ unit, base_quantity, price }) => [unit, base_quantity, price ?? null])).toEqual([['XBX', 200, null], ['XBX', 200, null], ['H87', 1, null]]);
+  });
+
   describe('Post', () => {
     it('names every line that is wrong, and why', async () => {
       const [order, south, draft] = [await sold(), await sold(2, { with: 'SOUTH' }), await office.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 1, price: 180 }] })];
@@ -311,6 +320,20 @@ describe('Bills to customers, refused and allowed', () => {
       expect(await office.lines(byHand)).toEqual([[1, 'H87', 180, 180]]);
       const [made] = await office.made(office.billGoods(movement));
       expect(await office.lines(made)).toEqual([[2, 'H87', 180, 360]]);
+    });
+
+    it.each([[40, 20], [40, 40], [0, 0]])('is not posted when its order was confirmed again with another number since: a box at %d, then at %d', async (before, after) => {
+      const order = await office.ordered({ lines: [{ item: 'SCREW', quantity: 4, unit: 'XBX', price: before }] });
+      const bill = await office.draftSalesBill({ lines: [{ order_line: order.lines[0], quantity: 1, unit: 'XBX' }] });
+      expect(await office.press('erp_sales_order', 'erp_reopen_sales_order', order.id, 'sales')).toMatchObject({ ok: true });
+      await office.unitHolds('SCREW', 'XBX', 100);
+      // Only a line that got another unit takes what a unit holds now, also when it is changed back (rule 26).
+      for (const values of [{ unit: 'H87' }, { unit: 'XBX', price: after }]) expect(await office.call('sales', 'PATCH', `/data/erp_sales_order_line/${order.lines[0]}`, values)).toMatchObject({ ok: true });
+      expect(await office.press('erp_sales_order', 'erp_confirm_sales_order', order.id, 'sales')).toMatchObject({ ok: true });
+      await office.receive('MAIN', [{ item: 'SCREW', quantity: 400 }]);
+      expect(await office.tried('sales', { with: 'NORTH', lines: [{ for: order.lines[0], quantity: 4, unit: 'XBX' }] })).toMatchObject({ ok: true });
+      await refused(bill, /Line 1: the unit of SCREW holds 200 on this line and 100 on SO-\d+\. Delete the line and enter it again\./);
+      expect(await office.progress(order.lines[0])).toEqual({ billed: 0, to_bill: 400 });
     });
 
     it('is what the unit held when the order was confirmed or the movement posted, whatever it holds now (rule 51)', async () => {

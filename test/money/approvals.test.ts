@@ -991,6 +991,30 @@ describe('Approvals', () => {
       expect(await pays(950)).toMatchObject(POSTED);
     });
 
+    it('a line that was added to a reopened order in another unit adds nothing until the order is confirmed again', async () => {
+      await office.create('masterData', 'erp_item_unit', { item: office.idOf('DESK'), unit: 'XBX', base_units_per_unit: 4 });
+      await above({ payments: 10000 });
+      const order = await bills.bought({ lines: [{ item: 'DESK', quantity: 2, price: 10 }] });
+      const pays = (amount: number) => out.draftPayment({ amount, lines: [{ order: order.id, amount }] });
+      const [before, high] = [await pays(20), await pays(30)];
+      expect(await office.press('erp_purchase_order', 'erp_reopen_purchase_order', order.id, 'purchasing')).toMatchObject(POSTED);
+      await office.create('purchasing', 'erp_purchase_order_line', { purchase_order: order.id, item: office.idOf('DESK'), warehouse: office.idOf('MAIN'), quantity: 2, unit: 'XBX', price: 4 });
+      await change('erp_purchase_order_line', order.lines[0], { unit: 'XBX', quantity: 5, price: 40 }, 'purchasing');
+
+      const kept = async (draft: Awaited<ReturnType<typeof pays>>) => Number((await office.rows(`${PAYMENT}_line`, { id: draft.lines[0] }))[0].approved_above_order);
+      // Saved now, and a draft that was there before.
+      for (const [draft, more] of [[await pays(20), 0], [await pays(30), 10], [before, 0], [high, 10]] as const) {
+        const { data } = await ask('accountsManager', 'GET', `${PAYMENT}_line?filter=${encodeURIComponent(JSON.stringify({ supplier_payment: draft.id }))}&select=line_number,left_in_advance,above_order_now`) as { data: { records: Record<string, unknown>[] } };
+        expect(data.records.map(({ left_in_advance, above_order_now }) => [left_in_advance, above_order_now])).toEqual([more ? [20, more] : [null, null]]); // nothing is said on a draft that needs no approval
+        expect(await approve(draft)).toMatchObject(more ? POSTED : { ok: false, status: 409 });
+        expect(await kept(draft)).toBe(more);
+      }
+      expect(await office.press('erp_purchase_order', 'erp_confirm_purchase_order', order.id, 'purchasing')).toMatchObject(POSTED);
+      // 5 boxes at 40.00 and 2 at 4.00.
+      expect(await out.postPayment((await pays(208)).id)).toMatchObject(POSTED);
+      expect(await out.postPayment((await pays(0.01)).id)).toMatchObject(REFUSED);
+    });
+
     it('a deposit that is paid back can be paid once more, and a closed order leaves what came', async () => {
       await above({ payments: 10000 });
       const order = await bills.bought({ lines: [{ item: 'DESK', quantity: 10, price: 100 }] });

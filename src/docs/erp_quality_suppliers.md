@@ -10,7 +10,7 @@ Three reports say whose goods cause trouble, at which operation your own worksho
 
 ## How Good a Supplier Is
 
-**Supplier Quality**, under **Quality**, has a row for each supplier, item and month:
+**Supplier Quality**, under **Quality › Reports**, has a row for each supplier, item and month:
 
 | Column | Meaning |
 |---|---|
@@ -61,7 +61,7 @@ When goods are held, one person gets a notice, under the bell. It says what is h
 - Nobody is told what they held themselves.
 - **When that person has left**, or their account is banned, the owner and the administrators get the notice instead, and it says so. Choose
   somebody else in the plan, or another **Keeper** of the warehouse.
-- Nobody is told that goods wait: **To Inspect** lists them.
+- Nobody is told that goods wait: **Inspections** lists them.
 - **Nothing rings a phone.** A notice shows when HotERP is open. When it is urgent, call.
 - If the server stops at the very moment goods are held, the notice can be lost. The goods are held all the same, and stand in **Held Goods**.
 
