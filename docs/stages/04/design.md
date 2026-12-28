@@ -255,12 +255,16 @@ stage 1. A reversal cannot be reversed.
      are served one after the other; on two orders both can be offered the same stock, and posting stops the second. **Fill in Batches** (rule
      17) works on such a draft.
 113. **Return** on a released order makes a draft return for the order's warehouse for materials, with a line for each material and batch
-     of which more was issued than returned, and that quantity in it, less what other draft returns for the order hold of it (a line without a
-     material counts as in rule 112, and for nothing where Post would find no material for it, because on none so much of that batch is out),
-     to be lowered or deleted. Nothing left, no draft: the user is told which drafts hold it, or that nothing is out. An order that names no
-     warehouse for materials gets one draft for each warehouse its materials name, as in rule 112, in the order in which the materials first
-     name them. Taken materials can be returned too, on lines added by hand. After every posting, no material and no batch of it is ever used
-     less than zero.
+     of which more was issued than returned, and that quantity in it, less what other draft returns for the order hold of it (a line
+     without a material counts as in rule 112, and for nothing where Post would find no material for it, because on none so much of that
+     batch is out), to be lowered or deleted. Nothing left, no draft: the user is told which drafts hold it, or that nothing is out. An
+     order that names no warehouse for materials gets one draft for each warehouse its materials name, as in rule 112, in the order in
+     which the materials first name them. Taken materials can be returned too, on lines added by hand. After every posting, no material and
+     no batch of it is ever used less than zero, and no return in force has brought back more of an item and batch than had left for the
+     order up to its day, that whole day counted, less what other returns up to then brought back. What was reversed counts as never having
+     left or come back, whatever the date of the reversal. So Post refuses a return, and the reversal of an issue or of a report, that
+     makes such a return of itself or of another one. The message names that return, its day, and how much had left up to then: a return
+     gets the right date or quantity, and before such a reversal the return is reversed.
 
 ### Reporting
 
@@ -405,8 +409,9 @@ amount below is rounded half away from zero to the decimals of the organization'
      4A on. A return comes back by rule 79: at what everything of that item and batch that left for the order on earlier days was worth,
      shared over what comes back; what was issued on the same day comes back at that day's average, worked out by the second step of rule
      78. Where a return brings back an item, of one batch, that left for the order on that day and on earlier days, what left on that day
-     comes back first, up to that quantity, and the rest by rule 79. A reversed report and its reversal count for nothing, and so do a
-     reversed return and its reversal. Scrapped pieces have no value: the good ones carry what they cost.
+     comes back first, up to that quantity, whether it was posted before the return or after it, and the rest by rule 79. A reversed report
+     and its reversal count for nothing, and so do a reversed return and its reversal. Scrapped pieces have no value: the good ones carry
+     what they cost.
 130. Until its order is finished, a report of the last operation is valued at an *expected* cost. At the end of its first run after a
      Release the job works out two amounts for the whole order and keeps them, with the *to make* of that Release, as the order's newest:
      *material*, the sum over the materials of *required* at the item's average as that run leaves it, and *work*, the sum over the
@@ -426,7 +431,8 @@ amount below is rounded half away from zero to the decimals of the organization'
      added.
 132. If nothing was made when the order is finished, its cost is a loss in production and is listed as such. Until an order is finished,
      the difference between what it cost so far and what its reports that are not reversed are valued at is its *work in progress*, and is
-     listed too. On an order that was finished before, it can be below zero until the next Finish.
+     listed too. On an order that was finished before, it can be below zero until the next Finish. What a reversed return of a work order
+     came in at, less what its reversal left at, is on no order. It is listed beside the losses in production, on a line of its own.
 133. The job values an item after the items it was made from. It takes that order from the work orders that used or made something on
      the day or are settled on it, not from the bills. Where items go round in a circle on one day, as in rework, what the circle's work
      orders used of its items is valued first, at the average those items had at the end of the day before; an item that had no stock

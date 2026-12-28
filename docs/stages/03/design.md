@@ -530,12 +530,12 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     comes in at what they left at. A return from a work order that is reversed is worth from then on what rule 78 says of a
     return from a customer that is reversed, and neither it nor its reversal counts in what the order has cost. So an order
     whose issued and taken materials are all reversed or brought back has cost nothing for them, as long as nothing came
-    back beyond what had left; only where goods come in on the day they left can some cents remain, because each line is
-    rounded by itself (rule 78). What comes back beyond what had left up to then, because the return is dated before an
-    issue or a report that is posted already, or before one of them was reversed, comes in at the average of its own day, by
-    the second step of rule 78, on one line together with what left on that day (rule 129) and rounded once with it; it
-    counts as come back, with its value, for every later return, whose share is never less than nothing. When it comes in at
-    zero, because there was neither stock nor a last known cost, it is not listed under *Costs missing*.
+    back beyond what had left up to then; only where goods come in on the day they left can some cents remain, because each
+    line is rounded by itself (rule 78). Rule 113 refuses what would bring back more than had left up to then. Where that
+    was posted before the rule was there, what comes back beyond it comes in at the average of its own day, by the second
+    step of rule 78, on one line together with what left on that day (rule 129) and rounded once with it; it counts as come
+    back, with its value, for every later return, whose share is never less than nothing. When it comes in at zero, because
+    there was neither stock nor a last known cost, it is not listed under *Costs missing*.
 80. **The costing job** runs every ten minutes and brings the value rows of kind *average* to what rules 77 to 79 give, by adding
     the difference. For each item it starts at the earliest date of a document posted since the item was last valued, and brings
     every day from there on to the state of rule 73. What it writes depends on the documents alone, not on when it ran or on what
