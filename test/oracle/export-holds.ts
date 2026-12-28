@@ -1,13 +1,15 @@
 /** What holds for exports whatever happened before them (rules 90 and 91), for the rows of the app as well as for those of the model. */
 import { outOfBalance } from './cost-holds';
-import { parseDecimal } from './decimal';
-import type { Model } from './model';
+import { formatDecimal, parseDecimal } from './decimal';
+import type { Journal, Model } from './model';
 import type { MoneyBooks } from './money-holds';
 import type { Day } from './stock';
 
 const number = (value: string) => parseDecimal(value)!;
 type Matched = Pick<ReturnType<Model['money']['matches']>[number], 'number' | 'items' | 'date' | 'undone'>;
 type Sheets = ReturnType<Model['money']['exported']>;
+const opposite = (lines: Journal['lines']) => Object.fromEntries(Object.entries(lines).map(([account, amount]) => [account, formatDecimal(-number(amount))]));
+const sameLines = (a: Journal['lines'], b: Journal['lines']) => [...Object.keys(a), ...Object.keys(b)].every((account) => number(a[account] ?? '0') === number(b[account] ?? '0'));
 
 /** What does not hold, in words. `sheets`: those of every export that is not taken back, in the order in which they were made. */
 export function brokenExports(sheets: Sheets[], { items, bills }: Pick<MoneyBooks, 'items' | 'bills'>): string[] {
@@ -56,9 +58,19 @@ export function brokenExports(sheets: Sheets[], { items, bills }: Pick<MoneyBook
       say(!matches.some((one) => one.match === match && !one.isUndo && one.date.slice(0, 7) === date.slice(0, 7)), `match ${match} and its Undo are of one month and in the same export`);
     }
     for (const journal of journals) say(outOfBalance(journal) === '0', `the journal of ${journal.through} is out of balance by ${outOfBalance(journal)}`);
-    closed.push(...journals.map(({ through }) => through));
-    say(journals.every(({ through, date }, at) => at === 0 || (date === undefined ? journals[at - 1].through < through : journals[at - 1].through === through && date > through)),
-      `journals of ${closed.join(', ')} are not in order`);
+    // Rule 91: oldest first, and a closing through a day in between has a second entry, the opposite of its first, on the next later day that had a journal.
+    const firsts = journals.filter(({ date }) => date === undefined);
+    say(firsts.every(({ through }, at) => at === 0 || firsts[at - 1].through < through), `journals of ${firsts.map(({ through }) => through).join(', ')} are not in order`);
+    const due = firsts.flatMap((first) => {
+      const later = closed.includes(first.through) ? undefined : closed.filter((day) => day > first.through).sort()[0];
+      closed.push(first.through);
+      return later === undefined ? [first] : [first, { through: first.through, date: later, lines: opposite(first.lines) }];
+    });
+    const shown = (some: Journal[]) => some.map(({ through, date }) => (date === undefined ? through : `${through} on ${date}`)).join(', ');
+    say(shown(journals) === shown(due), `there are journals of ${shown(journals)}, and not of ${shown(due)}`);
+    journals.forEach(({ through, date, lines }, at) => {
+      if (date !== undefined && at < due.length) say(sameLines(lines, due[at].lines), `the second entry of ${through} is not the opposite of the first`);
+    });
   }
   return found;
 }
