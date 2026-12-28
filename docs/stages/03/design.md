@@ -290,11 +290,11 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     bill that is paid, or a credit that is paid back, could be opened and paid a second time, and nobody would be asked.
     Anybody else is refused: the message says that the accounts manager undoes this match, and nothing changes. When several
     matches or write-offs are ticked, all are undone or none: if any of them is refused, for whatever reason, none is undone,
-    and the message names each one that is refused and says why. The two entries of one match are one match, also when both
-    are ticked. Every other match is undone as before, for example that of a bill with a credit, also when such a payment used
-    the credit (rule 62), and that of a bill with money that came in. The match of a document with its reversal cannot be
-    undone, and an open item of a reversed document takes no other match, payment line or write-off. So on no day is an item
-    open for more than its amount, or with the other sign.
+    and the message names those that are refused and says why, at most five of them and then how many more there are. The two
+    entries of one match are one match, also when both are ticked. Every other match is undone as before, for example that of
+    a bill with a credit, also when such a payment used the credit (rule 62), and that of a bill with money that came in. The
+    match of a document with its reversal cannot be undone, and an open item of a reversed document takes no other match,
+    payment line or write-off. So on no day is an item open for more than its amount, or with the other sign.
 67. When a bill with *use deposits* is posted, the open deposits of each order on it are matched with it, oldest first by date and
     number, up to the amounts of that order's lines with their tax, and never more than the bill has open. The orders are taken in
     the order of their first line on the bill. Lines without goods count for the order when the bill has only one. So a deposit is
