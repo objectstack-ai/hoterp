@@ -421,16 +421,18 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     the acceptance away. Post compares again: a line that differs by no more needs nobody, and one that differs by more or
     in another way, for example because another bill was posted meanwhile, is refused and named, and needs *Accept
     difference* once more. A lower price on the line needs nobody.
-72. A supplier's credit follows rule 57. Tax typed over to match the paper (rule 69) changes what is owed, not what is left of the
-    bill line's tax; when the credit names several bills, the typed tax is shared over the lines of its rate as in rule 53. Its
-    date is the paper's and need not wait for the goods to go back. With quantity it is at most billed − net received. Goods of
-    a receipt or a stock movement that was reversed count as not received, so a credit with quantity can take them, also for a
-    purchase without an order; its amount is worked out as for every credit with quantity (rules 57 and 69), from what the
+72. A supplier's credit follows rule 57. Tax typed over to match the paper (rule 69) changes what is owed, not what is left of
+    the bill line's tax; when the credit names several bills, the typed tax is shared over the lines of its rate as in rule 53.
+    Its date is the paper's and need not wait for the goods to go back. With quantity it is at most billed − net received. Goods
+    of a receipt or a stock movement that was reversed count as not received, so a credit with quantity can take them, also for
+    a purchase without an order; its amount is worked out as for every credit with quantity (rules 57 and 69), from what the
     credits before it have left of the bill line. **Credit** proposes less: billed − net received − *open* − what other draft
     credits hold, never below zero, newest bill line first as in rule 58, so nothing for goods that are still to come or to be
     replaced. The unit of the quantity, and *Credit* and *Price Only* on a posted bill, are as in rule 58. For goods that were
     sent back by a stock movement, and not by a return that names their receipt, it is *price only* and the bookkeeper marks it
-    *for goods sent back*. Such a credit changes no cost (rule 74): the goods have left at the average.
+    *for goods sent back*. Only a line that is *price only* and names a bill line of a stock item can have that mark. Saving
+    takes it off any other line, such as one for a service or one with a category, and where such a line has it from before it
+    counts for nothing. A credit with the mark changes no cost (rule 74): the goods have left at the average.
 
 **What goods cost**
 
@@ -639,7 +641,7 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
       can differ from what the closing stored, and the page of that period says so;
     - billed to customers and by suppliers, less credits, without tax: the sum of the lines' company amounts (rule 55); tax per
       rate, that of customers and that of suppliers apart, each bill's tax of a rate converted once; of the amounts, credited by
-      suppliers for goods: their credit lines *with quantity* for stock items and those marked *for goods sent back*. *Opening*
+      suppliers for goods: their credit lines for stock items that are *with quantity* or marked *for goods sent back*. *Opening*
       items stand on a line of their own, and so does the cost of suppliers' bills *settled outside*, before credits;
     - money received and paid per money account, in its currency; write-offs per reason and currency, not converted;
     - receivables and payables at the end, per currency, and beside them, not in them, the deposits of customers and those paid to

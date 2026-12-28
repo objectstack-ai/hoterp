@@ -1628,3 +1628,22 @@ lines and presses *Order*.
 another item on it or closes the request, or BOLT is made active again and ordered.
 
 Rule 47.
+
+### EX-02-150 Requested once, ordered twice
+
+A submitted request has a line of 10 DESK. Order A has 10 for it, by *Order*, and is confirmed. Somebody writes order B by hand, 10 DESK for the
+same request line, and a third draft, C, has 4 for it.
+
+| | What | Answer |
+|---|---|---|
+| 1 | *Confirm* on B | refused: 10 were requested and order A has ordered 10; the draft C asks for 4 |
+| 2 | B is ticked in the list and confirmed there | not confirmed; the answer names B |
+| 3 | *Confirm* on B with *Confirm anyway* | confirmed. *Ordered* on the request line is 20, open 0 |
+| 4 | B is reopened, its price is changed, *Confirm* | confirmed, nothing is asked |
+| 5 | B is reopened, its quantity is raised to 12, *Confirm* | refused as in row 1 |
+
+In another case A has 6 and B 4: B is confirmed and nothing is asked. In another A has 12 and there is no other order: A is confirmed and nothing
+is asked. In another A was closed with 7 received: B with 3 is confirmed, B with 4 is refused. In the last A and B, 10 each, are both drafts and
+are confirmed at the same moment: one is confirmed, the other is refused and the message names the first.
+
+Rule 46 and the order of writes.

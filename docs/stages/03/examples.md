@@ -2727,3 +2727,12 @@ As EX-03-239 after row 2: the draft of 12,000.00 for order A was approved, and t
 | 3 | *Approve payments above* is emptied, and the accounts manager opens it again | the page says nothing of all this |
 
 Rule 95.
+
+### EX-03-251 The mark on what is not goods
+
+In one month MILL credits three amounts, all *price only*, and the bookkeeper ticks *for goods sent back* on each: 100.00 on a bill line of 5
+DESK, 40.00 on a bill line of TRANSPORT, a service, and 30.00 on a line that names no bill line, with the category freight.
+
+**Answer.** After saving only the line of DESK has the mark. Credited by suppliers 170.00, of that for goods 100.00.
+
+Rules 72, 89.

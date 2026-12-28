@@ -1579,3 +1579,22 @@ The issue of T−5 is reversed on T; then the return is, and then the issue.
 The order has used 10.
 
 Rules 113, 120.
+
+### EX-04-149 Ten desks count as ten (4C)
+
+As EX-04-60. In another case Check 4 is reversed before Finish.
+
+**Answer.** The value rows of the two reports after Finish:
+
+| Row | Quantity | Amount |
+|---|---|---|
+| Check 6, material | 6 | 180.00 |
+| Check 6, work | 0 | 52.20 |
+| Check 4, material | 4 | 120.00 |
+| Check 4, work | 0 | 34.80 |
+| added to Check 6, material and work | 0 and 0 | 3.00 and 2.52 |
+| added to Check 4, material and work | 0 and 0 | 2.00 and 1.68 |
+
+Together 10 pieces and 396.20. In the other case the quantities add up to 6: the row that takes back the material of Check 4 has −4.
+
+Rules 130, 131.

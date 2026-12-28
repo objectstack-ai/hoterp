@@ -420,10 +420,12 @@ amount below is rounded half away from zero to the decimals of the organization'
      *material*, the sum over the materials of *required* at the item's average as that run leaves it, and *work*, the sum over the
      reported operations of planned minutes at the work center's rate of that moment. Each summand is rounded. When the job first meets a
      report of the last operation that has good pieces, also one of an order finished meanwhile, the report gets two rows of the value
-     ledger, of the kinds *material* and *work*: the newest amount × its good pieces ÷ the *to make* kept with it, rounded once. A report
-     whose order has no amounts yet is valued in the same run, after they are worked out. These rows stay until a Finish, also while the
-     order is reopened. They alone depend on when the job ran; Finish settles them. A material without a value counts as zero, and the
-     order says so.
+     ledger, of the kinds *material* and *work*: the newest amount × its good pieces ÷ the *to make* kept with it, rounded once. The row
+     *material* has the good pieces as its quantity and is written also when its amount is zero, and so has the row that takes it back when
+     the report is reversed, below zero; every other row of a report has the quantity zero, of the kind *work* or *outside* (rule 292) or
+     added by a Finish. So the rows of a report add up to its pieces once. A report whose order has no amounts yet is valued in the same
+     run, after they are worked out. These rows stay until a Finish, also while the order is reopened. They alone depend on when the job
+     ran; Finish settles them. A material without a value counts as zero, and the order says so.
 131. When the order has been finished, the job settles it, dated the day of Finish. For *material* and for *work*, each report of the
      last operation that is not reversed and has good pieces is to carry what the order cost × its good pieces ÷ all good pieces,
      rounded, and the one of them posted last takes what rounding leaves. The job adds to each the difference between that and what it
