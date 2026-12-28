@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { MonthInFigures } from '../../src/logic/accounts/month-in-figures';
+import { dayAfter } from '../../src/logic/accounts/closed';
 import { deliveredNotBilled } from '../../src/logic/accounts/not-billed';
 import type { Ctx } from '../../src/logic/context';
 import { day } from '../fixtures/stock-company';
@@ -206,6 +207,49 @@ describe('Closing the accounts', () => {
       for (const n of [30, 5, 30]) await through(n);
       expect(await billed()).toEqual([[null, january(5), 0], [january(6), january(30), 100], [january(6), january(30), 100]]);
     });
+  });
+
+  it('a story of closings, reopenings and bills alone: each bill is in one month that counts, beside those of another company', async () => {
+    // The stories with goods never close a day between the one that was opened to and the one before it: rule 89.
+    let seed = 7;
+    const upTo = (n: number) => (seed = (seed * 16_807) % 2_147_483_647) % n;
+    await room.closeThrough(day(-1));
+    /** Written from rule 89 alone: opening to a day takes away the months that end after it. */
+    const months: string[] = [];
+    const bills: { date: string; amount: number }[] = [];
+    const between = (from: string | null, through: string) => bills.filter(({ date }) => (!from || date > from) && date <= through).reduce((sum, { amount }) => sum + amount, 0);
+    let now: string | null = null;
+    let closedInBetween = 0;
+    for (let step = 1; step <= 36; step++) {
+      const on = day(-1 - upTo(12));
+      const before = months.at(-1) ?? null;
+      if (upTo(3) === 0) {
+        const bill = await room.postBill(await room.draftSalesBill({ bill_date: on, lines: [{ quantity: 1, price: step }] }));
+        if (now && on <= now) expect(bill).toMatchObject({ code: 'ACCOUNTS_CLOSED' });
+        else expect(bills.push({ date: on, amount: step }) && bill).toMatchObject({ ok: true });
+      } else {
+        const { data } = await room.closeAccounts(on);
+        if (on === now) expect(data).toEqual({ already: on });
+        else if (now && on < now) {
+          expect(data).toEqual({ reopened: on });
+          while (months.length && months.at(-1)! > on) months.pop();
+        } else {
+          expect(data).toMatchObject({ closed: on });
+          const { from, customers } = (await room.months()).at(-1)!;
+          expect([from, Number(customers.billed)]).toEqual([before && dayAfter(before), between(before, on)]);
+          if (now && before !== now) closedInBetween++;
+          months.push(on);
+        }
+        now = on;
+        // Another company closes its accounts too, with a higher number and later days.
+        await room.stack.seed('erp_accounts_closing', [{ organization_id: 'another', turn: 1_000 + step, closed_through: day(-upTo(3)), reopens: false }]);
+      }
+      const { from, customers } = await room.running();
+      expect([from, Number(customers.billed)]).toEqual([months.length ? dayAfter(months.at(-1)!) : null, between(months.at(-1) ?? null, day())]);
+    }
+    expect(closedInBetween).toBeGreaterThan(2);
+    // It has no figures to look at.
+    for (const { id } of await room.rows('erp_accounts_closing', { organization_id: 'another' })) await room.stack.kernel.getService<any>('objectql').delete('erp_accounts_closing', { where: { id }, context: { isSystem: true } });
   });
 
   it('EX-03-240, row 3 of the second case: what was exported and is open again is closed first, the earliest day before the others', async () => {
