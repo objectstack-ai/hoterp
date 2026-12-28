@@ -1,15 +1,16 @@
 /** The worked examples of docs/stages/06-quality/examples.md, on the model. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  bought, countOf, deliver, draftOf, free, issue, line, model, move, OK, onDay, onHand, receive, refusedBy, reserved, rows, sell, sendBack, sold, T, takeBack, using,
+  bought, countOf, deliver, draftOf, free, issue, line, model, move, OK, onDay, onHand, receive, refusedBy, reopen as reopenSales, reserved, rows, sell, sendBack, setLine, sold, T, takeBack, using,
 } from './bench';
 import { begin as beginWithCosts } from './cost-bench';
 import { bringBack, change, did, issueFor, material, recipe, reopen, step, stock, toMake, undo, without } from './making-bench';
 import type { Workshop } from './maintenance';
 import type { Model } from './model';
+import { beginMoney, billed } from './money-bench';
 import { allowedOutcomes, type Deed } from './orders';
 import { beginOutside, BRIGHT, coating, receiveWork } from './outside-bench';
-import { ANA, arrives, beginQuality, beginWorkshop, came, CLERK, decide, fill, finish, has, INSPECTOR, lastDocument, left, lookAt, MILL, now, ok, own, paintBill, PANEL_PLAN, pass, person, putAside, QUICK, reject, statusOf, THICKNESS, undoMovement, withCaliper } from './quality-bench';
+import { ANA, arrives, beginQuality, beginWorkshop, came, CLERK, decide, fill, finish, furnishQuality, has, INSPECTOR, lastDocument, left, lookAt, MILL, now, ok, own, paintBill, PANEL_PLAN, pass, person, putAside, QUICK, reject, statusOf, THICKNESS, undoMovement, withCaliper } from './quality-bench';
 
 beforeEach(beginQuality);
 
@@ -1338,5 +1339,45 @@ describe('added after the acceptance', () => {
     expect(takeBack('R')).toMatchObject({ rule: 216, tookFromHold: taken, onlyReturn: true });
     ok(sendBack('R', [[1, 4]]));
     expect(onHand('LEG')).toBe('0');
+  });
+
+  it.each([false, true])("EX-06-216 a customer's return that cannot be taken back, a replacement wanted: %s", (replacement) => {
+    beginMoney();
+    furnishQuality(model);
+    ok(model.quality.setItemPlans('PANEL', { returned: 'LOOK' }));
+    const goods = { order: 'N', line: 1 };
+    // Net delivered, billed, to bill and open.
+    const stands = () => {
+      const { delivered, returned, open } = line('N');
+      const net = Number(delivered) - Number(returned);
+      const billedSoFar = Number(model.money.billed(goods));
+      return [net, billedSoFar, Math.max(0, net - billedSoFar), Number(open)];
+    };
+    has([['PANEL', 10]]);
+    sold('N', [['PANEL', 10]]);
+    ok(deliver([['N', 1, 10]], { id: 'D' }));
+    billed('N');
+    expect(stands()).toEqual([10, 10, 0, 0]);
+    const [inspection] = ok(sendBack('D', [[1, 4, { replacement }]], { id: 'B' })).inspections!;
+    const hold = reject(inspection, 4);
+    without('A', 'DESK', 1, [{ ...LEGS(4), item: 'PANEL' }]);
+    const taken = rework(hold, 4);
+    ok(model.making.proposeReturn('A', 'C'));
+    ok(model.making.postIssue('C'));
+    ok(decide(hold, 'Use as Is', 4));
+    expect(takeBack('B')).toMatchObject({ ok: false, rule: 216, tookFromHold: taken });
+    expect(undo(taken)).toMatchObject({ rule: 214, returnedBy: ['C'] });
+    expect(undo('C')).toEqual(refusedBy(214));
+
+    expect([onHand('PANEL'), stands()]).toEqual(['4', [6, 10, 0, replacement ? 4 : 0]]);
+    if (!replacement) {
+      reopenSales('N');
+      expect(setLine('N', 1, { quantity: 14 })).toEqual(OK);
+      expect(model.confirm('N')).toEqual(OK);
+      expect(stands()).toEqual([6, 10, 0, 4]);
+    }
+    ok(deliver([['N', 1, 4]]));
+    expect([onHand('PANEL'), stands()]).toEqual(['0', [10, 10, 0, 0]]);
+    expect(model.money.bill('sales', ['N'], 'again')).toMatchObject({ ok: true, made: [] });
   });
 });

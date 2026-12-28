@@ -160,7 +160,10 @@ describe('random stories with work orders', () => {
         const nothing = { ok: true, made: [] };
         if (step.do === 'make missing') expect(model.making.makeMissing(step.order, 'again'), JSON.stringify(step)).toMatchObject(nothing);
         if (step.do === 'request materials') {
-          expect(model.requestMissing(step.order, 'again'), JSON.stringify(step)).toEqual(nothing);
+          // Rule 128: it names every draft that asks for a part, that of the first press among them.
+          const { drafts = [], ...rest } = model.requestMissing(step.order, 'again') as Extract<Answer, { ok: true }>;
+          const asking = new Set([...(answer.drafts ?? []), ...(answer.partly ?? []), ...answer.made!]);
+          expect({ ...rest, drafts: [...drafts].sort() }, JSON.stringify(step)).toEqual({ ...nothing, drafts: [...asking].sort() });
           expect(model.making.makeMissing(step.order, 'again'), JSON.stringify(step)).toMatchObject(nothing);
         }
         if (step.do === 'make low' || step.do === 'request low') expect(model.making.makeLow(step.levels, 'again'), JSON.stringify(step)).toMatchObject(nothing);
@@ -195,7 +198,7 @@ describe('random stories with work orders', () => {
       'make low: a request or purchase order asks for it', 'order low: a draft work order asks for it', 'request low: a draft work order asks for it', 'make low, rule role',
       'make missing on a sales order: one', 'make missing on a work order: one', 'make missing on a sales order: nothing', 'make missing on a work order: nothing', 'make missing: no active bill',
       'make missing, rule 128', 'make missing, rule role', 'make missing: a draft work order asks for it', 'make missing: a request or purchase order asks for it',
-      'request materials: something that can be made', 'request materials: one', 'request materials: nothing', 'request materials, rule 128', 'submit materials request', 'withdraw materials request',
+      'request materials: a draft work order asks for it', 'request materials: a request or purchase order asks for it', 'request materials: something that can be made', 'request materials: one', 'request materials: nothing', 'request materials, rule 128', 'submit materials request', 'withdraw materials request',
       'delete materials request', 'something made for somebody is reported',
     ];
     expect(all.filter((name) => !met.has(name))).toEqual([]);
