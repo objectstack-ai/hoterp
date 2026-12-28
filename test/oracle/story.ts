@@ -329,7 +329,8 @@ export function story(options: StoryOptions): AnyStep[] {
       moments.push(now());
       steps.push(step);
     }
-    return answer;
+    // Rule 46: most that are asked whether it was meant say yes.
+    return step.do === 'confirm' && 'order' in step && !answer.ok && answer.orderedTwice && chance(0.7) ? tell({ ...step, anyway: true }) : answer;
   };
 
   let documents = 0;
