@@ -6,15 +6,25 @@ product owner's decisions of 2026-12-24: 「全部生成静态页面，不跑服
 ```bash
 cd apps/site
 pnpm install
-pnpm dev      # http://localhost:4003
-pnpm build && pnpm check   # what CI runs: builds the site, then follows every link
+pnpm dev      # http://localhost:4003, with the texts as they stand here
+pnpm build && pnpm check   # what CI runs: builds the texts of this directory and follows every link, then builds what is published
 pnpm preview  # http://localhost:4104, the built files as Cloudflare serves them
 ```
+
+**The documentation is that of the released version.** `pnpm build` takes every page under `/docs` from the tag of the version in `package.json`, `v0.3.0` for
+example: the manual, the sections of the README, `content/`. So a change of them on `main` goes live with the next release, and nobody reads about
+what they cannot install yet. The home page, the state of the stages, the quotation at the top of the README, the release notes and the code of the site come from `main`,
+and go live with the next publication. `pnpm dev`, and the first half of `pnpm build`, show the texts of `main`, so that a mistake in them is found in their own pull request.
+In the pull request of a release the tag is not there yet; both halves then show `main`.
+
+**A mistake in a published page** is corrected on `main`. When the correction also holds for the released version and should not wait, name it in `corrections.json`, under that
+version: the full commit of `main` that holds the right text, and the files, directories or sections of the README to take from it. Look first that the page has nothing at that
+commit that the released version does not have. The next version takes nothing from the list, and its pull request may empty it.
 
 It is a project of its own, with its own lockfile. HotERP is installed and built without it.
 
 **Write a text where it belongs, not here.** `scripts/collect.mjs` takes the manual from `src/docs/`, trying and installing from the
-[README](../../README.md), the stages from the [roadmap](../../docs/ROADMAP.md) and the screenshots from `docs/images/`. Only the home page
+[README](../../README.md), the release notes from the [changelog](../../CHANGELOG.md), the stages from the [roadmap](../../docs/ROADMAP.md) and the screenshots from `docs/images/`. Only the home page
 (`lib/home/`), the first page of the documentation (`content/index.md`), the words around the
 import templates (`content/templates.md`) and the pages for whoever runs the server (`content/run/`) or changes HotERP (`content/make/`)
 are written in this directory. After a new page in `src/docs/`, nothing has to be done here.
@@ -35,7 +45,8 @@ The home page is there in English (`/`) and in Simplified Chinese (`/zh-Hans`). 
 of a stage or another text it takes from the README or the roadmap, and names the text.
 
 The documentation is there twice as well, `/docs` and `/zh-Hans/docs`, with the same pages. The Chinese text of a page stands beside the English one as
-`<page>.zh-Hans.md`, here in `content/` as in `src/docs/`; for the pages that come from the README it is `content/readme/<page>.zh-Hans.md`.
+`<page>.zh-Hans.md`, here in `content/` as in `src/docs/`; for the pages that come from the README it is `content/readme/<page>.zh-Hans.md`,
+and for the changelog `content/release-notes.zh-Hans.md`.
 Whoever changes a page changes both. A page that has no Chinese yet is shown in English under `/zh-Hans/docs` and says so. Links in a Chinese page begin
 with `/zh-Hans/docs/`. Each language has its own search index. The addresses are those of www.objectos.ai (asked for on 2026-12-26 by
 repo:hoterp@os-wangyibo). Until then they began with `/zh`; the last two lines of `public/_redirects` lead from there to here and stay.
@@ -69,7 +80,7 @@ the website or the manual since the last publication.
 1. **Look at what goes live.** These commands work in every directory of the repository:
 
    ```bash
-   shows=(:/src/docs :/src/books :/src/translations/zh-Hans.translation.ts :/apps/site :/README.md :/docs/ROADMAP.md :/docs/images)
+   shows=(:/apps/site :/CHANGELOG.md :/README.md :/docs/ROADMAP.md :/docs/images :/package.json)
    runs=repos/objectstack-ai/hoterp/actions/workflows
    git fetch origin main && looked=$(git rev-parse origin/main)
    live=$(gh api "$runs/publish-website.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].head_sha')
@@ -78,7 +89,9 @@ the website or the manual since the last publication.
    git diff --stat $green $looked -- "${shows[@]}"        # 2. what no green run of the checks has seen
    ```
 
-   The first names the pull requests: each needs its review. The second has to print nothing. `green` is the newest commit of `main` whose run of
+   The first names the pull requests: each needs its review. A change under `apps/site/content` or in the README goes live only with a release, or when `corrections.json`
+   names it. **When there is a release among them**, look first that its tag exists. The manual since the version before goes live then:
+   `git log --oneline v0.3.0..v0.4.0 -- :/src/docs :/src/books :/src/translations/zh-Hans.translation.ts :/apps/site/content :/README.md` names those pull requests too. The second has to print nothing. `green` is the newest commit of `main` whose run of
    *CI* succeeded, seldom the newest of all while much is being merged, because GitHub cancels a run that still waits when the next one comes. When
    it prints something, wait until a newer run is green and begin again.
 2. **Start it:** `gh workflow run publish-website.yml --ref main`, or the button *Run workflow* under Actions. It takes `main` as it is at that
