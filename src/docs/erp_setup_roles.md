@@ -87,7 +87,7 @@ has to name the fields, otherwise they stay hidden:
 | Stock ledger | On goods without a cost: **Ledger Row**. For reading |
 | Stock counts | On the line of a cost entry: **Count Line**. For editing if the set enters costs |
 
-This matters for somebody who also holds a position that hides the field, or that shows it without letting it be changed: then they cannot enter it. The inspection plans of items, the supplier of a machine and the outside firm of a maintenance job concern everybody, because the set *Employee* hides them.
+This matters for somebody who also holds a position that hides the field, or that shows it without letting it be changed: then they cannot enter it. The inspection plans of items, the supplier of a machine, the outside firm of a maintenance job and the **Line of the Movement** of a job part concern everybody, because the set *Employee* hides them.
 
 A set of your own cannot hide one of these fields from somebody who also holds a position that shows it, and cannot keep them from entering it if a position of theirs lets them: where several sets name a field, the one that allows the most decides.
 

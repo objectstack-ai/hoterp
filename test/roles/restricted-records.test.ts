@@ -14,7 +14,8 @@ const READ_BY_ALL = ['sys_user'];
 
 /**
  * Fields in which somebody with a position sees *Restricted record*. A button reads each of them, and the platform takes a button away from whoever may not read a field that it reads (objectstack#46075): they are
- * hidden once that is repaired. ⛔ Any other field is hidden: `NAMES_A_RECORD` of src/security/permission-sets.ts.
+ * hidden once that is repaired. ⛔ Any other field that names an object which somebody may not read is hidden: `NAMES_A_RECORD` of src/security/permission-sets.ts. Not looked at here: requests of others, which most
+ * people may not open though they read their own, and ids that are kept as text (`source_record`).
  */
 const STAYS = [
   'erp_cost_entry.purchase_bill_line',
@@ -90,6 +91,8 @@ describe('Fields that name a record which not everybody may open', () => {
     const wrong = pairs.flatMap((held) => seenWith(held).filter(({ path, opens, enters, readable, editable }) => opens && (!readable || (enters && HIDDEN.has(path) && !editable && !NOT_ENTERED.includes(path))))
       .map(({ path, readable }) => `${path} is ${readable ? 'locked' : 'hidden'} for ${held.map(({ name }) => name).join(' with ')}`));
     // Accounts enters only what adds a cost, and posting refuses a line of a count there. Who sets the cost of what a count found reads counts with the same set.
+    const restricted = pairs.flatMap((held) => seenWith([...new Set([sets.get('erp_employee')!, ...held])]).filter(({ path, opens, readable }) => readable && !opens && !STAYS.includes(path)).map(({ path }) => path));
+    expect(restricted).toEqual([]);
     expect(wrong).toEqual(['erp_cost_entry_line.count_line is locked for erp_stock_clerk with erp_accounts']);
   });
 
@@ -112,6 +115,9 @@ describe('Fields that name a record which not everybody may open', () => {
       const named = readFileSync(`src/docs/${page}`, 'utf8').split('\n').filter((line) => line.startsWith('|') && line.split('|').length === 4).join('\n');
       const missing = [...HIDDEN].filter((path) => !named.includes(`**${labelOf(...(path.split('.') as [string, string]))}**`));
       expect(missing, page).toEqual([]);
+      // The lines of receipts have fields with the same names.
+      for (const path of ['erp_purchase_order_cost.purchase_order_line', 'erp_production_report_cost.report'])
+        expect(named.split(`**${labelOf(...(path.split('.') as [string, string]))}**`).length - 1, `${path} on ${page}`).toBe(2);
     }
   });
 
