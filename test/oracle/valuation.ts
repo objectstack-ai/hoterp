@@ -69,6 +69,8 @@ export interface Sources {
   /** By order line, oldest first. */
   orderCosts: Map<string, OrderCost[]>;
   homeCurrency: string;
+  /** Stage 4: the work order that an issue, a return, a report or the reversal of one is for. */
+  workOrderOf: (document: string) => string | undefined;
 }
 
 const ONE = 10n ** BigInt(PLACES);
@@ -77,7 +79,7 @@ const sum = (values: bigint[]) => values.reduce((all, one) => all + one, 0n);
 export const goodsKey = (goods: Goods) => ('order' in goods ? keyOf('order', goods.order, String(goods.line)) : keyOf('movement', goods.movement, String(goods.line)));
 const NOTHING: RowValue = { final: 0n, expected: 0n, added: 0n, gone: 0n, costless: 0n, average: 0n, costlessQuantity: 0n, wantsRate: false, hadNoAverage: false };
 
-export function createValuation({ stock, trade, data: { toCompany }, bills, entries, orderCosts, homeCurrency }: Sources) {
+export function createValuation({ stock, trade, data: { toCompany }, bills, entries, orderCosts, homeCurrency, workOrderOf }: Sources) {
   const step = cent(homeCurrency);
   const { ledger, movements } = stock;
   const { documents } = trade;
@@ -119,6 +121,10 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
     const found = documents.get(document)?.lines.find((one) => one.line === line);
     return found && { order: found.order, line: found.orderLine };
   };
+
+  /** Rule 129: goods that a return brings back from a work order. What it gets them from is known by order, item and batch. */
+  const isMaterialBack = ({ quantity, reason, reverses, document }: Row) => quantity > 0n && reason === 'brought back' && reverses === null && workOrderOf(document) !== undefined;
+  const usedBy = ({ document, item, batch }: Row) => JSON.stringify([workOrderOf(document), item, batch]);
 
   /** The item of a goods line. */
   const itemOn = (goods: Goods) => ('order' in goods ? trade.lineOf(goods).item
@@ -233,7 +239,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
     for (const index of rowsThrough) {
       const row = ledger[index];
       const document = documents.get(row.document);
-      if (document?.kind === 'return') continue;
+      if (document?.kind === 'return' || isMaterialBack(row)) continue;
       if (document) {
         const goods = orderLineOf(row)!;
         const found = receiptsOf.get(goodsKey(goods)) ?? { goods, rows: [] };
@@ -332,14 +338,22 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
   const averageOf = (indices: number[], values: Map<number, RowValue>, day: Day): ItemState => {
     const state: ItemState = { quantity: 0n, value: 0n, known: null };
     const shares = new Map<number, Map<number, bigint>>();
+    /** Rule 79: what is still out with work orders of what left for them on earlier days, and what that had left at. */
+    const outWith = new Map<string, Average>();
     for (const date of [...new Set(indices.map((index) => ledger[index].date))].sort()) {
       const today = indices.filter((index) => ledger[index].date === date);
-      interface Part { value: RowValue; as: 'gone' | 'costless' | 'average'; quantity: bigint }
+      interface Part { value: RowValue; as: 'gone' | 'costless' | 'average'; quantity: bigint; amount?: bigint }
       /** Rule 78, its two steps: what stays without a cost of its own, then what undoes a movement. */
       const costless: Part[] = [];
       const undone: Part[] = [];
       /** Added to goods without a cost: what those come in at is worked out without it. */
       let later = 0n;
+      /** Rule 129: what left for a work order today and is not reversed, and what of it comes back today. */
+      const usedToday = today.filter((index) => {
+        const { quantity, reverses, document } = ledger[index];
+        return quantity < 0n && reverses === null && workOrderOf(document) !== undefined && !isReversed(index, day);
+      });
+      const backToday: { key: string; part: Part }[] = [];
       for (const index of today) {
         const { quantity } = ledger[index];
         if (quantity < 0n) continue;
@@ -358,6 +372,34 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
           state.quantity += quantity;
           continue;
         }
+        if (isMaterialBack(ledger[index])) {
+          const value = { ...NOTHING };
+          values.set(index, value);
+          if (isReversed(index, day)) {
+            undone.push({ value, as: 'average', quantity });
+            continue;
+          }
+          const key = usedBy(ledger[index]);
+          const leftToday = -sum(usedToday.filter((one) => usedBy(ledger[one]) === key).map((one) => ledger[one].quantity));
+          const ofToday = smaller(quantity, leftToday - sum(backToday.filter((one) => one.key === key).map(({ part }) => part.quantity)));
+          const earlier = outWith.get(key) ?? { value: 0n, quantity: 0n };
+          const ofEarlier = smaller(quantity - ofToday, earlier.quantity);
+          if (ofEarlier > 0n) {
+            value.average = divide((earlier.value < 0n ? 0n : earlier.value) * ofEarlier, earlier.quantity, step);
+            outWith.set(key, { value: earlier.value - value.average, quantity: earlier.quantity - ofEarlier });
+            state.value += value.average;
+            state.quantity += ofEarlier;
+          }
+          if (ofToday > 0n) {
+            const part: Part = { value, as: 'average', quantity: ofToday };
+            backToday.push({ key, part });
+            undone.push(part);
+          }
+          // More than had left by then: what it is for was entered with a later date, or was reversed since.
+          const rest = quantity - ofToday - ofEarlier;
+          if (rest > 0n) undone.push({ value, as: 'average', quantity: rest });
+          continue;
+        }
         const value = values.get(index)!;
         const gone = quantity - keeps(index, day);
         if (gone > 0n) undone.push({ value, as: 'gone', quantity: gone });
@@ -370,10 +412,12 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
       }
       const comeIn = (parts: Part[]) => {
         const at = state.quantity > 0n ? { value: state.value, quantity: state.quantity } : state.known;
-        for (const { value, as, quantity } of parts) {
-          value[as] = at ? divide(quantity * at.value, at.quantity, step) : 0n;
+        for (const part of parts) {
+          const { value, as, quantity } = part;
+          part.amount = at ? divide(quantity * at.value, at.quantity, step) : 0n;
+          value[as] += part.amount;
           value.hadNoAverage ||= at === null;
-          state.value += value[as];
+          state.value += part.amount;
           state.quantity += quantity;
         }
       };
@@ -391,6 +435,13 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
         state.value -= amount;
       });
       state.quantity = rest;
+
+      const stays = (key: string, value: bigint, quantity: bigint) => {
+        const before = outWith.get(key) ?? { value: 0n, quantity: 0n };
+        outWith.set(key, { value: before.value + value, quantity: before.quantity + quantity });
+      };
+      for (const index of usedToday) stays(usedBy(ledger[index]), -worthOf(values.get(index)), -ledger[index].quantity);
+      for (const { key, part } of backToday) stays(key, -part.amount!, -part.quantity);
     }
     return state;
   };

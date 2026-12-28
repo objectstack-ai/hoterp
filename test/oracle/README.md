@@ -291,8 +291,9 @@ expect(changedWhenClosed(before, books)).toEqual([]);     // nothing in closed a
   has seen (rule 88). Give each posting to the model in the order in which it came, and `run` where the app's job ran.
 - `missing()`, `addedToGone()` and `creditedShort()` are the three lists for Accounts. `orderCosts` shows what each Confirm wrote about an order line.
 
-It leaves out the production of stage 4 (rule 79 for work orders, the kinds *material* and *work*), so a story has either `costs` or
-`making`, not both; who sees which cost on which screen, and how far a run of the job came.
+What a return brings back from a work order comes in as rule 129 of stage 4 says, and is under *production*. What a work order makes has no value yet:
+the kinds *material* and *work* are left out. So a story
+has either `costs` or `making`, not both. Left out are also who sees which cost on which screen, and how far a run of the job came.
 
 ## Checking work orders, issues and reports
 
@@ -413,7 +414,7 @@ expect(brokenInMaking(makingBooks)).toEqual([]);          // the reports of rece
 - They stand beside the value ledger of `model.costs` and do not go into it. There, what a work order made still has no value, and neither
   its cost journal nor its month in figures knows outside work. An order that uses what another one made counts it at nothing.
 
-It leaves out the kind *work* and the rest of part 4C, material that a return brings back on a later day (rule 79 for work orders), the
+It leaves out the kind *work* and the rest of part 4C, the
 date of a correction in a closed period, the unit of a supplier's code, printing, what the supplier's page shows, the list *To do*, since
 when something is at the supplier, and who may see what outside work costs.
 

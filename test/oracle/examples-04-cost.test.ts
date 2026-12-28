@@ -1,0 +1,163 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { batch, model, OK, T } from './bench';
+import { begin, left, missing, received, valueRows, worth } from './cost-bench';
+import type { Material } from './model';
+import { bringBack, did, issueFor, without } from './making-bench';
+
+// The model against EX-04-108 and 131 of docs/stages/04/examples.md, and rules 78, 79, 89 and 129 on what a return brings back from a work
+// order. Each number of an example is the example's. What work costs and what was made is worth is not in this model.
+
+const done = (answer: unknown) => expect(answer).toMatchObject(OK);
+const day = (n: number) => ({ date: T(n) });
+const cost = (n = 0, order = 'W') => model.costs.outside.cost(order, T(n)).material;
+const LEGS: Material[] = [{ item: 'LEG', quantity: 5, how: 'by hand' }];
+const issue = (id: string, quantity: number, n: number, order = 'W') => done(issueFor(order, [['LEG', quantity]], { id, ...day(n) }));
+const back = (id: string, quantity: number, n: number, order = 'W') => done(bringBack(order, [['LEG', quantity]], { id, ...day(n) }));
+const reverse = (id: string, n: number) => done(model.making.reverse(id, `${id} reversed`, day(n)));
+
+beforeEach(() => {
+  begin();
+  done(model.saveItem({ code: 'LEG', unit: 'piece', decimals: 0 }));
+  without('W', 'DESK', 10, LEGS);
+});
+
+it('EX-04-108 the glue came back', () => {
+  batch('L1');
+  const glue = (id: string, quantity: number, unitCost: number, n: number) => {
+    done(model.save({ id, type: 'receipt', reason: 'purchase', to: 'MAIN', partner: 'MILL', ...day(n), lines: [{ item: 'GLUE', quantity, unitCost, batch: 'L1' }] }));
+    done(model.post(id));
+  };
+  without('G', 'DESK', 10, [{ item: 'GLUE', quantity: '0.25', how: 'by hand' }]);
+  glue('R1', 10, 4, -1);
+  done(issueFor('G', [['GLUE', 2.5, 'L1']], { id: 'I', ...day(-1) }));
+  // 7.5 at 4.00 and 7.5 at 6.00: 5.00.
+  glue('R2', 7.5, 6, 0);
+  expect(left('GLUE')).toEqual({ quantity: '15', value: '75' });
+  done(bringBack('G', [['GLUE', 2.5, 'L1']], { id: 'B', ...day(0) }));
+  expect(worth('B')).toEqual(['10']);
+  expect(cost(0, 'G')).toBe('0');
+});
+
+describe('EX-04-131 legs of today and of yesterday', () => {
+  beforeEach(() => {
+    received('R1', [['LEG', 20, 2]], day(-1));
+    issue('I1', 6, -1);
+    received('R2', [['LEG', 17, 4]], day(0));
+    issue('I2', 4, 0);
+  });
+  it('7 come back', () => {
+    back('B', 7, 0);
+    expect([worth('I1'), worth('I2'), worth('B')]).toEqual([['-12'], ['-12'], ['18']]);
+    expect(left('LEG')).toEqual({ quantity: '34', value: '102' });
+    expect(cost()).toBe('6');
+  });
+  it('5 come back, then 2', () => {
+    back('B1', 5, 0);
+    back('B2', 2, 0);
+    expect([worth('B1'), worth('B2')]).toEqual([['14'], ['4']]);
+    expect(cost()).toBe('6');
+  });
+});
+
+describe('rule 129, beside the examples', () => {
+  /** 10 at 2.00 leave on one day and 10 at 4.00 on the next: 60.00 for 20. */
+  const twoIssues = () => {
+    received('R1', [['LEG', 10, 2]], day(-9));
+    issue('I1', 10, -9);
+    received('R2', [['LEG', 30, 4]], day(-8));
+    issue('I2', 10, -8);
+  };
+
+  it('everything that left on earlier days counts, whichever issue it was, and what came back is taken off', () => {
+    twoIssues();
+    back('B1', 5, -7);
+    expect(worth('B1')).toEqual(['15']);
+    received('R3', [['LEG', 40, 9]], day(-6));
+    issue('I3', 5, -6);
+    const third = -Number(worth('I3')[0]);
+    back('B2', 20, -5);
+    expect(Number(worth('B2')[0])).toBe(45 + third);
+    expect(cost()).toBe('0');
+  });
+  it('what came back on the day it left is not there for a later day', () => {
+    received('R1', [['LEG', 10, 2]], day(-9));
+    issue('I1', 6, -9);
+    back('B1', 4, -9);
+    received('R2', [['LEG', 8, 10]], day(-8));
+    issue('I2', 2, -8);
+    expect([worth('B1'), worth('I2')]).toEqual([['8'], ['-12']]);
+    // 2 are out at 2.00 and 2 at 6.00.
+    back('B2', 2, -7);
+    expect([worth('B2'), [cost()]]).toEqual([['8'], ['8']]);
+  });
+  it('another order and another batch have nothing to do with it', () => {
+    without('V', 'DESK', 10, LEGS);
+    received('R1', [['LEG', 10, 2]], day(-9));
+    issue('I1', 10, -9, 'V');
+    received('R2', [['LEG', 30, 4]], day(-8));
+    issue('I2', 10, -8);
+    back('B1', 5, -7);
+    back('B2', 5, -7, 'V');
+    expect([worth('B1'), worth('B2')]).toEqual([['20'], ['10']]);
+
+    for (const number of ['L1', 'L2']) batch(number);
+    without('G', 'DESK', 10, [{ item: 'GLUE', quantity: 1, how: 'by hand' }]);
+    [['L1', 2, -9], ['L2', 4, -8]].forEach(([number, unitCost, n]) => {
+      done(model.save({ id: `R ${number}`, type: 'receipt', reason: 'purchase', to: 'MAIN', ...day(Number(n)), lines: [{ item: 'GLUE', quantity: 5, unitCost: Number(unitCost), batch: String(number) }] }));
+      done(model.post(`R ${number}`));
+      done(issueFor('G', [['GLUE', 5, String(number)]], { id: `I ${number}`, ...day(Number(n)) }));
+    });
+    for (const number of ['L2', 'L1']) done(bringBack('G', [['GLUE', 5, number]], { id: `B ${number}`, ...day(-7) }));
+    expect([worth('B L1'), worth('B L2')]).toEqual([['10'], ['20']]);
+  });
+  it('what a report took counts like an issue', () => {
+    without('V', 'DESK', 10, [{ item: 'LEG', quantity: 1, how: 'when reported', operation: 10 }], { operations: [{ number: 10, name: 'Assemble', minutes: 1, reported: true }] });
+    received('R1', [['LEG', 10, 2]], day(-9));
+    done(did('V', 10, 10, 0, { id: 'P', ...day(-9) }));
+    received('R2', [['LEG', 10, 8]], day(-8));
+    back('B', 3, -8, 'V');
+    expect([worth('B'), [cost(0, 'V')]]).toEqual([['6'], ['14']]);
+  });
+  it('a return that is reversed takes no part from that day on', () => {
+    twoIssues();
+    back('B1', 5, -7);
+    back('B2', 10, -6);
+    expect(worth('B2')).toEqual(['30']);
+    // B1 is worth the average of its day then: 20 LEG at 4.00, and the 10 that are out are worth 60.00 less 30.00.
+    reverse('B1', -5);
+    expect(worth('B1')).toEqual(['20']);
+    expect(worth('B1', T(-6))).toEqual(['15']);
+    expect(worth('B2')).toEqual(['30']);
+  });
+  it('an issue that is reversed is no longer among what had left, so an order that used nothing has cost nothing', () => {
+    twoIssues();
+    back('B', 10, -7);
+    expect(worth('B')).toEqual(['30']);
+    reverse('I1', -6);
+    expect([worth('I1 reversed'), worth('B', T(-7)), worth('B'), [cost()]]).toEqual([['20'], ['30'], ['40'], ['0']]);
+  });
+  it('a later change of what the goods had cost changes what they come back at', () => {
+    twoIssues();
+    back('B', 10, -7);
+    done(model.costs.post({ id: 'E', kind: 'set cost', date: T(-5), lines: [{ document: 'R1', line: 1, cost: 6 }] }));
+    expect([worth('B', T(-6)), worth('B')]).toEqual([['30'], ['50']]);
+  });
+  it('what was entered with a day before the goods had left comes in at the average of its day', () => {
+    received('R1', [['LEG', 20, 2]], day(-9));
+    issue('I', 5, -5);
+    back('B', 5, -7);
+    expect([worth('B'), [cost()]]).toEqual([['10'], ['0']]);
+  });
+  it('is not a receipt without a cost, and is under production', () => {
+    done(model.save({ id: 'R0', type: 'receipt', reason: 'found', to: 'MAIN', ...day(-9), note: 'Behind the door', lines: [{ item: 'LEG', quantity: 5 }] }));
+    done(model.post('R0'));
+    done(model.costs.post({ id: 'E', kind: 'set cost', date: T(-9), lines: [{ document: 'R0', line: 1, cost: 2 }] }));
+    issue('I', 5, -8);
+    back('B', 2, -7);
+    expect(missing()).toEqual([]);
+    expect(model.costs.figures(null, T()).changes).toEqual({ counts: '10', production: '-6' });
+    expect(valueRows('B')).toEqual([[T(-7), 'average', '4']]);
+    reverse('B', -6);
+    expect(model.costs.figures(null, T()).changes).toEqual({ counts: '10', production: '-10' });
+  });
+});
