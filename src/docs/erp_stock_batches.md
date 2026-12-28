@@ -70,7 +70,7 @@ Good to know:
 
 ## What Expires Soon
 
-**Batches Expiring Soon**, in the menu under Stock, lists the batches that expire within 30 days, today included, with the warehouse and
+**Batches Expiring Soon**, under **Stock › Reports**, lists the batches that expire within 30 days, today included, with the warehouse and
 what is on hand there. Batches that are used up are not listed. Use these goods first, or send them back while the supplier still takes them.
 
 A batch leaves this list the day after its expiry date, although its goods may still be on the shelf. To find them, open **Batches**: the

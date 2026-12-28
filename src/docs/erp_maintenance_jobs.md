@@ -26,7 +26,7 @@ If it is urgent, call the person as well. HotERP makes no phone ring.
 
 ## Your Work
 
-**My Maintenance Jobs** lists the unfinished jobs that are assigned to you: machines that stand still first, then what is overdue, then by the day
+**Maintenance Jobs** opens at the view **My Maintenance Jobs**. It lists the unfinished jobs that are assigned to you: machines that stand still first, then what is overdue, then by the day
 the work is planned for.
 
 A job goes through these states:
@@ -106,7 +106,7 @@ out again.
 
 ## Jobs Without a Plan
 
-Open **All Maintenance Jobs** and press **New Maintenance Job**, on a phone the round **+** at the bottom right. Choose the machine and say what is to be done. **Due On** is
+Open **Maintenance Jobs** and press **New Maintenance Job**, on a phone the round **+** at the bottom right. Choose the machine and say what is to be done. **Due On** is
 only needed if it has to be done by a certain day: after that day the job is overdue.
 
 The machine of a job cannot be changed. If it is the wrong one, cancel the job and make it again.

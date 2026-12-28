@@ -106,7 +106,7 @@ export const erp_sales_order: ObjectTranslationData = {
       description: '为这张订单还缺少、库存、采购和生产都没有覆盖的货物生成一张采购申请草稿。',
       successMessage: '{{ result.request }} 是缺货的采购申请草稿。请核对后提交。',
       outcomeMessages: requestOutcomes('{{ result.request }} 是缺货的采购申请草稿。请核对后提交。', {
-        planned: '以下物料按需求计划，不在其中：{{ result.planned }}。请查看“采购建议”。',
+        planned: '以下物料按需求计划，不在其中：{{ result.planned }}。请查看“计划建议”的视图“采购建议”。',
         drafts: '以下草稿已经覆盖的货物，不在其中：{{ result.drafts }}。',
         partly: '以下草稿中已有一部分，这里只是其余的数量：{{ result.partly }}。',
       }, ''),

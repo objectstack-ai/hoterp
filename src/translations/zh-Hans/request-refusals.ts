@@ -41,10 +41,10 @@ export const REQUEST_REFUSALS = {
   NOTHING_TO_REQUEST: {
     message: '没有生成采购申请。',
     reasons: {
-      planned: { message: '以下物料按需求计划，订购数量由计划给出：{{items}}。请查看“采购建议”。' },
+      planned: { message: '以下物料按需求计划，订购数量由计划给出：{{items}}。请查看“计划建议”的视图“采购建议”。' },
       not_low: { message: '库存不低，无需申请：{{items}}。' },
       drafts: { message: '这些草稿中已有 {{items}}：{{drafts}}。' },
-      missing_planned: { message: '没有为 {{document}} 生成采购申请。{{items}} 按需求计划，订购数量由计划给出。请查看“采购建议”。' },
+      missing_planned: { message: '没有为 {{document}} 生成采购申请。{{items}} 按需求计划，订购数量由计划给出。请查看“计划建议”的视图“采购建议”。' },
       covered: { message: '这些草稿已经覆盖 {{document}} 缺少的货物：{{drafts}}。请下达、提交或确认它们。' },
       put_right: { message: '请先改好以下草稿的数量，按现在的数量不能下达、提交或确认：{{drafts}}。' },
       nothing_missing: { message: '{{document}} 不缺货：现有库存和在途数量已经足够。' },

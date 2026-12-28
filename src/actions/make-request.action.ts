@@ -37,7 +37,7 @@ export const RequestLowStock = defineAction({
         columns: [{ path: 'item', label: 'Item' }, { path: 'warehouse', label: 'Warehouse' }, { path: 'drafts', label: 'Drafts' }],
       },
       { path: 'not_low', label: 'Not Requested: Not Low', format: 'text' },
-      { path: 'planned', label: 'Not Requested: Planned by Need. See Suggestions to Order', format: 'text' },
+      { path: 'planned', label: 'Not Requested: Planned by Need. See Suggestions, view To Order', format: 'text' },
     ],
   },
   refreshAfter: true,
@@ -60,7 +60,7 @@ export const requestOutcomes = (first: string, sentences: Partial<Record<(typeof
 };
 
 const DRAFT = '{{ result.request }} is a draft with what is missing. Check it, then submit it.';
-const NOT_IN_IT = 'Not in it, because they are planned by need: {{ result.planned }}. See Suggestions to Order.';
+const NOT_IN_IT = 'Not in it, because they are planned by need: {{ result.planned }}. See Suggestions, view To Order.';
 const DRAFTS = 'What these drafts already cover is not in it: {{ result.drafts }}.';
 const PARTLY = 'It is for the rest only, because these drafts already ask for a part: {{ result.partly }}.';
 const CAN_BE_MADE =
