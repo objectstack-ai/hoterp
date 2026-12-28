@@ -518,6 +518,23 @@ describe('accepting', () => {
     expect(order('PIN')).toEqual({ ok: true, made: [], left: [{ id: twenty, why: 'would be different now' }] });
   });
 
+  it('EX-05-131 ticked, and gone', () => {
+    expect(model.saveItem({ code: 'BOLT', unit: 'piece', decimals: 0, supplier: 'MILL' })).toEqual(OK);
+    planItem({ item: 'BOLT', by: 'buying', days: 5 });
+    sold('S', [['BOLT', 10, { due: T(10) }], ['SCREW', 10, { due: T(10) }]]);
+    run();
+    const old = of('BOLT', 'SCREW');
+    const screw = suggested('SCREW');
+    expect(old).toHaveLength(2);
+    brings('P', 10, 10, 'BOLT');
+    run();
+    expect(suggested('BOLT', 'SCREW')).toEqual(screw);
+    for (const way of ['order', 'request'] as const) expect(model.planning.accept(way, old, 'O')).toEqual(refusedBy(263));
+    expect([model.orders(), suggested('SCREW')]).toEqual([['S', 'P'], screw]);
+    expect(order('SCREW')).toEqual({ ok: true, made: ['O-1'], left: [] });
+    expect(model.order('O-1').lines.map(({ item }) => item)).toEqual(['SCREW']);
+  });
+
   it('EX-05-80 two levels in one press', () => {
     const drafts = () => model.making.orders().map((id) => model.making.order(id)).map(({ product, quantity }) => [product, Number(quantity)]);
     everything();

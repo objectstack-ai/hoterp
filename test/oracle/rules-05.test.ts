@@ -640,6 +640,24 @@ describe('rules 263 to 266: accepting and reserving', () => {
     for (const right of [{ reserveAhead: 1, tooEarly: 0, lessNeeded: 0 }, { reserveAhead: 999, tooEarly: 999, lessNeeded: 100 }, { reserveAhead: null, tooEarly: null }]) expect(saveSettings(right)).toEqual(OK);
   });
 
+  it('251 the buttons say of an item planned by need only that, and name no draft', () => {
+    sold('S', [['DESK', 10]]);
+    model.making.install();
+    const level = { item: 'DESK', warehouse: 'MAIN' };
+    expect(model.saveLevel({ ...level, minimum: 5, target: 10 })).toEqual(OK);
+    for (const quantity of [4, 10]) {
+      buy(`P${quantity}`, [['DESK', quantity, { for: { order: 'S', line: 1 } }]]);
+      const passedOver = { ok: true, made: [], left: [{ ...level, why: 'planned by need' }] };
+      expect(model.orderLow([level], 'X', { supplier: 'MILL' })).toEqual(passedOver);
+      expect(model.requestLow([level], 'X')).toEqual(passedOver);
+      expect(model.making.makeLow([level], 'X')).toEqual(passedOver);
+      const onOrder = { ...passedOver, left: [{ line: 1, ...passedOver.left[0] }] };
+      expect(model.requestMissing('S', 'X')).toEqual(onOrder);
+      expect(model.making.makeMissing('S', 'X')).toEqual(onOrder);
+      expect(model.deleteOrder(`P${quantity}`)).toEqual(OK);
+    }
+  });
+
   it('263 days that have passed count from today', () => {
     everything();
     expect(onDay(12, () => model.planning.accept('order', of('LEG'), 'Q', { supplier: 'PAINTCO' }))).toMatchObject({ ok: true, made: ['Q-1'] });
@@ -658,8 +676,9 @@ describe('rules 263 to 266: accepting and reserving', () => {
     for (const ticked of [of('LEG', 'DESK'), []]) expect(model.planning.accept('order', ticked, 'Q', { supplier: 'MILL' })).toEqual(refusedBy(29));
     planItem({ item: 'GLUE', planned: 'by level', by: 'buying' });
     expect(why('order', 'GLUE')).toEqual(['not planned by need']);
-    expect(model.planning.accept('order', Array.from({ length: 501 }, (_, index) => index), 'Q')).toEqual(refusedBy(263));
-    expect(model.planning.accept('order', Array.from({ length: 500 }, (_, index) => -index), 'Q')).toMatchObject({ ok: true, made: [] });
+    const [glue] = of('GLUE');
+    expect(model.planning.accept('order', Array.from({ length: 501 }, () => glue), 'Q')).toEqual(refusedBy(263));
+    expect(model.planning.accept('order', Array.from({ length: 500 }, () => glue), 'Q')).toMatchObject({ ok: true, made: [] });
   });
 
   it('263 an item that is inactive by now, and one that was accepted already, also when its draft is deleted', () => {
@@ -669,6 +688,8 @@ describe('rules 263 to 266: accepting and reserving', () => {
     expect(model.deleteOrder('Q-1')).toEqual(OK);
     expect(model.planning.accept('order', [leg], 'R')).toEqual({ ok: true, made: [], left: [{ id: leg, why: 'taken' }] });
     run();
+    // The run has deleted the one that was accepted.
+    expect(model.planning.accept('order', [leg, ...of('BOARD')], 'R')).toEqual(refusedBy(263));
     const [again] = of('LEG');
     expect(model.saveItem({ ...model.item('LEG'), active: false })).toEqual(OK);
     for (const way of ['order', 'request'] as const) expect(model.planning.accept(way, [again], 'S')).toEqual({ ok: true, made: [], left: [{ id: again, why: 'inactive' }] });
