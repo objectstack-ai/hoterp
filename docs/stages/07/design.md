@@ -926,7 +926,7 @@ conversions of one day, among them 10 rings of 5 items, in 2 minutes. These are 
 
 The card calls it warehouses in several levels. A warehouse can have shelves, and shelves can stand in rows and rooms. The stock of a
 warehouse then says on which shelf it lies. Orders, reservations, planning and values go on working with the warehouse as a whole. Who has
-no shelves keeps the data of today, and the screens but for an empty column where lines are entered (*Screens*).
+no shelves keeps the data of today, and the screens but for an empty column where lines are entered, two on a stock movement (*Screens*).
 
 **Read for this part,** on 2026-12-28, public pages only, no source of any product:
 
@@ -969,16 +969,20 @@ reason *moved within*.
      *used*, for good, and gets no shelf under it: who divides it makes new shelves beside it. A shelf that holds stock is not made
      inactive; the message says what lies there. What comes in names an active shelf; what goes out, a count and a reversal may name an
      inactive one, as rule 11 has it for an item. An inactive one has no active one under it. A shelf that a ledger row names is never
-     deleted. With one that is deleted the app deletes its balance rows, which are all at zero: a posting that was refused can leave one.
-     Its code, name, walk number and what it stands in can change at any time, and its stock goes along. All this is checked when a shelf or
-     a line is saved, and again when the document is posted. A warehouse *has shelves* while one of its shelves is active.
+     deleted, and one that a document or a shelf under it names is not deleted while they do: stage 1 makes such data inactive instead. With
+     one that is deleted the app deletes its balance rows, which are all at zero: a posting that was refused can leave one. Its usual
+     shelves go with it, as a reorder level goes with its item. A shelf's code, name, walk number and what it stands in can change at any
+     time, and its stock goes along. All this is checked when a shelf or a line is saved, and again when the document is posted. A warehouse
+     *has shelves* while one of its shelves is active.
 382. **Walking order.** Shelves that stand in the same one follow each other by walk number, those without a number last, then by code,
      compared as rule 17 compares batch numbers. A shelf's own come right after it. What is not on a shelf comes first.
 383. **Where a shelf is named.** What goes out names the shelf it is taken from, what comes in the shelf it is put on, and a transfer both.
-     Naming none always means *not on a shelf*. So goods can be received first and put away later by a transfer. A transfer may stay in one
-     warehouse when its two places differ (rule 9); its rows then have the reason *moved within*. Rule 6 holds for each shelf: what is not
-     on the shelf that a line names is refused, and the message says where in the warehouse the item lies and how much of it is usable
-     there, what is not on a shelf included. Rule 7 adds up by shelf too.
+     Every line names it in *shelf*; a transfer names the one it takes from in *shelf* and the one it puts on in *to shelf*. A *to shelf* on
+     a line of a receipt or an issue is refused, when the line is saved and again at Post. Naming none always means *not on a shelf*. So
+     goods can be received first and put away later by a transfer. A transfer may stay in one warehouse when its two places differ (rule 9);
+     its rows then have the reason *moved within*. Rule 6 holds for each shelf: what is not on the shelf that a line names is refused, and
+     the message says where in the warehouse the item lies and how much of it is usable there, what is not on a shelf included. Rule 7 adds
+     up by shelf too.
 384. **The warehouse stays the level for everything else:** reserving and what is free (rules 41 to 45, 124), reorder levels, *projected*,
      planning, keepers and notices, and the closing. A transfer within a warehouse therefore changes none of them, and moves reserved goods
      too. What an order has reserved lies on no particular shelf. The value of stock knows no shelf either.
@@ -1092,9 +1096,10 @@ reason *moved within*.
 
 ### Built from metadata
 
-Objects, views, permissions, prints and the two new fields on lines are declared. Hooks: the path and the walking order of a shelf and of
-those under it, the usual shelf of a line, and the checks of rule 381. Action bodies: *Move*, *Put Away*, *What Lies Here*, and the changed
-*Fill In*.
+Objects, views, permissions, prints and the two new fields on lines are declared. Hooks: the path, the walking order and the full code of a
+shelf, the path and the walking order of those under it, the full code of every shelf of a warehouse that gets a new code, what goes with a
+shelf that is deleted, the usual shelf of a line, and the checks of rule 381. Action bodies: *Move*, *Put Away*, *What Lies Here*, and the
+changed *Fill In*.
 
 **What the stock balance changes.** Its key is item, warehouse and the text `batch_key`. For a row with a shelf that text is the batch's id
 or `-`, then `|` and the shelf's id. The key of a line of a count gets the same. A row without a shelf keeps the key it has, so that no row
@@ -1119,18 +1124,23 @@ refuses a new item code.
 One gap is known: a list is sorted by a stored column of its own object only. *By Shelf* is therefore the list of shelves in walking order,
 with what lies on each; a line keeps its shelf's place when it is saved, for the prints. The place is a text of digits only, because
 databases differ in how they sort spaces, hyphens and letters: for each shelf from the top down, its walk number in six digits (999999
-without one), each UTF-16 code unit of its code as five digits, then `00000`. A line without a shelf has the place `000000`, in a warehouse
-without shelves too. The list *On Hand* stays in the order of item codes and can be narrowed by the place; the place is not stored on the
-balance, because every change of a shelf would write all of its rows again. A new code of a warehouse writes the full code of all its
-shelves. A change that would write more than 1,000 shelves is refused, until objectstack#44290. To try in the skeleton PR: an import that
-finds a shelf by its full code; a barcode on a label; a print sorted by the place; that a line without a shelf, A, a shelf in A, A0 and A-1
-print in the order of rule 382 on PostgreSQL with the collations `C`, `en_US.utf8`, `cs_CZ.utf8` and ICU; *Move* beside Finish, beside a
-decision and beside Post of a line that names the hold, 20 rounds each; the column *shelf* on the page of a document; a scan into the field;
-a filter for a shelf with all under it in a list; the tree of 1,000 shelves on a phone; moving a row of 200 shelves under another room; the
-key above on PostgreSQL with two people who put the first goods on one shelf.
+without one), each UTF-16 code unit of its code as five digits, then `00000` (at most 555 characters). A line without a shelf has the place
+`000000`, in a warehouse without shelves too. The list *On Hand* stays in the order of item codes and can be narrowed by the place; the
+place is not stored on the balance, because every change of a shelf would write all of its rows again. A new code of a warehouse writes the
+full code of all its shelves, in one transaction with the warehouse's own write and in the order of their ids. A shelf writes its full code
+whenever it is saved. One that is created or gets a new code in the instant its warehouse gets one may keep the old full code until it is
+saved again; that is let through. A change that would write more than 1,000 shelves is refused, until objectstack#44290. To try in the
+skeleton PR: an import that finds a shelf by its full code; that *shelf* on a receipt offers the shelves of the warehouse the goods come
+into; a shelf deleted beside the first goods that come onto it; the field *shelf* in the head of a count where its warehouse has no shelves;
+a barcode on a label; a print sorted by the place; that a line without a shelf, A, a shelf in A, A0 and A-1 print in the order of rule 382
+on PostgreSQL with the collations `C`, `en_US.utf8`, `cs_CZ.utf8` and ICU; *Move* beside Finish, beside a decision and beside Post of a line
+that names the hold, 20 rounds each; the column *shelf* on the page of a document; a scan into the field; a filter for a shelf with all
+under it in a list; the tree of 1,000 shelves on a phone; moving a row of 200 shelves under another room; the key above on PostgreSQL with
+two people who put the first goods on one shelf.
 
 **For the test kit.** After every test: the balance of each item, warehouse, batch and shelf is the sum of its ledger rows; only lowest
-shelves of the row's own warehouse have stock; the open inspections and holds of a shelf add up to what waits and is held on it. And every
+shelves of the row's own warehouse have stock; the open inspections and holds of a shelf add up to what waits and is held on it; the place,
+the path and the full code of every shelf are what its code, its walk number, the shelves above it and its warehouse's code give. And every
 test of stages 1 to 6 runs once more with all goods on shelves, put there by the kit, and gives the same quantities per warehouse and the
 same values.
 
@@ -1161,6 +1171,7 @@ item as a second row.
 | 116, 117, 211 | a report takes from shelves; what it, Finish or a decision brings in comes on the usual one |
 | 203, 207, 208, 209, 212, 213, 214, 216 | an inspection and a hold of goods in stock name a shelf, and *Move* changes it (rule 389) |
 | Stage 1, the key of the balance; stage 2, the lock | see *Built from metadata* |
+| Stage 1, codes | a new code of a warehouse writes the full code of its shelves, and is refused above 1,000 of them |
 | Stage 1, *Left out* and choice 6: bins | shelves are there, goods in transit still not |
 | Stage 6, *Left out*: moving goods that wait or are held | within one warehouse they can be moved (rule 389); to another warehouse still not |
 | 304 of part 7A | *moved within* is no transfer between warehouses and is in none of its columns |
@@ -1221,7 +1232,7 @@ Rules 14, 41 to 48, 74 to 81, 124 and 252 stay as they are. No number in the exa
    accepted, and a count puts it right.
 9. A shelf that has once held goods is never divided. Who needs smaller places makes new shelves beside it and moves the goods.
 10. A paper entered late, or a reversal, after any shelf of the item was counted asks for every shelf where the system has that item, that
-    the paper writes or that was counted since, to be counted again; a shelf where the system has nothing is left to a count of the whole
-    warehouse. That is more counting than needed most of the time, but nobody can know from which shelf the goods were taken that day.
+    the paper writes or that was counted since, to be counted again; any other shelf where the system has nothing is left to a count of the
+    whole warehouse. That is more counting than needed most of the time, but nobody can know from which shelf the goods were taken that day.
 11. Moving goods within one warehouse never waits for an approver, also where a company has switched approvals on for transfers: whoever
     puts goods away should not have to ask.
