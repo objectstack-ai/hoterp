@@ -122,6 +122,15 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await expect(page.getByText('What Is to Be Approved', { exact: true })).toBeVisible();
       await expect(page.getByText('Paid in Advance', { exact: true })).toHaveCount(0);
       await shoot(page, 'before-approving-without-a-line');
+
+      // Right after a save, without loading the page again.
+      await press(page, 'Edit');
+      const form = page.getByRole('dialog');
+      await form.getByRole('spinbutton', { name: 'Amount', exact: true }).first().fill('21000');
+      await form.getByRole('button', { name: /^(Save|Update)/ }).last().click();
+      await expect(form).toBeHidden();
+      await expect(page.getByText('What Is to Be Approved', { exact: true })).toBeVisible();
+      await expect(page.getByText(/21,000\.00/)).toHaveCount(2);
     });
 
     test('a bill for rent', async ({ page }) => {

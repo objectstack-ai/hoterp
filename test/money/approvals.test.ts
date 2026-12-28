@@ -13,13 +13,15 @@ describe('Approvals', () => {
   /** A set of a company of its own: Purchasing, but without what goods cost. */
   const purchasing = (config.permissions as Record<string, any>[]).find(({ name }) => name === 'erp_purchasing')!;
   const own = { ...purchasing, name: 'own_reads_payments', label: 'Reads payments', isDefault: false, systemPermissions: purchasing.systemPermissions.filter((one: string) => one !== 'erp_see_costs') };
+  const accounts = (config.permissions as Record<string, any>[]).find(({ name }) => name === 'erp_accounts')!;
+  const ownAccounts = { ...accounts, name: 'own_accounts', label: 'Own accounts', isDefault: false, systemPermissions: accounts.systemPermissions.filter((one: string) => one !== 'erp_see_costs') };
   let office: AccountsOffice;
   let bills: ReturnType<typeof billingFromSuppliers>;
   let out: ReturnType<typeof till>;
   let back: ReturnType<typeof till>;
   let settings: string;
   beforeAll(async () => {
-    office = await openAccountsOffice({ ...config, permissions: [...config.permissions!, own] } as unknown as typeof config);
+    office = await openAccountsOffice({ ...config, permissions: [...config.permissions!, own, ownAccounts] } as unknown as typeof config);
     bills = billingFromSuppliers(office);
     [out, back] = [till(office, 'purchase'), till(office, 'sales')];
     settings = (await office.stack.seed('erp_settings', [{ key: 'settings' }]))[0].id as string;
@@ -874,6 +876,9 @@ describe('Approvals', () => {
       await above({ payments: 100 });
       expect(await shown(draft)).toBe(500);
       expect(await shown(draft, 'purchasing')).toBe(500);
+      // As the page reads it after a save.
+      const { data } = await ask('accountsManager', 'GET', `${PAYMENT}?top=1&filter=${encodeURIComponent(JSON.stringify(['id', '=', draft.id]))}`);
+      expect((data as { records: unknown[] }).records).toMatchObject([{ left_over_now: 500 }]);
       await ask('accountsManager', 'PATCH', `${PAYMENT}/${draft.id}`, { left_over_now: 1, amount: 400 });
       expect(await shown(draft)).toBe(400);
       expect(await approve(draft)).toMatchObject(POSTED);
@@ -896,18 +901,40 @@ describe('Approvals', () => {
     });
 
     it('who does not see purchase prices reads what is left over, and nothing of the orders', async () => {
-      const email = 'reader@example.com';
-      (office.tokens as Record<string, unknown>)[email] = await office.stack.signUp(email);
-      const [{ id: user_id }] = await office.rows('sys_user', { email });
-      await office.stack.seed('sys_user_permission_set', [{ user_id, permission_set: own.name }]);
+      const holding = async (permission_set: string) => {
+        const email = `${permission_set}@example.com`;
+        (office.tokens as Record<string, unknown>)[email] = await office.stack.signUp(email);
+        const [{ id: user_id }] = await office.rows('sys_user', { email });
+        await office.stack.seed('sys_user_permission_set', [{ user_id, permission_set }]);
+        return email as Role;
+      };
+      const reader = await holding(own.name);
       await above({ payments: 100 });
       const id = (await bills.bought({ lines: [{ item: 'DESK', quantity: 1, price: 100 }] })).id;
       const draft = await out.draftPayment({ amount: 500, lines: [{ order: id, amount: 300 }] });
+      expect(await approve(draft)).toMatchObject(POSTED);
       expect(await page(draft)).toEqual({ left_over: 200, lines: [[100, 200]] });
-      expect(await page(draft, email as Role)).toEqual({ left_over: 200, lines: [[null, null]] });
-      const { data } = await ask(email as Role, 'GET', `${PAYMENT}_line?filter=${encodeURIComponent(JSON.stringify({ supplier_payment: draft.id }))}&limit=500`);
-      const [line] = (data as { records: Record<string, unknown>[] }).records;
-      expect([Number(line.amount), line.left_in_advance ?? null, line.above_order_now ?? null]).toEqual([300, null, null]);
+      expect(await page(draft, reader)).toEqual({ left_over: 200, lines: [[null, null]] });
+      const read = async (by: Role) => ((await ask(by, 'GET', `${PAYMENT}_line?filter=${encodeURIComponent(JSON.stringify({ supplier_payment: draft.id }))}&limit=500`)).data as { records: Record<string, unknown>[] }).records[0];
+      expect(await read('accountsManager')).toMatchObject({ approved_above_order: 200 });
+      for (const line of [await read(reader), ((await ask(reader, 'GET', `${PAYMENT}_line/${draft.lines[0]}`)).data as { record: Record<string, unknown> }).record])
+        expect([Number(line.amount), ...['approved_above_order', 'left_in_advance', 'above_order_now'].map((field) => line[field] ?? null)]).toEqual([300, null, null, null]);
+      // The buttons read these fields themselves, and are there all the same.
+      expect(await out.postPayment(draft.id, await holding(ownAccounts.name))).toMatchObject(POSTED);
+    });
+
+    it('an approval from before the update keeps nothing on its lines, and that counts as zero', async () => {
+      await above({ payments: 100 });
+      const id = (await bills.bought({ lines: [{ item: 'DESK', quantity: 1, price: 500 }] })).id;
+      const approved = async (amount: number) => {
+        const draft = await out.draftPayment({ amount, lines: [{ order: id, amount }] });
+        expect(await approve(draft)).toMatchObject(POSTED);
+        await office.write(`${PAYMENT}_line`, { id: draft.lines[0], approved_above_order: null });
+        return draft;
+      };
+      const [more, within] = [await approved(501), await approved(500)];
+      expect(await out.postPayment(more.id)).toMatchObject(REFUSED);
+      expect(await out.postPayment(within.id)).toMatchObject(POSTED);
     });
 
     it('a payment back to a customer shows what is left over', async () => {

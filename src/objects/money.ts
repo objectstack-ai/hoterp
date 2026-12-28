@@ -445,11 +445,11 @@ export const paymentLineFields = (side: Side) => {
     [party]: { ...lookup(SIDES[side].Party, `erp_${party}`), readonly: true, hidden: true, relatedList: false as const },
     // Rule 95: written by Approve.
     ...(side === 'sales' ? {} : {
+      // From each of these three, with the amount of the line, somebody could tell what the order costs.
       approved_above_order: amountIn(`${document}.currency`, 'Above the Order When Approved', {
-        readonly: true, visibleWhen: P`has(record.approved_above_order) && record.approved_above_order != null && record.approved_above_order > 0`,
+        readonly: true, requiredPermissions: ['erp_see_costs'], visibleWhen: P`has(record.approved_above_order) && record.approved_above_order != null && record.approved_above_order > 0`,
         inlineHelpText: 'By how much the line was more than was left to pay in advance on its order then.',
       }),
-      // From these two somebody could tell what the order costs.
       left_in_advance: { ...amountAsRead(`${document}.currency`, 'Left to Pay in Advance'), requiredPermissions: ['erp_see_costs'] },
       above_order_now: { ...amountAsRead(`${document}.currency`, 'Above It By'), requiredPermissions: ['erp_see_costs'] },
     }),
