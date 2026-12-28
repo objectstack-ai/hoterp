@@ -13,7 +13,7 @@ export const APPROVAL_REFUSALS = {
   APPROVAL_ROW_TAKEN: { message: '这种单据已有一条相同金额的启用规则。请修改那一条，或填写其他金额。' },
   NO_AMOUNT_FOR_KIND: { message: '采购申请、出库和调拨没有价格，因此每一张都要审批。请把“超过”设为零。' },
 
-  WAITS_FOR_APPROVAL: { message: '{{document}} 正在等待 {{people}} 审批，暂时不能修改。提交审批的人可以在审批收件箱里撤回。' },
+  WAITS_FOR_APPROVAL: { message: '{{document}} 正在等待 {{people}} 审批，暂时不能修改。提交审批的人可以点“撤回”。' },
   NO_OTHER_APPROVER: {
     message: '{{document}} 需要审批，但没有可以审批的人：制单人和提交审批的人不能审批自己的单据。请在“审批规则”中增加一位审批人。',
     reasons: { agent: { message: '{{document}} 需要你本人审批，助手不能代替你。请自己按下这个按钮。' } },

@@ -19,7 +19,7 @@ export const APPROVAL_REFUSALS = {
 
   // Rules 343 to 345: the asking buttons, and what a document that waits refuses
   WAITS_FOR_APPROVAL: {
-    message: '{{document}} waits for the approval of {{people}}, so nothing on it can change. Whoever asked can stop asking, in the inbox of approvals.',
+    message: '{{document}} waits for the approval of {{people}}, so nothing on it can change. Whoever asked can press Recall.',
     status: 409,
     params: ['document', 'people'],
   },

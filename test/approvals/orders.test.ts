@@ -70,7 +70,7 @@ describe('Approval of orders', () => {
     const { id, number, lines } = await buy([desks(20)]);
     expect(await confirm(id)).toBe('asks BOSS');
     expect(await room.call('ANNA' as Role, 'PATCH', `/data/erp_purchase_order_line/${lines[0]}`, { quantity: 5 })).toMatchObject({ ok: false, code: 'RECORD_LOCKED' });
-    const waits = { ok: false, code: 'WAITS_FOR_APPROVAL', message: `${number} waits for the approval of boss, so nothing on it can change. Whoever asked can stop asking, in the inbox of approvals.` };
+    const waits = { ok: false, code: 'WAITS_FOR_APPROVAL', message: `${number} waits for the approval of boss, so nothing on it can change. Whoever asked can press Recall.` };
     expect(await room.confirm('purchase_order', id, 'ANNA')).toMatchObject(waits);
     expect(await room.press('erp_purchase_order', 'erp_cancel_purchase_order', id, 'ANNA' as Role)).toMatchObject(waits);
     expect(await room.confirm('purchase_order', id, 'BEN')).toMatchObject(waits);

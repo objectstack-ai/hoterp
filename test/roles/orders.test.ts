@@ -90,10 +90,15 @@ describe('Who may do what with orders', () => {
   });
 
   const MONEY_OF_ORDER = { billed: 'all', tax: 1, total_with_tax: 1, taxed_by_rate: { x: 1 } };
+  // Of docs/stages/07/design.md, part 7C.
+  const APPROVAL = {
+    approval: 'approved', asked_of: ['clerk'], asked_by: 'clerk', asked_at: '2026-01-01T00:00:00.000Z', approved_by: 'clerk', approved_at: '2026-01-01T00:00:00.000Z', asked_version: { lines: [] },
+    approved_version: { lines: [] }, went_on_version: { lines: [] }, to_go_on: true, changed_by: ['clerk'],
+  };
   // "Written by the actions and hooks only, never by a person, an administrator included."
   const WRITTEN_BY_ACTIONS: Record<string, Record<string, unknown>> = {
-    erp_sales_order: { status: 'confirmed', revision: 7, delivered: 'all', total: 1, last_line_number: 9, held_by_line: true, reserve_days_ahead: 9, first_confirmed_at: '2026-01-01T00:00:00.000Z', ...MONEY_OF_ORDER, deposit_amount: 1, confirmed_total_with_tax: 1, credit_approved_total: 1, credit_approved_by: 'clerk@example.com', credit_approved_at: '2026-01-01T00:00:00.000Z' },
-    erp_purchase_order: { status: 'confirmed', revision: 7, delivered: 'all', total: 1, last_line_number: 9, held_by_line: true, first_confirmed_at: '2026-01-01T00:00:00.000Z', deliver_to: 'Elsewhere', has_outside_work: true, ...MONEY_OF_ORDER },
+    erp_sales_order: { status: 'confirmed', revision: 7, delivered: 'all', total: 1, last_line_number: 9, held_by_line: true, reserve_days_ahead: 9, first_confirmed_at: '2026-01-01T00:00:00.000Z', ...MONEY_OF_ORDER, deposit_amount: 1, confirmed_total_with_tax: 1, credit_approved_total: 1, credit_approved_by: 'clerk@example.com', credit_approved_at: '2026-01-01T00:00:00.000Z', ...APPROVAL },
+    erp_purchase_order: { status: 'confirmed', revision: 7, delivered: 'all', total: 1, last_line_number: 9, held_by_line: true, first_confirmed_at: '2026-01-01T00:00:00.000Z', deliver_to: 'Elsewhere', has_outside_work: true, ...MONEY_OF_ORDER, ...APPROVAL },
     erp_sales_order_line: {
       customer: 'SOUTH', line_number: 9, confirmed: true, base_quantity: 9, base_units_per_unit: 9, amount: 1, ordered_quantity: 9, delivered_quantity: 9,
       returned_quantity: 9, to_replace_quantity: 9, open_quantity: 9, billed_quantity: 9, to_bill_quantity: 9, to_credit_quantity: 9, reserved_quantity: 9, search_text: 'MINE', rate_found: 'x', reopened: true,
@@ -131,7 +136,8 @@ describe('Who may do what with orders', () => {
     const records = object.endsWith('_line') ? [order.lines[0], open.lines[0]] : object.endsWith('_order') ? [order.id, open.id] : [goods.id];
     const written = async (id: string) => {
       const [row] = await room.rows(object, { id });
-      return Object.fromEntries(Object.keys(values).map((field) => [field, row[field]]));
+      // Whoever saves an order is noted there, also when nothing of what they sent was kept. Whom they send is not.
+      return Object.fromEntries(Object.keys(values).map((field) => [field, field === 'changed_by' ? (row[field] ?? []).includes('clerk') : row[field]]));
     };
     const before = await Promise.all(records.map(written));
     const seller: Person = side === 'sales' ? 'sales' : 'purchasing';

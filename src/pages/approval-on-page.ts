@@ -8,8 +8,8 @@ export const WAITS_FOR_APPROVAL = {
     severity: 'info' as const,
     title: { en: 'Waiting for approval', 'zh-Hans': '正在等待审批' },
     body: {
-      en: 'Nothing can be changed until somebody has answered. Whoever asked can stop asking, in the inbox of approvals. When they are away, an administrator of the organization can do it.',
-      'zh-Hans': '在有人答复之前，不能修改这张单据。提交审批的人可以在审批收件箱里撤回；如果他们不在，组织的管理员可以撤回。',
+      en: 'Nothing can be changed until somebody has answered. Whoever asked can press Recall. When they are away, an administrator of the organization can do it.',
+      'zh-Hans': '在有人答复之前，不能修改这张单据。提交审批的人可以点“撤回”；如果他们不在，组织的管理员可以撤回。',
     },
     visible: "record.approval == 'pending'",
   },
