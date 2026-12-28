@@ -489,6 +489,18 @@ describe('Bills from suppliers, refused and allowed', () => {
     expect(refused.message).toMatch(/holds 200 on this line and 100 on PO-/);
   });
 
+  it('is not posted either for a movement that was posted with another number after the line was saved', async () => {
+    const receipt = await office.draft({ type: 'receipt', to: 'MAIN', reason: 'purchase', supplier: office.idOf('MILL'), lines: [{ item: 'SCREW', quantity: 2, unit: 'XBX' }] });
+    const [{ id: moved }] = await office.rows('erp_stock_movement_line', { stock_movement: receipt.id });
+    const bill = await office.withPaper(await office.draftPurchaseBill({ lines: [{ movement_line: moved, quantity: 1, unit: 'XBX', price: 40 }] }));
+    await office.unitHolds('SCREW', 'XBX', 100);
+    expect(await office.post(receipt.id)).toMatchObject({ ok: true });
+    const refused = await office.postBill(bill);
+    expect(refused).toMatchObject(NOT_POSTED);
+    expect(refused.message).toMatch(/holds 200 on this line and 100 on SM-/);
+    expect(await office.progress(moved, 'erp_stock_movement_line')).toMatchObject({ billed: 0, to_bill: 200 });
+  });
+
   it('a price in another unit is dearer only when it is above the exact price of the order and above what Bill gives', async () => {
     const bill = async (line: string, price: number, discount = 0) => office.postBill(await office.withPaper(await office.draftPurchaseBill({ lines: [{ order_line: line, quantity: 1, unit: UNITS.litre, price, discount }] })));
     const ordered = async (values: { unit: string; price: number; discount?: number }) => (await office.bought({ lines: [{ item: 'OIL', quantity: 10, ...values }] })).lines[0];
