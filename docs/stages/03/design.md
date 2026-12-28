@@ -336,36 +336,41 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     - Each payment and each bill is looked at by itself, also when several go to one supplier on one day.
 
     **Approve** on the draft is for the accounts manager only, who may approve what they entered themselves: that keeps a
-    company with one accounts manager working, and what is meant to be checked by a second person is entered by somebody with
-    *Accounts*. It keeps on the document who approved, when, and the amount in the document's own currency: that of the
-    payment, or that of the lines without goods with their tax. *Approve* answers what it has approved: the amount, what is
-    left over, and for each line that names an order what is left to pay in advance on it and by how much the line is above
-    that. The approval is taken off by the save that brings the amount above the one the approval keeps, however little, also
-    when only the tax of these lines moved by the smallest unit of the currency because another line of the same rate was
-    saved or deleted, or the tax of the rate was typed over; that makes the customer, the supplier, the currency or the kind
-    another, or on a payment gives a line an order that it did not name before, on a new line too, or gives a line that names
-    an order a higher amount. It does not come back when the change is undone. Post compares the amount once more with the one
-    the approval keeps, so a change saved beside *Approve* is caught. For a payment that takes money out the approval keeps
-    what was left over after its lines as well. No save takes the approval off for that, because a line is lowered before the
-    amount is. While more is left over than the approval keeps, the draft says *needed*, Post refuses it and names both
-    amounts, and *Approve* writes a new approval over the old one; once no more is left over than it keeps, it holds as
-    before. For a payment to a supplier the approval keeps in the same way, on each line that names a purchase order, by how
-    much that line was above what was left to pay in advance on its order when the approval was given, zero when it was not
-    above it; a line on which an approval keeps nothing counts as zero. While a line is above what is left to pay in advance
-    on its order by more than the approval keeps on that line, the approval does not hold, whatever made it so: another
-    payment in advance that was posted, a bill, an order that was made smaller or closed, goods that went back, a deposit that
-    is open again. Each line is compared by itself: what one order has to spare covers no other. Post then refuses the draft
-    and names the order, what is left on it, by how much the line is above that now and by how much it was when it was
-    approved, and *Approve* writes a new approval over the old one; once no line is above by more than is kept on it, the
-    approval holds as before. On one bill *Approve* and *Accept difference* do not take each other away. Copy does not take
-    it. On a draft that needs none *Approve* says so and writes nothing. On every other draft it writes a new approval, also
-    over one that still holds, for what the draft says now and with the name of whoever pressed. **Take Approval Back** takes
-    it off a draft; a posted document keeps it, and is reversed when it was wrong. A draft says whether an approval is *not
-    needed*, *needed* or *given*, as of the last save of it or the last change of one of its lines, a deletion too, or as of
-    the last Post of it that was refused for want of an approval: that leaves the draft saying *needed*, so that it is listed
-    for the accounts manager and *Approve* is on it. So lists show the old state until then when an amount in Settings was
-    changed, the app was updated, or another document changed what is left to pay in advance on an order that the draft names;
-    Post works it out anew, with the settings and the orders as they are then.
+    company with one accounts manager working, and what is meant to be checked by a second person is entered by somebody
+    with *Accounts*. It keeps on the document who approved, when, and the amount in the document's own currency: that of the
+    payment, or that of the lines without goods with their tax. What is approved is shown before it is approved: while a
+    draft of a payment to a supplier needs an approval, its page shows, to everybody who reads it, for each line that names
+    an order what is left to pay in advance on that order and by how much the line is above that, and what is left over
+    after all lines, worked out when the page is opened, with the settings and the orders as they are then. *Approve*
+    answers what it has approved: the amount, what is left over, and for each line that names an order what is left to pay
+    in advance on it and by how much the line is above that, worked out anew, because something may have been posted since
+    the page was opened. An approval that was not meant is taken back. The approval is taken off by the save that brings the
+    amount above the one the approval keeps, however little, also when only the tax of these lines moved by the smallest
+    unit of the currency because another line of the same rate was saved or deleted, or the tax of the rate was typed over;
+    that makes the customer, the supplier, the currency or the kind another, or on a payment gives a line an order that it
+    did not name before, on a new line too, or gives a line that names an order a higher amount. It does not come back when
+    the change is undone. Post compares the amount once more with the one the approval keeps, so a change saved beside
+    *Approve* is caught. For a payment that takes money out the approval keeps what was left over after its lines as well.
+    No save takes the approval off for that, because a line is lowered before the amount is. While more is left over than
+    the approval keeps, the draft says *needed*, Post refuses it and names both amounts, and *Approve* writes a new approval
+    over the old one; once no more is left over than it keeps, it holds as before. For a payment to a supplier the approval
+    keeps in the same way, on each line that names a purchase order, by how much that line was above what was left to pay in
+    advance on its order when the approval was given, zero when it was not above it; a line on which an approval keeps
+    nothing counts as zero. While a line is above what is left to pay in advance on its order by more than the approval
+    keeps on that line, the approval does not hold, whatever made it so: another payment in advance that was posted, a bill,
+    an order that was made smaller or closed, goods that went back, a deposit that is open again. Each line is compared by
+    itself: what one order has to spare covers no other. Post then refuses the draft and names the order, what is left on
+    it, by how much the line is above that now and by how much it was when it was approved, and *Approve* writes a new
+    approval over the old one; once no line is above by more than is kept on it, the approval holds as before. On one bill
+    *Approve* and *Accept difference* do not take each other away. Copy does not take it. On a draft that needs none
+    *Approve* says so and writes nothing. On every other draft it writes a new approval, also over one that still holds, for
+    what the draft says now and with the name of whoever pressed. **Take Approval Back** takes it off a draft; a posted
+    document keeps it, and is reversed when it was wrong. A draft says whether an approval is *not needed*, *needed* or
+    *given*, as of the last save of it or the last change of one of its lines, a deletion too, or as of the last Post of it
+    that was refused for want of an approval: that leaves the draft saying *needed*, so that it is listed for the accounts
+    manager and *Approve* is on it. So lists show the old state until then when an amount in Settings was changed, the app
+    was updated, or another document changed what is left to pay in advance on an order that the draft names; Post works it
+    out anew, with the settings and the orders as they are then.
 
 **Suppliers' bills**
 

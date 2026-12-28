@@ -2687,3 +2687,17 @@ January is closed. The export through 31 January stops with an error, because th
 | 5 | In another case there is room again after row 1, and nobody presses anything | the app goes on with it by itself, and it is made |
 
 Rules 90, 91.
+
+### EX-03-248 What the draft says before it is approved
+
+*Approve payments above* is 10,000.00. All in USD, no tax, one supplier. Order N is 12,000.00 and confirmed, and nothing of it has come or is billed.
+
+| | What | Answer |
+|---|---|---|
+| 1 | Accounts saves a draft of 12,000.00 for order N and opens it | it needs an approval, and its page says that 12,000.00 are left on order N, that the line is above by 0.00, and that nothing is left over |
+| 2 | Accounts posts another 9,000.00 for order N. The accounts manager opens the draft | the page says, before anything is pressed, that 3,000.00 are left and that the line is above by 9,000.00 |
+| 3 | They press *Approve* | approved: the answer says 12,000.00, and the same 3,000.00 and 9,000.00 |
+| 4 | In another case the accounts manager has the page of row 1 open while Accounts posts the 9,000.00, and presses *Approve* there | the page says 12,000.00 left and above by 0.00. It is approved, and the answer says that 3,000.00 are left and that the line is above by 9,000.00 |
+| 5 | A draft of 500.00 without a line, opened by the accounts manager | the page says that 500.00 are left over |
+
+Rule 95.
