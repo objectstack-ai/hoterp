@@ -213,8 +213,9 @@ export const proposeBills = async (
         for (const some of inChunks(going.get(key)!, MOST_LINES)) {
           const { rows, totals } = await taxesOn(ctx, some.map(({ values }) => values), currency);
           const bill = await insertBill(ctx, object, { [whose]: party.id, currency, payment_terms, kind, note, last_line_number: some.length, ...totals });
+          // `amount_typed` of a supplier's says to the hook of the approval that no person entered them.
           // With their numbers, so that the hook of the lines, which does the same for a person, passes them by.
-          for (const page of inChunks(some.map(({ values }, i) => ({ [bill_field]: bill.id, line_number: i + 1, rate_date: bill.rate_date, ...values })), 100))
+          for (const page of inChunks(some.map(({ values }, i) => ({ [bill_field]: bill.id, line_number: i + 1, rate_date: bill.rate_date, ...(side === 'purchase' ? { amount_typed: null } : {}), ...values })), 100))
             await rowsOf(ctx, `${object}_line`).insert(page);
           await writeTaxRows(ctx, { object, field: bill_field }, bill.id, rows);
           drafts.push({ id: bill.id, number: bill.bill_number, party: party.name, currency, total: totals.total.toFixed(decimalsOf(currency)), lines: some.length });

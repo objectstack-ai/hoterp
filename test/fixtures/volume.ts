@@ -4,14 +4,17 @@ const ITEMS = 10_000;
 const WAREHOUSES = 5;
 const ROWS_PER_BALANCE = 20;
 
+/** Where it is loaded: a running app, or the `atOnce` of its database, for whoever loads several of these beside the job that works out costs. */
+type Loaded = { database: Pick<RunningApp['database'], 'query'> };
+
 /**
- * Loads the stock the stage's speed is measured with: 10,000 items in 5 warehouses, 50,000 balance rows of 100 each, and
+ * Loads the stock the stage's speed is measured with, or that of fewer `items`: 10,000 items in 5 warehouses, 50,000 balance rows of 100 each, and
  * 1,000,000 ledger rows that add up to them, spread over the last 200 days. Takes about a minute.
  *
  * This is the one place that writes to the database directly, because no other way loads a million rows in a test. It writes what
  * posting would have written. Items are `V00001` to `V10000`, warehouses `W1` to `W5`; `ids` turns a code into a record id.
  */
-export const loadVolume = async ({ database }: RunningApp) => {
+export const loadVolume = async ({ database }: Loaded, items = ITEMS) => {
   const [{ organization, person }] = await database.query<{ organization: string; person: string }>(
     'select organization_id as organization, keeper as person from erp_warehouse limit 1',
   );
@@ -22,11 +25,11 @@ export const loadVolume = async ({ database }: RunningApp) => {
   await database.query(`
     insert into erp_item (id, organization_id, created_by, updated_by, code, name, base_unit, decimals, batch_tracked, active)
     select 'volume-i' || i, ${stamp}, 'V' || lpad(i::text, 5, '0'), 'Volume item ' || i, 'H87', 0, false, true
-    from generate_series(1, ${ITEMS}) i`);
+    from generate_series(1, ${items}) i`);
   await database.query(`
     insert into erp_stock_balance (id, organization_id, created_by, updated_by, item, item_code, warehouse, batch_key, on_hand, usable_here, unit)
     select 'volume-b' || i || '-' || w, ${stamp}, 'volume-i' || i, 'V' || lpad(i::text, 5, '0'), 'volume-w' || w, '-', 100, 100, 'H87'
-    from generate_series(1, ${ITEMS}) i, generate_series(1, ${WAREHOUSES}) w`);
+    from generate_series(1, ${items}) i, generate_series(1, ${WAREHOUSES}) w`);
   // Per balance, one day in ten: 20 in, then 10 out, which leaves 100 after 20 rows. ⛔ With `__search`: a server that starts reads every new row without it, and would be busy with that while a test measures.
   await database.query(`
     insert into erp_stock_ledger (id, organization_id, created_by, updated_by, ledger_date, item, warehouse, quantity, unit, reason,
@@ -35,7 +38,7 @@ export const loadVolume = async ({ database }: RunningApp) => {
       case when n % 2 = 1 then 20 else -10 end, 'H87', case when n % 2 = 1 then 'purchase' else 'sale' end,
       'erp_stock_movement', 'volume-m' || n || '-' || w || '-' || i / 100, 'volume-ml' || i || '-' || w || '-' || n, i % 100 + 1,
       'V' || n || '-' || w || '-' || i / 100, '${person}', day, day, ''
-    from generate_series(1, ${ITEMS}) i, generate_series(1, ${WAREHOUSES}) w, generate_series(1, ${ROWS_PER_BALANCE}) n,
+    from generate_series(1, ${items}) i, generate_series(1, ${WAREHOUSES}) w, generate_series(1, ${ROWS_PER_BALANCE}) n,
       lateral (select current_date - 10 * (${ROWS_PER_BALANCE} - n) - 1 as day) d`);
   await database.query('analyze');
   return {
@@ -57,7 +60,7 @@ const IN_STOCK = 100;
  * What is to bill is written too, or the job that fills it in after an upgrade would write to these lines in the middle of a test, every ten minutes.
  * Orders are `VO00001` to `VO05000`. Written past the app, like the volume.
  */
-export const loadOrders = async ({ database }: RunningApp) => {
+export const loadOrders = async ({ database }: Loaded) => {
   const [{ stamp }] = await database.query<{ stamp: string }>(
     `select concat_ws(', ', quote_literal(organization_id), quote_literal(keeper), quote_literal(keeper)) as stamp from erp_warehouse where id = 'volume-w1'`,
   );
@@ -92,7 +95,7 @@ const MATERIALS_PER_ORDER = 5;
  * released and nothing is reported for them; the others are finished, each with a report of both operations. Orders are `VW00001` to `VW10000`, their operations
  * `volume-wa1` and `volume-wc1`. Written past the app, like the volume.
  */
-export const loadWorkOrders = async ({ database }: RunningApp) => {
+export const loadWorkOrders = async ({ database }: Loaded) => {
   const [{ stamp }] = await database.query<{ stamp: string }>(
     `select concat_ws(', ', quote_literal(organization_id), quote_literal(keeper), quote_literal(keeper)) as stamp from erp_warehouse where id = 'volume-w1'`,
   );
@@ -139,7 +142,7 @@ export const loadWorkOrders = async ({ database }: RunningApp) => {
  * and `volume-tb-2` in 189, which lists some 800 rows, both in 6 levels. Each batch was issued to the order that made the next one, together with another of its level, and a third of it came
  * back. Every third batch was sold as well, and each one of the last level twice.
  */
-export const loadTrail = async ({ database }: RunningApp) => {
+export const loadTrail = async ({ database }: Loaded) => {
   const [{ stamp }] = await database.query<{ stamp: string }>(
     `select concat_ws(', ', quote_literal(organization_id), quote_literal(keeper), quote_literal(keeper)) as stamp from erp_warehouse where id = 'volume-w1'`,
   );
@@ -194,7 +197,7 @@ const REPAIRS = 500;
  * unfinished. It needs a machine, whose organization and responsible person it takes, and an item. Jobs are `VJ000001` to `VJ100000`. Written past
  * the app, like the volume above.
  */
-export const loadMaintenance = async ({ database }: RunningApp) => {
+export const loadMaintenance = async ({ database }: Loaded) => {
   const [{ stamp, person, item, unit }] = await database.query<Record<'stamp' | 'person' | 'item' | 'unit', string>>(`
     select concat_ws(', ', quote_literal(machine.organization_id), quote_literal(responsible), quote_literal(responsible)) as stamp, responsible as person,
       item.id as item, base_unit as unit
@@ -256,7 +259,7 @@ const NOT_DECIDED = 500;
  * done, 2 pieces were rejected: 9,800 holds, the newest 500 not decided. Inspections are `VI000001` to `VI100000`, the plan is `volume-ip`. Written past
  * the app, like the volume.
  */
-export const loadInspections = async ({ database }: RunningApp) => {
+export const loadInspections = async ({ database }: Loaded) => {
   const [{ stamp, person }] = await database.query<Record<'stamp' | 'person', string>>(
     `select concat_ws(', ', quote_literal(organization_id), quote_literal(keeper), quote_literal(keeper)) as stamp, keeper as person from erp_warehouse where id = 'volume-w1'`,
   );
@@ -307,7 +310,7 @@ const LATELY_BILLED = 8_000;
  * one of a hundred in euros, each with its open item and two entries, what was earned on each line, 20,000 payments, and 3,000 lines of orders that were delivered in the last days and are to bill. The bills to customers of the last four days name 8,000 other lines, delivered before. Everything was posted and valued before. Written past
  * the app, like the volume.
  */
-export const loadMoney = async ({ database }: RunningApp) => {
+export const loadMoney = async ({ database }: Loaded) => {
   const [{ stamp, person }] = await database.query<{ stamp: string; person: string }>(
     `select concat_ws(', ', quote_literal(organization_id), quote_literal(keeper), quote_literal(keeper)) as stamp, quote_literal(keeper) as person from erp_warehouse where id = 'volume-w1'`,
   );
@@ -390,7 +393,7 @@ export const GOODS_TO_BILL = { delivered: 100_000, received: 300_000, not_here: 
  * On top of `loadMoney`, what else a closing has to look at line by line: 10,000 lines of issues with the reason sale that are to bill, one piece each at a price of 10, and 7,000 lines of purchase orders of ten pieces at 10.
  * Everything was posted and valued before. Written past the app, like the volume.
  */
-export const loadGoodsToBill = async ({ database }: RunningApp) => {
+export const loadGoodsToBill = async ({ database }: Loaded) => {
   const [{ stamp, person }] = await database.query<{ stamp: string; person: string }>(
     `select concat_ws(', ', quote_literal(organization_id), quote_literal(keeper), quote_literal(keeper)) as stamp, quote_literal(keeper) as person from erp_warehouse where id = 'volume-w1'`,
   );

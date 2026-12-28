@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import type { BillLine } from './bills';
 import {
   bought, change, confirm, deliver, holds, line, model, move, OK, onDay, orderLines, receive, refusedBy, reopen, REPLACED, reserved, sell, sendBack, setLine, sold, T, takeBack, using,
 } from './bench';
@@ -864,6 +865,23 @@ describe('rules 89 to 92', () => {
       sales: { billed: '50', taxes: { T10: '5' } }, purchase: { billed: '10', taxes: { T10: '1' }, creditedForGoods: '0' },
       atEnd: { purchase: { open: { USD: '11' }, deposits: { USD: '4' } } },
     });
+  });
+});
+
+describe('rule 89: credited by suppliers for goods', () => {
+  const forGoods = () => model.money.monthOfMoney(T(-30), T()).purchase.creditedForGoods;
+  const marked = (id: string, line: BillLine) => expect(write({ side: 'purchase', kind: 'credit', partner: 'MILL', ...paper(id, 5), lines: [{ ...line, forGoodsSentBack: true }] })).toEqual(OK);
+
+  it('the mark for goods sent back does not count on a line without goods', () => {
+    bought('P', [['DESK', 1, { price: 100 }]]);
+    expect(receive([['P', 1, 1]])).toEqual(OK);
+    expect(fromMill('B', [{ goods: P1, quantity: 1 }, { category: 'Freight', price: 100 }], 200)).toEqual(OK);
+    // Freight: on a line without a bill, and on one that names the bill.
+    marked('C1', { category: 'Freight', price: 5 });
+    marked('C2', { credits: { bill: 'B', line: 2 }, amount: 5 });
+    expect(forGoods()).toBe('0');
+    marked('C3', { credits: { bill: 'B', line: 1 }, amount: 5 });
+    expect(forGoods()).toBe('5');
   });
 });
 

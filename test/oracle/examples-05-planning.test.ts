@@ -837,6 +837,23 @@ describe('more on planning', () => {
     expect([suggested('PIN'), messages()]).toEqual([[['PIN', 8, 10, 5]], []]);
   });
 
+  it.each<[string, () => void]>([
+    ['is made inactive', () => expect(model.saveItem({ ...model.item('TOP'), active: false })).toEqual(OK)],
+    ['is planned by level', () => planItem({ item: 'TOP', by: 'making', planned: 'by level' })],
+  ])('EX-05-130 the product was given up after the run: it %s', (_, giveUp) => {
+    // TOP and PIN stand for FRAM and BOLT.
+    recipe('TOP 4', 'TOP', [{ item: 'PIN', quantity: 4 }]);
+    sold('S', [['TOP', 30, { due: T(20) }]]);
+    run();
+    expect(suggested('PIN', 'TOP').map(([item, quantity]) => [item, quantity])).toEqual([['PIN', 120], ['TOP', 30]]);
+    giveUp();
+    const [pins] = of('PIN');
+    expect(model.planning.accept('request', [pins], 'R')).toEqual({ ok: true, made: [], left: [{ id: pins, why: 'would be different now' }] });
+    expect(model.requests()).toEqual([]);
+    run();
+    expect(suggested('PIN', 'TOP')).toEqual([]);
+  });
+
   it.each([[8, true], [9, false]])('EX-05-129 more decimals than anybody reads, too early after %d days: %s', (tooEarly, isToo) => {
     expect(model.saveUnit('PIN', 'pack', '2.5')).toEqual(OK);
     expect(model.planning.saveSettings({ main: 'MAIN', tooEarly })).toEqual(OK);

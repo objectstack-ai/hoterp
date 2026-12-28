@@ -4,7 +4,7 @@ import { defineReport } from '@objectstack/spec/ui';
 export const StockValueOnADay = defineReport({
   name: 'erp_stock_value_on_a_day',
   label: 'Stock Value on a Day',
-  description: 'Enter both dates: a day before your first movement, and the day you want. Otherwise it shows today.',
+  description: 'Enter only the second date: the day you want. With the first one too, it shows the change between them.',
   type: 'summary',
   dataset: 'erp_value_ledger',
   rows: ['item', 'item_code'],
