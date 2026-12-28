@@ -230,6 +230,9 @@ describe('What material costs that comes back from a work order', () => {
     const listed = async () => (await room.rows('erp_goods_without_cost')).map(({ item, ledger_date }) => [room.codeOf(item), String(new Date(ledger_date).toISOString()).slice(0, 10)]);
     expect([await room.worth(back, T), await listed()]).toEqual([10, [['LEG', day(without)]]]);
     const right = await averages();
+    // Valued again well after all of it was posted, so that nothing of it is new.
+    await room.earlier(60);
+    await run();
     // As an earlier version left it: the return at another value, and in two cases no list of what has no cost.
     const [{ id, amount }] = await room.rows('erp_value_ledger', { source_record: back, kind: 'average' });
     await room.write('erp_value_ledger', { id, amount: Number(amount) + 10 });
