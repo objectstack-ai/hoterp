@@ -296,25 +296,25 @@ const backAt = (left: Row, row: Row, holds: (row: Row) => boolean) => {
  * Rule 129 of docs/stages/04/design.md: how much of this return had left for its work order on earlier days, and at what that comes back. What left on the day of a return comes back first, and at the average of
  * that day; so does what is more than had left by then, because the return is dated before it or because it was reversed since.
  *
- * All that left on earlier days is one amount for one quantity, whatever the document, and each return shares it with what is still out (*Sharing an amount*).
+ * All that left on earlier days is one amount for one quantity, whatever the document, less all that came back since, at whatever it did. Each return takes its share of what is still out (*Sharing an amount*). Where
+ * more came back than had left, both are below zero until more has left.
  */
 const backFromOrder = (row: Row, holds: (row: Row) => boolean): Pool => {
   const out = none();
-  for (const on of grouped(row.order!.filter((some) => some.day <= row.day && holds(some)), ({ day }) => day).values()) {
-    const left = none();
-    for (const { quantity, average } of on.filter(({ quantity }) => quantity < 0n)) add(left, { quantity: -quantity, amount: size(average.amount) });
-    for (const back of on.filter(cameBack)) {
-      const at_once = least(back.quantity, left.quantity);
-      const quantity = least(back.quantity - at_once, out.quantity);
-      const earlier = { quantity, amount: quantity ? part(quantity, out) : 0n };
+  for (const some of grouped(row.order!.filter((other) => other.day <= row.day && holds(other)), ({ day }) => day).values()) {
+    const still = { ...out };
+    let today = -sum(some.filter((other) => !cameBack(other)).map(({ quantity }) => quantity));
+    for (const back of some.filter(cameBack)) {
+      const at_once = least(back.quantity, today);
+      const quantity = least(back.quantity - at_once, most(still.quantity, 0n));
+      const earlier = { quantity, amount: quantity ? part(quantity, { ...still, amount: most(still.amount, 0n) }) : 0n };
       if (back === row) return earlier;
-      add(out, earlier, -1n);
-      left.quantity -= at_once;
-      left.amount -= back.average.amount - earlier.amount;
+      today -= at_once;
+      add(still, earlier, -1n);
     }
-    // When all of it is back on its day, nothing of its value is left for later either.
-    if (left.quantity > 0n) add(out, { quantity: left.quantity, amount: left.amount > 0n ? left.amount : 0n });
+    for (const other of some) add(out, { quantity: other.quantity, amount: other.average.amount }, -1n);
   }
   return none();
 };
 const least = (a: bigint, b: bigint) => (a < b ? a : b);
+const most = (a: bigint, b: bigint) => (a > b ? a : b);

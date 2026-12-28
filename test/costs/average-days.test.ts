@@ -362,7 +362,7 @@ describe('What comes back from a work order', () => {
     expect(back.map((row) => [b.worth(row, -4), b.worth(row)])).toEqual([[3.33, 6.67], [3.34, 6.67], [3.33, 6.66]]);
   });
 
-  // The proposal on objectstack-ai/hoterp#422, comment 8136466792.
+  // Proposed on objectstack-ai/hoterp#422, as EX-04-145.
   it('counts an issue no more once it is reversed, so an order that used nothing cost nothing', () => {
     const b = books();
     b.receive(-9, 10, 20);
@@ -392,6 +392,33 @@ describe('What comes back from a work order', () => {
     never.receive(-6, 5, 10);
     never.issue(-6, 5, W);
     expect(never.run().missing).toEqual([]);
+  });
+
+  // The case of EX-04-146 as it is proposed on objectstack-ai/hoterp#422. The 4 that come back at what they left at are in the average of the day, as in EX-04-131.
+  it('counts what came back beyond what had left as come back, with its value, for what comes back later', () => {
+    const b = books();
+    b.receive(-4, 10, 20);
+    b.issue(-3, 4, W); // 8.00
+    b.receive(-2, 6, 24);
+    const early = b.moved(-2, 6, W); // 8.00 for 4, and 2 at 44.00 ÷ 16
+    const issue = b.issue(-1, 9, W); // 49.50 for 18
+    const rest = b.moved(0, 7, W); // 8.00 + 24.75 − 13.50, all that is out
+    expect(left(b.run().closing)).toEqual([16, 44]);
+    expect([early, issue, rest].map((row) => b.worth(row))).toEqual([13.5, -24.75, 19.25]);
+  });
+
+  it('is worth nothing where what came back before took all the value, and never less', () => {
+    const b = books();
+    b.receive(-9, 1, 1);
+    b.issue(-9, 1, W); // 1.00
+    b.receive(-8, 9, 90);
+    const early = b.moved(-8, 3, W); // 1.00 for one, and 2 at 91.00 ÷ 10
+    b.issue(-7, 12, {}); // the stock is empty
+    b.receive(-6, 5, 5);
+    b.issue(-6, 5, W); // 5.00, so 6 less 3 are out, worth 6.00 − 19.20
+    const back = b.moved(-5, 1, W);
+    b.run();
+    expect([b.worth(early), b.worth(back)]).toEqual([19.2, 0]);
   });
 
   it('takes nothing any more once it is reversed', () => {

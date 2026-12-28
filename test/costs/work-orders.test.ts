@@ -32,6 +32,7 @@ describe('What material costs that comes back from a work order', () => {
   const run = async () => expect(await room.run()).toBeUndefined();
   /** The next run finds only what is posted from now on. */
   const ran = async () => {
+    await room.earlier(10);
     await run();
     await room.earlier(10);
   };
