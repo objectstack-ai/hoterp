@@ -57,7 +57,8 @@ minutes among the sales orders and work orders that still wait, except those tha
 A sales order does not make a work order or a purchase order by itself. There are two ways to see what is needed:
 
 - **By level**, for cheap things that are used all the time: a [reorder level](./erp_stock_low.md) says how little is too little. [Order, make or
-  request](./erp_purchasing_running_low.md) what is low from the list **Running Low**.
+  request](./erp_purchasing_running_low.md) what is low from **Running Low**, a view of
+  the **Reorder Levels**.
 - **By need**, for what is expensive or made to order: [Planning](./erp_planning_start.md) looks at the orders and the bills of materials every night, and says
   what to order, what to make and by which day.
 

@@ -15,6 +15,8 @@ const list = (object: LineObject, label: string, names: string[], filters: strin
   // What waits longest first. A link such as the order would sort by the id of its record.
   sort: [{ field: 'created_at', order: 'asc' as const }, { field: 'line_number', order: 'asc' as const }],
   userActions: { editInline: false },
+  // Whoever has the entry *To Bill* has these lists. Of what a supplier billed and has not sent there is nothing to bill, and Purchasing looks there too.
+  ...(quantity === 'not_here_quantity' ? {} : { requiredPermissions: ['erp_enter_money'] }),
   bulkActionDefs: buttons.map((button) => ({ ...button, operation: 'custom' as const, execution: 'aggregate' as const })),
 });
 

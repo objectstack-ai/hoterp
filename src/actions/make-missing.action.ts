@@ -44,7 +44,7 @@ export const MakeLowStock = defineAction({
       },
       { path: 'no_bill', label: 'Not Made: No Active Bill of Materials', format: 'text' },
       { path: 'not_low', label: 'Not Made: Not Low', format: 'text' },
-      { path: 'planned', label: 'Not Made: Planned by Need. See Suggestions to Make', format: 'text' },
+      { path: 'planned', label: 'Not Made: Planned by Need. See Suggestions, view To Make', format: 'text' },
       {
         path: 'part_on_drafts',
         label: 'Not Made, but Drafts Already Ask for a Part',
@@ -76,7 +76,7 @@ const missing = {
       { path: 'partly', label: 'Only the Rest Made: These Drafts Already Ask for a Part', format: 'text' as const },
       { path: 'bought', label: 'Missing Too, but Without an Active Bill of Materials', format: 'text' as const },
       { path: 'bought_in_part', label: 'Of That, These Drafts Already Ask for a Part', format: 'text' as const },
-      { path: 'planned', label: 'Not Made: Planned by Need. See Suggestions to Make', format: 'text' as const },
+      { path: 'planned', label: 'Not Made: Planned by Need. See Suggestions, view To Make', format: 'text' as const },
     ],
   },
   refreshAfter: true,

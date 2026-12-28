@@ -8,8 +8,7 @@ import { CostEntry } from '../../objects/cost-entry.object.js';
 // margins. Two pieces of last week have no cost yet: the desk and the table are under *Costs Missing*, and a draft for them waits to be posted, beside one for the truck with the screws. Furniture of work orders waits for
 // part 4C of docs/stages/04.
 //
-// The value rows are not here: the costing job writes them once a currency is chosen for the company, as it does for a customer who comes from an earlier version. test/costs/demo.test.ts posts each entry once more
-// and compares the shares.
+// The value rows are not here but in closed-month.ts, with those of all other goods. test/costs/demo.test.ts posts each entry once more and compares the shares.
 const env: Seed['env'] = ['dev'];
 const at = (days: number, time: string) => cel`daysAgo(${days}) + duration(${time})`;
 

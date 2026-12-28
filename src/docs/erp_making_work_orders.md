@@ -109,7 +109,7 @@ Look through the drafts and release them. A draft is due on the day this order s
 **Make What Is Missing** on it if its own materials have to be made too.
 
 For a customer, Production presses **Make What Is Missing** on the confirmed sales order. It makes one draft for each line whose item has an active bill of materials, due on the day promised.
-For what is low in the stock there is **Make** under **Running Low**: see [Ordering What Runs Low](./erp_purchasing_running_low.md#making-it-yourself).
+For what is low in the stock there is **Make** in **Running Low**, a view of the **Reorder Levels**: see [Ordering What Runs Low](./erp_purchasing_running_low.md#making-it-yourself).
 
 | Message | What it means |
 |---|---|

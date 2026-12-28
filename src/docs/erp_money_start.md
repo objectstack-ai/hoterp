@@ -10,7 +10,7 @@ Begin when your orders and deliveries are entered in HotERP, because bills are m
 
 ## Before the First Bill
 
-An accounts manager enters these under **Money**, in this order:
+An accounts manager enters these under **Money › Settings**, in this order:
 
 1. **The currency of your company.** Look at it before anything else: every total is kept in it, and it stays once the first bill or payment is posted. It is under **Default currency**, where whoever administers HotERP
    [chose it](./erp_setup_start.md).
