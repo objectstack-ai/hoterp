@@ -24,6 +24,7 @@ HotERP 和它的数据库都正常时，最后一条命令会返回 `"status":"r
 | 应该是低库存的物料，却没有显示 | 见[如果没有进行检查](/zh-Hans/docs/stock/low#如果没有进行检查)。 |
 | 出入库单的日期差一天，或者盘点单不能过账 | 时区不对。请在**系统设置**的**公司设置 › 语言与区域**里选择时区。如果那里不能选择，说明服务器上设置了 `OS_LOCALIZATION_TIMEZONE`：请在服务器上改正或者删掉它，然后运行 `docker compose up -d`。 |
 | 更新之后，图片和附件不见了 | 它们原来存在容器里面。请从[备份](/zh-Hans/docs/run/backup)里恢复。 |
+| 几百行的单据**过账**时，提示 *timed out* | 服务器太忙，超过了每个按钮的 30 秒时限。单据没有过账，再点一次即可：见[过账](/zh-Hans/docs/stock/movements#过账)。如果经常这样，请在 `.env` 里加上 `OS_SANDBOX_WALL_CEILING_MS=120000`，然后运行 `docker compose up -d`，每个按钮就有两分钟。这样一来，如果别人正在处理同一条记录，等待答复的时间也可能长达两分钟。 |
 
 ⚠️ 不要为了从头再来而运行 `docker compose down -v`：它会删除所有数据。
 
