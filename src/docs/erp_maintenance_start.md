@@ -111,7 +111,7 @@ Technicians and maintenance managers begin at **Maintenance → Overview** when 
 | Plans | Opens at **Coming Up**. The plans by the day they are due next, also those that have no job yet. |
 | Equipment | The machines. The page of a machine says since when it stands still, how long and by whom it is under warranty, and what is not finished. Its plans, past jobs, standstills, readings and parts are beside it. |
 
-**A period in a report needs both days**, the first and the last. Without a period a report counts everything.
+**A period in a report may have one day only.** With only the last day, everything through that day counts; with only the first, everything from that day on. Without a period a report counts everything.
 
 | Under **Reports** | What it counts |
 |---|---|

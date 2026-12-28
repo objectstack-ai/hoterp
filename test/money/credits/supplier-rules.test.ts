@@ -21,6 +21,27 @@ describe('Credits from suppliers, refused and allowed', () => {
     return office.postBill(credit);
   };
 
+  it('a credit is not posted when the unit holds something else on the bill by now, but for the price only it is', async () => {
+    const order = await office.bought({ lines: [{ item: 'SCREW', quantity: 2, unit: 'XBX', price: 40 }] });
+    const bill = await office.draftPurchaseBill({ lines: [{ order_line: order.lines[0], quantity: 2, unit: 'XBX' }] });
+    const credit = await office.draftCredit(bill, [{ quantity: 1 }]);
+    const lower = await office.draftCredit(bill, [{ price: 5 }]);
+    expect(await office.press('erp_purchase_order', 'erp_reopen_purchase_order', order.id, 'purchasing')).toMatchObject({ ok: true });
+    await office.unitHolds('SCREW', 'XBX', 100);
+    for (const values of [{ unit: 'H87' }, { unit: 'XBX', price: 40 }]) expect(await office.call('purchasing', 'PATCH', `/data/erp_purchase_order_line/${order.lines[0]}`, values)).toMatchObject({ ok: true });
+    expect(await office.press('erp_purchase_order', 'erp_confirm_purchase_order', order.id, 'purchasing')).toMatchObject({ ok: true });
+    // The line of the bill is saved again, and that of the credit is not.
+    const [line] = await office.billLines(bill);
+    for (const quantity of [1, 2]) expect(await office.editBillLine(line.id, { quantity })).toMatchObject({ ok: true });
+    await office.posted(bill);
+
+    const refused = await office.postBill(credit);
+    expect(refused).toMatchObject(NOT_POSTED);
+    expect(refused.message).toMatch(/Line 1: the unit of SCREW holds 200 on this line and 100 on PB-\d+\. Delete the line and enter it again\./);
+    expect(await office.postBill(lower)).toMatchObject({ ok: true });
+    expect(await office.postBill(await office.draftCredit(bill, [{ quantity: 1 }]))).toMatchObject({ ok: true });
+  });
+
   describe('the paper', () => {
     it('has a number that no other credit of the supplier has, and a bill may have the same', async () => {
       const { bill, order, receipt } = await office.supplied();

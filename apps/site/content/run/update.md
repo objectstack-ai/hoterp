@@ -7,6 +7,12 @@ description: Move HotERP to a newer version without losing anything.
 installation as under [Install](/docs/install). They were tried from version 0.3.0 to what was being built after it: every row of every table of HotERP was the same
 afterwards.
 
+**From a version before 0.3.0.** Do not update to 0.3.0, wait for the next version. Where `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` is `true`, a background job
+of 0.3.0 gives older receipt and delivery lines, posted or draft, the item and the unit of another line of the same order. What was posted before stays right
+in stock and on bills, but a draft with a wrong unit posts a wrong quantity. If you have updated already, keep the backup from before. If the setting was
+never `true` since, leave it off until the next version. If it was, switching it off repairs nothing: before you post a draft from before the update, compare
+each line with the paper of the goods, choose the right unit and save. That also puts the item right. A new installation of 0.3.0 does not have this problem.
+
 **To the version with costs of goods.** If you buy in another currency than your company's, enter its exchange rate first, under **Money › Settings › Exchange
 Rates**: for today, and for the days on which your old purchase orders were confirmed. From that version on **Confirm** on such an order is refused while
 there is no rate, and what you received before gets its cost from the rate of the day the order was first confirmed, or else from the first one after it.
