@@ -362,6 +362,18 @@ describe('What comes back from a work order', () => {
     expect(back.map((row) => [b.worth(row, -4), b.worth(row)])).toEqual([[3.33, 6.67], [3.34, 6.67], [3.33, 6.66]]);
   });
 
+  it('follows a price that changes later, also where the stock was empty in between', () => {
+    const b = books();
+    const receipt = b.receive(-9, 10, 20);
+    b.issue(-9, 10, W);
+    b.receive(-8, 5, 15);
+    b.issue(-8, 5);
+    const back = b.moved(-7, 10, W);
+    b.price(-3, receipt, 0, 10);
+    b.run();
+    expect([b.worth(back, -4), b.worth(back)]).toEqual([20, 30]);
+  });
+
   it('EX-04-145: counts an issue no more once it is reversed, so an order that used nothing cost nothing', () => {
     const b = books();
     b.receive(-9, 10, 20);
