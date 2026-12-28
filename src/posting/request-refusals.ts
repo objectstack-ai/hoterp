@@ -52,9 +52,9 @@ export const REQUEST_REFUSALS = {
   },
   REJECTED_WITHOUT_REASON: { message: 'Say why {{document}} is rejected. Whoever wrote it reads that.', status: 400, params: ['document'] },
   UNIT_NOT_OF_REQUESTED: {
-    // units: 'H87, XBX'
+    // units: ['H87', 'XBX']
     message:
-      'Line {{line}} asks for a quantity in {{unit}}, and {{item}} has only these units: {{units}}. Set another item, or reject or close {{document}} and ask for a new request with the right unit.',
+      'Line {{line}} asks for a quantity in {{unit | unit}}, and {{item}} has only these units: {{units | unit}}. Set another item, or reject or close {{document}} and ask for a new request with the right unit.',
     status: 409,
     params: ['document', 'line', 'item', 'unit', 'units'],
   },

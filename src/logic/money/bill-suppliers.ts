@@ -2,6 +2,7 @@ import type { ActionContext } from '@objectstack/spec/ui';
 import type { Ctx, Row } from '../context.js';
 import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
 import { whole } from '../quantities.js';
+import { openTheOnly } from '../only-draft.js';
 import { byId } from '../records.js';
 import { noteOf, type Outside } from './bill-customers.js';
 import { answerBills, proposeBills, type Proposed } from './billing.js';
@@ -15,7 +16,7 @@ import { notSettledOf } from './not-settled.js';
 
 /** What each of these buttons answers: the drafts, and of which lines on them something waits for inspection or is held. */
 const answer = async (ctx: Ctx & Pick<ActionContext, 'text'>, proposed: Proposed, ...said: [ticked: string[], rowOf: (line: Row) => string | string[]]) =>
-  ({ ...(await answerBills(ctx, proposed, ...said)), not_settled: await notSettledOf(ctx, proposed.lines) });
+  openTheOnly('erp_purchase_bill', proposed.drafts, { ...(await answerBills(ctx, proposed, ...said)), not_settled: await notSettledOf(ctx, proposed.lines) }, 'drafts');
 
 /** From orders, and from goods that were bought without one: every line of what is ticked. */
 export const billPurchaseOrders = async (input: Ticked, ctx: ActionContext<'erp_purchase_order', unknown>) => {

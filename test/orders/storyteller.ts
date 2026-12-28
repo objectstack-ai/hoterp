@@ -150,6 +150,9 @@ const nameDrafts = async (stage: Stage, model: Model) => {
   expect(names.map((name) => documentOf(name).id).sort(), `the drafts ${as}`).toEqual(ids.sort());
 };
 
+/** What a button answered in full, by its step, for those that compare what it says. */
+export const answers = new WeakMap<object, Answer>();
+
 export const orderActs: Acts = {
   async 'save order'({ order, by }, stage) {
     const { object, field, party, due } = ORDERS[order.kind];
@@ -195,13 +198,15 @@ export const orderActs: Acts = {
     if (answer.ok) orders.set(as, { id: answer.data.id, side });
     return refusedWith(answer, [...ORDER_BUTTON_REFUSALS, ...NOT_THEIRS]);
   },
-  async 'order low'({ levels, as, supplier, by }, stage) {
+  async 'order low'(step, stage) {
+    const { levels, as, supplier, by } = step;
     const { room } = stage;
     const placeOf = ({ item, warehouse }: { item: string; warehouse: string }) => `${item} ${warehouse}`;
     const there = new Map((await room.rows('erp_reorder_level')).map(({ id, item, warehouse }) => [placeOf({ item: room.codeOf(item)!, warehouse: room.codeOf(warehouse)! }), id]));
     const answer = await room.call(by as 'purchasing', 'POST', '/actions/erp_reorder_level/erp_order_low_stock', {
       params: { ...(supplier ? { supplier: room.idOf(supplier) } : {}), _selectedIds: levels.map((level) => there.get(placeOf(level))) },
     });
+    answers.set(step, answer);
     // The second calculation answers that it made nothing, and does not refuse it. After the step both have the same orders. An inactive supplier both refuse.
     if (!answer.ok && answer.code === 'NOTHING_TO_ORDER') return { ok: !answer.message?.includes(SUPPLIER_INACTIVE), message: answer.message };
     if (answer.ok) {

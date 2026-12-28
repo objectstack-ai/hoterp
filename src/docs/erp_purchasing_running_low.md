@@ -42,7 +42,7 @@ The numbers in the list are those of the last check at the full hour.
 1. Open **Running Low** and tick what you want to order, on a phone after pressing **Select** in the menu with the three dots at the top. **Reorder Levels** works too.
 2. Press **Order**. Leave **Supplier** empty to order each item from its preferred supplier, or choose one for everything you ticked.
    With several items ticked, press **Next** and then **Run**; with one, **Order**.
-3. A window lists the new draft purchase orders, one for each supplier. Look through them under **Purchase Orders**, then **Confirm** them.
+3. A window lists the new draft purchase orders, one for each supplier. Look through them under **Purchase Orders**, then **Confirm** them. When there is only one and HotERP has nothing to tell you about it, it opens by itself.
 
 For one item alone, **Order** is also in the menu of its row.
 
@@ -77,5 +77,7 @@ Of many items it names the first twenty and how many more there are, for example
 | **No active bill of materials**, after **Make** | Order it, or activate a bill of materials for it. |
 | **Planned by need** | The plan says what to order or make of it: see [How an Item Is Planned](./erp_planning_items.md). |
 | **Not low** | Enough is there, being made or on order by now. An inactive item or warehouse is never low. |
+
+Where an item is left out because it has no supplier or no bill of materials, and drafts already ask for a part of it, the window or the message names them too. In the window they are under *Not Ordered, but Drafts Already Ask for a Part*, or after **Make** under *Not Made, but Drafts Already Ask for a Part*.
 
 When two people press **Order**, **Make** or **Request** for the same items at the same moment, one draft is made, and the other person is told its number.

@@ -8,8 +8,8 @@ import { notice, stages } from '@/.collected/home.json';
 
 /** What this page takes from the README and the roadmap, by its English. */
 const COLLECTED: Record<string, string> = {
-  "This is a preview version. HotERP is still being developed, and no version is released yet. Try it, but do not run your business on it before it has passed its final acceptance: nobody promises until then that your data survives an update.":
-    '当前为预览版。HotERP 仍在开发，还没有发布任何版本。可以试用，但在通过最终验收之前，请不要用它管理实际业务：在那之前，没有人保证更新后你的数据还在。',
+  "This is a preview version. HotERP is still being developed. Try it, but do not run your business on it before it has passed its final acceptance: nobody promises until then that your data survives an update.":
+    '当前为预览版。HotERP 仍在开发。可以试用，但在通过最终验收之前，请不要用它管理实际业务：在那之前，没有人保证更新后你的数据还在。',
 
   Stock: '库存',
   'Purchasing and sales': '采购和销售',
@@ -146,7 +146,7 @@ export const zh: HomeText = {
       'Planning and subcontracting': ['每天夜里算出该订什么、该做什么、最晚哪一天。交给供应商做的工序，也用采购订单来订。', '/planning/start'],
       'Quality and equipment': ['检验不合格的货，有人作出决定之前谁也不能动用。设备到期自动生成维护工单，谁都可以报故障。', '/quality/start'],
     }, zhOf),
-    later: '货物的成本和毛利、关账，以及导出到财务软件，放在第一个版本之后的那一版。',
+    later: '货物的成本和毛利、关账，以及导出到财务软件，放在 0.3.0 之后的那一版。',
     leftOut: '总账、报税和工资是有意不做的，继续用你现在的软件处理。',
     full: '完整路线图',
   },

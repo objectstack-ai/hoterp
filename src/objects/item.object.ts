@@ -10,6 +10,7 @@ export const Item = ObjectSchema.create({
   pluralLabel: 'Items',
   description: 'What the company buys, makes, keeps and sells.',
   icon: 'package',
+  color: 'blue',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'name',

@@ -24,8 +24,9 @@ import { WORKSHOP_REFUSALS } from './workshop-refusals.js';
  * What a body passes:
  * - `item`, `warehouse`, `batch`, `document`: what a person reads (item code, warehouse code, batch number, document number), never an id;
  * - `line`: the line's number; quantities and dates: as text, already in the item's decimals or as YYYY-MM-DD;
- * - `items`, `units`: several codes as one text, separated by commas, a batch in brackets behind its item: 'DESK, GLUE (L1)'. Every one that is
- *   wrong, not the first.
+ * - `items`: several codes as one text, separated by commas, a batch in brackets behind its item: 'DESK, GLUE (L1)'. Every one that is
+ *   wrong, not the first;
+ * - `unit`, `named_unit`: the unit's code, and `units` a list of them. The sentence writes `{{unit | unit}}`, and the platform puts the name in the reader's language: 'piece, box'.
  *
  * ⛔ Code never joins words, and passes no label: neither can be translated. Where more than a name is to be said of each of several things, each
  * is a reason with a sentence of its own, and `refuseAll` throws them.
@@ -56,8 +57,6 @@ const REFUSALS = {
   },
 
   // 1, 2: quantities and units
-  // PLATFORM-GAP hoterp#310, for the platform to mend: the platform knows the name of a unit in the language of the reader, and a refusal cannot ask for it: what a body passes is
-  // shown as it stands. So every refusal that has `unit`, `units` or `named_unit` shows codes, which the picker of units shows beside the names. ⛔ No table of names here.
   QUANTITY_NOT_ABOVE_ZERO: {
     message: 'Line {{line}}: the quantity of {{item}} must be above zero.',
     status: 400,
@@ -66,19 +65,24 @@ const REFUSALS = {
   UNIT_NOT_OF_ITEM: {
     message: 'Line {{line}}: {{item}} is not handled in this unit. Use its base unit, or add the unit to the item.',
     status: 400,
-    params: ['line', 'item', 'unit', 'units'],
+    params: ['line', 'item', 'unit', 'units', 'codes'],
     reasons: {
-      // units: 'H87, XBX'
+      // units: ['H87', 'XBX']
       entered: {
         message:
-          'Line {{line}}: {{unit}} is not a unit of {{item}}. Under Unit, choose one of these: {{units}}. If the unit is missing, ask whoever keeps the items to add it.',
+          'Line {{line}}: {{unit | unit}} is not a unit of {{item}}. Under Unit, choose one of these: {{units | unit}}. If the unit is missing, ask whoever keeps the items to add it.',
       },
-      // On a request line that says in words what is needed
+      // Somebody who writes through the API sent a word such as "box", which is no code. It is shown as it was sent. codes: 'H87, XBX', in the order of units
+      no_code: {
+        message: 'Line {{line}}: {{unit}} is not the code of a unit. The units of {{item}} are {{units | unit}}. Send one of their codes: {{codes}}.',
+      },
+      // The same on a request line that says in words what is needed
       no_item: { message: 'Line {{line}}: {{unit}} is not the code of a unit. Leave Unit empty, and say in the description how much you need.' },
-      // The same on a price or a supplier item, which has no lines
+      // entered and no_code on a price or a supplier item, which has no lines
+      price_no_code: { message: '{{unit}} is not the code of a unit. The units of {{item}} are {{units | unit}}. Send one of their codes: {{codes}}.' },
       price: {
         message:
-          '{{unit}} is not a unit of {{item}}. Under Unit, choose one of these: {{units}}. If the unit is missing, ask whoever keeps the items to add it.',
+          '{{unit | unit}} is not a unit of {{item}}. Under Unit, choose one of these: {{units | unit}}. If the unit is missing, ask whoever keeps the items to add it.',
       },
     },
   },
@@ -450,18 +454,18 @@ const REFUSALS = {
   // unit, named_unit: codes such as XBX, not names
   BARCODE_CONTRADICTS: {
     message:
-      'Line {{line}}: {{barcode}} is {{item}} in {{unit}}, but the line says {{named_item}} in {{named_unit}}. Enter the item and the unit, or only the barcode.',
+      'Line {{line}}: {{barcode}} is {{item}} in {{unit | unit}}, but the line says {{named_item}} in {{named_unit | unit}}. Enter the item and the unit, or only the barcode.',
     status: 400,
     params: ['line', 'barcode', 'item', 'unit', 'named_item', 'named_unit'],
     reasons: {
       // The item is the barcode's, and the line has its base unit, which nobody may have typed.
       base_unit: {
         message:
-          'Line {{line}}: {{barcode}} is {{item}} in {{unit}}, but the line says {{named_item}} in {{named_unit}}. Choosing an item fills in its base unit. If {{unit}} is right, enter it under Unit, or scan on a new line without choosing the item.',
+          'Line {{line}}: {{barcode}} is {{item}} in {{unit | unit}}, but the line says {{named_item}} in {{named_unit | unit}}. Choosing an item fills in its base unit. If {{unit | unit}} is right, enter it under Unit, or scan on a new line without choosing the item.',
       },
       item: { message: 'Line {{line}}: {{barcode}} is {{item}}, but the line says {{named_item}}. Enter the item, or only the barcode.' },
       unit: {
-        message: 'Line {{line}}: {{barcode}} is {{item}} in {{unit}}, but the line says {{named_unit}}. Enter the item and the unit, or only the barcode.',
+        message: 'Line {{line}}: {{barcode}} is {{item}} in {{unit | unit}}, but the line says {{named_unit | unit}}. Enter the item and the unit, or only the barcode.',
       },
     },
   },

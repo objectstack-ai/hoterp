@@ -174,7 +174,7 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
       await row.getByRole('spinbutton', { name: 'Quantity' }).fill('3');
       await row.getByRole('textbox', { name: 'Barcode' }).fill(BARCODE);
       await page.getByRole('button', { name: 'Save' }).click();
-      await expect(page.getByText(`${BARCODE} is DESK in H87, but the line says OIL in LTR.`).first()).toBeVisible();
+      await expect(page.getByText(`${BARCODE} is DESK in piece, but the line says OIL in litre.`).first()).toBeVisible();
     });
   });
 }

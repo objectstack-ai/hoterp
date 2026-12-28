@@ -54,6 +54,11 @@ const byNeed = async ({ room: { stack, idOf } }: Pick<Stage, 'room'>, model: Mod
     expect(model.planning.saveItem({ item: code, by, days, ...(multiples ? { multiples } : {}), ...(smallest ? { smallest } : {}), together })).toEqual({ ok: true });
   }
 };
+/**
+ * The lines of a request out of accepted suggestions, by their id in the app: what the second calculation calls them. In which order these stand on it is not settled by rule 263, and the
+ * two number them differently, so a line is known by what it asks for.
+ */
+const acceptedLines = new Map<string, string>();
 const planBoth = async (stage: Pick<Stage, 'room'>, model: Model, places: World) => {
   const { room } = stage;
   const { stack, rows, idOf, codeOf } = room;
@@ -87,6 +92,7 @@ const planBoth = async (stage: Pick<Stage, 'room'>, model: Model, places: World)
   await nameLines('erp_sales_order_line', 'sales_order', sold);
   await nameLines('erp_purchase_order_line', 'purchase_order', bought);
   await nameLines('erp_purchase_request_line', 'purchase_request', new Map([...requests].map(([name, id]) => [id, name])));
+  for (const [id, name] of acceptedLines) lines.set(id, name);
   const books = model.planning.read();
   if (!books.requests.length) await addRequests({ rows, idOf }, model, books, places);
   await expectSamePlan({ rows, codeOf }, books, { line: (id) => lines.get(id) ?? id, order: (id) => orders.get(id) ?? id });
@@ -124,6 +130,14 @@ const acceptBoth = async ({ room }: Pick<Stage, 'room'>, model: Model, places: W
     params: { ...(supplier ? { supplier: room.idOf(supplier) } : {}), _selectedIds: ticked.map(({ name }) => inApp.get(name)!.id) },
   });
   if (!answer.ok) expect(answer).toMatchObject({ code: 'SUGGESTIONS_NOT_ACCEPTED' });
+  if (supplier && !(await room.rows('erp_supplier', { id: room.idOf(supplier) }))[0].active) {
+    // Rule 263: one that the story has made inactive since is refused, and nothing is made. The second calculation begins its answer in the same words.
+    expect(answer).toMatchObject({ ok: false, message: expect.stringContaining(`${supplier} is inactive`) });
+    expect(model.planning.accept(way, ticked.map(({ id }) => id), as, { supplier })).toMatchObject({ ok: false, says: `${supplier} is inactive` });
+    const open = new Map((await room.rows('erp_suggestion')).map(({ id, status }) => [id, status]));
+    expect(ticked.filter(({ name }) => open.get(inApp.get(name)!.id) !== 'open')).toEqual([]);
+    return { way, accepted: 0, left: { 'inactive supplier': ticked.length } };
+  }
   const expected = model.planning.accept(way, ticked.map(({ id }) => id), as, { supplier });
   if (!expected.ok) throw new Error(`The second calculation refuses: ${JSON.stringify(expected)}`);
   const after = new Map((await room.rows('erp_suggestion')).map((row) => [row.id, row]));
@@ -141,9 +155,14 @@ const acceptBoth = async ({ room }: Pick<Stage, 'room'>, model: Model, places: W
     else (way === 'make' ? workOrders : requests).set(document, row[made]);
   }
   if (way === 'request' && accepted.length) {
-    const inModel = model.planning.request(as).lines.map(({ item, warehouse, quantity, neededBy }) => [item, warehouse, Number(quantity), neededBy]);
-    const lines = (await room.rows('erp_purchase_request_line', { purchase_request: requests.get(as) })).map((line) => [room.codeOf(line.item), room.codeOf(line.warehouse), Number(line.quantity), String(line.needed_by).slice(0, 10)]);
-    expect(lines.map(String).sort()).toEqual(inModel.map(String).sort());
+    const inModel = model.planning.request(as).lines.map(({ line, item, warehouse, quantity, neededBy }) => ({ name: `${as}/${line}`, asks: String([item, warehouse, Number(quantity), neededBy]) }));
+    const lines = (await room.rows('erp_purchase_request_line', { purchase_request: requests.get(as) }))
+      .map((line) => ({ id: line.id as string, asks: String([room.codeOf(line.item), room.codeOf(line.warehouse), Number(line.quantity), String(line.needed_by).slice(0, 10)]) }));
+    expect(lines.map(({ asks }) => asks).sort()).toEqual(inModel.map(({ asks }) => asks).sort());
+    for (const { id, asks } of lines) {
+      const [{ name }] = inModel.splice(inModel.findIndex((line) => line.asks === asks), 1);
+      acceptedLines.set(id, name);
+    }
   }
   const reasons: Record<string, number> = {};
   for (const why of left.values()) reasons[LEFT[why] ?? why] = (reasons[LEFT[why] ?? why] ?? 0) + 1;
@@ -162,6 +181,7 @@ const deleteRequests = async ({ room }: Pick<Stage, 'room'>, model: Model) => {
     model.planning.deleteRequest(name);
     requests.delete(name);
   }
+  acceptedLines.clear();
 };
 /** As the story knows them, also after two plans that differ: the next story begins with the same items. */
 const byLevelAgain = async ({ room }: Pick<Stage, 'room'>, model: Model, places: World) => {

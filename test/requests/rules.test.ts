@@ -127,13 +127,20 @@ describe('Purchase requests, the rules', () => {
       expect([await room.stillAsked(line), await room.stillAsked(over.lines[0])]).toEqual([[100, 0], [0, 0]]);
     });
 
+    it('Set Item takes a line in a unit that the company added itself', async () => {
+      const { lines: [varnish] } = await room.requested([[null, 3, { description: 'Varnish', unit: UNITS.can }]]);
+      await room.asks('set item', varnish, { item: room.idOf('OIL'), warehouse: room.idOf('MAIN') });
+      expect((await room.rows('erp_purchase_request_line', { id: varnish }))[0]).toMatchObject({ item: room.idOf('OIL'), unit: UNITS.can, base_unit: UNITS.litre, base_quantity: 3.002 });
+    });
+
     it('Set Item says which item a description means, and refuses a unit that the item does not have', async () => {
       const { number, lines: [chair, oil] } = await room.requested([[null, 3, { description: 'Something to sit on', unit: box }], ['OIL', 2]]);
       expect(await room.stillAsked(chair)).toEqual([null, null]);
       expect(await room.ask('set item', chair, { item: room.idOf('DESK') })).toMatchObject({
         ok: false, status: 409,
-        message: `Line 1 asks for a quantity in ${box}, and DESK has only these units: ${piece}. Set another item, or reject or close ${number} and ask for a new request with the right unit.`,
+        message: `Line 1 asks for a quantity in box, and DESK has only these units: piece. Set another item, or reject or close ${number} and ask for a new request with the right unit.`,
       });
+      expect(await room.ask('set item', chair, { item: room.idOf('OIL') })).toMatchObject({ ok: false, message: expect.stringContaining('OIL has only these units: litre, Can, US gallon.') });
       await room.asks('set item', chair, { item: room.idOf('SCREW'), warehouse: room.idOf('SHOP') });
       expect(await room.stillAsked(chair)).toEqual([0, 600]);
       // Another warehouse alone changes nothing else, whatever a box holds by then.
@@ -233,6 +240,7 @@ describe('Purchase requests, the rules', () => {
       expect((await room.purchaseOrders())[1].lines).toEqual([['DESK', 'MAIN', 8, piece]]); // 10 − 2.5 = 7.5
       expect(answer.data).toMatchObject({ made: [{ lines: '1' }], partly: [{ line: `${number} · 1 DESK`, drafts: first }] });
       expect(answer.data).not.toHaveProperty('on_drafts');
+      expect(answer.data).not.toHaveProperty('redirectUrl'); // the dialog has to be read
       expect(await room.order([line], 'MILL')).toMatchObject({ ok: false, code: 'NOTHING_TO_ORDER', message: expect.stringContaining(first) });
     });
 
@@ -251,6 +259,93 @@ describe('Purchase requests, the rules', () => {
       expect(answer).toMatchObject({ ok: false, code: 'NOTHING_TO_ORDER' });
       for (const named of [`${open.number} · 1`, `${open.number} · 2`, `${closed.number} · 1`]) expect(answer.message).toContain(named);
       expect((await room.order(open.lines, 'MILL')).data).toMatchObject({ no_warehouse: `${open.number} · 2 DESK` });
+    });
+
+    it('Order says every reason why nothing was ordered, also when all seven come together', async () => {
+      const { number, lines } = await room.requested([[null, 1, { description: 'office chair, blue' }], ['DESK', 1], ['DESK', 2, { warehouse: null }], ['DESK', 10, { warehouse: null }], ['DESK', 4]]);
+      const closed = await room.requested([['DESK', 3]]);
+      await room.asks('close', closed.id);
+      await bought([{ quantity: 1, request: lines[1] }]);
+      await bought([{ quantity: 4, request: lines[3] }]);
+      await bought([{ quantity: 3, request: lines[4] }]);
+      const [all, part, other] = (await room.purchaseOrders()).map((order) => order.number);
+      const answer = await room.order([...lines, ...closed.lines]);
+      expect(answer).toMatchObject({ ok: false, status: 409, code: 'NOTHING_TO_ORDER' });
+      expect(answer.message!.split('\n').sort()).toEqual([
+        `Nothing is open any more: ${closed.number} · 1 DESK.`,
+        `These lines have no item yet: ${number} · 1. Press Set Item on each of them.`,
+        `These drafts already ask for ${number} · 2 DESK: ${all}.`,
+        `These lines have no warehouse yet: ${number} · 3 DESK. Choose one when you press Order, or press Set Item on each of them.`,
+        `These lines have no warehouse, and an order names them already, so they get none: ${number} · 4 DESK. Order the rest by hand, with the line under For Request Line.`,
+        `No active supplier is preferred for ${number} · 5 DESK. Choose one on the item, or name a supplier when you press Order.`,
+        `These drafts already ask for a part of ${number} · 4 DESK, ${number} · 5 DESK: ${part}, ${other}.`,
+        'Nothing was ordered.',
+      ].sort());
+      // Beside something that is ordered, the window names the drafts too.
+      const { lines: [screws] } = await room.requested([['SCREW', 5]]);
+      await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('SCREW')}`, { preferred_supplier: room.idOf('MILL') });
+      try {
+        const { data } = await room.order([lines[4], screws]);
+        expect(data).toMatchObject({ made: [{ lines: '1' }], no_supplier: `${number} · 5 DESK`, part_on_drafts: [{ line: `${number} · 5 DESK`, drafts: other }] });
+      } finally {
+        await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('SCREW')}`, { preferred_supplier: null });
+      }
+    });
+
+    describe('a warehouse for the lines without one', () => {
+      const without = async (quantity = 10) => (await room.requested([['DESK', quantity, { warehouse: null }]])).lines[0];
+      const order = (line: string, supplier: string | undefined = 'MILL') => room.order([line], supplier, 'purchasing', 'SHOP');
+
+      it('a line that an order names already gets none, also when that is confirmed and something is still open', async () => {
+        const line = await without();
+        const first = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 4, warehouse: 'MAIN', purchase_request_line: line }] } as never);
+        const [{ number }] = await room.purchaseOrders();
+        const drafted = await order(line);
+        expect(drafted).toMatchObject({ ok: false, code: 'NOTHING_TO_ORDER', message: expect.stringContaining('an order names them already') });
+        expect(drafted.message).toContain(`These drafts already ask for a part of`);
+        expect(drafted.message).toContain(number);
+        await room.did('purchase', 'confirm', first);
+        const confirmed = await order(line);
+        expect(confirmed.message).toContain('an order names them already');
+        expect(confirmed.message).not.toContain(number);
+        expect([await room.placesOf([line]), await room.stillAsked(line), (await room.purchaseOrders()).length]).toEqual([[null], [4, 6], 1]);
+        // The way that the message names.
+        await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 6, warehouse: 'SHOP', purchase_request_line: line }] } as never);
+        expect(await room.stillAsked(line)).toEqual([10, 0]);
+      });
+
+      it('several lines get it at once, and each keeps its unit and all else', async () => {
+        const { lines } = await room.requested([['SCREW', 2, { unit: box, warehouse: null }], ['DESK', 3, { warehouse: null }], ['SCREW', 50, { warehouse: null }]]);
+        const rows = async () => (await room.rows('erp_purchase_request_line')).sort((a, b) => a.line_number - b.line_number)
+          .map(({ warehouse: _, warehouse_code: __, updated_at: ___, updated_by: ____, ...others }) => others);
+        const before = await rows();
+        expect(before.map(({ unit }) => unit)).toEqual([box, piece, piece]);
+        expect(await room.order(lines, 'MILL', 'purchasing', 'SHOP')).toMatchObject({ ok: true });
+        expect(await rows()).toEqual(before);
+        expect(await room.placesOf(lines)).toEqual(['SHOP', 'SHOP', 'SHOP']);
+        expect((await room.purchaseOrders())[0].lines).toEqual([['SCREW', 'SHOP', 2, box], ['DESK', 'SHOP', 3, piece], ['SCREW', 'SHOP', 50, piece]]);
+      });
+
+      it('one that only a cancelled order names gets it', async () => {
+        const line = await without();
+        await room.did('purchase', 'cancel', await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 4, warehouse: 'MAIN', purchase_request_line: line }] } as never));
+        expect(await order(line)).toMatchObject({ ok: true });
+        expect([await room.placesOf([line]), (await room.purchaseOrders())[1].lines]).toEqual([['SHOP'], [['DESK', 'SHOP', 10, piece]]]);
+      });
+
+      it('one that gets onto no draft, because it has no supplier, stays without', async () => {
+        const line = await without();
+        expect(await order(line, '')).toMatchObject({ ok: false, message: expect.stringContaining('No active supplier is preferred') });
+        expect(await room.placesOf([line])).toEqual([null]);
+      });
+
+      it('an item that is not known yet is named with the draft that is for it', async () => {
+        const { lines: [line], number } = await room.requested([[null, 3, { description: 'office chair, blue' }]]);
+        await bought([{ quantity: 2, request: line }]);
+        const { message } = await order(line);
+        expect(message).toContain(`no item yet: ${number} · 1.`);
+        expect(message).toContain((await room.purchaseOrders())[0].number);
+      });
     });
 
     it('two lines of one request for one supplier are one order with the codes of that supplier, and a service needs no warehouse', async () => {

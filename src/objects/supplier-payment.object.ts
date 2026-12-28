@@ -9,6 +9,7 @@ export const SupplierPayment = ObjectSchema.create({
   pluralLabel: 'Payments Made',
   description: 'Money that suppliers were paid, or gave back.',
   icon: 'banknote',
+  color: 'pink',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'payment_number',

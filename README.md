@@ -6,7 +6,7 @@
 
 **An open-source ERP for small and mid-size manufacturers and traders who run on spreadsheets today.**
 
-> **This is a preview version.** HotERP is still being developed, and no version is released yet. Try it, but do not run your business on it before
+> **This is a preview version.** HotERP is still being developed. Try it, but do not run your business on it before
 > it has passed its final acceptance: nobody promises until then that your data survives an update.
 
 You host it yourself, on PostgreSQL. The whole application is readable definitions, so you, or your AI agent, can change it.
@@ -95,7 +95,7 @@ stock, purchases, sales and production behind it. Sign in as one of its people; 
 | `tom.alder@example.com` | Shop floor | Open **To Do**: seven frames of `WO-000016` are back from the powder coater. Open *Assemble*, press **Report** and enter 7 as **Good** |
 | `ingrid.solberg@example.com` | Quality manager | Open **To Inspect**: the first is a desk top from the panel saw. Press **Start**, **Fill In** and **Finish** on it, then decide under **Held Goods** about the one that is chipped. Tick the glue and the handles on **To Inspect** and press **Accept**. **Supplier Quality** shows whose goods were not OK. When the stock clerk has posted the receipt `SM-000045`, its oak panels wait too. Under **Blocked Batches** open the glue `CA-93` and press **Where Did It Go**: ten walnut desks were made with it |
 | `greta.lindholm@example.com` | Purchasing | Confirm the draft `PO-000014`, then press **Receive** on it: the draft receipt waits for the stock clerk |
-| `edith.varga@example.com` | Accounts manager | Open **Payments Received**, choose the list **Drafts** and post the transfer of the school. Then open **Bills from Suppliers**, again its **Drafts**: the bill of the screws is refused until Purchasing has pressed **Accept Difference** on it |
+| `edith.varga@example.com` | Accounts manager | Open **Payments Received**, choose the list **Drafts** and post the transfer of the school. Then open **Bills from Suppliers**, again its **Drafts**: the bill of the screws is refused until Purchasing has pressed **Accept Difference** on it. The list **To Approve** has the repair of the glue press: press **Approve**, then **Post** |
 | `priya.nair@example.com` | Master data keeper | Open **Items** and import some of your own |
 | `admin@objectos.ai` | Administrator of the server | Open **Setup** and give someone a position |
 
@@ -106,7 +106,7 @@ HotERP looks for what runs low at every full hour. The development server does s
 
 ## Install it for your company
 
-⚠️ **The preview version is not installed with Docker, and the first version, 0.3.0, will not be either.** The commands below stop at
+⚠️ **The preview version, 0.3.0, is not installed with Docker.** The commands below stop at
 `docker compose up`: HotERP runs on a preview version of the platform, of which there is no Docker image. To try HotERP, start it from its source, as
 under [Try it](https://hoterp.ai/docs/try). With `OS_DATABASE_URL=postgres://… pnpm dev` it keeps its data in your PostgreSQL.
 
@@ -165,8 +165,8 @@ claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the
 
 | Part | When |
 |---|---|
-| Stock, bills and payments, production, planning and outside work, equipment and maintenance | accepted, comes with the first version |
-| Purchasing and sales, quality | being accepted, comes with the first version |
+| Stock, bills and payments, production, planning and outside work, equipment and maintenance | accepted, in 0.3.0 |
+| Purchasing and sales, quality | being accepted, in 0.3.0 |
 | What goods cost, what a sale earns, closing a month, and the export to accounting software | in the version after it |
 
 The [roadmap](docs/ROADMAP.md) says what each stage contains and when it counts as done. General ledger, tax and payroll are left out

@@ -14,6 +14,7 @@ export const ExportInvoiceRow = ObjectSchema.create({
   pluralLabel: 'Invoice Rows for QuickBooks Online',
   description: 'Bills to customers as QuickBooks Online imports them.',
   icon: 'table',
+  color: 'purple',
   managedBy: 'engine-owned',
   ...WRITTEN_BY_POSTING,
   nameField: 'name',

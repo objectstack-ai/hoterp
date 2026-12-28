@@ -268,9 +268,11 @@ describe('The price lists', () => {
   });
 
   it('refuse a unit that the item does not have', async () => {
-    const message = 'box is not a unit of SCREW. Under Unit, choose one of these: H87, XBX. If the unit is missing, ask whoever keeps the items to add it.';
+    const message = 'box is not the code of a unit. The units of SCREW are piece, box. Send one of their codes: H87, XBX.';
     expect(await salesPrice('SCREW', 'box', day(), 9)).toMatchObject({ ok: false, message });
-    expect(await salesPrice('DESK', UNITS.box, day(), 9)).toMatchObject({ ok: false, message: expect.stringMatching(/^XBX is not a unit of DESK\./) });
+    expect(await salesPrice('DESK', UNITS.box, day(), 9)).toMatchObject({ ok: false, message: expect.stringMatching(/^box is not a unit of DESK\./) });
+    // A unit that the company added itself is known, also to who may only keep prices.
+    expect(await salesPrice('DESK', UNITS.can, day(), 9)).toMatchObject({ ok: false, message: expect.stringMatching(/^Can is not a unit of DESK\. .* one of these: piece\./) });
     const values = { item: room.idOf('SCREW'), supplier: room.idOf('MILL'), unit: 'box' };
     expect(await room.call('purchasing', 'POST', '/data/erp_supplier_item', values)).toMatchObject({ ok: false, message });
   });

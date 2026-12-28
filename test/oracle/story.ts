@@ -234,6 +234,11 @@ export interface StoryOptions {
   requests?: boolean;
   /** Drafts for a part of a piece before the buttons that ask for goods again (`half-story.ts`), left out unless asked for. It needs `requests`. */
   halfPieces?: boolean;
+  /**
+   * Rule 47: *Order* on lines of requests with a warehouse for lines without one, now and then an inactive one, and requests with such lines, left out
+   * unless asked for. It needs `requests`.
+   */
+  warehouseForLines?: boolean;
   /** Stage 3, parts 3A and 3B: bills and payments, left out unless asked for, with switches as `trade` has them. It needs `trade`. */
   money?: boolean | Partial<Record<MoneyKind | MoneyExtra, boolean>>;
   /** Stage 3, part 3C: what goods cost, in the same way. It needs `trade`; with `money` too, an added cost may come from a supplier's bill. */
@@ -280,10 +285,11 @@ export function story(options: StoryOptions & { requests?: false; making?: false
 export function story(options: StoryOptions): AnyStep[];
 export function story(options: StoryOptions): AnyStep[] {
   nameOnFailure(options);
-  const { seed, length = 200, today, kinds = {}, trade = false, requests = false, halfPieces = false, making = false, workOrderReservations = false, makeMissing = false, money = false, costs = false, quality = false } = options;
+  const { seed, length = 200, today, kinds = {}, trade = false, requests = false, halfPieces = false, warehouseForLines = false, making = false, workOrderReservations = false, makeMissing = false, money = false, costs = false, quality = false } = options;
   if ((money || costs) && !trade) throw new Error('A story of bills or costs needs orders: trade');
   if (requests && !trade) throw new Error('A story of requests needs orders: trade');
   if (halfPieces && !requests) throw new Error('A story of drafts for a part of a piece needs requests');
+  if (warehouseForLines && !requests) throw new Error('A story of a warehouse for lines of requests needs requests');
   if (workOrderReservations && !making) throw new Error('A story of reservations for work orders needs them: making');
   if (makeMissing && !workOrderReservations) throw new Error('A story of what is missing needs reservations: workOrderReservations');
   if (costs && making) throw new Error('The model does not know yet what made goods cost');
@@ -696,6 +702,7 @@ export function story(options: StoryOptions): AnyStep[] {
       model, tell, between, chance, pick, slip, newId, today: () => day, addDays, partOf, warehouses: places.warehouses,
       items: places.items.filter((item) => on('batches') || !item.batches), levels: places.levels,
       suppliers: places.market!.suppliers.filter(({ active }) => active !== false),
+      ...(warehouseForLines ? { inactiveWarehouse: places.inactiveWarehouse } : {}),
     };
     tellers.push(...requestTellers(tools));
     if (halfPieces) tellers.push(...halfTellers({ ...tools, customer: places.market!.customers.find(({ active }) => active !== false)!.code, makes: makeMissing }));

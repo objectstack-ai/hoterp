@@ -223,10 +223,11 @@ export const journalCosts = (): Costs => ({
   /** A story closes seldom, and early. So at its end all of its days are closed one part after another, reopened to the middle and closed again. */
   async more(tell) {
     const today = Date.now();
+    let ended = 0;
     const daysAgo = (days: number) => new Date(today - days * 86_400_000).toISOString().slice(0, 10);
     const closed = async (...parts: number[]) => {
       for (const days of parts) await tell({ do: 'close accounts', through: daysAgo(days), by: 'accounts manager' });
-      await tell({ do: 'export', by: 'accounts' });
+      await tell({ do: 'export', as: `X-end-${++ended}`, by: 'accounts' });
     };
     await tell({ do: 'value' });
     await tell({ do: 'close', through: daysAgo(1), by: 'manager' });

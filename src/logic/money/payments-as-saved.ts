@@ -1,7 +1,8 @@
 import type { HookContext } from '@objectstack/spec/data';
-import { rowsOf, type LineHook, type Saves } from '../context.js';
+import { rowsOf, type LineHook, type Row, type Saves } from '../context.js';
 import { CUSTOMER_PAYMENT, draftOnly, lineOfDraft, SUPPLIER_PAYMENT } from '../drafts.js';
 import { isEmpty } from '../orders/parties.js';
+import { approvalOfOrders, approvalOfOther } from './approved.js';
 import { moneyAndParty } from './party.js';
 import { paymentLineSaved, paymentSaved } from './paying.js';
 
@@ -17,9 +18,13 @@ const saved = async (ctx: LineHook, payment: Payment) => {
   if (next && next.status !== 'reversal') {
     const account = isEmpty(next.money_account) ? null : await ctx.api.object('erp_money_account').findOne({ where: { id: next.money_account } });
     const account_currency = account && account.currency !== next.currency ? account.currency : null;
-    Object.assign(ctx.input, { account_currency, ...(account_currency ? {} : { account_amount: null }) });
+    // An amount that stays as it was is one in the currency that the account had. A form may send it along unchanged.
+    const other = before?.account_currency && before.account_currency !== account_currency && Number(next.account_amount) === Number(before.account_amount);
+    if (!account_currency || other) next.account_amount = ctx.input.account_amount = null;
+    ctx.input.account_currency = account_currency;
   }
   await paymentSaved(ctx, payment, { before, next });
+  approvalOfOther(ctx, payment.object, before, next as Row | undefined);
 };
 /** Whose the line is, by which its lookups offer what is open and what was ordered. */
 const lineSaved = async (ctx: LineHook, payment: Payment) => {
@@ -30,6 +35,7 @@ const lineSaved = async (ctx: LineHook, payment: Payment) => {
     if (paid) ctx.input[partyOf(payment)] = taken.line[partyOf(payment)] = paid[partyOf(payment)];
   }
   await paymentLineSaved(ctx, payment, taken);
+  await approvalOfOrders(ctx, payment.object, taken);
 };
 
 export const customerPaymentSaved = (ctx: HookContext<'erp_customer_payment', Saves>) => saved(ctx, CUSTOMER_PAYMENT);

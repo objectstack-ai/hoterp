@@ -11,6 +11,7 @@ export const AccountsClosing = ObjectSchema.create({
   pluralLabel: 'Closings of the Accounts',
   description: 'Through which day no bill, payment or cost changes any more. The newest entry is in force.',
   icon: 'lock',
+  color: 'blue',
   managedBy: 'append-only',
   ...WRITTEN_BY_POSTING,
   nameField: 'closed_through',

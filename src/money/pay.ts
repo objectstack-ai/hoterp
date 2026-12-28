@@ -2,7 +2,7 @@ import type { RefusalCode } from '../posting/refusals.js';
 
 /** What the button **Pay** says: *Screens* of docs/stages/03/design.md. What it does is in src/logic/money/pay.ts. */
 
-export const PAY_REFUSALS = ['DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'NO_PAYMENT_MADE', 'CURRENCY_MISSING'] satisfies RefusalCode[];
+export const PAY_REFUSALS = ['DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'NO_PAYMENT_MADE', 'CURRENCY_MISSING', 'COMPANY_CURRENCY_MISSING'] satisfies RefusalCode[];
 
 /** What the list says about a ticked row that is on no new draft. */
 export const NOT_PAID = {

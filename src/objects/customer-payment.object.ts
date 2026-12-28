@@ -9,6 +9,7 @@ export const CustomerPayment = ObjectSchema.create({
   pluralLabel: 'Payments Received',
   description: 'Money that customers paid, or got back.',
   icon: 'hand-coins',
+  color: 'teal',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'payment_number',

@@ -11,6 +11,7 @@ export const StockMovementLine = ObjectSchema.create({
   pluralLabel: 'Movement Lines',
   description: 'One item, and one batch of it, on a stock movement.',
   icon: 'list',
+  color: 'amber',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'name',

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Bill } from './bills';
+import { brokenExports, inNoExport, sheetsOf } from './export-holds';
 import { booksOf, broken } from './holds';
 import { createModel, type Answer, type Model } from './model';
+import { parseDecimal } from './decimal';
 import { brokenMoney, moneyBooksOf, writtenIntoClosed, type MoneyBooks } from './money-holds';
-import { MONEY_KINDS, MONEY_STEPS } from './money-story';
+import { APPROVAL_STEPS, MONEY_KINDS, MONEY_STEPS } from './money-story';
 import { KINDS, play, settle, story, world, type AnyStep, type Kind, type StoryOptions } from './story';
 
 const TODAY = '2026-12-23';
@@ -142,7 +144,7 @@ describe('random stories with bills and payments', () => {
     expect(rules.filter((rule) => !met.has(`money ${rule}`))).toEqual([]);
     expect(['confirm 85', 'post document 85', 'reverse document 40', 'reverse 59', 'cancel 32'].filter((one) => !met.has(one))).toEqual([]);
     const all = [
-      ...MONEY_STEPS, 'sales bill', 'sales credit', 'sales opening', 'sales settled outside', 'purchase bill', 'purchase credit', 'purchase opening', 'purchase settled outside',
+      ...[...MONEY_STEPS].filter((step) => !(APPROVAL_STEPS as readonly string[]).includes(step)), 'sales bill', 'sales credit', 'sales opening', 'sales settled outside', 'purchase bill', 'purchase credit', 'purchase opening', 'purchase settled outside',
       'USD', 'JPY', 'KWD', 'a total of zero', 'a difference accepted', 'one bill for several orders', 'for goods sent back', 'a plain line', 'sales credit price only',
       'sales credit with quantity', 'purchase credit price only', 'purchase credit with quantity', 'received', 'paid back', 'paid', 'received back', 'a deposit', 'a deposit used',
       'paid and written off', 'an order passed over', 'a reversal exported', 'an Undo exported',
@@ -175,6 +177,91 @@ describe('random stories with bills and payments', () => {
       expect(brokenMoney(moneyBooksOf(model))).toEqual([]);
     }
     expect(Object.values(met).every((times) => times > 0), JSON.stringify(met)).toBe(true);
+  });
+
+  /** Rule 95, looked at from outside: what was posted, with the amounts in Settings and the rates as they were then. */
+  it('let no large payment or bill through without an approval where that is asked for, and stop nothing while the amounts are empty', () => {
+    const met: Record<string, number> = {};
+    const meet = (what: string) => (met[what] = (met[what] ?? 0) + 1);
+    for (const seed of SEEDS) {
+      let amounts: { payments: string | null; bills: string | null } = { payments: null, bills: null };
+      let books = '[]';
+      let approved = new Set<string>();
+      const { model } = retell({ seed, money: { approvals: true } }, ({ money }, step, answer) => {
+        const title = `seed ${seed}: ${JSON.stringify(step)}`;
+        const most = step.do === 'post payment' ? amounts.payments : amounts.bills;
+        const drafts = [...money.payments().map((id) => money.payment(id)), ...money.bills().map((id) => money.showBill(id))];
+        const [before, now] = [{ books, approved }, JSON.stringify(drafts)];
+        [books, approved] = [now, new Set(drafts.filter(({ status, approval }) => status === 'draft' && approval).map(({ id }) => id))];
+        if (answer.ok && (APPROVAL_STEPS as readonly string[]).includes(step.do)) meet(step.do);
+        // Rules 64 and 66: what a payment took out is undone and written off by the accounts manager.
+        const touched = step.do === 'undo' ? money.matches().filter(({ number, reason }) => number === step.match && reason === null).flatMap(({ items }) => items)
+          : step.do === 'write off' ? step.items.map(({ item }) => item)
+          : step.do === 'post payment' ? money.payment(step.payment).lines.flatMap(({ item, writeOff }) => (item !== undefined && writeOff !== undefined ? [item] : [])) : [];
+        if (touched.some((id) => money.payments().includes(money.item(id).document) && ['paid', 'paid back'].includes(money.payment(money.item(id).document).kind))) {
+          const what = `${step.do} of money out by ${'by' in step ? step.by : ''}`;
+          if (answer.ok) meet(amounts.payments === null ? 'money out while the amount is empty' : what);
+          else if (answer.says.includes('took out the money')) meet(`${what} is refused`);
+          if (answer.ok && amounts.payments !== null) expect('by' in step && step.by, title).toBe('accounts manager');
+        }
+        if (!answer.ok) {
+          expect(now, `${title} was refused`).toBe(before.books);
+          if (answer.rule === 95 && (step.do === 'post payment' || step.do === 'post money bill')) {
+            expect(most, title).not.toBeNull();
+            for (const why of ['above', 'no exchange rate', 'in advance on', 'are left over']) if (answer.says.includes(why)) meet(`${step.do}: ${why}`);
+            if (answer.says.includes('were approved')) meet('refused with an approval');
+          }
+        } else if (step.do === 'set approval amounts') {
+          amounts = { payments: step.payments, bills: step.bills };
+          for (const [name, value] of Object.entries(amounts)) meet(`${name} ${value === null ? 'empty' : value === '0' ? 'zero' : 'filled in'}`);
+        } else if (answer.needsNone) {
+          meet('needs none');
+          expect(now, title).toBe(before.books);
+        } else if (step.do === 'save payment' || step.do === 'save money bill') {
+          const [id, state] = step.do === 'save payment' ? [step.payment.id, money.payment(step.payment.id)] : [step.bill.id, money.showBill(step.bill.id)];
+          if (before.approved.has(id)) meet(state.approval ? 'an approval stays with a save' : 'an approval goes with a save');
+        } else if (most !== null && (step.do === 'post payment' || step.do === 'post money bill')) {
+          const inCompany = (value: string, currency: string, date: string) => {
+            const rate = currency === 'USD' ? { buys: 1 } : money.exchangeRates().filter((one) => one.currency === currency && one.from <= date).at(-1);
+            return rate && Number(value) / Number(rate.buys);
+          };
+          // A cent and a half for what is rounded.
+          const isLarge = (value: string, currency: string, date: string) => (inCompany(value, currency, date) ?? Infinity) > Number(most) + 0.015;
+          if (step.do === 'post payment') {
+            const { kind, currency, date, amount, approval } = money.payment(step.payment);
+            if (kind === 'received' || kind === 'received back') return void meet('money that comes in');
+            // What is left over is the payment's own item, less what its lines took of it.
+            const own = parseDecimal(amount)! - money.matches().filter(({ by, items }) => by === step.payment && items.includes(step.payment)).reduce((sum, one) => sum + parseDecimal(one.amount)!, 0n)
+              - money.items(kind === 'paid' ? 'purchase' : 'sales').filter((item) => item.document === step.payment && item.kind === 'deposit').reduce((sum, item) => sum + parseDecimal(item.amount.replace('-', ''))!, 0n);
+            if (!isLarge(amount, currency, date) && own === 0n) return;
+            meet('a payment with an approval');
+            expect(Number(approval?.amount ?? -1), title).toBeGreaterThanOrEqual(Number(amount));
+            expect(parseDecimal(approval!.leftOver)! >= own, title).toBe(true);
+          } else if (step.do === 'post money bill') {
+            const { side, kind, currency, date, lines, approval } = money.showBill(step.bill);
+            const without = lines.filter(({ goods }) => goods === null).reduce((sum, line) => sum + Number(line.amount) + Number(line.tax), 0);
+            if (side === 'sales' || kind !== 'bill' || !isLarge(String(without), currency, date)) return;
+            meet('a bill with an approval');
+            expect(Number(approval?.amount ?? -1), title).toBeGreaterThanOrEqual(without - 0.000001);
+          }
+        }
+      });
+      expect(brokenMoney(moneyBooksOf(model))).toEqual([]);
+    }
+    const all = [
+      ...APPROVAL_STEPS, 'payments empty', 'payments zero', 'payments filled in', 'bills empty', 'bills zero', 'bills filled in', 'needs none', 'money that comes in',
+      'post payment: above', 'post payment: no exchange rate', 'post payment: in advance on', 'post payment: are left over', 'post money bill: above', 'refused with an approval',
+      'an approval stays with a save', 'an approval goes with a save', 'a payment with an approval', 'a bill with an approval',
+      ...['undo', 'write off', 'post payment'].flatMap((what) => [`${what} of money out by accounts is refused`, `${what} of money out by accounts manager`]), 'money out while the amount is empty',
+    ];
+    expect(all.filter((what) => (met[what] ?? 0) < 5), JSON.stringify(met)).toEqual([]);
+  });
+
+  it('hold nothing that is refused with approvals either, when refusals are off', () => {
+    for (const seed of SEEDS.slice(0, 10)) {
+      const { answers } = retell({ seed, kinds: { refusals: false }, money: { approvals: true } });
+      expect(answers.filter((answer) => !answer.ok)).toEqual([]);
+    }
   });
 
   it('hold only the kinds that are switched on, and dates in the past only when asked for', () => {
@@ -220,6 +307,9 @@ describe('random stories with bills and payments', () => {
       const { model } = told;
       const { money } = model;
       exportTheRest(told);
+      const books = moneyBooksOf(model);
+      expect(brokenExports(sheetsOf(model), books), `seed ${seed}`).toEqual([]);
+      expect(inNoExport(books, money.matches(), sheetsOf(model), told.ends), `seed ${seed}`).toEqual([]);
       const items = new Map([...money.items('sales'), ...money.items('purchase')].map((item) => [item.id, item]));
       const documentOf = (item: string) => items.get(item)!.document;
       const isOpening = (id: string) => money.bills().includes(id) && money.showBill(id).kind === 'opening';
@@ -233,7 +323,7 @@ describe('random stories with bills and payments', () => {
           ...[...bills, ...payments].flatMap(({ reverses }) => reverses ?? []),
           ...lines.flatMap(({ credits }) => (credits === null || credits === 'settled outside' ? [] : credits.bill)),
           ...matches.flatMap((match) => match.items.filter((item) => !match.opening.some((one) => one.item === item)).map(documentOf)),
-          ...payments.flatMap(({ settled }) => settled.map(({ item }) => documentOf(item)).filter((document) => !isOpening(document))),
+          ...payments.flatMap(({ settled }) => settled.filter(({ opening }) => opening === undefined).map(({ item }) => documentOf(item))),
         ];
         expect(named.filter((document) => !there.has(document)), `seed ${seed}`).toEqual([]);
         for (const { items: both, amount } of matches) {
@@ -301,6 +391,89 @@ describe('the checks', () => {
   it('find a wrong billed quantity', () =>
     expect(wrong(({ billed }) => (billed.find((one) => one.billed !== '0')!.billed = '0.5'))).toContainEqual(expect.stringContaining('by the documents')));
   it('find a document that was exported twice', () => expect(wrong(({ exports, payments }) => exports.push([payments[0].id], [payments[0].id]))).not.toEqual([]));
+  describe('find what is wrong in an export:', () => {
+    // Told early in a month, a match and its Undo, or a document and its reversal, are now and then both exported.
+    const told = retell({ seed: 21, today: EARLY });
+    exportTheRest(told);
+    const now = moneyBooksOf(told.model);
+    type Sheet = ReturnType<typeof sheetsOf>[number];
+    const spoilt = (spoil: (sheets: Sheet[]) => void) => {
+      const sheets = structuredClone(sheetsOf(told.model));
+      spoil(sheets);
+      return sheets;
+    };
+    const having = <K extends 'bills' | 'lines' | 'taxes' | 'payments' | 'matches'>(sheets: Sheet[], what: K, which: (row: Sheet[K][number]) => boolean = () => true) => {
+      const sheet = sheets.find((one) => (one[what] as Sheet[K][number][]).some(which))!;
+      return { sheet, row: (sheet[what] as Sheet[K][number][]).find(which)! };
+    };
+    it('nothing in the model', () => {
+      expect(brokenExports(sheetsOf(told.model), now)).toEqual([]);
+      expect(inNoExport(now, told.model.money.matches(), sheetsOf(told.model), told.ends)).toEqual([]);
+    });
+
+    const balanced = { stock: '1', scrap: '-1' };
+    const mistakes: [string, RegExp, (sheets: Sheet[]) => void][] = [
+      ['a document twice', /^\S+ is exported twice/, (sheets) => sheets[0].payments.push(having(sheets, 'payments').row)],
+      ['a match twice', /match \d+ is exported twice/, (sheets) => having(sheets, 'matches').sheet.matches.push(having(sheets, 'matches').row)],
+      ['a total', /are not 0\.01$/, (sheets) => (having(sheets, 'bills').row.total = '0.01')],
+      ['a line', /its lines are not/, (sheets) => (having(sheets, 'lines').row.amount = '0.01')],
+      ['a tax', /its taxes are not/, (sheets) => (having(sheets, 'taxes').row.tax = '0.01')],
+      ['a reversal of what is not known', /names nothing, which is in no export/, (sheets) => (having(sheets, 'bills', ({ reverses }) => reverses !== null).row.reverses = 'nothing')],
+      ['an item that is not opening', /match \d+ names .* in no export/, (sheets) => {
+        const { row } = having(sheets, 'matches', ({ opening }) => opening.length === 0);
+        row.opening = [{ item: row.items[0], reference: 'old' }];
+      }],
+      ['what a payment settled', /what it settled is not/, (sheets) => having(sheets, 'payments', ({ settled }) => settled.length > 0).row.settled.pop()],
+      ['a payment that settled another item', /what it settled is not/, (sheets) => {
+        const { row } = having(sheets, 'payments', ({ settled }) => settled.length > 0);
+        row.settled[0].item = now.items.find(({ id, document }) => id !== row.settled[0].item && document !== row.id && now.exports.flat().includes(document))!.id;
+      }],
+      ['a settled item that is not opening', /^\S+ names .* in no export/, (sheets) => (having(sheets, 'payments', ({ settled }) => settled.some(({ opening }) => opening === undefined)).row.settled.find(({ opening }) => opening === undefined)!.opening = 'old')],
+      ["a payment's reversal of what is not known", /names nothing, which is in no export/, (sheets) => (having(sheets, 'payments', ({ reverses }) => reverses !== null).row.reverses = 'nothing')],
+      ['a credit of what is not known', /names nothing, which is in no export/, (sheets) => (having(sheets, 'lines', ({ credits }) => credits !== null && credits !== 'settled outside').row.credits = { bill: 'nothing', line: 1 })],
+      ['an Undo without its match', /the Undo of match \d+ is exported without/, (sheets) => {
+        const { row } = having(sheets, 'matches', ({ isUndo }) => isUndo);
+        for (const sheet of sheets) sheet.matches = sheet.matches.filter(({ match, isUndo }) => isUndo || match !== row.match);
+      }],
+      ['a match and its Undo of one month', /and its Undo are of one month/, (sheets) => {
+        const { sheet, row } = having(sheets, 'matches', ({ isUndo }) => !isUndo);
+        sheet.matches.push({ ...row, isUndo: true });
+      }],
+      ['a journal out of balance', /out of balance by 1$/, (sheets) => sheets[0].journals.push({ through: '2026-12-01', lines: { stock: '1' } })],
+      ['journals out of order', /are not in order/, (sheets) => sheets[0].journals.push({ through: '2026-12-02', lines: balanced }, { through: '2026-12-01', lines: balanced })],
+    ];
+    it.each(mistakes)('%s', (_, says, spoil) => expect(brokenExports(spoilt(spoil), now)).toContainEqual(expect.stringMatching(says)));
+
+    const without = (what: 'payments' | 'bills' | 'matches', which: (row: any) => boolean) => {
+      let gone: any;
+      const sheets = spoilt((all) => {
+        const { sheet, row } = having(all, what, which);
+        gone = row;
+        (sheet as any)[what] = (sheet[what] as unknown[]).filter((one) => one !== row);
+      });
+      return { gone, found: inNoExport(now, told.model.money.matches(), sheets, told.ends) };
+    };
+    it('a document that is missing', () => {
+      const { gone, found } = without('payments', ({ id, reverses }) => reverses === null && now.payments.some((one) => one.id === id && one.status === 'posted'));
+      expect(found).toEqual([gone.id]);
+    });
+    it('a reversal of the same month whose document is there', () => {
+      // Exported before it was reversed, so the reversal has to follow.
+      const { gone, found } = without('bills', ({ id, reverses }) => reverses !== null && now.bills.some((one) => one.id === reverses && one.date.slice(0, 7) === now.bills.find((other) => other.id === id)!.date.slice(0, 7)));
+      expect(found).toContain(gone.id);
+    });
+    it('a document and its reversal of another month, but not one of the same month', () => {
+      const paid = (id: string, date: string, reverses: string | null = null) => ({ id, kind: 'received' as const, status: reverses ? 'reversal' as const : 'reversed' as const, date, amount: '1', reverses });
+      const reversedOn = (date: string) => inNoExport({ items: [], bills: [], payments: [paid('M', '2026-12-30'), paid('R', date, 'M')] }, [], [], '2027-01-31');
+      expect([reversedOn('2026-12-31'), reversedOn('2027-01-01')]).toEqual([[], ['M', 'R']]);
+    });
+    it('a match, and an Undo, that is missing', () => {
+      for (const isUndo of [false, true]) {
+        const { gone, found } = without('matches', (row) => row.isUndo === isUndo && told.model.money.matches().some((one) => one.number === row.match && (one.undone !== null) === isUndo));
+        expect(found).toEqual([`${isUndo ? 'the Undo of match' : 'match'} ${gone.match}`]);
+      }
+    });
+  });
   it('find what was written into a closed day', () => {
     const later = structuredClone(books());
     later.entries.push({ ...later.entries[0], amount: '1' });

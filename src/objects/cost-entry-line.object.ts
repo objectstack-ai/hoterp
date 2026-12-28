@@ -14,6 +14,7 @@ export const CostEntryLine = ObjectSchema.create({
   pluralLabel: 'Lines of Cost Entries',
   description: 'Goods that came in, and what a cost entry gives them.',
   icon: 'list',
+  color: 'pink',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'name',

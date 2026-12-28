@@ -12,6 +12,7 @@ export const BillOfMaterials = ObjectSchema.create({
   pluralLabel: 'Bills of Materials',
   description: 'What a product is made of, and the operations that make it.',
   icon: 'list-tree',
+  color: 'teal',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'name',

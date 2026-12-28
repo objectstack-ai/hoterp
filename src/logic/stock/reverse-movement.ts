@@ -46,7 +46,7 @@ export const reverseMovement = async (input: { movement_date?: string }, ctx: Ac
     const to_warehouse = transfer ? original.from_warehouse : original.to_warehouse;
     refuseInactive(await byId(ctx, 'erp_warehouse', [from_warehouse, to_warehouse]), 'reversing');
 
-    const endedOf = ['purchase', 'returned_by_customer'].includes(reason) ? await endAllOf(ctx, id, document, reason === 'purchase' ? 'movement' : 'customer') : () => ({});
+    const endedOf = ['purchase', 'returned_by_customer'].includes(reason) ? await endAllOf(ctx, id, document, reason === 'purchase' ? 'movement' : 'customer_movement') : () => ({});
     // At most 500 lines, and two rows for each line of a transfer.
     const posted = await ctx.api.object('erp_stock_ledger').find({
       where: taken, orderBy: [{ field: 'source_line_number', order: 'asc' }], limit: 1000,

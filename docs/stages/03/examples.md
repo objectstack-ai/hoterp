@@ -2516,3 +2516,188 @@ Rules 62 to 67, 95.
 | 15 | The amount in Settings is emptied. Accounts writes off the 500.00 of row 11 | nothing is open on that payment |
 
 Rules 62 to 64, 66, 67, 95.
+
+### EX-03-239 An approval, and another payment for the same order after it
+
+*Approve payments above* is 10,000.00. All in USD, no tax, one supplier. Every order is confirmed, and nothing of it
+has come, is billed or is paid before the row that says so: A is 12,000.00, B 5,000.00, C 11,000.00, D 8,000.00, E 2,000.00, F 11,000.00 and
+G 12,000.00. Every payment is a draft of its own, with one line for its whole amount where the row names no other.
+
+| | What | Answer |
+|---|---|---|
+| 1 | The accounts manager approves 12,000.00 for order A | approved: the line is above what is left by 0.00 |
+| 2 | Accounts posts 9,000.00 for order A | posted, no approval needed |
+| 3 | Accounts posts the draft of row 1 | refused: 3,000.00 are left on order A, so the line is above by 9,000.00, and by 0.00 when it was approved |
+| 4 | The accounts manager reverses the payment of row 2. Accounts posts the draft of row 1 | posted, with the approval of row 1 |
+| 5 | The accounts manager approves 5,500.00 for order B | approved: above by 500.00 |
+| 6 | Accounts posts 1,000.00 for order B, then the draft of row 5 | posted, then refused: above by 1,500.00 now, and by 500.00 when it was approved |
+| 7 | The accounts manager presses *Approve* on the draft of row 5 again, and Accounts posts it | posted: 6,500.00 are paid on order B |
+| 8 | The accounts manager approves 11,000.00 for order C. Half of C comes and is billed, 5,500.00. Accounts posts the draft | refused: 5,500.00 are left on order C, so the line is above by 5,500.00, and by 0.00 when it was approved |
+| 9 | Accounts lowers the line for order C to 5,500.00, adds a line of 5,500.00 for the bill, and posts | posted, with the approval of row 8 |
+| 10 | The accounts manager approves 6,500.00 with two lines, 4,000.00 for order D and 2,500.00 for order E | approved: above by 0.00 on D and by 500.00 on E |
+| 11 | Accounts lowers the line for order E to 2,000.00 and the amount to 6,000.00, posts another 4,300.00 for order D, then the draft of row 10 | posted, then refused: 3,700.00 are left on order D, so its line is above by 300.00. The 500.00 of E do not cover it |
+| 12 | The accounts manager approves 11,000.00 for order F. Purchasing closes the order. Accounts posts the draft | refused: nothing is left on order F, so the line is above by 11,000.00, and by 0.00 when it was approved |
+| 13 | A draft of 12,000.00 for order G waits. Accounts posts another 9,000.00 for G, then the accounts manager presses *Approve* on the draft | posted, then approved: the answer says 12,000.00, that 3,000.00 are left on order G, and that the line is above by 9,000.00 |
+
+Rules 62, 63, 68, 69, 95.
+
+### EX-03-240 Closed through a day in between
+
+All in company currency. 5 January: 10 DESK received for an order at 100.00. 9: MILL bills all 10 at 100.00. 12: 4 delivered. 25: 2 delivered. 9 February: 1
+delivered. January and February are closed and exported, each month before the next is closed. Then accounts and stock are opened again to 15 January. Before
+each closing below, stock is closed through the same day, and each export is made through the day that was just closed. Each row goes on from the one before.
+
+| | What | The journals of the export |
+|---|---|---|
+| 1 | January, then February, as above | 31 January: debit stock 400.00, credit cost of goods 400.00. 28 February: credit stock 100.00, debit cost of goods 100.00 |
+| 2 | Nothing is changed. Closed through 20 January and exported | 20 January: debit stock 600.00, credit cost of goods 600.00. 31 January: credit stock 600.00, debit cost of goods 600.00 |
+| 3 | Closed through 31 January and exported | no rows |
+| 4 | Closed through 10 February and exported | 10 February: credit stock 100.00, debit cost of goods 100.00. 28 February: debit stock 100.00, credit cost of goods 100.00 |
+| 5 | Closed through 28 February and exported | no rows |
+| 6 | Accounts and stock are opened again to 15 January, 1 DESK is scrapped on 18 January. Closed through 20 January and exported | 20 January: credit stock 100.00, debit scrap 100.00, and nothing for a later day: 20 January had a journal |
+| 7 | Closed through 31 January, 10 February and 28 February, each exported before the next | no rows |
+
+After each of rows 2 to 5, the journals exported so far come to stock of 600.00 on 20 January, 400.00 on 31 January and 300.00 on 28 February, and from row 4
+on to 300.00 on 10 February. After row 6 and after row 7 they come to 500.00, 300.00, 200.00 on 10 February and 200.00 on 28 February.
+
+In another case everything is the same through the reopening, and 1 DESK is scrapped on 18 January before stock and accounts are closed through 20 January:
+
+| | What | The journals of the export |
+|---|---|---|
+| 2 | Closed through 20 January and exported | 20 January: debit stock 500.00 and scrap 100.00, credit cost of goods 600.00. 31 January: credit stock 500.00 and scrap 100.00, debit cost of goods 600.00 |
+| 3 | Closed through 28 February | refused: 31 January had a journal and is open, and is closed first |
+| 4 | Closed through 31 January and exported | 31 January: credit stock 100.00, debit scrap 100.00 |
+| 5 | Closed through 28 February and exported | no rows |
+
+After row 2 the stock is 500.00 on 20 January, still 400.00 on 31 January and 300.00 on 28 February; after row 4 it is 300.00 on 31 January and 200.00 on 28
+February.
+
+In a third case the same scrap is there, accounts are closed through 20 January and then through 31 January, and one export is made for both. 20 January:
+debit stock 500.00 and scrap 100.00, credit cost of goods 600.00. 31 January, for the closing through 20 January: the opposite. 31 January, for its own closing:
+credit stock 100.00, debit scrap 100.00. The export is taken back and made again: the same rows.
+
+In a fourth case January and February are closed in one step and exported. 28 February: debit stock 300.00, credit cost of goods 300.00. Opened again to 15
+January, nothing is changed, closed through 20 January and exported. 20 January: debit stock 600.00, credit cost of goods 600.00. 28 February: the opposite.
+
+Rules 73, 87, 89, 91.
+
+### EX-03-241 Which way a write-off goes
+
+All in USD, each written off as *bank charge* and exported.
+
+| | What | The amount in the export |
+|---|---|---|
+| 1 | 5.00 that are open on a customer's bill | 5.00 |
+| 2 | 5.00 that a customer paid too much, open on the payment | −5.00 |
+| 3 | 5.00 of a customer's credit of 30.00 | −5.00, while the credit itself stands with 30.00 |
+| 4 | 60.00 of an *opening* item of +60.00 of a customer | 60.00 |
+| 5 | 40.00 of an *opening* item of −40.00 of the same customer | −40.00 |
+| 6 | 5.00 that are open on a supplier's bill | 5.00 |
+| 7 | 49.00 of a deposit that was paid to a supplier | −49.00 |
+| 8 | The write-off of row 1 is undone in the next month | −5.00, marked as an Undo |
+| 9 | The write-off of row 5 is undone in the next month | 40.00, marked as an Undo |
+
+Rules 64, 66, 91.
+
+### EX-03-242 Opened after it was closed
+
+NORTH is billed 100.00 of delivery without tax, dated 8 January. There are no other documents. Stock is closed through 30 January before the first row, and
+nothing is exported.
+
+| | What | Answer |
+|---|---|---|
+| 1 | Accounts are closed through 10 January and opened again to 5 January. The bill is posted. Closed through 30 January, opened again to 10 January, and closed through 30 January once more | the last closing runs from the beginning through 30 January, with 100.00 billed: accounts were opened to 5 January after the first one |
+| 2 | *Close Accounts* through 30 January again | nothing is stored, and the answer says that they are closed through that day already |
+| 3 | In another case the bill is posted in the same way, and accounts are closed through 10 January again, then through 30 January | the second closing has the 100.00. The last one runs from 11 January, with 0.00 billed |
+| 4 | In a third case accounts are closed through 5 January, the bill is posted, they are closed through 30 January, opened again to 5 January, and closed through 30 January once more | the last closing runs from 6 January, with 100.00 billed: the closing through 5 January still counts, because accounts were opened to its last day and not to a day before it |
+
+Rules 87, 89.
+
+### EX-03-243 What is left to pay in advance, and an approval over another
+
+*Approve payments above* is 10,000.00. All in USD, no tax, one supplier. Every order is confirmed, and nothing of it has come or is billed.
+
+| | What | Answer |
+|---|---|---|
+| 1 | Order H is 5,000.00. Accounts pays 3,000.00 for it and matches the deposit with a bill of 3,000.00 for something else. Then Accounts pays 5,000.00 for order H | all posted: 5,000.00 were left on order H |
+| 2 | Order K has two lines, 3,000.00 and 2,000.00. It is reopened, the second line is deleted, and nobody confirms. Accounts posts 5,000.00 for order K | refused: 3,000.00 are left on it |
+| 3 | A draft of 12,000.00 for a bill of 12,000.00 is approved. The line and then the amount are lowered to 11,000.00, and another accounts manager presses *Approve* | approved, with their name and 11,000.00 |
+| 4 | The amount and the line of that draft are raised to 11,500.00 | needs an approval: it was for 11,000.00 |
+| 5 | Order L is 5,000.00. Accounts pays 5,000.00 for it and matches the deposit with a bill of 10.00 for something else. Then Accounts posts 10.01 for order L | posted, then refused: 4,990.00 of the deposit are still open, so 10.00 are left |
+| 6 | Order M has two lines, 3,000.00 and 2,000.00. It is reopened, the second line is set to 1,000.00, a third line of 4,000.00 is added, and nobody confirms. Accounts posts 5,000.00 for order M, then 0.01 more | posted, then refused: the order counts as last confirmed, 5,000.00 |
+| 7 | A draft of 12,000.00 for another bill of 12,000.00 is approved, lowered to 11,000.00 and raised to 11,500.00, and nobody presses *Approve* in between | still approved: it was for 12,000.00 |
+
+*Approve bills without goods above* is 50.00. A bill has goods of an order for 99.99 and freight of 50.05, both with 10 % tax: tax 15.00, of which 5.00 is on the
+freight. It needs an approval, for 55.05, and gets it. The goods line is deleted: the freight alone has tax of 5.01, so it comes to 55.06, and the approval is
+taken off.
+
+Rules 53, 62, 65, 95.
+
+### EX-03-244 Two ticked, and one of them refused
+
+*Approve payments above* is 10,000.00. A supplier's bill of 500.00 is matched with a credit of 120.00 and with a payment of 380.00. Accounts ticks both matches
+and presses *Undo*. Then the accounts manager ticks both and presses *Undo*. In another case Accounts ticks the two entries of the match with the credit.
+
+**Answer.** Refused: the accounts manager undoes the match with the payment. Neither is undone, and nothing is open on the bill. For the accounts manager both
+are undone: 500.00 are open on the bill, −120.00 on the credit and −380.00 on the payment. In the other case that match is undone once: 120.00 are open on the
+bill and −120.00 on the credit.
+
+Rules 65, 66.
+
+### EX-03-245 The account was changed after the export
+
+10 DESK were received without an order at 100.00 and billed in December, and December is closed and exported. The category *freight* has the account 6000. MILL's
+bill of 50.00 for freight, dated 10 January, is posted and exported through 10 January. The account becomes 6100. On 12 January the 50.00 are added to the 10
+DESK. January is closed and exported.
+
+In another case nothing is added to the DESK, and that bill is reversed in February. In a third case nothing is added either, MILL credits 20.00 of it *price
+only* in February, and the credit names its line. Both are exported. In a fourth case nothing is added either; *cost of goods* has the account 5000 until
+December is exported and 5100 after that, the bill for the 10 DESK is reversed, dated 15 January, and January is closed and exported. In a fifth case, after the
+first one, the cost entry is reversed on 5 February, MILL's next bill for freight, 20.00 and dated 5 February, is added to the 10 DESK on 6 February, and
+February is closed and exported.
+
+**Answer.** The journal of 31 January: debit stock 50.00, credit 6000 50.00. With the bill, 6000 stands at 0.00, and nothing is on 6100. MILL's next bill for
+freight is exported on 6100. In the other case the reversal stands with −50.00 on 6000, which is at 0.00 again. In the third case the credit stands with 20.00
+on 6000, which is left with 30.00, and nothing is on 6100. In the fourth case the reversal stands with −1,000.00 on 5100. The journal of 31 January: credit
+*received, not billed* 1,000.00, debit 5100 1,000.00; 5000 and 5100 both stand at 0.00. In the fifth case the journal of 28 February: debit 6000 50.00, credit
+6100 20.00 and stock 30.00; 6000 stands at 50.00 again, and 6100 at 0.00.
+
+Rules 75, 76, 90, 91.
+
+### EX-03-246 The bill's own row
+
+MILL's bill is the one of EX-03-147, 100.00 of freight with a rate of 7.25 percent that counts as cost. NORTH's is the one of 100.00 of delivery. MILL's bill is
+reversed in the next month.
+
+**Answer.** On the row of MILL's bill the amount is 107.25, the tax 0.00 and the total 107.25; on that of NORTH's 100.00, 7.25 and 107.25. On the row of the
+reversal −107.25, 0.00 and −107.25.
+
+Rule 91.
+
+### EX-03-247 An export that stopped
+
+January is closed. The export through 31 January stops with an error, because the storage for files is full.
+
+| | What | Answer |
+|---|---|---|
+| 1 | Its page is opened | *being made*, with what stopped it. Its files are not offered |
+| 2 | Accounts presses *Make Export* | refused: that export is being made |
+| 3 | The accounts manager presses *Take Back* on it | it is taken back |
+| 4 | There is room again. Accounts makes the export through 31 January | made, with the same documents and the journal of 31 January |
+| 5 | In another case there is room again after row 1, and nobody presses anything | the app goes on with it by itself, and it is made |
+
+Rules 90, 91.
+
+### EX-03-248 What the draft says before it is approved
+
+*Approve payments above* is 10,000.00. All in USD, no tax, one supplier. Order N is 12,000.00 and confirmed, and nothing of it has come or is billed.
+
+| | What | Answer |
+|---|---|---|
+| 1 | Accounts saves a draft of 12,000.00 for order N and opens it | it needs an approval, and its page says that 12,000.00 are left on order N, that the line is above by 0.00, and that nothing is left over |
+| 2 | Accounts posts another 9,000.00 for order N. The accounts manager opens the draft | the page says, before anything is pressed, that 3,000.00 are left and that the line is above by 9,000.00 |
+| 3 | They press *Approve* | approved: the answer says 12,000.00, and the same 3,000.00 and 9,000.00 |
+| 4 | In another case the accounts manager has the page of row 1 open while Accounts posts the 9,000.00, and presses *Approve* there | the page says 12,000.00 left and above by 0.00. It is approved, and the answer says that 3,000.00 are left and that the line is above by 9,000.00 |
+| 5 | A draft of 500.00 without a line, opened by the accounts manager | the page says that 500.00 are left over |
+
+Rule 95.

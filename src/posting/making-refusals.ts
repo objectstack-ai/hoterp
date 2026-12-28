@@ -60,7 +60,7 @@ export const MAKING_REFUSALS = {
       same_number: { message: 'Two operations have the number {{number}}. Give each its own.' },
       material_inactive: { message: 'Line {{line}}: {{material}} is inactive.' },
       material_unit: { message: 'Line {{line}}: the base unit of {{material}} has changed since the line was saved. Save the line again.' },
-      unit_gone: { message: 'Line {{line}}: {{material}} no longer has the unit {{unit}}. Choose another unit.' },
+      unit_gone: { message: 'Line {{line}}: {{material}} no longer has the unit {{unit | unit}}. Choose another unit.' },
       material_quantity: { message: 'Line {{line}}: {{material}} has changed, and this quantity of it is no longer possible. Enter it again.' },
       operation_elsewhere: { message: 'Line {{line}}: the operation that uses {{material}} belongs to another bill of materials. Choose one of this one, or none.' },
       ...SERVICE_REASONS,
@@ -380,11 +380,13 @@ export const MAKING_REFUSALS = {
       not_low: { message: 'Not low, so there is nothing to make: {{items}}.' },
       drafts: { message: 'These drafts already ask for {{items}}: {{drafts}}.' },
       no_bill: { message: 'No bill of materials is active for {{items}}. Activate one, or order these items.' },
+      part_on_drafts: { message: 'These drafts already ask for a part of {{items}}: {{drafts}}.' }, // of what has no bill
       // On an order. items: 'BOARD 12, GLUE 0.5'
       nothing_missing: { message: 'Nothing is missing for {{document}}: stock and what is on its way cover it.' },
       covered: { message: 'These drafts already cover what is missing for {{document}}: {{drafts}}. Release, submit or confirm them.' },
       put_right: { message: 'Put the quantity right first, because it cannot be released, submitted or confirmed as it is: {{drafts}}.' },
       bought: { message: 'No bill of materials is active for what is missing for {{document}}: {{items}}. Press Request What Is Missing to have it bought.' },
+      bought_in_part: { message: 'These drafts already ask for a part of that: {{drafts}}.' },
     },
   },
 

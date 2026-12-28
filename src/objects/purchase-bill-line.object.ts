@@ -9,6 +9,7 @@ export const PurchaseBillLine = ObjectSchema.create({
   pluralLabel: "Lines of Suppliers' Bills",
   description: 'One item or charge on a bill or a credit.',
   icon: 'list',
+  color: 'orange',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'name',
