@@ -45,6 +45,8 @@ the warehouse and the batch.
   average that is known.
 - What comes back by a **return** or because something is **reversed** is worth what it was worth when it left. So a mistyped receipt that you reverse does not stay in the
   average.
+- Material that you **return from a work order** comes back at what that item, or that batch, was worth when it was taken for the order. When it was taken at different
+  costs, each return takes its share of them.
 - When nothing is left in stock, its value is zero.
 
 **Costs › Item Costs** shows the average, the quantity and the value of every item, and until when it was worked out. **Costs › Value Ledger** lists each amount with its

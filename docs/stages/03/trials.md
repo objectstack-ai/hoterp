@@ -213,6 +213,7 @@ On 4 processors with PostgreSQL 16, not on the acceptance machine: 1,000,000 led
 | *Close Accounts* for the first time, all but the last 35 days | 13.0 s. The 30 seconds an action may take are enough, and no job is needed. When something is posted meanwhile it works the figures out once more, if there is time for it |
 | The running month in figures, 35 days | 8.4 s; 10 are the target |
 | *Close Accounts* for 30 of these days | 13.5 s |
+| *Close Accounts* for the first time, of a day 195 days back, so that everything of 194 days is dated after it | 15.1 s, on another day than the times above, when those were 11.7, 8.0 and 12.0 s. No repair is needed |
 | The same two, when 92,000 more lines of orders say that something is to bill | 12.7 s, over the target, and 16.1 s. When something is posted meanwhile, such a closing is refused at once and not worked out again |
 | Reading all lines to bill at once | the function fails at its 32 MB. It reads 2,000 at a time, those of orders and those of movements |
 | Prices of the 10,000 lines of issues, searched for by customer and day | 2.9 s. By customer, with the day of each line: 1.3 s |

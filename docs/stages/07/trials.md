@@ -46,8 +46,7 @@ Nothing has been measured yet. What the skeleton PR has to try is listed in the 
 
 ## Part 7C: approval of documents
 
-Tried on 2026-12-28 by the design session with the platform
-`0.0.0-next-20261227041111`, in one process, on the app of commit `773b150` with
+Tried on 2026-12-28 by the design session with the platform `0.0.0-next-20261227041111`, in one process, on the app of commit `773b150` with
 three fields more on the purchase order (*approval*, *asked at*, *asked of*) and one flow: started when *asked at* changes, one approval step
 whose approvers are the people in *asked of*. The flow was started by a save of Purchasing, not by an action.
 
