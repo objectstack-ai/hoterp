@@ -104,6 +104,8 @@ export interface StoredPayment extends Required<Omit<Payment, 'inAccount' | 'lin
 }
 
 const MAX_LINES = 500;
+/** So many refused ones the answer to *Undo* names. */
+const MOST_NAMED = 5;
 const size = (value: bigint) => (value < 0n ? -value : value);
 const smallest = (...values: bigint[]) => values.reduce((least, one) => (one < least ? one : least));
 
@@ -413,7 +415,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
         return [{ match: number, rule: error.rule, says: error.message }];
       }
     });
-    if (refused.length > 0) refuse(refused[0].rule, refused.map(({ says }) => says).join('; '), numbers.length > 1 ? { notUndone: refused } : {});
+    if (refused.length > 0) refuse(refused[0].rule, refused.slice(0, MOST_NAMED).map(({ says }) => says).join('; ') + (refused.length > MOST_NAMED ? `; and ${refused.length - MOST_NAMED} more` : ''), numbers.length > 1 ? { notUndone: refused } : {});
   };
 
   /** `bills.ts` adds its own. */
@@ -539,6 +541,11 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
         approvalState: head.status === 'draft' ? approvalState : null,
         amount: formatDecimal(amount), inAccount: inAccount === null ? null : formatDecimal(inAccount), lines: structuredClone(lines),
       };
+    },
+    /** Rule 95: what the page of a draft shows before somebody presses *Approve*. `null` for what needs no approval, and for whoever may not read the payment. */
+    toApprove: (id: string, by = ADMINISTRATOR) => {
+      const payment = paymentOf(id);
+      return payment.status === 'draft' && may(by, readable(sideOf(payment.kind))) ? approvals.shown(askedOf(payment), may(by, 'see purchase prices')) : null;
     },
     payments: () => [...books.payments.keys()],
     /** The open items of one side, those that are used up too. Empty for whoever may not read them. */

@@ -59,6 +59,8 @@ export function createApprovals({ allow, now }: Stock['inside'], data: MoneyData
     approval !== null && asked.amount <= approval.amount && asked.leftOver <= approval.leftOver && beyondKept(approval, asked).length === 0;
   const saysOrder = (one: Asked['advances'][number]) => `${formatDecimal(one.left)} are left to pay in advance on ${one.order}, so the line is above by ${formatDecimal(aboveOf(one))}`;
 
+  const ordersOf = (advances: Asked['advances']) => advances.map((one) => ({ line: one.line, order: one.order, left: formatDecimal(one.left), above: formatDecimal(aboveOf(one)) }));
+
   const inside = {
     amounts,
     /** `asked` is `null` for what nobody ever has to approve. */
@@ -79,6 +81,13 @@ export function createApprovals({ allow, now }: Stock['inside'], data: MoneyData
     show: (approval: Approval | null) => approval && {
       ...approval, amount: formatDecimal(approval.amount), leftOver: formatDecimal(approval.leftOver), above: approval.above.map(({ line, above }) => ({ line, above: formatDecimal(above) })),
     },
+    /** What *Approve* answers. */
+    told: ({ amount, leftOver, advances }: Asked): NonNullable<Done['approved']> => ({
+      amount: formatDecimal(amount), leftOver: formatDecimal(leftOver), orders: ordersOf(advances),
+    }),
+    /** What the page of a draft shows before *Approve*, as things are now. `null` when nobody has to approve it. */
+    shown: (asked: Asked | null, seesPrices: boolean) =>
+      (asked === null || reasonFor(asked) === null ? null : { leftOver: formatDecimal(asked.leftOver), ...(seesPrices ? { orders: ordersOf(asked.advances) } : {}) }),
     /**
      * Post of a draft: one that is refused for want of an approval says *needed* from then on. It is the only thing that a refusal leaves
      * behind, so it is written after `act` has taken back the rest.
@@ -101,9 +110,11 @@ export function createApprovals({ allow, now }: Stock['inside'], data: MoneyData
       approve: (id: string, by: PermissionSet[] = ADMINISTRATOR) => act((): Done | void => {
         allow(by, 'approve a payment or bill');
         const draft = draftOf(id);
-        const approval = inside.approve(askedOf(draft), by);
-        if (approval === null) return { needsNone: true };
+        const asked = askedOf(draft);
+        const approval = inside.approve(asked, by);
+        if (asked === null || approval === null) return { needsNone: true };
         write(draft, approval);
+        return { approved: inside.told(asked) };
       }),
       takeBack: (id: string, by: PermissionSet[] = ADMINISTRATOR) => act(() => {
         allow(by, 'take an approval back');

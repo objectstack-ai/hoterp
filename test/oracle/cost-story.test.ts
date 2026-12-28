@@ -104,6 +104,33 @@ describe('random stories with costs', () => {
     expect(sum(['0', ...earned])).toBe(model.money.monthOfMoney('2026-01-01', through).sales.billed);
   });
 
+  it('export what was approved and posted, and nothing that waits for an approval', () => {
+    const met = { waiting: 0, approved: 0, journals: 0 };
+    for (const seed of SEEDS.slice(0, 15)) {
+      const { model } = retell({ seed, money: { approvals: true }, costs: { exports: false } });
+      const { money } = model;
+      const day = [...new Set(model.ledger().map(({ date }) => date))].sort().filter((one) => one > model.accountsClosedThrough() && one < TODAY).at(-1);
+      if (day === undefined) continue;
+      expect(model.close(day), `seed ${seed}`).toMatchObject({ ok: true });
+      model.costs.run();
+      expect(model.closeAccounts(day), `seed ${seed}`).toMatchObject({ ok: true });
+      expect(Array.isArray(model.costs.export()), `seed ${seed}`).toBe(true);
+      const [books, sheets] = [moneyBooksOf(model), sheetsOf(model)];
+      expect(brokenExports(sheets, books), `seed ${seed}`).toEqual([]);
+      expect(inNoExport(books, money.matches(), sheets, money.exports().at(-1)!.through), `seed ${seed}`).toEqual([]);
+      expect(brokenMoney(books), `seed ${seed}`).toEqual([]);
+      expect(brokenCosts(costBooksOf(model)), `seed ${seed}`).toEqual([]);
+      const documents = [...money.payments().map((id) => money.payment(id)), ...money.bills().map((id) => money.showBill(id))];
+      const waiting = documents.filter(({ status, approvalState }) => status === 'draft' && approvalState !== 'not needed').map(({ id }) => id);
+      const text = JSON.stringify(sheets);
+      expect(waiting.filter((id) => text.includes(`"${id}"`)), `seed ${seed}`).toEqual([]);
+      met.waiting += waiting.length;
+      met.approved += documents.filter(({ id, status, approval }) => status === 'posted' && approval !== null && text.includes(`"${id}"`)).length;
+      met.journals += sheets.flatMap((one) => one.journals).length;
+    }
+    expect(Object.entries(met).filter(([, count]) => count < 10), JSON.stringify(met)).toEqual([]);
+  });
+
   it('leave exports whose journals, added up, are the figures of each closing, also when accounts are reopened and closed again', () => {
     let added = 0;
     for (const seed of SEEDS) {

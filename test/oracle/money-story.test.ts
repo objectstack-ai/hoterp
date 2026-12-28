@@ -226,6 +226,11 @@ describe('random stories with bills and payments', () => {
         } else if (answer.needsNone) {
           meet('needs none');
           expect(now, title).toBe(before.books);
+        } else if (step.do === 'approve payment') {
+          // The page showed the same just before, and still does.
+          const { amount: _, ...shown } = answer.approved!;
+          expect(money.toApprove(step.payment), title).toEqual(shown);
+          if (shown.orders.some(({ above }) => above !== '0')) meet('a line above its order is approved');
         } else if (step.do === 'save payment' || step.do === 'save money bill') {
           const [id, state] = step.do === 'save payment' ? [step.payment.id, money.payment(step.payment.id)] : [step.bill.id, money.showBill(step.bill.id)];
           if (before.approved.has(id)) meet(state.approval ? 'an approval stays with a save' : 'an approval goes with a save');
@@ -260,7 +265,7 @@ describe('random stories with bills and payments', () => {
     const all = [
       ...APPROVAL_STEPS, 'payments empty', 'payments zero', 'payments filled in', 'bills empty', 'bills zero', 'bills filled in', 'needs none', 'money that comes in',
       'post payment: above', 'post payment: no exchange rate', 'post payment: in advance on', 'post payment: are left over', 'post money bill: above', 'refused with an approval',
-      'more above the order than was approved', 'needed since a Post was refused', 'several undone', 'a match ticked twice', 'several to undo, one refused', 'several to undo, more than one refused',
+      'more above the order than was approved', 'needed since a Post was refused', 'a line above its order is approved', 'several undone', 'a match ticked twice', 'several to undo, one refused', 'several to undo, more than one refused',
       'an approval stays with a save', 'an approval goes with a save', 'a payment with an approval', 'a bill with an approval',
       ...['undo', 'write off', 'post payment'].flatMap((what) => [`${what} of money out by accounts is refused`, `${what} of money out by accounts manager`]), 'money out while the amount is empty',
     ];

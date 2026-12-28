@@ -4,7 +4,7 @@ import { asSaved, beginMoney, billed, goodwill, open, owes, paper, taxRate } fro
 import type { Payment, PaymentLine } from './model';
 import type { PermissionSet } from './roles';
 
-// The model against EX-03-239, 243 and 244 of docs/stages/03/examples.md, of the eighth batch of additions: what an approval of money in advance holds
+// The model against EX-03-239, 243, 244 and 248 of docs/stages/03/examples.md, of the eighth batch of additions: what an approval of money in advance holds
 // for once more is paid on the order (rule 95), and several matches that are ticked for Undo (rule 66). Each number of an example below is the
 // example's, and so is the order of its rows.
 
@@ -33,11 +33,9 @@ const changed = (id: string, amount: number, edit: (lines: (PaymentLine & { line
 /** Another amount for the draft and its only line. */
 const both = (id: string, amount: number) => changed(id, amount, ([line]) => [{ ...line, amount }]);
 const approve = (id: string, by = CHIEF) => model.money.approvePayment(id, by);
-/** Pressed by the accounts manager, *Approve* keeps the amount, and of each line by how much it is above what is left on its order. */
-const approves = (id: string, amount: string, ...above: string[]) => {
-  expect(approve(id)).toEqual(OK);
-  expect([state(id), model.money.payment(id).approval]).toEqual(['given', { by: CHIEF, at: expect.any(Number), amount, leftOver: '0', above: above.map((one, index) => ({ line: index + 1, above: one })) }]);
-};
+/** What *Approve* answers for a draft that leaves nothing over. */
+const approvedFor = (amount: string, ...orders: [order: string, left: string, above: string][]) =>
+  ({ ...OK, approved: { amount, leftOver: '0', orders: orders.map(([one, left, above], index) => ({ line: index + 1, order: one, left, above })) } });
 /** Refused by rule 95: what is left on the order, by how much the line is above it, and by how much it was. */
 const waits = (order: string, left: string, above: string, was?: string) => ({
   ok: false, rule: 95,
@@ -49,7 +47,7 @@ describe('EX-03-239 an approval, and another payment for the same order after it
   it('rows 1 to 4: the other payment is reversed', () => {
     order('A', 12_000);
     ahead('P1', 12_000, 'A');
-    approves('P1', '12000', '0');
+    expect(approve('P1')).toEqual(approvedFor('12000', ['A', '12000', '0']));
     expect(paysAhead('P2', 9000, 'A')).toEqual(OK);
     expect(state('P1')).toBe('given');
     expect(posts('P1')).toEqual(waits('A', '3000', '9000', '0'));
@@ -61,17 +59,17 @@ describe('EX-03-239 an approval, and another payment for the same order after it
   it('rows 5 to 7: above from the start, and approved anew', () => {
     order('B', 5000);
     ahead('P5', 5500, 'B');
-    approves('P5', '5500', '500');
+    expect(approve('P5')).toEqual(approvedFor('5500', ['B', '5000', '500']));
     expect(paysAhead('P6', 1000, 'B')).toEqual(OK);
     expect(posts('P5')).toEqual(waits('B', '4000', '1500', '500'));
-    approves('P5', '5500', '1500');
+    expect(approve('P5')).toEqual(approvedFor('5500', ['B', '4000', '1500']));
     expect(posts('P5')).toEqual(OK);
     expect(open('P5/B', 'P6/B')).toEqual(['-5500', '-1000']);
   });
   it('rows 8 and 9: half of it comes and is billed', () => {
     bought('C', [['DESK', 2, { price: 5500 }]]);
     ahead('P8', 11_000, 'C');
-    approves('P8', '11000', '0');
+    expect(approve('P8')).toEqual(approvedFor('11000', ['C', '11000', '0']));
     expect(receive([['C', 1, 1]])).toEqual(OK);
     const bill = billed('C', { number: 'EIGHT', paper: 5500 });
     expect(posts('P8')).toEqual(waits('C', '5500', '5500', '0'));
@@ -84,7 +82,7 @@ describe('EX-03-239 an approval, and another payment for the same order after it
     order('D', 8000);
     order('E', 2000);
     drafted('P10', 6500, [{ order: 'D', amount: 4000 }, { order: 'E', amount: 2500 }]);
-    approves('P10', '6500', '0', '500');
+    expect(approve('P10')).toEqual(approvedFor('6500', ['D', '8000', '0'], ['E', '2000', '500']));
     changed('P10', 6000, ([first, second]) => [first, { ...second, amount: 2000 }]);
     expect(paysAhead('P11', 4300, 'D')).toEqual(OK);
     expect(posts('P10')).toEqual(waits('D', '3700', '300', '0'));
@@ -92,9 +90,15 @@ describe('EX-03-239 an approval, and another payment for the same order after it
   it('row 12: the order is closed', () => {
     order('F', 11_000);
     ahead('P12', 11_000, 'F');
-    approves('P12', '11000', '0');
+    expect(approve('P12')).toEqual(approvedFor('11000', ['F', '11000', '0']));
     expect(model.closeOrder('F', ['purchasing'])).toEqual(OK);
     expect(posts('P12')).toEqual(waits('F', '0', '11000', '0'));
+  });
+  it('row 13: Approve says what is left', () => {
+    order('G', 12_000);
+    ahead('P13', 12_000, 'G');
+    expect(paysAhead('P13b', 9000, 'G')).toEqual(OK);
+    expect(approve('P13')).toEqual(approvedFor('12000', ['G', '3000', '9000']));
   });
 });
 
@@ -130,12 +134,12 @@ describe('EX-03-243 what is left to pay in advance, and an approval over another
     for (const [id, bill] of [['P3', 'B3'], ['P7', 'B7']]) {
       owes(bill, 12_000, { side: 'purchase' });
       drafted(id, 12_000, [{ item: bill, amount: 12_000 }]);
-      approves(id, '12000');
+      expect(approve(id)).toEqual(approvedFor('12000'));
       both(id, 11_000);
     }
     // Nobody has a name here, so somebody with two sets stands for the other accounts manager.
     const another: PermissionSet[] = ['accounts manager', 'purchasing'];
-    expect(approve('P3', another)).toEqual(OK);
+    expect(approve('P3', another)).toEqual(approvedFor('11000'));
     expect(model.money.payment('P3').approval).toMatchObject({ by: another, amount: '11000' });
     both('P3', 11_500);
     expect([state('P3'), model.money.payment('P3').approval]).toEqual(['needed', null]);
@@ -151,13 +155,11 @@ describe('EX-03-243 what is left to pay in advance, and an approval over another
       lines: [{ goods: { order: 'O', line: 1 }, quantity: 1 }, { category: 'Freight', price: 50.05, taxRate: 'T10' }],
     }, ACCOUNTS)).toEqual(OK);
     expect(model.money.showBill('B').approvalState).toBe('needed');
-    expect(model.money.approveBill('B', CHIEF)).toEqual(OK);
-    expect(model.money.showBill('B').approval).toMatchObject({ amount: '55.05' });
+    expect(model.money.approveBill('B', CHIEF)).toEqual({ ...OK, approved: { amount: '55.05', leftOver: '0', orders: [] } });
     const draft = asSaved('B');
     expect(model.money.saveBill({ ...draft, lines: draft.lines!.slice(1) }, ACCOUNTS)).toEqual(OK);
     expect(model.money.showBill('B')).toMatchObject({ approvalState: 'needed', approval: null });
-    expect(model.money.approveBill('B', CHIEF)).toEqual(OK);
-    expect(model.money.showBill('B').approval).toMatchObject({ amount: '55.06' });
+    expect(model.money.approveBill('B', CHIEF)).toMatchObject({ approved: { amount: '55.06' } });
   });
 });
 
@@ -196,6 +198,56 @@ describe('EX-03-244 two ticked, and one of them refused', () => {
     expect(model.money.undo([matchOf('B', 'C'), off], CHIEF)).toMatchObject({ ok: false, rule: 66, notUndone: [{ match: off }] });
     expect(open('C')).toEqual(['0']);
   });
+  it('at most five that are refused are named, and how many more there are', () => {
+    const matches = Array.from({ length: 7 }, (_, index) => {
+      owes(`B${index}`, 10, { side: 'purchase' });
+      expect(model.money.writeOff([{ item: `B${index}` }], 'small difference', CHIEF)).toEqual(OK);
+      return model.money.matches().at(-1)!.number;
+    });
+    const says = (count: number) => {
+      const answer = model.money.undo(matches.slice(0, count), ACCOUNTS);
+      return answer.ok ? 'done' : answer.says.split('; ');
+    };
+    expect(says(5)).toHaveLength(5);
+    expect(says(7)).toEqual([...says(5), 'and 2 more']);
+  });
+});
+
+describe('EX-03-248 what the draft says before it is approved', () => {
+  const says = (leftOver: string, ...orders: [order: string, left: string, above: string][]) =>
+    ({ leftOver, orders: orders.map(([one, left, above], index) => ({ line: index + 1, order: one, left, above })) });
+  const page = (id: string, by = CHIEF) => model.money.toApprove(id, by);
+  it('rows 1 to 3, and 4 with the page of before', () => {
+    order('N', 12_000);
+    ahead('P', 12_000, 'N');
+    expect([state('P'), page('P', ACCOUNTS)]).toEqual(['needed', says('0', ['N', '12000', '0'])]);
+    expect(paysAhead('P2', 9000, 'N')).toEqual(OK);
+    expect(page('P')).toEqual(says('0', ['N', '3000', '9000']));
+    expect(approve('P')).toEqual(approvedFor('12000', ['N', '3000', '9000']));
+    // Also when it has an approval already.
+    expect(page('P')).toEqual(says('0', ['N', '3000', '9000']));
+  });
+  it('row 5: money that names nothing', () => {
+    drafted('P', 500, []);
+    expect(page('P')).toEqual(says('500'));
+  });
+
+  // Points of rule 95 that no example reaches.
+  it('it is worked out as things are now, whatever state the draft says', () => {
+    order('N', 12_000);
+    ahead('P', 9000, 'N');
+    expect([state('P'), page('P')]).toEqual(['not needed', null]);
+    expect(paysAhead('P2', 4000, 'N')).toEqual(OK);
+    expect([state('P'), page('P')]).toEqual(['not needed', says('0', ['N', '8000', '1000'])]);
+    amounts(null);
+    expect(page('P')).toBeNull();
+  });
+  it('a payment back to a customer shows what is left over, and money that comes in nothing', () => {
+    drafted('P', 500, [], { kind: 'paid back', partner: 'NORTH' });
+    drafted('Q', 50_000, [], { kind: 'received', partner: 'NORTH' });
+    expect([page('P'), page('Q')]).toEqual([says('500'), null]);
+    expect([page('P', ['clerk']), page('P', ['sales'])]).toEqual([null, { leftOver: '500' }]);
+  });
 });
 
 describe('rule 95, where no example goes', () => {
@@ -205,7 +257,7 @@ describe('rule 95, where no example goes', () => {
     expect(paysAhead('P', 4000, 'O')).toEqual(OK);
     expect(model.money.match(['other', 'P/O'], ACCOUNTS)).toEqual(OK);
     ahead('Q', 12_000, 'O');
-    approves('Q', '12000', '0');
+    expect(approve('Q')).toEqual(approvedFor('12000', ['O', '12000', '0']));
     expect(model.money.undo(model.money.matches().at(-1)!.number, CHIEF)).toEqual(OK);
     expect(posts('Q')).toEqual(waits('O', '8000', '4000', '0'));
     // Matched once more, the approval holds as before.

@@ -138,6 +138,8 @@ export type Answer =
       notHere?: { bill: string; item: string; quantity: string }[];
       /** *Approve* on a draft that needs no approval: nothing is written (rule 95). */
       needsNone?: true;
+      /** What *Approve* has approved (rule 95): the amount, what is left over, and what is left to pay in advance on the order of each line that names one. */
+      approved?: { amount: string; leftOver: string; orders: { line: number; order: string; left: string; above: string }[] };
       /** Bills with a line below zero of which *Credit* takes goods: it does not give that line back (rule 58). */
       deductions?: string[];
     }
