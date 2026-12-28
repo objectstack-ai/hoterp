@@ -1258,3 +1258,53 @@ Stock is closed through T−1. 10 DESK → 10 NEW is posted, dated T−1.
 **Answer.** Refused.
 
 Rule 361.
+
+### EX-07-221 Undone at once, in a ring
+
+10 DESK are received at 1,000.00. 10 DESK → 10 NEW. 10 NEW → 5 DESK, reversed at once. 10 NEW → 2 DESK.
+
+**Answer.** Both average 5,000.00. DESK 2 worth 10,000.00, NEW 0 worth nothing. The reversed conversion changes nothing: *conversions* is 0.
+
+Rules 365, 370.
+
+### EX-07-222 A receipt undone at once, in a ring
+
+10 DESK are received at 1,000.00, and 5 DESK at 2,000.00, of which the receipt is reversed at once. 10 DESK → 10 NEW. 10 NEW → 2 DESK.
+
+**Answer.** DESK 2 worth 10,000.00, NEW 0 worth nothing.
+
+Rule 365.
+
+### EX-07-223 A sale undone at once, in a ring
+
+On T−1 10 DESK are received at 130.00. On T 10 DESK → 2 NEW, and 2 NEW → 3 DESK. The 3 DESK are issued as a sale, and the issue is reversed on T.
+
+**Answer.** DESK 3 worth 1,300.00, NEW 0 worth nothing. Nothing counts as sold.
+
+Rule 365.
+
+### EX-07-224 Undone, and nothing else there but the ring
+
+10 DESK are received at 100.00. 2 DESK → 3 NEW, reversed on T. 5 DESK → 5 NEW. 2 NEW → 2 DESK.
+
+**Answer.** Both average 100.00. DESK 7 worth 700.00, NEW 3 worth 300.00, and nothing is lost.
+
+Rules 365, 370.
+
+### EX-07-225 A sale brought back, and the conversion reversed later
+
+On T−1 10 DESK are received at 100.00, and 10 DESK → 10 NEW. 2 NEW are issued as a sale, and the issue is reversed on T−1. On T the conversion is
+reversed.
+
+**Answer.** DESK 10 worth 1,000.00, NEW 0 worth nothing. Nothing counts as sold on either day, and *conversions* on T is 0.
+
+Rule 370.
+
+### EX-07-226 An offcut goes back into use
+
+10 BOARD are received at 30.00. 10 BOARD → 4 LARGE with the share 1 and 2 SMALL with the share 0. 2 SMALL → 1 BOARD.
+
+**Answer.** No ring: SMALL is worth nothing, whatever BOARD costs. BOARD averages 300.00 ÷ 11. LARGE 4 worth 272.73, BOARD 1 worth 27.27, SMALL
+0. None is under *Costs missing*.
+
+Rules 363 to 365.
