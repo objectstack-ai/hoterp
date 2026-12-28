@@ -15,16 +15,17 @@ const page = (object: Parameters<typeof ownFieldsOf>[0] & { name: string }, labe
     slots: { details: [fields([first]), ...settled, ...tables.map((table) => linesToRead(table)), fields(last), ownFieldsOf(object)] },
   });
 };
-/** Rule 95: what a payment to a supplier asks to be approved for, before it is. The numbers are there only when it needs an approval as things are when the page is opened: src/logic/money/approval-shown.ts. */
+/** Rule 95: what a payment that takes money out asks to be approved for, before it is. The numbers are there only when it needs an approval as things are when the page is opened: src/logic/money/approval-shown.ts. */
 const TO_APPROVE = "record.status == 'draft' && has(record.left_over_now) && record.left_over_now != null";
+const leftOver = {
+  type: 'record:details' as const, visibleWhen: TO_APPROVE,
+  properties: { sections: [{ label: { en: 'What Is to Be Approved', 'zh-Hans': '待批准的内容' }, fields: ['left_over_now'], hideEmpty: false }] },
+};
 const toApprove = [
-  {
-    type: 'record:details' as const, visibleWhen: TO_APPROVE,
-    properties: { sections: [{ label: { en: 'What Is to Be Approved', 'zh-Hans': '待批准的内容' }, fields: ['left_over_now'], hideEmpty: false }] },
-  },
+  leftOver,
   // Not a list like the lines below it: that has New and Import, and nothing is entered here. In a section for the reason of `linesToRead`.
   {
-    type: 'page:section' as const, visibleWhen: TO_APPROVE,
+    type: 'page:section' as const, visibleWhen: `${TO_APPROVE} && current_user.hasCapability('erp_see_costs')`,
     properties: {
       children: [{
         type: 'record:line_items' as const,
@@ -61,11 +62,11 @@ const bill = (object: typeof SalesBill | typeof PurchaseBill, label: string) => 
     },
   ], ['totals', 'more'], settled);
 };
-const payment = (object: typeof CustomerPayment | typeof SupplierPayment, label: string, item: string, asks: typeof toApprove = []) => page(object, label, 'payment', [
+const payment = (object: typeof CustomerPayment | typeof SupplierPayment, label: string, item: string, asks: (typeof toApprove)[number][]) => page(object, label, 'payment', [
   { objectName: `${object.name}_line`, relationshipField: object.name.slice('erp_'.length), columns: ['line_number', item, 'order', 'amount', 'written_off', 'write_off_reason'] },
 ], ['more'], asks);
 
 export const SalesBillPage = bill(SalesBill, 'Bill to Customer');
 export const PurchaseBillPage = bill(PurchaseBill, "Supplier's Bill");
-export const CustomerPaymentPage = payment(CustomerPayment, 'Payment Received', 'receivable');
+export const CustomerPaymentPage = payment(CustomerPayment, 'Payment Received', 'receivable', [leftOver]);
 export const SupplierPaymentPage = payment(SupplierPayment, 'Payment Made', 'payable', toApprove);

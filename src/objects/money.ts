@@ -80,7 +80,7 @@ export const approval = (inlineHelpText: string, more: Record<string, unknown> =
 export const APPROVAL = ['approval', 'approved_by', 'approved_at', 'approved_amount'];
 
 /**
- * Rule 95: what a draft of a payment to a supplier asks to be approved for, worked out when its page is opened. Nothing is stored: a formula answers nothing by itself, and the hooks *Shows…* of
+ * Rule 95: what a draft of a payment that takes money out asks to be approved for, worked out when its page is opened. Nothing is stored: a formula answers nothing by itself, and the hooks *Shows…* of
  * src/hooks/approval-in-advance.hook.ts fill it in where somebody reads it.
  */
 const amountAsRead = (currencyField: string, label: string) => ({
@@ -364,7 +364,7 @@ export const paymentFields = (side: Side) => {
     ...approval('Whether the accounts manager has to approve it before it is posted.', {
       approved_left_over: amountIn('currency', 'Left Over When Approved', { readonly: true, visibleWhen: P`has(record.approved_left_over) && record.approved_left_over != null && record.approved_left_over > 0`, inlineHelpText: 'What its lines left over then, for no bill and no order.' }),
     }),
-    ...(side === 'sales' ? {} : { left_over_now: { ...amountAsRead('currency', 'Left Over'), inlineHelpText: 'What its lines leave over, for no bill and no order.' } }),
+    left_over_now: { ...amountAsRead('currency', 'Left Over'), inlineHelpText: 'What its lines leave over, for no bill and no order.' },
     reverses: reversal(payment),
     ...accountingExport,
     ...forBodies,
@@ -449,8 +449,9 @@ export const paymentLineFields = (side: Side) => {
         readonly: true, visibleWhen: P`has(record.approved_above_order) && record.approved_above_order != null && record.approved_above_order > 0`,
         inlineHelpText: 'By how much the line was more than was left to pay in advance on its order then.',
       }),
-      left_in_advance: amountAsRead(`${document}.currency`, 'Left to Pay in Advance'),
-      above_order_now: amountAsRead(`${document}.currency`, 'Above It By'),
+      // From these two somebody could tell what the order costs.
+      left_in_advance: { ...amountAsRead(`${document}.currency`, 'Left to Pay in Advance'), requiredPermissions: ['erp_see_costs'] },
+      above_order_now: { ...amountAsRead(`${document}.currency`, 'Above It By'), requiredPermissions: ['erp_see_costs'] },
     }),
   };
 };

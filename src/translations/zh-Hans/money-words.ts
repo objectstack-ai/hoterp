@@ -149,7 +149,7 @@ export const paymentFields = (side: Side) => ({
   account_amount: { label: '入账金额', help: '银行显示的金额，按资金账户的币种填写。' },
   ...approvalFields('过账前是否需要财务主管批准。'),
   approved_left_over: { label: '批准时的剩余金额', help: '批准时，明细之外没有对应账单或订单的金额。' },
-  ...(side === 'sales' ? {} : { left_over_now: { label: '剩余金额', help: '明细之外没有对应账单或订单的金额。' } }),
+  left_over_now: { label: '剩余金额', help: '明细之外没有对应账单或订单的金额。' },
   note: { label: '备注' },
   accounting_export: ACCOUNTING_EXPORT,
   reverses,

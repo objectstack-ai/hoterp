@@ -61,4 +61,4 @@ export {
   SayApprovalWithoutCustomerPaymentLine, SayApprovalWithoutPurchaseBillLine, SayApprovalWithoutSupplierPaymentLine,
   SayApprovalWithSupplierPaymentLine,
 } from './money-approval.hook.js';
-export { ShowLeftOverOfSupplierPayment, ShowSupplierPaymentLineAboveOrder } from './approval-in-advance.hook.js';
+export { ShowLeftOverOfCustomerPayment, ShowLeftOverOfSupplierPayment, ShowSupplierPaymentLineAboveOrder } from './approval-in-advance.hook.js';

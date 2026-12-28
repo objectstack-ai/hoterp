@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import config from '../fixtures/config';
 import type { Role } from '../fixtures/stock-company';
 import { day } from '../fixtures/stock-company';
 import { goods } from '../orders/goods/acts';
@@ -9,13 +10,16 @@ import { till } from './till';
 
 /** Rule 95 of docs/stages/03/design.md: large payments, and large bills without goods, wait for the accounts manager. */
 describe('Approvals', () => {
+  /** A set of a company of its own: Purchasing, but without what goods cost. */
+  const purchasing = (config.permissions as Record<string, any>[]).find(({ name }) => name === 'erp_purchasing')!;
+  const own = { ...purchasing, name: 'own_reads_payments', label: 'Reads payments', isDefault: false, systemPermissions: purchasing.systemPermissions.filter((one: string) => one !== 'erp_see_costs') };
   let office: AccountsOffice;
   let bills: ReturnType<typeof billingFromSuppliers>;
   let out: ReturnType<typeof till>;
   let back: ReturnType<typeof till>;
   let settings: string;
   beforeAll(async () => {
-    office = await openAccountsOffice();
+    office = await openAccountsOffice({ ...config, permissions: [...config.permissions!, own] } as unknown as typeof config);
     bills = billingFromSuppliers(office);
     [out, back] = [till(office, 'purchase'), till(office, 'sales')];
     settings = (await office.stack.seed('erp_settings', [{ key: 'settings' }]))[0].id as string;
@@ -319,14 +323,15 @@ describe('Approvals', () => {
     expect(await head(bill, BILL)).toMatchObject({ approval: 'needed', approved_by: null });
   });
 
+  /** What the page of the draft reads: the payment, and its lines with the two numbers. */
+  const page = async ({ id }: Document, by: Role = 'accountsManager') => {
+    const read = (await ask(by, 'GET', `${PAYMENT}/${id}`)).data as { record: Record<string, unknown> };
+    const lines = (await ask(by, 'GET', `${PAYMENT}_line?filter=${encodeURIComponent(JSON.stringify({ supplier_payment: id }))}&select=line_number,left_in_advance,above_order_now`)).data as { records: Record<string, unknown>[] };
+    return { left_over: read.record.left_over_now ?? null, lines: lines.records.map(({ left_in_advance, above_order_now }) => [left_in_advance ?? null, above_order_now ?? null]) };
+  };
+
   it('EX-03-248 what the draft says before it is approved', async () => {
     await above({ payments: 10000 });
-    /** What the page of the draft reads: the payment, and its lines with the two numbers. */
-    const page = async ({ id }: Document, by: Role = 'accountsManager') => {
-      const read = (await ask(by, 'GET', `${PAYMENT}/${id}`)).data as { record: Record<string, unknown> };
-      const lines = (await ask(by, 'GET', `${PAYMENT}_line?filter=${encodeURIComponent(JSON.stringify({ supplier_payment: id }))}&select=line_number,left_in_advance,above_order_now`)).data as { records: Record<string, unknown>[] };
-      return { left_over: read.record.left_over_now ?? null, lines: lines.records.map(({ left_in_advance, above_order_now }) => [left_in_advance ?? null, above_order_now ?? null]) };
-    };
     const order = async () => (await bills.bought({ lines: [{ item: 'DESK', quantity: 1, price: 12000 }] })).id;
     const drafted = async (id: string, amount = 12000) => out.draftPayment({ amount, lines: [{ order: id, amount }] });
     const posts = async (id: string, amount: number) => expect(await out.postPayment((await drafted(id, amount)).id)).toMatchObject(POSTED);
@@ -876,6 +881,41 @@ describe('Approvals', () => {
       expect(await shown(draft)).toBeNull();
       await above({ payments: 1000 });
       expect(await shown(await paying(500))).toBeNull();
+    });
+
+    it('the page shows them too when the draft has an approval, and when it says that it needs none', async () => {
+      const id = (await bills.bought({ lines: [{ item: 'DESK', quantity: 1, price: 500 }] })).id;
+      await above({ payments: 1000 });
+      const draft = await out.draftPayment({ amount: 500, lines: [{ order: id, amount: 500 }] });
+      expect([await says(draft), await page(draft)]).toEqual(['not_needed', { left_over: null, lines: [[null, null]] }]);
+      expect(await out.postPayment((await out.draftPayment({ amount: 300, lines: [{ order: id, amount: 300 }] })).id)).toMatchObject(POSTED);
+      const shown = { left_over: 0, lines: [[200, 300]] };
+      expect([await says(draft), await page(draft)]).toEqual(['not_needed', shown]);
+      expect(await approve(draft)).toMatchObject(POSTED);
+      expect([await says(draft), await page(draft)]).toEqual(['given', shown]);
+    });
+
+    it('who does not see purchase prices reads what is left over, and nothing of the orders', async () => {
+      const email = 'reader@example.com';
+      (office.tokens as Record<string, unknown>)[email] = await office.stack.signUp(email);
+      const [{ id: user_id }] = await office.rows('sys_user', { email });
+      await office.stack.seed('sys_user_permission_set', [{ user_id, permission_set: own.name }]);
+      await above({ payments: 100 });
+      const id = (await bills.bought({ lines: [{ item: 'DESK', quantity: 1, price: 100 }] })).id;
+      const draft = await out.draftPayment({ amount: 500, lines: [{ order: id, amount: 300 }] });
+      expect(await page(draft)).toEqual({ left_over: 200, lines: [[100, 200]] });
+      expect(await page(draft, email as Role)).toEqual({ left_over: 200, lines: [[null, null]] });
+      const { data } = await ask(email as Role, 'GET', `${PAYMENT}_line?filter=${encodeURIComponent(JSON.stringify({ supplier_payment: draft.id }))}&limit=500`);
+      const [line] = (data as { records: Record<string, unknown>[] }).records;
+      expect([Number(line.amount), line.left_in_advance ?? null, line.above_order_now ?? null]).toEqual([300, null, null]);
+    });
+
+    it('a payment back to a customer shows what is left over', async () => {
+      await above({ payments: 100 });
+      const CUSTOMER = 'erp_customer_payment';
+      const shown = async ({ id }: Document) => ((await ask('accountsManager', 'GET', `${CUSTOMER}/${id}`)).data as { record: Record<string, unknown> }).record.left_over_now ?? null;
+      expect(await shown(await back.draftPayment({ kind: 'paid_back', amount: 500 }))).toBe(500);
+      expect(await shown(await back.draftPayment({ amount: 500 }))).toBeNull();
     });
 
     it('what an approval keeps on a line goes with the approval', async () => {
