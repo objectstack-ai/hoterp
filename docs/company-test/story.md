@@ -9,7 +9,8 @@ clerk, values and the month in figures by Accounts, margins by the accounts mana
 
 ## The company
 
-Master Data enters items, partners and the warehouse, Purchasing the suppliers' prices, Production the bills and work centers, the quality manager the inspection plans, the accounts manager
+Master Data enters items, partners and the warehouse, Purchasing the suppliers' prices, Production the bills and work centers (their hourly rates
+by somebody who has *Sees costs* too), the quality manager the inspection plans, the accounts manager
 the settings for money. The test loads all this and checks nothing of it.
 
 Bills from suppliers carry the supplier's number, which Post asks for.

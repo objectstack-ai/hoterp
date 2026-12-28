@@ -135,6 +135,26 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:postgres --shard=${{ matrix.part }}/${{ strategy.job-total }}
 
+  # One company on days of a story: docs/company-test/design.md.
+  tests-company:
+    name: Company tests
+    needs: changes
+    if: needs.changes.outputs.documents_only != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services: *postgres
+    env: *postgres-url
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:company
+
   tests-browser:
     name: Browser tests (${{ matrix.part }})
     needs: changes
@@ -187,7 +207,7 @@ jobs:
 
   postgres:
     name: On PostgreSQL
-    needs: [changes, tests-postgres]
+    needs: [changes, tests-postgres, tests-company]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
