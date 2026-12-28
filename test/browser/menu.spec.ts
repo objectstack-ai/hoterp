@@ -1,6 +1,6 @@
 import { devices, expect, test, type Page } from '@playwright/test';
 import { startApp, type RunningApp, type User } from '../kit/app';
-import { openAs } from './sign-in';
+import { openAs, openModule } from './sign-in';
 
 // The menu of docs/stages/01/design.md, *Screens*, and the line *Menu* of each stage, for who holds a position. Costs, closing the accounts and the export are not in it yet (hoterp#411).
 const REPORTS = {
@@ -88,71 +88,86 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => app?.stop());
 
+const MODULES = ['Home', 'Sales', 'Purchasing', 'Stock', 'Production', 'Planning', 'Maintenance', 'Money', 'Costs', 'Quality', 'Master Data'];
 const menuOf = (page: Page) => page.getByRole('navigation', { name: 'App navigation' });
 const groupsOf = (page: Page, state: { expanded?: boolean }) => menuOf(page).getByRole('button', { name: /^(?!More actions|Recent)/, ...state });
-/** Opens every group, those inside a group too, and reads the menu from the top: `# ` stands before a group. */
-const readAll = async (page: Page) => {
+/** The entries of the module that is open, from the top. A group is one of them, with its own after a colon. */
+const readMenu = async (page: Page) => {
   await expect(async () => {
     while (await groupsOf(page, { expanded: false }).count()) await groupsOf(page, { expanded: false }).first().click({ timeout: 2000 });
   }).toPass();
   const shown = await menuOf(page).ariaSnapshot();
-  return [...shown.matchAll(/^ *- (?:link|button) "((?!More actions|Recent)[^"]+)"(.*)$/gm)].map(([, name, state]) => (state.includes('[expanded]') ? `# ${name}` : name));
-};
-/** The entries of each group. A group inside one is an entry of it, with its own after a colon. */
-const GROUPS = ['Sales', 'Purchasing', 'Stock', 'Production', 'Planning', 'Maintenance', 'Money', 'Costs', 'Quality', 'Master Data'];
-const byGroup = (entries: string[]) => {
-  const groups: Record<string, string[]> = { '': [] };
-  let [group, inside] = ['', false];
-  for (const entry of entries) {
-    const name = entry.replace('# ', '');
-    if (entry !== name && GROUPS.includes(name)) [groups[name], group, inside] = [[], name, false];
-    else if (entry !== name) [inside] = [groups[group].push(`${name}:`) > 0];
-    else if (inside) groups[group][groups[group].length - 1] += `${groups[group].at(-1)!.endsWith(':') ? '' : ','} ${name}`;
-    else groups[group].push(name);
+  const entries: string[] = [];
+  let inside = false;
+  for (const [, name, state] of shown.matchAll(/^ *- (?:link|button) "((?!More actions|Recent)[^"]+)"(.*)$/gm)) {
+    const group = state.includes('[expanded]');
+    if (inside && !group) entries.push(`${entries.pop()}|${name}`);
+    else entries.push(name);
+    inside ||= group;
   }
-  return groups;
+  return entries.map((entry) => entry.replace('|', ': ').replaceAll('|', ', '));
+};
+/** The modules that the app menu offers. */
+const modulesOf = async (page: Page) => {
+  const list = page.getByTestId('sidebar-app-menu');
+  await expect(async () => {
+    if (!(await list.isVisible())) await page.getByTestId('sidebar-app-menu-trigger').click({ timeout: 2000 });
+    await expect(list.getByRole('group', { name: 'Areas of HotERP' })).toBeVisible({ timeout: 2000 });
+  }).toPass();
+  const names = await list.getByRole('group', { name: 'Areas of HotERP' }).getByRole('menuitem').allInnerTexts();
+  await page.keyboard.press('Escape');
+  await expect(list).toBeHidden();
+  return names.map((name) => name.trim());
 };
 
 for (const { who, positions, groups, without = [] } of MENUS)
   test(`the menu of ${who}`, async ({ page }) => {
     await openAs(page, app, people[who], positions.length ? 'dashboard/erp_stock_home' : '');
     await expect(menuOf(page).getByRole('link', { name: 'User Manual' })).toBeVisible();
-    await expect(groupsOf(page, {}).first()).toBeVisible();
-    // Home is in no group, so all of them are closed.
-    await expect(groupsOf(page, { expanded: true })).toHaveCount(0);
-    const entries = await readAll(page);
-    const menu = byGroup(entries);
-    expect(menu['']).toEqual(['Home']);
-    for (const [group, itsEntries] of Object.entries(groups)) {
-      const mine = group === 'Master Data' ? menu[group].slice(0, itsEntries.length) : menu[group]; // what follows the last group stands outside it
-      expect({ [group]: mine }).toEqual({ [group]: itsEntries });
+    expect(await readMenu(page)).toEqual(['Home', 'Tasks', 'Notes', 'User Manual']);
+    const modules = await modulesOf(page);
+    expect(modules[0]).toBe('Home');
+    expect(modules).toEqual(MODULES.filter((name) => modules.includes(name)));
+    const all: string[] = [...modules];
+    for (const module of modules.slice(1)) {
+      await openModule(page, module);
+      await expect(page.getByTestId('sidebar-app-menu-trigger')).toContainText(module);
+      const entries = await readMenu(page);
+      if (groups[module]) expect({ [module]: entries }).toEqual({ [module]: groups[module] });
+      all.push(...entries);
     }
-    for (const name of without) expect(entries.map((entry) => entry.replace('# ', ''))).not.toContain(name);
+    expect(modules).toEqual(expect.arrayContaining(Object.keys(groups)));
+    for (const name of without) expect(all).not.toContain(name);
     // One place for each person, wherever two were possible.
-    for (const name of ['To Do', 'Inspections', 'Outside Work', 'Late for Customers', 'Goods Without an Order']) expect(entries.filter((entry) => entry === name).length).toBeLessThan(2);
+    for (const name of ['To Do', 'Inspections', 'Outside Work', 'Late for Customers', 'Goods Without an Order']) expect(all.filter((entry) => entry === name).length).toBeLessThan(2);
   });
 
-test('the group of the page that is open opens by itself, one inside a group too', async ({ page }) => {
+test('a page brings its module, and the group in which it stands opens by itself', async ({ page }) => {
   await openAs(page, app, people['a quality manager'], 'erp_hold/view/open');
   await expect(menuOf(page).getByRole('link', { name: 'Held Goods' })).toBeVisible();
-  await expect(groupsOf(page, { expanded: true })).toHaveText([/Quality/]);
+  await expect(page.getByTestId('sidebar-app-menu-trigger')).toContainText('Quality');
+  await expect(groupsOf(page, { expanded: true })).toHaveCount(0);
   await page.goto(`${app.origin}/_console/apps/app.objectstack.hoterp/report/erp_workshop_quality`);
   await expect(menuOf(page).getByRole('link', { name: 'Workshop Quality' })).toBeVisible();
-  await expect(groupsOf(page, { expanded: true })).toHaveText([/Quality/, /Reports/]);
+  await expect(groupsOf(page, { expanded: true })).toHaveText([/Reports/]);
+  // The entry of the page is marked.
+  await page.goto(`${app.origin}/_console/apps/app.objectstack.hoterp/erp_inspection/view/to_inspect`);
+  await expect(menuOf(page).getByRole('link', { name: 'Inspections' })).toHaveAttribute('aria-current', 'page');
 });
 
 const { defaultBrowserType: _, ...phone } = devices['iPhone 13'];
 test.describe('on a phone', () => {
   test.use(phone);
-  for (const [who, group, name, view] of [['the shop floor', 'Production', 'To Do', 'erp_work_order_operation/view/to_do'], ['an inspector', 'Quality', 'Inspections', 'erp_inspection/view/to_inspect']] as const)
-    test(`${who} finds ${name} under ${group}`, async ({ page }) => {
+  for (const [who, name, view] of [['the shop floor', 'To Do', 'erp_work_order_operation/view/to_do'], ['an inspector', 'Inspections', 'erp_inspection/view/to_inspect']] as const)
+    test(`${name} is one tap away for ${who}, the first time too, and another module is remembered`, async ({ page }) => {
       await openAs(page, app, people[who], '');
       const entry = page.getByRole('link', { name, exact: true }).filter({ visible: true });
-      await expect(async () => {
-        if (!(await entry.isVisible())) await page.getByRole('button', { name: new RegExp(`^${group}`) }).tap({ timeout: 2000 });
-        await entry.tap({ timeout: 2000 });
-      }).toPass();
+      await entry.tap();
       await expect(page).toHaveURL(new RegExp(view));
+      await page.goto(`${app.origin}/_console/apps/app.objectstack.hoterp`);
+      await openModule(page, 'Stock');
+      await page.goto(`${app.origin}/_console/apps/app.objectstack.hoterp`);
+      await expect(page.getByRole('link', { name: 'On Hand', exact: true }).filter({ visible: true })).toBeVisible();
     });
 });
 

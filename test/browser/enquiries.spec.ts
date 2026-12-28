@@ -3,7 +3,7 @@ import { devices, expect, test, type Page } from '@playwright/test';
 import { day } from '../fixtures/stock-company';
 import type { User } from '../kit/app';
 import { runStockroom } from '../movements/stockroom';
-import { openAs } from './sign-in';
+import { openAs, openModule } from './sign-in';
 
 let room: Awaited<ReturnType<typeof runStockroom>>;
 const slips: Record<'Receipt' | 'Issue' | 'Transfer', string> = { Receipt: '', Issue: '', Transfer: '' };
@@ -36,8 +36,8 @@ test.describe('on a phone', () => {
 
   test('an employee looks up what is on hand', async ({ page }) => {
     await open(page, room.users.employee, '');
-    // The menu has only what an employee may see. Its groups are closed at first.
-    await page.getByRole('button', { name: /^Stock/ }).click();
+    // The menu has only what an employee may see.
+    await openModule(page, 'Stock');
     await page.getByRole('button', { name: /^Reports/ }).click();
     await expect(page.getByText('Batches Expiring Soon', { exact: true })).toBeVisible();
     await expect(page.getByText('On Hand', { exact: true })).toBeVisible();

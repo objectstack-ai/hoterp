@@ -1,8 +1,8 @@
 import { P } from '@objectstack/spec';
 import * as UI from '@objectstack/spec/ui';
 
-// The one app of this package, and its menu, as docs/stages/01/design.md, *Screens*, says for every stage. A stage adds its group here: overview, whom it deals with, documents
-// in the order of the work, then Reports, Ledgers and Settings. An object has one entry in a group, and its other lists are views above that list.
+// The one app of this package, and its menu, as docs/stages/01/design.md, *Screens*, says for every stage. A stage adds its module here: overview, whom it deals with, documents
+// in the order of the work, then Reports, Ledgers and Settings, each a group. An object has one entry in a module, and its other lists are views above that list.
 // Without a label an entry shows the object's name in the singular. An entry is hidden from someone
 // who may not read its object.
 //
@@ -31,19 +31,26 @@ const READS_SUPPLIERS_BILLS = "current_user.can('erp_purchase_bill', 'read')";
 /** An entry that would stand in two places stands for each person in one of them (docs/stages/01/design.md, *Screens*). This says in which. It places an entry and protects nothing. */
 const ORDERS_OUTSIDE_WORK = "'erp_purchasing' in current_user.positions && !('erp_production' in current_user.positions)";
 
-type Entry = NonNullable<UI.App['navigation']>[number];
+type Module = NonNullable<UI.App['areas']>[number];
+type Entry = Module['navigation'][number];
 /**
  * What goods cost, closing the accounts and the export are not in 0.3.0 (hoterp#411): their pages, objects and rights are there, and the menu shows none of them to anybody. The next version empties this
  * list. They stay entries of the menu, because the build refuses the Chinese of one that is not there.
  */
-const NOT_IN_THIS_VERSION = ['nav_costs', 'nav_accounts_closings', 'nav_accounting_exports'];
-const inThisVersion = (entries: Entry[]): Entry[] =>
+const NOT_IN_THIS_VERSION = ['costs', 'nav_accounts_closings', 'nav_accounting_exports'];
+const inThisVersion = (entries: Entry[], without = false): Entry[] =>
   entries.map((entry) => {
-    if (NOT_IN_THIS_VERSION.includes(entry.id!)) return { ...entry, visible: P`false` };
+    if (without || NOT_IN_THIS_VERSION.includes(entry.id!)) return { ...entry, visible: P`false` };
     return 'children' in entry && entry.children ? { ...entry, children: inThisVersion(entry.children) } : entry;
   });
 
-// The entries of each module stand on their own. How the modules are shown is decided once, in `module`.
+const HOME: Entry[] = [
+  { id: 'nav_home', type: 'dashboard', dashboardName: 'erp_stock_home', label: 'Home', icon: 'house' },
+  // The platform's tasks and notes, which can be about any record. `requiresObject` says that this package does not declare them.
+  { id: 'nav_tasks', type: 'object', objectName: 'sys_task', requiresObject: 'sys_task', icon: 'square-check' },
+  { id: 'nav_notes', type: 'object', objectName: 'sys_note', requiresObject: 'sys_note', icon: 'notebook-pen' },
+  { id: 'nav_manual', type: 'doc', book: 'erp_user_manual', label: 'User Manual', icon: 'book-open' },
+];
 const SALES: Entry[] = [
   { id: 'nav_sales_home', type: 'dashboard', dashboardName: 'erp_sales_home', label: 'Overview', icon: 'layout-dashboard', visible: readsOrders },
   { id: 'nav_customers', type: 'object', objectName: 'erp_customer', label: 'Customers', icon: 'handshake' },
@@ -153,13 +160,14 @@ const PRODUCTION: Entry[] = [
     ],
   },
 ];
+const seesPlan = ['erp_see_plan'];
 const PLANNING: Entry[] = [
-  { id: 'nav_plan', type: 'object', objectName: 'erp_plan', label: 'The Plan', icon: 'calendar-range' },
-  { id: 'nav_suggestions', type: 'object', objectName: 'erp_suggestion', viewName: 'to_order', label: 'Suggestions', icon: 'shopping-cart' },
-  { id: 'nav_plan_late', type: 'object', objectName: 'erp_plan_late_line', label: 'Late for Customers', icon: 'calendar-x' },
-  { id: 'nav_plan_messages', type: 'object', objectName: 'erp_plan_message', viewName: 'to_see', label: 'Messages', icon: 'message-square-warning' },
-  { id: 'nav_not_planned', type: 'object', objectName: 'erp_plan_item', viewName: 'could_not_be_planned', label: 'Could Not Be Planned', icon: 'triangle-alert' },
-  { id: 'nav_planning_runs', type: 'object', objectName: 'erp_planning_run', label: 'Runs', icon: 'calculator' },
+  { id: 'nav_plan', type: 'object', objectName: 'erp_plan', label: 'The Plan', icon: 'calendar-range', requiredPermissions: seesPlan },
+  { id: 'nav_suggestions', type: 'object', objectName: 'erp_suggestion', viewName: 'to_order', label: 'Suggestions', icon: 'shopping-cart', requiredPermissions: seesPlan },
+  { id: 'nav_plan_late', type: 'object', objectName: 'erp_plan_late_line', label: 'Late for Customers', icon: 'calendar-x', requiredPermissions: seesPlan },
+  { id: 'nav_plan_messages', type: 'object', objectName: 'erp_plan_message', viewName: 'to_see', label: 'Messages', icon: 'message-square-warning', requiredPermissions: seesPlan },
+  { id: 'nav_not_planned', type: 'object', objectName: 'erp_plan_item', viewName: 'could_not_be_planned', label: 'Could Not Be Planned', icon: 'triangle-alert', requiredPermissions: seesPlan },
+  { id: 'nav_planning_runs', type: 'object', objectName: 'erp_planning_run', label: 'Runs', icon: 'calculator', requiredPermissions: seesPlan },
 ];
 const MAINTENANCE: Entry[] = [
   { id: 'nav_maintenance_home', type: 'dashboard', dashboardName: 'erp_maintenance_home', label: 'Overview', icon: 'layout-dashboard' },
@@ -292,8 +300,8 @@ const MASTER_DATA: Entry[] = [
   { id: 'nav_settings', type: 'object', objectName: 'erp_settings', label: 'HotERP Settings', icon: 'settings' },
 ];
 
-/** A module is a group of the menu, closed until somebody opens it. The group of the page that is open opens by itself. */
-const module = (id: string, label: string, icon: string, children: Entry[], more: { requiredPermissions?: string[] } = {}): Entry => ({ id, type: 'group', label, icon, expanded: false, ...more, children });
+/** The platform calls a module an area. It has no right of its own: somebody who is shown none of its entries is not offered it. */
+const module = (id: string, label: string, icon: string, entries: Entry[]): Module => ({ id, label, icon, navigation: inThisVersion(entries, NOT_IN_THIS_VERSION.includes(id)) });
 
 const mainApp: UI.App = {
   name: 'erp_app',
@@ -313,23 +321,19 @@ const mainApp: UI.App = {
     { item: 'nav_quality_home', visible: P`'erp_quality_manager' in current_user.positions` },
     { item: 'nav_to_inspect', visible: P`'erp_inspector' in current_user.positions` },
   ],
-  navigation: inThisVersion([
-    { id: 'nav_home', type: 'dashboard', dashboardName: 'erp_stock_home', label: 'Home', icon: 'house' },
-    module('nav_sales', 'Sales', 'shopping-cart', SALES),
-    module('nav_purchasing', 'Purchasing', 'clipboard-list', PURCHASING),
-    module('nav_stock', 'Stock', 'boxes', STOCK),
-    module('nav_production', 'Production', 'factory', PRODUCTION),
-    module('nav_planning', 'Planning', 'calendar-range', PLANNING, { requiredPermissions: ['erp_see_plan'] }),
-    module('nav_maintenance', 'Maintenance', 'wrench', MAINTENANCE),
-    module('nav_money', 'Money', 'wallet', MONEY),
-    module('nav_costs', 'Costs', 'coins', COSTS),
-    module('nav_quality', 'Quality', 'badge-check', QUALITY),
-    module('nav_master_data', 'Master Data', 'database', MASTER_DATA),
-    // The platform's tasks and notes, which can be about any record. `requiresObject` says that this package does not declare them.
-    { id: 'nav_tasks', type: 'object', objectName: 'sys_task', requiresObject: 'sys_task', icon: 'square-check' },
-    { id: 'nav_notes', type: 'object', objectName: 'sys_note', requiresObject: 'sys_note', icon: 'notebook-pen' },
-    { id: 'nav_manual', type: 'doc', book: 'erp_user_manual', label: 'User Manual', icon: 'book-open' },
-  ]),
+  areas: [
+    module('home', 'Home', 'house', HOME),
+    module('sales', 'Sales', 'shopping-cart', SALES),
+    module('purchasing', 'Purchasing', 'clipboard-list', PURCHASING),
+    module('stock', 'Stock', 'boxes', STOCK),
+    module('production', 'Production', 'factory', PRODUCTION),
+    module('planning', 'Planning', 'calendar-range', PLANNING),
+    module('maintenance', 'Maintenance', 'wrench', MAINTENANCE),
+    module('money', 'Money', 'wallet', MONEY),
+    module('costs', 'Costs', 'coins', COSTS),
+    module('quality', 'Quality', 'badge-check', QUALITY),
+    module('master_data', 'Master Data', 'database', MASTER_DATA),
+  ],
 };
 
 export default mainApp;

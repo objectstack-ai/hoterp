@@ -6,7 +6,7 @@ import { BILL_OF_DESK, runWorkshop } from '../making/workshop';
 import type { Stockroom } from '../movements/stockroom';
 import { confirming } from '../orders/confirming/acts';
 import { orderroom, type Orderroom } from '../orders/orderroom';
-import { openAs } from './sign-in';
+import { openAs, openModule } from './sign-in';
 
 // The screens of production as a list of what needs attention (docs/stages/04/design.md, *Screens*), on a computer and on a phone, in English and in Chinese. What each button does is
 // tested with its card. `SHOTS=folder` keeps pictures of the screens, for whoever looks at a change.
@@ -170,7 +170,7 @@ for (const [screen, use] of [['desktop', {}], ['phone', phone()]] as const) {
           // The buttons above a list are not on a phone; the menu of the app has this one on both.
           if (!desktop) {
             await page.goto(ERP());
-            await page.getByRole('button', { name: new RegExp(`^${words.production}`) }).click();
+            await openModule(page, words.production);
           }
           await page.getByText(words.short, { exact: true }).filter({ visible: true }).last().click();
           // Of the 120 legs 24 are held for the order that is late, as many for the reopened one, and the other 72 for NORTH. None wait for inspection and none are held as

@@ -24,3 +24,17 @@ export const openInItsLanguage = async (page: Page, app: RunningApp, { email, pa
   await expect(page.locator('input[type=password]')).toBeHidden();
   await page.goto(`${app.origin}/_console/apps/app.objectstack.hoterp/${path}`);
 };
+
+/** Goes to another module of HotERP by the name at the top left, on a computer and on a phone. */
+export const openModule = async (page: Page, name: string) => {
+  const computer = page.getByTestId('sidebar-app-menu-trigger');
+  const phone = page.getByTestId('app-switcher-trigger').filter({ visible: true });
+  await expect(computer.or(phone).first()).toBeVisible();
+  const list = page.getByTestId('sidebar-app-menu').or(page.getByTestId('app-switcher-sheet'));
+  // It closes again when the page behind it is drawn anew.
+  await expect(async () => {
+    if (!(await list.isVisible())) await computer.or(phone).first().click({ timeout: 2_000 });
+    await list.getByTitle(name, { exact: true }).click({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+  await expect(list).toBeHidden();
+};

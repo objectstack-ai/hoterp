@@ -1,7 +1,7 @@
 import { devices, expect, test, type Locator, type Page } from '@playwright/test';
 import { workshop } from '../making/workshop';
 import { runInspecting } from '../quality/acts';
-import { openInItsLanguage } from './sign-in';
+import { openInItsLanguage, openModule } from './sign-in';
 
 // The round of an inspector on a phone, in both languages: from the menu that a phone opens with to the last inspection, and nobody types the number of a document.
 let room: Awaited<ReturnType<typeof runInspecting>>;
@@ -48,11 +48,8 @@ for (const [locale, words] of Object.entries(LANGUAGES))
       test.setTimeout(120_000);
       const { order, steps, desks, oil } = await waiting();
       const fromTheMenu = async () => {
-        const entry = page.getByRole('link', { name: words.list, exact: true });
-        await expect(async () => {
-          if (!(await entry.isVisible())) await page.getByRole('button', { name: new RegExp(`^${words.group}`) }).click({ timeout: 2_000 });
-          await entry.click({ timeout: 2_000 });
-        }).toPass({ timeout: 30_000 });
+        await openModule(page, words.group);
+        await page.getByRole('link', { name: words.list, exact: true }).click();
       };
       const list = async () => {
         await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp`);

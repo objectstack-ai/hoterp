@@ -8,7 +8,7 @@ import { credit } from './credit/credit';
 /** What a new installation shows under *Money*. The story behind it is test/mixed/maple-lane-money.ts, and the amounts here are added up from its papers by hand. */
 type Entry = { id: string; type: string; children?: Entry[]; objectName?: string; viewName?: string; visible?: { source?: string } | string };
 type Rule = { or: Rule[] } | { field: string; operator: string; value: unknown };
-const money = config.apps!.flatMap(({ navigation }) => navigation as { id: string; children?: Entry[] }[]).find(({ id }) => id === 'nav_money')!.children!;
+const money = config.apps!.flatMap(({ areas }) => areas!).find(({ id }) => id === 'money')!.navigation as Entry[];
 /** The lists that are views above one of its pages. */
 const VIEWS: Entry[] = Object.entries({ erp_sales_order_line: ['to_credit'], erp_purchase_order_line: ['to_credit', 'not_here'], erp_stock_movement_line: ['bought_to_bill', 'bought_not_here'] })
   .flatMap(([objectName, names]) => names.map((viewName) => ({ id: `${objectName} ${viewName}`, type: 'view', objectName, viewName })));

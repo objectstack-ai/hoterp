@@ -148,9 +148,8 @@ it('nothing in the menu and no number leads to costs, closing or the export, whi
   /** The entries that somebody can see. One in a hidden group is hidden with it. */
   const shown = (entries: Entry[]): Entry[] =>
     entries.filter(({ visible }) => (typeof visible === 'object' ? visible.source : visible) !== 'false').map((entry) => ({ ...entry, ...(entry.children ? { children: shown(entry.children) } : {}) }));
-  const menu = JSON.stringify(config.apps!.map(({ navigation }) => shown(navigation as Entry[])));
+  const menu = JSON.stringify(config.apps!.flatMap(({ areas }) => areas!).map(({ navigation }) => shown(navigation as Entry[])));
   expect(menu).toContain('erp_receivable');
   expect(menu).not.toMatch(LATER);
-  expect(menu).not.toContain('nav_costs');
   expect(JSON.stringify(AccountsHome)).not.toMatch(LATER);
 });

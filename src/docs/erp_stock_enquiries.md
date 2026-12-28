@@ -17,7 +17,7 @@ Every quantity HotERP shows is the sum of what was posted. Drafts are never in i
 | why the quantity is what it is | **Ledger**, under **Reports** | stock clerks and stock managers |
 | how much there was on a day in the past | **Stock on a Past Date**, under **Reports** | stock clerks and stock managers |
 
-On a phone HotERP opens with this menu. The arrow at the top left leads back to it.
+On a phone HotERP opens with the menu of the module you used last. The arrow at the top left leads back to it.
 
 ## Home
 
