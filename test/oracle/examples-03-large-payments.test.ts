@@ -33,7 +33,7 @@ const changed = (id: string, patch: Partial<Payment>) => {
 };
 /** Another amount for the draft and for its first line. */
 const both = (id: string, amount: number | string) => changed(id, { amount, lines: model.money.payment(id).lines.map((line, index) => (index === 0 ? { ...line, amount } : line)) });
-const approved = (id: string) => expect(model.money.approvePayment(id, CHIEF)).toMatchObject(OK);
+const approved = (id: string) => expect(model.money.approvePayment(id, CHIEF)).toEqual({ ...OK, approved: expect.anything() });
 const state = (id: string) => model.money.payment(id).approvalState;
 /** What MILL is owed, as a bill without goods, and the line that pays all of it. */
 const owed = (id: string, amount: number | string, rest: Partial<Bill> = {}): PaymentLine[] => {
@@ -163,7 +163,7 @@ describe('EX-03-233 a bill for something else than goods', () => {
     return model.money.postBill(id, ACCOUNTS);
   };
   const T10 = { taxRate: 'T10' };
-  const approvedBill = (id: string) => expect(model.money.approveBill(id, CHIEF)).toMatchObject(OK);
+  const approvedBill = (id: string) => expect(model.money.approveBill(id, CHIEF)).toEqual({ ...OK, approved: expect.anything() });
   const billState = (id: string) => model.money.showBill(id).approvalState;
   beforeEach(() => {
     amounts(null, 1000);

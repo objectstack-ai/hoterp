@@ -15,9 +15,11 @@ export const serverUrl = () => {
 export interface TestDatabase {
   url: string;
   query<Row>(sql: string): Promise<Row[]>;
+  /** What is written in here becomes visible all at once, in one transaction. ⛔ For whatever is loaded in several steps beside a running app: a job that comes between two of them works out what the next one brings. */
+  atOnce(write: (database: Pick<TestDatabase, 'query'>) => Promise<void>): Promise<void>;
 }
 
-const run = async <Row>(url: string, sql: string): Promise<Row[]> => {
+const connected = async <T>(url: string, work: (client: Client) => Promise<T>): Promise<T> => {
   const client = new Client({
     connectionString: url,
     // Decimals stay text: a JavaScript number would round them before a test compares them.
@@ -25,11 +27,12 @@ const run = async <Row>(url: string, sql: string): Promise<Row[]> => {
   });
   await client.connect();
   try {
-    return (await client.query(sql)).rows as Row[];
+    return await work(client);
   } finally {
     await client.end();
   }
 };
+const run = <Row>(url: string, sql: string) => connected(url, async (client) => (await client.query(sql)).rows as Row[]);
 
 export const createDatabase = async (cleanup: ReturnType<typeof startCleanup>): Promise<TestDatabase> => {
   const name = `hoterp_test_${randomBytes(6).toString('hex')}`;
@@ -42,5 +45,11 @@ export const createDatabase = async (cleanup: ReturnType<typeof startCleanup>): 
   return {
     url: own.href,
     query: (sql) => run(own.href, sql),
+    // A connection that ends without its commit leaves nothing behind.
+    atOnce: (write) => connected(own.href, async (client) => {
+      await client.query('begin');
+      await write({ query: async <Row>(sql: string) => (await client.query(sql)).rows as Row[] });
+      await client.query('commit');
+    }),
   };
 };
