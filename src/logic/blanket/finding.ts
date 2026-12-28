@@ -1,6 +1,7 @@
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { dayText } from '../days.js';
-import { fromWhole, whole } from '../quantities.js';
+import { baseUnitsOf } from '../orders/line-quantity.js';
+import { askedQuantity, fromWhole, whole } from '../quantities.js';
 import { compare, inChunks } from '../records.js';
 
 /**
@@ -41,6 +42,12 @@ export const findBlanketLines = async (ctx: Ctx, object: OrderObject, order: Bla
     if (found) asked.set(found.id, (asked.get(found.id) ?? 0n) + asks);
     return found;
   });
+};
+
+/** What an order line asks of a blanket order as long as its link was not confirmed, in ten decimals. A line that was confirmed keeps what its unit held then. */
+export const asksOf = (line: Parameters<typeof baseUnitsOf>[0], item: Parameters<typeof askedQuantity>[1] & { id: string }, units?: Map<string, { base_units_per_unit: number }>): bigint => {
+  const each = baseUnitsOf(line, item, units?.get(item.id + '|' + line.unit));
+  return askedQuantity(line, item, each === undefined ? undefined : { base_units_per_unit: each });
 };
 
 /** Rule 327: the agreed price for one of a unit that holds `base_units_per_unit`, rounded once, half away from zero, to five decimals. */

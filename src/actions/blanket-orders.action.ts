@@ -4,7 +4,9 @@ import {
   cancelBlanketPurchaseOrder, cancelBlanketSalesOrder, closeBlanketPurchaseOrder, closeBlanketSalesOrder, confirmBlanketPurchaseOrder, confirmBlanketSalesOrder, reopenBlanketPurchaseOrder,
   reopenBlanketSalesOrder,
 } from '../logic/blanket/blanket-buttons.js';
+import { callOffBlanketPurchaseOrder, callOffBlanketPurchaseOrderLines, callOffBlanketSalesOrder, callOffBlanketSalesOrderLines } from '../logic/blanket/call-off.js';
 import { refusals } from '../posting/refusals.js';
+import { TICKED_ROWS } from './ticked.js';
 
 /** The buttons of a blanket order (docs/stages/07/design.md, part 7B). */
 const STATES = ['DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'BLANKET_IS_DRAFT', 'BLANKET_ALREADY_CONFIRMED', 'BLANKET_IS_CLOSED', 'BLANKET_IS_CANCELLED'] as const;
@@ -37,6 +39,58 @@ const confirm = {
 };
 export const ConfirmBlanketSalesOrder = defineAction({ name: 'erp_confirm_blanket_sales_order', ...SALES, ...confirm, handler: confirmBlanketSalesOrder });
 export const ConfirmBlanketPurchaseOrder = defineAction({ name: 'erp_confirm_blanket_purchase_order', ...PURCHASE, ...confirm, handler: confirmBlanketPurchaseOrder });
+
+/** Rule 328. A dialog and no message, because what was left out is told too. A draft that is alone opens. */
+const callOff = (party: 'Customer' | 'Supplier') => ({
+  ...button,
+  label: 'Call Off',
+  icon: 'shopping-cart',
+  order: 2,
+  resultDialog: {
+    title: 'Draft Orders',
+    description: 'Check them under Orders, then confirm them. A draft takes nothing of the blanket order until it is confirmed.',
+    acknowledge: 'Close',
+    fields: [
+      { path: 'made', format: 'table' as const, columns: [{ path: 'order', label: 'Order' }, { path: 'party', label: party }, { path: 'lines', label: 'Lines' }] },
+      { path: 'on_drafts', label: 'Only the Rest Called Off: Drafts Already Ask for a Part', format: 'table' as const, columns: [{ path: 'line', label: 'Blanket Order Line' }, { path: 'drafts', label: 'Drafts' }] },
+      { path: 'nothing_left', label: 'Not Called Off: Nothing Left', format: 'text' as const },
+      { path: 'item_inactive', label: 'Not Called Off: The Item Is Inactive', format: 'text' as const },
+      { path: 'not_confirmed', label: 'Not Called Off: The Blanket Order Is Not Confirmed', format: 'text' as const },
+      { path: 'not_running', label: 'Not Called Off: Today Is outside the Period', format: 'text' as const },
+      { path: 'party_inactive', label: `Not Called Off: The ${party} Is Inactive`, format: 'text' as const },
+      { path: 'warehouse_inactive', label: 'Not Called Off: The Warehouse Is Inactive', format: 'text' as const },
+    ],
+  },
+});
+const allOfIt = {
+  locations: ['record' as const],
+  visible: P`record.status == 'confirmed'`,
+  description: 'Makes a draft order, dated today, of what is left of the blanket order and no draft asks for yet.',
+  refusals: refusals(...STATES, 'DOCUMENT_BUSY', 'NOTHING_TO_CALL_OFF'),
+  ai: {
+    exposed: true,
+    description:
+      'Makes a draft order from a confirmed blanket order, dated today, with the agreed prices and all that is left and that no draft order asks for yet. Nothing is taken from the blanket order until the draft is confirmed. The answer names the draft (`made`) and what was left out.',
+  },
+};
+export const CallOffBlanketSalesOrder = defineAction({ name: 'erp_call_off_blanket_sales_order', ...SALES, ...callOff('Customer'), ...allOfIt, handler: callOffBlanketSalesOrder });
+export const CallOffBlanketPurchaseOrder = defineAction({ name: 'erp_call_off_blanket_purchase_order', ...PURCHASE, ...callOff('Supplier'), ...allOfIt, handler: callOffBlanketPurchaseOrder });
+
+/** Runs once for all ticked lines: the view *What Is Left* names it (`bulkActionDefs`). */
+const ofLines = {
+  ...TICKED_ROWS,
+  visible: P`record.left_quantity != null && record.left_quantity > 0`,
+  description: 'Makes draft orders, dated today, of what is left of the ticked lines and no draft asks for yet: one for each blanket order.',
+  submitText: 'Call Off',
+  params: [{ name: 'quantity', label: 'Quantity', type: 'number' as const, helpText: 'In the unit of the blanket order, and only for one line. Leave empty to call off all that is left.' }],
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'NOTHING_TO_CALL_OFF', 'MORE_THAN_LEFT', 'QUANTITY_NOT_ABOVE_ZERO', 'UNIT_NOT_OF_ITEM', 'TOO_MANY_DECIMALS', 'NOT_WHOLE', 'ROUNDS_TO_ZERO'),
+};
+export const CallOffBlanketSalesOrderLines = defineAction({
+  name: 'erp_call_off_blanket_sales_order_lines', objectName: 'erp_blanket_sales_order_line', requiredPermissions: SALES.requiredPermissions, ...callOff('Customer'), ...ofLines, handler: callOffBlanketSalesOrderLines,
+});
+export const CallOffBlanketPurchaseOrderLines = defineAction({
+  name: 'erp_call_off_blanket_purchase_order_lines', objectName: 'erp_blanket_purchase_order_line', requiredPermissions: PURCHASE.requiredPermissions, ...callOff('Supplier'), ...ofLines, handler: callOffBlanketPurchaseOrderLines,
+});
 
 const reopen = {
   ...button,

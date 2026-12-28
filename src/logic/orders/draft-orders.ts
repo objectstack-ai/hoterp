@@ -88,7 +88,7 @@ export const draftOrders = async (ctx: Ctx, bySupplier: Map<string, LineToOrder[
       const total = totalOf(priced.map(({ amount }) => amount), order.currency);
       // What the function of ../money/ writes to the order as well.
       const onOrder: OnOrder = {};
-      await taxOnMadeOrder(ctx, { order, suppliers, priced, total, onOrder });
+      await taxOnMadeOrder(ctx, { order, whose: suppliers.get(supplier), priced, total, onOrder });
       for (const page of inChunks(priced, 100)) await Line.insert(page);
       await Order.update({ id, total, ...onOrder });
       made.push({ id, order: order.order_number!, supplier: suppliers.get(supplier)!.name, lines: String(lines.length) });

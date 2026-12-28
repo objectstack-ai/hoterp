@@ -2,10 +2,10 @@ import type { AppRecord, HookContext } from '@objectstack/spec/data';
 import { isByPerson, rowsOf, type LineHook, type Row, type Saves } from '../context.js';
 import { dayText } from '../days.js';
 import { baseUnitsOf } from '../orders/line-quantity.js';
-import { askedQuantity, inDecimals, whole } from '../quantities.js';
+import { inDecimals, whole } from '../quantities.js';
 import { byId } from '../records.js';
 import { unitsOf } from '../requests/requests.js';
-import { agreedPrice, blanketOf, findBlanketLines, partyOf, type OrderObject } from './finding.js';
+import { agreedPrice, asksOf, blanketOf, findBlanketLines, partyOf, type OrderObject } from './finding.js';
 
 /**
  * Which blanket order line an order line is taken from, and the agreed price: rules 324, 325 and 327 of docs/stages/07/design.md. A hook of its own, which runs before that of the line: with it that script would be too large.
@@ -94,11 +94,11 @@ export const purchaseOrderLineFromBlanket = (ctx: HookContext<'erp_purchase_orde
 /** What the other lines of the order ask of blanket order lines that they were never confirmed with is not left for this one. While a file is imported they cannot be read yet: Confirm counts them together. */
 const findOne = async (ctx: LineHook, order: Row, line: Row, item: Item, object: OrderObject) => {
   const others = await rowsOf(ctx, `${object}_line`).find({
-    where: { [object.slice('erp_'.length)]: order.id, item: item.id, blanket_order_line: { $ne: null } }, fields: ['id', 'item', 'line_number', 'quantity', 'unit', 'confirmed_blanket_order_line', 'blanket_order_line'], limit: 5000,
+    where: { [object.slice('erp_'.length)]: order.id, item: item.id, blanket_order_line: { $ne: null } }, fields: ['id', 'item', 'line_number', 'quantity', 'unit', 'confirmed', 'unit_changed', 'base_units_per_unit', 'confirmed_blanket_order_line', 'blanket_order_line'], limit: 5000,
   });
   const asking = others.filter((other) => !other.confirmed_blanket_order_line && other.id !== line.id);
   const units = asking.some((other) => other.unit !== item.base_unit) ? await unitsOf(ctx, [item.id]) : undefined;
   const asked = new Map<string, bigint>();
-  for (const other of asking) asked.set(other.blanket_order_line, (asked.get(other.blanket_order_line) ?? 0n) + askedQuantity(other as never, item, units?.get(item.id + '|' + other.unit)));
+  for (const other of asking) asked.set(other.blanket_order_line, (asked.get(other.blanket_order_line) ?? 0n) + asksOf(other as never, item, units as never));
   return (await findBlanketLines(ctx, object, order as never, [{ item: item.id, asks: 0n }], asked))[0];
 };

@@ -64,4 +64,23 @@ export const BLANKET_REFUSALS = {
       more: MORE,
     },
   },
+
+  NOTHING_TO_CALL_OFF: {
+    message: '没有生成订单。',
+    reasons: {
+      not_confirmed: { message: '以下框架订单不是已确认状态，不能下达订单：{{items}}。' },
+      not_running: { message: '今天不在以下框架订单的期间内：{{items}}。' },
+      customer: { message: '以下框架订单的客户已停用：{{items}}。' },
+      supplier: { message: '以下框架订单的供应商已停用：{{items}}。' },
+      warehouse_inactive: { message: '以下框架订单的仓库已停用：{{items}}。请重新打开并选择其他仓库。' },
+      nothing_left: { message: '以下明细没有可以下达的剩余数量：{{items}}。' },
+      item_inactive: { message: '以下明细的物料已停用：{{items}}。' },
+      drafts: { message: '以下草稿中已经有 {{items}}：{{drafts}}。' },
+      several: { message: '数量只能用于一行。请只勾选这一行，或把数量留空。' },
+    },
+  },
+  MORE_THAN_LEFT: {
+    message: '第 {{line}} 行：{{blanket}} 还剩 {{left}} {{item}}，少于 {{quantity}}。没有生成订单。',
+    reasons: { drafts: { message: '第 {{line}} 行：除去 {{drafts}} 中已有的数量，{{blanket}} 还剩 {{left}} {{item}}，少于 {{quantity}}。没有生成订单。' } },
+  },
 } satisfies { [C in keyof typeof ENGLISH]: { message: string; reasons?: Record<string, { message: string }> } };

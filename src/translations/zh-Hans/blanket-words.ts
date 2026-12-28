@@ -6,10 +6,25 @@ import { refusalsOf } from './refusals.js';
 /** Blanket orders in Simplified Chinese: those with a customer and those with a supplier say the same (src/objects/blanket.ts). */
 const PARTY = { customer: '客户', supplier: '供应商' };
 type Party = keyof typeof PARTY;
+const SIDE = { customer: 'sales', supplier: 'purchase' };
 const KIND = { customer: '销售', supplier: '采购' };
 const FROM = { label: '开始日期' };
 const THROUGH = { label: '结束日期' };
 const STATUS = orderFields.status;
+
+const CALL_OFF = (party: Party) => ({
+  label: '下达订单',
+  resultDialog: {
+    title: '订单草稿',
+    description: '请在“订单”中核对，然后确认。草稿确认之前不取用框架订单的数量。',
+    acknowledge: '关闭',
+    fields: {
+      on_drafts: '仅下达其余部分：草稿中已有一部分', nothing_left: '未下达：没有剩余数量', item_inactive: '未下达：物料已停用', not_confirmed: '未下达：框架订单不是已确认状态', not_running: '未下达：今天不在期间内',
+      party_inactive: `未下达：${PARTY[party]}已停用`, warehouse_inactive: '未下达：仓库已停用',
+    },
+    columns: { made: { order: '单号', party: PARTY[party], lines: '行数' }, on_drafts: { line: '框架订单明细', drafts: '草稿' } },
+  },
+});
 
 export const blanketOrder = (party: Party): ObjectTranslationData => {
   const side = party === 'customer' ? 'sales' : 'purchase';
@@ -39,6 +54,9 @@ export const blanketOrder = (party: Party): ObjectTranslationData => {
         confirmText: '要确认 {{ record.order_number }} 吗？确认后，订单日期在此期间内的订单会从中取货。如需修改，要先重新打开。',
         successMessage: '{{ record.order_number }} 已确认。',
         refusals: refused('Confirm'),
+      },
+      [`erp_call_off_blanket_${side}_order`]: {
+        ...CALL_OFF(party), description: '用框架订单剩余的、草稿中还没有的数量生成一张订单草稿，日期为今天。', refusals: refusalsOf(actions[`CallOffBlanket${Side}Order`]),
       },
       [`erp_reopen_blanket_${side}_order`]: {
         label: '重新打开',
@@ -97,7 +115,14 @@ export const blanketOrderLine = (party: Party): ObjectTranslationData => ({
     search_text: { label: '搜索文字' },
   },
   _validations: pricedLineValidations,
-  _views: { default: { label: '全部明细' }, what_is_left: { label: '剩余数量' } },
+  _actions: {
+    [`erp_call_off_blanket_${SIDE[party]}_order_lines`]: {
+      ...CALL_OFF(party), description: '用勾选明细剩余的、草稿中还没有的数量生成订单草稿，日期为今天，每张框架订单一张。', submitText: '下达订单',
+      params: { quantity: { label: '数量', helpText: '按框架订单的单位，只能用于一行。留空时下达全部剩余数量。' } },
+      refusals: refusalsOf(party === 'customer' ? actions.CallOffBlanketSalesOrderLines : actions.CallOffBlanketPurchaseOrderLines),
+    },
+  },
+  _views: { default: { label: '全部明细' }, what_is_left: { label: '剩余数量', bulkActions: { [`erp_call_off_blanket_${SIDE[party]}_order_lines`]: { label: '下达订单' } } } },
   _sections: { line: { label: '明细' }, price: { label: '价格' }, quantities: { label: '基本单位数量' } },
 });
 

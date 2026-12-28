@@ -122,4 +122,31 @@ export const BLANKET_REFUSALS = {
       more: MORE,
     },
   },
+
+  // 328: Call Off. items: 'BS-000012 · 1 DESK', or the numbers of blanket orders
+  NOTHING_TO_CALL_OFF: {
+    message: 'No order was made.',
+    status: 409,
+    params: ['items', 'drafts'],
+    reasons: {
+      not_confirmed: { message: 'Not confirmed, so nothing is called off from it: {{items}}.' },
+      not_running: { message: 'Today is outside the period of {{items}}.' },
+      customer: { message: 'The customer of {{items}} is inactive.' },
+      supplier: { message: 'The supplier of {{items}} is inactive.' },
+      warehouse_inactive: { message: 'The warehouse of {{items}} is inactive. Reopen it and choose another one.' },
+      nothing_left: { message: 'Nothing is left to call off of {{items}}.' },
+      item_inactive: { message: 'The item is inactive: {{items}}.' },
+      drafts: { message: 'These drafts already ask for {{items}}: {{drafts}}.' },
+      // Says it all.
+      several: { message: 'A quantity is for one line. Tick only that line, or leave the quantity empty.' },
+    },
+  },
+  MORE_THAN_LEFT: {
+    message: 'Line {{line}}: {{left}} {{item}} are left of {{blanket}}, which is less than {{quantity}}. No order was made.',
+    status: 409,
+    params: ['line', 'blanket', 'item', 'quantity', 'left', 'drafts'],
+    reasons: {
+      drafts: { message: 'Line {{line}}: {{left}} {{item}} are left of {{blanket}} beside what {{drafts}} asks for, which is less than {{quantity}}. No order was made.' },
+    },
+  },
 } satisfies Record<string, { message: string; status: number; params?: string[]; reasons?: Record<string, { message: string }> }>;
