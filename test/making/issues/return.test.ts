@@ -219,6 +219,25 @@ describe('Materials come back from a work order, and issues are reversed', () =>
       expect(await shop.reverse(old)).not.toHaveProperty('code');
       expect(await shop.reverse(first)).not.toHaveProperty('code');
     });
+
+    it('of several days that would be wrong the message names the first', async () => {
+      const { id, order_number } = await issuedOn([5, -6], [5, -1]);
+      const first = await shop.returned(id, legs(2), { date: day(-4) });
+      await shop.returned(id, legs(2), { date: day(-2) });
+      // Through T-4 it would be 6 of 5, through T-2 8 of 5.
+      expect(await back(id, 4, day(-5))).toMatchObject(told(`through ${day(-4)}, 5 had left for ${order_number}, and 6 would have come back, the last of it with ${await numberOf(first)}.`));
+    });
+
+    it('of several returns on one day the message names the one posted last', async () => {
+      const { id } = await issuedOn([5, -6], [5, -1]);
+      await shop.returned(id, legs(3), { date: day(-3) });
+      const second = await shop.returned(id, legs(1), { date: day(-3) });
+      // The one that is being posted is the last of its day.
+      const draft = await shop.draftIssue(id, { kind: 'return', date: day(-3), lines: legs(2) });
+      expect(await shop.post(draft)).toMatchObject(told(`6 would have come back, the last of it with ${await numberOf(draft)}.`));
+      expect(await back(id, 2, day(-5))).toMatchObject(told(`through ${day(-3)}, 5 had left`));
+      expect((await back(id, 2, day(-5))).message).toContain(`6 would have come back, the last of it with ${await numberOf(second)}.`);
+    });
   });
 
   it('rule 113: a draft for each warehouse when the order names none', async () => {

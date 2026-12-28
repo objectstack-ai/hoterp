@@ -76,7 +76,7 @@ An issue can be reversed only as long as nothing of it has come back. Reverse th
 as long as they are still there and nobody has decided about them.
 
 The same goes when the goods were issued again later: an issue of Monday whose goods came back on Wednesday is not reversed before the return of Wednesday, even though more was issued on Friday. The
-message names the return. Afterwards you can enter it again.
+message names the return. Afterwards enter the issue again as it should have been, and only then the return: with its own day the return is refused as long as less had left by that day than it brings back.
 
 Issues, returns and their reversals are posted for a released order only. Reopen a finished order and release it again before you correct something.
 
