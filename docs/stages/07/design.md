@@ -970,8 +970,9 @@ row for each item, warehouse, batch and shelf. The stock ledger gets the reason 
      inactive one, as rule 11 has it for an item. An inactive one has no active one under it. A shelf that a ledger row names is never
      deleted. Its code, name, walk number and what it stands in can change at any time, and its stock goes along. All this is checked when a
      shelf or a line is saved, and again when the document is posted. A warehouse *has shelves* while one of its shelves is active.
-382. **Walking order.** Shelves that stand in the same one follow each other by walk number, those without a number last, then by code. A
-     shelf's own come right after it. What is not on a shelf comes first.
+382. **Walking order.** Shelves that stand in the same one follow each other by walk number, those without a number last, then by code,
+     compared as rule 17 compares batch numbers; a print sorts as the database does. A shelf's own come right after it. What is not on a
+     shelf comes first.
 383. **Where a shelf is named.** What goes out names the shelf it is taken from, what comes in the shelf it is put on, and a transfer both.
      Naming none always means *not on a shelf*. So goods can be received first and put away later by a transfer. A transfer may stay in one
      warehouse when its two places differ (rule 9); its rows then have the reason *moved within*. Rule 6 holds for each shelf: what is not
@@ -983,18 +984,22 @@ row for each item, warehouse, batch and shelf. The stock ledger gets the reason 
 385. **Fill in Batches** becomes **Fill In** where the warehouse has shelves, and fills in shelves too. It splits a line by rule 17 into
      batches and each batch into shelves: first what is not on a shelf, then by walking order. For an item without batches it does the same
      without batches. A batch or a shelf that a line names stays. A line that names a hold stays as it is. It counts what is *usable here*
-     on each shelf, less what other lines of the draft take there. A line without a shelf whose goods are *not on a shelf* is complete and
-     stays. *Deliver*, *Issue* and the other buttons that make drafts of what goes out leave the shelf empty, as they leave the batch empty.
-     What no shelf covers stays as one line without a shelf, which posting refuses. A draft may get more than 500 lines this way and is then
-     split before posting (rule 10). A return to a supplier has the button too: its new lines name the same line of the receipt and count
-     together against what that line has left (rule 38), and Post does not take them for lines added by hand (rule 214).
+     on each shelf, less what other lines of the draft take there. Lines that name a shelf take theirs first. Lines without one are taken in
+     order of line number, as in rule 17: each stays when what is still not on a shelf covers it, and is split otherwise. What nothing
+     covers is a line of its own, also beside a part that is not on a shelf. On a transfer within one warehouse it passes over the line's
+     *to shelf*. A line without a shelf whose goods are *not on a shelf* is complete and stays. *Deliver*, *Issue* and the other buttons
+     that make drafts of what goes out leave the shelf empty, as they leave the batch empty. What nothing covers is refused by posting.
+     Where the draft would get more than 500 lines, *Fill In* is refused as today and changes nothing: the draft is split first (rule 10). A
+     return to a supplier has the button too: its new lines name the same line of the receipt and count together against what that line has
+     left (rule 38), and Post does not take them for lines added by hand (rule 214).
 386. **The usual shelf.** A line that brings goods into a warehouse gets the item's usual shelf there when it is saved for the first time
      without one, if that shelf is a lowest and active one; when somebody empties it, it stays empty. Lines that *Reverse*, *Copy* or a
-     count write never get it, nor does a line that names a hold, nor *to shelf* on a transfer within one warehouse. A report puts what it
-     made there, and what Finish and a decision bring into stock of pieces (rule 211) comes there too; when it is no lowest and active
-     shelf, all this is *not on a shelf*. **Put Away** on ticked rows of the list *Not on a Shelf* makes one draft transfer for each
-     warehouse, with what is usable of each row, to the usual shelves; a line whose item has none is there without *to shelf*, for somebody
-     to fill in. The usual shelf is a proposal: goods can lie anywhere, and on several shelves.
+     count write never get it (a copy keeps the shelf of a line where it keeps its batch), nor does a line that names a hold, nor *to shelf*
+     on a transfer within one warehouse. A report puts what it made there, and what Finish and a decision bring into stock of pieces (rule
+     211) comes there too; when it is no lowest and active shelf, all this is *not on a shelf*. **Put Away** on ticked rows of the list *Not
+     on a Shelf* makes one draft transfer for each warehouse, with what is usable of each row, to the usual shelves; a line whose item has
+     none is there without *to shelf*, for somebody to fill in. A draft gets at most 500 lines; the rest goes on a further one. A usual
+     shelf that is no lowest and active one counts as none. The usual shelf is a proposal: goods can lie anywhere, and on several shelves.
 387. **Taken when reported** (rule 116). A report takes the material from the shelves in the order of rule 385. It has one ledger row for
      each shelf. *There*, *free*, *owed* and the pieces the stock allows are worked out for the warehouse, from the rows the report holds,
      and the shelves share what is taken, each up to its *usable here*. A report writes every balance row of the material's item in the
@@ -1008,28 +1013,30 @@ row for each item, warehouse, batch and shelf. The stock ledger gets the reason 
      shelf since. For these two both rules look at the item, warehouse and batch. They ask for a new count of that item's lines on every
      shelf. And when one of those balances was last counted, or a draft count holds a counted line of them, with a counting that rule 22a
      means (on or after the date of the late movement; at or after the posting of the movement that is reversed), every balance of the item,
-     warehouse and batch that has stock after the posting, or has such a counting, is to be counted again. Each keeps its mark until a line
-     for its own shelf is counted and posted. The answer names each with the count that asked for it. Rule 23 looks at the shelf for now
-     and, as rule 390, at the item, warehouse and batch for the end of each day. Where it refuses a line, it names every line of that item,
+     warehouse and batch that the posting itself writes, that has stock after the posting, or that has such a counting, is to be counted
+     again, also at zero on hand; a row that the posting writes only as the lock is none of these. Each keeps its mark until a line for its
+     own shelf is counted and posted. The answer names each with the count that asked for it. Rule 23 looks at the shelf for now and, as
+     rule 390, at the item, warehouse and batch for the end of each day. Where it refuses a line, it names every line of that item,
      warehouse and batch on the count: what the system took from one place may have left another. A count of the whole warehouse has the
      goods on every shelf and those not on a shelf, in walking order, and on one shelf by item code and batch number. Once a line has a
      counted quantity, the shelf of the count and of the line cannot change. Goods that lie on the wrong shelf are missing on one and found
-     on the other; both leave and come at the same average (rules 77 and 78).
+     on the other; what is missing leaves at the average of its day (rule 77) and what is found comes in by the first step of rule 78;
+     counted on one day, that is as a rule the same amount.
 389. **What waits or is held** does so on its shelf: rule 204 holds for each. A transfer does not take it. **Move** on an inspection that is
      open or in progress, or on an open hold, of goods in stock puts all that waits on it, or is left on it, on another shelf of the same
      warehouse, or takes it off its shelf. The shelf it puts them on is a lowest and active one of that warehouse and becomes *used*. It
      makes no stock movement: it writes two ledger rows *moved within*, dated today, that name the inspection or the hold as their source,
-     and moves *waiting* or *held* in the same write. It takes the inspection or hold first, as a decision does, and reads its shelf after
+     and moves *waiting* or *held* in the same write. It takes the inspection or hold first, and not its source, and reads its shelf after
      that. So does everything else that changes what waits or is held: Finish, Split, a decision, and the reversal of a source. It is undone
      by *Move* back and never reversed. A part is moved after *Split*, or after a decision on the rest. Pieces at an operation are not
      moved. The goods stay waiting or held all the while.
 
-     A line that names a hold has no shelf of its own, and one that is given is refused: Post takes the goods from the shelf its hold names
-     at that moment. Goods that come back to a hold, by the reversal of a decision's document or by a return of materials (rule 214), come
-     to the shelf the hold names then, not to the one they left; this is the one exception to rule 391. A hold of which nothing is left
-     names no shelf: what comes back to it is *not on a shelf*. Before a receipt or a customer's return is reversed (rule 216), an
-     inspection of its goods that is not done, and a hold of them with something left, names the shelf of its line: what was moved is moved
-     back first, and the refusal names the inspection or hold and its shelf.
+     A line that names a hold has no shelf of its own, and one that is given is refused: Post, of a reversal too, takes the goods from the
+     shelf its hold names at that moment. Goods that come back to a hold, by the reversal of a decision's document or by a return of
+     materials (rule 214), come to the shelf the hold names then, not to the one they left; lines that name a hold are the one exception to
+     rule 391. A hold of which nothing is left names no shelf: what comes back to it is *not on a shelf*. Before a receipt or a customer's
+     return is reversed (rule 216), an inspection of its goods that is not done, and a hold of them with something left, names the shelf of
+     its line: what was moved is moved back first, and the refusal names the inspection or hold and its shelf.
 390. **Past days.** Rule 14 goes on looking at the item, warehouse and batch, and not at the shelf. So what was put away today can be issued
      from its shelf with yesterday's date when it was in the warehouse then. On which shelf something lay on a past day is not promised; the
      ledger shows when it was moved.
@@ -1090,12 +1097,15 @@ batches has to learn that there can be several: that is the work of this part, a
 **Order of writes:** unchanged. The rows of all shelves stand in the one sorted list of balance rows. Whatever first puts goods on a shelf,
 *Move* included, writes *used* on it, on condition that it is not used, sorted by id and before the balance rows, and then reads that the
 shelf has none under it. Whoever puts a shelf under another writes that other one first, on condition that it is not used. A hook that
-writes several shelves writes them in the order of their ids. Whoever deletes a shelf writes it first, on the same condition; a posting
-whose write of *used* hits no row reads the shelf again and is refused when it is gone. A late movement or a reversal that marks balances of
-other shelves (rule 388) reads beforehand whether a counting asks for it, and has those rows in its one sorted list, each written on
-condition of its last counting. A count of another shelf that is posted, or a line that is first counted, in that instant is let through. A
-shelf made inactive in the instant goods come onto it is let through, as stage 1 lets a warehouse through. Rows of shelves without stock
-stay, so that a large installation reaches sooner the 1,000 rows above which stage 1 refuses a new item code.
+writes several shelves writes them in the order of their ids. The hook reads the shelves above the new place after that write, for the
+circle and the five levels. Two cases end with the database's own sentence, and that is accepted: two people who each put a shelf under the
+other's at exactly the same moment, and a posting that first uses two shelves while one of them is put under the other. Whoever deletes a
+shelf writes it first, on the same condition; a posting whose write of *used* hits no row reads the shelf again and is refused when it is
+gone. A late movement or a reversal that marks balances of other shelves (rule 388) reads beforehand whether a counting asks for it, and has
+those rows in its one sorted list, each written on condition of its last counting. A count of another shelf that is posted, or a line that
+is first counted, in that instant is let through. A shelf made inactive in the instant goods come onto it is let through, as stage 1 lets a
+warehouse through. Rows of shelves without stock stay, so that a large installation reaches sooner the 1,000 rows above which stage 1
+refuses a new item code.
 
 One gap is known: a list is sorted by a stored column of its own object only. *By Shelf* is therefore the list of shelves in walking order,
 with what lies on each; a line keeps its shelf's place when it is saved, for the prints. The place is a text: for each shelf from the top
@@ -1128,7 +1138,7 @@ before a card relies on them. Alone, an issue took 0.14 seconds, and 0.19 from t
 | 6, 7, 19 to 23 with 22a, 204, 217 | by shelf as well; a late paper is looked at for the whole warehouse (rule 388) |
 | 9 | a transfer may stay in one warehouse when its shelves differ; the reason *moved within* |
 | 16, 73, 215 | *moved within* is treated as a transfer: no value rows, and expired or blocked batches can be moved. Every place that tests the reason *transfer* is looked at |
-| 17, 37, 112 | *Fill In* also fills in shelves; rule 10 stays, a draft with more than 500 lines is split |
+| 17, 37, 112 | *Fill In* also fills in shelves; rule 10 stays, and *Fill In* is refused as today where a draft would get more than 500 lines |
 | 18, 120 | the opposite rows are on the same shelves, but for goods that come back to a hold |
 | 36, 38, 113 | drafts of what goes out have no shelf, those of what comes in the usual one |
 | 116, 117, 211 | a report takes from shelves; what it, Finish or a decision brings in comes on the usual one |
@@ -1137,6 +1147,9 @@ before a card relies on them. Alone, an issue took 0.14 seconds, and 0.19 from t
 | Stage 1, *Left out* and choice 6: bins | shelves are there, goods in transit still not |
 | Stage 6, *Left out*: moving goods that wait or are held | within one warehouse they can be moved (rule 389); to another warehouse still not |
 | 304 of part 7A | *moved within* is no transfer between warehouses and is in none of its columns |
+| 309 of part 7A | *moved within* has no value rows, as a transfer |
+| 276 | what a receipt for outside work brings in comes on the product's usual shelf; its line, and the line of a service, names no shelf, and a given one is refused |
+| 341 of part 7C | a transfer that stays in one warehouse needs no approval, also where the kind *transfer* is switched on, as *Move* needs none |
 | 361 of part 7D | lines of a conversion name shelves as those of an issue and a receipt |
 
 Rules 14, 41 to 48, 74 to 81, 124 and 252 stay as they are. No number in the examples of stages 1 to 6 changes.
@@ -1149,6 +1162,7 @@ Rules 14, 41 to 48, 74 to 81, 124 and 252 stay as they are. No number in the exa
 | Post of 100 lines, each from a shelf of its own | 1.5 times as long as without shelves |
 | *Fill In* on 50 lines, items on 10 shelves each | 3 seconds |
 | *By Shelf* over 100,000 balance rows and 5,000 shelves | 1 second for a page |
+| a report whose material lies on 200 shelves | 2 seconds |
 | 40 people at once, each from ten shelves | the last is answered within 10 seconds |
 
 ### Left out of this part
@@ -1191,3 +1205,5 @@ Rules 14, 41 to 48, 74 to 81, 124 and 252 stay as they are. No number in the exa
 9. A shelf that has once held goods is never divided. Who needs smaller places makes new shelves beside it and moves the goods.
 10. A paper entered late, or a reversal, after any shelf of the item was counted asks for every shelf of that item to be counted again. That
     is more counting than needed most of the time, but nobody can know from which shelf the goods were taken that day.
+11. Moving goods within one warehouse never waits for an approver, also where a company has switched approvals on for transfers: whoever
+    puts goods away should not have to ask.

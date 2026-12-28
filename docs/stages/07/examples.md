@@ -175,8 +175,8 @@ Role table of part 7A.
 DESK: 20 as opening stock at 100.00 on 10 October. 6 delivered to NORTH on 10 November. 5 moved from MAIN to SHOP on 20 November. The delivery is
 reversed on 2 December and the transfer on 3 December. *Stock Summary* and *at Cost* for December, and *by Warehouse* for December.
 
-**Answer.** At start 14, sold −6, at end 20. Value: at start 1,400.00, out −600.00, at end 2,000.00. MAIN: at start 9, sold −6, moved out −5,
-at end 20. SHOP: at start 5, moved in −5, at end 0.
+**Answer.** At start 14, sold −6, at end 20. Value: at start 1,400.00, out −600.00, at end 2,000.00. MAIN: at start 9, sold −6, moved out −5, at
+end 20. SHOP: at start 5, moved in −5, at end 0.
 
 Rules 302 to 304.
 
@@ -1574,3 +1574,21 @@ The issue is reversed.
 **Answer.** The reversal is posted: A1 3, B1 10. Both are marked to be counted again. A count of A1 finds 0, and MAIN has 10.
 
 Rules 388, 391.
+
+### EX-07-178 A late paper that empties its shelf
+
+5 DESK on A1 and 3 on B1, received on T−5. On T−2 3 are handed out from A1 and not entered. On T−1 2 are counted on A1, and the count is posted.
+On T the paper is entered: an issue of 3 from B1, dated T−2.
+
+**Answer.** Posted: A1 2, B1 0. A1 and B1 are both marked to be counted again, B1 although the system has nothing there. A count of B1 finds 3
+and puts it right: MAIN has 5.
+
+Rule 388.
+
+### EX-07-179 Two lines without a shelf
+
+DESK: 6 – and 10 on A1. A draft issue has two lines of 4 without a shelf. *Fill In*.
+
+**Answer.** The first line stays: 4 –. The second becomes 2 – and 2 from A1.
+
+Rule 385.
