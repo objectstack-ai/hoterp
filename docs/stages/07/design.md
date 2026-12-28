@@ -842,20 +842,20 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      It is 0 but for reversals, the cents of rule 365 and an empty ring. In the cost journal it stays with *cost of goods*. In the stock
      summary (part 7A) *converted* is *other in* and *other out*, by its sign, that of a reversal the other way round. A conversion needs no
      approval of part 7C.
-372. **The report *Conversion Costs*.** For a period, the current month unless another is chosen, and an item if one is named, it compares
-     what goods came in at with what they were worth before. A conversion refuses nothing for its cost and carries no mark. The report has a
-     line for each in line of a conversion that is dated in the period and valued; those of a conversion that was reversed, and of a
-     reversal, are left out. *Came in at* is the sum of all value rows of the line's row in the stock ledger, of every kind and date, so
-     with added costs (rule 368) and later bills, ÷ its base quantity. *Worth before* is the item's value ÷ its quantity at the end of the
-     day before the conversion, by the value rows dated through that day, else its last known cost then (rule 78). Both are shown with 5
+372. **The report *Conversion Costs*.** For a period, the current month unless another is chosen, and an item that came in, if one is named,
+     it compares what goods came in at with what they were worth before. A conversion refuses nothing for its cost and carries no mark. The
+     report has a line for each in line of a conversion that is dated in the period and valued; those of a conversion that was reversed, and
+     of a reversal, are left out. *Came in at* is the sum of all value rows of the line's row in the stock ledger, of every kind and date,
+     so with added costs (rule 368) and later bills, ÷ its base quantity. *Worth before* is the item's value ÷ its quantity at the end of
+     the day before the conversion, by the value rows dated through that day, else its last known cost then (rule 78). Both are shown with 5
      decimals, as an item's average is. *Times before* is the first ÷ the second, worked out before rounding and shown with 2 decimals.
 
      It has two tables. The first has the lines whose item had a cost above zero before, the furthest off first: what came in at nothing,
-     then by *times before* or, where that is below 1, by 1 ÷ it, the largest first. The second has those whose item had none, or one of
-     zero, by what the line is worth, the largest first. Lines that are equal in this follow by conversion number and line number. Each
-     table shows its first 200 lines and says how many more there are; with an item named it shows all. The report says how many in lines of
-     the period are not valued yet. Nothing of it is stored: opened again after a bill or an added cost, it shows the new figures, for a
-     closed month too.
+     then by *times before* or, where that is below 1, by 1 ÷ it, the largest first. Lines with a typed share of 0 stand after all these.
+     The second has those whose item had none, or one of zero, by what the line is worth, the largest first. The order goes by the figures
+     before rounding. Lines that are equal in this follow by conversion number and line number. Each table shows its first 200 lines and
+     says how many more there are; with an item named it shows all. The report says how many in lines of the period are not valued yet.
+     Nothing of it is stored: opened again after a bill or an added cost, it shows the new figures, for a closed month too.
 
 ### Who may do what
 
@@ -863,20 +863,22 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
 |---|---|---|---|---|
 | Conversions | | read, create, edit drafts, delete own drafts, post | the same, delete any draft, reverse | read |
 | Shares and percentages | | read, write | read, write | read |
-| What it is worth, by line; the report *Conversion Costs* | | | | read |
+| What it is worth, by line; the report *Conversion Costs* | | | read | read, but for Purchasing |
 | Add Cost | | | | as for cost entries (stage 3) |
 
 - An issue of a batch dated back before its expiry is for managers (rule 16), and so is a conversion of it.
 - The window *What it is worth* is worked out from the value ledger when it is asked for; nothing of it is stored on the conversion.
-  *Conversion Costs* is worked out in the same way, for whoever may read the value ledger, and its action asks for that right itself.
+  *Conversion Costs* is worked out in the same way. Both are for whoever may read the value ledger, and their actions ask for that right
+  themselves. That is the stock manager, Accounts, the accounts manager and the position *Sees Costs*, and not Purchasing, alone or with
+  Stock clerk. *Sees costs* in the table is the capability of stage 3, which a stock manager holds too.
 - Batches typed on in lines are made with the right to post; the clerk may make batches already.
 
 ### Screens
 
 - **Menu:** *Stock* gets *Conversions* after *Movements*. Views: *Drafts*, *Posted this month*, *All*, with the loss as a column, and two
   with the items that went out and that came in, as texts that Post writes. **Conversion Costs**, a button above the list for whoever may
-  read the value ledger, asks for the period and shows the report of rule 372 in a window, as *Ageing* does (stage 3). A line names the
-  conversion, its date, the item, the quantity, *worth before*, *came in at* and *times before*.
+  read the value ledger, asks for the period and, if wanted, an item, and shows the report of rule 372 in a window, as *Ageing* does (stage
+  3). A line names the conversion, its date, the item, the quantity, *worth before*, *came in at* and *times before*.
 - The page shows the lines as two tables, *Out* and *In*, with *out*, *in*, *loss* and the choice how to share above them. They are entered
   in the form of the document, in one table with the column *Side*, because the platform's grid does not give a new row the values of its
   filter. Two tables to enter them are asked of the platform and not waited for.
@@ -894,10 +896,10 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
 Objects, views, permissions, validations and the print are declared. The posting routine of stage 1 posts it: it takes rows for one document
 and does not ask from which object they come. Action bodies: Post, Reverse, Fill in Batches, Copy, Convert, Add Cost, the window and the
 report of rule 372, because the platform has no report that compares a row with what was there the day before. But for the costs (below),
-nothing of this part has been tried on the platform. The one gap known is the grid named under *Screens*. The field *compare in* offers
-every unit, because the platform cannot narrow it to those of the items on the lines; one that no line has shows *not compared*. EX-07-132
-and *A work order in the circle* wait for part 4C of production: until it is there, what is made comes in by rule 78, and no circle goes
-over a work order.
+nothing of this part has been tried on the platform. Two gaps are known: that report, and the grid named under *Screens*. The field *compare
+in* offers every unit, because the platform cannot narrow it to those of the items on the lines; one that no line has shows *not compared*.
+EX-07-132 and *A work order in the circle* wait for part 4C of production: until it is there, what is made comes in by rule 78, and no
+circle goes over a work order.
 
 **Order of writes,** as for a stock movement of stage 1: the status first, on condition that it is a draft; the batches in order of id;
 whether one is new is read after its row is taken, and only then it is dated or refused (rule 366); the balance rows of both sides in one
