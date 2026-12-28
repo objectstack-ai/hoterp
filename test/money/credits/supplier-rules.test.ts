@@ -219,6 +219,10 @@ describe('Credits from suppliers, refused and allowed', () => {
     await office.editBillLine(line.id, { for_goods_sent_back: true });
     expect((await office.billLines(credit))[0].for_goods_sent_back).toBeFalsy();
     const other = await office.draftCredit(bill, [{ price: 20, for_goods_sent_back: true }]);
+    const [marked] = await office.billLines(other);
+    expect(marked.for_goods_sent_back).toBe(true);
+    // Whatever else is changed on it, it stays.
+    await office.editBillLine(marked.id, { price: 10 });
     expect((await office.billLines(other))[0].for_goods_sent_back).toBe(true);
   });
 

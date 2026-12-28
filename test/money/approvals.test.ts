@@ -991,6 +991,29 @@ describe('Approvals', () => {
       expect(await pays(950)).toMatchObject(POSTED);
     });
 
+    it.each([[30.455, 'EX-03-252: the total of the order, in advance'], [30.457, 'EX-03-252, the other case: a roll whose length is rounded up']])('a roll of %f m: %s', async (metres) => {
+      const code = `CABLE-${metres}`;
+      const cable = await office.create('masterData', 'erp_item', { code, name: 'Cable', base_unit: 'MTR', decimals: 2 });
+      office.know(code, cable.id);
+      await office.create('masterData', 'erp_item_unit', { item: cable.id, unit: 'XRO', base_units_per_unit: metres });
+      await above({ payments: 10000 });
+      const ordered = () => bills.bought({ lines: [{ item: code, quantity: 0.8, unit: 'XRO', price: 1000 }] });
+      const pays = async (order: { id: string }, amount: number) => out.postPayment((await out.draftPayment({ amount, lines: [{ order: order.id, amount }] })).id);
+      const [first, second] = [await ordered(), await ordered()];
+      const refused = await pays(first, 800.01);
+      expect(refused).toMatchObject(REFUSED);
+      expect(refused.message).toMatch(/800\.01.*800\.00.*left to pay in advance on PO-/s);
+      expect(await pays(first, 800)).toMatchObject(POSTED);
+      expect(await pays(first, 0.01)).toMatchObject(REFUSED);
+      if (metres !== 30.455) return;
+      await goods(office).received({ with: 'MILL', lines: [{ for: second.lines[0], quantity: 12.18, unit: 'MTR' }] });
+      const [bill] = await bills.made(bills.bill(second));
+      await bills.posted(bill);
+      expect((await office.rows(BILL, { id: bill.id }))[0].total).toBe(399.93);
+      expect(await pays(second, 400.01)).toMatchObject(REFUSED);
+      expect(await pays(second, 400)).toMatchObject(POSTED);
+    });
+
     it('a line that was added to a reopened order in another unit adds nothing until the order is confirmed again', async () => {
       await office.create('masterData', 'erp_item_unit', { item: office.idOf('DESK'), unit: 'XBX', base_units_per_unit: 4 });
       await above({ payments: 10000 });
