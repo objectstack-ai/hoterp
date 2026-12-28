@@ -11,6 +11,6 @@ tellMakingStories('What goods cost where work orders use them and bring some bac
   trade: { ...trade(), follow: closing },
   costs: costs(),
   // In each of these some comes back on a later day, at a time when the average of the item is another one. In most stories the two are the same, and a mistake would not show.
-  seeds: [629, 698, 1536],
+  seeds: [4, 7, 113],
   length: 200,
 });
