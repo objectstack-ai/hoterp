@@ -4,6 +4,7 @@ import { COST_KINDS } from './cost-story';
 import { formatDecimal, parseDecimal } from './decimal';
 import { brokenExports, inNoExport, sheetsOf } from './export-holds';
 import { createModel, type Answer, type Model } from './model';
+import { addDays } from './money-data';
 import { brokenMoney, moneyBooksOf } from './money-holds';
 import { divide } from './sharing';
 import { play, settle, story, world, type AnyStep, type StoryOptions } from './story';
@@ -106,6 +107,7 @@ describe('random stories with costs', () => {
 
   it('leave exports whose journals, added up, are the figures of each closing, also when accounts are reopened and closed again', () => {
     let added = 0;
+    let inBetween = 0;
     for (const seed of SEEDS) {
       const { model } = retell({ seed, costs: { exports: false } });
       const done = (answer: unknown) => expect(answer, `seed ${seed}`).toMatchObject({ ok: true });
@@ -118,11 +120,13 @@ describe('random stories with costs', () => {
         const sheets = sheetsOf(model);
         expect(brokenExports(sheets, books), `seed ${seed}`).toEqual([]);
         expect(inNoExport(books, model.money.matches(), sheets, model.money.exports().at(-1)!.through), `seed ${seed}`).toEqual([]);
-        const journals = sheets.flatMap((one) => one.journals).filter(({ through }) => through <= day);
-        const account = (name: string) => sum(journals.map(({ lines }) => lines[name] ?? '0'));
         const { end, receivedNotBilled, billedNotHere } = model.costs.figures(null, day);
-        expect([account('stock'), account('received, not billed'), account('billed, not here')], `seed ${seed}, ${day}`).toEqual([end, minus(receivedNotBilled), billedNotHere]);
-        if (journals.length > 1) added++;
+        expect(booksOn(day), `seed ${seed}, ${day}`).toEqual([end, minus(receivedNotBilled), billedNotHere]);
+        if (sheets.flatMap((one) => one.journals).filter(({ through }) => through <= day).length > 1) added++;
+      };
+      const booksOn = (day: string) => {
+        const journals = sheetsOf(model).flatMap((one) => one.journals).filter(({ through, date = through }) => date <= day);
+        return ['stock', 'received, not billed', 'billed, not here'].map((name) => sum(journals.map(({ lines }) => lines[name] ?? '0')));
       };
       const days = [...new Set(model.ledger().map(({ date }) => date))].sort().filter((day) => day > model.accountsClosedThrough() && day < TODAY).slice(-3);
       days.forEach(closeAndExport);
@@ -130,12 +134,22 @@ describe('random stories with costs', () => {
       const [first, second, third] = days;
       done(model.closeAccounts(first));
       done(model.close(first));
+      // A day that had no journal, before the second or after it: the later days stay as they were exported.
+      const between = [addDays(first, 1), addDays(second, 1)].find((day) => day < third && day !== second);
       const { item, warehouse: to } = model.ledger().find(({ batch, item: code }) => batch === null && model.item(code).active !== false)!;
-      done(model.save({ id: 'late', type: 'receipt', reason: 'purchase', to, date: second, note: 'Found later', lines: [{ item, quantity: 3, unitCost: 7 }] }));
+      done(model.save({ id: 'late', type: 'receipt', reason: 'purchase', to, date: between ?? second, note: 'Found later', lines: [{ item, quantity: 3, unitCost: 7 }] }));
       done(model.post('late'));
-      [second, third].forEach(closeAndExport);
+      for (const day of [second, third, ...(between ? [between] : [])].sort()) {
+        const later = () => [second, third].filter((one) => one > day).map(booksOn);
+        const before = later();
+        closeAndExport(day);
+        if (day !== between) continue;
+        expect(later(), `seed ${seed}, ${day}`).toEqual(before);
+        inBetween++;
+      }
     }
     expect(added).toBeGreaterThan(50);
+    expect(inBetween).toBeGreaterThan(5);
   });
 
   it('between them do everything and meet every reason to refuse', () => {

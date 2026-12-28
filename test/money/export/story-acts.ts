@@ -235,6 +235,7 @@ export const journalCosts = (): Costs => ({
     await closed(7, 4);
     await closed(1);
     await tell({ do: 'take back export', by: 'accounts manager' });
-    await closed(5, 1);
+    // Rule 87: the fourth day has a journal and is open, so it is closed before the last one.
+    await closed(5, 4, 1);
   },
 });
