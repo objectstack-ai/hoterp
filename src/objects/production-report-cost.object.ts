@@ -12,6 +12,7 @@ export const ProductionReportCost = ObjectSchema.create({
   pluralLabel: 'Production Report Costs',
   description: 'What an hour of work cost when a production report was posted.',
   icon: 'coins',
+  color: 'green',
   managedBy: 'append-only',
   sharingModel: 'public_read',
   ownership: 'none',

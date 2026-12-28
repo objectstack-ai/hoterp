@@ -7,6 +7,7 @@ export const MaintenancePlanPart = ObjectSchema.create({
   pluralLabel: 'Plan Parts',
   description: 'A spare part or a material that a job of the plan uses. Every job of the plan gets it.',
   icon: 'package',
+  color: 'amber',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'name',

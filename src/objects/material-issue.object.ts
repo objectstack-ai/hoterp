@@ -11,6 +11,7 @@ export const MaterialIssue = ObjectSchema.create({
   pluralLabel: 'Issues and Returns',
   description: 'Materials that are handed out for a work order, or brought back from it.',
   icon: 'package-open',
+  color: 'orange',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'issue_number',

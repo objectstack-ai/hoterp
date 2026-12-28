@@ -12,6 +12,7 @@ export const Hold = ObjectSchema.create({
   pluralLabel: 'Held Goods',
   description: 'Goods that are not OK or were put aside, and what was decided about them.',
   icon: 'octagon-pause',
+  color: 'pink',
   ...KEPT_BY_THE_SYSTEM,
   sharingModel: 'public_read_write',
   ownership: 'none',

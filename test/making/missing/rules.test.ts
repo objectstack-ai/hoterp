@@ -45,6 +45,15 @@ describe('Making what is missing', () => {
       expect(await asked()).toEqual([[['SCREW', 'MAIN', 30]]]);
     });
 
+    it('beside what is made, names the drafts that ask for a part of what has to be bought', async () => {
+      const { id, lines } = await sold([{ item: 'DESK', quantity: 4 }, { item: 'SCREW', quantity: 30 }]);
+      await shop.orders.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'SCREW', quantity: 10, sales_order_line: lines[1] }] } as never);
+      const [{ number }] = await shop.asking.purchaseOrders();
+      const answer = await shop.good(shop.makeFor(id));
+      expect(answer).toMatchObject({ made: [{ item: 'DESK', quantity: 4 }], bought: 'SCREW 20', bought_in_part: number });
+      expect(answer.partly ?? '').toBe('');
+    });
+
     it('takes off what is reserved, free, bought and made, each once', async () => {
       const { id, lines: [line] } = await sold([{ item: 'DESK', quantity: 20 }]);
       await shop.receive('MAIN', [{ item: 'DESK', quantity: 3 }]);
@@ -365,6 +374,14 @@ describe('Making what is missing', () => {
       await shop.good(shop.makeLow([tops]));
       expect(await made()).toEqual([['DESK', 6, 'MAIN'], ['DESK', 15, 'MAIN']]);
       expect(await shop.asking.requestLow([tops])).toMatchObject({ ok: false, code: 'NOTHING_TO_REQUEST' });
+    });
+
+    it('beside what is made, names the drafts that ask for a part of what has no bill', async () => {
+      const levels = [await level('DESK', 5, 10), await level('SCREW', 5, 30)];
+      const { number } = await shop.asking.wanted([['SCREW', 10]]);
+      const answer = await shop.good(shop.makeLow(levels));
+      expect(answer).toMatchObject({ made: [{ item: 'DESK', quantity: 10 }], no_bill: 'SCREW @ MAIN', part_on_drafts: [{ item: 'SCREW', warehouse: 'MAIN', drafts: number }] });
+      expect(answer.partly ?? []).toEqual([]);
     });
 
     it('half a desk on a draft request: the rest is made whole, and the answer names the request', async () => {

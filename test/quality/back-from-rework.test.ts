@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { UNITS } from '../fixtures/stock-company';
+import { chooseDollars, MONEY_RECORDS } from '../money/accounts-office';
 import { openReworkRoom } from './rework-room';
 
 // The end of rule 214 of docs/stages/06-quality/design.md: what *Rework* gave out and the workshop brings back is held again. With rules 113 and 120 of docs/stages/04/design.md.
@@ -435,6 +436,67 @@ describe('Goods of a rework that come back', () => {
     expect(answer.ok, answer.message).toBe(true);
     expect(await room.postGoods('purchase', answer.data)).toMatchObject({ ok: true });
     expect(await stock('PANEL')).toEqual([0, 0, 0]);
+  });
+
+  describe("EX-06-216 a customer's return that cannot be taken back: the goods go out again", () => {
+    const money = async () => {
+      for (const object of MONEY_RECORDS) await room.stack.kernel.getService<any>('objectql').delete(object, { where: { id: { $ne: '' } }, multi: true, context: { isSystem: true } });
+    };
+    const inspectWhenReturned = (plan: string | null) =>
+      good(room.call('qualityManager', 'PATCH', `/data/erp_item/${room.idOf('PANEL')}`, { inspect_when_returned: plan && room.idOf(plan) }));
+    beforeAll(async () => {
+      await chooseDollars(room);
+      await inspectWhenReturned('LOOK');
+    });
+    afterAll(() => inspectWhenReturned(null));
+    afterEach(money);
+    const good = async (answer: ReturnType<typeof room.press>) => {
+      const { ok, message, data } = await answer;
+      expect(ok, message).toBe(true);
+      return data;
+    };
+
+    it.each([false, true])('a replacement was wanted: %s', async (replacement) => {
+      await room.receive('MAIN', [{ item: 'PANEL', quantity: 10 }], { reason: 'opening_stock' });
+      const order = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'PANEL', quantity: 10, price: 20 }] });
+      const [line] = order.lines;
+      const delivery = await room.delivered({ with: 'NORTH', lines: [{ for: line, quantity: 10 }] });
+      const { drafts: [bill] } = await good(room.press('erp_sales_order', 'erp_bill_sales_orders', order.id, 'accounts'));
+      await good(room.press('erp_sales_bill', 'erp_post_sales_bill', bill.id, 'accounts'));
+
+      const back = await room.cameBack('sales', delivery, room.some(delivery, 4, replacement));
+      const { hold } = await room.finishedOf(back.lines[0], 4);
+      const work = await room.work(4, [['PANEL', 1]], { reserve_stock: 'by_hand' });
+      const issue = await reworked(hold, work.id, 4);
+      await posted((await returned(work.id))[0]);
+      expect(await room.decide(hold, 'use', 4, { note: 'Good enough' })).toMatchObject({ ok: true });
+      expect(await room.reverseGoods('sales', back)).toMatchObject(
+        { ok: false, status: 409, ...refused('HELD_GOODS_TAKEN', 'can no longer be reversed', await number(issue), 'decided about them since', 'It stays', 'deliver them for the order') },
+      );
+
+      const open = async () => Number((await room.rows('erp_sales_order_line', { id: line }))[0].open_quantity);
+      expect(await open()).toBe(replacement ? 4 : 0);
+      if (!replacement) {
+        await room.did('sales', 'reopen', order);
+        expect(await room.call('sales', 'PATCH', `/data/erp_sales_order_line/${line}`, { quantity: 14 })).toMatchObject({ ok: true });
+        await room.did('sales', 'confirm', order);
+      }
+      await room.delivered({ with: 'NORTH', lines: [{ for: line, quantity: 4 }] });
+      const [{ delivered_quantity, returned_quantity, to_bill_quantity }] = await room.rows('erp_sales_order_line', { id: line });
+      expect([Number(delivered_quantity) - Number(returned_quantity), Number(to_bill_quantity), await open()]).toEqual([10, 0, 0]);
+      expect(await stock('PANEL')).toEqual([0, 0, 0]);
+    });
+
+    it('goods that came back without an order are issued again', async () => {
+      const receipt = await room.receive('MAIN', [{ item: 'PANEL', quantity: 4 }], { reason: 'returned_by_customer', customer: room.idOf('NORTH') });
+      const { hold } = await room.finishedOf(receipt.lines[0], 4);
+      const work = await room.work(4, [['PANEL', 1]], { reserve_stock: 'by_hand' });
+      await reworked(hold, work.id, 4);
+      await posted((await returned(work.id))[0]);
+      expect(await room.decide(hold, 'use', 4, { note: 'Good enough' })).toMatchObject({ ok: true });
+      expect(await room.press('erp_stock_movement', 'erp_reverse_movement', receipt.id, 'manager')).toMatchObject(refused('HELD_GOODS_TAKEN', 'issue them with the reason Sale'));
+      expect(await room.move({ type: 'issue', reason: 'sale', from: 'MAIN', lines: [{ item: 'PANEL', quantity: 4 }], customer: room.idOf('NORTH') })).toMatchObject({ ok: true });
+    });
   });
 
   it('a receipt is only behind the others while each of them can still be reversed', async () => {

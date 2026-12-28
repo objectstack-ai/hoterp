@@ -7,6 +7,7 @@ export const MaintenancePlanStep = ObjectSchema.create({
   pluralLabel: 'Plan Steps',
   description: 'One thing to do or to check. Every job of the plan gets it.',
   icon: 'list-checks',
+  color: 'amber',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'what',

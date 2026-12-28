@@ -43,7 +43,7 @@ describe('Accounts Overview', () => {
 
   it('every number is about something else', () => {
     expect(new Set(TILES.map(({ dataset, filter }) => JSON.stringify([dataset, filter]))).size).toBe(TILES.length);
-    expect(Object.keys(NOTHING)).toHaveLength(12);
+    expect(Object.keys(NOTHING)).toHaveLength(18);
   });
 
   it('goods that were sold: to bill, a draft, and overdue once it is posted', async () => {
@@ -68,6 +68,23 @@ describe('Accounts Overview', () => {
     expect(await counted()).toMatchObject({ purchase_bills_drafts: 1 });
     await office.buying.posted(draft);
     expect(await counted()).toEqual({});
+  });
+
+  it('drafts that need an approval, once Settings asks for one (rule 95)', async () => {
+    const [{ id: settings }] = await office.stack.seed('erp_settings', [{ key: 'settings' }]);
+    const above = (amount: number | null) => office.write('erp_settings', { id: settings, approve_payments_above: amount, approve_bills_above: amount });
+    const drafts = async () => {
+      await office.payables.draftPayment({ amount: 500 });
+      await office.desk.draftPayment({ kind: 'paid_back', amount: 500 });
+      await office.draftPurchaseBill({ lines: [{ price: 500 }] });
+    };
+    await drafts();
+    const waiting = { supplier_payments_drafts: 1, customer_payments_drafts: 1, purchase_bills_drafts: 1 };
+    expect(await counted()).toEqual(waiting);
+    await above(499.99);
+    await drafts();
+    expect(await counted()).toEqual({ supplier_payments_drafts: 2, customer_payments_drafts: 2, purchase_bills_drafts: 2, supplier_payments_to_approve: 1, customer_payments_to_approve: 1, purchase_bills_to_approve: 1 });
+    await above(null);
   });
 
   it('EX-03-12: goods that were sold without an order', async () => {
@@ -141,9 +158,9 @@ describe('Accounts Overview', () => {
   });
 });
 
-it('nothing in the menu and no number leads to costs, closing or the export, which 0.3.0 does not have (hoterp#411)', () => {
-  const LATER = /erp_(item_cost|purchase_order_cost|cost_entry|value_ledger|sales_margin|accounts_closing|accounting_export|export_)/;
-  expect(config.objects!.filter(({ name }) => LATER.test(name)).length).toBeGreaterThan(5);
+it('nothing in the menu and no number leads to closing or the export, which are not finished (hoterp#411)', () => {
+  const LATER = /erp_(accounts_closing|accounting_export|export_)/;
+  expect(config.objects!.filter(({ name }) => LATER.test(name)).length).toBeGreaterThan(1);
   type Entry = { visible?: string | { source: string }; children?: Entry[] };
   /** The entries that somebody can see. One in a hidden group is hidden with it. */
   const shown = (entries: Entry[]): Entry[] =>
@@ -151,6 +168,6 @@ it('nothing in the menu and no number leads to costs, closing or the export, whi
   const menu = JSON.stringify(config.apps!.map(({ navigation }) => shown(navigation as Entry[])));
   expect(menu).toContain('erp_receivable');
   expect(menu).not.toMatch(LATER);
-  expect(menu).not.toContain('nav_costs');
+  expect(menu).toContain('nav_costs');
   expect(JSON.stringify(AccountsHome)).not.toMatch(LATER);
 });

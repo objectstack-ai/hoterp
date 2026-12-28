@@ -18,6 +18,15 @@ export const ItemCostViews = defineView({
   },
 });
 
+/** On the page of an item cost: which goods a cost is missing of. */
+export const GoodsWithoutCostViews = defineView({
+  list: {
+    label: 'Goods Without a Cost', type: 'grid', data: { provider: 'object', object: 'erp_goods_without_cost' }, sort: [{ field: 'ledger_date', order: 'desc' }],
+    columns: [{ field: 'ledger_date' }, { field: 'item', link: true }, { field: 'source_document_number' }, { field: 'source_line_number' }, { field: 'quantity' }, { field: 'reason' }, { field: 'item_code' }],
+    emptyState: { title: 'Nothing is missing', message: 'Goods that came in and have no cost yet are listed here.' },
+  },
+});
+
 export const ValueLedgerViews = defineView({
   list: {
     label: 'All Value Rows', type: 'grid', data: { provider: 'object', object: 'erp_value_ledger' }, sort: [{ field: 'posted_at', order: 'desc' }],

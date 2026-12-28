@@ -1,6 +1,6 @@
 import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { amountIn, billFields, billGroups, billLists, billObject, billValidations, fromSpreadsheet } from './money.js';
+import { APPROVAL, amountIn, approval, billFields, billGroups, billLists, billObject, billValidations, fromSpreadsheet } from './money.js';
 
 /** A bill or a credit from a supplier, entered from the paper. Posted, it writes one open item and *billed* on what it bills. */
 export const PurchaseBill = ObjectSchema.create({
@@ -9,12 +9,13 @@ export const PurchaseBill = ObjectSchema.create({
   pluralLabel: "Suppliers' Bills",
   description: 'What a supplier bills, and credits.',
   icon: 'receipt-text',
+  color: 'orange',
   ...billObject,
   // A phone shows the first three after the number, but only where a list declares no columns: a card follows the columns of its list.
   highlightFields: ['bill_number', 'supplier', 'status', 'total', 'kind', 'bill_date', 'due_date'],
   searchableFields: ['bill_number', 'supplier_bill_number', 'note'],
   relatedLists: billLists('purchase'),
-  fieldGroups: billGroups('purchase', ['supplier_bill_number'], ['total_on_paper', 'another_paper', 'difference_accepted_by', 'difference_accepted_at']),
+  fieldGroups: billGroups('purchase', ['supplier_bill_number'], ['total_on_paper', 'another_paper', 'difference_accepted_by', 'difference_accepted_at', ...APPROVAL]),
   fields: {
     bill_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'PB-{000000}' },
     supplier_bill_number: {
@@ -31,6 +32,7 @@ export const PurchaseBill = ObjectSchema.create({
     difference_accepted_by: { type: 'user', label: 'Difference Accepted By', readonly: true },
     difference_accepted_at: { type: 'datetime', label: 'Difference Accepted At', readonly: true },
     accepted_differences: { type: 'json', label: 'Accepted Differences', readonly: true, hidden: true },
+    ...approval('Whether the accounts manager has to approve its lines without goods before it is posted.'),
     ...fromSpreadsheet,
     ...billFields('purchase'),
   },

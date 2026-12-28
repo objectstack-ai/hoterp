@@ -12,6 +12,7 @@ export const CostEntry = ObjectSchema.create({
   pluralLabel: 'Cost Entries',
   description: 'Freight and duty on goods that came in, and costs that were missing or wrong.',
   icon: 'circle-plus',
+  color: 'amber',
   sharingModel: 'public_read', // who writes which kind: the sets, in src/security/permission-sets.ts
   ownership: 'none',
   nameField: 'entry_number',

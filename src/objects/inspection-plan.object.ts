@@ -7,6 +7,7 @@ export const InspectionPlan = ObjectSchema.create({
   pluralLabel: 'Inspection Plans',
   description: 'What to check on goods, with the limits, and how much of them to look at.',
   icon: 'clipboard-list',
+  color: 'green',
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'name',

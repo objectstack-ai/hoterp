@@ -11,6 +11,7 @@ export const LowStockNotice = ObjectSchema.create({
   pluralLabel: 'Low Stock Notices',
   description: 'What the keeper of a warehouse is told when a reorder level becomes low.',
   icon: 'bell-ring',
+  color: 'amber',
   sharingModel: 'public_read_write',
   ownership: 'none',
   enable: { apiEnabled: false, activities: false, feeds: false },

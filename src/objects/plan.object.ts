@@ -10,6 +10,7 @@ export const Plan = ObjectSchema.create({
   pluralLabel: 'Plan',
   description: 'When the plan that stands was calculated, and what it covers.',
   icon: 'calendar-range',
+  color: 'blue',
   managedBy: 'engine-owned',
   sharingModel: 'public_read_write',
   ownership: 'none',

@@ -7,6 +7,7 @@ export const BillOfMaterialsOperation = ObjectSchema.create({
   pluralLabel: 'Bill of Materials Operations',
   description: 'One step in making the product of a bill of materials.',
   icon: 'list-ordered',
+  color: 'teal',
   sharingModel: 'controlled_by_parent',
   // The quality manager sets the plan of an operation, and changes nothing of the bill. Who writes what is in the permission sets.
   sharing: { controlledByParent: { writeRequiresMasterRead: true } },

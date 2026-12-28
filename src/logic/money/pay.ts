@@ -6,7 +6,10 @@ import { decimalsOf } from '../currencies.js';
 import { mayPressOn, pressedBy, tickedOf, type Ticked } from '../pressed.js';
 import { inDecimals, whole } from '../quantities.js';
 import { byId, compare, inChunks, rowsById } from '../records.js';
+import { openTheOnly } from '../only-draft.js';
 import { refuseAll, type Finding } from '../refusals.js';
+import { sayApproval } from './approval-of-drafts.js';
+import { APPROVED_CUSTOMER_PAYMENT, APPROVED_SUPPLIER_PAYMENT } from './approval-of-payments.js';
 import { rowsNaming } from './goods-days.js';
 import type { Side } from '../../objects/money.js';
 
@@ -49,8 +52,8 @@ const notHereOn = async (ctx: Ctx, bills: string[]) => {
 };
 
 const PAYS = {
-  sales: { payment: 'erp_customer_payment', document: 'customer_payment', item: 'erp_receivable', link: 'receivable', party: 'customer', kind: 'received', bill: 'erp_sales_bill' },
-  purchase: { payment: 'erp_supplier_payment', document: 'supplier_payment', item: 'erp_payable', link: 'payable', party: 'supplier', kind: 'paid', bill: 'erp_purchase_bill' },
+  sales: { payment: 'erp_customer_payment', document: 'customer_payment', item: 'erp_receivable', link: 'receivable', party: 'customer', kind: 'received', bill: 'erp_sales_bill', saves: APPROVED_CUSTOMER_PAYMENT },
+  purchase: { payment: 'erp_supplier_payment', document: 'supplier_payment', item: 'erp_payable', link: 'payable', party: 'supplier', kind: 'paid', bill: 'erp_purchase_bill', saves: APPROVED_SUPPLIER_PAYMENT },
 } as const satisfies Record<Side, unknown>;
 type OpenItem = Omit<AppRecord<'erp_payable'>, 'supplier'> & { supplier?: string | null; customer?: string | null };
 type Why = 'nothing_open' | 'drafts' | 'covered';
@@ -105,9 +108,11 @@ const payOpenItems = async (ctx: Ctx & Pick<ActionContext<AppObjectName>, 'text'
         }
         const amount = fromCoins(sum, currency);
         const payment = await Payment.insert({ kind: of.kind, [of.party]: party, currency, money_account, amount, last_line_number: some.length });
-        // Numbered, so that the hook of the line has nothing to do for them.
-        const values = some.map(({ item, coins }, i) => ({ [of.document]: payment.id, [of.party]: party, line_number: i + 1, [of.link]: item.id, amount: fromCoins(coins < 0n ? -coins : coins, currency) }));
+        // Numbered, and whose they are only afterwards, so that the hooks of the line have nothing to do for them.
+        const values = some.map(({ item, coins }, i) => ({ [of.document]: payment.id, line_number: i + 1, [of.link]: item.id, amount: fromCoins(coins < 0n ? -coins : coins, currency) }));
         for (const page of inChunks(values, 100)) await Line.insert(page);
+        await Line.update({ [of.party]: party }, { multi: true, where: { [of.document]: payment.id } });
+        await sayApproval(ctx, of.saves, payment.id);
         made.push({ id: payment.id, number: payment.payment_number as string, party: parties.get(party)!.name as string, lines: some.length, amount: amount.toFixed(decimalsOf(currency)), currency });
         paid.push(...some.map(({ item }) => item));
       }
@@ -129,13 +134,13 @@ const payOpenItems = async (ctx: Ctx & Pick<ActionContext<AppObjectName>, 'text'
     return goods ? [source_document_number + ': ' + goods.slice(0, 20).join(', ')] : [];
   }).slice(0, 20).join('; ');
   const answer = { drafts: made, not_here: not_here || undefined, on_drafts: onDrafts || undefined, covered: documents('covered') || undefined, nothing_open: documents('nothing_open') || undefined };
-  if (ticked.length < 2) return answer;
+  if (ticked.length < 2) return openTheOnly(of.payment, made, answer, 'drafts');
   const failed: { id: string; message: string }[] = [];
   for (const { id } of items) {
     const reason = why.get(id);
     if (reason) failed.push({ id, message: await ctx.text(reason, reason === 'drafts' ? { drafts: listed(drafts.get(id)!) } : {}) });
   }
-  return { ...answer, succeeded: paid.map(({ id }) => id), failed };
+  return openTheOnly(of.payment, made, { ...answer, succeeded: paid.map(({ id }) => id), failed }, 'drafts');
 };
 
 const needAccount = async (ctx: Ctx, id: string) => {

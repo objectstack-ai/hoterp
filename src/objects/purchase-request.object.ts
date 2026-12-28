@@ -11,6 +11,7 @@ export const PurchaseRequest = ObjectSchema.create({
   pluralLabel: 'Purchase Requests',
   description: 'What somebody needs, for Purchasing to order.',
   icon: 'hand-helping',
+  color: 'purple',
   sharingModel: 'private',
   ownership: 'user',
   nameField: 'request_number',
