@@ -87,5 +87,5 @@ At its second reading the same session tried:
 
 ## Part 7D: converting an item
 
-Nothing yet. The averages of the rings in [`examples.md`](examples.md) were worked out by a small program that solves the equations of rule 365 in fractions,
+The costs were tried: [hoterp#764](https://github.com/objectstack-ai/hoterp/issues/764). The averages of the rings in [`examples.md`](examples.md) were worked out by a small program that solves the equations of rule 365 in fractions,
 and by hand.
