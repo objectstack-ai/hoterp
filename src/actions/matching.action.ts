@@ -36,7 +36,7 @@ const writeOff = {
   submitText: 'Write Off',
   params: [{
     name: 'reason', label: 'Why', type: 'select' as const, required: true, options: WRITE_OFF_REASONS,
-    helpText: 'Small Difference and Will Not Be Paid are for the accounts manager.',
+    helpText: 'Small Difference and Will Not Be Paid are for the accounts manager. While large payments need an approval, so is money that was paid out.',
   }, {
     name: 'amount', label: 'Amount', type: 'number' as const,
     helpText: 'Leave it empty for all that is open. Type an amount only when one is ticked, above zero also for what we owe.',

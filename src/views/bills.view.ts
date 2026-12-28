@@ -1,4 +1,5 @@
 import { defineView } from '@objectstack/spec';
+import { TO_APPROVE } from './payments.view.js';
 
 /** Bills and credits of customers and of suppliers. Card 8 of stage 3 owns this file. */
 const bills = (object: 'erp_sales_bill' | 'erp_purchase_bill', party: string, label: string, post: string) => {
@@ -8,6 +9,8 @@ const bills = (object: 'erp_sales_bill' | 'erp_purchase_bill', party: string, la
     { field: 'bill_number', link: true }, { field: party }, { field: 'total' }, { field: 'status' }, { field: 'kind' }, { field: 'bill_date' }, { field: 'due_date' },
     ...(object === 'erp_purchase_bill' ? [{ field: 'supplier_bill_number' }] : [{ field: 'reference' }]),
   ];
+  const draft = { field: 'status', operator: 'equals' as const, value: 'draft' };
+  const approved = object === 'erp_purchase_bill';
   // Beside the status, because a bill that is paid stays *Posted*. It is that of its open item, so it is empty on a draft, on a credit and on what nobody owes.
   const paid = { field: `${object === 'erp_purchase_bill' ? 'payable' : 'receivable'}.payment_state`, label: { en: 'Payment', 'zh-Hans': object === 'erp_purchase_bill' ? '付款状态' : '收款状态' } };
   const all = columns.flatMap((column) => (column.field === 'status' ? [column, paid] : [column]));
@@ -19,7 +22,10 @@ const bills = (object: 'erp_sales_bill' | 'erp_purchase_bill', party: string, la
   }];
   return defineView({
     list: { label, type: 'grid', data, columns: all, sort },
-    listViews: { drafts: { label: 'Drafts', type: 'grid', data, columns, sort, bulkActionDefs, filter: [{ field: 'status', operator: 'equals', value: 'draft' }] } },
+    listViews: {
+      drafts: { label: 'Drafts', type: 'grid', data, columns: approved ? [...columns, { field: 'approval' }] : columns, sort, bulkActionDefs, filter: [draft] },
+      ...(approved && { to_approve: { label: 'To Approve', type: 'grid' as const, data, columns: [...columns, { field: 'approval' }], sort, filter: [draft, TO_APPROVE] } }),
+    },
   });
 };
 /** No menu opens these. The lines on the page of a bill take their order from them. */

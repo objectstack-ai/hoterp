@@ -22,7 +22,8 @@ export const KeepSupplierPaymentLineWithDraft = defineHook({
   label: 'A line changes only while its payment is a draft',
   object: 'erp_supplier_payment_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
-  condition: P`previous != null || record.line_number == null`,
+  // A button numbers its lines, and gives them their supplier afterwards. Neither needs this hook.
+  condition: P`previous == null ? record.line_number == null : record.supplier == previous.supplier`,
   refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'AMOUNT_DECIMALS'),
   runAs: 'system',
   handler: supplierPaymentLineSaved,

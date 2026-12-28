@@ -13,6 +13,7 @@ import { maintenancePlans } from './maintenance/plans.js';
 import { standstills } from './maintenance/standstills.js';
 import { masterData } from './master-data.js';
 import { costEntries } from './money/cost-entries.js';
+import { billForRepairs, withApprovals } from './money/approvals.js';
 import { withCredit } from './money/credit.js';
 import { accountingExports } from './money/exports.js';
 import { moneyMasterData } from './money/master-data.js';
@@ -52,7 +53,7 @@ import { settings } from './settings.js';
  * then what is done outside, what is inspected and held of all this, and what is planned of it comes last.
  * Each boot inserts a row that is missing and leaves one that exists as it is.
  */
-export const demoCompany: Seed[] = [
+export const demoCompany: Seed[] = withApprovals([
   ...withCredit(masterData),
   ...moneyMasterData,
   ...batches,
@@ -77,6 +78,7 @@ export const demoCompany: Seed[] = [
   ...salesBills,
   ...payments,
   ...purchaseBills,
+  ...billForRepairs,
   ...costEntries,
   ...maintenancePlans,
   ...maintenanceJobs,
@@ -94,7 +96,7 @@ export const demoCompany: Seed[] = [
   ...planningOfTheCompany,
   // An export comes after everything that it counts.
   ...accountingExports,
-];
+]);
 
 /** What every installation has, a customer's too. */
 export { plan, settings };
