@@ -99,6 +99,19 @@ describe('Accepting', () => {
     expect(await app.rows('erp_purchase_order')).toHaveLength(2);
   });
 
+  it.each([['is inactive', { active: false }], ['is planned by level', { planned_by: 'level' }]])('EX-05-130: the product was given up after the run and %s', async (_, given_up) => {
+    await app.planned('FRAM', { get_it_by: 'making', active: true });
+    await app.planned('BOLT', {});
+    await app.bill('FRAM', [['BOLT', 4]]);
+    await app.sold('S1', [{ item: 'FRAM', quantity: 30, promised_on: T(20) }]);
+    expect((await app.plans()).suggested).toEqual([expect.stringMatching(/^order 120 BOLT /), expect.stringMatching(/^make 30 FRAM for T\+20 /)]);
+
+    await app.good(app.call('masterData', 'PATCH', `/data/erp_item/${app.idOf('FRAM')}`, given_up));
+    expect(await on.accept('request', ['BOLT'])).toMatchObject({ yes: [], no: { SUGGESTIONS_NOT_ACCEPTED: expect.stringContaining('or less is needed. Press Calculate.') } });
+    expect(await app.rows('erp_purchase_request')).toEqual([]);
+    expect((await app.plans()).suggested).toEqual([]);
+  });
+
   it('EX-05-30: the same quantity, another need', async () => {
     await pin({ in_multiples_of: 50 });
     await app.minimum('PIN', 10);

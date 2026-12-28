@@ -24,3 +24,32 @@ export const openInItsLanguage = async (page: Page, app: RunningApp, { email, pa
   await expect(page.locator('input[type=password]')).toBeHidden();
   await page.goto(`${app.origin}/_console/apps/app.objectstack.hoterp/${path}`);
 };
+
+/** Goes to another module of HotERP by the name at the top left, on a computer and on a phone. */
+export const openModule = async (page: Page, name: string) => {
+  const computer = page.getByTestId('sidebar-app-menu-trigger');
+  const phone = page.getByTestId('app-switcher-trigger').filter({ visible: true });
+  await expect(computer.or(phone).first()).toBeVisible();
+  // On a computer HotERP opens a page of its own at once. A module picked before that would be left again.
+  if (await computer.isVisible()) await expect(page).not.toHaveURL(/\/_console\/apps\/[^/]+\/?$/);
+  const list = page.getByTestId('sidebar-app-menu').or(page.getByTestId('app-switcher-sheet'));
+  const before = page.url();
+  // It closes again when the page behind it is drawn anew.
+  await expect(async () => {
+    if (!(await list.isVisible())) await computer.or(phone).first().click({ timeout: 2_000 });
+    await list.getByTitle(name, { exact: true }).click({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+  await expect(list).toBeHidden();
+  if (await computer.isVisible()) return expect(computer).toContainText(name);
+  // On a phone the page that opens covers the menu of the module, and going back is a step or two. The browser first has to remember the page as the last one.
+  await expect(page).not.toHaveURL(before);
+  const [, app, opened] = /^(.*\/_console\/apps\/[^/]+)(\/[^?]+)/.exec(page.url())!;
+  const lastPage = () =>
+    page.evaluate(() => {
+      const [, kept] = Object.entries(localStorage).find(([key]) => key.includes('area-pages')) ?? [];
+      const [{ last, pages }] = Object.values(JSON.parse(kept ?? '{"none":{}}')) as { last?: string; pages?: Record<string, string> }[];
+      return pages?.[last ?? ''];
+    });
+  await expect.poll(lastPage).toContain(opened);
+  await page.goto(app);
+};

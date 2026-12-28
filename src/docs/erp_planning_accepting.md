@@ -6,7 +6,7 @@ order: 4
 
 # Accepting Suggestions
 
-Tick suggestions under **Suggestions to Order** or **Suggestions to Make**, and press a button. On a phone, open the menu of a row and
+Open **Suggestions**, choose the view **To Order** or **To Make**, tick suggestions, and press a button. On a phone, open the menu of a row and
 press it there. It makes drafts. Nothing is confirmed, submitted or released by itself: open the
 drafts, check them, and go on as always.
 

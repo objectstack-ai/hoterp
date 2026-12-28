@@ -191,7 +191,8 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   names the bills whose goods are not all here. Of an item below zero that is ticked, *Pay* takes off what is open.
 - `settleOutside(side, what, as)` is *Settled Outside* on ticked orders, `printReceipt(payment)` answers whether a receipt can be printed, and
   `exchangeRates()` gives the rates as they stand.
-- **Matches and write-offs** are numbered from 1 in the order the model writes them, and `undo` takes that number. Find the app's by their
+- **Matches and write-offs** are numbered from 1 in the order the model writes them, and `undo` takes that number, or several, which are
+  undone together or not at all. Find the app's by their
   items and amount.
 - `price`, `discount` and `taxRate` of a sales line that has an order are the order's and cannot be given. Elsewhere, leave them out to
   have them proposed, or to keep what the line has. `amount` is typed over, except for a credit without a quantity, which is *price only*.
@@ -295,8 +296,10 @@ expect(changedWhenClosed(before, books)).toEqual([]);     // nothing in closed a
   has seen (rule 88). Give each posting to the model in the order in which it came, and `run` where the app's job ran.
 - `missing()`, `addedToGone()` and `creditedShort()` are the three lists for Accounts. `orderCosts` shows what each Confirm wrote about an order line.
 
-It leaves out the production of stage 4 (rule 79 for work orders, the kinds *material* and *work*), so a story has either `costs` or
-`making`, not both; who sees which cost on which screen, and how far a run of the job came.
+What a return brings back from a work order comes in as rule 129 of stage 4 says, and is under *production*. What a work order makes has no
+value yet: the kinds *material* and *work* are left out, and no cost entry of a story names it. A story with `trade: true, costs: true,
+making: true` tells of both, in `world(today, true, true, true)`. Left out are also who sees which cost on which screen, and how far a run of
+the job came.
 
 ## Checking work orders, issues and reports
 
@@ -348,6 +351,9 @@ workOrderReservations: true })` tells of reservations. Without that the model an
 - `story({ …, workOrderReservations: true, makeMissing: true })` presses them. Its steps are `save level`, `make low`, `make missing`, and with
   `requests` also `request materials` and what becomes of such a request, which belongs to the person `PLANNER` with the set *Production*. It
   presses *Order* and *Request* on levels of what is made, too. The quantities are not in the checks: compare them with the model's.
+
+Of rule 113 the model has only the totals. It does not yet refuse a return, or the reversal of an issue or report (rule 120), after
+which through some day more has come back than had left (EX-04-146, first case, and EX-04-148). That comes with #735.
 
 It leaves out part 4C, notices, what a work center costs (only that the bill and the order name one), customers and suppliers
 in the trail, printing, and whose draft it is.
@@ -410,14 +416,14 @@ expect(brokenInMaking(makingBooks)).toEqual([]);          // the reports of rece
   for outside work it left out. `sentTo` of an issue has the texts for the shipping note: supplier, address and numbers of the orders.
   A supplier has one address in the model: give it the one that rule 274 chooses, the delivery address or else the billing address.
 - `model.costs.outside`: `received(order, line, day)` are the rows of `erp_outside_cost` added up through a day, `cost(order, day)` what a
-  work order has cost, `withoutPrice(order)` the receipts that have no cost yet, `expected(order)` the amounts of rule 130,
+  work order has cost, `onNoOrder(day)` what reversed returns came in at less what their reversals left at (rule 132), `withoutPrice(order)` the receipts that have no cost yet, `expected(order)` the amounts of rule 130,
   `worth(report, day)` and `rows(order)` what its pieces are worth, and `notBilled(day)`, `billedAhead(day)` (*outside work billed, not
   received*) and `production(day)` the figures of rule 293. These depend on when `model.costs.run()` was called: run it when the
   app's job runs.
 - They stand beside the value ledger of `model.costs` and do not go into it. There, what a work order made still has no value, and neither
   its cost journal nor its month in figures knows outside work. An order that uses what another one made counts it at nothing.
 
-It leaves out the kind *work* and the rest of part 4C, material that a return brings back on a later day (rule 79 for work orders), the
+It leaves out the kind *work* and the rest of part 4C, the
 date of a correction in a closed period, the unit of a supplier's code, printing, what the supplier's page shows, the list *To do*, since
 when something is at the supplier, and who may see what outside work costs.
 

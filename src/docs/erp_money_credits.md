@@ -22,7 +22,7 @@ Accounts can press **Credit** and **Post**. Only an accounts manager can press *
 
 ## For Goods That Came Back
 
-1. Open **To Credit** under **Money**. It lists what is billed and came back.
+1. Open **To Bill** under **Money** and choose the view **To Credit**. It lists what is billed and came back.
 2. Tick lines and press **Credit**, then **Run**. For one order or one bill, open it and press **Credit** there, on a phone too.
 3. The new drafts are listed: one for each customer and currency. Under them you see what was left out, and why. When there is only one and nothing was left out, it opens by itself. On the page of an order or a bill, the list stands above it: press **Close**.
 4. Open a draft, check it and press **Post**.

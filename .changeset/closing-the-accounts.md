@@ -11,4 +11,3 @@
 - Stock has to be closed as far as the accounts, and is not reopened to an earlier day than they are.
 - A closing waits until the costs of what is dated through its day are worked out, and says when to try again. While scheduled work is off no costs are worked out, so a closing is refused as soon as an item waits for its cost.
 - After an update that works out the margins of many older bills, a closing can be stopped after 30 seconds. Nothing is kept then: try again when the margins are there.
-- The demo company has no closed month yet. When its costs have appeared, about ten minutes after the start, close one yourself.
