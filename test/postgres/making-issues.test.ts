@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { UNITS } from '../fixtures/stock-company';
 import type { User } from '../kit/app';
 import { ledgerDifferences } from '../kit/ledger';
-import { issueRoom } from '../making/issues/issues';
+import { day, issueRoom } from '../making/issues/issues';
 import { runWorkshop } from '../making/workshop';
 
 const TABLES = {
@@ -117,6 +117,37 @@ describe('Issues and returns with several people at once', () => {
       const backs = await Promise.all(clerks.slice(0, 2).map((clerk) => shop.draftIssue(id, { kind: 'return', lines: [{ item: part, quantity: 3 }] }, clerk)));
       expect(outcomes(await Promise.all(backs.map((back, i) => shop.post(back, clerks[i])))), `round ${round}`).toEqual({ ok: 1, LESS_USED_THAN_ZERO: 1 });
       expect(await inMain(part)).toBe(8);
+    }
+  });
+
+  /** An order for which 5 of a part left five days ago and 15 yesterday. */
+  const leftOnTwoDays = async () => {
+    const [part] = await items(1);
+    await shop.receive('MAIN', [{ item: part, quantity: 100 }], { date: day(-9) });
+    const id = await order([[part, 1]]);
+    const first = await shop.issued(id, [{ item: part, quantity: 5 }], { date: day(-5) }, clerks[0]);
+    await shop.issued(id, [{ item: part, quantity: 15 }], { date: day(-1) }, clerks[0]);
+    return { part, id, first };
+  };
+
+  it('rule 113: a return dated between two issues beside the reversal of the first: exactly one of them', async () => {
+    for (let round = 0; round < 8; round++) {
+      const { part, id, first } = await leftOnTwoDays();
+      const back = await shop.draftIssue(id, { kind: 'return', date: day(-3), lines: [{ item: part, quantity: 3 }] }, clerks[0]);
+      const presses = [() => shop.post(back, clerks[0]), () => shop.reverse(first, managers[0])];
+      // Now one is asked first and now the other. The total would let both through: 20 less 5 less 3.
+      const answers = await Promise.all((round % 2 ? presses.reverse() : presses).map((press) => press()));
+      expect(outcomes(answers), `round ${round}`).toEqual({ ok: 1, CAME_BACK_TOO_EARLY: 1 });
+    }
+  });
+
+  it('rule 113: six returns dated between two issues at once: no more than had left by that day', async () => {
+    for (let round = 0; round < 5; round++) {
+      const { part, id } = await leftOnTwoDays();
+      const backs = await Promise.all(clerks.slice(0, 6).map((clerk) => shop.draftIssue(id, { kind: 'return', date: day(-3), lines: [{ item: part, quantity: 3 }] }, clerk)));
+      // 5 had left by then, so one return of 3. The total would let all six through.
+      expect(outcomes(await Promise.all(backs.map((back, i) => shop.post(back, clerks[i])))), `round ${round}`).toEqual({ ok: 1, CAME_BACK_TOO_EARLY: 5 });
+      expect(await inMain(part)).toBe(101 - 20 + 3);
     }
   });
 

@@ -291,6 +291,19 @@ export const nameDrafts = async (step: AnyStep, { room, documents }: Shop, { ans
   if (!drafts.some(holds)) for (const { item } of missing) expect(said).toContain(item);
 };
 
+/** Where more would have come back than had left, both name the same goods, the same day, the same return and the same quantities. */
+const sameBackTooEarly = async ({ room, documents, batchInApp }: Shop, { answer }: Did, expected: ReturnType<typeof play>) => {
+  if (answer?.code !== 'CAME_BACK_TOO_EARLY') return;
+  const said = answer.message!;
+  const [, item, batch, day, left, back, last] = /^(\S+)(?: of batch (\S+))? cannot come back like this: through (\S+), (\S+) had left for \S+, and (\S+) would have come back, the last of it with (\S+)\. /.exec(said) ?? [];
+  const [, less, goods, of, on, more, first] = /: without it, (\S+) (\S+)(?: of batch (\S+))? had left for \S+ through (\S+), but (\S+) had come back\. Reverse (\S+) first\.$/.exec(said) ?? [];
+  const { cameBack } = expected as { cameBack?: { item: string; batch?: string | null; day: string; last: string; left: unknown; back: unknown } };
+  expect(cameBack, said).toBeDefined();
+  const [{ issue_number }] = await room.rows('erp_material_issue', { id: documents.get(cameBack!.last)!.id }) as [Row];
+  expect({ item: item ?? goods, batch: batch ?? of, day: day ?? on, left: Number(left ?? less), back: Number(back ?? more), last: last ?? first }, said)
+    .toEqual({ item: cameBack!.item, batch: cameBack!.batch ? batchInApp(cameBack!.batch) : undefined, day: cameBack!.day, left: Number(cameBack!.left), back: Number(cameBack!.back), last: issue_number });
+};
+
 const QUANTITIES = {
   planned: 'planned_quantity', required: 'required_quantity', issued: 'issued_quantity', returned: 'returned_quantity', taken: 'taken_quantity', used: 'used_quantity', owed: 'owed_quantity',
   stillNeeded: 'still_needed_quantity', reserved: 'reserved_quantity', moreThanPlanned: 'more_than_planned_quantity',
@@ -373,8 +386,11 @@ const expectSameBatches = async ({ room, batchInApp }: Shop, { making }: Model, 
  */
 export const tellMakingStories = (
   title: string,
-  { seeds, length, kinds = {}, making, trade, acts = {}, makeMissing, blocking = false, quality, decisions = false, meanwhile, ahead = null }: {
-    seeds: number[]; length: number; kinds?: Partial<Record<Kind, boolean>>; making: MakingKind[]; trade?: Trade; acts?: Acts; makeMissing?: MakesMissing;
+  { seeds, length, kinds = {}, making, backTooEarly = false, trade, acts = {}, makeMissing, blocking = false, quality, decisions = false, meanwhile, ahead = null }: {
+    seeds: number[]; length: number; kinds?: Partial<Record<Kind, boolean>>; making: MakingKind[]; trade?: Trade;
+    /** Reversals of issues are asked for too that would leave a day with more back than had left. */
+    backTooEarly?: boolean;
+    acts?: Acts; makeMissing?: MakesMissing;
     /** Batches are blocked and unblocked between the steps (test/quality/blocking.ts). */
     blocking?: boolean;
     /** Goods are inspected and held, and with `reports` what these make too (test/quality/workshop/finishing.ts). */
@@ -485,7 +501,7 @@ export const tellMakingStories = (
     const switches = Object.fromEntries(MAKING_KINDS.map((kind) => [kind, making.includes(kind)]));
     const posted: Record<string, number> = {};
     const steps = story({
-      seed, today, length, kinds, making: switches, workOrderReservations: true, makeMissing: makeMissing !== undefined, trade: trade?.switches ?? false, requests: trade?.requests ?? false, halfPieces: trade?.halfPieces ?? false,
+      seed, today, length, kinds, making: { ...switches, ...(backTooEarly && { 'back too early': true }) }, workOrderReservations: true, makeMissing: makeMissing !== undefined, trade: trade?.switches ?? false, requests: trade?.requests ?? false, halfPieces: trade?.halfPieces ?? false,
       quality: quality?.switches ?? false,
     }) as AnyStep[];
     const inspected = quality && making.includes('reports') ? finishingBetween({ seed, steps, places, today, decisions }) : undefined;
@@ -534,6 +550,7 @@ export const tellMakingStories = (
         expect(again, name).toEqual(named);
         try {
           await nameDrafts(step, shop, did, expected, model);
+          await sameBackTooEarly(shop, did, expected);
           await makeMissing?.same(step, stage, did, expected, model);
           if (did.ok && (trade || step.do in MAKING_ACTS || (step.do as string) === 'share out')) await expectSameWork(shop, stage, model);
           if (did.ok) await trade?.same(stage, model);

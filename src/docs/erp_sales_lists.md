@@ -10,7 +10,7 @@ order: 7
 |---|---|
 | what customers wait for, and which orders need somebody | **Overview**, under **Sales** |
 | every line that is still to go out | **To Deliver** |
-| who holds the stock | **Reserved** |
+| who holds the stock | **To Deliver**, view **Reserved** |
 | where more is reserved than there is | **Overview**, under **Sales** |
 | how much of an item is free, and how much is on its way | the item, button [**Stock by Warehouse**](./erp_stock_enquiries.md#stock-by-warehouse) |
 

@@ -38,7 +38,7 @@ export const OrderLowStock = defineAction({
       },
       { path: 'no_supplier', label: 'Not Ordered: No Active Preferred Supplier', format: 'text' },
       { path: 'not_low', label: 'Not Ordered: Not Low', format: 'text' },
-      { path: 'planned', label: 'Not Ordered: Planned by Need. See Suggestions to Order', format: 'text' },
+      { path: 'planned', label: 'Not Ordered: Planned by Need. See Suggestions, view To Order', format: 'text' },
       {
         path: 'part_on_drafts',
         label: 'Not Ordered, but Drafts Already Ask for a Part',

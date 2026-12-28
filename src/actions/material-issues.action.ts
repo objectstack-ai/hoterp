@@ -116,7 +116,7 @@ export const PostMaterialIssue = defineAction({
       'Posts a draft issue or return of materials: changes what is on hand, writes the stock ledger, and changes what the work order has used and still needs. It cannot be edited afterwards, only reversed.',
   },
   refusals: mayRefuse(
-    ...LINE_REFUSALS, ...SENT_REFUSALS, 'ALREADY_POSTED', 'SERVICE_NOT_IN_STOCK', 'MATERIAL_NOT_OF_ORDER', 'NOT_THE_MATERIALS_ITEM', 'TOO_MANY_MATERIALS', 'LESS_USED_THAN_ZERO',
+    ...LINE_REFUSALS, ...SENT_REFUSALS, 'ALREADY_POSTED', 'SERVICE_NOT_IN_STOCK', 'MATERIAL_NOT_OF_ORDER', 'NOT_THE_MATERIALS_ITEM', 'TOO_MANY_MATERIALS', 'LESS_USED_THAN_ZERO', 'CAME_BACK_TOO_EARLY',
     'HELD_LINE_STAYS', 'HELD_GOODS_GONE', 'OUT_FROM_HOLD',
   ),
   handler: postIssue,
@@ -143,7 +143,7 @@ export const ReverseMaterialIssue = defineAction({
       '{{ record.issue_number }} is reversed by {{ result.issue_number }}. It may already have been part of a count, so count these again: {{ result.count_again }}.',
   },
   refreshAfter: true,
-  refusals: mayRefuse('NOT_POSTED', 'ALREADY_REVERSED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'LESS_USED_THAN_ZERO', 'HELD_GOODS_GONE', 'OUT_FROM_HOLD', ...SENT_REFUSALS),
+  refusals: mayRefuse('NOT_POSTED', 'ALREADY_REVERSED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'LESS_USED_THAN_ZERO', 'CAME_BACK_TOO_EARLY', 'HELD_GOODS_GONE', 'OUT_FROM_HOLD', ...SENT_REFUSALS),
   handler: reverseIssue,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,

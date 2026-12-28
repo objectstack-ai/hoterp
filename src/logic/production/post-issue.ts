@@ -11,6 +11,7 @@ import { holdsOf, lowerDecisions, outWith, raiseDecisions, refuseLessThanOut, re
 import { byId, inChunks } from '../records.js';
 import { checkLines, linesToPost, type CheckedLine } from '../stock/lines.js';
 import { countAgainAnswer, createMissingBalances, postRows, refuseFuture, refuseInactive, type PostingRow } from '../stock/posting.js';
+import { refuseBackTooEarly } from './back-in-time.js';
 import { bookOf, itemsOf, updateAll, usedOfBatches } from './issuing.js';
 import { writeNumbers } from './order-numbers.js';
 import { materialsOf, operationsOf, refuseNotReleased, takeWorkOrder, type Material, type WorkOrder } from './work-orders.js';
@@ -109,6 +110,7 @@ export const postIssue = async (_input: unknown, ctx: IssueButton) => {
         source: { object: 'erp_material_issue', record: id, line: line.id, line_number: line.line_number!, document_number: document! },
       });
     }
+    if (kind === 'return') await refuseBackTooEarly(ctx, { work_order: now.order.id, order_number, document: document!, comes: { day: date, rows } });
     return { today, date, lines: moved, rows, kind, warehouse, out, book, last };
   };
   // What comes back may need a balance row. What goes out of a batch may need the lock row of its item, when the batch came in before there were such rows. A
@@ -214,6 +216,8 @@ export const reverseIssue = async (input: { issue_date?: string }, ctx: IssueBut
     }
 
     const posted = await ctx.api.object('erp_stock_ledger').find({ where: taken, orderBy: [{ field: 'source_line_number', order: 'asc' }], limit: 500 });
+    // After an issue nothing may have come back before it had left. A return that is taken back makes no day worse.
+    if (kind === 'issue' && now.materials.some(({ returned_quantity }) => Number(returned_quantity))) await refuseBackTooEarly(ctx, { work_order, order_number: now.order.order_number, document: document!, goes: posted });
     // Rule 214 of stage 6: they are held again, on the same holds. What a return brought back to holds leaves them again.
     const again = kind === 'issue'
       ? await giveBack(ctx, 'erp_material_issue_line', { material_issue: id }, id)

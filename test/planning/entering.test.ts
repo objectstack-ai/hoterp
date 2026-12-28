@@ -120,7 +120,7 @@ describe('A reorder level of an item that is planned by need', () => {
 
     const supplier = room.idOf('MILL');
     expect(await room.pressTicked('erp_reorder_level', 'erp_order_low_stock', [levels[0]], 'purchasing', { supplier })).toMatchObject({
-      code: 'NOTHING_TO_ORDER', message: expect.stringContaining(`Planned by need, so the plan says what to order: ${pin} @ MAIN. See Suggestions to Order.`),
+      code: 'NOTHING_TO_ORDER', message: expect.stringContaining(`Planned by need, so the plan says what to order: ${pin} @ MAIN. See Suggestions, view To Order.`),
     });
     expect(await room.pressTicked('erp_reorder_level', 'erp_request_low_stock', [levels[0]], 'purchasing')).toMatchObject({ code: 'NOTHING_TO_REQUEST', message: expect.stringContaining('Planned by need') });
     // The others of the same press go on, and the answer names what was left out.
