@@ -62,10 +62,17 @@ describe('Purchase requests', () => {
     expect(await room.call('employee', 'POST', '/data/erp_purchase_request_line', { purchase_request: id, description: 'Tape', quantity: 2, unit: 'box' })).toMatchObject({
       ok: false, message: 'Line 2: box is not the code of a unit. Leave Unit empty, and say in the description how much you need.',
     });
+    // Can is a unit that the company added itself.
+    expect(await room.call('employee', 'POST', '/data/erp_purchase_request_line', { purchase_request: id, description: 'Varnish', quantity: 2, unit: 'Can' })).toMatchObject({
+      ok: false, message: expect.stringMatching(/^Line 2: Can is not the code of a unit\./),
+    });
+    const varnish = await room.create('employee', 'erp_purchase_request_line', { purchase_request: id, description: 'Varnish', quantity: 2, unit: UNITS.can });
+    expect(await line(varnish.id)).toMatchObject({ unit: UNITS.can, base_unit: null });
+    expect(await press('erp_delete_request_line', varnish.id, 'employee')).toMatchObject({ ok: true });
     const add = (values: Record<string, unknown>) => room.call('employee', 'POST', '/data/erp_purchase_request_line', { purchase_request: id, quantity: 1, ...values });
     expect(await add({})).toMatchObject({ ok: false, message: expect.stringContaining('choose an item, or describe what you need.') });
     expect(await add({ item: room.idOf('SCREW'), unit: 'box' })).toMatchObject({
-      ok: false, message: expect.stringMatching(/^Line 2: box is not a unit of SCREW\. .* one of these: piece, box\./),
+      ok: false, message: expect.stringMatching(/^Line 3: box is not the code of a unit\. .* codes: H87, XBX\.$/),
     });
     expect(await patch('employee', 'erp_purchase_request_line', lines[0], { item: null })).toMatchObject({ ok: false });
     const other = await write('employee', []);
