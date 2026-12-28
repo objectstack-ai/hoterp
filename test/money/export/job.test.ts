@@ -195,3 +195,87 @@ describe('an export that stopped when all was collected, and goes on after somet
     expect([await office.documentsIn(next), await office.matchesIn(next)]).toEqual([[], 0]);
   }, 60_000);
 });
+
+describe('EX-03-247 an export that stopped', () => {
+  const engine = () => office.stack.kernel.getService<any>('objectql');
+  /** One bill, and an export of it for which there is no room. */
+  const stopped = async () => {
+    await office.exported();
+    const { id: bill } = await office.draftSalesBill({ lines: [{ price: 100 }] });
+    expect(await office.press('erp_sales_bill', 'erp_post_sales_bill', bill, 'accounts')).toMatchObject({ ok: true });
+    const insert = engine().insert;
+    const full = vi.spyOn(engine(), 'insert').mockImplementation(function (this: unknown, ...given: any[]) {
+      if (given[0] === 'erp_export_file') throw new Error('No space left on the storage');
+      return insert.apply(engine(), given);
+    });
+    const { data } = await office.make();
+    return { bill, id: data.id as string, data, thereIsRoom: () => full.mockRestore() };
+  };
+
+  it('says what stopped it, holds up the next one, and is taken back', async () => {
+    const { bill, id, data, thereIsRoom } = await stopped();
+    try {
+      expect(data).toMatchObject({ status: 'making', outcome: 'stopped' });
+      const there = await exportOf(id);
+      expect(there).toMatchObject({ status: 'making', failure: expect.stringContaining('No space left on the storage') });
+      expect(await office.filesOf(id)).toEqual([]);
+      const refused = await office.make();
+      expect(refused).toMatchObject({ status: 409, code: 'EXPORT_BUSY', message: expect.stringContaining(`${there.export_number} is still being made`) });
+      // The job tries again, and it is still full.
+      await left(id, {});
+      await work().catch(() => {});
+      expect(await exportOf(id)).toMatchObject({ status: 'making', failure: expect.stringContaining('No space left') });
+      expect(await office.takeBack(id, 'accounts')).toMatchObject({ ok: false });
+    } finally {
+      thereIsRoom();
+    }
+    expect(await office.takeBack(id)).toMatchObject({ ok: true, data: { status: 'taken_back' } });
+    expect([await office.documentsIn(id), await exportOf(id)]).toMatchObject([[], { status: 'taken_back', failure: null, busy: null }]);
+    const next = await office.exported();
+    expect(await office.documentsIn(next)).toEqual([bill]);
+  }, 60_000);
+
+  it('goes on by itself when there is room again', async () => {
+    const { bill, id, thereIsRoom } = await stopped();
+    thereIsRoom();
+    await left(id, {});
+    await work();
+    expect(await exportOf(id)).toMatchObject({ status: 'made', failure: null });
+    expect([await office.documentsIn(id), await office.column(id, 'sales_bills', 'total')]).toEqual([[bill], [100]]);
+  }, 60_000);
+});
+
+it('has what was posted while it was collecting, also behind the place that it had reached', async () => {
+  const engine = office.stack.kernel.getService<any>('objectql');
+  const received = till(office);
+  await office.exported();
+  const owes = async () => {
+    const { id } = await office.draftSalesBill({ lines: [{ price: 100 }] });
+    expect(await office.press('erp_sales_bill', 'erp_post_sales_bill', id, 'accounts')).toMatchObject({ ok: true });
+    return id;
+  };
+  const first = await owes();
+  const late: string[] = [];
+  const find = engine.find;
+  // All bills and payments of customers have been looked at when it comes to those of suppliers, and their matches when it comes to the entries of suppliers. Something is posted each time.
+  const waiting = ['erp_purchase_bill', 'erp_payable_entry'];
+  const beside = vi.spyOn(engine, 'find').mockImplementation(async function (this: unknown, ...given: any[]) {
+    if (given[0] === waiting[0] && JSON.stringify(given[1]).includes('$lte')) {
+      waiting.shift();
+      const bill = await owes();
+      late.push(bill, (await received.paid({ amount: 40, lines: [{ for: bill, amount: 40 }] })).id);
+    }
+    return find.apply(engine, given);
+  });
+  let id: string;
+  try {
+    id = await office.exported();
+  } finally {
+    beside.mockRestore();
+  }
+  expect([late.length, waiting]).toEqual([4, []]);
+  expect(await office.documentsIn(id)).toEqual([first, ...late].sort());
+  expect(await office.matchesIn(id)).toBe(2);
+  const next = await office.exported();
+  expect([await office.documentsIn(next), await office.matchesIn(next)]).toEqual([[], 0]);
+}, 60_000);

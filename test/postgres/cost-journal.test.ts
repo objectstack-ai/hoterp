@@ -32,6 +32,7 @@ describe('Cost journals while others close and reopen the accounts', () => {
       update erp_value_ledger set posted_at = posted_at - interval '10 minutes' where posted_at > now() - interval '5 minutes' and kind <> 'average'`);
   };
   const closed = (through: string) => vi.waitFor(async () => expect(await close(through)).toMatchObject({ ok: true }), { timeout: 40_000, interval: 300 });
+  const later = (wait: number) => new Promise((resolve) => setTimeout(resolve, Math.max(0, wait)));
   const soon = (within = 80) => new Promise((resolve) => setTimeout(resolve, Math.random() * within));
   /** Every closing is in one export at most. Those that stand are in one, and all journals together say what stock is worth on the last day that is closed. */
   const allIsIn = async () => {
@@ -56,10 +57,10 @@ describe('Cost journals while others close and reopen the accounts', () => {
       const through = day(round - 90);
       await used(through, 1 + (round % 3));
       await room.closeThrough(through);
-      // The closing is refused until the job has seen the goods, so both are pressed again until it is not. The closing begins a little later in each round: before the export comes to its journals, while it makes them and after it.
+      // The closing is refused until the job has seen the goods, so both are pressed again until it is not. In the first rounds the closing has a start of up to half a second, and in the last ones the export has: a closing that is written before the export has collected everything is in it, and one after that waits.
       const answers: Answer[] = [];
       const made = await vi.waitFor(async () => {
-        const [closing, answer] = await Promise.all([new Promise((done) => setTimeout(done, 30 * round)).then(() => close(through)), room.make()]);
+        const [closing, answer] = await Promise.all([later(40 * (round - 12)).then(() => close(through)), later(40 * (12 - round)).then(() => room.make())]);
         answers.push(answer);
         expect(closing).toMatchObject({ ok: true });
         return answer;

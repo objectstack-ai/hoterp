@@ -226,6 +226,25 @@ describe('Exports for the accounting software, refused and allowed', () => {
       await office.write('erp_settings', { id: settings.id as string, cost_of_goods_account: null });
     });
 
+    it('what takes back something exported has the account of that, for sales and for payments too', async () => {
+      const freight = (account: string) => change('accountsManager', 'erp_bill_category', office.idOf('Freight'), { account });
+      const bank = (account: string) => change('accountsManager', 'erp_money_account', office.idOf('Bank'), { account });
+      await freight('4000');
+      await bank('1000');
+      const bill = await office.received.owes({ amount: 100, date: '2026-01-10' });
+      const { id: payment } = await office.received.paid({ amount: 70, date: '2026-01-10' });
+      await office.exported('2026-01-31');
+      await freight('4100');
+      await bank('1100');
+      await office.reversed({ id: bill }, '2026-02-03');
+      expect(await office.received.reversePayment(payment, { payment_date: '2026-02-03' })).toMatchObject({ ok: true });
+      await office.received.owes({ amount: 30, date: '2026-02-04' });
+      await office.received.paid({ amount: 20, date: '2026-02-04' });
+      const id = await office.exported('2026-02-28');
+      expect(await office.column(id, 'sales_bill_lines', 'account', 'amount')).toEqual([[4000, -100], [4100, 30]]);
+      expect(await office.column(id, 'customer_payments', 'account', 'amount')).toEqual([[1000, -70], [1100, 20]]);
+    });
+
     it('tax that is a cost and was typed over on a credit is that of the credit', async () => {
       const cost = await office.rate(10, 'Typed over');
       await change('accountsManager', 'erp_tax_rate', office.idOf(cost), { counts_as_cost: true });

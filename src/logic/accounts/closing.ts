@@ -24,13 +24,13 @@ export const takeTurn = (ctx: Ctx, organization: Organization) =>
   ctx.api.object('erp_settings').update({ key: 'settings' }, { multi: true, where: { key: 'settings', ...(organization && { organization_id: organization }) } });
 
 /**
- * Rule 89: every closing, the oldest first. One counts no more once the accounts were opened after it to a day before its own; `opened` is that day. Opened to its own day, it still counts. So the days of those
+ * Rule 89: every closing, the oldest first. One counts no more once the accounts were opened after it to a day before its own; `opened` is that day, and `at` when it was made. Opened to its own day, it still counts. So the days of those
  * that count go up, each one goes on where the one before it ends, and a document stands in one of them only.
  */
-export const closingsOf = async (ctx: Ctx, organization: Organization): Promise<{ id: string; day: string; opened: string | null }[]> => {
+export const closingsOf = async (ctx: Ctx, organization: Organization): Promise<{ id: string; day: string; at: number; opened: string | null }[]> => {
   const rows = (await allOf(ctx, 'erp_accounts_closing', organization ? { organization_id: organization } : {}, ['closed_through', 'reopens', 'created_at']))
     .map(({ id, closed_through, reopens, created_at }) => ({ id, day: dayText(closed_through), reopens, at: new Date(created_at as string).getTime() })).sort((a, b) => a.at - b.at || compare(a.id, b.id));
-  return rows.flatMap(({ id, day, reopens }, i) => (reopens ? [] : [{ id, day, opened: rows.slice(i + 1).find((later) => later.reopens && later.day < day)?.day ?? null }]));
+  return rows.flatMap(({ id, day, at, reopens }, i) => (reopens ? [] : [{ id, day, at, opened: rows.slice(i + 1).find((later) => later.reopens && later.day < day)?.day ?? null }]));
 };
 
 /** After which closing the figures go on: the newest one that counts. Null when they begin with the first document. */
