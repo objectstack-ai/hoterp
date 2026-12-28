@@ -93,8 +93,8 @@ two ledgers when it is opened, for any period, open or closed. Nothing is stored
 309. **What rule 307 rests on.** For every row of the stock ledger that is no transfer, the quantities of its value rows dated through a day
      add up to its quantity, from the day of the movement on, once the item is valued through it. A row that only adds an amount carries 0.
      It holds for what is built. The kinds *material*, *work* and *outside* (rules 130 and 292) do not say yet which of their rows carries
-     the quantity; one of them has to, and the others 0. That is written on [#422](https://github.com/objectstack-ai/hoterp/issues/422), to
-     be settled before parts 4C and 5C are built.
+     the quantity; one of them has to, and the others 0. That is written on
+     [#422](https://github.com/objectstack-ai/hoterp/issues/422#issuecomment-8139564771), to be settled before parts 4C and 5C are built.
 
 ### Who may do what
 
@@ -121,7 +121,7 @@ of.
 
 ### Built from metadata
 
-Reports over the two ledgers. The platform lacks these, each a card under
+Reports over the two ledgers. The platform lacks these, each a card named under
 [objectstack#44151](https://github.com/objectstack-ai/objectstack/issues/44151). ⛔ No action, stored table or window takes their place: the
 three pages of quantities wait for the first three, *Stock Summary at Cost* for all five.
 
