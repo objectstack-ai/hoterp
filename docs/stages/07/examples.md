@@ -1592,3 +1592,22 @@ DESK: 6 – and 10 on A1. A draft issue has two lines of 4 without a shelf. *Fil
 **Answer.** The first line stays: 4 –. The second becomes 2 – and 2 from A1.
 
 Rule 385.
+
+### EX-07-180 A late paper beside goods that are not on a shelf
+
+DESK: 5 –, 4 on A1 and 6 on B1, received on T−5. On T−2 3 of those not on a shelf are handed out and not entered. On T−1 4 are counted on A1, and
+the count is posted. On T the paper is entered: an issue of 3 from B1, dated T−2.
+
+**Answer.** Posted: B1 3. –, A1 and B1 are all marked to be counted again, – for its stock, although the paper wrote it only as the lock. Counts
+find 2 – and 6 on B1 and put it right: MAIN has 12.
+
+Rule 388.
+
+### EX-07-201 Put away without asking
+
+10 DESK on A1. The kind *transfer* has an active row, with an approver who is not the stock clerk. The clerk posts a transfer of 5 from A1 to B1,
+and then one of 5 from B1 to SHOP.
+
+**Answer.** The first is posted, and nobody is asked. The second waits, and the answer names who was asked.
+
+Rule 341 of part 7C, as part 7E changes it.

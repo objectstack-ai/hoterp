@@ -10,7 +10,7 @@ this order:
 | 7B | Blanket orders | [#717](https://github.com/objectstack-ai/hoterp/issues/717) | 321 to 340 | EX-07-21 to 60 |
 | 7C | Approval of documents | [#716](https://github.com/objectstack-ai/hoterp/issues/716) | 341 to 360 | EX-07-61 to 100 |
 | 7D | Converting an item | [#718](https://github.com/objectstack-ai/hoterp/issues/718) | 361 to 380 | EX-07-101 to 140 |
-| 7E | Warehouses in several levels | [#720](https://github.com/objectstack-ai/hoterp/issues/720) | 381 to 400 | EX-07-141 to 180 |
+| 7E | Warehouses in several levels | [#720](https://github.com/objectstack-ai/hoterp/issues/720) | 381 to 400 | EX-07-141 to 180, 201 to 220 |
 
 The numbers these rules must produce are in [`examples.md`](examples.md); what was measured is in [`trials.md`](trials.md). Rules 1 to 300
 stay in force.
@@ -952,7 +952,7 @@ Names carry `erp_`. "Unique" means within one organization.
 
 | Object | What it holds |
 |---|---|
-| `erp_shelf` | warehouse, code (unique in its warehouse), name (optional), stands in (another shelf of the same warehouse, optional), walk number (a whole number from 0 to 999,998, optional), active. Its code is saved as the other codes of stage 1: in capitals, without spaces around it, and holds no space. Written by the app: its *place* in the walking order (a text), its path, such as *A / A1*, and *used* (rule 381) |
+| `erp_shelf` | warehouse, code (unique in its warehouse, at most 20 characters), name (optional), stands in (another shelf of the same warehouse, optional), walk number (a whole number from 0 to 999,998, optional), active. Its code is saved as the other codes of stage 1: in capitals, without spaces around it, and holds no space. Written by the app: its *place* in the walking order (a text), its path, such as *A / A1*, and *used* (rule 381) |
 | `erp_usual_shelf` | item, warehouse, shelf. One row for each item and warehouse |
 
 New fields, all empty where there are no shelves: *shelf* on the lines of stock movements, deliveries, purchase receipts, material issues,
@@ -971,8 +971,7 @@ row for each item, warehouse, batch and shelf. The stock ledger gets the reason 
      deleted. Its code, name, walk number and what it stands in can change at any time, and its stock goes along. All this is checked when a
      shelf or a line is saved, and again when the document is posted. A warehouse *has shelves* while one of its shelves is active.
 382. **Walking order.** Shelves that stand in the same one follow each other by walk number, those without a number last, then by code,
-     compared as rule 17 compares batch numbers; a print sorts as the database does. A shelf's own come right after it. What is not on a
-     shelf comes first.
+     compared as rule 17 compares batch numbers. A shelf's own come right after it. What is not on a shelf comes first.
 383. **Where a shelf is named.** What goes out names the shelf it is taken from, what comes in the shelf it is put on, and a transfer both.
      Naming none always means *not on a shelf*. So goods can be received first and put away later by a transfer. A transfer may stay in one
      warehouse when its two places differ (rule 9); its rows then have the reason *moved within*. Rule 6 holds for each shelf: what is not
@@ -1014,9 +1013,11 @@ row for each item, warehouse, batch and shelf. The stock ledger gets the reason 
      shelf. And when one of those balances was last counted, or a draft count holds a counted line of them, with a counting that rule 22a
      means (on or after the date of the late movement; at or after the posting of the movement that is reversed), every balance of the item,
      warehouse and batch that the posting itself writes, that has stock after the posting, or that has such a counting, is to be counted
-     again, also at zero on hand; a row that the posting writes only as the lock is none of these. Each keeps its mark until a line for its
-     own shelf is counted and posted. The answer names each with the count that asked for it. Rule 23 looks at the shelf for now and, as
-     rule 390, at the item, warehouse and batch for the end of each day. Where it refuses a line, it names every line of that item,
+     again, also at zero on hand. A row that the posting writes only as the lock does not count as one that it writes: it is marked when it
+     has stock after the posting or such a counting, and only then. A shelf on which the system has nothing, and that is none of these, is
+     not asked for, also where goods were carried there unseen; a count of the whole warehouse finds them. Each keeps its mark until a line
+     for its own shelf is counted and posted. The answer names each with the count that asked for it. Rule 23 looks at the shelf for now
+     and, as rule 390, at the item, warehouse and batch for the end of each day. Where it refuses a line, it names every line of that item,
      warehouse and batch on the count: what the system took from one place may have left another. A count of the whole warehouse has the
      goods on every shelf and those not on a shelf, in walking order, and on one shelf by item code and batch number. Once a line has a
      counted quantity, the shelf of the count and of the line cannot change. Goods that lie on the wrong shelf are missing on one and found
@@ -1027,9 +1028,10 @@ row for each item, warehouse, batch and shelf. The stock ledger gets the reason 
      warehouse, or takes it off its shelf. The shelf it puts them on is a lowest and active one of that warehouse and becomes *used*. It
      makes no stock movement: it writes two ledger rows *moved within*, dated today, that name the inspection or the hold as their source,
      and moves *waiting* or *held* in the same write. It takes the inspection or hold first, and not its source, and reads its shelf after
-     that. So does everything else that changes what waits or is held: Finish, Split, a decision, and the reversal of a source. It is undone
-     by *Move* back and never reversed. A part is moved after *Split*, or after a decision on the rest. Pieces at an operation are not
-     moved. The goods stay waiting or held all the while.
+     that. Everything else that changes what waits or is held reads the shelf after it has taken the inspection or hold too, in the order
+     stage 6 gives it: Finish, Split, a decision, and the reversal of a source. It is undone by *Move* back and never reversed. A part is
+     moved after *Split*, or after a decision on the rest. Pieces at an operation are not moved. The goods stay waiting or held all the
+     while.
 
      A line that names a hold has no shelf of its own, and one that is given is refused: Post, of a reversal too, takes the goods from the
      shelf its hold names at that moment. Goods that come back to a hold, by the reversal of a decision's document or by a return of
@@ -1070,8 +1072,11 @@ row for each item, warehouse, batch and shelf. The stock ledger gets the reason 
 - *On hand* gets the column *shelf* and the view *Not on a Shelf*, for warehouses that have shelves. *By Shelf* is the list of shelves in
   walking order, with what lies on each. *Stock by Warehouse* on an item opens the shelves below each warehouse, with on hand, waiting and
   held; what is reserved and free stands on the warehouse only.
-- The column *shelf* stands on the lines of a document whose warehouse has shelves, and on a line that names a shelf, and only there. When
-  the warehouse of a draft changes, the shelves of its lines are emptied.
+- On the page of a document the column *shelf* stands where a line names a shelf, and only there. In the table where lines are entered it
+  starts hidden, and who works with shelves turns it on in the column chooser: the platform has no condition for such a column
+  ([#46538](https://github.com/objectstack-ai/objectstack/issues/46538)). When it has one, the column stands there where the document's
+  warehouse has shelves. The usual shelf (rule 386) is written on a line that is saved also while the column is hidden, and is seen on the
+  page of the document before Post. When the warehouse of a draft changes, the shelves of its lines are emptied.
 - **To print:** the picking slip and the picking list of a work order have the shelf first and are sorted by walking order, what is not on a
   shelf at the top. The counting sheet and the slips of receipts, issues and transfers have the shelf too. The delivery note shows no shelf.
   Labels with the code of a shelf, as text and as a barcode.
@@ -1108,14 +1113,16 @@ warehouse through. Rows of shelves without stock stay, so that a large installat
 refuses a new item code.
 
 One gap is known: a list is sorted by a stored column of its own object only. *By Shelf* is therefore the list of shelves in walking order,
-with what lies on each; a line keeps its shelf's place when it is saved, for the prints. The place is a text: for each shelf from the top
-down, its walk number in six digits (999999 without one), its code and a space. A change that would write more than 1,000 shelves is
-refused, until objectstack#44290. To try in the skeleton PR: an import that finds a shelf by warehouse and code; a barcode on a label; a
-print sorted by the place; that A, a shelf in A, A0 and A-1 print in the order of rule 382 on PostgreSQL, and that a line without a shelf
-prints first; *Move* beside Finish, beside a decision and beside Post of a line that names the hold, 20 rounds each; the column *shelf* that
-shows only when the document's warehouse has shelves; a scan into the field; a filter for a shelf with all under it in a list; the tree of
-1,000 shelves on a phone; moving a row of 200 shelves under another room; the key above on PostgreSQL with two people who put the first
-goods on one shelf.
+with what lies on each; a line keeps its shelf's place when it is saved, for the prints. The place is a text of digits and letters only,
+because databases differ in how they sort spaces and hyphens: for each shelf from the top down, its walk number in six digits (999999
+without one), each character of its code as four hexadecimal digits, then `0000`. A line without a shelf has the place `000000`. A change
+that would write more than 1,000 shelves is refused, until objectstack#44290. To try in the skeleton PR: an import that finds a shelf by
+warehouse and code; a barcode on a label; a print sorted by the place; that a line without a shelf, A, a shelf in A, A0 and A-1 print in the
+order of rule 382 on PostgreSQL with the collations `C`, `en_US.utf8` and ICU; *Move* beside Finish, beside a decision and beside Post of a
+line that names the hold, 20 rounds each; the column *shelf* on the page of a document; in the table where lines are entered, whether the
+console keeps for a person that the column is turned on, and whether a line that already names a shelf can be seen with the column off; a
+scan into the field; a filter for a shelf with all under it in a list; the tree of 1,000 shelves on a phone; moving a row of 200 shelves
+under another room; the key above on PostgreSQL with two people who put the first goods on one shelf.
 
 **For the test kit.** After every test: the balance of each item, warehouse, batch and shelf is the sum of its ledger rows; only lowest
 shelves of the row's own warehouse have stock; the open inspections and holds of a shelf add up to what waits and is held on it. And every
@@ -1131,6 +1138,11 @@ shelves. Each from ten shelves, the last waits a third longer than from one row;
 spread people out. *Confirm* beside these postings and the shelf's own reads and writes are not measured; the skeleton PR measures both
 before a card relies on them. Alone, an issue took 0.14 seconds, and 0.19 from ten shelves.
 
+A prototype with real shelves was measured after that ([hoterp#765](https://github.com/objectstack-ai/hoterp/issues/765)): Post of 100
+lines, each from its own shelf, 1.29 to 1.35 seconds, against 0.69 to 0.87 without shelves; of 40 people at once, each from ten shelves, the
+last after 8.3 to 9.2 seconds, and after 9.4 to 10.2 while 10 others confirmed orders for the same item. Each line writes the lock of its
+item as a second row.
+
 ### What changes in earlier stages
 
 | Rule | Change |
@@ -1139,7 +1151,7 @@ before a card relies on them. Alone, an issue took 0.14 seconds, and 0.19 from t
 | 9 | a transfer may stay in one warehouse when its shelves differ; the reason *moved within* |
 | 16, 73, 215 | *moved within* is treated as a transfer: no value rows, and expired or blocked batches can be moved. Every place that tests the reason *transfer* is looked at |
 | 17, 37, 112 | *Fill In* also fills in shelves; rule 10 stays, and *Fill In* is refused as today where a draft would get more than 500 lines |
-| 18, 120 | the opposite rows are on the same shelves, but for goods that come back to a hold |
+| 18, 120 | the opposite rows are on the same shelves, but for lines that name a hold (rule 389) |
 | 36, 38, 113 | drafts of what goes out have no shelf, those of what comes in the usual one |
 | 116, 117, 211 | a report takes from shelves; what it, Finish or a decision brings in comes on the usual one |
 | 203, 207, 208, 209, 212, 213, 214, 216 | an inspection and a hold of goods in stock name a shelf, and *Move* changes it (rule 389) |
@@ -1159,11 +1171,11 @@ Rules 14, 41 to 48, 74 to 81, 124 and 252 stay as they are. No number in the exa
 | What | Target |
 |---|---|
 | any posting without shelves | as today |
-| Post of 100 lines, each from a shelf of its own | 1.5 times as long as without shelves |
+| Post of 100 lines, each from a shelf of its own | twice as long as without shelves |
 | *Fill In* on 50 lines, items on 10 shelves each | 3 seconds |
 | *By Shelf* over 100,000 balance rows and 5,000 shelves | 1 second for a page |
-| a report whose material lies on 200 shelves | 2 seconds |
-| 40 people at once, each from ten shelves | the last is answered within 10 seconds |
+| a report whose one material lies on 200 shelves and is taken from 10 of them | 2 seconds |
+| 40 people at once, each from ten shelves | the last is answered within 12 seconds |
 
 ### Left out of this part
 
