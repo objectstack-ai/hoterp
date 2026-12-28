@@ -128,7 +128,15 @@ describe('Fields that name a record which not everybody may open', () => {
       expect(missing, page).toEqual([]);
       // Two objects have a field with the same name, and each is said.
       for (const path of ['erp_purchase_order_cost.purchase_order_line', 'erp_production_report_cost.report', 'erp_value_ledger.source_record']) expect(said(path, rows.join()), `${path} on ${page}`).toBe(2);
+      // *Ledger Row* is the name of two fields in English, and of one in Chinese.
+      expect(said('erp_value_ledger.stock_ledger', rows.join()), page).toBe(page.includes('zh-Hans') ? 1 : 2);
+      const buttons = readFileSync(`src/docs/${page}`, 'utf8').split('\n').filter((line) => line.includes('**Post bills and payments**')).join();
+      for (const field of Object.keys(AS_TEXT).concat('erp_value_ledger.stock_ledger').filter((path) => path.startsWith('erp_value_ledger.'))) expect(said(field, buttons), `${field} beside the buttons on ${page}`).toBe(1);
     }
+  });
+
+  it('leave no line with the technical name of the object behind, where the id is kept as text', () => {
+    for (const name of ['erp_value_ledger', 'erp_goods_without_cost']) expect((config.objects as Row[]).find((object) => object.name === name)!.fields.source_object, name).toMatchObject({ hidden: true });
   });
 
   describe('over REST', () => {
@@ -208,6 +216,7 @@ describe('Fields that name a record which not everybody may open', () => {
         const by = await joins(...held);
         return Promise.all(['erp_received_not_billed_on', 'erp_billed_not_here_on'].map(async (action) => (await room.call(by, 'POST', `/actions/erp_value_ledger/${action}`, { params: { day: new Date().toISOString().slice(0, 10) } })).status));
       };
+      // ⛔ The 404 is a gap of the platform (objectstack#46075): once that is repaired, it becomes 200 here.
       expect([await opens('own_bills'), await opens('own_bills', 'erp_sees_costs'), await opens('own_bills_names_all', 'erp_sees_costs')]).toEqual([[200, 200], [404, 404], [200, 200]]);
     });
   });
