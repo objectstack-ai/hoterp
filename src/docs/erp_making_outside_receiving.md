@@ -51,7 +51,7 @@ receiving anything, post a line for the operation with 0 pieces, also when the p
 ## A Receipt That Was a Mistake
 
 A stock manager presses **Reverse** on the receipt. It takes back the reports and the goods together, and the pieces are open on the purchase order again. The report of such an operation cannot be reversed
-alone. When the next operation has already processed the pieces, reverse its reports first. Inspections and held pieces of
+alone. When the next operation has already processed the pieces, reverse its reports first. When material that the receipt took has come back, reverse that return first: the message names it. Inspections and held pieces of
 the receipt are cancelled with it. The purchase order has to be confirmed or closed, and the work order released.
 
 **Return** does not send pieces of outside work back, because there are no goods to return. Do this instead:

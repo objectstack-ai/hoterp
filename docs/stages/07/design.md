@@ -247,15 +247,16 @@ The end of the period changes no status and no number. *Left* then says what was
 
 324. **Which line an order line is taken from.** When an order line gets its item, by a person, an import or an action such as Order or
      Copy, and names no blanket order line, the app looks for one: of the order's customer or supplier, in its currency, with that item, on
-     a blanket order that runs on the order date, with something left after what the other lines of the same order ask of it whose link was
-     never confirmed. Of several it takes the one whose period ends first, then the lower number. How much the line asks for does not
-     matter. The app looks again only when the item is changed, and when the customer or supplier of a draft is (below). A person can choose
-     another one, or empty the field on a line that is saved; it then stays empty. One that a person chooses is refused at the save unless
-     its blanket order has been confirmed at some time and it has the order's customer or supplier, its currency and the line's item. When
-     the customer or supplier of a draft changes, its lines name none any more, and the app looks again for each as for a new line. A new
-     order date changes no link; Confirm checks it. A line that has been confirmed goes on naming the blanket order line it named at its
-     last Confirm. One that named none then can be given one on a reopened order, and that one can be changed or emptied until the next
-     Confirm, which checks all that it takes.
+     a blanket order that runs on the order date, with something left after what the other lines of the same order whose link was never
+     confirmed ask of it. Of several it takes the one whose period ends first, then the lower number. How much the line asks for does not
+     matter. Lines that one import brings do not count each other, because none of them is saved yet when the app looks; Confirm settles it
+     (rule 326). The app looks again only when the item is changed, and when the customer or supplier of a draft is (below). A person can
+     choose another one, or empty the field on a line that is saved; it then stays empty. One that a person chooses is refused at the save
+     unless its blanket order has been confirmed at some time and it has the order's customer or supplier, its currency and the line's item.
+     When the customer or supplier of a draft changes, its lines name none any more, and the app looks again for each, in the order of their
+     numbers, as for a new line. A new order date changes no link; Confirm checks it. A line that has been confirmed goes on naming the
+     blanket order line it named at its last Confirm. One that named none then can be given one on a reopened order, and that one can be
+     changed or emptied until the next Confirm, which checks all that it takes.
 325. **What a line takes.** Confirm of the order sets it to *ordered* less what came back for good (*returned* − *to be replaced*), never
      below zero. Close sets it to *net delivered*, and so does whatever changes *delivered* or *returned* of a closed order afterwards: a
      return, a reversal, and *Scrap* or *Take Back* of pieces from outside (rule 213). The reversal of a return of a confirmed order raises
@@ -321,7 +322,8 @@ only.
   stands on the overviews of Sales and Purchasing, beside the live orders left in draft. *What Is Left* lists the lines of confirmed ones
   with agreed, taken and left.
 - The page of a blanket order has its lines with agreed, taken and left, and below them the order lines taken from it. The button *What Has
-  Come of It* opens a window: for each line agreed, taken, left, delivered (net), billed, and what draft orders ask for.
+  Come of It* opens a window: for each line agreed, taken, left, delivered (net), billed, and what lines whose link was never confirmed ask
+  for, on orders that are a draft or reopened.
 - On an order line the field *From Blanket Order* offers only lines that rule 324 could find. The help texts of an order line say that an
   entered price stays, and that the field is emptied after saving to take from none. The number of the blanket order line is all that the
   field brings along.
