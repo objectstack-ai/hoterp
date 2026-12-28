@@ -6,7 +6,7 @@ import { later, twentyBuyers } from '../planning/twenty-buyers';
 const ROUNDS = 20;
 /** How far a run is, from its rows: it waits to be worked, it reads and calculates, it has the plan to itself and writes, it is over. */
 const STATES = ['waiting', 'reading', 'writing', 'over'] as const;
-/** When each of the ten presses. The first five have ten suggestions each, and the other five the same ones, so most pairs meet in two states. */
+/** When each of the ten presses. The first five have ten suggestions each, and the other five the same ones, so each two press in different states. */
 const PRESSES_WHEN = ['waiting', 'waiting', 'reading', 'reading', 'reading', 'reading', 'writing', 'writing', 'writing', 'writing'] as const;
 
 describe('accepting what the plan suggests while a run writes', () => {
