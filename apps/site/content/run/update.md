@@ -7,6 +7,10 @@ description: Move HotERP to a newer version without losing anything.
 installation as under [Install](/docs/install). They were tried from version 0.3.0 to what was being built after it: every row of every table of HotERP was the same
 afterwards.
 
+**From a version before 0.3.0.** Do not update to 0.3.0, wait for the next version. A background job of 0.3.0 gives older receipt and delivery lines the item
+and the unit of another line of the same order, on posted documents too. Stock and the stock ledger are not affected. If you have updated to 0.3.0 already, set
+`OS_AUTOMATION_SCHEDULED_WORK_ENABLED` to `false`, start HotERP again, and keep the backup from before the update. A new installation of 0.3.0 does not have this problem.
+
 **To the version with costs of goods.** If you buy in another currency than your company's, enter its exchange rate first, under **Money › Exchange
 Rates**: for today, and for the days on which your old purchase orders were confirmed. From that version on **Confirm** on such an order is refused while
 there is no rate, and what you received before gets its cost from the rate of the day the order was first confirmed, or else from the first one after it.
