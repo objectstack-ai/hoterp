@@ -41,7 +41,7 @@ await app.stop();
 - `app.database.query` reads the database directly. ⛔ Never write through it. Three exceptions: `test/fixtures/volume.ts` loads a
   million ledger rows and 100,000 maintenance jobs, and `test/postgres/low.test.ts` and `maintenance-notices.test.ts` leave a notice as a killed server would, which nobody can do in the app,
   and `test/postgres/planning-accepting-too-late.test.ts` takes suggestions away as a run would at a moment that no run can be made to hit.
-  `test/company` changes no row either, but gives each table a trigger, so that the moments which the database writes by itself are on the day of the story too (`database-clock.ts` there).
+  `test/company` writes no row itself, but gives each table a trigger, so that the moments which the database writes by itself are on the day of the story too (`database-clock.ts` there).
 
 `boot.ts` is for the other tests, which run in one process without PostgreSQL: `bootStack` of the platform, with all example data loaded.
 

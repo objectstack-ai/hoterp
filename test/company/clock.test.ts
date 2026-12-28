@@ -31,6 +31,16 @@ const columnsOnTheRealDay = async (database: TestDatabase) => {
   return found.map(({ name, example }) => `${name}: ${example.slice(0, 200)}`);
 };
 
+/** The tables with a row that was changed last before the story began or later than now. The scan above does not see a moment that is wrong but not of the real day. */
+const changedOutsideTheStory = async (database: TestDatabase, from: Date, now: Date) => {
+  const until = new Date(+now + 60_000); // the jobs go on while this looks
+  const tables = await database.query<{ name: string }>(`select quote_ident(table_name) as name from information_schema.columns
+    where table_schema = 'public' and column_name = 'updated_at' and data_type = 'timestamp with time zone' order by 1`);
+  expect(tables.length).toBeGreaterThan(150);
+  return database.query(tables.map(({ name }) =>
+    `select '${name}' as name, min(updated_at) as first, max(updated_at) as last from ${name} having min(updated_at) < '${from.toISOString()}' or max(updated_at) > '${until.toISOString()}'`).join(' union all '));
+};
+
 let built: Awaited<ReturnType<typeof buildOnce>>;
 beforeAll(async () => {
   const began = performance.now();
@@ -169,6 +179,7 @@ describe.each([['before', year - 1], ['after', year + 1]])('in a March %s the re
   it('nothing in the database shows the real day', async () => {
     await soon(async () => expect((await jobRuns()).filter(({ status }) => status === 'success').length).toBeGreaterThan(14)); // each of the seven twice
     expect(await columnsOnTheRealDay(company.database)).toEqual([]);
+    expect(await changedOutsideTheStory(company.database, new Date(`${FIRST}T09:00:00Z`), day.now())).toEqual([]);
   });
 
   it('on the next day of the story a new server has the data, whoever was signed in still is, and the night has asked for its plan', async () => {
@@ -225,6 +236,7 @@ describe.each([['before', year - 1], ['after', year + 1]])('in a March %s the re
     await soon(async () => expect((await jobRuns()).filter(({ status }) => status === 'success').length).toBeGreaterThan(14));
     expect((await company.database.query<any>(`select job_name, error from sys_job_run where status not in ('success', 'running')`))).toEqual([]);
     expect(await columnsOnTheRealDay(company.database)).toEqual([]);
+    expect(await changedOutsideTheStory(company.database, new Date(`${FIRST}T09:00:00Z`), day.now())).toEqual([]);
     await company.stop();
   });
 });

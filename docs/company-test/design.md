@@ -98,12 +98,13 @@ else's change.
 One function reads the database and answers with every sentence that does not hold. It works each number out from the documents by itself and uses
 nothing of `src/`. All four layers call it.
 
-1. **Stock.** On hand of each item, warehouse and batch is the sum of its ledger rows, and at no end of a day below zero. Of goods in stock, waiting and
+1. **Stock.** On hand of each item, warehouse and batch is the sum of its ledger rows, and at no end of a day below zero. Each
+   posted line that moves goods has its rows in the ledger, with its quantity, and the ledger has no others. Of goods in stock, waiting and
    held are what the open inspections and holds that name a warehouse have left, and on hand is at least both together.
 2. **Orders.** Of each order line: delivered or received, returned, billed and credited are the sums of the posted documents that name it, reversals taken
    off, and of the decisions on pieces of outside work that are not paid (rule 213); open is what follows from them. On a sales line billed is at most
    delivered, returns not taken off. A purchase line may be billed before its goods come (rule 70).
-3. **Reservations** are the sums of the lines and materials that hold them, none above what is open or still needed.
+3. **Reservations.** No line or material has more reserved than is open or still needed. No total is stored that could be compared.
 4. **Work orders.** Used and taken are the sums of issues, returns and reports. Good and scrapped of an operation are the sums of its reports and of the
    decisions *Scrap* and *Take Back* on its pieces; passed on is good less what waits or is held (rule 210), and no operation has more than the
    one before it passed on. What was made is what came into stock.
@@ -111,7 +112,7 @@ nothing of `src/`. All four layers call it.
 6. **Money.** Each open item is the sum of its entries; each match has two entries that are opposite. The balance of each customer and supplier is the sum of
    what is open on its items, and the end of its statement (rule 84) worked out from the documents. No deposit is used for more than it was.
 7. **Tax and totals.** A bill's total is its lines and the tax of each rate, worked out anew by rule 53. What was typed over on a supplier's paper is
-   taken as typed, within rule 69. A credit's tax is what rule 57 takes from its bill line. An *opening* document has only its amount.
+   taken as typed, within rule 69 or with *Accept difference* (rule 71). A credit's tax is what rule 57 takes from its bill line. An *opening* document has only its amount.
 8. **Value.** The value rows of each item add up to its stock value on each day; without stock it is zero; what came in, less what went out, is what is
    left. From 4C on, each work order's cost is on what it made, is work in progress, or is a loss in production (rule 132).
 9. **The books.** Start + causes = end in the month in figures. The cost journal balances. The export holds once each document, match and write-off that rule
