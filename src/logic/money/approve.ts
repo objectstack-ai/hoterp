@@ -43,10 +43,9 @@ const onHeldDraft = async (ctx: OnDraft, of: Approved, work: (document: Row, ask
 /** What the button says it has approved. A payment to a supplier may be above an order by more than when it was entered, so whoever approves it reads that here. */
 const answered = (of: Approved, document: Row, { amount, left_over, in_advance = [] }: Asked) => {
   const text = (value: number) => `${inWords(value, document.currency)} ${document.currency}`;
-  return {
-    document: document[of.number] as string, amount: text(amount), left_over: text(left_over),
-    orders: in_advance.map(({ line, order, left, above }) => ({ line: line.line_number, order, amount: text(Number(line.amount ?? 0)), left: text(left), above: text(above) })),
-  };
+  const orders = in_advance.map(({ line, order, left, above }) => ({ line: line.line_number, order, amount: text(Number(line.amount ?? 0)), left: text(left), above: text(above) }));
+  // A part that is not in the answer is not shown.
+  return { document: document[of.number] as string, amount: text(amount), left_over: text(left_over), ...(orders.length ? { orders } : {}) };
 };
 
 /** It is for the amount, for what is left over and for what each line is above its order as they are now, also when somebody has approved it for others before. */

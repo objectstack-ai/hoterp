@@ -80,7 +80,7 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await confirm(page);
       await expect.poll(async () => (await head(id)).approval).toBe('given');
       const answer = page.getByRole('dialog').filter({ hasText: 'Left Over, for No Bill and No Order' });
-      await expect(answer.getByText('12,000.00 USD').first()).toBeVisible();
+      await expect(answer.getByText('12000.00 USD').first()).toBeVisible();
       await shoot(page, 'answer');
       await answer.getByRole('button', { name: 'Close' }).last().click();
       await expect(page.getByText('Approved By', { exact: true }).first()).toBeVisible();

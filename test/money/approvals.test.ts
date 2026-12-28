@@ -825,7 +825,8 @@ describe('Approvals', () => {
 
     it('Approve answers what is left over, and of a bill what its lines without goods come to with tax', async () => {
       await above({ payments: 100, bills: 100 });
-      expect((await approve(await back.draftPayment({ kind: 'paid_back', amount: 500 }), 'accountsManager', 'erp_customer_payment')).data).toMatchObject({ amount: '500.00 USD', left_over: '500.00 USD', orders: [] });
+      const paidBack = await back.draftPayment({ kind: 'paid_back', amount: 500 });
+      expect((await approve(paidBack, 'accountsManager', 'erp_customer_payment')).data).toEqual({ document: paidBack.number, amount: '500.00 USD', left_over: '500.00 USD' });
       const bill = await office.draftPurchaseBill({ lines: [{ price: 200, tax: await office.rate(10) }] });
       expect((await approve(bill, 'accountsManager', BILL)).data).toMatchObject({ amount: '220.00 USD' });
     });
