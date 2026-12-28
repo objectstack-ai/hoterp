@@ -118,6 +118,8 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_accounts_closing: { ...NOBODY, accounts: 'r', accountsManager: 'r' },
   erp_accounting_export: { ...NOBODY, accounts: 'r', accountsManager: 'r' },
   erp_export_match: { ...NOBODY, accounts: 'r', accountsManager: 'r' },
+  erp_export_file: { ...NOBODY, accounts: 'r', accountsManager: 'r' },
+  erp_export_row: { ...NOBODY, accounts: 'r', accountsManager: 'r' },
   erp_export_invoice_row: { ...NOBODY, accounts: 'r', accountsManager: 'r' },
 };
 /** Whoever deletes a bill has the right to delete its tax rows, which go with it. By themselves nobody deletes them: the API has no such operation. */
@@ -399,6 +401,10 @@ describe('Who may do what, before posting is built', () => {
         return [{ through: day() }, { note: 'No' }];
       case 'erp_export_match':
         return [{ accounting_export: await parent('erp_accounting_export'), receivable_entry: await parent('erp_receivable_entry') }, { match_number: 'No' }];
+      case 'erp_export_file':
+        return [{ accounting_export: await parent('erp_accounting_export'), sheet: 'matches', part: 1, rows: 1, position: 1, columns: 'document' }, { rows: 2 }];
+      case 'erp_export_row':
+        return [{ export_file: await parent('erp_export_file'), row_number: 1, document: 'SB-1' }, { document: 'No' }];
       case 'erp_export_invoice_row':
         return [
           { accounting_export: await parent('erp_accounting_export'), file_number: 1, row_number: 1, invoice_no: 'SB-1', customer: 'North', invoice_date: day(), due_date: day(), item_amount: 5, currency: 'USD' },

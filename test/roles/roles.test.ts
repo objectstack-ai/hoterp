@@ -136,8 +136,8 @@ describe('Who may do what', () => {
       },
     },
   };
-  /** A link to a page. Whoever may read the document may print it, and the page shows them what they may read. */
-  const LINKS = ['erp_print_count', 'erp_print_movement'];
+  /** A link to a page. Whoever may read the document may print it, and the page shows them what they may read. The downloads are of an export: test/money/export/rules.test.ts. */
+  const LINKS = ['erp_print_count', 'erp_print_movement', 'erp_download_csv', 'erp_download_excel', 'erp_download_invoices'];
   const transfer = { type: 'transfer' as const, from: 'MAIN', to: 'SHOP', lines: [{ item: 'DESK', quantity: 1 }] };
 
   it('names every button of the app, but those with a buttons.test.ts in test/orders, test/making, test/outside, test/planning, test/equipment, test/quality, test/money and test/costs', () => {
