@@ -19,7 +19,7 @@ those after the costing job.
 
 25 GLUE in batch G1 T+100 are received at 4.00 and 60 EMPTY at 0.20. 25 GLUE of G1 and 48 EMPTY → 48 GLUEB, *compare in* kilogram.
 
-**Answer.** Worth 100.00 + 9.60 = 109.60. MAIN holds 48 GLUEB worth 109.60 and 12 EMPTY worth 2.40. Out 25, in 24, loss 1, 4 percent; EMPTY is
+**Answer.** Worth 100.00 + 9.60 = 109.60. MAIN holds 48 GLUEB worth 109.60 and 12 EMPTY worth 2.40. Out 25, in 24, loss 1, 4.00 percent; EMPTY is
 named as left out, and the list says *not compared*. The batch CV-000001 of GLUEB expires T+100.
 
 Rules 361, 362, 363 and 366.
@@ -128,10 +128,13 @@ Rule 365.
 ### EX-07-114 An issue dated back empties the ring
 
 T−3: 10 DESK are received at 100.00. T−1: 10 DESK → 10 NEW, then 10 NEW → 10 DESK. On T an issue of 10 DESK for own use is posted, dated T−3. In
-another case 5 more DESK are received at 100.00 on T−1, the conversions are 15 DESK → 15 NEW and 15 NEW → 10 DESK, and the issue is the same.
+a second case 5 more DESK are received at 100.00 on T−1, the conversions are 15 DESK → 15 NEW and 15 NEW → 10 DESK, and the issue is the same.
+The third is like the second, but the second conversion is 15 NEW → 10 DESK and 5 SECOND, by quantity.
 
 **Answer.** The issue costs 1,000.00. In the first case both conversions are worth 0 and say *cost not known*. In the second 500.00 leave with
-the first conversion and nothing comes in for them: *conversions* on T−1 is −500.00. Nothing is on hand, and nothing has a value.
+the first conversion and nothing comes in for them: *conversions* on T−1 is −500.00. In both nothing is on hand, and nothing has a value. The
+third ring is not empty, because SECOND got a cost from it: 15 × a = 500.00 + 10 × b and 15 × b = 15 × a, so both are 100.00. SECOND 5 worth
+500.00, and *conversions* is 0.
 
 Rules 365, 371.
 
@@ -254,8 +257,8 @@ Rule 361.
 5 DESK are received without a cost. 5 DESK → 5 NEW, 2 NEW → 2 DESK. Then the cost is set to 80.00. In another case 6 BOARD are received at 20.00,
 6 BOARD → 12 SMALL, 12 SMALL are received without a cost, 24 SMALL → 6 BOARD.
 
-**Answer.** First everything is worth 0, and DESK and NEW are under *Costs missing*. Then DESK 2 worth 160.00 and NEW 3 worth 240.00. In the
-other case BOARD averages 20.00 and SMALL 5.00; 6 BOARD worth 120.00 are left, and SMALL is under *Costs missing*.
+**Answer.** First everything is worth 0, and DESK and NEW are under *Costs missing*. Then DESK 2 worth 160.00 and NEW 3 worth 240.00, and neither
+is listed. In the other case BOARD averages 20.00 and SMALL 5.00; 6 BOARD worth 120.00 are left, and BOARD and SMALL are under *Costs missing*.
 
 Rules 364, 365.
 
@@ -281,8 +284,9 @@ Rules 364, 365.
 At the end of T−1 there are 10 LARGE worth 50.00 and 1 DESK worth 1,000.00. T: 1 DESK → 100 LARGE. A work order for 1 DESK without a bill, LARGE
 110 by hand, is released; 110 LARGE are issued, 1 DESK is reported without minutes, and it is finished.
 
-**Answer.** The work order takes the 110 at 5.00, 550.00. DESK averages (1,000.00 + 550.00) ÷ 2 = 775.00, so the conversion is worth 775.00. DESK
-1 worth 775.00. LARGE 0, worth nothing; 50.00 + 775.00 − 550.00 = 275.00 are listed beside the losses in production.
+**Answer.** The work order takes 10 of the 110 at 5.00 and 100 at nothing, 50.00. DESK averages (1,000.00 + 50.00) ÷ 2 = 525.00, so the
+conversion is worth 525.00. DESK 1 worth 525.00. LARGE 0, worth nothing; 50.00 + 525.00 − 50.00 = 525.00 are listed beside the losses in
+production. EX-04-65 has the same rule and keeps its numbers.
 
 Rule 365.
 
@@ -330,8 +334,8 @@ Rule 362.
 
 ### EX-07-138 Two at once
 
-10 DESK are on hand. Two people post 10 DESK → 10 NEW at the same moment. Then two people post 5 GLUE of G1 → 10 GLUEB each, both with the new
-batch B9.
+10 DESK are on hand. Two people post 10 DESK → 10 NEW at the same moment. 10 GLUE of G1 are on hand. Then two people post 5 GLUE of G1 → 10 GLUEB
+each, both with the new batch B9.
 
 **Answer.** One is posted, the other refused for want of stock. Both are posted, into one batch B9 with 20.
 

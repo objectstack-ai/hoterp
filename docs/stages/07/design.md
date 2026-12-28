@@ -77,9 +77,11 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      in at no cost, such as offcuts.
 364. **The cost follows.** Out lines leave at the average of their day (rule 77). In lines are part of *the cost of what came in that day*.
      What changes the cost of an out line later, a supplier's bill for example, changes that of the in lines, dated the same day, and from
-     there what they were converted into. So the value of the stock as a whole does not change by a conversion. An item converted from one
-     under *Costs missing* (rule 78) is listed there too, naming the conversion, until that one is off the list. A cost is not set on the
-     line of a conversion (rule 75), but where the goods came from. Goods that came in at a share of 0 are not listed.
+     there what they were converted into. So the value of the stock as a whole does not change by a conversion. An item is listed under
+     *Costs missing* too, naming the conversion, while a conversion in force, dated on or after the day since which another item misses a
+     cost of its own (rule 78), brought it goods of that item, directly or over other conversions. Items do not keep each other listed: an
+     item of a ring is off the list when no goods that miss a cost of their own lead to it. A cost is not set on the line of a conversion
+     (rule 75), but where the goods came from. Goods that came in at a share of 0 are not listed.
 365. **Order of costing.** On a day an item is valued after the items it was converted from, as rule 133 has it for work orders. Items that
      conversions in force converted into each other on one day, directly or over others, are a ring; an in line with a share of 0 joins
      nothing to a ring. A conversion is *of the ring* when one of its out lines and one of its in lines with a share above 0 have items of
@@ -93,18 +95,25 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      For each item the lines that go into conversions of the ring are then worth their quantity × its average, rounded once for all of them
      and shared over them in posting order by *Sharing an amount*; everything else that leaves it that day shares the rest by rule 77. Where
      that leaves a cent or so on an item without stock, or takes an item below zero, its last line into the ring takes it, a cent too many
-     from the last such line that is worth one, and what came in for that line changes with it. This is done for the items in the order in
-     which they first stand on a line of the ring's conversions that day (posting time, document number, line number), and again until none
-     is left, at most as many times as the ring has items. What is left even then stays on that last line alone.
+     from the last such line that is worth one, and what came in for that line changes with it. This is done for the items one after the
+     other, each with what the one before changed, in the order in which they first stand on a line of the ring's conversions that day
+     (posting time, document number, line number), and again until none is left, at most as many times as the ring has items. What is left
+     even then stays on the line that would have taken it, and what came in for that line does not change.
 
-     **An empty ring:** every item of it is at zero at the end of the day, and nothing of them left that day but into conversions of the
-     ring. That takes a document dated back to before the day, because rule 14 looks at the end of each day and not at the order within it.
-     Everything that its conversions take out goes at zero, and their pages say *cost not known*. What an item had at the start of the day
-     or got from elsewhere leaves with its last line into the ring, and what came in for that line stays at zero. This and the cents are the
-     only cases besides a reversal (rule 370) in which the two sides of a conversion differ.
+     **An empty ring:** every item of it is at zero at the end of the day, nothing of them left that day but into conversions of the ring or
+     into work orders of the circle (below), and those conversions give no cost to an item outside the ring. Then, and only then, the
+     equations have not one answer. That takes a document dated back to before the day, because rule 14 looks at the end of each day and not
+     at the order within it, or a work order of the circle that took the rest. Everything that the ring's conversions take out of its items
+     goes at zero, but for what the next sentence says, and the window *What it is worth* says *cost not known*. What an item had at the
+     start of the day or got from elsewhere leaves with its last line into the ring, and what came in for that line stays at zero. This and
+     the cents are the only cases besides a reversal (rule 370) in which the two sides of a conversion differ.
 
-     **A work order in the ring** goes first, by rule 133, and its amounts stand. Where it took the last of an item, what is left of that
-     item's value that day is listed beside the losses in production (rule 132), and the item has none.
+     **A work order in the circle.** Where work orders and conversions together take items round in a circle on one day, rule 133 holds:
+     what the circle's work orders used of its items goes first, for no more of an item than it had at the end of the day before, and those
+     amounts stand. Such an item is then valued, by itself or in a ring of conversions, with what is left of it that day, quantity and
+     value. Where the orders took the last of it, what is left of its value is taken off by a value row of its own on the last of their
+     lines for it, which is no part of what the order cost (rule 129): it counts under *production* in rules 89 and 91 and is listed beside
+     the losses in production (rule 132).
 366. **Batches that come in.** An in line for an item with batches names a batch, or a number for a new one, or neither: then the batch has
      the number of the conversion. A new batch is made on the date of the conversion. It expires on the earliest day on which one of the out
      batches expires, or earlier when *expires on* says so, as for a drum that was opened; a later day is refused. The shelf life of the
@@ -129,9 +138,9 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
      Inspections and holds of what came in are finished or decided first. What had gone out comes back at what it left at (rules 78 and 79).
      What had come in is worth, from the date of the reversal on, the average of its day without it, as rule 78 has it for a reversed
      receipt, so that a mistyped quantity does not stay in the average; if nothing else was there that day, it stays at what it was worth on
-     the day before the reversal, by the documents dated through that day, also when what went out changes its cost later; reversed on its
-     own day, it is worth what its out lines left at. The reversal takes it out at the average of its own day. A reversed conversion and its
-     reversal belong to no ring. An added cost is taken off and listed (rule 76).
+     the day before the reversal, by the documents dated through that day, also when what went out changes its cost later, and, when it is
+     reversed on its own day, at what its out lines left at. The reversal takes it out at the average of its own day. From the date of its
+     reversal on, a reversed conversion and its reversal belong to no ring. An added cost is taken off and listed (rule 76).
 371. **In the figures.** The month in figures (rule 89) gets the cause *conversions*: what came in less what went out, reversals included.
      It is 0 but for reversals, the cents of rule 365 and an empty ring. In the cost journal it stays with *cost of goods*. In the stock
      summary (part 7A) *converted* is *other in* and *other out*, by its sign, that of a reversal the other way round. A conversion needs no
@@ -157,7 +166,7 @@ Those of a stock movement (stage 1): draft, posted, reversed, reversal, with *Po
   in the form of the document, in one table with the column *Side*, because the platform's grid does not give a new row the values of its
   filter. Two tables to enter them are asked of the platform and not waited for.
 - Buttons: Post, Fill in Batches, Reverse, Copy, Add Cost, *What it is worth*. **Copy** is how a firm keeps a recipe that it uses often: the
-  copy has the same items, quantities and shares, and no batches.
+  copy has the same items, quantities and shares, and no batches, no *new batch* and no *expires on*.
 - *On hand* gets **Convert** on a row: a draft with that item, batch and warehouse on the out side.
 - *Where did it go* and *What is in it* show conversions. A sheet to print has both tables with places to tick, without costs.
 - Post and Convert are offered to an AI agent as Post of a movement is.
@@ -172,24 +181,25 @@ and does not ask from which object they come. Action bodies: Post, Reverse, Fill
 of this part has been tried on the platform. The one gap known is the grid named under *Screens*. The field *compare in* offers every unit;
 whether it can be narrowed to those of the items on the lines is to be tried.
 
-**Order of writes,** as for a stock movement of stage 1: the status first, on condition that it is a draft; the batches in order of id,
-dated where they are new; the balance rows of both sides in one sorted pass; the ledger. New batches and missing balance rows are made
-before the transaction, as a report makes its batch (rule 118). *Never negative* is checked on the balance after the pass, and since an item
-stands on one side only, the order of the two sides cannot matter.
+**Order of writes,** as for a stock movement of stage 1: the status first, on condition that it is a draft; the batches in order of id;
+whether one is new is read after its row is taken, and only then it is dated or refused (rule 366); the balance rows of both sides in one
+sorted pass; the ledger. New batches and missing balance rows are made before the transaction, as a report makes its batch (rule 118).
+*Never negative* is checked on the balance after the pass, and since an item stands on one side only, the order of the two sides cannot
+matter.
 
-**The costing job** takes days first and items second. Items that conversions in force join on any of the days to be worked out are valued
-in one transaction, their rows of `erp_item_cost` taken in order of id: day by day from the earliest day that is new for one of them, and on
-each day in the order of rule 365. What an in line is worth is a value row of the kind *converted*, written with the quantity of the line
-(rule 309 of part 7A) and never *expected*; out lines have rows of the kind *average*. Where the valuation of an item writes such a row for
-another item, that item is due by it (rule 80), and *Close Accounts* waits for it (rule 88). The equations use whole numbers and fractions
-(BigInt), never floating point.
+**The costing job** takes days first and items second. Items that conversions in force on that day join on any of the days to be worked out
+are valued in one transaction, their rows of `erp_item_cost` taken in order of id: day by day from the earliest day that is new for one of
+them, and on each day in the order of rule 365. What an in line is worth is a value row of the kind *converted*, written with the quantity
+of the line (rule 309 of part 7A) and never *expected*; out lines have rows of the kind *average*. Where the valuation of an item writes
+such a row for another item, that item is due by it (rule 80), and *Close Accounts* waits for it (rule 88). The equations use whole numbers
+and fractions (BigInt), never floating point.
 
 To measure in the skeleton PR, before any other code: whether 5 joined items with 1,000 conversions over 100 days are valued in one
 transaction within the memory of a job and well under the two minutes after which the job no longer looks back for what was posted. If not,
 the joined items are worked out in parts of days, which gives the same numbers.
 
 **For the test kit.** After every test, once the job has run: for each conversion that is not reversed, and on every day, its in lines are
-worth what its out lines are, in a ring to within a cent for each of its items, and but for an empty ring; an item without stock has no
+worth what its out lines are, in a ring to within a cent for each item of its ring, and but for an empty ring; an item without stock has no
 value (rule 81); the averages of a ring, put into rule 77 by a second function, give themselves; a batch made by a conversion expires no
 later than any that went into it, unless somebody changed it by hand.
 
@@ -204,7 +214,7 @@ later than any that went into it, unless somebody changed it by hand.
 | 89, 91 | the cause *conversions* (rule 371) |
 | 88 | an item whose in lines got new rows is waited for like one with a new posting |
 | 118, 122, 123 | conversions in the trail; the expiry of a batch they make (rules 366, 367) |
-| 132, 133 | also for conversions; a ring of conversions is valued by rule 365; what a work order in a ring leaves on an item without stock is listed |
+| 132, 133 | also for conversions; a ring of conversions is valued by rule 365. What a circle's work orders used goes at the average of the day before only for as much as was there then; what they leave on an item without stock is listed |
 
 No number in the examples of stages 1 to 6 changes.
 
