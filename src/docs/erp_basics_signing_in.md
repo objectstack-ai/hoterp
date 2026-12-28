@@ -20,7 +20,7 @@ You arrive at the start page. Press **HotERP** there. When HotERP was the last a
 would rather begin at the start page every time, press your name at the bottom left, open **Account Settings › Preferences** and choose **The
 workbench** under *When you sign in*.
 
-If the menu is empty or an entry is missing, you do not hold the position for it yet: see [Who May Do What](./erp_setup_roles.md).
+If a module or an entry of the menu is missing, you do not hold the position for it yet: see [Who May Do What](./erp_setup_roles.md).
 
 ## Changing Your Password
 

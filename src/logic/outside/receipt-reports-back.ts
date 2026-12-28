@@ -4,6 +4,7 @@ import { dayText } from '../days.js';
 import type { GoodsLine } from '../goods/documents.js';
 import { meantFor, type MeantFor } from '../goods/goods-for.js';
 import { take } from '../locks.js';
+import { refuseBackTooEarly } from '../production/back-in-time.js';
 import { numbersOf, writeNumbers } from '../production/order-numbers.js';
 import { goodsOfBack, reversalOf, takeBack, type ReportBack } from '../production/report-back.js';
 import { nameRows } from '../production/report-plan.js';
@@ -81,6 +82,7 @@ export const outsideReportsBack = async (
   const reports = await reportsOf(ctx, lines);
   const items = await byId(ctx, 'erp_item', [...held.works.values()].flatMap(({ order, materials }) => [order.product, ...materials.map(({ item }) => item)]), ['code', 'decimals']);
   const list: ReportBack[] = [];
+  const goes = new Map<string, LedgerRow[]>();
   for (const original of reports) {
     await ctx.api.object('erp_production_report').update({ id: original.id, status: 'reversed' });
     const posted = await ledgerOf(ctx, [original]);
@@ -88,6 +90,11 @@ export const outsideReportsBack = async (
     const last = posted.map(({ ledger_date }) => dayText(ledger_date)).sort().pop();
     if (last && date < last) throw { code: 'REVERSED_TOO_EARLY', reason: 'pieces', params: { document, document_date: last } };
     list.push(await takeBack(ctx, { original, posted, work: held.works.get(original.work_order)!, items, document, date }));
+    goes.set(original.work_order, [...(goes.get(original.work_order) ?? []), ...posted]);
+  }
+  for (const [work_order, posted] of goes) {
+    const { order: { order_number }, materials } = held.works.get(work_order)!;
+    if (materials.some(({ returned_quantity }) => Number(returned_quantity))) await refuseBackTooEarly(ctx, { work_order, order_number, document, goes: posted });
   }
   const rows = list.flatMap((one) => one.rows);
   refuseInactive(await byId(ctx, 'erp_warehouse', rows.map(({ warehouse }) => warehouse), ['code', 'active']), 'reversing');

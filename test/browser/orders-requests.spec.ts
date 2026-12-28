@@ -95,6 +95,8 @@ for (const [screen, use] of [['desktop', {}], ['phone', phoneOf('iPhone 13')]] a
       await expect(page.getByRole('dialog').getByText('Supplier', { exact: true })).toBeVisible();
       await page.getByRole('dialog').getByRole('button', { name: 'Order' }).click();
       await expect(page).toHaveURL(/erp_purchase_order\/record\//); // the draft, because it is the only one
+      // On a phone what was made is said in a dialog over it.
+      if (screen === 'phone') await page.getByRole('dialog', { name: 'Draft Purchase Orders' }).getByRole('button', { name: 'Close' }).last().click();
       await expect(page.getByRole('heading', { name: /^PO-\d+$/ }).first()).toBeVisible();
       await shot(page, 'ordered');
       const [{ purchase_order }] = await room.rows('erp_purchase_order_line', { purchase_request_line: lines[0] });

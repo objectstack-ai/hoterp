@@ -104,7 +104,7 @@ export const erp_work_order: ObjectTranslationData = {
       successMessage: '{{ result.request }} 是缺少的用料的采购申请草稿。请核对后提交。',
       outcomeMessages: requestOutcomes('{{ result.request }} 是缺少的用料的采购申请草稿。请核对后提交。', {
         can_be_made: '其中有使用中的物料清单、可以自己生产的有：{{ result.can_be_made }}。要自己生产，请先从申请中删除，再按“生产缺少的用料”。',
-        planned: '以下物料按需求计划，不在其中：{{ result.planned }}。请查看“采购建议”。',
+        planned: '以下物料按需求计划，不在其中：{{ result.planned }}。请查看“计划建议”的视图“采购建议”。',
         drafts: '以下草稿已经覆盖的用料，不在其中：{{ result.drafts }}。',
         partly: '以下草稿中已有一部分，这里只是其余的数量：{{ result.partly }}。',
       }, ''),

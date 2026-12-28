@@ -63,7 +63,7 @@ A quarter past every hour HotERP looks at all active plans of active machines. W
 The same check marks a job as **Overdue** once its due date has passed, and takes the mark away when it no longer holds. So these lists can be
 up to an hour behind.
 
-**Coming Up** shows what comes, the earliest first, also where no job has been made yet.
+**Coming Up**, the view that **Plans** opens at, shows what comes, the earliest first, also where no job has been made yet.
 
 ## Make Job Now
 

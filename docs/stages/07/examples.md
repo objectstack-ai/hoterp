@@ -549,12 +549,38 @@ Rules 322, 325, 326.
 ### EX-07-60 Given a blanket order, and closed without Confirm
 
 As EX-07-53, but after BA's line is chosen the order is closed instead of confirmed. The 10 are billed. In a second case the order is reopened
-after that, and confirmed.
+after the bill, and confirmed.
 
 **Answer.** Taken 0, left 100: nobody confirmed the link. The bill has the 10 at 120.00. In the second case the price is 90.00 from Confirm on,
-taken 30, left 70.
+taken 30, left 70; the bill keeps 120.00.
 
 Rules 325, 32, 51.
+
+### EX-07-181 A return is reversed on a confirmed order
+
+An order for 100 DESK is confirmed and delivered. 20 come back without a replacement, and it is reopened and confirmed as it is. An order for 20
+is confirmed. The return is reversed. The first order is reopened and confirmed as it is.
+
+**Answer.** Taken 100, 80, 100, 120. Nothing is refused; left 0; the first order takes 100 as before.
+
+Rules 325, 326.
+
+### EX-07-182 A wrong link is taken back
+
+BA is not there yet. An order for 30 DESK is confirmed at 120.00 and 12 are delivered. BA is confirmed. The order is reopened, BA's line is
+chosen, the field is emptied again, and the order is confirmed.
+
+**Answer.** Accepted. The line names none and has 120.00 by rule 28. Taken 0, left 100.
+
+Rules 324, 325, 327.
+
+### EX-07-183 A draft is given to the customer with the contract
+
+SOUTH has no blanket order. A draft of SOUTH has 10 DESK at an entered price of 110.00. Its customer is changed to NORTH, and it is confirmed.
+
+**Answer.** The line names BA's line and its price is 90.00. Taken 10, left 90.
+
+Rules 324, 327.
 
 ## Part 7C: approval of documents
 
@@ -892,8 +918,9 @@ Rules 341, 349.
 
 ### EX-07-99 The item comes later
 
-A purchase request for 2 "desk lamp" without an item and 3 DESK is approved. (a) EVE gives the lamp line the item DESK and submits. (b) It is
-submitted as it is, Purchasing sets the item LAMP on the line, EVE withdraws it and submits it again.
+The kind *purchase request* has a row with BOSS. A purchase request for 2 pieces "desk lamp" without an item and 3 DESK is approved. LAMP is a
+stock item in pieces. (a) EVE gives the lamp line the item DESK and submits. (b) It is submitted as it is, Purchasing sets the item LAMP on the
+line, EVE withdraws it and submits it again.
 
 **Answer.** (a) It asks again: nobody approved a DESK on that line. (b) Submitted: the lamp line is compared by itself, 2 and 2, with the item
 that Purchasing set, and DESK 3 and 3.

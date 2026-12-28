@@ -10,7 +10,7 @@ order: 7
 |---|---|
 | what suppliers are late with, and what is requested | **Overview**, under **Purchasing** |
 | every line that is still to come in | **To Receive** |
-| what falls below its minimum | [**Running Low**](./erp_purchasing_running_low.md) |
+| what falls below its minimum | **Reorder Levels**, under **Stock**, view [**Running Low**](./erp_purchasing_running_low.md) |
 | how much of an item there is, and how much is on its way | the item, button [**Stock by Warehouse**](./erp_stock_enquiries.md#stock-by-warehouse) |
 
 ## The Overview

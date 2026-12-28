@@ -30,7 +30,7 @@ you is not there: it is reported when it is [received](./erp_making_outside_rece
 - **More than 12 hours since Start** are probably a night in between. Enter the minutes yourself.
 - **Only minutes** can be reported too, for work that finished no piece.
 
-**Started by mistake?** **Being Worked On** lists everybody who has started and has not reported yet. Open yours and press **Stop**: the start is
+**Started by mistake?** **Being Worked On**, a view of the **Production Reports**, lists everybody who has started and has not reported yet. Open yours and press **Stop**: the start is
 forgotten, without a report. Production can stop anybody's.
 
 ## When the Pieces Are Inspected
@@ -93,3 +93,4 @@ leaves the stock again, and what still waits or is held is cancelled. So the rev
 | **… cannot be reversed, because … has already processed …** | Reverse the reports of that operation first. |
 | **Pieces of … came into stock on …** | Choose that day or a later one, or leave **Date** empty. |
 | **… cannot be reversed, because some of its … has been brought back already** | Reverse the return of the material first. |
+| **… cannot be reversed: without it, … had left for … through …** | Material that the report took came back on that day or before. Reverse the return that is named first. |
