@@ -83,8 +83,10 @@ two ledgers when it is opened, for any period, open or closed. Nothing is stored
 307. **At cost, quantities come from the value ledger too.** Its rows carry the quantity they value, so quantity and value of a line always
      speak of the same goods. Whatever the costing job values appears there once the job has valued the item again (rule 80; a run starts
      every ten minutes): everything that went out, and what came in at an average or at what it had left at (rules 78 and 79). Until then
-     *Stock Summary* is ahead of it, and the page says so. Goods whose cost is missing count with their quantity and with what they came in
-     at, which may be nothing (rule 78); *Costs missing* lists them as rule 78 says.
+     the two pages can differ, and the page says so. What went out is still there. Goods that came in without a cost of their own and have
+     got one since, by a set cost, a bill or a price on their order, stand there twice, in quantity and in value. Goods that have lost such
+     a cost are missing. Goods whose cost is missing count with their quantity and with what they came in at, which may be nothing (rule
+     78); *Costs missing* lists them as rule 78 says.
 308. **It agrees with the closing.** For the days of a month in figures that still counts (rule 89), with nothing narrowed, the totals of
      *Stock Summary at Cost* are its stock value at the start and at the end, and *in* − *out* is the sum of all its changes, added cost
      included. Both are sums of the same rows of the value ledger. *In* and *out* by themselves are not in that table: its *production* and
@@ -92,8 +94,8 @@ two ledgers when it is opened, for any period, open or closed. Nothing is stored
      others.
 309. **What rule 307 rests on.** For every row of the stock ledger that is no transfer, the quantities of its value rows dated through a day
      add up to its quantity, from the day of the movement on, once the item is valued through it. A row that only adds an amount carries 0.
-     It holds for what is built. The kinds *material*, *work* and *outside* (rules 130 and 292) do not say yet which of their rows carries
-     the quantity; one of them has to, and the others 0. That is written on
+     It holds for what is built. Value rows of the kinds *material*, *work* and *outside* (rules 130 and 292) do not say yet which of their
+     rows carries the quantity; one of them has to, and the others 0. That is written on
      [#422](https://github.com/objectstack-ai/hoterp/issues/422#issuecomment-8139564771), to be settled before parts 4C and 5C are built.
 
 ### Who may do what
@@ -136,16 +138,17 @@ three pages of quantities wait for the first three, *Stock Summary at Cost* for 
 ### Speed the part is held to
 
 On the acceptance machine with 1,000,000 rows in each ledger and 10,000 items: each of the four pages shows its lines for a month within 3
-seconds, *by Warehouse* and *by Batch* when they are narrowed to a warehouse or an item group. These are targets, not measurements. Only the
-database was [measured](trials.md#part-7a-stock-summary): eight queries one after the other, as the platform sends them, take 0.5 to 0.8
-seconds for *Stock Summary* and 0.8 to 1.0 for *at Cost*. So nothing has to be worked out beforehand and stored.
+seconds, *by Warehouse* when it is narrowed to a warehouse or an item group, and *by Batch* when it is narrowed to an item group. These are
+targets, not measurements. Only the database was [measured](trials.md#part-7a-stock-summary): eight queries one after the other, as the
+platform sends them, take 0.5 to 0.8 seconds for *Stock Summary* and 0.8 to 1.0 for *at Cost*. So nothing has to be worked out beforehand
+and stored.
 
 ### Left out of this part
 
 | Left out | Why |
 |---|---|
 | Value by warehouse or by batch | an item has one cost for the company. *Where and at Which Cost* shares the value of today by quantity |
-| Value by kind for each item | the month in figures has it for the company; 17 columns do not fit a screen. The stock manager can export both pages and lay them beside each other |
+| Value by kind for each item | the month in figures has it for the company; 17 columns do not fit a screen |
 | Quantities in another unit, such as boxes | an item can have several, and a remainder is left. The base unit alone |
 | Several periods side by side | if customers ask |
 
