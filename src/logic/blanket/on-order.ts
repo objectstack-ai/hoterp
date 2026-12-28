@@ -2,8 +2,8 @@ import { rowsOf, isByPerson, type LineHook, type Row } from '../context.js';
 import type { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
 import { baseUnitsOf } from '../orders/line-quantity.js';
 import { amountOf, findPrices, totalOf } from '../orders/pricing.js';
-import { askedQuantity } from '../quantities.js';
-import { byId } from '../records.js';
+import { askedQuantity, inDecimals, whole } from '../quantities.js';
+import { byId, rowsById } from '../records.js';
 import { unitsOf } from '../requests/requests.js';
 import { writeAlike } from '../write-each.js';
 import { agreedPrice, blanketOf, findBlanketLines, partyOf, type BlanketFor, type OrderObject } from './finding.js';
@@ -19,17 +19,39 @@ export interface LineToFind {
 }
 type Found = { blanket_order_line: string | null; blanket_order: string | null; /** Null where the agreed price does not go on the line. */ price: number | null; discount: number };
 
-/** For lines of one order that are made or found anew together, in their order: the blanket order line of each, and the agreed price for its unit (rules 324 and 327 of docs/stages/07/design.md). */
-export const blanketForLines = async (ctx: LineHook | Parameters<typeof findBlanketLines>[0], object: OrderObject, order: BlanketFor, lines: LineToFind[], items: Map<string, Row>): Promise<Found[]> => {
+/** For lines of one order that are made or found anew together, in their order: the blanket order line of each, and the agreed price for its unit (rules 324 and 327 of docs/stages/07/design.md).
+ * `asked` gets what they ask for together and `named` the lines they name, by id. */
+export const blanketForLines = async (ctx: LineHook | Parameters<typeof findBlanketLines>[0], object: OrderObject, order: BlanketFor, lines: LineToFind[], items: Map<string, Row>, asked = new Map<string, bigint>(), named = new Map<string, Row>(),
+): Promise<Found[]> => {
   const wanted = lines.map((line) => {
     const { base_units_per_unit: each } = line;
     return { item: line.item, asks: askedQuantity(line as never, items.get(line.item) as never, each == null ? undefined : ({ base_units_per_unit: each } as never)) };
   });
-  const found = await findBlanketLines(ctx, object, order, wanted);
+  const found = await findBlanketLines(ctx, object, order, wanted, asked);
+  for (const from of found) if (from) named.set(from.id, from);
   return found.map((from, i) => ({
     blanket_order_line: from?.id ?? null, blanket_order: from?.[blanketOf(object)] ?? null, discount: Number(from?.discount ?? 0),
     price: from && lines[i].base_units_per_unit != null ? agreedPrice(from as Parameters<typeof agreedPrice>[0], lines[i].base_units_per_unit!) : null,
   }));
+};
+
+/** What the lines of a draft ask for beyond what is left of a blanket order, for the answer of *Order*: Confirm will refuse it (rule 329). In base units. */
+export interface OverBlanket {
+  order: string;
+  item: string;
+  blanket: string;
+  left: string;
+  asked: string;
+}
+export const overBlanket = async (ctx: Parameters<typeof findBlanketLines>[0], object: OrderObject, order: string, asked: Map<string, bigint>, named: Map<string, Row>, items: Map<string, Row>): Promise<OverBlanket[]> => {
+  const over = [...named.values()].filter(({ id, left_quantity }) => asked.get(id)! > BigInt(whole(left_quantity)) * 100000n);
+  if (!over.length) return [];
+  const blankets = await rowsById(ctx, `erp_${blanketOf(object)}`, over.map((from) => from[blanketOf(object)]), ['order_number']);
+  return over.map((from) => {
+    const { code, decimals } = items.get(from.item)!;
+    const inWords = (count: number) => inDecimals(count, Number(decimals));
+    return { order, item: code, blanket: blankets.get(from[blanketOf(object)])!.order_number, left: inWords(whole(from.left_quantity)), asked: inWords(Number((asked.get(from.id)! + 99999n) / 100000n)) };
+  });
 };
 
 /**

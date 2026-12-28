@@ -3,7 +3,7 @@ import type { ActionContext } from '@objectstack/spec/ui';
 import type { PlanSuggestion } from '../../planning/calculate.js';
 import type { Ctx } from '../context.js';
 import { dayOf, dayText, later } from '../days.js';
-import { chosenSupplier, draftOrders, isActive, type LineToOrder } from '../orders/draft-orders.js';
+import { chosenSupplier, draftOrders, isActive, overOf, type LineToOrder } from '../orders/draft-orders.js';
 import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
 import { activeBills, makeWorkOrders } from '../production/orders-to-make.js';
 import { fromWhole, whole } from '../quantities.js';
@@ -85,7 +85,7 @@ const accept = async <Result>(
   /** What only this button asks of a suggestion: a reason to leave it alone, with its params. */
   ready: (suggestions: Suggestion[]) => Promise<(suggestion: Suggestion) => Finding | undefined>,
   /** Makes the drafts and answers what was made of each suggestion, and what the button tells. */
-  make: (accepted: Suggestion[]) => Promise<{ of: Map<Suggestion, Made>; made: Result }>,
+  make: (accepted: Suggestion[]) => Promise<{ of: Map<Suggestion, Made>; made: Result; more?: object }>,
 ) => {
   const ticked = [...new Set(tickedOf(input, ctx))].sort();
   mayPressOn(ctx, ticked, capability);
@@ -177,7 +177,7 @@ const accept = async <Result>(
     }
     if (!open.length) refuseAll('SUGGESTIONS_NOT_ACCEPTED', left.found);
 
-    const { of, made } = await make(open);
+    const { of, made, more } = await make(open);
     const Suggestions = ctx.api.object('erp_suggestion');
     const together = new Map<string, { values: Made; ids: string[] }>();
     for (const [{ row }, values] of of) {
@@ -190,7 +190,7 @@ const accept = async <Result>(
       const taken = await Suggestions.update({ status: 'accepted', ...values }, { multi: true, where: { id: { $in: ids }, status: 'open' } });
       if (taken !== ids.length) throw { code: 'PLAN_IS_BEING_WRITTEN' };
     }
-    return { made, ...left.byReason() };
+    return { made, ...more, ...left.byReason() };
   }, { require: true });
 };
 
@@ -226,16 +226,18 @@ export const orderSuggestions = async (input: Chosen, ctx: ActionContext<'erp_su
     const nameOf = ([one]: Suggestion[]) => suppliers.get(supplierOf(one))!.code!;
     const of = new Map<Suggestion, Made>();
     const made: { order: string; supplier: string; warehouse: string; lines: string }[] = [];
+    const overs: Parameters<typeof overOf>[0] = [];
     for (const some of [...groups.values()].sort((a, b) => compare(nameOf(a), nameOf(b)) || compare(a[0].place.code!, b[0].place.code!))) {
       const lines = some.map((suggestion): LineToOrder => ({
         item: suggestion.item.id, warehouse: suggestion.place.id, quantity: Number(suggestion.row.quantity), unit: suggestion.item.base_unit!, base_unit: suggestion.item.base_unit!, base_units_per_unit: 1,
         expected_on: thereOn(suggestion),
       }));
-      const [{ id, ...order }] = await draftOrders(ctx, new Map([[supplierOf(some[0]), lines]]), suppliers, { by_the_box: true }); // one, because at most 500 are ticked
+      const [{ id, over, ...order }] = await draftOrders(ctx, new Map([[supplierOf(some[0]), lines]]), suppliers, { by_the_box: true }); // one, because at most 500 are ticked
+      overs.push({ over });
       made.push({ ...order, warehouse: some[0].place.code! });
       for (const suggestion of some) of.set(suggestion, { purchase_order: id });
     }
-    return { of, made };
+    return { of, made, more: { over_blanket: overOf(overs) } };
   });
 };
 

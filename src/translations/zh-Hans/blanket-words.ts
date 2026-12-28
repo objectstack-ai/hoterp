@@ -145,3 +145,9 @@ export const takenFromBlanket = {
   takes_quantity: { label: '取用数量', help: '订单最近一次确认后，这一行取用框架订单的数量。' },
   confirmed_blanket_order_line: { label: '已确认的框架订单行' },
 };
+
+/** For the dialog of whatever makes purchase orders: lines that ask for more than is left of a blanket order. */
+export const OVER_BLANKET = {
+  label: '超出框架订单的剩余数量：确认前请减少数量或拆成两行',
+  columns: { order: '单号', item: '物料', blanket: '框架订单', left: '剩余', asked: '本单需要' },
+};

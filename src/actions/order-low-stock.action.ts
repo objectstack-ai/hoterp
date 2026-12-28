@@ -1,7 +1,7 @@
 import { defineAction } from '@objectstack/spec/ui';
 import { orderLowStock } from '../logic/orders/order-low-stock.js';
 import { refusals } from '../posting/refusals.js';
-import { TICKED_ROWS } from './ticked.js';
+import { OVER_BLANKET, TICKED_ROWS } from './ticked.js';
 
 /** Runs once for all ticked levels: the views of the reorder levels name it (`bulkActionDefs`). */
 export const OrderLowStock = defineAction({
@@ -24,6 +24,7 @@ export const OrderLowStock = defineAction({
     acknowledge: 'Close',
     fields: [
       { path: 'made', format: 'table', columns: [{ path: 'order', label: 'Order' }, { path: 'supplier', label: 'Supplier' }, { path: 'lines', label: 'Lines' }] },
+      OVER_BLANKET,
       {
         path: 'on_drafts',
         label: 'Not Ordered Again: Drafts Already Ask for It',
