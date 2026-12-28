@@ -1346,8 +1346,9 @@ Rule 388.
 ### EX-07-153 Starting with a count
 
 MAIN has no shelves yet and holds 10 DESK. The shelves are entered. A count of MAIN is loaded: DESK –. 0 are counted there, and lines are added
-by hand: A1 6, B1 4. In a second case 2 are issued without a shelf after the counting and before Post. **Answer.** A1 6, B1 4, – 0. MAIN has 10.
-In the second case the count is refused, because – would be −2, and names the three lines of DESK.
+by hand: A1 6, B1 4. In a second case 2 are issued without a shelf after the counting and before Post.
+
+**Answer.** A1 6, B1 4, – 0. MAIN has 10. In the second case the count is refused, because – would be −2, and names the three lines of DESK.
 
 Rules 388, 392.
 
