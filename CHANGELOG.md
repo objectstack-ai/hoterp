@@ -16,7 +16,7 @@ faults that nobody has met yet.
 
 You need [Node.js](https://nodejs.org) 22 or 24 and [pnpm](https://pnpm.io) 10.15 or later.
 All parts were accepted with Node.js 22. We advise 24, because large documents are faster with it: stock, purchasing, sales, rights and many people at once were tried with
-it again, and every number was right. Not tried with 24 are most screens, updating, backup, equipment, quality, production, and bills and payments.
+it again, and every number was right. Not tried with 24 are the screens, updating, backup, equipment, quality, production, and bills and payments.
 
 ```bash
 git clone --branch v0.3.0 https://github.com/objectstack-ai/hoterp.git
@@ -138,7 +138,7 @@ This takes the place of *Good to know* under 0.2.0.
   **Nothing of a stopped document is posted.** Open it again: it is still a draft, and you can press *Post* again. This was tried with twelve receipts and six deliveries,
   stopped on purpose: each was posted once by the second press. The server went on running each time, but it can stop with the document, as the point above says; then
   start it again first. More time helps: the server that was started with `OS_SANDBOX_WALL_CEILING_MS=120000` posted such a receipt after 33.4 to 35.0 seconds, in three
-  tries of three.
+  tries of three. With it, a press that waits for a record that somebody else holds is answered only after up to two minutes.
 - **Make Job Now** can end with *timed out* while the server is very busy. Look among the maintenance jobs before you press it again.
 - **A meter reading that is restored** from the recycle bin is not checked again. Only the owner of the installation can restore one: enter it anew instead.
 - **An AI assistant that signs in as you cannot post.** Whoever holds an API key can, so [connect it by signing in](src/docs/erp_basics_agents.md). What the
@@ -162,7 +162,7 @@ with a very large database, a million rows in the ledger, in seconds:
 | A delivery of 20 lines | soon after a start | 1 | up to 1.68 |
 | A return of 20 lines from a customer | the first after a start | 1 | up to 1.12 |
 | *Confirm* of a sales order of 20 lines | the first after a start | 1 | up to 1.28 |
-| *Confirm* of a purchase order of 20 lines | while the platform signs its log | 1 | up to 1.9 |
+| *Confirm* of a purchase order of 20 lines | while the platform signs its log | 1 | up to 1.93 |
 | A receipt of 500 inspected lines | the first after a start | 18 | up to 21.7 |
 | | later, with nothing in the background | 18 | up to 23.2 |
 | | while the job of every ten minutes runs | 18 | up to 29.0 |
