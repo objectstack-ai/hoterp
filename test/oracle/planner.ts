@@ -289,10 +289,15 @@ export function createPlanner(stock: Stock['inside'], trade: ReturnType<typeof c
     }).sort((a, b) => compare(a.item, b.item) || compare(a.neededOn, b.neededOn));
 
     const supplierOf = ({ item }: Row) => chosen ?? itemOf(item).supplier;
-    const whyNot = (row: Row): Why | null => {
+    /** Why nobody can accept it, whatever they press. */
+    const whyNever = (row: Row): Why | null => {
       if (itemOf(row.item).active === false) return 'inactive';
       if (!isPlanned(row.item)) return 'not planned by need';
-      if (!isPlace(row.place)) return 'no place any more';
+      return isPlace(row.place) ? null : 'no place any more';
+    };
+    const whyNot = (row: Row): Why | null => {
+      const never = whyNever(row);
+      if (never) return never;
       if ((row.kind === 'make') !== (way === 'make')) return 'another kind';
       if (way === 'make' && !making.inside.activeBill(row.item)) return 'no active bill';
       const supplier = supplierOf(row);
@@ -329,7 +334,8 @@ export function createPlanner(stock: Stock['inside'], trade: ReturnType<typeof c
     const stillSame = new Map<string, Set<Row>>();
     const isAccepted = (row: Row) => accepted.some((other) => other.row === row);
     const isAsBefore = (row: Row): boolean | null => {
-      const open: OpenSuggestion[] = openRows().filter((one) => !isAccepted(one));
+      // The next run drops one that nobody can accept, so it asks for nothing.
+      const open: OpenSuggestion[] = openRows().filter((one) => !isAccepted(one) && whyNever(one) === null);
       const { cover, plan } = createPlan(booksWithThem()).alone(row.item, row.place, open);
       if (cover <= coverLeft(row)) return true;
       againFor.add(row.item);
