@@ -74,7 +74,8 @@ It works the same on a phone:
 
 ## Try it
 
-You need [Node.js](https://nodejs.org) 22 and [pnpm](https://pnpm.io) 10.15 or later.
+You need [Node.js](https://nodejs.org) 24 and [pnpm](https://pnpm.io) 10.15 or later. Use Node.js 24 wherever you run HotERP without Docker: it is the
+version that HotERP is tested with and that the Docker image of the platform has, and with 22 a large document takes longer to post.
 
 ```bash
 git clone https://github.com/objectstack-ai/hoterp.git

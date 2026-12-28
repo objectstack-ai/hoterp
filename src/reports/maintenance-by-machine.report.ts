@@ -4,7 +4,7 @@ const byMachine = {
   type: 'summary' as const,
   rows: ['equipment', 'kind'],
   order: [{ by: 'equipment', direction: 'asc' as const }],
-  // It opens without a period, as Stock on a Past Date does. Both ends have to be entered.
+  // It opens without a period, as Stock on a Past Date does.
   dateRange: { dimension: 'done_on', defaultRange: 'custom' as const, allowCustomRange: true },
   exportOptions: { formats: ['xlsx' as const, 'csv' as const] },
 };

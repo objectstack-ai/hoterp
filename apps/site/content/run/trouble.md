@@ -25,6 +25,7 @@ The last command answers `"status":"ready"` when HotERP and its database work.
 | Nothing runs low although it should | See [If Nothing Is Checked](/docs/stock/low#if-nothing-is-checked). |
 | Movements land on the wrong day, or no count can be posted | The time zone is wrong. Choose it in **Setup**, under **Company Settings › Language & Region**. If that page does not let you choose, the server sets `OS_LOCALIZATION_TIMEZONE`: correct or remove it there, then run `docker compose up -d`. |
 | Pictures and files are gone after an update | They were inside the container. Bring them back from the [backup](/docs/run/backup). |
+| **Post** on hundreds of lines ends with *timed out* | The server was busy for longer than the 30 seconds that a button has. Nothing was posted, and pressing again helps: see [Posting](/docs/stock/movements#posting). If it happens often, put `OS_SANDBOX_WALL_CEILING_MS=120000` into `.env` and run `docker compose up -d`: a button then has two minutes. Whoever waits for a record that somebody else is working on may also wait that long for an answer. |
 
 ⚠️ Do not run `docker compose down -v` to start afresh: it deletes all data.
 

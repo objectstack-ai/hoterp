@@ -1509,3 +1509,73 @@ material. *Issue* is pressed.
 second time a draft with 4 and 6. For the other order nothing is made, and the answer names the draft of 12, though Post would refuse it.
 
 Rules 110, 112, 113.
+
+### EX-04-145 Brought back, and then the issue was reversed (4C)
+
+LEG has no stock on T−5. An order takes it by hand. No other LEG moves.
+
+| Day | What | Worth |
+|---|---|---|
+| T−4 | 10 LEG are received at 2.00 and issued for the order | the issue 20.00 |
+| T−3 | 10 LEG are received at 4.00 and issued for the order | the issue 40.00 |
+| T−2 | 10 LEG are brought back | 60.00 × 10 ÷ 20 = 30.00 |
+| T | the issue of T−4 is reversed | its reversal 20.00; the return 40.00 from T on, by a row of 10.00 dated T |
+
+**Answer.** On T−1 the order's legs have cost 30.00, and 10 are on hand, worth 30.00. On T they have cost 0.00, and 20 are on hand, worth 60.00.
+In another case the issue of T−3 is reversed in place of that of T−4: its reversal is worth 40.00 and the return 20.00 from T on.
+In a third case two reports take the legs in place of the two issues, and the report of T−4 is reversed: the same amounts as with the issue.
+
+Rule 129; 73, 79 of stage 3.
+
+### EX-04-146 Brought back before it was issued (4C)
+
+LEG has no stock on T−5. An order takes it by hand. No other LEG moves. 10 LEG are received on T−4 at 2.00 and 6 on T−2 at 4.00. 4 are issued
+for the order on T−3 and 9 on T−1. Then a return of 6 is entered, dated T−2.
+
+**Answer.** Refused: only 4 had left for the order up to T−2. With 4 it is posted, and so is one of 6 that is dated T−1.
+
+In another case the return of 6, dated T−2, was posted before rule 113 refused it. It stays, and 7 more are brought back on T:
+
+| Day | What | Worth |
+|---|---|---|
+| T−4 | 10 LEG are received at 2.00 | 20.00 |
+| T−3 | 4 are issued for the order | 8.00 |
+| T−2 | 6 are received at 4.00 | 24.00 |
+| T−2 | 6 are brought back | 4 of them at what they left at, 8.00; 2 at the day's average without these two, (12.00 + 24.00 + 8.00) ÷ (6 + 6 + 4) = 2.75, so 5.50; together 13.50 |
+| T−1 | 9 are issued for the order | 49.50 × 9 ÷ 18 = 24.75 |
+| T | 7 are brought back | all that is still out: 8.00 + 24.75 − 13.50 = 19.25 |
+
+On T−1 the order's legs have cost 19.25, and 9 are on hand, worth 24.75. On T they have cost 0.00, and 16 are on hand, worth 44.00,
+which is what was paid for them.
+
+Rules 113, 129; 77, 78, 79 of stage 3.
+
+### EX-04-147 The return was a mistake too (4C)
+
+LEG has no stock on T−5. An order takes it by hand. No other LEG moves.
+
+| Day | What | Worth |
+|---|---|---|
+| T−4 | 10 LEG are received at 2.00 and issued for the order | the issue 20.00 |
+| T−3 | the 10 are brought back | 20.00 |
+| T−2 | 10 LEG are received at 4.00 | 40.00 |
+| T | the return is reversed, then the issue | the reversal of the issue 20.00. The reversal of the return leaves at the day's average: (60.00 + 20.00) × 10 ÷ 30 = 26.67 |
+
+**Answer.** On T the return is still worth 20.00: nothing else was there on T−3, so it is the last known cost of 2.00. It and its reversal do not
+count in what the order has cost, which is 0.00. 20 LEG are on hand, worth 53.33. The 6.67 between them is listed beside the losses in
+production.
+
+In another case the 10 at 4.00 are received on T−3. The return is 20.00, and 40.00 from T on, by a row of 20.00 dated T. Its reversal leaves at
+(80.00 + 20.00) × 10 ÷ 30 = 33.33. The order has cost 0.00, and 20 LEG are on hand, worth 66.67.
+
+Rules 129, 132; 77, 78, 79 of stage 3.
+
+### EX-04-148 The return comes first
+
+An order takes LEG by hand, and MAIN has plenty of it. On T−5 10 are issued for the order, on T−3 10 are brought back, on T−1 10 are issued again.
+The issue of T−5 is reversed on T; then the return is, and then the issue.
+
+**Answer.** Refused: without that issue nothing had left for the order up to T−3, when 10 came back. The message names the return. Then done; done.
+The order has used 10.
+
+Rules 113, 120.
