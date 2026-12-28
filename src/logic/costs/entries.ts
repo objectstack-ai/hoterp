@@ -28,6 +28,8 @@ type Line = AppRecord<'erp_cost_entry_line'>;
 interface Named {
   goods: Goods;
   id: string;
+  /** The item of these goods, as they are now. */
+  item: string | null;
   line: Line;
   document: AppRecord<any>;
   number: string;
@@ -56,12 +58,12 @@ const namedBy = async (ctx: Ctx, lines: Line[]): Promise<Named[]> => {
     const { object, field, number } = DOCUMENTS[goods];
     const own = lines.filter((line) => line[NAMES[goods]]);
     if (!own.length) continue;
-    const there = new Map((await rowsBy(ctx, goods, 'id', own.map((line) => line[NAMES[goods]]!), [field, ...(goods === 'erp_purchase_receipt_line' ? ['order_line'] : [])] as never[])).map((row: any) => [row.id, row]));
+    const there = new Map((await rowsBy(ctx, goods, 'id', own.map((line) => line[NAMES[goods]]!), [field, 'item', ...(goods === 'erp_purchase_receipt_line' ? ['order_line'] : [])] as never[])).map((row: any) => [row.id, row]));
     const documents = new Map((await rowsBy(ctx, object, 'id', [...there.values()].map((row) => row[field]), [number, 'status'] as never[])).map((row: any) => [row.id, row]));
     named.push(...own.map((line) => {
       const row = there.get(line[NAMES[goods]]!)!;
       const document = documents.get(row[field])!;
-      return { goods, id: row.id, line, document, number: document[number], order_line: row.order_line ?? null };
+      return { goods, id: row.id, item: row.item ?? null, line, document, number: document[number], order_line: row.order_line ?? null };
     }));
   }
   return named;
@@ -194,6 +196,9 @@ export const postCostEntry = async (_input: unknown, ctx: ActionContext<'erp_cos
     const bill = kind === 'added_cost' && entry.purchase_bill_line ? (await ctx.api.object('erp_purchase_bill_line').findOne({ where: { id: entry.purchase_bill_line } }))!.purchase_bill : undefined;
     await holdNamed(ctx, entry, await namedBy(ctx, lines), bill);
     const named = await namedBy(ctx, lines);
+    // Goods that were a draft when the line was saved can be of another item by now. The value rows go by the goods, and so does the line.
+    const stored = new Map(lines.map(({ id, item }) => [id, item ?? null]));
+    for (const { line, item } of named) line.item = item;
     const came = new Map<string, CameIn>();
     for (const goods of GOODS) for (const [line, some] of await cameWith(ctx, goods, named.filter((one) => one.goods === goods).map((one) => one.id), currency!)) came.set(line, some);
     const codes = new Map((await rowsBy(ctx, 'erp_item', 'id', lines.flatMap(({ item }) => (item ? [item] : [])), ['code'])).map((item) => [item.id, item.code!]));
@@ -201,11 +206,14 @@ export const postCostEntry = async (_input: unknown, ctx: ActionContext<'erp_cos
     const amount = kind === 'added_cost' ? await amountOf(ctx, entry, currency!, found) : null;
     if (found.length) refuseAll('COST_ENTRY_NOT_POSTED', found, { document: document! });
 
+    const written = new Map<string, { item?: string | null; share?: number }>(named.flatMap(({ line, item }) => (item === stored.get(line.id) ? [] : [[line.id, { item }]])));
     if (amount !== null) {
       const goodsOf = new Map(named.map((one) => [one.line.id, came.get(one.id)!]));
       const shares = await sharesOf(ctx, entry, amount, lines.map((line) => goodsOf.get(line.id)!), currency!);
-      await writeAlike(ctx, 'erp_cost_entry_line', lines.map(({ id: line }, i) => ({ id: line, values: { share: fromCoins(shares[i], currency!) } })));
+      for (const [i, { id: line, share }] of lines.entries())
+        if (share == null || inCoins(share, currency!) !== shares[i]) written.set(line, { ...written.get(line), share: fromCoins(shares[i], currency!) });
     }
+    await writeAlike(ctx, 'erp_cost_entry_line', [...written].map(([line, values]) => ({ id: line, values })));
     const posted_at = new Date().toISOString();
     // What only an added cost has is not shown on the other kind, and somebody may have entered it before they chose that.
     await ctx.api.object('erp_cost_entry').update({ id, posted_at, ...(amount !== null ? { amount: fromCoins(amount, currency!) } : { amount: null, purchase_bill_line: null, spread: null }) });

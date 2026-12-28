@@ -204,6 +204,20 @@ describe('A cost entry', () => {
     expect(await room.rows('erp_value_ledger', { kind: 'added' })).toHaveLength(1);
   });
 
+  it.each([['added_cost', { amount: 10 }, {}, 'added', 5], ['set_cost', {}, { unit_cost: 5 }, 'price', 5]] as const)('%s: a line names the item that came in, also when the goods got another item after the line was saved', async (kind, header, cost, row, worth) => {
+    const [movement, other] = [await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: 'DESK', quantity: 1 }] }), await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: 'DESK', quantity: 1 }] })];
+    const goods = [await of(movement), await of(other)];
+    const entry = await room.entered({ kind, ...header }, goods.map((one) => ({ ...one, ...cost })));
+    const items = async () => (await room.rows('erp_cost_entry_line', { cost_entry: entry.id })).sort((a, b) => a.line_number - b.line_number).map(({ item }) => item);
+    expect(await room.call('manager', 'PATCH', `/data/erp_stock_movement_line/${goods[0].movement_line}`, { item: room.idOf('SCREW') })).toMatchObject({ ok: true });
+    expect(await items()).toEqual([room.idOf('DESK'), room.idOf('DESK')]);
+    for (const { id } of [movement, other]) expect(await room.post(id, 'manager')).toMatchObject({ ok: true });
+    expect(await room.postEntry(entry, 'accountsManager')).toMatchObject({ ok: true });
+    expect(await items()).toEqual([room.idOf('SCREW'), room.idOf('DESK')]);
+    const rows = (await room.rows('erp_value_ledger', { kind: row, source_record: entry.id })).sort((a, b) => a.source_line_number - b.source_line_number);
+    expect(rows.map(({ item, amount }) => [item, Number(amount)])).toEqual([[room.idOf('SCREW'), worth], [room.idOf('DESK'), worth]]);
+  });
+
   it('says everything that is wrong at once', async () => {
     const [good, draft, issue] = [await plain(day(-3), 5, 1), await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: 'SCREW', quantity: 1 }] }), await room.issue('MAIN', [{ item: 'DESK', quantity: 1 }])];
     const line = await of(good);
