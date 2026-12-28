@@ -24,13 +24,13 @@ describe('The buttons of costs, closing and export', () => {
     expect([...COST_BUTTONS].sort()).toEqual(theirs.sort());
   });
 
-  it.each(PRESSED)('$action, $on: only $may', async ({ action, object, on, asks, may, says = { ok: false, code: 'NOT_BUILT_YET', message: 'This is not built yet.' } }) => {
+  it.each(PRESSED)('$action, $on: only $may', async ({ action, object, on, asks, may, says }) => {
     for (const role of Object.keys(PERMISSION_SETS) as Role[]) {
       const answer = await room.call(role, 'POST', `/actions/${object}/${action}${on ? `/${records[on]}` : ''}`, { params: asks ?? {} });
       if (may.includes(role)) expect(answer, role).toMatchObject(says);
       else {
         expect([403, 404], `${role}: ${answer.message}`).toContain(answer.status);
-        expect(['NOT_BUILT_YET', 'NO_LINES'], role).not.toContain(answer.code);
+        expect(answer.code, role).not.toBe('NO_LINES');
       }
     }
   });

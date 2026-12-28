@@ -7,6 +7,7 @@ export const MONTH_TEXTS = {
   period: { message: 'From {{ from }} through {{ through }}, in {{ currency }}', params: ['from', 'through', 'currency'] },
   from_the_beginning: { message: 'From the first document through {{ through }}, in {{ currency }}', params: ['through', 'currency'] },
   start_differs: { message: 'It was {{ ended_before }} at the end of the closing before, and is {{ start }} now.', params: ['start', 'ended_before'] },
+  counts_no_more: { message: 'Accounts were opened again after this closing, to {{ opened }}. Its days are in the figures of a later closing, or will be in those of the next one.', params: ['opened'] },
   start: { message: 'Stock at the start' },
   bought: { message: 'Bought' },
   sent_back: { message: 'Sent back to suppliers' },
@@ -39,6 +40,7 @@ const table = (path: string, label: string, columns: Record<string, string>) => 
 const SIDES = { customers: 'Customers', suppliers: 'Suppliers' };
 export const MONTH_FIELDS = [
   { path: 'period', label: 'Period', format: 'text' as const },
+  { path: 'counts_no_more', label: 'This Closing Counts No More', format: 'text' as const },
   { path: 'start_differs', label: 'The Start Has Changed', format: 'text' as const },
   table('stock', 'Stock Value', { what: 'What', amount: 'Amount' }),
   table('goods', 'Goods without a Bill, and Bills without Goods', { what: 'What', amount: 'Amount' }),
@@ -53,6 +55,7 @@ const drafts = (path: string, label: string, party: 'Customer' | 'Supplier') => 
 /** The dialog after *Close Accounts*. Only what is there is shown. */
 export const CLOSED_FIELDS = [
   { path: 'closed', label: 'Accounts Are Closed Through', format: 'text' as const },
+  { path: 'already', label: 'Nothing Has Changed. Accounts Were Closed Already Through', format: 'text' as const },
   { path: 'reopened', label: 'Accounts Were Opened Again. They Are Closed Only Through', format: 'text' as const },
   drafts('sales_bills', 'Still Drafts: Bills to Customers', 'Customer'),
   drafts('purchase_bills', 'Still Drafts: Bills of Suppliers', 'Supplier'),
