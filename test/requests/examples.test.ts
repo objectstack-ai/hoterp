@@ -337,4 +337,31 @@ describe('Purchase requests, the worked examples', () => {
     expect((await room.purchaseOrders()).at(-1)!.lines).toEqual([['SCREW', 'MAIN', 6, piece]]);
     expect(chosen.data).toMatchObject({ partly: [{ item: 'SCREW', drafts: number }] });
   });
+
+  it('EX-02-149 made inactive after it was requested', async () => {
+    room.know('BOLT', (await room.create('masterData', 'erp_item', { code: 'BOLT', name: 'Bolt', base_unit: piece, decimals: 0, preferred_supplier: room.idOf('MILL') })).id);
+    const { number, lines } = await room.requested([['BOLT', 10], ['SCREW', 5]]);
+    const active = async (active: boolean) => expect(await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('BOLT')}`, { active })).toMatchObject({ ok: true });
+    await active(false);
+    const answer = await room.order(lines);
+    const [draft, ...others] = await room.purchaseOrders();
+    expect(others).toEqual([]);
+    expect(draft).toMatchObject({ supplier: 'MILL', lines: [['SCREW', 'MAIN', 5, piece]] });
+    expect(answer.data).toEqual({ made: [{ order: draft.number, supplier: expect.any(String), lines: '1' }], item_inactive: `${number} · 1 BOLT` });
+    expect(await room.stillAsked(lines[0])).toEqual([0, 10]);
+    await room.did('purchase', 'confirm', draft);
+
+    // Alone nothing is made, and the message says what can be done: another item, or the same one active again.
+    expect(await room.order([lines[0]])).toMatchObject({ ok: false, code: 'NOTHING_TO_ORDER', message: expect.stringContaining(`could not be confirmed: ${number} · 1 BOLT. Press Set Item`) });
+    expect(await room.purchaseOrders()).toHaveLength(1);
+    await active(true);
+    expect(await room.order([lines[0]])).toMatchObject({ ok: true });
+    expect((await room.purchaseOrders())[1].lines).toEqual([['BOLT', 'MAIN', 10, piece]]);
+
+    const second = await room.requested([['BOLT', 3]]);
+    await active(false);
+    await room.asks('set item', second.lines[0], { item: room.idOf('SCREW'), warehouse: room.idOf('MAIN') });
+    expect(await room.order(second.lines)).toMatchObject({ ok: true });
+    expect((await room.purchaseOrders())[2].lines).toEqual([['SCREW', 'MAIN', 3, piece]]);
+  });
 });

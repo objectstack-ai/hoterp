@@ -101,6 +101,34 @@ describe('Held goods', () => {
     expect(await room.heldAs(hold)).toMatchObject({ status: 'open', left: 3 });
   });
 
+  it('the same hold sent back twice, before either draft is posted (EX-06-187)', async () => {
+    const { hold } = await ordered(10, 8);
+    const first = await room.decide(hold, 'back', 5);
+    expect(await room.goodsLines('purchase', first.data)).toMatchObject([{ quantity: 5 }]);
+    const second = await room.decide(hold, 'back');
+    expect(await room.goodsLines('purchase', second.data)).toMatchObject([{ quantity: 3 }]);
+    // The refusal names the drafts in no particular order.
+    const third = await room.decide(hold, 'back');
+    expect(third).toMatchObject(refused('HOLD_HAS_LESS', '8 are on these drafts already'));
+    for (const { data } of [first, second]) expect(third.message).toContain(data.document_number);
+    expect(await room.rows('erp_purchase_receipt', { kind: 'return' })).toHaveLength(2);
+    expect(await room.heldAs(hold)).toMatchObject({ status: 'open', left: 8 });
+    expect(await room.at('PANEL')).toMatchObject({ on_hand: 10, held: 8, usable: 2 });
+  });
+
+  it('no replacement for goods that came without an order (EX-06-187)', async () => {
+    const { hold } = await inspected(10, 8);
+    const { hold_number } = await room.heldAs(hold);
+    const issues = () => room.rows('erp_stock_movement', { movement_type: 'issue' });
+    expect(await room.decide(hold, 'back', undefined, { replacement: true })).toMatchObject(refused('REPLACEMENT_NOT_POSSIBLE', hold_number));
+    expect(await issues()).toEqual([]);
+    expect(await room.decide(hold, 'back')).toMatchObject({ ok: true, data: { object: 'erp_stock_movement' } });
+    const [issue, ...others] = await issues();
+    expect(others).toEqual([]);
+    expect(issue).toMatchObject({ reason: 'returned_to_supplier', status: 'draft', supplier: room.idOf('BOARDMILL') });
+    expect((await room.rows('erp_stock_movement_line', { stock_movement: issue.id })).map((line) => ({ hold: line.hold, quantity: Number(line.quantity) }))).toEqual([{ hold, quantity: 8 }]);
+  });
+
   it('a draft that comes too late (EX-06-128)', async () => {
     const { hold } = await inspected(100, 8);
     const draft = await room.decide(hold, 'back');

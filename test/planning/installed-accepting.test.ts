@@ -268,7 +268,7 @@ describe('What is made, and what is left alone', () => {
     expect(await app.rows('erp_work_order')).toEqual([]);
   });
 
-  it('rule 264: a suggestion is accepted once, and one that is gone or whose draft was deleted is named', async () => {
+  it('rule 264: a suggestion is accepted once, and one whose draft was deleted is named', async () => {
     await pin();
     await app.needs([4, 9]);
     await app.plans();
@@ -278,6 +278,20 @@ describe('What is made, and what is left alone', () => {
     expect((await on.press('order', [id])).message).toContain('the draft was deleted since. Press Calculate.');
     expect((await app.plans()).suggested).toEqual(['order 4 PIN for T+9 on T+4']);
     expect((await on.press('order', [id])).ok).toBe(false);
+  });
+
+  it('EX-05-131: ticked, and gone', async () => {
+    for (const code of ['BOLT', 'SCREW']) await app.planned(code, { days_to_get_it: 5, ...supplier('MILL') });
+    await app.sold('S1', [{ item: 'BOLT', quantity: 4, promised_on: T(9) }, { item: 'SCREW', quantity: 7, promised_on: T(9) }]);
+    await app.plans();
+    const old = (await on.open('BOLT', 'SCREW')).map(({ id }) => id);
+    await app.bought('P1', [{ item: 'BOLT', quantity: 4, expected_on: T(8) }]);
+    expect((await app.plans()).suggested).toEqual(['order 7 SCREW for T+9 on T+4']);
+    // The platform says it, before the button of the app is asked, and the screen says how many are gone (test/browser/planning.spec.ts). For a run that ends while the button waits: test/postgres/planning-accepting-too-late.test.ts.
+    expect(await on.press('order', old)).toMatchObject({ ok: false, code: 'RECORD_NOT_FOUND' });
+    expect(await app.rows('erp_purchase_order')).toHaveLength(1);
+    const { yes, after } = await on.accept('order', ['SCREW']);
+    expect([yes, await on.draftOf(after[0], 'P2')]).toEqual([['SCREW T+9'], ['draft: 7 SCREW for T+9 in MAIN']]);
   });
 });
 
