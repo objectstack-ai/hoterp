@@ -42,7 +42,7 @@ The numbers in the list are those of the last check at the full hour.
 1. Open **Running Low** and tick what you want to order, on a phone after pressing **Select** in the menu with the three dots at the top. **Reorder Levels** works too.
 2. Press **Order**. Leave **Supplier** empty to order each item from its preferred supplier, or choose one for everything you ticked.
    With several items ticked, press **Next** and then **Run**; with one, **Order**.
-3. A window lists the new draft purchase orders, one for each supplier. Look through them under **Purchase Orders**, then **Confirm** them.
+3. A window lists the new draft purchase orders, one for each supplier. Look through them under **Purchase Orders**, then **Confirm** them. When there is only one and HotERP has nothing to tell you about it, it opens by itself.
 
 For one item alone, **Order** is also in the menu of its row.
 

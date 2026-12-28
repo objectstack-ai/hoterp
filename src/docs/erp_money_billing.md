@@ -15,7 +15,7 @@ Accounts can press **Bill** and **Post**. Only an accounts manager can press **R
 
 1. Open **To Bill** under **Money**. It lists what was delivered and is not billed yet.
 2. Tick lines and press **Bill**, then **Run**. On the list of sales orders, tick orders instead. For one order, open it and press **Bill**, on a phone too.
-3. The new drafts are listed: one for each customer, currency and payment terms. Under them you see what was left out, and why.
+3. The new drafts are listed: one for each customer, currency and payment terms. Under them you see what was left out, and why. When there is only one and nothing was left out, it opens by itself. On the page of an order, the list stands above it: press **Close**.
 4. Open a draft, check it and press **Post**.
 
 Deliveries of several orders to one customer come on one bill. When it is posted, the customer owes its total, and the lines are no longer to bill.
