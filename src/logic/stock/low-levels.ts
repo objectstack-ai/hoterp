@@ -70,6 +70,8 @@ const askedByDrafts = async (ctx: Ctx, places: Place[], items: Map<string, AppRe
     }
     return rows;
   };
+  // Not asked by a draft: what is requested, for `sameDrafts`.
+  for (const line of await rowsAt('erp_purchase_request_line', { open_quantity: { $gt: 0 } }, [])) see(line);
   for (const { object, of, number, where } of DRAFTS) {
     const lines = await rowsAt(object, where, ['line_number', 'unit', of]);
     const units = await unitsOf(ctx, lines.filter((line) => line.unit !== items.get(line.item)!.base_unit).map((line) => line.item));
@@ -81,8 +83,6 @@ const askedByDrafts = async (ctx: Ctx, places: Place[], items: Map<string, AppRe
   }
   for (const order of await rowsAt('erp_work_order', { status: 'draft', first_released_at: null }, ['order_number'], ['product', 'product_warehouse']))
     if (whole(order.quantity) > 0) add(placeOf({ item: order.product, warehouse: order.product_warehouse }), BigInt(whole(order.quantity)) * 100000n, order.order_number, order);
-  // Not asked by a draft: what is requested, for `sameDrafts`.
-  for (const line of await rowsAt('erp_purchase_request_line', { open_quantity: { $gt: 0 } }, [])) see(line);
   return { asked, seen: seen.sort(compare).join() };
 };
 
