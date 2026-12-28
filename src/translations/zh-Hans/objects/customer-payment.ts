@@ -1,6 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { ApproveCustomerPayment, PostCustomerPayment, ProposeReceivables, ReverseCustomerPayment, TakeCustomerPaymentBack } from '../../../actions/index.js';
-import { approve, paymentFields, paymentLists, paymentSections, post, PROPOSE, reverse, REVERSE_PAYMENT, takeApprovalBack, TO_APPROVE } from '../money-words.js';
+import { approve, APPROVED_PAYMENT, paymentFields, paymentLists, paymentSections, post, PROPOSE, reverse, REVERSE_PAYMENT, takeApprovalBack, TO_APPROVE } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
 export const erp_customer_payment: ObjectTranslationData = {
@@ -13,7 +13,7 @@ export const erp_customer_payment: ObjectTranslationData = {
     customer: { label: '客户' },
   },
   _actions: {
-    erp_approve_customer_payment: { ...approve('payment_number', '收款单'), refusals: refusalsOf(ApproveCustomerPayment) },
+    erp_approve_customer_payment: { ...approve('payment_number', '收款单'), ...APPROVED_PAYMENT, refusals: refusalsOf(ApproveCustomerPayment) },
     erp_take_customer_payment_approval_back: { ...takeApprovalBack('payment_number'), refusals: refusalsOf(TakeCustomerPaymentBack) },
     erp_post_customer_payment: { ...post('payment_number', '收款单'), successMessage: '{{ record.payment_number }} 已过账。', refusals: refusalsOf(PostCustomerPayment) },
     erp_reverse_customer_payment: { ...reverse('payment_date', REVERSE_PAYMENT, '收款单'), successMessage: '{{ record.payment_number }} 已由 {{ result.payment_number }} 冲销。', refusals: refusalsOf(ReverseCustomerPayment) },

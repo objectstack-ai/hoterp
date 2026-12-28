@@ -342,8 +342,8 @@ capability adds no right of its own: the table says what the two sets may do. *S
 - **Menu:** Maintenance (overview, maintenance jobs, plans, equipment, equipment groups, standstills, and *Reports*). The
   jobs open at *my maintenance jobs*; all jobs and the calendar are views beside it. The plans open at *coming up*; all
   plans are a view beside it.
-- **Machine page:** runs or stands still since when, under warranty until when and by whom, unfinished jobs, plans with what
-  is due next, the stock movements that name it, readings, past jobs. The page of a job lists its movements the same way. The
+- **Machine page:** runs or stands still since when, under warranty until when and by whom (the supplier's name for whoever
+  reads suppliers, and nothing in its place for everybody else), unfinished jobs, plans with what is due next, the stock movements that name it, readings, past jobs. The page of a job lists its movements the same way. The
   buttons *Report a Fault* and *Enter Reading* are the first two on a phone.
 - **My maintenance jobs** on a phone: machines standing still first, then overdue, then by *planned for*. The steps are ticked on the job.
 - **Calendar** of jobs by *planned for*, for everybody or one person. A job exists only from its days before on; further ahead,
