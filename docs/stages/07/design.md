@@ -7,7 +7,7 @@ this order:
 | Part | What | Card | Rules | Examples |
 |---|---|---|---|---|
 | 7A | Stock summary by period | [#719](https://github.com/objectstack-ai/hoterp/issues/719) | 301 to 320 | EX-07-01 to 20 |
-| 7B | Blanket orders | [#717](https://github.com/objectstack-ai/hoterp/issues/717) | 321 to 340 | EX-07-21 to 60 |
+| 7B | Blanket orders | [#717](https://github.com/objectstack-ai/hoterp/issues/717) | 321 to 340 | EX-07-21 to 60, 181 to 200 |
 | 7C | Approval of documents | [#716](https://github.com/objectstack-ai/hoterp/issues/716) | 341 to 360 | EX-07-61 to 100 |
 | 7D | Converting an item | [#718](https://github.com/objectstack-ai/hoterp/issues/718) | 361 to 380 | EX-07-101 to 140 |
 | 7E | Warehouses in several levels | [#720](https://github.com/objectstack-ai/hoterp/issues/720) | 381 to 400 | EX-07-141 to 180 |
@@ -202,7 +202,7 @@ agreement, gives its prices to the orders, and shows what has been taken of it a
 | `erp_blanket_sales_order_line` | item, description, quantity, unit, base units per unit, base quantity, price, discount, amount, *agreed*, *taken* and *left*; customer, currency, from, through and status (copies, to find it by) |
 | `erp_blanket_sales_order_contract` | the blanket order, file, note |
 | `erp_blanket_purchase_order`, its line and its contract | the same with a supplier |
-| `erp_sales_order_line`, `erp_purchase_order_line`, new fields | the blanket order line it is taken from (optional), its blanket order (a copy, so that the page of the blanket order lists the line), *takes* |
+| `erp_sales_order_line`, `erp_purchase_order_line`, new fields | the blanket order line it is taken from (optional), its blanket order (a copy, so that the page of the blanket order lists the line), the one it named at its last Confirm, *takes* |
 
 Numbers have six digits, as in stage 1. The currency is found as for an order (stage 2, *Documents*). The line also stores its item's base
 unit, and a text to search by, as an order line does.
@@ -247,14 +247,14 @@ The end of the period changes no status and no number. *Left* then says what was
 
 324. **Which line an order line is taken from.** When an order line gets its item, by a person, an import or an action such as Order or
      Copy, and names no blanket order line, the app looks for one: of the order's customer or supplier, in its currency, with that item, on
-     a blanket order that runs on the order date, with something left after what the other lines of the same order that were never confirmed
-     ask of it. Of several it takes the one whose period ends first, then the lower number. How much the line asks for does not matter. The
-     app looks again only when the item is changed. A person can choose another one, or empty the field on a line that is saved; it then
-     stays empty. One that a person chooses is refused at the save unless its blanket order has been confirmed at some time and it has the
-     order's customer or supplier, its currency and the line's item. When the customer or supplier of a draft changes, its lines name none
-     any more, and the app looks again for each as for a new line. A new order date changes no link; Confirm checks it. A line that has been
-     confirmed goes on naming the blanket order line it names. One that names none can be given one on a reopened order; the next Confirm
-     then checks all that it takes.
+     a blanket order that runs on the order date, with something left after what the other lines of the same order ask of it whose link was
+     never confirmed. Of several it takes the one whose period ends first, then the lower number. How much the line asks for does not
+     matter. The app looks again only when the item is changed. A person can choose another one, or empty the field on a line that is saved;
+     it then stays empty. One that a person chooses is refused at the save unless its blanket order has been confirmed at some time and it
+     has the order's customer or supplier, its currency and the line's item. When the customer or supplier of a draft changes, its lines
+     name none any more, and the app does not look again (rule 30). A new order date changes no link; Confirm checks it. A line that has
+     been confirmed goes on naming the blanket order line it named at its last Confirm. One that named none then can be given one on a
+     reopened order, and that one can be changed or emptied until the next Confirm, which checks all that it takes.
 325. **What a line takes.** Confirm of the order sets it to *ordered* less what came back for good (*returned* − *to be replaced*), never
      below zero. Close sets it to *net delivered*, and so does whatever changes *delivered* or *returned* of a closed order afterwards: a
      return, a reversal, and *Scrap* or *Take Back* of pieces from outside (rule 213). The reversal of a return of a confirmed order raises
@@ -266,13 +266,13 @@ The end of the period changes no status and no number. *Left* then says what was
      took, and then it can be deleted.
 326. **Never more than agreed.** Confirm of an order checks each blanket order line of which the order's lines together would take more than
      they do so far. It refuses unless that blanket order runs on the order date, has the order's customer or supplier, its currency and the
-     line's item, and has as much left as the order would take more. The refusal says which it is: not enough left, with the item, the
-     number of the blanket order, what is agreed, what is left and how much more the order would take; the blanket order is being changed,
-     closed or cancelled; the order date is outside its period; or another customer, supplier, currency or item. When not enough is left
-     there are three ways on: a smaller quantity, the rest on a line of its own, or a higher quantity on the blanket order. *May exceed the
-     order by* does not count here. An order that takes no more than before is confirmed whatever has become of the blanket order. What rule
-     35 lets through above the order, what is posted for a closed order, and the reversal of a return, is not refused for this; *taken* can
-     then be above *agreed*, and *left* is 0.
+     line's item, and has as much left as the order would take more. The refusal says which it is and names the number of the blanket order:
+     not enough left, with the item, what is agreed, what is left and how much more the order would take; the blanket order is being
+     changed, closed or cancelled; the order date is outside its period; or another customer, supplier, currency or item. When not enough is
+     left there are three ways on: a smaller quantity, the rest on a line of its own, or a higher quantity on the blanket order. *May exceed
+     the order by* does not count here. An order that takes no more than before is confirmed whatever has become of the blanket order. What
+     rule 35 lets through above the order, what is posted for a closed order, and the reversal of a return, is not refused for this; *taken*
+     can then be above *agreed*, and *left* is 0.
 327. **Price.** On a line that names a blanket order line which runs on the order date and fits by rule 326, its quantity aside, the app
      sets the agreed price and the agreed discount together, before any price of rule 28: when the line comes to name it, when its unit is
      changed, and when it is saved with an empty price. It sets neither when a price is entered in the same save: that price stays, with the
@@ -287,7 +287,7 @@ The end of the period changes no status and no number. *Left* then says what was
      then becomes 0 unless one is entered in the same save. A bill or a stock movement without an order never looks for a blanket order.
 328. **Call Off**, on a confirmed blanket order or on ticked lines, makes one draft order for each blanket order, dated today. The order has
      the customer or supplier, the currency and the warehouse, and otherwise what an order typed today for them gets. Each line has the
-     item, the description, the agreed price and discount, and the link. The quantity is what is left, less what lines that were never
+     item, the description, the agreed price and discount, and the link. The quantity is what is left, less what lines whose link was never
      confirmed, on orders that are a draft or reopened, already ask of it, in the agreed unit or else the base unit, as rule 36 writes it.
      When one line is ticked a quantity in the agreed unit can be typed; more than that is refused, and nothing is made. A blanket order
      that is not confirmed, or whose period today is not in, is passed over and named in the answer, and the others go on. A blanket order
@@ -309,7 +309,8 @@ The end of the period changes no status and no number. *Left* then says what was
 
 A contract has the prices in it. So its files are not in a field of the blanket order, which a stock clerk reads, but in records of their
 own that the clerk does not read, and a blanket order has no panel *Attachments*. Messages name quantities and no prices. *Agreed*, *taken*,
-*left*, *takes*, the copies, the status, the revision and the total are written by the app only.
+*left*, *takes*, the blanket order line named at the last Confirm, the copies, the status, the revision and the total are written by the app
+only.
 
 ### Screens
 
@@ -327,7 +328,9 @@ own that the clerk does not read, and a blanket order has no panel *Attachments*
   confirmed. It says that it is no order for goods.
 - Confirm and Call Off are offered to an AI agent as in stage 1.
 - **Demo data:** *Maple Lane Furniture* gets one with a customer, half taken, and one with a supplier that ends within 30 days.
-- **Manual:** a page *Blanket Orders*, with the three ways on of rule 326, and how a contract is ended early: Close.
+- **Manual:** a page *Blanket Orders*, with the three ways on of rule 326, with what to do when the rest of a line goes on a line of its own
+  (the new line can find the same blanket order again, and names the request only if the person sets it), with lines of one import that do
+  not see each other until Confirm, and how a contract is ended early: Close.
 
 ### Built from metadata
 
@@ -336,22 +339,23 @@ window. The hooks of order lines look for the blanket order line and the price i
 and nothing of it has been measured. To try in the skeleton PR: the field *From Blanket Order*, narrowed by customer, currency, date and
 what is left, in the table of an order and in a form of one line; that a stock clerk gets neither the row nor the file of a contract over
 the API, its download addresses, search, the audit log, an export and MCP; EX-07-43 and *Call Off* pressed twice, on PostgreSQL; an import
-of order lines that find a blanket order; Confirm of 500 lines that name one.
+of order lines that find a blanket order; Confirm of 500 lines that name one; another customer on a draft of 500 such lines.
 
 **Order of writes,** extending that of stages 2, 4, 5 and 6: blanket orders are the last documents of step 2, after the work orders and
 before the inspections and holds: blanket sales orders, then blanket purchase orders, each kind sorted by id. Each is taken by a write that
 changes nothing: on condition that it is confirmed where Confirm of an order takes more of it, and without a condition by everything else,
 also where Close or a posting takes more, which rule 326 does not refuse. Confirm of an order takes those of which its lines take more or
-less than before; so do Close, Cancel and whatever changes *net delivered* of a closed order (rule 325). Only then *left* is read. That
-makes two orders that want the last pieces wait for each other. *Taken* is written with the order lines in step 5. The hook of an order line
-takes no blanket order. Confirm, Reopen, Close and Cancel of a blanket order change its own status first and take no order. Call Off takes
-its blanket orders in the same way, sorted by id, before it reads what is left and what drafts ask for, so a second press waits and finds
-the first draft.
+less than before; so do Close, Cancel, whatever changes *net delivered* of a closed order, and the reversal of a return of a confirmed order
+(rule 325). Only then *left* is read. That makes two orders that want the last pieces wait for each other. *Taken* is written with the order
+lines in step 5. The hook of an order line takes no blanket order. Confirm, Reopen, Close and Cancel of a blanket order change its own
+status first and take no order. Call Off takes its blanket orders in the same way, sorted by id, before it reads what is left and what
+drafts ask for, so a second press waits and finds the first draft.
 
 **For the test kit.** After every test: *taken* of each blanket order line equals the sum of *takes* over the order lines that name it.
 *Takes* is 0 on a line never confirmed and on a cancelled order, *net delivered* on a closed one, and 0 there on a line that was given its
-blanket order line after the last Confirm, and on a confirmed one *ordered* less what had come back for good at its last Confirm, never
-below zero; a reopened order keeps what it had. No confirmed order line names a line with another item.
+blanket order line after the last Confirm, and on a confirmed one *ordered* less what had come back for good at its last Confirm, or right
+after a reversal of a return since then, whichever was least, never below zero; a reopened order keeps what it had. No confirmed order line
+names a line with another item.
 
 ### What changes in earlier stages
 
@@ -361,7 +365,7 @@ below zero; a reopened order keeps what it had. No confirmed order line names a 
 | 29 | Confirm of an order also checks rule 326 |
 | 30 | lines made by Copy look for a blanket order line. A copied line that finds one, or whose original named one, does not keep its price (rule 327); neither does a line that named one when the customer changes |
 | 31 | an order line that takes something of a blanket order is not deleted; it is set to 0 first |
-| 32, 38, 40, 213 | Close and Cancel, and whatever changes *net delivered* of a closed order, *Scrap* and *Take Back* of pieces from outside included, also set *takes* (rule 325) |
+| 32, 38, 40, 213 | Close and Cancel, whatever changes *net delivered* of a closed order, *Scrap* and *Take Back* of pieces from outside included, and the reversal of a return of a confirmed order also set *takes* (rule 325) |
 | 47, 263, 273 | the lines that Order makes look for a blanket order line |
 | 4 and 50 | base unit, decimals and kind of an item cannot change either once a blanket order line names it |
 
@@ -394,8 +398,8 @@ measurements.
 2. The agreed price goes before every other price, as in SAP Business One. When the blanket order changes or ends, orders that are there
    keep theirs. A copy, or a draft that is given to another customer, does not take it along.
 3. An order written by hand finds the blanket order by itself, as in SAP Business One. In Business Central somebody has to enter its number;
-   who forgets it pays the wrong price and *left* is wrong. The price is that a line which found the wrong one of two keeps it after
-   Confirm: what was delivered stays counted there, and only the rest can go on a new line.
+   who forgets it pays the wrong price and *left* is wrong. The drawback: a line which found the wrong one of two keeps it after Confirm;
+   what was delivered stays counted there, and only the rest can go on a new line.
 4. An amount instead of quantities is left out at first.
 5. It is neither demand nor supply, reserves nothing and does not count towards the credit limit. A customer with a contract for a year
    would otherwise be over the limit on the first day.

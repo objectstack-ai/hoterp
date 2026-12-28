@@ -81,14 +81,29 @@ const askedByDrafts = async (ctx: Ctx, places: Place[], items: Map<string, AppRe
   return asked;
 };
 
+/**
+ * What drafts ask for and what is there and on its way. In this order: a draft that is confirmed, submitted or released between the two counts twice,
+ * and one that is withdrawn between the two counts nowhere. So when the drafts have changed, both are read once more, at most five times.
+ */
+const readTogether = async (ctx: Ctx, levels: Place[], items: Map<string, AppRecord<'erp_item'>>, today: string) => {
+  const draftsOf = (some: Awaited<ReturnType<typeof askedByDrafts>>) => new Set([...some].flatMap(([place, { drafts }]) => [...drafts].map((draft) => place + '|' + draft)));
+  let asked = await askedByDrafts(ctx, levels, items);
+  for (let tries = 1; ; tries++) {
+    const stock = await projectedIn(ctx, levels, today);
+    if (tries === 5) return { asked, stock };
+    const after = await askedByDrafts(ctx, levels, items);
+    const [before, now] = [draftsOf(asked), draftsOf(after)];
+    if (before.size === now.size && [...before].every((draft) => now.has(draft))) return { asked, stock };
+    asked = after;
+  }
+};
+
 export const lowLevels = async (ctx: Ctx, ticked: string[], today: string) => {
   const levels = await takeLevels(ctx, ticked);
   const items = await byId(ctx, 'erp_item', levels.map((level) => level.item));
   const warehouses = await byId(ctx, 'erp_warehouse', levels.map((level) => level.warehouse));
   levels.sort((a, b) => compare(items.get(a.item)!.code, items.get(b.item)!.code) || compare(warehouses.get(a.warehouse)!.code, warehouses.get(b.warehouse)!.code));
-  // In this order: a draft that is confirmed or submitted between the two counts twice, and is not ordered again.
-  const asked = await askedByDrafts(ctx, levels, items);
-  const stock = await projectedIn(ctx, levels, today);
+  const { asked, stock } = await readTogether(ctx, levels, items, today);
   return levels.map((level) => {
     const item = items.get(level.item)!;
     const warehouse = warehouses.get(level.warehouse)!;

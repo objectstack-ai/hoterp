@@ -30,7 +30,7 @@ you is not there: it is reported when it is [received](./erp_making_outside_rece
 - **More than 12 hours since Start** are probably a night in between. Enter the minutes yourself.
 - **Only minutes** can be reported too, for work that finished no piece.
 
-**Started by mistake?** **Being Worked On** lists everybody who has started and has not reported yet. Open yours and press **Stop**: the start is
+**Started by mistake?** **Being Worked On**, a view of the **Production Reports**, lists everybody who has started and has not reported yet. Open yours and press **Stop**: the start is
 forgotten, without a report. Production can stop anybody's.
 
 ## When the Pieces Are Inspected

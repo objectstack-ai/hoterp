@@ -4,7 +4,7 @@ import { billingCustomers } from '../costs/customers-bills';
 import { day } from '../fixtures/stock-company';
 import type { User } from '../kit/app';
 import { press } from './press';
-import { openAs } from './sign-in';
+import { openAs, openModule } from './sign-in';
 
 const SHOTS = process.env.SHOTS;
 let room: Awaited<ReturnType<typeof runCosts>>;
@@ -64,6 +64,8 @@ for (const [screen, use] of [['computer', {}], ['phone', phone]] as const)
       await dialog.getByRole('button', { name: 'Close' }).last().click();
 
       await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/`);
+      await openModule(page, 'Costs');
+      await page.getByRole('button', { name: 'Reports', exact: true }).click();
       await page.getByText('Received, Not Billed on a Day', { exact: true }).click();
       await shot(page, 'day');
       await dialog.getByLabel('Day').fill(day(-1));
