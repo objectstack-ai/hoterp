@@ -1,11 +1,26 @@
 import { defineView } from '@objectstack/spec';
+import { ExportRow } from '../objects/export-row.object.js';
 
 /** Card 15 of stage 3 owns this file. */
 export const AccountingExportViews = defineView({
   list: {
     label: 'All Exports', type: 'grid', data: { provider: 'object', object: 'erp_accounting_export' }, sort: [{ field: 'export_number', order: 'desc' }],
     columns: [{ field: 'export_number', link: true }, { field: 'through' }, { field: 'status' }, { field: 'note' }, { field: 'closings' }, { field: 'created_by' }, { field: 'created_at' }],
-    emptyState: { title: 'No exports', message: 'Press Export to collect what was posted for the accounting software.' },
+    emptyState: { title: 'No exports', message: 'Press Make Export to collect what was posted for the accounting software.' },
+  },
+});
+/** The files of all exports, the newest first. An export lists its own on its page. */
+export const ExportFileViews = defineView({
+  list: {
+    label: 'All Files', type: 'grid', data: { provider: 'object', object: 'erp_export_file' }, sort: [{ field: 'created_at', order: 'desc' }],
+    columns: [{ field: 'sheet', link: true }, { field: 'part' }, { field: 'rows' }, { field: 'accounting_export' }],
+  },
+});
+/** Every column that some spreadsheet has. */
+export const ExportRowViews = defineView({
+  list: {
+    label: 'All Rows', type: 'grid', data: { provider: 'object', object: 'erp_export_row' }, sort: [{ field: 'row_number', order: 'asc' }],
+    columns: Object.keys(ExportRow.fields).map((field) => ({ field, ...(field === 'document' ? { link: true } : {}) })),
   },
 });
 export const ExportMatchViews = defineView({
