@@ -1,0 +1,1078 @@
+######## the servers
+OS_PORT=8161 /home/claude/acc/node24/package/bin/node v24.24.0
+OS_PORT=8160 /home/claude/acc/node24/package/bin/node v24.24.0
+OS_PORT=8162 /home/claude/acc/node24/package/bin/node v24.24.0
+
+######## e1.mjs
+EX-02-02
+  ok   confirm [[30],20]
+  ok   10 [[30,10,20,20],40]
+  ok   12 [[30,22,8,8],28,20]
+EX-02-03
+  ok   2 boxes true
+  ok   350 true
+  ok   rows [[1000,750,250],750]
+  ok   draft [[1.25,"XBX"]]
+EX-02-04
+  ok   before [4,4]
+  ok   post true
+  ok   after [[4,4,0,0],[6,4,2,0],0,3]
+EX-02-05
+  ok   two customers refused [true]
+      "Line 2: SO-000005 is an order of SOUTH, and DL-000004 is for NORTH."
+  ok   on hand 10
+EX-02-06
+  ok   4 refused [true]
+      "Line 1: 4 DESK-N4R3Z are too many for SO-000006. 10 are ordered, 7 have been delivered, and at most 3 more can be. Lower the quantity, or ask Sales to change the order."
+  ok   3 true
+  ok   end [[10,10,0,0],10]
+EX-02-07
+  ok   12.963 refused [true,true]
+      "Line 1: 12.963 OIL-N4R45 are too many for PO-000002. 12.345 are ordered, 0.000 have been received, and at most 12.962 more can be. Receive the others as a stock movement, or ask Purchasing to change the order."
+  ok   12.962 true
+  ok   end [0,12.962]
+EX-02-08
+  ok   133 refused [true,true]
+      "Line 1: 133 SCREW-N4R4B are too many for PO-000003. 130 are ordered, 0 have been received, and at most 132 more can be. Receive the others as a stock movement, or ask Purchasing to change the order."
+  ok   100 true
+  ok   33 refused [true,true]
+      "Line 1: 33 SCREW-N4R4B are too many for PO-000003. 130 are ordered, 100 have been received, and at most 32 more can be. Receive the others as a stock movement, or ask Purchasing to change the order."
+  ok   32 true
+EX-02-09
+  ok   6 and 5 refused [true]
+      "Line 1, 2: 11 DESK-N4R4H are too many for SO-000007. 10 are ordered, 0 have been delivered, and at most 10 more can be. Lower the quantity, or ask Sales to change the order."
+  ok   on hand 20
+EX-02-10
+  ok   posted 3
+  ok   end [[10,9,1,1],41]
+EX-02-11
+  ok   draft [600,[[600,"H87"]]]
+  ok   3 boxes refused [true]
+      "Line 1: 750 SCREW-N4R4T are too many for SO-000009. 600 are ordered, 0 have been delivered, and at most 600 more can be. Lower the quantity, or ask Sales to change the order."
+EX-02-12
+  ok   draft [7.571,[[2,"GLL"]]]
+  ok   after [3.785,3.786]
+  ok   second [[3.786,"LTR"]]
+EX-02-13
+  ok   all [40,16,1,23,0]
+EX-02-14
+  ok   sale 3 refused [true,true]
+      "3 DESK-N4R5B cannot leave MAIN-N4R5A: 10 can be used there, and 8 are reserved for SO-000051."
+  ok   transfer 3 refused [true]
+      "3 DESK-N4R5B cannot leave MAIN-N4R5A: 10 can be used there, and 8 are reserved for SO-000051."
+  ok   own use 2 true
+  ok   sample 1 refused [true]
+      "1 DESK-N4R5B cannot leave MAIN-N4R5A: 8 can be used there, and 8 are reserved for SO-000051."
+  ok   end [8,[8],0]
+EX-02-15
+  ok   reserved [8,2]
+  ok   5 refused [true]
+      "5 DESK-N4R5H cannot leave MAIN-N4R5G: 10 can be used there, and 8 are reserved for SO-000052."
+  ok   2 true
+  ok   after 2 [8,[3,0]]
+  ok   8 true
+  ok   end 0
+EX-02-16
+  ok   5 of L1 true
+  ok   5 of L2 refused [true]
+      "5.000 GLUE-N4R5N cannot leave MAIN-N4R5M: 15.000 can be used there, and 15.000 are reserved for SO-000054."
+  ok   end [15,[15],0]
+EX-02-17
+  ok   end [1,15]
+EX-02-18
+  ok   reserved [12,10]
+  ok   scrap true
+  ok   end [[10],10,0]
+EX-02-19
+  ok   count true
+  ok   counted [7,[6,4],-3,true]
+  ok   6 true
+  ok   after 6 [1,-3]
+  ok   4 refused [true]
+      "Not enough DESK-N4R65 in MAIN-N4R64: 4 asked, 1 on hand."
+  ok   1 true
+  ok   end [0,[3,3],-3]
+EX-02-23
+  ok   4 from SHOP true
+  ok   end [[6,4,2,2],10,0,8]
+EX-02-24
+  ok   reversed refused [true,true]
+      "10 DESK-N4R6H cannot leave MAIN-N4R6G: 10 can be used there, and 8 are reserved for SO-000060."
+  ok   again true
+  ok   end [0,[10,0,10]]
+EX-02-25
+  ok   Deliver true
+  ok   one draft [1,[100,2,6],true]
+  ok   again refused [true]
+      "Already on these drafts: DL-000028.
+Not on hand: DESK-N4R6N @ SHOP-N4R6M.
+Nothing on SO-000061 can be delivered now."
+EX-02-26
+  ok   reserved [0,0]
+  ok   draft [[2,"H87"],[1,"H87"]]
+EX-02-27
+  ok   N [8.8,0.044]
+  ok   S [9,0.05]
+  ok   EUR null
+  ok   EUR refused [true]
+      "SO-000066 is not confirmed, because line 1, SCREW-N4R71, has no price. Enter one. Zero is a price too."
+EX-02-28
+  ok   amounts [59.97,1.01,84.25,145.23]
+EX-02-29
+  ok   amounts [101,3.5]
+EX-02-54
+  ok   confirm true
+  ok   end [600,250,2]
+EX-02-55
+  ok   expiry true
+  ok   after [[12],-7,true]
+  ok   1 of L3 refused [true]
+      "1.000 GLUE-N4R7P cannot leave MAIN-N4R7O: 5.000 can be used there, and 12.000 are reserved for SO-000070."
+  ok   scrap true
+  ok   free -7
+  ok   5 of L3 true
+  ok   end [[12,5,7,7],0,-7]
+EX-02-59
+  ok   received, by hand true
+  ok   by hand [[6],2]
+  ok   received, into SHOP true
+  ok   into SHOP [[0],8]
+  ok   received, reopened true
+  ok   reopened [[0],8]
+  ok   received, closed true
+  ok   closed [[0],8]
+  ok   received, expired true
+  ok   expired [[0],0]
+EX-02-60
+  ok   Reserve on a draft refused [true]
+      "SO-000076 is a draft. Confirm it first."
+  ok   Reserve on a reopened one refused [true]
+      "SO-000076 is a draft. Confirm it first."
+  ok   Release true
+  ok   free 10
+  ok   Confirm true
+  ok   end [[0],"by_hand"]
+EX-02-62
+  ok   both posted [true,true]
+  ok   end [[6],4]
+EX-02-63
+  ok   Deliver true
+  ok   one draft [true,3,3]
+EX-02-64
+  ok   Deliver true
+  ok   draft [1,4,null]
+  ok   post true
+  ok   delivered [[4,0],0]
+  ok   the service waits refused [true]
+      "Nothing on SO-000081 can be delivered now: what is open is not on hand."
+EX-02-65
+  ok   prices [0.06,0.05]
+  ok   purchase [8.83261,8.83,null,8.83]
+EX-02-66
+  ok   3 true
+  ok   stays 170
+  ok   SCREW true
+  ok   new [0.05,0.15]
+34 examples, 0 differences
+
+######## e2.mjs
+EX-02-30
+  ok   reopened [10,4,6,6]
+  ok   a delivery refused [true]
+      "Line 1: SO-000085 is being changed. DL-000034 can be posted once the order is confirmed again."
+  ok   3 refused [true,true]
+      "Line 1: 3 DESK-N6GKU is less than the 4 that have already been delivered."
+  ok   7 true
+  ok   end [2,[7,4,3,3],3]
+EX-02-31
+  ok   before [6,0,6,6]
+  ok   after [[10,0,10,8],0]
+EX-02-32
+  ok   delete DESK refused [true]
+      "Line 1 of SO-000087 is not deleted, because DL-000035 names it. Set its quantity to what has been delivered, or to zero."
+  ok   SCREW to OIL refused [true]
+      "Line 2 of SO-000087 has been confirmed, so its item and its warehouse stay. Lower its quantity instead, and add a line for the other one."
+  ok   delete SCREW true
+  ok   confirm true
+  ok   end [100,[4,1,3,3]]
+EX-02-34
+  ok   Cancel refused [true]
+      "SO-000088 is not cancelled, because 2 DESK-N6GLE of line 1 have been delivered. Close it instead."
+  ok   Reverse true
+  ok   reversed [[0,5,3],10]
+  ok   Cancel true
+  ok   cancelled [[0,0],10]
+  ok   Reopen refused [true]
+      "SO-000088 is cancelled, and that is for good. Copy it to order the same again."
+EX-02-35
+    {"[true,false,0,10]":6}
+  ok   nothing else true
+EX-02-36
+  ok   2 back true
+  ok   end [[10,2,0,0,0],12]
+EX-02-37
+  ok   2 back true
+  ok   returned [[10,2,2,2,0],12]
+  ok   2 more true
+  ok   replaced [[12,2,2,0,0],10]
+  ok   9 refused [true]
+      "Line 1: 9 DESK-N6GMQ are too many. DL-000046 moved 10, and 2 of them have been returned already."
+  ok   8 true
+  ok   end [[12,10],0,18]
+EX-02-38
+  ok   the first delivery refused [true]
+      "DL-000051 cannot be reversed, because goods of it were returned with DL-000052. Reverse the return first."
+  ok   the return refused [true]
+      "Line 1: without this return SO-000097 would have 12 DESK-N6GMW, and it may have at most 10. Reverse the document that brought the replacement first. If there is none, the order asks for less now and has to be changed."
+  ok   the replacement true
+  ok   then [12,2]
+  ok   the return true
+  ok   then [10,0,0]
+  ok   the first true
+  ok   end [20,0,10]
+EX-02-39
+  ok   delivered 5
+  ok   3 kg true
+  ok   on hand 6
+  ok   1 pail refused [true,true]
+      "Line 1: 2.500 GLUE-N6GN2 are too many. DL-000057 moved 5.000, and 3.000 of them have been returned already."
+EX-02-40
+  ok   5 refused [true,true]
+      "5 DESK-N6GN8 cannot leave MAIN-N6GN7: 10 can be used there, and 8 are reserved for SO-000099."
+  ok   2 true
+  ok   end [8,10,2,0]
+EX-02-41
+  ok   Reverse true
+  ok   end [[0,0],10]
+  ok   a return refused [true]
+      "Only a posted receipt or delivery is returned. DL-000060 is not one."
+EX-02-42
+  ok   reserved [2,0]
+  ok   end [[2,0],[3.5,0],2,0]
+EX-02-72
+  ok   Return leaves the service out ["sgudO-PjnzopU0ZL"]
+  ok   Reverse true
+  ok   72 [[0,2,0],5,[0,3.5],3,0]
+EX-02-43
+  ok   a movement refused [true,true]
+      "Line 1: ASSEMBLY-N6GNL is a service, and a service is never in stock."
+  ok   a count line refused [true,true]
+      "create erp_stock_count_line {"stocktake":"auRTzU-8AkKrWmx-","item":"r7-ka54rKBYBqU9q","counted_quantity":1}: 400 VALIDATION_ERROR Line 1: ASSEMBLY-N6GNL is a service, and a service is never in stock."
+  ok   a reorder level refused [true,true]
+      "create erp_reorder_level {"item":"r7-ka54rKBYBqU9q","warehouse":"Kutx7Rx49jjjvhSZ","minimum":1,"target":2}: 400 VALIDATION_ERROR ASSEMBLY-N6GNL is a service, and a service is never in stock."
+  ok   its kind refused [true]
+      "ASSEMBLY-N6GNL is on an order or a purchase request, or has moved in stock, so it cannot change between stock and service any more."
+EX-02-43
+  DIFF EX-02-43 stopped got "all[k] is not a function" want "ran to its end"
+EX-02-49
+  ok   T−3 refused [true]
+      "Not enough DESK-N6GNR in MAIN-N6GNQ on 2026-12-24: that day would end with -4."
+  ok   T−1 true
+  ok   end 6
+EX-02-50
+  ok   Reverse true
+  ok   the count refused [true,true]
+      "Count again in MAIN-N6GNW, because its stock was counted or corrected, or a late movement was entered, since: DESK-N6GNX."
+  ok   end 10
+EX-02-51
+  ok   lines [[3,"KGM","L1"],[2,"KGM","L2"]]
+  ok   post true
+  ok   end [5,0]
+EX-02-52
+   createMany {"error":"Invalid createMany request — the body must be a JSON array of record objects","code":"VALIDATION_FAILED","fields":[{"field":"records","code":"invalid_type","message":"Invalid input: expected
+   createMany {"error":"Invalid createMany request — the body must be a JSON array of record objects","code":"VALIDATION_FAILED","fields":[{"field":"records","code":"invalid_type","message":"Invalid input: expected
+   createMany {"error":"Invalid createMany request — the body must be a JSON array of record objects","code":"VALIDATION_FAILED","fields":[{"field":"records","code":"invalid_type","message":"Invalid input: expected
+   createMany {"error":"Invalid createMany request — the body must be a JSON array of record objects","code":"VALIDATION_FAILED","fields":[{"field":"records","code":"invalid_type","message":"Invalid input: expected
+   createMany {"error":"Invalid createMany request — the body must be a JSON array of record objects","code":"VALIDATION_FAILED","fields":[{"field":"records","code":"invalid_type","message":"Invalid input: expected
+   createMany {"error":"Invalid createMany request — the body must be a JSON array of record objects","code":"VALIDATION_FAILED","fields":[{"field":"records","code":"invalid_type","message":"Invalid input: expected
+    501 lines 324 ms
+  ok   501 refused [true,true]
+      "PO-000015 has 501 lines, and an order has at most 500. Put the rest on another order."
+   createMany {"error":"Invalid createMany request — the body must be a JSON array of record objects","code":"VALIDATION_FAILED","fields":[{"field":"records","code":"invalid_type","message":"Invalid input: expected
+   createMany {"error":"Invalid createMany request — the body must be a JSON array of record objects","code":"VALIDATION_FAILED","fields":[{"field":"records","code":"invalid_type","message":"Invalid input: expected
+   createMany {"error":"Invalid createMany request — the body must be a JSON array of record objects","code":"VALIDATION_FAILED","fields":[{"field":"records","code":"invalid_type","message":"Invalid input: expected
+   createMany {"error":"Invalid createMany request — the body must be a JSON array of record objects","code":"VALIDATION_FAILED","fields":[{"field":"records","code":"invalid_type","message":"Invalid input: expected
+   createMany {"error":"Invalid createMany request — the body must be a JSON array of record objects","code":"VALIDATION_FAILED","fields":[{"field":"records","code":"invalid_type","message":"Invalid input: expected
+    500 lines 4856 ms
+  ok   500 true
+EX-02-67
+  ok   inactive customer refused [true]
+      "NORTH is inactive, so SO-000105 cannot be confirmed."
+  ok   inactive item refused [true]
+      "Line 1: DESK-N6GOM is inactive and cannot be ordered."
+  ok   no warehouse refused [true]
+      "Line 1: choose the warehouse for DESK-N6GOF."
+  ok   order date T+1 refused [true]
+      "The date 2026-12-28 is later than today, 2026-12-27."
+  ok   promised before refused [true]
+      "Line 1: DESK-N6GOF cannot be promised on 2026-12-26, because the order is dated 2026-12-27."
+  ok   service with warehouse refused [true]
+      "Line 1: ASSEMBLY-N6GOG is a service and has no warehouse. Remove it from the line."
+  ok   confirmed again true
+EX-02-68
+  ok   4 back true
+  ok   6 refused [true,true]
+      "Line 1: 6 DESK-N6GOY is less than the 10 that have already been delivered."
+  ok   10 true
+  ok   end [10,[10,4,0,0,0]]
+EX-02-69
+  ok   11 true
+  ok   unchanged true
+  ok   open 0
+  ok   9 refused [true]
+      "Line 1: 9 DESK-N6GP4 is less than the 11 that have already been delivered."
+EX-02-70
+  ok   a return refused [true]
+      "Line 1: SO-000114 is being changed. DL-000073 can be posted once the order is confirmed again."
+  ok   reversing refused [true]
+      "Line 1: SO-000114 is being changed. DL-000072 can be reversed once the order is confirmed again."
+  ok   cancel true
+  ok   its draft refused [true]
+      "Line 1: SO-000115 is cancelled. Delete the line."
+EX-02-71
+  ok   with a replacement refused [true]
+      "Line 1: SO-000116 is closed, so nothing is sent for it any more. Reopen and confirm it, or return DESK-N6GPG without a replacement."
+  ok   dated T−1 refused [true]
+      "DL-000075 is dated 2026-12-27. Its return cannot be dated earlier."
+  ok   into SHOP true
+  ok   end [[7,1,0,0,0],3,1]
+EX-02-72
+  DIFF EX-02-72 stopped got "all[k] is not a function" want "ran to its end"
+EX-02-77
+  ok   another item refused [true]
+      "Line 1 orders SCREW-N6GPN, but line 1 of SO-000117, which it is for, asks for DESK-N6GPM."
+EX-02-79
+  ok   Order true
+  ok   by hand 100, so 210 [100,210]
+EX-02-98
+  ok   one draft [310]
+  ok   the other is told [true]
+26 examples, 2 differences
+
+######## e3.mjs
+EX-02-83
+  ok   round 1 [[true,true],[10,6],0]
+  ok   round 2 [[true,true],[10,6],0]
+  ok   round 3 [[true,true],[10,6],0]
+  ok   round 4 [[true,true],[10,6],0]
+  ok   round 5 [[true,true],[10,6],0]
+EX-02-85
+  ok   2 back true
+  ok   8 true
+  ok   with 8 [2,0]
+  ok   the reversal refused [true]
+      "Line 1: without this return SO-000128 would have 10 DESK-N97X0, and it may have at most 8. Reverse the document that brought the replacement first. If there is none, the order asks for less now and has to be changed."
+  ok   7 refused [true]
+      "Line 1: 7 DESK-N97X0 is less than the 8 that have already been delivered."
+EX-02-87
+  ok   2 back true
+  ok   the reversal refused [true,true]
+      "2 DESK-N97X6 cannot leave MAIN-N97X5: 12 can be used there, and 12 are reserved for SO-000130."
+  ok   again true
+  ok   end [10,0,10]
+EX-02-89
+  ok   open [2,0,2]
+  ok   confirm true
+  ok   end [[2],2,4,2]
+EX-02-92
+  ok   return true
+  ok   replacement true
+  ok   A [[[6,6,0],[4,4,0],[6,6,0]],"when_confirmed"]
+  ok   return true
+  ok   replacement true
+  ok   B [[[8,6,2],[6,6,0],[8,6,2]],"when_confirmed"]
+EX-02-93
+  ok   4 from SHOP refused [true,true]
+      "4 DESK-N97XU cannot leave SHOP-N97XT: 4 can be used there, and 4 are reserved for SO-000135."
+  ok   nothing changes [[6,4],4]
+EX-02-96
+  ok   delete refused [true]
+      "Line 2 of SO-000136 is not deleted, because DL-000087 names it. Set its quantity to what has been delivered, or to zero."
+  ok   confirm true
+  ok   96 [2,[0,0],3,[5,5]]
+EX-02-111
+  ok   SCREW to OIL refused [true]
+      "Line 2 of SO-000136 has been confirmed, so its item and its warehouse stay. Lower its quantity instead, and add a line for the other one."
+  ok   confirm true
+  ok   111 [3,[4,4],6,0]
+  ok   the copy [[4,true]]
+EX-02-97
+  ok   Deliver true
+  ok   drafts [[2,3],[4],[5]]
+EX-02-99
+  ok   return true
+  ok   receipt of the 2 true
+  ok   without an order refused [true]
+      "Line 1: DESK-N97YE is inactive and cannot be received."
+  ok   a new purchase order refused [true]
+      "Line 1: DESK-N97YE is inactive and cannot be ordered."
+  ok   end 3
+EX-02-100
+  ok   reserved [0]
+  ok   a clerk refused [true]
+      "Line 1: batch L1 of GLUE-N97YK expired on 2026-12-26. Only a stock manager still posts an issue of it that is dated back."
+  ok   a manager true
+  ok   dated T refused [true]
+      "Line 1: batch L1 of GLUE-N97YK expired on 2026-12-26. After that day it can only be scrapped or returned to the supplier."
+  ok   end [3,[2,1]]
+EX-02-101
+  ok   confirm true
+  ok   A [1800,1800]
+  ok   confirm true
+  ok   B [800,1880,1080,0,6]
+EX-02-102
+  ok   180 true
+  ok   185 refused [true]
+      "A record with the same “Item”, “Unit”, “Currency”, “Customer Key”, “Valid From” already exists"
+  ok   185 for NORTH true
+EX-02-103
+  ok   other refused [true,true]
+      "3 DESK-N97Z8 cannot leave MAIN-N97Z7: 10 can be used there, and 8 are reserved for SO-000146."
+  ok   scrap true
+  ok   end [7,[8],-1]
+EX-02-104
+  ok   end [["reversed","reversal","posted","posted"],[3,1,0,2],8]
+EX-02-105
+  ok   A count true
+  ok   A reversed true
+  ok   B count true
+  ok   B delivery true
+  ok   B [8,true]
+  ok   C count true
+  ok   C delivery true
+  ok   C [8,false]
+  ok   A [10,true]
+EX-02-107
+  ok   reserved [[7,3],0]
+  ok   1 and 3 refused [true]
+      "4 DESK-N9802 cannot leave MAIN-N9801: 10 can be used there, and 9 are reserved for SO-000151, SO-000152."
+  ok   only the 1 true
+  ok   end [9,[6,3],0]
+EX-02-108
+  ok   count true
+  ok   return true
+  ok   replacement true
+  ok   end [[7,6,4,-3],[5,4,4,-3],[7,6,4,-3]]
+EX-02-109
+  ok   C true
+  ok   C [4,[4]]
+  ok   D true
+  ok   D [0,[6,0],6]
+EX-02-110
+  ok   returned [4,[4]]
+  ok   reversed true
+  ok   back [6,[6],0]
+  ok   NORTH [0]
+EX-02-111
+  DIFF EX-02-111 stopped got "all[k] is not a function" want "ran to its end"
+EX-02-112
+  ok   empty true
+  ok   no date null
+  ok   T−1 refused [true]
+      "Line 1: DESK-N980W cannot be promised on 2026-12-26, because the order is dated 2026-12-27."
+  ok   only a zero refused [true]
+      "Every line of SO-000159 is zero. Enter a quantity on at least one, or cancel the order."
+  ok   a new line of 0 refused [true]
+      "Line 2: the quantity of DESK-N980W is zero. Enter one, or delete the line. Only a line that was confirmed before may be zero."
+EX-02-113
+  ok   the hours true
+  ok   goods and hours refused [true]
+      "Line 1: DESK-N9812 leaves the warehouse, so a stock clerk or a stock manager posts DL-000107."
+EX-02-114
+  ok   Receive true
+  ok   receipts [3,[[2,"MAIN"],[3,"SHOP"],[5,"MAIN"]]]
+  ok   Deliver true
+  ok   deliveries [[2],[1,5],2]
+EX-02-115
+  ok   first [2,8]
+  ok   then [[6,4],0]
+EX-02-116
+  ok   Deliver true
+  ok   second draft [500,"H87"]
+  ok   first true
+  ok   then 500
+  ok   second true
+  ok   end [[1000,0],0]
+EX-02-117
+  ok   drafts [[3],[4,3]]
+  ok   A again refused [true,true]
+      "Already on these drafts: DL-000113.
+3 DESK-N981U in MAIN-N981T is reserved for SO-000166.
+Nothing on SO-000167 can be delivered now."
+  ok   B refused [true,true]
+      "Already on these drafts: DL-000113.
+3 DESK-N981U in MAIN-N981T is reserved for SO-000166.
+Nothing on SO-000168 can be delivered now."
+  ok   post true
+  ok   post true
+  ok   end [0,1,2]
+EX-02-118
+  ok   the reversal true
+  ok   then [[11,0],0,19]
+  ok   11 refused [true,true]
+      "Line 1: 11 DESK-N9820 are too many for SO-000170. 10 are ordered, 0 have been delivered, and at most 10 more can be. Lower the quantity, or ask Sales to change the order."
+  ok   end [19,[10]]
+EX-02-119
+  ok   received true
+  ok   received [[3],3]
+  ok   expiry true
+  ok   corrected [[3],0]
+  ok   both refused [true]
+      "3.000 GLUE-N9826 cannot leave MAIN-N9825: 3.000 can be used there, and 3.000 are reserved for SO-000171."
+  ok   only L1 true
+  ok   end [3,3,[3],0]
+  ok   received true
+  ok   still good true
+  ok   still good [0,[0]]
+EX-02-120
+  ok   no price [null,0]
+  ok   the copy [2.5,25]
+  ok   confirm true
+  ok   end [2.5,30,30,2,2]
+EX-02-121
+  ok   until Confirm 600
+  ok   confirm true
+  ok   A [750,[[3,"XBX"]],2]
+  ok   until Confirm 600
+  ok   confirm true
+  ok   B [800,[[800,"H87"]],2]
+EX-02-122
+  ok   codes [[["M-100",null],["M-100",null],["M-200",null]],2]
+  ok   the copy ["M-200",null]
+31 examples, 1 differences
+
+######## own.mjs
+EXAMPLE A
+  ok   stock true
+  ok   A amounts [90.31,144.39,234.7]
+  ok   A confirm true
+  ok   A reserved [[168,100,168],[106.68,106.68,106.68]]
+  ok   A deliver true
+  ok   A draft 1 [[100,"H87"],[3.5,"XRO"]]
+   pressed again: Already on these drafts: DL-000121.
+Nothing on SO-000177 can be delivered now.
+  ok   A no second draft 2
+  ok   edit true
+  ok   edit true
+  ok   A post 1 true
+  ok   A after 1 [[96,72,4],[38.1,68.58,68.58],4,68.58,"partly"]
+  ok   in true
+EXAMPLE B
+  ok   confirm true
+  ok   confirm true
+  ok   confirm true
+  ok   B after confirms [15,8,0,0]
+  ok   B issue of 1 refused [true,true,true]
+      "1 LAMP-1Q9Z2L cannot leave MAIN-1Q9Z2K: 23 can be used there, and 23 are reserved for SO-000188, SO-000185."
+  ok   reopen true
+  ok   edit true
+  ok   B reopened keeps [15,8,0,0]
+  ok   confirm true
+  ok   B lowered [[11,8,0,4],2]
+EXAMPLE C
+  ok   C amount 27.78
+  ok   confirm true
+  ok   C1 [60,60]
+  ok   post true
+  ok   C1 delivered [[24,36],76]
+  ok   reopen true
+  ok   pack holds 10 true
+  ok   4 packs true
+  ok   confirm 2 true
+  ok   C2 [[48,24,24,22.23],[30,5.5,16.5],38.73,2]
+  ok   deliver true
+  ok   C3 draft [[24,"H87"],[3,"XPK"]]
+  ok   delete true
+  ok   reopen true
+  ok   C4 one pack refused [true,true]
+      "Line 1: 12 BOLT-1Q9Z2O is less than the 24 that have already been delivered."
+  ok   C4 revision 2
+  ok   piece true
+  ok   C5 price of a piece [0.55]
+  ok   pack true
+  ok   C5 price of a pack [5.5]
+  ok   C5 20 are fewer than 24 refused [true,true]
+      "Line 1: 20 BOLT-1Q9Z2O is less than the 24 that have already been delivered."
+  ok   3 packs true
+  ok   confirm 3 true
+  ok   C6 [[30,6,6,14.44],3,30.94]
+EXAMPLE D
+  ok   deliver true
+  ok   C7 draft [[0.6,"XPK"],[3,"XPK"]]
+  ok   post true
+  ok   D amount [107.77]
+  ok   C7 ["all",40,0]
+  ok   confirm true
+  ok   post 50 true
+  ok   receive true
+  ok   D1 draft [37.3]
+  ok   D1 43.9 refused [true,true]
+      "Line 1: 43.9 CABLE-1Q9Z2R are too many for PO-000048. 87.3 are ordered, 50.0 have been received, and at most 43.8 more can be. Receive the others as a stock movement, or ask Purchasing to change the order."
+  ok   D1 43.8 true
+  ok   D1 [[93.8,0],"all"]
+  ok   return true
+  ok   D2 post the return true
+  ok   D2 [[10,10,3.5],"partly",83.8]
+  ok   2 % true
+  ok   D3 reversing the return refused [true]
+      "Line 1: without this return PO-000048 would have 93.8 CABLE-1Q9Z2R, and it may have at most 89.0. Reverse the document that brought the replacement first. If there is none, the order asks for less now and has to be changed."
+  ok   receive true
+  ok   D4 draft [3.5]
+  ok   D4 5.3 refused [true,true]
+      "Line 1: 5.3 CABLE-1Q9Z2R are too many for PO-000048. 87.3 are ordered, 83.8 have been received, and at most 5.2 more can be. Receive the others as a stock movement, or ask Purchasing to change the order."
+  ok   D4 5.2 true
+  ok   D4 [[99,10,0],"all",89]
+  ok   D5 reversing the return refused [true]
+      "Line 1: without this return PO-000048 would have 99.0 CABLE-1Q9Z2R, and it may have at most 93.8. Reverse the document that brought the replacement first. If there is none, the order asks for less now and has to be changed."
+EXAMPLE E
+  ok   confirm true
+  ok   E1 [0,0,0,20,12,"nothing",12,0]
+  ok   deliver true
+  ok   post true
+  ok   E2 [12,0,0,8,0,"partly",0,0]
+  ok   return true
+  ok     line true
+  ok   E3 post the return of 3 true
+  ok   return true
+  ok     line true
+  ok   E3 post the return of 2 true
+  ok   E3 [12,5,3,11,0,"partly",0,5]
+  ok   return true
+  ok     line true
+  ok   E4 8 more back refused [true,true]
+      "Line 1: 8 CHAIR-1Q9Z2U are too many. DL-000128 moved 12, and 5 of them have been returned already."
+  ok   E5 reversing the delivery refused [true]
+      "DL-000128 cannot be reversed, because goods of it were returned with DL-000129, DL-000130. Reverse the return first."
+EXAMPLE F
+  ok   F ACME 2026-12-20 3 XBO [17,51]
+  ok   F ACME 2026-07-01 3 XBO [16.35803,49.07]
+  ok   F ACME 2026-02-15 3 XBO [17.80863,53.43]
+  ok   F BETA 2026-12-20 3 XBO [17.5,52.5]
+  ok   F BETA 2026-12-20 4.5 LTR [7.12345,32.06]
+  ok   F BETA 2026-05-01 4 XBO [17.80863,62.51]
+  ok   F EUR [null,null]
+  ok   F EUR confirm refused [true,true]
+      "SO-000210 is not confirmed, because line 1, PAINT-1Q9Z2X, has no price. Enter one. Zero is a price too."
+  ok   F JPY [[3666],[1],3667]
+  ok   F KWD [[2.469],[0.001],2.47]
+  ok   F MILL [[11.25,22.5],[null,null],22.5]
+  ok   F MILL confirm true
+  ok   F NORTH [11.111,44.44]
+EXAMPLE H
+  ok   stock true
+  ok   confirm X true
+  ok   confirm Y true
+  ok   H1 [58.25,[37.5],[20.75]]
+  ok   deliver true
+  ok   H2 draft [[3,"XSA",null]]
+  ok   fill true
+  ok   H2 filled [[8.25,"KGM","YQARuOO9vwuQc0wX","1.000000000000000000000000000000"],[20,"KGM","JNas6Juks74WR0cE","2.000000000000000000000000000000"],[9.25,"KGM","HmF-1rgZpWw30umZ","3.000000000000000000000000000000"]]
+  ok   H3 issue of 1 refused [true,true,true]
+      "1.000 YEAST-1Q9Z33 cannot leave MAIN-1Q9Z32: 58.250 can be used there, and 58.250 are reserved for SO-000213, SO-000214."
+  ok   H3 scrap true
+  ok   H3 reservations [[37.5],[20.75]]
+  ok   H4 post true
+  ok   H4 [[0,0],20.75,[20.75]]
+  ok   return true
+  ok     del true
+  ok     del true
+  ok     2.5 true
+  ok   H5 post true
+EXAMPLE I
+  ok   confirm true
+  ok   confirm true
+  ok   I0 [0,0,0]
+  ok   9 true
+  ok   I1 [9,9,0]
+  ok   11 true
+  ok   I2 [20,14,6]
+  ok   I3 issue of 7 refused [true,true]
+      "7 DOOR-1Q9Z36 cannot leave MAIN-1Q9Z35: 20 can be used there, and 14 are reserved for SO-000215."
+  ok   return true
+  ok   I4 post true
+  ok   I4 [12,12,0]
+  ok   8 true
+  ok   I5 [[20,14,6],[28,8,8,0],"all","by_hand"]
+EXAMPLE J
+  ok   J amount [84.7]
+  ok   confirm true
+  ok   confirm true
+  ok   confirm true
+   Deliver: {"drafts":[{"id":"yWMCzVdnggWiBoys","number":"DL-000135","party":"ACME-1Q9Z3C","warehouse":"MAIN-1Q9Z39","lines":3}],"succeeded":["pCg8Ht6UXs1vcvnD","heaTtzOLfYWfNc8p","cfvII1c9nhWXfqhm"],"failed":[{"id":"3YT6uptfw2aON3lv","message":"Already on these drafts: DL-000134, DL-000135. The rest is reserved for SO-000216."}]}
+  ok   J one draft [1,[10,2,1.75,null]]
+  ok   J R is named true
+  ok   post true
+  ok   post true
+  ok   J end [0,[5],"all","partly"]
+EXAMPLE K
+  ok   confirm true
+  ok   confirm true
+  ok   K 4 refused [true,true]
+      "4 SHELF-1Q9Z3E cannot leave SHOP-1Q9Z3D: 5 can be used there, and 2 are reserved for SO-000220."
+  ok   K 3 true
+  ok   K [2,[3,3,3],3]
+EXAMPLE L
+  ok   confirm true
+  ok   5 true
+  ok   L1 [[4,4],[4,4],"partly","confirmed"]
+  ok   L1 cancel refused [true]
+      "SO-000221 is not cancelled, because 5 STOOL-1Q9Z3H of line 1 have been delivered. Close it instead."
+  ok   close true
+  ok   L2 closed [[0,0],[0,0],"partly","closed"]
+  ok   reopen true
+  ok   L2 reopened [[4,0],[4,0],"partly","draft"]
+  ok   L2 delivery for it refused [true]
+      "Line 1: SO-000221 is being changed. DL-000138 can be posted once the order is confirmed again."
+  ok   zero true
+  ok   confirm true
+  ok   L3 [[[4,4],[0,0],"partly","confirmed"],[0],2]
+  ok   copy true
+   the copy: {"status":"draft","rev":"0.000000000000000000000000000000","date":"2026-12-27T00:00:00.000Z","first":null} [{"q":9,"p":12.5,"promised_on":null,"o":0,"d":0,"confirmed":false}]
+  ok   L4 [1,9,12.5,null,"draft","2026-12-27"]
+  ok   L5 post true
+  ok   L5 "all"
+  ok   H5 [[23.25,25],23.25]
+  ok   B job 1 [11,8,4,0]
+  ok   E6 [12,5,3,11,11,"partly",30,5]
+  ok   A after the job [[72],52]
+  ok   deliver Y true
+  ok   H6 [[23.25,"KGM"]]
+  ok   deliver true
+  ok   A deliver 2 true
+  ok   A draft 2 [[3,"XBX"],[2.25,"XRO"]]
+  ok   A post 2 true
+  ok   A end [[168,0,0],[106.68,0,0],52,0,"all"]
+  ok   post true
+  ok   E7 Deliver wrote [11]
+  ok   E7 [21,5,3,2,2,"partly",21,5]
+  ok   E8 reversing the return refused [true]
+      "Line 1: without this return SO-000203 would have 21 CHAIR-1Q9Z2U, and it may have at most 20. Reverse the document that brought the replacement first. If there is none, the order asks for less now and has to be changed."
+  ok   deliver true
+  ok   post true
+  ok   E9 [23,5,3,0,0,"all",19,5]
+  ok   close true
+  ok   return true
+  ok     line true
+  ok   E10 replacement on a closed order refused [true]
+      "Line 1: SO-000203 is closed, so nothing is sent for it any more. Reopen and confirm it, or return CHAIR-1Q9Z2U without a replacement."
+  ok   E11 without true
+  ok   E11 [23,6,3,0,0,"all",19,6]
+  ok   B job 2 [11,9,9,0]
+  ok   close true
+  ok   B closed [11,0,9,9]
+  ok   confirm true
+  ok   B by hand [0]
+  ok   reserve true
+  ok   B reserve [[5],"when_confirmed",4]
+  ok   scrap true
+  ok   B after scrap [{"usable":22,"reserved":25,"free":-3},[11,0,9,-3]]
+   beyond: {"beyond":[{"item":"LAMP-1Q9Z2L","warehouse":"MAIN-1Q9Z2K","usable":"22","reserved":"25","orders":["SO-000189","SO-000185","SO-000225"]}]}
+  ok   B the list names S3, S1, S4 in this order true
+  ok   release true
+  ok   B released [2,"by_hand"]
+  ok   reserve true
+  ok   B reserved again [[2,5],0]
+   beyond now: {"beyond":[]}
+0 differences
+
+######## e1.mjs, waiting for the sharing out
+EX-02-20
+EX-02-21
+  ok   both [8,2,0]
+  ok   Release [0,2,8]
+  ok   Reserve [0,5,5]
+EX-02-22
+EX-02-56
+  ok   8 true
+  ok   received [[0,6],2]
+EX-02-57
+EX-02-58
+  ok   dates true
+  ok   end [0,5]
+  ok   end [5,1]
+  ok   end [[4,0],1]
+  ok   the job [0,5,5]
+  ok   the job [[2,6],0]
+  ok   after the job [[3,4,0,3],0]
+  ok   left reopened [[0,5],1]
+  ok   Reserve N [5,5,0]
+6 examples, 0 differences
+
+######## e2.mjs, the same
+EX-02-33
+  ok   before [3,3]
+  ok   closed [[0,0],3]
+  ok   end [2,[10,7,3,3]]
+1 examples, 0 differences
+
+######## e3.mjs, the same
+EX-02-61
+EX-02-81
+  ok   the item changes true
+  ok   confirm true
+EX-02-86
+  ok   8 received true
+  ok   81 [[0],8,8,0]
+EX-02-106
+EX-02-88
+  ok   2 back true
+EX-02-91
+  ok   count true
+  ok   third [[0],-3]
+  ok   reserved [3]
+EX-02-106
+  DIFF EX-02-106 stopped got "all[k] is not a function" want "ran to its end"
+  ok   5 true
+  ok   after [[5,0],5,5]
+  ok   the delivery true
+  ok   the job [5]
+  ok   the job [[1],0]
+  ok   before [[6],[8]]
+  ok   before [[2,10],0]
+  ok   the reversal true
+  ok   end [10,[0,0],[10],0]
+  ok   2 back to MILL refused [true,true]
+      "2 DESK-4Q9Z2O cannot leave MAIN-4Q9Z2N: 8 can be used there, and 8 are reserved for SO-000223."
+  ok   106 [8,0,[6]]
+  ok   end [[10,4,6,6],10,4]
+6 examples, 1 differences
+
+######## roles.mjs
+== objects
+  ok   Employee: purchase_order "nothing"
+  ok   Sales: purchase_order "r"
+  ok   Purchasing: purchase_order "rcudo"
+  ok   Stock Clerk: purchase_order "r"
+  ok   Stock Manager: purchase_order "r"
+  ok   Master Data Keeper: purchase_order "nothing"
+  ok   HotERP Administrator: purchase_order "rcudo"
+  ok   Employee: purchase_receipt "nothing"
+  ok   Sales: purchase_receipt "r"
+  ok   Purchasing: purchase_receipt "rcuo"
+  ok   Stock Clerk: purchase_receipt "rcuo"
+  ok   Stock Manager: purchase_receipt "rcudo"
+  ok   Master Data Keeper: purchase_receipt "nothing"
+  ok   HotERP Administrator: purchase_receipt "rcudo"
+  ok   Employee: sales_order "nothing"
+  ok   Sales: sales_order "rcudo"
+  ok   Purchasing: sales_order "r"
+  ok   Stock Clerk: sales_order "r"
+  ok   Stock Manager: sales_order "r"
+  ok   Master Data Keeper: sales_order "nothing"
+  ok   HotERP Administrator: sales_order "rcudo"
+  ok   Employee: delivery "nothing"
+  ok   Sales: delivery "rcuo"
+  ok   Purchasing: delivery "r"
+  ok   Stock Clerk: delivery "rcuo"
+  ok   Stock Manager: delivery "rcudo"
+  ok   Master Data Keeper: delivery "nothing"
+  ok   HotERP Administrator: delivery "rcudo"
+  ok   Employee: supplier_item "nothing"
+  ok   Sales: supplier_item "nothing"
+  ok   Purchasing: supplier_item "rcudo"
+  ok   Stock Clerk: supplier_item "r"
+  ok   Stock Manager: supplier_item "r"
+  ok   Master Data Keeper: supplier_item "r"
+  ok   HotERP Administrator: supplier_item "rcudo"
+  ok   Employee: sales_price "nothing"
+  ok   Sales: sales_price "r"
+  ok   Purchasing: sales_price "nothing"
+  ok   Stock Clerk: sales_price "nothing"
+  ok   Stock Manager: sales_price "nothing"
+  ok   Master Data Keeper: sales_price "rcudo"
+  ok   HotERP Administrator: sales_price "rcudo"
+  ok   Employee: customer "nothing"
+  ok   Sales: customer "r"
+  ok   Purchasing: customer "r"
+  ok   Stock Clerk: customer "r"
+  ok   Stock Manager: customer "r"
+  ok   Master Data Keeper: customer "rcudo"
+  ok   HotERP Administrator: customer "rcudo"
+  ok   Employee: supplier "nothing"
+  ok   Sales: supplier "r"
+  ok   Purchasing: supplier "r"
+  ok   Stock Clerk: supplier "r"
+  ok   Stock Manager: supplier "r"
+  ok   Master Data Keeper: supplier "rcudo"
+  ok   HotERP Administrator: supplier "rcudo"
+  ok   Employee: customer_address "nothing"
+  ok   Sales: customer_address "rcu"
+  ok   Purchasing: customer_address "r"
+  ok   Stock Clerk: customer_address "r"
+  ok   Stock Manager: customer_address "r"
+  ok   Master Data Keeper: customer_address "rcudo"
+  ok   HotERP Administrator: customer_address "rcudo"
+== buttons
+  ok   erp_sales_order erp_confirm_sales_order [["adm","sales"],[]]
+  ok   erp_sales_order erp_reopen_sales_order [["adm","sales"],[]]
+  ok   erp_sales_order erp_close_sales_order [["adm","sales"],[]]
+  ok   erp_sales_order erp_cancel_sales_order [["adm","sales"],[]]
+  ok   erp_sales_order erp_copy_sales_order [["adm","sales"],[]]
+  ok   erp_sales_order erp_reserve_stock [["adm","man","sales"],[]]
+  ok   erp_sales_order erp_release_stock [["adm","man","sales"],[]]
+  ok   erp_sales_order erp_deliver [["adm","clerk","man","sales"],[]]
+  ok   erp_purchase_order erp_confirm_purchase_order [["adm","buy"],[]]
+  ok   erp_purchase_order erp_reopen_purchase_order [["adm","buy"],[]]
+  ok   erp_purchase_order erp_close_purchase_order [["adm","buy"],[]]
+  ok   erp_purchase_order erp_cancel_purchase_order [["adm","buy"],[]]
+  ok   erp_purchase_order erp_copy_purchase_order [["adm","buy"],[]]
+  ok   erp_purchase_order erp_receive [["adm","buy","clerk","man"],[]]
+  ok   erp_delivery erp_post_delivery [["adm","clerk","man"],[]]
+  ok   erp_delivery erp_reverse_delivery [["adm","man"],[]]
+  ok   erp_delivery erp_return_delivery [["adm","clerk","man","sales"],[]]
+  ok   erp_purchase_receipt erp_post_receipt [["adm","clerk","man"],[]]
+  ok   erp_purchase_receipt erp_reverse_receipt [["adm","man"],[]]
+  ok   erp_purchase_receipt erp_return_receipt [["adm","buy","clerk","man"],[]]
+  ok   erp_item erp_stock_by_warehouse [["adm","buy","clerk","man","sales"],[]]
+  ok   erp_item erp_item_reserved_beyond_stock [["adm","buy","clerk","man","sales"],[]]
+  ok   Sales posts a delivery of services only "yes"
+  ok   erp_sales_order_line erp_change_sales_dates (ticked) ["adm","sales"]
+  ok   erp_sales_order_line erp_deliver_lines (ticked) ["adm","clerk","man","sales"]
+  ok   erp_sales_order_line erp_release_lines (ticked) ["adm","man","sales"]
+  ok   erp_purchase_order_line erp_change_purchase_dates (ticked) ["adm","buy"]
+  ok   erp_purchase_order_line erp_receive_lines (ticked) ["adm","buy","clerk","man"]
+  ok   erp_reorder_level erp_order_low_stock (ticked) ["adm","buy"]
+  ok   Reserved beyond Stock over the list ["adm","buy","clerk","man","sales"]
+== written by the app only
+  ok   sales on sales_order_line: 10 fields true
+  ok   sales on sales_order: 6 fields true
+  ok   sales on purchase_order_line: 6 fields true
+  ok   sales on purchase_order: 3 fields true
+  ok   buy on sales_order_line: 10 fields true
+  ok   buy on sales_order: 6 fields true
+  ok   buy on purchase_order_line: 6 fields true
+  ok   buy on purchase_order: 3 fields true
+  ok   adm on sales_order_line: 10 fields true
+  ok   adm on sales_order: 6 fields true
+  ok   adm on purchase_order_line: 6 fields true
+  ok   adm on purchase_order: 3 fields true
+  ok   owner on sales_order_line: 10 fields true
+  ok   owner on sales_order: 6 fields true
+  ok   owner on purchase_order_line: 6 fields true
+  ok   owner on purchase_order: 3 fields true
+  ok   clerk on sales_order_line: 10 fields true
+  ok   clerk on sales_order: 6 fields true
+  ok   clerk on purchase_order_line: 6 fields true
+  ok   clerk on purchase_order: 3 fields true
+  ok   a new order with a status of its own ["draft","nothing",0,0]
+  ok   a new line that says it holds stock [0,0]
+0 differences
+
+######## leaks.mjs
+sales total 13041.53 purchase total 8177.03
+patterns /4[,.]?713[.]?(37|41)|13[,.]?041\.?|(?<![\d.])7\.77\b/ /2[,.]?819[.]?(53|57)|8[,.]?177\.|(?<![\d.])3\.33\b/ true true
+answers by person {"emp":{"200":17,"400":32,"403":59,"404":13,"undefined":24},"clerk":{"200":44,"400":36,"403":28,"404":13,"undefined":24},"man":{"200":59,"400":36,"403":13,"404":13,"undefined":24},"costs":{"200":47,"400":36,"403":25,"404":13,"undefined":24},"keep":{"200":19,"400":32,"403":57,"404":13,"undefined":24},"sales":{"200":52,"400":36,"403":20,"404":13,"undefined":24},"buy":{"200":51,"400":36,"403":21,"404":13,"undefined":24},"adm":{"200":64,"400":36,"403":8,"404":13,"undefined":24}}
+those who may see them do: 31 doors for Sales, 29 for Purchasing
+  ok   leaks 0
+1192 doors tried
+
+######## races.mjs
+  ok   forty orders of 3 at once, 50 there: reserved {"[40,50,0]":10} true
+  ok   ten deliveries of 3 for an order of 10: posted, delivered, on hand {"[3,9,41]":10} true
+  ok   ten receipts of 3 for an order of 10 {"[3,9,9]":10} true
+  ok   the same delivery posted by five people {"[1,2,8]":10} true
+  ok   Reopen against posting a delivery: reopened, posted, delivered, on hand {"[true,false,0,10]":10} true
+  ok   forty confirm and forty deliver two goods in opposite order: confirmed, posted, more reserved than there {"[20,20,false]":10} true
+  ok   a receipt that reserves a batch for one order, Confirm of another, an issue of another batch: N reserved, S + issued, free {"[true,true,10,6,0]":10} true
+  ok   Order pressed by three people at once: drafts, quantity, told which {"[1,310,2]":10} true
+  ok   an order line deleted while a delivery line is saved for it: line there, delivery line there, names a line that is there or nothing; the draft without one is refused {"[false,true,false,null]":10} true
+  ok   two people save lines of one draft order: the total is the sum {"[[true,true,true],true]":10} true
+  ok   two receipts for one order at once: posted, reserved, free {"[2,6,4]":10} true
+  ok   ten returns of 3 of one delivery of 10: posted, returned, on hand {"[3,9,9]":10} true
+  ok   a return and the reversal of its delivery: one of them {"[false,true,10]":10} true
+  ok   Confirm by five people: once, revision {"[1,1,4]":10} true
+  ok   Reserve on four orders and an issue at once: reserved + issued ≤ there {"[20,0]":10} true
+   the storm: 40 people, done 344 refused 32 {"# # cannot leave #: # can be used there, and # are reserved for #, #, ":32}
+  ok   no answer but a yes or a refusal in words []
+0 differences 743 s
+
+######## the scripts of stage 1
+roles exit 0 40s ok=0 DIFF=0
+old exit 0 76s ok=109 DIFF=0
+old2 exit 0 14s ok=8 DIFF=0
+old3 exit 0 6s ok=1 DIFF=0
+old4 exit 0 6s ok=3 DIFF=0
+new exit 0 11s ok=46 DIFF=0
+new2 exit 0 23s ok=32 DIFF=0
+rules exit 0 74s ok=27 DIFF=0
+more exit 0 22s ok=74 DIFF=0
+roles2 exit 0 8s ok=0 DIFF=0
+exact exit 0 12s ok=19 DIFF=0
+ex74 exit 0 2s ok=5 DIFF=0
+ALLDONE
+
+######## at the end, first installation
+f24a items 157 | on hand rows 168 | ledger rows 299 | sales orders 225 lines 248 | purchase orders 51 lines 1059 | posted deliveries and returns 102 receipts 57
+  ok   on hand = sum of the ledger, for each item, warehouse and batch
+  ok   nothing on hand below zero
+  ok   of an item with batches the row without batch is zero
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others
+  ok   sales: progress follows from the lines
+  ok   sales: to be replaced ≤ returned ≤ delivered
+  ok   sales: no document in force names an order that is cancelled or was never confirmed
+  ok   sales: every posted line has its ledger rows, services have none
+  ok   sales: total = sum of the amounts
+  DIFF sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 1 rows, first {"id":"WQbohAR5VrEXFEZJ","code":"DESK-N9820","ordered_quantity":"10.000000000000000000000000000000","delivered_quantity":"11.000000000000000000000000000000","to_replace_quantity":"0.000000000000000000000000000000","may_exceed_percent":"0.000000000000000000000000000000"}
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others
+  ok   purchase: progress follows from the lines
+  ok   purchase: to be replaced ≤ returned ≤ delivered
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed
+  ok   purchase: every posted line has its ledger rows, services have none
+  ok   purchase: total = sum of the amounts
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here)
+  ok   reserved is between zero and open, and zero on an order that is not live
+  more reserved than can be used: DESK-N4R65 @ MAIN-N4R64 3 of 0; GLUE-N4R7P @ MAIN-N4R7O 7 of 0; DESK-N9808 @ MAIN-N9807 10 of 7; DESK-N97Z8 @ MAIN-N97Z7 8 of 7
+1 differences
+
+######## second
+f24b items 201 | on hand rows 176 | ledger rows 862 | sales orders 1218 lines 1968 | purchase orders 169 lines 169 | posted deliveries and returns 344 receipts 127
+  ok   on hand = sum of the ledger, for each item, warehouse and batch
+  ok   nothing on hand below zero
+  ok   of an item with batches the row without batch is zero
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others
+  ok   sales: progress follows from the lines
+  ok   sales: to be replaced ≤ returned ≤ delivered
+  ok   sales: no document in force names an order that is cancelled or was never confirmed
+  ok   sales: every posted line has its ledger rows, services have none
+  ok   sales: total = sum of the amounts
+  ok   sales: not more than ordered and the percentage of today (a percentage lowered later may show here)
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others
+  ok   purchase: progress follows from the lines
+  ok   purchase: to be replaced ≤ returned ≤ delivered
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed
+  ok   purchase: every posted line has its ledger rows, services have none
+  ok   purchase: total = sum of the amounts
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here)
+  ok   reserved is between zero and open, and zero on an order that is not live
+  more reserved than can be used: nowhere
+0 differences
+
+######## third
+f24c items 899 | on hand rows 906 | ledger rows 1653 | sales orders 0 lines 0 | purchase orders 0 lines 0 | posted deliveries and returns 0 receipts 0
+  ok   on hand = sum of the ledger, for each item, warehouse and batch
+  ok   nothing on hand below zero
+  ok   of an item with batches the row without batch is zero
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others
+  ok   sales: progress follows from the lines
+  ok   sales: to be replaced ≤ returned ≤ delivered
+  ok   sales: no document in force names an order that is cancelled or was never confirmed
+  ok   sales: every posted line has its ledger rows, services have none
+  ok   sales: total = sum of the amounts
+  ok   sales: not more than ordered and the percentage of today (a percentage lowered later may show here)
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others
+  ok   purchase: progress follows from the lines
+  ok   purchase: to be replaced ≤ returned ≤ delivered
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed
+  ok   purchase: every posted line has its ledger rows, services have none
+  ok   purchase: total = sum of the amounts
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here)
+  ok   reserved is between zero and open, and zero on an order that is not live
+  more reserved than can be used: nowhere
+0 differences
+
