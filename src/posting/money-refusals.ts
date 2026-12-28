@@ -416,6 +416,7 @@ export const MONEY_REFUSALS = {
     status: 409,
     params: ['closed_through', 'stock_through', 'exported', 'items', 'minutes', 'count'],
     reasons: {
+      no_day: { message: '{{closed_through}} is not a day in the calendar. Enter the day as year-month-day, such as 2027-01-31.' },
       today: { message: 'Accounts are closed through yesterday at the latest.' },
       stock: { message: 'Stock is closed only through {{stock_through}}. Ask a stock manager to close it through {{closed_through}} first.' },
       stock_open: { message: 'Stock is not closed yet. Ask a stock manager to close it through {{closed_through}} first.' },
