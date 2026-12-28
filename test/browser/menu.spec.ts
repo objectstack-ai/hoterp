@@ -2,11 +2,13 @@ import { devices, expect, test, type Page } from '@playwright/test';
 import { startApp, type RunningApp, type User } from '../kit/app';
 import { openAs, openModule } from './sign-in';
 
-// The menu of docs/stages/01/design.md, *Screens*, and the line *Menu* of each stage, for who holds a position. Costs, closing the accounts and the export are not in it yet (hoterp#411).
+// The menu of docs/stages/01/design.md, *Screens*, and the line *Menu* of each stage, for who holds a position.
 const REPORTS = {
   stock: ['Ledger', 'Stock on a Past Date', 'Batches Expiring Soon'],
   maintenance: ['Standstills by Month', 'Work Done by Machine', 'Cost of Outside Work', 'Parts Taken', 'Parts Brought Back', 'Parts Taken by Job', 'Parts Brought Back by Job'],
 };
+/** Installed HotERP and holds no position. */
+const OWNER = 'the owner of the installation';
 /** The groups that are named here with all their entries in order, and entries that this person has elsewhere or not at all. */
 const MENUS: { who: string; positions: string[]; groups: Record<string, string[]>; without?: string[] }[] = [
   {
@@ -72,6 +74,7 @@ const MENUS: { who: string; positions: string[]; groups: Record<string, string[]
       ],
     },
   },
+  { who: OWNER, positions: [], groups: { Planning: ['Late for Customers'] } },
   {
     who: 'somebody without a position', positions: [], without: ['Sales', 'Production', 'Money', 'Quality'],
     groups: { Purchasing: ['Purchase Requests'], Stock: ['On Hand', 'Reorder Levels', 'Batches', 'Reports: Batches Expiring Soon'] },
@@ -89,6 +92,7 @@ test.beforeAll(async () => {
     for (const position of positions) expect(await app.owner.call('POST', '/data/sys_user_position', { user_id: id, position })).toMatchObject({ ok: true });
     people[who] = user;
   }
+  people[OWNER] = app.owner;
 });
 test.afterAll(() => app?.stop());
 

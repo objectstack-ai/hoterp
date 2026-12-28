@@ -56,7 +56,7 @@ Open the item. Whoever sees costs finds **Item Costs** there: the average, the v
 
 These figures are for the end of a day that is over, such as the last one of a month. Each is worked out from everything dated through that day, also from what was entered later.
 
-- **Costs › Reports › Stock Value on a Day:** what each item was worth, and all of them together. Choose both dates: one before your first movement, and the day you want.
+- **Costs › Reports › Stock Value on a Day:** what each item was worth, and all of them together. Choose only the second date, the day you want. With a first date too, it shows how the value changed between them. Without dates it shows today.
 - **Costs › Reports › Received, Not Billed on a Day:** goods that were here and that their suppliers had not billed, at what is expected for them. Enter the day and press **Show**. Goods without a cost count at the average at which
   they came in, and are marked.
 - **Costs › Reports › Billed, Not Here on a Day:** what suppliers had billed for goods that were still to come, or that had gone back.

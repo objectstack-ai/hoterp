@@ -7,7 +7,7 @@ order: 9
 # What Goods Cost
 
 Every item has one cost for the whole company: the **average** of what its goods cost when they came in. Whatever leaves takes that average with it. Nobody has to do
-anything for it: HotERP works it out every ten minutes. What was earned on a sale is on the page [Margins](./erp_money_margins.md).
+anything for it: HotERP works it out every ten minutes. So a new cost usually shows within twelve minutes, and later while very much is waiting, such as after an update or an import. What was earned on a sale is on the page [Margins](./erp_money_margins.md).
 
 Costs are for the stock manager, Accounts, the accounts manager and whoever holds **Sees Costs**. A stock clerk posts receipts as before and
 sees nothing of them.

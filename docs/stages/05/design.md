@@ -123,14 +123,14 @@ receipt makes is posted and reversed with the receipt and never alone.
 
 ### Part 5A: what is planned, and how
 
-251. **Two ways to plan an item.** *By level*: rule 48 as it is, for cheap things that are used all the time. *By need*: for each order
-     and each work order that needs it, over all levels. For a planned item rule 48 does not hold: its levels are never low and have no
-     projected quantity and no suggestion, and their minimum is what the plan keeps. *Order*, *Request* and *Make* on levels, *Make What
-     Is Missing* and *Request What Is Missing* pass over a planned item and say that it is planned by need, because the plan would not
-     know of them and suggest the same. Whoever wants a work order or a purchase order line for one order enters it by hand with its link,
-     and the plan counts it (rule 256). An item planned by level is not calculated here: a suggestion to make something from it asks
-     nothing of it, and *projected* counts it only when that work order is released (rule 127). *By need* can be chosen for an item kept
-     in stock only. For each order to buy or to make:
+251. **Two ways to plan an item.** *By level*: rule 48 as it is, for cheap things that are used all the time. *By need*: for each order and
+     each work order that needs it, over all levels. For a planned item rule 48 does not hold: its levels are never low and have no
+     projected quantity and no suggestion, and their minimum is what the plan keeps. *Order*, *Request* and *Make* on levels, *Make What Is
+     Missing* and *Request What Is Missing* pass over a planned item and say that it is planned by need, because the plan would not know of
+     them and suggest the same. That is all they say of it: a draft that asks for the item already is not named (rules 47 and 128). Whoever
+     wants a work order or a purchase order line for one order enters it by hand with its link, and the plan counts it (rule 256). An item
+     planned by level is not calculated here: a suggestion to make something from it asks nothing of it, and *projected* counts it only
+     when that work order is released (rule 127). *By need* can be chosen for an item kept in stock only. For each order to buy or to make:
 
      | Wanted | How |
      |---|---|
@@ -263,19 +263,21 @@ receipt makes is posted and reversed with the receipt and never alone.
 263. **Accepting.** *Order* makes draft purchase orders from ticked suggestions to order, one for each supplier and planning place: the
      chosen supplier, or else each item's preferred one; with the item, the place's warehouse and *expected on* = *order on* + days to get
      it. The quantity is in the unit of the supplier's price if it comes out exactly there with at most 5 decimals, and otherwise in base
-     units, so that a box is ordered as a box and gets its price (rule 28). *Request* makes one draft request in base units with *needed by*
-     in place of *expected on*. *Make* makes one draft work order for each ticked suggestion to make, from the bill that is active then,
-     with the place's warehouse for materials and product, its *start on*, and *due on* = *start on* + days to get it. If *order on* or
-     *start on* has passed since the run, both days are counted from today. Whether the item is bought or made by now is not asked: a
+     units, so that a box is ordered as a box and gets its price (rule 28). *Request* makes one draft request in base units with *needed
+     by* in place of *expected on*. *Make* makes one draft work order for each ticked suggestion to make, from the bill that is active
+     then, with the place's warehouse for materials and product, its *start on*, and *due on* = *start on* + days to get it. If *order on*
+     or *start on* has passed since the run, both days are counted from today. Whether the item is bought or made by now is not asked: a
      suggestion to order is ordered although the item was changed to *making* after the run, and one to make is made although it is bought
      by now, as long as it has an active bill. *Expected on* or *due on* then counts with the days to get it that the item has when the
-     button is pressed, so that date is the person's to check. At most 500 at once. A supplier that was chosen and is inactive
-     is refused, and nothing is made, as in rule 47. Left alone and named are a suggestion whose own supplier is missing or inactive when no
-     supplier was chosen (not for *Request*, which names none), one without an active bill, one whose item is inactive by now, one that was
-     accepted already, also when its draft has been deleted since, one whose item is not planned by need any more or whose place is no
-     longer one, and one that is **not the earliest** open one of its item and place, unless the earlier ones are ticked with it (rule 264
-     says which of them are accepted): the next run would give what it brings to the earlier need and ask for it again. The answer names the
-     drafts. Nothing is confirmed or released by itself. A draft that is deleted or cancelled makes the next run suggest again.
+     button is pressed, so that date is the person's to check. At most 500 at once. When one that was ticked is not there any more, because
+     a run has taken it away since the list was opened, nothing is accepted: the message says how many are gone, and the list is loaded
+     anew. A supplier that was chosen and is inactive is refused, and nothing is made, as in rule 47. Left alone and named are a suggestion
+     whose own supplier is missing or inactive when no supplier was chosen (not for *Request*, which names none), one without an active
+     bill, one whose item is inactive by now, one that was accepted already, also when its draft has been deleted since, one whose item is
+     not planned by need any more or whose place is no longer one, and one that is **not the earliest** open one of its item and place,
+     unless the earlier ones are ticked with it (rule 264 says which of them are accepted): the next run would give what it brings to the
+     earlier need and ask for it again. The answer names the drafts. Nothing is confirmed or released by itself. A draft that is deleted or
+     cancelled makes the next run suggest again.
 264. **Never twice.** A suggestion is accepted once; of two people one gets the draft and the other is told. While a run writes, nothing is
      accepted, and the answer says to try again. And before a suggestion is accepted, the cover of its item is worked out as it is now, the
      suggestion included, with what the active bills say of the suggestions to make that are still open; one whose item is inactive by now

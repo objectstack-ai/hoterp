@@ -62,7 +62,7 @@ const SALES: Entry[] = [
   { id: 'nav_to_deliver', type: 'object', objectName: 'erp_sales_order_line', viewName: 'to_deliver', label: 'To Deliver', icon: 'list-checks' },
   { id: 'nav_deliveries', type: 'object', objectName: 'erp_delivery', label: 'Deliveries', icon: 'truck' },
   { id: 'nav_sales_prices', type: 'object', objectName: 'erp_sales_price', label: 'Prices', icon: 'tag' },
-  // Whoever may open the plan has it there.
+  // Whoever may read the plan has it there. The owner of the installation may, without the right to see the plan.
   { id: 'nav_late_for_customers', type: 'object', objectName: 'erp_plan_late_line', label: 'Late for Customers', icon: 'calendar-x', visible: "!current_user.can('erp_plan', 'read')" },
 ];
 const PURCHASING: Entry[] = [
@@ -168,7 +168,7 @@ const seesPlan = ['erp_see_plan'];
 const PLANNING: Entry[] = [
   { id: 'nav_plan', type: 'object', objectName: 'erp_plan', label: 'The Plan', icon: 'calendar-range', requiredPermissions: seesPlan },
   { id: 'nav_suggestions', type: 'object', objectName: 'erp_suggestion', viewName: 'to_order', label: 'Suggestions', icon: 'shopping-cart', requiredPermissions: seesPlan },
-  { id: 'nav_plan_late', type: 'object', objectName: 'erp_plan_late_line', label: 'Late for Customers', icon: 'calendar-x', requiredPermissions: seesPlan },
+  { id: 'nav_plan_late', type: 'object', objectName: 'erp_plan_late_line', label: 'Late for Customers', icon: 'calendar-x', visible: "current_user.can('erp_plan', 'read')" },
   { id: 'nav_plan_messages', type: 'object', objectName: 'erp_plan_message', viewName: 'to_see', label: 'Messages', icon: 'message-square-warning', requiredPermissions: seesPlan },
   { id: 'nav_not_planned', type: 'object', objectName: 'erp_plan_item', viewName: 'could_not_be_planned', label: 'Could Not Be Planned', icon: 'triangle-alert', requiredPermissions: seesPlan },
   { id: 'nav_planning_runs', type: 'object', objectName: 'erp_planning_run', label: 'Runs', icon: 'calculator', requiredPermissions: seesPlan },

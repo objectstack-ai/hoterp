@@ -83,17 +83,17 @@ const askedByDrafts = async (ctx: Ctx, places: Place[], items: Map<string, AppRe
 
 /**
  * What drafts ask for and what is there and on its way. In this order: a draft that is confirmed, submitted or released between the two counts twice,
- * and is not asked for again. It would leave too little, so when one of the drafts is none any more, both are read once more. After some tries too little is left.
+ * and one that is withdrawn between the two counts nowhere. So when the drafts have changed, both are read once more, at most five times.
  */
 const readTogether = async (ctx: Ctx, levels: Place[], items: Map<string, AppRecord<'erp_item'>>, today: string) => {
   const draftsOf = (some: Awaited<ReturnType<typeof askedByDrafts>>) => new Set([...some].flatMap(([place, { drafts }]) => [...drafts].map((draft) => place + '|' + draft)));
   let asked = await askedByDrafts(ctx, levels, items);
   for (let tries = 1; ; tries++) {
     const stock = await projectedIn(ctx, levels, today);
-    if (!asked.size || tries === 5) return { asked, stock };
+    if (tries === 5) return { asked, stock };
     const after = await askedByDrafts(ctx, levels, items);
-    const still = draftsOf(after);
-    if ([...draftsOf(asked)].every((draft) => still.has(draft))) return { asked, stock };
+    const [before, now] = [draftsOf(asked), draftsOf(after)];
+    if (before.size === now.size && [...before].every((draft) => now.has(draft))) return { asked, stock };
     asked = after;
   }
 };

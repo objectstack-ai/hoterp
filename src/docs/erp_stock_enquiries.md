@@ -85,10 +85,10 @@ A transfer has two rows, one for each warehouse. Rows are never changed or delet
 
 The report opens with what is on hand now. To see the end of another day:
 
-1. In the first date enter a day before your first movement, for example the first of January 2000.
+1. Leave the first date empty.
 2. In the second date enter the day you want.
 
-⚠️ Enter both. With the second date alone the report still shows today's stock, and does not say so.
+⚠️ With a first date too, the report shows how much came and went between the two days, not what was in stock.
 
 - It lists items by their code, with the warehouse and the unit.
 - An item that was used up on that day, or had not moved yet, is not listed.
