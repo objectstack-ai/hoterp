@@ -70,16 +70,17 @@ less. Every night at two the plan was calculated by itself and compared, whole, 
 | `ff70f87d`, released as 0.3.0 | the 4 of the row above | 7 | 0 of 141 |
 | `ff70f87d`, released as 0.3.0 | 4 new ones | 7 | 0 of 141 |
 
-So nothing is asked for twice and nothing is forgotten.
+So nothing is asked for twice and nothing is forgotten. Companies of one row start alike in every run, but their days do not repeat exactly, so each run is
+another week.
 
-**On the released commit.** Between `8173b052` and the release the calculation was changed twice: *Plan* reads less
-([#573](https://github.com/objectstack-ai/hoterp/pull/573)), and a quantity is rounded to five decimals instead of cut off
+**On the released commit.** Between `8173b052` and the release the calculation was changed twice: *Plan* on an item reads less, and a run without work
+orders finds the order of its items in a shorter way ([#573](https://github.com/objectstack-ai/hoterp/pull/573)), and a quantity is rounded to five decimals instead of cut off
 ([#611](https://github.com/objectstack-ai/hoterp/pull/611)). The release is also on a later version of the platform. So the weeks were run again, right after
 the release as the [roadmap](../../ROADMAP.md#what-has-to-pass-before-it) says, with the same script and the same second calculation, neither of them changed.
 On all 14 nights the plan of 0.3.0 was the calculated one, and no card had to be written. The code of `ff70f87d` is that of `401e89c1`, the commit that was
 frozen for the release: in `src`, the tests and the installed packages nothing differs but the version number. No line in these
 companies is in another unit, so the case that #611 was made for, a line whose quantity has more than five decimals, did not come up in these nights;
-nor does the script press *Plan* on an item. Both have their tests in the pull requests.
+nor does the script press *Plan* on an item; the shorter way was taken on the first night of each week. Both have their tests in the pull requests.
 
 ## On the screens
 

@@ -95,9 +95,10 @@ What has to pass before the first version is the building session's list, not pa
 7. All checks of HotERP pass on the frozen commit, with the version of `next` that its `package.json` names.
 8. Every menu has been looked through, and none shows a page of costs, margins, closing or the export that is not finished.
 
-**Right after the release**, and no condition of it: one more week of nights of the plan was held against the second calculation, on the released
-commit. (Yibo Wang, 2026-12-27: 「先发布再补跑」) It was done on 2026-12-28, with eight companies, and no plan was wrong
-([record](stages/05/acceptance.md#a-week-of-nights)).
+**Right after the release**, and no condition of it: one more week of nights of the plan is held against the second calculation, on the released
+commit ([how](stages/05/acceptance.md#a-week-of-nights)). (Yibo Wang, 2026-12-27: 「先发布再补跑」) A plan found wrong by it gets a card
+and is repaired in a later version. Done on 2026-12-28: two weeks, eight companies, and none of the 14 plans differed
+from the second calculation ([record](stages/05/acceptance.md#a-week-of-nights)).
 
 On the frozen commit, before the release: the update of condition 3 is repeated; what a record promises for the commit that is released is run, and
 its output is linked there (stage 2: what a customer meets in the first weeks; quality: checks 1 to 4 and the scripts of outputs 14 to 21); stock and
