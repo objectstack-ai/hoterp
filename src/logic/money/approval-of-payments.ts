@@ -55,7 +55,7 @@ const PAYMENTS = {
 export const askedOfPayment = async (ctx: Ctx, side: Side, payment: Row, lines: Row[]): Promise<Asked> => {
   const { item, open_item, takes_out } = PAYMENTS[side];
   const { currency } = payment;
-  const asked = { amount: Number(payment.amount ?? 0), left_over: 0 };
+  const asked = { amount: Number(payment.amount ?? 0), left_over: 0, in_advance: [] as NonNullable<Asked['in_advance']> };
   const limit = await limitOf(ctx, 'payments');
   if (limit === null) return asked;
   if (payment.kind !== takes_out) return { ...asked, why: [] };
@@ -75,9 +75,13 @@ export const askedOfPayment = async (ctx: Ctx, side: Side, payment: Row, lines: 
   if (side === 'purchase') {
     const orders = await rowsById(ctx, 'erp_purchase_order', lines.map((line) => line.order), ['order_number', 'currency']);
     const left = await leftInAdvance(ctx, [...orders.values()]);
-    for (const { line_number, order, amount } of lines)
-      if (order && left.has(order) && Number(amount ?? 0) > left.get(order)!)
-        why.push({ reason: 'in_advance', params: { line: String(line_number), order: orders.get(order)!.order_number, left: inWords(left.get(order)!, currency), amount: inWords(Number(amount), currency), currency } });
+    for (const line of lines) {
+      if (!line.order || !left.has(line.order)) continue;
+      const [order, rest, amount] = [orders.get(line.order)!.order_number, left.get(line.order)!, Number(line.amount ?? 0)];
+      const more = Math.max(0, sumOf([amount, -rest], currency));
+      asked.in_advance.push({ line, order, left: rest, above: more, approved: Number(line.approved_above_order ?? 0) });
+      if (more) why.push({ reason: 'in_advance', params: { line: String(line.line_number), order, left: inWords(rest, currency), amount: inWords(amount, currency), currency } });
+    }
   }
   if (asked.left_over) why.push({ reason: 'left_over', params: { left_over: inWords(asked.left_over, currency), currency } });
   return { ...asked, why };

@@ -79,6 +79,10 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await press(page, 'Approve');
       await confirm(page);
       await expect.poll(async () => (await head(id)).approval).toBe('given');
+      const answer = page.getByRole('dialog').filter({ hasText: 'Left Over, for No Bill and No Order' });
+      await expect(answer.getByText('12000.00 USD').first()).toBeVisible();
+      await shoot(page, 'answer');
+      await answer.getByRole('button', { name: 'Close' }).last().click();
       await expect(page.getByText('Approved By', { exact: true }).first()).toBeVisible();
       await expect(page.getByText('Given', { exact: true }).first()).toBeVisible();
       await shoot(page, 'approved');
@@ -88,6 +92,7 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await press(page, 'Approve');
       await confirm(page);
       await expect.poll(async () => (await head(id)).approval).toBe('given');
+      await page.getByRole('dialog').getByRole('button', { name: 'Close' }).last().click();
 
       await clerk.reload();
       await expect(clerk.getByText('Given', { exact: true }).first()).toBeVisible();
@@ -95,6 +100,37 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await confirm(clerk);
       await expect.poll(async () => (await head(id)).status).toBe('posted');
       await other.close();
+    });
+
+    test('EX-03-248 the page says what is to be approved before anything is pressed', async ({ page }) => {
+      await above({ approve_payments_above: 10000 });
+      const order = await bills.bought({ lines: [{ item: 'DESK', quantity: 1, price: 12000 }] });
+      const draft = await desk.draftPayment({ amount: 12000, lines: [{ order: order.id, amount: 12000 }] });
+      await openAs(page, office.app, office.users.accountsManager, `${PAYMENT}/record/${draft.id}`);
+      await expect(page.getByText('Paid in Advance', { exact: true })).toBeVisible();
+      expect(await desk.postPayment((await desk.draftPayment({ amount: 9000, lines: [{ order: order.id, amount: 9000 }] })).id)).toMatchObject({ ok: true });
+      await page.reload();
+      await expect(page.getByText('What Is to Be Approved', { exact: true })).toBeVisible();
+      await expect(page.getByText('Left Over', { exact: true }).first()).toBeVisible();
+      await expect(page.getByText('Left to Pay in Advance').first()).toBeVisible();
+      await expect(page.getByText(/3,000\.00/).first()).toBeVisible();
+      await expect(page.getByText(/9,000\.00/).first()).toBeVisible();
+      await shoot(page, 'before-approving');
+
+      const alone = await desk.draftPayment({ amount: 20000 });
+      await goTo(page, `${PAYMENT}/record/${alone.id}`);
+      await expect(page.getByText('What Is to Be Approved', { exact: true })).toBeVisible();
+      await expect(page.getByText('Paid in Advance', { exact: true })).toHaveCount(0);
+      await shoot(page, 'before-approving-without-a-line');
+
+      // Right after a save, without loading the page again.
+      await press(page, 'Edit');
+      const form = page.getByRole('dialog');
+      await form.getByRole('spinbutton', { name: 'Amount', exact: true }).first().fill('21000');
+      await form.getByRole('button', { name: /^(Save|Update)/ }).last().click();
+      await expect(form).toBeHidden();
+      await expect(page.getByText('What Is to Be Approved', { exact: true })).toBeVisible();
+      await expect(page.getByText(/21,000\.00/)).toHaveCount(2);
     });
 
     test('a bill for rent', async ({ page }) => {
