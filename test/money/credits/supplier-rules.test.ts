@@ -37,7 +37,7 @@ describe('Credits from suppliers, refused and allowed', () => {
 
     const refused = await office.postBill(credit);
     expect(refused).toMatchObject(NOT_POSTED);
-    expect(refused.message).toMatch(/Line 1: the unit of SCREW holds 200 on this line and 100 on PB-\d+\. Delete the line and enter it again\./);
+    expect(refused.message).toContain(`Line 1: the unit of SCREW holds 200 on this line and 100 on ${(await office.head(bill)).bill_number}. Delete the line and enter it again.`);
     expect(await office.postBill(lower)).toMatchObject({ ok: true });
     expect(await office.postBill(await office.draftCredit(bill, [{ quantity: 1 }]))).toMatchObject({ ok: true });
   });
