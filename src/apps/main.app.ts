@@ -44,6 +44,7 @@ const NOT_IN_THIS_VERSION = ['nav_accounting_exports'];
 /**
  * Objects that the page of another record lists without being children of it: a stock count shows what is held in its warehouse, a bill what is open of it. The platform draws such a list only when it has
  * read the object, and in a menu of modules it reads the objects of the open module and those that an entry of any module requires. test/menu-and-pages.test.ts finds one that is missing here.
+ * PLATFORM-GAP objectstack-ai/objectstack#46443: when the page asks for them itself, this list goes.
  */
 const LISTED_ON_OTHER_PAGES = ['erp_stock_movement', 'erp_inspection', 'erp_hold', 'erp_receivable', 'erp_receivable_entry', 'erp_payable', 'erp_payable_entry'];
 const inThisVersion = (entries: Entry[]): Entry[] =>
