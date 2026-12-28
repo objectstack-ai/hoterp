@@ -108,7 +108,7 @@ describe('random stories with costs', () => {
   it('export what was approved and posted, and nothing that waits for an approval', () => {
     const met = { waiting: 0, approved: 0, journals: 0 };
     for (const seed of SEEDS.slice(0, 15)) {
-      const { model } = retell({ seed, money: { approvals: true }, costs: { exports: false } });
+      const { model } = retell({ seed, money: { approvals: true, exports: false }, costs: { exports: false } });
       const { money } = model;
       const day = [...new Set(model.ledger().map(({ date }) => date))].sort().filter((one) => one > model.accountsClosedThrough() && one < TODAY).at(-1);
       if (day === undefined) continue;
