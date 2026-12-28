@@ -43,7 +43,7 @@ describe('Accounts Overview', () => {
 
   it('every number is about something else', () => {
     expect(new Set(TILES.map(({ dataset, filter }) => JSON.stringify([dataset, filter]))).size).toBe(TILES.length);
-    expect(Object.keys(NOTHING)).toHaveLength(12);
+    expect(Object.keys(NOTHING)).toHaveLength(15);
   });
 
   it('goods that were sold: to bill, a draft, and overdue once it is posted', async () => {
@@ -141,9 +141,9 @@ describe('Accounts Overview', () => {
   });
 });
 
-it('nothing in the menu and no number leads to costs, closing or the export, which 0.3.0 does not have (hoterp#411)', () => {
-  const LATER = /erp_(item_cost|purchase_order_cost|cost_entry|value_ledger|sales_margin|accounts_closing|accounting_export|export_)/;
-  expect(config.objects!.filter(({ name }) => LATER.test(name)).length).toBeGreaterThan(5);
+it('nothing in the menu and no number leads to closing or the export, which are not finished (hoterp#411)', () => {
+  const LATER = /erp_(accounts_closing|accounting_export|export_)/;
+  expect(config.objects!.filter(({ name }) => LATER.test(name)).length).toBeGreaterThan(1);
   type Entry = { visible?: string | { source: string }; children?: Entry[] };
   /** The entries that somebody can see. One in a hidden group is hidden with it. */
   const shown = (entries: Entry[]): Entry[] =>
@@ -151,6 +151,6 @@ it('nothing in the menu and no number leads to costs, closing or the export, whi
   const menu = JSON.stringify(config.apps!.map(({ navigation }) => shown(navigation as Entry[])));
   expect(menu).toContain('erp_receivable');
   expect(menu).not.toMatch(LATER);
-  expect(menu).not.toContain('nav_costs');
+  expect(menu).toContain('nav_costs');
   expect(JSON.stringify(AccountsHome)).not.toMatch(LATER);
 });

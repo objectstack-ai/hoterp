@@ -17,6 +17,7 @@ export const erp_sales_margin: ObjectTranslationData = {
     cost: { label: '成本' },
     margin: { label: '毛利', help: '缺少成本时为空。' },
     cost_missing: { label: '缺少成本' },
+    posted_at: { label: '过账时间' },
   },
   _views: { default: { label: '全部毛利', emptyState: { title: '还没有毛利', message: '每张客户账单过账后，系统会自动算出毛利。' } } },
 };
