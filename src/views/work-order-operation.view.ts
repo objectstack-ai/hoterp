@@ -4,14 +4,14 @@ const data = { provider: 'object' as const, object: 'erp_work_order_operation' }
 
 /**
  * *Outside Work* of docs/stages/05/design.md, *Screens*: four lists of outside operations, by the supplier's name. A phone shows the
- * operation's `highlightFields` in every list, and the rest on its page. A list compares a field with a value and not with another field, so what each asks for is a number of its own (`numbersOf` in
+ * operation, its order, the supplier and the first number, and the rest on its page. A list compares a field with a value and not with another field, so what each asks for is a number of its own (`numbersOf` in
  * src/production/order-numbers.ts). ⛔ Sorted by the name and not by the supplier: a list sorts a link by its id.
  */
 const outside = (label: string, columns: string[], filter: { field: string; operator: 'greater_than'; value: number } | { field: string; operator: 'equals'; value: boolean }) => ({
   label,
   type: 'grid' as const,
   data,
-  columns: [{ field: 'title', link: true }, ...['product', 'supplier_name', ...columns, 'work_order', 'service'].map((field) => ({ field }))],
+  columns: [{ field: 'title', link: true }, ...['work_order', 'supplier_name', columns[0], 'product', ...columns.slice(1), 'service'].map((field) => ({ field }))],
   filter: [{ field: 'service', operator: 'is_not_null' as const }, filter],
   userFilters: { element: 'dropdown' as const, fields: [{ field: 'supplier' }, { field: 'work_center' }, { field: 'due_on', type: 'date-range' as const }] },
   sort: [{ field: 'supplier_name', order: 'asc' as const }, { field: 'due_on', order: 'asc' as const }],
@@ -38,8 +38,8 @@ export const WorkOrderOperationViews = defineView({
       data,
       // A phone shows the first of them.
       columns: [
-        { field: 'title', link: true }, { field: 'product' }, { field: 'ready_quantity' }, { field: 'due_on' }, { field: 'work_center' },
-        { field: 'work_order' }, { field: 'to_inspect_quantity' }, { field: 'held_quantity' }, { field: 'left_to_do_quantity' },
+        { field: 'title', link: true }, { field: 'work_order' }, { field: 'product' }, { field: 'ready_quantity' }, { field: 'due_on' }, { field: 'work_center' },
+        { field: 'to_inspect_quantity' }, { field: 'held_quantity' }, { field: 'left_to_do_quantity' },
       ],
       filter: [
         { field: 'service', operator: 'is_null' }, // an outside operation is reported by its receipt (rule 277 of docs/stages/05/design.md)

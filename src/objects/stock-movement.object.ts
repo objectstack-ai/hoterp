@@ -22,7 +22,7 @@ export const StockMovement = ObjectSchema.create({
   stageField: false,
   pinOverview: false, // see src/pages/lines.ts
   closedStates: { status: ['posted', 'reversed', 'reversal'] },
-  // A phone shows the first three after the number.
+  // A phone shows the first three after the number, but only where a list declares no columns: a card follows the columns of its list.
   highlightFields: ['movement_number', 'movement_type', 'status', 'reverses', 'reason', 'movement_date'],
   searchableFields: ['movement_number', 'party_document_number', 'note'],
   enable: { files: true, clone: false }, // our own Copy brings the lines along,

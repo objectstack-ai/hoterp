@@ -1,0 +1,25 @@
+Run on 401e89c19d4cf3cbf3f118d7afc24ab75569785c, platform 0.0.0-next-20261227041111, Node 22.24.0, PostgreSQL 16.16
+
+######## conc.mjs
+40 issues of 3 from 100 at once {"ok":33,"NOT_ENOUGH_STOCK":7} left 1 11184 ms
+  ok   33 fit, 1 left [33,1]
+24 transfers of 12 items at once, half the other way round and in opposite order of lines {"ok":24} 11942 ms []
+  ok   nothing lost [400]
+  ok   count of 490 against 16 movements: count ok, 16 posted 466
+  ok   count of 490 against 16 movements: count ok, 16 posted 466
+  ok   count of 490 against 16 movements: count ok, 16 posted 466
+  ok   count of 490 against 16 movements: count ok, 16 posted 466
+20 issues filled with the same batch {"ok":6,"NOT_ENOUGH_STOCK":14} 1 10
+  ok   eight press Post on one movement 1
+{"ALREADY_POSTED":7,"ok":1}
+below zero anywhere [{"n":0}]
+failures 0
+
+######## conc2.mjs
+round 0 16 transfers {"ok":16} 6 codes changed {"ok":6} 7115 ms
+round 1 16 transfers {"ok":16} 6 codes changed {"ok":6} 5803 ms
+round 2 16 transfers {"ok":16} 6 codes changed {"ok":6} 6018 ms
+round 3 16 transfers {"ok":16} 6 codes changed {"ok":6} 5788 ms
+  ok   balances with another code than the item 0
+  ok   nothing lost 2460
+

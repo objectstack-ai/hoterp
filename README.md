@@ -6,6 +6,9 @@
 
 **An open-source ERP for small and mid-size manufacturers and traders who run on spreadsheets today.**
 
+> **This is a preview version.** HotERP is still being developed. Try it, but do not run your business on it before
+> it has passed its final acceptance: nobody promises until then that your data survives an update.
+
 You host it yourself, on PostgreSQL. The whole application is readable definitions, so you, or your AI agent, can change it.
 
 [![CI](https://github.com/objectstack-ai/hoterp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/objectstack-ai/hoterp/actions/workflows/ci.yml)
@@ -14,38 +17,33 @@ You host it yourself, on PostgreSQL. The whole application is readable definitio
 
 [What works today](#what-works-today) · [Try it](#try-it) · [Install it](#install-it-for-your-company) · [Roadmap](docs/ROADMAP.md) · [Contribute](#contribute)
 
-> **No version is released yet.** Stock is finished and accepted. The first version waits for the platform's next official version, because on the
-> current one a number such as 1.05 that is typed into a table of lines can be stored as 15. Until the first version
-> HotERP is for trying, not for running your business on it. Purchasing and sales, production, quality and maintenance can be tried too,
-> but are not accepted yet.
-
 ![The On Hand list of a furniture maker: each item with its code, warehouse, quantity and unit, and the batch and expiry date where the item has them.](docs/images/on-hand.png)
 
 ## What works today
 
-- **Receipts, issues and transfers**, by hand, by barcode or from a spreadsheet, in any unit you buy or sell in: a box of 200 screws or a
-  drum of oil.
-- **Batches and expiry dates.** *Fill in Batches* picks what expires first, and expired goods cannot be sold.
-- **Counting**, on screen or on paper, while others go on working.
-- **Reorder levels.** An hourly check tells the keeper of a warehouse what runs low and how much to order.
-- **Answers.** What is on hand now, what was on hand on any past date, and every row that explains the number.
-- **Printed slips** for receipts, issues and transfers, and a counting sheet.
-- **Your lists, imported.** Items, units, warehouses, customers, suppliers, batches and opening stock from Excel or CSV.
-- **Positions** for stock clerks, stock managers and whoever keeps the master data. Only those you choose see costs.
-- **A user manual** inside the app. It begins with how the work runs, and leads you out of your spreadsheet step by step.
+Begin with stock alone, and add the rest when you need it.
 
-## What you can already try
-
-This is in `main` and has its tests, but we have not accepted it on a clean installation yet, and parts of it are still being built.
-
+- **Stock.** Receipts, issues and transfers, by hand, by barcode or from a spreadsheet, in any unit you buy or sell in: a box of 200 screws or a
+  drum of oil. *Fill in Batches* picks what expires first, and expired goods cannot be sold. You count on screen or on paper, while others go on
+  working. An hourly check tells the keeper of a warehouse what runs low and how much to order.
 - **Purchasing and sales.** Requests that everybody can write, orders, receipts and deliveries in as many parts as you need, returns. A sales
   order reserves its goods, and nobody else can take them. What runs low is ordered from its supplier with one button. Order confirmation, purchase
   order, picking slip and delivery note are printed with your company's header.
-- **Production.** Bills of materials with versions, work orders, materials issued by hand or taken when somebody reports, scrap, and batches.
+- **Bills and payments.** Bill a part of an order or several deliveries at once, check the bills of your suppliers, take deposits, and match each
+  payment with what it is for. You see who owes what and since when, print statements, and set a credit limit. These are business documents, not
+  tax invoices.
+- **Production.** Bills of materials with versions, work orders, materials issued by hand or taken when somebody reports, scrap, and batches that
+  you can follow from the material to the customer.
+- **Planning and outside work.** Every night HotERP works out what to order, what to make and by which day. An operation that a supplier does for
+  you is ordered, sent out and received like goods.
 - **Quality.** What comes in or is made is inspected by a plan. Goods that are not OK are held, and nobody can issue or deliver them, until
   somebody decides about them. A bad batch is blocked everywhere at once.
 - **Equipment and maintenance.** Plans that make their own jobs when they are due, faults that anybody reports, spare parts out of the stock, and how
   long each machine stood still, and why.
+- **Answers.** What is on hand now, what was on hand on any past date, and every row that explains the number.
+- **Your lists, imported.** Items, units, warehouses, customers, suppliers, batches, opening stock and open orders from Excel or CSV.
+- **Positions** for everybody from the stock clerk to the accounts manager. Only those you choose see costs.
+- **A user manual** inside the app. It begins with how the work runs, and leads you out of your spreadsheet step by step.
 
 ## What sets it apart
 
@@ -108,14 +106,11 @@ HotERP looks for what runs low at every full hour. The development server does s
 
 ## Install it for your company
 
-⚠️ Until the first version HotERP is for evaluation: `main` holds what is being built, and nobody promises that your data survives an update
-from one commit to the next.
+⚠️ **The preview version, 0.3.0, is not installed with Docker.** The commands below stop at
+`docker compose up`: HotERP runs on a preview version of the platform, of which there is no Docker image. To try HotERP, start it from its source, as
+under [Try it](https://hoterp.ai/docs/try). With `OS_DATABASE_URL=postgres://… pnpm dev` it keeps its data in your PostgreSQL.
 
-⚠️ **Do not install it today: these commands stop at `docker compose up`.** At the moment `main` runs on a development version of the platform, of
-which there is no Docker image. Installing with Docker comes back with the platform's next official version. Until then HotERP is started from
-its source, as under [Try it](https://hoterp.ai/docs/try). With `OS_DATABASE_URL=postgres://… pnpm dev` it keeps its data in your PostgreSQL.
-
-You need Docker. Get HotERP, create the secrets, then start it with its own PostgreSQL.
+What follows is for a later version. It needs Docker: get HotERP, create the secrets, then start it with its own PostgreSQL.
 
 ```bash
 git clone https://github.com/objectstack-ai/hoterp.git
@@ -168,15 +163,11 @@ claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the
 
 ## What comes next
 
-| Stage | State |
+| Part | When |
 |---|---|
-| Stock | finished and accepted, comes with the first version |
-| Purchasing and sales | built, being accepted, can be tried |
-| Receivables and payables, costs and margin | being built |
-| Production | main part built, can be tried |
-| Planning and subcontracting | being built |
-| Quality | main part built, can be tried |
-| Equipment and maintenance | main part built, can be tried |
+| Stock, bills and payments, production, planning and outside work, equipment and maintenance | accepted, in 0.3.0 |
+| Purchasing and sales, quality | being accepted, in 0.3.0 |
+| What goods cost, what a sale earns, closing a month, and the export to accounting software | in the version after it |
 
 The [roadmap](docs/ROADMAP.md) says what each stage contains and when it counts as done. General ledger, tax and payroll are left out
 on purpose: they stay in the software you already use for them, and HotERP will export to it. The screens and

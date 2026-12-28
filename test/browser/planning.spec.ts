@@ -150,6 +150,35 @@ for (const [screen, use] of SCREENS) {
   });
 }
 
+test('when a new plan took one ticked suggestion away, the message says so, and a second press orders the others', async ({ page }) => {
+  const codes = ['RIVET', 'WASHER'];
+  const [{ id: settings }] = await room.rows('erp_settings');
+  expect(await room.call('masterData', 'PATCH', `/data/erp_settings/${settings}`, { main_warehouse: room.idOf('MAIN') })).toMatchObject({ ok: true });
+  for (const code of codes) room.know(code, await newItem(code, { planned_by: 'need', get_it_by: 'buying', days_to_get_it: 5, preferred_supplier: room.idOf('MILL') }));
+  const sale = await room.draftOrder('sales', { with: 'NORTH', lines: codes.map((item) => ({ item, quantity: 60, promised_on: inDays(20) })) });
+  expect(await room.press('erp_sales_order', 'erp_confirm_sales_order', sale.id, 'sales')).toMatchObject({ ok: true });
+  await room.call('purchasing', 'POST', '/actions/erp_suggestion/erp_calculate_plan', { params: {} });
+  await expect.poll(async () => (await room.rows('erp_suggestion')).filter(({ item_code }) => codes.includes(item_code)).length, { timeout: 30_000 }).toBe(2);
+
+  await open(page, room.users.purchasing, 'erp_suggestion/view/to_order');
+  for (const code of codes) await page.getByRole('row').filter({ hasText: `Item ${code}` }).getByRole('checkbox', { name: 'Select row' }).click();
+  await room.app.database.query("delete from erp_suggestion where item_code = 'RIVET'");
+  const dialog = page.getByRole('dialog');
+  /** The dialog asks once more for several ticked rows, and not for one. */
+  const order = async (...steps: string[]) => {
+    await page.getByRole('region', { name: 'Bulk actions' }).getByRole('button', { name: 'Order', exact: true }).click();
+    for (const name of steps) await dialog.getByRole('button', { name, exact: true }).click();
+  };
+  await order('Next', 'Run');
+  await expect(dialog).toContainText('1 of the 2 selected records no longer exists, or you do not have access to it.');
+  await shot(page, 'one-gone');
+  expect((await room.rows('erp_suggestion', { item_code: 'WASHER' }))[0]).toMatchObject({ status: 'open' });
+  await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
+  await order('Order');
+  await expect(dialog.getByRole('heading', { name: 'Draft Purchase Orders' })).toBeVisible();
+  expect((await room.rows('erp_suggestion', { item_code: 'WASHER' }))[0]).toMatchObject({ status: 'accepted' });
+});
+
 const open = (page: Page, user: User, path: string) => openAs(page, room.app, user, path);
 /** A button above a list: on a phone it may stand in the menu with the three dots. */
 async function pressInList(page: Page, name: string) {

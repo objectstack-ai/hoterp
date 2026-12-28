@@ -257,6 +257,15 @@ export const MAKING_ACTS: { [Does in MakingStep['do']]?: MakingAct<Does> } = {
   },
 };
 
+/**
+ * A step names a batch without a number of its own by the number of its order, and the story counts only its own orders. Where orders of a plan were accepted in
+ * between, `accepted` has their numbers, and every later order of the story has a higher one.
+ */
+const withBatches = <T>(step: T, accepted: number[]): T => {
+  const numberOf = (own: string) => String(accepted.reduce((number, one) => (one <= number ? number + 1 : number), Number(own))).padStart(6, '0');
+  return JSON.parse(JSON.stringify(step), (key, value) => ((key === 'batch' || key === 'number') && /^\d{6}$/.test(value) ? numberOf(value) : value));
+};
+
 /** The drafts that Issue and Return have just made get their names, and what the buttons said about the rest is compared. */
 export const nameDrafts = async (step: AnyStep, { room, documents }: Shop, { answer }: Did, expected: ReturnType<typeof play>, model: Model) => {
   if ((step.do !== 'issue materials' && step.do !== 'return materials') || !expected.ok) return;
@@ -469,7 +478,10 @@ export const tellMakingStories = (
     }) as AnyStep[];
     const inspected = quality && making.includes('reports') ? finishingBetween({ seed, steps, places, today, decisions }) : undefined;
     const between = blocking ? blockingBetween({ seed, steps, places, today, workOrderReservations: true }) : undefined;
-    for (const [i, step] of steps.entries()) {
+    /** Numbers of the orders that were accepted out of a plan, the lowest first: the story knows nothing of them. */
+    const accepted: number[] = [];
+    for (const [i, asTold] of steps.entries()) {
+      const step = accepted.length ? withBatches(asTold, accepted) : asTold;
       const first = between?.before.get(i);
       if (first) await blockOrUnblock(first, store as Stage['room'], model, moments, places);
       for (const first of inspected?.before.get(i) ?? []) {
@@ -518,7 +530,12 @@ export const tellMakingStories = (
         }
         if (did.ok) posted[step.do] = (posted[step.do] ?? 0) + 1;
       }
-      if (meanwhile && i % meanwhile.everySteps === meanwhile.everySteps - 1) await meanwhile.look(stage, model, places);
+      if (meanwhile && i % meanwhile.everySteps === meanwhile.everySteps - 1) {
+        const before = new Set(workOrders.keys());
+        await meanwhile.look(stage, model, places);
+        for (const order of workOrders.keys()) if (!before.has(order)) accepted.push(Number(modelNumber(order)));
+        accepted.sort((a, b) => a - b);
+      }
       vi.setSystemTime(Date.now() + 1000);
     }
     await expectSameStock(store as Stage['room'], model, shop.documents);

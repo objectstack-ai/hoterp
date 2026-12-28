@@ -137,6 +137,7 @@ Without a target: **Bill** on an order of 500 lines 1.1 to 1.3 s, the reversal o
 ## Not verified
 
 - **The installation in Docker, by the README.** The product owner decided on 2026-12-26 that it is tried once, when all of the version is built.
+  Since 2026-12-27 it is no part of 0.3.0 and is tried in a later version ([roadmap](../../ROADMAP.md#what-has-to-pass-before-it)).
 - **An update from a published version.** There is none yet.
 - **The examples on the screen one by one.** They ran over REST. On the screen were the day at the desk, EX-03-163 and the buttons named there. **Reverse** was pressed over REST only.
 - **What depends on a closing** in EX-03-34 and EX-03-199: closing the accounts is part 3C. **That a statement is gone after 31 days** (EX-03-197).

@@ -38,7 +38,7 @@ export const SuggestionViews = defineView({
       label: 'To Order',
       type: 'grid',
       data,
-      columns: [...columns.slice(0, 2), { field: 'supplier' }, ...columns.slice(2)],
+      columns: [...columns.slice(0, 3), { field: 'supplier' }, ...columns.slice(3)],
       filter: ofKind('order'),
       userFilters: filters('supplier', 'item', 'warehouse', 'start_on'),
       sort: [mostUrgentFirst, { field: 'supplier_name', order: 'asc' }, ...byDay],

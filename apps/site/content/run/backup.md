@@ -3,6 +3,9 @@ title: Back Up and Restore
 description: Three files that hold everything, how to make them, and how to come back from them.
 ---
 
+⚠️ **Not for the preview version.** It is for trying only, and is started with `pnpm dev`, as under [Try the Demo Company](/docs/try). The steps on this page belong
+to an installation with Docker, which comes in a later version.
+
 A backup is three files, and a copy of `.env`. Its secrets belong to them: without it nobody can use the backup fully.
 
 ## Back Up
