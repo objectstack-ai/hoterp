@@ -66,6 +66,10 @@ describe('Purchase requests', () => {
     expect(await room.call('employee', 'POST', '/data/erp_purchase_request_line', { purchase_request: id, description: 'Varnish', quantity: 2, unit: 'Can' })).toMatchObject({
       ok: false, message: expect.stringMatching(/^Line 2: Can is not the code of a unit\./),
     });
+    for (const unit of [{ $ne: null }, [UNITS.can]])
+      expect(await room.call('employee', 'POST', '/data/erp_purchase_request_line', { purchase_request: id, description: 'Varnish', quantity: 2, unit })).toMatchObject({
+        ok: false, message: expect.stringContaining('is not the code of a unit. Leave Unit empty'),
+      });
     const varnish = await room.create('employee', 'erp_purchase_request_line', { purchase_request: id, description: 'Varnish', quantity: 2, unit: UNITS.can });
     expect(await line(varnish.id)).toMatchObject({ unit: UNITS.can, base_unit: null });
     expect(await press('erp_delete_request_line', varnish.id, 'employee')).toMatchObject({ ok: true });

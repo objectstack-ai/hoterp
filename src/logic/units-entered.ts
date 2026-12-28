@@ -2,11 +2,12 @@ import type { Ctx, LineHook } from './context.js';
 import { isByPerson } from './context.js';
 
 /**
- * Whether a value is the code of a unit: the international ones have two or three letters and digits, and those that the company added are records. The
- * screens and an import send codes. Somebody who writes through the API may send a word such as "box".
+ * Whether a value has the form of an international code, two or three capital letters and digits, or is the code of a unit that the company added. The
+ * platform refuses a code that has the form and does not exist, so `BOX` passes here. The screens and an import send codes. Somebody who writes through the
+ * API may send a word such as "box", or a value that is no text.
  */
-export const isUnitCode = async (ctx: Pick<Ctx, 'api'>, unit: string) =>
-  /^[A-Z0-9]{2,3}$/.test(unit) || Boolean(await ctx.api.object('sys_unit').findOne({ where: { code: unit } }));
+export const isUnitCode = async (ctx: Pick<Ctx, 'api'>, unit: unknown) =>
+  typeof unit === 'string' && (/^[A-Z0-9]{2,3}$/.test(unit) || Boolean(await ctx.api.object('sys_unit').findOne({ where: { code: unit } })));
 
 /**
  * Refuses a unit that someone enters on a line and the item does not have: the picker in the grid offers every unit there is, so the message

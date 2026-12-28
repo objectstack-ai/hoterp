@@ -314,8 +314,10 @@ describe('What is on order', () => {
     await app.sold('S1', pin(10, { promised_on: T(10) }));
     await app.create('masterData', 'erp_item_unit', { item: app.idOf('PIN'), unit: 'XPX', base_units_per_unit: 2.5 });
     await app.asked('R1', [['PIN', 1.00001, { unit: 'XPX', needed_by: T(1) }]], { submitted: false });
-    const { suggested, messages, cover } = await app.plans();
+    const { suggested, messages, cover, rows: [suggestion] } = await app.plans();
     expect([suggested, messages, cover]).toEqual([['order 8 PIN for T+10 on T+5'], ['R1/1 too_early T+10'], { PIN: 0.50003 }]);
+    const [{ order_number }] = await app.rows('erp_sales_order');
+    expect(suggestion.what_for).toBe(`${order_number} · 1: 7.49998 on ${T(10)}`); // 7.499975, and not the 7 of an item without decimals
     const shown = await app.rows('erp_plan_message', {});
     expect(shown.map(({ kind, quantity }) => [kind, Number(quantity)])).toEqual([['too_early', 2.50003]]);
 

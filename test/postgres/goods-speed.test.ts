@@ -5,7 +5,10 @@ import { runGoods } from '../orders/goods/acts';
 
 const LINES = 500;
 
-/** docs/stages/02/design.md, *Speed*: a delivery of 500 lines posts within 15 seconds, and an issue of 500 for a machine within 6 with the check of rule 42. */
+/**
+ * docs/stages/02/design.md, *Speed*: a delivery of 500 lines posts within 15 seconds, and an issue of 500 for a machine within 6 with the check of rule 42. Beside the costing job and the
+ * signature of the audit log a posting takes twice as long and is stopped after 30 seconds (#694), so here, with nothing beside it, goods get 10.
+ */
 describe(`A document of ${LINES} lines, each of another item`, () => {
   let room: Awaited<ReturnType<typeof runGoods>>;
   let items: string[];
@@ -68,9 +71,9 @@ describe(`A document of ${LINES} lines, each of another item`, () => {
     took.reversal = await timed(() => room.reverseGoods('sales', delivery));
     // The costing job may run meanwhile, and adds what left at the average.
     expect(await room.rows('erp_value_ledger', { kind: 'price' })).toHaveLength(LINES);
-    expect(took.receipt).toBeLessThan(onThisMachine(15_000));
-    expect(took.delivery).toBeLessThan(onThisMachine(15_000));
-    expect(took.reversal).toBeLessThan(onThisMachine(15_000));
+    expect(took.receipt).toBeLessThan(onThisMachine(10_000));
+    expect(took.delivery).toBeLessThan(onThisMachine(10_000));
+    expect(took.reversal).toBeLessThan(onThisMachine(10_000));
     expect(took.issue).toBeLessThan(onThisMachine(6_000));
     expect((await room.rows('erp_stock_movement_line', { stock_movement: issue.id })).filter(({ machine_date }) => machine_date != null)).toHaveLength(LINES);
     await room.ordersAddUp();
