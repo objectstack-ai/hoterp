@@ -41,7 +41,7 @@ export const billing = async (room: Pick<Costingroom, 'create' | 'know' | 'idOf'
     /** Answers what Post answered. */
     post,
     billed: async (on: number, lines: BillLineOf[], header?: Record<string, unknown>) => posted(await drafted(on, lines, header)),
-    credited: async (on: number, lines: BillLineOf[]) => posted(await drafted(on, lines, { kind: 'credit' })),
+    credited: async (on: number, lines: BillLineOf[], header?: Record<string, unknown>) => posted(await drafted(on, lines, { kind: 'credit', ...header })),
     credit: async (on: number, lines: BillLineOf[]) => post(await drafted(on, lines, { kind: 'credit' })),
     reverse: (bill: { id: string }, on: number) => suppliers.reverseBill(bill, day(on)),
     reversed: async (bill: { id: string }, on: number) => well(await suppliers.reverseBill(bill, day(on))) as { id: string; bill_number: string },

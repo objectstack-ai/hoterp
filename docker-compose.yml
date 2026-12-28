@@ -19,6 +19,8 @@ services:
       OS_BASE_URL: ${OS_BASE_URL:-http://localhost:8080}
       # Runs the app's own background jobs, which are off by default.
       OS_AUTOMATION_SCHEDULED_WORK_ENABLED: "true"
+      # How long a button may take, in milliseconds. A server that is too slow for documents of hundreds of lines gets more in .env.
+      OS_SANDBOX_WALL_CEILING_MS: ${OS_SANDBOX_WALL_CEILING_MS:-30000}
     volumes:
       # Attachments and pictures of items. The database holds only their names.
       - uploads:/srv/app/.objectstack/data/uploads

@@ -190,6 +190,8 @@ describe('A draft movement', () => {
       // A word is no code. Somebody who writes through the API is told the codes too.
       const word = (value: string) => ({ status: 400, message: `Line 1: ${value} is not the code of a unit. The units of SCREW are piece, box. Send one of their codes: H87, XBX.` });
       for (const value of ['box', 'BOXES', 'Can']) expect(await enter('SCREW', value)).toMatchObject(word(value));
+      // The codes stand in the order of the names.
+      expect(await enter('OIL', 'box')).toMatchObject({ message: 'Line 1: box is not the code of a unit. The units of OIL are litre, Can, US gallon. Send one of their codes: LTR, CAN_OIL, GLL.' });
       expect(await enter('SCREW', UNITS.kilogram)).toMatchObject(refusal('SCREW', 'kilogram', 'piece, box'));
       expect(await enter('DESK', UNITS.box)).toMatchObject(refusal('DESK', 'box', 'piece'));
       // Can is a unit that the company added itself.
