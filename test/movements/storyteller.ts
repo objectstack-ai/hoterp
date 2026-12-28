@@ -42,6 +42,8 @@ export interface Trade {
   requests?: boolean;
   /** With requests: drafts for a part of a piece before the buttons that ask for goods again. */
   halfPieces?: boolean;
+  /** With requests: *Order* with a warehouse for the lines without one, and lines that have none. */
+  warehouseForLines?: boolean;
   /** Bills and payments too: `test/money/storyteller.ts`. */
   money?: Partial<Record<MoneyKind | MoneyExtra, boolean>>;
   /** Before every story, before the stockroom is emptied. */
@@ -54,6 +56,8 @@ export interface Trade {
   skip?: (step: AnyStep, stage: Stage, model: Model) => boolean;
   /** After every step that was accepted. */
   same: (stage: Stage, model: Model) => Promise<void>;
+  /** After that, for what a button says and no record keeps. `expected` is the answer of the second calculation. */
+  said?: (step: AnyStep, stage: Stage, expected: unknown) => Promise<void>;
 }
 
 /** What a story with inspections needs on top: `test/quality/story-acts.ts`. */
@@ -231,7 +235,7 @@ export const tellStories = (
     model.planning.saveSettings({ reserveAhead: ahead });
     const documents: Stage['documents'] = new Map();
 
-    const told = story({ seed, today, length, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds }, trade: trade?.switches ?? false, requests: trade?.requests ?? false, halfPieces: trade?.halfPieces ?? false, money: trade?.money ?? false, quality: quality?.switches ?? false, costs: costs?.switches ?? false }) as AnyStep[];
+    const told = story({ seed, today, length, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds }, trade: trade?.switches ?? false, requests: trade?.requests ?? false, halfPieces: trade?.halfPieces ?? false, warehouseForLines: trade?.warehouseForLines ?? false, money: trade?.money ?? false, quality: quality?.switches ?? false, costs: costs?.switches ?? false }) as AnyStep[];
     const stage: Stage = { room, documents, moments, unitOf };
     let posted = 0;
     const between = blocking ? blockingBetween({ seed, steps: told, places, today }) : undefined;
@@ -268,6 +272,7 @@ export const tellStories = (
       for (const { same } of ok ? [trade, quality].filter((one) => one !== undefined) : []) {
         await same(stage, model).catch((error) => { throw new Error(`After step ${i}, ${JSON.stringify(step)}`, { cause: error }); });
       }
+      if (ok) await trade?.said?.(step, stage, expected).catch((error) => { throw new Error(`After step ${i}, ${JSON.stringify(step)}`, { cause: error }); });
       if (step.do === 'value' && !costs!.upgrade) await costs!.valued(stage, model).catch((error) => { throw new Error(`After step ${i}, ${JSON.stringify(step)}`, { cause: error }); });
       vi.setSystemTime(Date.now() + 1000);
       if (ok && ['post', 'post count', 'reverse', 'post document', 'reverse document'].includes(step.do)) posted++;

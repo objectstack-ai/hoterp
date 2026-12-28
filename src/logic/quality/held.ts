@@ -148,7 +148,7 @@ const neverReversed = async (ctx: Ctx, taken: Taken[]): Promise<Taken[]> => {
  * has goods from one of these holds. Answers what to add to a row of the reversal for `postRows`, by the line of the source: what waited and what was held of it.
  * `from` says what came in, for the way that is left where a document that took goods can never be reversed.
  */
-export const endAllOf = async (ctx: Ctx, source_record: string, document: string, from: 'receipt' | 'movement' | 'customer'): Promise<(source_line: string) => { waiting: number; held: number }> => {
+export const endAllOf = async (ctx: Ctx, source_record: string, document: string, from: 'receipt' | 'movement' | 'customer' | 'customer_movement'): Promise<(source_line: string) => { waiting: number; held: number }> => {
   type Rows = 'erp_inspection' | 'erp_hold';
   const Holds = ctx.api.object('erp_hold');
   const all = (object: Rows, values: Record<string, unknown>, where: Record<string, unknown>) => rowsOf(ctx, object).update(values, { multi: true, where: { source_record, ...where } });

@@ -235,10 +235,12 @@ export const MAKING_REFUSALS = {
       not_low: { message: '库存不低，无需生产：{{items}}。' },
       drafts: { message: '这些草稿中已有 {{items}}：{{drafts}}。' },
       no_bill: { message: '{{items}} 没有使用中的物料清单。请启用一份，或者订购这些物料。' },
+      part_on_drafts: { message: '这些草稿中已有 {{items}} 的一部分：{{drafts}}。' },
       nothing_missing: { message: '{{document}} 不缺货：现有库存和在途、在产的数量已经足够。' },
       covered: { message: '这些草稿已经覆盖 {{document}} 缺少的货物：{{drafts}}。请下达、提交或确认它们。' },
       put_right: { message: '请先改好以下草稿的数量，按现在的数量不能下达、提交或确认：{{drafts}}。' },
       bought: { message: '{{document}} 缺少的货物没有使用中的物料清单：{{items}}。请按“申请缺少的货物”或“申请缺少的用料”去采购。' },
+      bought_in_part: { message: '其中一部分已在这些草稿中：{{drafts}}。' },
     },
   },
 

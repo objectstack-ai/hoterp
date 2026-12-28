@@ -88,6 +88,29 @@ describe('Making what is missing', () => {
     expect(await shop.makeLow([level])).toMatchObject(nothing(expect.stringContaining('Not low, so there is nothing to make: DESK @ MAIN.')));
   });
 
+  it('EX-04-143 no bill any more, and a draft already', async () => {
+    const { id, number, lines: [line] } = await sold(10);
+    await shop.draft('DESK', 4, { sales_order_line: line });
+    const [{ number: draft }] = await shop.drafts();
+    const [bill] = await shop.rows('erp_bill_of_materials', { status: 'active', item: shop.idOf('DESK') });
+    const has = (status: string) => shop.write('erp_bill_of_materials', { id: bill.id, status });
+    await has('retired');
+    try {
+      const { message, ...answer } = await shop.makeFor(id);
+      expect(answer).toMatchObject(nothing());
+      expect(message).toContain(`No bill of materials is active for what is missing for ${number}: DESK 6.`);
+      expect(message).toContain(`These drafts already ask for a part of that: ${draft}.`);
+      const level = await shop.asking.level('DESK', 2, 10);
+      expect(await shop.makeLow([level])).toMatchObject(nothing(expect.stringContaining('No bill of materials is active for DESK @ MAIN.')));
+      expect(await shop.makeLow([level])).toMatchObject(nothing(expect.stringContaining(`These drafts already ask for a part of DESK @ MAIN: ${draft}.`)));
+      expect(await shop.good(shop.asking.ask('missing', id))).toMatchObject({ lines: '1', partly: draft });
+      expect((await shop.asking.requests()).map(({ lines }) => lines.map((one) => one.slice(0, 3)))).toEqual([[['DESK', 'MAIN', 6]]]);
+      expect(await made()).toEqual([['DESK', 4, 'MAIN']]);
+    } finally {
+      await has('active');
+    }
+  });
+
   it('EX-04-106 making six, wanting ten', async () => {
     await shop.released('DESK', 6);
     const level = await shop.asking.level('DESK', 8, 10);

@@ -12,6 +12,7 @@ import { supplierCodes } from './supplier-codes.js';
  * What *Order* does on reorder levels and on request lines: rule 47 of docs/stages/02/design.md. *Order Outside Work* makes its drafts with it too.
  *
  * - `chosenSupplier(id, organization)`: the one named in the dialog, or null. Refuses an inactive one.
+ * - `chosenWarehouse(id, organization)`: the same for the warehouse of the lines that have none.
  * - `isActive(supplier)`: whether an order can go to it.
  * - `makeOrders(bySupplier, suppliers, left)`: a draft for each supplier, and a further one after 500 lines. `bySupplier` has the lines by the id of the
  *   supplier: item, warehouse, quantity, unit, base unit, `base_units_per_unit` for the price, and the links. Answers order, supplier and lines, for people. With
@@ -33,6 +34,14 @@ export const chosenSupplier = async (ctx: Ctx, id: string | null | undefined, or
   const chosen = await ctx.api.object('erp_supplier').findOne({ where: { id } });
   if (!chosen || chosen.organization_id !== organization_id) throw { code: 'DOCUMENT_NOT_FOUND' };
   if (!isActive(chosen)) throw { code: refusal, reason: 'supplier_inactive', params: { supplier: chosen.code } };
+  return chosen;
+};
+
+export const chosenWarehouse = async (ctx: Ctx, id: string | null | undefined, organization_id: string | null) => {
+  if (!id) return null;
+  const chosen = await ctx.api.object('erp_warehouse').findOne({ where: { id } });
+  if (!chosen || chosen.organization_id !== organization_id) throw { code: 'DOCUMENT_NOT_FOUND' };
+  if (chosen.active === false) throw { code: 'NOTHING_TO_ORDER', reason: 'warehouse_inactive', params: { warehouse: chosen.code } };
   return chosen;
 };
 

@@ -305,7 +305,7 @@ describe('part 4B: running low and making what is missing', () => {
     seven();
     expect(model.making.makeMissing('N', 'W')).toEqual({ ok: true, made: ['W-1'] });
     expect(made('W-1')).toMatchObject({ product: 'DESK', quantity: '7' });
-    expect(model.requestMissing('N', 'R')).toEqual({ ok: true, made: [] });
+    expect(model.requestMissing('N', 'R')).toEqual({ ok: true, made: [], drafts: ['W-1'] });
   });
 
   it('EX-04-95 from running low to projected', () => {
@@ -350,6 +350,43 @@ describe('part 4B: running low and making what is missing', () => {
     ask('R', [['DESK', 2.5, { for: { order: 'N', line: 1 } }]]);
     expect(model.making.makeMissing('N', 'W')).toEqual({ ok: true, made: ['W-1'], partly: ['R'] });
     expect(model.making.order('W-1')).toMatchObject({ product: 'DESK', quantity: '8', status: 'draft' });
+  });
+
+  it('EX-04-143 no bill any more, and a draft already', () => {
+    expect(model.saveItem({ code: 'TABLE', unit: 'piece', decimals: 0 })).toEqual(OK);
+    sold('N', [['TABLE', 10]]);
+    // In the model a bill stops being active only when another version takes its place, so TABLE has none from the beginning.
+    plan('W', 'TABLE', 4, { bill: null, materials: [{ item: 'BOARD', quantity: 1 }], for: { order: 'N', line: 1 } });
+    expect(model.making.makeMissing('N', 'X')).toEqual({ ok: true, made: [], partly: ['W'], left: [{ line: 1, item: 'TABLE', warehouse: 'MAIN', why: 'no active bill' }] });
+    expect(model.requestMissing('N', 'R')).toEqual({ ok: true, made: ['R'], partly: ['W'] });
+    expect(model.request('R').lines).toMatchObject([{ item: 'TABLE', quantity: '6', for: { order: 'N', line: 1 } }]);
+  });
+
+  it('EX-04-144 drafts that cannot be posted as they are', () => {
+    const byHand = (item: string, quantity: number) => ({ item, quantity, how: 'by hand' as const });
+    const save = (id: string, kind: 'issue' | 'return', order: string, item: string, quantity: number, named?: number) =>
+      expect(model.making.saveIssue({ id, kind, order, warehouse: 'MAIN', lines: [{ material: named, item, quantity }] })).toEqual(OK);
+    holds([['LEG', 16]]);
+    without('A', 'DESK', 1, [byHand('LEG', 10), byHand('LEG', 6)]);
+    expect(model.making.proposeIssue('A', 'I')).toEqual({ ok: true, made: ['I-1'] });
+    expect(model.making.postIssue('I-1')).toEqual(OK);
+    expect(model.making.order('A').materials.map(({ used }) => used)).toEqual(['10', '6']);
+    save('D', 'return', 'A', 'LEG', 12);
+    expect(model.making.proposeReturn('A', 'B')).toEqual({ ok: true, made: ['B'] });
+    expect(quantities('B')).toEqual(['10', '6']);
+    expect(model.making.postIssue('D')).toEqual(refusedBy(110));
+    expect(model.making.deleteIssue('B')).toEqual(OK);
+    save('D', 'return', 'A', 'LEG', 6);
+    expect(model.making.proposeReturn('A', 'B')).toEqual({ ok: true, made: ['B'] });
+    expect(quantities('B')).toEqual(['4', '6']);
+
+    expect(model.saveItem({ code: 'PLATE', unit: 'piece', decimals: 0 })).toEqual(OK);
+    holds([['PLATE', 10]]);
+    without('C', 'DESK', 1, [byHand('PLATE', 10)]);
+    expect(held('PLATE', 'C')).toBe('10');
+    save('E', 'issue', 'C', 'PLATE', 12, 1);
+    expect(model.making.proposeIssue('C', 'J')).toEqual({ ok: true, made: [], drafts: ['E'] });
+    expect(model.making.postIssue('E')).toEqual(refusedBy(6));
   });
 
   it('EX-04-106 making six, wanting ten', () => {

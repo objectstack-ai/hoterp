@@ -52,7 +52,7 @@ export const KeepSalesOrders = defineCapability({
 export const KeepPurchaseOrders = defineCapability({
   name: 'erp_keep_purchase_orders',
   label: 'Confirm and change purchase orders',
-  description: 'Order what runs low, and confirm, reopen, close, cancel and copy purchase orders, and change their dates.',
+  description: 'Order what runs low, and confirm, reopen, close, cancel and copy purchase orders, and change their dates. Order what was requested, and say where goods go whose request line has no warehouse.',
   scope: 'org',
 });
 export const DecideOnRequests = defineCapability({

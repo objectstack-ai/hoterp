@@ -144,6 +144,12 @@ levels and *Request what is missing*. A story with `trade` alone is the same as 
 - `request(id)` shows a line's `baseQuantity` (from Submit on, `null` without an item), `ordered` and `open`; `broken(books)` checks them
   when `Books` has `requests`, and the request line that each purchase order line names.
 - *Order* answers `made`, `drafts` and `leftLines` with a reason for each line that it left; *Request* on levels `left`, as *Order* does.
+- `orderRequested(lines, as, { supplier, warehouse, by })`: `warehouse` is the *warehouse for lines without one* (rule 47). A line that got it is not
+  named in the answer: `request(id)` shows it on the line, and the draft has it too. A line without a warehouse that an order names, cancelled ones not counted, keeps none, and is left with *no
+  warehouse*, or with *nothing left to order* where drafts ask for all of it. An inactive one refuses everything, with rule 29 as an inactive supplier.
+- `story({ …, trade: true, requests: true, warehouseForLines: true })` presses *Order* with such a warehouse now and then: the step `order requested` has a `warehouse`,
+  sometimes the inactive one of the world. It also submits requests with stock items that name no warehouse, some of them named by an order that is a draft,
+  confirmed or cancelled. Without the switch no step has a `warehouse`, and a story is as before.
 - When nothing is left the model answers `ok` with an empty `made`, also where the app refuses.
 - It leaves out the notice of a rejection, who may see which draft in an answer, and the text of a note.
 - **A draft for 2.5 pieces**, or any other quantity that Submit or Confirm would refuse, counts with that quantity wherever a button looks at
@@ -325,8 +331,10 @@ workOrderReservations: true })` tells of reservations. Without that the model an
 - `making.makeLow(levels, as)` and `making.makeMissing(order, as)`, on a sales order or a work order, make the drafts `<as>-1`, `<as>-2` and so on;
   `requestMissing(order, as)` takes a work order too. `left` names what a button left alone and why: *no active bill*, *planned by need* or,
   on levels, *nothing left to make*, there with the `drafts` that ask for it already; without `drafts` the level is not low. When nothing is missing the answer is an empty `made`.
-  *Make What Is Missing* names in `drafts` those that already cover a line, and the request for a work order in `canBeMade` what it asked for
+  *Make What Is Missing* and *Request What Is Missing* name in `drafts` those that already cover a line, and in `partly` those that ask for a part of
+  one that lacks more, also where nothing is made because the item has no active bill. The request for a work order names in `canBeMade` what it asked for
   that has an active bill.
+- **All the drafts that an answer names** are `drafts` and `partly` together: compare that set with the app's, and not which of the two a draft stands in.
 - `story({ …, workOrderReservations: true, makeMissing: true })` presses them. Its steps are `save level`, `make low`, `make missing`, and with
   `requests` also `request materials` and what becomes of such a request, which belongs to the person `PLANNER` with the set *Production*. It
   presses *Order* and *Request* on levels of what is made, too. The quantities are not in the checks: compare them with the model's.

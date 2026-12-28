@@ -412,7 +412,7 @@ describe('Make What Is Missing and Request What Is Missing, rules 49 and 128', (
     lacks('A', '5');
   });
 
-  it('Make names the drafts that already cover a line, of each kind, and apart from them those of a line that lacks more', () => {
+  it('Make and Request name the drafts that already cover a line, of each kind, and apart from them those of a line that lacks more', () => {
     sold('N', [['LEG', 6], ['BOARD', 2], ['LEG', 5]]);
     const line = (number: number) => ({ for: { order: 'N', line: number } });
     plan('W', 'LEG', 2, line(1));
@@ -425,7 +425,7 @@ describe('Make What Is Missing and Request What Is Missing, rules 49 and 128', (
       return [answer.made.length, [...answer.drafts ?? []].sort(), ...(answer.partly ? [answer.partly] : [])];
     };
     expect(press()).toEqual([1, ['P', 'R', 'W'], ['X']]);
-    expect(model.requestMissing('N', 'S')).toEqual({ ok: true, made: ['S'], partly: ['X'] });
+    expect(model.requestMissing('N', 'S')).toEqual({ ok: true, made: ['S'], drafts: ['P', 'R', 'W'], partly: ['X'] });
     // What is confirmed, submitted or released is no draft any more.
     confirm('P');
     submit('R');
